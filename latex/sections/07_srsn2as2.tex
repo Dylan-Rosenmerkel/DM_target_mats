@@ -1,0 +1,57 @@
+\section{First-principles calculations for \texorpdfstring{\ce{SrSn2As2}}{SrSn2As2}}\label{sec:srsn2as2}
+
+\begin{basic}
+Our model calculations (Sec.~\ref{sec:modelcalc}) showed that the dark matter reach of a
+layered Dirac material depends most strongly on two numbers. The first is the speed $\vF$
+of electrons near the gap. The second is the background dielectric constant $\kappa$, i.e.\
+how strongly all the \emph{other} electrons screen the dark-photon field. For SrSn$_2$As$_2$
+we had only $\vF$ from Ref.~\cite{Inzani2021} and a \emph{guess} $\kappa\approx25$. This
+chapter computes both from first principles.
+\end{basic}
+
+\subsection{Structure}
+SrSn$_2$As$_2$ crystallizes in R$\bar3$m (No.~166). Edge-sharing SrAs$_6$ octahedra
+alternate with buckled Sn--As honeycomb bilayers. We use the experimental hexagonal lattice
+$a=\SI{4.204}{\angstrom}$, $c=\SI{26.728}{\angstrom}$~\cite{EisenmannKlein1991} and the
+5-atom rhombohedral primitive cell, with Sr at $3a$ and Sn and As at $6c$ $(0,0,z)$. We fix
+the lattice at experiment because PBE overestimates lattice constants by 1--2\%, and near
+a band inversion such errors shift the gap by tens of meV.
+
+\paragraph{Convergence.} With PBE, no SOC, $k=6^3$
+(Table~\ref{tab:conv}), 70~Ry converges energies to 3~mRy/atom and forces to
+$<10^{-4}$~Ry/bohr. We use \textbf{80~Ry} and $k=8^3$.
+
+\begin{table}[h]\centering\small
+\caption{Plane-wave cutoff convergence (PBE, PseudoDojo FR ONCV, $k=6^3$).}\label{tab:conv}
+\begin{tabular}{rrrrr}\toprule
+$E_{\rm cut}$ [Ry] & $\Delta E$/atom [mRy] & $F_z$(Sn) [Ry/bohr] & $F_z$(As) [Ry/bohr] & $P$ [kbar]\\\midrule
+50 & 441.5 & $-0.02666$ & $-0.02944$ & $-2090$\\
+70 & 3.21 & $-0.02594$ & $-0.02749$ & $-9$\\
+90 & 0.03 & $-0.02588$ & $-0.02740$ & 32\\
+110 & 0 & $-0.02589$ & $-0.02741$ & 32\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Relaxation.} Relaxing the internal coordinates (PBE, BFGS) gives
+$z_{\rm Sn}=0.2086$ and $z_{\rm As}=0.4065$, with bond lengths Sr--As $=\SI{3.12}{\angstrom}$
+(Materials Project: 3.16), Sn--As $=\SI{2.79}{\angstrom}$ and Sn--Sn (interlayer contact
+inside the bilayer) $=\SI{3.30}{\angstrom}$.
+
+\subsection{Electronic structure with spin--orbit coupling}
+%SRSN2AS2-BANDS%
+The PBE+SOC self-consistent calculation ($k=8^3$) places the valence-band maximum at
+$\Gamma$, with a direct gap at $\Gamma$ of 192~meV. On this coarse grid the
+conduction-band minimum lies at another $k$-point (indirect gap $\approx122$~meV).
+Band-structure and fine-line calculations refine this below.
+
+\subsection{Dirac velocity}
+%SRSN2AS2-VF%
+\emph{(in progress)}
+
+\subsection{Dielectric tensor and background \texorpdfstring{$\kappa$}{kappa}}
+%SRSN2AS2-KAPPA%
+\emph{(in progress)}
+
+\subsection{Consequences for the dark matter reach}
+%SRSN2AS2-REACH%
+\emph{(in progress)}
