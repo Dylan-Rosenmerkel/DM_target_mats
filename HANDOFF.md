@@ -108,6 +108,16 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - **Gap reconciliation (user asked):** main difference = gap definition. 8^3 SCF shows CB valley at/near L (10.374 eV) ~60 meV below ring CBM; VBM on in-plane ring (10.343) → **global indirect ≈30 meV** (matches r2SCAN 20–30, Inzani PBE+SOC 57 indirect); direct ring ≈100 meV; Γ 189 meV. Sensitivity tests queued (`sensitivity.py`: k6 baseline, lattice +1.5%, −1%, unrelaxed z) via `queue_after_bands.sh` (pauses pipeline after bands_soc, runs tests, then no-SOC stages). r2SCAN: building QE+libxc at `dl/qe_xc` (nice, make_xc.log) → run r2SCAN+SOC like-for-like (input_dft='r2scan' needs libxc: 'XC-000I-000I-000I-000I-497L-498L'? check QE docs: input_dft='r2scan' works with libxc build).
 - Next idea: build an ELF directly from the fitted k·p (BHZ) model (ring band edge → 1D-like JDOS onset, good for absorption).
 
+## 4b. PRIORITY AFTER CURRENT SCAN — become fast & accurate at DFT/band gaps (user's stated goal)
+Full plan: `latex/sections/09_dft_roadmap.tex` (Section "Roadmap"). Order of work once the sensitivity scan + r2SCAN+SOC (M1) finish:
+- **M1** finish SrSn2As2 sensitivity + r2SCAN+SOC; write reconciliation table (tab:sens).
+- **M2** validate libxc QE (`dl/qe_xc`): r2SCAN and mBJ/TB09; run benchmark set (Si, Ge, GaAs, CdTe, InSb, InAs, PbTe, PbS, black P, SnTe, HgTe, Bi2Se3, Cd3As2, ZrTe5, Mg3Sb2, SrCd2Sb2, BaCd2As2, Eu5In2Sb6) with PBE/mBJ/r2SCAN → `data/benchmarks/gaps.json` + calibration plot. Structures: no DB access (COD/MP blocked) → use well-known experimental lattices (ASE `bulk` for zincblende/rocksalt; literature values for others, cite).
+- **M3** build Wannier90 from GitHub; auto-Wannierize + whole-BZ gap finder; redo SrSn2As2 from Wannier (replaces slow band paths).
+- **M4** HSE06+SOC via ACE (reduced nqx) + Wannier on benchmark subset and SrSn2As2/SrSn2Sb2.
+- **M5** package as `src/dftkit` (structure intake → convergence → workflow DAG → gap/topology → DM FoM), resumable + cached.
+- **M6** optional G0W0, e-ph zero-point renormalization.
+Principles: calibrate once on experiment; cheapest-sufficient method via decision tree; automate everything; report gap type + k-location + error bar.
+
 ## 5. Next steps (in order)
 1. When relax finishes: record z(Sn), z(As) and bond lengths. Check Sr–As ≈ 3.16 Å and Sn–As ≈ 2.7–2.8 Å.
 2. From scf_soc/bands_soc/fine_soc:
