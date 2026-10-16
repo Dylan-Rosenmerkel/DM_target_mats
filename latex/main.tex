@@ -1,0 +1,41 @@
+% =====================================================================
+%  Materials for light dark matter detection -- running research notes
+%  Overleaf: upload the whole latex/ folder (zip) and compile main.tex
+%  with pdfLaTeX + BibTeX (default Overleaf settings).
+% =====================================================================
+\documentclass[11pt]{article}
+\input{preamble}
+
+\title{Materials for Light Dark Matter Detection\\[4pt]
+  \large Running research notes: theory, criteria, model calculations and DFT}
+\author{JHU CCD Discovery -- materials thrust\thanks{Notes maintained together with Claude (Anthropic) as a computational/theory assistant. All code and data: \texttt{github.com/Dylan-Rosenmerkel/DM\_target\_mats}.}}
+\date{Last updated: \today}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+These notes collect, in one place, everything we learn while searching for a target
+material that is particularly sensitive to sub-GeV (down to keV) dark matter. They are
+written to be read at two levels: each chapter starts from the basic physical picture and
+then develops the quantitative (advanced) treatment we actually use in calculations.
+Chapter~\ref{sec:logbook} is a dated logbook of results and decisions; the remaining
+chapters are the reference material behind them.
+\end{abstract}
+\tableofcontents
+\newpage
+
+\input{sections/00_logbook}
+\input{sections/01_basics}
+\input{sections/02_dm_models}
+\input{sections/03_detection_physics}
+\input{sections/04_criteria}
+\input{sections/05_model_calculations}
+\input{sections/06_dft_methods}
+\input{sections/07_srsn2as2}
+\input{sections/08_group_review}
+\appendix
+\input{sections/A_code}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,72 @@
+\section{The problem in plain language}\label{sec:basics}
+
+\begin{basic}
+About 85\% of the matter in the Universe does not emit or absorb light: \emph{dark
+matter} (DM). We know it is there from its gravity (galaxy rotation curves, lensing, the
+cosmic microwave background). We do not know what it is made of. If it is a new particle,
+then about $0.3$~GeV of it per cm$^3$ streams through the lab at roughly
+$v\sim\SI{230}{km/s}\approx 10^{-3}c$, and occasionally it should bump into our
+detector.
+
+For many years the leading candidate (the ``WIMP'') was heavy, about 10--1000 times a
+proton mass, and detectors looked for it knocking an atomic nucleus. A whole class of
+well-motivated theories instead has DM \emph{lighter} than a proton (keV--GeV). A light
+particle carries very little kinetic energy,
+\[
+  E_{\rm kin}=\tfrac12 m_\chi v^2 \approx \SI{0.5}{eV}\times\frac{m_\chi}{\SI{1}{MeV}},
+\]
+and it hardly moves a heavy nucleus (like a ping-pong ball hitting a bowling ball). It
+can, however, give most of its energy to a light \emph{electron}. So the question becomes:
+\textbf{which material lets a tiny energy deposit (meV--eV) knock an electron into a
+detectable state, without the material producing such events by itself?}
+\end{basic}
+
+\subsection{Energy scales and why the band gap matters}
+In a semiconductor the electrons fill the \emph{valence band}. To create a mobile charge, a
+deposit must lift an electron across the \emph{band gap} $\Eg$ into the empty
+\emph{conduction band}. Silicon (the Skipper-CCD material) has $\Eg=\SI{1.12}{eV}$. The
+largest energy a DM particle can deposit is $\omega_{\max}=\tfrac12 m_\chi v_{\max}^2$,
+with $v_{\max}=v_E+v_{\rm esc}\approx\SI{776}{km/s}=2.6\times10^{-3}c$. So the lightest
+DM mass that can produce a signal is
+\begin{equation}
+  m_{\chi,\min}=\frac{2E_{\rm th}}{v_{\max}^2}
+  \;\approx\;\SI{300}{keV}\times\frac{E_{\rm th}}{\SI{1}{eV}} .
+\end{equation}
+Silicon is therefore blind below about $\SI{0.3}{MeV}$. A material with a 20~meV gap
+reaches 6~keV (Table~\ref{tab:kin}). That is the core reason to look for new
+\emph{narrow-gap} materials.
+
+\begin{table}[h]\centering
+\caption{Threshold vs.\ lightest DM mass that can scatter. For absorption of a bosonic DM
+particle the lightest mass equals the threshold itself.}\label{tab:kin}
+\begin{tabular}{lll}\toprule
+$E_{\rm th}$ & example & $m_{\chi,\min}$ (scattering)\\\midrule
+\SI{1.12}{eV} & Si gap & \SI{334}{keV}\\
+\SI{0.41}{eV} & PbS (bulk) & \SI{122}{keV}\\
+\SI{100}{meV} & SrSn$_2$As$_2$ (HSE06) & \SI{30}{keV}\\
+\SI{20}{meV} & ZrTe$_5$ & \SI{6}{keV}\\
+\SI{10}{meV} & Ge:Sb donor & \SI{3}{keV}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why we cannot just take ``the smallest gap''}
+Three things stop us from simply picking a metal (zero gap):
+\begin{enumerate}[nosep]
+\item \textbf{Thermal noise.} At temperature $T$ electrons are thermally excited across
+  the gap with probability $\propto e^{-\Eg/2k_BT}$. A small gap requires a very cold
+  detector (Sec.~\ref{sec:criteria}). We find that $\Eg/k_BT\gtrsim125$ is needed.
+\item \textbf{Screening.} Mobile electrons rearrange to cancel slowly varying electric
+  fields. Most light-DM models couple through a (dark) photon, so screening suppresses the
+  signal. Metals screen strongly; semimetals and narrow-gap semiconductors do not.
+\item \textbf{Kinematics.} Momentum and energy must both be conserved. If the electrons
+  near the gap move faster than the DM itself, the DM cannot excite them (a
+  Cherenkov-like condition, Sec.~\ref{sec:detection}).
+\end{enumerate}
+The rest of these notes turns these qualitative statements into numbers and then into
+concrete calculations on candidate materials.
+
+\begin{takeaway}
+A good light-DM target has a gap in the $\sim$10--100~meV window, few free carriers, weak
+screening, slow electrons ($\vF\sim10^{-4}$--$10^{-3}c$) near the gap, low mass density,
+and no intrinsic radioactivity. It must also be growable as large, clean crystals.
+\end{takeaway}

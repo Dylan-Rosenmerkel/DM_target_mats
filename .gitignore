@@ -1,1 +1,13 @@
 .DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+latex/*.aux
+latex/*.log
+latex/*.out
+latex/*.toc
+latex/*.bbl
+latex/*.blg
+latex/*.fdb_latexmk
+latex/*.fls
+latex/*.synctex.gz

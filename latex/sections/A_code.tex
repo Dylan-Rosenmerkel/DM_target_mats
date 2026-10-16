@@ -1,0 +1,16 @@
+\section{Code, data and notebooks}\label{app:code}
+\begin{tabular}{p{4.2cm}p{11cm}}\toprule
+\texttt{src/dmtargets/} & Library: halo, kinematics, dielectric models (Lindhard, Mermin, 3D/layered Dirac), rates, thermal, dopants, radioactivity.\\
+\texttt{src/tests/} & \texttt{python -m pytest src/tests}.\\
+\texttt{notebooks/} & One Jupyter notebook per calculation (executed, with outputs). The DFT notebooks re-run QE when \texttt{RUN\_QE=True}; otherwise they parse the stored outputs.\\
+\texttt{dft/SrSn2As2/} & QE inputs and outputs, the input generator \texttt{qeio.py}, run scripts, and the pseudopotential provenance.\\
+\texttt{data/calculations/} & JSON/CSV results used for the figures.\\
+\texttt{latex/} & This document (Overleaf-ready).\\\bottomrule
+\end{tabular}
+
+\paragraph{Building QE.} The Ubuntu \texttt{quantum-espresso} 6.7 package aborts with a
+\emph{buffer overflow} while reading UPF~v2 files. We therefore build QE~7.3.1 from source:
+\begin{verbatim}
+git clone --depth 1 --branch qe-7.3.1 https://github.com/QEF/q-e.git
+./configure MPIF90=mpif90 --with-scalapack=no && make -j4 pw ph pp
+\end{verbatim}
