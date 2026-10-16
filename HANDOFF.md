@@ -2,6 +2,16 @@
 
 _Last updated: 2026-10-16 21:55 UTC. Branch: `claude/confident-volta-2bnwqq`._
 
+<!-- AUTO-STATUS:BEGIN -->
+### Live status (auto-updated 2026-10-16 21:54 UTC)
+- pw.x/ph.x processes running: 4/0
+- pipeline.log: running scf_soc;
+- dielectric.log: 
+- latest output: `scf_soc.out` — SCF iterations: 1, last energy:  Ry
+- finished outputs: conv_e60.out conv_k6_e110.out conv_k6_e50.out conv_k6_e70.out conv_k6_e90.out 
+- run directory (ephemeral): `/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dft`
+<!-- AUTO-STATUS:END -->
+
 ## 1. Who / what
 - **User:** Dylan Rosenmerkel (JHU, CCD Discovery project: Skipper CCDs + new low-gap materials).
 - **Role requested of Claude:** a dark-matter physicist with materials-science skills. The job is to find
