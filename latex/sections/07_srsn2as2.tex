@@ -92,6 +92,34 @@ crossing \emph{without} SOC.)
 ($M\to$ smaller or opposite sign~\cite{Inzani2021}), which changes the gap but leaves $A$
 roughly unchanged.
 
+
+\paragraph{Comparison with earlier calculations in \texttt{docs/}.}
+\begin{table}[h]\centering\small
+\caption{SrSn$_2$As$_2$: this work vs.\ Inzani \emph{et al.}~\cite{Inzani2021}, the JHU CCD summary and the May-2026 group slides.}\label{tab:compare}
+\begin{tabular}{p{4.0cm}p{3.6cm}p{6.6cm}}\toprule
+source & gap & character / velocity\\\midrule
+This work, PBE+SOC (exp.\ lattice, ONCV) & direct 189~meV at $\Gamma$; ring min.\ direct $\approx$100~meV; line-indirect 86--96~meV; global indirect pending & inverted ($MB>0$, topological); $A_\parallel=0.8$--0.9~eV\AA; no-SOC crossing slope $2Bk_0\approx2.8$~eV\AA\\
+Inzani 2021, PBE+SOC (PBE lattice, PAW) & 57~meV indirect & topological insulator, $Z_2=(1;000)$\\
+Inzani 2021, HSE06+SOC & 70~meV direct & trivial (inversion removed)\\
+Inzani 2021, no-SOC crossing & 0 & group velocity 3.7--4.3~eV\AA\ (=1.9--2.2$\times10^{-3}c$)\\
+JHU CCD summary, r$^2$SCAN & 20--30~meV & --\\
+May-2026 slides (plot) & near-touching at $\Gamma$, $\lesssim$50~meV & inverted pair at $\Gamma$\\\bottomrule
+\end{tabular}
+\end{table}
+Agreement: all PBE-level calculations find a spin--orbit-gapped, band-inverted edge at
+$\Gamma$ with a gap of a few tens of meV to $\sim$100~meV. The no-SOC crossing slope we infer from
+the fit, $2Bk_0\approx2.8$~eV\AA, is close to Inzani's 3.7--4.3~eV\AA.
+\textbf{Note on units:} Inzani \emph{et al.} quote $\vF=3.1\times10^{-4}c$ for SrSn$_2$As$_2$, but
+their own 3.7--4.3~eV\AA\ corresponds to $(1.9$--$2.2)\times10^{-3}c$ (using $\hbar c=1973$~eV\AA).
+The quoted $c$-values appear to be off by $\approx6\times$. Our model calculations in
+Sec.~\ref{sec:modelcalc} used the $3.1\times10^{-4}c$ value.
+\textbf{Which velocity matters for DM?} In an inverted band edge there are two scales: the
+hybridization velocity $A/\hbar\approx(4$--$4.6)\times10^{-4}c$, which sets the gap on the ring
+($\Delta_{\rm ring}\simeq Ak_0\approx47$--50~meV), and the radial band velocity away from the
+ring, $2Bk_0/\hbar\approx1.4\times10^{-3}c$. A single isotropic Dirac cone cannot represent both.
+We therefore compute the DM response directly from the fitted $k\cdot p$ model (next step),
+rather than from a cone with one $\vF$.
+
 \subsection{Dielectric tensor and background \texorpdfstring{$\kappa$}{kappa}}
 %SRSN2AS2-KAPPA%
 \emph{(in progress)}

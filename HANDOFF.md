@@ -104,6 +104,7 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
   A_x=0.79, A_y=0.91 eV·Å → **v_∥≈(4.0–4.6)e-4 c**; along z: A_z≈1.2 eV·Å (v≈6e-4 c) but CB nearly flat (m*≈2.6 m_e) — z velocity parameter
   is NOT small (contrasts with Inzani's no-SOC v_z=2e-6c) → treat as anisotropic 3D inverted Dirac; check with Γ–T segment of bands_soc.
   Caveat: scf_soc 8^3 grid has a CB state at k-index 24 (zone boundary) at 10.3735 eV < ring CBM 10.431 → global indirect gap may be only ~30 meV (VBM 10.343 on ring). Confirm with bands_soc.
+- Comparison with docs/: Inzani PBE+SOC 57 meV indirect (TI), HSE+SOC 70 meV direct (trivial), r2SCAN (CCD summary) 20–30 meV, May slides ≲50 meV — consistent with our inverted edge. Inzani's quoted v_F=3.1e-4 c conflicts with their own 3.7–4.3 eV·Å (=1.9–2.2e-3 c); our fit: A=0.8–0.9 eV·Å (4–4.6e-4 c) sets ring gap; radial velocity 2Bk0≈2.8 eV·Å (1.4e-3 c). Model-level reach used 3.1e-4 c → must redo with k·p ELF.
 - Next idea: build an ELF directly from the fitted k·p (BHZ) model (ring band edge → 1D-like JDOS onset, good for absorption).
 
 ## 5. Next steps (in order)
