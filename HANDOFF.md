@@ -19,7 +19,8 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
    Apply speed tweaks first if desired (nbnd 76, ecut 70 for bands — see roadmap §Speed-up).
 3. Meanwhile: M2 benchmarks (r2SCAN/mBJ with `$HOME/opt/qe_xc/bin`), Wannier90 build (M3), and flesh out `src/dftkit/` (skeleton exists).
 4. Copy finished outputs to `dft/SrSn2As2/runs/`, run `python src/analysis/srsn2as2_bands.py`, update LaTeX §07 + logbook, push often.
-5. The old `scripts/auto_status.sh` RUN_DIR default points to the dead scratchpad → run it with `RUN_DIR=$HOME/work/SrSn2As2`.
+5. **Wannier module ready (M3 head start):** `src/dftkit/wannier.py` = QE→Wannier90 input writers (`win_file`, `pw2wannier90_input`, `srsn2as2_setup(atoms, efermi=10.3225)` → Sn s,p + As p spinors, num_wann=28, frozen window E_F±1 eV) + pure-Python `WannierTB` (reads seed_hr.dat; `find_gap` = whole-BZ VBM/CBM/direct-gap search, `velocity` in eV·Å). Tests: `pytest src/tests` (10 pass). Next: build Wannier90 3.x from GitHub (add to setup_env.sh), nscf 6×6×6 full BZ (nosym/noinv, nbnd≈90) → `wannier90.x -pp` → `pw2wannier90.x` → `wannier90.x` → `WannierTB.find_gap(nocc=68)` settles the ~30 meV L-valley indirect-gap question without the slow band path.
+6. The old `scripts/auto_status.sh` RUN_DIR default points to the dead scratchpad → run it with `RUN_DIR=$HOME/work/SrSn2As2`.
 
 ## 1. Who / what
 - **User:** Dylan Rosenmerkel (JHU, CCD Discovery project: Skipper CCDs + new low-gap materials).
