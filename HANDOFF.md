@@ -1,6 +1,6 @@
 # HANDOFF — project state for resuming work (keep this file current)
 
-_Last updated: 2026-10-16 20:40 UTC. Branch: `claude/confident-volta-2bnwqq`._
+_Last updated: 2026-10-16 21:55 UTC. Branch: `claude/confident-volta-2bnwqq`._
 
 ## 1. Who / what
 - **User:** Dylan Rosenmerkel (JHU, CCD Discovery project: Skipper CCDs + new low-gap materials).
@@ -78,7 +78,9 @@ _Last updated: 2026-10-16 20:40 UTC. Branch: `claude/confident-volta-2bnwqq`._
     writes `relaxed.json`);
   - `dielectric.py K stage…` (scf_fixed → ph_eps [ph.x epsil, ion-clamped ε∞ + Z*]; nscf_full →
     ipa_eps [epsilon.x]).
-- **Status at handoff:**
+- **Relax DONE (stopped manually at |F|=0.0014 Ry/bohr):** z(Sn)=0.20861, z(As)=0.40651 → Sr–As 3.12 Å, Sn–As 2.79 Å, Sn–Sn 3.30 Å. Files: `dft/SrSn2As2/relax/` (relaxed.json must be copied next to pipeline.py before re-running later stages).
+- **Now running:** `python pipeline.py scf_soc fine_soc bands_soc scf_nosoc bands_nosoc` (started 21:55 UTC).
+- **Older status:**
   - `pipeline.py` was running in the old scratchpad, on relax ionic step 1 (|F| = 0.052 Ry/bohr).
   - **No results copied into the repo yet.** If the old scratchpad is gone, re-run from
     `dft/SrSn2As2`: `export QE_BIN=...; python pipeline.py` (needs `pseudo/` with the
