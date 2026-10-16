@@ -3,12 +3,12 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (auto-updated 2026-10-16 22:14 UTC)
+### Live status (auto-updated 2026-10-16 22:34 UTC)
 - pw.x/ph.x processes running: 4/0
-- pipeline.log: running scf_soc;
+- pipeline.log: running scf_soc;running fine_soc;
 - dielectric.log: 
-- latest output: `scf_soc.out` — SCF iterations: 9, last energy:  Ry
-- finished outputs: conv_e60.out conv_k6_e110.out conv_k6_e50.out conv_k6_e70.out conv_k6_e90.out 
+- latest output: `fine_soc.out` — SCF iterations: 0, last energy:  Ry
+- finished outputs: conv_e60.out conv_k6_e110.out conv_k6_e50.out conv_k6_e70.out conv_k6_e90.out scf_soc.out 
 - run directory (ephemeral): `/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dft`
 <!-- AUTO-STATUS:END -->
 
