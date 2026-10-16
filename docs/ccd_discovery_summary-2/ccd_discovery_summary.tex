@@ -1,0 +1,393 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\title{CCD Discovery: Summary of Progress (2025--2026)\\[4pt]
+\large Ultra-Sensitive Detectors for Dark Matter Discovery}
+\author{} % TODO: add author(s)
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document summarizes the progress made during the first year of the JHU Discovery
+project \emph{Ultra-Sensitive Detectors for Dark Matter Discovery}, a collaboration between
+Physics \& Astronomy, Electrical and Computer Engineering, and the Applied Physics
+Laboratory (APL). The project set out to improve Skipper-CCD technology along two thrusts:
+(1) identifying lower-bandgap materials to push detection thresholds into the sub-eV range,
+and (2) developing in-house fabrication methods that could ultimately reduce dark current.
+Over the year we (i) reverse-engineered a commercial Skipper CCD using TOF-SIMS and FIB-SEM,
+(ii) designed a complete Skipper-CCD photomask set and carried out the first full in-house
+CCD fabrication run, producing 28 packaged devices, (iii) developed a photopatternable
+PbS quantum-dot film process with \SI{2}{\micro\meter} resolution, and (iv) established a
+higher-fidelity DFT (r$^2$SCAN) screening workflow for narrow-gap pnictide semiconductors,
+identifying narrow-gap pnictide candidates, and synthesized single crystals of
+\ce{SrCd2Sb2}.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction and Project Goals}
+%=====================================================================
+
+Skipper CCDs reach single-electron resolution and currently set world-leading limits on
+sub-GeV dark matter--electron scattering (e.g.\ DAMIC-M~\cite{damicm2023}). Their reach to
+lower dark-matter masses is limited by two factors: the \SI{1.12}{\electronvolt} bandgap of
+silicon, which sets the energy threshold for producing an electron--hole pair, and dark
+current, which is still roughly two orders of magnitude above theoretical expectations.
+At the moment, the experiment depends on external design (LBNL) and fabrication
+(Teledyne DALSA) of these sensors.
+
+The original proposal~\cite{proposal} set out two parallel thrusts:
+\begin{enumerate}
+  \item \textbf{Thrust 1 -- Lower-bandgap materials.} Find semiconductors with lower bandgaps
+        and ionization thresholds, using computational (DFT/ML) screening, with PbS
+        quantum dots (QDs) as a scalable, tunable-gap option.
+  \item \textbf{Thrust 2 -- New fabrication methods to reduce dark current.} Bring Skipper-CCD
+        fabrication in-house at JHU so that backside processing, passivation, and new
+        coatings (including QD films) can be explored directly.
+\end{enumerate}
+Bringing fabrication in-house is required before either thrust can be tested on real
+devices. Most of the first year was therefore spent building that capability
+(Sections~\ref{sec:reverse}--\ref{sec:fab}), developing the QD process
+(Section~\ref{sec:qd}), and running the materials search (Section~\ref{sec:dft}).
+
+%=====================================================================
+\section{Reverse Engineering of Existing Skipper CCDs}
+\label{sec:reverse}
+%=====================================================================
+
+Before designing our own devices, we characterized an existing Skipper CCD to determine its
+layer structure, doping profiles, and feature dimensions.
+
+\subsection{TOF-SIMS depth profiling}
+In collaboration with Rice University, front- and backside samples of an existing
+CCD were measured with time-of-flight secondary ion mass spectrometry (TOF-SIMS) to obtain
+vertical dopant profiles (Fig.~\ref{fig:tofsims}). The front-side profile shows the expected
+stack of phosphorus- and boron-doped regions within the first $\sim$\SI{2}{\micro\meter},
+and the backside profile shows the phosphorus-doped backside contact layer. These
+measurements confirmed the expected layer structure and set the doping targets for our
+own process.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.40\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{tofsims_front.png}
+    \caption{Front side}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.56\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{tofsims_back.png}
+    \caption{Back side}
+  \end{subfigure}
+  \caption{TOF-SIMS depth profiles of a commercial Skipper CCD (measured at Rice University).}
+  \label{fig:tofsims}
+\end{figure}
+
+\subsection{FIB-SEM cross-sections}
+Focused-ion-beam cross-sections imaged by SEM (Fig.~\ref{fig:fibsem}) gave lateral
+dimensions of the front-side structures (gate widths and overlaps) as well as the
+thicknesses of the dielectric and polysilicon films.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\textwidth]{fibsem.png}
+  \caption{Example FIB-SEM cross-section of the CCD front-side gate structure. The Pt strip
+  is the protective layer deposited before milling.}
+  \label{fig:fibsem}
+\end{figure}
+
+%=====================================================================
+\section{Photomask Design}
+\label{sec:masks}
+%=====================================================================
+
+Using what we learned from the reverse-engineering work, we designed a complete photomask
+set for Skipper-CCD production~\cite{douieb2026}. DAMIC-M currently relies on LBNL for CCD
+design and Teledyne DALSA for fabrication. Reconstructing the full layer stack ourselves is
+what makes it possible to change the device process in targeted ways.
+
+The design is based on a fully depleted, p-channel CCD built on high-resistivity n-type
+silicon. Each mask defines one layer of the device. Apart from the backside gettering layer, the
+layers fall into four functional groups (Table~\ref{tab:masks}):
+\begin{itemize}
+  \item \textbf{Charge confinement.} Channel-stop and buried-channel layers define the pixel
+        columns and hold the collected holes below the surface, away from interface traps.
+        A narrow notch implant in the serial register keeps small charge packets confined,
+        which improves charge-transfer efficiency in the few-electron regime that matters
+        for Skipper readout.
+  \item \textbf{Clocking.} Three overlapping, mutually insulated polysilicon gate levels form
+        the three-phase clock structure that moves charge down the columns and through the
+        serial register to the output stage.
+  \item \textbf{Output stage and biasing.} p$^+$ implants form the source and drain of the
+        output transistors and the grounded guard ring around the active area. n$^+$ implants
+        form the substrate contact used to apply the bias ($V_{\text{sub}} \approx +40$~V)
+        that fully depletes the bulk.
+  \item \textbf{Interconnect.} Contact, metallization, and pad layers wire the gates, implants,
+        and amplifiers to bond pads at the edge of the die. Each quadrant has its own
+        amplifier.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Overview of the Skipper-CCD photomask set.}
+  \label{tab:masks}
+  \begin{tabular}{cll}
+    \toprule
+    Mask & Layer & Purpose \\
+    \midrule
+    0  & Backside gettering   & Getters impurities during high-temperature steps \\
+    1  & Channel stops        & n-type barriers that isolate the columns \\
+    2  & Buried channel       & p-type channel where signal charge is stored \\
+    3  & Serial-register notch & Confines small charge packets (better CTE) \\
+    4--6 & Polysilicon 1--3   & Three-phase gate electrodes \\
+    7  & p$^+$ implant        & Transistor source/drain, guard ring \\
+    8  & n$^+$ implant        & Substrate-bias contact \\
+    9  & Contacts             & Openings through the dielectric to the underlying layers \\
+    10 & Metallization        & Al wiring and bond pads \\
+    11 & Pads                 & Openings in the passivation for wire bonding \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+About half of the masks were written in-house on the direct laser writer in the APL
+Microfabrication cleanroom, and HTA Photomask made the rest. Some of the mask functions were
+adapted to our in-house process (for example, spin-on dopants patterned through oxide hard
+masks instead of ion implantation; Section~\ref{sec:fab}).
+
+%=====================================================================
+\section{CCD Fabrication}
+\label{sec:fab}
+%=====================================================================
+
+\subsection{Process flow}
+Our first in-house Skipper-CCD run used the process below. It replaces the ion
+implantation of the commercial process with spin-on dopants (SOD).
+
+\begin{enumerate}
+  \item \textbf{Backside.} Evaporate amorphous Si, then anneal and drive in dopant
+        simultaneously using a phosphorus SOD to form the backside contact. Then evaporate an
+        aluminum-oxide capping layer.
+  \item \textbf{Front-side doping.} Four doping rounds (2$\times$ phosphorus, 2$\times$
+        boron SOD), patterned with a thermally grown \ce{SiO2} hard mask, define the channel
+        stops and buried channels.
+  \item \textbf{Polysilicon gates.} Deposit the gate dielectric by LPCVD (\SI{50}{\nano\meter}
+        \ce{SiO2} + \SI{50}{\nano\meter} \ce{Si3N4}) using the UMD FabLab tool. Then for each of
+        the three gate levels: deposit \SI{0.5}{\micro\meter} LPCVD polysilicon, dope it with
+        SOD, and pattern it by KOH wet etch through an oxide hard mask.
+  \item \textbf{Contacts and metal.} Open contact holes with a timed two-step etch
+        (\ce{CF4} plasma breakthrough followed by a timed HF etch). Then deposit
+        \SI{50}{\nano\meter} Ti + \SI{450}{\nano\meter} Al by evaporation and pattern it by
+        liftoff in Microposit 1165.
+  \item \textbf{Passivation.} Evaporate an oxide passivation layer and open the pads with the
+        pad mask.
+  \item \textbf{Dicing and packaging.} Dice, mount, and wire-bond to a flex-cable readout.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{ccd_micrograph.png}
+  \caption{Optical micrograph of a fabricated CCD near the corner of the pixel array, showing
+  the parallel gates, the serial register, and the output amplifier region.}
+  \label{fig:micrograph}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{ccd_packaged.png}
+  \caption{Packaged device from the first fabrication run, mounted on a copper carrier with
+  flex-cable readout.}
+  \label{fig:packaged}
+\end{figure}
+
+\subsection{First readout tests}
+The first run produced 28 CCDs. Figure~\ref{fig:traces} compares a raw video trace from one
+of our devices with one from a standard Skipper CCD.
+
+\begin{itemize}
+  \item \textbf{Reference CCD:} a clean reset-gate (RG) pulse decays with an RC-like
+        response to a flat pedestal (orange). A summing-well (SW) pulse follows and decays to
+        the signal level (green).
+  \item \textbf{In-house CCD:} the RG pulse overshoots the pedestal and then decays
+        exponentially with a clearly different RC time constant. The pedestal is not yet flat
+        when it is sampled. There is no comparable SW feature, so the coupling (mutual
+        capacitance) between the summing well and the output-amplifier gate is much lower than
+        in a standard device.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.30\textwidth}
+    \centering
+    \includegraphics[height=6cm]{trace_jhu.png}
+    \caption{In-house CCD}
+  \end{subfigure}\hspace{1cm}
+  \begin{subfigure}[b]{0.30\textwidth}
+    \centering
+    \includegraphics[height=6cm]{trace_reference.png}
+    \caption{Reference Skipper CCD}
+  \end{subfigure}
+  \caption{Raw output-amplifier traces. Orange: pedestal integration window; green: signal
+  integration window.}
+  \label{fig:traces}
+\end{figure}
+
+The next steps are to change the readout parameters (pedestal/signal integration times and
+clock voltages, especially the summing-well level) and to test all 28 devices.
+
+%=====================================================================
+\section{Photopatternable PbS Quantum-Dot Films}
+\label{sec:qd}
+%=====================================================================
+
+Thrust~1 proposed PbS QD films as a scalable, tunable-gap absorber that could be integrated
+directly onto the CCD front side~\cite{blanco2023}. Integrating a QD film onto a device
+requires patterning it lithographically. We adapted the crosslinker-based direct
+photopatterning method of Ref.~\cite{qdpattern} to PbS QDs synthesized by the WSE group. The
+crosslinker is mixed into the QD solution, and the spin-cast film can then be patterned
+directly:
+
+\begin{enumerate}
+  \item spin-coat the QD/crosslinker solution (no bake);
+  \item use a long UV exposure;
+  \item let it rest for 15~min;
+  \item spin-develop in octane at 2000~rpm.
+\end{enumerate}
+
+With this process we patterned QD films down to \SI{2}{\micro\meter} feature size
+(Fig.~\ref{fig:qd}), which is comparable to CCD gate and pixel dimensions.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\textwidth]{qd_pattern.png}
+  \caption{Photopatterned PbS QD film resolution test. Line widths of 2--\SI{5}{\micro\meter}
+  are labeled; scale bar \SI{10}{\micro\meter}.}
+  \label{fig:qd}
+\end{figure}
+
+%=====================================================================
+\section{Materials Discovery}
+\label{sec:dft}
+%=====================================================================
+
+% NOTE: this section is intentionally brief; to be expanded by the materials team (APL).
+
+\subsection{Approach}
+Rather than repeat broad high-throughput searches~\cite{berkeley2025}, we took a targeted
+approach. We started from promising dark-matter target families in the recent literature,
+made chemically motivated substitutions on them, and spot-checked the candidates with
+higher-fidelity DFT (r$^2$SCAN). The workflow was benchmarked against the SPLENDOR target
+\ce{Eu5In2Sb6}~\cite{splendor} and against Sr-based pnictides with measured band gaps.
+From this survey, the spin-orbit-gapped $A M_2 Pn_2$ pnictides~\cite{inzani2021} were chosen
+as the near-term focus.
+% TODO (materials team): screening details, validation results, substitution sweep.
+
+\subsection{Highlighted DFT results}
+Figure~\ref{fig:dft} shows example r$^2$SCAN band structures from the down-selection. The
+tin pnictides \ce{SrSn2Sb2} and \ce{SrSn2As2} have the narrowest gaps found
+($\sim$\SIrange{20}{30}{\milli\electronvolt}). For \ce{SrCd2Sb2} the calculated gap
+($\sim$\SI{0.56}{\electronvolt}) agrees well with experiment ($\sim$\SI{0.63}{\electronvolt}~\cite{srcd2sb2exp}).
+% TODO (materials team): full gap table and discussion.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{dft_SrSn2Sb2.png}
+    \caption{\ce{SrSn2Sb2}}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{dft_SrSn2As2.png}
+    \caption{\ce{SrSn2As2}}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.32\textwidth}
+    \includegraphics[width=\textwidth]{dft_SrCd2Sb2.png}
+    \caption{\ce{SrCd2Sb2}}
+  \end{subfigure}
+  \caption{Example r$^2$SCAN band structures from the pnictide down-selection.}
+  \label{fig:dft}
+\end{figure}
+
+\subsection{Synthesis of \ce{SrCd2Sb2}}
+Based on these results, \ce{SrCd2Sb2} single crystals were grown by the McQueen group
+(JHU Physics \& Astronomy). The crystals are millimeter-sized hexagonal platelets. Powder
+XRD (Cu K$\alpha$) shows the (001), (002), (102), and (003) reflections, consistent with
+the $P\bar{3}m1$ structure, with strong $(00l)$ preferred orientation from the platelet
+habit (Fig.~\ref{fig:synth}).
+% TODO (materials team): growth method, further characterization.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{synth_pxrd.png}
+  \caption{Powder XRD pattern of \ce{SrCd2Sb2} crystals (Cu K$\alpha$). Inset: optical
+  image of a crystal; scale bar \SI{1}{\milli\meter}. Crystals grown by the McQueen group,
+  JHU.}
+  \label{fig:synth}
+\end{figure}
+
+%=====================================================================
+\section{Summary and Next Steps}
+%=====================================================================
+
+\begin{itemize}
+  \item \textbf{Fabrication (Thrust 2):} We now have in-house Skipper-CCD fabrication at JHU,
+        from mask design through packaging. The first run produced 28 devices. Next: optimize
+        readout parameters, characterize all 28 devices, and diagnose the output-stage
+        behavior (RC time constant, missing SW coupling) to guide the next run. That run can
+        then be used to test the backside and passivation changes aimed at lowering dark
+        current.
+  \item \textbf{Quantum dots (Thrust 1):} PbS QD films can be photopatterned at
+        \SI{2}{\micro\meter} resolution. Next: integrate QD films onto CCD test structures and
+        measure their optical and electrical response.
+  \item \textbf{Materials discovery (Thrust 1):} A targeted r$^2$SCAN screening workflow
+        identified narrow-gap pnictide candidates, and \ce{SrCd2Sb2} crystals have been
+        synthesized. Next steps are to be filled in by the materials team.
+\end{itemize}
+
+%=====================================================================
+\begin{thebibliography}{99}
+%=====================================================================
+
+\bibitem{proposal}
+D.~Norcini, S.~Thon, G.~Coles, and N.~Le,
+\emph{Ultra-Sensitive Detectors for Dark Matter Discovery}, JHU Discovery Award proposal (2025).
+
+\bibitem{damicm2023}
+I.~Arnquist \emph{et al.} (DAMIC-M), Phys.\ Rev.\ Lett.\ \textbf{130}, 171003 (2023).
+
+\bibitem{douieb2026}
+S.~Douieb, \emph{Photomasks for Skipper-CCDs}, internal report (June 2026), attached.
+
+\bibitem{blanco2023}
+C.~Blanco, R.~Essig, M.~Fernandez-Serra, H.~Ramani, and O.~Slone,
+Phys.\ Rev.\ D \textbf{107}, 095035 (2023).
+
+\bibitem{qdpattern}
+ACS Nano (2025), \href{https://doi.org/10.1021/acsnano.5c04130}{doi:10.1021/acsnano.5c04130}.
+
+\bibitem{berkeley2025}
+High-throughput screening of dark-matter target materials,
+\href{https://arxiv.org/abs/2506.19905}{arXiv:2506.19905}.
+
+\bibitem{splendor}
+SPLENDOR Collaboration, \href{https://arxiv.org/abs/2507.17782}{arXiv:2507.17782}.
+
+\bibitem{inzani2021}
+K.~Inzani \emph{et al.}, Phys.\ Rev.\ Research \textbf{3}, 013069 (2021).
+
+\bibitem{srcd2sb2exp}
+Chem.\ Eng.\ J.\ (2021), \url{https://www.sciencedirect.com/science/article/pii/S1385894721021161}.
+
+\end{thebibliography}
+
+\end{document}
