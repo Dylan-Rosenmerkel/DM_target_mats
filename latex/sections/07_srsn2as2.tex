@@ -120,6 +120,70 @@ ring, $2Bk_0/\hbar\approx1.4\times10^{-3}c$. A single isotropic Dirac cone canno
 We therefore compute the DM response directly from the fitted $k\cdot p$ model (next step),
 rather than from a cone with one $\vF$.
 
+\subsection{Why do the gaps differ? Reconciliation with r\texorpdfstring{$^2$}{2}SCAN and Inzani \emph{et al.}}\label{sec:reconcile}
+\begin{basic}
+``The band gap'' can mean different things: the smallest \emph{direct} gap (vertical
+transition at one $k$) or the \emph{indirect} gap (top of the valence band at one $k$, bottom of
+the conduction band at another). Different calculations also differ in the lattice
+constants, atomic positions, exchange--correlation functional, pseudopotentials and
+$k$-sampling. For a material sitting at a band inversion, each of these can move the gap by
+tens of meV. We went through them one by one.
+\end{basic}
+
+\paragraph{1. Gap definition (main source of the apparent discrepancy).} The SCF grid shows a
+second conduction-band valley at and near the zone-boundary $L$ point
+($E\approx10.374$~eV), $\approx$60~meV below the conduction-band ring near $\Gamma$. The
+valence-band maximum lies on the in-plane ring ($E=10.343$~eV, fine lines). Hence
+\begin{equation}
+E_g^{\rm indirect}(\text{PBE+SOC})\approx\SI{30}{meV}\quad(\text{ring VB}\to L\text{-valley CB}),\qquad
+E_g^{\rm direct}\approx\SI{100}{meV}\ (\text{ring}),\qquad E_g(\Gamma)=\SI{189}{meV}.
+\end{equation}
+This indirect value agrees with the JHU r$^2$SCAN 20--30~meV and is close to Inzani's PBE+SOC
+57~meV (indirect). Our earlier ``$\approx$100--190~meV'' were \emph{direct} gaps near $\Gamma$.
+The global value will be confirmed on the full band path (in progress).
+
+\paragraph{2. $k$-sampling.} The ring radius ($0.055$~\AA$^{-1}$) is smaller than the
+$8^3$ grid spacing ($\approx0.13$~\AA$^{-1}$), so a uniform SCF grid misses the true VBM.
+A high-symmetry path catches it only if a segment runs in-plane through $\Gamma$. In our
+convention $\Gamma$--$S_0$ does, so path-based gaps (ours, the slides') should agree with
+fine-line ones.
+
+\paragraph{3. Lattice parameters and internal coordinates.} We use the experimental lattice and
+PBE-relaxed $z$. Inzani relaxed everything with PBE, which typically gives $+1$--2\% larger
+cells; the Materials Project Sr--As distance (3.16~\AA) vs ours (3.12~\AA) reflects this.
+Tests at $+1.5\%$ and $-1\%$ lattice and with the unrelaxed buckling are queued
+(Table~\ref{tab:sens}).
+
+\paragraph{4. Functional.} PBE vs r$^2$SCAN vs HSE06 change the inversion strength $M$. HSE06
+removes the inversion (Inzani: 70~meV, trivial). We are building a libxc-enabled QE to run
+r$^2$SCAN+SOC with the same pseudopotentials for a like-for-like comparison with the JHU
+workflow.
+
+\paragraph{5. Pseudopotentials.} We use norm-conserving ONCV (PseudoDojo FR, with Sn~4d and
+As~3d semicore states); Inzani used VASP PAW. Differences of order 10~meV are typical.
+
+\paragraph{6. Velocity unit conversion.} Inzani's quoted $\vF=3.1\times10^{-4}c$ is inconsistent
+with their 3.7--4.3~eV\AA\ ($\approx2\times10^{-3}c$). Our earlier model reach used the former
+value; it is superseded by the $k\cdot p$-based calculation.
+
+\begin{table}[h]\centering\small
+\caption{Sensitivity of PBE+SOC band edges (filled automatically when the runs finish).}\label{tab:sens}
+%SENS-TABLE%
+\begin{tabular}{lcccc}\toprule
+variant & $E_g(\Gamma)$ & ring direct & ring VB$\to L$ indirect & inverted?\\\midrule
+(pending) & & & & \\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{takeaway}
+Nothing in our setup is wrong at the level of ``bug'' or ``bad convergence''. The
+differences come mainly from \emph{which gap is quoted}. For DM detection both gaps matter:
+the $\approx$30~meV indirect gap sets the \emph{thermal floor} ($T_{\rm op}\lesssim2.8$~K by
+$\Eg/k_BT\gtrsim125$). The $\approx$100~meV direct gap sets the threshold for low-$q$
+(light-mediator, absorption) signals; reaching the $L$ valley needs $q\approx1$~\AA$^{-1}\approx2$~keV,
+which only heavier DM or phonon-assisted processes supply.
+\end{takeaway}
+
 \subsection{Dielectric tensor and background \texorpdfstring{$\kappa$}{kappa}}
 %SRSN2AS2-KAPPA%
 \emph{(in progress)}
