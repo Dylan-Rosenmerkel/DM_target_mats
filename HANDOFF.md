@@ -99,7 +99,7 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
     and about 1 h for bands.
 
 - Notebook 06 (structure/convergence/relax) done; generator `notebooks/make_dft_notebooks.py` (add 07-09 there).
-- scf_soc DONE (E=-807.91525 Ry, EF=10.3225 eV): on the 8^3 grid VBM at Γ, direct gap at Γ 192 meV, CBM elsewhere (k index 24) → apparent indirect gap 122 meV (coarse grid; confirm with bands/fine lines). fine_soc running.
+- scf_soc DONE (E=-807.91525 Ry, EF=10.3225 eV): on the 8^3 grid VBM at Γ, direct gap at Γ 192 meV, CBM elsewhere (k index 24) → apparent indirect gap 122 meV (coarse grid; confirm with bands/fine lines). fine_soc running (~2 min per k-point/pool → done ~23:40 UTC; bands_soc ~1.5-2 h after). Analysis script ready: `src/analysis/srsn2as2_bands.py` (reads dft/SrSn2As2/runs, writes data/calculations/srsn2as2_dirac.json + latex/figures/srsn2as2_*.png).
 
 ## 5. Next steps (in order)
 1. When relax finishes: record z(Sn), z(As) and bond lengths. Check Sr–As ≈ 3.16 Å and Sn–As ≈ 2.7–2.8 Å.
