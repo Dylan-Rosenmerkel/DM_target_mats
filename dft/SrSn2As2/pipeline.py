@@ -3,7 +3,7 @@ Usage: python pipeline.py [stage ...]   stages: relax scf_soc bands_soc scf_noso
 """
 import os, re, sys, json, subprocess, numpy as np
 import qeio, kpaths
-QE = os.environ.get('QE_BIN', '/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dl/qe/bin')
+QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
 NP = int(os.environ.get('NP', 4)); ECUT = 80; KGRID = (8, 8, 8)
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 

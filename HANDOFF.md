@@ -12,6 +12,15 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - run directory (ephemeral): `/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dft`
 <!-- AUTO-STATUS:END -->
 
+## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
+1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
+2. `bash dft/SrSn2As2/resume.sh` → redoes scf_soc (wavefunctions were not saved) then bands_soc, then sensitivity.py, then no-SOC stages, in `$HOME/work/SrSn2As2`.
+   Already DONE and in `dft/SrSn2As2/runs/`: scf_soc.out, fine_soc.out (v_F fit). bands_soc was ~25% done → lost.
+   Apply speed tweaks first if desired (nbnd 76, ecut 70 for bands — see roadmap §Speed-up).
+3. Meanwhile: M2 benchmarks (r2SCAN/mBJ with `$HOME/opt/qe_xc/bin`), Wannier90 build (M3), and flesh out `src/dftkit/` (skeleton exists).
+4. Copy finished outputs to `dft/SrSn2As2/runs/`, run `python src/analysis/srsn2as2_bands.py`, update LaTeX §07 + logbook, push often.
+5. The old `scripts/auto_status.sh` RUN_DIR default points to the dead scratchpad → run it with `RUN_DIR=$HOME/work/SrSn2As2`.
+
 ## 1. Who / what
 - **User:** Dylan Rosenmerkel (JHU, CCD Discovery project: Skipper CCDs + new low-gap materials).
 - **Role requested of Claude:** a dark-matter physicist with materials-science skills. The job is to find
@@ -114,7 +123,7 @@ Full plan: `latex/sections/09_dft_roadmap.tex` (Section "Roadmap"). Order of wor
 - **M2** validate libxc QE (`dl/qe_xc`): r2SCAN and mBJ/TB09; run benchmark set (Si, Ge, GaAs, CdTe, InSb, InAs, PbTe, PbS, black P, SnTe, HgTe, Bi2Se3, Cd3As2, ZrTe5, Mg3Sb2, SrCd2Sb2, BaCd2As2, Eu5In2Sb6) with PBE/mBJ/r2SCAN → `data/benchmarks/gaps.json` + calibration plot. Structures: no DB access (COD/MP blocked) → use well-known experimental lattices (ASE `bulk` for zincblende/rocksalt; literature values for others, cite).
 - **M3** build Wannier90 from GitHub; auto-Wannierize + whole-BZ gap finder; redo SrSn2As2 from Wannier (replaces slow band paths).
 - **M4** HSE06+SOC via ACE (reduced nqx) + Wannier on benchmark subset and SrSn2As2/SrSn2Sb2.
-- **M5** package as `src/dftkit` (structure intake → convergence → workflow DAG → gap/topology → DM FoM), resumable + cached.
+- **M5** package as `src/dftkit` (SKELETON CREATED 2026-10-17: settings/cache/workflow/benchmark/gaps/kp/structure + README architecture) (structure intake → convergence → workflow DAG → gap/topology → DM FoM), resumable + cached.
 - **M6** optional G0W0, e-ph zero-point renormalization.
 Speed-up brainstorm (user asked): `latex/sections/09_dft_roadmap.tex` §Speed-up brainstorm. Profiling: 79% of time in vloc_psi FFTs (Davidson). Quick wins: nbnd≈76, ecut 70 for nscf, restarts, non-SC SOC screening, MKL + -march=native (AVX-512 Xeon, no GPU); big wins: Wannier interpolation, ACE hybrids, ML pre-relax (MACE/MatterSim), GPU/HPC. User's links: nature.com, arxiv.org, quantum.microsoft.com, drum.lib.umd.edu, pubs.acs.org are NOT reachable (DNS) → ask user for PDFs.
 Principles: calibrate once on experiment; cheapest-sufficient method via decision tree; automate everything; report gap type + k-location + error bar.
