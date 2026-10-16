@@ -37,21 +37,22 @@ def main():
         t, e = lines[d]
         ev, ec = e[:, NOCC_SOC - 1], e[:, NOCC_SOC]
         mid = 0.5 * (ev.max() + ec.min())
-        fits = {}
-        for kf in [0.03, 0.06, 0.12]:
-            fits[kf] = Q.fit_dirac(t, ev, ec, kfit=kf)
-        res[d] = {'gap_min_direct_eV': float(np.min(ec - ev)), 'k_at_min': float(t[np.argmin(ec - ev)]),
-                  'fits': {str(kf): {k: float(v) for k, v in f.items()} for kf, f in fits.items()}}
+        fits = {str(kf): {k: (float(v) if not isinstance(v, bool) else v) for k, v in Q.fit_bhz(t, ev, ec, kfit=kf).items()}
+                for kf in [0.06, 0.08, 0.12]}
+        res[d] = {'gap_min_direct_eV': float(np.min(ec - ev)), 'k_at_min': float(abs(t[np.argmin(ec - ev)])),
+                  'vbm_line_eV': float(ev.max()), 'cbm_line_eV': float(ec.min()),
+                  'm_VB_Gamma': float(Q.parabola_mass(t, ev, 0.03)), 'm_CB_Gamma': float(Q.parabola_mass(t, ec, 0.03)),
+                  'bhz': fits}
         for b in range(NOCC_SOC - 4, NOCC_SOC + 4):
-            ax.plot(t, e[:, b] - mid, color=PAL[0] if b < NOCC_SOC else PAL[1], lw=1.2)
-        f = fits[0.06]
-        tt = np.linspace(t.min(), t.max(), 300)
-        lo, hi = Q.dirac_model(tt - f['k0'], f['E0'], f['a'], f['Delta'], f['v_eVA'])
+            ax.plot(t, e[:, b] - mid, color=PAL[0] if b < NOCC_SOC else PAL[1], lw=1.4)
+        f = fits['0.08']; tt = np.linspace(t.min(), t.max(), 400)
+        lo, hi = Q.bhz_model(tt, f['C'], f['D'], f['M'], f['B'], f['A_eVA'])
         ax.plot(tt, lo - mid, '--', color=PAL[6], lw=1); ax.plot(tt, hi - mid, '--', color=PAL[6], lw=1)
-        ax.set_title(f"k along {d}: v = {f['v_c']:.2e} c, 2Δ = {2e3*f['Delta']:.0f} meV", fontsize=9, loc='left')
-        ax.set_xlabel(f'$k_{d}$ [Å$^{{-1}}$] (through Γ)')
-    axs[0].set_ylabel('E − E$_{mid}$ [eV]'); axs[0].set_ylim(-0.6, 0.6)
-    fig.tight_layout(); fig.savefig(os.path.join(FIG, 'srsn2as2_fine_lines.png'))
+        ax.set_title(f"k$_{d}$: A = {f['A_eVA']:.2f} eV Å (v = {f['v_c']:.1e} c)", fontsize=9, loc='left')
+        ax.set_xlabel(f'$k_{d}$ [Å$^{{-1}}$] through Γ')
+    axs[0].set_ylabel('E − E$_{mid}$ [eV]'); axs[0].set_ylim(-0.4, 0.45)
+    fig.text(0.01, 0.01, 'solid: PBE+SOC (blue VB, orange CB); dashed: inverted-band (BHZ) fit, |k| ≤ 0.08 Å⁻¹', fontsize=7, color='#52514e')
+    fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig(os.path.join(FIG, 'srsn2as2_fine_lines.png'))
 
     for tag, nocc in [('bands_soc', NOCC_SOC), ('bands_nosoc', NOCC_SOC // 2)]:
         f = os.path.join(RUNS, tag + '.out')

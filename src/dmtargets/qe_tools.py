@@ -102,3 +102,44 @@ def read_born_charges(outfile):
     rows = re.findall(r'E\*?[xyz]\s+\(\s*(-?\d+\.\d+)\s+(-?\d+\.\d+)\s+(-?\d+\.\d+)\s*\)', blk)
     arr = np.array([[float(x) for x in r] for r in rows])
     return arr.reshape(-1, 3, 3)
+
+
+def bhz_model(k, C, D, M, B, A):
+    """Inverted-band (BHZ / two-band Kane) dispersion: E_pm = C + D k^2 +- sqrt((M - B k^2)^2 + A^2 k^2).
+
+    Band inversion (topological ordering at Gamma) when M*B > 0. A = hbar*v is the Dirac velocity parameter.
+    """
+    r = np.sqrt((M - B * k**2) ** 2 + (A * k) ** 2)
+    return C + D * k**2 - r, C + D * k**2 + r
+
+
+def fit_bhz(k, Ev, Ec, kfit=None, p0=None):
+    """Fit VB/CB along one line through Gamma to the BHZ form. Returns parameters and derived quantities:
+    gap at Gamma (2|M|), minimum gap and its |k| (ring if inverted), v = A/hbar in c, effective masses."""
+    from scipy.optimize import least_squares
+    k = np.asarray(k); sel = slice(None) if kfit is None else (np.abs(k) <= kfit)
+    kk, ev, ec = k[sel], np.asarray(Ev)[sel], np.asarray(Ec)[sel]
+    i0 = np.argmin(np.abs(kk))
+    C0 = 0.5 * (ev[i0] + ec[i0]); M0 = 0.5 * (ec[i0] - ev[i0])
+    p0 = p0 or [C0, 0.0, M0, 10.0, 2.0]
+
+    def res(p):
+        lo, hi = bhz_model(kk, *p)
+        return np.concatenate([lo - ev, hi - ec])
+    r = least_squares(res, p0)
+    C, D, M, B, A = r.x
+    kd = np.linspace(0, np.abs(kk).max(), 4001)
+    lo, hi = bhz_model(kd, *r.x)
+    gap = hi - lo; j = np.argmin(gap)
+    return dict(C=C, D=D, M=M, B=B, A_eVA=A, v_c=abs(A) / HBARC_EV_A, inverted=bool(M * B > 0),
+                gap_Gamma=2 * abs(M), gap_min=float(gap[j]), k_gapmin=float(kd[j]),
+                vbm_k=float(kd[np.argmax(lo)]), cbm_k=float(kd[np.argmin(hi)]),
+                indirect_gap_line=float(hi.min() - lo.max()), rms=float(np.sqrt(np.mean(r.fun**2))))
+
+
+def parabola_mass(k, E, kfit=0.05):
+    """Effective mass m*/m_e from a parabolic fit E = E0 + hbar^2 k^2 / 2m* near k=0 (k in 1/A)."""
+    sel = np.abs(k) <= kfit
+    c = np.polyfit(np.asarray(k)[sel] ** 2, np.asarray(E)[sel], 1)[0]
+    me_eVA2 = HBARC_EV_A**2 / (2 * 510998.95)
+    return me_eVA2 / c if c != 0 else np.inf

@@ -46,7 +46,51 @@ Band-structure and fine-line calculations refine this below.
 
 \subsection{Dirac velocity}
 %SRSN2AS2-VF%
-\emph{(in progress)}
+\begin{basic}
+In an ordinary semiconductor the conduction band has its minimum, and the valence band its
+maximum, right at $\Gamma$. Here the bands are \emph{inverted}: near $\Gamma$ the band that
+``should'' be on top is underneath. Spin--orbit coupling then hybridizes the two and opens a
+gap. The result is a ``camel-back'' (Mexican-hat) shape: the smallest gap sits on a ring
+around $\Gamma$, not at $\Gamma$ itself (Fig.~\ref{fig:fine}). This is the hallmark of the
+topological band inversion predicted by Inzani \emph{et al.}~\cite{Inzani2021}.
+\end{basic}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{srsn2as2_fine_lines.png}
+\caption{PBE+SOC bands of SrSn$_2$As$_2$ along Cartesian lines through $\Gamma$ (in-plane $k_x,k_y$; out-of-plane $k_z$) with the inverted-band (BHZ) fit.}\label{fig:fine}
+\end{figure}
+
+\begin{advanced}
+We fit each line with the two-band inverted (BHZ/Kane) form
+\begin{equation}
+E_\pm(k)=C+Dk^2\pm\sqrt{(M-Bk^2)^2+A^2k^2},
+\end{equation}
+which describes a band inversion when $MB>0$. Here $A=\hbar v$ is the Dirac (interband)
+velocity, i.e.\ the $\vF$ of our DM models, and $2|M|$ is the gap at $\Gamma$. For $A^2<2MB$
+the minimum gap lies on a ring at $k_0^2=(2MB-A^2)/2B^2$.
+\end{advanced}
+
+\begin{table}[h]\centering\small
+\caption{Inverted-band fit of the PBE+SOC band edge ($|k|\le0.08$~\AA$^{-1}$; rms $\le2$~meV).}\label{tab:srsn2as2}
+\begin{tabular}{lcccccc}\toprule
+line & $M$ [eV] & $B$ [eV\AA$^2$] & $A$ [eV\AA] & $v=A/\hbar$ [$c$] & min.\ direct gap [meV] & $|k|$ of min [\AA$^{-1}$]\\\midrule
+$k_x$ & 0.094 & 23.5 & 0.79 & $4.0\times10^{-4}$ & 100 & 0.055\\
+$k_y$ & 0.095 & 25.4 & 0.91 & $4.6\times10^{-4}$ & 107 & 0.055\\
+$k_z$ & 0.096 & 4.6 & 1.20 & $6.1\times10^{-4}$ & 192 & 0\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Result.} $v_\parallel\approx(4.0$--$4.6)\times10^{-4}c$ ($A_\parallel\approx0.8$--$0.9$~eV\,\AA),
+inside the optimal window (1--5)$\times10^{-4}c$ of Sec.~\ref{sec:criteria}. In-plane band-edge
+masses at $\Gamma$ are $m^*_{\rm VB}=0.105\,m_e$ and $m^*_{\rm CB}=-0.42\,m_e$ (inverted
+curvature). Out of plane the conduction band is almost flat ($|m^*|\approx2.6\,m_e$), but
+the interband coupling $A_z\approx1.2$~eV\,\AA\ is comparable to the in-plane value. So within
+PBE+SOC, SrSn$_2$As$_2$ behaves as an anisotropic \emph{3D} inverted Dirac system, not a pure
+stack of 2D sheets. (The tiny $v_z\approx2\times10^{-6}c$ of Ref.~\cite{Inzani2021} refers to the
+crossing \emph{without} SOC.)
+\emph{Caveat:} PBE is the lowest rung; hybrid functionals are expected to reduce the inversion
+($M\to$ smaller or opposite sign~\cite{Inzani2021}), which changes the gap but leaves $A$
+roughly unchanged.
 
 \subsection{Dielectric tensor and background \texorpdfstring{$\kappa$}{kappa}}
 %SRSN2AS2-KAPPA%

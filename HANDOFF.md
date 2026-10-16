@@ -99,6 +99,13 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - Notebook 06 (structure/convergence/relax) done; generator `notebooks/make_dft_notebooks.py` (add 07-09 there).
 - scf_soc DONE (E=-807.91525 Ry, EF=10.3225 eV): on the 8^3 grid VBM at Γ, direct gap at Γ 192 meV, CBM elsewhere (k index 24) → apparent indirect gap 122 meV (coarse grid; confirm with bands/fine lines). fine_soc running (23:00: k-point 22/37 per pool → done ~23:35 UTC; bands_soc ~1.5-2 h after). Analysis script ready: `src/analysis/srsn2as2_bands.py` (reads dft/SrSn2As2/runs, writes data/calculations/srsn2as2_dirac.json + latex/figures/srsn2as2_*.png).
 
+- **fine_soc DONE → v_F RESULT (PBE+SOC, BHZ fit |k|≤0.08 Å⁻¹, `data/calculations/srsn2as2_dirac.json`, fig `latex/figures/srsn2as2_fine_lines.png`):**
+  in-plane **inverted (camel-back) band edge**: M≈0.094 eV (gap at Γ 189 meV), ring of min direct gap ≈100–107 meV at |k|≈0.055 Å⁻¹;
+  A_x=0.79, A_y=0.91 eV·Å → **v_∥≈(4.0–4.6)e-4 c**; along z: A_z≈1.2 eV·Å (v≈6e-4 c) but CB nearly flat (m*≈2.6 m_e) — z velocity parameter
+  is NOT small (contrasts with Inzani's no-SOC v_z=2e-6c) → treat as anisotropic 3D inverted Dirac; check with Γ–T segment of bands_soc.
+  Caveat: scf_soc 8^3 grid has a CB state at k-index 24 (zone boundary) at 10.3735 eV < ring CBM 10.431 → global indirect gap may be only ~30 meV (VBM 10.343 on ring). Confirm with bands_soc.
+- Next idea: build an ELF directly from the fitted k·p (BHZ) model (ring band edge → 1D-like JDOS onset, good for absorption).
+
 ## 5. Next steps (in order)
 1. When relax finishes: record z(Sn), z(As) and bond lengths. Check Sr–As ≈ 3.16 Å and Sn–As ≈ 2.7–2.8 Å.
 2. From scf_soc/bands_soc/fine_soc:
