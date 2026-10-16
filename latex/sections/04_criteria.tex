@@ -1,0 +1,84 @@
+\section{Criteria for a sensitive target}\label{sec:criteria}
+
+\begin{basic}
+We split the requirements into \emph{gates} (a material fails outright if it misses one)
+and \emph{boosters} (properties that improve sensitivity continuously). The gates protect
+against materials that look great on paper but would drown in their own noise.
+\end{basic}
+
+\subsection{Gates}
+\begin{description}[style=nextline]
+\item[G1 -- Threshold window.] $\Eg\approx$ 10--100~meV for the open freeze-in region and
+  dark-photon DM. 0.2--0.6~eV is the near-term step.
+\item[G2 -- Thermal floor, $\Eg/k_BT_{\rm op}\gtrsim125$.] Shockley--Read--Hall generation
+  in 1~kg at $\tau=1$~ms gives fewer than 1 thermal carrier per year when
+  $\Eg/k_BT=118$--134 across 5~meV--1.1~eV. Examples: 20~meV $\Rightarrow$
+  $T\lesssim1.9$~K; 100~meV $\Rightarrow\lesssim9$~K (Fig.~\ref{fig:thermal}). The same
+  model gives $10^{-3}$--$10^{-2}$~e$^-$/pix/day for a DAMIC-M pixel at 130~K
+  (measured $\sim10^{-4}$--$10^{-3}$).
+\item[G3 -- Kinematics, $\vF<v_{\max}$.] See Sec.~\ref{sec:detection}. The optimum is
+  $\vF\approx1$--$5\times10^{-4}c$.
+\item[G4 -- Fermi level in the gap.] $n_{\rm free}\lesssim10^{14}$--$10^{15}$~cm$^{-3}$
+  (plasma frequency $\lesssim1$~meV). As-grown ZrTe$_5$ ($10^{17}$) fails. This is a
+  \emph{defect-chemistry} requirement.
+\item[G5 -- Low subgap density of states] (Urbach tail, traps). Bilayer graphene shows
+  that the environment controls it.
+\item[G6 -- Intrinsic radioactivity $\lesssim10$~mBq/kg.] \ce{^{113}Cd}: 0.7--1.2~Bq/kg in
+  Cd compounds. \ce{^{115}In}: 30--150~Bq/kg (incl.\ \ce{Eu5In2Sb6}). \ce{^{40}K}:
+  kBq/kg (\ce{KNa2Bi}, \ce{CsK2Sb}). \ce{^{147}Sm}: $\sim4\times10^4$~Bq/kg. Sn, Sr, Ba, Ca,
+  Mg, Zn, As, P, Sb, Hg and Yb are clean.
+\item[G7 -- Realizability.] Stability against all polymorphs, cm-scale growth, handling.
+\end{description}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.6\linewidth]{thermal_Tmax.png}
+\caption{Maximum operating temperature vs.\ gap for $<1$ thermal carrier/kg-yr.}\label{fig:thermal}
+\end{figure}
+
+\subsection{Boosters}
+\begin{description}[style=nextline]
+\item[B1 -- Dirac velocity near the optimum,] $\vF\approx(1$--$5)\times10^{-4}c$
+  (Fig.~\ref{fig:vfscan}).
+\item[B2 -- Small background dielectric constant $\kappa$.] The reach scales roughly as
+  $\kappa^{1.7}$: at 20~meV and 100~keV, $\sigmae^{\rm reach}=1.0\times10^{-42}$
+  ($\kappa=3$) up to $2.5\times10^{-40}$~cm$^2$ ($\kappa=300$). \textbf{This is the
+  largest realistic lever, and the reason for the DFT calculation in
+  Sec.~\ref{sec:srsn2as2}.}
+\item[B3 -- Low mass density.] The rate is per kg.
+\item[B4 -- Degeneracy $g$] helps $\mathrm{Im}\,\epsilon$ but adds self-screening.
+\item[B5 -- Strong direct-gap edge] for absorption.
+\item[B6 -- Anisotropy] gives daily modulation.
+\item[B7 -- Tunability] through a topological critical point (alloy, strain, field).
+\item[B8 -- Readout compatibility] ($\mu\tau$, freeze-out, phonon lifetimes).
+\item[B9 -- Bonus channels] (polar phonons, magnons).
+\end{description}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{dirac_vF_kappa_scan.png}
+\caption{Light-mediator reach vs.\ Dirac velocity and background $\kappa$ (gap 20~meV,
+$g=2$, $\rho_T=6$~g/cc). Interband scattering is forbidden for $\vF>v_{\rm DM}^{\max}$.}\label{fig:vfscan}
+\end{figure}
+
+\subsection{Figure of merit}
+\begin{equation}
+\mathrm{FoM}=-\int_{3\,\rm keV}^{1\,\rm MeV}\log_{10}\sigmae^{\rm reach}\,\ud\log_{10}m
+-\int_{10\,\rm meV}^{1\,\rm eV}\log_{10}\kappa^{\rm reach}\,\ud\log_{10}m,
+\end{equation}
+applied only if gates G1--G7 pass. $T_{\rm op}$ from G2 is reported alongside.
+
+\subsection{DFT/many-body checklist per candidate}
+\begin{enumerate}[nosep]
+\item Relax all relevant prototypes (e.g.\ R$\bar3$m SrSn$_2$As$_2$-type \emph{and}
+  P$\bar3$m1 CaAl$_2$Si$_2$-type); compute $E_{\rm hull}$ and phonon stability.
+\item Gap ladder PBE+SOC $\to$ r$^2$SCAN+SOC $\to$ HSE06+SOC $\to$ dielectric-dependent
+  hybrid $\to$ G$_0$W$_0$, with $Z_2$ at each level. Calibrate on \ce{Eu5In2Sb6} (60~meV),
+  \ce{SrCd2Sb2} (0.63~eV) and \ce{SrCd2As2} ($\sim$0.2~eV). Add the zero-point
+  renormalization.
+\item Wannierize; extract the $\vF$ tensor, $g$, $\Lambda$ and effective masses.
+\item $\epsilon_\infty$ tensor (DFPT), Born charges, $\epsilon_0$. \textbf{Separate the
+  background $\kappa$ from the Dirac-pair contribution.}
+\item The $q\to0$ ELF on a dense k-mesh (compare with FTIR); finite-$q$ ELF with
+  local-field effects for the scattering rate and daily modulation.
+\item Native-defect formation energies and Fermi-level pinning.
+\item Thermal $n_i(T)$, $T_{\rm op}$, intrinsic radioactivity.
+\end{enumerate}

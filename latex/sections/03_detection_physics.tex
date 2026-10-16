@@ -1,0 +1,94 @@
+\section{How a material sets the dark matter rate}\label{sec:detection}
+
+\begin{basic}
+A DM particle passing through a crystal is a tiny moving source of a (dark) electric
+field. The crystal's electrons respond to that field. The probability that the response
+leaves an electron excited is controlled by the same quantity that controls how the
+material absorbs light or slows down a fast electron beam: the \emph{dielectric
+function} $\epsilon(\bm q,\omega)$. Here $\omega$ is the energy given to the crystal and
+$\bm q$ is the momentum. Its combination $\ELF=\mathrm{Im}[-1/\epsilon]$ is the
+\emph{energy-loss function} (ELF), which electron-energy-loss spectroscopy measures
+directly. If we know $\ELF$ for a material, we know its DM rate. This turns a
+particle-physics question into a materials-science one.
+\end{basic}
+
+\subsection{From Fermi's golden rule to the loss function}
+One DM particle with velocity $\bm v$ scatters at the rate
+\begin{equation}
+\Gamma(\bm v)=V\!\int\!\frac{\ud^3q}{(2\pi)^3}\,|V(\bm q)|^2\,S(\bm q,\omega_{\bm q}),\qquad
+\omega_{\bm q}=\bm q\cdot\bm v-\frac{q^2}{2m_\chi},
+\end{equation}
+where $V(\bm q)$ is the DM--electron potential and
+$S(\bm q,\omega)=\tfrac{2\pi}{V}\sum_f|\langle f|\hat n_{-\bm q}|0\rangle|^2\delta(E_f-E_0-\omega)$
+is the dynamic structure factor. Matching to the free-electron cross section gives
+$|V(\bm q)|^2=\pi\sigmae|F_{\rm DM}(q)|^2/\mu_{\chi e}^2$. The fluctuation--dissipation
+theorem at $T=0$ relates $S$ to the dielectric response:
+\begin{equation}
+S(\bm q,\omega)=\frac{q^2}{2\pi\alpha}\,\mathrm{Im}\!\left[\frac{-1}{\epsilon(\bm q,\omega)}\right]\equiv\frac{q^2}{2\pi\alpha}\ELF(\bm q,\omega).
+\end{equation}
+Averaging over the isotropic Standard Halo Model gives
+$\int\ud^3v f(\bm v)\delta(\omega-\omega_{\bm q})=\eta(v_{\min})/2q$, with
+$v_{\min}=\omega/q+q/2m_\chi$ and $\eta(v_{\min})=\int\ud^3v\,f/v\,\Theta(v-v_{\min})$.
+The rate per unit target mass is then
+\begin{equation}\boxed{
+\frac{R}{M_T}=\frac{\rho_\chi\,\sigmae}{8\pi^2\alpha\,m_\chi\,\mu_{\chi e}^2\,\rho_T}
+\int\!\ud q\,q^3|F_{\rm DM}(q)|^2\int_{E_{\rm th}}^{\omega_{\max}}\!\ud\omega\,\ELF(q,\omega)\,\eta\!\left(\frac{\omega}{q}+\frac{q}{2m_\chi}\right)}
+\label{eq:rate}\end{equation}
+The derivation follows \cite{Hochberg2021,Knapen2021}. We validated our numerical
+implementation of Eq.~\eqref{eq:rate} on a free-electron ELF; it reproduces
+$n_e\sigmae\langle v\rangle$ to 0.1\% (Sec.~\ref{sec:modelcalc}).
+
+\paragraph{Absorption.} For dark-photon DM of mass $m$, $q\approx mv\ll\omega=m$, and
+\begin{equation}
+R/M_T=\frac{\rho_\chi}{\rho_T}\,\kappa^2\,\ELF(q\to0,\omega=m).
+\end{equation}
+
+\subsection{Screening: why metals fail and Dirac materials win}
+\begin{basic}
+$\ELF=\mathrm{Im}\,\epsilon/|\epsilon|^2$. Absorption ($\mathrm{Im}\,\epsilon$) puts
+electrons in excited states, but a large $|\epsilon|$ means the field the DM produces is
+screened away before it acts. In a metal, $\epsilon\simeq1+k_{TF}^2/q^2$ is enormous at
+the small $q$ that light DM probes. In a Dirac material, gauge invariance forces
+$\epsilon(q\to0)$ to stay finite~\cite{Hochberg2018}. A large background polarizability
+$\kappa=\epsilon_\infty$ from all the \emph{other} bands also hurts, because it divides the
+response by $\kappa^2$.
+\end{basic}
+
+\subsection{Kinematics: the Cherenkov-like condition}
+Near a Dirac point, $E_{\pm}(\bm k)=\pm\sqrt{\vF^2k^2+\Delta^2}$. An interband transition
+with $\bm q=\bm k'-\bm k$ costs $\omega=E_+(\bm k')+|E_-(\bm k)|\ge\vF|\bm k'|+\vF|\bm k|\ge\vF q$,
+so $v_{\min}\ge\omega/q\ge\vF$. \textbf{If $\vF>v_{\max}\simeq2.6\times10^{-3}c$, no halo DM
+particle can make the transition.} A particle must outrun the medium's ``speed of light''
+to create a pair. This rules out the classic Kane semiconductors (InSb, HgCdTe:
+$v\approx4$--$5\times10^{-3}c$) for scattering. In band-edge language,
+$m^*=\Eg/2\vF^2$, so $\vF\lesssim10^{-3}c$ means $m^*/m_e\gtrsim\Eg/\SI{1}{eV}$.
+
+\subsection{Model dielectric functions used in this work}
+\begin{advanced}
+\textbf{(i) Gapped 3D Dirac (one loop)}~\cite{Hochberg2018,Geilhufe2020}:
+\begin{equation}
+\epsilon(\bm q,\omega)=\hat q\cdot\bm\kappa\cdot\hat q+\frac{g\alpha}{\pi v_xv_yv_z}\frac{\tilde q^2}{q^2}
+\int_0^1\!\ud x\,x(1-x)\left[\ln\frac{E_c^2}{|\Delta^2-x(1-x)s|}+i\pi\Theta(x(1-x)s-\Delta^2)\right],
+\end{equation}
+with $\tilde q_i=v_iq_i$, $s=\omega^2-\tilde q^2$, $g$ the spin$\times$cone degeneracy and
+$E_c=2\Lambda v$ the end of the linear dispersion.
+
+\textbf{(ii) Layered 2D massive-Dirac stack} (introduced here for SrSn$_2$As$_2$-type
+compounds with $v_z\approx0$). For sheets of spacing $d$,
+\begin{equation}
+\epsilon=\hat q\cdot\bm\kappa\cdot\hat q+\frac{4\pi\alpha}{d}\frac{q_\parallel^2}{q^2}\frac{g}{16\pi}
+\int_{4\Delta^2}^{E_c^2}\!\ud t\;\frac{t^{-1/2}(1+4\Delta^2/t)}{t-s-i0},\qquad s=\omega^2-v^2q_\parallel^2 .
+\end{equation}
+The integral is elementary (closed form in \texttt{dielectric.\_layered\_G}). It
+reproduces the gapped-sheet conductivity $\sigma=(ge^2/16)(1+4\Delta^2/\omega^2)$ exactly.
+Its static limit, $\delta\epsilon_\parallel=\alpha g/(3d\Delta)$, shows the strong
+$1/\Delta$ self-polarizability of a narrow 2D gap. We use this when extracting $\kappa$
+from DFT (Sec.~\ref{sec:srsn2as2}).
+
+\textbf{(iii)} Lindhard and Mermin (validation), and the Levine--Louie scissor model.
+\end{advanced}
+
+\subsection{Daily modulation}
+For an anisotropic $\ELF(\bm q,\omega)$, the rotation of the Earth sweeps the DM wind
+across the crystal axes. The rate then modulates with amplitude $A$. A $3\sigma$ detection
+needs $N\approx9/A^2$ events ($A=20\%\to225$, $A=50\%\to36$)~\cite{Geilhufe2020}.

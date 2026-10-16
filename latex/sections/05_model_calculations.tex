@@ -1,0 +1,57 @@
+\section{Model calculations: kinematics, thermal floor, Dirac scans, candidates}\label{sec:modelcalc}
+
+\begin{basic}
+Before running expensive first-principles calculations, we built a light Python library
+(\texttt{src/dmtargets}). It takes a model dielectric function and turns it into a DM
+sensitivity. The library answers ``what if'' questions: what if the gap were 25 instead of
+70~meV? What if $\kappa$ were 10 instead of 100? This tells us which material
+parameters matter, and therefore which ones are worth computing carefully with DFT.
+\end{basic}
+
+\subsection{Validation}
+\begin{table}[h]\centering\small
+\begin{tabular}{p{9cm}l}\toprule
+test & result\\\midrule
+free electrons at rest through the full rate pipeline vs.\ analytic $n_e\sigmae\langle v\rangle$ & 0.1\%\\
+Mermin $f$-sum rule & 0.994\\
+layered-Dirac optical sum rule; KK real part vs.\ PV quadrature & exact; $10^{-8}$\\
+Si $n_i(300\,{\rm K})$ & $1.16\times10^{10}$~cm$^{-3}$\\
+SRH dark rate of a DAMIC-M pixel at 130~K & $10^{-3}$--$10^{-2}$~e/pix/day\\
+$\vF=4\times10^{-3}c$ Dirac material & rate $=0$ (kinematics)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results}
+\begin{figure}[h]\centering
+\includegraphics[width=0.75\linewidth]{reach_light.png}
+\caption{Light-mediator reach (1~kg-yr, 3 events) from model ELFs. Starred inputs are
+assumptions (the SrSn$_2$As$_2$ $\kappa=25$ is the number we now compute with DFT).}\label{fig:reach}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\caption{Reach in cm$^2$ (1~kg-yr, 3 events). ``L'' is the light mediator, ``H'' the
+heavy mediator; $\kappa_{\rm abs}$ is the dark-photon absorption reach just above the gap.}
+\begin{tabular}{lccccc}\toprule
+model & L 30 keV & L 100 keV & L 1 MeV & H 1 MeV & $\kappa_{\rm abs}$\\\midrule
+ideal Dirac ($2\Delta=5$ meV) & 1.1e-42 & 5.9e-42 & 3.1e-40 & 4e-35 & 6e-16\\
+BNQ-TTF (10 meV$^*$) & 2.3e-43 & 1.5e-42 & 1.6e-40 & 1.6e-34 & 2e-16\\
+SrSn$_2$As$_2$ layered 25 meV$^*$, $\kappa=25^*$ & 1.9e-42 & 2.1e-42 & 3.5e-41 & 5.9e-38 & 5e-16\\
+SrSn$_2$As$_2$ layered 70 meV, $\kappa=25^*$ & 3.9e-40 & 7.9e-42 & 5.1e-41 & 7.4e-38 & 3e-16\\
+ZrTe$_5$ (exp.) & 1.9e-40 & 2.4e-40 & 9.3e-39 & -- & 6e-16\\
+Pb$_{1-x}$Sn$_x$Te (30 meV$^*$) & 2.1e-38 & 2.8e-39 & 1.6e-38 & -- & 8e-16\\
+HgCdTe, InSb & \multicolumn{4}{c}{kinematically forbidden} & 7--8e-16\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{takeaway}
+(1) $\vF$ has a broad optimum at (1--5)$\times10^{-4}c$. (2) $\kappa$ is the largest
+lever: the reach goes roughly as $\kappa^{1.7}$. (3) For SrSn$_2$As$_2$ the r$^2$SCAN vs.\ HSE
+gap question matters below $\sim$50~keV. (4) Hence the first DFT targets are $\kappa$
+and $\vF$ of SrSn$_2$As$_2$.
+\end{takeaway}
+
+\subsection{Shallow dopants and intrinsic radioactivity}
+Hydrogenic donors have $E_I=13.6\,{\rm eV}\,(m^*/m_e)/\epsilon^2$. This gives 26 (Si), 6.4
+(Ge) and 5.5~meV (GaAs). Hosts with large $\epsilon$ (PbTe, PbS, InSb) bind donors at
+$\lesssim1$~meV, so their residual carriers never freeze out. Intrinsic activities are
+listed in Sec.~\ref{sec:criteria} (G6).

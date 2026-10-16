@@ -1,0 +1,97 @@
+\section{Density functional theory: what we compute and why}\label{sec:dft}
+
+\begin{basic}
+To predict a material's band gap, electron velocities and dielectric constant, we have to
+solve the quantum mechanics of $\sim10^{23}$ interacting electrons. Density functional
+theory (DFT) makes this tractable. It replaces the many-electron problem by a set of
+\emph{one}-electron equations, in which each electron feels the nuclei, the average
+electrostatic field of all the others, and an approximate ``exchange--correlation''
+potential that carries the quantum effects. Solving these equations self-consistently
+gives the electronic bands $\varepsilon_n(\bm k)$. From the bands we read the gap and the
+slope $\partial\varepsilon/\partial\bm k$ (the velocity $\vF$). Perturbing the bands with
+a small electric field gives the dielectric constant $\kappa$.
+\end{basic}
+
+\subsection{Kohn--Sham equations}
+Hohenberg and Kohn showed that the ground-state density $n(\bm r)$ determines everything
+\cite{HohenbergKohn1964}. Kohn and Sham map the interacting system onto auxiliary
+non-interacting electrons with the same density~\cite{KohnSham1965}:
+\begin{equation}
+\Big[-\tfrac{\hbar^2}{2m}\nabla^2+V_{\rm ion}(\bm r)+V_{\rm H}[n](\bm r)+V_{\rm xc}[n](\bm r)\Big]\psi_{n\bm k}=\varepsilon_{n\bm k}\psi_{n\bm k},
+\qquad n=\sum_{n\bm k}^{\rm occ}|\psi_{n\bm k}|^2 .
+\end{equation}
+We use the PBE generalized-gradient approximation for $V_{\rm xc}$~\cite{PBE1996}.
+\textbf{Known limitation:} semilocal functionals underestimate band gaps (missing
+derivative discontinuity, self-interaction). Near a band inversion they can also
+\emph{over}estimate an inverted gap and get the topology wrong~\cite{Inzani2021}. PBE
+numbers for SrSn$_2$As$_2$ are therefore a \emph{baseline}. Hybrid functionals or GW are
+the next rungs of the ladder (Sec.~\ref{sec:criteria}).
+
+\subsection{Plane waves, pseudopotentials, k-points}
+\begin{itemize}[nosep]
+\item \textbf{Plane waves.} In a crystal, Bloch's theorem gives
+  $\psi_{n\bm k}=e^{i\bm k\cdot\bm r}\sum_{\bm G}c_{n\bm k}(\bm G)e^{i\bm G\cdot\bm r}$. The
+  basis is truncated at the kinetic-energy cutoff $E_{\rm cut}$ (\texttt{ecutwfc}),
+  which we converge on forces and stresses.
+\item \textbf{Pseudopotentials.} Core electrons are replaced by a smooth effective
+  potential. We use PseudoDojo optimized norm-conserving Vanderbilt (ONCV)
+  potentials~\cite{Hamann2013,PseudoDojo2018}. These are \emph{fully relativistic}
+  (``FR''), which is needed for spin--orbit coupling.
+\item \textbf{Brillouin-zone sampling.} Integrals over $\bm k$ become sums over a
+  Monkhorst--Pack grid. A narrow-gap material needs dense grids, because the physics sits
+  in a small region near $\Gamma$.
+\end{itemize}
+
+\subsection{Spin--orbit coupling (SOC)}
+\begin{basic}
+An electron moving through the strong electric field near a heavy nucleus (Sn, As, Bi, \dots)
+sees, in its own frame, a magnetic field that couples to its spin. This
+\emph{spin--orbit coupling} lifts band degeneracies. In SrSn$_2$As$_2$ it is what turns a
+band \emph{crossing} (a metal) into a small \emph{gap}: the ``spin--orbit gapped'' idea of
+Ref.~\cite{Inzani2021}. Without SOC our DM target would not have a gap at all.
+\end{basic}
+Technically we solve for two-component spinors (\texttt{noncolin=.true.,
+lspinorb=.true.}) with the $j$-dependent FR pseudopotentials. This doubles the number of
+bands and roughly quadruples the cost.
+
+\subsection{Dirac velocity from the bands}
+Near the gap at $\Gamma$ we fit
+$\varepsilon_\pm(\bm k)=\varepsilon_0\pm\sqrt{\Delta^2+\sum_i v_i^2k_i^2}$ (plus a
+small particle--hole asymmetric term) along the in-plane and out-of-plane directions.
+This gives $\Delta$ (half gap), $v_\parallel$ and $v_z$. We also report the band-edge
+effective masses $m^*_i=\Delta/v_i^2$ and the energy range $E_c$ over which the linear
+form holds. These are exactly the inputs of the model ELFs (Sec.~\ref{sec:detection}).
+
+\subsection{Dielectric tensor from DFPT}
+\begin{basic}
+Put the crystal in a tiny uniform electric field $\bm{\mathcal E}$. Electrons shift and
+the crystal polarizes: $\bm P=\chi\bm{\mathcal E}$, and $\epsilon=1+4\pi\chi$. In
+\emph{density-functional perturbation theory} (DFPT) we compute the linear change of
+the wavefunctions directly, instead of applying a finite field. With the ions clamped
+this gives the high-frequency (electronic) constant $\epsilon_\infty$; with the ions
+allowed to move it gives the static $\epsilon_0$, which includes the polar phonons.
+\end{basic}
+\begin{advanced}
+DFPT solves the Sternheimer equation
+$(H_{\rm KS}-\varepsilon_{v\bm k})P_c|\partial_{\mathcal E}\psi_{v\bm k}\rangle=-P_c\,\partial_{\mathcal E}V_{\rm SCF}|\psi_{v\bm k}\rangle$
+self-consistently~\cite{Baroni2001}. For narrow-gap insulators,
+$\epsilon_\infty\simeq1+\frac{4\pi}{V}\sum_{vc\bm k}\frac{2|\langle c|\hat{\bm e}\cdot\bm r|v\rangle|^2}{\varepsilon_c-\varepsilon_v}$
+is dominated by transitions near the gap. It converges slowly with $k$ and diverges as
+the gap closes (for a 2D Dirac sheet, $\delta\epsilon_\parallel=\alpha g/3d\Delta$).
+\textbf{The total DFPT $\epsilon_\infty$ is therefore not the $\kappa$ of the Dirac model.}
+The Dirac model's $\kappa$ is the \emph{background} from all other transitions. We
+obtain it as
+\begin{equation}
+\kappa_{ii}=\epsilon^{\rm DFPT}_{\infty,ii}-\delta\epsilon_{ii}^{\rm Dirac}(\Delta^{\rm DFT},v^{\rm DFT},E_c),
+\end{equation}
+evaluating the Dirac term with the \emph{same} PBE+SOC parameters. This keeps the
+subtraction consistent. As a cross-check we compute $\epsilon_2(\omega)$ in the
+independent-particle approximation and integrate the Kramers--Kronig sum with and
+without the lowest transitions.
+\end{advanced}
+
+\subsection{Software and reproducibility}
+Quantum ESPRESSO~7.3.1~\cite{QE2017} built from source (\texttt{pw.x}, \texttt{ph.x},
+\texttt{bands.x}, \texttt{projwfc.x}, \texttt{epsilon.x}). PseudoDojo v0.4 PBE FR
+norm-conserving potentials. Inputs, outputs and drivers are in
+\texttt{dft/SrSn2As2/} and \texttt{notebooks/}.
