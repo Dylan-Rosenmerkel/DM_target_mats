@@ -1,6 +1,6 @@
 # HANDOFF — project state for resuming work (keep this file current)
 
-_Last updated: 2026-10-16 21:55 UTC. Branch: `claude/confident-volta-2bnwqq`._
+_Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
 ### Live status (auto-updated 2026-10-16 22:14 UTC)
@@ -97,6 +97,9 @@ _Last updated: 2026-10-16 21:55 UTC. Branch: `claude/confident-volta-2bnwqq`._
     *original* UPFs — present).
   - Wall time: about 9 s per SCF iteration without SOC. With SOC expect about 30–40 min per SCF,
     and about 1 h for bands.
+
+- Notebook 06 (structure/convergence/relax) done; generator `notebooks/make_dft_notebooks.py` (add 07-09 there).
+- 22:15 check-in: scf_soc at SCF iteration 9 (~2.7 min/iter), converging.
 
 ## 5. Next steps (in order)
 1. When relax finishes: record z(Sn), z(As) and bond lengths. Check Sr–As ≈ 3.16 Å and Sn–As ≈ 2.7–2.8 Å.
