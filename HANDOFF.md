@@ -116,6 +116,7 @@ Full plan: `latex/sections/09_dft_roadmap.tex` (Section "Roadmap"). Order of wor
 - **M4** HSE06+SOC via ACE (reduced nqx) + Wannier on benchmark subset and SrSn2As2/SrSn2Sb2.
 - **M5** package as `src/dftkit` (structure intake → convergence → workflow DAG → gap/topology → DM FoM), resumable + cached.
 - **M6** optional G0W0, e-ph zero-point renormalization.
+Speed-up brainstorm (user asked): `latex/sections/09_dft_roadmap.tex` §Speed-up brainstorm. Profiling: 79% of time in vloc_psi FFTs (Davidson). Quick wins: nbnd≈76, ecut 70 for nscf, restarts, non-SC SOC screening, MKL + -march=native (AVX-512 Xeon, no GPU); big wins: Wannier interpolation, ACE hybrids, ML pre-relax (MACE/MatterSim), GPU/HPC. User's links: nature.com, arxiv.org, quantum.microsoft.com, drum.lib.umd.edu, pubs.acs.org are NOT reachable (DNS) → ask user for PDFs.
 Principles: calibrate once on experiment; cheapest-sufficient method via decision tree; automate everything; report gap type + k-location + error bar.
 
 ## 5. Next steps (in order)

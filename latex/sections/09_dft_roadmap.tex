@@ -98,6 +98,60 @@ of narrow gaps.
 \item Always: compare with any experimental datum; FTIR request for synthesized crystals.
 \end{enumerate}
 
+
+\subsection{Speed-up brainstorm (grounded in our own profiling)}\label{sec:speedups}
+\paragraph{Where our time goes.} Profile of the SrSn$_2$As$_2$ fine-line run (PBE+SOC, 80~Ry,
+80 spinor bands, 147 $k$-points, 4 MPI pools, 59~min wall): 87\% in Davidson
+(\texttt{cegterg}), of which \textbf{79\% of the total is \texttt{vloc\_psi}}, i.e.\ FFTs
+applying the local potential, on a $100^3$ grid. Nonlocal projectors (\texttt{calbec},
+\texttt{add\_vuspsi}) take $<3\%$ and subspace diagonalization $<1\%$. So the cost is
+$\propto N_k\times N_{\rm bands}\times N_{\rm FFT}\log N_{\rm FFT}$. Every lever below reduces
+one of these factors, or avoids the calculation altogether. Hardware: 4 cores of an
+AVX-512 Intel Xeon, no GPU.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{p{5.2cm}p{2.0cm}p{7.6cm}}\toprule
+lever & est.\ gain & notes\\\midrule
+\multicolumn{3}{l}{\emph{A. Free, immediate}}\\
+fewer bands in nscf/bands (80--100 $\to$ $\sim$76) & 1.2--1.3$\times$ & only $\sim$4 empty spinor bands needed for gaps\\
+lower $E_{\rm cut}$ for nscf (80 $\to$ 70~Ry) & 1.2--1.4$\times$ & converged at 70 (Table~\ref{tab:conv}); smaller FFT grid\\
+looser diag.\ threshold for band paths; \texttt{ppcg}/\texttt{paro} solvers & 1.1--1.5$\times$ & test on one case\\
+restart series from a neighbouring density/wfcs & 1.3--2$\times$ (SCF) & sensitivity scans, strain/alloy series\\
+non-self-consistent SOC on a no-SOC density & 2--4$\times$ (SCF) & screening only; SC-SOC for finalists\\
+\texttt{-march=native}, MKL instead of OpenBLAS/FFTW & 1.2--2$\times$ & AVX-512 Intel CPU; rebuild once\\
+\multicolumn{3}{l}{\emph{B. Algorithmic (largest wins)}}\\
+\textbf{Wannier interpolation} & 10--50$\times$ for bands & one coarse nscf, then any $k$ (paths, rings, valleys, velocities, optical matrix elements) at near-zero cost\\
+hybrids via ACE + reduced $q$-grid (\texttt{nqx}) + Wannier & 10--30$\times$ vs.\ naive hybrid & makes HSE+SOC routine for small cells\\
+cheap gap methods (mBJ/TB09, DFT-1/2, DDH) + calibration & avoid hybrids & error bar from the Phase~1 benchmark\\
+ML interatomic potentials for relaxations (MatterSim, MACE, CHGNet) & 10--100$\times$ on relax & our relax took 85~min; pre-relax with ML, finish with 1--2 DFT steps\\
+ML charge-density initialization of SCF & 17--39\% & ChargE3Net/ELECTRAFI-type initializers, up to $\sim$26\% wall-time cut reported for plane-wave DFT; modest, we get part of it from restarts\\
+ML Hamiltonians (DeepH/HamGNN-type) & large, after training & predict the DFT Hamiltonian for alloys/supercells; future\\
+ML exchange--correlation functionals (e.g.\ Skala) & hybrid accuracy at GGA cost & currently molecules (Gaussian codes, CP2K integration); not yet for plane-wave SOC solids, so watch\\
+\multicolumn{3}{l}{\emph{C. Hardware / services}}\\
+GPU-enabled QE (CUDA Fortran) on A100/H100 & 5--20$\times$ per node & needs a GPU allocation (JHU Rockfish, NERSC, APL)\\
+more CPU cores (HPC) & $\sim$linear in pools & SOC band runs parallelize perfectly over $k$\\
+cloud ``DFT as a service'' (Microsoft Accelerated DFT) & order of magnitude, molecular & Gaussian-basis, molecules; not for periodic SOC band gaps\\
+VASP (if licensed at APL) & 2--5$\times$ & mature PAW+SOC, hybrids; consistent with Tom's r$^2$SCAN workflow\\
+\multicolumn{3}{l}{\emph{D. Workflow}}\\
+screening funnel + decision tree & 10--100$\times$ fewer expensive runs & only finalists get hybrids/GW/DFPT\\
+caching and resumable DAG & avoids reruns & every input hashed, outputs parsed once\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sources consulted.} JCTC 2024 ``Acceleration without Disruption: DFT Software as a
+Service'' (Microsoft Accelerated DFT; GPU, molecules; ``order of magnitude'', $\sim$20$\times$ vs.\
+PySCF on average); Microsoft's Skala ML functional (arXiv:2506.14665; molecules, GMTKN55
+2.8~kcal/mol at semilocal cost); 2026 preprints on neural charge-density initialization
+(17--39\%, up to $\sim$26\% plane-wave wall time). The npj Comput.\ Mater.\ 2026 article, arXiv:2504.03451,
+the Microsoft playlist and the UMD thesis could not be reached from the compute sandbox
+(network policy). They will be added when supplied as PDFs.
+
+\paragraph{Immediate plan.} (1) Apply all of group~A to the queued SrSn$_2$As$_2$ runs and the
+benchmark set. (2) Build Wannier90 and make Wannier interpolation the default for bands and
+velocities. (3) Rebuild QE with MKL and \texttt{-march=native} and time it on one reference job.
+(4) Install an ML potential (MACE or MatterSim, CPU) for pre-relaxation. (5) Request GPU or HPC
+time for hybrid/GW finalists.
+
 \subsection{Milestones}
 \begin{tabular}{p{1.4cm}p{13.5cm}}
 M1 & Finish the SrSn$_2$As$_2$ sensitivity scan and r$^2$SCAN+SOC; write up the reconciliation.\\
