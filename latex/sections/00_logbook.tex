@@ -2,6 +2,28 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- The off-L pocket is strain-tunable: $\sim$50~meV per 1\% lattice change}
+\begin{itemize}[nosep]
+\item QE PBE+SOC, $6^3$ SCF, same internal coordinates, lattice scaled isotropically (\texttt{sensitivity.py}):
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+lattice & gap at $\Gamma$ & ring direct gap & CB(L)$-$VBM & CB(pocket)$-$VBM \\
+\midrule
+expt.\ $-1.0\%$ & 208 & 109 & $-18$ & $-53$ \\
+expt.\ (base) & 187 & 98 & $+35$ & $-8$ \\
+expt.\ $+1.5\%$ ($\approx$PBE) & 160 & 87 & $+106$ & $+54$ \\
+\bottomrule
+\end{tabular}\\[2pt] (meV)
+\end{center}
+\item \textbf{This explains the discrepancy with Inzani 2021:} with the PBE-relaxed lattice ($\approx+1.5\%$) we get an
+  indirect gap of 54~meV, matching their 57~meV. At the experimental lattice PBE+SOC is semimetallic.
+\item The pocket moves $\approx$40--50~meV per 1\% of lattice expansion, the ring gap only $\approx$8~meV/\%: the indirect gap is
+  strain-tunable. Thermal contraction to cryogenic temperature ($\sim$0.2--0.4\%) shifts it by $\sim$10--20~meV. For gap
+  predictions, the lattice must be the low-temperature experimental one; for detector design, strain (or A-site alloying) is
+  a knob on the CB pocket.
+\end{itemize}
+
 \subsection*{2026-10-17 -- r$^2$SCAN+SOC (GPAW): SrSn$_2$As$_2$ is a narrow-gap inverted semiconductor, $\Eg\approx55$~meV}
 \begin{itemize}[nosep]
 \item Method: GPAW 26.7 (PAW, 600~eV, $8^3$), self-consistent scalar-relativistic r$^2$SCAN, fixed-density bands at the key

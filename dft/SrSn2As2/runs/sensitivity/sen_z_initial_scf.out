@@ -1,0 +1,448 @@
+
+     Program PWSCF v.7.3.1 starts on 17Oct2026 at 10:47:18 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     4 processors
+
+     MPI processes distributed on     1 nodes
+     5737 MiB available memory on the printing compute node when the environment starts
+
+     Reading input from sen_z_initial_scf.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+     Message from routine setup:
+     using ibrav=0 with symmetry is DISCOURAGED, use correct ibrav instead
+
+     K-points division:     npool     =       4
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        3439    3439   1013                88991    88991   14267
+
+     Using Slab Decomposition
+
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =      17.4498  a.u.
+     unit-cell volume          =     920.2331 (a.u.)^3
+     number of atoms/cell      =            5
+     number of atomic types    =            3
+     number of electrons       =        68.00
+     number of Kohn-Sham states=           82
+     kinetic-energy cutoff     =      80.0000  Ry
+     charge density cutoff     =     320.0000  Ry
+     scf convergence threshold =      1.0E-10
+     mixing beta               =       0.4000
+     number of iterations used =            8  plain     mixing
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Non magnetic calculation with spin-orbit
+
+
+     celldm(1)=  17.449800  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.227636   0.131426   0.964836 )  
+               a(2) = (  -0.227636   0.131426   0.964836 )  
+               a(3) = (  -0.000000  -0.262852   0.964836 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  2.196488  1.268143  0.345482 )  
+               b(2) = ( -2.196488  1.268143  0.345482 )  
+               b(3) = (  0.000000 -2.536286  0.345482 )  
+
+
+     PseudoPot. # 1 for Sr read from file:
+     ./pseudo/Sr-sp_r.upf
+     MD5 check sum: 35c616a94c00de6e6c519f87ccc4bf75
+     Pseudo is Norm-conserving + core correction, Zval = 10.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1834 points, 10 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   1
+                l(6) =   1
+                l(7) =   2
+                l(8) =   2
+                l(9) =   2
+               l(10) =   2
+
+     PseudoPot. # 2 for Sn read from file:
+     ./pseudo/Sn-d_r.upf
+     MD5 check sum: 789b5e66fce167ac30fcdcb6618e706a
+     Pseudo is Norm-conserving + core correction, Zval = 14.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1668 points, 10 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   1
+                l(6) =   1
+                l(7) =   2
+                l(8) =   2
+                l(9) =   2
+               l(10) =   2
+
+     PseudoPot. # 3 for As read from file:
+     ./pseudo/As-d_r.upf
+     MD5 check sum: 92566e412f0eca4e698ac3407aa21570
+     Pseudo is Norm-conserving + core correction, Zval = 15.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1358 points, 10 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   1
+                l(6) =   1
+                l(7) =   2
+                l(8) =   2
+                l(9) =   2
+               l(10) =   2
+
+     atomic species   valence    mass     pseudopotential
+     Sr               10.00    87.62000     Sr( 1.00)
+     Sn               14.00   118.71000     Sn( 1.00)
+     As               15.00    74.92200     As( 1.00)
+
+     12 Sym. Ops., with inversion, found
+
+
+                                    s                        frac. trans.
+
+      isym =  1     identity                                     
+
+ cryst.   s( 1) = (     1          0          0      )
+                  (     0          1          0      )
+                  (     0          0          1      )
+
+ cart.    s( 1) = (  1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000  1.0000000 -0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  2     180 deg rotation - cart. axis [1,0,0]        
+
+ cryst.   s( 2) = (     0         -1          0      )
+                  (    -1          0          0      )
+                  (     0          0         -1      )
+
+ cart.    s( 2) = (  1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000 -1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym =  3     120 deg rotation - cryst. axis [0,0,1]       
+
+ cryst.   s( 3) = (     0          1          0      )
+                  (     0          0          1      )
+                  (     1          0          0      )
+
+ cart.    s( 3) = ( -0.5000000 -0.8660254 -0.0000000 )
+                  (  0.8660254 -0.5000000 -0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  4     120 deg rotation - cryst. axis [0,0,-1]      
+
+ cryst.   s( 4) = (     0          0          1      )
+                  (     1          0          0      )
+                  (     0          1          0      )
+
+ cart.    s( 4) = ( -0.5000000  0.8660254  0.0000000 )
+                  ( -0.8660254 -0.5000000 -0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  5     180 deg rotation - cryst. axis [0,1,0]       
+
+ cryst.   s( 5) = (    -1          0          0      )
+                  (     0          0         -1      )
+                  (     0         -1          0      )
+
+ cart.    s( 5) = ( -0.5000000 -0.8660254 -0.0000000 )
+                  ( -0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym =  6     180 deg rotation - cryst. axis [1,1,0]       
+
+ cryst.   s( 6) = (     0          0         -1      )
+                  (     0         -1          0      )
+                  (    -1          0          0      )
+
+ cart.    s( 6) = ( -0.5000000  0.8660254  0.0000000 )
+                  (  0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym =  7     inversion                                    
+
+ cryst.   s( 7) = (    -1          0          0      )
+                  (     0         -1          0      )
+                  (     0          0         -1      )
+
+ cart.    s( 7) = ( -1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000 -1.0000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym =  8     inv. 180 deg rotation - cart. axis [1,0,0]   
+
+ cryst.   s( 8) = (     0          1          0      )
+                  (     1          0          0      )
+                  (     0          0          1      )
+
+ cart.    s( 8) = ( -1.0000000  0.0000000  0.0000000 )
+                  (  0.0000000  1.0000000 -0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym =  9     inv. 120 deg rotation - cryst. axis [0,0,1]  
+
+ cryst.   s( 9) = (     0         -1          0      )
+                  (     0          0         -1      )
+                  (    -1          0          0      )
+
+ cart.    s( 9) = (  0.5000000  0.8660254  0.0000000 )
+                  ( -0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 10     inv. 120 deg rotation - cryst. axis [0,0,-1] 
+
+ cryst.   s(10) = (     0          0         -1      )
+                  (    -1          0          0      )
+                  (     0         -1          0      )
+
+ cart.    s(10) = (  0.5000000 -0.8660254 -0.0000000 )
+                  (  0.8660254  0.5000000  0.0000000 )
+                  (  0.0000000  0.0000000 -1.0000000 )
+
+
+      isym = 11     inv. 180 deg rotation - cryst. axis [0,1,0]  
+
+ cryst.   s(11) = (     1          0          0      )
+                  (     0          0          1      )
+                  (     0          1          0      )
+
+ cart.    s(11) = (  0.5000000  0.8660254  0.0000000 )
+                  (  0.8660254 -0.5000000 -0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+      isym = 12     inv. 180 deg rotation - cryst. axis [1,1,0]  
+
+ cryst.   s(12) = (     0          0          1      )
+                  (     0          1          0      )
+                  (     1          0          0      )
+
+ cart.    s(12) = (  0.5000000 -0.8660254 -0.0000000 )
+                  ( -0.8660254 -0.5000000 -0.0000000 )
+                  (  0.0000000  0.0000000  1.0000000 )
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1        Sr     tau(   1) = (   0.0000000   0.0000000   0.0000000  )
+         2        Sn     tau(   2) = (   0.0000000  -0.0000000   0.6084258  )
+         3        Sn     tau(   3) = (   0.0000000  -0.0000000   2.2860831  )
+         4        As     tau(   4) = (   0.0000000  -0.0000000   1.1838541  )
+         5        As     tau(   5) = (   0.0000000  -0.0000000   1.7106547  )
+
+   Crystallographic axes
+
+     site n.     atom                  positions (cryst. coord.)
+         1        Sr     tau(   1) = (  0.0000000  0.0000000  0.0000000  )
+         2        Sn     tau(   2) = (  0.2102000  0.2102000  0.2102000  )
+         3        Sn     tau(   3) = (  0.7898000  0.7898000  0.7898000  )
+         4        As     tau(   4) = (  0.4090000  0.4090000  0.4090000  )
+         5        As     tau(   5) = (  0.5910000  0.5910000  0.5910000  )
+
+     number of k points=    32  Marzari-Vanderbilt smearing, width (Ry)=  0.0020
+                       cart. coord. in units 2pi/alat
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   0.0046296
+        k(    2) = (   0.0000000  -0.4227143   0.0575803), wk =   0.0277778
+        k(    3) = (   0.0000000  -0.8454287   0.1151606), wk =   0.0277778
+        k(    4) = (   0.0000000   1.2681430  -0.1727409), wk =   0.0138889
+        k(    5) = (  -0.3660814  -0.2113572   0.1151606), wk =   0.0277778
+        k(    6) = (  -0.3660814  -0.6340715   0.1727409), wk =   0.0555556
+        k(    7) = (  -0.3660814   1.4795002  -0.1151606), wk =   0.0555556
+        k(    8) = (  -0.3660814   1.0567859  -0.0575803), wk =   0.0555556
+        k(    9) = (  -0.3660814   0.6340715   0.0000000), wk =   0.0277778
+        k(   10) = (  -0.7321627  -0.4227143   0.2303212), wk =   0.0277778
+        k(   11) = (  -0.7321627   1.6908574  -0.0575803), wk =   0.0555556
+        k(   12) = (  -0.7321627   1.2681430   0.0000000), wk =   0.0277778
+        k(   13) = (   1.0982441   0.6340715  -0.3454818), wk =   0.0138889
+        k(   14) = (   0.0000000   0.0000000   0.1727409), wk =   0.0092593
+        k(   15) = (   0.0000000  -0.4227143   0.2303212), wk =   0.0277778
+        k(   16) = (   0.0000000   1.6908574  -0.0575803), wk =   0.0277778
+        k(   17) = (   0.0000000   1.2681430   0.0000000), wk =   0.0277778
+        k(   18) = (   0.0000000   0.8454287   0.0575803), wk =   0.0277778
+        k(   19) = (  -0.3660814  -0.2113572   0.2879015), wk =   0.0277778
+        k(   20) = (  -0.3660814   1.9022146   0.0000000), wk =   0.0555556
+        k(   21) = (  -0.3660814   1.4795002   0.0575803), wk =   0.0555556
+        k(   22) = (  -0.3660814   1.0567859   0.1151606), wk =   0.0555556
+        k(   23) = (   1.4643254   0.8454287  -0.2879015), wk =   0.0277778
+        k(   24) = (   1.4643254   0.4227143  -0.2303212), wk =   0.0555556
+        k(   25) = (   1.4643254  -0.0000000  -0.1727409), wk =   0.0277778
+        k(   26) = (   1.0982441   0.6340715  -0.1727409), wk =   0.0277778
+        k(   27) = (   0.0000000   0.0000000   0.3454818), wk =   0.0092593
+        k(   28) = (   0.0000000   2.1135717   0.0575803), wk =   0.0277778
+        k(   29) = (   0.0000000   1.6908574   0.1151606), wk =   0.0277778
+        k(   30) = (   1.8304068   1.0567859  -0.2303212), wk =   0.0277778
+        k(   31) = (   1.8304068   0.6340715  -0.1727409), wk =   0.0277778
+        k(   32) = (   0.0000000   0.0000000  -0.5182226), wk =   0.0046296
+
+                       cryst. coord.
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   0.0046296
+        k(    2) = (   0.0000000   0.0000000   0.1666667), wk =   0.0277778
+        k(    3) = (   0.0000000   0.0000000   0.3333333), wk =   0.0277778
+        k(    4) = (   0.0000000   0.0000000  -0.5000000), wk =   0.0138889
+        k(    5) = (   0.0000000   0.1666667   0.1666667), wk =   0.0277778
+        k(    6) = (   0.0000000   0.1666667   0.3333333), wk =   0.0555556
+        k(    7) = (  -0.0000000   0.1666667  -0.5000000), wk =   0.0555556
+        k(    8) = (  -0.0000000   0.1666667  -0.3333333), wk =   0.0555556
+        k(    9) = (   0.0000000   0.1666667  -0.1666667), wk =   0.0277778
+        k(   10) = (   0.0000000   0.3333333   0.3333333), wk =   0.0277778
+        k(   11) = (  -0.0000000   0.3333333  -0.5000000), wk =   0.0555556
+        k(   12) = (   0.0000000   0.3333333  -0.3333333), wk =   0.0277778
+        k(   13) = (  -0.0000000  -0.5000000  -0.5000000), wk =   0.0138889
+        k(   14) = (   0.1666667   0.1666667   0.1666667), wk =   0.0092593
+        k(   15) = (   0.1666667   0.1666667   0.3333333), wk =   0.0277778
+        k(   16) = (   0.1666667   0.1666667  -0.5000000), wk =   0.0277778
+        k(   17) = (   0.1666667   0.1666667  -0.3333333), wk =   0.0277778
+        k(   18) = (   0.1666667   0.1666667  -0.1666667), wk =   0.0277778
+        k(   19) = (   0.1666667   0.3333333   0.3333333), wk =   0.0277778
+        k(   20) = (   0.1666667   0.3333333  -0.5000000), wk =   0.0555556
+        k(   21) = (   0.1666667   0.3333333  -0.3333333), wk =   0.0555556
+        k(   22) = (   0.1666667   0.3333333  -0.1666667), wk =   0.0555556
+        k(   23) = (   0.1666667  -0.5000000  -0.5000000), wk =   0.0277778
+        k(   24) = (   0.1666667  -0.5000000  -0.3333333), wk =   0.0555556
+        k(   25) = (   0.1666667  -0.5000000  -0.1666667), wk =   0.0277778
+        k(   26) = (   0.1666667  -0.3333333  -0.3333333), wk =   0.0277778
+        k(   27) = (   0.3333333   0.3333333   0.3333333), wk =   0.0092593
+        k(   28) = (   0.3333333   0.3333333  -0.5000000), wk =   0.0277778
+        k(   29) = (   0.3333333   0.3333333  -0.3333333), wk =   0.0277778
+        k(   30) = (   0.3333333  -0.5000000  -0.5000000), wk =   0.0277778
+        k(   31) = (   0.3333333  -0.5000000  -0.3333333), wk =   0.0277778
+        k(   32) = (  -0.5000000  -0.5000000  -0.5000000), wk =   0.0046296
+
+     Dense  grid:    88991 G-vectors     FFT dimensions: ( 100, 100, 100)
+
+     Dynamical RAM for                 wfc:      27.82 MB
+
+     Dynamical RAM for     wfc (w. buffer):     250.42 MB
+
+     Dynamical RAM for           str. fact:       4.07 MB
+
+     Dynamical RAM for           local pot:       0.00 MB
+
+     Dynamical RAM for          nlocal pot:      28.84 MB
+
+     Dynamical RAM for                qrad:      11.28 MB
+
+     Dynamical RAM for          rho,v,vnew:     107.85 MB
+
+     Dynamical RAM for               rhoin:      35.95 MB
+
+     Dynamical RAM for            rho*nmix:      86.91 MB
+
+     Dynamical RAM for           G-vectors:       5.77 MB
+
+     Dynamical RAM for          h,s,v(r/c):       1.23 MB
+
+     Dynamical RAM for          <psi|beta>:       0.43 MB
+
+     Dynamical RAM for                 psi:      55.65 MB
+
+     Dynamical RAM for                hpsi:      55.65 MB
+
+     Dynamical RAM for      wfcinit/wfcrot:      41.89 MB
+
+     Estimated static dynamical RAM per process >     510.65 MB
+
+     Estimated max dynamical RAM per process >     710.51 MB
+
+     Estimated total dynamical RAM >       2.52 GB
+
+     Initial potential from superposition of free atoms
+
+     starting charge      67.9880, renormalised to      68.0000
+     Starting wfcs are   82 randomized atomic wfcs
+
+     total cpu time spent up to now is       66.3 secs
+
+     Self-consistent Calculation
+
+     iteration #  1     ecut=    80.00 Ry     beta= 0.40
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+           520 MiB given to the printing process from OS
+             0 MiB allocation reported by mallinfo(arena+hblkhd)
+          3763 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  1.00E-02,  avg # of iterations =  6.4
+
+     Threshold (ethr) on eigenvalues was too large:
+     Diagonalizing with lowered threshold
+
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+           636 MiB given to the printing process from OS
+             0 MiB allocation reported by mallinfo(arena+hblkhd)
+          3705 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  2.89E-04,  avg # of iterations =  4.8
+
+     total cpu time spent up to now is      457.5 secs
+
+     total energy              =    -807.85045888 Ry
+     estimated scf accuracy    <       0.20377487 Ry
+
+     iteration #  2     ecut=    80.00 Ry     beta= 0.40
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+           675 MiB given to the printing process from OS
+             0 MiB allocation reported by mallinfo(arena+hblkhd)
+          3184 MiB available memory on the node where the printing process lives
+------------------
+     ethr =  3.00E-04,  avg # of iterations =  3.8
+
+     total cpu time spent up to now is      620.7 secs
+
+     total energy              =    -807.87005244 Ry
+     estimated scf accuracy    <       0.23696841 Ry
+
+     iteration #  3     ecut=    80.00 Ry     beta= 0.40
+     Davidson diagonalization with overlap
+
+---- Real-time Memory Report at c_bands before calling an iterative solver
+           731 MiB given to the printing process from OS
+             0 MiB allocation reported by mallinfo(arena+hblkhd)
+          3056 MiB available memory on the node where the printing process lives
+------------------
