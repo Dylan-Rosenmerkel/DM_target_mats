@@ -10,7 +10,8 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
      and copied to `dft/SrSn2As2/runs/elfq/`.
    - then the functional calibration (`dft/benchmark/gap_benchmark.py`, PBE/r²SCAN/TB09 + SOC) for InSb InAs GaSb PbTe SnTe
      Bi2Se3 → `~/work/benchmark/bench_<mat>_<xc>.json`, log `bench.log` (ends with ALLDONE).
-2. `~/work/run_bsep_vac.sh` (RESTARTED 21:05 after a container restart killed all jobs; ~/work survived): BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
+2. GPAW rebuilt with ScaLAPACK (`~/.gpaw/siteconfig.py`, log `~/gpaw_rebuild.log`): BSE (parallel diag) and the 40-atom supercell need it.
+   `~/work/run_after_rebuild.sh` (23:10): BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
    loss function, log `~/work/SrSn2As2/gpaw/bsep_test.log`, ends BSEPDONE), then `dft/SrSn2As2/vacancy_run.py`
    then `~/work/run_bench2_after_vac.sh`: calibration reruns (r²SCAN InSb/InAs/SnTe, TB09 all six) → `bench2.log` (ALLDONE2).
    **Never kill with patterns that also appear in your own command/heredoc** (killed the shell 3×); write scripts with the Write tool. (V_Sn, 40-atom supercell, GPAW PBE)

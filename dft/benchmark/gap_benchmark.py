@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from ase.build import bulk
 from ase.spacegroup import crystal
 from gpaw.mpi import world
-from dftkit.gpaw_gap import scf, soc_gap, kset_around
+from dftkit.gpaw_gap import scf, robust_scf, soc_gap, kset_around
 
 FCC = {'G': (0, 0, 0), 'L': (0.5, 0.5, 0.5), 'X': (0.5, 0, 0.5), 'W': (0.5, 0.25, 0.75)}
 RHOMB = {'G': (0, 0, 0), 'Z': (0.5, 0.5, 0.5), 'L': (0.5, 0, 0), 'F': (0.5, 0.5, 0)}
@@ -45,15 +45,16 @@ if __name__ == '__main__':
     for xc in xcs:
         gpw = f'bench_{name}_{xc}.gpw'
         grid = xc == 'tb09'
-        if not os.path.exists(gpw):
-            scf(at, xc, gpw, kpts=kg, mode_all=grid)
         if grid:
-            from gpaw import GPAW
-            kb = GPAW(gpw, txt=None).get_bz_k_points()
+            # TB09 gpw files cannot be re-read (no kinetic-energy density stored): use the live calculator on its own k-grid
+            calc = robust_scf(at, xc, gpw, kpts=kg)
+            kb = calc.get_bz_k_points()
             target = np.asarray(pts[char_lab], float)
             ic = int(np.argmin(np.linalg.norm((kb - target + 0.5) % 1.0 - 0.5, axis=1)))
-            res = soc_gap(gpw, kb, [str(i) for i in range(len(kb))], char=char, char_k=ic, on_grid=True)
+            res = soc_gap(calc, kb, [str(i) for i in range(len(kb))], char=char, char_k=ic, on_grid=True)
         else:
+            if not os.path.exists(gpw):
+                robust_scf(at, xc, gpw, kpts=kg)
             res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
         res.update(material=name, xc=xc, eg_expt=eg, compare=compare, source=note, natoms=len(at), formula=at.get_chemical_formula())
         if world.rank == 0:

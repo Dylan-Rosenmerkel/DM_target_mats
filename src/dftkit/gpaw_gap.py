@@ -31,14 +31,26 @@ def _soc_pbe_xc(a, xc, D_sp, ignore_xc_potential=False):
 _gso.soc = _soc_pbe_xc
 
 
-def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None, width=0.05, mode_all=False):
+def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None, width=0.05, mode_all=False, mixer=None):
     """width 0.05 eV: 0.01 eV made the Fermi-level search fail for near-zero-gap SCFs (InSb, InAs, SnTe with r2SCAN)."""
     atoms = atoms.copy()
     atoms.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(width),
-                      convergence=conv or {'density': 1e-6, 'eigenstates': 1e-9}, txt=txt or gpw.replace('.gpw', '.txt'))
+                      convergence=conv or {'density': 1e-6, 'eigenstates': 1e-9}, txt=txt or gpw.replace('.gpw', '.txt'),
+                      **({'mixer': mixer} if mixer is not None else {}))
     atoms.get_potential_energy()
     atoms.calc.write(gpw, mode='all' if mode_all else '')
-    return gpw
+    return atoms.calc
+
+
+def robust_scf(atoms, xc, gpw, kpts=(8, 8, 8), **kw):
+    """scf(); if the Fermi-level search / SCF fails (seen for r2SCAN on near-zero-gap InSb, InAs, SnTe), retry with
+    gentler density mixing and 0.1 eV smearing."""
+    try:
+        return scf(atoms, xc, gpw, kpts, **kw)
+    except AssertionError:
+        from gpaw import Mixer
+        kw.update(width=0.1, mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0))
+        return scf(atoms, xc, gpw, kpts, txt=gpw.replace('.gpw', '_retry.txt'), **kw)
 
 
 def _char_indices(setup, l):
@@ -57,7 +69,7 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
     ({'Pb'}, 1) for PbTe at L). At k-point index char_k the band with the largest weight of that character among
     nocc-window .. nocc+window-1 is located; if it lies below the Fermi level the ordering is inverted and the SIGNED gap
     E(char state) - E(lowest unoccupied state at char_k) is negative. Normal ordering: signed gap = band-index gap."""
-    calc0 = GPAW(gpw, txt=None)
+    calc0 = gpw if not isinstance(gpw, str) else GPAW(gpw, txt=None)     # a live calculator is accepted too (TB09)
     nel = int(round(calc0.get_number_of_electrons()))
     nb = nel // 2 + nbands_extra
     if on_grid:
@@ -66,7 +78,7 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
         calc = calc0
     else:
         calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nel // 2 + 6},
-                                   txt=txt or gpw.replace('.gpw', '_bands.txt'))
+                                   txt=txt or (gpw.replace('.gpw', '_bands.txt') if isinstance(gpw, str) else None))
     wch = None
     if soc:
         bz = soc_eigenstates(calc); e = bz.eigenvalues(); nocc = nel                  # spinor bands
