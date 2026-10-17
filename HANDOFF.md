@@ -3,21 +3,30 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 04:40 UTC, session 2)
+### Live status (2026-10-17 05:10 UTC, session 2)
 - Builds done (`~/opt/SETUP_DONE`): QE `~/opt/qe`, libxc QE `~/opt/qe_xc`, Wannier90 `~/opt/wannier90` (object files deleted to save disk).
-- Wannier 4³ (32 WFs, full valence frozen): converged but VB/CB errors 109/134 meV max (rms ~50) vs fine_soc → grid too coarse; its gap is not trustworthy.
-- 6³ nscf #1 computed all k but CRASHED writing wavefunctions: disk allowance full (old session-1 scratch + duplicate wfc). Freed ~25 GB.
-  Fix: nscf now uses disk_io='low' and nbnd 84.
-- RUNNING (started 04:40): `wannier_run.py 6 nscf w90 analyse spotcheck` (~1.5–2 h) → bands_soc → sensitivity → no-SOC, in `~/work/SrSn2As2`.
-  `spotcheck` = direct DFT at the Wannier band-edge candidates ± 0.01 + Γ, L, F, T → `spot_srsn2as2_k6.json` (DFT-accurate edges).
-- Disk rule: watch `df -h /`; a 6³ SOC run needs ~6 GB of wavefunctions; delete `tmp/*.save` of finished stages.
+- scf_soc redone (E_F = 10.3225 eV, identical to session 1). Disk: 23 GB free; RAM 9 GB free.
+- RUNNING (started 04:40): `wannier_run.py 6 nscf w90 analyse spotcheck` in `~/work/SrSn2As2` — nscf 6³ at 35/54 k per pool
+  (~24 s/k; disk_io='low', nbnd 84). ETA: nscf ~05:30, pw2wannier90 + wannier90 ~05:50, spotcheck ~06:15 UTC.
+  Then automatically: bands_soc → sensitivity → scf/bands no-SOC (logs pipeline.log, sensitivity.log).
+- Outputs to collect: `srsn2as2_k6_analysis.json` (validation vs fine_soc + whole-BZ gap), `spot_srsn2as2_k6.json`
+  (direct DFT at Wannier band edges ± 0.01 + Γ, L, F, T), `srsn2as2_k6.wout`, `srsn2as2_k6_hr.dat` → copy to `dft/SrSn2As2/runs/wannier/`.
+- Check-in scheduled 06:44 UTC (trig_018zJ8Ryb3A4PeDF8q69LvgU).
+
+**Wannier results so far (lessons):**
+1. 28 WFs (Sn s,p + As p), window E_F−6..+8 eV: disentanglement did not converge, spreads 4–10 Å², VB error 0.57 eV → useless.
+   The window cut through the Sn–As bonding manifold.
+2. 32 WFs (Sn s,p + As s,p), whole valence frozen (−8.56 eV .. E_F+1): converged; 4³ grid errors vs fine_soc
+   VB 109/51 meV, CB 134/44 meV (max/rms); total spread 116 Å² → 4³ too coarse for the inverted ring at |k|≈0.055 Å⁻¹.
+   Its whole-BZ "gap" (−129 meV) is an interpolation artefact. Target: ≤10 meV errors (6³, else 8³ or rely on spotcheck).
+3. First 6³ nscf filled the disk (default disk_io keeps a distributed wfc copy: 7.2 GB + 4.8 GB). Use disk_io='low'.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
 2. `bash dft/SrSn2As2/resume.sh` → redoes scf_soc (wavefunctions were not saved) then bands_soc, then sensitivity.py, then no-SOC stages, in `$HOME/work/SrSn2As2`.
    Already DONE and in `dft/SrSn2As2/runs/`: scf_soc.out, fine_soc.out (v_F fit). bands_soc was ~25% done → lost.
    Apply speed tweaks first if desired (nbnd 76, ecut 70 for bands — see roadmap §Speed-up).
-3. Meanwhile: M2 benchmarks (r2SCAN/mBJ with `$HOME/opt/qe_xc/bin`), Wannier90 build (M3), and flesh out `src/dftkit/` (skeleton exists).
+3. Meanwhile: M2 benchmarks (r2SCAN/mBJ with `$HOME/opt/qe_xc/bin`), Wannier (M3: `dft/SrSn2As2/run_wannier_chain.sh` / `wannier_run.py N [stages]`), and flesh out `src/dftkit/` (skeleton exists). setup_env.sh now builds Wannier90 too.
 4. Copy finished outputs to `dft/SrSn2As2/runs/`, run `python src/analysis/srsn2as2_bands.py`, update LaTeX §07 + logbook, push often.
 5. **Wannier module ready (M3 head start):** `src/dftkit/wannier.py` = QE→Wannier90 input writers (`win_file`, `pw2wannier90_input`, `srsn2as2_setup(atoms, efermi=10.3225)` → Sn s,p + As p spinors, num_wann=28, frozen window E_F±1 eV) + pure-Python `WannierTB` (reads seed_hr.dat; `find_gap` = whole-BZ VBM/CBM/direct-gap search, `velocity` in eV·Å). Tests: `pytest src/tests` (10 pass). Next: build Wannier90 3.x from GitHub (add to setup_env.sh), nscf 6×6×6 full BZ (nosym/noinv, nbnd≈90) → `wannier90.x -pp` → `pw2wannier90.x` → `wannier90.x` → `WannierTB.find_gap(nocc=68)` settles the ~30 meV L-valley indirect-gap question without the slow band path.
 6. The old `scripts/auto_status.sh` RUN_DIR default points to the dead scratchpad → run it with `RUN_DIR=$HOME/work/SrSn2As2`.
