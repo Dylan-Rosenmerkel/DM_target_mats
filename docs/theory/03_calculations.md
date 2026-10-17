@@ -87,7 +87,7 @@ m_χ ∈ {10 keV, 100 keV, 1 MeV} × {light, heavy}; ρ_T = 6 g/cc, g = 2, Λ = 
   |---|---|---|---|---|---|
   | σ̄_e reach (cm²) | 1.0e-42 | 1.9e-42 | 5.9e-42 | 3.5e-41 | 2.5e-40 |
 
-  That is σ ∝ κ^1.7 roughly.
+  That is σ ∝ κ^1.7 roughly. *(Refined 2026-10-17, T5: the exponent depends on mass and mediator, p ≈ 1.2–2 for light-mediator scattering, ≈2 heavy, ≈0.7 absorption.)*
 * Caveat: points with 2Λv_F < E_g are artifacts of the linear-cutoff model (no states)
   and appear as gaps in the curves.
 
@@ -124,7 +124,7 @@ the hexagonal cell, d = 9 Å, E_c = 0.3 eV, g = 2); the gap for BNQ-TTF and the 
 
 **Reading of the table**
 1. With these assumptions, the layered tin pnictides are **within a factor of a few of
-   the idealized Dirac benchmark and about 100× better than ZrTe₅**. Their advantages:
+   the idealized Dirac benchmark and about 100× better than ZrTe₅** *(layered-model assumption v_z → 0; with DFT parameters SrSn₂As₂ is 4–30× better than ZrTe₅, see the DFT row and T5)*. Their advantages:
    v_F near optimum, quasi-2D kinematics, and an assumed modest κ.
 2. **The 25 vs 70 meV gap question (r²SCAN vs HSE) matters most below about 50 keV.**
    At 30 keV the reach differs by 200×. Above 100 keV the two agree within ×4.

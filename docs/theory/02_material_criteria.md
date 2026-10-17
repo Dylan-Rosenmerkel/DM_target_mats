@@ -124,7 +124,7 @@ Scan with gap 20 meV, light mediator (`figures/dirac_vF_kappa_scan.png`):
   linear in v_F), strain, and A-site size.
 
 ### B2. Small background dielectric constant κ = ε∞ (from the non-Dirac bands)
-**Scattering reach degrades about as κ^1.7.** At 20 meV and 100 keV the reach goes from
+**Scattering reach degrades about as κ^1.7.** *(Refined 2026-10-17, T5: the exponent depends on mass and mediator, p ≈ 1.2–2 for light-mediator scattering, ≈2 heavy, ≈0.7 absorption.)* At 20 meV and 100 keV the reach goes from
 1.0×10⁻⁴² (κ = 3) to 1.9×10⁻⁴² (10), 5.9×10⁻⁴² (30), 3.5×10⁻⁴¹ (100) and 2.5×10⁻⁴⁰ cm²
 (300). This is the single largest swing among realistic parameters.
 * ZrTe₅ (κ_xx ≈ 190–310) loses about 100× to an otherwise similar κ ≈ 25 material for

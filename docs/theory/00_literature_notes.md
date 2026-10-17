@@ -24,7 +24,7 @@ to the original papers.
 * Materials: the screening used targeted substitutions plus r²SCAN. It was benchmarked on
   Eu₅In₂Sb₆ (the SPLENDOR target) and on Sr pnictides with measured gaps. The focus is on
   spin-orbit-gapped *AM₂Pn₂* compounds (Inzani 2021):
-  * SrSn₂Sb₂ and SrSn₂As₂: r²SCAN gaps of about 20–30 meV.
+  * SrSn₂Sb₂ and SrSn₂As₂: r²SCAN gaps of about 20–30 meV. *(Update 2026-10-17: the SrSn₂As₂ plot behind this has no SOC; its 21 meV is a k-path artefact at a band crossing. See T3.)*
   * SrCd₂Sb₂: 0.56 eV calculated vs 0.63 eV measured. Crystals were grown (McQueen group);
     the structure is P-3m1, as mm hexagonal platelets with strong (00l) texture.
 
@@ -139,7 +139,7 @@ scattering, anisotropy gives a discovery handle. Small κ helps scattering, thro
   * Experimental verification is always needed.
 
 **→ Takeaway:** this is the family the JHU team chose. Note the large spread in
-predicted gaps: r²SCAN gives 20–30 meV, HSE gives 70–200 meV. A *measured* gap
+predicted gaps: r²SCAN gives 20–30 meV (JHU, no SOC — see §F update), HSE gives 70–200 meV. A *measured* gap
 (optics or ARPES on the grown crystals) is the crucial next datum. Doing the DFT
 correctly near a band inversion means checking a ladder of functionals
 (PBE → r²SCAN → HSE with tuned α → G₀W₀ on top of HSE) and comparing against measured
@@ -399,7 +399,7 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
 * **Vidal, Zhang, Yu, Luo & Zunger, PRB 84, 041109 (2011), arXiv:1101.3734**: semilocal DFT gives false-positive TI
   assignments, and hybrids can give false negatives.
 * **Pattern:** semilocal functionals give inverted bands; mBJ and HSE give trivial ones. Our r²SCAN+SOC is barely inverted
-  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV could not be found in any public source.**
+  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV** comes from the CCD-summary band plot (`docs/ccd_discovery_summary-2`), which **has no SOC** (T3); our r²SCAN+SOC at the experimental structure gives 39 ± 30 meV.
 
 ### F3. Efficient-but-accurate methods
 
