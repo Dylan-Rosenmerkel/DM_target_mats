@@ -2,6 +2,28 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- Wannier interpolation + direct-DFT spot check: PBE+SOC SrSn$_2$As$_2$ is a (near-)semimetal}
+\begin{itemize}[nosep]
+\item Built Wannier90 3.1 and a QE$\to$Wannier90 driver (\texttt{dft/SrSn2As2/wannier\_run.py},
+  \texttt{src/dftkit/wannier.py}). A Wannier tight-binding model gives the bands at any $k$ almost for free, so the
+  whole Brillouin zone can be searched for the band edges instead of only a high-symmetry path.
+\item Lesson 1: 28 Wannier functions (Sn $s,p$ + As $p$) with a window starting at $E_F-6$~eV did not converge (band
+  errors up to 0.57~eV): the window cut through the Sn--As bonding bands. Freezing the \emph{whole} valence manifold with
+  Sn $s,p$ + As $s,p$ (32 functions) converges.
+\item Lesson 2: accuracy versus direct DFT on 147 $k$-points near $\Gamma$: $4^3$ grid 51/44~meV rms (VB/CB),
+  $6^3$ grid 14/23~meV rms (max 31/54~meV). Good enough to \emph{locate} band edges, not to quote a 10~meV gap.
+\item Hence a hybrid: Wannier finds the candidate band edges, direct DFT evaluates them (\texttt{spotcheck}).
+  Result (PBE+SOC, eV): VBM on the inverted ring near $\Gamma$, 10.342; CB at $\Gamma$ 10.444, at L 10.376, at T 10.430;
+  but a conduction-band pocket at a low-symmetry point $\approx$0.17~\AA$^{-1}$ from L, crystal $(0.146,0.559,0.142)$,
+  lies at $\le$10.334~eV. \textbf{Global indirect gap $\le -8$~meV: PBE+SOC gives a compensated semimetal}, not the
+  $+30$~meV we inferred from the L valley. The direct gap stays $\approx$100~meV (ring).
+\item Interpretation: PBE underestimates gaps, and r$^2$SCAN (JHU, 20--30~meV) and Inzani (57~meV) are both small and
+  positive, so SrSn$_2$As$_2$ sits right at the semimetal/semiconductor boundary. For DM detection the off-$\Gamma$ pocket
+  matters: if it touches $E_F$ there are free carriers (screening, dark counts). Next: refine the pocket minimum by direct
+  DFT pattern search (\texttt{edge\_descent.py}), then r$^2$SCAN/mBJ at the same $k$-points.
+  %LOGBOOK-POCKET%
+\end{itemize}
+
 \subsection*{2026-10-16 -- First-principles $\kappa$ and $\vF$ for SrSn$_2$As$_2$}
 \begin{itemize}[nosep]
 \item Installed Quantum ESPRESSO 7.3.1 from source (the Ubuntu 6.7 package crashes on UPF~v2)
@@ -10,7 +32,7 @@ files are.}
   COD 1008468~\cite{EisenmannKlein1991}); internal $z$(Sn), $z$(As) relaxed with PBE.
 \item Results (PBE+SOC): see Sec.~\ref{sec:srsn2as2} and Table~\ref{tab:srsn2as2}.
   \item \textbf{PBE+SOC band edge is inverted (camel-back):} gap at $\Gamma$ = 189~meV; minimum direct gap $\approx$100~meV on a ring $|k_\parallel|\approx0.055$~\AA$^{-1}$. BHZ fit: $A_\parallel=0.79$--$0.91$~eV\,\AA\ $\Rightarrow$ $\boxed{v_\parallel\approx(4.0\text{--}4.6)\times10^{-4}c}$, inside the optimal window. Out of plane: flat CB ($m^*\approx2.6\,m_e$) but $A_z\approx1.2$~eV\,\AA, so the system is an anisotropic \emph{3D} inverted Dirac material rather than purely 2D.
-  \item Open question: a conduction-band state near the zone boundary may make the global PBE+SOC indirect gap only $\sim$30~meV (band path pending).
+  \item Open question: a conduction-band state near the zone boundary may make the global PBE+SOC indirect gap only $\sim$30~meV (band path pending). \emph{Answered 2026-10-17: the pocket is off L and below the VBM; see above.}
   %LOGBOOK-SRSN2AS2-RESULTS%
 \end{itemize}
 

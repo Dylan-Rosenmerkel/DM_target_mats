@@ -3,23 +3,16 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 05:10 UTC, session 2)
-- Builds done (`~/opt/SETUP_DONE`): QE `~/opt/qe`, libxc QE `~/opt/qe_xc`, Wannier90 `~/opt/wannier90` (object files deleted to save disk).
-- scf_soc redone (E_F = 10.3225 eV, identical to session 1). Disk: 23 GB free; RAM 9 GB free.
-- RUNNING (started 04:40): `wannier_run.py 6 nscf w90 analyse spotcheck` in `~/work/SrSn2As2` — nscf 6³ at 35/54 k per pool
-  (~24 s/k; disk_io='low', nbnd 84). ETA: nscf ~05:30, pw2wannier90 + wannier90 ~05:50, spotcheck ~06:15 UTC.
-  Then automatically: bands_soc → sensitivity → scf/bands no-SOC (logs pipeline.log, sensitivity.log).
-- Outputs to collect: `srsn2as2_k6_analysis.json` (validation vs fine_soc + whole-BZ gap), `spot_srsn2as2_k6.json`
-  (direct DFT at Wannier band edges ± 0.01 + Γ, L, F, T), `srsn2as2_k6.wout`, `srsn2as2_k6_hr.dat` → copy to `dft/SrSn2As2/runs/wannier/`.
-- Check-in scheduled 06:44 UTC (trig_018zJ8Ryb3A4PeDF8q69LvgU).
-
-**Wannier results so far (lessons):**
-1. 28 WFs (Sn s,p + As p), window E_F−6..+8 eV: disentanglement did not converge, spreads 4–10 Å², VB error 0.57 eV → useless.
-   The window cut through the Sn–As bonding manifold.
-2. 32 WFs (Sn s,p + As s,p), whole valence frozen (−8.56 eV .. E_F+1): converged; 4³ grid errors vs fine_soc
-   VB 109/51 meV, CB 134/44 meV (max/rms); total spread 116 Å² → 4³ too coarse for the inverted ring at |k|≈0.055 Å⁻¹.
-   Its whole-BZ "gap" (−129 meV) is an interpolation artefact. Target: ≤10 meV errors (6³, else 8³ or rely on spotcheck).
-3. First 6³ nscf filled the disk (default disk_io keeps a distributed wfc copy: 7.2 GB + 4.8 GB). Use disk_io='low'.
+### Live status (2026-10-17 ~06:20 UTC, session 2)
+- DONE: Wannier 6³ (32 WFs) + DFT spotcheck. Files in `dft/SrSn2As2/runs/wannier/` (analysis json, wout, win, hr.dat.gz, spot json/out).
+  Wannier 6³ errors vs fine_soc: VB 31/14 meV, CB 54/23 meV (max/rms); spread 140 Å² (still large; CB may need Sr d, see below).
+- **KEY RESULT (direct DFT, PBE+SOC):** VBM 10.3416 eV (ring near Γ); CB: Γ 10.444, L 10.376, T 10.430, F 10.82;
+  CB POCKET at crystal (0.146, 0.559, 0.142), ≈0.17 Å⁻¹ from L, off the high-symmetry path: ≤ 10.3337 eV
+  → indirect gap ≤ −8 meV: PBE+SOC = compensated semimetal (not +30 meV). Direct gap ≈ 99 meV.
+- RUNNING: `edge_descent.py cb 0.146 0.559 0.142` (NP=2, pattern search, `descent_cb.log`/`descent_cb_pocket.json`) concurrently with
+  chain: bands_soc (started ~06:10) → sensitivity → no-SOC. Check-in 06:44 UTC.
+- Next ideas: (a) VB descent too; (b) same pocket k with r²SCAN (`~/opt/qe_xc`) — does it open?; (c) Wannier v3 with Sr d
+  (42 WFs, needs nscf nbnd ≈ 110) to fix CB errors; (d) sensitivity variants should evaluate the POCKET k, not only path points.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
