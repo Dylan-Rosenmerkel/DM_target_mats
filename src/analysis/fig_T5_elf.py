@@ -26,8 +26,8 @@ for m, ls, lab in [(3e4, '-', '30 keV'), (1e5, '--', '100 keV'), (1e6, ':', '1 M
 for A, ls, lab in [(P['A_par'], '-', r'\parallel'), (P['A_z'], '--', 'z')]:
     ax.plot(qq, 1e3 * 2 * np.sqrt(P['M'] ** 2 + (A * qq / 2) ** 2), color=SERIES[1], ls=ls, lw=1.0,
             label=r'Dirac pair edge $2\sqrt{M^2+(A_{%s}q/2)^2}$' % lab)
-ax.axhline(g * 1e3, color=MUTED, lw=0.8); ax.text(1.15e-3, g * 1e3 + 4, '$2|M|$ = %.1f meV' % (g * 1e3), fontsize=7, color=INK2)
-ax.text(1.15e-3, 285, r'$\omega_c$ (above: $\kappa_{\rm bg}$ only)', fontsize=7, color=INK2, va='top')
+ax.axhline(g * 1e3, color=MUTED, lw=0.8); ax.text(1.15e-3, g * 1e3 + 4, '$2|M|$ = %.1f meV' % (g * 1e3), fontsize=7.5, color='white')
+ax.text(1.15e-3, 292, r'top = $\omega_c$ (above: $\kappa_{\rm bg}$ only, ELF = 0)', fontsize=7.5, color='white', va='top')
 ax.set_xscale('log'); ax.set_xlim(q[0], q[-1]); ax.set_ylim(0, 300)
 ax.set_xlabel(r'$|\mathbf{q}|$ (Å$^{-1}$)   [1 Å$^{-1}$ = 1.97 keV]'); ax.set_ylabel(r'$\omega$ (meV)')
 ax.set_title('k$\\cdot$p/BHZ ELF of SrSn$_2$As$_2$ ($N_k$=50, 6 polar directions)')
@@ -44,6 +44,7 @@ ax.axvline(g * 1e3, color=MUTED, lw=0.8); ax.axvline(300, color=MUTED, lw=0.8, l
 ax.text(300 * 0.97, 0.95, r'$\omega_c$', transform=ax.get_xaxis_transform(), ha='right', fontsize=7, color=INK2)
 ax.set_xscale('log'); ax.set_xlim(40, 320); ax.set_ylim(bottom=0)
 ax.set_xticks([50, 100, 200, 300]); ax.set_xticklabels(['50', '100', '200', '300'])
+ax.xaxis.set_minor_formatter(plt.NullFormatter())
 ax.set_xlabel(r'energy deposit $\omega$ (meV)'); ax.set_ylabel(r'$(1/R)\,\mathrm{d}R/\mathrm{d}\ln\omega$')
 ax.set_title('Where the events come from (k$\\cdot$p model)')
 ax.legend(fontsize=7.5); fig.tight_layout(); save(fig, 'T5_spectra')

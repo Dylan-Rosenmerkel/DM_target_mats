@@ -10,7 +10,7 @@ What it does (all with the library, nothing re-implemented except bookkeeping):
   4. Reference models on a dense mass grid: massive Dirac with the same parameters (s8 settings), old layered
      literature-parameter model (s6), ZrTe5 and the ideal Dirac benchmark (s4).
   5. Free carriers: Mermin term (dielectric.mermin) for p = 1e17..1e21 cm^-3, m* = 0.2 m_e, gamma = 10 meV.
-Run:  OMP_NUM_THREADS=1 nice python src/analysis/t5_scans.py      (~20-40 min on a shared 4-core box)
+Run:  OMP_NUM_THREADS=1 nice python src/analysis/t5_scans.py      (~30 min on a shared 4-core box; tables cached in T5_CACHE)\n      ... --extra   only (re)adds the KK-consistent Dirac reference (B=D=0 validation) to the existing JSON
 Output: data/calculations/srsn2as2_T5_scans.json
 """
 import os, sys, json, time, hashlib
@@ -299,5 +299,40 @@ def main():
     print(f'done {time.time() - t0:.0f}s; lib ELF dev {lib_dev:.2e}', flush=True)
 
 
+def extra_dirac_kk():
+    """Add to the JSON a 'KK-consistent' massive Dirac reference: analytic Im eps_D (Eq. T5imdirac) on the same (q, theta, w)
+    grid, Re part by the same KK on [0, w_c] + kappa_bg(w_c), same rates. This is the exact B = D = 0 limit of the k.p
+    pipeline (the analytic Re eps_D with a log cutoff E_c contains extra virtual transitions above w_c)."""
+    path = os.path.join(OUT, 'srsn2as2_T5_scans.json'); res = json.load(open(path))
+    D._xg, D._wg = np.polynomial.legendre.leggauss(400); D._xg = 0.5 * (D._xg + 1); D._wg = 0.5 * D._wg
+    v3 = [P0['A_par'] / HB] * 2 + [P0['A_z'] / HB]; lam_c = WC0 / (2 * min(v3)); k3 = np.asarray(KAP['0.3'])
+    sel = W <= WC0 + 1e-9; w = W[sel]; nd = 6; th = (np.arange(nd) + 0.5) / nd * np.pi / 2; wt = np.sin(th) / np.sin(th).sum()
+    tab = np.zeros((len(QM), sel.sum())); recmp = {}
+    for i, qm in enumerate(QM):
+        for j, t in enumerate(th):
+            qh = np.array([np.sin(t), 0, np.cos(t)]); qv = qm * qh * HB
+            an = D.dirac_eps_aniso(qv[None, :] * np.ones((len(w), 1)), w, v3, P0['M'], [0, 0, 0], 2, lam_c)
+            re_kk = K.kk_real(w, an.imag)
+            tab[i] += wt[j] * np.imag(-1 / (k3 @ qh ** 2 + re_kk + 1j * an.imag))
+            if i in (4, 10) and j == 0:
+                recmp[f'{qm:.4f}'] = dict(w=w[::10].tolist(), re_kk=re_kk[::10].tolist(), re_analytic=an.real[::10].tolist())
+    fn = K.elf_interpolator(QM, w, tab)
+    r = reach(fn, 2 * P0['M'], MASSES, WC0)
+    # optical: same construction
+    out = 0
+    for ax, wgt in ((0, 2 / 3), (2, 1 / 3)):
+        im = np.imag(D.dirac_absorption_elf.__globals__['_dirac_I'](w ** 2, P0['M'], WC0)) * 2 * C.alpha / (np.pi * np.prod(v3)) * v3[ax] ** 2
+        out = out + wgt * np.imag(-1 / (k3[ax] + K.kk_real(w, im) + 1j * im))
+    kab = R.reach_kappa(R.absorption_rate_per_kappa2(out, RHO))
+    res['dirac_kk'] = dict(light=r['light'], heavy=r['heavy'], kappa_abs_at_1p5gap=float(np.interp(1.5 * 2 * P0['M'], w, kab)), recmp=recmp)
+    json.dump(res, open(path, 'w'))
+    print('Dirac KK-consistent light', ' '.join('%.3e' % x for x in r['light']), '| heavy', ' '.join('%.3e' % x for x in r['heavy']),
+          '| kabs %.3e' % res['dirac_kk']['kappa_abs_at_1p5gap'], flush=True)
+
+
 if __name__ == '__main__':
-    main()
+    if '--extra' in sys.argv:
+        extra_dirac_kk()
+    else:
+        main()
+        extra_dirac_kk()

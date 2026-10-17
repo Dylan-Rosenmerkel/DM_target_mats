@@ -22,7 +22,7 @@ for k, c in zip(keys, cols):
     ax.plot(w, F[k]['elf_q'][qi], color=c, lw=1.2, label='$p$ = 10$^{%d}$ cm$^{-3}$' % round(np.log10(F[k]['n_cm3'])))
 ax.set_yscale('log'); ax.set_ylim(1e-7, 1e-1); ax.set_xlim(0, 300)
 ax.set_xlabel(r'$\omega$ (meV)'); ax.set_ylabel(r'$\langle$Im$[-1/\epsilon]\rangle$')
-ax.set_title('(a) ELF at $|q|$ = %.3f Å$^{-1}$' % q); ax.legend(fontsize=6, ncol=1, loc='upper right')
+ax.set_title('(a) ELF at $|q|$ = %.3f Å$^{-1}$' % q); ax.legend(fontsize=6, ncol=2, loc='lower right')
 ax = axs[1]
 n = np.array([F[k]['n_cm3'] for k in keys])
 LAB = ['light 30 keV', 'light 100 keV', 'light 1 MeV', 'heavy 1 MeV']; MK = ['o', 's', '^', 'D']; LS = ['-', '--', '-.', ':']

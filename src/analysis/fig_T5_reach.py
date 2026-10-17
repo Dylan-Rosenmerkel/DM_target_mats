@@ -76,7 +76,7 @@ def reach_fig(med, name):
     ax.plot(m_k, R['ideal Dirac'][med], color=SERIES[4], ls=(0, (5, 1, 1, 1)), label='ideal Dirac benchmark (5 meV, $\\kappa$=40)')
     mth = 2 * S['base']['gap_dir'] / VMAX ** 2 / 1e3
     ax.axvline(mth, color=MUTED, lw=0.8, ls='--')
-    ax.text(mth * 1.05, 0.7, '$m_{\\min}=2E_g/v_{\\max}^2$\n= %.1f keV' % mth, transform=ax.get_xaxis_transform(), fontsize=7, color=INK2)
+    ax.text(mth * 1.05, 0.03, '$m_{\\min}=2E_g/v_{\\max}^2$ = %.1f keV' % mth, transform=ax.get_xaxis_transform(), fontsize=7, color=INK2)
     ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlim(10, 1e4)
     ax.set_ylim(*((1e-43, 1e-37) if med == 'light' else (1e-38, 1e-30)))
     ax.set_xlabel('$m_\\chi$ (keV)'); ax.set_ylabel('$\\bar\\sigma_e$ (cm$^2$), 1 kg yr, 3 events')
@@ -97,10 +97,10 @@ def abs_fig():
         ax.plot(am * 1e3, y, color=c, ls=ls, lw=2 if ls == ':' else 1.6, label=lab)
     ax.axvline(g * 1e3, color=MUTED, lw=0.8, ls='--'); ax.text(g * 1e3 * 1.04, 0.92, '$2|M|$', transform=ax.get_xaxis_transform(), fontsize=7, color=INK2)
     ax.axvline(300, color=MUTED, lw=0.8, ls=':'); ax.text(300 * 0.96, 0.92, '$\\omega_c$', ha='right', transform=ax.get_xaxis_transform(), fontsize=7, color=INK2)
-    ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlim(3, 1000); ax.set_ylim(1e-17, 1e-13)
+    ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlim(3, 1000); ax.set_ylim(1e-16, 1e-14)
     ax.set_xlabel("$m_{A'}$ (meV)"); ax.set_ylabel('kinetic mixing $\\kappa$ (1 kg yr, 3 events)')
     ax.set_title('Dark-photon absorption')
-    ax.legend(fontsize=7, loc='upper left'); fig.tight_layout(); save(fig, 'T5_absorption')
+    ax.legend(fontsize=7, loc='upper center', ncol=2); fig.tight_layout(); save(fig, 'T5_absorption')
 
 
 if __name__ == '__main__':
