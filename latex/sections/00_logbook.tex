@@ -2,6 +2,21 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- r$^2$SCAN pushes the off-L pocket up by $\sim$0.28~eV}
+\begin{itemize}[nosep]
+\item QE~7.3 cannot combine meta-GGAs (r$^2$SCAN, mBJ) with noncollinear spins (``Non-collinear Meta-GGA not
+  implemented''). Workaround: compare r$^2$SCAN and PBE \emph{without} SOC at the key $k$-points
+  (\texttt{dft/SrSn2As2/delta\_functional.py}, results in \texttt{runs/r2scan/}).
+\item Conduction band relative to the valence-band top (no SOC): pocket PBE $-58$~meV $\to$ r$^2$SCAN $+222$~meV;
+  L $-13\to+266$; T $+55\to+188$; F $+436\to+699$~meV. The zone-boundary conduction states move up by
+  $\approx$0.13--0.28~eV, while near $\Gamma$ the changes are a few tens of meV.
+\item Additive estimate for r$^2$SCAN+SOC: pocket $\approx-10+280\approx+270$~meV above the VBM.
+  \textbf{The PBE semimetallic overlap is a PBE artefact}; with r$^2$SCAN the gap is set by the SOC-gapped region near
+  $\Gamma$, consistent with the JHU r$^2$SCAN value (20--30~meV). The near-$\Gamma$ gap itself cannot be estimated
+  additively (SOC reorders the bands there) and needs r$^2$SCAN+SOC proper (GPAW/VASP) or HSE06+SOC.
+\item Caveat: r$^2$SCAN used with PBE-generated pseudopotentials (common practice; typically a $\lesssim$20~meV effect).
+\end{itemize}
+
 \subsection*{2026-10-17 -- Wannier interpolation + direct-DFT spot check: PBE+SOC SrSn$_2$As$_2$ is a (near-)semimetal}
 \begin{itemize}[nosep]
 \item Built Wannier90 3.1 and a QE$\to$Wannier90 driver (\texttt{dft/SrSn2As2/wannier\_run.py},

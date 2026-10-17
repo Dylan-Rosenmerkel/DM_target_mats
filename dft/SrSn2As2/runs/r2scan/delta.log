@@ -1,0 +1,12 @@
+kx=0.0     VB pbe -0.108 r2 -0.037 | CB pbe +0.041 r2 +0.033
+kx=0.03    VB pbe -0.071 r2 +0.000 | CB pbe +0.028 r2 +0.015
+kx=0.045   VB pbe -0.028 r2 -0.006 | CB pbe +0.013 r2 +0.042
+kx=0.055   VB pbe +0.000 r2 -0.024 | CB pbe +0.006 r2 +0.076
+kx=0.065   VB pbe -0.014 r2 -0.043 | CB pbe +0.045 r2 +0.114
+kx=0.08    VB pbe -0.038 r2 -0.076 | CB pbe +0.106 r2 +0.175
+VBM_spot   VB pbe -0.021 r2 -0.048 | CB pbe +0.055 r2 +0.121
+pocket     VB pbe -1.226 r2 -1.263 | CB pbe -0.058 r2 +0.222
+L          VB pbe -1.259 r2 -1.294 | CB pbe -0.013 r2 +0.266
+T          VB pbe -0.941 r2 -1.086 | CB pbe +0.055 r2 +0.188
+F          VB pbe -2.151 r2 -2.217 | CB pbe +0.436 r2 +0.699
+{'gap_on_these_k': {'pbe': -0.057800000000000296, 'r2scan': 0.015100000000000335}, 'note': 'energies relative to the max VB among these k; no SOC'}

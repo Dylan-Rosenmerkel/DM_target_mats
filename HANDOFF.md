@@ -3,16 +3,13 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 06:10 UTC, session 2)
-- KEY RESULT so far: PBE+SOC CB pocket off L at crystal (0.146,0.559,0.142) ≤ 10.3337 eV < VBM 10.3416 → indirect gap ≤ −8 meV (semimetal).
-  Wannier 6³ + spotcheck files in `dft/SrSn2As2/runs/wannier/`.
-- **QE LIMITATION: "Non-collinear Meta-GGA not implemented"** → no r²SCAN+SOC or mBJ+SOC in QE 7.3 (JHU r²SCAN is presumably VASP).
-  Plan: (1) additive estimate: [r²SCAN − PBE] without SOC at the key k-points, added to PBE+SOC; (2) GPAW r²SCAN + non-self-consistent SOC;
-  (3) HSE06+SOC (QE supports noncolin EXX; a 7³ grid contains ≈ the pocket (1/7,4/7,1/7)) — expensive, maybe HPC.
-- RUNNING in `~/work/SrSn2As2`: `edge_descent.py cb ...` (NP=2, descent_cb.log); in `~/work/SrSn2As2/r2scan`: scf_r2scan then scf_pbe
-  (no SOC, 6³, NP=2; qe_xc build). Next: nscf both at Γ, ring points, L, pocket → Δ(r²SCAN−PBE).
-- bands_soc was STOPPED deliberately (8 h with contention; off-path physics matters more; use Wannier 6³ path instead).
-  sensitivity.py + no-SOC stages NOT yet run → relaunch after the descent: `python3 sensitivity.py` in `~/work/SrSn2As2`.
+### Live status (2026-10-17 07:10 UTC, session 2)
+- PBE+SOC: CBM pocket 10.3324 eV at crystal (0.141,0.559,0.142) (DFT descent), VBM ≈10.342 → gap ≈ −10 meV (semimetal).
+- **r²SCAN vs PBE without SOC** (`runs/r2scan/`, `delta_functional.py`): CB − VBM: pocket −58 → +222 meV, L −13 → +266, T +55 → +188.
+  ⇒ r²SCAN+SOC pocket ≈ +270 meV: the PBE overlap is a PBE artefact; the gap is set near Γ (needs true r²SCAN+SOC or HSE+SOC).
+- QE cannot do noncollinear meta-GGA. Next: GPAW (r²SCAN + nsc-SOC) near Γ / ring; or HSE06+SOC in QE (expensive).
+- RUNNING (07:05): `sensitivity.py` in `~/work/SrSn2As2` (NP=4; variants base_k6, latt+1.5, latt−1.0, z_initial; now includes pocket k).
+  Then: scf_nosoc/bands_nosoc are optional (bands_soc was stopped on purpose; use Wannier 6³ path).
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
