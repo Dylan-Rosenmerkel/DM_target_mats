@@ -33,3 +33,11 @@ def test_kk_real_static_limit():
     im = np.exp(-0.5 * ((w - w0) / s) ** 2)
     area = np.trapezoid(im, w)
     assert abs(K.kk_real(w, im)[0] - 2 / np.pi * area / w0) < 0.01 * (2 / np.pi * area / w0)
+
+
+def test_dielectric_kk_no_roundoff_spikes():
+    """Regression: dielectric.kk_real_from_imag skipped the singular point via d == 0, which failed under rounding."""
+    w = np.linspace(0, 3, 6000)
+    im = np.exp(-0.5 * ((w - 1.0) / 0.1) ** 2)
+    re = D.kk_real_from_imag(w, im)
+    assert np.all(np.isfinite(re)) and np.max(np.abs(re)) < 10

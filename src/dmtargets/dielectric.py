@@ -114,14 +114,18 @@ def elf(eps):
 def kk_real_from_imag(w, im_eps):
     """Kramers-Kronig: Re eps(w) - 1 = (2/pi) P int w' Im eps(w') / (w'^2 - w^2) dw'.
 
-    Simple trapezoid on a non-uniform grid with the singular point skipped.
+    Simple trapezoid on a non-uniform grid with the singular point skipped (by index: testing d == 0 failed when
+    array and scalar squares rounded differently, giving 1/2e-16 spikes).
     """
     w = np.asarray(w, float)
     out = np.empty_like(w)
     f = w * im_eps
-    for i, wi in enumerate(w):
-        d = w**2 - wi**2
-        integrand = np.where(np.abs(d) > 0, f / np.where(d == 0, 1, d), 0.0)
+    w2 = w**2
+    for i in range(len(w)):
+        d = w2 - w2[i]
+        d[i] = 1.0
+        integrand = f / d
+        integrand[i] = 0.0
         out[i] = np.trapezoid(integrand, w)
     return 1.0 + 2.0 / np.pi * out
 

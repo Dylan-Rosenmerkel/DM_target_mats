@@ -16,6 +16,12 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - k.p (BHZ) reach `s8_srsn2as2_kp_reach.py`: CONVERGED (NK 50/80/110 identical to 2 digits): light 1.2e-41/5.4e-42/1.7e-40 (30k/100k/1M), heavy@1MeV 8.3e-36, kappa_abs 2.3e-16 — 2–5× better than massive Dirac.
 - DM reach (`src/analysis/s7_srsn2as2_dft_reach.py` → `data/calculations/srsn2as2_dft_reach.json`): light 5.3e-41/1.2e-41/3.1e-40 cm²
   (30 keV/100 keV/1 MeV), heavy@1MeV 3.8e-35, κ_abs ~4e-16. 5–25× weaker than old layered model, 4–30× better than ZrTe5.
+- **T2 findings (2026-10-17):** (a) with SrSn2As2 parameters A²≈2MB → ring tiny (k0=0.003 Å⁻¹); the inversion acts via a VB
+  "Mexican hat" (D+B > A²/2M), VBM at 0.028 Å⁻¹, indirect 41.9 meV (DFT 39); spectral weight near the gap 2× Dirac, JDOS 3–5×.
+  (b) **Free carriers: p = 1e21 cm⁻³ (m*=0.2) → screened ω_p ≈ 0.59 eV; Mermin term suppresses the gap-region ELF ~30×; intrinsic
+  response survives only for p ≲ 1e18 cm⁻³.** → hole density is a hard materials requirement (defect control of V_Sn).
+  (c) exciton binding ~2–3 meV (m*≈0.2). Library: fixed kk_real_from_imag rounding bug (+test); OPEN: _dirac_I Im part 1.4% error
+  just above threshold (use closed form); dirac_eps cuts Im for q>2Λ but dirac_eps_aniso/absorption do not (make consistent).
 - OPEN (from T1 validation): reach scripts s4/s6/s7/s8 end the ω grid at 1.2·E_c past the model ELF's hard cutoff → first-order
   integration error up to +5.9% (heavy, 1 MeV), +1.6% (light). Fix: end ω grid exactly at E_c (or WC). Apply when reach is next rerun.
 - NEXT: (1) BHZ/k·p ELF including the inverted ring (should raise the reach); (2) κ 12³ → update s7; (3) notebooks 07–09;

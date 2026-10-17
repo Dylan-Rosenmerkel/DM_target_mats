@@ -64,7 +64,7 @@ def main():
         ax.plot(K[s], np.array(D['dgap'])[s], m + '-', ms=3, color=fs.ENTITY['GPAW'], lw=1, label=f'gap GPAW$-$QE, $k_{d}$')
         ax.plot(K[s], np.array(D['noxc_minus_xc_gap'])[s], m + '--', ms=3, color=fs.INK, lw=1, mfc='none', label=f'gap noxc$-$xc, $k_{d}$')
     ax.axhline(0, color=fs.INK2, lw=0.6); ax.set_xlabel('$|k|$ [Å$^{-1}$]'); ax.set_ylabel('$\\Delta E_{\\rm CB-VB}$ [meV]')
-    ax.set_ylim(-4, 12); ax.legend(fontsize=5.8, loc='upper left'); ax.set_title('(c) direct-gap differences', fontsize=8)
+    ax.set_ylim(-9, 9); ax.legend(fontsize=5.8, loc='lower left'); ax.set_title('(c) direct-gap differences', fontsize=8)
     fig.tight_layout(w_pad=0.5); fs.save(fig, 'T3_gpaw_vs_qe')
     # ---------- (2) r2SCAN+SOC vs PBE+SOC ----------
     dfj = json.load(open(os.path.join(RUNS, 'r2scan', 'delta_functional.json')))

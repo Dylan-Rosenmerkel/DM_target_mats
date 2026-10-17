@@ -1,0 +1,596 @@
+% Technical report T2. Compiles alone (pdflatex T2_dielectric_models.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\section{Technical report T2: Dielectric response models for narrow-gap and inverted-band targets}\label{sec:T2}
+\begingroup\sloppy   % long \texttt names; scope limited to this report
+
+\begin{takeaway}
+\begin{itemize}[nosep,leftmargin=*]
+\item The DM--electron rate is fixed by the energy-loss function $\ELF(\bm q,\omega)=\mathrm{Im}[-1/\epsilon(\bm q,\omega)]$. This report derives,
+  implements and tests every model $\epsilon(\bm q,\omega)$ in \texttt{src/dmtargets/dielectric.py} and \texttt{kp\_response.py}: Lindhard, Mermin,
+  Levine--Louie, the gapped 3D Dirac cone (isotropic and anisotropic), the layered 2D-Dirac stack, and the new four-band 3D BHZ $k\cdot p$ response.
+\item The BHZ response reproduces the analytic massive-Dirac $\mathrm{Im}\,\epsilon$ in its $B=D=0$ limit to \textbf{0.28\%} (mean; 0.9\% max) and the
+  analytic joint density of states to 0.26\%. Its first-moment sum rule closes to $10^{-5}$.
+\item For the SrSn$_2$As$_2$ r$^2$SCAN+SOC parameters, the band inversion produces a valence-band ``Mexican hat'' (VB maximum on a ring at
+  $k_{\rm VB}=0.028$~\AA$^{-1}$, driven by $D_\parallel$). This gives an indirect gap of 41.9~meV and roughly doubles the peak $\mathrm{Im}\,\epsilon$ compared with a
+  massive Dirac cone with the same $M$ and $A$ (ratio 2.1 for $\hat q\parallel x$, 1.9 for $\hat q\parallel z$ at $q=0.02$~\AA$^{-1}$). The
+  minimum-direct-gap ring of the textbook condition $A^2<2MB$ is present, but it is tiny ($k_0=0.0033$~\AA$^{-1}$, $\delta E<1~\mu$eV).
+\item Validation: 30 of 33 checks pass (Table~\ref{tab:T2-validation}). The three FAILs are numerical-accuracy issues in library helpers, not
+  physics errors: (i) a floating-point bug in \texttt{dielectric.kk\_real\_from\_imag}; (ii) 1.4\% quadrature error of \texttt{\_dirac\_I} just
+  above threshold; (iii) 10\% pointwise Kramers--Kronig error on the production energy grid for a line as narrow as $\sigma$. Item (iii) changes the
+  BHZ ELF by only 0.5\%.
+\item Main open item: as-grown SrSn$_2$As$_2$ is p-type at about $10^{21}$~cm$^{-3}$. Free holes then screen the response ($\omega_p^*\approx0.59$~eV for $m^*=0.2m_e$),
+  which suppresses the gap-region ELF by about $30\times$. The intrinsic ELF survives only for $p\lesssim10^{18}$~cm$^{-3}$ (Fig.~\ref{fig:T2-carriers}).
+\end{itemize}
+\end{takeaway}
+
+\paragraph{Conventions.} Natural units $\hbar=c=1$ and Gaussian charge, $e^2=\alpha\simeq1/137.036$. Energies $\omega$ and momenta $q$ are in eV
+inside the library. The $k\cdot p$ code takes momenta in \AA$^{-1}$ and converts them with $\hbar c=1973.27$~eV\,\AA. Velocities are in units of $c$; a $k\cdot p$
+parameter $A$ (eV\,\AA) corresponds to $v=A/\hbar c$. $\Delta$ always denotes the \emph{half} gap of a Dirac cone ($\Eg=2\Delta$). For the BHZ
+model the gap at $\Gamma$ is $2|M|$.
+
+%=====================================================================================================================
+\subsection{Basic picture: dielectric function, screening and the loss function}\label{sec:T2-basic}
+\begin{basic}
+Place a crystal in a weak, slowly varying electric field. Its electrons move and partly cancel the field. The \emph{dielectric function}
+$\epsilon(\bm q,\omega)$ measures this cancellation (screening) for a field that oscillates in space with wave vector $\bm q$ and in time with
+frequency $\omega$. Its imaginary part $\mathrm{Im}\,\epsilon$ measures absorption, i.e.\ how often the field creates real
+electron--hole pairs. Its real part measures how strongly the electrons screen the field.
+
+A DM particle that scatters off the crystal acts as an external charge, so the field it creates is screened as well. The probability of leaving
+an excitation with energy $\omega$ and momentum $\bm q$ is therefore not $\mathrm{Im}\,\epsilon$ but
+$\ELF=\mathrm{Im}\,\epsilon/|\epsilon|^2$: absorption divided by the screening factor squared. This loss function is the same quantity that
+electron-energy-loss spectroscopy (EELS) measures. Two consequences drive the whole target search:
+(1) a large background polarizability $\kappa$ divides the signal by $\kappa^2$;
+(2) a metal, where $\epsilon\sim k_{\rm TF}^2/q^2$ diverges at small $q$, is a poor target. A small-gap insulator is a good one.
+\end{basic}
+
+For a longitudinal external potential $\phi_{\rm ext}(\bm q,\omega)$, the total potential is $\phi=\phi_{\rm ext}/\epsilon$. Equivalently,
+the induced density is
+\begin{equation}
+\delta n(\bm q,\omega)=\chi(\bm q,\omega)\,\phi_{\rm ext}(\bm q,\omega),\qquad
+\frac{1}{\epsilon(\bm q,\omega)}=1+v(q)\,\chi(\bm q,\omega),\qquad v(q)=\frac{4\pi\alpha}{q^2},
+\label{eq:T2-inveps}\end{equation}
+where $\chi$ is the full (reducible) density response. The fluctuation--dissipation theorem at $T=0$ links the dynamic structure factor
+$S(\bm q,\omega)$ to $\mathrm{Im}\,\chi$, so~\cite{Hochberg2021,Knapen2021}
+\begin{equation}
+S(\bm q,\omega)=-2\,\mathrm{Im}\,\chi(\bm q,\omega)=\frac{q^2}{2\pi\alpha}\,\ELF(\bm q,\omega),\qquad
+\ELF\equiv\mathrm{Im}\!\left[\frac{-1}{\epsilon}\right]=\frac{\mathrm{Im}\,\epsilon}{(\mathrm{Re}\,\epsilon)^2+(\mathrm{Im}\,\epsilon)^2}
+\label{eq:T2-elf}\end{equation}
+with $S=\frac{2\pi}{V}\sum_f|\langle f|\hat n_{-\bm q}|0\rangle|^2\delta(E_f-E_0-\omega)$ per unit volume and $\omega>0$; this is the form used in the rate
+formula of Sec.~3 of the main notes (``How a material sets the dark matter rate''). The scattering rate is an integral of $q^3\ELF$ over the kinematically allowed region. Dark-photon absorption uses the optical limit,
+\begin{equation}
+\frac{R_{\rm abs}}{M_T}=\frac{\rho_\chi}{\rho_T}\,\kappa_{\rm mix}^2\;\frac13\sum_{i}\mathrm{Im}\!\left[\frac{-1}{\epsilon_{ii}(\bm q\to0,\omega=m_{A'})}\right],
+\label{eq:T2-abs}\end{equation}
+with $\kappa_{\rm mix}$ the kinetic-mixing parameter (unpolarized average over the three crystal axes~\cite{Geilhufe2020}).
+
+%=====================================================================================================================
+\subsection{General RPA form (Adler--Wiser) and exact constraints}\label{sec:T2-rpa}
+In the random-phase approximation (RPA) the irreducible response is the non-interacting Kohn--Sham/Bloch response $\chi_0$, and
+$\epsilon=1-v\chi_0$. For Bloch states $|n\bm k\rangle$ with energies $E_{n\bm k}$ and occupations $f_{n\bm k}$, the head ($\bm G=\bm G'=0$)
+of the Adler--Wiser expression (standard result; we do not re-derive it here) is
+\begin{equation}
+\chi_0(\bm q,\omega)=\frac{1}{V}\sum_{\bm k,n,n'}\big(f_{n\bm k}-f_{n'\bm k+\bm q}\big)
+\frac{|\langle n'\bm k+\bm q|e^{i\bm q\cdot\bm r}|n\bm k\rangle|^2}{\omega+E_{n\bm k}-E_{n'\bm k+\bm q}+i\eta},
+\label{eq:T2-AW}\end{equation}
+\begin{equation}
+\epsilon_L(\bm q,\omega)=1-\frac{4\pi\alpha}{q^2}\chi_0(\bm q,\omega).
+\label{eq:T2-epsRPA}\end{equation}
+Here $V$ is the crystal volume and $\eta\to0^+$. Dropping the $\bm G\neq0$ components neglects \emph{local-field effects}. For an insulator at
+$T=0$ (filled valence $v$, empty conduction $c$) and $\omega>0$, $\mathrm{Im}\,(1/(x+i\eta))=-\pi\delta(x)$ gives Fermi's golden rule,
+\begin{equation}
+\mathrm{Im}\,\epsilon_L(\bm q,\omega)=\frac{4\pi^2\alpha}{q^2}\int\!\frac{\ud^3k}{(2\pi)^3}\sum_{v,c}
+\big|\langle c,\bm k+\bm q|e^{i\bm q\cdot\bm r}|v,\bm k\rangle\big|^2\,\delta\!\big(\omega-E_{c,\bm k+\bm q}+E_{v,\bm k}\big).
+\label{eq:T2-imeps}\end{equation}
+The sum runs over spin-resolved bands, so no extra factor 2 appears. In an envelope ($k\cdot p$) description the matrix element reduces to
+the overlap of cell-periodic parts, $\langle u_{c,\bm k+\bm q}|u_{v,\bm k}\rangle$. Any model must respect three exact constraints, which
+we use as checks below:
+\begin{align}
+&\text{causality (Kramers--Kronig):}&&\mathrm{Re}\,\epsilon(\omega)-\epsilon_\infty=\frac{2}{\pi}\,\mathcal P\!\!\int_0^\infty\!\ud\omega'\,
+\frac{\omega'\,\mathrm{Im}\,\epsilon(\omega')}{\omega'^2-\omega^2},\label{eq:T2-KK}\\
+&\text{$f$-sum rule:}&&\int_0^\infty\!\ud\omega\,\omega\,\mathrm{Im}\,\epsilon(\bm q,\omega)=\int_0^\infty\!\ud\omega\,\omega\,\ELF(\bm q,\omega)=\frac{\pi}{2}\omega_p^2,
+\qquad \omega_p^2=\frac{4\pi\alpha n}{m},\label{eq:T2-fsum}\\
+&\text{no absorption below the gap:}&&\mathrm{Im}\,\epsilon(\bm q,\omega)=0\quad\text{for }\omega<\min_{\bm k}\big[E_{c,\bm k+\bm q}-E_{v,\bm k}\big].\label{eq:T2-gapcond}
+\end{align}
+The $f$-sum rule~\eqref{eq:T2-fsum} holds for the full electron density $n$ of mass $m$. A model with only a few bands satisfies a
+\emph{partial} sum rule instead: the first moment equals the direct sum of transition strengths (Sec.~\ref{sec:T2-bhz-num}).
+
+%=====================================================================================================================
+\subsection{Free-electron gas: Lindhard, Mermin, Levine--Louie}\label{sec:T2-lindhard}
+For a homogeneous gas of density $n$ and mass $m$ (both spin states filled), we write $k_F=(3\pi^2n)^{1/3}$, $v_F=k_F/m$ and $E_F=k_F^2/2m$. The Thomas--Fermi
+wave number is $k_{\rm TF}^2=3\omega_p^2/v_F^2$. Evaluating Eq.~\eqref{eq:T2-AW} with plane waves gives the Lindhard
+function~\cite{T2AshcroftMermin1976}
+\begin{equation}
+\epsilon_{\rm L}(q,\omega)=1+\frac{k_{\rm TF}^2}{q^2}\,f(z,u),\qquad z=\frac{q}{2k_F},\quad u=\frac{\omega+i\eta}{qv_F},
+\label{eq:T2-lind}\end{equation}
+\begin{equation}
+f(z,u)=\frac12+\frac{1}{8z}\Big[\big(1-(z-u)^2\big)\ln\frac{z-u+1}{z-u-1}+\big(1-(z+u)^2\big)\ln\frac{z+u+1}{z+u-1}\Big].
+\label{eq:T2-lindf}\end{equation}
+Two limits fix the normalization. In the static long-wavelength limit ($u=0$, $z\to0$), $f\to1$, which is Thomas--Fermi screening
+$\epsilon=1+k_{\rm TF}^2/q^2$. At $q=2k_F$, $f(1,0)=1/2$. At small $q$ and $\omega>qv_F$, expanding Eq.~\eqref{eq:T2-lindf} gives the RPA plasmon
+\begin{equation}
+\omega_{\rm pl}^2(q)\simeq\omega_p^2+\tfrac35v_F^2q^2,\qquad \omega_p=\sqrt{\frac{4\pi\alpha n}{m\,\kappa}}\;\;(\kappa=1\text{ for the bare gas}).
+\label{eq:T2-plasmon}\end{equation}
+Inside the particle--hole continuum, $\max(0,q^2/2m-qv_F)<\omega<qv_F+q^2/2m$, the plasmon is Landau damped (Fig.~\ref{fig:T2-lindhard}a).
+
+\paragraph{Mermin.} A relaxation rate $\gamma$ inserted naively ($\omega\to\omega+i\gamma$) violates particle conservation. Mermin's
+number-conserving form~\cite{T2Mermin1970} relaxes toward the local equilibrium instead:
+\begin{equation}
+\epsilon_{\rm M}(q,\omega)=1+\frac{(1+i\gamma/\omega)\,[\epsilon_{\rm L}(q,\omega+i\gamma)-1]}{1+(i\gamma/\omega)\,[\epsilon_{\rm L}(q,\omega+i\gamma)-1]/[\epsilon_{\rm L}(q,0)-1]}.
+\label{eq:T2-mermin}\end{equation}
+It reduces to $\epsilon_{\rm L}$ as $\gamma\to0$, keeps the $f$-sum rule, and is the standard way to give the plasmon a width in DM
+work~\cite{KnapenDarkELF2022}. We use it for the free-carrier estimate of Sec.~\ref{sec:T2-limits}.
+
+\paragraph{Levine--Louie.} A crude insulator model shifts the Lindhard spectral weight above a gap $\lambda$~\cite{T2LevineLouie1982}:
+\begin{equation}
+\mathrm{Im}\,\epsilon_{\rm LL}(q,\omega)=\Theta(\omega-\lambda)\;\mathrm{Im}\,\epsilon_{\rm L}\big(q,\sqrt{\omega^2-\lambda^2}\big).
+\label{eq:T2-LL}\end{equation}
+Because $\omega\,\ud\omega=\omega_-\ud\omega_-$ with $\omega_-^2=\omega^2-\lambda^2$, it conserves the $f$-sum rule exactly (checked in
+Table~\ref{tab:T2-validation}).
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_lindhard_elf}
+\caption{Electron-gas validation model at an aluminium-like density $n=1.8\times10^{23}$~cm$^{-3}$ ($m=m_e$, $k_F=1.747$~\AA$^{-1}$,
+$E_F=11.6$~eV, $\omega_p=15.75$~eV). (a) Mermin ELF ($\gamma=0.5$~eV, dimensionless, logarithmic colour scale) versus $q/k_F$ and $\omega$ (eV). Dashed
+and dotted lines: edges of the particle--hole continuum. Solid line: RPA plasmon, the largest root of $\mathrm{Re}\,\epsilon_{\rm L}=0$, drawn until it
+enters the continuum. (b) ELF at $q=0.3k_F$ for Lindhard ($\eta=0.1$~eV) and Mermin ($\gamma=0.5,2$~eV); the dotted vertical line marks
+$\omega_p$. Script: \texttt{src/analysis/fig\_T2\_lindhard.py}.}\label{fig:T2-lindhard}
+\end{figure}
+
+%=====================================================================================================================
+\subsection{Gapped (massive) 3D Dirac cone}\label{sec:T2-dirac}
+\subsubsection{Model and matrix elements}
+Near a time-reversal- and inversion-symmetric band edge with strong spin--orbit coupling, the minimal model is a four-component massive Dirac
+Hamiltonian. For isotropic velocity $v$ it reads
+\begin{equation}
+H_{\rm D}(\bm k)=\Delta\,\Gamma^0+v\,(k_x\Gamma^1+k_y\Gamma^2+k_z\Gamma^3),\qquad \{\Gamma^a,\Gamma^b\}=2\delta_{ab},\qquad
+E_\pm(\bm k)=\pm\sqrt{v^2k^2+\Delta^2},
+\label{eq:T2-HD}\end{equation}
+and each band is Kramers degenerate. Writing $H=\bm h\cdot\bm\Gamma$ with $\bm h=(\Delta,v\bm k)$, the band projectors are
+$P_\pm(\bm k)=\tfrac12(1\pm\hat{\bm h}\cdot\bm\Gamma)$. Using $\mathrm{Tr}\,\Gamma^a\Gamma^b=4\delta_{ab}$, the interband overlap summed over
+the $2\times2$ degenerate pairs is gauge invariant:
+\begin{equation}
+\sum_{c\in+,\,v\in-}\big|\langle c,\bm k+\bm q|v,\bm k\rangle\big|^2=\mathrm{Tr}\big[P_+(\bm k+\bm q)P_-(\bm k)\big]
+=1-\hat{\bm h}(\bm k+\bm q)\cdot\hat{\bm h}(\bm k)
+=1-\frac{\Delta^2+v^2\bm k\cdot(\bm k+\bm q)}{E(\bm k)E(\bm k+\bm q)}.
+\label{eq:T2-overlap}\end{equation}
+This equals $g=2$ copies of the per-spin form factor of Refs.~\cite{Hochberg2018,Geilhufe2020}: one Dirac cone ($g_C=1$) times spin
+($g_s=2$). The same identity holds for the BHZ model below with $\bm h(\bm k)$ replaced by its five-component vector.
+Equation~\eqref{eq:T2-overlap} is verified numerically to $10^{-15}$.
+
+\subsubsection{Optical limit from the golden rule (derivation of the $g$ convention)}
+For $q\to0$, Eq.~\eqref{eq:T2-overlap} expands to $\tfrac12|\bm q\cdot\nabla_{\bm k}\hat{\bm h}|^2$ because $\hat{\bm h}\cdot\partial\hat{\bm h}=0$.
+For the Dirac cone, $|\partial_{k_x}\hat{\bm h}|^2=v^2(E^2-v^2k_x^2)/E^4$. Substituting into Eq.~\eqref{eq:T2-imeps}, averaging $k_x^2\to k^2/3$, using
+$p=vk$, $\ud^3k=4\pi p^2\ud p/v^3$ and $\delta(\omega-2E)=\tfrac12\delta(E-\omega/2)$:
+\begin{equation}
+\mathrm{Im}\,\epsilon(q\!\to\!0,\omega)=\frac{4\pi^2\alpha}{q^2}\,\frac{q^2}{2}\,\frac{v^2}{2\pi^2v^3}\,\frac{p\,E}{2}\,\frac{E^2-p^2/3}{E^4}\Big|_{E=\omega/2}
+=\frac{\alpha}{3v}\,\beta\Big(1+\frac{2\Delta^2}{\omega^2}\Big),\qquad \beta=\sqrt{1-\frac{4\Delta^2}{\omega^2}}.
+\label{eq:T2-diracopt}\end{equation}
+This is exactly $g\alpha/(6v)\,\beta(1+2\Delta^2/\omega^2)$ with $g=2$, the imaginary part of the one-loop result below. It fixes the
+degeneracy convention used in the code: \texttt{g} counts spin $\times$ cones, and one four-band BHZ/Dirac block has $g=2$.
+
+\subsubsection{One-loop polarization: the form implemented}
+The density response of the Dirac cone is the QED vacuum polarization with $c\to v$ and $e^2\to4\pi\alpha$. In dimensional regularization
+with renormalization scale $\tilde\mu$, Refs.~\cite{Hochberg2018,Geilhufe2020} obtain
+\begin{equation}
+\epsilon(\bm q,\omega)=\kappa+\frac{g\,\alpha}{\pi v}\,I\big(s;\Delta,E_c\big),\qquad s=\omega^2-v^2q^2,
+\label{eq:T2-diraceps}\end{equation}
+\begin{equation}
+I(s;\Delta,E_c)=\int_0^1\!\ud x\;x(1-x)\Big[\ln\frac{E_c^2}{\big|\Delta^2-x(1-x)s\big|}+i\pi\,\Theta\big(x(1-x)s-\Delta^2\big)\Big].
+\label{eq:T2-I}\end{equation}
+Here $\kappa$ is the background dielectric constant of all other bands. The response depends on $\omega$ and $q$ only through the Lorentz
+invariant $s$ (``speed of light'' $v$). The imaginary part is elementary: $x(1-x)>\Delta^2/s$ on $x\in(x_-,x_+)$ with
+$x_\pm=\tfrac12(1\pm\beta_s)$ and $\beta_s=\sqrt{1-4\Delta^2/s}$, so
+\begin{equation}
+\mathrm{Im}\,I=\pi\!\int_{x_-}^{x_+}\!x(1-x)\,\ud x=\frac{\pi}{6}\,\beta_s\Big(1+\frac{2\Delta^2}{s}\Big)\Theta(s-4\Delta^2),\qquad
+\mathrm{Im}\,\epsilon=\frac{g\alpha}{6v}\beta_s\Big(1+\frac{2\Delta^2}{s}\Big).
+\label{eq:T2-ImI}\end{equation}
+The threshold $s=4\Delta^2$ is the pair-creation edge
+\begin{equation}
+\omega_{\min}(q)=2\sqrt{\Delta^2+v^2q^2/4}\;\ge\;vq,
+\label{eq:T2-thresh}\end{equation}
+which gives the kinematic gate $v_{\min}=\omega/q\ge v$ discussed in the main notes.
+
+\paragraph{Cutoff and renormalization point.} The linear dispersion holds only for $|\bm k|<\Lambda$. Hochberg \emph{et al.} set the
+renormalization scale at the cutoff, $\tilde\mu=E_c\equiv2v\Lambda$, and argue that the electrons there behave as in an ordinary insulator,
+with effective charge $e^2/\kappa$~\cite{Hochberg2018}. The code implements exactly this:
+\begin{equation}
+E_c=2v\Lambda\quad(\text{isotropic}),\qquad E_c=2\tilde\Lambda,\;\;\tilde\Lambda=\Lambda\min_i v_i\quad(\text{anisotropic, Geilhufe \emph{et al.}~\cite{Geilhufe2020}}),
+\label{eq:T2-Ec}\end{equation}
+and \emph{additionally} sets $\mathrm{Im}\,\epsilon=0$ for $\omega>E_c$ (and, in \texttt{dirac\_eps} only, for $q>2\Lambda$). The minimum in
+Eq.~\eqref{eq:T2-Ec} is Geilhufe's conservative prescription. Hochberg's appendix took the maximum, which Geilhufe \emph{et al.} identify as a
+probable typo~\cite{Geilhufe2020}. Note one convention difference: Geilhufe \emph{et al.} use
+$\tilde\mu=2e^{-5/6}\tilde\Lambda$~\cite{Geilhufe2020}. Since $\int_0^1x(1-x)\ln[x(1-x)]\ud x=-5/18$, their choice makes
+$\mathrm{Re}\,\epsilon=\kappa$ \emph{exactly} at $s=E_c^2$ (gapless limit). The code's choice gives instead
+\begin{equation}
+\mathrm{Re}\,\epsilon_{\rm code}-\mathrm{Re}\,\epsilon_{\rm GKW}=\frac{5}{18}\,\frac{g\alpha}{\pi v}\;=\;2.72\quad(g=2,\ v=A_\parallel/\hbar c=4.74\times10^{-4}),
+\label{eq:T2-renorm}\end{equation}
+independent of $\omega$ and $q$. The code therefore screens slightly more, which is conservative for the reach. The imaginary part and all
+$\omega$-differences of $\mathrm{Re}\,\epsilon$ do not depend on this convention (Fig.~\ref{fig:T2-kk}b).
+
+\subsubsection{Anisotropic cone}
+For velocities $v_i$ along principal axes, rescale $\tilde k_i=v_ik_i$. Then $E=\sqrt{\tilde k^2+\Delta^2}$ is isotropic in $\tilde{\bm k}$, the
+measure becomes $\ud^3k=\ud^3\tilde k/(v_xv_yv_z)$, and the density vertex $e^{i\bm q\cdot\bm r}$ shifts $\tilde{\bm k}$ by $\tilde{\bm q}$, with
+$\tilde q_i=v_iq_i$. The density response is the unit-velocity response at $\tilde{\bm q}$ divided by $v_xv_yv_z$. Multiplying by $4\pi\alpha/q^2$ and
+adding the background tensor gives~\cite{Geilhufe2020}
+\begin{equation}
+\epsilon_L(\bm q,\omega)=\hat{\bm q}\cdot\bm\kappa\cdot\hat{\bm q}+\frac{g\alpha}{\pi\,v_xv_yv_z}\,\frac{\tilde q^2}{q^2}\,I\big(\omega^2-\tilde q^2;\Delta,E_c\big),
+\qquad \tilde q^2=\sum_iv_i^2q_i^2 .
+\label{eq:T2-aniso}\end{equation}
+For $v_i=v$ this reduces to Eq.~\eqref{eq:T2-diraceps} (checked: identical to machine precision). In the optical limit
+$\tilde q^2/q^2\to v_i^2$ for $\hat{\bm q}=\hat{\bm e}_i$. The absorption permittivity is therefore
+\begin{equation}
+\epsilon_{ii}(0,\omega)=\kappa_{ii}+\frac{g\alpha\,v_i^2}{\pi\,v_xv_yv_z}\,I(\omega^2;\Delta,E_c),
+\label{eq:T2-absdirac}\end{equation}
+which enters Eq.~\eqref{eq:T2-abs} (\texttt{dirac\_absorption\_elf}).
+
+\paragraph{Direction average.} The scattering rate of an isotropic halo needs $\langle\ELF\rangle_{\hat q}$. \texttt{dirac\_elf\_angle\_avg}
+averages over $N_{\rm dir}=48$ Fibonacci-sphere directions,
+\begin{equation}
+\hat{\bm q}_j=\big(\sin\theta_j\cos\phi_j,\sin\theta_j\sin\phi_j,\cos\theta_j\big),\quad \cos\theta_j=1-\frac{2(j+1/2)}{N_{\rm dir}},\quad \phi_j=\pi(1+\sqrt5)(j+\tfrac12).
+\label{eq:T2-fib}\end{equation}
+
+%=====================================================================================================================
+\subsection{Layered (quasi-2D) massive Dirac stack}\label{sec:T2-layered}
+If $k_z$ dispersion is negligible, the crystal is a stack of independent 2D massive Dirac sheets with spacing $d$. Each sheet has a 2D polarization
+$\Pi_{\rm 2D}(q_\parallel,\omega)$. The 3D density response per volume is $\Pi_{\rm 2D}/d$, while the Coulomb kernel stays $4\pi\alpha/q^2$, so
+\begin{equation}
+\epsilon_L(\bm q,\omega)=\hat{\bm q}\cdot\bm\kappa\cdot\hat{\bm q}+\frac{4\pi\alpha}{d}\,\frac{q_\parallel^2}{q^2}\,\frac{g}{16\pi}\,G\big(s\big),\qquad s=\omega^2-v^2q_\parallel^2,
+\label{eq:T2-layer}\end{equation}
+\begin{equation}
+G(s)=\int_{4\Delta^2}^{E_c^2}\!\ud t\,\frac{t^{-1/2}(1+4\Delta^2/t)}{t-s-i0}=\int_a^{X}\!\ud x\,\frac{2(1+a^2/x^2)}{x^2-s-i0},\qquad a=2\Delta,\;X=E_c .
+\label{eq:T2-G}\end{equation}
+Partial fractions, $(1+a^2/x^2)/(x^2-s)=(1+a^2/s)/(x^2-s)-(a^2/s)/x^2$, give the closed form coded in \texttt{\_layered\_G}:
+\begin{equation}
+\mathrm{Re}\,G=2\Big[\Big(1+\frac{a^2}{s}\Big)J(s)-\frac{a^2}{s}\Big(\frac1a-\frac1X\Big)\Big],\quad
+J=\begin{cases}\dfrac{1}{2p}\ln\Big|\dfrac{(X-p)(a+p)}{(X+p)(a-p)}\Big|,& s=p^2>0\\[6pt]
+\dfrac{1}{p}\big[\arctan\tfrac{X}{p}-\arctan\tfrac{a}{p}\big],& s=-p^2<0\end{cases}
+\label{eq:T2-Gclosed}\end{equation}
+and $\mathrm{Im}\,G=\pi s^{-1/2}(1+a^2/s)$ for $a^2<s<X^2$. Two limits check the normalization. In the optical limit, the sheet conductivity
+$\sigma=\omega d\,\mathrm{Im}\,\epsilon/(4\pi)$ becomes $\sigma(\omega)=(g\,e^2/16)(1+4\Delta^2/\omega^2)$ (with $e^2=4\pi\alpha$; unit test). The
+static limit is
+\begin{equation}
+\delta\epsilon_\parallel(0,0)=\frac{4\pi\alpha}{d}\frac{g}{16\pi}\,G(0)\Big|_{X\to\infty}=\frac{4\pi\alpha}{d}\frac{g}{16\pi}\,\frac{4}{3\Delta}=\frac{\alpha g}{3d\Delta},
+\label{eq:T2-layerstatic}\end{equation}
+which reproduces the $1/\Delta$ self-polarizability of a narrow 2D gap (106.65 vs.\ 106.66 for $\Delta=10$~meV, $d=9$~\AA, $g=2$). This model was
+the earlier SrSn$_2$As$_2$ description. The r$^2$SCAN fit now gives $A_z\simeq A_\parallel$, i.e.\ a nearly isotropic 3D cone, so the layered model is
+superseded by Secs.~\ref{sec:T2-dirac} and~\ref{sec:T2-bhz}.
+
+%=====================================================================================================================
+\subsection{Inverted bands: the four-band 3D BHZ $k\cdot p$ response}\label{sec:T2-bhz}
+\subsubsection{Hamiltonian and spectrum}
+SrSn$_2$As$_2$ is inverted at $\Gamma$ in r$^2$SCAN+SOC ($M>0$ together with $B>0$). The minimal model is the 3D BHZ/Bi$_2$Se$_3$-type
+Hamiltonian~\cite{T2BHZ2006,T2Zhang2009}, in the per-direction form used by \texttt{qe\_tools.bhz\_model} and \texttt{kp\_response.BHZ3D}:
+\begin{equation}
+H(\bm k)=\varepsilon(\bm k)\mathbb 1_4+\mathcal M(\bm k)\,\tau_z\sigma_0+A_\parallel(k_x\tau_x\sigma_x+k_y\tau_x\sigma_y)+A_zk_z\,\tau_x\sigma_z,
+\label{eq:T2-HBHZ}\end{equation}
+\begin{equation}
+\varepsilon(\bm k)=C_0+D_\parallel k_\parallel^2+D_zk_z^2,\qquad \mathcal M(\bm k)=M-B_\parallel k_\parallel^2-B_zk_z^2,
+\label{eq:T2-epsM}\end{equation}
+with $\tau$ (orbital) and $\sigma$ (spin) Pauli matrices; in the code \texttt{np.kron(tau, sigma)}. The four matrices $\tau_z\sigma_0$,
+$\tau_x\sigma_{x,y,z}$ anticommute mutually, so
+\begin{equation}
+E_\pm(\bm k)=\varepsilon(\bm k)\pm R(\bm k),\qquad R=\sqrt{\mathcal M(\bm k)^2+A_\parallel^2k_\parallel^2+A_z^2k_z^2},
+\label{eq:T2-EBHZ}\end{equation}
+each band twofold degenerate. The overlap identity~\eqref{eq:T2-overlap} holds with $\hat{\bm h}=(\mathcal M,A_\parallel k_x,A_\parallel k_y,A_zk_z)/R$.
+For $B=D=0$ the model \emph{is} the anisotropic massive Dirac cone with $\Delta=|M|$, $v_\parallel=A_\parallel/\hbar c$, $v_z=A_z/\hbar c$ and $g=2$.
+
+\subsubsection{Ring of minimum direct gap}
+Along one direction (drop the subscripts), $t=k^2$ and $E_g(t)=2R=2\sqrt{(M-Bt)^2+A^2t}$. Setting $\ud R^2/\ud t=-2B(M-Bt)+A^2=0$ gives
+\begin{equation}
+k_0^2=\frac{2MB-A^2}{2B^2}\quad\text{(ring if }MB>0\text{ and }A^2<2MB),\qquad
+E_g^{\min}=2R(k_0)=\frac{A}{|B|}\sqrt{4MB-A^2},
+\label{eq:T2-ring}\end{equation}
+otherwise the minimum sits at $\Gamma$ with $E_g=2|M|$. For the demonstration set ($M=0.05$~eV, $B=20$~eV\AA$^2$, $A=0.5$~eV\AA), $k_0=0.0468$~\AA$^{-1}$
+and $E_g^{\min}=48.4$~meV, against $2M=100$~meV at $\Gamma$. For SrSn$_2$As$_2$ in plane, $2MB_\parallel-A_\parallel^2=0.0083$~eV$^2$\AA$^2$ is barely positive:
+$k_0=0.0033$~\AA$^{-1}$ and $E_g^{\min}=45.598$~meV against 45.600~meV at $\Gamma$, which is negligible. Out of plane, $A_z^2>2MB_z$ and there is no ring.
+
+\subsubsection{Valence-band ``Mexican hat'' from particle--hole asymmetry}
+The dispersion that matters for SrSn$_2$As$_2$ is that of the valence band itself. Expanding $E_-=\varepsilon-R$ for small $t$ gives
+\begin{equation}
+E_-(k)\simeq C_0-M+\Big(D+B-\frac{A^2}{2M}\Big)k^2+O(k^4)\quad(M>0),
+\label{eq:T2-hat}\end{equation}
+so the VB maximum leaves $\Gamma$ when $D+B>A^2/2M$. This condition includes $D$, unlike Eq.~\eqref{eq:T2-ring}. The maximum then lies on a ring
+$t_{\rm VB}=k_{\rm VB}^2$ that solves $\ud E_-/\ud t=0$, i.e.\ $2DR=2B(Bt-M)+A^2$. Squaring gives the quadratic
+\begin{equation}
+4(D^2B^2-B^4)\,t^2+\big[4D^2(A^2-2MB)-4B^2(A^2-2MB)\big]\,t+4D^2M^2-(A^2-2MB)^2=0 .
+\label{eq:T2-hatquad}\end{equation}
+For SrSn$_2$As$_2$ in plane, $D_\parallel+B_\parallel=29.9>A_\parallel^2/2M=19.2$~eV\AA$^2$, so the hat exists. Eq.~\eqref{eq:T2-hatquad} gives $k_{\rm VB}=0.0277$~\AA$^{-1}$
+(numerically 0.0277) with $E_-(k_{\rm VB})=-19.1$~meV. The CB minimum stays at $\Gamma$ ($+22.8$~meV), so the indirect gap is 41.9~meV. The DFT values
+are 39~meV and a VB ring at $k\approx0.03$~\AA$^{-1}$ (HANDOFF), consistent with the model. Along $k_z$, $D_z+B_z=0.29\ll A_z^2/2M$ and there is no hat. The
+ring is thus an in-plane circle that piles up joint density of states near the gap (Figs.~\ref{fig:T2-bands},~\ref{fig:T2-jdos}).
+
+\subsubsection{Response function and numerics}\label{sec:T2-bhz-num}
+Equation~\eqref{eq:T2-imeps} with the BHZ eigenvectors $U(\bm k)$ (bands 0,1 valence and 2,3 conduction, from \texttt{numpy.linalg.eigh}) is
+evaluated by direct summation:
+\begin{equation}
+\mathrm{Im}\,\epsilon_{\rm kp}(\bm q,\omega)=\frac{4\pi^2\alpha}{q^2}\,\frac{\Delta V_k}{(2\pi)^3}\sum_{\bm k\in\mathcal B}\sum_{v=0,1}\sum_{c=2,3}
+\big|U_c^\dagger(\bm k+\bm q)U_v(\bm k)\big|^2\,\delta_\sigma\!\big(\omega-E_c(\bm k+\bm q)+E_v(\bm k)\big),
+\label{eq:T2-imkp}\end{equation}
+\begin{equation}
+\mathcal B=\Big\{\bm k=\tfrac{2k_{\rm cut}}{n}\big(\bm j+\tfrac12\big)-k_{\rm cut}:\ \bm j\in\{0..n-1\}^3,\ |\bm k|\le k_{\rm cut}\Big\},\qquad \Delta V_k=\Big(\frac{2k_{\rm cut}}{n}\Big)^3,
+\label{eq:T2-grid}\end{equation}
+\begin{equation}
+\begin{gathered}
+\delta_\sigma(x)\to\big[h\ast g_\sigma\big](x),\qquad h_b=\frac{1}{\delta\omega}\!\!\sum_{\text{transitions in bin }b}\!\!|U_c^\dagger U_v|^2,\qquad \delta\omega=\frac{\sigma}{4},\\
+g_\sigma(x)\propto e^{-x^2/2\sigma^2}\ \text{ on }|x|\le6\sigma,\qquad \textstyle\sum_x g_\sigma=1 .
+\end{gathered}
+\label{eq:T2-hist}\end{equation}
+Here $\bm k+\bm q$ is diagonalized directly, with no interpolation. The histogram followed by convolution needs $O(N_k)$ memory instead of
+$O(N_k N_\omega)$, and the result is interpolated linearly onto the requested $\omega$ grid. Units: the sum carries \AA$^{-3}$; multiplying by
+$(\hbar c)^3$ and using $q\to q\hbar c$ makes Eq.~\eqref{eq:T2-imkp} dimensionless. The ball has $N_k\simeq(\pi/6)n^3$ points
+($6.97\times10^5$ for $n=110$). The ball is adequate when every transition with $\omega\le\omega_c$ has $|\bm k|<k_{\rm cut}$. At $k=0.2$~\AA$^{-1}$,
+$2R\approx1.5$~eV $\gg\omega_c$, and Fig.~\ref{fig:T2-conv}c confirms independence of $k_{\rm cut}\in[0.15,0.25]$~\AA$^{-1}$ at $q=0.02$~\AA$^{-1}$.
+
+\paragraph{Partial sum rule.} Integrating Eq.~\eqref{eq:T2-imkp} over $\omega$ with weight $\omega$ removes the broadening:
+\begin{equation}
+\int_0^\infty\!\ud\omega\,\omega\,\mathrm{Im}\,\epsilon_{\rm kp}=\frac{4\pi^2\alpha}{q^2}\frac{\Delta V_k}{(2\pi)^3}\sum_{\bm k,v,c}|U_c^\dagger U_v|^2\,[E_c(\bm k+\bm q)-E_v(\bm k)],
+\label{eq:T2-partial}\end{equation}
+which tests the histogram normalization, the units and the broadening kernel at once (ratio $1.00000$, Table~\ref{tab:T2-validation}).
+
+\paragraph{Real part, background and the $\omega_c$ split (no double counting).} The four-band model describes only transitions below a
+scale $\omega_c$ ($=0.3$~eV). Everything above is taken from DFT through the background constant computed in T4
+(\texttt{dft/SrSn2As2/gpaw\_eps.py}):
+\begin{equation}
+\kappa_{\rm bg}(\omega_c)=1+\frac{2}{\pi}\int_{\omega_c}^\infty\!\ud\omega'\,\frac{\mathrm{Im}\,\epsilon_{\rm DFT}(\omega')}{\omega'} .
+\label{eq:T2-kbg}\end{equation}
+Splitting Eq.~\eqref{eq:T2-KK} at $\omega_c$ and using $\omega\ll\omega'$ in the upper part gives
+\begin{equation}
+\epsilon(\bm q,\omega)=\hat{\bm q}\cdot\bm\kappa_{\rm bg}\cdot\hat{\bm q}+\underbrace{\frac{2}{\pi}\,\mathcal P\!\!\int_0^{\omega_c}\!\ud\omega'\,
+\frac{\omega'\,\mathrm{Im}\,\epsilon_{\rm kp}(\bm q,\omega')}{\omega'^2-\omega^2}}_{\mathrm{Re}\,\epsilon_{\rm kp}\ (\texttt{kk\_real})}+i\,\mathrm{Im}\,\epsilon_{\rm kp}(\bm q,\omega),
+\qquad 0<\omega<\omega_c .
+\label{eq:T2-split}\end{equation}
+Each spectral region is counted once: $k\cdot p$ supplies $[0,\omega_c]$ and DFT supplies $[\omega_c,\infty)$, with the same $\omega_c$ in both. The
+neglected $\omega$-dependence of the upper part is $\simeq(2\omega^2/\pi)\int_{\omega_c}^\infty\mathrm{Im}\,\epsilon_{\rm DFT}/\omega'^3$, small
+for $\omega\ll\omega_c$. Near $\omega_c$ the truncated integral has an edge artefact (Fig.~\ref{fig:T2-angle}a), so results are reliable for
+$\omega\lesssim0.8\,\omega_c$. The numerical PV uses the trapezoid rule on the given grid with the singular node dropped (\texttt{kk\_real}).
+Its accuracy is tested in Fig.~\ref{fig:T2-kk}. The SrSn$_2$As$_2$ values are $\bm\kappa_{\rm bg}(0.3~{\rm eV})=(19.59,19.59,11.48)$ (GPAW RPA with
+local fields, $8^3$ $k$-points; see T4). At $q=0.02$~\AA$^{-1}$ the $k\cdot p$ part adds $\mathrm{Re}\,\epsilon_{\rm kp}(\omega\to0)=7.6$ ($\hat q\parallel x$) and 4.9
+($\hat q\parallel z$) to the static screening.
+
+\paragraph{Absorption limit and direction average.} \texttt{absorption\_elf} evaluates Eq.~\eqref{eq:T2-imkp} at $q_0=10^{-3}$~\AA$^{-1}$ along each
+axis. This is the $q\to0$ limit, since the overlap scales as $q^2$, and the result is inserted into Eq.~\eqref{eq:T2-abs}:
+\begin{equation}
+\ELF_{\rm abs}(\omega)=\frac13\sum_{i}\frac{\mathrm{Im}\,\epsilon_{\rm kp}(q_0\hat{\bm e}_i,\omega)}{[\kappa_{{\rm bg},ii}+\mathrm{Re}\,\epsilon_{\rm kp}]^2+[\mathrm{Im}\,\epsilon_{\rm kp}]^2}.
+\label{eq:T2-absbhz}\end{equation}
+For scattering, \texttt{elf\_table} uses the in-plane isotropy of Eq.~\eqref{eq:T2-HBHZ}. It averages over polar angles only, with midpoint nodes
+and normalized $\sin\theta$ weights:
+\begin{equation}
+\langle\ELF\rangle(q,\omega)=\sum_{j=0}^{N-1}w_j\,\ELF\big(q(\sin\theta_j,0,\cos\theta_j),\omega\big),\qquad \theta_j=\frac{(j+\frac12)\pi}{2N},\quad w_j=\frac{\sin\theta_j}{\sum_l\sin\theta_l},
+\label{eq:T2-polar}\end{equation}
+with $N=6$ in production (\texttt{s8\_srsn2as2\_kp\_reach.py}).
+
+%=====================================================================================================================
+\subsection{Implementation map and numerical parameters}\label{sec:T2-impl}
+\begin{table}[h]\centering\small
+\caption{Equation $\to$ code map. All paths are relative to \texttt{src/dmtargets/}.}\label{tab:T2-map}
+\begin{tabular}{p{4.6cm}p{5.2cm}p{5.4cm}}\toprule
+quantity & equations & function\\\midrule
+Lindhard $\epsilon_{\rm L}$ & \eqref{eq:T2-lind}--\eqref{eq:T2-lindf} & \texttt{dielectric.lindhard}, \texttt{\_lindhard\_core}\\
+Mermin & \eqref{eq:T2-mermin} & \texttt{dielectric.mermin}\\
+plasma frequency (with $\kappa$) & \eqref{eq:T2-plasmon} & \texttt{dielectric.plasma\_frequency}\\
+Levine--Louie & \eqref{eq:T2-LL} & \texttt{dielectric.levine\_louie\_im}\\
+$I(s;\Delta,E_c)$ (200-pt Gauss--Legendre) & \eqref{eq:T2-I} & \texttt{dielectric.\_dirac\_I}\\
+isotropic / anisotropic Dirac & \eqref{eq:T2-diraceps}, \eqref{eq:T2-Ec}, \eqref{eq:T2-aniso} & \texttt{dirac\_eps}, \texttt{dirac\_eps\_aniso}\\
+Dirac absorption, angle average & \eqref{eq:T2-absdirac}, \eqref{eq:T2-fib} & \texttt{dirac\_absorption\_elf}, \texttt{dirac\_elf\_angle\_avg}\\
+layered Dirac & \eqref{eq:T2-layer}--\eqref{eq:T2-Gclosed} & \texttt{\_layered\_G}, \texttt{layered\_dirac\_eps}, \ldots\\
+ELF, generic KK & \eqref{eq:T2-elf}, \eqref{eq:T2-KK} & \texttt{dielectric.elf}, \texttt{kk\_real\_from\_imag}\\
+BHZ Hamiltonian, bands & \eqref{eq:T2-HBHZ}--\eqref{eq:T2-EBHZ} & \texttt{kp\_response.BHZ3D.h}, \texttt{.bands}\\
+ball grid & \eqref{eq:T2-grid} & \texttt{kp\_response.kgrid\_ball}\\
+$\mathrm{Im}\,\epsilon_{\rm kp}$, histogram + Gaussian & \eqref{eq:T2-imkp}, \eqref{eq:T2-hist} & \texttt{kp\_response.im\_eps}\\
+$\mathrm{Re}\,\epsilon_{\rm kp}$, split at $\omega_c$ & \eqref{eq:T2-split} & \texttt{kp\_response.kk\_real}\\
+direction-averaged ELF table & \eqref{eq:T2-polar} & \texttt{kp\_response.elf\_table}, \texttt{elf\_interpolator}\\
+absorption ELF & \eqref{eq:T2-absbhz} & \texttt{kp\_response.absorption\_elf}\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[h]\centering\small
+\caption{Numerical parameters of the BHZ response (production values in \texttt{s8\_srsn2as2\_kp\_reach.py}; values used in this report's figures in brackets).}\label{tab:T2-params}
+\begin{tabular}{p{3.2cm}p{3.6cm}p{8.4cm}}\toprule
+parameter & production & effect / test\\\midrule
+ball radius $k_{\rm cut}$ & 0.2~\AA$^{-1}$ & $k_{\rm cut}=0.15$--0.25: change within grid noise (Fig.~\ref{fig:T2-conv}c)\\
+points per side $n$ & 110 [80--90] & L1 deviation from $n=110$: 4.9\% ($n$=50), 1.6\% (70), 0.8\% (90)\\
+Gaussian width $\sigma$ & 3~meV & 1.5~meV is noisy at $n=90$ (2.7\%); 6~meV smooths the edge\\
+histogram bin $\delta\omega$ & $\sigma/4$ & kernel truncated at $\pm6\sigma$, normalized to unit sum\\
+energy grid & 300 pts on $(0,\omega_c]$ & KK grid: 300 vs 1200 points changes ELF by 0.5\% (peak), 0.02\% (integral)\\
+$\omega_c$ & 0.3~eV & must equal the $\kappa_{\rm bg}$ split energy (T4)\\
+$q$ grid & 28 log-spaced, $10^{-3}$--0.6~\AA$^{-1}$ & model trusted for $q\lesssim0.3$~\AA$^{-1}$\\
+polar angles $N$ & 6 & in-plane isotropy assumed\\
+$q_0$ (absorption) & $10^{-3}$~\AA$^{-1}$ & reproduces analytic optical $\mathrm{Im}\,\epsilon$ to 0.25\%\\\bottomrule
+\end{tabular}\end{table}
+
+%=====================================================================================================================
+\subsection{Results}\label{sec:T2-results}
+\paragraph{Parameters.} SrSn$_2$As$_2$ BHZ fit to r$^2$SCAN+SOC bands at the experimental structure (T3): $C_0=0$, $M=0.0228$~eV,
+$A_\parallel=0.9359$~eV\AA, $A_z=1.034$~eV\AA, $B_\parallel=19.39$~eV\AA$^2$, $B_z=5.093$~eV\AA$^2$, $D_\parallel=10.48$~eV\AA$^2$,
+$D_z=-4.805$~eV\AA$^2$, and $\bm\kappa_{\rm bg}=(19.59,19.59,11.48)$ at $\omega_c=0.3$~eV. ``Ring'' demonstration set (isotropic): $M=0.05$~eV,
+$A=0.5$~eV\AA, $B=20$~eV\AA$^2$, $D=0$.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_bhz_bands}
+\caption{Bands $E_\pm(\bm k)$ (eV) of the 3D BHZ model, Eq.~\eqref{eq:T2-EBHZ}. Each panel shows the $k_z$ line to the left of $\Gamma$ and the $k_x$
+line to the right (\AA$^{-1}$). (a) SrSn$_2$As$_2$ parameters (solid) and the massive-Dirac limit $B=D=0$ (dashed). The valence band has a shallow
+maximum off $\Gamma$ at $k_x=0.028$~\AA$^{-1}$, which is the $D$-driven hat of Eq.~\eqref{eq:T2-hat}. (b) Ring demo set: a clear inverted
+``Mexican hat'' in both bands. (c) Direct gap $E_c-E_v$ (meV) along $k_x$; circles mark $k_0$ from Eq.~\eqref{eq:T2-ring}. The SrSn$_2$As$_2$ ring
+($k_0=0.0033$~\AA$^{-1}$) is invisible on this scale. Script: \texttt{fig\_T2\_bands.py}.}\label{fig:T2-bands}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_jdos}
+\caption{(a) Joint density of states $J(\omega)=\int\!\frac{\ud^3k}{(2\pi)^3}\sum_{v,c}\delta(\omega-E_c+E_v)$ at $q=0$ in eV$^{-1}$\,nm$^{-3}$. The
+massive-Dirac limit agrees with the analytic $J=\omega\sqrt{\omega^2/4-M^2}/(2\pi^2A_\parallel^2A_z)$ (dotted, Gaussian-smoothed) to 0.26\%.
+SrSn$_2$As$_2$ has 3--5$\times$ the Dirac JDOS just above the gap (the VB hat) and much less at high $\omega$ (large $B$ steepens the bands). The ring set shows a
+1D-like van Hove peak at $E_g^{\min}=48$~meV. (b) Matrix-element-weighted JDOS at $q=0.02$~\AA$^{-1}\parallel x$, i.e.\ $q^2\,\mathrm{Im}\,\epsilon/(4\pi^2\alpha)$.
+Grid $k_{\rm cut}=0.2$~\AA$^{-1}$, $n=90$, $\sigma=3$~meV. Script: \texttt{fig\_T2\_jdos.py}.}\label{fig:T2-jdos}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_dirac_vs_bhz}
+\caption{$\mathrm{Im}\,\epsilon(\bm q,\omega)$ (dimensionless) at $q=0.02$~\AA$^{-1}$. (a) BHZ with $B=D=0$ (SrSn$_2$As$_2$ $M$, $A_\parallel$,
+$A_z$; $k_{\rm cut}=0.15$~\AA$^{-1}$, $n=90$, $\sigma=2$~meV) against \texttt{dirac\_eps\_aniso} ($g=2$, $\Lambda\to\infty$), raw and convolved with the same
+Gaussian. (b) Relative deviation from the smoothed analytic curve: mean $|{\rm dev}|=0.28\%$, max 0.92\% on 80--200~meV (shaded); green band
+$\pm0.5\%$. (c) Full SrSn$_2$As$_2$ parameters ($k_{\rm cut}=0.2$~\AA$^{-1}$, $n=90$, $\sigma=3$~meV) against the Dirac model with the same $M$ and $A$, for
+$\hat q\parallel x$ and $z$. The inverted model concentrates the spectral weight near the gap. The peak ratio is 2.1 ($x$) and 1.9 ($z$); at 100~meV the
+ratio is 1.5 ($x$) and 0.7 ($z$). Script: \texttt{fig\_T2\_dirac\_vs\_bhz.py}.}\label{fig:T2-dvb}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_bhz_elf_map}
+\caption{Loss function $\mathrm{Im}[-1/\epsilon(\bm q,\omega)]$ (logarithmic colour scale, floor $10^{-3}\times$ maximum) of the SrSn$_2$As$_2$ BHZ model plus DFT
+background, Eq.~\eqref{eq:T2-split}, for $\hat q\parallel x$ (left) and $\hat q\parallel z$ (right). $q$ in \AA$^{-1}$ (log axis), $\omega$ in meV, 30 $q$ values, 300 energies,
+$k_{\rm cut}=0.2$~\AA$^{-1}$, $n=80$, $\sigma=3$~meV. Dashed: massive-Dirac threshold, Eq.~\eqref{eq:T2-thresh}. Along $x$ the onset dips \emph{below}
+the Dirac threshold near $q\approx0.03$~\AA$^{-1}$. These are indirect transitions from the VB ring to the CB minimum at $\Gamma$ (41.9~meV). Above
+$q\sim0.1$~\AA$^{-1}$ the large $B_\parallel$ pushes the onset above it. The smaller $\kappa_{zz}$ makes the $z$ response about twice as large. The
+apparent sub-gap tail is the $\sigma=3$~meV broadening. Script: \texttt{fig\_T2\_bhz\_elf.py}.}\label{fig:T2-elfmap}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_convergence}
+\caption{Convergence of $\mathrm{Im}\,\epsilon_{\rm kp}$ (SrSn$_2$As$_2$, $q=0.02$~\AA$^{-1}\parallel x$). (a) Points per side $n$ at $k_{\rm cut}=0.2$~\AA$^{-1}$,
+$\sigma=3$~meV. The L1 deviation from $n=110$ on 50--300~meV is 4.9\%, 1.6\% and 0.8\% for $n=50,70,90$, and the first moment changes by $<5\times10^{-4}$. (b) Broadening
+$\sigma=1.5,3,6$~meV at $n=90$. (c) Ball radius $k_{\rm cut}=0.15,0.20,0.25$~\AA$^{-1}$ at (nearly) fixed spacing $0.0044$~\AA$^{-1}$: the curves are indistinguishable (L1 deviation from the $n=110$ reference 0.74--0.84\%, the same as the $n=90$ grid noise).
+Script: \texttt{fig\_T2\_convergence.py}.}\label{fig:T2-conv}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_kk_test}
+\caption{Kramers--Kronig tests. (a) Gaussian line ($\omega_0=80$~meV, width 3~meV, amplitude 5, odd extension) on the production grid (300
+points, $\delta\omega=1$~meV). Exact real part: $\frac{2a}{\sqrt\pi}[F(\frac{\omega+\omega_0}{\sqrt2 s})-F(\frac{\omega-\omega_0}{\sqrt2 s})]$ with $F$ the Dawson
+function. Both helpers reproduce the static value to $10^{-15}$ but miss the extrema by up to 10.5\% (2.6\% on a $4\times$ finer grid). (b) Gapped Dirac
+cone at $q=0$ (SrSn$_2$As$_2$ $M$, $A_\parallel$, $g=2$). The subtracted KK $\mathrm{Re}\,\epsilon(\omega)-\mathrm{Re}\,\epsilon(0)$ of the analytic $\mathrm{Im}\,\epsilon$ (on
+$[0,1]$~eV plus the analytic tail) matches the closed form of Eq.~\eqref{eq:T2-I}; the comparison is independent of $E_c$. (c) Absolute errors.
+Script: \texttt{fig\_T2\_kk.py}.}\label{fig:T2-kk}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_angle}
+\caption{Direction dependence at $q=0.02$~\AA$^{-1}$ (SrSn$_2$As$_2$, $n=80$, $\sigma=3$~meV). (a) $\mathrm{Re}\,\epsilon=\hat q\cdot\bm\kappa_{\rm bg}\cdot\hat q+\mathrm{Re}\,\epsilon_{\rm kp}$
+for $\hat q\parallel x,z$; dotted lines mark $\kappa_{xx}$ and $\kappa_{zz}$. The downturn near 300~meV is the $\omega_c$ truncation artefact. (b) ELF for $\hat q\parallel x$, $\hat q\parallel z$
+and the polar average of Eq.~\eqref{eq:T2-polar} (BHZ), with the anisotropic massive-Dirac ELF ($\Lambda=0.1$~\AA$^{-1}$, so $E_c=2\Lambda v_{\min}=187$~meV; note the
+abrupt cut). (c) $\int_0^{\omega_c}\ELF\,\ud\omega$ (meV) versus the polar angle of $\hat q$: BHZ 4.46 ($z$) to 2.71 ($x$), a 39\% drop; Dirac 2.35 to 1.02.
+Polar average: 3.20~meV. Script: \texttt{fig\_T2\_angle.py}.}\label{fig:T2-angle}
+\end{figure}
+
+\paragraph{Discussion.} Three physics results follow from the figures.
+(i) The band inversion matters through the \emph{valence-band hat}, not through the minimum-direct-gap ring. For the fitted parameters,
+$A_\parallel^2\simeq2MB_\parallel$, so the textbook ring of Eq.~\eqref{eq:T2-ring} has collapsed to $k_0=0.003$~\AA$^{-1}$. The particle--hole term
+$D_\parallel$ nevertheless bends the valence band into a hat (Eq.~\eqref{eq:T2-hat}). This raises the JDOS just above the gap 3--5-fold
+(Fig.~\ref{fig:T2-jdos}) and doubles the peak $\mathrm{Im}\,\epsilon$ relative to the massive Dirac cone with the same $M$ and $A$
+(Fig.~\ref{fig:T2-dvb}c). It also lowers the scattering threshold below the Dirac one at $q\approx k_{\rm VB}$ (Fig.~\ref{fig:T2-elfmap}).
+(ii) At high $\omega$ the BHZ spectral weight falls below the Dirac value, because $B$ steepens the bands. A Dirac model with a hard cutoff $\Lambda$ instead
+truncates abruptly (Fig.~\ref{fig:T2-angle}b). The $k\cdot p$ model removes the arbitrary $\Lambda$ altogether.
+(iii) The response is anisotropic mainly through $\bm\kappa_{\rm bg}$: $\kappa_{zz}=11.5$ versus $\kappa_{xx}=19.6$ makes the $\hat q\parallel z$ ELF
+larger, and the energy-integrated ELF changes by 39\% between $\hat q\parallel z$ and $\hat q\parallel x$ (Fig.~\ref{fig:T2-angle}c). This is the input for a daily
+modulation estimate (T5).
+
+%=====================================================================================================================
+\subsection{Validation}\label{sec:T2-validation}
+All entries of Table~\ref{tab:T2-validation} are produced by one script:
+\begin{center}\texttt{OMP\_NUM\_THREADS=1 nice python src/analysis/fig\_T2\_validation.py}\end{center}
+It takes about 1~min, reads the JSON written by \texttt{fig\_T2\_dirac\_vs\_bhz.py} and \texttt{fig\_T2\_kk.py} (set \texttt{T2\_OUT} to a scratch directory),
+and prints the rows below.
+
+\begin{table}[p]\centering\scriptsize
+\caption{T2 validation (run 2026-10-17). ``Expected'' gives the analytic/exact value or the acceptance criterion and its source.}\label{tab:T2-validation}
+\begin{tabular}{p{6.4cm}p{3.3cm}p{3.6cm}c}\toprule
+check & expected & obtained & pass\\\midrule
+\multicolumn{4}{l}{\emph{Electron gas}}\\
+Lindhard static $(\epsilon-1)q^2/k_{\rm TF}^2$, $q=0.01k_F$ & 1 (Thomas--Fermi) & 0.99998 & PASS\\
+Lindhard $f(z{=}1,u{=}0)$, $q=2k_F$ & 0.5 & 0.50000 & PASS\\
+RPA plasmon, $q=0.02k_F$ vs Eq.~\eqref{eq:T2-plasmon} & 15.7582 eV & 15.7582 eV & PASS\\
+RPA plasmon, $q=0.1k_F$ vs Eq.~\eqref{eq:T2-plasmon} & 15.8567 eV & 15.8574 eV ($4\times10^{-5}$) & PASS\\
+$f$-sum, $\int\omega\,\mathrm{Im}\,\epsilon_{\rm L}/(\pi\omega_p^2/2)$, $q=0.3k_F$ & 1 & 1.00000 & PASS\\
+$f$-sum of Mermin ELF ($\gamma=0.5$ eV, $q=2$ keV, $\omega\le60$ eV) & 1 & 0.9943 & PASS\\
+Mermin $\to$ Lindhard, $\gamma=10^{-4}$ eV: $\max|\Delta\epsilon|/\max|\epsilon|$ & $<10^{-3}$ & $3.1\times10^{-5}$ & PASS\\
+Levine--Louie keeps the $f$-sum (gap 5 eV) & 1 & 1.00000 & PASS\\
+\multicolumn{4}{l}{\emph{Dirac models}}\\
+layered static limit, Eq.~\eqref{eq:T2-layerstatic} & 106.664 & 106.651 & PASS\\
+$\mathrm{Im}\,I$: Gauss--Legendre vs Eq.~\eqref{eq:T2-ImI}, $s>1.1\times4\Delta^2$ & $<1\%$ & 1.4\% (0.38\% for $s>2\times$) & \textbf{FAIL}\\
+\texttt{dirac\_eps} vs \texttt{dirac\_eps\_aniso}, equal $v$, $\kappa$ & identical & $0$ & PASS\\
+renormalization convention vs Ref.~\cite{Geilhufe2020}, Eq.~\eqref{eq:T2-renorm} & note & offset $+2.72$ in $\mathrm{Re}\,\epsilon$ & (note)\\
+\multicolumn{4}{l}{\emph{BHZ $k\cdot p$ response}}\\
+BHZ($B{=}D{=}0$) vs analytic Dirac $\mathrm{Im}\,\epsilon$, $q=0.02$/\AA, 80--200 meV & mean $<0.5\%$ & mean 0.28\%, max 0.92\% & PASS\\
+no absorption below $E_{g,\rm ind}-5\sigma$, $q=10^{-3},0.02,0.028$/\AA & ratio $<10^{-5}$ & $0$, $2\times10^{-8}$, $5\times10^{-8}$ & PASS\\
+$\sum|\langle c,\bm k{+}\bm q|v,\bm k\rangle|^2=1-\hat{\bm h}'\!\cdot\hat{\bm h}$, Eq.~\eqref{eq:T2-overlap} & $<10^{-10}$ & $9\times10^{-16}$ & PASS\\
+partial sum rule, Eq.~\eqref{eq:T2-partial} & ratio 1 ($\pm10^{-3}$) & 1.00000 & PASS\\
+JDOS ($B{=}D{=}0$) vs analytic, 100--280 meV & mean $<1\%$ & 0.26\% & PASS\\
+absorption limit $q_0=10^{-3}$/\AA\ vs analytic optical $\mathrm{Im}\,\epsilon_{xx}$ & mean $<1\%$ & 0.25\% & PASS\\
+ring $k_0$, Eq.~\eqref{eq:T2-ring}, demo set & 0.04677/\AA & 0.04677/\AA & PASS\\
+$E_g^{\min}$, Eq.~\eqref{eq:T2-ring}, demo set & 48.412 meV & 48.412 meV & PASS\\
+ring $k_0$, SrSn$_2$As$_2$ in plane & 0.00332/\AA & 0.00332/\AA & PASS\\
+$E_g^{\min}$, SrSn$_2$As$_2$ in plane & 45.598 meV & 45.598 meV & PASS\\
+VB-hat radius, Eq.~\eqref{eq:T2-hatquad} & 0.0277/\AA & 0.0277/\AA & PASS\\
+model indirect gap vs DFT (HANDOFF, r$^2$SCAN+SOC) & 39 meV ($\pm5$) & 41.9 meV & PASS\\
+\multicolumn{4}{l}{\emph{Kramers--Kronig}}\\
+\texttt{kk\_real}, Gaussian line, static value & exact (Dawson) & $6\times10^{-16}$ & PASS\\
+\texttt{kk\_real} pointwise, production grid $\delta\omega=\sigma/3$ & max rel.\ err $<5\%$ & 10.5\% & \textbf{FAIL}\\
+\texttt{kk\_real} pointwise, $4\times$ finer grid & max rel.\ err $<5\%$ & 2.6\% & PASS\\
+subtracted KK, gapped Dirac $q=0$, $\omega\le0.3$ eV & $\ll5.6$ (scale) & 0.14 (at the $2M$ cusp only) & PASS\\
+BHZ ELF: 300 vs 1200 energies (KK grid) & $<5\%$ peak, $<1\%$ integral & 0.5\%, 0.02\% & PASS\\
+\texttt{dielectric.kk\_real\_from\_imag}, \texttt{linspace(0,3,6000)} & no spikes & 2 points, error $4.7\times10^8$ & \textbf{FAIL} $\to$ fixed\textsuperscript{a}\\
+\multicolumn{4}{l}{\emph{Unit tests}}\\
+\texttt{python -m pytest -q src/tests} & all pass & 13 passed & PASS\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{The three FAILs.}
+\begin{enumerate}[nosep,leftmargin=*]
+\item \texttt{dielectric.kk\_real\_from\_imag} (library bug; \textsuperscript{a}fixed on 2026-10-17 by excluding the singular node by index, with a regression test \texttt{test\_dielectric\_kk\_no\_roundoff\_spikes}; 14 tests pass). The code skips the singular node with
+  \texttt{d = w**2 - wi**2; ... np.where(d == 0, ...)}. On some grids the vectorized \texttt{w**2} and the scalar \texttt{wi**2} round differently,
+  so at the singular node $d=2.2\times10^{-16}$ instead of 0 and the output spikes to $\sim10^8$ (2 of 6000 points on \texttt{linspace(0,3,6000)}).
+  Fix: exclude the node by index (\texttt{d[i] = inf}) or square once (\texttt{w2 = w**2; d = w2 - w2[i]}). \texttt{kp\_response.kk\_real} squares
+  both terms through broadcasting and is not affected. No production path in \texttt{s7}/\texttt{s8} uses the buggy helper.
+\item \texttt{\_dirac\_I} integrates the step function $\Theta(x(1-x)s-\Delta^2)$ with fixed 200-point Gauss--Legendre quadrature. The relative error of
+  $\mathrm{Im}\,I$ is 2\% at $s=1.1\times4\Delta^2$, 0.5\% at $1.5\times$ and 0.1\% at $2\times$, oscillating in sign. It affects only the first $\sim50\%$ above
+  each Dirac threshold, and it averages out in $\omega$-integrated rates. A safer implementation uses the closed form, Eq.~\eqref{eq:T2-ImI}, for the
+  imaginary part and splits the real-part integral at $x_\pm$ (integrable log singularities).
+\item \texttt{kk\_real} on the production grid: the trapezoid-with-dropped-node scheme has a pointwise error $\propto\delta\omega/\sigma$ near
+  structures as narrow as the broadening. Because the BHZ $\mathrm{Im}\,\epsilon$ is much smoother than a single $\sigma$-wide line, and
+  $\mathrm{Re}\,\epsilon$ is dominated by $\kappa_{\rm bg}\approx20$, the effect on the BHZ ELF is 0.5\% at the peak and 0.02\% in the energy integral
+  (PASS row below it). Recommendation: use $\geq600$ energies, or $\delta\omega\le\sigma/6$, when Re~$\epsilon$ itself is needed.
+\end{enumerate}
+
+%=====================================================================================================================
+\subsection{Limitations and open items}\label{sec:T2-limits}
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{$k\cdot p$ validity.} The quadratic $k\cdot p$ fit (T3) is accurate only near $\Gamma$ ($|k|\lesssim0.08$~\AA$^{-1}$ fitting window). The response is
+  trusted for $\omega<\omega_c=0.3$~eV, more safely $\omega\lesssim0.8\,\omega_c$ because of the KK edge artefact, and for $q\lesssim0.3$~\AA$^{-1}$. Other valleys
+  (the conduction pocket at $+79$~meV in r$^2$SCAN, HANDOFF/T3) are not in the model.
+\item \textbf{No local fields in the $k\cdot p$ part.} Eq.~\eqref{eq:T2-imkp} keeps only the $\bm G=\bm G'=0$ head of $\chi_0$. Local fields are included only
+  in $\kappa_{\rm bg}$ (GPAW RPA+LF). Electron--hole (excitonic) interactions are absent throughout. The band-edge mass of the cone is $m^*=M/v_\parallel^2\approx0.2m_e$, so the
+  reduced mass is $\mu\approx0.1m_e$. The hydrogenic exciton binding $13.6~{\rm eV}\,(\mu/m_e)/\epsilon^2$ is then 2--3~meV for $\epsilon\approx20$--27.
+  This is comparable to $\sigma$ and small against the gap, but it is not zero; it would add a sub-gap line.
+\item \textbf{In-plane isotropy.} The model has full rotational symmetry about $z$. The real crystal ($R\bar3m$) has hexagonal warping
+  ($k^3$ terms) that is not included, and the polar-only average of Eq.~\eqref{eq:T2-polar} relies on this isotropy.
+\item \textbf{Background.} $\kappa_{\rm bg}$ is taken frequency-independent for $\omega<\omega_c$. It is a converged-in-progress $8^3$ value (T4).
+  The reach scales roughly as $\kappa^{1.7}$ (main notes), so its uncertainty dominates the model uncertainty.
+\item \textbf{Free carriers (open item).} As-grown ASn$_2$Pn$_2$ crystals are p-type metals. The project logbook quotes $\sim10^{21}$~cm$^{-3}$ holes from Sn vacancies for
+  SrSn$_2$As$_2$ (associated there with Ref.~\cite{Cao2024}; \emph{this density is not stated explicitly in the text of Ref.~\cite{Cao2024} that we could check}, so treat it as an
+  estimate). For $p=10^{21}$~cm$^{-3}$ and $m^*\approx0.2m_e$,
+  \begin{equation}
+  \omega_p=\sqrt{\frac{4\pi\alpha p}{m^*}}=2.63~\text{eV},\qquad \omega_p^*=\frac{\omega_p}{\sqrt{\kappa_{xx}}}=0.59~\text{eV},\qquad
+  k_F=0.31~\text{\AA}^{-1},\quad E_F=\frac{k_F^2}{2m^*}=1.8~\text{eV}
+  \label{eq:T2-carriers}\end{equation}
+  (parabolic estimate; $E_F$ and $k_F$ lie far outside the $k\cdot p$ range). The screened plasmon sits above $\omega_c$, and the Drude term
+  $-\omega_p^2/\omega^2$ dominates $\mathrm{Re}\,\epsilon$ in the whole gap region. Adding a Mermin hole gas, $\epsilon=\kappa_{\rm bg}+\epsilon_{\rm kp}+[\epsilon_{\rm M}-1]$, lowers
+  the ELF at $q=0.01$~\AA$^{-1}$ by about $30\times$ for $p=10^{21}$~cm$^{-3}$ (Fig.~\ref{fig:T2-carriers}). It leaves the response intact above the gap only for
+  $p\lesssim10^{18}$~cm$^{-3}$, where $\omega_p^*=19$~meV $<2M$. Pauli blocking of interband transitions by the Fermi sea is \emph{not} included. A proper
+  treatment, i.e.\ intraband Lindhard/Mermin terms of the BHZ bands at finite $E_F$ plus blocking in Eq.~\eqref{eq:T2-imkp}, is the next step if
+  doped material is considered. For a detector, defect control to $p\lesssim10^{17\text{--}18}$~cm$^{-3}$ is required.
+\item \textbf{Library inconsistencies (report only).} \texttt{dirac\_eps} cuts $\mathrm{Im}\,\epsilon$ also for $q>2\Lambda$, while \texttt{dirac\_eps\_aniso} and
+  \texttt{dirac\_absorption\_elf} cut only for $\omega>E_c$. The renormalization constant differs from Ref.~\cite{Geilhufe2020} by Eq.~\eqref{eq:T2-renorm}.
+  These are conventions, not errors, but comparisons with published Dirac-material reaches should state them.
+\end{itemize}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{T2_free_carriers}
+\caption{Open item: free holes. (a) ELF at $q=0.01$~\AA$^{-1}\parallel x$ for the intrinsic BHZ+background model and with a Mermin hole gas added
+($m^*=0.2m_e$, $\gamma=10$~meV assumed, $p=10^{18}$--$10^{21}$~cm$^{-3}$; Pauli blocking not included). (b) Unscreened and screened plasma energy (meV) versus
+hole density, with the $\Gamma$ gap $2M$ and $\omega_c$ marked. Script: \texttt{fig\_T2\_carriers.py}.}\label{fig:T2-carriers}
+\end{figure}
+
+\paragraph{Reproduction.} From the repository root, run each \texttt{OMP\_NUM\_THREADS=1 nice python src/analysis/fig\_T2\_<name>.py} for
+\texttt{lindhard}, \texttt{bands}, \texttt{jdos}, \texttt{dirac\_vs\_bhz}, \texttt{bhz\_elf}, \texttt{convergence}, \texttt{kk}, \texttt{angle},
+\texttt{carriers}, then \texttt{validation} (total $\approx8$~min on one core). Shared parameters live in \texttt{fig\_T2\_common.py}.
+
+\clearpage\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\end{document}

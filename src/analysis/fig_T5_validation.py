@@ -23,13 +23,12 @@ def s8_obs(path):
     return np.array([r['light'][2], r['light'][3], r['light'][5], r['heavy'][5], ka])
 
 
-# NK convergence: s8 runs (same settings except w grid): NK=50 (repo), 80 (saved copy), 110 (if finished)
-nk = {50: os.path.join(ROOT, 'data', 'calculations', 'srsn2as2_kp_reach.json'), 80: os.path.join(SCR, 't5cache', 'kp_nk80.json')}
-log110 = os.path.join(SCR, 'kpconv', 'nk110.log')
-if os.path.exists(log110) and 'absorption' in open(log110).read():
-    nk[110] = os.path.join(SCR, 'kpconv', 'srsn2as2_kp_reach.json')
-s8 = {n: s8_obs(p) for n, p in nk.items()}
-ref = s8[50]
+# NK convergence: s8 runs with identical settings except N_k. The repo file data/calculations/srsn2as2_kp_reach.json was
+# the NK=50 run and was overwritten by the NK=110 run on 2026-10-17; the NK=50 numbers below are copied from it (full precision).
+S8_NK50 = np.array([1.1574707108313224e-41, 5.425967359174276e-42, 1.686038767899802e-40, 8.265473865545158e-36, np.nan])
+s8 = {50: S8_NK50, 80: s8_obs(os.path.join(SCR, 't5cache', 'kp_nk80.json')),
+      110: s8_obs(os.path.join(ROOT, 'data', 'calculations', 'srsn2as2_kp_reach.json'))}
+ref = s8[50].copy(); ref[4] = s8[110][4]          # absorption: compare NK=80 against NK=110
 use()
 fig, axs = plt.subplots(1, 2, figsize=(6.8, 2.9), gridspec_kw=dict(width_ratios=[1, 1.4]))
 ax = axs[0]
