@@ -125,6 +125,11 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - Next idea: build an ELF directly from the fitted k·p (BHZ) model (ring band edge → 1D-like JDOS onset, good for absorption).
 
 ## 4b. PRIORITY AFTER CURRENT SCAN — become fast & accurate at DFT/band gaps (user's stated goal)
+**Literature (2026-10-17):** 25 PDFs added in `docs/Literature/{SrSn2As2 family, DFT Methods, DM Rate Calculations}/`
+(arXiv IDs API-verified), notes in `docs/theory/00_literature_notes.md` §F, bib entries in `latex/references.bib`. Key facts:
+no measured SrSn2As2 bulk gap; grown ASn2Pn2 crystals are p-type METALS (Sn vacancies, ~1e21 holes); mBJ/HSE give trivial,
+PBE/LDA inverted; ZPR in TIs 10–20 meV (either sign); EXCEED-DM + Chen 2022 SOC protocol = full-wavefunction cross-check.
+JHU r²SCAN 20–30 meV: no public source found. Paywalled items (Rong 2017 Sci. Rep., Shinozaki 2021 ChemRxiv, …) listed by DOI.
 **User goal (restated 2026-10-17):** efficient, fast AND accurate DFT on materials, including new/unmeasured ones, with a pipeline
 directly to DM sensitivity for different DM models (scattering light/heavy mediators, absorption, ...). Every new method should
 be judged on accuracy-per-CPU-hour and be automatable.

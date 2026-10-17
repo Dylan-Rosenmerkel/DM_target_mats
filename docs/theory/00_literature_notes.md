@@ -358,6 +358,91 @@ about 100 eV.
 
 ---
 
+## F. SrSn₂As₂ family, efficient DFT methods and DM-rate codes (added 2026-10-17)
+
+PDFs in `docs/Literature/{SrSn2As2 family, DFT Methods, DM Rate Calculations}/`, named `YEAR_Author_topic.pdf`. All arXiv IDs
+checked against the arXiv API. Items marked † have no free arXiv copy here; they are listed by DOI.
+
+### F1. SrSn₂As₂ and relatives: what has been measured
+
+* **No measured bulk gap exists for SrSn₂As₂.** No optical, quantum-oscillation or low-T structural data were found.
+* **Cao et al., Adv. Phys. Res. 3, 2300149 (2024), arXiv:2310.12824.**
+  * Self-flux crystals; EDX composition Sr:Sn:As = 20.45:38.97:40.59 (Sn-poor).
+  * c = 26.66 Å at room temperature.
+  * Ambient resistivity is *metallic*, RRR = 2.31.
+  * Superconducts above ~15 GPa (T_c max 4.6 K at 28 GPa); R-3m → C2/m above ~25 GPa.
+* **Shinozaki, Goto et al., ChemRxiv (2021)†**: thermoelectric study. Holes ≈ 1×10²¹ cm⁻³ at 300 K, attributed to Sn vacancies.
+* **Rong et al., Sci. Rep. 7, 6133 (2017), DOI 10.1038/s41598-017-05386-x†.**
+  * ARPES finds three Γ-centred bands crossing E_F (doped surface).
+  * Read as band inversion at Γ, near the topological critical point.
+  * LDA gives a TI; **mBJ gives a trivial insulator**.
+* **Eisenmann & Klein, Z. Anorg. Allg. Chem. 598, 93 (1991)†** (COD 1008468; our structure): a = 4.204, c = 26.728 Å, room temperature.
+* Relatives:
+  * **EuSn₂As₂** (Li et al., PRX 9, 041039 (2019), arXiv:1907.06491): hole-doped, bands shifted ~0.18 eV relative to DFT.
+  * **EuSn₂As₂** (Khizanishvili et al., arXiv:2606.00337, STM): (2.2 ± 0.2)% Sn vacancies.
+  * **NaSn₂As₂** (Arguilla et al., ACS Nano 2017, arXiv:1710.09059): 2D semimetal, p-type.
+  * **EuSn₂P₂** (Gui et al., ACS Cent. Sci. 2019, arXiv:1903.03888).
+* **→ Takeaway:** every grown ASn₂Pn₂ crystal so far is a **p-type metal from Sn vacancies**. For a detector this is the main
+  materials risk, and it is a synthesis/defect problem rather than a band-structure one. The DFT gap (ours: 39–45 meV with
+  r²SCAN+SOC) is untested by experiment. Defect formation energies (V_Sn) and growth under Sn-rich conditions are the next question.
+
+### F2. Other first-principles studies
+
+* **Inzani et al., PRR 3, 013069 (2021)** (in `docs/Semiconductors/`). Table I, SrSn₂As₂:
+  PBE 0 | PBE+SOC 57 meV | HSE06 29 meV | HSE06+SOC 70 meV.
+  * BaSn₂As₂: PBE+SOC 54 meV, HSE06+SOC 112 meV.
+  * SrSn₂P₂: HSE06+SOC 198 meV.
+  * PBE+SOC gives a TI with Z₂ = (1;000); HSE06+SOC is trivial.
+  * Quoted velocities v_xy = 3.1×10⁻⁴ c and v_z = 2.0×10⁻⁶ c. Our DFT (PBE and r²SCAN, two codes) gives v_z ≈ 5×10⁻⁴ c.
+  * Their calculations used the PBE lattice; we showed this alone accounts for their 57 meV versus our 13 meV at the experimental structure.
+* **Gibson et al., PRB 91, 205128 (2015), arXiv:1411.0005**: mBJ puts SrSn₂As₂ "very near the critical point"; listed as a 3D Dirac candidate.
+* **Vidal, Zhang, Yu, Luo & Zunger, PRB 84, 041109 (2011), arXiv:1101.3734**: semilocal DFT gives false-positive TI
+  assignments, and hybrids can give false negatives.
+* **Pattern:** semilocal functionals give inverted bands; mBJ and HSE give trivial ones. Our r²SCAN+SOC is barely inverted
+  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV could not be found in any public source.**
+
+### F3. Efficient-but-accurate methods
+
+* **Zero-point renormalisation (ZPR) of the gap.**
+  * Zacharias & Giustino, PRB 94, 075125 (2016), arXiv:1604.02394 (one-shot special displacement method; Si ZPR 57 meV).
+  * Zacharias & Giustino, PRR 2, 013357 (2020), arXiv:1912.10929 (theory).
+  * The `ZG.x` source ships with our QE 7.3.1 (`EPW/ZG`) but is not compiled.
+* **ZPR magnitudes in topological insulators.**
+  * **Monserrat & Vanderbilt, PRL 117, 226801 (2016), arXiv:1608.00584**: Bi₂Se₃ family, ZPR 10–20 meV. Thermal expansion matters as much as e-ph coupling.
+  * **Antonius & Louie, PRL 117, 246401 (2016), arXiv:1608.00590**: phonons can promote *or* suppress inversion.
+  * Querales-Flores et al., PRB 101, 235206 (2020)† (SnTe).
+  * Miglio et al., npj Comput. Mater. 6, 167 (2020)† (non-adiabatic effects in polar materials).
+  * **→ For SrSn₂As₂, ZPR ~10–20 meV of either sign is comparable to the gap and belongs in the error budget.**
+* **Hybrids cheaply.**
+  * Lin, JCTC 12, 2242 (2016), arXiv:1601.07159 (ACE; on by default in QE).
+  * QE HSE+SOC needs norm-conserving pseudopotentials (ours are ONCV FR). `nqx` can be reduced; use `exxdiv_treatment='vcut_ws'`.
+* **DFT-1/2.**
+  * Ferreira et al., PRB 78, 125116 (2008), arXiv:0808.0729.
+  * Xie et al., arXiv:2503.20150 (cutoff radii predicted for high throughput).
+  * Not validated for meV inverted gaps; treat as unvalidated.
+* **Automated Wannierisation.**
+  * SCDM: Damle et al., JCTC 11, 1463 (2015), arXiv:1408.4926; Damle & Lin, arXiv:1703.06958 (entangled bands).
+  * **PDWF with SOC: Jiang et al., npj Comput. Mater. 11, 353 (2025), arXiv:2507.06840**: 100% success on 200 materials, band errors < 15 meV.
+  * Background: Vitale et al., npj Comput. Mater. 6, 66 (2020)†; Pizzi et al., JPCM 32, 165902 (2020)† (Wannier90 v3); Tsirkin, npj Comput. Mater. 7, 33 (2021)† (WannierBerri).
+
+### F4. DFT → DM-rate codes (what to reuse in our pipeline)
+
+* **QEDark** — Essig et al., JHEP 05 (2016) 046, arXiv:1509.01598. QE, isotropic crystal form factor, no screening.
+* **QCDark** — Dreyer et al., arXiv:2306.14944. All-electron, Gaussian basis (PySCF).
+* **EXCEED-DM** — Trickle, PRD 107, 035035 (2023), arXiv:2210.14917.
+  * Reads QE/VASP wavefunctions; includes screening, anisotropy (daily modulation) and absorption.
+  * Griffin et al., PRD 104, 095015 (2021), arXiv:2105.05253: all-electron effects matter for deposits ≳ 10 eV.
+* **SOC in EXCEED-DM: Chen et al., PRD 106, 015024 (2022), arXiv:2202.11716** (ZrTe₅). **Closest template to our problem.**
+  * QE PBE+SOC with the gap scissored to the experimental 23.5 meV.
+  * A dense "mini-BZ" k-grid around Γ for the low-energy part.
+* **DarkELF** — Knapen et al., PRD 105, 015014 (2022), arXiv:2104.12786. Takes Im(−1/ε); assumes an *isotropic* ELF.
+* **Anisotropic response and directionality.**
+  * Boyd et al., PRD 108, 015015 (2023), arXiv:2212.04505.
+  * Coskuner, Mitridate, Olivares & Zurek, PRD 103, 016006 (2021), arXiv:1909.09170.
+* **→ Pipeline decision:** our `kp_response` + `rates` path is DarkELF-like (ELF-based, screening included) but anisotropic and
+  inversion-aware, and costs minutes. Use EXCEED-DM (Chen et al. protocol) as the full-wavefunction cross-check for the final
+  candidates, especially for ω ≳ 1 eV where the k·p model does not apply.
+
 ## Cross-cutting lessons
 
 1. **One response function controls standard DM–electron physics:** the ELF,
@@ -376,3 +461,5 @@ about 100 eV.
    loop.
 7. **DFT gap uncertainty near band inversion is large** (a factor of several between
    functionals). It needs calibration against measured gaps of sister compounds.
+8. **Structure and doping before functionals** (2026-10-17): at a band inversion the experimental internal coordinates and
+   lattice move the gap as much as the functional does, and real ASn₂Pn₂ crystals are p-type metals from Sn vacancies.
