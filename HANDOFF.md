@@ -11,7 +11,7 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
   RUNNING in `~/work/SrSn2As2/gpaw`: `dft/SrSn2As2/gpaw_soc.py pbe all` then `r2scan all` (2 MPI, `mpiexec -n 2 gpaw python ...`):
   8³ SCF → fixed-density bands at key k (kx/kz lines, pocket, L, T, F) → non-self-consistent SOC → `gpaw_<xc>_soc.json`.
   Validate GPAW PBE+nscSOC against QE PBE+SOC first (ring gap ~100 meV, Γ 189 meV, pocket −10 meV).
-- RUNNING (07:05): `sensitivity.py` in `~/work/SrSn2As2` (NP=4; variants base_k6, latt+1.5, latt−1.0, z_initial; now includes pocket k).
+- RUNNING (relaunched 08:05): `sensitivity.py` in `~/work/SrSn2As2` (variants base_k6, latt+1.5, latt−1.0, z_initial; includes pocket k). First launch wasted ~1 h: importing pipeline.py ran its default stages (relax); fixed with a `__main__` guard.
   Then: scf_nosoc/bands_nosoc are optional (bands_soc was stopped on purpose; use Wannier 6³ path).
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
