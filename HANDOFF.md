@@ -125,6 +125,20 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - Next idea: build an ELF directly from the fitted k·p (BHZ) model (ring band edge → 1D-like JDOS onset, good for absorption).
 
 ## 4b. PRIORITY AFTER CURRENT SCAN — become fast & accurate at DFT/band gaps (user's stated goal)
+**User goal (restated 2026-10-17):** efficient, fast AND accurate DFT on materials, including new/unmeasured ones, with a pipeline
+directly to DM sensitivity for different DM models (scattering light/heavy mediators, absorption, ...). Every new method should
+be judged on accuracy-per-CPU-hour and be automatable.
+**Pipeline as validated on SrSn2As2 (2026-10-17) — the template for `src/dftkit`:**
+ 1. Structure: EXPERIMENTAL lattice + internal coordinates (COD; PBE relaxation of z(As) alone moved the gap by tens of meV).
+ 2. QE PBE+SOC SCF (cheap) → Wannier (32 WFs) → whole-BZ band-edge candidates → direct-DFT spot check + pattern search
+    (`edge_descent.py`) — finds off-symmetry pockets that band paths miss.
+ 3. Better functional at the few key k only: GPAW r²SCAN SCF + non-self-consistent SOC (`gpaw_soc.py`; validated 5–7 meV vs QE scSOC).
+ 4. k·p (3D BHZ) fit to the key-k lines (`qe_tools.fit_bhz`) → `dmtargets/kp_response.py`: exact low-energy ELF(q,ω) on a dense k-grid
+    (ring included; validated vs analytic Dirac to <0.5%).
+ 5. Background κ: GPAW RPA with local fields, ω > ω_c = 0.3 eV via Kramers–Kronig (`gpaw_eps.py`; tetrahedron mode under test).
+ 6. ELF → rates (`dmtargets/rates.py`) for each DM model → reach (`src/analysis/s8_srsn2as2_kp_reach.py`).
+ Open accuracy items, cheapest first: tetrahedron κ; low-T lattice (strain slope known); e-ph zero-point renormalisation
+ (special displacement method); HSE06+SOC with ACE + coarse nqx at key k; better Wannier (Sr d / SCDM) to reuse for κ, ELF, strain.
 Full plan: `latex/sections/09_dft_roadmap.tex` (Section "Roadmap"). Order of work once the sensitivity scan + r2SCAN+SOC (M1) finish:
 - **M1** finish SrSn2As2 sensitivity + r2SCAN+SOC; write reconciliation table (tab:sens).
 - **M2** validate libxc QE (`dl/qe_xc`): r2SCAN and mBJ/TB09; run benchmark set (Si, Ge, GaAs, CdTe, InSb, InAs, PbTe, PbS, black P, SnTe, HgTe, Bi2Se3, Cd3As2, ZrTe5, Mg3Sb2, SrCd2Sb2, BaCd2As2, Eu5In2Sb6) with PBE/mBJ/r2SCAN → `data/benchmarks/gaps.json` + calibration plot. Structures: no DB access (COD/MP blocked) → use well-known experimental lattices (ASE `bulk` for zincblende/rocksalt; literature values for others, cite).
