@@ -36,8 +36,13 @@ NVAL = 48             # valence electrons with these setups (Sr 10, Sn 14, As 5)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+STRUCT = os.environ.get('STRUCT', 'relaxed')          # 'relaxed' (PBE z) or 'expt' (COD 1008468 z, expt_z.json)
+SFX = '' if STRUCT == 'relaxed' else '_' + STRUCT
+
+
 def atoms():
-    z = json.load(open(os.path.join(HERE, 'relaxed.json'))); return qeio.structure(z['zSn'], z['zAs'])
+    f = 'relaxed.json' if STRUCT == 'relaxed' else 'expt_z.json'
+    z = json.load(open(os.path.join(HERE, f))); return qeio.structure(z['zSn'], z['zAs'])
 
 
 def key_kpoints(at):
@@ -55,8 +60,8 @@ def key_kpoints(at):
 def scf(tag):
     at = atoms()
     at.calc = GPAW(mode=PW(600), xc=XC[tag], kpts={'size': (8, 8, 8), 'gamma': True}, occupations=FermiDirac(0.01),
-                   convergence={'density': 1e-6, 'eigenstates': 1e-9}, txt=f'gpaw_{tag}_scf.txt')
-    at.get_potential_energy(); at.calc.write(f'gpaw_{tag}.gpw')
+                   convergence={'density': 1e-6, 'eigenstates': 1e-9}, txt=f'gpaw_{tag}{SFX}_scf.txt')
+    at.get_potential_energy(); at.calc.write(f'gpaw_{tag}{SFX}.gpw')
 
 
 def pocket_cube(c=(0.141, 0.559, 0.142), d=0.02):
@@ -71,8 +76,8 @@ def pocket_cube(c=(0.141, 0.559, 0.142), d=0.02):
 
 def bands(tag, noxc=False, kset='key'):
     at = atoms(); lab, k = key_kpoints(at) if kset == 'key' else pocket_cube()
-    calc = GPAW(f'gpaw_{tag}.gpw').fixed_density(kpts=k, symmetry='off', nbands=40, convergence={'bands': 32},
-                                                  txt=f'gpaw_{tag}_bands.txt')
+    calc = GPAW(f'gpaw_{tag}{SFX}.gpw').fixed_density(kpts=k, symmetry='off', nbands=40, convergence={'bands': 32},
+                                                  txt=f'gpaw_{tag}{SFX}_bands.txt')
     e0 = np.array([calc.get_eigenvalues(kpt=i) for i in range(len(k))])            # scalar-relativistic, (nk, nb)
     soc = soc_eigenstates(calc, ignore_xc_potential=noxc)
     e = soc.eigenvalues()                                                         # (nk, 2 nb)
@@ -82,7 +87,7 @@ def bands(tag, noxc=False, kset='key'):
                vbm=float(vb.max()), vbm_at=lab[int(np.argmax(vb))], cbm=float(cb.min()), cbm_at=lab[int(np.argmin(cb))],
                gap_indirect=float(cb.min() - vb.max()), gap_direct_min=float(np.min(cb - vb)),
                direct_min_at=lab[int(np.argmin(cb - vb))])
-    json.dump(res, open(f'gpaw_{tag}{"_noxc" if noxc else ""}{"" if kset == "key" else "_" + kset}_soc.json', 'w'), indent=1)
+    json.dump(res, open(f'gpaw_{tag}{SFX}{"_noxc" if noxc else ""}{"" if kset == "key" else "_" + kset}_soc.json', 'w'), indent=1)
     print(json.dumps({x: y for x, y in res.items() if not isinstance(y, list)}, indent=1))
     for l, v, c in zip(lab, vb, cb):
         print(f'{l:10s} VB {v - vb.max():+.4f}  CB {c - vb.max():+.4f}  gap {1e3 * (c - v):7.1f} meV')

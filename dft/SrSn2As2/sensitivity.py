@@ -12,6 +12,7 @@ VARIANTS = {
     'latt+1.5':   dict(scale=1.015, zSn=None, zAs=None),           # ~PBE-relaxed lattice (PBE overestimates a,c)
     'latt-1.0':   dict(scale=0.990, zSn=None, zAs=None),           # hydrostatic compression
     'z_initial':  dict(scale=1.000, zSn=0.2102, zAs=0.409),        # unrelaxed (NaSn2As2-like) buckling
+    'z_expt':     dict(scale=1.000, zSn=0.20845, zAs=0.40760),     # experimental z (COD 1008468, see expt_z.json)
 }
 
 
