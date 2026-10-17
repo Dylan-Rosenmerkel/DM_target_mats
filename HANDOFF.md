@@ -10,7 +10,8 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
      and copied to `dft/SrSn2As2/runs/elfq/`.
    - then the functional calibration (`dft/benchmark/gap_benchmark.py`, PBE/r²SCAN/TB09 + SOC) for InSb InAs GaSb PbTe SnTe
      Bi2Se3 → `~/work/benchmark/bench_<mat>_<xc>.json`, log `bench.log` (ends with ALLDONE).
-2. `~/work/run_vacancy_after.sh`: waits for ALLDONE, then `dft/SrSn2As2/vacancy_run.py` (V_Sn, 40-atom supercell, GPAW PBE)
+2. `~/work/run_after_bench.sh`: waits for ALLDONE, then a BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
+   loss function, log `~/work/SrSn2As2/gpaw/bsep_test.log`, ends BSEPDONE), then `dft/SrSn2As2/vacancy_run.py` (V_Sn, 40-atom supercell, GPAW PBE)
    → `~/work/defects/vacancy_SrSn2As2.json`, log `vacancy.log` (ends with VACDONE). Expect several hours.
 
 **When they finish:**
@@ -55,7 +56,7 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
 | v_∥ , v_z | (4.7 ± 0.3)e-4 c, 5.2e-4 c → nearly isotropic 3D inverted Dirac | BHZ fits, T3 |
 | κ_bg (r²SCAN RPA, LF, 8³, ω_c 0.3 eV) | x 19.6 (+2/−3), z 11.5 (±1.5); k-convergence still FAILS (4³→8³ +40%) | T4 |
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
-| DM reach, full ELF (1 of 9 q-points) | heavy@1 MeV 8.3e-36 → 2.2e-39; light@1 MeV 1.7e-40 → 6.4e-41; unchanged ≤ 200 keV | s9, preliminary |
+| DM reach, full ELF (9 q-points, s9) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
 **Key findings (2026-10-17):**
 - Inzani 2021 (PBE+SOC 57 meV) used the PBE lattice (+1.5%; our PBE E–V fit gives +1.50%): we reproduce 54 meV there.
@@ -68,7 +69,10 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
   1e21 implies only ~0.23–0.34 eV (`dftkit.defects.required_formation_energy`).
 - Inversion acts via a valence-band "Mexican hat" (ring k0 tiny); spectral weight near the gap ~2× massive Dirac.
 - Reach ∝ κ^p with p ≈ 1.2–2; uncertainty at 30 keV ×0.13–15 (gap-dominated).
-- The k·p-only reach for m ≳ 300 keV is a strong LOWER BOUND (ELF set to 0 above ω_c) → full DFT ELF (task running).
+- The k·p-only reach for m ≳ 300 keV was a strong lower bound; the full DFT ELF confirms ×2500+ gains for heavy@1 MeV.
+  But the DFT ELF at 0.3–1 eV / small q is unreliable: the no-SOC r²SCAN response is semimetallic near Γ (ELF 5–10× above k·p at
+  ω_c, q = 0.1–0.2 Å⁻¹). Fix in progress: GPAW BSE+ (χ_irr = χ_BSE[SOC, e-h window] − χ0[window] + χ0[all]) =
+  `dft/SrSn2As2/gpaw_bseplus_elf.py`; |q+G| recovered from v_G. Then replace the DFT table at ω < ~1.5 eV, q ≲ 1.5 Å⁻¹.
 
 ## 3. The pipeline (template for any material; code in `src/dftkit`, `src/dmtargets`, `dft/`)
 1. **Structure:** experimental lattice + internal coordinates (COD), with uncertainty. Relax only when no experiment exists, and
