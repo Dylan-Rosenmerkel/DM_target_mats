@@ -1,0 +1,713 @@
+% Technical report T3. Compiles alone (pdflatex T3_srsn2as2_electronic_structure.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup\emergencystretch=3em\sloppy
+\section{Technical report T3: First-principles electronic structure of \texorpdfstring{\ce{SrSn2As2}}{SrSn2As2}: band edges, functionals, structure sensitivity}\label{sec:T3}
+
+\begin{takeaway}
+\textbf{Best estimate} (r$^2$SCAN+SOC, GPAW, experimental lattice \emph{and} experimental internal coordinates; all numbers recomputed
+from the stored outputs by the scripts \texttt{src/analysis/fig\_T3\_*.py}):
+\[
+E_g^{\rm ind}=39\pm30~\text{meV},\qquad E_g^{\rm dir}=45\pm30~\text{meV},\qquad E_g(\Gamma)=47~\text{meV},
+\]
+\[
+v_\parallel=(4.7\pm0.4)\times10^{-4}c,\qquad v_z=5.2\times10^{-4}c .
+\]
+\begin{itemize}[nosep,leftmargin=*]
+\item The band edge is a barely inverted Dirac-like pair at $\Gamma$ ($M=22$--$24$~meV, $MB>0$). The valence-band top sits on a ring at
+  $|k_\parallel|\approx0.03$~\AA$^{-1}$ and the conduction-band bottom at $\Gamma$. The off-L conduction pocket that makes PBE+SOC
+  semimetallic lies 79~meV above the valence-band maximum (VBM) in r$^2$SCAN+SOC, so it plays no role.
+\item The error bar is dominated by the functional ($\pm20$~meV), the internal coordinates ($\pm14$~meV) and zero-point
+  renormalisation ($\pm15$~meV, Ref.~\cite{Monserrat2016}). The inversion itself ($2M=44$--47~meV) is smaller than this uncertainty,
+  so a trivial gap cannot be excluded (Table~\ref{tab:T3-budget}).
+\item PBE+SOC at the experimental lattice gives a semimetal ($-11$~meV) with the PBE-relaxed $z$ and $+13$~meV with the
+  experimental $z$. With the PBE lattice ($+1.5\%$, which is also our own PBE equilibrium lattice) we obtain 54~meV, which reproduces Inzani
+  \emph{et al.}'s 57~meV~\cite{Inzani2021}. The pocket moves by 43~meV per 1\% strain.
+\item \textbf{The JHU ``r$^2$SCAN 20--30 meV'' band structure has no spin--orbit coupling.} Its $\Gamma$-point $E_g$ doublets are unsplit,
+  and its zone-boundary conduction states agree with our r$^2$SCAN \emph{without} SOC to 5~meV but not with r$^2$SCAN+SOC
+  (160--180~meV off). Without SOC, SrSn$_2$As$_2$ has a band crossing near $\Gamma$, so their 21~meV is set by the $k$ spacing of the
+  path ($\approx0.016$~\AA$^{-1}$). The agreement with our 39~meV is coincidental (Sec.~\ref{sec:T3-lit}).
+\item Validation: 22 checks (Table~\ref{tab:T3-validation}). 16 pass and 6 fail. All six failures are understood: four concern the Wannier
+  model, which we therefore use only to locate band edges; one is a relaxation stopped early; one comes from the structure used in
+  the JHU calculation.
+\end{itemize}
+\end{takeaway}
+
+% =====================================================================
+\subsection{Basic picture}\label{sec:T3-basic}
+\begin{basic}
+\textbf{Structure.} SrSn$_2$As$_2$ is a layered Zintl compound (Fig.~\ref{fig:T3-structure}). Sr$^{2+}$ ions sit between
+[Sn$_2$As$_2$]$^{2-}$ slabs. Each slab consists of two buckled Sn--As honeycomb layers, like two sheets of grey arsenic,
+joined through Sn--Sn contacts (3.30~\AA). Closed-shell (Zintl) electron counting makes the compound a nominal semiconductor.
+The relevant states near the Fermi level are Sn~5$s$/5$p$ and As~4$p$.
+
+\textbf{Band inversion.} At $\Gamma$ the Sn-$s$/As-$p_z$ derived bands would normally be ordered ``conduction above valence''.
+In SrSn$_2$As$_2$ the two are nearly degenerate, and in semilocal DFT their order is reversed (\emph{inverted}). Without spin--orbit coupling
+(SOC) the inverted bands cross along a line through $\Gamma$, so the material is a semimetal. SOC mixes the two bands and opens a small
+gap at the crossing. The gap is therefore the \emph{difference of two large numbers} (the inversion energy $2M$ and the SOC
+hybridisation $Ak$). Any approximation that shifts the Sn-$s$ level by a few tens of meV changes it substantially: the functional, the
+pseudopotential, the bond lengths, even zero-point motion. This is why the literature values range from a semimetal to 70~meV.
+
+\textbf{What we need for dark matter.} The DM reach depends on (i) the gap (threshold and thermal dark counts), (ii) the
+band velocity $v=A/\hbar$ (kinematic matching, $v\ll v_{\rm DM}$), and (iii) whether a second, low-lying conduction valley exists
+(free carriers). This report gives all three with an error bar and documents every check behind them.
+\end{basic}
+
+% =====================================================================
+\subsection{Methods}\label{sec:T3-methods}
+\subsubsection{Kohn--Sham DFT and the functionals}
+We solve the Kohn--Sham (KS) equations~\cite{HohenbergKohn1964,KohnSham1965}
+\begin{equation}\label{eq:T3-KS}
+\Big[-\frac{\hbar^2}{2m}\nabla^2+V_{\rm ext}(\mathbf r)+V_{\rm H}[n](\mathbf r)+\hat V_{\rm xc}[n,\tau]\Big]\psi_{n\mathbf k}(\mathbf r)
+=\varepsilon_{n\mathbf k}\,\psi_{n\mathbf k}(\mathbf r),\qquad
+n(\mathbf r)=\sum_{n\mathbf k}w_{\mathbf k}f_{n\mathbf k}|\psi_{n\mathbf k}(\mathbf r)|^2 ,
+\end{equation}
+with $w_{\mathbf k}$ the $k$-point weights and $f_{n\mathbf k}$ the occupations. Semilocal exchange--correlation energies have the form
+\begin{equation}\label{eq:T3-Exc}
+E_{\rm xc}=\int n\,\varepsilon_x^{\rm unif}(n)\,F_{\rm xc}(r_s,\zeta,s,\alpha)\,\ud^3r,\qquad
+s=\frac{|\nabla n|}{2(3\pi^2)^{1/3}n^{4/3}} .
+\end{equation}
+\textbf{PBE}~\cite{PBE1996} (a GGA) uses only $n$ and $s$; its exchange enhancement factor is
+\begin{equation}\label{eq:T3-PBE}
+F_x^{\rm PBE}(s)=1+\kappa-\frac{\kappa}{1+\mu s^2/\kappa},\qquad \kappa=0.804,\ \mu=0.2195 .
+\end{equation}
+\textbf{r$^2$SCAN}~\cite{T3Furness2020}, the regularised form of SCAN~\cite{T3Sun2015}, is a meta-GGA. It also depends on the
+KS kinetic-energy density $\tau=\tfrac{\hbar^2}{2m}\sum_{n\mathbf k}f_{n\mathbf k}|\nabla\psi_{n\mathbf k}|^2$ through the regularised iso-orbital indicator
+\begin{equation}\label{eq:T3-alpha}\begin{gathered}
+\bar\alpha=\frac{\tau-\tau_W}{\tau_{\rm unif}+\eta\,\tau_W},\\
+ \tau_W=\frac{\hbar^2}{8m}\frac{|\nabla n|^2}{n},\qquad
+\tau_{\rm unif}=\frac{3\hbar^2}{10m}(3\pi^2)^{2/3}n^{5/3},\qquad\eta=10^{-3}.
+\end{gathered}\end{equation}
+$\bar\alpha\approx0$ in single-orbital (covalent-bond) regions, $\bar\alpha\approx1$ in slowly varying metallic regions and
+$\bar\alpha\gg1$ between closed shells. The functional can therefore tell an Sn--As bond from the Sn-$s$ lone pair. This orbital
+dependence makes $\hat V_{\rm xc}$ a non-multiplicative operator (generalised KS). It typically raises $s$-like conduction states and
+reduces spurious inversions. Gap errors of semilocal functionals~\cite{Vidal2011} are discussed in Sec.~\ref{sec:T3-budget}.
+For comparison: mBJ~\cite{T3TranBlaha2009} (used by Gibson \emph{et al.}~\cite{Gibson2015}) and HSE06~\cite{T3Heyd2003} (Inzani
+\emph{et al.}) are higher rungs. Both make SrSn$_2$As$_2$ trivial~\cite{Rong2017,Inzani2021}.
+
+\subsubsection{Spin--orbit coupling: two implementations}
+Near a nucleus the electron moves in a strong radial field. To order $(v/c)^2$ this gives
+\begin{equation}\label{eq:T3-HSO}
+\hat H_{\rm SO}=\frac{\hbar}{4m^2c^2}\,\boldsymbol\sigma\cdot\big(\nabla V\times\hat{\mathbf p}\big)
+\;\xrightarrow{\ \text{spherical }V\ }\;\xi(r)\,\mathbf L\cdot\boldsymbol\sigma,\qquad
+\xi(r)=\frac{\hbar^2}{4m^2c^2}\frac{1}{r}\frac{\ud V}{\ud r} .
+\end{equation}
+\textbf{(a) QE, fully relativistic norm-conserving pseudopotentials (self-consistent SOC).} The PseudoDojo FR ONCV
+potentials~\cite{Hamann2013,PseudoDojo2018} carry $j=l\pm\tfrac12$ dependent projectors. The nonlocal part acting on two-component
+spinors is
+\begin{equation}\label{eq:T3-FR}\begin{gathered}
+\hat V_{\rm NL}=\sum_{a,l,j,m_j}\sum_{ii'}|\beta^{a}_{lj,i}\mathcal Y^{lj}_{m_j}\rangle D^{a}_{lj,ii'}\langle\beta^{a}_{lj,i'}\mathcal Y^{lj}_{m_j}| ,
+\end{gathered}\end{equation}
+where $\mathcal Y^{lj}_{m_j}$ are spin--angle functions. Eq.~\eqref{eq:T3-KS} is solved self-consistently for spinors
+(\texttt{noncolin=.true., lspinorb=.true.}), so SOC also relaxes the density.
+
+\textbf{(b) GPAW, second-variational non-self-consistent SOC.} QE~7.3 cannot combine meta-GGAs with noncollinear spins.
+We therefore converge a scalar-relativistic r$^2$SCAN (or PBE) density in GPAW (PAW~\cite{T3Blochl1994,T3Enkovaara2010}), compute
+$N_b=40$ scalar-relativistic states $|\psi_{n\mathbf k}\rangle$ at the key $k$-points, and diagonalise in the product basis
+$|\psi_{n\mathbf k}\rangle\otimes|\sigma\rangle$:
+\begin{equation}\label{eq:T3-2ndvar}
+H^{\mathbf k}_{n\sigma,n'\sigma'}=\varepsilon_{n\mathbf k}\delta_{nn'}\delta_{\sigma\sigma'}
++\sum_a\sum_{ij}\langle\psi_{n\mathbf k}|\tilde p^a_i\rangle\,\langle\phi^a_i|\xi^a(r)\,\mathbf L\cdot\boldsymbol\sigma_{\sigma\sigma'}|\phi^a_j\rangle\,\langle\tilde p^a_j|\psi_{n'\mathbf k}\rangle ,
+\end{equation}
+a $2N_b\times2N_b$ problem per $k$ (\texttt{gpaw.spinorbit.soc\_eigenstates}). Here $\phi^a_i$ are the all-electron partial
+waves and $\tilde p^a_i$ the PAW projectors of atom $a$. The radial potential is split as
+\begin{equation}\label{eq:T3-dVdr}
+\frac{\ud V^a}{\ud r}=\frac{\ud}{\ud r}\Big[V^a_{\rm nuc}+V^a_{\rm H}+V^a_{\rm xc}\Big],
+\qquad V^a_{\rm xc}\to V^{a,\rm PBE}_{\rm xc}\ \text{for meta-GGA runs},
+\end{equation}
+because GPAW cannot build the spherical meta-GGA potential. The nuclear and Hartree terms dominate near the core, where $\xi(r)$ is
+large. We measured the size of the whole xc term by dropping it (\texttt{ignore\_xc\_potential=True}) in the PBE run: band energies
+change by $\le1.0$~meV (Fig.~\ref{fig:T3-gpaw}c), so replacing r$^2$SCAN by PBE \emph{inside $\xi$} is irrelevant at our accuracy.
+Truncation to $N_b=40$ and the missing SOC feedback on the density are tested together by comparing GPAW PBE with QE PBE+SOC
+(Sec.~\ref{sec:T3-gpaw}).
+
+\paragraph{PAW vs norm-conserving.} The NC route (QE) uses smooth pseudo-wavefunctions and needs a high cutoff (80~Ry) because
+Sn~4$d$ and As~3$d$ semicore states are in the valence (68 electrons per cell). The PAW route (GPAW) reconstructs the all-electron
+wavefunction in spheres ($\psi=\tilde\psi+\sum_i(\phi_i-\tilde\phi_i)\langle\tilde p_i|\tilde\psi\rangle$) and keeps only Sr~4$s$4$p$5$s$,
+Sn~4$d$5$s$5$p$ and As~4$s$4$p$ (48 electrons). The two give different absolute eigenvalues (the potential zero differs:
+$E_F\approx10.3$~eV in QE, $6.8$--$7.0$~eV in GPAW), so we compare energies only relative to each calculation's own VBM.
+
+\subsubsection{Basis, Brillouin-zone sampling, smearing}
+Bloch states are expanded in plane waves up to the kinetic cutoff,
+\begin{equation}\label{eq:T3-PW}
+\psi_{n\mathbf k}(\mathbf r)=\frac{1}{\sqrt{\Omega}}\sum_{\mathbf G}c_{n\mathbf k}(\mathbf G)\,e^{i(\mathbf k+\mathbf G)\cdot\mathbf r},\qquad
+\frac{\hbar^2|\mathbf k+\mathbf G|^2}{2m}\le E_{\rm cut}.
+\end{equation}
+BZ integrals use unshifted Monkhorst--Pack grids~\cite{T3MonkhorstPack1976}, $\mathbf k_{n_1n_2n_3}=\sum_i\frac{n_i}{N}\mathbf b_i$
+($N=8$; 65 irreducible points in QE). In QE the occupations use Marzari--Vanderbilt cold smearing~\cite{T3Marzari1999},
+\begin{equation}\label{eq:T3-MV}
+f_{n\mathbf k}=\int_{x_{n\mathbf k}}^{\infty}\tilde\delta(y)\,\ud y,\qquad
+\tilde\delta(y)=\frac{1}{\sqrt\pi}\,e^{-(y-1/\sqrt2)^2}\big(2-\sqrt2\,y\big),\qquad x_{n\mathbf k}=\frac{\varepsilon_{n\mathbf k}-\mu}{\sigma},
+\end{equation}
+with $\sigma=0.002$~Ry (27~meV). Its first moment vanishes, so the total energy is nearly independent of $\sigma$. In
+\texttt{scf\_soc.out} the entropy term is $-TS=8\times10^{-8}$~Ry. GPAW uses Fermi--Dirac occupations with width 0.01~eV.
+
+\subsubsection{Maximally localised Wannier functions and interpolation}
+Band edges in SrSn$_2$As$_2$ need not lie on a high-symmetry path, and a fine path costs hours with SOC. Instead we build a
+tight-binding model from Wannier functions~\cite{T3Marzari1997,T3Souza2001,T3Marzari2012,T3Pizzi2020}:
+\begin{equation}\label{eq:T3-WF}
+|w_{m\mathbf R}\rangle=\frac{\Omega}{(2\pi)^3}\int_{\rm BZ}\ud^3k\;e^{-i\mathbf k\cdot\mathbf R}\sum_{n}U^{(\mathbf k)}_{nm}|\psi_{n\mathbf k}\rangle .
+\end{equation}
+The gauge $U^{(\mathbf k)}$ minimises the total spread
+\begin{equation}\label{eq:T3-spread}
+\Omega=\sum_m\Big[\langle w_{m\mathbf0}|r^2|w_{m\mathbf0}\rangle-|\langle w_{m\mathbf0}|\mathbf r|w_{m\mathbf0}\rangle|^2\Big]=\Omega_I+\Omega_D+\Omega_{OD}.
+\end{equation}
+Our 32 spinor functions (Sn $s,p$ + As $s,p$) are \emph{entangled} with other bands. Disentanglement~\cite{T3Souza2001} therefore first
+picks, at each $k$, the $32$-dimensional subspace inside an outer window that minimises the gauge-invariant part
+\begin{equation}\label{eq:T3-OmegaI}
+\Omega_I=\frac{1}{N_k}\sum_{\mathbf k,\mathbf b}w_b\Big(J-\sum_{mn}\big|M^{(\mathbf k,\mathbf b)}_{mn}\big|^2\Big),\qquad
+M^{(\mathbf k,\mathbf b)}_{mn}=\langle u_{m\mathbf k}|u_{n,\mathbf k+\mathbf b}\rangle .
+\end{equation}
+States inside a \emph{frozen} window are kept exactly. The real-space Hamiltonian and its Fourier interpolation are
+\begin{equation}\label{eq:T3-HR}
+H_{mn}(\mathbf R)=\frac{1}{N_k}\sum_{\mathbf q\in\text{grid}}e^{-i\mathbf q\cdot\mathbf R}\big[U^{(\mathbf q)\dagger}\varepsilon_{\mathbf q}U^{(\mathbf q)}\big]_{mn},
+\qquad
+H_{mn}(\mathbf k)=\sum_{\mathbf R}\frac{e^{i\mathbf k\cdot\mathbf R}}{N_{\mathbf R}}H_{mn}(\mathbf R),
+\end{equation}
+where $N_{\mathbf R}$ is the Wigner--Seitz degeneracy (header of \texttt{seed\_hr.dat}). Diagonalising $H(\mathbf k)$ gives bands at any
+$k$. On the grid points the interpolation is exact by construction, which we verify below. Our own numpy implementation
+(\texttt{fig\_T3\_common.WannierTB}) reproduces the stored validation statistics to $10^{-10}$~meV.
+
+\textbf{Window choice (lesson learned).} A frozen window that cuts through the Sn--As bonding manifold (28 WFs, window from
+$E_F-6$~eV) did not converge (errors up to 0.57~eV). The working setup freezes the \emph{whole} valence manifold above the
+semicore states: 42 spinor semicore bands excluded, outer window $[-8.56,13.18]$~eV, frozen window $[-8.56,E_F+1]=[-8.56,11.32]$~eV
+(\texttt{srsn2as2\_k6\_windows.json}), $6^3$ grid without symmetry, 84 bands.
+
+\subsubsection{Direct-DFT pattern search for band extrema}
+Wannier candidates are refined with direct non-self-consistent \texttt{pw.x} calls (\texttt{edge\_descent.py}). This is a compass/pattern
+search~\cite{T3HookeJeeves1961} in crystal coordinates:
+\begin{equation}\label{eq:T3-descent}
+S_n=\{\mathbf k_n\}\cup\{\mathbf k_n\pm\delta_n\hat{\mathbf e}_i\}_{i=1}^{3},\qquad
+\mathbf k_{n+1}=\arg\min_{\mathbf k\in S_n}\varepsilon_{c}(\mathbf k),\qquad
+\delta_{n+1}=\begin{cases}\delta_n/2 & \mathbf k_{n+1}=\mathbf k_n\\ \delta_n&\text{otherwise}\end{cases}
+\end{equation}
+with $\delta_0=0.02$, stop at $\delta<0.0025$. One step is one 7-point \texttt{pw.x} run ($\approx25$~s per $k$ on 4 cores). The final
+resolution $0.0025\,|\mathbf b_i|=0.0044$~\AA$^{-1}$ is far below the pocket's curvature scale.
+
+\subsubsection{Two-band \texorpdfstring{$k\cdot p$}{k.p} (BHZ) model}
+Along each line through $\Gamma$ we fit the two-band inverted (BHZ/Kane) form~\cite{T3BHZ2006,T3Liu2010}. For a 3D topological
+insulator the $4\times4$ model is
+\begin{equation}\label{eq:T3-HBHZ}\begin{gathered}
+H(\mathbf k)=\epsilon(\mathbf k)\,\mathbb 1_4+\mathcal M(\mathbf k)\,\Gamma_0+A_\parallel\big(k_x\Gamma_1+k_y\Gamma_2\big)+A_zk_z\Gamma_3,\\
+\epsilon(\mathbf k)=C+D_\parallel k_\parallel^2+D_zk_z^2,\quad \mathcal M(\mathbf k)=M-B_\parallel k_\parallel^2-B_zk_z^2 ,
+\end{gathered}\end{equation}
+with $\{\Gamma_\mu,\Gamma_\nu\}=2\delta_{\mu\nu}$ ($4\times4$ Dirac matrices in the basis of the two Kramers pairs).
+It has the doubly degenerate eigenvalues $\epsilon\pm[\mathcal M^2+A_\parallel^2k_\parallel^2+A_z^2k_z^2]^{1/2}$, i.e.
+\begin{equation}\label{eq:T3-EBHZ}
+E_\pm(k)=C+Dk^2\pm\sqrt{(M-Bk^2)^2+A^2k^2}
+\end{equation}
+on each line (\texttt{qe\_tools.fit\_bhz}, $|k|\le k_{\rm fit}=0.08$~\AA$^{-1}$, VB and CB fitted together). $MB>0$ means inverted.
+$2|M|$ is the gap at $\Gamma$, and $A=\hbar v$ the Dirac velocity. Expanding Eq.~\eqref{eq:T3-EBHZ} to order $k^2$ gives the band-edge curvatures
+\begin{equation}\label{eq:T3-curv}
+E_\pm(k)\simeq C\pm M+\Big(D\mp B\pm\frac{A^2}{2M}\Big)k^2 .
+\end{equation}
+The minimum direct gap moves to a ring when $A^2<2MB$:
+\begin{equation}\label{eq:T3-ring}
+k_0^2=\frac{2MB-A^2}{2B^2},\qquad E_g^{\rm ring}=2\sqrt{(M-Bk_0^2)^2+A^2k_0^2}=\frac{A}{|B|}\sqrt{4MB-A^2}\quad(MB>0).
+\end{equation}
+Velocities are quoted as $v/c=A/(\hbar c)$, with $\hbar c=1973.27$~eV\,\AA.
+
+\subsubsection{Brillouin zone and $k$-path conventions}
+The rhombohedral primitive cell (\texttt{qeio.structure}) has $\mathbf a_{1,2}=(\pm a/2,\,a/2\sqrt3,\,c/3)$ and $\mathbf a_3=(0,-a/\sqrt3,c/3)$.
+The reciprocal vectors $\mathbf b_i=2\pi\,\epsilon_{ijk}\mathbf a_j\times\mathbf a_k/[\mathbf a_1\cdot(\mathbf a_2\times\mathbf a_3)]$ have
+$|\mathbf b_i|=1.742$~\AA$^{-1}$. Cartesian $z\parallel c$, and $x$ is along a hexagonal $a$ axis (a two-fold axis of $\bar3m$). In the
+seekpath hR1 convention~\cite{Hinuma2017} (crystal coordinates): $\Gamma=(0,0,0)$, T$=(\frac12,\frac12,\frac12)$ (Cartesian
+$(0,0,3\pi/c)$, so $\Gamma$--T is $k_z$), L$=(\frac12,0,0)$, F$=(\frac12,0,\frac12)$, S$_0=(0.3395,-0.3395,0)$ (Cartesian
+$(1.015,0,0)$~\AA$^{-1}$, so $\Gamma$--S$_0$ is $k_x$), H$_0$, H$_2$, S$_2$ as in \texttt{kpaths.py}. The hexagonal-setting label Z is
+our T.
+
+% =====================================================================
+\subsection{Crystal structure}\label{sec:T3-structure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_structure}
+\caption{SrSn$_2$As$_2$ (R$\bar3$m). (a) Hexagonal cell repeated twice along $a$ (side view), experimental $z$. (b) One buckled Sn--As
+honeycomb layer (top view). (c) Heights of the atomic layers inside one $c/3$ slab for the experimental (COD~1008468), PBE-relaxed and
+initial-guess internal coordinates. The As layer of the relaxed structure is 0.029~\AA\ lower than in experiment. Bond lengths
+(\AA) at the bottom. Data: \texttt{dft/SrSn2As2/expt\_z.json}, \texttt{relaxed.json}. Script: \texttt{fig\_T3\_structure.py} (ASE~\cite{T3Larsen2017}).}
+\label{fig:T3-structure}
+\end{figure}
+The experimental structure (Eisenmann \& Klein~\cite{EisenmannKlein1991}, COD~1008468, room temperature) was refined in the
+non-centrosymmetric R3m with two independent Sn and two As sites. We shift the origin to Sr ($z_{\rm Sr}=0.7918$) and average the
+pairs related by the (pseudo-)inversion centre:
+\begin{equation}\label{eq:T3-R3m}\begin{gathered}
+z_{\rm Sn}=\tfrac12\big[(1-z_{\rm Sr})+(z_{\rm Sr}-z_{\rm Sn2})\big]=\tfrac12(0.2082+0.2087),\\
+z_{\rm As}=\tfrac12\big[(z_{\rm Sr}-z_{\rm As1})+(1+z_{\rm As2}-z_{\rm Sr})\big]=\tfrac12(0.4070+0.4082).
+\end{gathered}\end{equation}
+The pair members differ by $0.7\sigma$ (Sn) and $1.4\sigma$ (As) once the Sr uncertainty is propagated
+($\sigma_{z}=0.0005$ for Sn and $0.0006$ for As, i.e.\ 0.013 and 0.016~\AA). \emph{Note:} \texttt{expt\_z.json} lists
+$\sigma_{z}$(Sn)$=0.0001$ and $\sigma_{z}$(As)$=0.0004$. These omit the Sr uncertainty and are too small.
+
+\begin{table}[H]\centering\small
+\caption{Structures used in this report (hexagonal setting; $a=4.204(2)$~\AA, $c=26.728(9)$~\AA\ unless scaled).}\label{tab:T3-structure}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccccc}\toprule
+structure & $z$(Sn) & $z$(As) & Sr--As & Sn--As & Sn--Sn & As height & used for\\
+ & & & [\AA] & [\AA] & [\AA] & [\AA] & \\\midrule
+experimental (COD~1008468) & 0.20845(50) & 0.40760(60) & 3.136 & 2.779 & 3.298 & 1.985 & best estimate\\
+PBE-relaxed (expt lattice) & 0.20861 & 0.40651 & 3.117 & 2.791 & 3.304 & 1.956 & QE production, Wannier\\
+initial guess (NaSn$_2$As$_2$-like) & 0.2102 & 0.409 & 3.159 & 2.739 & 3.363 & 2.023 & convergence tests\\
+lattice $\times0.990$ / $\times1.015$ & \multicolumn{2}{c}{as PBE-relaxed} & & & & & sensitivity\\\bottomrule
+\end{tabular}}
+\end{table}
+The PBE relaxation (BFGS at fixed lattice) was stopped manually at a residual force of $1.4\times10^{-3}$~Ry/bohr, above the requested
+$10^{-4}$. The positions had been stable to $10^{-4}$ over the last steps. The remaining force corresponds to a position error far
+below the experiment--PBE difference (Table~\ref{tab:T3-validation}, check 6).
+
+% =====================================================================
+\subsection{Numerical convergence}\label{sec:T3-conv}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_convergence}
+\caption{Convergence. (a)--(c) Plane-wave cutoff (QE PBE, no SOC, $6^3$, initial-guess $z$; \texttt{runs/conv\_k6\_e*.out}):
+total energy per atom, $z$ forces on Sn and As, and the splitting $\varepsilon_{35}-\varepsilon_{34}$ at $\Gamma$, each relative to 110~Ry.
+(d) SCF $k$-grid (QE PBE+SOC, 80~Ry, relaxed $z$): band-edge quantities from a $6^3$ density (\texttt{sensitivity/sen\_base\_k6\_*})
+minus those from the $8^3$ production density (\texttt{fine\_soc.out}, \texttt{spot\_srsn2as2\_k6.out}, \texttt{descent\_cb\_pocket.json}).
+Script: \texttt{fig\_T3\_convergence.py}.}
+\label{fig:T3-conv}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Cutoff convergence (QE PBE, no SOC, $6^3$, initial $z$). $\Delta E$ per atom relative to 110~Ry.}\label{tab:T3-conv}
+\resizebox{\linewidth}{!}{\begin{tabular}{rrrrrr}\toprule
+$E_{\rm cut}$ [Ry] & $\Delta E$/atom [mRy] & $F_z$(Sn) [mRy/bohr] & $F_z$(As) [mRy/bohr] & $P$ [kbar] & $(\varepsilon_{35}-\varepsilon_{34})_\Gamma$ [meV]\\\midrule
+50 & 441.5 & $-26.66$ & $-29.44$ & $-2090$ & 65.5\\
+70 & 3.21 & $-25.94$ & $-27.49$ & $-9$ & 86.8\\
+90 & 0.025 & $-25.88$ & $-27.40$ & 31.6 & 87.5\\
+110 & 0 & $-25.89$ & $-27.41$ & 31.7 & 87.4\\\bottomrule
+\end{tabular}}
+\end{table}
+At the production cutoff of 80~Ry the energy is converged to $\approx0.3$~mRy/atom (interpolating Table~\ref{tab:T3-conv}), forces to
+$<10^{-4}$~Ry/bohr and band splittings to $<1$~meV. The SCF $k$-grid matters more (Fig.~\ref{fig:T3-conv}d). Going from $6^3$ to $8^3$
+changes the gap at $\Gamma$ by 5.4~meV, the ring gap by 2.0~meV and the L and pocket energies by 1.7--1.8~meV. The total energy changes
+by only 0.04~mRy/atom. The SCF converged to $3\times10^{-11}$~Ry (threshold $10^{-10}$). GPAW SCFs converged in 12--13 cycles
+(density $10^{-6}$, eigenstates $10^{-9}$~eV$^2$).
+
+\begin{table}[H]\centering\small
+\caption{Numerical parameters of the production calculations.}\label{tab:T3-params}
+\begin{tabular}{p{2.7cm}p{12.6cm}}\toprule
+QE PBE+SOC & QE~7.3.1~\cite{QE2017}; PseudoDojo v0.4 PBE FR ONCV (Sr-sp, Sn-d, As-d; valence 10/14/15, 68 e); 80~Ry (320~Ry density);
+$8^3$ MP (65 irreducible $k$); MV smearing 0.002~Ry; conv.\ $10^{-10}$~Ry; 82 bands (SCF), 80 (fine lines), 76 (descent). Relaxed $z$.\\
+QE r$^2$SCAN, no SOC & libxc-enabled QE build~\cite{T3Lehtola2018} with the same (PBE-generated, scalar part) potentials; $6^3$ SCF;
+44 bands at 11 key $k$ (\texttt{delta\_functional.py}). Relaxed $z$.\\
+GPAW & GPAW (PAW setups generated for PBE), PW 600~eV, $8^3$ $\Gamma$-centred, Fermi--Dirac 0.01~eV; fixed-density bands with
+40 states at the key $k$ ($k_x,k_z\le0.1$~\AA$^{-1}$, VBM spot, pocket, L, T, F), SOC by Eq.~\eqref{eq:T3-2ndvar}; xc = PBE or r$^2$SCAN
+(\texttt{MGGA\_X\_R2SCAN+MGGA\_C\_R2SCAN}).\\
+Wannier90 & 3.1, 32 spinor WFs (Sn $s,p$; As $s,p$), $6^3$ (and $4^3$) nscf without symmetry, 84 bands, 42 excluded; windows in text;
+3000 disentanglement and 300 localisation iterations; 235 Wigner--Seitz vectors.\\
+Sensitivity & QE PBE+SOC, 80~Ry, $6^3$ SCF, 14 diagnostic $k$ (\texttt{sensitivity.py}).\\\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\subsection{PBE+SOC band structure (QE, experimental lattice, relaxed \texorpdfstring{$z$}{z})}\label{sec:T3-pbe}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_pbe_path}
+\caption{PBE+SOC bands on the seekpath path, from the $6^3$ Wannier model (lines), with direct QE points: fine lines along
+$\Gamma$--S$_0$ ($k_x$) and $\Gamma$--T ($k_z$) (dots), and the spot check at $\Gamma$, T, L, F (diamonds). Energies relative to the
+direct-DFT VBM on the ring (10.343~eV). The Wannier ring VBM is 18~meV too high (Sec.~\ref{sec:T3-wannier}). The global CB minimum
+(the off-L pocket, $-11$~meV) is not on the path. Data: \texttt{runs/wannier/srsn2as2\_k6\_hr.dat.gz}, \texttt{fine\_soc.out},
+\texttt{spot\_srsn2as2\_k6.out}. Script: \texttt{fig\_T3\_bands\_pbe.py}.}
+\label{fig:T3-pbepath}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_pbe_fine}
+\caption{Direct QE PBE+SOC bands on Cartesian lines through $\Gamma$ (49 points each, $\pm0.12$~\AA$^{-1}$) with the BHZ fit
+Eq.~\eqref{eq:T3-EBHZ} over $|k|\le0.08$~\AA$^{-1}$ (unshaded). Filled circles: highest VB; squares: CB. The in-plane camel back (ring) and
+the flat out-of-plane CB are visible. Data: \texttt{runs/fine\_soc.out}, \texttt{fine\_soc\_t.npy}. Script: \texttt{fig\_T3\_bands\_pbe.py}.}
+\label{fig:T3-pbefine}
+\end{figure}
+Figures~\ref{fig:T3-pbepath} and~\ref{fig:T3-pbefine} show the PBE+SOC bands at the experimental lattice with relaxed $z$. Along both
+in-plane lines the valence band forms a camel back. The VBM lies on a ring at $|k_\parallel|=0.065$--0.07~\AA$^{-1}$
+(10.343~eV on $k_x$, 7.6~meV lower on $k_y$: trigonal warping). The direct gap is 192.4~meV at $\Gamma$ and has its minimum
+(99.7~meV on $k_x$, 106.7~meV on $k_y$) on the ring at $|k|=0.055$~\AA$^{-1}$. Out of plane (along $\Gamma$--T) the CB is almost flat
+and the gap stays minimal at $\Gamma$. The BHZ parameters are in Table~\ref{tab:T3-bhz}. The fit residual is $\le2.2$~meV in the
+window and $\le30$~meV out to 0.12~\AA$^{-1}$. In-plane, $A_x=0.795$ and $A_y=0.905$~eV\,\AA. $C_3$ symmetry makes them equal at linear
+order, so their 13\% difference measures the effect of warping on the fit: we assign $\pm0.06$~eV\,\AA\ as a systematic error on $A_\parallel$.
+
+The zone-boundary conduction states lie at L $+33$~meV, T $+87$~meV and F $+482$~meV (direct spot check). The global conduction-band
+minimum is at a low-symmetry point found by the Wannier search and refined by the pattern search (Fig.~\ref{fig:T3-pocket}):
+\begin{equation}\label{eq:T3-pocket}\begin{gathered}
+\mathbf k_{\rm pocket}=(0.141,0.559,0.142)\ \text{(crystal)}=(-0.625,0.359,0.198)~\text{\AA}^{-1}, |\\
+\mathbf k-\mathbf k_{\rm L}|_{\min}=0.164~\text{\AA}^{-1},
+\quad E_c-E_{\rm VBM}=-10.6~\text{meV}.
+\end{gathered}\end{equation}
+PBE+SOC therefore describes a compensated semimetal (12 symmetry-equivalent electron pockets, Fig.~\ref{fig:T3-pocket}a,b, and hole
+states on the ring). The direct gap stays $\approx100$~meV.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_pocket}
+\caption{The off-L conduction pocket. (a, b) Brillouin zone (projections) with $\Gamma$, L, F, T and the 12 images of the pocket
+generated by the $\bar3m$ point group and time reversal; the outlined star is $\mathbf k_{\rm pocket}$ of Eq.~\eqref{eq:T3-pocket}.
+(c) History of the direct-DFT pattern search Eq.~\eqref{eq:T3-descent} (QE PBE+SOC; 35 evaluations, marker = step size $\delta k$),
+CB energy relative to the PBE+SOC ring VBM. (d) r$^2$SCAN+SOC (GPAW) CB energies on a $3^3$ cube ($\pm0.02$ crystal) around the PBE
+pocket, relative to the cube centre, for the relaxed and the experimental $z$. Data: \texttt{runs/wannier/descent\_cb\_pocket.json},
+\texttt{runs/gpaw/gpaw\_r2scan\_pocket\_soc.json}, \texttt{gpaw\_r2scan\_expt\_pocket\_soc.json}. Script: \texttt{fig\_T3\_pocket.py}.}
+\label{fig:T3-pocket}
+\end{figure}
+The pattern search started from the Wannier/spot-check point $(0.146,0.559,0.142)$ at $-9.3$~meV. It moved once (to $k_1=0.141$) and
+then contracted three times. The last star ($\delta k=0.0025$) has the centre as its minimum, with a spread of 1.1~meV. In r$^2$SCAN+SOC
+the cube minimum stays at the centre for the relaxed $z$ (54.7~meV above the VBM). For the experimental $z$ one corner is
+0.46~meV lower than the centre (79.3 vs 79.7~meV). The pocket is flat there, and it is 40~meV above the global CBM anyway.
+
+% =====================================================================
+\subsection{Wannier interpolation: accuracy and limits}\label{sec:T3-wannier}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_wannier}
+\caption{Wannier model vs direct DFT (QE PBE+SOC). (a) Parity plot of the highest VB and lowest CB on the 147 fine-line $k$ and the
+CB on the 25 spot-check $k$ (diamonds; the cluster at $-70$~meV is the pocket). (b) Error of the $6^3$ model along $k_x,k_y,k_z$.
+(c) rms and maximum errors on the 147 fine-line $k$ for the $4^3$ and $6^3$ models (\texttt{srsn2as2\_k\{4,6\}\_analysis.json};
+the $6^3$ values were recomputed from \texttt{srsn2as2\_k6\_hr.dat.gz} and agree). Script: \texttt{fig\_T3\_wannier.py}.}
+\label{fig:T3-wannier}
+\end{figure}
+The $6^3$ model reproduces the fine lines with rms errors of 14/23~meV (VB/CB) and maxima of 31/54~meV; the $4^3$ model is 3--4 times
+worse (51/44 rms, 109/134~meV max). On the grid points ($\Gamma$, L, F, T) the error is $<0.03$~meV, as required by
+Eq.~\eqref{eq:T3-HR}. At the pocket the model is 64--74~meV too low. Its CB energies at the 12 symmetry images of the pocket spread
+over 38~meV, and $E(\mathbf k)\neq E(-\mathbf k)$ by up to 6~meV. The spinor Wannier functions are not symmetry-adapted and break the
+point-group and time-reversal symmetries at the 10~meV level. Wannier90 reached the 300-iteration cap with $\Delta\Omega=-2.8\times10^{-3}$~\AA$^2$
+per step ($\Omega=139.9$~\AA$^2$, $\Omega_I=98.9$~\AA$^2$, spreads 0.87--18.9~\AA$^2$; disentanglement converged to $7\times10^{-10}$).
+\textbf{Consequence:} the model is good enough to \emph{locate} band edges anywhere in the BZ and too inaccurate to \emph{quote} a gap.
+Every number in this report comes from direct DFT at the located points. Symmetry-adapted or projectability-disentangled WFs~\cite{Jiang2025} would remove the
+symmetry breaking.
+
+% =====================================================================
+\subsection{Validating non-self-consistent SOC: GPAW vs QE (PBE+SOC)}\label{sec:T3-gpaw}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_gpaw_vs_qe}
+\caption{Same functional (PBE), same structure (relaxed $z$), two codes: QE (NC, self-consistent SOC; line) and GPAW (PAW,
+second-variational SOC; circles); crosses: GPAW with the xc term removed from $\ud V/\ud r$. (a) $k_x$ ($\Gamma$--S$_0$), (b) $k_z$
+($\Gamma$--T), energies relative to each code's VBM. (c) Direct-gap differences GPAW$-$QE and noxc$-$xc versus $|k|$. Data:
+\texttt{runs/fine\_soc.out}, \texttt{runs/gpaw/gpaw\_pbe\_soc.json}, \texttt{gpaw\_pbe\_noxc\_soc.json}. Script: \texttt{fig\_T3\_functionals.py}.}
+\label{fig:T3-gpaw}
+\end{figure}
+Figure~\ref{fig:T3-gpaw} tests the GPAW route on PBE, where QE can do self-consistent SOC. The direct gaps agree within $\pm7.3$~meV along both lines
+($-7.3$ to $+6.4$ on $k_x$, $-4.5$ to $+3.8$ on $k_z$). At the key points the differences (GPAW$-$QE) are $+3.8$~meV ($\Gamma$ gap), $+5.1$ (ring gap),
+$+0.7$ (pocket$-$VBM), $+1.3$ (L$-$VBM) and $-9.1$~meV (T$-$VBM). The BHZ parameters agree to 2\% ($M$) and 3\% ($A$)
+(Table~\ref{tab:T3-bhz}). This 5--9~meV combines non-self-consistent SOC, the 40-band truncation and PAW vs NC potentials. We take
+$\pm7$~meV as the method error of the r$^2$SCAN+SOC numbers. GPAW warns that the rhombohedral cell angles (26.3$^\circ$) are far from
+90$^\circ$. The agreement with QE shows that this has no visible effect.
+
+% =====================================================================
+\subsection{r\texorpdfstring{$^2$}{2}SCAN+SOC: the best estimate}\label{sec:T3-r2scan}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_r2scan_bands}
+\caption{(a, b) r$^2$SCAN+SOC (GPAW) along $k_x$ and $k_z$ for the relaxed (open) and experimental (filled) internal coordinates,
+compared with PBE+SOC (QE, relaxed $z$, line), each relative to its own VBM. Circles: highest VB; squares: lowest CB. Dashed: BHZ fit
+to the experimental-structure data ($|k|\le0.08$~\AA$^{-1}$). (c) Scalar-relativistic (no SOC) shift r$^2$SCAN$-$PBE of the highest
+VB and lowest CB at key $k$ (QE, relaxed $z$; each functional referenced to its highest VB on these $k$). Data:
+\texttt{runs/gpaw/gpaw\_r2scan\_soc.json}, \texttt{gpaw\_r2scan\_expt\_soc.json}, \texttt{runs/r2scan/delta\_functional.json}.
+Script: \texttt{fig\_T3\_functionals.py}.}
+\label{fig:T3-r2scan}
+\end{figure}
+Without SOC (Fig.~\ref{fig:T3-r2scan}c), r$^2$SCAN raises the zone-boundary conduction states by 0.13--0.28~eV (pocket $+280$, L $+279$,
+F $+263$, T $+133$~meV) and changes the states near $\Gamma$ by only $\pm70$~meV. r$^2$SCAN+SOC therefore (i) reduces the inversion
+($M$: 94$\to$39~meV at the relaxed $z$) and (ii) lifts the pocket above the $\Gamma$ region. At the relaxed $z$ the gap is indirect,
+54.9~meV, from the ring VB to the pocket (cube minimum at the centre, Fig.~\ref{fig:T3-pocket}d). With the experimental $z$ the inversion
+shrinks further ($M=22$~meV) and the pocket rises to 79~meV, so the edges are:
+\begin{equation}\label{eq:T3-best}\begin{gathered}
+E_g^{\rm ind}=E_c(\Gamma)-E_v(k_x{=}0.030)=38.9~\text{meV},\\
+ E_g^{\rm dir}=45.2~\text{meV at }k_x=0.015~\text{\AA}^{-1},\\
+ E_g(\Gamma)=47.1~\text{meV}.
+\end{gathered}\end{equation}
+CB energies relative to the VBM are: pocket 79.0, L 101.2, T 103.0, F 537.4~meV. In the BHZ language, $A_\parallel^2=0.876$~eV$^2$\AA$^2$
+slightly exceeds $2MB=0.853$, so Eq.~\eqref{eq:T3-ring} gives no ring in the \emph{gap}. The VB curvature at $\Gamma$, however,
+$D+B-A^2/2M=+10.0$~eV\,\AA$^2$ (Eq.~\eqref{eq:T3-curv}), is positive. The valence band therefore has a shallow camel back with
+its maximum at $k\approx0.03$~\AA$^{-1}$, while the CB ($D-B+A^2/2M=+11.0$~eV\,\AA$^2$) has its minimum at $\Gamma$. This is exactly the
+indirect gap of Eq.~\eqref{eq:T3-best}.
+
+\begin{table}[H]\centering\small
+\caption{BHZ fits Eq.~\eqref{eq:T3-EBHZ}, $|k|\le0.08$~\AA$^{-1}$ (GPAW lines mirrored, $E(-k)=E(k)$). $v=A/\hbar$. All fits are
+inverted ($MB>0$). Data: Fig.~\ref{fig:T3-pbefine}, \ref{fig:T3-gpaw}, \ref{fig:T3-r2scan}; numbers in \texttt{latex/figures/T3\_results.json}.}\label{tab:T3-bhz}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrrrrr}\toprule
+calculation & line & $M$ [meV] & $B$ [eV\AA$^2$] & $D$ [eV\AA$^2$] & $A$ [eV\AA] & $v$ [$10^{-4}c$] & $E_g^{\min}$ fit [meV] & rms [meV]\\\midrule
+QE PBE+SOC, relaxed $z$ & $k_x$ & 94.4 & 23.49 & 10.96 & 0.795 & 4.03 & 97.1 @0.059 & 2.2\\
+ & $k_y$ & 94.8 & 25.45 & 11.03 & 0.905 & 4.59 & 105.7 @0.056 & 2.0\\
+ & $k_z$ & 96.2 & 4.63 & $-4.37$ & 1.203 & 6.10 & 192.4 @0 & 0.02\\
+GPAW PBE+SOC, relaxed $z$ & $k_x$ & 96.2 & 22.76 & 11.38 & 0.817 & 4.14 & 102.1 @0.060 & 2.4\\
+ & $k_z$ & 98.1 & 4.62 & $-4.31$ & 1.171 & 5.93 & 196.2 @0 & 0.00\\
+r$^2$SCAN+SOC, relaxed $z$ & $k_x$ & 39.3 & 21.46 & 8.50 & 1.014 & 5.14 & 72.4 @0.027 & 1.9\\
+ & $k_z$ & 41.0 & 5.51 & $-5.16$ & 1.272 & 6.44 & 82.1 @0 & 0.00\\
+\textbf{r$^2$SCAN+SOC, expt $z$} & $k_x$ & \textbf{22.0} & 19.39 & 10.48 & \textbf{0.936} & \textbf{4.74} & 44.1 @0 & 2.0\\
+ & $k_z$ & \textbf{23.5} & 5.09 & $-4.80$ & \textbf{1.034} & \textbf{5.24} & 47.1 @0 & 0.01\\\midrule
+\multicolumn{9}{l}{fit-window test, r$^2$SCAN+SOC expt $z$, $k_x$: $k_{\rm fit}=0.06$: $A=0.899$ ($4.55\times10^{-4}c$), $M=23.1$; $k_{\rm fit}=0.10$: $A=1.003$ ($5.08\times10^{-4}c$), $M=20.2$}\\\bottomrule
+\end{tabular}}
+\end{table}
+\paragraph{Velocities.} $v_\parallel=(4.7\pm0.4)\times10^{-4}c$ (the error covers the fit window, 0.06--0.10~\AA$^{-1}$, and the $x/y$
+warping) and $v_z=5.2\times10^{-4}c$. The Dirac part is nearly isotropic, $v_z/v_\parallel=1.10$. The anisotropy sits in the
+band masses: $B_\parallel/B_z\approx3.8$, and the CB is heavy along $c$. In every functional and in both codes $v_z$ is of the same order as
+$v_\parallel$. This contradicts the quasi-2D value $v_z=2\times10^{-6}c$ quoted in Ref.~\cite{Inzani2021}, which refers to the
+no-SOC crossing.
+
+% =====================================================================
+\subsection{Structure sensitivity and the Inzani discrepancy}\label{sec:T3-sens}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_sensitivity}
+\caption{Structure sensitivity (QE PBE+SOC, 80~Ry, $6^3$ SCF). (a) Band-edge energies versus isotropic lattice strain (relaxed $z$);
+for all three lattices the indirect gap is CB(pocket)$-$VBM. Cross: Inzani \emph{et al.} PBE+SOC~\cite{Inzani2021} with their
+PBE-relaxed lattice, placed at $+1.5\%$. (b) Total energy versus strain with a parabolic fit: the PBE equilibrium lattice is $+1.50\%$
+(fixed $z$, $6^3$). (c) Internal coordinates at the experimental lattice. Data: \texttt{runs/sensitivity/sen\_*\_\{scf,diag\}.out}.
+Script: \texttt{fig\_T3\_sensitivity.py}.}
+\label{fig:T3-sens}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Structure sensitivity of the PBE+SOC band edges (meV; $6^3$ SCF, VBM = max over the sampled ring). Kramers pairs are degenerate
+to the printed 0.1~meV in all runs.}\label{tab:T3-sens}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+structure & $E_g(\Gamma)$ & ring direct & CB($\Gamma$)$-$VBM & CB(L)$-$VBM & CB(pocket)$-$VBM & $E_g^{\rm ind}$ & $E_{\rm tot}-E_0$ [mRy]\\\midrule
+lattice $-1.0\%$ & 208.2 & 108.6 & 115.9 & $-18.2$ & $-53.4$ & $-53.4$ & $+6.07$\\
+experimental lattice (relaxed $z$) & 187.0 & 97.7 & 98.6 & 35.1 & $-7.5$ & $-7.5$ & 0\\
+lattice $+1.5\%$ ($\approx$PBE) & 159.7 & 87.4 & 79.1 & 105.7 & 54.1 & \textbf{54.1} & $-3.42$\\
+expt lattice, expt $z$ & 146.5 & 83.1 & 68.7 & 42.5 & 13.2 & \textbf{13.2} & $+0.44$\\
+expt lattice, initial $z$ & 111.3 & 55.6 & 11.7 & 57.5 & 54.9 & 11.7 & $+5.46$\\\midrule
+slope [meV/\%] & $-19.3$ & $-8.4$ & $-14.7$ & $+49.4$ & $+42.8$ & & \\\bottomrule
+\end{tabular}}
+\end{table}
+The lattice moves the pocket by $+43$~meV per 1\% expansion and the ring gap by only $-8$~meV/\%, so the indirect gap is
+strain-tunable (Fig.~\ref{fig:T3-sens}a, Table~\ref{tab:T3-sens}). The total energies give the PBE equilibrium lattice
+(Fig.~\ref{fig:T3-sens}b):
+\begin{equation}\label{eq:T3-Efit}\begin{gathered}
+E(s)-E(0)=c_2s^2+c_1s,\quad c_2=1.513~\text{mRy}/\%^2,\ c_1=-4.555~\text{mRy}/\%\Rightarrow\\
+\quad s_{\rm PBE}=-\frac{c_1}{2c_2}=+1.50\% .
+\end{gathered}\end{equation}
+This confirms that ``$+1.5\%$'' is the PBE lattice (fixed $z$; a three-point fit, so $\pm0.3\%$).
+\textbf{Inzani discrepancy:} with this lattice our PBE+SOC indirect gap is 54~meV, against their 57~meV (VASP/PAW, PBE-relaxed
+lattice). The 3~meV difference is inside the code/potential spread found above. Their quoted gap is therefore a PBE-lattice gap. At the
+experimental lattice PBE+SOC gives $-8$ (relaxed $z$) or $+13$~meV (experimental $z$).
+
+Internal coordinates matter just as much. Raising the As layer by 0.029~\AA\ (relaxed$\to$experimental $z$) lowers the $\Gamma$ gap by
+41~meV in PBE+SOC and by 35~meV in r$^2$SCAN+SOC. The initial guess (As 0.067~\AA\ higher, Sn shifted by 0.042~\AA) almost halves the inversion.
+\emph{Correction to the logbook:} for the initial $z$ the indirect gap is 11.7~meV (CB at $\Gamma$, VBM at the edge of the sampled ring,
+$k_x=0.08$), not the pocket value 55~meV. The logbook table lists only CB(pocket)$-$VBM, which is correct but is not the gap.
+
+% =====================================================================
+\subsection{Comparison with published and group band structures}\label{sec:T3-lit}
+\paragraph{Digitization.} The three reference band structures were digitized by \texttt{fig\_T3\_digitize.py}
+(Fig.~\ref{fig:T3-digit}). Inzani \emph{et al.} Fig.~4 and Gibson \emph{et al.} Fig.~4(d) are vector graphics; they were rendered at
+600~dpi with \texttt{pdftoppm}. The JHU image (\texttt{docs/ccd\_discovery\_summary-2/figures/dft\_SrSn2As2.png}; identical to the May-2026
+deck) is a clean matplotlib PNG. Band pixels are selected by colour, and each pixel column is split into runs whose centres give $(k,E)$.
+The pixel$\to$energy map is a least-squares line through the axis ticks found in the image. The pixel$\to k$ map is piecewise linear
+between the high-symmetry lines,
+\begin{equation}\label{eq:T3-digit}\begin{gathered}
+E=E_0+\frac{\Delta E_{\rm tick}}{\Delta p_{\rm tick}}\,(p_y-p_{y,0}),\\
+x_k=x_{K_i}+\frac{p_x-p_{K_i}}{p_{K_{i+1}}-p_{K_i}}\big(x_{K_{i+1}}-x_{K_i}\big),
+\end{gathered}\end{equation}
+where $x_{K_i}$ are the positions of the labels on \emph{our} path (experimental lattice), so the points overlay our bands directly.
+Calibration points are stored in \texttt{data/calculations/T3\_digitized\_reference\_bands.json}. Pixel sizes: Inzani main panel
+5.6~meV / 0.0072~\AA$^{-1}$, Inzani magnified inset 1.24~meV / 0.0016~\AA$^{-1}$, Gibson 4.35~meV / 0.0024~\AA$^{-1}$, JHU 4.48~meV /
+0.0036~\AA$^{-1}$. The line half-widths (15, 9 and 11~meV for the Inzani inset, Gibson and JHU) dominate the uncertainty of a
+band-centre energy. We quote $\pm10$~meV (JHU, Gibson) and $\pm15$~meV (Inzani) as digitization uncertainty. The segment-length ratios
+cross-check the $k$ calibration: Gibson's segments match our $|\Gamma{\rm F}|:|{\rm FL}|:|{\rm L}\Gamma|:|\Gamma{\rm Z}|$ to 0.3\%, which also
+identifies its F--L segment as running along $k_z$ on the zone face. The JHU segments match the seekpath segments H$_0$--L and
+S$_2$--F, not S$_0$--F, so their plot joins the H$_2|$H$_0$ and S$_0|$S$_2$ breaks into single ticks. All curves are aligned at their own
+VBM: the digitized top valence band for Inzani and Gibson, the stated VBM ($E_F+0.064$~eV) for JHU.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_digitization_check}
+\caption{Digitization check: the original figures with the extracted run centres (orange). From left: Inzani \emph{et al.} Fig.~4
+SrSn$_2$As$_2$ panel and its magnified inset~\cite{Inzani2021}, Gibson \emph{et al.} Fig.~4(d)~\cite{Gibson2015}, JHU CCD summary
+figure. Figures reproduced from the cited sources for comparison only. Script: \texttt{fig\_T3\_digitize.py}.}
+\label{fig:T3-digit}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_inzani}
+\caption{Inzani \emph{et al.} PBE+SOC~\cite{Inzani2021} (digitized, green dots) vs this work. (a) Full path with our PBE+SOC Wannier
+model (experimental lattice). (b) Near $\Gamma$: digitized magnified inset vs our direct PBE+SOC at the experimental lattice (open
+circles, $k_x$) and with the lattice expanded by 1.5\% (diamonds; \texttt{sensitivity/sen\_lattp15\_diag.out}). All relative to each
+data set's VBM. Script: \texttt{fig\_T3\_literature.py}.}
+\label{fig:T3-inzani}
+\end{figure}
+\paragraph{Inzani \emph{et al.} (PBE+SOC, VASP, PBE lattice).} Their band structure (Fig.~\ref{fig:T3-inzani}) has the same topology
+as ours: VB camel back near $\Gamma$, CB minima near $\Gamma$ and at L. Their inversion is weaker: digitized $\Gamma$ gap 135~meV (inset;
+146~meV from the main panel) against our 192~meV at the experimental lattice and 160~meV at $+1.5\%$. Their CB(L) is 145~meV above the
+VBM, against 33 and 106~meV for our two lattices. The expanded lattice moves every quantity towards their values
+(Table~\ref{tab:T3-lit}). The remaining 20--40~meV come from their own relaxed $z$ and PAW vs NC potentials. These two effects are of the
+size found in Sec.~\ref{sec:T3-sens} and Sec.~\ref{sec:T3-gpaw}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_gibson}
+\caption{Gibson \emph{et al.} mBJ~\cite{Gibson2015} (WIEN2k; digitized, green dots) on their path $\Gamma$--F--L--$\Gamma$--Z (Z = our T;
+F = $(\frac12,\frac12,0)$, L = $(0,0,-\frac12)$ crystal) vs our PBE+SOC Wannier model (lines), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
+open: relaxed $z$; the $\Gamma$--Z segment is our $k_z$ line) and r$^2$SCAN without SOC (QE; diamonds: all bands at $\Gamma$, F, L, T).
+(b) Zoom on L--$\Gamma$--Z. Script: \texttt{fig\_T3\_literature.py}.}
+\label{fig:T3-gibson}
+\end{figure}
+\paragraph{Gibson \emph{et al.} (mBJ, WIEN2k).} Their plot includes SOC: the $\Gamma$ states at $+0.67$ and $+0.91$~eV (relative to VBM) are the
+SOC-split $E_g$ doublet (unsplit at 0.96~eV in our no-SOC r$^2$SCAN, split 0.78/1.06~eV in PBE+SOC). Along $\Gamma$--Z and at the zone
+boundary their bands agree with our r$^2$SCAN+SOC to $\lesssim20$~meV (CB: L 89 vs 90/101, T 133 vs 137/103, F 544 vs 524/537~meV for
+relaxed/experimental $z$; Fig.~\ref{fig:T3-gibson}). Near $\Gamma$ their bands almost touch (digitized $\Gamma$ gap $27\pm10$~meV): mBJ
+puts the compound even closer to the critical point than r$^2$SCAN, and mBJ in Ref.~\cite{Rong2017} makes it trivial.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_jhu}
+\caption{JHU r$^2$SCAN band structure (CCD summary; digitized, green dots) vs this work on the same path: PBE+SOC Wannier model
+(lines), r$^2$SCAN without SOC (QE, relaxed $z$; diamonds = all bands at the 11 computed $k$), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
+open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every data set relative to its own VBM. Script:
+\texttt{fig\_T3\_literature.py}.}
+\label{fig:T3-jhu}
+\end{figure}
+\paragraph{JHU r$^2$SCAN (group calculation, unpublished; code and settings not stated).} The image says only ``R2SCAN''. The January
+deck mentions runs ``with/without SOC''. Three independent tests show that \textbf{this band structure was computed without SOC}:
+\begin{enumerate}[nosep,leftmargin=*]
+\item \emph{Degeneracies at $\Gamma$.} With inversion and time reversal and no SOC, the $E_g$ ($p_x,p_y$-like) levels are fourfold
+  degenerate (orbital $\times$ spin). With SOC the $\bar3m$ double group has only twofold irreps, so they split (PBE+SOC:
+  0.782/1.063~eV). The JHU plot shows single, unsplit levels at $+0.926$ and $-1.674$~eV (relative to VBM). These agree with our
+  no-SOC r$^2$SCAN doublets at $+0.963$ and $-1.648$~eV to 37 and 26~meV.
+\item \emph{Zone-boundary conduction states.} JHU (relative to VBM): L 261, F 704~meV. Ours without SOC: 266, 699~meV ($\Delta=\pm5$~meV).
+  With SOC: L 90/101, F 524/537~meV (160--180~meV off).
+\item \emph{Shape at $\Gamma$.} Their VB has a local minimum at $\Gamma$ and the CB a local maximum, 70~meV apart at the interior
+  $\Gamma$, with near-touching just off $\Gamma$. This matches our no-SOC data ($\Gamma$ splitting 70~meV; sorted gap 70$\to$15$\to$48~meV at
+  $k_x=0,0.03,0.045$~\AA$^{-1}$) and not the SOC-gapped bands.
+\end{enumerate}
+\emph{Is their 21~meV a real gap?} Without SOC, Inzani's symmetry analysis classifies SrSn$_2$As$_2$ as a semimetal with a
+symmetry-protected crossing on the F--S--$\Gamma$ line~\cite{Inzani2021}, and our no-SOC data show the V-shaped closing on
+$\Gamma$--S$_0$. On a discrete path, a crossing with relative slope $\hbar|v_c-v_v|$ appears as a gap
+\begin{equation}\label{eq:T3-sampling}
+E_g^{\rm apparent}=\hbar|v_c-v_v|\,\delta,\qquad 0\le\delta\le\Delta k/2 ,
+\end{equation}
+where $\delta$ is the distance from the crossing to the nearest sampled point. Their stated CBM index (177) and VBM index (327), together
+with the digitized positions, imply a uniform path with 64.4 points per \AA$^{-1}$, i.e.\ $\Delta k=0.0155$~\AA$^{-1}$ (index 327 is then
+predicted at 5.078~\AA$^{-1}$, just before the final $\Gamma$ at 5.107~\AA$^{-1}$, where the plot marks it). With $\hbar|v_c-v_v|\approx2$--3~eV\,\AA\ from
+our no-SOC data, Eq.~\eqref{eq:T3-sampling} gives up to 15--23~meV, exactly their 21--23~meV. \textbf{The JHU number is a sampling
+artefact of a no-SOC band crossing}, not a converged gap. The closeness of ``20--30~meV'' to our 39~meV (logbook 2026-10-17) is a
+coincidence.
+\emph{Structure:} their T point differs (CB(T) 134 vs 188~meV, VB(T) $-972$ vs $-1086$~meV), while L and F agree. T is the $k_z$ zone boundary, so
+the difference points to the interlayer geometry. Indeed, their $\Gamma$--T segment is $1.2\pm0.5\%$ longer relative to the in-plane segments
+(283.6 vs $280.2\pm0.4$~px/\AA$^{-1}$), which implies a $c/a$ about 1.2\% smaller than experiment, e.g.\ a relaxed or database structure.
+Their absolute energies ($E_F=10.385$, VBM 10.449~eV) are close to our QE r$^2$SCAN values ($E_F=10.367$, VBM 10.379~eV). This is
+consistent with a plane-wave NC calculation (QE-like potential zero), not with GPAW ($\approx7$~eV), but it does not prove it.
+Their $E_F$ lies 64~meV \emph{below} the VBM, as expected for a semimetal.
+
+\begin{table}[H]\centering\small
+\caption{Comparison with published/group band structures (meV, relative to each VBM). Digitization uncertainty $\pm15$ (Inzani),
+$\pm10$ (Gibson, JHU). ``ours'' = the closest comparable calculation of this work; $\Delta$ = ours $-$ reference.}\label{tab:T3-lit}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrl}\toprule
+reference & quantity & reference & ours & $\Delta$ & ours = \\\midrule
+Inzani PBE+SOC & $E_g(\Gamma)$ & 135 & 160 / 192 & $+25$ / $+57$ & PBE+SOC, lattice $+1.5\%$ / expt\\
+ & min.\ direct gap & 61 & 87 / 100 & $+26$ / $+39$ & \\
+ & CB($\Gamma$)$-$VBM & 53 & 79 / 101 & $+26$ / $+48$ & \\
+ & CB(L)$-$VBM & 145 & 106 / 33 & $-39$ / $-112$ & \\
+ & $E_g^{\rm ind}$ (stated) & 57 & 54 / $-8$ & $-3$ / $-65$ & (ours incl.\ off-path pocket)\\\midrule
+Gibson mBJ+SOC & $E_g(\Gamma)$ & 27 & 47 / 82 & $+20$ / $+55$ & r$^2$SCAN+SOC, expt / relaxed $z$\\
+ & CB(L)$-$VBM & 89 & 101 / 90 & $+12$ / $+1$ & \\
+ & CB(T)$-$VBM & 133 & 103 / 137 & $-30$ / $+4$ & \\
+ & CB(F)$-$VBM & 544 & 537 / 524 & $-7$ / $-20$ & \\\midrule
+JHU r$^2$SCAN & CB(L)$-$VBM & 261 & 266 & $+5$ & r$^2$SCAN no SOC, relaxed $z$\\
+ & CB(F)$-$VBM & 704 & 699 & $-5$ & \\
+ & CB(T)$-$VBM & 134 & 188 & $+54$ & \\
+ & $\Gamma$ doublets & $+926$, $-1674$ & $+963$, $-1648$ & $+37$, $+26$ & \\
+ & $E_g^{\rm ind}$ & 21 (stated) & 15 (11 $k$) & & both sampling-limited (true: 0)\\
+ & CB(L), CB(F) with SOC & 261, 704 & 101, 537 & $-160$, $-167$ & r$^2$SCAN+SOC, expt $z$\\\bottomrule
+\end{tabular}}
+\end{table}
+
+% =====================================================================
+\subsection{Summary of gaps and error budget}\label{sec:T3-budget}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_gap_summary}
+\caption{Gap at $\Gamma$ (circles), minimum direct gap (squares) and indirect gap (diamonds) for every functional $\times$ structure
+computed here and for the literature: Inzani \emph{et al.} Table~I and Fig.~4 (digitized)~\cite{Inzani2021}, Gibson \emph{et al.}
+(digitized)~\cite{Gibson2015}, JHU CCD summary (stated values; unpublished, no SOC, sampling-limited). The HSE06 (no SOC) value is
+plotted as indirect (type not stated). Band: best estimate $\pm20$~meV. Script: \texttt{fig\_T3\_gap\_summary.py}.}
+\label{fig:T3-gaps}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{All gaps (meV). Indirect gaps include off-path points (pocket, ring). Negative = semimetal.}\label{tab:T3-gaps}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrl}\toprule
+functional & structure & $E_g(\Gamma)$ & $E_g^{\rm dir,min}$ & $E_g^{\rm ind}$ & band edges (VB / CB)\\\midrule
+PBE+SOC (QE) & expt lattice, relaxed $z$ & 192.4 & 99.7 & $-10.6$ & ring / off-L pocket\\
+PBE+SOC (GPAW) & expt lattice, relaxed $z$ & 196.2 & 104.8 & $-9.9$ & ring / pocket\\
+PBE+SOC (QE) & expt lattice, expt $z$ & 146.5 & 83.1 & 13.2 & ring / pocket\\
+PBE+SOC (QE) & lattice $+1.5\%$, relaxed $z$ & 159.7 & 87.4 & 54.1 & ring / pocket\\
+r$^2$SCAN, no SOC (QE) & expt lattice, relaxed $z$ & 69.7 & -- & 15.1$^{a}$ & crossing near $\Gamma$ (semimetal)\\
+r$^2$SCAN+SOC (GPAW) & expt lattice, relaxed $z$ & 82.1 & 69.4 & 54.9 & ring ($k_x=0.035$) / pocket\\
+\textbf{r$^2$SCAN+SOC (GPAW)} & \textbf{expt lattice, expt $z$} & \textbf{47.1} & \textbf{45.2} & \textbf{38.9} & ring ($k_x=0.030$) / $\Gamma$\\\midrule
+\multicolumn{6}{l}{Literature: Inzani PBE+SOC 57 (ind.), HSE06 29, HSE06+SOC 70 (direct, trivial); Gibson mBJ+SOC $\approx24$--27 (digitized); JHU 21/23$^{a}$}\\\bottomrule
+\multicolumn{6}{l}{\footnotesize $^{a}$ on a finite $k$ set; without SOC the bands cross, so the converged value is 0.}
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Error budget for the best-estimate indirect gap $E_g^{\rm ind}=38.9$~meV (r$^2$SCAN+SOC, experimental structure). Independent
+contributions are added in quadrature,
+$\sigma_{\rm tot}=(\sum_i\sigma_i^2)^{1/2}$. The direct gap has the same budget.}\label{tab:T3-budget}
+\begin{tabular}{p{4.2cm}rp{9.8cm}}\toprule
+source & $\sigma$ [meV] & basis\\\midrule
+functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); hybrids/mBJ remove the inversion (HSE06+SOC 70~meV trivial~\cite{Inzani2021}; mBJ~\cite{Rong2017}); semilocal TI misassignments~\cite{Vidal2011}\\
+internal coordinates & 14 & $\sigma_{z(\rm As)}=0.016$~\AA; relaxed$\to$expt ($+0.029$~\AA) moved CB($\Gamma$)$-$VBM by $-26$~meV in r$^2$SCAN+SOC\\
+lattice (RT data, low-$T$ use) & 5 & expected contraction $0.2$--$0.4\%$; slope $-15$~meV/\% (CB($\Gamma$)$-$VBM, PBE+SOC); pocket stays $>60$~meV above the VBM\\
+non-SC SOC, PAW vs NC & 7 & GPAW vs QE PBE+SOC (Sec.~\ref{sec:T3-gpaw})\\
+xc term in SOC potential & 1 & noxc test\\
+SCF $k$-grid & 3 & $6^3\to8^3$: $\le5.4$~meV; $8^3$ used\\
+VBM sampling & 4 & only $k_x$ computed in r$^2$SCAN+SOC; PBE warping $x$ vs $y$: 7.6~meV, smaller ring in r$^2$SCAN\\
+zero-point renormalisation & 15 & 10--20~meV of either sign in comparable TIs~\cite{Monserrat2016,Antonius2016}\\\midrule
+\textbf{total} & \textbf{30} & $E_g^{\rm ind}=39\pm30$~meV, $E_g^{\rm dir}=45\pm30$~meV (correlated); $2M=44$--47~meV $\Rightarrow$ trivial ordering within $\approx1.5\sigma$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Recomputed vs quoted numbers.} From the raw JSON/outputs: $E_g^{\rm ind}=38.9$ (quoted 39), $E_g^{\rm dir}=45.2$ (45),
+$E_g(\Gamma)=47.1$ (quoted 46; the BHZ fit gives $2M=44.1$), $M=22.0$/23.5~meV ($k_x$/$k_z$; quoted 0.023~eV), pocket 79.0 (79),
+$A_\parallel=0.936$~eV\,\AA\ at $k_{\rm fit}=0.08$ (quoted 0.90, which we reproduce with $k_{\rm fit}=0.06$: 0.899), hence
+$v_\parallel=4.74\times10^{-4}c$ (quoted 4.6), $A_z=1.034$~eV\,\AA, $v_z=5.24\times10^{-4}c$ (5.2). PBE+SOC: Inzani lattice 54.1 (54),
+experimental structure 13.2 / 83.1 / 146.5 (13 / 83 / 147). GPAW vs QE: max 7.3~meV on the lines, 9.1~meV at T (quoted 5--7).
+The quoted numbers are reproduced except for these small revisions.
+
+% =====================================================================
+\subsection{Validation}\label{sec:T3-valid}
+\begin{table}[H]\centering\footnotesize
+\caption{Validation checks. Expected values come from physical requirements or from the cited source; ``obtained'' is recomputed by the
+\texttt{fig\_T3\_*.py} scripts.}\label{tab:T3-validation}
+\begin{tabular}{rp{4.6cm}p{3.6cm}p{4.6cm}l}\toprule
+\# & check & expected & obtained & \\\midrule
+1 & electron count / occupied bands & QE 68 e (Sr 10, Sn 14, As 15), GPAW 48 e & 68 spinor bands occ.; 48 SOC bands occ. & PASS\\
+2 & SCF thresholds met & QE $<10^{-10}$ Ry; GPAW $10^{-6}$ / $10^{-9}$ & $3\times10^{-11}$ Ry; 12--13 cycles, met & PASS\\
+3 & cutoff 80 Ry converged & $<1$ mRy/atom, $<10^{-4}$ Ry/bohr, $<1$ meV & $\approx0.3$ mRy/atom; $5\times10^{-5}$; 0.6 meV (70 Ry) & PASS\\
+4 & SCF $k$-grid $6^3\to8^3$ & band edges $\le10$ meV & $\le5.4$ meV & PASS\\
+5 & Kramers degeneracy (inversion + TR) & pairs equal & $\le0.1$ meV (fine lines), $\le0.3$ meV (SCF), 0 (sensitivity) & PASS\\
+6 & relaxation forces & $\le10^{-4}$ Ry/bohr & $1.4\times10^{-3}$ (stopped by hand) & FAIL\\
+7 & PBE equilibrium lattice & $+1$--2\% above experiment & $+1.50\%$ (3-point fit) & PASS\\
+8 & R3m$\to$R$\bar3$m pairs (COD) & agree within $2\sigma$ & Sn $0.7\sigma$, As $1.4\sigma$ (Sr esd included) & PASS\\
+9 & GPAW vs QE, PBE+SOC & $\le10$ meV & $\Gamma$ 3.8, ring 5.1, pocket 0.7, L 1.3, T 9.1; lines $\le7.3$ & PASS\\
+10 & xc part of SOC potential & $\le2$ meV & $\le1.0$ meV & PASS\\
+11 & Wannier exact on grid $k$ & $<1$ meV & $\le0.02$ meV ($\Gamma$, L, F, T) & PASS\\
+12 & Wannier vs DFT near edges & $\le30$ meV & rms 14/23, max 31/54; pocket $-74$ & FAIL\\
+13 & Wannier respects symmetry & 12 pocket images within 5 meV & 38 meV spread & FAIL\\
+14 & Wannier localisation converged & $\Delta\Omega<10^{-6}$ \AA$^2$ & stopped at 300 iterations, $\Delta\Omega=3\times10^{-3}$ (dis.\ $7\times10^{-10}$) & FAIL\\
+15 & pattern search converged & centre minimum at $\delta k_{\min}$ & yes; last star spread 1.1 meV & PASS\\
+16 & pocket location PBE$\to$r$^2$SCAN & cube minimum at centre & relaxed: centre; expt: corner by 0.46 meV (flat) & PASS\\
+17 & BHZ fit quality & rms $\le3$ meV ($|k|\le0.08$) & $\le2.4$ meV & PASS\\
+18 & in-plane isotropy of $A$ ($C_3$) & $A_x=A_y$ within 5\% & 0.795 vs 0.905 (13\%) & FAIL\\
+19 & reproduce Inzani PBE+SOC gap & $57\pm10$ meV with PBE lattice & 54.1 meV & PASS\\
+20 & reproduce JHU zone boundary (no SOC) & $\le\pm10$ meV & L $+5$, F $-5$; T $+54$ & FAIL\\
+21 & logbook best estimate from raw data & 39 / 45 / 46; $v_\parallel$ 4.6, $v_z$ 5.2 & 38.9 / 45.2 / 47.1; 4.74 (4.55--5.08), 5.24 & PASS\\
+22 & pocket irrelevant in best estimate & pocket $-$ VBM $>E_g^{\rm ind}$ & 79.0 $>$ 38.9 meV & PASS\\\bottomrule
+\end{tabular}
+\end{table}
+Comments on the failures. (6) The residual force corresponds to a position error of $\lesssim0.005$~\AA, an order of magnitude below the PBE--experiment
+difference; the best estimate uses the experimental positions anyway. (12--14) These are known limitations of the present Wannier
+model. They are why every quoted energy comes from direct DFT (spot check, pattern search, fine lines). (18) This is a model limitation
+(trigonal warping), absorbed in the $\pm0.4\times10^{-4}c$ error on $v_\parallel$. (20) The JHU structure differs along $c$
+(Sec.~\ref{sec:T3-lit}).
+
+% =====================================================================
+\subsection{Limitations and open items}\label{sec:T3-open}
+\begin{itemize}[nosep,leftmargin=*]
+\item r$^2$SCAN+SOC is non-self-consistent in SOC and uses PBE-generated PAW setups. A self-consistent noncollinear meta-GGA (e.g.\
+  VASP) at a few $k$ would remove the $\pm7$~meV method term.
+\item The r$^2$SCAN+SOC ring was sampled only along $k_x$. A small 2D in-plane grid ($|k|\le0.06$~\AA$^{-1}$) would fix the VBM to
+  $\le1$~meV.
+\item Functional: HSE06+SOC (ACE~\cite{Lin2016ACE}, NC potentials qualify) at $\Gamma$, the ring and the pocket would test the predicted
+  trivial/inverted boundary directly. Zero-point renormalisation by the special displacement method~\cite{Zacharias2016} is the next
+  largest term.
+\item Low-temperature lattice parameters are unknown (only room-temperature data, $c=26.66$~\AA\ in Ref.~\cite{Cao2024} vs 26.728). The
+  pocket moves 43~meV/\%, so it should be checked again if a cryogenic structure becomes available.
+\item Grown crystals are p-type metals (Sn vacancies)~\cite{Cao2024}. The intrinsic gap computed here is a necessary but not a
+  sufficient condition for a detector.
+\item GPAW warnings: cell angles far from 90$^\circ$ (validated by check 9), and libxc not compiled with \texttt{--disable-fhc}. All
+  r$^2$SCAN SCFs converged, but the second warning concerns a possible small libxc implementation difference.
+\end{itemize}
+
+\paragraph{Reproduce.} In \texttt{src/analysis}, run \texttt{OMP\_NUM\_THREADS=1 python fig\_T3\_\textit{name}.py} for \textit{name} =
+digitize, structure, convergence, bands\_pbe, pocket, wannier, functionals, sensitivity, literature, gap\_summary (in this order). All inputs are in \texttt{dft/SrSn2As2/runs/}
+and \texttt{docs/}; no DFT is rerun. Numbers: \texttt{latex/figures/T3\_results.json}; digitized curves:
+\texttt{data/calculations/T3\_digitized\_reference\_bands.json}.
+
+\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\end{document}

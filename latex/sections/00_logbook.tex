@@ -2,6 +2,40 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- Comparison with published band structures; the JHU r$^2$SCAN plot has no SOC}
+\begin{itemize}[nosep]
+\item Digitized band structures (Technical report T3, Sec.~\ref{sec:T3}): Inzani 2021 PBE+SOC (VASP, PBE lattice) has the same band shape as
+  ours; Gibson 2015 mBJ+SOC agrees with our r$^2$SCAN+SOC at L, T, F within 20~meV and nearly closes the gap near $\Gamma$ ($27\pm10$~meV).
+\item \textbf{The JHU ``r$^2$SCAN 20--30~meV'' band structure has no spin--orbit coupling}: its $\Gamma$ doublets are unsplit and match our
+  no-SOC r$^2$SCAN to 26--37~meV (SOC splits them by $\sim$0.28~eV); CB at L, F matches our no-SOC values to 5~meV (160--180~meV off with SOC).
+  Without SOC the bands cross near $\Gamma$, so its 21~meV gap is set by the $k$-path spacing (0.0155~\AA$^{-1}$), not a physical gap.
+  The earlier ``agreement'' with our 39~meV is coincidental. Its $\Gamma$--T length suggests $c/a$ $\sim$1.2\% below experiment.
+\item Error budget (T3): $\Eg^{\rm ind}=39\pm30$~meV (functional $\pm$20, internal $z$ $\pm$14, zero-point renormalisation $\pm$15). The inversion
+  $2M\approx45$~meV, so a trivial gap is within $\sim$1.5$\sigma$. $A_\parallel$ depends on the fit window: 0.90 (0.06~\AA$^{-1}$), 0.94 (0.08), 1.00 (0.10)
+  eV\,\AA; $A_x\neq A_y$ by 0.1~eV\,\AA\ (Wannier/fit asymmetry), hence $v_\parallel=(4.7\pm0.3)\times10^{-4}c$.
+\end{itemize}
+
+\subsection*{2026-10-17 -- Literature check: no measured gap, crystals are p-type metals}
+\begin{itemize}[nosep]
+\item No optical, transport or ARPES \emph{bulk} gap has been measured for SrSn$_2$As$_2$. Grown crystals are metallic
+  (RRR 2.3~\cite{Cao2024}) and hole-doped ($\sim10^{21}$~cm$^{-3}$, Sn vacancies). The same holds across the family: EuSn$_2$As$_2$
+  is hole-doped by $\sim$0.18~eV~\cite{LiEuSn2As2_2019} with $(2.2\pm0.2)\%$ Sn vacancies~\cite{Khizanishvili2026}, and NaSn$_2$As$_2$
+  is a p-type semimetal~\cite{Arguilla2017}. ARPES on SrSn$_2$As$_2$ sees inversion at $\Gamma$ on doped surfaces~\cite{Rong2017}.
+  For a detector, \textbf{defect control (Sn vacancies) is the leading materials risk}, ahead of the exact DFT gap.
+\item Functionals disagree on the topology: LDA/PBE give inverted bands, mBJ~\cite{Gibson2015,Rong2017} and HSE06~\cite{Inzani2021} give
+  trivial ones (cf.\ false-positive TI assignments~\cite{Vidal2011}). Our r$^2$SCAN+SOC is barely inverted ($M=0.023$~eV), in between.
+  The JHU r$^2$SCAN value (20--30~meV) has no public source.
+\item Error budget: zero-point renormalisation in comparable TIs is 10--20~meV of either sign~\cite{Monserrat2016,Antonius2016},
+  as large as the gap. The special displacement method~\cite{Zacharias2016,Zacharias2020} (\texttt{ZG.x}, in our QE source tree) can
+  estimate it in one supercell. Cheap hybrids: ACE~\cite{Lin2016ACE} with reduced $q$-grid (QE HSE+SOC needs norm-conserving
+  pseudopotentials; ours qualify). Robust automated Wannierisation with SOC: PDWF~\cite{Jiang2025}, SCDM~\cite{Damle2015,Damle2017}.
+\item DM-rate codes: our ELF route matches DarkELF~\cite{KnapenDarkELF2022} but is anisotropic and inversion-aware; the full-wavefunction
+  cross-check is EXCEED-DM~\cite{Trickle2023,GriffinExtended2021} with the SOC protocol of Chen \emph{et al.}~\cite{Chen2022}
+  (scissored gap, mini-BZ around $\Gamma$). Directionality: \cite{Coskuner2021,Boyd2023}. Other codes: QEDark~\cite{Essig2016},
+  QCDark~\cite{Dreyer2023}. Gap corrections not validated for meV inversions: DFT-1/2~\cite{Ferreira2008,Xie2025}.
+  PDFs: \texttt{docs/Literature/\{SrSn2As2 family, DFT Methods, DM Rate Calculations\}/}.
+\end{itemize}
+
 \subsection*{2026-10-17 -- First-principles $\kappa$ and DM reach of SrSn$_2$As$_2$}
 \begin{itemize}[nosep]
 \item Background $\kappa$ (GPAW r$^2$SCAN RPA with local fields, experimental structure, $8^3$; $\kappa_{\rm bg}(\omega_c)$ flat for

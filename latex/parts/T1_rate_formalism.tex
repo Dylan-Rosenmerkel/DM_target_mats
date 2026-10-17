@@ -1,0 +1,550 @@
+% Technical report T1. Compiles alone (pdflatex T1_rate_formalism.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+% references into the main notes resolve only inside main.tex; standalone they print the chapter name
+\providecommand{\TOneMain}[2]{\ifSubfilesClassLoaded{``#2'' (main notes)}{\ref{#1}}}
+\section[Technical report T1: Dark-matter--electron rates from the energy-loss function]{Technical report T1: Dark-matter--electron rates from the\\ energy-loss function: derivation, implementation\\ and validation}\label{sec:T1}
+
+\begin{takeaway}
+\begin{itemize}[nosep,leftmargin=*]
+\item Every DM--electron number in these notes comes from one formula, Eq.~\eqref{eq:T1-rate}. The rate per unit
+  target mass is an integral of the energy-loss function $\ELF(q,\omega)=\mathrm{Im}[-1/\epsilon(q,\omega)]$, weighted
+  by $q^3|F_{\rm DM}|^2$ and by the halo integral $\eta(v_{\min})$. Absorption of dark-photon DM uses
+  $R=\kappa^2(\rho_\chi/\rho_T)\,\ELF(0,m)$, Eq.~\eqref{eq:T1-abs}. ALP absorption uses Eq.~\eqref{eq:T1-alp}.
+\item Halo (SHM, $v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s, $\rho_\chi=0.3$~GeV/cm$^3$):
+  $N_{\rm esc}=0.99336$, $v_{\max}=776$~km/s, $\eta(0)=3.7382\times10^{-3}$~s/km and $\langle v\rangle=329.5$~km/s.
+\item \textbf{Validation (Table~\ref{tab:T1-valid}): 19 of 21 checks pass.} The closed-form $\eta$ agrees with direct
+  quadrature to $<5\times10^{-10}$. The full rate pipeline reproduces three analytic free-electron results (heavy,
+  light and EDM form factors) to $\le3\times10^{-4}$. Units agree with an independent CGS evaluation to $3\times10^{-10}$.
+\item \textbf{Two FAILs, both from the numerical grids, not the physics.} When a model ELF has a hard cutoff inside the
+  $\omega$ grid, the trapezoid rule converges only linearly. With the grids used for the published Dirac tables
+  ($160\times120$), the rate is then too high by up to 5.9\% (1~MeV, heavy mediator). With the library's default
+  grids it is too high by up to 2.9\%. Ending the $\omega$ grid at the cutoff restores second-order convergence and
+  $\le0.14\%$ error at the same cost (Sec.~\ref{sec:T1-conv}).
+\end{itemize}
+\end{takeaway}
+
+\begin{basic}
+Picture a DM particle as a slow, heavy, almost invisible charge flying through the crystal at a few hundred km/s.
+As it passes, it can kick one electron. The kick transfers a momentum $\bm q$ and an energy $\omega$. Three separate
+questions decide how often this happens.
+\begin{enumerate}[nosep]
+\item \emph{How many DM particles arrive, and how fast?} This is astrophysics: the local density $\rho_\chi$ and the
+  velocity distribution $f(\bm v)$, packed into one function $\eta(v_{\min})$ (Sec.~\ref{sec:T1-halo}).
+\item \emph{Which kicks are allowed?} Energy and momentum must both be conserved. A particle of speed $v$ can only
+  deliver $(q,\omega)$ pairs with $v\ge v_{\min}(q,\omega)=\omega/q+q/2m_\chi$ (Sec.~\ref{sec:T1-kin}).
+\item \emph{How willing is the material to absorb that kick?} This is the energy-loss function $\ELF(q,\omega)$, the
+  same quantity that electron-energy-loss spectroscopy measures. It already contains screening: a material whose
+  electrons rearrange to cancel the DM's field (large $|\epsilon|$) responds weakly (Sec.~\ref{sec:T1-rate}).
+\end{enumerate}
+The rate is the product of the three, summed over all allowed kicks. This report derives that statement step by step.
+It then shows which lines of code implement each step, and tests the code against cases whose answer is known exactly.
+\end{basic}
+
+% =====================================================================================================
+\subsection{Conventions and parameter values}\label{sec:T1-conv-units}
+We use natural units, $\hbar=c=k_B=1$, with energies in eV. Velocities are fractions of $c$. A momentum $q$ in eV
+corresponds to $q/(\hbar c)=q/(1.9733\times10^{-5}\,{\rm eV\,cm})$. All library constants live in
+\texttt{src/dmtargets/constants.py}. Table~\ref{tab:T1-params} lists every number that enters a rate.
+
+\begin{table}[h]\centering\small
+\caption{Parameters used by \texttt{dmtargets} (file \texttt{constants.py}, line numbers in brackets) and in this report.
+The SHM values are the conventional ones also listed in \texttt{docs/theory/01\_light\_dm\_models.md}.
+Hochberg~\emph{et al.}~2018 use $v_{\rm esc}=550$~km/s~\cite{Hochberg2018}. DarkELF uses $v_{\rm esc}=500$,
+$v_E=240$~km/s and $\rho_\chi=0.4$~GeV/cm$^3$~\cite{KnapenDarkELF2022}. These differences must be scaled out before
+comparing reaches with the literature.}\label{tab:T1-params}
+\footnotesize
+\begin{tabular}{p{2.2cm}p{4.2cm}p{5.2cm}p{3.1cm}}\toprule
+symbol & meaning & value & code\\\midrule
+$\alpha$ & fine-structure constant & $1/137.035999$ & \texttt{alpha} [4]\\
+$m_e$ & electron mass & $510998.95$~eV & \texttt{m\_e} [5]\\
+$q_0=\alpha m_e$ & reference momentum of $\sigmae$ & $3728.94$~eV ($=1/a_0$) & \texttt{q0\_ref} [29]\\
+$\rho_\chi$ & local DM density & 0.3~GeV/cm$^3$ $=2.3051\times10^{-6}$~eV$^4$ & \texttt{rho\_chi} [23]\\
+$v_0$ & SHM most-probable (circular) speed & 220~km/s $=7.3384\times10^{-4}$ & \texttt{v0} [24]\\
+$v_E$ & Earth speed in Galactic frame (annual mean) & 232~km/s $=7.7387\times10^{-4}$ & \texttt{vE} [25]\\
+$v_{\rm esc}$ & Galactic escape speed & 544~km/s $=1.8146\times10^{-3}$ & \texttt{vesc} [26]\\
+$v_{\max}=v_E+v_{\rm esc}$ & largest DM speed in the lab & 776~km/s $=2.5885\times10^{-3}$ & \texttt{halo.vmax}\\
+1 cm, 1 s & length, time & $5.0677\times10^{4}$~eV$^{-1}$, $1.5193\times10^{15}$~eV$^{-1}$ & \texttt{cm}, \texttt{s} [10--11]\\
+1 g, 1 yr & mass, Julian year ($3.15576\times10^7$~s) & $5.6096\times10^{32}$~eV, $4.7944\times10^{22}$~eV$^{-1}$ & \texttt{gram}, \texttt{year} [14--15]\\
+$N_{\rm ev}$, $\mathcal E$ & reach: events, exposure (background-free) & 3 events, 1~kg\,yr & \texttt{rates.reach\_*}\\\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================================
+\subsection{The Standard Halo Model and the halo integral \texorpdfstring{$\eta(v_{\min})$}{eta(vmin)}}\label{sec:T1-halo}
+
+\begin{basic}
+In the Galactic rest frame the SHM treats DM as an isothermal gas. Its velocities follow a Maxwell--Boltzmann
+distribution, cut off at the escape speed because faster particles would have left the Galaxy. The Earth moves through
+this gas at $v_E\approx232$~km/s, so in the lab the distribution is shifted ("boosted"). As shown below, a rate needs
+only one number per kick: the average of $1/v$ over all particles fast enough to make that kick.
+\end{basic}
+
+\paragraph{Distribution.} In the Galactic frame, with $\bm u$ the DM velocity,
+\begin{equation}
+f_{\rm gal}(\bm u)=\frac{1}{N_{\rm esc}\,\pi^{3/2}v_0^3}\,e^{-u^2/v_0^2}\,\Theta(v_{\rm esc}-u),
+\qquad
+N_{\rm esc}=\mathrm{erf}(z)-\frac{2z}{\sqrt\pi}e^{-z^2},\quad z\equiv\frac{v_{\rm esc}}{v_0}.
+\label{eq:T1-fgal}\end{equation}
+$N_{\rm esc}$ makes $\int\ud^3u\,f_{\rm gal}=1$. Integrating the Gaussian over a sphere of radius $v_{\rm esc}$ gives
+$\pi^{3/2}v_0^3$ times the bracket. With the values in Table~\ref{tab:T1-params}, $z=2.4727$ and
+$N_{\rm esc}=0.993361$. The lab velocity is $\bm v=\bm u-\bm v_E$, so
+\begin{equation}
+f(\bm v)=f_{\rm gal}(\bm v+\bm v_E)=\frac{1}{N_{\rm esc}\pi^{3/2}v_0^3}\exp\!\left[-\frac{v^2+v_E^2+2vv_E c_\theta}{v_0^2}\right]
+\Theta\!\left(v_{\rm esc}^2-v^2-v_E^2-2vv_Ec_\theta\right),
+\label{eq:T1-flab}\end{equation}
+where $c_\theta=\cos\angle(\bm v,\bm v_E)$.
+
+\paragraph{Speed distribution.} Integrating Eq.~\eqref{eq:T1-flab} over directions gives
+$F(v)=2\pi v^2\int_{-1}^{c_{\max}}\ud c_\theta\,f$. Here
+$c_{\max}=\min[1,(v_{\rm esc}^2-v^2-v_E^2)/2vv_E]$, and $\int e^{-bc}\ud c$ is elementary:
+\begin{equation}
+F(v)=\frac{v}{N_{\rm esc}\sqrt\pi\,v_0v_E}\left[e^{-(v-v_E)^2/v_0^2}-e^{-\min[(v+v_E)^2,\,v_{\rm esc}^2]/v_0^2}\right]
+\Theta(v_E+v_{\rm esc}-v).
+\label{eq:T1-Fv}\end{equation}
+This is plotted in Fig.~\ref{fig:T1-halo}(a). It peaks at 311~km/s and has mean $\langle v\rangle=329.5$~km/s.
+
+\paragraph{Halo integral.} As shown in Sec.~\ref{sec:T1-rate}, an isotropic target needs the velocity distribution only
+through the mean inverse speed above threshold:
+\begin{equation}
+\eta(v_{\min})\equiv\int\ud^3v\,\frac{f(\bm v)}{v}\,\Theta(v-v_{\min})=\int_{v_{\min}}^{v_{\max}}\ud v\,\frac{F(v)}{v}.
+\label{eq:T1-eta-def}\end{equation}
+Insert Eq.~\eqref{eq:T1-Fv}, write $x=v_{\min}/v_0$ and $y=v_E/v_0$, and use
+$\int_a^b e^{-(v\mp v_E)^2/v_0^2}\ud v=\tfrac{\sqrt\pi v_0}{2}[\mathrm{erf}(\tfrac{b\mp v_E}{v_0})-\mathrm{erf}(\tfrac{a\mp v_E}{v_0})]$.
+Two cases arise, depending on whether the second exponential is $e^{-(v+v_E)^2/v_0^2}$ (for $v<v_{\rm esc}-v_E$) or the
+constant $e^{-z^2}$. For $z>y$ (always true for the SHM) the result
+is~\cite{LewinSmith1996,McCabe2010}:
+\begin{align}
+\eta&=\frac{1}{2N_{\rm esc}v_E}\left[\mathrm{erf}(x+y)-\mathrm{erf}(x-y)-\frac{4y}{\sqrt\pi}e^{-z^2}\right],
+&& 0\le x<z-y,\label{eq:T1-eta-a}\\
+\eta&=\frac{1}{2N_{\rm esc}v_E}\left[\mathrm{erf}(z)-\mathrm{erf}(x-y)-\frac{2}{\sqrt\pi}(y+z-x)e^{-z^2}\right],
+&& z-y\le x<z+y,\label{eq:T1-eta-b}\\
+\eta&=0, && x\ge z+y.\label{eq:T1-eta-c}
+\end{align}
+For example, in case \eqref{eq:T1-eta-a} the three pieces are: the $e^{-(v-v_E)^2}$ term from $v_{\min}$ to $v_{\max}$,
+giving $\tfrac{\sqrt\pi v_0}{2}[\mathrm{erf}(z)-\mathrm{erf}(x-y)]$; minus the $e^{-(v+v_E)^2}$ term from $v_{\min}$ to
+$v_{\rm esc}-v_E$, giving $\tfrac{\sqrt\pi v_0}{2}[\mathrm{erf}(z)-\mathrm{erf}(x+y)]$; and minus $e^{-z^2}$ times the
+interval length $2v_E$. The two $\mathrm{erf}(z)$ cancel, which gives Eq.~\eqref{eq:T1-eta-a}. Useful limits:
+\begin{equation}
+\eta(0)=\frac{1}{N_{\rm esc}v_E}\left[\mathrm{erf}(y)-\frac{2y}{\sqrt\pi}e^{-z^2}\right]=3.7382\times10^{-3}~{\rm s/km},
+\qquad
+\eta\big|_{v_{\rm esc}\to\infty}=\frac{\mathrm{erf}(x+y)-\mathrm{erf}(x-y)}{2v_E}.
+\label{eq:T1-eta-lim}\end{equation}
+The code returns $\eta$ in units of $1/c$; dividing by $c=299792.458$~km/s converts to s/km. If parameters had $z<y$, then
+$\eta=1/v_E$ for $x<y-z$. This follows from Newton's shell theorem applied to $\langle1/|\bm u-\bm v_E|\rangle$, and it
+is implemented, but the SHM never uses it. Equation~\eqref{eq:T1-eta-b} is continuous with \eqref{eq:T1-eta-a} at
+$x=z-y$ ($v_{\min}=312$~km/s, Fig.~\ref{fig:T1-halo}(b)) and with \eqref{eq:T1-eta-c} at $v_{\max}$.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{T1_halo}
+\caption{Standard Halo Model inputs ($v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s).
+(a)~Earth-frame speed distribution $F(v)$ in $10^{-3}$\,(km/s)$^{-1}$. Line: analytic Eq.~\eqref{eq:T1-Fv}. Open circles:
+histogram of $2\times10^6$ Monte-Carlo velocities drawn from Eq.~\eqref{eq:T1-fgal} and boosted (largest deviation
+0.8\% of the peak, consistent with counting noise). Dashed: Galactic frame ($v_E=0$).
+(b)~$\eta(v_{\min})$ in $10^{-3}$~s/km. Line: closed form \texttt{halo.eta}, Eqs.~\eqref{eq:T1-eta-a}--\eqref{eq:T1-eta-c}.
+Squares: direct nested adaptive quadrature of Eq.~\eqref{eq:T1-eta-def}. Dashed: no escape cut. Dotted: no boost.
+Vertical lines mark $v_{\rm esc}-v_E$ (case boundary) and $v_{\rm esc}+v_E$ (end point).
+Script: \texttt{src/analysis/fig\_T1\_halo.py}.}\label{fig:T1-halo}
+\end{figure}
+
+% =====================================================================================================
+\subsection{Kinematics}\label{sec:T1-kin}
+A DM particle with momentum $\bm p=m_\chi\bm v$ transfers $\bm q$ to the crystal and leaves with $\bm p-\bm q$. The
+crystal absorbs energy $\omega$. In a crystal, momentum is conserved up to reciprocal-lattice vectors, and those
+umklapp terms are contained in $\ELF(\bm q,\omega)$ at large $q$. The DM is non-relativistic, so energy conservation reads
+\begin{equation}
+\omega=\frac{p^2}{2m_\chi}-\frac{|\bm p-\bm q|^2}{2m_\chi}=\bm q\cdot\bm v-\frac{q^2}{2m_\chi}\equiv\omega_{\bm q}(\bm v).
+\label{eq:T1-omegaq}\end{equation}
+For fixed $(q,\omega)$, the smallest speed that satisfies Eq.~\eqref{eq:T1-omegaq} has $\bm v\parallel\bm q$:
+\begin{equation}
+v_{\min}(q,\omega)=\frac{\omega}{q}+\frac{q}{2m_\chi}\qquad(\texttt{kinematics.vmin};\ \texttt{rates.py} \text{ line }45).
+\label{eq:T1-vmin}\end{equation}
+Requiring $v_{\min}\le v_{\max}$ gives the allowed region and its extremes:
+\begin{align}
+\omega&\le q\,v_{\max}-\frac{q^2}{2m_\chi},
+\label{eq:T1-region}\\
+\omega_{\max}&=\tfrac12m_\chi v_{\max}^2\ \ (\text{at }q=m_\chi v_{\max}),\qquad
+m_{\chi,\min}=\frac{2E_{\rm th}}{v_{\max}^2},
+\label{eq:T1-extremes}\\
+q_\pm(\omega)&=m_\chi v_{\max}\pm\sqrt{m_\chi^2v_{\max}^2-2m_\chi\omega}.
+\label{eq:T1-qpm}\end{align}
+Numerically, $\omega_{\max}=3.35\,{\rm eV}\times(m_\chi/{\rm MeV})$, $q_{\max}=2m_\chi v_{\max}=5.18\,{\rm keV}\times(m_\chi/{\rm MeV})$
+and $m_{\chi,\min}=29.9\,{\rm keV}\times(E_{\rm th}/0.1\,{\rm eV})$. The code integrates $\omega\in[E_{\rm th},\omega_{\max}]$ and
+$q\in[\omega_{\min}/v_{\max},\,2m_\chi v_{\max}]$ (\texttt{rates.py} lines 32--43). These limits enclose the region
+\eqref{eq:T1-region}. Points outside it get $\eta=0$ automatically through Eq.~\eqref{eq:T1-eta-c}, so the grid
+boundaries are not physical cuts.
+
+\paragraph{Dirac gate.} For interband transitions across a gapped Dirac cone,
+$E_\pm=\pm\sqrt{v_F^2k^2+\Delta^2}$. The ELF is non-zero only for $\omega\ge\sqrt{v_F^2q^2+4\Delta^2}\ge v_Fq$, so
+Eq.~\eqref{eq:T1-vmin} gives $v_{\min}>v_F$. This yields the kinematic gate $v_F<v_{\max}=2.59\times10^{-3}$ quoted
+throughout these notes. Figure~\ref{fig:T1-kin} shows the allowed wedges on top of two ELFs. In (a) the Dirac ELF is non-zero only above the threshold
+$\omega=\sqrt{v_F^2q^2+4\Delta^2}$, while the DM wedges lie below $\omega=v_{\max}q$. The rate integrates their overlap,
+which is the band between the two lines. In (b) the electron gas has the plasmon at $\hbar\omega_p=3.7$~eV, which sub-10~MeV DM cannot reach: the
+plasmon lies far above the 1~MeV wedge.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{T1_kinematics}
+\caption{Kinematically allowed regions, Eq.~\eqref{eq:T1-region} (area below each curve), for $m_\chi=10$~keV, 100~keV,
+1~MeV and 10~MeV, drawn on the energy-loss function $\ELF(q,\omega)$ (colour, log scale, dimensionless; $q$ and $\omega$ in eV).
+(a)~Ideal isotropic gapped Dirac material (\texttt{dielectric.dirac\_eps}; $v_F=4\times10^{-4}$, $2\Delta=5$~meV,
+background $\kappa_b=40$, $g=2$, $\Lambda=200$~eV, so the ELF is cut above $E_c=2v_F\Lambda=0.16$~eV and $q>2\Lambda$).
+The grey line is the interband threshold $\omega=\sqrt{v_F^2q^2+4\Delta^2}$.
+(b)~Mermin electron gas, $n=10^{22}$~cm$^{-3}$, $m=m_e$, $\gamma=0.2$~eV (\texttt{dielectric.mermin}). For
+$q<10$~eV it is evaluated at $q=10$~eV, where the $q\to0$ limit is already reached; the formula loses precision below
+that. White: $\ELF<10^{-2}$ (a) or $<10^{-6}$ (b) of the panel maximum. The dotted black line is
+$\omega=v_{\max}q$, the $m_\chi\to\infty$ boundary. Script: \texttt{src/analysis/fig\_T1\_kinematics.py}.}\label{fig:T1-kin}
+\end{figure}
+
+% =====================================================================================================
+\subsection{The scattering rate from Fermi's golden rule}\label{sec:T1-rate}
+
+\begin{advanced}
+\textbf{Step 1: interaction and golden rule.} Spin-independent DM--electron scattering is described by a potential
+$V(\bm q)$ between the DM and the electron density. In a box of volume $V$, with plane-wave DM states normalised to
+one particle per box,
+$H_{\rm int}=\frac1V\sum_{\bm q}V(\bm q)\,e^{i\bm q\cdot\bm r_\chi}\,\hat n_{-\bm q}$, where
+$\hat n_{\bm q}=\sum_je^{-i\bm q\cdot\bm r_j}$ is the electron-density operator. The matrix element between
+$|\bm p;i\rangle$ and $|\bm p-\bm q;f\rangle$ is $V(\bm q)\langle f|\hat n_{-\bm q}|i\rangle/V$. Fermi's golden rule
+then gives
+\begin{equation}
+\Gamma(\bm v)=\sum_{\bm q}\sum_f2\pi\frac{|V(\bm q)|^2}{V^2}|\langle f|\hat n_{-\bm q}|i\rangle|^2\,
+\delta(E_f-E_i-\omega_{\bm q})=\int\!\frac{\ud^3q}{(2\pi)^3}\,|V(\bm q)|^2\,S(\bm q,\omega_{\bm q}),
+\label{eq:T1-golden}\end{equation}
+using $\sum_{\bm q}\to V\!\int\!\ud^3q/(2\pi)^3$ and the dynamic structure factor \emph{per unit volume}
+\begin{equation}
+S(\bm q,\omega)=\frac{2\pi}{V}\sum_f|\langle f|\hat n_{-\bm q}|i\rangle|^2\,\delta(E_f-E_i-\omega).
+\label{eq:T1-S}\end{equation}
+(With $S$ defined per unit volume, no explicit $V$ appears in $\Gamma$. An extra factor $V$ in the short version in
+Sec.~\TOneMain{sec:detection}{How a material sets the dark matter rate} was a typo, found during this report and corrected on 2026-10-17.)
+
+\textbf{Step 2: reference cross section and form factor.} Following Essig~\emph{et al.}~\cite{Essig2012,Essig2016}, split
+$|V(\bm q)|^2=|V(q_0)|^2|F_{\rm DM}(q)|^2$ and define the DM--free-electron cross section at the reference momentum
+$q_0=\alpha m_e$:
+\begin{equation}
+\sigmae\equiv\frac{\mu_{\chi e}^2}{\pi}|V(q_0)|^2,\qquad\mu_{\chi e}=\frac{m_\chi m_e}{m_\chi+m_e},
+\qquad\Rightarrow\qquad |V(\bm q)|^2=\frac{\pi\sigmae}{\mu_{\chi e}^2}|F_{\rm DM}(q)|^2.
+\label{eq:T1-sigmae}\end{equation}
+For a dark photon of mass $m_{A'}$, $F_{\rm DM}=(q_0^2+m_{A'}^2)/(q^2+m_{A'}^2)$ (Sec.~\TOneMain{sec:models}{Light dark matter models}). The code
+implements the three limits used in these notes (\texttt{rates.F\_DM}, lines 14--21):
+\begin{equation}
+F_{\rm DM}(q)=\begin{cases}1 & \text{heavy mediator } (m_{A'}\gg q),\\ (q_0/q)^2 & \text{light mediator } (m_{A'}\ll q),\\
+q_0/q & \text{``edm'': } |F_{\rm DM}|^2\propto q^{-2},\ \text{electric-dipole DM}.\end{cases}
+\label{eq:T1-FDM}\end{equation}
+For dipole DM the normalisation of $\sigmae$ depends on the model. The ``edm'' option only fixes the $q$ dependence,
+with $\sigmae$ defined at $q_0$.
+
+\textbf{Step 3: fluctuation--dissipation.} The density response function $\chi(\bm q,\omega)$ relates to the dielectric
+function through $1/\epsilon=1+V_C(q)\chi$, with Coulomb potential $V_C=4\pi\alpha/q^2$. The fluctuation--dissipation
+theorem states $S=-\frac{2}{1-e^{-\omega/T}}\mathrm{Im}\,\chi$. At $T=0$ and $\omega>0$ this becomes
+\begin{equation}
+S(\bm q,\omega)=\frac{q^2}{2\pi\alpha}\,\mathrm{Im}\!\left[\frac{-1}{\epsilon(\bm q,\omega)}\right]
+=\frac{q^2}{2\pi\alpha}\,\ELF(\bm q,\omega)\qquad\text{\cite{Hochberg2021,Knapen2021}}.
+\label{eq:T1-FDT}\end{equation}
+This is where screening enters: $\ELF=\mathrm{Im}\,\epsilon/|\epsilon|^2$.
+
+\end{advanced}
+
+\begin{advanced}
+\textbf{Step 4: halo average and angular integral.} The rate per unit target mass is
+$R=\frac{1}{\rho_T}\frac{\rho_\chi}{m_\chi}\int\ud^3v\,f(\bm v)\Gamma(\bm v)$. Insert
+$\int\ud\omega\,\delta(\omega-\omega_{\bm q}(\bm v))$ to make $\omega$ an integration variable. For an
+\emph{isotropic} $\ELF$ (or after averaging $\ELF$ over $\hat q$) the angular integral is elementary:
+\begin{equation}
+\int\ud\Omega_{\hat q}\,\delta\!\left(\omega-qv\cos\theta_{qv}+\frac{q^2}{2m_\chi}\right)=\frac{2\pi}{qv}\,\Theta\big(v-v_{\min}(q,\omega)\big).
+\label{eq:T1-angle}\end{equation}
+The velocity integral then collapses to $\eta$ of Eq.~\eqref{eq:T1-eta-def}:
+\begin{equation}
+R=\frac{1}{\rho_T}\frac{\rho_\chi}{m_\chi}\frac{\pi\sigmae}{\mu_{\chi e}^2}\frac{2\pi}{(2\pi)^3}
+\int\ud q\,q\,|F_{\rm DM}(q)|^2\int\ud\omega\,S(q,\omega)\,\eta\big(v_{\min}(q,\omega)\big).
+\label{eq:T1-rate-S}\end{equation}
+
+\textbf{Step 5: result.} Substituting Eq.~\eqref{eq:T1-FDT} and collecting
+$\pi\cdot2\pi/[(2\pi)^3\cdot2\pi\alpha]=1/(8\pi^2\alpha)$:
+\begin{equation}\boxed{
+R=\frac{\rho_\chi\,\sigmae}{8\pi^2\alpha\,\rho_T\,m_\chi\,\mu_{\chi e}^2}
+\int_{q_{\rm lo}}^{2m_\chi v_{\max}}\!\ud q\;q^3|F_{\rm DM}(q)|^2\int_{E_{\rm th}}^{\omega_{\max}}\!\ud\omega\;
+\ELF(q,\omega)\;\eta\!\left(\frac{\omega}{q}+\frac{q}{2m_\chi}\right)}
+\label{eq:T1-rate}\end{equation}
+This is exactly the expression in \texttt{rates.py} (docstring line 4, code line 52). It matches DarkELF's Eq.~(7) after
+the angular integral of Eq.~\eqref{eq:T1-angle}~\cite{KnapenDarkELF2022}. Its differential forms, used in
+Fig.~\ref{fig:T1-spectra}, are
+\begin{equation}
+\frac{\ud R}{\ud\omega}=\frac{\rho_\chi\sigmae}{8\pi^2\alpha\rho_Tm_\chi\mu_{\chi e}^2}\int\ud q\,q^3|F_{\rm DM}|^2\ELF\,\eta,
+\qquad
+\frac{\ud R}{\ud q}=\frac{\rho_\chi\sigmae}{8\pi^2\alpha\rho_Tm_\chi\mu_{\chi e}^2}\,q^3|F_{\rm DM}|^2\!\int\ud\omega\,\ELF\,\eta.
+\label{eq:T1-diff}\end{equation}
+\end{advanced}
+
+\paragraph{Units and conversion.} In natural units $[\sigmae]={\rm eV}^{-2}$, $[\rho]={\rm eV}^4$, $[q^3\,\ud q\,\ud\omega]={\rm eV}^5$,
+and $\ELF$ and $\eta$ (in units of $1/c$) are dimensionless. $R$ is therefore dimensionless: an event count per
+(mass$\times$time), and in natural units mass$\times$time is dimensionless. Multiplying by
+$1\,{\rm kg}\times1\,{\rm yr}=(5.6096\times10^{35}\,{\rm eV})(4.7944\times10^{22}\,{\rm eV}^{-1})=2.6895\times10^{58}$
+gives events/(kg\,yr) (line 53). The library evaluates Eq.~\eqref{eq:T1-rate} for $\sigmae=1$~cm$^2=(5.0677\times10^4)^2$~eV$^{-2}$
+and returns $R/\sigmae$ in events\,kg$^{-1}$\,yr$^{-1}$\,cm$^{-2}$.
+
+\paragraph{Free electrons at rest: an exact benchmark.} A gas of free electrons at rest (density $n_e$) has
+$S=2\pi n_e\,\delta(\omega-q^2/2m_e)$, i.e.\ $\ELF_{\rm free}=(4\pi^2\alpha n_e/q^2)\,\delta(\omega-q^2/2m_e)$. Then
+$v_{\min}=q/2\mu_{\chi e}$, and Eqs.~\eqref{eq:T1-golden}--\eqref{eq:T1-angle} give, for a lower momentum cut $q_{\rm lo}$,
+\begin{equation}
+\Gamma(v)=\frac{n_e\sigmae}{2\mu_{\chi e}^2v}\int_{q_{\rm lo}}^{2\mu_{\chi e}v}\ud q\,q\,|F_{\rm DM}|^2
+=\frac{n_e\sigmae}{v}\times
+\begin{cases}\dfrac{4\mu_{\chi e}^2v^2-q_{\rm lo}^2}{4\mu_{\chi e}^2}&\text{heavy}\\[6pt]
+\dfrac{q_0^4}{4\mu_{\chi e}^2}\left(\dfrac{1}{q_{\rm lo}^2}-\dfrac{1}{4\mu_{\chi e}^2v^2}\right)&\text{light}\\[6pt]
+\dfrac{q_0^2}{2\mu_{\chi e}^2}\ln\dfrac{2\mu_{\chi e}v}{q_{\rm lo}}&\text{edm}\end{cases}
+\label{eq:T1-free}\end{equation}
+and $R=\frac{\rho_\chi}{\rho_Tm_\chi}\int\ud v\,F(v)\,\Gamma(v)$. For the heavy mediator with $q_{\rm lo}\to0$ this
+gives the textbook $R=\rho_\chi n_e\sigmae\langle v\rangle/(\rho_Tm_\chi)$: the formalism reduces to "flux $\times$ cross
+section $\times$ targets", which fixes every factor of $2\pi$. The light case is infrared divergent ($q^{-4}$,
+Rutherford), which is why $q_{\rm lo}$ is needed. In a real insulator $\ELF\propto q^2$ as $q\to0$, so the
+light-mediator integrand $\propto q$ and the rate is finite.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{T1_spectra}
+\caption{Where the rate comes from, for the ideal Dirac material of Fig.~\ref{fig:T1-kin}(a) ($\rho_T=3.33$~g/cm$^3$).
+(a)~Normalised energy spectrum $R^{-1}\ud R/\ud\ln\omega$ (dimensionless; $\omega$ in meV). (b)~Normalised momentum
+distribution $R^{-1}\ud R/\ud\ln q$ ($q$ in eV), Eq.~\eqref{eq:T1-diff}. Solid lines: light mediator; dashed lines: heavy
+mediator; colours: $m_\chi=30$~keV, 100~keV, 1~MeV. Grid: $400\times400$ log points, $\omega\in[2\Delta,\min(\omega_{\max},E_c)]$.
+The totals agree with \texttt{rates.scatter\_rate\_per\_sigma} to $2\times10^{-16}$. The light mediator weights small $q$
+(peaks at $q=29$, 89, 159~eV), the heavy mediator large $q$ (67, 208, 316~eV). At 1~MeV both spectra pile up at the
+model cutoff $E_c=160$~meV, so the 1~MeV numbers depend on the model's UV cutoff, not on the material near the gap.
+Script: \texttt{src/analysis/fig\_T1\_spectra.py}.}\label{fig:T1-spectra}
+\end{figure}
+
+% =====================================================================================================
+\subsection{Absorption of bosonic DM, and the reach}\label{sec:T1-abs}
+\paragraph{Kinetically mixed dark photon.} For dark-photon DM of mass $m$ absorbed in the medium, $\omega=m$ and
+$q=mv\sim10^{-3}\omega$, so the optical limit $q\to0$ applies. The kinetic mixing is called $\varepsilon$ in
+Sec.~\TOneMain{sec:models}{Light dark matter models}. Here it is $\kappa$, as in the code. Do not confuse it with the \emph{background dielectric
+constant}, written $\kappa_b$ in this report. The photon self-energy in an isotropic medium is
+$\Pi(\omega)=\omega^2[1-\epsilon(\omega)]$, so $\mathrm{Im}\,\Pi=-\omega^2\mathrm{Im}\,\epsilon$. In-medium mixing changes the
+effective coupling to~\cite{Hochberg2018}
+\begin{equation}
+\kappa_{\rm eff}^2=\frac{\kappa^2m^4}{[m^2-\mathrm{Re}\,\Pi(m)]^2+[\mathrm{Im}\,\Pi(m)]^2}=\frac{\kappa^2}{|\epsilon(m)|^2}.
+\label{eq:T1-keff}\end{equation}
+By the optical theorem, the per-particle absorption rate of a photon is $\Gamma_\gamma=-\mathrm{Im}\,\Pi/\omega=\omega\,\mathrm{Im}\,\epsilon$.
+So $\Gamma_{A'}=\kappa_{\rm eff}^2\Gamma_\gamma=\kappa^2m\,\mathrm{Im}\,\epsilon/|\epsilon|^2=\kappa^2m\,\ELF(0,m)$, and
+multiplying by the number density per target mass, $\rho_\chi/(m\rho_T)$, gives
+\begin{equation}
+R_{A'}=\kappa^2\,\frac{\rho_\chi}{\rho_T}\,\ELF(q\to0,\omega=m)\qquad(\texttt{rates.absorption\_rate\_per\_kappa2},\ \text{line 64}).
+\label{eq:T1-abs}\end{equation}
+This is Eq.~(4.5) of Ref.~\cite{Hochberg2018} written with $\epsilon_{\rm eff}^2\mathrm{Im}\,\epsilon_r=\kappa^2\ELF$, and
+Eq.~(35) of DarkELF~\cite{KnapenDarkELF2022}, $R=\rho_T^{-1}(\rho_\chi/m)\kappa^2m\,\mathrm{Im}[-1/\epsilon(m)]$.
+Note that $R_{A'}$ does \emph{not} contain an explicit factor of $m$: the $m$ in $\Gamma$ cancels against the $1/m$ in
+the number density. For an anisotropic crystal and unpolarised DM, $\ELF\to\frac13\sum_i\mathrm{Im}[-1/\epsilon_{ii}]$
+(\texttt{dielectric.dirac\_absorption\_elf}). The natural-unit $R_{A'}$ is again dimensionless and is converted with
+the same factor $2.6895\times10^{58}$.
+
+\paragraph{ALPs (axioelectric).} For $\mathcal L\supset(g_{aee}/2m_e)\partial_\mu a\,\bar e\gamma^\mu\gamma^5e$, the
+pseudoscalar couples to spin, which is not screened. The rate therefore uses $\mathrm{Im}\,\epsilon$ rather than
+$\ELF$~\cite{Hochberg2018}:
+\begin{equation}
+R_a=\frac{\rho_\chi}{\rho_T}\,\frac{3m_a^2}{4m_e^2}\,\frac{g_{aee}^2}{e^2}\,\mathrm{Im}\,\epsilon(m_a),\qquad e^2=4\pi\alpha
+\qquad(\texttt{rates.alp\_rate\_per\_gaee2},\ \text{line 76}).
+\label{eq:T1-alp}\end{equation}
+This is Eq.~(C5) of Ref.~\cite{Hochberg2018} exactly.
+
+\paragraph{Reach.} For an expected background of zero, observing no events excludes at 95\% C.L.\ any signal predicting
+more than $N_{\rm ev}=3.0$ events (Poisson: $e^{-3}=0.05$). For exposure $\mathcal E$ the reach is
+\begin{equation}
+\sigmae^{\rm reach}=\frac{N_{\rm ev}}{\mathcal E\,(R/\sigmae)},\qquad
+\kappa^{\rm reach}=\sqrt{\frac{N_{\rm ev}}{\mathcal E\,(R_{A'}/\kappa^2)}},\qquad
+g_{aee}^{\rm reach}=\sqrt{\frac{N_{\rm ev}}{\mathcal E\,(R_a/g_{aee}^2)}},
+\label{eq:T1-reach}\end{equation}
+with $N_{\rm ev}=3$ and $\mathcal E=1$~kg\,yr (\texttt{rates.reach\_sigma}, \texttt{reach\_kappa}, lines 56--69). A
+background $B$ would replace 3 by the appropriate Poisson upper limit. All reaches in these notes are background-free.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{T1_reach}
+\caption{End-to-end reach (3 events, 1~kg\,yr, background-free) of the ideal isotropic Dirac benchmark
+($v_F=4\times10^{-4}$, $2\Delta=5$~meV, $\kappa_b=40$, $g=2$, $\Lambda=200$~eV, $\rho_T=3.33$~g/cm$^3$).
+(a)~$\sigmae$ reach (cm$^2$) versus $m_\chi$ (keV). Lines: this report, isotropic \texttt{dirac\_eps}, aligned
+$300\times300$ grids (Sec.~\ref{sec:T1-conv}). Markers: \texttt{data/calculations/candidates.json} from
+\texttt{s4\_candidates.py} (anisotropic code, 26 directions, $160\times120$ grids); these are the numbers in
+Sec.~\TOneMain{sec:modelcalc}{Model calculations}. (b)~Kinetic-mixing reach $\kappa$ versus $m_{A'}$ (meV), Eq.~\eqref{eq:T1-abs}.
+(c)~ALP coupling reach $g_{aee}$ versus $m_a$ (meV), Eq.~\eqref{eq:T1-alp}. Dotted lines: $2\Delta$ and the model cutoff
+$E_c$. Script: \texttt{src/analysis/fig\_T1\_spectra.py}.}\label{fig:T1-reach}
+\end{figure}
+
+% =====================================================================================================
+\subsection{Implementation}\label{sec:T1-impl}
+Table~\ref{tab:T1-map} maps every equation to the code. The integral \eqref{eq:T1-rate} is evaluated on a tensor grid:
+\begin{equation}
+R\simeq\mathcal P\sum_{i=1}^{N_q}\sum_{j=1}^{N_\omega}w^{(q)}_iw^{(\omega)}_j\,q_i^3|F_{\rm DM}(q_i)|^2\,
+\ELF(q_i,\omega_j)\,\eta(\omega_j/q_i+q_i/2m_\chi),\qquad
+\mathcal P=\frac{\rho_\chi\sigmae}{8\pi^2\alpha\rho_Tm_\chi\mu_{\chi e}^2},
+\label{eq:T1-discrete}\end{equation}
+where $w_i$ are trapezoid weights on log-spaced nodes ($q_i=q_{\rm lo}(q_{\rm hi}/q_{\rm lo})^{(i-1)/(N_q-1)}$, and the
+same for $\omega$). The trapezoid rule is applied in $q$ and $\omega$ themselves, not in $\ln q$, so
+$w_i=\tfrac12(q_{i+1}-q_{i-1})$. The library defaults (\texttt{rates.py} lines 33--43) are $N_\omega=300$ on
+$[E_{\rm th},\omega_{\max}]$ (or $[10^{-4}~{\rm eV},\omega_{\max}]$ without threshold) and $N_q=400$ on
+$[\max(\omega_1/v_{\max},10^{-3}~{\rm eV}),\,2m_\chi v_{\max}]$. Callers can pass their own grids. User grids are
+clipped to $E_{\rm th}\le\omega\le\omega_{\max}$ (line 39). If fewer than two $\omega$ nodes remain, the rate is
+exactly zero (lines 35--41). This implements the kinematic threshold $m_\chi<m_{\chi,\min}$ of
+Eq.~\eqref{eq:T1-extremes}.
+
+\begin{table}[h]\centering\small
+\caption{Equation $\to$ code map (paths relative to \texttt{src/dmtargets/}, line numbers as of this report).}\label{tab:T1-map}
+\begin{tabular}{p{4.6cm}p{5.4cm}p{5.2cm}}\toprule
+equation & function & line(s)\\\midrule
+$N_{\rm esc}$, Eq.~\eqref{eq:T1-fgal} & \texttt{halo.eta} & \texttt{halo.py} 14\\
+$\eta$ case a, Eq.~\eqref{eq:T1-eta-a} & \texttt{halo.eta} & \texttt{halo.py} 17--19 ($z>y$); 21 ($z<y$)\\
+$\eta$ case b, Eq.~\eqref{eq:T1-eta-b}; case c (zeros) & \texttt{halo.eta} & \texttt{halo.py} 22; 15 (initialised to 0)\\
+$v_{\max}$ & \texttt{halo.vmax}; inline & \texttt{halo.py} 26; \texttt{rates.py} 31\\
+$v_{\min}$, Eq.~\eqref{eq:T1-vmin} & \texttt{kinematics.vmin}; inline & \texttt{kinematics.py} 7; \texttt{rates.py} 45\\
+$\omega_{\max}$, $m_{\chi,\min}$, $q_\pm$, Eqs.~\eqref{eq:T1-extremes}--\eqref{eq:T1-qpm} & \texttt{kinematics.omega\_max}, \texttt{mchi\_min\_scatter}, \texttt{q\_range} & \texttt{kinematics.py} 12--29; \texttt{rates.py} 32\\
+$F_{\rm DM}$, Eq.~\eqref{eq:T1-FDM} & \texttt{rates.F\_DM} & \texttt{rates.py} 14--21\\
+$\mu_{\chi e}$, Eq.~\eqref{eq:T1-sigmae} & \texttt{scatter\_rate\_per\_sigma} & \texttt{rates.py} 30\\
+integrand and quadrature, Eqs.~\eqref{eq:T1-rate}, \eqref{eq:T1-discrete} & \texttt{scatter\_rate\_per\_sigma} & \texttt{rates.py} 44--49\\
+prefactor $\mathcal P$, kg\,yr conversion & \texttt{scatter\_rate\_per\_sigma} & \texttt{rates.py} 50--53\\
+absorption, Eq.~\eqref{eq:T1-abs} & \texttt{absorption\_rate\_per\_kappa2} & \texttt{rates.py} 61--64\\
+ALP, Eq.~\eqref{eq:T1-alp} & \texttt{alp\_rate\_per\_gaee2} & \texttt{rates.py} 72--76\\
+reach, Eq.~\eqref{eq:T1-reach} & \texttt{reach\_sigma}, \texttt{reach\_kappa} & \texttt{rates.py} 56--69\\
+$\ELF=\mathrm{Im}[-1/\epsilon]$ & \texttt{dielectric.elf} & see T2\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Convergence study}\label{sec:T1-conv}
+We tested the quadrature \eqref{eq:T1-discrete} on the ideal Dirac ELF, with the exact library integrator. For each
+mass the ELF is tabulated once on a $1281\times1281$ log grid. Nested sub-grids with $N=1+1280/2^k$ nodes reuse the
+same values, so only the quadrature changes. The reference is the $1281\times1281$ result on the ``aligned'' grid, whose
+last $\omega$ node sits exactly at the model cutoff $E_c=2v_F\Lambda$. Figure~\ref{fig:T1-conv} and
+Table~\ref{tab:T1-conv} summarise the results.
+\begin{itemize}[nosep]
+\item \textbf{$q$ grid:} second-order convergence (slope $-2$). $N_q\ge81$ gives $<0.25\%$ in all six cases.
+\item \textbf{$\omega$ grid extending past a hard cutoff} (to $1.2E_c$, as in \texttt{s4\_candidates.py}): whenever the
+  cutoff falls inside the grid ($m_\chi\ge100$~keV), the integrand has a step there. The trapezoid rule is then only
+  first order, error $\propto1/N_\omega$. At 1~MeV (heavy) it needs $N_\omega>641$ for 1\%.
+\item \textbf{Aligned $\omega$ grid:} second order again, with $<0.15\%$ for $N_\omega\ge81$. A $160\times120$ aligned
+  grid is accurate to $\le0.14\%$ for all cases. This costs the same as the production grid, which is off by up to
+  5.9\%.
+\end{itemize}
+The library default grid ($300\times400$, $\omega$ up to $\omega_{\max}$) contains the same step and is off by up to
+2.9\%. DFT ELFs have no hard cutoff, so this concerns model ELFs only. The fix is to end the $\omega$ grid at the
+cutoff, or to put a node on it. We recommend that change; this report does not modify the library.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{T1_convergence}
+\caption{Relative error $|R_N/R_{\rm ref}-1|$ of the scattering rate versus the number of log-spaced nodes. Ideal
+Dirac ELF; $m_\chi=30$~keV, 100~keV, 1~MeV (colours); light mediator (filled circles, solid) and heavy mediator (open
+squares, dashed). (a)~$N_q$ varied, $N_\omega=1281$. (b)~$N_\omega$ varied on an $\omega$ grid that extends to
+$1.2E_c$ beyond the ELF cutoff (first-order convergence from the step). (c)~$N_\omega$ varied on the aligned grid
+ending at $E_c$ (second order). Reference: aligned $1281\times1281$ grid. At 30~keV, $\omega_{\max}=0.10$~eV$<E_c$, so
+(b) and (c) coincide. Dotted line: 1\%. Script: \texttt{src/analysis/fig\_T1\_convergence.py}; numbers in
+\texttt{latex/figures/T1\_convergence.json}.}\label{fig:T1-conv}
+\end{figure}
+
+\begin{table}[h]\centering\small
+\caption{Converged rates and grid errors for the ideal Dirac benchmark ($\rho_T=3.33$~g/cm$^3$). $R$ is in
+events/(kg\,yr) for $\sigmae=1$~cm$^2$; the reach uses Eq.~\eqref{eq:T1-reach}. The error columns give $R_{\rm grid}/R_{\rm ref}-1$.}\label{tab:T1-conv}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}\toprule
+$m_\chi$ & med. & $R_{\rm ref}$ & reach [cm$^2$] & production $160{\times}120$ & aligned $160{\times}120$ & library default\\\midrule
+30 keV & light & $2.692\times10^{42}$ & $1.114\times10^{-42}$ & $-0.008\%$ & $-0.008\%$ & $-0.006\%$\\
+30 keV & heavy & $4.169\times10^{34}$ & $7.196\times10^{-35}$ & $-0.009\%$ & $-0.009\%$ & $-0.007\%$\\
+100 keV & light & $5.052\times10^{41}$ & $5.938\times10^{-42}$ & $+0.18\%$ & $+0.04\%$ & $-0.01\%$\\
+100 keV & heavy & $5.960\times10^{35}$ & $5.034\times10^{-36}$ & $+1.38\%$ & $-0.02\%$ & $-0.30\%$\\
+1 MeV & light & $9.408\times10^{39}$ & $3.189\times10^{-40}$ & $+1.59\%$ & $+0.05\%$ & $+0.64\%$\\
+1 MeV & heavy & $6.985\times10^{34}$ & $4.295\times10^{-35}$ & $+5.86\%$ & $+0.14\%$ & $+2.93\%$\\\bottomrule
+\end{tabular}}
+\end{table}
+
+% =====================================================================================================
+\subsection{Validation}\label{sec:T1-valid}
+{\sloppy All checks were run by the scripts \texttt{fig\_T1\_validation.py} and \texttt{fig\_T1\_convergence.py} in
+\texttt{src/analysis/}; the numbers are saved in \texttt{T1\_validation.json} and \texttt{T1\_convergence.json} in
+\texttt{latex/figures/}. ``Expected'' gives the independent
+reference and its source.\par}
+
+\begin{table}[h]\centering\footnotesize
+\caption{Validation of the rate pipeline (part 1: halo and full-pipeline analytic limits). MC = Monte Carlo. The criterion for grid checks is $<1\%$.}\label{tab:T1-valid}
+\begin{tabular}{p{0.4cm}p{4.4cm}p{4.3cm}p{3.7cm}p{0.8cm}}\toprule
+\# & check & expected (source) & obtained & pass\\\midrule
+1 & $\int\ud^3v\,f(\bm v)$, Earth frame, nested quadrature & 1 (definition of $N_{\rm esc}$, Eq.~\ref{eq:T1-fgal}) & $1.000000000$ ($<10^{-10}$) & PASS\\
+2 & closed-form $\eta$ vs direct quadrature, 32 points on 0--775 km/s & equal (Eq.~\ref{eq:T1-eta-def}) & max $|\Delta|/\eta=4.9\times10^{-10}$ & PASS\\
+3 & $\eta(0)$ closed form vs MC $\langle1/v\rangle$ ($2\times10^6$ samples) & $3.73818\times10^{-3}$ s/km (Eq.~\ref{eq:T1-eta-lim}) & $3.73699(18)\times10^{-3}$ s/km ($0.65\sigma$) & PASS\\
+4 & continuity at $v_{\rm esc}-v_E$; $\eta=0$ for $v\ge v_{\max}$ & 0; 0 (Eqs.~\ref{eq:T1-eta-a}--\ref{eq:T1-eta-c}) & $4.7\times10^{-12}$; 0 exactly & PASS\\
+5 & $\langle v\rangle$ from $F(v)$ vs MC & MC: 329.50 km/s ($\pm0.09$) & 329.52 km/s & PASS\\
+6 & $\eta(v_{\min})=\int F/v$ (Eq.~\ref{eq:T1-Fv} vs \texttt{halo.eta}) & equal & max $1.1\times10^{-5}$ (trapezoid, $2\times10^5$ pts) & PASS\\
+7 & free $e^-$, heavy, $m_\chi=1,10,100$ MeV, full pipeline & Eq.~\eqref{eq:T1-free} (analytic) & $|\Delta|\le3.0\times10^{-4}$ & PASS\\
+8 & free $e^-$, light ($q_{\rm lo}=0.1\mu v_{\max}$) & Eq.~\eqref{eq:T1-free} & $|\Delta|\le3.3\times10^{-6}$ & PASS\\
+9 & free $e^-$, edm & Eq.~\eqref{eq:T1-free} & $|\Delta|\le3.0\times10^{-5}$ & PASS\\
+10 & light/heavy and edm/heavy ratio, ELF narrow at $q_*=300$ eV & $(q_0/q_*)^4=23870.2$; $(q_0/q_*)^2=154.500$ & $23869.5$; $154.496$ (finite width, $\approx8\sigma_{\ln q}^2$) & PASS\\
+11 & kinematic threshold, $E_{\rm th}=5$ meV & $R=0$ for $m_\chi<m_{\chi,\min}=1.49$ keV (Eq.~\ref{eq:T1-extremes}) & 0 at $0.999m_{\min}$; $>0$ at $1.2m_{\min}$ & PASS\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]\centering\footnotesize
+\caption*{Table~\ref{tab:T1-valid} (continued): units, literature formulas, regression, grids and unit tests.}
+\begin{tabular}{p{0.4cm}p{4.4cm}p{4.3cm}p{3.7cm}p{0.8cm}}\toprule
+\# & check & expected (source) & obtained & pass\\\midrule
+12 & units: heavy free-$e^-$ rate in pure CGS ($\rho_\chi/m_\chi\cdot n_e\sigma\langle v\rangle/\rho_T$) & $1.5598\times10^{42}$ /(kg yr) & ratio $1-2.6\times10^{-10}$ & PASS\\
+13 & units: absorption, $\ELF=1$, $\rho_T=1$ g/cm$^3$, $\rho_\chi[{\rm eV/cm^3}]/(\rho_T\hbar)$ & $1.4383\times10^{34}$ /(kg yr) & identical & PASS\\
+14 & ALP/dark-photon prefactor ratio at $m_a=50$ meV & $3m_a^2/(4m_e^2e^2)$, Eq.~(C5) of~\cite{Hochberg2018} & identical ($7.830\times10^{-14}$) & PASS\\
+15 & scattering prefactor vs literature & DarkELF Eq.~(7)~\cite{KnapenDarkELF2022} after Eq.~\eqref{eq:T1-angle} & identical, $1/(8\pi^2\alpha)$ (analytic) & PASS\\
+16 & absorption formula vs literature & Hochberg (4.5)~\cite{Hochberg2018}, DarkELF (35) & identical (analytic, Eq.~\ref{eq:T1-keff}) & PASS\\
+17 & ideal-Dirac reach regression: light 30 keV, 100 keV, 1 MeV; heavy 1 MeV [cm$^2$]; $\kappa$ at 10 meV & 1.1e-42, 5.9e-42, 3.1e-40, 4e-35; 6e-16 (\texttt{docs/theory/ 03\_calculations.md}) & 1.114e-42, 5.928e-42, 3.139e-40, 4.057e-35; 5.97e-16 (iso.\ vs aniso.\ code agree to $\le1.2\times10^{-4}$) & PASS\\
+18 & grid accuracy of published Dirac tables ($160\times120$) & $<1\%$ vs converged (Table~\ref{tab:T1-conv}) & up to $+5.9\%$ (1 MeV H); $+1.6\%$ (1 MeV L); $+1.4\%$ (100 keV H) & FAIL\\
+19 & grid accuracy of library defaults ($300\times400$) & $<1\%$ & $+2.9\%$ (1 MeV H); others $\le0.64\%$ & FAIL\\
+20 & aligned $160\times120$ grid & $<1\%$ & $\le0.14\%$ & PASS\\
+21 & unit tests \texttt{python -m pytest -q src/tests} & all pass & 13 passed & PASS\\
+-- & reach vs Hochberg~\emph{et al.}~2018 Fig.~4 (same Dirac parameters) & values only plotted, not tabulated; different $v_{\rm esc}$ and $\rho_T$ & not verifiable numerically & n/a\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading the table.}
+\begin{itemize}[nosep]
+\item Checks 1--6 validate the halo module independently of its closed form: the nested quadrature uses only
+  Eq.~\eqref{eq:T1-flab}, and the MC only Eq.~\eqref{eq:T1-fgal}.
+\item Checks 7--11 exercise the whole of \texttt{scatter\_rate\_per\_sigma}: kinematics, $\eta$, all three form factors
+  and every prefactor. They compare it with closed forms derived by hand (Eq.~\eqref{eq:T1-free}). The residuals,
+  $10^{-6}$--$10^{-4}$, come from the 1\% Gaussian width that regularises $\delta(\omega-q^2/2m_e)$ and are visible in
+  Fig.~\ref{fig:T1-valid}(b).
+\item Checks 12--13 confirm the eV$\leftrightarrow$CGS conversion constants without using natural units at all.
+\item Check 17 shows that the numbers quoted in Sec.~\TOneMain{sec:modelcalc}{Model calculations} are reproduced by an independent
+  (isotropic) code path. Check 18 shows that those numbers carry a grid error of up to 6\%. This is below the
+  significant figures quoted (``$4\times10^{-35}$'' vs converged $4.30\times10^{-35}$) and far below the model
+  uncertainties, but it fails our 1\% criterion. A strict literature comparison was not possible: Hochberg~\emph{et
+  al.}~2018 give their benchmark reach only as a plot (their Fig.~4). They also use $v_{\rm esc}=550$~km/s, and the
+  target density behind their $n_e=5\times10^{24}$/kg is not stated in a form we can verify. The $\rho_T=3.33$~g/cm$^3$
+  used in \texttt{s4\_candidates.py} for this benchmark has no documented source. $R\propto1/\rho_T$, so the reach
+  scales linearly with that choice.
+\end{itemize}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{T1_validation}
+\caption{(a)~Relative difference between the closed-form $\eta$ (\texttt{halo.eta}) and nested adaptive quadrature of
+Eq.~\eqref{eq:T1-eta-def}, at 120 values of $v_{\min}$. Points on the bottom axis are exact zeros. The rise towards
+$v_{\max}$ is quadrature round-off where $\eta\to0$. (b)~Full rate pipeline on the free-electron ELF ($n_e=10^{23}$~cm$^{-3}$,
+$\rho_T=2$~g/cm$^3$, $q_{\rm lo}=0.1\mu_{\chi e}v_{\max}$, $1500\times5000$ log grid) versus the analytic
+Eq.~\eqref{eq:T1-free}, for the three form factors (heavy: filled circles, solid; light: open squares, dashed; edm:
+open triangles, dotted). Dotted horizontal line: 1\%. Script: \texttt{src/analysis/fig\_T1\_validation.py}.}\label{fig:T1-valid}
+\end{figure}
+
+% =====================================================================================================
+\subsection{Limitations and open items}\label{sec:T1-limits}
+\begin{enumerate}[nosep]
+\item \textbf{Isotropic angle average.} Eq.~\eqref{eq:T1-angle} assumes that $\ELF$ does not depend on $\hat q$. For
+  anisotropic crystals we average $\ELF$ over $\hat q$ before integrating (\texttt{dirac\_elf\_angle\_avg}, 26--48
+  directions). This is exact for the time-averaged rate only when $f(\bm v)$ is isotropic in the lab, which it is not.
+  The error is second order in the anisotropy and has not been quantified here.
+\item \textbf{No daily or annual modulation.} $v_E$ is fixed at its annual mean (232~km/s). The Earth's rotation, which
+  sweeps the wind across the crystal axes, is not modelled. Directional rates need
+  $\int\ud^3v\,f(\bm v)\delta(\omega-\bm q\cdot\bm v+q^2/2m_\chi)$ with the full vector $\bm q$~\cite{Geilhufe2020}.
+\item \textbf{$T=0$ response.} The factor $1/(1-e^{-\omega/T})$ in the fluctuation--dissipation theorem is set to 1.
+  This is excellent for $\omega\gtrsim$~meV at $T\lesssim10$~K.
+\item \textbf{Linear response, single ELF.} The rate uses the longitudinal $\epsilon(\bm q,\omega)$ only. There are no
+  all-electron or core contributions beyond what the input ELF contains, and no local-field, excitonic or
+  phonon-assisted terms unless the ELF includes them. The heavy-mediator rate at large $q$ is sensitive to these
+  (Fig.~\ref{fig:T1-spectra}).
+\item \textbf{Background-free reach.} Three events in 1~kg\,yr with zero expected background; no detector efficiency,
+  energy resolution or charge-yield model is included.
+\item \textbf{Halo model.} The SHM only, with $\rho_\chi=0.3$~GeV/cm$^3$; using 0.4 would improve every reach by a factor
+  of 4/3. Other halo parameters or non-Maxwellian components enter only through $\eta$, which is easy to swap
+  (\texttt{eta\_fn} argument).
+\item \textbf{Grid choice for model ELFs with hard cutoffs.} See Sec.~\ref{sec:T1-conv}: use an $\omega$ grid that ends
+  at the cutoff. Until the library is changed, model-ELF rates at $m_\chi\ge100$~keV carry errors of up to 6\%.
+\end{enumerate}
+
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\end{document}

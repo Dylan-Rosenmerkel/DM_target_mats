@@ -1,0 +1,13 @@
+% Technical report template. Compiles alone (pdflatex T?_name.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\section{Technical report T?: <title>}\label{sec:T?}
+% Structure every report the same way:
+%  1. Summary box (\begin{takeaway}) with the main numbers.
+%  2. Basic picture (\begin{basic}), then the full derivation (numbered equations, every symbol defined, units stated).
+%  3. Implementation: which code/function implements each equation (\texttt{src/...:function}), numerical parameters.
+%  4. Results: figures (\includegraphics{T?_name}, produced by src/analysis/fig_T?_*.py) and tables.
+%  5. Validation table: check | expected (source) | obtained | pass/fail.
+%  6. Limitations and open items.
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\end{document}

@@ -1,0 +1,552 @@
+% Technical report T4. Compiles alone (pdflatex T4_background_kappa.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup\emergencystretch=3em
+\section{Technical report T4: Background dielectric constant of \texorpdfstring{\ce{SrSn2As2}}{SrSn2As2} from first-principles linear response}\label{sec:T4}
+
+\begin{takeaway}
+\textbf{Result (provisional).} Background (non-Dirac) electronic dielectric constant of \ce{SrSn2As2}, GPAW r$^2$SCAN, random-phase
+approximation (RPA) with local fields (LF), optical limit $q\to0$, experimental structure, $8^3$ $k$ grid, cut $\hbar\omega_c=0.3$~eV:
+\[
+\kappa_{\rm bg}^{xx}=19.6,\qquad \kappa_{\rm bg}^{zz}=11.5\qquad(\text{without local fields: }21.9,\ 15.8).
+\]
+\begin{itemize}[nosep,leftmargin=*]
+\item The value is insensitive to the cut: it changes by $\le1.5\%$ for $\hbar\omega_c=0.2$--$0.4$~eV (plateau), so the split
+  between the DFT background and the analytic $k\cdot p$ inverted-band response (T2) is well defined.
+\item Validation (Table~\ref{tab:T4-validation}): 10 checks pass (plateau, local-field sign, anisotropy, Kramers--Kronig
+  consistency, $f$-sum fraction, high-energy truncation, $\Gamma$-peak diagnostic, \dots), 2 are open and 1 is skipped. \textbf{The $k$-point convergence check fails}: $4^3\to8^3$ raised $\kappa^{xx}$
+  by 40\%. A $12^3$ point-integration run was abandoned (about 5~h on 4 cores); linear-tetrahedron runs at $6^3$ and $8^3$ are
+  running (Table~\ref{tab:T4-kappa}, placeholder rows).
+\item Largest systematic uncertainty: the r$^2$SCAN transition energies. A rigid upward shift of 0.1~eV lowers $\kappa^{xx}$ by
+  1.0 (5\%) and $\kappa^{zz}$ by 0.4 (4\%). Error budget: Table~\ref{tab:T4-budget}.
+\end{itemize}
+\end{takeaway}
+
+% =====================================================================
+\subsection{Basic picture}\label{sec:T4-basic}
+\begin{basic}
+\textbf{What $\kappa$ is.} An electric field $\mathbf E$ inside a solid polarises it. The electrons shift relative to the nuclei
+(electronic polarisation), and in polar crystals the ions also move (ionic polarisation). The induced dipoles produce a field that
+opposes the applied one, so the field felt by a test charge is reduced by the dielectric constant $\varepsilon$. A point charge $Q$
+in the material produces the potential $Q/(\varepsilon r)$ instead of $Q/r$.
+
+\textbf{Electronic vs ionic.} Electrons respond up to optical frequencies ($\sim$1--10~eV); ions follow only below the phonon
+frequencies ($\lesssim30$~meV for heavy-element Zintl compounds; not computed here). DM--electron scattering in a
+narrow-gap target transfers energies $\hbar\omega\gtrsim2\Delta\approx45$~meV, above the phonon band. So the relevant screening is
+electronic, the ``clamped-ion'' $\varepsilon_\infty$. In this report $\kappa$ always means this electronic constant.
+
+\textbf{Why the DM rate needs $\kappa$.} The DM particle couples to the electron density through a (dark-photon-mediated) Coulomb-like
+potential. The medium screens it, so the scattering rate is proportional to the energy-loss function
+$\operatorname{Im}[-1/\varepsilon(\mathbf q,\omega)]$~\cite{Knapen2021,Hochberg2018}. In a Dirac or inverted-band material the
+low-energy electrons near $\Gamma$ give a strong response at $\hbar\omega\sim2\Delta$. All other electrons (the background) screen
+this response. The effective fine-structure constant of the Dirac electrons is $\tilde\alpha=\alpha/(\kappa\,v_{\rm F})$, and the
+projected reach scales roughly as $\kappa^{1.7}$ (Sec.~\ref{sec:modelcalc}). So $\kappa$ is the most important material parameter after
+the gap.
+
+\textbf{Why only the ``background'' from DFT.} The low-energy inverted-band transitions are badly described by DFT. The gap is
+$\sim$40~meV and changes sign between functionals, needs SOC, and a $k$ grid would have to resolve $|\mathbf k|\lesssim0.05$~\AA$^{-1}$.
+They are treated analytically with the $k\cdot p$/BHZ model of T2 (Sec.~\ref{sec:T2}). DFT supplies only the transitions above a cut
+$\omega_c$, where the bands are dispersive and well sampled. Splitting the Kramers--Kronig integral at $\omega_c$ gives each transition
+to exactly one of the two models, so nothing is counted twice (Fig.~\ref{fig:T4-split}).
+\end{basic}
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{6pt}%
+\fbox{\begin{minipage}{0.92\linewidth}\small
+\[
+\varepsilon_1^{\rm total}(0)\;=\;1+\frac{2}{\pi}\!\!\underbrace{\int_0^{\omega_c}\!\frac{\varepsilon_2(\omega)}{\omega}\,\ud\omega}_{\displaystyle
+\text{inverted bands: }k\cdot p\text{ (T2)}}\;+\;\frac{2}{\pi}\!\!\underbrace{\int_{\omega_c}^{\infty}\!\frac{\varepsilon_2(\omega)}{\omega}\,\ud\omega}_{\displaystyle
+\text{background: DFT}\;=\;\kappa_{\rm bg}(\omega_c)-1}
+\]
+The full dielectric function used in the rate is $\varepsilon(\mathbf q,\omega)=\kappa_{\rm bg}+\delta\varepsilon_{k\cdot p}(\mathbf q,\omega)$,
+where $\delta\varepsilon_{k\cdot p}$ contains only transitions with $\hbar\omega<\hbar\omega_c$. If $\varepsilon_2(\omega)$ is small near
+$\omega_c$, the split does not depend on where exactly $\omega_c$ is placed (plateau, Sec.~\ref{sec:T4-plateau}).
+\end{minipage}}
+\caption{How the dielectric response is split between the analytic inverted-band model and the DFT background. $\varepsilon_2$ is the
+absorptive part of the macroscopic dielectric function for one field direction; the cut $\hbar\omega_c=0.3$~eV is used throughout.}
+\label{fig:T4-split}
+\end{figure}
+
+% =====================================================================
+\subsection{Theory: from Kohn--Sham states to \texorpdfstring{$\kappa_{\rm bg}$}{kappa\_bg}}\label{sec:T4-theory}
+\begin{advanced}
+Notation (Gaussian units throughout; GPAW uses atomic units internally): $\Omega$ is the volume of the primitive cell, $N_k$ the
+number of $k$ points, $|n\mathbf k\rangle$ and $\varepsilon_{n\mathbf k}$ are Kohn--Sham (KS) Bloch states and energies, $f_{n\mathbf k}$
+their occupations (Fermi--Dirac, per spin), $\mathbf G,\mathbf G'$ reciprocal-lattice vectors, $\mathbf q$ a wave vector in the first
+Brillouin zone, $e>0$ the elementary charge, $m_e$ the electron mass, and $\eta\to0^+$ a broadening.
+\end{advanced}
+
+\subsubsection{Independent-particle response (Adler--Wiser)}
+The density response of non-interacting KS electrons to a potential $\propto e^{i(\mathbf q+\mathbf G')\cdot\mathbf r-i\omega t}$
+is~\cite{Adler1962,Wiser1963}
+\begin{equation}\label{eq:T4-chi0}
+\chi^0_{\mathbf G\mathbf G'}(\mathbf q,\omega)=\frac{2}{\Omega N_k}\sum_{\mathbf k}\sum_{n,m}
+\left(f_{n\mathbf k}-f_{m\mathbf k+\mathbf q}\right)
+\frac{\langle n\mathbf k|e^{-i(\mathbf q+\mathbf G)\cdot\mathbf r}|m\mathbf k+\mathbf q\rangle
+      \langle m\mathbf k+\mathbf q|e^{i(\mathbf q+\mathbf G')\cdot\mathbf r}|n\mathbf k\rangle}
+     {\hbar\omega+\varepsilon_{n\mathbf k}-\varepsilon_{m\mathbf k+\mathbf q}+i\eta}.
+\end{equation}
+The factor 2 counts spin (the response is computed without SOC, Sec.~\ref{sec:T4-limits}). Only pairs with different occupations
+contribute. With $f_n\in\{0,1\}$ these are valence$\to$conduction transitions.
+
+\subsubsection{RPA dielectric matrix and the macroscopic dielectric function}
+In the RPA the induced Hartree potential is included self-consistently and exchange--correlation in the kernel is neglected:
+\begin{equation}\label{eq:T4-epsGG}
+\varepsilon_{\mathbf G\mathbf G'}(\mathbf q,\omega)=\delta_{\mathbf G\mathbf G'}-v_{\mathbf G}(\mathbf q)\,\chi^0_{\mathbf G\mathbf G'}(\mathbf q,\omega),
+\qquad v_{\mathbf G}(\mathbf q)=\frac{4\pi e^2}{|\mathbf q+\mathbf G|^2}.
+\end{equation}
+A macroscopic (long-wavelength) field couples to $\mathbf G=0$. The microscopic response to it contains all $\mathbf G\neq0$
+components (``local fields''). Averaging the total field over a unit cell gives the macroscopic dielectric
+function~\cite{Adler1962,Wiser1963,HybertsenLouie1987}
+\begin{equation}\label{eq:T4-epsM}
+\varepsilon_M^{\rm LF}(\hat{\mathbf q},\omega)=\lim_{\mathbf q\to0}\frac{1}{\left[\varepsilon^{-1}(\mathbf q,\omega)\right]_{\mathbf 0\mathbf 0}},
+\qquad
+\varepsilon_M^{\rm NLF}(\hat{\mathbf q},\omega)=\lim_{\mathbf q\to0}\varepsilon_{\mathbf 0\mathbf 0}(\mathbf q,\omega).
+\end{equation}
+The difference is clearest from the block (Schur-complement) inversion of $\varepsilon_{\mathbf G\mathbf G'}$, where
+$\bar\varepsilon$ is the sub-matrix with $\mathbf G,\mathbf G'\neq0$:
+\begin{equation}\label{eq:T4-schur}
+\varepsilon_M^{\rm LF}=\varepsilon_{\mathbf 0\mathbf 0}-\sum_{\mathbf G,\mathbf G'\neq0}\varepsilon_{\mathbf 0\mathbf G}\left[\bar\varepsilon^{-1}\right]_{\mathbf G\mathbf G'}\varepsilon_{\mathbf G'\mathbf 0}.
+\end{equation}
+The ``wings'' $\varepsilon_{\mathbf 0\mathbf G}$ are large when the polarisable charge is spatially inhomogeneous. For a static
+field the correction is usually negative. The induced charge piles up in bonds and layers and produces a depolarising
+microscopic field, as in the Clausius--Mossotti picture. In a layered crystal this effect is strongest for $\mathbf E$ normal to the
+layers. We therefore expect $\varepsilon_M^{\rm LF}<\varepsilon_M^{\rm NLF}$, with the larger reduction along $z$ (tested in
+Sec.~\ref{sec:T4-validation}).
+
+\subsubsection{Optical limit}
+As $\mathbf q\to0$, $v_0(\mathbf q)\propto q^{-2}$ diverges, while the head of $\chi^0$ vanishes as $q^2$. Expanding the pair
+density to first order in $\mathbf q$ ($k\cdot p$ perturbation theory, $n\neq m$):
+\begin{equation}\label{eq:T4-optical}
+\langle n\mathbf k|e^{-i\mathbf q\cdot\mathbf r}|m\mathbf k+\mathbf q\rangle\simeq
+\frac{\hbar^2}{m_e}\,\frac{\mathbf q\cdot\langle n\mathbf k|-i\nabla|m\mathbf k\rangle}{\varepsilon_{m\mathbf k}-\varepsilon_{n\mathbf k}}+\mathcal O(q^2).
+\end{equation}
+In PAW the matrix element $\langle n|-i\nabla|m\rangle$ contains the plane-wave part and on-site augmentation
+corrections~\cite{Yan2011GPAWresponse,Gajdos2006}. The diagonal ($n=m$, intraband) terms give the Drude response of free carriers
+and are switched off (\texttt{intraband=False}). Inserting Eq.~\eqref{eq:T4-optical} in Eqs.~\eqref{eq:T4-chi0}--\eqref{eq:T4-epsGG},
+the head becomes, for a field along the unit vector $\hat{\mathbf e}$ ($\hat{\mathbf e}=\hat x$ or $\hat z$ here),
+\begin{equation}\label{eq:T4-eps00}
+\varepsilon_{\mathbf 0\mathbf 0}(\hat{\mathbf e},\omega)=1-\frac{8\pi e^2\hbar^4}{\Omega N_k m_e^2}\sum_{\mathbf k}\sum_{n\neq m}
+\frac{(f_{n\mathbf k}-f_{m\mathbf k})\,|\hat{\mathbf e}\cdot\langle n\mathbf k|-i\nabla|m\mathbf k\rangle|^2}
+{(\varepsilon_{m\mathbf k}-\varepsilon_{n\mathbf k})^2\,(\hbar\omega+\varepsilon_{n\mathbf k}-\varepsilon_{m\mathbf k}+i\eta)}.
+\end{equation}
+
+\subsubsection{Absorption: \texorpdfstring{$\varepsilon_2$}{eps2} from Fermi's golden rule}
+Taking the imaginary part of Eq.~\eqref{eq:T4-eps00} with $\operatorname{Im}(x+i\eta)^{-1}=-\pi\delta(x)$, and using
+$\hbar\omega=\varepsilon_c-\varepsilon_v$ on shell, gives the familiar interband result (no local fields; $v$ occupied, $c$ empty):
+\begin{equation}\label{eq:T4-eps2}
+\varepsilon_2(\hat{\mathbf e},\omega)=\frac{8\pi^2e^2\hbar^2}{\Omega N_k\,m_e^2\,\omega^2}\sum_{\mathbf k}\sum_{v,c}
+(f_{v\mathbf k}-f_{c\mathbf k})\,|\hat{\mathbf e}\cdot\langle c\mathbf k|-i\nabla|v\mathbf k\rangle|^2\,
+\delta(\varepsilon_{c\mathbf k}-\varepsilon_{v\mathbf k}-\hbar\omega).
+\end{equation}
+The same expression follows from Fermi's golden rule for the perturbation $H'=(e/m_ec)\mathbf A\cdot\mathbf p$. The absorbed power per
+volume is $\hbar\omega$ times the transition rate $(2\pi/\hbar)\sum|\langle c|H'|v\rangle|^2\delta(\varepsilon_c-\varepsilon_v-\hbar\omega)$.
+Equating it to $\omega\,\varepsilon_2|\mathbf E|^2/(8\pi)$ with $\mathbf E=i(\omega/c)\mathbf A$ reproduces Eq.~\eqref{eq:T4-eps2}.
+Three features matter below: (i) the $1/\omega^2$ prefactor strongly enhances low-energy transitions; (ii) a single $k$ point with a
+small transition energy can dominate (Sec.~\ref{sec:T4-gamma}); (iii) $\varepsilon_2\ge0$ for $\omega>0$.
+
+\subsubsection{Kramers--Kronig and the partial integral}
+Causality makes $\varepsilon(\omega)-1$ analytic in the upper half plane. Because $\varepsilon_2$ is odd in $\omega$, this gives
+\begin{equation}\label{eq:T4-KK}
+\varepsilon_1(\omega)=1+\frac{2}{\pi}\,\mathcal P\!\!\int_0^\infty\frac{\omega'\,\varepsilon_2(\omega')}{\omega'^2-\omega^2}\,\ud\omega',
+\qquad
+\varepsilon_1(0)=1+\frac{2}{\pi}\int_0^\infty\frac{\varepsilon_2(\omega')}{\omega'}\,\ud\omega'.
+\end{equation}
+The same relation holds for $\varepsilon_M^{\rm LF}$, which is also a causal response function. The background constant keeps only the
+transitions above the cut:
+\begin{equation}\label{eq:T4-kbg}
+\boxed{\;\kappa_{\rm bg}(\omega_c)=1+\frac{2}{\pi}\int_{\omega_c}^{\omega_{\max}}\frac{\varepsilon_2(\omega)}{\omega}\,\ud\omega\;}
+\qquad(\hbar\omega_{\max}=20~\text{eV}),
+\end{equation}
+evaluated with the trapezoidal rule on the GPAW frequency grid (\texttt{gpaw\_eps.py:kappa\_bg}). The truncation at $\omega_{\max}$
+is estimated in Sec.~\ref{sec:T4-validation}.
+
+\subsubsection{Sensitivity to the cut: the plateau argument}\label{sec:T4-plateau}
+Differentiating Eq.~\eqref{eq:T4-kbg},
+\begin{equation}\label{eq:T4-slope}
+\frac{\ud\kappa_{\rm bg}}{\ud\omega_c}=-\frac{2}{\pi}\frac{\varepsilon_2(\omega_c)}{\omega_c}.
+\end{equation}
+If the spectrum has a window of weak absorption between the inverted-band region (below $\sim0.1$~eV) and the first strong
+interband transitions, then $\kappa_{\rm bg}$ is flat across that window (a plateau). Any $\omega_c$ in the window then gives the same
+split. Numerically, for $\mathbf E\parallel x$ at $\hbar\omega_c=0.3$~eV, $\varepsilon_2=0.38$, so the slope is $-0.81$~eV$^{-1}$ and
+$\kappa_{\rm bg}$ changes by $\approx0.16$ between 0.2 and 0.4~eV. The direct difference from Table~\ref{tab:T4-kappa} is 0.18.
+The plateau is a necessary condition, not a sufficient one: the $4^3$ grid gives a perfectly flat but wrong $\kappa^{xx}$
+(Sec.~\ref{sec:T4-kconv}).
+
+\subsubsection{Broadening and Brillouin-zone integration}\label{sec:T4-tetra}
+On a discrete grid the $\delta$ function in Eq.~\eqref{eq:T4-eps2} must be regularised.
+\begin{itemize}[nosep,leftmargin=*]
+\item \emph{Point integration} replaces $\delta(x)\to(\eta/\pi)/(x^2+\eta^2)$ (here $\eta=0.05$~eV). It converges only when $\eta$
+  is larger than the change of the transition energy between neighbouring $k$ points,
+  $\delta E\approx|\nabla_{\mathbf k}(\varepsilon_c-\varepsilon_v)|\,\Delta k$. With $|\mathbf b_i|=1.74$~\AA$^{-1}$ and $N=8$,
+  $\Delta k=0.22$~\AA$^{-1}$. For band-velocity differences of 2--5~eV\,\AA\ this gives $\delta E\approx0.4$--1~eV$\gg\eta$, so the
+  spectrum is a sum of spikes (Fig.~\ref{fig:T4-eps2}). Reaching $\delta E\lesssim\eta$ would need $N\sim|\mathbf b|v/\eta\sim100$.
+  The integral $\kappa_{\rm bg}$ is smoother than $\varepsilon_2$ itself, but it still depends on how many transitions are sampled
+  in each energy window.
+\item The Lorentzian also has long tails. A transition at $\omega_0<\omega_c$ leaks weight above the cut, a fraction
+  $\approx\eta/[\pi(\omega_c-\omega_0)]$ of its strength (6\% for $\eta=0.05$~eV, $\omega_c-\omega_0=0.25$~eV). Lorentzian broadening
+  also gives a spurious linear $\varepsilon_2\propto\omega$ below the first real transition (visible in Fig.~\ref{fig:T4-eps2}, bottom).
+\item \emph{Linear tetrahedron integration}~\cite{BlochlJepsenAndersen1994} linearly interpolates $\varepsilon_{n\mathbf k}$ (and
+  the matrix elements) inside each tetrahedron and integrates the $\delta$ function analytically. The error decreases as $(\Delta k)^2$
+  with no broadening parameter, so a $6^3$--$8^3$ tetrahedron grid is expected to beat a $12^3$ point grid at a fraction of the cost.
+  The leak in the previous item also disappears. In GPAW this is the option \texttt{integrationmode=}\allowbreak\texttt{'tetrahedron integration'} (run with \texttt{MODE=tetra}).
+\end{itemize}
+
+\subsubsection{Effect of a scissor (band-energy) correction}\label{sec:T4-scissor-theory}
+r$^2$SCAN~\cite{Furness2020r2SCAN} transition energies may be off by some amount $\Delta$ (typically too low for sp semiconductors).
+If all conduction states are shifted rigidly by $\Delta$ and the velocity matrix elements are renormalised consistently,
+$\varepsilon_2$ is shifted rigidly~\cite{DelSoleGirlanda1993}:
+\begin{equation}\label{eq:T4-scissor}
+\varepsilon_2^{(\Delta)}(\omega)=\varepsilon_2(\omega-\Delta/\hbar)
+\;\Rightarrow\;
+\delta\kappa_{\rm bg}\simeq-\frac{2}{\pi}\,\frac{\Delta}{\hbar}\int_{\omega_c}^{\infty}\frac{\varepsilon_2(\omega)}{\omega^2}\,\ud\omega .
+\end{equation}
+Because of the $1/\omega^2$ weight, the shift matters most for the lowest transitions above $\omega_c$, i.e.\ the 0.5--1~eV peaks.
+The relevant error is that of these transition energies, not of the 40~meV band-edge gap. Numbers are in
+Sec.~\ref{sec:T4-scissor} and Fig.~\ref{fig:T4-scissor}.
+
+% =====================================================================
+\subsection{Implementation and numerical parameters}\label{sec:T4-impl}
+Workflow (\texttt{dft/SrSn2As2/gpaw\_soc.py} then \texttt{gpaw\_eps.py}; GPAW 26.7.0~\cite{GPAW2024}, ASE 3.29, libxc 5.2.3):
+\begin{enumerate}[nosep,leftmargin=*]
+\item \textbf{SCF} (\texttt{gpaw\_soc.py r2scan scf}, \texttt{STRUCT=expt} or relaxed): r$^2$SCAN, PAW~\cite{Blochl1994PAW}, plane waves.
+  Output \texttt{gpaw\_r2scan[\_expt].gpw}.
+\item \textbf{Fixed-density bands} (\texttt{gpaw\_eps.py K gs}): non-self-consistent run on a $\Gamma$-centred $K^3$ grid with 140
+  bands, of which the lowest 120 are converged. Output \texttt{gs\_r2scan[\_expt]\_k$K$.gpw}.
+\item \textbf{Response} (\texttt{gpaw\_eps.py K eps}): \texttt{DielectricFunction} from \texttt{gpaw.response.df}~\cite{Yan2011GPAWresponse}. Its method
+  \texttt{get\_dielectric\_function(direction=d)} returns $\varepsilon_M^{\rm NLF}$ and $\varepsilon_M^{\rm LF}$
+  [Eq.~\eqref{eq:T4-epsM}] for $d=x,z$. Spectra go to \texttt{eps\_<run>\_<d>.csv} (columns $\hbar\omega$ [eV], NLF Re, NLF Im, LF Re,
+  LF Im). $\kappa_{\rm bg}(\omega_c)$ [Eq.~\eqref{eq:T4-kbg}] for $\hbar\omega_c=0.2,\dots,1.0$~eV goes to \texttt{kappa\_<run>.json}.
+  Archived copies: \texttt{dft/SrSn2As2/runs/kappa/}.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\caption{Numerical parameters of the $\kappa$ calculations (from \texttt{gpaw\_soc.py}, \texttt{gpaw\_eps.py} and the GPAW output
+files \texttt{gpaw\_r2scan\_expt\_scf.txt}, \texttt{df\_r2scan\_expt\_k8.txt}).}\label{tab:T4-params}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+Quantity & Value & Note \\
+\midrule
+Structure & R$\bar3$m, $a=4.204$, $c=26.728$~\AA & expt.\ lattice~\cite{EisenmannKlein1991} \\
+Internal coordinates & expt.: $z_{\rm Sn}=0.20845$, $z_{\rm As}=0.40760$ & COD 1008468, \texttt{expt\_z.json} \\
+ & relaxed: $z_{\rm Sn}=0.20861$, $z_{\rm As}=0.40651$ & PBE, \texttt{relaxed.json} \\
+Primitive cell volume $\Omega$ & 136.36~\AA$^3$ & $=\tfrac13\cdot\tfrac{\sqrt3}{2}a^2c$ \\
+Functional & r$^2$SCAN (\texttt{MGGA\_X\_R2SCAN+MGGA\_C\_R2SCAN}) & scalar-relativistic, \textbf{no SOC} \\
+PAW setups / valence & Sr 10, Sn 14, As 5 $e^-$ $\Rightarrow$ 48 $e^-$/cell & \texttt{gpaw-setup -f PBE} \\
+Plane-wave cutoff (ground state) & 600~eV & \\
+SCF $k$ grid, smearing & $8^3$ $\Gamma$-centred, Fermi--Dirac 0.01~eV & density conv.\ $10^{-6}$ \\
+Response $k$ grid & $4^3$, $8^3$ (point); $6^3$, $8^3$ (tetra, pending) & 65 irreducible points at $8^3$ \\
+Bands: computed / in $\chi^0$ & 140 / 120 & 24 occupied (no SOC) \\
+Response cutoff \texttt{ecut} & 50~eV $\Rightarrow$ 113 plane waves ($\mathbf G$ vectors) & local-field basis \\
+Broadening $\eta$ & 0.05~eV (point), 0.01~eV (tetra) & Lorentzian \\
+Frequency grid & nonlinear, $\Delta\omega_0=0.020$~eV, $\omega_{\max}=20$~eV & 548 pts; step 0.020--0.067~eV \\
+Directions & $\hat{\mathbf q}\parallel x$ (in plane), $z$ ($\parallel c$) & optical limit $q\to0$ \\
+Intraband (Drude) & off & free carriers excluded \\
+Parallelisation / cost & 4 MPI; $\chi^0$ 434~s ($8^3$), ground state $\approx1.7$~h ($8^3$) & 14 non-SCF iterations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Why not the Quantum ESPRESSO route.} \texttt{dft/SrSn2As2/dielectric.py} implements the standard QE path. It uses
+DFPT \texttt{ph.x} ($\varepsilon_\infty$ with fixed occupations~\cite{Baroni2001}) and \texttt{epsilon.x} (independent-particle
+$\varepsilon_2$, no local fields) on PBE+SOC states~\cite{QE2017}. It was not used for the final numbers, for three reasons.
+(i) PBE+SOC is nearly semimetallic at this structure: the indirect gap is 13~meV and a conduction pocket sits near the VBM energy
+(Sec.~\ref{sec:srsn2as2}). DFPT with fixed occupations is then ill-conditioned, and $\varepsilon_\infty$ is dominated by the
+$1/E_g^2$ inverted-band transitions. These are exactly the transitions we model analytically, and a uniform grid samples them very
+poorly. (ii) \texttt{epsilon.x} has no local-field effects, which we find reduce $\kappa^{zz}$ by 27\%. (iii) A clean split at
+$\omega_c$ needs the full spectrum, which the DFPT number does not provide. The GPAW route gives local fields, the full spectrum and
+the better r$^2$SCAN band ordering, at the price of omitting SOC (Sec.~\ref{sec:T4-limits}).
+
+% =====================================================================
+\subsection{Results}\label{sec:T4-results}
+
+\subsubsection{Spectra}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{T4_eps2}
+\caption{Absorptive part $\varepsilon_2(\omega)$ of the macroscopic dielectric function of \ce{SrSn2As2} (dimensionless) versus photon
+energy $\hbar\omega$ (eV). GPAW r$^2$SCAN RPA, optical limit, point integration with $\eta=0.05$~eV. Left: $\mathbf E\parallel x$
+(in plane); right: $\mathbf E\parallel z$ ($\parallel c$). Top: full range, linear scale. Bottom: 0--1.5~eV, log scale, with the
+cut $\hbar\omega_c=0.3$~eV marked. Solid: with local fields (LF); dashed: without (NLF, experimental structure only). Blue:
+experimental structure, $8^3$; orange: relaxed structure, $8^3$; green: relaxed, $4^3$. The off-scale peak at 0.04~eV for the relaxed
+structure ($E\parallel z$) is the $\Gamma$-point artefact of Sec.~\ref{sec:T4-gamma}. Data:
+\texttt{dft/SrSn2As2/runs/kappa/eps\_r2scan\{\_expt\}\_k\{4,8\}\_\{x,z\}.csv}; script: \texttt{src/analysis/fig\_T4\_eps2.py}.}
+\label{fig:T4-eps2}
+\end{figure}
+
+Figure~\ref{fig:T4-eps2} shows the following.
+(i) For $\mathbf E\parallel x$, absorption starts in earnest at $\approx0.55$~eV (peaks at 0.62 and 0.80~eV). The main
+$p\to p$ band is at 1--5~eV with its maximum near 3~eV. Below 0.5~eV, $\varepsilon_2<2$ at $8^3$.
+(ii) For $\mathbf E\parallel z$ the strong absorption is shifted up (3--5~eV) and is weaker. This is the layered anisotropy.
+(iii) $4^3$ misses most of the 0.5--2~eV weight for $\mathbf E\parallel x$ (green curve), which is the origin of the large $k$-grid
+change in $\kappa^{xx}$.
+(iv) Local fields mostly reduce the strong peaks (dashed vs solid) and do so far more for $z$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{T4_eps1}
+\caption{Dispersive part $\varepsilon_1(\omega)$ (dimensionless) versus $\hbar\omega$ (eV) for $\mathbf E\parallel x$ (left) and
+$\mathbf E\parallel z$ (right). Blue: experimental structure, $8^3$ (solid LF, dashed NLF); orange: relaxed structure, $8^3$, LF. The
+relaxed-structure $z$ curve is shown from 0.15~eV: below that it is dominated by the $\Gamma$-point artefact
+($\varepsilon_1(0)=100$). $\varepsilon_1(0)$ for the experimental structure is $19.8$ ($x$) and $11.8$ ($z$) with local fields.
+$\varepsilon_1$ crosses zero near 3~eV ($x$) and 4~eV ($z$), at the upper edge of the main absorption band. Data as in
+Fig.~\ref{fig:T4-eps2}; script: \texttt{src/analysis/fig\_T4\_eps1.py}.}
+\label{fig:T4-eps1}
+\end{figure}
+
+\subsubsection{Background constant and the plateau}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{T4_kappa_wc}
+\caption{Plateau test: $\kappa_{\rm bg}(\omega_c)$ of Eq.~\eqref{eq:T4-kbg} (dimensionless) versus the cut $\hbar\omega_c$ (eV).
+Lines: evaluated continuously from the stored spectra; markers: values written by \texttt{gpaw\_eps.py} into
+\texttt{kappa\_<run>.json} (filled: LF; open: NLF). Shaded: plateau window 0.2--0.4~eV. Colours as in Fig.~\ref{fig:T4-eps2}. For the
+experimental structure both directions are flat within 1.5\% in the window. The drop above 0.5~eV marks the first strong transitions
+(0.6 and 0.8~eV). The steep rise of the relaxed-structure $z$ curves below 0.3~eV is the Lorentzian tail of the $\Gamma$-point peak.
+Script: \texttt{src/analysis/fig\_T4\_kappa\_wc.py}.}
+\label{fig:T4-kwc}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{All $\kappa$ values (dimensionless). $\varepsilon_1(0)$ is the full static value (includes the $\omega<\omega_c$ part);
+columns 0.2--1.0 are $\kappa_{\rm bg}(\omega_c)$ for $\hbar\omega_c$ in eV. Last column: plateau variation
+$[\kappa_{\rm bg}(0.2)-\kappa_{\rm bg}(0.4)]/\kappa_{\rm bg}(0.3)$. \textbf{Bold}: recommended values. Point integration,
+$\eta=0.05$~eV. Source: \texttt{dft/SrSn2As2/runs/kappa/kappa\_<run>.json}.}\label{tab:T4-kappa}
+\begin{tabular}{@{}lllrrrrrrrr@{}}
+\toprule
+Run & $\hat{\mathbf e}$ & & $\varepsilon_1(0)$ & 0.2 & 0.3 & 0.4 & 0.5 & 0.7 & 1.0 & plateau (\%) \\
+\midrule
+expt., $8^3$ & $x$ & LF & 19.81 & 19.67 & \textbf{19.59} & 19.49 & 19.32 & 18.02 & 16.72 & 0.9 \\
+expt., $8^3$ & $x$ & NLF & 22.07 & 21.93 & 21.85 & 21.74 & 21.55 & 20.16 & 18.76 & 0.9 \\
+expt., $8^3$ & $z$ & LF & 11.78 & 11.59 & \textbf{11.48} & 11.41 & 11.27 & 10.37 & 9.93 & 1.5 \\
+expt., $8^3$ & $z$ & NLF & 16.01 & 15.88 & 15.81 & 15.72 & 15.56 & 14.31 & 13.62 & 1.0 \\
+\addlinespace
+relaxed, $8^3$ & $x$ & LF & 18.98 & 18.86 & 18.80 & 18.72 & 18.58 & 17.47 & 16.31 & 0.8 \\
+relaxed, $8^3$ & $x$ & NLF & 21.22 & 21.10 & 21.03 & 20.94 & 20.80 & 19.61 & 18.36 & 0.8 \\
+relaxed, $8^3$ & $z$ & LF & 100.14 & 12.72 & 11.88 & 11.64 & 11.47 & 10.53 & 10.02 & 9.1 \\
+relaxed, $8^3$ & $z$ & NLF & 103.73 & 16.91 & 16.19 & 15.96 & 15.77 & 14.51 & 13.74 & 5.9 \\
+\addlinespace
+relaxed, $4^3$ & $x$ & LF & 13.51 & 13.47 & 13.45 & 13.43 & 13.41 & 13.30 & 12.89 & 0.3 \\
+relaxed, $4^3$ & $x$ & NLF & 15.34 & 15.30 & 15.28 & 15.26 & 15.24 & 15.12 & 14.68 & 0.3 \\
+relaxed, $4^3$ & $z$ & LF & 614.24 & 17.31 & 12.36 & 11.14 & 10.64 & 10.03 & 9.88 & 49.9 \\
+relaxed, $4^3$ & $z$ & NLF & 714.17 & 20.87 & 16.16 & 14.99 & 14.54 & 14.18 & 14.00 & 36.4 \\
+\addlinespace
+%T4-TETRA-ROWS%
+\multicolumn{11}{@{}l}{\emph{expt., $6^3$ tetrahedron ($\eta=0.01$~eV): pending (\texttt{kappa\_r2scan\_expt\_k6\_tetra.json})}}\\
+\multicolumn{11}{@{}l}{\emph{expt., $8^3$ tetrahedron ($\eta=0.01$~eV): pending (\texttt{kappa\_r2scan\_expt\_k8\_tetra.json})}}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{The \texorpdfstring{$\Gamma$}{Gamma}-point artefact of the relaxed structure}\label{sec:T4-gamma}
+Without SOC the two highest r$^2$SCAN bands (24 and 25, counting from 1) are almost degenerate at $\Gamma$. Their splitting is 31~meV
+at the relaxed structure and 1~meV at the experimental one (\texttt{gpaw\_r2scan[\_expt]\_scf.txt}, ``Gap''). With
+Fermi--Dirac smearing of 0.01~eV both are partly occupied. At the relaxed structure their occupation difference is sizeable, and the
+$z$-polarised transition between them at $\approx0.03$--0.04~eV is strongly enhanced by the $1/\omega^2$ factor of
+Eq.~\eqref{eq:T4-eps2}. This produces the huge low-energy peak and $\varepsilon_1(0)=100$--700. At the experimental structure the
+occupation difference almost vanishes and so does the peak. Three facts confirm that it is a single-$k$-point feature:
+(i) it appears only at $\Gamma$, whose weight is $1/N^3$; (ii) its height drops from 432 ($4^3$) to 62 ($8^3$), a ratio of 7.0
+against the expected 8; (iii) it is absent for $\mathbf E\parallel x$. It lies far below $\omega_c$ and belongs to the
+inverted-band physics handled by T2. It contaminates $\kappa_{\rm bg}$ only through the Lorentzian tail. A Lorentzian of strength
+$S=(2/\pi)\int_0^{0.2\,\rm eV}\varepsilon_2/\omega\,\ud\omega\approx59$ at $\hbar\omega_0=0.04$~eV leaks
+\begin{equation}\label{eq:T4-leak}
+\delta\kappa_{\rm leak}(\omega_c)\approx S\,\omega_0\frac{\eta}{\pi}\int_{\omega_c}^\infty\frac{\ud\omega}{\omega(\omega-\omega_0)^2}
+=S\,\omega_0\frac{\eta}{\pi}\left[\frac{1}{\omega_0(\omega_c-\omega_0)}-\frac{1}{\omega_0^2}\ln\frac{\omega_c}{\omega_c-\omega_0}\right]
+\end{equation}
+above the cut. That is 0.6 at $\hbar\omega_c=0.2$~eV and 0.25 at 0.3~eV, the same order as the observed excess of the relaxed over the
+experimental $\kappa^{zz}$ (1.1 and 0.4). For this reason the relaxed-structure $\kappa^{zz}$ is not used, and the
+tetrahedron runs ($\eta=0.01$~eV, no Lorentzian tails) are the decisive check.
+
+\subsubsection{Where the screening comes from}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{T4_cumulative}
+\caption{Energy decomposition of $\kappa_{\rm bg}$ (LF, $\hbar\omega_c=0.3$~eV). Top: running integral
+$1+(2/\pi)\int_{\omega_c}^{\Omega}\varepsilon_2/\omega\,\ud\omega$ versus the upper limit $\hbar\Omega$ (eV, log scale). Bottom:
+contribution of each energy window (eV). Colours as in Fig.~\ref{fig:T4-eps2}. Data as in Fig.~\ref{fig:T4-eps2}; script:
+\texttt{src/analysis/fig\_T4\_cumulative.py}.}
+\label{fig:T4-cum}
+\end{figure}
+For the experimental structure ($x$, LF; Fig.~\ref{fig:T4-cum}) the windows contribute 0.23 (0.3--0.5~eV), 2.55 (0.5--1), 5.0 (1--2),
+4.7 (2--3), 4.5 (3--5), 1.04 (5--10) and 0.21 (10--20~eV). The window sums are 2\% below the total because grid intervals that straddle a window edge are dropped. About 90\% of
+$\kappa^{xx}_{\rm bg}-1$ comes from 0.5--5~eV, and 14\% from the near-edge window 0.5--1~eV. That window is the one most exposed to SOC, scissor and sampling errors. Along $z$ the 3--5~eV window
+dominates (37\%), and the spectrum above 5~eV contributes 18\%, so $\kappa^{zz}$ is less sensitive to near-edge errors. Relative to the relaxed $8^3$ run, the $4^3$ grid
+loses 5.4 units of $\kappa^{xx}$ in the 0.5--2~eV range alone.
+
+\subsubsection{\texorpdfstring{$k$}{k}-point convergence}\label{sec:T4-kconv}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{T4_kconv}
+\caption{$\kappa_{\rm bg}(0.3~\text{eV})$ versus the $k$ grid $N$ ($N^3$, $\Gamma$-centred). Filled/solid: LF; open/dashed: NLF.
+Orange squares: relaxed structure, point integration; blue circles: experimental structure, point integration. Tetrahedron runs
+(experimental structure, $6^3$ and $8^3$) are added automatically by the script once their JSON files exist; they were still
+running when this report was compiled. The $12^3$ point run was abandoned. Source: \texttt{kappa\_<run>.json}; script:
+\texttt{src/analysis/fig\_T4\_kconv.py}.}
+\label{fig:T4-kconv}
+\end{figure}
+With only two grids, the convergence of $\kappa^{xx}$ \emph{cannot be established}. Going from $4^3$ to $8^3$ changed $\kappa^{xx}$ from
+13.45 to 18.80 ($+40\%$) at the relaxed structure. $\kappa^{zz}$ changed by $-4\%$, but that change is contaminated by the $\Gamma$
+artefact. The $12^3$ point-integration run at the experimental structure was abandoned. At $12^3$ the fixed-density step alone was
+projected at $\approx5$~h on 4 cores (the $8^3$ step took 1.7~h for 14 iterations, and the cost scales with the number of irreducible
+$k$ points). By the $\eta$ argument of Sec.~\ref{sec:T4-tetra}, even $12^3$ would leave $\delta E\gg\eta$. The tetrahedron method
+removes the broadening limitation and was launched instead (experimental structure, $6^3$ then $8^3$). If the $6^3$ and $8^3$
+tetrahedron values agree to within a few per cent with each other and with the $8^3$ point value, the present numbers stand. A rise
+similar to $4^3\to8^3$ would mean $\kappa^{xx}$ is still underestimated.
+
+\subsubsection{Relaxed vs experimental structure}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{T4_struct}
+\caption{Structure sensitivity at $8^3$. Left: $\kappa_{\rm bg}(0.3~\text{eV})$ for each direction and local-field setting; blue:
+experimental internal coordinates (COD 1008468), orange: PBE-relaxed coordinates (same lattice). Right: difference of the LF
+spectra, $\varepsilon_2^{\rm expt}-\varepsilon_2^{\rm relaxed}$ (solid $x$, dashed $z$) versus $\hbar\omega$ (eV). Data:
+\texttt{eps\_r2scan\_expt\_k8\_*.csv}, \texttt{eps\_r2scan\_k8\_*.csv}; script: \texttt{src/analysis/fig\_T4\_struct.py}.}
+\label{fig:T4-struct}
+\end{figure}
+The As position differs by 0.03~\AA\ between the two structures. This changes $\kappa^{xx}$ by $+4\%$ (expt.\ larger) and
+$\kappa^{zz}$ by $-3\%$. Most of the $z$ change is the leak of Eq.~\eqref{eq:T4-leak}. The spectral differences (Fig.~\ref{fig:T4-struct},
+right) oscillate around zero. They come from peaks shifting by tens of meV, and their net effect on the integral is small. The
+experimental structure is preferred because it matches the measured crystal and has no $\Gamma$ artefact.
+
+\subsubsection{Scissor sensitivity}\label{sec:T4-scissor}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{T4_scissor}
+\caption{$\kappa_{\rm bg}(0.3~\text{eV})$ (LF, experimental structure, $8^3$) versus a rigid shift $\Delta$ (eV) of all transition
+energies, $\varepsilon_2(\omega)\to\varepsilon_2(\omega-\Delta)$. Blue with markers: exact shift of the stored spectrum; orange: first
+order, Eq.~\eqref{eq:T4-scissor}. Solid: $x$; dashed: $z$. Script: \texttt{src/analysis/fig\_T4\_scissor.py}.}
+\label{fig:T4-scissor}
+\end{figure}
+The integrals in Eq.~\eqref{eq:T4-scissor} give $\ud\kappa^{xx}_{\rm bg}/\ud\Delta=-11.2$~eV$^{-1}$ and
+$\ud\kappa^{zz}_{\rm bg}/\ud\Delta=-5.4$~eV$^{-1}$ (LF). The exact shift gives $-0.97$ ($x$) and $-0.42$ ($z$) for $\Delta=+0.1$~eV.
+That is about 5\% and 4\%. The sensitivity is this large because the relevant transitions start at 0.55~eV, less than twice
+$\omega_c$. The argument ``transitions above $\omega_c$ lie far above the gap error''
+holds for the 40~meV band-edge error itself. It does \emph{not} hold if r$^2$SCAN misplaces the 0.6--1~eV transitions by a similar
+fraction as it misplaces gaps in ordinary semiconductors, i.e.\ by 0.1--0.3~eV. That would lower $\kappa^{xx}$ by 1--3. The true $\Delta$
+is unknown here; a hybrid-functional (HSE06) or $GW$ spot check of the 0.6~eV transition energies would fix it. GPAW supports the
+shift directly (\texttt{eshift}).
+
+% =====================================================================
+\subsection{Validation}\label{sec:T4-validation}
+\begin{table}[H]
+\centering\small
+\caption{Validation checks. ``Expected'' gives the criterion and its basis; all numbers are for the experimental structure, $8^3$,
+LF, $\hbar\omega_c=0.3$~eV unless stated.}\label{tab:T4-validation}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{5.0cm}c@{}}
+\toprule
+Check & Expected & Obtained & Pass \\
+\midrule
+Plateau flatness & $|\kappa(0.2)-\kappa(0.4)|/\kappa(0.3)\le2\%$; Eq.~\eqref{eq:T4-slope} & $x$: 0.9\%; $z$: 1.5\% (NLF 0.9/1.0\%). Relaxed $8^3$ $z$: 9.1\% ($\Gamma$ leak) & yes (expt.) \\
+Plateau slope vs Eq.~\eqref{eq:T4-slope} & $\delta\kappa\approx\frac{2}{\pi}\frac{\varepsilon_2}{\omega}\delta\omega_c$ & predicted 0.16, direct 0.18 ($x$, 0.2$\to$0.4~eV) & yes \\
+Local-field sign & $\varepsilon_M^{\rm LF}<\varepsilon_M^{\rm NLF}$ (depolarisation, Eq.~\eqref{eq:T4-schur}) & $x$: 19.6 < 21.9 ($-10\%$); $z$: 11.5 < 15.8 ($-27\%$); all 6 runs/directions & yes \\
+Anisotropy & layered crystal: $\kappa^{xx}>\kappa^{zz}$, larger LF reduction along $z$ & $\kappa^{xx}/\kappa^{zz}=1.71$ (LF), 1.38 (NLF); LF effect $z$ 2.7$\times$ $x$ & yes \\
+Kramers--Kronig consistency & $\varepsilon_1(0)$ (GPAW) $=1+\frac{2}{\pi}\int_0^{\omega_{\max}}\varepsilon_2/\omega$ & 19.81 vs 19.78 ($x$), 11.78 vs 11.75 ($z$): $\le0.3\%$ & yes \\
+$f$-sum (partial) & $\int_0^{\infty}\omega\varepsilon_2\,\ud\omega=\frac{\pi}{2}\omega_p^2=762$~eV$^2$ (48~$e^-$, $\hbar\omega_p=22.0$~eV); to 20~eV expect $\approx$ s,p fraction $20/48=0.42$ & 305--317~eV$^2$ = 0.40--0.42 of the full value (all runs, LF and NLF) & yes \\
+High-energy truncation & $\frac{2}{\pi}\int_{20}^{\infty}\varepsilon_2/\omega\lesssim1\%$ ($\varepsilon_2\propto\omega^{-3}$ tail) & 0.007 (NLF) to 0.027 (LF) & yes \\
+$\Gamma$-peak diagnostic & single-$k$ feature scales as $1/N^3$: height ratio $4^3/8^3=8$ & 432/62 = 7.0 (relaxed, $z$) & yes \\
+Leak model, Eq.~\eqref{eq:T4-leak} & reproduces relaxed$-$expt.\ excess in $\kappa^{zz}$ in order of magnitude & 0.6 / 0.25 vs 1.1 / 0.4 ($\omega_c=0.2/0.3$~eV) & yes (factor 2) \\
+$k$-point convergence & $\le5\%$ change on the last refinement & relaxed $x$: $4^3\to8^3$ $+40\%$; $12^3$ abandoned; tetra pending & \textbf{FAIL} (open) \\
+Structure sensitivity & expt.\ vs relaxed within a few \% & $x$: $+4\%$; $z$: $-3\%$ & yes \\
+Scissor robustness & $|\delta\kappa|\lesssim5\%$ for plausible $\Delta$ & $-5\%$ ($x$), $-4\%$ ($z$) per $+0.1$~eV; $\Delta$ unknown & open \\
+Literature comparison & measured or computed $\varepsilon_\infty$ of \ce{SrSn2As2} or close analogues & no verified source in \texttt{docs/} or the bibliography & skipped \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Details of the $f$-sum check.} With $\Omega=136.36$~\AA$^3$ and 48 valence electrons,
+$n=0.352$~\AA$^{-3}=0.0522\,a_0^{-3}$ and $\hbar\omega_p=\hbar\sqrt{4\pi ne^2/m_e}=22.0$~eV. The $f$-sum rule
+$\int_0^\infty\omega\,\varepsilon_2\,\ud\omega=\tfrac{\pi}{2}\omega_p^2$ holds for the head and for $\varepsilon_M$. Only part of this
+weight lies below 20~eV, for two reasons: excitations from the semicore states (Sr $4s^24p^6$, Sn $4d^{10}$; 28 of the 48 electrons)
+lie mostly above 20~eV, and 120 bands truncate the conduction manifold. The fraction found, 0.40--0.42, equals the chemical-valence
+fraction $20/48=0.417$ (Sr $5s^2$, Sn $5s^25p^2$, As $4s^24p^3$). So the s,p valence oscillator strength is essentially complete
+below 20~eV and the semicore weight is absent. The missing semicore polarisability is estimated as one oscillator of strength
+$\omega_{pc}^2=(28/48)\omega_p^2$ at $\hbar\omega_0=25$--40~eV, contributing $\omega_{pc}^2/\omega_0^2=0.2$--0.45 to $\kappa$. This is
+included in the error budget as a one-sided correction.
+
+\paragraph{The abandoned $12^3$ point run.} It was launched twice (relaxed, then experimental structure). The first attempt died
+silently at start-up. The relaunch was stopped in favour of the tetrahedron runs, because its $\approx5$~h cost on 4 cores would not
+have removed the $\delta E\gg\eta$ problem.
+
+\paragraph{Tetrahedron status.} At the time of compilation neither \texttt{kappa\_r2scan\_expt\_}\allowbreak\texttt{k6\_tetra.json} nor the
+\texttt{k8} counterpart existed. The $6^3$ fixed-density step was still iterating (see the log \texttt{eps\_expt\_}\allowbreak\texttt{k6\_tetra.log} in the GPAW work directory \texttt{\textasciitilde/work/}\allowbreak\texttt{SrSn2As2/gpaw}).
+To finish this check, rerun the scripts \texttt{fig\_T4\_kconv.py} and \texttt{fig\_T4\_kappa\_wc.py} in \texttt{src/analysis/}. They pick up the files
+automatically. Then replace the two placeholder rows of Table~\ref{tab:T4-kappa} (marked by the comment \texttt{T4-TETRA-ROWS} in the source). Pass criterion:
+$|\kappa^{\rm tetra}_{8^3}-\kappa^{\rm tetra}_{6^3}|\le5\%$.
+
+% =====================================================================
+\subsection{Error budget}
+\begin{table}[H]
+\centering\small
+\caption{Provisional error budget for $\kappa^{xx}_{\rm bg}=19.6$, $\kappa^{zz}_{\rm bg}=11.5$ (experimental structure, $8^3$, LF,
+$\hbar\omega_c=0.3$~eV). Signs give the direction of the expected correction where known.}\label{tab:T4-budget}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+Source & $\delta\kappa^{xx}$ & $\delta\kappa^{zz}$ & Basis \\
+\midrule
+Choice of $\omega_c$ (0.2--0.4~eV) & $\pm0.1$ & $\pm0.1$ & plateau, Table~\ref{tab:T4-kappa} \\
+$k$ sampling & unknown, likely $>0$ & unknown & $4^3\to8^3$ $+5.4$ ($x$); tetra pending \\
+Transition energies (r$^2$SCAN), $\Delta=0$ to $+0.2$~eV & 0 to $-1.8$ & 0 to $-0.8$ & Fig.~\ref{fig:T4-scissor} \\
+Internal coordinates & $\pm0.8$ & $\pm0.4$ & relaxed vs expt. \\
+Semicore / $\omega>20$~eV & $+0.2$ to $+0.45$ & $+0.2$ to $+0.45$ & one-oscillator estimate \\
+No SOC in the response & $\pm$(1--2), unquantified & $\pm$(0.5--1) & Sec.~\ref{sec:T4-limits} \\
+RPA (no $f_{\rm xc}$, no excitons) & few \% & few \% & Sec.~\ref{sec:T4-limits} \\
+$q$ dependence ($q\le0.1$~\AA$^{-1}$) & $\le-0.3$ & $\le-0.2$ & Eq.~\eqref{eq:T4-penn} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Pending the $k$-convergence check, a fair statement is $\kappa^{xx}_{\rm bg}=19.6^{+2}_{-3}$ and $\kappa^{zz}_{\rm bg}=11.5^{+1}_{-1.5}$
+(judgement, not a statistical interval). The DM reach scales as $\kappa^{1.7}$, so this corresponds to roughly $\pm25\%$ in
+cross-section.
+
+% =====================================================================
+\subsection{Limitations and open items}\label{sec:T4-limits}
+\begin{itemize}[leftmargin=*]
+\item \textbf{No SOC in the response.} GPAW computes $\chi^0$ from scalar-relativistic states, and SOC is added to the bands only
+  non-self-consistently in \texttt{gpaw\_soc.py}. SOC changes the band topology only within $\sim0.2$~eV of the gap. It opens the
+  45~meV gap and inverts the bands at $\Gamma$; without SOC, bands 24/25 are nearly degenerate there (Sec.~\ref{sec:T4-gamma}). All of
+  this lies below $\omega_c$ and is handled by T2. Above $\omega_c$, SOC splits the Sn~$5p$/As~$4p$ manifolds by a few tenths of an eV.
+  By the $f$-sum rule it mainly redistributes oscillator strength around a centroid, so the first-order change in
+  $\int\varepsilon_2/\omega$ largely cancels. The residual is second order, $\sim(\lambda_{\rm SO}/\hbar\bar\omega)^2$, i.e.\ a few per
+  cent for transitions at 1--3~eV. The 0.5--1~eV window (14\% of $\kappa^{xx}$) is the exception and could change by tens of per cent,
+  so the SOC error on $\kappa^{xx}$ may reach 1--2 units. Not yet checked; a noncollinear response calculation (or an IPA
+  \texttt{epsilon.x} PBE vs PBE+SOC comparison of $\int_{\omega_c}\varepsilon_2/\omega$) would quantify it.
+\item \textbf{RPA.} The kernel has no exchange--correlation term ($f_{\rm xc}=0$) and no electron--hole ladder. Adding an adiabatic-LDA
+  $f_{\rm xc}$ to the local fields usually raises $\varepsilon_\infty$ by a few per cent and partly undoes the LF
+  reduction~\cite{HybertsenLouie1987}. Excitonic binding is hydrogenic,
+  $E_b\approx13.6~\text{eV}\,\mu/\kappa^2\approx3$--6~meV for $\mu\approx0.05$--$0.1\,m_e$, $\kappa\approx15$. That is far below the
+  0.5--5~eV transitions that make up $\kappa_{\rm bg}$, so the ladder correction to $\kappa_{\rm bg}$ is expected to be small. In
+  DFT-RPA, self-energy (blue shift) and excitonic (red shift) corrections partly cancel in $\varepsilon_\infty$~\cite{OnidaReiningRubio2002}.
+  The net effect is folded into the scissor uncertainty.
+\item \textbf{r$^2$SCAN band energies.} See Sec.~\ref{sec:T4-scissor}: this is the largest quantified systematic ($-5\%$ per
+  $+0.1$~eV for $x$).
+\item \textbf{Optical limit only.} $\kappa_{\rm bg}$ is computed at $q\to0$, while DM scattering probes $q\sim m_\chi v\sim
+  0.005$--$0.5$~\AA$^{-1}$ (keV--MeV DM); the $k\cdot p$ part uses $q\le\Lambda=0.1$~\AA$^{-1}$. A Penn-type
+  model~\cite{Penn1962} estimates the $q$ dependence of the background:
+  \begin{equation}\label{eq:T4-penn}
+  \kappa_{\rm bg}(q)\simeq1+\frac{\kappa_{\rm bg}(0)-1}{\left[1+\frac{E_F}{E_P}\left(\frac{q}{k_F}\right)^2\right]^2},\qquad
+  E_P=\frac{\hbar\omega_p}{\sqrt{\kappa_{\rm bg}(0)-1}},
+  \end{equation}
+  with $k_F=(3\pi^2n)^{1/3}=2.18$~\AA$^{-1}$ and $E_F=\hbar^2k_F^2/2m_e=18.2$~eV for the 48-electron density. For $x$, $E_P=5.1$~eV, and
+  the reduction of $\kappa_{\rm bg}-1$ is 0.4\% at $q=0.05$, 1.5\% at 0.1 and 6\% at 0.2~\AA$^{-1}$. For $z$ ($E_P=6.8$~eV) it is
+  smaller. A Thomas--Fermi interpolation $\kappa(q)=1+(\kappa_0-1)/[1+(\kappa_0-1)q^2/q_{\rm TF}^2]$ with $q_{\rm TF}=2.29$~\AA$^{-1}$
+  gives 3.4\% at 0.1~\AA$^{-1}$. So the $q$ dependence is negligible ($\le1\%$) for $q\lesssim0.05$~\AA$^{-1}$ and a few per cent at the
+  $k\cdot p$ cutoff. A finite-$q$ GPAW run (\texttt{q\_c}$\neq0$) would replace this model estimate.
+\item \textbf{Free carriers excluded.} Intraband terms are off. At the operating temperature the intrinsic carrier density is
+  negligible for $E_g/k_BT\gtrsim125$ (Sec.~\ref{sec:modelcalc}); extrinsic carriers (Sn vacancies, doping) would add a Drude term not
+  included here.
+\item \textbf{Clamped ions.} Phonon (ionic) screening is not included. This is appropriate for energy transfers above the optical
+  phonons, which have not been computed for \ce{SrSn2As2}.
+\item \textbf{Open items, in order.} (1) Tetrahedron $6^3$/$8^3$ results into Table~\ref{tab:T4-kappa} and Fig.~\ref{fig:T4-kconv}.
+  (2) Scissor/\texttt{eshift} from an HSE06 or $GW$ estimate of the 0.6~eV transition. (3) SOC effect on
+  $\int_{\omega_c}\varepsilon_2/\omega$. (4) Finite-$q$ check at $q=0.1$~\AA$^{-1}$. (5) Consistency check with T2: the $k\cdot p$
+  model's own $\varepsilon_2$ above $\omega_c$ must be removed or negligible.
+\end{itemize}
+
+\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\end{document}
