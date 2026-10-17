@@ -16,6 +16,15 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - k.p (BHZ) reach `s8_srsn2as2_kp_reach.py`: CONVERGED (NK 50/80/110 identical to 2 digits): light 1.2e-41/5.4e-42/1.7e-40 (30k/100k/1M), heavy@1MeV 8.3e-36, kappa_abs 2.3e-16 — 2–5× better than massive Dirac.
 - DM reach (`src/analysis/s7_srsn2as2_dft_reach.py` → `data/calculations/srsn2as2_dft_reach.json`): light 5.3e-41/1.2e-41/3.1e-40 cm²
   (30 keV/100 keV/1 MeV), heavy@1MeV 3.8e-35, κ_abs ~4e-16. 5–25× weaker than old layered model, 4–30× better than ZrTe5.
+- **Methodology review (2026-10-17, after T1–T4):** implementation is validated; problems are priorities/modelling:
+  (1) real crystals are p-type metals (1e21) → intrinsic signal only for p ≲ 1e18 → defect (V_Sn) calc belongs early in the pipeline;
+  (2) numerics converged to ~1 meV but systematics ±30 meV → need CALIBRATION on measured-gap sister compounds (SrCd2Sb2 0.63,
+      SrCd2As2 ~0.2, BaCd2As2 ~0.4 eV; roadmap M2, skipped) + compute ZPR (ZG.x);
+  (3) structure: use expt structure + uncertainty; never relax z with a functional at a lattice it doesn't favour;
+  (4) reach: ELF set to 0 above ω_c=0.3 eV and k·p only for small q → reach for m ≳ 300 keV (esp. heavy mediator) is a LOWER BOUND;
+      need full DFT ELF(q,ω) (GPAW finite-q RPA; EXCEED-DM cross-check) joined at ω_c;
+  (5) get raw data/settings from JHU instead of digitizing; resolve Inzani v_z definition.
+  Proposed order (awaiting user OK): full-range DFT ELF → V_Sn defects/carrier density → functional calibration → ZPR → Wannier/κ polish.
 - **T3 findings (2026-10-17):** JHU "r²SCAN 20–30 meV" band plot (ccd_discovery_summary) has NO SOC (unsplit Γ doublets; matches
   our no-SOC r²SCAN; its 21 meV = k-path spacing at a band crossing). E_g = 39 ± 30 meV (functional ±20, z ±14, ZPR ±15);
   v_∥ = (4.7 ± 0.3)e-4 c (fit-window and x/y dependent). Wannier 6³ fails symmetry/accuracy checks → only for locating edges.
