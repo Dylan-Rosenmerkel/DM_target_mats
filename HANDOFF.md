@@ -7,7 +7,10 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - PBE+SOC: CBM pocket 10.3324 eV at crystal (0.141,0.559,0.142) (DFT descent), VBM ≈10.342 → gap ≈ −10 meV (semimetal).
 - **r²SCAN vs PBE without SOC** (`runs/r2scan/`, `delta_functional.py`): CB − VBM: pocket −58 → +222 meV, L −13 → +266, T +55 → +188.
   ⇒ r²SCAN+SOC pocket ≈ +270 meV: the PBE overlap is a PBE artefact; the gap is set near Γ (needs true r²SCAN+SOC or HSE+SOC).
-- QE cannot do noncollinear meta-GGA. Next: GPAW (r²SCAN + nsc-SOC) near Γ / ring; or HSE06+SOC in QE (expensive).
+- QE cannot do noncollinear meta-GGA → GPAW 26.7 installed (pip; setups generated locally in `~/opt/gpaw-setups`, DTU host blocked).
+  RUNNING in `~/work/SrSn2As2/gpaw`: `dft/SrSn2As2/gpaw_soc.py pbe all` then `r2scan all` (2 MPI, `mpiexec -n 2 gpaw python ...`):
+  8³ SCF → fixed-density bands at key k (kx/kz lines, pocket, L, T, F) → non-self-consistent SOC → `gpaw_<xc>_soc.json`.
+  Validate GPAW PBE+nscSOC against QE PBE+SOC first (ring gap ~100 meV, Γ 189 meV, pocket −10 meV).
 - RUNNING (07:05): `sensitivity.py` in `~/work/SrSn2As2` (NP=4; variants base_k6, latt+1.5, latt−1.0, z_initial; now includes pocket k).
   Then: scf_nosoc/bands_nosoc are optional (bands_soc was stopped on purpose; use Wannier 6³ path).
 

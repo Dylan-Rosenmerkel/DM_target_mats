@@ -25,6 +25,12 @@ if [ ! -x "$BUILD/wannier90/wannier90.x" ]; then
   git clone -q --depth 1 --branch v3.1.0 https://github.com/wannier-developers/wannier90.git "$BUILD/wannier90"
   (cd "$BUILD/wannier90" && cp config/make.inc.gfort make.inc && make -j"$(nproc)" wannier post > make.log 2>&1)
 fi
+# GPAW (r2SCAN + spin-orbit, which QE cannot do). Setups are generated locally (wiki.fysik.dtu.dk is blocked).
+pip install -q gpaw
+if [ ! -f "$BUILD/gpaw-setups/Sn.PBE" ]; then
+  mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As; do gpaw-setup $el -f PBE > gen_$el.log 2>&1; done)
+fi
+echo "export GPAW_SETUP_PATH=$BUILD/gpaw-setups   # run: mpiexec -n N gpaw python script.py"
 date -u > "$BUILD/SETUP_DONE"   # marker: lets a new session see that this script completed
 echo "export QE_BIN=$BUILD/qe/bin   # libxc build: $BUILD/qe_xc/bin"
 echo "Wannier90: $BUILD/wannier90/wannier90.x"
