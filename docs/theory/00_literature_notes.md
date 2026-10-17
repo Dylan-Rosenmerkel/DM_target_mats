@@ -443,6 +443,19 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
   inversion-aware, and costs minutes. Use EXCEED-DM (Chen et al. protocol) as the full-wavefunction cross-check for the final
   candidates, especially for ω ≳ 1 eV where the k·p model does not apply.
 
+
+### F5. Method leads from a quick search (2026-10-17; verify before relying on numbers)
+* **Dielectric-dependent hybrid on r²SCAN ("DD-r²SCANh").** Reported ~7% mean gap error (vs 27% for the PBE-based DD hybrid), good
+  on narrow-gap Ge and InAs where PBE gives a metal (press summary only; paper not yet read). Attractive for us: α = 1/ε∞ ≈ 1/20
+  for SrSn₂As₂ → very little exact exchange, so close to r²SCAN cost; and our calibration shows plain r²SCAN fails on InAs/PbTe ordering.
+* **TB-mBJ** recommended for gaps in a 59-material benchmark (SCM/BAND), HSE06 similar at higher cost; SOC sizable for Cu and heavier.
+  In a 298-material 2D benchmark (arXiv:2105.12167) GLLB-SC and mTASK were closest to G0W0, mBJ close behind (≈ HSE06).
+* **1T′-WTe₂:** only HSE06+SOC opened the gap; the meta-GGA MVS was proposed as a cheap alternative (arXiv:2406.12124).
+* **ML gap corrections** (learned corrections of semilocal gaps, ML exchange functionals at near-semilocal cost; arXiv:2104.14351,
+  2303.00682, 2403.17002): promising for screening, none validated for SOC-driven meV gaps.
+* **→ Next for the calibration set:** add TB09 (queued), then DD-hybrid/HSE06 at key k only (ACE, coarse q) on the cheapest
+  materials, and compare against the measured gaps before applying anything to SrSn₂As₂.
+
 ## Cross-cutting lessons
 
 1. **One response function controls standard DM–electron physics:** the ELF,
