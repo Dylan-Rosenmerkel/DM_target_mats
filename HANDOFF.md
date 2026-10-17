@@ -13,6 +13,7 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
   Earlier κ (relaxed z): 8³ κ_bg,x 18.7 / z 11.6 (LF), x not converged.
 - κ_bg (8³, expt structure, LF): x 19.6, z 11.5 (`runs/kappa/kappa_r2scan_expt_k8.json`); 12³ RUNNING (relaunched 15:11 UTC after a silent death at start; `setsid` now; `gpaw/eps_expt_k12.log`, ~5 h → ~20:00 UTC).
 - v_z from r²SCAN kz line: A_z 1.03 eV·Å → v_z ≈ 5.2e-4 c ≈ v_∥ → nearly ISOTROPIC 3D Dirac (not quasi-2D).
+- k.p (BHZ) reach `s8_srsn2as2_kp_reach.py`: CONVERGED (NK 50/80/110 identical to 2 digits): light 1.2e-41/5.4e-42/1.7e-40 (30k/100k/1M), heavy@1MeV 8.3e-36, kappa_abs 2.3e-16 — 2–5× better than massive Dirac.
 - DM reach (`src/analysis/s7_srsn2as2_dft_reach.py` → `data/calculations/srsn2as2_dft_reach.json`): light 5.3e-41/1.2e-41/3.1e-40 cm²
   (30 keV/100 keV/1 MeV), heavy@1MeV 3.8e-35, κ_abs ~4e-16. 5–25× weaker than old layered model, 4–30× better than ZrTe5.
 - NEXT: (1) BHZ/k·p ELF including the inverted ring (should raise the reach); (2) κ 12³ → update s7; (3) notebooks 07–09;
