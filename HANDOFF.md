@@ -3,25 +3,15 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 08:25 UTC, session 2)
-**HEADLINE (r²SCAN+SOC, GPAW, validated vs QE to 5–7 meV on PBE+SOC):** SrSn2As2 is a narrow-gap INVERTED semiconductor:
-indirect gap 55 ± 2 meV (CBM at the off-L pocket; r²SCAN 3³ cube confirms the minimum location), direct ≈ 69–70 meV on the ring (|k|≈0.03 Å⁻¹), Γ gap 81 meV,
-M = 0.040 eV, A_∥ ≈ 1.0 eV·Å → v_∥ ≈ 5.0e-4 c. PBE+SOC (−10 meV, semimetal) is a PBE artefact.
-Compare: JHU r²SCAN 20–30, Inzani PBE+SOC 57 (indirect), HSE06+SOC 70 meV. Files: `dft/SrSn2As2/runs/gpaw/`.
-**Sensitivity (QE PBE+SOC, `runs/sensitivity/`):** pocket CB−VBM: latt −1% → −53, expt → −8, +1.5% (≈PBE lattice) → +54 meV
-(= Inzani's 57 → discrepancy explained by lattice). Ring direct gap 109/98/87 meV. Pocket ≈ 40–50 meV per 1% strain.
-z_initial (zSn 0.2102, zAs 0.409, unrelaxed guess): Γ gap 111, ring 56, pocket +55 meV → internal z matter as much as the lattice.
-**Experimental z (COD 1008468 now reachable; `dft/SrSn2As2/expt_z.json`, `COD_1008468.cif`):** zSn 0.20845, zAs 0.40760
-(PBE-relaxed: 0.20861, 0.40651 → As 0.03 Å off). RUNNING (12:00 UTC): QE PBE+SOC `sensitivity.py z_expt` (NP=2) and GPAW
-`STRUCT=expt gpaw_soc.py r2scan all` then `pocket` (2 MPI). κ 12³ PAUSED → rerun at the experimental structure afterwards
-(needs `STRUCT`-aware gpaw_eps.py, or point it at gpaw_r2scan_expt.gpw).
-κ (GPAW r²SCAN RPA, LF): 4³ x 13.4 / z ~10.5; 8³ x 18.7 / z 11.6 (x not converged) → 12³ RUNNING on 4 cores (`gpaw/eps_k12.log`).
-- GPAW notes: run `mpiexec -n 2 gpaw python dft/SrSn2As2/gpaw_soc.py <xc> <stage>`; SOC radial potential uses PBE xc for meta-GGA
-  (GPAW limitation; effect ≲1 meV, tested with bands_noxc). Work dir `~/work/SrSn2As2/gpaw` holds gpaw_{pbe,r2scan}.gpw.
-- RUNNING: `sensitivity.py` (QE PBE+SOC; base_k6, latt+1.5, latt−1.0, z_initial; includes pocket k).
-- NEXT: (1) κ: DFPT ε∞ (ph.x, PBE) is unreliable if PBE is semimetallic → compute ε∞ with r²SCAN band gap via scissor, or IPA from
-  Wannier/k·p with r²SCAN parameters; (2) redo DM reach with E_g≈55–70 meV, v_∥≈5e-4 c, v_z from r²SCAN kz line;
-  (3) notebooks 07–09; (4) HSE06+SOC check on HPC if available.
+### Live status (2026-10-17 13:40 UTC, session 2)
+**BEST ESTIMATE (experimental lattice + experimental z from COD 1008468):**
+- r²SCAN+SOC (GPAW): E_g,ind = 39 meV (VB ring k≈0.03 Å⁻¹, CB Γ), direct 45 meV, Γ gap 46, still inverted (M = 0.023 eV),
+  A_∥ = 0.90 eV·Å → v_∥ ≈ 4.6e-4 c, pocket +79 meV (irrelevant). ≈ JHU r²SCAN 20–30 meV.
+- PBE+SOC (QE): E_g,ind 13 meV (pocket), direct 83, Γ 147.
+- Earlier numbers (55 meV r²SCAN, −10 meV PBE) used PBE-relaxed z(As) — superseded. Strain: pocket ~45 meV per 1%.
+- RUNNING: κ at the experimental structure (GPAW r²SCAN RPA, 4 MPI): K = 8 then 12 (`gpaw/eps_expt_k*.log`).
+  Earlier κ (relaxed z): 8³ κ_bg,x 18.7 / z 11.6 (LF), x not converged.
+- NEXT: κ converged → DM reach with E_g ≈ 40 meV, v_∥ ≈ 4.6e-4 c, v_z from kz line, κ_bg; notebooks 07–09; LaTeX §07 update.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.

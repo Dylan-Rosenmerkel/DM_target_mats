@@ -2,6 +2,30 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- Experimental structure: $\Eg\approx39$~meV (r$^2$SCAN+SOC), close to the JHU value}
+\begin{itemize}[nosep]
+\item Experimental internal coordinates from COD 1008468 (Eisenmann \& Klein 1991; refined in R3m, shifted to R$\bar3$m with Sr at
+  the origin): $z$(Sn) = 0.20845, $z$(As) = 0.40760 (PBE relaxation: 0.20861, 0.40651, i.e.\ As 0.03~\AA\ off).
+  Files: \texttt{dft/SrSn2As2/COD\_1008468.cif}, \texttt{expt\_z.json}.
+\item Results at the experimental lattice \emph{and} positions (meV):
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+ & $\Eg^{\rm ind}$ & $\Eg^{\rm dir,min}$ & gap at $\Gamma$ & CB(pocket)$-$VBM & band edges \\
+\midrule
+PBE+SOC (QE) & 13 & 83 & 147 & 13 & VB ring, CB pocket \\
+r$^2$SCAN+SOC (GPAW) & \textbf{39} & \textbf{45} & 46 & 79 & VB ring ($k\approx0.03$), CB $\Gamma$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\item r$^2$SCAN+SOC: still inverted but barely ($M=0.023$~eV), $A_\parallel=0.90$~eV\,\AA\ $\Rightarrow v_\parallel\approx4.6\times10^{-4}c$.
+  This is close to the JHU r$^2$SCAN value (20--30~meV); the remaining $\sim$10~meV is within the expected spread from
+  non-self-consistent SOC, PAW setups and the lattice (the gap moves $\sim$40~meV per 1\% strain).
+\item \textbf{Best current estimate for SrSn$_2$As$_2$: $\Eg\approx40$~meV (indirect), 45~meV direct, $v_\parallel\approx4.6\times10^{-4}c$},
+  with $\pm$15~meV from structure/functional. Lesson: at a band inversion the experimental structure is essential; a PBE
+  relaxation of $z$(As) alone changes the gap by tens of meV.
+\end{itemize}
+
 \subsection*{2026-10-17 -- The off-L pocket is strain-tunable: $\sim$50~meV per 1\% lattice change}
 \begin{itemize}[nosep]
 \item QE PBE+SOC, $6^3$ SCF, same internal coordinates, lattice scaled isotropically (\texttt{sensitivity.py}):

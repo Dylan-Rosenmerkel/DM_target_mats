@@ -14,12 +14,14 @@ import sys, json, numpy as np
 from gpaw import GPAW
 from gpaw.mpi import world
 
+import os
 K = int(sys.argv[1]); stages = sys.argv[2:] or ['gs', 'eps']
-tag = f'r2scan_k{K}'
+STRUCT = os.environ.get('STRUCT', 'relaxed'); SFX = '' if STRUCT == 'relaxed' else '_' + STRUCT
+tag = f'r2scan{SFX}_k{K}'
 
 
 def gs():
-    calc = GPAW('gpaw_r2scan.gpw').fixed_density(kpts={'size': (K, K, K), 'gamma': True}, nbands=140,
+    calc = GPAW(f'gpaw_r2scan{SFX}.gpw').fixed_density(kpts={'size': (K, K, K), 'gamma': True}, nbands=140,
                                                  convergence={'bands': 120}, txt=f'gs_{tag}.txt')
     calc.write(f'gs_{tag}.gpw', mode='all')
 
