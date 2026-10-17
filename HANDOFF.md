@@ -3,14 +3,10 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (auto-updated 2026-10-16 23:54 UTC)
-- pw.x/ph.x processes running: 4/0
-- pipeline.log: running scf_soc;running fine_soc;running bands_soc;
-- dielectric.log: 
-- latest output: `bands_soc.out` — SCF iterations: 0, last energy:  Ry
-- finished outputs: conv_e60.out conv_k6_e110.out conv_k6_e50.out conv_k6_e70.out conv_k6_e90.out fine_soc.out scf_soc.out 
-- run directory (ephemeral): `/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dft`
-<!-- AUTO-STATUS:END -->
+### Live status (2026-10-17 ~00:45 UTC, session 2)
+- QE 7.3.1 rebuilt in `~/opt/qe` (incl. pw2wannier90.x); `setup_env.sh` now also builds qe_xc + Wannier90 3.1 and writes `~/opt/SETUP_DONE`.
+- RUNNING: `dft/SrSn2As2/run_wannier_chain.sh` in `~/work/SrSn2As2`: scf_soc → Wannier 4³ (validate vs fine_soc, whole-BZ gap) → Wannier 6³ → bands_soc → sensitivity → no-SOC. Logs: wannier_k4.log, wannier_k6.log, pipeline.log. Results: `srsn2as2_k{4,6}_analysis.json` (copy to `dft/SrSn2As2/runs/`).
+- Network: Materials Project, pseudo-dojo, arXiv reachable; COD still not. MP_API_KEY not yet in env (new session should have it).
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
