@@ -5,13 +5,12 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 <!-- AUTO-STATUS:BEGIN -->
 ### Live status (2026-10-17 08:25 UTC, session 2)
 **HEADLINE (r²SCAN+SOC, GPAW, validated vs QE to 5–7 meV on PBE+SOC):** SrSn2As2 is a narrow-gap INVERTED semiconductor:
-indirect gap ≈ 55 meV (CBM at the off-L pocket, upper bound), direct ≈ 69–70 meV on the ring (|k|≈0.03 Å⁻¹), Γ gap 81 meV,
+indirect gap 55 ± 2 meV (CBM at the off-L pocket; r²SCAN 3³ cube confirms the minimum location), direct ≈ 69–70 meV on the ring (|k|≈0.03 Å⁻¹), Γ gap 81 meV,
 M = 0.040 eV, A_∥ ≈ 1.0 eV·Å → v_∥ ≈ 5.0e-4 c. PBE+SOC (−10 meV, semimetal) is a PBE artefact.
 Compare: JHU r²SCAN 20–30, Inzani PBE+SOC 57 (indirect), HSE06+SOC 70 meV. Files: `dft/SrSn2As2/runs/gpaw/`.
 - GPAW notes: run `mpiexec -n 2 gpaw python dft/SrSn2As2/gpaw_soc.py <xc> <stage>`; SOC radial potential uses PBE xc for meta-GGA
   (GPAW limitation; effect ≲1 meV, tested with bands_noxc). Work dir `~/work/SrSn2As2/gpaw` holds gpaw_{pbe,r2scan}.gpw.
-- RUNNING: `gpaw_soc.py r2scan pocket` (3³ cube ±0.02 around the pocket → is the r²SCAN CBM lower than +55 meV?);
-  `sensitivity.py` (QE PBE+SOC; base_k6, latt+1.5, latt−1.0, z_initial; includes pocket k).
+- RUNNING: `sensitivity.py` (QE PBE+SOC; base_k6, latt+1.5, latt−1.0, z_initial; includes pocket k).
 - NEXT: (1) κ: DFPT ε∞ (ph.x, PBE) is unreliable if PBE is semimetallic → compute ε∞ with r²SCAN band gap via scissor, or IPA from
   Wannier/k·p with r²SCAN parameters; (2) redo DM reach with E_g≈55–70 meV, v_∥≈5e-4 c, v_z from r²SCAN kz line;
   (3) notebooks 07–09; (4) HSE06+SOC check on HPC if available.
