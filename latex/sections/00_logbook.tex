@@ -2,6 +2,24 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- First-principles $\kappa$ and DM reach of SrSn$_2$As$_2$}
+\begin{itemize}[nosep]
+\item Background $\kappa$ (GPAW r$^2$SCAN RPA with local fields, experimental structure, $8^3$; $\kappa_{\rm bg}(\omega_c)$ flat for
+  $\omega_c=0.2$--0.4~eV): $\kappa_\parallel=19.6$, $\kappa_z=11.5$ (without local fields 21.9, 15.8). At the relaxed structure
+  $4^3\to8^3$ changed $\kappa_\parallel$ from 13.4 to 18.7, so a $12^3$ check is running.
+\item Out-of-plane velocity from the r$^2$SCAN+SOC $k_z$ line: $A_z=1.03$~eV\,\AA\ $\Rightarrow v_z\approx5.2\times10^{-4}c\approx v_\parallel$.
+  \textbf{SrSn$_2$As$_2$ is an almost isotropic 3D massive Dirac system near $\Gamma$}, not quasi-2D ($v_z=2\times10^{-6}c$ in Inzani).
+\item Reach (anisotropic 3D Dirac model, $2\Delta=45$~meV, $g=2$, $\Lambda=0.1$~\AA$^{-1}$, $\rho=5.78$~g/cm$^3$, 1~kg\,yr, 3 events),
+  \texttt{src/analysis/s7\_srsn2as2\_dft\_reach.py}: $\bar\sigma_e$(light) = $5.3\times10^{-41}$ (30~keV), $1.2\times10^{-41}$ (100~keV),
+  $3.1\times10^{-40}$~cm$^2$ (1~MeV); heavy mediator at 1~MeV $3.8\times10^{-35}$~cm$^2$; dark-photon absorption
+  $\kappa\approx4\times10^{-16}$ just above the gap. A 30~meV gap improves the 30~keV point to $1\times10^{-41}$.
+\item Versus the earlier layered model ($v_z\to0$, $\kappa=25$ assumed): $\sim$5--25$\times$ weaker (light), $\sim10^3\times$ weaker
+  (heavy). Versus ZrTe$_5$: still 4--30$\times$ better. Doubling $\Lambda$-range (0.15~\AA$^{-1}$) changes light-mediator results by
+  $\lesssim$40\%.
+\item Caveat: the massive-Dirac model ignores the inverted ring (Mexican-hat valence band). Its near-1D density of states raises
+  the response just above the gap, so this reach is conservative. Next: ELF from the BHZ/k$\cdot$p (or Wannier) model.
+\end{itemize}
+
 \subsection*{2026-10-17 -- Experimental structure: $\Eg\approx39$~meV (r$^2$SCAN+SOC), close to the JHU value}
 \begin{itemize}[nosep]
 \item Experimental internal coordinates from COD 1008468 (Eisenmann \& Klein 1991; refined in R3m, shifted to R$\bar3$m with Sr at

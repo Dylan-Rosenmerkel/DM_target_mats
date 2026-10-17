@@ -91,7 +91,13 @@ m_χ ∈ {10 keV, 100 keV, 1 MeV} × {light, heavy}; ρ_T = 6 g/cc, g = 2, Λ = 
 * Caveat: points with 2Λv_F < E_g are artifacts of the linear-cutoff model (no states)
   and appear as gaps in the curves.
 
-### 3.4 Candidate materials (`s4_candidates.py`, `s6_layered.py`, `figures/reach_*.png`)
+### 3.4 Candidate materials (`s4_candidates.py`, `s6_layered.py`, `s7_srsn2as2_dft_reach.py`, `figures/reach_*.png`)
+
+> **Update 2026-10-17 (DFT):** first-principles SrSn₂As₂ is a nearly *isotropic* 3D Dirac system near Γ
+> (v_z ≈ v_∥ ≈ 5×10⁻⁴ c, not 2×10⁻⁶ c), with background κ ≈ 20 (in-plane) / 12 (out of plane). The "layered"
+> rows below assumed v_z → 0 and over-estimate the reach by ~5–25× (light mediator) and ~10³× (heavy, 1 MeV). The
+> DFT row is still 4–30× better than ZrTe₅. The Dirac model ignores the inverted ring (a Mexican-hat valence band,
+> whose near-1D density of states should *raise* the response just above the gap): next step is a BHZ/k·p ELF.
 
 σ̄_e reach in cm² for 1 kg-yr and 3 events. "light" is the ultralight dark-photon
 mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach just above the gap.
@@ -102,6 +108,8 @@ mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach just above the
 | BNQ-TTF (2Δ = 10 meV*) | 2.3e-43 | 1.5e-42 | 1.6e-40 | 1.6e-34 | 2e-16 |
 | **SrSn₂As₂ layered, 25 meV*, κ = 25*** | 1.9e-42 | 2.1e-42 | 3.5e-41 | 5.9e-38 | 5e-16 |
 | SrSn₂As₂ layered, 25 meV*, κ = 10* | 1.2e-42 | 1.1e-42 | 1.2e-41 | 1.4e-38 | 4e-16 |
+| **SrSn₂As₂ DFT (r²SCAN+SOC, expt. structure): 3D Dirac, 2Δ = 45 meV, v = (4.6, 4.6, 5.2)e-4, κ_bg = (19.6, 19.6, 11.5)** | 5.3e-41 | 1.2e-41 | 3.1e-40 | 3.8e-35 | 4e-16 |
+| SrSn₂As₂ DFT parameters, gap 30 meV (JHU) | 9.9e-42 | 7.9e-42 | 2.5e-40 | 3.1e-35 | 4e-16 |
 | **SrSn₂As₂ layered, 70 meV (HSE06), κ = 25*** | 3.9e-40 | 7.9e-42 | 5.1e-41 | 7.4e-38 | 3e-16 |
 | BaSn₂As₂ layered, 112 meV, κ = 25* | — | 3.0e-41 | 7.8e-41 | 1.0e-37 | 3e-16 |
 | SrSn₂P₂ layered, 198 meV, κ = 20* | — | 4.4e-40 | 7.8e-41 | 6.0e-38 | 2e-16 |

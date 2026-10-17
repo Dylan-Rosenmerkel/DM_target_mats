@@ -11,7 +11,12 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - Earlier numbers (55 meV r²SCAN, −10 meV PBE) used PBE-relaxed z(As) — superseded. Strain: pocket ~45 meV per 1%.
 - RUNNING: κ at the experimental structure (GPAW r²SCAN RPA, 4 MPI): K = 8 then 12 (`gpaw/eps_expt_k*.log`).
   Earlier κ (relaxed z): 8³ κ_bg,x 18.7 / z 11.6 (LF), x not converged.
-- NEXT: κ converged → DM reach with E_g ≈ 40 meV, v_∥ ≈ 4.6e-4 c, v_z from kz line, κ_bg; notebooks 07–09; LaTeX §07 update.
+- κ_bg (8³, expt structure, LF): x 19.6, z 11.5 (`runs/kappa/kappa_r2scan_expt_k8.json`); 12³ RUNNING (`gpaw/eps_expt_k12.log`, ~5 h).
+- v_z from r²SCAN kz line: A_z 1.03 eV·Å → v_z ≈ 5.2e-4 c ≈ v_∥ → nearly ISOTROPIC 3D Dirac (not quasi-2D).
+- DM reach (`src/analysis/s7_srsn2as2_dft_reach.py` → `data/calculations/srsn2as2_dft_reach.json`): light 5.3e-41/1.2e-41/3.1e-40 cm²
+  (30 keV/100 keV/1 MeV), heavy@1MeV 3.8e-35, κ_abs ~4e-16. 5–25× weaker than old layered model, 4–30× better than ZrTe5.
+- NEXT: (1) BHZ/k·p ELF including the inverted ring (should raise the reach); (2) κ 12³ → update s7; (3) notebooks 07–09;
+  (4) LaTeX §07 rewrite with final numbers; (5) docs/theory updates.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
