@@ -145,7 +145,7 @@ def gibson():
     k, xpath, ticks = kpath(GIBSON); xt = [p for p, _ in ticks]
     fx = xmap(pxl, xt)
     mask = dark.copy()
-    mask[555:630, 400:690] = False                        # 'SrSn2As2' label
+    mask[545:640, 400:690] = False                        # 'SrSn2As2' label
     for yy in (ytop, yef, ybot):
         mask[int(yy) - 3:int(yy) + 4, :] = False
     cols = [x for x in range(340, 1331) if min(abs(x - p) for p in pxl) > 4]

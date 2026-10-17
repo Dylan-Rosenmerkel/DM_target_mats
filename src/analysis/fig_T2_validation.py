@@ -44,6 +44,14 @@ eL = D.lindhard(0.3 * kF, wq, n, eta=1e-4)
 dm = np.max(np.abs(D.mermin(0.3 * kF, wq, n, 1e-4) - eL)) / np.max(np.abs(eL))
 row('Mermin -> Lindhard for gamma -> 0 (1e-4 eV), q = 0.3 k_F', 'max|diff| / max|eps| < 1e-3', f'{dm:.1e}', dm < 1e-3)
 
+wll = np.linspace(1e-3, 120, 600001); lam = 5.0
+ll = np.trapezoid(wll * D.levine_louie_im(0.3 * kF, wll, n, lam), wll) / (np.pi * wp**2 / 2)
+row('Levine-Louie (gap 5 eV) keeps the f-sum: int w Im eps dw / (pi wp^2/2), q = 0.3 k_F', '1', f'{ll:.5f}', abs(ll - 1) < 2e-3)
+Dl, dl = 0.01, 9 * C.Angstrom
+st_l = 4 * np.pi * C.alpha / dl * 2 / (16 * np.pi) * D._layered_G(np.array([-1e-12]), 2 * Dl, 1e4).real[0]
+row('layered Dirac static limit delta eps_par vs alpha g/(3 d Delta) (Delta = 10 meV, d = 9 A, g = 2)',
+    f'{C.alpha * 2 / (3 * dl * Dl):.4f}', f'{st_l:.4f}', abs(st_l / (C.alpha * 2 / (3 * dl * Dl)) - 1) < 1e-3)
+
 # ---------------- gapped Dirac ----------------
 M, A = SRSN['M'], SRSN['A_par']; v = A / HBARC
 s = np.linspace(4 * M**2 * 1.0001, 0.3**2, 3000)
@@ -75,6 +83,16 @@ for qq in [0.0, 0.02, 0.028]:
     lo = w < Eind - 5 * 0.003
     row(f'no absorption below E_g,ind - 5 sigma ({1e3 * (Eind - 0.015):.1f} meV), SrSn2As2, q = {max(qq, 1e-3)}/A',
         'max Im eps(below)/max Im eps < 1e-5', f'{im[lo].max() / im.max():.1e}', im[lo].max() / im.max() < 1e-5)
+# matrix-element identity  sum_{c,v} |<c,k+q|v,k>|^2 = 1 - hhat(k+q).hhat(k)   (projector trace)
+kr = k[::97]; qv0 = np.array([0.03, 0.01, -0.02])
+_, U1 = mk.bands(kr); _, U2 = mk.bands(kr + qv0)
+sm = (np.abs(np.einsum('nia,nib->nab', U2.conj(), U1)) ** 2)[:, 2:, :2].sum(axis=(1, 2))
+def hhat(kk_, p=SRSN):
+    kp2 = kk_[:, 0]**2 + kk_[:, 1]**2
+    h = np.stack([p['M'] - p['B_par'] * kp2 - p['B_z'] * kk_[:, 2]**2, p['A_par'] * kk_[:, 0], p['A_par'] * kk_[:, 1], p['A_z'] * kk_[:, 2]], -1)
+    return h / np.linalg.norm(h, axis=1)[:, None]
+dme = np.max(np.abs(sm - (1 - np.sum(hhat(kr + qv0) * hhat(kr), 1))))
+row('sum over Kramers pairs |<c,k+q|v,k>|^2 = 1 - hhat(k+q).hhat(k)', '< 1e-10', f'{dme:.1e}', dme < 1e-10)
 # first-moment (partial f-sum) normalisation: int w Im eps dw  vs  direct sum over transitions
 qv = np.array([0.02, 0, 0]); wl = np.linspace(0.0005, 3.0, 6000)
 im = K.im_eps(mk, qv, wl, k, dV, 0.003)
