@@ -35,17 +35,19 @@ def nscf_eigs(out):
 
 
 def choose_windows(e, efermi, nw):
-    """Pick disentanglement windows that are valid at every k: >= nw bands inside the outer window and
-    <= nw bands inside the frozen window. e: (nk, nbnd) absolute eigenvalues (all bands, incl. excluded)."""
+    """Disentanglement windows valid at every k. e: (nk, nbnd) absolute eigenvalues (all bands, incl. excluded).
+    Outer and frozen windows both start just below the lowest non-excluded band, so the whole valence manifold
+    is frozen (reproduced exactly); the frozen top is E_F+1 eV, lowered until <= nw-2 bands are frozen at every k;
+    the outer top is raised until >= nw+4 bands are inside at every k."""
     e = e[:, NEXCL:]
-    win = [efermi - 6.0, efermi + 8.0]
-    while (np.sum((e >= win[0]) & (e <= win[1]), axis=1).min() < nw + 2) and win[0] > e.min():
-        win[0] -= 0.5
-    froz = [efermi - 1.0, efermi + 1.0]
+    bot = e.min() - 0.1
+    froz = [bot, efermi + 1.0]
     while np.sum((e >= froz[0]) & (e <= froz[1]), axis=1).max() > nw - 2:
-        froz = [froz[0] + 0.1, froz[1] - 0.1]
-    win[1] = min(win[1], e[:, -1].min() - 0.01)   # outer window must not cut above the highest computed band
-    return win, froz
+        froz[1] -= 0.05
+    top = efermi + 4.0
+    while np.sum((e >= bot) & (e <= top), axis=1).min() < nw + 4 and top < e[:, -1].min() - 0.01:
+        top += 0.25
+    return [bot, min(top, e[:, -1].min() - 0.01)], froz
 
 
 def main():
@@ -72,9 +74,9 @@ def main():
         e = nscf_eigs(f'nscf_{pre}.out')
         win, froz = choose_windows(e, efermi, nw)
         print('windows: outer', win, 'frozen', froz, flush=True)
-        extra = f"exclude_bands = 1-{NEXCL}\nguiding_centres = .true.\nconv_window = 3\nconv_tol = 1e-8\n"
+        extra = f"exclude_bands = 1-{NEXCL}\nguiding_centres = .true.\nconv_window = 3\nconv_tol = 1e-8\ndis_conv_tol = 1e-9\n"
         open(seed + '.win', 'w').write(W.win_file(at, setup['projections'], grid, nw, NBND - NEXCL, dis_win=win,
-                                                  dis_froz=froz, spinors=True, num_iter=300, extra=extra))
+                                                  dis_froz=froz, spinors=True, num_iter=300, dis_num_iter=3000, extra=extra))
         sh(f"{W90}/wannier90.x -pp {seed}")
         open(f'pw2wan_{seed}.in', 'w').write(W.pw2wannier90_input(pre, seed))
         sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw2wannier90.x -in pw2wan_{seed}.in > pw2wan_{seed}.out 2>&1")
@@ -86,7 +88,7 @@ def main():
 
 def analyse(seed, at, efermi):
     tb = W.WannierTB.from_hr_dat(seed + '_hr.dat', cell=at.get_cell()[:])
-    nocc_w = int(np.sum(tb.eig([0, 0, 0])[0] < efermi))       # occupied Wannier bands (Gamma is gapped)
+    nocc_w = NOCC - NEXCL                 # whole valence manifold above the semicore is in the Wannier subspace
     res = {'seed': seed, 'num_wann': tb.nw, 'nocc_wannier': nocc_w, 'nR': len(tb.R)}
     # 1) validation against direct DFT fine lines through Gamma (147 k-points, runs/fine_soc.out)
     ref = os.path.join(REPO, 'dft', 'SrSn2As2', 'runs', 'fine_soc.out')

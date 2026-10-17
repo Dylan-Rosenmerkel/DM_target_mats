@@ -29,7 +29,7 @@ def uniform_kgrid(n1, n2, n3):
 
 
 def win_file(atoms, projections, mp_grid, num_wann, num_bands, dis_win=None, dis_froz=None,
-             spinors=True, kpath=None, num_iter=200, extra=""):
+             spinors=True, kpath=None, num_iter=200, dis_num_iter=500, extra=""):
     """Write a Wannier90 .win file.
 
     projections : list of strings in Wannier90 syntax, e.g. ['Sn:s;p', 'As:p'].
@@ -41,7 +41,7 @@ def win_file(atoms, projections, mp_grid, num_wann, num_bands, dis_win=None, dis
     L = [f"num_wann = {num_wann}", f"num_bands = {num_bands}", f"num_iter = {num_iter}",
          "spinors = .true." if spinors else "", "write_hr = .true.", "bands_plot = .true." if kpath else ""]
     if dis_win:
-        L += [f"dis_win_min = {dis_win[0]:.4f}", f"dis_win_max = {dis_win[1]:.4f}", "dis_num_iter = 500"]
+        L += [f"dis_win_min = {dis_win[0]:.4f}", f"dis_win_max = {dis_win[1]:.4f}", f"dis_num_iter = {dis_num_iter}"]
     if dis_froz:
         L += [f"dis_froz_min = {dis_froz[0]:.4f}", f"dis_froz_max = {dis_froz[1]:.4f}"]
     L += ["", "begin unit_cell_cart", "ang"] + ["  %.10f %.10f %.10f" % tuple(v) for v in cell] + ["end unit_cell_cart"]
@@ -70,13 +70,16 @@ def count_wann(atoms, proj_orbitals, spinors=True):
 
 
 def srsn2as2_setup(atoms, efermi, mp_grid=(6, 6, 6)):
-    """Suggested Wannierization for SrSn2As2: Sn s,p + As p spinor projections capture the Sn-As bilayer bands
-    around the inverted gap; Sr is ionic (Sr2+) and left out. num_wann = (2*(1+3) + 2*3)*2 = 28."""
-    proj = {'Sn': ['s', 'p'], 'As': ['p']}
+    """Wannierization for SrSn2As2: Sn s,p + As s,p spinor projections = the whole Sn-As valence manifold
+    (26 spinor bands above the semicore) plus 6 conduction bands. Sr is ionic (Sr2+) and left out.
+    num_wann = (2*(1+3) + 2*(1+3))*2 = 32. Lesson from the first try: a window that cuts through the
+    bonding manifold (E_F-6 eV, 28 WFs without As s) does not converge; freeze the full valence instead.
+    The frozen window here is only a default; wannier_run.choose_windows sets it from the actual eigenvalues."""
+    proj = {'Sn': ['s', 'p'], 'As': ['s', 'p']}
     nw = count_wann(atoms, proj, spinors=True)
-    return dict(projections=['Sn:s;p', 'As:p'], num_wann=nw,
-                dis_froz=(efermi - 1.0, efermi + 1.0),     # reproduce bands exactly within +-1 eV of E_F
-                dis_win=(efermi - 6.0, efermi + 8.0), mp_grid=mp_grid)
+    return dict(projections=['Sn:s;p', 'As:s;p'], num_wann=nw,
+                dis_froz=(efermi - 12.0, efermi + 1.0),    # all valence above the semicore + 1 eV of conduction
+                dis_win=(efermi - 12.0, efermi + 8.0), mp_grid=mp_grid)
 
 
 # ----------------------------------------------------------------------------------------------------------
