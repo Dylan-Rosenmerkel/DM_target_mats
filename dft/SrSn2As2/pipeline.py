@@ -10,7 +10,7 @@ ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 
 def run(name, text, nk=4, prog='pw.x'):
     open(name + '.in', 'w').write(text)
-    cmd = f"mpirun --allow-run-as-root -np {NP} {QE}/{prog} -nk {nk} -in {name}.in > {name}.out 2>&1"
+    cmd = f"mpirun --allow-run-as-root -np {NP} {QE}/{prog} -nk {min(nk, NP)} -in {name}.in > {name}.out 2>&1"
     print('running', name, flush=True); subprocess.run(cmd, shell=True, check=True, env=ENV)
 
 
