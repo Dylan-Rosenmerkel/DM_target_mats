@@ -16,6 +16,11 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - k.p (BHZ) reach `s8_srsn2as2_kp_reach.py`: CONVERGED (NK 50/80/110 identical to 2 digits): light 1.2e-41/5.4e-42/1.7e-40 (30k/100k/1M), heavy@1MeV 8.3e-36, kappa_abs 2.3e-16 — 2–5× better than massive Dirac.
 - DM reach (`src/analysis/s7_srsn2as2_dft_reach.py` → `data/calculations/srsn2as2_dft_reach.json`): light 5.3e-41/1.2e-41/3.1e-40 cm²
   (30 keV/100 keV/1 MeV), heavy@1MeV 3.8e-35, κ_abs ~4e-16. 5–25× weaker than old layered model, 4–30× better than ZrTe5.
+- **T5 findings (2026-10-17):** k·p reach light 1.16e-41/5.43e-42/1.69e-40 (30k/100k/1M), heavy@1MeV 8.37e-36 (LOWER BOUND, ω_c-limited),
+  κ_abs 2.36e-16; uncertainty ×0.13–15 at 30 keV (gap-dominated). CORRECTION: s8's "k·p beats Dirac at 1 MeV" was a Dirac-cutoff artefact
+  (Dirac Im stops at 0.187 eV < ω_c and its Re double-counts κ_bg); like-for-like, curvature helps near threshold (4.7× at 30 keV) and hurts at
+  high mass. Free carriers (full reach): ≤3% change for p ≤ 1e17 cm⁻³ → target p ≲ 1e17; at 1e21 light 1.5–8× and absorption ~14× weaker.
+  Reach ∝ κ^p with p ≈ 1.2–2 (not κ²). Quick estimate with DFT optical ELF above ω_c: heavy@1MeV improves 1e2–1e4× → full DFT ELF(q,ω) is task #11.
 - **Methodology review (2026-10-17, after T1–T4):** implementation is validated; problems are priorities/modelling:
   (1) real crystals are p-type metals (1e21) → intrinsic signal only for p ≲ 1e18 → defect (V_Sn) calc belongs early in the pipeline;
   (2) numerics converged to ~1 meV but systematics ±30 meV → need CALIBRATION on measured-gap sister compounds (SrCd2Sb2 0.63,

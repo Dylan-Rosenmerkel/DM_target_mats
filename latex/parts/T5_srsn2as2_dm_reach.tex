@@ -3,7 +3,558 @@
 \begin{document}
 \section{Technical report T5: Dark-matter sensitivity of \texorpdfstring{\ce{SrSn2As2}}{SrSn2As2} from first-principles inputs}\label{sec:T5}
 
-%%BODY%%
+\begin{basic}
+\textbf{What this report does.} It takes the first-principles description of SrSn$_2$As$_2$ built in the previous reports
+(band structure: r$^2$SCAN+SOC at the experimental structure, Sec.~\ref{sec:T3}; background screening $\kappa_{\rm bg}$ from
+RPA, Sec.~\ref{sec:T4}) and turns it into the quantity an experiment cares about: the smallest dark-matter--electron cross
+section $\sigmae$ (or kinetic mixing $\kappa$ for dark photons) that one kilogram-year of SrSn$_2$As$_2$ would detect. It is the
+last step of the chain \emph{DFT $\to$ $k\cdot p$ model $\to$ energy-loss function (ELF) $\to$ rate $\to$ reach}. Every
+number comes from a script in the repository, and the report lists the checks a reader can repeat.
+\end{basic}
+
+\subsection{Summary}
+\begin{takeaway}
+\textbf{Headline (k$\cdot$p/BHZ model with r$^2$SCAN+SOC parameters and RPA $\kappa_{\rm bg}$; 1~kg\,yr, 3 events, no background):}
+$\sigmae^{\rm reach}=1.2\times10^{-41}$ (30~keV), $5.4\times10^{-42}$ (100~keV, best near 60--80~keV: $4.5\times10^{-42}$) and
+$1.7\times10^{-40}$~cm$^2$ (1~MeV) for a light mediator; $8.4\times10^{-36}$~cm$^2$ at 1~MeV for a heavy mediator; dark-photon
+absorption $\kappa=2.4\times10^{-16}$ at $m_{A'}=1.5E_g$. Kinematic threshold $m_{\min}=13.6$~keV.
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{Uncertainty} (gap $\pm15$~meV, ZPR $\pm20$~meV, $\kappa_{\rm bg}\pm20\%$, $v\pm10\%$, combined in quadrature): factor
+  $\times0.13$--$15$ at 30~keV (gap-dominated), $\times0.6$--1.7 at 100~keV, $\times0.7$--1.4 at 1~MeV, $\times0.6$--1.7 for heavy
+  1~MeV, $\times0.8$--1.3 for absorption (Table~\ref{tab:T5budget}).
+\item \textbf{Comparisons:} 16--55$\times$ (light) and $\sim$560$\times$ (heavy, 1~MeV) better than ZrTe$_5$. 2.6--6$\times$ (light) and
+  140$\times$ (heavy) \emph{weaker} than the earlier layered literature-parameter model, whose $v_z\to0$ assumption DFT refutes.
+  Equal to the ideal Dirac benchmark at 100~keV.
+\item \textbf{Band shape matters near threshold:} compared with a massive Dirac model with the same $M$, $A$, $\kappa$ and identical
+  numerics, the curvature terms $B$, $D$ (Mexican-hat valence band) improve the reach $4.7\times$ at 30~keV and $2.0\times$ at 100~keV.
+  They cost $1.5\times$ at 1~MeV and $4.8\times$ for the heavy mediator. The earlier \texttt{s8} Dirac comparison overstated the
+  high-mass gain because of a cutoff mismatch (Sec.~\ref{sec:T5valid}).
+\item \textbf{Validation:} 13 of 15 checks pass (Table~\ref{tab:T5valid}). The two FAILs are explained convention or model limits:
+  (i) the analytic Dirac formula with a log cutoff $E_c=\omega_c$ adds $\approx3$ to Re\,$\epsilon$ relative to the KK split; with
+  identical KK treatment, $k\cdot p$($B$=$D$=0) reproduces Dirac to 0.6--7\%. (ii) The heavy-mediator reach changes by $\times2.6$
+  for $\omega_c=0.2$--0.4~eV, because its events pile up at $\omega_c$. Above $\omega_c$ a full DFT ELF is needed.
+\item \textbf{Free carriers:} real crystals are p-type metals ($\sim10^{21}$~cm$^{-3}$). The screened plasma frequency equals the gap
+  at $p\approx5\times10^{18}$~cm$^{-3}$. At $10^{21}$ the light-mediator reach degrades $1.5$--8$\times$ even before considering that a
+  metal cannot be read out as a gapped charge detector. The target is $p\lesssim10^{17}$~cm$^{-3}$ (changes $\le3\%$).
+\end{itemize}
+
+\end{takeaway}
+
+\subsection{Basic picture: what sets the reach}
+\begin{basic}
+A dark-matter (DM) particle of mass $m_\chi$ moving at $v\lesssim v_{\max}=v_E+v_{\rm esc}\approx776$~km/s ($2.59\times10^{-3}c$)
+can give the crystal an energy $\omega$ and a momentum $q$. It creates an electron--hole pair across the gap. Four material
+properties decide how often this happens.
+\begin{enumerate}[nosep]
+\item \textbf{Gap $E_g$ (threshold).} The DM kinetic energy is at most $\tfrac12m_\chi v_{\max}^2$. A pair needs $\omega\ge E_g$,
+  so the lightest detectable DM is $m_{\min}=2E_g/v_{\max}^2$: 13.6~keV for $E_g=45.6$~meV. A smaller gap opens lower masses.
+\item \textbf{Band velocity $v$ (kinematics and strength).} Near a Dirac point a pair with momentum $q$ costs at least $\omega\approx vq$.
+  The DM can only supply $\omega\le qv_{\max}$, so $v<v_{\max}$ is required. SrSn$_2$As$_2$ has $v\approx5\times10^{-4}c$, about
+  five times below $v_{\max}$. A slow band also has a large density of states, so the absorption strength grows as $1/v$.
+\item \textbf{Background screening $\kappa_{\rm bg}$.} The DM couples to electrons through an electric-like potential. All other
+  bands polarise and screen it, so the response that counts is $\ELF=\mathrm{Im}\,\epsilon/|\epsilon|^2\approx
+  \mathrm{Im}\,\epsilon/\kappa^2$. A larger $\kappa$ means a weaker signal.
+\item \textbf{Band inversion.} SrSn$_2$As$_2$ is (barely) inverted. The valence band is a shallow ``Mexican hat'' whose maximum sits
+  on a ring at $k_0=0.028$~\AA$^{-1}$ (Fig.~\ref{fig:T5bands}), and the band curvatures $B$, $D$ flatten the bands away from
+  $\Gamma$. Both add states just above the gap compared with a pure Dirac cone, so the response is larger.
+\end{enumerate}
+\textbf{Light vs heavy mediator.} If the force carrier is much lighter than $q$ (``light mediator'', $F_{\rm DM}\propto1/q^2$),
+small momentum transfers dominate. These are the long-wavelength, strongly screened transitions where Dirac materials excel. If it is
+heavy ($F_{\rm DM}=1$), the rate grows as $q^3$ and is dominated by the largest $q$ at which the material still responds.
+\textbf{Absorption.} A dark photon of mass $m_{A'}$ is absorbed whole: $\omega=m_{A'}$ at $q\approx0$. The rate is the optical
+ELF at $\omega=m_{A'}$, so absorption probes vertical transitions starting at the direct gap.
+\end{basic}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{T5_bands}
+\caption{Low-energy bands of SrSn$_2$As$_2$ used in this report. Solid: 3D BHZ $k\cdot p$ model fitted to r$^2$SCAN+SOC bands at
+the experimental structure (parameters in Table~\ref{tab:T5inputs}). Dashed: massive Dirac model with the same $M$ and $A$ but
+$B=D=0$. The valence-band maximum lies on a ring at $k_0=0.028$~\AA$^{-1}$, which gives an indirect gap of 41.9~meV, while the
+minimum direct gap is $2|M|=45.6$~meV at $\Gamma$. Along $k_z$ the conduction band is flattened by $B_z-D_z$. Data:
+\texttt{data/calculations/srsn2as2\_kp\_reach.json} (params); script \texttt{src/analysis/fig\_T5\_bands.py}.}\label{fig:T5bands}
+\end{figure}
+
+\subsection{Formalism}
+\subsubsection{Rate and reach}
+The scattering rate per target mass is the ELF formula derived in Sec.~\ref{sec:T1} (Eq.~\eqref{eq:rate} of
+Sec.~\ref{sec:detection}; Refs.~\cite{Hochberg2021,Knapen2021}):
+\begin{equation}
+\frac{R}{M_T}=\frac{\rho_\chi\,\sigmae}{8\pi^2\alpha\,m_\chi\,\mu_{\chi e}^2\,\rho_T}
+\int_{q_{\min}}^{2m_\chi v_{\max}}\!\ud q\,q^3|F_{\rm DM}(q)|^2\int_{E_{\rm th}}^{\omega_{\max}}\!\ud\omega\,
+\bar\ELF(q,\omega)\,\eta\!\left(\frac{\omega}{q}+\frac{q}{2m_\chi}\right),
+\label{eq:T5rate}\end{equation}
+with $F_{\rm DM}=(\alpha m_e/q)^2$ (light) or 1 (heavy), $\mu_{\chi e}$ the reduced mass, $\rho_\chi=0.3$~GeV\,cm$^{-3}$,
+$\rho_T=5.78$~g\,cm$^{-3}$, and $\eta(v_{\min})$ the Standard-Halo mean inverse speed
+($v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s; closed form of Ref.~\cite{T5LewinSmith1996}). $\bar\ELF$ is the ELF averaged over
+$\hat{\bm q}$, which is exact for the time-averaged rate in an isotropic halo. The background-free reach for exposure
+$\mathcal{E}=1$~kg\,yr at 90\% CL (3 events) is
+\begin{equation}\begin{gathered}
+\sigmae^{\rm reach}=\frac{3}{\mathcal{E}\,(R/M_T)|_{\sigmae=1\,{\rm cm}^2}},\\
+\kappa^{\rm reach}(m_{A'})=\left[\frac{3\,\rho_T}{\mathcal{E}\,\rho_\chi\,\bar\ELF_{\rm opt}(m_{A'})}\right]^{1/2}
+=\frac{3.47\times10^{-17}}{\sqrt{\bar\ELF_{\rm opt}(m_{A'})}}\ \ (\rho_T=5.78~{\rm g\,cm^{-3}}),
+\end{gathered}\label{eq:T5reach}\end{equation}
+where $\bar\ELF_{\rm opt}=\tfrac13\sum_i\mathrm{Im}[-1/\epsilon_{ii}(q\to0,\omega)]$ is the unpolarised optical ELF used for
+dark-photon absorption (Sec.~\ref{sec:T1}). The numerical prefactor in Eq.~\eqref{eq:T5reach} can be checked by hand:
+$\rho_\chi/\rho_T=9.25\times10^{-26}$ and 1~kg\,yr $=2.69\times10^{58}$ in natural units.
+
+\subsubsection{Dielectric function: \texorpdfstring{$k\cdot p$}{k.p} band response plus DFT background}
+Near $\Gamma$ we use the four-band 3D BHZ (Bi$_2$Se$_3$-type) Hamiltonian~\cite{T5BHZ2006,T5Zhang2009,T5Liu2010},
+\begin{align}
+H(\bm k)&=\varepsilon(\bm k)+\mathcal{M}(\bm k)\,\tau_z+A_\parallel(k_x\sigma_x+k_y\sigma_y)\tau_x+A_zk_z\sigma_z\tau_x,\\
+\varepsilon(\bm k)&=C_0+D_\parallel k_\parallel^2+D_zk_z^2,\qquad \mathcal{M}(\bm k)=M-B_\parallel k_\parallel^2-B_zk_z^2,\\
+E_\pm(\bm k)&=\varepsilon(\bm k)\pm\sqrt{\mathcal{M}(\bm k)^2+A_\parallel^2k_\parallel^2+A_z^2k_z^2}\quad(\text{each Kramers degenerate}).
+\label{eq:T5bhz}\end{align}
+$MB>0$ means inverted bands. The in-plane valence band has a ring maximum when $D_\parallel$ and $B_\parallel$ outweigh the
+Dirac term, i.e.\ for small $A_\parallel^2/(2MB_\parallel)$. The longitudinal interband response (Sec.~\ref{sec:T2}) is evaluated
+by direct summation on a uniform $k$ grid in a ball $|\bm k|\le k_c$:
+\begin{equation}
+\mathrm{Im}\,\epsilon_{\rm kp}(\bm q,\omega)=\frac{4\pi^2\alpha}{q^2}\int_{|\bm k|<k_c}\!\frac{\ud^3k}{(2\pi)^3}
+\sum_{v,c}\bigl|\langle c,\bm k+\bm q|v,\bm k\rangle\bigr|^2\,\delta_\sigma\!\bigl(\omega-E_c(\bm k+\bm q)+E_v(\bm k)\bigr),
+\label{eq:T5imeps}\end{equation}
+where $\delta_\sigma$ is a Gaussian of width $\sigma=3$~meV and $k+q$ is evaluated exactly (no interpolation). The model describes
+only $\omega<\omega_c=0.3$~eV. All higher-energy transitions (other bands) are lumped into the DFT background, defined with the
+same $\omega_c$ through Kramers--Kronig (Sec.~\ref{sec:T4}):
+\begin{equation}\begin{gathered}
+\epsilon(\bm q,\omega)=\hat{\bm q}\cdot\bm\kappa_{\rm bg}(\omega_c)\cdot\hat{\bm q}+\frac{2}{\pi}\,\mathcal{P}\!\!\int_0^{\omega_c}
+\!\frac{\omega'\,\mathrm{Im}\,\epsilon_{\rm kp}(\bm q,\omega')}{\omega'^2-\omega^2}\ud\omega'+i\,\mathrm{Im}\,\epsilon_{\rm kp}(\bm q,\omega),
+\\ \kappa_{\rm bg}(\omega_c)=1+\frac{2}{\pi}\int_{\omega_c}^\infty\frac{\mathrm{Im}\,\epsilon_{\rm DFT}(\omega')}{\omega'}\ud\omega'.
+\end{gathered}\label{eq:T5eps}\end{equation}
+The split frequency $\omega_c$ cancels in the static total $\epsilon(0)$ if the $k\cdot p$ model and DFT agree below $\omega_c$.
+We test the residual dependence by varying $\omega_c\in\{0.2,0.3,0.4\}$~eV with the matching $\kappa_{\rm bg}(\omega_c)$. The ELF is
+averaged over $\hat{\bm q}$ by Gauss-type quadrature in the polar angle $\theta$, using in-plane isotropy:
+$\bar\ELF=\sum_j w_j\,\mathrm{Im}[-1/\epsilon(q\hat{\bm q}_j,\omega)]$, $w_j\propto\sin\theta_j$. For $\omega>\omega_c$ we set
+$\bar\ELF=0$, which is conservative (it drops transitions to other bands).
+
+The reference \textbf{massive Dirac} model (Sec.~\ref{sec:T2}, Refs.~\cite{Hochberg2018,Geilhufe2020}) is Eq.~\eqref{eq:T5bhz} with
+$B=D=0$, for which Eq.~\eqref{eq:T5imeps} has the closed form ($g=2$, $\tilde q_i=v_iq_i$, $s=\omega^2-\tilde q^2$, $\Delta=|M|$)
+\begin{equation}
+\mathrm{Im}\,\epsilon_{\rm D}=\frac{g\alpha}{\pi v_xv_yv_z}\frac{\tilde q^2}{q^2}\,\frac{\pi}{6}
+\Bigl(1+\frac{2\Delta^2}{s}\Bigr)\sqrt{1-\frac{4\Delta^2}{s}}\;\Theta(s-4\Delta^2)
+\ \xrightarrow{\ v_i=v\ }\ \frac{g\alpha}{6v}\Bigl(1+\frac{2\Delta^2}{s}\Bigr)\sqrt{1-\frac{4\Delta^2}{s}}.
+\label{eq:T5imdirac}\end{equation}
+Its real part is $\mathrm{Re}\,\epsilon_{\rm D}=\frac{g\alpha}{\pi v_xv_yv_z}\frac{\tilde q^2}{q^2}\int_0^1\ud x\,x(1-x)\ln\frac{E_c^2}{|\Delta^2-x(1-x)s|}$,
+with $E_c=2\Lambda v_{\min}$. This closed form is the exact check of the numerical $k\cdot p$ machinery (Sec.~\ref{sec:T5valid}).
+
+\subsubsection{Kinematics}
+Energy and momentum conservation with $|\bm v|\le v_{\max}$ give
+\begin{equation}\begin{gathered}
+\omega\le qv_{\max}-\frac{q^2}{2m_\chi}\ \Rightarrow\ \omega_{\max}=\tfrac12m_\chi v_{\max}^2\ \text{(at }q_*=m_\chi v_{\max}),\\
+m_{\min}=\frac{2E_{\rm th}}{v_{\max}^2}=\frac{2\times45.6~\text{meV}}{(2.588\times10^{-3})^2}=13.6~\text{keV}.
+\end{gathered}\label{eq:T5kin}\end{equation}
+The pair continuum of a gapped Dirac band starts at $\omega_{\rm pair}(q)=2\sqrt{M^2+(Aq/2)^2}\ge vq$. Overlap with the DM region
+therefore needs $v<v_{\max}$, and the light-mediator integrand lives at $\omega/v_{\max}\lesssim q\lesssim\omega/v$
+(Fig.~\ref{fig:T5elf}). We take $E_{\rm th}=2|M|=45.6$~meV (the minimum \emph{direct} gap of the model, as in \texttt{s8}). Using
+the indirect gap (41.9~meV) instead is a validation item.
+
+\subsubsection{Scaling estimates (to check the numbers by hand)}\label{sec:T5scaling}
+\textbf{Light mediator.} Take $\bar\ELF\simeq\mathrm{Im}\,\epsilon_{\rm D}/\kappa_{\rm eff}^2$ with Eq.~\eqref{eq:T5imdirac} away from
+threshold ($\mathrm{Im}\,\epsilon\approx g\alpha/6\bar v$), neglect the recoil term $q/2m_\chi$ in $v_{\min}$, and substitute
+$u=\omega/q$. Then
+\begin{equation}
+\frac{R}{M_T}\simeq\frac{\rho_\chi\sigmae\,(\alpha m_e)^4}{8\pi^2\alpha\,m_\chi\mu_{\chi e}^2\rho_T}\,
+\frac{g\alpha}{6\bar v\,\kappa_{\rm eff}^2}\,H(\bar v)\,(\omega_{\rm top}-E_g),\qquad
+H(\bar v)=\int_{\bar v}^{v_{\max}}\frac{\eta(u)}{u}\,\ud u,
+\label{eq:T5est}\end{equation}
+\begin{equation}
+\Rightarrow\quad \sigmae^{\rm reach}\propto\frac{m_\chi\,\mu_{\chi e}^2\;\bar v\;\kappa_{\rm eff}^2}{g\,H(\bar v)\,(\omega_{\rm top}-E_g)},
+\qquad \omega_{\rm top}=\min(\omega_c,\sim\omega_{\max}).
+\label{eq:T5scal}\end{equation}
+Consequences that the scans test: (i) $\sigmae\propto\bar v^{\,1}$ up to the slowly varying $H$ (for $\bar v=4.9\times10^{-4}c$,
+$H=614\,c^{-1}$); (ii) $\sigmae\propto\kappa_{\rm eff}^2$, where $\kappa_{\rm eff}=\kappa_{\rm bg}+\mathrm{Re}\,\epsilon_{\rm band}$. The
+band term is \emph{not} scaled when $\kappa_{\rm bg}$ is, so the effective exponent is
+\begin{equation}
+p_\kappa\equiv\frac{\partial\ln\sigmae}{\partial\ln\kappa_{\rm bg}}\simeq\frac{2\,\kappa_{\rm bg}}{\kappa_{\rm bg}+\mathrm{Re}\,\epsilon_{\rm band}},\qquad
+\mathrm{Re}\,\epsilon_{\rm band}(\omega\to0)\simeq\frac{g\alpha}{6\pi\bar v}\ln\frac{\omega_c^2}{M^2}=8.1,
+\label{eq:T5pk}\end{equation}
+so $p_\kappa\approx2\times16.9/(16.9+8.1)\approx1.35$ at $\omega\to0$, rising toward 2 at higher $\omega$ where
+$\mathrm{Re}\,\epsilon_{\rm band}$ is smaller ($\bar\kappa_{\rm bg}=(2\kappa_\parallel+\kappa_z)/3=16.9$). This is the origin of the
+empirical ``reach $\propto\kappa^{1.7}$'' of Sec.~\ref{sec:modelcalc}. (iii) At large mass, where $\omega_{\max}>\omega_c$,
+$\sigmae\propto m_\chi\mu_{\chi e}^2$ ($\propto m_\chi^3$ for $m_\chi\ll m_e$). (iv) Numerically, Eq.~\eqref{eq:T5est} gives
+$\sigmae\approx(0.6$--$0.9)\times10^{-40}$~cm$^2$ at 1~MeV ($\kappa_{\rm eff}=16.9$--21.0, $\omega_{\rm top}=\omega_c$). The full
+calculation (Table~\ref{tab:T5reach}) is a factor $\approx2$--3 weaker because Eq.~\eqref{eq:T5est} ignores the threshold factor
+and the recoil term.
+
+\textbf{Heavy mediator.} The weight $q^3$ pushes the integrand to the largest $q$ at which the band still responds below $\omega_c$.
+For a Dirac cone $q_{\max}\approx\omega_c/v$, so $R\propto\int^{q_{\max}}q^3\ud q\,\ELF\propto(\omega_c/v)^4/(v\kappa^2)$ and
+$\sigmae\propto v^5\kappa^2$: much more velocity sensitive than the light mediator. With band curvature ($B,D\neq0$) the bands
+bend away from the cone and $q_{\max}$ is set by $B$ instead of $A$, which weakens the $v$ dependence.
+
+\textbf{Absorption.} From Eqs.~\eqref{eq:T5reach} and \eqref{eq:T5imdirac},
+$\kappa^{\rm reach}\simeq3.47\times10^{-17}\,\kappa_{\rm eff}\,[6\bar v/(g\alpha f)]^{1/2}$ with
+$f=(1+2\Delta^2/\omega^2)\sqrt{1-4\Delta^2/\omega^2}=0.91$ at $\omega=1.5E_g$. For $\kappa_{\rm eff}\approx17$--21 this gives
+$\kappa^{\rm reach}\approx(2.8$--$3.4)\times10^{-16}$, so $\kappa^{\rm reach}\propto\kappa_{\rm eff}\sqrt{\bar v}$.
+
+\subsection{Inputs and their provenance}
+\begin{table}[H]\centering\small\captionsetup{justification=raggedright,singlelinecheck=false}
+\caption{Inputs of the SrSn$_2$As$_2$ reach calculation and where each comes from. BHZ parameters: least-squares fit
+(\texttt{dmtargets.qe\_tools.fit\_bhz}, $|k|\le0.08$~\AA$^{-1}$, rms 2.0~meV in-plane, 0.01~meV along $z$) to GPAW r$^2$SCAN
+(self-consistent, scalar relativistic) + non-self-consistent SOC bands at the experimental structure (Sec.~\ref{sec:T3}),
+file \texttt{dft/SrSn2As2/runs/gpaw/gpaw\_r2scan\_expt\_soc.json}, done in \texttt{src/analysis/s8\_srsn2as2\_kp\_reach.py}.
+$\kappa_{\rm bg}$: GPAW r$^2$SCAN RPA with local fields, $8^3$ $k$ grid, Kramers--Kronig tail above $\omega_c$ (Sec.~\ref{sec:T4}),
+file \texttt{dft/SrSn2As2/runs/kappa/kappa\_r2scan\_expt\_k8.json}.}\label{tab:T5inputs}
+\resizebox{\linewidth}{!}{\begin{tabular}{llll}
+\toprule
+quantity & value & meaning & source \\
+\midrule
+$C_0$ & 0 & energy zero & convention \\
+$M$ & 0.0228~eV & half gap at $\Gamma$ ($MB>0$: inverted) & BHZ fit, mean of $k_x$, $k_z$ lines \\
+$A_\parallel$ / $A_z$ & 0.9359 / 1.034~eV\,\AA & Dirac velocity $v=A/\hbar c$ = 4.74 / 5.24$\times10^{-4}c$ & BHZ fit \\
+$B_\parallel$ / $B_z$ & 19.39 / 5.093~eV\,\AA$^2$ & band-inversion curvature & BHZ fit \\
+$D_\parallel$ / $D_z$ & 10.48 / $-4.805$~eV\,\AA$^2$ & particle--hole asymmetry & BHZ fit \\
+\midrule
+$E_g^{\rm dir}$ / $E_g^{\rm ind}$ (model) & 45.6 / 41.9~meV & min.\ direct / indirect gap & from Eq.~\eqref{eq:T5bhz} \\
+$E_g$ (DFT) & 45 / 39~meV & r$^2$SCAN+SOC direct / indirect & Sec.~\ref{sec:T3} \\
+$\kappa_{{\rm bg},\parallel}$ / $\kappa_{{\rm bg},z}$ & 19.59 / 11.48 & background at $\omega_c=0.3$~eV & GPAW RPA+LF, $8^3$ \\
+$\kappa_{\rm bg}(\omega_c=0.2,\,0.4)$ & (19.67, 11.59), (19.49, 11.41) & $\omega_c$ test & same file \\
+$\rho_T$ & 5.78~g\,cm$^{-3}$ & density & expt.\ lattice, COD 1008468~\cite{EisenmannKlein1991} \\
+halo & $\rho_\chi=0.3$~GeV/cm$^3$, $v_0$=220, $v_E$=232, $v_{\rm esc}$=544~km/s & SHM & \texttt{dmtargets/constants.py} \\
+exposure & 1~kg\,yr, 3 events, no background & reach definition & convention \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Implementation and numerical parameters}
+\begin{table}[H]\centering\small
+\caption{Which code implements each equation, and the numerical settings of the baseline. All scans use the same settings
+unless stated.}\label{tab:T5impl}
+\resizebox{\linewidth}{!}{\begin{tabular}{p{3.6cm}p{6.6cm}p{6.4cm}}
+\toprule
+step & code & settings \\
+\midrule
+BHZ Hamiltonian, Eq.~\eqref{eq:T5bhz} & \texttt{dmtargets/\allowbreak kp\_response.\allowbreak py:\allowbreak BHZ3D} & parameters of Table~\ref{tab:T5inputs} \\
+$\mathrm{Im}\,\epsilon_{\rm kp}$, Eq.~\eqref{eq:T5imeps} & \texttt{kp\_response.\allowbreak im\_eps}, \texttt{kgrid\_ball} & $k_c=0.2$~\AA$^{-1}$, $N_k=50$ per side ($\Delta k=0.008$~\AA$^{-1}$, 65\,752 points), $\sigma=3$~meV \\
+KK and ELF, Eq.~\eqref{eq:T5eps} & \texttt{kp\_response.\allowbreak kk\_real}; average in \texttt{t5\_scans.\allowbreak elf\_from\_im} (= \texttt{kp\_response.\allowbreak elf\_table}) & $\omega\in[0.5,300]$~meV, step 1~meV; 28 $|q|\in[10^{-3},0.6]$~\AA$^{-1}$ (log); 6 polar angles \\
+optical ELF & \texttt{t5\_scans.\allowbreak abs\_from\_im} (= \texttt{kp\_response.\allowbreak absorption\_elf}) & $q_0=10^{-3}$~\AA$^{-1}$ along $x$ and $z$ \\
+rate, Eq.~\eqref{eq:T5rate} & \texttt{dmtargets/\allowbreak rates.\allowbreak py:\allowbreak scatter\_rate\_per\_sigma}, ELF via \texttt{kp\_response.\allowbreak elf\_interpolator} & 200 log $q$ in $[E_{\rm th}/2v_{\max},2m_\chi v_{\max}]$, 160 log $\omega$ in $[E_{\rm th},\min(\omega_{\max},\omega_c)]$ \\
+reach, Eq.~\eqref{eq:T5reach} & \texttt{rates.\allowbreak reach\_sigma}, \texttt{reach\_kappa} & 1 kg\,yr, 3 events \\
+massive Dirac & \texttt{dmtargets/\allowbreak dielectric.\allowbreak py:\allowbreak dirac\_elf\_angle\_avg}, \texttt{dirac\_absorption\_elf} & 26 Fibonacci directions, $\Lambda=0.1$~\AA$^{-1}$ (as \texttt{s7/\allowbreak s8}) \\
+layered (old), ZrTe$_5$, ideal Dirac & \texttt{dielectric.\allowbreak layered\_elf\_angle\_avg}, \texttt{dirac\_elf\_angle\_avg} & inputs of \texttt{s6\_layered.\allowbreak py}, \texttt{s4\_candidates.\allowbreak py} \\
+free carriers & \texttt{dielectric.\allowbreak mermin}~\cite{T5Mermin1970,T5Lindhard1954} & $m^*=0.2m_e$, $\gamma=10$~meV \\
+driver & \texttt{src/\allowbreak analysis/\allowbreak t5\_scans.\allowbreak py} $\to$ \texttt{data/\allowbreak calculations/\allowbreak srsn2as2\_T5\_scans.\allowbreak json} & $\approx$31~min on 3 shared cores \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Results}
+\subsubsection{The loss function and where the events come from}
+Figure~\ref{fig:T5elf} shows $\bar\ELF(q,\omega)$ of the $k\cdot p$ model with the DM kinematic boundaries overlaid. The response is
+confined to $\omega\gtrsim2|M|$ (with a 3~meV Gaussian tail below) and to $q$ to the left of the pair edge
+$\omega_{\rm pair}(q)$. At small $q$ it is nearly $q$ independent, as Eq.~\eqref{eq:T5imdirac} predicts. The overlap with
+$\omega\le qv_{\max}-q^2/2m_\chi$ is a narrow wedge for 30~keV and most of the plotted window for $\ge100$~keV. Figure~\ref{fig:T5spec}
+gives the normalised differential rate: light-mediator events at 30~keV sit within 30~meV of the gap, while at 1~MeV they spread
+over the whole model window. Heavy-mediator events at 1~MeV pile up at the model cutoff $\omega_c$. \textbf{This is why the
+heavy-mediator numbers depend on $\omega_c$} (Sec.~\ref{sec:T5valid}) and are best read as conservative.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{T5_elf_map}
+\caption{Direction-averaged energy-loss function $\langle\mathrm{Im}[-1/\epsilon(\bm q,\omega)]\rangle_{\hat q}$ (dimensionless, log colour)
+of the SrSn$_2$As$_2$ BHZ model, Eq.~\eqref{eq:T5eps}, with $\kappa_{\rm bg}=(19.59,19.59,11.48)$, $\omega_c=0.3$~eV, $N_k=50$,
+$k_c=0.2$~\AA$^{-1}$, $\sigma=3$~meV, 6 polar directions. Black: DM kinematic limit $\omega_{\max}(q)$ for 30~keV, 100~keV and 1~MeV
+(Eq.~\eqref{eq:T5kin}); orange: massive-Dirac pair edge for in-plane and out-of-plane $\hat q$. Above $\omega_c$ the band response
+is set to zero (only $\kappa_{\rm bg}$). Data: \texttt{data/calculations/srsn2as2\_T5\_scans.json} (\texttt{elf\_base}); script
+\texttt{src/analysis/fig\_T5\_elf.py}.}\label{fig:T5elf}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\linewidth]{T5_spectra}
+\caption{Normalised differential rate $(1/R)\,\ud R/\ud\ln\omega$ versus energy deposit for the baseline $k\cdot p$ model, light mediator at
+30~keV, 100~keV and 1~MeV and heavy mediator at 1~MeV. Grey lines: $2|M|$ and $\omega_c$. The integral of each curve reproduces
+\texttt{rates.scatter\_rate\_per\_sigma} to $10^{-15}$. Data: \texttt{srsn2as2\_T5\_scans.json} (\texttt{spectra}); script
+\texttt{src/analysis/fig\_T5\_elf.py}.}\label{fig:T5spec}
+\end{figure}
+
+\subsubsection{Reach versus mass and comparison with other models}
+Figures~\ref{fig:T5light}--\ref{fig:T5abs} compare the $k\cdot p$ result with (i) a massive Dirac model with the same $M$, $A$ and
+$\kappa_{\rm bg}$ (\texttt{s8} settings, $\Lambda=0.1$~\AA$^{-1}$), (ii) the earlier layered literature-parameter model of
+SrSn$_2$As$_2$ (\texttt{s6}: $v_\parallel=3.1\times10^{-4}c$, $v_z\to0$, $2\Delta=25$~meV, $\kappa=25$, $d=9$~\AA), (iii) ZrTe$_5$ (experimental
+$v$ and gap, DFPT $\kappa$; Hochberg \emph{et al.}~\cite{Hochberg2018}, \texttt{s4}) and (iv) the ideal Dirac benchmark of
+Ref.~\cite{Hochberg2018} ($2\Delta=5$~meV, $v=4\times10^{-4}c$, $\kappa=40$). All reference curves were recomputed with the library
+on a dense mass grid, and at the seven standard masses they reproduce the stored \texttt{s4/s6/s7/s8} numbers exactly (ratio
+1.0000). Table~\ref{tab:T5reach} lists the values.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{T5_reach_light}
+\caption{Light-mediator reach $\sigmae$ (cm$^2$; 1~kg\,yr, 3 events, background free) versus DM mass. Blue: $k\cdot p$/BHZ model of
+SrSn$_2$As$_2$ (this work; dots = the seven standard masses), with the shaded band = combined gap/ZPR/$\kappa$/$v$ budget of
+Table~\ref{tab:T5budget}. Orange dashed: massive Dirac with the same $M$, $v$, $\kappa$. Green dash-dot: old layered model. Yellow
+dotted: ZrTe$_5$. Pink: ideal Dirac benchmark. Grey: kinematic threshold $m_{\min}=2E_g/v_{\max}^2$ for $E_g=45.6$~meV. Data:
+\texttt{srsn2as2\_T5\_scans.json} (\texttt{base\_dense}, \texttt{refs}); script \texttt{src/analysis/fig\_T5\_reach.py}.}\label{fig:T5light}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{T5_reach_heavy}
+\caption{As Fig.~\ref{fig:T5light} for a heavy mediator ($F_{\rm DM}=1$). The $k\cdot p$ curve has its minimum,
+$2.0\times10^{-36}$~cm$^2$, at 180--240~keV. Above $\approx$200~keV the heavy-mediator rate is limited by the model window $\omega<\omega_c$
+(Fig.~\ref{fig:T5spec}), so these values are conservative. Data and script as Fig.~\ref{fig:T5light}.}\label{fig:T5heavy}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{T5_absorption}
+\caption{Dark-photon absorption reach (kinetic mixing $\kappa$; 1~kg\,yr, 3 events) versus $m_{A'}$, from the unpolarised optical ELF,
+Eq.~\eqref{eq:T5reach}. The $k\cdot p$ curve is shown from the direct gap $2|M|$ up to $\omega_c$. Its small ripples above
+$\sim$150~meV are $k$-grid noise ($\pm5\%$; $N_k=50$, $\sigma=3$~meV), and the rise toward $\omega_c$ is partly the KK truncation of
+Re\,$\epsilon_{\rm kp}$ at $\omega_c$. Reference models end at their own cutoffs. Data: \texttt{srsn2as2\_T5\_scans.json}
+(\texttt{abs\_base}, \texttt{abs\_refs}); script \texttt{src/analysis/fig\_T5\_reach.py}.}\label{fig:T5abs}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Reach for 1~kg\,yr, 3 events, no background. $\sigmae$ in cm$^2$; $\kappa_{\rm abs}$ at $m_{A'}=1.5\times$ the model's gap.
+``Dirac (KK)'' is the massive Dirac model with exactly the same Kramers--Kronig treatment as the $k\cdot p$ model (analytic
+$\mathrm{Im}\,\epsilon_D$, Re part from KK on $[0,\omega_c]$), i.e.\ the like-for-like $B=D=0$ reference. Sources:
+\texttt{srsn2as2\_T5\_scans.json} (\texttt{scans.base}, \texttt{refs.*@7}, \texttt{dirac\_kk}, \texttt{abs\_refs}).}\label{tab:T5reach}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
+\toprule
+model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm abs}$ \\
+\midrule
+\textbf{$k\cdot p$/BHZ, r$^2$SCAN+SOC (this work)} & $\mathbf{1.16\times10^{-41}}$ & $\mathbf{5.43\times10^{-42}}$ & $\mathbf{1.69\times10^{-40}}$ & $\mathbf{8.37\times10^{-36}}$ & $\mathbf{2.36\times10^{-16}}$ \\
+\quad combined uncertainty range & 0.16--17$\times10^{-41}$ & 3.3--9.4$\times10^{-42}$ & 1.1--2.4$\times10^{-40}$ & 4.7--14$\times10^{-36}$ & 1.9--3.0$\times10^{-16}$ \\
+Dirac (KK), same $M$, $A$, $\kappa$ & $5.41\times10^{-41}$ & $1.10\times10^{-41}$ & $1.11\times10^{-40}$ & $1.76\times10^{-36}$ & $3.64\times10^{-16}$ \\
+massive Dirac, \texttt{s8} settings ($\Lambda=0.1$~\AA$^{-1}$) & $6.02\times10^{-41}$ & $1.32\times10^{-41}$ & $3.16\times10^{-40}$ & $3.58\times10^{-35}$ & $3.86\times10^{-16}$ \\
+massive Dirac, \texttt{s7} (45~meV, $v$=0.90/1.03~eV\,\AA) & $5.31\times10^{-41}$ & $1.24\times10^{-41}$ & $3.15\times10^{-40}$ & $3.83\times10^{-35}$ & $3.84\times10^{-16}$ \\
+layered (old), \texttt{s6} & $1.92\times10^{-42}$ & $2.10\times10^{-42}$ & $3.53\times10^{-41}$ & $5.93\times10^{-38}$ & $4.56\times10^{-16}$ \\
+ZrTe$_5$, \texttt{s4} & $1.85\times10^{-40}$ & $2.38\times10^{-40}$ & $9.27\times10^{-39}$ & $4.66\times10^{-33}$ & $6.37\times10^{-16}$ \\
+ideal Dirac benchmark, \texttt{s4} & $1.11\times10^{-42}$ & $5.93\times10^{-42}$ & $3.14\times10^{-40}$ & $4.06\times10^{-35}$ & $6.39\times10^{-16}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsubsection{Sensitivity scans}
+Figure~\ref{fig:T5sens} varies one input at a time around the baseline, recomputing the full ELF and rates each time (driver
+\texttt{t5\_scans.py}). Table~\ref{tab:T5gap} gives the gap scan in detail.
+\begin{itemize}[nosep]
+\item \textbf{Gap} ($M\in\{0.0115,\dots,0.045\}$~eV, other parameters fixed). Increasing $M$ deepens the inversion and opens the
+  valence-band ring ($k_0$ up to 0.05~\AA$^{-1}$), so the indirect gap grows more slowly than $2|M|$. The 30~keV point is
+  threshold-dominated and changes by a factor $\sim$400 between 23 and 78~meV. At 100~keV the change is $\times2.5$, at 1~MeV it is
+  $<5\%$. Heavy-mediator and absorption reach \emph{improve} slightly with $M$, because the ring adds joint density of states.
+\item \textbf{Background $\kappa$}. Fitted exponents $p_\kappa=\partial\ln\sigmae/\partial\ln\kappa_{\rm bg}$ over $\times0.5$--2 are 1.22
+  (30~keV), 1.52 (100~keV), 1.73 (1~MeV), 1.96 (heavy 1~MeV) and 0.66 for $\kappa_{\rm abs}$. This matches Eq.~\eqref{eq:T5pk}: near
+  threshold the band's own Re\,$\epsilon$ is largest and dilutes the dependence; at higher $\omega$ and $q$ it approaches $\kappa^2$
+  (and $\kappa^1$ for $\kappa_{\rm abs}\propto\kappa_{\rm eff}$).
+\item \textbf{Velocity} ($A_\parallel$ and $A_z$ scaled together). Exponents 3.3 (30~keV), 2.1 (100~keV), 1.26 (1~MeV), 1.36 (heavy),
+  0.63 (absorption). At 1~MeV this is close to the $\sigmae\propto v$ of Eq.~\eqref{eq:T5scal}, and absorption follows
+  $\kappa\propto\sqrt v$. At low mass the exponent is inflated because changing $A$ also moves the ring and the indirect gap
+  (36--45~meV over the scan). The heavy-mediator exponent is far below the pure-Dirac $v^5$, because band curvature ($B$, $D$), not
+  $A$, limits the large-$q$ response.
+\item \textbf{Cutoffs.} The $k$-ball radius ($k_c=0.15$--0.25~\AA$^{-1}$) changes nothing beyond 2.4\%. The KK split $\omega_c$ (with the
+  matching $\kappa_{\rm bg}(\omega_c)$) changes the light reach by $\le12\%$ but the heavy reach by $\times2.6$ ($\omega_c=0.2$) to
+  $\times0.61$ ($\omega_c=0.4$~eV).
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_sensitivity}
+\caption{Reach relative to the baseline ($<1$ is better) for four observables (light mediator at 30~keV, 100~keV, 1~MeV; heavy at
+1~MeV) and for absorption at $1.5E_g$. (a) vs.\ minimum direct gap, from scaling $M$ with $A$, $B$, $D$, $\kappa$ fixed (shaded:
+$\pm15$~meV); (b) vs.\ $\kappa_{\rm bg}$ scale (grey: $\propto\kappa$ and $\propto\kappa^2$); (c) vs.\ velocity scale of $A_\parallel$, $A_z$
+(grey: $\propto v$); (d) $k$-ball radius $k_c$ and KK split frequency $\omega_c$ with $\kappa_{\rm bg}(\omega_c)$ from the same RPA run. Each
+point is a full recalculation with $N_k=50$, 6 polar directions. Data: \texttt{srsn2as2\_T5\_scans.json} (\texttt{scans}); script
+\texttt{src/analysis/fig\_T5\_sensitivity.py}.}\label{fig:T5sens}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Gap ($M$) scan of the BHZ model, other parameters at their r$^2$SCAN+SOC values. Gaps from Eq.~\eqref{eq:T5bhz} on a
+$(k_\parallel,k_z)$ grid; $k_0$ = radius of the valence-band maximum; $E_{\rm th}=E_g^{\rm dir}$. $\sigmae$ in cm$^2$.}\label{tab:T5gap}
+\resizebox{\linewidth}{!}{\begin{tabular}{cccccccc}
+\toprule
+$M$ (eV) & $E_g^{\rm dir}$ (meV) & $E_g^{\rm ind}$ (meV) & $k_0$ (\AA$^{-1}$) & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV \\
+\midrule
+0.0115 & 23.0 & 23.0 & 0 & $1.99\times10^{-42}$ & $4.06\times10^{-42}$ & $1.76\times10^{-40}$ & $1.13\times10^{-35}$ \\
+0.0153 & 30.6 & 30.6 & 0.009 & $3.52\times10^{-42}$ & $4.46\times10^{-42}$ & $1.73\times10^{-40}$ & $1.01\times10^{-35}$ \\
+\textbf{0.0228} & \textbf{45.6} & \textbf{41.9} & \textbf{0.028} & $\mathbf{1.16\times10^{-41}}$ & $\mathbf{5.43\times10^{-42}}$ & $\mathbf{1.69\times10^{-40}}$ & $\mathbf{8.37\times10^{-36}}$ \\
+0.0303 & 58.6 & 50.8 & 0.037 & $4.27\times10^{-41}$ & $6.69\times10^{-42}$ & $1.68\times10^{-40}$ & $7.02\times10^{-36}$ \\
+0.035 & 65.5 & 55.8 & 0.042 & $1.01\times10^{-40}$ & $7.61\times10^{-42}$ & $1.68\times10^{-40}$ & $6.36\times10^{-36}$ \\
+0.045 & 78.0 & 65.7 & 0.050 & $7.56\times10^{-40}$ & $9.96\times10^{-42}$ & $1.68\times10^{-40}$ & $5.28\times10^{-36}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsubsection{Uncertainty budget}
+Table~\ref{tab:T5budget} turns the input uncertainties into reach ranges. Gap $\pm15$~meV is the structure/functional spread of
+Sec.~\ref{sec:T3}; zero-point renormalisation $\pm20$~meV is the magnitude found in comparable topological insulators
+(10--20~meV of either sign~\cite{Monserrat2016,Antonius2016}), taken generously. $\kappa_{\rm bg}\pm20\%$ covers the
+$k$-grid convergence of the RPA (Sec.~\ref{sec:T4}), and $v\pm10\%$ the spread of the band fits. Gap shifts are interpolated (log-linear)
+in the $M$ scan; the others are direct recalculations. The sources are combined in quadrature in $\ln\sigmae$, which double counts
+somewhat because gap and ZPR both act on $E_g$.
+
+\begin{table}[H]\centering\small
+\caption{Uncertainty budget: range of (reach / baseline) for each source and combined. Script \texttt{src/analysis/fig\_T5\_reach.py}
+(function \texttt{budget}).}\label{tab:T5budget}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
+\toprule
+source & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm abs}$ (1.5$E_g$) \\
+\midrule
+gap $\pm15$~meV & 0.30--4.7 & 0.82--1.28 & 0.99--1.02 & 0.82--1.21 & 0.92--1.10 \\
+ZPR $\pm20$~meV & 0.21--8.9 & 0.77--1.41 & 0.99--1.03 & 0.76--1.30 & 0.92--1.20 \\
+$\kappa_{\rm bg}\pm20\%$ & 0.77--1.26 & 0.72--1.33 & 0.68--1.38 & 0.65--1.43 & 0.87--1.14 \\
+$v$ ($A$) $\pm10\%$ & 0.72--1.36 & 0.81--1.24 & 0.88--1.14 & 0.88--1.17 & 0.88--1.03 \\
+\midrule
+\textbf{combined} & \textbf{0.13--15} & \textbf{0.60--1.74} & \textbf{0.67--1.42} & \textbf{0.57--1.66} & \textbf{0.80--1.27} \\
+reach range & 1.6$\times10^{-42}$--1.7$\times10^{-40}$ & 3.3--9.4$\times10^{-42}$ & 1.1--2.4$\times10^{-40}$ & 4.7--14$\times10^{-36}$ & 1.9--3.0$\times10^{-16}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Validation}\label{sec:T5valid}
+\begin{basic}
+A reader should be able to check three things: (1) that the code computes what the equations say (exact limits, reproduction of
+earlier outputs); (2) that the numerical parameters are converged; (3) that the results scale the way simple physics says they should.
+Table~\ref{tab:T5valid} lists each check, what we expected and from where, and what we got. Figures~\ref{fig:T5conv} and
+\ref{fig:T5valfig} show the two most important ones.
+\end{basic}
+
+\begin{table}[H]\centering\footnotesize
+\caption{Validation of the SrSn$_2$As$_2$ reach pipeline. Light/heavy observables are those of Table~\ref{tab:T5reach}. Numbers from
+\texttt{t5\_scans.py}, \texttt{fig\_T5\_validation.py}, \texttt{fig\_T5\_sensitivity.py} (printed output) and the \texttt{s8}
+convergence runs ($N_k=80$, 110; logs in the session scratchpad, NK=110 now in \texttt{data/calculations/srsn2as2\_kp\_reach.json}).}\label{tab:T5valid}
+\resizebox{\linewidth}{!}{\begin{tabular}{p{0.6cm}p{3.9cm}p{3.6cm}p{5.6cm}p{1.2cm}}
+\toprule
+\# & check & expected (source) & obtained & pass \\
+\midrule
+V1 & ELF averaging in \texttt{t5\_scans} vs library \texttt{kp\_response.elf\_table} & identical (same algorithm) & max.\ rel.\ deviation $5\times10^{-10}$ & PASS \\
+V2 & $\mathrm{Im}\,\epsilon_{\rm kp}$ at $B=D=0$ vs analytic Dirac, Eq.~\eqref{eq:T5imdirac} & equal up to $\sigma$ smearing & $\int\!\mathrm{Im}\,\epsilon\,\ud\omega$ ratio 1.0000--1.0003 (6 $(q,\hat q)$ pairs); pointwise $\le7\%$ (70--280~meV) & PASS \\
+V3 & reach, $k\cdot p$($B$=$D$=0) vs Dirac with identical KK split & equal ($<10\%$) & light 0.93 (30~keV), 0.99--1.02 ($\ge100$~keV); heavy 0.95--1.07; abs 1.015 & PASS \\
+V4 & reach, $k\cdot p$($B$=$D$=0) vs analytic Dirac (log cutoff $E_c=\omega_c$) & equal (task requirement) & light 0.67--0.77, heavy 0.59--0.75. Cause: analytic Re\,$\epsilon_D$ exceeds KK-on-$[0,\omega_c]$ by 3.0 (9.3 vs 6.3 at $\omega\to0$, $q=0.0026$~\AA$^{-1}$), i.e.\ it includes virtual transitions above $\omega_c$ already in $\kappa_{\rm bg}$ & \textbf{FAIL} (convention) \\
+V5 & $N_k$ convergence 50$\to$80$\to$110 (\texttt{s8}) & $<10$--20\% & light $\le0.05\%$, heavy 0.02\%, $\kappa_{\rm abs}$ (80$\to$110) 0.3\%; $N_k=35$: scattering $<0.05\%$, abs $-12\%$ & PASS \\
+V6 & polar directions 6$\to$10; $\sigma$ 3$\to$2~meV ($N_k$=60); $k_c$ 0.15/0.25 & $<5\%$ & $\le0.3\%$ light, 3.7\% heavy; $\le1\%$; $\le2.4\%$ & PASS \\
+V7 & KK split $\omega_c$ = 0.2/0.4~eV with $\kappa_{\rm bg}(\omega_c)$ & independent of $\omega_c$ & light $\le12\%$; abs $\le2\%$; heavy $\times2.56$ / $\times0.61$ & PASS light, \textbf{FAIL} heavy \\
+V8 & threshold: rate at $m_\chi=f\,m_{\min}$, $m_{\min}=13.6$~keV & 0 for $f<1$, $>0$ for $f>1$ & $f$=0.9, 0.99: 0; $f$=1.01: $8\times10^{34}$, 1.05: $2\times10^{37}$, 1.2: $2\times10^{39}$ ev/(kg\,yr\,cm$^2$) & PASS \\
+V9 & $E_{\rm th}=E_g^{\rm ind}$ (41.9) instead of $E_g^{\rm dir}$ & small; only near threshold & $-11\%$ at 30~keV, $\le2\%$ elsewhere & PASS \\
+V10 & $\kappa$ scaling exponent $p_\kappa$ & naive 2; Eq.~\eqref{eq:T5pk}: $\approx$1.35 near threshold $\to2$ & 1.22, 1.52, 1.73 (light 30k/100k/1M), 1.96 (heavy); abs 0.66 (expect $\lesssim1$) & PASS \\
+V11 & velocity exponent at 1~MeV and absorption & $\sigmae\propto v^{\sim1}$, $\kappa_{\rm abs}\propto v^{1/2}$ (Sec.~\ref{sec:T5scaling}) & 1.26; 0.63 & PASS \\
+V12 & large-mass scaling $\sigmae\propto m_\chi\mu_{\chi e}^2$ & ratios 10.7 (0.3$\to$1~MeV), 5.0 (1$\to$3~MeV) & 7.1, 4.5 (slower because the recoil term frees phase space as $m_\chi$ grows) & PASS (approx.) \\
+V13 & analytic estimates, Eqs.~\eqref{eq:T5est}, abs & light 1~MeV $(0.6$--$0.9)\times10^{-40}$; $\kappa_{\rm abs}$ $(2.8$--$3.4)\times10^{-16}$ & Dirac (KK): $1.1\times10^{-40}$, $3.6\times10^{-16}$ & PASS (order of magnitude) \\
+V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses & PASS \\
+V15 & reproduce \texttt{s8} $k\cdot p$ headline (NK=50) with the T5 grid (1~meV step to 0.3~eV) & within grid differences & light $\le0.2\%$, heavy $\le1.3\%$, $\kappa_{\rm abs}$ 2.36 vs 2.30$\times10^{-16}$ (3\%) & PASS \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Reading the two FAILs.} V4 is a statement about the \emph{reference} model, not about the $k\cdot p$ code. The closed-form
+Re\,$\epsilon_D$ with $E_c=2\Lambda v$ is equivalent to a sharp Kramers--Kronig cutoff at about $e^{0.83}E_c\approx2.3E_c$ (the slope $\partial\,\mathrm{Re}\,\epsilon_D/\partial\ln E_c=g\alpha v_z/(3\pi v_xv_y)=3.6$ for this $\hat q$, and $3.0/3.6=0.83$). Combined with
+a $\kappa_{\rm bg}$ that was defined by removing everything below $\omega_c$, it double counts the polarisation between $\omega_c$ and
+$\approx2.3\omega_c$ and raises $\kappa_{\rm eff}$ by $\approx3$. With the Im part treated identically (V2, V3) the two agree. The
+\texttt{s7}/\texttt{s8} Dirac curves ($\Lambda=0.1$~\AA$^{-1}$, $E_c=0.187$~eV) have a second inconsistency: their Im part stops at 0.187~eV,
+below $\omega_c$. This removes exactly the high-$\omega$ events that dominate at 1~MeV and for the heavy mediator
+(Fig.~\ref{fig:T5spec}), so the \texttt{s8} statement ``$k\cdot p$ is 1.9$\times$ (light) and 4.3$\times$ (heavy) better than Dirac at
+1~MeV'' is a cutoff artefact. Like-for-like (Dirac (KK) row of Table~\ref{tab:T5reach}) the $k\cdot p$ model is better near threshold
+and somewhat worse at high mass. V7 (heavy) is a model limit: the heavy-mediator rate at 1~MeV comes from $\omega\to\omega_c$, where the
+four-band $k\cdot p$ model ends. Its value needs a full-band ELF up to $\sim$1~eV (EXCEED-DM~\cite{Trickle2023} or a Wannier-based
+response). The light-mediator and absorption results are robust to $\omega_c$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_convergence}
+\caption{Numerical convergence. (a) Change of the reach relative to $N_k=50$ for the \texttt{s8} runs at $N_k$=50, 80, 110 (filled;
+absorption compared from $N_k=80$ to 110) and for the T5 run at $N_k=35$ (open, relative to the T5 baseline). (b) Other numerical
+choices relative to the T5 baseline: 10 instead of 6 polar directions, $\sigma=2$~meV with $N_k=60$, $k$-ball radius 0.15 and
+0.25~\AA$^{-1}$ (same $\Delta k$), and $E_{\rm th}$ equal to the indirect instead of the direct gap. Data:
+\texttt{srsn2as2\_T5\_scans.json}, \texttt{srsn2as2\_kp\_reach.json} (NK=110) and the NK=80 copy; script
+\texttt{src/analysis/fig\_T5\_validation.py}.}\label{fig:T5conv}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_validation}
+\caption{Exact-limit test. (a) $\mathrm{Im}\,\epsilon$ of the $k\cdot p$ model with $B=D=0$ (circles, $N_k=50$, $\sigma=3$~meV,
+$\hat q$ at $\theta=7.5^\circ$ from $z$) against the analytic massive-Dirac result Eq.~\eqref{eq:T5imdirac} (lines; same $M$, $A_\parallel$,
+$A_z$) at three $|q|$. (b) Reach ratio of $k\cdot p$($B$=$D$=0) to the Dirac model treated with the same KK split (blue, V3) and to the
+analytic Dirac formula with log cutoff $E_c=\omega_c$ (orange, V4). Data: \texttt{srsn2as2\_T5\_scans.json} (\texttt{imcmp},
+\texttt{dirac\_kk}, \texttt{refs}); script \texttt{src/analysis/fig\_T5\_validation.py}.}\label{fig:T5valfig}
+\end{figure}
+
+\subsection{Discussion}
+\subsubsection{Comparison with ZrTe\texorpdfstring{$_5$}{5} and with the earlier layered model}
+\textbf{ZrTe$_5$.} With the same rate code and halo, SrSn$_2$As$_2$ beats ZrTe$_5$ by 16$\times$ (30~keV), 44$\times$ (100~keV), 55$\times$ (1~MeV)
+for a light mediator and $\sim$560$\times$ for a heavy one at 1~MeV. Absorption is 2.7$\times$ better at $1.5E_g$. The reasons follow
+Sec.~\ref{sec:T5scaling}. ZrTe$_5$ has a huge, anisotropic $\kappa$ (188/10/91), which enters as $\kappa^{1.2-2}$, and its velocities
+(0.65--1.6$\times10^{-3}c$) are 1.3--3$\times$ larger. Both reduce $\bar\ELF$. Its smaller gap (23.5~meV) only helps below $\sim$25~keV. A
+fully consistent comparison would recompute ZrTe$_5$ with the same $k\cdot p$+KK machinery and an RPA $\kappa_{\rm bg}$; Chen \emph{et al.}\
+did this with full wavefunctions~\cite{Chen2022}.
+
+\textbf{Earlier layered model.} It is better than the present result by $6\times$ (30~keV), $2.6\times$ (100~keV), $4.8\times$ (1~MeV) and
+$140\times$ (heavy, 1~MeV). Its three inputs moved as follows.
+\begin{enumerate}[nosep]
+\item \emph{Gap} 25$\to$45.6~meV. From the $M$ scan (Table~\ref{tab:T5gap}) a 25~meV gap would improve our reach by $\approx5\times$ at
+  30~keV, $\approx1.3\times$ at 100~keV, and not at all at 1~MeV.
+\item \emph{$\kappa$} 25 (assumed) $\to$ 16.9 (direction average, RPA). With $p_\kappa\approx1.5$ this favours the \emph{present} model
+  by $(25/16.9)^{1.5}\approx1.8\times$.
+\item \emph{$v_z$} $2\times10^{-6}c\to5.2\times10^{-4}c$ (r$^2$SCAN+SOC $k_z$ line, confirmed by PBE+SOC in two codes; Sec.~\ref{sec:T3}).
+  With gap and $\kappa$ accounted for, the remaining factor, $\approx9\times$ at 1~MeV, $\approx3.6\times$ at 100~keV and $\sim$400$\times$ for the
+  heavy mediator, is dimensionality. A stack of decoupled 2D sheets responds at \emph{any} $q_z$ at no energy cost ($\omega$ independent
+  of $q_z$), so the large-$q$ phase space that the heavy mediator weights by $q^3$ is fully open. Its in-plane spectral weight is also not
+  spread over $k_z$. A 3D cone with $v_z\approx v_\parallel$ closes both. The layered model therefore over-estimated the reach mainly
+  through $v_z$, and most strongly for the heavy mediator.
+\end{enumerate}
+The ideal Dirac benchmark ($2\Delta=5$~meV, $\kappa=40$) is $10\times$ better at 30~keV (gap). SrSn$_2$As$_2$ matches it at 100~keV and is
+$1.9\times$ (light) and $4.9\times$ (heavy) better at 1~MeV, because of its smaller $\kappa$.
+
+\subsubsection{Experimental reality: the crystals are p-type metals}
+Every SrSn$_2$As$_2$ crystal grown so far is metallic: Cao \emph{et al.}\ report Sn-poor composition (Sr:Sn:As = 20.45:38.97:40.59) and
+metallic resistivity with RRR = 2.3~\cite{Cao2024}. A thermoelectric study (Shinozaki, Goto \emph{et al.}, ChemRxiv 2021; not
+independently verified here, no free copy) quotes $\sim10^{21}$~cm$^{-3}$ holes from Sn vacancies. Relatives show the same Sn-vacancy
+hole doping~\cite{LiEuSn2As2_2019,Khizanishvili2026,Arguilla2017}.
+
+\textbf{Order-of-magnitude estimate.} For $p$ holes in one parabolic band of mass $m^*$, inside a medium of background $\bar\kappa$,
+\begin{equation}\begin{gathered}
+\omega_p=\sqrt{\frac{4\pi\alpha\,p}{m^*}},\quad \frac{\omega_p}{\sqrt{\bar\kappa}}=0.64~\text{eV}\left(\frac{p}{10^{21}\,\text{cm}^{-3}}\right)^{1/2}
+\left(\frac{0.2m_e}{m^*}\right)^{1/2}\left(\frac{16.9}{\bar\kappa}\right)^{1/2},\\
+E_F=\frac{(3\pi^2p)^{2/3}}{2m^*}=1.8~\text{eV}\ (p=10^{21}).
+\end{gathered}\label{eq:T5wp}\end{equation}
+The bare $\omega_p=2.6$~eV. The screened plasmon at 0.64~eV lies $14\times$ above the gap, and the Fermi level sits deep in the valence
+band. Interband transitions below $\sim E_F$ are Pauli-blocked (Burstein--Moss), which our estimate ignores. The material is a metal for
+all detector purposes. Free carriers matter once $\omega_p/\sqrt{\bar\kappa}\gtrsim E_g$, i.e.\ $p\gtrsim5\times10^{18}$~cm$^{-3}$.
+
+\textbf{Calculation.} Adding a Mermin term~\cite{T5Mermin1970,T5Lindhard1954} to Eq.~\eqref{eq:T5eps},
+$\epsilon\to\epsilon+[\epsilon_{\rm M}(q,\omega;p,m^*=0.2m_e,\gamma=10~{\rm meV})-1]$, and still counting only $\omega>E_g$
+(Fig.~\ref{fig:T5free}) gives the following.
+\begin{itemize}[nosep]
+\item For $p\le10^{17}$~cm$^{-3}$ the reach changes by $\le3\%$. \textbf{This is the carrier-density target.}
+\item For $10^{18}$--$10^{19}$ the light reach nominally \emph{improves} (to 0.54--0.84 of intrinsic). The extra loss is the
+  plasmon ($\omega_p/\sqrt{\bar\kappa}=20$--64~meV) and Drude absorption, i.e.\ intraband excitations of the hole gas, not
+  electron--hole pairs across the gap. A gapped charge-counting detector does not see them, and the carriers themselves create dark
+  current.
+\item At $10^{20}$--$10^{21}$ metallic screening wins: the light reach is $2.3$--8$\times$ (30~keV), 1.3--3.2$\times$ (100~keV) and up to
+  1.5$\times$ (1~MeV) weaker, and absorption up to 14$\times$ weaker. The heavy reach ``improves'' only through intraband particle--hole
+  excitations at large $q$.
+\end{itemize}
+The conclusion does not depend on the details of $m^*$ or $\gamma$. Defect (Sn-vacancy) control by 4 orders of magnitude, to
+$\lesssim10^{17}$~cm$^{-3}$, is a precondition for using SrSn$_2$As$_2$. It is the leading materials risk, ahead of the exact DFT gap.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_free_carriers}
+\caption{Free holes from Sn vacancies. (a) $\bar\ELF(\omega)$ at $|q|=0.011$~\AA$^{-1}$ for the intrinsic $k\cdot p$ model and with a Mermin
+term for $p=10^{16}$--$10^{21}$~cm$^{-3}$ ($m^*=0.2m_e$, $\gamma=10$~meV, single isotropic valley, Pauli blocking of interband
+transitions ignored). The low-$\omega$ peaks are the screened plasmon. (b) Reach relative to the intrinsic crystal versus $p$, counting
+only $\omega>E_g$. Grey: density at which $\omega_p/\sqrt{\bar\kappa}=E_g$. Data: \texttt{srsn2as2\_T5\_scans.json} (\texttt{free});
+script \texttt{src/analysis/fig\_T5\_free\_carriers.py}.}\label{fig:T5free}
+\end{figure}
+
+\subsection{Limitations and next steps}
+\begin{enumerate}[nosep]
+\item \textbf{Model window.} The four-band $k\cdot p$ model ends at $\omega_c=0.3$~eV and the ELF above is set to zero. The light-mediator
+  and absorption results are insensitive to this; the heavy mediator ($\times2.6$ over $\omega_c=0.2$--0.4~eV) is not. Next: full-band
+  ELF from Wannier functions or EXCEED-DM~\cite{Trickle2023,GriffinExtended2021} with the SOC protocol of Chen \emph{et al.}~\cite{Chen2022}
+  (dense mini-BZ around $\Gamma$, scissored gap) as the independent cross-check of Table~\ref{tab:T5reach}.
+\item \textbf{Gap.} The 30~keV reach moves $\times0.13$--15 within the gap/ZPR budget. Next: zero-point renormalisation with the special
+  displacement method~\cite{Zacharias2016,Zacharias2020}, the low-temperature lattice, and a hybrid-functional check. HSE/mBJ predict a
+  trivial gap~\cite{Inzani2021,Gibson2015}; with $M<0$ the ring disappears and the near-threshold advantage over Dirac is lost.
+\item \textbf{$\kappa_{\rm bg}$.} From an $8^3$ RPA (with local fields); the $12^3$ check is pending (Sec.~\ref{sec:T4}). Light reach
+  scales as $\kappa^{1.2-1.7}$.
+\item \textbf{Physics not included:} local-field and excitonic effects in $\epsilon_{\rm kp}$, phonons/polaritons, daily modulation (the
+  ELF is direction-averaged; the anisotropy $\kappa_z/\kappa_\parallel=0.59$ would give a modulation), detector threshold above the gap,
+  backgrounds, and the conduction-band pocket at +79~meV (above the window that dominates the light-mediator rate).
+\item \textbf{Materials.} Defect control to $p\lesssim10^{17}$~cm$^{-3}$ (Sn-rich growth, V$_{\rm Sn}$ formation energies) and a measured gap
+  (optics/ARPES on bulk-insulating samples) are needed before any of the numbers above apply.
+\end{enumerate}
+
+\subsection{How to reproduce}
+\begin{verbatim}
+# ~30 min on 3 cores -> data/calculations/srsn2as2_T5_scans.json
+OMP_NUM_THREADS=1 nice python src/analysis/t5_scans.py
+# -> latex/figures/T5_*.{pdf,png}; prints the table numbers
+for f in bands reach elf sensitivity validation free_carriers; do
+  python src/analysis/fig_T5_$f.py; done
+\end{verbatim}
+Im$\,\epsilon$ tables are cached as \texttt{.npz} (environment variable \texttt{T5\_CACHE}). \texttt{t5\_scans.py --extra} re-adds only the
+like-for-like Dirac reference. The \texttt{s8} convergence runs use \texttt{NK=80} / \texttt{NK=110 python src/analysis/s8\_srsn2as2\_kp\_reach.py}.
+
 
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
 \end{document}
