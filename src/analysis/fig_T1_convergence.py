@@ -3,7 +3,7 @@
 The ELF is evaluated once per mass on a nested 1281 x 1281 log grid; coarser nested grids (N = 1 + 1280/2^k)
 are passed to the library integrator rates.scatter_rate_per_sigma unchanged, with a lookup elf_fn.
 Output: latex/figures/T1_convergence.{pdf,png} and T1_convergence.json.
-Run: OMP_NUM_THREADS=1 nice python src/analysis/fig_T1_convergence.py   (~4 min)
+Run: OMP_NUM_THREADS=1 nice python src/analysis/fig_T1_convergence.py   (~4 min; REPLOT=1 redraws from the json)
 """
 import json, time
 import numpy as np
@@ -39,11 +39,16 @@ def sub(a, n):
     return a[::step]
 
 
+import os
 res = {}
 t0 = time.time()
+if os.environ.get('REPLOT'):
+    res = json.load(open(f'{FIGDIR}/T1_convergence.json'))['res']; MASSES_RUN = []
+else:
+    MASSES_RUN = MASSES
 E_th = 2 * IDEAL['Delta']
 Ec = 2 * IDEAL['Lam'] * IDEAL['vF']           # end of the linear Dirac dispersion; ELF is cut to 0 above it
-for m in MASSES:
+for m in MASSES_RUN:
     wmax = 0.5 * m * VMAX**2
     tabs = {}
     for g in ['A', 'B']:
@@ -75,7 +80,8 @@ for m in MASSES:
               f'default {dflt:+.2e} | dq {["%.1e" % x for x in dq]} | dwA {["%.1e" % x for x in dwA]} '
               f'| dwB {["%.1e" % x for x in dwB]} | both {["%.1e" % x for x in ddB]} ({time.time()-t0:.0f}s)', flush=True)
 
-json.dump(dict(NS=NS, NREF=NREF, res=res), open(f'{FIGDIR}/T1_convergence.json', 'w'), indent=1)
+if MASSES_RUN:
+    json.dump(dict(NS=NS, NREF=NREF, res=res), open(f'{FIGDIR}/T1_convergence.json', 'w'), indent=1)
 
 fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.6), sharey=True)
 marks = {'light': ('o', '-'), 'heavy': ('s', '--')}
@@ -89,9 +95,10 @@ for ax, key, lab, title in panels:
             y = np.abs(r[key]); y = np.where(y > 0, y, 1e-12)
             mk, ls = marks[med]
             ax.loglog(NS, y, ls=ls, marker=mk, color=SERIES[i], lw=1.0, ms=3.2, mfc='white' if med == 'heavy' else SERIES[i],
-                      label=f'{m/1e3:g} keV, {med}' if ax is axs[0] else None)
+                      label=(f'{m/1e3:g} keV' if m < 1e6 else f'{m/1e6:g} MeV') + f', {med}' if ax is axs[0] else None)
     ax.axhline(1e-2, color='0.4', lw=0.8, ls=':')
-    ax.text(12, 1.3e-2, '1%', fontsize=7, color='0.3')
+    if ax is axs[0]:
+        ax.text(700, 1.3e-2, '1%', fontsize=7, color='0.3', ha='right')
     ax.set_xlabel(lab); ax.set_title(title, loc='left')
     ax.set_ylim(1e-7, 3)
 axs[0].set_ylabel(r'$|R_N/R_{\rm ref}-1|$')

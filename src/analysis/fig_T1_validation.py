@@ -139,13 +139,13 @@ mk = {'heavy': ('o', '-'), 'light': ('s', '--'), 'edm': ('^', ':')}
 for i, med in enumerate(['heavy', 'light', 'edm']):
     mm = [free[f'{m:.0e}_{med}']['m'] for m in [1e6, 1e7, 1e8]]
     rr = [free[f'{m:.0e}_{med}']['ratio'] - 1 for m in [1e6, 1e7, 1e8]]
-    ax.semilogx(np.array(mm) / 1e6, np.array(rr) * 100, ls=mk[med][1], marker=mk[med][0], color=SERIES[i], lw=1.0,
-                label={'heavy': r'heavy ($F=1$)', 'light': r'light ($F=q_0^2/q^2$)', 'edm': r'EDM ($F=q_0/q$)'}[med])
-ax.axhspan(-1, 1, color=SERIES[2], alpha=0.08, lw=0)
-ax.axhline(0, color='0.4', lw=0.6)
-ax.set_ylim(-1.2, 1.2)
-ax.set_xlabel(r'$m_\chi$ [MeV]'); ax.set_ylabel(r'$R_{\rm num}/R_{\rm analytic}-1$ [%]')
+    ax.loglog(np.array(mm) / 1e6, np.abs(rr), ls=mk[med][1], marker=mk[med][0], color=SERIES[i], lw=1.0,
+              mfc='white' if i else SERIES[i],
+              label={'heavy': r'heavy ($F=1$)', 'light': r'light ($F=q_0^2/q^2$)', 'edm': r'EDM ($F=q_0/q$)'}[med])
+ax.axhline(1e-2, color='0.4', lw=0.7, ls=':'); ax.text(1.05, 1.2e-2, '1%', fontsize=7, color='0.3')
+ax.set_ylim(1e-7, 3)
+ax.set_xlabel(r'$m_\chi$ [MeV]'); ax.set_ylabel(r'$|R_{\rm num}/R_{\rm analytic}-1|$')
 ax.set_title('(b) free electrons at rest', loc='left')
-ax.legend(fontsize=6.8, loc='lower right')
+ax.legend(fontsize=6.8, loc='upper right', ncol=1)
 fig.tight_layout()
 save(fig, 'T1_validation')
