@@ -60,7 +60,7 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | v_∥ , v_z | (4.7 ± 0.3)e-4 c, 5.2e-4 c → nearly isotropic 3D inverted Dirac | BHZ fits, T3 |
 | κ_bg (r²SCAN RPA, LF, 8³, ω_c 0.3 eV) | x 19.6 (+2/−3), z 11.5 (±1.5); k-convergence still FAILS (4³→8³ +40%) | T4 |
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
-| DM reach, full ELF (9 q-points, s9) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
+| DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
 **Key findings (2026-10-17):**
 - Inzani 2021 (PBE+SOC 57 meV) used the PBE lattice (+1.5%; our PBE E–V fit gives +1.50%): we reproduce 54 meV there.
@@ -78,6 +78,10 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
   ω_c, q = 0.1–0.2 Å⁻¹). Fix in progress: GPAW BSE+ (χ_irr = χ_BSE[SOC, e-h window] − χ0[window] + χ0[all]); the stock BSEPlus (mode='BSE') needs the screened
   kernel W: estimated 1 day 10 h on 4 cores → subclass `BSEPlusRPA` uses BSE mode='RPA' (no W; excitons ~2–3 meV, negligible) =
   `dft/SrSn2As2/gpaw_bseplus_elf.py`; |q+G| recovered from v_G. Then replace the DFT table at ω < ~1.5 eV, q ≲ 1.5 Å⁻¹.
+  **RESULT (BSE+ RPA-mode, SOC, q=(111)/6, 23:40):** SOC changes the DFT ELF by ≲2× (0.2–1 eV); still ~10× above k·p at ω_c.
+  → the cause is k-SAMPLING, not SOC: on 6³ the Γ point represents a ~0.3 Å⁻¹ region while the Dirac physics lives at ≲0.05 Å⁻¹.
+  Real fix = dense-k ELF (Wannier-interpolated response, PDWF/SCDM Wannier with SOC). Until then quote reach with DFT ELF from
+  0.5 eV (central) and 1.0 eV (conservative): heavy@1 MeV 2.1–3.3e-39, light@1 MeV 0.66–1.0e-40 cm².
 
 ## 3. The pipeline (template for any material; code in `src/dftkit`, `src/dmtargets`, `dft/`)
 1. **Structure:** experimental lattice + internal coordinates (COD), with uncertainty. Relax only when no experiment exists, and
