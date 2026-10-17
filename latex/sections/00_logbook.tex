@@ -2,6 +2,26 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- r$^2$SCAN+SOC (GPAW): SrSn$_2$As$_2$ is a narrow-gap inverted semiconductor, $\Eg\approx55$~meV}
+\begin{itemize}[nosep]
+\item Method: GPAW 26.7 (PAW, 600~eV, $8^3$), self-consistent scalar-relativistic r$^2$SCAN, fixed-density bands at the key
+  $k$-points, SOC added non-self-consistently (\texttt{dft/SrSn2As2/gpaw\_soc.py}). GPAW cannot form the SOC radial potential
+  from a meta-GGA, so its small xc part is taken from PBE; dropping the xc part entirely changes PBE+SOC energies by
+  $\lesssim$1~meV, so this choice is irrelevant.
+\item Validation (PBE+SOC, GPAW vs QE): $\Gamma$ gap 196 vs 189--192~meV; ring direct gap 105 vs $\approx$100~meV; L
+  $+35$ vs $+35$~meV; pocket $-9.9$ vs $-9$ to $-11$~meV. Agreement to 5--7~meV.
+\item \textbf{r$^2$SCAN+SOC:} still inverted ($M=0.040$~eV); gap at $\Gamma$ 81~meV; ring smaller, minimum direct gap
+  \textbf{69--70~meV} at $|k_x|\approx0.03$~\AA$^{-1}$; VBM on the ring at $k_x\approx0.035$--0.038~\AA$^{-1}$; CB relative to
+  VBM: pocket $+55$, $\Gamma$ $+65$, L $+90$, T $+137$~meV. \textbf{Indirect gap $\approx$55~meV} (pocket; an upper bound until
+  the pocket minimum is re-optimised with r$^2$SCAN). In-plane BHZ fit: $A_\parallel=0.99$--1.01~eV\,\AA\
+  $\Rightarrow v_\parallel\approx5.0\times10^{-4}c$ (PBE+SOC: 0.82--0.88~eV\,\AA).
+\item Comparison: JHU r$^2$SCAN 20--30~meV, Inzani PBE+SOC 57~meV (indirect), HSE06+SOC 70~meV. Our r$^2$SCAN+SOC sits
+  between, essentially at the HSE value for the direct gap. Remaining differences: non-self-consistent SOC, PAW setups,
+  lattice (experimental here).
+\item For DM detection: $\Eg\approx55$~meV and $v_\parallel\approx5\times10^{-4}c$ are inside the target window
+  ($\Eg/k_BT\approx$~5 at 130~K, so cryogenic operation is needed: thermal floor $\Eg/k_BT\gtrsim125$ means $T\lesssim5$~K).
+\end{itemize}
+
 \subsection*{2026-10-17 -- r$^2$SCAN pushes the off-L pocket up by $\sim$0.28~eV}
 \begin{itemize}[nosep]
 \item QE~7.3 cannot combine meta-GGAs (r$^2$SCAN, mBJ) with noncollinear spins (``Non-collinear Meta-GGA not
@@ -10,7 +30,7 @@ files are.}
 \item Conduction band relative to the valence-band top (no SOC): pocket PBE $-58$~meV $\to$ r$^2$SCAN $+222$~meV;
   L $-13\to+266$; T $+55\to+188$; F $+436\to+699$~meV. The zone-boundary conduction states move up by
   $\approx$0.13--0.28~eV, while near $\Gamma$ the changes are a few tens of meV.
-\item Additive estimate for r$^2$SCAN+SOC: pocket $\approx-10+280\approx+270$~meV above the VBM.
+\item Additive estimate for r$^2$SCAN+SOC: pocket $\approx-10+280\approx+270$~meV above the VBM. \emph{Superseded by the GPAW r$^2$SCAN+SOC result above (+55~meV): the additive shift overestimates because the r$^2$SCAN VBM itself moves.}
   \textbf{The PBE semimetallic overlap is a PBE artefact}; with r$^2$SCAN the gap is set by the SOC-gapped region near
   $\Gamma$, consistent with the JHU r$^2$SCAN value (20--30~meV). The near-$\Gamma$ gap itself cannot be estimated
   additively (SOC reorders the bands there) and needs r$^2$SCAN+SOC proper (GPAW/VASP) or HSE06+SOC.

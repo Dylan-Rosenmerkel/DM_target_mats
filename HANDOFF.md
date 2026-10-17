@@ -3,16 +3,18 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 07:10 UTC, session 2)
-- PBE+SOC: CBM pocket 10.3324 eV at crystal (0.141,0.559,0.142) (DFT descent), VBM ≈10.342 → gap ≈ −10 meV (semimetal).
-- **r²SCAN vs PBE without SOC** (`runs/r2scan/`, `delta_functional.py`): CB − VBM: pocket −58 → +222 meV, L −13 → +266, T +55 → +188.
-  ⇒ r²SCAN+SOC pocket ≈ +270 meV: the PBE overlap is a PBE artefact; the gap is set near Γ (needs true r²SCAN+SOC or HSE+SOC).
-- QE cannot do noncollinear meta-GGA → GPAW 26.7 installed (pip; setups generated locally in `~/opt/gpaw-setups`, DTU host blocked).
-  RUNNING in `~/work/SrSn2As2/gpaw`: `dft/SrSn2As2/gpaw_soc.py pbe all` then `r2scan all` (2 MPI, `mpiexec -n 2 gpaw python ...`):
-  8³ SCF → fixed-density bands at key k (kx/kz lines, pocket, L, T, F) → non-self-consistent SOC → `gpaw_<xc>_soc.json`.
-  Validate GPAW PBE+nscSOC against QE PBE+SOC first (ring gap ~100 meV, Γ 189 meV, pocket −10 meV).
-- RUNNING (relaunched 08:05): `sensitivity.py` in `~/work/SrSn2As2` (variants base_k6, latt+1.5, latt−1.0, z_initial; includes pocket k). First launch wasted ~1 h: importing pipeline.py ran its default stages (relax); fixed with a `__main__` guard.
-  Then: scf_nosoc/bands_nosoc are optional (bands_soc was stopped on purpose; use Wannier 6³ path).
+### Live status (2026-10-17 08:25 UTC, session 2)
+**HEADLINE (r²SCAN+SOC, GPAW, validated vs QE to 5–7 meV on PBE+SOC):** SrSn2As2 is a narrow-gap INVERTED semiconductor:
+indirect gap ≈ 55 meV (CBM at the off-L pocket, upper bound), direct ≈ 69–70 meV on the ring (|k|≈0.03 Å⁻¹), Γ gap 81 meV,
+M = 0.040 eV, A_∥ ≈ 1.0 eV·Å → v_∥ ≈ 5.0e-4 c. PBE+SOC (−10 meV, semimetal) is a PBE artefact.
+Compare: JHU r²SCAN 20–30, Inzani PBE+SOC 57 (indirect), HSE06+SOC 70 meV. Files: `dft/SrSn2As2/runs/gpaw/`.
+- GPAW notes: run `mpiexec -n 2 gpaw python dft/SrSn2As2/gpaw_soc.py <xc> <stage>`; SOC radial potential uses PBE xc for meta-GGA
+  (GPAW limitation; effect ≲1 meV, tested with bands_noxc). Work dir `~/work/SrSn2As2/gpaw` holds gpaw_{pbe,r2scan}.gpw.
+- RUNNING: `gpaw_soc.py r2scan pocket` (3³ cube ±0.02 around the pocket → is the r²SCAN CBM lower than +55 meV?);
+  `sensitivity.py` (QE PBE+SOC; base_k6, latt+1.5, latt−1.0, z_initial; includes pocket k).
+- NEXT: (1) κ: DFPT ε∞ (ph.x, PBE) is unreliable if PBE is semimetallic → compute ε∞ with r²SCAN band gap via scissor, or IPA from
+  Wannier/k·p with r²SCAN parameters; (2) redo DM reach with E_g≈55–70 meV, v_∥≈5e-4 c, v_z from r²SCAN kz line;
+  (3) notebooks 07–09; (4) HSE06+SOC check on HPC if available.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.

@@ -1,0 +1,106 @@
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+{
+ "vbm": 6.951350347518975,
+ "vbm_at": "kx=0.035",
+ "cbm": 7.00624286187428,
+ "cbm_at": "pocket",
+ "gap_indirect": 0.05489251435530473,
+ "gap_direct_min": 0.06940970566285642,
+ "direct_min_at": "kx=0.030"
+}
+{
+ "vbm": 6.951350347518975,
+ "vbm_at": "kx=0.035",
+ "cbm": 7.00624286187428,
+ "cbm_at": "pocket",
+ "gap_indirect": 0.05489251435530473,
+ "gap_direct_min": 0.06940970566285642,
+ "direct_min_at": "kx=0.030"
+}kx=0.000   VB -0.0175  CB +0.0646  gap    82.1 meV
+kx=0.005   VB -0.0169  CB +0.0645  gap    81.4 meV
+kx=0.010   VB -0.0151  CB +0.0643  gap    79.3 meV
+kx=0.015   VB -0.0122  CB +0.0641  gap    76.3 meV
+kx=0.020   VB -0.0087  CB +0.0642  gap    72.8 meV
+kx=0.025   VB -0.0050  CB +0.0651  gap    70.1 meV
+kx=0.030   VB -0.0018  CB +0.0676  gap    69.4 meV
+kx=0.035   VB +0.0000  CB +0.0722  gap    72.2 meV
+kx=0.040   VB -0.0000  CB +0.0794  gap    79.4 meV
+
+kx=0.045   VB -0.0019  CB +0.0892  gap    91.2 meV
+kx=0.000   VB -0.0175  CB +0.0646  gap    82.1 meVkx=0.050   VB -0.0055  CB +0.1013  gap   106.8 meV
+kx=0.055   VB -0.0105  CB +0.1152  gap   125.8 meV
+kx=0.060   VB -0.0166  CB +0.1306  gap   147.2 meV
+kx=0.065   VB -0.0235  CB +0.1472  gap   170.6 meV
+kx=0.005   VB -0.0169  CB +0.0645  gap    81.4 meV
+
+kx=0.070   VB -0.0310  CB +0.1646  gap   195.6 meVkx=0.010   VB -0.0151  CB +0.0643  gap    79.3 meV
+
+kx=0.015   VB -0.0122  CB +0.0641  gap    76.3 meV
+kx=0.020   VB -0.0087  CB +0.0642  gap    72.8 meVkx=0.075   VB -0.0392  CB +0.1827  gap   221.8 meV
+
+kx=0.080   VB -0.0477  CB +0.2011  gap   248.8 meV
+kx=0.085   VB -0.0566  CB +0.2197  gap   276.3 meVkx=0.025   VB -0.0050  CB +0.0651  gap    70.1 meV
+kx=0.090   VB -0.0658  CB +0.2385  gap   304.4 meV
+kx=0.095   VB -0.0753  CB +0.2572  gap   332.6 meV
+kx=0.100   VB -0.0850  CB +0.2758  gap   360.8 meV
+kz=0.010   VB -0.0195  CB +0.0654  gap    84.9 meV
+
+kz=0.020   VB -0.0250  CB +0.0679  gap    92.9 meV
+kx=0.030   VB -0.0018  CB +0.0676  gap    69.4 meVkz=0.030   VB -0.0336  CB +0.0714  gap   105.0 meV
+kz=0.040   VB -0.0450  CB +0.0755  gap   120.4 meV
+
+kx=0.035   VB +0.0000  CB +0.0722  gap    72.2 meVkz=0.050   VB -0.0586  CB +0.0798  gap   138.4 meV
+kz=0.060   VB -0.0743  CB +0.0841  gap   158.4 meV
+kz=0.070   VB -0.0919  CB +0.0883  gap   180.3 meV
+
+kz=0.080   VB -0.1114  CB +0.0924  gap   203.8 meVkx=0.040   VB -0.0000  CB +0.0794  gap    79.4 meV
+
+kz=0.090   VB -0.1328  CB +0.0962  gap   229.0 meV
+kz=0.100   VB -0.1559  CB +0.0998  gap   255.7 meVkx=0.045   VB -0.0019  CB +0.0892  gap    91.2 meV
+VBM_spot   VB -0.0262  CB +0.1530  gap   179.2 meV
+pocket     VB -1.3716  CB +0.0549  gap  1426.4 meV
+L          VB -1.4111  CB +0.0900  gap  1501.2 meV
+T          VB -1.1208  CB +0.1372  gap  1257.9 meV
+
+kx=0.050   VB -0.0055  CB +0.1013  gap   106.8 meVF          VB -2.2495  CB +0.5240  gap  2773.5 meV
+
+kx=0.055   VB -0.0105  CB +0.1152  gap   125.8 meV
+kx=0.060   VB -0.0166  CB +0.1306  gap   147.2 meV
+kx=0.065   VB -0.0235  CB +0.1472  gap   170.6 meV
+kx=0.070   VB -0.0310  CB +0.1646  gap   195.6 meV
+kx=0.075   VB -0.0392  CB +0.1827  gap   221.8 meV
+kx=0.080   VB -0.0477  CB +0.2011  gap   248.8 meV
+kx=0.085   VB -0.0566  CB +0.2197  gap   276.3 meV
+kx=0.090   VB -0.0658  CB +0.2385  gap   304.4 meV
+kx=0.095   VB -0.0753  CB +0.2572  gap   332.6 meV
+kx=0.100   VB -0.0850  CB +0.2758  gap   360.8 meV
+kz=0.010   VB -0.0195  CB +0.0654  gap    84.9 meV
+kz=0.020   VB -0.0250  CB +0.0679  gap    92.9 meV
+kz=0.030   VB -0.0336  CB +0.0714  gap   105.0 meV
+kz=0.040   VB -0.0450  CB +0.0755  gap   120.4 meV
+kz=0.050   VB -0.0586  CB +0.0798  gap   138.4 meV
+kz=0.060   VB -0.0743  CB +0.0841  gap   158.4 meV
+kz=0.070   VB -0.0919  CB +0.0883  gap   180.3 meV
+kz=0.080   VB -0.1114  CB +0.0924  gap   203.8 meV
+kz=0.090   VB -0.1328  CB +0.0962  gap   229.0 meV
+kz=0.100   VB -0.1559  CB +0.0998  gap   255.7 meV
+VBM_spot   VB -0.0262  CB +0.1530  gap   179.2 meV
+pocket     VB -1.3716  CB +0.0549  gap  1426.4 meV
+L          VB -1.4111  CB +0.0900  gap  1501.2 meV
+T          VB -1.1208  CB +0.1372  gap  1257.9 meV
+F          VB -2.2495  CB +0.5240  gap  2773.5 meV

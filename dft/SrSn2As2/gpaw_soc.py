@@ -5,7 +5,7 @@ key k-points, then SOC added non-self-consistently (gpaw.spinorbit.soc_eigenstat
 Validation: the PBE run is compared with QE PBE+SOC (self-consistent SOC) at the same k-points; if they agree to ~10-20 meV,
 the r2SCAN numbers are trustworthy at that level.
 
-Usage: python gpaw_soc.py pbe|r2scan scf|bands|all|bands_noxc       env: GPAW_SETUP_PATH (setups generated with `gpaw-setup Sr Sn As -f PBE`)
+Usage: python gpaw_soc.py pbe|r2scan scf|bands|all|bands_noxc|pocket       env: GPAW_SETUP_PATH (setups generated with `gpaw-setup Sr Sn As -f PBE`)
 Outputs: gpaw_<xc>.gpw, gpaw_<xc>_soc.json
 """
 import os, sys, json, numpy as np
@@ -59,8 +59,18 @@ def scf(tag):
     at.get_potential_energy(); at.calc.write(f'gpaw_{tag}.gpw')
 
 
-def bands(tag, noxc=False):
-    at = atoms(); lab, k = key_kpoints(at)
+def pocket_cube(c=(0.141, 0.559, 0.142), d=0.02):
+    lab, pts = [], []
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            for l in (-1, 0, 1):
+                lab.append(f'pocket{i:+d}{j:+d}{l:+d}'); pts.append(np.array(c) + d * np.array([i, j, l]))
+    lab += ['kx=0.035', 'kx=0.038']; pts += [np.ravel(kpaths.cart_to_crystal([x, 0, 0], atoms())) for x in (0.035, 0.038)]
+    return lab, np.array(pts)
+
+
+def bands(tag, noxc=False, kset='key'):
+    at = atoms(); lab, k = key_kpoints(at) if kset == 'key' else pocket_cube()
     calc = GPAW(f'gpaw_{tag}.gpw').fixed_density(kpts=k, symmetry='off', nbands=40, convergence={'bands': 32},
                                                   txt=f'gpaw_{tag}_bands.txt')
     e0 = np.array([calc.get_eigenvalues(kpt=i) for i in range(len(k))])            # scalar-relativistic, (nk, nb)
@@ -72,7 +82,7 @@ def bands(tag, noxc=False):
                vbm=float(vb.max()), vbm_at=lab[int(np.argmax(vb))], cbm=float(cb.min()), cbm_at=lab[int(np.argmin(cb))],
                gap_indirect=float(cb.min() - vb.max()), gap_direct_min=float(np.min(cb - vb)),
                direct_min_at=lab[int(np.argmin(cb - vb))])
-    json.dump(res, open(f'gpaw_{tag}{"_noxc" if noxc else ""}_soc.json', 'w'), indent=1)
+    json.dump(res, open(f'gpaw_{tag}{"_noxc" if noxc else ""}{"" if kset == "key" else "_" + kset}_soc.json', 'w'), indent=1)
     print(json.dumps({x: y for x, y in res.items() if not isinstance(y, list)}, indent=1))
     for l, v, c in zip(lab, vb, cb):
         print(f'{l:10s} VB {v - vb.max():+.4f}  CB {c - vb.max():+.4f}  gap {1e3 * (c - v):7.1f} meV')
@@ -84,5 +94,7 @@ if __name__ == '__main__':
         scf(tag)
     if st in ('bands', 'all'):
         bands(tag)
+    if st == 'pocket':              # 3x3x3 cube (+-0.02 crystal) around the PBE pocket minimum + ring VBM points
+        bands(tag, kset='pocket')
     if st == 'bands_noxc':          # SOC without the xc part of dV/dr: measures how much the xc choice in SOC matters
         bands(tag, noxc=True)
