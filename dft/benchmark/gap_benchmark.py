@@ -44,9 +44,17 @@ if __name__ == '__main__':
     lab, k = kset_around(pts, d=0.02, n=1)
     for xc in xcs:
         gpw = f'bench_{name}_{xc}.gpw'
+        grid = xc == 'tb09'
         if not os.path.exists(gpw):
-            scf(at, xc, gpw, kpts=kg)
-        res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+            scf(at, xc, gpw, kpts=kg, mode_all=grid)
+        if grid:
+            from gpaw import GPAW
+            kb = GPAW(gpw, txt=None).get_bz_k_points()
+            target = np.asarray(pts[char_lab], float)
+            ic = int(np.argmin(np.linalg.norm((kb - target + 0.5) % 1.0 - 0.5, axis=1)))
+            res = soc_gap(gpw, kb, [str(i) for i in range(len(kb))], char=char, char_k=ic, on_grid=True)
+        else:
+            res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
         res.update(material=name, xc=xc, eg_expt=eg, compare=compare, source=note, natoms=len(at), formula=at.get_chemical_formula())
         if world.rank == 0:
             json.dump(res, open(f'bench_{name}_{xc}.json', 'w'), indent=1)

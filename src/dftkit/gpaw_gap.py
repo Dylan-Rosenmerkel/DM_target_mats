@@ -31,12 +31,13 @@ def _soc_pbe_xc(a, xc, D_sp, ignore_xc_potential=False):
 _gso.soc = _soc_pbe_xc
 
 
-def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None):
+def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None, width=0.05, mode_all=False):
+    """width 0.05 eV: 0.01 eV made the Fermi-level search fail for near-zero-gap SCFs (InSb, InAs, SnTe with r2SCAN)."""
     atoms = atoms.copy()
-    atoms.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
+    atoms.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(width),
                       convergence=conv or {'density': 1e-6, 'eigenstates': 1e-9}, txt=txt or gpw.replace('.gpw', '.txt'))
     atoms.get_potential_energy()
-    atoms.calc.write(gpw)
+    atoms.calc.write(gpw, mode='all' if mode_all else '')
     return gpw
 
 
@@ -49,7 +50,7 @@ def _char_indices(setup, l):
     return idx
 
 
-def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True, char=None, char_k=0, window=4):
+def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True, char=None, char_k=0, window=4, on_grid=False):
     """Gap from SOC eigenvalues at the given k-points (crystal coordinates). Occupied spinor bands = number of electrons.
 
     char = (symbols, l): orbital character expected for the CONDUCTION-band edge (e.g. ({'In'}, 0) for zincblende Gamma6,
@@ -59,8 +60,13 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
     calc0 = GPAW(gpw, txt=None)
     nel = int(round(calc0.get_number_of_electrons()))
     nb = nel // 2 + nbands_extra
-    calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nel // 2 + 6},
-                               txt=txt or gpw.replace('.gpw', '_bands.txt'))
+    if on_grid:
+        # TB09 (and potential-only functionals) cannot do fixed_density from a gpw (no kinetic-energy density stored):
+        # use the SCF k-grid itself (gpw written with mode='all'); kpts_crystal/char_k then refer to calc.get_bz_k_points().
+        calc = calc0
+    else:
+        calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nel // 2 + 6},
+                                   txt=txt or gpw.replace('.gpw', '_bands.txt'))
     wch = None
     if soc:
         bz = soc_eigenstates(calc); e = bz.eigenvalues(); nocc = nel                  # spinor bands
@@ -78,15 +84,31 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
     signed = None; char_info = None
     if wch is not None:
         lo, hi = nocc - window, nocc + window
-        n_star = lo + int(np.argmax(wch[char_k, lo:hi]))
-        inverted = n_star < nocc
-        signed = float(e[char_k, n_star] - e[char_k, nocc]) if inverted else float(cb.min() - vb.max())
-        char_info = dict(n_star=n_star, nocc=nocc, inverted=bool(inverted), weights=wch[char_k, lo:hi].tolist(),
-                         energies=(e[char_k, lo:hi] - vb.max()).tolist())
+        char_info = dict(nocc=nocc, lo=lo, weights=wch[char_k, lo:hi].tolist(), energies=(e[char_k, lo:hi] - vb.max()).tolist())
+        signed, inverted, n_star = signed_gap_from_char(char_info, float(cb.min() - vb.max()))
+        char_info.update(n_star=n_star, inverted=inverted)
     return dict(signed_gap=signed, char=char_info,
                 vbm=float(vb.max()), cbm=float(cb.min()), indirect=float(cb.min() - vb.max()), direct=float((cb - vb).min()),
                 vbm_at=labels[iv], cbm_at=labels[ic], direct_at=labels[idr], nel=nel, soc=soc,
                 vb=vb.tolist(), cb=cb.tolist(), labels=labels, k=np.asarray(kpts_crystal).tolist())
+
+
+def signed_gap_from_char(char_info, band_gap, frac=0.5):
+    """Signed gap from stored character weights at the analysis k-point.
+
+    The conduction-edge character state n* is the state CLOSEST to the Fermi level among those carrying >= frac of the maximum
+    weight in the window (taking the global maximum mis-identified SnTe, where a state 0.46 eV above the gap has more Sn-p than
+    the inverted valence-band top). n* below the Fermi level -> inverted, signed gap = E(n*) - E(lowest empty state at that k)
+    < 0; otherwise signed gap = band-index gap."""
+    w = np.asarray(char_info['weights']); E = np.asarray(char_info['energies'])
+    nocc, lo = char_info['nocc'], char_info['lo']
+    cand = np.where(w >= frac * w.max())[0]
+    efermi = 0.5 * (E[nocc - lo - 1] + E[nocc - lo])
+    j = cand[np.argmin(np.abs(E[cand] - efermi))]
+    n_star = lo + int(j)
+    if n_star < nocc:
+        return float(E[j] - E[nocc - lo]), True, n_star
+    return float(band_gap), False, n_star
 
 
 def kset_around(points, d=0.02, n=1):
