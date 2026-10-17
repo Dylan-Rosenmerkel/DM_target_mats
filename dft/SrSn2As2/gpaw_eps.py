@@ -12,6 +12,7 @@ Needs gpaw_r2scan.gpw (from gpaw_soc.py r2scan scf). Outputs: eps_r2scan_k{K}_{x
 """
 import sys, json, numpy as np
 from gpaw import GPAW
+from gpaw.mpi import world
 
 K = int(sys.argv[1]); stages = sys.argv[2:] or ['gs', 'eps']
 tag = f'r2scan_k{K}'
@@ -38,11 +39,13 @@ def eps():
     res = {}
     for d in ('x', 'z'):
         e_nlf, e_lf = df.get_dielectric_function(direction=d, filename=f'eps_{tag}_{d}.csv')
+        world.barrier()                                                 # rank 0 writes the csv
         w = np.loadtxt(f'eps_{tag}_{d}.csv', delimiter=',')[:, 0]      # columns: omega [eV], NLF re, im, LF re, im
         res[d] = dict(eps1_w0_nlf=float(e_nlf[0].real), eps1_w0_lf=float(e_lf[0].real),
                       kappa_bg_nlf=kappa_bg(w, e_nlf.imag), kappa_bg_lf=kappa_bg(w, e_lf.imag))
-    json.dump(res, open(f'kappa_{tag}.json', 'w'), indent=1)
-    print(json.dumps(res, indent=1))
+    if world.rank == 0:
+        json.dump(res, open(f'kappa_{tag}.json', 'w'), indent=1)
+        print(json.dumps(res, indent=1))
 
 
 if __name__ == '__main__':
