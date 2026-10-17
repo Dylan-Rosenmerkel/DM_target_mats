@@ -20,5 +20,12 @@ if [ ! -x "$BUILD/qe_xc/bin/pw.x" ]; then
   (cd "$BUILD/qe_xc" && ./configure MPIF90=mpif90 --with-scalapack=no --with-libxc --with-libxc-prefix=/usr/lib/x86_64-linux-gnu --with-libxc-include=/usr/include > configure.log 2>&1 \
      && sed -i 's#-L/usr/lib/x86_64-linux-gnu/lib #-L/usr/lib/x86_64-linux-gnu #' make.inc && make -j"$(nproc)" pw > make.log 2>&1)
 fi
+# Wannier90 3.1.0 (pw2wannier90.x is part of the QE "pp" target above)
+if [ ! -x "$BUILD/wannier90/wannier90.x" ]; then
+  git clone -q --depth 1 --branch v3.1.0 https://github.com/wannier-developers/wannier90.git "$BUILD/wannier90"
+  (cd "$BUILD/wannier90" && cp config/make.inc.gfort make.inc && make -j"$(nproc)" wannier post > make.log 2>&1)
+fi
+date -u > "$BUILD/SETUP_DONE"   # marker: lets a new session see that this script completed
 echo "export QE_BIN=$BUILD/qe/bin   # libxc build: $BUILD/qe_xc/bin"
+echo "Wannier90: $BUILD/wannier90/wannier90.x"
 echo "QE ready: $BUILD/qe/bin/pw.x ; pseudopotentials are already in dft/SrSn2As2/pseudo/"
