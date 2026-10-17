@@ -100,7 +100,7 @@ m_χ ∈ {10 keV, 100 keV, 1 MeV} × {light, heavy}; ρ_T = 6 g/cc, g = 2, Λ = 
 > whose near-1D density of states should *raise* the response just above the gap): next step is a BHZ/k·p ELF.
 
 σ̄_e reach in cm² for 1 kg-yr and 3 events (model rows recomputed 2026-10-17 with the ω grid ending exactly at the model cutoff E_c; previously 1.2 E_c biased the rate high by up to ~6%, 11% at one point). "light" is the ultralight dark-photon
-mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach just above the gap.
+mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach at m_A′ = 1.5 E_g.
 
 | Material (model) | light 30 keV | light 100 keV | light 1 MeV | heavy 1 MeV | κ_abs |
 |---|---|---|---|---|---|
@@ -113,10 +113,10 @@ mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach just above the
 | **SrSn₂As₂ layered, 70 meV (HSE06), κ = 25*** | 3.9e-40 | 7.9e-42 | 5.1e-41 | 7.4e-38 | 3e-16 |
 | BaSn₂As₂ layered, 112 meV, κ = 25* | — | 3.0e-41 | 7.8e-41 | 1.0e-37 | 3e-16 |
 | SrSn₂P₂ layered, 198 meV, κ = 20* | — | 4.4e-40 | 7.8e-41 | 6.0e-38 | 2e-16 |
-| Na₃Bi-like, 20 meV*, κ = 15* | 1.4e-41 | 2.4e-41 | 1.3e-39 | — | 3e-16 |
-| ZrTe₅ (exp. v_F, gap; κ from DFPT) | 1.9e-40 | 2.4e-40 | 9.3e-39 | — | 6e-16 |
-| Yb₃PbO | 5.9e-40 | 2.4e-40 | 8.9e-40 | — | 1e-15 |
-| Pb₁₋ₓSnₓTe, 30 meV*, κ = 33 | 2.1e-38 | 2.8e-39 | 1.7e-38 | — | 8e-16 |
+| Na₃Bi-like, 20 meV*, κ = 15* | 1.4e-41 | 2.4e-41 | 1.3e-39 | 1.6e-33 | 3e-16 |
+| ZrTe₅ (exp. v_F, gap; κ from DFPT) | 1.9e-40 | 2.4e-40 | 9.3e-39 | 4.8e-33 | 6e-16 |
+| Yb₃PbO | 5.9e-40 | 2.4e-40 | 8.9e-40 | 3.7e-37 | 1e-15 |
+| Pb₁₋ₓSnₓTe, 30 meV*, κ = 33 | 2.1e-38 | 2.8e-39 | 1.7e-38 | 9.1e-34 | 8e-16 |
 | HgCdTe (100 meV), InSb (235 meV) | forbidden | forbidden | forbidden | forbidden | 7–8e-16 |
 
 Starred inputs (*) are assumptions: κ, Λ and ρ for SrSn₂As₂ (5.8 g/cc estimated from

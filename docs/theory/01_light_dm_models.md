@@ -22,7 +22,7 @@ v₀ = 220 km/s, v_E = 232 km/s, v_esc = 544 km/s and ρ_χ = 0.3 GeV/cm³; some
   mediators**, i.e. a *hidden sector* (Boehm & Fayet 2004; Pospelov, Ritz & Voloshin
   2008; Essig, Mardon & Volansky 2012).
 * **Nuclear recoils fail at light masses.** The energy a DM particle can give a nucleus is
-  E_NR ≈ 2μ²v²/m_N. For m_χ = 100 MeV on Si that is only about 10 meV, and it is quenched
+  E_NR ≈ 2μ²v²/m_N. For m_χ = 10 MeV on Si that is only about 8 meV (about 0.8 eV at 100 MeV), and it is quenched
   further. Electrons are light, so DM can transfer *all* of its kinetic energy to an
   electron while the lattice absorbs the momentum (Graham, Kaplan, Rajendran & Walters
   2012). The maximum electronic energy deposit is
@@ -37,11 +37,11 @@ v₀ = 220 km/s, v_E = 232 km/s, v_esc = 544 km/s and ρ_χ = 0.3 GeV/cm³; some
 
 | Threshold E_th | Example target | Lightest DM that scatters | Lightest DM absorbed |
 |---|---|---|---|
-| 3.6 eV (e–h pair energy in Si, 2e⁻) | Si CCD, 2-electron analysis | 1.07 MeV | 3.6 eV |
+| ≈4.8 eV (E_g + ε_eh = 1.1 + 3.6–3.8 eV: 2e⁻ threshold in Si; 3.6 eV is the mean energy per pair) | Si CCD, 2-electron analysis | ≈1.4 MeV | 3.6 eV |
 | 1.12 eV | Si band gap | 334 keV | 1.12 eV |
 | 0.67 eV | Ge | 200 keV | 0.67 eV |
-| 0.41 eV | PbS (bulk) | 122 keV | 0.41 eV |
-| 100 meV | SrSn₂As₂ (HSE06), BLG gated | 30 keV | 0.1 eV |
+| 0.41 eV | PbS (bulk, 300 K; 0.29 eV at 4 K → 87 keV) | 122 keV | 0.41 eV |
+| 70 meV | SrSn₂As₂ (HSE06+SOC, Inzani 2021), BLG gated | 21 keV | 70 meV |
 | 20 meV | ZrTe₅, SrSn₂Sb₂ (r²SCAN) | 6 keV | 20 meV |
 | 10 meV | Ge:Sb donor, BNQ-TTF (strained) | 3 keV | 10 meV |
 | 1 meV | Al superconductor (2Δ_Al ≈ 0.36 meV) | 0.3 keV | 1 meV |
@@ -93,7 +93,7 @@ about 10 keV, where warm-DM limits take over. Reaching it requires E_th ≲ 0.1�
 R = (ρ_χ σ̄_e)/(m_χ ρ_T μ² 8π²α) ∫dq q³ |F_DM(q)|² ∫dω W(q,ω) η(v_min),
 with W = Im[−1/ε(q,ω)] and v_min = ω/q + q/2m_χ.
 
-* For the **light mediator**, |F_DM|² ∝ q⁻⁴ cancels the q³ phase space. The rate is
+* For the **light mediator**, |F_DM|² ∝ q⁻⁴ overcompensates the q³ phase space (net q⁻¹, so small q dominates). The rate is
   dominated by the **smallest q and ω allowed**, i.e. by the response just above the
   gap at q ≈ ω/v.
 * Screening is essential. In a metal or superconductor, Re ε ~ k_TF²/q² is huge at
@@ -177,7 +177,7 @@ A particle with charge Q e behaves exactly like Benchmark A with m_A′ → 0 an
 σ̄_e ∝ Q². Constraints: SN1987A, RG/WD/HB cooling at small masses, CMB and BBN
 (N_eff). Freeze-in production fixes Q(m_χ). A fraction f_χ ≲ 0.4% of DM can also be
 strongly interacting and thermalized in the Earth. That gives a **slow, terrestrial
-population with T ≈ 300 K (kinetic energies of about 26 meV)** that only targets with
+population with T ≈ 300 K (k_BT ≈ 26 meV; mean kinetic energy 3k_BT/2 ≈ 39 meV)** that only targets with
 ≲ 100 meV thresholds can see (see Das+ 2024 and references there).
 
 ---

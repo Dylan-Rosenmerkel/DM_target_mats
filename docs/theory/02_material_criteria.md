@@ -127,8 +127,8 @@ Scan with gap 20 meV, light mediator (`figures/dirac_vF_kappa_scan.png`):
 **Scattering reach degrades about as κ^1.7.** *(Refined 2026-10-17, T5: the exponent depends on mass and mediator, p ≈ 1.2–2 for light-mediator scattering, ≈2 heavy, ≈0.7 absorption.)* At 20 meV and 100 keV the reach goes from
 1.0×10⁻⁴² (κ = 3) to 1.9×10⁻⁴² (10), 5.9×10⁻⁴² (30), 3.5×10⁻⁴¹ (100) and 2.5×10⁻⁴⁰ cm²
 (300). This is the single largest swing among realistic parameters.
-* ZrTe₅ (κ_xx ≈ 190–310) loses about 100× to an otherwise similar κ ≈ 25 material for
-  this reason.
+* ZrTe₅ (κ_xx ≈ 190–310) loses to an otherwise similar low-κ material for this reason: about 40× in our κ scan
+  (κ 30 → 300 at 20 meV, 100 keV); the "≈100×" seen against the layered SrSn₂As₂ row also reflects that row's v_z → 0 assumption.
 * There is a tension (Moss/Penn rule: small gaps go with large ε∞). The way out is a
   gap that is *topological or SOC-driven* rather than set by the average bonding gap,
   i.e. a few inverted bands near E_F on top of an otherwise wide-gap, low-polarizability
@@ -145,7 +145,7 @@ BNQ-TTF at 1.6 g/cc vs Yb₃PbO at about 10 g/cc, a factor of 6 in rate at equal
 ### B4. Degeneracy g and its trade-off
 Valley and cone multiplicity g raises Im ε (more channels) but also raises Re ε
 (self-screening). For our layered SrSn₂As₂ model, going from g = 2 to 6 made the light-
-mediator reach *worse* by 1.4–1.8×, while it improves the heavy mediator (larger q). It
+mediator reach *worse* by 1.4–2× for m_χ ≲ 100 keV (and ~1.1× better above 1 MeV), while it improves the heavy mediator (larger q). It
 is not a free win.
 
 ### B5. Direct gap with a strong dipole edge (absorption)
