@@ -3,10 +3,14 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 ~00:45 UTC, session 2)
-- QE 7.3.1 rebuilt in `~/opt/qe` (incl. pw2wannier90.x); `setup_env.sh` now also builds qe_xc + Wannier90 3.1 and writes `~/opt/SETUP_DONE`.
-- RUNNING: `dft/SrSn2As2/run_wannier_chain.sh` in `~/work/SrSn2As2`: scf_soc → Wannier 4³ (validate vs fine_soc, whole-BZ gap) → Wannier 6³ → bands_soc → sensitivity → no-SOC. Logs: wannier_k4.log, wannier_k6.log, pipeline.log. Results: `srsn2as2_k{4,6}_analysis.json` (copy to `dft/SrSn2As2/runs/`).
-- Network: Materials Project, pseudo-dojo, arXiv reachable; COD still not. MP_API_KEY not yet in env (new session should have it).
+### Live status (2026-10-17 01:31 UTC, session 2)
+- All builds done (`~/opt/SETUP_DONE`): QE 7.3.1 `~/opt/qe`, libxc QE `~/opt/qe_xc`, Wannier90 3.1 `~/opt/wannier90`.
+- scf_soc redone (E_F = 10.3225 eV, identical to before). nscf 4³ done.
+- Wannier try 1 (28 WFs, window E_F-6..+8) FAILED: disentanglement unconverged, spreads 4–10 Å², VB error up to 0.57 eV vs fine_soc.
+  Fix (pushed): freeze the whole valence manifold, Sn s,p + As s,p = 32 WFs. Rerun on 4³ data running (`wannier_k4_v2.log`).
+- RUNNING chain in `~/work/SrSn2As2`: nscf 6³ (216 k, ~2 h) → its w90 stage still uses the OLD code (process started before the fix) →
+  after it, rerun `REPO=<repo> python3 wannier_run.py 6 w90 analyse` with the new code. Then bands_soc, sensitivity, no-SOC run automatically.
+- Network: Materials Project, pseudo-dojo, arXiv reachable; COD not. MP_API_KEY not in env yet.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
