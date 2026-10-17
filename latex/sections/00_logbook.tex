@@ -2,6 +2,19 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-17 -- Comparison with published band structures; the JHU r$^2$SCAN plot has no SOC}
+\begin{itemize}[nosep]
+\item Digitized band structures (Technical report T3, Sec.~\ref{sec:T3}): Inzani 2021 PBE+SOC (VASP, PBE lattice) has the same band shape as
+  ours; Gibson 2015 mBJ+SOC agrees with our r$^2$SCAN+SOC at L, T, F within 20~meV and nearly closes the gap near $\Gamma$ ($27\pm10$~meV).
+\item \textbf{The JHU ``r$^2$SCAN 20--30~meV'' band structure has no spin--orbit coupling}: its $\Gamma$ doublets are unsplit and match our
+  no-SOC r$^2$SCAN to 26--37~meV (SOC splits them by $\sim$0.28~eV); CB at L, F matches our no-SOC values to 5~meV (160--180~meV off with SOC).
+  Without SOC the bands cross near $\Gamma$, so its 21~meV gap is set by the $k$-path spacing (0.0155~\AA$^{-1}$), not a physical gap.
+  The earlier ``agreement'' with our 39~meV is coincidental. Its $\Gamma$--T length suggests $c/a$ $\sim$1.2\% below experiment.
+\item Error budget (T3): $\Eg^{\rm ind}=39\pm30$~meV (functional $\pm$20, internal $z$ $\pm$14, zero-point renormalisation $\pm$15). The inversion
+  $2M\approx45$~meV, so a trivial gap is within $\sim$1.5$\sigma$. $A_\parallel$ depends on the fit window: 0.90 (0.06~\AA$^{-1}$), 0.94 (0.08), 1.00 (0.10)
+  eV\,\AA; $A_x\neq A_y$ by 0.1~eV\,\AA\ (Wannier/fit asymmetry), hence $v_\parallel=(4.7\pm0.3)\times10^{-4}c$.
+\end{itemize}
+
 \subsection*{2026-10-17 -- Literature check: no measured gap, crystals are p-type metals}
 \begin{itemize}[nosep]
 \item No optical, transport or ARPES \emph{bulk} gap has been measured for SrSn$_2$As$_2$. Grown crystals are metallic

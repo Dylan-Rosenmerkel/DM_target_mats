@@ -16,6 +16,10 @@ _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch
 - k.p (BHZ) reach `s8_srsn2as2_kp_reach.py`: CONVERGED (NK 50/80/110 identical to 2 digits): light 1.2e-41/5.4e-42/1.7e-40 (30k/100k/1M), heavy@1MeV 8.3e-36, kappa_abs 2.3e-16 — 2–5× better than massive Dirac.
 - DM reach (`src/analysis/s7_srsn2as2_dft_reach.py` → `data/calculations/srsn2as2_dft_reach.json`): light 5.3e-41/1.2e-41/3.1e-40 cm²
   (30 keV/100 keV/1 MeV), heavy@1MeV 3.8e-35, κ_abs ~4e-16. 5–25× weaker than old layered model, 4–30× better than ZrTe5.
+- **T3 findings (2026-10-17):** JHU "r²SCAN 20–30 meV" band plot (ccd_discovery_summary) has NO SOC (unsplit Γ doublets; matches
+  our no-SOC r²SCAN; its 21 meV = k-path spacing at a band crossing). E_g = 39 ± 30 meV (functional ±20, z ±14, ZPR ±15);
+  v_∥ = (4.7 ± 0.3)e-4 c (fit-window and x/y dependent). Wannier 6³ fails symmetry/accuracy checks → only for locating edges.
+  Our PBE equilibrium lattice = +1.50% (E–V fit), confirming the Inzani-lattice explanation.
 - **T2 findings (2026-10-17):** (a) with SrSn2As2 parameters A²≈2MB → ring tiny (k0=0.003 Å⁻¹); the inversion acts via a VB
   "Mexican hat" (D+B > A²/2M), VBM at 0.028 Å⁻¹, indirect 41.9 meV (DFT 39); spectral weight near the gap 2× Dirac, JDOS 3–5×.
   (b) **Free carriers: p = 1e21 cm⁻³ (m*=0.2) → screened ω_p ≈ 0.59 eV; Mermin term suppresses the gap-region ELF ~30×; intrinsic
