@@ -3,16 +3,16 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 ~06:20 UTC, session 2)
-- DONE: Wannier 6³ (32 WFs) + DFT spotcheck. Files in `dft/SrSn2As2/runs/wannier/` (analysis json, wout, win, hr.dat.gz, spot json/out).
-  Wannier 6³ errors vs fine_soc: VB 31/14 meV, CB 54/23 meV (max/rms); spread 140 Å² (still large; CB may need Sr d, see below).
-- **KEY RESULT (direct DFT, PBE+SOC):** VBM 10.3416 eV (ring near Γ); CB: Γ 10.444, L 10.376, T 10.430, F 10.82;
-  CB POCKET at crystal (0.146, 0.559, 0.142), ≈0.17 Å⁻¹ from L, off the high-symmetry path: ≤ 10.3337 eV
-  → indirect gap ≤ −8 meV: PBE+SOC = compensated semimetal (not +30 meV). Direct gap ≈ 99 meV.
-- RUNNING: `edge_descent.py cb 0.146 0.559 0.142` (NP=2, pattern search, `descent_cb.log`/`descent_cb_pocket.json`) concurrently with
-  chain: bands_soc (started ~06:10) → sensitivity → no-SOC. Check-in 06:44 UTC.
-- Next ideas: (a) VB descent too; (b) same pocket k with r²SCAN (`~/opt/qe_xc`) — does it open?; (c) Wannier v3 with Sr d
-  (42 WFs, needs nscf nbnd ≈ 110) to fix CB errors; (d) sensitivity variants should evaluate the POCKET k, not only path points.
+### Live status (2026-10-17 06:10 UTC, session 2)
+- KEY RESULT so far: PBE+SOC CB pocket off L at crystal (0.146,0.559,0.142) ≤ 10.3337 eV < VBM 10.3416 → indirect gap ≤ −8 meV (semimetal).
+  Wannier 6³ + spotcheck files in `dft/SrSn2As2/runs/wannier/`.
+- **QE LIMITATION: "Non-collinear Meta-GGA not implemented"** → no r²SCAN+SOC or mBJ+SOC in QE 7.3 (JHU r²SCAN is presumably VASP).
+  Plan: (1) additive estimate: [r²SCAN − PBE] without SOC at the key k-points, added to PBE+SOC; (2) GPAW r²SCAN + non-self-consistent SOC;
+  (3) HSE06+SOC (QE supports noncolin EXX; a 7³ grid contains ≈ the pocket (1/7,4/7,1/7)) — expensive, maybe HPC.
+- RUNNING in `~/work/SrSn2As2`: `edge_descent.py cb ...` (NP=2, descent_cb.log); in `~/work/SrSn2As2/r2scan`: scf_r2scan then scf_pbe
+  (no SOC, 6³, NP=2; qe_xc build). Next: nscf both at Γ, ring points, L, pocket → Δ(r²SCAN−PBE).
+- bands_soc was STOPPED deliberately (8 h with contention; off-path physics matters more; use Wannier 6³ path instead).
+  sensitivity.py + no-SOC stages NOT yet run → relaunch after the descent: `python3 sensitivity.py` in `~/work/SrSn2As2`.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
