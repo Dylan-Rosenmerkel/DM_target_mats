@@ -11,7 +11,10 @@ Compare: JHU r²SCAN 20–30, Inzani PBE+SOC 57 (indirect), HSE06+SOC 70 meV. Fi
 **Sensitivity (QE PBE+SOC, `runs/sensitivity/`):** pocket CB−VBM: latt −1% → −53, expt → −8, +1.5% (≈PBE lattice) → +54 meV
 (= Inzani's 57 → discrepancy explained by lattice). Ring direct gap 109/98/87 meV. Pocket ≈ 40–50 meV per 1% strain.
 z_initial (zSn 0.2102, zAs 0.409, unrelaxed guess): Γ gap 111, ring 56, pocket +55 meV → internal z matter as much as the lattice.
-**NEED experimental z(Sn), z(As) from COD 1008468 (Eisenmann & Klein 1991)** — COD is still unreachable; ask user / add domain.
+**Experimental z (COD 1008468 now reachable; `dft/SrSn2As2/expt_z.json`, `COD_1008468.cif`):** zSn 0.20845, zAs 0.40760
+(PBE-relaxed: 0.20861, 0.40651 → As 0.03 Å off). RUNNING (12:00 UTC): QE PBE+SOC `sensitivity.py z_expt` (NP=2) and GPAW
+`STRUCT=expt gpaw_soc.py r2scan all` then `pocket` (2 MPI). κ 12³ PAUSED → rerun at the experimental structure afterwards
+(needs `STRUCT`-aware gpaw_eps.py, or point it at gpaw_r2scan_expt.gpw).
 κ (GPAW r²SCAN RPA, LF): 4³ x 13.4 / z ~10.5; 8³ x 18.7 / z 11.6 (x not converged) → 12³ RUNNING on 4 cores (`gpaw/eps_k12.log`).
 - GPAW notes: run `mpiexec -n 2 gpaw python dft/SrSn2As2/gpaw_soc.py <xc> <stage>`; SOC radial potential uses PBE xc for meta-GGA
   (GPAW limitation; effect ≲1 meV, tested with bands_noxc). Work dir `~/work/SrSn2As2/gpaw` holds gpaw_{pbe,r2scan}.gpw.
