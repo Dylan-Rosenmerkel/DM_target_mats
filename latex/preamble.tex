@@ -12,7 +12,10 @@
 \usepackage{enumitem}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
-\graphicspath{{figures/}}
+\graphicspath{{figures/}{../figures/}}
+\usepackage{subfiles}          % technical reports in parts/ compile alone or inside main.tex
+\usepackage{caption,subcaption}
+\usepackage{mathtools}
 \sisetup{separate-uncertainty=true}
 % boxes for the two reading levels
 \newtcolorbox{basic}{colback=blue!3,colframe=blue!40!black,title=Basic picture,fonttitle=\bfseries\small}
