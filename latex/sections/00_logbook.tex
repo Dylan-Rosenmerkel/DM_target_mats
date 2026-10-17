@@ -13,6 +13,7 @@ lattice & gap at $\Gamma$ & ring direct gap & CB(L)$-$VBM & CB(pocket)$-$VBM \\
 expt.\ $-1.0\%$ & 208 & 109 & $-18$ & $-53$ \\
 expt.\ (base) & 187 & 98 & $+35$ & $-8$ \\
 expt.\ $+1.5\%$ ($\approx$PBE) & 160 & 87 & $+106$ & $+54$ \\
+expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
 \bottomrule
 \end{tabular}\\[2pt] (meV)
 \end{center}
@@ -22,6 +23,10 @@ expt.\ $+1.5\%$ ($\approx$PBE) & 160 & 87 & $+106$ & $+54$ \\
   strain-tunable. Thermal contraction to cryogenic temperature ($\sim$0.2--0.4\%) shifts it by $\sim$10--20~meV. For gap
   predictions, the lattice must be the low-temperature experimental one; for detector design, strain (or A-site alloying) is
   a knob on the CB pocket.
+\item Internal coordinates matter as much: the unrelaxed guess (NaSn$_2$As$_2$-like $z$(Sn), $z$(As) chosen for Sr--As
+  = 3.16~\AA; shifts of only 0.04~\AA\ (Sn) and 0.07~\AA\ (As) along $c$) opens the pocket to $+55$~meV and halves the
+  inversion ($\Gamma$ gap 111~meV). The \emph{experimental} $z$ values (Eisenmann \& Klein 1991, COD 1008468; COD not
+  reachable from here) are therefore needed. Next: get them and redo r$^2$SCAN+SOC with the experimental structure.
 \end{itemize}
 
 \subsection*{2026-10-17 -- r$^2$SCAN+SOC (GPAW): SrSn$_2$As$_2$ is a narrow-gap inverted semiconductor, $\Eg\approx55$~meV}
