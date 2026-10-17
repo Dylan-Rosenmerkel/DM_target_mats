@@ -40,7 +40,7 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 - **User goal (restated 2026-10-17):** efficient, fast AND accurate DFT on materials, including new ones, with a pipeline
   directly to DM sensitivity for different DM models. Judge methods by accuracy per CPU-hour; automate; change course when it
   leads to better techniques for future calculations (user approved this explicitly).
-- **Preferences:** explain basic → advanced; push periodically; scratchpad for exploration; Jupyter notebooks for all
+- **Preferences:** CONTAIN TOKEN USAGE (session credits): few status checks, background waits, short outputs, no subagents unless essential, concise replies; explain basic → advanced; push periodically; scratchpad for exploration; Jupyter notebooks for all
   calculations (`notebooks/`); LaTeX for Overleaf (`latex/`) with a running logbook (`latex/sections/00_logbook.tex`, newest
   first); markdown in `docs/theory/`. The user wants figures, equations and enough detail to VALIDATE every result, and direct
   comparison plots with reference DFT (literature + JHU).
