@@ -26,9 +26,9 @@ if [ ! -x "$BUILD/wannier90/wannier90.x" ]; then
   (cd "$BUILD/wannier90" && cp config/make.inc.gfort make.inc && make -j"$(nproc)" wannier post > make.log 2>&1)
 fi
 # GPAW (r2SCAN + spin-orbit, which QE cannot do). Setups are generated locally (wiki.fysik.dtu.dk is blocked).
-pip install -q gpaw
-if [ ! -f "$BUILD/gpaw-setups/Sn.PBE" ]; then
-  mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As; do gpaw-setup $el -f PBE > gen_$el.log 2>&1; done)
+pip install -q gpaw phonopy
+if [ ! -f "$BUILD/gpaw-setups/Cd.PBE" ]; then
+  mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As In Sb Ga Pb Te Bi Se Cd; do [ -f $el.PBE ] || gpaw-setup $el -f PBE > gen_$el.log 2>&1; done)
 fi
 echo "export GPAW_SETUP_PATH=$BUILD/gpaw-setups   # run: mpiexec -n N gpaw python script.py"
 date -u > "$BUILD/SETUP_DONE"   # marker: lets a new session see that this script completed

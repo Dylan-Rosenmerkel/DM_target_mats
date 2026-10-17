@@ -23,7 +23,7 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
 **Fresh container:** `bash scripts/setup_env.sh $HOME/opt` (QE 7.3.1 + QE-libxc + Wannier90 from source, LaTeX, Python deps,
 GPAW + locally generated PAW setups; `export GPAW_SETUP_PATH=$HOME/opt/gpaw-setups`; run GPAW as
 `mpiexec -n 4 gpaw python script.py`). Setups for Sr Sn As In Sb Ga Pb Te Bi Se Cd were generated with `gpaw-setup X -f PBE`
-(setup_env.sh only generates Sr Sn As — extend it). phonopy (pip) installed for the ZPR task. Large GPAW `.gpw` files are NOT in
+(setup_env.sh now generates all of them and installs phonopy for the ZPR task). Large GPAW `.gpw` files are NOT in
 the repo; regenerate with `dft/SrSn2As2/gpaw_soc.py` (`STRUCT=expt`) and `gpaw_eps.py K gs`.
 
 **Disk/CPU rules learned:** 4 cores, 15 GB RAM, ~25 GB disk allowance. Use `setsid nohup` for long jobs; delete `tmp/*.save`
