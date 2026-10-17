@@ -11,3 +11,14 @@ latex/*.blg
 latex/*.fdb_latexmk
 latex/*.fls
 latex/*.synctex.gz
+
+# subfile standalone builds
+latex/parts/*.aux
+latex/parts/*.log
+latex/parts/*.bbl
+latex/parts/*.blg
+latex/parts/*.out
+latex/parts/*.toc
+latex/parts/*.fls
+latex/parts/*.fdb_latexmk
+latex/parts/*.pdf
