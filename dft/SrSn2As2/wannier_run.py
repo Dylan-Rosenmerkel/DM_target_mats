@@ -2,7 +2,8 @@
 Then validate the Wannier bands against the direct DFT fine lines (runs/fine_soc.out) and search the whole BZ for the gap.
 
 Usage: python wannier_run.py N [stage ...]      N = grid N x N x N (start with 4, production 6)
-stages: scf nscf w90 analyse   (default: all; scf is skipped if tmp/soc.save already exists)
+stages: scf nscf w90 analyse spotcheck  (default: all but spotcheck; scf is skipped if tmp/soc.save already exists)
+spotcheck = direct pw.x at the Wannier band-edge candidates (+ small stars around them) -> DFT-accurate edges and gap.
 Env: QE_BIN, W90_BIN (dir holding wannier90.x), NP, REPO (repo root, when run from a copy outside git).
 """
 import os, sys, json, shutil, subprocess, numpy as np
@@ -84,6 +85,8 @@ def main():
         json.dump(dict(win=win, froz=froz, efermi=efermi, nw=nw), open(seed + '_windows.json', 'w'))
     if 'analyse' in stages:
         analyse(seed, at, efermi)
+    if 'spotcheck' in stages:
+        spotcheck(seed, at, efermi)
 
 
 def analyse(seed, at, efermi):
@@ -113,6 +116,34 @@ def analyse(seed, at, efermi):
     res['v_cbm_eVA'] = tb.velocity(g['k_cbm'], nocc_w).tolist()
     json.dump(res, open(seed + '_analysis.json', 'w'), indent=1)
     print(json.dumps(res, indent=1))
+
+
+def spotcheck(seed, at, efermi, dk=0.01):
+    """Direct DFT at the Wannier VBM/CBM/direct-gap k-points, each with a +-dk (crystal) star of 6 neighbours,
+    plus Gamma, L, F, T for reference."""
+    g = json.load(open(seed + '_analysis.json'))['gap']
+    pts = []
+    for key in ('k_vbm', 'k_cbm', 'k_direct'):
+        k0 = np.array(g[key]); pts.append(k0)
+        for i in range(3):
+            for s_ in (-1, 1):
+                d = np.zeros(3); d[i] = s_ * dk; pts.append(k0 + d)
+    pts += [np.array(x) for x in ([0, 0, 0], [.5, 0, 0], [.5, .5, 0], [.5, .5, .5])]   # Gamma, L, F, T (hR crystal)
+    pts = np.array(pts); pre = 'spot'
+    if os.path.isdir(f'tmp/{pre}.save'):
+        shutil.rmtree(f'tmp/{pre}.save')
+    shutil.copytree('tmp/soc.save', f'tmp/{pre}.save')
+    name = f'spot_{seed}'
+    open(name + '.in', 'w').write(qeio.pw_input('bands', atoms=at, ecut=ECUT, soc=True, prefix=pre, nbnd=80,
+                                                kpts_list=pts, conv='1d-10'))
+    sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {min(NP, 4)} -in {name}.in > {name}.out 2>&1")
+    k, e = Q.read_pw_bands(name + '.out'); e = np.asarray(e)
+    vb, cb = e[:, NOCC - 1], e[:, NOCC]
+    res = dict(k_crystal=pts.tolist(), vb=vb.tolist(), cb=cb.tolist(), vbm_dft=float(vb.max()), cbm_dft=float(cb.min()),
+               indirect_dft=float(cb.min() - vb.max()), direct_dft=float(np.min(cb - vb)),
+               note='DFT eigenvalues at Wannier-predicted edges; star points show whether the true extremum is nearby')
+    json.dump(res, open(name + '.json', 'w'), indent=1)
+    print(json.dumps({k_: v for k_, v in res.items() if not isinstance(v, list)}, indent=1))
 
 
 if __name__ == '__main__':
