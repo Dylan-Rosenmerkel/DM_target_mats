@@ -10,8 +10,10 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
      and copied to `dft/SrSn2As2/runs/elfq/`.
    - then the functional calibration (`dft/benchmark/gap_benchmark.py`, PBE/r²SCAN/TB09 + SOC) for InSb InAs GaSb PbTe SnTe
      Bi2Se3 → `~/work/benchmark/bench_<mat>_<xc>.json`, log `bench.log` (ends with ALLDONE).
-2. `~/work/run_after_bench.sh`: waits for ALLDONE, then a BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
-   loss function, log `~/work/SrSn2As2/gpaw/bsep_test.log`, ends BSEPDONE), then `dft/SrSn2As2/vacancy_run.py` (V_Sn, 40-atom supercell, GPAW PBE)
+2. `~/work/run_bsep_vac.sh` (started ~18:30): BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
+   loss function, log `~/work/SrSn2As2/gpaw/bsep_test.log`, ends BSEPDONE), then `dft/SrSn2As2/vacancy_run.py`
+   then `~/work/run_bench2_after_vac.sh`: calibration reruns (r²SCAN InSb/InAs/SnTe, TB09 all six) → `bench2.log` (ALLDONE2).
+   **Never kill with patterns that also appear in your own command/heredoc** (killed the shell 3×); write scripts with the Write tool. (V_Sn, 40-atom supercell, GPAW PBE)
    → `~/work/defects/vacancy_SrSn2As2.json`, log `vacancy.log` (ends with VACDONE). Expect several hours.
 
 **When they finish:**
@@ -29,7 +31,7 @@ the repo; regenerate with `dft/SrSn2As2/gpaw_soc.py` (`STRUCT=expt`) and `gpaw_e
 
 **Disk/CPU rules learned:** 4 cores, 15 GB RAM, ~25 GB disk allowance. Use `setsid nohup` for long jobs; delete `tmp/*.save`
 and `.gpw` files of finished stages; never put more than ~4 busy processes on the CPU (agents' Python counts).
-Do not `kill` with `pgrep -f`/awk patterns that match your own shell command line (it killed the shell twice).
+Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>.sh"`.
 
 ## 1. Who / what
 - **User:** Dylan Rosenmerkel (JHU, CCD Discovery: Skipper CCDs + new low-gap materials).
@@ -90,7 +92,10 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
    `dmtargets/dft_elf.py` (no double counting; κ_bg defined from the same spectrum).
 6. **Rates/reach:** `dmtargets/rates.py` (validated: T1) for light/heavy mediators and absorption → `src/analysis/s9_*.py`.
 7. **Materials reality checks:** defects/carriers (`src/dftkit/defects.py`), thermal floor (E_g/k_BT ≳ 125), radioactivity.
-8. **Calibration:** `dft/benchmark/gap_benchmark.py` on measured-gap compounds → per-functional correction.
+8. **Calibration:** `dft/benchmark/gap_benchmark.py` on measured-gap compounds → per-functional correction. First results
+   (`data/benchmarks/`): PBE+SOC wrongly inverts InSb (−452 vs +235), InAs (−337 vs +417), GaSb (−89 vs +812), PbTe (−375 vs +190);
+   r²SCAN+SOC fixes GaSb ordering but gives 346 vs 812 meV, PbTe still inverted (−191); Bi2Se3 (TI) r²SCAN 342 vs ~300 meV.
+   → r²SCAN is NOT reliable for band ordering in strong-SOC narrow-gap materials (relevant for SrSn2As2's M = 23 meV inversion).
 
 ## 4. Write-ups
 - LaTeX `latex/main.tex` (124 pp, compiles clean): sections 00–09 + **technical reports** `latex/parts/T1–T5` (subfiles; each

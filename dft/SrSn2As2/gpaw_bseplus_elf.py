@@ -13,6 +13,9 @@ import os, sys, numpy as np
 from ase.units import Bohr
 from gpaw.mpi import world
 from gpaw.response.bse import BSEPlus
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src'))
+sys.path.insert(0, '/home/user/DM_target_mats/src')
+import dftkit.gpaw_gap  # noqa: F401  (patches GPAW SOC to use PBE xc in dV/dr for meta-GGA ground states)
 
 K = int(os.environ.get('K', 6)); STRUCT = os.environ.get('STRUCT', 'expt'); SFX = '' if STRUCT == 'relaxed' else '_' + STRUCT
 NV, NC = int(os.environ.get('NV', 4)), int(os.environ.get('NC', 4))       # spinor bands below / above the gap in the window
