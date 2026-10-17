@@ -1,0 +1,9 @@
+% Technical report T5. Compiles alone (pdflatex T5_srsn2as2_dm_reach.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\section{Technical report T5: Dark-matter sensitivity of \texorpdfstring{\ce{SrSn2As2}}{SrSn2As2} from first-principles inputs}\label{sec:T5}
+
+%%BODY%%
+
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\end{document}

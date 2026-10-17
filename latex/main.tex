@@ -34,14 +34,14 @@ chapters are the reference material behind them.
 \input{sections/07_srsn2as2}
 \input{sections/08_group_review}
 \input{sections/09_dft_roadmap}
-% ---- Technical reports: full derivations, figures and validation tables (each also compiles alone: parts/T*.tex) ----
+% ---- Technical reports (a report is included once its marker file parts/READY_T<n> exists, so drafts can be committed): full derivations, figures and validation tables (each also compiles alone: parts/T*.tex) ----
 \part*{Technical reports}
 \addcontentsline{toc}{part}{Technical reports}
-\IfFileExists{parts/T1_rate_formalism.tex}{\subfile{parts/T1_rate_formalism}}{}
-\IfFileExists{parts/T2_dielectric_models.tex}{\subfile{parts/T2_dielectric_models}}{}
-\IfFileExists{parts/T3_srsn2as2_electronic_structure.tex}{\subfile{parts/T3_srsn2as2_electronic_structure}}{}
-\IfFileExists{parts/T4_background_kappa.tex}{\subfile{parts/T4_background_kappa}}{}
-\IfFileExists{parts/T5_srsn2as2_dm_reach.tex}{\subfile{parts/T5_srsn2as2_dm_reach}}{}
+\IfFileExists{parts/READY_T1}{\subfile{parts/T1_rate_formalism}}{}
+\IfFileExists{parts/READY_T2}{\subfile{parts/T2_dielectric_models}}{}
+\IfFileExists{parts/READY_T3}{\subfile{parts/T3_srsn2as2_electronic_structure}}{}
+\IfFileExists{parts/READY_T4}{\subfile{parts/T4_background_kappa}}{}
+\IfFileExists{parts/READY_T5}{\subfile{parts/T5_srsn2as2_dm_reach}}{}
 \appendix
 \input{sections/A_code}
 
