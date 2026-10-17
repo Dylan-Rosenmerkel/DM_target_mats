@@ -16,7 +16,7 @@ from dmtargets import qe_tools as Q
 QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
 W90 = os.environ.get('W90_BIN', os.path.expanduser('~/opt/wannier90'))
 NP = int(os.environ.get('NP', 4)); ECUT = 80; KSCF = (8, 8, 8)
-NBND = 100            # 68 occupied spinor bands + 32 empty (reaches > E_F + 8 eV)
+NBND = 84             # 68 occupied spinor bands + 16 empty (top band >= E_F + 2.8 eV everywhere; enough for 32 WFs)
 NEXCL = 42            # semicore spinor bands below -11 eV (Sr 4s4p, Sn 4d, As 3d): see Gamma eigenvalues in scf_soc.out
 NOCC = 68
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
@@ -66,12 +66,15 @@ def main():
             shutil.rmtree(f'tmp/{pre}.save')
         shutil.copytree('tmp/soc.save', f'tmp/{pre}.save')
         kl = W.uniform_kgrid(*grid)
+        # disk_io='low': wavefunctions stay in RAM (~1.5 GB/process at 6^3) and are written once at the end;
+        # the default also keeps a distributed scratch copy, which doubled the disk use and filled the allowance.
         txt = qeio.pw_input('nscf', atoms=at, ecut=ECUT, soc=True, prefix=pre, nbnd=NBND, kpts_list=kl, conv='1d-10',
-                            extra_sys='nosym=.true., noinv=.true.')
+                            extra_sys='nosym=.true., noinv=.true.', extra_ctrl=", disk_io='low'")
         # wannier90 needs the full uniform grid in its own order; pw_input writes weight 1.0 for every point
         open(f'nscf_{pre}.in', 'w').write(txt)
         sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk 4 -in nscf_{pre}.in > nscf_{pre}.out 2>&1")
     if 'w90' in stages:
+        shutil.rmtree('tmp/spot.save', ignore_errors=True)
         e = nscf_eigs(f'nscf_{pre}.out')
         win, froz = choose_windows(e, efermi, nw)
         print('windows: outer', win, 'frozen', froz, flush=True)

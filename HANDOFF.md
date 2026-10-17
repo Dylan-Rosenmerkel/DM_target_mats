@@ -3,14 +3,14 @@
 _Last updated: 2026-10-16 22:25 UTC (narrative; live block auto-updates). Branch: `claude/confident-volta-2bnwqq`._
 
 <!-- AUTO-STATUS:BEGIN -->
-### Live status (2026-10-17 01:31 UTC, session 2)
-- All builds done (`~/opt/SETUP_DONE`): QE 7.3.1 `~/opt/qe`, libxc QE `~/opt/qe_xc`, Wannier90 3.1 `~/opt/wannier90`.
-- scf_soc redone (E_F = 10.3225 eV, identical to before). nscf 4³ done.
-- Wannier try 1 (28 WFs, window E_F-6..+8) FAILED: disentanglement unconverged, spreads 4–10 Å², VB error up to 0.57 eV vs fine_soc.
-  Fix (pushed): freeze the whole valence manifold, Sn s,p + As s,p = 32 WFs. Rerun on 4³ data running (`wannier_k4_v2.log`).
-- RUNNING chain in `~/work/SrSn2As2`: nscf 6³ (216 k, ~2 h) → its w90 stage still uses the OLD code (process started before the fix) →
-  after it, rerun `REPO=<repo> python3 wannier_run.py 6 w90 analyse` with the new code. Then bands_soc, sensitivity, no-SOC run automatically.
-- Network: Materials Project, pseudo-dojo, arXiv reachable; COD not. MP_API_KEY not in env yet.
+### Live status (2026-10-17 04:40 UTC, session 2)
+- Builds done (`~/opt/SETUP_DONE`): QE `~/opt/qe`, libxc QE `~/opt/qe_xc`, Wannier90 `~/opt/wannier90` (object files deleted to save disk).
+- Wannier 4³ (32 WFs, full valence frozen): converged but VB/CB errors 109/134 meV max (rms ~50) vs fine_soc → grid too coarse; its gap is not trustworthy.
+- 6³ nscf #1 computed all k but CRASHED writing wavefunctions: disk allowance full (old session-1 scratch + duplicate wfc). Freed ~25 GB.
+  Fix: nscf now uses disk_io='low' and nbnd 84.
+- RUNNING (started 04:40): `wannier_run.py 6 nscf w90 analyse spotcheck` (~1.5–2 h) → bands_soc → sensitivity → no-SOC, in `~/work/SrSn2As2`.
+  `spotcheck` = direct DFT at the Wannier band-edge candidates ± 0.01 + Γ, L, F, T → `spot_srsn2as2_k6.json` (DFT-accurate edges).
+- Disk rule: watch `df -h /`; a 6³ SOC run needs ~6 GB of wavefunctions; delete `tmp/*.save` of finished stages.
 
 ## 0. RESUME HERE (session ended 2026-10-17 ~00:15 UTC; the compute container is gone)
 1. `bash scripts/setup_env.sh $HOME/opt`  (~30–40 min: apt deps, QE 7.3.1 + QE-libxc builds). `export QE_BIN=$HOME/opt/qe/bin`.
