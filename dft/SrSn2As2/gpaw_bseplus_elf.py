@@ -1,4 +1,4 @@
-"""Loss function with spin-orbit-correct near-gap transitions: GPAW BSE+ (Rasmussen-style).
+"""Loss function with spin-orbit-correct near-gap transitions: GPAW BSE+ with the window in RPA mode (no W kernel).
 
 chi_irr = chi_BSE(active e-h window, non-self-consistent SOC) - chi0(same window, no SOC) + chi0(all bands, no SOC),
 chi = [1 - chi_irr v]^-1 chi_irr  ->  W(q+G, w) = -Im eps^-1_GG = -Im[v_G chi_GG].
@@ -16,6 +16,19 @@ from gpaw.response.bse import BSEPlus
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src'))
 sys.path.insert(0, '/home/user/DM_target_mats/src')
 import dftkit.gpaw_gap  # noqa: F401  (patches GPAW SOC to use PBE xc in dV/dr for meta-GGA ground states)
+from gpaw.response.bse import BSE
+
+
+class BSEPlusRPA(BSEPlus):
+    """BSE+ with the window treated in RPA (spinor pair densities + local fields, NO screened direct kernel W).
+    The stock BSEPlus hard-codes mode='BSE': its W over all q-points was estimated at 1 day 10 h on 4 cores for SrSn2As2 (6^3),
+    while excitonic binding here is only ~2-3 meV (T2), so W is not worth it for the loss function."""
+
+    def create_bse_calculator(self):
+        return BSE(self.bse_gpw, ecut=self.ecut, valence_bands=self.bse_valence_bands,
+                   conduction_bands=self.bse_conduction_bands, nbands=self.bse_nbands, eshift=self.eshift, mode='RPA',
+                   truncation=self.truncation, q_c=self.q_c, direction=self.bse_direction, add_soc=self.bse_add_soc,
+                   txt='bse_calculation.txt', comm=self.comm)
 
 K = int(os.environ.get('K', 6)); STRUCT = os.environ.get('STRUCT', 'expt'); SFX = '' if STRUCT == 'relaxed' else '_' + STRUCT
 NV, NC = int(os.environ.get('NV', 4)), int(os.environ.get('NC', 4))       # spinor bands below / above the gap in the window
@@ -26,7 +39,7 @@ ijk = [tuple(int(x) for x in sys.argv[1 + 3 * n: 4 + 3 * n]) for n in range((len
 for t in ijk:
     q_c = np.array(t, float) / K; optical = not any(t)
     tag = f'bsep_r2scan{SFX}_k{K}_{t[0]}{t[1]}{t[2]}'
-    bp = BSEPlus(bse_gpw=gpw, bse_valence_bands=range(NOCC - NV, NOCC), bse_conduction_bands=range(NOCC, NOCC + NC),
+    bp = BSEPlusRPA(bse_gpw=gpw, bse_valence_bands=range(NOCC - NV, NOCC), bse_conduction_bands=range(NOCC, NOCC + NC),
                  bse_nbands=60, rpa_gpw=gpw, rpa_nbands=120, w_w=w_w, bse_add_soc=True, eta=0.05, q_c=q_c,
                  direction=0, ecut=ECUT)
     bp.calculate_chi_wGG(optical=optical, bsep_name=tag + '_chi', save_chi_RPA=tag + '_chirpa.npy')

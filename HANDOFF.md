@@ -10,7 +10,7 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
      and copied to `dft/SrSn2As2/runs/elfq/`.
    - then the functional calibration (`dft/benchmark/gap_benchmark.py`, PBE/r²SCAN/TB09 + SOC) for InSb InAs GaSb PbTe SnTe
      Bi2Se3 → `~/work/benchmark/bench_<mat>_<xc>.json`, log `bench.log` (ends with ALLDONE).
-2. `~/work/run_bsep_vac.sh` (started ~18:30): BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
+2. `~/work/run_bsep_vac.sh` (RESTARTED 21:05 after a container restart killed all jobs; ~/work survived): BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
    loss function, log `~/work/SrSn2As2/gpaw/bsep_test.log`, ends BSEPDONE), then `dft/SrSn2As2/vacancy_run.py`
    then `~/work/run_bench2_after_vac.sh`: calibration reruns (r²SCAN InSb/InAs/SnTe, TB09 all six) → `bench2.log` (ALLDONE2).
    **Never kill with patterns that also appear in your own command/heredoc** (killed the shell 3×); write scripts with the Write tool. (V_Sn, 40-atom supercell, GPAW PBE)
@@ -73,7 +73,8 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 - Reach ∝ κ^p with p ≈ 1.2–2; uncertainty at 30 keV ×0.13–15 (gap-dominated).
 - The k·p-only reach for m ≳ 300 keV was a strong lower bound; the full DFT ELF confirms ×2500+ gains for heavy@1 MeV.
   But the DFT ELF at 0.3–1 eV / small q is unreliable: the no-SOC r²SCAN response is semimetallic near Γ (ELF 5–10× above k·p at
-  ω_c, q = 0.1–0.2 Å⁻¹). Fix in progress: GPAW BSE+ (χ_irr = χ_BSE[SOC, e-h window] − χ0[window] + χ0[all]) =
+  ω_c, q = 0.1–0.2 Å⁻¹). Fix in progress: GPAW BSE+ (χ_irr = χ_BSE[SOC, e-h window] − χ0[window] + χ0[all]); the stock BSEPlus (mode='BSE') needs the screened
+  kernel W: estimated 1 day 10 h on 4 cores → subclass `BSEPlusRPA` uses BSE mode='RPA' (no W; excitons ~2–3 meV, negligible) =
   `dft/SrSn2As2/gpaw_bseplus_elf.py`; |q+G| recovered from v_G. Then replace the DFT table at ω < ~1.5 eV, q ≲ 1.5 Å⁻¹.
 
 ## 3. The pipeline (template for any material; code in `src/dftkit`, `src/dmtargets`, `dft/`)
