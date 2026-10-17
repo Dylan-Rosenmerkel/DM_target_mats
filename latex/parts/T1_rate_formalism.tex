@@ -16,7 +16,7 @@
 \item \textbf{Validation (Table~\ref{tab:T1-valid}): 19 of 21 checks pass.} The closed-form $\eta$ agrees with direct
   quadrature to $<5\times10^{-10}$. The full rate pipeline reproduces three analytic free-electron results (heavy,
   light and EDM form factors) to $\le3\times10^{-4}$. Units agree with an independent CGS evaluation to $3\times10^{-10}$.
-\item \textbf{Two FAILs, both from the numerical grids, not the physics.} When a model ELF has a hard cutoff inside the
+\item \textbf{Two FAILs, both from the numerical grids, not the physics} (\emph{fixed 2026-10-17: the reach scripts now end the $\omega$ grid at $E_c$; published tables recomputed, changes $\le6.5\%$, one point 11\%}). When a model ELF has a hard cutoff inside the
   $\omega$ grid, the trapezoid rule converges only linearly. With the grids used for the published Dirac tables
   ($160\times120$), the rate is then too high by up to 5.9\% (1~MeV, heavy mediator). With the library's default
   grids it is too high by up to 2.9\%. Ending the $\omega$ grid at the cutoff restores second-order convergence and

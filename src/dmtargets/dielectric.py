@@ -64,8 +64,12 @@ def _dirac_I(s, Delta, Ec):
     xx = _xg * (1 - _xg)
     arg = Delta**2 - xx * s
     re = np.log(Ec**2 / np.maximum(np.abs(arg), 1e-300))
-    im = np.pi * (arg < 0)
-    return np.sum(_wg * xx * (re + 1j * im), axis=-1)
+    # Imaginary part in closed form (quadrature of the step function was ~1.4% off just above threshold, T2):
+    # pi * int_{x-}^{x+} x(1-x) dx = (pi/6) beta (1 + 2 Delta^2/s),  beta = sqrt(1 - 4 Delta^2/s),  s > 4 Delta^2
+    s0 = s[..., 0]
+    beta = np.sqrt(np.clip(1 - 4 * Delta**2 / np.where(s0 > 0, s0, 1.0), 0.0, None))
+    im = np.where(s0 > 4 * Delta**2, np.pi / 6 * beta * (1 + 2 * Delta**2 / np.where(s0 > 0, s0, 1.0)), 0.0)
+    return np.sum(_wg * xx * re, axis=-1) + 1j * im
 
 
 def dirac_eps(q, w, vF, Delta, kappa, g=2, Lam=200.0, cut_im=True):
@@ -80,6 +84,7 @@ def dirac_eps(q, w, vF, Delta, kappa, g=2, Lam=200.0, cut_im=True):
     I = _dirac_I(w**2 - (vF * q) ** 2, Delta, Ec)
     eps = kappa + g * C.alpha / (np.pi * vF) * I
     if cut_im:
+        # (q > 2 Lam) is redundant for Im: Im != 0 needs w^2 - vF^2 q^2 > 4 Delta^2, and w < Ec = 2 Lam vF then forces q < 2 Lam.
         eps = np.where((w > Ec) | (q > 2 * Lam), eps.real + 0j, eps)
     return eps
 

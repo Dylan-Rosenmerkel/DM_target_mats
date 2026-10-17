@@ -119,9 +119,8 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
    are available (SrCd2Sb2 0.63 eV — not in COD; ask the JHU group for CIFs/raw outputs).
 4. **Zero-point renormalisation:** special displacement method in Python with phonopy (ZG.x would need a QE PHonon rebuild).
 5. **Polish:** κ k-convergence (tetrahedron needs a k-grid containing the IBZ vertices:
-   `gpaw.bztools.optimal_monkhorst_pack_grid(..., contains_ibz_vertices=True)` → new gs); ω-grid cutoff fix in reach scripts
-   s4/s6/s7/s8 (end at E_c; +1.6–5.9% bias, from T1); `_dirac_I` closed-form Im part; `dirac_eps_aniso` q > 2Λ cut consistency
-   (T2); PDWF/SCDM Wannier; notebooks 07–09; merge duplicate bib keys (Furness2020/T3Furness2020, Blochl).
+   `gpaw.bztools.optimal_monkhorst_pack_grid(..., contains_ibz_vertices=True)` → new gs); [DONE 2026-10-17: ω-grid ends at E_c in s4/s7/t5_scans, tables updated (≤6.5%, one 11%); `_dirac_I` Im closed form; q>2Λ cut shown
+   redundant; BHZ/Zhang bib verified, unverifiable Rong title removed]; PDWF/SCDM Wannier; notebooks 07–09; merge duplicate bib keys (Furness2020/T3Furness2020, Blochl).
 6. Ask JHU for raw band-structure outputs/settings; resolve Inzani's v_z = 2e-6 c (ours 5e-4 c in two codes).
 
 ## 6. Conventions
