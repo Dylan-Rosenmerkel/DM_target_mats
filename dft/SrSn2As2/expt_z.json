@@ -1,0 +1,10 @@
+{
+ "zSn": 0.20845,
+ "zAs": 0.4076,
+ "source": "COD 1008468 (Eisenmann & Klein 1991), refined in R3m with origin at Sn1; shifted by -z(Sr)=-0.7918 to R-3m. Sn: 0.2082/0.2087 -> 0.20845; As: 0.4082/0.4070 -> 0.40760 (averaged; R3m->R-3m differences ~ esd)",
+ "esd_z": {
+  "Sn": 0.0001,
+  "As": 0.0004,
+  "Sr": 0.0005
+ }
+}

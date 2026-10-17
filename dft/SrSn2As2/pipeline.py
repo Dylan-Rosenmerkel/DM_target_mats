@@ -3,14 +3,14 @@ Usage: python pipeline.py [stage ...]   stages: relax scf_soc bands_soc scf_noso
 """
 import os, re, sys, json, subprocess, numpy as np
 import qeio, kpaths
-QE = os.environ.get('QE_BIN', '/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dl/qe/bin')
+QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
 NP = int(os.environ.get('NP', 4)); ECUT = 80; KGRID = (8, 8, 8)
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 
 
 def run(name, text, nk=4, prog='pw.x'):
     open(name + '.in', 'w').write(text)
-    cmd = f"mpirun --allow-run-as-root -np {NP} {QE}/{prog} -nk {nk} -in {name}.in > {name}.out 2>&1"
+    cmd = f"mpirun --allow-run-as-root -np {NP} {QE}/{prog} -nk {min(nk, NP)} -in {name}.in > {name}.out 2>&1"
     print('running', name, flush=True); subprocess.run(cmd, shell=True, check=True, env=ENV)
 
 
@@ -32,26 +32,27 @@ def nbnd_soc():
     return 68 + 32   # 68 valence electrons (spinor bands) + 32 empty
 
 
-stages = sys.argv[1:] or ['relax', 'scf_soc', 'bands_soc', 'fine_soc', 'scf_nosoc', 'bands_nosoc']
-for st in stages:
-    if st == 'relax':
-        run('relax', qeio.pw_input('relax', ecut=ECUT, k=KGRID, soc=False, prefix='rlx', conv='1d-10', relax_block=True,
-                                  extra_ctrl=", forc_conv_thr=1.0d-4, etot_conv_thr=1.0d-6"))
-        print('relaxed z:', parse_relax())
-    elif st == 'scf_soc':
-        run('scf_soc', qeio.pw_input('scf', atoms=relaxed_atoms(), ecut=ECUT, k=KGRID, soc=True, prefix='soc', conv='1d-10'), nk=4)
-    elif st == 'scf_nosoc':
-        run('scf_nosoc', qeio.pw_input('scf', atoms=relaxed_atoms(), ecut=ECUT, k=KGRID, soc=False, prefix='nosoc', conv='1d-10'), nk=4)
-    elif st in ('bands_soc', 'bands_nosoc'):
-        soc = st.endswith('_soc') and not st.endswith('nosoc')
-        k, x, lab = kpaths.path(npts_per_invA=40, atoms=relaxed_atoms())
-        np.save(f'{st}_kx.npy', x); json.dump(lab, open(f'{st}_labels.json', 'w'))
-        run(st, qeio.pw_input('bands', atoms=relaxed_atoms(), ecut=ECUT, soc=soc, prefix='soc' if soc else 'nosoc',
-                              nbnd=nbnd_soc() if soc else 50, kpts_list=k, conv='1d-10'), nk=4)
-    elif st == 'fine_soc':
-        lines = kpaths.fine_lines((0, 0, 0), kmax=0.12, n=49, atoms=relaxed_atoms())
-        allk = np.vstack([lines[d][1] for d in 'xyz'])
-        np.save('fine_soc_t.npy', lines['x'][0])
-        run('fine_soc', qeio.pw_input('bands', atoms=relaxed_atoms(), ecut=ECUT, soc=True, prefix='soc', nbnd=80,
-                                     kpts_list=allk, conv='1d-10'), nk=4)
-print('pipeline done', flush=True)
+if __name__ == '__main__':      # guard: sensitivity.py / dielectric.py import run() from here
+    stages = sys.argv[1:] or ['relax', 'scf_soc', 'bands_soc', 'fine_soc', 'scf_nosoc', 'bands_nosoc']
+    for st in stages:
+        if st == 'relax':
+            run('relax', qeio.pw_input('relax', ecut=ECUT, k=KGRID, soc=False, prefix='rlx', conv='1d-10', relax_block=True,
+                                      extra_ctrl=", forc_conv_thr=1.0d-4, etot_conv_thr=1.0d-6"))
+            print('relaxed z:', parse_relax())
+        elif st == 'scf_soc':
+            run('scf_soc', qeio.pw_input('scf', atoms=relaxed_atoms(), ecut=ECUT, k=KGRID, soc=True, prefix='soc', conv='1d-10'), nk=4)
+        elif st == 'scf_nosoc':
+            run('scf_nosoc', qeio.pw_input('scf', atoms=relaxed_atoms(), ecut=ECUT, k=KGRID, soc=False, prefix='nosoc', conv='1d-10'), nk=4)
+        elif st in ('bands_soc', 'bands_nosoc'):
+            soc = st.endswith('_soc') and not st.endswith('nosoc')
+            k, x, lab = kpaths.path(npts_per_invA=40, atoms=relaxed_atoms())
+            np.save(f'{st}_kx.npy', x); json.dump(lab, open(f'{st}_labels.json', 'w'))
+            run(st, qeio.pw_input('bands', atoms=relaxed_atoms(), ecut=ECUT, soc=soc, prefix='soc' if soc else 'nosoc',
+                                  nbnd=nbnd_soc() if soc else 50, kpts_list=k, conv='1d-10'), nk=4)
+        elif st == 'fine_soc':
+            lines = kpaths.fine_lines((0, 0, 0), kmax=0.12, n=49, atoms=relaxed_atoms())
+            allk = np.vstack([lines[d][1] for d in 'xyz'])
+            np.save('fine_soc_t.npy', lines['x'][0])
+            run('fine_soc', qeio.pw_input('bands', atoms=relaxed_atoms(), ecut=ECUT, soc=True, prefix='soc', nbnd=80,
+                                         kpts_list=allk, conv='1d-10'), nk=4)
+    print('pipeline done', flush=True)

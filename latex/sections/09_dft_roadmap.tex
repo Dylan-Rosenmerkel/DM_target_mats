@@ -1,0 +1,163 @@
+\section{Roadmap: fast, accurate band gaps and DFT properties}\label{sec:roadmap}
+
+\begin{basic}
+The goal is a \emph{reliable, fast pipeline}. Given any candidate crystal, it should return
+the band gap (direct and indirect, with an error bar), the band-edge parameters ($\vF$,
+masses, inversion), the dielectric tensor and the DM response, in hours rather than days,
+and with an honest statement of how much each number can be trusted. The strategy has three
+parts. First, \emph{calibrate} each method once on materials whose gaps are known
+experimentally. Second, use a \emph{decision tree} to apply the cheapest method that is
+accurate enough. Third, \emph{automate} everything (convergence, k-paths, interpolation,
+parsing) so that no calculation is set up by hand.
+\end{basic}
+
+\subsection{The accuracy--cost ladder}
+Costs below are for a $\sim$5--10-atom cell with SOC on this 4-core machine. Typical gap
+errors are from the literature for sp semiconductors and will be replaced by our own
+benchmark (Phase~1).
+\begin{table}[h]\centering\small
+\begin{tabular}{p{3.6cm}p{2.4cm}p{3.0cm}p{6.0cm}}\toprule
+method & relative cost & typical gap error & role\\\midrule
+PBE(+SOC) & 1 & $-30$ to $-50\%$; can invert falsely & structure, topology screening, band shapes\\
+mBJ / TB09 meta-GGA & 1--2 & $\sim$10--15\% & \textbf{cheap gap predictor} (needs libxc)\\
+r$^2$SCAN & 2--3 & $-20$ to $-30\%$ & better structures and energetics; gaps still low\\
+DFT-1/2, scissor & 1 & system-dependent & quick corrections once calibrated\\
+HSE06 (ACE) & 20--100 & $\sim$10\%; overestimates narrow gaps & standard reference for narrow gaps\\
+dielectric-dependent hybrid ($\alpha=1/\epsilon_\infty$) & 20--100 & $\sim$5--10\% & best hybrid without empirical tuning\\
+G$_0$W$_0$@PBE/HSE & 100--1000 & $\sim$5--10\% & gold standard for selected finalists\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phase 1 -- Benchmark set (calibrate once, reuse forever)}
+For every method we compute the gap of a fixed set of materials with well-known experimental
+gaps, and fit the systematic error (mean signed and mean absolute, and the error vs.\ gap size).
+The set is weighted toward \emph{narrow-gap and inverted} systems, which is our regime:
+\begin{center}\small
+\begin{tabular}{ll|ll|ll}\toprule
+Si & 1.17 eV (0~K) & InSb & 0.24 eV & SnTe & $\sim$0.2 eV (inverted)\\
+Ge & 0.74 & InAs & 0.42 & HgTe & $-0.30$ (inverted, SM)\\
+GaAs & 1.52 & PbTe & 0.19 & Bi$_2$Se$_3$ & $\sim$0.3 (TI)\\
+CdTe & 1.60 & PbS & 0.29 (4 K) & Cd$_3$As$_2$ & 0 (Dirac SM)\\
+black P & 0.33 & Mg$_3$Sb$_2$ & $\sim$0.5 & ZrTe$_5$ & $\sim$0.02--0.03\\
+SrCd$_2$Sb$_2$ & 0.63 & BaCd$_2$As$_2$ & $\sim$0.4 & Eu$_5$In$_2$Sb$_6$ & 0.06 (needs $+U$)\\\bottomrule
+\end{tabular}
+\end{center}
+Experimental gaps must be zero-temperature values with zero-point renormalization noted.
+\textbf{Deliverable:} a calibration table and plot (method $\times$ material), stored as
+\texttt{data/benchmarks/gaps.json}, plus an empirical correction per method (e.g.\ PBE gap
+$\to$ predicted experimental gap, with an uncertainty).
+
+\subsection{Phase 2 -- Automation (``\texttt{dftkit}'')}
+A small Python layer around Quantum ESPRESSO (and later Wannier90, Yambo or BerkeleyGW):
+\begin{enumerate}[nosep]
+\item \textbf{Structure intake:} CIF/POSCAR $\to$ standardized primitive cell (spglib), seekpath
+  $k$-path, oxidation-state and Zintl sanity check, radioactivity check.
+\item \textbf{Auto-convergence:} cutoff from pseudopotential hints and force/stress tests;
+  $k$-grid from a target spacing, densified for small gaps.
+\item \textbf{Workflow DAG:} relax $\to$ SCF $\to$ bands $\to$ projections $\to$ Wannierize
+  $\to$ fine-grid interpolation $\to$ gap finder over the \emph{whole} BZ (not only the path) $\to$
+  topology indicator (band character, $Z_2$ via parity or Wannier charge centers).
+\item \textbf{Resumable runs and caching:} every step records inputs, hashes and outputs in a
+  run database, so nothing is recomputed. Results are machine-readable (gap type, $k$-location,
+  functional, structure).
+\item \textbf{Notebook + \LaTeX\ export} of every result, so it lands directly in these notes.
+\end{enumerate}
+
+\subsection{Phase 3 -- Speed techniques}
+\begin{itemize}[nosep]
+\item \textbf{Wannier interpolation:} one coarse calculation, then bands, velocities and optical
+  matrix elements anywhere at almost no cost. This replaces the 2-hour band-path runs and
+  catches off-path minima such as the SrSn$_2$As$_2$ ring and $L$ valley.
+\item \textbf{Hybrid functionals via ACE} on a reduced $q$-grid (\texttt{nqx}), then Wannier
+  interpolation; or hybrid-quality gaps from mBJ or DFT-1/2 when calibrated.
+\item \textbf{Parallelization:} $k$-point pools first (\texttt{-nk}), then band groups. Use
+  OpenMP threads only when pools are exhausted. Check scaling on the machine.
+\item \textbf{SOC strategy:} screen without SOC; add SOC self-consistently only when heavy
+  elements or near-degeneracies appear. For the gap, an SOC-corrected nscf on a no-SOC density
+  is a good first estimate.
+\item \textbf{Low-cost first passes:} lower cutoff ($\sim$60 Ry) and coarse grids for screening,
+  production settings only for finalists.
+\item \textbf{ML structure pre-relaxation} (MatterSim, M3GNet, CHGNet) to cut ionic steps.
+  ML gap models only for ranking, never as the final number.
+\end{itemize}
+
+\subsection{Phase 4 -- Beyond the gap (DM-relevant properties)}
+DFPT $\epsilon_\infty$, Born charges and $\epsilon_0$; $q\to0$ and finite-$q$ loss functions
+from Wannier or $k\cdot p$ models; defect formation energies and Fermi-level pinning; DFT$+U$
+or hybrid treatment for 4f compounds (Eu, Yb); electron--phonon zero-point renormalization
+of narrow gaps.
+
+\subsection{Decision tree (target state)}
+\begin{enumerate}[nosep]
+\item PBE+SOC on the standardized structure $\to$ topology and band shape. If metallic and
+  open-shell, stop.
+\item mBJ (or calibrated PBE correction) $\to$ first gap estimate with error bar.
+\item If the predicted gap is in the 5--300~meV window or the system is near an inversion:
+  HSE06 or DDH (+SOC) with Wannier interpolation.
+\item Finalists: G$_0$W$_0$ spot checks, defects, DFPT, loss function, DM reach.
+\item Always: compare with any experimental datum; FTIR request for synthesized crystals.
+\end{enumerate}
+
+
+\subsection{Speed-up brainstorm (grounded in our own profiling)}\label{sec:speedups}
+\paragraph{Where our time goes.} Profile of the SrSn$_2$As$_2$ fine-line run (PBE+SOC, 80~Ry,
+80 spinor bands, 147 $k$-points, 4 MPI pools, 59~min wall): 87\% in Davidson
+(\texttt{cegterg}), of which \textbf{79\% of the total is \texttt{vloc\_psi}}, i.e.\ FFTs
+applying the local potential, on a $100^3$ grid. Nonlocal projectors (\texttt{calbec},
+\texttt{add\_vuspsi}) take $<3\%$ and subspace diagonalization $<1\%$. So the cost is
+$\propto N_k\times N_{\rm bands}\times N_{\rm FFT}\log N_{\rm FFT}$. Every lever below reduces
+one of these factors, or avoids the calculation altogether. Hardware: 4 cores of an
+AVX-512 Intel Xeon, no GPU.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{p{5.2cm}p{2.0cm}p{7.6cm}}\toprule
+lever & est.\ gain & notes\\\midrule
+\multicolumn{3}{l}{\emph{A. Free, immediate}}\\
+fewer bands in nscf/bands (80--100 $\to$ $\sim$76) & 1.2--1.3$\times$ & only $\sim$4 empty spinor bands needed for gaps\\
+lower $E_{\rm cut}$ for nscf (80 $\to$ 70~Ry) & 1.2--1.4$\times$ & converged at 70 (Table~\ref{tab:conv}); smaller FFT grid\\
+looser diag.\ threshold for band paths; \texttt{ppcg}/\texttt{paro} solvers & 1.1--1.5$\times$ & test on one case\\
+restart series from a neighbouring density/wfcs & 1.3--2$\times$ (SCF) & sensitivity scans, strain/alloy series\\
+non-self-consistent SOC on a no-SOC density & 2--4$\times$ (SCF) & screening only; SC-SOC for finalists\\
+\texttt{-march=native}, MKL instead of OpenBLAS/FFTW & 1.2--2$\times$ & AVX-512 Intel CPU; rebuild once\\
+\multicolumn{3}{l}{\emph{B. Algorithmic (largest wins)}}\\
+\textbf{Wannier interpolation} & 10--50$\times$ for bands & one coarse nscf, then any $k$ (paths, rings, valleys, velocities, optical matrix elements) at near-zero cost\\
+hybrids via ACE + reduced $q$-grid (\texttt{nqx}) + Wannier & 10--30$\times$ vs.\ naive hybrid & makes HSE+SOC routine for small cells\\
+cheap gap methods (mBJ/TB09, DFT-1/2, DDH) + calibration & avoid hybrids & error bar from the Phase~1 benchmark\\
+ML interatomic potentials for relaxations (MatterSim, MACE, CHGNet) & 10--100$\times$ on relax & our relax took 85~min; pre-relax with ML, finish with 1--2 DFT steps\\
+ML charge-density initialization of SCF & 17--39\% & ChargE3Net/ELECTRAFI-type initializers, up to $\sim$26\% wall-time cut reported for plane-wave DFT; modest, we get part of it from restarts\\
+ML Hamiltonians (DeepH/HamGNN-type) & large, after training & predict the DFT Hamiltonian for alloys/supercells; future\\
+ML exchange--correlation functionals (e.g.\ Skala) & hybrid accuracy at GGA cost & currently molecules (Gaussian codes, CP2K integration); not yet for plane-wave SOC solids, so watch\\
+\multicolumn{3}{l}{\emph{C. Hardware / services}}\\
+GPU-enabled QE (CUDA Fortran) on A100/H100 & 5--20$\times$ per node & needs a GPU allocation (JHU Rockfish, NERSC, APL)\\
+more CPU cores (HPC) & $\sim$linear in pools & SOC band runs parallelize perfectly over $k$\\
+cloud ``DFT as a service'' (Microsoft Accelerated DFT) & order of magnitude, molecular & Gaussian-basis, molecules; not for periodic SOC band gaps\\
+VASP (if licensed at APL) & 2--5$\times$ & mature PAW+SOC, hybrids; consistent with Tom's r$^2$SCAN workflow\\
+\multicolumn{3}{l}{\emph{D. Workflow}}\\
+screening funnel + decision tree & 10--100$\times$ fewer expensive runs & only finalists get hybrids/GW/DFPT\\
+caching and resumable DAG & avoids reruns & every input hashed, outputs parsed once\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sources consulted.} JCTC 2024 ``Acceleration without Disruption: DFT Software as a
+Service'' (Microsoft Accelerated DFT; GPU, molecules; ``order of magnitude'', $\sim$20$\times$ vs.\
+PySCF on average); Microsoft's Skala ML functional (arXiv:2506.14665; molecules, GMTKN55
+2.8~kcal/mol at semilocal cost); 2026 preprints on neural charge-density initialization
+(17--39\%, up to $\sim$26\% plane-wave wall time). The npj Comput.\ Mater.\ 2026 article, arXiv:2504.03451,
+the Microsoft playlist and the UMD thesis could not be reached from the compute sandbox
+(network policy). They will be added when supplied as PDFs.
+
+\paragraph{Immediate plan.} (1) Apply all of group~A to the queued SrSn$_2$As$_2$ runs and the
+benchmark set. (2) Build Wannier90 and make Wannier interpolation the default for bands and
+velocities. (3) Rebuild QE with MKL and \texttt{-march=native} and time it on one reference job.
+(4) Install an ML potential (MACE or MatterSim, CPU) for pre-relaxation. (5) Request GPU or HPC
+time for hybrid/GW finalists.
+
+\subsection{Milestones}
+\begin{tabular}{p{1.4cm}p{13.5cm}}
+M1 & Finish the SrSn$_2$As$_2$ sensitivity scan and r$^2$SCAN+SOC; write up the reconciliation.\\
+M2 & libxc QE validated (r$^2$SCAN, mBJ); benchmark set run with PBE, mBJ, r$^2$SCAN (no hybrids yet).\\
+M3 & Wannier90 built; automatic Wannierization + whole-BZ gap finder; SrSn$_2$As$_2$ redone from Wannier.\\
+M4 & HSE06+SOC (ACE) on the benchmark subset + SrSn$_2$As$_2$/SrSn$_2$Sb$_2$; calibration table published here.\\
+M5 & \texttt{dftkit} packaged; one-command evaluation of a new candidate including the DM figure of merit.\\
+M6 & Optional: G$_0$W$_0$ (Yambo/BerkeleyGW) for 2--3 finalists; electron--phonon gap renormalization.\\
+\end{tabular}
