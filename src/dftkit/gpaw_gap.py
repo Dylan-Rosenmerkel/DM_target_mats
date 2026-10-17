@@ -1,0 +1,103 @@
+"""Material-agnostic band gaps with GPAW: self-consistent scalar-relativistic SCF (PBE / r2SCAN / TB09-mBJ / ...), then a
+fixed-density calculation at chosen k-points and non-self-consistent spin-orbit coupling.
+
+Validated on SrSn2As2 (PBE+SOC vs QE fully relativistic SCF: 5-7 meV). GPAW cannot build the SOC radial potential
+dV/dr from a meta-GGA, so its (tiny, <=1 meV) xc part is taken from PBE for meta-GGA runs (patched below).
+
+    from dftkit.gpaw_gap import scf, soc_gap
+    scf(atoms, 'r2scan', 'X_r2scan.gpw', kpts=(8, 8, 8))
+    res = soc_gap('X_r2scan.gpw', kpts_crystal)      # dict: vbm, cbm, indirect, direct, locations, all eigenvalues
+Run under MPI as: mpiexec -n N gpaw python script.py   (GPAW_SETUP_PATH must point at the setups).
+"""
+import numpy as np
+from gpaw import GPAW, PW, FermiDirac
+import gpaw.spinorbit as _gso
+from gpaw.spinorbit import soc_eigenstates
+from gpaw.xc import XC as _XC
+
+XC = {'pbe': 'PBE', 'r2scan': 'MGGA_X_R2SCAN+MGGA_C_R2SCAN', 'tb09': 'TB09', 'scan': 'MGGA_X_SCAN+MGGA_C_SCAN',
+      'pbesol': 'PBEsol', 'lda': 'LDA'}
+
+_orig_soc = _gso.soc
+_PBE = _XC('PBE')
+
+
+def _soc_pbe_xc(a, xc, D_sp, ignore_xc_potential=False):
+    if getattr(xc, 'type', '') == 'MGGA':
+        xc = _PBE
+    return _orig_soc(a, xc, D_sp, ignore_xc_potential)
+
+
+_gso.soc = _soc_pbe_xc
+
+
+def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None):
+    atoms = atoms.copy()
+    atoms.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
+                      convergence=conv or {'density': 1e-6, 'eigenstates': 1e-9}, txt=txt or gpw.replace('.gpw', '.txt'))
+    atoms.get_potential_energy()
+    atoms.calc.write(gpw)
+    return gpw
+
+
+def _char_indices(setup, l):
+    idx, i0 = [], 0
+    for lj in setup.l_j:
+        if lj == l:
+            idx += list(range(i0, i0 + 2 * l + 1))
+        i0 += 2 * lj + 1
+    return idx
+
+
+def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True, char=None, char_k=0, window=4):
+    """Gap from SOC eigenvalues at the given k-points (crystal coordinates). Occupied spinor bands = number of electrons.
+
+    char = (symbols, l): orbital character expected for the CONDUCTION-band edge (e.g. ({'In'}, 0) for zincblende Gamma6,
+    ({'Pb'}, 1) for PbTe at L). At k-point index char_k the band with the largest weight of that character among
+    nocc-window .. nocc+window-1 is located; if it lies below the Fermi level the ordering is inverted and the SIGNED gap
+    E(char state) - E(lowest unoccupied state at char_k) is negative. Normal ordering: signed gap = band-index gap."""
+    calc0 = GPAW(gpw, txt=None)
+    nel = int(round(calc0.get_number_of_electrons()))
+    nb = nel // 2 + nbands_extra
+    calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nel // 2 + 6},
+                               txt=txt or gpw.replace('.gpw', '_bands.txt'))
+    wch = None
+    if soc:
+        bz = soc_eigenstates(calc); e = bz.eigenvalues(); nocc = nel                  # spinor bands
+        if char is not None:
+            syms, l = char; w = 0
+            for a, sym in enumerate(calc.atoms.get_chemical_symbols()):
+                if sym in syms:
+                    w = w + bz.pdos_weights(a, _char_indices(calc.wfs.setups[a], l)).sum(-1)   # (nk, nb)
+            wch = np.asarray(w)
+    else:
+        e = np.array([calc.get_eigenvalues(kpt=i) for i in range(len(kpts_crystal))]); nocc = nel // 2
+    vb, cb = e[:, nocc - 1], e[:, nocc]
+    labels = labels or [str(i) for i in range(len(vb))]
+    iv, ic, idr = int(np.argmax(vb)), int(np.argmin(cb)), int(np.argmin(cb - vb))
+    signed = None; char_info = None
+    if wch is not None:
+        lo, hi = nocc - window, nocc + window
+        n_star = lo + int(np.argmax(wch[char_k, lo:hi]))
+        inverted = n_star < nocc
+        signed = float(e[char_k, n_star] - e[char_k, nocc]) if inverted else float(cb.min() - vb.max())
+        char_info = dict(n_star=n_star, nocc=nocc, inverted=bool(inverted), weights=wch[char_k, lo:hi].tolist(),
+                         energies=(e[char_k, lo:hi] - vb.max()).tolist())
+    return dict(signed_gap=signed, char=char_info,
+                vbm=float(vb.max()), cbm=float(cb.min()), indirect=float(cb.min() - vb.max()), direct=float((cb - vb).min()),
+                vbm_at=labels[iv], cbm_at=labels[ic], direct_at=labels[idr], nel=nel, soc=soc,
+                vb=vb.tolist(), cb=cb.tolist(), labels=labels, k=np.asarray(kpts_crystal).tolist())
+
+
+def kset_around(points, d=0.02, n=1):
+    """High-symmetry points plus a (2n+1)^3 cube of half-width d (crystal coords) around each: catches nearby extrema."""
+    lab, pts = [], []
+    g = np.linspace(-d, d, 2 * n + 1)
+    for name, p in points.items():
+        p = np.asarray(p, float)
+        for i in g:
+            for j in g:
+                for k in g:
+                    lab.append(name if (i == j == k == 0) else f'{name}{i:+.3f},{j:+.3f},{k:+.3f}')
+                    pts.append(p + [i, j, k])
+    return lab, np.array(pts)
