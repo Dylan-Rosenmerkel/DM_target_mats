@@ -1,0 +1,45 @@
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Si: TB09 grid gap -44821.076 eV -> scissor +44822.186 eV to 1.11 eV
+Traceback (most recent call last):
+  File "/usr/local/bin/gpaw", line 8, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+    ase_main('gpaw', 'GPAW command-line tool', __version__,
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+             commands, hook, args)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+    f(args)
+    ~^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+    runpy.run_path(args.arguments[0], run_name='__main__')
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/DM_target_mats/dft/benchmark/elf_repro.py", line 36, in <module>
+    blocks = elf_at_q(calc, qibz, ecut=ECUT_RESP, eshift=eshift, eta=ETA, nbands=NB, txt=f'elfrep_{name}_k{K}{TAG}.txt',
+                      integrationmode=os.environ.get('INTMODE', 'point integration'))
+  File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_elf.py", line 47, in elf_at_q
+    df = DielectricFunction(calc=gpw, frequencies={'type': 'nonlinear', 'domega0': 0.05, 'omega2': 10.0, 'omegamax': omegamax},
+                            ecut=ecut, eta=eta, nbands=nbands, intraband=False, eshift=eshift, txt=txt,
+                            integrationmode=integrationmode)   # 'tetrahedron integration': no Lorentzian tails
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/response/df.py", line 719, in __init__
+    chi0calc = Chi0Calculator(
+        gs, context, nblocks=nblocks,
+    ...<6 lines>...
+        rate=rate, eshift=eshift
+    )
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/response/chi0.py", line 54, in __init__
+    self.chi0_body_calc = Chi0BodyCalculator(
+                          ~~~~~~~~~~~~~~~~~~^
+        self.gs, self.context,
+        ^^^^^^^^^^^^^^^^^^^^^^
+        nblocks=nblocks, eshift=self.eshift, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/response/chi0.py", line 168, in __init__
+    assert self.eshift is None, \
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: A rigid energy shift cannot be applied to the conduction bands if there is no band gap
