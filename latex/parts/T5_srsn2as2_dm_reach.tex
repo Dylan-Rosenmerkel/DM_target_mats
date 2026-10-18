@@ -281,10 +281,10 @@ $\kappa_{\rm bg}$ (\texttt{s8} settings, $\Lambda=0.1$~\AA$^{-1}$), (ii) the ear
 SrSn$_2$As$_2$ (\texttt{s6}: $v_\parallel=3.1\times10^{-4}c$, $v_z\to0$, $2\Delta=25$~meV, $\kappa=25$, $d=9$~\AA), (iii) ZrTe$_5$ (experimental
 $v$ and gap, DFPT $\kappa$; Hochberg \emph{et al.}~\cite{Hochberg2018}, \texttt{s4}) and (iv) the ideal Dirac benchmark of
 Ref.~\cite{Hochberg2018} ($2\Delta=5$~meV, $v=4\times10^{-4}c$, $\kappa=40$). All reference curves were recomputed with the library
-on a dense mass grid. When they were computed, they reproduced the stored \texttt{s4/s6/s7/s8} numbers exactly at the seven
-standard masses (ratio 1.0000). The stored \texttt{s4} and \texttt{s7} numbers were later recomputed with the $\omega$ grid ending at the
-model cutoff (Sec.~\ref{sec:T1-conv}); the plotted s4/s7 reference curves still use the old grid (to $1.2E_c$) and are up to 6\% too
-optimistic at $\ge$300~keV. Table~\ref{tab:T5reach} lists the recomputed values.
+on a dense mass grid, with the $\omega$ grid ending at each model's cutoff (Sec.~\ref{sec:T1-conv}). At the seven standard masses
+they reproduce the stored \texttt{s4}, \texttt{s6} and \texttt{s7} numbers exactly (ratio 1.0000). The plotted \texttt{s8}-type Dirac
+curve is the T5 copy, whose $\omega$ grid runs to $\omega_c$; the current \texttt{s8} output, whose grid stops at the Dirac pair cutoff
+$2\Lambda v_{\min}=0.187$~eV, is up to 2\% weaker at $\ge$300~keV. Table~\ref{tab:T5reach} lists the \texttt{s8} output.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.8\linewidth]{T5_reach_light}
@@ -317,7 +317,8 @@ in Table~\ref{tab:T5full}). $\sigmae$ in cm$^2$; $\kappa_{\rm abs}$ at $m_{A'}=1
 ``Dirac (KK)'' is the massive Dirac model with exactly the same Kramers--Kronig treatment as the $k\cdot p$ model (analytic
 $\mathrm{Im}\,\epsilon_D$, Re part from KK on $[0,\omega_c]$), i.e.\ the like-for-like $B=D=0$ reference. Sources:
 \texttt{srsn2as2\_T5\_scans.json} (\texttt{scans.base}, \texttt{refs.*@7}, \texttt{dirac\_kk}, \texttt{abs\_refs}); \texttt{s4} and \texttt{s7}
-rows from \texttt{candidates.json} and \texttt{srsn2as2\_dft\_reach.json} (recomputed with the $\omega$ grid ending at $E_c$).}\label{tab:T5reach}
+rows from \texttt{candidates.json} and \texttt{srsn2as2\_dft\_reach.json} (recomputed with the $\omega$ grid ending at $E_c$); \texttt{s8} row
+from \texttt{srsn2as2\_kp\_reach.json} ($\omega$ grid ending at the pair cutoff $2\Lambda v_{\min}$).}\label{tab:T5reach}
 \resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
 \toprule
 model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm abs}$ \\
@@ -325,7 +326,7 @@ model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm 
 \textbf{$k\cdot p$/BHZ, r$^2$SCAN+SOC (this work)} & $\mathbf{1.16\times10^{-41}}$ & $\mathbf{5.43\times10^{-42}}$ & $\mathbf{1.69\times10^{-40}}$ & $\mathbf{8.37\times10^{-36}}$ & $\mathbf{2.36\times10^{-16}}$ \\
 \quad combined uncertainty range & 0.16--17$\times10^{-41}$ & 3.3--9.4$\times10^{-42}$ & 1.1--2.4$\times10^{-40}$ & 4.7--14$\times10^{-36}$ & 1.9--3.0$\times10^{-16}$ \\
 Dirac (KK), same $M$, $A$, $\kappa$ & $5.41\times10^{-41}$ & $1.10\times10^{-41}$ & $1.11\times10^{-40}$ & $1.76\times10^{-36}$ & $3.64\times10^{-16}$ \\
-massive Dirac, \texttt{s8} settings ($\Lambda=0.1$~\AA$^{-1}$) & $6.02\times10^{-41}$ & $1.32\times10^{-41}$ & $3.16\times10^{-40}$ & $3.58\times10^{-35}$ & $3.86\times10^{-16}$ \\
+massive Dirac, \texttt{s8} settings ($\Lambda=0.1$~\AA$^{-1}$) & $6.02\times10^{-41}$ & $1.32\times10^{-41}$ & $3.18\times10^{-40}$ & $3.65\times10^{-35}$ & $3.86\times10^{-16}$ \\
 massive Dirac, \texttt{s7} (45~meV, $v$=0.90/1.03~eV\,\AA) & $5.31\times10^{-41}$ & $1.24\times10^{-41}$ & $3.18\times10^{-40}$ & $3.93\times10^{-35}$ & $3.84\times10^{-16}$ \\
 layered (old), \texttt{s6} & $1.92\times10^{-42}$ & $2.10\times10^{-42}$ & $3.53\times10^{-41}$ & $5.93\times10^{-38}$ & $4.56\times10^{-16}$ \\
 ZrTe$_5$, \texttt{s4} & $1.85\times10^{-40}$ & $2.38\times10^{-40}$ & $9.33\times10^{-39}$ & $4.75\times10^{-33}$ & $6.37\times10^{-16}$ \\
@@ -536,7 +537,7 @@ V10 & $\kappa$ scaling exponent $p_\kappa$ & naive 2; Eq.~\eqref{eq:T5pk}: $\app
 V11 & velocity exponent at 1~MeV and absorption & $\sigmae\propto v^{\sim1}$, $\kappa_{\rm abs}\propto v^{1/2}$ (Sec.~\ref{sec:T5scaling}) & 1.26; 0.63 & PASS \\
 V12 & large-mass scaling $\sigmae\propto m_\chi\mu_{\chi e}^2$ & ratios 10.7 (0.3$\to$1~MeV), 5.0 (1$\to$3~MeV) & 7.1, 4.5 (slower because the recoil term frees phase space as $m_\chi$ grows) & PASS (approx.) \\
 V13 & analytic estimates, Eqs.~\eqref{eq:T5est}, abs & light 1~MeV $(0.6$--$0.9)\times10^{-40}$; $\kappa_{\rm abs}$ $(2.8$--$3.4)\times10^{-16}$ & Dirac (KK): $1.1\times10^{-40}$, $3.6\times10^{-16}$ & PASS (order of magnitude) \\
-V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses (before the 2026-10-17 $\omega$-grid fix of \texttt{s4}/\texttt{s7}; now $\le6\%$ apart, Table~\ref{tab:T5reach} uses the new values) & PASS \\
+V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses for \texttt{s4}, \texttt{s6}, \texttt{s7} (all regenerated with the $\omega$ grid ending at $E_c$); \texttt{s8} Dirac 0.98--1.00 (T5 copy keeps the grid to $\omega_c$, \texttt{s8} now stops at $2\Lambda v_{\min}$) & PASS \\
 V15 & reproduce \texttt{s8} $k\cdot p$ headline (NK=50) with the T5 grid (1~meV step to 0.3~eV) & within grid differences & light $\le0.2\%$, heavy $\le1.3\%$, $\kappa_{\rm abs}$ 2.36 vs 2.30$\times10^{-16}$ (3\%) & PASS \\
 \bottomrule
 \end{tabular}}
@@ -548,7 +549,7 @@ a $\kappa_{\rm bg}$ that was defined by removing everything below $\omega_c$, it
 $\approx2.3\omega_c$ and raises $\kappa_{\rm eff}$ by $\approx3$. With the Im part treated identically (V2, V3) the two agree. The
 \texttt{s7}/\texttt{s8} Dirac curves ($\Lambda=0.1$~\AA$^{-1}$, $E_c=0.187$~eV) have a second inconsistency: their Im part stops at 0.187~eV,
 below $\omega_c$. This removes exactly the high-$\omega$ events that dominate at 1~MeV and for the heavy mediator
-(Fig.~\ref{fig:T5spec}), so the \texttt{s8} statement ``$k\cdot p$ is 1.9$\times$ (light) and 4.3$\times$ (heavy) better than Dirac at
+(Fig.~\ref{fig:T5spec}), so the \texttt{s8} statement ``$k\cdot p$ is 1.9$\times$ (light) and 4.4$\times$ (heavy) better than Dirac at
 1~MeV'' is a cutoff artefact. Like-for-like (Dirac (KK) row of Table~\ref{tab:T5reach}) the $k\cdot p$ model is better near threshold
 and somewhat worse at high mass. V7 (heavy) is a model limit: the heavy-mediator rate at 1~MeV comes from $\omega\to\omega_c$, where the
 four-band $k\cdot p$ model ends. Its value needs the loss function above $\omega_c$. The DFT RPA ELF of Sec.~\ref{sec:T5full} supplies

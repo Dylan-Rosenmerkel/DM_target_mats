@@ -361,9 +361,9 @@ background $B$ would replace 3 by the appropriate Poisson upper limit. All reach
 ($v_F=4\times10^{-4}$, $2\Delta=5$~meV, $\kappa_b=40$, $g=2$, $\Lambda=200$~eV, $\rho_T=3.33$~g/cm$^3$).
 (a)~$\sigmae$ reach (cm$^2$) versus $m_\chi$ (keV). Lines: this report, isotropic \texttt{dirac\_eps}, aligned
 $300\times300$ grids (Sec.~\ref{sec:T1-conv}). Markers: \texttt{data/calculations/candidates.json} from
-\texttt{s4\_candidates.py} (anisotropic code, 26 directions, $160\times120$ grids) as they were when the figure was made, i.e.\
-before the 2026-10-17 grid fix ($\omega$ grid to $1.2E_c$; up to 6\% optimistic at $\ge100$~keV); the recomputed values are the
-numbers in Sec.~\TOneMain{sec:modelcalc}{Model calculations}. (b)~Kinetic-mixing reach $\kappa$ versus $m_{A'}$ (meV), Eq.~\eqref{eq:T1-abs}.
+\texttt{s4\_candidates.py} (anisotropic code, 26 directions, $160\times120$ grids), recomputed after the 2026-10-17 grid fix
+($\omega$ grid ending at $E_c$; before the fix up to 6\% optimistic at $\ge100$~keV); they agree with the lines to $\le0.14\%$
+(check 18) and are the numbers in Sec.~\TOneMain{sec:modelcalc}{Model calculations}. (b)~Kinetic-mixing reach $\kappa$ versus $m_{A'}$ (meV), Eq.~\eqref{eq:T1-abs}.
 (c)~ALP coupling reach $g_{aee}$ versus $m_a$ (meV), Eq.~\eqref{eq:T1-alp}. Dotted lines: $2\Delta$ and the model cutoff
 $E_c$. Script: \texttt{src/analysis/fig\_T1\_spectra.py}.}\label{fig:T1-reach}
 \end{figure}
@@ -444,12 +444,12 @@ events/(kg\,yr) for $\sigmae=1$~cm$^2$; the reach uses Eq.~\eqref{eq:T1-reach}. 
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llccccc}\toprule
 $m_\chi$ & med. & $R_{\rm ref}$ & reach [cm$^2$] & old production $160{\times}120$ & aligned $160{\times}120$ & library default\\\midrule
-30 keV & light & $2.692\times10^{42}$ & $1.114\times10^{-42}$ & $-0.008\%$ & $-0.008\%$ & $-0.006\%$\\
-30 keV & heavy & $4.169\times10^{34}$ & $7.196\times10^{-35}$ & $-0.009\%$ & $-0.009\%$ & $-0.007\%$\\
+30 keV & light & $2.692\times10^{42}$ & $1.114\times10^{-42}$ & $-0.006\%$ & $-0.006\%$ & $-0.006\%$\\
+30 keV & heavy & $4.169\times10^{34}$ & $7.196\times10^{-35}$ & $-0.010\%$ & $-0.010\%$ & $-0.006\%$\\
 100 keV & light & $5.052\times10^{41}$ & $5.938\times10^{-42}$ & $+0.18\%$ & $+0.04\%$ & $-0.01\%$\\
 100 keV & heavy & $5.960\times10^{35}$ & $5.034\times10^{-36}$ & $+1.38\%$ & $-0.02\%$ & $-0.30\%$\\
-1 MeV & light & $9.408\times10^{39}$ & $3.189\times10^{-40}$ & $+1.59\%$ & $+0.05\%$ & $+0.64\%$\\
-1 MeV & heavy & $6.985\times10^{34}$ & $4.295\times10^{-35}$ & $+5.86\%$ & $+0.14\%$ & $+2.93\%$\\\bottomrule
+1 MeV & light & $9.408\times10^{39}$ & $3.189\times10^{-40}$ & $+1.58\%$ & $+0.05\%$ & $+0.64\%$\\
+1 MeV & heavy & $6.984\times10^{34}$ & $4.295\times10^{-35}$ & $+5.86\%$ & $+0.14\%$ & $+2.93\%$\\\bottomrule
 \end{tabular}}
 \end{table}
 
@@ -488,11 +488,11 @@ reference and its source.\par}
 14 & ALP/dark-photon prefactor ratio at $m_a=50$ meV & $3m_a^2/(4m_e^2e^2)$, Eq.~(C5) of~\cite{Hochberg2018} & identical ($7.830\times10^{-14}$) & PASS\\
 15 & scattering prefactor vs literature & DarkELF Eq.~(7)~\cite{KnapenDarkELF2022} after Eq.~\eqref{eq:T1-angle} & identical, $1/(8\pi^2\alpha)$ (analytic) & PASS\\
 16 & absorption formula vs literature & Hochberg (4.5)~\cite{Hochberg2018}, DarkELF (35) & identical (analytic, Eq.~\ref{eq:T1-keff}) & PASS\\
-17 & ideal-Dirac reach regression: light 30 keV, 100 keV, 1 MeV; heavy 1 MeV [cm$^2$]; $\kappa$ at 10 meV & 1.1e-42, 5.9e-42, 3.1e-40, 4e-35; 6e-16 (\texttt{docs/theory/ 03\_calculations.md}, old grid) & 1.114e-42, 5.928e-42, 3.139e-40, 4.057e-35; 5.97e-16 (iso.\ vs aniso.\ code, same old grid, agree to $\le1.2\times10^{-4}$) & PASS\\
+17 & ideal-Dirac reach regression: light 30 keV, 100 keV, 1 MeV; heavy 1 MeV [cm$^2$]; $\kappa$ at 10 meV & 1.1e-42, 5.9e-42, 3.1e-40, 4e-35; 6e-16 (\texttt{docs/theory/ 03\_calculations.md}, old grid) & 1.114e-42, 5.928e-42, 3.139e-40, 4.058e-35; 5.97e-16 (iso.\ code, old grid; it agreed with the aniso.\ code on the same grid to $\le1.2\times10^{-4}$. Against the recomputed \texttt{candidates.json}: $0.000$, $-0.14$, $-1.5$, $-5.4\%$, i.e.\ the grid error of check 18) & PASS\\
 18 & grid accuracy of published Dirac tables ($160\times120$) & $<1\%$ vs converged (Table~\ref{tab:T1-conv}) & old grid: up to $+5.9\%$ (1 MeV H), FAIL. Since 2026-10-17 (aligned): 5.936e-42, 3.187e-40, 4.289e-35, i.e.\ $\le0.14\%$ & PASS (fixed)\\
 19 & grid accuracy of library defaults ($300\times400$) & $<1\%$ & $+2.9\%$ (1 MeV H); others $\le0.64\%$ & FAIL\\
 20 & aligned $160\times120$ grid & $<1\%$ & $\le0.14\%$ & PASS\\
-21 & unit tests \texttt{python -m pytest -q src/tests} & all pass & 15 passed (2026-10-18) & PASS\\
+21 & unit tests \texttt{python -m pytest -q src/tests} & all pass & 17 passed (2026-10-18) & PASS\\
 -- & reach vs Hochberg~\emph{et al.}~2018 Fig.~4 (same Dirac parameters) & values only plotted, not tabulated; different $v_{\rm esc}$ and $\rho_T$ & not verifiable numerically & n/a\\\bottomrule
 \end{tabular}
 \end{table}
@@ -507,7 +507,7 @@ reference and its source.\par}
   Fig.~\ref{fig:T1-valid}(b).
 \item Checks 12--13 confirm the eV$\leftrightarrow$CGS conversion constants without using natural units at all.
 \item Check 17 shows that the numbers quoted in Sec.~\TOneMain{sec:modelcalc}{Model calculations} are reproduced by an independent
-  (isotropic) code path. Check 18 showed that those numbers carried a grid error of up to 6\% (``$4\times10^{-35}$'' vs
+  (isotropic) code path on the same grid. Check 18 showed that those numbers carried a grid error of up to 6\% (``$4\times10^{-35}$'' vs
   converged $4.30\times10^{-35}$), below the model uncertainties but above our 1\% criterion. The tables have since been
   recomputed on aligned grids and now agree with the converged values to $\le0.14\%$. A strict literature comparison was not possible: Hochberg~\emph{et
   al.}~2018 give their benchmark reach only as a plot (their Fig.~4). They also use $v_{\rm esc}=550$~km/s, and the
