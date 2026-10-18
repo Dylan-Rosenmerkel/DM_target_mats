@@ -3,6 +3,20 @@
 _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
 
 ## 0. RESUME HERE
+
+**STATE AT 2026-10-18 evening (session may have ended; read this first).** Plan: `docs/plan_improvements.md` (A = known
+materials, B = SrSn2As2). Detached jobs in the container (all die on a container restart; check `ps -eo pid,args | grep -E "gpaw|pw.x|run_|queue"`):
+1. ZPR (`~/work/run_zpr.sh`, dir ~/work/zpr): waiting for the pristine r2SCAN+SOC supercell gap, then `~/work/zpr_restart_fc.sh`
+   restarts it with KFC=3, 0.1 eV, plus-minus force constants (old 2^3 FC gave -8.7 THz modes). Resumable (forces parsed from logs).
+2. After ZPRDONE, `~/work/run_gw_after_zpr.sh` runs: G0W0 Si (official setups) -> HSE06+SOC Si nq=4 -> HSE GaAs, Ge (nq=2, ecutfock 120).
+   Si HSE nq=2 gave 1570 meV (suspect, q-grid); QE HSE needs the ZPR's memory (OOM otherwise).
+3. 1-core queue (`~/work/queue_runner.sh`, jobs in ~/work/queue.txt, log ~/work/queue.log): Si ELF k=12 (elf_sens) -> Si tetrahedron ELF ->
+   SrSn2As2 path bands r2scan/expt (refreshes fig T3_compare_jhu_nosoc) -> pbe/inzani -> pbe/expt.
+4. Periodic sync+commit every 30 min (`~/work/periodic_sync.sh`) of small results into data/ and dft/SrSn2As2/runs.
+If the container restarted: rerun 1 (resumes), then append the queue jobs again; rerun `bash scripts/sync_results.sh` first.
+Next analysis steps when data land: elf_repro_compare.py for k12 and tetra (A5) -> apply near-gap rule to SrSn2As2 ELF (B6);
+fig_T3_literature.py with path_bands JSON as main curves (B1/B2); soc_correction + HSE/GW rows into T6; T6 READY when all
+V_bands figures exist. Ask JHU for their structure (B1).
 **What is running (container-local, lost if the container dies; all inputs/scripts are in the repo):**
 1. `~/work/run_elfq_then_bench.sh` (started ~16:50):
    - GPAW finite-q loss function for SrSn2As2 (experimental structure, r²SCAN, 6³ k, 4 MPI): q_c = (n/6) for
