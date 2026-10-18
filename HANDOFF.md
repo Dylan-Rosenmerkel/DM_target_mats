@@ -178,6 +178,9 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 - Notebooks 01–06 exist; 07–09 (bands, κ, reach from DFT) NOT yet written (`notebooks/make_dft_notebooks.py`).
 
 ## 5. Next steps (user-approved order, adapted)
+**BAND-PLOT RULE (user, 2026-10-18): every material we compute gets a band-structure comparison plot against published data**
+(published DFT/GW bands digitized from papers, empirical-pseudopotential bands (Cohen-Bergstresser 1966) for tetrahedral
+semiconductors, measured critical points/ARPES). Script src/analysis/fig_V_bands.py, figures latex/figures/V_bands_<MAT>, part T6.
 **DATA RULE (user, 2026-10-18): every relevant result must be on GitHub.** `bash scripts/sync_results.sh` copies all small
 results/inputs/logs from ~/work into data/ and dft/SrSn2As2/runs (no .gpw/tmp); a detached loop (~/work/periodic_sync.sh) runs it
 and commits every 30 min while jobs run. Container restarts kill all jobs (happened 2026-10-18): long jobs must be resumable
