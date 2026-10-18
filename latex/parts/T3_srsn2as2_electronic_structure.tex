@@ -558,12 +558,13 @@ open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every dat
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T3_compare_jhu_nosoc}
 \caption{Like-for-like comparison with the JHU r$^2$SCAN plot, which has no SOC: JHU (digitized, aligned at their stated VBM
-$=E_F+0.064$~eV) against \emph{our r$^2$SCAN without SOC only}. Diamonds: QE scalar-relativistic r$^2$SCAN at 11 key $k$ (relaxed
-$z$). Direct GPAW scalar-relativistic r$^2$SCAN along the full path at the experimental structure
-(\texttt{dft/SrSn2As2/path\_bands.py}) is queued and will be added as solid lines; it is not yet in this version of the figure. Each set aligned at its own VBM. At L, F and T and away from $\Gamma$ the two agree within the
-digitization uncertainty; near $\Gamma$ our top valence band lies $\approx$15--20~meV higher. The remaining differences are
-attributed to JHU's structure (not provided; it differs along $c$), their $k$ sampling and digitization. Script:
-\texttt{fig\_T3\_jhu\_nosoc.py}.}\label{fig:T3-jhu-nosoc}
+$=E_F+0.064$~eV) against \emph{our r$^2$SCAN without SOC only}. Solid lines: direct GPAW scalar-relativistic r$^2$SCAN along the full
+path at the experimental structure (\texttt{dft/SrSn2As2/path\_bands.py}); diamonds: QE scalar-relativistic r$^2$SCAN at 11 key $k$
+with PBE-relaxed $z$. Each set is aligned at its own VBM. The valence bands agree along the whole path. The conduction bands at L and
+F agree with JHU for the relaxed-$z$ points but lie $\approx$190~meV lower at the experimental structure: the internal Sn/As
+positions alone move the L valley by that much, so JHU very likely used relaxed internal coordinates (a full-path relaxed-$z$
+calculation is queued). Near $\Gamma$ our bands cross without SOC (converged gap 0); JHU's $\approx$92~meV splitting is consistent with
+their finite $k$ sampling and structure. Script: \texttt{fig\_T3\_jhu\_nosoc.py}.}\label{fig:T3-jhu-nosoc}
 \end{figure}
 \paragraph{JHU r$^2$SCAN (group calculation, unpublished; code and settings not stated).} The image says only ``R2SCAN''. The January
 deck mentions runs ``with/without SOC''. Three independent tests show that \textbf{this band structure was computed without SOC}:

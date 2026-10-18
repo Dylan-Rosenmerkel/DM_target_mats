@@ -22,18 +22,21 @@ kq, eq = Q.read_pw_bands(os.path.join(RUNS, 'r2scan', 'bands_r2scan.out'))
 lab = ['kx=0.0', 'kx=0.03', 'kx=0.045', 'kx=0.055', 'kx=0.065', 'kx=0.08', 'VBM_spot', 'pocket', 'L', 'T', 'F']
 r2 = {l: eq[i] - eq[:, 33].max() for i, l in enumerate(lab)}
 xpos = {'L': xt[3], 'T': xt[1], 'F': xt[6]}
-pf = os.path.join(RUNS, 'bands', 'path_r2scan_expt.json')
-path = json.load(open(pf))['paths']['SEEK'] if os.path.exists(pf) else None
+PATHS = []                                  # (label, json) for the structures computed so far
+for st, nm in (('expt', 'expt structure'), ('relaxed', 'relaxed $z$')):
+    pf = os.path.join(RUNS, 'bands', f'path_r2scan_{st}.json')
+    if os.path.exists(pf):
+        PATHS.append((nm, json.load(open(pf))['paths']['SEEK']))
 
 fs.use()
 fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.0), gridspec_kw=dict(width_ratios=[1.7, 1]))
 for ax, xl, yl in ((axs[0], (x[0], x[-1]), (-2000, 2000)), (axs[1], (xG - 0.15, xG + 0.15), (-300, 400))):
     ax.plot(pj, 1e3 * ej, '.', ms=1.4, color=fs.ENTITY['literature'], label='JHU r$^2$SCAN, no SOC (digitized)')
-    if path is not None:
+    for (nm, path), ls_ in zip(PATHS, ('-', '--')):
         px = np.array(path['x']); pe = np.array(path['scalar'])
         for b in range(pe.shape[1]):
-            ax.plot(px, 1e3 * pe[:, b], '-', color=fs.SERIES[0], lw=1.0,
-                    label='this work r$^2$SCAN, no SOC (GPAW, expt structure, full path)' if b == 0 else None)
+            ax.plot(px, 1e3 * pe[:, b], ls_, color=fs.SERIES[0], lw=1.0,
+                    label=f'this work r$^2$SCAN, no SOC (GPAW, {nm}, full path)' if b == 0 else None)
     for l_, ee in r2.items():
         if l_ in ('VBM_spot', 'pocket'):
             continue
