@@ -19,6 +19,8 @@ for f in $W/gw/g0w0_*.json $W/gw/gw.log $W/gw/*.txt; do cp_if "$f" $B/gw; done
 # SrSn2As2 runs
 for f in $W/zpr/*.json $W/zpr/*.yaml $W/zpr/*.txt $W/zpr/zpr.log; do cp_if "$f" $S/zpr; done
 for f in $W/tb09_lines/*.json $W/tb09_lines/lines_*.txt $W/tb09_lines/lines.log; do cp_if "$f" $S/tb09; done
+for f in $W/tb09_grid/*.json $W/tb09_grid/*.log; do cp_if "$f" $S/tb09; done
+for f in $W/elfrep/*.json $W/elfrep/*.log $W/elfrep/*.txt; do cp_if "$f" $B/elf_repro; done
 for f in $W/tb09/*.json $W/tb09/*.txt $W/tb09/tb09.log; do cp_if "$f" $S/tb09; done
 for f in $W/defects/*.json $W/defects/*.log $W/defects/*.txt; do cp_if "$f" $S/defects; done
 # job logs of the analysis reruns
