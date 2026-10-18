@@ -563,9 +563,10 @@ deck mentions runs ``with/without SOC''. Three independent tests show that \text
   no-SOC r$^2$SCAN doublets at $+0.963$ and $-1.648$~eV to 37 and 26~meV.
 \item \emph{Zone-boundary conduction states.} JHU (relative to VBM): L 261, F 704~meV. Ours without SOC: 266, 699~meV ($\Delta=\pm5$~meV).
   With SOC: L 90/101, F 524/537~meV (160--180~meV off).
-\item \emph{Shape at $\Gamma$.} Their VB has a local minimum at $\Gamma$ and the CB a local maximum, 70~meV apart at the interior
-  $\Gamma$, with near-touching just off $\Gamma$. This matches our no-SOC data ($\Gamma$ splitting 70~meV; sorted gap 70$\to$15$\to$48~meV at
-  $k_x=0,0.03,0.045$~\AA$^{-1}$) and not the SOC-gapped bands.
+\item \emph{Shape at $\Gamma$.} Their VB has a local minimum at $\Gamma$ and the CB a local maximum, $92\pm14$~meV apart at the
+  interior $\Gamma$ (digitized), with near-touching just off $\Gamma$. This matches the shape of our no-SOC data ($\Gamma$ splitting 70~meV;
+  sorted gap 70$\to$15$\to$48~meV at $k_x=0,0.03,0.045$~\AA$^{-1}$; the 22~meV difference at $\Gamma$ exceeds the digitization error
+  and is not explained; a different structure, below, is one candidate) and not the SOC-gapped bands.
 \end{enumerate}
 \emph{Is their 21~meV a real gap?} Without SOC, Inzani's symmetry analysis classifies SrSn$_2$As$_2$ as a semimetal with a
 symmetry-protected crossing on the F--S--$\Gamma$ line~\cite{Inzani2021}, and our no-SOC data show the V-shaped closing on
@@ -629,7 +630,7 @@ with $N$ the number of occupied spinor bands. For the topological insulators the
 inverted bands, so they are compared on $E_g^{\rm band}$.
 
 \paragraph{The SOC problem and its correction.} Non-self-consistent second-variational SOC reproduces QE's self-consistent fully
-relativistic result for SrSn$_2$As$_2$ to 5--9~meV (Sec.~\ref{sec:T3-gpaw}). It fails for 6p elements. For PbTe at L, GPAW
+relativistic result for SrSn$_2$As$_2$ to 5--9~meV (Sec.~\ref{sec:T3-gpaw}). It fails for 6p elements. For PbTe at L (where PBE+SOC inverts the bands, so these are magnitudes of an inverted gap), GPAW
 PBE+nscSOC gives 376~meV and drifts to 461/534~meV with 40/80 extra bands, while QE scSOC gives 94~meV. The scalar-relativistic
 gaps agree (706 vs 692~meV), so the error is in the SOC step. Official GPAW setups give identical numbers, so the setups are not the cause.
 Since meta-GGAs can be combined with SOC only in GPAW, we correct each material additively at the PBE level:
@@ -720,7 +721,7 @@ has an inverted twin with $A'^2=A^2+4M|B|$, while an inverted fit has a trivial 
 the same rms (1.5~meV) with $A_\parallel=1.18$ (trivial) or 1.50~eV\,\AA\ (inverted). For r$^2$SCAN at the experimental $z$,
 $A_\parallel^2=0.876<4MB=1.71$~eV$^2$\AA$^2$, so no trivial twin exists: a fit constrained to $MB<0$ is worse (rms 3.9 vs 2.0~meV) and
 collapses to $A=0$ with a $\Gamma$ gap of 32 instead of 47~meV (recomputed with \texttt{fit\_bhz} from
-\texttt{gpaw\_r2scan\_expt\_soc.json}). We therefore impose the ordering from the orbital character (\texttt{fit\_bhz(topology=...)}).
+\texttt{gpaw\_r2scan\_expt\_soc.json}). For TB09 we therefore impose the ordering from the orbital character (\texttt{fit\_bhz(topology=...)}).
 The trivial TB09 parameters are $M=12.8$~meV, $A_\parallel=1.18$, $A_z=0.98$~eV\,\AA\ ($v_\parallel=6.0$, $v_z=5.0\times10^{-4}c$),
 $B_\parallel=-17.2$, $B_z=-5.1$~eV\,\AA$^2$, a direct gap of 25.5~meV at $\Gamma$ and no ring. The bands and the resulting DM reach are compared in
 Sec.~\ref{sec:T5bracket}.
