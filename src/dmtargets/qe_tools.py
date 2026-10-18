@@ -118,8 +118,9 @@ def fit_bhz(k, Ev, Ec, kfit=None, p0=None, topology=None):
     gap at Gamma (2|M|), minimum gap and its |k| (ring if inverted), v = A/hbar in c, effective masses.
 
     topology: None (free fit), 'inverted' (M*B > 0) or 'trivial' (M*B < 0), imposed with M > 0 and the sign of B. Energies alone
-    cannot fix it when A^2 >> 2MB (no ring, the gap grows monotonically either way; seen for TB09 SrSn2As2), so take it from the
-    orbital character at Gamma."""
+    fix only M^2, B^2 and A^2 - 2MB: (M, B, A^2) and (M, -B, A^2 - 4MB) give identical bands. A trivial fit therefore always has an
+    inverted twin; an inverted fit has a trivial twin only if A^2 >= 4MB (TB09 SrSn2As2: ambiguous; r2SCAN: A^2 < 4MB, fixed by the
+    energies). When ambiguous, take the ordering from the orbital character at Gamma."""
     from scipy.optimize import least_squares
     k = np.asarray(k); sel = slice(None) if kfit is None else (np.abs(k) <= kfit)
     kk, ev, ec = k[sel], np.asarray(Ev)[sel], np.asarray(Ec)[sel]

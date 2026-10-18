@@ -76,17 +76,17 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 **Key findings (2026-10-18, error-source fixes):**
 - **SrSn2As2 TB09+SOC (expt structure, 8³ grid): band ordering at Γ is OPPOSITE to r²SCAN** (As-p weight VB 0.61 / CB 0.02 vs r²SCAN
   VB 0.02 / CB 0.65; Sn-s swapped likewise) → with TB09 (pre-SOC-correction "best"; after the SOC correction both TB09 and r²SCAN order all 6 references right) SrSn2As2 is TRIVIAL,
-  gap at Γ ≈ 26 meV (r²SCAN: inverted, 45 meV). Agrees with mBJ (Gibson, Rong) and HSE (Inzani). `runs/tb09/tb09_srsn2as2.json`.
+  gap at Γ ≈ 26 meV (r²SCAN: inverted, 45 meV). TB09 = mBJ; Gibson 2015 assigns no topology, Rong 2017 mBJ-trivial unverified (paywalled); HSE06+SOC trivial (Inzani) verified. `runs/tb09/tb09_srsn2as2.json`.
   → DONE: TB09 k·p refit + reach (below).
 - **TB09 k·p + reach (`runs/tb09/tb09_lines.json`, `data/calculations/srsn2as2_{kp,full_elf}_reach_tb09.json`):** 8 shifted-grid
   SCFs (validated: r²SCAN kx=0.05 gap 109.8 vs fixed_density 109.4 meV). BHZ trivial (ordering from As-p character; energies alone
-  are degenerate in sign(MB)): M 12.8 meV, A∥ 1.18, A_z 0.98 eV·Å (v 6e-4/5e-4 c), gap 25.5 meV direct at Γ, no ring.
+  are degenerate in sign(MB) here since a trivial fit always has an inverted twin, (M,B,A^2)->(M,-B,A^2-4MB); r2SCAN's inverted fit has A^2<4MB so its energies DO fix the inversion): M 12.8 meV, A∥ 1.18, A_z 0.98 eV·Å (v 6e-4/5e-4 c), gap 25.5 meV direct at Γ, no ring.
   Light-mediator reach r²SCAN(inverted)/TB09(trivial): 20 keV 9.7e-41/1.8e-41, 30 keV 1.2e-41/9.5e-42, 100 keV 5.4e-42/1.4e-41,
   1 MeV (full ELF) 4.5e-41/5.3e-41; heavy@1 MeV (full) 1.8e-39 both; κ_abs(1.5 Eg) 2.4e-16/4.2e-16. → the ordering question moves the
-  reach by ≤2.6× (TB09 better below 30 keV from the smaller gap, worse near 100 keV without the ring JDOS). Above ω_c the DFT ELF is
+  reach by ≤2.6× for light m ≥ 30 keV (5.5× at 20 keV, ~250× at 15 keV near threshold; heavy up to 3.9× at 50–100 keV) (TB09 better below 30 keV from the smaller gap, worse near 100 keV without the ring JDOS). Above ω_c the DFT ELF is
   still r²SCAN in both.
 - **V_Sn band-filling correction** (host PBE DOS 16³): ΔE_bf = 0.73 eV (E_F shift 0.61 eV for 2 holes/40 atoms) → dilute-limit
-  E_f ≈ 0.51 eV (Sn-rich) / 0.35 eV (Sn-poor) → p ≈ 9e20 cm⁻³ at 1173 K in Sn-poor (As-rich flux) growth ≈ the observed ~1e21.
+  E_f ≈ 0.52 eV (Sn-rich) / 0.35 eV (Sn-poor) → p ≈ 9e20 cm⁻³ at 1173 K in Sn-poor (As-rich flux) growth ≈ the observed ~1e21.
   The observed p-type doping IS explained by Sn vacancies; Sn-rich, lower-T growth should lower it (~1e18–1e19 at 773–973 K). Rough
   (PBE no SOC, parabolic filling). `runs/defects/vacancy_bandfill.json`.
 - **GPAW non-self-consistent SOC FAILS for Pb:** PbTe gap at L: QE fully-relativistic PBE+SOC 94 meV vs GPAW nsc-SOC 376 meV (and drifts
