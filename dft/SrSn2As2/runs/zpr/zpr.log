@@ -79,3 +79,11 @@ CONTAINER RESTART Sun Oct 18 17:27:15 UTC 2026: restarting ZPR with KFC=3 plus-m
 
   warnings.warn(
 residual PBE force on the pristine supercell (eV/A): max 0.14520043260410317
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec noticed that process rank 2 with PID 0 on node vm exited on signal 9 (Killed).
+--------------------------------------------------------------------------
+ZPRDONE 137
