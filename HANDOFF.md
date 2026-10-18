@@ -178,6 +178,10 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 - Notebooks 01–06 exist; 07–09 (bands, κ, reach from DFT) NOT yet written (`notebooks/make_dft_notebooks.py`).
 
 ## 5. Next steps (user-approved order, adapted)
+**DATA RULE (user, 2026-10-18): every relevant result must be on GitHub.** `bash scripts/sync_results.sh` copies all small
+results/inputs/logs from ~/work into data/ and dft/SrSn2As2/runs (no .gpw/tmp); a detached loop (~/work/periodic_sync.sh) runs it
+and commits every 30 min while jobs run. Container restarts kill all jobs (happened 2026-10-18): long jobs must be resumable
+(zpr_run.py now resumes forces from GPAW logs). Detached jobs do not show in the app's task list: arm a Monitor on their logs.
 **Stale outputs to regenerate (after ZPR, cheap):** `srsn2as2_T5_scans.json` + fig_T5_*/fig_T1_* predate the ω-grid fix
 (rerun t5_scans.py ~30 min, then the figure scripts); s8 massive-Dirac reference grid fixed 2026-10-18 → rerun s8 (both BANDS) + s9.
 Gap-summary figure (fig_T3_gap_summary.py) lacks TB09. Concurrent latexmk runs clobber latex/main.log → agents must build in a copy.
