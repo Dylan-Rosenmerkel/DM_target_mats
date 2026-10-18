@@ -1,7 +1,8 @@
 """Additive SOC correction for the GPAW calibration gaps (see qe_soc_bench.py) and the corrected calibration table.
 
 Delta_SOC = signed(QE PBE+scSOC, k*) - signed(GPAW PBE+nscSOC, k*); both from the same character rule at the same k*.
-Corrected gap(xc) = GPAW gap(xc) + Delta_SOC. For the low-T variants the Delta of the parent material is used.
+Corrected gap(xc) = GPAW gap(xc) + Delta_SOC. Topological insulators (compare='band': SnTe, Bi2Se3) use the band-index gap
+at k* instead of the signed gap. For the low-T variants the Delta of the parent material is used.
 Usage: python soc_correction.py QE_DIR BENCH_DIR   -> data/benchmarks/soc_correction.json + printed table
 """
 import os, sys, json, numpy as np
@@ -27,13 +28,20 @@ for m in mats:
     if not os.path.exists(fq):
         continue
     q = json.load(open(fq)); g = json.load(open(os.path.join(bench_dir, f'bench_{parent}_pbe.json')))
-    delta = q['signed_gap'] - signed_at_k(g['char'])
-    row = dict(delta_soc=delta, qe_signed=q['signed_gap'], gpaw_pbe_signed_k=signed_at_k(g['char']), qe_inverted=q['inverted'])
+    band = g['compare'] == 'band'
+    if band:
+        # topological insulators: the measured gap is the (positive) band gap of the inverted bands -> correct that
+        E = np.asarray(g['char']['energies']); j = g['char']['nocc'] - g['char']['lo']
+        gp = float(E[j] - E[j - 1]); delta = q['band_gap_k'] - gp; key = 'indirect'
+    else:
+        gp = signed_at_k(g['char']); delta = q['signed_gap'] - gp; key = 'signed_gap'
+    row = dict(delta_soc=delta, quantity='band gap' if band else 'signed gap', qe=q['band_gap_k'] if band else q['signed_gap'],
+               gpaw_pbe_k=gp, qe_inverted=q['inverted'])
     for xc in ('pbe', 'r2scan', 'tb09'):
         f = os.path.join(bench_dir, f'bench_{m}_{xc}.json')
         if os.path.exists(f):
             b = json.load(open(f)); row.update(eg_expt=b['eg_expt'], compare=b['compare'])
-            row[xc] = dict(gpaw=b['signed_gap'], corrected=b['signed_gap'] + delta)
+            row[xc] = dict(gpaw=b[key], corrected=b[key] + delta, gpaw_inverted=(b.get('char') or {}).get('inverted'))
     table[m] = row
     print(f"{m:10s} {1e3 * delta:7.1f} | {1e3 * row['eg_expt']:5.0f} " +
           ' '.join(f"{1e3 * row[x]['corrected']:7.0f}" if x in row else '      -' for x in ('pbe', 'r2scan', 'tb09')))
