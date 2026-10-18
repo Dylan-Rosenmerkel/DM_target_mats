@@ -24,6 +24,7 @@ from dftkit.zpr import force_constants, zg_displacements
 SMOKE = os.environ.get('SMOKE') == '1'
 SC = int(os.environ.get('SC', 1 if SMOKE else 2)); KSC = int(os.environ.get('KSC', 1 if SMOKE else 2))
 XC = os.environ.get('XC', 'r2scan')
+KFC = int(os.environ.get('KFC', 1 if SMOKE else 3)); WFC = float(os.environ.get('WFC', 0.1))
 ECUT_FC = int(os.environ.get('ECUT_FC', 250 if SMOKE else 500)); ECUT = int(os.environ.get('ECUT', 250 if SMOKE else 600))
 OUT = 'zpr_SrSn2As2.json'
 res = json.load(open(OUT)) if os.path.exists(OUT) else {}
@@ -62,23 +63,26 @@ def pbe_forces(a, txt):
     if f is not None:
         log('resumed forces from', txt); return f
     a = a.copy()
-    a.calc = GPAW(mode=PW(ECUT_FC), xc='PBE', kpts={'size': (KSC,) * 3, 'gamma': True}, occupations=FermiDirac(0.05),
+    # KFC/WFC: PBE SrSn2As2 is a semimetal; with KSC=2 and 0.05 eV smearing the +/-u restoring forces differed by 3x (Sn: k_eff 8.1
+    # vs 2.45 eV/A^2) and the phonons had -8.7 THz modes at the zone boundary (2026-10-18). 3^3 grid, 0.1 eV, plus-minus pairs.
+    a.calc = GPAW(mode=PW(ECUT_FC), xc='PBE', kpts={'size': (KFC,) * 3, 'gamma': True}, occupations=FermiDirac(WFC),
                   convergence={'density': 1e-6, 'forces': 1e-4}, txt=txt)
     return a.get_forces()
 
 
 # ---- 1. force constants
 import phonopy
-if os.path.exists('phonopy_fc.yaml'):
-    ph = phonopy.load('phonopy_fc.yaml', produce_fc=True, log_level=0)
+FCY = f'phonopy_fc_k{KFC}.yaml'
+if os.path.exists(FCY):
+    ph = phonopy.load(FCY, produce_fc=True, log_level=0)
 else:
-    f0 = pbe_forces(make_supercell(prim, P), 'fc_ref.txt')
+    f0 = pbe_forces(make_supercell(prim, P), f'fc_k{KFC}_ref.txt')
     log('residual PBE force on the pristine supercell (eV/A): max', float(np.abs(f0).max()))
     counter = iter(range(1000))
-    ph = force_constants(prim, P, lambda a: pbe_forces(a, f'fc_disp{next(counter)}.txt') - f0, distance=0.02)
+    ph = force_constants(prim, P, lambda a: pbe_forces(a, f'fc_k{KFC}_disp{next(counter)}.txt') - f0, distance=0.02, plusminus=True)
     if world.rank == 0:
-        ph.save('phonopy_fc.yaml', settings={'force_constants': True})
-    res['residual_force_max'] = float(np.abs(f0).max()); res['n_displacements'] = len(ph.displacements); save()
+        ph.save(FCY, settings={'force_constants': True})
+    res['residual_force_max'] = float(np.abs(f0).max()); res['n_displacements'] = len(ph.displacements); res['fc_settings'] = dict(KFC=KFC, WFC=WFC); save()
 ph.run_mesh([8, 8, 8]); ph.run_thermal_properties(temperatures=[0])
 fr = ph.get_mesh_dict()['frequencies']
 res['freq_min_THz'] = float(fr.min()); res['freq_max_THz'] = float(fr.max()); save()

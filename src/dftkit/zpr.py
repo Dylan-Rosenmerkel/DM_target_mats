@@ -26,11 +26,11 @@ def to_phonopy(atoms):
     return PhonopyAtoms(symbols=atoms.get_chemical_symbols(), cell=atoms.get_cell()[:], scaled_positions=atoms.get_scaled_positions())
 
 
-def force_constants(prim, supercell_matrix, forces_fn, distance=0.02):
+def force_constants(prim, supercell_matrix, forces_fn, distance=0.02, plusminus='auto'):
     """forces_fn(ase_atoms) -> forces (N,3) eV/A. Returns a Phonopy object with force constants set."""
     from ase import Atoms
     ph = Phonopy(to_phonopy(prim), supercell_matrix=supercell_matrix, primitive_matrix='P')
-    ph.generate_displacements(distance=distance)
+    ph.generate_displacements(distance=distance, is_plusminus=plusminus)   # True: +/-u pairs cancel even-order force errors
     forces = []
     for sc in ph.supercells_with_displacements:
         a = Atoms(sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, pbc=True)
