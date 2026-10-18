@@ -27,7 +27,7 @@ ELF to zero above $\omega_c=0.3$~eV.
 \item \textbf{Uncertainty} (gap $\pm15$~meV, ZPR $\pm20$~meV, $\kappa_{\rm bg}\pm20\%$, $v\pm10\%$, combined in quadrature): factor
   $\times0.13$--$15$ at 30~keV (gap-dominated), $\times0.6$--1.7 at 100~keV, $\times0.7$--1.4 at 1~MeV, $\times0.6$--1.7 for heavy
   1~MeV, $\times0.8$--1.3 for absorption (Table~\ref{tab:T5budget}).
-\item \textbf{Comparisons:} 16--55$\times$ (light) and $\sim$560$\times$ (heavy, 1~MeV) better than ZrTe$_5$. 2.6--6$\times$ (light) and
+\item \textbf{Comparisons:} 16--55$\times$ (light) and $\sim$570$\times$ (heavy, 1~MeV) better than ZrTe$_5$. 2.6--6$\times$ (light) and
   140$\times$ (heavy) \emph{weaker} than the earlier layered literature-parameter model, whose $v_z\to0$ assumption DFT refutes.
   Equal to the ideal Dirac benchmark at 100~keV.
 \item \textbf{Band shape matters near threshold:} compared with a massive Dirac model with the same $M$, $A$, $\kappa$ and identical
@@ -98,7 +98,7 @@ with $F_{\rm DM}=(\alpha m_e/q)^2$ (light) or 1 (heavy), $\mu_{\chi e}$ the redu
 $\rho_T=5.78$~g\,cm$^{-3}$, and $\eta(v_{\min})$ the Standard-Halo mean inverse speed
 ($v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s; closed form of Ref.~\cite{T5LewinSmith1996}). $\bar\ELF$ is the ELF averaged over
 $\hat{\bm q}$, which is exact for the time-averaged rate in an isotropic halo. The background-free reach for exposure
-$\mathcal{E}=1$~kg\,yr at 90\% CL (3 events) is
+$\mathcal{E}=1$~kg\,yr at 95\% CL (3 events, $e^{-3}=0.05$) is
 \begin{equation}\begin{gathered}
 \sigmae^{\rm reach}=\frac{3}{\mathcal{E}\,(R/M_T)|_{\sigmae=1\,{\rm cm}^2}},\\
 \kappa^{\rm reach}(m_{A'})=\left[\frac{3\,\rho_T}{\mathcal{E}\,\rho_\chi\,\bar\ELF_{\rm opt}(m_{A'})}\right]^{1/2}
@@ -281,8 +281,10 @@ $\kappa_{\rm bg}$ (\texttt{s8} settings, $\Lambda=0.1$~\AA$^{-1}$), (ii) the ear
 SrSn$_2$As$_2$ (\texttt{s6}: $v_\parallel=3.1\times10^{-4}c$, $v_z\to0$, $2\Delta=25$~meV, $\kappa=25$, $d=9$~\AA), (iii) ZrTe$_5$ (experimental
 $v$ and gap, DFPT $\kappa$; Hochberg \emph{et al.}~\cite{Hochberg2018}, \texttt{s4}) and (iv) the ideal Dirac benchmark of
 Ref.~\cite{Hochberg2018} ($2\Delta=5$~meV, $v=4\times10^{-4}c$, $\kappa=40$). All reference curves were recomputed with the library
-on a dense mass grid, and at the seven standard masses they reproduce the stored \texttt{s4/s6/s7/s8} numbers exactly (ratio
-1.0000). Table~\ref{tab:T5reach} lists the values.
+on a dense mass grid. When they were computed, they reproduced the stored \texttt{s4/s6/s7/s8} numbers exactly at the seven
+standard masses (ratio 1.0000). The stored \texttt{s4} and \texttt{s7} numbers were later recomputed with the $\omega$ grid ending at the
+model cutoff (Sec.~\ref{sec:T1-conv}); the plotted s4/s7 reference curves still use the old grid (to $1.2E_c$) and are up to 6\% too
+optimistic at $\ge$300~keV. Table~\ref{tab:T5reach} lists the recomputed values.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.8\linewidth]{T5_reach_light}
@@ -314,7 +316,8 @@ Re\,$\epsilon_{\rm kp}$ at $\omega_c$. Reference models end at their own cutoffs
 in Table~\ref{tab:T5full}). $\sigmae$ in cm$^2$; $\kappa_{\rm abs}$ at $m_{A'}=1.5\times$ the model's gap.
 ``Dirac (KK)'' is the massive Dirac model with exactly the same Kramers--Kronig treatment as the $k\cdot p$ model (analytic
 $\mathrm{Im}\,\epsilon_D$, Re part from KK on $[0,\omega_c]$), i.e.\ the like-for-like $B=D=0$ reference. Sources:
-\texttt{srsn2as2\_T5\_scans.json} (\texttt{scans.base}, \texttt{refs.*@7}, \texttt{dirac\_kk}, \texttt{abs\_refs}).}\label{tab:T5reach}
+\texttt{srsn2as2\_T5\_scans.json} (\texttt{scans.base}, \texttt{refs.*@7}, \texttt{dirac\_kk}, \texttt{abs\_refs}); \texttt{s4} and \texttt{s7}
+rows from \texttt{candidates.json} and \texttt{srsn2as2\_dft\_reach.json} (recomputed with the $\omega$ grid ending at $E_c$).}\label{tab:T5reach}
 \resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
 \toprule
 model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm abs}$ \\
@@ -323,10 +326,10 @@ model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm 
 \quad combined uncertainty range & 0.16--17$\times10^{-41}$ & 3.3--9.4$\times10^{-42}$ & 1.1--2.4$\times10^{-40}$ & 4.7--14$\times10^{-36}$ & 1.9--3.0$\times10^{-16}$ \\
 Dirac (KK), same $M$, $A$, $\kappa$ & $5.41\times10^{-41}$ & $1.10\times10^{-41}$ & $1.11\times10^{-40}$ & $1.76\times10^{-36}$ & $3.64\times10^{-16}$ \\
 massive Dirac, \texttt{s8} settings ($\Lambda=0.1$~\AA$^{-1}$) & $6.02\times10^{-41}$ & $1.32\times10^{-41}$ & $3.16\times10^{-40}$ & $3.58\times10^{-35}$ & $3.86\times10^{-16}$ \\
-massive Dirac, \texttt{s7} (45~meV, $v$=0.90/1.03~eV\,\AA) & $5.31\times10^{-41}$ & $1.24\times10^{-41}$ & $3.15\times10^{-40}$ & $3.83\times10^{-35}$ & $3.84\times10^{-16}$ \\
+massive Dirac, \texttt{s7} (45~meV, $v$=0.90/1.03~eV\,\AA) & $5.31\times10^{-41}$ & $1.24\times10^{-41}$ & $3.18\times10^{-40}$ & $3.93\times10^{-35}$ & $3.84\times10^{-16}$ \\
 layered (old), \texttt{s6} & $1.92\times10^{-42}$ & $2.10\times10^{-42}$ & $3.53\times10^{-41}$ & $5.93\times10^{-38}$ & $4.56\times10^{-16}$ \\
-ZrTe$_5$, \texttt{s4} & $1.85\times10^{-40}$ & $2.38\times10^{-40}$ & $9.27\times10^{-39}$ & $4.66\times10^{-33}$ & $6.37\times10^{-16}$ \\
-ideal Dirac benchmark, \texttt{s4} & $1.11\times10^{-42}$ & $5.93\times10^{-42}$ & $3.14\times10^{-40}$ & $4.06\times10^{-35}$ & $6.39\times10^{-16}$ \\
+ZrTe$_5$, \texttt{s4} & $1.85\times10^{-40}$ & $2.38\times10^{-40}$ & $9.33\times10^{-39}$ & $4.75\times10^{-33}$ & $6.37\times10^{-16}$ \\
+ideal Dirac benchmark, \texttt{s4} & $1.11\times10^{-42}$ & $5.94\times10^{-42}$ & $3.19\times10^{-40}$ & $4.29\times10^{-35}$ & $6.39\times10^{-16}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -533,7 +536,7 @@ V10 & $\kappa$ scaling exponent $p_\kappa$ & naive 2; Eq.~\eqref{eq:T5pk}: $\app
 V11 & velocity exponent at 1~MeV and absorption & $\sigmae\propto v^{\sim1}$, $\kappa_{\rm abs}\propto v^{1/2}$ (Sec.~\ref{sec:T5scaling}) & 1.26; 0.63 & PASS \\
 V12 & large-mass scaling $\sigmae\propto m_\chi\mu_{\chi e}^2$ & ratios 10.7 (0.3$\to$1~MeV), 5.0 (1$\to$3~MeV) & 7.1, 4.5 (slower because the recoil term frees phase space as $m_\chi$ grows) & PASS (approx.) \\
 V13 & analytic estimates, Eqs.~\eqref{eq:T5est}, abs & light 1~MeV $(0.6$--$0.9)\times10^{-40}$; $\kappa_{\rm abs}$ $(2.8$--$3.4)\times10^{-16}$ & Dirac (KK): $1.1\times10^{-40}$, $3.6\times10^{-16}$ & PASS (order of magnitude) \\
-V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses & PASS \\
+V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses (before the 2026-10-17 $\omega$-grid fix of \texttt{s4}/\texttt{s7}; now $\le6\%$ apart, Table~\ref{tab:T5reach} uses the new values) & PASS \\
 V15 & reproduce \texttt{s8} $k\cdot p$ headline (NK=50) with the T5 grid (1~meV step to 0.3~eV) & within grid differences & light $\le0.2\%$, heavy $\le1.3\%$, $\kappa_{\rm abs}$ 2.36 vs 2.30$\times10^{-16}$ (3\%) & PASS \\
 \bottomrule
 \end{tabular}}
@@ -576,7 +579,7 @@ analytic Dirac formula with log cutoff $E_c=\omega_c$ (orange, V4). Data: \textt
 \subsection{Discussion}
 \subsubsection{Comparison with ZrTe\texorpdfstring{$_5$}{5} and with the earlier layered model}
 \textbf{ZrTe$_5$.} With the same rate code and halo, SrSn$_2$As$_2$ beats ZrTe$_5$ by 16$\times$ (30~keV), 44$\times$ (100~keV), 55$\times$ (1~MeV)
-for a light mediator and $\sim$560$\times$ for a heavy one at 1~MeV. Absorption is 2.7$\times$ better at $1.5E_g$. The reasons follow
+for a light mediator and $\sim$570$\times$ for a heavy one at 1~MeV. Absorption is 2.7$\times$ better at $1.5E_g$. The reasons follow
 Sec.~\ref{sec:T5scaling}. ZrTe$_5$ has a huge, anisotropic $\kappa$ (188/10/91), which enters as $\kappa^{1.2-2}$, and its velocities
 (0.65--1.6$\times10^{-3}c$) are 1.3--3$\times$ larger. Both reduce $\bar\ELF$. Its smaller gap (23.5~meV) only helps below $\sim$25~keV. A
 fully consistent comparison would recompute ZrTe$_5$ with the same $k\cdot p$+KK machinery and an RPA $\kappa_{\rm bg}$; Chen \emph{et al.}\
@@ -597,7 +600,7 @@ $140\times$ (heavy, 1~MeV). Its three inputs moved as follows.
   through $v_z$, and most strongly for the heavy mediator.
 \end{enumerate}
 The ideal Dirac benchmark ($2\Delta=5$~meV, $\kappa=40$) is $10\times$ better at 30~keV (gap). SrSn$_2$As$_2$ matches it at 100~keV and is
-$1.9\times$ (light) and $4.9\times$ (heavy) better at 1~MeV, because of its smaller $\kappa$.
+$1.9\times$ (light) and $5.1\times$ (heavy) better at 1~MeV, because of its smaller $\kappa$.
 
 \subsubsection{Experimental reality: the crystals are p-type metals}
 Every SrSn$_2$As$_2$ crystal grown so far is metallic: Cao \emph{et al.}\ report Sn-poor composition (Sr:Sn:As = 20.45:38.97:40.59) and
