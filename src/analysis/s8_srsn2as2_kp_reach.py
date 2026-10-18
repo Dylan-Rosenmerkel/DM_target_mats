@@ -37,7 +37,13 @@ def tb09_line(r, ax):
 
 if BANDS == 'tb09':
     r = json.load(open(os.path.join(RUNS, 'tb09', 'tb09_lines.json')))
-    fx = fit_bhz(*tb09_line(r, 'x'), kfit=0.08); fz = fit_bhz(*tb09_line(r, 'z'), kfit=0.08)
+    # band energies cannot fix the ordering (A^2 - 2MB invariant): take it from the As-p character at Gamma
+    # (normal ordering = As-p valence band; the r2SCAN inversion puts As-p in the conduction band)
+    c = r['tb09:G']['char']['As_p']; n = c['nocc'] - c['lo']
+    TOP = os.environ.get('TOPOLOGY') or ('inverted' if c['weights'][n] > c['weights'][n - 1] else 'trivial')
+    print('TB09 As-p weight VB/CB at Gamma', c['weights'][n - 1], c['weights'][n], '->', TOP, flush=True)
+    SFX += '' if TOP == 'trivial' else '_' + TOP
+    fx = fit_bhz(*tb09_line(r, 'x'), kfit=0.08, topology=TOP); fz = fit_bhz(*tb09_line(r, 'z'), kfit=0.08, topology=TOP)
 else:
     r = json.load(open(os.path.join(RUNS, 'gpaw', 'gpaw_r2scan_expt_soc.json')))
     fx = fit_bhz(*line(r, 'kx='), kfit=0.08); fz = fit_bhz(*line(r, 'kz='), kfit=0.08)

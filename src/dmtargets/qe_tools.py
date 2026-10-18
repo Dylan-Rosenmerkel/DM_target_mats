@@ -113,20 +113,27 @@ def bhz_model(k, C, D, M, B, A):
     return C + D * k**2 - r, C + D * k**2 + r
 
 
-def fit_bhz(k, Ev, Ec, kfit=None, p0=None):
+def fit_bhz(k, Ev, Ec, kfit=None, p0=None, topology=None):
     """Fit VB/CB along one line through Gamma to the BHZ form. Returns parameters and derived quantities:
-    gap at Gamma (2|M|), minimum gap and its |k| (ring if inverted), v = A/hbar in c, effective masses."""
+    gap at Gamma (2|M|), minimum gap and its |k| (ring if inverted), v = A/hbar in c, effective masses.
+
+    topology: None (free fit), 'inverted' (M*B > 0) or 'trivial' (M*B < 0), imposed with M > 0 and the sign of B. Energies alone
+    cannot fix it when A^2 >> 2MB (no ring, the gap grows monotonically either way; seen for TB09 SrSn2As2), so take it from the
+    orbital character at Gamma."""
     from scipy.optimize import least_squares
     k = np.asarray(k); sel = slice(None) if kfit is None else (np.abs(k) <= kfit)
     kk, ev, ec = k[sel], np.asarray(Ev)[sel], np.asarray(Ec)[sel]
     i0 = np.argmin(np.abs(kk))
     C0 = 0.5 * (ev[i0] + ec[i0]); M0 = 0.5 * (ec[i0] - ev[i0])
-    p0 = p0 or [C0, 0.0, M0, 10.0, 2.0]
+    p0 = p0 or [C0, 0.0, M0, -10.0 if topology == 'trivial' else 10.0, 2.0]
+    inf = np.inf
+    bounds = {None: (-inf, inf), 'inverted': ([-inf, -inf, 0, 0, -inf], [inf] * 5),
+              'trivial': ([-inf, -inf, 0, -inf, -inf], [inf, inf, inf, 0, inf])}[topology]
 
     def res(p):
         lo, hi = bhz_model(kk, *p)
         return np.concatenate([lo - ev, hi - ec])
-    r = least_squares(res, p0)
+    r = least_squares(res, p0, bounds=bounds)
     C, D, M, B, A = r.x
     kd = np.linspace(0, np.abs(kk).max(), 4001)
     lo, hi = bhz_model(kd, *r.x)
