@@ -14,3 +14,4 @@
   warnings.warn(
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
+r2scan expt SEEK: SOC gap on path 39.3 meV

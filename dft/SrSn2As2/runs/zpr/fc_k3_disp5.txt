@@ -1,0 +1,365 @@
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Sun Oct 18 21:05:37 2026
+Arch:   x86_64
+Pid:    868
+CWD:    /root/work/zpr
+units:  Angstrom and eV
+cores:  3
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     /root/opt/gpaw-setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=500.0),
+  convergence={'density': 1e-06, 'forces': 0.0001},
+  kpts=MonkhorstPack(size=(3, 3, 3), gamma=True),
+  occupations=Occupations(name='fermi-dirac', width=0.1, fixmagmom=False),
+  xc=XC(name='PBE')
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+                             
+                             
+                             
+                             
+                             
+             Sn              
+                             
+                             
+                             
+                             
+                             
+                             
+             As              
+                             
+                             
+               Sn            
+                             
+        Sn        Sn         
+             As              
+                             
+                             
+               As            
+                             
+        As        As         
+             Sn              
+                             
+         Sn        Sn        
+               As            
+            Sn               
+        As        As         
+                             
+             Sr              
+                             
+         As        As        
+               Sn            
+            As               
+        Sn        Sn         
+                             
+             Sn              
+         As        As        
+                             
+            As Sr            
+                             
+        Sr        Sr         
+                             
+         Sn  As    Sn        
+                             
+                             
+            Sn               
+                             
+                             
+             As              
+         Sr        Sr        
+                             
+            Sr               
+                             
+                             
+             Sn              
+                             
+                             
+                             
+                             
+                             
+                             
+             Sr              
+                             
+                             
+                             
+                             
+                             
+
+Atoms  # Å, Bohr magnetons
+|    | symbol |         x |         y |         z |    initial magnetic moments |
+|----|--------|-----------|-----------|-----------|-----------------------------|
+|  0 |     Sr |  0.000000 |  0.000000 |  0.000000 | ( 0.0000,  0.0000,  0.0000) |
+|  1 |     Sr |  2.102000 |  1.213590 |  8.909333 | ( 0.0000,  0.0000,  0.0000) |
+|  2 |     Sr | -2.102000 |  1.213590 |  8.909333 | ( 0.0000,  0.0000,  0.0000) |
+|  3 |     Sr |  0.000000 |  2.427181 | 17.818667 | ( 0.0000,  0.0000,  0.0000) |
+|  4 |     Sr | -0.000000 | -2.427181 |  8.909333 | ( 0.0000,  0.0000,  0.0000) |
+|  5 |     Sr |  2.102000 | -1.213590 | 17.818667 | ( 0.0000,  0.0000,  0.0000) |
+|  6 |     Sr | -2.102000 | -1.213590 | 17.818667 | ( 0.0000,  0.0000,  0.0000) |
+|  7 |     Sr | -0.000000 | -0.000000 | 26.728000 | ( 0.0000,  0.0000,  0.0000) |
+|  8 |     Sn | -0.000000 | -0.000000 |  5.571452 | ( 0.0000,  0.0000,  0.0000) |
+|  9 |     Sn |  2.102000 |  1.213590 | 14.480785 | ( 0.0000,  0.0000,  0.0000) |
+| 10 |     Sn | -2.102000 |  1.213590 | 14.480785 | ( 0.0000,  0.0000,  0.0000) |
+| 11 |     Sn | -0.000000 |  2.427181 | 23.390118 | ( 0.0000,  0.0000,  0.0000) |
+| 12 |     Sn | -0.000000 | -2.427181 | 14.480785 | ( 0.0000,  0.0000,  0.0000) |
+| 13 |     Sn |  2.102000 | -1.213590 | 23.390118 | ( 0.0000,  0.0000,  0.0000) |
+| 14 |     Sn | -2.102000 | -1.213590 | 23.390118 | ( 0.0000,  0.0000,  0.0000) |
+| 15 |     Sn | -0.000000 |  0.000000 | 32.299452 | ( 0.0000,  0.0000,  0.0000) |
+| 16 |     Sn | -0.000000 | -0.000000 | 21.156548 | ( 0.0000,  0.0000,  0.0000) |
+| 17 |     Sn |  2.102000 |  1.213590 | 30.065882 | ( 0.0000,  0.0000,  0.0000) |
+| 18 |     Sn | -2.102000 |  1.213590 | 30.065882 | ( 0.0000,  0.0000,  0.0000) |
+| 19 |     Sn |  0.000000 |  2.427181 | 38.975215 | ( 0.0000,  0.0000,  0.0000) |
+| 20 |     Sn | -0.000000 | -2.427181 | 30.065882 | ( 0.0000,  0.0000,  0.0000) |
+| 21 |     Sn |  2.102000 | -1.213590 | 38.975215 | ( 0.0000,  0.0000,  0.0000) |
+| 22 |     Sn | -2.102000 | -1.213590 | 38.975215 | ( 0.0000,  0.0000,  0.0000) |
+| 23 |     Sn | -0.000000 |  0.000000 | 47.884548 | ( 0.0000,  0.0000,  0.0000) |
+| 24 |     As | -0.004553 | -0.002629 | 10.875036 | ( 0.0000,  0.0000,  0.0000) |
+| 25 |     As |  2.102000 |  1.213590 | 19.803666 | ( 0.0000,  0.0000,  0.0000) |
+| 26 |     As | -2.102000 |  1.213590 | 19.803666 | ( 0.0000,  0.0000,  0.0000) |
+| 27 |     As |  0.000000 |  2.427181 | 28.712999 | ( 0.0000,  0.0000,  0.0000) |
+| 28 |     As | -0.000000 | -2.427181 | 19.803666 | ( 0.0000,  0.0000,  0.0000) |
+| 29 |     As |  2.102000 | -1.213590 | 28.712999 | ( 0.0000,  0.0000,  0.0000) |
+| 30 |     As | -2.102000 | -1.213590 | 28.712999 | ( 0.0000,  0.0000,  0.0000) |
+| 31 |     As | -0.000000 |  0.000000 | 37.622333 | ( 0.0000,  0.0000,  0.0000) |
+| 32 |     As | -0.000000 |  0.000000 | 15.833667 | ( 0.0000,  0.0000,  0.0000) |
+| 33 |     As |  2.102000 |  1.213590 | 24.743001 | ( 0.0000,  0.0000,  0.0000) |
+| 34 |     As | -2.102000 |  1.213590 | 24.743001 | ( 0.0000,  0.0000,  0.0000) |
+| 35 |     As | -0.000000 |  2.427181 | 33.652334 | ( 0.0000,  0.0000,  0.0000) |
+| 36 |     As | -0.000000 | -2.427181 | 24.743001 | ( 0.0000,  0.0000,  0.0000) |
+| 37 |     As |  2.102000 | -1.213590 | 33.652334 | ( 0.0000,  0.0000,  0.0000) |
+| 38 |     As | -2.102000 | -1.213590 | 33.652334 | ( 0.0000,  0.0000,  0.0000) |
+| 39 |     As | -0.000000 | -0.000000 | 42.561667 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |         y |         z |   lengths |    angles |
+|----------|-----------|-----------|-----------|-----------|-----------|
+|      yes |  4.204000 |  2.427181 | 17.818667 | 18.468073 | 26.315878 |
+|      yes | -4.204000 |  2.427181 | 17.818667 | 18.468073 | 26.315878 |
+|      yes | -0.000000 | -4.854361 | 17.818667 | 18.468073 | 26.315878 |
+
+
+Number of symmetries: 2
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|   | kind |            matrix            |
+|---|------|------------------------------|
+| 0 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+| 1 |  σ   |  1, 0, 0,  0, 0, 1,  0, 1, 0 |
+
+BZ-sampling:
+  Number of BZ points: 27
+  Number of IBZ points: 10
+
+  Monkhorst-Pack size: [3, 3, 3]
+  Monkhorst-Pack shift: [0, 0, 0]
+
+K-points  # in reciprocal-cell coordinates
+|   |                                coordinates |     weight |
+|---|--------------------------------------------|------------|
+| 0 | (  0.00000000,   0.00000000,   0.00000000) | 0.03703704 |
+| 1 | (  0.00000000,   0.33333333,  -0.33333333) | 0.07407407 |
+| 2 | (  0.00000000,   0.33333333,   0.00000000) | 0.14814815 |
+| 3 | (  0.00000000,   0.33333333,   0.33333333) | 0.07407407 |
+| 4 | (  0.33333333,  -0.33333333,  -0.33333333) | 0.07407407 |
+| 5 | (  0.33333333,   0.00000000,  -0.33333333) | 0.14814815 |
+| 6 | (  0.33333333,   0.00000000,   0.00000000) | 0.07407407 |
+| 7 | (  0.33333333,   0.33333333,  -0.33333333) | 0.14814815 |
+| 8 | (  0.33333333,   0.33333333,   0.00000000) | 0.14814815 |
+| 9 | (  0.33333333,   0.33333333,   0.33333333) | 0.07407407 |
+
+Plane wave coefficients: 27758
+Cutoff: 500.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           235
+Projectors:      216
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 1_042_685_600 bytes (347_561_866 per core)
+  Projectors: 288_402_400 bytes (96_134_133 per core)
+
+Parallelization:
+  kpt:    3
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 384.0
+  Components: 1
+  Grid points: [96 96 96]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [96 96 96]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Sn:
+    name:    Tin
+    id:      6dec335a03550ddd81dd6171b6e6f3a5
+    Z:       50.0
+    valence: 14
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sn.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.35  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -10.538 |    1.201 |
+    |   5p |  2.000 |      -3.696 |    1.270 |
+    |   4d | 10.000 |     -25.845 |    1.185 |
+    |    s |        |      16.674 |    1.201 |
+    |    p |        |      23.515 |    1.270 |
+    |    d |        |       1.367 |    1.185 |
+  
+    Using partial waves for Sn as LCAO basis
+
+  As:
+    name:    Arsenic
+    id:      e2a22b52d03ee8182c2caa5487f5943e
+    Z:       33.0
+    valence: 5
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/As.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.33  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 1.87  # [Å]
+      core: 2.96  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -14.486 |    1.058 |
+    |   4p |  3.000 |      -5.196 |    1.058 |
+    |    s |        |      12.725 |    1.058 |
+    |    p |        |      22.016 |    1.058 |
+    |    d |        |       0.000 |    1.058 |
+  
+    Using partial waves for As as LCAO basis
+
+Reference energy: -4364192.873834  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.1000  # eV
+  
+
+poisson solver:
+  ecut: 4000.0  # eV
+
+xc functional:
+  name: PBE with 2 nearest neighbor stencil
+
+Initialization done in: 145.037 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
+- Maximum change in the atomic [forces] across last 2 cycles: 0.0001 eV/Ang OR
+Maximum error relative to the maximum force is below inf
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |force |
+|---------|----------|-------------|-------|-------|------|
+|iter:   1| 21:09:55 | -176.380043 | +0.22 |       |      |
+|iter:   2| 21:11:56 | -177.075403 | -0.87 | -1.25 |      |
+|iter:   3| 21:13:59 | -201.554722 | -0.25 | -1.30 |      |
+|iter:   4| 21:16:02 | -174.302693 | -0.47 | -1.07 |      |
+|iter:   5| 21:18:07 | -175.375817 | -1.37 | -1.65 |      |
+|iter:   6| 21:20:10 | -175.099212 | -1.82 | -1.80 |      |
+|iter:   7| 21:22:13 | -174.401632 | -2.57 | -1.88 |      |
+|iter:   8| 21:24:15 | -174.455980 | -2.83 | -2.56 |      |
+|iter:   9| 21:26:18 | -174.385887c| -3.15 | -2.46 |      |
