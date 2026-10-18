@@ -33,7 +33,8 @@ eshift = EGAP - gap
 if world.rank == 0:
     print(f'{name}: TB09 grid gap {gap:.3f} eV -> scissor {eshift:+.3f} eV to {EGAP} eV', flush=True)
 qibz = calc.get_ibz_k_points()                                     # q on the gs grid (commensurate), irreducible set
-blocks = elf_at_q(calc, qibz, ecut=ECUT_RESP, eshift=eshift, eta=ETA, nbands=NB, txt=f'elfrep_{name}_k{K}{TAG}.txt')
+blocks = elf_at_q(calc, qibz, ecut=ECUT_RESP, eshift=eshift, eta=ETA, nbands=NB, txt=f'elfrep_{name}_k{K}{TAG}.txt',
+                  integrationmode=os.environ.get('INTMODE', 'point integration'))
 if world.rank == 0:
     arrs = dict(gap_tb09=gap, eshift=eshift, egap=EGAP, K=K, ecut=ECUT_RESP, omega=blocks[0]['omega'], nq=len(blocks),
                 q_c=np.array([b['q_c'] for b in blocks]), weights=calc.get_k_point_weights())

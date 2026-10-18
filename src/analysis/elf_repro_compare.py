@@ -97,7 +97,9 @@ def main(name, npz):
             out['rates'][f'{m}MeV_{med}'] = row
             print(f'{name} {m:5d} MeV {med:5s}: ours(eps)/DarkELF {row["ratio_eps"] or 0:.3f}  ours(elf)/DarkELF {row["ratio_elf"] or 0:.3f}  '
                   f'Q1..3(eps) ' + ' '.join(f'{row[f"Q{Q}_ratio_eps"] or 0:.2f}' for Q in (1, 2, 3)), flush=True)
-    path = os.path.join(ROOT, 'data', 'benchmarks', f'elf_repro_{name}.json')
+    tag = os.path.basename(npz).replace('.npz', '').split(f'elfrep_{name}_')[-1]
+    tag = '' if tag in ('k8', 'k12') and name == 'Si' and tag == 'k8' else '_' + tag
+    path = os.path.join(ROOT, 'data', 'benchmarks', f'elf_repro_{name}{tag}.json')
     json.dump(out, open(path, 'w'), indent=1)
     # figure: spectra at three k, ours (both conventions) vs DarkELF
     import matplotlib.pyplot as plt
@@ -111,7 +113,7 @@ def main(name, npz):
         a.plot(Wg, np.interp(Wg, om, tabs['elf'][1][j]), color=SERIES[1], ls='--', label='ours, ⟨ELF⟩')
         a.set_title(f'|k| = {kc[j]:.2f} Å$^{{-1}}$', loc='left', fontsize=8.5); a.set_xlabel('ω (eV)'); a.set_xlim(0, 40)
     ax[0].set_ylabel('Im(−1/ε)'); ax[0].legend(fontsize=6)
-    save(fig, f'V_elf_repro_{name}')
+    save(fig, f'V_elf_repro_{name}{tag}')
     return out
 
 

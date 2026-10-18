@@ -10,6 +10,10 @@ Two shell-averaging conventions (they differ where the loss function is anisotro
   'eps'  : -Im[ 1 / <eps_eff>_shell ],  eps_eff = 1/(eps^-1)_GG (with LF) or eps_GG (no LF)   (DarkELF's tables, arXiv:2101.08275)
 
     from dftkit.gpaw_elf import ground_state, elf_at_q, shell_table
+
+Lorentzian broadening (point integration, eta) puts tails of strong higher-energy transitions just above the gap: for Si it
+raised the 1 MeV DM rate vs DarkELF by 2.8x / 4.3x / 7.1x for eta = 0.05 / 0.1 / 0.2 eV (-> ~1.3 at eta -> 0), while omega > 5 eV
+was unaffected. Near-threshold work: tetrahedron integration, or extrapolate eta -> 0.
 """
 import numpy as np
 
@@ -36,12 +40,13 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     return a.calc
 
 
-def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt'):
+def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt', integrationmode='point integration'):
     """For each q (crystal coords of the gs grid): |q+G| vectors (1/A), omega grid (eV), loss with and without local fields,
     and eps_GG (no LF) / 1/(eps^-1)_GG (LF) diagonals for the 'eps' averaging convention."""
     from gpaw.response.df import DielectricFunction
     df = DielectricFunction(calc=gpw, frequencies={'type': 'nonlinear', 'domega0': 0.05, 'omega2': 10.0, 'omegamax': omegamax},
-                            ecut=ecut, eta=eta, nbands=nbands, intraband=False, eshift=eshift, txt=txt)
+                            ecut=ecut, eta=eta, nbands=nbands, intraband=False, eshift=eshift, txt=txt,
+                            integrationmode=integrationmode)   # 'tetrahedron integration': no Lorentzian tails
     out = []
     for q_c in q_list:
         inv = df.get_inverse_dielectric_function(q_c=np.asarray(q_c, float))

@@ -62,6 +62,18 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45 / 0.66 / 1.0e-40 for DFT ELF from ω_a = 0.3 / 0.5 / 1.0 eV (central 0.66e-40); heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18, validation part 2: our Si ELF vs DarkELF; data/benchmarks/elf_repro_Si*.json, fig V_elf_repro_Si):**
+- Our TB09+scissor RPA+LF Si ELF (8^3, 70 bands, 29 q; dft/benchmark/elf_repro.py, src/dftkit/gpaw_elf.py) matches DarkELF's
+  published table to <=10% above 5 eV at all |k| (plasmon within ~1 eV); rates within 6-19% for m >= 10 MeV; Q2/Q3 <=12%.
+- NEAR THRESHOLD the Lorentzian broadening dominates: 1 MeV heavy ratio 2.8 / 4.3 / 7.1 for eta = 0.05 / 0.1 / 0.2 eV
+  (light 4.1/6.9/12.4; Q1 bin 1.20/1.25/1.34) -> ~1.3 (Q1 ~1.2) at eta -> 0. Rule: near-threshold ELF needs tetrahedron
+  integration or eta -> 0 extrapolation. eps-vs-ELF shell averaging: <0.5% for Si.
+- CONSEQUENCE FOR SrSn2As2 (plan item B6): the full DFT ELF (gpaw_elf_q.py, eta = 0.1 Lorentzian) is used from 0.3-1 eV up;
+  Lorentzian tails of the plasmon/strong transitions likely inflate that window -> light-mediator reach at >= 1 MeV may be
+  optimistic. Redo with tetrahedron (needs an IBZ-vertex k-grid) or eta extrapolation.
+- Plan: docs/plan_improvements.md (A1-A7 known materials, B1-B6 SrSn2As2). 1-core job queue: ~/work/queue_runner.sh reads
+  ~/work/queue.txt (append lines "<dir> | <command>"), log ~/work/queue.log.
+
 **Key findings (2026-10-18, regular-semiconductor validation, part 1: rate code; `docs/theory/rate_validation_darkelf.md`):**
 - Same ELF table (DarkELF's GPAW Si/Ge, Mermin GaAs) in DarkELF and our rates.py, same halo/thresholds: totals agree to
   1.4% (Si), 4.3% (Ge), 0.2% (GaAs) for 0.5 MeV–1 GeV, heavy+light; 2e- rates <=1.5%; residuals are DarkELF's own quad
