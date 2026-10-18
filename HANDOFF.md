@@ -62,6 +62,22 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18, error-source fixes):**
+- **SrSn2As2 TB09+SOC (expt structure, 8³ grid): band ordering at Γ is OPPOSITE to r²SCAN** (As-p weight VB 0.61 / CB 0.02 vs r²SCAN
+  VB 0.02 / CB 0.65; Sn-s swapped likewise) → with the calibrated-best functional SrSn2As2 is a TRIVIAL narrow-gap semiconductor,
+  gap at Γ ≈ 26 meV (r²SCAN: inverted, 45 meV). Agrees with mBJ (Gibson, Rong) and HSE (Inzani). `runs/tb09/tb09_srsn2as2.json`.
+  → redo k·p fit with TB09 bands (trivial ordering: no VB hat), then the reach.
+- **V_Sn band-filling correction** (host PBE DOS 16³): ΔE_bf = 0.73 eV (E_F shift 0.61 eV for 2 holes/40 atoms) → dilute-limit
+  E_f ≈ 0.51 eV (Sn-rich) / 0.35 eV (Sn-poor) → p ≈ 9e20 cm⁻³ at 1173 K in Sn-poor (As-rich flux) growth ≈ the observed ~1e21.
+  The observed p-type doping IS explained by Sn vacancies; Sn-rich, lower-T growth should lower it (~1e18–1e19 at 773–973 K). Rough
+  (PBE no SOC, parabolic filling). `runs/defects/vacancy_bandfill.json`.
+- **GPAW non-self-consistent SOC FAILS for Pb:** PbTe gap at L: QE fully-relativistic PBE+SOC 94 meV vs GPAW nsc-SOC 376 meV (and drifts
+  461/534 meV with 40/80 extra bands); scalar gaps agree (QE 706 / GPAW 692 meV) → the error is the nsc-SOC step, not setups (official
+  gpaw_data setups give identical numbers; they were installed all along — GPAW_SETUP_PATH override hid them). Sn/As were validated (5–7 meV)
+  so SrSn2As2 stands, but calibration points with Pb/Bi (PbTe, SnTe?, Bi2Se3) are INVALID and Sb/In (InSb, InAs, GaSb) need a QE check.
+  Fix: QE PBE+scSOC vs GPAW PBE+nscSOC per material → additive SOC correction applied to TB09/r²SCAN. Files `dft/benchmark/qe_pbte/`.
+- GaSb with 3d Ga setup: PBE −138, r²SCAN 331, TB09 750 meV (vs −89/346/750 without 3d): small effect. Low-T PbTe/SnTe: superseded by SOC issue.
+
 **Key findings (2026-10-18):**
 - **V_Sn (PBE no SOC, neutral, 40 atoms, relaxed):** E_f = 1.24 eV (Sn-rich) / 1.08 eV (Sn-poor) → equilibrium holes 1e14–1e16 cm⁻³
   (773–973 K), 1e17–7e17 (1173 K): far below the observed ~1e21. (A commit message said 1.21/1.05 eV: wrong, it read the BFGS free energy.)

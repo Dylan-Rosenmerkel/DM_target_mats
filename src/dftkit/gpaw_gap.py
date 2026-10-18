@@ -77,7 +77,7 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
         # use the SCF k-grid itself (gpw written with mode='all'); kpts_crystal/char_k then refer to calc.get_bz_k_points().
         calc = calc0
     else:
-        calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nel // 2 + 6},
+        calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nb},  # ALL bands converged: unconverged extra bands corrupted the SOC basis (PbTe test)
                                    txt=txt or (gpw.replace('.gpw', '_bands.txt') if isinstance(gpw, str) else None))
     wch = None
     if soc:
