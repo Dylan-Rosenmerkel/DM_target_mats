@@ -139,3 +139,22 @@ def update_results(key, val):
         d = {}
     d[key] = val
     json.dump(d, open(RESULTS, 'w'), indent=1, default=float)
+
+
+def tb09_on_path(segments, at=None, tol=1e-6):
+    """TB09+SOC eigenvalues (eV, relative to the TB09 VBM) at the 8^3 grid points that lie exactly on the given path segments
+    (runs/tb09/tb09_grid_bands.json; TB09 cannot be evaluated off the SCF grid). Returns list of (x [1/A on the kpath() axis],
+    eigenvalue window [24 spinor bands], nocc-lo index of the first empty band)."""
+    d = json.load(open(os.path.join(RUNS, 'tb09', 'tb09_grid_bands.json')))
+    kg = np.array(d['k_crystal']); E = np.array(d['eig']); n_empty = d['nocc'] - d['lo']
+    B = recip(at); out, x0 = [], 0.0
+    for a, b in segments:
+        ka, kb = np.array(PTS[a], float), np.array(PTS[b], float); L = np.linalg.norm((kb - ka) @ B)
+        for t in np.linspace(0, 1, 97):                               # 1/96 steps contain every n/8 crossing of these segments
+            p = ka + (kb - ka) * t
+            dist = np.abs(((kg - p) + 0.5) % 1.0 - 0.5).max(axis=1)
+            j = int(np.argmin(dist))
+            if dist[j] < tol:
+                out.append((x0 + L * t, E[j], n_empty))
+        x0 += L
+    return out

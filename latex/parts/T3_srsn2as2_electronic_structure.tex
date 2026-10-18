@@ -521,7 +521,7 @@ figure. Figures reproduced from the cited sources for comparison only. Script: \
 \caption{Inzani \emph{et al.} PBE+SOC~\cite{Inzani2021} (digitized, green dots) vs this work. (a) Full path with our PBE+SOC Wannier
 model (experimental lattice). (b) Near $\Gamma$: digitized magnified inset vs our direct PBE+SOC at the experimental lattice (open
 circles, $k_x$) and with the lattice expanded by 1.5\% (diamonds; \texttt{sensitivity/sen\_lattp15\_diag.out}). All relative to each
-data set's VBM. Script: \texttt{fig\_T3\_literature.py}.}
+data set's VBM. Script: \texttt{fig\_T3\_literature.py}. Open purple squares: our TB09(=mBJ)+SOC at the experimental structure, at the $8^3$ grid points that lie on the path (TB09 cannot be evaluated off the SCF grid in GPAW; \texttt{dft/SrSn2As2/tb09\_grid\_bands.py}).}
 \label{fig:T3-inzani}
 \end{figure}
 \paragraph{Inzani \emph{et al.} (PBE+SOC, VASP, PBE lattice).} Their band structure (Fig.~\ref{fig:T3-inzani}) has the same topology
@@ -536,7 +536,7 @@ size found in Sec.~\ref{sec:T3-sens} and Sec.~\ref{sec:T3-gpaw}.
 \caption{Gibson \emph{et al.} mBJ~\cite{Gibson2015} (WIEN2k; digitized, green dots) on their path $\Gamma$--F--L--$\Gamma$--Z (Z = our T;
 F = $(\frac12,\frac12,0)$, L = $(0,0,-\frac12)$ crystal) vs our PBE+SOC Wannier model (lines), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
 open: relaxed $z$; the $\Gamma$--Z segment is our $k_z$ line) and r$^2$SCAN without SOC (QE; diamonds: all bands at $\Gamma$, F, L, T).
-(b) Zoom on L--$\Gamma$--Z. Script: \texttt{fig\_T3\_literature.py}.}
+(b) Zoom on L--$\Gamma$--Z. Script: \texttt{fig\_T3\_literature.py}. Open purple squares: our TB09(=mBJ)+SOC at the experimental structure, at the $8^3$ grid points that lie on the path (TB09 cannot be evaluated off the SCF grid in GPAW; \texttt{dft/SrSn2As2/tb09\_grid\_bands.py}); filled squares near $\Gamma$: shifted-grid TB09 points along $k_z$ (\texttt{tb09\_lines.py}). Same functional as Gibson's mBJ.}
 \label{fig:T3-gibson}
 \end{figure}
 \paragraph{Gibson \emph{et al.} (mBJ, WIEN2k).} Their plot includes SOC: the $\Gamma$ states at $+0.67$ and $+0.91$~eV (relative to VBM) are the
@@ -551,7 +551,7 @@ calculation gives the trivial ordering (Sec.~\ref{sec:T3-tb09}).
 \caption{JHU r$^2$SCAN band structure (CCD summary; digitized, green dots) vs this work on the same path: PBE+SOC Wannier model
 (lines), r$^2$SCAN without SOC (QE, relaxed $z$; diamonds = all bands at the 11 computed $k$), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
 open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every data set relative to its own VBM. Script:
-\texttt{fig\_T3\_literature.py}.}
+\texttt{fig\_T3\_literature.py}. Open purple squares: our TB09(=mBJ)+SOC at the experimental structure, at the $8^3$ grid points that lie on the path (TB09 cannot be evaluated off the SCF grid in GPAW; \texttt{dft/SrSn2As2/tb09\_grid\_bands.py}).}
 \label{fig:T3-jhu}
 \end{figure}
 \paragraph{JHU r$^2$SCAN (group calculation, unpublished; code and settings not stated).} The image says only ``R2SCAN''. The January
