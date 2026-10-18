@@ -1,0 +1,8 @@
+TB09 As-p weight VB/CB at Gamma 0.6054994329238947 0.020845596232131038 -> trivial
+fits x/z: {'C': np.float64(7.1065), 'D': np.float64(7.5875), 'M': np.float64(0.0125), 'B': np.float64(-17.2017), 'A_eVA': np.float64(1.1849), 'v_c': np.float64(0.0006), 'gap_Gamma': np.float64(0.025), 'gap_min': 0.025, 'k_gapmin': 0.0, 'vbm_k': 0.0, 'cbm_k': 0.0, 'indirect_gap_line': 0.025, 'rms': 0.0015} {'C': np.float64(7.1049), 'D': np.float64(-4.5627), 'M': np.float64(0.013), 'B': np.float64(-5.1104), 'A_eVA': np.float64(0.978), 'v_c': np.float64(0.0005), 'gap_Gamma': np.float64(0.0261), 'gap_min': 0.0261, 'k_gapmin': 0.0, 'vbm_k': 0.0, 'cbm_k': 0.0, 'indirect_gap_line': 0.0261, 'rms': 0.0}
+BHZ params {'C0': 0.0, 'M': np.float64(0.0128), 'A_par': np.float64(1.1849), 'A_z': np.float64(0.978), 'B_par': np.float64(-17.2017), 'B_z': np.float64(-5.1104), 'D_par': np.float64(7.5875), 'D_z': np.float64(-4.5627)} | fit rms (meV) 1.5 0.0 | kappa [19.59 19.59 11.48]
+model: gap(Gamma) 25.5 meV, min direct 25.5 meV at 0.000 1/A
+ELF table 1127s
+kp (BHZ, ring)                     light: inf 1.0e-39 9.5e-42 1.4e-41 6.2e-41 4.3e-40 1.9e-39 | heavy@1MeV 2.7e-35
+massive Dirac, same M, v, kappa    light: inf 2.9e-39 8.3e-42 9.2e-42 4.0e-41 3.0e-40 1.4e-39 | heavy@1MeV 4.4e-35
+absorption kappa at 1.5x gap: kp 4.2e-16  Dirac 4.2e-16

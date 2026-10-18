@@ -130,7 +130,7 @@ def ref_job(args):
     if kind == 'dirac':
         v3, gap, k3, g, Lam, rho, ndir = par
         fn = lambda Q, Wx: D.dirac_elf_angle_avg(Q, Wx, v3, gap / 2, k3, g, Lam, ndir=ndir)
-        wtop = 2 * Lam * min(v3) * 1.2
+        wtop = 2 * Lam * min(v3)
     else:
         v, gap, k3, d, g, Ec, rho = par
         fn = lambda Q, Wx: D.layered_elf_angle_avg(Q, Wx, v, gap / 2, k3, d, g, Ec, ndir=26)

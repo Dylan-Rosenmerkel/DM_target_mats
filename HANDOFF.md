@@ -10,7 +10,12 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
      and copied to `dft/SrSn2As2/runs/elfq/`.
    - then the functional calibration (`dft/benchmark/gap_benchmark.py`, PBE/r²SCAN/TB09 + SOC) for InSb InAs GaSb PbTe SnTe
      Bi2Se3 → `~/work/benchmark/bench_<mat>_<xc>.json`, log `bench.log` (ends with ALLDONE).
-2. `~/work/run_vacancy_after.sh`: waits for ALLDONE, then `dft/SrSn2As2/vacancy_run.py` (V_Sn, 40-atom supercell, GPAW PBE)
+2. GPAW rebuilt with ScaLAPACK (`~/.gpaw/siteconfig.py`, log `~/gpaw_rebuild.log`): BSE (parallel diag) and the 40-atom supercell need it.
+   (rebuild needs pip build isolation; `--no-build-isolation` silently kept the old wheel). Smoke tests passed 23:20.
+   `~/work/run_after_rebuild.sh` (23:25): BSE+ test (`dft/SrSn2As2/gpaw_bseplus_elf.py 1 1 1`: SOC-correct near-gap
+   loss function, log `~/work/SrSn2As2/gpaw/bsep_test.log`, ends BSEPDONE), then `dft/SrSn2As2/vacancy_run.py`
+   then `~/work/run_bench2_after_vac.sh`: calibration reruns (r²SCAN InSb/InAs/SnTe, TB09 all six) → `bench2.log` (ALLDONE2).
+   **Never kill with patterns that also appear in your own command/heredoc** (killed the shell 3×); write scripts with the Write tool. (V_Sn, 40-atom supercell, GPAW PBE)
    → `~/work/defects/vacancy_SrSn2As2.json`, log `vacancy.log` (ends with VACDONE). Expect several hours.
 
 **When they finish:**
@@ -28,7 +33,7 @@ the repo; regenerate with `dft/SrSn2As2/gpaw_soc.py` (`STRUCT=expt`) and `gpaw_e
 
 **Disk/CPU rules learned:** 4 cores, 15 GB RAM, ~25 GB disk allowance. Use `setsid nohup` for long jobs; delete `tmp/*.save`
 and `.gpw` files of finished stages; never put more than ~4 busy processes on the CPU (agents' Python counts).
-Do not `kill` with `pgrep -f`/awk patterns that match your own shell command line (it killed the shell twice).
+Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>.sh"`.
 
 ## 1. Who / what
 - **User:** Dylan Rosenmerkel (JHU, CCD Discovery: Skipper CCDs + new low-gap materials).
@@ -37,7 +42,7 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
 - **User goal (restated 2026-10-17):** efficient, fast AND accurate DFT on materials, including new ones, with a pipeline
   directly to DM sensitivity for different DM models. Judge methods by accuracy per CPU-hour; automate; change course when it
   leads to better techniques for future calculations (user approved this explicitly).
-- **Preferences:** explain basic → advanced; push periodically; scratchpad for exploration; Jupyter notebooks for all
+- **Preferences:** CONTAIN TOKEN USAGE (session credits): few status checks, background waits, short outputs, no subagents unless essential, concise replies; explain basic → advanced; push periodically; scratchpad for exploration; Jupyter notebooks for all
   calculations (`notebooks/`); LaTeX for Overleaf (`latex/`) with a running logbook (`latex/sections/00_logbook.tex`, newest
   first); markdown in `docs/theory/`. The user wants figures, equations and enough detail to VALIDATE every result, and direct
   comparison plots with reference DFT (literature + JHU).
@@ -55,7 +60,81 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
 | v_∥ , v_z | (4.7 ± 0.3)e-4 c, 5.2e-4 c → nearly isotropic 3D inverted Dirac | BHZ fits, T3 |
 | κ_bg (r²SCAN RPA, LF, 8³, ω_c 0.3 eV) | x 19.6 (+2/−3), z 11.5 (±1.5); k-convergence still FAILS (4³→8³ +40%) | T4 |
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
-| DM reach, full ELF (1 of 9 q-points) | heavy@1 MeV 8.3e-36 → 2.2e-39; light@1 MeV 1.7e-40 → 6.4e-41; unchanged ≤ 200 keV | s9, preliminary |
+| DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45 / 0.66 / 1.0e-40 for DFT ELF from ω_a = 0.3 / 0.5 / 1.0 eV (central 0.66e-40); heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
+
+**Key findings (2026-10-18, validation part 2: our Si ELF vs DarkELF; data/benchmarks/elf_repro_Si*.json, fig V_elf_repro_Si):**
+- Our TB09+scissor RPA+LF Si ELF (8^3, 70 bands, 29 q; dft/benchmark/elf_repro.py, src/dftkit/gpaw_elf.py) matches DarkELF's
+  published table to <=10% above 5 eV at all |k| (plasmon within ~1 eV); rates within 6-19% for m >= 10 MeV; Q2/Q3 <=12%.
+- NEAR THRESHOLD the Lorentzian broadening dominates: 1 MeV heavy ratio 2.8 / 4.3 / 7.1 for eta = 0.05 / 0.1 / 0.2 eV
+  (light 4.1/6.9/12.4; Q1 bin 1.20/1.25/1.34) -> ~1.3 (Q1 ~1.2) at eta -> 0. Rule: near-threshold ELF needs tetrahedron
+  integration or eta -> 0 extrapolation. eps-vs-ELF shell averaging: <0.5% for Si.
+- CONSEQUENCE FOR SrSn2As2 (plan item B6): the full DFT ELF (gpaw_elf_q.py, eta = 0.1 Lorentzian) is used from 0.3-1 eV up;
+  Lorentzian tails of the plasmon/strong transitions likely inflate that window -> light-mediator reach at >= 1 MeV may be
+  optimistic. Redo with tetrahedron (needs an IBZ-vertex k-grid) or eta extrapolation.
+- Plan: docs/plan_improvements.md (A1-A7 known materials, B1-B6 SrSn2As2). 1-core job queue: ~/work/queue_runner.sh reads
+  ~/work/queue.txt (append lines "<dir> | <command>"), log ~/work/queue.log.
+
+**Key findings (2026-10-18, regular-semiconductor validation, part 1: rate code; `docs/theory/rate_validation_darkelf.md`):**
+- Same ELF table (DarkELF's GPAW Si/Ge, Mermin GaAs) in DarkELF and our rates.py, same halo/thresholds: totals agree to
+  1.4% (Si), 4.3% (Ge), 0.2% (GaAs) for 0.5 MeV–1 GeV, heavy+light; 2e- rates <=1.5%; residuals are DarkELF's own quad
+  integration (dense re-integration of its integrand matches ours to <=0.7%). NO bug in our rate code.
+- Our default q-grid (400 log pts) under-resolves single-omega spectra near the gap on noisy GPAW tables (-33% at one point);
+  totals unaffected. Use a denser q_grid for spectra.
+- DarkELF GPAW ELF recipe (arXiv:2101.08275): TB09 + scissor to the T=0 gaps, PW 500 eV, 8^3 (Si) / 12^3 (Ge) Gamma-MP, 70 bands
+  (valid <~75 eV), RPA; they average eps_GG (LFE: 1/(eps^-1)_GG) over |q+G| shells and THEN form the ELF, while our dft_elf.py
+  averages -Im eps^-1 (the physically averaged loss function for an isotropic halo). Follow theirs only to reproduce their tables.
+- QEdark (unscreened) vs screened GPAW: Si rates drop to 0.18–0.36 of QEdark with screening (consistent with Knapen et al.).
+- DarkELF venv: ~/work/venv_darkelf (system numpy/pandas untouched; DarkELF breaks with pandas 3). Loader: src/dmtargets/reference_elf.py.
+- Ge setup: standard GPAW Ge has NO 3d (valence 4); regenerated with 3d (valence 14, `gpaw-setup Ge -f PBE -c "[Ar]"`, backup
+  Ge.PBE.no3d.bak). soc_gap fixes from Si: 8 unconverged buffer bands not passed to SOC; signed-gap min-weight guard (Si was flagged
+  inverted from noise weights). Si PBE+SOC indirect gap 553 meV (expt 1170).
+
+**Key findings (2026-10-18, SOC-corrected calibration; `data/benchmarks/soc_correction.json`):**
+- QE PBE+scSOC (PseudoDojo FR, 80 Ry; `dft/benchmark/qe_soc_bench.py`) vs GPAW PBE+nscSOC at k*: Delta = +29 (InSb), +1 (InAs),
+  +37 (GaSb), +281 (PbTe), -42 (SnTe, band gap), -160 meV (Bi2Se3, band gap). GPAW nscSOC is fine for In/Ga/As/Sb, bad for Pb/Bi.
+- Corrected (expt / r2SCAN / TB09, meV): InSb 235/10/292, InAs 417/97/588, GaSb 812/368/787, PbTe 190/90/292, SnTe 180/156/68,
+  Bi2Se3 300/183/39. Both functionals get all 6 orderings right after correction; r2SCAN underestimates everything,
+  TB09 overestimates InSb/InAs/PbTe gaps (+24/+41/+54%; GaSb -3%) and strongly UNDERestimates inverted (TI) gaps -> TB09's trivial SrSn2As2 is
+  consistent with a TB09 bias against inversion; the SrSn2As2 ordering stays undecided (r2SCAN inverted, TB09 trivial ~26 meV).
+- TB09 bands off the SCF grid: GPAW fixed_density silently loses the TB09 potential (InSb test) -> `dft/SrSn2As2/tb09_lines.py`
+  (one SCF per line point on a shifted 8^3 grid). Running in ~/work/tb09_lines (chain ~/work/run_soc_tb09.sh, log ~/work/soc_tb09.log);
+  then copy tb09_lines.json to dft/SrSn2As2/runs/tb09/ and run `BANDS=tb09 python src/analysis/s8_...py` then s9 with BANDS=tb09.
+
+**Key findings (2026-10-18, error-source fixes):**
+- **SrSn2As2 TB09+SOC (expt structure, 8³ grid): band ordering at Γ is OPPOSITE to r²SCAN** (As-p weight VB 0.61 / CB 0.02 vs r²SCAN
+  VB 0.02 / CB 0.65; Sn-s swapped likewise) → with TB09 (pre-SOC-correction "best"; after the SOC correction both TB09 and r²SCAN order all 6 references right) SrSn2As2 is TRIVIAL,
+  gap at Γ ≈ 26 meV (r²SCAN: inverted, 45 meV). TB09 = mBJ; Gibson 2015 assigns no topology, Rong 2017 mBJ-trivial unverified (paywalled); HSE06+SOC trivial (Inzani) verified. `runs/tb09/tb09_srsn2as2.json`.
+  → DONE: TB09 k·p refit + reach (below).
+- **TB09 k·p + reach (`runs/tb09/tb09_lines.json`, `data/calculations/srsn2as2_{kp,full_elf}_reach_tb09.json`):** 8 shifted-grid
+  SCFs (validated: r²SCAN kx=0.05 gap 109.8 vs fixed_density 109.4 meV). BHZ trivial (ordering from As-p character; energies alone
+  are degenerate in sign(MB) here since a trivial fit always has an inverted twin, (M,B,A^2)->(M,-B,A^2-4MB); r2SCAN's inverted fit has A^2<4MB so its energies DO fix the inversion): M 12.8 meV, A∥ 1.18, A_z 0.98 eV·Å (v 6e-4/5e-4 c), gap 25.5 meV direct at Γ, no ring.
+  Light-mediator reach r²SCAN(inverted)/TB09(trivial): 20 keV 9.7e-41/1.8e-41, 30 keV 1.2e-41/9.5e-42, 100 keV 5.4e-42/1.4e-41,
+  1 MeV (full ELF) 4.5e-41/5.3e-41; heavy@1 MeV (full) 1.8e-39 both; κ_abs(1.5 Eg) 2.4e-16/4.2e-16. → the ordering question moves the
+  reach by ≤2.6× for light m ≥ 30 keV (5.5× at 20 keV, ~250× at 15 keV near threshold; heavy up to 3.9× at 50–100 keV) (TB09 better below 30 keV from the smaller gap, worse near 100 keV without the ring JDOS). Above ω_c the DFT ELF is
+  still r²SCAN in both.
+- **V_Sn band-filling correction** (host PBE DOS 16³): ΔE_bf = 0.73 eV (E_F shift 0.61 eV for 2 holes/40 atoms) → dilute-limit
+  E_f ≈ 0.52 eV (Sn-rich) / 0.35 eV (Sn-poor) → p ≈ 9e20 cm⁻³ at 1173 K in Sn-poor (As-rich flux) growth ≈ the observed ~1e21.
+  The observed p-type doping IS explained by Sn vacancies; Sn-rich, lower-T growth should lower it (~1e18–1e19 at 773–973 K). Rough
+  (PBE no SOC, parabolic filling). `runs/defects/vacancy_bandfill.json`.
+- **GPAW non-self-consistent SOC FAILS for Pb:** PbTe gap at L: QE fully-relativistic PBE+SOC 94 meV vs GPAW nsc-SOC 376 meV (and drifts
+  461/534 meV with 40/80 extra bands); scalar gaps agree (QE 706 / GPAW 692 meV) → the error is the nsc-SOC step, not setups (official
+  gpaw_data setups give identical numbers; they were installed all along — GPAW_SETUP_PATH override hid them). Sn/As were validated (5–7 meV)
+  so SrSn2As2 stands, but calibration points with Pb/Bi (PbTe, SnTe?, Bi2Se3) are INVALID and Sb/In (InSb, InAs, GaSb) need a QE check.
+  Fix: QE PBE+scSOC vs GPAW PBE+nscSOC per material → additive SOC correction applied to TB09/r²SCAN. Files `dft/benchmark/qe_pbte/`.
+- GaSb with 3d Ga setup: PBE −138, r²SCAN 331, TB09 750 meV (vs −89/346/750 without 3d): small effect. Low-T PbTe/SnTe: superseded by SOC issue.
+
+**Key findings (2026-10-18):**
+- **V_Sn (PBE no SOC, neutral, 40 atoms, relaxed):** E_f = 1.24 eV (Sn-rich) / 1.08 eV (Sn-poor) → equilibrium holes 1e14–1e16 cm⁻³
+  (773–973 K), 1e17–7e17 (1173 K): far below the observed ~1e21. (A commit message said 1.21/1.05 eV: wrong, it read the BFGS free energy.)
+  Files `dft/SrSn2As2/runs/defects/`. Caveat: the 40-atom cell holds 2 holes per 1091 Å³ ≈ 1.8e21 cm⁻³ → band-filling penalty
+  likely inflates E_f by several 0.1 eV → band-filling correction or 3×3×3 cell (135 atoms, feasible now with ScaLAPACK).
+- **Calibration (signed gap, meV; expt / PBE / r²SCAN / TB09):** InSb 235/−452/−19/264; InAs 417/−337/96/586; GaSb 812/−89/346/750;
+  PbTe 190/−375/−191/+11; SnTe (inverted) 180/214/198/110; Bi2Se3 (inverted) ~300/431/342/199. TB09 is the only functional with
+  correct ordering in all normal semiconductors → recompute SrSn2As2 with TB09+SOC next. `data/benchmarks/`.
+- **Error-source review:** (1) local Ga PAW setup has NO 3d semicore (valence 3 vs standard 13) → regenerate; all setups PBE-generated
+  but used with r²SCAN/TB09. (2) nsc-SOC validated only for Sn/As; check Pb/Bi/Te vs QE fully-relativistic. (3) calibration uses 300 K
+  lattices with 0–4 K gaps (PbTe/SnTe very T/lattice-sensitive) → use low-T lattices. (4) no ZPR. (5) V_Sn band filling (above), neutral
+  only, no entropy, incomplete μ limits, non-equilibrium growth. (6) near-gap ELF: k-sampling. (7) job crashes were software/environment.
 
 **Key findings (2026-10-17):**
 - Inzani 2021 (PBE+SOC 57 meV) used the PBE lattice (+1.5%; our PBE E–V fit gives +1.50%): we reproduce 54 meV there.
@@ -68,7 +147,15 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
   1e21 implies only ~0.23–0.34 eV (`dftkit.defects.required_formation_energy`).
 - Inversion acts via a valence-band "Mexican hat" (ring k0 tiny); spectral weight near the gap ~2× massive Dirac.
 - Reach ∝ κ^p with p ≈ 1.2–2; uncertainty at 30 keV ×0.13–15 (gap-dominated).
-- The k·p-only reach for m ≳ 300 keV is a strong LOWER BOUND (ELF set to 0 above ω_c) → full DFT ELF (task running).
+- The k·p-only reach for m ≳ 300 keV was a strong lower bound; the full DFT ELF confirms ×2500+ gains for heavy@1 MeV.
+  But the DFT ELF at 0.3–1 eV / small q is unreliable: the no-SOC r²SCAN response is semimetallic near Γ (ELF 5–10× above k·p at
+  ω_c, q = 0.1–0.2 Å⁻¹). Fix in progress: GPAW BSE+ (χ_irr = χ_BSE[SOC, e-h window] − χ0[window] + χ0[all]); the stock BSEPlus (mode='BSE') needs the screened
+  kernel W: estimated 1 day 10 h on 4 cores → subclass `BSEPlusRPA` uses BSE mode='RPA' (no W; excitons ~2–3 meV, negligible) =
+  `dft/SrSn2As2/gpaw_bseplus_elf.py`; |q+G| recovered from v_G. Then replace the DFT table at ω < ~1.5 eV, q ≲ 1.5 Å⁻¹.
+  **RESULT (BSE+ RPA-mode, SOC, q=(111)/6, 23:40):** SOC changes the DFT ELF by ≲2× (0.2–1 eV); still ~10× above k·p at ω_c.
+  → the cause is k-SAMPLING, not SOC: on 6³ the Γ point represents a ~0.3 Å⁻¹ region while the Dirac physics lives at ≲0.05 Å⁻¹.
+  Real fix = dense-k ELF (Wannier-interpolated response, PDWF/SCDM Wannier with SOC). Until then quote reach with DFT ELF from
+  0.5 eV (central) and 1.0 eV (conservative): heavy@1 MeV 2.1–3.3e-39, light@1 MeV 0.66–1.0e-40 cm².
 
 ## 3. The pipeline (template for any material; code in `src/dftkit`, `src/dmtargets`, `dft/`)
 1. **Structure:** experimental lattice + internal coordinates (COD), with uncertainty. Relax only when no experiment exists, and
@@ -86,7 +173,10 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
    `dmtargets/dft_elf.py` (no double counting; κ_bg defined from the same spectrum).
 6. **Rates/reach:** `dmtargets/rates.py` (validated: T1) for light/heavy mediators and absorption → `src/analysis/s9_*.py`.
 7. **Materials reality checks:** defects/carriers (`src/dftkit/defects.py`), thermal floor (E_g/k_BT ≳ 125), radioactivity.
-8. **Calibration:** `dft/benchmark/gap_benchmark.py` on measured-gap compounds → per-functional correction.
+8. **Calibration:** `dft/benchmark/gap_benchmark.py` on measured-gap compounds → per-functional correction. First results
+   (`data/benchmarks/`): PBE+SOC wrongly inverts InSb (−452 vs +235), InAs (−337 vs +417), GaSb (−89 vs +812), PbTe (−375 vs +190);
+   r²SCAN+SOC fixes GaSb ordering but gives 346 vs 812 meV, PbTe still inverted (−191); Bi2Se3 (TI) r²SCAN 342 vs ~300 meV.
+   → r²SCAN is NOT reliable for band ordering in strong-SOC narrow-gap materials (relevant for SrSn2As2's M = 23 meV inversion).
 
 ## 4. Write-ups
 - LaTeX `latex/main.tex` (124 pp, compiles clean): sections 00–09 + **technical reports** `latex/parts/T1–T5` (subfiles; each
@@ -100,6 +190,24 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
 - Notebooks 01–06 exist; 07–09 (bands, κ, reach from DFT) NOT yet written (`notebooks/make_dft_notebooks.py`).
 
 ## 5. Next steps (user-approved order, adapted)
+**BAND-PLOT RULE (user, 2026-10-18): every material we compute gets a band-structure comparison plot against published data**
+(published DFT/GW bands digitized from papers, empirical-pseudopotential bands (Cohen-Bergstresser 1966) for tetrahedral
+semiconductors, measured critical points/ARPES). Script src/analysis/fig_V_bands.py, figures latex/figures/V_bands_<MAT>, part T6.
+SrSn2As2: EVERY new or different run (functional, structure, SOC treatment, ZPR-shifted, HSE, ...) must also be added to the T3
+comparison plots (Gibson mBJ, Inzani PBE/HSE, JHU). TB09 (= mBJ, same functional as Gibson): grid-point markers from
+dft/SrSn2As2/tb09_grid_bands.py (queued after the Si ELF run) + shifted-grid line points; add to fig_T3_compare_*.py.
+**DATA RULE (user, 2026-10-18): every relevant result must be on GitHub.** `bash scripts/sync_results.sh` copies all small
+results/inputs/logs from ~/work into data/ and dft/SrSn2As2/runs (no .gpw/tmp); a detached loop (~/work/periodic_sync.sh) runs it
+and commits every 30 min while jobs run. Container restarts kill all jobs (happened 2026-10-18): long jobs must be resumable
+(zpr_run.py now resumes forces from GPAW logs). Detached jobs do not show in the app's task list: arm a Monitor on their logs.
+**Stale outputs to regenerate (after ZPR, cheap):** `srsn2as2_T5_scans.json` + fig_T5_*/fig_T1_* predate the ω-grid fix
+(rerun t5_scans.py ~30 min, then the figure scripts); s8 massive-Dirac reference grid fixed 2026-10-18 → rerun s8 (both BANDS) + s9.
+Gap-summary figure (fig_T3_gap_summary.py) lacks TB09. Concurrent latexmk runs clobber latex/main.log → agents must build in a copy.
+**USER DIRECTION 2026-10-18: after the running ZPR (and the queued TB09 RPA), get the pipeline right on REGULAR, well-measured
+semiconductors BEFORE more novel band-gap work.** Plan: Si and Ge first (then GaAs, diamond as a wide-gap check):
+(a) gap and bands vs experiment (PBE / r2SCAN / TB09, SOC-corrected), (b) eps_inf and ELF(q, w) vs measured optical/EELS data,
+(c) DM-electron rates and reach vs published codes/results (QEdark/QCDark, DarkELF, EXCEED-DM; SENSEI/DAMIC-M Si threshold
+conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees and record the tolerances. Only then return to SrSn2As2 items.
 1. **Full-range DFT ELF** (running) → final reach with s9; update T5 and logbook; regenerate T5 figures.
 2. **V_Sn defects** (queued) → formation energy at Sn-rich/Sn-poor limits → hole density vs the 1e17 target; if unreachable,
    evaluate compensating donors (e.g. trivalent on the Sr site) — the defect workflow is generic.
@@ -109,9 +217,8 @@ Do not `kill` with `pgrep -f`/awk patterns that match your own shell command lin
    are available (SrCd2Sb2 0.63 eV — not in COD; ask the JHU group for CIFs/raw outputs).
 4. **Zero-point renormalisation:** special displacement method in Python with phonopy (ZG.x would need a QE PHonon rebuild).
 5. **Polish:** κ k-convergence (tetrahedron needs a k-grid containing the IBZ vertices:
-   `gpaw.bztools.optimal_monkhorst_pack_grid(..., contains_ibz_vertices=True)` → new gs); ω-grid cutoff fix in reach scripts
-   s4/s6/s7/s8 (end at E_c; +1.6–5.9% bias, from T1); `_dirac_I` closed-form Im part; `dirac_eps_aniso` q > 2Λ cut consistency
-   (T2); PDWF/SCDM Wannier; notebooks 07–09; merge duplicate bib keys (Furness2020/T3Furness2020, Blochl).
+   `gpaw.bztools.optimal_monkhorst_pack_grid(..., contains_ibz_vertices=True)` → new gs); [DONE 2026-10-17: ω-grid ends at E_c in s4/s7/t5_scans, tables updated (≤6.5%, one 11%); `_dirac_I` Im closed form; q>2Λ cut shown
+   redundant; BHZ/Zhang bib verified, unverifiable Rong title removed]; PDWF/SCDM Wannier; notebooks 07–09; merge duplicate bib keys (Furness2020/T3Furness2020, Blochl).
 6. Ask JHU for raw band-structure outputs/settings; resolve Inzani's v_z = 2e-6 c (ours 5e-4 c in two codes).
 
 ## 6. Conventions

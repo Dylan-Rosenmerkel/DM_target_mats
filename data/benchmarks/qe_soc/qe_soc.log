@@ -1,0 +1,9 @@
+InAs    QE PBE+scSOC at G: signed  -335.3 meV (inverted=True), band gap 0.0 meV
+GaSb    QE PBE+scSOC at G: signed  -101.6 meV (inverted=True), band gap 0.0 meV
+PbTe FAILED: FileNotFoundError: [Errno 2] No such file or directory: 'pseudo/Pb-d_r.upf'
+SnTe    QE PBE+scSOC at L: signed  -228.0 meV (inverted=True), band gap 228.0 meV
+Bi2Se3  QE PBE+scSOC at G: signed  -370.1 meV (inverted=True), band gap 370.1 meV
+PbTe    QE PBE+scSOC at L: signed   -94.3 meV (inverted=True), band gap 94.3 meV
+Si      QE PBE+scSOC at G: signed  2516.1 meV (inverted=False), band gap 2516.1 meV
+GaAs    QE PBE+scSOC at G: signed   409.7 meV (inverted=False), band gap 409.7 meV
+Ge      QE PBE+scSOC at G: signed   -61.1 meV (inverted=True), band gap 0.0 meV

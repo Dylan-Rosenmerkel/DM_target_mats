@@ -1,0 +1,21 @@
+&control
+  calculation='scf', prefix='hse_nq4', outdir='./tmp', pseudo_dir='/root/work/qe_soc/pseudo', verbosity='high'
+/
+&system
+  ibrav=0, nat=2, ntyp=1, ecutwfc=50, noncolin=.true., lspinorb=.true., nbnd=24,
+  occupations='smearing', smearing='gauss', degauss=0.002, input_dft='hse', nqx1=4, nqx2=4, nqx3=4, ecutfock=120
+/
+&electrons
+  conv_thr=1d-9
+/
+ATOMIC_SPECIES
+Si 1.0 Si_r.upf
+CELL_PARAMETERS angstrom
+0.0000000000 2.7155000000 2.7155000000
+2.7155000000 0.0000000000 2.7155000000
+2.7155000000 2.7155000000 0.0000000000
+ATOMIC_POSITIONS crystal
+Si 0.0000000000 0.0000000000 0.0000000000
+Si 0.2500000000 0.2500000000 0.2500000000
+K_POINTS automatic
+8 8 8 0 0 0

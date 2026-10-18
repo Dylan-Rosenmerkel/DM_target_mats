@@ -2,15 +2,30 @@
 
 Reads latex/figures/T3_results.json (written by the other fig_T3_*.py scripts; run them first) and literature values:
 Inzani 2021 Table I (PBE+SOC 57 meV indirect, HSE06 29, HSE06+SOC 70 direct), Gibson 2015 (digitized), JHU CCD summary
-(stated 21/23 meV, unpublished). Output: latex/figures/T3_gap_summary.(pdf|png).
+(stated 21/23 meV, unpublished). TB09+SOC (expt structure, trivial ordering) from dft/SrSn2As2/runs/tb09/tb09_srsn2as2.json
+(gap at Gamma, 8^3 SCF grid) and tb09_lines.json (shifted-grid line points |k| <= 0.08/A: min direct and indirect gap).
+Output: latex/figures/T3_gap_summary.(pdf|png).
 """
 import json
+import os
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from fig_T3_common import RESULTS, update_results
 import figstyle as fs
+
+
+TB09_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'dft', 'SrSn2As2', 'runs', 'tb09')
+
+
+def tb09_gaps():
+    """TB09+SOC gaps (meV): at Gamma (SCF grid), minimum direct and indirect over the shifted-grid line points."""
+    g = json.load(open(os.path.join(TB09_DIR, 'tb09_srsn2as2.json')))['tb09_As_p']['gap_grid'] * 1e3
+    pts = [v for k, v in json.load(open(os.path.join(TB09_DIR, 'tb09_lines.json'))).items() if k.startswith('tb09:')]
+    direct = min(p['Ec'] - p['Ev'] for p in pts) * 1e3
+    indirect = (min(p['Ec'] for p in pts) - max(p['Ev'] for p in pts)) * 1e3
+    return g, direct, indirect
 
 
 def main():
@@ -24,6 +39,7 @@ def main():
          F['gpaw_r2scan_soc']['indirect']),
         ('r$^2$SCAN no SOC, relaxed $z$ (11 $k$)', fs.SERIES[0], 'none', L['JHU']['ours_r2scan_nosoc']['gap_Gamma'], np.nan,
          L['JHU']['ours_r2scan_nosoc']['gap_on_11k']),
+        ('TB09+SOC, expt $a,c,z$ (trivial)', fs.ENTITY['TB09'], 'full', *tb09_gaps()),
         ('PBE+SOC, expt $z$ (QE)', fs.SERIES[1], 'full', S['z_expt']['gap_Gamma'], S['z_expt']['ring_direct'], S['z_expt']['indirect']),
         ('PBE+SOC, relaxed $z$ (QE)', fs.SERIES[1], 'none', P['x']['gap_Gamma_DFT'] * 1e3, P['x']['gap_min_DFT'] * 1e3, poc['pbe_pocket_minus_vbm_meV']),
         ('PBE+SOC, lattice +1.5% (QE)', fs.SERIES[1], 'none', S['latt+1.5']['gap_Gamma'], S['latt+1.5']['ring_direct'], S['latt+1.5']['indirect']),

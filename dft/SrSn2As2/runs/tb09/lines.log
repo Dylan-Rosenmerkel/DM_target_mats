@@ -1,0 +1,40 @@
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+tb09:G gap(k) 26.1 meV IBZ 65
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+r2scan:x0.050 gap(k) 109.8 meV IBZ 264
+tb09:x0.025 gap(k) 72.9 meV IBZ 264
+tb09:x0.050 gap(k) 164.3 meV IBZ 264
+tb09:x0.080 gap(k) 309.5 meV IBZ 264
+tb09:z0.025 gap(k) 58.7 meV IBZ 120
+tb09:z0.050 gap(k) 110.6 meV IBZ 120
+tb09:z0.080 gap(k) 181.3 meV IBZ 120

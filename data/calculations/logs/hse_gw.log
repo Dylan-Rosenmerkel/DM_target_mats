@@ -1,0 +1,9 @@
+STAGE si_tb09 0
+STAGE hse_Si 0
+STAGE hse_GaAs 1
+STAGE hse_Ge 1
+STAGE gw_Si 137
+HSEGWDONE
+STAGE2 hse_Si 0
+STAGE3 hse_Si_nq4 1
+STAGE3 hse_GaAs 1

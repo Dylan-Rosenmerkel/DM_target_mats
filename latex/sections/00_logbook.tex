@@ -2,6 +2,47 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-18 -- Band ordering bracketed: TB09 (trivial) vs r$^2$SCAN (inverted) changes the reach by $\le2.5\times$ (light) above 30~keV}
+\begin{itemize}[nosep]
+\item TB09 bands cannot be taken off the SCF grid in GPAW (\texttt{fixed\_density} silently drops the TB09 potential). Each line point
+  instead got its own SCF on a shifted $8^3$ grid. Check: the r$^2$SCAN gap at $k_x=0.05$~\AA$^{-1}$ is 109.8 vs 109.4~meV.
+\item The TB09 line energies cannot distinguish a trivial from an inverted BHZ fit ($M$, $B$ enter only through $M^2$, $B^2$, $A^2-2MB$;
+  both fits have rms 1.5~meV). The ordering is taken from the As-p character. TB09 trivial fit: $M=12.8$~meV, $v_\parallel=6.0$,
+  $v_z=5.0\times10^{-4}c$, $2M=25.5$~meV at $\Gamma$ (computed: 26.1~meV), no ring. (For r$^2$SCAN, $A^2<4MB$, so its energies do fix the
+  inversion; T3, Sec.~\ref{sec:T3-tb09}.)
+\item Reach TB09/r$^2$SCAN: light 20~keV $1.8$ vs $9.7\times10^{-41}$, 100~keV $1.4\times10^{-41}$ vs $5.4\times10^{-42}$, 1~MeV (full ELF)
+  $5.3$ vs $4.5\times10^{-41}$~cm$^2$; heavy 1~MeV equal (DFT part is r$^2$SCAN in both). For $m_\chi\ge30$~keV the ratio is $\le2.5$
+  (light) and $\le3.9$ (heavy, at 50--100~keV); below 30~keV TB09's smaller gap wins by much more ($5.5\times$ at 20~keV, light).
+  Data: \texttt{data/calculations/srsn2as2\_full\_elf\_reach\{,\_tb09\}.json}. Sec.~\ref{sec:T5bracket}.
+\end{itemize}
+
+\subsection*{2026-10-18 -- SOC-corrected functional calibration: both r$^2$SCAN and TB09 order all six references right}
+\begin{itemize}[nosep]
+\item GPAW non-self-consistent SOC fails for Pb and Bi (PbTe 376 vs QE 94~meV). Additive correction from QE PBE+scSOC at the same $k$:
+  $\Delta_{\rm SOC}=+29$ (InSb), $+1$ (InAs), $+37$ (GaSb), $+281$ (PbTe), $-42$ (SnTe), $-160$~meV (Bi$_2$Se$_3$).
+\item Corrected (measured / r$^2$SCAN / TB09, meV): InSb 235/10/292, InAs 417/97/588, GaSb 812/368/787, PbTe 190/90/292, SnTe 180/156/68,
+  Bi$_2$Se$_3$ 300/183/39. r$^2$SCAN underestimates everything. TB09 overestimates three of the four normal gaps (up to $+54\%$) and
+  strongly underestimates the inverted ones, i.e.\ it is biased towards ``trivial''.
+\item SrSn$_2$As$_2$ with TB09+SOC: 26~meV gap, ordering opposite to r$^2$SCAN (trivial). The calibration does not decide the sign of
+  $M$; $|E_g|\approx25$--45~meV is robust. Sec.~\ref{sec:T3-calib}, \ref{sec:T3-tb09}. Note: TB09 is the mBJ potential, so the
+  agreement with Gibson's mBJ $\Gamma$ gap ($27\pm10$~meV) is the same functional in another code, not an independent check.
+\item This supersedes the first, uncorrected calibration run (same day, not logged separately), in which TB09 looked like the only functional with
+  the right ordering of all normal semiconductors; that was an artefact of GPAW's SOC for Pb (and Bi).
+  Data: \texttt{data/benchmarks/soc\_correction.json}, \texttt{qe\_soc/}.
+\end{itemize}
+
+\subsection*{2026-10-18 -- Sn vacancies explain the $10^{21}$~cm$^{-3}$ holes}
+\begin{itemize}[nosep]
+\item Neutral V$_{\rm Sn}$ (40-atom supercell, PBE): $E_f=1.24$ / 1.08~eV (Sn-rich / Sn-poor). The band-filling correction for the
+  $1.8\times10^{21}$~cm$^{-3}$ holes of the supercell is 0.73~eV, so the dilute limit is 0.52 / 0.35~eV.
+\item Frozen in at growth (1173~K): $p\approx8.8\times10^{20}$ (Sn-poor; observed $\sim10^{21}$) and $1.8\times10^{20}$~cm$^{-3}$ (Sn-rich).
+  $p\le10^{17}$ would need $E_f\ge0.84$--1.27~eV (773--1173~K). Equilibrium growth alone does not give a bulk insulator. Sec.~\ref{sec:T5}
+  (free carriers). Rough estimate: PBE without SOC, neutral defect only, rigid-band (parabolic) filling, no entropy.
+  Data: \texttt{dft/SrSn2As2/runs/defects/vacancy\_\{SrSn2As2,bandfill\}.json}.
+\item The uncorrected values (1.24 / 1.08~eV) alone would give only $10^{17}$--$7\times10^{17}$~cm$^{-3}$ at 1173~K; the 40-atom cell
+  holds 2 holes in 1091~\AA$^3$, so the band-filling term is essential.
+\end{itemize}
+
 \subsection*{2026-10-17 -- Comparison with published band structures; the JHU r$^2$SCAN plot has no SOC}
 \begin{itemize}[nosep]
 \item Digitized band structures (Technical report T3, Sec.~\ref{sec:T3}): Inzani 2021 PBE+SOC (VASP, PBE lattice) has the same band shape as
@@ -13,18 +54,26 @@ files are.}
 \item Error budget (T3): $\Eg^{\rm ind}=39\pm30$~meV (functional $\pm$20, internal $z$ $\pm$14, zero-point renormalisation $\pm$15). The inversion
   $2M\approx45$~meV, so a trivial gap is within $\sim$1.5$\sigma$. $A_\parallel$ depends on the fit window: 0.90 (0.06~\AA$^{-1}$), 0.94 (0.08), 1.00 (0.10)
   eV\,\AA; $A_x\neq A_y$ by 0.1~eV\,\AA\ (Wannier/fit asymmetry), hence $v_\parallel=(4.7\pm0.3)\times10^{-4}c$.
+  \emph{[Correction, 2026-10-18: the $A_x\neq A_y$ difference is in the direct QE lines, i.e.\ trigonal warping that the isotropic fit cannot describe, not a
+  Wannier effect; T3 quotes $v_\parallel=(4.7\pm0.4)\times10^{-4}c$ including it. The ``trivial within 1.5$\sigma$'' statement is now
+  sharpened by TB09+SOC, which gives the trivial ordering outright (entries above).]}
 \end{itemize}
 
 \subsection*{2026-10-17 -- Literature check: no measured gap, crystals are p-type metals}
 \begin{itemize}[nosep]
 \item No optical, transport or ARPES \emph{bulk} gap has been measured for SrSn$_2$As$_2$. Grown crystals are metallic
   (RRR 2.3~\cite{Cao2024}) and hole-doped ($\sim10^{21}$~cm$^{-3}$, Sn vacancies). The same holds across the family: EuSn$_2$As$_2$
-  is hole-doped by $\sim$0.18~eV~\cite{LiEuSn2As2_2019} with $(2.2\pm0.2)\%$ Sn vacancies~\cite{Khizanishvili2026}, and NaSn$_2$As$_2$
-  is a p-type semimetal~\cite{Arguilla2017}. ARPES on SrSn$_2$As$_2$ sees inversion at $\Gamma$ on doped surfaces~\cite{Rong2017}.
+  is hole-doped by $\sim$0.18~eV~\cite{LiEuSn2As2_2019} with $(2.2\pm0.2)\%$ Sn vacancies on the (001) surface (STM)~\cite{Khizanishvili2026}, and NaSn$_2$As$_2$
+  is a p-type semimetal~\cite{Arguilla2017}. ARPES on SrSn$_2$As$_2$ sees inversion at $\Gamma$ on doped surfaces~\cite{Rong2017}
+  (paper not available to us; to verify). The $\sim10^{21}$~cm$^{-3}$ figure for SrSn$_2$As$_2$ is from Shinozaki 2021 (journal reference
+  unverified), not from Ref.~\cite{Cao2024}, which reports only metallic transport.
   For a detector, \textbf{defect control (Sn vacancies) is the leading materials risk}, ahead of the exact DFT gap.
 \item Functionals disagree on the topology: LDA/PBE give inverted bands, mBJ~\cite{Gibson2015,Rong2017} and HSE06~\cite{Inzani2021} give
   trivial ones (cf.\ false-positive TI assignments~\cite{Vidal2011}). Our r$^2$SCAN+SOC is barely inverted ($M=0.023$~eV), in between.
-  The JHU r$^2$SCAN value (20--30~meV) has no public source.
+  \emph{[Correction, 2026-10-18: Gibson \emph{et al.} do not assign a topology; they state that mBJ puts SrSn$_2$As$_2$ very near the critical point. The
+  mBJ-trivial statement rests on Rong \emph{et al.} (not verified). HSE06+SOC trivial~\cite{Inzani2021} is verified. Our own TB09 (= mBJ)
+  calculation gives the trivial ordering (entries above).]}
+  The JHU r$^2$SCAN value (20--30~meV) comes from the CCD-summary band plot, which turned out to have no SOC (entry above).
 \item Error budget: zero-point renormalisation in comparable TIs is 10--20~meV of either sign~\cite{Monserrat2016,Antonius2016},
   as large as the gap. The special displacement method~\cite{Zacharias2016,Zacharias2020} (\texttt{ZG.x}, in our QE source tree) can
   estimate it in one supercell. Cheap hybrids: ACE~\cite{Lin2016ACE} with reduced $q$-grid (QE HSE+SOC needs norm-conserving
@@ -41,20 +90,24 @@ files are.}
 \item Background $\kappa$ (GPAW r$^2$SCAN RPA with local fields, experimental structure, $8^3$; $\kappa_{\rm bg}(\omega_c)$ flat for
   $\omega_c=0.2$--0.4~eV): $\kappa_\parallel=19.6$, $\kappa_z=11.5$ (without local fields 21.9, 15.8). At the relaxed structure
   $4^3\to8^3$ changed $\kappa_\parallel$ from 13.4 to 18.7, so a $12^3$ check is running.
+  \emph{[Correction, 2026-10-18: no $12^3$ result exists; the $k$-convergence of $\kappa$ is still open (T4). At $\omega_c=0.3$~eV the relaxed-structure
+  values are 13.4 and 18.8 (\texttt{runs/kappa/kappa\_r2scan\_k\{4,8\}.json}).]}
 \item Out-of-plane velocity from the r$^2$SCAN+SOC $k_z$ line: $A_z=1.03$~eV\,\AA\ $\Rightarrow v_z\approx5.2\times10^{-4}c\approx v_\parallel$.
   \textbf{SrSn$_2$As$_2$ is an almost isotropic 3D massive Dirac system near $\Gamma$}, not quasi-2D ($v_z=2\times10^{-6}c$ in Inzani).
 \item Reach (anisotropic 3D Dirac model, $2\Delta=45$~meV, $g=2$, $\Lambda=0.1$~\AA$^{-1}$, $\rho=5.78$~g/cm$^3$, 1~kg\,yr, 3 events),
   \texttt{src/analysis/s7\_srsn2as2\_dft\_reach.py}: $\bar\sigma_e$(light) = $5.3\times10^{-41}$ (30~keV), $1.2\times10^{-41}$ (100~keV),
-  $3.1\times10^{-40}$~cm$^2$ (1~MeV); heavy mediator at 1~MeV $3.8\times10^{-35}$~cm$^2$; dark-photon absorption
+  $3.1\times10^{-40}$~cm$^2$ (1~MeV); heavy mediator at 1~MeV $3.8\times10^{-35}$~cm$^2$ \emph{[3.2e-40 and 3.9e-35 after the $\omega$-grid fix of 2026-10-17]}; dark-photon absorption
   $\kappa\approx4\times10^{-16}$ just above the gap. A 30~meV gap improves the 30~keV point to $1\times10^{-41}$.
 \item Versus the earlier layered model ($v_z\to0$, $\kappa=25$ assumed): $\sim$5--25$\times$ weaker (light), $\sim10^3\times$ weaker
   (heavy). Versus ZrTe$_5$: still 4--30$\times$ better. Doubling $\Lambda$-range (0.15~\AA$^{-1}$) changes light-mediator results by
   $\lesssim$40\%.
 \item Caveat: the massive-Dirac model ignores the inverted ring (Mexican-hat valence band). Its near-1D density of states raises
   the response just above the gap, so this reach is conservative. Next: ELF from the BHZ/k$\cdot$p (or Wannier) model.
+  \emph{[Superseded: the BHZ k$\cdot$p and full-ELF reach (T5, Sec.~\ref{sec:T5bracket}) replace these massive-Dirac numbers, e.g.\ light
+  30~keV $1.2\times10^{-41}$, 100~keV $5.4\times10^{-42}$~cm$^2$.]}
 \end{itemize}
 
-\subsection*{2026-10-17 -- Experimental structure: $\Eg\approx39$~meV (r$^2$SCAN+SOC), close to the JHU value}
+\subsection*{2026-10-17 -- Experimental structure: $\Eg\approx39$~meV (r$^2$SCAN+SOC)}
 \begin{itemize}[nosep]
 \item Experimental internal coordinates from COD 1008468 (Eisenmann \& Klein 1991; refined in R3m, shifted to R$\bar3$m with Sr at
   the origin): $z$(Sn) = 0.20845, $z$(As) = 0.40760 (PBE relaxation: 0.20861, 0.40651, i.e.\ As 0.03~\AA\ off).
@@ -72,13 +125,16 @@ r$^2$SCAN+SOC (GPAW) & \textbf{39} & \textbf{45} & 46 & 79 & VB ring ($k\approx0
 \end{center}
 \item r$^2$SCAN+SOC: still inverted but barely ($M=0.023$~eV), $A_\parallel=0.90$~eV\,\AA\ $\Rightarrow v_\parallel\approx4.6\times10^{-4}c$.
   This is close to the JHU r$^2$SCAN value (20--30~meV); the remaining $\sim$10~meV is within the expected spread from
-  non-self-consistent SOC, PAW setups and the lattice (the gap moves $\sim$40~meV per 1\% strain).
+  non-self-consistent SOC, PAW setups and the lattice (the gap moves $\sim$40~meV per 1\% strain). \emph{[Correction, 2026-10-17 later: the JHU plot has no SOC (Sec.~\ref{sec:T3}); this agreement is coincidental.]}
 \item \textbf{Best current estimate for SrSn$_2$As$_2$: $\Eg\approx40$~meV (indirect), 45~meV direct, $v_\parallel\approx4.6\times10^{-4}c$},
   with $\pm$15~meV from structure/functional. Lesson: at a band inversion the experimental structure is essential; a PBE
   relaxation of $z$(As) alone changes the gap by tens of meV.
+  \emph{[Correction, 2026-10-18: recomputed in T3: $\Gamma$ gap 47.1 (not 46)~meV, $A_\parallel=0.936$~eV\,\AA\ at the standard fit window, so
+  $v_\parallel=(4.7\pm0.4)\times10^{-4}c$; the full error budget is $\pm30$~meV, not $\pm15$. TB09+SOC makes the compound trivial with a
+  26~meV gap, so ``still inverted'' is functional-dependent.]}
 \end{itemize}
 
-\subsection*{2026-10-17 -- The off-L pocket is strain-tunable: $\sim$50~meV per 1\% lattice change}
+\subsection*{2026-10-17 -- The off-L pocket is strain-tunable: $\sim$50~meV per 1\% lattice change \emph{[linear fit in T3: 43~meV/\%]}}
 \begin{itemize}[nosep]
 \item QE PBE+SOC, $6^3$ SCF, same internal coordinates, lattice scaled isotropically (\texttt{sensitivity.py}):
 \begin{center}\small
@@ -103,6 +159,8 @@ expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
   = 3.16~\AA; shifts of only 0.04~\AA\ (Sn) and 0.07~\AA\ (As) along $c$) opens the pocket to $+55$~meV and halves the
   inversion ($\Gamma$ gap 111~meV). The \emph{experimental} $z$ values (Eisenmann \& Klein 1991, COD 1008468; COD not
   reachable from here) are therefore needed. Next: get them and redo r$^2$SCAN+SOC with the experimental structure.
+  \emph{[Correction, 2026-10-18: for the unrelaxed $z$ the indirect gap is 11.7~meV (CB at $\Gamma$, VBM on the ring), not the pocket value; the table
+  column CB(pocket)$-$VBM is correct but is not the gap there (T3, Sec.~\ref{sec:T3-sens}).]}
 \end{itemize}
 
 \subsection*{2026-10-17 -- r$^2$SCAN+SOC (GPAW): SrSn$_2$As$_2$ is a narrow-gap inverted semiconductor, $\Eg\approx55$~meV}
@@ -118,9 +176,11 @@ expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
   VBM: pocket $+55$, $\Gamma$ $+65$, L $+90$, T $+137$~meV. \textbf{Indirect gap $\approx$55~meV} (pocket). A $3^3$ cube ($\pm0.02$, crystal) around the pocket in r$^2$SCAN+SOC has its minimum at the centre
   (54.7~meV; neighbours 56--64~meV), so the PBE pocket location carries over and $\Eg^{\rm ind}=55\pm2$~meV. In-plane BHZ fit: $A_\parallel=0.99$--1.01~eV\,\AA\
   $\Rightarrow v_\parallel\approx5.0\times10^{-4}c$ (PBE+SOC: 0.82--0.88~eV\,\AA).
-\item Comparison: JHU r$^2$SCAN 20--30~meV, Inzani PBE+SOC 57~meV (indirect), HSE06+SOC 70~meV. Our r$^2$SCAN+SOC sits
+\item Comparison \emph{[Correction, 2026-10-17 later: the JHU plot has no SOC (Sec.~\ref{sec:T3}); this agreement is coincidental.]}: JHU r$^2$SCAN 20--30~meV, Inzani PBE+SOC 57~meV (indirect), HSE06+SOC 70~meV. Our r$^2$SCAN+SOC sits
   between, essentially at the HSE value for the direct gap. Remaining differences: non-self-consistent SOC, PAW setups,
   lattice (experimental here).
+\item \emph{[Superseded the same day: this entry uses the PBE-relaxed $z$; with the experimental structure the gap is 39~meV (entry
+  ``Experimental structure'' above).]}
 \item For DM detection: $\Eg\approx55$~meV and $v_\parallel\approx5\times10^{-4}c$ are inside the target window
   ($\Eg/k_BT\approx$~5 at 130~K, so cryogenic operation is needed: thermal floor $\Eg/k_BT\gtrsim125$ means $T\lesssim5$~K).
 \end{itemize}
@@ -135,7 +195,7 @@ expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
   $\approx$0.13--0.28~eV, while near $\Gamma$ the changes are a few tens of meV.
 \item Additive estimate for r$^2$SCAN+SOC: pocket $\approx-10+280\approx+270$~meV above the VBM. \emph{Superseded by the GPAW r$^2$SCAN+SOC result above (+55~meV): the additive shift overestimates because the r$^2$SCAN VBM itself moves.}
   \textbf{The PBE semimetallic overlap is a PBE artefact}; with r$^2$SCAN the gap is set by the SOC-gapped region near
-  $\Gamma$, consistent with the JHU r$^2$SCAN value (20--30~meV). The near-$\Gamma$ gap itself cannot be estimated
+  $\Gamma$, consistent with the JHU r$^2$SCAN value (20--30~meV). \emph{[Correction, 2026-10-17 later: the JHU plot has no SOC (Sec.~\ref{sec:T3}); this agreement is coincidental.]} The near-$\Gamma$ gap itself cannot be estimated
   additively (SOC reorders the bands there) and needs r$^2$SCAN+SOC proper (GPAW/VASP) or HSE06+SOC.
 \item Caveat: r$^2$SCAN used with PBE-generated pseudopotentials (common practice; typically a $\lesssim$20~meV effect).
 \end{itemize}
@@ -155,7 +215,7 @@ expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
   but a conduction-band pocket at a low-symmetry point $\approx$0.17~\AA$^{-1}$ from L, crystal $(0.146,0.559,0.142)$,
   lies at $\le$10.334~eV. \textbf{Global indirect gap $\le -8$~meV: PBE+SOC gives a compensated semimetal}, not the
   $+30$~meV we inferred from the L valley. The direct gap stays $\approx$100~meV (ring).
-\item Interpretation: PBE underestimates gaps, and r$^2$SCAN (JHU, 20--30~meV) and Inzani (57~meV) are both small and
+\item Interpretation \emph{[Correction, 2026-10-17 later: the JHU plot has no SOC (Sec.~\ref{sec:T3}); this agreement is coincidental.]}: PBE underestimates gaps, and r$^2$SCAN (JHU, 20--30~meV) and Inzani (57~meV) are both small and
   positive, so SrSn$_2$As$_2$ sits right at the semimetal/semiconductor boundary. For DM detection the off-$\Gamma$ pocket
   matters: if it touches $E_F$ there are free carriers (screening, dark counts). Next: refine the pocket minimum by direct
   DFT pattern search (\texttt{edge\_descent.py}), then r$^2$SCAN/mBJ at the same $k$-points.
@@ -168,7 +228,8 @@ expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
 \item Installed Quantum ESPRESSO 7.3.1 from source (the Ubuntu 6.7 package crashes on UPF~v2)
   and PseudoDojo FR norm-conserving potentials.
 \item Structure: experimental lattice $a=4.204$, $c=26.728$~\AA\ (R$\bar3$m,
-  COD 1008468~\cite{EisenmannKlein1991}); internal $z$(Sn), $z$(As) relaxed with PBE.
+  COD 1008468~\cite{EisenmannKlein1991}); internal $z$(Sn), $z$(As) relaxed with PBE. \emph{[Later replaced by the experimental $z$
+  (2026-10-17).]}
 \item Results (PBE+SOC): see Sec.~\ref{sec:srsn2as2} and Table~\ref{tab:srsn2as2}.
   \item \textbf{PBE+SOC band edge is inverted (camel-back):} gap at $\Gamma$ = 189~meV; minimum direct gap $\approx$100~meV on a ring $|k_\parallel|\approx0.055$~\AA$^{-1}$. BHZ fit: $A_\parallel=0.79$--$0.91$~eV\,\AA\ $\Rightarrow$ $\boxed{v_\parallel\approx(4.0\text{--}4.6)\times10^{-4}c}$, inside the optimal window. Out of plane: flat CB ($m^*\approx2.6\,m_e$) but $A_z\approx1.2$~eV\,\AA, so the system is an anisotropic \emph{3D} inverted Dirac material rather than purely 2D.
   \item Open question: a conduction-band state near the zone boundary may make the global PBE+SOC indirect gap only $\sim$30~meV (band path pending). \emph{Answered 2026-10-17: the pocket is off L and below the VBM; see above.}
@@ -183,7 +244,8 @@ flags; SrHg$_2$As$_2$ Dirac crossing (Sec.~\ref{sec:group}).
 Thermal floor $\Eg/k_BT\gtrsim125$. Cherenkov-like kinematic gate $\vF<2.6\times10^{-3}c$.
 Reach $\propto\kappa^{1.7}$. A layered-Dirac SrSn$_2$As$_2$ model with $\kappa=25$ (assumed)
 comes out $\sim$100$\times$ better than ZrTe$_5$. Hence: compute $\kappa$ and $\vF$
-(Sec.~\ref{sec:modelcalc}).
+(Sec.~\ref{sec:modelcalc}). \emph{[Correction, 2026-10-17: with the computed $\kappa$ and $v_z$ the margin over ZrTe$_5$ shrinks to
+4--30$\times$ (entry ``First-principles $\kappa$ and DM reach'').]}
 
 \subsection*{2026-10-16 -- Literature read}
 All PDFs in \texttt{docs/}; notes in \texttt{docs/theory/00\_literature\_notes.md}.

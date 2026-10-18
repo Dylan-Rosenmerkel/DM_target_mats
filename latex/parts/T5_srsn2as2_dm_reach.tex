@@ -17,12 +17,17 @@ number comes from a script in the repository, and the report lists the checks a 
 \textbf{Headline (k$\cdot$p/BHZ model with r$^2$SCAN+SOC parameters and RPA $\kappa_{\rm bg}$; 1~kg\,yr, 3 events, no background):}
 $\sigmae^{\rm reach}=1.2\times10^{-41}$ (30~keV), $5.4\times10^{-42}$ (100~keV, best near 60--80~keV: $4.5\times10^{-42}$) and
 $1.7\times10^{-40}$~cm$^2$ (1~MeV) for a light mediator; $8.4\times10^{-36}$~cm$^2$ at 1~MeV for a heavy mediator; dark-photon
-absorption $\kappa=2.4\times10^{-16}$ at $m_{A'}=1.5E_g$. Kinematic threshold $m_{\min}=13.6$~keV.
+absorption $\kappa=2.4\times10^{-16}$ at $m_{A'}=1.5E_g$. Kinematic threshold $m_{\min}=13.6$~keV. These $k\cdot p$ numbers set the
+ELF to zero above $\omega_c=0.3$~eV.
 \begin{itemize}[nosep,leftmargin=*]
+\item \textbf{Full loss function} ($k\cdot p$ below $\omega_c$, GPAW r$^2$SCAN RPA above; Sec.~\ref{sec:T5full}): nothing changes up to
+  $\approx$200~keV. At 1~MeV the light reach becomes $(0.45$--$1.0)\times10^{-40}$ and the heavy reach $(1.8$--$3.3)\times10^{-39}$~cm$^2$
+  (DFT ELF used from 0.3 to 1.0~eV upward; central 0.5~eV: $6.6\times10^{-41}$ and $2.1\times10^{-39}$). The heavy reach at 300~keV
+  ($0.19$--$2.2\times10^{-36}$) is not robust.
 \item \textbf{Uncertainty} (gap $\pm15$~meV, ZPR $\pm20$~meV, $\kappa_{\rm bg}\pm20\%$, $v\pm10\%$, combined in quadrature): factor
   $\times0.13$--$15$ at 30~keV (gap-dominated), $\times0.6$--1.7 at 100~keV, $\times0.7$--1.4 at 1~MeV, $\times0.6$--1.7 for heavy
   1~MeV, $\times0.8$--1.3 for absorption (Table~\ref{tab:T5budget}).
-\item \textbf{Comparisons:} 16--55$\times$ (light) and $\sim$560$\times$ (heavy, 1~MeV) better than ZrTe$_5$. 2.6--6$\times$ (light) and
+\item \textbf{Comparisons:} 16--55$\times$ (light) and $\sim$570$\times$ (heavy, 1~MeV) better than ZrTe$_5$. 2.6--6$\times$ (light) and
   140$\times$ (heavy) \emph{weaker} than the earlier layered literature-parameter model, whose $v_z\to0$ assumption DFT refutes.
   Equal to the ideal Dirac benchmark at 100~keV.
 \item \textbf{Band shape matters near threshold:} compared with a massive Dirac model with the same $M$, $A$, $\kappa$ and identical
@@ -32,10 +37,16 @@ absorption $\kappa=2.4\times10^{-16}$ at $m_{A'}=1.5E_g$. Kinematic threshold $m
 \item \textbf{Validation:} 13 of 15 checks pass (Table~\ref{tab:T5valid}). The two FAILs are explained convention or model limits:
   (i) the analytic Dirac formula with a log cutoff $E_c=\omega_c$ adds $\approx3$ to Re\,$\epsilon$ relative to the KK split; with
   identical KK treatment, $k\cdot p$($B$=$D$=0) reproduces Dirac to 0.6--7\%. (ii) The heavy-mediator reach changes by $\times2.6$
-  for $\omega_c=0.2$--0.4~eV, because its events pile up at $\omega_c$. Above $\omega_c$ a full DFT ELF is needed.
+  for $\omega_c=0.2$--0.4~eV, because its events pile up at $\omega_c$. The DFT ELF above $\omega_c$ (first bullet) removes this
+  limit at 1~MeV.
+\item \textbf{Band ordering:} with TB09+SOC bands (trivial, $E_g=25.5$~meV) instead of r$^2$SCAN+SOC (inverted) the reach changes by
+  $\le2.5\times$ for $m_\chi\ge30$~keV, $1.8\times$ for absorption; below 30~keV the lower TB09 threshold wins ($5.5\times$ better at
+  20~keV; Sec.~\ref{sec:T5bracket}).
 \item \textbf{Free carriers:} real crystals are p-type metals ($\sim10^{21}$~cm$^{-3}$). The screened plasma frequency equals the gap
   at $p\approx5\times10^{18}$~cm$^{-3}$. At $10^{21}$ the light-mediator reach degrades $1.5$--8$\times$ even before considering that a
-  metal cannot be read out as a gapped charge detector. The target is $p\lesssim10^{17}$~cm$^{-3}$ (changes $\le3\%$).
+  metal cannot be read out as a gapped charge detector. The target is $p\lesssim10^{17}$~cm$^{-3}$ (changes $\le3\%$). The computed
+  dilute-limit Sn-vacancy formation energy (0.35--0.52~eV, PBE) gives $\sim10^{20}$--$10^{21}$~cm$^{-3}$ holes frozen in at growth,
+  consistent with the observed doping; $p\le10^{17}$ would need 0.84--1.27~eV.
 \end{itemize}
 
 \end{takeaway}
@@ -87,7 +98,7 @@ with $F_{\rm DM}=(\alpha m_e/q)^2$ (light) or 1 (heavy), $\mu_{\chi e}$ the redu
 $\rho_T=5.78$~g\,cm$^{-3}$, and $\eta(v_{\min})$ the Standard-Halo mean inverse speed
 ($v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s; closed form of Ref.~\cite{T5LewinSmith1996}). $\bar\ELF$ is the ELF averaged over
 $\hat{\bm q}$, which is exact for the time-averaged rate in an isotropic halo. The background-free reach for exposure
-$\mathcal{E}=1$~kg\,yr at 90\% CL (3 events) is
+$\mathcal{E}=1$~kg\,yr at 95\% CL (3 events, $e^{-3}=0.05$) is
 \begin{equation}\begin{gathered}
 \sigmae^{\rm reach}=\frac{3}{\mathcal{E}\,(R/M_T)|_{\sigmae=1\,{\rm cm}^2}},\\
 \kappa^{\rm reach}(m_{A'})=\left[\frac{3\,\rho_T}{\mathcal{E}\,\rho_\chi\,\bar\ELF_{\rm opt}(m_{A'})}\right]^{1/2}
@@ -123,7 +134,8 @@ The split frequency $\omega_c$ cancels in the static total $\epsilon(0)$ if the 
 We test the residual dependence by varying $\omega_c\in\{0.2,0.3,0.4\}$~eV with the matching $\kappa_{\rm bg}(\omega_c)$. The ELF is
 averaged over $\hat{\bm q}$ by Gauss-type quadrature in the polar angle $\theta$, using in-plane isotropy:
 $\bar\ELF=\sum_j w_j\,\mathrm{Im}[-1/\epsilon(q\hat{\bm q}_j,\omega)]$, $w_j\propto\sin\theta_j$. For $\omega>\omega_c$ we set
-$\bar\ELF=0$, which is conservative (it drops transitions to other bands).
+$\bar\ELF=0$, which is conservative (it drops transitions to other bands). Section~\ref{sec:T5full} replaces this zero by the
+DFT RPA loss function.
 
 The reference \textbf{massive Dirac} model (Sec.~\ref{sec:T2}, Refs.~\cite{Hochberg2018,Geilhufe2020}) is Eq.~\eqref{eq:T5bhz} with
 $B=D=0$, for which Eq.~\eqref{eq:T5imeps} has the closed form ($g=2$, $\tilde q_i=v_iq_i$, $s=\omega^2-\tilde q^2$, $\Delta=|M|$)
@@ -269,8 +281,10 @@ $\kappa_{\rm bg}$ (\texttt{s8} settings, $\Lambda=0.1$~\AA$^{-1}$), (ii) the ear
 SrSn$_2$As$_2$ (\texttt{s6}: $v_\parallel=3.1\times10^{-4}c$, $v_z\to0$, $2\Delta=25$~meV, $\kappa=25$, $d=9$~\AA), (iii) ZrTe$_5$ (experimental
 $v$ and gap, DFPT $\kappa$; Hochberg \emph{et al.}~\cite{Hochberg2018}, \texttt{s4}) and (iv) the ideal Dirac benchmark of
 Ref.~\cite{Hochberg2018} ($2\Delta=5$~meV, $v=4\times10^{-4}c$, $\kappa=40$). All reference curves were recomputed with the library
-on a dense mass grid, and at the seven standard masses they reproduce the stored \texttt{s4/s6/s7/s8} numbers exactly (ratio
-1.0000). Table~\ref{tab:T5reach} lists the values.
+on a dense mass grid, with the $\omega$ grid ending at each model's cutoff (Sec.~\ref{sec:T1-conv}). At the seven standard masses
+they reproduce the stored \texttt{s4}, \texttt{s6} and \texttt{s7} numbers exactly (ratio 1.0000). The plotted \texttt{s8}-type Dirac
+curve is the T5 copy, whose $\omega$ grid runs to $\omega_c$; the current \texttt{s8} output, whose grid stops at the Dirac pair cutoff
+$2\Lambda v_{\min}=0.187$~eV, is up to 2\% weaker at $\ge$300~keV. Table~\ref{tab:T5reach} lists the \texttt{s8} output.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.8\linewidth]{T5_reach_light}
@@ -298,10 +312,13 @@ Re\,$\epsilon_{\rm kp}$ at $\omega_c$. Reference models end at their own cutoffs
 \end{figure}
 
 \begin{table}[H]\centering\small
-\caption{Reach for 1~kg\,yr, 3 events, no background. $\sigmae$ in cm$^2$; $\kappa_{\rm abs}$ at $m_{A'}=1.5\times$ the model's gap.
+\caption{Reach for 1~kg\,yr, 3 events, no background, with the ELF set to zero above each model's cutoff (the full-ELF values are
+in Table~\ref{tab:T5full}). $\sigmae$ in cm$^2$; $\kappa_{\rm abs}$ at $m_{A'}=1.5\times$ the model's gap.
 ``Dirac (KK)'' is the massive Dirac model with exactly the same Kramers--Kronig treatment as the $k\cdot p$ model (analytic
 $\mathrm{Im}\,\epsilon_D$, Re part from KK on $[0,\omega_c]$), i.e.\ the like-for-like $B=D=0$ reference. Sources:
-\texttt{srsn2as2\_T5\_scans.json} (\texttt{scans.base}, \texttt{refs.*@7}, \texttt{dirac\_kk}, \texttt{abs\_refs}).}\label{tab:T5reach}
+\texttt{srsn2as2\_T5\_scans.json} (\texttt{scans.base}, \texttt{refs.*@7}, \texttt{dirac\_kk}, \texttt{abs\_refs}); \texttt{s4} and \texttt{s7}
+rows from \texttt{candidates.json} and \texttt{srsn2as2\_dft\_reach.json} (recomputed with the $\omega$ grid ending at $E_c$); \texttt{s8} row
+from \texttt{srsn2as2\_kp\_reach.json} ($\omega$ grid ending at the pair cutoff $2\Lambda v_{\min}$).}\label{tab:T5reach}
 \resizebox{\linewidth}{!}{\begin{tabular}{lccccc}
 \toprule
 model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm abs}$ \\
@@ -309,14 +326,63 @@ model & light 30~keV & light 100~keV & light 1~MeV & heavy 1~MeV & $\kappa_{\rm 
 \textbf{$k\cdot p$/BHZ, r$^2$SCAN+SOC (this work)} & $\mathbf{1.16\times10^{-41}}$ & $\mathbf{5.43\times10^{-42}}$ & $\mathbf{1.69\times10^{-40}}$ & $\mathbf{8.37\times10^{-36}}$ & $\mathbf{2.36\times10^{-16}}$ \\
 \quad combined uncertainty range & 0.16--17$\times10^{-41}$ & 3.3--9.4$\times10^{-42}$ & 1.1--2.4$\times10^{-40}$ & 4.7--14$\times10^{-36}$ & 1.9--3.0$\times10^{-16}$ \\
 Dirac (KK), same $M$, $A$, $\kappa$ & $5.41\times10^{-41}$ & $1.10\times10^{-41}$ & $1.11\times10^{-40}$ & $1.76\times10^{-36}$ & $3.64\times10^{-16}$ \\
-massive Dirac, \texttt{s8} settings ($\Lambda=0.1$~\AA$^{-1}$) & $6.02\times10^{-41}$ & $1.32\times10^{-41}$ & $3.16\times10^{-40}$ & $3.58\times10^{-35}$ & $3.86\times10^{-16}$ \\
-massive Dirac, \texttt{s7} (45~meV, $v$=0.90/1.03~eV\,\AA) & $5.31\times10^{-41}$ & $1.24\times10^{-41}$ & $3.15\times10^{-40}$ & $3.83\times10^{-35}$ & $3.84\times10^{-16}$ \\
+massive Dirac, \texttt{s8} settings ($\Lambda=0.1$~\AA$^{-1}$) & $6.02\times10^{-41}$ & $1.32\times10^{-41}$ & $3.18\times10^{-40}$ & $3.65\times10^{-35}$ & $3.86\times10^{-16}$ \\
+massive Dirac, \texttt{s7} (45~meV, $v$=0.90/1.03~eV\,\AA) & $5.31\times10^{-41}$ & $1.24\times10^{-41}$ & $3.18\times10^{-40}$ & $3.93\times10^{-35}$ & $3.84\times10^{-16}$ \\
 layered (old), \texttt{s6} & $1.92\times10^{-42}$ & $2.10\times10^{-42}$ & $3.53\times10^{-41}$ & $5.93\times10^{-38}$ & $4.56\times10^{-16}$ \\
-ZrTe$_5$, \texttt{s4} & $1.85\times10^{-40}$ & $2.38\times10^{-40}$ & $9.27\times10^{-39}$ & $4.66\times10^{-33}$ & $6.37\times10^{-16}$ \\
-ideal Dirac benchmark, \texttt{s4} & $1.11\times10^{-42}$ & $5.93\times10^{-42}$ & $3.14\times10^{-40}$ & $4.06\times10^{-35}$ & $6.39\times10^{-16}$ \\
+ZrTe$_5$, \texttt{s4} & $1.85\times10^{-40}$ & $2.38\times10^{-40}$ & $9.33\times10^{-39}$ & $4.75\times10^{-33}$ & $6.37\times10^{-16}$ \\
+ideal Dirac benchmark, \texttt{s4} & $1.11\times10^{-42}$ & $5.94\times10^{-42}$ & $3.19\times10^{-40}$ & $4.29\times10^{-35}$ & $6.39\times10^{-16}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\subsubsection{Full loss function above \texorpdfstring{$\omega_c$}{omega\_c}: \texorpdfstring{$k\cdot p$}{k.p} plus DFT RPA}\label{sec:T5full}
+Above about 200~keV the DM can deposit more than $\omega_c$ ($\omega_{\max}=1.0$~eV at 300~keV, 3.4~eV at 1~MeV) with $q$ up to
+$2m_\chi v_{\max}=2.6$~\AA$^{-1}$ at 1~MeV. We therefore replace the zero above $\omega_c$ by the GPAW r$^2$SCAN RPA loss function with
+local fields (\texttt{dmtargets/dft\_elf.py}, driver \texttt{src/analysis/s9\_srsn2as2\_full\_elf\_reach.py}):
+\begin{itemize}[nosep]
+\item $|\bm q|<0.07$~\AA$^{-1}$: the optical-limit ELF of Sec.~\ref{sec:T4} ($8^3$ $k$), averaged as $(2W_x+W_z)/3$.
+\item finite $q$: $W(\bm q+\bm G,\omega)=-\mathrm{Im}\,\epsilon^{-1}_{\bm G\bm G}(\bm q,\omega)$ for nine $\bm q_c=(i,j,l)/6$
+  [(100), (200), (300), (110), (1$\bar1$0), (210), (111), (222), (333)] on the $6^3$ ground state (scalar relativistic, no SOC;
+  response cutoff 100~eV, 120 bands, broadening $\eta=0.1$~eV, $\omega\le15$~eV; \texttt{dft/SrSn2As2/gpaw\_elf\_q.py}). The
+  diagonal elements give $|\bm q+\bm G|=0.12$--5.1~\AA$^{-1}$ in all directions; they are binned in 32 logarithmic $|q|$ bins (26 filled,
+  the rest interpolated in $\ln q$). Beyond the last bin the ELF is set to zero.
+\item The $k\cdot p$ table is used only for $\omega<\omega_c$ and the DFT table only for $\omega\ge\omega_c$, so nothing is counted twice
+  ($\kappa_{\rm bg}$ comes from the same optical spectrum).
+\end{itemize}
+The weak point is the DFT ELF just above $\omega_c$ at small $q$. On the $6^3$ grid one $k$ point represents a region
+$\sim0.3$~\AA$^{-1}$ wide, while the inverted-band physics lives at $k\lesssim0.05$~\AA$^{-1}$, and the no-SOC bands are
+semimetallic near $\Gamma$. At $\omega=0.29$~eV and $|q|=0.1$--0.2~\AA$^{-1}$ the DFT ELF is 5--8$\times$ larger than the $k\cdot p$
+ELF (and 5$\times$ smaller in the optical bin). A BSE+ test with SOC in RPA mode (\texttt{dft/SrSn2As2/gpaw\_bseplus\_elf.py},
+$\bm q_c=(111)/6$) changed the DFT ELF by $\lesssim2\times$ between 0.2 and 1~eV, so the discrepancy is mainly $k$ sampling, not SOC.
+We therefore show three choices for where the DFT ELF starts, $\omega_a=0.3$ (all of it), 0.5 (central) and 1.0~eV
+(conservative), with ELF $=0$ in $[\omega_c,\omega_a)$.
+
+\begin{table}[H]\centering\small
+\caption{Reach (cm$^2$; 1~kg\,yr, 3 events) with the full loss function. ``$k\cdot p$ only'' is the \texttt{s8}/\texttt{s9} grid
+version of the baseline (it differs from Table~\ref{tab:T5reach} by $\le1.3\%$, check V15). $\omega_a$: lowest frequency at which the
+DFT ELF is used. Light-mediator values below 200~keV are unchanged ($<0.1\%$). Data: \texttt{data/calculations/srsn2as2\_full\_elf\_reach.json}
+($\omega_a=0.3$~eV); the 0.5 and 1.0~eV columns recomputed from the same inputs.}\label{tab:T5full}
+\begin{tabular}{lcccc}\toprule
+ & $k\cdot p$ only & $\omega_a=0.3$~eV & 0.5~eV & 1.0~eV\\\midrule
+light, 300~keV & $2.37\times10^{-41}$ & $1.88\times10^{-41}$ & $2.32\times10^{-41}$ & $2.37\times10^{-41}$\\
+light, 1~MeV & $1.69\times10^{-40}$ & $4.45\times10^{-41}$ & $6.61\times10^{-41}$ & $1.03\times10^{-40}$\\
+light, 3~MeV & $7.62\times10^{-40}$ & $3.26\times10^{-41}$ & $3.54\times10^{-41}$ & $4.04\times10^{-41}$\\
+heavy, 300~keV & $2.24\times10^{-36}$ & $1.90\times10^{-37}$ & $8.12\times10^{-37}$ & $2.23\times10^{-36}$\\
+heavy, 1~MeV & $8.25\times10^{-36}$ & $1.81\times10^{-39}$ & $2.11\times10^{-39}$ & $3.31\times10^{-39}$\\
+heavy, 3~MeV & $3.37\times10^{-35}$ & $2.92\times10^{-41}$ & $2.94\times10^{-41}$ & $3.01\times10^{-41}$\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}[nosep]
+\item For $m_\chi\gtrsim1$~MeV the DFT part dominates: heavy@1~MeV improves by $\approx2500$--4600$\times$ and light@1~MeV by
+  1.6--3.8$\times$. Over $\omega_a=0.3$--1~eV the heavy value moves by $1.8\times$: with $\omega_a=0.3$~eV, 98\% of its events have
+  $q>0.5$~\AA$^{-1}$ (where one $k$ point of the $6^3$ grid is small compared with $q$) and 55\% have $\omega>1$~eV. The light value moves
+  by $2.3\times$: 57\% of its events lie at 0.3--1~eV and 66\% at $q<0.5$~\AA$^{-1}$, i.e.\ in the poorly sampled region, so the light
+  1~MeV number is uncertain by about that factor.
+\item At 300~keV ($\omega_{\max}=1.0$~eV) the heavy-mediator result depends entirely on the unreliable 0.3--1~eV window (factor 12).
+  Only a dense-$k$ response (Wannier interpolation with SOC, or EXCEED-DM~\cite{Trickle2023}) can fix it.
+\item At 3~MeV $q$ reaches 7.9~\AA$^{-1}$, beyond the largest computed $|\bm q+\bm G|$ (5.1~\AA$^{-1}$), so those values are
+  conservative.
+\end{itemize}
 
 \subsubsection{Sensitivity scans}
 Figure~\ref{fig:T5sens} varies one input at a time around the baseline, recomputing the full ELF and rates each time (driver
@@ -373,7 +439,10 @@ Sec.~\ref{sec:T3}; zero-point renormalisation $\pm20$~meV is the magnitude found
 (10--20~meV of either sign~\cite{Monserrat2016,Antonius2016}), taken generously. $\kappa_{\rm bg}\pm20\%$ covers the
 $k$-grid convergence of the RPA (Sec.~\ref{sec:T4}), and $v\pm10\%$ the spread of the band fits. Gap shifts are interpolated (log-linear)
 in the $M$ scan; the others are direct recalculations. The sources are combined in quadrature in $\ln\sigmae$, which double counts
-somewhat because gap and ZPR both act on $E_g$.
+somewhat because gap and ZPR both act on $E_g$. The two gap rows together correspond to $\pm25$~meV on $E_g$; the current T3 budget
+(functional $\pm20$, internal $z$ $\pm14$, ZPR $\pm15$~meV, total $\pm30$~meV; Sec.~\ref{sec:T3-budget}) is slightly wider, so the
+30~keV range is if anything an underestimate. The sign of $M$ (band ordering) is not part of this budget; it is bracketed separately
+in Sec.~\ref{sec:T5bracket}. The table covers the $k\cdot p$ reach only.
 
 \begin{table}[H]\centering\small
 \caption{Uncertainty budget: range of (reach / baseline) for each source and combined. Script \texttt{src/analysis/fig\_T5\_reach.py}
@@ -392,6 +461,52 @@ reach range & 1.6$\times10^{-42}$--1.7$\times10^{-40}$ & 3.3--9.4$\times10^{-42}
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\subsubsection{Band-ordering bracket: TB09 (trivial) versus r\texorpdfstring{$^2$}{2}SCAN (inverted)}\label{sec:T5bracket}
+r$^2$SCAN+SOC makes SrSn$_2$As$_2$ inverted and TB09+SOC makes it trivial. The SOC-corrected calibration does not decide between them
+(Sec.~\ref{sec:T3-calib}, \ref{sec:T3-tb09}). We therefore repeat the whole chain with TB09 bands: shifted-grid TB09+SOC points
+$\to$ trivial BHZ fit ($M=12.8$~meV, $A_\parallel=1.18$, $A_z=0.98$~eV\,\AA, $B_\parallel=-17.2$, $B_z=-5.1$~eV\,\AA$^2$; rms 1.5~meV)
+$\to$ the same $\kappa_{\rm bg}$, $\omega_c$, grids and DFT RPA ELF above $\omega_c$ (\texttt{BANDS=tb09} in \texttt{s8}/\texttt{s9}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_tb09_bracket}
+\caption{The band-ordering bracket. (a) Bands along $k_z$ (left) and $k_x$ (right) relative to the VB at $\Gamma$: r$^2$SCAN+SOC
+\texttt{fixed\_density} points (dots; note the valence-band ring at $k_x\approx0.03$~\AA$^{-1}$) and TB09+SOC shifted-grid SCF points
+($\Diamond$) with the trivial BHZ fit (line). (b,c) Reach for 3 events in 1~kg\,yr, full ELF ($k\cdot p$ below $\omega_c=0.3$~eV, DFT RPA
+above; solid) and $k\cdot p$ only (dashed). Data: \texttt{dft/SrSn2As2/runs/tb09/tb09\_lines.json},
+\texttt{data/calculations/srsn2as2\_\{kp,full\_elf\}\_reach\{,\_tb09\}.json}; script \texttt{src/analysis/fig\_T5\_tb09\_bracket.py}.}\label{fig:T5bracket}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Reach (cm$^2$) for the two band orderings. ``Full'' = $k\cdot p$ below $\omega_c$ plus the DFT RPA ELF from $\omega_a=0.3$~eV
+(Sec.~\ref{sec:T5full}); below 200~keV full and $k\cdot p$-only coincide. With $\omega_a=1$~eV the light 1~MeV entries become
+$1.0\times10^{-40}$ / $1.7\times10^{-40}$ (ratio 1.6) and the heavy ones $3.3\times10^{-39}$ for both. $E_{\rm th}$ = minimum direct gap of each
+BHZ model. Absorption: $\kappa$ at $\omega=1.5\,E_{\rm th}$ (\texttt{s8} grid). Data: \texttt{srsn2as2\_\{kp,full\_elf\}\_reach\{,\_tb09\}.json}.}\label{tab:T5bracket}
+\begin{tabular}{lccc}\toprule
+ & r$^2$SCAN (inverted, $E_{\rm th}=45.6$~meV) & TB09 (trivial, $E_{\rm th}=25.5$~meV) & ratio TB09/r$^2$SCAN\\\midrule
+light, 20~keV & $9.7\times10^{-41}$ & $1.8\times10^{-41}$ & 0.18\\
+light, 30~keV & $1.2\times10^{-41}$ & $9.5\times10^{-42}$ & 0.82\\
+light, 100~keV & $5.4\times10^{-42}$ & $1.4\times10^{-41}$ & 2.5\\
+light, 1~MeV (full) & $4.5\times10^{-41}$ & $5.3\times10^{-41}$ & 1.2\\
+heavy, 1~MeV (full) & $1.8\times10^{-39}$ & $1.8\times10^{-39}$ & 1.0\\
+heavy, 1~MeV ($k\cdot p$ only) & $8.3\times10^{-36}$ & $2.7\times10^{-35}$ & 3.2\\
+absorption $\kappa$ & $2.3\times10^{-16}$ & $4.2\times10^{-16}$ & 1.8\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}[nosep]
+\item Below 30~keV TB09 wins: its threshold is lower (25.5 vs 45.6~meV), so the kinematic threshold drops from 13.6 to 7.6~keV and the
+  allowed window opens earlier ($5.5\times$ better at 20~keV).
+\item Around 100~keV the inverted r$^2$SCAN bands win by $2.5\times$. Two differences contribute. The TB09 in-plane velocity is larger
+  ($A_\parallel=1.18$ vs 0.94~eV\,\AA); ($A_z$ is 5\% smaller); with the velocity exponent 2.1 at 100~keV (sensitivity scans) this costs up to $\approx1.6\times$.
+  The rest comes from the valence-band ring of the inverted bands, which piles up joint density of states just above the gap; the trivial
+  bands do not have it.
+\item At $\ge1$~MeV the full-ELF results nearly agree because the DFT RPA part above $\omega_c$ dominates, and it is the r$^2$SCAN one in
+  both columns. A TB09 RPA would be needed to bracket that part as well.
+\item Hence, for $m_\chi\ge30$~keV the open band-ordering question moves the light-mediator reach by at most $2.5\times$ and the
+  absorption reach by $1.8\times$; below 30~keV the trivial (TB09) ordering is better by up to $5.5\times$ at 20~keV and reaches lower
+  masses. At 30~keV this is within the gap/ZPR range of Table~\ref{tab:T5budget}, at 100~keV it is larger than that range
+  (0.60--1.74), and everywhere it is much smaller than the free-carrier requirement below.
+\end{itemize}
 
 \subsection{Validation}\label{sec:T5valid}
 \begin{basic}
@@ -422,7 +537,7 @@ V10 & $\kappa$ scaling exponent $p_\kappa$ & naive 2; Eq.~\eqref{eq:T5pk}: $\app
 V11 & velocity exponent at 1~MeV and absorption & $\sigmae\propto v^{\sim1}$, $\kappa_{\rm abs}\propto v^{1/2}$ (Sec.~\ref{sec:T5scaling}) & 1.26; 0.63 & PASS \\
 V12 & large-mass scaling $\sigmae\propto m_\chi\mu_{\chi e}^2$ & ratios 10.7 (0.3$\to$1~MeV), 5.0 (1$\to$3~MeV) & 7.1, 4.5 (slower because the recoil term frees phase space as $m_\chi$ grows) & PASS (approx.) \\
 V13 & analytic estimates, Eqs.~\eqref{eq:T5est}, abs & light 1~MeV $(0.6$--$0.9)\times10^{-40}$; $\kappa_{\rm abs}$ $(2.8$--$3.4)\times10^{-16}$ & Dirac (KK): $1.1\times10^{-40}$, $3.6\times10^{-16}$ & PASS (order of magnitude) \\
-V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses & PASS \\
+V14 & reproduce stored outputs: \texttt{s7}, \texttt{s8} Dirac, \texttt{s6} layered, \texttt{s4} ZrTe$_5$/ideal & identical & ratio 1.0000 at all masses for \texttt{s4}, \texttt{s6}, \texttt{s7} (all regenerated with the $\omega$ grid ending at $E_c$); \texttt{s8} Dirac 0.98--1.00 (T5 copy keeps the grid to $\omega_c$, \texttt{s8} now stops at $2\Lambda v_{\min}$) & PASS \\
 V15 & reproduce \texttt{s8} $k\cdot p$ headline (NK=50) with the T5 grid (1~meV step to 0.3~eV) & within grid differences & light $\le0.2\%$, heavy $\le1.3\%$, $\kappa_{\rm abs}$ 2.36 vs 2.30$\times10^{-16}$ (3\%) & PASS \\
 \bottomrule
 \end{tabular}}
@@ -434,11 +549,14 @@ a $\kappa_{\rm bg}$ that was defined by removing everything below $\omega_c$, it
 $\approx2.3\omega_c$ and raises $\kappa_{\rm eff}$ by $\approx3$. With the Im part treated identically (V2, V3) the two agree. The
 \texttt{s7}/\texttt{s8} Dirac curves ($\Lambda=0.1$~\AA$^{-1}$, $E_c=0.187$~eV) have a second inconsistency: their Im part stops at 0.187~eV,
 below $\omega_c$. This removes exactly the high-$\omega$ events that dominate at 1~MeV and for the heavy mediator
-(Fig.~\ref{fig:T5spec}), so the \texttt{s8} statement ``$k\cdot p$ is 1.9$\times$ (light) and 4.3$\times$ (heavy) better than Dirac at
+(Fig.~\ref{fig:T5spec}), so the \texttt{s8} statement ``$k\cdot p$ is 1.9$\times$ (light) and 4.4$\times$ (heavy) better than Dirac at
 1~MeV'' is a cutoff artefact. Like-for-like (Dirac (KK) row of Table~\ref{tab:T5reach}) the $k\cdot p$ model is better near threshold
 and somewhat worse at high mass. V7 (heavy) is a model limit: the heavy-mediator rate at 1~MeV comes from $\omega\to\omega_c$, where the
-four-band $k\cdot p$ model ends. Its value needs a full-band ELF up to $\sim$1~eV (EXCEED-DM~\cite{Trickle2023} or a Wannier-based
-response). The light-mediator and absorption results are robust to $\omega_c$.
+four-band $k\cdot p$ model ends. Its value needs the loss function above $\omega_c$. The DFT RPA ELF of Sec.~\ref{sec:T5full} supplies
+it (heavy at 1~MeV: $1.8$--$3.3\times10^{-39}$~cm$^2$, i.e.\ the $k\cdot p$-only value is a very loose bound); a dense-$k$ full-band
+response (EXCEED-DM~\cite{Trickle2023} or Wannier-based) is still needed for the 0.3--1~eV window. Within the $k\cdot p$ model the
+light-mediator and absorption results are robust to $\omega_c$; above $\approx200$~keV the light reach also gains from the DFT ELF
+(Table~\ref{tab:T5full}).
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T5_convergence}
@@ -462,7 +580,7 @@ analytic Dirac formula with log cutoff $E_c=\omega_c$ (orange, V4). Data: \textt
 \subsection{Discussion}
 \subsubsection{Comparison with ZrTe\texorpdfstring{$_5$}{5} and with the earlier layered model}
 \textbf{ZrTe$_5$.} With the same rate code and halo, SrSn$_2$As$_2$ beats ZrTe$_5$ by 16$\times$ (30~keV), 44$\times$ (100~keV), 55$\times$ (1~MeV)
-for a light mediator and $\sim$560$\times$ for a heavy one at 1~MeV. Absorption is 2.7$\times$ better at $1.5E_g$. The reasons follow
+for a light mediator and $\sim$570$\times$ for a heavy one at 1~MeV. Absorption is 2.7$\times$ better at $1.5E_g$. The reasons follow
 Sec.~\ref{sec:T5scaling}. ZrTe$_5$ has a huge, anisotropic $\kappa$ (188/10/91), which enters as $\kappa^{1.2-2}$, and its velocities
 (0.65--1.6$\times10^{-3}c$) are 1.3--3$\times$ larger. Both reduce $\bar\ELF$. Its smaller gap (23.5~meV) only helps below $\sim$25~keV. A
 fully consistent comparison would recompute ZrTe$_5$ with the same $k\cdot p$+KK machinery and an RPA $\kappa_{\rm bg}$; Chen \emph{et al.}\
@@ -483,7 +601,7 @@ $140\times$ (heavy, 1~MeV). Its three inputs moved as follows.
   through $v_z$, and most strongly for the heavy mediator.
 \end{enumerate}
 The ideal Dirac benchmark ($2\Delta=5$~meV, $\kappa=40$) is $10\times$ better at 30~keV (gap). SrSn$_2$As$_2$ matches it at 100~keV and is
-$1.9\times$ (light) and $4.9\times$ (heavy) better at 1~MeV, because of its smaller $\kappa$.
+$1.9\times$ (light) and $5.1\times$ (heavy) better at 1~MeV, because of its smaller $\kappa$.
 
 \subsubsection{Experimental reality: the crystals are p-type metals}
 Every SrSn$_2$As$_2$ crystal grown so far is metallic: Cao \emph{et al.}\ report Sn-poor composition (Sr:Sn:As = 20.45:38.97:40.59) and
@@ -517,6 +635,36 @@ $\epsilon\to\epsilon+[\epsilon_{\rm M}(q,\omega;p,m^*=0.2m_e,\gamma=10~{\rm meV}
 The conclusion does not depend on the details of $m^*$ or $\gamma$. Defect (Sn-vacancy) control by 4 orders of magnitude, to
 $\lesssim10^{17}$~cm$^{-3}$, is a precondition for using SrSn$_2$As$_2$. It is the leading materials risk, ahead of the exact DFT gap.
 
+\textbf{Computed Sn-vacancy formation energy.} We computed the neutral V$_{\rm Sn}$ in a 40-atom $2\times2\times2$ supercell (GPAW PBE, no SOC,
+500~eV, $3^3$ $k$, relaxed to 0.03~eV/\AA; \texttt{dft/SrSn2As2/vacancy\_run.py}), with
+\begin{equation}
+E_f=E[{\rm V_{Sn}}]-E[{\rm host}]+\mu_{\rm Sn},\qquad
+\mu_{\rm Sn}^{\rm rich}=E[\beta\text{-Sn}],\quad \mu_{\rm Sn}^{\rm poor}=E[{\rm SnAs}]-E[\text{grey As}]/2 .\label{eq:T5Ef}
+\end{equation}
+The supercell gives 1.24 (Sn-rich) and 1.08~eV (Sn-poor). Each vacancy releases two holes, i.e.\ $1.8\times10^{21}$~cm$^{-3}$ in this
+cell. Those holes empty host valence states from $E_F$ down to $E_F'$, and that filling energy is counted in $E[{\rm V_{Sn}}]$. In the dilute
+limit the holes sit at $E_F$, so we subtract the band-filling energy
+\begin{equation}
+\Delta E_{\rm bf}=N_{\rm cells}\int_{E_F'}^{E_F}(E_F-\varepsilon)\,g(\varepsilon)\,d\varepsilon,\qquad
+N_{\rm cells}\int_{E_F'}^{E_F}g\,d\varepsilon=2,\label{eq:T5bf}
+\end{equation}
+from the host density of states $g$ (PBE, $16^3$; \texttt{vacancy\_bandfill.py}). This gives $E_F-E_F'=0.61$~eV and $\Delta E_{\rm bf}=0.73$~eV,
+hence a dilute-limit $E_f=0.52$ (Sn-rich) and 0.35~eV (Sn-poor). If the equilibrium vacancy population at the growth temperature $T_g$
+is frozen in, $p=2\,n_{\rm Sn}e^{-E_f/k_BT_g}$ with $n_{\rm Sn}=1.47\times10^{22}$~cm$^{-3}$:
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+ & $T_g=773$~K & 973~K & 1173~K\\\midrule
+Sn-poor ($E_f=0.35$~eV) & $1.4\times10^{20}$ & $4.3\times10^{20}$ & $8.8\times10^{20}$\\
+Sn-rich ($E_f=0.52$~eV) & $1.3\times10^{19}$ & $6.2\times10^{19}$ & $1.8\times10^{20}$\\
+$E_f$ needed for $p\le10^{17}$ & 0.84~eV & 1.06~eV & 1.27~eV\\\bottomrule
+\end{tabular}\end{center}
+The Sn-poor number is close to the $\sim10^{21}$~cm$^{-3}$ holes quoted by Shinozaki \emph{et al.}\ (unverified, see above), and
+the Sn-poor limit matches the Sn-deficient composition measured by Cao \emph{et al.}~\cite{Cao2024}. Even Sn-rich growth stays
+2--3 orders of magnitude above the target. At this level of theory, equilibrium growth alone does not reach a bulk insulator; low-temperature growth,
+post-anneal under Sn pressure or compensating donors would be needed. Caveats: PBE without SOC (the bands then cross near $\Gamma$ and there is no gap, so the hole
+energy is not well defined), neutral defect only, no vibrational entropy, one supercell size, a rigid-band (host DOS) filling
+correction, and incomplete chemical-potential limits (only $\beta$-Sn and SnAs + grey As; Sr-containing competing phases not checked).
+
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T5_free_carriers}
 \caption{Free holes from Sn vacancies. (a) $\bar\ELF(\omega)$ at $|q|=0.011$~\AA$^{-1}$ for the intrinsic $k\cdot p$ model and with a Mermin
@@ -528,19 +676,24 @@ script \texttt{src/analysis/fig\_T5\_free\_carriers.py}.}\label{fig:T5free}
 
 \subsection{Limitations and next steps}
 \begin{enumerate}[nosep]
-\item \textbf{Model window.} The four-band $k\cdot p$ model ends at $\omega_c=0.3$~eV and the ELF above is set to zero. The light-mediator
-  and absorption results are insensitive to this; the heavy mediator ($\times2.6$ over $\omega_c=0.2$--0.4~eV) is not. Next: full-band
-  ELF from Wannier functions or EXCEED-DM~\cite{Trickle2023,GriffinExtended2021} with the SOC protocol of Chen \emph{et al.}~\cite{Chen2022}
-  (dense mini-BZ around $\Gamma$, scissored gap) as the independent cross-check of Table~\ref{tab:T5reach}.
+\item \textbf{Model window.} The four-band $k\cdot p$ model ends at $\omega_c=0.3$~eV. Above it we now use the GPAW r$^2$SCAN RPA ELF
+  (Sec.~\ref{sec:T5full}), but that ELF is computed without SOC on a $6^3$ grid and is unreliable at 0.3--1~eV and small $q$ (5--8$\times$
+  above $k\cdot p$ at $\omega_c$). The heavy reach at 300~keV (factor 12) and the light reach at 1~MeV (factor 2.3) depend on this window.
+  Next: dense-$k$ full-band ELF from Wannier functions (with SOC) or EXCEED-DM~\cite{Trickle2023,GriffinExtended2021} with the SOC protocol
+  of Chen \emph{et al.}~\cite{Chen2022} (dense mini-BZ around $\Gamma$, scissored gap) as the independent cross-check of
+  Tables~\ref{tab:T5reach} and \ref{tab:T5full}.
 \item \textbf{Gap.} The 30~keV reach moves $\times0.13$--15 within the gap/ZPR budget. Next: zero-point renormalisation with the special
   displacement method~\cite{Zacharias2016,Zacharias2020}, the low-temperature lattice, and a hybrid-functional check. HSE/mBJ predict a
-  trivial gap~\cite{Inzani2021,Gibson2015}; with $M<0$ the ring disappears and the near-threshold advantage over Dirac is lost.
+  trivial gap~\cite{Inzani2021,Gibson2015}, and so does TB09+SOC here. The trivial alternative is now computed
+  (Sec.~\ref{sec:T5bracket}): the ring disappears and the reach changes by at most $2.5\times$ for $m_\chi\ge30$~keV (the trivial
+  bands are $5.5\times$ better at 20~keV).
 \item \textbf{$\kappa_{\rm bg}$.} From an $8^3$ RPA (with local fields); the $12^3$ check is pending (Sec.~\ref{sec:T4}). Light reach
   scales as $\kappa^{1.2-1.7}$.
 \item \textbf{Physics not included:} local-field and excitonic effects in $\epsilon_{\rm kp}$, phonons/polaritons, daily modulation (the
   ELF is direction-averaged; the anisotropy $\kappa_z/\kappa_\parallel=0.59$ would give a modulation), detector threshold above the gap,
   backgrounds, and the conduction-band pocket at +79~meV (above the window that dominates the light-mediator rate).
-\item \textbf{Materials.} Defect control to $p\lesssim10^{17}$~cm$^{-3}$ (Sn-rich growth, V$_{\rm Sn}$ formation energies) and a measured gap
+\item \textbf{Materials.} Defect control to $p\lesssim10^{17}$~cm$^{-3}$ (computed dilute-limit $E_f({\rm V_{Sn}})=0.35$--0.52~eV, while
+  0.84--1.27~eV would be needed; see above) and a measured gap
   (optics/ARPES on bulk-insulating samples) are needed before any of the numbers above apply.
 \end{enumerate}
 

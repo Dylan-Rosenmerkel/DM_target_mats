@@ -15,7 +15,8 @@ RUNS = os.path.join(ROOT, 'dft', 'SrSn2As2', 'runs')
 OUT = os.environ.get('DMT_OUT', os.path.join(ROOT, 'data', 'calculations'))
 RHO, WC = 5.78, 0.3
 
-kp = json.load(open(os.path.join(OUT, 'srsn2as2_kp_reach.json')))
+SFX = '' if os.environ.get('BANDS', 'r2scan') == 'r2scan' else '_' + os.environ['BANDS']   # k.p part from s8 with the same BANDS
+kp = json.load(open(os.path.join(OUT, f'srsn2as2_kp_reach{SFX}.json')))
 qm, w, tab = np.array(kp['qmags']), np.array(kp['w']), np.array(kp['elf_table'])
 eth = kp['gap_min']
 opt = DE.optical_elf(*(os.path.join(RUNS, 'kappa', f'eps_r2scan_expt_k8_{d}.csv') for d in 'xz'))
@@ -45,4 +46,4 @@ for name, fn, wtop in (('kp only (w<w_c)', low, WC), ('full: kp + DFT RPA', full
     print(f"{'':22s} heavy:", ' '.join('%.1e' % x for x in out['heavy']))
 json.dump(dict(masses=masses.tolist(), res=res, n_q=len(files), qmin=qmin, dft_qc=dft.qc.tolist(), dft_w=dft.w.tolist(),
                dft_table=dft.table.tolist(), dft_counts=dft.counts.tolist()),
-          open(os.path.join(OUT, 'srsn2as2_full_elf_reach.json'), 'w'))
+          open(os.path.join(OUT, f'srsn2as2_full_elf_reach{SFX}.json'), 'w'))

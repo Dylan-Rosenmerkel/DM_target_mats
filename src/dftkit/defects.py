@@ -27,7 +27,11 @@ def gpaw_calc(txt, kpts, ecut=500, xc='PBE'):
 def energy(atoms, txt, kpts, relax=False, fmax=0.03, ecut=500):
     a = atoms.copy(); a.calc = gpaw_calc(txt, kpts, ecut)
     if relax:
-        BFGS(a, logfile=txt.replace('.txt', '.relax.log'), trajectory=txt.replace('.txt', '.traj')).run(fmax=fmax, steps=60)
+        traj = txt.replace('.txt', '.traj')
+        BFGS(a, logfile=txt.replace('.txt', '.relax.log'), trajectory=traj).run(fmax=fmax, steps=60)
+        from ase.io import read
+        last = read(traj, -1)          # final frame; note the BFGS log prints the force-consistent free energy, not this one
+        return last.get_potential_energy(), last
     return a.get_potential_energy(), a
 
 

@@ -1,0 +1,33 @@
+GaSb    pbe     signed  -138.2  indirect     0.6 meV  direct     0.6 meV (VBM G, CBM G)  expt 812 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+GaSb    r2scan  signed   331.2  indirect   331.2 meV  direct   331.2 meV (VBM G, CBM G)  expt 812 meV
+GaSb    tb09    signed   750.3  indirect   750.3 meV  direct   750.3 meV (VBM 219, CBM 219)  expt 812 meV
+PbTe_lowT pbe     signed  -410.0  indirect   388.1 meV  direct   398.4 meV (VBM L-0.020,-0.020,+0.000, CBM L+0.020,+0.020,+0.020)  expt 190 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+PbTe_lowT r2scan  signed  -230.9  indirect   223.0 meV  direct   223.0 meV (VBM L-0.020,-0.020,-0.020, CBM L-0.020,-0.020,-0.020)  expt 190 meV
+PbTe_lowT tb09    signed   -29.7  indirect    29.7 meV  direct    29.7 meV (VBM 475, CBM 223)  expt 190 meV
+SnTe_lowT pbe     signed  -316.9  indirect   237.9 meV  direct   266.0 meV (VBM L, CBM L-0.020,-0.020,+0.000)  expt 180 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+SnTe_lowT r2scan  signed  -270.9  indirect   223.5 meV  direct   248.2 meV (VBM L, CBM L+0.000,+0.020,+0.020)  expt 180 meV
+SnTe_lowT tb09    signed  -165.2  indirect   165.2 meV  direct   165.2 meV (VBM 223, CBM 223)  expt 180 meV

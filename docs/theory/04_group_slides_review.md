@@ -49,7 +49,7 @@ narrow-gap regime we care about is exactly where PBE is least reliable.
 
 **→ r²SCAN can underestimate a narrow Zintl gap by roughly a factor of 1.5–3.** Combined
 with SrCd₂Sb₂ (0.56 eV calculated vs 0.63 eV measured), this gives two calibration
-points. Both say r²SCAN gaps are lower bounds in this chemistry. The 20–30 meV r²SCAN
+points. Both say r²SCAN gaps are lower bounds in this chemistry. *(Update 2026-10-17: the SrSn₂As₂ r²SCAN plot has no SOC — its gap is not a physical r²SCAN gap; T3.)* The 20–30 meV r²SCAN
 gaps for SrSn₂(As,Sb)₂ in the CCD summary could therefore be 50–100 meV in reality,
 which is consistent with Inzani's HSE06+SOC value of 70 meV for SrSn₂As₂. These two
 regimes give very different DM reach (`03_calculations.md`).

@@ -15,12 +15,14 @@
   $k_{\rm VB}=0.028$~\AA$^{-1}$, driven by $D_\parallel$). This gives an indirect gap of 41.9~meV and roughly doubles the peak $\mathrm{Im}\,\epsilon$ compared with a
   massive Dirac cone with the same $M$ and $A$ (ratio 2.1 for $\hat q\parallel x$, 1.9 for $\hat q\parallel z$ at $q=0.02$~\AA$^{-1}$). The
   minimum-direct-gap ring of the textbook condition $A^2<2MB$ is present, but it is tiny ($k_0=0.0033$~\AA$^{-1}$, $\delta E<1~\mu$eV).
-\item Validation: 30 of 33 checks pass (Table~\ref{tab:T2-validation}). The three FAILs are numerical-accuracy issues in library helpers, not
-  physics errors: (i) a floating-point bug in \texttt{dielectric.kk\_real\_from\_imag}; (ii) 1.4\% quadrature error of \texttt{\_dirac\_I} just
-  above threshold; (iii) 10\% pointwise Kramers--Kronig error on the production energy grid for a line as narrow as $\sigma$. Item (iii) changes the
-  BHZ ELF by only 0.5\%.
+\item Validation: 30 of 33 checks passed when the table was made (Table~\ref{tab:T2-validation}). The three FAILs are numerical-accuracy issues
+  in library helpers, not physics errors: (i) a floating-point bug in \texttt{dielectric.kk\_real\_from\_imag}; (ii) 1.4\% quadrature error of
+  \texttt{\_dirac\_I} just above threshold; (iii) 10\% pointwise Kramers--Kronig error on the production energy grid for a line as narrow as
+  $\sigma$. (i) and (ii) were fixed on 2026-10-17 (index-based exclusion of the singular node; closed-form $\mathrm{Im}\,I$). (iii) remains and
+  changes the BHZ ELF by only 0.5\%.
 \item Main open item: as-grown SrSn$_2$As$_2$ is p-type at about $10^{21}$~cm$^{-3}$. Free holes then screen the response ($\omega_p^*\approx0.59$~eV for $m^*=0.2m_e$),
-  which suppresses the gap-region ELF by about $30\times$. The intrinsic ELF survives only for $p\lesssim10^{18}$~cm$^{-3}$ (Fig.~\ref{fig:T2-carriers}).
+  which suppresses the gap-region ELF by about $30\times$. The intrinsic ELF survives only for $p\lesssim10^{18}$~cm$^{-3}$ (Fig.~\ref{fig:T2-carriers};
+  reach-level analysis and the computed Sn-vacancy formation energy in T5, Sec.~\ref{sec:T5}).
 \end{itemize}
 \end{takeaway}
 
@@ -283,7 +285,9 @@ E_g^{\min}=2R(k_0)=\frac{A}{|B|}\sqrt{4MB-A^2},
 \label{eq:T2-ring}\end{equation}
 otherwise the minimum sits at $\Gamma$ with $E_g=2|M|$. For the demonstration set ($M=0.05$~eV, $B=20$~eV\AA$^2$, $A=0.5$~eV\AA), $k_0=0.0468$~\AA$^{-1}$
 and $E_g^{\min}=48.4$~meV, against $2M=100$~meV at $\Gamma$. For SrSn$_2$As$_2$ in plane, $2MB_\parallel-A_\parallel^2=0.0083$~eV$^2$\AA$^2$ is barely positive:
-$k_0=0.0033$~\AA$^{-1}$ and $E_g^{\min}=45.598$~meV against 45.600~meV at $\Gamma$, which is negligible. Out of plane, $A_z^2>2MB_z$ and there is no ring.
+$k_0=0.0033$~\AA$^{-1}$ and $E_g^{\min}=45.598$~meV against 45.600~meV at $\Gamma$, which is negligible. (These numbers use the four-digit
+parameters of Sec.~\ref{sec:T2-results}, as do all T2 figures; the unrounded fit, $M=0.022791$~eV, gives 0.0079~eV$^2$\AA$^2$,
+$k_0=0.0032$~\AA$^{-1}$ and 45.580 vs 45.582~meV.) Out of plane, $A_z^2>2MB_z$ and there is no ring.
 
 \subsubsection{Valence-band ``Mexican hat'' from particle--hole asymmetry}
 The dispersion that matters for SrSn$_2$As$_2$ is that of the valence band itself. Expanding $E_-=\varepsilon-R$ for small $t$ gives
@@ -297,7 +301,7 @@ $t_{\rm VB}=k_{\rm VB}^2$ that solves $\ud E_-/\ud t=0$, i.e.\ $2DR=2B(Bt-M)+A^2
 \label{eq:T2-hatquad}\end{equation}
 For SrSn$_2$As$_2$ in plane, $D_\parallel+B_\parallel=29.9>A_\parallel^2/2M=19.2$~eV\AA$^2$, so the hat exists. Eq.~\eqref{eq:T2-hatquad} gives $k_{\rm VB}=0.0277$~\AA$^{-1}$
 (numerically 0.0277) with $E_-(k_{\rm VB})=-19.1$~meV. The CB minimum stays at $\Gamma$ ($+22.8$~meV), so the indirect gap is 41.9~meV. The DFT values
-are 39~meV and a VB ring at $k\approx0.03$~\AA$^{-1}$ (HANDOFF), consistent with the model. Along $k_z$, $D_z+B_z=0.29\ll A_z^2/2M$ and there is no hat. The
+are 39~meV and a VB ring at $k\approx0.03$~\AA$^{-1}$ (T3, Sec.~\ref{sec:T3}), consistent with the model. Along $k_z$, $D_z+B_z=0.29\ll A_z^2/2M$ and there is no hat. The
 ring is thus an in-plane circle that piles up joint density of states near the gap (Figs.~\ref{fig:T2-bands},~\ref{fig:T2-jdos}).
 
 \subsubsection{Response function and numerics}\label{sec:T2-bhz-num}
@@ -504,7 +508,7 @@ Mermin $\to$ Lindhard, $\gamma=10^{-4}$ eV: $\max|\Delta\epsilon|/\max|\epsilon|
 Levine--Louie keeps the $f$-sum (gap 5 eV) & 1 & 1.00000 & PASS\\
 \multicolumn{4}{l}{\emph{Dirac models}}\\
 layered static limit, Eq.~\eqref{eq:T2-layerstatic} & 106.664 & 106.651 & PASS\\
-$\mathrm{Im}\,I$: Gauss--Legendre vs Eq.~\eqref{eq:T2-ImI}, $s>1.1\times4\Delta^2$ & $<1\%$ & 1.4\% (0.38\% for $s>2\times$) & \textbf{FAIL}\\
+$\mathrm{Im}\,I$: Gauss--Legendre vs Eq.~\eqref{eq:T2-ImI}, $s>1.1\times4\Delta^2$ & $<1\%$ & 1.4\% (0.38\% for $s>2\times$) & \textbf{FAIL} $\to$ fixed\textsuperscript{b}\\
 \texttt{dirac\_eps} vs \texttt{dirac\_eps\_aniso}, equal $v$, $\kappa$ & identical & $0$ & PASS\\
 renormalization convention vs Ref.~\cite{Geilhufe2020}, Eq.~\eqref{eq:T2-renorm} & note & offset $+2.72$ in $\mathrm{Re}\,\epsilon$ & (note)\\
 \multicolumn{4}{l}{\emph{BHZ $k\cdot p$ response}}\\
@@ -519,7 +523,7 @@ $E_g^{\min}$, Eq.~\eqref{eq:T2-ring}, demo set & 48.412 meV & 48.412 meV & PASS\
 ring $k_0$, SrSn$_2$As$_2$ in plane & 0.00332/\AA & 0.00332/\AA & PASS\\
 $E_g^{\min}$, SrSn$_2$As$_2$ in plane & 45.598 meV & 45.598 meV & PASS\\
 VB-hat radius, Eq.~\eqref{eq:T2-hatquad} & 0.0277/\AA & 0.0277/\AA & PASS\\
-model indirect gap vs DFT (HANDOFF, r$^2$SCAN+SOC) & 39 meV ($\pm5$) & 41.9 meV & PASS\\
+model indirect gap vs DFT (T3, r$^2$SCAN+SOC) & 39 meV ($\pm5$) & 41.9 meV & PASS\\
 \multicolumn{4}{l}{\emph{Kramers--Kronig}}\\
 \texttt{kk\_real}, Gaussian line, static value & exact (Dawson) & $6\times10^{-16}$ & PASS\\
 \texttt{kk\_real} pointwise, production grid $\delta\omega=\sigma/3$ & max rel.\ err $<5\%$ & 10.5\% & \textbf{FAIL}\\
@@ -528,7 +532,7 @@ subtracted KK, gapped Dirac $q=0$, $\omega\le0.3$ eV & $\ll5.6$ (scale) & 0.14 (
 BHZ ELF: 300 vs 1200 energies (KK grid) & $<5\%$ peak, $<1\%$ integral & 0.5\%, 0.02\% & PASS\\
 \texttt{dielectric.kk\_real\_from\_imag}, \texttt{linspace(0,3,6000)} & no spikes & 2 points, error $4.7\times10^8$ & \textbf{FAIL} $\to$ fixed\textsuperscript{a}\\
 \multicolumn{4}{l}{\emph{Unit tests}}\\
-\texttt{python -m pytest -q src/tests} & all pass & 13 passed & PASS\\\bottomrule
+\texttt{python -m pytest -q src/tests} & all pass & 13 passed (15 on 2026-10-18) & PASS\\\bottomrule
 \end{tabular}\end{table}
 
 \paragraph{The three FAILs.}
@@ -540,8 +544,9 @@ BHZ ELF: 300 vs 1200 energies (KK grid) & $<5\%$ peak, $<1\%$ integral & 0.5\%, 
   both terms through broadcasting and is not affected. No production path in \texttt{s7}/\texttt{s8} uses the buggy helper.
 \item \texttt{\_dirac\_I} integrates the step function $\Theta(x(1-x)s-\Delta^2)$ with fixed 200-point Gauss--Legendre quadrature. The relative error of
   $\mathrm{Im}\,I$ is 2\% at $s=1.1\times4\Delta^2$, 0.5\% at $1.5\times$ and 0.1\% at $2\times$, oscillating in sign. It affects only the first $\sim50\%$ above
-  each Dirac threshold, and it averages out in $\omega$-integrated rates. A safer implementation uses the closed form, Eq.~\eqref{eq:T2-ImI}, for the
-  imaginary part and splits the real-part integral at $x_\pm$ (integrable log singularities).
+  each Dirac threshold, and it averages out in $\omega$-integrated rates. \textsuperscript{b}Fixed on 2026-10-17: \texttt{\_dirac\_I} now uses the
+  closed form, Eq.~\eqref{eq:T2-ImI}, for the imaginary part. The real part is still 200-point Gauss--Legendre; splitting it at $x_\pm$
+  (integrable log singularities) would make it exact as well.
 \item \texttt{kk\_real} on the production grid: the trapezoid-with-dropped-node scheme has a pointwise error $\propto\delta\omega/\sigma$ near
   structures as narrow as the broadening. Because the BHZ $\mathrm{Im}\,\epsilon$ is much smoother than a single $\sigma$-wide line, and
   $\mathrm{Re}\,\epsilon$ is dominated by $\kappa_{\rm bg}\approx20$, the effect on the BHZ ELF is 0.5\% at the peak and 0.02\% in the energy integral
@@ -560,11 +565,13 @@ BHZ ELF: 300 vs 1200 energies (KK grid) & $<5\%$ peak, $<1\%$ integral & 0.5\%, 
   This is comparable to $\sigma$ and small against the gap, but it is not zero; it would add a sub-gap line.
 \item \textbf{In-plane isotropy.} The model has full rotational symmetry about $z$. The real crystal ($R\bar3m$) has hexagonal warping
   ($k^3$ terms) that is not included, and the polar-only average of Eq.~\eqref{eq:T2-polar} relies on this isotropy.
-\item \textbf{Background.} $\kappa_{\rm bg}$ is taken frequency-independent for $\omega<\omega_c$. It is a converged-in-progress $8^3$ value (T4).
+\item \textbf{Background.} $\kappa_{\rm bg}$ is taken frequency-independent for $\omega<\omega_c$. It is an $8^3$ value whose $k$-point convergence is
+  not yet established (T4: $4^3\to8^3$ changed $\kappa^{xx}$ by 40\%; the tetrahedron check has not run).
   The reach scales roughly as $\kappa^{1.7}$ (main notes), so its uncertainty dominates the model uncertainty.
 \item \textbf{Free carriers (open item).} As-grown ASn$_2$Pn$_2$ crystals are p-type metals. The project logbook quotes $\sim10^{21}$~cm$^{-3}$ holes from Sn vacancies for
-  SrSn$_2$As$_2$ (associated there with Ref.~\cite{Cao2024}; \emph{this density is not stated explicitly in the text of Ref.~\cite{Cao2024} that we could check}, so treat it as an
-  estimate). For $p=10^{21}$~cm$^{-3}$ and $m^*\approx0.2m_e$,
+  SrSn$_2$As$_2$. The density comes from a thermoelectric study (Shinozaki \emph{et al.}, ChemRxiv 2021, not independently verified); Ref.~\cite{Cao2024}
+  reports the Sn-poor composition and metallic resistivity but, in the text we could check, not this density. Our computed dilute-limit
+  V$_{\rm Sn}$ formation energy (0.35--0.52~eV, PBE; T5) gives $\sim10^{20}$--$10^{21}$~cm$^{-3}$ holes frozen in at growth, consistent with it. For $p=10^{21}$~cm$^{-3}$ and $m^*\approx0.2m_e$,
   \begin{equation}
   \omega_p=\sqrt{\frac{4\pi\alpha p}{m^*}}=2.63~\text{eV},\qquad \omega_p^*=\frac{\omega_p}{\sqrt{\kappa_{xx}}}=0.59~\text{eV},\qquad
   k_F=0.31~\text{\AA}^{-1},\quad E_F=\frac{k_F^2}{2m^*}=1.8~\text{eV}

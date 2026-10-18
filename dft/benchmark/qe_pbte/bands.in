@@ -1,0 +1,20 @@
+&control
+  calculation='bands', prefix='pbte', outdir='./tmp', pseudo_dir='./pseudo'
+/
+&system
+  ibrav=2, celldm(1)=12.2114, nat=2, ntyp=2, ecutwfc=70, noncolin=.true., lspinorb=.true.,
+  nbnd=40
+/
+&electrons
+  conv_thr=1d-9, diago_full_acc=.true.
+/
+ATOMIC_SPECIES
+Pb 207.2 Pb-d_r.upf
+Te 127.6 Te-d_r.upf
+ATOMIC_POSITIONS crystal
+Pb 0.0 0.0 0.0
+Te 0.5 0.5 0.5
+K_POINTS crystal
+2
+0.5 0.5 0.5 1
+0.0 0.0 0.0 1

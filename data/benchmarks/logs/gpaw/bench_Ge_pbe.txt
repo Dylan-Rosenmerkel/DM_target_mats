@@ -1,0 +1,281 @@
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Sun Oct 18 12:27:04 2026
+Arch:   x86_64
+Pid:    6825
+CWD:    /root/work/benchmark
+units:  Angstrom and eV
+cores:  1
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     /root/opt/gpaw-setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=600.0),
+  convergence={'density': 1e-06, 'eigenstates': 1e-09},
+  kpts=MonkhorstPack(size=(8, 8, 8), gamma=True),
+  occupations=Occupations(name='fermi-dirac', width=0.05, fixmagmom=False),
+  xc=XC(name='PBE')
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+                    
+                    
+                    
+                    
+           Ge       
+                    
+       Ge           
+                    
+                    
+                    
+                    
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Ge | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Ge | 1.414500 | 1.414500 | 1.414500 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |        x |        y |        z |  lengths |    angles |
+|----------|----------|----------|----------|----------|-----------|
+|      yes | 0.000000 | 2.829000 | 2.829000 | 4.000810 | 60.000000 |
+|      yes | 2.829000 | 0.000000 | 2.829000 | 4.000810 | 60.000000 |
+|      yes | 2.829000 | 2.829000 | 0.000000 | 4.000810 | 60.000000 |
+
+
+Number of symmetries: 24
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  1 |  σ   |  1, 0, 0,  0, 0, 1,  0, 1, 0 |
+|  2 |  σ   |  1, 0,-1,  0, 1,-1,  0, 0,-1 |
+|  3 |  C3  |  1, 0,-1,  0, 0,-1,  0, 1,-1 |
+|  4 |  C3  |  1,-1, 0,  0,-1, 1,  0,-1, 0 |
+|  5 |  σ   |  1,-1, 0,  0,-1, 0,  0,-1, 1 |
+|  6 |  σ   |  0, 1, 0,  1, 0, 0,  0, 0, 1 |
+|  7 |  C3  |  0, 1, 0,  0, 0, 1,  1, 0, 0 |
+|  8 |  C2  |  0, 1,-1,  1, 0,-1,  0, 0,-1 |
+|  9 |  S4  |  0, 1,-1,  0, 0,-1,  1, 0,-1 |
+| 10 |  C3  |  0, 0, 1,  1, 0, 0,  0, 1, 0 |
+| 11 |  σ   |  0, 0, 1,  0, 1, 0,  1, 0, 0 |
+| 12 |  S4  |  0, 0,-1,  1, 0,-1,  0, 1,-1 |
+| 13 |  C3  |  0, 0,-1,  0, 1,-1,  1, 0,-1 |
+| 14 |  S4  |  0,-1, 1,  1,-1, 0,  0,-1, 0 |
+| 15 |  C2  |  0,-1, 1,  0,-1, 0,  1,-1, 0 |
+| 16 |  C3  |  0,-1, 0,  1,-1, 0,  0,-1, 1 |
+| 17 |  S4  |  0,-1, 0,  0,-1, 1,  1,-1, 0 |
+| 18 |  S4  | -1, 1, 0, -1, 0, 1, -1, 0, 0 |
+| 19 |  C3  | -1, 1, 0, -1, 0, 0, -1, 0, 1 |
+| 20 |  C3  | -1, 0, 1, -1, 1, 0, -1, 0, 0 |
+| 21 |  S4  | -1, 0, 1, -1, 0, 0, -1, 1, 0 |
+| 22 |  σ   | -1, 0, 0, -1, 1, 0, -1, 0, 1 |
+| 23 |  C2  | -1, 0, 0, -1, 0, 1, -1, 1, 0 |
+
+BZ-sampling:
+  Number of BZ points: 512
+  Number of IBZ points: 29
+
+  Monkhorst-Pack size: [8, 8, 8]
+  Monkhorst-Pack shift: [0.0625, 0.0625, 0.0625]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00195312 |
+|   1 | (  0.12500000,   0.12500000,   0.00000000) | 0.01171875 |
+|   2 | (  0.12500000,   0.12500000,   0.12500000) | 0.01562500 |
+|   3 | (  0.25000000,   0.12500000,   0.12500000) | 0.02343750 |
+|   4 | (  0.25000000,   0.25000000,   0.00000000) | 0.01171875 |
+|   5 | (  0.25000000,   0.25000000,   0.12500000) | 0.04687500 |
+|   6 | (  0.25000000,   0.25000000,   0.25000000) | 0.01562500 |
+|   7 | (  0.37500000,   0.25000000,  -0.37500000) | 0.04687500 |
+|   8 | (  0.37500000,   0.25000000,   0.12500000) | 0.04687500 |
+|   9 | (  0.37500000,   0.25000000,   0.25000000) | 0.04687500 |
+| ... |                                            |            |
+|  28 | (  0.50000000,   0.50000000,   0.50000000) | 0.00781250 |
+
+Plane wave coefficients: 1540
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           18
+Projectors:      12
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 12_185_568 bytes (12_185_568 per core)
+  Projectors: 11_508_592 bytes (11_508_592 per core)
+
+Parallelization:
+  kpt:    1
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 28.0
+  Components: 1
+  Grid points: [24 24 24]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [24 24 24]
+
+species:
+  Ge:
+    name:    Germanium
+    id:      5fc925b0e968e87cedbdf2f6b7bc73b0
+    Z:       32.0
+    valence: 14
+    core:    18
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Ge.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.32  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 1.77  # [Å]
+      core: 1.98  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -11.726 |    1.005 |
+    |   4p |  2.000 |      -3.896 |    1.005 |
+    |   3d | 10.000 |     -29.312 |    1.005 |
+    |    s |        |      15.485 |    1.005 |
+    |    p |        |      23.315 |    1.005 |
+    |    d |        |      -2.101 |    1.005 |
+  
+    Using partial waves for Ge as LCAO basis
+
+Reference energy: -114195.277278  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: PBE with 2 nearest neighbor stencil
+
+Initialization done in: 1.943 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 1e-09 eV^2 / valence electron
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 12:27:07 |   -9.040129 | -0.38 |       |
+|iter:   2| 12:27:09 |   -9.036490 | -2.91 | -1.44 |
+|iter:   3| 12:27:10 |   -9.000078 | -2.76 | -1.46 |
+|iter:   4| 12:27:11 |   -9.001255 | -3.32 | -2.03 |
+|iter:   5| 12:27:12 |   -9.001456c| -4.89 | -2.85 |
+|iter:   6| 12:27:14 |   -9.001473c| -6.26 | -3.48 |
+|iter:   7| 12:27:15 |   -9.001473c| -7.62 | -4.16 |
+|iter:   8| 12:27:16 |   -9.001473c| -8.97 | -5.05 |
+|iter:   9| 12:27:17 |   -9.001473c| -9.43c| -6.06c|
+
+Converged in 9 steps
+SCF loop duration: 10.744 s (1.194 s/step)
+Energy contributions relative to reference atoms: (reference = -114195.277278)
+
+Energy contributions:
+  Kinetic:          14.764614
+  Coulomb:         -12.640705
+  Zero:             -0.268077
+  External:          0.000000
+  Xc:              -10.856956
+  Entropy:          -0.000699
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:      -9.001823
+  Extrapolated:     -9.001473
+
+dipole moment: (-19.369056, -19.369056, -19.369056)  # |e|*Ang
+
+
+Fermi level: 5.960
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -18.892 |     2.000 |
+|        ... |               |           |
+|          7 |       -18.645 |     2.000 |
+|          8 |       -18.635 |     2.000 |
+|          9 |       -18.635 |     2.000 |
+|         10 |        -6.857 |     2.000 |
+|         11 |         5.906 |     1.495 |
+|         12 |         5.906 |     1.495 |
+|         13 |         5.906 |     1.495 |
+|         14 |         5.960 |     1.001 |
+|         15 |         8.461 |     0.000 |
+|         16 |         8.461 |     0.000 |
+|         17 |         8.461 |     0.000 |
+
+
+No gap
+No difference between direct/indirect transitions
+# Writing to bench_Ge_pbe.gpw (mode='')
+

@@ -87,7 +87,7 @@ m_χ ∈ {10 keV, 100 keV, 1 MeV} × {light, heavy}; ρ_T = 6 g/cc, g = 2, Λ = 
   |---|---|---|---|---|---|
   | σ̄_e reach (cm²) | 1.0e-42 | 1.9e-42 | 5.9e-42 | 3.5e-41 | 2.5e-40 |
 
-  That is σ ∝ κ^1.7 roughly.
+  That is σ ∝ κ^1.7 roughly. *(Refined 2026-10-17, T5: the exponent depends on mass and mediator, p ≈ 1.2–2 for light-mediator scattering, ≈2 heavy, ≈0.7 absorption.)*
 * Caveat: points with 2Λv_F < E_g are artifacts of the linear-cutoff model (no states)
   and appear as gaps in the curves.
 
@@ -99,24 +99,24 @@ m_χ ∈ {10 keV, 100 keV, 1 MeV} × {light, heavy}; ρ_T = 6 g/cc, g = 2, Λ = 
 > DFT row is still 4–30× better than ZrTe₅. The Dirac model ignores the inverted ring (a Mexican-hat valence band,
 > whose near-1D density of states should *raise* the response just above the gap): next step is a BHZ/k·p ELF.
 
-σ̄_e reach in cm² for 1 kg-yr and 3 events. "light" is the ultralight dark-photon
-mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach just above the gap.
+σ̄_e reach in cm² for 1 kg-yr and 3 events (model rows recomputed 2026-10-17 with the ω grid ending exactly at the model cutoff E_c; previously 1.2 E_c biased the rate high by up to ~6%, 11% at one point). "light" is the ultralight dark-photon
+mediator, "heavy" is F_DM = 1, and κ_abs is the absorption reach at m_A′ = 1.5 E_g.
 
 | Material (model) | light 30 keV | light 100 keV | light 1 MeV | heavy 1 MeV | κ_abs |
 |---|---|---|---|---|---|
-| Ideal Dirac (2Δ = 5 meV, v = 4e-4, κ = 40) | 1.1e-42 | 5.9e-42 | 3.1e-40 | 4e-35 | 6e-16 |
-| BNQ-TTF (2Δ = 10 meV*) | 2.3e-43 | 1.5e-42 | 1.6e-40 | 1.6e-34 | 2e-16 |
+| Ideal Dirac (2Δ = 5 meV, v = 4e-4, κ = 40) | 1.1e-42 | 5.9e-42 | 3.2e-40 | 4.3e-35 | 6e-16 |
+| BNQ-TTF (2Δ = 10 meV*) | 2.3e-43 | 1.5e-42 | 1.7e-40 | 1.8e-34 | 2e-16 |
 | **SrSn₂As₂ layered, 25 meV*, κ = 25*** | 1.9e-42 | 2.1e-42 | 3.5e-41 | 5.9e-38 | 5e-16 |
 | SrSn₂As₂ layered, 25 meV*, κ = 10* | 1.2e-42 | 1.1e-42 | 1.2e-41 | 1.4e-38 | 4e-16 |
-| **SrSn₂As₂ DFT (r²SCAN+SOC, expt. structure): 3D Dirac, 2Δ = 45 meV, v = (4.6, 4.6, 5.2)e-4, κ_bg = (19.6, 19.6, 11.5)** | 5.3e-41 | 1.2e-41 | 3.1e-40 | 3.8e-35 | 4e-16 |
-| SrSn₂As₂ DFT parameters, gap 30 meV (JHU) | 9.9e-42 | 7.9e-42 | 2.5e-40 | 3.1e-35 | 4e-16 |
+| **SrSn₂As₂ DFT (r²SCAN+SOC, expt. structure): 3D Dirac, 2Δ = 45 meV, v = (4.6, 4.6, 5.2)e-4, κ_bg = (19.6, 19.6, 11.5)** | 5.3e-41 | 1.2e-41 | 3.2e-40 | 3.9e-35 | 4e-16 |
+| SrSn₂As₂ DFT parameters, gap 30 meV (JHU) | 9.9e-42 | 7.9e-42 | 2.5e-40 | 3.2e-35 | 4e-16 |
 | **SrSn₂As₂ layered, 70 meV (HSE06), κ = 25*** | 3.9e-40 | 7.9e-42 | 5.1e-41 | 7.4e-38 | 3e-16 |
 | BaSn₂As₂ layered, 112 meV, κ = 25* | — | 3.0e-41 | 7.8e-41 | 1.0e-37 | 3e-16 |
 | SrSn₂P₂ layered, 198 meV, κ = 20* | — | 4.4e-40 | 7.8e-41 | 6.0e-38 | 2e-16 |
-| Na₃Bi-like, 20 meV*, κ = 15* | 1.4e-41 | 2.4e-41 | 1.3e-39 | — | 3e-16 |
-| ZrTe₅ (exp. v_F, gap; κ from DFPT) | 1.9e-40 | 2.4e-40 | 9.3e-39 | — | 6e-16 |
-| Yb₃PbO | 5.9e-40 | 2.4e-40 | 8.9e-40 | — | 1e-15 |
-| Pb₁₋ₓSnₓTe, 30 meV*, κ = 33 | 2.1e-38 | 2.8e-39 | 1.6e-38 | — | 8e-16 |
+| Na₃Bi-like, 20 meV*, κ = 15* | 1.4e-41 | 2.4e-41 | 1.3e-39 | 1.6e-33 | 3e-16 |
+| ZrTe₅ (exp. v_F, gap; κ from DFPT) | 1.9e-40 | 2.4e-40 | 9.3e-39 | 4.8e-33 | 6e-16 |
+| Yb₃PbO | 5.9e-40 | 2.4e-40 | 8.9e-40 | 3.7e-37 | 1e-15 |
+| Pb₁₋ₓSnₓTe, 30 meV*, κ = 33 | 2.1e-38 | 2.8e-39 | 1.7e-38 | 9.1e-34 | 8e-16 |
 | HgCdTe (100 meV), InSb (235 meV) | forbidden | forbidden | forbidden | forbidden | 7–8e-16 |
 
 Starred inputs (*) are assumptions: κ, Λ and ρ for SrSn₂As₂ (5.8 g/cc estimated from
@@ -124,7 +124,7 @@ the hexagonal cell, d = 9 Å, E_c = 0.3 eV, g = 2); the gap for BNQ-TTF and the 
 
 **Reading of the table**
 1. With these assumptions, the layered tin pnictides are **within a factor of a few of
-   the idealized Dirac benchmark and about 100× better than ZrTe₅**. Their advantages:
+   the idealized Dirac benchmark and about 100× better than ZrTe₅** *(layered-model assumption v_z → 0; with DFT parameters SrSn₂As₂ is 4–30× better than ZrTe₅, see the DFT row and T5)*. Their advantages:
    v_F near optimum, quasi-2D kinematics, and an assumed modest κ.
 2. **The 25 vs 70 meV gap question (r²SCAN vs HSE) matters most below about 50 keV.**
    At 30 keV the reach differs by 200×. Above 100 keV the two agree within ×4.

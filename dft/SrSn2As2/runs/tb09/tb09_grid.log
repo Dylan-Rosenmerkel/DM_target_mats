@@ -1,0 +1,4 @@
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+TB09 grid gap 26.1 meV
+TB09GRID 0

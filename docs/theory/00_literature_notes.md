@@ -24,7 +24,7 @@ to the original papers.
 * Materials: the screening used targeted substitutions plus r²SCAN. It was benchmarked on
   Eu₅In₂Sb₆ (the SPLENDOR target) and on Sr pnictides with measured gaps. The focus is on
   spin-orbit-gapped *AM₂Pn₂* compounds (Inzani 2021):
-  * SrSn₂Sb₂ and SrSn₂As₂: r²SCAN gaps of about 20–30 meV.
+  * SrSn₂Sb₂ and SrSn₂As₂: r²SCAN gaps of about 20–30 meV. *(Update 2026-10-17: the SrSn₂As₂ plot behind this has no SOC; its 21 meV is a k-path artefact at a band crossing. See T3.)*
   * SrCd₂Sb₂: 0.56 eV calculated vs 0.63 eV measured. Crystals were grown (McQueen group);
     the structure is P-3m1, as mm hexagonal platelets with strong (00l) texture.
 
@@ -139,7 +139,7 @@ scattering, anisotropy gives a discovery handle. Small κ helps scattering, thro
   * Experimental verification is always needed.
 
 **→ Takeaway:** this is the family the JHU team chose. Note the large spread in
-predicted gaps: r²SCAN gives 20–30 meV, HSE gives 70–200 meV. A *measured* gap
+predicted gaps: r²SCAN gives 20–30 meV (JHU, no SOC — see §F update), HSE gives 70–200 meV. A *measured* gap
 (optics or ARPES on the grown crystals) is the crucial next datum. Doing the DFT
 correctly near a band inversion means checking a ladder of functionals
 (PBE → r²SCAN → HSE with tuned α → G₀W₀ on top of HSE) and comparing against measured
@@ -399,7 +399,7 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
 * **Vidal, Zhang, Yu, Luo & Zunger, PRB 84, 041109 (2011), arXiv:1101.3734**: semilocal DFT gives false-positive TI
   assignments, and hybrids can give false negatives.
 * **Pattern:** semilocal functionals give inverted bands; mBJ and HSE give trivial ones. Our r²SCAN+SOC is barely inverted
-  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV could not be found in any public source.**
+  (M = 0.023 eV), i.e. in between. The **JHU r²SCAN value of 20–30 meV** comes from the CCD-summary band plot (`docs/ccd_discovery_summary-2`), which **has no SOC** (T3); our r²SCAN+SOC at the experimental structure gives 39 ± 30 meV.
 
 ### F3. Efficient-but-accurate methods
 
@@ -442,6 +442,19 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
 * **→ Pipeline decision:** our `kp_response` + `rates` path is DarkELF-like (ELF-based, screening included) but anisotropic and
   inversion-aware, and costs minutes. Use EXCEED-DM (Chen et al. protocol) as the full-wavefunction cross-check for the final
   candidates, especially for ω ≳ 1 eV where the k·p model does not apply.
+
+
+### F5. Method leads from a quick search (2026-10-17; verify before relying on numbers)
+* **Dielectric-dependent hybrid on r²SCAN ("DD-r²SCANh").** Reported ~7% mean gap error (vs 27% for the PBE-based DD hybrid), good
+  on narrow-gap Ge and InAs where PBE gives a metal (press summary only; paper not yet read). Attractive for us: α = 1/ε∞ ≈ 1/20
+  for SrSn₂As₂ → very little exact exchange, so close to r²SCAN cost; and our calibration shows plain r²SCAN fails on InAs/PbTe ordering.
+* **TB-mBJ** recommended for gaps in a 59-material benchmark (SCM/BAND), HSE06 similar at higher cost; SOC sizable for Cu and heavier.
+  In a 298-material 2D benchmark (arXiv:2105.12167) GLLB-SC and mTASK were closest to G0W0, mBJ close behind (≈ HSE06).
+* **1T′-WTe₂:** only HSE06+SOC opened the gap; the meta-GGA MVS was proposed as a cheap alternative (arXiv:2406.12124).
+* **ML gap corrections** (learned corrections of semilocal gaps, ML exchange functionals at near-semilocal cost; arXiv:2104.14351,
+  2303.00682, 2403.17002): promising for screening, none validated for SOC-driven meV gaps.
+* **→ Next for the calibration set:** add TB09 (queued), then DD-hybrid/HSE06 at key k only (ACE, coarse q) on the cheapest
+  materials, and compare against the measured gaps before applying anything to SrSn₂As₂.
 
 ## Cross-cutting lessons
 

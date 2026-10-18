@@ -13,14 +13,16 @@
   $R=\kappa^2(\rho_\chi/\rho_T)\,\ELF(0,m)$, Eq.~\eqref{eq:T1-abs}. ALP absorption uses Eq.~\eqref{eq:T1-alp}.
 \item Halo (SHM, $v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s, $\rho_\chi=0.3$~GeV/cm$^3$):
   $N_{\rm esc}=0.99336$, $v_{\max}=776$~km/s, $\eta(0)=3.7382\times10^{-3}$~s/km and $\langle v\rangle=329.5$~km/s.
-\item \textbf{Validation (Table~\ref{tab:T1-valid}): 19 of 21 checks pass.} The closed-form $\eta$ agrees with direct
+\item \textbf{Validation (Table~\ref{tab:T1-valid}): 20 of 21 checks pass} (19 before the 2026-10-17 grid fix). The closed-form $\eta$ agrees with direct
   quadrature to $<5\times10^{-10}$. The full rate pipeline reproduces three analytic free-electron results (heavy,
   light and EDM form factors) to $\le3\times10^{-4}$. Units agree with an independent CGS evaluation to $3\times10^{-10}$.
-\item \textbf{Two FAILs, both from the numerical grids, not the physics.} When a model ELF has a hard cutoff inside the
-  $\omega$ grid, the trapezoid rule converges only linearly. With the grids used for the published Dirac tables
-  ($160\times120$), the rate is then too high by up to 5.9\% (1~MeV, heavy mediator). With the library's default
-  grids it is too high by up to 2.9\%. Ending the $\omega$ grid at the cutoff restores second-order convergence and
-  $\le0.14\%$ error at the same cost (Sec.~\ref{sec:T1-conv}).
+\item \textbf{Grid errors, not physics.} When a model ELF has a hard cutoff inside the $\omega$ grid, the trapezoid rule
+  converges only linearly. With the grids originally used for the published Dirac tables ($160\times120$, $\omega$ to
+  $1.2E_c$), the rate was too high by up to 5.9\% (1~MeV, heavy mediator). Ending the $\omega$ grid at the cutoff restores
+  second-order convergence and $\le0.14\%$ error at the same cost (Sec.~\ref{sec:T1-conv}). \emph{Fixed 2026-10-17:}
+  \texttt{s4}, \texttt{s7} and \texttt{t5\_scans} now end the $\omega$ grid at $E_c$ and the stored tables were recomputed
+  (changes $\le6.5\%$, one point 11\%). The remaining FAIL is the library's default grid (too high by up to 2.9\%), which is
+  unchanged; callers with model ELFs must pass an aligned grid.
 \end{itemize}
 \end{takeaway}
 
@@ -64,7 +66,7 @@ $v_0$ & SHM most-probable (circular) speed & 220~km/s $=7.3384\times10^{-4}$ & \
 $v_E$ & Earth speed in Galactic frame (annual mean) & 232~km/s $=7.7387\times10^{-4}$ & \texttt{vE} [25]\\
 $v_{\rm esc}$ & Galactic escape speed & 544~km/s $=1.8146\times10^{-3}$ & \texttt{vesc} [26]\\
 $v_{\max}=v_E+v_{\rm esc}$ & largest DM speed in the lab & 776~km/s $=2.5885\times10^{-3}$ & \texttt{halo.vmax}\\
-1 cm, 1 s & length, time & $5.0677\times10^{4}$~eV$^{-1}$, $1.5193\times10^{15}$~eV$^{-1}$ & \texttt{cm}, \texttt{s} [10--11]\\
+1 cm, 1 s & length, time & $5.0677\times10^{4}$~eV$^{-1}$, $1.5193\times10^{15}$~eV$^{-1}$ & \texttt{cm}, \texttt{s} [12--13]\\
 1 g, 1 yr & mass, Julian year ($3.15576\times10^7$~s) & $5.6096\times10^{32}$~eV, $4.7944\times10^{22}$~eV$^{-1}$ & \texttt{gram}, \texttt{year} [14--15]\\
 $N_{\rm ev}$, $\mathcal E$ & reach: events, exposure (background-free) & 3 events, 1~kg\,yr & \texttt{rates.reach\_*}\\\bottomrule
 \end{tabular}
@@ -359,8 +361,9 @@ background $B$ would replace 3 by the appropriate Poisson upper limit. All reach
 ($v_F=4\times10^{-4}$, $2\Delta=5$~meV, $\kappa_b=40$, $g=2$, $\Lambda=200$~eV, $\rho_T=3.33$~g/cm$^3$).
 (a)~$\sigmae$ reach (cm$^2$) versus $m_\chi$ (keV). Lines: this report, isotropic \texttt{dirac\_eps}, aligned
 $300\times300$ grids (Sec.~\ref{sec:T1-conv}). Markers: \texttt{data/calculations/candidates.json} from
-\texttt{s4\_candidates.py} (anisotropic code, 26 directions, $160\times120$ grids); these are the numbers in
-Sec.~\TOneMain{sec:modelcalc}{Model calculations}. (b)~Kinetic-mixing reach $\kappa$ versus $m_{A'}$ (meV), Eq.~\eqref{eq:T1-abs}.
+\texttt{s4\_candidates.py} (anisotropic code, 26 directions, $160\times120$ grids), recomputed after the 2026-10-17 grid fix
+($\omega$ grid ending at $E_c$; before the fix up to 6\% optimistic at $\ge100$~keV); they agree with the lines to $\le0.14\%$
+(check 18) and are the numbers in Sec.~\TOneMain{sec:modelcalc}{Model calculations}. (b)~Kinetic-mixing reach $\kappa$ versus $m_{A'}$ (meV), Eq.~\eqref{eq:T1-abs}.
 (c)~ALP coupling reach $g_{aee}$ versus $m_a$ (meV), Eq.~\eqref{eq:T1-alp}. Dotted lines: $2\Delta$ and the model cutoff
 $E_c$. Script: \texttt{src/analysis/fig\_T1\_spectra.py}.}\label{fig:T1-reach}
 \end{figure}
@@ -420,7 +423,9 @@ Table~\ref{tab:T1-conv} summarise the results.
 \end{itemize}
 The library default grid ($300\times400$, $\omega$ up to $\omega_{\max}$) contains the same step and is off by up to
 2.9\%. DFT ELFs have no hard cutoff, so this concerns model ELFs only. The fix is to end the $\omega$ grid at the
-cutoff, or to put a node on it. We recommend that change; this report does not modify the library.
+cutoff, or to put a node on it. Since 2026-10-17 the reach scripts \texttt{s4\_candidates.py}, \texttt{s7\_srsn2as2\_dft\_reach.py}
+and \texttt{t5\_scans.py} do this (\texttt{s6\_layered.py} and \texttt{s8}/\texttt{s9} already ended at their cutoffs). The library
+default and \texttt{s3\_dirac\_scan.py} (grid to $\omega_{\max}$) are unchanged.
 
 \begin{figure}[h]\centering
 \includegraphics[width=\linewidth]{T1_convergence}
@@ -438,13 +443,13 @@ ending at $E_c$ (second order). Reference: aligned $1281\times1281$ grid. At 30~
 events/(kg\,yr) for $\sigmae=1$~cm$^2$; the reach uses Eq.~\eqref{eq:T1-reach}. The error columns give $R_{\rm grid}/R_{\rm ref}-1$.}\label{tab:T1-conv}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{llccccc}\toprule
-$m_\chi$ & med. & $R_{\rm ref}$ & reach [cm$^2$] & production $160{\times}120$ & aligned $160{\times}120$ & library default\\\midrule
-30 keV & light & $2.692\times10^{42}$ & $1.114\times10^{-42}$ & $-0.008\%$ & $-0.008\%$ & $-0.006\%$\\
-30 keV & heavy & $4.169\times10^{34}$ & $7.196\times10^{-35}$ & $-0.009\%$ & $-0.009\%$ & $-0.007\%$\\
+$m_\chi$ & med. & $R_{\rm ref}$ & reach [cm$^2$] & old production $160{\times}120$ & aligned $160{\times}120$ & library default\\\midrule
+30 keV & light & $2.692\times10^{42}$ & $1.114\times10^{-42}$ & $-0.006\%$ & $-0.006\%$ & $-0.006\%$\\
+30 keV & heavy & $4.169\times10^{34}$ & $7.196\times10^{-35}$ & $-0.010\%$ & $-0.010\%$ & $-0.006\%$\\
 100 keV & light & $5.052\times10^{41}$ & $5.938\times10^{-42}$ & $+0.18\%$ & $+0.04\%$ & $-0.01\%$\\
 100 keV & heavy & $5.960\times10^{35}$ & $5.034\times10^{-36}$ & $+1.38\%$ & $-0.02\%$ & $-0.30\%$\\
-1 MeV & light & $9.408\times10^{39}$ & $3.189\times10^{-40}$ & $+1.59\%$ & $+0.05\%$ & $+0.64\%$\\
-1 MeV & heavy & $6.985\times10^{34}$ & $4.295\times10^{-35}$ & $+5.86\%$ & $+0.14\%$ & $+2.93\%$\\\bottomrule
+1 MeV & light & $9.408\times10^{39}$ & $3.189\times10^{-40}$ & $+1.58\%$ & $+0.05\%$ & $+0.64\%$\\
+1 MeV & heavy & $6.984\times10^{34}$ & $4.295\times10^{-35}$ & $+5.86\%$ & $+0.14\%$ & $+2.93\%$\\\bottomrule
 \end{tabular}}
 \end{table}
 
@@ -483,11 +488,11 @@ reference and its source.\par}
 14 & ALP/dark-photon prefactor ratio at $m_a=50$ meV & $3m_a^2/(4m_e^2e^2)$, Eq.~(C5) of~\cite{Hochberg2018} & identical ($7.830\times10^{-14}$) & PASS\\
 15 & scattering prefactor vs literature & DarkELF Eq.~(7)~\cite{KnapenDarkELF2022} after Eq.~\eqref{eq:T1-angle} & identical, $1/(8\pi^2\alpha)$ (analytic) & PASS\\
 16 & absorption formula vs literature & Hochberg (4.5)~\cite{Hochberg2018}, DarkELF (35) & identical (analytic, Eq.~\ref{eq:T1-keff}) & PASS\\
-17 & ideal-Dirac reach regression: light 30 keV, 100 keV, 1 MeV; heavy 1 MeV [cm$^2$]; $\kappa$ at 10 meV & 1.1e-42, 5.9e-42, 3.1e-40, 4e-35; 6e-16 (\texttt{docs/theory/ 03\_calculations.md}) & 1.114e-42, 5.928e-42, 3.139e-40, 4.057e-35; 5.97e-16 (iso.\ vs aniso.\ code agree to $\le1.2\times10^{-4}$) & PASS\\
-18 & grid accuracy of published Dirac tables ($160\times120$) & $<1\%$ vs converged (Table~\ref{tab:T1-conv}) & up to $+5.9\%$ (1 MeV H); $+1.6\%$ (1 MeV L); $+1.4\%$ (100 keV H) & FAIL\\
+17 & ideal-Dirac reach regression: light 30 keV, 100 keV, 1 MeV; heavy 1 MeV [cm$^2$]; $\kappa$ at 10 meV & 1.1e-42, 5.9e-42, 3.1e-40, 4e-35; 6e-16 (\texttt{docs/theory/ 03\_calculations.md}, old grid) & 1.114e-42, 5.928e-42, 3.139e-40, 4.058e-35; 5.97e-16 (iso.\ code, old grid; it agreed with the aniso.\ code on the same grid to $\le1.2\times10^{-4}$. Against the recomputed \texttt{candidates.json}: $0.000$, $-0.14$, $-1.5$, $-5.4\%$, i.e.\ the grid error of check 18) & PASS\\
+18 & grid accuracy of published Dirac tables ($160\times120$) & $<1\%$ vs converged (Table~\ref{tab:T1-conv}) & old grid: up to $+5.9\%$ (1 MeV H), FAIL. Since 2026-10-17 (aligned): 5.936e-42, 3.187e-40, 4.289e-35, i.e.\ $\le0.14\%$ & PASS (fixed)\\
 19 & grid accuracy of library defaults ($300\times400$) & $<1\%$ & $+2.9\%$ (1 MeV H); others $\le0.64\%$ & FAIL\\
 20 & aligned $160\times120$ grid & $<1\%$ & $\le0.14\%$ & PASS\\
-21 & unit tests \texttt{python -m pytest -q src/tests} & all pass & 13 passed & PASS\\
+21 & unit tests \texttt{python -m pytest -q src/tests} & all pass & 17 passed (2026-10-18) & PASS\\
 -- & reach vs Hochberg~\emph{et al.}~2018 Fig.~4 (same Dirac parameters) & values only plotted, not tabulated; different $v_{\rm esc}$ and $\rho_T$ & not verifiable numerically & n/a\\\bottomrule
 \end{tabular}
 \end{table}
@@ -502,9 +507,9 @@ reference and its source.\par}
   Fig.~\ref{fig:T1-valid}(b).
 \item Checks 12--13 confirm the eV$\leftrightarrow$CGS conversion constants without using natural units at all.
 \item Check 17 shows that the numbers quoted in Sec.~\TOneMain{sec:modelcalc}{Model calculations} are reproduced by an independent
-  (isotropic) code path. Check 18 shows that those numbers carry a grid error of up to 6\%. This is below the
-  significant figures quoted (``$4\times10^{-35}$'' vs converged $4.30\times10^{-35}$) and far below the model
-  uncertainties, but it fails our 1\% criterion. A strict literature comparison was not possible: Hochberg~\emph{et
+  (isotropic) code path on the same grid. Check 18 showed that those numbers carried a grid error of up to 6\% (``$4\times10^{-35}$'' vs
+  converged $4.30\times10^{-35}$), below the model uncertainties but above our 1\% criterion. The tables have since been
+  recomputed on aligned grids and now agree with the converged values to $\le0.14\%$. A strict literature comparison was not possible: Hochberg~\emph{et
   al.}~2018 give their benchmark reach only as a plot (their Fig.~4). They also use $v_{\rm esc}=550$~km/s, and the
   target density behind their $n_e=5\times10^{24}$/kg is not stated in a form we can verify. The $\rho_T=3.33$~g/cm$^3$
   used in \texttt{s4\_candidates.py} for this benchmark has no documented source. $R\propto1/\rho_T$, so the reach
@@ -543,7 +548,8 @@ open triangles, dotted). Dotted horizontal line: 1\%. Script: \texttt{src/analys
   of 4/3. Other halo parameters or non-Maxwellian components enter only through $\eta$, which is easy to swap
   (\texttt{eta\_fn} argument).
 \item \textbf{Grid choice for model ELFs with hard cutoffs.} See Sec.~\ref{sec:T1-conv}: use an $\omega$ grid that ends
-  at the cutoff. Until the library is changed, model-ELF rates at $m_\chi\ge100$~keV carry errors of up to 6\%.
+  at the cutoff. The reach scripts do so since 2026-10-17; the library default does not, so a model-ELF rate computed with the
+  default grid at $m_\chi\ge100$~keV can be up to 3\% too high.
 \end{enumerate}
 
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}

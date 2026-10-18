@@ -1,0 +1,210 @@
+
+     Program PWSCF v.7.3.1 starts on 18Oct2026 at  6:46:37 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     4 processors
+
+     MPI processes distributed on     1 nodes
+     11633 MiB available memory on the printing compute node when the environment starts
+
+     Reading input from bands.in
+
+     Current dimensions of program PWSCF are:
+     Max number of different atomic species (ntypx) = 10
+     Max number of k-points (npk) =  40000
+     Max angular momentum in pseudopotentials (lmaxx) =  4
+
+     Atomic positions and unit cell read from directory:
+     ./tmp/x.save/
+
+     Message from routine setup:
+     using ibrav=0 with symmetry is DISCOURAGED, use correct ibrav instead
+
+     R & G space division:  proc/nbgrp/npool/nimage =       4
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+
+     Parallelization info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Min         905     905    227                23136    23136    2900
+     Max         906     906    228                23137    23137    2901
+     Sum        3621    3621    909                92545    92545   11601
+
+     Using Slab Decomposition
+
+
+
+     bravais-lattice index     =            0
+     lattice parameter (alat)  =      18.5958  a.u.
+     unit-cell volume          =     957.5208 (a.u.)^3
+     number of atoms/cell      =            5
+     number of atomic types    =            2
+     number of electrons       =        78.00
+     number of Kohn-Sham states=           94
+     kinetic-energy cutoff     =      80.0000  Ry
+     charge density cutoff     =     320.0000  Ry
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Non magnetic calculation with spin-orbit
+
+
+     celldm(1)=  18.595795  celldm(2)=   0.000000  celldm(3)=   0.000000
+     celldm(4)=   0.000000  celldm(5)=   0.000000  celldm(6)=   0.000000
+
+     crystal axes: (cart. coord. in units of alat)
+               a(1) = (   0.210508   0.121537   0.970008 )  
+               a(2) = (  -0.210508   0.121537   0.970008 )  
+               a(3) = (  -0.000000  -0.243074   0.970008 )  
+
+     reciprocal axes: (cart. coord. in units 2 pi/alat)
+               b(1) = (  2.375204  1.371325  0.343640 )  
+               b(2) = ( -2.375204  1.371325  0.343640 )  
+               b(3) = (  0.000000 -2.742650  0.343640 )  
+
+
+     PseudoPot. # 1 for Bi read from file:
+     ../pseudo/Bi-d_r.upf
+     MD5 check sum: 260977096fd1df4b879f04c556a28fcb
+     Pseudo is Norm-conserving + core correction, Zval = 15.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1562 points, 10 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   1
+                l(6) =   1
+                l(7) =   2
+                l(8) =   2
+                l(9) =   2
+               l(10) =   2
+
+     PseudoPot. # 2 for Se read from file:
+     ../pseudo/Se-d_r.upf
+     MD5 check sum: cb2cefba1335ec1a0ef320de5a6fd81a
+     Pseudo is Norm-conserving + core correction, Zval = 16.0
+     Generated using ONCVPSP code by D. R. Hamann
+     Using radial grid of 1214 points, 10 beta functions with: 
+                l(1) =   0
+                l(2) =   0
+                l(3) =   1
+                l(4) =   1
+                l(5) =   1
+                l(6) =   1
+                l(7) =   2
+                l(8) =   2
+                l(9) =   2
+               l(10) =   2
+
+     atomic species   valence    mass     pseudopotential
+     Bi               15.00     1.00000     Bi( 1.00)
+     Se               16.00     1.00000     Se( 1.00)
+
+     12 Sym. Ops., with inversion, found
+
+
+
+   Cartesian axes
+
+     site n.     atom                  positions (alat units)
+         1        Bi     tau(   1) = (   0.0000000  -0.0000000   1.1663373  )
+         2        Bi     tau(   2) = (   0.0000000  -0.0000000   1.7436860  )
+         3        Se     tau(   3) = (   0.0000000   0.0000000   0.0000000  )
+         4        Se     tau(   4) = (   0.0000000  -0.0000000   0.6160519  )
+         5        Se     tau(   5) = (   0.0000000  -0.0000000   2.2939714  )
+
+     number of k points=     1  Gaussian smearing, width (Ry)=  0.0020
+                       cart. coord. in units 2pi/alat
+        k(    1) = (   0.0000000   0.0000000   0.0000000), wk =   1.0000000
+
+     Dense  grid:    92545 G-vectors     FFT dimensions: ( 108, 108, 108)
+
+     Estimated max dynamical RAM per process >     114.16 MB
+
+     Estimated total dynamical RAM >     456.66 MB
+
+     The potential is recalculated from file :
+     ./tmp/x.save/charge-density
+
+     Starting wfcs are   90 randomized atomic wfcs +    4 random wfcs
+
+     Band Structure Calculation
+     Davidson diagonalization with overlap
+     c_bands:  2 eigenvalues not converged
+
+     ethr =  1.28E-12,  avg # of iterations =120.0
+
+     total cpu time spent up to now is       38.0 secs
+
+     End of band structure calculation
+
+          k = 0.0000 0.0000 0.0000 ( 11601 PWs)   bands (ev):
+
+   -38.6394 -38.6394 -38.6392 -38.6392 -38.6336 -38.6336 -38.6332 -38.6332
+   -38.4134 -38.4134 -38.3722 -38.3722 -37.7466 -37.7466 -37.7465 -37.7465
+   -37.7420 -37.7420 -37.7413 -37.7413 -37.7389 -37.7389 -37.7387 -37.7387
+   -37.5221 -37.5221 -37.5046 -37.5046 -37.4688 -37.4688 -15.1152 -15.1152
+   -15.1150 -15.1150 -15.1016 -15.1016 -15.1000 -15.1000 -12.1442 -12.1442
+   -12.1424 -12.1424 -12.1209 -12.1209 -12.1207 -12.1207 -12.1195 -12.1195
+   -12.1175 -12.1175  -4.9833  -4.9833  -4.2724  -4.2724  -3.4428  -3.4428
+    -0.0133  -0.0133   0.7693   0.7693   6.7279   6.7279   6.8980   6.8980
+     7.3978   7.3978   7.6586   7.6586   7.7349   7.7349   7.8397   7.8397
+     8.0681   8.0681   8.3207   8.3207   9.0569   9.0569   9.4269   9.4269
+    10.6382  10.6382  10.7049  10.7049  11.4762  11.4762  12.2969  12.2969
+    12.8342  12.8342  15.3459  15.3459  16.4776  16.4776
+
+     Writing all to output data dir ./tmp/x.save/ :
+     XML data file, pseudopotentials, collected wavefunctions
+
+     init_run     :      0.63s CPU      0.68s WALL (       1 calls)
+     electrons    :     35.80s CPU     37.14s WALL (       1 calls)
+
+     Called by init_run:
+     wfcinit      :      0.00s CPU      0.00s WALL (       1 calls)
+     potinit      :      0.13s CPU      0.17s WALL (       1 calls)
+     hinit0       :      0.45s CPU      0.47s WALL (       1 calls)
+
+     Called by electrons:
+     c_bands      :     35.80s CPU     37.14s WALL (       1 calls)
+     v_of_rho     :      0.12s CPU      0.14s WALL (       1 calls)
+
+     Called by c_bands:
+     init_us_2    :      0.00s CPU      0.01s WALL (       1 calls)
+     cegterg      :     34.48s CPU     35.74s WALL (       6 calls)
+
+     Called by *egterg:
+     cdiaghg      :      0.80s CPU      0.81s WALL (     121 calls)
+     h_psi        :     32.53s CPU     33.76s WALL (     127 calls)
+     g_psi        :      0.04s CPU      0.04s WALL (     120 calls)
+
+     Called by h_psi:
+     h_psi:calbec :      0.51s CPU      0.52s WALL (     127 calls)
+     vloc_psi     :     31.56s CPU     32.73s WALL (     127 calls)
+     add_vuspsi   :      0.43s CPU      0.43s WALL (     127 calls)
+
+     General routines
+     calbec       :      0.51s CPU      0.52s WALL (     127 calls)
+     fft          :      0.42s CPU      0.43s WALL (      14 calls)
+     fftw         :     26.92s CPU     27.91s WALL (   10480 calls)
+     davcio       :      0.00s CPU      0.03s WALL (       2 calls)
+
+     Parallel routines
+
+     PWSCF        :     36.64s CPU     38.07s WALL
+
+
+   This run was terminated on:   6:47:15  18Oct2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

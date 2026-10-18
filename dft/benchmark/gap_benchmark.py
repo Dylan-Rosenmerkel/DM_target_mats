@@ -12,9 +12,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from ase.build import bulk
 from ase.spacegroup import crystal
 from gpaw.mpi import world
-from dftkit.gpaw_gap import scf, soc_gap, kset_around
+from dftkit.gpaw_gap import scf, robust_scf, soc_gap, kset_around
 
 FCC = {'G': (0, 0, 0), 'L': (0.5, 0.5, 0.5), 'X': (0.5, 0, 0.5), 'W': (0.5, 0.25, 0.75)}
+FCC_SI = dict(FCC, D=(0.425, 0.0, 0.425))      # Si conduction-band minimum on Gamma-X at ~0.85 X
 RHOMB = {'G': (0, 0, 0), 'Z': (0.5, 0.5, 0.5), 'L': (0.5, 0, 0), 'F': (0.5, 0.5, 0)}
 
 
@@ -34,6 +35,14 @@ MATERIALS = {
     'GaSb': (lambda: bulk('GaSb', 'zincblende', a=6.0959), 0.812, 'Vurgaftman 2001: Eg(0 K); a(300 K)', FCC, (8, 8, 8), ({'Ga'}, 0), 'G', 'signed'),
     'PbTe': (lambda: bulk('PbTe', 'rocksalt', a=6.462), 0.19, 'Eg(4 K) at L, standard value (citation to verify); a(300 K)', FCC, (8, 8, 8), ({'Pb'}, 1), 'L', 'signed'),
     'SnTe': (lambda: bulk('SnTe', 'rocksalt', a=6.327), 0.18, 'Eg at L, inverted vs PbTe; literature 0.18-0.3 eV (to verify); a(300 K)', FCC, (8, 8, 8), ({'Sn'}, 1), 'L', 'band'),
+    # low-T lattice estimates: a(4 K) ~ a(300 K) * (1 - 0.5%) using alpha ~ 2e-5 /K for the rock-salt tellurides (ESTIMATE, to verify)
+    'PbTe_lowT': (lambda: bulk('PbTe', 'rocksalt', a=6.462 * 0.995), 0.19, 'Eg(4 K); lattice scaled -0.5% (approx. 4 K, to verify)', FCC, (8, 8, 8), ({'Pb'}, 1), 'L', 'signed'),
+    'SnTe_lowT': (lambda: bulk('SnTe', 'rocksalt', a=6.327 * 0.995), 0.18, 'lattice scaled -0.5% (approx. low T, to verify)', FCC, (8, 8, 8), ({'Sn'}, 1), 'L', 'band'),
+    # regular semiconductors (pipeline validation, user direction 2026-10-18); measured 0 K gaps INCLUDE zero-point renormalisation
+    # (Si -56 to -64, Ge -33 to -53, GaAs ~-57 meV; Cardona & Thewalt RMP 77, 1173 (2005)), DFT static-lattice gaps do not
+    'Si': (lambda: bulk('Si', 'diamond', a=5.431), 1.17, 'Eg(0 K) indirect (Delta), standard value; a(300 K)', FCC_SI, (8, 8, 8), ({'Si'}, 0), 'G', 'signed'),
+    'Ge': (lambda: bulk('Ge', 'diamond', a=5.658), 0.744, 'Eg(0 K) indirect at L (direct Gamma 0.898); a(300 K); 3d semicore setup', FCC, (8, 8, 8), ({'Ge'}, 0), 'G', 'signed'),
+    'GaAs': (lambda: bulk('GaAs', 'zincblende', a=5.6533), 1.519, 'Eg(0 K) direct Gamma, Vurgaftman 2001; a(300 K)', FCC, (8, 8, 8), ({'Ga'}, 0), 'G', 'signed'),
     'Bi2Se3': (bi2se3, 0.30, 'ARPES/optics ~0.2-0.35 eV (Xia et al. 2009: 0.3; to verify); COD 9011965 structure', RHOMB, (8, 8, 8), ({'Bi'}, 1), 'G', 'band'),
 }
 
@@ -44,9 +53,18 @@ if __name__ == '__main__':
     lab, k = kset_around(pts, d=0.02, n=1)
     for xc in xcs:
         gpw = f'bench_{name}_{xc}.gpw'
-        if not os.path.exists(gpw):
-            scf(at, xc, gpw, kpts=kg)
-        res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+        grid = xc == 'tb09'
+        if grid:
+            # TB09 gpw files cannot be re-read (no kinetic-energy density stored): use the live calculator on its own k-grid
+            calc = robust_scf(at, xc, gpw, kpts=kg)
+            kb = calc.get_bz_k_points()
+            target = np.asarray(pts[char_lab], float)
+            ic = int(np.argmin(np.linalg.norm((kb - target + 0.5) % 1.0 - 0.5, axis=1)))
+            res = soc_gap(calc, kb, [str(i) for i in range(len(kb))], char=char, char_k=ic, on_grid=True)
+        else:
+            if not os.path.exists(gpw):
+                robust_scf(at, xc, gpw, kpts=kg)
+            res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
         res.update(material=name, xc=xc, eg_expt=eg, compare=compare, source=note, natoms=len(at), formula=at.get_chemical_formula())
         if world.rank == 0:
             json.dump(res, open(f'bench_{name}_{xc}.json', 'w'), indent=1)

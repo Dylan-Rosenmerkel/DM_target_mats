@@ -46,7 +46,7 @@ if 'vsn' in stages and 'V_Sn' not in res:
     res['V_Sn'] = dict(E=e, natoms=len(d)); save()
 if all(k in res for k in ('beta_Sn', 'SnAs', 'As_grey', 'host', 'V_Sn')):
     mu_rich = res['beta_Sn']['E'] / res['beta_Sn']['natoms']
-    mu_poor = res['SnAs']['E'] / 2 - res['As_grey']['E'] / res['As_grey']['natoms']
+    mu_poor = res['SnAs']['E'] - res['As_grey']['E'] / res['As_grey']['natoms']     # SnAs cell = 1 formula unit (2 atoms)
     V = prim.get_volume()
     for lab, mu in (('Sn_rich', mu_rich), ('Sn_poor', mu_poor)):
         ef = formation_energy(res['V_Sn']['E'], res['host']['E'], mu)

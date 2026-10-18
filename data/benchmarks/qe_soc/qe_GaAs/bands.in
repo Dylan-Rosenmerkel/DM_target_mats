@@ -1,0 +1,23 @@
+&control
+  calculation='bands', prefix='x', outdir='./tmp', pseudo_dir='../pseudo'
+/
+&system
+  ibrav=0, nat=2, ntyp=2, ecutwfc=80, noncolin=.true., lspinorb=.true.,
+  occupations='smearing', smearing='gauss', degauss=0.002, nbnd=44
+/
+&electrons
+  conv_thr=1d-9, diago_full_acc=.true.
+/
+ATOMIC_SPECIES
+As 1.0 As-d_r.upf
+Ga 1.0 Ga-d_r.upf
+CELL_PARAMETERS angstrom
+0.0000000000 2.8266500000 2.8266500000
+2.8266500000 0.0000000000 2.8266500000
+2.8266500000 2.8266500000 0.0000000000
+ATOMIC_POSITIONS crystal
+Ga 0.0000000000 0.0000000000 0.0000000000
+As 0.2500000000 0.2500000000 0.2500000000
+K_POINTS crystal
+1
+0 0 0 1

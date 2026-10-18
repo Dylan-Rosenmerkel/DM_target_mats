@@ -48,7 +48,7 @@ An electron moving through the strong electric field near a heavy nucleus (Sn, A
 sees, in its own frame, a magnetic field that couples to its spin. This
 \emph{spin--orbit coupling} lifts band degeneracies. In SrSn$_2$As$_2$ it is what turns a
 band \emph{crossing} (a metal) into a small \emph{gap}: the ``spin--orbit gapped'' idea of
-Ref.~\cite{Inzani2021}. Without SOC our DM target would not have a gap at all.
+Ref.~\cite{Inzani2021}. At the PBE level, our DM target would not have a gap at all without SOC (HSE06 without SOC already gives 29~meV~\cite{Inzani2021}).
 \end{basic}
 Technically we solve for two-component spinors (\texttt{noncolin=.true.,
 lspinorb=.true.}) with the $j$-dependent FR pseudopotentials. This doubles the number of
@@ -75,7 +75,7 @@ allowed to move it gives the static $\epsilon_0$, which includes the polar phono
 DFPT solves the Sternheimer equation
 $(H_{\rm KS}-\varepsilon_{v\bm k})P_c|\partial_{\mathcal E}\psi_{v\bm k}\rangle=-P_c\,\partial_{\mathcal E}V_{\rm SCF}|\psi_{v\bm k}\rangle$
 self-consistently~\cite{Baroni2001}. For narrow-gap insulators,
-$\epsilon_\infty\simeq1+\frac{4\pi}{V}\sum_{vc\bm k}\frac{2|\langle c|\hat{\bm e}\cdot\bm r|v\rangle|^2}{\varepsilon_c-\varepsilon_v}$
+$\epsilon_\infty\simeq1+\frac{4\pi e^2}{V}\sum_{vc\bm k}\frac{2|\langle c|\hat{\bm e}\cdot\bm r|v\rangle|^2}{\varepsilon_c-\varepsilon_v}$
 is dominated by transitions near the gap. It converges slowly with $k$ and diverges as
 the gap closes (for a 2D Dirac sheet, $\delta\epsilon_\parallel=\alpha g/3d\Delta$).
 \textbf{The total DFPT $\epsilon_\infty$ is therefore not the $\kappa$ of the Dirac model.}

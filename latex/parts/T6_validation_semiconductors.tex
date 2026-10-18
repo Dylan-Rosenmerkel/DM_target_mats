@@ -1,0 +1,206 @@
+% Technical report T6. Compiles alone (pdflatex T6_validation_semiconductors.tex in parts/, then bibtex) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup\emergencystretch=3em\sloppy
+\section{Technical report T6: Validation of the DFT pipeline on regular and narrow-gap semiconductors}\label{sec:T6}
+
+\begin{takeaway}
+\textbf{Band structures vs published data} for the nine calibration semiconductors computed with the SrSn$_2$As$_2$ settings
+(GPAW, PAW 600~eV, experimental lattice, non-self-consistent SOC). References: the local empirical pseudopotential method (EPM)
+of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (Si, Ge, GaAs, InAs, GaSb, InSb) and experimental band energies at
+$\Gamma$, X and L from the compilations in Refs.~\cite{T6Kotani2007,T6vanSchilfgaarde2006,T6Vurgaftman2001}.
+\begin{itemize}[nosep,leftmargin=*]
+\item \emph{Shapes agree.} Away from the gap our valence bands match the EPM and the photoemission points to $\lesssim0.2$~eV
+  (Si X$_4$, L$_{3'}$; GaAs X$_5$, L$_3$). The Si valence width is $-12.55$~eV in r$^2$SCAN and $-11.98$~eV in PBE, against
+  $-12.5\pm0.3$~eV measured.
+\item \emph{Gaps are too small, as expected for semilocal DFT.} The gap rises from PBE to r$^2$SCAN to TB09. With SOC the Si gap is
+  0.55 / 0.75 / 1.24~eV (PBE / r$^2$SCAN / TB09), measured 1.17~eV. For GaAs it is 0.41 / 0.93 / 1.57~eV, measured 1.52~eV. PBE
+  closes the gap of Ge, InAs, GaSb and InSb (the s-like $\Gamma_6$ state drops below $\Gamma_8$). r$^2$SCAN restores the order in
+  Ge, GaAs, InAs and GaSb.
+\item \emph{The relative conduction valleys are right in r$^2$SCAN.} r$^2$SCAN puts the X and L valleys in the measured order
+  for Si, GaAs, InAs and GaSb. In Ge it puts L and $\Gamma$ at the same energy; experiment has L 0.12~eV lower.
+\item \emph{Pb compounds.} GPAW's non-self-consistent SOC is unreliable for Pb: the PbTe gap at L drifts with the number of bands
+  (152~meV here, 375~meV with two more bands; QE self-consistent SOC gives 94~meV). These panels show band shapes only. Gaps for Pb and
+  Bi compounds must use the QE-corrected values of Sec.~\ref{sec:T3-calib}.
+\end{itemize}
+\end{takeaway}
+
+\subsection{Band structures versus published data}\label{sec:T6-bands}
+\paragraph{Why.} Before trusting a DFT band structure of a new material such as SrSn$_2$As$_2$, we check that the same code, setups
+and settings reproduce known band structures. The user rule is that every computed material is compared with a published band
+structure. For SrSn$_2$As$_2$ this is done in Sec.~\ref{sec:T3-lit}. Here we do it for the calibration compounds of
+Sec.~\ref{sec:T3-calib}: three regular semiconductors (Si, Ge, GaAs) and six narrow-gap, strong-SOC compounds (InSb, InAs, GaSb, PbTe,
+SnTe, Bi$_2$Se$_3$).
+
+\paragraph{Our calculations.} The ground states are the benchmark runs of \texttt{dft/benchmark/gap\_benchmark.py}: GPAW plane
+waves at 600~eV, an $8^3$ $\Gamma$-centred grid, room-temperature experimental lattice constants, scalar-relativistic SCF with
+PBE~\cite{T6PBE1996} or r$^2$SCAN~\cite{T3Furness2020}. Ge carries 3d semicore states (14 valence electrons) and Ga does as
+well. \texttt{dft/benchmark/bench\_bands.py} reads each ground state, recomputes the bands non-self-consistently on the path
+(\texttt{fixed\_density}, 80 points; fcc: L--$\Gamma$--X--W--K--$\Gamma$; rhombohedral Bi$_2$Se$_3$: $\Gamma$--Z--F--$\Gamma$--L) and
+adds spin--orbit coupling in second variation (\texttt{soc\_eigenstates}). $n_b=N_{\rm el}/2+10$ bands are converged and passed to
+SOC; 8 more unconverged buffer bands are computed but discarded. The scalar bands (no SOC) come from the same calculation. All energies
+are relative to the highest occupied band of each calculation (band-index valence-band maximum, VBM). TB09 (mBJ)~\cite{T3TranBlaha2009}
+ground states cannot be re-read by GPAW. We therefore show the TB09+SOC eigenvalues only at the $8^3$ SCF-grid points that fall on the
+path (triangles: top valence and bottom conduction band). Each run took 0.5--4~min on one core. Data:
+\texttt{data/benchmarks/bands/<MAT>\_<xc>[\_soc].json}. Figures: \texttt{src/analysis/fig\_V\_bands.py}.
+
+\paragraph{Empirical pseudopotential method.} \begin{basic}The EPM replaces the ions and core electrons by a weak, smooth potential.
+Its few Fourier coefficients (form factors) are fitted to measured optical transitions. It is a 1960s fit to experiment, not
+a first-principles method. It is a reference for band shapes and the near-gap ordering, not a better theory.\end{basic}
+The Hamiltonian in a plane-wave basis $|\mathbf k+\mathbf G\rangle$ is
+\begin{equation}\label{eq:T6-epm}
+H_{\mathbf G\mathbf G'}(\mathbf k)=\frac{\hbar^2}{2m}|\mathbf k+\mathbf G|^2\delta_{\mathbf G\mathbf G'}
++V_S(|\mathbf G-\mathbf G'|^2)\cos\big((\mathbf G-\mathbf G')\cdot\boldsymbol\tau\big)
++iV_A(|\mathbf G-\mathbf G'|^2)\sin\big((\mathbf G-\mathbf G')\cdot\boldsymbol\tau\big),
+\end{equation}
+with the two atoms at $\pm\boldsymbol\tau$, $\boldsymbol\tau=\frac a8(1,1,1)$. The symmetric form factors $V_S$ are non-zero at
+$|\mathbf G|^2=3,8,11$ and the antisymmetric ones $V_A$ at $3,4,11$ (units $(2\pi/a)^2$; $V_A=0$ in Si and Ge). We use the form
+factors and lattice constants of Ref.~\cite{T6CohenBergstresser1966} (Table~\ref{tab:T6-ff}) and 113 plane waves
+($|\mathbf G|^2\le20$). Implementation: \texttt{src/dmtargets/epm.py}; tests: \texttt{src/tests/test\_epm.py}.
+
+\emph{Provenance of the form factors.} The original paper could not be opened here (publisher site blocked). The values were taken
+from two independent code transcriptions of its table (MATLAB, GitHub \texttt{Eric-Vidal-hub/QSSP-project} and
+\texttt{hoang-nguyen13/SSP\_final\_HW}; identical). They also agree with the textbook table as we recall it (Yu \& Cardona,
+Table~2.21; not re-read). A third code (\texttt{RemiHelleboid/UltimateEPM}, parameter set ``local-cohen'') agrees for Ge, GaAs, InAs
+and InSb. For Si it lists $V_S=(-0.2241, 0.0551, 0.0724)$~Ry instead of $(-0.21, 0.04, 0.08)$~Ry. That is a different, later
+parameter set: it gives a 1.06~eV indirect gap with our basis. \emph{The two sources disagree for Si}; we use the 1966 values.
+
+\emph{Limits.} The model is local and has no SOC, so it is compared with our scalar bands. Its form factors were fitted with a
+smaller, perturbatively corrected basis. With the converged basis, the Si indirect gap is 0.82~eV (minimum at 0.855~X), not the
+$\approx1.1$~eV often quoted for this model; a 27-plane-wave basis gives 0.98~eV. Gap-region energies therefore carry
+$\sim0.2$--0.3~eV basis uncertainty. Local EPM valence bands are too narrow in the compounds (lowest band of GaAs $-12.26$~eV, InAs
+$-11.26$~eV). The narrow-gap gaps (InSb, InAs, GaSb) are qualitatively wrong without SOC. There are no CB66 parameters for PbTe,
+SnTe or Bi$_2$Se$_3$.
+
+\begin{table}[H]\centering\small
+\caption{Local EPM form factors (Ry) and lattice constants (\AA) of Ref.~\cite{T6CohenBergstresser1966}, as used.}\label{tab:T6-ff}
+\begin{tabular}{lrrrrrrr}\toprule
+ & $a$ & $V_S(3)$ & $V_S(8)$ & $V_S(11)$ & $V_A(3)$ & $V_A(4)$ & $V_A(11)$\\\midrule
+Si & 5.43 & $-0.21$ & 0.04 & 0.08 & 0 & 0 & 0\\
+Ge & 5.66 & $-0.23$ & 0.01 & 0.06 & 0 & 0 & 0\\
+GaAs & 5.64 & $-0.23$ & 0.01 & 0.06 & 0.07 & 0.05 & 0.01\\
+InAs & 6.04 & $-0.22$ & 0.00 & 0.05 & 0.08 & 0.05 & 0.03\\
+GaSb & 6.12 & $-0.22$ & 0.00 & 0.05 & 0.06 & 0.05 & 0.01\\
+InSb & 6.48 & $-0.20$ & 0.00 & 0.04 & 0.06 & 0.05 & 0.01\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Experimental band energies.} The markers are measured energies relative to the VBM. They include SOC and zero-point
+renormalisation, so they are compared with our SOC bands. Each value is stored with its source in
+\texttt{data/benchmarks/bands/expt\_critical\_points.json}. Si and GaAs come from the ``expt.'' rows of Kotani
+\emph{et al.}~\cite{T6Kotani2007}: the Madelung and Adachi compilations, ellipsometry and photoemission. Ge comes from van
+Schilfgaarde \emph{et al.}~\cite{T6vanSchilfgaarde2006}. We subtracted the $\Delta_{\rm so}/3=0.10$~eV that they add to the
+measured values. The 0~K valley energies of GaAs, InAs, GaSb and InSb are from Vurgaftman \emph{et al.}~\cite{T6Vurgaftman2001}, read
+in the reproduction of Ref.~\cite{T6Wang2013} (the primary paper was not opened). PbTe: Strehlow and Cook~\cite{T6Strehlow1973} via
+Ref.~\cite{T6Tan2018}. Bi$_2$Se$_3$: $\approx0.35$~eV as stated by Xia \emph{et al.}~\cite{T6Xia2008}. Kotani \emph{et al.}\ judge
+photoemission energies reliable to ``a few tenths of an eV''. We draw $\pm0.3$~eV error bars on occupied (photoemission) levels; no
+uncertainties are stated for the optical levels. \textbf{Not sourced:} the Ge valence-band width (Ley \emph{et al.}\ XPS; Ortega
+and Himpsel ARPES) and the GaAs valence-band bottom (papers not accessible here), and the SnTe gap. The 0.18~eV used in
+\texttt{gap\_benchmark.py} is marked ``to verify'' and is not plotted. No published numerical DFT/GW band structure was available
+as a PDF in \texttt{docs/Literature} to digitize for the narrow-gap compounds.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_Si}
+\caption{Si: (a) our PBE+SOC and r$^2$SCAN+SOC bands (GPAW), TB09+SOC grid points and measured band energies (diamonds). (b) Our scalar bands (dashed) vs the local EPM of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (green). Energies relative to each VBM. Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-Si}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_Ge}
+\caption{Ge: (a) our PBE+SOC and r$^2$SCAN+SOC bands (GPAW), TB09+SOC grid points and measured band energies (diamonds). (b) Our scalar bands (dashed) vs the local EPM of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (green). Energies relative to each VBM. Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-Ge}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_GaAs}
+\caption{GaAs: (a) our PBE+SOC and r$^2$SCAN+SOC bands (GPAW), TB09+SOC grid points and measured band energies (diamonds). (b) Our scalar bands (dashed) vs the local EPM of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (green). Energies relative to each VBM. Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-GaAs}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_InAs}
+\caption{InAs: (a) our PBE+SOC and r$^2$SCAN+SOC bands (GPAW), TB09+SOC grid points and measured band energies (diamonds). (b) Our scalar bands (dashed) vs the local EPM of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (green). Energies relative to each VBM. Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-InAs}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_GaSb}
+\caption{GaSb: (a) our PBE+SOC and r$^2$SCAN+SOC bands (GPAW), TB09+SOC grid points and measured band energies (diamonds). (b) Our scalar bands (dashed) vs the local EPM of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (green). Energies relative to each VBM. Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-GaSb}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_InSb}
+\caption{InSb: (a) our PBE+SOC and r$^2$SCAN+SOC bands (GPAW), TB09+SOC grid points and measured band energies (diamonds). (b) Our scalar bands (dashed) vs the local EPM of Cohen and Bergstresser~\cite{T6CohenBergstresser1966} (green). Energies relative to each VBM. Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-InSb}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_PbTe}
+\caption{PbTe: (a) our PBE+SOC and r$^2$SCAN+SOC bands, TB09+SOC grid points and measured gap (where sourced); (b) gap region. GPAW's non-self-consistent SOC is unreliable for Pb and Bi (see text). Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-PbTe}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_SnTe}
+\caption{SnTe: (a) our PBE+SOC and r$^2$SCAN+SOC bands, TB09+SOC grid points and measured gap (where sourced); (b) gap region. GPAW's non-self-consistent SOC is unreliable for Pb and Bi (see text). Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-SnTe}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_bands_Bi2Se3}
+\caption{Bi$_2$Se$_3$: (a) our PBE+SOC and r$^2$SCAN+SOC bands, TB09+SOC grid points and measured gap (where sourced); (b) gap region. GPAW's non-self-consistent SOC is unreliable for Pb and Bi (see text). Script: \texttt{fig\_V\_bands.py}.}\label{fig:T6-Bi2Se3}
+\end{figure}
+
+\paragraph{Results.}
+\emph{Si} (Fig.~\ref{fig:T6-Si}). All valence bands match the EPM and the photoemission points (X$_4$: r$^2$SCAN $-3.0$, expt
+$-2.9$~eV; L$_{3'}$: $-1.2$ both). The conduction bands keep their shape but sit too low: the Si gap is 0.55 (PBE) and 0.75~eV
+(r$^2$SCAN), against 1.17~eV measured. $\Gamma_{15}$ lies at 2.5 and 2.7~eV, against 3.35~eV measured and 3.42~eV in the EPM.
+r$^2$SCAN opens all Si conduction states by $\approx0.2$~eV relative to PBE. The valence width comes out at $-12.55$~eV in
+r$^2$SCAN, $-11.98$~eV in PBE, $-12.64$~eV in the EPM and $-12.5\pm0.3$~eV measured.
+\emph{Ge} (Fig.~\ref{fig:T6-Ge}). PBE+SOC is a zero-gap semimetal: $\Gamma_{7}^-$ lies at the VBM. r$^2$SCAN+SOC opens 0.38~eV with
+L and $\Gamma$ degenerate. Experiment has L at 0.78 and $\Gamma$ at 0.90~eV. The EPM (no SOC) gets the L-valley minimum right (0.96
+vs $\Gamma$ 1.22~eV), but its valence bands are visibly narrower than DFT (X$_4$ $-2.6$ vs $-3.2$~eV).
+\emph{GaAs} (Fig.~\ref{fig:T6-GaAs}). Direct gap 0.41 / 0.93~eV (PBE / r$^2$SCAN+SOC), measured 1.52~eV. Valley order
+$\Gamma<$L$<$X as measured. The valley separations L$-\Gamma$ = 0.34~eV (r$^2$SCAN) and X$-\Gamma$ = 0.72~eV compare with 0.30 and
+0.46~eV measured. Photoemission X$_5$ ($-2.80$) and L$_3$ ($-1.30$) agree with our $-2.8$ and $-1.2$~eV.
+\emph{InAs, GaSb, InSb} (Figs.~\ref{fig:T6-InAs}--\ref{fig:T6-InSb}). PBE inverts all three: the s-like $\Gamma_6$ falls into the
+valence band. r$^2$SCAN+SOC restores the order with too small gaps: InAs 0.10~eV (expt 0.417), GaSb 0.33~eV (0.812). InSb: INSB_R2.
+The L and X valleys of InAs and GaSb come out in the measured order $\Gamma<$L$<$X. Their absolute energies differ from
+experiment by 0.06 (InAs L) to 0.38~eV (GaSb L).
+\emph{PbTe, SnTe, Bi$_2$Se$_3$} (Figs.~\ref{fig:T6-PbTe}--\ref{fig:T6-Bi2Se3}). The bands have the expected shapes: L-point
+edges in the rock salts and the inverted $\Gamma$ edge in Bi$_2$Se$_3$. However, in PbTe the PBE+SOC VBM falls on the K--$\Gamma$
+line instead of L, and the L gap changes with the number of bands. This confirms that GPAW's second-variation SOC with PBE-generated
+Pb setups is not converged (Sec.~\ref{sec:T3-calib}: QE fully-relativistic correction $+281$~meV for PbTe, $-42$~meV for SnTe,
+$-160$~meV for Bi$_2$Se$_3$). BI2SE3_TEXT
+
+\begin{table}[H]\centering\small
+\caption{Key energies (eV, relative to the VBM). ``ours'' with SOC: PBE / r$^2$SCAN (path), TB09 (8$^3$ grid, an upper bound for
+off-grid edges). EPM: no SOC, 113 plane waves. Measured values and sources as in the text; ``--'': not available. Narrow-gap rows:
+band gap on the path; for PbTe, SnTe and Bi$_2$Se$_3$ the GPAW gaps are not SOC-converged; for QE-corrected gaps see
+Sec.~\ref{sec:T3-calib}.}\label{tab:T6-key}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrrl}\toprule
+material & quantity & PBE+SOC & r$^2$SCAN+SOC & TB09+SOC & EPM & measured\\\midrule
+Si & $E_g$ (indirect, $\Delta$) & 0.55 & 0.75 & 1.24 & 0.82 & 1.17~\cite{T6Kotani2007}\\
+ & $\Gamma_{15c}$ & 2.52 & 2.71 & -- & 3.42 & 3.35~\cite{T6Kotani2007}\\
+ & X$_{1c}$ & 0.69 & 0.90 & -- & 0.95 & 1.32~\cite{T6Kotani2007}\\
+ & L$_{1c}$ & 1.52 & 1.86 & -- & 1.88 & 2.18~\cite{T6Kotani2007}\\
+ & $\Gamma_{1v}$ (valence width) & $-11.98$ & $-12.55$ & -- & $-12.64$ & $-12.5\pm0.3$~\cite{T6Kotani2007}\\\midrule
+Ge & $\Gamma_{6c}$ ($\Gamma_{2'}$) & 0 (inv.) & 0.38 & -- & 1.22 & 0.90~\cite{T6vanSchilfgaarde2006}\\
+ & L$_{6c}$ & 0.09 & 0.38 & -- & 0.96 & 0.78~\cite{T6vanSchilfgaarde2006}\\
+ & X$_{c}$ & 0.65 & 0.89 & -- & 1.18 & 1.10~\cite{T6vanSchilfgaarde2006}\\
+ & $E_g$ & 0.00 & 0.38 & 0.74 & 0.96 & 0.78~\cite{T6vanSchilfgaarde2006}\\
+ & $\Gamma_{1v}$ & $-12.86$ & $-13.39$ & -- & $-11.98$ & --\\\midrule
+GaAs & $\Gamma_{6c}$ ($E_g$) & 0.41 & 0.93 & 1.57 & 1.42 & 1.519~\cite{T6Vurgaftman2001}\\
+ & L$_{6c}$ & 0.89 & 1.27 & -- & 1.66 & 1.815~\cite{T6Vurgaftman2001}\\
+ & X$_{6c}$ & 1.35 & 1.65 & -- & 1.74 & 1.981~\cite{T6Vurgaftman2001}\\
+ & $\Gamma_{1v}$ & $-12.84$ & $-13.32$ & -- & $-12.26$ & --\\\midrule
+InAs & $E_g(\Gamma)$ & 0 (inv.) & 0.10 & 0.59 & 0.46 & 0.417~\cite{T6Vurgaftman2001}\\
+ & L / X & 0.83 / 1.44 & 1.19 / 1.72 & -- & 1.53 / 2.06 & 1.133 / 1.433~\cite{T6Vurgaftman2001}\\
+GaSb & $E_g(\Gamma)$ & 0 (inv.) & 0.33 & 0.75 & 0.75 & 0.812~\cite{T6Vurgaftman2001}\\
+ & L / X & 0.18 / 0.66 & 0.50 / 0.89 & -- & 1.60 / 2.05 & 0.875 / 1.141~\cite{T6Vurgaftman2001}\\
+INSB_ROWS\midrule
+PbTe & $E_g$(L) & 0.15$^\ast$ & 0.15$^\ast$ & 0.01$^\ast$ & -- & 0.19~\cite{T6Strehlow1973}\\
+SnTe & $E_g$ (near L) & 0.26$^\ast$ & 0.19$^\ast$ & 0.11$^\ast$ & -- & -- (0.18 to verify)\\
+BI2SE3_ROWS\bottomrule
+\end{tabular}}\\[2pt]
+{\footnotesize $^\ast$ GPAW non-self-consistent SOC, not converged for Pb/Bi; the PbTe PBE value is a band-index gap with the VBM
+off L.}
+\end{table}
+
+\paragraph{Assessment.} \textbf{Validated:} band shapes, valence-band dispersions (to the few-tenths-eV accuracy of photoemission)
+and the Si valence width. The ordering of the conduction valleys is right in r$^2$SCAN, except that the Ge L/$\Gamma$ order is
+degenerate. \textbf{Known limitation, not a bug:} absolute gaps follow the usual hierarchy PBE $<$ r$^2$SCAN $<$ TB09 $\approx$
+experiment for the regular semiconductors. For DM rates computed from these band structures, a scissor to the measured gap (as
+in DarkELF) or TB09 is needed. \textbf{Not validated by these plots:} SOC gaps of Pb and Bi compounds (use the QE correction). The
+EPM is not a precision reference at the 0.1~eV level: it depends on the plane-wave basis by 0.2--0.3~eV, and its valence bands are
+too narrow in the compounds.
+
+\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
+\end{document}

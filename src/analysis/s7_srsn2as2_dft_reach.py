@@ -42,7 +42,7 @@ for name, (v3, gap, k3, g, Lam, note) in cands.items():
             wmax = 0.5 * m * vmax ** 2
             if wmax <= gap:
                 r.append(np.inf); continue
-            wg = np.geomspace(gap * 1.0001, min(wmax, 2 * Lam * min(v3) * 1.2), 120)
+            wg = np.geomspace(gap * 1.0001, min(wmax, 2 * Lam * min(v3)), 120)
             qg = np.geomspace(gap / vmax * 0.5, 2 * m * vmax, 160)
             r.append(float(R.reach_sigma(R.scatter_rate_per_sigma(elf, m, RHO, med, E_th=gap, q_grid=qg, w_grid=wg))))
         rs[med] = r

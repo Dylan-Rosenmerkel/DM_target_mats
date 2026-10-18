@@ -13,7 +13,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from fig_T3_common import (RUNS, DIGI, Q, WannierTB, kpath, SEEK, GIBSON, PTS, tick_labels, fine_lines, gpaw, gpaw_lines,
-                           cart_to_crys, update_results)
+                           cart_to_crys, update_results, tb09_on_path)
 import figstyle as fs
 
 LIT = fs.ENTITY['literature']
@@ -25,6 +25,14 @@ def r2_nosoc(f='r2scan'):
     lab = ['kx=0.0', 'kx=0.03', 'kx=0.045', 'kx=0.055', 'kx=0.065', 'kx=0.08', 'VBM_spot', 'pocket', 'L', 'T', 'F']
     vbm = e[:, 33].max()
     return {l: e[i] - vbm for i, l in enumerate(lab)}, vbm
+
+
+def plot_tb09(ax, segments, ymax_meV, label=True):
+    """TB09(=mBJ)+SOC at the 8^3 grid points lying on the path (open squares)."""
+    for i_, (xx, ee, ne) in enumerate(tb09_on_path(segments)):
+        ss = np.abs(ee) < ymax_meV / 1e3
+        ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 's', ms=3.0, color=fs.ENTITY['TB09'], mfc='none', mew=0.9,
+                label='TB09(=mBJ)+SOC, expt $z$ (8$^3$ grid points)' if (label and i_ == 0) else None)
 
 
 def decorate(ax, ticks, xlim=None):
@@ -53,6 +61,7 @@ def main():
     ax.plot(I['points']['x_invA'], 1e3 * (np.array(I['points']['E_eV']) - vI), '.', ms=1.2, color=LIT, label='Inzani 2021 PBE+SOC (digitized)')
     for b in range(18, 30):
         ax.plot(x, 1e3 * ew[:, b], '-', color=fs.SERIES[1], lw=1.0, label='this work PBE+SOC (Wannier, expt lattice)' if b == 18 else None)
+    plot_tb09(ax, SEEK, 1000)
     decorate(ax, ticks, (x[0], x[-1])); ax.set_ylim(-1000, 1000); ax.set_ylabel('$E-E_{\\rm VBM}$ [meV]')
     ax.set_title('(a) full path', fontsize=8); ax.legend(fontsize=6, loc='upper right', frameon=True, facecolor='white', edgecolor='none')
     ax = axs[1]
@@ -105,6 +114,17 @@ def main():
             K, V, C = gpaw_lines(g_)['z']; s = K >= 0; vb_ = g_['vb'].max()
             ax.plot(xgG + K[s], 1e3 * (V[s] - vb_), 'o', ms=2.5, color=fs.SERIES[0], mfc=mf)
             ax.plot(xgG + K[s], 1e3 * (C[s] - vb_), 'o', ms=2.5, color=fs.SERIES[0], mfc=mf)
+        # TB09+SOC (= mBJ, Gibson's functional): 8^3 grid points on the path + shifted-grid line points along k_z near Gamma
+        TBG = fs.ENTITY['TB09']
+        for i_, (xx, ee, ne) in enumerate(tb09_on_path(GIBSON)):
+            ss = np.abs(ee) < ylim[1] / 1e3
+            ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 's', ms=3.2, color=TBG, mfc='none', mew=0.9,
+                    label='TB09(=mBJ)+SOC, expt $z$ (8$^3$ grid points)' if i_ == 0 else None)
+        tl = json.load(open(os.path.join(RUNS, 'tb09', 'tb09_lines.json'))); v0 = tl['tb09:G']['Ev']
+        for key, v in tl.items():
+            if key.startswith('tb09:z') or key == 'tb09:G':
+                kz = 0.0 if key == 'tb09:G' else float(key[6:])
+                ax.plot([xgG + kz] * 2, [1e3 * (v['Ev'] - v0), 1e3 * (v['Ec'] - v0)], 's', ms=3.2, color=TBG)
         decorate(ax, tg, (xg[0], xg[-1])); ax.set_ylim(*ylim)
     axs[1].set_xlim(xgG - 0.25, xg[-1]); axs[0].set_ylabel('$E-E_{\\rm VBM}$ [meV]')
     axs[0].set_title('(a) Γ–F–L–Γ–Z (Gibson path)', fontsize=8); axs[1].set_title('(b) near Γ (L–Γ–Z)', fontsize=8)
@@ -147,6 +167,7 @@ def main():
             for lab in ('L', 'T', 'F'):
                 i = g_['labels'].index(lab)
                 ax.plot([xpos[lab]] * 2, 1e3 * (np.array([g_['vb'][i], g_['cb'][i]]) - vb_), 'o', ms=3.2, color=fs.SERIES[0], mfc=mf)
+        plot_tb09(ax, SEEK, abs(yl[1]), label=ax is axs[0])
         decorate(ax, ticks, xl); ax.set_ylim(*yl)
     axs[1].set_xticks([xG - 0.1, xG, xG + 0.1]); axs[1].set_xticklabels(['0.1\n(→L)', 'Γ', '0.1\n(→S$_0$)'])
     axs[2].set_xticks([0, 0.1, 0.2, 0.3, xt[1]]); axs[2].set_xticklabels(['Γ', '0.1', '0.2', '0.3', 'T'])

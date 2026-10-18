@@ -28,7 +28,7 @@ fi
 # GPAW (r2SCAN + spin-orbit, which QE cannot do). Setups are generated locally (wiki.fysik.dtu.dk is blocked).
 pip install -q gpaw phonopy
 if [ ! -f "$BUILD/gpaw-setups/Cd.PBE" ]; then
-  mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As In Sb Ga Pb Te Bi Se Cd; do [ -f $el.PBE ] || gpaw-setup $el -f PBE > gen_$el.log 2>&1; done)
+  mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As In Sb Pb Te Bi Se Cd Si; do [ -f $el.PBE ] || gpaw-setup $el -f PBE > gen_$el.log 2>&1; done; for el in Ga Ge; do [ -f $el.PBE ] || gpaw-setup $el -f PBE -c '[Ar]' > gen_${el}_3d.log 2>&1; done)
 fi
 echo "export GPAW_SETUP_PATH=$BUILD/gpaw-setups   # run: mpiexec -n N gpaw python script.py"
 date -u > "$BUILD/SETUP_DONE"   # marker: lets a new session see that this script completed
