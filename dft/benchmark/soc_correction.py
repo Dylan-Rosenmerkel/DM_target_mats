@@ -13,11 +13,10 @@ OUT = os.path.join(HERE, '..', '..', 'data', 'benchmarks', 'soc_correction.json'
 
 
 def signed_at_k(ci):
-    """Signed gap at the analysis k-point only (the bench 'signed_gap' uses the global band gap when not inverted)."""
+    """Signed gap at the analysis k-point only (the bench 'signed_gap' uses the global band gap when not inverted). The ordering
+    is re-derived with the current rule (min-weight guard), not taken from the stored flag."""
     E = np.asarray(ci['energies']); j = ci['nocc'] - ci['lo']
-    if ci['inverted']:
-        return float(E[ci['n_star'] - ci['lo']] - E[j])
-    return float(E[j] - E[j - 1])
+    return signed_gap_from_char(ci, float(E[j] - E[j - 1]))[0]
 
 
 qe_dir, bench_dir = sys.argv[1], sys.argv[2]
