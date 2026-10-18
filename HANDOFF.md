@@ -4,6 +4,10 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**JHU no-SOC comparison (2026-10-18 23:10, fig T3_compare_jhu_nosoc):** full-path r2SCAN no-SOC at the EXPT structure matches JHU's
+valence bands along the whole path, but the L/F conduction bands lie ~190 meV below JHU; our QE relaxed-z points sit on JHU ->
+JHU most likely used relaxed internal z. Queued: path_bands.py r2scan relaxed (next after pbe inzani); fig script plots it dashed
+automatically. r2SCAN+SOC expt path gap 39.3 meV (SEEK) / 39.5 (GIBSON), consistent with 38.9 meV best estimate.
 **Ge measured gap: 0.744 eV (0 K indirect, used in gap_benchmark) vs 0.78 eV in the T6 key-energy table (van Schilfgaarde 2006 compilation): reconcile/cite one value.**
 **CONTAINER RESTART 2026-10-18 ~17:20: all jobs were restarted (ZPR from scratch with KFC=3 FC; queue; GW/HSE-after-ZPR; syncs).
 TB09 SCF PATHOLOGY: TB09 can 'converge' to unphysical states (Si 12^3: E_F = -82000 eV, gap 180 keV; Si 8^3 ELF ground state
