@@ -4,6 +4,11 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**CONTAINER RESTART 2026-10-18 ~17:20: all jobs were restarted (ZPR from scratch with KFC=3 FC; queue; GW/HSE-after-ZPR; syncs).
+TB09 SCF PATHOLOGY: TB09 can 'converge' to unphysical states (Si 12^3: E_F = -82000 eV, gap 180 keV; Si 8^3 ELF ground state
+E_F = -210000 eV but gap/ELF looked normal = constant offset?). robust_scf/ground_state now reject |E_F| > 100 eV and retry.
+The Si ELF runs (k8, eta 0.05/0.2, k12) are queued again with the check; the broadening conclusion must be re-confirmed from
+those clean reruns. Tetrahedron mode refused the scissor ('no band gap' assertion) -> use eta -> 0 extrapolation for now.**
 **STATE AT 2026-10-18 evening (session may have ended; read this first).** Plan: `docs/plan_improvements.md` (A = known
 materials, B = SrSn2As2). Detached jobs in the container (all die on a container restart; check `ps -eo pid,args | grep -E "gpaw|pw.x|run_|queue"`):
 1. ZPR (`~/work/run_zpr.sh`, dir ~/work/zpr): waiting for the pristine r2SCAN+SOC supercell gap, then `~/work/zpr_restart_fc.sh`
