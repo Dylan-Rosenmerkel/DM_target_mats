@@ -2,6 +2,17 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-18 -- Validation on regular semiconductors: rates, loss function and band structures}
+\begin{itemize}[nosep]
+\item Rate code vs DarkELF on the same loss-function tables: totals within 1.4\% (Si), 4.3\% (Ge), 0.2\% (GaAs); no bug in our code.
+\item Our own Si loss function (TB09+scissor, RPA with local fields) vs DarkELF's published table: $\le10\%$ above 5~eV, rates within
+  6--19\% for $m_\chi\ge10$~MeV. Near threshold the Lorentzian broadening dominates (1~MeV rate $2.8/4.3/7.1\times$ DarkELF for
+  $\eta=0.05/0.1/0.2$~eV, $\to\approx1.3$ at $\eta\to0$): near-gap work needs tetrahedron integration or $\eta\to0$.
+\item Band structures of all nine validation materials vs experiment and empirical-pseudopotential bands (Sec.~\ref{sec:T6}): valence
+  bands within 0.1--0.2~eV; conduction bands low by a near-rigid shift in PBE/r$^2$SCAN; TB09 close to the measured gaps
+  (Si 1.24 vs 1.17, GaAs 1.57 vs 1.52, Ge 0.74 vs 0.74~eV).
+\end{itemize}
+
 \subsection*{2026-10-18 -- Band ordering bracketed: TB09 (trivial) vs r$^2$SCAN (inverted) changes the reach by $\le2.5\times$ (light) above 30~keV}
 \begin{itemize}[nosep]
 \item TB09 bands cannot be taken off the SCF grid in GPAW (\texttt{fixed\_density} silently drops the TB09 potential). Each line point

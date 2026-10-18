@@ -76,6 +76,13 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45 / 0.66 / 1.0e-40 for DFT ELF from ω_a = 0.3 / 0.5 / 1.0 eV (central 0.66e-40); heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18, validation part 3: band structures vs published; T6, figs V_bands_<MAT>):** all 9 validation
+materials plotted (PBE+SOC, r2SCAN+SOC lines; TB09 grid points; CB66 EPM for tetrahedral ones; expt critical points with citations,
+data/benchmarks/bands/expt_critical_points.json). Valence bands match photoemission to ~0.1-0.2 eV; Si VB width r2SCAN -12.55 vs
+expt -12.5+-0.3. CBs low by a near-rigid shift (gap problem); TB09 points on the expt CB positions. PbTe/Bi2Se3 curves are GPAW
+nscSOC (shapes only; QE corrections in soc_correction.json). Missing refs: Ge VB width, GaAs VB bottom, SnTe gap source.
+CB66 Si form factors: two code transcriptions agree, a third differs (noted in T6); converged-basis CB66 Si gap 0.82 eV.
+
 **Key findings (2026-10-18, validation part 2: our Si ELF vs DarkELF; data/benchmarks/elf_repro_Si*.json, fig V_elf_repro_Si):**
 - Our TB09+scissor RPA+LF Si ELF (8^3, 70 bands, 29 q; dft/benchmark/elf_repro.py, src/dftkit/gpaw_elf.py) matches DarkELF's
   published table to <=10% above 5 eV at all |k| (plasmon within ~1 eV); rates within 6-19% for m >= 10 MeV; Q2/Q3 <=12%.
