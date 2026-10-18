@@ -15,6 +15,7 @@ from gpaw.mpi import world
 from dftkit.gpaw_gap import scf, robust_scf, soc_gap, kset_around
 
 FCC = {'G': (0, 0, 0), 'L': (0.5, 0.5, 0.5), 'X': (0.5, 0, 0.5), 'W': (0.5, 0.25, 0.75)}
+FCC_SI = dict(FCC, D=(0.425, 0.0, 0.425))      # Si conduction-band minimum on Gamma-X at ~0.85 X
 RHOMB = {'G': (0, 0, 0), 'Z': (0.5, 0.5, 0.5), 'L': (0.5, 0, 0), 'F': (0.5, 0.5, 0)}
 
 
@@ -37,6 +38,11 @@ MATERIALS = {
     # low-T lattice estimates: a(4 K) ~ a(300 K) * (1 - 0.5%) using alpha ~ 2e-5 /K for the rock-salt tellurides (ESTIMATE, to verify)
     'PbTe_lowT': (lambda: bulk('PbTe', 'rocksalt', a=6.462 * 0.995), 0.19, 'Eg(4 K); lattice scaled -0.5% (approx. 4 K, to verify)', FCC, (8, 8, 8), ({'Pb'}, 1), 'L', 'signed'),
     'SnTe_lowT': (lambda: bulk('SnTe', 'rocksalt', a=6.327 * 0.995), 0.18, 'lattice scaled -0.5% (approx. low T, to verify)', FCC, (8, 8, 8), ({'Sn'}, 1), 'L', 'band'),
+    # regular semiconductors (pipeline validation, user direction 2026-10-18); measured 0 K gaps INCLUDE zero-point renormalisation
+    # (Si -56 to -64, Ge -33 to -53, GaAs ~-57 meV; Cardona & Thewalt RMP 77, 1173 (2005)), DFT static-lattice gaps do not
+    'Si': (lambda: bulk('Si', 'diamond', a=5.431), 1.17, 'Eg(0 K) indirect (Delta), standard value; a(300 K)', FCC_SI, (8, 8, 8), ({'Si'}, 0), 'G', 'signed'),
+    'Ge': (lambda: bulk('Ge', 'diamond', a=5.658), 0.744, 'Eg(0 K) indirect at L (direct Gamma 0.898); a(300 K); 3d semicore setup', FCC, (8, 8, 8), ({'Ge'}, 0), 'G', 'signed'),
+    'GaAs': (lambda: bulk('GaAs', 'zincblende', a=5.6533), 1.519, 'Eg(0 K) direct Gamma, Vurgaftman 2001; a(300 K)', FCC, (8, 8, 8), ({'Ga'}, 0), 'G', 'signed'),
     'Bi2Se3': (bi2se3, 0.30, 'ARPES/optics ~0.2-0.35 eV (Xia et al. 2009: 0.3; to verify); COD 9011965 structure', RHOMB, (8, 8, 8), ({'Bi'}, 1), 'G', 'band'),
 }
 

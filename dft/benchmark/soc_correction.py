@@ -19,7 +19,7 @@ def signed_at_k(ci):
 
 
 qe_dir, bench_dir = sys.argv[1], sys.argv[2]
-mats = ['InSb', 'InAs', 'GaSb', 'PbTe', 'SnTe', 'Bi2Se3', 'PbTe_lowT', 'SnTe_lowT']
+mats = ['Si', 'Ge', 'GaAs', 'InSb', 'InAs', 'GaSb', 'PbTe', 'SnTe', 'Bi2Se3', 'PbTe_lowT', 'SnTe_lowT']
 table = {}
 print(f"{'':10s} {'Delta':>7s} | {'expt':>5s} {'PBE':>7s} {'r2SCAN':>7s} {'TB09':>7s}   (corrected signed / band gap, meV)")
 for m in mats:

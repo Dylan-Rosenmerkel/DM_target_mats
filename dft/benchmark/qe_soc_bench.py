@@ -21,7 +21,7 @@ QE = os.path.expanduser('~/opt/qe/bin')
 NP = int(os.environ.get('NP', 4))
 ECUT = 80
 PSEUDO = {'In': 'In-d_r', 'Sb': 'Sb-d_r', 'Ga': 'Ga-d_r', 'As': 'As-d_r', 'Pb': 'Pb-d_r', 'Te': 'Te-d_r', 'Sn': 'Sn-d_r',
-          'Bi': 'Bi-d_r', 'Se': 'Se-d_r'}
+          'Bi': 'Bi-d_r', 'Se': 'Se-d_r', 'Si': 'Si_r', 'Ge': 'Ge-d_r'}
 WINDOW = 4
 
 
