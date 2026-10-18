@@ -28,7 +28,7 @@ YWIN = (-6.0, 5.0)
 TEX = {'G': r'$\Gamma$', 'L': 'L', 'X': 'X', 'W': 'W', 'K': 'K', 'Z': 'Z', 'F': 'F'}
 SHORT = {'Kotani2007': 'Kotani 2007', 'vanSchilfgaarde2006': 'van Schilfgaarde 2006',
          'Vurgaftman2001_via_Wang2013': 'Vurgaftman 2001', 'Strehlow1973_via_arXiv1801.08662': 'Strehlow & Cook 1973',
-         'Xia2009': 'Xia 2009'}
+         'Xia2009': 'Xia et al. 2008 (arXiv:0812.2078)'}
 
 
 def load(mat, xc, soc):

@@ -5,7 +5,7 @@
   "vanSchilfgaarde2006": "M. van Schilfgaarde, T. Kotani, S. V. Faleev, Phys. Rev. B 74, 245125 (2006), arXiv:cond-mat/0508295, Table I (Ge 'Expt+0.10': experiment plus Delta_so/3 = 0.10 eV; the raw experimental values below are the listed ones minus 0.10) and Table III (Ge fundamental gap 0.78).",
   "Vurgaftman2001_via_Wang2013": "I. Vurgaftman, J. R. Meyer, L. R. Ram-Mohan, J. Appl. Phys. 89, 5815 (2001), 0 K values as reproduced in Table II ('Expt.') of arXiv:1303.7419 (DFT-MBJ for III-V compounds). The primary paper was not opened here.",
   "Strehlow1973_via_arXiv1801.08662": "W. H. Strehlow, E. L. Cook, J. Phys. Chem. Ref. Data 2, 163 (1973), as reproduced in Table 1 of arXiv:1801.08662 (PbTe 0.19 eV; temperature not stated there, conventionally 4 K).",
-  "Xia2009": "Y. Xia et al., Nature Phys. 5, 398 (2009), arXiv:0812.2078: 'Experimental measurements suggest a band gap of approximately 0.35 eV' (their refs 13-15)."
+  "Xia2009": "Y. Xia et al., arXiv:0812.2078 (2008): 'Experimental measurements suggest a band gap of approximately 0.35 eV' (their refs 13-15)."
  },
  "Si": [
   {"label": "Gamma1v", "point": "G", "E": -12.50, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified"},
