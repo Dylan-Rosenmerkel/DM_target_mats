@@ -4,6 +4,9 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
+(run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
+then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **JHU no-SOC comparison (2026-10-18 23:10, fig T3_compare_jhu_nosoc):** full-path r2SCAN no-SOC at the EXPT structure matches JHU's
 valence bands along the whole path, but the L/F conduction bands lie ~190 meV below JHU; our QE relaxed-z points sit on JHU ->
 JHU most likely used relaxed internal z. Queued: path_bands.py r2scan relaxed (next after pbe inzani); fig script plots it dashed
