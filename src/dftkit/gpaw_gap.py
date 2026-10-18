@@ -77,12 +77,14 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
         # use the SCF k-grid itself (gpw written with mode='all'); kpts_crystal/char_k then refer to calc.get_bz_k_points().
         calc = calc0
     else:
-        calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nb}, maxiter=400,  # default maxiter too small with all bands converged (Si)
-                                    # ALL bands converged: unconverged extra bands corrupted the SOC basis (PbTe test)
+        # nb bands are converged and used for SOC; 8 buffer bands are computed but not converged and NOT passed to SOC.
+        # (unconverged bands in the SOC basis corrupted PbTe; requiring the top band itself to converge stalls when nb cuts
+        # through a degenerate multiplet, as for Si: eigenstate error stuck at 1e-5.6 for 400 iterations)
+        calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb + 8, convergence={'bands': nb}, maxiter=400,
                                    txt=txt or (gpw.replace('.gpw', '_bands.txt') if isinstance(gpw, str) else None))
     wch = None
     if soc:
-        bz = soc_eigenstates(calc); e = bz.eigenvalues(); nocc = nel                  # spinor bands
+        bz = soc_eigenstates(calc, n1=0, n2=nb if not on_grid else None); e = bz.eigenvalues(); nocc = nel      # spinor bands
         if char is not None:
             syms, l = char; w = 0
             for a, sym in enumerate(calc.atoms.get_chemical_symbols()):
@@ -90,7 +92,7 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
                     w = w + bz.pdos_weights(a, _char_indices(calc.wfs.setups[a], l)).sum(-1)   # (nk, nb)
             wch = np.asarray(w)
     else:
-        e = np.array([calc.get_eigenvalues(kpt=i) for i in range(len(kpts_crystal))]); nocc = nel // 2
+        e = np.array([calc.get_eigenvalues(kpt=i)[:nb] for i in range(len(kpts_crystal))]); nocc = nel // 2
     vb, cb = e[:, nocc - 1], e[:, nocc]
     labels = labels or [str(i) for i in range(len(vb))]
     iv, ic, idr = int(np.argmax(vb)), int(np.argmin(cb)), int(np.argmin(cb - vb))
