@@ -44,7 +44,23 @@ prim = qeio.structure(z['zSn'], z['zAs'])
 P = np.eye(3, dtype=int) * SC
 
 
+def forces_from_txt(txt, n):
+    """Forces of a finished GPAW run, parsed from its text log (resume after a container restart); None if not finished."""
+    if not os.path.exists(txt):
+        return None
+    t = open(txt).read()
+    if 'Forces  # eV/Ang' not in t:
+        return None
+    rows = t.split('Forces  # eV/Ang')[-1].splitlines()
+    f = [[float(x) for x in r.split('|')[1:4]] for r in rows if r.count('|') >= 4 and '#' in r and not r.strip().startswith('|--')
+         and not 'x |' in r]
+    return np.array(f[:n]) if len(f) >= n else None
+
+
 def pbe_forces(a, txt):
+    f = forces_from_txt(txt, len(a))
+    if f is not None:
+        log('resumed forces from', txt); return f
     a = a.copy()
     a.calc = GPAW(mode=PW(ECUT_FC), xc='PBE', kpts={'size': (KSC,) * 3, 'gamma': True}, occupations=FermiDirac(0.05),
                   convergence={'density': 1e-6, 'forces': 1e-4}, txt=txt)
