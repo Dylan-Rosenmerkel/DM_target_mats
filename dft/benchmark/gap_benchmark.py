@@ -34,6 +34,9 @@ MATERIALS = {
     'GaSb': (lambda: bulk('GaSb', 'zincblende', a=6.0959), 0.812, 'Vurgaftman 2001: Eg(0 K); a(300 K)', FCC, (8, 8, 8), ({'Ga'}, 0), 'G', 'signed'),
     'PbTe': (lambda: bulk('PbTe', 'rocksalt', a=6.462), 0.19, 'Eg(4 K) at L, standard value (citation to verify); a(300 K)', FCC, (8, 8, 8), ({'Pb'}, 1), 'L', 'signed'),
     'SnTe': (lambda: bulk('SnTe', 'rocksalt', a=6.327), 0.18, 'Eg at L, inverted vs PbTe; literature 0.18-0.3 eV (to verify); a(300 K)', FCC, (8, 8, 8), ({'Sn'}, 1), 'L', 'band'),
+    # low-T lattice estimates: a(4 K) ~ a(300 K) * (1 - 0.5%) using alpha ~ 2e-5 /K for the rock-salt tellurides (ESTIMATE, to verify)
+    'PbTe_lowT': (lambda: bulk('PbTe', 'rocksalt', a=6.462 * 0.995), 0.19, 'Eg(4 K); lattice scaled -0.5% (approx. 4 K, to verify)', FCC, (8, 8, 8), ({'Pb'}, 1), 'L', 'signed'),
+    'SnTe_lowT': (lambda: bulk('SnTe', 'rocksalt', a=6.327 * 0.995), 0.18, 'lattice scaled -0.5% (approx. low T, to verify)', FCC, (8, 8, 8), ({'Sn'}, 1), 'L', 'band'),
     'Bi2Se3': (bi2se3, 0.30, 'ARPES/optics ~0.2-0.35 eV (Xia et al. 2009: 0.3; to verify); COD 9011965 structure', RHOMB, (8, 8, 8), ({'Bi'}, 1), 'G', 'band'),
 }
 
