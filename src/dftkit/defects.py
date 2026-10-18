@@ -30,7 +30,7 @@ def energy(atoms, txt, kpts, relax=False, fmax=0.03, ecut=500):
         traj = txt.replace('.txt', '.traj')
         BFGS(a, logfile=txt.replace('.txt', '.relax.log'), trajectory=traj).run(fmax=fmax, steps=60)
         from ase.io import read
-        last = read(traj, -1)          # a.get_potential_energy() returned the stale initial energy here (V_Sn run, 2026-10-18)
+        last = read(traj, -1)          # final frame; note the BFGS log prints the force-consistent free energy, not this one
         return last.get_potential_energy(), last
     return a.get_potential_energy(), a
 
