@@ -8,8 +8,8 @@ ionic potential are replaced by an effective weak one). Expand the Bloch state i
 
 with the two atoms of the primitive cell at +tau and -tau. Only three reciprocal-lattice shells are kept, |G|^2 = 3, 8, 11
 (units (2 pi/a)^2) for the symmetric part and 3, 4, 11 for the antisymmetric part (zero for the elemental diamond
-semiconductors). V_S(4) = V_S(8)... see FORM_FACTORS: V_S(4) and V_A(8) vanish by the structure factor of the diamond lattice
-for the symmetric / antisymmetric parts respectively; V(0) only shifts all energies and is set to 0.
+semiconductors). The symmetric part at |G|^2 = 4 and the antisymmetric part at |G|^2 = 8 are multiplied by a vanishing
+structure factor (cos, sin of G.tau = 0) and are not needed; V(0) only shifts all energies and is set to 0.
 Energies in Rydberg internally (hbar^2/2m = 1 Ry bohr^2), returned in eV relative to the valence-band maximum at Gamma.
 
 Limits: local, no spin-orbit coupling, fitted (to 0.01 Ry, ~0.1 eV) to optical reflectivity peaks of the 1960s; valence

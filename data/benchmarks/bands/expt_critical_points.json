@@ -1,0 +1,60 @@
+{
+ "_readme": "Experimental band energies (eV) relative to the valence-band maximum (Gamma_8 with SOC; measured values include SOC and zero-point renormalisation). point: k label on our path (D = minimum on Gamma-X at k_over_X). err: stated or generic uncertainty (null = none stated). Each value carries the source it was READ from (secondary compilations are named as such, with the primary source they cite). 'status': verified = read in the named document during this work; to_verify = standard value not re-read in any document here.",
+ "_sources": {
+  "Kotani2007": "T. Kotani, M. van Schilfgaarde, S. V. Faleev, Phys. Rev. B 76, 165106 (2007), arXiv:cond-mat/0611002, Tables II-III 'expt.' rows: compilations Adachi (2004) and Madelung, Semiconductors Basic Data (1996) unless noted; Si Gamma15c, L1c, L3c ellipsometry Lautenschlager et al. PRB 36, 4821 (1987); GaAs occupied levels photoemission Kraut et al. PRL 44, 1620 (1980), conduction levels ellipsometry Lautenschlager et al. PRB 35, 9174 (1987). Text: photoemission data 'only reliable to a precision of a few tenths of an eV' -> err 0.3 used for occupied levels.",
+  "vanSchilfgaarde2006": "M. van Schilfgaarde, T. Kotani, S. V. Faleev, Phys. Rev. B 74, 245125 (2006), arXiv:cond-mat/0508295, Table I (Ge 'Expt+0.10': experiment plus Delta_so/3 = 0.10 eV; the raw experimental values below are the listed ones minus 0.10) and Table III (Ge fundamental gap 0.78).",
+  "Vurgaftman2001_via_Wang2013": "I. Vurgaftman, J. R. Meyer, L. R. Ram-Mohan, J. Appl. Phys. 89, 5815 (2001), 0 K values as reproduced in Table II ('Expt.') of arXiv:1303.7419 (DFT-MBJ for III-V compounds). The primary paper was not opened here.",
+  "Strehlow1973_via_arXiv1801.08662": "W. H. Strehlow, E. L. Cook, J. Phys. Chem. Ref. Data 2, 163 (1973), as reproduced in Table 1 of arXiv:1801.08662 (PbTe 0.19 eV; temperature not stated there, conventionally 4 K).",
+  "Xia2009": "Y. Xia et al., Nature Phys. 5, 398 (2009), arXiv:0812.2078: 'Experimental measurements suggest a band gap of approximately 0.35 eV' (their refs 13-15)."
+ },
+ "Si": [
+  {"label": "Gamma1v", "point": "G", "E": -12.50, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified"},
+  {"label": "Gamma15c", "point": "G", "E": 3.35, "err": null, "kind": "ellipsometry", "src": "Kotani2007", "status": "verified"},
+  {"label": "Gamma2'c", "point": "G", "E": 4.18, "err": null, "kind": "optical", "src": "Kotani2007", "status": "verified"},
+  {"label": "X4v", "point": "X", "E": -2.9, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified"},
+  {"label": "X1c", "point": "X", "E": 1.32, "err": null, "kind": "optical", "src": "Kotani2007", "status": "verified"},
+  {"label": "L3'v", "point": "L", "E": -1.2, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified"},
+  {"label": "L1c", "point": "L", "E": 2.18, "err": null, "kind": "ellipsometry", "src": "Kotani2007", "status": "verified"},
+  {"label": "L3c", "point": "L", "E": 4.10, "err": null, "kind": "ellipsometry", "src": "Kotani2007", "status": "verified"},
+  {"label": "Eg (Delta min)", "point": "D", "k_over_X": 0.85, "E": 1.17, "err": null, "kind": "optical (0 K)", "src": "Kotani2007", "status": "verified"}
+ ],
+ "Ge": [
+  {"label": "Gamma2'c (Gamma6c)", "point": "G", "E": 0.90, "err": null, "kind": "optical", "src": "vanSchilfgaarde2006", "status": "verified"},
+  {"label": "L1c (L6c)", "point": "L", "E": 0.78, "err": null, "kind": "optical", "src": "vanSchilfgaarde2006", "status": "verified"},
+  {"label": "X1c", "point": "X", "E": 1.10, "err": null, "kind": "optical", "src": "vanSchilfgaarde2006", "status": "verified"},
+  {"label": "Gamma1v (valence-band bottom)", "point": "G", "E": null, "err": null, "kind": "photoemission", "src": null, "status": "not sourced (Ley et al. PRB 9, 600 (1974) XPS / Ortega & Himpsel ARPES not accessible here)"}
+ ],
+ "GaAs": [
+  {"label": "Gamma6c", "point": "G", "E": 1.519, "err": null, "kind": "optical (0 K)", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"},
+  {"label": "Gamma15c", "point": "G", "E": 4.51, "err": null, "kind": "ellipsometry", "src": "Kotani2007", "status": "verified"},
+  {"label": "X5v", "point": "X", "E": -2.80, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified"},
+  {"label": "X1c", "point": "X", "E": 1.981, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified", "note": "Kotani2007 lists 2.11 (ellipsometry, assumes X7v = -3.01)"},
+  {"label": "L3v", "point": "L", "E": -1.30, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified"},
+  {"label": "L1c", "point": "L", "E": 1.815, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified", "note": "Kotani2007 lists 1.78"},
+  {"label": "Ga 3d", "point": "G", "E": -18.8, "err": 0.3, "kind": "photoemission", "src": "Kotani2007", "status": "verified", "note": "outside the plot window"}
+ ],
+ "InSb": [
+  {"label": "Gamma6c", "point": "G", "E": 0.235, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"},
+  {"label": "X", "point": "X", "E": 0.630, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified", "note": "X and L valleys of InSb are poorly known experimentally"},
+  {"label": "L", "point": "L", "E": 0.930, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"}
+ ],
+ "InAs": [
+  {"label": "Gamma6c", "point": "G", "E": 0.417, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"},
+  {"label": "X", "point": "X", "E": 1.433, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"},
+  {"label": "L", "point": "L", "E": 1.133, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"}
+ ],
+ "GaSb": [
+  {"label": "Gamma6c", "point": "G", "E": 0.812, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"},
+  {"label": "X", "point": "X", "E": 1.141, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"},
+  {"label": "L", "point": "L", "E": 0.875, "err": null, "kind": "0 K", "src": "Vurgaftman2001_via_Wang2013", "status": "verified"}
+ ],
+ "PbTe": [
+  {"label": "Eg (L6- above L6+)", "point": "L", "E": 0.19, "err": null, "kind": "optical (low T)", "src": "Strehlow1973_via_arXiv1801.08662", "status": "verified"}
+ ],
+ "SnTe": [
+  {"label": "Eg at L (inverted)", "point": "L", "E": 0.18, "err": null, "kind": "", "src": null, "status": "to_verify (value used in gap_benchmark.py; no document read here states it)"}
+ ],
+ "Bi2Se3": [
+  {"label": "bulk gap (Gamma, inverted)", "point": "G", "E": 0.35, "err": 0.05, "kind": "ARPES/optics, 'approximately'", "src": "Xia2009", "status": "verified", "note": "err = our reading of 'approximately'; values 0.2-0.35 eV are reported in the literature"}
+ ]
+}
