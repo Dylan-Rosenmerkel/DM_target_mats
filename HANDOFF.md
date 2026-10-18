@@ -62,6 +62,19 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18):**
+- **V_Sn (PBE no SOC, neutral, 40 atoms, relaxed):** E_f = 1.24 eV (Sn-rich) / 1.08 eV (Sn-poor) → equilibrium holes 1e14–1e16 cm⁻³
+  (773–973 K), 1e17–7e17 (1173 K): far below the observed ~1e21. (A commit message said 1.21/1.05 eV: wrong, it read the BFGS free energy.)
+  Files `dft/SrSn2As2/runs/defects/`. Caveat: the 40-atom cell holds 2 holes per 1091 Å³ ≈ 1.8e21 cm⁻³ → band-filling penalty
+  likely inflates E_f by several 0.1 eV → band-filling correction or 3×3×3 cell (135 atoms, feasible now with ScaLAPACK).
+- **Calibration (signed gap, meV; expt / PBE / r²SCAN / TB09):** InSb 235/−452/−19/264; InAs 417/−337/96/586; GaSb 812/−89/346/750;
+  PbTe 190/−375/−191/+11; SnTe (inverted) 180/214/198/110; Bi2Se3 (inverted) ~300/431/342/199. TB09 is the only functional with
+  correct ordering in all normal semiconductors → recompute SrSn2As2 with TB09+SOC next. `data/benchmarks/`.
+- **Error-source review:** (1) local Ga PAW setup has NO 3d semicore (valence 3 vs standard 13) → regenerate; all setups PBE-generated
+  but used with r²SCAN/TB09. (2) nsc-SOC validated only for Sn/As; check Pb/Bi/Te vs QE fully-relativistic. (3) calibration uses 300 K
+  lattices with 0–4 K gaps (PbTe/SnTe very T/lattice-sensitive) → use low-T lattices. (4) no ZPR. (5) V_Sn band filling (above), neutral
+  only, no entropy, incomplete μ limits, non-equilibrium growth. (6) near-gap ELF: k-sampling. (7) job crashes were software/environment.
+
 **Key findings (2026-10-17):**
 - Inzani 2021 (PBE+SOC 57 meV) used the PBE lattice (+1.5%; our PBE E–V fit gives +1.50%): we reproduce 54 meV there.
   The off-L conduction pocket moves ~43 meV per 1% strain.
