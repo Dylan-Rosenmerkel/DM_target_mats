@@ -554,6 +554,17 @@ open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every dat
 \texttt{fig\_T3\_literature.py}. Open purple squares: our TB09(=mBJ)+SOC at the experimental structure, at the $8^3$ grid points that lie on the path (TB09 cannot be evaluated off the SCF grid in GPAW; \texttt{dft/SrSn2As2/tb09\_grid\_bands.py}).}
 \label{fig:T3-jhu}
 \end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_jhu_nosoc}
+\caption{Like-for-like comparison with the JHU r$^2$SCAN plot, which has no SOC: JHU (digitized, aligned at their stated VBM
+$=E_F+0.064$~eV) against \emph{our r$^2$SCAN without SOC only}. Diamonds: QE scalar-relativistic r$^2$SCAN at 11 key $k$ (relaxed
+$z$); solid lines (when present): direct GPAW scalar-relativistic r$^2$SCAN along the full path at the experimental structure
+(\texttt{dft/SrSn2As2/path\_bands.py}). Each set aligned at its own VBM. At L, F and T and away from $\Gamma$ the two agree within the
+digitization uncertainty; near $\Gamma$ our top valence band lies $\approx$15--20~meV higher. The remaining differences are
+attributed to JHU's structure (not provided; it differs along $c$), their $k$ sampling and digitization. Script:
+\texttt{fig\_T3\_jhu\_nosoc.py}.}\label{fig:T3-jhu-nosoc}
+\end{figure}
 \paragraph{JHU r$^2$SCAN (group calculation, unpublished; code and settings not stated).} The image says only ``R2SCAN''. The January
 deck mentions runs ``with/without SOC''. Three independent tests show that \textbf{this band structure was computed without SOC}:
 \begin{enumerate}[nosep,leftmargin=*]
