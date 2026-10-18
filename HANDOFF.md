@@ -3,6 +3,26 @@
 _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
 
 ## 0. RESUME HERE
+
+**Ge measured gap: 0.744 eV (0 K indirect, used in gap_benchmark) vs 0.78 eV in the T6 key-energy table (van Schilfgaarde 2006 compilation): reconcile/cite one value.**
+**CONTAINER RESTART 2026-10-18 ~17:20: all jobs were restarted (ZPR from scratch with KFC=3 FC; queue; GW/HSE-after-ZPR; syncs).
+TB09 SCF PATHOLOGY: TB09 can 'converge' to unphysical states (Si 12^3: E_F = -82000 eV, gap 180 keV; Si 8^3 ELF ground state
+E_F = -210000 eV but gap/ELF looked normal = constant offset?). robust_scf/ground_state now reject |E_F| > 100 eV and retry.
+The Si ELF runs (k8, eta 0.05/0.2, k12) are queued again with the check; the broadening conclusion must be re-confirmed from
+those clean reruns. Tetrahedron mode refused the scissor ('no band gap' assertion) -> use eta -> 0 extrapolation for now.**
+**STATE AT 2026-10-18 evening (session may have ended; read this first).** Plan: `docs/plan_improvements.md` (A = known
+materials, B = SrSn2As2). Detached jobs in the container (all die on a container restart; check `ps -eo pid,args | grep -E "gpaw|pw.x|run_|queue"`):
+1. ZPR (`~/work/run_zpr.sh`, dir ~/work/zpr): waiting for the pristine r2SCAN+SOC supercell gap, then `~/work/zpr_restart_fc.sh`
+   restarts it with KFC=3, 0.1 eV, plus-minus force constants (old 2^3 FC gave -8.5 THz modes on the 8^3 q mesh). Resumable (forces parsed from logs).
+2. After ZPRDONE, `~/work/run_gw_after_zpr.sh` runs: G0W0 Si (official setups) -> HSE06+SOC Si nq=4 -> HSE GaAs, Ge (nq=2, ecutfock 120).
+   Si HSE nq=2 gave 1570 meV (suspect, q-grid); QE HSE needs the ZPR's memory (OOM otherwise).
+3. 1-core queue (`~/work/queue_runner.sh`, jobs in ~/work/queue.txt, log ~/work/queue.log): Si ELF k=12 (elf_sens) -> Si tetrahedron ELF ->
+   SrSn2As2 path bands r2scan/expt (refreshes fig T3_compare_jhu_nosoc) -> pbe/inzani -> pbe/expt.
+4. Periodic sync+commit every 30 min (`~/work/periodic_sync.sh`) of small results into data/ and dft/SrSn2As2/runs.
+If the container restarted: rerun 1 (resumes), then append the queue jobs again; rerun `bash scripts/sync_results.sh` first.
+Next analysis steps when data land: elf_repro_compare.py for k12 and tetra (A5) -> apply near-gap rule to SrSn2As2 ELF (B6);
+fig_T3_literature.py with path_bands JSON as main curves (B1/B2); soc_correction + HSE/GW rows into T6; T6 READY when all
+V_bands figures exist. Ask JHU for their structure (B1).
 **What is running (container-local, lost if the container dies; all inputs/scripts are in the repo):**
 1. `~/work/run_elfq_then_bench.sh` (started ~16:50):
    - GPAW finite-q loss function for SrSn2As2 (experimental structure, r²SCAN, 6³ k, 4 MPI): q_c = (n/6) for
@@ -62,9 +82,16 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45 / 0.66 / 1.0e-40 for DFT ELF from ω_a = 0.3 / 0.5 / 1.0 eV (central 0.66e-40); heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18, validation part 3: band structures vs published; T6, figs V_bands_<MAT>):** all 9 validation
+materials plotted (PBE+SOC, r2SCAN+SOC lines; TB09 grid points; CB66 EPM for tetrahedral ones; expt critical points with citations,
+data/benchmarks/bands/expt_critical_points.json). Valence bands match photoemission to ~0.1-0.2 eV; Si VB width r2SCAN -12.55 vs
+expt -12.5+-0.3. CBs low by a near-rigid shift (gap problem); TB09 points on the expt CB positions. PbTe/Bi2Se3 curves are GPAW
+nscSOC (shapes only; QE corrections in soc_correction.json). Missing refs: Ge VB width, GaAs VB bottom, SnTe gap source.
+CB66 Si form factors: two code transcriptions agree, a third differs (noted in T6); converged-basis CB66 Si gap 0.82 eV.
+
 **Key findings (2026-10-18, validation part 2: our Si ELF vs DarkELF; data/benchmarks/elf_repro_Si*.json, fig V_elf_repro_Si):**
 - Our TB09+scissor RPA+LF Si ELF (8^3, 70 bands, 29 q; dft/benchmark/elf_repro.py, src/dftkit/gpaw_elf.py) matches DarkELF's
-  published table to <=10% above 5 eV at all |k| (plasmon within ~1 eV); rates within 6-19% for m >= 10 MeV; Q2/Q3 <=12%.
+  published table to <=10% above 5 eV at all |k| (plasmon within ~1 eV for |k| >= 0.47 1/A; 16.8 vs 18.4 eV at 0.18 1/A); rates within 6-19% for m >= 10 MeV; Q2/Q3 <=12%.
 - NEAR THRESHOLD the Lorentzian broadening dominates: 1 MeV heavy ratio 2.8 / 4.3 / 7.1 for eta = 0.05 / 0.1 / 0.2 eV
   (light 4.1/6.9/12.4; Q1 bin 1.20/1.25/1.34) -> ~1.3 (Q1 ~1.2) at eta -> 0. Rule: near-threshold ELF needs tetrahedron
   integration or eta -> 0 extrapolation. eps-vs-ELF shell averaging: <0.5% for Si.
@@ -76,7 +103,7 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 
 **Key findings (2026-10-18, regular-semiconductor validation, part 1: rate code; `docs/theory/rate_validation_darkelf.md`):**
 - Same ELF table (DarkELF's GPAW Si/Ge, Mermin GaAs) in DarkELF and our rates.py, same halo/thresholds: totals agree to
-  1.4% (Si), 4.3% (Ge), 0.2% (GaAs) for 0.5 MeV–1 GeV, heavy+light; 2e- rates <=1.5%; residuals are DarkELF's own quad
+  2.6% (Si; light 1 MeV 0.974), 4.3% (Ge), 0.2% (GaAs) for 0.5 MeV–1 GeV, heavy+light; 2e- rates <=1.5%; residuals are DarkELF's own quad
   integration (dense re-integration of its integrand matches ours to <=0.7%). NO bug in our rate code.
 - Our default q-grid (400 log pts) under-resolves single-omega spectra near the gap on noisy GPAW tables (-33% at one point);
   totals unaffected. Use a denser q_grid for spectra.
@@ -110,7 +137,7 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
   are degenerate in sign(MB) here since a trivial fit always has an inverted twin, (M,B,A^2)->(M,-B,A^2-4MB); r2SCAN's inverted fit has A^2<4MB so its energies DO fix the inversion): M 12.8 meV, A∥ 1.18, A_z 0.98 eV·Å (v 6e-4/5e-4 c), gap 25.5 meV direct at Γ, no ring.
   Light-mediator reach r²SCAN(inverted)/TB09(trivial): 20 keV 9.7e-41/1.8e-41, 30 keV 1.2e-41/9.5e-42, 100 keV 5.4e-42/1.4e-41,
   1 MeV (full ELF) 4.5e-41/5.3e-41; heavy@1 MeV (full) 1.8e-39 both; κ_abs(1.5 Eg) 2.4e-16/4.2e-16. → the ordering question moves the
-  reach by ≤2.6× for light m ≥ 30 keV (5.5× at 20 keV, ~250× at 15 keV near threshold; heavy up to 3.9× at 50–100 keV) (TB09 better below 30 keV from the smaller gap, worse near 100 keV without the ring JDOS). Above ω_c the DFT ELF is
+  reach by ≤2.5× for light m ≥ 30 keV (5.5× at 20 keV, ~250× at 15 keV near threshold; heavy up to 3.9× at 50–100 keV) (TB09 better below 30 keV from the smaller gap, worse near 100 keV without the ring JDOS). Above ω_c the DFT ELF is
   still r²SCAN in both.
 - **V_Sn band-filling correction** (host PBE DOS 16³): ΔE_bf = 0.73 eV (E_F shift 0.61 eV for 2 holes/40 atoms) → dilute-limit
   E_f ≈ 0.52 eV (Sn-rich) / 0.35 eV (Sn-poor) → p ≈ 9e20 cm⁻³ at 1173 K in Sn-poor (As-rich flux) growth ≈ the observed ~1e21.

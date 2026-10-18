@@ -12,6 +12,9 @@ Dirac/topological and spin-orbit-gapped targets for the JHU/APL Skipper-CCD prog
 | `docs/theory/02_material_criteria.md` | Gates, figures of merit, and the DFT/many-body checklist |
 | `docs/theory/03_calculations.md` | Methods, validation and results of our model calculations |
 | `docs/theory/04_group_slides_review.md` | Review of the Jan/May 2026 materials-discovery slides |
+| `docs/theory/rate_validation_darkelf.md` | Rate-code validation against DarkELF (Si, Ge, GaAs) |
+| `docs/theory/validation_summary.md` | Validation status of the pipeline: validated / provisional / pending |
+| `latex/` | LaTeX write-up for Overleaf: logbook, chapters and technical reports T1–T6 (`latex/parts/`; T6 = validation on known semiconductors) |
 | `src/dmtargets/` | Python library: halo, kinematics, dielectric/ELF models, rates, thermal, dopants, radioactivity |
 | `src/analysis/` | Scripts that produce `data/calculations/` and `docs/theory/figures/` |
 | `src/tests/` | `python -m pytest src/tests` |

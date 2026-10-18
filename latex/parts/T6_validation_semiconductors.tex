@@ -16,12 +16,20 @@ $\Gamma$, X and L from the compilations in Refs.~\cite{T6Kotani2007,T6vanSchilfg
 \item \emph{Gaps are too small, as expected for semilocal DFT.} The gap rises from PBE to r$^2$SCAN to TB09. With SOC the Si gap is
   0.55 / 0.75 / 1.24~eV (PBE / r$^2$SCAN / TB09), measured 1.17~eV. For GaAs it is 0.41 / 0.93 / 1.57~eV, measured 1.52~eV. PBE
   closes the gap of Ge, InAs, GaSb and InSb (the s-like $\Gamma_6$ state drops below $\Gamma_8$). r$^2$SCAN restores the order in
-  Ge, GaAs, InAs and GaSb.
+  Ge, GaAs, InAs and GaSb, but not in InSb.
 \item \emph{The relative conduction valleys are right in r$^2$SCAN.} r$^2$SCAN puts the X and L valleys in the measured order
   for Si, GaAs, InAs and GaSb. In Ge it puts L and $\Gamma$ at the same energy; experiment has L 0.12~eV lower.
 \item \emph{Pb compounds.} GPAW's non-self-consistent SOC is unreliable for Pb: the PbTe gap at L drifts with the number of bands
   (152~meV here, 375~meV with two more bands; QE self-consistent SOC gives 94~meV). These panels show band shapes only. Gaps for Pb and
   Bi compounds must use the QE-corrected values of Sec.~\ref{sec:T3-calib}.
+\item \emph{Gaps vs experiment} (Sec.~\ref{sec:T6-gaps}): after the QE SOC correction, TB09 gives Si 1.24, Ge 0.73, GaAs 1.57~eV
+  (measured 1.17, 0.74, 1.52). Measured gaps include a zero-point renormalisation ($-62$ to $-64$~meV Si, $-57\pm29$~meV GaAs).
+\item \emph{Rate code} (Sec.~\ref{sec:T6-rates}): on DarkELF's own loss-function tables our rates agree with DarkELF to
+  $\le2.6\%$ (Si), $\le4.3\%$ (Ge), $\le0.2\%$ (GaAs). No bug.
+\item \emph{Our Si loss function} (Sec.~\ref{sec:T6-elf}, \textbf{provisional}): matches DarkELF's to $\approx10\%$ above 5~eV;
+  rates within 6--19\% for $m_\chi\ge10$~MeV, but 3--12$\times$ too high at 1~MeV, set by the Lorentzian broadening.
+\item \emph{Robustness} (Sec.~\ref{sec:T6-lessons}): TB09 can ``converge'' to unphysical states; Fermi-level check added. HSE06 and
+  G$_0$W$_0$ for Si, Ge, GaAs are pending.
 \end{itemize}
 \end{takeaway}
 
@@ -150,14 +158,16 @@ vs $\Gamma$ 1.22~eV), but its valence bands are visibly narrower than DFT (X$_4$
 $\Gamma<$L$<$X as measured. The valley separations L$-\Gamma$ = 0.34~eV (r$^2$SCAN) and X$-\Gamma$ = 0.72~eV compare with 0.30 and
 0.46~eV measured. Photoemission X$_5$ ($-2.80$) and L$_3$ ($-1.30$) agree with our $-2.8$ and $-1.2$~eV.
 \emph{InAs, GaSb, InSb} (Figs.~\ref{fig:T6-InAs}--\ref{fig:T6-InSb}). PBE inverts all three: the s-like $\Gamma_6$ falls into the
-valence band. r$^2$SCAN+SOC restores the order with too small gaps: InAs 0.10~eV (expt 0.417), GaSb 0.33~eV (0.812). InSb: INSB_R2.
+valence band. r$^2$SCAN+SOC restores the order with too small gaps: InAs 0.10~eV (expt 0.417) and GaSb 0.33~eV (0.812). For InSb even r$^2$SCAN+SOC leaves a zero gap: the benchmark run gives a signed gap of $-19$~meV, i.e.\ $\Gamma_6$ just below $\Gamma_8$; the measured gap is 0.235~eV. TB09 gives 0.26~eV. The measured InSb X valley (0.63~eV) is far below all calculations (r$^2$SCAN 1.31~eV, EPM 1.95~eV); Ref.~\cite{T6Wang2013} also misses it, and this valley is poorly known experimentally.
 The L and X valleys of InAs and GaSb come out in the measured order $\Gamma<$L$<$X. Their absolute energies differ from
 experiment by 0.06 (InAs L) to 0.38~eV (GaSb L).
 \emph{PbTe, SnTe, Bi$_2$Se$_3$} (Figs.~\ref{fig:T6-PbTe}--\ref{fig:T6-Bi2Se3}). The bands have the expected shapes: L-point
 edges in the rock salts and the inverted $\Gamma$ edge in Bi$_2$Se$_3$. However, in PbTe the PBE+SOC VBM falls on the K--$\Gamma$
 line instead of L, and the L gap changes with the number of bands. This confirms that GPAW's second-variation SOC with PBE-generated
 Pb setups is not converged (Sec.~\ref{sec:T3-calib}: QE fully-relativistic correction $+281$~meV for PbTe, $-42$~meV for SnTe,
-$-160$~meV for Bi$_2$Se$_3$). BI2SE3_TEXT
+$-160$~meV for Bi$_2$Se$_3$). In Bi$_2$Se$_3$ the gap on the path is 0.29~eV (PBE+SOC) and 0.31~eV (r$^2$SCAN+SOC), close to
+the $\approx0.35$~eV measured. The CB minimum is at $\Gamma$. The VB maximum lies on Z--F, almost degenerate with a maximum near $\Gamma$ on F--$\Gamma$. This agreement is fortuitous: the QE
+correction lowers the GPAW gap by 160~meV (corrected r$^2$SCAN gap 0.18~eV, Sec.~\ref{sec:T3-calib}).
 
 \begin{table}[H]\centering\small
 \caption{Key energies (eV, relative to the VBM). ``ours'' with SOC: PBE / r$^2$SCAN (path), TB09 (8$^3$ grid, an upper bound for
@@ -184,10 +194,11 @@ InAs & $E_g(\Gamma)$ & 0 (inv.) & 0.10 & 0.59 & 0.46 & 0.417~\cite{T6Vurgaftman2
  & L / X & 0.83 / 1.44 & 1.19 / 1.72 & -- & 1.53 / 2.06 & 1.133 / 1.433~\cite{T6Vurgaftman2001}\\
 GaSb & $E_g(\Gamma)$ & 0 (inv.) & 0.33 & 0.75 & 0.75 & 0.812~\cite{T6Vurgaftman2001}\\
  & L / X & 0.18 / 0.66 & 0.50 / 0.89 & -- & 1.60 / 2.05 & 0.875 / 1.141~\cite{T6Vurgaftman2001}\\
-INSB_ROWS\midrule
+InSb & $E_g(\Gamma)$ & 0 (inv.) & 0 (inv.) & 0.26 & 0.54 & 0.235~\cite{T6Vurgaftman2001}\\
+ & L / X & 0.28 / 1.09 & 0.58 / 1.31 & -- & 1.48 / 1.95 & 0.930 / 0.630~\cite{T6Vurgaftman2001}\\\midrule
 PbTe & $E_g$(L) & 0.15$^\ast$ & 0.15$^\ast$ & 0.01$^\ast$ & -- & 0.19~\cite{T6Strehlow1973}\\
 SnTe & $E_g$ (near L) & 0.26$^\ast$ & 0.19$^\ast$ & 0.11$^\ast$ & -- & -- (0.18 to verify)\\
-BI2SE3_ROWS\bottomrule
+Bi$_2$Se$_3$ & $E_g$ (band gap) & 0.29$^\ast$ & 0.31$^\ast$ & 0.20$^\ast$ & -- & $\approx0.35$~\cite{T6Xia2008}\\\bottomrule
 \end{tabular}}\\[2pt]
 {\footnotesize $^\ast$ GPAW non-self-consistent SOC, not converged for Pb/Bi; the PbTe PBE value is a band-index gap with the VBM
 off L.}
@@ -200,6 +211,184 @@ experiment for the regular semiconductors. For DM rates computed from these band
 in DarkELF) or TB09 is needed. \textbf{Not validated by these plots:} SOC gaps of Pb and Bi compounds (use the QE correction). The
 EPM is not a precision reference at the 0.1~eV level: it depends on the plane-wave basis by 0.2--0.3~eV, and its valence bands are
 too narrow in the compounds.
+
+% =====================================================================
+\subsection{Band gaps versus experiment: SOC correction and zero-point renormalisation}\label{sec:T6-gaps}
+\paragraph{What is compared.} The gap at the band edges from \texttt{dft/benchmark/gap\_benchmark.py} (edge $k$ point plus a $3^3$
+cube around it; signed gap of Eq.~\eqref{eq:T3-signed} for normal semiconductors, band gap for the topological insulators SnTe and
+Bi$_2$Se$_3$), after the additive QE correction of the SOC step, Eq.~\eqref{eq:T3-dsoc}. This is the calibration of
+Sec.~\ref{sec:T3-calib} extended to Si, Ge and GaAs. For the three regular semiconductors the correction is small ($-3$, $-14$,
+$-3$~meV), as expected for light elements; it only matters for Pb and Bi. Si has no TB09 entry in \texttt{soc\_correction.json};
+Table~\ref{tab:T6-gaps} uses the GPAW TB09+SOC value (\texttt{bench\_Si\_tb09.json}, 1239~meV) plus the Si $\Delta_{\rm SOC}$.
+
+\begin{table}[H]\centering\small
+\caption{Gaps (meV) after the SOC correction~\eqref{eq:T3-dsoc}, room-temperature lattices. ``measured'': the low-temperature value
+stored in \texttt{gap\_benchmark.py} (Si 0~K indirect; Ge 0~K indirect at L; III--Vs Vurgaftman \emph{et al.}~\cite{T6Vurgaftman2001};
+PbTe 4~K, citation to verify; SnTe and Bi$_2$Se$_3$ to verify, see Sec.~\ref{sec:T3-calib}). ZPR: measured zero-point
+renormalisation of the gap, where we could verify a source. Negative PBE values: the functional inverts a normal semiconductor.
+Data: \texttt{data/benchmarks/soc\_correction.json}.}\label{tab:T6-gaps}
+\begin{tabular}{lrrrrrrl}\toprule
+material & measured & ZPR (expt) & $\Delta_{\rm SOC}$ & PBE & r$^2$SCAN & TB09 & quantity\\\midrule
+Si & 1170 & $-62$ to $-64$~\cite{Zacharias2020} & $-3$ & 551 & 746 & 1236 & signed, indirect\\
+Ge & 744 & to be added & $-14$ & $-61$ & 366 & 731 & signed, L\\
+GaAs & 1519 & $-57\pm29$~\cite{Zacharias2020} & $-3$ & 410 & 929 & 1572 & signed, $\Gamma$\\\midrule
+InSb & 235 & -- & $+29$ & $-423$ & 10 & 292 & signed, $\Gamma$\\
+InAs & 417 & -- & $+1$ & $-335$ & 97 & 588 & signed, $\Gamma$\\
+GaSb & 812 & -- & $+37$ & $-102$ & 368 & 787 & signed, $\Gamma$\\
+PbTe & 190 & -- & $+281$ & $-94$ & 90 & 292 & signed, L\\
+SnTe & 180 & -- & $-42$ & 172 & 156 & 68 & band gap (TI)\\
+Bi$_2$Se$_3$ & 300 & -- & $-160$ & 271 & 183 & 39 & band gap (TI)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Zero-point renormalisation.} \begin{basic}Even at $T=0$ the atoms vibrate (zero-point motion), and the electron--phonon
+interaction shifts the band edges. A measured gap therefore already contains this shift. A static (clamped-ion) DFT gap does not.
+For most semiconductors the shift closes the gap.\end{basic} The fair comparison is $E_g^{\rm static}\approx E_g^{\rm meas}-{\rm ZPR}$.
+For Si the measured ZPR of the indirect gap is $-62$ to $-64$~meV, and for the GaAs direct gap $-57\pm29$~meV (experimental values as
+quoted in Ref.~\cite{Zacharias2020}, which computes 57~meV for Si and 25--32~meV for GaAs with the special displacement method). The
+static targets are then $\approx1.23$~eV (Si) and $\approx1.58$~eV (GaAs). TB09+SOC gives 1.236 and 1.572~eV, i.e.\ it matches the
+static gaps to $\lesssim10$~meV and overestimates the measured ones by 66 and 53~meV. This agreement should not be over-read: the TB09
+parameters were fitted to measured gaps~\cite{T3TranBlaha2009}. For Ge the ZPR is of the same order (literature values to be added). For
+the narrow-gap compounds we have no verified ZPR; for SrSn$_2$As$_2$ it enters the error budget as $\pm15$~meV (Sec.~\ref{sec:T3-budget})
+and is being computed (special displacement method, Sec.~\ref{sec:T3-open}; result pending).
+
+\paragraph{What the table says.} (i) PBE inverts Ge (marginally) and the three III--V narrow-gap compounds, and PbTe. (ii) r$^2$SCAN orders
+every normal semiconductor correctly but underestimates all gaps (Si by 0.42~eV, GaAs by 0.59~eV, InSb by 0.23~eV). (iii) TB09 is within
+15~meV of the measured Ge and within 70~meV of the measured Si and GaAs gaps, overestimates InSb, InAs and PbTe (by 57--171~meV), and
+strongly underestimates the inverted gaps of SnTe and Bi$_2$Se$_3$. The consequences for SrSn$_2$As$_2$ are discussed in
+Sec.~\ref{sec:T3-calib}.
+
+% =====================================================================
+\subsection{Rate code versus DarkELF}\label{sec:T6-rates}
+\paragraph{Method.} To test the rate half of the pipeline alone, both codes get the \emph{same} loss function: DarkELF's published
+tables~\cite{KnapenDarkELF2022,Knapen2021} (GPAW TB09+scissor for Si and Ge with local fields, Mermin model for GaAs). Our loader
+\texttt{dmtargets/reference\_elf.py} reproduces DarkELF's interpolation to $2\times10^{-15}$ and our $\eta(v_{\min})$ agrees with
+DarkELF's to $8\times10^{-11}$, so any difference left is numerics or constants. Settings: $\bar\sigma_e=10^{-37}$~cm$^2$; DarkELF set to
+our halo ($v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s, $\rho_\chi=0.3$~GeV/cm$^3$), plus a check with DarkELF's own defaults
+(220/240/500~km/s, 0.4~GeV/cm$^3$) given to our code; DarkELF's thresholds and ionisation bins ($E_{\rm gap}/e_0$ = 1.11/3.6~eV Si,
+0.67/2.9~eV Ge, 1.42/4.7~eV GaAs); heavy and light mediator; $m_\chi=0.5$, 1, 3, 10, 100, 1000~MeV. Script
+\texttt{src/analysis/darkelf\_rate\_check.py}; full tables in \texttt{docs/theory/rate\_validation\_darkelf.md}.
+
+\begin{table}[H]\centering\small
+\caption{Ours/DarkELF for identical loss functions: range over 6 masses $\times$ 2 mediators. ``dense'': our rates on a
+$1000\,\omega\times4000\,q$ grid instead of the default $300\times400$. $Q$ bins for $m_\chi\ge3$~MeV (at 0.5--1~MeV DarkELF's 20-point
+bins are too coarse; text). Data: \texttt{data/benchmarks/darkelf\_rate\_check\{,\_Si,\_Ge,\_GaAs\}.json}.}\label{tab:T6-darkelf}
+\begin{tabular}{lccccc}\toprule
+target (table) & $R(\omega>E_g)$ & dense & DarkELF halo & $R(\ge2e^-)$ & $Q=1$--4 \\\midrule
+Si (GPAW, LFE) & 0.974--1.014 & 0.975--1.008 & 0.981--1.014 & 0.985--1.013 & 0.969--1.017\\
+Ge (GPAW, LFE) & 0.971--1.043 & 0.968--1.041 & 0.969--1.032 & 0.989--1.010 & 0.955--1.049\\
+GaAs (Mermin) & 1.000--1.002 & 1.000--1.002 & 1.000--1.002 & 0.997--1.002 & 0.991--1.002\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Where the residuals come from.} The largest deviations (Ge at 1~MeV, 3--4\%) are DarkELF's quadrature, not ours:
+re-integrating DarkELF's own integrand with a dense trapezoid (20\,000 points plus all table nodes) gives the Ge
+1~MeV totals 39.62 (light) / 5.409 (heavy) events/(kg\,yr), against our dense 39.62 / 5.414 and DarkELF's \texttt{quad} result
+38.06 / 5.266. Near the gap DarkELF's \texttt{quad(limit=50)} misses structure in the noisy, irregular GPAW tables ($-43\%$ to $+43\%$
+in $d R/d\omega$ at single $\omega$); our dense integral equals the dense DarkELF integral to $\le0.7\%$. For GaAs the $Q=1$ bin at
+0.5~MeV (ratio 0.55) has only one or two DarkELF bin nodes below $\omega_{\max}$; DarkELF's own 200-point total agrees with ours to
+0.1\%. Two side findings: DarkELF's \texttt{dRdQ\_electron} truncates the rates to integers if called with integer $Q$ (pass floats);
+and our default $q$ grid under-resolves single-$\omega$ spectra near the gap on these tables (up to $-33\%$ at one point), while totals
+are unaffected ($\le1.3\%$). Use a denser $q$ grid for spectra.
+
+\paragraph{Conclusion.} With identical loss functions, halos and thresholds our totals agree with DarkELF to $\le2.6\%$ (Si),
+$\le4.3\%$ (Ge) and $\le0.2\%$ (GaAs), the $\ge2e^-$ rates to $\le1.5\%$, and the electron bins to $\le5\%$. The residuals are
+explained by DarkELF's integration where tested (Ge 1~MeV, near-gap spectra); the 2.6\% at Si 1~MeV (light) persists with our
+dense grid and was not traced further. \textbf{No bug in our rate code} (\texttt{rates.py}, \texttt{halo.py}; no source change).
+
+% =====================================================================
+\subsection{Reproducing DarkELF's Si loss function with our GPAW pipeline (provisional)}\label{sec:T6-elf}
+\begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small
+\textbf{Provisional.} The TB09 ground state used for these runs was later found in an unphysical ``converged'' state: Fermi level
+$-210\,054$~eV (log \texttt{data/benchmarks/elf\_repro/elfrep\_gs\_Si\_k8.txt}), whereas good TB09 runs have 5--7~eV. Its TB09 grid gap
+(1.254~eV) and the loss function look normal, so the state is probably shifted by a constant, but this is not proven. Clean reruns with
+the Fermi-level check (Sec.~\ref{sec:T6-lessons}) are queued. The $k=12$ run of the same series converged to a state with a 160~keV
+``gap'' and is discarded. All numbers in this section must be re-confirmed from the reruns.
+\end{minipage}}\end{center}
+
+\paragraph{Method.} DarkELF's GPAW recipe (Knapen \emph{et al.}~\cite{Knapen2021}; details in
+\texttt{docs/theory/rate\_validation\_darkelf.md}): TB09 ground state, PW 500~eV, $\Gamma$-centred $8^3$ grid, 70 bands, RPA with local
+fields at all irreducible $q$ of the grid (29), scissor to $E_g=1.11$~eV (our TB09 grid gap 1.254~eV, shift $-0.144$~eV), response
+cutoff 100~eV, Lorentzian broadening $\eta=0.1$~eV (point integration). We average over $|\bm q+\bm G|$ shells in DarkELF's order (average
+$\epsilon$, then invert) and in ours (average $-{\rm Im}\,\epsilon^{-1}$); the two orders change the rates by $<1\%$ for Si. Scripts
+\texttt{dft/benchmark/elf\_repro.py}, \texttt{src/dftkit/gpaw\_elf.py}, \texttt{src/analysis/elf\_repro\_compare.py}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{V_elf_repro_Si}
+\caption{Si loss function at three $|\bm k|$: DarkELF's published GPAW table (black) and our reproduction ($\eta=0.1$~eV) in DarkELF's
+averaging order (blue) and ours (orange dashed). Provisional (see box). Script: \texttt{elf\_repro\_compare.py}; data
+\texttt{data/benchmarks/elf\_repro\_Si.json}.}\label{fig:T6-elf}
+\end{figure}
+
+\paragraph{Loss function.} Above 5~eV the spectra agree (Fig.~\ref{fig:T6-elf}): the integrated loss in the 5--15, 15--30 and 30--60~eV
+windows is within $-5\%$ to $+10\%$ of DarkELF at all five $|\bm k|$ (0.18--2.98~\AA$^{-1}$). The plasmon peak is at 16.8 / 18.0 / 19.2 /
+26.6 / 36.3~eV against 18.4 / 18.0 / 20.2 / 27.3 / 36.9~eV in DarkELF (0.18, 0.47, 0.98, 1.98, 2.98~\AA$^{-1}$). Between the gap and
+5~eV our loss is 9--42\% higher.
+
+\begin{table}[H]\centering\small
+\caption{DM rates from our Si loss function / from DarkELF's table (same rate code, our halo, $\omega>E_g$), for three broadenings
+$\eta$ (all $8^3$, provisional). $Q_1$: the one-electron bin, DarkELF averaging order. Data:
+\texttt{data/benchmarks/elf\_repro\_Si\{,\_k8\_eta0.05,\_k8\_eta0.2\}.json}.}\label{tab:T6-elf}
+\begin{tabular}{lrrr|rrr}\toprule
+ & \multicolumn{3}{c|}{total, $\eta$ [eV] =} & \multicolumn{3}{c}{$Q_1$, $\eta$ [eV] =}\\
+$m_\chi$, mediator & 0.05 & 0.1 & 0.2 & 0.05 & 0.1 & 0.2\\\midrule
+1 MeV heavy & 2.75 & 4.22 & 7.07 & 2.79 & 4.26 & 7.12\\
+1 MeV light & 4.04 & 6.83 & 12.33 & 4.07 & 6.88 & 12.39\\
+3 MeV heavy & 1.21 & 1.26 & 1.37 & 1.30 & 1.40 & 1.57\\
+3 MeV light & 1.31 & 1.45 & 1.73 & 1.41 & 1.60 & 1.97\\
+10 MeV heavy & 1.05 & 1.06 & 1.09 & 1.22 & 1.28 & 1.38\\
+10 MeV light & 1.15 & 1.19 & 1.27 & 1.29 & 1.39 & 1.58\\
+100 MeV heavy & 0.93 & 0.94 & 0.95 & 1.20 & 1.25 & 1.34\\
+100 MeV light & 1.12 & 1.14 & 1.19 & 1.27 & 1.36 & 1.52\\
+1 GeV heavy & 0.92 & 0.92 & 0.93 & 1.20 & 1.25 & 1.34\\
+1 GeV light & 1.11 & 1.14 & 1.18 & 1.27 & 1.35 & 1.51\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Rates.} For $m_\chi\ge10$~MeV the total rates agree to 6--19\% at $\eta=0.1$~eV, and the $Q=2$, 3 bins to $\le12\%$
+(0.88--1.05). Near threshold the rates are too high and depend strongly on $\eta$: at 1~MeV (heavy) $2.8/4.2/7.1\times$ DarkELF for
+$\eta=0.05/0.1/0.2$~eV, light $4.0/6.8/12.3\times$. A linear extrapolation of the two smallest $\eta$ to $\eta\to0$ gives $\approx1.3$
+(1~MeV heavy). \emph{Interpretation:} a Lorentzian of width $\eta$ puts tails of the strong transitions at 3--5~eV and of the plasmon just
+above the gap, where the true loss is tiny; DM masses whose kinematics reach only the first eV above the gap see mostly these tails.
+DarkELF's paper itself warns of $\mathcal O(1)$ uncertainties for $\omega\lesssim2E_g$~\cite{Knapen2021}.
+
+\paragraph{Rule (provisional).} Near-threshold loss functions need tetrahedron integration or an $\eta\to0$ extrapolation; a single
+Lorentzian $\eta$ is acceptable only well above the gap ($\omega\gtrsim5$~eV for Si). \emph{Tetrahedron attempt:} GPAW's tetrahedron
+integrator refused the scissor (assertion ``A rigid energy shift cannot be applied to the conduction bands if there is no band gap'';
+\texttt{data/benchmarks/elf\_repro/run.log}), so the $\eta\to0$ extrapolation is the working route for now. This rule matters most for
+narrow-gap targets, where the relevant window is a fraction of an eV: see T5 (plan item B6).
+
+% =====================================================================
+\subsection{Lessons for robustness}\label{sec:T6-lessons}
+\begin{enumerate}[nosep,leftmargin=*]
+\item \textbf{TB09 SCF can converge to unphysical states.} GPAW reported convergence for TB09 Si states with Fermi levels of
+  $-82\,000$~eV ($12^3$; gap 160--180~keV) and $-210\,000$~eV ($8^3$; gap normal). \texttt{src/dftkit/gpaw\_gap.py:sane()} now rejects
+  $|E_F|>100$~eV (and absurd total energies), and \texttt{robust\_scf}/\texttt{ground\_state} retry with gentler mixing. Audit: all stored
+  TB09 ground states of the benchmark set have $E_F=4.7$--6.8~eV and all SrSn$_2$As$_2$ TB09 runs 7.06--7.09~eV (logs in
+  \texttt{data/benchmarks/logs/}, \texttt{dft/SrSn2As2/runs/tb09/}); only the Si loss-function runs were affected.
+\item \textbf{GPAW non-self-consistent SOC is wrong for Pb and Bi} (PbTe 376 vs QE 94~meV), fine for Si, Ge, Ga, In, As, Sb, Sn. Gaps
+  of heavy-element compounds get the additive QE correction~\eqref{eq:T3-dsoc}.
+\item \textbf{Semicore states.} The standard Ge and the local Ga setups have no 3d electrons; we regenerated both with 3d in the valence
+  (Ge: 14 electrons). Effect on GaSb: $\lesssim50$~meV.
+\item \textbf{Signed-gap guard.} The orbital-character rule flagged Si as ``inverted'' from noise-level weights. A minimum-weight guard now
+  requires a real character weight before calling a state inverted.
+\item \textbf{Buffer bands.} \texttt{fixed\_density} runs compute 8 extra bands that are not converged; they are discarded before SOC.
+\item \textbf{QE hybrid functionals.} HSE in QE needs an \texttt{ecutfock} cap (memory: runs were OOM-killed otherwise) and a converged
+  $q$ grid for the Fock operator. Si with $n_q=2$ gave 1570~meV (\texttt{data/benchmarks/hse/qe\_hse\_Si\_nq2.json}): \emph{unconverged
+  and suspect} (0.4~eV above the measured gap); the $n_q=4$ run is queued.
+\item \textbf{Exact-exchange integrals.} Locally generated GPAW setups lack the exact-exchange data, so GW runs use the official GPAW
+  setups.
+\item \textbf{Phonons in semimetals.} Force constants for the SrSn$_2$As$_2$ ZPR from a $2^3$ $k$ grid with 0.05~eV smearing gave
+  restoring forces differing by $3\times$ for $\pm u$ and imaginary modes (minimum $-8.5$~THz on an $8^3$ $q$ mesh,
+  \texttt{dft/SrSn2As2/runs/zpr/zpr\_SrSn2As2.json}). Redone with a $3^3$ grid, 0.1~eV smearing and $\pm u$ pairs (running).
+\item \textbf{Resumability.} A container restart killed all jobs once; long jobs now resume from their logs, and results are synced to git
+  every 30~min.
+\end{enumerate}
+
+\paragraph{Status of beyond-DFT gaps for Si, Ge, GaAs.} HSE06(+SOC) with QE (Si $n_q=4$, then GaAs and Ge) and G$_0$W$_0$@PBE with GPAW
+(Si) are queued behind the ZPR job, which needs the memory. \emph{No results yet}, except the unconverged Si HSE value above and a
+$3^3$-$k$, 50~eV smoke test of the GW workflow (\texttt{data/benchmarks/gw/g0w0\_Si\_smoke.json}), which checks only that the chain runs
+and is not a result.
 
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}

@@ -1,0 +1,3 @@
+Using integrator: TetrahedronIntegrator
+NonLinearFrequencyDescriptor(from 0.000 to 60.424 eV, 346 points)
+Nonperiodic BCs:  [False False False]

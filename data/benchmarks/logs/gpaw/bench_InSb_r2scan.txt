@@ -3,12 +3,12 @@
  |__||  | ||/\| - 26.7.0
 
 User:   ???@vm
-Date:   Sat Oct 17 21:11:40 2026
+Date:   Sun Oct 18 16:23:28 2026
 Arch:   x86_64
-Pid:    898
+Pid:    12891
 CWD:    /root/work/benchmark
 units:  Angstrom and eV
-cores:  4
+cores:  1
 OpenMP: False
 
 Versions:
@@ -141,11 +141,11 @@ Datatype:        complex128
 
 Memory:
   Storage: CPU
-  Wave functions: 18_616_608 bytes (4_654_152 per core)
-  Projectors: 23_787_888 bytes (5_946_972 per core)
+  Wave functions: 18_616_608 bytes (18_616_608 per core)
+  Projectors: 23_787_888 bytes (23_787_888 per core)
 
 Parallelization:
-  kpt:    4
+  kpt:    1
   domain: 1
   band:   1
 
@@ -243,7 +243,7 @@ poisson solver:
 xc functional:
   name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
 
-Initialization done in: 1.990 s
+Initialization done in: 3.108 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
@@ -254,5 +254,12 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 21:11:44 |  -36.111460 | +0.38 |       |
-|iter:   2| 21:11:46 |  -36.757771 | -0.98 | -1.47 |
+|iter:   1| 16:23:38 |  -36.111460 | +0.38 |       |
+|iter:   2| 16:23:47 |  -36.757771 | -0.98 | -1.47 |
+
+timing:  # [seconds]
+  Total: 239.038  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    3.107  # ╸
+  SCF:    25.305  # ━━━━━━
+
+Max RSS: 625.688  # MiB

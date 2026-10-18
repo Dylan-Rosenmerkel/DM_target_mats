@@ -148,7 +148,7 @@ From Knapen, Kozaczuk, Lin, PRD 104, 015031 (arXiv:2101.08275 §III, App. A/B; D
 
 ## 6. Conclusions
 
-- **Our rate code is correct**: with identical ELF, halo and thresholds, totals agree with DarkELF to ≤ 1.4 % (Si), ≤ 4.3 % (Ge),
+- **Our rate code is correct**: with identical ELF, halo and thresholds, totals agree with DarkELF to ≤ 2.6 % (Si, worst: light 1 MeV, 0.974; corrected 2026-10-18 from "1.4 %"), ≤ 4.3 % (Ge),
   ≤ 0.2 % (GaAs) for all 6 masses × 2 mediators × 2 halos, and Q = 1–4 bins to ≤ 5 % except where DarkELF's 20-point bins are
   too coarse. The remaining 1–4 % differences are DarkELF's quadrature (`quad(limit=50)` over noisy irregular k tables), shown by
   re-integrating DarkELF's own integrand. No bug found in `rates.py` / `halo.py`; no source change made.

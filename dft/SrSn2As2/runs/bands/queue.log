@@ -1,0 +1,4 @@
+START 16:35  INTMODE="tetrahedron integration" ETA=0.02 TAG=_tetra gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 1 16:38  INTMODE="tetrahedron integration" ETA=0.02 TAG=_tetra gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 16:38  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt
+START 17:27  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt

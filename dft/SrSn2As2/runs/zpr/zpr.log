@@ -59,3 +59,4 @@ phonons on 8^3 mesh: min -8.492 max 10.757 THz
   warnings.warn(
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
+CONTAINER RESTART Sun Oct 18 17:27:15 UTC 2026: restarting ZPR with KFC=3 plus-minus FC

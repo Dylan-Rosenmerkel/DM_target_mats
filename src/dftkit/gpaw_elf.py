@@ -31,7 +31,11 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
         a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
                       convergence={'density': 1e-7}, txt=txt or gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
-            a.get_potential_energy(); break
+            a.get_potential_energy()
+            from dftkit.gpaw_gap import sane
+            if not sane(a.calc, a):                   # TB09 Si 12^3 'converged' to E = -736000 eV (2026-10-18)
+                raise KohnShamConvergenceError('unphysical state')
+            break
         except KohnShamConvergenceError:
             if attempt:
                 raise

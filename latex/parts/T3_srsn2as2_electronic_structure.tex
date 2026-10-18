@@ -559,8 +559,8 @@ open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every dat
 \includegraphics[width=\linewidth]{T3_compare_jhu_nosoc}
 \caption{Like-for-like comparison with the JHU r$^2$SCAN plot, which has no SOC: JHU (digitized, aligned at their stated VBM
 $=E_F+0.064$~eV) against \emph{our r$^2$SCAN without SOC only}. Diamonds: QE scalar-relativistic r$^2$SCAN at 11 key $k$ (relaxed
-$z$); solid lines (when present): direct GPAW scalar-relativistic r$^2$SCAN along the full path at the experimental structure
-(\texttt{dft/SrSn2As2/path\_bands.py}). Each set aligned at its own VBM. At L, F and T and away from $\Gamma$ the two agree within the
+$z$). Direct GPAW scalar-relativistic r$^2$SCAN along the full path at the experimental structure
+(\texttt{dft/SrSn2As2/path\_bands.py}) is queued and will be added as solid lines; it is not yet in this version of the figure. Each set aligned at its own VBM. At L, F and T and away from $\Gamma$ the two agree within the
 digitization uncertainty; near $\Gamma$ our top valence band lies $\approx$15--20~meV higher. The remaining differences are
 attributed to JHU's structure (not provided; it differs along $c$), their $k$ sampling and digitization. Script:
 \texttt{fig\_T3\_jhu\_nosoc.py}.}\label{fig:T3-jhu-nosoc}
@@ -838,8 +838,23 @@ model. They are why every quoted energy comes from direct DFT (spot check, patte
 \item The r$^2$SCAN+SOC ring was sampled only along $k_x$. A small 2D in-plane grid ($|k|\le0.06$~\AA$^{-1}$) would fix the VBM to
   $\le1$~meV.
 \item Functional: HSE06+SOC (ACE~\cite{Lin2016ACE}, NC potentials qualify) at $\Gamma$, the ring and the pocket would test the
-  trivial/inverted question directly. Zero-point renormalisation by the special displacement method~\cite{Zacharias2016} is the next
-  largest term.
+  trivial/inverted question directly. Planned (plan item B3, \texttt{docs/plan\_improvements.md}): QE HSE06+SOC at $\Gamma$, ring and L,
+  after the settings are checked on Si, GaAs and Ge (T6, Sec.~\ref{sec:T6-lessons}: the first Si run, $n_q=2$, is unconverged).
+\item Zero-point renormalisation (plan item B4): special displacement method~\cite{Zacharias2016} in a 40-atom supercell. The first
+  force constants ($2^3$ $k$ grid, 0.05~eV smearing) were unusable for the PBE semimetal: the $\pm u$ restoring forces differed by
+  $3\times$ and the phonons had imaginary modes (minimum $-8.5$~THz on an $8^3$ $q$ mesh,
+  \texttt{dft/SrSn2As2/runs/zpr/zpr\_SrSn2As2.json}). They are being recomputed with a $3^3$ grid, 0.1~eV smearing and $\pm u$ pairs.
+  \emph{Result pending}; until then ZPR stays at $\pm15$~meV in Table~\ref{tab:T3-budget}.
+\item Matched-settings comparisons (plan item B1): recompute each published band structure with its own settings, i.e.\ Inzani's
+  PBE+SOC at their relaxed structure (to do), Gibson's mBJ (done: TB09, Sec.~\ref{sec:T3-tb09}) and the JHU r$^2$SCAN without SOC at
+  \emph{their} structure (needs their CIF; requested). This separates structure from functional effects.
+\item Direct-DFT full-path bands (plan item B2): r$^2$SCAN+SOC and PBE+SOC along the whole path at the experimental structure, to replace
+  the Wannier curves (14--23~meV rms near $\Gamma$) as the main curves of the comparison plots. Queued.
+\item Topology (plan item B5): $\mathbb Z_2$ from parity eigenvalues at the 8 TRIM (Fu--Kane; the structure has inversion) for each
+  functional, instead of the orbital-character argument. Not started.
+\item TB09 sanity: TB09 SCFs can ``converge'' to unphysical states (T6, Sec.~\ref{sec:T6-lessons}; Si Fermi levels of $-82\,000$ and
+  $-210\,000$~eV). All SrSn$_2$As$_2$ TB09 runs used here have normal Fermi levels (7.06--7.09~eV,
+  \texttt{dft/SrSn2As2/runs/tb09/*.txt}), so the TB09 results of Sec.~\ref{sec:T3-tb09} are not affected.
 \item Low-temperature lattice parameters are unknown (only room-temperature data, $c=26.66$~\AA\ in Ref.~\cite{Cao2024} vs 26.728). The
   pocket moves 43~meV/\%, so it should be checked again if a cryogenic structure becomes available.
 \item Grown crystals are metallic (RRR 2.3~\cite{Cao2024}). Hole doping by Sn vacancies is documented for EuSn$_2$As$_2$~\cite{LiEuSn2As2_2019,Khizanishvili2026};
@@ -847,7 +862,7 @@ model. They are why every quoted energy comes from direct DFT (spot check, patte
   $\sim9\times10^{20}$~cm$^{-3}$ holes for Sn-poor growth at 1173~K. The intrinsic gap computed here is a
   necessary but not a sufficient condition for a detector.
 \item Band ordering: r$^2$SCAN and TB09 disagree (Sec.~\ref{sec:T3-tb09}). A parity/$\mathbb Z_2$ evaluation from the wavefunctions and
-  an HSE06+SOC calculation at $\Gamma$ would test the assignment; for $m_\chi\ge30$~keV the DM reach changes by $\le2.6\times$ (light mediator) and $\le3.9\times$ (heavy)
+  an HSE06+SOC calculation at $\Gamma$ would test the assignment; for $m_\chi\ge30$~keV the DM reach changes by $\le2.5\times$ (light mediator) and $\le3.9\times$ (heavy)
   between the two; below 30~keV the smaller TB09 gap matters much more (Sec.~\ref{sec:T5bracket}).
 \item GPAW warnings: cell angles far from 90$^\circ$ (validated by check 9), and libxc not compiled with \texttt{--disable-fhc}. All
   r$^2$SCAN SCFs converged, but the second warning concerns a possible small libxc implementation difference.

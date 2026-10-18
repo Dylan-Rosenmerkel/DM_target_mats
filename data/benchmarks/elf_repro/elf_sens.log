@@ -11,3 +11,6 @@ SENS eta0.2 0
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
 Si: TB09 grid gap 160238.553 eV -> scissor -160237.443 eV to 1.11 eV
+done 72 q-points
+SENS k12 0
+SENSDONE
