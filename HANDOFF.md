@@ -62,6 +62,17 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18, SOC-corrected calibration; `data/benchmarks/soc_correction.json`):**
+- QE PBE+scSOC (PseudoDojo FR, 80 Ry; `dft/benchmark/qe_soc_bench.py`) vs GPAW PBE+nscSOC at k*: Delta = +29 (InSb), +1 (InAs),
+  +37 (GaSb), +281 (PbTe), -42 (SnTe, band gap), -160 meV (Bi2Se3, band gap). GPAW nscSOC is fine for In/Ga/As/Sb, bad for Pb/Bi.
+- Corrected (expt / r2SCAN / TB09, meV): InSb 235/10/292, InAs 417/97/588, GaSb 812/368/787, PbTe 190/90/292, SnTe 180/156/68,
+  Bi2Se3 300/183/39. Both functionals get all 6 orderings right after correction; r2SCAN underestimates everything,
+  TB09 overestimates normal gaps (+25-40%) and strongly UNDERestimates inverted (TI) gaps -> TB09's trivial SrSn2As2 is
+  consistent with a TB09 bias against inversion; the SrSn2As2 ordering stays undecided (r2SCAN inverted, TB09 trivial ~26 meV).
+- TB09 bands off the SCF grid: GPAW fixed_density silently loses the TB09 potential (InSb test) -> `dft/SrSn2As2/tb09_lines.py`
+  (one SCF per line point on a shifted 8^3 grid). Running in ~/work/tb09_lines (chain ~/work/run_soc_tb09.sh, log ~/work/soc_tb09.log);
+  then copy tb09_lines.json to dft/SrSn2As2/runs/tb09/ and run `BANDS=tb09 python src/analysis/s8_...py` then s9 with BANDS=tb09.
+
 **Key findings (2026-10-18, error-source fixes):**
 - **SrSn2As2 TB09+SOC (expt structure, 8³ grid): band ordering at Γ is OPPOSITE to r²SCAN** (As-p weight VB 0.61 / CB 0.02 vs r²SCAN
   VB 0.02 / CB 0.65; Sn-s swapped likewise) → with the calibrated-best functional SrSn2As2 is a TRIVIAL narrow-gap semiconductor,
