@@ -157,7 +157,9 @@ experiment by 0.06 (InAs L) to 0.38~eV (GaSb L).
 edges in the rock salts and the inverted $\Gamma$ edge in Bi$_2$Se$_3$. However, in PbTe the PBE+SOC VBM falls on the K--$\Gamma$
 line instead of L, and the L gap changes with the number of bands. This confirms that GPAW's second-variation SOC with PBE-generated
 Pb setups is not converged (Sec.~\ref{sec:T3-calib}: QE fully-relativistic correction $+281$~meV for PbTe, $-42$~meV for SnTe,
-$-160$~meV for Bi$_2$Se$_3$). BI2SE3_TEXT
+$-160$~meV for Bi$_2$Se$_3$). In Bi$_2$Se$_3$ the gap on the path is 0.29~eV (PBE+SOC) and 0.31~eV (r$^2$SCAN+SOC), close to
+the $\approx0.35$~eV measured. The CB minimum is at $\Gamma$. The VB maximum lies on Z--F, almost degenerate with a maximum near $\Gamma$ on F--$\Gamma$. This agreement is fortuitous: the QE
+correction lowers the GPAW gap by 160~meV (corrected r$^2$SCAN gap 0.18~eV, Sec.~\ref{sec:T3-calib}).
 
 \begin{table}[H]\centering\small
 \caption{Key energies (eV, relative to the VBM). ``ours'' with SOC: PBE / r$^2$SCAN (path), TB09 (8$^3$ grid, an upper bound for
@@ -187,7 +189,7 @@ GaSb & $E_g(\Gamma)$ & 0 (inv.) & 0.33 & 0.75 & 0.75 & 0.812~\cite{T6Vurgaftman2
 INSB_ROWS\midrule
 PbTe & $E_g$(L) & 0.15$^\ast$ & 0.15$^\ast$ & 0.01$^\ast$ & -- & 0.19~\cite{T6Strehlow1973}\\
 SnTe & $E_g$ (near L) & 0.26$^\ast$ & 0.19$^\ast$ & 0.11$^\ast$ & -- & -- (0.18 to verify)\\
-BI2SE3_ROWS\bottomrule
+Bi$_2$Se$_3$ & $E_g$ (band gap) & 0.29$^\ast$ & 0.31$^\ast$ & 0.20$^\ast$ & -- & $\approx0.35$~\cite{T6Xia2008}\\\bottomrule
 \end{tabular}}\\[2pt]
 {\footnotesize $^\ast$ GPAW non-self-consistent SOC, not converged for Pb/Bi; the PbTe PBE value is a band-index gap with the VBM
 off L.}
