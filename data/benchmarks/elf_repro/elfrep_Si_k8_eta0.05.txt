@@ -629,4 +629,1524 @@ In total 2 allowed symmetries.
 288 groups of equivalent kpoints. 43.75% reduction.
 
 Integral kind: spectral function
-11.15771484375s |----------------------------------
+11.15771484375s |----------------------------------------| Time: 12.475s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.271     0.271   0.5% |
+Get kpoints:                        0.023     0.023   0.0% |
+Get matrix element:                44.977     0.706   1.2% |
+ Get kpoint pair:                  26.769     0.109   0.2% |
+  fft indices:                      0.098     0.098   0.2% |
+  get k-points:                    26.563     0.010   0.0% |
+   Get a k-point:                  26.553     0.131   0.2% |
+    Load projections:               0.762     0.762   1.3% ||
+    load wfs:                      25.661    25.661  43.0% |----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.3% |
+   Derivatives:                     0.112     0.112   0.2% |
+ get_pair_density:                 17.177     0.081   0.1% |
+  conj:                             0.107     0.107   0.2% |
+  paw:                             16.989     0.497   0.8% |
+   Calculate pair-densities:       16.492     5.080   8.5% |--|
+    fft:                           11.147    11.147  18.7% |------|
+    gemm:                           0.264     0.264   0.4% |
+Hilbert transform:                  1.247     1.247   2.1% ||
+symmetrize_wGG:                     0.389     0.389   0.7% |
+Other:                             12.704    12.704  21.3% |--------|
+----------------------------------------------------------
+Total:                                       59.611 100.0%
+
+Sun Oct 18 15:41:56 2026
+
+Sun Oct 18 15:41:56 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.25, 0.125]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 89
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 41.819244384765625 M / cpu
+        Memory usage before allocation: 490.890625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 1
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 1  0 -1)
+  ( 0  0  1)  ( 1 -1  0)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+12.394294738769531s |----------------------------------------| Time: 12.051s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.334     0.334   0.5% |
+Get kpoints:                        0.026     0.026   0.0% |
+Get matrix element:                55.178     0.867   1.2% |
+ Get kpoint pair:                  33.007     0.132   0.2% |
+  fft indices:                      0.120     0.120   0.2% |
+  get k-points:                    32.755     0.012   0.0% |
+   Get a k-point:                  32.743     0.164   0.2% |
+    Load projections:               0.932     0.932   1.3% ||
+    load wfs:                      31.648    31.648  43.7% |----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.3% |
+   Derivatives:                     0.112     0.112   0.2% |
+ get_pair_density:                 20.978     0.101   0.1% |
+  conj:                             0.130     0.130   0.2% |
+  paw:                             20.747     0.607   0.8% |
+   Calculate pair-densities:       20.140     6.194   8.6% |--|
+    fft:                           13.623    13.623  18.8% |-------|
+    gemm:                           0.324     0.324   0.4% |
+Hilbert transform:                  1.380     1.380   1.9% ||
+symmetrize_wGG:                     0.412     0.412   0.6% |
+Other:                             15.026    15.026  20.8% |-------|
+----------------------------------------------------------
+Total:                                       72.356 100.0%
+
+Sun Oct 18 15:42:09 2026
+
+Sun Oct 18 15:42:09 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.25, 0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 91
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 43.719879150390625 M / cpu
+        Memory usage before allocation: 490.890625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 0  0  1)
+  ( 0  0  1)  ( 0  1  0)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+11.248832702636719s |----------------------------------------| Time: 11.647s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.388     0.388   0.5% |
+Get kpoints:                        0.030     0.030   0.0% |
+Get matrix element:                64.955     1.025   1.2% |
+ Get kpoint pair:                  38.895     0.154   0.2% |
+  fft indices:                      0.140     0.140   0.2% |
+  get k-points:                    38.602     0.014   0.0% |
+   Get a k-point:                  38.588     0.192   0.2% |
+    Load projections:               1.107     1.107   1.3% ||
+    load wfs:                      37.289    37.289  44.0% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.2% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 24.709     0.120   0.1% |
+  conj:                             0.152     0.152   0.2% |
+  paw:                             24.437     0.712   0.8% |
+   Calculate pair-densities:       23.725     7.243   8.5% |--|
+    fft:                           16.095    16.095  19.0% |-------|
+    gemm:                           0.387     0.387   0.5% |
+Hilbert transform:                  1.517     1.517   1.8% ||
+symmetrize_wGG:                     0.437     0.437   0.5% |
+Other:                             17.408    17.408  20.5% |-------|
+----------------------------------------------------------
+Total:                                       84.735 100.0%
+
+Sun Oct 18 15:42:21 2026
+
+Sun Oct 18 15:42:21 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, -0.375]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 93
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 45.662750244140625 M / cpu
+        Memory usage before allocation: 490.890625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+10.805809020996094s |----------------------------------------| Time: 11.917s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.447     0.447   0.5% |
+Get kpoints:                        0.033     0.033   0.0% |
+Get matrix element:                74.917     1.188   1.2% |
+ Get kpoint pair:                  44.908     0.181   0.2% |
+  fft indices:                      0.164     0.164   0.2% |
+  get k-points:                    44.564     0.016   0.0% |
+   Get a k-point:                  44.548     0.221   0.2% |
+    Load projections:               1.285     1.285   1.3% ||
+    load wfs:                      43.042    43.042  44.2% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.2% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 28.496     0.140   0.1% |
+  conj:                             0.176     0.176   0.2% |
+  paw:                             28.180     0.823   0.8% |
+   Calculate pair-densities:       27.357     8.352   8.6% |--|
+    fft:                           18.557    18.557  19.0% |-------|
+    gemm:                           0.447     0.447   0.5% |
+Hilbert transform:                  1.657     1.657   1.7% ||
+symmetrize_wGG:                     0.461     0.461   0.5% |
+Other:                             19.949    19.949  20.5% |-------|
+----------------------------------------------------------
+Total:                                       97.464 100.0%
+
+Sun Oct 18 15:42:34 2026
+
+Sun Oct 18 15:42:34 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, -0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 97
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 49.675201416015625 M / cpu
+        Memory usage before allocation: 495.52734375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 2
+In total 4 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)  (-1  0  1)  ( 0 -1  1)
+  ( 0  1  0)  ( 1  0  0)  ( 0 -1  1)  (-1  0  1)
+  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)  ( 0  0  1)
+
+164 groups of equivalent kpoints. 67.96875% reduction.
+
+Integral kind: spectral function
+7.366483688354492s |----------------------------------------| Time: 7.195s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.480     0.480   0.5% |
+Get kpoints:                        0.036     0.036   0.0% |
+Get matrix element:                80.918     1.278   1.2% |
+ Get kpoint pair:                  48.521     0.194   0.2% |
+  fft indices:                      0.177     0.177   0.2% |
+  get k-points:                    48.150     0.017   0.0% |
+   Get a k-point:                  48.133     0.238   0.2% |
+    Load projections:               1.385     1.385   1.3% ||
+    load wfs:                      46.510    46.510  44.0% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.2% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 30.793     0.151   0.1% |
+  conj:                             0.191     0.191   0.2% |
+  paw:                             30.452     0.895   0.8% |
+   Calculate pair-densities:       29.557     9.042   8.6% |--|
+    fft:                           20.030    20.030  19.0% |-------|
+    gemm:                           0.485     0.485   0.5% |
+Hilbert transform:                  1.827     1.827   1.7% ||
+symmetrize_wGG:                     0.498     0.498   0.5% |
+Other:                             21.864    21.864  20.7% |-------|
+----------------------------------------------------------
+Total:                                      105.623 100.0%
+
+Sun Oct 18 15:42:42 2026
+
+Sun Oct 18 15:42:42 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, 0.0]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 88
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 40.884765625 M / cpu
+        Memory usage before allocation: 513.2265625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 4
+    Indirect symmetries (TUq -> q): 4
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0 -1)  ( 0  1  0)  ( 0  1 -1)  ( 0  1 -1)  ( 0  1  0)
+  ( 0  1  0)  ( 0  1 -1)  ( 1  0  0)  ( 1  0 -1)  ( 0  1  0)  ( 0  1 -1)
+  ( 0  0  1)  ( 0  0 -1)  ( 0  0  1)  ( 0  0 -1)  (-1  1  0)  (-1  1  0)
+
+  ( 1  0 -1)  ( 1  0  0)
+  ( 1  0  0)  ( 1  0 -1)
+  ( 1 -1  0)  ( 1 -1  0)
+
+100 groups of equivalent kpoints. 80.46875% reduction.
+
+Integral kind: spectral function
+3.7859201431274414s |----------------------------------------| Time: 3.884s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.501     0.501   0.5% |
+Get kpoints:                        0.038     0.038   0.0% |
+Get matrix element:                84.195     1.327   1.2% |
+ Get kpoint pair:                  50.468     0.202   0.2% |
+  fft indices:                      0.184     0.184   0.2% |
+  get k-points:                    50.082     0.018   0.0% |
+   Get a k-point:                  50.064     0.248   0.2% |
+    Load projections:               1.443     1.443   1.3% ||
+    load wfs:                      48.373    48.373  43.8% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.2% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 32.076     0.160   0.1% |
+  conj:                             0.199     0.199   0.2% |
+  paw:                             31.717     0.933   0.8% |
+   Calculate pair-densities:       30.784     9.428   8.5% |--|
+    fft:                           20.851    20.851  18.9% |-------|
+    gemm:                           0.505     0.505   0.5% |
+Hilbert transform:                  1.968     1.968   1.8% ||
+symmetrize_wGG:                     0.541     0.541   0.5% |
+Other:                             23.081    23.081  20.9% |-------|
+----------------------------------------------------------
+Total:                                      110.324 100.0%
+
+Sun Oct 18 15:42:47 2026
+
+Sun Oct 18 15:42:47 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, 0.125]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 89
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 41.819244384765625 M / cpu
+        Memory usage before allocation: 513.2265625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+15.447189331054688s |----------------------------------------| Time: 11.551s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.557     0.557   0.5% |
+Get kpoints:                        0.043     0.043   0.0% |
+Get matrix element:                93.921     1.485   1.2% |
+ Get kpoint pair:                  56.266     0.225   0.2% |
+  fft indices:                      0.204     0.204   0.2% |
+  get k-points:                    55.837     0.020   0.0% |
+   Get a k-point:                  55.817     0.277   0.2% |
+    Load projections:               1.609     1.609   1.3% ||
+    load wfs:                      53.931    53.931  44.0% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.2% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 35.844     0.178   0.1% |
+  conj:                             0.225     0.225   0.2% |
+  paw:                             35.441     1.042   0.9% |
+   Calculate pair-densities:       34.399    10.537   8.6% |--|
+    fft:                           23.298    23.298  19.0% |-------|
+    gemm:                           0.565     0.565   0.5% |
+Hilbert transform:                  2.097     2.097   1.7% ||
+symmetrize_wGG:                     0.565     0.565   0.5% |
+Other:                             25.385    25.385  20.7% |-------|
+----------------------------------------------------------
+Total:                                      122.569 100.0%
+
+Sun Oct 18 15:42:59 2026
+
+Sun Oct 18 15:42:59 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, 0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 89
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 41.819244384765625 M / cpu
+        Memory usage before allocation: 513.2265625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+11.119674682617188s |----------------------------------------| Time: 11.366s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.614     0.614   0.5% |
+Get kpoints:                        0.047     0.047   0.0% |
+Get matrix element:               103.478     1.645   1.2% |
+ Get kpoint pair:                  61.995     0.248   0.2% |
+  fft indices:                      0.225     0.225   0.2% |
+  get k-points:                    61.522     0.022   0.0% |
+   Get a k-point:                  61.499     0.304   0.2% |
+    Load projections:               1.772     1.772   1.3% ||
+    load wfs:                      59.423    59.423  44.1% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.2% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 39.513     0.197   0.1% |
+  conj:                             0.249     0.249   0.2% |
+  paw:                             39.067     1.146   0.9% |
+   Calculate pair-densities:       37.921    11.630   8.6% |--|
+    fft:                           25.669    25.669  19.1% |-------|
+    gemm:                           0.622     0.622   0.5% |
+Hilbert transform:                  2.223     2.223   1.7% ||
+symmetrize_wGG:                     0.587     0.587   0.4% |
+Other:                             27.655    27.655  20.5% |-------|
+----------------------------------------------------------
+Total:                                      134.606 100.0%
+
+Sun Oct 18 15:43:11 2026
+
+Sun Oct 18 15:43:11 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.375, 0.375, 0.375]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 92
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 44.68603515625 M / cpu
+        Memory usage before allocation: 513.2265625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+120 groups of equivalent kpoints. 76.5625% reduction.
+
+Integral kind: spectral function
+2.7921009063720703s |----------------------------------------| Time: 4.533s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.638     0.638   0.5% |
+Get kpoints:                        0.049     0.049   0.0% |
+Get matrix element:               107.257     1.704   1.2% |
+ Get kpoint pair:                  64.224     0.257   0.2% |
+  fft indices:                      0.234     0.234   0.2% |
+  get k-points:                    63.734     0.023   0.0% |
+   Get a k-point:                  63.711     0.316   0.2% |
+    Load projections:               1.841     1.841   1.3% ||
+    load wfs:                      61.554    61.554  44.0% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 41.004     0.205   0.1% |
+  conj:                             0.258     0.258   0.2% |
+  paw:                             40.541     1.192   0.9% |
+   Calculate pair-densities:       39.348    12.077   8.6% |--|
+    fft:                           26.625    26.625  19.0% |-------|
+    gemm:                           0.646     0.646   0.5% |
+Hilbert transform:                  2.371     2.371   1.7% ||
+symmetrize_wGG:                     0.625     0.625   0.4% |
+Other:                             28.952    28.952  20.7% |-------|
+----------------------------------------------------------
+Total:                                      139.892 100.0%
+
+Sun Oct 18 15:43:16 2026
+
+Sun Oct 18 15:43:16 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.25, -0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 100
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 52.79541015625 M / cpu
+        Memory usage before allocation: 513.2265625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 4
+    Indirect symmetries (TUq -> q): 4
+In total 8 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1 -1)  ( 0 -1  1)  (-1  0  0)  (-1  0  0)  ( 0 -1  1)
+  ( 0  1  0)  ( 0  0 -1)  ( 1 -1  0)  (-1  0  1)  ( 0  0 -1)  (-1  0  1)
+  ( 0  0  1)  ( 1  0 -1)  ( 0 -1  0)  (-1  1  0)  ( 0 -1  0)  ( 0  0  1)
+
+  ( 0  1 -1)  ( 1  0  0)
+  ( 0  1  0)  ( 1 -1  0)
+  (-1  1  0)  ( 1  0 -1)
+
+87 groups of equivalent kpoints. 83.0078125% reduction.
+
+Integral kind: spectral function
+3.5235350131988525s |----------------------------------------| Time: 3.501s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.655     0.655   0.5% |
+Get kpoints:                        0.051     0.051   0.0% |
+Get matrix element:               110.168     1.747   1.2% |
+ Get kpoint pair:                  66.002     0.264   0.2% |
+  fft indices:                      0.240     0.240   0.2% |
+  get k-points:                    65.498     0.024   0.0% |
+   Get a k-point:                  65.474     0.325   0.2% |
+    Load projections:               1.890     1.890   1.3% ||
+    load wfs:                      63.259    63.259  43.9% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 42.095     0.211   0.1% |
+  conj:                             0.265     0.265   0.2% |
+  paw:                             41.619     1.227   0.9% |
+   Calculate pair-densities:       40.392    12.401   8.6% |--|
+    fft:                           27.326    27.326  18.9% |-------|
+    gemm:                           0.665     0.665   0.5% |
+Hilbert transform:                  2.536     2.536   1.8% ||
+symmetrize_wGG:                     0.677     0.677   0.5% |
+Other:                             30.161    30.161  20.9% |-------|
+----------------------------------------------------------
+Total:                                      144.248 100.0%
+
+Sun Oct 18 15:43:20 2026
+
+Sun Oct 18 15:43:21 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.25, 0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 93
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 45.662750244140625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 2
+In total 4 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 0  0  1)  ( 1 -1  0)  ( 1  0 -1)
+  ( 0  0  1)  ( 0  1  0)  ( 1  0 -1)  ( 1 -1  0)
+
+164 groups of equivalent kpoints. 67.96875% reduction.
+
+Integral kind: spectral function
+8.314713478088379s |----------------------------------------| Time: 6.934s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.689     0.689   0.5% |
+Get kpoints:                        0.053     0.053   0.0% |
+Get matrix element:               116.015     1.832   1.2% |
+ Get kpoint pair:                  69.595     0.277   0.2% |
+  fft indices:                      0.253     0.253   0.2% |
+  get k-points:                    69.065     0.025   0.0% |
+   Get a k-point:                  69.040     0.341   0.2% |
+    Load projections:               1.987     1.987   1.3% ||
+    load wfs:                      66.712    66.712  43.9% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 44.263     0.223   0.1% |
+  conj:                             0.278     0.278   0.2% |
+  paw:                             43.762     1.293   0.9% |
+   Calculate pair-densities:       42.469    13.050   8.6% |--|
+    fft:                           28.719    28.719  18.9% |-------|
+    gemm:                           0.699     0.699   0.5% |
+Hilbert transform:                  2.685     2.685   1.8% ||
+symmetrize_wGG:                     0.708     0.708   0.5% |
+Other:                             31.911    31.911  21.0% |-------|
+----------------------------------------------------------
+Total:                                      152.060 100.0%
+
+Sun Oct 18 15:43:28 2026
+
+Sun Oct 18 15:43:29 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.375, -0.375]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 90
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 42.7642822265625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 1
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  (-1  0  0)
+  ( 0  1  0)  ( 0  0 -1)
+  ( 0  0  1)  ( 0 -1  0)
+
+264 groups of equivalent kpoints. 48.4375% reduction.
+
+Integral kind: spectral function
+10.39149284362793s |----------------------------------------| Time: 10.621s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.745     0.745   0.5% |
+Get kpoints:                        0.056     0.056   0.0% |
+Get matrix element:               124.925     1.980   1.2% |
+ Get kpoint pair:                  74.908     0.299   0.2% |
+  fft indices:                      0.275     0.275   0.2% |
+  get k-points:                    74.334     0.027   0.0% |
+   Get a k-point:                  74.307     0.368   0.2% |
+    Load projections:               2.145     2.145   1.3% ||
+    load wfs:                      71.794    71.794  43.9% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 47.711     0.240   0.1% |
+  conj:                             0.301     0.301   0.2% |
+  paw:                             47.170     1.397   0.9% |
+   Calculate pair-densities:       45.773    14.123   8.6% |--|
+    fft:                           30.893    30.893  18.9% |-------|
+    gemm:                           0.757     0.757   0.5% |
+Hilbert transform:                  2.817     2.817   1.7% ||
+symmetrize_wGG:                     0.731     0.731   0.4% |
+Other:                             34.103    34.103  20.9% |-------|
+----------------------------------------------------------
+Total:                                      163.377 100.0%
+
+Sun Oct 18 15:43:40 2026
+
+Sun Oct 18 15:43:40 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.375, -0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 92
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 44.68603515625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 0
+In total 1 allowed symmetries.
+
+  ( 1  0  0)
+  ( 0  1  0)
+  ( 0  0  1)
+
+512 groups of equivalent kpoints. 0.0% reduction.
+
+Integral kind: spectral function
+19.7816162109375s |----------------------------------------| Time: 21.445s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.849     0.849   0.5% |
+Get kpoints:                        0.061     0.061   0.0% |
+Get matrix element:               142.933     2.296   1.2% |
+ Get kpoint pair:                  85.704     0.342   0.2% |
+  fft indices:                      0.318     0.318   0.2% |
+  get k-points:                    85.044     0.031   0.0% |
+   Get a k-point:                  85.013     0.421   0.2% |
+    Load projections:               2.456     2.456   1.3% ||
+    load wfs:                      82.137    82.137  44.3% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 54.608     0.274   0.1% |
+  conj:                             0.345     0.345   0.2% |
+  paw:                             53.988     1.603   0.9% |
+   Calculate pair-densities:       52.385    16.232   8.7% |--|
+    fft:                           35.286    35.286  19.0% |-------|
+    gemm:                           0.867     0.867   0.5% |
+Hilbert transform:                  3.014     3.014   1.6% ||
+symmetrize_wGG:                     0.752     0.752   0.4% |
+Other:                             38.000    38.000  20.5% |-------|
+----------------------------------------------------------
+Total:                                      185.609 100.0%
+
+Sun Oct 18 15:44:02 2026
+
+Sun Oct 18 15:44:02 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.375, -0.125]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 96
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 48.65625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 2
+In total 4 allowed symmetries.
+
+  ( 1  0  0)  (-1  0  0)  ( 0 -1  1)  ( 0  1 -1)
+  ( 0  1  0)  (-1  0  1)  (-1  0  1)  ( 0  1  0)
+  ( 0  0  1)  (-1  1  0)  ( 0  0  1)  (-1  1  0)
+
+164 groups of equivalent kpoints. 67.96875% reduction.
+
+Integral kind: spectral function
+6.437178611755371s |----------------------------------------| Time: 6.681s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.882     0.882   0.5% |
+Get kpoints:                        0.063     0.063   0.0% |
+Get matrix element:               148.517     2.383   1.2% |
+ Get kpoint pair:                  89.062     0.355   0.2% |
+  fft indices:                      0.331     0.331   0.2% |
+  get k-points:                    88.376     0.032   0.0% |
+   Get a k-point:                  88.343     0.437   0.2% |
+    Load projections:               2.553     2.553   1.3% ||
+    load wfs:                      85.354    85.354  44.2% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 56.748     0.285   0.1% |
+  conj:                             0.359     0.359   0.2% |
+  paw:                             56.103     1.671   0.9% |
+   Calculate pair-densities:       54.432    16.893   8.8% |---|
+    fft:                           36.637    36.637  19.0% |-------|
+    gemm:                           0.902     0.902   0.5% |
+Hilbert transform:                  3.164     3.164   1.6% ||
+symmetrize_wGG:                     0.787     0.787   0.4% |
+Other:                             39.624    39.624  20.5% |-------|
+----------------------------------------------------------
+Total:                                      193.037 100.0%
+
+Sun Oct 18 15:44:09 2026
+
+Sun Oct 18 15:44:10 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.375, 0.125]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 85
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 38.144683837890625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 1
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 1  0 -1)
+  ( 0  0  1)  ( 1 -1  0)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+10.877700805664062s |----------------------------------------| Time: 12.724s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    0.944     0.944   0.5% |
+Get kpoints:                        0.066     0.066   0.0% |
+Get matrix element:               159.436     2.554   1.2% |
+ Get kpoint pair:                  95.612     0.381   0.2% |
+  fft indices:                      0.355     0.355   0.2% |
+  get k-points:                    94.876     0.035   0.0% |
+   Get a k-point:                  94.842     0.468   0.2% |
+    Load projections:               2.735     2.735   1.3% ||
+    load wfs:                      91.639    91.639  44.4% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.1% |
+ get_pair_density:                 60.945     0.304   0.1% |
+  conj:                             0.387     0.387   0.2% |
+  paw:                             60.254     1.788   0.9% |
+   Calculate pair-densities:       58.465    18.203   8.8% |---|
+    fft:                           39.298    39.298  19.0% |-------|
+    gemm:                           0.964     0.964   0.5% |
+Hilbert transform:                  3.284     3.284   1.6% ||
+symmetrize_wGG:                     0.809     0.809   0.4% |
+Other:                             41.901    41.901  20.3% |-------|
+----------------------------------------------------------
+Total:                                      206.440 100.0%
+
+Sun Oct 18 15:44:23 2026
+
+Sun Oct 18 15:44:23 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.375, 0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 91
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 43.719879150390625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 0
+In total 1 allowed symmetries.
+
+  ( 1  0  0)
+  ( 0  1  0)
+  ( 0  0  1)
+
+512 groups of equivalent kpoints. 0.0% reduction.
+
+Integral kind: spectral function
+19.3486328125s |----------------------------------------| Time: 21.237s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.048     1.048   0.5% |
+Get kpoints:                        0.074     0.074   0.0% |
+Get matrix element:               177.322     2.871   1.3% ||
+ Get kpoint pair:                 106.398     0.423   0.2% |
+  fft indices:                      0.394     0.394   0.2% |
+  get k-points:                   105.580     0.039   0.0% |
+   Get a k-point:                 105.542     0.520   0.2% |
+    Load projections:               3.035     3.035   1.3% ||
+    load wfs:                     101.988   101.988  44.6% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 67.728     0.339   0.1% |
+  conj:                             0.430     0.430   0.2% |
+  paw:                             66.960     1.991   0.9% |
+   Calculate pair-densities:       64.969    20.273   8.9% |---|
+    fft:                           43.619    43.619  19.1% |-------|
+    gemm:                           1.077     1.077   0.5% |
+Hilbert transform:                  3.496     3.496   1.5% ||
+symmetrize_wGG:                     0.830     0.830   0.4% |
+Other:                             45.698    45.698  20.0% |-------|
+----------------------------------------------------------
+Total:                                      228.469 100.0%
+
+Sun Oct 18 15:44:45 2026
+
+Sun Oct 18 15:44:45 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.375, 0.375]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 90
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 42.7642822265625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 0  0  1)
+  ( 0  0  1)  ( 0  1  0)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+11.049842834472656s |----------------------------------------| Time: 11.914s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.107     1.107   0.5% |
+Get kpoints:                        0.078     0.078   0.0% |
+Get matrix element:               187.362     3.035   1.3% ||
+ Get kpoint pair:                 112.458     0.448   0.2% |
+  fft indices:                      0.416     0.416   0.2% |
+  get k-points:                   111.595     0.041   0.0% |
+   Get a k-point:                 111.554     0.553   0.2% |
+    Load projections:               3.215     3.215   1.3% ||
+    load wfs:                     107.786   107.786  44.7% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 71.544     0.357   0.1% |
+  conj:                             0.455     0.455   0.2% |
+  paw:                             70.731     2.105   0.9% |
+   Calculate pair-densities:       68.627    21.432   8.9% |---|
+    fft:                           46.057    46.057  19.1% |-------|
+    gemm:                           1.138     1.138   0.5% |
+Hilbert transform:                  3.647     3.647   1.5% ||
+symmetrize_wGG:                     0.857     0.857   0.4% |
+Other:                             48.118    48.118  20.0% |-------|
+----------------------------------------------------------
+Total:                                      241.169 100.0%
+
+Sun Oct 18 15:44:57 2026
+
+Sun Oct 18 15:44:58 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.0]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 92
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 44.68603515625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 8
+    Indirect symmetries (TUq -> q): 8
+In total 16 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0 -1)  ( 0  1  0)  ( 0  1 -1)  ( 0 -1  1)  ( 0 -1  0)
+  ( 0  1  0)  ( 0  1 -1)  ( 1  0  0)  ( 1  0 -1)  ( 0 -1  0)  ( 0 -1  1)
+  ( 0  0  1)  ( 0  0 -1)  ( 0  0  1)  ( 0  0 -1)  ( 1 -1  0)  ( 1 -1  0)
+
+  (-1  0  1)  (-1  0  0)  (-1  0  0)  (-1  0  1)  ( 0 -1  0)  ( 0 -1  1)
+  (-1  0  0)  (-1  0  1)  ( 0 -1  0)  ( 0 -1  1)  (-1  0  0)  (-1  0  1)
+  (-1  1  0)  (-1  1  0)  ( 0  0 -1)  ( 0  0  1)  ( 0  0 -1)  ( 0  0  1)
+
+  ( 0  1 -1)  ( 0  1  0)  ( 1  0 -1)  ( 1  0  0)
+  ( 0  1  0)  ( 0  1 -1)  ( 1  0  0)  ( 1  0 -1)
+  (-1  1  0)  (-1  1  0)  ( 1 -1  0)  ( 1 -1  0)
+
+59 groups of equivalent kpoints. 88.4765625% reduction.
+
+Integral kind: spectral function
+2.285247325897217s |----------------------------------------| Time: 2.377s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.120     1.120   0.5% |
+Get kpoints:                        0.079     0.079   0.0% |
+Get matrix element:               189.368     3.065   1.3% ||
+ Get kpoint pair:                 113.624     0.453   0.2% |
+  fft indices:                      0.420     0.420   0.2% |
+  get k-points:                   112.751     0.041   0.0% |
+   Get a k-point:                 112.710     0.559   0.2% |
+    Load projections:               3.250     3.250   1.3% ||
+    load wfs:                     108.901   108.901  44.6% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 72.354     0.361   0.1% |
+  conj:                             0.460     0.460   0.2% |
+  paw:                             71.532     2.129   0.9% |
+   Calculate pair-densities:       69.404    21.677   8.9% |---|
+    fft:                           46.575    46.575  19.1% |-------|
+    gemm:                           1.151     1.151   0.5% |
+Hilbert transform:                  3.783     3.783   1.5% ||
+symmetrize_wGG:                     0.931     0.931   0.4% |
+Other:                             49.016    49.016  20.1% |-------|
+----------------------------------------------------------
+Total:                                      244.297 100.0%
+
+Sun Oct 18 15:45:01 2026
+
+Sun Oct 18 15:45:01 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.125]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 94
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 46.6500244140625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+20.36920166015625s |----------------------------------------| Time: 11.405s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.178     1.178   0.5% |
+Get kpoints:                        0.083     0.083   0.0% |
+Get matrix element:               198.893     3.225   1.3% ||
+ Get kpoint pair:                 119.340     0.475   0.2% |
+  fft indices:                      0.443     0.443   0.2% |
+  get k-points:                   118.422     0.043   0.0% |
+   Get a k-point:                 118.378     0.589   0.2% |
+    Load projections:               3.417     3.417   1.3% ||
+    load wfs:                     114.372   114.372  44.6% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 76.004     0.380   0.1% |
+  conj:                             0.485     0.485   0.2% |
+  paw:                             75.139     2.240   0.9% |
+   Calculate pair-densities:       72.899    22.754   8.9% |---|
+    fft:                           48.933    48.933  19.1% |-------|
+    gemm:                           1.212     1.212   0.5% |
+Hilbert transform:                  3.930     3.930   1.5% ||
+symmetrize_wGG:                     0.958     0.958   0.4% |
+Other:                             51.445    51.445  20.1% |-------|
+----------------------------------------------------------
+Total:                                      256.486 100.0%
+
+Sun Oct 18 15:45:13 2026
+
+Sun Oct 18 15:45:13 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.25]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 90
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 42.7642822265625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+16.413917541503906s |----------------------------------------| Time: 12.443s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.239     1.239   0.5% |
+Get kpoints:                        0.086     0.086   0.0% |
+Get matrix element:               209.393     3.396   1.3% ||
+ Get kpoint pair:                 125.631     0.506   0.2% |
+  fft indices:                      0.467     0.467   0.2% |
+  get k-points:                   124.658     0.046   0.0% |
+   Get a k-point:                 124.612     0.619   0.2% |
+    Load projections:               3.599     3.599   1.3% ||
+    load wfs:                     120.394   120.394  44.6% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 80.042     0.401   0.1% |
+  conj:                             0.510     0.510   0.2% |
+  paw:                             79.131     2.358   0.9% |
+   Calculate pair-densities:       76.773    23.985   8.9% |---|
+    fft:                           51.513    51.513  19.1% |-------|
+    gemm:                           1.274     1.274   0.5% |
+Hilbert transform:                  4.062     4.062   1.5% ||
+symmetrize_wGG:                     0.987     0.987   0.4% |
+Other:                             53.885    53.885  20.0% |-------|
+----------------------------------------------------------
+Total:                                      269.652 100.0%
+
+Sun Oct 18 15:45:26 2026
+
+Sun Oct 18 15:45:26 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.375]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 88
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 40.884765625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+9.86407470703125s |----------------------------------------| Time: 11.970s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.297     1.297   0.5% |
+Get kpoints:                        0.092     0.092   0.0% |
+Get matrix element:               219.501     3.563   1.3% ||
+ Get kpoint pair:                 131.671     0.530   0.2% |
+  fft indices:                      0.490     0.490   0.2% |
+  get k-points:                   130.650     0.048   0.0% |
+   Get a k-point:                 130.602     0.649   0.2% |
+    Load projections:               3.782     3.782   1.3% ||
+    load wfs:                     126.171   126.171  44.7% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 83.942     0.420   0.1% |
+  conj:                             0.535     0.535   0.2% |
+  paw:                             82.987     2.475   0.9% |
+   Calculate pair-densities:       80.512    25.166   8.9% |---|
+    fft:                           54.009    54.009  19.1% |-------|
+    gemm:                           1.337     1.337   0.5% |
+Hilbert transform:                  4.186     4.186   1.5% ||
+symmetrize_wGG:                     1.014     1.014   0.4% |
+Other:                             56.319    56.319  19.9% |-------|
+----------------------------------------------------------
+Total:                                      282.410 100.0%
+
+Sun Oct 18 15:45:39 2026
+
+Sun Oct 18 15:45:39 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 29
+    Number of completely occupied states: 4
+    Number of partially occupied states: 4
+    Occupied states memory: 0.48828125 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.5]
+    Number of frequency points: 346
+    Planewave cutoff: 100.0
+    Number of bands: 70
+    Number of planewaves: 90
+    Broadening (eta): 0.05
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 42.7642822265625 M / cpu
+        Memory usage before allocation: 528.984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 6
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  (-1  0  0)  (-1  0  0)  ( 0 -1  0)  ( 0 -1  0)  ( 0  0 -1)  ( 0  0 -1)
+  ( 0 -1  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0 -1  0)
+  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)  (-1  0  0)  ( 0 -1  0)  (-1  0  0)
+
+65 groups of equivalent kpoints. 87.3046875% reduction.
+
+Integral kind: spectral function
+1.5430879592895508s |----------------------------------------| Time: 2.837s
+
+Finished calculating chi0
+
+Timing:                             incl.     excl.
+----------------------------------------------------------
+Get eigenvalues:                    1.311     1.311   0.5% |
+Get kpoints:                        0.094     0.094   0.0% |
+Get matrix element:               221.894     3.612   1.3% ||
+ Get kpoint pair:                 133.061     0.536   0.2% |
+  fft indices:                      0.499     0.499   0.2% |
+  get k-points:                   132.026     0.049   0.0% |
+   Get a k-point:                 131.977     0.656   0.2% |
+    Load projections:               3.821     3.821   1.3% ||
+    load wfs:                     127.500   127.500  44.6% |-----------------|
+ get_optical_pair_density_head:     0.325     0.010   0.0% |
+  Optical limit:                    0.315     0.202   0.1% |
+   Derivatives:                     0.112     0.112   0.0% |
+ get_pair_density:                 84.895     0.425   0.1% |
+  conj:                             0.540     0.540   0.2% |
+  paw:                             83.929     2.502   0.9% |
+   Calculate pair-densities:       81.427    25.446   8.9% |---|
+    fft:                           54.625    54.625  19.1% |-------|
+    gemm:                           1.356     1.356   0.5% |
+Hilbert transform:                  4.368     4.368   1.5% ||
+symmetrize_wGG:                     1.080     1.080   0.4% |
+Other:                             57.335    57.335  20.0% |-------|
+----------------------------------------------------------
+Total:                                      286.082 100.0%
+
+Sun Oct 18 15:45:42 2026
