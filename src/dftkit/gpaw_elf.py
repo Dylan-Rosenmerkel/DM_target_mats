@@ -1,0 +1,76 @@
+"""Material-agnostic energy-loss function W(q+G, w) = -Im[eps^-1_GG(q, w)] from GPAW RPA (local fields), for DM rates.
+
+Generalises dft/SrSn2As2/gpaw_elf_q.py. A handful of q-points of the ground-state k-grid gives the loss function at every q+G inside
+the response cutoff (|q+G| up to sqrt(2 m ECUT)), in many directions; shells of |q+G| are then averaged into a table ELF(|k|, w)
+that rates.py can integrate (via dmtargets.reference_elf-style interpolation).
+
+Two shell-averaging conventions (they differ where the loss function is anisotropic or sharply peaked):
+  'elf'  : < -Im eps^-1_GG >_shell                         (ours: the direction average of the loss itself, the quantity an
+                                                           isotropic DM velocity distribution samples)
+  'eps'  : -Im[ 1 / <eps_eff>_shell ],  eps_eff = 1/(eps^-1)_GG (with LF) or eps_GG (no LF)   (DarkELF's tables, arXiv:2101.08275)
+
+    from dftkit.gpaw_elf import ground_state, elf_at_q, shell_table
+"""
+import numpy as np
+
+HA, BOHR = 27.211386, 0.529177
+
+
+def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=None):
+    """Ground state + full diagonalisation to nbands, written with wavefunctions (mode='all') for the response code.
+    TB09 works here because the response only needs wavefunctions/eigenvalues from the file."""
+    from gpaw import GPAW, PW, FermiDirac, Mixer, KohnShamConvergenceError
+    from dftkit.gpaw_gap import XC
+    for attempt in range(2):     # TB09 SCF for Si converges unreliably with the default mixer: retry gently
+        a = atoms.copy()
+        kw = dict(mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0), maxiter=600) if attempt else {}
+        a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
+                      convergence={'density': 1e-7}, txt=txt or gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+        try:
+            a.get_potential_energy(); break
+        except KohnShamConvergenceError:
+            if attempt:
+                raise
+    a.calc.diagonalize_full_hamiltonian(nbands=nbands)
+    a.calc.write(gpw, mode='all')
+    return a.calc
+
+
+def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt'):
+    """For each q (crystal coords of the gs grid): |q+G| vectors (1/A), omega grid (eV), loss with and without local fields,
+    and eps_GG (no LF) / 1/(eps^-1)_GG (LF) diagonals for the 'eps' averaging convention."""
+    from gpaw.response.df import DielectricFunction
+    df = DielectricFunction(calc=gpw, frequencies={'type': 'nonlinear', 'domega0': 0.05, 'omega2': 10.0, 'omegamax': omegamax},
+                            ecut=ecut, eta=eta, nbands=nbands, intraband=False, eshift=eshift, txt=txt)
+    out = []
+    for q_c in q_list:
+        inv = df.get_inverse_dielectric_function(q_c=np.asarray(q_c, float))
+        d = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi_symm_wGG))     # eps^-1_GG - 1 (LF)
+        d0 = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi0_symm_wGG))   # chi0 term (no LF): eps_GG = 1 - d0 in RPA
+        qpd = inv.qpd
+        qG = qpd.get_reciprocal_vectors(add_q=True) / BOHR                    # 1/A
+        om = np.asarray(inv.wd.omega_w) * HA
+        epsinv = 1.0 + d; eps_nolf = 1.0 - d0
+        out.append(dict(q_c=np.asarray(q_c, float), qG=qG, omega=om, elf=-np.imag(epsinv), elf0=-np.imag(1.0 / eps_nolf),
+                        eps_lf=1.0 / epsinv, eps_nolf=eps_nolf))
+    return out
+
+
+def shell_table(blocks, k_edges, convention='elf', lf=True):
+    """Average over |q+G| shells (k_edges in 1/A). Returns k centres, omega, ELF[k, w] (NaN where a shell is empty), counts."""
+    om = blocks[0]['omega']
+    nk = len(k_edges) - 1
+    acc = np.zeros((nk, len(om)), complex); cnt = np.zeros(nk, int)
+    for b in blocks:
+        k = np.linalg.norm(b['qG'], axis=1); idx = np.digitize(k, k_edges) - 1
+        if convention == 'elf':
+            val = (b['elf'] if lf else b['elf0']).T                          # [G, w]
+        else:
+            val = (b['eps_lf'] if lf else b['eps_nolf']).T
+        for g in np.where((idx >= 0) & (idx < nk))[0]:
+            acc[idx[g]] += val[g]; cnt[idx[g]] += 1
+    with np.errstate(invalid='ignore', divide='ignore'):
+        mean = acc / cnt[:, None]
+        elf = mean.real if convention == 'elf' else -np.imag(1.0 / mean)
+    elf[cnt == 0] = np.nan
+    return 0.5 * (k_edges[1:] + k_edges[:-1]), om, elf, cnt
