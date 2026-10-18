@@ -108,15 +108,20 @@ def soc_gap(gpw, kpts_crystal, labels=None, nbands_extra=12, txt=None, soc=True,
                 vb=vb.tolist(), cb=cb.tolist(), labels=labels, k=np.asarray(kpts_crystal).tolist())
 
 
-def signed_gap_from_char(char_info, band_gap, frac=0.5):
+def signed_gap_from_char(char_info, band_gap, frac=0.5, min_weight=0.2):
     """Signed gap from stored character weights at the analysis k-point.
 
     The conduction-edge character state n* is the state CLOSEST to the Fermi level among those carrying >= frac of the maximum
     weight in the window (taking the global maximum mis-identified SnTe, where a state 0.46 eV above the gap has more Sn-p than
     the inverted valence-band top). n* below the Fermi level -> inverted, signed gap = E(n*) - E(lowest empty state at that k)
-    < 0; otherwise signed gap = band-index gap."""
+    < 0; otherwise signed gap = band-index gap. If no state in the window carries >= min_weight of the character, the ordering is
+    undetermined there and the band-index gap is returned (n_star None)."""
     w = np.asarray(char_info['weights']); E = np.asarray(char_info['energies'])
     nocc, lo = char_info['nocc'], char_info['lo']
+    if w.max() < min_weight:
+        # the character state is not in the window (Si: the s-like Gamma2' lies ~3 eV up; picking among noise-level weights
+        # flagged Si as inverted with -2.5 eV). No ordering information -> normal band-index gap, n_star = None
+        return float(band_gap), False, None
     cand = np.where(w >= frac * w.max())[0]
     efermi = 0.5 * (E[nocc - lo - 1] + E[nocc - lo])
     j = cand[np.argmin(np.abs(E[cand] - efermi))]

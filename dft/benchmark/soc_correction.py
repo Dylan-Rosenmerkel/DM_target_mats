@@ -6,6 +6,8 @@ at k* instead of the signed gap. For the low-T variants the Delta of the parent 
 Usage: python soc_correction.py QE_DIR BENCH_DIR   -> data/benchmarks/soc_correction.json + printed table
 """
 import os, sys, json, numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src'))
+from dftkit.gpaw_gap import signed_gap_from_char
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'data', 'benchmarks', 'soc_correction.json')
 
@@ -41,6 +43,8 @@ for m in mats:
         f = os.path.join(bench_dir, f'bench_{m}_{xc}.json')
         if os.path.exists(f):
             b = json.load(open(f)); row.update(eg_expt=b['eg_expt'], compare=b['compare'])
+            if b.get('char') and key == 'signed_gap':      # re-derive with the current rule (min-weight guard, 2026-10-18)
+                b['signed_gap'] = signed_gap_from_char(b['char'], b['indirect'])[0]
             row[xc] = dict(gpaw=b[key], corrected=b[key] + delta, gpaw_inverted=(b.get('char') or {}).get('inverted'))
     table[m] = row
     print(f"{m:10s} {1e3 * delta:7.1f} | {1e3 * row['eg_expt']:5.0f} " +
