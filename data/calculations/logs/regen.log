@@ -48,3 +48,57 @@ reach ratio BD0/DiracKK light [  nan   nan 0.932 0.993 1.007 1.015 1.017] heavy 
 /home/user/DM_target_mats/src/analysis/fig_T5_validation.py:89: RuntimeWarning: invalid value encountered in divide
   print('reach ratio BD0/Dirac analytic light', np.round(bd / da, 3), 'heavy', np.round(bdh / dah, 3))
 reach ratio BD0/Dirac analytic light [  nan   nan 0.748 0.767 0.699 0.675 0.67 ] heavy [  nan   nan 0.752 0.73  0.618 0.595 0.592]
+m=3e+04 light R=2.6924e+42/(kg yr) reach=1.1142e-42 cm2 | s4 grid -6.10e-05 aligned160x120 -6.10e-05 default -6.37e-05 | dq ['4.3e-02', '1.1e-02', '2.7e-03', '6.6e-04', '1.6e-04', '3.1e-05', '2.6e-06'] | dwA ['1.5e-02', '4.0e-03', '9.9e-04', '2.5e-04', '6.1e-05', '2.2e-05', '2.2e-06'] | dwB ['1.5e-02', '4.0e-03', '9.9e-04', '2.5e-04', '6.1e-05', '2.2e-05', '2.2e-06'] | both ['1.4e-02', '8.1e-03', '4.4e-03', '1.5e-03', '1.7e-04', '3.7e-05', '1.0e-05'] (22s)
+m=3e+04 heavy R=4.1692e+34/(kg yr) reach=7.1956e-35 cm2 | s4 grid -1.05e-04 aligned160x120 -1.05e-04 default -6.03e-05 | dq ['5.0e-02', '9.7e-03', '2.7e-03', '7.0e-04', '1.9e-04', '3.0e-05', '4.6e-06'] | dwA ['1.5e-02', '3.9e-03', '9.7e-04', '2.4e-04', '6.1e-05', '2.5e-05', '4.6e-06'] | dwB ['1.5e-02', '3.9e-03', '9.7e-04', '2.4e-04', '6.1e-05', '2.5e-05', '4.6e-06'] | both ['4.0e-02', '2.2e-02', '6.2e-03', '2.3e-03', '7.0e-05', '8.1e-05', '1.0e-05'] (23s)
+m=1e+05 light R=5.0519e+41/(kg yr) reach=5.9384e-42 cm2 | s4 grid +1.82e-03 aligned160x120 +3.90e-04 default -1.08e-04 | dq ['6.6e-02', '1.7e-02', '4.1e-03', '1.0e-03', '2.6e-04', '6.1e-05', '1.5e-05'] | dwA ['2.5e-02', '1.6e-02', '7.0e-03', '3.2e-03', '1.5e-03', '7.5e-04', '3.7e-04'] | dwB ['1.1e-02', '3.0e-03', '8.0e-04', '2.3e-04', '3.0e-05', '1.3e-05', '1.9e-06'] | both ['3.6e-02', '1.7e-02', '6.9e-03', '8.1e-04', '3.6e-04', '1.0e-04', '6.4e-06'] (41s)
+m=1e+05 heavy R=5.9599e+35/(kg yr) reach=5.0337e-36 cm2 | s4 grid +1.38e-02 aligned160x120 -2.23e-04 default -2.98e-03 | dq ['8.5e-02', '1.5e-02', '4.3e-03', '1.3e-03', '2.2e-04', '6.5e-05', '1.8e-05'] | dwA ['3.7e-02', '9.8e-02', '4.9e-02', '2.5e-02', '1.2e-02', '6.1e-03', '3.0e-03'] | dwB ['-3.9e-02', '-9.2e-03', '-2.4e-03', '-5.9e-04', '-1.5e-04', '-3.2e-05', '-1.2e-05'] | both ['1.7e-01', '-3.6e-03', '1.1e-02', '-1.4e-03', '4.8e-04', '1.4e-04', '-1.5e-05'] (44s)
+m=1e+06 light R=9.4080e+39/(kg yr) reach=3.1888e-40 cm2 | s4 grid +1.58e-02 aligned160x120 +4.75e-04 default +6.40e-03 | dq ['5.1e-02', '1.6e-02', '4.7e-03', '1.6e-03', '5.4e-04', '1.7e-04', '4.1e-05'] | dwA ['1.6e-02', '1.1e-01', '5.3e-02', '2.6e-02', '1.3e-02', '6.4e-03', '3.1e-03'] | dwB ['-2.4e-03', '-4.6e-04', '1.4e-05', '-7.6e-06', '-3.1e-05', '-1.5e-05', '-5.4e-07'] | both ['1.6e-01', '5.2e-02', '1.3e-02', '2.3e-03', '7.9e-04', '1.8e-04', '3.9e-05'] (60s)
+m=1e+06 heavy R=6.9845e+34/(kg yr) reach=4.2953e-35 cm2 | s4 grid +5.86e-02 aligned160x120 +1.38e-03 default +2.93e-02 | dq ['-4.5e-01', '-1.6e-01', '-3.3e-02', '-2.4e-03', '1.6e-03', '1.0e-03', '2.9e-04'] | dwA ['-1.1e-01', '5.4e-01', '2.5e-01', '1.2e-01', '5.8e-02', '2.9e-02', '1.4e-02'] | dwB ['1.2e-01', '3.3e-02', '1.1e-02', '1.4e-03', '6.2e-04', '1.5e-04', '4.8e-05'] | both ['1.9e+00', '3.6e-01', '7.2e-02', '1.5e-03', '4.9e-03', '9.0e-04', '3.7e-04'] (61s)
+eta(0) = 3.738182e-03 s/km ; <1/v> MC = 3.736986e-03 s/km
+<v> analytic = 329.52 km/s ; MC = 329.50 km/s
+peak of F at 311.1 km/s
+max |hist-analytic|/max F = 7.695e-03
+omega_max: [('10 keV', 0.03350055800770719), ('100 keV', 0.3350055800770719), ('1 MeV', 3.350055800770719), ('10 MeV', 33.500558007707184)]
+q_max = 2 m v_max: [('10 keV', 51.7691475747532), ('100 keV', 517.691475747532), ('1 MeV', 5176.91475747532), ('10 MeV', 51769.147574753195)]
+30 keV_light R=2.6925e+42 lib=2.6925e+42 diff=2.2e-16  peak w=19.51 meV  peak q=29.3 eV
+30 keV_heavy R=4.1695e+34 lib=4.1695e+34 diff=-2.2e-16  peak w=37.81 meV  peak q=67.0 eV
+100 keV_light R=5.0521e+41 lib=5.0521e+41 diff=-1.1e-16  peak w=61.01 meV  peak q=88.7 eV
+100 keV_heavy R=5.9597e+35 lib=5.9597e+35 diff=-1.1e-16  peak w=125.46 meV  peak q=207.7 eV
+1 MeV_light R=9.4077e+39 lib=9.4077e+39 diff=-2.2e-16  peak w=160.00 meV  peak q=158.5 eV
+1 MeV_heavy R=6.9742e+34 lib=6.9742e+34 diff=2.2e-16  peak w=160.00 meV  peak q=315.5 eV
+kappa reach at 2*2Delta = 5.97e-16 ; min kappa = 4.67e-16 at 158.6 meV
+gaee reach at 10 meV = 1.93e-10 ; at 100 meV = 1.91e-11
+30000.0 light 1.135e-42 heavy 7.704e-35
+100000.0 light 6.149e-42 heavy 5.341e-36
+1000000.0 light 3.247e-40 heavy 4.374e-35
+halo: {'norm_f': 1.0, 'eta_maxdev': 4.880702508813783e-10, 'eta0_closed': 0.0037381819137212425, 'eta0_MC': 0.0037369858184535007, 'eta0_MC_err': 1.8438964464136965e-06, 'eta_jump_at_vesc_minus_vE': 4.651168339364631e-12, 'eta_above_vmax': 0.0, 'mean_v_kms': 329.51691934914015, 'mean_v_MC_kms': 329.5001729593449, 'eta_vs_F_maxdev': 1.1331407807846361e-05}
+free e: m=1e+06 heavy num=1.53357e+43 an=1.53336e+43 ratio-1=+1.35e-04
+free e: m=1e+06 light num=8.17105e+47 an=8.17102e+47 ratio-1=+3.29e-06
+free e: m=1e+06 edm   num=1.73036e+45 an=1.73034e+45 ratio-1=+1.39e-05
+free e: m=1e+07 heavy num=1.53379e+42 an=1.53336e+42 ratio-1=+2.77e-04
+free e: m=1e+07 light num=1.91336e+46 an=1.91336e+46 ratio-1=+1.97e-06
+free e: m=1e+07 edm   num=8.37341e+43 an=8.37319e+43 ratio-1=+2.71e-05
+free e: m=1e+08 heavy num=1.53383e+41 an=1.53336e+41 ratio-1=+3.03e-04
+free e: m=1e+08 light num=1.59983e+45 an=1.59983e+45 ratio-1=+1.73e-06
+free e: m=1e+08 edm   num=7.65672e+42 an=7.65650e+42 ratio-1=+2.95e-05
+units: {'cgs': 1.5598144701078635e+42, 'natural': np.float64(1.5598144697084316e+42), 'ratio': np.float64(0.9999999997439235)} {'cgs': 1.4383330325064774e+34, 'lib': 1.4383330325064774e+34, 'ratio': 1.0} {'lib': 7.830438134746804e-14, 'hochberg_C5': 7.830438134746802e-14}
+scaling: {'light_over_heavy': np.float64(23869.464215123568), 'expect_light': 23870.215037716927, 'edm_over_heavy': np.float64(154.49622101165872), 'expect_edm': 154.4998868534114}
+threshold: {'m_min': 1492.512452732785, 'below': 0.0, 'above': np.float64(1.0250358723722707e+29)}
+regression light_3e4 {'published': 1.1e-42, 'json': 1.1143141427245559e-42, 'ours_iso': 1.1143119110245888e-42, 'rel_json': -2.0027565670321934e-06}
+regression light_1e5 {'published': 5.9e-42, 'json': 5.936125882180778e-42, 'ours_iso': 5.92762876987832e-42, 'rel_json': -0.001431423873264781}
+regression light_1e6 {'published': 3.1e-40, 'json': 3.1872562605205023e-40, 'ours_iso': 3.1390265460571834e-40, 'rel_json': -0.015132047918683056}
+regression heavy_1e6 {'published': 4e-35, 'json': 4.2892962616477063e-35, 'ours_iso': 4.057542920850316e-35, 'rel_json': -0.05403062102974532}
+kappa {'published': 6e-16, 'ours': 5.972259240402056e-16}
+pytest: 17 passed, 5 warnings in 10.05s
+r$^2$SCAN+SOC, expt $a,c,z$ (best)               47.1    45.2    38.9
+r$^2$SCAN+SOC, PBE-relaxed $z$                   82.1    69.4    54.9
+r$^2$SCAN no SOC, relaxed $z$ (11 $k$)           69.7     nan    15.1
+PBE+SOC, expt $z$ (QE)                          146.5    83.1    13.2
+PBE+SOC, relaxed $z$ (QE)                       192.4    99.7   -10.6
+PBE+SOC, lattice +1.5% (QE)                     159.7    87.4    54.1
+Inzani 2021 PBE+SOC                             135.1    61.3    57.0
+Inzani 2021 HSE06 (no SOC)                        nan     nan    29.0
+Inzani 2021 HSE06+SOC (trivial)                   nan    70.0     nan
+Gibson 2015 mBJ+SOC (digitized)                  27.2     nan    23.9
+JHU r$^2$SCAN (unpublished, unverified)          91.8    23.0    21.0
+REGENDONE
