@@ -62,6 +62,21 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
 | DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45 / 0.66 / 1.0e-40 for DFT ELF from ω_a = 0.3 / 0.5 / 1.0 eV (central 0.66e-40); heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
+**Key findings (2026-10-18, regular-semiconductor validation, part 1: rate code; `docs/theory/rate_validation_darkelf.md`):**
+- Same ELF table (DarkELF's GPAW Si/Ge, Mermin GaAs) in DarkELF and our rates.py, same halo/thresholds: totals agree to
+  1.4% (Si), 4.3% (Ge), 0.2% (GaAs) for 0.5 MeV–1 GeV, heavy+light; 2e- rates <=1.5%; residuals are DarkELF's own quad
+  integration (dense re-integration of its integrand matches ours to <=0.7%). NO bug in our rate code.
+- Our default q-grid (400 log pts) under-resolves single-omega spectra near the gap on noisy GPAW tables (-33% at one point);
+  totals unaffected. Use a denser q_grid for spectra.
+- DarkELF GPAW ELF recipe (arXiv:2101.08275): TB09 + scissor to the T=0 gaps, PW 500 eV, 8^3 (Si) / 12^3 (Ge) Gamma-MP, 70 bands
+  (valid <~75 eV), RPA; they average eps_GG (LFE: 1/(eps^-1)_GG) over |q+G| shells and THEN form the ELF, while our dft_elf.py
+  averages -Im eps^-1 (the physically averaged loss function for an isotropic halo). Follow theirs only to reproduce their tables.
+- QEdark (unscreened) vs screened GPAW: Si rates drop to 0.18–0.36 of QEdark with screening (consistent with Knapen et al.).
+- DarkELF venv: ~/work/venv_darkelf (system numpy/pandas untouched; DarkELF breaks with pandas 3). Loader: src/dmtargets/reference_elf.py.
+- Ge setup: standard GPAW Ge has NO 3d (valence 4); regenerated with 3d (valence 14, `gpaw-setup Ge -f PBE -c "[Ar]"`, backup
+  Ge.PBE.no3d.bak). soc_gap fixes from Si: 8 unconverged buffer bands not passed to SOC; signed-gap min-weight guard (Si was flagged
+  inverted from noise weights). Si PBE+SOC indirect gap 553 meV (expt 1170).
+
 **Key findings (2026-10-18, SOC-corrected calibration; `data/benchmarks/soc_correction.json`):**
 - QE PBE+scSOC (PseudoDojo FR, 80 Ry; `dft/benchmark/qe_soc_bench.py`) vs GPAW PBE+nscSOC at k*: Delta = +29 (InSb), +1 (InAs),
   +37 (GaSb), +281 (PbTe), -42 (SnTe, band gap), -160 meV (Bi2Se3, band gap). GPAW nscSOC is fine for In/Ga/As/Sb, bad for Pb/Bi.
