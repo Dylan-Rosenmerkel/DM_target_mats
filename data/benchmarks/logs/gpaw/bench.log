@@ -1,0 +1,1398 @@
+InSb    pbe     signed  -451.7  indirect     0.0 meV  direct     0.0 meV (VBM G, CBM G)  expt 235 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+rank=0 L00: Traceback (most recent call last):
+rank=0 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L02:     sys.exit(main())
+rank=0 L03:              ~~~~^^
+rank=0 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L07:              commands, hook, args)
+rank=0 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L10:     f(args)
+rank=0 L11:     ~^^^^^^
+rank=0 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L15:   File "<frozen runpy>", line 294, in run_path
+rank=0 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=0 L19:     scf(at, xc, gpw, kpts=kg)
+rank=0 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=0 L22:     atoms.get_potential_energy()
+rank=2 L00: Traceback (most recent call last):
+rank=2 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=2 L02:     sys.exit(main())
+rank=2 L03:              ~~~~^^
+rank=2 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=2 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=2 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L07:              commands, hook, args)
+rank=2 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=2 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=2 L10:     f(args)
+rank=2 L11:     ~^^^^^^
+rank=2 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=2 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=2 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L15:   File "<frozen runpy>", line 294, in run_path
+rank=2 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=2 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=2 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=2 L19:     scf(at, xc, gpw, kpts=kg)
+rank=2 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=2 L22:     atoms.get_potential_energy()
+rank=2 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=2 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=2 L25:     energy = self._calc.get_potential_energy(self)
+rank=2 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=2 L27:     return self.calculate_property(atoms,
+rank=2 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=2 L29:                                    'free_energy' if force_consistent else
+rank=2 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L31:                                    'energy')
+rank=2 L32:                                    ^^^^^^^^^
+rank=2 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=2 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=2 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=2 L37:     for ctx in self.dft.iconverge(
+rank=2 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=2 L39:             calculate_forces=self._calculate_forces):
+rank=2 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=2 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=2 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=2 L44:                                      self.density,
+rank=2 L45:                                      ^^^^^^^^^^^^^
+rank=2 L46:     ...<4 lines>...
+rank=2 L47:                                      calculate_forces=calculate_forces,
+rank=2 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L49:                                      log=self.log):
+rank=2 L50:                                      ^^^^^^^^^^^^^
+rank=2 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=2 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=2 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=2 L54:         self.occ_calc,
+rank=2 L55:         ^^^^^^^^^^^^^^
+rank=2 L56:         nelectrons,
+rank=2 L57:         ^^^^^^^^^^^
+rank=2 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=2 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=2 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=2 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=2 L63:         nelectrons=nelectrons / degeneracy,
+rank=2 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L65:     ...<5 lines>...
+rank=2 L66:                             self.fermi_levels * Ha),
+rank=2 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L68:         fix_fermi_level=fix_fermi_level)
+rank=2 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=2 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=2 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L73:                                       spins,
+rank=2 L74:                                       ^^^^^^
+rank=2 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=2 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=2 L78:     result[:] = self._calculate(
+rank=2 L79:                 ~~~~~~~~~~~~~~~^
+rank=2 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=2 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=2 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=2 L85:     fermi_level, niter = findroot(func, x)
+rank=2 L86:                          ~~~~~~~~^^^^^^^^^
+rank=2 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=2 L88:     assert niter < 1000
+rank=2 L89:            ^^^^^^^^^^^^
+rank=2 L90: AssertionError
+rank=0 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=0 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=0 L25:     energy = self._calc.get_potential_energy(self)
+rank=0 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=0 L27:     return self.calculate_property(atoms,
+rank=0 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=0 L29:                                    'free_energy' if force_consistent else
+rank=0 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L31:                                    'energy')
+rank=0 L32:                                    ^^^^^^^^^
+rank=0 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=0 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=0 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=0 L37:     for ctx in self.dft.iconverge(
+rank=0 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=0 L39:             calculate_forces=self._calculate_forces):
+rank=0 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=0 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=0 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=0 L44:                                      self.density,
+rank=0 L45:                                      ^^^^^^^^^^^^^
+rank=0 L46:     ...<4 lines>...
+rank=0 L47:                                      calculate_forces=calculate_forces,
+rank=0 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L49:                                      log=self.log):
+rank=0 L50:                                      ^^^^^^^^^^^^^
+rank=0 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=0 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=0 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+GPAW CLEANUP (node 2): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=0 L54:         self.occ_calc,
+rank=0 L55:         ^^^^^^^^^^^^^^
+rank=0 L56:         nelectrons,
+rank=0 L57:         ^^^^^^^^^^^
+rank=0 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=0 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=0 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=0 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=0 L63:         nelectrons=nelectrons / degeneracy,
+rank=0 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L65:     ...<5 lines>...
+rank=0 L66:                             self.fermi_levels * Ha),
+rank=0 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L68:         fix_fermi_level=fix_fermi_level)
+rank=0 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=0 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=0 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L73:                                       spins,
+rank=0 L74:                                       ^^^^^^
+rank=0 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=0 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=0 L78:     result[:] = self._calculate(
+rank=0 L79:                 ~~~~~~~~~~~~~~~^
+rank=0 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=0 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=0 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=0 L85:     fermi_level, niter = findroot(func, x)
+rank=0 L86:                          ~~~~~~~~^^^^^^^^^
+rank=0 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=0 L88:     assert niter < 1000
+rank=0 L89:            ^^^^^^^^^^^^
+rank=0 L90: AssertionError
+GPAW CLEANUP (node 0): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=3 L00: Traceback (most recent call last):
+rank=3 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=3 L02:     sys.exit(main())
+rank=3 L03:              ~~~~^^
+rank=3 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=3 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=3 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L07:              commands, hook, args)
+rank=3 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=3 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=3 L10:     f(args)
+rank=3 L11:     ~^^^^^^
+rank=3 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=3 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=3 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L15:   File "<frozen runpy>", line 294, in run_path
+rank=3 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=3 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=3 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=3 L19:     scf(at, xc, gpw, kpts=kg)
+rank=3 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=3 L22:     atoms.get_potential_energy()
+rank=3 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=3 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=3 L25:     energy = self._calc.get_potential_energy(self)
+rank=3 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=3 L27:     return self.calculate_property(atoms,
+rank=3 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=3 L29:                                    'free_energy' if force_consistent else
+rank=3 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L31:                                    'energy')
+rank=3 L32:                                    ^^^^^^^^^
+rank=3 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=3 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=3 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=3 L37:     for ctx in self.dft.iconverge(
+rank=3 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=3 L39:             calculate_forces=self._calculate_forces):
+rank=3 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=3 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=3 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=3 L44:                                      self.density,
+rank=3 L45:                                      ^^^^^^^^^^^^^
+rank=3 L46:     ...<4 lines>...
+rank=3 L47:                                      calculate_forces=calculate_forces,
+rank=3 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L49:                                      log=self.log):
+rank=3 L50:                                      ^^^^^^^^^^^^^
+rank=3 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=3 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=3 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=3 L54:         self.occ_calc,
+rank=3 L55:         ^^^^^^^^^^^^^^
+rank=3 L56:         nelectrons,
+rank=3 L57:         ^^^^^^^^^^^
+rank=3 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=3 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=3 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=3 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=3 L63:         nelectrons=nelectrons / degeneracy,
+rank=3 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L65:     ...<5 lines>...
+rank=3 L66:                             self.fermi_levels * Ha),
+rank=3 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L68:         fix_fermi_level=fix_fermi_level)
+rank=3 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=3 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=3 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L73:                                       spins,
+rank=3 L74:                                       ^^^^^^
+rank=3 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=3 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=3 L78:     result[:] = self._calculate(
+rank=3 L79:                 ~~~~~~~~~~~~~~~^
+rank=3 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=3 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=3 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=3 L85:     fermi_level, niter = findroot(func, x)
+rank=3 L86:                          ~~~~~~~~^^^^^^^^^
+rank=3 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=3 L88:     assert niter < 1000
+rank=3 L89:            ^^^^^^^^^^^^
+rank=3 L90: AssertionError
+GPAW CLEANUP (node 3): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=1 L00: Traceback (most recent call last):
+rank=1 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=1 L02:     sys.exit(main())
+rank=1 L03:              ~~~~^^
+rank=1 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=1 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=1 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L07:              commands, hook, args)
+rank=1 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=1 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=1 L10:     f(args)
+rank=1 L11:     ~^^^^^^
+rank=1 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=1 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=1 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L15:   File "<frozen runpy>", line 294, in run_path
+rank=1 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=1 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=1 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=1 L19:     scf(at, xc, gpw, kpts=kg)
+rank=1 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=1 L22:     atoms.get_potential_energy()
+rank=1 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=1 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=1 L25:     energy = self._calc.get_potential_energy(self)
+rank=1 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=1 L27:     return self.calculate_property(atoms,
+rank=1 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=1 L29:                                    'free_energy' if force_consistent else
+rank=1 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L31:                                    'energy')
+rank=1 L32:                                    ^^^^^^^^^
+rank=1 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=1 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=1 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=1 L37:     for ctx in self.dft.iconverge(
+rank=1 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=1 L39:             calculate_forces=self._calculate_forces):
+rank=1 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=1 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=1 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=1 L44:                                      self.density,
+rank=1 L45:                                      ^^^^^^^^^^^^^
+rank=1 L46:     ...<4 lines>...
+rank=1 L47:                                      calculate_forces=calculate_forces,
+rank=1 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L49:                                      log=self.log):
+rank=1 L50:                                      ^^^^^^^^^^^^^
+rank=1 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=1 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=1 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=1 L54:         self.occ_calc,
+rank=1 L55:         ^^^^^^^^^^^^^^
+rank=1 L56:         nelectrons,
+rank=1 L57:         ^^^^^^^^^^^
+rank=1 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=1 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=1 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=1 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=1 L63:         nelectrons=nelectrons / degeneracy,
+rank=1 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L65:     ...<5 lines>...
+rank=1 L66:                             self.fermi_levels * Ha),
+rank=1 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L68:         fix_fermi_level=fix_fermi_level)
+rank=1 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=1 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=1 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L73:                                       spins,
+rank=1 L74:                                       ^^^^^^
+rank=1 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=1 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=1 L78:     result[:] = self._calculate(
+rank=1 L79:                 ~~~~~~~~~~~~~~~^
+rank=1 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=1 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=1 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=1 L85:     fermi_level, niter = findroot(func, x)
+rank=1 L86:                          ~~~~~~~~^^^^^^^^^
+rank=1 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=1 L88:     assert niter < 1000
+rank=1 L89:            ^^^^^^^^^^^^
+rank=1 L90: AssertionError
+GPAW CLEANUP (node 1): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 2 in communicator MPI_COMM_WORLD
+with errorcode 42.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------
+[vm:09791] 3 more processes have sent help message help-mpi-api.txt / mpi-abort
+[vm:09791] Set MCA parameter "orte_base_help_aggregate" to 0 to see all help / error messages
+InAs    pbe     signed  -336.5  indirect     0.0 meV  direct     0.0 meV (VBM G, CBM G)  expt 417 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+rank=1 L00: Traceback (most recent call last):
+rank=3 L00: Traceback (most recent call last):
+rank=3 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=3 L02:     sys.exit(main())
+rank=3 L03:              ~~~~^^
+rank=3 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=3 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=3 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L07:              commands, hook, args)
+rank=3 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=3 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=3 L10:     f(args)
+rank=3 L11:     ~^^^^^^
+rank=3 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=3 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=3 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L15:   File "<frozen runpy>", line 294, in run_path
+rank=3 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=3 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=3 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=3 L19:     scf(at, xc, gpw, kpts=kg)
+rank=3 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=3 L22:     atoms.get_potential_energy()
+rank=3 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=3 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=3 L25:     energy = self._calc.get_potential_energy(self)
+rank=3 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=3 L27:     return self.calculate_property(atoms,
+rank=3 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=3 L29:                                    'free_energy' if force_consistent else
+rank=3 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L31:                                    'energy')
+rank=3 L32:                                    ^^^^^^^^^
+rank=3 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=3 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=3 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=3 L37:     for ctx in self.dft.iconverge(
+rank=3 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=3 L39:             calculate_forces=self._calculate_forces):
+rank=3 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=3 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=3 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=3 L44:                                      self.density,
+rank=3 L45:                                      ^^^^^^^^^^^^^
+rank=3 L46:     ...<4 lines>...
+rank=3 L47:                                      calculate_forces=calculate_forces,
+rank=3 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L49:                                      log=self.log):
+rank=3 L50:                                      ^^^^^^^^^^^^^
+rank=3 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=3 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=3 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=3 L54:         self.occ_calc,
+rank=3 L55:         ^^^^^^^^^^^^^^
+rank=3 L56:         nelectrons,
+rank=3 L57:         ^^^^^^^^^^^
+rank=3 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=3 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=3 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=3 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=3 L63:         nelectrons=nelectrons / degeneracy,
+rank=3 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L65:     ...<5 lines>...
+rank=3 L66:                             self.fermi_levels * Ha),
+rank=3 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L68:         fix_fermi_level=fix_fermi_level)
+rank=3 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=3 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=3 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L73:                                       spins,
+rank=3 L74:                                       ^^^^^^
+rank=3 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=3 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=3 L78:     result[:] = self._calculate(
+rank=3 L79:                 ~~~~~~~~~~~~~~~^
+rank=3 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=3 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=3 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=3 L85:     fermi_level, niter = findroot(func, x)
+rank=3 L86:                          ~~~~~~~~^^^^^^^^^
+rank=3 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=3 L88:     assert niter < 1000
+rank=3 L89:            ^^^^^^^^^^^^
+rank=3 L90: AssertionError
+rank=1 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=1 L02:     sys.exit(main())
+rank=1 L03:              ~~~~^^
+rank=1 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=1 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=1 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+GPAW CLEANUP (node 3): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=1 L07:              commands, hook, args)
+rank=1 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=1 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=1 L10:     f(args)
+rank=1 L11:     ~^^^^^^
+rank=1 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=1 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=2 L00: Traceback (most recent call last):
+rank=2 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=2 L02:     sys.exit(main())
+rank=2 L03:              ~~~~^^
+rank=2 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=2 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=2 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L07:              commands, hook, args)
+rank=2 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=2 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=2 L10:     f(args)
+rank=2 L11:     ~^^^^^^
+rank=2 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=2 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=2 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L15:   File "<frozen runpy>", line 294, in run_path
+rank=2 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=2 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=2 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=2 L19:     scf(at, xc, gpw, kpts=kg)
+rank=2 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=2 L22:     atoms.get_potential_energy()
+rank=2 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=2 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=2 L25:     energy = self._calc.get_potential_energy(self)
+rank=2 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=2 L27:     return self.calculate_property(atoms,
+rank=2 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=2 L29:                                    'free_energy' if force_consistent else
+rank=2 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L31:                                    'energy')
+rank=2 L32:                                    ^^^^^^^^^
+rank=2 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=2 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=2 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=2 L37:     for ctx in self.dft.iconverge(
+rank=2 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=2 L39:             calculate_forces=self._calculate_forces):
+rank=2 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=2 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=2 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=2 L44:                                      self.density,
+rank=2 L45:                                      ^^^^^^^^^^^^^
+rank=2 L46:     ...<4 lines>...
+rank=2 L47:                                      calculate_forces=calculate_forces,
+rank=2 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L49:                                      log=self.log):
+rank=2 L50:                                      ^^^^^^^^^^^^^
+rank=2 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=2 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=2 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=2 L54:         self.occ_calc,
+rank=2 L55:         ^^^^^^^^^^^^^^
+rank=2 L56:         nelectrons,
+rank=2 L57:         ^^^^^^^^^^^
+rank=2 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=2 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=2 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=2 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=2 L63:         nelectrons=nelectrons / degeneracy,
+rank=2 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L65:     ...<5 lines>...
+rank=2 L66:                             self.fermi_levels * Ha),
+rank=2 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L68:         fix_fermi_level=fix_fermi_level)
+rank=2 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=2 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=2 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L73:                                       spins,
+rank=2 L74:                                       ^^^^^^
+rank=2 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=2 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=2 L78:     result[:] = self._calculate(
+rank=2 L79:                 ~~~~~~~~~~~~~~~^
+rank=2 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=2 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=2 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=2 L85:     fermi_level, niter = findroot(func, x)
+rank=2 L86:                          ~~~~~~~~^^^^^^^^^
+rank=2 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=2 L88:     assert niter < 1000
+rank=2 L89:            ^^^^^^^^^^^^
+rank=2 L90: AssertionError
+rank=1 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L15:   File "<frozen runpy>", line 294, in run_path
+rank=1 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=1 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=1 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=1 L19:     scf(at, xc, gpw, kpts=kg)
+rank=1 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+GPAW CLEANUP (node 2): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=1 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=0 L00: Traceback (most recent call last):
+rank=0 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L02:     sys.exit(main())
+rank=0 L03:              ~~~~^^
+rank=0 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L07:              commands, hook, args)
+rank=0 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L10:     f(args)
+rank=0 L11:     ~^^^^^^
+rank=0 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L15:   File "<frozen runpy>", line 294, in run_path
+rank=0 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=0 L19:     scf(at, xc, gpw, kpts=kg)
+rank=0 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=0 L22:     atoms.get_potential_energy()
+rank=0 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=0 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=0 L25:     energy = self._calc.get_potential_energy(self)
+rank=0 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=0 L27:     return self.calculate_property(atoms,
+rank=0 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=0 L29:                                    'free_energy' if force_consistent else
+rank=0 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L31:                                    'energy')
+rank=0 L32:                                    ^^^^^^^^^
+rank=0 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=0 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=0 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=0 L37:     for ctx in self.dft.iconverge(
+rank=0 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=0 L39:             calculate_forces=self._calculate_forces):
+rank=0 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=0 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=0 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=0 L44:                                      self.density,
+rank=0 L45:                                      ^^^^^^^^^^^^^
+rank=0 L46:     ...<4 lines>...
+rank=0 L47:                                      calculate_forces=calculate_forces,
+rank=0 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L49:                                      log=self.log):
+rank=0 L50:                                      ^^^^^^^^^^^^^
+rank=0 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=0 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=0 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=0 L54:         self.occ_calc,
+rank=0 L55:         ^^^^^^^^^^^^^^
+rank=0 L56:         nelectrons,
+rank=0 L57:         ^^^^^^^^^^^
+rank=0 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=0 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=0 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=0 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=0 L63:         nelectrons=nelectrons / degeneracy,
+rank=0 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L65:     ...<5 lines>...
+rank=0 L66:                             self.fermi_levels * Ha),
+rank=0 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L68:         fix_fermi_level=fix_fermi_level)
+rank=0 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=0 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=0 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L73:                                       spins,
+rank=0 L74:                                       ^^^^^^
+rank=0 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=0 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=0 L78:     result[:] = self._calculate(
+rank=0 L79:                 ~~~~~~~~~~~~~~~^
+rank=0 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=0 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=0 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=0 L85:     fermi_level, niter = findroot(func, x)
+rank=0 L86:                          ~~~~~~~~^^^^^^^^^
+rank=0 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=0 L88:     assert niter < 1000
+rank=0 L89:            ^^^^^^^^^^^^
+rank=0 L90: AssertionError
+rank=1 L22:     atoms.get_potential_energy()
+rank=1 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=1 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=1 L25:     energy = self._calc.get_potential_energy(self)
+rank=1 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=1 L27:     return self.calculate_property(atoms,
+rank=1 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=1 L29:                                    'free_energy' if force_consistent else
+rank=1 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L31:                                    'energy')
+GPAW CLEANUP (node 0): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=1 L32:                                    ^^^^^^^^^
+rank=1 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=1 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=1 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=1 L37:     for ctx in self.dft.iconverge(
+rank=1 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=1 L39:             calculate_forces=self._calculate_forces):
+rank=1 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=1 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=1 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=1 L44:                                      self.density,
+rank=1 L45:                                      ^^^^^^^^^^^^^
+rank=1 L46:     ...<4 lines>...
+rank=1 L47:                                      calculate_forces=calculate_forces,
+rank=1 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L49:                                      log=self.log):
+rank=1 L50:                                      ^^^^^^^^^^^^^
+rank=1 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=1 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=1 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=1 L54:         self.occ_calc,
+rank=1 L55:         ^^^^^^^^^^^^^^
+rank=1 L56:         nelectrons,
+rank=1 L57:         ^^^^^^^^^^^
+rank=1 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=1 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=1 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=1 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=1 L63:         nelectrons=nelectrons / degeneracy,
+rank=1 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L65:     ...<5 lines>...
+rank=1 L66:                             self.fermi_levels * Ha),
+rank=1 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L68:         fix_fermi_level=fix_fermi_level)
+rank=1 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=1 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=1 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L73:                                       spins,
+rank=1 L74:                                       ^^^^^^
+rank=1 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=1 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=1 L78:     result[:] = self._calculate(
+rank=1 L79:                 ~~~~~~~~~~~~~~~^
+rank=1 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=1 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=1 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=1 L85:     fermi_level, niter = findroot(func, x)
+rank=1 L86:                          ~~~~~~~~^^^^^^^^^
+rank=1 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=1 L88:     assert niter < 1000
+rank=1 L89:            ^^^^^^^^^^^^
+rank=1 L90: AssertionError
+GPAW CLEANUP (node 1): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 2 in communicator MPI_COMM_WORLD
+with errorcode 42.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------
+[vm:09849] 3 more processes have sent help message help-mpi-api.txt / mpi-abort
+[vm:09849] Set MCA parameter "orte_base_help_aggregate" to 0 to see all help / error messages
+GaSb    pbe     signed   -88.8  indirect     0.3 meV  direct     0.3 meV (VBM G, CBM G)  expt 812 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+GaSb    r2scan  signed   346.4  indirect   346.4 meV  direct   346.4 meV (VBM G, CBM G)  expt 812 meV
+rank=0 L00: Traceback (most recent call last):
+rank=0 L01:   File "/usr/local/lib/python3.13/dist-packages/ase/io/ulm.py", line 547, in __getattr__
+rank=0 L02:     value = self._data[attr]
+rank=0 L03:             ~~~~~~~~~~^^^^^^
+rank=0 L04: KeyError: 'ked'
+rank=0 L05: 
+rank=0 L06: During handling of the above exception, another exception occurred:
+rank=0 L07: 
+rank=0 L08: Traceback (most recent call last):
+rank=0 L09:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L10:     sys.exit(main())
+rank=0 L11:              ~~~~^^
+rank=0 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L13:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L14:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L15:              commands, hook, args)
+rank=0 L16:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L17:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L18:     f(args)
+rank=0 L19:     ~^^^^^^
+rank=0 L20:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L21:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L22:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L23:   File "<frozen runpy>", line 294, in run_path
+rank=0 L24:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L25:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L26:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 49, in <module>
+rank=0 L27:     res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+rank=0 L28:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 59, in soc_gap
+rank=0 L29:     calc0 = GPAW(gpw, txt=None)
+rank=0 L30:   File "/usr/local/lib/python3.13/dist-packages/gpaw/__init__.py", line 240, in GPAW
+rank=0 L31:     return AnyGPAW(*args, **kwargs)
+rank=0 L32:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 1183, in GPAW
+rank=0 L33:     atoms, dft, _ = read_gpw(filename,
+rank=0 L34:                     ~~~~~~~~^^^^^^^^^^
+rank=0 L35:                              log=log,
+rank=0 L36:                              ^^^^^^^^
+rank=0 L37:                              parallel=parallel,
+rank=0 L38:                              ^^^^^^^^^^^^^^^^^^
+rank=0 L39:                              object_hooks=object_hooks)
+rank=0 L40:                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/gpw.py", line 250, in read_gpw
+rank=0 L42:     builder, params, state = read_dft_state(
+rank=0 L43:                              ~~~~~~~~~~~~~~^
+rank=0 L44:         reader, atoms=atoms, params=params, comm=comm,
+rank=0 L45:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L46:         singlep=singlep, log=log, **kwargs)
+rank=0 L47:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L48:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/gpw.py", line 315, in read_dft_state
+rank=0 L49:     taut_sR_array = reader.density.ked * (bohr**3 / ha)
+rank=0 L50:                     ^^^^^^^^^^^^^^^^^^
+rank=0 L51:   File "/usr/local/lib/python3.13/dist-packages/ase/io/ulm.py", line 549, in __getattr__
+rank=0 L52:     raise AttributeError(attr)
+rank=0 L53: AttributeError: ked
+GPAW CLEANUP (node 0): <class 'AttributeError'> occurred.  Calling MPI_Abort!
+[vm:09877] [[19051,0],0] ORTE_ERROR_LOG: Out of resource in file ../../../orte/util/show_help.c at line 507
+PbTe    pbe     signed  -375.2  indirect   357.4 meV  direct   364.4 meV (VBM L-0.020,+0.000,-0.020, CBM L+0.020,+0.020,+0.020)  expt 190 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+PbTe    r2scan  signed  -191.3  indirect   184.2 meV  direct   185.2 meV (VBM L-0.020,-0.020,-0.020, CBM L)  expt 190 meV
+rank=0 L00: Traceback (most recent call last):
+rank=0 L01:   File "/usr/local/lib/python3.13/dist-packages/ase/io/ulm.py", line 547, in __getattr__
+rank=0 L02:     value = self._data[attr]
+rank=0 L03:             ~~~~~~~~~~^^^^^^
+rank=0 L04: KeyError: 'ked'
+rank=0 L05: 
+rank=0 L06: During handling of the above exception, another exception occurred:
+rank=0 L07: 
+rank=0 L08: Traceback (most recent call last):
+rank=0 L09:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L10:     sys.exit(main())
+rank=0 L11:              ~~~~^^
+rank=0 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L13:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L14:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L15:              commands, hook, args)
+rank=0 L16:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L17:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L18:     f(args)
+rank=0 L19:     ~^^^^^^
+rank=0 L20:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L21:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L22:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L23:   File "<frozen runpy>", line 294, in run_path
+rank=0 L24:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L25:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L26:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 49, in <module>
+rank=0 L27:     res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+rank=0 L28:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 59, in soc_gap
+rank=0 L29:     calc0 = GPAW(gpw, txt=None)
+rank=0 L30:   File "/usr/local/lib/python3.13/dist-packages/gpaw/__init__.py", line 240, in GPAW
+rank=0 L31:     return AnyGPAW(*args, **kwargs)
+rank=0 L32:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 1183, in GPAW
+rank=0 L33:     atoms, dft, _ = read_gpw(filename,
+rank=0 L34:                     ~~~~~~~~^^^^^^^^^^
+rank=0 L35:                              log=log,
+rank=0 L36:                              ^^^^^^^^
+rank=0 L37:                              parallel=parallel,
+rank=0 L38:                              ^^^^^^^^^^^^^^^^^^
+rank=0 L39:                              object_hooks=object_hooks)
+rank=0 L40:                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/gpw.py", line 250, in read_gpw
+rank=0 L42:     builder, params, state = read_dft_state(
+rank=0 L43:                              ~~~~~~~~~~~~~~^
+rank=0 L44:         reader, atoms=atoms, params=params, comm=comm,
+rank=0 L45:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L46:         singlep=singlep, log=log, **kwargs)
+rank=0 L47:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L48:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/gpw.py", line 315, in read_dft_state
+rank=0 L49:     taut_sR_array = reader.density.ked * (bohr**3 / ha)
+rank=0 L50:                     ^^^^^^^^^^^^^^^^^^
+rank=0 L51:   File "/usr/local/lib/python3.13/dist-packages/ase/io/ulm.py", line 549, in __getattr__
+rank=0 L52:     raise AttributeError(attr)
+rank=0 L53: AttributeError: ked
+GPAW CLEANUP (node 0): <class 'AttributeError'> occurred.  Calling MPI_Abort!
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 0 in communicator MPI_COMM_WORLD
+with errorcode 42.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------
+SnTe    pbe     signed   213.9  indirect   213.9 meV  direct   249.5 meV (VBM L, CBM L-0.020,-0.020,+0.000)  expt 180 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+rank=0 L00: Traceback (most recent call last):
+rank=2 L00: Traceback (most recent call last):
+rank=2 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=2 L02:     sys.exit(main())
+rank=2 L03:              ~~~~^^
+rank=2 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=2 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=2 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L07:              commands, hook, args)
+rank=2 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=2 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=2 L10:     f(args)
+rank=2 L11:     ~^^^^^^
+rank=2 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=2 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=2 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L15:   File "<frozen runpy>", line 294, in run_path
+rank=2 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=2 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=2 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=2 L19:     scf(at, xc, gpw, kpts=kg)
+rank=2 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=2 L22:     atoms.get_potential_energy()
+rank=2 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=2 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=2 L25:     energy = self._calc.get_potential_energy(self)
+rank=2 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=2 L27:     return self.calculate_property(atoms,
+rank=2 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=2 L29:                                    'free_energy' if force_consistent else
+rank=2 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L31:                                    'energy')
+rank=2 L32:                                    ^^^^^^^^^
+rank=2 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=2 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=2 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=2 L37:     for ctx in self.dft.iconverge(
+rank=2 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=2 L39:             calculate_forces=self._calculate_forces):
+rank=2 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=2 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=2 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=2 L44:                                      self.density,
+rank=2 L45:                                      ^^^^^^^^^^^^^
+rank=2 L46:     ...<4 lines>...
+rank=2 L47:                                      calculate_forces=calculate_forces,
+rank=2 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L00: Traceback (most recent call last):
+rank=3 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=3 L02:     sys.exit(main())
+rank=3 L03:              ~~~~^^
+rank=3 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=3 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=3 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L07:              commands, hook, args)
+rank=3 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=3 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=3 L10:     f(args)
+rank=3 L11:     ~^^^^^^
+rank=3 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=3 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=3 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L15:   File "<frozen runpy>", line 294, in run_path
+rank=3 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=3 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=3 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=3 L19:     scf(at, xc, gpw, kpts=kg)
+rank=3 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=3 L22:     atoms.get_potential_energy()
+rank=3 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=3 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=3 L25:     energy = self._calc.get_potential_energy(self)
+rank=3 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=3 L27:     return self.calculate_property(atoms,
+rank=3 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=3 L29:                                    'free_energy' if force_consistent else
+rank=2 L49:                                      log=self.log):
+rank=2 L50:                                      ^^^^^^^^^^^^^
+rank=2 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=2 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=2 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=2 L54:         self.occ_calc,
+rank=2 L55:         ^^^^^^^^^^^^^^
+rank=2 L56:         nelectrons,
+rank=2 L57:         ^^^^^^^^^^^
+rank=2 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=2 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=2 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=3 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L31:                                    'energy')
+rank=3 L32:                                    ^^^^^^^^^
+rank=3 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=3 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=3 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=3 L37:     for ctx in self.dft.iconverge(
+rank=3 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=3 L39:             calculate_forces=self._calculate_forces):
+rank=3 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=2 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=2 L63:         nelectrons=nelectrons / degeneracy,
+rank=2 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L65:     ...<5 lines>...
+rank=2 L66:                             self.fermi_levels * Ha),
+rank=2 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L68:         fix_fermi_level=fix_fermi_level)
+rank=2 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=2 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=2 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L73:                                       spins,
+rank=2 L74:                                       ^^^^^^
+rank=2 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=2 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=2 L78:     result[:] = self._calculate(
+rank=3 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=3 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=3 L44:                                      self.density,
+rank=3 L45:                                      ^^^^^^^^^^^^^
+rank=3 L46:     ...<4 lines>...
+rank=3 L47:                                      calculate_forces=calculate_forces,
+rank=3 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L49:                                      log=self.log):
+rank=3 L50:                                      ^^^^^^^^^^^^^
+rank=3 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=3 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=3 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=3 L54:         self.occ_calc,
+rank=3 L55:         ^^^^^^^^^^^^^^
+rank=3 L56:         nelectrons,
+rank=3 L57:         ^^^^^^^^^^^
+rank=2 L79:                 ~~~~~~~~~~~~~~~^
+rank=2 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=2 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=2 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=2 L85:     fermi_level, niter = findroot(func, x)
+rank=2 L86:                          ~~~~~~~~^^^^^^^^^
+rank=2 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=2 L88:     assert niter < 1000
+rank=3 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=3 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=3 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=3 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=3 L63:         nelectrons=nelectrons / degeneracy,
+rank=3 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L65:     ...<5 lines>...
+rank=3 L66:                             self.fermi_levels * Ha),
+rank=3 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L89:            ^^^^^^^^^^^^
+rank=2 L90: AssertionError
+rank=3 L68:         fix_fermi_level=fix_fermi_level)
+rank=3 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=3 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=3 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L73:                                       spins,
+rank=3 L74:                                       ^^^^^^
+rank=3 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=3 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=3 L78:     result[:] = self._calculate(
+rank=3 L79:                 ~~~~~~~~~~~~~~~^
+rank=3 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=3 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=3 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=3 L85:     fermi_level, niter = findroot(func, x)
+rank=3 L86:                          ~~~~~~~~^^^^^^^^^
+rank=3 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=3 L88:     assert niter < 1000
+rank=3 L89:            ^^^^^^^^^^^^
+rank=3 L90: AssertionError
+rank=0 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L02:     sys.exit(main())
+rank=0 L03:              ~~~~^^
+GPAW CLEANUP (node 2): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=0 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+GPAW CLEANUP (node 3): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=0 L07:              commands, hook, args)
+rank=0 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L10:     f(args)
+rank=0 L11:     ~^^^^^^
+rank=0 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L15:   File "<frozen runpy>", line 294, in run_path
+rank=0 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=0 L19:     scf(at, xc, gpw, kpts=kg)
+rank=0 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=0 L22:     atoms.get_potential_energy()
+rank=0 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=0 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=0 L25:     energy = self._calc.get_potential_energy(self)
+rank=0 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=0 L27:     return self.calculate_property(atoms,
+rank=0 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=0 L29:                                    'free_energy' if force_consistent else
+rank=0 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L31:                                    'energy')
+rank=0 L32:                                    ^^^^^^^^^
+rank=0 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=0 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=0 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=0 L37:     for ctx in self.dft.iconverge(
+rank=0 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=0 L39:             calculate_forces=self._calculate_forces):
+rank=0 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=0 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=0 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=0 L44:                                      self.density,
+rank=0 L45:                                      ^^^^^^^^^^^^^
+rank=0 L46:     ...<4 lines>...
+rank=0 L47:                                      calculate_forces=calculate_forces,
+rank=0 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L49:                                      log=self.log):
+rank=0 L50:                                      ^^^^^^^^^^^^^
+rank=0 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=0 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=0 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=0 L54:         self.occ_calc,
+rank=0 L55:         ^^^^^^^^^^^^^^
+rank=0 L56:         nelectrons,
+rank=0 L57:         ^^^^^^^^^^^
+rank=0 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=0 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=0 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=0 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=0 L63:         nelectrons=nelectrons / degeneracy,
+rank=0 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L65:     ...<5 lines>...
+rank=0 L66:                             self.fermi_levels * Ha),
+rank=0 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L68:         fix_fermi_level=fix_fermi_level)
+rank=0 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=0 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=0 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L73:                                       spins,
+rank=0 L74:                                       ^^^^^^
+rank=0 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=0 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=0 L78:     result[:] = self._calculate(
+rank=0 L79:                 ~~~~~~~~~~~~~~~^
+rank=0 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=0 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=0 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=0 L85:     fermi_level, niter = findroot(func, x)
+rank=0 L86:                          ~~~~~~~~^^^^^^^^^
+rank=0 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=0 L88:     assert niter < 1000
+rank=0 L89:            ^^^^^^^^^^^^
+rank=0 L90: AssertionError
+GPAW CLEANUP (node 0): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+rank=1 L00: Traceback (most recent call last):
+rank=1 L01:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=1 L02:     sys.exit(main())
+rank=1 L03:              ~~~~^^
+rank=1 L04:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=1 L05:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=1 L06:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L07:              commands, hook, args)
+rank=1 L08:              ^^^^^^^^^^^^^^^^^^^^^
+rank=1 L09:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=1 L10:     f(args)
+rank=1 L11:     ~^^^^^^
+rank=1 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=1 L13:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=1 L14:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L15:   File "<frozen runpy>", line 294, in run_path
+rank=1 L16:   File "<frozen runpy>", line 98, in _run_module_code
+rank=1 L17:   File "<frozen runpy>", line 88, in _run_code
+rank=1 L18:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 48, in <module>
+rank=1 L19:     scf(at, xc, gpw, kpts=kg)
+rank=1 L20:     ~~~^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L21:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 38, in scf
+rank=1 L22:     atoms.get_potential_energy()
+rank=1 L23:     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+rank=1 L24:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+rank=1 L25:     energy = self._calc.get_potential_energy(self)
+rank=1 L26:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 292, in get_potential_energy
+rank=1 L27:     return self.calculate_property(atoms,
+rank=1 L28:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=1 L29:                                    'free_energy' if force_consistent else
+rank=1 L30:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L31:                                    'energy')
+rank=1 L32:                                    ^^^^^^^^^
+rank=1 L33:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=1 L34:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=1 L35:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L36:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 177, in iconverge
+rank=1 L37:     for ctx in self.dft.iconverge(
+rank=1 L38:                ~~~~~~~~~~~~~~~~~~^
+rank=1 L39:             calculate_forces=self._calculate_forces):
+rank=1 L40:             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+rank=1 L42:     for ctx in self.scf_loop.iterate(self.ibzwfs,
+rank=1 L43:                ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+rank=1 L44:                                      self.density,
+rank=1 L45:                                      ^^^^^^^^^^^^^
+rank=1 L46:     ...<4 lines>...
+rank=1 L47:                                      calculate_forces=calculate_forces,
+rank=1 L48:                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L49:                                      log=self.log):
+rank=1 L50:                                      ^^^^^^^^^^^^^
+rank=1 L51:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 87, in iterate
+rank=1 L52:     e_band, e_entropy, e_extrapolation = ibzwfs.calculate_occs(
+rank=1 L53:                                          ~~~~~~~~~~~~~~~~~~~~~^
+rank=1 L54:         self.occ_calc,
+rank=1 L55:         ^^^^^^^^^^^^^^
+rank=1 L56:         nelectrons,
+rank=1 L57:         ^^^^^^^^^^^
+rank=1 L58:         fix_fermi_level=self.fix_fermi_level)
+rank=1 L59:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L60:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ibzwfs.py", line 204, in calculate_occs
+rank=1 L61:     occ_un, fermi_levels, e_entropy = occ_calc.calculate(
+rank=1 L62:                                       ~~~~~~~~~~~~~~~~~~^
+rank=1 L63:         nelectrons=nelectrons / degeneracy,
+rank=1 L64:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L65:     ...<5 lines>...
+rank=1 L66:                             self.fermi_levels * Ha),
+rank=1 L67:                             ^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L68:         fix_fermi_level=fix_fermi_level)
+rank=1 L69:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L70:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/smearing.py", line 75, in calculate
+rank=1 L71:     occs, fls, e = self.occ.calculate(nelectrons, eigenvalues, weights,
+rank=1 L72:                    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L73:                                       spins,
+rank=1 L74:                                       ^^^^^^
+rank=1 L75:                                       fermi_levels_guess, fix_fermi_level)
+rank=1 L76:                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L77:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 183, in calculate
+rank=1 L78:     result[:] = self._calculate(
+rank=1 L79:                 ~~~~~~~~~~~~~~~^
+rank=1 L80:         nelectrons, eig_un, weight_u, spins, f_un,
+rank=1 L81:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L82:         fermi_levels_guess[0], fix_fermi_level)
+rank=1 L83:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L84:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 325, in _calculate
+rank=1 L85:     fermi_level, niter = findroot(func, x)
+rank=1 L86:                          ~~~~~~~~^^^^^^^^^
+rank=1 L87:   File "/usr/local/lib/python3.13/dist-packages/gpaw/occupations.py", line 444, in findroot
+rank=1 L88:     assert niter < 1000
+rank=1 L89:            ^^^^^^^^^^^^
+rank=1 L90: AssertionError
+GPAW CLEANUP (node 1): <class 'AssertionError'> occurred.  Calling MPI_Abort!
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 3 in communicator MPI_COMM_WORLD
+with errorcode 42.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------
+[vm:10129] 3 more processes have sent help message help-mpi-api.txt / mpi-abort
+[vm:10129] Set MCA parameter "orte_base_help_aggregate" to 0 to see all help / error messages
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 24.3, 24.3 and 24.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 24.3, 24.3 and 24.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 24.3, 24.3 and 24.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 24.3, 24.3 and 24.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+Bi2Se3  pbe     signed   430.5  indirect   430.5 meV  direct   453.8 meV (VBM Z+0.020,+0.020,-0.020, CBM G+0.020,+0.020,+0.000)  expt 300 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Bi2Se3  r2scan  signed   342.4  indirect   342.4 meV  direct   362.4 meV (VBM G+0.020,-0.020,+0.000, CBM G)  expt 300 meV
+rank=0 L00: Traceback (most recent call last):
+rank=0 L01:   File "/usr/local/lib/python3.13/dist-packages/ase/io/ulm.py", line 547, in __getattr__
+rank=0 L02:     value = self._data[attr]
+rank=0 L03:             ~~~~~~~~~~^^^^^^
+rank=0 L04: KeyError: 'ked'
+rank=0 L05: 
+rank=0 L06: During handling of the above exception, another exception occurred:
+rank=0 L07: 
+rank=0 L08: Traceback (most recent call last):
+rank=0 L09:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L10:     sys.exit(main())
+rank=0 L11:              ~~~~^^
+rank=0 L12:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L13:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L14:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L15:              commands, hook, args)
+rank=0 L16:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L17:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L18:     f(args)
+rank=0 L19:     ~^^^^^^
+rank=0 L20:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L21:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L22:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L23:   File "<frozen runpy>", line 294, in run_path
+rank=0 L24:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L25:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L26:   File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 49, in <module>
+rank=0 L27:     res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+rank=0 L28:   File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 59, in soc_gap
+rank=0 L29:     calc0 = GPAW(gpw, txt=None)
+rank=0 L30:   File "/usr/local/lib/python3.13/dist-packages/gpaw/__init__.py", line 240, in GPAW
+rank=0 L31:     return AnyGPAW(*args, **kwargs)
+rank=0 L32:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 1183, in GPAW
+rank=0 L33:     atoms, dft, _ = read_gpw(filename,
+rank=0 L34:                     ~~~~~~~~^^^^^^^^^^
+rank=0 L35:                              log=log,
+rank=0 L36:                              ^^^^^^^^
+rank=0 L37:                              parallel=parallel,
+rank=0 L38:                              ^^^^^^^^^^^^^^^^^^
+rank=0 L39:                              object_hooks=object_hooks)
+rank=0 L40:                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L41:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/gpw.py", line 250, in read_gpw
+rank=0 L42:     builder, params, state = read_dft_state(
+rank=0 L43:                              ~~~~~~~~~~~~~~^
+rank=0 L44:         reader, atoms=atoms, params=params, comm=comm,
+rank=0 L45:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L46:         singlep=singlep, log=log, **kwargs)
+rank=0 L47:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L48:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/gpw.py", line 315, in read_dft_state
+rank=0 L49:     taut_sR_array = reader.density.ked * (bohr**3 / ha)
+rank=0 L50:                     ^^^^^^^^^^^^^^^^^^
+rank=0 L51:   File "/usr/local/lib/python3.13/dist-packages/ase/io/ulm.py", line 549, in __getattr__
+rank=0 L52:     raise AttributeError(attr)
+rank=0 L53: AttributeError: ked
+GPAW CLEANUP (node 0): <class 'AttributeError'> occurred.  Calling MPI_Abort!
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 0 in communicator MPI_COMM_WORLD
+with errorcode 42.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------
+ALLDONE

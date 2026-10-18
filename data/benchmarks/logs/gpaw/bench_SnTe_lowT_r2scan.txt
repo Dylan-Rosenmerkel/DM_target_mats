@@ -1,0 +1,278 @@
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Sun Oct 18 02:31:38 2026
+Arch:   x86_64
+Pid:    9516
+CWD:    /root/work/benchmark
+units:  Angstrom and eV
+cores:  4
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     /root/opt/gpaw-setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=600.0),
+  convergence={'density': 1e-06, 'eigenstates': 1e-09},
+  kpts=MonkhorstPack(size=(8, 8, 8), gamma=True),
+  occupations=Occupations(name='fermi-dirac', width=0.05, fixmagmom=False),
+  xc=XC(name='MGGA_X_R2SCAN+MGGA_C_R2SCAN')
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+                        
+                        
+                        
+       Sn      Te       
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sn | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Te | 3.147683 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |        x |        y |        z |  lengths |    angles |
+|----------|----------|----------|----------|----------|-----------|
+|      yes | 0.000000 | 3.147683 | 3.147683 | 4.451495 | 60.000000 |
+|      yes | 3.147683 | 0.000000 | 3.147683 | 4.451495 | 60.000000 |
+|      yes | 3.147683 | 3.147683 | 0.000000 | 4.451495 | 60.000000 |
+
+
+Number of symmetries: 48
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 0, 0,  1, 0,-1,  1,-1, 0 |
+|  1 |  C2  |  1, 0, 0,  1,-1, 0,  1, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  σ   |  1, 0, 0,  0, 0, 1,  0, 1, 0 |
+|  4 |  C4  |  1, 0,-1,  1, 0, 0,  1,-1, 0 |
+|  5 |  S6  |  1, 0,-1,  1,-1, 0,  1, 0, 0 |
+|  6 |  σ   |  1, 0,-1,  0, 1,-1,  0, 0,-1 |
+|  7 |  C3  |  1, 0,-1,  0, 0,-1,  0, 1,-1 |
+|  8 |  S6  |  1,-1, 0,  1, 0, 0,  1, 0,-1 |
+|  9 |  C4  |  1,-1, 0,  1, 0,-1,  1, 0, 0 |
+| 10 |  C3  |  1,-1, 0,  0,-1, 1,  0,-1, 0 |
+| 11 |  σ   |  1,-1, 0,  0,-1, 0,  0,-1, 1 |
+| 12 |  σ   |  0, 1, 0,  1, 0, 0,  0, 0, 1 |
+| 13 |  C4  |  0, 1, 0,  0, 1,-1, -1, 1, 0 |
+| 14 |  C3  |  0, 1, 0,  0, 0, 1,  1, 0, 0 |
+| 15 |  S6  |  0, 1, 0, -1, 1, 0,  0, 1,-1 |
+| 16 |  C2  |  0, 1,-1,  1, 0,-1,  0, 0,-1 |
+| 17 |  σ   |  0, 1,-1,  0, 1, 0, -1, 1, 0 |
+| 18 |  S4  |  0, 1,-1,  0, 0,-1,  1, 0,-1 |
+| 19 |  C4  |  0, 1,-1, -1, 1, 0,  0, 1, 0 |
+| 20 |  C3  |  0, 0, 1,  1, 0, 0,  0, 1, 0 |
+| 21 |  σ   |  0, 0, 1,  0, 1, 0,  1, 0, 0 |
+| 22 |  S6  |  0, 0, 1,  0,-1, 1, -1, 0, 1 |
+| 23 |  C4  |  0, 0, 1, -1, 0, 1,  0,-1, 1 |
+| 24 |  S4  |  0, 0,-1,  1, 0,-1,  0, 1,-1 |
+| 25 |  C3  |  0, 0,-1,  0, 1,-1,  1, 0,-1 |
+| 26 |  C2  |  0, 0,-1,  0,-1, 0, -1, 0, 0 |
+| 27 |  S6  |  0, 0,-1, -1, 0, 0,  0,-1, 0 |
+| 28 |  S4  |  0,-1, 1,  1,-1, 0,  0,-1, 0 |
+| 29 |  C4  |  0,-1, 1,  0, 0, 1, -1, 0, 1 |
+| 30 |  C2  |  0,-1, 1,  0,-1, 0,  1,-1, 0 |
+| 31 |  σ   |  0,-1, 1, -1, 0, 1,  0, 0, 1 |
+| 32 |  C3  |  0,-1, 0,  1,-1, 0,  0,-1, 1 |
+| 33 |  S6  |  0,-1, 0,  0, 0,-1, -1, 0, 0 |
+| 34 |  S4  |  0,-1, 0,  0,-1, 1,  1,-1, 0 |
+| 35 |  C2  |  0,-1, 0, -1, 0, 0,  0, 0,-1 |
+| 36 |  C2  | -1, 1, 0,  0, 1, 0,  0, 1,-1 |
+| 37 |  S6  | -1, 1, 0,  0, 1,-1,  0, 1, 0 |
+| 38 |  S4  | -1, 1, 0, -1, 0, 1, -1, 0, 0 |
+| 39 |  C3  | -1, 1, 0, -1, 0, 0, -1, 0, 1 |
+| 40 |  S6  | -1, 0, 1,  0, 0, 1,  0,-1, 1 |
+| 41 |  C2  | -1, 0, 1,  0,-1, 1,  0, 0, 1 |
+| 42 |  C3  | -1, 0, 1, -1, 1, 0, -1, 0, 0 |
+| 43 |  S4  | -1, 0, 1, -1, 0, 0, -1, 1, 0 |
+| 44 |  C2  | -1, 0, 0,  0, 0,-1,  0,-1, 0 |
+| 45 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 46 |  σ   | -1, 0, 0, -1, 1, 0, -1, 0, 1 |
+| 47 |  C2  | -1, 0, 0, -1, 0, 1, -1, 1, 0 |
+
+BZ-sampling:
+  Number of BZ points: 512
+  Number of IBZ points: 29
+
+  Monkhorst-Pack size: [8, 8, 8]
+  Monkhorst-Pack shift: [0.0625, 0.0625, 0.0625]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00195312 |
+|   1 | (  0.12500000,   0.12500000,   0.00000000) | 0.01171875 |
+|   2 | (  0.12500000,   0.12500000,   0.12500000) | 0.01562500 |
+|   3 | (  0.25000000,   0.12500000,   0.12500000) | 0.02343750 |
+|   4 | (  0.25000000,   0.25000000,   0.00000000) | 0.01171875 |
+|   5 | (  0.25000000,   0.25000000,   0.12500000) | 0.04687500 |
+|   6 | (  0.25000000,   0.25000000,   0.25000000) | 0.01562500 |
+|   7 | (  0.37500000,   0.25000000,  -0.37500000) | 0.04687500 |
+|   8 | (  0.37500000,   0.25000000,   0.12500000) | 0.04687500 |
+|   9 | (  0.37500000,   0.25000000,   0.25000000) | 0.04687500 |
+| ... |                                            |            |
+|  28 | (  0.50000000,   0.50000000,   0.50000000) | 0.00781250 |
+
+Plane wave coefficients: 2120
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           13
+Projectors:      11
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 12_576_720 bytes (3_144_180 per core)
+  Projectors: 21_283_680 bytes (5_320_920 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 20.0
+  Components: 1
+  Grid points: [27 27 27]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 27]
+
+species:
+  Sn:
+    name:    Tin
+    id:      6dec335a03550ddd81dd6171b6e6f3a5
+    Z:       50.0
+    valence: 14
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sn.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.35  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -10.538 |    1.201 |
+    |   5p |  2.000 |      -3.696 |    1.270 |
+    |   4d | 10.000 |     -25.845 |    1.185 |
+    |    s |        |      16.674 |    1.201 |
+    |    p |        |      23.515 |    1.270 |
+    |    d |        |       1.367 |    1.185 |
+  
+    Using partial waves for Sn as LCAO basis
+
+  Te:
+    name:    Tellurium
+    id:      ca3ee3726d6ba386bd8217099b52beac
+    Z:       52.0
+    valence: 6
+    core:    46
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Te.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.09  # [Å]
+      core: 3.17  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -15.089 |    1.180 |
+    |   5p |  4.000 |      -5.955 |    1.196 |
+    |    s |        |      12.123 |    1.180 |
+    |    p |        |      21.256 |    1.196 |
+    |    d |        |       0.000 |    1.238 |
+  
+    Using partial waves for Te as LCAO basis
+
+Reference energy: -352801.379634  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 1.426 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 1e-09 eV^2 / valence electron
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 02:31:41 |  -37.734801 | +0.02 |       |
+|iter:   2| 02:31:42 |  -37.563316 | -1.18 | -1.49 |

@@ -1,0 +1,38 @@
+tables done 0s
+references done 167s
+base                   gap  45.6/ 41.9 meV  light 1.16e-41 5.43e-42 2.37e-41 1.69e-40 | heavy@1MeV 8.37e-36 | kabs 2.36e-16
+M=0.0115               gap  23.0/ 23.0 meV  light 1.99e-42 4.06e-42 2.32e-41 1.76e-40 | heavy@1MeV 1.13e-35 | kabs 2.96e-16
+M=0.0153               gap  30.6/ 30.6 meV  light 3.52e-42 4.46e-42 2.33e-41 1.73e-40 | heavy@1MeV 1.01e-35 | kabs 2.58e-16
+M=0.0303               gap  58.6/ 50.8 meV  light 4.27e-41 6.69e-42 2.44e-41 1.68e-40 | heavy@1MeV 7.02e-36 | kabs 2.17e-16
+M=0.035                gap  65.5/ 55.8 meV  light 1.01e-40 7.61e-42 2.50e-41 1.68e-40 | heavy@1MeV 6.36e-36 | kabs 2.17e-16
+M=0.045                gap  78.0/ 65.7 meV  light 7.56e-40 9.96e-42 2.62e-41 1.68e-40 | heavy@1MeV 5.28e-36 | kabs 1.96e-16
+A x0.8                 gap  42.4/ 36.1 meV  light 5.70e-42 3.56e-42 1.77e-41 1.33e-40 | heavy@1MeV 6.84e-36 | kabs 1.98e-16
+A x0.9                 gap  44.7/ 39.2 meV  light 8.38e-42 4.40e-42 2.05e-41 1.49e-40 | heavy@1MeV 7.40e-36 | kabs 2.07e-16
+A x1.1                 gap  45.6/ 44.0 meV  light 1.57e-41 6.72e-42 2.77e-41 1.93e-40 | heavy@1MeV 9.79e-36 | kabs 2.42e-16
+A x1.2                 gap  45.6/ 45.4 meV  light 2.18e-41 8.41e-42 3.26e-41 2.22e-40 | heavy@1MeV 1.19e-35 | kabs 2.51e-16
+kcut=0.15              gap  45.6/ 41.9 meV  light 1.16e-41 5.43e-42 2.38e-41 1.70e-40 | heavy@1MeV 8.57e-36 | kabs 2.31e-16
+kcut=0.25              gap  45.6/ 41.9 meV  light 1.16e-41 5.43e-42 2.37e-41 1.69e-40 | heavy@1MeV 8.37e-36 | kabs 2.40e-16
+B=D=0                  gap  45.6/ 45.6 meV  light 5.05e-41 1.09e-41 2.10e-41 1.12e-40 | heavy@1MeV 1.88e-36 | kabs 3.70e-16
+ndir=10                gap  45.6/ 41.9 meV  light 1.16e-41 5.43e-42 2.37e-41 1.69e-40 | heavy@1MeV 8.68e-36 | kabs 2.36e-16
+sigma=2meV             gap  45.6/ 41.9 meV  light 1.15e-41 5.41e-42 2.37e-41 1.69e-40 | heavy@1MeV 8.37e-36 | kabs 2.37e-16
+NK=35                  gap  45.6/ 41.9 meV  light 1.16e-41 5.43e-42 2.37e-41 1.69e-40 | heavy@1MeV 8.37e-36 | kabs 2.08e-16
+kappa x0.5             gap  45.6/ 41.9 meV  light 5.64e-42 2.08e-42 7.87e-42 5.36e-41 | heavy@1MeV 2.18e-36 | kabs 1.62e-16
+kappa x0.75            gap  45.6/ 41.9 meV  light 8.31e-42 3.55e-42 1.47e-41 1.03e-40 | heavy@1MeV 4.77e-36 | kabs 1.97e-16
+kappa x0.8             gap  45.6/ 41.9 meV  light 8.92e-42 3.89e-42 1.64e-41 1.15e-40 | heavy@1MeV 5.41e-36 | kabs 2.04e-16
+kappa x0.9             gap  45.6/ 41.9 meV  light 1.02e-41 4.63e-42 1.99e-41 1.41e-40 | heavy@1MeV 6.81e-36 | kabs 2.20e-16
+kappa x1.1             gap  45.6/ 41.9 meV  light 1.30e-41 6.29e-42 2.78e-41 1.99e-40 | heavy@1MeV 1.01e-35 | kabs 2.52e-16
+kappa x1.2             gap  45.6/ 41.9 meV  light 1.46e-41 7.21e-42 3.23e-41 2.32e-40 | heavy@1MeV 1.20e-35 | kabs 2.68e-16
+kappa x1.25            gap  45.6/ 41.9 meV  light 1.54e-41 7.70e-42 3.47e-41 2.50e-40 | heavy@1MeV 1.30e-35 | kabs 2.76e-16
+kappa x1.5             gap  45.6/ 41.9 meV  light 1.99e-41 1.04e-41 4.78e-41 3.46e-40 | heavy@1MeV 1.86e-35 | kabs 3.18e-16
+kappa x2.0             gap  45.6/ 41.9 meV  light 3.05e-41 1.69e-41 8.01e-41 5.86e-40 | heavy@1MeV 3.28e-35 | kabs 4.03e-16
+wc=0.2                 gap  45.6/ 41.9 meV  light 1.12e-41 5.21e-42 2.48e-41 1.89e-40 | heavy@1MeV 2.14e-35 | kabs 2.32e-16
+wc=0.4                 gap  45.6/ 41.9 meV  light 1.17e-41 5.50e-42 2.35e-41 1.61e-40 | heavy@1MeV 5.09e-36 | kabs 2.37e-16
+E_th=indirect          gap  45.6/ 41.9 meV  light 1.03e-41 5.33e-42 2.35e-41 1.68e-40 | heavy@1MeV 8.36e-36 | kabs 2.36e-16
+free n=1e+16: wp,scr 0.002 eV  light 1.15e-41 5.41e-42 2.36e-41 1.69e-40
+free n=1e+17: wp,scr 0.006 eV  light 1.12e-41 5.25e-42 2.32e-41 1.66e-40
+free n=1e+18: wp,scr 0.020 eV  light 7.93e-42 4.10e-42 1.94e-41 1.42e-40
+free n=1e+19: wp,scr 0.064 eV  light 6.23e-42 2.91e-42 1.31e-41 9.56e-41
+free n=1e+20: wp,scr 0.202 eV  light 2.68e-41 7.20e-42 2.19e-41 1.41e-40
+free n=1e+21: wp,scr 0.639 eV  light 9.21e-41 1.75e-41 4.25e-41 2.52e-40
+done 186s; lib ELF dev 5.20e-10
+Dirac KK-consistent light inf inf 5.414e-41 1.098e-41 2.088e-41 1.108e-40 4.721e-40 | heavy inf inf 7.444e-34 3.547e-36 5.217e-37 1.758e-36 7.098e-36 | kabs 3.642e-16

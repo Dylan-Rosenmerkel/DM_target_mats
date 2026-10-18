@@ -1,0 +1,183 @@
+Traceback (most recent call last):
+  File "/usr/local/bin/gpaw", line 8, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+    ase_main('gpaw', 'GPAW command-line tool', __version__,
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+             commands, hook, args)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+    f(args)
+    ~^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+    runpy.run_path(args.arguments[0], run_name='__main__')
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 67, in <module>
+    res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+  File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 80, in soc_gap
+    calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nb},  # ALL bands converged: unconverged extra bands corrupted the SOC basis (PbTe test)
+                               txt=txt or (gpw.replace('.gpw', '_bands.txt') if isinstance(gpw, str) else None))
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 692, in fixed_density
+    dft = DFT.from_components(
+        self.atoms, ibzwfs, density, potential,
+    ...<4 lines>...
+        params=params,
+        energies=self.dft.energies)
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 179, in from_components
+    return cls(
+        atoms,
+    ...<3 lines>...
+                     log, params, energies),
+        converge=converge)
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 149, in __init__
+    self.converge()
+    ~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 270, in converge
+    for step, _ in enumerate(self.iconverge(maxiter),
+                   ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+                             start=1):
+                             ^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+    for ctx in self.scf_loop.iterate(self.ibzwfs,
+               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+                                     self.density,
+                                     ^^^^^^^^^^^^^
+    ...<4 lines>...
+                                     calculate_forces=calculate_forces,
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                     log=self.log):
+                                     ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 130, in iterate
+    raise KohnShamConvergenceError
+gpaw.KohnShamConvergenceError
+GPAW Si done
+Traceback (most recent call last):
+  File "/usr/local/bin/gpaw", line 8, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+    ase_main('gpaw', 'GPAW command-line tool', __version__,
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+             commands, hook, args)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+    f(args)
+    ~^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+    runpy.run_path(args.arguments[0], run_name='__main__')
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 67, in <module>
+    res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
+  File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 80, in soc_gap
+    calc = calc0.fixed_density(kpts=np.asarray(kpts_crystal), symmetry='off', nbands=nb, convergence={'bands': nb}, maxiter=400,  # default maxiter too small with all bands converged (Si)
+                                # ALL bands converged: unconverged extra bands corrupted the SOC basis (PbTe test)
+                               txt=txt or (gpw.replace('.gpw', '_bands.txt') if isinstance(gpw, str) else None))
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 692, in fixed_density
+    dft = DFT.from_components(
+        self.atoms, ibzwfs, density, potential,
+    ...<4 lines>...
+        params=params,
+        energies=self.dft.energies)
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 179, in from_components
+    return cls(
+        atoms,
+    ...<3 lines>...
+                     log, params, energies),
+        converge=converge)
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 149, in __init__
+    self.converge()
+    ~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 270, in converge
+    for step, _ in enumerate(self.iconverge(maxiter),
+                   ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+                             start=1):
+                             ^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 252, in iconverge
+    for ctx in self.scf_loop.iterate(self.ibzwfs,
+               ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+                                     self.density,
+                                     ^^^^^^^^^^^^^
+    ...<4 lines>...
+                                     calculate_forces=calculate_forces,
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                     log=self.log):
+                                     ^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/new/scf.py", line 130, in iterate
+    raise KohnShamConvergenceError
+gpaw.KohnShamConvergenceError
+GPAW Si done
+Si      pbe     signed -2518.8  indirect   553.3 meV  direct  2518.8 meV (VBM G, CBM D)  expt 1170 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Si      r2scan  signed   748.4  indirect   748.4 meV  direct  2710.6 meV (VBM G, CBM D)  expt 1170 meV
+Traceback (most recent call last):
+  File "/usr/local/bin/gpaw", line 8, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+    ase_main('gpaw', 'GPAW command-line tool', __version__,
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+             commands, hook, args)
+             ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+    f(args)
+    ~^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+    runpy.run_path(args.arguments[0], run_name='__main__')
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/user/DM_target_mats/dft/benchmark/gap_benchmark.py", line 59, in <module>
+    calc = robust_scf(at, xc, gpw, kpts=kg)
+  File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 49, in robust_scf
+    return scf(atoms, xc, gpw, kpts, **kw)
+  File "/home/user/DM_target_mats/dft/benchmark/../../src/dftkit/gpaw_gap.py", line 40, in scf
+    atoms.get_potential_energy()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 1971, in get_potential_energy
+    energy = self._calc.get_potential_energy(self)
+  File "/usr/local/lib/python3.13/dist-packages/ase/calculators/abc.py", line 25, in get_potential_energy
+    return self.get_property(name, atoms)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/ase/calculators/calculator.py", line 517, in get_property
+    self.calculate(atoms, [name], system_changes)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/old/calculator.py", line 474, in calculate
+    for _ in self.icalculate(atoms, properties, system_changes):
+             ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/old/calculator.py", line 512, in icalculate
+    yield from self.scf.irun(
+    ...<2 lines>...
+        self.log, self.call_observers)
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/scf.py", line 81, in irun
+    self.not_converged(dens, ham, wfs, log)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/gpaw/scf.py", line 113, in not_converged
+    raise KohnShamConvergenceError(
+        'Did not converge!  See text output for help.')
+gpaw.KohnShamConvergenceError: Did not converge!  See text output for help.
+GPAW Si done
+GaAs    pbe     signed   412.2  indirect   412.2 meV  direct   412.2 meV (VBM G, CBM G)  expt 1519 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+GaAs    r2scan  signed   931.4  indirect   931.4 meV  direct   931.4 meV (VBM G, CBM G)  expt 1519 meV
+GaAs    tb09    signed  1574.0  indirect  1574.0 meV  direct  1574.0 meV (VBM 219, CBM 219)  expt 1519 meV
+GPAW GaAs done
+Ge      pbe     signed   -46.8  indirect     0.0 meV  direct     0.0 meV (VBM G, CBM G)  expt 744 meV
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Ge      r2scan  signed   380.6  indirect   380.6 meV  direct   380.6 meV (VBM G, CBM G)  expt 744 meV
+Ge      tb09    signed   745.0  indirect   745.0 meV  direct   876.4 meV (VBM 219, CBM 223)  expt 744 meV
+GPAW Ge done
+REGULARDONE
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Si      tb09    signed  1239.0  indirect  1239.0 meV  direct  3151.1 meV (VBM 219, CBM 24)  expt 1170 meV

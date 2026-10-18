@@ -1,0 +1,171 @@
+
+     Program PROJWFC v.7.3.1 starts on 18Oct2026 at 12:34:39 
+
+     This program is part of the open-source Quantum ESPRESSO suite
+     for quantum simulation of materials; please cite
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 21 395502 (2009);
+         "P. Giannozzi et al., J. Phys.:Condens. Matter 29 465901 (2017);
+         "P. Giannozzi et al., J. Chem. Phys. 152 154105 (2020);
+          URL http://www.quantum-espresso.org", 
+     in publications or presentations arising from this work. More details at
+     http://www.quantum-espresso.org/quote
+
+     Parallel version (MPI), running on     1 processors
+
+     MPI processes distributed on     1 nodes
+     6392 MiB available memory on the printing compute node when the environment starts
+
+
+     Reading xml data from directory:
+
+     ./tmp/x.save/
+
+     IMPORTANT: XC functional enforced from input :
+     Exchange-correlation= PBE
+                           (   1   4   3   4   0   0   0)
+     Any further DFT definition will be discarded
+     Please, verify this is what you really want
+
+
+     G-vector sticks info
+     --------------------
+     sticks:   dense  smooth     PW     G-vecs:    dense   smooth      PW
+     Sum        1159    1159    295                26229    26229    3287
+
+     Using Slab Decomposition
+
+
+     Gaussian broadening (read from file): ngauss,degauss=   0    0.002000
+
+
+     Calling projwave .... 
+     Subspace diagonalization in iterative solution of the eigenvalue problem:
+     a serial algorithm will be used
+
+
+  Problem Sizes 
+  natomwfc =           16
+  nbnd     =           24
+  nkstot   =            1
+  npwx     =         3287
+  nkb      =           68
+
+
+     Atomic states used for projection
+     (read from pseudopotential files):
+
+     state #   1: atom   1 (Si ), wfc  1 (l=0 j=0.5 m_j=-0.5)
+     state #   2: atom   1 (Si ), wfc  1 (l=0 j=0.5 m_j= 0.5)
+     state #   3: atom   1 (Si ), wfc  2 (l=1 j=1.5 m_j=-1.5)
+     state #   4: atom   1 (Si ), wfc  2 (l=1 j=1.5 m_j=-0.5)
+     state #   5: atom   1 (Si ), wfc  2 (l=1 j=1.5 m_j= 0.5)
+     state #   6: atom   1 (Si ), wfc  2 (l=1 j=1.5 m_j= 1.5)
+     state #   7: atom   1 (Si ), wfc  3 (l=1 j=0.5 m_j=-0.5)
+     state #   8: atom   1 (Si ), wfc  3 (l=1 j=0.5 m_j= 0.5)
+     state #   9: atom   2 (Si ), wfc  1 (l=0 j=0.5 m_j=-0.5)
+     state #  10: atom   2 (Si ), wfc  1 (l=0 j=0.5 m_j= 0.5)
+     state #  11: atom   2 (Si ), wfc  2 (l=1 j=1.5 m_j=-1.5)
+     state #  12: atom   2 (Si ), wfc  2 (l=1 j=1.5 m_j=-0.5)
+     state #  13: atom   2 (Si ), wfc  2 (l=1 j=1.5 m_j= 0.5)
+     state #  14: atom   2 (Si ), wfc  2 (l=1 j=1.5 m_j= 1.5)
+     state #  15: atom   2 (Si ), wfc  3 (l=1 j=0.5 m_j=-0.5)
+     state #  16: atom   2 (Si ), wfc  3 (l=1 j=0.5 m_j= 0.5)
+
+ k =   0.0000000000  0.0000000000  0.0000000000
+==== e(   1) =    -5.73274 eV ==== 
+     psi = 0.398*[#   1]+0.398*[#   9]+0.100*[#   2]+0.100*[#  10]
+    |psi|^2 = 0.996
+==== e(   2) =    -5.73274 eV ==== 
+     psi = 0.398*[#   2]+0.398*[#  10]+0.100*[#   1]+0.100*[#   9]
+    |psi|^2 = 0.996
+==== e(   3) =     6.19839 eV ==== 
+     psi = 0.261*[#   7]+0.261*[#  15]+0.220*[#   8]+0.220*[#  16]
+    |psi|^2 = 0.962
+==== e(   4) =     6.19839 eV ==== 
+     psi = 0.261*[#   8]+0.261*[#  16]+0.220*[#   7]+0.220*[#  15]
+    |psi|^2 = 0.962
+==== e(   5) =     6.24621 eV ==== 
+     psi = 0.209*[#   5]+0.209*[#  13]+0.160*[#   3]+0.160*[#  11]+0.068*[#   6]
+          +0.068*[#  14]+0.044*[#   4]+0.044*[#  12]
+    |psi|^2 = 0.961
+==== e(   6) =     6.24621 eV ==== 
+     psi = 0.172*[#   5]+0.172*[#  13]+0.162*[#   3]+0.162*[#  11]+0.122*[#   4]
+          +0.122*[#  12]+0.024*[#   6]+0.024*[#  14]
+    |psi|^2 = 0.961
+==== e(   7) =     6.24621 eV ==== 
+     psi = 0.259*[#   6]+0.259*[#  14]+0.113*[#   4]+0.113*[#  12]+0.068*[#   3]
+          +0.068*[#  11]+0.040*[#   5]+0.040*[#  13]
+    |psi|^2 = 0.961
+==== e(   8) =     6.24621 eV ==== 
+     psi = 0.202*[#   4]+0.202*[#  12]+0.129*[#   6]+0.129*[#  14]+0.090*[#   3]
+          +0.090*[#  11]+0.060*[#   5]+0.060*[#  13]
+    |psi|^2 = 0.961
+==== e(   9) =     8.76227 eV ==== 
+     psi = 0.481*[#   7]+0.481*[#  15]+0.002*[#   8]+0.002*[#  16]
+    |psi|^2 = 0.966
+==== e(  10) =     8.76227 eV ==== 
+     psi = 0.481*[#   8]+0.481*[#  16]+0.002*[#   7]+0.002*[#  15]
+    |psi|^2 = 0.966
+==== e(  11) =     8.79711 eV ==== 
+     psi = 0.210*[#   4]+0.210*[#  12]+0.165*[#   3]+0.165*[#  11]+0.096*[#   5]
+          +0.096*[#  13]+0.013*[#   6]+0.013*[#  14]
+    |psi|^2 = 0.966
+==== e(  12) =     8.79711 eV ==== 
+     psi = 0.184*[#   6]+0.184*[#  14]+0.169*[#   3]+0.169*[#  11]+0.121*[#   4]
+          +0.121*[#  12]+0.009*[#   5]+0.009*[#  13]
+    |psi|^2 = 0.966
+==== e(  13) =     8.79711 eV ==== 
+     psi = 0.242*[#   5]+0.242*[#  13]+0.122*[#   3]+0.122*[#  11]+0.117*[#   6]
+          +0.117*[#  14]+0.002*[#   4]+0.002*[#  12]
+    |psi|^2 = 0.966
+==== e(  14) =     8.79711 eV ==== 
+     psi = 0.170*[#   6]+0.170*[#  14]+0.150*[#   4]+0.150*[#  12]+0.136*[#   5]
+          +0.136*[#  13]+0.027*[#   3]+0.027*[#  11]
+    |psi|^2 = 0.966
+==== e(  15) =     9.56880 eV ==== 
+     psi = 0.303*[#   1]+0.303*[#   9]+0.190*[#   2]+0.190*[#  10]
+    |psi|^2 = 0.986
+==== e(  16) =     9.56880 eV ==== 
+     psi = 0.303*[#   2]+0.303*[#  10]+0.190*[#   1]+0.190*[#   9]
+    |psi|^2 = 0.986
+==== e(  17) =    13.95680 eV ==== 
+
+    |psi|^2 = 0.000
+==== e(  18) =    13.95680 eV ==== 
+
+    |psi|^2 = 0.000
+==== e(  19) =    13.95680 eV ==== 
+
+    |psi|^2 = 0.000
+==== e(  20) =    13.95680 eV ==== 
+
+    |psi|^2 = 0.000
+==== e(  21) =    14.19078 eV ==== 
+
+    |psi|^2 = 0.003
+==== e(  22) =    14.19078 eV ==== 
+
+    |psi|^2 = 0.003
+==== e(  23) =    17.47615 eV ==== 
+     psi = 0.009*[#   7]+0.009*[#  15]+0.003*[#   8]+0.003*[#  16]
+    |psi|^2 = 0.024
+==== e(  24) =    17.47615 eV ==== 
+     psi = 0.009*[#   8]+0.009*[#  16]+0.003*[#   7]+0.003*[#  15]
+    |psi|^2 = 0.024
+
+Lowdin Charges: 
+
+     Atom #   1: total charge =   3.8803, s =  0.9961, 
+     Atom #   1: total charge =   3.8803, p =  2.8842, 
+     Atom #   2: total charge =   3.8803, s =  0.9961, 
+     Atom #   2: total charge =   3.8803, p =  2.8842, 
+     Spilling Parameter:   0.0299
+
+     PROJWFC      :      0.49s CPU      1.05s WALL
+
+
+   This run was terminated on:  12:34:40  18Oct2026            
+
+=------------------------------------------------------------------------------=
+   JOB DONE.
+=------------------------------------------------------------------------------=

@@ -1,0 +1,22 @@
+&control
+  calculation='scf', prefix='x', outdir='./tmp', pseudo_dir='../pseudo'
+/
+&system
+  ibrav=0, nat=2, ntyp=2, ecutwfc=80, noncolin=.true., lspinorb=.true.,
+  occupations='smearing', smearing='gauss', degauss=0.002
+/
+&electrons
+  conv_thr=1d-9
+/
+ATOMIC_SPECIES
+As 1.0 As-d_r.upf
+In 1.0 In-d_r.upf
+CELL_PARAMETERS angstrom
+0.0000000000 3.0291500000 3.0291500000
+3.0291500000 0.0000000000 3.0291500000
+3.0291500000 3.0291500000 0.0000000000
+ATOMIC_POSITIONS crystal
+In 0.0000000000 0.0000000000 0.0000000000
+As 0.2500000000 0.2500000000 0.2500000000
+K_POINTS automatic
+8 8 8 0 0 0

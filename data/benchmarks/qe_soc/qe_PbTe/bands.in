@@ -1,0 +1,23 @@
+&control
+  calculation='bands', prefix='x', outdir='./tmp', pseudo_dir='../pseudo'
+/
+&system
+  ibrav=0, nat=2, ntyp=2, ecutwfc=80, noncolin=.true., lspinorb=.true.,
+  occupations='smearing', smearing='gauss', degauss=0.002, nbnd=46
+/
+&electrons
+  conv_thr=1d-9, diago_full_acc=.true.
+/
+ATOMIC_SPECIES
+Pb 1.0 Pb-d_r.upf
+Te 1.0 Te-d_r.upf
+CELL_PARAMETERS angstrom
+0.0000000000 3.2310000000 3.2310000000
+3.2310000000 0.0000000000 3.2310000000
+3.2310000000 3.2310000000 0.0000000000
+ATOMIC_POSITIONS crystal
+Pb 0.0000000000 0.0000000000 0.0000000000
+Te 0.5000000000 0.5000000000 0.5000000000
+K_POINTS crystal
+1
+0.5 0.5 0.5 1

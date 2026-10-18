@@ -1,0 +1,26 @@
+#!/bin/bash
+# Copy every small result file from the container work dirs (~/work) into the repo, so nothing relevant lives only in the
+# ephemeral container. Large files (.gpw, wavefunctions, QE tmp/) are NOT copied; they can be regenerated from the inputs.
+# Usage: bash scripts/sync_results.sh   (then commit data/)
+W=$HOME/work; R=$(cd "$(dirname "$0")/.." && pwd); B=$R/data/benchmarks; S=$R/dft/SrSn2As2/runs
+cp_if() { [ -f "$1" ] && mkdir -p "$2" && cp -p "$1" "$2/"; }
+# GPAW functional benchmark: results + text logs
+for f in $W/benchmark/bench_*.json; do cp_if "$f" $B; done
+for f in $W/benchmark/bench_*.txt $W/benchmark/bench*.log $W/benchmark/soc_table*.txt; do cp_if "$f" $B/logs/gpaw; done
+for f in $W/benchmark/old_Ga_no3d/*.json; do cp_if "$f" $B/old_Ga_no3d; done
+# QE fully relativistic PBE+SOC: results, inputs, outputs
+for f in $W/qe_soc/qe_soc_*.json; do cp_if "$f" $B/qe_soc; done
+for d in $W/qe_soc/qe_*/; do m=$(basename $d); for f in $d*.in $d*.out; do cp_if "$f" $B/qe_soc/$m; done; done
+cp_if $W/qe_soc/qe_soc.log $B/qe_soc
+# HSE06+SOC (QE) and G0W0 (GPAW)
+for f in $W/hse/qe_hse_*.json $W/hse/hse.log; do cp_if "$f" $B/hse; done
+for d in $W/hse/hse_*/; do m=$(basename $d); for f in $d*.in $d*.out; do cp_if "$f" $B/hse/$m; done; done
+for f in $W/gw/g0w0_*.json $W/gw/gw.log $W/gw/*.txt; do cp_if "$f" $B/gw; done
+# SrSn2As2 runs
+for f in $W/zpr/*.json $W/zpr/*.yaml $W/zpr/*.txt $W/zpr/zpr.log; do cp_if "$f" $S/zpr; done
+for f in $W/tb09_lines/*.json $W/tb09_lines/lines_*.txt $W/tb09_lines/lines.log; do cp_if "$f" $S/tb09; done
+for f in $W/tb09/*.json $W/tb09/*.txt $W/tb09/tb09.log; do cp_if "$f" $S/tb09; done
+for f in $W/defects/*.json $W/defects/*.log $W/defects/*.txt; do cp_if "$f" $S/defects; done
+# job logs of the analysis reruns
+for f in $W/s8_*.log $W/s9_*.log $W/t5_scans.log $W/regen.log $W/hse_gw.log $W/soc_tb09.log; do cp_if "$f" $R/data/calculations/logs; done
+echo "synced; $(cd $R && git status --short | wc -l) changed paths"

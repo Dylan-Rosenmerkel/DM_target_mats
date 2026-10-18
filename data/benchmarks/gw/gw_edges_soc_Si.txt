@@ -1,0 +1,81 @@
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+convergence criteria:
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 400
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 12:42:03 |             | +2.44 |       |
+|iter:   2| 12:42:03 |             | +0.60 |       |
+|iter:   3| 12:42:03 |             | -1.86 |       |
+|iter:   4| 12:42:04 |             | -3.89 |       |
+|iter:   5| 12:42:04 |             | -5.98 |       |
+|iter:   6| 12:42:04 |             | -6.89 |       |
+|iter:   7| 12:42:04 |             | -7.44c|       |
+SCF steps: 7
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Sun Oct 18 12:42:04 2026
+Arch:   x86_64
+Pid:    7297
+CWD:    /root/work/gw
+units:  Angstrom and eV
+cores:  1
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=250.0),
+  convergence={'bands': 16},
+  gpts=array([15, 15, 15]),
+  kpts=KPoints(kpts=array([[0.   , 0.   , 0.   ],
+         [0.5  , 0.5  , 0.5  ],
+         [0.5  , 0.   , 0.5  ],
+         [0.5  , 0.25 , 0.75 ],
+         [0.425, 0.   , 0.425]])),
+  maxiter=400,
+  nbands=24,
+  occupations=Occupations(name='fermi-dirac', width=0.001, fixmagmom=False),
+  parallel={},
+  symmetry=Symmetry(point_group=False, time_reversal=False),
+  xc=XC(name='PBE')
+
+timing:  # [seconds]
+  Total: 0.017  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Max RSS: 295.426  # MiB
