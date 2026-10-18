@@ -44,10 +44,11 @@ def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None, width=0.0
 
 def robust_scf(atoms, xc, gpw, kpts=(8, 8, 8), **kw):
     """scf(); if the Fermi-level search / SCF fails (seen for r2SCAN on near-zero-gap InSb, InAs, SnTe), retry with
-    gentler density mixing and 0.1 eV smearing."""
+    gentler density mixing and 0.1 eV smearing. Also on KohnShamConvergenceError (TB09 SCF for Si did not converge)."""
+    from gpaw import KohnShamConvergenceError
     try:
         return scf(atoms, xc, gpw, kpts, **kw)
-    except AssertionError:
+    except (AssertionError, KohnShamConvergenceError):        # KS non-convergence: TB09 Si
         from gpaw import Mixer
         kw.update(width=0.1, mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0))
         return scf(atoms, xc, gpw, kpts, txt=gpw.replace('.gpw', '_retry.txt'), **kw)
