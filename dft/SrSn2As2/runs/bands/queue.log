@@ -4,3 +4,4 @@ START 16:38  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2
 START 17:27  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt
 END 0 23:07  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt
 START 23:07  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani
+START 23:12  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani
