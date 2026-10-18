@@ -168,6 +168,7 @@ def summary_numbers(mat, ref_soc, ref_sc, epm):
 
 
 def make(mat):
+    name = {'Bi2Se3': r'Bi$_2$Se$_3$'}.get(mat, mat)
     socs = {xc: load(mat, xc, True) for xc in ('pbe', 'r2scan')}
     scs = {xc: load(mat, xc, False) for xc in ('pbe', 'r2scan')}
     ref = socs['r2scan'] or socs['pbe']
@@ -187,7 +188,7 @@ def make(mat):
         ax.plot(P[:, 0], P[:, 2], '^', color=C_TB, ms=4, zorder=5)
     pts = expt_markers(ax, mat, ref)
     decorate(ax, ref); ax.set_ylabel(r'$E - E_{\rm VBM}$ (eV)')
-    ax.set_title(f'(a) {mat}: with SOC vs experiment', loc='left')
+    ax.set_title(f'(a) {name}: with SOC vs experiment', loc='left')
     epm = None
     if has_epm:
         ax2 = axs[0, 1]
@@ -216,7 +217,7 @@ def make(mat):
                 for art in [eb.lines[0]] + list(eb.lines[1]) + list(eb.lines[2]):
                     art.set_clip_on(False)
         decorate(ax2, ref, zw)
-        ax2.set_title(f'(b) {mat}: gap region', loc='left')
+        ax2.set_title(f'(b) {name}: gap region', loc='left')
     vbb = vb_bottom_note(mat, socs, epm if has_epm else None)
     fig.tight_layout(rect=(0, 0.1, 1, 1))
     h, l = [], []
