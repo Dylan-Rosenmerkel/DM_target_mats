@@ -4,6 +4,9 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**PRIORITY (user, 23:20): relaxed-z r2SCAN full path on all 4 cores (~/work/run_relaxed_priority.sh); GW chain and queue paused,
+restarted automatically by that script when it ends (GW Si -> HSE Si nq4 -> HSE GaAs/Ge -> ZPR restart; queue: pbe expt, Si ELF
+reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_compare_jhu_nosoc when path_r2scan_relaxed.json appears.**
 **ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
 (run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
