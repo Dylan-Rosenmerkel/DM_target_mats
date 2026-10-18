@@ -4977,5 +4977,77 @@
     }
    ]
   }
+ },
+ "diagnostics": {
+  "what": "DarkELF's own integrand dRdomegadk_electron re-integrated over k with a dense trapezoid (20000 points + all table k-nodes; 4000 for the Ge totals) vs DarkELF's quad(limit=50); and DarkELF dRdomega on 200 omega points per Q bin vs its dRdQ_electron (20 points). Script: scratchpad diag.py (logic reproduced in docs/theory/rate_validation_darkelf.md). sigma_e=1e-37, our SHM.",
+  "dRdw_quad_over_dense": {
+   "Si light 1 MeV w=1.41": [
+    23.562,
+    16.443,
+    1.433
+   ],
+   "Si light 3 MeV w=1.41": [
+    46.572,
+    68.698,
+    0.678
+   ],
+   "Si heavy 100 MeV w=1.41": [
+    7.1993,
+    8.6935,
+    0.828
+   ],
+   "Si heavy 10 MeV w=1.41": [
+    68.389,
+    77.317,
+    0.885
+   ],
+   "Si heavy 1000 MeV w=40": [
+    0.14814,
+    0.14911,
+    0.9935
+   ],
+   "Ge light 1 MeV w=0.97": [
+    4.3677,
+    5.3914,
+    0.81
+   ],
+   "Ge heavy 100 MeV w=0.97": [
+    0.71388,
+    1.2477,
+    0.572
+   ],
+   "Ge heavy 1000 MeV w=40": [
+    0.30318,
+    0.30371,
+    0.998
+   ]
+  },
+  "dRdw_ours_dense_over_truth": {
+   "Si light 1 w=1.41": 0.998,
+   "Si light 3 w=1.41": 1.007,
+   "Si heavy 100 w=1.41": 1.001,
+   "Si heavy 10 w=1.41": 1.001,
+   "Ge heavy 100 w=0.97": 1.001
+  },
+  "Qbin_DarkELF_200pts_over_20pts": {
+   "Si heavy 0.5 Q1": 1.0643,
+   "Si light 0.5 Q1": 1.0713,
+   "Si heavy 100 Q1": 1.0107,
+   "Ge heavy 0.5 Q1": 1.0014,
+   "Ge light 0.5 Q1": 1.0223
+  },
+  "total_Ge_1MeV_omega_gt_Egap": {
+   "light": {
+    "DarkELF_R_electron": 38.056,
+    "DarkELF_integrand_dense_k": 39.62,
+    "ours_dense": 39.62
+   },
+   "heavy": {
+    "DarkELF_R_electron": 5.2659,
+    "DarkELF_integrand_dense_k": 5.4091,
+    "ours_dense": 5.414
+   }
+  },
+  "darkelf_bug": "dRdQ_electron(Q) allocates dRdQ = np.zeros_like(Q): integer Q (e.g. [1,2,3,4]) silently truncates the rates to integers. Pass floats."
  }
 }

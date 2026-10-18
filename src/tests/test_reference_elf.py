@@ -41,7 +41,9 @@ def test_darkelf_si_table_and_rate_regression():
     ref = ReferenceELF.from_darkelf("Si")
     assert ref.eps1.shape == (96, 2094)
     assert abs(ref.kmax - 22545.0) < 1 and abs(ref.eps1[0, 0] - 9.1353) < 1e-3   # eps_inf(GPAW, LFE) ~ 9.1 at q->0
-    # rate on the DarkELF ELF agrees with DarkELF itself (darkelf 2f01cd5, our SHM, 1e-37 cm^2, omega > 1.11 eV):
-    # DarkELF 10 MeV heavy = see data/benchmarks/darkelf_rate_check.json; here only a loose regression bound.
-    r = R.scatter_rate_per_sigma(ref, 1e7, ref.meta["rhoT"], "heavy", E_th=ref.meta["E_gap"]) * 1e-37
-    assert 1e3 < r < 1e5
+    # rates.py on the DarkELF ELF vs DarkELF itself (git 2f01cd5, DarkELF set to our SHM 220/232/544 km/s, 0.3 GeV/cm^3,
+    # sigma_e 1e-37 cm^2, omega > 1.11 eV, m_chi 10 MeV): R_electron = 4.809e4 (heavy), 7901 (light) /kg/yr
+    # (data/benchmarks/darkelf_rate_check.json). Agreement 0.6% / 0.9%; tolerance 3%.
+    for med, de in [("heavy", 4.809e4), ("light", 7901.0)]:
+        r = R.scatter_rate_per_sigma(ref, 1e7, ref.meta["rhoT"], med, E_th=ref.meta["E_gap"]) * 1e-37
+        assert abs(r / de - 1) < 0.03, (med, r, de)
