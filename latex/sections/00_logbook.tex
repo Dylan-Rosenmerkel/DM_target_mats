@@ -2,6 +2,36 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-18 -- Band ordering bracketed: TB09 (trivial) vs r$^2$SCAN (inverted) changes the reach by $\le2.6\times$}
+\begin{itemize}[nosep]
+\item TB09 bands cannot be taken off the SCF grid in GPAW (\texttt{fixed\_density} silently drops the TB09 potential). Each line point
+  instead got its own SCF on a shifted $8^3$ grid. Check: the r$^2$SCAN gap at $k_x=0.05$~\AA$^{-1}$ is 109.8 vs 109.4~meV.
+\item Band energies along lines cannot distinguish a trivial from an inverted BHZ fit (only $A^2-2MB$ enters). The ordering is taken from
+  the As-p character. TB09 trivial fit: $M=12.8$~meV, $v_\parallel=6.0$, $v_z=5.0\times10^{-4}c$, gap 25.5~meV at $\Gamma$, no ring.
+\item Reach TB09/r$^2$SCAN: light 20~keV $1.8$ vs $9.7\times10^{-41}$, 100~keV $1.4\times10^{-41}$ vs $5.4\times10^{-42}$, 1~MeV (full ELF)
+  $5.3$ vs $4.5\times10^{-41}$~cm$^2$; heavy 1~MeV equal (DFT part is r$^2$SCAN in both). Sec.~\ref{sec:T5bracket}.
+\end{itemize}
+
+\subsection*{2026-10-18 -- SOC-corrected functional calibration: both r$^2$SCAN and TB09 order all six references right}
+\begin{itemize}[nosep]
+\item GPAW non-self-consistent SOC fails for Pb and Bi (PbTe 376 vs QE 94~meV). Additive correction from QE PBE+scSOC at the same $k$:
+  $\Delta_{\rm SOC}=+29$ (InSb), $+1$ (InAs), $+37$ (GaSb), $+281$ (PbTe), $-42$ (SnTe), $-160$~meV (Bi$_2$Se$_3$).
+\item Corrected (measured / r$^2$SCAN / TB09, meV): InSb 235/10/292, InAs 417/97/588, GaSb 812/368/787, PbTe 190/90/292, SnTe 180/156/68,
+  Bi$_2$Se$_3$ 300/183/39. r$^2$SCAN underestimates everything. TB09 overestimates three of the four normal gaps (up to $+54\%$) and
+  strongly underestimates the inverted ones, i.e.\ it is biased towards ``trivial''.
+\item SrSn$_2$As$_2$ with TB09+SOC: 26~meV gap, ordering opposite to r$^2$SCAN (trivial). The calibration does not decide the sign of
+  $M$; $|E_g|\approx25$--45~meV is robust. Sec.~\ref{sec:T3-calib}, \ref{sec:T3-tb09}.
+\end{itemize}
+
+\subsection*{2026-10-18 -- Sn vacancies explain the $10^{21}$~cm$^{-3}$ holes}
+\begin{itemize}[nosep]
+\item Neutral V$_{\rm Sn}$ (40-atom supercell, PBE): $E_f=1.24$ / 1.08~eV (Sn-rich / Sn-poor). The band-filling correction for the
+  $1.8\times10^{21}$~cm$^{-3}$ holes of the supercell is 0.73~eV, so the dilute limit is 0.52 / 0.35~eV.
+\item Frozen in at growth (1173~K): $p\approx8.8\times10^{20}$ (Sn-poor; observed $\sim10^{21}$) and $1.8\times10^{20}$~cm$^{-3}$ (Sn-rich).
+  $p\le10^{17}$ would need $E_f\ge0.84$--1.27~eV. Equilibrium growth alone does not give a bulk insulator. Sec.~\ref{sec:T5}
+  (free carriers).
+\end{itemize}
+
 \subsection*{2026-10-17 -- Comparison with published band structures; the JHU r$^2$SCAN plot has no SOC}
 \begin{itemize}[nosep]
 \item Digitized band structures (Technical report T3, Sec.~\ref{sec:T3}): Inzani 2021 PBE+SOC (VASP, PBE lattice) has the same band shape as

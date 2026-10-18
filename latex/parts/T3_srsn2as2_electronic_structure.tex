@@ -598,6 +598,105 @@ JHU r$^2$SCAN & CB(L)$-$VBM & 261 & 266 & $+5$ & r$^2$SCAN no SOC, relaxed $z$\\
 \end{table}
 
 % =====================================================================
+\subsection{Functional calibration on measured gaps (SOC-corrected)}\label{sec:T3-calib}
+\paragraph{Why.} The SrSn$_2$As$_2$ gap has never been measured, so we cannot test a functional on the material itself. We
+test it on six narrow-gap, strong-SOC semiconductors with measured gaps, four normal (InSb, InAs, GaSb, PbTe) and two
+topological insulators (SnTe, Bi$_2$Se$_3$). All use the SrSn$_2$As$_2$ settings: GPAW PAW 600~eV, $8^3$ SCF grid, experimental
+lattice, non-self-consistent SOC, the edge $k$ point plus a $3^3$ cube of half-width 0.02 (crystal units) around it. Script:
+\texttt{dft/benchmark/gap\_benchmark.py}.
+
+\paragraph{Signed gap.} A functional that inverts a normal semiconductor still shows a positive band gap. To catch this we use the
+orbital character of the conduction-band edge (In-s / Ga-s at $\Gamma$ for the III--Vs, Pb-p / Sn-p at L, Bi-p at $\Gamma$). At the edge
+$k$ point $k^*$ the state $n^*$ is the one closest to $E_F$ among those with at least half of the maximum weight of that character, and
+\begin{equation}
+E_g^{\rm signed}=\begin{cases}E_{n^*}(k^*)-E_{N+1}(k^*)<0 & n^*\le N \text{ (character below $E_F$: inverted)}\\
+E_g^{\rm band} & \text{otherwise,}\end{cases}\label{eq:T3-signed}
+\end{equation}
+with $N$ the number of occupied spinor bands. For the topological insulators the measured quantity is the positive band gap of the
+inverted bands, so they are compared on $E_g^{\rm band}$.
+
+\paragraph{The SOC problem and its correction.} Non-self-consistent second-variational SOC reproduces QE's self-consistent fully
+relativistic result for SrSn$_2$As$_2$ to 5--9~meV (Sec.~\ref{sec:T3-gpaw}). It fails for 6p elements. For PbTe at L, GPAW
+PBE+nscSOC gives 376~meV and drifts to 461/534~meV with 40/80 extra bands, while QE scSOC gives 94~meV. The scalar-relativistic
+gaps agree (706 vs 692~meV), so the error is in the SOC step. Official GPAW setups give identical numbers, so the setups are not the cause.
+Since meta-GGAs can be combined with SOC only in GPAW, we correct each material additively at the PBE level:
+\begin{equation}
+\Delta_{\rm SOC}=E_g^{\rm QE\,scSOC}(k^*)-E_g^{\rm GPAW\,nscSOC}(k^*),\qquad
+E_g^{\rm corr}[{\rm xc}]=E_g^{\rm GPAW}[{\rm xc}]+\Delta_{\rm SOC},\label{eq:T3-dsoc}
+\end{equation}
+both at the same $k^*$ with the same rule~\eqref{eq:T3-signed}. QE uses PseudoDojo PBE FR v0.4 norm-conserving potentials, 80~Ry, an
+$8^3$ grid and \texttt{projwfc.x} for the character (\texttt{dft/benchmark/qe\_soc\_bench.py}, \texttt{soc\_correction.py}). The
+correction assumes the SOC error does not depend on the functional. This is reasonable when the SOC matrix elements come from the
+same core region, but we have not tested it independently.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_calibration}
+\caption{Calibration of PBE, r$^2$SCAN and TB09 (all $+$SOC) on measured gaps. (a) Open symbols: GPAW non-self-consistent SOC; filled:
+after the additive correction~\eqref{eq:T3-dsoc} (arrows where it exceeds 25~meV). Black bars: measured. Left of the dotted line the
+signed gap~\eqref{eq:T3-signed} is plotted (negative = the functional inverts a normal semiconductor); right of it the band gap of
+the topological insulators. (b) $\Delta_{\rm SOC}$ per material. Data: \texttt{data/benchmarks/soc\_correction.json},
+\texttt{data/benchmarks/qe\_soc/}; script \texttt{src/analysis/fig\_T3\_calibration.py}.}\label{fig:T3-calib}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Calibration (meV). GPAW gaps after the SOC correction~\eqref{eq:T3-dsoc}. Measured values: Vurgaftman \emph{et al.} for the
+III--Vs (0~K); PbTe 190 (4~K); SnTe and Bi$_2$Se$_3$ (literature ranges 180--300 and 200--350; sources still to be pinned down).}\label{tab:T3-calib}
+\begin{tabular}{lrrrrrl}\toprule
+material & $\Delta_{\rm SOC}$ & measured & PBE & r$^2$SCAN & TB09 & quantity\\\midrule
+InSb & $+29$ & 235 & $-423$ & 10 & 292 & signed, $\Gamma$\\
+InAs & $+1$ & 417 & $-335$ & 97 & 588 & signed, $\Gamma$\\
+GaSb (3d Ga) & $+37$ & 812 & $-102$ & 368 & 787 & signed, $\Gamma$\\
+PbTe & $+281$ & 190 & $-94$ & 90 & 292 & signed, L\\
+SnTe & $-42$ & 180 & 172 & 156 & 68 & band gap, L (TI)\\
+Bi$_2$Se$_3$ & $-160$ & 300 & 271 & 183 & 39 & band gap, $\Gamma$ (TI)\\\midrule
+\multicolumn{7}{l}{low-$T$ lattice ($-0.5\%$): PbTe PBE $-129$, r$^2$SCAN 50, TB09 251; SnTe 196 / 182 / 124}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the calibration says.}
+\begin{itemize}[nosep,leftmargin=*]
+\item GPAW's non-self-consistent SOC is adequate for In, Ga, As and Sb ($|\Delta_{\rm SOC}|\le37$~meV) and wrong by 160--280~meV for
+  Pb and Bi. For SrSn$_2$As$_2$ (Sn, As) the direct test gave 5--9~meV, which is what the error budget uses.
+\item PBE inverts all four normal semiconductors. After the correction, r$^2$SCAN and TB09 both get all six orderings right.
+\item r$^2$SCAN underestimates every gap, by 0.10--0.44~eV for the normal semiconductors and by 24 and 117~meV for the
+  topological insulators.
+\item TB09 overestimates three of the four normal gaps, by up to 54\% (InSb $+24\%$, InAs $+41\%$, PbTe $+54\%$, GaSb $-3\%$) and underestimates the
+  inverted gaps strongly (SnTe 68 vs 180, Bi$_2$Se$_3$ 39 vs 300~meV). Both biases push a borderline material towards the trivial side.
+\end{itemize}
+
+\subsection{TB09+SOC for SrSn\texorpdfstring{$_2$}{2}As\texorpdfstring{$_2$}{2}: the band ordering depends on the functional}\label{sec:T3-tb09}
+TB09+SOC at the experimental structure ($8^3$ grid, \texttt{tb09\_soc.py}) gives a gap of 26.1~meV at $\Gamma$ with the
+\emph{opposite} orbital ordering to r$^2$SCAN. The As-p weight is 0.61 (VB) / 0.02 (CB) in TB09 and 0.02 / 0.65 in r$^2$SCAN, and the
+Sn-s weights swap the same way. TB09 therefore makes SrSn$_2$As$_2$ a trivial narrow-gap semiconductor, as do mBJ+SOC~\cite{Gibson2015} and
+HSE06+SOC~\cite{Inzani2021}; r$^2$SCAN makes it inverted. The calibration does not pick a winner. Both functionals order all six
+references correctly, and TB09's known bias against inverted gaps (previous paragraph) is exactly the direction that would turn a weakly
+inverted material trivial. Hence $|E_g|\approx25$--45~meV is robust; the sign of $M$ is not.
+
+\paragraph{TB09 bands off the SCF grid.} GPAW's \texttt{fixed\_density} runs for TB09 but silently loses the TB09 potential. For InSb
+($4^3$, 300~eV) it returns the PBE-like inverted ordering at $\Gamma$ instead of the 0.56~eV normal gap of the SCF. We therefore
+compute every line point $\bm k_t$ self-consistently, on the $\Gamma$-centred $8^3$ grid shifted by $\bm k_t$,
+\begin{equation}
+\{\bm k\}=\Big\{\tfrac{(n_1,n_2,n_3)}{8}+\bm k_t\Big\}_{n_i=0..7}\quad\text{(crystal coordinates, equal weights)},\label{eq:T3-shift}
+\end{equation}
+which samples the zone as well as the unshifted grid and contains $\bm k_t$ exactly. SOC is then applied on that grid
+(\texttt{dft/SrSn2As2/tb09\_lines.py}; 7 TB09 SCFs, $k_x$ and $k_z=0.025$, 0.05, 0.08~\AA$^{-1}$ plus $\Gamma$). Check: the same
+construction for r$^2$SCAN at $k_x=0.05$~\AA$^{-1}$ gives a gap of 109.8~meV, against 109.4~meV from \texttt{fixed\_density}, with
+absolute energies within 1.5~meV. Fitting the r$^2$SCAN BHZ model to only these four points per line reproduces the dense-line fit within 3\% in $M$, $A$ and
+$B$ and within 1~meV in the gap.
+
+\paragraph{Energies cannot fix the ordering.} Along a line, the two-band BHZ dispersion
+$E_\pm=C+Dk^2\pm\sqrt{(M-Bk^2)^2+A^2k^2}$ depends on $M$ and $B$ only through $M^2$, $A^2-2MB$ and $B^2$:
+\begin{equation}
+(M-Bk^2)^2+A^2k^2=M^2+(A^2-2MB)\,k^2+B^2k^4.\label{eq:T3-degen}
+\end{equation}
+Changing $B\to-B$ together with $A^2\to A^2+4MB$ leaves the bands unchanged. A trivial ($MB<0$) and an inverted ($MB>0$) fit are
+then indistinguishable whenever $A^2>2MB$ (no ring). For TB09 the two fits give the same rms (1.5~meV) with $A_\parallel=1.18$
+(trivial) or 1.50~eV\,\AA\ (inverted). We therefore impose the ordering from the orbital character (\texttt{fit\_bhz(topology=...)}).
+The trivial TB09 parameters are $M=12.8$~meV, $A_\parallel=1.18$, $A_z=0.98$~eV\,\AA\ ($v_\parallel=6.0$, $v_z=5.0\times10^{-4}c$),
+$B_\parallel=-17.2$, $B_z=-5.1$~eV\,\AA$^2$, a direct gap of 25.5~meV at $\Gamma$ and no ring. The bands and the resulting DM reach are compared in
+Sec.~\ref{sec:T5bracket}.
+
+% =====================================================================
 \subsection{Summary of gaps and error budget}\label{sec:T3-budget}
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T3_gap_summary}
@@ -617,9 +716,11 @@ PBE+SOC (QE) & expt lattice, expt $z$ & 146.5 & 83.1 & 13.2 & ring / pocket\\
 PBE+SOC (QE) & lattice $+1.5\%$, relaxed $z$ & 159.7 & 87.4 & 54.1 & ring / pocket\\
 r$^2$SCAN, no SOC (QE) & expt lattice, relaxed $z$ & 69.7 & -- & 15.1$^{a}$ & crossing near $\Gamma$ (semimetal)\\
 r$^2$SCAN+SOC (GPAW) & expt lattice, relaxed $z$ & 82.1 & 69.4 & 54.9 & ring ($k_x=0.035$) / pocket\\
-\textbf{r$^2$SCAN+SOC (GPAW)} & \textbf{expt lattice, expt $z$} & \textbf{47.1} & \textbf{45.2} & \textbf{38.9} & ring ($k_x=0.030$) / $\Gamma$\\\midrule
+\textbf{r$^2$SCAN+SOC (GPAW)} & \textbf{expt lattice, expt $z$} & \textbf{47.1} & \textbf{45.2} & \textbf{38.9} & ring ($k_x=0.030$) / $\Gamma$\\
+TB09+SOC (GPAW) & expt lattice, expt $z$ & 26.1 & 25.5$^{b}$ & 25.5$^{b}$ & trivial; $\Gamma$ / $\Gamma$ (Sec.~\ref{sec:T3-tb09})\\\midrule
 \multicolumn{6}{l}{Literature: Inzani PBE+SOC 57 (ind.), HSE06 29, HSE06+SOC 70 (direct, trivial); Gibson mBJ+SOC $\approx24$--27 (digitized); JHU 21/23$^{a}$}\\\bottomrule
-\multicolumn{6}{l}{\footnotesize $^{a}$ on a finite $k$ set; without SOC the bands cross, so the converged value is 0.}
+\multicolumn{6}{l}{\footnotesize $^{a}$ on a finite $k$ set; without SOC the bands cross, so the converged value is 0.}\\
+\multicolumn{6}{l}{\footnotesize $^{b}$ from the BHZ fit to shifted-grid line points ($|k|\le0.08$~\AA$^{-1}$); no off-line search.}
 \end{tabular}}
 \end{table}
 
@@ -629,7 +730,7 @@ contributions are added in quadrature,
 $\sigma_{\rm tot}=(\sum_i\sigma_i^2)^{1/2}$. The direct gap has the same budget.}\label{tab:T3-budget}
 \begin{tabular}{p{4.2cm}rp{9.8cm}}\toprule
 source & $\sigma$ [meV] & basis\\\midrule
-functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); hybrids/mBJ remove the inversion (HSE06+SOC 70~meV trivial~\cite{Inzani2021}; mBJ~\cite{Rong2017}); semilocal TI misassignments~\cite{Vidal2011}\\
+functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); TB09+SOC gives a trivial 26~meV gap (Sec.~\ref{sec:T3-tb09}); calibration: r$^2$SCAN and TB09 both order 6/6 references right (Sec.~\ref{sec:T3-calib}); hybrids/mBJ remove the inversion (HSE06+SOC 70~meV trivial~\cite{Inzani2021}; mBJ~\cite{Rong2017}); semilocal TI misassignments~\cite{Vidal2011}\\
 internal coordinates & 14 & $\sigma_{z(\rm As)}=0.016$~\AA; relaxed$\to$expt ($+0.029$~\AA) moved CB($\Gamma$)$-$VBM by $-26$~meV in r$^2$SCAN+SOC\\
 lattice (RT data, low-$T$ use) & 5 & expected contraction $0.2$--$0.4\%$; slope $-15$~meV/\% (CB($\Gamma$)$-$VBM, PBE+SOC); pocket stays $>60$~meV above the VBM\\
 non-SC SOC, PAW vs NC & 7 & GPAW vs QE PBE+SOC (Sec.~\ref{sec:T3-gpaw})\\

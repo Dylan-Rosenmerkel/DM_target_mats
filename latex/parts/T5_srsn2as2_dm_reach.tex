@@ -393,6 +393,46 @@ reach range & 1.6$\times10^{-42}$--1.7$\times10^{-40}$ & 3.3--9.4$\times10^{-42}
 \end{tabular}}
 \end{table}
 
+\subsubsection{Band-ordering bracket: TB09 (trivial) versus r\texorpdfstring{$^2$}{2}SCAN (inverted)}\label{sec:T5bracket}
+r$^2$SCAN+SOC makes SrSn$_2$As$_2$ inverted and TB09+SOC makes it trivial. The SOC-corrected calibration does not decide between them
+(Sec.~\ref{sec:T3-calib}, \ref{sec:T3-tb09}). We therefore repeat the whole chain with TB09 bands: shifted-grid TB09+SOC points
+$\to$ trivial BHZ fit ($M=12.8$~meV, $A_\parallel=1.18$, $A_z=0.98$~eV\,\AA, $B_\parallel=-17.2$, $B_z=-5.1$~eV\,\AA$^2$; rms 1.5~meV)
+$\to$ the same $\kappa_{\rm bg}$, $\omega_c$, grids and DFT RPA ELF above $\omega_c$ (\texttt{BANDS=tb09} in \texttt{s8}/\texttt{s9}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_tb09_bracket}
+\caption{The band-ordering bracket. (a) Bands along $k_z$ (left) and $k_x$ (right) relative to the VB at $\Gamma$: r$^2$SCAN+SOC
+\texttt{fixed\_density} points (dots; note the valence-band ring at $k_x\approx0.03$~\AA$^{-1}$) and TB09+SOC shifted-grid SCF points
+($\Diamond$) with the trivial BHZ fit (line). (b,c) Reach for 3 events in 1~kg\,yr, full ELF ($k\cdot p$ below $\omega_c=0.3$~eV, DFT RPA
+above; solid) and $k\cdot p$ only (dashed). Data: \texttt{dft/SrSn2As2/runs/tb09/tb09\_lines.json},
+\texttt{data/calculations/srsn2as2\_\{kp,full\_elf\}\_reach\{,\_tb09\}.json}; script \texttt{src/analysis/fig\_T5\_tb09\_bracket.py}.}\label{fig:T5bracket}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Reach (cm$^2$) for the two band orderings. Full ELF except where marked. Absorption: $\kappa$ at $\omega=1.5\,E_g$.}\label{tab:T5bracket}
+\begin{tabular}{lccc}\toprule
+ & r$^2$SCAN (inverted, $E_g=39$~meV) & TB09 (trivial, $E_g=25.5$~meV) & ratio TB09/r$^2$SCAN\\\midrule
+light, 20~keV & $9.7\times10^{-41}$ & $1.8\times10^{-41}$ & 0.19\\
+light, 30~keV & $1.2\times10^{-41}$ & $9.5\times10^{-42}$ & 0.79\\
+light, 100~keV & $5.4\times10^{-42}$ & $1.4\times10^{-41}$ & 2.6\\
+light, 1~MeV & $4.5\times10^{-41}$ & $5.3\times10^{-41}$ & 1.2\\
+heavy, 1~MeV & $1.8\times10^{-39}$ & $1.8\times10^{-39}$ & 1.0\\
+heavy, 1~MeV ($k\cdot p$ only) & $8.3\times10^{-36}$ & $2.7\times10^{-35}$ & 3.3\\
+absorption $\kappa$ & $2.4\times10^{-16}$ & $4.2\times10^{-16}$ & 1.8\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}[nosep]
+\item Below 30~keV TB09 wins: the threshold is lower (25.5 vs 39~meV) and the kinematically allowed window opens earlier.
+\item Around 100~keV the inverted r$^2$SCAN bands win by $2.6\times$. The valence-band ring piles up joint density of states just above the
+  gap, and the trivial bands do not have it. This is the near-threshold advantage of the inverted ordering over a massive-Dirac model, now
+  quantified against a first-principles trivial alternative.
+\item At $\ge1$~MeV the full-ELF results agree because the DFT RPA part above $\omega_c$ dominates, and it is the r$^2$SCAN one in both
+  columns. A TB09 RPA would be needed to bracket that part as well.
+\item Hence the open band-ordering question moves the light-mediator reach by at most $\approx2.6\times$ and the absorption reach by
+  $1.8\times$. This is smaller than the gap/ZPR spread already in Table~\ref{tab:T5reach} and much smaller than the free-carrier
+  requirement above.
+\end{itemize}
+
 \subsection{Validation}\label{sec:T5valid}
 \begin{basic}
 A reader should be able to check three things: (1) that the code computes what the equations say (exact limits, reproduction of
@@ -517,6 +557,34 @@ $\epsilon\to\epsilon+[\epsilon_{\rm M}(q,\omega;p,m^*=0.2m_e,\gamma=10~{\rm meV}
 The conclusion does not depend on the details of $m^*$ or $\gamma$. Defect (Sn-vacancy) control by 4 orders of magnitude, to
 $\lesssim10^{17}$~cm$^{-3}$, is a precondition for using SrSn$_2$As$_2$. It is the leading materials risk, ahead of the exact DFT gap.
 
+\textbf{Computed Sn-vacancy formation energy.} We computed the neutral V$_{\rm Sn}$ in a 40-atom $2\times2\times2$ supercell (GPAW PBE, no SOC,
+500~eV, $3^3$ $k$, relaxed to 0.03~eV/\AA; \texttt{dft/SrSn2As2/vacancy\_run.py}), with
+\begin{equation}
+E_f=E[{\rm V_{Sn}}]-E[{\rm host}]+\mu_{\rm Sn},\qquad
+\mu_{\rm Sn}^{\rm rich}=E[\beta\text{-Sn}],\quad \mu_{\rm Sn}^{\rm poor}=E[{\rm SnAs}]-E[\text{grey As}]/2 .\label{eq:T5Ef}
+\end{equation}
+The supercell gives 1.24 (Sn-rich) and 1.08~eV (Sn-poor). Each vacancy releases two holes, i.e.\ $1.8\times10^{21}$~cm$^{-3}$ in this
+cell. Those holes empty host valence states from $E_F$ down to $E_F'$, and that filling energy is counted in $E[{\rm V_{Sn}}]$. In the dilute
+limit the holes sit at $E_F$, so we subtract the band-filling energy
+\begin{equation}
+\Delta E_{\rm bf}=N_{\rm cells}\int_{E_F'}^{E_F}(E_F-\varepsilon)\,g(\varepsilon)\,d\varepsilon,\qquad
+N_{\rm cells}\int_{E_F'}^{E_F}g\,d\varepsilon=2,\label{eq:T5bf}
+\end{equation}
+from the host density of states $g$ (PBE, $16^3$; \texttt{vacancy\_bandfill.py}). This gives $E_F-E_F'=0.61$~eV and $\Delta E_{\rm bf}=0.73$~eV,
+hence a dilute-limit $E_f=0.52$ (Sn-rich) and 0.35~eV (Sn-poor). If the equilibrium vacancy population at the growth temperature $T_g$
+is frozen in, $p=2\,n_{\rm Sn}e^{-E_f/k_BT_g}$ with $n_{\rm Sn}=1.47\times10^{22}$~cm$^{-3}$:
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+ & $T_g=773$~K & 973~K & 1173~K\\\midrule
+Sn-poor ($E_f=0.35$~eV) & $1.4\times10^{20}$ & $4.3\times10^{20}$ & $8.8\times10^{20}$\\
+Sn-rich ($E_f=0.52$~eV) & $1.3\times10^{19}$ & $6.2\times10^{19}$ & $1.8\times10^{20}$\\
+$E_f$ needed for $p\le10^{17}$ & 0.84~eV & 1.06~eV & 1.27~eV\\\bottomrule
+\end{tabular}\end{center}
+The Sn-poor number reproduces the observed $\sim10^{21}$~cm$^{-3}$ of Sn-poor-grown crystals~\cite{Cao2024}. Even Sn-rich growth stays
+2--3 orders of magnitude above the target. At this level of theory, equilibrium growth alone does not reach a bulk insulator; low-temperature growth,
+post-anneal under Sn pressure or compensating donors would be needed. Caveats: PBE without SOC (the PBE gap is negative, so the hole
+energy is not well defined), neutral defect only, no vibrational entropy, one supercell size.
+
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T5_free_carriers}
 \caption{Free holes from Sn vacancies. (a) $\bar\ELF(\omega)$ at $|q|=0.011$~\AA$^{-1}$ for the intrinsic $k\cdot p$ model and with a Mermin
@@ -534,13 +602,15 @@ script \texttt{src/analysis/fig\_T5\_free\_carriers.py}.}\label{fig:T5free}
   (dense mini-BZ around $\Gamma$, scissored gap) as the independent cross-check of Table~\ref{tab:T5reach}.
 \item \textbf{Gap.} The 30~keV reach moves $\times0.13$--15 within the gap/ZPR budget. Next: zero-point renormalisation with the special
   displacement method~\cite{Zacharias2016,Zacharias2020}, the low-temperature lattice, and a hybrid-functional check. HSE/mBJ predict a
-  trivial gap~\cite{Inzani2021,Gibson2015}; with $M<0$ the ring disappears and the near-threshold advantage over Dirac is lost.
+  trivial gap~\cite{Inzani2021,Gibson2015}, and so does TB09+SOC here. The trivial alternative is now computed
+  (Sec.~\ref{sec:T5bracket}): the ring disappears and the reach changes by at most $2.6\times$.
 \item \textbf{$\kappa_{\rm bg}$.} From an $8^3$ RPA (with local fields); the $12^3$ check is pending (Sec.~\ref{sec:T4}). Light reach
   scales as $\kappa^{1.2-1.7}$.
 \item \textbf{Physics not included:} local-field and excitonic effects in $\epsilon_{\rm kp}$, phonons/polaritons, daily modulation (the
   ELF is direction-averaged; the anisotropy $\kappa_z/\kappa_\parallel=0.59$ would give a modulation), detector threshold above the gap,
   backgrounds, and the conduction-band pocket at +79~meV (above the window that dominates the light-mediator rate).
-\item \textbf{Materials.} Defect control to $p\lesssim10^{17}$~cm$^{-3}$ (Sn-rich growth, V$_{\rm Sn}$ formation energies) and a measured gap
+\item \textbf{Materials.} Defect control to $p\lesssim10^{17}$~cm$^{-3}$ (computed dilute-limit $E_f({\rm V_{Sn}})=0.35$--0.52~eV, while
+  0.84--1.27~eV would be needed; see above) and a measured gap
   (optics/ARPES on bulk-insulating samples) are needed before any of the numbers above apply.
 \end{enumerate}
 

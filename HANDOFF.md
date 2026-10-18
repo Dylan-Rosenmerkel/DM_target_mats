@@ -67,7 +67,7 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
   +37 (GaSb), +281 (PbTe), -42 (SnTe, band gap), -160 meV (Bi2Se3, band gap). GPAW nscSOC is fine for In/Ga/As/Sb, bad for Pb/Bi.
 - Corrected (expt / r2SCAN / TB09, meV): InSb 235/10/292, InAs 417/97/588, GaSb 812/368/787, PbTe 190/90/292, SnTe 180/156/68,
   Bi2Se3 300/183/39. Both functionals get all 6 orderings right after correction; r2SCAN underestimates everything,
-  TB09 overestimates normal gaps (+25-40%) and strongly UNDERestimates inverted (TI) gaps -> TB09's trivial SrSn2As2 is
+  TB09 overestimates InSb/InAs/PbTe gaps (+24/+41/+54%; GaSb -3%) and strongly UNDERestimates inverted (TI) gaps -> TB09's trivial SrSn2As2 is
   consistent with a TB09 bias against inversion; the SrSn2As2 ordering stays undecided (r2SCAN inverted, TB09 trivial ~26 meV).
 - TB09 bands off the SCF grid: GPAW fixed_density silently loses the TB09 potential (InSb test) -> `dft/SrSn2As2/tb09_lines.py`
   (one SCF per line point on a shifted 8^3 grid). Running in ~/work/tb09_lines (chain ~/work/run_soc_tb09.sh, log ~/work/soc_tb09.log);
