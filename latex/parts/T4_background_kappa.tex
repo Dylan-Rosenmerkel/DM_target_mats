@@ -15,8 +15,9 @@ approximation (RPA) with local fields (LF), optical limit $q\to0$, experimental 
   between the DFT background and the analytic $k\cdot p$ inverted-band response (T2) is well defined.
 \item Validation (Table~\ref{tab:T4-validation}): 10 checks pass (plateau, local-field sign, anisotropy, Kramers--Kronig
   consistency, $f$-sum fraction, high-energy truncation, $\Gamma$-peak diagnostic, \dots), 2 are open and 1 is skipped. \textbf{The $k$-point convergence check fails}: $4^3\to8^3$ raised $\kappa^{xx}$
-  by 40\%. A $12^3$ point-integration run was abandoned (about 5~h on 4 cores); linear-tetrahedron runs at $6^3$ and $8^3$ are
-  running (Table~\ref{tab:T4-kappa}, placeholder rows).
+  by 40\%. A $12^3$ point-integration run was abandoned (about 5~h on 4 cores). The linear-tetrahedron runs at $6^3$ and $8^3$
+  aborted at start-up: GPAW's tetrahedron integrator needs a $k$ grid that contains all vertices of the irreducible zone, which the
+  $\Gamma$-centred grids do not (Sec.~\ref{sec:T4-kconv}). The check is still open.
 \item Largest systematic uncertainty: the r$^2$SCAN transition energies. A rigid upward shift of 0.1~eV lowers $\kappa^{xx}$ by
   1.0 (5\%) and $\kappa^{zz}$ by 0.4 (4\%). Error budget: Table~\ref{tab:T4-budget}.
 \end{itemize}
@@ -238,7 +239,7 @@ Functional & r$^2$SCAN (\texttt{MGGA\_X\_R2SCAN+MGGA\_C\_R2SCAN}) & scalar-relat
 PAW setups / valence & Sr 10, Sn 14, As 5 $e^-$ $\Rightarrow$ 48 $e^-$/cell & \texttt{gpaw-setup -f PBE} \\
 Plane-wave cutoff (ground state) & 600~eV & \\
 SCF $k$ grid, smearing & $8^3$ $\Gamma$-centred, Fermi--Dirac 0.01~eV & density conv.\ $10^{-6}$ \\
-Response $k$ grid & $4^3$, $8^3$ (point); $6^3$, $8^3$ (tetra, pending) & 65 irreducible points at $8^3$ \\
+Response $k$ grid & $4^3$, $8^3$ (point); $6^3$, $8^3$ (tetra, aborted) & 65 irreducible points at $8^3$ \\
 Bands: computed / in $\chi^0$ & 140 / 120 & 24 occupied (no SOC) \\
 Response cutoff \texttt{ecut} & 50~eV $\Rightarrow$ 113 plane waves ($\mathbf G$ vectors) & local-field basis \\
 Broadening $\eta$ & 0.05~eV (point), 0.01~eV (tetra) & Lorentzian \\
@@ -336,8 +337,7 @@ relaxed, $4^3$ & $z$ & LF & 614.24 & 17.31 & 12.36 & 11.14 & 10.64 & 10.03 & 9.8
 relaxed, $4^3$ & $z$ & NLF & 714.17 & 20.87 & 16.16 & 14.99 & 14.54 & 14.18 & 14.00 & 36.4 \\
 \addlinespace
 %T4-TETRA-ROWS%
-\multicolumn{11}{@{}l}{\emph{expt., $6^3$ tetrahedron ($\eta=0.01$~eV): pending (\texttt{kappa\_r2scan\_expt\_k6\_tetra.json})}}\\
-\multicolumn{11}{@{}l}{\emph{expt., $8^3$ tetrahedron ($\eta=0.01$~eV): pending (\texttt{kappa\_r2scan\_expt\_k8\_tetra.json})}}\\
+\multicolumn{11}{@{}l}{\emph{expt., $6^3$ and $8^3$ tetrahedron ($\eta=0.01$~eV): aborted (grid lacks the IBZ vertices; Sec.~\ref{sec:T4-kconv})}}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -383,8 +383,8 @@ loses 5.4 units of $\kappa^{xx}$ in the 0.5--2~eV range alone.
 \includegraphics[width=\linewidth]{T4_kconv}
 \caption{$\kappa_{\rm bg}(0.3~\text{eV})$ versus the $k$ grid $N$ ($N^3$, $\Gamma$-centred). Filled/solid: LF; open/dashed: NLF.
 Orange squares: relaxed structure, point integration; blue circles: experimental structure, point integration. Tetrahedron runs
-(experimental structure, $6^3$ and $8^3$) are added automatically by the script once their JSON files exist; they were still
-running when this report was compiled. The $12^3$ point run was abandoned. Source: \texttt{kappa\_<run>.json}; script:
+(experimental structure, $6^3$ and $8^3$) are added automatically by the script once their JSON files exist; both aborted at
+start-up (see text). The $12^3$ point run was abandoned. Source: \texttt{kappa\_<run>.json}; script:
 \texttt{src/analysis/fig\_T4\_kconv.py}.}
 \label{fig:T4-kconv}
 \end{figure}
@@ -393,7 +393,10 @@ With only two grids, the convergence of $\kappa^{xx}$ \emph{cannot be establishe
 artefact. The $12^3$ point-integration run at the experimental structure was abandoned. At $12^3$ the fixed-density step alone was
 projected at $\approx5$~h on 4 cores (the $8^3$ step took 1.7~h for 14 iterations, and the cost scales with the number of irreducible
 $k$ points). By the $\eta$ argument of Sec.~\ref{sec:T4-tetra}, even $12^3$ would leave $\delta E\gg\eta$. The tetrahedron method
-removes the broadening limitation and was launched instead (experimental structure, $6^3$ then $8^3$). If the $6^3$ and $8^3$
+removes the broadening limitation and was launched instead (experimental structure, $6^3$ then $8^3$). Both runs stopped
+immediately with a GPAW error: the tetrahedron integrator requires a ground-state $k$ grid that contains all vertices of the
+irreducible Brillouin zone, and the $\Gamma$-centred $N^3$ grids of this rhombohedral cell do not. A new ground state on a grid from
+\texttt{gpaw.bztools.optimal\_monkhorst\_pack\_grid(..., contains\_ibz\_vertices=True)} is needed. Once it runs: if the two
 tetrahedron values agree to within a few per cent with each other and with the $8^3$ point value, the present numbers stand. A rise
 similar to $4^3\to8^3$ would mean $\kappa^{xx}$ is still underestimated.
 
@@ -449,7 +452,7 @@ $f$-sum (partial) & $\int_0^{\infty}\omega\varepsilon_2\,\ud\omega=\frac{\pi}{2}
 High-energy truncation & $\frac{2}{\pi}\int_{20}^{\infty}\varepsilon_2/\omega\lesssim1\%$ ($\varepsilon_2\propto\omega^{-3}$ tail) & 0.007 (NLF) to 0.027 (LF) & yes \\
 $\Gamma$-peak diagnostic & single-$k$ feature scales as $1/N^3$: height ratio $4^3/8^3=8$ & 432/62 = 7.0 (relaxed, $z$) & yes \\
 Leak model, Eq.~\eqref{eq:T4-leak} & reproduces relaxed$-$expt.\ excess in $\kappa^{zz}$ in order of magnitude & 0.6 / 0.25 vs 1.1 / 0.4 ($\omega_c=0.2/0.3$~eV) & yes (factor 2) \\
-$k$-point convergence & $\le5\%$ change on the last refinement & relaxed $x$: $4^3\to8^3$ $+40\%$; $12^3$ abandoned; tetra pending & \textbf{FAIL} (open) \\
+$k$-point convergence & $\le5\%$ change on the last refinement & relaxed $x$: $4^3\to8^3$ $+40\%$; $12^3$ abandoned; tetra aborted & \textbf{FAIL} (open) \\
 Structure sensitivity & expt.\ vs relaxed within a few \% & $x$: $+4\%$; $z$: $-3\%$ & yes \\
 Scissor robustness & $|\delta\kappa|\lesssim5\%$ for plausible $\Delta$ & $-5\%$ ($x$), $-4\%$ ($z$) per $+0.1$~eV; $\Delta$ unknown & open \\
 Literature comparison & measured or computed $\varepsilon_\infty$ of \ce{SrSn2As2} or close analogues & no verified source in \texttt{docs/} or the bibliography & skipped \\
@@ -471,8 +474,10 @@ included in the error budget as a one-sided correction.
 silently at start-up. The relaunch was stopped in favour of the tetrahedron runs, because its $\approx5$~h cost on 4 cores would not
 have removed the $\delta E\gg\eta$ problem.
 
-\paragraph{Tetrahedron status.} At the time of compilation neither \texttt{kappa\_r2scan\_expt\_}\allowbreak\texttt{k6\_tetra.json} nor the
-\texttt{k8} counterpart existed. The $6^3$ fixed-density step was still iterating (see the log \texttt{eps\_expt\_}\allowbreak\texttt{k6\_tetra.log} in the GPAW work directory \texttt{\textasciitilde/work/}\allowbreak\texttt{SrSn2As2/gpaw}).
+\paragraph{Tetrahedron status.} Neither \texttt{kappa\_r2scan\_expt\_}\allowbreak\texttt{k6\_tetra.json} nor the
+\texttt{k8} counterpart exists. Both runs aborted on 2026-10-17 with \texttt{ValueError: The ground state k-point grid does not
+include all vertices of the IBZ} (logs \texttt{eps\_expt\_}\allowbreak\texttt{k\{6,8\}\_tetra.log} in the container work directory
+\texttt{\textasciitilde/work/}\allowbreak\texttt{SrSn2As2/gpaw}, not in the repository). They must be rerun on a vertex-containing grid.
 To finish this check, rerun the scripts \texttt{fig\_T4\_kconv.py} and \texttt{fig\_T4\_kappa\_wc.py} in \texttt{src/analysis/}. They pick up the files
 automatically. Then replace the two placeholder rows of Table~\ref{tab:T4-kappa} (marked by the comment \texttt{T4-TETRA-ROWS} in the source). Pass criterion:
 $|\kappa^{\rm tetra}_{8^3}-\kappa^{\rm tetra}_{6^3}|\le5\%$.
@@ -489,7 +494,7 @@ $\hbar\omega_c=0.3$~eV). Signs give the direction of the expected correction whe
 Source & $\delta\kappa^{xx}$ & $\delta\kappa^{zz}$ & Basis \\
 \midrule
 Choice of $\omega_c$ (0.2--0.4~eV) & $\pm0.1$ & $\pm0.1$ & plateau, Table~\ref{tab:T4-kappa} \\
-$k$ sampling & unknown, likely $>0$ & unknown & $4^3\to8^3$ $+5.4$ ($x$); tetra pending \\
+$k$ sampling & unknown, likely $>0$ & unknown & $4^3\to8^3$ $+5.4$ ($x$); tetra not yet run \\
 Transition energies (r$^2$SCAN), $\Delta=0$ to $+0.2$~eV & 0 to $-1.8$ & 0 to $-0.8$ & Fig.~\ref{fig:T4-scissor} \\
 Internal coordinates & $\pm0.8$ & $\pm0.4$ & relaxed vs expt. \\
 Semicore / $\omega>20$~eV & $+0.2$ to $+0.45$ & $+0.2$ to $+0.45$ & one-oscillator estimate \\
@@ -514,7 +519,10 @@ cross-section.
   $\int\varepsilon_2/\omega$ largely cancels. The residual is second order, $\sim(\lambda_{\rm SO}/\hbar\bar\omega)^2$, i.e.\ a few per
   cent for transitions at 1--3~eV. The 0.5--1~eV window (14\% of $\kappa^{xx}$) is the exception and could change by tens of per cent,
   so the SOC error on $\kappa^{xx}$ may reach 1--2 units. Not yet checked; a noncollinear response calculation (or an IPA
-  \texttt{epsilon.x} PBE vs PBE+SOC comparison of $\int_{\omega_c}\varepsilon_2/\omega$) would quantify it.
+  \texttt{epsilon.x} PBE vs PBE+SOC comparison of $\int_{\omega_c}\varepsilon_2/\omega$) would quantify it. A first indication:
+  a GPAW BSE+ calculation in RPA mode with SOC inside a transition window (one $\bm q_c=(111)/6$, $6^3$ grid,
+  \texttt{dft/SrSn2As2/gpaw\_bseplus\_elf.py}) changed the loss function by up to $\approx2\times$ between 0.2 and 1~eV, so a
+  change of tens of per cent in the 0.5--1~eV contribution is plausible.
 \item \textbf{RPA.} The kernel has no exchange--correlation term ($f_{\rm xc}=0$) and no electron--hole ladder. Adding an adiabatic-LDA
   $f_{\rm xc}$ to the local fields usually raises $\varepsilon_\infty$ by a few per cent and partly undoes the LF
   reduction~\cite{HybertsenLouie1987}. Excitonic binding is hydrogenic,
@@ -525,7 +533,8 @@ cross-section.
 \item \textbf{r$^2$SCAN band energies.} See Sec.~\ref{sec:T4-scissor}: this is the largest quantified systematic ($-5\%$ per
   $+0.1$~eV for $x$).
 \item \textbf{Optical limit only.} $\kappa_{\rm bg}$ is computed at $q\to0$, while DM scattering probes $q\sim m_\chi v\sim
-  0.005$--$0.5$~\AA$^{-1}$ (keV--MeV DM); the $k\cdot p$ part uses $q\le\Lambda=0.1$~\AA$^{-1}$. A Penn-type
+  0.005$--$0.5$~\AA$^{-1}$ (keV--MeV DM; up to $2m_\chi v_{\max}=2.6$~\AA$^{-1}$ at 1~MeV); the $k\cdot p$ ELF table of T5 extends to
+  $|q|=0.6$~\AA$^{-1}$, and for $m_\chi\le100$~keV all momentum transfers are below 0.26~\AA$^{-1}$. A Penn-type
   model~\cite{Penn1962} estimates the $q$ dependence of the background:
   \begin{equation}\label{eq:T4-penn}
   \kappa_{\rm bg}(q)\simeq1+\frac{\kappa_{\rm bg}(0)-1}{\left[1+\frac{E_F}{E_P}\left(\frac{q}{k_F}\right)^2\right]^2},\qquad
@@ -535,15 +544,18 @@ cross-section.
   the reduction of $\kappa_{\rm bg}-1$ is 0.4\% at $q=0.05$, 1.5\% at 0.1 and 6\% at 0.2~\AA$^{-1}$. For $z$ ($E_P=6.8$~eV) it is
   smaller. A Thomas--Fermi interpolation $\kappa(q)=1+(\kappa_0-1)/[1+(\kappa_0-1)q^2/q_{\rm TF}^2]$ with $q_{\rm TF}=2.29$~\AA$^{-1}$
   gives 3.4\% at 0.1~\AA$^{-1}$. So the $q$ dependence is negligible ($\le1\%$) for $q\lesssim0.05$~\AA$^{-1}$ and a few per cent at the
-  $k\cdot p$ cutoff. A finite-$q$ GPAW run (\texttt{q\_c}$\neq0$) would replace this model estimate.
+  $k\cdot p$ cutoff. Finite-$q$ GPAW loss functions now exist (nine $\bm q_c$ on $6^3$, $|\bm q+\bm G|\ge0.12$~\AA$^{-1}$; T5,
+  Sec.~\ref{sec:T5full}), but they give $-\mathrm{Im}\,\epsilon^{-1}$ including the poorly sampled low-energy part, not $\kappa_{\rm bg}(q)$
+  directly; a dedicated small-$q$ run would replace this model estimate.
 \item \textbf{Free carriers excluded.} Intraband terms are off. At the operating temperature the intrinsic carrier density is
   negligible for $E_g/k_BT\gtrsim125$ (Sec.~\ref{sec:modelcalc}); extrinsic carriers (Sn vacancies, doping) would add a Drude term not
   included here.
 \item \textbf{Clamped ions.} Phonon (ionic) screening is not included. This is appropriate for energy transfers above the optical
   phonons, which have not been computed for \ce{SrSn2As2}.
-\item \textbf{Open items, in order.} (1) Tetrahedron $6^3$/$8^3$ results into Table~\ref{tab:T4-kappa} and Fig.~\ref{fig:T4-kconv}.
+\item \textbf{Open items, in order.} (1) Tetrahedron $6^3$/$8^3$ results (new ground state on a grid containing the IBZ vertices)
+  into Table~\ref{tab:T4-kappa} and Fig.~\ref{fig:T4-kconv}.
   (2) Scissor/\texttt{eshift} from an HSE06 or $GW$ estimate of the 0.6~eV transition. (3) SOC effect on
-  $\int_{\omega_c}\varepsilon_2/\omega$. (4) Finite-$q$ check at $q=0.1$~\AA$^{-1}$. (5) Consistency check with T2: the $k\cdot p$
+  $\int_{\omega_c}\varepsilon_2/\omega$. (4) Finite-$q$ check of $\kappa_{\rm bg}(q)$ at $q\approx0.1$~\AA$^{-1}$. (5) Consistency check with T2: the $k\cdot p$
   model's own $\varepsilon_2$ above $\omega_c$ must be removed or negligible.
 \end{itemize}
 
