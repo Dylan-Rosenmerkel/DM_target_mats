@@ -163,6 +163,11 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 - Notebooks 01–06 exist; 07–09 (bands, κ, reach from DFT) NOT yet written (`notebooks/make_dft_notebooks.py`).
 
 ## 5. Next steps (user-approved order, adapted)
+**USER DIRECTION 2026-10-18: after the running ZPR (and the queued TB09 RPA), get the pipeline right on REGULAR, well-measured
+semiconductors BEFORE more novel band-gap work.** Plan: Si and Ge first (then GaAs, diamond as a wide-gap check):
+(a) gap and bands vs experiment (PBE / r2SCAN / TB09, SOC-corrected), (b) eps_inf and ELF(q, w) vs measured optical/EELS data,
+(c) DM-electron rates and reach vs published codes/results (QEdark/QCDark, DarkELF, EXCEED-DM; SENSEI/DAMIC-M Si threshold
+conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees and record the tolerances. Only then return to SrSn2As2 items.
 1. **Full-range DFT ELF** (running) → final reach with s9; update T5 and logbook; regenerate T5 figures.
 2. **V_Sn defects** (queued) → formation energy at Sn-rich/Sn-poor limits → hole density vs the 1e17 target; if unreachable,
    evaluate compensating donors (e.g. trivalent on the Sr site) — the defect workflow is generic.
