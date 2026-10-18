@@ -682,6 +682,13 @@ script \texttt{src/analysis/fig\_T5\_free\_carriers.py}.}\label{fig:T5free}
   Next: dense-$k$ full-band ELF from Wannier functions (with SOC) or EXCEED-DM~\cite{Trickle2023,GriffinExtended2021} with the SOC protocol
   of Chen \emph{et al.}~\cite{Chen2022} (dense mini-BZ around $\Gamma$, scissored gap) as the independent cross-check of
   Tables~\ref{tab:T5reach} and \ref{tab:T5full}.
+\item \textbf{Broadening of the DFT ELF near its lower edge.} The finite-$q$ DFT ELF (\texttt{gpaw\_elf\_q.py}) uses point integration
+  with a Lorentzian $\eta=0.1$~eV and is adopted from $\omega_a=0.3$--1~eV upward. Lorentzian tails of the plasmon and of strong
+  higher-energy transitions can inflate the loss in that window. The Si test (T6, Sec.~\ref{sec:T6-elf}; \emph{provisional}, reruns
+  queued) shows the effect: our Si ELF matches DarkELF above 5~eV, but the 1~MeV rates are $2.8/4.2/7.1\times$ DarkELF's for
+  $\eta=0.05/0.1/0.2$~eV ($\approx1.3$ at $\eta\to0$). The light-mediator reach for $m_\chi\gtrsim1$~MeV (Table~\ref{tab:T5full}) may
+  therefore be optimistic. Next (plan item B6): apply the near-gap rule from Si ($\eta\to0$ extrapolation, or tetrahedron integration on
+  a $k$ grid containing the IBZ vertices) to the SrSn$_2$As$_2$ ELF.
 \item \textbf{Gap.} The 30~keV reach moves $\times0.13$--15 within the gap/ZPR budget. Next: zero-point renormalisation with the special
   displacement method~\cite{Zacharias2016,Zacharias2020}, the low-temperature lattice, and a hybrid-functional check. HSE/mBJ predict a
   trivial gap~\cite{Inzani2021,Gibson2015}, and so does TB09+SOC here. The trivial alternative is now computed
