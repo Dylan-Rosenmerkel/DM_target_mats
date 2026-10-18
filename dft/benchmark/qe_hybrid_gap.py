@@ -24,7 +24,9 @@ ECUT = {'Si': 50}.get                                    # Ry; d-electron potent
 def inp(at, calc, xc, kblock, nbnd, nq=None, prefix='x'):
     species = sorted(set(at.get_chemical_symbols()))
     ecut = max(ECUT(el, 80) for el in species)
-    hyb = f", input_dft='hse', nqx1={nq}, nqx2={nq}, nqx3={nq}" if xc == 'hse' else ''
+    # ecutfock: QE's default 4*ecutwfc (320 Ry for d-electron potentials) needed 23.6 GB for GaAs; 120 Ry is the usual converged choice
+    hyb = (f", input_dft='hse', nqx1={nq}, nqx2={nq}, nqx3={nq}, ecutfock={min(4 * ecut, int(os.environ.get('ECUTFOCK', 120)))}"
+           if xc == 'hse' else '')
     s = [f"&control\n  calculation='{calc}', prefix='{prefix}', outdir='./tmp', pseudo_dir='{PSEUDO_DIR}', verbosity='high'\n/",
          f"&system\n  ibrav=0, nat={len(at)}, ntyp={len(species)}, ecutwfc={ecut}, noncolin=.true., lspinorb=.true., nbnd={nbnd},"
          f"\n  occupations='smearing', smearing='gauss', degauss=0.002{hyb}\n/",

@@ -21,7 +21,7 @@ from dftkit.gpaw_gap import soc_gap, kset_around
 name = sys.argv[1]
 SMOKE = os.environ.get('SMOKE') == '1'
 K = int(os.environ.get('K', 3 if SMOKE else 8)); ECUT = float(os.environ.get('ECUT', 50 if SMOKE else 200))
-ECUT_GS = float(os.environ.get('ECUT_GS', 250 if SMOKE else 400))
+ECUT_GS = float(os.environ.get('ECUT_GS', 250 if SMOKE else 300))
 build, eg, note, pts, kg, char, char_lab, compare = MATERIALS[name]
 at = build()
 gs = f'gw_gs_{name}_k{K}.gpw'
@@ -29,7 +29,7 @@ if not os.path.exists(gs):
     at.calc = GPAW(mode=PW(ECUT_GS), xc='PBE', kpts={'size': (K, K, K), 'gamma': True}, occupations=FermiDirac(0.001),
                    convergence={'density': 1e-8}, txt=f'gw_gs_{name}_k{K}.txt')
     at.get_potential_energy()
-    at.calc.diagonalize_full_hamiltonian()
+    at.calc.diagonalize_full_hamiltonian(nbands=int(os.environ.get('NB', 400)))   # all PW bands at 400 eV was killed for memory (5.9 GB)
     at.calc.write(gs, mode='all')
 calc = GPAW(gs, txt=None)
 nel = int(round(calc.get_number_of_electrons())); nv = nel // 2
