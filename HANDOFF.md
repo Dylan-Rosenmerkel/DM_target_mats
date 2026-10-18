@@ -60,7 +60,7 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 | v_∥ , v_z | (4.7 ± 0.3)e-4 c, 5.2e-4 c → nearly isotropic 3D inverted Dirac | BHZ fits, T3 |
 | κ_bg (r²SCAN RPA, LF, 8³, ω_c 0.3 eV) | x 19.6 (+2/−3), z 11.5 (±1.5); k-convergence still FAILS (4³→8³ +40%) | T4 |
 | DM reach, k·p only (ω < 0.3 eV) | light 1.16e-41 / 5.43e-42 / 1.69e-40 cm² (30 keV / 100 keV / 1 MeV); κ_abs 2.36e-16 | T5 |
-| DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45–1.0e-40; heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
+| DM reach, full ELF (9 q-points, s9); adopt DFT ELF only for ω ≥ 0.5 eV (central) / 1.0 eV (conservative) | heavy@1 MeV 8.3e-36 → 1.8–3.3e-39 (robust); light@1 MeV 1.7e-40 → 0.45 / 0.66 / 1.0e-40 for DFT ELF from ω_a = 0.3 / 0.5 / 1.0 eV (central 0.66e-40); heavy@300 keV 2.2e-36 → 0.19–2.2e-36 (NOT robust); unchanged ≤ 200 keV | s9 |
 
 **Key findings (2026-10-18, SOC-corrected calibration; `data/benchmarks/soc_correction.json`):**
 - QE PBE+scSOC (PseudoDojo FR, 80 Ry; `dft/benchmark/qe_soc_bench.py`) vs GPAW PBE+nscSOC at k*: Delta = +29 (InSb), +1 (InAs),
@@ -163,6 +163,9 @@ Kill only with anchored patterns, e.g. `pgrep -f "^/bin/bash /root/work/<script>
 - Notebooks 01–06 exist; 07–09 (bands, κ, reach from DFT) NOT yet written (`notebooks/make_dft_notebooks.py`).
 
 ## 5. Next steps (user-approved order, adapted)
+**Stale outputs to regenerate (after ZPR, cheap):** `srsn2as2_T5_scans.json` + fig_T5_*/fig_T1_* predate the ω-grid fix
+(rerun t5_scans.py ~30 min, then the figure scripts); s8 massive-Dirac reference grid fixed 2026-10-18 → rerun s8 (both BANDS) + s9.
+Gap-summary figure (fig_T3_gap_summary.py) lacks TB09. Concurrent latexmk runs clobber latex/main.log → agents must build in a copy.
 **USER DIRECTION 2026-10-18: after the running ZPR (and the queued TB09 RPA), get the pipeline right on REGULAR, well-measured
 semiconductors BEFORE more novel band-gap work.** Plan: Si and Ge first (then GaAs, diamond as a wide-gap check):
 (a) gap and bands vs experiment (PBE / r2SCAN / TB09, SOC-corrected), (b) eps_inf and ELF(q, w) vs measured optical/EELS data,

@@ -2,7 +2,7 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
-\subsection*{2026-10-18 -- Band ordering bracketed: TB09 (trivial) vs r$^2$SCAN (inverted) changes the reach by $\le2.6\times$ (light) above 30~keV}
+\subsection*{2026-10-18 -- Band ordering bracketed: TB09 (trivial) vs r$^2$SCAN (inverted) changes the reach by $\le2.5\times$ (light) above 30~keV}
 \begin{itemize}[nosep]
 \item TB09 bands cannot be taken off the SCF grid in GPAW (\texttt{fixed\_density} silently drops the TB09 potential). Each line point
   instead got its own SCF on a shifted $8^3$ grid. Check: the r$^2$SCAN gap at $k_x=0.05$~\AA$^{-1}$ is 109.8 vs 109.4~meV.
@@ -11,7 +11,7 @@ files are.}
   $v_z=5.0\times10^{-4}c$, $2M=25.5$~meV at $\Gamma$ (computed: 26.1~meV), no ring. (For r$^2$SCAN, $A^2<4MB$, so its energies do fix the
   inversion; T3, Sec.~\ref{sec:T3-tb09}.)
 \item Reach TB09/r$^2$SCAN: light 20~keV $1.8$ vs $9.7\times10^{-41}$, 100~keV $1.4\times10^{-41}$ vs $5.4\times10^{-42}$, 1~MeV (full ELF)
-  $5.3$ vs $4.5\times10^{-41}$~cm$^2$; heavy 1~MeV equal (DFT part is r$^2$SCAN in both). For $m_\chi\ge30$~keV the ratio is $\le2.6$
+  $5.3$ vs $4.5\times10^{-41}$~cm$^2$; heavy 1~MeV equal (DFT part is r$^2$SCAN in both). For $m_\chi\ge30$~keV the ratio is $\le2.5$
   (light) and $\le3.9$ (heavy, at 50--100~keV); below 30~keV TB09's smaller gap wins by much more ($5.5\times$ at 20~keV, light).
   Data: \texttt{data/calculations/srsn2as2\_full\_elf\_reach\{,\_tb09\}.json}. Sec.~\ref{sec:T5bracket}.
 \end{itemize}

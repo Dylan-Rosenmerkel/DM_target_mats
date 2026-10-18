@@ -71,9 +71,12 @@ gapmin = float(gd.min()); vmax = C.vE + C.vesc
 vF3 = [model.p['A_par'] / K.HBARC] * 2 + [model.p['A_z'] / K.HBARC]
 masses = np.array([3e3, 1e4, 3e4, 1e5, 3e5, 1e6, 3e6])
 res = {}
-for name, fn, eth in [('kp (BHZ, ring)', elf_kp, gapmin),
-                      ('massive Dirac, same M, v, kappa', lambda Q, W: D.dirac_elf_angle_avg(Q, W, vF3, abs(model.p['M']), k3, 2,
-                                                                                             0.1 * K.HBARC, ndir=26), 2 * abs(model.p['M']))]:
+# w-grid top: the k.p table ends at WC; the Dirac model's band response ends at the pair cutoff 2*Lambda*min(v) (q -> 0), so its
+# grid stops there (a grid running past it biases the trapezoid integral; same fix as s4/s7, 2026-10-17)
+WTOP_DIRAC = min(WC, 2 * 0.1 * K.HBARC * min(vF3))
+for name, fn, eth, wtop in [('kp (BHZ, ring)', elf_kp, gapmin, WC),
+                            ('massive Dirac, same M, v, kappa', lambda Q, W: D.dirac_elf_angle_avg(Q, W, vF3, abs(model.p['M']), k3, 2,
+                                                                                                   0.1 * K.HBARC, ndir=26), 2 * abs(model.p['M']), WTOP_DIRAC)]:
     rs = {}
     for med in ('light', 'heavy'):
         out = []
@@ -81,7 +84,7 @@ for name, fn, eth in [('kp (BHZ, ring)', elf_kp, gapmin),
             wmax = 0.5 * m * vmax ** 2
             if wmax <= eth:
                 out.append(np.inf); continue
-            wg = np.geomspace(eth * 1.0001, min(wmax, WC), 160); qg = np.geomspace(eth / vmax * 0.5, 2 * m * vmax, 200)
+            wg = np.geomspace(eth * 1.0001, min(wmax, wtop), 160); qg = np.geomspace(eth / vmax * 0.5, 2 * m * vmax, 200)
             out.append(float(R.reach_sigma(R.scatter_rate_per_sigma(fn, m, RHO, med, E_th=eth, q_grid=qg, w_grid=wg))))
         rs[med] = out
     res[name] = rs
