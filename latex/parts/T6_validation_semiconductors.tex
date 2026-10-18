@@ -16,7 +16,7 @@ $\Gamma$, X and L from the compilations in Refs.~\cite{T6Kotani2007,T6vanSchilfg
 \item \emph{Gaps are too small, as expected for semilocal DFT.} The gap rises from PBE to r$^2$SCAN to TB09. With SOC the Si gap is
   0.55 / 0.75 / 1.24~eV (PBE / r$^2$SCAN / TB09), measured 1.17~eV. For GaAs it is 0.41 / 0.93 / 1.57~eV, measured 1.52~eV. PBE
   closes the gap of Ge, InAs, GaSb and InSb (the s-like $\Gamma_6$ state drops below $\Gamma_8$). r$^2$SCAN restores the order in
-  Ge, GaAs, InAs and GaSb.
+  Ge, GaAs, InAs and GaSb, but not in InSb.
 \item \emph{The relative conduction valleys are right in r$^2$SCAN.} r$^2$SCAN puts the X and L valleys in the measured order
   for Si, GaAs, InAs and GaSb. In Ge it puts L and $\Gamma$ at the same energy; experiment has L 0.12~eV lower.
 \item \emph{Pb compounds.} GPAW's non-self-consistent SOC is unreliable for Pb: the PbTe gap at L drifts with the number of bands
@@ -150,7 +150,7 @@ vs $\Gamma$ 1.22~eV), but its valence bands are visibly narrower than DFT (X$_4$
 $\Gamma<$L$<$X as measured. The valley separations L$-\Gamma$ = 0.34~eV (r$^2$SCAN) and X$-\Gamma$ = 0.72~eV compare with 0.30 and
 0.46~eV measured. Photoemission X$_5$ ($-2.80$) and L$_3$ ($-1.30$) agree with our $-2.8$ and $-1.2$~eV.
 \emph{InAs, GaSb, InSb} (Figs.~\ref{fig:T6-InAs}--\ref{fig:T6-InSb}). PBE inverts all three: the s-like $\Gamma_6$ falls into the
-valence band. r$^2$SCAN+SOC restores the order with too small gaps: InAs 0.10~eV (expt 0.417), GaSb 0.33~eV (0.812). InSb: INSB_R2.
+valence band. r$^2$SCAN+SOC restores the order with too small gaps: InAs 0.10~eV (expt 0.417) and GaSb 0.33~eV (0.812). For InSb even r$^2$SCAN+SOC leaves a zero gap: the benchmark run gives a signed gap of $-19$~meV, i.e.\ $\Gamma_6$ just below $\Gamma_8$; the measured gap is 0.235~eV. TB09 gives 0.26~eV. The measured InSb X valley (0.63~eV) is far below all calculations (r$^2$SCAN 1.31~eV, EPM 1.95~eV); Ref.~\cite{T6Wang2013} also misses it, and this valley is poorly known experimentally.
 The L and X valleys of InAs and GaSb come out in the measured order $\Gamma<$L$<$X. Their absolute energies differ from
 experiment by 0.06 (InAs L) to 0.38~eV (GaSb L).
 \emph{PbTe, SnTe, Bi$_2$Se$_3$} (Figs.~\ref{fig:T6-PbTe}--\ref{fig:T6-Bi2Se3}). The bands have the expected shapes: L-point
@@ -186,7 +186,8 @@ InAs & $E_g(\Gamma)$ & 0 (inv.) & 0.10 & 0.59 & 0.46 & 0.417~\cite{T6Vurgaftman2
  & L / X & 0.83 / 1.44 & 1.19 / 1.72 & -- & 1.53 / 2.06 & 1.133 / 1.433~\cite{T6Vurgaftman2001}\\
 GaSb & $E_g(\Gamma)$ & 0 (inv.) & 0.33 & 0.75 & 0.75 & 0.812~\cite{T6Vurgaftman2001}\\
  & L / X & 0.18 / 0.66 & 0.50 / 0.89 & -- & 1.60 / 2.05 & 0.875 / 1.141~\cite{T6Vurgaftman2001}\\
-INSB_ROWS\midrule
+InSb & $E_g(\Gamma)$ & 0 (inv.) & 0 (inv.) & 0.26 & 0.54 & 0.235~\cite{T6Vurgaftman2001}\\
+ & L / X & 0.28 / 1.09 & 0.58 / 1.31 & -- & 1.48 / 1.95 & 0.930 / 0.630~\cite{T6Vurgaftman2001}\\\midrule
 PbTe & $E_g$(L) & 0.15$^\ast$ & 0.15$^\ast$ & 0.01$^\ast$ & -- & 0.19~\cite{T6Strehlow1973}\\
 SnTe & $E_g$ (near L) & 0.26$^\ast$ & 0.19$^\ast$ & 0.11$^\ast$ & -- & -- (0.18 to verify)\\
 Bi$_2$Se$_3$ & $E_g$ (band gap) & 0.29$^\ast$ & 0.31$^\ast$ & 0.20$^\ast$ & -- & $\approx0.35$~\cite{T6Xia2008}\\\bottomrule
