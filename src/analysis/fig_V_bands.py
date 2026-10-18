@@ -87,12 +87,20 @@ def label_x(ref, point, k_over_X=None):
     return lx[labs.index(point)]
 
 
-def decorate(ax, ref):
+NOTES = {
+    'PbTe': 'GPAW non-self-consistent SOC fails for Pb: QE scSOC PBE gap at L differs by +281 meV (soc_correction.json); '
+            'the PBE+SOC VBM falls on the K-$\\Gamma$ line instead of L.',
+    'SnTe': 'GPAW nsc-SOC vs QE scSOC: -42 meV on the L gap (soc_correction.json). Expt gap 0.18 eV not verified (not plotted).',
+    'Bi2Se3': 'GPAW nsc-SOC vs QE scSOC: -160 meV on the gap (soc_correction.json).',
+}
+
+
+def decorate(ax, ref, ywin=YWIN):
     for xv in ref['label_x']:
         ax.axvline(xv, color=fs.GRID, lw=0.8, zorder=0)
     ax.axhline(0, color=fs.MUTED, lw=0.6, ls=':', zorder=0)
     ax.set_xticks(ref['label_x']); ax.set_xticklabels([TEX.get(l, l) for l in ref['labels']])
-    ax.set_xlim(ref['label_x'][0], ref['label_x'][-1]); ax.set_ylim(*YWIN)
+    ax.set_xlim(ref['label_x'][0], ref['label_x'][-1]); ax.set_ylim(*ywin)
     ax.grid(axis='x', visible=False)
 
 
@@ -112,8 +120,10 @@ def expt_markers(ax, mat, ref):
         if not (YWIN[0] <= p['E'] <= YWIN[1]):
             continue
         xv = label_x(ref, p['point'], p.get('k_over_X'))
-        ax.errorbar(xv, p['E'], yerr=p['err'] if p['err'] else None, fmt='D', ms=5, mfc='white', mec=fs.INK, mew=1.1,
-                    ecolor=fs.INK, elinewidth=0.9, capsize=2.5, zorder=6, label='experiment' if first else None)
+        eb = ax.errorbar(xv, p['E'], yerr=p['err'] if p['err'] else None, fmt='D', ms=5, mfc='white', mec=fs.INK, mew=1.1,
+                         ecolor=fs.INK, elinewidth=0.9, capsize=2.5, zorder=6, label='experiment' if first else None)
+        for art in [eb.lines[0]] + list(eb.lines[1]) + list(eb.lines[2]):
+            art.set_clip_on(False)
         first = False
     return pts
 
@@ -164,7 +174,7 @@ def make(mat):
     if ref is None:
         print(mat, 'no band data'); return None
     has_epm = mat in FORM_FACTORS
-    fig, axs = plt.subplots(1, 2 if has_epm else 1, figsize=(7.0 if has_epm else 3.8, 3.4), sharey=True, squeeze=False)
+    fig, axs = plt.subplots(1, 2, figsize=(7.0, 3.4), sharey=has_epm, squeeze=False)
     ax = axs[0, 0]
     if socs['pbe']:
         plot_bands(ax, socs['pbe'], C_PBE, label='PBE+SOC')
@@ -177,7 +187,7 @@ def make(mat):
         ax.plot(P[:, 0], P[:, 2], '^', color=C_TB, ms=4, zorder=5)
     pts = expt_markers(ax, mat, ref)
     decorate(ax, ref); ax.set_ylabel(r'$E - E_{\rm VBM}$ (eV)')
-    ax.set_title(f'(a) {mat}: with SOC vs experiment' if has_epm else f'{mat}: with SOC vs experiment', loc='left')
+    ax.set_title(f'(a) {mat}: with SOC vs experiment', loc='left')
     epm = None
     if has_epm:
         ax2 = axs[0, 1]
@@ -190,16 +200,34 @@ def make(mat):
             ax2.plot(xm, E[:, n], color=C_EPM, lw=1.8, alpha=0.9, zorder=4, label='EPM (CB66)' if n == 0 else None)
         decorate(ax2, ref)
         ax2.set_title(f'(b) {mat}: no SOC vs empirical pseudopotential', loc='left')
+    if not has_epm:
+        # (b) zoom on the gap region, same data
+        ax2 = axs[0, 1]
+        for xc, c in (('pbe', C_PBE), ('r2scan', C_R2)):
+            if socs[xc]:
+                plot_bands(ax2, socs[xc], c)
+        if tb is not None:
+            ax2.plot(P[:, 0], P[:, 1], 'v', color=C_TB, ms=4, zorder=5); ax2.plot(P[:, 0], P[:, 2], '^', color=C_TB, ms=4, zorder=5)
+        zw = (-1.5, 1.5)
+        for p_ in pts:
+            if zw[0] <= p_['E'] <= zw[1]:
+                eb = ax2.errorbar(label_x(ref, p_['point'], p_.get('k_over_X')), p_['E'], yerr=p_['err'] if p_['err'] else None,
+                                  fmt='D', ms=5, mfc='white', mec=fs.INK, mew=1.1, ecolor=fs.INK, capsize=2.5, zorder=6)
+                for art in [eb.lines[0]] + list(eb.lines[1]) + list(eb.lines[2]):
+                    art.set_clip_on(False)
+        decorate(ax2, ref, zw)
+        ax2.set_title(f'(b) {mat}: gap region', loc='left')
     vbb = vb_bottom_note(mat, socs, epm if has_epm else None)
-    fig.tight_layout(rect=(0, 0.1 if has_epm else 0.16, 1, 1))
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
     h, l = [], []
     for a in axs[0]:
         hh, ll = a.get_legend_handles_labels(); h += hh; l += ll
-    fig.legend(h, l, loc='lower center', ncol=4 if has_epm else 2, fontsize=7, handlelength=1.8, columnspacing=1.2,
+    fig.legend(h, l, loc='lower center', ncol=4, fontsize=7, handlelength=1.8, columnspacing=1.2,
                bbox_to_anchor=(0.5, 0.0))
     srcs = sorted({SHORT.get(p['src'], p['src']) for p in pts if YWIN[0] <= p['E'] <= YWIN[1]})
     note = ('experiment: ' + '; '.join(srcs) + '. ' if srcs else 'no verified experimental band energies in window. ') \
-        + 'Energies relative to each VBM.' + ('\n' + vbb + ' (below the window)' if vbb else '')
+        + 'Energies relative to each VBM.' + ('\n' + vbb + ' (below the window)' if vbb else '') \
+        + ('\n' + NOTES[mat] if mat in NOTES else '')
     fig.text(0.5, -0.01, note, fontsize=6.5, color=fs.INK2, ha='center', va='top')
     fs.save(fig, f'V_bands_{mat}')
     s = summary_numbers(mat, socs['r2scan'], scs['r2scan'], epm)
