@@ -1,1 +1,50 @@
 STAGE t5_scans 0
+STAGE s8_r2scan 0
+STAGE s8_tb09 0
+STAGE s9_r2scan 0
+STAGE s9_tb09 0
+p=1e+16: wp bare 0.008 eV, screened 0.0020 eV, EF 0.0008 eV, kF 0.007/A; ratios 1 1 1 1
+p=1e+17: wp bare 0.026 eV, screened 0.0064 eV, EF 0.0039 eV, kF 0.014/A; ratios 0.97 0.97 0.98 1
+p=1e+18: wp bare 0.083 eV, screened 0.0202 eV, EF 0.0182 eV, kF 0.031/A; ratios 0.69 0.76 0.84 0.98
+p=1e+19: wp bare 0.263 eV, screened 0.0639 eV, EF 0.0846 eV, kF 0.067/A; ratios 0.54 0.54 0.57 0.84
+p=1e+20: wp bare 0.830 eV, screened 0.2020 eV, EF 0.3928 eV, kF 0.144/A; ratios 2.3 1.3 0.83 0.44
+p=1e+21: wp bare 2.626 eV, screened 0.6389 eV, EF 1.8232 eV, kF 0.309/A; ratios 8 3.2 1.5 0.22
+crossing density 5.08973010348854e+18
+/home/user/DM_target_mats/src/analysis/fig_T5_reach.py:55: RuntimeWarning: invalid value encountered in subtract
+  devs.append(np.array([np.interp(g0 + dg, g, L[:, j]) for j in range(L.shape[1])]) - b)
+/home/user/DM_target_mats/src/analysis/fig_T5_reach.py:57: RuntimeWarning: invalid value encountered in subtract
+  devs.append(np.log(np.array(S[k][med])) - b)
+base obs [1.16e-41 5.43e-42 1.69e-40 8.37e-36 2.36e-16]
+gap $\pm$15 meV              0.30-4.73 0.82-1.28 0.99-1.02 0.82-1.21 0.92-1.10
+ZPR $\pm$20 meV              0.21-8.88 0.77-1.41 0.99-1.03 0.76-1.30 0.92-1.20
+$\kappa_{\rm bg}\pm$20\%     0.77-1.26 0.72-1.33 0.68-1.38 0.65-1.43 0.87-1.14
+$v$ ($A$) $\pm$10\%          0.72-1.36 0.81-1.24 0.88-1.14 0.88-1.17 0.88-1.03
+combined 0.13-14.99 0.60-1.74 0.67-1.42 0.57-1.66 0.80-1.27
+combined abs range [1.55e-42 3.26e-42 1.13e-40 4.74e-36 1.88e-16] [1.74e-40 9.42e-42 2.39e-40 1.39e-35 3.00e-16]
+kappa exponents {'light 30 keV': np.float64(1.22), 'light 100 keV': np.float64(1.52), 'light 1 MeV': np.float64(1.73), 'heavy 1 MeV': np.float64(1.96), "absorption, $m_{A'}=1.5\\,E_g$": np.float64(0.66)}
+velocity exponents {'light 30 keV': np.float64(3.26), 'light 100 keV': np.float64(2.11), 'light 1 MeV': np.float64(1.26), 'heavy 1 MeV': np.float64(1.36), "absorption, $m_{A'}=1.5\\,E_g$": np.float64(0.63)}
+base gap_dir 45.6 gap_ind 41.9 k_ring 0.028 1.16e-41 5.43e-42 1.69e-40 8.37e-36 2.36e-16
+M=0.0115 gap_dir 23.0 gap_ind 23.0 k_ring 0.000 1.99e-42 4.06e-42 1.76e-40 1.13e-35 2.96e-16
+M=0.0153 gap_dir 30.6 gap_ind 30.6 k_ring 0.009 3.52e-42 4.46e-42 1.73e-40 1.01e-35 2.58e-16
+M=0.0303 gap_dir 58.6 gap_ind 50.8 k_ring 0.037 4.27e-41 6.69e-42 1.68e-40 7.02e-36 2.17e-16
+M=0.035 gap_dir 65.5 gap_ind 55.8 k_ring 0.042 1.01e-40 7.61e-42 1.68e-40 6.36e-36 2.17e-16
+M=0.045 gap_dir 78.0 gap_ind 65.7 k_ring 0.050 7.56e-40 9.96e-42 1.68e-40 5.28e-36 1.96e-16
+s8 NK obs: {50: '1.157e-41 5.426e-42 1.686e-40 8.265e-36 nan', 80: '1.157e-41 5.426e-42 1.686e-40 8.264e-36 2.299e-16', 110: '1.157e-41 5.425e-42 1.686e-40 8.264e-36 2.292e-16'}
+NK=35 vs base %: [  0.02   0.03   0.03  -0.04 -11.77]
+ndir=10 [0.1  0.15 0.27 3.67 0.  ]
+sigma=2meV [-0.95 -0.23 -0.1   0.    0.46]
+kcut=0.15 [-0.05  0.    0.7   2.41 -1.77]
+kcut=0.25 [-0.02  0.   -0.    0.    1.73]
+E_th=indirect [-11.15  -1.77  -0.56  -0.13   0.  ]
+Im eps B=D=0 vs Dirac q=0.0026,th=0.131 max rel dev (70-280 meV) 0.068 integral ratio 1.0003
+Im eps B=D=0 vs Dirac q=0.0026,th=1.440 max rel dev (70-280 meV) 0.062 integral ratio 1.0002
+Im eps B=D=0 vs Dirac q=0.0107,th=0.131 max rel dev (70-280 meV) 0.069 integral ratio 1.0001
+Im eps B=D=0 vs Dirac q=0.0107,th=1.440 max rel dev (70-280 meV) 0.048 integral ratio 1.0002
+Im eps B=D=0 vs Dirac q=0.0276,th=0.131 max rel dev (70-280 meV) 0.039 integral ratio 1.0002
+Im eps B=D=0 vs Dirac q=0.0276,th=1.440 max rel dev (70-280 meV) 0.027 integral ratio 1.0000
+/home/user/DM_target_mats/src/analysis/fig_T5_validation.py:87: RuntimeWarning: invalid value encountered in divide
+  print('reach ratio BD0/DiracKK light', np.round(bd / dk, 3), 'heavy', np.round(bdh / dkh, 3),
+reach ratio BD0/DiracKK light [  nan   nan 0.932 0.993 1.007 1.015 1.017] heavy [  nan   nan 0.945 0.997 1.05  1.071 1.074] abs 1.015
+/home/user/DM_target_mats/src/analysis/fig_T5_validation.py:89: RuntimeWarning: invalid value encountered in divide
+  print('reach ratio BD0/Dirac analytic light', np.round(bd / da, 3), 'heavy', np.round(bdh / dah, 3))
+reach ratio BD0/Dirac analytic light [  nan   nan 0.748 0.767 0.699 0.675 0.67 ] heavy [  nan   nan 0.752 0.73  0.618 0.595 0.592]

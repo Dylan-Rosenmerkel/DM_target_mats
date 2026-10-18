@@ -46,3 +46,16 @@ resumed forces from fc_disp2.txt
   niggli_reduce(atoms)
 
   warnings.warn(
+/home/user/DM_target_mats/dft/SrSn2As2/zpr_run.py:83: DeprecationWarning: get_mesh_dict() is deprecated. Use the mesh property to access the Mesh result object; its qpoints, weights, frequencies, eigenvectors, and group_velocities attributes replace the dict keys.
+  fr = ph.get_mesh_dict()['frequencies']
+/home/user/DM_target_mats/dft/SrSn2As2/zpr_run.py:83: DeprecationWarning: get_mesh_dict() is deprecated. Use the mesh property to access the Mesh result object; its qpoints, weights, frequencies, eigenvectors, and group_velocities attributes replace the dict keys.
+  fr = ph.get_mesh_dict()['frequencies']
+/home/user/DM_target_mats/dft/SrSn2As2/zpr_run.py:83: DeprecationWarning: get_mesh_dict() is deprecated. Use the mesh property to access the Mesh result object; its qpoints, weights, frequencies, eigenvectors, and group_velocities attributes replace the dict keys.
+  fr = ph.get_mesh_dict()['frequencies']
+phonons on 8^3 mesh: min -8.492 max 10.757 THz
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
