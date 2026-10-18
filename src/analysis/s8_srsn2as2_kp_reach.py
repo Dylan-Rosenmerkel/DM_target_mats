@@ -24,8 +24,24 @@ def line(r, pre):
     return np.r_[-t[::-1], t[1:]], np.r_[v[::-1], v[1:]], np.r_[c[::-1], c[1:]]
 
 
-r = json.load(open(os.path.join(RUNS, 'gpaw', 'gpaw_r2scan_expt_soc.json')))
-fx = fit_bhz(*line(r, 'kx='), kfit=0.08); fz = fit_bhz(*line(r, 'kz='), kfit=0.08)
+BANDS = os.environ.get('BANDS', 'r2scan')       # 'tb09': shifted-grid TB09+SOC points (dft/SrSn2As2/tb09_lines.py)
+SFX = '' if BANDS == 'r2scan' else '_' + BANDS
+
+
+def tb09_line(r, ax):
+    pts = sorted((float(k[6:]), v) for k, v in r.items() if k.startswith(f'tb09:{ax}'))
+    t = np.array([0.0] + [p[0] for p in pts]); v = np.array([r['tb09:G']['Ev']] + [p[1]['Ev'] for p in pts])
+    c = np.array([r['tb09:G']['Ec']] + [p[1]['Ec'] for p in pts])
+    return np.r_[-t[::-1], t[1:]], np.r_[v[::-1], v[1:]], np.r_[c[::-1], c[1:]]
+
+
+if BANDS == 'tb09':
+    r = json.load(open(os.path.join(RUNS, 'tb09', 'tb09_lines.json')))
+    fx = fit_bhz(*tb09_line(r, 'x'), kfit=0.08); fz = fit_bhz(*tb09_line(r, 'z'), kfit=0.08)
+else:
+    r = json.load(open(os.path.join(RUNS, 'gpaw', 'gpaw_r2scan_expt_soc.json')))
+    fx = fit_bhz(*line(r, 'kx='), kfit=0.08); fz = fit_bhz(*line(r, 'kz='), kfit=0.08)
+print('fits x/z:', {k: round(v, 4) for k, v in fx.items() if isinstance(v, float)}, {k: round(v, 4) for k, v in fz.items() if isinstance(v, float)}, flush=True)
 model = K.BHZ3D(C0=0.0, M=0.5 * (fx['M'] + fz['M']), A_par=abs(fx['A_eVA']), A_z=abs(fz['A_eVA']),
                 B_par=fx['B'], B_z=fz['B'], D_par=fx['D'], D_z=fz['D'])
 kap = json.load(open(os.path.join(RUNS, 'kappa', 'kappa_r2scan_expt_k8.json')))
@@ -67,7 +83,7 @@ for name, fn, eth in [('kp (BHZ, ring)', elf_kp, gapmin),
 kp_abs = R.reach_kappa(R.absorption_rate_per_kappa2(abs_elf, RHO))
 di_abs = R.reach_kappa(R.absorption_rate_per_kappa2(D.dirac_absorption_elf(absm, vF3, abs(model.p['M']), k3, 2, 0.1 * K.HBARC), RHO))
 print('absorption kappa at 1.5x gap: kp %.1e  Dirac %.1e' % (np.interp(1.5 * gapmin, absm, kp_abs), np.interp(1.5 * gapmin, absm, di_abs)))
-json.dump(dict(params=model.p, fit_rms_meV=[1e3 * fx['rms'], 1e3 * fz['rms']], kappa3=k3, gap_min=gapmin, masses=masses.tolist(),
+json.dump(dict(bands=BANDS, fit_x=fx, fit_z=fz, params=model.p, fit_rms_meV=[1e3 * fx['rms'], 1e3 * fz['rms']], kappa3=k3, gap_min=gapmin, masses=masses.tolist(),
                res=res, absm=absm.tolist(), kappa_abs_kp=[float(x) for x in kp_abs], kappa_abs_dirac=[float(x) for x in di_abs],
                qmags=qmags.tolist(), w=w.tolist(), elf_table=tab.tolist()),
-          open(os.path.join(OUT, 'srsn2as2_kp_reach.json'), 'w'))
+          open(os.path.join(OUT, f'srsn2as2_kp_reach{SFX}.json'), 'w'))
