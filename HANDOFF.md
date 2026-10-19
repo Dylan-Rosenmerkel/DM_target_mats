@@ -10,6 +10,10 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 **ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
 (run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
+**JOB ORDER 2026-10-19 01:15 (user): (1) r2SCAN code cross-check ~/work/run_r2check2.sh (QE libxc build ~/opt/qe_xc: SrSn2As2
+expt 11 k, Si, GaAs) -> (2) HSE06 PRIORITY ~/work/run_hse_priority.sh on 4 cores: SrSn2As2 smoke (k2,nq1) -> Si HSE nq=4 -> SrSn2As2
+HSE06+SOC k6 nq2 (dft/SrSn2As2/hse_srsn2as2.py; ordering from As-p at Gamma) -> touches ~/work/HSE_PRIORITY_DONE -> (3) GW/HSE/ZPR
+chain and 1-core queue (both wait for that flag). NOTE: plain ~/opt/qe has NO libxc (r2SCAN fails); use ~/opt/qe_xc for meta-GGAs.**
 **CORRECTION 2026-10-19 00:50 (relaxed-z GPAW path done): GPAW vs QE r2SCAN DISAGREE by ~200 meV at L (no SOC, same relaxed
 structure): GPAW SCF CB(L) 65 meV, VB(L) -1.45 eV (band-step values agree, so not an FD artefact); QE ~260 meV / ~-1.3 eV, matching
 JHU. Relaxed vs expt z moves GPAW CB(L) by only 5 meV, so the earlier "JHU used relaxed z" claim (below) was WRONG (it compared QE
