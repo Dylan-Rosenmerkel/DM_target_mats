@@ -3,6 +3,8 @@
 Ours: (1) direct GPAW r2SCAN scalar-relativistic bands along the full SEEK path at the experimental structure
 (dft/SrSn2As2/runs/bands/path_r2scan_expt.json, from path_bands.py; shown when available); (2) QE scalar-relativistic r2SCAN at
 11 key k (relaxed z; runs/r2scan/bands_r2scan.out). Each data set is aligned at its own VBM (JHU: stated VBM = E_F + 0.064 eV).
+NOTE (2026-10-19): QE 7.3.1 r2SCAN is deficient with NLCC pseudopotentials (no core tau; fixed in QE 7.6), see T3 Sec.
+'r2SCAN code cross-check' (sec:T3-r2check). GPAW r2SCAN passes the Si/GaAs check; the QE markers are kept for the record only.
 Remaining known differences: JHU's structure (not provided; differs along c), their k sampling, digitization (~4-9 meV).
 Output: latex/figures/T3_compare_jhu_nosoc.{pdf,png}
 """
@@ -46,7 +48,7 @@ for ax, xl, yl in ((axs[0], (x[0], x[-1]), (-2000, 2000)), (axs[1], (xG - 0.15, 
             xs = [0.0, xG, x[-1]]
         for xx in xs:
             ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 'D', ms=3.4, color=fs.SERIES[0], mfc='white',
-                    label='this work r$^2$SCAN, no SOC (QE, relaxed $z$, key k)' if l_ == 'L' else None)
+                    label='QE 7.3.1 r$^2$SCAN, no SOC (deficient, see Sec. 13.8; relaxed $z$, key k)' if l_ == 'L' else None)
     p, l = tick_labels(ticks); ax.set_xticks(p); ax.set_xticklabels(l)
     for pp in p:
         ax.axvline(pp, color=fs.GRID, lw=0.8, zorder=0)
