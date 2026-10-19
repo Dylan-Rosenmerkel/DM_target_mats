@@ -8,3 +8,7 @@ START 23:12  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pb
 END 143 23:15  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani
 START 23:15  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan relaxed
 START 23:17 PRIORITY 4-core r2scan relaxed
+END 0 00:42 PRIORITY 4-core r2scan relaxed
+START 00:42  cd /home/user/DM_target_mats && bash scripts/sync_results.sh && cd src/analysis && python3 fig_T3_jhu_nosoc.py
+END 0 00:42  cd /home/user/DM_target_mats && bash scripts/sync_results.sh && cd src/analysis && python3 fig_T3_jhu_nosoc.py
+START 00:42  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt
