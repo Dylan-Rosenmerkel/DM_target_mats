@@ -10,6 +10,7 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 **ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
 (run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
+**NEXT FOCUS (user, 2026-10-19): after HSE06+SOC finishes, concentrate on the dielectric function: plan section D (D1-D6) in docs/plan_improvements.md.**
 **HSE06 STATUS (2026-10-19 02:10): QE HSE06+SOC for SrSn2As2 is out of memory even at k2/nq1 (EXX buffers ~ nbnd x nk+q x 64^3 grid,
 x4 with -nk 4; production k6/nq2 would need tens-hundreds of GB). Switched to GPAW self-consistent HSE06 (scalar) + nscSOC (same SOC
 approach as r2SCAN), using setups with exact-exchange integrals ~/opt/gpaw-setups-exx (Sr/Sn/As regenerated with -x; same valence).

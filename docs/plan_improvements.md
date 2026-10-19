@@ -36,3 +36,14 @@ HANDOFF. Review agent pass on numbers before each push of LaTeX.
 
 ## Open requests to the user / JHU
 - JHU's exact structure (lattice + internal z) and settings for their r2SCAN plot (needed for B1).
+
+## D. NEXT FOCUS after HSE06+SOC (user, 2026-10-19): the dielectric function / loss function
+
+| # | Item | Why | Status |
+|---|------|-----|--------|
+| D1 | Clean Si (and Ge) loss-function reruns with the TB09 sanity check; broadening eta -> 0 extrapolation; fix or replace the tetrahedron path (GPAW refused the scissor) | near-threshold rates were 1.3-7x off DarkELF and driven by Lorentzian tails | queued |
+| D2 | eps_inf / optical eps(omega) of Si, Ge, GaAs vs experiment (ellipsometry, refractive index), with and without local fields | absolute screening check, independent of DarkELF | todo |
+| D3 | SrSn2As2 background kappa: k-convergence (12^3), tetrahedron on an IBZ-vertex grid, functional dependence (r2SCAN vs TB09 vs HSE) | kappa enters the reach as kappa^1.2-1.7 | todo |
+| D4 | SrSn2As2 full DFT ELF with the near-gap rule from D1 (B6), denser k near Gamma, SOC effect (BSE+ test extended), anisotropy (directional ELF) | the >=1 MeV reach may be optimistic | todo |
+| D5 | Joining k.p and DFT ELF: check continuity at omega_c, sum rules (f-sum, Kramers-Kronig) on the combined function | removes the omega_c dependence of the heavy-mediator reach | todo |
+| D6 | Free carriers in the dielectric function (Mermin/Lindhard with DFT bands) for realistic hole densities | defects make real crystals metallic | partly done (T5) |
