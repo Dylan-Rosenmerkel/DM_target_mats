@@ -22,3 +22,4 @@ latex/parts/*.toc
 latex/parts/*.fls
 latex/parts/*.fdb_latexmk
 latex/parts/*.pdf
+dist/
