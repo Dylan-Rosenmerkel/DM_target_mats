@@ -10,6 +10,12 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 **ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
 (run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
+**CORRECTION 2026-10-19 00:50 (relaxed-z GPAW path done): GPAW vs QE r2SCAN DISAGREE by ~200 meV at L (no SOC, same relaxed
+structure): GPAW SCF CB(L) 65 meV, VB(L) -1.45 eV (band-step values agree, so not an FD artefact); QE ~260 meV / ~-1.3 eV, matching
+JHU. Relaxed vs expt z moves GPAW CB(L) by only 5 meV, so the earlier "JHU used relaxed z" claim (below) was WRONG (it compared QE
+relaxed with GPAW expt). PBE agrees between the codes to 1-9 meV, so this is r2SCAN-specific (suspect: GPAW meta-GGA with PBE-generated
+PAW setups). Consequence: all GPAW r2SCAN numbers (SrSn2As2 best estimate 39 meV, calibration r2SCAN column) carry this code
+uncertainty until resolved. Next: QE r2SCAN at the expt structure on the same k (and Si/GaAs QE-vs-GPAW r2SCAN gaps) to quantify.**
 **JHU no-SOC comparison (2026-10-18 23:10, fig T3_compare_jhu_nosoc):** full-path r2SCAN no-SOC at the EXPT structure matches JHU's
 valence bands along the whole path, but the L/F conduction bands lie ~190 meV below JHU; our QE relaxed-z points sit on JHU ->
 JHU most likely used relaxed internal z. Queued: path_bands.py r2scan relaxed (next after pbe inzani); fig script plots it dashed
