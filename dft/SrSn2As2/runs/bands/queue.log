@@ -14,3 +14,4 @@ END 0 00:42  cd /home/user/DM_target_mats && bash scripts/sync_results.sh && cd 
 START 00:42  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt
 RELAXED FIG COMMITTED Mon Oct 19 00:43:41 UTC 2026
 START 01:02  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 01:57  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si

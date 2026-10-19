@@ -45,3 +45,7 @@ Traceback (most recent call last):
 AssertionError: A rigid energy shift cannot be applied to the conduction bands if there is no band gap
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
+mv: cannot stat 'elfrep_Si_k8.npz': No such file or directory
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Si: TB09 grid gap 1.254 eV -> scissor -0.144 eV to 1.11 eV
