@@ -10,6 +10,10 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 **ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
 (run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
+**HSE06 STATUS (2026-10-19 02:10): QE HSE06+SOC for SrSn2As2 is out of memory even at k2/nq1 (EXX buffers ~ nbnd x nk+q x 64^3 grid,
+x4 with -nk 4; production k6/nq2 would need tens-hundreds of GB). Switched to GPAW self-consistent HSE06 (scalar) + nscSOC (same SOC
+approach as r2SCAN), using setups with exact-exchange integrals ~/opt/gpaw-setups-exx (Sr/Sn/As regenerated with -x; same valence).
+Smoke (k2, 400 eV) running at 1.5 GB in ~/work/hse_gpaw_smoke. All other jobs PAUSED (~/work/pause_all.sh); HSE_PRIORITY_DONE removed.**
 **r2SCAN CODE DIAGNOSIS RESOLVED (2026-10-19 01:50; data/benchmarks/r2check/, docs/theory/r2scan_code_check_notes.md):
 QE 7.3.1 r2SCAN is WRONG with our NLCC pseudopotentials (no core tau; fixed only in QE 7.6): Si 577 meV (= PBE 570), GaAs 195 meV
 (< PBE 523), vs published VASP r2SCAN 787 / 957 meV (Kothakonda 2023). GPAW r2SCAN: Si 764, GaAs 1045 meV, insensitive to As 3d
