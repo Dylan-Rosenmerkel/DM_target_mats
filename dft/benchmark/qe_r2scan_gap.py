@@ -13,7 +13,8 @@ from qe_soc_bench import PSEUDO, zval
 from qe_hybrid_gap import eigs, PSEUDO_DIR
 import subprocess
 
-QE = os.path.expanduser('~/opt/qe/bin'); NP = int(os.environ.get('NP', 4))
+QE = os.path.expanduser(os.environ.get('QE_BIN', '~/opt/qe_xc/bin'))   # r2SCAN needs the libxc build (~/opt/qe: 'libxc needed')
+NP = int(os.environ.get('NP', 4))
 
 
 def inp(at, calc, xc, kblock, nbnd, prefix):
