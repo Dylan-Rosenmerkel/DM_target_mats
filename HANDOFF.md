@@ -13,7 +13,7 @@ then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-
 **r2SCAN CODE DIAGNOSIS RESOLVED (2026-10-19 01:50; data/benchmarks/r2check/, docs/theory/r2scan_code_check_notes.md):
 QE 7.3.1 r2SCAN is WRONG with our NLCC pseudopotentials (no core tau; fixed only in QE 7.6): Si 577 meV (= PBE 570), GaAs 195 meV
 (< PBE 523), vs published VASP r2SCAN 787 / 957 meV (Kothakonda 2023). GPAW r2SCAN: Si 764, GaAs 1045 meV, insensitive to As 3d
-(As-3d setup: GaAs 1048; SrSn2As2 CB(L) 59 vs 65 meV, CB(Gamma) 36 vs 30 meV). PBE agrees across codes to <=4 meV.
+(As-3d setup: GaAs 1048; SrSn2As2 CB(L) 59 vs 65 meV, CB(Gamma) 36 vs 30 meV). PBE agrees across codes to <=4 meV for Si/GaAs gaps and <=11 meV at SrSn2As2 L.
 => GPAW r2SCAN results stand; ALL QE r2SCAN numbers (runs/r2scan, delta_functional.py, QE diamonds on T3 JHU/Gibson plots,
 "r2SCAN pushes pocket up 0.28 eV") are unreliable; JHU's agreement with QE suggests JHU used QE (ask JHU for code/version + structure).
 HSE06 released (DIAG_DONE): smoke -> Si nq4 -> SrSn2As2 HSE06+SOC k6 nq2 (QE HSE uses native GGA+EXX, not the broken meta-GGA path).**
@@ -21,13 +21,13 @@ HSE06 released (DIAG_DONE): smoke -> Si nq4 -> SrSn2As2 HSE06+SOC k6 nq2 (QE HSE
 expt 11 k, Si, GaAs) -> (2) HSE06 PRIORITY ~/work/run_hse_priority.sh on 4 cores: SrSn2As2 smoke (k2,nq1) -> Si HSE nq=4 -> SrSn2As2
 HSE06+SOC k6 nq2 (dft/SrSn2As2/hse_srsn2as2.py; ordering from As-p at Gamma) -> touches ~/work/HSE_PRIORITY_DONE -> (3) GW/HSE/ZPR
 chain and 1-core queue (both wait for that flag). NOTE: plain ~/opt/qe has NO libxc (r2SCAN fails); use ~/opt/qe_xc for meta-GGAs.**
-**CORRECTION 2026-10-19 00:50 (relaxed-z GPAW path done): GPAW vs QE r2SCAN DISAGREE by ~200 meV at L (no SOC, same relaxed
+**CORRECTION 2026-10-19 00:50 (relaxed-z GPAW path done): GPAW vs QE r2SCAN DISAGREE at L (rel. VB(Gamma): CB +237 meV, VB +193 meV; QE minus GPAW) (no SOC, same relaxed
 structure): GPAW SCF CB(L) 65 meV, VB(L) -1.45 eV (band-step values agree, so not an FD artefact); QE ~260 meV / ~-1.3 eV, matching
 JHU. Relaxed vs expt z moves GPAW CB(L) by only 5 meV, so the earlier "JHU used relaxed z" claim (below) was WRONG (it compared QE
 relaxed with GPAW expt). PBE agrees between the codes to 1-9 meV, so this is r2SCAN-specific (suspect: GPAW meta-GGA with PBE-generated
 PAW setups). Consequence: all GPAW r2SCAN numbers (SrSn2As2 best estimate 39 meV, calibration r2SCAN column) carry this code
 uncertainty until resolved. Next: QE r2SCAN at the expt structure on the same k (and Si/GaAs QE-vs-GPAW r2SCAN gaps) to quantify.**
-**JHU no-SOC comparison (2026-10-18 23:10, fig T3_compare_jhu_nosoc):** full-path r2SCAN no-SOC at the EXPT structure matches JHU's
+**[WITHDRAWN 2026-10-19: the 'JHU used relaxed z' reading below compared QE relaxed with GPAW expt; see the r2SCAN diagnosis above.]** **JHU no-SOC comparison (2026-10-18 23:10, fig T3_compare_jhu_nosoc):** full-path r2SCAN no-SOC at the EXPT structure matches JHU's
 valence bands along the whole path, but the L/F conduction bands lie ~190 meV below JHU; our QE relaxed-z points sit on JHU ->
 JHU most likely used relaxed internal z. Queued: path_bands.py r2scan relaxed (next after pbe inzani); fig script plots it dashed
 automatically. r2SCAN+SOC expt path gap 39.3 meV (SEEK) / 39.5 (GIBSON), consistent with 38.9 meV best estimate.
