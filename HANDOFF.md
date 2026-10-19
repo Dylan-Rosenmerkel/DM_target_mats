@@ -12,6 +12,11 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
 SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**HSE06 k4 RUNNING since 02:44 (2026-10-19) under ~/work/hse_watchdog.sh (old run_hse_gpaw.sh controller retired): logs procs/mem/SCF
+iter every 5 min to ~/work/hse_watchdog.log, restarts the run up to 2x if it dies without ~/work/hse_gpaw/hse_gpaw_k4.json, and on
+success touches HSE_PRIORITY_DONE + relaunches run_gw_after_zpr.sh and queue_runner.sh. AFTER A CONTAINER RESTART: `nohup
+~/work/hse_watchdog.sh >/dev/null 2>&1 &` (it restarts the HSE run itself; if hse_gpaw_k4.gpw exists only the SOC step reruns; delete
+a truncated gpw first) and `nohup ~/work/periodic_sync.sh >/dev/null 2>&1 &`. Do not start the GW chain/queue by hand before it finishes.**
 **NEXT FOCUS (user, 2026-10-19): after HSE06+SOC finishes, concentrate on the dielectric function: plan section D (D1-D6) in docs/plan_improvements.md.**
 **HSE06 STATUS (2026-10-19 02:10): QE HSE06+SOC for SrSn2As2 is out of memory even at k2/nq1 (EXX buffers ~ nbnd x nk+q x 64^3 grid,
 x4 with -nk 4; production k6/nq2 would need tens-hundreds of GB). Switched to GPAW self-consistent HSE06 (scalar) + nscSOC (same SOC
