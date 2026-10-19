@@ -47,3 +47,20 @@ HANDOFF. Review agent pass on numbers before each push of LaTeX.
 | D4 | SrSn2As2 full DFT ELF with the near-gap rule from D1 (B6), denser k near Gamma, SOC effect (BSE+ test extended), anisotropy (directional ELF) | the >=1 MeV reach may be optimistic | todo |
 | D5 | Joining k.p and DFT ELF: check continuity at omega_c, sum rules (f-sum, Kramers-Kronig) on the combined function | removes the omega_c dependence of the heavy-mediator reach | todo |
 | D6 | Free carriers in the dielectric function (Mermin/Lindhard with DFT bands) for realistic hole densities | defects make real crystals metallic | partly done (T5) |
+
+## E. TB09 VALIDATION ON KNOWN SEMICONDUCTORS (user, 2026-10-19): runs AFTER HSE06+SOC, BEFORE plan D (dielectric)
+
+Question: does TB09 (= mBJ) give accurate gaps for ALL validation materials, so it can replace the scissor for DM rates?
+Starting point (GPAW TB09 grid gaps, SOC-corrected, vs expt): Si +66 meV (+6%), Ge -13 (-2%), GaAs +53 (+3%), GaSb -25 (-3%),
+InSb +57 (+24%), InAs +171 (+41%), PbTe +102 (+53%), SnTe -112 (-62%), Bi2Se3 -261 (-87%).
+-> good for sp3 semiconductors with gaps >~0.7 eV; poor for narrow-gap III-V and the Pb/Sn/Bi chalcogenides (topological/near-inverted).
+
+| # | Item | Why | Cost | Status |
+|---|------|-----|------|--------|
+| E1 | Cross-code check: our TB09 gaps vs published WIEN2k mBJ (Tran-Blaha 2009; Koller 2011/2012; Kim 2010 for III-V with SOC; mBJ for Bi2Se3/PbTe/SnTe), incl. published c values | separates code/PAW-setup error from functional error (as done for r2SCAN) | literature, no CPU | running (agent) |
+| E2 | Self-consistent c per material (from GPAW logs) vs published c; gap vs c scan (c = c_sc +-0.05) for InAs, InSb, PbTe, SnTe, Bi2Se3 | the InAs/InSb overestimate and chalcogenide failures may be c-driven | 1 core, minutes per point | todo |
+| E3 | k-grid / CBM-location convergence of the TB09 gaps (Si Delta-min at 0.85 X is off the grid; denser + shifted grids) | grid gaps are upper bounds for off-grid band edges | small | todo |
+| E4 | TB09 band paths for all 9 materials: (a) cheap diagnostic: in-memory fixed_density keeping the SCF tau/c; verify on grid points; (b) else shifted-grid SCFs through path points. Add TB09 curves to the V_bands plots vs published bands; valley order (Ge L/Gamma/X), VB widths, effective masses | TB09 is known to distort VB widths and masses; masses enter the DM rate | 1-4 cores, ~h | todo |
+| E5 | SOC treatment under TB09 for Pb/Sn/Bi compounds: our nscSOC + QE correction vs published mBJ+SOC; self-consistent SOC test for SnTe/Bi2Se3 | decide whether the chalcogenide failures are SOC-treatment or functional | small-medium | todo |
+| E6 | Setups (Ga/In 3d, Pb/Bi 5d semicore) and lattice-constant (T) sensitivity of TB09 gaps | TB09 is more sensitive to volume than PBE | small | todo |
+| E7 | Summary: MAE/MARE per class (PBE / r2SCAN / TB09 / HSE / GW), verdict when TB09 can replace the scissor; update T6 assessment + logbook; consequences for the SrSn2As2 TB09-trivial verdict (Sn/As s-p gap, closest analogues InSb/InAs) | | analysis | todo |
