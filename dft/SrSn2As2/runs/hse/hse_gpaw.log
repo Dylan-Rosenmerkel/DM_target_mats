@@ -24,3 +24,4 @@ START k4 02:44
   niggli_reduce(atoms)
 
   warnings.warn(
+CONTAINER RESTART ~04:52 killed k4 at iter 2; relaunched 05:54 with checkpointing
