@@ -10,6 +10,13 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 **ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
 (run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
+**r2SCAN CODE DIAGNOSIS RESOLVED (2026-10-19 01:50; data/benchmarks/r2check/, docs/theory/r2scan_code_check_notes.md):
+QE 7.3.1 r2SCAN is WRONG with our NLCC pseudopotentials (no core tau; fixed only in QE 7.6): Si 577 meV (= PBE 570), GaAs 195 meV
+(< PBE 523), vs published VASP r2SCAN 787 / 957 meV (Kothakonda 2023). GPAW r2SCAN: Si 764, GaAs 1045 meV, insensitive to As 3d
+(As-3d setup: GaAs 1048; SrSn2As2 CB(L) 59 vs 65 meV, CB(Gamma) 36 vs 30 meV). PBE agrees across codes to <=4 meV.
+=> GPAW r2SCAN results stand; ALL QE r2SCAN numbers (runs/r2scan, delta_functional.py, QE diamonds on T3 JHU/Gibson plots,
+"r2SCAN pushes pocket up 0.28 eV") are unreliable; JHU's agreement with QE suggests JHU used QE (ask JHU for code/version + structure).
+HSE06 released (DIAG_DONE): smoke -> Si nq4 -> SrSn2As2 HSE06+SOC k6 nq2 (QE HSE uses native GGA+EXX, not the broken meta-GGA path).**
 **JOB ORDER 2026-10-19 01:15 (user): (1) r2SCAN code cross-check ~/work/run_r2check2.sh (QE libxc build ~/opt/qe_xc: SrSn2As2
 expt 11 k, Si, GaAs) -> (2) HSE06 PRIORITY ~/work/run_hse_priority.sh on 4 cores: SrSn2As2 smoke (k2,nq1) -> Si HSE nq=4 -> SrSn2As2
 HSE06+SOC k6 nq2 (dft/SrSn2As2/hse_srsn2as2.py; ordering from As-p at Gamma) -> touches ~/work/HSE_PRIORITY_DONE -> (3) GW/HSE/ZPR
