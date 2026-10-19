@@ -6,6 +6,7 @@ then non-self-consistent SOC on the SCF grid (same treatment validated for r2SCA
 calculator, fall back to the standard route: PBE ground state on the same grid, SOC applied with the HSE06 scalar eigenvalues
 (soc_eigenstates(..., eigenvalues=...)). Ordering from the As-p / Sn-s weights of the band edges at Gamma (same rule as tb09_soc.py).
 Usage: mpiexec -n 4 gpaw python hse_gpaw.py [K] [ECUT]       -> hse_gpaw_k{K}.json (cwd)
+Resumable: the SCF writes hse_gpaw_k{K}_ckpt.gpw every 2 iterations and restarts from it; the converged hse_gpaw_k{K}.gpw skips the SCF.
 """
 import os, sys, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,11 +30,26 @@ def log(*a):
         print(*a, flush=True)
 
 
-if not os.path.exists(gpw):
-    at.calc = GPAW(mode=PW(ECUT), xc='HSE06', kpts={'size': (K, K, K), 'gamma': True}, occupations=FermiDirac(0.05),
-                   convergence={'density': 1e-6, 'eigenstates': 1e-8}, txt=f'hse_gpaw_k{K}.txt')
+ckpt = f'hse_gpaw_k{K}_ckpt.gpw'
+if not os.path.exists(gpw):                                 # resumable SCF: checkpoint (wavefunctions) every NCK iterations
+    NCK = 2
+    if os.path.exists(ckpt):
+        c_ = GPAW(ckpt, txt=f'hse_gpaw_k{K}_resume{int(os.path.getmtime(ckpt))}.txt'); at = c_.atoms; at.calc = c_
+        log('resuming SCF from', ckpt)
+    else:
+        at.calc = GPAW(mode=PW(ECUT), xc='HSE06', kpts={'size': (K, K, K), 'gamma': True}, occupations=FermiDirac(0.05),
+                       convergence={'density': 1e-6, 'eigenstates': 1e-8}, txt=f'hse_gpaw_k{K}.txt')
+    for ctx in at.calc.iconverge(at):
+        if ctx.niter % NCK == 0:                            # write to a temp file, then rename (a kill mid-write keeps the old one)
+            at.calc.write(ckpt + '.tmp', mode='all'); world.barrier()
+            if world.rank == 0:
+                os.replace(ckpt + '.tmp', ckpt)
+            world.barrier()
     at.get_potential_energy()
-    at.calc.write(gpw, mode='all')
+    at.calc.write(gpw + '.tmp', mode='all'); world.barrier()
+    if world.rank == 0:
+        os.replace(gpw + '.tmp', gpw)
+    world.barrier()
 calc = GPAW(gpw, txt=None)
 nel = int(round(calc.get_number_of_electrons())); nv = nel // 2
 ibz = calc.get_ibz_k_points(); ig = int(np.argmin(np.linalg.norm(ibz, axis=1)))

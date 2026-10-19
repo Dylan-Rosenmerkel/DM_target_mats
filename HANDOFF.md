@@ -12,6 +12,10 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
 SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**CONTAINER RECLAIMED ~04:52 (2026-10-19), ~2 min after my last background task ended: the container appears to be reclaimed when the
+session has no active task. KEEP A BACKGROUND MONITOR TASK ALWAYS RUNNING (re-arm it on each notification) during long runs.
+hse_gpaw.py is now RESUMABLE (checkpoint hse_gpaw_k4_ckpt.gpw every 2 SCF iterations, atomic rename; tested kill+resume on 4 ranks).
+k4 relaunched 05:54 from scratch (~56 min/iteration, ~20 iterations -> SCF ~01:00 on 10-20, + SOC). Watchdog now allows 6 restarts.**
 **HSE06 k4 RUNNING since 02:44 (2026-10-19) under ~/work/hse_watchdog.sh (old run_hse_gpaw.sh controller retired): logs procs/mem/SCF
 iter every 5 min to ~/work/hse_watchdog.log, restarts the run up to 2x if it dies without ~/work/hse_gpaw/hse_gpaw_k4.json, and on
 success touches HSE_PRIORITY_DONE + relaunches run_gw_after_zpr.sh and queue_runner.sh. AFTER A CONTAINER RESTART: `nohup
