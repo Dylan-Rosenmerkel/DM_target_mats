@@ -71,7 +71,7 @@ NonLinearFrequencyDescriptor(from 0.000 to 207.408 eV, 866 points)
   memory estimate for chi0: local=656.94 MB, global=1969.67 MB
 Removing empty qpoint cache files...
 
-Mon Oct 19 00:42:44 2026
+Mon Oct 19 01:02:28 2026
 Calculating chi0 body with:
     Ground state adapter containing:
     Number of spins: 1
@@ -94,7 +94,7 @@ Calculating chi0 body with:
 
     Memory estimate of potentially large arrays:
         chi0_wGG: 295.47193400065106 M / cpu
-        Memory usage before allocation: 256.44921875 M / cpu
+        Memory usage before allocation: 256.41015625 M / cpu
 Integrating chi0 body.
 
 Symmetries of q_c:
@@ -137,7 +137,7 @@ In total 48 allowed symmetries.
 29 groups of equivalent kpoints. 94.3359375% reduction.
 
 Integral kind: spectral function
-2.4424471855163574s |----------------------------------------| Time: 1.590s
+1.4792661666870117s |----------------------------------------| Time: 1.815s
 Integrating chi0 head and wings.
 
 Symmetries of q_c:
@@ -180,4 +180,4 @@ In total 48 allowed symmetries.
 29 groups of equivalent kpoints. 94.3359375% reduction.
 
 Integral kind: spectral function wings
-0.8147430419921875s |----------------------------------------| Time: 0.753s
+1.094834804534912s |----------------------------------------| Time: 0.879s

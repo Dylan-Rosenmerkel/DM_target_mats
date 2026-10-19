@@ -43,3 +43,5 @@ Traceback (most recent call last):
     assert self.eshift is None, \
            ^^^^^^^^^^^^^^^^^^^
 AssertionError: A rigid energy shift cannot be applied to the conduction bands if there is no band gap
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
