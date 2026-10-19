@@ -4,6 +4,49 @@ _Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**PRIORITY (user, 23:20): relaxed-z r2SCAN full path on all 4 cores (~/work/run_relaxed_priority.sh); GW chain and queue paused,
+restarted automatically by that script when it ends (GW Si -> HSE Si nq4 -> HSE GaAs/Ge -> ZPR restart; queue: pbe expt, Si ELF
+reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_compare_jhu_nosoc when path_r2scan_relaxed.json appears.**
+**ZPR OOM-killed (2026-10-18 ~23:30) on the last k3 displacement (5/6 + ref saved, resumable). This released the GW/HSE chain
+(run_gw_after_zpr.sh waits for ZPRDONE, which the kill wrote): Si G0W0 now running, then Si HSE nq=4, GaAs/Ge HSE; the chain
+then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
+**HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
+SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**CONTAINER RECLAIMED ~04:52 (2026-10-19), ~2 min after my last background task ended: the container appears to be reclaimed when the
+session has no active task. KEEP A BACKGROUND MONITOR TASK ALWAYS RUNNING (re-arm it on each notification) during long runs.
+hse_gpaw.py is now RESUMABLE (checkpoint hse_gpaw_k4_ckpt.gpw every 2 SCF iterations, atomic rename; tested kill+resume on 4 ranks).
+k4 relaunched 05:54 from scratch (~56 min/iteration, ~20 iterations -> SCF ~01:00 on 10-20, + SOC). Watchdog now allows 6 restarts.**
+**HSE06 k4 RUNNING since 02:44 (2026-10-19) under ~/work/hse_watchdog.sh (old run_hse_gpaw.sh controller retired): logs procs/mem/SCF
+iter every 5 min to ~/work/hse_watchdog.log, restarts the run up to 2x if it dies without ~/work/hse_gpaw/hse_gpaw_k4.json, and on
+success touches HSE_PRIORITY_DONE + relaunches run_gw_after_zpr.sh and queue_runner.sh. AFTER A CONTAINER RESTART: `nohup
+~/work/hse_watchdog.sh >/dev/null 2>&1 &` (it restarts the HSE run itself; if hse_gpaw_k4.gpw exists only the SOC step reruns; delete
+a truncated gpw first) and `nohup ~/work/periodic_sync.sh >/dev/null 2>&1 &`. Do not start the GW chain/queue by hand before it finishes.**
+**NEXT FOCUS (user, 2026-10-19): after HSE06+SOC finishes, concentrate on the dielectric function: plan section D (D1-D6) in docs/plan_improvements.md.**
+**HSE06 STATUS (2026-10-19 02:10): QE HSE06+SOC for SrSn2As2 is out of memory even at k2/nq1 (EXX buffers ~ nbnd x nk+q x 64^3 grid,
+x4 with -nk 4; production k6/nq2 would need tens-hundreds of GB). Switched to GPAW self-consistent HSE06 (scalar) + nscSOC (same SOC
+approach as r2SCAN), using setups with exact-exchange integrals ~/opt/gpaw-setups-exx (Sr/Sn/As regenerated with -x; same valence).
+Smoke (k2, 400 eV) running at 1.5 GB in ~/work/hse_gpaw_smoke. All other jobs PAUSED (~/work/pause_all.sh); HSE_PRIORITY_DONE removed.**
+**r2SCAN CODE DIAGNOSIS RESOLVED (2026-10-19 01:50; data/benchmarks/r2check/, docs/theory/r2scan_code_check_notes.md):
+QE 7.3.1 r2SCAN is WRONG with our NLCC pseudopotentials (no core tau; fixed only in QE 7.6): Si 577 meV (= PBE 570), GaAs 195 meV
+(< PBE 523), vs published VASP r2SCAN 787 / 957 meV (Kothakonda 2023). GPAW r2SCAN: Si 764, GaAs 1045 meV, insensitive to As 3d
+(As-3d setup: GaAs 1048; SrSn2As2 CB(L) 59 vs 65 meV, CB(Gamma) 36 vs 30 meV). PBE agrees across codes to <=4 meV for Si/GaAs gaps and <=11 meV at SrSn2As2 L.
+=> GPAW r2SCAN results stand; ALL QE r2SCAN numbers (runs/r2scan, delta_functional.py, QE diamonds on T3 JHU/Gibson plots,
+"r2SCAN pushes pocket up 0.28 eV") are unreliable; JHU's agreement with QE suggests JHU used QE (ask JHU for code/version + structure).
+HSE06 released (DIAG_DONE): smoke -> Si nq4 -> SrSn2As2 HSE06+SOC k6 nq2 (QE HSE uses native GGA+EXX, not the broken meta-GGA path).**
+**JOB ORDER 2026-10-19 01:15 (user): (1) r2SCAN code cross-check ~/work/run_r2check2.sh (QE libxc build ~/opt/qe_xc: SrSn2As2
+expt 11 k, Si, GaAs) -> (2) HSE06 PRIORITY ~/work/run_hse_priority.sh on 4 cores: SrSn2As2 smoke (k2,nq1) -> Si HSE nq=4 -> SrSn2As2
+HSE06+SOC k6 nq2 (dft/SrSn2As2/hse_srsn2as2.py; ordering from As-p at Gamma) -> touches ~/work/HSE_PRIORITY_DONE -> (3) GW/HSE/ZPR
+chain and 1-core queue (both wait for that flag). NOTE: plain ~/opt/qe has NO libxc (r2SCAN fails); use ~/opt/qe_xc for meta-GGAs.**
+**CORRECTION 2026-10-19 00:50 (relaxed-z GPAW path done): GPAW vs QE r2SCAN DISAGREE at L (rel. VB(Gamma): CB +237 meV, VB +193 meV; QE minus GPAW) (no SOC, same relaxed
+structure): GPAW SCF CB(L) 65 meV, VB(L) -1.45 eV (band-step values agree, so not an FD artefact); QE ~260 meV / ~-1.3 eV, matching
+JHU. Relaxed vs expt z moves GPAW CB(L) by only 5 meV, so the earlier "JHU used relaxed z" claim (below) was WRONG (it compared QE
+relaxed with GPAW expt). PBE agrees between the codes to 1-9 meV, so this is r2SCAN-specific (suspect: GPAW meta-GGA with PBE-generated
+PAW setups). Consequence: all GPAW r2SCAN numbers (SrSn2As2 best estimate 39 meV, calibration r2SCAN column) carry this code
+uncertainty until resolved. Next: QE r2SCAN at the expt structure on the same k (and Si/GaAs QE-vs-GPAW r2SCAN gaps) to quantify.**
+**[WITHDRAWN 2026-10-19: the 'JHU used relaxed z' reading below compared QE relaxed with GPAW expt; see the r2SCAN diagnosis above.]** **JHU no-SOC comparison (2026-10-18 23:10, fig T3_compare_jhu_nosoc):** full-path r2SCAN no-SOC at the EXPT structure matches JHU's
+valence bands along the whole path, but the L/F conduction bands lie ~190 meV below JHU; our QE relaxed-z points sit on JHU ->
+JHU most likely used relaxed internal z. Queued: path_bands.py r2scan relaxed (next after pbe inzani); fig script plots it dashed
+automatically. r2SCAN+SOC expt path gap 39.3 meV (SEEK) / 39.5 (GIBSON), consistent with 38.9 meV best estimate.
 **Ge measured gap: 0.744 eV (0 K indirect, used in gap_benchmark) vs 0.78 eV in the T6 key-energy table (van Schilfgaarde 2006 compilation): reconcile/cite one value.**
 **CONTAINER RESTART 2026-10-18 ~17:20: all jobs were restarted (ZPR from scratch with KFC=3 FC; queue; GW/HSE-after-ZPR; syncs).
 TB09 SCF PATHOLOGY: TB09 can 'converge' to unphysical states (Si 12^3: E_F = -82000 eV, gap 180 keV; Si 8^3 ELF ground state

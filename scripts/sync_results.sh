@@ -20,6 +20,10 @@ for f in $W/gw/g0w0_*.json $W/gw/gw.log $W/gw/*.txt; do cp_if "$f" $B/gw; done
 for f in $W/zpr/*.json $W/zpr/*.yaml $W/zpr/*.txt $W/zpr/zpr.log; do cp_if "$f" $S/zpr; done
 for f in $W/tb09_lines/*.json $W/tb09_lines/lines_*.txt $W/tb09_lines/lines.log; do cp_if "$f" $S/tb09; done
 for f in $W/path_bands/path_*.json $W/path_bands/run.log $W/queue.log; do cp_if "$f" $S/bands; done
+for f in $W/r2check/*.json $W/r2check.log $W/qe_r2scan_expt/*.in $W/qe_r2scan_expt/*.out; do cp_if "$f" $B/r2check; done
+for f in $W/hse_srsn2as2/*.json $W/hse_srsn2as2/*.in $W/hse_srsn2as2/*.out $W/hse_priority.log; do cp_if "$f" $S/hse; done
+for f in $W/diag_as3d/*.json $W/diag_as3d/diag.log; do cp_if "$f" $B/r2check; done
+for f in $W/hse_gpaw/*.json $W/hse_gpaw/*.txt $W/hse_gpaw.log $W/hse_gpaw_smoke/*.txt; do cp_if "$f" $S/hse; done
 for f in $W/tb09_grid/*.json $W/tb09_grid/*.log; do cp_if "$f" $S/tb09; done
 for f in $W/elfrep/*.json $W/elfrep/*.log $W/elfrep/*.txt; do cp_if "$f" $B/elf_repro; done
 for f in $W/tb09/*.json $W/tb09/*.txt $W/tb09/tb09.log; do cp_if "$f" $S/tb09; done

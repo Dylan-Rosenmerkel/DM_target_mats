@@ -5,6 +5,8 @@ All curves are aligned at their own valence-band maximum (VBM): reference VBM = 
 (JHU: their stated VBM = E_F + 0.064 eV); ours = max of the occupied band over the k we computed.
 Our data: PBE+SOC Wannier 6^3 model (relaxed z, rms error 14/23 meV VB/CB near Gamma); direct DFT points (QE fine lines,
 spot check; QE scalar-relativistic r2SCAN and PBE at 11 key k, runs/r2scan/bands_*.out; GPAW r2SCAN+SOC key k).
+NOTE (2026-10-19): QE 7.3.1 r2SCAN is deficient with NLCC pseudopotentials (no core tau; fixed in QE 7.6), see T3 Sec.
+'r2SCAN code cross-check' (sec:T3-r2check) and data/benchmarks/r2check/. The QE r2SCAN markers are kept for the record only.
 Numbers (differences ours - reference) -> T3_results.json ['literature'].
 """
 import os, json
@@ -102,7 +104,7 @@ def main():
             ax.plot(xg, 1e3 * ewg[:, b], '-', color=fs.SERIES[1], lw=0.9, alpha=0.8, label='PBE+SOC (Wannier)' if b == 16 else None)
         for (lab, xx) in (('F', gx['Fg']), ('L', gx['Lg']), ('T', tg[-1][0])):
             ee = r2[lab]; ss = np.abs(ee) < ylim[1] / 1e3
-            ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 'D', ms=3.5, color=fs.SERIES[0], mfc='white', label='r$^2$SCAN no SOC (all bands)' if lab == 'F' else None)
+            ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 'D', ms=3.5, color=fs.SERIES[0], mfc='white', label='QE 7.3.1 r$^2$SCAN, no SOC (deficient, see Sec. 13.8)' if lab == 'F' else None)
             for g_, mf, nm in ((ge, fs.SERIES[0], 'r$^2$SCAN+SOC, expt $z$'), (gr, 'none', 'r$^2$SCAN+SOC, relaxed $z$')):
                 i = g_['labels'].index({'F': 'F', 'L': 'L', 'T': 'T'}[lab]); vb_ = g_['vb'].max()
                 ax.plot([xx] * 2, 1e3 * (np.array([g_['vb'][i], g_['cb'][i]]) - vb_), 'o', ms=3.5, color=fs.SERIES[0], mfc=mf,
@@ -155,7 +157,7 @@ def main():
             xs = [xs] if not lab == 'kx=0.0' else [0.0, xG, x[-1]]
             for xx in xs:
                 ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 'D', ms=3.2, color=fs.SERIES[0], mfc='white',
-                        label='this work r$^2$SCAN, no SOC (QE)' if (lab == 'L') else None)
+                        label='QE 7.3.1 r$^2$SCAN, no SOC (deficient, see Sec. 13.8)' if (lab == 'L') else None)
         for g_, mf, nm in ((ge, fs.SERIES[0], 'this work r$^2$SCAN+SOC, expt $z$'), (gr, 'none', 'this work r$^2$SCAN+SOC, relaxed $z$')):
             vb_ = g_['vb'].max(); GL = gpaw_lines(g_)
             K, V, C = GL['x']; s = K >= 0

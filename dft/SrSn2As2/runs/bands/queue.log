@@ -2,3 +2,16 @@ START 16:35  INTMODE="tetrahedron integration" ETA=0.02 TAG=_tetra gpaw python /
 END 1 16:38  INTMODE="tetrahedron integration" ETA=0.02 TAG=_tetra gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
 START 16:38  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt
 START 17:27  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt
+END 0 23:07  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan expt
+START 23:07  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani
+START 23:12  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani
+END 143 23:15  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani
+START 23:15  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py r2scan relaxed
+START 23:17 PRIORITY 4-core r2scan relaxed
+END 0 00:42 PRIORITY 4-core r2scan relaxed
+START 00:42  cd /home/user/DM_target_mats && bash scripts/sync_results.sh && cd src/analysis && python3 fig_T3_jhu_nosoc.py
+END 0 00:42  cd /home/user/DM_target_mats && bash scripts/sync_results.sh && cd src/analysis && python3 fig_T3_jhu_nosoc.py
+START 00:42  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt
+RELAXED FIG COMMITTED Mon Oct 19 00:43:41 UTC 2026
+START 01:02  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 01:57  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si

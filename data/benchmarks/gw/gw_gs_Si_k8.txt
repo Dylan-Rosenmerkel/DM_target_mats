@@ -3,12 +3,12 @@
  |__||  | ||/\| - 26.7.0
 
 User:   ???@vm
-Date:   Sun Oct 18 12:52:33 2026
+Date:   Mon Oct 19 01:57:43 2026
 Arch:   x86_64
-Pid:    7614
+Pid:    1917
 CWD:    /root/work/gw
 units:  Angstrom and eV
-cores:  1
+cores:  3
 OpenMP: False
 
 Versions:
@@ -42,7 +42,7 @@ Environment variables:
   GPAW_USE_GPUS:       False
 
 Input parameters:
-  mode=PW(ecut=400.0),
+  mode=PW(ecut=300.0),
   convergence={'density': 1e-08},
   kpts=MonkhorstPack(size=(8, 8, 8), gamma=True),
   occupations=Occupations(name='fermi-dirac', width=0.001, fixmagmom=False),
@@ -129,8 +129,8 @@ K-points  # in reciprocal-cell coordinates
 | ... |                                            |            |
 |  28 | (  0.50000000,   0.50000000,   0.50000000) | 0.00781250 |
 
-Plane wave coefficients: 745
-Cutoff: 400.0 eV
+Plane wave coefficients: 489
+Cutoff: 300.0 eV
 
 Spin-components: 1 (collinear spins)
 Bands:           8
@@ -140,22 +140,22 @@ Datatype:        complex128
 
 Memory:
   Storage: CPU
-  Wave functions: 2_691_200 bytes (2_691_200 per core)
-  Projectors: 5_382_400 bytes (5_382_400 per core)
+  Wave functions: 1_703_808 bytes (567_936 per core)
+  Projectors: 3_407_616 bytes (1_135_872 per core)
 
 Parallelization:
-  kpt:    1
+  kpt:    3
   domain: 1
   band:   1
 
 Density:
   Valence electrons: 8.0
   Components: 1
-  Grid points: [18 18 18]
+  Grid points: [16 16 16]
   Charge: 0.0  # |e|
 
 Potential:
-  Grid points: [18 18 18]
+  Grid points: [16 16 16]
 
 species:
   Si:
@@ -209,12 +209,12 @@ occupation numbers:
   
 
 poisson solver:
-  ecut: 3200.0  # eV
+  ecut: 2400.0  # eV
 
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 1.069 s
+Initialization done in: 0.932 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity change: 1e-08 electrons / valence electron
@@ -225,55 +225,54 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 12:52:34 |  -10.882411 | -0.08 |       |
-|iter:   2| 12:52:35 |  -10.873721 | -2.41 | -0.81 |
-|iter:   3| 12:52:35 |  -10.788444 | -2.14 | -0.84 |
-|iter:   4| 12:52:35 |  -10.787809 | -2.96 | -1.45 |
-|iter:   5| 12:52:36 |  -10.788002c| -4.75 | -2.36 |
-|iter:   6| 12:52:36 |  -10.788014c| -6.21 | -3.15 |
-|iter:   7| 12:52:36 |  -10.788017c| -7.23 | -3.60 |
-|iter:   8| 12:52:37 |  -10.788017c| -7.93c| -4.63 |
-|iter:   9| 12:52:37 |  -10.788017c| -8.38c| -5.16 |
-|iter:  10| 12:52:37 |  -10.788017c| -9.41c| -6.60 |
-|iter:  11| 12:52:37 |  -10.788017c| -9.98c| -6.66 |
-|iter:  12| 12:52:38 |  -10.788017c|-10.56c| -6.62 |
-|iter:  13| 12:52:38 |  -10.788017c|-11.06c| -7.56 |
-|iter:  14| 12:52:38 |  -10.788017c|-11.58c| -7.50 |
-|iter:  15| 12:52:38 |  -10.788017c|-11.98c| -7.64 |
-|iter:  16| 12:52:38 |  -10.788017c|-12.56c| -7.75 |
-|iter:  17| 12:52:39 |  -10.788017c|-12.92c| -8.27c|
+|iter:   1| 01:57:44 |  -10.880879 | -0.08 |       |
+|iter:   2| 01:57:44 |  -10.872208 | -2.41 | -0.81 |
+|iter:   3| 01:57:44 |  -10.787077 | -2.14 | -0.83 |
+|iter:   4| 01:57:44 |  -10.786449 | -2.97 | -1.45 |
+|iter:   5| 01:57:44 |  -10.786642c| -4.75 | -2.36 |
+|iter:   6| 01:57:44 |  -10.786654c| -6.22 | -3.16 |
+|iter:   7| 01:57:44 |  -10.786657c| -7.23 | -3.60 |
+|iter:   8| 01:57:44 |  -10.786657c| -7.93c| -4.63 |
+|iter:   9| 01:57:44 |  -10.786657c| -8.39c| -5.16 |
+|iter:  10| 01:57:44 |  -10.786657c| -9.42c| -6.60 |
+|iter:  11| 01:57:45 |  -10.786657c| -9.98c| -6.67 |
+|iter:  12| 01:57:45 |  -10.786657c|-10.57c| -6.60 |
+|iter:  13| 01:57:45 |  -10.786657c|-11.07c| -7.56 |
+|iter:  14| 01:57:45 |  -10.786657c|-11.58c| -7.52 |
+|iter:  15| 01:57:45 |  -10.786657c|-12.02c| -7.75 |
+|iter:  16| 01:57:45 |  -10.786657c|-12.58c| -8.14c|
 
-Converged in 17 steps
-SCF loop duration: 4.675 s (0.275 s/step)
+Converged in 16 steps
+SCF loop duration: 1.215 s (0.076 s/step)
 Energy contributions relative to reference atoms: (reference = -15772.688500)
 
 Energy contributions:
-  Kinetic:          15.524138
-  Coulomb:         -13.630643
-  Zero:             -0.024839
+  Kinetic:          15.538303
+  Coulomb:         -13.635392
+  Zero:             -0.032144
   External:          0.000000
-  Xc:              -12.656672
+  Xc:              -12.657423
   Entropy:          -0.000000
   Spinorbit:         0.000000
   ----------------------------
-  Free energy:     -10.788017
-  Extrapolated:    -10.788017
+  Free energy:     -10.786657
+  Extrapolated:    -10.786657
 
-dipole moment: (-14.776053, -14.776053, -14.776053)  # |e|*Ang
+dipole moment: (-14.787477, -14.787477, -14.787477)  # |e|*Ang
 
 
-Fermi level: 5.369
+Fermi level: 5.370
 Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
 | band index |      eig [eV] | occ [0-2] |
 |------------|---------------|-----------|
 |          0 |        -6.652 |     2.000 |
-|          1 |         5.312 |     2.000 |
-|          2 |         5.312 |     2.000 |
-|          3 |         5.312 |     2.000 |
-|          4 |         7.870 |     0.000 |
-|          5 |         7.870 |     0.000 |
-|          6 |         7.870 |     0.000 |
-|          7 |         8.672 |     0.000 |
+|          1 |         5.313 |     2.000 |
+|          2 |         5.313 |     2.000 |
+|          3 |         5.313 |     2.000 |
+|          4 |         7.871 |     0.000 |
+|          5 |         7.871 |     0.000 |
+|          6 |         7.871 |     0.000 |
+|          7 |         8.673 |     0.000 |
 
 
 Gap: 0.613 eV

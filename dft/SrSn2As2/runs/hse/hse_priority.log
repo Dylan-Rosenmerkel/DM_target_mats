@@ -1,0 +1,11 @@
+START 01:53
+Traceback (most recent call last):
+  File "/home/user/DM_target_mats/dft/SrSn2As2/hse_srsn2as2.py", line 34, in <module>
+    subprocess.run(f'mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {NP} -in {tag}.in > {tag}.out 2>&1', shell=True, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command 'mpirun --allow-run-as-root -np 4 /root/opt/qe/bin/pw.x -nk 4 -in hse_k2_nq1.in > hse_k2_nq1.out 2>&1' returned non-zero exit status 137.
+SMOKE FAILED 01:56: see /root/work/hse_priority.log
+HSEPRIORITYDONE 01:56

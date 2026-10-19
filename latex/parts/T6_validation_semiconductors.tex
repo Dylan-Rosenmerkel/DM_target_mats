@@ -28,6 +28,9 @@ $\Gamma$, X and L from the compilations in Refs.~\cite{T6Kotani2007,T6vanSchilfg
   $\le2.6\%$ (Si), $\le4.3\%$ (Ge), $\le0.2\%$ (GaAs). No bug.
 \item \emph{Our Si loss function} (Sec.~\ref{sec:T6-elf}, \textbf{provisional}): matches DarkELF's to $\approx10\%$ above 5~eV;
   rates within 6--19\% for $m_\chi\ge10$~MeV, but 3--12$\times$ too high at 1~MeV, set by the Lorentzian broadening.
+\item \emph{Cross-code r$^2$SCAN check} (Sec.~\ref{sec:T6-r2check}): QE~7.3.1 r$^2$SCAN is wrong with our NLCC pseudopotentials
+  (no SOC: Si 577~meV, GaAs 195~meV, i.e.\ no opening over PBE, or even a closing). GPAW (764, 1045~meV) agrees with published VASP r$^2$SCAN
+  (787, 957~meV~\cite{T6Kothakonda2023}). The GPAW r$^2$SCAN results stand. The QE r$^2$SCAN numbers for SrSn$_2$As$_2$ are withdrawn (T3).
 \item \emph{Robustness} (Sec.~\ref{sec:T6-lessons}): TB09 can ``converge'' to unphysical states; Fermi-level check added. HSE06 and
   G$_0$W$_0$ for Si, Ge, GaAs are pending.
 \end{itemize}
@@ -359,6 +362,54 @@ integrator refused the scissor (assertion ``A rigid energy shift cannot be appli
 narrow-gap targets, where the relevant window is a fraction of an eV: see T5 (plan item B6).
 
 % =====================================================================
+\subsection{Cross-code check of r\texorpdfstring{$^2$}{2}SCAN}\label{sec:T6-r2check}
+\paragraph{Why.} For SrSn$_2$As$_2$ without SOC, GPAW and QE~7.3.1 r$^2$SCAN disagree by 190--240~meV at L, relative to VB($\Gamma$).
+Their PBE bands agree to $\le11$~meV (T3, Table~\ref{tab:T3-r2check}a). SrSn$_2$As$_2$ has no reference value, so we computed the gaps of
+two known semiconductors with both codes and both functionals, at the same settings and without SOC.
+
+\paragraph{Settings.} Room-temperature experimental lattice constants, scalar-relativistic, gaps from the band extrema at $\Gamma$, L, X,
+W (and the Si $\Delta$ minimum). QE~7.3.1: PseudoDojo PBE NC potentials, all with nonlinear core correction (NLCC), r$^2$SCAN through the
+libxc-enabled build (\texttt{dft/benchmark/qe\_r2scan\_gap.py}). The plain QE build has no libxc and stops on \texttt{input\_dft='r2scan'}
+(\texttt{r2check.log}). GPAW: PBE PAW setups, \texttt{MGGA\_X\_R2SCAN+MGGA\_C\_R2SCAN}. Data: \texttt{data/benchmarks/r2check/}
+(\texttt{qe\_r2scan\_\{Si,GaAs\}.json}, \texttt{gpaw\_scalar\_\{Si,GaAs\}.json}, \texttt{diag\_as3d.json}, \texttt{r2check.log},
+\texttt{diag.log}).
+
+\begin{table}[H]\centering\small
+\caption{Band gaps without SOC (meV). VASP r$^2$SCAN: Kothakonda \emph{et al.}, Table~S1~\cite{T6Kothakonda2023} (PAW, PBE ``PAW 52''
+potentials, 600~eV). Their lattice is probably r$^2$SCAN-relaxed, which is not stated; ours is the room-temperature experimental
+lattice. Kothakonda also give Ge 313~meV, which we did not compute here. As~3d: GPAW with a regenerated As setup that has the 3d shell in
+the valence.}\label{tab:T6-r2check}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+ & QE PBE & QE~7.3.1 r$^2$SCAN & GPAW PBE & GPAW r$^2$SCAN & GPAW r$^2$SCAN, As~3d & VASP r$^2$SCAN & measured\\\midrule
+Si & 570 & 577 & 569 & 764 & -- & 787 & 1170\\
+GaAs & 523 & \textbf{195} & 527 & 1045 & 1048 & 957 & 1519\\\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Result.} In PBE the codes agree to 1~meV (Si) and 4~meV (GaAs). r$^2$SCAN is expected to open the gaps, by about 0.2~eV in
+Si and about 0.4~eV in GaAs (VASP). GPAW does this ($+195$ and $+518$~meV over its PBE), within $-23$ and $+88$~meV of VASP. That
+difference is plausibly due to the lattice constants. QE~7.3.1 does not: the Si gap stays at its PBE value ($+7$~meV) and the GaAs gap
+\emph{closes} by 328~meV. The QE~7.3.1 r$^2$SCAN implementation, used with these pseudopotentials, is therefore wrong. The GPAW one passes.
+
+\paragraph{As-3d test (GPAW).} The standard GPAW As setup freezes 3d in the core (5 valence electrons). The PseudoDojo potential has it in
+the valence (15). With a regenerated As setup that has 3d in the valence, the GaAs gap is 1048 vs 1045~meV (r$^2$SCAN) and 529 vs
+527~meV (PBE). For SrSn$_2$As$_2$ (relaxed $z$) CB(L) is 59 vs 65~meV and CB($\Gamma$) 36 vs 31~meV (r$^2$SCAN), and the PBE values
+change by $\le5$~meV. GPAW r$^2$SCAN is therefore insensitive to the As semicore treatment.
+
+\paragraph{Cause (QE~7.3.1).} At start-up QE prints ``BEWARE: nonlinear core correction is not consistent with meta-GGA''
+(\texttt{PW/src/setup.f90}). In \texttt{v\_xc\_meta} (\texttt{v\_of\_rho.f90}) the density gradient includes the core charge, but the
+density and the kinetic-energy density $\tau$ passed to libxc are valence-only, and there is no core $\tau$. r$^2$SCAN depends on $\tau$
+through its iso-orbital indicator, so this mismatch acts wherever core and valence overlap. That includes the Ga and As 3d region, which
+plausibly explains why GaAs is hit hardest (our inference). The fix, NLCC in the meta-GGA call plus a core $\tau$ (commit 1d993d83,
+2026-05-08~\cite{T6QEcommitNLCCmGGA}), is first released in QE~7.6. The core-$\tau$ term also needs pseudopotentials that carry it. QE~7.5
+and earlier have neither. GPAW, like VASP, adds the all-electron core $\tau$ inside the PAW spheres and a pseudo-core $\tau$ on the grid.
+
+\paragraph{Consequences.} The GPAW r$^2$SCAN results stand: the SrSn$_2$As$_2$ best estimate (T3) and the r$^2$SCAN column of the
+calibration (Sec.~\ref{sec:T6-gaps}, Sec.~\ref{sec:T3-calib}). All QE r$^2$SCAN numbers for SrSn$_2$As$_2$ are unreliable. This covers
+\texttt{delta\_functional.py} and the QE points on the T3 comparison figures; see T3, Sec.~\ref{sec:T3-r2check}. QE HSE06 is not affected,
+because it does not use the meta-GGA routine.
+
+% =====================================================================
 \subsection{Lessons for robustness}\label{sec:T6-lessons}
 \begin{enumerate}[nosep,leftmargin=*]
 \item \textbf{TB09 SCF can converge to unphysical states.} GPAW reported convergence for TB09 Si states with Fermi levels of
@@ -368,6 +419,11 @@ narrow-gap targets, where the relevant window is a fraction of an eV: see T5 (pl
   \texttt{data/benchmarks/logs/}, \texttt{dft/SrSn2As2/runs/tb09/}); only the Si loss-function runs were affected.
 \item \textbf{GPAW non-self-consistent SOC is wrong for Pb and Bi} (PbTe 376 vs QE 94~meV), fine for Si, Ge, Ga, In, As, Sb, Sn. Gaps
   of heavy-element compounds get the additive QE correction~\eqref{eq:T3-dsoc}.
+\item \textbf{Meta-GGA code/pseudopotential consistency must be checked on known materials.} QE~7.3.1 r$^2$SCAN with NLCC
+  pseudopotentials gives a GaAs gap of 195~meV, below PBE, while GPAW and VASP give about 1~eV (Sec.~\ref{sec:T6-r2check}). Agreement in
+  PBE does not imply agreement in a meta-GGA. Before a meta-GGA is used on a new material, its Si and GaAs gaps must be compared with
+  published values. With QE, meta-GGAs and NLCC pseudopotentials need QE~$\ge$7.6 (with core-$\tau$ pseudopotentials) or pseudopotentials
+  without NLCC.
 \item \textbf{Semicore states.} The standard Ge and the local Ga setups have no 3d electrons; we regenerated both with 3d in the valence
   (Ge: 14 electrons). Effect on GaSb: $\lesssim50$~meV.
 \item \textbf{Signed-gap guard.} The orbital-character rule flagged Si as ``inverted'' from noise-level weights. A minimum-weight guard now

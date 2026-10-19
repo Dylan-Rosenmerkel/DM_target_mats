@@ -29,12 +29,19 @@ v_\parallel=(4.7\pm0.4)\times10^{-4}c,\qquad v_z=5.2\times10^{-4}c .
   experimental $z$. With the PBE lattice ($+1.5\%$, which is also our own PBE equilibrium lattice) we obtain 54~meV, which reproduces Inzani
   \emph{et al.}'s 57~meV~\cite{Inzani2021}. The pocket moves by 43~meV per 1\% strain.
 \item \textbf{The JHU ``r$^2$SCAN 20--30 meV'' band structure has no spin--orbit coupling.} Its $\Gamma$-point $E_g$ doublets are unsplit,
-  and its zone-boundary conduction states agree with our r$^2$SCAN \emph{without} SOC to 5~meV but not with r$^2$SCAN+SOC
-  (160--180~meV off). Without SOC, SrSn$_2$As$_2$ has a band crossing near $\Gamma$, so their 21~meV is set by the $k$ spacing of the
-  path ($\approx0.016$~\AA$^{-1}$). The agreement with our 39~meV is coincidental (Sec.~\ref{sec:T3-lit}).
-\item Validation: 22 checks (Table~\ref{tab:T3-validation}). 16 pass and 6 fail. All six failures are understood: three concern the Wannier
+  which SOC forbids. Without SOC, SrSn$_2$As$_2$ has a band crossing near $\Gamma$, so their 21~meV is set by the $k$ spacing of the
+  path ($\approx0.016$~\AA$^{-1}$). The agreement with our 39~meV is coincidental (Sec.~\ref{sec:T3-lit}). Their zone-boundary
+  conduction states agree to 5~meV with our QE~7.3.1 r$^2$SCAN without SOC, which is deficient (next item), and lie $\approx$190~meV
+  above our GPAW r$^2$SCAN without SOC. This suggests that JHU used QE (unconfirmed; to be asked).
+\item \textbf{r$^2$SCAN code cross-check.} QE~7.3.1 and GPAW r$^2$SCAN (no SOC) differ by 190--240~meV at L, although their PBE bands
+  agree to $\le11$~meV. On Si and GaAs, QE~7.3.1 r$^2$SCAN gives gaps of 577 and 195~meV (PBE: 570, 523), against 764 and 1045~meV
+  from GPAW and 787 and 957~meV from published VASP r$^2$SCAN~\cite{T6Kothakonda2023}. QE~7.3.1 r$^2$SCAN is therefore wrong with our
+  pseudopotentials, which carry a nonlinear core correction; GPAW is not. GPAW is also insensitive to putting As~3d in the valence
+  (Sec.~\ref{sec:T3-r2check}). The GPAW best estimate stands. Every QE r$^2$SCAN number in this report is marked as superseded.
+\item Validation: 23 checks (Table~\ref{tab:T3-validation}). 17 pass and 6 fail. All six failures are understood: three concern the Wannier
   model, which we therefore use only to locate band edges; one is the trigonal warping that the isotropic BHZ fit cannot describe;
-  one is a relaxation stopped early; one comes from the structure used in the JHU calculation.
+  one is a relaxation stopped early; one is the JHU zone-boundary comparison, which matched only the deficient QE~7.3.1
+  r$^2$SCAN.
 \end{itemize}
 \end{takeaway}
 
@@ -295,7 +302,8 @@ by only 0.04~mRy/atom. The SCF converged to $3\times10^{-11}$~Ry (threshold $10^
 QE PBE+SOC & QE~7.3.1~\cite{QE2017}; PseudoDojo v0.4 PBE FR ONCV (Sr-sp, Sn-d, As-d; valence 10/14/15, 68 e); 80~Ry (320~Ry density);
 $8^3$ MP (65 irreducible $k$); MV smearing 0.002~Ry; conv.\ $10^{-10}$~Ry; 82 bands (SCF), 80 (fine lines), 76 (descent). Relaxed $z$.\\
 QE r$^2$SCAN, no SOC & libxc-enabled QE build~\cite{T3Lehtola2018} with the same (PBE-generated, scalar part) potentials; $6^3$ SCF;
-44 bands at 11 key $k$ (\texttt{delta\_functional.py}). Relaxed $z$.\\
+44 bands at 11 key $k$ (\texttt{delta\_functional.py}). Relaxed $z$ (and experimental $z$, \texttt{data/benchmarks/r2check/}).
+\emph{Deficient:} QE~7.3.1 has no core kinetic-energy density and an inconsistent core correction in the meta-GGA (Sec.~\ref{sec:T3-r2check}); superseded.\\
 GPAW & GPAW (PAW setups generated for PBE), PW 600~eV, $8^3$ $\Gamma$-centred, Fermi--Dirac 0.01~eV (0.05~eV in the TB09 runs and the
 calibration, 0.1~eV on SCF retries); fixed-density bands with
 40 states at the key $k$ ($k_x,k_z\le0.1$~\AA$^{-1}$, VBM spot, pocket, L, T, F), SOC by Eq.~\eqref{eq:T3-2ndvar}; xc = PBE or r$^2$SCAN
@@ -395,19 +403,104 @@ $\pm7$~meV as the method error of the r$^2$SCAN+SOC numbers. GPAW warns that the
 90$^\circ$. The agreement with QE shows that this has no visible effect.
 
 % =====================================================================
+\subsection{r\texorpdfstring{$^2$}{2}SCAN code cross-check}\label{sec:T3-r2check}
+\paragraph{The problem.} PBE gives the same bands in GPAW and QE (Sec.~\ref{sec:T3-gpaw}). r$^2$SCAN without SOC does not. At the
+same structure the two codes disagree by about 0.2~eV at L (Table~\ref{tab:T3-r2check}a; Fig.~\ref{fig:T3-jhu-nosoc}). Changing the
+internal coordinates (relaxed vs experimental $z$) moves the GPAW values by only 5~meV, so the structure is not the cause. One of the two
+r$^2$SCAN implementations had to be wrong. SrSn$_2$As$_2$ has no reference value, so we ran both codes on Si and GaAs, which have
+published r$^2$SCAN gaps (Table~\ref{tab:T3-r2check}b; details in T6, Sec.~\ref{sec:T6-r2check}).
+
+\begin{table}[H]\centering\small
+\caption{r$^2$SCAN code cross-check, no SOC (meV). (a) SrSn$_2$As$_2$ at L, relative to VB($\Gamma$), experimental lattice. QE: PseudoDojo
+PBE NC potentials, all with NLCC (\texttt{dft/SrSn2As2/runs/r2scan/bands\_\{pbe,r2scan\}.out}, relaxed $z$;
+\texttt{data/benchmarks/r2check/bands\_r2scan.out}, experimental $z$). GPAW: PBE PAW setups, self-consistent eigenvalues
+(\texttt{runs/gpaw/gpaw\_\{pbe,r2scan\}\_soc.json}, scalar part; experimental $z$ from \texttt{gpaw\_r2scan\_expt\_soc.json}, consistent
+with the full-path files \texttt{runs/bands/path\_r2scan\_\{expt,relaxed\}.json}). (b) Gaps of Si and GaAs at the room-temperature
+experimental lattice (\texttt{data/benchmarks/r2check/qe\_r2scan\_\{Si,GaAs\}.json}, \texttt{gpaw\_scalar\_\{Si,GaAs\}.json},
+\texttt{r2check.log}). VASP: Kothakonda \emph{et al.}~\cite{T6Kothakonda2023}, Table~S1. Their lattice is probably r$^2$SCAN-relaxed;
+this is not stated.}\label{tab:T3-r2check}
+\begin{tabular}{lllrrr}\toprule
+\multicolumn{6}{l}{(a) SrSn$_2$As$_2$, state at L}\\
+xc & structure & state & QE~7.3.1 & GPAW & QE$-$GPAW\\\midrule
+PBE & relaxed $z$ & CB(L) & 95 & 94 & $+1$\\
+ & & VB(L) & $-1151$ & $-1140$ & $-11$\\
+r$^2$SCAN & relaxed $z$ & CB(L) & 302 & 65 & $+237$\\
+ & & VB(L) & $-1257$ & $-1451$ & $+194$\\
+r$^2$SCAN & experimental $z$ & CB(L) & 307 & 70 & $+237$\\
+ & & VB(L) & $-1230$ & $-1423$ & $+193$\\\bottomrule
+\end{tabular}\\[4pt]
+\begin{tabular}{lrrrrrr}\toprule
+\multicolumn{7}{l}{(b) band gaps, no SOC}\\
+ & QE PBE & QE~7.3.1 r$^2$SCAN & GPAW PBE & GPAW r$^2$SCAN & VASP r$^2$SCAN~\cite{T6Kothakonda2023} & measured\\\midrule
+Si & 570 & 577 & 569 & 764 & 787 & 1170\\
+GaAs & 523 & 195 & 527 & 1045 & 957 & 1519\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Result.} PBE agrees between the codes to $\le4$~meV for both gaps. r$^2$SCAN should open the gaps relative to PBE, by about
+0.2~eV for Si and about 0.4~eV for GaAs (VASP: 787 and 957~meV). GPAW does this (764 and 1045~meV). QE~7.3.1 leaves the Si gap at its
+PBE value ($+7$~meV) and \emph{closes} the GaAs gap by 328~meV. \textbf{QE~7.3.1 r$^2$SCAN is wrong with our pseudopotentials;
+GPAW r$^2$SCAN is right} to within the $-23$/$+88$~meV by which it differs from VASP. Lattice constants can account for that difference:
+we use the room-temperature experimental lattice, and the GaAs gap in particular depends strongly on the lattice constant.
+
+\paragraph{Cause (QE).} All our PseudoDojo potentials carry a nonlinear core correction (NLCC). QE~7.3.1 does not handle this
+consistently for meta-GGAs. At start-up it prints \emph{``BEWARE: nonlinear core correction is not consistent with meta-GGA''}
+(\texttt{setup.f90}). In the meta-GGA XC call (\texttt{v\_xc\_meta}), the density gradient includes the core charge, but the density and the
+kinetic-energy density $\tau$ passed to libxc~\cite{T3Lehtola2018} are valence-only, and there is no core $\tau$. r$^2$SCAN depends on
+$\tau$ through its iso-orbital indicator. A $\tau$ without its core part, combined with a gradient that includes the core, is an
+inconsistent input wherever valence and core overlap. That is the semicore 3d region of Ga and As, so it is plausible (our inference)
+that GaAs and the As-derived states of SrSn$_2$As$_2$ are affected most. The fix entered QE only in version~7.6 (commit
+1d993d83, ``adding NLCC to metaGGA XC calls plus core tau''~\cite{T6QEcommitNLCCmGGA}). It also needs pseudopotentials that carry the
+core $\tau$. We have not run QE~7.6.
+
+\paragraph{GPAW robustness.} GPAW also uses PBE-generated setups for meta-GGAs, but it includes the all-electron core kinetic-energy
+density inside the PAW spheres and the pseudo-core one on the grid. Its standard As setup freezes the 3d shell in the core (5 valence
+electrons), while the PseudoDojo As potential has it in the valence (15). We regenerated the As setup with 3d in the valence
+(\texttt{data/benchmarks/r2check/diag\_as3d.json}):
+\begin{itemize}[nosep,leftmargin=*]
+\item GaAs r$^2$SCAN gap: 1048~meV (3d valence) vs 1045~meV (standard); PBE 529 vs 527~meV.
+\item SrSn$_2$As$_2$ r$^2$SCAN (relaxed $z$): CB(L) 59 vs 65~meV, CB($\Gamma$) 36 vs 31~meV, VB(L) $-1446$ vs $-1451$~meV. The PBE
+  values change by $\le5$~meV.
+\end{itemize}
+The frozen As~3d core is therefore not an issue, and the GPAW r$^2$SCAN results are stable to about 6~meV. One caveat remains: the libxc
+build (5.2.3) used by GPAW cannot disable the Fermi-hole-curvature enforcement (GPAW warns about it). The Si/GaAs agreement with VASP
+shows that this has no large effect, but we have not tested it in isolation.
+
+\paragraph{Consequences.}
+\begin{enumerate}[nosep,leftmargin=*]
+\item The GPAW r$^2$SCAN results stand: the best estimate (Sec.~\ref{sec:T3-r2scan}), the r$^2$SCAN column of the calibration
+  (Sec.~\ref{sec:T3-calib}) and the r$^2$SCAN vs TB09 comparison.
+\item \emph{All QE r$^2$SCAN numbers are unreliable.} They are kept only for the record and are labelled ``QE~7.3.1, deficient''. This
+  covers the diamonds in Figs.~\ref{fig:T3-gibson}, \ref{fig:T3-jhu} and~\ref{fig:T3-jhu-nosoc}, panel (c) of Fig.~\ref{fig:T3-r2scan}
+  (\texttt{delta\_functional.py}), the QE row of Table~\ref{tab:T3-gaps} and the JHU rows of Table~\ref{tab:T3-lit}. The earlier
+  statement ``r$^2$SCAN pushes the off-L pocket up by $\approx$0.28~eV'' (logbook, 2026-10-17) came from these QE runs and is withdrawn.
+  GPAW gives a rise of about 100~meV relative to the $\Gamma$ region (Sec.~\ref{sec:T3-r2scan}).
+\item JHU: the CCD-summary plot agrees with our QE~7.3.1 r$^2$SCAN at L, F and in the $\Gamma$ doublets, and not with GPAW. This suggests
+  that JHU used QE (before 7.6) with NLCC pseudopotentials, i.e.\ the same deficient path. This is unconfirmed; we need to ask JHU for
+  the code, version, pseudopotentials and structure. The earlier claim that ``JHU used the relaxed internal $z$'' is withdrawn: it
+  compared QE at the relaxed $z$ with GPAW at the experimental $z$.
+\item The planned QE HSE06 runs are not affected. Hybrids use the GGA plus exact-exchange path, not the meta-GGA routine.
+\end{enumerate}
+
+% =====================================================================
 \subsection{r\texorpdfstring{$^2$}{2}SCAN+SOC: the best estimate}\label{sec:T3-r2scan}
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T3_r2scan_bands}
 \caption{(a, b) r$^2$SCAN+SOC (GPAW) along $k_x$ and $k_z$ for the relaxed (open) and experimental (filled) internal coordinates,
 compared with PBE+SOC (QE, relaxed $z$, line), each relative to its own VBM. Circles: highest VB; squares: lowest CB. Dashed: BHZ fit
 to the experimental-structure data ($|k|\le0.08$~\AA$^{-1}$). (c) Scalar-relativistic (no SOC) shift r$^2$SCAN$-$PBE of the highest
-VB and lowest CB at key $k$ (QE, relaxed $z$; each functional referenced to its highest VB on these $k$). Data:
+VB and lowest CB at key $k$ (QE, relaxed $z$; each functional referenced to its highest VB on these $k$). \emph{Panel (c) is
+QE~7.3.1 r$^2$SCAN, which is deficient (Sec.~\ref{sec:T3-r2check}); superseded by the GPAW shifts quoted in the text.} Data:
 \texttt{runs/gpaw/gpaw\_r2scan\_soc.json}, \texttt{gpaw\_r2scan\_expt\_soc.json}, \texttt{runs/r2scan/delta\_functional.json}.
 Script: \texttt{fig\_T3\_functionals.py}.}
 \label{fig:T3-r2scan}
 \end{figure}
-Without SOC (Fig.~\ref{fig:T3-r2scan}c), r$^2$SCAN raises the zone-boundary conduction states by 0.13--0.28~eV (pocket $+280$, L $+279$,
-F $+263$, T $+133$~meV) and changes the states near $\Gamma$ by only $\pm70$~meV. r$^2$SCAN+SOC therefore (i) reduces the inversion
+Without SOC, GPAW gives (relaxed $z$, relative to VB($\Gamma$), PBE$\to$r$^2$SCAN): CB($\Gamma$) $152\to31$, pocket $49\to30$, L
+$94\to65$, T $156\to135$ and F $541\to502$~meV (scalar part of \texttt{runs/gpaw/gpaw\_\{pbe,r2scan\}\_soc.json}). r$^2$SCAN therefore
+lowers the $\Gamma$ conduction state by 121~meV but the zone-boundary states by only 20--40~meV, so the pocket rises by
+$\approx$100~meV relative to the $\Gamma$ region. \emph{[Correction 2026-10-19: the earlier QE~7.3.1 shifts of Fig.~\ref{fig:T3-r2scan}c
+(pocket $+280$, L $+279$, F $+263$, T $+133$~meV) are an artefact of the deficient QE meta-GGA, Sec.~\ref{sec:T3-r2check}.]}
+r$^2$SCAN+SOC therefore (i) reduces the inversion
 ($M$: 94$\to$39~meV at the relaxed $z$) and (ii) lifts the pocket above the $\Gamma$ region. At the relaxed $z$ the gap is indirect,
 54.9~meV, from the ring VB to the pocket (cube minimum at the centre, Fig.~\ref{fig:T3-pocket}d). With the experimental $z$ the inversion
 shrinks further ($M=22$~meV) and the pocket rises to 79~meV, so the edges are:
@@ -535,12 +628,12 @@ size found in Sec.~\ref{sec:T3-sens} and Sec.~\ref{sec:T3-gpaw}.
 \includegraphics[width=\linewidth]{T3_compare_gibson}
 \caption{Gibson \emph{et al.} mBJ~\cite{Gibson2015} (WIEN2k; digitized, green dots) on their path $\Gamma$--F--L--$\Gamma$--Z (Z = our T;
 F = $(\frac12,\frac12,0)$, L = $(0,0,-\frac12)$ crystal) vs our PBE+SOC Wannier model (lines), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
-open: relaxed $z$; the $\Gamma$--Z segment is our $k_z$ line) and r$^2$SCAN without SOC (QE; diamonds: all bands at $\Gamma$, F, L, T).
+open: relaxed $z$; the $\Gamma$--Z segment is our $k_z$ line) and QE~7.3.1 r$^2$SCAN without SOC (deficient, Sec.~\ref{sec:T3-r2check}; diamonds: all bands at $\Gamma$, F, L, T).
 (b) Zoom on L--$\Gamma$--Z. Script: \texttt{fig\_T3\_literature.py}. Open purple squares: our TB09(=mBJ)+SOC at the experimental structure, at the $8^3$ grid points that lie on the path (TB09 cannot be evaluated off the SCF grid in GPAW; \texttt{dft/SrSn2As2/tb09\_grid\_bands.py}); filled squares near $\Gamma$: shifted-grid TB09 points along $k_z$ (\texttt{tb09\_lines.py}). Same functional as Gibson's mBJ.}
 \label{fig:T3-gibson}
 \end{figure}
 \paragraph{Gibson \emph{et al.} (mBJ, WIEN2k).} Their plot includes SOC: the $\Gamma$ states at $+0.67$ and $+0.91$~eV (relative to VBM) are the
-SOC-split $E_g$ doublet (unsplit at 0.96~eV in our no-SOC r$^2$SCAN, split 0.78/1.06~eV in PBE+SOC). Along $\Gamma$--Z and at the zone
+SOC-split $E_g$ doublet (unsplit in our no-SOC r$^2$SCAN: 0.86~eV in GPAW at the experimental structure, 0.96~eV in the deficient QE~7.3.1; split 0.78/1.06~eV in PBE+SOC). Along $\Gamma$--Z and at the zone
 boundary their bands agree with our r$^2$SCAN+SOC to $\lesssim20$~meV (CB: L 89 vs 90/101, T 133 vs 137/103, F 544 vs 524/537~meV for
 relaxed/experimental $z$; Fig.~\ref{fig:T3-gibson}). Near $\Gamma$ their bands almost touch (digitized $\Gamma$ gap $27\pm10$~meV): mBJ
 puts the compound even closer to the critical point than r$^2$SCAN. Gibson \emph{et al.} do not assign a topology; our own TB09 (= mBJ)
@@ -549,7 +642,7 @@ calculation gives the trivial ordering (Sec.~\ref{sec:T3-tb09}).
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T3_compare_jhu}
 \caption{JHU r$^2$SCAN band structure (CCD summary; digitized, green dots) vs this work on the same path: PBE+SOC Wannier model
-(lines), r$^2$SCAN without SOC (QE, relaxed $z$; diamonds = all bands at the 11 computed $k$), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
+(lines), QE~7.3.1 r$^2$SCAN without SOC (deficient, Sec.~\ref{sec:T3-r2check}; relaxed $z$; diamonds = all bands at the 11 computed $k$), r$^2$SCAN+SOC (GPAW; filled: expt $z$,
 open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every data set relative to its own VBM. Script:
 \texttt{fig\_T3\_literature.py}. Open purple squares: our TB09(=mBJ)+SOC at the experimental structure, at the $8^3$ grid points that lie on the path (TB09 cannot be evaluated off the SCF grid in GPAW; \texttt{dft/SrSn2As2/tb09\_grid\_bands.py}).}
 \label{fig:T3-jhu}
@@ -558,26 +651,35 @@ open: relaxed $z$). (b) Zoom L--$\Gamma$--S$_0$; (c) zoom $\Gamma$--T. Every dat
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T3_compare_jhu_nosoc}
 \caption{Like-for-like comparison with the JHU r$^2$SCAN plot, which has no SOC: JHU (digitized, aligned at their stated VBM
-$=E_F+0.064$~eV) against \emph{our r$^2$SCAN without SOC only}. Diamonds: QE scalar-relativistic r$^2$SCAN at 11 key $k$ (relaxed
-$z$). Direct GPAW scalar-relativistic r$^2$SCAN along the full path at the experimental structure
-(\texttt{dft/SrSn2As2/path\_bands.py}) is queued and will be added as solid lines; it is not yet in this version of the figure. Each set aligned at its own VBM. At L, F and T and away from $\Gamma$ the two agree within the
-digitization uncertainty; near $\Gamma$ our top valence band lies $\approx$15--20~meV higher. The remaining differences are
-attributed to JHU's structure (not provided; it differs along $c$), their $k$ sampling and digitization. Script:
-\texttt{fig\_T3\_jhu\_nosoc.py}.}\label{fig:T3-jhu-nosoc}
+$=E_F+0.064$~eV) against \emph{our r$^2$SCAN without SOC only}. Solid / dashed lines: direct GPAW scalar-relativistic r$^2$SCAN along
+the full path at the experimental structure / with PBE-relaxed $z$ (\texttt{dft/SrSn2As2/path\_bands.py}); diamonds: QE~7.3.1
+scalar-relativistic r$^2$SCAN at 11 key $k$ (relaxed $z$), which is \emph{deficient} (Sec.~\ref{sec:T3-r2check}). Each set is aligned at its own VBM.
+Away from L the valence bands agree. At L and F the GPAW conduction band lies $\approx$190--200~meV below JHU \emph{for both
+structures} (relaxed vs experimental $z$ moves it by only $\approx$5~meV), while the QE~7.3.1 points agree with JHU. The GPAW band-step
+values agree with the self-consistent GPAW eigenvalues at L, so this is not a band-interpolation artefact. The cross-check on Si and
+GaAs (Sec.~\ref{sec:T3-r2check}) shows that GPAW is right and that QE~7.3.1 r$^2$SCAN is wrong with NLCC pseudopotentials. JHU's agreement with QE
+therefore suggests that JHU used QE (unconfirmed). Near $\Gamma$ the no-SOC bands cross (GPAW: touching at
+$\Gamma$ for the experimental structure, crossing near $k_x\approx0.03$~\AA$^{-1}$ for relaxed $z$); JHU's small splitting there is
+consistent with finite $k$ sampling. Script: \texttt{fig\_T3\_jhu\_nosoc.py}.}\label{fig:T3-jhu-nosoc}
 \end{figure}
 \paragraph{JHU r$^2$SCAN (group calculation, unpublished; code and settings not stated).} The image says only ``R2SCAN''. The January
 deck mentions runs ``with/without SOC''. Three independent tests show that \textbf{this band structure was computed without SOC}:
 \begin{enumerate}[nosep,leftmargin=*]
 \item \emph{Degeneracies at $\Gamma$.} With inversion and time reversal and no SOC, the $E_g$ ($p_x,p_y$-like) levels are fourfold
   degenerate (orbital $\times$ spin). With SOC the $\bar3m$ double group has only twofold irreps, so they split (PBE+SOC:
-  0.782/1.063~eV). The JHU plot shows single, unsplit levels at $+0.926$ and $-1.674$~eV (relative to VBM). These agree with our
-  no-SOC r$^2$SCAN doublets at $+0.963$ and $-1.648$~eV to 37 and 26~meV.
+  0.782/1.063~eV). The JHU plot shows single, unsplit levels at $+0.926$ and $-1.674$~eV (relative to VBM). Unsplit levels alone
+  rule out SOC, by symmetry. Their energies agree with our QE~7.3.1 no-SOC r$^2$SCAN doublets ($+0.963$, $-1.648$~eV) to 37 and 26~meV,
+  better than with GPAW ($+0.858$, $-1.891$~eV, experimental structure). This is consistent with a QE calculation (Sec.~\ref{sec:T3-r2check}).
 \item \emph{Zone-boundary conduction states.} JHU (relative to VBM): L 261, F 704~meV. Ours without SOC: 266, 699~meV ($\Delta=\pm5$~meV).
   With SOC: L 90/101, F 524/537~meV (160--180~meV off).
+  \emph{[Correction 2026-10-19: the 266/699~meV are QE~7.3.1 r$^2$SCAN, which is deficient (Sec.~\ref{sec:T3-r2check}). GPAW without SOC gives L 70 and
+  F 509~meV (experimental structure), which is also far from JHU. This test therefore no longer separates SOC from no SOC; tests 1 and 3
+  carry the conclusion.]}
 \item \emph{Shape at $\Gamma$.} Their VB has a local minimum at $\Gamma$ and the CB a local maximum, $92\pm14$~meV apart at the
-  interior $\Gamma$ (digitized), with near-touching just off $\Gamma$. This matches the shape of our no-SOC data ($\Gamma$ splitting 70~meV;
+  interior $\Gamma$ (digitized), with near-touching just off $\Gamma$. This matches the shape of our no-SOC data (QE~7.3.1: $\Gamma$ splitting 70~meV;
   sorted gap 70$\to$15$\to$48~meV at $k_x=0,0.03,0.045$~\AA$^{-1}$; the 22~meV difference at $\Gamma$ exceeds the digitization error
-  and is not explained; a different structure, below, is one candidate) and not the SOC-gapped bands.
+  and is not explained; a different structure, below, is one candidate; GPAW: 31~meV at the relaxed and 1~meV at the experimental
+  $z$, with the same qualitative shape, a crossing near $\Gamma$) and not the SOC-gapped bands.
 \end{enumerate}
 \emph{Is their 21~meV a real gap?} Without SOC, Inzani's symmetry analysis classifies SrSn$_2$As$_2$ as a semimetal with a
 symmetry-protected crossing on the F--S--$\Gamma$ line~\cite{Inzani2021}, and our no-SOC data show the V-shaped closing on
@@ -591,11 +693,14 @@ predicted at 5.078~\AA$^{-1}$, just before the final $\Gamma$ at 5.107~\AA$^{-1}
 our no-SOC data, Eq.~\eqref{eq:T3-sampling} gives up to 15--23~meV, exactly their 21--23~meV. \textbf{The JHU number is a sampling
 artefact of a no-SOC band crossing}, not a converged gap. The closeness of ``20--30~meV'' to our 39~meV (logbook 2026-10-17) is a
 coincidence.
-\emph{Structure:} their T point differs (CB(T) 134 vs 188~meV, VB(T) $-972$ vs $-1086$~meV), while L and F agree. T is the $k_z$ zone boundary, so
+\emph{Structure:} their T point differs from our QE~7.3.1 values (CB(T) 134 vs 188~meV, VB(T) $-972$ vs $-1086$~meV), while L and F
+agree. \emph{[2026-10-19: since the QE~7.3.1 r$^2$SCAN values are deficient, only the geometric argument below remains.]} T is the $k_z$ zone boundary, so
 the difference points to the interlayer geometry. Indeed, their $\Gamma$--T segment is $1.2\pm0.5\%$ longer relative to the in-plane segments
 (283.6 vs $280.2\pm0.4$~px/\AA$^{-1}$), which implies a $c/a$ about 1.2\% smaller than experiment, e.g.\ a relaxed or database structure.
 Their absolute energies ($E_F=10.385$, VBM 10.449~eV) are close to our QE r$^2$SCAN values ($E_F=10.367$, VBM 10.379~eV). This is
 consistent with a plane-wave NC calculation (QE-like potential zero), not with GPAW ($\approx7$~eV), but it does not prove it.
+Together with the agreement with QE~7.3.1, and not with GPAW, at L, F and in the $\Gamma$ doublets, this suggests that JHU used QE with
+NLCC pseudopotentials, and therefore the same deficient meta-GGA path (Sec.~\ref{sec:T3-r2check}). This is to be confirmed with JHU.
 Their $E_F$ lies 64~meV \emph{below} the VBM, as expected for a semimetal.
 
 \begin{table}[H]\centering\small
@@ -612,12 +717,15 @@ Gibson mBJ+SOC & $E_g(\Gamma)$ & 27 & 47 / 82 & $+20$ / $+55$ & r$^2$SCAN+SOC, e
  & CB(L)$-$VBM & 89 & 101 / 90 & $+12$ / $+1$ & \\
  & CB(T)$-$VBM & 133 & 103 / 137 & $-30$ / $+4$ & \\
  & CB(F)$-$VBM & 544 & 537 / 524 & $-7$ / $-20$ & \\\midrule
-JHU r$^2$SCAN & CB(L)$-$VBM & 261 & 266 & $+5$ & r$^2$SCAN no SOC, relaxed $z$\\
+JHU r$^2$SCAN & CB(L)$-$VBM & 261 & 266 & $+5$ & QE~7.3.1 r$^2$SCAN no SOC, relaxed $z$ (deficient$^{\dagger}$)\\
  & CB(F)$-$VBM & 704 & 699 & $-5$ & \\
  & CB(T)$-$VBM & 134 & 188 & $+54$ & \\
  & $\Gamma$ doublets & $+926$, $-1674$ & $+963$, $-1648$ & $+37$, $+26$ & \\
  & $E_g^{\rm ind}$ & 21 (stated) & 15 (11 $k$) & & both sampling-limited (true: 0)\\
- & CB(L), CB(F) with SOC & 261, 704 & 101, 537 & $-160$, $-167$ & r$^2$SCAN+SOC, expt $z$\\\bottomrule
+ & CB(L), CB(F) GPAW no SOC & 261, 704 & 70, 509 & $-191$, $-195$ & GPAW r$^2$SCAN no SOC, expt $z$\\
+ & $\Gamma$ doublets GPAW no SOC & $+926$, $-1674$ & $+858$, $-1891$ & $-68$, $-217$ & \\
+ & CB(L), CB(F) with SOC & 261, 704 & 101, 537 & $-160$, $-167$ & r$^2$SCAN+SOC, expt $z$\\\midrule
+\multicolumn{6}{l}{\footnotesize $^{\dagger}$ QE~7.3.1 rows (CB(L) to $E_g^{\rm ind}$): deficient meta-GGA with NLCC pseudopotentials (Sec.~\ref{sec:T3-r2check}); kept for the record.}\\\bottomrule
 \end{tabular}}
 \end{table}
 
@@ -758,12 +866,15 @@ PBE+SOC (QE) & expt lattice, relaxed $z$ & 192.4 & 99.7 & $-10.6$ & ring / off-L
 PBE+SOC (GPAW) & expt lattice, relaxed $z$ & 196.2 & 104.8 & $-9.9$ & ring / pocket\\
 PBE+SOC (QE) & expt lattice, expt $z$ & 146.5 & 83.1 & 13.2 & ring / pocket\\
 PBE+SOC (QE) & lattice $+1.5\%$, relaxed $z$ & 159.7 & 87.4 & 54.1 & ring / pocket\\
-r$^2$SCAN, no SOC (QE) & expt lattice, relaxed $z$ & 69.7 & -- & 15.1$^{a}$ & crossing near $\Gamma$ (semimetal)\\
+r$^2$SCAN, no SOC (QE~7.3.1, deficient$^{c}$) & expt lattice, relaxed $z$ & 69.7 & -- & 15.1$^{a}$ & crossing near $\Gamma$ (semimetal)\\
+r$^2$SCAN, no SOC (GPAW) & expt lattice, relaxed $z$ & 30.6 & -- & 14.2$^{a}$ & crossing near $\Gamma$ (semimetal)\\
+r$^2$SCAN, no SOC (GPAW) & expt lattice, expt $z$ & 1.3 & -- & 1.6$^{a}$ & crossing near $\Gamma$ (semimetal)\\
 r$^2$SCAN+SOC (GPAW) & expt lattice, relaxed $z$ & 82.1 & 69.4 & 54.9 & ring ($k_x=0.035$) / pocket\\
 \textbf{r$^2$SCAN+SOC (GPAW)} & \textbf{expt lattice, expt $z$} & \textbf{47.1} & \textbf{45.2} & \textbf{38.9} & ring ($k_x=0.030$) / $\Gamma$\\
 TB09+SOC (GPAW) & expt lattice, expt $z$ & 26.1 & 26.1$^{b}$ & 26.1$^{b}$ & trivial; $\Gamma$ / $\Gamma$ (Sec.~\ref{sec:T3-tb09})\\\midrule
 \multicolumn{6}{l}{Literature: Inzani PBE+SOC 57 (ind.), HSE06 29, HSE06+SOC 70 (direct, trivial); Gibson mBJ+SOC $\approx24$--27 (digitized); JHU 21/23$^{a}$}\\\bottomrule
-\multicolumn{6}{l}{\footnotesize $^{a}$ on a finite $k$ set; without SOC the bands cross, so the converged value is 0.}\\
+\multicolumn{6}{l}{\footnotesize $^{a}$ on a finite $k$ set (QE: 11 key $k$; GPAW: full path); without SOC the bands cross, so the converged value is 0.}\\
+\multicolumn{6}{l}{\footnotesize $^{c}$ QE~7.3.1 meta-GGA inconsistent with NLCC pseudopotentials (Sec.~\ref{sec:T3-r2check}); kept for the record.}\\
 \multicolumn{6}{l}{\footnotesize $^{b}$ minimum at $\Gamma$ on the shifted-grid line points ($|k|\le0.08$~\AA$^{-1}$); no off-line search. The BHZ fit used for the reach has $2M=25.5$~meV.}
 \end{tabular}}
 \end{table}
@@ -774,7 +885,7 @@ contributions are added in quadrature,
 $\sigma_{\rm tot}=(\sum_i\sigma_i^2)^{1/2}$. The direct gap has the same budget.}\label{tab:T3-budget}
 \begin{tabular}{p{4.2cm}rp{9.8cm}}\toprule
 source & $\sigma$ [meV] & basis\\\midrule
-functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); TB09+SOC gives a trivial 26~meV gap (Sec.~\ref{sec:T3-tb09}); calibration: r$^2$SCAN and TB09 both order 6/6 references right (Sec.~\ref{sec:T3-calib}); hybrids/mBJ remove the inversion (HSE06+SOC 70~meV trivial~\cite{Inzani2021}; mBJ~\cite{Rong2017}); semilocal TI misassignments~\cite{Vidal2011}\\
+functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); TB09+SOC gives a trivial 26~meV gap (Sec.~\ref{sec:T3-tb09}); calibration: r$^2$SCAN and TB09 both order 6/6 references right (Sec.~\ref{sec:T3-calib}); hybrids/mBJ remove the inversion (HSE06+SOC 70~meV trivial~\cite{Inzani2021}; mBJ~\cite{Rong2017}); semilocal TI misassignments~\cite{Vidal2011}. The r$^2$SCAN implementation (GPAW) agrees with VASP on Si/GaAs to $-23$/$+88$~meV (Sec.~\ref{sec:T3-r2check}); QE~7.3.1 r$^2$SCAN is not used\\
 internal coordinates & 14 & $\sigma_{z(\rm As)}=0.016$~\AA; relaxed$\to$expt ($+0.029$~\AA) moved CB($\Gamma$)$-$VBM by $-26$~meV in r$^2$SCAN+SOC\\
 lattice (RT data, low-$T$ use) & 5 & expected contraction $0.2$--$0.4\%$; slope $-15$~meV/\% (CB($\Gamma$)$-$VBM, PBE+SOC); pocket stays $>60$~meV above the VBM\\
 non-SC SOC, PAW vs NC & 7 & GPAW vs QE PBE+SOC (Sec.~\ref{sec:T3-gpaw})\\
@@ -819,22 +930,26 @@ The quoted numbers are reproduced except for these small revisions.
 17 & BHZ fit quality & rms $\le3$ meV ($|k|\le0.08$) & $\le2.4$ meV & PASS\\
 18 & in-plane isotropy of $A$ ($C_3$) & $A_x=A_y$ within 5\% & 0.795 vs 0.905 (13\%) & FAIL\\
 19 & reproduce Inzani PBE+SOC gap & $57\pm10$ meV with PBE lattice & 54.1 meV & PASS\\
-20 & reproduce JHU zone boundary (no SOC) & $\le\pm10$ meV & L $+5$, F $-5$; T $+54$ & FAIL\\
+20 & reproduce JHU zone boundary (no SOC) & $\le\pm10$ meV & GPAW: L $-191$, F $-195$; (QE~7.3.1, deficient: L $+5$, F $-5$, T $+54$) & FAIL\\
 21 & logbook best estimate from raw data & 39 / 45 / 46; $v_\parallel$ 4.6, $v_z$ 5.2 & 38.9 / 45.2 / 47.1; 4.74 (4.55--5.08), 5.24 & PASS\\
-22 & pocket irrelevant in best estimate & pocket $-$ VBM $>E_g^{\rm ind}$ & 79.0 $>$ 38.9 meV & PASS\\\bottomrule
+22 & pocket irrelevant in best estimate & pocket $-$ VBM $>E_g^{\rm ind}$ & 79.0 $>$ 38.9 meV & PASS\\
+23 & r$^2$SCAN code vs published VASP (Si, GaAs gaps, no SOC) & within $\approx0.1$ eV & GPAW $-23$ / $+88$ meV (QE~7.3.1: $-210$ / $-762$, not used) & PASS\\\bottomrule
 \end{tabular}
 \end{table}
 Comments on the failures. (6) The residual force corresponds to a position error of $\lesssim0.005$~\AA, an order of magnitude below the PBE--experiment
 difference; the best estimate uses the experimental positions anyway. (12--14) These are known limitations of the present Wannier
 model. They are why every quoted energy comes from direct DFT (spot check, pattern search, fine lines). (18) This is a model limitation
-(trigonal warping), absorbed in the $\pm0.4\times10^{-4}c$ error on $v_\parallel$. (20) The JHU structure differs along $c$
-(Sec.~\ref{sec:T3-lit}).
+(trigonal warping), absorbed in the $\pm0.4\times10^{-4}c$ error on $v_\parallel$. (20) JHU agrees with the deficient QE~7.3.1 r$^2$SCAN, not with GPAW. JHU probably used QE (Sec.~\ref{sec:T3-r2check}). The T point
+and the $\Gamma$--T length also point to a structure that differs along $c$ (Sec.~\ref{sec:T3-lit}).
 
 % =====================================================================
 \subsection{Limitations and open items}\label{sec:T3-open}
 \begin{itemize}[nosep,leftmargin=*]
 \item r$^2$SCAN+SOC is non-self-consistent in SOC and uses PBE-generated PAW setups. A self-consistent noncollinear meta-GGA (e.g.\
   VASP) at a few $k$ would remove the $\pm7$~meV method term.
+\item r$^2$SCAN implementation: GPAW passes the Si/GaAs check against VASP and the As-3d test; QE~7.3.1 fails (Sec.~\ref{sec:T3-r2check}).
+  An independent check on SrSn$_2$As$_2$ itself (QE~$\ge$7.6 with core-$\tau$ pseudopotentials, or VASP) and a GPAW run with libxc built
+  \texttt{--disable-fhc} (or libxc~$\ge$7) remain to be done.
 \item The r$^2$SCAN+SOC ring was sampled only along $k_x$. A small 2D in-plane grid ($|k|\le0.06$~\AA$^{-1}$) would fix the VBM to
   $\le1$~meV.
 \item Functional: HSE06+SOC (ACE~\cite{Lin2016ACE}, NC potentials qualify) at $\Gamma$, the ring and the pocket would test the
@@ -847,7 +962,7 @@ model. They are why every quoted energy comes from direct DFT (spot check, patte
   \emph{Result pending}; until then ZPR stays at $\pm15$~meV in Table~\ref{tab:T3-budget}.
 \item Matched-settings comparisons (plan item B1): recompute each published band structure with its own settings, i.e.\ Inzani's
   PBE+SOC at their relaxed structure (to do), Gibson's mBJ (done: TB09, Sec.~\ref{sec:T3-tb09}) and the JHU r$^2$SCAN without SOC at
-  \emph{their} structure (needs their CIF; requested). This separates structure from functional effects.
+  \emph{their} structure (needs their CIF, code and version; requested). This separates structure from functional effects.
 \item Direct-DFT full-path bands (plan item B2): r$^2$SCAN+SOC and PBE+SOC along the whole path at the experimental structure, to replace
   the Wannier curves (14--23~meV rms near $\Gamma$) as the main curves of the comparison plots. Queued.
 \item Topology (plan item B5): $\mathbb Z_2$ from parity eigenvalues at the 8 TRIM (Fu--Kane; the structure has inversion) for each
@@ -874,5 +989,5 @@ and \texttt{docs/}; no DFT is rerun. Numbers: \texttt{latex/figures/T3\_results.
 \texttt{data/calculations/T3\_digitized\_reference\_bands.json}.
 
 \endgroup
-\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5}}{}
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
 \end{document}

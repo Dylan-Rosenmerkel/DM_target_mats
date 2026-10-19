@@ -1,0 +1,63 @@
+STAGE qe_srsn2as2_expt 01:01
+Traceback (most recent call last):
+  File "/home/user/DM_target_mats/dft/benchmark/qe_r2scan_gap.py", line 37, in <module>
+    at = build(); nel = int(round(sum(zval(el) for el in at.get_chemical_symbols()))); nv = nel // 2; nbnd = nv + 8
+                                  ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_r2scan_gap.py", line 37, in <genexpr>
+    at = build(); nel = int(round(sum(zval(el) for el in at.get_chemical_symbols()))); nv = nel // 2; nbnd = nv + 8
+                                      ~~~~^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_soc_bench.py", line 29, in zval
+    txt = open(f'pseudo/{PSEUDO[el]}.upf').read()
+          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'pseudo/Si_r.upf'
+Traceback (most recent call last):
+  File "/home/user/DM_target_mats/dft/benchmark/qe_r2scan_gap.py", line 37, in <module>
+    at = build(); nel = int(round(sum(zval(el) for el in at.get_chemical_symbols()))); nv = nel // 2; nbnd = nv + 8
+                                  ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_r2scan_gap.py", line 37, in <genexpr>
+    at = build(); nel = int(round(sum(zval(el) for el in at.get_chemical_symbols()))); nv = nel // 2; nbnd = nv + 8
+                                      ~~~~^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_soc_bench.py", line 29, in zval
+    txt = open(f'pseudo/{PSEUDO[el]}.upf').read()
+          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'pseudo/Ga-d_r.upf'
+Si GPAW pbe (no SOC): gap 569 meV (VBM G, CBM D)
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+Si GPAW r2scan (no SOC): gap 764 meV (VBM G, CBM D)
+GaAs GPAW pbe (no SOC): gap 527 meV (VBM G, CBM G)
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+GaAs GPAW r2scan (no SOC): gap 1045 meV (VBM G, CBM G)
+R2CHECKDONE 01:02
+Si QE pbe (no SOC): gap 570 meV  (VBM G, CBM D)
+Traceback (most recent call last):
+  File "/home/user/DM_target_mats/dft/benchmark/qe_r2scan_gap.py", line 42, in <module>
+    open(f'scf_{xc}.in', 'w').write(inp(at, 'scf', xc, f'K_POINTS automatic\n{kg[0]} {kg[1]} {kg[2]} 0 0 0\n', nbnd, xc)); run(f'scf_{xc}')
+                                                                                                                           ~~~^^^^^^^^^^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_r2scan_gap.py", line 32, in run
+    subprocess.run(f'mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {NP} -in {name}.in > {name}.out 2>&1', shell=True, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command 'mpirun --allow-run-as-root -np 1 /root/opt/qe/bin/pw.x -nk 1 -in scf_r2scan.in > scf_r2scan.out 2>&1' returned non-zero exit status 2.
+RESTART with libxc QE build 01:04
+STAGE2 qe_srsn2as2_expt 01:23
+Si QE pbe (no SOC): gap 570 meV  (VBM G, CBM D)
+Si QE r2scan (no SOC): gap 577 meV  (VBM G, CBM D)
+GaAs QE pbe (no SOC): gap 523 meV  (VBM G, CBM G)
+GaAs QE r2scan (no SOC): gap 195 meV  (VBM G, CBM G)
+R2CHECK2DONE 01:24
