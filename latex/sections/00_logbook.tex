@@ -2,6 +2,30 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-19 -- r$^2$SCAN code cross-check: QE~7.3.1 r$^2$SCAN is wrong, GPAW r$^2$SCAN stands}
+\begin{itemize}[nosep]
+\item Trigger: for SrSn$_2$As$_2$ without SOC, GPAW and QE~7.3.1 r$^2$SCAN disagree at L, relative to VB($\Gamma$). CB(L) is 65 vs 302~meV
+  (relaxed $z$) and 70 vs 307~meV (experimental $z$); VB(L) is $-1451$ vs $-1257$ and $-1423$ vs $-1230$~meV, a difference of
+  190--240~meV. PBE agrees between the codes ($\le11$~meV). Relaxed vs experimental $z$ moves GPAW CB(L) by only 5~meV.
+\item Test on known materials, no SOC, room-temperature experimental lattice, gaps in meV (QE PBE / QE r$^2$SCAN / GPAW PBE / GPAW
+  r$^2$SCAN): Si 570 / 577 / 569 / 764; GaAs 523 / \textbf{195} / 527 / 1045. Published VASP r$^2$SCAN: Si 787, GaAs 957, Ge
+  313~\cite{T6Kothakonda2023}. QE~7.3.1 does not open the Si gap and closes the GaAs gap, so \textbf{QE~7.3.1 r$^2$SCAN is wrong with our
+  NLCC pseudopotentials}. GPAW is within $-23$/$+88$~meV of VASP, which is plausible given the different lattices.
+\item Cause: QE~7.3.1 passes a valence-only density and $\tau$ (no core $\tau$) to the meta-GGA, but builds the gradient with the core
+  charge. \texttt{setup.f90} warns ``nonlinear core correction is not consistent with meta-GGA''. This is fixed only in QE~7.6 (commit
+  1d993d83~\cite{T6QEcommitNLCCmGGA}).
+\item GPAW with As~3d in the valence: GaAs r$^2$SCAN 1048 vs 1045~meV; SrSn$_2$As$_2$ CB(L) 59 vs 65~meV and CB($\Gamma$) 36 vs 31~meV;
+  PBE changes by $\le5$~meV. GPAW is therefore robust to the As semicore treatment.
+\item Consequences: the GPAW r$^2$SCAN results stand (best estimate $39\pm30$~meV, calibration r$^2$SCAN column). All QE r$^2$SCAN numbers
+  are unreliable. This covers \texttt{delta\_functional.py}, the QE diamonds on the T3 JHU/Gibson figures (now labelled ``QE~7.3.1,
+  deficient''), the QE row of the T3 gap table, the JHU zone-boundary match and the 2026-10-17 ``pocket $+0.28$~eV'' entry. The claim
+  ``JHU used the relaxed $z$'' (HANDOFF, 2026-10-18) is withdrawn: it compared QE at the relaxed $z$ with GPAW at the experimental $z$.
+  JHU agrees with QE~7.3.1 at L, F and in the $\Gamma$ doublets, which suggests that JHU used QE (unconfirmed; ask JHU for code, version
+  and structure). The QE HSE06 runs use the GGA+EXX path and are not affected.
+\item Write-up: T3, Sec.~\ref{sec:T3-r2check}; T6, Sec.~\ref{sec:T6-r2check}. Data: \texttt{data/benchmarks/r2check/};
+  notes: \texttt{docs/theory/r2scan\_code\_check\_notes.md}.
+\end{itemize}
+
 \subsection*{2026-10-18 (evening) -- TB09 can ``converge'' to unphysical states; audit of all TB09 runs}
 \begin{itemize}[nosep]
 \item GPAW reported a converged TB09 SCF for Si ($12^3$) with $E_F=-82\,000$~eV and a gap of $\sim$180~keV. The $8^3$ ground state of the
@@ -24,7 +48,9 @@ files are.}
 \subsection*{2026-10-18 -- Like-for-like JHU comparison (no SOC)}
 \begin{itemize}[nosep]
 \item New figure \texttt{T3\_compare\_jhu\_nosoc}: the JHU r$^2$SCAN plot (no SOC) against our r$^2$SCAN \emph{without} SOC only. At L, F and
-  away from $\Gamma$ the two agree within the digitization uncertainty; T differs by 54~meV (structure along $c$). Direct GPAW full-path
+  away from $\Gamma$ the two agree within the digitization uncertainty; T differs by 54~meV (structure along $c$).
+  \emph{[Correction, 2026-10-19: the ``our r$^2$SCAN without SOC'' here was QE~7.3.1, whose meta-GGA is deficient with NLCC pseudopotentials. GPAW r$^2$SCAN without
+  SOC lies about 190~meV below JHU at L and F. The agreement suggests that JHU used QE, not that JHU and we agree; see the 2026-10-19 entry.]} Direct GPAW full-path
   bands at the experimental structure are queued and will be added (T3, Sec.~\ref{sec:T3-lit}).
 \end{itemize}
 
@@ -109,6 +135,8 @@ files are.}
   no-SOC r$^2$SCAN to 26--37~meV (SOC splits them by $\sim$0.28~eV); CB at L, F matches our no-SOC values to 5~meV (160--180~meV off with SOC).
   Without SOC the bands cross near $\Gamma$, so its 21~meV gap is set by the $k$-path spacing (0.0155~\AA$^{-1}$), not a physical gap.
   The earlier ``agreement'' with our 39~meV is coincidental. Its $\Gamma$--T length suggests $c/a$ $\sim$1.2\% below experiment.
+  \emph{[Correction, 2026-10-19: the doublet and L/F matches were with QE~7.3.1 r$^2$SCAN, which is deficient (2026-10-19 entry). The no-SOC conclusion still holds
+  from the unsplit doublets (symmetry) and the shape at $\Gamma$, but the 5~meV zone-boundary match no longer supports it.]}
 \item Error budget (T3): $\Eg^{\rm ind}=39\pm30$~meV (functional $\pm$20, internal $z$ $\pm$14, zero-point renormalisation $\pm$15). The inversion
   $2M\approx45$~meV, so a trivial gap is within $\sim$1.5$\sigma$. $A_\parallel$ depends on the fit window: 0.90 (0.06~\AA$^{-1}$), 0.94 (0.08), 1.00 (0.10)
   eV\,\AA; $A_x\neq A_y$ by 0.1~eV\,\AA\ (Wannier/fit asymmetry), hence $v_\parallel=(4.7\pm0.3)\times10^{-4}c$.
@@ -245,6 +273,10 @@ expt., unrelaxed $z$ (Sn 0.2102, As 0.409) & 111 & 56 & $+58$ & $+55$ \\
 
 \subsection*{2026-10-17 -- r$^2$SCAN pushes the off-L pocket up by $\sim$0.28~eV}
 \begin{itemize}[nosep]
+\item \emph{[Correction, 2026-10-19: this whole entry is based on QE~7.3.1 r$^2$SCAN, which is wrong with NLCC pseudopotentials (2026-10-19 entry). The
+  ``$+0.28$~eV'' is withdrawn. GPAW without SOC (relaxed $z$, relative to VB($\Gamma$)) gives PBE$\to$r$^2$SCAN pocket $49\to30$, L
+  $94\to65$ and CB($\Gamma$) $152\to31$~meV, i.e.\ the pocket rises by $\approx$100~meV relative to the $\Gamma$ region. The caveat
+  ``$\lesssim$20~meV'' below was also wrong for QE.]}
 \item QE~7.3 cannot combine meta-GGAs (r$^2$SCAN, mBJ) with noncollinear spins (``Non-collinear Meta-GGA not
   implemented''). Workaround: compare r$^2$SCAN and PBE \emph{without} SOC at the key $k$-points
   (\texttt{dft/SrSn2As2/delta\_functional.py}, results in \texttt{runs/r2scan/}).
