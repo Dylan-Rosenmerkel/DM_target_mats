@@ -1,0 +1,22 @@
+&control
+  calculation='scf', prefix='pbe', outdir='./tmp', pseudo_dir='/root/work/qe_soc/pseudo', verbosity='high'
+/
+&system
+  ibrav=0, nat=2, ntyp=2, ecutwfc=80, noncolin=.true., lspinorb=.true., nbnd=44,
+  occupations='smearing', smearing='gauss', degauss=0.002
+/
+&electrons
+  conv_thr=1d-9
+/
+ATOMIC_SPECIES
+As 1.0 As-d_r.upf
+Ga 1.0 Ga-d_r.upf
+CELL_PARAMETERS angstrom
+0.0000000000 2.8266500000 2.8266500000
+2.8266500000 0.0000000000 2.8266500000
+2.8266500000 2.8266500000 0.0000000000
+ATOMIC_POSITIONS crystal
+Ga 0.0000000000 0.0000000000 0.0000000000
+As 0.2500000000 0.2500000000 0.2500000000
+K_POINTS automatic
+8 8 8 0 0 0

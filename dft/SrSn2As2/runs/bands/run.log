@@ -91,3 +91,5 @@ pbe inzani GIBSON: SOC gap on path 77.0 meV
   niggli_reduce(atoms)
 
   warnings.warn(
+pbe expt SEEK: SOC gap on path 36.4 meV
+pbe expt GIBSON: SOC gap on path 38.0 meV
