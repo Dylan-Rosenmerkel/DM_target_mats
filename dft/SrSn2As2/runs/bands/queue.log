@@ -42,3 +42,7 @@ END 143 06:52  DFTKIT_GENTLE=1 GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr
 START 06:52  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/SrSn2As2/tb09_soc.py tb09 _sc  # plan E6: SrSn2As2 TB09 with As 3d semicore
 END 0 07:33  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/SrSn2As2/tb09_soc.py tb09 _sc  # plan E6: SrSn2As2 TB09 with As 3d semicore
 START 07:33  ETA=0.05 TAG=_eta0.05 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 0 07:41  ETA=0.05 TAG=_eta0.05 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 07:41  ETA=0.2 TAG=_eta0.2 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 0 07:49  ETA=0.2 TAG=_eta0.2 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 07:49  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani  # requeued after relaxed
