@@ -34,8 +34,8 @@ def grid_gap(xc):
 
 g_hse = grid_gap('HSE06'); g_pbe = grid_gap('PBE')
 ref = json.load(open(os.path.join(HERE, '..', '..', 'data', 'benchmarks', f'bench_{name}_pbe.json')))
-corr = ref['signed_gap'] - g_pbe if name == 'Si' else 0.0     # Ge (L, Gamma) and GaAs (Gamma) edges are on the K^3 grid; PBE Ge is a metal
-res = dict(material=name, K=K, ecut=ECUT, gap_hse_grid=g_hse, gap_pbe_grid=g_pbe, pbe_edges=ref['signed_gap'], grid_corr=corr,
+corr = ref['indirect'] - g_pbe if name == 'Si' else 0.0     # Ge (L, Gamma) and GaAs (Gamma) edges are on the K^3 grid; PBE Ge is a metal
+res = dict(material=name, K=K, ecut=ECUT, gap_hse_grid=g_hse, gap_pbe_grid=g_pbe, pbe_edges=ref['indirect'], grid_corr=corr,
            gap_hse=g_hse + corr, eg_expt=eg)
 if world.rank == 0:
     json.dump(res, open(f'hse_gpaw_{name}_k{K}.json', 'w'), indent=1)

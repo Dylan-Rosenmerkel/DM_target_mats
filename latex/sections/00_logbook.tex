@@ -2,6 +2,19 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-20 (later) -- HSE06 setting validated on Si; QE HSE06 unconverged; Si loss function confirmed; ZPR phonons fixed}
+\begin{itemize}[nosep]
+\item QE HSE06+SOC with a $2^3$ exact-exchange $q$-grid: Si 1570, Ge 1053, GaAs 1560~meV, i.e.\ 0.3--0.4~eV too high for Si and Ge. Unconverged
+  ($n_q=4$ Si killed for memory). Not used.
+\item GPAW HSE06+SOC with exactly the SrSn$_2$As$_2$ setting ($4^3$ $k$ = $q$, 400~eV; \texttt{dft/benchmark/gpaw\_hse\_gap.py}): \textbf{Si
+  1206~meV} (grid 1328, $-121$~meV PBE edge correction), within $\approx0.05$~eV of published HSE06 and of the $\approx1.23$~eV static-lattice
+  gap. Supports the SrSn$_2$As$_2$ HSE06 result. GaAs and Ge running.
+\item Si loss function: clean TB09 reruns (physical Fermi level) reproduce all rate ratios to 0.01; $12^3$ changes them by $\le5\%$. With
+  $\eta\to0$ the 1~MeV excess over DarkELF is $\approx1.3\times$ (from 4--7$\times$ at $\eta=0.1$~eV). T6, Sec.~\ref{sec:T6-elf} no longer provisional.
+\item SrSn$_2$As$_2$ ZPR: force constants on the $3^3$ grid with $\pm u$ pairs are physical (0.19--5.87~THz, no imaginary modes; previously
+  $-8.5$~THz). Special-displacement supercell run in progress.
+\end{itemize}
+
 \subsection*{2026-10-20 -- Si G$_0$W$_0$@PBE: 1227~meV, matching the static-lattice gap}
 \begin{itemize}[nosep]
 \item GPAW full-frequency G$_0$W$_0$@PBE, $8^3$ $k$, 400 bands, 200~eV response cutoff with extrapolation; grid gap 1286~meV, $-44$~meV to the

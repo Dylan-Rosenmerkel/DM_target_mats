@@ -1,8 +1,38 @@
 # HANDOFF — project state for resuming work (keep this file current)
 
-_Last updated: 2026-10-17 ~17:20 UTC (session 2). Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
+_Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
 
 ## 0. RESUME HERE
+
+### STATE AT 2026-10-20 ~13:00 UTC (read this block first; older blocks below are history)
+**Key results this session (all written into T3/T5/T6, logbook, results_summary_2026-10-20.pdf, Overleaf zip dist/):**
+- SrSn2As2 band ordering: r2SCAN+SOC inverted (Gamma gap 47 meV); **GPAW HSE06+SOC (k4=q4, 400 eV) inverted, 11.4 meV**; TB09+SOC trivial
+  (26.1 meV stock setups, **12.6 meV with semicore As 3d**). HSE06 and TB09 sit ~12 meV on opposite sides of the transition -> SrSn2As2 is at the
+  critical point within DFT accuracy. Inzani's HSE06+SOC (trivial, 70 meV, VASP, lattice +1.5%) disagrees; cause open.
+- TB09 validation (plan E6): GPAW TB09 loads LDA setups; stock ones freeze Ga/Ge/As/Se 3d, Te 4d. Semicore setups (~/opt/gpaw-setups-lda-sc,
+  setup_env.sh) give c matching ELK (<=0.01); TB09 error 2-7% ordinary semiconductors, 25-45% InAs/InSb; tellurides change 120-170 meV
+  (SnTe -62% -> +34%, PbTe +53% -> -10%). Bi2Se3 failed: generated Se setup does not converge even in LDA. T6 sec:T6-tb09sc.
+- Si beyond DFT: G0W0@PBE 1227 meV; GPAW HSE06+SOC with the SrSn2As2 setting 1206 meV (static-lattice target ~1230). QE HSE06 nq=2 unconverged
+  (Si 1570, Ge 1053, GaAs 1560) -> not used.
+- Si loss function vs DarkELF: clean reruns confirm all ratios (k12 within 5%); eta->0 leaves ~1.3x at 1 MeV. T6 no longer provisional.
+- ZPR SrSn2As2: k3 +-u force constants physical (0.19-5.87 THz); special-displacement supercell run in progress.
+- Infrastructure: hse_gpaw.py resumable (checkpoint every 2 SCF iterations); container restarts happen even with active tasks.
+
+**RUNNING at handoff (container ~/work; may be lost on restart):**
+- run_gw_after_zpr.sh chain finished GW + QE HSE; now ~/work/run_zpr.sh (zpr_run.py, 3 ranks; resumes forces from GPAW logs).
+- 1-core queue (~/work/queue_runner.sh, queue.txt): GPAW HSE06 validation GaAs, Ge (dft/benchmark/gpaw_hse_gap.py; workdir
+  ~/work/hse_gpaw_val; Si done). After a container restart: `nohup ~/work/queue_runner.sh >> ~/work/queue_runner.out 2>&1 &`,
+  `nohup ~/work/run_zpr.sh ... &` (see its header), `nohup ~/work/periodic_sync.sh >/dev/null 2>&1 &`. HSE_PRIORITY_DONE exists.
+
+**NEXT (in order):**
+1. Collect GPAW HSE06 GaAs/Ge (validates the SrSn2As2 hybrid setting) -> T6 'Beyond-DFT gaps' + T3 HSE limitation (ii) + summary table.
+2. ZPR result -> T3 budget (replace +-15 meV), T5 reach band, logbook.
+3. Remaining plan E: E2 c-scan (gap vs c for InAs, InSb, SnTe, SrSn2As2), E3 Si on a shifted grid, E4 TB09 paths/masses, E5 scSOC PbTe.
+4. New SrSn2As2 path runs (path_pbe_expt/inzani, path_r2scan_expt/relaxed in ~/work/path_bands, synced to runs/bands) -> add to T3
+   comparison figures (BAND-PLOT RULE).
+5. Then plan D (dielectric): D1 eta->0/tetrahedron, D2 eps_inf vs expt, D3 SrSn2As2 kappa convergence, D4-D6.
+6. Ask JHU: code/version and structure of their r2SCAN plot. Reconcile the Ge expt gap (0.744 vs 0.78).
+
 
 **PRIORITY (user, 23:20): relaxed-z r2SCAN full path on all 4 cores (~/work/run_relaxed_priority.sh); GW chain and queue paused,
 restarted automatically by that script when it ends (GW Si -> HSE Si nq4 -> HSE GaAs/Ge -> ZPR restart; queue: pbe expt, Si ELF

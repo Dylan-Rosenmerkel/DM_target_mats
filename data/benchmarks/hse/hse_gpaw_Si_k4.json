@@ -1,0 +1,12 @@
+{
+ "material": "Si",
+ "K": 4,
+ "ecut": 400.0,
+ "gap_hse_grid": 1.3276291543104124,
+ "gap_pbe_grid": 0.6746606543603866,
+ "pbe_edges": 0.5532960489149241,
+ "grid_corr": -0.12136460544546246,
+ "gap_hse": 1.20626454886495,
+ "eg_expt": 1.17,
+ "note": "recomputed: edge correction from the PBE indirect gap (the first run used the Gamma-character signed gap by mistake)"
+}
