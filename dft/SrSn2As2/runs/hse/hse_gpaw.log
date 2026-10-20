@@ -51,3 +51,29 @@ RESTART k4 05:54
 
   warnings.warn(
 CONTAINER RESTART ~00:07 (10-20) after iter 18 (ckpt 00:04); resuming 00:07
+RESTART k4 00:08
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+resuming SCF from hse_gpaw_k4_ckpt.gpw
