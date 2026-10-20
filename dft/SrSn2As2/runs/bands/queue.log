@@ -52,3 +52,5 @@ END 0 10:36  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pb
 START 10:36  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si  # requeued after plan E
 END 0 11:33  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si  # requeued after plan E
 START 12:01  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Si 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+END 0 12:06  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Si 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+START 12:06  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py GaAs 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
