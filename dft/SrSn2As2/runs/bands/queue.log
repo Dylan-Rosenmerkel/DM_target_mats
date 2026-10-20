@@ -15,3 +15,6 @@ START 00:42  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pb
 RELAXED FIG COMMITTED Mon Oct 19 00:43:41 UTC 2026
 START 01:02  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
 START 01:57  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 04:10  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 0 04:18  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 04:18  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si

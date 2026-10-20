@@ -1,13 +1,109 @@
 SMOKE HSE06 GPAW smoke done in 2122 s EXIT 0  02:44
 START k4 02:44
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
 CONTAINER RESTART ~04:52 killed k4 at iter 2; relaunched 05:54 with checkpointing
 RESTART k4 05:54
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
 CONTAINER RESTART ~00:07 (10-20) after iter 18 (ckpt 00:04); resuming 00:07
 RESTART k4 00:08
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
 resuming SCF from hse_gpaw_k4_ckpt.gpw
 END k4 1 04:00
 04:00 SCF stopped at resumed iter 4 (energy conv 1e-6 eV x10 iters, dens stalled 10^-5.4..-6.0); ckpt promoted to hse_gpaw_k4.gpw -> SOC only
 RESTART k4 04:04
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
 HSE06 scalar: grid gap 25.6 meV, Gamma window [-2474.8 -2057.1 -2057.1     0.     25.6  1027.   1027.   2757.8] meV
 HSE06+SOC (direct (HSE06 calculator)): grid gap 11.4 meV, Gamma gap 11.4 meV, As-p VB/CB at Gamma 0.01/0.63 -> INVERTED
 END k4 0 04:05
