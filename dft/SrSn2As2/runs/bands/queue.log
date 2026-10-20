@@ -50,3 +50,4 @@ END 0 09:19  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pb
 START 09:19  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt  # requeued
 END 0 10:36  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt  # requeued
 START 10:36  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si  # requeued after plan E
+END 0 11:33  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si  # requeued after plan E

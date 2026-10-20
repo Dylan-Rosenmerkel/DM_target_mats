@@ -363,3 +363,76 @@ during diagonalization algorithm.
 The least memory is required when the parallelization is purely
 over states (bands) and not k-points, set GPAW(..., parallel={'kpt': 1}, ...).
 130.18735313415527s |----------------------------------------| Time: 142.413s
+Writing to elfrep_gs_Si_k12.gpw (mode='all')
+
+Timing:                              incl.     excl.
+-----------------------------------------------------------
+Full diag:                         142.454     0.112   0.0% |
+ Build H and S:                     33.034    33.034   1.0% |
+ Diagonalize:                      109.246   109.246   3.4% ||
+ Projections:                        0.058     0.058   0.0% |
+ Redistribute:                       0.005     0.005   0.0% |
+Hamiltonian:                         0.605     0.000   0.0% |
+ Atomic:                             0.535     0.000   0.0% |
+  XC Correction:                     0.535     0.535   0.0% |
+ Calculate atomic Hamiltonians:      0.001     0.001   0.0% |
+ Communicate:                        0.000     0.000   0.0% |
+ Initialize Hamiltonian:             0.000     0.000   0.0% |
+ Poisson:                            0.000     0.000   0.0% |
+ XC 3D grid:                         0.068     0.068   0.0% |
+LCAO initialization:                 0.557     0.007   0.0% |
+ LCAO eigensolver:                   0.105     0.001   0.0% |
+  Calculate projections:             0.001     0.001   0.0% |
+  DenseAtomicCorrection:             0.004     0.004   0.0% |
+  Distribute overlap matrix:         0.001     0.001   0.0% |
+  Orbital Layouts:                   0.007     0.007   0.0% |
+  Potential matrix:                  0.083     0.083   0.0% |
+  Sum over cells:                    0.008     0.008   0.0% |
+ LCAO to grid:                       0.253     0.253   0.0% |
+ Set positions (LCAO WFS):           0.192     0.039   0.0% |
+  Basic WFS set positions:           0.001     0.001   0.0% |
+  Basis functions set positions:     0.000     0.000   0.0% |
+  P tci:                             0.074     0.074   0.0% |
+  ST tci:                            0.074     0.074   0.0% |
+  mktci:                             0.005     0.005   0.0% |
+PWDescriptor:                        0.017     0.017   0.0% |
+SCF-cycle:                          67.799     0.230   0.0% |
+ Davidson:                          37.684    10.116   0.3% |
+  Apply H:                           4.318     4.007   0.1% |
+   HMM T:                            0.311     0.311   0.0% |
+  Subspace diag:                     7.110     0.317   0.0% |
+   calc_h_matrix:                    5.324     0.883   0.0% |
+    Apply H:                         4.441     4.025   0.1% |
+     HMM T:                          0.416     0.416   0.0% |
+   diagonalize:                      0.917     0.917   0.0% |
+   rotate_psi:                       0.551     0.551   0.0% |
+  calc. matrices:                   13.046     4.430   0.1% |
+   Apply H:                          8.616     7.979   0.2% |
+    HMM T:                           0.637     0.637   0.0% |
+  diagonalize:                       2.248     2.248   0.1% |
+  rotate_psi:                        0.847     0.847   0.0% |
+ Density:                            3.222     0.001   0.0% |
+  Atomic density matrices:           0.166     0.166   0.0% |
+  Mix:                               0.286     0.286   0.0% |
+  Multipole moments:                 0.007     0.007   0.0% |
+  Pseudo density:                    2.761     2.359   0.1% |
+   Symmetrize density:               0.402     0.402   0.0% |
+ Hamiltonian:                       26.632     0.025   0.0% |
+  Atomic:                           12.071     0.039   0.0% |
+   XC Correction:                   12.032    12.032   0.4% |
+  Calculate atomic Hamiltonians:     0.180     0.180   0.0% |
+  Communicate:                       0.001     0.001   0.0% |
+  Poisson:                           0.014     0.014   0.0% |
+  XC 3D grid:                       14.341    14.341   0.4% |
+ Orthonormalize:                     0.032     0.003   0.0% |
+  calc_s_matrix:                     0.006     0.006   0.0% |
+  inverse-cholesky:                  0.004     0.004   0.0% |
+  projections:                       0.016     0.016   0.0% |
+  rotate_psi_s:                      0.003     0.003   0.0% |
+Set symmetry:                        0.086     0.086   0.0% |
+Other:                            3002.066  3002.066  93.4% |------------------------------------|
+-----------------------------------------------------------
+Total:                                      3213.584 100.0%
+
+Memory usage: 708.02 MiB
+Date: Tue Oct 20 11:33:12 2026

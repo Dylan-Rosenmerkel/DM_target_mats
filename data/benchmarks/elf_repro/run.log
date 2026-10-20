@@ -68,3 +68,4 @@ done 29 q-points
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
 Si: TB09 grid gap 1.211 eV -> scissor -0.101 eV to 1.11 eV
+done 72 q-points
