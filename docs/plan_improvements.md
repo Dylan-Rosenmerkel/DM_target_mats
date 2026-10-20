@@ -64,3 +64,9 @@ InSb +57 (+24%), InAs +171 (+41%), PbTe +102 (+53%), SnTe -112 (-62%), Bi2Se3 -2
 | E5 | (priority: PbTe/Bi2Se3 have no verified mBJ+SOC reference; SnTe matches published 0.13 eV at a=6.29 A, very lattice-sensitive) SOC treatment under TB09 for Pb/Sn/Bi compounds: our nscSOC + QE correction vs published mBJ+SOC; self-consistent SOC test for SnTe/Bi2Se3 | decide whether the chalcogenide failures are SOC-treatment or functional | small-medium | todo |
 | E6 | FOUND 2026-10-19: GPAW TB09 always loads LDA setups (gpaw/xc/tb09.py get_setup_name='LDA'); our runs used stock gpaw_data LDA setups with Ga 3d / Ge 3d / Te 4d FROZEN (the 3d-semicore setups were PBE and never used by TB09); the QE SOC correction was derived with PBE setups. Fix: generate LDA setups with semicore d in valence (gpaw-setup -f LDA -c ...), rerun Ga/Ge/In compounds; log c (calc.hamiltonian.xc.c) in every TB09 run. Setups (Ga/In 3d, Pb/Bi 5d semicore) and lattice-constant (T) sensitivity of TB09 gaps | TB09 is more sensitive to volume than PBE | small | todo |
 | E7 | Summary: MAE/MARE per class (PBE / r2SCAN / TB09 / HSE / GW), verdict when TB09 can replace the scissor; update T6 assessment + logbook; consequences for the SrSn2As2 TB09-trivial verdict (Sn/As s-p gap, closest analogues InSb/InAs) | | analysis | todo |
+
+## Status 2026-10-20
+- B3 done: GPAW HSE06+SOC SrSn2As2 (k4, 400 eV): inverted, 11.4 meV at Gamma. A3 done: Si G0W0@PBE 1227 meV (static-lattice target ~1230).
+- E6 done (TB09 semicore setups; SrSn2As2 TB09 semicore As: trivial 12.6 meV).
+- A2: QE HSE06 nq=2 is unconverged (Si 1570, Ge 1053, GaAs 1560 meV; Si nq=4 OOM-killed). Replaced by GPAW HSE06 with the SrSn2As2
+  settings (k4 = q4, 400 eV; dft/benchmark/gpaw_hse_gap.py) for Si, GaAs, Ge: validates the SrSn2As2 hybrid setting directly. Running.
