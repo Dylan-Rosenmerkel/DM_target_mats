@@ -67,3 +67,6 @@ SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
 |iter:   1| 01:05:18 |  -93.380255 | -8.60c|       |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:   2| 02:01:14 |  -93.380255 |-10.78c| -5.97 |
