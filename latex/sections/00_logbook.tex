@@ -2,6 +2,23 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-20 -- HSE06+SOC (GPAW): SrSn$_2$As$_2$ stays inverted, with an 11~meV gap at $\Gamma$}
+\begin{itemize}[nosep]
+\item What: self-consistent HSE06 (GPAW, 400~eV, $\Gamma$-centred $4^3$ $k$- and $q$-grid, experimental structure, setups with exact-exchange
+  integrals), then non-self-consistent SOC on the SCF grid. QE HSE06+SOC did not fit in memory. About 58~min per SCF iteration on 4 cores;
+  the run survived two container restarts through checkpoints written every 2 iterations. The SCF was stopped once the energy had been
+  constant to $10^{-6}$~eV for 10 iterations; the density residual had stalled at $10^{-5.4}$--$10^{-6.0}$ (target $10^{-6}$).
+\item Result: gap 25.6~meV at $\Gamma$ without SOC, \textbf{11.4~meV with SOC} (at $\Gamma$, also the grid minimum). Edge-state character
+  at $\Gamma$: As-p 0.01 (VB) / 0.63 (CB), Sn-s 0.20 / 0.36. This matches r$^2$SCAN (0.02/0.65, 0.21/0.35) and is opposite to TB09
+  (0.61/0.02, 0.36/0.19). \textbf{HSE06+SOC orders the bands as inverted}, like r$^2$SCAN, but with a much smaller inversion.
+\item Meaning: two of three beyond-PBE functionals give inverted, TB09 gives trivial, and TB09 is known to underestimate inverted gaps.
+  The evidence leans towards inverted, but 11~meV is below the error budget (30~meV) and comparable to the zero-point renormalisation.
+  It disagrees with Inzani's HSE06+SOC (trivial, 70~meV; VASP, lattice $+1.5\%$); the cause is open.
+\item Limits: $4^3$ grid (ring not resolved, the indirect gap is probably smaller), $q$-grid convergence untested, non-self-consistent SOC.
+\item Write-up: T3, Sec.~\ref{sec:T3-hse}; HSE06 markers added to the T3 gap summary and the Inzani/Gibson/JHU comparison figures.
+  Data: \texttt{dft/SrSn2As2/runs/hse/}. The held jobs (Si G0W0, QE HSE for Si/Ge/GaAs, ZPR restart, queue) were released at completion.
+\end{itemize}
+
 \subsection*{2026-10-19 -- r$^2$SCAN code cross-check: QE~7.3.1 r$^2$SCAN is wrong, GPAW r$^2$SCAN stands}
 \begin{itemize}[nosep]
 \item Trigger: for SrSn$_2$As$_2$ without SOC, GPAW and QE~7.3.1 r$^2$SCAN disagree at L, relative to VB($\Gamma$). CB(L) is 65 vs 302~meV

@@ -13,7 +13,7 @@
 \definecolor{boxblue}{RGB}{232,240,252}
 \title{\vspace{-1.2cm}\textbf{\SSA\ as a sub-GeV dark-matter target: results summary}\\[2pt]
 \large Band structures, validation on known semiconductors, and DM--electron reach (JHU Skipper-CCD program)}
-\date{19 October 2026}
+\date{20 October 2026}
 \author{}
 \begin{document}
 \maketitle\vspace{-1.6cm}
@@ -37,7 +37,8 @@ $\omega_c$, full DFT RPA loss function above) $\rightarrow$ standard halo, light
 \item Found that QE 7.3.1's \rtwo\ is wrong with nonlinear-core-corrected pseudopotentials (GaAs gap 195 vs 1045~meV in GPAW and
   957~meV in VASP); GPAW \rtwo\ is correct. The JHU plot matches the deficient QE numbers, which suggests JHU used QE (to be confirmed with JHU).
 \item Best estimate (\rtwo+SOC, experimental structure): indirect gap $39\pm30$~meV, $\Gamma$ gap 47~meV, \emph{inverted} (topological)
-  ordering. TB09+SOC gives a \emph{trivial} 26~meV gap. The ordering is therefore open; HSE06+SOC (running) is the tie-breaker.
+  ordering. TB09+SOC gives a \emph{trivial} 26~meV gap. \textbf{HSE06+SOC (new, GPAW) is inverted with an 11~meV gap at $\Gamma$}: two of
+  three beyond-PBE methods give inverted, but by less than the error budget, so the ordering is not settled.
 \item Sn-vacancy defects: formation energy 0.35--0.52~eV (dilute limit), so real crystals are likely p-type; free-carrier screening
   included as a correction.
 \end{itemize}
@@ -56,8 +57,8 @@ Uncertainty budget (gap, zero-point renormalisation, background screening $\kapp
 
 \vspace{4pt}
 \noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
-\textbf{Status (19 Oct 2026).} \emph{Running:} GPAW HSE06(+SOC) for \SSA, $4^3$ $k$-grid, all cores (resumable; result expected about
-23:00 EDT tonight). \emph{Next:} (i) TB09 validation on all 9 known semiconductors (are TB09 gaps accurate enough to replace the
+\textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$. \emph{Running:} Si G0W0,
+clean Si loss-function reruns. \emph{Next:} (i) TB09 validation on all 9 known semiconductors (are TB09 gaps accurate enough to replace the
 scissor?); (ii) Si G0W0, HSE06 for Si/Ge/GaAs, zero-point renormalisation of the \SSA\ gap (special displacements); (iii) dielectric
 function: broadening-free near-threshold loss functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
 \emph{Open questions for JHU:} code/version and structure used for their \rtwo\ plot.}}
@@ -78,11 +79,12 @@ PBE+SOC (QE) & expt $z$ & 147 & 83 & 13 & inverted\\
 \rtwo+SOC (GPAW) & relaxed $z$ & 82 & 69 & 55 & inverted\\
 \textbf{\rtwo+SOC (GPAW)} & \textbf{expt $z$} & \textbf{47} & \textbf{45} & \textbf{39 $\pm$ 30} & \textbf{inverted}\\
 TB09+SOC (GPAW) & expt $z$ & 26 & 26 & 26 & \textbf{trivial}\\
-HSE06+SOC (GPAW) & expt $z$ & \multicolumn{3}{c}{running, $4^3$ grid} & --\\\midrule
+\textbf{HSE06+SOC (GPAW)} & \textbf{expt $z$} & \textbf{11.4} & \textbf{11.4}$^{\ast}$ & \textbf{11.4}$^{\ast}$ & \textbf{inverted}\\\midrule
 Inzani 2021, PBE+SOC & lattice $+1.5\%$ & 135 & 61 & 57 & inverted\\
 Inzani 2021, HSE06+SOC & lattice $+1.5\%$ & -- & 70 & -- & trivial\\
 Gibson 2015, mBJ+SOC (WIEN2k) & expt & $\approx27$ & -- & $\approx24$ & (not assigned)\\
-JHU, \rtwo\ no SOC (unpublished) & ? & 92 & 23 & 21 & --\\\bottomrule
+JHU, \rtwo\ no SOC (unpublished) & ? & 92 & 23 & 21 & --\\\midrule
+\multicolumn{6}{l}{\footnotesize $^{\ast}$ on the $4^3$ grid only; the ring-shaped VB maximum is not resolved, so the true indirect gap is probably smaller.}\\\bottomrule
 \end{tabular}
 \end{table}
 

@@ -12,6 +12,12 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
 SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**HSE06+SOC DONE (2026-10-20 04:05 UTC): SrSn2As2 GPAW HSE06 k4 400 eV expt structure -> Gamma gap 11.4 meV (scalar 25.6), As-p 0.01/0.63,
+Sn-s 0.20/0.36 = same character as r2SCAN -> INVERTED (TB09 trivial). SCF stopped after energy constant 1e-6 eV x10 iter (density stalled
+10^-5.4..-6.0), checkpoint promoted. Written: T3 sec:T3-hse, gap table, budget, logbook 2026-10-20, results_summary_2026-10-20.pdf; HSE markers in
+T3 gap summary + Inzani/Gibson/JHU figures (fig_T3_common.grid_on_path/hse_on_path, runs/hse/hse_grid_bands_k4.json). Open: q-grid convergence,
+ring, Inzani discrepancy (their HSE06+SOC trivial 70 meV). Held jobs released 04:10 (Si G0W0 + queue running). NEXT: plan E (TB09 validation),
+then plan D.**
 **2026-10-20 00:07 UTC: container restarted AGAIN despite an active monitor task (so not only idle reclaim). HSE k4 had reached iter 18 (dens 10^-5.25, energy + eigenstates converged); checkpoint from 00:04 intact; resumed 00:07 via the watchdog. The checkpointing works as designed.**
 **CONTAINER RECLAIMED ~04:52 (2026-10-19), ~2 min after my last background task ended: the container appears to be reclaimed when the
 session has no active task. KEEP A BACKGROUND MONITOR TASK ALWAYS RUNNING (re-arm it on each notification) during long runs.

@@ -15,7 +15,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from fig_T3_common import (RUNS, DIGI, Q, WannierTB, kpath, SEEK, GIBSON, PTS, tick_labels, fine_lines, gpaw, gpaw_lines,
-                           cart_to_crys, update_results, tb09_on_path)
+                           cart_to_crys, update_results, tb09_on_path, hse_on_path)
 import figstyle as fs
 
 LIT = fs.ENTITY['literature']
@@ -35,6 +35,14 @@ def plot_tb09(ax, segments, ymax_meV, label=True):
         ss = np.abs(ee) < ymax_meV / 1e3
         ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 's', ms=3.0, color=fs.ENTITY['TB09'], mfc='none', mew=0.9,
                 label='TB09(=mBJ)+SOC, expt $z$ (8$^3$ grid points)' if (label and i_ == 0) else None)
+
+
+def plot_hse(ax, segments, ymax_meV, label=True):
+    """HSE06+SOC at the 4^3 grid points lying on the path (filled triangles; runs/hse/hse_grid_bands_k4.json)."""
+    for i_, (xx, ee, ne) in enumerate(hse_on_path(segments)):
+        ss = np.abs(ee) < ymax_meV / 1e3
+        ax.plot([xx] * ss.sum(), 1e3 * ee[ss], '^', ms=3.4, color=fs.ENTITY['HSE06'], mew=0.0,
+                label='HSE06+SOC, expt $z$ (4$^3$ grid points)' if (label and i_ == 0) else None)
 
 
 def decorate(ax, ticks, xlim=None):
@@ -64,6 +72,7 @@ def main():
     for b in range(18, 30):
         ax.plot(x, 1e3 * ew[:, b], '-', color=fs.SERIES[1], lw=1.0, label='this work PBE+SOC (Wannier, expt lattice)' if b == 18 else None)
     plot_tb09(ax, SEEK, 1000)
+    plot_hse(ax, SEEK, 1000)
     decorate(ax, ticks, (x[0], x[-1])); ax.set_ylim(-1000, 1000); ax.set_ylabel('$E-E_{\\rm VBM}$ [meV]')
     ax.set_title('(a) full path', fontsize=8); ax.legend(fontsize=6, loc='upper right', frameon=True, facecolor='white', edgecolor='none')
     ax = axs[1]
@@ -122,6 +131,7 @@ def main():
             ss = np.abs(ee) < ylim[1] / 1e3
             ax.plot([xx] * ss.sum(), 1e3 * ee[ss], 's', ms=3.2, color=TBG, mfc='none', mew=0.9,
                     label='TB09(=mBJ)+SOC, expt $z$ (8$^3$ grid points)' if i_ == 0 else None)
+        plot_hse(ax, GIBSON, ylim[1])
         tl = json.load(open(os.path.join(RUNS, 'tb09', 'tb09_lines.json'))); v0 = tl['tb09:G']['Ev']
         for key, v in tl.items():
             if key.startswith('tb09:z') or key == 'tb09:G':
@@ -170,6 +180,7 @@ def main():
                 i = g_['labels'].index(lab)
                 ax.plot([xpos[lab]] * 2, 1e3 * (np.array([g_['vb'][i], g_['cb'][i]]) - vb_), 'o', ms=3.2, color=fs.SERIES[0], mfc=mf)
         plot_tb09(ax, SEEK, abs(yl[1]), label=ax is axs[0])
+        plot_hse(ax, SEEK, abs(yl[1]), label=ax is axs[0])
         decorate(ax, ticks, xl); ax.set_ylim(*yl)
     axs[1].set_xticks([xG - 0.1, xG, xG + 0.1]); axs[1].set_xticklabels(['0.1\n(→L)', 'Γ', '0.1\n(→S$_0$)'])
     axs[2].set_xticks([0, 0.1, 0.2, 0.3, xt[1]]); axs[2].set_xticklabels(['Γ', '0.1', '0.2', '0.3', 'T'])

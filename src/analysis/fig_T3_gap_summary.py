@@ -28,6 +28,16 @@ def tb09_gaps():
     return g, direct, indirect
 
 
+HSE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'dft', 'SrSn2As2', 'runs', 'hse')
+
+
+def hse_gaps():
+    """HSE06+SOC gaps (meV) on the 4^3 SCF grid (Gamma included): gap at Gamma, minimum direct, indirect (grid-limited)."""
+    d = json.load(open(os.path.join(HSE_DIR, 'hse_grid_bands_k4.json'))); E = np.array(d['eig']); n = d['nocc'] - d['lo']
+    g = json.load(open(os.path.join(HSE_DIR, 'hse_gpaw_k4.json')))['soc_gap_Gamma'] * 1e3
+    return g, (E[:, n] - E[:, n - 1]).min() * 1e3, (E[:, n].min() - E[:, n - 1].max()) * 1e3
+
+
 def main():
     fs.use()
     R = json.load(open(RESULTS))
@@ -39,6 +49,7 @@ def main():
          F['gpaw_r2scan_soc']['indirect']),
         ('r$^2$SCAN no SOC, relaxed $z$ (11 $k$)', fs.SERIES[0], 'none', L['JHU']['ours_r2scan_nosoc']['gap_Gamma'], np.nan,
          L['JHU']['ours_r2scan_nosoc']['gap_on_11k']),
+        ('HSE06+SOC, expt $a,c,z$ (inverted; 4$^3$ grid)', fs.ENTITY['HSE06'], 'full', *hse_gaps()),
         ('TB09+SOC, expt $a,c,z$ (trivial)', fs.ENTITY['TB09'], 'full', *tb09_gaps()),
         ('PBE+SOC, expt $z$ (QE)', fs.SERIES[1], 'full', S['z_expt']['gap_Gamma'], S['z_expt']['ring_direct'], S['z_expt']['indirect']),
         ('PBE+SOC, relaxed $z$ (QE)', fs.SERIES[1], 'none', P['x']['gap_Gamma_DFT'] * 1e3, P['x']['gap_min_DFT'] * 1e3, poc['pbe_pocket_minus_vbm_meV']),
