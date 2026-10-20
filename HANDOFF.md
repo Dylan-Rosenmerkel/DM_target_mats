@@ -4,6 +4,15 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-20 21:26 UTC: USER PRIORITY = SrCd2Sb2 (ZPR STOPPED by user request; resumable via ~/work/run_zpr.sh later)
+SrCd2Sb2 chain on 4 cores: ~/work/run_srcd2sb2.sh (resumable; each step skipped if its output exists; log ~/work/srcd2sb2/chain.log):
+1 structure.py (expt a=4.704, c=7.822 A quoted in J. Solid State Chem. 2023; z relaxed with PBE: NO experimental z available here ->
+ask JHU/McQueen for the CIF) -> 2 gap_benchmark PBE, r2SCAN (+SOC, HEX points) -> 3 TB09 (stock LDA setups, semicore already in) ->
+4 path_bands PBE, r2SCAN (G-M-K-G-A-L-H-A) -> 5 GPAW HSE06+SOC (4x4x2, 400 eV, exx setups incl. new Cd/Sb -x). Expt gap 0.63 eV
+(Chem. Eng. J. 2021), JHU r2SCAN 0.56 eV. After the chain: band-plot comparison with the JHU plot (docs/ccd_discovery_summary-2/figures/
+dft_SrCd2Sb2.png), gap table, then the DM chain (gap ~0.6 eV -> full DFT RPA ELF with scissor, Si-like route) and a T7 report.
+After a container restart: `nohup ~/work/run_srcd2sb2.sh >/dev/null 2>&1 &` and `nohup ~/work/periodic_sync.sh >/dev/null 2>&1 &`.
+
 ### STATE AT 2026-10-20 ~13:00 UTC (read this block first; older blocks below are history)
 **Key results this session (all written into T3/T5/T6, logbook, results_summary_2026-10-20.pdf, Overleaf zip dist/):**
 - SrSn2As2 band ordering: r2SCAN+SOC inverted (Gamma gap 47 meV); **GPAW HSE06+SOC (k4=q4, 400 eV) inverted, 11.4 meV**; TB09+SOC trivial
