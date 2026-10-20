@@ -24,3 +24,5 @@ PbTe    tb09    signed  -110.3  indirect   110.3 meV  direct   110.3 meV (VBM 47
 SnTe    tb09    signed  -282.9  indirect   282.9 meV  direct   282.9 meV (VBM 223, CBM 251)  expt 180 meV
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(

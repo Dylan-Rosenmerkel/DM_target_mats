@@ -9,6 +9,7 @@ dV/dr from a meta-GGA, so its (tiny, <=1 meV) xc part is taken from PBE for meta
     res = soc_gap('X_r2scan.gpw', kpts_crystal)      # dict: vbm, cbm, indirect, direct, locations, all eigenvalues
 Run under MPI as: mpiexec -n N gpaw python script.py   (GPAW_SETUP_PATH must point at the setups).
 """
+import os
 import numpy as np
 from gpaw import GPAW, PW, FermiDirac
 import gpaw.spinorbit as _gso
@@ -56,6 +57,10 @@ def robust_scf(atoms, xc, gpw, kpts=(8, 8, 8), **kw):
     """scf(); if the Fermi-level search / SCF fails (seen for r2SCAN on near-zero-gap InSb, InAs, SnTe), retry with
     gentler density mixing and 0.1 eV smearing. Also on KohnShamConvergenceError (TB09 SCF for Si did not converge)."""
     from gpaw import KohnShamConvergenceError
+    if os.environ.get('DFTKIT_GENTLE'):                       # skip the default attempt (known runaway, e.g. TB09 Bi2Se3 with semicore setups)
+        from gpaw import Mixer
+        kw.update(width=0.1, mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0))
+        return scf(atoms, xc, gpw, kpts, txt=gpw.replace('.gpw', '_retry.txt'), **kw)
     try:
         calc = scf(atoms, xc, gpw, kpts, **kw)
         if sane(calc, atoms):
