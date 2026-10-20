@@ -46,3 +46,5 @@ END 0 07:41  ETA=0.05 TAG=_eta0.05 gpaw python /home/user/DM_target_mats/dft/ben
 START 07:41  ETA=0.2 TAG=_eta0.2 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
 END 0 07:49  ETA=0.2 TAG=_eta0.2 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
 START 07:49  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani  # requeued after relaxed
+END 0 09:19  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani  # requeued after relaxed
+START 09:19  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt  # requeued
