@@ -3,7 +3,9 @@
 bands. Non-self-consistent band run (fixed density) with buffer bands, then non-self-consistent SOC (as for SrSn2As2).
 Usage: gpaw python path_bands.py XC [NPTS]   -> path_SrCd2Sb2_<xc>.json (cwd): x [1/A], labels, SOC + scalar eigenvalues (window around gap)
 """
-import sys, json, numpy as np
+import os, sys, json, numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src'))
+import dftkit.gpaw_gap  # noqa: F401  (patches GPAW's SOC for meta-GGA: xc part of dV/dr from PBE, <=1 meV; needed for r2SCAN)
 from gpaw import GPAW
 from gpaw.mpi import world
 from gpaw.spinorbit import soc_eigenstates
