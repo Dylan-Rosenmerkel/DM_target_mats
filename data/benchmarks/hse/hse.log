@@ -70,3 +70,17 @@ Traceback (most recent call last):
     raise CalledProcessError(retcode, process.args,
                              output=stdout, stderr=stderr)
 subprocess.CalledProcessError: Command 'mpirun --allow-run-as-root -np 1 /root/opt/qe/bin/pw.x -in hse_nq2.in > hse_nq2.out 2>&1' died with <Signals.SIGTERM: 15>.
+Traceback (most recent call last):
+  File "/home/user/DM_target_mats/dft/benchmark/qe_hybrid_gap.py", line 114, in <module>
+    material(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 2)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_hybrid_gap.py", line 73, in material
+    open(f'{tag}.in', 'w').write(inp(at, 'scf', 'hse', grid, nbnd, nq, prefix=tag)); run('pw.x', tag)
+                                                                                     ~~~^^^^^^^^^^^^^
+  File "/home/user/DM_target_mats/dft/benchmark/qe_hybrid_gap.py", line 41, in run
+    subprocess.run(f'mpirun --allow-run-as-root -np {np_} {QE}/{exe} -in {name}.in > {name}.out 2>&1', shell=True, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command 'mpirun --allow-run-as-root -np 2 /root/opt/qe/bin/pw.x -in hse_nq4.in > hse_nq4.out 2>&1' returned non-zero exit status 137.

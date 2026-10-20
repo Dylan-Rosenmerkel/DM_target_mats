@@ -1,0 +1,14 @@
+IBZ(<points: 29, symmetries: 24>)
+Occupied bands: 4
+Transforming wave functions from IBZ to BZ: 0.093 seconds
+Distributing wave functions and iFFT-ing to real space: 0.360 seconds
+Calculating eigenvalues:
+  k-points: 29
+  Bands: 2-5 (inclusive)
+  Seconds: 27.106 (wave-function broadcasting: 0.071 seconds)
+HSE06-eigenvalue shifts:
+  min: -3.171 eV
+  ave: 1.121 eV
+  max: 5.400 eV
+Si G0W0@PBE: gap 1227 meV (grid GW 1286, PBE grid 613, dispersion -44, SOC -16); expt 1170
+GWDONE 0

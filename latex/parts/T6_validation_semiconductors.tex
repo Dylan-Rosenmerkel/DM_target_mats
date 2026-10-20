@@ -489,10 +489,14 @@ because it does not use the meta-GGA routine.
   every 30~min.
 \end{enumerate}
 
-\paragraph{Status of beyond-DFT gaps for Si, Ge, GaAs.} HSE06(+SOC) with QE (Si $n_q=4$, then GaAs and Ge) and G$_0$W$_0$@PBE with GPAW
-(Si) are queued behind the ZPR job, which needs the memory. \emph{No results yet}, except the unconverged Si HSE value above and a
-$3^3$-$k$, 50~eV smoke test of the GW workflow (\texttt{data/benchmarks/gw/g0w0\_Si\_smoke.json}), which checks only that the chain runs
-and is not a result.
+\paragraph{Beyond-DFT gaps for Si, Ge, GaAs.} \textbf{Si G$_0$W$_0$@PBE (GPAW, 2026-10-20): 1227~meV} (measured 1170~meV).
+Settings: $\Gamma$-centred $8^3$ $k$, PBE ground state at 300~eV with 400 bands, full-frequency G$_0$W$_0$ with a 200~eV response cutoff
+and GPAW's cutoff extrapolation; the GW gap on the $k$-grid is 1286~meV, corrected by the PBE difference between the grid gap and the
+true conduction-band minimum ($-44$~meV) and by the PBE SOC shift ($-16$~meV). Script \texttt{dft/benchmark/gpaw\_g0w0.py}; data
+\texttt{data/benchmarks/gw/g0w0\_Si.json}. The measured 0~K gap contains a zero-point renormalisation of $-62$ to $-64$~meV
+(Table~\ref{tab:T6-gaps}), so the static-lattice value to compare with is $\approx1.23$~eV: G$_0$W$_0$ agrees to within a few meV,
+as does TB09 (1236~meV). HSE06+SOC with QE (Si $n_q=4$, then GaAs and Ge) is running; the earlier Si value with $n_q=2$ (1570~meV) is
+unconverged. The $3^3$-$k$, 50~eV GW smoke test (942~meV) only checked the workflow.
 
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}

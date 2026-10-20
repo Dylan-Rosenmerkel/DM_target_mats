@@ -281,3 +281,13 @@ Transition (v -> c):
 Direct/indirect transitions are different
 Direct gap: 2.558 eV
 Transition at: (s=0, k=0, n=3, [0.00, 0.00, 0.00])
+Matrix size: 489x489
+# Writing to gw_gs_Si_k8.gpw (mode='all')
+
+
+timing:  # [seconds]
+  Total: 21079.605  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:      0.699  # 
+  SCF:       1.312  # 
+
+Max RSS: 2566.539  # MiB

@@ -2,6 +2,13 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-20 -- Si G$_0$W$_0$@PBE: 1227~meV, matching the static-lattice gap}
+\begin{itemize}[nosep]
+\item GPAW full-frequency G$_0$W$_0$@PBE, $8^3$ $k$, 400 bands, 200~eV response cutoff with extrapolation; grid gap 1286~meV, $-44$~meV to the
+  true CBM, $-16$~meV SOC: \textbf{1227~meV}. Measured 1170~meV includes $\approx-60$~meV zero-point renormalisation, so the static-lattice
+  target is $\approx1230$~meV. G$_0$W$_0$ and TB09 (1236~meV) both match it. T6, ``Beyond-DFT gaps''; \texttt{data/benchmarks/gw/g0w0\_Si.json}.
+\end{itemize}
+
 \subsection*{2026-10-20 -- TB09 validation (plan E): frozen semicore d mattered; SrSn$_2$As$_2$ stays TB09-trivial at 12.6~meV}
 \begin{itemize}[nosep]
 \item Found: GPAW's TB09 always loads LDA setups, and the stock LDA set freezes Ga/Ge/As/Se 3d and Te 4d. Generated semicore LDA setups
