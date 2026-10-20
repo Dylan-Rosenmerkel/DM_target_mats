@@ -1,0 +1,309 @@
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Tue Oct 20 06:56:13 2026
+Arch:   x86_64
+Pid:    19939
+CWD:    /root/work/tb09_E/lda_sc
+units:  Angstrom and eV
+cores:  1
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     /root/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=600.0),
+  convergence={'density': 1e-06, 'eigenstates': 1e-09},
+  kpts=MonkhorstPack(size=(8, 8, 8), gamma=True),
+  occupations=Occupations(name='fermi-dirac', width=0.05, fixmagmom=False),
+  xc=XC(name='LDA')
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+                
+                
+                
+       Se       
+                
+                
+                
+                
+                
+                
+       Bi       
+                
+                
+                
+                
+                
+                
+       Bi       
+                
+                
+                
+                
+                
+                
+       Se       
+                
+                
+                
+                
+                
+                
+                
+       Se       
+                
+                
+                
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |         z |    initial magnetic moments |
+|---|--------|----------|----------|-----------|-----------------------------|
+| 0 |     Bi | 0.000000 | 0.000000 | 11.477309 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Bi | 0.000000 | 0.000000 | 17.158691 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Se | 0.000000 | 0.000000 |  0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Se | 0.000000 | 0.000000 |  6.062241 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Se | 0.000000 | 0.000000 | 22.573759 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |         y |        z |  lengths |    angles |
+|----------|-----------|-----------|----------|----------|-----------|
+|      yes |  2.071500 |  1.195981 | 9.545333 | 9.840471 | 24.304273 |
+|      yes | -2.071500 |  1.195981 | 9.545333 | 9.840471 | 24.304273 |
+|      yes | -0.000000 | -2.391962 | 9.545333 | 9.840471 | 24.304273 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  1 |  σ   |  1, 0, 0,  0, 0, 1,  0, 1, 0 |
+|  2 |  σ   |  0, 1, 0,  1, 0, 0,  0, 0, 1 |
+|  3 |  C3  |  0, 1, 0,  0, 0, 1,  1, 0, 0 |
+|  4 |  C3  |  0, 0, 1,  1, 0, 0,  0, 1, 0 |
+|  5 |  σ   |  0, 0, 1,  0, 1, 0,  1, 0, 0 |
+|  6 |  C2  |  0, 0,-1,  0,-1, 0, -1, 0, 0 |
+|  7 |  S6  |  0, 0,-1, -1, 0, 0,  0,-1, 0 |
+|  8 |  S6  |  0,-1, 0,  0, 0,-1, -1, 0, 0 |
+|  9 |  C2  |  0,-1, 0, -1, 0, 0,  0, 0,-1 |
+| 10 |  C2  | -1, 0, 0,  0, 0,-1,  0,-1, 0 |
+| 11 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 512
+  Number of IBZ points: 65
+
+  Monkhorst-Pack size: [8, 8, 8]
+  Monkhorst-Pack shift: [0.0625, 0.0625, 0.0625]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00195312 |
+|   1 | (  0.12500000,   0.00000000,  -0.12500000) | 0.01171875 |
+|   2 | (  0.12500000,   0.00000000,   0.00000000) | 0.01171875 |
+|   3 | (  0.12500000,   0.12500000,  -0.12500000) | 0.01171875 |
+|   4 | (  0.12500000,   0.12500000,   0.00000000) | 0.01171875 |
+|   5 | (  0.12500000,   0.12500000,   0.12500000) | 0.00390625 |
+|   6 | (  0.25000000,  -0.12500000,  -0.12500000) | 0.01171875 |
+|   7 | (  0.25000000,   0.00000000,  -0.25000000) | 0.01171875 |
+|   8 | (  0.25000000,   0.00000000,  -0.12500000) | 0.02343750 |
+|   9 | (  0.25000000,   0.00000000,   0.00000000) | 0.01171875 |
+| ... |                                            |            |
+|  64 | (  0.50000000,   0.50000000,   0.50000000) | 0.00195312 |
+
+Plane wave coefficients: 4758
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           45
+Projectors:      30
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 222_253_200 bytes (222_253_200 per core)
+  Projectors: 128_412_960 bytes (128_412_960 per core)
+
+Parallelization:
+  kpt:    1
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 78.0
+  Components: 1
+  Grid points: [56 56 56]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [56 56 56]
+
+species:
+  Bi:
+    name:    Bismuth
+    id:      559dd6f0aba17bfb5248c3a83c583a2d
+    Z:       83.0
+    valence: 15
+    core:    68
+    charge:  0.0  # [|e|]
+    file:    /usr/local/lib/python3.13/dist-packages/gpaw_data/setups/Bi.LDA.gz
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.33  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   6s |  2.000 |     -14.665 |    1.286 |
+    |   6p |  3.000 |      -4.777 |    1.275 |
+    |   5d | 10.000 |     -27.225 |    1.349 |
+    |    s |        |      12.546 |    1.286 |
+    |    p |        |      22.434 |    1.275 |
+    |    d |        |      -0.013 |    1.349 |
+  
+    Using partial waves for Bi as LCAO basis
+
+  Se:
+    name:    Selenium
+    id:      51e844a8849386b60b48938a5791f1ec
+    Z:       34.0
+    valence: 16
+    core:    18
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups-lda-sc/Se.LDA
+    compensation charges:
+      type: gauss
+      rc: 0.27  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 1.77  # [Å]
+      core: 1.74  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -17.472 |    0.847 |
+    |   4p |  4.000 |      -6.656 |    1.005 |
+    |   3d | 10.000 |     -53.389 |    0.847 |
+    |    s |        |       9.739 |    0.847 |
+    |    p |        |      20.555 |    1.005 |
+    |    d |        |     -26.178 |    0.847 |
+  
+    Using partial waves for Se as LCAO basis
+
+Reference energy: -1367128.216253  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: None
+
+Initialization done in: 43.423 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 1e-09 eV^2 / valence electron
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 06:57:50 |-2544.664054 | +3.33 |       |
+|iter:   2| 06:58:55 |-2308.817330 | +2.20 | -0.23 |
+|iter:   3| 06:59:57 |-2164.524346 | +0.70 | -0.28 |
+|iter:   4| 07:00:57 |-2045.056000 | +0.27 | -0.37 |
+|iter:   5| 07:02:00 |-2216.230086 | +0.72 | -0.52 |
+|iter:   6| 07:03:03 |-2013.907586 | +0.09 | -0.50 |
+|iter:   7| 07:04:06 |-2473.286922 | +1.99 | -0.58 |
+|iter:   8| 07:05:07 |-2048.504249 | +2.69 | -0.34 |
+|iter:   9| 07:06:09 |-2256.666224 | +2.37 | -0.56 |
+|iter:  10| 07:07:11 |-2146.095968 | +1.88 | -0.68 |
+|iter:  11| 07:08:11 |-2094.480674 | -0.13 | -0.82 |
+|iter:  12| 07:09:12 |-2098.150879 | -0.93 | -0.94 |
+|iter:  13| 07:10:12 |-2061.636905 | -1.67 | -0.75 |
+|iter:  14| 07:11:11 |-2062.324044 | -2.11 | -0.97 |
+|iter:  15| 07:12:13 |-2077.170688 | -1.66 | -0.99 |
+|iter:  16| 07:13:13 |-2018.126535 | -1.46 | -0.77 |
+|iter:  17| 07:14:15 |-2025.599106 | -1.41 | -1.12 |
+|iter:  18| 07:15:17 |-2007.125043 | -1.87 | -0.88 |
+|iter:  19| 07:16:18 |-1997.832900 | -2.94 | -1.16 |
+|iter:  20| 07:17:20 |-2014.331468 | -2.24 | -1.23 |
+|iter:  21| 07:18:21 |-1994.858204 | -2.26 | -0.91 |
+|iter:  22| 07:19:22 |-1994.615380 | -3.08 | -1.10 |
+|iter:  23| 07:20:24 |-2004.167866 | -2.78 | -1.18 |
+|iter:  24| 07:21:26 |-1993.575880 | -2.64 | -0.92 |
+|iter:  25| 07:22:26 |-2090.432637 | +0.14 | -1.17 |
+|iter:  26| 07:23:26 |-2006.509140 | +0.76 | -0.67 |
+|iter:  27| 07:24:27 |-1997.621641 | -1.17 | -1.13 |
+|iter:  28| 07:25:26 |-1999.097535 | -0.41 | -1.25 |
+|iter:  29| 07:26:26 |-2010.558469 | -1.35 | -1.20 |
+|iter:  30| 07:27:25 |-2001.911169 | -2.47 | -0.92 |
+|iter:  31| 07:28:26 |-1995.545376 | -2.53 | -0.92 |
+|iter:  32| 07:29:25 |-1998.608555 | -2.06 | -1.21 |
+|iter:  33| 07:30:24 |-1994.652055 | -2.97 | -0.93 |
+|iter:  34| 07:31:24 |-2151.773195 | +0.16 | -1.22 |
+|iter:  35| 07:32:25 |-2064.221703 | +1.79 | -0.66 |
+|iter:  36| 07:33:26 |-2003.221132 | +0.10 | -0.72 |
+|iter:  37| 07:34:27 |-1993.722311 | -0.77 | -1.22 |

@@ -2,6 +2,20 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-20 -- TB09 validation (plan E): frozen semicore d mattered; SrSn$_2$As$_2$ stays TB09-trivial at 12.6~meV}
+\begin{itemize}[nosep]
+\item Found: GPAW's TB09 always loads LDA setups, and the stock LDA set freezes Ga/Ge/As/Se 3d and Te 4d. Generated semicore LDA setups
+  and reran the calibration; the self-consistent $c$ is now recorded (agrees with all-electron ELK to $\le0.01$).
+\item Gaps (meV, SOC-corrected; stock $\to$ semicore; expt): Si 1236 $\to$ 1236 (1170); Ge 731 $\to$ 762 (744); GaAs 1572 $\to$ 1622 (1519); GaSb
+  787 $\to$ 827 (812); InAs 588 $\to$ 610 (417); InSb 292 $\to$ 292 (235); PbTe 292 $\to$ 171 (190); SnTe 68 $\to$ 241 (180). Mean error 24\% $\to$ 17\%.
+  Bi$_2$Se$_3$ failed: the generated Se setup does not converge even in LDA.
+\item Verdict: TB09 is good (2--7\%) for ordinary semiconductors; narrow-gap III--Vs are overestimated by 25--45\% (the functional, as in
+  published mBJ); tellurides depend strongly on the semicore treatment. The earlier ``TB09 underestimates inverted gaps'' was partly an artifact.
+\item SrSn$_2$As$_2$ TB09+SOC with semicore As: $\Gamma$ gap 26.1 $\to$ \textbf{12.6~meV}, still \textbf{trivial} (As-p 0.60/0.02).
+  So HSE06 (inverted, 11~meV) and TB09 (trivial, 13~meV) sit on opposite sides of the transition, equally close; r$^2$SCAN is inverted by 47~meV.
+\item Write-up: T6, Sec.~\ref{sec:T6-tb09sc}; T3, Secs.~\ref{sec:T3-tb09}, \ref{sec:T3-hse}; \texttt{docs/theory/tb09\_semicore\_notes.md}.
+\end{itemize}
+
 \subsection*{2026-10-20 -- HSE06+SOC (GPAW): SrSn$_2$As$_2$ stays inverted, with an 11~meV gap at $\Gamma$}
 \begin{itemize}[nosep]
 \item What: self-consistent HSE06 (GPAW, 400~eV, $\Gamma$-centred $4^3$ $k$- and $q$-grid, experimental structure, setups with exact-exchange

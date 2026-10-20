@@ -38,7 +38,8 @@ $\omega_c$, full DFT RPA loss function above) $\rightarrow$ standard halo, light
   957~meV in VASP); GPAW \rtwo\ is correct. The JHU plot matches the deficient QE numbers, which suggests JHU used QE (to be confirmed with JHU).
 \item Best estimate (\rtwo+SOC, experimental structure): indirect gap $39\pm30$~meV, $\Gamma$ gap 47~meV, \emph{inverted} (topological)
   ordering. TB09+SOC gives a \emph{trivial} 26~meV gap. \textbf{HSE06+SOC (new, GPAW) is inverted with an 11~meV gap at $\Gamma$}: two of
-  three beyond-PBE methods give inverted, but by less than the error budget, so the ordering is not settled.
+  three beyond-PBE methods give inverted, but by less than the error budget. TB09 with semicore As 3d stays trivial at 12.6~meV, so
+  HSE06 and TB09 sit $\approx12$~meV on opposite sides of the transition: \SSA\ is at the critical point within DFT accuracy.
 \item Sn-vacancy defects: formation energy 0.35--0.52~eV (dilute limit), so real crystals are likely p-type; free-carrier screening
   included as a correction.
 \end{itemize}
@@ -57,10 +58,10 @@ Uncertainty budget (gap, zero-point renormalisation, background screening $\kapp
 
 \vspace{4pt}
 \noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
-\textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$. \emph{Running:} Si G0W0,
-clean Si loss-function reruns. \emph{Next:} (i) TB09 validation on all 9 known semiconductors (are TB09 gaps accurate enough to replace the
-scissor?); (ii) Si G0W0, HSE06 for Si/Ge/GaAs, zero-point renormalisation of the \SSA\ gap (special displacements); (iii) dielectric
-function: broadening-free near-threshold loss functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
+\textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$; TB09 validation with
+semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Running:} Si G0W0. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
+zero-point renormalisation of the \SSA\ gap (special displacements); (ii) dielectric function: broadening-free near-threshold loss
+functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
 \emph{Open questions for JHU:} code/version and structure used for their \rtwo\ plot.}}
 
 \newpage
@@ -79,12 +80,13 @@ PBE+SOC (QE) & expt $z$ & 147 & 83 & 13 & inverted\\
 \rtwo+SOC (GPAW) & relaxed $z$ & 82 & 69 & 55 & inverted\\
 \textbf{\rtwo+SOC (GPAW)} & \textbf{expt $z$} & \textbf{47} & \textbf{45} & \textbf{39 $\pm$ 30} & \textbf{inverted}\\
 TB09+SOC (GPAW) & expt $z$ & 26 & 26 & 26 & \textbf{trivial}\\
+TB09+SOC, semicore As (GPAW) & expt $z$ & 12.6 & 12.6$^{\ast}$ & 12.6$^{\ast}$ & \textbf{trivial}\\
 \textbf{HSE06+SOC (GPAW)} & \textbf{expt $z$} & \textbf{11.4} & \textbf{11.4}$^{\ast}$ & \textbf{11.4}$^{\ast}$ & \textbf{inverted}\\\midrule
 Inzani 2021, PBE+SOC & lattice $+1.5\%$ & 135 & 61 & 57 & inverted\\
 Inzani 2021, HSE06+SOC & lattice $+1.5\%$ & -- & 70 & -- & trivial\\
 Gibson 2015, mBJ+SOC (WIEN2k) & expt & $\approx27$ & -- & $\approx24$ & (not assigned)\\
 JHU, \rtwo\ no SOC (unpublished) & ? & 92 & 23 & 21 & --\\\midrule
-\multicolumn{6}{l}{\footnotesize $^{\ast}$ on the $4^3$ grid only; the ring-shaped VB maximum is not resolved, so the true indirect gap is probably smaller.}\\\bottomrule
+\multicolumn{6}{p{0.9\linewidth}}{\footnotesize $^{\ast}$ on the SCF grid only ($4^3$ HSE06, $8^3$ TB09); for HSE06 the ring-shaped VB maximum is not resolved, so its true indirect gap is probably smaller.}\\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -124,6 +126,23 @@ SnTe (TI) & 180 & 172 & 156 & 68 & $-112$ ($-62\%$) & $-24$\\
 Bi$_2$Se$_3$ (TI) & 300 & 271 & 183 & 39 & $-261$ ($-87\%$) & $-117$\\\midrule
 \multicolumn{7}{l}{\footnotesize Ordering: PBE inverts 5 of the 7 normal semiconductors; \rtwo\ and TB09 get all 9 orderings right.}\\
 \multicolumn{7}{l}{\footnotesize Si beyond DFT (provisional, convergence pending): QE HSE06 ($2^3$ $q$) 1570; GPAW G0W0 ($3^3$ smoke test) 942.}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{TB09 validation (new, 20 Oct): GPAW's TB09 loads LDA setups, whose stock versions freeze Ga/Ge/As/Se 3d and Te 4d. With the
+semicore d in the valence the self-consistent $c$ matches all-electron values ($\le0.01$). Gaps in meV, SOC-corrected.}
+\begin{tabular}{lrrrr}\toprule
+material & measured & TB09 (d frozen) & TB09 (semicore d) & $c$\\\midrule
+Si & 1170 & $+6\%$ & $+6\%$ & 1.137\\
+Ge & 744 & $-2\%$ & $+2\%$ & 1.216\\
+GaAs & 1519 & $+3\%$ & $+7\%$ & 1.233\\
+GaSb & 812 & $-3\%$ & $+2\%$ & 1.209\\
+InAs & 417 & $+41\%$ & $+46\%$ & 1.230\\
+InSb & 235 & $+24\%$ & $+24\%$ & 1.208\\
+PbTe & 190 & $+53\%$ & $-10\%$ & 1.206\\
+SnTe (TI) & 180 & $-62\%$ & $+34\%$ & 1.183\\\midrule
+\multicolumn{5}{l}{\footnotesize Verdict: TB09 replaces the scissor for ordinary semiconductors ($\le7\%$); not for narrow-gap or near-inverted ones.}\\\bottomrule
 \end{tabular}
 \end{table}
 

@@ -262,6 +262,54 @@ strongly underestimates the inverted gaps of SnTe and Bi$_2$Se$_3$. The conseque
 Sec.~\ref{sec:T3-calib}.
 
 % =====================================================================
+\subsection{TB09: semicore states, the parameter \texorpdfstring{$c$}{c}, and its accuracy (plan E)}\label{sec:T6-tb09sc}
+\paragraph{Why.} TB09 (= mBJ) is the cheapest method in our set that gets close to measured gaps, and the user asked whether it is
+accurate enough for \emph{all} materials to replace the scissor. Two questions: is our GPAW TB09 a faithful TB09, and how good is TB09
+itself?
+
+\paragraph{Literature cross-check.} Published TB09/mBJ gaps (WIEN2k, ELK, VASP; read via arXiv; \texttt{docs/theory/tb09\_code\_check\_notes.md})
+agree with ours to about $\pm0.05$~eV for Si (+0.08, our grid gap misses the off-grid CBM), Ge, GaAs, GaSb, InAs, InSb and SnTe. The
+InAs/InSb overestimates are present in published mBJ too (VASP papers that reproduce experiment use a $c$ fitted to the gap).
+
+\paragraph{Finding: TB09 uses LDA setups, and the stock ones freeze semicore d.} \texttt{gpaw/xc/tb09.py} always requests LDA setups.
+In the stock LDA set the Ga, Ge, As, Se 3d and Te 4d shells are in the frozen core, so they cannot respond to the TB09 potential, which
+differs strongly from LDA near the nuclei. We generated LDA setups with these shells in the valence and reran the set; $c$ is now
+recorded in every run (\texttt{data/benchmarks/tb09\_E/}).
+
+\begin{table}[H]\centering\small
+\caption{TB09+SOC gaps (meV; QE SOC correction applied as in Table~\ref{tab:T6-gaps}) with the stock (d frozen) and semicore LDA
+setups, and the self-consistent $c$. ELK all-electron $c$ (GGA lattices, Bart\'ok \& Yates 2019): Si 1.13, Ge 1.21, GaAs/InAs 1.23,
+GaSb/InSb 1.20.}\label{tab:T6-tb09sc}
+\begin{tabular}{lrrrr}\toprule
+material & measured & TB09, stock setups & TB09, semicore d & $c$ (semicore)\\\midrule
+Si & 1170 & 1236 ($+6\%$) & 1236 ($+6\%$) & 1.137\\
+Ge & 744 & 731 ($-2\%$) & 762 ($+2\%$) & 1.216\\
+GaAs & 1519 & 1572 ($+3\%$) & 1622 ($+7\%$) & 1.233\\
+GaSb & 812 & 787 ($-3\%$) & 827 ($+2\%$) & 1.209\\
+InAs & 417 & 588 ($+41\%$) & 610 ($+46\%$) & 1.230\\
+InSb & 235 & 292 ($+24\%$) & 292 ($+24\%$) & 1.208\\
+PbTe & 190 & 292 ($+53\%$) & 171 ($-10\%$) & 1.206\\
+SnTe (TI) & 180 & 68 ($-62\%$) & 241 ($+34\%$) & 1.183\\
+Bi$_2$Se$_3$ (TI) & 300 & 39 ($-87\%$) & failed$^{a}$ & --\\\midrule
+mean $|$rel.\ error$|$, 8 materials & & 24\% & 17\% & \\\bottomrule
+\multicolumn{5}{l}{\footnotesize $^{a}$ SCF runaway; the semicore Se setup also fails to converge in plain LDA (setup problem).}
+\end{tabular}
+\end{table}
+\paragraph{What it shows.}
+\begin{itemize}[nosep]
+\item Controls: Si and InSb have no frozen shells and are unchanged. Our $c$ values agree with ELK to $\le0.01$.
+\item For ordinary semiconductors TB09 is accurate either way (2--7\%), and the semicore change is 20--50~meV.
+\item The tellurides change by 120--170~meV: SnTe goes from $-62\%$ to $+34\%$, PbTe from $+53\%$ to $-10\%$. The earlier conclusion
+  ``TB09 strongly underestimates inverted gaps'' was partly an artifact of the frozen Te 4d.
+\item Plain LDA with the same two setup sets moves GaAs from 242 to 189~meV and SnTe from 228 to 273~meV. So the setups matter beyond TB09, but
+  TB09 is about four times more sensitive for SnTe.
+\item InAs and InSb stay overestimated by 25--45\%: this is TB09 itself.
+\end{itemize}
+\paragraph{Verdict.} TB09 with semicore setups can replace the scissor for ordinary semiconductors with gaps $\gtrsim0.7$~eV (error
+$\le7\%$). It cannot be trusted at the 0.1--0.2~eV level for narrow-gap or near-inverted materials, where its error is 25--45\% and
+depends on the semicore treatment. For SrSn$_2$As$_2$ the semicore As setup halves the TB09 gap (26 $\to$ 13~meV) but keeps the trivial
+ordering (T3, Sec.~\ref{sec:T3-tb09}).
+
 \subsection{Rate code versus DarkELF}\label{sec:T6-rates}
 \paragraph{Method.} To test the rate half of the pipeline alone, both codes get the \emph{same} loss function: DarkELF's published
 tables~\cite{KnapenDarkELF2022,Knapen2021} (GPAW TB09+scissor for Si and Ge with local fields, Mermin model for GaAs). Our loader

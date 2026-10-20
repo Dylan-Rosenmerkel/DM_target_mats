@@ -1390,6 +1390,12 @@
    "indirect": 26.101743282913148
   },
   {
+   "label": "TB09+SOC, As 3d semicore (trivial; 8$^3$ grid)",
+   "gap_Gamma": 12.58408156718005,
+   "direct_min": 12.58408156718005,
+   "indirect": 12.58408156718005
+  },
+  {
    "label": "PBE+SOC, expt $z$ (QE)",
    "gap_Gamma": 146.49999999999963,
    "direct_min": 83.09999999999995,

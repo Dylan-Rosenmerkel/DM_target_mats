@@ -12,6 +12,11 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
 SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**PLAN E6 DONE 2026-10-20 ~07:40 UTC: semicore LDA setups change TB09 gaps (tellurides 120-170 meV; sp3 20-50 meV); c matches ELK <=0.01;
+mean error 24% -> 17%; Bi2Se3 failed (generated Se setup does not converge even in LDA); SrSn2As2 TB09+SOC with semicore As: Gamma gap 12.6 meV
+(was 26.1), still TRIVIAL. => HSE06 inverted 11 meV vs TB09 trivial 13 meV: at the critical point. Written: T6 sec:T6-tb09sc, T3 (TB09,
+calibration note, HSE interpretation, gap table), logbook, results_summary_2026-10-20 (TB09 table p.3), docs/theory/tb09_semicore_notes.md.
+Remaining plan E: E2 (c scan), E3 (Si shifted grid), E4 (TB09 paths/masses), E5 (scSOC Pb/Bi). Queue continues with ELF reruns (plan D1).**
 **PLAN E STARTED 2026-10-20 04:45 UTC: 9 TB09 reruns (gap_benchmark.py <mat> tb09) with semicore LDA setups (~/opt/gpaw-setups-lda-sc first in
 GPAW_SETUP_PATH; Ga/Ge/As/Se 3d, Te 4d in valence) at the FRONT of ~/work/queue.txt (workdir ~/work/tb09_E); jsons now record tb09_c and the setups
 used (dftkit.gpaw_gap.tb09_c/setup_info). Compare with the old stock-LDA-setup jsons in data/benchmarks/bench_*_tb09.json. Si K=12 ELF job requeued at
