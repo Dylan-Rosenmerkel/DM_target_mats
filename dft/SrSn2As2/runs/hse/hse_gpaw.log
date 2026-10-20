@@ -50,3 +50,4 @@ RESTART k4 05:54
   niggli_reduce(atoms)
 
   warnings.warn(
+CONTAINER RESTART ~00:07 (10-20) after iter 18 (ckpt 00:04); resuming 00:07

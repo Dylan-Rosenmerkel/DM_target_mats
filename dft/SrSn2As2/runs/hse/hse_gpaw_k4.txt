@@ -330,3 +330,6 @@ SCF iterations
 
 |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
 |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
