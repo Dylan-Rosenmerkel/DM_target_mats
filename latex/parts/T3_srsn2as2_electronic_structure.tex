@@ -898,8 +898,8 @@ self-consistent vs non-self-consistent SOC; PAW datasets. A matched HSE06 calcul
 \paragraph{Limitations.} (i) The $4^3$ grid does not resolve the ring-shaped valence-band maximum of the inverted ordering, so the
 true HSE06+SOC indirect gap is probably smaller than 11.4~meV. (ii) The convergence of the exact exchange with the $q$-grid is not tested
 for SrSn$_2$As$_2$ itself (a $6^3$ grid would cost about 9 times as much per iteration). The same GPAW setting ($4^3$ $k$ = $q$, 400~eV)
-gives 1206~meV for Si, within about 0.05~eV of published HSE06 (T6, Sec.~\ref{sec:T6-lessons}); QE with a $2^3$ $q$-grid overshoots by
-0.3--0.4~eV, so the grid matters and $4^3$ is adequate for Si. (iii) The SOC is non-self-consistent (validated for PBE within
+gives Si 1206, GaAs 1250 and Ge 746~meV, i.e.\ standard HSE06 values (T6, Sec.~\ref{sec:T6-lessons}); QE with a $2^3$ $q$-grid overshoots by
+0.3--0.4~eV, so the grid matters and $4^3$ is adequate for these semiconductors. (iii) The SOC is non-self-consistent (validated for PBE within
 7~meV, Sec.~\ref{sec:T3-gpaw}).
 
 % =====================================================================

@@ -20,12 +20,11 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 **RUNNING at handoff (container ~/work; may be lost on restart):**
 - run_gw_after_zpr.sh chain finished GW + QE HSE; now ~/work/run_zpr.sh (zpr_run.py, 3 ranks; resumes forces from GPAW logs).
-- 1-core queue (~/work/queue_runner.sh, queue.txt): GPAW HSE06 validation GaAs, Ge (dft/benchmark/gpaw_hse_gap.py; workdir
-  ~/work/hse_gpaw_val; Si done). After a container restart: `nohup ~/work/queue_runner.sh >> ~/work/queue_runner.out 2>&1 &`,
+- 1-core queue (~/work/queue_runner.sh, queue.txt): empty (HSE06 validation Si/GaAs/Ge done). After a container restart: `nohup ~/work/queue_runner.sh >> ~/work/queue_runner.out 2>&1 &`,
   `nohup ~/work/run_zpr.sh ... &` (see its header), `nohup ~/work/periodic_sync.sh >/dev/null 2>&1 &`. HSE_PRIORITY_DONE exists.
 
 **NEXT (in order):**
-1. Collect GPAW HSE06 GaAs/Ge (validates the SrSn2As2 hybrid setting) -> T6 'Beyond-DFT gaps' + T3 HSE limitation (ii) + summary table.
+1. DONE: GPAW HSE06 GaAs 1250, Ge 746 meV (written into T6/T3/logbook/summary). Optional: pin published HSE06 GaAs/Ge values to a source.
 2. ZPR result -> T3 budget (replace +-15 meV), T5 reach band, logbook.
 3. Remaining plan E: E2 c-scan (gap vs c for InAs, InSb, SnTe, SrSn2As2), E3 Si on a shifted grid, E4 TB09 paths/masses, E5 scSOC PbTe.
 4. New SrSn2As2 path runs (path_pbe_expt/inzani, path_r2scan_expt/relaxed in ~/work/path_bands, synced to runs/bands) -> add to T3

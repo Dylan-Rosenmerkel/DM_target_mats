@@ -8,7 +8,8 @@ files are.}
   ($n_q=4$ Si killed for memory). Not used.
 \item GPAW HSE06+SOC with exactly the SrSn$_2$As$_2$ setting ($4^3$ $k$ = $q$, 400~eV; \texttt{dft/benchmark/gpaw\_hse\_gap.py}): \textbf{Si
   1206~meV} (grid 1328, $-121$~meV PBE edge correction), within $\approx0.05$~eV of published HSE06 and of the $\approx1.23$~eV static-lattice
-  gap. Supports the SrSn$_2$As$_2$ HSE06 result. GaAs and Ge running.
+  gap. Same setting: \textbf{GaAs 1250~meV} (HSE06 is known to be low for GaAs), \textbf{Ge 746~meV} (expt 744). The SrSn$_2$As$_2$ hybrid setting
+  reproduces standard HSE06 on all three.
 \item Si loss function: clean TB09 reruns (physical Fermi level) reproduce all rate ratios to 0.01; $12^3$ changes them by $\le5\%$. With
   $\eta\to0$ the 1~MeV excess over DarkELF is $\approx1.3\times$ (from 4--7$\times$ at $\eta=0.1$~eV). T6, Sec.~\ref{sec:T6-elf} no longer provisional.
 \item SrSn$_2$As$_2$ ZPR: force constants on the $3^3$ grid with $\pm u$ pairs are physical (0.19--5.87~THz, no imaginary modes; previously

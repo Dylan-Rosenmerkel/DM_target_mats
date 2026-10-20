@@ -59,7 +59,7 @@ Uncertainty budget (gap, zero-point renormalisation, background screening $\kapp
 \vspace{4pt}
 \noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
 \textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$; TB09 validation with
-semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Si G0W0}: 1227~meV ($\approx$ the 1230~meV static-lattice value). GPAW HSE06 with the \SSA\ settings gives Si 1206~meV (setting validated). \emph{Running:} ZPR of \SSA, HSE06 GaAs/Ge. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
+semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Si G0W0}: 1227~meV ($\approx$ the 1230~meV static-lattice value). GPAW HSE06 with the \SSA\ settings gives Si 1206, GaAs 1250, Ge 746~meV (setting validated). \emph{Running:} ZPR of \SSA. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
 zero-point renormalisation of the \SSA\ gap (special displacements); (ii) dielectric function: broadening-free near-threshold loss
 functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
 \emph{Open questions for JHU:} code/version and structure used for their \rtwo\ plot.}}
@@ -125,7 +125,7 @@ PbTe & 190 & $-94$ & 90 & 292 & $+102$ ($+54\%$) & $-100$\\
 SnTe (TI) & 180 & 172 & 156 & 68 & $-112$ ($-62\%$) & $-24$\\
 Bi$_2$Se$_3$ (TI) & 300 & 271 & 183 & 39 & $-261$ ($-87\%$) & $-117$\\\midrule
 \multicolumn{7}{l}{\footnotesize Ordering: PBE inverts 5 of the 7 normal semiconductors; \rtwo\ and TB09 get all 9 orderings right.}\\
-\multicolumn{7}{p{0.95\linewidth}}{\footnotesize Si beyond DFT: G0W0@PBE (GPAW, $8^3$) 1227; HSE06+SOC (GPAW, \SSA\ settings, $4^3$) 1206; static-lattice reference (measured $+$ zero-point $\approx$ 60 meV) $\approx$ 1230 meV.}\\\bottomrule
+\multicolumn{7}{p{0.95\linewidth}}{\footnotesize Si beyond DFT: G0W0@PBE (GPAW, $8^3$) 1227; HSE06+SOC (GPAW, \SSA\ settings, $4^3$) 1206 (GaAs 1250, Ge 746); static-lattice reference (measured $+$ zero-point $\approx$ 60 meV) $\approx$ 1230 meV.}\\\bottomrule
 \end{tabular}
 \end{table}
 
