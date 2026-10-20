@@ -1,0 +1,310 @@
+02:46 procs=5 mem=3/15 GB used last: 
+02:46 procs=5 mem=3/15 GB used last: 
+02:51 procs=5 mem=3/15 GB used last: 
+02:56 procs=5 mem=3/15 GB used last: 
+03:01 procs=5 mem=3/15 GB used last: 
+03:06 procs=5 mem=3/15 GB used last: 
+03:11 procs=5 mem=3/15 GB used last: 
+03:16 procs=5 mem=3/15 GB used last: 
+03:21 procs=5 mem=3/15 GB used last: 
+03:26 procs=5 mem=3/15 GB used last: 
+03:31 procs=5 mem=3/15 GB used last: 
+03:36 procs=5 mem=3/15 GB used last: 
+03:41 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+03:46 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+03:51 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+03:56 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:01 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:06 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:11 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:16 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:21 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:26 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:31 procs=5 mem=3/15 GB used last: |iter:   1| 03:40:02 |-4047.342221 | -0.11 |       |
+04:36 procs=5 mem=3/15 GB used last: |iter:   2| 04:35:46 |  -93.361613 | -0.72 | -0.92 |
+04:41 procs=5 mem=3/15 GB used last: |iter:   2| 04:35:46 |  -93.361613 | -0.72 | -0.92 |
+04:46 procs=5 mem=3/15 GB used last: |iter:   2| 04:35:46 |  -93.361613 | -0.72 | -0.92 |
+04:51 procs=5 mem=3/15 GB used last: |iter:   2| 04:35:46 |  -93.361613 | -0.72 | -0.92 |
+05:54 procs=0 mem=0/15 GB used last: 
+05:54 RUN DIED without result -> restart 1; last log lines:
+SMOKE HSE06 GPAW smoke done in 2122 s EXIT 0  02:44
+START k4 02:44
+CONTAINER RESTART ~04:52 killed k4 at iter 2; relaunched 05:54 with checkpointing
+06:00 procs=5 mem=3/15 GB used last: 
+06:05 procs=5 mem=3/15 GB used last: 
+06:10 procs=5 mem=3/15 GB used last: 
+06:15 procs=5 mem=3/15 GB used last: 
+06:20 procs=5 mem=3/15 GB used last: 
+06:25 procs=5 mem=3/15 GB used last: 
+06:30 procs=5 mem=3/15 GB used last: 
+06:35 procs=5 mem=3/15 GB used last: 
+06:40 procs=5 mem=3/15 GB used last: 
+06:45 procs=5 mem=3/15 GB used last: 
+06:50 procs=5 mem=3/15 GB used last: 
+06:55 procs=5 mem=3/15 GB used last: 
+07:00 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:05 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:10 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:15 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:20 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:25 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:30 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:35 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:40 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:45 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:50 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+07:55 procs=5 mem=3/15 GB used last: |iter:   1| 06:57:22 |-4047.342221 | -0.11 |       |
+08:00 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:05 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:10 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:15 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:20 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:25 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:30 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:35 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:40 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:45 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:50 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+08:55 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+09:00 procs=5 mem=3/15 GB used last: |iter:   2| 08:00:00 |  -93.361613 | -0.72 | -0.92 |
+09:05 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:10 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:15 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:20 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:25 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:30 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:35 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:40 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:45 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:50 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+09:55 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+10:00 procs=5 mem=3/15 GB used last: |iter:   3| 09:00:48 |  -93.578413 | -1.94 | -1.20 |
+10:05 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:10 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:15 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:20 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:25 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:30 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:35 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:40 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:45 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:50 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+10:55 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+11:00 procs=5 mem=3/15 GB used last: |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
+11:05 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:10 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:15 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:20 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:25 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:30 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:35 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:40 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:45 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:50 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+11:55 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+12:00 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+12:05 procs=5 mem=3/15 GB used last: |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+12:10 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:15 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:20 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:25 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:30 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:35 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:40 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:45 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:50 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+12:55 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+13:00 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+13:05 procs=5 mem=3/15 GB used last: |iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+13:10 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:15 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:20 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:25 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:30 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:35 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:40 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:45 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:50 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+13:55 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+14:00 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+14:05 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+14:10 procs=5 mem=3/15 GB used last: |iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+14:15 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:20 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:25 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:30 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:35 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:40 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:45 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:50 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+14:55 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+15:00 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+15:05 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+15:10 procs=5 mem=3/15 GB used last: |iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+15:15 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:20 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:25 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:30 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:35 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:40 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:45 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:50 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+15:55 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+16:00 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+16:05 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+16:10 procs=5 mem=3/15 GB used last: |iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+16:15 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:20 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:25 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:30 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:35 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:40 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:45 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:50 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+16:55 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+17:00 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+17:05 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+17:10 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+17:15 procs=5 mem=3/15 GB used last: |iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+17:20 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:25 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:30 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:35 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:40 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:45 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:50 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+17:55 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+18:00 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+18:05 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+18:10 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+18:15 procs=5 mem=3/15 GB used last: |iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+18:20 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:25 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:30 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:35 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:40 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:45 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:50 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+18:55 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+19:00 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+19:05 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+19:10 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+19:15 procs=5 mem=3/15 GB used last: |iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+19:20 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:25 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:30 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:35 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:40 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:45 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:50 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+19:55 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+20:00 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+20:05 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+20:10 procs=5 mem=3/15 GB used last: |iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+20:15 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:20 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:25 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:30 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:35 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:40 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:45 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:50 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+20:55 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+21:00 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+21:05 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+21:10 procs=5 mem=3/15 GB used last: |iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+21:15 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:20 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:25 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:30 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:35 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:40 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:45 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:50 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+21:55 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+22:00 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+22:05 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+22:10 procs=5 mem=3/15 GB used last: |iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+22:15 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:20 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:25 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:30 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:35 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:40 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:45 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:50 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+22:55 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+23:00 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+23:05 procs=5 mem=3/15 GB used last: |iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+23:10 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:15 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:20 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:25 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:30 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:35 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:40 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:45 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:50 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+23:55 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+00:00 procs=5 mem=3/15 GB used last: |iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+00:05 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:07 procs=0 mem=0/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:08 RUN DIED without result -> restart 1; last log lines:
+START k4 02:44
+CONTAINER RESTART ~04:52 killed k4 at iter 2; relaunched 05:54 with checkpointing
+RESTART k4 05:54
+CONTAINER RESTART ~00:07 (10-20) after iter 18 (ckpt 00:04); resuming 00:07
+00:14 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:19 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:24 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:29 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:34 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:39 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:44 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:49 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:54 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+00:59 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:04 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:09 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:14 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:19 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:24 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:29 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:34 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:39 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:44 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:49 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:54 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+01:59 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:04 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:09 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:14 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:19 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:24 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:29 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:34 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:39 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:44 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:49 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:54 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+02:59 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:04 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:09 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:14 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:19 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:24 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:29 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:34 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:39 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:44 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:49 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:54 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+03:59 procs=5 mem=3/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+04:04 procs=0 mem=0/15 GB used last: |iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |
+04:04 RUN DIED without result -> restart 2; last log lines:
+RESTART k4 00:08
+resuming SCF from hse_gpaw_k4_ckpt.gpw
+END k4 1 04:00
+04:00 SCF stopped at resumed iter 4 (energy conv 1e-6 eV x10 iters, dens stalled 10^-5.4..-6.0); ckpt promoted to hse_gpaw_k4.gpw -> SOC only
+04:10 SUCCESS: result written
+04:10 released GW/ZPR chain + queue

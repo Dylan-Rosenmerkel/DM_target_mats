@@ -22,7 +22,7 @@ ENTITY = {
     'QE': SERIES[1], 'GPAW': SERIES[0],
     'literature': SERIES[2], 'Inzani': SERIES[2], 'layered (old)': SERIES[2],
     'ZrTe5': SERIES[3], 'Si': SERIES[4], 'expt': INK,
-    'TB09': SERIES[6],
+    'TB09': SERIES[6], 'HSE06': SERIES[7],
 }
 SEQ_CMAP = LinearSegmentedColormap.from_list('seq_blue', ['#f3f7fd', '#9cc0ee', '#2a78d6', '#0d3a72'])
 DIV_CMAP = LinearSegmentedColormap.from_list('div', ['#2a78d6', '#e9e8e4', '#eb6834'])

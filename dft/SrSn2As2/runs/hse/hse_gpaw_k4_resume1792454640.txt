@@ -1,0 +1,76 @@
+Reading from hse_gpaw_k4_ckpt.gpw
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Tue Oct 20 00:08:47 2026
+Arch:   x86_64
+Pid:    1959
+CWD:    /root/work/hse_gpaw
+units:  Angstrom and eV
+cores:  4
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     /root/opt/gpaw-setups-exx
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=400.0),
+  convergence={'density': 1e-06, 'eigenstates': 1e-08},
+  kpts=MonkhorstPack(size=[4, 4, 4], gamma=True),
+  nbands=31,
+  occupations=Occupations(name='fermi-dirac', width=0.05, fixmagmom=False),
+  parallel={},
+  xc=XC(name='HSE06')
+Initialization done in: 0.000 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 1e-08 eV^2 / valence electron
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+maximum number of iterations: 333
+
+IBZ(<points: 13, symmetries: 12>)
+Occupied bands: 25
+Transforming wave functions from IBZ to BZ: 0.180 seconds
+Distributing wave functions and iFFT-ing to real space: 3.158 seconds
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 01:05:18 |  -93.380255 | -8.60c|       |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:   2| 02:01:14 |  -93.380255 |-10.78c| -5.97 |
+|iter:   3| 02:56:54 |  -93.380255c| -9.29c| -5.98 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:   4| 03:52:48 |  -93.380255c| -8.16c| -5.38 |

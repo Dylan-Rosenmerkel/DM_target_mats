@@ -306,3 +306,30 @@ SCF iterations
 
 |iter:   4| 10:01:31 |  -93.422589 | -2.39 | -1.31 |
 |iter:   5| 11:03:14 |  -93.391622 | -2.48 | -1.48 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:   6| 12:06:26 |  -93.386977 | -2.87 | -1.73 |
+|iter:   7| 13:09:06 |  -93.382623c| -3.28 | -2.00 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:   8| 14:11:38 |  -93.380490c| -4.30 | -2.53 |
+|iter:   9| 15:14:05 |  -93.380439c| -4.61 | -2.94 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:  10| 16:15:44 |  -93.380284c| -5.33 | -3.11 |
+|iter:  11| 17:16:27 |  -93.380293c| -6.55 | -3.38 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:  12| 18:16:01 |  -93.380260c| -5.97 | -3.49 |
+|iter:  13| 19:16:08 |  -93.380253c| -6.60 | -3.78 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:  14| 20:15:52 |  -93.380255c| -7.14 | -4.30 |
+|iter:  15| 21:14:52 |  -93.380254c| -7.51 | -4.49 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:  16| 22:12:57 |  -93.380254c| -7.52 | -4.84 |
+|iter:  17| 23:09:25 |  -93.380255c| -8.94c| -4.89 |
+# Writing to hse_gpaw_k4_ckpt.gpw.tmp (mode='all')
+
+|iter:  18| 00:04:00 |  -93.380255c| -8.51c| -5.25 |

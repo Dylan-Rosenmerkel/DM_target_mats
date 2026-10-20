@@ -12,6 +12,22 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
 SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**PLAN E6 DONE 2026-10-20 ~07:40 UTC: semicore LDA setups change TB09 gaps (tellurides 120-170 meV; sp3 20-50 meV); c matches ELK <=0.01;
+mean error 24% -> 17%; Bi2Se3 failed (generated Se setup does not converge even in LDA); SrSn2As2 TB09+SOC with semicore As: Gamma gap 12.6 meV
+(was 26.1), still TRIVIAL. => HSE06 inverted 11 meV vs TB09 trivial 13 meV: at the critical point. Written: T6 sec:T6-tb09sc, T3 (TB09,
+calibration note, HSE interpretation, gap table), logbook, results_summary_2026-10-20 (TB09 table p.3), docs/theory/tb09_semicore_notes.md.
+Remaining plan E: E2 (c scan), E3 (Si shifted grid), E4 (TB09 paths/masses), E5 (scSOC Pb/Bi). Queue continues with ELF reruns (plan D1).**
+**PLAN E STARTED 2026-10-20 04:45 UTC: 9 TB09 reruns (gap_benchmark.py <mat> tb09) with semicore LDA setups (~/opt/gpaw-setups-lda-sc first in
+GPAW_SETUP_PATH; Ga/Ge/As/Se 3d, Te 4d in valence) at the FRONT of ~/work/queue.txt (workdir ~/work/tb09_E); jsons now record tb09_c and the setups
+used (dftkit.gpaw_gap.tb09_c/setup_info). Compare with the old stock-LDA-setup jsons in data/benchmarks/bench_*_tb09.json. Si K=12 ELF job requeued at
+the end. Si G0W0 running on 3 cores (run_gw_after_zpr.sh chain).**
+**HSE06+SOC DONE (2026-10-20 04:05 UTC): SrSn2As2 GPAW HSE06 k4 400 eV expt structure -> Gamma gap 11.4 meV (scalar 25.6), As-p 0.01/0.63,
+Sn-s 0.20/0.36 = same character as r2SCAN -> INVERTED (TB09 trivial). SCF stopped after energy constant 1e-6 eV x10 iter (density stalled
+10^-5.4..-6.0), checkpoint promoted. Written: T3 sec:T3-hse, gap table, budget, logbook 2026-10-20, results_summary_2026-10-20.pdf; HSE markers in
+T3 gap summary + Inzani/Gibson/JHU figures (fig_T3_common.grid_on_path/hse_on_path, runs/hse/hse_grid_bands_k4.json). Open: q-grid convergence,
+ring, Inzani discrepancy (their HSE06+SOC trivial 70 meV). Held jobs released 04:10 (Si G0W0 + queue running). NEXT: plan E (TB09 validation),
+then plan D.**
+**2026-10-20 00:07 UTC: container restarted AGAIN despite an active monitor task (so not only idle reclaim). HSE k4 had reached iter 18 (dens 10^-5.25, energy + eigenstates converged); checkpoint from 00:04 intact; resumed 00:07 via the watchdog. The checkpointing works as designed.**
 **CONTAINER RECLAIMED ~04:52 (2026-10-19), ~2 min after my last background task ended: the container appears to be reclaimed when the
 session has no active task. KEEP A BACKGROUND MONITOR TASK ALWAYS RUNNING (re-arm it on each notification) during long runs.
 hse_gpaw.py is now RESUMABLE (checkpoint hse_gpaw_k4_ckpt.gpw every 2 SCF iterations, atomic rename; tested kill+resume on 4 ranks).
@@ -21,6 +37,7 @@ iter every 5 min to ~/work/hse_watchdog.log, restarts the run up to 2x if it die
 success touches HSE_PRIORITY_DONE + relaunches run_gw_after_zpr.sh and queue_runner.sh. AFTER A CONTAINER RESTART: `nohup
 ~/work/hse_watchdog.sh >/dev/null 2>&1 &` (it restarts the HSE run itself; if hse_gpaw_k4.gpw exists only the SOC step reruns; delete
 a truncated gpw first) and `nohup ~/work/periodic_sync.sh >/dev/null 2>&1 &`. Do not start the GW chain/queue by hand before it finishes.**
+**ORDER CHANGE (user, 2026-10-19 later): after HSE06+SOC -> FIRST plan section E (TB09 validation on all known semiconductors: are TB09 gaps accurate for all materials?), THEN plan D (dielectric). The held GW/ZPR chain + queue still release automatically when HSE finishes; run E alongside/before them.**
 **NEXT FOCUS (user, 2026-10-19): after HSE06+SOC finishes, concentrate on the dielectric function: plan section D (D1-D6) in docs/plan_improvements.md.**
 **HSE06 STATUS (2026-10-19 02:10): QE HSE06+SOC for SrSn2As2 is out of memory even at k2/nq1 (EXX buffers ~ nbnd x nk+q x 64^3 grid,
 x4 with -nk 4; production k6/nq2 would need tens-hundreds of GB). Switched to GPAW self-consistent HSE06 (scalar) + nscSOC (same SOC

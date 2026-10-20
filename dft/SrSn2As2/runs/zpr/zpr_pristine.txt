@@ -3,9 +3,9 @@
  |__||  | ||/\| - 26.7.0
 
 User:   ???@vm
-Date:   Sun Oct 18 14:18:41 2026
+Date:   Tue Oct 20 11:40:34 2026
 Arch:   x86_64
-Pid:    298
+Pid:    30422
 CWD:    /root/work/zpr
 units:  Angstrom and eV
 cores:  3
@@ -345,7 +345,7 @@ poisson solver:
 xc functional:
   name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
 
-Initialization done in: 114.725 s
+Initialization done in: 161.185 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
@@ -356,7 +356,4 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 14:38:39 | -640.637936 | +0.28 |       |
-|iter:   2| 15:01:41 | -638.503646 | -0.73 | -1.24 |
-|iter:   3| 15:59:01 | -674.944087 | -0.17 | -1.25 |
-|iter:   4| 16:33:24 | -643.058314 | -0.15 | -0.98 |
+|iter:   1| 12:05:04 | -640.637936 | +0.28 |       |

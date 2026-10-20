@@ -1,0 +1,3 @@
+&projwfc
+  prefix='hse_nq2', outdir='./tmp', filpdos='p', lsym=.false.
+/

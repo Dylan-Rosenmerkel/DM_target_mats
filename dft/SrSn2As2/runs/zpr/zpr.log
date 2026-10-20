@@ -87,3 +87,42 @@ a non-zero exit code. Per user-direction, the job has been aborted.
 mpiexec noticed that process rank 2 with PID 0 on node vm exited on signal 9 (Killed).
 --------------------------------------------------------------------------
 ZPRDONE 137
+RESTART after GW/HSE chain Tue Oct 20 10:54:49 UTC 2026
+resumed forces from fc_k3_ref.txt
+residual PBE force on the pristine supercell (eV/A): max 0.1452
+resumed forces from fc_k3_disp0.txt
+resumed forces from fc_k3_disp1.txt
+resumed forces from fc_k3_disp2.txt
+resumed forces from fc_k3_disp3.txt
+resumed forces from fc_k3_disp4.txt
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/home/user/DM_target_mats/dft/SrSn2As2/zpr_run.py:87: DeprecationWarning: get_mesh_dict() is deprecated. Use the mesh property to access the Mesh result object; its qpoints, weights, frequencies, eigenvectors, and group_velocities attributes replace the dict keys.
+  fr = ph.get_mesh_dict()['frequencies']
+/home/user/DM_target_mats/dft/SrSn2As2/zpr_run.py:87: DeprecationWarning: get_mesh_dict() is deprecated. Use the mesh property to access the Mesh result object; its qpoints, weights, frequencies, eigenvectors, and group_velocities attributes replace the dict keys.
+  fr = ph.get_mesh_dict()['frequencies']
+/home/user/DM_target_mats/dft/SrSn2As2/zpr_run.py:87: DeprecationWarning: get_mesh_dict() is deprecated. Use the mesh property to access the Mesh result object; its qpoints, weights, frequencies, eigenvectors, and group_velocities attributes replace the dict keys.
+  fr = ph.get_mesh_dict()['frequencies']
+phonons on 8^3 mesh: min 0.190 max 5.872 THz
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(

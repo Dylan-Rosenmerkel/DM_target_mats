@@ -1,0 +1,271 @@
+% Results summary (standalone; compile with pdfLaTeX from latex/). Figures from latex/figures; numbers from the technical reports
+% T3 (SrSn2As2 bands), T5 (reach), T6 (validation) and data/benchmarks/*.json.
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,graphicx,booktabs,float,xcolor,enumitem,caption,multirow}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+\newcommand{\rtwo}{r$^2$SCAN}
+\newcommand{\SSA}{SrSn$_2$As$_2$}
+\definecolor{boxblue}{RGB}{232,240,252}
+\title{\vspace{-1.2cm}\textbf{\SSA\ as a sub-GeV dark-matter target: results summary}\\[2pt]
+\large Band structures, validation on known semiconductors, and DM--electron reach (JHU Skipper-CCD program)}
+\date{20 October 2026}
+\author{}
+\begin{document}
+\maketitle\vspace{-1.6cm}
+
+% ============================== PAGE 1: WHAT HAS BEEN DONE ==============================
+\section*{What has been done}
+\textbf{Goal.} Build a fast, validated pipeline from density-functional theory (DFT) to dark-matter (DM) sensitivity, and apply it to
+the narrow-gap layered Zintl compound \SSA, a candidate Skipper-CCD target for keV--MeV DM.
+
+\textbf{Pipeline.} DFT bands (with spin--orbit coupling, SOC) $\rightarrow$ low-energy $k\!\cdot\!p$ (BHZ) fit $\rightarrow$
+dielectric function $\epsilon(\mathbf q,\omega)$ and loss function $\mathrm{Im}[-1/\epsilon]$ ($k\!\cdot\!p$ below a cutoff
+$\omega_c$, full DFT RPA loss function above) $\rightarrow$ standard halo, light/heavy mediator $\rightarrow$ rate and 95\% CL reach
+(3 events, 1~kg\,yr, background free). Codes: Quantum ESPRESSO 7.3.1 and GPAW 26.7 (PAW, plane waves); own rate code.
+
+\textbf{1. \SSA\ electronic structure.}
+\begin{itemize}
+\item Converged PBE, \rtwo\ and TB09 (= mBJ) band structures, with SOC, at the experimental and relaxed structures; full-path and fine
+  lines through $\Gamma$; Wannier model; off-L conduction pocket located; structure (lattice, As height) sensitivity.
+\item Like-for-like recomputation of every published/group band structure: Inzani 2021 (PBE+SOC), Gibson 2015 (mBJ+SOC) and the JHU
+  \rtwo\ plot (no SOC). Digitized and overlaid (pages 4--5).
+\item Found that QE 7.3.1's \rtwo\ is wrong with nonlinear-core-corrected pseudopotentials (GaAs gap 195 vs 1045~meV in GPAW and
+  957~meV in VASP); GPAW \rtwo\ is correct. The JHU plot matches the deficient QE numbers, which suggests JHU used QE (to be confirmed with JHU).
+\item Best estimate (\rtwo+SOC, experimental structure): indirect gap $39\pm30$~meV, $\Gamma$ gap 47~meV, \emph{inverted} (topological)
+  ordering. TB09+SOC gives a \emph{trivial} 26~meV gap. \textbf{HSE06+SOC (new, GPAW) is inverted with an 11~meV gap at $\Gamma$}: two of
+  three beyond-PBE methods give inverted, but by less than the error budget. TB09 with semicore As 3d stays trivial at 12.6~meV, so
+  HSE06 and TB09 sit $\approx12$~meV on opposite sides of the transition: \SSA\ is at the critical point within DFT accuracy.
+\item Sn-vacancy defects: formation energy 0.35--0.52~eV (dilute limit), so real crystals are likely p-type; free-carrier screening
+  included as a correction.
+\end{itemize}
+\textbf{2. Validation on 9 known semiconductors} (Si, Ge, GaAs, InAs, GaSb, InSb, PbTe, SnTe, Bi$_2$Se$_3$).
+\begin{itemize}
+\item Same settings as \SSA. Band shapes and valence widths agree with experiment; absolute gaps follow PBE $<$ \rtwo\ $<$ TB09
+  $\approx$ experiment for the ordinary semiconductors (Table~3). TB09 is within 6\% for Si, Ge, GaAs, GaSb, but off by 24--87\% for the
+  narrow-gap and Pb/Sn/Bi compounds.
+\item GPAW's non-self-consistent SOC is accurate for In, Ga, As, Sb ($\le37$~meV; 5--9~meV tested directly on \SSA) but not for Pb/Bi (160--280~meV); a QE-derived correction is applied.
+\item Rate code vs DarkELF on identical loss functions: agreement within 2.6\% (Si), 4.3\% (Ge), 0.2\% (GaAs). Our own Si loss function agrees
+  within 10\% above 5~eV; near threshold the Lorentzian broadening dominates (clean reruns queued).
+\end{itemize}
+\textbf{3. DM reach of \SSA} (pages 8--9). Light mediator: $\bar\sigma_e\approx5\times10^{-42}$~cm$^2$ near 50--100~keV; kinematic threshold
+13.6~keV. The two candidate band orderings (\rtwo\ inverted vs TB09 trivial) change the reach by at most $2.5\times$ for $m_\chi\ge30$~keV.
+Uncertainty budget (gap, zero-point renormalisation, background screening $\kappa$, velocities) shown as a band.
+
+\vspace{4pt}
+\noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
+\textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$; TB09 validation with
+semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Si G0W0}: 1227~meV ($\approx$ the 1230~meV static-lattice value). \emph{Running:} QE HSE06 for Si. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
+zero-point renormalisation of the \SSA\ gap (special displacements); (ii) dielectric function: broadening-free near-threshold loss
+functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
+\emph{Open questions for JHU:} code/version and structure used for their \rtwo\ plot.}}
+
+\newpage
+% ============================== PAGES 2-3: TABLES ==============================
+\section*{Comparison tables}
+\subsection*{\SSA: our calculations and published work}
+\begin{table}[H]\centering\small
+\caption{\SSA\ gaps (meV). Negative indirect gap = semimetal. Experimental lattice ($a=4.204$, $c=26.728$~\AA) unless noted. No
+measured gap exists.}
+\begin{tabular}{llrrrl}\toprule
+functional (code) & structure & $E_g(\Gamma)$ & $E_g^{\rm dir,min}$ & $E_g^{\rm ind}$ & ordering at $\Gamma$\\\midrule
+PBE+SOC (QE) & relaxed $z$ & 192 & 100 & $-11$ & inverted\\
+PBE+SOC (GPAW) & relaxed $z$ & 196 & 105 & $-10$ & inverted\\
+PBE+SOC (QE) & expt $z$ & 147 & 83 & 13 & inverted\\
+\rtwo, no SOC (GPAW) & expt $z$ & 1 & -- & 0 & bands cross\\
+\rtwo+SOC (GPAW) & relaxed $z$ & 82 & 69 & 55 & inverted\\
+\textbf{\rtwo+SOC (GPAW)} & \textbf{expt $z$} & \textbf{47} & \textbf{45} & \textbf{39 $\pm$ 30} & \textbf{inverted}\\
+TB09+SOC (GPAW) & expt $z$ & 26 & 26 & 26 & \textbf{trivial}\\
+TB09+SOC, semicore As (GPAW) & expt $z$ & 12.6 & 12.6$^{\ast}$ & 12.6$^{\ast}$ & \textbf{trivial}\\
+\textbf{HSE06+SOC (GPAW)} & \textbf{expt $z$} & \textbf{11.4} & \textbf{11.4}$^{\ast}$ & \textbf{11.4}$^{\ast}$ & \textbf{inverted}\\\midrule
+Inzani 2021, PBE+SOC & lattice $+1.5\%$ & 135 & 61 & 57 & inverted\\
+Inzani 2021, HSE06+SOC & lattice $+1.5\%$ & -- & 70 & -- & trivial\\
+Gibson 2015, mBJ+SOC (WIEN2k) & expt & $\approx27$ & -- & $\approx24$ & (not assigned)\\
+JHU, \rtwo\ no SOC (unpublished) & ? & 92 & 23 & 21 & --\\\midrule
+\multicolumn{6}{p{0.9\linewidth}}{\footnotesize $^{\ast}$ on the SCF grid only ($4^3$ HSE06, $8^3$ TB09); for HSE06 the ring-shaped VB maximum is not resolved, so its true indirect gap is probably smaller.}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Matched comparison with published band structures (meV, relative to each VBM; digitization $\pm10$--15~meV).
+$\Delta$ = ours $-$ reference.}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrl}\toprule
+reference & quantity & reference & ours & $\Delta$ & our matched calculation\\\midrule
+\multirow{3}{*}{Inzani PBE+SOC} & $E_g(\Gamma)$ & 135 & 160 & $+25$ & PBE+SOC, their lattice ($+1.5\%$)\\
+ & min.\ direct gap & 61 & 87 & $+26$ & \\
+ & $E_g^{\rm ind}$ & 57 & 54 & $-3$ & \\\midrule
+\multirow{4}{*}{Gibson mBJ+SOC} & $E_g(\Gamma)$ & 27 & 26 & $-1$ & TB09+SOC (same functional), expt\\
+ & CB(L)$-$VBM & 89 & 101 & $+12$ & \rtwo+SOC, expt $z$\\
+ & CB(T)$-$VBM & 133 & 103 & $-30$ & \\
+ & CB(F)$-$VBM & 544 & 537 & $-7$ & \\\midrule
+\multirow{3}{*}{JHU \rtwo\ (no SOC)} & CB(L)$-$VBM & 261 & 266 / 70 & $+5$ / $-191$ & QE 7.3.1 (deficient) / GPAW, no SOC\\
+ & CB(F)$-$VBM & 704 & 699 / 509 & $-5$ / $-195$ & \\
+ & $\Gamma$ doublets & $+926$, $-1674$ & $+963$, $-1648$ & $+37$, $+26$ & QE 7.3.1, relaxed $z$\\\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection*{Known semiconductors: gaps vs experiment}
+\begin{table}[H]\centering\small
+\caption{Band gaps (meV) with SOC, room-temperature experimental lattices, GPAW with the SOC correction; same settings as \SSA.
+Negative = the functional wrongly inverts the bands. TB09 values are grid gaps (upper bounds for off-grid band edges).
+Measured: low-temperature values (III--Vs from Vurgaftman 2001); the SnTe and Bi$_2$Se$_3$ values are being re-checked.}
+\begin{tabular}{lrrrrrr}\toprule
+material & measured & PBE & \rtwo & TB09 & TB09 error & \rtwo\ error\\\midrule
+Si & 1170 & 551 & 746 & 1236 & $+66$ ($+6\%$) & $-424$\\
+Ge & 744 & $-61$ & 366 & 731 & $-13$ ($-2\%$) & $-378$\\
+GaAs & 1519 & 410 & 929 & 1572 & $+53$ ($+3\%$) & $-590$\\
+GaSb & 812 & $-102$ & 368 & 787 & $-25$ ($-3\%$) & $-444$\\
+InAs & 417 & $-335$ & 97 & 588 & $+171$ ($+41\%$) & $-320$\\
+InSb & 235 & $-423$ & 10 & 292 & $+57$ ($+24\%$) & $-225$\\
+PbTe & 190 & $-94$ & 90 & 292 & $+102$ ($+54\%$) & $-100$\\
+SnTe (TI) & 180 & 172 & 156 & 68 & $-112$ ($-62\%$) & $-24$\\
+Bi$_2$Se$_3$ (TI) & 300 & 271 & 183 & 39 & $-261$ ($-87\%$) & $-117$\\\midrule
+\multicolumn{7}{l}{\footnotesize Ordering: PBE inverts 5 of the 7 normal semiconductors; \rtwo\ and TB09 get all 9 orderings right.}\\
+\multicolumn{7}{p{0.95\linewidth}}{\footnotesize Si G0W0@PBE (GPAW, $8^3$): 1227 meV; static-lattice reference (measured $+$ zero-point $\approx$ 60 meV) $\approx$ 1230 meV. QE HSE06 Si running.}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{TB09 validation (new, 20 Oct): GPAW's TB09 loads LDA setups, whose stock versions freeze Ga/Ge/As/Se 3d and Te 4d. With the
+semicore d in the valence the self-consistent $c$ matches all-electron values ($\le0.01$). Gaps in meV, SOC-corrected.}
+\begin{tabular}{lrrrr}\toprule
+material & measured & TB09 (d frozen) & TB09 (semicore d) & $c$\\\midrule
+Si & 1170 & $+6\%$ & $+6\%$ & 1.137\\
+Ge & 744 & $-2\%$ & $+2\%$ & 1.216\\
+GaAs & 1519 & $+3\%$ & $+7\%$ & 1.233\\
+GaSb & 812 & $-3\%$ & $+2\%$ & 1.209\\
+InAs & 417 & $+41\%$ & $+46\%$ & 1.230\\
+InSb & 235 & $+24\%$ & $+24\%$ & 1.208\\
+PbTe & 190 & $+53\%$ & $-10\%$ & 1.206\\
+SnTe (TI) & 180 & $-62\%$ & $+34\%$ & 1.183\\\midrule
+\multicolumn{5}{l}{\footnotesize Verdict: TB09 replaces the scissor for ordinary semiconductors ($\le7\%$); not for narrow-gap or near-inverted ones.}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Conduction-valley energies (eV, relative to the VBM) with SOC, vs experiment. Valley \emph{ordering} is right in \rtwo\
+(Ge L/$\Gamma$ nearly degenerate); absolute energies are low by the usual semilocal gap error.}
+\begin{tabular}{llrrrl}\toprule
+material & valley & PBE+SOC & \rtwo+SOC & measured & source\\\midrule
+\multirow{4}{*}{Si} & X$_{1c}$ & 0.69 & 0.90 & 1.32 & Kotani 2007\\
+ & L$_{1c}$ & 1.52 & 1.86 & 2.18 & \\
+ & $\Gamma_{15c}$ & 2.52 & 2.71 & 3.35 & \\
+ & $\Gamma_{1v}$ (valence width) & $-11.98$ & $-12.55$ & $-12.5\pm0.3$ & \\\midrule
+\multirow{3}{*}{Ge} & L$_{6c}$ & 0.09 & 0.38 & 0.78 & van Schilfgaarde 2006\\
+ & $\Gamma_{6c}$ & 0 (inv.) & 0.38 & 0.90 & \\
+ & X$_c$ & 0.65 & 0.89 & 1.10 & \\\midrule
+\multirow{3}{*}{GaAs} & $\Gamma_{6c}$ & 0.41 & 0.93 & 1.519 & Vurgaftman 2001\\
+ & L$_{6c}$ & 0.89 & 1.27 & 1.815 & \\
+ & X$_{6c}$ & 1.35 & 1.65 & 1.981 & \\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Code cross-checks and DM-rate validation}
+\begin{table}[H]\centering\small
+\caption{\rtwo\ code cross-check, no SOC (meV). VASP: Kothakonda 2023. QE 7.3.1 \rtwo\ fails for GaAs (missing core kinetic-energy density).}
+\begin{tabular}{lrrrrrr}\toprule
+ & QE PBE & GPAW PBE & QE 7.3.1 \rtwo & GPAW \rtwo & VASP \rtwo & measured\\\midrule
+Si & 570 & 569 & 577 & 764 & 787 & 1170\\
+GaAs & 523 & 527 & \textbf{195} & 1045 & 957 & 1519\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{DM rate code vs DarkELF on identical loss functions: ratio ours/DarkELF, range over 6 masses $\times$ 2 mediators.}
+\begin{tabular}{lccc}\toprule
+target & total rate ($\omega>E_g$) & rate with $\ge2e^-$ & charge bins $Q=1$--4\\\midrule
+Si (GPAW, local fields) & 0.974--1.014 & 0.985--1.013 & 0.969--1.017\\
+Ge (GPAW, local fields) & 0.971--1.043 & 0.989--1.010 & 0.955--1.049\\
+GaAs (Mermin) & 1.000--1.002 & 0.997--1.002 & 0.991--1.002\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{\SSA\ reach $\bar\sigma_e$ (cm$^2$; 1~kg\,yr, 3 events, no background) for the two candidate band orderings. ``Full'' =
+$k\!\cdot\!p$ below $\omega_c$ plus the DFT RPA loss function above; $E_{\rm th}$ = minimum direct gap. Absorption: kinetic
+mixing $\kappa$ at $1.5\,E_{\rm th}$.}
+\resizebox{\linewidth}{!}{\begin{tabular}{lccc}\toprule
+ & \rtwo+SOC (inverted, $E_{\rm th}=45.6$~meV) & TB09+SOC (trivial, $E_{\rm th}=25.5$~meV) & TB09/\rtwo\\\midrule
+light, 20~keV & $9.7\times10^{-41}$ & $1.8\times10^{-41}$ & 0.18\\
+light, 30~keV & $1.2\times10^{-41}$ & $9.5\times10^{-42}$ & 0.82\\
+light, 100~keV & $5.4\times10^{-42}$ & $1.4\times10^{-41}$ & 2.5\\
+light, 1~MeV (full) & $4.5\times10^{-41}$ & $5.3\times10^{-41}$ & 1.2\\
+heavy, 1~MeV (full) & $1.8\times10^{-39}$ & $1.8\times10^{-39}$ & 1.0\\
+absorption $\kappa$ & $2.3\times10^{-16}$ & $4.2\times10^{-16}$ & 1.8\\\bottomrule
+\end{tabular}}
+\end{table}
+
+\newpage
+% ============================== FIGURES ==============================
+\section*{Band structures: \SSA}
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\linewidth]{T3_gap_summary}
+\caption{All \SSA\ gaps: every functional and structure of this work (blue \rtwo, purple TB09, orange PBE) and the published values
+(green, grey). Shaded: best estimate.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_gibson}
+\caption{Gibson 2015 mBJ+SOC (WIEN2k, digitized, green) vs this work on their path: PBE+SOC (lines), \rtwo+SOC (blue) and TB09+SOC, the
+same functional as Gibson (purple squares). (b) Zoom near $\Gamma$.}
+\end{figure}
+
+\newpage
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_inzani}
+\caption{Inzani 2021 PBE+SOC (digitized, green) vs our PBE+SOC.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T3_compare_jhu_nosoc}
+\caption{JHU \rtwo\ (no SOC; digitized) vs our \rtwo\ without SOC (GPAW; experimental structure solid, relaxed dashed) and QE 7.3.1
+(points, deficient meta-GGA).}
+\end{figure}
+
+\newpage
+\section*{Band structures: known semiconductors vs experiment}
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{V_bands_Si}\\[2pt]
+\includegraphics[width=0.92\linewidth]{V_bands_Ge}
+\caption{Si and Ge: PBE+SOC, \rtwo+SOC (lines), TB09+SOC (grid points) and experiment (diamonds); right panels: no SOC vs the
+empirical pseudopotential method.}
+\end{figure}
+
+\newpage
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{V_bands_GaAs}
+\caption{GaAs, as above. InAs, GaSb, InSb, PbTe, SnTe and Bi$_2$Se$_3$ are in technical report T6.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{T3_calibration}
+\caption{Gap calibration on narrow-gap, strong-SOC semiconductors (the closest analogues of \SSA): measured (bars) vs PBE, \rtwo\ and
+TB09, before (open) and after (filled) the SOC correction. (b) The SOC correction per material.}
+\end{figure}
+
+\newpage
+\section*{Dark-matter reach of \SSA}
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{T5_reach_light}
+\caption{Light mediator: \SSA\ ($k\!\cdot\!p$/BHZ from \rtwo+SOC, blue, with uncertainty band) vs a massive Dirac model, the older
+layered model, ZrTe$_5$ and an ideal Dirac benchmark.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{T5_reach_heavy}
+\caption{Heavy mediator ($F_{\rm DM}=1$), same models.}
+\end{figure}
+
+\newpage
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T5_tb09_bracket}
+\caption{The band-ordering bracket. (a) \rtwo+SOC (inverted, dots) and TB09+SOC (trivial, diamonds) bands near $\Gamma$ with their
+$k\!\cdot\!p$ fits; (b, c) the resulting reach; dashed: $k\!\cdot\!p$ only (no DFT loss function above $\omega_c$). The reach changes by
+at most $2.5\times$ for $m_\chi\ge30$~keV.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{V_elf_repro_Si}
+\caption{Validation of the loss-function step on Si: DarkELF's published GPAW table (black) vs our reproduction. Agreement within 10\%
+above 5~eV; near threshold our result depends on the broadening (reruns queued).}
+\end{figure}
+\end{document}

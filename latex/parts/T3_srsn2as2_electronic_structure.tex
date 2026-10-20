@@ -96,8 +96,8 @@ dependence makes $\hat V_{\rm xc}$ a non-multiplicative operator (generalised KS
 reduces spurious inversions. Gap errors of semilocal functionals~\cite{Vidal2011} are discussed in Sec.~\ref{sec:T3-budget}.
 For comparison: the Tran--Blaha modified Becke--Johnson potential (mBJ, called TB09 in GPAW/libxc)~\cite{T3TranBlaha2009} is a
 meta-GGA \emph{potential} fitted to band gaps (it has no energy functional); it was used by Gibson \emph{et al.}~\cite{Gibson2015} and
-Rong \emph{et al.}~\cite{Rong2017}. HSE06~\cite{T3Heyd2003} (Inzani \emph{et al.}) is a screened hybrid. HSE06+SOC makes SrSn$_2$As$_2$
-trivial~\cite{Inzani2021}. Gibson \emph{et al.} only state that their mBJ result lies very near the critical point; that mBJ makes
+Rong \emph{et al.}~\cite{Rong2017}. HSE06~\cite{T3Heyd2003} (Inzani \emph{et al.}) is a screened hybrid. Their HSE06+SOC makes SrSn$_2$As$_2$
+trivial~\cite{Inzani2021}; ours, at the experimental structure, keeps it inverted (Sec.~\ref{sec:T3-hse}). Gibson \emph{et al.} only state that their mBJ result lies very near the critical point; that mBJ makes
 it trivial in Ref.~\cite{Rong2017} is taken from secondary sources (the paper is not available to us; to verify). Our own TB09 result
 is in Sec.~\ref{sec:T3-tb09}.
 
@@ -795,6 +795,7 @@ Bi$_2$Se$_3$ & $-160$ & 300 & 271 & 183 & 39 & band gap, $\Gamma$ (TI)\\\midrule
 \item PBE inverts all four normal semiconductors. After the correction, r$^2$SCAN and TB09 both get all six orderings right.
 \item r$^2$SCAN underestimates every gap, by 0.10--0.44~eV for the normal semiconductors and by 24 and 117~meV for the
   topological insulators.
+\item \emph{Update 2026-10-20 (plan E6): with semicore d in the valence (TB09 loads LDA setups; the stock ones freeze Ga/Ge/As 3d and Te 4d) the TB09 column changes: GaSb 827, InAs 610, PbTe 171, SnTe 241~meV (InSb unchanged); Bi$_2$Se$_3$ failed (defective Se setup). The SnTe/PbTe statements below refer to the stock setups. See T6, Sec.~\ref{sec:T6-tb09sc}.}
 \item TB09 overestimates three of the four normal gaps, by up to 54\% (InSb $+24\%$, InAs $+41\%$, PbTe $+54\%$, GaSb $-3\%$) and underestimates the
   inverted gaps strongly (SnTe 68 vs 180, Bi$_2$Se$_3$ 39 vs 300~meV). Both biases push a borderline material towards the trivial side.
 \item r$^2$SCAN has no single direction: underestimating the normal gaps favours inversion, underestimating the inverted gaps favours
@@ -811,12 +812,18 @@ TB09+SOC at the experimental structure ($8^3$ grid, \texttt{tb09\_soc.py}, data 
 same grid and smearing). At $\Gamma$ the As-p weight is 0.61 (VB) / 0.02 (CB) in TB09 and 0.02 / 0.65 in r$^2$SCAN; the Sn-s weight is
 0.36 / 0.19 in TB09 and 0.21 / 0.35 in r$^2$SCAN. The two edge states have therefore exchanged places. Since the r$^2$SCAN ordering is
 inverted (it is continuously connected to the PBE inversion, and its line energies require $MB>0$, see below), TB09 makes
-SrSn$_2$As$_2$ a trivial narrow-gap semiconductor, as does HSE06+SOC~\cite{Inzani2021}. We have not computed parity eigenvalues or
+SrSn$_2$As$_2$ a trivial narrow-gap semiconductor, as Inzani \emph{et al.} find with HSE06+SOC~\cite{Inzani2021}; our own HSE06+SOC
+does not (Sec.~\ref{sec:T3-hse}). We have not computed parity eigenvalues or
 $\mathbb Z_2$ directly; the assignment rests on the exchange of the two states. The calibration does not pick a winner. Both functionals order all six
 references correctly, and TB09's known bias against inverted gaps (previous paragraph) is exactly the direction that would turn a weakly
 inverted material trivial. Hence $|E_g|\approx25$--45~meV is robust; the sign of $M$ is not. Caveat: the TB09 SCFs use a Fermi--Dirac width of 0.05~eV, larger
 than the 26~meV gap, so the $\Gamma$ states are partly occupied during the SCF. The effect is small: r$^2$SCAN run the same way gives a $\Gamma$ gap of
 45.3~meV, against 47.1~meV with 0.01~eV smearing and fixed-density bands.
+
+\paragraph{Semicore As 3d (added 2026-10-20).} GPAW's TB09 always loads LDA setups, and the stock LDA As setup freezes the 3d shell.
+With an LDA As setup that has the 3d in the valence (plan item E6, \texttt{docs/theory/tb09\_semicore\_notes.md}) the TB09+SOC gap at
+$\Gamma$ drops from 26.1 to \textbf{12.6~meV}, and the edge character is unchanged (As-p 0.60/0.02, Sn-s 0.36/0.19): \textbf{still
+trivial}, but only half as far from the transition. Self-consistent $c=1.191$. Data: \texttt{runs/tb09\_sc/}.
 
 \paragraph{TB09 bands off the SCF grid.} GPAW's \texttt{fixed\_density} runs for TB09 but silently loses the TB09 potential. For InSb
 ($4^3$, 300~eV) it returns the PBE-like inverted ordering at $\Gamma$ instead of the 0.56~eV normal gap of the SCF. We therefore
@@ -846,6 +853,54 @@ $B_\parallel=-17.2$, $B_z=-5.1$~eV\,\AA$^2$, a direct gap of 25.5~meV at $\Gamma
 Sec.~\ref{sec:T5bracket}.
 
 % =====================================================================
+\subsection{HSE06+SOC (GPAW): the hybrid functional orders the bands like r\texorpdfstring{$^2$}{2}SCAN}\label{sec:T3-hse}
+\paragraph{Why.} Semilocal r$^2$SCAN gives an inverted, TB09 a trivial ordering (Sec.~\ref{sec:T3-tb09}). A hybrid functional, which
+mixes in 25\% screened exact exchange, is the standard next step and the method Inzani \emph{et al.} used for their ``trivial''
+verdict~\cite{Inzani2021}. QE's HSE06+SOC does not fit in 15~GB for this cell even at a $2^3$ grid, so we used GPAW.
+
+\paragraph{Method.} Self-consistent HSE06 in GPAW (plane waves, 400~eV), $\Gamma$-centred $4^3$ $k$-grid (13 irreducible points; the
+exact-exchange $q$-grid is the same $4^3$ grid), Fermi--Dirac width 0.05~eV, experimental structure, PAW setups regenerated with the
+exact-exchange integrals that hybrids require. SOC is applied non-self-consistently on the HSE06 states of the SCF grid, the same
+treatment as for r$^2$SCAN and TB09. The grid contains $\Gamma$, L, F and T. The SCF needed about 58~min per iteration on 4 cores
+(3~GB). It was checkpointed every two iterations and survived two container restarts. The total energy was constant to
+$10^{-6}$~eV for the last 10 iterations and the eigenstate residual reached $10^{-9}$--$10^{-11}$. The density residual stalled at
+$10^{-5.4}$--$10^{-6.0}$ against the $10^{-6}$ target, so we stopped the SCF and used the last state; we expect this to change band
+energies by much less than 1~meV, but did not test it. Scripts: \texttt{dft/SrSn2As2/hse\_gpaw.py},
+\texttt{hse\_grid\_bands.py}; data: \texttt{runs/hse/hse\_gpaw\_k4.json}, \texttt{hse\_grid\_bands\_k4.json}.
+
+\paragraph{Result.} Without SOC the HSE06 gap is 25.6~meV at $\Gamma$. With SOC it is \textbf{11.4~meV}, at $\Gamma$, which is also the
+smallest gap on the grid. The orbital weights of the two edge states at $\Gamma$ are
+\begin{center}\small
+\begin{tabular}{lcccc}\toprule
+ & As-p (VB) & As-p (CB) & Sn-s (VB) & Sn-s (CB)\\\midrule
+r$^2$SCAN+SOC (inverted) & 0.02 & 0.65 & 0.21 & 0.35\\
+\textbf{HSE06+SOC} & \textbf{0.01} & \textbf{0.63} & \textbf{0.20} & \textbf{0.36}\\
+TB09+SOC (trivial) & 0.61 & 0.02 & 0.36 & 0.19\\\bottomrule
+\end{tabular}
+\end{center}
+HSE06 reproduces the r$^2$SCAN character to within 0.02, so by the criterion of Sec.~\ref{sec:T3-tb09} \textbf{HSE06+SOC orders the
+bands as inverted}, with a smaller inversion than r$^2$SCAN ($\Gamma$ gap 11 vs 47~meV). The HSE06 points are added to the comparison
+figures as filled triangles (Figs.~\ref{fig:T3-gaps} and the Inzani, Gibson and JHU comparisons).
+
+\paragraph{What it means.} Two of the three functionals beyond PBE (r$^2$SCAN, HSE06) give the inverted ordering; TB09 gives the trivial
+one. With the stock setups TB09 underestimated the inverted SnTe and Bi$_2$Se$_3$ gaps, which would bias it towards ``trivial''. That
+argument is weaker now: with Te 4d in the valence TB09 \emph{overestimates} SnTe (241 vs 180~meV; Sec.~\ref{sec:T3-calib}). With semicore
+As, TB09 still finds SrSn$_2$As$_2$ trivial, by 12.6~meV. HSE06 (inverted by 11~meV) and TB09 (trivial by 13~meV) therefore place
+SrSn$_2$As$_2$ on opposite sides of the transition and about equally close to it; r$^2$SCAN is inverted by 47~meV. The material sits at
+the critical point to within the accuracy of these methods. The HSE06 inversion energy (11~meV) is also smaller
+than the error budget ($\sigma=30$~meV, Table~\ref{tab:T3-budget}) and comparable to the zero-point renormalisation (10--20~meV), so the
+ordering is still not settled.
+
+\paragraph{Disagreement with Inzani \emph{et al.}} They report HSE06+SOC trivial with a 70~meV direct gap (VASP, PBE-relaxed lattice
+$1.5\%$ larger than experiment). We do not know the cause. Candidates: the lattice and internal coordinates; $k$- and $q$-point sampling;
+self-consistent vs non-self-consistent SOC; PAW datasets. A matched HSE06 calculation at their structure would cost another $\sim$20~h.
+
+\paragraph{Limitations.} (i) The $4^3$ grid does not resolve the ring-shaped valence-band maximum of the inverted ordering, so the
+true HSE06+SOC indirect gap is probably smaller than 11.4~meV. (ii) The convergence of the exact exchange with the $q$-grid is not tested
+here (a $6^3$ grid would cost about 9 times as much per iteration). (iii) The SOC is non-self-consistent (validated for PBE within
+7~meV, Sec.~\ref{sec:T3-gpaw}).
+
+% =====================================================================
 \subsection{Summary of gaps and error budget}\label{sec:T3-budget}
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T3_gap_summary}
@@ -871,10 +926,13 @@ r$^2$SCAN, no SOC (GPAW) & expt lattice, relaxed $z$ & 30.6 & -- & 14.2$^{a}$ & 
 r$^2$SCAN, no SOC (GPAW) & expt lattice, expt $z$ & 1.3 & -- & 1.6$^{a}$ & crossing near $\Gamma$ (semimetal)\\
 r$^2$SCAN+SOC (GPAW) & expt lattice, relaxed $z$ & 82.1 & 69.4 & 54.9 & ring ($k_x=0.035$) / pocket\\
 \textbf{r$^2$SCAN+SOC (GPAW)} & \textbf{expt lattice, expt $z$} & \textbf{47.1} & \textbf{45.2} & \textbf{38.9} & ring ($k_x=0.030$) / $\Gamma$\\
-TB09+SOC (GPAW) & expt lattice, expt $z$ & 26.1 & 26.1$^{b}$ & 26.1$^{b}$ & trivial; $\Gamma$ / $\Gamma$ (Sec.~\ref{sec:T3-tb09})\\\midrule
+TB09+SOC (GPAW) & expt lattice, expt $z$ & 26.1 & 26.1$^{b}$ & 26.1$^{b}$ & trivial; $\Gamma$ / $\Gamma$ (Sec.~\ref{sec:T3-tb09})\\
+TB09+SOC, As 3d semicore (GPAW) & expt lattice, expt $z$ & 12.6 & 12.6$^{d}$ & 12.6$^{d}$ & trivial (Sec.~\ref{sec:T3-tb09})\\
+HSE06+SOC (GPAW) & expt lattice, expt $z$ & 11.4 & 11.4$^{d}$ & 11.4$^{d}$ & inverted; $\Gamma$ / $\Gamma$ (Sec.~\ref{sec:T3-hse})\\\midrule
 \multicolumn{6}{l}{Literature: Inzani PBE+SOC 57 (ind.), HSE06 29, HSE06+SOC 70 (direct, trivial); Gibson mBJ+SOC $\approx24$--27 (digitized); JHU 21/23$^{a}$}\\\bottomrule
 \multicolumn{6}{l}{\footnotesize $^{a}$ on a finite $k$ set (QE: 11 key $k$; GPAW: full path); without SOC the bands cross, so the converged value is 0.}\\
 \multicolumn{6}{l}{\footnotesize $^{c}$ QE~7.3.1 meta-GGA inconsistent with NLCC pseudopotentials (Sec.~\ref{sec:T3-r2check}); kept for the record.}\\
+\multicolumn{6}{l}{\footnotesize $^{d}$ on the SCF grid only ($4^3$ HSE06, $8^3$ TB09; HSE06 ring not resolved, so its converged indirect gap is probably smaller).}\\
 \multicolumn{6}{l}{\footnotesize $^{b}$ minimum at $\Gamma$ on the shifted-grid line points ($|k|\le0.08$~\AA$^{-1}$); no off-line search. The BHZ fit used for the reach has $2M=25.5$~meV.}
 \end{tabular}}
 \end{table}
@@ -885,7 +943,7 @@ contributions are added in quadrature,
 $\sigma_{\rm tot}=(\sum_i\sigma_i^2)^{1/2}$. The direct gap has the same budget.}\label{tab:T3-budget}
 \begin{tabular}{p{4.2cm}rp{9.8cm}}\toprule
 source & $\sigma$ [meV] & basis\\\midrule
-functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); TB09+SOC gives a trivial 26~meV gap (Sec.~\ref{sec:T3-tb09}); calibration: r$^2$SCAN and TB09 both order 6/6 references right (Sec.~\ref{sec:T3-calib}); hybrids/mBJ remove the inversion (HSE06+SOC 70~meV trivial~\cite{Inzani2021}; mBJ~\cite{Rong2017}); semilocal TI misassignments~\cite{Vidal2011}. The r$^2$SCAN implementation (GPAW) agrees with VASP on Si/GaAs to $-23$/$+88$~meV (Sec.~\ref{sec:T3-r2check}); QE~7.3.1 r$^2$SCAN is not used\\
+functional beyond r$^2$SCAN & 20 & PBE$\to$r$^2$SCAN moves $E_g^{\rm ind}$ by $+26$~meV (expt structure); TB09+SOC gives a trivial 26~meV gap (Sec.~\ref{sec:T3-tb09}); calibration: r$^2$SCAN and TB09 both order 6/6 references right (Sec.~\ref{sec:T3-calib}); published hybrid/mBJ results are trivial (HSE06+SOC 70~meV~\cite{Inzani2021}; mBJ~\cite{Rong2017}), but our GPAW HSE06+SOC is inverted with an 11~meV $\Gamma$ gap (Sec.~\ref{sec:T3-hse}); semilocal TI misassignments~\cite{Vidal2011}. The r$^2$SCAN implementation (GPAW) agrees with VASP on Si/GaAs to $-23$/$+88$~meV (Sec.~\ref{sec:T3-r2check}); QE~7.3.1 r$^2$SCAN is not used\\
 internal coordinates & 14 & $\sigma_{z(\rm As)}=0.016$~\AA; relaxed$\to$expt ($+0.029$~\AA) moved CB($\Gamma$)$-$VBM by $-26$~meV in r$^2$SCAN+SOC\\
 lattice (RT data, low-$T$ use) & 5 & expected contraction $0.2$--$0.4\%$; slope $-15$~meV/\% (CB($\Gamma$)$-$VBM, PBE+SOC); pocket stays $>60$~meV above the VBM\\
 non-SC SOC, PAW vs NC & 7 & GPAW vs QE PBE+SOC (Sec.~\ref{sec:T3-gpaw})\\
@@ -952,9 +1010,8 @@ and the $\Gamma$--T length also point to a structure that differs along $c$ (Sec
   \texttt{--disable-fhc} (or libxc~$\ge$7) remain to be done.
 \item The r$^2$SCAN+SOC ring was sampled only along $k_x$. A small 2D in-plane grid ($|k|\le0.06$~\AA$^{-1}$) would fix the VBM to
   $\le1$~meV.
-\item Functional: HSE06+SOC (ACE~\cite{Lin2016ACE}, NC potentials qualify) at $\Gamma$, the ring and the pocket would test the
-  trivial/inverted question directly. Planned (plan item B3, \texttt{docs/plan\_improvements.md}): QE HSE06+SOC at $\Gamma$, ring and L,
-  after the settings are checked on Si, GaAs and Ge (T6, Sec.~\ref{sec:T6-lessons}: the first Si run, $n_q=2$, is unconverged).
+\item Functional: done with GPAW HSE06+SOC on a $4^3$ grid (Sec.~\ref{sec:T3-hse}): inverted, 11~meV at $\Gamma$. Open: $q$-grid
+  convergence of the exact exchange, the ring (needs off-grid $k$), and a matched calculation at Inzani's structure.
 \item Zero-point renormalisation (plan item B4): special displacement method~\cite{Zacharias2016} in a 40-atom supercell. The first
   force constants ($2^3$ $k$ grid, 0.05~eV smearing) were unusable for the PBE semimetal: the $\pm u$ restoring forces differed by
   $3\times$ and the phonons had imaginary modes (minimum $-8.5$~THz on an $8^3$ $q$ mesh,
@@ -976,8 +1033,8 @@ and the $\Gamma$--T length also point to a structure that differs along $c$ (Sec
   for SrSn$_2$As$_2$ our rough V$_{\rm Sn}$ estimate (PBE, neutral defect, band-filling corrected; T5) gives
   $\sim9\times10^{20}$~cm$^{-3}$ holes for Sn-poor growth at 1173~K. The intrinsic gap computed here is a
   necessary but not a sufficient condition for a detector.
-\item Band ordering: r$^2$SCAN and TB09 disagree (Sec.~\ref{sec:T3-tb09}). A parity/$\mathbb Z_2$ evaluation from the wavefunctions and
-  an HSE06+SOC calculation at $\Gamma$ would test the assignment; for $m_\chi\ge30$~keV the DM reach changes by $\le2.5\times$ (light mediator) and $\le3.9\times$ (heavy)
+\item Band ordering: r$^2$SCAN and TB09 disagree (Sec.~\ref{sec:T3-tb09}). HSE06+SOC sides with r$^2$SCAN (inverted, 11~meV; Sec.~\ref{sec:T3-hse}), but
+  by less than the error budget. A parity/$\mathbb Z_2$ evaluation from the wavefunctions would test the assignment; for $m_\chi\ge30$~keV the DM reach changes by $\le2.5\times$ (light mediator) and $\le3.9\times$ (heavy)
   between the two; below 30~keV the smaller TB09 gap matters much more (Sec.~\ref{sec:T5bracket}).
 \item GPAW warnings: cell angles far from 90$^\circ$ (validated by check 9), and libxc not compiled with \texttt{--disable-fhc}. All
   r$^2$SCAN SCFs converged, but the second warning concerns a possible small libxc implementation difference.

@@ -1378,10 +1378,22 @@
    "indirect": 15.100000000000335
   },
   {
+   "label": "HSE06+SOC, expt $a,c,z$ (inverted; 4$^3$ grid)",
+   "gap_Gamma": 11.351725525519107,
+   "direct_min": 11.351725525519107,
+   "indirect": 11.351725525519107
+  },
+  {
    "label": "TB09+SOC, expt $a,c,z$ (trivial)",
    "gap_Gamma": 26.101710961023095,
    "direct_min": 26.101743282913148,
    "indirect": 26.101743282913148
+  },
+  {
+   "label": "TB09+SOC, As 3d semicore (trivial; 8$^3$ grid)",
+   "gap_Gamma": 12.58408156718005,
+   "direct_min": 12.58408156718005,
+   "indirect": 12.58408156718005
   },
   {
    "label": "PBE+SOC, expt $z$ (QE)",

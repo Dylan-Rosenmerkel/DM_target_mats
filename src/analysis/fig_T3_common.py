@@ -141,16 +141,17 @@ def update_results(key, val):
     json.dump(d, open(RESULTS, 'w'), indent=1, default=float)
 
 
-def tb09_on_path(segments, at=None, tol=1e-6):
-    """TB09+SOC eigenvalues (eV, relative to the TB09 VBM) at the 8^3 grid points that lie exactly on the given path segments
-    (runs/tb09/tb09_grid_bands.json; TB09 cannot be evaluated off the SCF grid). Returns list of (x [1/A on the kpath() axis],
-    eigenvalue window [24 spinor bands], nocc-lo index of the first empty band)."""
-    d = json.load(open(os.path.join(RUNS, 'tb09', 'tb09_grid_bands.json')))
+def grid_on_path(segments, fname, at=None, tol=1e-6):
+    """SOC eigenvalues (eV, relative to that run's VBM) at the SCF grid points that lie exactly on the given path segments, for
+    functionals that cannot be evaluated off the SCF grid (TB09: runs/tb09/tb09_grid_bands.json, 8^3; HSE06:
+    runs/hse/hse_grid_bands_k4.json, 4^3). Returns list of (x [1/A on the kpath() axis], eigenvalue window [24 spinor bands],
+    nocc-lo index of the first empty band)."""
+    d = json.load(open(os.path.join(RUNS, fname)))
     kg = np.array(d['k_crystal']); E = np.array(d['eig']); n_empty = d['nocc'] - d['lo']
     B = recip(at); out, x0 = [], 0.0
     for a, b in segments:
         ka, kb = np.array(PTS[a], float), np.array(PTS[b], float); L = np.linalg.norm((kb - ka) @ B)
-        for t in np.linspace(0, 1, 97):                               # 1/96 steps contain every n/8 crossing of these segments
+        for t in np.linspace(0, 1, 97):                               # 1/96 steps contain every n/8 (and n/4) crossing of these segments
             p = ka + (kb - ka) * t
             dist = np.abs(((kg - p) + 0.5) % 1.0 - 0.5).max(axis=1)
             j = int(np.argmin(dist))
@@ -158,3 +159,13 @@ def tb09_on_path(segments, at=None, tol=1e-6):
                 out.append((x0 + L * t, E[j], n_empty))
         x0 += L
     return out
+
+
+def tb09_on_path(segments, at=None, tol=1e-6):
+    """TB09+SOC at the 8^3 grid points on the path (see grid_on_path)."""
+    return grid_on_path(segments, os.path.join('tb09', 'tb09_grid_bands.json'), at, tol)
+
+
+def hse_on_path(segments, at=None, tol=1e-6):
+    """HSE06+SOC at the 4^3 grid points on the path (see grid_on_path)."""
+    return grid_on_path(segments, os.path.join('hse', 'hse_grid_bands_k4.json'), at, tol)

@@ -15,3 +15,42 @@ START 00:42  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pb
 RELAXED FIG COMMITTED Mon Oct 19 00:43:41 UTC 2026
 START 01:02  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
 START 01:57  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 04:10  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 0 04:18  mv -f elfrep_Si_k8.npz elfrep_Si_k8_badgs.npz; gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 04:18  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 143 04:45  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 04:45  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Si tb09  # plan E6: semicore LDA setups + c
+END 0 04:50  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Si tb09  # plan E6: semicore LDA setups + c
+START 04:50  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Ge tb09  # plan E6: semicore LDA setups + c
+END 0 04:51  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Ge tb09  # plan E6: semicore LDA setups + c
+START 04:51  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py GaAs tb09  # plan E6: semicore LDA setups + c
+END 0 04:52  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py GaAs tb09  # plan E6: semicore LDA setups + c
+START 04:52  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py GaSb tb09  # plan E6: semicore LDA setups + c
+END 0 04:52  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py GaSb tb09  # plan E6: semicore LDA setups + c
+START 04:52  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py InAs tb09  # plan E6: semicore LDA setups + c
+END 0 04:53  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py InAs tb09  # plan E6: semicore LDA setups + c
+START 04:53  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py InSb tb09  # plan E6: semicore LDA setups + c
+END 0 04:54  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py InSb tb09  # plan E6: semicore LDA setups + c
+START 04:54  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py PbTe tb09  # plan E6: semicore LDA setups + c
+END 0 04:55  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py PbTe tb09  # plan E6: semicore LDA setups + c
+START 04:55  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py SnTe tb09  # plan E6: semicore LDA setups + c
+END 0 04:56  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py SnTe tb09  # plan E6: semicore LDA setups + c
+START 04:56  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Bi2Se3 tb09  # plan E6: semicore LDA setups + c
+END 143 06:18  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Bi2Se3 tb09  # plan E6: semicore LDA setups + c
+START 06:18  DFTKIT_GENTLE=1 GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Bi2Se3 tb09  # plan E6 retry: gentle mixing (runaway SCF)
+END 143 06:52  DFTKIT_GENTLE=1 GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py Bi2Se3 tb09  # plan E6 retry: gentle mixing (runaway SCF)
+START 06:52  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/SrSn2As2/tb09_soc.py tb09 _sc  # plan E6: SrSn2As2 TB09 with As 3d semicore
+END 0 07:33  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-lda-sc:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups gpaw python /home/user/DM_target_mats/dft/SrSn2As2/tb09_soc.py tb09 _sc  # plan E6: SrSn2As2 TB09 with As 3d semicore
+START 07:33  ETA=0.05 TAG=_eta0.05 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 0 07:41  ETA=0.05 TAG=_eta0.05 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 07:41  ETA=0.2 TAG=_eta0.2 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+END 0 07:49  ETA=0.2 TAG=_eta0.2 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si
+START 07:49  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani  # requeued after relaxed
+END 0 09:19  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe inzani  # requeued after relaxed
+START 09:19  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt  # requeued
+END 0 10:36  gpaw python /home/user/DM_target_mats/dft/SrSn2As2/path_bands.py pbe expt  # requeued
+START 10:36  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si  # requeued after plan E
+END 0 11:33  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.py Si  # requeued after plan E
+START 12:01  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Si 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+END 0 12:06  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Si 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+START 12:06  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py GaAs 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting

@@ -7,3 +7,7 @@ HSEGWDONE
 STAGE2 hse_Si 0
 STAGE3 hse_Si_nq4 1
 STAGE3 hse_GaAs 1
+STAGE4 hse_Si_nq4 1
+STAGE4 hse_GaAs 0
+STAGE4 hse_Ge 0
+HSEGWDONE2

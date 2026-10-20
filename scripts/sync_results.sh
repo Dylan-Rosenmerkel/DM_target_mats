@@ -8,6 +8,9 @@ cp_if() { [ -f "$1" ] && mkdir -p "$2" && cp -p "$1" "$2/"; }
 for f in $W/benchmark/bench_*.json; do cp_if "$f" $B; done
 for f in $W/benchmark/bench_*.txt $W/benchmark/bench*.log $W/benchmark/soc_table*.txt; do cp_if "$f" $B/logs/gpaw; done
 for f in $W/benchmark/old_Ga_no3d/*.json; do cp_if "$f" $B/old_Ga_no3d; done
+# plan E: TB09 with semicore LDA setups (records c and setups)
+for f in $W/tb09_E/bench_*.json; do cp_if "$f" $B/tb09_E; done
+for f in $W/tb09_E/bench_*.txt $W/tb09_E/run.log; do cp_if "$f" $B/tb09_E/logs; done
 # QE fully relativistic PBE+SOC: results, inputs, outputs
 for f in $W/qe_soc/qe_soc_*.json; do cp_if "$f" $B/qe_soc; done
 for d in $W/qe_soc/qe_*/; do m=$(basename $d); for f in $d*.in $d*.out; do cp_if "$f" $B/qe_soc/$m; done; done
