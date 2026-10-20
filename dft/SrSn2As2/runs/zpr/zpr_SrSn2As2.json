@@ -1,8 +1,8 @@
 {
  "residual_force_max": 0.1452,
  "n_displacements": 6,
- "freq_min_THz": 0.1899221637695813,
- "freq_max_THz": 5.87244847883017,
+ "freq_min_THz": 0.18992216376957224,
+ "freq_max_THz": 5.872448478830169,
  "fc_settings": {
   "KFC": 3,
   "WFC": 0.1
