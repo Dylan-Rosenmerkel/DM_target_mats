@@ -1,0 +1,10 @@
+{
+ "z_Cd": 0.6306384366509533,
+ "z_Sb": 0.24881160875900035,
+ "a": 4.704,
+ "c": 7.822,
+ "xc": "PBE",
+ "fmax": 0.005,
+ "forces_max": 0.004276419331784603,
+ "note": "lattice fixed at the quoted experimental a, c; z relaxed with PBE (FixSymmetry), PW 600 eV, 8x8x5"
+}
