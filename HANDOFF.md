@@ -12,6 +12,10 @@ reruns, pbe inzani). ~/work/on_relaxed_done.sh regenerates + commits fig T3_comp
 then restarts run_zpr.sh (appended). Memory rule: 40-atom ZPR (3 ranks) + any 1-core GPAW job can exceed 15 GB.**
 **HSE06 PRODUCTION: ~/work/run_hse_gpaw.sh -> after smoke, dft/SrSn2As2/hse_gpaw.py k=4 400 eV on 4 cores (~10-12 h; gpw saved before SOC, so
 SOC can be redone without the SCF); then touches HSE_PRIORITY_DONE and relaunches the GW/ZPR chain + queue. Log ~/work/hse_gpaw.log.**
+**PLAN E STARTED 2026-10-20 04:45 UTC: 9 TB09 reruns (gap_benchmark.py <mat> tb09) with semicore LDA setups (~/opt/gpaw-setups-lda-sc first in
+GPAW_SETUP_PATH; Ga/Ge/As/Se 3d, Te 4d in valence) at the FRONT of ~/work/queue.txt (workdir ~/work/tb09_E); jsons now record tb09_c and the setups
+used (dftkit.gpaw_gap.tb09_c/setup_info). Compare with the old stock-LDA-setup jsons in data/benchmarks/bench_*_tb09.json. Si K=12 ELF job requeued at
+the end. Si G0W0 running on 3 cores (run_gw_after_zpr.sh chain).**
 **HSE06+SOC DONE (2026-10-20 04:05 UTC): SrSn2As2 GPAW HSE06 k4 400 eV expt structure -> Gamma gap 11.4 meV (scalar 25.6), As-p 0.01/0.63,
 Sn-s 0.20/0.36 = same character as r2SCAN -> INVERTED (TB09 trivial). SCF stopped after energy constant 1e-6 eV x10 iter (density stalled
 10^-5.4..-6.0), checkpoint promoted. Written: T3 sec:T3-hse, gap table, budget, logbook 2026-10-20, results_summary_2026-10-20.pdf; HSE markers in

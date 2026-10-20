@@ -68,6 +68,23 @@ def robust_scf(atoms, xc, gpw, kpts=(8, 8, 8), **kw):
         return scf(atoms, xc, gpw, kpts, txt=gpw.replace('.gpw', '_retry.txt'), **kw)
 
 
+def tb09_c(calc):
+    """Self-consistent TB09 mixing parameter c of a live TB09 calculator (GPAW never prints it); None if not TB09."""
+    try:
+        return float(calc.hamiltonian.xc.kernel.c)
+    except AttributeError:
+        return None
+
+
+def setup_info(calc):
+    """Setup file and valence charge per element (records which PAW datasets a run used: TB09 always loads LDA setups)."""
+    out = {}
+    for a, sym in enumerate(calc.atoms.get_chemical_symbols()):
+        st = calc.wfs.setups[a]
+        out.setdefault(sym, dict(file=getattr(st, 'filename', None), valence=float(st.Nv)))
+    return out
+
+
 def _char_indices(setup, l):
     idx, i0 = [], 0
     for lj in setup.l_j:

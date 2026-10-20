@@ -30,6 +30,10 @@ pip install -q gpaw phonopy
 if [ ! -f "$BUILD/gpaw-setups/Cd.PBE" ]; then
   mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As In Sb Pb Te Bi Se Cd Si; do [ -f $el.PBE ] || gpaw-setup $el -f PBE > gen_$el.log 2>&1; done; for el in Ga Ge; do [ -f $el.PBE ] || gpaw-setup $el -f PBE -c '[Ar]' > gen_${el}_3d.log 2>&1; done)
 fi
+# TB09 always loads LDA setups (gpaw/xc/tb09.py); the stock LDA setups freeze Ga/Ge/As/Se 3d and Te 4d. Semicore LDA set for plan E6:
+if [ ! -f "$BUILD/gpaw-setups-lda-sc/Te.LDA" ]; then
+  mkdir -p "$BUILD/gpaw-setups-lda-sc" && (cd "$BUILD/gpaw-setups-lda-sc" && for el in Ga Ge As Se; do gpaw-setup $el -f LDA -c '[Ar]' > gen_$el.log 2>&1; done; gpaw-setup Te -f LDA -c '[Kr]' > gen_Te.log 2>&1)
+fi
 echo "export GPAW_SETUP_PATH=$BUILD/gpaw-setups   # run: mpiexec -n N gpaw python script.py"
 date -u > "$BUILD/SETUP_DONE"   # marker: lets a new session see that this script completed
 echo "export QE_BIN=$BUILD/qe/bin   # libxc build: $BUILD/qe_xc/bin"

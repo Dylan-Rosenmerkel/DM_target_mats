@@ -6,13 +6,15 @@ instead of choosing one by judgement. Every material uses an EXPERIMENTAL struct
 
 Usage (in a work dir):  mpiexec -n N gpaw python gap_benchmark.py MATERIAL XC [XC ...]
 Output: bench_<MATERIAL>_<XC>.json
+TB09 always loads LDA setups (gpaw/xc/tb09.py); put ~/opt/gpaw-setups-lda-sc (semicore d in valence for Ga, Ge, As, Se, Te) first in
+GPAW_SETUP_PATH for the semicore runs. TB09 jsons record the self-consistent c (tb09_c) and the setups used.
 """
 import os, sys, json, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src'))
 from ase.build import bulk
 from ase.spacegroup import crystal
 from gpaw.mpi import world
-from dftkit.gpaw_gap import scf, robust_scf, soc_gap, kset_around
+from dftkit.gpaw_gap import scf, robust_scf, soc_gap, kset_around, tb09_c, setup_info
 
 FCC = {'G': (0, 0, 0), 'L': (0.5, 0.5, 0.5), 'X': (0.5, 0, 0.5), 'W': (0.5, 0.25, 0.75)}
 FCC_SI = dict(FCC, D=(0.425, 0.0, 0.425))      # Si conduction-band minimum on Gamma-X at ~0.85 X
@@ -41,7 +43,7 @@ MATERIALS = {
     # regular semiconductors (pipeline validation, user direction 2026-10-18); measured 0 K gaps INCLUDE zero-point renormalisation
     # (Si -56 to -64, Ge -33 to -53, GaAs ~-57 meV; Cardona & Thewalt RMP 77, 1173 (2005)), DFT static-lattice gaps do not
     'Si': (lambda: bulk('Si', 'diamond', a=5.431), 1.17, 'Eg(0 K) indirect (Delta), standard value; a(300 K)', FCC_SI, (8, 8, 8), ({'Si'}, 0), 'G', 'signed'),
-    'Ge': (lambda: bulk('Ge', 'diamond', a=5.658), 0.744, 'Eg(0 K) indirect at L (direct Gamma 0.898); a(300 K); 3d semicore setup', FCC, (8, 8, 8), ({'Ge'}, 0), 'G', 'signed'),
+    'Ge': (lambda: bulk('Ge', 'diamond', a=5.658), 0.744, 'Eg(0 K) indirect at L (direct Gamma 0.898); a(300 K); 3d semicore setup for PBE/r2SCAN only (TB09 loads LDA setups: see setups in the json)', FCC, (8, 8, 8), ({'Ge'}, 0), 'G', 'signed'),
     'GaAs': (lambda: bulk('GaAs', 'zincblende', a=5.6533), 1.519, 'Eg(0 K) direct Gamma, Vurgaftman 2001; a(300 K)', FCC, (8, 8, 8), ({'Ga'}, 0), 'G', 'signed'),
     'Bi2Se3': (bi2se3, 0.30, 'ARPES/optics ~0.2-0.35 eV (Xia et al. 2009: 0.3; to verify); COD 9011965 structure', RHOMB, (8, 8, 8), ({'Bi'}, 1), 'G', 'band'),
 }
@@ -61,6 +63,7 @@ if __name__ == '__main__':
             target = np.asarray(pts[char_lab], float)
             ic = int(np.argmin(np.linalg.norm((kb - target + 0.5) % 1.0 - 0.5, axis=1)))
             res = soc_gap(calc, kb, [str(i) for i in range(len(kb))], char=char, char_k=ic, on_grid=True)
+            res.update(tb09_c=tb09_c(calc), setups=setup_info(calc))     # c and the (LDA) setups actually used
         else:
             if not os.path.exists(gpw):
                 robust_scf(at, xc, gpw, kpts=kg)
