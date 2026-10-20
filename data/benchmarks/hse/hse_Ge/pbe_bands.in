@@ -1,0 +1,25 @@
+&control
+  calculation='bands', prefix='pbe', outdir='./tmp', pseudo_dir='/root/work/qe_soc/pseudo', verbosity='high'
+/
+&system
+  ibrav=0, nat=2, ntyp=1, ecutwfc=80, noncolin=.true., lspinorb=.true., nbnd=44,
+  occupations='smearing', smearing='gauss', degauss=0.002
+/
+&electrons
+  conv_thr=1d-9, diago_full_acc=.true.
+/
+ATOMIC_SPECIES
+Ge 1.0 Ge-d_r.upf
+CELL_PARAMETERS angstrom
+0.0000000000 2.8290000000 2.8290000000
+2.8290000000 0.0000000000 2.8290000000
+2.8290000000 2.8290000000 0.0000000000
+ATOMIC_POSITIONS crystal
+Ge 0.0000000000 0.0000000000 0.0000000000
+Ge 0.2500000000 0.2500000000 0.2500000000
+K_POINTS crystal
+4
+0.0 0.0 0.0 1
+0.5 0.5 0.5 1
+0.5 0.0 0.5 1
+0.5 0.25 0.75 1

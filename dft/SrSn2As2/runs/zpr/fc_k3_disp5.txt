@@ -3,9 +3,9 @@
  |__||  | ||/\| - 26.7.0
 
 User:   ???@vm
-Date:   Sun Oct 18 21:05:37 2026
+Date:   Tue Oct 20 10:54:56 2026
 Arch:   x86_64
-Pid:    868
+Pid:    30422
 CWD:    /root/work/zpr
 units:  Angstrom and eV
 cores:  3
@@ -341,7 +341,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 145.037 s
+Initialization done in: 164.098 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
@@ -354,13 +354,8 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |force |
 |---------|----------|-------------|-------|-------|------|
-|iter:   1| 21:09:55 | -176.380043 | +0.22 |       |      |
-|iter:   2| 21:11:56 | -177.075403 | -0.87 | -1.25 |      |
-|iter:   3| 21:13:59 | -201.554722 | -0.25 | -1.30 |      |
-|iter:   4| 21:16:02 | -174.302693 | -0.47 | -1.07 |      |
-|iter:   5| 21:18:07 | -175.375817 | -1.37 | -1.65 |      |
-|iter:   6| 21:20:10 | -175.099212 | -1.82 | -1.80 |      |
-|iter:   7| 21:22:13 | -174.401632 | -2.57 | -1.88 |      |
-|iter:   8| 21:24:15 | -174.455980 | -2.83 | -2.56 |      |
-|iter:   9| 21:26:18 | -174.385887c| -3.15 | -2.46 |      |
-|iter:  10| 21:28:20 | -174.386213c| -4.14 | -3.33 |      |
+|iter:   1| 10:59:46 | -176.380043 | +0.22 |       |      |
+|iter:   2| 11:02:02 | -177.075403 | -0.87 | -1.25 |      |
+|iter:   3| 11:04:19 | -201.554722 | -0.25 | -1.30 |      |
+|iter:   4| 11:06:39 | -174.302693 | -0.47 | -1.07 |      |
+|iter:   5| 11:09:03 | -175.375817 | -1.37 | -1.65 |      |

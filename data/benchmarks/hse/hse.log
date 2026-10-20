@@ -85,3 +85,4 @@ Traceback (most recent call last):
                              output=stdout, stderr=stderr)
 subprocess.CalledProcessError: Command 'mpirun --allow-run-as-root -np 2 /root/opt/qe/bin/pw.x -in hse_nq4.in > hse_nq4.out 2>&1' returned non-zero exit status 137.
 GaAs  HSE06+SOC (nq=2): gap 1560 meV (grid 1561, PBE dispersion corr -0); Gamma signed 1560 (inverted=False); expt 1519
+Ge    HSE06+SOC (nq=2): gap 1053 meV (grid 1053, PBE dispersion corr -0); Gamma signed 1053 (inverted=False); expt 744
