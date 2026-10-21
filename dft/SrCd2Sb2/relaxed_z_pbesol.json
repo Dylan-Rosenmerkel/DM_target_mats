@@ -1,0 +1,9 @@
+{
+ "z_Cd": 0.6313770797272323,
+ "z_Sb": 0.25201555376377044,
+ "a": 4.704,
+ "c": 7.822,
+ "xc": "pbesol",
+ "fmax": 0.0032073369179523767,
+ "note": "lattice fixed at the quoted experimental a, c; z relaxed with pbesol (FixSymmetry), PW 600 eV, 8x8x5; dft/SrCd2Sb2/relax_variants.py"
+}

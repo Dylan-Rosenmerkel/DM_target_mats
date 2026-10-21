@@ -1,0 +1,9 @@
+{
+ "z_Cd": 0.6310941183842619,
+ "z_Sb": 0.2510710023093923,
+ "a": 4.704,
+ "c": 7.822,
+ "xc": "r2scan",
+ "fmax": 0.001989390790637844,
+ "note": "lattice fixed at the quoted experimental a, c; z relaxed with r2scan (FixSymmetry), PW 600 eV, 8x8x5; dft/SrCd2Sb2/relax_variants.py"
+}

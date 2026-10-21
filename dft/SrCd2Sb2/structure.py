@@ -23,9 +23,11 @@ def build(zcd, zsb):
                    cellpar=[A, A, C, 90, 90, 120], primitive_cell=True)
 
 
-def relaxed():
-    """Structure with the relaxed z from relaxed_z.json (raises if structure.py has not been run)."""
-    z = json.load(open(os.path.join(HERE, 'relaxed_z.json')))
+def relaxed(variant=None):
+    """Structure with relaxed z: relaxed_z.json (PBE, default) or relaxed_z_<variant>.json (r2scan, pbesol; relax_variants.py).
+    The variant can also be chosen with the environment variable SRCD2SB2_Z. r2scan is the recommended one (best z on SrSn2As2)."""
+    variant = variant or os.environ.get('SRCD2SB2_Z')
+    z = json.load(open(os.path.join(HERE, f'relaxed_z_{variant}.json' if variant else 'relaxed_z.json')))
     return build(z['z_Cd'], z['z_Sb'])
 
 

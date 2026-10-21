@@ -537,3 +537,82 @@ exactly when Open MPI kills them.
   warnings.warn(
 /usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
   warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+SrSn2As2 pbesol z cellpar [9.234 9.234 9.234] heights {'As': [10.8801, 15.8479], 'Sn': [5.5765, 21.1515]} dev vs expt {'As': 0.014234064846142758, 'Sn': 0.005031808748274358}
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+SrSn2As2 r2scan z cellpar [9.234 9.234 9.234] heights {'As': [10.8816, 15.8464], 'Sn': [5.578, 21.15]} dev vs expt {'As': 0.012713494334192887, 'Sn': 0.006589135443165972}
+SrCd2Sb2 pbesol z cellpar [4.704 4.704 7.822] heights {'Cd': [2.8834, 4.9386], 'Sb': [1.9713, 5.8507]} dev vs expt None
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+SrCd2Sb2 r2scan z cellpar [4.704 4.704 7.822] heights {'Cd': [2.8856, 4.9364], 'Sb': [1.9639, 5.8581]} dev vs expt None
+SrCd2Sb2 pbe cell cellpar [4.7852 4.7852 7.8974] heights {'Cd': [2.9026, 4.9948], 'Sb': [1.9843, 5.9131]} dev vs expt None
+SrCd2Sb2 pbesol cell cellpar [4.6944 4.6944 7.7395] heights {'Cd': [2.8508, 4.8886], 'Sb': [1.9382, 5.8012]} dev vs expt None
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+SrCd2Sb2 r2scan cell cellpar [4.7472 4.7472 7.8813] heights {'Cd': [2.9016, 4.9797], 'Sb': [1.9899, 5.8914]} dev vs expt None

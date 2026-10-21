@@ -1,0 +1,1 @@
+START 02:24 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py SrCd2Sb2 pbe
