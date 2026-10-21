@@ -1,0 +1,70 @@
+% Technical report T7. Compiles alone (pdflatex T7_srcd2sb2.tex in parts/) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup\emergencystretch=3em\sloppy
+\section{Technical report T7: SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2}, first pass of the pipeline (2026-10-21)}\label{sec:T7}
+
+\begin{takeaway}
+\begin{itemize}[nosep,leftmargin=*]
+\item SrCd$_2$Sb$_2$ is the candidate whose crystals the JHU McQueen group has grown. Measured gap $\approx0.63$~eV (optical,
+  Chem.\ Eng.\ J.\ 2021, \url{https://www.sciencedirect.com/science/article/pii/S1385894721021161}); JHU r$^2$SCAN 0.556~eV indirect, 0.603~eV direct.
+\item Our gaps (meV, with SOC unless noted): PBE $-162$ (semimetal), r$^2$SCAN 204 (450 without SOC), TB09 445, HSE06 482 (on a
+  $4\times4\times2$ grid, an upper bound). Every method is below experiment. SOC lowers the r$^2$SCAN gap by 246~meV.
+\item Band edges: VBM at $\Gamma$, CBM on $\Gamma$--A at about 38\% of the way to A, as in the JHU plot. JHU's conduction bands lie
+  0.35--0.45~eV higher than our r$^2$SCAN+SOC bands; our r$^2$SCAN without SOC removes most of the difference.
+\item Caveats: the internal coordinates are PBE-relaxed (no experimental $z$ available to us), and the lattice ($a=4.704$, $c=7.822$~\AA)
+  is a quoted value whose original source we have not seen. Ask JHU for the CIF of their crystals and for the code/SOC setting of their plot.
+\end{itemize}
+\end{takeaway}
+
+\subsection{Structure and settings}
+CaAl$_2$Si$_2$ type, $P\bar3m1$ (No.~164): Sr 1a (0,0,0), Cd 2d ($\frac13,\frac23,z_{\rm Cd}$), Sb 2d ($\frac13,\frac23,z_{\rm Sb}$).
+Lattice $a=4.704$, $c=7.822$~\AA, as quoted in J.\ Solid State Chem.\ (2023)
+(\url{https://www.sciencedirect.com/science/article/abs/pii/S0022459623003560}) from an earlier reference. The $z$ were relaxed with PBE
+at this fixed lattice (GPAW, 600~eV, $8\times8\times5$, symmetry kept): $z_{\rm Cd}=0.6306$, $z_{\rm Sb}=0.2488$, residual force
+$0.004$~eV/\AA. All other settings are those validated in T6: GPAW PAW 600~eV, $8\times8\times5$ $\Gamma$-centred grid, non-self-consistent
+SOC; TB09 with the stock LDA setups (Cd 4d, Sb 4d and Sr 4s4p are already in the valence, so the semicore issue of T6,
+Sec.~\ref{sec:T6-tb09sc}, does not arise; self-consistent $c=1.197$); HSE06 with the setting validated on Si, GaAs and Ge
+($4\times4\times2$, 400~eV, setups with exact-exchange integrals). Chain script \texttt{\textasciitilde/work/run\_srcd2sb2.sh}; inputs
+\texttt{dft/SrCd2Sb2/}; data \texttt{dft/SrCd2Sb2/runs/}.
+
+\subsection{Gaps}
+\begin{table}[H]\centering\small
+\caption{SrCd$_2$Sb$_2$ gaps (meV). ``path'': minimum over the $\Gamma$--M--K--$\Gamma$--A--L--H--A path (160 points); ``grid'': SCF
+grid only. The high-symmetry-point search of \texttt{gap\_benchmark.py} misses the CBM on $\Gamma$--A (r$^2$SCAN+SOC 250 instead of 204~meV).
+Data: \texttt{srcd2sb2\_gap\_summary.json}.}\label{tab:T7-gaps}
+\begin{tabular}{lrrrl}\toprule
+method & with SOC & without SOC & direct (SOC) & note\\\midrule
+PBE & $-162$ & 91 & 13 & path; semimetal with SOC\\
+r$^2$SCAN & 204 & 450 & 282 & path\\
+TB09 & 445 & -- & 475 & $8\times8\times5$ grid ($k_z$ step 0.2, close to the CBM at $k_z\approx0.19$)\\
+HSE06 & 482 & -- & -- & $4\times4\times2$ grid ($k_z=0,\frac12$ only): upper bound\\\midrule
+JHU r$^2$SCAN & \multicolumn{2}{c}{556 (SOC setting unknown)} & 603 & CCD summary plot\\
+measured & \multicolumn{2}{c}{$\approx630$ (optical)} & & Chem.\ Eng.\ J.\ 2021\\\bottomrule
+\end{tabular}
+\end{table}
+\paragraph{Reading.} The hierarchy PBE $<$ r$^2$SCAN $<$ TB09 $\lesssim$ HSE06 $<$ experiment is the usual one. TB09 is 29\% below
+experiment here, much worse than its 2--7\% for Si, Ge and GaAs (T6). The large SOC reduction (246~meV in r$^2$SCAN) comes from the Sb~5p
+valence band. The measured value is an optical gap, which may be closer to the direct gap, and it contains a zero-point renormalisation
+(typically $-30$ to $-60$~meV), so the static-lattice target is somewhat higher than 630~meV.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T7_srcd2sb2_bands}
+\caption{(a) SrCd$_2$Sb$_2$ bands of this work: PBE+SOC (orange), r$^2$SCAN+SOC (blue), r$^2$SCAN without SOC (blue dashed), aligned at
+each VBM. (b) The JHU r$^2$SCAN plot from the CCD discovery summary, reproduced as an image (not digitized; energies relative to their
+$E_F$, VBM at $-0.39$~eV). Script \texttt{src/analysis/fig\_T7\_srcd2sb2.py}.}\label{fig:T7-bands}
+\end{figure}
+
+\subsection{Comparison with JHU and open items}
+\begin{itemize}[nosep]
+\item Band shapes and edge locations agree with the JHU plot. JHU's absolute energies (VBM 10.19~eV, $E_F$ 10.59~eV) are QE-like, as for their
+  SrSn$_2$As$_2$ plot (T3), where we found QE~7.3.1 r$^2$SCAN to be deficient with NLCC pseudopotentials. Whether their plot includes SOC is not
+  stated. Our r$^2$SCAN without SOC (450~meV) is 106~meV below their 556~meV; the remaining difference may come from the structure ($z$) or the code.
+\item Next for SrCd$_2$Sb$_2$: (1) experimental structure from JHU; (2) TB09 and HSE06 band edges off the grid (shifted-grid points along
+  $\Gamma$--A, as for SrSn$_2$As$_2$); (3) DM reach: with a 0.5--0.6~eV gap this target follows the Si route (full DFT RPA loss
+  function with a scissor to the measured gap, T6), not the $k\cdot p$ route used for SrSn$_2$As$_2$.
+\end{itemize}
+
+\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
+\end{document}

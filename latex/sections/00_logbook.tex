@@ -2,6 +2,18 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-21 -- SrCd$_2$Sb$_2$, first pass: r$^2$SCAN+SOC 204, TB09 445, HSE06 $\le$482~meV (measured 630)}
+\begin{itemize}[nosep]
+\item User priority: the ZPR run was stopped (resumable) and the standard chain was run for SrCd$_2$Sb$_2$, the compound JHU has grown.
+  Structure: CaAl$_2$Si$_2$ type, $a=4.704$, $c=7.822$~\AA\ (quoted value), $z$ relaxed with PBE ($z_{\rm Cd}=0.6306$, $z_{\rm Sb}=0.2488$).
+\item Gaps (meV): PBE+SOC $-162$ (91 without SOC); r$^2$SCAN+SOC 204 (450 without SOC); TB09+SOC 445; HSE06+SOC 482 on a $4\times4\times2$ grid
+  (upper bound). VBM at $\Gamma$, CBM on $\Gamma$--A. JHU r$^2$SCAN 556 (SOC setting unknown), measured $\approx630$.
+\item SOC costs 246~meV (Sb 5p). TB09 is 29\% low here. JHU's bands look QE-like (absolute energies) and their conduction bands lie higher than
+  ours by 0.35--0.45~eV; our no-SOC r$^2$SCAN removes most of the difference.
+\item Fixed on the way: \texttt{path\_bands.py} must import \texttt{dftkit.gpaw\_gap} so that GPAW's SOC works for meta-GGAs.
+\item Write-up: T7 (new report); data \texttt{dft/SrCd2Sb2/runs/}. Ask JHU for the CIF and their code/SOC setting.
+\end{itemize}
+
 \subsection*{2026-10-20 (later) -- HSE06 setting validated on Si; QE HSE06 unconverged; Si loss function confirmed; ZPR phonons fixed}
 \begin{itemize}[nosep]
 \item QE HSE06+SOC with a $2^3$ exact-exchange $q$-grid: Si 1570, Ge 1053, GaAs 1560~meV, i.e.\ 0.3--0.4~eV too high for Si and Ge. Unconverged

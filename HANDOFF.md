@@ -4,6 +4,12 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-21 00:10 UTC: SrCd2Sb2 FIRST PASS DONE (all cores now IDLE; ZPR still paused, resume with ~/work/run_zpr.sh if wanted)
+Gaps (meV, SOC unless noted): PBE -162 (no SOC 91), r2SCAN 204 (no SOC 450), TB09 445, HSE06 482 (4x4x2 grid, upper bound); measured ~630,
+JHU r2SCAN 556 (SOC unknown; QE-like absolute energies). VBM Gamma, CBM on Gamma-A (~0.38 of the way). Written: T7 report (parts/T7_srcd2sb2.tex,
+READY_T7, fig T7_srcd2sb2_bands via src/analysis/fig_T7_srcd2sb2.py), logbook 2026-10-21. NEXT for SrCd2Sb2: experimental CIF from JHU;
+TB09/HSE06 edges off-grid (shifted-grid points along Gamma-A); DM reach via the Si route (DFT RPA ELF + scissor to 0.63 eV).
+
 ### 2026-10-20 21:26 UTC: USER PRIORITY = SrCd2Sb2 (ZPR STOPPED by user request; resumable via ~/work/run_zpr.sh later)
 SrCd2Sb2 chain on 4 cores: ~/work/run_srcd2sb2.sh (resumable; each step skipped if its output exists; log ~/work/srcd2sb2/chain.log):
 1 structure.py (expt a=4.704, c=7.822 A quoted in J. Solid State Chem. 2023; z relaxed with PBE: NO experimental z available here ->
