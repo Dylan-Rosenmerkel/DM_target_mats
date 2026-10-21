@@ -4,6 +4,14 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-21 04:40 UTC: SrCd2Sb2 off-grid edges + better structure DONE (cores IDLE; ZPR still paused)
+Functional test on SrSn2As2 expt z: r2SCAN/PBEsol within ~1 sigma, PBE 2x off -> SrCd2Sb2 best structure = quoted lattice + r2SCAN z
+(dft/SrCd2Sb2/relaxed_z_r2scan.json; structure.relaxed('r2scan') or env SRCD2SB2_Z=r2scan). Gaps there (meV, SOC): PBE -189, r2SCAN 173
+(417 no SOC), TB09 414 (8x8x16), HSE06 456 grid / ~404 corrected with the r2SCAN Gamma-A dispersion. All ~30 meV below the PBE-z values
+(dz_Sb = 0.018 A), i.e. further from the measured 630. Cell relaxations bracket the quoted lattice. Data dft/SrCd2Sb2/runs/{relax,r2z}/;
+T7 updated (structure section, Table T7-struct, figure at r2SCAN z); logbook 2026-10-21 (later). NEXT: JHU CIF; DM reach via the Si route
+(DFT RPA ELF + scissor to 0.63 eV) at the r2SCAN-z structure; optional dense-grid HSE06 (needs checkpointing, ~9 h).
+
 ### 2026-10-21 00:10 UTC: SrCd2Sb2 FIRST PASS DONE (all cores now IDLE; ZPR still paused, resume with ~/work/run_zpr.sh if wanted)
 Gaps (meV, SOC unless noted): PBE -162 (no SOC 91), r2SCAN 204 (no SOC 450), TB09 445, HSE06 482 (4x4x2 grid, upper bound); measured ~630,
 JHU r2SCAN 556 (SOC unknown; QE-like absolute energies). VBM Gamma, CBM on Gamma-A (~0.38 of the way). Written: T7 report (parts/T7_srcd2sb2.tex,

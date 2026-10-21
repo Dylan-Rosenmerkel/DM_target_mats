@@ -9,3 +9,5 @@ END 0 02:46 path_SrCd2Sb2_pbe_r2z.json
 START 02:46 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/path_bands.py r2scan
 END 0 02:55 path_SrCd2Sb2_r2scan_r2z.json
 START 02:55 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py SrCd2Sb2 4 400 2
+END 0 04:37 hse_gpaw_SrCd2Sb2_k4.json
+R2ZDONE 04:37

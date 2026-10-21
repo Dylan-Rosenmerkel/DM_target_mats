@@ -8,11 +8,14 @@
 \begin{itemize}[nosep,leftmargin=*]
 \item SrCd$_2$Sb$_2$ is the candidate whose crystals the JHU McQueen group has grown. Measured gap $\approx0.63$~eV (optical,
   Chem.\ Eng.\ J.\ 2021, \url{https://www.sciencedirect.com/science/article/pii/S1385894721021161}); JHU r$^2$SCAN 0.556~eV indirect, 0.603~eV direct.
-\item Our gaps (meV, with SOC unless noted): PBE $-162$ (semimetal), r$^2$SCAN 204 (450 without SOC), TB09 445, HSE06 482 (on a
-  $4\times4\times2$ grid, an upper bound). Every method is below experiment. SOC lowers the r$^2$SCAN gap by 246~meV.
+\item Our gaps at the best structure (quoted lattice, r$^2$SCAN-relaxed $z$; meV, with SOC unless noted): PBE $-189$ (semimetal),
+  r$^2$SCAN 173 (417 without SOC), TB09 414, HSE06 $\approx404$ (456 on the $4\times4\times2$ grid, corrected for the off-grid CBM).
+  Every method is below experiment; SOC lowers the r$^2$SCAN gap by 245~meV.
+\item Structure: r$^2$SCAN and PBEsol reproduce the measured internal coordinates of SrSn$_2$As$_2$ to about $1\sigma$ (PBE is twice as far
+  off), so r$^2$SCAN is used for the SrCd$_2$Sb$_2$ $z$. Moving Sb by 0.018~\AA\ (PBE $\to$ r$^2$SCAN $z$) lowers all gaps by $\approx30$~meV.
 \item Band edges: VBM at $\Gamma$, CBM on $\Gamma$--A at about 38\% of the way to A, as in the JHU plot. JHU's conduction bands lie
   0.35--0.45~eV higher than our r$^2$SCAN+SOC bands; our r$^2$SCAN without SOC removes most of the difference.
-\item Caveats: the internal coordinates are PBE-relaxed (no experimental $z$ available to us), and the lattice ($a=4.704$, $c=7.822$~\AA)
+\item Caveats: the internal coordinates are computed (no experimental $z$ available to us), and the lattice ($a=4.704$, $c=7.822$~\AA)
   is a quoted value whose original source we have not seen. Ask JHU for the CIF of their crystals and for the code/SOC setting of their plot.
 \end{itemize}
 \end{takeaway}
@@ -28,7 +31,38 @@ Sec.~\ref{sec:T6-tb09sc}, does not arise; self-consistent $c=1.197$); HSE06 with
 ($4\times4\times2$, 400~eV, setups with exact-exchange integrals). Chain script \texttt{\textasciitilde/work/run\_srcd2sb2.sh}; inputs
 \texttt{dft/SrCd2Sb2/}; data \texttt{dft/SrCd2Sb2/runs/}.
 
-\subsection{Gaps}
+\subsection{Improving the structure (2026-10-21)}
+No experimental internal coordinates are available to us, so we tested which functional gives the best $z$ on the closely related
+SrSn$_2$As$_2$, whose $z$ is measured (COD~1008468), relaxing $z$ at the experimental lattice
+(\texttt{dft/SrCd2Sb2/relax\_variants.py}). Largest deviation of the atomic heights from experiment (esd: As 0.011, Sn 0.003~\AA):
+PBE As 0.022 / Sn 0.003~\AA; PBEsol 0.014 / 0.005~\AA; \textbf{r$^2$SCAN 0.013 / 0.007~\AA}. PBE misplaces the pnictogen by twice the
+experimental uncertainty; r$^2$SCAN and PBEsol are within about $1\sigma$.
+
+For SrCd$_2$Sb$_2$ at the quoted lattice: PBE $z_{\rm Cd}=0.6306$, $z_{\rm Sb}=0.2488$; PBEsol 0.6314, 0.2520; \textbf{r$^2$SCAN 0.6311,
+0.2511} (used from here on; \texttt{relaxed\_z\_r2scan.json}). Full cell relaxations give $a$, $c$ = 4.785, 7.897 (PBE; $+1.7\%$,
+$+1.0\%$), 4.694, 7.740 (PBEsol; $-0.2\%$, $-1.1\%$) and 4.747, 7.881~\AA\ (r$^2$SCAN; $+0.9\%$, $+0.8\%$) against the quoted 4.704,
+7.822~\AA: the usual functional pattern, which supports the quoted lattice as experimental.
+
+\begin{table}[H]\centering\small
+\caption{SrCd$_2$Sb$_2$ gaps (meV) at the two structures (quoted lattice; $z$ from PBE or r$^2$SCAN). PBE and r$^2$SCAN: path minimum;
+TB09: $8\times8\times16$ grid; HSE06: $4\times4\times2$ grid and the estimate corrected with the r$^2$SCAN dispersion along $\Gamma$--A
+($-47$/$-52$~meV), which assumes the HSE06 conduction band disperses like r$^2$SCAN. Data: \texttt{srcd2sb2\_gap\_summary\_structures.json}.}\label{tab:T7-struct}
+\begin{tabular}{lrr}\toprule
+ & PBE $z$ & r$^2$SCAN $z$ (best)\\\midrule
+PBE+SOC (no SOC) & $-162$ (91) & $-189$ (63)\\
+r$^2$SCAN+SOC (no SOC) & 204 (450) & 173 (417)\\
+r$^2$SCAN+SOC direct & 282 & 238\\
+TB09+SOC & 444 & 414\\
+HSE06+SOC grid / estimate & 482 / 435 & 456 / \textbf{404}\\\midrule
+measured (optical) & \multicolumn{2}{c}{$\approx630$}\\\bottomrule
+\end{tabular}
+\end{table}
+The better structure moves all gaps \emph{down}, away from experiment: the underestimate is not a PBE-structure artifact. Remaining
+explanations: the functionals (even HSE06 underestimates the gap of GaAs, T6), the large SOC reduction (245~meV), the optical character
+of the measured gap, and a quoted lattice whose source and temperature we have not verified. The 30~meV per 0.018~\AA\ sensitivity to
+$z_{\rm Sb}$ makes the measured structure (JHU crystals) the most useful next input.
+
+\subsection{First pass at the PBE-relaxed structure}
 \begin{table}[H]\centering\small
 \caption{SrCd$_2$Sb$_2$ gaps (meV). ``path'': minimum over the $\Gamma$--M--K--$\Gamma$--A--L--H--A path (160 points); ``grid'': SCF
 grid only. The high-symmetry-point search of \texttt{gap\_benchmark.py} misses the CBM on $\Gamma$--A (r$^2$SCAN+SOC 250 instead of 204~meV).
@@ -50,7 +84,7 @@ valence band. The measured value is an optical gap, which may be closer to the d
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{T7_srcd2sb2_bands}
-\caption{(a) SrCd$_2$Sb$_2$ bands of this work: PBE+SOC (orange), r$^2$SCAN+SOC (blue), r$^2$SCAN without SOC (blue dashed), aligned at
+\caption{(a) SrCd$_2$Sb$_2$ bands of this work at the best structure (quoted lattice, r$^2$SCAN-relaxed $z$): PBE+SOC (orange), r$^2$SCAN+SOC (blue), r$^2$SCAN without SOC (blue dashed), aligned at
 each VBM. (b) The JHU r$^2$SCAN plot from the CCD discovery summary, reproduced as an image (not digitized; energies relative to their
 $E_F$, VBM at $-0.39$~eV). Script \texttt{src/analysis/fig\_T7\_srcd2sb2.py}.}\label{fig:T7-bands}
 \end{figure}
