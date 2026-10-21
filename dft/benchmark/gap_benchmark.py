@@ -60,10 +60,13 @@ MATERIALS = {
 if __name__ == '__main__':
     name = sys.argv[1]; xcs = sys.argv[2:] or ['pbe', 'r2scan', 'tb09']
     build, eg, note, pts, kg, char, char_lab, compare = MATERIALS[name]
+    if os.environ.get('KGRID'):                               # e.g. KGRID=8,8,16 (denser grid along an off-grid band edge)
+        kg = tuple(int(v) for v in os.environ['KGRID'].split(','))
     at = build()
     lab, k = kset_around(pts, d=0.02, n=1)
     for xc in xcs:
-        gpw = f'bench_{name}_{xc}.gpw'
+        tag = os.environ.get('TAG', '')
+        gpw = f'bench_{name}_{xc}{tag}.gpw'
         grid = xc == 'tb09'
         if grid:
             # TB09 gpw files cannot be re-read (no kinetic-energy density stored): use the live calculator on its own k-grid
@@ -79,6 +82,7 @@ if __name__ == '__main__':
             res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
         res.update(material=name, xc=xc, eg_expt=eg, compare=compare, source=note, natoms=len(at), formula=at.get_chemical_formula())
         if world.rank == 0:
-            json.dump(res, open(f'bench_{name}_{xc}.json', 'w'), indent=1)
+            res.update(kgrid=list(kg))
+            json.dump(res, open(f'bench_{name}_{xc}{tag}.json', 'w'), indent=1)
             print(f"{name:7s} {xc:7s} signed {1e3 * res['signed_gap']:7.1f}  indirect {1e3 * res['indirect']:7.1f} meV  direct {1e3 * res['direct']:7.1f} meV "
                   f"(VBM {res['vbm_at']}, CBM {res['cbm_at']})  expt {1e3 * eg:.0f} meV", flush=True)

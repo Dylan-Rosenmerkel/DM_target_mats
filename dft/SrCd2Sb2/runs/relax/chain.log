@@ -1,0 +1,1 @@
+START 00:45 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbe z
