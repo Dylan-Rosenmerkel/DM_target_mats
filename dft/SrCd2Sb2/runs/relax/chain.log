@@ -1,1 +1,8 @@
 START 00:45 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbe z
+END 0 00:53 relax_SrSn2As2_pbe_z.json
+START 00:53 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbesol z
+END 42 00:53 relax_SrSn2As2_pbesol_z.json
+START 00:53 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 r2scan z
+CONTAINER RESTART ~00:57; rerun 00:58
+SKIP relax_SrSn2As2_pbe_z.json
+START 00:58 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbesol z

@@ -22,3 +22,518 @@
   niggli_reduce(atoms)
 
   warnings.warn(
+SrSn2As2 pbe z cellpar [9.234 9.234 9.234] heights {'As': [10.8723, 15.8557], 'Sn': [5.5745, 21.1535]} dev vs expt {'As': 0.022025984874311177, 'Sn': 0.0030130223601325667}
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+rank=0 L000: Traceback (most recent call last):
+rank=1 L000: Traceback (most recent call last):
+rank=1 L001:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=1 L002:     sys.exit(main())
+rank=1 L003:              ~~~~^^
+rank=1 L004:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=1 L005:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=1 L006:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L007:              commands, hook, args)
+rank=1 L008:              ^^^^^^^^^^^^^^^^^^^^^
+rank=1 L009:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=1 L010:     f(args)
+rank=1 L011:     ~^^^^^^
+rank=1 L012:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=1 L013:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=1 L014:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L015:   File "<frozen runpy>", line 294, in run_path
+rank=1 L016:   File "<frozen runpy>", line 98, in _run_module_code
+rank=1 L017:   File "<frozen runpy>", line 88, in _run_code
+rank=1 L018:   File "/home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py", line 50, in <module>
+rank=1 L019:     opt.run(fmax=0.005, steps=200)
+rank=1 L020:     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L021:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 506, in run
+rank=1 L022:     return Dynamics.run(self, steps=steps)
+rank=1 L023:            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=1 L024:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 375, in run
+rank=1 L025:     for converged in Dynamics.irun(self, steps=steps):
+rank=1 L026:                      ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=1 L027:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 322, in irun
+rank=1 L028:     gradient = self.optimizable.get_gradient()
+rank=1 L029:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 38, in get_gradient
+rank=1 L030:     return -self.atoms.get_forces().ravel()
+rank=1 L031:             ~~~~~~~~~~~~~~~~~~~~~^^
+rank=1 L032:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 2015, in get_forces
+rank=1 L033:     forces = self._calc.get_forces(self)
+rank=1 L034:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 298, in get_forces
+rank=1 L035:     return self.calculate_property(atoms, 'forces')
+rank=1 L036:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+rank=1 L037:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=1 L038:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=1 L039:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L040:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 153, in iconverge
+rank=1 L041:     self.create_new_calculation(atoms)
+rank=1 L042:     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=1 L043:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 258, in create_new_calculation
+rank=1 L044:     self._dft = DFT.from_parameters(
+rank=1 L045:                 ~~~~~~~~~~~~~~~~~~~^
+rank=1 L046:         atoms, self.params, self.comm, self.log,
+rank=1 L047:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L048:         converge=False)
+rank=1 L049:         ^^^^^^^^^^^^^^^
+rank=1 L050:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 158, in from_parameters
+rank=1 L051:     return cls(
+rank=1 L052:         atoms,
+rank=1 L053:     ...<3 lines>...
+rank=1 L054:         converge=converge,
+rank=1 L055:         _parameters=params)
+rank=1 L056:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 135, in __init__
+rank=1 L057:     _components = params.create_dft_calculation_components(
+rank=1 L058:         self.atoms, communicator, txt)
+rank=1 L059:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 987, in create_dft_calculation_components
+rank=1 L060:     builder = self.dft_component_builder(atoms, log=log, comm=log.comm)
+rank=1 L061:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 973, in dft_component_builder
+rank=1 L062:     return self.mode.dft_components_builder(
+rank=1 L063:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=1 L064:         atoms, self, comm=comm, log=log)
+rank=1 L065:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L066:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 136, in dft_components_builder
+rank=1 L067:     return getattr(module, f'{self.name.upper()}DFTComponentsBuilder')(
+rank=1 L068:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=1 L069:         atoms, params, log=log, comm=comm)
+rank=1 L070:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L071:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pw/builder.py", line 37, in __init__
+rank=1 L072:     super().__init__(atoms, params, comm=comm, log=log)
+rank=1 L073:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L074:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pwfd/builder.py", line 20, in __init__
+rank=1 L075:     super().__init__(atoms, params, comm=comm, log=log)
+rank=1 L076:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L077:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py", line 96, in __init__
+rank=1 L078:     self.setups = Setups(
+rank=1 L079:                   ~~~~~~^
+rank=1 L080:         atoms.numbers,
+rank=1 L081:         ^^^^^^^^^^^^^^
+rank=1 L082:     ...<3 lines>...
+rank=1 L083:         world=comm,
+rank=1 L084:         ^^^^^^^^^^^
+rank=1 L085:         backwards_compatible=self._backwards_comatible)
+rank=1 L086:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L087:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 1323, in __init__
+rank=1 L088:     setup = create_setup(symbol, xc, 2, type,
+rank=1 L089:                          basis, setupdata=setupdata,
+rank=1 L090:                          filter=filter, world=world,
+rank=1 L091:                          backwards_compatible=backwards_compatible)
+rank=1 L092:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 82, in create_setup
+rank=1 L093:     setupdata = SetupData.find_and_read_path(symbol,
+rank=1 L094:                                              xc.get_setup_name(),
+rank=1 L095:                                              setuptype=type,
+rank=1 L096:                                              world=world)
+rank=1 L097:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 127, in find_and_read_path
+rank=1 L098:     setupdata.filename, source = search_for_file(setupdata.stdfilename,
+rank=1 L099:                                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=1 L100:                                                  world=world)
+rank=1 L101:                                                  ^^^^^^^^^^^^
+rank=1 L102:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 474, in search_for_file
+rank=1 L103:     raise FileNotFoundError(f'{err}\n{helpful_message}\n')
+rank=1 L104: FileNotFoundError: Could not find required PAW dataset file "Sr.PBEsol".
+rank=1 L105: 
+rank=1 L106: You need to set the GPAW_SETUP_PATH environment variable to point to
+rank=1 L107: the directories where PAW dataset and basis files are stored.  See
+rank=1 L108: https://gpaw.readthedocs.io/install.html#install-paw-datasets
+rank=1 L109: for details.
+rank=1 L110: 
+GPAW CLEANUP (node 1): <class 'FileNotFoundError'> occurred.  Calling MPI_Abort!
+rank=0 L001:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=0 L002:     sys.exit(main())
+rank=0 L003:              ~~~~^^
+rank=0 L004:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=0 L005:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=0 L006:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L007:              commands, hook, args)
+rank=0 L008:              ^^^^^^^^^^^^^^^^^^^^^
+rank=0 L009:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=0 L010:     f(args)
+rank=0 L011:     ~^^^^^^
+rank=0 L012:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=0 L013:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=0 L014:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L015:   File "<frozen runpy>", line 294, in run_path
+rank=0 L016:   File "<frozen runpy>", line 98, in _run_module_code
+rank=0 L017:   File "<frozen runpy>", line 88, in _run_code
+rank=0 L018:   File "/home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py", line 50, in <module>
+rank=0 L019:     opt.run(fmax=0.005, steps=200)
+rank=0 L020:     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L021:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 506, in run
+rank=0 L022:     return Dynamics.run(self, steps=steps)
+rank=0 L023:            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=0 L024:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 375, in run
+rank=0 L025:     for converged in Dynamics.irun(self, steps=steps):
+rank=0 L026:                      ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=0 L027:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 322, in irun
+rank=0 L028:     gradient = self.optimizable.get_gradient()
+rank=0 L029:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 38, in get_gradient
+rank=0 L030:     return -self.atoms.get_forces().ravel()
+rank=0 L031:             ~~~~~~~~~~~~~~~~~~~~~^^
+rank=0 L032:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 2015, in get_forces
+rank=0 L033:     forces = self._calc.get_forces(self)
+rank=0 L034:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 298, in get_forces
+rank=0 L035:     return self.calculate_property(atoms, 'forces')
+rank=0 L036:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+rank=0 L037:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=0 L038:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=0 L039:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L040:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 153, in iconverge
+rank=0 L041:     self.create_new_calculation(atoms)
+rank=0 L042:     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=0 L043:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 258, in create_new_calculation
+rank=0 L044:     self._dft = DFT.from_parameters(
+rank=0 L045:                 ~~~~~~~~~~~~~~~~~~~^
+rank=0 L046:         atoms, self.params, self.comm, self.log,
+rank=0 L047:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L000: Traceback (most recent call last):
+rank=3 L001:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=3 L002:     sys.exit(main())
+rank=3 L003:              ~~~~^^
+rank=3 L004:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=3 L005:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=3 L006:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L007:              commands, hook, args)
+rank=3 L008:              ^^^^^^^^^^^^^^^^^^^^^
+rank=3 L009:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=3 L010:     f(args)
+rank=0 L048:         converge=False)
+rank=0 L049:         ^^^^^^^^^^^^^^^
+rank=0 L050:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 158, in from_parameters
+rank=0 L051:     return cls(
+rank=0 L052:         atoms,
+rank=0 L053:     ...<3 lines>...
+rank=0 L054:         converge=converge,
+rank=0 L055:         _parameters=params)
+rank=0 L056:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 135, in __init__
+rank=0 L057:     _components = params.create_dft_calculation_components(
+rank=3 L011:     ~^^^^^^
+rank=3 L012:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=3 L013:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=3 L014:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L015:   File "<frozen runpy>", line 294, in run_path
+rank=3 L016:   File "<frozen runpy>", line 98, in _run_module_code
+rank=3 L017:   File "<frozen runpy>", line 88, in _run_code
+rank=3 L018:   File "/home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py", line 50, in <module>
+rank=3 L019:     opt.run(fmax=0.005, steps=200)
+rank=3 L020:     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L021:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 506, in run
+rank=3 L022:     return Dynamics.run(self, steps=steps)
+rank=3 L023:            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=3 L024:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 375, in run
+rank=3 L025:     for converged in Dynamics.irun(self, steps=steps):
+rank=3 L026:                      ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=3 L027:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 322, in irun
+rank=3 L028:     gradient = self.optimizable.get_gradient()
+rank=3 L029:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 38, in get_gradient
+rank=3 L030:     return -self.atoms.get_forces().ravel()
+rank=0 L058:         self.atoms, communicator, txt)
+rank=0 L059:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 987, in create_dft_calculation_components
+rank=0 L060:     builder = self.dft_component_builder(atoms, log=log, comm=log.comm)
+rank=0 L061:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 973, in dft_component_builder
+rank=0 L062:     return self.mode.dft_components_builder(
+rank=0 L063:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=0 L064:         atoms, self, comm=comm, log=log)
+rank=0 L065:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L066:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 136, in dft_components_builder
+rank=0 L067:     return getattr(module, f'{self.name.upper()}DFTComponentsBuilder')(
+rank=0 L068:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=0 L069:         atoms, params, log=log, comm=comm)
+rank=0 L070:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L071:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pw/builder.py", line 37, in __init__
+rank=0 L072:     super().__init__(atoms, params, comm=comm, log=log)
+rank=0 L073:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L074:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pwfd/builder.py", line 20, in __init__
+rank=3 L031:             ~~~~~~~~~~~~~~~~~~~~~^^
+rank=3 L032:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 2015, in get_forces
+rank=3 L033:     forces = self._calc.get_forces(self)
+rank=3 L034:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 298, in get_forces
+rank=3 L035:     return self.calculate_property(atoms, 'forces')
+rank=0 L075:     super().__init__(atoms, params, comm=comm, log=log)
+rank=0 L076:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L077:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py", line 96, in __init__
+rank=0 L078:     self.setups = Setups(
+rank=3 L036:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+rank=3 L037:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=3 L038:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=3 L039:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L040:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 153, in iconverge
+rank=0 L079:                   ~~~~~~^
+rank=0 L080:         atoms.numbers,
+rank=0 L081:         ^^^^^^^^^^^^^^
+rank=0 L082:     ...<3 lines>...
+rank=0 L083:         world=comm,
+rank=0 L084:         ^^^^^^^^^^^
+rank=0 L085:         backwards_compatible=self._backwards_comatible)
+rank=0 L086:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L087:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 1323, in __init__
+rank=0 L088:     setup = create_setup(symbol, xc, 2, type,
+rank=0 L089:                          basis, setupdata=setupdata,
+rank=3 L041:     self.create_new_calculation(atoms)
+rank=3 L042:     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=3 L043:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 258, in create_new_calculation
+rank=3 L044:     self._dft = DFT.from_parameters(
+rank=3 L045:                 ~~~~~~~~~~~~~~~~~~~^
+rank=3 L046:         atoms, self.params, self.comm, self.log,
+rank=3 L047:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L048:         converge=False)
+rank=3 L049:         ^^^^^^^^^^^^^^^
+rank=0 L090:                          filter=filter, world=world,
+rank=0 L091:                          backwards_compatible=backwards_compatible)
+rank=0 L092:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 82, in create_setup
+rank=0 L093:     setupdata = SetupData.find_and_read_path(symbol,
+rank=0 L094:                                              xc.get_setup_name(),
+rank=3 L050:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 158, in from_parameters
+rank=3 L051:     return cls(
+rank=3 L052:         atoms,
+rank=3 L053:     ...<3 lines>...
+rank=3 L054:         converge=converge,
+rank=0 L095:                                              setuptype=type,
+rank=0 L096:                                              world=world)
+rank=0 L097:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 127, in find_and_read_path
+rank=0 L098:     setupdata.filename, source = search_for_file(setupdata.stdfilename,
+rank=3 L055:         _parameters=params)
+rank=3 L056:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 135, in __init__
+rank=3 L057:     _components = params.create_dft_calculation_components(
+rank=3 L058:         self.atoms, communicator, txt)
+rank=0 L099:                                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=0 L100:                                                  world=world)
+rank=0 L101:                                                  ^^^^^^^^^^^^
+rank=0 L102:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 474, in search_for_file
+rank=0 L103:     raise FileNotFoundError(f'{err}\n{helpful_message}\n')
+rank=0 L104: FileNotFoundError: Could not find required PAW dataset file "Sr.PBEsol".
+rank=3 L059:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 987, in create_dft_calculation_components
+rank=3 L060:     builder = self.dft_component_builder(atoms, log=log, comm=log.comm)
+rank=3 L061:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 973, in dft_component_builder
+rank=3 L062:     return self.mode.dft_components_builder(
+rank=3 L063:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=3 L064:         atoms, self, comm=comm, log=log)
+rank=3 L065:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L066:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 136, in dft_components_builder
+rank=3 L067:     return getattr(module, f'{self.name.upper()}DFTComponentsBuilder')(
+rank=3 L068:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=3 L069:         atoms, params, log=log, comm=comm)
+rank=0 L105: 
+rank=0 L106: You need to set the GPAW_SETUP_PATH environment variable to point to
+rank=0 L107: the directories where PAW dataset and basis files are stored.  See
+rank=0 L108: https://gpaw.readthedocs.io/install.html#install-paw-datasets
+rank=0 L109: for details.
+rank=0 L110: 
+rank=3 L070:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L071:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pw/builder.py", line 37, in __init__
+rank=3 L072:     super().__init__(atoms, params, comm=comm, log=log)
+rank=3 L073:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L074:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pwfd/builder.py", line 20, in __init__
+rank=3 L075:     super().__init__(atoms, params, comm=comm, log=log)
+rank=3 L076:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L077:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py", line 96, in __init__
+rank=3 L078:     self.setups = Setups(
+rank=3 L079:                   ~~~~~~^
+rank=3 L080:         atoms.numbers,
+rank=3 L081:         ^^^^^^^^^^^^^^
+rank=3 L082:     ...<3 lines>...
+rank=3 L083:         world=comm,
+rank=3 L084:         ^^^^^^^^^^^
+rank=3 L085:         backwards_compatible=self._backwards_comatible)
+rank=3 L086:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L087:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 1323, in __init__
+rank=3 L088:     setup = create_setup(symbol, xc, 2, type,
+rank=3 L089:                          basis, setupdata=setupdata,
+rank=3 L090:                          filter=filter, world=world,
+rank=3 L091:                          backwards_compatible=backwards_compatible)
+rank=3 L092:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 82, in create_setup
+rank=3 L093:     setupdata = SetupData.find_and_read_path(symbol,
+rank=3 L094:                                              xc.get_setup_name(),
+rank=3 L095:                                              setuptype=type,
+rank=3 L096:                                              world=world)
+rank=3 L097:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 127, in find_and_read_path
+rank=3 L098:     setupdata.filename, source = search_for_file(setupdata.stdfilename,
+rank=3 L099:                                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=3 L100:                                                  world=world)
+rank=3 L101:                                                  ^^^^^^^^^^^^
+rank=3 L102:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 474, in search_for_file
+rank=3 L103:     raise FileNotFoundError(f'{err}\n{helpful_message}\n')
+rank=3 L104: FileNotFoundError: Could not find required PAW dataset file "Sr.PBEsol".
+rank=3 L105: 
+rank=3 L106: You need to set the GPAW_SETUP_PATH environment variable to point to
+rank=3 L107: the directories where PAW dataset and basis files are stored.  See
+rank=3 L108: https://gpaw.readthedocs.io/install.html#install-paw-datasets
+rank=3 L109: for details.
+rank=3 L110: 
+GPAW CLEANUP (node 0): <class 'FileNotFoundError'> occurred.  Calling MPI_Abort!
+GPAW CLEANUP (node 3): <class 'FileNotFoundError'> occurred.  Calling MPI_Abort!
+rank=2 L000: Traceback (most recent call last):
+rank=2 L001:   File "/usr/local/bin/gpaw", line 8, in <module>
+rank=2 L002:     sys.exit(main())
+rank=2 L003:              ~~~~^^
+rank=2 L004:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/main.py", line 138, in main
+rank=2 L005:     ase_main('gpaw', 'GPAW command-line tool', __version__,
+rank=2 L006:     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L007:              commands, hook, args)
+rank=2 L008:              ^^^^^^^^^^^^^^^^^^^^^
+rank=2 L009:   File "/usr/local/lib/python3.13/dist-packages/ase/cli/main.py", line 106, in main
+rank=2 L010:     f(args)
+rank=2 L011:     ~^^^^^^
+rank=2 L012:   File "/usr/local/lib/python3.13/dist-packages/gpaw/cli/python.py", line 48, in run
+rank=2 L013:     runpy.run_path(args.arguments[0], run_name='__main__')
+rank=2 L014:     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L015:   File "<frozen runpy>", line 294, in run_path
+rank=2 L016:   File "<frozen runpy>", line 98, in _run_module_code
+rank=2 L017:   File "<frozen runpy>", line 88, in _run_code
+rank=2 L018:   File "/home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py", line 50, in <module>
+rank=2 L019:     opt.run(fmax=0.005, steps=200)
+rank=2 L020:     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L021:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 506, in run
+rank=2 L022:     return Dynamics.run(self, steps=steps)
+rank=2 L023:            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=2 L024:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 375, in run
+rank=2 L025:     for converged in Dynamics.irun(self, steps=steps):
+rank=2 L026:                      ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+rank=2 L027:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 322, in irun
+rank=2 L028:     gradient = self.optimizable.get_gradient()
+rank=2 L029:   File "/usr/local/lib/python3.13/dist-packages/ase/optimize/optimize.py", line 38, in get_gradient
+rank=2 L030:     return -self.atoms.get_forces().ravel()
+rank=2 L031:             ~~~~~~~~~~~~~~~~~~~~~^^
+rank=2 L032:   File "/usr/local/lib/python3.13/dist-packages/ase/atoms.py", line 2015, in get_forces
+rank=2 L033:     forces = self._calc.get_forces(self)
+rank=2 L034:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 298, in get_forces
+rank=2 L035:     return self.calculate_property(atoms, 'forces')
+rank=2 L036:            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+rank=2 L037:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 215, in calculate_property
+rank=2 L038:     for _ in self.iconverge(atoms, need_wfs=need_wfs):
+rank=2 L039:              ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L040:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 153, in iconverge
+rank=2 L041:     self.create_new_calculation(atoms)
+rank=2 L042:     ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+rank=2 L043:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/ase_interface.py", line 258, in create_new_calculation
+rank=2 L044:     self._dft = DFT.from_parameters(
+rank=2 L045:                 ~~~~~~~~~~~~~~~~~~~^
+rank=2 L046:         atoms, self.params, self.comm, self.log,
+rank=2 L047:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L048:         converge=False)
+rank=2 L049:         ^^^^^^^^^^^^^^^
+rank=2 L050:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 158, in from_parameters
+rank=2 L051:     return cls(
+rank=2 L052:         atoms,
+rank=2 L053:     ...<3 lines>...
+rank=2 L054:         converge=converge,
+rank=2 L055:         _parameters=params)
+rank=2 L056:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/calculation.py", line 135, in __init__
+rank=2 L057:     _components = params.create_dft_calculation_components(
+rank=2 L058:         self.atoms, communicator, txt)
+rank=2 L059:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 987, in create_dft_calculation_components
+rank=2 L060:     builder = self.dft_component_builder(atoms, log=log, comm=log.comm)
+rank=2 L061:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 973, in dft_component_builder
+rank=2 L062:     return self.mode.dft_components_builder(
+rank=2 L063:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=2 L064:         atoms, self, comm=comm, log=log)
+rank=2 L065:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L066:   File "/usr/local/lib/python3.13/dist-packages/gpaw/dft.py", line 136, in dft_components_builder
+rank=2 L067:     return getattr(module, f'{self.name.upper()}DFTComponentsBuilder')(
+rank=2 L068:            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+rank=2 L069:         atoms, params, log=log, comm=comm)
+rank=2 L070:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L071:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pw/builder.py", line 37, in __init__
+rank=2 L072:     super().__init__(atoms, params, comm=comm, log=log)
+rank=2 L073:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L074:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/pwfd/builder.py", line 20, in __init__
+rank=2 L075:     super().__init__(atoms, params, comm=comm, log=log)
+rank=2 L076:     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L077:   File "/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py", line 96, in __init__
+rank=2 L078:     self.setups = Setups(
+rank=2 L079:                   ~~~~~~^
+rank=2 L080:         atoms.numbers,
+rank=2 L081:         ^^^^^^^^^^^^^^
+rank=2 L082:     ...<3 lines>...
+rank=2 L083:         world=comm,
+rank=2 L084:         ^^^^^^^^^^^
+rank=2 L085:         backwards_compatible=self._backwards_comatible)
+rank=2 L086:         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L087:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 1323, in __init__
+rank=2 L088:     setup = create_setup(symbol, xc, 2, type,
+rank=2 L089:                          basis, setupdata=setupdata,
+rank=2 L090:                          filter=filter, world=world,
+rank=2 L091:                          backwards_compatible=backwards_compatible)
+rank=2 L092:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup.py", line 82, in create_setup
+rank=2 L093:     setupdata = SetupData.find_and_read_path(symbol,
+rank=2 L094:                                              xc.get_setup_name(),
+rank=2 L095:                                              setuptype=type,
+rank=2 L096:                                              world=world)
+rank=2 L097:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 127, in find_and_read_path
+rank=2 L098:     setupdata.filename, source = search_for_file(setupdata.stdfilename,
+rank=2 L099:                                  ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+rank=2 L100:                                                  world=world)
+rank=2 L101:                                                  ^^^^^^^^^^^^
+rank=2 L102:   File "/usr/local/lib/python3.13/dist-packages/gpaw/setup_data.py", line 474, in search_for_file
+rank=2 L103:     raise FileNotFoundError(f'{err}\n{helpful_message}\n')
+rank=2 L104: FileNotFoundError: Could not find required PAW dataset file "Sr.PBEsol".
+rank=2 L105: 
+rank=2 L106: You need to set the GPAW_SETUP_PATH environment variable to point to
+rank=2 L107: the directories where PAW dataset and basis files are stored.  See
+rank=2 L108: https://gpaw.readthedocs.io/install.html#install-paw-datasets
+rank=2 L109: for details.
+rank=2 L110: 
+GPAW CLEANUP (node 2): <class 'FileNotFoundError'> occurred.  Calling MPI_Abort!
+--------------------------------------------------------------------------
+MPI_ABORT was invoked on rank 1 in communicator MPI_COMM_WORLD
+with errorcode 42.
+
+NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.
+You may or may not see output from other processes, depending on
+exactly when Open MPI kills them.
+--------------------------------------------------------------------------
+[vm:01349] 3 more processes have sent help message help-mpi-api.txt / mpi-abort
+[vm:01349] Set MCA parameter "orte_base_help_aggregate" to 0 to see all help / error messages
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/new/builder.py:213: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/gpaw/xc/libxc.py:82: UserWarning: libxc should be compiled with --disable-fhc otherwise SCF calculations might not converge.
+  warnings.warn(
