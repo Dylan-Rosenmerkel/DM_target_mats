@@ -1,0 +1,46 @@
+{
+ "expt_gap_eV": 1.17,
+ "special_points": [
+  "G",
+  "K",
+  "L",
+  "U",
+  "W",
+  "X"
+ ],
+ "gaps": {
+  "pbe": {
+   "indirect": 0.66669096619726,
+   "direct": 2.4895424141169604,
+   "vbm_at": "G",
+   "cbm_at": "X+0.020,-0.020,+0.020",
+   "method": "points+cubes",
+   "error_meV": -503.3090338027399,
+   "rel_error": -0.43017866136986327
+  },
+  "r2scan": {
+   "indirect": 0.8636715174623477,
+   "direct": 2.689331362119871,
+   "vbm_at": "G",
+   "cbm_at": "X-0.020,+0.020,-0.020",
+   "method": "points+cubes",
+   "error_meV": -306.32848253765223,
+   "rel_error": -0.26181921584414725
+  },
+  "tb09": {
+   "indirect": 1.449887431734199,
+   "method": "SCF grid [4, 4, 4]",
+   "error_meV": 279.887431734199,
+   "rel_error": 0.23922002712324697
+  },
+  "hse06": {
+   "grid": 1.7667923075980667,
+   "indirect": 1.6943785594435408,
+   "off_grid_correction": -0.07241374815452595,
+   "correction_from": "r2scan",
+   "method": "SCF grid [2, 2, 2]",
+   "error_meV": 524.3785594435408,
+   "rel_error": 0.44818680294319724
+  }
+ }
+}

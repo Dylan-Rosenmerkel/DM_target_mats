@@ -1,0 +1,8 @@
+{
+ "stage": "relax",
+ "hash": "6f0c5aa9974a",
+ "outputs": {
+  "structure_relaxed": "structure_relaxed.json",
+  "relax": "relax.json"
+ }
+}

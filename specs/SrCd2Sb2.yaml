@@ -15,7 +15,7 @@ response:
   ecut: 400
   nbands: 70
   ecut_resp: 50
-  eta: 0.1
+  eta: 0.05                # broadening: extrapolate -> runs at 0.05 and 0.10 eV, Richardson eta -> 0
   omegamax: 40.0
   gap_target_eV: 0.63
 run:

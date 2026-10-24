@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "24aeba716090",
+ "outputs": {
+  "mrp": "Si_smoke_full.mrp.h5",
+  "mrp_eta": "Si_smoke_full_eta0.1.mrp.h5"
+ }
+}

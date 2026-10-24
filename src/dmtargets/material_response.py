@@ -238,3 +238,19 @@ def from_reference_darkelf(target, **kw):
                             density_g_cm3=float(meta.get('rhoT', kw.pop('density_g_cm3', 0))), E_gap_eV=float(meta.get('E_gap', 0)),
                             e_eh_eV=float(meta.get('e0', 0)) or None, code='DarkELF table', method='RPA (DarkELF table)', notes=str(ref.citation or ''),
                             averaging='eps', **kw)
+
+
+def richardson_eta0(a, b):
+    """Zero-broadening ELF from two packages on the same grids computed with Lorentzian widths eta_a and eta_b = 2 eta_a:
+    W0 = 2 W(eta_a) - W(eta_b), clipped at 0 (the near-gap loss grows linearly with eta, see T6 Sec. Si loss function).
+    Validated on Si (8^3, eta 0.05/0.1 eV): DM rates vs DarkELF 1.27x (heavy) / 1.24x (light) at 1 MeV instead of 4.2x / 6.8x."""
+    import copy
+    assert np.allclose(a.q_invA, b.q_invA) and np.allclose(a.omega_eV, b.omega_eV), 'packages must share the (q, omega) grid'
+    assert a.eta_eV and b.eta_eV and abs(b.eta_eV - 2 * a.eta_eV) < 1e-9, 'need eta_b = 2 eta_a'
+    x = copy.deepcopy(a)
+    x.elf = np.clip(2.0 * np.asarray(a.elf) - np.asarray(b.elf), 0.0, None)
+    x.eps_re = x.eps_im = None
+    x.eta_eV = 0.0
+    x.method = a.method + f'; eta->0 Richardson from eta = {a.eta_eV}, {b.eta_eV} eV'
+    x.provenance = {**a.provenance, 'eta_extrapolation': [a.eta_eV, b.eta_eV]}
+    return x

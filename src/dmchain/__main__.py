@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from . import spec as S
-from .stages import STAGES, DEPENDS, MPI_STAGES, RUN
+from .stages import STAGES, DEPENDS, MPI_STAGES, OPTIONAL, RUN
 
 
 def _marker(ws, st):
@@ -59,6 +59,8 @@ def main():
     for st in STAGES:
         if st not in only:
             continue
+        if st in OPTIONAL and not spec[st].get('enabled'):
+            print(f'[dmchain] {st}: disabled in spec'); continue
         if state[st] == 'done' and st not in force and not stale:
             print(f'[dmchain] {st}: up to date'); continue
         stale = True                                        # everything downstream of a rerun stage reruns too

@@ -53,37 +53,87 @@ python3 utils/build_p100K_scaled.py --band-gap-eV <Eg> --eh-pair-eV <eps> --out 
 
 ## 3. Modular, self-contained DFT chain: `dmchain`
 
-`src/dmchain/` runs everything from **one YAML spec per material** (`specs/<material>.yaml`) to the CCDarkSens inputs:
+### 3.1 What it does
 
+`src/dmchain/` turns **one YAML spec per material** (`specs/<material>.yaml`) into everything CCDarkSens needs. Stages run in order;
+each writes one file (the only contract between stages) and is cached with a hash of the spec sections it depends on.
+
+| Stage | Optional? | Output | What happens |
+|---|---|---|---|
+| `structure` | no | `structure.json` | Builds the crystal: a Python builder (`module:function`), a CIF, or `ase.build.bulk`. Records cell volume, cell mass and density. |
+| `relax` | yes | `structure_relaxed.json`, `relax.json` | Symmetry-preserving relaxation with a chosen functional. Mode `z` keeps the cell and relaxes internal coordinates; mode `cell` relaxes cell + internal (stress, FrechetCellFilter). All later stages use the relaxed structure. |
+| `validate` | yes | `validation.json` | SOC band gaps with several functionals (pbe, r2scan, tb09, hse06) on the same structure, with errors against `expt_gap_eV`. PBE and r²SCAN use the special points plus 3³ cubes. TB09 and HSE06 use the SCF grid; HSE06 is corrected for off-grid edges with the r²SCAN dispersion. |
+| `response` | no | `response.npz` (+ `response_eta2.npz`) | Ground state (functional, k-grid, cutoff, bands; one copy per MPI rank), gap on the grid, scissor to the target gap, then RPA ε/ELF with local fields at every irreducible q (GPAW, parallel over the MPI world). |
+| `package` | no | `<mat>_<tag>.mrp.h5` | Direction average over \|q+G\| shells, giving the material response package, with η → 0 extrapolation if requested. Full metadata and provenance. |
+| `ionization` | yes | `ionization_table.csv`, `ionization.json` | P(n_e\|E) from the material's own DFT DOS (impact-ionization cascade MC, §3.4). |
+| `ccdarksens` | no | `ccdarksens/` | Rate CSVs for every mass and mediator (backend `elf`), the P(n_e\|E) table (from `ionization`, or CCDarkSens's Si p100K remapped with (E_gap, e_eh)), and a scan-config fragment. |
+
+**Rules:**
+- Changing a setting reruns that stage and everything downstream; unchanged stages are skipped.
+- After a container restart, rerun the same command.
+- MPI stages (`relax`, `validate`, `response`) are launched with `mpiexec -n run.cores`.
+- **Commands:**
+  ```
+  python -m dmchain run specs/X.yaml [--only response,package] [--force package]
+  python -m dmchain status specs/X.yaml
+  ```
+
+### 3.2 Inputs (everything a material needs)
+
+```yaml
+name: SrCd2Sb2
+structure: {builder: 'structure:relaxed', sys_path: [dft/SrCd2Sb2], kwargs: {variant: r2scan}}   # or cif: path | bulk: {...}
+relax:    {enabled: false, xc: r2scan, mode: z, kpts: [8,8,5], ecut: 600, fmax: 0.005}
+validate: {enabled: false, functionals: [pbe, r2scan, tb09, hse06], kpts: [8,8,5], hse_kpts: [4,4,2], expt_gap_eV: 0.63}
+material: {e_eh_eV: null, density_g_cm3: null}        # null -> Klein-type 2.67 Eg + 0.87 / density from the structure
+response: {method: gpaw_rpa, xc: tb09, kpts: [6,6,4], ecut: 400, nbands: 70, ecut_resp: 50, omegamax: 40,
+           eta: 0.05, broadening: extrapolate,          # lorentzian | extrapolate (eta, 2 eta -> eta -> 0) | tetrahedron
+           gap_target_eV: 0.63}                         # number | null (no scissor) | {from_validation: hse06}
+ionization: {enabled: false, xc_dos: pbe, kpts: [12,12,8], hw_ph_eV: 0.02, calibration: {material: Si, eps_eV: 3.8}}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000, 30]}, halo: {...}, ccdarksens_dir: ...}
+run: {tag: tb09_k664_r2z, cores: 4}
 ```
-structure  -> structure.json          builder ('module:function'), CIF, or ase bulk; cell volume, mass, density
-response   -> response.npz            ground state (xc, kpts, ecut, nbands) + grid gap + scissor to gap_target_eV + RPA eps/ELF with local
-                                      fields at all irreducible q (GPAW; MPI: ground state per rank, response parallel)
-package    -> <mat>_<tag>.mrp.h5      direction average over |q+G| shells -> MRP with full metadata/provenance
-ccdarksens -> ccdarksens/             rate CSVs at sigma_ref for every mass and mediator, P(n_e|E) table (via CCDarkSens's
-                                      build_p100K_scaled), scan-config fragment
-```
 
-- **Caching and invalidation:** each stage writes a marker with a hash of the spec sections it depends on. Changing, say, the
-  response functional reruns `response` and everything downstream; unchanged stages are skipped.
-- **CLI:** `python -m dmchain run specs/X.yaml [--only ...] [--force ...]`, `python -m dmchain status specs/X.yaml`.
-- **Swapping methods:** the only contract between stages is the file each writes, so a new method is a new stage implementation
-  selected in the spec. Examples: QE instead of GPAW, a k·p/BHZ response for narrow-gap targets, a QCDark2 ε, or a different functional
-  or scissor source such as HSE06 or G0W0 instead of experiment. The other stages do not change.
-- **Specs written:**
-  - `specs/Si.yaml`: the DarkELF recipe, used for validation.
-  - `specs/Si_smoke.yaml`: coarse mechanics test. It passed end to end on 4 cores, giving an MRP, 3 rate CSVs, the ionization table
-    and a config fragment.
-  - `specs/SrCd2Sb2.yaml`: best structure, TB09 scissored to the measured 0.63 eV.
+Only `name`, `structure` and the gap choice are essential; everything else has defaults (`src/dmchain/spec.py`, `DEFAULTS`).
 
-**Inputs a material needs (the minimal self-contained set):**
-- structure (CIF or builder);
-- functional and numerical settings (k-grid, cutoffs, bands, response cutoff, broadening);
-- the scissor target gap (experiment, or a calculated HSE/GW gap);
-- the e-h pair energy (measured, or Klein-type 2.67 E_g + 0.87 eV, the CCDarkSens convention);
-- the DM grid and halo for the export.
+### 3.3 Changing the DFT model
 
-Density, cell mass and volume come from the structure.
+- **Functional for the response:** `response.xc` (pbe, r2scan, tb09, ...). TB09 gives better band shapes and gaps for sp
+  semiconductors (T6).
+- **Gap:** `response.gap_target_eV`. Use the experimental gap, or `{from_validation: hse06}` / `{from_validation: r2scan}` to scissor to a
+  computed gap, for materials never measured.
+- **Numerics:** `kpts`, `ecut`, `nbands`, `ecut_resp` (sets the maximum \|q+G\| ≈ √(2 m ecut_resp)), `omegamax`, `eta`, `broadening`.
+- **Structure:** a different builder or CIF, or `relax.enabled` with any functional (r²SCAN recommended; validated on SrSn2As2).
+- **A different method altogether:** add a function `run_response_<method>` in `stages.py` and select it with `response.method`.
+  Candidates:
+  - QE + Yambo;
+  - the k·p/BHZ response for narrow-gap targets (already in `dmtargets.kp_response`; it needs the band fit from `validate` or path
+    runs);
+  - QCDark2's ε.
+
+  As long as it writes `response.npz` in the documented layout, or directly an MRP, nothing downstream changes.
+- **Several models side by side:** the same material with different `run.tag` values gives separate workspaces and separate MRPs. The
+  rates and limits can then be compared one-to-one.
+
+### 3.4 Charge yield (P(n_e|E)) instead of the Si table
+
+`dmtargets/ionization.py` implements an impact-ionization cascade Monte Carlo on the material's own DFT density of states, in the
+spirit of Ramanathan & Kurinsky (PRD 102, 063026, 2020), which produced CCDarkSens's Si p100K table:
+- an energy deposit creates a pair, with its excess energy split by the joint DOS;
+- hot carriers either impact-ionize (new pair, energy shared by phase space) or emit phonons (ħω_ph);
+- one free parameter r (phonon emission per ionization attempt) is calibrated on Si (ε = 3.8 eV).
+
+Output: P(n_e|E), the mean pair energy ε and the Fano factor, in the CCDarkSens table layout.
+
+**Limits:** r is transferred from Si (the ratio of phonon to impact-ionization rates); a measured ε for the target can be used instead
+(`ionization.target_eps_eV`). ħω_ph should come from a phonon calculation (`dft/SrSn2As2/zpr_run.py` has the machinery).
+
+**Charge transport (diffusion, collection) in the CCD** is device physics. In CCDarkSens it is the Si skipper-CCD pattern response,
+appropriate as long as the readout device is a Si CCD. A target that is itself the sensor would need its own transport model:
+- the carrier mobility and diffusion constant come from DFT electron-phonon coupling (e.g. EPW or Phono3py with the Boltzmann transport
+  equation), feasible but a separate project;
+- the CCDarkSens diffusion model (`ChargeTransport`, sigma(z) ∝ sqrt(D z / v_drift)) could take those numbers;
+- the pattern and efficiency maps would then have to be regenerated with CCDarkSens's `EfficiencyMC`.
 
 ## 4. QCDark / QCDark2
 
@@ -106,9 +156,10 @@ We do **not** use QCDark or QCDark2 anywhere in DM_target_mats.
 
 - **Detector response:** the downstream CCDarkSens folds assume the Si skipper-CCD charge transport and pattern response. For a new
   target the ionization table (P(n_e|E)) is remapped from Si with (E_gap, eps); a material-specific charge-yield model would replace it.
-- **Near-threshold accuracy:** Lorentzian broadening (eta) inflates the loss just above the gap (Si: about 4× at 1 MeV for eta = 0.1;
-  about 1.3× extrapolated to eta → 0). The `response` stage should get an eta → 0 / tetrahedron option (plan item D1) before
-  near-threshold limits are quoted.
+- **Near-threshold accuracy:** Lorentzian broadening (eta) inflates the loss just above the gap. Implemented fix: `broadening:
+  extrapolate`, a Richardson η → 0 from η and 2η, the chain default. On Si (8³), DM rates vs DarkELF go from 4.15×/6.83× (heavy/light)
+  at 1 MeV for η = 0.1 to 1.27×/1.24×, and to ≤ 1.18× at 3 MeV; ≥ 10 MeV is unchanged (≤ 1.10×). `tetrahedron` is available without
+  a scissor (GPAW refuses the combination).
 - **Merging upstream:** the `elf` backend, the patch and the docs are self-contained and ready to propose to the CCDarkSens maintainers
   (or commit to the `ccdarksens` branch of this repository) on request.
 - **Anisotropy:** the MRP stores a direction-averaged ELF, the right input for an isotropic halo. Daily-modulation studies would need
