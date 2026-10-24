@@ -170,6 +170,7 @@ def run_response(spec, ws):
     sys.path.insert(0, os.path.join(S.REPO, 'src'))
     from gpaw.mpi import world, serial_comm
     from dftkit.gpaw_elf import ground_state, elf_at_q
+    _use_setups(spec['run'].get('setup_path'))                  # e.g. semicore LDA setups for TB09 (Ga/Ge 3d; T6)
     at = atoms_from_ws(ws)
     K = tuple(r['kpts'])
     # ground state redundantly on every rank (serial communicator, not written): the response code needs single-process wfs and
@@ -272,24 +273,20 @@ def run_ionization(spec, ws):
             np.savez(f, Ev=Ev, gv=gv, Ec=Ec, gc=gc, Eg_dft=g0)
         return np.load(f)
 
-    r = io['r']
-    if r is None and io['target_eps_eV']:
+    cal = io['calibration']
+    ratio = io['Eth_over_Eg'] if io['Eth_over_Eg'] is not None else cal['Eth_over_Eg']
+    eth = ratio * egap
+    r = io['r'] if io['r'] is not None else cal['r']
+    if io['target_eps_eV']:                                     # measured pair energy for this material: refit r at fixed threshold
         d = dos_of(atoms_from_ws(ws), 'target')
-        r, _ = calibrate_r(lambda x: CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], x), io['target_eps_eV'])
-    elif r is None:
-        cal = io['calibration']
-        r = cal.get('r')
-        if r is None:
-            from ase.build import bulk
-            dsi = dos_of(bulk('Si', 'diamond', a=5.431), 'Si_calibration')
-            r, _ = calibrate_r(lambda x: CascadeMC(dsi['Ev'], dsi['gv'], dsi['Ec'], dsi['gc'], 1.2, 0.063, x), cal['eps_eV'])
+        r, _ = calibrate_r(lambda x: CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], x, Eth=eth), io['target_eps_eV'])
     d = dos_of(atoms_from_ws(ws), 'target')
-    mc = CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r)
+    mc = CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r, Eth=eth)
     E = np.round(np.arange(io['dE_eV'], io['E_max_eV'] + 1e-9, io['dE_eV']), 4)
     P = mc.table(E, nmax=io['nmax'], n_events=io['n_events'])
     write_ccdarksens_table(os.path.join(ws, 'ionization_table.csv'), E, P)
     eps, fano = mc.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])
-    json.dump(dict(method='cascade MC on DFT DOS', r=r, E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano, xc_dos=io['xc_dos']),
+    json.dump(dict(method='cascade MC on DFT DOS', r=r, E_th_eV=eth, E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano, xc_dos=io['xc_dos']),
               open(os.path.join(ws, 'ionization.json'), 'w'), indent=1)
     return {'table': 'ionization_table.csv', 'summary': 'ionization.json', 'eps_eV': eps, 'fano': fano, 'r': r}
 

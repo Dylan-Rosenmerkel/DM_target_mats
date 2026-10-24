@@ -25,3 +25,8 @@ ccdarksens:
   mediators: [heavy, light]
   masses_MeV: {logspace: [0.5, 1000.0, 30]}
   ccdarksens_dir: /home/user/ccdarksens_wt
+ionization:                # P(n_e|E) from the SrCd2Sb2 DFT DOS (cascade MC; Si-calibrated r, E_th = 2.25 Eg)
+  enabled: true
+  xc_dos: pbe
+  kpts: [12, 12, 8]
+  hw_ph_eV: 0.022          # typical optical-phonon energy of Sr/Cd/Sb Zintl compounds (SrSn2As2 max 5.9 THz = 24 meV); to compute

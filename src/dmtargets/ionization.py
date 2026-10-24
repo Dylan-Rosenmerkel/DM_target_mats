@@ -6,7 +6,8 @@ Si p100K table) and of earlier Monte Carlo pair-creation models (e.g. Alig & Blo
 
 1. An energy deposit E > E_g creates one electron-hole pair; the excess E - E_g is shared between the electron (above the CBM) and the
    hole (below the VBM) with probability proportional to the joint density of states g_c(E_e) g_v(E_h).
-2. Each hot carrier with kinetic energy eps either (a) impact-ionizes, with probability p_ii = 1 / (1 + r), creating a new pair; the
+2. Each hot carrier with kinetic energy eps >= E_th (impact-ionization threshold, >= E_g; second parameter) either (a) impact-ionizes,
+   with probability p_ii = 1 / (1 + r), creating a new pair; the
    energy eps - E_g is shared among the three final particles in proportion to their densities of states (phase space), or (b) emits
    a phonon and loses hbar*omega_ph. A carrier stops cascading once eps < E_g (no further pair can be made).
 3. n_e is the number of pairs created. Repeating this gives P(n_e | E).
@@ -23,50 +24,48 @@ import numpy as np
 
 
 class CascadeMC:
-    def __init__(self, Ev, gv, Ec, gc, Eg, hw_ph, r, seed=1):
+    def __init__(self, Ev, gv, Ec, gc, Eg, hw_ph, r, seed=1, Eth=None):
         """Ev, Ec: energies below the VBM / above the CBM (eV, >= 0, increasing); gv, gc: densities of states on those grids (any units)."""
         self.Ev, self.gv = np.asarray(Ev, float), np.clip(np.asarray(gv, float), 0, None)
         self.Ec, self.gc = np.asarray(Ec, float), np.clip(np.asarray(gc, float), 0, None)
         self.Eg, self.hw, self.r = float(Eg), float(hw_ph), float(r)
+        self.Eth = float(Eth) if Eth is not None else self.Eg        # carrier kinetic energy needed for impact ionization (>= Eg)
         self.rng = np.random.default_rng(seed)
 
     def g(self, kind, e):
         """DOS of carrier kind (0 electron, 1 hole) at kinetic energy e (array)."""
         return np.interp(e, self.Ec, self.gc, right=0.0) if kind == 0 else np.interp(e, self.Ev, self.gv, right=0.0)
 
-    def _split2(self, Ex):
-        """Initial pair: Ex = E - Eg split into (E_e, E_h) with weight g_c(E_e) g_v(E_h); rejection sampling, vectorised."""
-        n = len(Ex); Ee = np.empty(n); out = np.zeros(n, bool)
-        gmax = self.gc.max() * self.gv.max()
-        while not out.all():
-            idx = np.where(~out)[0]
-            u = self.rng.random(len(idx)) * Ex[idx]
-            w = self.g(0, u) * self.g(1, Ex[idx] - u) / gmax
-            acc = self.rng.random(len(idx)) < np.maximum(w, 1e-12)
-            Ee[idx[acc]] = u[acc]; out[idx[acc]] = True
+    def _sir(self, w):
+        """Sampling-importance-resampling: pick one of K candidates per row with probability proportional to its weight."""
+        w = np.maximum(w, 0.0)
+        tot = w.sum(axis=1)
+        w = np.where(tot[:, None] > 0, w, 1.0)               # no DOS anywhere -> uniform among candidates
+        c = np.cumsum(w, axis=1)
+        u = self.rng.random(len(w)) * c[:, -1]
+        return np.minimum((c < u[:, None]).sum(axis=1), w.shape[1] - 1)
+
+    def _split2(self, Ex, K=48):
+        """Initial pair: Ex = E - Eg split into (E_e, E_h) with weight g_c(E_e) g_v(E_h) (SIR over K uniform candidates)."""
+        u = self.rng.random((len(Ex), K)) * Ex[:, None]
+        j = self._sir(self.g(0, u) * self.g(1, Ex[:, None] - u))
+        Ee = u[np.arange(len(Ex)), j]
         return Ee, Ex - Ee
 
-    def _split3(self, kind, Ex):
-        """Impact ionization by a carrier of `kind`: Ex = eps - Eg shared among (carrier, new e, new h) ~ g_kind g_c g_v (uniform on the
-        simplex = flat phase-space measure in energy, weighted by the three DOS)."""
-        n = len(Ex); res = np.empty((n, 3)); out = np.zeros(n, bool)
-        gmax = max(self.gc.max(), self.gv.max()) * self.gc.max() * self.gv.max()
-        for _ in range(200):
-            idx = np.where(~out)[0]
-            if not len(idx):
-                break
-            a = np.sort(self.rng.random((len(idx), 2)), axis=1)
-            fr = np.stack([a[:, 0], a[:, 1] - a[:, 0], 1 - a[:, 1]], axis=1) * Ex[idx, None]
-            w = np.where(kind[idx] == 0, self.g(0, fr[:, 0]), self.g(1, fr[:, 0]))
-            w = w * self.g(0, fr[:, 1]) * self.g(1, fr[:, 2]) / gmax
-            acc = self.rng.random(len(idx)) < np.maximum(w, 1e-12)
-            res[idx[acc]] = fr[acc]; out[idx[acc]] = True
-        if not out.all():                                   # fall back to an even split (very rare, near-zero DOS everywhere)
-            res[~out] = Ex[~out, None] / 3.0
-        return res
+    def _split3(self, kind, Ex, K=48):
+        """Impact ionization by a carrier of `kind`: Ex = eps - Eg shared among (carrier, new e, new h), uniform on the simplex weighted by
+        g_kind g_c g_v (SIR over K candidates)."""
+        n = len(Ex)
+        a = np.sort(self.rng.random((n, K, 2)), axis=2)
+        fr = np.stack([a[..., 0], a[..., 1] - a[..., 0], 1 - a[..., 1]], axis=2) * Ex[:, None, None]
+        g0 = np.where(kind[:, None] == 0, self.g(0, fr[..., 0]), self.g(1, fr[..., 0]))
+        j = self._sir(g0 * self.g(0, fr[..., 1]) * self.g(1, fr[..., 2]))
+        return fr[np.arange(n), j]
 
     def pairs(self, E, n_events):
-        """Number of e-h pairs for n_events deposits of energy E (eV). Returns an int array."""
+        """Number of e-h pairs for n_events deposits of energy E (eV). Returns an int array.
+        Each carrier step: the number of phonons emitted before the next impact-ionization event is geometric (p_ii = 1/(1+r)); if the
+        carrier falls below Eg on the way it stops, otherwise it ionizes."""
         if E < self.Eg:
             return np.zeros(n_events, int)
         Ee, Eh = self._split2(np.full(n_events, E - self.Eg))
@@ -74,20 +73,21 @@ class CascadeMC:
         ev = np.concatenate([np.arange(n_events)] * 2)
         en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
         p_ii = 1.0 / (1.0 + self.r)
-        while True:
-            act = en >= self.Eg
-            if not act.any():
-                break
+        while len(en):
+            act = en >= self.Eth
             ev, en, kd = ev[act], en[act], kd[act]
-            ii = self.rng.random(len(en)) < p_ii
-            # phonon emission
-            en = np.where(ii, en, en - self.hw)
-            if ii.any():
-                sp = self._split3(kd[ii], en[ii] - self.Eg)
-                np.add.at(n, ev[ii], 1)
-                en_ii = en.copy(); en_ii[ii] = sp[:, 0]; en = en_ii
-                ev = np.concatenate([ev, ev[ii], ev[ii]]); kd = np.concatenate([kd, np.zeros(ii.sum(), int), np.ones(ii.sum(), int)])
-                en = np.concatenate([en, sp[:, 1], sp[:, 2]])
+            if not len(en):
+                break
+            k = self.rng.geometric(p_ii, size=len(en)) - 1          # phonons emitted before the ionization attempt
+            en = en - k * self.hw
+            ok = en >= self.Eth                                      # still able to ionize
+            ev, en, kd = ev[ok], en[ok], kd[ok]
+            if not len(en):
+                break
+            sp = self._split3(kd, en - self.Eg)
+            np.add.at(n, ev, 1)
+            ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(sp), int), np.ones(len(sp), int)])
+            en = np.concatenate([sp[:, 0], sp[:, 1], sp[:, 2]])
         return n
 
     def table(self, E_grid, nmax=20, n_events=2000):
@@ -141,3 +141,18 @@ def write_ccdarksens_table(path, E_grid, P):
         for e, row in zip(E_grid, P):
             f.write(','.join([f'{e:.2f}'] + [f'{v:.6g}' for v in row]) + '\n')
     return path
+
+
+def fit_r_eth(make, E_ref, n_ref, r_grid=None, eth_grid=None, n_events=3000):
+    """Least-squares fit of (r, E_th) to a reference mean pair number <n>(E) (e.g. the Si p100K table); make(r, Eth) -> CascadeMC.
+    Returns (r, Eth, rms)."""
+    r_grid = np.geomspace(0.5, 60, 14) if r_grid is None else r_grid
+    best = (None, None, np.inf)
+    for eth in eth_grid:
+        for r in r_grid:
+            mc = make(r, eth)
+            m = np.array([mc.pairs(E, n_events).mean() for E in E_ref])
+            rms = float(np.sqrt(np.mean((m - n_ref) ** 2)))
+            if rms < best[2]:
+                best = (float(r), float(eth), rms)
+    return best

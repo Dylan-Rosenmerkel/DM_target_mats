@@ -4,6 +4,19 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-24 (later): STATE + RUNNING (check these first)
+- DONE: SrCd2Sb2 dmchain production (specs/SrCd2Sb2.yaml): CCDarkSens rates, reach vs Si in T8 (n_e>=2: ~10x better than Si at 1 MeV;
+  Si better per kg above a few MeV; heavy-mediator values limited by ecut_resp 50 eV). Fixed: no ELF extrapolation beyond the response
+  cutoff (from_shell_blocks). eta->0 Richardson broadening is the chain default (Si 1 MeV vs DarkELF 4.15x -> 1.27x).
+- Charge-yield cascade MC (src/dmtargets/ionization.py) made ~1000x faster; 2-parameter fit to CCDarkSens Si p100K: r = 3.15,
+  E_th = 2.25 Eg -> eps 3.74 eV, Fano 0.10, P(n_e|E) matches at 4.5/8/12 eV; now the dmchain ionization defaults.
+- RUNNING: (1) SrCd2Sb2 ecut 100 eV chain (log ~/work/dmchain_srcd2sb2_ecut100.log, 4 cores, hours); (2) SrCd2Sb2 ionization stage
+  (~/work/dmchain_srcd2sb2_ion.log); (3) yield transfer tests Ge, GaAs (~/work/yield_{Ge,GaAs}.log); (4) queue ~/work/run_next.sh
+  (waits for (1), then dmchain Si and Ge validations, then ZPR resume; log ~/work/run_next.log).
+- PLAN: docs/plan_next_runs.md (V0-V7 chain validation, G1-G3 pipeline validation). After a container restart: rerun the dmchain
+  commands (they resume) and `nohup ~/work/run_next.sh &`.
+- T8 (latex/parts/T8_dmchain_ccdarksens.tex) documents the flow + how to write the chain input file.
+
 ### 2026-10-24: CCDarkSens INTEGRATION (docs/theory/ccdarksens_integration.md)
 CCDarkSens copied to branch `ccdarksens` (worktree /home/user/ccdarksens_wt; local uncommitted test edits there: patch applied + elf
 package copied). Built: (1) src/dmtargets/material_response.py = HDF5 hand-off file (MRP); (2) integrations/ccdarksens/ = CCDarkSens

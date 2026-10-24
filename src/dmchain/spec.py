@@ -13,7 +13,7 @@ import yaml
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 
 DEFAULTS = {
-    'run': {'workdir': '~/work/dmchain', 'tag': 'default', 'cores': 4, 'repo_copy': True},
+    'run': {'workdir': '~/work/dmchain', 'tag': 'default', 'cores': 4, 'repo_copy': True, 'setup_path': None},
     'structure': {},                                   # builder: 'module.path:function' (repo-relative import) | cif: path | bulk: {...}
     # optional relaxation of the input structure (mode z: internal coordinates at fixed cell; cell: cell + internal), symmetry kept
     'relax': {'enabled': False, 'xc': 'r2scan', 'mode': 'z', 'fmax': 0.005, 'kpts': [8, 8, 8], 'ecut': 600, 'smearing': 0.05},
@@ -30,8 +30,11 @@ DEFAULTS = {
                  'broadening': 'extrapolate'},
     # optional ionization yield P(n_e|E) from the material's own DOS (impact-ionization cascade MC, dmtargets.ionization); if disabled,
     # the ccdarksens stage remaps CCDarkSens' Si p100K table with (E_gap, e_eh) instead
+    # calibration: (r, E_th/E_g) fitted to CCDarkSens' Si p100K <n>(E) (eps 3.74 eV, Fano 0.10 vs 3.8 / ~0.12; T8): transferred unless
+    # r / Eth_over_Eg are given here, or target_eps_eV (a measured pair energy) is set (then r is refitted at fixed Eth_over_Eg)
     'ionization': {'enabled': False, 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03,
-                   'r': None, 'target_eps_eV': None, 'calibration': {'material': 'Si', 'eps_eV': 3.8, 'r': None},
+                   'r': None, 'Eth_over_Eg': None, 'target_eps_eV': None,
+                   'calibration': {'material': 'Si', 'r': 3.15, 'Eth_over_Eg': 2.25, 'source': 'fit to CCDarkSens p100K <n>(E), 3.5-50 eV'},
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
     'package': {'k_edges_invA': {'start': 0.0, 'stop': 5.01, 'step': 0.05}, 'convention': 'elf'},
     'ccdarksens': {'mediators': ['heavy', 'light'], 'masses_MeV': {'logspace': [0.5, 1000.0, 40]}, 'sigma_ref_cm2': 1e-37,
