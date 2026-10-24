@@ -4,6 +4,13 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-24 (evening): QCDark2 installed + cross-check; yield transfer test
+- QCDark2 cloned at /home/user/meganhott/qcdark2 (pip-installed with pyscf 2.14). Cross-check src/analysis/qcdark2_crosscheck.py: rate codes
+  agree 0-1.7%; Si rates vs DarkELF: QCDark2 ~1.0, ours 0.91-1.27; heavy >=100 MeV needs large q (QCDark2 47 1/A -> 1.6-1.7x). CCDarkSens
+  uses Lindhard screening with QCDark2 (0.64-0.71x RPA at 1 MeV). material_response.from_qcdark2/to_qcdark2 added.
+- Yield transfer: Ge -30%, GaAs +9% (Klein-type -10%/+17%); SrCd2Sb2 eps 1.93 (model) - 2.55 (Klein) eV; SrCd2Sb2 ionization table done.
+- NEW plan items: G4 large-q tail (high priority), G1b QCDark2 PySCF run for SrCd2Sb2.
+
 ### 2026-10-24 (later): STATE + RUNNING (check these first)
 - DONE: SrCd2Sb2 dmchain production (specs/SrCd2Sb2.yaml): CCDarkSens rates, reach vs Si in T8 (n_e>=2: ~10x better than Si at 1 MeV;
   Si better per kg above a few MeV; heavy-mediator values limited by ecut_resp 50 eV). Fixed: no ELF extrapolation beyond the response

@@ -14,7 +14,7 @@
  },
  "response": {
   "charge_ionization": {
-   "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/p100K_gap0.630_eh2.552.csv"
+   "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/ionization_table_cascadeMC.csv"
   }
  },
  "_note": "Merge into a CCDarkSens scan config (configs/examples/*.json); the Si skipper-CCD charge-transport/pattern response is assumed by the downstream folds."

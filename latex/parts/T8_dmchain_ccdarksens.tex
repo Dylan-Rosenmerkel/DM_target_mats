@@ -262,13 +262,15 @@ impact-ionization cascade Monte Carlo on the target's DFT density of states, in 
   weighted with the DOS. Otherwise it emits a phonon $\hbar\omega_{\rm ph}$.
 \item The cascade ends when every carrier has less than $E_g$.
 \end{enumerate}
-The single parameter $r$ is calibrated on Si ($\varepsilon=3.8$~eV at 50~eV). The outputs are $P(n_e|E)$, $\varepsilon$ and the Fano
+The parameters are calibrated on Si (below). The outputs are $P(n_e|E)$, $\varepsilon$ and the Fano
 factor, in the CCDarkSens layout.
 
 \textbf{Assumptions:} $r$ is transferred between materials (it is the ratio of phonon to impact-ionization scattering), unless a measured
 $\varepsilon$ is supplied; $\hbar\omega_{\rm ph}$ should come from a phonon calculation.
 
-\textbf{Status:} the Si calibration and the comparison with CCDarkSens's Si table are running at the time of writing.
+\textbf{Si calibration:} the two parameters are $r$ and an impact-ionization threshold $E_{\rm th}$. Fitted to CCDarkSens's p100K
+$\langle n\rangle(E)$, they give $r=3.15$ and $E_{\rm th}=2.70$~eV $=2.25E_g$, with $\varepsilon=3.74$~eV and Fano 0.10 (against 3.8~eV
+and $\approx0.12$ measured). $P(n_e|E)$ matches the table at 4.5, 8 and 12~eV; at 6~eV the second pair appears slightly too early.
 
 \paragraph{Charge transport.} Diffusion and collection in the CCD are device physics. CCDarkSens's Si model is the right one whenever the
 readout device is a Si Skipper-CCD. A target that is itself the sensor would need its own carrier mobility and diffusion constant:
@@ -277,9 +279,35 @@ readout device is a Si Skipper-CCD. A target that is itself the sensor would nee
 \item they would feed CCDarkSens's diffusion model, after which its pattern and efficiency maps are regenerated with \texttt{EfficiencyMC}.
 \end{itemize}
 
-\paragraph{QCDark2.} Not used in this repository. CCDarkSens calls it as an external package (not vendored, not on PyPI) to compute
-$\epsilon(\bm q,\omega)$ with PySCF. It would be a valuable independent code-to-code check of our GPAW response, and our packages could
-be exported in its HDF5 layout.
+\paragraph{QCDark2 cross-check (2026-10-24).} QCDark2 (github.com/meganhott/QCDark2) is now installed (with PySCF~2.14). It computes
+the RPA $\epsilon(\bm q,\omega)$ with Gaussian basis sets and ships tables for Si, Ge, GaAs, SiC and diamond
+(\texttt{src/analysis/qcdark2\_crosscheck.py}, \texttt{data/benchmarks/qcdark2\_crosscheck.json}).
+\begin{enumerate}[nosep]
+\item \textbf{Rate codes on identical $\epsilon$} (QCDark2's Si table): QCDark2's \texttt{get\_dR\_dE} and our \texttt{elf} backend agree
+  to 0.0\% at 10 and 100~MeV and 1.3--1.7\% at 1~MeV. This is a third independent confirmation of the backend normalisation.
+\item \textbf{Three DFT responses for Si, one rate code}, rates relative to DarkELF:
+  \begin{itemize}[nosep]
+  \item QCDark2 gives 0.98--1.07 for the light mediator at all masses and for the heavy mediator up to 10~MeV.
+  \item Our GPAW TB09 ($\eta\to0$) gives 0.91--1.27.
+  \item Heavy mediator at $\ge100$~MeV: QCDark2 is $1.6$--$1.7\times$ higher. Its table extends to $|\bm q|=47$~\AA$^{-1}$, against
+    11~\AA$^{-1}$ (DarkELF) and 5~\AA$^{-1}$ (ours): heavy-mediator rates at large mass need the large-$q$ loss function.
+  \end{itemize}
+\item \textbf{Screening convention:} CCDarkSens calls QCDark2 with Lindhard screening. Relative to full RPA this lowers the Si rates to
+  $0.64$--$0.71\times$ at 1~MeV and $0.90$--$0.95\times$ at 10--100~MeV. Keep this in mind when comparing CCDarkSens's QCDark2 rates
+  with ours.
+\end{enumerate}
+\textbf{Interoperability:} \texttt{from\_qcdark2()} and \texttt{to\_qcdark2()} convert between QCDark2 files and our packages, so our DFT
+can also feed CCDarkSens's existing \texttt{qcdark2} backend.
+
+\paragraph{Charge-yield transfer test.} Holding the Si calibration fixed ($r=3.15$, $E_{\rm th}=2.25E_g$), the model predicts:
+\begin{itemize}[nosep]
+\item Ge: $\varepsilon=2.08$~eV against 2.96~eV measured ($-30\%$; the Klein-type rule gives $-10\%$);
+\item GaAs: 4.57~eV against $\approx4.2$~eV measured ($+9\%$; Klein-type $+17\%$);
+\item Fano factors 0.07--0.10.
+\end{itemize}
+Scaling $r$ with the phonon energy changes little, so the transferred impact-ionization threshold is the main uncertainty. For
+SrCd$_2$Sb$_2$ the model gives $\varepsilon=1.93$~eV (Fano 0.10), against 2.55~eV from the Klein-type rule; we quote 1.9--2.6~eV. A
+measured pair energy refits $r$ automatically (\texttt{ionization.target\_eps\_eV}).
 
 % =====================================================================
 \subsection{Status of the SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2} run}\label{sec:T8-status}

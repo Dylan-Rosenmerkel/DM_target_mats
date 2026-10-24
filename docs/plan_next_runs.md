@@ -11,7 +11,7 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 | V1 | Si `specs/Si.yaml` (DarkELF recipe: TB09 8^3, 100 eV, eta 0.05 -> 0) | Does the full chain (package + elf backend) reproduce DarkELF's Si table and rates, with no hand steps? Regression for every future code change | ~2 h | queued |
 | V2 | Ge `specs/Ge.yaml` (TB09 8^3 with semicore Ge 3d, gap 0.67) | Second material against DarkELF's Ge table; tests semicore setups in the response | ~3-4 h | queued |
 | V3 | Si/Ge k-convergence (12^3) | Is 8^3 enough for the lowest masses? (Si: 12^3 changed rates by <= 5% at finite eta) | ~6 h each | later |
-| V5 | Charge yield: Ge, GaAs (`--only structure,ionization`), Si self-check | Does the Si-calibrated cascade model (r = 3.15, E_th = 2.25 Eg) predict measured pair energies (Ge 2.96 eV, GaAs ~4.2 eV) and Fano factors (~0.11-0.13)? | minutes | running |
+| V5 | Charge yield: Ge, GaAs, Si self-check | Does the Si-calibrated cascade model (r = 3.15, E_th = 2.25 Eg) predict measured pair energies? | minutes | DONE: Ge 2.08 vs 2.96 eV (-30%; Klein-type -10%), GaAs 4.57 vs ~4.2 (+9%; Klein-type +17%); Fano 0.07-0.10. r*hw scaling changes little; threshold transfer is the main uncertainty. SrCd2Sb2 eps 1.9-2.6 eV (model to Klein-type) |
 | V6 | SrSn2As2 relax stage regression (r2SCAN z) | Does the chain's relax stage reproduce the measured z as relax_variants.py did (As 0.013 A)? | ~30 min | later |
 | V7 | `validate` stage on Si, Ge, GaAs at production settings | Same gaps as the T6 table (consistency of the generic gap code) | ~1 h each | later |
 
@@ -19,7 +19,9 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 
 | # | Run | Question | Status |
 |---|---|---|---|
-| G1 | QCDark2 for Si, then SrCd2Sb2 | Independent code (PySCF, Gaussian basis) for eps(q, omega): code-to-code check of our GPAW response | needs the QCDark2 source (not on PyPI) |
+| G1 | QCDark2 (github.com/meganhott/QCDark2, installed with PySCF 2.14) | Code-to-code check | DONE for Si (`src/analysis/qcdark2_crosscheck.py`): rate codes agree to 0.0-1.7% on identical eps; Si rates vs DarkELF: QCDark2 0.98-1.07 (all masses light, <= 10 MeV heavy), ours 0.91-1.27; heavy >= 100 MeV QCDark2 1.6-1.7x (table to 47 1/A vs DarkELF 11, ours 5). CCDarkSens uses Lindhard screening with QCDark2: 0.64-0.71x RPA at 1 MeV |
+| G1b | QCDark2 PySCF run for SrCd2Sb2 (input file, cc-pVTZ/ECP basis) | Independent eps for the new material | todo (cost unknown; Sr/Cd/Sb need ECP basis sets) |
+| G4 | Large-q tail in the chain (ecut_resp up, or join a high-q model / QCDark2-style extended grid) | Heavy-mediator rates above ~100 MeV depend on q_max (Si: QCDark2 47 1/A gives 1.6-1.7x more than 5-11 1/A tables) | todo, high priority |
 | G2 | GaAs response via the chain vs DarkELF's GaAs (Mermin) | RPA vs a model dielectric for a polar semiconductor | later |
 | G3 | SOC in the response (narrow-gap / heavy targets) | Beyond the scissor: does SOC change the near-gap loss? (BSE+ SOC window exists, T5) | later |
 
