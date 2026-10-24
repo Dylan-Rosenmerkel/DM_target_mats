@@ -16,7 +16,9 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
   +24-37% (q_max 5.0 1/A, package k_edges stop 5.01 -> needs G4 large-q tail; also raise package k_edges stop).
   data/benchmarks/srcd2sb2_ecut_convergence.json.
 - Finding: CCDarkSens build_p100K_scaled.py saturates above 50*eps/3.8 eV (33 eV for SrCd2Sb2).
-- RUNNING: run_next.sh queue -> dmchain Si (started 16:22 UTC), then Ge, then ZPR resume.
+- dmchain Si (specs/Si.yaml) DONE 16:32 UTC; card regenerated, checker C1-C4 all pass. NOTE: the chain's Si cascade yield gives
+  eps 3.42 eV (E_g 1.11, hw 63 meV) vs 3.74 eV in the calibration fit (p100K, E_g 1.2): calibration gap convention matters; to check.
+- RUNNING: run_next.sh queue -> dmchain Ge (started 16:32 UTC), then ZPR resume.
 - C++ CCDarkSens scans not run: no ROOT in this container (next trial I5).
 
 ### 2026-10-24 (evening): QCDark2 installed + cross-check; yield transfer test
