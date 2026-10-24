@@ -2,6 +2,16 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-24 -- DFT $\to$ CCDarkSens: hand-off file, \texttt{elf} backend, modular chain \texttt{dmchain} (T8)}
+\begin{itemize}[nosep]
+\item CCDarkSens (Skipper-CCD sensitivity framework) copied to branch \texttt{ccdarksens} (unmodified). Its C++ analysis needs only rate CSVs
+  and a $P(n_e|E)$ table per material; all its DM--e backends are Si-only.
+\item Built: material response package (HDF5), CCDarkSens backend \texttt{elf} (0.61\% vs our validated rates), and \texttt{dmchain} (structure, relax,
+  validate, response, package, ionization, ccdarksens; one YAML spec per material). Zero-broadening extrapolation: Si 1~MeV rates vs DarkELF 4.15/6.83
+  $\to$ 1.27/1.24 (heavy/light). DOS-based charge-yield Monte Carlo added (calibration on Si running).
+\item SrCd$_2$Sb$_2$ production chain running. Write-up: T8 (incl.\ how to write the input file).
+\end{itemize}
+
 \subsection*{2026-10-21 (later) -- SrCd$_2$Sb$_2$: off-grid edges and a better structure; gaps drop by $\approx30$~meV}
 \begin{itemize}[nosep]
 \item Off-grid edges: TB09 on $8\times8\times16$ 443.5 vs 444.8~meV (converged); HSE06 4$\times$4$\times$2 grid gap corrected with the r$^2$SCAN dispersion
