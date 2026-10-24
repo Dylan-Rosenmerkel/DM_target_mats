@@ -1,0 +1,8 @@
+# Cheap end-to-end test of the dmchain mechanics (minutes): coarse everything. Not a physics result.
+name: Si
+structure:
+  bulk: {name: Si, crystalstructure: diamond, a: 5.431}
+material: {e_eh_eV: 3.6, density_g_cm3: 2.33}
+response: {xc: tb09, kpts: [4, 4, 4], ecut: 300, nbands: 30, ecut_resp: 30, eta: 0.1, omegamax: 40.0, gap_target_eV: 1.11}
+run: {tag: smoke, cores: 4}
+ccdarksens: {mediators: [heavy], masses_MeV: [1.0, 10.0, 100.0], ccdarksens_dir: /home/user/ccdarksens_wt}

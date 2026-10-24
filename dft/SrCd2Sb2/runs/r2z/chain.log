@@ -1,0 +1,13 @@
+START 02:24 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py SrCd2Sb2 pbe
+END 0 02:28 bench_SrCd2Sb2_pbe_r2z.json
+START 02:28 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py SrCd2Sb2 r2scan
+END 0 02:39 bench_SrCd2Sb2_r2scan_r2z.json
+START 02:39 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/benchmark/gap_benchmark.py SrCd2Sb2 tb09
+END 0 02:43 bench_SrCd2Sb2_tb09_r2z.json
+START 02:43 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/path_bands.py pbe
+END 0 02:46 path_SrCd2Sb2_pbe_r2z.json
+START 02:46 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/path_bands.py r2scan
+END 0 02:55 path_SrCd2Sb2_r2scan_r2z.json
+START 02:55 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py SrCd2Sb2 4 400 2
+END 0 04:37 hse_gpaw_SrCd2Sb2_k4.json
+R2ZDONE 04:37

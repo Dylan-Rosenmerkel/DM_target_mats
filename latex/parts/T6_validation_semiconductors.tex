@@ -26,13 +26,17 @@ $\Gamma$, X and L from the compilations in Refs.~\cite{T6Kotani2007,T6vanSchilfg
   (measured 1.17, 0.74, 1.52). Measured gaps include a zero-point renormalisation ($-62$ to $-64$~meV Si, $-57\pm29$~meV GaAs).
 \item \emph{Rate code} (Sec.~\ref{sec:T6-rates}): on DarkELF's own loss-function tables our rates agree with DarkELF to
   $\le2.6\%$ (Si), $\le4.3\%$ (Ge), $\le0.2\%$ (GaAs). No bug.
-\item \emph{Our Si loss function} (Sec.~\ref{sec:T6-elf}, \textbf{provisional}): matches DarkELF's to $\approx10\%$ above 5~eV;
-  rates within 6--19\% for $m_\chi\ge10$~MeV, but 3--12$\times$ too high at 1~MeV, set by the Lorentzian broadening.
+\item \emph{Our Si loss function} (Sec.~\ref{sec:T6-elf}, confirmed by clean reruns, $8^3$ converged against $12^3$): matches DarkELF's
+  to $\approx10\%$ above 5~eV; rates within 6--19\% for $m_\chi\ge10$~MeV, but 3--12$\times$ too high at 1~MeV, set by the Lorentzian
+  broadening; extrapolated to $\eta\to0$ the 1~MeV excess drops to $\approx1.3\times$.
 \item \emph{Cross-code r$^2$SCAN check} (Sec.~\ref{sec:T6-r2check}): QE~7.3.1 r$^2$SCAN is wrong with our NLCC pseudopotentials
   (no SOC: Si 577~meV, GaAs 195~meV, i.e.\ no opening over PBE, or even a closing). GPAW (764, 1045~meV) agrees with published VASP r$^2$SCAN
   (787, 957~meV~\cite{T6Kothakonda2023}). The GPAW r$^2$SCAN results stand. The QE r$^2$SCAN numbers for SrSn$_2$As$_2$ are withdrawn (T3).
-\item \emph{Robustness} (Sec.~\ref{sec:T6-lessons}): TB09 can ``converge'' to unphysical states; Fermi-level check added. HSE06 and
-  G$_0$W$_0$ for Si, Ge, GaAs are pending.
+\item \emph{TB09 accuracy} (Sec.~\ref{sec:T6-tb09sc}): with semicore setups, 2--7\% for ordinary semiconductors, 25--45\% too high
+  for InAs/InSb; telluride gaps depend strongly on the semicore treatment.
+\item \emph{Beyond DFT} (Sec.~\ref{sec:T6-lessons}): Si G$_0$W$_0$ 1227~meV and GPAW HSE06+SOC (SrSn$_2$As$_2$ settings, $4^3$) 1206~meV
+  against $\approx1.23$~eV static-lattice; the same HSE06 setting gives GaAs 1250 and Ge 746~meV. QE HSE06 with $n_q=2$ is unconverged (Si 1570, Ge 1053~meV).
+\item \emph{Robustness} (Sec.~\ref{sec:T6-lessons}): TB09 can ``converge'' to unphysical states; Fermi-level check added.
 \end{itemize}
 \end{takeaway}
 
@@ -348,13 +352,13 @@ explained by DarkELF's integration where tested (Ge 1~MeV, near-gap spectra); th
 dense grid and was not traced further. \textbf{No bug in our rate code} (\texttt{rates.py}, \texttt{halo.py}; no source change).
 
 % =====================================================================
-\subsection{Reproducing DarkELF's Si loss function with our GPAW pipeline (provisional)}\label{sec:T6-elf}
+\subsection{Reproducing DarkELF's Si loss function with our GPAW pipeline}\label{sec:T6-elf}
 \begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small
-\textbf{Provisional.} The TB09 ground state used for these runs was later found in an unphysical ``converged'' state: Fermi level
-$-210\,054$~eV (log \texttt{data/benchmarks/elf\_repro/elfrep\_gs\_Si\_k8.txt}), whereas good TB09 runs have 5--7~eV. Its TB09 grid gap
-(1.254~eV) and the loss function look normal, so the state is probably shifted by a constant, but this is not proven. Clean reruns with
-the Fermi-level check (Sec.~\ref{sec:T6-lessons}) are queued. The $k=12$ run of the same series converged to a state with a 160~keV
-``gap'' and is discarded. All numbers in this section must be re-confirmed from the reruns.
+\textbf{Confirmed (2026-10-20).} The first runs used a TB09 ground state in an unphysical ``converged'' state (Fermi level
+$-210\,054$~eV). Clean reruns with the Fermi-level check (TB09 grid gap 1.254~eV, physical Fermi level) reproduce every rate ratio in
+Table~\ref{tab:T6-elf} to within 0.01, so the earlier state was shifted by a constant only. A clean $12^3$ run (the first $k=12$ attempt
+had collapsed) changes the ratios by $\le5\%$ (1~MeV heavy 4.02 vs 4.22; 3~MeV 1.22 vs 1.26; $\ge10$~MeV within 0.02): the $8^3$ grid is
+converged for this comparison. Data: \texttt{data/benchmarks/elf\_repro\_Si\{,\_k8\_eta0.05,\_k8\_eta0.2,\_k12\}.json}.
 \end{minipage}}\end{center}
 
 \paragraph{Method.} DarkELF's GPAW recipe (Knapen \emph{et al.}~\cite{Knapen2021}; details in
@@ -367,7 +371,7 @@ $\epsilon$, then invert) and in ours (average $-{\rm Im}\,\epsilon^{-1}$); the t
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{V_elf_repro_Si}
 \caption{Si loss function at three $|\bm k|$: DarkELF's published GPAW table (black) and our reproduction ($\eta=0.1$~eV) in DarkELF's
-averaging order (blue) and ours (orange dashed). Provisional (see box). Script: \texttt{elf\_repro\_compare.py}; data
+averaging order (blue) and ours (orange dashed). Clean rerun (see box). Script: \texttt{elf\_repro\_compare.py}; data
 \texttt{data/benchmarks/elf\_repro\_Si.json}.}\label{fig:T6-elf}
 \end{figure}
 
@@ -378,7 +382,7 @@ windows is within $-5\%$ to $+10\%$ of DarkELF at all five $|\bm k|$ (0.18--2.98
 
 \begin{table}[H]\centering\small
 \caption{DM rates from our Si loss function / from DarkELF's table (same rate code, our halo, $\omega>E_g$), for three broadenings
-$\eta$ (all $8^3$, provisional). $Q_1$: the one-electron bin, DarkELF averaging order. Data:
+$\eta$ (all $8^3$; clean reruns). $Q_1$: the one-electron bin, DarkELF averaging order. Data:
 \texttt{data/benchmarks/elf\_repro\_Si\{,\_k8\_eta0.05,\_k8\_eta0.2\}.json}.}\label{tab:T6-elf}
 \begin{tabular}{lrrr|rrr}\toprule
  & \multicolumn{3}{c|}{total, $\eta$ [eV] =} & \multicolumn{3}{c}{$Q_1$, $\eta$ [eV] =}\\
@@ -398,12 +402,12 @@ $m_\chi$, mediator & 0.05 & 0.1 & 0.2 & 0.05 & 0.1 & 0.2\\\midrule
 
 \paragraph{Rates.} For $m_\chi\ge10$~MeV the total rates agree to 6--19\% at $\eta=0.1$~eV, and the $Q=2$, 3 bins to $\le12\%$
 (0.88--1.05). Near threshold the rates are too high and depend strongly on $\eta$: at 1~MeV (heavy) $2.8/4.2/7.1\times$ DarkELF for
-$\eta=0.05/0.1/0.2$~eV, light $4.0/6.8/12.3\times$. A linear extrapolation of the two smallest $\eta$ to $\eta\to0$ gives $\approx1.3$
-(1~MeV heavy). \emph{Interpretation:} a Lorentzian of width $\eta$ puts tails of the strong transitions at 3--5~eV and of the plasmon just
+$\eta=0.05/0.1/0.2$~eV, light $4.0/6.8/12.3\times$. A linear extrapolation in $\eta$ to $\eta\to0$ gives $\approx1.3$ for both mediators at
+1~MeV (heavy 1.32--1.35, light 1.26--1.30 from the two smallest or all three $\eta$) and $\approx1.15$--1.2 at 3~MeV. \emph{Interpretation:} a Lorentzian of width $\eta$ puts tails of the strong transitions at 3--5~eV and of the plasmon just
 above the gap, where the true loss is tiny; DM masses whose kinematics reach only the first eV above the gap see mostly these tails.
 DarkELF's paper itself warns of $\mathcal O(1)$ uncertainties for $\omega\lesssim2E_g$~\cite{Knapen2021}.
 
-\paragraph{Rule (provisional).} Near-threshold loss functions need tetrahedron integration or an $\eta\to0$ extrapolation; a single
+\paragraph{Rule.} Near-threshold loss functions need tetrahedron integration or an $\eta\to0$ extrapolation; a single
 Lorentzian $\eta$ is acceptable only well above the gap ($\omega\gtrsim5$~eV for Si). \emph{Tetrahedron attempt:} GPAW's tetrahedron
 integrator refused the scissor (assertion ``A rigid energy shift cannot be applied to the conduction bands if there is no band gap'';
 \texttt{data/benchmarks/elf\_repro/run.log}), so the $\eta\to0$ extrapolation is the working route for now. This rule matters most for
@@ -495,8 +499,16 @@ and GPAW's cutoff extrapolation; the GW gap on the $k$-grid is 1286~meV, correct
 true conduction-band minimum ($-44$~meV) and by the PBE SOC shift ($-16$~meV). Script \texttt{dft/benchmark/gpaw\_g0w0.py}; data
 \texttt{data/benchmarks/gw/g0w0\_Si.json}. The measured 0~K gap contains a zero-point renormalisation of $-62$ to $-64$~meV
 (Table~\ref{tab:T6-gaps}), so the static-lattice value to compare with is $\approx1.23$~eV: G$_0$W$_0$ agrees to within a few meV,
-as does TB09 (1236~meV). HSE06+SOC with QE (Si $n_q=4$, then GaAs and Ge) is running; the earlier Si value with $n_q=2$ (1570~meV) is
-unconverged. The $3^3$-$k$, 50~eV GW smoke test (942~meV) only checked the workflow.
+as does TB09 (1236~meV). The $3^3$-$k$, 50~eV GW smoke test (942~meV) only checked the workflow.
+
+\textbf{HSE06+SOC.} QE with a $2^3$ exact-exchange $q$-grid is unconverged: Si 1570, Ge 1053, GaAs 1560~meV (published HSE06 is close to
+experiment for all three); the Si $n_q=4$ run was killed for memory. We therefore validated the GPAW setting used for SrSn$_2$As$_2$
+($\Gamma$-centred $4^3$ $k$ = $q$, 400~eV, setups with exact-exchange integrals, non-self-consistent SOC;
+\texttt{dft/benchmark/gpaw\_hse\_gap.py}): \textbf{Si 1206~meV} (grid 1328~meV, $-121$~meV PBE correction to the off-grid CBM), within
+about 0.05~eV of published HSE06 and of the 1.23~eV static-lattice target; \textbf{GaAs 1250~meV} and \textbf{Ge 746~meV} (band edges on the grid,
+no correction). HSE06 is known to underestimate GaAs (published HSE06 values are about 1.2--1.3~eV; quoted from memory, to be pinned to a
+source), and Ge agrees with experiment. The GPAW setting used for SrSn$_2$As$_2$ therefore reproduces standard HSE06 on all three. Data:
+\texttt{data/benchmarks/hse/hse\_gpaw\_\{Si,GaAs,Ge\}\_k4.json}.
 
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}

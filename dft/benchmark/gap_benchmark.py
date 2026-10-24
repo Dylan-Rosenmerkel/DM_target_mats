@@ -19,6 +19,14 @@ from dftkit.gpaw_gap import scf, robust_scf, soc_gap, kset_around, tb09_c, setup
 FCC = {'G': (0, 0, 0), 'L': (0.5, 0.5, 0.5), 'X': (0.5, 0, 0.5), 'W': (0.5, 0.25, 0.75)}
 FCC_SI = dict(FCC, D=(0.425, 0.0, 0.425))      # Si conduction-band minimum on Gamma-X at ~0.85 X
 RHOMB = {'G': (0, 0, 0), 'Z': (0.5, 0.5, 0.5), 'L': (0.5, 0, 0), 'F': (0.5, 0.5, 0)}
+HEX = {'G': (0, 0, 0), 'M': (0.5, 0, 0), 'K': (1 / 3, 1 / 3, 0), 'A': (0, 0, 0.5), 'L': (0.5, 0, 0.5), 'H': (1 / 3, 1 / 3, 0.5)}
+
+
+def srcd2sb2():
+    # new candidate (JHU crystals): CaAl2Si2 type, expt a, c; PBE-relaxed z (dft/SrCd2Sb2/structure.py -> relaxed_z.json)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'SrCd2Sb2'))
+    from structure import relaxed
+    return relaxed()
 
 
 def bi2se3():
@@ -45,16 +53,20 @@ MATERIALS = {
     'Si': (lambda: bulk('Si', 'diamond', a=5.431), 1.17, 'Eg(0 K) indirect (Delta), standard value; a(300 K)', FCC_SI, (8, 8, 8), ({'Si'}, 0), 'G', 'signed'),
     'Ge': (lambda: bulk('Ge', 'diamond', a=5.658), 0.744, 'Eg(0 K) indirect at L (direct Gamma 0.898); a(300 K); 3d semicore setup for PBE/r2SCAN only (TB09 loads LDA setups: see setups in the json)', FCC, (8, 8, 8), ({'Ge'}, 0), 'G', 'signed'),
     'GaAs': (lambda: bulk('GaAs', 'zincblende', a=5.6533), 1.519, 'Eg(0 K) direct Gamma, Vurgaftman 2001; a(300 K)', FCC, (8, 8, 8), ({'Ga'}, 0), 'G', 'signed'),
+    'SrCd2Sb2': (srcd2sb2, 0.63, 'optical gap ~0.63 eV (Chem. Eng. J. 2021, S1385894721021161); JHU r2SCAN 0.56; a, c expt, z PBE-relaxed', HEX, (8, 8, 5), ({'Cd'}, 0), 'G', 'signed'),
     'Bi2Se3': (bi2se3, 0.30, 'ARPES/optics ~0.2-0.35 eV (Xia et al. 2009: 0.3; to verify); COD 9011965 structure', RHOMB, (8, 8, 8), ({'Bi'}, 1), 'G', 'band'),
 }
 
 if __name__ == '__main__':
     name = sys.argv[1]; xcs = sys.argv[2:] or ['pbe', 'r2scan', 'tb09']
     build, eg, note, pts, kg, char, char_lab, compare = MATERIALS[name]
+    if os.environ.get('KGRID'):                               # e.g. KGRID=8,8,16 (denser grid along an off-grid band edge)
+        kg = tuple(int(v) for v in os.environ['KGRID'].split(','))
     at = build()
     lab, k = kset_around(pts, d=0.02, n=1)
     for xc in xcs:
-        gpw = f'bench_{name}_{xc}.gpw'
+        tag = os.environ.get('TAG', '')
+        gpw = f'bench_{name}_{xc}{tag}.gpw'
         grid = xc == 'tb09'
         if grid:
             # TB09 gpw files cannot be re-read (no kinetic-energy density stored): use the live calculator on its own k-grid
@@ -70,6 +82,7 @@ if __name__ == '__main__':
             res = soc_gap(gpw, k, lab, char=char, char_k=lab.index(char_lab))
         res.update(material=name, xc=xc, eg_expt=eg, compare=compare, source=note, natoms=len(at), formula=at.get_chemical_formula())
         if world.rank == 0:
-            json.dump(res, open(f'bench_{name}_{xc}.json', 'w'), indent=1)
+            res.update(kgrid=list(kg))
+            json.dump(res, open(f'bench_{name}_{xc}{tag}.json', 'w'), indent=1)
             print(f"{name:7s} {xc:7s} signed {1e3 * res['signed_gap']:7.1f}  indirect {1e3 * res['indirect']:7.1f} meV  direct {1e3 * res['direct']:7.1f} meV "
                   f"(VBM {res['vbm_at']}, CBM {res['cbm_at']})  expt {1e3 * eg:.0f} meV", flush=True)

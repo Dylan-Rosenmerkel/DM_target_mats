@@ -2,6 +2,42 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-21 (later) -- SrCd$_2$Sb$_2$: off-grid edges and a better structure; gaps drop by $\approx30$~meV}
+\begin{itemize}[nosep]
+\item Off-grid edges: TB09 on $8\times8\times16$ 443.5 vs 444.8~meV (converged); HSE06 4$\times$4$\times$2 grid gap corrected with the r$^2$SCAN dispersion
+  along $\Gamma$--A ($-47$~meV): $\approx435$~meV at the PBE-$z$ structure.
+\item Functional test on SrSn$_2$As$_2$ (measured $z$): r$^2$SCAN (As 0.013~\AA) and PBEsol (0.014) within $\approx1\sigma$, PBE 0.022~\AA. SrCd$_2$Sb$_2$
+  r$^2$SCAN $z$: Cd 0.6311, Sb 0.2511 (PBE 0.6306, 0.2488). Cell relaxations bracket the quoted lattice (PBEsol $-0.2/-1.1\%$, r$^2$SCAN $+0.9/+0.8\%$).
+\item Gaps at the r$^2$SCAN-$z$ structure (meV, SOC): PBE $-189$, r$^2$SCAN 173 (417 no SOC), TB09 414, HSE06 456 grid / $\approx404$ corrected.
+  All $\approx30$~meV lower than at PBE $z$, i.e.\ further below the measured 630~meV. T7 updated (structure section, Table~\ref{tab:T7-struct}).
+\end{itemize}
+
+\subsection*{2026-10-21 -- SrCd$_2$Sb$_2$, first pass: r$^2$SCAN+SOC 204, TB09 445, HSE06 $\le$482~meV (measured 630)}
+\begin{itemize}[nosep]
+\item User priority: the ZPR run was stopped (resumable) and the standard chain was run for SrCd$_2$Sb$_2$, the compound JHU has grown.
+  Structure: CaAl$_2$Si$_2$ type, $a=4.704$, $c=7.822$~\AA\ (quoted value), $z$ relaxed with PBE ($z_{\rm Cd}=0.6306$, $z_{\rm Sb}=0.2488$).
+\item Gaps (meV): PBE+SOC $-162$ (91 without SOC); r$^2$SCAN+SOC 204 (450 without SOC); TB09+SOC 445; HSE06+SOC 482 on a $4\times4\times2$ grid
+  (upper bound). VBM at $\Gamma$, CBM on $\Gamma$--A. JHU r$^2$SCAN 556 (SOC setting unknown), measured $\approx630$.
+\item SOC costs 246~meV (Sb 5p). TB09 is 29\% low here. JHU's bands look QE-like (absolute energies) and their conduction bands lie higher than
+  ours by 0.35--0.45~eV; our no-SOC r$^2$SCAN removes most of the difference.
+\item Fixed on the way: \texttt{path\_bands.py} must import \texttt{dftkit.gpaw\_gap} so that GPAW's SOC works for meta-GGAs.
+\item Write-up: T7 (new report); data \texttt{dft/SrCd2Sb2/runs/}. Ask JHU for the CIF and their code/SOC setting.
+\end{itemize}
+
+\subsection*{2026-10-20 (later) -- HSE06 setting validated on Si; QE HSE06 unconverged; Si loss function confirmed; ZPR phonons fixed}
+\begin{itemize}[nosep]
+\item QE HSE06+SOC with a $2^3$ exact-exchange $q$-grid: Si 1570, Ge 1053, GaAs 1560~meV, i.e.\ 0.3--0.4~eV too high for Si and Ge. Unconverged
+  ($n_q=4$ Si killed for memory). Not used.
+\item GPAW HSE06+SOC with exactly the SrSn$_2$As$_2$ setting ($4^3$ $k$ = $q$, 400~eV; \texttt{dft/benchmark/gpaw\_hse\_gap.py}): \textbf{Si
+  1206~meV} (grid 1328, $-121$~meV PBE edge correction), within $\approx0.05$~eV of published HSE06 and of the $\approx1.23$~eV static-lattice
+  gap. Same setting: \textbf{GaAs 1250~meV} (HSE06 is known to be low for GaAs), \textbf{Ge 746~meV} (expt 744). The SrSn$_2$As$_2$ hybrid setting
+  reproduces standard HSE06 on all three.
+\item Si loss function: clean TB09 reruns (physical Fermi level) reproduce all rate ratios to 0.01; $12^3$ changes them by $\le5\%$. With
+  $\eta\to0$ the 1~MeV excess over DarkELF is $\approx1.3\times$ (from 4--7$\times$ at $\eta=0.1$~eV). T6, Sec.~\ref{sec:T6-elf} no longer provisional.
+\item SrSn$_2$As$_2$ ZPR: force constants on the $3^3$ grid with $\pm u$ pairs are physical (0.19--5.87~THz, no imaginary modes; previously
+  $-8.5$~THz). Special-displacement supercell run in progress.
+\end{itemize}
+
 \subsection*{2026-10-20 -- Si G$_0$W$_0$@PBE: 1227~meV, matching the static-lattice gap}
 \begin{itemize}[nosep]
 \item GPAW full-frequency G$_0$W$_0$@PBE, $8^3$ $k$, 400 bands, 200~eV response cutoff with extrapolation; grid gap 1286~meV, $-44$~meV to the

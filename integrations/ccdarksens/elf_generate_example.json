@@ -1,0 +1,11 @@
+{
+  "model_type": "dm_electron", "backend": "elf", "material": "Si", "mediator": "heavy",
+  "halo": { "v0_kms": 238.0, "vE_kms": 253.7, "vesc_kms": 544.0 },
+  "detector": { "band_gap_eV": 1.11, "eh_pair_eV": 3.6, "binsize_eV": 0.1 },
+  "elf_h5": "data/dmchain/Si/darkelf_recipe/Si_darkelf_recipe.mrp.h5",
+  "rates_dir": "data/elf_rates/Si/heavy",
+  "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+  "grid": { "mchi_MeV": { "values": [1.0, 10.0, 100.0] }, "sigma_e_cm2": { "values": [1e-37, 1e-36] }, "format": { "mchi": ".6f", "sigma": ".1e" } },
+  "options": { "skip_existing": false, "overwrite": true, "compress": false, "parallel": 1, "progress": true, "use_sigma_scaling": true, "sigma_ref": 1e-37,
+               "format": { "mchi": ".6f", "sigma": ".1e" } }
+}

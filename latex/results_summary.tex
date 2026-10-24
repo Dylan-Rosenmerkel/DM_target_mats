@@ -50,7 +50,7 @@ $\omega_c$, full DFT RPA loss function above) $\rightarrow$ standard halo, light
   narrow-gap and Pb/Sn/Bi compounds.
 \item GPAW's non-self-consistent SOC is accurate for In, Ga, As, Sb ($\le37$~meV; 5--9~meV tested directly on \SSA) but not for Pb/Bi (160--280~meV); a QE-derived correction is applied.
 \item Rate code vs DarkELF on identical loss functions: agreement within 2.6\% (Si), 4.3\% (Ge), 0.2\% (GaAs). Our own Si loss function agrees
-  within 10\% above 5~eV; near threshold the Lorentzian broadening dominates (clean reruns queued).
+  within 10\% above 5~eV; near threshold the Lorentzian broadening dominates (confirmed by clean reruns; $\eta\to0$ leaves $\approx1.3\times$ at 1~MeV).
 \end{itemize}
 \textbf{3. DM reach of \SSA} (pages 8--9). Light mediator: $\bar\sigma_e\approx5\times10^{-42}$~cm$^2$ near 50--100~keV; kinematic threshold
 13.6~keV. The two candidate band orderings (\rtwo\ inverted vs TB09 trivial) change the reach by at most $2.5\times$ for $m_\chi\ge30$~keV.
@@ -59,7 +59,7 @@ Uncertainty budget (gap, zero-point renormalisation, background screening $\kapp
 \vspace{4pt}
 \noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
 \textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$; TB09 validation with
-semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Si G0W0}: 1227~meV ($\approx$ the 1230~meV static-lattice value). \emph{Running:} QE HSE06 for Si. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
+semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Si G0W0}: 1227~meV ($\approx$ the 1230~meV static-lattice value). GPAW HSE06 with the \SSA\ settings gives Si 1206, GaAs 1250, Ge 746~meV (setting validated). \emph{Running:} ZPR of \SSA. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
 zero-point renormalisation of the \SSA\ gap (special displacements); (ii) dielectric function: broadening-free near-threshold loss
 functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
 \emph{Open questions for JHU:} code/version and structure used for their \rtwo\ plot.}}
@@ -125,7 +125,7 @@ PbTe & 190 & $-94$ & 90 & 292 & $+102$ ($+54\%$) & $-100$\\
 SnTe (TI) & 180 & 172 & 156 & 68 & $-112$ ($-62\%$) & $-24$\\
 Bi$_2$Se$_3$ (TI) & 300 & 271 & 183 & 39 & $-261$ ($-87\%$) & $-117$\\\midrule
 \multicolumn{7}{l}{\footnotesize Ordering: PBE inverts 5 of the 7 normal semiconductors; \rtwo\ and TB09 get all 9 orderings right.}\\
-\multicolumn{7}{p{0.95\linewidth}}{\footnotesize Si G0W0@PBE (GPAW, $8^3$): 1227 meV; static-lattice reference (measured $+$ zero-point $\approx$ 60 meV) $\approx$ 1230 meV. QE HSE06 Si running.}\\\bottomrule
+\multicolumn{7}{p{0.95\linewidth}}{\footnotesize Si beyond DFT: G0W0@PBE (GPAW, $8^3$) 1227; HSE06+SOC (GPAW, \SSA\ settings, $4^3$) 1206 (GaAs 1250, Ge 746); static-lattice reference (measured $+$ zero-point $\approx$ 60 meV) $\approx$ 1230 meV.}\\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -266,6 +266,6 @@ at most $2.5\times$ for $m_\chi\ge30$~keV.}
 \begin{figure}[H]\centering
 \includegraphics[width=0.9\linewidth]{V_elf_repro_Si}
 \caption{Validation of the loss-function step on Si: DarkELF's published GPAW table (black) vs our reproduction. Agreement within 10\%
-above 5~eV; near threshold our result depends on the broadening (reruns queued).}
+above 5~eV; near threshold our result depends on the broadening (confirmed by clean reruns; $\eta\to0$ leaves $\approx1.3\times$ DarkELF at 1~MeV).}
 \end{figure}
 \end{document}

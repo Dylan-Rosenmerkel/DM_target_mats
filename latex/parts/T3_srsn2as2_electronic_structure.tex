@@ -897,7 +897,9 @@ self-consistent vs non-self-consistent SOC; PAW datasets. A matched HSE06 calcul
 
 \paragraph{Limitations.} (i) The $4^3$ grid does not resolve the ring-shaped valence-band maximum of the inverted ordering, so the
 true HSE06+SOC indirect gap is probably smaller than 11.4~meV. (ii) The convergence of the exact exchange with the $q$-grid is not tested
-here (a $6^3$ grid would cost about 9 times as much per iteration). (iii) The SOC is non-self-consistent (validated for PBE within
+for SrSn$_2$As$_2$ itself (a $6^3$ grid would cost about 9 times as much per iteration). The same GPAW setting ($4^3$ $k$ = $q$, 400~eV)
+gives Si 1206, GaAs 1250 and Ge 746~meV, i.e.\ standard HSE06 values (T6, Sec.~\ref{sec:T6-lessons}); QE with a $2^3$ $q$-grid overshoots by
+0.3--0.4~eV, so the grid matters and $4^3$ is adequate for these semiconductors. (iii) The SOC is non-self-consistent (validated for PBE within
 7~meV, Sec.~\ref{sec:T3-gpaw}).
 
 % =====================================================================
@@ -1015,8 +1017,9 @@ and the $\Gamma$--T length also point to a structure that differs along $c$ (Sec
 \item Zero-point renormalisation (plan item B4): special displacement method~\cite{Zacharias2016} in a 40-atom supercell. The first
   force constants ($2^3$ $k$ grid, 0.05~eV smearing) were unusable for the PBE semimetal: the $\pm u$ restoring forces differed by
   $3\times$ and the phonons had imaginary modes (minimum $-8.5$~THz on an $8^3$ $q$ mesh,
-  \texttt{dft/SrSn2As2/runs/zpr/zpr\_SrSn2As2.json}). They are being recomputed with a $3^3$ grid, 0.1~eV smearing and $\pm u$ pairs.
-  \emph{Result pending}; until then ZPR stays at $\pm15$~meV in Table~\ref{tab:T3-budget}.
+  \texttt{dft/SrSn2As2/runs/zpr/zpr\_SrSn2As2.json}). Recomputed (2026-10-20) with a $3^3$ grid, 0.1~eV smearing and $\pm u$ pairs:
+  the phonons are now all real (0.19--5.87~THz), residual force 0.15~eV/\AA. The special-displacement supercell calculation itself is
+  running. \emph{Result pending}; until then ZPR stays at $\pm15$~meV in Table~\ref{tab:T3-budget}.
 \item Matched-settings comparisons (plan item B1): recompute each published band structure with its own settings, i.e.\ Inzani's
   PBE+SOC at their relaxed structure (to do), Gibson's mBJ (done: TB09, Sec.~\ref{sec:T3-tb09}) and the JHU r$^2$SCAN without SOC at
   \emph{their} structure (needs their CIF, code and version; requested). This separates structure from functional effects.

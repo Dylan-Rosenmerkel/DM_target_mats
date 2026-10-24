@@ -1,0 +1,22 @@
+START 00:45 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbe z
+END 0 00:53 relax_SrSn2As2_pbe_z.json
+START 00:53 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbesol z
+END 42 00:53 relax_SrSn2As2_pbesol_z.json
+START 00:53 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 r2scan z
+CONTAINER RESTART ~00:57; rerun 00:58
+SKIP relax_SrSn2As2_pbe_z.json
+START 00:58 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 pbesol z
+END 0 01:07 relax_SrSn2As2_pbesol_z.json
+START 01:07 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrSn2As2 r2scan z
+END 0 01:40 relax_SrSn2As2_r2scan_z.json
+START 01:40 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrCd2Sb2 pbesol z
+END 0 01:42 relax_SrCd2Sb2_pbesol_z.json
+START 01:42 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrCd2Sb2 r2scan z
+END 0 01:49 relax_SrCd2Sb2_r2scan_z.json
+START 01:49 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrCd2Sb2 pbe cell
+END 0 01:54 relax_SrCd2Sb2_pbe_cell.json
+START 01:54 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrCd2Sb2 pbesol cell
+END 0 01:58 relax_SrCd2Sb2_pbesol_cell.json
+START 01:58 mpiexec --allow-run-as-root -n 4 gpaw python /home/user/DM_target_mats/dft/SrCd2Sb2/relax_variants.py SrCd2Sb2 r2scan cell
+END 0 02:23 relax_SrCd2Sb2_r2scan_cell.json
+RELAXDONE 02:23

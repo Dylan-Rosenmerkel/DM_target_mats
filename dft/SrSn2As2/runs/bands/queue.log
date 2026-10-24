@@ -54,3 +54,6 @@ END 0 11:33  K=12 gpaw python /home/user/DM_target_mats/dft/benchmark/elf_repro.
 START 12:01  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Si 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
 END 0 12:06  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Si 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
 START 12:06  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py GaAs 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+END 0 12:23  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py GaAs 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+START 12:23  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Ge 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting
+END 0 12:50  GPAW_SETUP_PATH=$HOME/opt/gpaw-setups-exx gpaw python /home/user/DM_target_mats/dft/benchmark/gpaw_hse_gap.py Ge 4 400  # plan A2/B3: validate the SrSn2As2 GPAW HSE setting

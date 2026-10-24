@@ -1,0 +1,89 @@
+"""dmchain CLI.  python -m dmchain run SPEC [--only s1,s2] [--force s1,...]    python -m dmchain status SPEC
+MPI stages (response) are launched as `mpiexec -n <run.cores> gpaw python -m dmchain _stage <stage> SPEC`."""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+from . import spec as S
+from .stages import STAGES, DEPENDS, MPI_STAGES, OPTIONAL, RUN
+
+
+def _marker(ws, st):
+    return os.path.join(ws, f'.done_{st}.json')
+
+
+def status(spec):
+    ws = S.workspace(spec); rows = []
+    for st in STAGES:
+        h = S.section_hash(spec, *DEPENDS[st]); m = _marker(ws, st)
+        if os.path.exists(m):
+            d = json.load(open(m)); rows.append((st, 'done' if d['hash'] == h else 'STALE (spec changed)', d.get('outputs')))
+        else:
+            rows.append((st, 'pending', None))
+    return ws, rows
+
+
+def run_stage_inproc(spec, st):
+    ws = S.workspace(spec)
+    outputs = RUN[st](spec, ws)
+    try:
+        from gpaw.mpi import world
+        master = world.rank == 0
+    except ImportError:
+        master = True
+    if master:
+        json.dump({'stage': st, 'hash': S.section_hash(spec, *DEPENDS[st]), 'outputs': outputs}, open(_marker(ws, st), 'w'), indent=1)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='dmchain')
+    ap.add_argument('cmd', choices=['run', 'status', '_stage']); ap.add_argument('arg1'); ap.add_argument('arg2', nargs='?')
+    ap.add_argument('--only', default=''); ap.add_argument('--force', default='')
+    a = ap.parse_args()
+    if a.cmd == '_stage':                                   # internal: one stage in this (possibly MPI) process
+        run_stage_inproc(S.load(a.arg2), a.arg1); return
+    spec = S.load(a.arg1)
+    if a.cmd == 'status':
+        ws, rows = status(spec)
+        print(f'workspace {ws}')
+        for st, s, o in rows:
+            print(f'  {st:11s} {s:22s} {o or ""}')
+        return
+    only = [s for s in a.only.split(',') if s] or STAGES
+    force = set(s for s in a.force.split(',') if s)
+    ws, rows = status(spec); state = {st: s for st, s, _ in rows}
+    stale = False
+    for st in STAGES:
+        if st not in only:
+            continue
+        if st in OPTIONAL and not spec[st].get('enabled'):
+            print(f'[dmchain] {st}: disabled in spec'); continue
+        if state[st] == 'done' and st not in force and not stale:
+            print(f'[dmchain] {st}: up to date'); continue
+        stale = True                                        # everything downstream of a rerun stage reruns too
+        print(f'[dmchain] {st}: running', flush=True)
+        if st in MPI_STAGES:
+            n = str(spec['run']['cores'])
+            subprocess.run(['mpiexec', '--allow-run-as-root', '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']],
+                           check=True, env={**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''),
+                                            'OMP_NUM_THREADS': '1'})
+        else:
+            run_stage_inproc(spec, st)
+    if spec['run'].get('repo_copy'):                        # small outputs into the repository (data/dmchain/<material>/<tag>/)
+        dst = os.path.join(S.REPO, 'data', 'dmchain', spec['name'], spec['run']['tag']); os.makedirs(dst, exist_ok=True)
+        for f in os.listdir(ws):
+            if f.endswith(('.json', '.mrp.h5')) or f.startswith('.done_'):
+                shutil.copy2(os.path.join(ws, f), dst)
+        if os.path.isdir(os.path.join(ws, 'ccdarksens')):
+            for f in ('scan_config_fragment.json',):
+                p = os.path.join(ws, 'ccdarksens', f)
+                if os.path.exists(p):
+                    shutil.copy2(p, dst)
+        print(f'[dmchain] small outputs copied to {os.path.relpath(dst, S.REPO)}')
+
+
+if __name__ == '__main__':
+    main()

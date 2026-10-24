@@ -1,0 +1,25 @@
+# Si: validation target of the chain (DarkELF's GPAW recipe, arXiv:2101.08275). Compare the packaged ELF and rates with DarkELF's
+# Si_gpaw_withLFE table (dmtargets.material_response.from_reference_darkelf; integrations/ccdarksens/test_elf_backend.py).
+name: Si
+structure:
+  bulk: {name: Si, crystalstructure: diamond, a: 5.431}
+material:
+  e_eh_eV: 3.6               # DarkELF Si.yaml e0 (CCDarkSens p100K uses 3.8 with Eg 1.2)
+  density_g_cm3: 2.33
+response:
+  method: gpaw_rpa
+  xc: tb09
+  kpts: [8, 8, 8]
+  ecut: 500
+  nbands: 70
+  ecut_resp: 100
+  eta: 0.1
+  omegamax: 60.0
+  gap_target_eV: 1.11        # scissor to the DarkELF T=0 gap
+run:
+  tag: darkelf_recipe
+  cores: 4
+ccdarksens:
+  mediators: [heavy, light]
+  masses_MeV: {logspace: [0.5, 1000.0, 30]}
+  ccdarksens_dir: /home/user/ccdarksens_wt

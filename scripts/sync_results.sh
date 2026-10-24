@@ -8,6 +8,10 @@ cp_if() { [ -f "$1" ] && mkdir -p "$2" && cp -p "$1" "$2/"; }
 for f in $W/benchmark/bench_*.json; do cp_if "$f" $B; done
 for f in $W/benchmark/bench_*.txt $W/benchmark/bench*.log $W/benchmark/soc_table*.txt; do cp_if "$f" $B/logs/gpaw; done
 for f in $W/benchmark/old_Ga_no3d/*.json; do cp_if "$f" $B/old_Ga_no3d; done
+# SrCd2Sb2 chain (~/work/srcd2sb2)
+for f in $W/srcd2sb2/*.json $W/srcd2sb2/*.txt $W/srcd2sb2/chain.log $W/srcd2sb2/relax.log; do cp_if "$f" $R/dft/SrCd2Sb2/runs; done
+for f in $W/srcd2sb2/relax/*.json $W/srcd2sb2/relax/*.log $W/srcd2sb2/relax/chain.log; do cp_if "$f" $R/dft/SrCd2Sb2/runs/relax; done
+for f in $W/srcd2sb2/r2z/*.json $W/srcd2sb2/r2z/chain.log; do cp_if "$f" $R/dft/SrCd2Sb2/runs/r2z; done
 # plan E: TB09 with semicore LDA setups (records c and setups)
 for f in $W/tb09_E/bench_*.json; do cp_if "$f" $B/tb09_E; done
 for f in $W/tb09_E/bench_*.txt $W/tb09_E/run.log; do cp_if "$f" $B/tb09_E/logs; done

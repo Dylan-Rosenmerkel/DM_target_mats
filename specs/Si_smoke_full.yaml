@@ -1,0 +1,12 @@
+# Cheap test of every dmchain stage incl. relax (cell), multi-functional validation and eta -> 0 broadening. Not a physics result.
+name: Si
+structure:
+  bulk: {name: Si, crystalstructure: diamond, a: 5.50}      # deliberately strained: the cell relaxation should bring a back
+relax: {enabled: true, xc: pbe, mode: cell, kpts: [4, 4, 4], ecut: 400, fmax: 0.01}
+validate: {enabled: true, functionals: [pbe, r2scan, tb09, hse06], kpts: [4, 4, 4], ecut: 300, hse_kpts: [2, 2, 2], hse_ecut: 250,
+           expt_gap_eV: 1.17}
+material: {e_eh_eV: 3.6}
+response: {xc: tb09, kpts: [4, 4, 4], ecut: 300, nbands: 30, ecut_resp: 20, eta: 0.1, omegamax: 30.0, broadening: extrapolate,
+           gap_target_eV: {from_validation: hse06}}
+run: {tag: smoke_full, cores: 1}
+ccdarksens: {mediators: [heavy], masses_MeV: [10.0, 100.0], ccdarksens_dir: /home/user/ccdarksens_wt}

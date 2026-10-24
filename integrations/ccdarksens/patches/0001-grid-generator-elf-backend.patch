@@ -1,0 +1,63 @@
+diff --git a/utils/qedark_generate_grid.py b/utils/qedark_generate_grid.py
+index 7b59f740..460047aa 100644
+--- a/utils/qedark_generate_grid.py
++++ b/utils/qedark_generate_grid.py
+@@ -52,7 +52,11 @@ def _dispatch_compute(backend: str):
+         from ccdarkphys.qedark.entry import compute_dRdE
+ 
+         return compute_dRdE, "QEDark"
+-    raise ValueError(f"Unknown backend {backend!r}; use 'qedark', 'qcdark', or 'qcdark2'.")
++    if b == "elf":
++        from ccdarkphys.elf.entry import compute_dRdE
++
++        return compute_dRdE, "ELF"
++    raise ValueError(f"Unknown backend {backend!r}; use 'qedark', 'qcdark', 'qcdark2', or 'elf'.")
+ 
+ # ---------------------------
+ # Grid expansion helpers
+@@ -197,6 +201,9 @@ def _one_task(task: Dict[str, Any]) -> Tuple[bool, str]:
+         eps = task.get("epsilon_h5")
+         if eps:
+             kw["epsilon_h5"] = eps
++        elf = task.get("elf_h5")
++        if elf:
++            kw["elf_h5"] = elf
+         res = compute_dRdE(**kw)
+         E, R, meta = res["E_eV"], res["dRdE_kg_year_eV"], res["meta"]
+         _write_csv_maybe_gz(
+@@ -239,6 +246,9 @@ def _one_task_mass(task: Dict[str, Any]) -> List[Tuple[bool, str]]:
+         eps = task.get("epsilon_h5")
+         if eps:
+             kw["epsilon_h5"] = eps
++        elf = task.get("elf_h5")
++        if elf:
++            kw["elf_h5"] = elf
+         res = compute_dRdE(**kw)
+         E = res["E_eV"]
+         R_ref = res["dRdE_kg_year_eV"]
+@@ -267,6 +277,7 @@ def run_from_config(cfg: Dict[str, Any]) -> None:
+     _, csv_entry = _dispatch_compute(backend)
+     form_factor_h5 = cfg.get("form_factor_h5")  # optional; QCDark HDF5 path
+     epsilon_h5 = cfg.get("epsilon_h5")          # optional; QCDark2 epsilon HDF5 path
++    elf_h5 = cfg.get("elf_h5")                  # optional; dmtargets material response package (backend 'elf')
+ 
+     material = cfg["material"]                   # "Si"
+     mediator = cfg["mediator"]                   # "heavy" | "massless" | ...
+@@ -337,6 +348,8 @@ def run_from_config(cfg: Dict[str, Any]) -> None:
+                     t["form_factor_h5"] = form_factor_h5
+                 if epsilon_h5:
+                     t["epsilon_h5"] = epsilon_h5
++                if elf_h5:
++                    t["elf_h5"] = elf_h5
+                 tasks.append(t)
+         if not tasks:
+             print("[grid] nothing to do.")
+@@ -393,6 +406,8 @@ def run_from_config(cfg: Dict[str, Any]) -> None:
+                     tt["form_factor_h5"] = form_factor_h5
+                 if epsilon_h5:
+                     tt["epsilon_h5"] = epsilon_h5
++                if elf_h5:
++                    tt["elf_h5"] = elf_h5
+                 tasks.append(tt)
+         if not tasks:
+             print("[grid] nothing to do.")
