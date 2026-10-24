@@ -18,7 +18,10 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 - Finding: CCDarkSens build_p100K_scaled.py saturates above 50*eps/3.8 eV (33 eV for SrCd2Sb2).
 - dmchain Si (specs/Si.yaml) DONE 16:32 UTC; card regenerated, checker C1-C4 all pass. NOTE: the chain's Si cascade yield gives
   eps 3.42 eV (E_g 1.11, hw 63 meV) vs 3.74 eV in the calibration fit (p100K, E_g 1.2): calibration gap convention matters; to check.
-- RUNNING: run_next.sh queue -> dmchain Ge (started 16:32 UTC), then ZPR resume.
+- dmchain Ge (specs/Ge.yaml, semicore) DONE 16:46 UTC; checker C1-C4 all pass. Rates vs DarkELF Ge table (same backend, gap 0.67):
+  1 MeV heavy/light 1.49/1.32, 3 MeV 1.12/1.14, 10 MeV 1.01/1.08, >=100 MeV heavy 0.84-0.86 (q-limited, G4), light 1.06
+  (data/benchmarks/ge_chain_vs_darkelf.json). Same pattern as Si. Ge cascade eps 2.08 eV vs 2.96 measured (known transfer issue).
+- RUNNING: ZPR resume (started 16:46 UTC, ~/work/run_zpr.sh); run_next queue finished.
 - C++ CCDarkSens scans not run: no ROOT in this container (next trial I5).
 
 ### 2026-10-24 (evening): QCDark2 installed + cross-check; yield transfer test

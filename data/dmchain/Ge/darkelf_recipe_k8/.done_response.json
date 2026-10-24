@@ -1,0 +1,11 @@
+{
+ "stage": "response",
+ "hash": "97f7da90f4a7",
+ "outputs": {
+  "response": [
+   "response.npz",
+   "response_eta2.npz"
+  ],
+  "broadening": "extrapolate"
+ }
+}

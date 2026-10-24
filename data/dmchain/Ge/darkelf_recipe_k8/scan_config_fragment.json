@@ -1,0 +1,23 @@
+{
+ "model": {
+  "type": "dm_electron",
+  "rates_dir": "/root/work/dmchain/Ge/darkelf_recipe_k8/ccdarksens/rates/{mediator}",
+  "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+  "material": "Ge",
+  "Emin_eV": 0.67,
+  "Emax_eV": 50.0
+ },
+ "detector": {
+  "density_g_cm3": 5.32,
+  "target_element": "Ge"
+ },
+ "response": {
+  "charge_ionization": {
+   "table_csv": "/root/work/dmchain/Ge/darkelf_recipe_k8/ccdarksens/ionization_table_cascadeMC.csv",
+   "band_gap_eV": 0.67,
+   "eh_pair_eV": 2.0818,
+   "scenario": "cascade_mc"
+  }
+ },
+ "_note": "Merge into a CCDarkSens scan config (configs/examples/*.json), or better use the material card with integrations/ccdarksens/resolve_config.py; the Si skipper-CCD charge-transport/pattern response is assumed downstream."
+}
