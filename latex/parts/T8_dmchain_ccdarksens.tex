@@ -20,7 +20,7 @@
   \item The modular chain \texttt{dmchain}, including relaxation, multi-functional validation, a zero-broadening extrapolation and a
     DOS-based charge-yield model.
   \end{itemize}
-\item \textbf{Status.} Tested end to end on Si (mechanics). Production run for SrCd$_2$Sb$_2$ in progress (Sec.~\ref{sec:T8-status}).
+\item \textbf{Status.} Tested end to end on Si (mechanics). SrCd$_2$Sb$_2$ run completed (Sec.~\ref{sec:T8-status}): with an $n_e\ge2$ threshold it reaches about $10\times$ lower $\bar\sigma_e$ than Si at 1~MeV; above a few MeV Si is better per kg (heavy-mediator values pending a converged response cutoff).
   The CCDarkSens-side code lives in \texttt{integrations/ccdarksens/} of this repository; the copy of CCDarkSens (branch
   \texttt{ccdarksens}) is unmodified.
 \end{itemize}
@@ -287,8 +287,59 @@ Spec \texttt{specs/SrCd2Sb2.yaml}: quoted experimental lattice with r$^2$SCAN-re
 $6\times6\times4$ grid; scissor to the measured 0.63~eV; RPA with local fields, 70 bands, 50~eV response cutoff; $\eta=0.05$ and
 0.10~eV with $\eta\to0$ extrapolation; heavy and light mediators for 30 masses from 0.5~MeV to 1~GeV.
 
-At the time of writing the \texttt{response} stage is running on 4 cores (about 1~min per irreducible $q$, 24 $q$ per broadening run).
-The rates and the comparison with the QCDark2-based ``HypMat'' rates already in CCDarkSens will be added when it finishes.
+\paragraph{Result (2026-10-24).} The chain completed: 24 irreducible $q$ per broadening run, about 25~min each on 4 cores. Outputs:
+\begin{itemize}[nosep]
+\item the package \texttt{SrCd2Sb2\_tb09\_k664\_r2z.mrp.h5}, with $\eta\to0$;
+\item 60 CCDarkSens rate CSVs;
+\item the $P(n_e|E)$ table, Si p100K remapped to $E_g=0.63$~eV and $\varepsilon=2.55$~eV;
+\item a scan-config fragment.
+\end{itemize}
+Small outputs are in \texttt{data/dmchain/SrCd2Sb2/tb09\_k664\_r2z/}. Figure~\ref{fig:T8-reach} compares the background-free reach with
+Si treated identically.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T8_srcd2sb2_reach}
+\caption{Reach (3 events, 1~kg\,yr, no background), from the \texttt{elf} backend with the CCDarkSens halo. Solid: all events above the
+gap. Dashed: $n_e\ge2$ through $P(n_e|E)$. Blue: SrCd$_2$Sb$_2$ from \texttt{dmchain}. Orange: Si from our GPAW TB09 loss function
+($8^3$, $\eta\to0$). Dotted: Si from DarkELF's table. Our Si and DarkELF's agree across the whole mass range, an end-to-end check of the
+chain. Script \texttt{src/analysis/fig\_T8\_srcd2sb2\_reach.py}; data \texttt{reach\_summary.json}.}\label{fig:T8-reach}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Reach $\bar\sigma_e$ (cm$^2$), 3 events in 1~kg\,yr, background free; ``$n_e\ge2$'' applies the two-electron threshold through
+$P(n_e|E)$.}\label{tab:T8-reach}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{SrCd$_2$Sb$_2$} & \multicolumn{2}{c}{Si}\\
+$m_\chi$, mediator & $E>E_g$ & $n_e\ge2$ & $E>E_g$ & $n_e\ge2$\\\midrule
+1 MeV heavy & $8.9\times10^{-39}$ & $\mathbf{2.4\times10^{-37}}$ & $1.0\times10^{-38}$ & $2.1\times10^{-36}$\\
+3 MeV heavy & $4.0\times10^{-41}$ & $8.5\times10^{-41}$ & $1.3\times10^{-41}$ & $7.1\times10^{-41}$\\
+9 MeV heavy & $2.5\times10^{-41}$ & $3.8\times10^{-41}$ & $4.8\times10^{-42}$ & $1.1\times10^{-41}$\\
+114 MeV heavy & $1.9\times10^{-40}$ & $2.5\times10^{-40}$ & $3.0\times10^{-41}$ & $5.4\times10^{-41}$\\
+1 MeV light & $1.2\times10^{-39}$ & $\mathbf{4.5\times10^{-38}}$ & $2.1\times10^{-39}$ & $5.2\times10^{-37}$\\
+3 MeV light & $7.0\times10^{-41}$ & $2.0\times10^{-40}$ & $4.1\times10^{-41}$ & $3.4\times10^{-40}$\\
+9 MeV light & $6.5\times10^{-41}$ & $1.2\times10^{-40}$ & $2.6\times10^{-41}$ & $8.9\times10^{-41}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading.}
+\begin{itemize}[nosep]
+\item \textbf{Low masses ($\lesssim3$~MeV, the Skipper-CCD regime with an $n_e\ge2$ threshold):} SrCd$_2$Sb$_2$ is $9\times$ (heavy)
+  and $11\times$ (light) better than Si at 1~MeV. Its smaller gap (0.63 vs 1.11--1.2~eV) and smaller pair energy (2.55 vs 3.8~eV) turn
+  more of the low deposits into two electrons.
+\item \textbf{Higher masses:} Si is better per kg, by 1.4--2.8$\times$ (light) and 3--6$\times$ (heavy). The heavy-mediator numbers are conservative (see the cutoff caveat). The heavier Sr/Cd/Sb crystal (6.16~g/cm$^3$) has fewer
+  electrons per kilogram that respond at these energies, and its loss function is weaker.
+\end{itemize}
+
+\paragraph{Caveats.}
+\begin{itemize}[nosep]
+\item \textbf{Numerics:} the SrCd$_2$Sb$_2$ response is coarser than the Si recipe: $6\times6\times4$ grid and 50~eV response cutoff,
+  versus $8^3$ and 100~eV. The cutoff limits $|\bm q+\bm G|$ to 3.6~\AA$^{-1}$. The table is set to zero above that (it is not extrapolated), so heavy-mediator rates above a few MeV are underestimated. A 100~eV convergence run (\texttt{specs/SrCd2Sb2\_ecut100.yaml}) is running. An earlier version of this table extrapolated the last shell to $5$~\AA$^{-1}$ and overstated those rates by up to $3\times$; fixed in \texttt{from\_shell\_blocks}.
+\item \textbf{SOC:} not included in the response; its main effect, the gap, is absorbed by the scissor to experiment.
+\item \textbf{Charge yield and detector:} $P(n_e|E)$ is the Si table rescaled to $(E_g,\varepsilon)$; the DOS-based cascade model is
+  pending calibration. The Si Skipper-CCD response is assumed downstream.
+\end{itemize}
+\textbf{Next:} a convergence run ($8\times8\times5$, 100~eV), the cascade-model $P(n_e|E)$, and the full CCDarkSens likelihood scan (needs
+ROOT).
 
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}

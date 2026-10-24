@@ -204,6 +204,12 @@ def from_shell_blocks(material, blocks, omega, k_edges_invA, *, density_g_cm3, E
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis'))
     from elf_repro_compare import shells
     kc, W, cnt = shells(blocks, omega, k_edges_invA, convention, lf=True, weights=weights)
+    # shells beyond the largest computed |q+G| (response cutoff) are NOT extrapolated: zero them and cut the table there
+    last = int(np.max(np.nonzero(np.asarray(cnt) > 0)[0]))
+    kc, W, cnt = np.asarray(kc)[:last + 2], np.array(W)[:last + 2], np.asarray(cnt)[:last + 2]
+    if last + 1 < len(kc):
+        W[last + 1:] = 0.0                                   # one zero shell just above q_max so interpolation falls to 0
+    kw.setdefault('notes', f'ELF tabulated up to the largest computed |q+G| = {kc[last]:.3f} 1/A (response cutoff); zero above')
     return MaterialResponse(material=material, q_invA=np.asarray(kc), omega_eV=np.asarray(omega), elf=np.asarray(W),
                             counts=np.asarray(cnt), density_g_cm3=density_g_cm3, E_gap_eV=E_gap_eV, averaging=convention, **kw)
 
