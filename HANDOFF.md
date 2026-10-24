@@ -4,6 +4,15 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-24: CCDarkSens INTEGRATION (docs/theory/ccdarksens_integration.md)
+CCDarkSens copied to branch `ccdarksens` (worktree /home/user/ccdarksens_wt; local uncommitted test edits there: patch applied + elf
+package copied). Built: (1) src/dmtargets/material_response.py = HDF5 hand-off file (MRP); (2) integrations/ccdarksens/ = CCDarkSens
+backend 'elf' + grid-generator patch + test (0.61% vs dmtargets.rates) + example config; (3) src/dmchain/ = modular chain driven by
+specs/<material>.yaml: structure -> response (GPAW RPA, MPI: serial GS per rank) -> package (MRP) -> ccdarksens (rate CSVs, P(n_e|E) via
+build_p100K_scaled, scan-config fragment); stage caching by spec hash. Si smoke passed. RUNNING: `python -m dmchain run specs/SrCd2Sb2.yaml`
+(log ~/work/dmchain_srcd2sb2.log; rerun the same command after a restart: finished stages are skipped). QCDark2: not used by us; external
+package (not on PyPI) used by CCDarkSens' qcdark2 backend -> candidate cross-check of our GPAW eps.
+
 ### 2026-10-21 04:40 UTC: SrCd2Sb2 off-grid edges + better structure DONE (cores IDLE; ZPR still paused)
 Functional test on SrSn2As2 expt z: r2SCAN/PBEsol within ~1 sigma, PBE 2x off -> SrCd2Sb2 best structure = quoted lattice + r2SCAN z
 (dft/SrCd2Sb2/relaxed_z_r2scan.json; structure.relaxed('r2scan') or env SRCD2SB2_Z=r2scan). Gaps there (meV, SOC): PBE -189, r2SCAN 173
