@@ -1,0 +1,84 @@
+{
+ "card": "materials/SrCd2Sb2.json",
+ "variant": "cascade_mc",
+ "checks": [
+  {
+   "check": "C1 material name",
+   "ok": true,
+   "detail": "package 'SrCd2Sb2', card 'SrCd2Sb2'",
+   "level": "FAIL"
+  },
+  {
+   "check": "C1 band gap",
+   "ok": true,
+   "detail": "package 0.630 eV, card 0.630 eV",
+   "level": "FAIL"
+  },
+  {
+   "check": "C1 density",
+   "ok": true,
+   "detail": "package 6.1591, card 6.1591 g/cm3",
+   "level": "FAIL"
+  },
+  {
+   "check": "C1 pair energy (info)",
+   "ok": true,
+   "detail": "package carries 2.552 eV, card variant 'cascade_mc' uses 1.934 eV; the card is authoritative",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 zero below gap",
+   "ok": true,
+   "detail": "max sum P below gap = 0.00e+00",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 normalised above gap",
+   "ok": true,
+   "detail": "sum P in [1.0000, 1.0000]",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 pair energy",
+   "ok": true,
+   "detail": "table slope 1.940 eV (10.0-30.0 eV), card 1.934 eV",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 no saturation",
+   "ok": true,
+   "detail": "n_e keeps growing up to the table end",
+   "level": "WARN"
+  },
+  {
+   "check": "C3 rate tables",
+   "ok": true,
+   "detail": "60 files, 0 inconsistent",
+   "level": "FAIL"
+  },
+  {
+   "check": "C4 config model.material",
+   "ok": true,
+   "detail": "config 'SrCd2Sb2', card 'SrCd2Sb2'",
+   "level": "FAIL"
+  },
+  {
+   "check": "C4 config detector.density_g_cm3",
+   "ok": true,
+   "detail": "config 6.159079693050293, card 6.1591",
+   "level": "FAIL"
+  },
+  {
+   "check": "C4 config detector.band_gap_eV",
+   "ok": true,
+   "detail": "config 0.63, card 0.63",
+   "level": "FAIL"
+  },
+  {
+   "check": "C4 config detector.eh_pair_eV",
+   "ok": false,
+   "detail": "config 2.5521, card 1.934",
+   "level": "FAIL"
+  }
+ ]
+}

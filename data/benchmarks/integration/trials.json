@@ -1,0 +1,101 @@
+{
+ "I1_regression": {
+  "n_configs": 524,
+  "n_changed": 0,
+  "changed": []
+ },
+ "I2_resolution": {
+  "generate_keys": [
+   "material = 'SrCd2Sb2'",
+   "detector.band_gap_eV = 0.63",
+   "detector.eh_pair_eV = 1.934",
+   "elf_h5 = '/home/user/DM_target_mats/data/dmchain/SrCd2Sb2/tb09_k664_r2z/SrCd2Sb2_tb09_k664_r2z.mrp.h5'"
+  ],
+  "scan_keys": [
+   "model.material = 'SrCd2Sb2'",
+   "detector.target_element = 'SrCd2Sb2'",
+   "detector.density_g_cm3 = 6.1591",
+   "response.charge_ionization.table_csv = '/home/user/DM_target_mats/data/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/ionization_table_cascadeMC.csv'",
+   "response.charge_ionization.band_gap_eV = 0.63",
+   "response.charge_ionization.eh_pair_eV = 1.934"
+  ],
+  "c4": [
+   {
+    "check": "C4 config model.material",
+    "ok": true,
+    "detail": "config 'SrCd2Sb2', card 'SrCd2Sb2'",
+    "level": "FAIL"
+   },
+   {
+    "check": "C4 config detector.density_g_cm3",
+    "ok": true,
+    "detail": "config 6.1591, card 6.1591",
+    "level": "FAIL"
+   },
+   {
+    "check": "C4 config response.charge_ionization.band_gap_eV",
+    "ok": true,
+    "detail": "config 0.63, card 0.63",
+    "level": "FAIL"
+   },
+   {
+    "check": "C4 config response.charge_ionization.eh_pair_eV",
+    "ok": true,
+    "detail": "config 1.934, card 1.934",
+    "level": "FAIL"
+   }
+  ],
+  "all_pass": true,
+  "conflict_refused": "detector.density_g_cm3: config has 2.329, material card says 6.1591 (list it in material_card_overrides to keep the config value)"
+ },
+ "I3_end_to_end": {
+  "patch_ok": true,
+  "patch_out": [
+   "patching file utils/qedark_generate_grid.py"
+  ],
+  "generator_rc": 0,
+  "generator_tail": [
+   "[grid] backend=elf  csv_tag=ELF"
+  ],
+  "compare": {
+   "dRdE_SrCd2Sb2_heavy_m1.097630_s1.0e-37.csv": {
+    "n_rows": [
+     36,
+     36
+    ],
+    "E_equal": true,
+    "max_rel": 4.161455307003382e-05,
+    "total_ratio": 1.000001824397609
+   },
+   "dRdE_SrCd2Sb2_heavy_m8.934800_s1.0e-37.csv": {
+    "n_rows": [
+     313,
+     313
+    ],
+    "E_equal": true,
+    "max_rel": 4.30540539209248e-07,
+    "total_ratio": 0.9999999958789887
+   },
+   "dRdE_SrCd2Sb2_heavy_m94.524070_s1.0e-37.csv": {
+    "n_rows": [
+     400,
+     400
+    ],
+    "E_equal": true,
+    "max_rel": 8.730233174062884e-09,
+    "total_ratio": 1.0000000044427504
+   }
+  }
+ },
+ "I4_round_trip_elf_over_qcdark2": {
+  "ratios": {
+   "heavy|1": 1.0140483622917045,
+   "heavy|10": 0.9988094008083577,
+   "heavy|100": 0.998585262011506,
+   "light|1": 1.0656403623632762,
+   "light|10": 0.9999318999662619,
+   "light|100": 0.9996605582655238
+  },
+  "eps_stored": false
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "_comment": "Plan P1 example: DM-electron rate tables for SrCd2Sb2 from the dmtargets response package. No material number is written here: resolve_config.py fills material, detector.band_gap_eV, detector.eh_pair_eV and elf_h5 from the card.",
+  "material_card": "../materials/SrCd2Sb2.json",
+  "backend": "elf",
+  "mediator": "heavy",
+  "halo": { "v0_kms": 238.0, "vE_kms": 253.7, "vesc_kms": 544.0 },
+  "detector": { "binsize_eV": 0.1 },
+  "rates_dir": "data/elf_rates/SrCd2Sb2/heavy",
+  "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+  "grid": {
+    "mchi_MeV": { "values": [1.097630, 8.934800, 94.524070] },
+    "sigma_e_cm2": { "values": [1e-37] },
+    "format": { "mchi": ".6f", "sigma": ".1e" }
+  },
+  "options": { "skip_existing": false, "overwrite": true, "compress": false, "parallel": 1, "progress": false,
+               "use_sigma_scaling": true, "sigma_ref": 1e-37, "format": { "mchi": ".6f", "sigma": ".1e" } }
+}
