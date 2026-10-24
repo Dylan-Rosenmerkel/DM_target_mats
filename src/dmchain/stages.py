@@ -321,25 +321,42 @@ def run_ccdarksens(spec, ws):
                 for e, v in zip(res['E_eV'], res['dRdE_kg_year_eV']):
                     fh.write(f'{e:.8g},{v:.10g}\n')
             files.append(os.path.relpath(f, ws))
-    ion = None
+    variants = {}                                       # ionization tables available, with the pair energy each one encodes
     if os.path.exists(os.path.join(ws, 'ionization_table.csv')) and spec['ionization'].get('enabled'):
         import shutil
         ion = os.path.join(out, 'ionization_table_cascadeMC.csv'); shutil.copy2(os.path.join(ws, 'ionization_table.csv'), ion)
-    elif c.get('ccdarksens_dir'):
+        ij = json.load(open(os.path.join(ws, 'ionization.json')))
+        variants['cascade_mc'] = dict(table_csv=ion, pair_energy_eV=round(ij['eps_eV'], 4), fano=round(ij['fano'], 4),
+                                      source=f"cascade MC on the {ij.get('xc_dos', 'DFT')} DOS, r = {ij['r']}, E_th = {ij['E_th_eV']:.3f} eV")
+    if c.get('ccdarksens_dir'):
         cd = os.path.expanduser(c['ccdarksens_dir'])
         ion = os.path.join(out, f"p100K_gap{meta['E_gap_eV']:.3f}_eh{meta['e_eh_eV']:.3f}.csv")
         subprocess.run([sys.executable, os.path.join(cd, 'utils', 'build_p100K_scaled.py'), '--band-gap-eV', f"{meta['E_gap_eV']}",
                         '--eh-pair-eV', f"{meta['e_eh_eV']}", '--out', ion], check=True, cwd=cd)
+        variants['klein_scaled_si'] = dict(table_csv=ion, pair_energy_eV=round(meta['e_eh_eV'], 4),
+                                           source='CCDarkSens Si p100K table remapped with build_p100K_scaled.py')
+    default = 'cascade_mc' if 'cascade_mc' in variants else next(iter(variants), None)
+    # material card (integrations/ccdarksens/materials/ schema): the one place the CCDarkSens configs take material numbers from
+    card = dict(schema='ccdarksens-material-card', version=1, material=spec['name'], formula=meta.get('formula', spec['name']),
+                density_g_cm3=dict(value=round(meta['density_g_cm3'], 4), source='DFT cell of the response package'),
+                band_gap_eV=dict(value=meta['E_gap_eV'], source='response package (scissor target)'),
+                response=dict(format='dmtargets-material-response', elf_h5=mrp, source=f"dmchain {spec.get('_path', spec['name'])}"),
+                ionization=dict(default=default, variants=variants),
+                sensor=dict(readout='Si Skipper-CCD', charge_transport='CCDarkSens Si diffusion/pattern model'))
+    json.dump(card, open(os.path.join(out, f"{spec['name']}.card.json"), 'w'), indent=1)
+    ci = variants.get(default, {})
     skel = dict(model={'type': 'dm_electron', 'rates_dir': os.path.join(out, 'rates', '{mediator}'),
                        'filename_template': 'dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv', 'material': spec['name'],
-                       'Emin_eV': 0.0, 'Emax_eV': 50.0},
-                detector={'density_g_cm3': meta['density_g_cm3'], 'band_gap_eV': meta['E_gap_eV'], 'eh_pair_eV': meta['e_eh_eV']},
-                response={'charge_ionization': {'table_csv': ion}},
-                _note='Merge into a CCDarkSens scan config (configs/examples/*.json); the Si skipper-CCD charge-transport/pattern response is '
-                      'assumed by the downstream folds.')
+                       'Emin_eV': meta['E_gap_eV'], 'Emax_eV': 50.0},
+                detector={'density_g_cm3': meta['density_g_cm3'], 'target_element': spec['name']},
+                response={'charge_ionization': {'table_csv': ci.get('table_csv'), 'band_gap_eV': meta['E_gap_eV'],
+                                                'eh_pair_eV': ci.get('pair_energy_eV'), 'scenario': default}},
+                _note='Merge into a CCDarkSens scan config (configs/examples/*.json), or better use the material card with '
+                      'integrations/ccdarksens/resolve_config.py; the Si skipper-CCD charge-transport/pattern response is assumed downstream.')
     json.dump(skel, open(os.path.join(out, 'scan_config_fragment.json'), 'w'), indent=1)
+    ion = ci.get('table_csv')
     return {'rates': files[:3] + (['...'] if len(files) > 3 else []), 'n_rate_files': len(files), 'ionization': ion and os.path.relpath(ion, ws),
-            'config_fragment': 'ccdarksens/scan_config_fragment.json'}
+            'config_fragment': 'ccdarksens/scan_config_fragment.json', 'material_card': f"ccdarksens/{spec['name']}.card.json"}
 
 
 RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'response': run_response, 'package': run_package,

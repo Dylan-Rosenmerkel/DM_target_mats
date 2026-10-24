@@ -21,7 +21,7 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 |---|---|---|---|
 | G1 | QCDark2 (github.com/meganhott/QCDark2, installed with PySCF 2.14) | Code-to-code check | DONE for Si (`src/analysis/qcdark2_crosscheck.py`): rate codes agree to 0.0-1.7% on identical eps; Si rates vs DarkELF: QCDark2 0.98-1.07 (all masses light, <= 10 MeV heavy), ours 0.91-1.27; heavy >= 100 MeV QCDark2 1.6-1.7x (table to 47 1/A vs DarkELF 11, ours 5). CCDarkSens uses Lindhard screening with QCDark2: 0.64-0.71x RPA at 1 MeV |
 | G1b | QCDark2 PySCF run for SrCd2Sb2 (input file, cc-pVTZ/ECP basis) | Independent eps for the new material | todo (cost unknown; Sr/Cd/Sb need ECP basis sets) |
-| G4 | Large-q tail in the chain (ecut_resp up, or join a high-q model / QCDark2-style extended grid) | Heavy-mediator rates above ~100 MeV depend on q_max (Si: QCDark2 47 1/A gives 1.6-1.7x more than 5-11 1/A tables) | todo, high priority |
+| G4 | Large-q tail in the chain (ecut_resp up, or join a high-q model / QCDark2-style extended grid) | Heavy-mediator rates above ~100 MeV depend on q_max (Si: QCDark2 47 1/A gives 1.6-1.7x more than 5-11 1/A tables) | todo, high priority. SrCd2Sb2 ecut 100 eV (2026-10-24): heavy >=10 MeV +24-37% vs 50 eV, still q-limited (package k_edges stop 5.01 1/A must also go up) |
 | G2 | GaAs response via the chain vs DarkELF's GaAs (Mermin) | RPA vs a model dielectric for a polar semiconductor | later |
 | G3 | SOC in the response (narrow-gap / heavy targets) | Beyond the scissor: does SOC change the near-gap loss? (BSE+ SOC window exists, T5) | later |
 
@@ -30,3 +30,11 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 - SrCd2Sb2 8x8x5 k-convergence.
 - SrCd2Sb2 with the JHU CIF when available.
 - The CCDarkSens likelihood scan for SrCd2Sb2 (needs ROOT).
+
+## Integration-plan items (report latex/ccdarksens_integration_plan.tex, 2026-10-24)
+| ID | Item | Status |
+|---|---|---|
+| I5 | Full C++ CCDarkSens scan for SrCd2Sb2 from the resolved scan template (needs a ROOT build or the CCDarkSens team) | todo |
+| I6 | Extend the Si source table (or use the cascade model) so rescaled P(n_e|E) does not saturate above 50*eps/3.8 eV | todo |
+| I7 | Run check_material.py on every card before scans; store the JSON report next to the rate tables | todo |
+| P3 | With the CCDarkSens team: adopt elf + patch 0001, expose qcdark2 `screening`, drop silent Si defaults | proposal |

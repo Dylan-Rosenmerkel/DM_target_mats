@@ -4,6 +4,21 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-24 (night): CCDarkSens INTEGRATION PLAN report (broad audience) + material cards + first trials
+- Report: latex/ccdarksens_integration_plan.tex/.pdf (standalone, 8 pp): flow diagrams, CCDarkSens config architecture, table of every
+  remaining Si hard-coding (file:line), what changes / what does not, roadmap P0-P4, validation ladder + trials table (I1-I4, R1-R2,
+  P1-P2, Y1-Y2, S1-S3), two findings. Figure script src/analysis/fig_plan_trials.py.
+- New tools (integrations/ccdarksens/): materials/{SrCd2Sb2,Si}.json (material cards), resolve_config.py (templates + card -> plain
+  CCDarkSens configs; conflicts refused), check_material.py (C1-C4), configs/ (SrCd2Sb2 generate + scan templates),
+  run_integration_trials.py -> data/benchmarks/integration/trials.json. dmchain ccdarksens stage now writes <M>.card.json and a fragment
+  whose charge_ionization labels match the table (old fragment had eh 2.55 with the cascade table 1.93).
+- SrCd2Sb2 ecut 100 eV chain DONE (data/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100): vs 50 eV, <=3 MeV and light within 4%; heavy >=10 MeV
+  +24-37% (q_max 5.0 1/A, package k_edges stop 5.01 -> needs G4 large-q tail; also raise package k_edges stop).
+  data/benchmarks/srcd2sb2_ecut_convergence.json.
+- Finding: CCDarkSens build_p100K_scaled.py saturates above 50*eps/3.8 eV (33 eV for SrCd2Sb2).
+- RUNNING: run_next.sh queue -> dmchain Si (started 16:22 UTC), then Ge, then ZPR resume.
+- C++ CCDarkSens scans not run: no ROOT in this container (next trial I5).
+
 ### 2026-10-24 (evening): QCDark2 installed + cross-check; yield transfer test
 - QCDark2 cloned at /home/user/meganhott/qcdark2 (pip-installed with pyscf 2.14). Cross-check src/analysis/qcdark2_crosscheck.py: rate codes
   agree 0-1.7%; Si rates vs DarkELF: QCDark2 ~1.0, ours 0.91-1.27; heavy >=100 MeV needs large q (QCDark2 47 1/A -> 1.6-1.7x). CCDarkSens

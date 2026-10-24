@@ -78,7 +78,7 @@ def main():
             if f.endswith(('.json', '.mrp.h5')) or f.startswith('.done_'):
                 shutil.copy2(os.path.join(ws, f), dst)
         if os.path.isdir(os.path.join(ws, 'ccdarksens')):
-            for f in ('scan_config_fragment.json',):
+            for f in ('scan_config_fragment.json', f"{spec['name']}.card.json"):
                 p = os.path.join(ws, 'ccdarksens', f)
                 if os.path.exists(p):
                     shutil.copy2(p, dst)

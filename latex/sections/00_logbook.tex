@@ -2,6 +2,32 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-24 (evening) -- CCDarkSens integration plan for broad audiences; material cards; first trials}
+\begin{itemize}[nosep]
+\item Standalone report \texttt{latex/ccdarksens\_integration\_plan.tex} (8 pages). It covers the flow diagrams, how CCDarkSens is configured, every place
+  Si is still assumed in code, what changes and what does not, the phased roadmap and the first validation trials.
+\item New in \texttt{integrations/ccdarksens/}:
+  \begin{itemize}[nosep]
+  \item material cards (\texttt{materials/*.json}), one source of truth per material;
+  \item \texttt{resolve\_config.py}: writes ordinary CCDarkSens configs from templates and refuses conflicting values;
+  \item \texttt{check\_material.py}: checks C1--C4;
+  \item \texttt{run\_integration\_trials.py}.
+  \end{itemize}
+  \texttt{dmchain} now writes the card and a consistent scan fragment.
+\item Trials:
+  \begin{itemize}[nosep]
+  \item 524/524 CCDarkSens configs unchanged by the resolver;
+  \item CCDarkSens's own generator with patch 0001 reproduces the \texttt{dmchain} SrCd$_2$Sb$_2$ rate CSVs to $4\times10^{-5}$;
+  \item round trip through QCDark2's format and rate code: 0.999--1.014 (light 1~MeV: 1.066);
+  \item SrCd$_2$Sb$_2$ response cutoff 100 vs 50~eV: $\le3$~MeV and light mediator within 4\%; heavy $\ge10$~MeV +24--37\% (still $q$-limited, G4).
+  \end{itemize}
+\item Found:
+  \begin{itemize}[nosep]
+  \item the old SrCd$_2$Sb$_2$ scan fragment's pair-energy label (2.55~eV) did not match its table (cascade model, 1.93~eV); fixed in \texttt{dmchain};
+  \item \texttt{build\_p100K\_scaled.py} saturates above $50\,\varepsilon/3.8$~eV (33~eV for SrCd$_2$Sb$_2$).
+  \end{itemize}
+\end{itemize}
+
 \subsection*{2026-10-24 -- DFT $\to$ CCDarkSens: hand-off file, \texttt{elf} backend, modular chain \texttt{dmchain} (T8)}
 \begin{itemize}[nosep]
 \item CCDarkSens (Skipper-CCD sensitivity framework) copied to branch \texttt{ccdarksens} (unmodified). Its C++ analysis needs only rate CSVs

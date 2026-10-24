@@ -1,0 +1,514 @@
+% CCDarkSens integration plan (standalone; compile with pdfLaTeX from latex/). Broad-audience companion to the technical report T8.
+% Numbers: data/benchmarks/srcd2sb2_ecut_convergence.json, data/benchmarks/integration/trials.json (integrations/ccdarksens/run_integration_trials.py), data/benchmarks/qcdark2_crosscheck.json,
+% integrations/ccdarksens/test_elf_backend.py, T8. Figures: src/analysis/fig_plan_trials.py, src/analysis/fig_T8_srcd2sb2_reach.py.
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,graphicx,booktabs,float,xcolor,enumitem,caption,tabularx,listings,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+\newcommand{\SCS}{SrCd$_2$Sb$_2$}
+\newcommand{\code}[1]{\texttt{#1}}
+\definecolor{newc}{RGB}{42,120,214}      % new component (blue)
+\definecolor{cfgc}{RGB}{235,104,52}      % changes by configuration only (orange)
+\definecolor{keepc}{RGB}{120,120,120}    % unchanged (gray)
+\definecolor{boxbg}{RGB}{238,244,252}
+\definecolor{warnbg}{RGB}{253,240,232}
+\lstdefinelanguage{json}{morestring=[b]", stringstyle=\color{newc!70!black}, literate={:}{{\textcolor{black}{:}}}1}
+\lstset{basicstyle=\ttfamily\scriptsize,columns=fullflexible,breaklines=true,frame=single,framerule=0.3pt,rulecolor=\color{keepc},
+        xleftmargin=2pt,xrightmargin=2pt,showstringspaces=false,aboveskip=4pt,belowskip=4pt}
+\tikzset{
+  box/.style={draw,rounded corners=2pt,align=center,font=\footnotesize,inner sep=4pt,minimum height=8mm,line width=0.6pt},
+  keep/.style={box,draw=keepc,fill=keepc!8},
+  new/.style={box,draw=newc,fill=newc!10},
+  cfg/.style={box,draw=cfgc,fill=cfgc!10},
+  file/.style={box,draw=black!60,fill=white,shape=rectangle,rounded corners=0pt,font=\scriptsize\ttfamily},
+  arr/.style={-{Stealth[length=2.2mm]},line width=0.7pt,draw=black!70},
+  lab/.style={font=\scriptsize\itshape,text=black!70,align=center}
+}
+\newenvironment{keybox}[1][boxbg]{\begin{center}\begin{minipage}{0.97\linewidth}\colorbox{#1}{\begin{minipage}{\linewidth}\vspace{3pt}}{\vspace{3pt}\end{minipage}}\end{minipage}\end{center}}
+
+\title{\vspace{-1.3cm}\textbf{Bringing first-principles materials into CCDarkSens}\\[3pt]
+\large A plan for adding our DFT capabilities to the CCDarkSens sensitivity framework ---\\ what changes, what does not, and the first validation trials}
+\author{JHU Skipper-CCD dark-matter targets program}
+\date{24 October 2026}
+
+\begin{document}
+\emergencystretch=3em
+\maketitle\vspace{-0.8cm}
+
+% =====================================================================================================
+\section*{Summary}
+\begin{keybox}
+\textbf{The question.} CCDarkSens turns a dark-matter (DM) model into an expected Skipper-CCD signal and a sensitivity limit. Today its
+DM--electron physics knows only silicon. We have built a density-functional-theory (DFT) chain that computes, for \emph{any} crystal,
+the two material properties CCDarkSens needs: how strongly the material absorbs energy from a passing DM particle (the \emph{loss
+function}), and how many electrons a given energy deposit produces (the \emph{charge yield}). This report shows how to connect the two,
+in a way that the CCDarkSens team can review piece by piece.
+
+\textbf{The plan in one line.} Every material number lives in one small JSON file, the \emph{material card}. Configs point to the card
+instead of repeating numbers, and a short Python step writes ordinary CCDarkSens configs from it. CCDarkSens's statistics, detector
+response and backgrounds are untouched.
+
+\textbf{What changes.}
+\begin{enumerate}
+\item One new rate backend, \code{elf}, next to the existing \code{qedark}, \code{qcdark} and \code{qcdark2}. It is a new folder plus a
+  15-line patch to the rate-grid generator.
+\item New \emph{files}: the material card, the response package (HDF5) and the ionization table (same CSV layout as today).
+\item Two small helper tools, the config resolver and the consistency checker. They run before CCDarkSens and do not modify it.
+\item Optional and later: removing four silent ``Si'' defaults and exposing two settings that are currently fixed in code
+  (Sec.~\ref{sec:hardcoded}).
+\end{enumerate}
+
+\textbf{What does not change.} The C++ analysis (rate tables, charge folding, Skipper-CCD pattern response, dark current and other
+backgrounds, profile likelihood, limits), every existing config file and every existing result. We checked: all 524 JSON configs in
+CCDarkSens pass through the new resolver unchanged.
+
+\textbf{First trials (all passed).}
+\begin{itemize}
+\item CCDarkSens's own rate generator, run on the new backend, reproduces our chain's \SCS\ rate tables to $4\times10^{-5}$.
+\item Three independent rate codes agree to $\le1.7\%$ on the same input.
+\item Our silicon loss function reproduces the DarkELF and QCDark2 references to 0--27\% (largest at the lowest masses, where DFT
+  broadening matters; see Sec.~\ref{sec:trials}).
+\item The charge-yield model reproduces silicon's measured 3.8~eV per electron to 2\%.
+\item First science output: \SCS\ reaches about $10\times$ lower cross sections than Si at 1~MeV with a two-electron threshold.
+  Doubling the DFT response cutoff changes this by less than 1\%.
+\end{itemize}
+The checks also caught two real problems in hand-assembled inputs (Sec.~\ref{sec:findings}). Preventing that kind of drift is the
+reason for the material card.
+\end{keybox}
+
+\tableofcontents
+\vspace{-2mm}
+
+% =====================================================================================================
+\section{The physics in one page}\label{sec:physics}
+A light DM particle (keV--GeV mass) passing through a crystal can scatter off an electron and deposit an energy $E$ of a few eV to a few
+tens of eV. A Skipper-CCD counts the electrons this frees, one by one. Three things decide the expected signal, and only the first two
+depend on the material:
+\begin{description}
+\item[1. How often, and at which energies, the crystal absorbs energy.] This is the \emph{energy-loss function}
+  $W(q,\omega)=\mathrm{Im}[-1/\epsilon(q,\omega)]$, where $\epsilon$ is the dielectric function (the material's response to a charge
+  passing by, at momentum transfer $q$ and energy transfer $\omega$). It carries the band gap, the band structure and the screening
+  of the material. The rate per kilogram is a weighted integral of $W$ over $q$ and $\omega$.
+\item[2. How many electrons a deposit of energy $E$ gives.] This is the \emph{charge yield} $P(n_e\,|\,E)$, a table of probabilities.
+  Nothing is produced below the gap $E_g$; above it, on average one electron per pair energy $\varepsilon$ (3.8~eV in Si at 100~K).
+\item[3. What the detector does with those electrons.] The charge diffuses while drifting to the pixels, is read out with sub-electron
+  noise, and competes with dark current. This is the Si Skipper-CCD itself and is the same for every target, as long as the readout
+  device is a Si CCD.
+\end{description}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm and 5mm]
+\node[new] (xtal) {Crystal\\structure};
+\node[new,right=of xtal] (dft) {DFT bands\\(\code{dmchain})};
+\node[new,right=of dft] (elf) {Loss function\\$W(q,\omega)$};
+\node[new,below=6mm of dft] (yield) {Charge yield\\$P(n_e|E)$};
+\node[cfg,right=of elf] (rate) {Rate\\$dR/dE$};
+\node[keep,right=of rate] (ccd) {Skipper-CCD\\response};
+\node[keep,right=of ccd] (stat) {Backgrounds +\\likelihood};
+\node[keep,right=of stat] (lim) {Limit on\\$\bar\sigma_e$};
+\draw[arr] (xtal)--(dft); \draw[arr] (dft)--(elf); \draw[arr] (elf)--(rate); \draw[arr] (rate)--(ccd); \draw[arr] (ccd)--(stat);
+\draw[arr] (stat)--(lim); \draw[arr] (dft)--(yield); \draw[arr] (yield) -| (ccd);
+\node[lab,above=1mm of rate] {DM model, halo};
+\node[lab,below=0.5mm of stat] {dark current, exposure};
+\end{tikzpicture}
+\caption{The chain from a crystal to a sensitivity limit. \textcolor{newc}{\textbf{Blue}}: computed by our DFT chain (new).
+\textcolor{cfgc}{\textbf{Orange}}: existing CCDarkSens step that gains a new backend. \textcolor{keepc}{\textbf{Gray}}: CCDarkSens,
+unchanged. The colour code is the same in every figure of this report.}\label{fig:bigpicture}
+\end{figure}
+
+% =====================================================================================================
+\section{How CCDarkSens works today}\label{sec:today}
+CCDarkSens (D.~Venegas-Vargas, DAMIC-M) works in two steps, and each step is driven entirely by a JSON configuration file
+(Fig.~\ref{fig:today}).
+\begin{description}
+\item[Step 1: generate rate tables (Python).] A \emph{generate config} names a rate backend (\code{qedark}, \code{qcdark},
+  \code{qcdark2}; dark-photon and Migdal generators have their own), the DM mediator, the halo, a mass $\times$ cross-section grid and an
+  output folder. The generator \code{utils/qedark\_generate\_grid.py} calls the backend once per mass and writes one CSV per grid point:
+  \code{E, dRdE} in events/kg/year/eV.
+\item[Step 2: scan (C++).] A \emph{scan config} has six blocks: \code{run} (statistics settings), \code{detector} (CCD geometry, density,
+  mass), \code{experiment} (exposure, binning, analysis region), \code{response} (charge yield, efficiencies, pattern classifier),
+  \code{backgrounds} and \code{model} (which rate tables to read, through \code{rates\_dir} and \code{filename\_template}). The C++
+  apps read the tables, fold them with $P(n_e|E)$ and the Skipper-CCD response, add backgrounds and compute the limit.
+\end{description}
+
+\begin{figure}[H]\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=3.5mm and 4mm]
+\node[file] (gcfg) {generate config\\(.json)};
+\node[keep,right=of gcfg] (gen) {grid generator\\\code{qedark\_generate\_grid.py}};
+\node[keep,right=of gen] (bk) {backend\\\code{qedark/qcdark/qcdark2}};
+\node[file,above=3mm of bk] (tab) {Si tables shipped\\with CCDarkSens};
+\node[file,right=of bk] (csv) {rate CSVs\\$dR/dE$ per $(m_\chi,\sigma_e)$};
+\draw[arr] (gcfg)--(gen); \draw[arr] (gen)--(bk); \draw[arr] (tab)--(bk); \draw[arr] (bk)--(csv);
+\node[file,below=14mm of gcfg] (scfg) {scan config\\(.json)};
+\node[keep,right=of scfg] (rt) {RateTable};
+\node[keep,right=of rt] (ion) {ChargeIonization\\$P(n_e|E)$};
+\node[keep,right=of ion] (resp) {Skipper-CCD response\\(diffusion, patterns)};
+\node[keep,right=of resp] (pl) {backgrounds +\\profile likelihood};
+\node[file,below=3mm of ion] (p100) {\code{p100K\_table.csv}\\(Si)};
+\draw[arr] (scfg)--(rt); \draw[arr] (rt)--(ion); \draw[arr] (ion)--(resp); \draw[arr] (resp)--(pl); \draw[arr] (p100)--(ion);
+\draw[arr,dashed] (csv.south) -- ++(0,-4mm) -| (rt.north);
+\begin{scope}[on background layer]
+\node[fit=(gcfg)(gen)(bk)(csv)(tab),draw=keepc,dashed,rounded corners,inner sep=3pt,label={[lab,anchor=south west]north west:Step 1 (Python)}] {};
+\node[fit=(scfg)(rt)(ion)(resp)(pl)(p100),draw=keepc,dashed,rounded corners,inner sep=3pt,label={[lab,anchor=south west]north west:Step 2 (C++)}] {};
+\end{scope}
+\end{tikzpicture}}
+\caption{CCDarkSens today. Only two inputs depend on the target material: the rate tables (from a backend that knows Si only) and the
+charge-yield table (the measured Si table at 100~K, or a rescaled copy).}\label{fig:today}
+\end{figure}
+
+\paragraph{The configuration philosophy we build on.} Almost everything is already a JSON key: the C++ \code{ConfigManager} reads
+about 230 distinct keys with defaults declared in one header. The framework also already handles non-Si materials in two places, both
+through JSON:
+\begin{itemize}
+\item the dark-photon generator takes a digitized dielectric function (\code{eps\_csv}) plus \code{density\_g\_cm3} and
+  \code{band\_gap\_eV}; this is how CCDarkSens's existing \SCS\ dark-photon scans were made;
+\item the scan config's ionization-table key (\code{response.charge\_ionization.table\_csv}) accepts a rescaled table, made with
+  \code{utils/build\_p100K\_scaled.py}.
+\end{itemize}
+Our plan uses the same pattern for DM--electron scattering and closes the remaining gaps.
+
+\subsection{Where silicon is still assumed}\label{sec:hardcoded}
+Table~\ref{tab:hardcoded} lists every place where the DM--electron path assumes Si in code rather than in a config. None of them is a
+bug for Si studies. Each one makes a non-Si study either impossible or silently wrong.
+
+\begin{table}[H]\centering\small
+\caption{Silicon assumptions in the DM--electron path of CCDarkSens (branch \code{ccdarksens}, commit 9240db29). ``Silent'' means a
+config that omits the key quietly gets the Si value.}\label{tab:hardcoded}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{4.3cm}>{\raggedright}X>{\raggedright\arraybackslash}p{4.6cm}}\toprule
+Where & What is fixed & Plan\\\midrule
+\code{qedark}, \code{qcdark}, \code{qcdark2} backends & refuse any material other than Si (\code{NotImplementedError}) & keep; the new
+\code{elf} backend covers other materials\\
+\code{qedark\_generate\_grid.py} l.\,275--276 & silent defaults $E_g=1.2$~eV, $\varepsilon=3.8$~eV & take them from the card; keep the
+defaults only for \code{material: "Si"}\\
+\code{ConfigManager.hh} l.\,264--266 & silent default ionization table \code{data/p100K\_table.csv} & resolver always writes the table;
+optionally warn when a non-Si scan omits it\\
+\code{qcdark2} backend & screening fixed to \code{"Lindhard"}; not passed from JSON & expose \code{screening} as a generate-config
+key (it changes Si rates by up to $0.64\times$ at 1~MeV, Sec.~\ref{sec:trials})\\
+\code{qcdark} backend l.\,62 & Si plasma energy 16.6~eV in the screening model & only used for Si; leave\\
+\code{ConfigManager.hh} l.\,348--349; \code{build\_cluster\_fit\_ kernel.cc} l.\,99 & cluster-fit pair energy 3.77~eV, Fano 0.133 &
+resolver fills \code{cluster\_fit\_mc.eh\_pair\_eV} when that block is used\\
+\code{detector.target\_element} & a free label (\SCS\ dark-photon scans set it to \code{"Si"}) & resolver sets it to the material
+name\\
+\code{charge\_ionization} labels \code{band\_gap\_eV}, \code{eh\_pair\_eV} & metadata only: the C++ reads just the table path, so these
+labels can disagree with the table & resolver writes table and labels together; checker verifies them\\\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================================================
+\section{What our DFT side produces}\label{sec:dft}
+The chain \code{dmchain} (technical report T8) takes one YAML input per material and runs a fixed sequence of stages
+(Fig.~\ref{fig:dmchain}). Each stage is cached, so a changed setting re-runs only what depends on it. For CCDarkSens, the chain hands
+over three files:
+
+\begin{figure}[H]\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=3mm and 3.2mm]
+\node[file] (spec) {\code{specs/<M>.yaml}};
+\node[new,right=of spec] (s1) {structure};
+\node[new,right=of s1,dashed] (s2) {relax\\(optional)};
+\node[new,right=of s2,dashed] (s3) {validate gaps\\(optional)};
+\node[new,right=of s3] (s4) {response\\GPAW RPA};
+\node[new,right=of s4] (s5) {package};
+\node[new,below=5mm of s4] (s6) {ionization\\cascade MC};
+\draw[arr] (spec)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s3); \draw[arr] (s3)--(s4); \draw[arr] (s4)--(s5);
+\draw[arr] (s3.south) |- (s6.west);
+\node[file,right=8mm of s5,yshift=6mm] (mrp) {\code{<M>.mrp.h5}\\response package};
+\node[file,right=8mm of s5,yshift=-6mm] (card) {\code{<M>.json}\\material card};
+\node[file,right=8mm of s6] (ion) {ionization table\\(.csv)};
+\draw[arr] (s5.east)--(mrp.west); \draw[arr] (s5.east)--(card.west); \draw[arr] (s6)--(ion); \draw[arr,dashed] (ion.north)--(card.south);
+\end{tikzpicture}}
+\caption{\code{dmchain}: one input file per material, cached stages, three hand-off files.}\label{fig:dmchain}
+\end{figure}
+
+\begin{description}
+\item[Response package \code{<M>.mrp.h5}.] HDF5 file with the loss function $W(q,\omega)$ on a grid, the band gap, density, cell,
+  crystal structure, method (functional, $k$-grid, broadening) and provenance (git commit, chain input). It is self-describing, and
+  converters to and from QCDark2's format exist, so CCDarkSens's existing \code{qcdark2} backend can also read our DFT.
+\item[Ionization table.] $P(n_e|E)$ in exactly the CSV layout of \code{data/p100K\_table.csv}. It comes either from our cascade model
+  on the material's own density of states, or from rescaling the Si table as CCDarkSens does today.
+\item[Material card \code{<M>.json}.] The new piece. It is described next.
+\end{description}
+
+% =====================================================================================================
+\section{The integration plan}\label{sec:plan}
+\subsection{Design principles}
+\begin{enumerate}
+\item \textbf{One source of truth per material.} The gap, pair energy, density, response file and ionization table are written once,
+  in the material card, each with a one-line source. Configs refer to the card and never repeat these numbers.
+\item \textbf{Nothing hard-coded.} New code takes all material input from files. Defaults that silently mean ``Si'' are not used for
+  other materials.
+\item \textbf{Additive, reviewable changes.} New folders and new keys only. No existing key changes meaning, and no existing config
+  needs editing.
+\item \textbf{File contracts, not code coupling.} CCDarkSens and our chain exchange documented files (HDF5 package, CSV tables, JSON
+  card). Either side can change its internals.
+\item \textbf{Every hand-off is checked.} A checker compares the card with the files it names before any scan runs.
+\end{enumerate}
+
+\subsection{Before and after}
+\begin{figure}[H]\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[node distance=3.5mm and 4mm]
+% left: dmchain outputs
+\node[file] (card) {material card\\\code{<M>.json}};
+\node[file,above=4mm of card] (mrp) {\code{<M>.mrp.h5}};
+\node[file,below=4mm of card] (iont) {ionization\\table (.csv)};
+\node[new,left=7mm of card] (chain) {\code{dmchain}};
+\draw[arr] (chain)--(mrp.west); \draw[arr] (chain)--(card); \draw[arr] (chain)--(iont.west);
+% resolver
+\node[new,right=9mm of card] (res) {resolver +\\checker};
+\node[file,above=5mm of res] (gt) {generate template\\(\code{"material\_card"})};
+\node[file,below=5mm of res] (st) {scan template\\(\code{"material\_card"})};
+\draw[arr] (card)--(res); \draw[arr] (gt)--(res); \draw[arr] (st)--(res);
+\draw[arr,dashed] (mrp.east) -- ++(3mm,0) |- (res.170); \draw[arr,dashed] (iont.east) -- ++(3mm,0) |- (res.190);
+% CCDarkSens
+\node[file,right=9mm of res,yshift=9mm] (gcfg) {generate\\config};
+\node[file,right=9mm of res,yshift=-9mm] (scfg) {scan\\config};
+\draw[arr] (res)--(gcfg.west); \draw[arr] (res)--(scfg.west);
+\node[keep,right=of gcfg] (gen) {grid\\generator};
+\node[cfg,right=of gen] (elf) {backend\\\code{elf}};
+\node[file,right=of elf] (csv) {rate CSVs};
+\node[keep,right=of scfg,text width=4.6cm] (cpp) {C++ scan: RateTable $\to$ ChargeIonization $\to$ Skipper-CCD response $\to$ likelihood};
+\draw[arr] (gcfg)--(gen); \draw[arr] (gen)--(elf); \draw[arr] (elf)--(csv); \draw[arr] (scfg)--(cpp);
+\draw[arr,dashed] (csv.south) |- (cpp.east);
+\draw[arr,dashed,draw=newc] (mrp.north) -- ++(0,12mm) -| (elf.north);
+\begin{scope}[on background layer]
+\node[fit=(gcfg)(gen)(elf)(csv)(scfg)(cpp),draw=keepc,dashed,rounded corners,inner sep=4pt,label={[lab]below:CCDarkSens (unchanged apart from the \code{elf} backend)}] {};
+\node[fit=(chain)(mrp)(iont),draw=newc,dashed,rounded corners,inner sep=4pt,label={[lab]below:our DFT chain}] {};
+\end{scope}
+\end{tikzpicture}}
+\caption{After integration. The material card feeds both configs through the resolver. CCDarkSens then runs as usual, and its rate
+generator gains one backend (\code{elf}) that reads the response package. Gray boxes are unchanged.}\label{fig:after}
+\end{figure}
+
+\subsection{Exactly what changes and what does not}
+\begin{table}[H]\centering\small
+\caption{Component-by-component status. ``New'' items live in this repository (\code{integrations/ccdarksens/}) until the
+CCDarkSens team decides to adopt them. The \code{ccdarksens} branch is not modified.}\label{tab:changes}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{4.6cm}>{\raggedright}p{2.2cm}>{\raggedright\arraybackslash}X}\toprule
+Component & Status & Detail\\\midrule
+\multicolumn{3}{l}{\textit{CCDarkSens Step 2 (C++)}}\\
+ConfigManager, RateTable, ChargeIonization & \textcolor{keepc}{\textbf{unchanged}} & read the resolved configs and new tables as
+ordinary inputs\\
+Skipper-CCD response (diffusion, pattern efficiency, classifier) & \textcolor{keepc}{\textbf{unchanged}} & device physics of the Si
+CCD; same for every target read out by it\\
+Backgrounds, profile likelihood, limits, plotting & \textcolor{keepc}{\textbf{unchanged}} & material independent\\
+\midrule
+\multicolumn{3}{l}{\textit{CCDarkSens Step 1 (Python)}}\\
+\code{qedark}, \code{qcdark}, \code{qcdark2}, dark-photon, Migdal & \textcolor{keepc}{\textbf{unchanged}} & existing results reproduce
+exactly\\
+Grid generator \code{qedark\_generate\_grid.py} & \textcolor{cfgc}{\textbf{+15 lines}} & dispatch \code{backend: "elf"}; pass
+\code{elf\_h5} through (patch 0001)\\
+Backend \code{ccdarkphys/elf/} & \textcolor{newc}{\textbf{new}} & DM--electron rate from any response package; same output contract as the
+other backends\\
+\midrule
+\multicolumn{3}{l}{\textit{New files and tools}}\\
+Material card \code{materials/<M>.json} & \textcolor{newc}{\textbf{new}} & every material number with its source;
+ionization variants\\
+Resolver \code{resolve\_config.py} & \textcolor{newc}{\textbf{new}} & writes ordinary configs from templates + card; refuses
+conflicts; no-op without a card\\
+Checker \code{check\_material.py} & \textcolor{newc}{\textbf{new}} & card vs package, table, rate CSVs and configs\\
+Response package, ionization tables & \textcolor{newc}{\textbf{new files}} & produced by \code{dmchain}; table layout identical to
+\code{p100K\_table.csv}\\
+\midrule
+\multicolumn{3}{l}{\textit{Optional upstream clean-ups (Table~\ref{tab:hardcoded})}}\\
+Silent Si defaults; \code{screening} key & \textcolor{cfgc}{\textbf{small}} & only if the CCDarkSens team wants them; not needed for
+the plan to work\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{The material card}
+The card is the only place where a material is described. A number without a source is not accepted. Several charge-yield models can
+coexist as named variants, and the analysis chooses one by name, so the choice is visible in the config.
+\begin{lstlisting}[language=json]
+{ "schema": "ccdarksens-material-card", "version": 1,
+  "material": "SrCd2Sb2",
+  "density_g_cm3": { "value": 6.1591, "source": "DFT cell (quoted experimental lattice, r2SCAN internal coordinates)" },
+  "band_gap_eV":   { "value": 0.63,   "source": "measured (JHU); DFT bands scissored to it" },
+  "response": { "format": "dmtargets-material-response",
+                "elf_h5": "../../../data/dmchain/SrCd2Sb2/tb09_k664_r2z/SrCd2Sb2_tb09_k664_r2z.mrp.h5" },
+  "ionization": { "default": "cascade_mc",
+    "variants": {
+      "cascade_mc":      { "table_csv": ".../ionization_table_cascadeMC.csv", "pair_energy_eV": 1.934,
+                           "source": "cascade MC on the DFT DOS, Si-calibrated" },
+      "klein_scaled_si": { "table_csv": ".../p100K_gap0.630_eh2.552.csv",     "pair_energy_eV": 2.552,
+                           "source": "Si p100K rescaled, eps = 2.67 Eg + 0.87 eV" } } },
+  "sensor": { "readout": "Si Skipper-CCD", "charge_transport": "CCDarkSens Si model (unchanged)" } }
+\end{lstlisting}
+Today's Si defaults are written as a card too (\code{materials/Si.json}). Resolving a Si config with it reproduces the config.
+
+\subsection{Writing configs: before and after}
+A user who wants \SCS\ instead of Si changes \emph{one} line, \code{"material\_card"}, and adds no material numbers. Left: the part of
+a generate config that is material specific today. Right: the template.
+\begin{center}
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{Today (Si, numbers typed by hand)}
+\begin{lstlisting}[language=json]
+"backend": "qcdark2",
+"material": "Si",
+"detector": { "band_gap_eV": 1.2,
+              "eh_pair_eV": 3.8,
+              "binsize_eV": 0.1 },
+"epsilon_h5": "data/qcdark2_epsilon/Si/...h5",
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\textbf{Plan (any material, numbers from the card)}
+\begin{lstlisting}[language=json]
+"material_card": "../materials/SrCd2Sb2.json",
+"backend": "elf",
+"detector": { "binsize_eV": 0.1 },
+\end{lstlisting}
+\end{minipage}
+\end{center}
+For a scan config, the template is any existing CCDarkSens example with the material keys removed. For instance, the CCDarkSens
+example
+\begin{center}\code{configs/examples/dm\_electron\_heavy\_projection\_1kgyear.json}\end{center}
+becomes our template
+\begin{center}\code{integrations/ccdarksens/configs/scan\_SrCd2Sb2\_heavy\_projection\_1kgyear.json}.\end{center}
+Only \code{material\_card}, \code{rates\_dir}, the run label, the energy window and the charge-yield variant differ. The resolver
+then writes:
+\begin{lstlisting}
+model.material = 'SrCd2Sb2'                     detector.target_element = 'SrCd2Sb2'      detector.density_g_cm3 = 6.1591
+response.charge_ionization.table_csv = '.../ionization_table_cascadeMC.csv'
+response.charge_ionization.band_gap_eV = 0.63   response.charge_ionization.eh_pair_eV = 1.934
+\end{lstlisting}
+\textbf{Resolver rules.}
+\begin{itemize}
+\item A key already in the template with a different value is an error, unless it is listed in \code{material\_card\_overrides}.
+  This catches a Si density left behind by copy and paste (tested, Sec.~\ref{sec:trials}).
+\item \code{ionization\_variant} selects the yield model by name.
+\item The output records which card and variant produced it (\code{\_resolved\_from}).
+\item A config without a card comes out unchanged, so the resolver can sit in front of every CCDarkSens run.
+\end{itemize}
+Usage: \code{python resolve\_config.py template.json -o resolved.json}, then the usual CCDarkSens command on \code{resolved.json}.
+
+\subsection{Roadmap}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=2.5mm]
+\tikzset{ph/.style={box,text width=2.65cm,minimum height=2.5cm,anchor=north west,font=\scriptsize}}
+\node[ph,new] at (0,0) (p0) {\textbf{P0 (done)}\\[2pt]response package; backend \code{elf}; generator patch; tests vs our rate code and QCDark2};
+\node[ph,new,right=of p0.north east,anchor=north west] (p1) {\textbf{P1 (prototype done)}\\[2pt]material cards (Si, \SCS); resolver;
+templates; regression on all 524 configs};
+\node[ph,new,right=of p1.north east,anchor=north west] (p2) {\textbf{P2 (checker done)}\\[2pt]checker C1--C4 run before every scan; next: \code{dmchain} writes the card itself};
+\node[ph,cfg,right=of p2.north east,anchor=north west] (p3) {\textbf{P3 (with CCDarkSens team)}\\[2pt]adopt \code{elf} + patch; expose
+\code{screening}; drop silent Si defaults; first C++ scans for \SCS};
+\node[ph,keep,right=of p3.north east,anchor=north west] (p4) {\textbf{P4 (optional)}\\[2pt]ConfigManager reads
+\code{material\_card} natively; target-as-sensor transport (separate project)};
+\draw[arr] (p0.east)--(p1.west); \draw[arr] (p1.east)--(p2.west); \draw[arr] (p2.east)--(p3.west); \draw[arr] (p3.east)--(p4.west);
+\end{tikzpicture}
+\caption{Phases. P0--P2 sit entirely in our repository and need nothing from CCDarkSens. P3 is the first step that touches CCDarkSens
+code, and it is a review decision for its team. P4 is not needed for science results.}\label{fig:roadmap}
+\end{figure}
+
+% =====================================================================================================
+\section{First validation trials}\label{sec:trials}
+We validate in layers (Fig.~\ref{fig:ladder}): first that the plumbing moves numbers without changing them, then that the physics
+matches established references, and finally that a new material gives sensible science output. Each layer only makes sense once the
+one below it passes.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[every node/.style={box,text width=13cm,align=left,font=\footnotesize}]
+\node[new] (l1) at (0,0) {\textbf{L1 Plumbing.} Configs, files and rate generator move numbers without changing them. (I1--I3)};
+\node[new] (l2) at (0,1.05) {\textbf{L2 Rate normalisation.} Independent rate codes agree on the same loss function. (R1, R2, I4)};
+\node[new] (l3) at (0,2.1) {\textbf{L3 Material physics.} Our Si loss function and yield match references. (P1, P2, Y1, Y2)};
+\node[new] (l4) at (0,3.15) {\textbf{L4 Science.} End-to-end reach for Si and a new material. (S1, S2)};
+\draw[arr] (l1)--(l2); \draw[arr] (l2)--(l3); \draw[arr] (l3)--(l4);
+\end{tikzpicture}
+\caption{Validation ladder. Labels refer to Table~\ref{tab:trials}.}\label{fig:ladder}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{First validation trials. Ratios are new/reference; ranges span heavy and light mediators and $m_\chi=1$~MeV--1~GeV unless
+stated. Scripts: \code{integrations/ccdarksens/run\_integration\_trials.py} (I1--I4), \code{test\_elf\_backend.py} (R1),
+\code{src/analysis/qcdark2\_crosscheck.py} (R2, P2), T8 (P1, Y1, Y2, S1, S2), \code{src/analysis/srcd2sb2\_ecut\_convergence.py} (S3).}\label{tab:trials}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{0.6cm}>{\raggedright}X>{\raggedright}p{3.9cm}p{1.0cm}}\toprule
+ & Trial & Result & \\\midrule
+I1 & Every CCDarkSens JSON config through the resolver (no card) & 524 of 524 unchanged & pass\\
+I2 & \SCS\ templates resolved; checker C4 on the result; a Si density planted in the template & all keys consistent; conflict refused
+with a clear message & pass\\
+I3 & Fresh CCDarkSens copy + patch 0001 + \code{elf} package, its own grid generator on the resolved config, vs \code{dmchain}'s
+CSVs (1.1, 8.9, 94.5~MeV) & patch applies cleanly; max.\ per-bin difference $4\times10^{-5}$, totals equal to $2\times10^{-6}$ & pass\\
+I4 & \SCS\ package $\to$ QCDark2 file format $\to$ QCDark2's rate code (RPA) vs \code{elf} & 0.999--1.014; light 1~MeV 1.066 (0.1~eV
+grid of the format near the gap) & pass\\
+R1 & \code{elf} backend vs our validated rate code (DarkELF Si table) & 0.994--1.000 & pass\\
+R2 & \code{elf} vs QCDark2's rate code on QCDark2's Si table & 1.000 (10, 100 MeV); 1.013--1.017 (1 MeV) & pass\\
+P1 & Our Si loss function, zero-broadening extrapolation, vs DarkELF & 1.24--1.27 (1~MeV), 1.15--1.18 (3~MeV), 0.92--1.10 above &
+pass*\\
+P2 & QCDark2's Si loss function vs DarkELF (same rate code) & 0.98--1.07 (heavy $\ge100$~MeV: 1.6--1.7, larger $q$ range) & pass*\\
+Y1 & Charge-yield model fitted to Si p100K & $\varepsilon=3.74$~eV vs 3.8; Fano 0.10 vs $\approx0.12$ & pass\\
+Y2 & Same model, no refit, on Ge and GaAs & Ge $-30\%$, GaAs $+9\%$ in $\varepsilon$ (Klein rule: $-10\%$, $+17\%$) & info\\
+S1 & Si reach, our chain vs DarkELF table, same backend & overlap over 1~MeV--1~GeV (Fig.~\ref{fig:reach}) & pass\\
+S2 & \SCS\ reach vs Si, $n_e\ge2$, 1~kg\,yr, no background & $9\times$ (heavy), $11\times$ (light) better at 1~MeV & result\\
+S3 & \SCS\ response cutoff 100 vs 50~eV ($q_{\max}$ 5.0 vs 3.7~\AA$^{-1}$), rates 100/50 & $\le3$~MeV: 1.00--1.04; light: $\le1.04$
+everywhere; heavy $\ge10$~MeV: 1.24--1.37 & pass*\\\bottomrule
+\end{tabularx}
+\\[1pt]{\footnotesize *Physics differences between methods. They are understood (finite DFT broadening at the lowest masses; the $q$
+range of the table for heavy mediators at large mass) and are tracked as plan items, not integration errors.}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{plan_trials}
+\caption{(a) Mean number of electrons per deposit in the three charge-yield tables. The \SCS\ tables give more electrons than Si at
+every energy (smaller gap and pair energy). The rescaled-Si table stops growing at 33~eV, where the source Si table runs out
+(Sec.~\ref{sec:findings}). The cascade table saturates at 20 only because it stores $n_e\le20$, the CCDarkSens analysis range.
+(b) All first trials as ratios to their reference (Table~\ref{tab:trials}); the gray band is $\pm5\%$. The plumbing and
+rate-normalisation trials sit on 1. The spread in ``ours/DarkELF'' is the low-mass broadening effect.
+Script \code{src/analysis/fig\_plan\_trials.py}.}\label{fig:trials}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{T8_srcd2sb2_reach}
+\caption{First science output through the planned path (trials S1, S2). Reach for 3 events in 1~kg\,yr without background. Solid: all
+deposits above the gap; dashed: two or more electrons. Blue: \SCS\ from \code{dmchain}; orange: Si from our DFT; dotted: Si from
+DarkELF. The two Si curves agree, which tests the whole chain end to end. Heavy-mediator values above 10~MeV are conservative: a 100~eV
+response cutoff raises them by 24--37\% (trial S3), and the large-$q$ tail is still to be added (plan item G4).}\label{fig:reach}
+\end{figure}
+
+\subsection{What the checks caught}\label{sec:findings}
+\begin{keybox}[warnbg]
+\textbf{1. Two numbers that should agree, but did not.} The scan-config fragment that \code{dmchain} wrote for \SCS\ by hand points to
+the cascade ionization table ($\varepsilon=1.93$~eV) but quotes the pair energy of the other model (2.55~eV). The C++ reads only the
+table, so the analysis was right. Any human reader, or any later script that uses the label, would be wrong. Check C4 flags it:
+\code{[FAIL] C4 config detector.eh\_pair\_eV: config 2.5521, card 1.934}. With the card, the table and its label come from the same
+entry and cannot diverge.
+
+\textbf{2. A tool limit that matters for narrow gaps.} \code{build\_p100K\_scaled.py} rescales the Si table, which ends at 50~eV. For a
+material with $\varepsilon=2.55$~eV the rescaled table therefore ends at $50\times2.55/3.8\approx33$~eV. Above that, every deposit gets
+the electron distribution of 33~eV (at most about 13.5 electrons on average instead of up to 19.6;
+Fig.~\ref{fig:trials}a). Check C2 reports it as a warning. For the \SCS\ results this affects only deposits above 33~eV, a small
+fraction of the DM rate. A fix is to extend the source table, or to use the cascade model, which has no such limit.
+\end{keybox}
+
+\subsection{Next trials}
+\begin{enumerate}
+\item \textbf{Full C++ scans} for \SCS\ with the resolved scan config: Asimov projection with dark current and pattern response, compared
+  with the background-free reach above. This needs a CCDarkSens build with ROOT (not available in our current container) or a run by
+  the CCDarkSens team.
+\item \textbf{Large-$q$ tail} (plan item G4). The 100~eV-cutoff run (trial S3) confirms the low-mass and light-mediator results to
+  $\le4\%$. Heavy-mediator rates above 10~MeV rose by 24--37\% and are still limited by the $q$ range (5~\AA$^{-1}$, against 47 in
+  QCDark2's tables); they need the large-$q$ tail.
+\item \textbf{Second independent \SCS\ response} with QCDark2 (G1b), the same code-to-code check as Si.
+\item \textbf{Ge and GaAs through the full chain} (queued), giving L3 checks on two more semiconductors with measured gaps and pair
+  energies.
+\item \textbf{Checker in routine use:} run on every card before scans, with the results stored next to the rate tables.
+\end{enumerate}
+
+% =====================================================================================================
+\section*{Glossary}
+\begin{description}
+\item[Band gap $E_g$.] Smallest energy that frees an electron; deposits below it give no signal.
+\item[Charge yield $P(n_e|E)$, pair energy $\varepsilon$.] Probability of $n_e$ electrons for deposit $E$; average energy per electron.
+\item[DFT.] Density-functional theory: computes a crystal's electronic bands from first principles. We use GPAW with the TB09 functional,
+  scissor-corrected to the measured gap.
+\item[Loss function $W(q,\omega)$.] Im$[-1/\epsilon]$: how readily the material absorbs momentum $q$ and energy $\omega$.
+\item[Material card.] The JSON file proposed here: every material number used by CCDarkSens, with its source.
+\item[Response package (MRP).] HDF5 file with $W(q,\omega)$ and its metadata, written by \code{dmchain}.
+\item[Reach $\bar\sigma_e$.] Smallest DM--electron cross section that would give 3 events in the stated exposure.
+\item[Heavy / light mediator.] Short-range ($F_{\rm DM}=1$) or long-range ($F_{\rm DM}\propto1/q^2$) DM--electron interaction.
+\end{description}
+
+\end{document}
