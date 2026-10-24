@@ -20,16 +20,20 @@ import numpy as np
 HA, BOHR = 27.211386, 0.529177
 
 
-def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=None):
-    """Ground state + full diagonalisation to nbands, written with wavefunctions (mode='all') for the response code.
-    TB09 works here because the response only needs wavefunctions/eigenvalues from the file."""
+def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=None, communicator=None):
+    """Ground state + full diagonalisation to nbands, written with wavefunctions (mode='all') for the response code (gpw=None: not
+    written). TB09 works here because the response only needs wavefunctions/eigenvalues from the file.
+    communicator=gpaw.mpi.serial_comm runs the ground state redundantly on every MPI rank: GPAW's response code needs a calculator whose
+    wfs live on one process (pair.py asserts calc.wfs.world.size == 1) and then parallelises the response over the world itself."""
     from gpaw import GPAW, PW, FermiDirac, Mixer, KohnShamConvergenceError
     from dftkit.gpaw_gap import XC
     for attempt in range(2):     # TB09 SCF for Si converges unreliably with the default mixer: retry gently
         a = atoms.copy()
         kw = dict(mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0), maxiter=600) if attempt else {}
+        if communicator is not None:
+            kw['communicator'] = communicator
         a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
-                      convergence={'density': 1e-7}, txt=txt or gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+                      convergence={'density': 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
             a.get_potential_energy()
             from dftkit.gpaw_gap import sane
@@ -40,7 +44,8 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
             if attempt:
                 raise
     a.calc.diagonalize_full_hamiltonian(nbands=nbands)
-    a.calc.write(gpw, mode='all')
+    if gpw is not None:
+        a.calc.write(gpw, mode='all')
     return a.calc
 
 

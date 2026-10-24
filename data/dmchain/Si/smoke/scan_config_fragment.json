@@ -1,0 +1,21 @@
+{
+ "model": {
+  "type": "dm_electron",
+  "rates_dir": "/root/work/dmchain/Si/smoke/ccdarksens/rates/{mediator}",
+  "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+  "material": "Si",
+  "Emin_eV": 0.0,
+  "Emax_eV": 50.0
+ },
+ "detector": {
+  "density_g_cm3": 2.33,
+  "band_gap_eV": 1.11,
+  "eh_pair_eV": 3.6
+ },
+ "response": {
+  "charge_ionization": {
+   "table_csv": "/root/work/dmchain/Si/smoke/ccdarksens/p100K_gap1.110_eh3.600.csv"
+  }
+ },
+ "_note": "Merge into a CCDarkSens scan config (configs/examples/*.json); the Si skipper-CCD charge-transport/pattern response is assumed by the downstream folds."
+}
