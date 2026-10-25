@@ -22,7 +22,7 @@ GRID = {'mchi_MeV': {'logspace': {'start': 0.5, 'stop': 1000.0, 'num': 30, 'endp
 CFG = os.path.join(HERE, 'configs')
 
 
-def run(card, label, mediator='heavy'):
+def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projection_1kgyear.json'):
     w = os.path.join(WORK, label); os.makedirs(w, exist_ok=True)
     rates = os.path.join(w, 'rates')
     g = json.load(open(os.path.join(CFG, 'elf_generate_SrCd2Sb2_heavy.json')))
@@ -33,10 +33,10 @@ def run(card, label, mediator='heavy'):
     env = dict(os.environ, PYTHONPATH=os.path.join(CCD, 'python') + os.pathsep + os.path.join(ROOT, 'src'))
     subprocess.run([sys.executable, 'utils/qedark_generate_grid.py', os.path.join(w, 'generate.json')], cwd=CCD, env=env, check=True,
                    stdout=subprocess.DEVNULL)
-    s = json.load(open(os.path.join(CFG, 'scan_SrCd2Sb2_heavy_projection_1kgyear.json')))
+    s = json.load(open(os.path.join(CFG, scan_template)))
     s['material_card'] = os.path.relpath(card, CFG)
     s['model'].update(rates_dir=rates, mediator=mediator, grid=copy.deepcopy(GRID), Emin_eV=0.0, Emax_eV=50.0)
-    s['backgrounds']['flat_background']['Emin_eV'] = 0.0
+    s['backgrounds'].setdefault('flat_background', {})['Emin_eV'] = 0.0
     s['run'].update(label=f'cpp_trial_{label}', outdir=os.path.join(w, 'out'))
     s, log = resolve(s, CFG, CCD)
     for blk, key in (('response', 'efficiency_mc'), ('backgrounds', None)):        # CCDarkSens data paths -> absolute in the checkout
@@ -69,7 +69,11 @@ def run(card, label, mediator='heavy'):
 
 
 if __name__ == '__main__':
-    for card, label in [(os.path.join(HERE, 'materials', 'Si_dmchain.json'), 'Si_heavy'),
-                        (os.path.join(HERE, 'materials', 'SrCd2Sb2.json'), 'SrCd2Sb2_heavy')]:
-        r = run(card, label)
-        print(label, json.dumps(r['result'])[:400], flush=True)
+    tag = sys.argv[1] if len(sys.argv) > 1 else ''
+    meds = sys.argv[2].split(',') if len(sys.argv) > 2 else ['heavy']
+    tmpl = sys.argv[3] if len(sys.argv) > 3 else 'scan_SrCd2Sb2_heavy_projection_1kgyear.json'
+    for med in meds:
+        for card, mat in [(os.path.join(HERE, 'materials', 'Si_dmchain.json'), 'Si'), (os.path.join(HERE, 'materials', 'SrCd2Sb2.json'), 'SrCd2Sb2')]:
+            label = f'{mat}_{med}{tag}'
+            r = run(card, label, med, tmpl)
+            print(label, json.dumps(r['result'])[:300], flush=True)

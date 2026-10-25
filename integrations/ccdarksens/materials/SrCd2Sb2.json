@@ -4,12 +4,18 @@
   "_comment": "Every material-dependent number CCDarkSens needs, in one place, each with its source. resolve_config.py copies these into generate/scan configs; check_material.py verifies them against the files they point to. Paths are relative to this file.",
   "material": "SrCd2Sb2",
   "formula": "SrCd2Sb2",
-  "density_g_cm3": { "value": 6.1591, "source": "DFT cell (quoted experimental lattice, r2SCAN internal coordinates), from the response package" },
-  "band_gap_eV": { "value": 0.63, "source": "measured (JHU); DFT (TB09) bands scissored to it" },
+  "density_g_cm3": {
+    "value": 6.1591,
+    "source": "DFT cell (quoted experimental lattice, r2SCAN internal coordinates), from the response package"
+  },
+  "band_gap_eV": {
+    "value": 0.63,
+    "source": "measured (JHU); DFT (TB09) bands scissored to it"
+  },
   "response": {
     "format": "dmtargets-material-response",
-    "elf_h5": "../../../data/dmchain/SrCd2Sb2/tb09_k664_r2z/SrCd2Sb2_tb09_k664_r2z.mrp.h5",
-    "source": "dmchain specs/SrCd2Sb2.yaml: GPAW TB09 RPA+LFE, 6x6x4 k, 70 bands, 50 eV response cutoff, eta -> 0"
+    "elf_h5": "../../../data/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/SrCd2Sb2_tb09_k664_r2z_ecut100_lq.mrp.h5",
+    "source": "dmchain specs/SrCd2Sb2_ecut100.yaml: GPAW TB09 RPA+LFE, 6x6x4 k, 70 bands, 100 eV response cutoff, eta -> 0; above 4.98 1/A: impulse-approximation tail (dmtargets.large_q, measured semicore levels) to 50 1/A"
   },
   "ionization": {
     "default": "cascade_mc",

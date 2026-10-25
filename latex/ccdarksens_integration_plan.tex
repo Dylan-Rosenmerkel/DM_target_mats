@@ -30,12 +30,13 @@
   arr/.style={-{Stealth[length=2.2mm]},line width=0.7pt,draw=black!70},
   lab/.style={font=\scriptsize\itshape,text=black!70,align=center}
 }
-\newenvironment{keybox}[1][boxbg]{\begin{center}\begin{minipage}{0.97\linewidth}\colorbox{#1}{\begin{minipage}{\linewidth}\vspace{3pt}}{\vspace{3pt}\end{minipage}}\end{minipage}\end{center}}
+\usepackage{tcolorbox}
+\newtcolorbox{keybox}[1][boxbg]{colback=#1,colframe=#1,boxrule=0pt,arc=2pt,left=4pt,right=4pt,top=3pt,bottom=3pt}
 
 \title{\vspace{-1.3cm}\textbf{Bringing first-principles materials into CCDarkSens}\\[3pt]
 \large A plan for adding our DFT capabilities to the CCDarkSens sensitivity framework ---\\ what changes, what does not, and the first validation trials}
 \author{JHU Skipper-CCD dark-matter targets program}
-\date{24 October 2026}
+\date{24 October 2026 (second round of trials added 25 October)}
 
 \begin{document}
 \emergencystretch=3em
@@ -77,6 +78,13 @@ CCDarkSens pass through the new resolver unchanged.
 \item The charge-yield model reproduces silicon's measured 3.8~eV per electron to 2\%.
 \item First science output: \SCS\ reaches about $10\times$ lower cross sections than Si at 1~MeV with a two-electron threshold.
   Doubling the DFT response cutoff changes this by less than 1\%.
+\end{itemize}
+\textbf{Second round (25 October, Sec.~\ref{sec:round2}).}
+\begin{itemize}
+\item The full CCDarkSens C++ analysis now runs on our DFT materials.
+\item A validated large-momentum tail fixes the heavy-mediator rates at large mass (Ge: from $0.1\times$ to $1.0\times$ QCDark2).
+\item \SCS\ vs Si above 5~MeV depends on the analysis: Si is up to $3.6\times$ better with low dark current, \SCS\ $4$--$6\times$ better
+  in an $n_e=1$--20 analysis.
 \end{itemize}
 The checks also caught two real problems in hand-assembled inputs (Sec.~\ref{sec:findings}). Preventing that kind of drift is the
 reason for the material card.
@@ -483,17 +491,87 @@ Fig.~\ref{fig:trials}a). Check C2 reports it as a warning. For the \SCS\ results
 fraction of the DM rate. A fix is to extend the source table, or to use the cascade model, which has no such limit.
 \end{keybox}
 
+\subsection{Second round of trials (25 October 2026)}\label{sec:round2}
+\paragraph{I5: the full CCDarkSens C++ analysis now runs on DFT materials.} CCDarkSens was built with ROOT from conda-forge, in a scratch
+copy. GCC needed standard headers that macOS compilers include implicitly, so we passed a forced-include flag; no source was edited. The
+two \SCS\ and Si scans then ran through the planned path with no further changes:
+\begin{itemize}
+\item material card $\to$ resolver $\to$ CCDarkSens grid generator with the \code{elf} backend $\to$ resolver $\to$
+  \code{ccdarksens\_scan\_generic};
+\item 30 masses $\times$ 81 cross sections per material (\code{integrations/ccdarksens/run\_cpp\_trial.py}).
+\end{itemize}
+Two analyses were run, differing only in the template:
+\begin{itemize}
+\item CCDarkSens's 1~kg\,yr pattern projection, with a low dark current;
+\item an $n_e=1$--20 analysis with the higher dark current of CCDarkSens's own \SCS\ dark-photon scans.
+\end{itemize}
+Figure~\ref{fig:cpp} shows both.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\linewidth]{cpp_limits}
+\caption{First CCDarkSens C++ projections for a DFT material (90\% CL, 1~kg\,yr, Asimov, profile likelihood). Both materials use our
+DFT packages with the large-$q$ tail and the same detector response. Top: pattern analysis with low dark current. Bottom: $n_e=1$--20 with
+$10^{-3}$~e$^-$/pixel/day. Script \code{src/analysis/fig\_cpp\_limits.py}.}\label{fig:cpp}
+\end{figure}
+
+\textbf{Reading.}
+\begin{itemize}
+\item \textbf{Below about 3~MeV}, \SCS\ is better in both analyses: 7--70$\times$ at 1--2~MeV in the pattern analysis, 57--170$\times$ in the
+  $n_e$ analysis.
+\item \textbf{Above 5~MeV the ranking depends on the analysis.}
+  \begin{itemize}
+  \item With low dark current and a few-electron region of interest, Si is 1.4--3.6$\times$ better per kg.
+  \item With dark current filling the 1--2 electron bins, \SCS\ is 3.5--6$\times$ better. Its smaller pair energy (1.9 vs 3.8~eV) and its
+    Cd 4d electrons give 5--20 electrons per event, where the background is low.
+  \end{itemize}
+\item \textbf{Takeaway:} a target's merit is not one number, and the integration lets the same DFT input be judged under any CCDarkSens
+  analysis.
+\end{itemize}
+
+\paragraph{G4: large-$q$ tail.} DFT tables stop at $|q|\approx5$~\AA$^{-1}$. In QCDark2's all-$q$ tables, momenta above that carry
+34--94\% of the heavy-mediator rate above 30~MeV (Si 34--48\%, Ge and GaAs 78--94\%). That region is the low-energy wing of the Compton
+profile, from tightly bound electrons. We add it with the impulse approximation (\code{src/dmtargets/large\_q.py}):
+\begin{itemize}
+\item all-electron atomic orbitals (PySCF, scalar-relativistic X2C, ANO-RCC basis);
+\item semicore levels placed at their measured energies below the valence-band maximum. Free-atom Hartree--Fock binds the Ge and Ga 3d
+  shells 10--12~eV too deeply, which pushes them out of the 0--50~eV window.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Large-$q$ tail, validated on QCDark2: rates with QCDark2's table cut at 5~\AA$^{-1}$ (with and without our tail), over the full
+table to 47~\AA$^{-1}$. Script \code{src/analysis/large\_q\_validation.py}.}\label{tab:lq}
+\begin{tabular}{lccc}\toprule
+Heavy mediator, $m_\chi=30$~MeV--1~GeV & Si & Ge & GaAs\\\midrule
+cut at 5~\AA$^{-1}$ & 0.52--0.66 & 0.07--0.22 & 0.06--0.16\\
++ tail, Hartree--Fock levels & 1.15--1.19 & 0.43--0.53 & 0.47--0.50\\
++ tail, measured semicore levels (default) & \textbf{1.15--1.19} & \textbf{1.02--1.05} & \textbf{1.05}\\
+light mediator, all masses (default) & 1.01 & 1.00--1.01 & 1.01--1.03\\\bottomrule
+\end{tabular}
+\end{table}
+Applied to our chain packages, against QCDark2's full tables:
+\begin{itemize}
+\item Si heavy mediator at $\ge100$~MeV goes from 0.56--0.60 to 1.22;
+\item Ge heavy mediator goes from 0.08--0.10 to 1.27--1.33.
+\end{itemize}
+For \SCS, the heavy-mediator rate at $\ge30$~MeV rises $6.7$--$11.6\times$, carried by the 20 Cd 4d electrons per cell at about
+10~eV. Moving the semicore levels by $\pm1.5$~eV changes this by $\pm12$--14\%. Light-mediator rates change by $\le9\%$. The cards now
+point to the tail-extended packages.
+
+\paragraph{Charge yield and the gap convention.} The chain's Si yield table gave 3.42~eV per electron, against 3.74~eV in the
+calibration. The cause is the convention: the threshold is fitted as a multiple of the gap, with CCDarkSens's 1.2~eV, while the chain
+uses 1.11~eV. Refitting at 1.11~eV restores 3.71~eV. Transferred pair energies then move by about 9\%: \SCS\ 1.95--2.13~eV, Ge 2.06--2.23
+(measured 2.96), GaAs 4.6--5.0 (4.2). This is smaller than the model's transfer error on Ge, which remains the main yield uncertainty
+(\code{data/benchmarks/yield\_gap\_convention.json}).
+
+\paragraph{Si and Ge through the full chain.} Both pass checks C1--C4. With the tail, their rates agree with QCDark2 to within 1.06--1.33
+(heavy) and 0.90--1.16 (light) over 1~MeV--1~GeV.
+
 \subsection{Next trials}
 \begin{enumerate}
-\item \textbf{Full C++ scans} for \SCS\ with the resolved scan config: Asimov projection with dark current and pattern response, compared
-  with the background-free reach above. This needs a CCDarkSens build with ROOT (not available in our current container) or a run by
-  the CCDarkSens team.
-\item \textbf{Large-$q$ tail} (plan item G4). The 100~eV-cutoff run (trial S3) confirms the low-mass and light-mediator results to
-  $\le4\%$. Heavy-mediator rates above 10~MeV rose by 24--37\% and are still limited by the $q$ range (5~\AA$^{-1}$, against 47 in
-  QCDark2's tables); they need the large-$q$ tail.
-\item \textbf{Second independent \SCS\ response} with QCDark2 (G1b), the same code-to-code check as Si.
-\item \textbf{Ge and GaAs through the full chain} (queued), giving L3 checks on two more semiconductors with measured gaps and pair
-  energies.
+\item \textbf{Second independent \SCS\ response} with QCDark2 (G1b): checks the DFT part and the semicore tail together.
+\item \textbf{Semicore levels from the solid:} take the Cd 4d and Sr 4p positions from our own DFT density of states instead of literature
+  values.
+\item \textbf{Measured pair energy} for \SCS\ (or a first-principles impact-ionization rate), the largest remaining yield uncertainty.
 \item \textbf{Checker in routine use:} run on every card before scans, with the results stored next to the rate tables.
 \end{enumerate}
 

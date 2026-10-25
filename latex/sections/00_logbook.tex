@@ -2,6 +2,29 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-25 -- Open items: C++ CCDarkSens scans, large-$q$ tail, yield gap convention}
+\begin{itemize}[nosep]
+\item \textbf{C++ scans:} CCDarkSens built with ROOT from conda-forge (scratch copy, forced standard includes). First
+  \texttt{ccdarksens\_scan\_generic} projections for Si and SrCd$_2$Sb$_2$ from our DFT packages
+  (\texttt{integrations/ccdarksens/run\_cpp\_trial.py}, \texttt{latex/figures/cpp\_limits.pdf}).
+  \begin{itemize}[nosep]
+  \item Pattern analysis, low dark current: SrCd$_2$Sb$_2$ is 7--70$\times$ better at 1--2~MeV; Si is 1.4--3.6$\times$ better above 5~MeV.
+  \item $n_e=1$--20 analysis, dark current $10^{-3}$~e$^-$/pix/day: SrCd$_2$Sb$_2$ is 3.5--6$\times$ better above 5~MeV, 57--170$\times$
+    at 1--2~MeV.
+  \end{itemize}
+\item \textbf{Large-$q$ tail (G4):} \texttt{src/dmtargets/large\_q.py}, impulse approximation with PySCF X2C atomic orbitals and
+  measured semicore levels. Validated on QCDark2's all-$q$ tables, heavy mediator $\ge30$~MeV:
+  \begin{itemize}[nosep]
+  \item Ge 1.02--1.05, GaAs 1.05, Si 1.15--1.19 (cut at 5~\AA$^{-1}$: 0.06--0.66);
+  \item light mediator within 3\%.
+  \end{itemize}
+  SrCd$_2$Sb$_2$ heavy-mediator rates at $\ge30$~MeV rise $6.7$--$11.6\times$ (Cd 4d); semicore levels $\pm1.5$~eV give $\pm12$--14\%.
+\item \textbf{Yield:} the threshold/gap calibration depends on the Si gap convention (1.2 vs 1.11~eV). Refit at 1.11~eV gives 3.71~eV;
+  transferred pair energies shift by about 9\% (SrCd$_2$Sb$_2$ 1.95--2.13~eV).
+\item \textbf{Si and Ge through the full chain:} checks C1--C4 pass. With the tail they agree with QCDark2 to within 1.06--1.33 (heavy)
+  and 0.90--1.16 (light).
+\end{itemize}
+
 \subsection*{2026-10-24 (evening) -- CCDarkSens integration plan for broad audiences; material cards; first trials}
 \begin{itemize}[nosep]
 \item Standalone report \texttt{latex/ccdarksens\_integration\_plan.tex} (8 pages). It covers the flow diagrams, how CCDarkSens is configured, every place

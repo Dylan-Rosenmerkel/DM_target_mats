@@ -4,6 +4,20 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-25: OPEN ITEMS DONE (C++ scans, large-q tail G4, yield gap convention)
+- C++ CCDarkSens: ROOT via micromamba env ~/opt/mamba/root/envs/ccd (root, nlohmann_json, cmake, cxx-compiler). Build copy
+  ~/work/ccd_build/src (patched, elf package), built with CMAKE_CXX_FLAGS forced standard includes (cmath, vector, ...; GCC vs macOS);
+  binaries in ~/work/ccd_build/src/build. Driver integrations/ccdarksens/run_cpp_trial.py [tag] [mediators] [scan template];
+  results data/benchmarks/integration/cpp_scan_*.json; figure src/analysis/fig_cpp_limits.py -> latex/figures/cpp_limits.pdf.
+  Pattern (low DC): SrCd2Sb2 7-70x better at 1-2 MeV, Si 1.4-3.6x better >5 MeV. ne 1-20 + DC 1e-3/pix/day: SrCd2Sb2 3.5-6x better >5 MeV.
+- Large-q tail: src/dmtargets/large_q.py (IA, PySCF X2C ANO-RCC atomic orbitals cached in ~/.cache/dmtargets_atoms, measured semicore
+  levels SEMICORE_EB). Validation src/analysis/large_q_validation.py (QCDark2: Ge 1.02-1.05, GaAs 1.05, Si 1.15-1.19 heavy >=30 MeV).
+  Applied: src/analysis/large_q_apply.py -> *_lq.mrp.h5 (Si, Ge, SrCd2Sb2 ecut100); cards point to _lq packages. SrCd2Sb2 heavy x6.7-11.6.
+- Yield: src/analysis/yield_gap_convention.py: Eth/Eg calibrated at Eg 1.2 (p100K); refit at 1.11 gives r=1.0 (grid edge), Eth 2.9 eV.
+  Transferred eps +-9%. Chain default unchanged (calibration at 1.2), documented.
+- Report latex/ccdarksens_integration_plan.pdf now 10 pp with "Second round" section. keybox now tcolorbox (old one had TeX errors).
+- ZPR restarted again 17:34 UTC 10-25 (container restarts kill it; needs an active session or a keep-alive monitor).
+
 ### 2026-10-24 (night): CCDarkSens INTEGRATION PLAN report (broad audience) + material cards + first trials
 - Report: latex/ccdarksens_integration_plan.tex/.pdf (standalone, 8 pp): flow diagrams, CCDarkSens config architecture, table of every
   remaining Si hard-coding (file:line), what changes / what does not, roadmap P0-P4, validation ladder + trials table (I1-I4, R1-R2,

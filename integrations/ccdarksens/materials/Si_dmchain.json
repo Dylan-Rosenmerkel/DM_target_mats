@@ -13,8 +13,8 @@
  },
  "response": {
   "format": "dmtargets-material-response",
-  "elf_h5": "../../../data/dmchain/Si/darkelf_recipe/Si_darkelf_recipe.mrp.h5",
-  "source": "dmchain /home/user/DM_target_mats/specs/Si.yaml"
+  "elf_h5": "../../../data/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5",
+  "source": "dmchain specs/Si.yaml (GPAW TB09, scissor 1.11 eV, eta -> 0); above 4.98 1/A: impulse-approximation tail to 50 1/A"
  },
  "ionization": {
   "default": "p100K",
