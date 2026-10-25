@@ -4,6 +4,14 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-25 (night): ZPR crash fixed, queue restarted
+- ZPR pristine supercell DONE (SrSn2As2 Gamma gap 42.8 meV, inverted; zpr_SrSn2As2.json). Crash at 21:56 UTC: phonopy compact force
+  constants (5,40,3,3) from phonopy_fc_k3.yaml rejected by the supercell Phonopy -> fixed in dftkit.zpr.zg_displacements (expand to
+  full). ZPR restarted 23:09 UTC (displaced supercells next).
+- Queue 3 had stalled: its ZPR check (pgrep -f zpr_run.py) matched a stale tool shell whose command text contained the name. Killed
+  it, relaunched the queue with anchored patterns (23:10 UTC). Lesson: pgrep patterns must not match the launching shell's text.
+- Research report on lattice relaxation: docs/research/lattice_relaxation_methods.md (plan items R1-R4).
+
 ### 2026-10-25 (evening): QUEUE 3 + AUTORELAX
 - New src/dftkit/autorelax.py (dmchain relax mode 'auto'): PAW auto-generation, spglib symmetry, ecut/k convergence ladder, PBEsol +
   r2SCAN (z + cell, basis rebuilt until dV<0.1%), restartable (JSON per step, BFGS traj), rattle test, report vs reference

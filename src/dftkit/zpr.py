@@ -46,7 +46,11 @@ def zg_displacements(ph, T=0.0, seed_sign=1):
     from ase import Atoms
     sc = ph.supercell
     ph_sc = Phonopy(sc, supercell_matrix=np.eye(3, dtype=int), primitive_matrix='P')
-    ph_sc.force_constants = ph.force_constants
+    fc = ph.force_constants
+    if fc.shape[0] != fc.shape[1]:                     # compact (n_prim, n_sc, 3, 3), e.g. reloaded from phonopy yaml: expand to full
+        from phonopy.harmonic.force_constants import compact_fc_to_full_fc
+        fc = compact_fc_to_full_fc(ph.primitive, fc)
+    ph_sc.force_constants = fc
     ph_sc.run_qpoints([[0, 0, 0]], with_eigenvectors=True)
     d = ph_sc.get_qpoints_dict()
     freqs = d['frequencies'][0]                        # THz
