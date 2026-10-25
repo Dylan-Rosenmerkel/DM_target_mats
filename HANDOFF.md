@@ -21,7 +21,7 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 - dmchain Ge (specs/Ge.yaml, semicore) DONE 16:46 UTC; checker C1-C4 all pass. Rates vs DarkELF Ge table (same backend, gap 0.67):
   1 MeV heavy/light 1.49/1.32, 3 MeV 1.12/1.14, 10 MeV 1.01/1.08, >=100 MeV heavy 0.84-0.86 (q-limited, G4), light 1.06
   (data/benchmarks/ge_chain_vs_darkelf.json). Same pattern as Si. Ge cascade eps 2.08 eV vs 2.96 measured (known transfer issue).
-- RUNNING: ZPR resume (started 16:46 UTC, ~/work/run_zpr.sh); run_next queue finished.
+- RUNNING: ZPR resume (~/work/run_zpr.sh; container restart killed it at ~16:50 UTC 10-24, restarted 01:40 UTC 10-25, pristine supercell SCF); run_next queue finished.
 - C++ CCDarkSens scans not run: no ROOT in this container (next trial I5).
 
 ### 2026-10-24 (evening): QCDark2 installed + cross-check; yield transfer test
