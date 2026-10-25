@@ -58,7 +58,7 @@ def fit(names, D, r_grid, q_grid):
 
 if __name__ == '__main__':
     D = {m: dos(m, v[0], v[1]) for m, v in MATS.items()}
-    rg, qg = np.geomspace(0.5, 20, 12), np.arange(1.6, 3.41, 0.2)
+    rg, qg = np.geomspace(0.5, 100, 14), np.arange(1.0, 3.41, 0.2)   # first grid (0.5-20, 1.6-3.4) hit its edges
     r, q, rms = fit(list(MATS), D, rg, qg)
     out = dict(global_fit=dict(r=r, Eth_over_Eg=q, rms_log=rms,
                                per_material={m: dict(zip(('eps', 'fano'), map(float, eps(D[m], MATS[m][3], MATS[m][4], r, q))), measured=MATS[m][2]) for m in MATS}),
