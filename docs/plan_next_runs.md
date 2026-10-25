@@ -49,3 +49,11 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 | Q3 | autorelax validation: Si, GaAs, SrSn2As2 (measured z), SrCd2Sb2 (specs/autorelax) | 4 | after ZPR |
 | Q4 | G1b QCDark2 timing probe for SrCd2Sb2 (specs/qcdark2/SrCd2Sb2_probe.in) | 4 | after Q3 |
 DFT code improvements and their status: docs/dft_improvements.md.
+
+## Lattice-relaxation upgrades (from docs/research/lattice_relaxation_methods.md, 2026-10-25)
+| ID | Item | Status |
+|---|---|---|
+| R1 | r2SCAN-trained MLIP pre-relax (PET-MAD-1.6; cross-check MACE-MATPES-r2SCAN-0, SevenNet r2SCAN) + MLIP-Hessian-seeded GPAW BFGS in autorelax; first measure MLIP lattice accuracy on Si/Ge/GaAs | proposed |
+| R2 | Zero-point + thermal lattice expansion (QHA with MLIP phonons, phonopy) before comparing with room-temperature XRD | proposed |
+| R3 | Structural uncertainty -> gap error bar (functional + MLIP-ensemble spread, finite-difference gap gradients) | proposed |
+| R4 | r2SCAN-D4 via dftd4 + ASE SumCalculator (stress included) as an autorelax functional | proposed |
