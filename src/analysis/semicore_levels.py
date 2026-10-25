@@ -1,5 +1,5 @@
 """Semicore levels from our own DFT (plan item G4b): positions of the Ge/Ga/As 3d, Cd 4d and Sr 4p bands below the VBM in PBE (from the
-chain's ionization DOS) and TB09 (this script), calibrated on Ge and GaAs (measured: Ge 3d 29.2, Ga 3d 18.8, As 3d 40.7 eV) to give
+chain's ionization DOS) and TB09 (this script), calibrated on Ge and GaAs (measured: Ge 3d 29.2, Ga 3d 18.8, As 3d 40.7 eV) and CdTe for 4d shells (Cd 4d 10.1, Te 4d 40.0 eV) to give
 SrCd2Sb2 values for the large-q tail (dmtargets.large_q SEMICORE_EB: Cd 4d 10.0, Sr 4p 18.5 eV assumed so far).
 TB09 with LDA setups that hold the semicore shells in valence (~/opt/gpaw-setups-lda-sc for Ge/Ga/As).
 Usage: python semicore_levels.py [material ...]   Output: data/benchmarks/semicore_levels.json (merged per material)
@@ -17,12 +17,15 @@ def structures():
     from ase.build import bulk
     from structure import relaxed
     return {'Ge': (bulk('Ge', 'diamond', a=5.658), (8, 8, 8)), 'GaAs': (bulk('GaAs', 'zincblende', a=5.653), (8, 8, 8)),
-            'SrCd2Sb2': (relaxed('r2scan'), (6, 6, 4))}
+            'SrCd2Sb2': (relaxed('r2scan'), (6, 6, 4)), 'CdTe': (bulk('CdTe', 'zincblende', a=6.481), (8, 8, 8))}
 
 
 def pbe_peaks(mat):
-    ws = {'Ge': 'Ge/darkelf_recipe_k8', 'GaAs': 'GaAs/yield_check', 'SrCd2Sb2': 'SrCd2Sb2/tb09_k664_r2z'}[mat]
-    d = np.load(os.path.expanduser(f'~/work/dmchain/{ws}/dos_target.npz'))
+    ws = {'Ge': 'Ge/darkelf_recipe_k8', 'GaAs': 'GaAs/yield_check', 'SrCd2Sb2': 'SrCd2Sb2/tb09_k664_r2z'}.get(mat)
+    f = os.path.expanduser(f'~/work/dmchain/{ws}/dos_target.npz') if ws else os.path.expanduser(f'~/work/yield_univ/{mat}_dos.npz')
+    if not os.path.exists(f):
+        return None
+    d = np.load(f)
     return peaks(d['Ev'], d['gv'])
 
 

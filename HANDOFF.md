@@ -11,7 +11,9 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 - Queue 3: scripts/queue/run_queue3.sh (relaunch after restarts: `cd ~/DM... && nohup bash scripts/queue/run_queue3.sh &`), log
   ~/work/queue3.log. Q1 semicore TB09 DOS (src/analysis/semicore_levels.py), Q2 yield universality (src/analysis/yield_universality.py),
   Q3 autorelax specs/autorelax/{Si,GaAs,SrSn2As2,SrCd2Sb2}.yaml (after ZPR), Q4 QCDark2 probe specs/qcdark2/SrCd2Sb2_probe.in.
-- Semicore so far: TB09 Ge 3d 25.3 (expt 29.2), Ga 3d 15.1 (18.8), As 3d 35.9 (40.7): offset 4.1+-0.6 eV; PBE similar.
+- Semicore (Q1 DONE): TB09 underbinds 3d by 3.7-4.8 eV (Ge, Ga, As), Cd 4d by 1.4-1.9 (CdTe), Te 4d by 3.2. SrCd2Sb2 calibrated: Cd 4d
+  11.0+-0.5, Sb 4d 32.2, Sr 4p 19.8+-1.5 eV (data/benchmarks/semicore_levels.json); package *_lqcal.mrp.h5 (heavy -7-9% vs literature levels),
+  now in the SrCd2Sb2 card.
 
 ### 2026-10-25: OPEN ITEMS DONE (C++ scans, large-q tail G4, yield gap convention)
 - C++ CCDarkSens: ROOT via micromamba env ~/opt/mamba/root/envs/ccd (root, nlohmann_json, cmake, cxx-compiler). Build copy

@@ -44,7 +44,7 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 ## Queue 3 (2026-10-25; scripts/queue/run_queue3.sh, log ~/work/queue3.log; resumable)
 | Q | Item | Cores | Status |
 |---|---|---|---|
-| Q1 | G4b semicore levels from TB09 DOS (Ge, GaAs, SrCd2Sb2) | 1 | running |
+| Q1 | G4b semicore levels from TB09 DOS (Ge, GaAs, CdTe, SrCd2Sb2) | 1 | done: SrCd2Sb2 Cd 4d 11.0+-0.5, Sb 4d 32.2, Sr 4p 19.8+-1.5 eV; heavy rates -7-9%, card updated |
 | Q2 | Y3 charge-yield transferability (joint fit + leave-one-out) | 1 | running |
 | Q3 | autorelax validation: Si, GaAs, SrSn2As2 (measured z), SrCd2Sb2 (specs/autorelax) | 4 | after ZPR |
 | Q4 | G1b QCDark2 timing probe for SrCd2Sb2 (specs/qcdark2/SrCd2Sb2_probe.in) | 4 | after Q3 |
