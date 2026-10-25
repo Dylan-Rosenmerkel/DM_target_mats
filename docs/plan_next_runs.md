@@ -38,5 +38,14 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 | I6 | Extend the Si source table (or use the cascade model) so rescaled P(n_e|E) does not saturate above 50*eps/3.8 eV | todo |
 | I7 | Run check_material.py on every card before scans; store the JSON report next to the rate tables | todo |
 | P3 | With the CCDarkSens team: adopt elf + patch 0001, expose qcdark2 `screening`, drop silent Si defaults | proposal |
-| G4b | Semicore levels from our own DFT DOS (Cd 4d, Sr 4p) instead of literature values | todo |
-| Y3 | Measured or first-principles pair energy for SrCd2Sb2 (largest yield uncertainty) | todo |
+| G4b | Semicore levels from our own DFT DOS (Cd 4d, Sr 4p) instead of literature values | queued (Q1): TB09/PBE underbind 3d by ~4 eV on Ge/Ga/As -> TB09 + 4.1+-0.6 eV |
+| Y3 | Pair-energy uncertainty for SrCd2Sb2: joint fit on Si, Ge, GaAs, diamond, CdTe + leave-one-out (measurement still wanted) | queued (Q2) |
+
+## Queue 3 (2026-10-25; scripts/queue/run_queue3.sh, log ~/work/queue3.log; resumable)
+| Q | Item | Cores | Status |
+|---|---|---|---|
+| Q1 | G4b semicore levels from TB09 DOS (Ge, GaAs, SrCd2Sb2) | 1 | running |
+| Q2 | Y3 charge-yield transferability (joint fit + leave-one-out) | 1 | running |
+| Q3 | autorelax validation: Si, GaAs, SrSn2As2 (measured z), SrCd2Sb2 (specs/autorelax) | 4 | after ZPR |
+| Q4 | G1b QCDark2 timing probe for SrCd2Sb2 (specs/qcdark2/SrCd2Sb2_probe.in) | 4 | after Q3 |
+DFT code improvements and their status: docs/dft_improvements.md.

@@ -1,0 +1,10 @@
+# autorelax validation: start 1.7% off; measured a = 5.653 A (300 K).
+name: GaAs_autorelax
+structure:
+  bulk: {name: GaAs, crystalstructure: zincblende, a: 5.75}
+relax:
+  enabled: true
+  mode: auto
+  reference_cellpar: [3.9973, 3.9973, 3.9973, 60, 60, 60]
+  auto: {functionals: [pbe, pbesol, r2scan], mode: cell, rattle: {enabled: true}}
+run: {tag: v1, cores: 4}

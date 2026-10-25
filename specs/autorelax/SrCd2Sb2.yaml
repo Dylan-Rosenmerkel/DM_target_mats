@@ -1,0 +1,12 @@
+# autorelax on the new target: quoted lattice (a = 4.704, c = 7.822 A) with the initial z; compare with the manual relaxations of
+# T7 (dft/SrCd2Sb2/relaxed_z_{r2scan,pbesol}.json) and with the quoted lattice (cell relaxation as check).
+name: SrCd2Sb2_autorelax
+structure:
+  builder: 'structure:build'
+  sys_path: [dft/SrCd2Sb2]
+  kwargs: {zcd: 0.633, zsb: 0.246}
+relax:
+  enabled: true
+  mode: auto
+  auto: {functionals: [pbesol, r2scan], mode: both, rattle: {enabled: true}}
+run: {tag: v1, cores: 4}

@@ -16,7 +16,10 @@ DEFAULTS = {
     'run': {'workdir': '~/work/dmchain', 'tag': 'default', 'cores': 4, 'repo_copy': True, 'setup_path': None},
     'structure': {},                                   # builder: 'module.path:function' (repo-relative import) | cif: path | bulk: {...}
     # optional relaxation of the input structure (mode z: internal coordinates at fixed cell; cell: cell + internal), symmetry kept
-    'relax': {'enabled': False, 'xc': 'r2scan', 'mode': 'z', 'fmax': 0.005, 'kpts': [8, 8, 8], 'ecut': 600, 'smearing': 0.05},
+    # relax.mode: 'z' | 'cell' (single functional xc, fixed ecut/kpts) or 'auto' (dftkit.autorelax; options in relax.auto, e.g.
+    # {functionals: [pbesol, r2scan], mode: both, rattle: {enabled: true}}; reference_cellpar: measured [a, b, c, alpha, beta, gamma])
+    'relax': {'enabled': False, 'xc': 'r2scan', 'mode': 'z', 'fmax': 0.005, 'kpts': [8, 8, 8], 'ecut': 600, 'smearing': 0.05,
+              'auto': None, 'reference_cellpar': None, 'reference_structure': None},
     # optional multi-method validation: SOC band gaps per functional vs experiment (pbe, r2scan: high-symmetry points + cubes;
     # tb09, hse06: SCF grid; hse06 corrected for off-grid edges with the r2scan/pbe dispersion when available)
     'validate': {'enabled': False, 'functionals': ['pbe', 'r2scan', 'tb09'], 'kpts': [8, 8, 8], 'ecut': 600, 'hse_kpts': [4, 4, 4],

@@ -48,9 +48,18 @@ def atoms_from_ws(ws, relaxed=True):
 
 
 # ------------------------------------------------------------------ relax (optional; MPI)
+def _ref_positions(rx):
+    """Measured internal coordinates for the autorelax comparison: relax.reference_structure = a structure spec (same forms as
+    spec.structure) whose scaled positions are compared atom by atom; None if not given."""
+    if not rx.get('reference_structure'):
+        return None
+    return S.build_structure({'structure': rx['reference_structure']}).get_scaled_positions().tolist()
+
+
 def run_relax(spec, ws):
     """Relax the input structure with spec.relax.xc: mode 'z' (internal coordinates, cell fixed) or 'cell' (cell + internal; stress,
-    FrechetCellFilter). Symmetry is kept (FixSymmetry). Writes structure_relaxed.json (used by all later stages) and relax.json.
+    FrechetCellFilter), or mode 'auto' (dftkit.autorelax: cutoff/k convergence, several functionals, z and cell, restartable, symmetry
+    and optional rattle checks; options in spec.relax.auto, reference lattice in spec.relax.reference_cellpar). Symmetry is kept (FixSymmetry). Writes structure_relaxed.json (used by all later stages) and relax.json.
     Functional choice: r2SCAN / PBEsol reproduce the measured SrSn2As2 internal coordinates to ~1 sigma, PBE is 2x off (T7)."""
     sys.path.insert(0, os.path.join(S.REPO, 'src'))
     from ase.constraints import FixSymmetry
@@ -63,6 +72,19 @@ def run_relax(spec, ws):
     rx = spec['relax']
     at = atoms_from_ws(ws, relaxed=False)
     at0 = at.copy()
+    if rx['mode'] == 'auto':                                   # dftkit.autorelax: convergence ladder, multi-functional, restartable
+        from dftkit.autorelax import autorelax
+        rep, at = autorelax(at, os.path.join(ws, 'autorelax'), dict(rx.get('auto') or {}, reference=rx.get('reference_cellpar'),
+                                                                     reference_positions=_ref_positions(rx)))
+        vol, mass_eV, rho, formula, nat = cell_props(at)
+        if world.rank == 0:
+            json.dump(dict(symbols=at.get_chemical_symbols(), cell=np.asarray(at.cell).tolist(), scaled_positions=at.get_scaled_positions().tolist(),
+                           pbc=[bool(v) for v in at.pbc], volume_A3=vol, mass_eV=mass_eV, density_g_cm3=rho, formula=formula, n_atoms=nat,
+                           source=json.dumps({'relaxed_from': spec['structure'], 'autorelax_chosen': rep['chosen']})),
+                      open(os.path.join(ws, 'structure_relaxed.json'), 'w'), indent=1)
+            json.dump({k: v for k, v in rep.items() if k != 'config'}, open(os.path.join(ws, 'relax.json'), 'w'), indent=1, default=float)
+        return {'structure_relaxed': 'structure_relaxed.json', 'relax': 'relax.json', 'chosen': rep['chosen'],
+                'symmetry_kept': rep['symmetry_kept']}
     ecut = max(rx['ecut'], 800) if rx['mode'] == 'cell' else rx['ecut']
     at.calc = GPAW(mode=PW(ecut), xc=XC.get(rx['xc'], rx['xc']), kpts={'size': tuple(rx['kpts']), 'gamma': True},
                    occupations=FermiDirac(rx['smearing']), txt=os.path.join(ws, 'relax.txt'))
