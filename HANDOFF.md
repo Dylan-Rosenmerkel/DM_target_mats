@@ -11,6 +11,9 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 - Queue 3: scripts/queue/run_queue3.sh (relaunch after restarts: `cd ~/DM... && nohup bash scripts/queue/run_queue3.sh &`), log
   ~/work/queue3.log. Q1 semicore TB09 DOS (src/analysis/semicore_levels.py), Q2 yield universality (src/analysis/yield_universality.py),
   Q3 autorelax specs/autorelax/{Si,GaAs,SrSn2As2,SrCd2Sb2}.yaml (after ZPR), Q4 QCDark2 probe specs/qcdark2/SrCd2Sb2_probe.in.
+- Yield (Q2 DONE, data/benchmarks/yield_universality.json): joint fit Si/Ge/GaAs/diamond/CdTe r=19.6, Eth/Eg=1.6 (interior of
+  wider grid), rms 12%; leave-one-out rms 19% (Ge -25%, CdTe -25%, diamond +23%, Si +10%, GaAs +5%). One (r, Eth/Eg) cannot fit
+  Ge and diamond together -> missing physics. SrCd2Sb2 eps 1.96 eV, LOO band 1.77-1.96 -> quote 1.96+-0.37 eV (Klein 2.55).
 - Semicore (Q1 DONE): TB09 underbinds 3d by 3.7-4.8 eV (Ge, Ga, As), Cd 4d by 1.4-1.9 (CdTe), Te 4d by 3.2. SrCd2Sb2 calibrated: Cd 4d
   11.0+-0.5, Sb 4d 32.2, Sr 4p 19.8+-1.5 eV (data/benchmarks/semicore_levels.json); package *_lqcal.mrp.h5 (heavy -7-9% vs literature levels),
   now in the SrCd2Sb2 card.
