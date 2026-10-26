@@ -1,0 +1,9 @@
+10-25_18:24 queue3 start
+10-25_18:24 Q2 yield universality start (manual)
+10-25_23:10 queue3 start
+10-26_07:15 ZPR finished or not running
+10-26_07:15 Q3 autorelax Si start
+10-26_07:17 Q3 autorelax Si end 0
+10-26_07:17 Q3 autorelax GaAs start
+10-26_07:17 Q3 autorelax GaAs end 1
+10-26_07:17 Q3 autorelax SrSn2As2 start

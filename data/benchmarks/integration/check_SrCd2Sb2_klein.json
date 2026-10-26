@@ -1,0 +1,54 @@
+{
+ "card": "materials/SrCd2Sb2.json",
+ "variant": "klein_scaled_si",
+ "checks": [
+  {
+   "check": "C1 material name",
+   "ok": true,
+   "detail": "package 'SrCd2Sb2', card 'SrCd2Sb2'",
+   "level": "FAIL"
+  },
+  {
+   "check": "C1 band gap",
+   "ok": true,
+   "detail": "package 0.630 eV, card 0.630 eV",
+   "level": "FAIL"
+  },
+  {
+   "check": "C1 density",
+   "ok": true,
+   "detail": "package 6.1591, card 6.1591 g/cm3",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 zero below gap",
+   "ok": true,
+   "detail": "max sum P below gap = 0.00e+00",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 normalised above gap",
+   "ok": true,
+   "detail": "sum P in [1.0000, 1.0000]",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 pair energy",
+   "ok": true,
+   "detail": "table slope 2.500 eV (10.0-30.0 eV), card 2.552 eV",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 no saturation",
+   "ok": false,
+   "detail": "<n_e> stops growing above 33.2 eV (table ends at 50 eV): deposits above it get too few electrons",
+   "level": "WARN"
+  },
+  {
+   "check": "C3 rate tables",
+   "ok": true,
+   "detail": "60 files, 0 inconsistent",
+   "level": "FAIL"
+  }
+ ]
+}

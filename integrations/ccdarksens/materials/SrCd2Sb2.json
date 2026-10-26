@@ -1,0 +1,40 @@
+{
+  "schema": "ccdarksens-material-card",
+  "version": 1,
+  "_comment": "Every material-dependent number CCDarkSens needs, in one place, each with its source. resolve_config.py copies these into generate/scan configs; check_material.py verifies them against the files they point to. Paths are relative to this file.",
+  "material": "SrCd2Sb2",
+  "formula": "SrCd2Sb2",
+  "density_g_cm3": {
+    "value": 6.1591,
+    "source": "DFT cell (quoted experimental lattice, r2SCAN internal coordinates), from the response package"
+  },
+  "band_gap_eV": {
+    "value": 0.63,
+    "source": "measured (JHU); DFT (TB09) bands scissored to it"
+  },
+  "response": {
+    "format": "dmtargets-material-response",
+    "elf_h5": "../../../data/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/SrCd2Sb2_tb09_k664_r2z_ecut100_lqcal.mrp.h5",
+    "source": "dmchain specs/SrCd2Sb2_ecut100.yaml: GPAW TB09 RPA+LFE, 6x6x4 k, 70 bands, 100 eV response cutoff, eta -> 0; above 4.98 1/A: impulse-approximation tail (dmtargets.large_q, semicore levels from TB09 calibrated on CdTe/Ge/GaAs: Cd 4d 11.0, Sb 4d 32.2, Sr 4p 19.8 eV) to 50 1/A"
+  },
+  "ionization": {
+    "default": "cascade_mc",
+    "variants": {
+      "cascade_mc": {
+        "table_csv": "../../../data/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/ionization_table_cascadeMC.csv",
+        "pair_energy_eV": 1.934,
+        "fano": 0.099,
+        "source": "impact-ionization cascade MC on the PBE DOS, Si-calibrated r = 3.15, E_th = 2.25 Eg, hw_ph = 22 meV (dmtargets.ionization)"
+      },
+      "klein_scaled_si": {
+        "table_csv": "../../../data/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/p100K_gap0.630_eh2.552.csv",
+        "pair_energy_eV": 2.552,
+        "source": "CCDarkSens Si p100K table remapped with utils/build_p100K_scaled.py, eps = 2.67 Eg + 0.87 eV"
+      }
+    }
+  },
+  "sensor": {
+    "readout": "Si Skipper-CCD",
+    "charge_transport": "CCDarkSens Si diffusion/pattern model (unchanged); valid while the readout device is a Si CCD"
+  }
+}

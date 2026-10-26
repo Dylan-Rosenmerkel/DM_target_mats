@@ -1,0 +1,39 @@
+{
+ "schema": "ccdarksens-material-card",
+ "version": 1,
+ "material": "Si",
+ "formula": "Si",
+ "density_g_cm3": {
+  "value": 2.33,
+  "source": "DFT cell of the response package"
+ },
+ "band_gap_eV": {
+  "value": 1.11,
+  "source": "response package (scissor target)"
+ },
+ "response": {
+  "format": "dmtargets-material-response",
+  "elf_h5": "../../../data/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5",
+  "source": "dmchain specs/Si.yaml (GPAW TB09, scissor 1.11 eV, eta -> 0); above 4.98 1/A: impulse-approximation tail to 50 1/A"
+ },
+ "ionization": {
+  "default": "p100K",
+  "variants": {
+   "p100K": {
+    "table_csv": "@ccdarksens/data/p100K_table.csv",
+    "pair_energy_eV": 3.8,
+    "source": "Ramanathan & Kurinsky 2020, 100 K (CCDarkSens default)"
+   },
+   "cascade_mc": {
+    "table_csv": "../../../data/dmchain/Si/darkelf_recipe/ccdarksens/ionization_table_cascadeMC.csv",
+    "pair_energy_eV": 3.4237,
+    "source": "cascade MC on the pbe DOS, r = 3.15, E_th = 2.498 eV (Eth/Eg calibrated at Eg 1.2: low by ~8%, see yield_gap_convention.json)"
+   }
+  }
+ },
+ "sensor": {
+  "readout": "Si Skipper-CCD",
+  "charge_transport": "CCDarkSens Si diffusion/pattern model"
+ },
+ "_comment": "Si from the dmchain DarkELF-recipe run (GPAW TB09, scissor 1.11 eV). Default yield = CCDarkSens's measured p100K table, so Si-vs-new-material comparisons differ only in the response. Paths relative to this file; '@ccdarksens/' = CCDarkSens checkout."
+}

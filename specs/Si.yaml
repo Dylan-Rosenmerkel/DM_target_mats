@@ -13,7 +13,8 @@ response:
   ecut: 500
   nbands: 70
   ecut_resp: 100
-  eta: 0.1
+  eta: 0.05
+  broadening: extrapolate
   omegamax: 60.0
   gap_target_eV: 1.11        # scissor to the DarkELF T=0 gap
 run:
@@ -23,3 +24,4 @@ ccdarksens:
   mediators: [heavy, light]
   masses_MeV: {logspace: [0.5, 1000.0, 30]}
   ccdarksens_dir: /home/user/ccdarksens_wt
+ionization: {enabled: true, xc_dos: pbe, kpts: [16, 16, 16], hw_ph_eV: 0.063}   # self-consistency check of the calibration (eps 3.8)

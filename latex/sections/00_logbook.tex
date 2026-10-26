@@ -2,6 +2,88 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-26 -- Zero-point renormalisation of the SrSn$_2$As$_2$ gap: $-10.7\pm1.0$~meV}
+\begin{itemize}[nosep]
+\item Special-displacement (Zacharias--Giustino) method:
+  \begin{itemize}[nosep]
+  \item PBE force constants on a $2\times2\times2$ supercell (40 atoms) at the experimental structure;
+  \item r$^2$SCAN+SOC gap at supercell $\Gamma$;
+  \item two opposite-sign displacement configurations (mean-square displacement 0.0052~\AA$^2$).
+  \end{itemize}
+\item Gap at $\Gamma$: pristine 42.8~meV, displaced 32.6 and 31.6~meV, all with inverted (As-p) ordering.
+  ZPR$(\Gamma)=-10.7$~meV, spread between configurations 1.0~meV.
+\item Zero-point motion reduces the band inversion by about 11~meV, i.e. it moves the material towards the trivial side. Corrected
+  estimates:
+  \begin{itemize}[nosep]
+  \item r$^2$SCAN+SOC: inverted, about 28~meV;
+  \item HSE06+SOC: inverted 11~meV becomes about 0~meV, at the critical point;
+  \item TB09: trivial, about 24~meV.
+  \end{itemize}
+  This assumes the shift has the same sign as the inversion parameter on both sides. The material sits at the topological transition
+  within the uncertainty.
+\item Fixed on the way: compact phonopy force constants were not expanded for the supercell phonons (\texttt{dftkit.zpr}). Data:
+  \texttt{data/benchmarks/zpr\_SrSn2As2.json}.
+\end{itemize}
+
+\subsection*{2026-10-25 -- Open items: C++ CCDarkSens scans, large-$q$ tail, yield gap convention}
+\begin{itemize}[nosep]
+\item \textbf{C++ scans:} CCDarkSens built with ROOT from conda-forge (scratch copy, forced standard includes). First
+  \texttt{ccdarksens\_scan\_generic} projections for Si and SrCd$_2$Sb$_2$ from our DFT packages
+  (\texttt{integrations/ccdarksens/run\_cpp\_trial.py}, \texttt{latex/figures/cpp\_limits.pdf}).
+  \begin{itemize}[nosep]
+  \item Pattern analysis, low dark current: SrCd$_2$Sb$_2$ is 7--70$\times$ better at 1--2~MeV; Si is 1.4--3.6$\times$ better above 5~MeV.
+  \item $n_e=1$--20 analysis, dark current $10^{-3}$~e$^-$/pix/day: SrCd$_2$Sb$_2$ is 3.5--6$\times$ better above 5~MeV, 57--170$\times$
+    at 1--2~MeV.
+  \end{itemize}
+\item \textbf{Large-$q$ tail (G4):} \texttt{src/dmtargets/large\_q.py}, impulse approximation with PySCF X2C atomic orbitals and
+  measured semicore levels. Validated on QCDark2's all-$q$ tables, heavy mediator $\ge30$~MeV:
+  \begin{itemize}[nosep]
+  \item Ge 1.02--1.05, GaAs 1.05, Si 1.15--1.19 (cut at 5~\AA$^{-1}$: 0.06--0.66);
+  \item light mediator within 3\%.
+  \end{itemize}
+  SrCd$_2$Sb$_2$ heavy-mediator rates at $\ge30$~MeV rise $6.7$--$11.6\times$ (Cd 4d); semicore levels $\pm1.5$~eV give $\pm12$--14\%.
+\item \textbf{Yield:} the threshold/gap calibration depends on the Si gap convention (1.2 vs 1.11~eV). Refit at 1.11~eV gives 3.71~eV;
+  transferred pair energies shift by about 9\% (SrCd$_2$Sb$_2$ 1.95--2.13~eV).
+\item \textbf{Si and Ge through the full chain:} checks C1--C4 pass. With the tail they agree with QCDark2 to within 1.06--1.33 (heavy)
+  and 0.90--1.16 (light).
+\end{itemize}
+
+\subsection*{2026-10-24 (evening) -- CCDarkSens integration plan for broad audiences; material cards; first trials}
+\begin{itemize}[nosep]
+\item Standalone report \texttt{latex/ccdarksens\_integration\_plan.tex} (8 pages). It covers the flow diagrams, how CCDarkSens is configured, every place
+  Si is still assumed in code, what changes and what does not, the phased roadmap and the first validation trials.
+\item New in \texttt{integrations/ccdarksens/}:
+  \begin{itemize}[nosep]
+  \item material cards (\texttt{materials/*.json}), one source of truth per material;
+  \item \texttt{resolve\_config.py}: writes ordinary CCDarkSens configs from templates and refuses conflicting values;
+  \item \texttt{check\_material.py}: checks C1--C4;
+  \item \texttt{run\_integration\_trials.py}.
+  \end{itemize}
+  \texttt{dmchain} now writes the card and a consistent scan fragment.
+\item Trials:
+  \begin{itemize}[nosep]
+  \item 524/524 CCDarkSens configs unchanged by the resolver;
+  \item CCDarkSens's own generator with patch 0001 reproduces the \texttt{dmchain} SrCd$_2$Sb$_2$ rate CSVs to $4\times10^{-5}$;
+  \item round trip through QCDark2's format and rate code: 0.999--1.014 (light 1~MeV: 1.066);
+  \item SrCd$_2$Sb$_2$ response cutoff 100 vs 50~eV: $\le3$~MeV and light mediator within 4\%; heavy $\ge10$~MeV +24--37\% (still $q$-limited, G4).
+  \end{itemize}
+\item Found:
+  \begin{itemize}[nosep]
+  \item the old SrCd$_2$Sb$_2$ scan fragment's pair-energy label (2.55~eV) did not match its table (cascade model, 1.93~eV); fixed in \texttt{dmchain};
+  \item \texttt{build\_p100K\_scaled.py} saturates above $50\,\varepsilon/3.8$~eV (33~eV for SrCd$_2$Sb$_2$).
+  \end{itemize}
+\end{itemize}
+
+\subsection*{2026-10-24 -- DFT $\to$ CCDarkSens: hand-off file, \texttt{elf} backend, modular chain \texttt{dmchain} (T8)}
+\begin{itemize}[nosep]
+\item CCDarkSens (Skipper-CCD sensitivity framework) copied to branch \texttt{ccdarksens} (unmodified). Its C++ analysis needs only rate CSVs
+  and a $P(n_e|E)$ table per material; all its DM--e backends are Si-only.
+\item Built: material response package (HDF5), CCDarkSens backend \texttt{elf} (0.61\% vs our validated rates), and \texttt{dmchain} (structure, relax,
+  validate, response, package, ionization, ccdarksens; one YAML spec per material). Zero-broadening extrapolation: Si 1~MeV rates vs DarkELF 4.15/6.83
+  $\to$ 1.27/1.24 (heavy/light). DOS-based charge-yield Monte Carlo added (calibration on Si running).
+\item SrCd$_2$Sb$_2$ production chain running. Write-up: T8 (incl.\ how to write the input file).
+\end{itemize}
+
 \subsection*{2026-10-21 (later) -- SrCd$_2$Sb$_2$: off-grid edges and a better structure; gaps drop by $\approx30$~meV}
 \begin{itemize}[nosep]
 \item Off-grid edges: TB09 on $8\times8\times16$ 443.5 vs 444.8~meV (converged); HSE06 4$\times$4$\times$2 grid gap corrected with the r$^2$SCAN dispersion

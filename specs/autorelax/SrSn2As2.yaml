@@ -1,0 +1,13 @@
+# autorelax validation of internal coordinates: start from the old z (0.2102, 0.409) at the measured lattice; the measured z
+# (0.20845, 0.4076; COD 1008468) is the reference. 'both': z at the measured lattice (chosen) + a cell relaxation as lattice check.
+name: SrSn2As2_autorelax
+structure:
+  builder: 'qeio:structure'
+  sys_path: [dft/SrSn2As2]
+  kwargs: {zSn: 0.2102, zAs: 0.409}
+relax:
+  enabled: true
+  mode: auto
+  reference_structure: {builder: 'qeio:structure', sys_path: [dft/SrSn2As2], kwargs: {zSn: 0.20845, zAs: 0.4076}}
+  auto: {functionals: [pbe, pbesol, r2scan], mode: both}
+run: {tag: v1, cores: 4}

@@ -1,0 +1,39 @@
+{
+ "schema": "ccdarksens-material-card",
+ "version": 1,
+ "material": "Si",
+ "formula": "Si",
+ "density_g_cm3": {
+  "value": 2.33,
+  "source": "DFT cell of the response package"
+ },
+ "band_gap_eV": {
+  "value": 1.11,
+  "source": "response package (scissor target)"
+ },
+ "response": {
+  "format": "dmtargets-material-response",
+  "elf_h5": "/root/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe.mrp.h5",
+  "source": "dmchain /home/user/DM_target_mats/specs/Si.yaml"
+ },
+ "ionization": {
+  "default": "cascade_mc",
+  "variants": {
+   "cascade_mc": {
+    "table_csv": "/root/work/dmchain/Si/darkelf_recipe/ccdarksens/ionization_table_cascadeMC.csv",
+    "pair_energy_eV": 3.4237,
+    "fano": 0.1018,
+    "source": "cascade MC on the pbe DOS, r = 3.15, E_th = 2.498 eV"
+   },
+   "klein_scaled_si": {
+    "table_csv": "/root/work/dmchain/Si/darkelf_recipe/ccdarksens/p100K_gap1.110_eh3.600.csv",
+    "pair_energy_eV": 3.6,
+    "source": "CCDarkSens Si p100K table remapped with build_p100K_scaled.py"
+   }
+  }
+ },
+ "sensor": {
+  "readout": "Si Skipper-CCD",
+  "charge_transport": "CCDarkSens Si diffusion/pattern model"
+ }
+}

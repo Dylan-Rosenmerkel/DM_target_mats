@@ -1,0 +1,15 @@
+{
+ "stage": "ccdarksens",
+ "hash": "b4f2ebbc82a0",
+ "outputs": {
+  "rates": [
+   "ccdarksens/rates/heavy/dRdE_SrCd2Sb2_heavy_m0.500000_s1.0e-37.csv",
+   "ccdarksens/rates/heavy/dRdE_SrCd2Sb2_heavy_m0.649828_s1.0e-37.csv",
+   "ccdarksens/rates/heavy/dRdE_SrCd2Sb2_heavy_m0.844554_s1.0e-37.csv",
+   "..."
+  ],
+  "n_rate_files": 60,
+  "ionization": "ccdarksens/p100K_gap0.630_eh2.552.csv",
+  "config_fragment": "ccdarksens/scan_config_fragment.json"
+ }
+}

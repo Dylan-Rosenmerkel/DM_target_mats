@@ -204,6 +204,12 @@ def from_shell_blocks(material, blocks, omega, k_edges_invA, *, density_g_cm3, E
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis'))
     from elf_repro_compare import shells
     kc, W, cnt = shells(blocks, omega, k_edges_invA, convention, lf=True, weights=weights)
+    # shells beyond the largest computed |q+G| (response cutoff) are NOT extrapolated: zero them and cut the table there
+    last = int(np.max(np.nonzero(np.asarray(cnt) > 0)[0]))
+    kc, W, cnt = np.asarray(kc)[:last + 2], np.array(W)[:last + 2], np.asarray(cnt)[:last + 2]
+    if last + 1 < len(kc):
+        W[last + 1:] = 0.0                                   # one zero shell just above q_max so interpolation falls to 0
+    kw.setdefault('notes', f'ELF tabulated up to the largest computed |q+G| = {kc[last]:.3f} 1/A (response cutoff); zero above')
     return MaterialResponse(material=material, q_invA=np.asarray(kc), omega_eV=np.asarray(omega), elf=np.asarray(W),
                             counts=np.asarray(cnt), density_g_cm3=density_g_cm3, E_gap_eV=E_gap_eV, averaging=convention, **kw)
 
@@ -254,3 +260,49 @@ def richardson_eta0(a, b):
     x.method = a.method + f'; eta->0 Richardson from eta = {a.eta_eV}, {b.eta_eV} eV'
     x.provenance = {**a.provenance, 'eta_extrapolation': [a.eta_eV, b.eta_eV]}
     return x
+
+
+# -------------------------------------------------------------------- QCDark2 interoperability (github.com/meganhott/QCDark2)
+BOHR_A = 0.529177210903
+
+
+def from_qcdark2(h5path, material, *, E_gap_eV=None, e_eh_eV=None, **kw):
+    """From a QCDark2 dielectric HDF5 (epsilon[q, E] complex, angular averaged; q in alpha m_e = 1/bohr; E in eV; attrs M_cell [eV],
+    V_cell [bohr^3], dE). E_gap_eV: if None, the onset of Im eps > 1e-3 at the smallest q."""
+    import h5py
+    with h5py.File(h5path, 'r') as f:
+        eps = f['epsilon'][()]; q = f['q'][()]; E = f['E'][()]; M = float(f.attrs['M_cell']); V = float(f.attrs['V_cell'])
+    q_invA = q / BOHR_A
+    elf = np.where(np.abs(eps) > 0, eps.imag / np.maximum(np.abs(eps) ** 2, 1e-300), 0.0)
+    if E_gap_eV is None:
+        on = np.where(eps[0].imag > 1e-3)[0]
+        E_gap_eV = float(E[on[0]]) if len(on) else 0.0
+    vol_A3 = V * BOHR_A ** 3
+    rho = M / AMU_EV * 1.66053906660e-24 / (vol_A3 * 1e-24)
+    keep = E > 0                                                        # QCDark2 grids start at E = 0 (eps undefined there)
+    return MaterialResponse(material=material, q_invA=q_invA, omega_eV=E[keep], elf=elf[:, keep], eps_re=eps.real[:, keep],
+                            eps_im=eps.imag[:, keep], density_g_cm3=rho, E_gap_eV=E_gap_eV, e_eh_eV=e_eh_eV, cell_volume_A3=vol_A3,
+                            cell_mass_eV=M, code='QCDark2 (PySCF, Gaussian basis)', method='RPA (QCDark2 table)', averaging='eps',
+                            provenance={'source': os.path.basename(h5path)}, **kw)
+
+
+def to_qcdark2(mrp, path, dE=None):
+    """Write a MaterialResponse in QCDark2's dielectric HDF5 layout (so CCDarkSens' existing 'qcdark2' backend can read our DFT): uniform
+    E grid (step dE, default 0.1 eV, from 0) and our q grid in alpha m_e. Requires eps (eps_re/eps_im); if only the ELF is stored,
+    eps = i/W is written (reproduces -Im(1/eps) = W but not eps itself: only valid for codes that use the ELF)."""
+    import h5py
+    from scipy.interpolate import interp1d
+    dE = dE or 0.1
+    E = np.arange(0.0, mrp.omega_eV[-1] + 1e-9, dE)
+    if mrp.eps_re is not None and mrp.eps_im is not None:
+        er = interp1d(mrp.omega_eV, mrp.eps_re, axis=1, bounds_error=False, fill_value=(mrp.eps_re[:, 0], 1.0))(E)
+        ei = interp1d(mrp.omega_eV, mrp.eps_im, axis=1, bounds_error=False, fill_value=0.0)(E)
+        eps = er + 1j * ei
+    else:
+        W = interp1d(mrp.omega_eV, mrp.elf, axis=1, bounds_error=False, fill_value=0.0)(E)
+        eps = 1j / np.maximum(W, 1e-30)
+    with h5py.File(path, 'w') as f:
+        f.create_dataset('epsilon', data=eps); f.create_dataset('q', data=np.asarray(mrp.q_invA) * BOHR_A); f.create_dataset('E', data=E)
+        f.attrs['M_cell'] = mrp.cell_mass_eV; f.attrs['V_cell'] = mrp.cell_volume_A3 / BOHR_A ** 3; f.attrs['dE'] = dE
+        f.attrs['scissor_bandgap_eV'] = mrp.E_gap_eV
+    return path

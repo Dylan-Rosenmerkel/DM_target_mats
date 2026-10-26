@@ -1,0 +1,23 @@
+{
+ "model": {
+  "type": "dm_electron",
+  "rates_dir": "/root/work/dmchain/Si/darkelf_recipe/ccdarksens/rates/{mediator}",
+  "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+  "material": "Si",
+  "Emin_eV": 1.11,
+  "Emax_eV": 50.0
+ },
+ "detector": {
+  "density_g_cm3": 2.33,
+  "target_element": "Si"
+ },
+ "response": {
+  "charge_ionization": {
+   "table_csv": "/root/work/dmchain/Si/darkelf_recipe/ccdarksens/ionization_table_cascadeMC.csv",
+   "band_gap_eV": 1.11,
+   "eh_pair_eV": 3.4237,
+   "scenario": "cascade_mc"
+  }
+ },
+ "_note": "Merge into a CCDarkSens scan config (configs/examples/*.json), or better use the material card with integrations/ccdarksens/resolve_config.py; the Si skipper-CCD charge-transport/pattern response is assumed downstream."
+}

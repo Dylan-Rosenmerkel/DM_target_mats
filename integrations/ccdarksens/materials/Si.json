@@ -1,0 +1,24 @@
+{
+  "schema": "ccdarksens-material-card",
+  "version": 1,
+  "_comment": "Today's CCDarkSens Si defaults written as a card: resolving an existing Si config with this card changes nothing (regression check). Ionization path is relative to the CCDarkSens checkout (ccdarksens_root).",
+  "material": "Si",
+  "formula": "Si",
+  "density_g_cm3": { "value": 2.329, "source": "CCDarkSens detector default (Si)" },
+  "band_gap_eV": { "value": 1.2, "source": "CCDarkSens convention for the p100K table and the QEDark/QCDark backends" },
+  "response": {
+    "format": "external",
+    "source": "QEDark / QCDark / QCDark2 tables shipped with CCDarkSens; dmtargets Si packages optional"
+  },
+  "ionization": {
+    "default": "p100K",
+    "variants": {
+      "p100K": {
+        "table_csv": "@ccdarksens/data/p100K_table.csv",
+        "pair_energy_eV": 3.8,
+        "source": "Ramanathan & Kurinsky, PRD 102, 063026 (2020), 100 K"
+      }
+    }
+  },
+  "sensor": { "readout": "Si Skipper-CCD", "charge_transport": "CCDarkSens Si diffusion/pattern model" }
+}

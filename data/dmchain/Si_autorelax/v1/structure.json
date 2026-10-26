@@ -1,0 +1,46 @@
+{
+ "symbols": [
+  "Si",
+  "Si"
+ ],
+ "cell": [
+  [
+   0.0,
+   2.75,
+   2.75
+  ],
+  [
+   2.75,
+   0.0,
+   2.75
+  ],
+  [
+   2.75,
+   2.75,
+   0.0
+  ]
+ ],
+ "scaled_positions": [
+  [
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.25,
+   0.25,
+   0.25
+  ]
+ ],
+ "pbc": [
+  true,
+  true,
+  true
+ ],
+ "volume_A3": 41.59375,
+ "mass_eV": 52322023732.9314,
+ "density_g_cm3": 2.2424638165811452,
+ "formula": "Si2",
+ "n_atoms": 2,
+ "source": "{\"bulk\": {\"name\": \"Si\", \"crystalstructure\": \"diamond\", \"a\": 5.5}}"
+}

@@ -1,0 +1,374 @@
+% Technical report T8. Compiles alone (pdflatex T8_dmchain_ccdarksens.tex in parts/) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup\emergencystretch=3em\sloppy
+\section{Technical report T8: From DFT to sensitivity --- the \texttt{dmchain} workflow and CCDarkSens (2026-10-24)}\label{sec:T8}
+
+\begin{takeaway}
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{Goal.} Any target material, new or known, goes from a crystal structure to a CCDarkSens sensitivity with one input file and
+  one command. Each physics model (structure, functional, response, broadening, charge yield) can be swapped without touching the
+  others.
+\item \textbf{Interface.} CCDarkSens's C++ analysis reads only two per-material inputs: rate tables d$R$/d$E$ (one CSV per mass and
+  cross section) and an ionization table $P(n_e\,|\,E)$. We produce both from DFT. Downstream (charge folding, Skipper-CCD pattern
+  response, backgrounds, likelihood, limits) nothing changes.
+\item \textbf{New pieces.}
+  \begin{itemize}[nosep,leftmargin=*]
+  \item A material response package (HDF5) carrying the loss function and all metadata.
+  \item A CCDarkSens backend \texttt{elf} that computes DM--electron rates from it. It agrees with our validated rate code to 0.61\%,
+    which in turn agrees with DarkELF to $\le2.6$\% on Si.
+  \item The modular chain \texttt{dmchain}, including relaxation, multi-functional validation, a zero-broadening extrapolation and a
+    DOS-based charge-yield model.
+  \end{itemize}
+\item \textbf{Status.} Tested end to end on Si (mechanics). SrCd$_2$Sb$_2$ run completed (Sec.~\ref{sec:T8-status}): with an $n_e\ge2$ threshold it reaches about $10\times$ lower $\bar\sigma_e$ than Si at 1~MeV; above a few MeV Si is better per kg (heavy-mediator values pending a converged response cutoff).
+  The CCDarkSens-side code lives in \texttt{integrations/ccdarksens/} of this repository; the copy of CCDarkSens (branch
+  \texttt{ccdarksens}) is unmodified.
+\end{itemize}
+\end{takeaway}
+
+% =====================================================================
+\subsection{What CCDarkSens does}\label{sec:T8-ccdarksens}
+CCDarkSens (D.~Venegas-Vargas, DAMIC-M) is a Skipper-CCD dark-matter sensitivity framework with two halves.
+\begin{enumerate}[nosep]
+\item \textbf{Python, offline (\texttt{python/ccdarkphys}).} Computes signal spectra and writes one CSV per grid point
+  $(m_\chi,\bar\sigma_e)$: two columns, $E$ [eV] and d$R$/d$E$ [events\,kg$^{-1}$\,yr$^{-1}$\,eV$^{-1}$], named
+  \texttt{dRdE\_\{material\}\_\{mediator\}\_m\{mchi:.6f\}\_s\{sigma:.1e\}.csv}.
+  \begin{itemize}[nosep]
+  \item DM--electron backends: \texttt{qedark} (unscreened crystal form factor, Si table), \texttt{qcdark} (QCDark v1 form factor with
+    analytic Lindhard screening, Si parameters) and \texttt{qcdark2} (DFT dielectric function through the external QCDark2 package).
+  \item All of them are restricted to Si in the code.
+  \end{itemize}
+\item \textbf{C++ (\texttt{src/}, \texttt{apps/}).} Never computes physics rates.
+  \begin{itemize}[nosep]
+  \item Loads the CSVs (\texttt{RateTable}).
+  \item Folds energy into electron number with $P(n_e\,|\,E)$ (\texttt{ChargeIonization}; default: the Si 100~K table, $E_g=1.2$~eV,
+    $\varepsilon=3.8$~eV).
+  \item Applies the Skipper-CCD response (efficiency, diffusion, readout, pattern classification).
+  \item Adds backgrounds (dark current, flat, low-energy excess).
+  \item Runs a Poisson profile likelihood, giving $\bar\sigma_e^{\rm UL}(m_\chi)$.
+  \end{itemize}
+\end{enumerate}
+New materials enter CCDarkSens today only as scissor-shifted Si dielectric functions with a rescaled Si ionization table. What was
+missing is a backend that turns a \emph{material-specific} loss function into d$R$/d$E$: exactly the physics our pipeline computes.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, every node/.style={font=\footnotesize},
+  box/.style={draw, rounded corners, align=center, minimum height=8mm, inner sep=3pt},
+  ours/.style={box, fill=blue!8}, theirs/.style={box, fill=orange!10}, file/.style={box, fill=gray!8, dashed},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[ours] (spec) {material spec\\\texttt{specs/X.yaml}};
+\node[ours, right=of spec] (struct) {structure\\(+ relax)};
+\node[ours, right=of struct] (val) {validate\\gaps, 4 functionals};
+\node[ours, right=of val] (resp) {response\\GPAW RPA $\epsilon(\bm q,\omega)$\\$\eta\to0$};
+\node[file, below=of resp] (mrp) {material response\\package \texttt{.mrp.h5}};
+\node[ours, left=of mrp] (ion) {ionization\\$P(n_e|E)$ from DOS};
+\node[theirs, below=of mrp] (elf) {CCDarkSens backend \texttt{elf}\\d$R$/d$E$ CSVs};
+\node[theirs, left=of elf] (cpp) {CCDarkSens C++: charge fold, Skipper-CCD response,\\backgrounds, likelihood $\to$ $\bar\sigma_e^{\rm UL}(m_\chi)$};
+\draw[arr] (spec)--(struct); \draw[arr] (struct)--(val); \draw[arr] (val)--(resp); \draw[arr] (resp)--(mrp);
+\draw[arr] (mrp)--(elf); \draw[arr] (elf)--(cpp); \draw[arr] (mrp)--(ion); \draw[arr] (ion.south)--(cpp.north -| ion.south);
+\end{tikzpicture}
+\caption{The flow. Blue: this repository (\texttt{dmchain}); orange: CCDarkSens; dashed: the hand-off file. Every arrow is a file, so
+each box can be replaced independently.}\label{fig:T8-flow}
+\end{figure}
+
+% =====================================================================
+\subsection{The hand-off file: material response package}\label{sec:T8-mrp}
+\texttt{src/dmtargets/material\_response.py} defines one HDF5 file per (material, method) with the schema
+\texttt{dmtargets-material-response}, version~1:
+\begin{itemize}[nosep]
+\item \texttt{/elf}: \texttt{q\_invA} [$n_q$] ($|\bm q+\bm G|$ in \AA$^{-1}$), \texttt{omega\_eV} [$n_\omega$], \texttt{elf}
+  [$n_q,n_\omega$] $=\langle{\rm Im}[-1/\epsilon(\bm q,\omega)]\rangle_{\hat q}$; optional $\epsilon$ and shell counts.
+\item \texttt{/meta}: material, formula, density, cell volume and mass, $E_g$ of the stored response (after the scissor), the scissor,
+  the mean pair energy $\varepsilon_{eh}$, functional, code, method, broadening, $k$ grid, structure (JSON), and provenance (git commit,
+  the spec sections that produced it).
+\item Optional \texttt{/optical} ($q\to0$).
+\end{itemize}
+Readers exist for our rate code (\texttt{.elf\_fn()}) and the CCDarkSens backend, and there is a DarkELF-format exporter. Adapters convert
+existing outputs (\texttt{from\_elf\_repro\_npz}, \texttt{from\_shell\_blocks}, \texttt{from\_reference\_darkelf}).
+
+% =====================================================================
+\subsection{The CCDarkSens backend \texttt{elf}}\label{sec:T8-backend}
+\texttt{integrations/ccdarksens/python/ccdarkphys/elf/entry.py} implements the standard CCDarkSens contract
+\texttt{compute\_dRdE(material, mediator, mchi\_eV, sigma\_e\_cm2, halo, \ldots, elf\_h5=)}, using the dielectric formalism
+(Hochberg et al.\ 2021; Knapen et al.\ 2021):
+\begin{equation}
+\frac{dR}{d\omega}=\frac{\rho_\chi}{\rho_T m_\chi}\,\frac{\bar\sigma_e}{8\pi^2\alpha\,\mu_{\chi e}^2}\int dq\,q^3\,|F_{\rm DM}(q)|^2\,
+{\rm Im}\!\left[\frac{-1}{\epsilon(q,\omega)}\right]\eta\!\left(\frac{\omega}{q}+\frac{q}{2m_\chi}\right),\label{eq:T8-rate}
+\end{equation}
+with $F_{\rm DM}=(\alpha m_e/q)^n$ ($n=0$ heavy, $2$ light) and the closed-form truncated-Maxwellian $\eta$, including both branches up
+to $v_E+v_{\rm esc}$. CCDarkSens's own analytic $\eta$ keeps only the low-velocity branch.
+
+\textbf{Implementation details:}
+\begin{itemize}[nosep]
+\item Nothing is Si-specific: density, gap and response come from the file.
+\item The CSV starts with explicit zero points below the gap, because \texttt{RateTable} assigns the first table value to all energies
+  below the table start.
+\end{itemize}
+
+\textbf{Validation:}
+\begin{itemize}[nosep]
+\item Against \texttt{dmtargets.rates} on DarkELF's Si table, the worst deviation is \textbf{0.61\%} over $m_\chi=1$~MeV--1~GeV, heavy
+  and light (\texttt{integrations/ccdarksens/test\_elf\_backend.py}).
+\item Inside the CCDarkSens tree, the stock grid generator with \texttt{"backend": "elf"} wrote standard CSVs.
+\item Physics check against CCDarkSens's unscreened QEDark for Si: ELF/QEDark $=0.38$ (heavy) and $0.24$--$0.26$ (light) at 10 and
+  100~MeV, the expected in-medium screening suppression.
+\item The C++ scan was not run: no ROOT in this container.
+\end{itemize}
+
+\textbf{Installing it into CCDarkSens (when requested):} copy \texttt{ccdarkphys/elf}, then
+\texttt{git apply integrations/ccdarksens/patches/0001-grid-generator-elf-backend.patch}.
+
+% =====================================================================
+\subsection{The chain \texttt{dmchain}}\label{sec:T8-chain}
+\texttt{src/dmchain/} runs the stages of Table~\ref{tab:T8-stages} from one YAML spec.
+\begin{itemize}[nosep]
+\item Each stage writes one file, the only contract between stages, plus a marker holding a hash of the spec sections it depends on.
+\item Changing a setting reruns that stage and everything downstream; unchanged stages are skipped.
+\item After an interruption, the same command resumes.
+\item \textbf{Commands:}
+  \begin{itemize}[nosep]
+  \item \texttt{python -m dmchain run specs/X.yaml} (options \texttt{--only}, \texttt{--force});
+  \item \texttt{python -m dmchain status specs/X.yaml}.
+  \end{itemize}
+\item MPI stages run on \texttt{run.cores} processes. The response ground state is computed on every rank (GPAW's response code needs
+  single-process wave functions), and the response itself is parallel.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{\texttt{dmchain} stages. Optional stages run only with \texttt{enabled: true}.}\label{tab:T8-stages}
+\begin{tabular}{p{1.9cm}p{0.9cm}p{3.6cm}p{8.0cm}}\toprule
+stage & opt. & output & what it does\\\midrule
+structure & no & \texttt{structure.json} & builder function, CIF or \texttt{ase.build.bulk}; cell volume, mass, density\\
+relax & yes & \texttt{structure\_relaxed.json} & symmetry-preserving relaxation: internal coordinates (\texttt{mode: z}) or cell + internal (\texttt{mode: cell}); later stages use it\\
+validate & yes & \texttt{validation.json} & SOC gaps with pbe / r2scan / tb09 / hse06 vs experiment; HSE06 corrected for off-grid edges with the r$^2$SCAN dispersion\\
+response & no & \texttt{response.npz} & ground state, grid gap, scissor to the target gap, RPA $\epsilon$ and ELF with local fields at all irreducible $q$\\
+package & no & \texttt{X.mrp.h5} & $|\bm q+\bm G|$ shell average, $\eta\to0$ extrapolation, metadata, provenance\\
+ionization & yes & \texttt{ionization\_table.csv} & $P(n_e|E)$ from the material's DFT DOS (Sec.~\ref{sec:T8-yield})\\
+ccdarksens & no & \texttt{ccdarksens/} & rate CSVs (backend \texttt{elf}) for all masses and mediators, $P(n_e|E)$ table, scan-config fragment\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Writing the chain input file}\label{sec:T8-input}
+A spec is a YAML file in \texttt{specs/}. Only \texttt{name}, \texttt{structure} and the gap choice are needed; every other key has a
+default (\texttt{src/dmchain/spec.py}, \texttt{DEFAULTS}). Annotated example (SrCd$_2$Sb$_2$):
+\begin{lstlisting}
+name: SrCd2Sb2                     # material label (file names, CSV headers)
+structure:                         # ONE of: builder | cif | bulk
+  builder: 'structure:relaxed'     #   python 'module:function' returning ase.Atoms
+  sys_path: [dft/SrCd2Sb2]         #   repo-relative folders added to the import path
+  kwargs: {variant: r2scan}        #   arguments of the builder
+  # cif: dft/SrSn2As2/COD_1008468.cif
+  # bulk: {name: Si, crystalstructure: diamond, a: 5.431}
+relax:                             # optional relaxation of the structure above
+  enabled: false
+  xc: r2scan                       # r2scan / pbesol recommended (match measured SrSn2As2 z to ~1 sigma)
+  mode: z                          # z: internal coordinates at fixed cell | cell: cell + internal
+  kpts: [8, 8, 5]
+  ecut: 600                        # eV (>= 800 used automatically for mode: cell)
+  fmax: 0.005                      # eV/A
+validate:                          # optional multi-functional gap check
+  enabled: false
+  functionals: [pbe, r2scan, tb09, hse06]
+  kpts: [8, 8, 5]
+  hse_kpts: [4, 4, 2]
+  expt_gap_eV: 0.63                # measured gap for the error column (or null)
+material:
+  e_eh_eV: null                    # mean e-h pair energy; null -> 2.67 Eg + 0.87 eV (CCDarkSens convention)
+  density_g_cm3: null              # null -> from the structure
+response:
+  method: gpaw_rpa                 # response implementation (new ones plug in here)
+  xc: tb09                         # functional of the ground state
+  kpts: [6, 6, 4]                  # Gamma-centred k grid = q grid of the response
+  ecut: 400                        # ground-state plane-wave cutoff (eV)
+  nbands: 70                       # bands in the response (occupied + empty)
+  ecut_resp: 50                    # response cutoff (eV): max |q+G| ~ sqrt(2 m_e ecut_resp)
+  omegamax: 40.0                   # highest energy transfer (eV)
+  eta: 0.05                        # Lorentzian width (eV)
+  broadening: extrapolate          # lorentzian | extrapolate (eta, 2 eta -> eta -> 0) | tetrahedron
+  gap_target_eV: 0.63              # scissor target: number | null | {from_validation: hse06}
+ionization:                        # optional P(n_e|E) from the DFT DOS
+  enabled: false
+  xc_dos: pbe
+  kpts: [12, 12, 8]
+  hw_ph_eV: 0.02                   # typical optical-phonon energy
+  calibration: {material: Si, eps_eV: 3.8}   # r fixed on Si; or give target_eps_eV / r directly
+ccdarksens:
+  mediators: [heavy, light]
+  masses_MeV: {logspace: [0.5, 1000.0, 30]}  # or an explicit list
+  sigma_ref_cm2: 1.0e-37           # rates are linear in sigma
+  halo: {v0_kms: 238.0, vE_kms: 253.7, vesc_kms: 544.0}
+  binsize_eV: 0.1
+  ccdarksens_dir: /path/to/CCDarkSens          # for the Si-rescaled P(n_e|E) when ionization is off
+run:
+  tag: tb09_k664_r2z               # separate workspace per variant (compare models side by side)
+  cores: 4
+  workdir: ~/work/dmchain          # large files; small outputs are copied to data/dmchain/<name>/<tag>/
+\end{lstlisting}
+
+\paragraph{Rules of thumb.}
+\begin{itemize}[nosep]
+\item \textbf{Convergence:} converge \texttt{kpts} and \texttt{ecut\_resp} on the quantity of interest, the rate at the lowest mass
+  considered. \texttt{ecut\_resp} sets the largest momentum transfer, $q_{\max}\approx\sqrt{2m_e\,{\rm ecut\_resp}}$; heavy DM needs
+  large $q$.
+\item \textbf{Gap choice:} use the measured gap when it exists. Otherwise run \texttt{validate} and scissor to the best calculated gap
+  (\texttt{\{from\_validation: hse06\}}); T6 shows HSE06/TB09 within a few percent for ordinary semiconductors.
+\item \textbf{Comparing models:} change \texttt{run.tag} to keep the variants (each gets its own workspace and package) and compare their
+  rates and limits.
+\end{itemize}
+
+\subsubsection{Changing the physics model}
+\begin{itemize}[nosep]
+\item \textbf{Functional:} \texttt{response.xc}.
+\item \textbf{Gap:} \texttt{response.gap\_target\_eV}.
+\item \textbf{Numerics:} \texttt{kpts}, \texttt{ecut}, \texttt{nbands}, \texttt{ecut\_resp}, \texttt{eta}, \texttt{broadening}.
+\item \textbf{Structure:} builder, CIF, or \texttt{relax}.
+\item \textbf{A new method} (QE with Yambo, the $k\cdot p$/BHZ response of T5 for narrow-gap targets, QCDark2): write a function
+  \texttt{run\_response\_<method>} that produces \texttt{response.npz} in the documented layout, or a package directly, and select it with
+  \texttt{response.method}. No other stage changes.
+\end{itemize}
+
+% =====================================================================
+\subsection{Zero-broadening response}\label{sec:T8-eta}
+A Lorentzian of width $\eta$ puts tails of strong transitions just above the gap, where the true loss is small (T6). The near-gap loss
+grows linearly with $\eta$, so two runs give a Richardson extrapolation,
+\begin{equation}
+W_0(q,\omega)=2\,W_\eta(q,\omega)-W_{2\eta}(q,\omega),\qquad W_0\ge0,\label{eq:T8-rich}
+\end{equation}
+the chain default (\texttt{broadening: extrapolate}). Test on Si ($8^3$, $\eta=0.05$ and $0.1$~eV), DM rates relative to DarkELF:
+
+\begin{table}[H]\centering\small
+\caption{Si rates from our loss function / DarkELF, same rate code. $\eta\to0$ by Eq.~\eqref{eq:T8-rich}.}\label{tab:T8-eta}
+\begin{tabular}{lrrr}\toprule
+$m_\chi$, mediator & $\eta=0.1$~eV & $\eta=0.05$~eV & $\eta\to0$\\\midrule
+1 MeV heavy / light & 4.15 / 6.83 & 2.71 / 4.04 & \textbf{1.27 / 1.24}\\
+3 MeV heavy / light & 1.26 / 1.46 & 1.21 / 1.32 & \textbf{1.15 / 1.18}\\
+10 MeV heavy / light & 1.05 / 1.18 & 1.04 / 1.14 & 1.03 / 1.10\\
+100 MeV heavy / light & 0.93 / 1.14 & 0.93 / 1.11 & 0.92 / 1.09\\\bottomrule
+\end{tabular}
+\end{table}
+
+Part of the remaining 1.2--1.3 at the lowest masses may come from DarkELF's own GPAW tables, which are also computed with a finite
+broadening. GPAW's tetrahedron integration (no tails) is available as \texttt{broadening: tetrahedron}, but GPAW refuses it together with
+a scissor.
+
+% =====================================================================
+\subsection{Charge yield from the material's own band structure}\label{sec:T8-yield}
+Instead of rescaling the Si table with $(E_g,\varepsilon)$, \texttt{src/dmtargets/ionization.py} computes $P(n_e|E)$ with an
+impact-ionization cascade Monte Carlo on the target's DFT density of states, in the spirit of Ramanathan and Kurinsky (PRD 102, 063026,
+2020), the origin of CCDarkSens's Si table:
+\begin{enumerate}[nosep]
+\item A deposit $E>E_g$ creates a pair. The excess energy is split by the joint DOS $g_c(E_e)\,g_v(E_h)$.
+\item A hot carrier impact-ionizes with probability $1/(1+r)$, creating a new pair; the energy is shared by three-body phase space
+  weighted with the DOS. Otherwise it emits a phonon $\hbar\omega_{\rm ph}$.
+\item The cascade ends when every carrier has less than $E_g$.
+\end{enumerate}
+The parameters are calibrated on Si (below). The outputs are $P(n_e|E)$, $\varepsilon$ and the Fano
+factor, in the CCDarkSens layout.
+
+\textbf{Assumptions:} $r$ is transferred between materials (it is the ratio of phonon to impact-ionization scattering), unless a measured
+$\varepsilon$ is supplied; $\hbar\omega_{\rm ph}$ should come from a phonon calculation.
+
+\textbf{Si calibration:} the two parameters are $r$ and an impact-ionization threshold $E_{\rm th}$. Fitted to CCDarkSens's p100K
+$\langle n\rangle(E)$, they give $r=3.15$ and $E_{\rm th}=2.70$~eV $=2.25E_g$, with $\varepsilon=3.74$~eV and Fano 0.10 (against 3.8~eV
+and $\approx0.12$ measured). $P(n_e|E)$ matches the table at 4.5, 8 and 12~eV; at 6~eV the second pair appears slightly too early.
+
+\paragraph{Charge transport.} Diffusion and collection in the CCD are device physics. CCDarkSens's Si model is the right one whenever the
+readout device is a Si Skipper-CCD. A target that is itself the sensor would need its own carrier mobility and diffusion constant:
+\begin{itemize}[nosep]
+\item they come from DFT electron--phonon coupling with the Boltzmann transport equation (EPW or Phono3py), a separate project;
+\item they would feed CCDarkSens's diffusion model, after which its pattern and efficiency maps are regenerated with \texttt{EfficiencyMC}.
+\end{itemize}
+
+\paragraph{QCDark2 cross-check (2026-10-24).} QCDark2 (github.com/meganhott/QCDark2) is now installed (with PySCF~2.14). It computes
+the RPA $\epsilon(\bm q,\omega)$ with Gaussian basis sets and ships tables for Si, Ge, GaAs, SiC and diamond
+(\texttt{src/analysis/qcdark2\_crosscheck.py}, \texttt{data/benchmarks/qcdark2\_crosscheck.json}).
+\begin{enumerate}[nosep]
+\item \textbf{Rate codes on identical $\epsilon$} (QCDark2's Si table): QCDark2's \texttt{get\_dR\_dE} and our \texttt{elf} backend agree
+  to 0.0\% at 10 and 100~MeV and 1.3--1.7\% at 1~MeV. This is a third independent confirmation of the backend normalisation.
+\item \textbf{Three DFT responses for Si, one rate code}, rates relative to DarkELF:
+  \begin{itemize}[nosep]
+  \item QCDark2 gives 0.98--1.07 for the light mediator at all masses and for the heavy mediator up to 10~MeV.
+  \item Our GPAW TB09 ($\eta\to0$) gives 0.91--1.27.
+  \item Heavy mediator at $\ge100$~MeV: QCDark2 is $1.6$--$1.7\times$ higher. Its table extends to $|\bm q|=47$~\AA$^{-1}$, against
+    11~\AA$^{-1}$ (DarkELF) and 5~\AA$^{-1}$ (ours): heavy-mediator rates at large mass need the large-$q$ loss function.
+  \end{itemize}
+\item \textbf{Screening convention:} CCDarkSens calls QCDark2 with Lindhard screening. Relative to full RPA this lowers the Si rates to
+  $0.64$--$0.71\times$ at 1~MeV and $0.90$--$0.95\times$ at 10--100~MeV. Keep this in mind when comparing CCDarkSens's QCDark2 rates
+  with ours.
+\end{enumerate}
+\textbf{Interoperability:} \texttt{from\_qcdark2()} and \texttt{to\_qcdark2()} convert between QCDark2 files and our packages, so our DFT
+can also feed CCDarkSens's existing \texttt{qcdark2} backend.
+
+\paragraph{Charge-yield transfer test.} Holding the Si calibration fixed ($r=3.15$, $E_{\rm th}=2.25E_g$), the model predicts:
+\begin{itemize}[nosep]
+\item Ge: $\varepsilon=2.08$~eV against 2.96~eV measured ($-30\%$; the Klein-type rule gives $-10\%$);
+\item GaAs: 4.57~eV against $\approx4.2$~eV measured ($+9\%$; Klein-type $+17\%$);
+\item Fano factors 0.07--0.10.
+\end{itemize}
+Scaling $r$ with the phonon energy changes little, so the transferred impact-ionization threshold is the main uncertainty. For
+SrCd$_2$Sb$_2$ the model gives $\varepsilon=1.93$~eV (Fano 0.10), against 2.55~eV from the Klein-type rule; we quote 1.9--2.6~eV. A
+measured pair energy refits $r$ automatically (\texttt{ionization.target\_eps\_eV}).
+
+% =====================================================================
+\subsection{Status of the SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2} run}\label{sec:T8-status}
+Spec \texttt{specs/SrCd2Sb2.yaml}: quoted experimental lattice with r$^2$SCAN-relaxed internal coordinates (T7); TB09 ground state on a
+$6\times6\times4$ grid; scissor to the measured 0.63~eV; RPA with local fields, 70 bands, 50~eV response cutoff; $\eta=0.05$ and
+0.10~eV with $\eta\to0$ extrapolation; heavy and light mediators for 30 masses from 0.5~MeV to 1~GeV.
+
+\paragraph{Result (2026-10-24).} The chain completed: 24 irreducible $q$ per broadening run, about 25~min each on 4 cores. Outputs:
+\begin{itemize}[nosep]
+\item the package \texttt{SrCd2Sb2\_tb09\_k664\_r2z.mrp.h5}, with $\eta\to0$;
+\item 60 CCDarkSens rate CSVs;
+\item the $P(n_e|E)$ table, Si p100K remapped to $E_g=0.63$~eV and $\varepsilon=2.55$~eV;
+\item a scan-config fragment.
+\end{itemize}
+Small outputs are in \texttt{data/dmchain/SrCd2Sb2/tb09\_k664\_r2z/}. Figure~\ref{fig:T8-reach} compares the background-free reach with
+Si treated identically.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{T8_srcd2sb2_reach}
+\caption{Reach (3 events, 1~kg\,yr, no background), from the \texttt{elf} backend with the CCDarkSens halo. Solid: all events above the
+gap. Dashed: $n_e\ge2$ through $P(n_e|E)$. Blue: SrCd$_2$Sb$_2$ from \texttt{dmchain}. Orange: Si from our GPAW TB09 loss function
+($8^3$, $\eta\to0$). Dotted: Si from DarkELF's table. Our Si and DarkELF's agree across the whole mass range, an end-to-end check of the
+chain. Script \texttt{src/analysis/fig\_T8\_srcd2sb2\_reach.py}; data \texttt{reach\_summary.json}.}\label{fig:T8-reach}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{Reach $\bar\sigma_e$ (cm$^2$), 3 events in 1~kg\,yr, background free; ``$n_e\ge2$'' applies the two-electron threshold through
+$P(n_e|E)$.}\label{tab:T8-reach}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{SrCd$_2$Sb$_2$} & \multicolumn{2}{c}{Si}\\
+$m_\chi$, mediator & $E>E_g$ & $n_e\ge2$ & $E>E_g$ & $n_e\ge2$\\\midrule
+1 MeV heavy & $8.9\times10^{-39}$ & $\mathbf{2.4\times10^{-37}}$ & $1.0\times10^{-38}$ & $2.1\times10^{-36}$\\
+3 MeV heavy & $4.0\times10^{-41}$ & $8.5\times10^{-41}$ & $1.3\times10^{-41}$ & $7.1\times10^{-41}$\\
+9 MeV heavy & $2.5\times10^{-41}$ & $3.8\times10^{-41}$ & $4.8\times10^{-42}$ & $1.1\times10^{-41}$\\
+114 MeV heavy & $1.9\times10^{-40}$ & $2.5\times10^{-40}$ & $3.0\times10^{-41}$ & $5.4\times10^{-41}$\\
+1 MeV light & $1.2\times10^{-39}$ & $\mathbf{4.5\times10^{-38}}$ & $2.1\times10^{-39}$ & $5.2\times10^{-37}$\\
+3 MeV light & $7.0\times10^{-41}$ & $2.0\times10^{-40}$ & $4.1\times10^{-41}$ & $3.4\times10^{-40}$\\
+9 MeV light & $6.5\times10^{-41}$ & $1.2\times10^{-40}$ & $2.6\times10^{-41}$ & $8.9\times10^{-41}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Reading.}
+\begin{itemize}[nosep]
+\item \textbf{Low masses ($\lesssim3$~MeV, the Skipper-CCD regime with an $n_e\ge2$ threshold):} SrCd$_2$Sb$_2$ is $9\times$ (heavy)
+  and $11\times$ (light) better than Si at 1~MeV. Its smaller gap (0.63 vs 1.11--1.2~eV) and smaller pair energy (2.55 vs 3.8~eV) turn
+  more of the low deposits into two electrons.
+\item \textbf{Higher masses:} Si is better per kg, by 1.4--2.8$\times$ (light) and 3--6$\times$ (heavy). The heavy-mediator numbers are conservative (see the cutoff caveat). The heavier Sr/Cd/Sb crystal (6.16~g/cm$^3$) has fewer
+  electrons per kilogram that respond at these energies, and its loss function is weaker.
+\end{itemize}
+
+\paragraph{Caveats.}
+\begin{itemize}[nosep]
+\item \textbf{Numerics:} the SrCd$_2$Sb$_2$ response is coarser than the Si recipe: $6\times6\times4$ grid and 50~eV response cutoff,
+  versus $8^3$ and 100~eV. The cutoff limits $|\bm q+\bm G|$ to 3.6~\AA$^{-1}$. The table is set to zero above that (it is not extrapolated), so heavy-mediator rates above a few MeV are underestimated. A 100~eV convergence run (\texttt{specs/SrCd2Sb2\_ecut100.yaml}) is running. An earlier version of this table extrapolated the last shell to $5$~\AA$^{-1}$ and overstated those rates by up to $3\times$; fixed in \texttt{from\_shell\_blocks}.
+\item \textbf{SOC:} not included in the response; its main effect, the gap, is absorbed by the scissor to experiment.
+\item \textbf{Charge yield and detector:} $P(n_e|E)$ is the Si table rescaled to $(E_g,\varepsilon)$; the DOS-based cascade model is
+  pending calibration. The Si Skipper-CCD response is assumed downstream.
+\end{itemize}
+\textbf{Next:} a convergence run ($8\times8\times5$, 100~eV), the cascade-model $P(n_e|E)$, and the full CCDarkSens likelihood scan (needs
+ROOT).
+
+\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
+\end{document}

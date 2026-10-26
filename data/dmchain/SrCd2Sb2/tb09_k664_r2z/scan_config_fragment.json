@@ -1,0 +1,23 @@
+{
+ "model": {
+  "type": "dm_electron",
+  "rates_dir": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/rates/{mediator}",
+  "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
+  "material": "SrCd2Sb2",
+  "Emin_eV": 0.63,
+  "Emax_eV": 50.0
+ },
+ "detector": {
+  "density_g_cm3": 6.159079693050293,
+  "target_element": "SrCd2Sb2"
+ },
+ "response": {
+  "charge_ionization": {
+   "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/ionization_table_cascadeMC.csv",
+   "band_gap_eV": 0.63,
+   "eh_pair_eV": 1.9338,
+   "scenario": "cascade_mc"
+  }
+ },
+ "_note": "Merge into a CCDarkSens scan config (configs/examples/*.json), or better use the material card with integrations/ccdarksens/resolve_config.py; the Si skipper-CCD charge-transport/pattern response is assumed downstream."
+}

@@ -1,0 +1,30 @@
+{
+ "card": "materials/Si.json",
+ "variant": "p100K",
+ "checks": [
+  {
+   "check": "C2 zero below gap",
+   "ok": true,
+   "detail": "max sum P below gap = 0.00e+00",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 normalised above gap",
+   "ok": true,
+   "detail": "sum P in [1.0000, 1.0000]",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 pair energy",
+   "ok": true,
+   "detail": "table slope 3.770 eV (10.0-30.0 eV), card 3.800 eV",
+   "level": "FAIL"
+  },
+  {
+   "check": "C2 no saturation",
+   "ok": true,
+   "detail": "n_e keeps growing up to the table end",
+   "level": "WARN"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+# Ge: second validation target of the chain (DarkELF Ge_gpaw_withLFE table; DarkELF recipe uses 12^3). TB09 with the semicore
+# (3d in valence) LDA Ge setup (T6, plan E6). Also tests the charge-yield transfer: measured eps(77 K) = 2.96 eV, Fano ~0.11.
+name: Ge
+structure:
+  bulk: {name: Ge, crystalstructure: diamond, a: 5.658}
+material: {e_eh_eV: 2.9, density_g_cm3: 5.32}       # DarkELF Ge.yaml e0 / rho
+response: {xc: tb09, kpts: [8, 8, 8], ecut: 500, nbands: 70, ecut_resp: 100, eta: 0.05, broadening: extrapolate,
+           omegamax: 60.0, gap_target_eV: 0.67}       # DarkELF Ge E_gap
+ionization: {enabled: true, xc_dos: pbe, kpts: [16, 16, 16], hw_ph_eV: 0.037}
+run: {tag: darkelf_recipe_k8, cores: 4, setup_path: ~/opt/gpaw-setups-lda-sc}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}, ccdarksens_dir: /home/user/ccdarksens_wt}

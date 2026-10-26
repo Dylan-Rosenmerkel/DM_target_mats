@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "2d38046f28b3",
+ "outputs": {
+  "mrp": "Si_darkelf_recipe.mrp.h5",
+  "mrp_eta": "Si_darkelf_recipe_eta0.05.mrp.h5"
+ }
+}

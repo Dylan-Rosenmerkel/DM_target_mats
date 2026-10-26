@@ -4,6 +4,96 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-26 (midday): autorelax validation in progress
+- Si DONE (data/dmchain/Si_autorelax): PBEsol +0.14%, r2SCAN +0.35%, PBE +0.82% vs 5.431 A; symmetry kept; rattle stable.
+- GaAs failed (gpaw-setup inside MPI env) -> fixed in autorelax (MPI env stripped, semicore cores); rerun scheduled after SrCd2Sb2
+  (~/work/rerun_gaas.sh, waits for "Q3 autorelax SrCd2Sb2 end" in ~/work/queue3.log).
+- SrSn2As2 partial (data/dmchain/SrSn2As2_autorelax/partial): conv 600 eV / 11^3 k. Positions at measured lattice, max error vs
+  COD 1008468: PBE 0.020 A, PBEsol 0.009 A (r2SCAN running). Cell: PBE dV +5.3% (a +1.9%), PBEsol dV -0.55% (a -0.9%, alpha 26.62
+  vs 26.32 deg). After restart: relaunch `nohup bash scripts/queue/run_queue3.sh &` and `nohup ~/work/rerun_gaas.sh &` (both resume).
+
+### 2026-10-26: ZPR DONE; queue 3 at Q3 (autorelax)
+- SrSn2As2 ZPR(Gamma) = -10.7 +- 1.0 meV (r2SCAN+SOC gap: pristine 42.8, ZG +/- 32.6/31.6 meV, all inverted; 2x2x2 SC, PBE fc).
+  Shrinks the inversion by ~11 meV -> HSE06 inverted 11 -> ~0 meV (critical), r2SCAN ~28 inverted, TB09 ~24 trivial (assuming the
+  same-sign shift of the inversion parameter). data/benchmarks/zpr_SrSn2As2.json; logbook entry. T3/T6 tables not yet updated.
+- Queue 3 advanced at 07:15 UTC: Q3 autorelax Si running (then GaAs, SrSn2As2, SrCd2Sb2), then Q4 QCDark2 probe.
+
+### 2026-10-25 (night): ZPR crash fixed, queue restarted
+- ZPR pristine supercell DONE (SrSn2As2 Gamma gap 42.8 meV, inverted; zpr_SrSn2As2.json). Crash at 21:56 UTC: phonopy compact force
+  constants (5,40,3,3) from phonopy_fc_k3.yaml rejected by the supercell Phonopy -> fixed in dftkit.zpr.zg_displacements (expand to
+  full). ZPR restarted 23:09 UTC (displaced supercells next).
+- Queue 3 had stalled: its ZPR check (pgrep -f zpr_run.py) matched a stale tool shell whose command text contained the name. Killed
+  it, relaunched the queue with anchored patterns (23:10 UTC). Lesson: pgrep patterns must not match the launching shell's text.
+- Research report on lattice relaxation: docs/research/lattice_relaxation_methods.md (plan items R1-R4).
+
+### 2026-10-25 (evening): QUEUE 3 + AUTORELAX
+- New src/dftkit/autorelax.py (dmchain relax mode 'auto'): PAW auto-generation, spglib symmetry, ecut/k convergence ladder, PBEsol +
+  r2SCAN (z + cell, basis rebuilt until dV<0.1%), restartable (JSON per step, BFGS traj), rattle test, report vs reference
+  lattice/positions. Si smoke OK (PBEsol +0.21%, PBE +0.88%). Improvement list: docs/dft_improvements.md.
+- Queue 3: scripts/queue/run_queue3.sh (relaunch after restarts: `cd ~/DM... && nohup bash scripts/queue/run_queue3.sh &`), log
+  ~/work/queue3.log. Q1 semicore TB09 DOS (src/analysis/semicore_levels.py), Q2 yield universality (src/analysis/yield_universality.py),
+  Q3 autorelax specs/autorelax/{Si,GaAs,SrSn2As2,SrCd2Sb2}.yaml (after ZPR), Q4 QCDark2 probe specs/qcdark2/SrCd2Sb2_probe.in.
+- Yield (Q2 DONE, data/benchmarks/yield_universality.json): joint fit Si/Ge/GaAs/diamond/CdTe r=19.6, Eth/Eg=1.6 (interior of
+  wider grid), rms 12%; leave-one-out rms 19% (Ge -25%, CdTe -25%, diamond +23%, Si +10%, GaAs +5%). One (r, Eth/Eg) cannot fit
+  Ge and diamond together -> missing physics. SrCd2Sb2 eps 1.96 eV, LOO band 1.77-1.96 -> quote 1.96+-0.37 eV (Klein 2.55).
+- Semicore (Q1 DONE): TB09 underbinds 3d by 3.7-4.8 eV (Ge, Ga, As), Cd 4d by 1.4-1.9 (CdTe), Te 4d by 3.2. SrCd2Sb2 calibrated: Cd 4d
+  11.0+-0.5, Sb 4d 32.2, Sr 4p 19.8+-1.5 eV (data/benchmarks/semicore_levels.json); package *_lqcal.mrp.h5 (heavy -7-9% vs literature levels),
+  now in the SrCd2Sb2 card.
+
+### 2026-10-25: OPEN ITEMS DONE (C++ scans, large-q tail G4, yield gap convention)
+- C++ CCDarkSens: ROOT via micromamba env ~/opt/mamba/root/envs/ccd (root, nlohmann_json, cmake, cxx-compiler). Build copy
+  ~/work/ccd_build/src (patched, elf package), built with CMAKE_CXX_FLAGS forced standard includes (cmath, vector, ...; GCC vs macOS);
+  binaries in ~/work/ccd_build/src/build. Driver integrations/ccdarksens/run_cpp_trial.py [tag] [mediators] [scan template];
+  results data/benchmarks/integration/cpp_scan_*.json; figure src/analysis/fig_cpp_limits.py -> latex/figures/cpp_limits.pdf.
+  Pattern (low DC): SrCd2Sb2 7-70x better at 1-2 MeV, Si 1.4-3.6x better >5 MeV. ne 1-20 + DC 1e-3/pix/day: SrCd2Sb2 3.5-6x better >5 MeV.
+- Large-q tail: src/dmtargets/large_q.py (IA, PySCF X2C ANO-RCC atomic orbitals cached in ~/.cache/dmtargets_atoms, measured semicore
+  levels SEMICORE_EB). Validation src/analysis/large_q_validation.py (QCDark2: Ge 1.02-1.05, GaAs 1.05, Si 1.15-1.19 heavy >=30 MeV).
+  Applied: src/analysis/large_q_apply.py -> *_lq.mrp.h5 (Si, Ge, SrCd2Sb2 ecut100); cards point to _lq packages. SrCd2Sb2 heavy x6.7-11.6.
+- Yield: src/analysis/yield_gap_convention.py: Eth/Eg calibrated at Eg 1.2 (p100K); refit at 1.11 gives r=1.0 (grid edge), Eth 2.9 eV.
+  Transferred eps +-9%. Chain default unchanged (calibration at 1.2), documented.
+- Report latex/ccdarksens_integration_plan.pdf now 10 pp with "Second round" section. keybox now tcolorbox (old one had TeX errors).
+- ZPR restarted again 17:34 UTC 10-25 (container restarts kill it; needs an active session or a keep-alive monitor).
+
+### 2026-10-24 (night): CCDarkSens INTEGRATION PLAN report (broad audience) + material cards + first trials
+- Report: latex/ccdarksens_integration_plan.tex/.pdf (standalone, 8 pp): flow diagrams, CCDarkSens config architecture, table of every
+  remaining Si hard-coding (file:line), what changes / what does not, roadmap P0-P4, validation ladder + trials table (I1-I4, R1-R2,
+  P1-P2, Y1-Y2, S1-S3), two findings. Figure script src/analysis/fig_plan_trials.py.
+- New tools (integrations/ccdarksens/): materials/{SrCd2Sb2,Si}.json (material cards), resolve_config.py (templates + card -> plain
+  CCDarkSens configs; conflicts refused), check_material.py (C1-C4), configs/ (SrCd2Sb2 generate + scan templates),
+  run_integration_trials.py -> data/benchmarks/integration/trials.json. dmchain ccdarksens stage now writes <M>.card.json and a fragment
+  whose charge_ionization labels match the table (old fragment had eh 2.55 with the cascade table 1.93).
+- SrCd2Sb2 ecut 100 eV chain DONE (data/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100): vs 50 eV, <=3 MeV and light within 4%; heavy >=10 MeV
+  +24-37% (q_max 5.0 1/A, package k_edges stop 5.01 -> needs G4 large-q tail; also raise package k_edges stop).
+  data/benchmarks/srcd2sb2_ecut_convergence.json.
+- Finding: CCDarkSens build_p100K_scaled.py saturates above 50*eps/3.8 eV (33 eV for SrCd2Sb2).
+- dmchain Si (specs/Si.yaml) DONE 16:32 UTC; card regenerated, checker C1-C4 all pass. NOTE: the chain's Si cascade yield gives
+  eps 3.42 eV (E_g 1.11, hw 63 meV) vs 3.74 eV in the calibration fit (p100K, E_g 1.2): calibration gap convention matters; to check.
+- dmchain Ge (specs/Ge.yaml, semicore) DONE 16:46 UTC; checker C1-C4 all pass. Rates vs DarkELF Ge table (same backend, gap 0.67):
+  1 MeV heavy/light 1.49/1.32, 3 MeV 1.12/1.14, 10 MeV 1.01/1.08, >=100 MeV heavy 0.84-0.86 (q-limited, G4), light 1.06
+  (data/benchmarks/ge_chain_vs_darkelf.json). Same pattern as Si. Ge cascade eps 2.08 eV vs 2.96 measured (known transfer issue).
+- RUNNING: ZPR resume (~/work/run_zpr.sh; container restart killed it at ~16:50 UTC 10-24, restarted 01:40 UTC 10-25, pristine supercell SCF); run_next queue finished.
+- C++ CCDarkSens scans not run: no ROOT in this container (next trial I5).
+
+### 2026-10-24 (evening): QCDark2 installed + cross-check; yield transfer test
+- QCDark2 cloned at /home/user/meganhott/qcdark2 (pip-installed with pyscf 2.14). Cross-check src/analysis/qcdark2_crosscheck.py: rate codes
+  agree 0-1.7%; Si rates vs DarkELF: QCDark2 ~1.0, ours 0.91-1.27; heavy >=100 MeV needs large q (QCDark2 47 1/A -> 1.6-1.7x). CCDarkSens
+  uses Lindhard screening with QCDark2 (0.64-0.71x RPA at 1 MeV). material_response.from_qcdark2/to_qcdark2 added.
+- Yield transfer: Ge -30%, GaAs +9% (Klein-type -10%/+17%); SrCd2Sb2 eps 1.93 (model) - 2.55 (Klein) eV; SrCd2Sb2 ionization table done.
+- NEW plan items: G4 large-q tail (high priority), G1b QCDark2 PySCF run for SrCd2Sb2.
+
+### 2026-10-24 (later): STATE + RUNNING (check these first)
+- DONE: SrCd2Sb2 dmchain production (specs/SrCd2Sb2.yaml): CCDarkSens rates, reach vs Si in T8 (n_e>=2: ~10x better than Si at 1 MeV;
+  Si better per kg above a few MeV; heavy-mediator values limited by ecut_resp 50 eV). Fixed: no ELF extrapolation beyond the response
+  cutoff (from_shell_blocks). eta->0 Richardson broadening is the chain default (Si 1 MeV vs DarkELF 4.15x -> 1.27x).
+- Charge-yield cascade MC (src/dmtargets/ionization.py) made ~1000x faster; 2-parameter fit to CCDarkSens Si p100K: r = 3.15,
+  E_th = 2.25 Eg -> eps 3.74 eV, Fano 0.10, P(n_e|E) matches at 4.5/8/12 eV; now the dmchain ionization defaults.
+- RUNNING: (1) SrCd2Sb2 ecut 100 eV chain (log ~/work/dmchain_srcd2sb2_ecut100.log, 4 cores, hours); (2) SrCd2Sb2 ionization stage
+  (~/work/dmchain_srcd2sb2_ion.log); (3) yield transfer tests Ge, GaAs (~/work/yield_{Ge,GaAs}.log); (4) queue ~/work/run_next.sh
+  (waits for (1), then dmchain Si and Ge validations, then ZPR resume; log ~/work/run_next.log).
+- PLAN: docs/plan_next_runs.md (V0-V7 chain validation, G1-G3 pipeline validation). After a container restart: rerun the dmchain
+  commands (they resume) and `nohup ~/work/run_next.sh &`.
+- T8 (latex/parts/T8_dmchain_ccdarksens.tex) documents the flow + how to write the chain input file.
+
 ### 2026-10-24: CCDarkSens INTEGRATION (docs/theory/ccdarksens_integration.md)
 CCDarkSens copied to branch `ccdarksens` (worktree /home/user/ccdarksens_wt; local uncommitted test edits there: patch applied + elf
 package copied). Built: (1) src/dmtargets/material_response.py = HDF5 hand-off file (MRP); (2) integrations/ccdarksens/ = CCDarkSens

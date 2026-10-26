@@ -48,9 +48,18 @@ def atoms_from_ws(ws, relaxed=True):
 
 
 # ------------------------------------------------------------------ relax (optional; MPI)
+def _ref_positions(rx):
+    """Measured internal coordinates for the autorelax comparison: relax.reference_structure = a structure spec (same forms as
+    spec.structure) whose scaled positions are compared atom by atom; None if not given."""
+    if not rx.get('reference_structure'):
+        return None
+    return S.build_structure({'structure': rx['reference_structure']}).get_scaled_positions().tolist()
+
+
 def run_relax(spec, ws):
     """Relax the input structure with spec.relax.xc: mode 'z' (internal coordinates, cell fixed) or 'cell' (cell + internal; stress,
-    FrechetCellFilter). Symmetry is kept (FixSymmetry). Writes structure_relaxed.json (used by all later stages) and relax.json.
+    FrechetCellFilter), or mode 'auto' (dftkit.autorelax: cutoff/k convergence, several functionals, z and cell, restartable, symmetry
+    and optional rattle checks; options in spec.relax.auto, reference lattice in spec.relax.reference_cellpar). Symmetry is kept (FixSymmetry). Writes structure_relaxed.json (used by all later stages) and relax.json.
     Functional choice: r2SCAN / PBEsol reproduce the measured SrSn2As2 internal coordinates to ~1 sigma, PBE is 2x off (T7)."""
     sys.path.insert(0, os.path.join(S.REPO, 'src'))
     from ase.constraints import FixSymmetry
@@ -63,6 +72,19 @@ def run_relax(spec, ws):
     rx = spec['relax']
     at = atoms_from_ws(ws, relaxed=False)
     at0 = at.copy()
+    if rx['mode'] == 'auto':                                   # dftkit.autorelax: convergence ladder, multi-functional, restartable
+        from dftkit.autorelax import autorelax
+        rep, at = autorelax(at, os.path.join(ws, 'autorelax'), dict(rx.get('auto') or {}, reference=rx.get('reference_cellpar'),
+                                                                     reference_positions=_ref_positions(rx)))
+        vol, mass_eV, rho, formula, nat = cell_props(at)
+        if world.rank == 0:
+            json.dump(dict(symbols=at.get_chemical_symbols(), cell=np.asarray(at.cell).tolist(), scaled_positions=at.get_scaled_positions().tolist(),
+                           pbc=[bool(v) for v in at.pbc], volume_A3=vol, mass_eV=mass_eV, density_g_cm3=rho, formula=formula, n_atoms=nat,
+                           source=json.dumps({'relaxed_from': spec['structure'], 'autorelax_chosen': rep['chosen']})),
+                      open(os.path.join(ws, 'structure_relaxed.json'), 'w'), indent=1)
+            json.dump({k: v for k, v in rep.items() if k != 'config'}, open(os.path.join(ws, 'relax.json'), 'w'), indent=1, default=float)
+        return {'structure_relaxed': 'structure_relaxed.json', 'relax': 'relax.json', 'chosen': rep['chosen'],
+                'symmetry_kept': rep['symmetry_kept']}
     ecut = max(rx['ecut'], 800) if rx['mode'] == 'cell' else rx['ecut']
     at.calc = GPAW(mode=PW(ecut), xc=XC.get(rx['xc'], rx['xc']), kpts={'size': tuple(rx['kpts']), 'gamma': True},
                    occupations=FermiDirac(rx['smearing']), txt=os.path.join(ws, 'relax.txt'))
@@ -170,6 +192,7 @@ def run_response(spec, ws):
     sys.path.insert(0, os.path.join(S.REPO, 'src'))
     from gpaw.mpi import world, serial_comm
     from dftkit.gpaw_elf import ground_state, elf_at_q
+    _use_setups(spec['run'].get('setup_path'))                  # e.g. semicore LDA setups for TB09 (Ga/Ge 3d; T6)
     at = atoms_from_ws(ws)
     K = tuple(r['kpts'])
     # ground state redundantly on every rank (serial communicator, not written): the response code needs single-process wfs and
@@ -272,24 +295,20 @@ def run_ionization(spec, ws):
             np.savez(f, Ev=Ev, gv=gv, Ec=Ec, gc=gc, Eg_dft=g0)
         return np.load(f)
 
-    r = io['r']
-    if r is None and io['target_eps_eV']:
+    cal = io['calibration']
+    ratio = io['Eth_over_Eg'] if io['Eth_over_Eg'] is not None else cal['Eth_over_Eg']
+    eth = ratio * egap
+    r = io['r'] if io['r'] is not None else cal['r']
+    if io['target_eps_eV']:                                     # measured pair energy for this material: refit r at fixed threshold
         d = dos_of(atoms_from_ws(ws), 'target')
-        r, _ = calibrate_r(lambda x: CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], x), io['target_eps_eV'])
-    elif r is None:
-        cal = io['calibration']
-        r = cal.get('r')
-        if r is None:
-            from ase.build import bulk
-            dsi = dos_of(bulk('Si', 'diamond', a=5.431), 'Si_calibration')
-            r, _ = calibrate_r(lambda x: CascadeMC(dsi['Ev'], dsi['gv'], dsi['Ec'], dsi['gc'], 1.2, 0.063, x), cal['eps_eV'])
+        r, _ = calibrate_r(lambda x: CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], x, Eth=eth), io['target_eps_eV'])
     d = dos_of(atoms_from_ws(ws), 'target')
-    mc = CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r)
+    mc = CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r, Eth=eth)
     E = np.round(np.arange(io['dE_eV'], io['E_max_eV'] + 1e-9, io['dE_eV']), 4)
     P = mc.table(E, nmax=io['nmax'], n_events=io['n_events'])
     write_ccdarksens_table(os.path.join(ws, 'ionization_table.csv'), E, P)
     eps, fano = mc.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])
-    json.dump(dict(method='cascade MC on DFT DOS', r=r, E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano, xc_dos=io['xc_dos']),
+    json.dump(dict(method='cascade MC on DFT DOS', r=r, E_th_eV=eth, E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano, xc_dos=io['xc_dos']),
               open(os.path.join(ws, 'ionization.json'), 'w'), indent=1)
     return {'table': 'ionization_table.csv', 'summary': 'ionization.json', 'eps_eV': eps, 'fano': fano, 'r': r}
 
@@ -324,25 +343,42 @@ def run_ccdarksens(spec, ws):
                 for e, v in zip(res['E_eV'], res['dRdE_kg_year_eV']):
                     fh.write(f'{e:.8g},{v:.10g}\n')
             files.append(os.path.relpath(f, ws))
-    ion = None
+    variants = {}                                       # ionization tables available, with the pair energy each one encodes
     if os.path.exists(os.path.join(ws, 'ionization_table.csv')) and spec['ionization'].get('enabled'):
         import shutil
         ion = os.path.join(out, 'ionization_table_cascadeMC.csv'); shutil.copy2(os.path.join(ws, 'ionization_table.csv'), ion)
-    elif c.get('ccdarksens_dir'):
+        ij = json.load(open(os.path.join(ws, 'ionization.json')))
+        variants['cascade_mc'] = dict(table_csv=ion, pair_energy_eV=round(ij['eps_eV'], 4), fano=round(ij['fano'], 4),
+                                      source=f"cascade MC on the {ij.get('xc_dos', 'DFT')} DOS, r = {ij['r']}, E_th = {ij['E_th_eV']:.3f} eV")
+    if c.get('ccdarksens_dir'):
         cd = os.path.expanduser(c['ccdarksens_dir'])
         ion = os.path.join(out, f"p100K_gap{meta['E_gap_eV']:.3f}_eh{meta['e_eh_eV']:.3f}.csv")
         subprocess.run([sys.executable, os.path.join(cd, 'utils', 'build_p100K_scaled.py'), '--band-gap-eV', f"{meta['E_gap_eV']}",
                         '--eh-pair-eV', f"{meta['e_eh_eV']}", '--out', ion], check=True, cwd=cd)
+        variants['klein_scaled_si'] = dict(table_csv=ion, pair_energy_eV=round(meta['e_eh_eV'], 4),
+                                           source='CCDarkSens Si p100K table remapped with build_p100K_scaled.py')
+    default = 'cascade_mc' if 'cascade_mc' in variants else next(iter(variants), None)
+    # material card (integrations/ccdarksens/materials/ schema): the one place the CCDarkSens configs take material numbers from
+    card = dict(schema='ccdarksens-material-card', version=1, material=spec['name'], formula=meta.get('formula', spec['name']),
+                density_g_cm3=dict(value=round(meta['density_g_cm3'], 4), source='DFT cell of the response package'),
+                band_gap_eV=dict(value=meta['E_gap_eV'], source='response package (scissor target)'),
+                response=dict(format='dmtargets-material-response', elf_h5=mrp, source=f"dmchain {spec.get('_path', spec['name'])}"),
+                ionization=dict(default=default, variants=variants),
+                sensor=dict(readout='Si Skipper-CCD', charge_transport='CCDarkSens Si diffusion/pattern model'))
+    json.dump(card, open(os.path.join(out, f"{spec['name']}.card.json"), 'w'), indent=1)
+    ci = variants.get(default, {})
     skel = dict(model={'type': 'dm_electron', 'rates_dir': os.path.join(out, 'rates', '{mediator}'),
                        'filename_template': 'dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv', 'material': spec['name'],
-                       'Emin_eV': 0.0, 'Emax_eV': 50.0},
-                detector={'density_g_cm3': meta['density_g_cm3'], 'band_gap_eV': meta['E_gap_eV'], 'eh_pair_eV': meta['e_eh_eV']},
-                response={'charge_ionization': {'table_csv': ion}},
-                _note='Merge into a CCDarkSens scan config (configs/examples/*.json); the Si skipper-CCD charge-transport/pattern response is '
-                      'assumed by the downstream folds.')
+                       'Emin_eV': meta['E_gap_eV'], 'Emax_eV': 50.0},
+                detector={'density_g_cm3': meta['density_g_cm3'], 'target_element': spec['name']},
+                response={'charge_ionization': {'table_csv': ci.get('table_csv'), 'band_gap_eV': meta['E_gap_eV'],
+                                                'eh_pair_eV': ci.get('pair_energy_eV'), 'scenario': default}},
+                _note='Merge into a CCDarkSens scan config (configs/examples/*.json), or better use the material card with '
+                      'integrations/ccdarksens/resolve_config.py; the Si skipper-CCD charge-transport/pattern response is assumed downstream.')
     json.dump(skel, open(os.path.join(out, 'scan_config_fragment.json'), 'w'), indent=1)
+    ion = ci.get('table_csv')
     return {'rates': files[:3] + (['...'] if len(files) > 3 else []), 'n_rate_files': len(files), 'ionization': ion and os.path.relpath(ion, ws),
-            'config_fragment': 'ccdarksens/scan_config_fragment.json'}
+            'config_fragment': 'ccdarksens/scan_config_fragment.json', 'material_card': f"ccdarksens/{spec['name']}.card.json"}
 
 
 RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'response': run_response, 'package': run_package,

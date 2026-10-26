@@ -1,0 +1,7 @@
+# Charge-yield transfer test only (structure + ionization stages): measured GaAs pair energy ~4.2 eV (300 K), Fano ~0.12-0.14.
+name: GaAs
+structure:
+  bulk: {name: GaAs, crystalstructure: zincblende, a: 5.6533}
+response: {gap_target_eV: 1.519}
+ionization: {enabled: true, xc_dos: pbe, kpts: [16, 16, 16], hw_ph_eV: 0.035}
+run: {tag: yield_check, cores: 1}

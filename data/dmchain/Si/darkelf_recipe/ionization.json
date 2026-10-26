@@ -1,0 +1,10 @@
+{
+ "method": "cascade MC on DFT DOS",
+ "r": 3.15,
+ "E_th_eV": 2.4975,
+ "E_gap_eV": 1.11,
+ "hw_ph_eV": 0.063,
+ "eps_eV": 3.423719528896193,
+ "fano": 0.10176554368666117,
+ "xc_dos": "pbe"
+}
