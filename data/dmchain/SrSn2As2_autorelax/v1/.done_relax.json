@@ -1,0 +1,10 @@
+{
+ "stage": "relax",
+ "hash": "a920a1b429a0",
+ "outputs": {
+  "structure_relaxed": "structure_relaxed.json",
+  "relax": "relax.json",
+  "chosen": "r2scan_z",
+  "symmetry_kept": true
+ }
+}

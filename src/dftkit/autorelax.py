@@ -55,10 +55,13 @@ def ensure_setups(symbols, xc):
     return made
 
 
-def _calc(xc, ecut, kpts, smearing, txt, comm=None, symmetry=None):
+def _calc(xc, ecut, kpts, smearing, txt, comm=None, symmetry=None, gentle=False):
     from gpaw import GPAW, PW, FermiDirac
     from dftkit.gpaw_gap import XC
     kw = dict(communicator=comm) if comm is not None else {}
+    if gentle:                                         # retry settings for unstable SCF (meta-GGA + semicore d: GaAs r2SCAN)
+        from gpaw.mixer import Mixer
+        kw.update(mixer=Mixer(0.05, 5, 50), nbands='130%', maxiter=500)
     return GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': tuple(int(k) for k in kpts), 'gamma': True},
                 occupations=FermiDirac(smearing), txt=txt, symmetry=symmetry or {'point_group': True}, **kw)
 
@@ -165,17 +168,27 @@ def relax_one(atoms0, xc, mode, conv, wd, c):
     cycles = []
     for cyc in range(c['max_cycles']):
         v0 = a.get_volume()
-        a.calc = _calc(xc, conv['ecut'], conv['kpts'], c['smearing'], os.path.join(wd, f'relax_{xc}_{mode}_c{cyc}.txt'))
-        a.set_constraint(FixSymmetry(a))
-        n = _bfgs(a, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'), max(c['fmax'] * 4, 0.02),
-                  c['max_steps'])                                        # positions first (cheap, removes large forces)
-        if mode == 'cell':
-            flt = FrechetCellFilter(a, scalar_pressure=0.0)
-            n += _bfgs(flt, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'), c['fmax'],
-                       c['max_steps'], maxstep=0.05)
-        else:
-            n += _bfgs(a, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'), c['fmax'],
-                       c['max_steps'])
+        for attempt in (0, 1):                               # attempt 1: gentle mixing, more bands, from the best frame so far
+            try:
+                a.calc = _calc(xc, conv['ecut'], conv['kpts'], c['smearing'],
+                               os.path.join(wd, f'relax_{xc}_{mode}_c{cyc}' + ('_retry' if attempt else '') + '.txt'), gentle=bool(attempt))
+                a.set_constraint(FixSymmetry(a))
+                n = _bfgs(a, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'),
+                          max(c['fmax'] * 4, 0.02), c['max_steps'])          # positions first (cheap, removes large forces)
+                if mode == 'cell':
+                    flt = FrechetCellFilter(a, scalar_pressure=0.0)
+                    n += _bfgs(flt, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'),
+                               c['fmax'], c['max_steps'], maxstep=0.05)
+                else:
+                    n += _bfgs(a, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'),
+                               c['fmax'], c['max_steps'])
+                break
+            except Exception as err:                         # SCF failure (e.g. Fermi-level root finding): one gentle retry
+                if attempt:
+                    raise
+                a.set_constraint()
+                a = _resume(a, os.path.join(wd, f'relax_{xc}_{mode}.traj'))
+                cycles.append(dict(cycle=cyc, retry=f'{type(err).__name__}: {err}'[:200]))
         dv = abs(a.get_volume() / v0 - 1)
         cycles.append(dict(cycle=cyc, steps=n, dV=float(dv)))
         if mode == 'z' or dv < c['vol_tol']:
