@@ -210,7 +210,8 @@ def rattle_test(atoms, xc, conv, wd, c):
         return json.load(open(f))
     from ase.optimize import BFGS
     a = atoms.copy()
-    a.calc = _calc(xc, conv['ecut'], conv['kpts'], c['smearing'], os.path.join(wd, f'rattle_{xc}.txt'), symmetry='off')
+    a.calc = _calc(xc, conv['ecut'], conv['kpts'], c['smearing'], os.path.join(wd, f'rattle_{xc}.txt'), symmetry='off',
+                   gentle=True)                     # no symmetry: the less stable SCF (GaAs r2SCAN failed here without it)
     e0 = a.get_potential_energy()
     a.rattle(stdev=c['rattle']['amplitude_A'], seed=7)
     BFGS(a, logfile=os.path.join(wd, f'rattle_{xc}.log')).run(fmax=0.01, steps=c['rattle']['steps'])
