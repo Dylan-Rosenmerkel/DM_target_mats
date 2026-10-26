@@ -1,0 +1,18 @@
+# autorelax validation (2026-10-26), src/dftkit/autorelax.py via specs/autorelax/*.yaml
+
+Lattice errors against experiment (0 K DFT vs room-temperature data; no zero-point/thermal correction yet):
+
+| Material | Measured | PBE | PBEsol | r2SCAN | Notes |
+|---|---|---|---|---|---|
+| Si | a 5.431 A | +0.82% | +0.14% | +0.35% | start 5.50 A |
+| GaAs | a 5.653 A | +1.64% | +0.13% | +0.13% | start 5.75 A; r2SCAN needed the gentle-SCF retry |
+| SrSn2As2 | a 4.204, c 26.728 A | a +1.65%, c +1.90% (V +5.3%) | a +0.22%, c -0.99% | a +0.89%, c +0.90% | positions at measured lattice: PBE 0.020, PBEsol 0.009, r2SCAN 0.007 A |
+| SrCd2Sb2 | a 4.704, c 7.822 A (quoted) | - | a -0.07%, c -1.31% | a +0.90%, c +0.73% | z reproduces manual T7 relaxations to <= 0.002 A |
+
+All runs: symmetry kept (Fd-3m, F-43m, R-3m, P-3m1), rattle test stable, basis rebuild converged in one extra cycle.
+Pattern: PBEsol is best on simple semiconductors and the in-plane a of the Zintls but underestimates c by ~1%; r2SCAN gives the
+best internal coordinates and the right c/a but a ~0.9% too large cell for the Zintls. Next: zero-point + thermal expansion (R2),
+r2SCAN-D4 (R4), MLIP pre-relax (R1).
+Fixes made during the validation: PAW datasets generated outside the MPI environment with semicore cores; BFGS cell maxstep 0.05
+and resume from the lowest-energy frame (r2SCAN SrSn2As2 overshoot); one gentle-SCF retry (Mixer 0.05, 130% bands) and gentle SCF in
+the rattle test (GaAs r2SCAN Fermi-level failures).
