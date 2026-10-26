@@ -7,6 +7,12 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-26 (22:50 UTC): disk cleanup, QCDark2 probe relaunched
+- First probe run died after 9 min: disk allowance full (QCDark2 writes large temp HDF5 in /tmp). With the user's OK deleted: QE
+  wavefunction scratch (~/work/SrSn2As2/tmp, ~/work/qe_soc *.wfc*/mix), HSE .gpw checkpoints (~/work/hse), my temp .mrp.h5 copies in
+  /tmp, micromamba package cache. Free space 3.4 -> 16 GB. Those QE/HSE runs can no longer be restarted (results kept).
+- Container restarted again before the relaunch; probe relaunched 22:49 UTC (~/work/run_probe.sh).
+
 ### 2026-10-26 (late night): autorelax validation COMPLETE; QCDark2 probe running
 - Summary table: data/benchmarks/autorelax_validation.md. GaAs: PBE +1.64%, PBEsol +0.13%, r2SCAN +0.13% (gentle-SCF retry worked;
   rattle test now always gentle).
