@@ -37,13 +37,18 @@ def ensure_setups(symbols, xc):
     from gpaw.xc import XC as GXC
     from dftkit.gpaw_gap import XC
     name = GXC(XC.get(xc, xc)).get_setup_name()
+    semicore = {'Ga': '[Ar]', 'Ge': '[Ar]', 'Zn': '[Ar]', 'In': '[Kr]', 'Sn': '[Kr]', 'Cd': '[Kr]'}   # d shell in valence, as our PBE sets
     dirs = [os.path.expanduser(d) for d in os.environ.get('GPAW_SETUP_PATH', '').split(':') if d] + list(setup_paths)
     made = []
     for el in sorted(set(symbols)):
         if any(os.path.exists(os.path.join(d, f'{el}.{name}{ext}')) for d in dirs for ext in ('', '.gz')):
             continue
         if _rank0() and dirs:
-            subprocess.run(['gpaw-setup', el, '-f', name], cwd=dirs[0], check=True, capture_output=True)
+            env = {k: v for k, v in os.environ.items() if not k.startswith(('OMPI_', 'PMIX_', 'PMI_', 'OPAL_', 'HYDRA_'))}
+            cmd = ['gpaw-setup', el, '-f', name] + ([f'--core={semicore[el]}'] if el in semicore else [])
+            r = subprocess.run(cmd, cwd=dirs[0], env=env, capture_output=True, text=True)   # MPI env stripped: no nested MPI_Init
+            if r.returncode:
+                raise RuntimeError(f'gpaw-setup {el} {name} failed:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
             made.append(f'{el}.{name}')
     from gpaw.mpi import world
     world.barrier()
