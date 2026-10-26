@@ -4,6 +4,9 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
+commit, as PRs #1-#10).**
+
 ### 2026-10-26 (midday): autorelax validation in progress
 - Si DONE (data/dmchain/Si_autorelax): PBEsol +0.14%, r2SCAN +0.35%, PBE +0.82% vs 5.431 A; symmetry kept; rattle stable.
 - GaAs failed (gpaw-setup inside MPI env) -> fixed in autorelax (MPI env stripped, semicore cores); rerun scheduled after SrCd2Sb2
