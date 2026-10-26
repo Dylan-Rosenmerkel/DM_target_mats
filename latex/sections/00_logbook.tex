@@ -2,6 +2,29 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-26 -- Zero-point renormalisation of the SrSn$_2$As$_2$ gap: $-10.7\pm1.0$~meV}
+\begin{itemize}[nosep]
+\item Special-displacement (Zacharias--Giustino) method:
+  \begin{itemize}[nosep]
+  \item PBE force constants on a $2\times2\times2$ supercell (40 atoms) at the experimental structure;
+  \item r$^2$SCAN+SOC gap at supercell $\Gamma$;
+  \item two opposite-sign displacement configurations (mean-square displacement 0.0052~\AA$^2$).
+  \end{itemize}
+\item Gap at $\Gamma$: pristine 42.8~meV, displaced 32.6 and 31.6~meV, all with inverted (As-p) ordering.
+  ZPR$(\Gamma)=-10.7$~meV, spread between configurations 1.0~meV.
+\item Zero-point motion reduces the band inversion by about 11~meV, i.e. it moves the material towards the trivial side. Corrected
+  estimates:
+  \begin{itemize}[nosep]
+  \item r$^2$SCAN+SOC: inverted, about 28~meV;
+  \item HSE06+SOC: inverted 11~meV becomes about 0~meV, at the critical point;
+  \item TB09: trivial, about 24~meV.
+  \end{itemize}
+  This assumes the shift has the same sign as the inversion parameter on both sides. The material sits at the topological transition
+  within the uncertainty.
+\item Fixed on the way: compact phonopy force constants were not expanded for the supercell phonons (\texttt{dftkit.zpr}). Data:
+  \texttt{data/benchmarks/zpr\_SrSn2As2.json}.
+\end{itemize}
+
 \subsection*{2026-10-25 -- Open items: C++ CCDarkSens scans, large-$q$ tail, yield gap convention}
 \begin{itemize}[nosep]
 \item \textbf{C++ scans:} CCDarkSens built with ROOT from conda-forge (scratch copy, forced standard includes). First

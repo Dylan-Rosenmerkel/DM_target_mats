@@ -4,6 +4,12 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-26: ZPR DONE; queue 3 at Q3 (autorelax)
+- SrSn2As2 ZPR(Gamma) = -10.7 +- 1.0 meV (r2SCAN+SOC gap: pristine 42.8, ZG +/- 32.6/31.6 meV, all inverted; 2x2x2 SC, PBE fc).
+  Shrinks the inversion by ~11 meV -> HSE06 inverted 11 -> ~0 meV (critical), r2SCAN ~28 inverted, TB09 ~24 trivial (assuming the
+  same-sign shift of the inversion parameter). data/benchmarks/zpr_SrSn2As2.json; logbook entry. T3/T6 tables not yet updated.
+- Queue 3 advanced at 07:15 UTC: Q3 autorelax Si running (then GaAs, SrSn2As2, SrCd2Sb2), then Q4 QCDark2 probe.
+
 ### 2026-10-25 (night): ZPR crash fixed, queue restarted
 - ZPR pristine supercell DONE (SrSn2As2 Gamma gap 42.8 meV, inverted; zpr_SrSn2As2.json). Crash at 21:56 UTC: phonopy compact force
   constants (5,40,3,3) from phonopy_fc_k3.yaml rejected by the supercell Phonopy -> fixed in dftkit.zpr.zg_displacements (expand to
