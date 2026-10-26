@@ -1,0 +1,3748 @@
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.7.0
+
+User:   ???@vm
+Date:   Mon Oct 26 18:52:25 2026
+Arch:   x86_64
+Pid:    24533
+CWD:    /home/user/DM_target_mats/src
+units:  Angstrom and eV
+cores:  4
+OpenMP: False
+
+Versions:
+  Python: 3.13.16
+  ASE:    3.29.0
+  Numpy:  2.5.3
+  Scipy:  1.18.1
+  Libxc:  5.2.3
+
+Paths:
+  gpaw:  /usr/local/lib/python3.13/dist-packages/gpaw
+  _gpaw: /usr/local/lib/python3.13/dist-packages/
+        _gpaw.cpython-313-x86_64-linux-gnu.so
+  ase:   /usr/local/lib/python3.13/dist-packages/ase
+  numpy: /usr/local/lib/python3.13/dist-packages/numpy
+  scipy: /usr/local/lib/python3.13/dist-packages/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     /root/opt/gpaw-setups:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=600.0),
+  kpts=MonkhorstPack(size=(6, 6, 3), gamma=True),
+  occupations=Occupations(name='fermi-dirac', width=0.05, fixmagmom=False),
+  symmetry=Symmetry(),
+  xc=XC(name='MGGA_X_R2SCAN+MGGA_C_R2SCAN')
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.715856 | 4.951326 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.352000 | 1.357928 | 2.870674 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.715856 | 1.924212 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.352000 | 1.357928 | 5.897788 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |        z |  lengths |     angles |
+|----------|-----------|----------|----------|----------|------------|
+|      yes |  4.704000 | 0.000000 | 0.000000 | 4.704000 |  90.000000 |
+|      yes | -2.352000 | 4.073783 | 0.000000 | 4.704000 |  90.000000 |
+|      yes |  0.000000 | 0.000000 | 7.822000 | 7.822000 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5038
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 56_150_320 bytes (14_037_580 per core)
+  Projectors: 42_455_120 bytes (10_613_780 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.315 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:52:31 |  -83.004091 | +0.48 |       |
+|iter:   2| 18:52:36 |  -84.550453 | -0.76 | -1.36 |
+|iter:   3| 18:52:41 |  -84.943533 | -0.32 | -1.36 |
+|iter:   4| 18:52:46 |  -84.204296 | -0.61 | -1.51 |
+|iter:   5| 18:52:51 |  -84.237311 | -2.47 | -1.90 |
+|iter:   6| 18:52:56 |  -84.245299 | -3.22 | -2.29 |
+|iter:   7| 18:53:01 |  -84.245824c| -4.18 | -2.80 |
+|iter:   8| 18:53:06 |  -84.245898c| -5.01 | -3.37 |
+|iter:   9| 18:53:11 |  -84.245898c| -5.60 | -3.76 |
+|iter:  10| 18:53:15 |  -84.245900c| -6.65 | -4.42c|
+|iter:  11| 18:53:20 |  -84.245900c| -7.54c| -5.05c|
+
+Converged in 11 steps
+SCF loop duration: 53.256 s (4.841 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          37.594446
+  Coulomb:         -30.515023
+  Zero:             -0.155328
+  External:          0.000000
+  Xc:              -91.169922
+  Entropy:          -0.000145
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.245972
+  Extrapolated:    -84.245900
+
+dipole moment: (-9.238083, -16.000830, -30.722911)  # |e|*Ang
+
+
+Fermi level: 6.105
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.193 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.072 |     2.000 |
+|         25 |        -2.673 |     2.000 |
+|         26 |         1.050 |     2.000 |
+|         27 |         4.561 |     2.000 |
+|         28 |         4.561 |     2.000 |
+|         29 |         5.605 |     2.000 |
+|         30 |         5.851 |     1.987 |
+|         31 |         5.851 |     1.987 |
+|         32 |         6.446 |     0.002 |
+|         33 |         6.994 |     0.000 |
+|         34 |         8.097 |     0.000 |
+|         35 |         8.486 |     0.000 |
+|         36 |         8.486 |     0.000 |
+|         37 |         9.891 |     0.000 |
+|         38 |         9.891 |     0.000 |
+|         39 |        11.195 |     0.000 |
+|         40 |        11.773 |     0.000 |
+
+
+Gap: 0.511 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.594 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+| -0.00000 |  0.00000 |  0.00000 |  # Sr   0
+|  0.00000 | -0.00000 | -0.08103 |  # Cd   1
+|  0.00000 |  0.00000 |  0.08103 |  # Cd   2
+|  0.00000 |  0.00000 |  0.27837 |  # Sb   3
+|  0.00000 |  0.00000 | -0.27837 |  # Sb   4
+
+
+Force computation time: 0.138  # s
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.715856 | 4.950168 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.352000 | 1.357928 | 2.871832 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.715856 | 1.928189 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.352000 | 1.357928 | 5.893811 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |        z |  lengths |     angles |
+|----------|-----------|----------|----------|----------|------------|
+|      yes |  4.704000 | 0.000000 | 0.000000 | 4.704000 |  90.000000 |
+|      yes | -2.352000 | 4.073783 | 0.000000 | 4.704000 |  90.000000 |
+|      yes |  0.000000 | 0.000000 | 7.822000 | 7.822000 | 120.000000 |
+
+
+Initialization done in: 0.478 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:53:25 |  -84.248160c| -3.53 |       |
+|iter:   2| 18:53:30 |  -84.248394c| -5.09 | -3.21 |
+|iter:   3| 18:53:35 |  -84.248180c| -4.01 | -3.29 |
+|iter:   4| 18:53:40 |  -84.248179c| -5.67 | -3.90 |
+|iter:   5| 18:53:45 |  -84.248180c| -6.91 | -4.12c|
+|iter:   6| 18:53:50 |  -84.248180c| -7.09 | -4.63c|
+|iter:   7| 18:53:52 |  -84.248180c| -7.90c| -5.03c|
+
+Converged in 7 steps
+SCF loop duration: 31.208 s (4.458 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          37.639164
+  Coulomb:         -30.549481
+  Zero:             -0.155533
+  External:          0.000000
+  Xc:              -91.182253
+  Entropy:          -0.000154
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.248257
+  Extrapolated:    -84.248180
+
+dipole moment: (-9.238173, -16.000985, -30.723210)  # |e|*Ang
+
+
+Fermi level: 6.104
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.197 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.071 |     2.000 |
+|         25 |        -2.669 |     2.000 |
+|         26 |         1.052 |     2.000 |
+|         27 |         4.564 |     2.000 |
+|         28 |         4.564 |     2.000 |
+|         29 |         5.616 |     2.000 |
+|         30 |         5.854 |     1.987 |
+|         31 |         5.854 |     1.987 |
+|         32 |         6.435 |     0.003 |
+|         33 |         6.998 |     0.000 |
+|         34 |         8.097 |     0.000 |
+|         35 |         8.487 |     0.000 |
+|         36 |         8.487 |     0.000 |
+|         37 |         9.889 |     0.000 |
+|         38 |         9.889 |     0.000 |
+|         39 |        11.044 |     0.000 |
+|         40 |        11.777 |     0.000 |
+
+
+Gap: 0.505 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.581 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 |  0.00000 |  0.00000 |  # Sr   0
+| -0.00000 | -0.00000 | -0.07415 |  # Cd   1
+|  0.00000 |  0.00000 |  0.07415 |  # Cd   2
+|  0.00000 | -0.00000 |  0.25028 |  # Sb   3
+|  0.00000 |  0.00000 | -0.25028 |  # Sb   4
+
+
+Force computation time: 0.166  # s
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.715856 | 4.939537 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.352000 | 1.357928 | 2.882463 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.715856 | 1.964074 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.352000 | 1.357928 | 5.857926 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |        z |  lengths |     angles |
+|----------|-----------|----------|----------|----------|------------|
+|      yes |  4.704000 | 0.000000 | 0.000000 | 4.704000 |  90.000000 |
+|      yes | -2.352000 | 4.073783 | 0.000000 | 4.704000 |  90.000000 |
+|      yes |  0.000000 | 0.000000 | 7.822000 | 7.822000 | 120.000000 |
+
+
+Initialization done in: 0.501 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:53:57 |  -84.255206c| -1.50 |       |
+|iter:   2| 18:54:01 |  -84.275050c| -3.19 | -2.25 |
+|iter:   3| 18:54:06 |  -84.257742c| -2.48 | -2.33 |
+|iter:   4| 18:54:12 |  -84.257820c| -3.59 | -2.94 |
+|iter:   5| 18:54:17 |  -84.257872c| -5.00 | -3.25 |
+|iter:   6| 18:54:22 |  -84.257876c| -6.13 | -3.90 |
+|iter:   7| 18:54:26 |  -84.257875c| -6.94 | -4.22c|
+|iter:   8| 18:54:29 |  -84.257875c| -7.49c| -4.96c|
+
+Converged in 8 steps
+SCF loop duration: 36.172 s (4.522 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          38.115887
+  Coulomb:         -30.920578
+  Zero:             -0.150229
+  External:          0.000000
+  Xc:              -91.302818
+  Entropy:          -0.000273
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.258012
+  Extrapolated:    -84.257875
+
+dipole moment: (-9.238890, -16.002227, -30.725594)  # |e|*Ang
+
+
+Fermi level: 6.094
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.233 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.064 |     2.000 |
+|         25 |        -2.633 |     2.000 |
+|         26 |         1.070 |     2.000 |
+|         27 |         4.590 |     2.000 |
+|         28 |         4.590 |     2.000 |
+|         29 |         5.714 |     1.999 |
+|         30 |         5.877 |     1.974 |
+|         31 |         5.877 |     1.974 |
+|         32 |         6.343 |     0.014 |
+|         33 |         7.029 |     0.000 |
+|         34 |         8.100 |     0.000 |
+|         35 |         8.501 |     0.000 |
+|         36 |         8.501 |     0.000 |
+|         37 |         9.473 |     0.000 |
+|         38 |         9.874 |     0.000 |
+|         39 |         9.874 |     0.000 |
+|         40 |        11.232 |     0.000 |
+
+
+Gap: 0.447 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.466 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Forces  # eV/Ang
+|       x |        y |        z |
+|---------|----------|----------|
+| 0.00000 |  0.00000 |  0.00000 |  # Sr   0
+| 0.00000 | -0.00000 | -0.01175 |  # Cd   1
+| 0.00000 |  0.00000 |  0.01175 |  # Cd   2
+| 0.00000 | -0.00000 | -0.00779 |  # Sb   3
+| 0.00000 |  0.00000 |  0.00779 |  # Sb   4
+
+
+Force computation time: 0.136  # s
+
+Stress tensor  # eV/Ang^3
+|         x |         y |         z |
+|-----------|-----------|-----------|
+| -0.007870 | -0.000000 |  0.000000 |
+| -0.000000 | -0.007870 | -0.000000 |
+|  0.000000 | -0.000000 | -0.006086 |
+
+
+Stress computation time: 1.846  # s
+
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.717687 | 4.941945 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.353586 | 1.358844 | 2.884134 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.717687 | 1.964986 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.353586 | 1.358844 | 5.861092 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |         y |        z |  lengths |     angles |
+|----------|-----------|-----------|----------|----------|------------|
+|      yes |  4.707172 | -0.000000 | 0.000000 | 4.707172 |  90.000000 |
+|      yes | -2.353586 |  4.076531 | 0.000000 | 4.707172 |  90.000000 |
+|      yes |  0.000000 |  0.000000 | 7.826079 | 7.826079 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5046
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 56_150_320 bytes (14_037_580 per core)
+  Projectors: 42_455_120 bytes (10_613_780 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.146 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:54:37 |  -88.019180 | -1.31 |       |
+|iter:   2| 18:54:42 |  -84.249978 | -1.36 | -1.84 |
+|iter:   3| 18:54:47 |  -84.260234 | -2.79 | -2.66 |
+|iter:   4| 18:54:52 |  -84.260484c| -3.84 | -2.85 |
+|iter:   5| 18:54:57 |  -84.260195c| -5.05 | -2.90 |
+|iter:   6| 18:55:02 |  -84.260010c| -5.39 | -3.06 |
+|iter:   7| 18:55:07 |  -84.259959c| -5.69 | -3.34 |
+|iter:   8| 18:55:12 |  -84.259941c| -5.73 | -3.76 |
+|iter:   9| 18:55:17 |  -84.259938c| -6.94 | -4.12c|
+|iter:  10| 18:55:22 |  -84.259938c| -6.85 | -4.20c|
+|iter:  11| 18:55:26 |  -84.259938c| -7.95c| -4.60c|
+
+Converged in 11 steps
+SCF loop duration: 53.228 s (4.839 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          37.770793
+  Coulomb:         -30.657362
+  Zero:             -0.139135
+  External:          0.000000
+  Xc:              -91.234092
+  Entropy:          -0.000283
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.260080
+  Extrapolated:    -84.259938
+
+dipole moment: (-9.245253, -16.013247, -30.742056)  # |e|*Ang
+
+
+Fermi level: 6.071
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.255 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.079 |     2.000 |
+|         25 |        -2.649 |     2.000 |
+|         26 |         1.059 |     2.000 |
+|         27 |         4.573 |     2.000 |
+|         28 |         4.573 |     2.000 |
+|         29 |         5.694 |     1.999 |
+|         30 |         5.857 |     1.973 |
+|         31 |         5.857 |     1.973 |
+|         32 |         6.319 |     0.014 |
+|         33 |         7.001 |     0.000 |
+|         34 |         8.083 |     0.000 |
+|         35 |         8.483 |     0.000 |
+|         36 |         8.483 |     0.000 |
+|         37 |         9.453 |     0.000 |
+|         38 |         9.838 |     0.000 |
+|         39 |         9.853 |     0.000 |
+|         40 |         9.853 |     0.000 |
+
+
+Gap: 0.442 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.461 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|         x |         y |         z |
+|-----------|-----------|-----------|
+| -0.007145 | -0.000000 |  0.000000 |
+|  0.000000 | -0.007145 |  0.000000 |
+|  0.000000 |  0.000000 | -0.005493 |
+
+
+Stress computation time: 1.701  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 | -0.00000 |  0.00000 |  # Sr   0
+| -0.00000 | -0.00000 | -0.01023 |  # Cd   1
+| -0.00000 |  0.00000 |  0.01023 |  # Cd   2
+|  0.00000 |  0.00000 | -0.00258 |  # Sb   3
+|  0.00000 |  0.00000 |  0.00258 |  # Sb   4
+
+
+Force computation time: 0.161  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.735886 | 4.965767 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.369347 | 1.367943 | 2.900572 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.735886 | 1.974689 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.369347 | 1.367943 | 5.891650 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.738694 | 0.000000 | -0.000000 | 4.738694 |  90.000000 |
+|      yes | -2.369347 | 4.103830 |  0.000000 | 4.738694 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.866338 | 7.866338 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5143
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 57_354_736 bytes (14_338_684 per core)
+  Projectors: 43_365_776 bytes (10_841_444 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.529 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:55:35 |  -87.953782 | -0.98 |       |
+|iter:   2| 18:55:41 |  -84.301144 | -1.33 | -1.83 |
+|iter:   3| 18:55:46 |  -84.301580 | -2.61 | -2.02 |
+|iter:   4| 18:55:51 |  -84.272134c| -3.02 | -2.07 |
+|iter:   5| 18:55:56 |  -84.271152c| -3.93 | -2.53 |
+|iter:   6| 18:56:01 |  -84.271086c| -4.03 | -2.76 |
+|iter:   7| 18:56:07 |  -84.271079c| -4.84 | -3.06 |
+|iter:   8| 18:56:12 |  -84.271288c| -5.13 | -3.14 |
+|iter:   9| 18:56:17 |  -84.271394c| -5.59 | -3.23 |
+|iter:  10| 18:56:23 |  -84.271404c| -6.93 | -3.29 |
+|iter:  11| 18:56:28 |  -84.271400c| -7.12 | -3.34 |
+|iter:  12| 18:56:33 |  -84.271415c| -5.42 | -3.38 |
+|iter:  13| 18:56:38 |  -84.271421c| -6.30 | -3.79 |
+|iter:  14| 18:56:42 |  -84.271421c| -7.56c| -4.56c|
+
+Converged in 14 steps
+SCF loop duration: 71.651 s (5.118 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          35.261222
+  Coulomb:         -28.748394
+  Zero:             -0.147216
+  External:          0.000000
+  Xc:              -90.636832
+  Entropy:          -0.000402
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.271622
+  Extrapolated:    -84.271421
+
+dipole moment: (-9.307927, -16.121803, -30.902734)  # |e|*Ang
+
+
+Fermi level: 5.851
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.481 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.233 |     2.000 |
+|         25 |        -2.803 |     2.000 |
+|         26 |         0.953 |     2.000 |
+|         27 |         4.408 |     2.000 |
+|         28 |         4.408 |     2.000 |
+|         29 |         5.503 |     1.998 |
+|         30 |         5.658 |     1.958 |
+|         31 |         5.658 |     1.958 |
+|         32 |         6.080 |     0.020 |
+|         33 |         6.737 |     0.000 |
+|         34 |         7.923 |     0.000 |
+|         35 |         8.304 |     0.000 |
+|         36 |         8.304 |     0.000 |
+|         37 |         9.258 |     0.000 |
+|         38 |         9.258 |     0.000 |
+|         39 |         9.653 |     0.000 |
+|         40 |         9.653 |     0.000 |
+
+
+Gap: 0.398 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.422 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|         x |         y |         z |
+|-----------|-----------|-----------|
+| -0.001223 | -0.000000 |  0.000000 |
+| -0.000000 | -0.001223 |  0.000000 |
+|  0.000000 |  0.000000 | -0.000681 |
+
+
+Stress computation time: 1.805  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 | -0.00000 |  0.00000 |  # Sr   0
+|  0.00000 | -0.00000 | -0.00253 |  # Cd   1
+| -0.00000 | -0.00000 |  0.00253 |  # Cd   2
+|  0.00000 |  0.00000 |  0.04796 |  # Sb   3
+| -0.00000 |  0.00000 | -0.04796 |  # Sb   4
+
+
+Force computation time: 0.155  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.739526 | 4.970377 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.372499 | 1.369763 | 2.903792 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.739526 | 1.977406 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.372499 | 1.369763 | 5.896764 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.744998 | 0.000000 | -0.000000 | 4.744998 |  90.000000 |
+|      yes | -2.372499 | 4.109289 | -0.000000 | 4.744998 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.874169 | 7.874169 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.320 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:56:52 |  -87.939085 | -1.15 |       |
+|iter:   2| 18:56:57 |  -84.262787 | -1.39 | -1.84 |
+|iter:   3| 18:57:02 |  -84.273475 | -2.75 | -2.55 |
+|iter:   4| 18:57:07 |  -84.272249c| -3.89 | -2.66 |
+|iter:   5| 18:57:12 |  -84.272062c| -4.69 | -3.01 |
+|iter:   6| 18:57:18 |  -84.272002c| -5.39 | -3.35 |
+|iter:   7| 18:57:23 |  -84.271948c| -5.68 | -3.47 |
+|iter:   8| 18:57:28 |  -84.271939c| -6.43 | -3.80 |
+|iter:   9| 18:57:34 |  -84.271935c| -6.60 | -4.01c|
+|iter:  10| 18:57:39 |  -84.271935c| -7.60c| -4.39c|
+
+Converged in 10 steps
+SCF loop duration: 52.384 s (5.238 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.576208
+  Coulomb:         -28.195385
+  Zero:             -0.142987
+  External:          0.000000
+  Xc:              -90.509553
+  Entropy:          -0.000435
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272153
+  Extrapolated:    -84.271935
+
+dipole moment: (-9.320541, -16.143651, -30.934269)  # |e|*Ang
+
+
+Fermi level: 5.807
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.526 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.263 |     2.000 |
+|         25 |        -2.833 |     2.000 |
+|         26 |         0.933 |     2.000 |
+|         27 |         4.376 |     2.000 |
+|         28 |         4.376 |     2.000 |
+|         29 |         5.468 |     1.998 |
+|         30 |         5.620 |     1.954 |
+|         31 |         5.620 |     1.954 |
+|         32 |         6.031 |     0.023 |
+|         33 |         6.685 |     0.000 |
+|         34 |         7.892 |     0.000 |
+|         35 |         8.269 |     0.000 |
+|         36 |         8.269 |     0.000 |
+|         37 |         9.219 |     0.000 |
+|         38 |         9.219 |     0.000 |
+|         39 |         9.613 |     0.000 |
+|         40 |         9.613 |     0.000 |
+
+
+Gap: 0.388 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.411 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|         x |         y |        z |
+|-----------|-----------|----------|
+| -0.000116 |  0.000000 | 0.000000 |
+|  0.000000 | -0.000116 | 0.000000 |
+|  0.000000 |  0.000000 | 0.000194 |
+
+
+Stress computation time: 1.938  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 |  0.00000 |  0.00000 |  # Sr   0
+|  0.00000 | -0.00000 |  0.00016 |  # Cd   1
+| -0.00000 |  0.00000 | -0.00016 |  # Cd   2
+|  0.00000 |  0.00000 |  0.05198 |  # Sb   3
+| -0.00000 | -0.00000 | -0.05198 |  # Sb   4
+
+
+Force computation time: 0.154  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.740192 | 4.971091 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.373076 | 1.370096 | 2.904296 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.740192 | 1.978683 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.373076 | 1.370096 | 5.896703 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.746153 | 0.000000 | -0.000000 | 4.746153 |  90.000000 |
+|      yes | -2.373076 | 4.110289 | -0.000000 | 4.746153 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.875387 | 7.875387 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.397 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:57:48 |  -87.948892 | -1.30 |       |
+|iter:   2| 18:57:53 |  -84.260479 | -1.37 | -1.82 |
+|iter:   3| 18:57:58 |  -84.271865 | -2.78 | -2.76 |
+|iter:   4| 18:58:03 |  -84.272188c| -3.57 | -2.99 |
+|iter:   5| 18:58:08 |  -84.272107c| -4.82 | -3.03 |
+|iter:   6| 18:58:14 |  -84.272083c| -5.44 | -3.18 |
+|iter:   7| 18:58:19 |  -84.272073c| -6.44 | -3.32 |
+|iter:   8| 18:58:24 |  -84.272057c| -6.44 | -3.37 |
+|iter:   9| 18:58:29 |  -84.272049c| -6.03 | -3.53 |
+|iter:  10| 18:58:34 |  -84.272049c| -7.79c| -3.69 |
+|iter:  11| 18:58:39 |  -84.272048c| -7.21 | -3.72 |
+|iter:  12| 18:58:44 |  -84.272048c| -7.11 | -3.91 |
+|iter:  13| 18:58:50 |  -84.272049c| -7.41c| -4.24c|
+
+Converged in 13 steps
+SCF loop duration: 66.141 s (5.088 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.558418
+  Coulomb:         -28.200340
+  Zero:             -0.134555
+  External:          0.000000
+  Xc:              -90.495347
+  Entropy:          -0.000449
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272274
+  Extrapolated:    -84.272049
+
+dipole moment: (-9.322888, -16.147716, -30.939313)  # |e|*Ang
+
+
+Fermi level: 5.799
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.535 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.268 |     2.000 |
+|         25 |        -2.837 |     2.000 |
+|         26 |         0.931 |     2.000 |
+|         27 |         4.371 |     2.000 |
+|         28 |         4.371 |     2.000 |
+|         29 |         5.465 |     1.998 |
+|         30 |         5.614 |     1.952 |
+|         31 |         5.614 |     1.952 |
+|         32 |         6.020 |     0.024 |
+|         33 |         6.677 |     0.000 |
+|         34 |         7.887 |     0.000 |
+|         35 |         8.264 |     0.000 |
+|         36 |         8.264 |     0.000 |
+|         37 |         9.213 |     0.000 |
+|         38 |         9.213 |     0.000 |
+|         39 |         9.606 |     0.000 |
+|         40 |         9.606 |     0.000 |
+
+
+Gap: 0.384 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.406 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|        x |        y |        z |
+|----------|----------|----------|
+| 0.000093 | 0.000000 | 0.000000 |
+| 0.000000 | 0.000093 | 0.000000 |
+| 0.000000 | 0.000000 | 0.000277 |
+
+
+Stress computation time: 1.897  # s
+
+
+Forces  # eV/Ang
+|        x |       y |        z |
+|----------|---------|----------|
+| -0.00000 | 0.00000 |  0.00000 |  # Sr   0
+| -0.00000 | 0.00000 |  0.00100 |  # Cd   1
+|  0.00000 | 0.00000 | -0.00100 |  # Cd   2
+| -0.00000 | 0.00000 |  0.04855 |  # Sb   3
+|  0.00000 | 0.00000 | -0.04855 |  # Sb   4
+
+
+Force computation time: 0.154  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.741821 | 4.972453 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.374487 | 1.370911 | 2.905230 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.741821 | 1.984928 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.374487 | 1.370911 | 5.892755 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.748973 | 0.000000 | -0.000000 | 4.748973 |  90.000000 |
+|      yes | -2.374487 | 4.112732 | -0.000000 | 4.748973 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.877683 | 7.877683 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.445 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:58:59 |  -87.980511 | -0.87 |       |
+|iter:   2| 18:59:04 |  -84.269322 | -1.33 | -1.78 |
+|iter:   3| 18:59:10 |  -84.279303 | -2.59 | -2.39 |
+|iter:   4| 18:59:15 |  -84.272705c| -2.76 | -2.47 |
+|iter:   5| 18:59:20 |  -84.272518c| -3.46 | -2.82 |
+|iter:   6| 18:59:25 |  -84.272324c| -4.77 | -2.96 |
+|iter:   7| 18:59:30 |  -84.272326c| -5.15 | -3.19 |
+|iter:   8| 18:59:35 |  -84.272325c| -5.99 | -3.39 |
+|iter:   9| 18:59:40 |  -84.272333c| -6.49 | -3.49 |
+|iter:  10| 18:59:44 |  -84.272336c| -6.71 | -3.59 |
+|iter:  11| 18:59:50 |  -84.272338c| -7.22 | -3.65 |
+|iter:  12| 18:59:55 |  -84.272338c| -6.14 | -3.70 |
+|iter:  13| 19:00:00 |  -84.272340c| -6.91 | -4.04c|
+|iter:  14| 19:00:03 |  -84.272340c| -7.54c| -4.89c|
+
+Converged in 14 steps
+SCF loop duration: 68.578 s (4.898 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.493814
+  Coulomb:         -28.155159
+  Zero:             -0.139458
+  External:          0.000000
+  Xc:              -90.471283
+  Entropy:          -0.000508
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272594
+  Extrapolated:    -84.272340
+
+dipole moment: (-9.328546, -16.157516, -30.948725)  # |e|*Ang
+
+
+Fermi level: 5.779
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.558 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.280 |     2.000 |
+|         25 |        -2.843 |     2.000 |
+|         26 |         0.928 |     2.000 |
+|         27 |         4.360 |     2.000 |
+|         28 |         4.360 |     2.000 |
+|         29 |         5.466 |     1.996 |
+|         30 |         5.601 |     1.945 |
+|         31 |         5.601 |     1.945 |
+|         32 |         5.986 |     0.032 |
+|         33 |         6.660 |     0.000 |
+|         34 |         7.875 |     0.000 |
+|         35 |         8.251 |     0.000 |
+|         36 |         8.251 |     0.000 |
+|         37 |         9.195 |     0.000 |
+|         38 |         9.195 |     0.000 |
+|         39 |         9.586 |     0.000 |
+|         40 |         9.586 |     0.000 |
+
+
+Gap: 0.371 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.385 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|        x |        y |        z |
+|----------|----------|----------|
+| 0.000458 | 0.000000 | 0.000000 |
+| 0.000000 | 0.000458 | 0.000000 |
+| 0.000000 | 0.000000 | 0.000114 |
+
+
+Stress computation time: 2.010  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+| -0.00000 | -0.00000 |  0.00000 |  # Sr   0
+| -0.00000 | -0.00000 |  0.00764 |  # Cd   1
+|  0.00000 |  0.00000 | -0.00764 |  # Cd   2
+| -0.00000 |  0.00000 |  0.01191 |  # Sb   3
+|  0.00000 |  0.00000 | -0.01191 |  # Sb   4
+
+
+Force computation time: 0.154  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.741293 | 4.971869 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.374029 | 1.370646 | 2.904640 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.741293 | 1.985517 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.374029 | 1.370646 | 5.890992 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.748059 | 0.000000 | -0.000000 | 4.748059 |  90.000000 |
+|      yes | -2.374029 | 4.111939 | -0.000000 | 4.748059 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.876509 | 7.876509 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 3.052 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 19:00:13 |  -87.952180 | -1.30 |       |
+|iter:   2| 19:00:17 |  -84.260279 | -1.37 | -1.82 |
+|iter:   3| 19:00:23 |  -84.271835 | -2.78 | -2.84 |
+|iter:   4| 19:00:27 |  -84.272249c| -3.69 | -3.16 |
+|iter:   5| 19:00:33 |  -84.272274c| -4.61 | -3.12 |
+|iter:   6| 19:00:39 |  -84.272298c| -5.06 | -3.24 |
+|iter:   7| 19:00:45 |  -84.272312c| -6.28 | -3.39 |
+|iter:   8| 19:00:51 |  -84.272335c| -6.19 | -3.48 |
+|iter:   9| 19:00:57 |  -84.272345c| -6.41 | -3.69 |
+|iter:  10| 19:01:02 |  -84.272347c| -7.47c| -3.91 |
+|iter:  11| 19:01:07 |  -84.272349c| -7.57c| -3.99 |
+|iter:  12| 19:01:12 |  -84.272353c| -7.02 | -4.14c|
+|iter:  13| 19:01:18 |  -84.272354c| -6.95 | -4.52c|
+|iter:  14| 19:01:23 |  -84.272354c| -7.72c| -5.14c|
+
+Converged in 14 steps
+SCF loop duration: 74.716 s (5.337 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.586799
+  Coulomb:         -28.229489
+  Zero:             -0.137710
+  External:          0.000000
+  Xc:              -90.491699
+  Entropy:          -0.000510
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272609
+  Extrapolated:    -84.272354
+
+dipole moment: (-9.326738, -16.154384, -30.944072)  # |e|*Ang
+
+
+Fermi level: 5.785
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.552 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.276 |     2.000 |
+|         25 |        -2.837 |     2.000 |
+|         26 |         0.932 |     2.000 |
+|         27 |         4.366 |     2.000 |
+|         28 |         4.366 |     2.000 |
+|         29 |         5.473 |     1.996 |
+|         30 |         5.607 |     1.945 |
+|         31 |         5.607 |     1.945 |
+|         32 |         5.990 |     0.033 |
+|         33 |         6.668 |     0.000 |
+|         34 |         7.880 |     0.000 |
+|         35 |         8.256 |     0.000 |
+|         36 |         8.256 |     0.000 |
+|         37 |         9.200 |     0.000 |
+|         38 |         9.200 |     0.000 |
+|         39 |         9.591 |     0.000 |
+|         40 |         9.591 |     0.000 |
+
+
+Gap: 0.371 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.383 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|         x |         y |         z |
+|-----------|-----------|-----------|
+|  0.000290 |  0.000000 |  0.000000 |
+| -0.000000 |  0.000290 | -0.000000 |
+|  0.000000 | -0.000000 | -0.000078 |
+
+
+Stress computation time: 1.925  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 |  0.00000 |  0.00000 |  # Sr   0
+|  0.00000 | -0.00000 |  0.00837 |  # Cd   1
+| -0.00000 |  0.00000 | -0.00837 |  # Cd   2
+|  0.00000 | -0.00000 |  0.00483 |  # Sb   3
+| -0.00000 |  0.00000 | -0.00483 |  # Sb   4
+
+
+Force computation time: 0.163  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.740562 | 4.971350 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.373396 | 1.370281 | 2.903854 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.740562 | 1.985771 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.373396 | 1.370281 | 5.889433 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.746792 | 0.000000 | -0.000000 | 4.746792 |  90.000000 |
+|      yes | -2.373396 | 4.110842 | -0.000000 | 4.746792 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.875204 | 7.875204 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.416 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 19:01:32 |  -87.954446 | -1.30 |       |
+|iter:   2| 19:01:37 |  -84.260482 | -1.37 | -1.82 |
+|iter:   3| 19:01:41 |  -84.271789 | -2.79 | -2.82 |
+|iter:   4| 19:01:46 |  -84.272207c| -3.70 | -3.19 |
+|iter:   5| 19:01:51 |  -84.272248c| -4.65 | -3.14 |
+|iter:   6| 19:01:56 |  -84.272278c| -5.05 | -3.19 |
+|iter:   7| 19:02:01 |  -84.272309c| -5.82 | -3.37 |
+|iter:   8| 19:02:06 |  -84.272318c| -6.81 | -3.56 |
+|iter:   9| 19:02:11 |  -84.272339c| -6.49 | -3.60 |
+|iter:  10| 19:02:15 |  -84.272343c| -7.22 | -3.86 |
+|iter:  11| 19:02:20 |  -84.272349c| -6.79 | -3.87 |
+|iter:  12| 19:02:25 |  -84.272352c| -6.82 | -4.16c|
+|iter:  13| 19:02:30 |  -84.272352c| -7.35 | -4.79c|
+|iter:  14| 19:02:33 |  -84.272352c| -7.67c| -5.34c|
+
+Converged in 14 steps
+SCF loop duration: 65.297 s (4.664 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.688372
+  Coulomb:         -28.305716
+  Zero:             -0.138498
+  External:          0.000000
+  Xc:              -90.516257
+  Entropy:          -0.000507
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272606
+  Extrapolated:    -84.272352
+
+dipole moment: (-9.324230, -16.150040, -30.938879)  # |e|*Ang
+
+
+Fermi level: 5.793
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.545 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.270 |     2.000 |
+|         25 |        -2.831 |     2.000 |
+|         26 |         0.937 |     2.000 |
+|         27 |         4.372 |     2.000 |
+|         28 |         4.372 |     2.000 |
+|         29 |         5.482 |     1.996 |
+|         30 |         5.615 |     1.945 |
+|         31 |         5.615 |     1.945 |
+|         32 |         5.998 |     0.033 |
+|         33 |         6.678 |     0.000 |
+|         34 |         7.886 |     0.000 |
+|         35 |         8.263 |     0.000 |
+|         36 |         8.263 |     0.000 |
+|         37 |         9.207 |     0.000 |
+|         38 |         9.207 |     0.000 |
+|         39 |         9.598 |     0.000 |
+|         40 |         9.598 |     0.000 |
+
+
+Gap: 0.373 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.383 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|        x |         y |         z |
+|----------|-----------|-----------|
+| 0.000053 |  0.000000 |  0.000000 |
+| 0.000000 |  0.000053 | -0.000000 |
+| 0.000000 | -0.000000 | -0.000285 |
+
+
+Stress computation time: 2.004  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+| -0.00000 |  0.00000 |  0.00000 |  # Sr   0
+|  0.00000 |  0.00000 |  0.00805 |  # Cd   1
+|  0.00000 | -0.00000 | -0.00805 |  # Cd   2
+|  0.00000 |  0.00000 | -0.00038 |  # Sb   3
+| -0.00000 |  0.00000 |  0.00038 |  # Sb   4
+
+
+Force computation time: 0.152  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.740513 | 4.971600 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.373354 | 1.370256 | 2.903761 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.740513 | 1.985887 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.373354 | 1.370256 | 5.889474 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.746707 | 0.000000 | -0.000000 | 4.746707 |  90.000000 |
+|      yes | -2.373354 | 4.110769 | -0.000000 | 4.746707 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.875361 | 7.875361 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.521 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 19:02:42 |  -87.950798 | -1.31 |       |
+|iter:   2| 19:02:47 |  -84.261126 | -1.37 | -1.82 |
+|iter:   3| 19:02:52 |  -84.271968 | -2.79 | -2.77 |
+|iter:   4| 19:02:57 |  -84.272353c| -3.65 | -3.11 |
+|iter:   5| 19:03:03 |  -84.272356c| -4.91 | -3.11 |
+|iter:   6| 19:03:08 |  -84.272332c| -5.67 | -3.18 |
+|iter:   7| 19:03:13 |  -84.272332c| -6.56 | -3.28 |
+|iter:   8| 19:03:19 |  -84.272331c| -6.42 | -3.34 |
+|iter:   9| 19:03:24 |  -84.272336c| -6.33 | -3.46 |
+|iter:  10| 19:03:29 |  -84.272340c| -7.21 | -3.51 |
+|iter:  11| 19:03:35 |  -84.272347c| -7.34 | -3.55 |
+|iter:  12| 19:03:40 |  -84.272352c| -6.35 | -3.57 |
+|iter:  13| 19:03:45 |  -84.272355c| -6.51 | -3.95 |
+|iter:  14| 19:03:50 |  -84.272356c| -7.97c| -4.58c|
+
+Converged in 14 steps
+SCF loop duration: 72.545 s (5.182 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.689474
+  Coulomb:         -28.306001
+  Zero:             -0.138958
+  External:          0.000000
+  Xc:              -90.516617
+  Entropy:          -0.000507
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272609
+  Extrapolated:    -84.272356
+
+dipole moment: (-9.324065, -16.149755, -30.939501)  # |e|*Ang
+
+
+Fermi level: 5.793
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.545 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.270 |     2.000 |
+|         25 |        -2.831 |     2.000 |
+|         26 |         0.937 |     2.000 |
+|         27 |         4.373 |     2.000 |
+|         28 |         4.373 |     2.000 |
+|         29 |         5.482 |     1.996 |
+|         30 |         5.615 |     1.945 |
+|         31 |         5.615 |     1.945 |
+|         32 |         5.998 |     0.033 |
+|         33 |         6.679 |     0.000 |
+|         34 |         7.886 |     0.000 |
+|         35 |         8.263 |     0.000 |
+|         36 |         8.263 |     0.000 |
+|         37 |         9.207 |     0.000 |
+|         38 |         9.207 |     0.000 |
+|         39 |         9.598 |     0.000 |
+|         40 |         9.598 |     0.000 |
+
+
+Gap: 0.373 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.383 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|         x |         y |         z |
+|-----------|-----------|-----------|
+|  0.000043 |  0.000000 |  0.000000 |
+| -0.000000 |  0.000043 | -0.000000 |
+|  0.000000 | -0.000000 | -0.000276 |
+
+
+Stress computation time: 1.791  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 |  0.00000 |  0.00000 |  # Sr   0
+| -0.00000 | -0.00000 |  0.00856 |  # Cd   1
+|  0.00000 |  0.00000 | -0.00856 |  # Cd   2
+| -0.00000 | -0.00000 | -0.00047 |  # Sb   3
+|  0.00000 |  0.00000 |  0.00047 |  # Sb   4
+
+
+Force computation time: 0.138  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.739300 | 4.984220 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.372303 | 1.369650 | 2.899764 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.739300 | 1.990535 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.372303 | 1.369650 | 5.893449 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.744606 | 0.000000 | -0.000000 | 4.744606 |  90.000000 |
+|      yes | -2.372303 | 4.108949 | -0.000000 | 4.744606 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.883984 | 7.883984 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.308 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 19:03:58 |  -87.946842 | -0.96 |       |
+|iter:   2| 19:04:03 |  -84.263449 | -1.33 | -1.82 |
+|iter:   3| 19:04:09 |  -84.273461 | -2.69 | -2.46 |
+|iter:   4| 19:04:13 |  -84.271983c| -3.16 | -2.54 |
+|iter:   5| 19:04:18 |  -84.272038c| -3.69 | -2.69 |
+|iter:   6| 19:04:23 |  -84.272248c| -4.09 | -2.85 |
+|iter:   7| 19:04:28 |  -84.272227c| -4.46 | -3.15 |
+|iter:   8| 19:04:33 |  -84.272280c| -5.69 | -3.50 |
+|iter:   9| 19:04:38 |  -84.272288c| -6.12 | -3.95 |
+|iter:  10| 19:04:43 |  -84.272290c| -6.87 | -4.35c|
+|iter:  11| 19:04:48 |  -84.272291c| -7.63c| -4.52c|
+
+Converged in 11 steps
+SCF loop duration: 54.235 s (4.930 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.638621
+  Coulomb:         -28.267176
+  Zero:             -0.132373
+  External:          0.000000
+  Xc:              -90.511120
+  Entropy:          -0.000486
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272534
+  Extrapolated:    -84.272291
+
+dipole moment: (-9.320028, -16.142762, -30.973678)  # |e|*Ang
+
+
+Fermi level: 5.794
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.551 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.274 |     2.000 |
+|         25 |        -2.834 |     2.000 |
+|         26 |         0.947 |     2.000 |
+|         27 |         4.379 |     2.000 |
+|         28 |         4.379 |     2.000 |
+|         29 |         5.481 |     1.996 |
+|         30 |         5.612 |     1.948 |
+|         31 |         5.612 |     1.948 |
+|         32 |         6.001 |     0.031 |
+|         33 |         6.677 |     0.000 |
+|         34 |         7.879 |     0.000 |
+|         35 |         8.264 |     0.000 |
+|         36 |         8.264 |     0.000 |
+|         37 |         9.207 |     0.000 |
+|         38 |         9.207 |     0.000 |
+|         39 |         9.596 |     0.000 |
+|         40 |         9.597 |     0.000 |
+
+
+Gap: 0.378 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.389 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|         x |         y |         z |
+|-----------|-----------|-----------|
+| -0.000211 |  0.000000 |  0.000000 |
+|  0.000000 | -0.000211 | -0.000000 |
+|  0.000000 | -0.000000 |  0.000287 |
+
+
+Stress computation time: 1.855  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+| -0.00000 |  0.00000 |  0.00000 |  # Sr   0
+| -0.00000 | -0.00000 | -0.01472 |  # Cd   1
+|  0.00000 |  0.00000 |  0.01472 |  # Cd   2
+| -0.00000 | -0.00000 | -0.00448 |  # Sb   3
+|  0.00000 |  0.00000 |  0.00448 |  # Sb   4
+
+
+Force computation time: 0.166  # s
+Interpolating wave functions to new cell
+                        
+                        
+                        
+                        
+              Sb        
+         Cd             
+                        
+                        
+         Sb   Cd        
+                        
+                        
+                        
+       Sr               
+                        
+                        
+                        
+                        
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |        y |        z |    initial magnetic moments |
+|---|--------|----------|----------|----------|-----------------------------|
+| 0 |     Sr | 0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Cd | 0.000000 | 2.740236 | 4.976398 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Cd | 2.373114 | 1.370118 | 2.902457 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Sb | 0.000000 | 2.740236 | 1.987475 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Sb | 2.373114 | 1.370118 | 5.891380 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |        y |         z |  lengths |     angles |
+|----------|-----------|----------|-----------|----------|------------|
+|      yes |  4.746228 | 0.000000 | -0.000000 | 4.746228 |  90.000000 |
+|      yes | -2.373114 | 4.110354 | -0.000000 | 4.746228 |  90.000000 |
+|      yes |  0.000000 | 0.000000 |  7.878855 | 7.878855 | 120.000000 |
+
+
+Number of symmetries: 12
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|    | kind |            matrix            |
+|----|------|------------------------------|
+|  0 |  σ   |  1, 1, 0,  0,-1, 0,  0, 0, 1 |
+|  1 |  S6  |  1, 1, 0, -1, 0, 0,  0, 0,-1 |
+|  2 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+|  3 |  C2  |  1, 0, 0, -1,-1, 0,  0, 0,-1 |
+|  4 |  C2  |  0, 1, 0,  1, 0, 0,  0, 0,-1 |
+|  5 |  C3  |  0, 1, 0, -1,-1, 0,  0, 0, 1 |
+|  6 |  S6  |  0,-1, 0,  1, 1, 0,  0, 0,-1 |
+|  7 |  σ   |  0,-1, 0, -1, 0, 0,  0, 0, 1 |
+|  8 |  σ   | -1, 0, 0,  1, 1, 0,  0, 0, 1 |
+|  9 |  i   | -1, 0, 0,  0,-1, 0,  0, 0,-1 |
+| 10 |  C3  | -1,-1, 0,  1, 0, 0,  0, 0, 1 |
+| 11 |  C2  | -1,-1, 0,  0, 1, 0,  0, 0,-1 |
+
+BZ-sampling:
+  Number of BZ points: 108
+  Number of IBZ points: 17
+
+  Monkhorst-Pack size: [6, 6, 3]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00925926 |
+|   1 | (  0.00000000,   0.00000000,   0.33333333) | 0.01851852 |
+|   2 | (  0.16666667,   0.00000000,  -0.33333333) | 0.05555556 |
+|   3 | (  0.16666667,   0.00000000,   0.00000000) | 0.05555556 |
+|   4 | (  0.16666667,   0.00000000,   0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,  -0.16666667,   0.00000000) | 0.05555556 |
+|   6 | (  0.33333333,  -0.16666667,   0.33333333) | 0.11111111 |
+|   7 | (  0.33333333,   0.00000000,  -0.33333333) | 0.05555556 |
+|   8 | (  0.33333333,   0.00000000,   0.00000000) | 0.05555556 |
+|   9 | (  0.33333333,   0.00000000,   0.33333333) | 0.05555556 |
+| ... |                                            |            |
+|  16 | (  0.50000000,   0.50000000,   0.33333333) | 0.05555556 |
+
+Plane wave coefficients: 5215
+Cutoff: 600.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           41
+Projectors:      29
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 58_157_680 bytes (14_539_420 per core)
+  Projectors: 43_972_880 bytes (10_993_220 per core)
+
+Parallelization:
+  kpt:    4
+  domain: 1
+  band:   1
+
+Density:
+  Valence electrons: 64.0
+  Components: 1
+  Grid points: [27 27 45]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [27 27 45]
+
+species:
+  Sr:
+    name:    Strontium
+    id:      05ba4fe1c777a15694ee75cabe214532
+    Z:       38.0
+    valence: 10
+    core:    28
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sr.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.40  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.39  # [Å]
+      core: 1.85  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   4s |  2.000 |     -40.883 |    1.291 |
+    |   5s |  2.000 |      -3.525 |    1.291 |
+    |   4p |  6.000 |     -22.826 |    1.291 |
+    |    p |        |       4.386 |    1.291 |
+    |    d |        |       0.000 |    1.254 |
+  
+    Using partial waves for Sr as LCAO basis
+
+  Cd:
+    name:    Cadmium
+    id:      984d6622dae7e9e4c4a32046797a10fe
+    Z:       48.0
+    valence: 12
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Cd.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.38  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.12  # [Å]
+      core: 2.62  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |      -5.655 |    1.191 |
+    |   5p |  0.000 |      -1.186 |    1.228 |
+    |   4d | 10.000 |     -11.739 |    1.164 |
+    |    s |        |      21.556 |    1.191 |
+    |    p |        |      26.026 |    1.228 |
+    |    d |        |      15.473 |    1.164 |
+  
+    Using partial waves for Cd as LCAO basis
+
+  Sb:
+    name:    Antimony
+    id:      861120f64ed996889f28067723d6a121
+    Z:       51.0
+    valence: 15
+    core:    36
+    charge:  0.0  # [|e|]
+    file:    /root/opt/gpaw-setups/Sb.PBE
+    compensation charges:
+      type: gauss
+      rc: 0.36  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 2.23  # [Å]
+      core: 2.23  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   5s |  2.000 |     -12.815 |    1.154 |
+    |   5p |  3.000 |      -4.830 |    1.233 |
+    |   4d | 10.000 |     -33.514 |    1.196 |
+    |    s |        |      14.396 |    1.154 |
+    |    p |        |      22.381 |    1.233 |
+    |    d |        |      -6.303 |    1.196 |
+  
+    Using partial waves for Sb as LCAO basis
+
+Reference energy: -743406.129707  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0500  # eV
+  
+
+poisson solver:
+  ecut: 4800.0  # eV
+
+xc functional:
+  name: MGGA_X_R2SCAN+MGGA_C_R2SCAN with 2 nearest neighbor stencil
+
+Initialization done in: 2.249 s
+
+convergence criteria:
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [dens]ity change: 0.0001 electrons / valence electron
+- Maximum integral of absolute [eigenst]ate change: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 19:04:57 |  -87.955152 | -1.13 |       |
+|iter:   2| 19:05:02 |  -84.260271 | -1.35 | -1.82 |
+|iter:   3| 19:05:06 |  -84.272257 | -2.75 | -2.64 |
+|iter:   4| 19:05:11 |  -84.272198c| -3.48 | -2.72 |
+|iter:   5| 19:05:16 |  -84.272294c| -4.02 | -2.90 |
+|iter:   6| 19:05:21 |  -84.272369c| -4.46 | -3.10 |
+|iter:   7| 19:05:26 |  -84.272386c| -4.97 | -3.30 |
+|iter:   8| 19:05:31 |  -84.272399c| -6.40 | -3.58 |
+|iter:   9| 19:05:35 |  -84.272401c| -6.65 | -3.69 |
+|iter:  10| 19:05:41 |  -84.272401c| -7.64c| -3.91 |
+|iter:  11| 19:05:43 |  -84.272401c| -7.56c| -3.95 |
+|iter:  12| 19:05:48 |  -84.272399c| -6.70 | -4.01c|
+|iter:  13| 19:05:54 |  -84.272399c| -8.05c| -4.38c|
+
+Converged in 13 steps
+SCF loop duration: 60.910 s (4.685 s/step)
+Energy contributions relative to reference atoms: (reference = -743406.129707)
+
+Energy contributions:
+  Kinetic:          34.651023
+  Coulomb:         -28.276122
+  Zero:             -0.137193
+  External:          0.000000
+  Xc:              -90.509857
+  Entropy:          -0.000499
+  Spinorbit:         0.000000
+  ----------------------------
+  Free energy:     -84.272649
+  Extrapolated:    -84.272399
+
+dipole moment: (-9.323158, -16.148184, -30.953343)  # |e|*Ang
+
+
+Fermi level: 5.792
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |       -31.549 |     2.000 |
+|        ... |               |           |
+|         24 |        -3.273 |     2.000 |
+|         25 |        -2.834 |     2.000 |
+|         26 |         0.940 |     2.000 |
+|         27 |         4.373 |     2.000 |
+|         28 |         4.373 |     2.000 |
+|         29 |         5.480 |     1.996 |
+|         30 |         5.612 |     1.946 |
+|         31 |         5.612 |     1.946 |
+|         32 |         5.998 |     0.032 |
+|         33 |         6.676 |     0.000 |
+|         34 |         7.882 |     0.000 |
+|         35 |         8.262 |     0.000 |
+|         36 |         8.262 |     0.000 |
+|         37 |         9.206 |     0.000 |
+|         38 |         9.206 |     0.000 |
+|         39 |         9.596 |     0.000 |
+|         40 |         9.596 |     0.000 |
+
+
+Gap: 0.374 eV
+Transition (v -> c):
+  (s=0, k=0, n=31, [0.00, 0.00, 0.00]) -> (s=0, k=1, n=32, [0.00, 0.00, 0.33])
+Direct/indirect transitions are different
+Direct gap: 0.386 eV
+Transition at: (s=0, k=0, n=31, [0.00, 0.00, 0.00])
+
+Stress tensor  # eV/Ang^3
+|        x |         y |         z |
+|----------|-----------|-----------|
+| 0.000002 |  0.000000 |  0.000000 |
+| 0.000000 |  0.000002 | -0.000000 |
+| 0.000000 | -0.000000 | -0.000021 |
+
+
+Stress computation time: 1.786  # s
+
+
+Forces  # eV/Ang
+|        x |        y |        z |
+|----------|----------|----------|
+|  0.00000 |  0.00000 |  0.00000 |  # Sr   0
+|  0.00000 |  0.00000 | -0.00141 |  # Cd   1
+| -0.00000 |  0.00000 |  0.00141 |  # Cd   2
+|  0.00000 |  0.00000 | -0.00007 |  # Sb   3
+| -0.00000 | -0.00000 |  0.00007 |  # Sb   4
+
+
+Force computation time: 0.143  # s
+
+timing:  # [seconds]
+  Total:  812.309  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:     2.315  # 
+  SCF:    760.321  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  Forces:   1.981  # 
+  Move:     0.978  # 
+  Stress:  20.559  # ━╸
+  Morph:   24.360  # ━╸
+
+Max RSS: 3049.297  # MiB
