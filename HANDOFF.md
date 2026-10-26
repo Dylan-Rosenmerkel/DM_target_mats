@@ -4,6 +4,14 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+### 2026-10-26 (midday): autorelax validation in progress
+- Si DONE (data/dmchain/Si_autorelax): PBEsol +0.14%, r2SCAN +0.35%, PBE +0.82% vs 5.431 A; symmetry kept; rattle stable.
+- GaAs failed (gpaw-setup inside MPI env) -> fixed in autorelax (MPI env stripped, semicore cores); rerun scheduled after SrCd2Sb2
+  (~/work/rerun_gaas.sh, waits for "Q3 autorelax SrCd2Sb2 end" in ~/work/queue3.log).
+- SrSn2As2 partial (data/dmchain/SrSn2As2_autorelax/partial): conv 600 eV / 11^3 k. Positions at measured lattice, max error vs
+  COD 1008468: PBE 0.020 A, PBEsol 0.009 A (r2SCAN running). Cell: PBE dV +5.3% (a +1.9%), PBEsol dV -0.55% (a -0.9%, alpha 26.62
+  vs 26.32 deg). After restart: relaunch `nohup bash scripts/queue/run_queue3.sh &` and `nohup ~/work/rerun_gaas.sh &` (both resume).
+
 ### 2026-10-26: ZPR DONE; queue 3 at Q3 (autorelax)
 - SrSn2As2 ZPR(Gamma) = -10.7 +- 1.0 meV (r2SCAN+SOC gap: pristine 42.8, ZG +/- 32.6/31.6 meV, all inverted; 2x2x2 SC, PBE fc).
   Shrinks the inversion by ~11 meV -> HSE06 inverted 11 -> ~0 meV (critical), r2SCAN ~28 inverted, TB09 ~24 trivial (assuming the
