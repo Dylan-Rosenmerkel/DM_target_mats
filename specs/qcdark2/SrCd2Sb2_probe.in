@@ -9,7 +9,7 @@ mpi = False
 unit = angstrom
 lattice_vectors = [[4.704, 0.0, 0.0], [-2.352, 4.073783, 0.0], [0.0, 0.0, 7.822]]
 atom = Sr, 0.000000, 0.000000, 0.000000; Cd, 0.000000, 2.715856, 4.936418; Cd, 2.352000, 1.357928, 2.885582; Sb, 0.000000, 2.715856, 1.963877; Sb, 2.352000, 1.357928, 5.858123
-basis = def2-svp
+basis = Sr:def2-svp,Cd:def2-svp,Sb:def2-svp
 effective_core_potential = def2-svp
 
 xcfunc = pbe

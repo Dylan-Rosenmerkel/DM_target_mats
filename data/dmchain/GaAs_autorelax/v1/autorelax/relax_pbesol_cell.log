@@ -1,0 +1,11 @@
+      Step     Time          Energy          fmax
+BFGS:    0 17:22:01       -8.995945        0.000000
+      Step     Time          Energy          fmax
+BFGS:    0 17:22:02       -8.995945        0.437175
+BFGS:    1 17:22:04       -9.002151        0.356566
+BFGS:    2 17:22:06       -9.010182        0.033760
+BFGS:    3 17:22:08       -9.010724        0.002394
+      Step     Time          Energy          fmax
+BFGS:    0 17:22:11       -9.010724        0.000000
+      Step     Time          Energy          fmax
+BFGS:    0 17:22:11       -9.010724        0.002081

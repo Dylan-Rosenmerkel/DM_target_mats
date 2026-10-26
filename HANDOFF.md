@@ -7,6 +7,12 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-26 (late night): autorelax validation COMPLETE; QCDark2 probe running
+- Summary table: data/benchmarks/autorelax_validation.md. GaAs: PBE +1.64%, PBEsol +0.13%, r2SCAN +0.13% (gentle-SCF retry worked;
+  rattle test now always gentle).
+- QCDark2 probe: needed numba (pip installed), per-element basis syntax (Sr:def2-svp,...), and a wrapper for a string-ECP logging
+  bug (src/analysis/run_qcdark2.py). Running since 19:55 UTC (~/work/run_probe.sh, log ~/work/qcdark2_srcd2sb2/probe.log, 4 h cap).
+
 ### 2026-10-26 (night): SrCd2Sb2 autorelax DONE; GaAs rerun + QCDark2 probe running
 - SrCd2Sb2 (vs quoted a 4.704, c 7.822 A): PBEsol cell a -0.07% c -1.31%; r2SCAN cell a +0.90% c +0.73% (same pattern as SrSn2As2:
   PBEsol short c, r2SCAN ~+0.8% isotropic). z at quoted lattice reproduces the manual T7 relaxations to <=0.002 A (r2SCAN Cd 0.63134,
