@@ -25,7 +25,7 @@ for m in Si GaAs SrSn2As2 SrCd2Sb2; do
 done
 if [ ! -f $HOME/work/qcdark2_srcd2sb2/probe_done ]; then
   mkdir -p $HOME/work/qcdark2_srcd2sb2; log "Q4 QCDark2 probe start"
-  ( cd $HOME/work/qcdark2_srcd2sb2 && /usr/bin/time -v timeout 14400 python -m qcdark2.dielectric_pyscf $R/specs/qcdark2/SrCd2Sb2_probe.in > probe.log 2>&1; echo "rc $?" > probe_done )
+  ( cd $HOME/work/qcdark2_srcd2sb2 && time timeout 14400 python -m qcdark2.dielectric_pyscf $R/specs/qcdark2/SrCd2Sb2_probe.in > probe.log 2>&1; echo "rc $?" > probe_done )
   log "Q4 QCDark2 probe end $(cat $HOME/work/qcdark2_srcd2sb2/probe_done)"
 fi
 log "QUEUE3DONE"

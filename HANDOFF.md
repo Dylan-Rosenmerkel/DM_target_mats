@@ -7,6 +7,12 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-26 (night): SrCd2Sb2 autorelax DONE; GaAs rerun + QCDark2 probe running
+- SrCd2Sb2 (vs quoted a 4.704, c 7.822 A): PBEsol cell a -0.07% c -1.31%; r2SCAN cell a +0.90% c +0.73% (same pattern as SrSn2As2:
+  PBEsol short c, r2SCAN ~+0.8% isotropic). z at quoted lattice reproduces the manual T7 relaxations to <=0.002 A (r2SCAN Cd 0.63134,
+  Sb 0.25101). Rattle stable, P-3m1 kept. Data data/dmchain/SrCd2Sb2_autorelax/v1.
+- Q4 probe failed (rc 127: /usr/bin/time not installed) -> ~/work/run_probe.sh (scripts/queue/run_probe.sh) reruns it after GaAs.
+
 ### 2026-10-26 (evening): SrSn2As2 autorelax DONE; GaAs retry fix; SrCd2Sb2 running
 - SrSn2As2 (vs COD 1008468; hexagonal a 4.204, c 26.728 A): positions at measured lattice max error PBE 0.020, PBEsol 0.009,
   r2SCAN 0.007 A. Cells: PBE a +1.65% c +1.90% V +5.3%; PBEsol a +0.22% c -0.99% V -0.55%; r2SCAN a +0.89% c +0.90% V +2.7%
