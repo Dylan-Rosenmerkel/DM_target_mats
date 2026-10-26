@@ -7,3 +7,9 @@
 10-26_07:17 Q3 autorelax GaAs start
 10-26_07:17 Q3 autorelax GaAs end 1
 10-26_07:17 Q3 autorelax SrSn2As2 start
+10-26_17:21 restart: BFGS overshoot in SrSn2As2 r2SCAN cell (a 9.312->9.679); autorelax fixed (cell maxstep 0.05, resume from lowest-energy frame); GaAs rerun folded into queue
+10-26_17:21 queue3 start
+10-26_17:21 ZPR finished or not running
+10-26_17:21 Q3 autorelax Si start
+10-26_17:21 Q3 autorelax Si end 0
+10-26_17:21 Q3 autorelax GaAs start

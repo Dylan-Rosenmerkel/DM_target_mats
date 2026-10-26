@@ -131,20 +131,23 @@ def converge(atoms, wd, c):
     return out
 
 
-def _bfgs(obj, traj, log, fmax, steps):
+def _bfgs(obj, traj, log, fmax, steps, maxstep=0.2):
+    """BFGS with a capped step (cell relaxations: 0.05, so one bad Hessian update cannot move the volume by several percent,
+    as seen for SrSn2As2/r2SCAN: a 9.312 -> 9.679 A jump from a nearly converged cell)."""
     from ase.io.trajectory import Trajectory
     from ase.optimize import BFGS
-    opt = BFGS(obj, logfile=log, trajectory=Trajectory(traj, 'a', obj.atoms if hasattr(obj, 'atoms') else obj))
+    opt = BFGS(obj, logfile=log, maxstep=maxstep, trajectory=Trajectory(traj, 'a', obj.atoms if hasattr(obj, 'atoms') else obj))
     opt.run(fmax=fmax, steps=steps)
     return opt.nsteps
 
 
 def _resume(atoms, traj):
-    """Continue from the last frame of a trajectory written by an interrupted run."""
+    """Continue an interrupted run from the lowest-energy frame of its trajectory (not the last one, which may be a bad step)."""
     if os.path.exists(traj) and os.path.getsize(traj) > 0:
         from ase.io import read
         try:
-            last = read(traj, index=-1)
+            frames = read(traj, index=':')
+            last = min(frames, key=lambda f: f.get_potential_energy())
             atoms.set_cell(last.cell, scale_atoms=False); atoms.set_scaled_positions(last.get_scaled_positions())
         except Exception:
             pass
@@ -169,7 +172,7 @@ def relax_one(atoms0, xc, mode, conv, wd, c):
         if mode == 'cell':
             flt = FrechetCellFilter(a, scalar_pressure=0.0)
             n += _bfgs(flt, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'), c['fmax'],
-                       c['max_steps'])
+                       c['max_steps'], maxstep=0.05)
         else:
             n += _bfgs(a, os.path.join(wd, f'relax_{xc}_{mode}.traj'), os.path.join(wd, f'relax_{xc}_{mode}.log'), c['fmax'],
                        c['max_steps'])
