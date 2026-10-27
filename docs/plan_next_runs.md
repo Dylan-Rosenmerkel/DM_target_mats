@@ -61,8 +61,8 @@ DFT code improvements and their status: docs/dft_improvements.md.
 ## Queue 4 (2026-10-27; scripts/queue/run_queue4.sh + run_queue4b.sh, log ~/work/queue4.log; user order R2, R1, R4, tables)
 | Item | Status |
 |---|---|
-| R2 zero-point + thermal lattice (src/dftkit/thermal_lattice.py, MACE-MATPES-r2SCAN QHA) | Si +0.10/+0.08%, GaAs +0.09/+0.17%, Ge +0.12/+0.27% (0 K / 300 K); SrCd2Sb2, SrSn2As2 running |
-| R1 MLIP pre-relax (src/dftkit/mlip_prerelax.py, autorelax `mlip:`); checks: src/analysis/mlip_lattice_check.py, specs/autorelax/SrCd2Sb2_mlip.yaml | queued (4b) |
+| R2 zero-point + thermal lattice (src/dftkit/thermal_lattice.py, MACE-MATPES-r2SCAN QHA) | done: 0 K / 300 K: Si +0.10/+0.08%, GaAs +0.09/+0.17%, Ge +0.12/+0.27%, SrCd2Sb2 a +0.13/+0.46% c +0.10/+0.36%, SrSn2As2 a +0.13/+0.48% c +0.15/+0.39%; corrected comparison in data/benchmarks/autorelax_validation.md |
+| R1 MLIP pre-relax (src/dftkit/mlip_prerelax.py, autorelax `mlip:`); checks: src/analysis/mlip_lattice_check.py, specs/autorelax/SrCd2Sb2_mlip.yaml | accuracy check done (MACE static: Si +0.16%, GaAs +0.79%, Ge -0.23%, SrCd2Sb2 a +1.32% c +0.14%, SrSn2As2 a +1.18% c -0.76%); DFT step-count test running |
 | R4 r2SCAN-D4 (autorelax functional `r2scan-d4`, dftd4) on SrCd2Sb2 and SrSn2As2 from the r2SCAN cells | queued (4b) |
 | T3/T6 tables with the SrSn2As2 ZPR (-10.7 meV) | done 10-27: budget row 15 -> 5 meV, total 30 -> 27 meV, E_g^ind ~28+-27 meV |
 ML environment: micromamba env 'mlip' (python 3.12, conda-forge CPU torch 2.14.1, mace-torch, phonopy 4.8.6). PET-MAD weights are not

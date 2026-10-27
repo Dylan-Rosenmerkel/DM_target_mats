@@ -16,3 +16,17 @@ r2SCAN-D4 (R4), MLIP pre-relax (R1).
 Fixes made during the validation: PAW datasets generated outside the MPI environment with semicore cores; BFGS cell maxstep 0.05
 and resume from the lowest-energy frame (r2SCAN SrSn2As2 overshoot); one gentle-SCF retry (Mixer 0.05, 130% bands) and gentle SCF in
 the rattle test (GaAs r2SCAN Fermi-level failures).
+
+## With zero-point + thermal expansion to 300 K (R2, 2026-10-27; src/dftkit/thermal_lattice.py)
+
+DFT static lattice x (1 + MACE-MATPES-r2SCAN quasi-harmonic shift to 300 K), against the room-temperature measurements:
+
+| Material | Shift a / c at 300 K (MACE QHA) | PBE | PBEsol | r2SCAN |
+|---|---|---|---|---|
+| Si | +0.08% | a +0.90% | a +0.22% | a +0.43% |
+| GaAs | +0.17% | a +1.81% | a +0.30% | a +0.30% |
+| SrSn2As2 | +0.48% / +0.39% | a +2.14%, c +2.30% | a +0.70%, c -0.60% | a +1.37%, c +1.29% |
+| SrCd2Sb2 | +0.46% / +0.36% | - | a +0.39%, c -0.95% | a +1.36%, c +1.09% |
+
+The correction is +0.1-0.5%: it brings PBEsol's c of the Zintls closer (-1.0/-1.3% -> -0.6/-1.0%) but makes every r2SCAN lattice
+larger (Zintls +1.1 to +1.4%). r2SCAN-D4 (R4, queued) should shrink it.
