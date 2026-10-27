@@ -426,6 +426,19 @@ def run_ionization(spec, ws):
             f2 = f'ionization_table_{tag}.csv'
             write_ccdarksens_table(os.path.join(ws, f2), E, m2.table(E, nmax=io['nmax'], n_events=io['n_events']))
             variants[tag] = dict(table=f2, r=rr, Eth_over_Eg=qq, eps_eV=float(e2), fano=float(m2.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])[1]))
+    # alternative cascade models (near-threshold yield is model dependent for narrow gaps: SrCd2Sb2 P(n>=2 | 3 eV) is 1% with 'rk'
+    # and 68% with 'const'; both fit the 50 eV pair energies and Si's near-threshold table), written as variants 'alt_<model>'
+    ALT = {'rk': (46416.0, 1.8), 'const': (19.588, 1.6)}               # joint five-semiconductor fits (yield_fit_v2.json)
+    for am in io.get('alt_models') or []:
+        if am == io.get('model', 'const') or io['target_eps_eV']:
+            continue
+        rr, qq = ALT[am]
+        m3 = (CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], rr, Eth=qq * egap, volume_A3=d['V']) if am == 'rk'
+              else CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], rr, Eth=qq * egap))
+        f3 = f'ionization_table_alt_{am}.csv'
+        write_ccdarksens_table(os.path.join(ws, f3), E, m3.table(E, nmax=io['nmax'], n_events=io['n_events']))
+        e3, fa3 = m3.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])
+        variants[f'alt_{am}'] = dict(table=f3, r=rr, Eth_over_Eg=qq, eps_eV=float(e3), fano=float(fa3))
     json.dump(dict(method=f"cascade MC on DFT DOS (model {io.get('model', 'const')})", r=r, E_th_eV=eth, dos_complete_eV=d['e_complete'], E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano,
                    xc_dos=io['xc_dos'], calibration=cal.get('source'), variants=variants),
               open(os.path.join(ws, 'ionization.json'), 'w'), indent=1)
@@ -475,7 +488,9 @@ def run_ccdarksens(spec, ws):
         for tag, v in (ij.get('variants') or {}).items():          # yield uncertainty band (leave-one-out calibrations)
             f = os.path.join(out, f'ionization_table_cascadeMC_{tag}.csv'); shutil.copy2(os.path.join(ws, v['table']), f)
             variants[f'cascade_mc_{tag}'] = dict(table_csv=f, pair_energy_eV=round(v['eps_eV'], 4), fano=round(v['fano'], 4),
-                                                 source=f"cascade MC, leave-one-out calibration r = {v['r']}, E_th/E_g = {v['Eth_over_Eg']}")
+                                                 source=(f"cascade MC, alternative model {tag[4:]} (r/A = {v['r']}, E_th/E_g = {v['Eth_over_Eg']})"
+                                                         if tag.startswith('alt_') else
+                                                         f"cascade MC, leave-one-out calibration r = {v['r']}, E_th/E_g = {v['Eth_over_Eg']}"))
     cd = c.get('ccdarksens_dir') or spec['limits'].get('ccd_dir')
     if cd and os.path.exists(os.path.join(os.path.expanduser(cd), 'utils', 'build_p100K_scaled.py')):
         cd = os.path.expanduser(cd)

@@ -46,7 +46,7 @@ DEFAULTS = {
                    'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 46416.0, 'Eth_over_Eg': 1.8,
                                    'source': 'golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)',
                                    'loo': [[46416.0, 1.8], [100000.0, 1.8], [100000.0, 2.2]]},
-                   'uncertainty_variants': True,
+                   'uncertainty_variants': True, 'alt_models': ['const'],   # alt: extra tables from the other cascade model
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
     # large-q tail (impulse approximation, dmtargets.large_q) appended above the DFT table's last q. levels: 'table' (SEMICORE_EB +
     # binding_eV overrides; other shells: aligned atomic HF) or 'auto' (semicore levels from this material's own TB09 DOS + per-shell

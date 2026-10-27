@@ -1,20 +1,21 @@
 {
- "method": "cascade MC on DFT DOS",
- "r": 19.588,
- "E_th_eV": 1.008,
+ "method": "cascade MC on DFT DOS (model rk)",
+ "r": 46416.0,
+ "E_th_eV": 1.1340000000000001,
+ "dos_complete_eV": 62.36514515642595,
  "E_gap_eV": 0.63,
  "hw_ph_eV": 0.022,
- "eps_eV": 1.9598236158745714,
- "fano": 0.16226727094561488,
+ "eps_eV": 2.9057941535421627,
+ "fano": 0.09738193758354158,
  "xc_dos": "pbe",
- "calibration": "joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_universality.json)",
+ "calibration": "golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)",
  "variants": {
   "low": {
    "table": "ionization_table_low.csv",
-   "r": 8.669,
+   "r": 100000.0,
    "Eth_over_Eg": 1.8,
-   "eps_eV": 1.771604719554973,
-   "fano": 0.11702921278122869
+   "eps_eV": 2.730039995085928,
+   "fano": 0.10054097638591075
   }
  }
 }
