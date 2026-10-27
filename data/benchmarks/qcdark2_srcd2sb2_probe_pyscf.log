@@ -1,0 +1,816 @@
+#INFO: **** input file is /usr/local/lib/python3.13/dist-packages/qcdark2/dielectric_pyscf/__main__.py ****
+import numpy as np
+
+import qcdark2.dielectric_pyscf.input_parameters as parmt
+from qcdark2.dielectric_pyscf.dielectric_functions import main_setup, main_eps
+from qcdark2.dielectric_pyscf.epsilon_routines import save_eps
+
+def get_q_start_stop(N_q, N_nodes):
+    if parmt.q_stop is not None:
+        N_q = parmt.q_stop
+        q_f = parmt.q_stop
+    else:
+        q_f = N_q
+
+    if parmt.q_start is not None:
+        N_q = N_q - parmt.q_start
+        q_i = parmt.q_start
+    else:
+        q_i = 0
+    
+    q_start = np.array([a[0] for a in np.array_split(np.arange(q_i, q_f), N_nodes)])
+    q_stop = np.append(q_start[1:], q_f)
+    return q_start, q_stop
+
+if parmt.mpi:
+    from mpi4py import MPI
+
+    comm = MPI.COMM_WORLD
+    rank = comm.Get_rank()
+    N_nodes = comm.Get_size()
+
+    if rank == 0: #pyscf calculations and dark_objects setup done on one node
+        from qcdark2.dielectric_pyscf.routines import logger
+        logger.info(f'MPI = on. Dielectric function calculations for each q will be split among {N_nodes} nodes after initial pyscf DFT calculations.')
+
+        dark_objects = main_setup()
+
+        N_q = len(dark_objects['unique_q'])
+        q_start, q_stop = get_q_start_stop(N_q, N_nodes)
+
+        #testing
+        print(f'q_start = {q_start}')
+        print(f'q_stop = {q_stop}')
+
+        logger.info('\nMPI begins here vvv\n')
+    else:
+        dark_objects = None
+        q_start = np.empty((N_nodes), dtype='int')
+        q_stop = np.empty((N_nodes), dtype='int')
+
+    comm.Barrier()
+
+    dark_objects = comm.bcast(dark_objects, root=0) #broadcast dark_objects to all nodes
+    comm.Bcast(q_start, root=0)
+    comm.Bcast(q_stop, root=0)
+
+    q_start = q_start[rank]
+    q_stop = q_stop[rank]
+
+    bin_eps, bin_weights, bin_centers = main_eps(dark_objects, rank=rank, q_start=q_start, q_stop=q_stop)
+
+    #gather Im(eps) and weights from all nodes
+    bin_eps_rec = None
+    bin_weights_rec = None
+    if rank == 0:
+        bin_eps_rec = np.empty([i for j in [(N_nodes,), bin_eps.shape] for i in j], dtype='complex')
+        bin_weights_rec = np.empty([i for j in [(N_nodes,), bin_weights.shape] for i in j], dtype='float')
+
+    comm.Gather(bin_eps, bin_eps_rec, root=0)
+    comm.Gather(bin_weights, bin_weights_rec, root=0)
+
+    #Add together contributions from all nodes and save
+    if rank == 0:
+        bin_eps_rec = np.sum(bin_eps_rec, axis=0)
+        bin_weights_rec = np.sum(bin_weights_rec, axis=0)
+
+        save_eps(bin_eps_rec, bin_weights_rec, bin_centers)
+
+else:
+    from qcdark2.dielectric_pyscf.routines import logger
+    logger.info('MPI = off. All calculations will be done on one node.')
+
+    dark_objects = main_setup()
+    bin_eps, bin_weights, bin_centers = main_eps(dark_objects, rank=None, q_start=parmt.q_start, q_stop=parmt.q_stop)
+
+    save_eps(bin_eps, bin_weights, bin_centers)#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='vm', release='6.18.44-fc-v165', version='#1 SMP PREEMPT_DYNAMIC @0', machine='x86_64')  Threads 4
+Python 3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]
+numpy 2.5.3  scipy 1.18.1  h5py 3.16.0
+Date: Tue Oct 27 00:21:08 2026
+PySCF version 2.14.0
+PySCF path  /usr/local/lib/python3.13/dist-packages/pyscf
+
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 5
+[INPUT] num. electrons = 96
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Cartesian GTO integrals (6d 10f)
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 Sr     0.000000000000   0.000000000000   0.000000000000 AA    0.000000000000   0.000000000000   0.000000000000 Bohr   0.0
+[INPUT]  2 Cd     0.000000000000   2.715856000000   4.936418000000 AA    0.000000000000   5.132224033757   9.328478056373 Bohr   0.0
+[INPUT]  3 Cd     2.352000000000   1.357928000000   2.885582000000 AA    4.444635844977   2.566112016878   5.452959689975 Bohr   0.0
+[INPUT]  4 Sb     0.000000000000   2.715856000000   1.963877000000 AA    0.000000000000   5.132224033757   3.711189672332 Bohr   0.0
+[INPUT]  5 Sb     2.352000000000   1.357928000000   5.858123000000 AA    4.444635844977   2.566112016878  11.070248074015 Bohr   0.0
+
+nuclear repulsion = -437.446241377723
+number of shells = 51
+number of NR pGTOs = 318
+number of NR cGTOs = 153
+basis = {'Sr': 'def2-svp', 'Cd': 'def2-svp', 'Sb': 'def2-svp'}
+ecp = {'Cd': 'def2-svp', 'Sb': 'def2-svp', 'Sr': 'def2-svp'}
+CPU time:         9.79
+lattice vectors  a1 [8.889271690, 0.000000000, 0.000000000]
+                 a2 [-4.444635845, 7.698334161, 0.000000000]
+                 a3 [0.000000000, 0.000000000, 14.781437746]
+dimension = 3
+low_dim_ft_type = None
+Cell volume = 1011.53
+rcut = 50.0743967865621 (nimgs = [7 7 4])
+precision = 1e-12
+pseudo = None
+ke_cutoff = 33448.38956964962
+    = [ 733  733 1219] mesh (654955291 PWs)
+
+
+******** <class 'pyscf.pbc.dft.krks.KRKS'> ********
+method = KRKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0.25
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 12
+diis_damp = 0
+SCF conv_tol = 1e-08
+SCF conv_tol_grad = None
+SCF max_cycles = 200
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /root/work/qcdark2_srcd2sb2/DFT_resources/DFT_0/kmf.chk
+max_memory 8000 MB (current use 309 MB)
+
+
+******** PBC SCF flags ********
+N kpts = 8
+Exchange divergence treatment (exxdiv) = ewald
+    madelung (= occupied orbital energy shift) = 0.12389360946229755
+    Total energy shift due to Ewald probe charge = -1/2 * Nelec*madelung = -5.94689325419
+DF object = <pyscf.pbc.df.mdf.MDF object at 0x7f52f5b98830>
+XC functionals = pbe
+small_rho_cutoff = 0
+radial grids: 
+Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x7f5307459da0>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x7f5307459d00>
+Set gradient conv threshold to 0.0001
+
+
+******** <class 'pyscf.pbc.df.rsdf_builder._RSNucBuilder'> ********
+mesh = [17 17 27] (7803 PWs)
+ke_cutoff = 15.268032944782526
+omega = 0.4241870626721413
+exclude_d_aux = False
+exclude_dd_block = True
+j2c_eig_always = False
+has_long_range = True
+tot grids = 109324
+cell vol = 1011.53198  sum(weights) = 1011.37924
+nelec by numeric integration = 95.99972182665564
+<class 'pyscf.pbc.df.mdf.MDF'> does not have attributes  time_reversal_symmetry
+
+
+******** <class 'pyscf.pbc.df.mdf.MDF'> ********
+auxbasis = None
+exp_to_discard = None
+_cderi_to_save = /tmp/tmp3pi0a_s7
+len(kpts) = 8
+Default auxbasis def2-svp-jkfit is used for Sr def2-svp
+Default auxbasis def2-svp-jkfit is used for Cd def2-svp
+Default auxbasis def2-svp-jkfit is used for Sb def2-svp
+Drop 0 primitive fitting functions
+make aux basis, num shells = 221, num cGTOs = 1525
+auxcell.rcut 34.22629123628605
+
+
+******** <class 'pyscf.pbc.df.mdf._RSMDFBuilder'> ********
+mesh = [ 9  9 13] (1053 PWs)
+ke_cutoff = 3.252362047409295
+omega = 0.19465954643380112
+exclude_d_aux = True
+exclude_dd_block = True
+j2c_eig_always = True
+has_long_range = True
+init E= -763.052988517031
+kpt 0: 1 small eigenvectors of overlap matrix removed
+kpt 1: 1 small eigenvectors of overlap matrix removed
+kpt 2: 1 small eigenvectors of overlap matrix removed
+kpt 3: 1 small eigenvectors of overlap matrix removed
+kpt 4: 1 small eigenvectors of overlap matrix removed
+kpt 5: 1 small eigenvectors of overlap matrix removed
+kpt 6: 1 small eigenvectors of overlap matrix removed
+kpt 7: 1 small eigenvectors of overlap matrix removed
+  HOMO = 0.387687279582  LUMO = 0.39101800319  gap/eV = 0.09063
+nelec by numeric integration = 95.99985776611197
+cycle= 1 E= -844.103996945029  delta_E= -81.1  |g|=  9.6  |ddm|=  574
+  HOMO = 0.254083203545  LUMO = 0.261354110493  gap/eV = 0.19785
+nelec by numeric integration = 96.00007104130309
+cycle= 2 E= -830.545904869668  delta_E= 13.6  |g|= 23.2  |ddm|= 1.72e+04
+  HOMO = 0.346552425207  LUMO = 0.363536266373  gap/eV = 0.46215
+nelec by numeric integration = 96.00005332644464
+cycle= 3 E= -839.442488424559  delta_E= -8.9  |g|= 13.9  |ddm|= 1.21e+04
+
+WARN: HOMO 0.472576316023 == LUMO 0.472589197442
+
+nelec by numeric integration = 96.00000678681106
+cycle= 4 E= -844.987238850765  delta_E= -5.54  |g|= 6.12  |ddm|= 4.64e+03
+  HOMO = 0.39799754116  LUMO = 0.56757620781  gap/eV = 4.61447
+nelec by numeric integration = 95.99999489810905
+cycle= 5 E= -846.036910464888  delta_E= -1.05  |g|= 2.88  |ddm|=  715
+  HOMO = 0.420297971357  LUMO = 0.571734234404  gap/eV = 4.12079
+nelec by numeric integration = 95.99994174147582
+cycle= 6 E= -846.418927302667  delta_E= -0.382  |g|= 1.12  |ddm|=  136
+  HOMO = 0.349424679867  LUMO = 0.580660492206  gap/eV = 6.29225
+nelec by numeric integration = 95.99991176810245
+cycle= 7 E= -846.530032843186  delta_E= -0.111  |g|= 0.557  |ddm|= 88.5
+  HOMO = 0.300198129965  LUMO = 0.585161732846  gap/eV = 7.75425
+nelec by numeric integration = 95.99989550975884
+cycle= 8 E= -846.596061177035  delta_E= -0.066  |g|= 0.511  |ddm|= 38.7
+  HOMO = 0.259370329233  LUMO = 0.589308519382  gap/eV = 8.97808
+nelec by numeric integration = 95.99989058080942
+cycle= 9 E= -846.643442076446  delta_E= -0.0474  |g|= 0.455  |ddm|= 21.4
+  HOMO = 0.247481480729  LUMO = 0.592472569343  gap/eV = 9.38769
+nelec by numeric integration = 95.99990051033492
+cycle= 10 E= -846.675526280478  delta_E= -0.0321  |g|= 0.368  |ddm|= 16.2
+  HOMO = 0.243928453944  LUMO = 0.593560484163  gap/eV = 9.51397
+nelec by numeric integration = 95.99991375207193
+cycle= 11 E= -846.695699281532  delta_E= -0.0202  |g|= 0.284  |ddm|= 9.24
+  HOMO = 0.243796053774  LUMO = 0.593877031819  gap/eV = 9.52619
+nelec by numeric integration = 95.99992336721519
+cycle= 12 E= -846.709017240505  delta_E= -0.0133  |g|= 0.244  |ddm|=  6.6
+  HOMO = 0.243611795688  LUMO = 0.593699325363  gap/eV = 9.52637
+nelec by numeric integration = 95.9999312187357
+cycle= 13 E= -846.719228060899  delta_E= -0.0102  |g|= 0.219  |ddm|= 9.78
+  HOMO = 0.243199958966  LUMO = 0.593781192595  gap/eV = 9.53980
+nelec by numeric integration = 95.99993685323075
+cycle= 14 E= -846.72841138864  delta_E= -0.00918  |g|= 0.195  |ddm|= 7.45
+  HOMO = 0.241905633588  LUMO = 0.593912383941  gap/eV = 9.57859
+nelec by numeric integration = 95.99994113617292
+cycle= 15 E= -846.737123831753  delta_E= -0.00871  |g|= 0.187  |ddm|= 5.67
+  HOMO = 0.240270639631  LUMO = 0.594342737143  gap/eV = 9.63479
+nelec by numeric integration = 95.99994439327746
+cycle= 16 E= -846.74561777034  delta_E= -0.00849  |g|= 0.186  |ddm|= 4.78
+  HOMO = 0.239492854319  LUMO = 0.596027442479  gap/eV = 9.70180
+nelec by numeric integration = 95.99994657076506
+cycle= 17 E= -846.753651343521  delta_E= -0.00803  |g|= 0.182  |ddm|= 3.48
+  HOMO = 0.238450110799  LUMO = 0.595918817327  gap/eV = 9.72722
+nelec by numeric integration = 95.99994862510994
+cycle= 18 E= -846.761233865446  delta_E= -0.00758  |g|= 0.175  |ddm|= 3.83
+  HOMO = 0.237071743327  LUMO = 0.596030172566  gap/eV = 9.76776
+nelec by numeric integration = 95.99994950650212
+cycle= 19 E= -846.768347479566  delta_E= -0.00711  |g|= 0.172  |ddm|= 3.06
+  HOMO = 0.234764589915  LUMO = 0.595794837687  gap/eV = 9.82413
+nelec by numeric integration = 95.99994944133816
+cycle= 20 E= -846.775249618353  delta_E= -0.0069  |g|= 0.181  |ddm|= 3.22
+  HOMO = 0.231680925915  LUMO = 0.595754565221  gap/eV = 9.90695
+nelec by numeric integration = 95.9999480119245
+cycle= 21 E= -846.782270208595  delta_E= -0.00702  |g|= 0.203  |ddm|= 3.29
+  HOMO = 0.226889776655  LUMO = 0.59611249907  gap/eV = 10.04706
+nelec by numeric integration = 95.99994580619126
+cycle= 22 E= -846.789824171898  delta_E= -0.00755  |g|= 0.229  |ddm|=  3.5
+  HOMO = 0.220026381204  LUMO = 0.596194551004  gap/eV = 10.23606
+nelec by numeric integration = 95.99994291298674
+cycle= 23 E= -846.797974893471  delta_E= -0.00815  |g|= 0.262  |ddm|= 3.98
+  HOMO = 0.211299037339  LUMO = 0.596229819821  gap/eV = 10.47450
+nelec by numeric integration = 95.9999394543998
+cycle= 24 E= -846.806528166619  delta_E= -0.00855  |g|= 0.299  |ddm|= 4.43
+  HOMO = 0.201066649836  LUMO = 0.597265869856  gap/eV = 10.78113
+nelec by numeric integration = 95.99993583055182
+cycle= 25 E= -846.815403939102  delta_E= -0.00888  |g|= 0.322  |ddm|= 4.88
+  HOMO = 0.190829604427  LUMO = 0.598301765642  gap/eV = 11.08788
+nelec by numeric integration = 95.99993317519998
+cycle= 26 E= -846.824466540573  delta_E= -0.00906  |g|= 0.318  |ddm|= 5.24
+  HOMO = 0.184633877219  LUMO = 0.598504770074  gap/eV = 11.26200
+nelec by numeric integration = 95.99993066644201
+cycle= 27 E= -846.832564725083  delta_E= -0.0081  |g|= 0.318  |ddm|= 4.38
+  HOMO = 0.182405331731  LUMO = 0.600208600635  gap/eV = 11.36901
+nelec by numeric integration = 95.99993026901998
+cycle= 28 E= -846.840584420819  delta_E= -0.00802  |g|= 0.277  |ddm|= 6.05
+  HOMO = 0.181439518659  LUMO = 0.601945441553  gap/eV = 11.44255
+nelec by numeric integration = 95.99992944028216
+cycle= 29 E= -846.847229879912  delta_E= -0.00665  |g|= 0.232  |ddm|= 4.81
+  HOMO = 0.18012896063  LUMO = 0.604013182532  gap/eV = 11.53448
+nelec by numeric integration = 95.99992832329504
+cycle= 30 E= -846.852668477417  delta_E= -0.00544  |g|= 0.189  |ddm|=  4.3
+  HOMO = 0.178056514787  LUMO = 0.604372411692  gap/eV = 11.60065
+nelec by numeric integration = 95.99992835855029
+cycle= 31 E= -846.857018284231  delta_E= -0.00435  |g|= 0.151  |ddm|= 3.86
+  HOMO = 0.176206122356  LUMO = 0.60468880859  gap/eV = 11.65961
+nelec by numeric integration = 95.99992823281167
+cycle= 32 E= -846.860431953021  delta_E= -0.00341  |g|= 0.13  |ddm|= 2.86
+  HOMO = 0.174051809025  LUMO = 0.604702149893  gap/eV = 11.71859
+nelec by numeric integration = 95.9999278351321
+cycle= 33 E= -846.863257243954  delta_E= -0.00283  |g|= 0.119  |ddm|= 2.54
+  HOMO = 0.170838246194  LUMO = 0.604770708767  gap/eV = 11.80790
+nelec by numeric integration = 95.9999277509783
+cycle= 34 E= -846.865749578024  delta_E= -0.00249  |g|= 0.112  |ddm|= 2.31
+  HOMO = 0.167171998271  LUMO = 0.604608106523  gap/eV = 11.90324
+nelec by numeric integration = 95.99992737944552
+cycle= 35 E= -846.868006962544  delta_E= -0.00226  |g|= 0.112  |ddm|=  2.4
+  HOMO = 0.163676284339  LUMO = 0.605440266666  gap/eV = 12.02101
+nelec by numeric integration = 95.99992699481889
+cycle= 36 E= -846.87024878078  delta_E= -0.00224  |g|= 0.102  |ddm|= 2.73
+  HOMO = 0.163687174291  LUMO = 0.605779356471  gap/eV = 12.02994
+nelec by numeric integration = 95.99992666871627
+cycle= 37 E= -846.872401828427  delta_E= -0.00215  |g|= 0.0947  |ddm|= 2.94
+  HOMO = 0.163660525248  LUMO = 0.605805536465  gap/eV = 12.03138
+nelec by numeric integration = 95.99992615026147
+cycle= 38 E= -846.874442607579  delta_E= -0.00204  |g|= 0.093  |ddm|= 2.91
+  HOMO = 0.163721488755  LUMO = 0.607220128661  gap/eV = 12.06821
+nelec by numeric integration = 95.99992566252513
+cycle= 39 E= -846.876359501664  delta_E= -0.00192  |g|= 0.0926  |ddm|= 3.15
+  HOMO = 0.164201149479  LUMO = 0.608973456196  gap/eV = 12.10287
+nelec by numeric integration = 95.99992624247744
+cycle= 40 E= -846.878049274749  delta_E= -0.00169  |g|= 0.0999  |ddm|= 3.41
+  HOMO = 0.164008135244  LUMO = 0.608104058194  gap/eV = 12.08447
+nelec by numeric integration = 95.99992593014068
+cycle= 41 E= -846.879680945131  delta_E= -0.00163  |g|= 0.0968  |ddm|= 2.87
+  HOMO = 0.164196979719  LUMO = 0.608617303305  gap/eV = 12.09329
+nelec by numeric integration = 95.99992616523309
+cycle= 42 E= -846.881102021241  delta_E= -0.00142  |g|= 0.0959  |ddm|= 2.56
+  HOMO = 0.164206875296  LUMO = 0.608482767709  gap/eV = 12.08936
+nelec by numeric integration = 95.99992592027485
+cycle= 43 E= -846.88239785128  delta_E= -0.0013  |g|= 0.088  |ddm|= 2.32
+  HOMO = 0.164156714937  LUMO = 0.608216224244  gap/eV = 12.08347
+nelec by numeric integration = 95.99992557909047
+cycle= 44 E= -846.883538986228  delta_E= -0.00114  |g|= 0.0767  |ddm|= 2.19
+  HOMO = 0.164092154672  LUMO = 0.608108307732  gap/eV = 12.08229
+nelec by numeric integration = 95.99992528649629
+cycle= 45 E= -846.88449386398  delta_E= -0.000955  |g|= 0.0684  |ddm|= 1.72
+  HOMO = 0.164124034608  LUMO = 0.608070630795  gap/eV = 12.08040
+nelec by numeric integration = 95.99992509886597
+cycle= 46 E= -846.885285994826  delta_E= -0.000792  |g|= 0.0612  |ddm|= 1.52
+  HOMO = 0.164117147122  LUMO = 0.60806432446  gap/eV = 12.08042
+nelec by numeric integration = 95.99992495469917
+cycle= 47 E= -846.885940243136  delta_E= -0.000654  |g|= 0.0555  |ddm|=  1.3
+  HOMO = 0.164126344079  LUMO = 0.608096590355  gap/eV = 12.08105
+nelec by numeric integration = 95.99992491520004
+cycle= 48 E= -846.886483562836  delta_E= -0.000543  |g|= 0.0509  |ddm|=  1.1
+  HOMO = 0.164126921141  LUMO = 0.608068430091  gap/eV = 12.08026
+nelec by numeric integration = 95.99992485279405
+cycle= 49 E= -846.88693962255  delta_E= -0.000456  |g|= 0.0464  |ddm|= 0.954
+  HOMO = 0.164137707046  LUMO = 0.608136225674  gap/eV = 12.08182
+nelec by numeric integration = 95.9999249218263
+cycle= 50 E= -846.887318327041  delta_E= -0.000379  |g|= 0.0434  |ddm|= 0.803
+  HOMO = 0.164148388934  LUMO = 0.608031910715  gap/eV = 12.07869
+nelec by numeric integration = 95.99992501141921
+cycle= 51 E= -846.887643238184  delta_E= -0.000325  |g|= 0.0396  |ddm|= 0.733
+  HOMO = 0.164142007266  LUMO = 0.607878828972  gap/eV = 12.07469
+nelec by numeric integration = 95.99992509798626
+cycle= 52 E= -846.887923614648  delta_E= -0.00028  |g|= 0.0359  |ddm|= 0.715
+  HOMO = 0.164180063674  LUMO = 0.607990867048  gap/eV = 12.07671
+nelec by numeric integration = 95.9999251762195
+cycle= 53 E= -846.888163519192  delta_E= -0.00024  |g|= 0.0332  |ddm|= 0.592
+  HOMO = 0.164191671778  LUMO = 0.607925260331  gap/eV = 12.07461
+nelec by numeric integration = 95.9999253315978
+cycle= 54 E= -846.88837185977  delta_E= -0.000208  |g|= 0.0315  |ddm|= 0.565
+  HOMO = 0.164198207732  LUMO = 0.608000038765  gap/eV = 12.07646
+nelec by numeric integration = 95.99992541995867
+cycle= 55 E= -846.888554994829  delta_E= -0.000183  |g|= 0.0294  |ddm|= 0.527
+  HOMO = 0.164188296294  LUMO = 0.607931576358  gap/eV = 12.07487
+nelec by numeric integration = 95.9999254808308
+cycle= 56 E= -846.888713607952  delta_E= -0.000159  |g|= 0.03  |ddm|= 0.584
+  HOMO = 0.164207594114  LUMO = 0.607917522049  gap/eV = 12.07396
+nelec by numeric integration = 95.99992559453823
+cycle= 57 E= -846.888857472021  delta_E= -0.000144  |g|= 0.0293  |ddm|= 0.467
+  HOMO = 0.164210633424  LUMO = 0.607962366319  gap/eV = 12.07510
+nelec by numeric integration = 95.99992575424257
+cycle= 58 E= -846.888991261704  delta_E= -0.000134  |g|= 0.0266  |ddm|= 0.443
+  HOMO = 0.164265170231  LUMO = 0.607899641188  gap/eV = 12.07191
+nelec by numeric integration = 95.9999258975835
+cycle= 59 E= -846.889106801209  delta_E= -0.000116  |g|= 0.0275  |ddm|= 0.461
+  HOMO = 0.164250585784  LUMO = 0.607975909111  gap/eV = 12.07438
+nelec by numeric integration = 95.99992591655212
+cycle= 60 E= -846.889214977108  delta_E= -0.000108  |g|= 0.0265  |ddm|= 0.412
+  HOMO = 0.164255133639  LUMO = 0.607947386818  gap/eV = 12.07348
+nelec by numeric integration = 95.99992597599326
+cycle= 61 E= -846.889309561233  delta_E= -9.46e-05  |g|= 0.0281  |ddm|= 0.411
+  HOMO = 0.164224634141  LUMO = 0.608010825234  gap/eV = 12.07604
+nelec by numeric integration = 95.99992587367642
+cycle= 62 E= -846.889404898854  delta_E= -9.53e-05  |g|= 0.0235  |ddm|= 0.438
+  HOMO = 0.1642551991  LUMO = 0.607981955297  gap/eV = 12.07442
+nelec by numeric integration = 95.99992599729438
+cycle= 63 E= -846.88948613266  delta_E= -8.12e-05  |g|= 0.0246  |ddm|= 0.364
+  HOMO = 0.164278514937  LUMO = 0.607914495345  gap/eV = 12.07195
+nelec by numeric integration = 95.99992611676717
+cycle= 64 E= -846.88955856617  delta_E= -7.24e-05  |g|= 0.0266  |ddm|= 0.396
+  HOMO = 0.164227934418  LUMO = 0.607969464741  gap/eV = 12.07482
+nelec by numeric integration = 95.99992615350304
+cycle= 65 E= -846.889632990579  delta_E= -7.44e-05  |g|= 0.0222  |ddm|= 0.392
+  HOMO = 0.164277527326  LUMO = 0.607963689627  gap/eV = 12.07332
+nelec by numeric integration = 95.99992624084638
+cycle= 66 E= -846.88969444466  delta_E= -6.15e-05  |g|= 0.0247  |ddm|= 0.366
+  HOMO = 0.16428152186  LUMO = 0.607978115298  gap/eV = 12.07360
+nelec by numeric integration = 95.99992633478014
+cycle= 67 E= -846.889756674938  delta_E= -6.22e-05  |g|= 0.0226  |ddm|= 0.316
+  HOMO = 0.164276855101  LUMO = 0.607944891383  gap/eV = 12.07282
+nelec by numeric integration = 95.99992629706055
+cycle= 68 E= -846.889807872388  delta_E= -5.12e-05  |g|= 0.0248  |ddm|= 0.349
+  HOMO = 0.164278152875  LUMO = 0.608003069695  gap/eV = 12.07437
+nelec by numeric integration = 95.99992631623277
+cycle= 69 E= -846.88986261737  delta_E= -5.47e-05  |g|= 0.0209  |ddm|= 0.339
+  HOMO = 0.164270060933  LUMO = 0.607991914665  gap/eV = 12.07429
+nelec by numeric integration = 95.99992633870086
+cycle= 70 E= -846.889908763592  delta_E= -4.61e-05  |g|= 0.0216  |ddm|= 0.274
+  HOMO = 0.164273728969  LUMO = 0.607982685794  gap/eV = 12.07394
+nelec by numeric integration = 95.99992637575043
+cycle= 71 E= -846.889949260231  delta_E= -4.05e-05  |g|= 0.0234  |ddm|= 0.281
+  HOMO = 0.164292190918  LUMO = 0.607978078805  gap/eV = 12.07331
+nelec by numeric integration = 95.99992647215302
+cycle= 72 E= -846.889990986083  delta_E= -4.17e-05  |g|= 0.0213  |ddm|= 0.25
+  HOMO = 0.164299423525  LUMO = 0.607966210638  gap/eV = 12.07279
+nelec by numeric integration = 95.99992655783095
+cycle= 73 E= -846.890027840334  delta_E= -3.69e-05  |g|= 0.0213  |ddm|= 0.242
+  HOMO = 0.164282642269  LUMO = 0.607980242099  gap/eV = 12.07363
+nelec by numeric integration = 95.99992655811118
+cycle= 74 E= -846.890061765646  delta_E= -3.39e-05  |g|= 0.0211  |ddm|= 0.249
+  HOMO = 0.164297920274  LUMO = 0.607973870282  gap/eV = 12.07304
+nelec by numeric integration = 95.99992658070667
+cycle= 75 E= -846.890092119171  delta_E= -3.04e-05  |g|= 0.0218  |ddm|= 0.23
+  HOMO = 0.164293059539  LUMO = 0.607990456025  gap/eV = 12.07362
+nelec by numeric integration = 95.99992658256639
+cycle= 76 E= -846.890120866378  delta_E= -2.87e-05  |g|= 0.0213  |ddm|= 0.224
+  HOMO = 0.164295508765  LUMO = 0.60796744873  gap/eV = 12.07293
+nelec by numeric integration = 95.99992661705384
+cycle= 77 E= -846.890148409791  delta_E= -2.75e-05  |g|= 0.0208  |ddm|= 0.217
+  HOMO = 0.164289952958  LUMO = 0.607964798976  gap/eV = 12.07301
+nelec by numeric integration = 95.99992663595066
+cycle= 78 E= -846.890173124026  delta_E= -2.47e-05  |g|= 0.0203  |ddm|= 0.21
+  HOMO = 0.164297695246  LUMO = 0.607970097  gap/eV = 12.07294
+nelec by numeric integration = 95.9999266752438
+cycle= 79 E= -846.890196989076  delta_E= -2.39e-05  |g|= 0.0194  |ddm|= 0.191
+  HOMO = 0.164305993241  LUMO = 0.607977443889  gap/eV = 12.07292
+nelec by numeric integration = 95.99992674843305
+cycle= 80 E= -846.890218893774  delta_E= -2.19e-05  |g|= 0.0187  |ddm|= 0.188
+  HOMO = 0.164291505151  LUMO = 0.607961746375  gap/eV = 12.07288
+nelec by numeric integration = 95.99992675068394
+cycle= 81 E= -846.890239058773  delta_E= -2.02e-05  |g|= 0.0179  |ddm|= 0.192
+  HOMO = 0.164286187052  LUMO = 0.607965398605  gap/eV = 12.07313
+nelec by numeric integration = 95.99992670365157
+cycle= 82 E= -846.890257616305  delta_E= -1.86e-05  |g|= 0.017  |ddm|= 0.205
+  HOMO = 0.164294664125  LUMO = 0.607965098878  gap/eV = 12.07289
+nelec by numeric integration = 95.9999266796664
+cycle= 83 E= -846.89027481258  delta_E= -1.72e-05  |g|= 0.0165  |ddm|= 0.184
+  HOMO = 0.164282493984  LUMO = 0.607967020852  gap/eV = 12.07327
+nelec by numeric integration = 95.99992667141981
+cycle= 84 E= -846.890290253028  delta_E= -1.54e-05  |g|= 0.0164  |ddm|= 0.173
+  HOMO = 0.164283827961  LUMO = 0.607963621584  gap/eV = 12.07314
+nelec by numeric integration = 95.99992665579515
+cycle= 85 E= -846.890304098945  delta_E= -1.38e-05  |g|= 0.0163  |ddm|= 0.171
+  HOMO = 0.164288532811  LUMO = 0.607955723889  gap/eV = 12.07280
+nelec by numeric integration = 95.99992667235612
+cycle= 86 E= -846.89031774178  delta_E= -1.36e-05  |g|= 0.0156  |ddm|= 0.164
+  HOMO = 0.164291945395  LUMO = 0.607969217365  gap/eV = 12.07307
+nelec by numeric integration = 95.99992670946378
+cycle= 87 E= -846.890329215836  delta_E= -1.15e-05  |g|= 0.0162  |ddm|= 0.163
+  HOMO = 0.164293014034  LUMO = 0.607958669161  gap/eV = 12.07276
+nelec by numeric integration = 95.99992672304623
+cycle= 88 E= -846.890340162126  delta_E= -1.09e-05  |g|= 0.0163  |ddm|= 0.158
+  HOMO = 0.164291726882  LUMO = 0.607967037412  gap/eV = 12.07302
+nelec by numeric integration = 95.99992672389256
+cycle= 89 E= -846.890351114464  delta_E= -1.1e-05  |g|= 0.0154  |ddm|= 0.158
+  HOMO = 0.164291454932  LUMO = 0.607949282273  gap/eV = 12.07254
+nelec by numeric integration = 95.99992673839878
+cycle= 90 E= -846.89036210727  delta_E= -1.1e-05  |g|= 0.0139  |ddm|= 0.166
+  HOMO = 0.164297815768  LUMO = 0.607952147328  gap/eV = 12.07245
+nelec by numeric integration = 95.99992674477187
+cycle= 91 E= -846.890371899822  delta_E= -9.79e-06  |g|= 0.0131  |ddm|= 0.146
+  HOMO = 0.164290137109  LUMO = 0.607933757378  gap/eV = 12.07216
+nelec by numeric integration = 95.99992675218324
+cycle= 92 E= -846.89038154874  delta_E= -9.65e-06  |g|= 0.0115  |ddm|= 0.16
+  HOMO = 0.164292467104  LUMO = 0.60794604297  gap/eV = 12.07243
+nelec by numeric integration = 95.99992674200892
+cycle= 93 E= -846.890389351722  delta_E= -7.8e-06  |g|= 0.0116  |ddm|= 0.151
+  HOMO = 0.164276188444  LUMO = 0.607949234604  gap/eV = 12.07296
+nelec by numeric integration = 95.99992666621858
+cycle= 94 E= -846.890396649792  delta_E= -7.3e-06  |g|= 0.0111  |ddm|= 0.174
+  HOMO = 0.164289594668  LUMO = 0.607945417672  gap/eV = 12.07249
+nelec by numeric integration = 95.9999266778276
+cycle= 95 E= -846.890403477511  delta_E= -6.83e-06  |g|= 0.0113  |ddm|= 0.129
+  HOMO = 0.164291427754  LUMO = 0.607944313753  gap/eV = 12.07241
+nelec by numeric integration = 95.99992668276322
+cycle= 96 E= -846.890409943661  delta_E= -6.47e-06  |g|= 0.011  |ddm|= 0.133
+  HOMO = 0.164296148939  LUMO = 0.607937879021  gap/eV = 12.07211
+nelec by numeric integration = 95.99992669797079
+cycle= 97 E= -846.890416064165  delta_E= -6.12e-06  |g|= 0.0105  |ddm|= 0.127
+  HOMO = 0.164292056957  LUMO = 0.607927707164  gap/eV = 12.07194
+nelec by numeric integration = 95.999926724747
+cycle= 98 E= -846.890422386978  delta_E= -6.32e-06  |g|= 0.00905  |ddm|= 0.144
+  HOMO = 0.164298016933  LUMO = 0.607939024086  gap/eV = 12.07209
+nelec by numeric integration = 95.99992674798584
+cycle= 99 E= -846.890427832294  delta_E= -5.45e-06  |g|= 0.00861  |ddm|= 0.125
+  HOMO = 0.164297947624  LUMO = 0.607934719596  gap/eV = 12.07197
+nelec by numeric integration = 95.99992674599622
+cycle= 100 E= -846.890432599892  delta_E= -4.77e-06  |g|= 0.00876  |ddm|= 0.131
+  HOMO = 0.164298796873  LUMO = 0.607924970379  gap/eV = 12.07168
+nelec by numeric integration = 95.99992673126422
+cycle= 101 E= -846.890436807929  delta_E= -4.21e-06  |g|= 0.00934  |ddm|= 0.134
+  HOMO = 0.164299358107  LUMO = 0.607923112401  gap/eV = 12.07162
+nelec by numeric integration = 95.99992672005177
+cycle= 102 E= -846.8904409644  delta_E= -4.16e-06  |g|= 0.00937  |ddm|= 0.125
+  HOMO = 0.164300018315  LUMO = 0.607922916717  gap/eV = 12.07159
+nelec by numeric integration = 95.99992671105254
+cycle= 103 E= -846.890444968827  delta_E= -4e-06  |g|= 0.00922  |ddm|= 0.121
+  HOMO = 0.16429991096  LUMO = 0.60791951964  gap/eV = 12.07150
+nelec by numeric integration = 95.99992670742533
+cycle= 104 E= -846.890448774712  delta_E= -3.81e-06  |g|= 0.00902  |ddm|= 0.119
+  HOMO = 0.164301357181  LUMO = 0.60791831526  gap/eV = 12.07143
+nelec by numeric integration = 95.9999267062876
+cycle= 105 E= -846.89045241538  delta_E= -3.64e-06  |g|= 0.00876  |ddm|= 0.117
+  HOMO = 0.164303577867  LUMO = 0.607908791122  gap/eV = 12.07111
+nelec by numeric integration = 95.99992670717504
+cycle= 106 E= -846.89045577864  delta_E= -3.36e-06  |g|= 0.00862  |ddm|= 0.117
+  HOMO = 0.164300457474  LUMO = 0.607910806495  gap/eV = 12.07125
+nelec by numeric integration = 95.99992670812009
+cycle= 107 E= -846.89045911439  delta_E= -3.34e-06  |g|= 0.00818  |ddm|= 0.115
+  HOMO = 0.164302269358  LUMO = 0.607909420957  gap/eV = 12.07117
+nelec by numeric integration = 95.99992670186148
+cycle= 108 E= -846.890462230656  delta_E= -3.12e-06  |g|= 0.00788  |ddm|= 0.115
+  HOMO = 0.164304634665  LUMO = 0.607907253448  gap/eV = 12.07104
+nelec by numeric integration = 95.99992669736527
+cycle= 109 E= -846.890465138566  delta_E= -2.91e-06  |g|= 0.00761  |ddm|= 0.111
+  HOMO = 0.16430560166  LUMO = 0.607903267734  gap/eV = 12.07091
+nelec by numeric integration = 95.99992670302014
+cycle= 110 E= -846.890468126771  delta_E= -2.99e-06  |g|= 0.00697  |ddm|= 0.112
+  HOMO = 0.164304083925  LUMO = 0.60791399503  gap/eV = 12.07124
+nelec by numeric integration = 95.99992670536311
+cycle= 111 E= -846.890470955801  delta_E= -2.83e-06  |g|= 0.00635  |ddm|= 0.11
+  HOMO = 0.164302863572  LUMO = 0.6079112673  gap/eV = 12.07120
+nelec by numeric integration = 95.99992670600452
+cycle= 112 E= -846.890473570788  delta_E= -2.61e-06  |g|= 0.00595  |ddm|= 0.11
+  HOMO = 0.164303000666  LUMO = 0.607911183408  gap/eV = 12.07119
+nelec by numeric integration = 95.99992671238444
+cycle= 113 E= -846.890476156889  delta_E= -2.59e-06  |g|= 0.00539  |ddm|= 0.112
+  HOMO = 0.164301979465  LUMO = 0.607910855151  gap/eV = 12.07121
+nelec by numeric integration = 95.99992671020044
+cycle= 114 E= -846.890478483332  delta_E= -2.33e-06  |g|= 0.00521  |ddm|= 0.108
+  HOMO = 0.164301420502  LUMO = 0.607910778413  gap/eV = 12.07123
+nelec by numeric integration = 95.99992669398067
+cycle= 115 E= -846.890480602695  delta_E= -2.12e-06  |g|= 0.00533  |ddm|= 0.111
+  HOMO = 0.164304638123  LUMO = 0.607901737507  gap/eV = 12.07089
+nelec by numeric integration = 95.9999266868716
+cycle= 116 E= -846.890482614248  delta_E= -2.01e-06  |g|= 0.00544  |ddm|= 0.107
+  HOMO = 0.1643092721  LUMO = 0.607896016487  gap/eV = 12.07061
+nelec by numeric integration = 95.99992668204021
+cycle= 117 E= -846.890484551463  delta_E= -1.94e-06  |g|= 0.00549  |ddm|= 0.106
+  HOMO = 0.164307819896  LUMO = 0.607896642146  gap/eV = 12.07067
+nelec by numeric integration = 95.99992667108523
+cycle= 118 E= -846.890486411354  delta_E= -1.86e-06  |g|= 0.00553  |ddm|= 0.106
+  HOMO = 0.16430784378  LUMO = 0.60789901063  gap/eV = 12.07073
+nelec by numeric integration = 95.99992667052037
+cycle= 119 E= -846.890488337964  delta_E= -1.93e-06  |g|= 0.00525  |ddm|= 0.102
+  HOMO = 0.164313156  LUMO = 0.60788982779  gap/eV = 12.07034
+nelec by numeric integration = 95.99992667805081
+cycle= 120 E= -846.890490095751  delta_E= -1.76e-06  |g|= 0.0053  |ddm|=  0.1
+  HOMO = 0.164315847816  LUMO = 0.607880868413  gap/eV = 12.07002
+nelec by numeric integration = 95.99992668067807
+cycle= 121 E= -846.890491651244  delta_E= -1.56e-06  |g|= 0.00565  |ddm|= 0.106
+  HOMO = 0.164314745426  LUMO = 0.607883082504  gap/eV = 12.07011
+nelec by numeric integration = 95.99992667913156
+cycle= 122 E= -846.890493289877  delta_E= -1.64e-06  |g|= 0.00556  |ddm|= 0.101
+  HOMO = 0.164314647525  LUMO = 0.60788501859  gap/eV = 12.07016
+nelec by numeric integration = 95.9999266773722
+cycle= 123 E= -846.890494923249  delta_E= -1.63e-06  |g|= 0.00537  |ddm|= 0.0989
+  HOMO = 0.164316114932  LUMO = 0.607878036112  gap/eV = 12.06993
+nelec by numeric integration = 95.99992667732296
+cycle= 124 E= -846.890496450036  delta_E= -1.53e-06  |g|= 0.00539  |ddm|= 0.0981
+  HOMO = 0.16432011446  LUMO = 0.607865995064  gap/eV = 12.06950
+nelec by numeric integration = 95.9999266804305
+cycle= 125 E= -846.890497845366  delta_E= -1.4e-06  |g|= 0.00564  |ddm|= 0.103
+  HOMO = 0.164320115806  LUMO = 0.607869383339  gap/eV = 12.06959
+nelec by numeric integration = 95.99992667814134
+cycle= 126 E= -846.890499319794  delta_E= -1.47e-06  |g|= 0.00547  |ddm|= 0.0968
+  HOMO = 0.164321457631  LUMO = 0.607869899415  gap/eV = 12.06957
+nelec by numeric integration = 95.99992668405673
+cycle= 127 E= -846.890500874187  delta_E= -1.55e-06  |g|= 0.005  |ddm|= 0.0952
+  HOMO = 0.164318847663  LUMO = 0.607874071204  gap/eV = 12.06975
+nelec by numeric integration = 95.9999266793501
+cycle= 128 E= -846.8905023043  delta_E= -1.43e-06  |g|= 0.00486  |ddm|= 0.0964
+  HOMO = 0.164318337619  LUMO = 0.607872629024  gap/eV = 12.06973
+nelec by numeric integration = 95.99992667621795
+cycle= 129 E= -846.890503664963  delta_E= -1.36e-06  |g|= 0.00482  |ddm|= 0.0942
+  HOMO = 0.164321480388  LUMO = 0.607871049791  gap/eV = 12.06960
+nelec by numeric integration = 95.999926670044
+cycle= 130 E= -846.890504902131  delta_E= -1.24e-06  |g|= 0.005  |ddm|= 0.0958
+  HOMO = 0.164321549027  LUMO = 0.60787149395  gap/eV = 12.06961
+nelec by numeric integration = 95.99992666419698
+cycle= 131 E= -846.890506169935  delta_E= -1.27e-06  |g|= 0.005  |ddm|= 0.0934
+  HOMO = 0.164322873541  LUMO = 0.607868017284  gap/eV = 12.06948
+nelec by numeric integration = 95.99992666392431
+cycle= 132 E= -846.890507443333  delta_E= -1.27e-06  |g|= 0.00491  |ddm|= 0.0914
+  HOMO = 0.164321283355  LUMO = 0.607870253099  gap/eV = 12.06958
+nelec by numeric integration = 95.99992666431973
+cycle= 133 E= -846.890508787766  delta_E= -1.34e-06  |g|= 0.00452  |ddm|= 0.0935
+  HOMO = 0.164322477101  LUMO = 0.607876320778  gap/eV = 12.06971
+nelec by numeric integration = 95.99992666106932
+cycle= 134 E= -846.890510118084  delta_E= -1.33e-06  |g|= 0.00414  |ddm|= 0.0948
+  HOMO = 0.164321922723  LUMO = 0.607870782729  gap/eV = 12.06958
+nelec by numeric integration = 95.99992666154283
+cycle= 135 E= -846.890511351031  delta_E= -1.23e-06  |g|= 0.00401  |ddm|= 0.0912
+  HOMO = 0.164321306182  LUMO = 0.607867953344  gap/eV = 12.06952
+nelec by numeric integration = 95.99992665789634
+cycle= 136 E= -846.890512553408  delta_E= -1.2e-06  |g|= 0.00389  |ddm|= 0.0919
+  HOMO = 0.164322185859  LUMO = 0.607867207382  gap/eV = 12.06947
+nelec by numeric integration = 95.99992665493424
+cycle= 137 E= -846.89051372306  delta_E= -1.17e-06  |g|= 0.00381  |ddm|= 0.09
+  HOMO = 0.164323379758  LUMO = 0.607866820356  gap/eV = 12.06943
+nelec by numeric integration = 95.99992665392026
+cycle= 138 E= -846.89051487168  delta_E= -1.15e-06  |g|= 0.00375  |ddm|= 0.0889
+  HOMO = 0.164331420036  LUMO = 0.607845450718  gap/eV = 12.06863
+nelec by numeric integration = 95.9999266509624
+cycle= 139 E= -846.89051567482  delta_E= -8.03e-07  |g|= 0.00473  |ddm|= 0.121
+  HOMO = 0.16433247302  LUMO = 0.607842684903  gap/eV = 12.06853
+nelec by numeric integration = 95.99992664629279
+cycle= 140 E= -846.890516525649  delta_E= -8.51e-07  |g|= 0.00526  |ddm|= 0.0971
+  HOMO = 0.16433232507  LUMO = 0.607843171422  gap/eV = 12.06854
+nelec by numeric integration = 95.99992664093878
+cycle= 141 E= -846.890517478094  delta_E= -9.52e-07  |g|= 0.00541  |ddm|= 0.0878
+  HOMO = 0.164330184775  LUMO = 0.607849660336  gap/eV = 12.06878
+nelec by numeric integration = 95.99992663409554
+cycle= 142 E= -846.890518573737  delta_E= -1.1e-06  |g|= 0.00516  |ddm|= 0.09
+  HOMO = 0.164329456579  LUMO = 0.607848867938  gap/eV = 12.06878
+nelec by numeric integration = 95.99992663401504
+cycle= 143 E= -846.890519720011  delta_E= -1.15e-06  |g|= 0.00479  |ddm|= 0.0887
+  HOMO = 0.164333372861  LUMO = 0.60784472  gap/eV = 12.06856
+nelec by numeric integration = 95.99992663320093
+cycle= 144 E= -846.890520698602  delta_E= -9.79e-07  |g|= 0.00487  |ddm|= 0.0846
+  HOMO = 0.164341094089  LUMO = 0.607830304799  gap/eV = 12.06796
+nelec by numeric integration = 95.99992664005339
+cycle= 145 E= -846.890521416734  delta_E= -7.18e-07  |g|= 0.00558  |ddm|= 0.104
+  HOMO = 0.164340646597  LUMO = 0.607830362112  gap/eV = 12.06797
+nelec by numeric integration = 95.99992664179752
+cycle= 146 E= -846.890522275457  delta_E= -8.59e-07  |g|= 0.00575  |ddm|= 0.0851
+  HOMO = 0.164340380555  LUMO = 0.60783085634  gap/eV = 12.06799
+nelec by numeric integration = 95.99992664225668
+cycle= 147 E= -846.890523205275  delta_E= -9.3e-07  |g|= 0.00572  |ddm|= 0.0822
+  HOMO = 0.164341904181  LUMO = 0.607829193081  gap/eV = 12.06790
+nelec by numeric integration = 95.99992664171629
+cycle= 148 E= -846.890524109713  delta_E= -9.04e-07  |g|= 0.00575  |ddm|= 0.081
+  HOMO = 0.164345492296  LUMO = 0.607819832598  gap/eV = 12.06755
+nelec by numeric integration = 95.99992664370282
+cycle= 149 E= -846.890524854569  delta_E= -7.45e-07  |g|= 0.0061  |ddm|= 0.0885
+  HOMO = 0.164346187019  LUMO = 0.607820864485  gap/eV = 12.06756
+nelec by numeric integration = 95.99992664587737
+cycle= 150 E= -846.890525735838  delta_E= -8.81e-07  |g|= 0.00606  |ddm|= 0.0812
+  HOMO = 0.164346180008  LUMO = 0.607819395294  gap/eV = 12.06752
+nelec by numeric integration = 95.99992664302142
+cycle= 151 E= -846.890526573466  delta_E= -8.38e-07  |g|= 0.00613  |ddm|= 0.0811
+  HOMO = 0.164339665607  LUMO = 0.607833000182  gap/eV = 12.06807
+nelec by numeric integration = 95.99992663926231
+cycle= 152 E= -846.890527770707  delta_E= -1.2e-06  |g|= 0.00534  |ddm|= 0.0996
+  HOMO = 0.164347389737  LUMO = 0.607821435428  gap/eV = 12.06754
+nelec by numeric integration = 95.99992664697429
+cycle= 153 E= -846.890528608924  delta_E= -8.38e-07  |g|= 0.00547  |ddm|= 0.078
+  HOMO = 0.164342351762  LUMO = 0.607830426871  gap/eV = 12.06793
+nelec by numeric integration = 95.99992664750494
+cycle= 154 E= -846.890529773682  delta_E= -1.16e-06  |g|= 0.00461  |ddm|= 0.0964
+  HOMO = 0.164340715642  LUMO = 0.607830996843  gap/eV = 12.06799
+nelec by numeric integration = 95.99992664194245
+cycle= 155 E= -846.890530721586  delta_E= -9.48e-07  |g|= 0.00445  |ddm|= 0.0822
+  HOMO = 0.164343674473  LUMO = 0.60782742764  gap/eV = 12.06781
+nelec by numeric integration = 95.99992663705508
+cycle= 156 E= -846.890531536418  delta_E= -8.15e-07  |g|= 0.00463  |ddm|= 0.0804
+  HOMO = 0.16434510839  LUMO = 0.607823822918  gap/eV = 12.06767
+nelec by numeric integration = 95.9999266396268
+cycle= 157 E= -846.890532351596  delta_E= -8.15e-07  |g|= 0.00473  |ddm|= 0.0778
+  HOMO = 0.16435267362  LUMO = 0.607802254561  gap/eV = 12.06688
+nelec by numeric integration = 95.99992663433481
+cycle= 158 E= -846.890532694919  delta_E= -3.43e-07  |g|= 0.00597  |ddm|= 0.123
+  HOMO = 0.164342264908  LUMO = 0.607827873938  gap/eV = 12.06786
+nelec by numeric integration = 95.99992661963674
+cycle= 159 E= -846.890533742599  delta_E= -1.05e-06  |g|= 0.00528  |ddm|= 0.101
+  HOMO = 0.164352383572  LUMO = 0.607812916721  gap/eV = 12.06718
+nelec by numeric integration = 95.9999266157148
+cycle= 160 E= -846.890534424247  delta_E= -6.82e-07  |g|= 0.00562  |ddm|= 0.0813
+  HOMO = 0.164353196881  LUMO = 0.607806015716  gap/eV = 12.06697
+nelec by numeric integration = 95.99992661858458
+cycle= 161 E= -846.890535113415  delta_E= -6.89e-07  |g|= 0.00584  |ddm|= 0.0794
+  HOMO = 0.164359757934  LUMO = 0.607788276575  gap/eV = 12.06630
+nelec by numeric integration = 95.99992662129924
+cycle= 162 E= -846.890535422119  delta_E= -3.09e-07  |g|= 0.00685  |ddm|= 0.107
+  HOMO = 0.164357217887  LUMO = 0.607796783285  gap/eV = 12.06661
+nelec by numeric integration = 95.99992662265996
+cycle= 163 E= -846.890536220067  delta_E= -7.98e-07  |g|= 0.00667  |ddm|= 0.0734
+  HOMO = 0.16434231602  LUMO = 0.607826934737  gap/eV = 12.06783
+nelec by numeric integration = 95.99992661073576
+cycle= 164 E= -846.890537608168  delta_E= -1.39e-06  |g|= 0.00518  |ddm|= 0.145
+  HOMO = 0.164329599633  LUMO = 0.607864321918  gap/eV = 12.06919
+nelec by numeric integration = 95.99992661345499
+cycle= 165 E= -846.890539247702  delta_E= -1.64e-06  |g|= 0.00254  |ddm|= 0.226
+  HOMO = 0.164336034466  LUMO = 0.607844828066  gap/eV = 12.06849
+nelec by numeric integration = 95.9999266168236
+cycle= 166 E= -846.890540147958  delta_E= -9e-07  |g|= 0.00236  |ddm|= 0.0804
+  HOMO = 0.16434484395  LUMO = 0.607825318857  gap/eV = 12.06772
+nelec by numeric integration = 95.9999266181272
+cycle= 167 E= -846.890540862708  delta_E= -7.15e-07  |g|= 0.0029  |ddm|= 0.107
+  HOMO = 0.164362015588  LUMO = 0.607787517328  gap/eV = 12.06622
+nelec by numeric integration = 95.99992662510103
+cycle= 168 E= -846.890541048381  delta_E= -1.86e-07  |g|= 0.00497  |ddm|= 0.202
+  HOMO = 0.164356728942  LUMO = 0.607796622725  gap/eV = 12.06661
+nelec by numeric integration = 95.99992661932936
+cycle= 169 E= -846.890541566741  delta_E= -5.18e-07  |g|= 0.00539  |ddm|= 0.0836
+  HOMO = 0.164356454234  LUMO = 0.607797129756  gap/eV = 12.06664
+nelec by numeric integration = 95.99992661112812
+cycle= 170 E= -846.890542175809  delta_E= -6.09e-07  |g|= 0.0056  |ddm|= 0.0749
+  HOMO = 0.164357158385  LUMO = 0.607800600091  gap/eV = 12.06671
+nelec by numeric integration = 95.99992660463217
+cycle= 171 E= -846.890542867204  delta_E= -6.91e-07  |g|= 0.00562  |ddm|= 0.0723
+  HOMO = 0.164356544927  LUMO = 0.607802608988  gap/eV = 12.06678
+nelec by numeric integration = 95.99992660033102
+cycle= 172 E= -846.890543666861  delta_E= -8e-07  |g|= 0.00536  |ddm|= 0.0717
+  HOMO = 0.164366636842  LUMO = 0.607777239805  gap/eV = 12.06582
+nelec by numeric integration = 95.99992660579515
+cycle= 173 E= -846.890543849171  delta_E= -1.82e-07  |g|= 0.00658  |ddm|= 0.122
+  HOMO = 0.1643623206  LUMO = 0.607785816748  gap/eV = 12.06617
+nelec by numeric integration = 95.99992660402731
+cycle= 174 E= -846.890544536943  delta_E= -6.88e-07  |g|= 0.00648  |ddm|= 0.0708
+  HOMO = 0.164348270303  LUMO = 0.607818083807  gap/eV = 12.06743
+nelec by numeric integration = 95.99992660191447
+cycle= 175 E= -846.890545995347  delta_E= -1.46e-06  |g|= 0.00456  |ddm|= 0.163
+  HOMO = 0.16436087285  LUMO = 0.607791340299  gap/eV = 12.06636
+nelec by numeric integration = 95.99992661503427
+cycle= 176 E= -846.890546587803  delta_E= -5.92e-07  |g|= 0.00497  |ddm|= 0.0874
+  HOMO = 0.164344091839  LUMO = 0.607832907372  gap/eV = 12.06795
+nelec by numeric integration = 95.99992660037329
+cycle= 177 E= -846.890547816042  delta_E= -1.23e-06  |g|= 0.00328  |ddm|= 0.159
+  HOMO = 0.164347148333  LUMO = 0.607824614139  gap/eV = 12.06764
+nelec by numeric integration = 95.99992659577738
+cycle= 178 E= -846.890548659978  delta_E= -8.44e-07  |g|= 0.0029  |ddm|= 0.0754
+  HOMO = 0.164350237647  LUMO = 0.607817513916  gap/eV = 12.06736
+nelec by numeric integration = 95.99992659794479
+cycle= 179 E= -846.890549416588  delta_E= -7.57e-07  |g|= 0.00279  |ddm|= 0.07
+  HOMO = 0.164364812994  LUMO = 0.607788818006  gap/eV = 12.06618
+nelec by numeric integration = 95.99992661338197
+cycle= 180 E= -846.890549841804  delta_E= -4.25e-07  |g|= 0.00391  |ddm|= 0.143
+  HOMO = 0.164358211775  LUMO = 0.607799350703  gap/eV = 12.06665
+nelec by numeric integration = 95.99992661167806
+cycle= 181 E= -846.890550506734  delta_E= -6.65e-07  |g|= 0.00387  |ddm|= 0.0716
+  HOMO = 0.164364839199  LUMO = 0.607783000843  gap/eV = 12.06602
+nelec by numeric integration = 95.9999266116434
+cycle= 182 E= -846.890550931906  delta_E= -4.25e-07  |g|= 0.00463  |ddm|= 0.0934
+  HOMO = 0.164347150624  LUMO = 0.607824626368  gap/eV = 12.06764
+nelec by numeric integration = 95.99992659125053
+cycle= 183 E= -846.890552025579  delta_E= -1.09e-06  |g|= 0.00312  |ddm|= 0.159
+  HOMO = 0.16435765106  LUMO = 0.607795732191  gap/eV = 12.06656
+nelec by numeric integration = 95.99992658766027
+cycle= 184 E= -846.890552516959  delta_E= -4.91e-07  |g|= 0.00388  |ddm|= 0.0977
+  HOMO = 0.164365237907  LUMO = 0.607781740844  gap/eV = 12.06598
+nelec by numeric integration = 95.99992658596985
+cycle= 185 E= -846.890552816438  delta_E= -2.99e-07  |g|= 0.00495  |ddm|= 0.114
+  HOMO = 0.164368994727  LUMO = 0.60777386444  gap/eV = 12.06566
+nelec by numeric integration = 95.99992658536428
+cycle= 186 E= -846.890553143711  delta_E= -3.27e-07  |g|= 0.00567  |ddm|= 0.0873
+  HOMO = 0.164367728982  LUMO = 0.607774922541  gap/eV = 12.06572
+nelec by numeric integration = 95.99992658356899
+cycle= 187 E= -846.890553616685  delta_E= -4.73e-07  |g|= 0.00593  |ddm|= 0.0678
+  HOMO = 0.164369881506  LUMO = 0.60777325366  gap/eV = 12.06562
+nelec by numeric integration = 95.99992658320322
+cycle= 188 E= -846.890554156383  delta_E= -5.4e-07  |g|= 0.00603  |ddm|= 0.0642
+  HOMO = 0.164342801981  LUMO = 0.607836525713  gap/eV = 12.06808
+nelec by numeric integration = 95.99992656815972
+cycle= 189 E= -846.890555842846  delta_E= -1.69e-06  |g|= 0.00288  |ddm|= 0.282
+  HOMO = 0.164350376528  LUMO = 0.607817156132  gap/eV = 12.06735
+nelec by numeric integration = 95.9999265701323
+cycle= 190 E= -846.890556635863  delta_E= -7.93e-07  |g|= 0.00247  |ddm|= 0.0708
+  HOMO = 0.16435113491  LUMO = 0.607818062456  gap/eV = 12.06735
+nelec by numeric integration = 95.99992657460268
+cycle= 191 E= -846.890557388732  delta_E= -7.53e-07  |g|= 0.00207  |ddm|= 0.0669
+  HOMO = 0.164354592763  LUMO = 0.607816420303  gap/eV = 12.06721
+nelec by numeric integration = 95.99992658085822
+cycle= 192 E= -846.890558095729  delta_E= -7.07e-07  |g|= 0.00184  |ddm|= 0.0651
+  HOMO = 0.164371384505  LUMO = 0.60777375138  gap/eV = 12.06559
+nelec by numeric integration = 95.99992659092412
+cycle= 193 E= -846.890558459137  delta_E= -3.63e-07  |g|= 0.00324  |ddm|= 0.182
+  HOMO = 0.164380379424  LUMO = 0.607753465894  gap/eV = 12.06480
+nelec by numeric integration = 95.99992659622556
+cycle= 194 E= -846.890558518266  delta_E= -5.91e-08  |g|= 0.00498  |ddm|= 0.164
+  HOMO = 0.164364199793  LUMO = 0.607789290939  gap/eV = 12.06621
+nelec by numeric integration = 95.99992658110847
+cycle= 195 E= -846.890559366116  delta_E= -8.48e-07  |g|= 0.00401  |ddm|= 0.117
+  HOMO = 0.164357583442  LUMO = 0.607802129855  gap/eV = 12.06674
+nelec by numeric integration = 95.99992656962907
+cycle= 196 E= -846.890560203155  delta_E= -8.37e-07  |g|= 0.00318  |ddm|= 0.104
+  HOMO = 0.164378320293  LUMO = 0.607761328379  gap/eV = 12.06507
+nelec by numeric integration = 95.9999265760433
+cycle= 197 E= -846.890560242258  delta_E= -3.91e-08  |g|= 0.00504  |ddm|= 0.177
+  HOMO = 0.164378671362  LUMO = 0.607760980712  gap/eV = 12.06505
+nelec by numeric integration = 95.99992658004979
+cycle= 198 E= -846.890560542074  delta_E= -3e-07  |g|= 0.00561  |ddm|= 0.079
+  HOMO = 0.164378093177  LUMO = 0.607759401325  gap/eV = 12.06502
+nelec by numeric integration = 95.99992657965339
+cycle= 199 E= -846.890560922015  delta_E= -3.8e-07  |g|= 0.00592  |ddm|= 0.066
+  HOMO = 0.164381534106  LUMO = 0.607755358046  gap/eV = 12.06482
+nelec by numeric integration = 95.99992657690433
+cycle= 200 E= -846.890561340739  delta_E= -4.19e-07  |g|= 0.00614  |ddm|= 0.0621
+SCF not converged.
+SCF energy = -846.890561340739

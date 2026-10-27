@@ -47,7 +47,7 @@ the SrSn2As2 ZPR. Cheap checks (V5) run immediately on one core. Every dmchain r
 | Q1 | G4b semicore levels from TB09 DOS (Ge, GaAs, CdTe, SrCd2Sb2) | 1 | done: SrCd2Sb2 Cd 4d 11.0+-0.5, Sb 4d 32.2, Sr 4p 19.8+-1.5 eV; heavy rates -7-9%, card updated |
 | Q2 | Y3 charge-yield transferability (joint fit + leave-one-out) | 1 | done: global r 19.6, Eth/Eg 1.6, rms 12%; LOO rms 19% (Ge -25%, CdTe -25%, diamond +23%); SrCd2Sb2 eps 1.96 eV (LOO 1.77-1.96) -> 1.96+-0.37 eV |
 | Q3 | autorelax validation: Si, GaAs, SrSn2As2 (measured z), SrCd2Sb2 (specs/autorelax) | 4 | done 10-26: data/benchmarks/autorelax_validation.md |
-| Q4 | G1b QCDark2 timing probe for SrCd2Sb2 (specs/qcdark2/SrCd2Sb2_probe.in) | 4 | running since 10-26 19:55 (src/analysis/run_qcdark2.py) |
+| Q4 | G1b QCDark2 timing probe for SrCd2Sb2 (specs/qcdark2/SrCd2Sb2_probe.in) | 4 | stopped 10-27: not feasible on 4 cores. PBE SCF (def2-SVP+ECP, k 2^3) does not converge: 50 plain cycles in 38 min, 200 level-shifted cycles in 2 h (dE 4e-7 Ha, grad 6e-3); SrCd2Sb2 is nearly metallic in PBE and QCDark2 has no smearing. Needs a cluster run (or a hybrid/scissor-free functional); log data/benchmarks/qcdark2_srcd2sb2_probe_pyscf.log |
 DFT code improvements and their status: docs/dft_improvements.md.
 
 ## Lattice-relaxation upgrades (from docs/research/lattice_relaxation_methods.md, 2026-10-25)
