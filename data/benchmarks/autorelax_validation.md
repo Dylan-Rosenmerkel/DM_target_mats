@@ -30,3 +30,13 @@ DFT static lattice x (1 + MACE-MATPES-r2SCAN quasi-harmonic shift to 300 K), aga
 
 The correction is +0.1-0.5%: it brings PBEsol's c of the Zintls closer (-1.0/-1.3% -> -0.6/-1.0%) but makes every r2SCAN lattice
 larger (Zintls +1.1 to +1.4%). r2SCAN-D4 (R4, queued) should shrink it.
+
+## r2SCAN-D4 (R4, 2026-10-27): Grimme D4 dispersion via dftd4, relaxed from the r2SCAN cells
+
+| Material | r2SCAN-D4 static | r2SCAN-D4 + 300 K expansion | r2SCAN + 300 K | PBEsol + 300 K |
+|---|---|---|---|---|
+| SrCd2Sb2 | a +0.45%, c +0.20% | a +0.91%, c +0.56% | a +1.36%, c +1.09% | a +0.39%, c -0.95% |
+| SrSn2As2 | a +0.53%, c +0.25% | a +1.01%, c +0.64% | a +1.37%, c +1.29% | a +0.70%, c -0.60% |
+
+D4 shrinks r2SCAN's cells by ~0.4-0.6% in a and c, so c is now within +0.6% after the thermal correction and a within +0.9-1.0%.
+No functional reaches 0.3% in both a and c for these Zintls: PBEsol is closer in a, r2SCAN-D4 in c and in the internal coordinates.
