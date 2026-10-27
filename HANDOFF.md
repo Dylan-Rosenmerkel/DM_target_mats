@@ -7,6 +7,13 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-27: QCDark2 SrCd2Sb2 cross-check (G1b) STOPPED as not feasible here
+- PySCF PBE SCF never converged (def2-SVP+ECP, k 2^3): 50 cycles/38 min plain; 200 cycles/2 h with 0.25 Ha level shift (dE 4e-7, |g| 6e-3).
+  Also: checkpoint restart -> 14 GB OOM kill (restart now opt-in in src/analysis/run_qcdark2.py; PySCF memory capped at 8 GB).
+  QCDark2 assumes an insulator (no smearing); SrCd2Sb2 is nearly gapless in PBE. A full run (dense k + eps) would need a cluster.
+- Nothing running now. Queue 3 finished; autorelax validation done; next candidates: R2 (zero-point/thermal lattice), R1 (MLIP
+  pre-relax), R4 (r2SCAN-D4), T3/T6 tables with the ZPR.
+
 ### 2026-10-26 (22:50 UTC): disk cleanup, QCDark2 probe relaunched
 - First probe run died after 9 min: disk allowance full (QCDark2 writes large temp HDF5 in /tmp). With the user's OK deleted: QE
   wavefunction scratch (~/work/SrSn2As2/tmp, ~/work/qe_soc *.wfc*/mix), HSE .gpw checkpoints (~/work/hse), my temp .mrp.h5 copies in
