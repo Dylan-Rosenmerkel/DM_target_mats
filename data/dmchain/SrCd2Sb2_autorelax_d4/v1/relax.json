@@ -1,0 +1,94 @@
+{
+ "setups_generated": [],
+ "spacegroup_in": "P-3m1 (164)",
+ "convergence": {
+  "ecut": 600,
+  "kspacing": 0.3,
+  "kpts": [
+   6,
+   6,
+   3
+  ],
+  "steps": {
+   "ecut": [
+    {
+     "ecut": 500,
+     "next": 600,
+     "dF_meV_A": 0.7470885482958114,
+     "dS_GPa": 0.4131340027918118
+    },
+    {
+     "ecut": 600,
+     "next": 700,
+     "dF_meV_A": 0.1697004747775524,
+     "dS_GPa": 0.02152701278547986
+    }
+   ],
+   "k": [
+    {
+     "spacing": 0.3,
+     "next": 0.25,
+     "kpts": [
+      6,
+      6,
+      3
+     ],
+     "dF_meV_A": 1.542818496763014,
+     "dS_GPa": 0.049328688459739034
+    }
+   ]
+  }
+ },
+ "runs": {
+  "r2scan-d4_cell": {
+   "xc": "r2scan-d4",
+   "mode": "cell",
+   "cycles": [
+    {
+     "cycle": 0,
+     "steps": 11,
+     "dV": 0.014053567849093729
+    },
+    {
+     "cycle": 1,
+     "steps": 0,
+     "dV": 0.0
+    }
+   ],
+   "energy_eV": -84.8833167550355,
+   "fmax_eV_A": 0.0009196838259739262,
+   "stress_GPa": [
+    -0.02504094667945808,
+    -0.02504094667945809,
+    0.014436744288205714,
+    6.311009923725325e-39,
+    5.0506963464341034e-39,
+    7.543181880600085e-18
+   ],
+   "cellpar": [
+    4.72504898060196,
+    4.72504898060196,
+    7.837923350492406,
+    90.0,
+    90.0,
+    120.00000000000001
+   ],
+   "volume_A3": 151.54592867851696,
+   "spacegroup": "P-3m1 (164)",
+   "converged": true,
+   "lattice_error_pct": {
+    "a": 0.4474698257219467,
+    "b": 0.4474698257219467,
+    "c": 0.20357134354904716
+   }
+  }
+ },
+ "chosen": "r2scan-d4_cell",
+ "spacegroup_out": "P-3m1 (164)",
+ "symmetry_kept": true,
+ "spread_between_functionals": {
+  "cellpar_range": null,
+  "max_internal_shift_A": null
+ },
+ "rattle": null
+}
