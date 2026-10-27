@@ -14,6 +14,7 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dft', 'SrCd2Sb2')]
 GAP = 0.63
+NB = int(os.environ.get('SOC_NB', 50))                         # bands in the SOC basis (truncation check: SOC_NB=80)
 W = os.path.expanduser('~/work/soc_jdos'); os.makedirs(W, exist_ok=True)
 
 
@@ -33,15 +34,15 @@ if __name__ == '__main__':
     from gpaw.spinorbit import soc_eigenstates
     from structure import relaxed
     at = relaxed('r2scan')
-    at.calc = GPAW(mode=PW(500), xc='TB09', kpts={'size': (12, 12, 8), 'gamma': True}, occupations=FermiDirac(0.01), nbands=60,
-                   mixer=Mixer(0.05, 5, 50), maxiter=400, convergence={'bands': 50}, txt=os.path.join(W, 'tb09.txt'))
+    at.calc = GPAW(mode=PW(500), xc='TB09', kpts={'size': (12, 12, 8), 'gamma': True}, occupations=FermiDirac(0.01), nbands=NB + 10,
+                   mixer=Mixer(0.05, 5, 50), maxiter=400, convergence={'bands': NB}, txt=os.path.join(W, f'tb09_nb{NB}.txt'))
     at.get_potential_energy()
     calc = at.calc
     nel = int(round(calc.get_number_of_electrons())); nv = nel // 2
     wk = calc.get_k_point_weights()
-    sc = np.array([calc.get_eigenvalues(kpt=k) for k in range(len(wk))])[:, :50]
-    soc = soc_eigenstates(calc, n2=50, ignore_xc_potential=True)   # TB09 has no radial xc potential in GPAW; SOC from the electrostatic part
-    es = soc.eigenvalues()[:, :100]
+    sc = np.array([calc.get_eigenvalues(kpt=k) for k in range(len(wk))])[:, :NB]
+    soc = soc_eigenstates(calc, n2=NB, ignore_xc_potential=True)   # TB09 has no radial xc potential in GPAW; SOC from the electrostatic part
+    es = soc.eigenvalues()[:, :2 * NB]
     if world.rank == 0:
         w = np.linspace(0, 6.0, 1201)
         out = {}
@@ -57,6 +58,6 @@ if __name__ == '__main__':
             i = np.searchsorted(w, GAP + dw)
             rows[f'{dw:g}eV_above_gap'] = dict(J_ratio=float(Jo[i] / Js[i]) if Js[i] > 0 else None,
                                                 N_ratio=float(No[i] / Ns[i]) if Ns[i] > 0 else None)
-        out.update(omega_eV=w.tolist(), gap_target_eV=GAP, ratios=rows, k=[12, 12, 8], bands=50)
-        json.dump(out, open(os.path.join(ROOT, 'data', 'benchmarks', 'soc_jdos_SrCd2Sb2.json'), 'w'))
+        out.update(omega_eV=w.tolist(), gap_target_eV=GAP, ratios=rows, k=[12, 12, 8], bands=NB)
+        json.dump(out, open(os.path.join(ROOT, 'data', 'benchmarks', f'soc_jdos_SrCd2Sb2{"" if NB == 50 else f"_nb{NB}"}.json'), 'w'))
         print(json.dumps(dict(gaps={k: out[k]['gap_dft_eV'] for k in ('scalar', 'soc')}, ratios=rows), indent=1), flush=True)
