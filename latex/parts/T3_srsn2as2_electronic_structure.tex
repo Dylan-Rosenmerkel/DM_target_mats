@@ -18,9 +18,10 @@ v_\parallel=(4.7\pm0.4)\times10^{-4}c,\qquad v_z=5.2\times10^{-4}c .
 \item The band edge is a barely inverted Dirac-like pair at $\Gamma$ ($M=22$--$24$~meV, $MB>0$). The valence-band top sits on a ring at
   $|k_\parallel|\approx0.03$~\AA$^{-1}$ and the conduction-band bottom at $\Gamma$. The off-L conduction pocket that makes PBE+SOC
   semimetallic lies 79~meV above the valence-band maximum (VBM) in r$^2$SCAN+SOC, so it plays no role.
-\item The error bar is dominated by the functional ($\pm20$~meV), the internal coordinates ($\pm14$~meV) and zero-point
-  renormalisation ($\pm15$~meV, Ref.~\cite{Monserrat2016}). The inversion itself ($2M=44$--47~meV) is smaller than this uncertainty,
-  so a trivial gap cannot be excluded (Table~\ref{tab:T3-budget}).
+\item The error bar is dominated by the functional ($\pm20$~meV) and the internal coordinates ($\pm14$~meV). Zero-point motion, now
+  computed (2026-10-26, special displacement method), shrinks the inversion by $10.7\pm1.0$~meV, so the static $2M=44$--47~meV becomes
+  $\approx33$--36~meV. This is still smaller than the remaining uncertainty, so a trivial gap cannot be excluded
+  (Table~\ref{tab:T3-budget}).
 \item Functional calibration on six measured narrow-gap compounds (after an additive QE correction of GPAW's non-self-consistent SOC,
   needed for Pb and Bi) does not pick between r$^2$SCAN (inverted SrSn$_2$As$_2$) and TB09 (trivial): both order all six references
   correctly. r$^2$SCAN underestimates all six gaps; TB09 overestimates three of the four normal gaps and strongly underestimates the two
@@ -940,7 +941,7 @@ HSE06+SOC (GPAW) & expt lattice, expt $z$ & 11.4 & 11.4$^{d}$ & 11.4$^{d}$ & inv
 \end{table}
 
 \begin{table}[H]\centering\small
-\caption{Error budget for the best-estimate indirect gap $E_g^{\rm ind}=38.9$~meV (r$^2$SCAN+SOC, experimental structure). Independent
+\caption{Error budget for the best-estimate indirect gap $E_g^{\rm ind}=38.9$~meV (r$^2$SCAN+SOC, experimental structure). The zero-point row is the computed shift (2026-10-26); independent
 contributions are added in quadrature,
 $\sigma_{\rm tot}=(\sum_i\sigma_i^2)^{1/2}$. The direct gap has the same budget.}\label{tab:T3-budget}
 \begin{tabular}{p{4.2cm}rp{9.8cm}}\toprule
@@ -952,8 +953,8 @@ non-SC SOC, PAW vs NC & 7 & GPAW vs QE PBE+SOC (Sec.~\ref{sec:T3-gpaw})\\
 xc term in SOC potential & 1 & noxc test\\
 SCF $k$-grid & 3 & $6^3\to8^3$: $\le5.4$~meV; $8^3$ used\\
 VBM sampling & 4 & only $k_x$ computed in r$^2$SCAN+SOC; PBE warping $x$ vs $y$: 7.6~meV, smaller ring in r$^2$SCAN\\
-zero-point renormalisation & 15 & 10--20~meV of either sign in comparable TIs~\cite{Monserrat2016,Antonius2016}\\\midrule
-\textbf{total} & \textbf{30} & $E_g^{\rm ind}=39\pm30$~meV, $E_g^{\rm dir}=45\pm30$~meV (correlated); $2M=44$--47~meV $\Rightarrow$ trivial ordering within $\approx1.5\sigma$\\\bottomrule
+zero-point renormalisation & 5 & computed: $-10.7\pm1.0$~meV at $\Gamma$ (special displacements, 40-atom supercell, PBE force constants, r$^2$SCAN+SOC gap; spread of the two displacement signs 1.0~meV); $\sigma$ covers the untested supercell size (literature: 10--20~meV in comparable TIs~\cite{Monserrat2016,Antonius2016})\\\midrule
+\textbf{total} & \textbf{27} & static: $E_g^{\rm ind}=39$~meV, $E_g^{\rm dir}=45$~meV; with the zero-point shift $E_g^{\rm ind}\approx28\pm27$~meV, $E_g^{\rm dir}\approx34\pm27$~meV (correlated); $2M\approx33$--36~meV $\Rightarrow$ trivial ordering within $\approx1.3\sigma$\\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -1018,8 +1019,11 @@ and the $\Gamma$--T length also point to a structure that differs along $c$ (Sec
   force constants ($2^3$ $k$ grid, 0.05~eV smearing) were unusable for the PBE semimetal: the $\pm u$ restoring forces differed by
   $3\times$ and the phonons had imaginary modes (minimum $-8.5$~THz on an $8^3$ $q$ mesh,
   \texttt{dft/SrSn2As2/runs/zpr/zpr\_SrSn2As2.json}). Recomputed (2026-10-20) with a $3^3$ grid, 0.1~eV smearing and $\pm u$ pairs:
-  the phonons are now all real (0.19--5.87~THz), residual force 0.15~eV/\AA. The special-displacement supercell calculation itself is
-  running. \emph{Result pending}; until then ZPR stays at $\pm15$~meV in Table~\ref{tab:T3-budget}.
+  the phonons are now all real (0.19--5.87~THz), residual force 0.15~eV/\AA. \textbf{Done (2026-10-26):} the r$^2$SCAN+SOC gap at
+  supercell $\Gamma$ is 42.8~meV for the pristine supercell and 32.6/31.6~meV for the two opposite-sign zero-point displacement
+  configurations (mean-square displacement 0.0052~\AA$^2$), all with inverted As-p ordering: ZPR$(\Gamma)=-10.7\pm1.0$~meV
+  (\texttt{data/benchmarks/zpr\_SrSn2As2.json}). It shrinks the inversion, i.e.\ moves SrSn$_2$As$_2$ towards the trivial side
+  (Table~\ref{tab:T3-budget}). Open: supercell-size convergence ($3\times3\times3$) and SOC in the force constants.
 \item Matched-settings comparisons (plan item B1): recompute each published band structure with its own settings, i.e.\ Inzani's
   PBE+SOC at their relaxed structure (to do), Gibson's mBJ (done: TB09, Sec.~\ref{sec:T3-tb09}) and the JHU r$^2$SCAN without SOC at
   \emph{their} structure (needs their CIF, code and version; requested). This separates structure from functional effects.

@@ -7,6 +7,16 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-27 (afternoon): QUEUE 4 (R2 -> R1 -> R4 -> tables) running
+- ML potentials: micromamba env 'mlip' (CPU torch from conda-forge; download.pytorch.org blocked); MACE-MATPES-r2SCAN-0 works (Si 5.4395 A),
+  PET-MAD not (Hugging Face 403).
+- R2 src/dftkit/thermal_lattice.py (QHA with MACE, only Delta a/a, Delta c/c used): Si +0.10% (0 K) / +0.08% (300 K), GaAs +0.09/+0.17%,
+  Ge +0.12/+0.27%. Bug fixed on the way: phonopy free energy kJ/mol -> eV had an extra 1e-3. SrCd2Sb2 + SrSn2As2 (25-point (a, c) grids) running.
+- R1: src/dftkit/mlip_prerelax.py + autorelax option `mlip: {model: ...}`; MACE GaAs 5.698 A (+0.8%). R4: autorelax functional
+  'r2scan-d4' (dftd4 4.3.0 + ASE SumCalculator), specs/autorelax/{SrCd2Sb2,SrSn2As2}_d4.yaml start from the r2SCAN cells.
+- Queue 4b (scripts/queue/run_queue4b.sh) waits for QUEUE4_R2_DONE, then R1 checks and R4. Relaunch both after a restart.
+- T3/T6 updated with the computed SrSn2As2 ZPR.
+
 ### 2026-10-27: QCDark2 SrCd2Sb2 cross-check (G1b) STOPPED as not feasible here
 - PySCF PBE SCF never converged (def2-SVP+ECP, k 2^3): 50 cycles/38 min plain; 200 cycles/2 h with 0.25 Ha level shift (dE 4e-7, |g| 6e-3).
   Also: checkpoint restart -> 14 GB OOM kill (restart now opt-in in src/analysis/run_qcdark2.py; PySCF memory capped at 8 GB).

@@ -57,3 +57,13 @@ DFT code improvements and their status: docs/dft_improvements.md.
 | R2 | Zero-point + thermal lattice expansion (QHA with MLIP phonons, phonopy) before comparing with room-temperature XRD | proposed |
 | R3 | Structural uncertainty -> gap error bar (functional + MLIP-ensemble spread, finite-difference gap gradients) | proposed |
 | R4 | r2SCAN-D4 via dftd4 + ASE SumCalculator (stress included) as an autorelax functional | proposed |
+
+## Queue 4 (2026-10-27; scripts/queue/run_queue4.sh + run_queue4b.sh, log ~/work/queue4.log; user order R2, R1, R4, tables)
+| Item | Status |
+|---|---|
+| R2 zero-point + thermal lattice (src/dftkit/thermal_lattice.py, MACE-MATPES-r2SCAN QHA) | Si +0.10/+0.08%, GaAs +0.09/+0.17%, Ge +0.12/+0.27% (0 K / 300 K); SrCd2Sb2, SrSn2As2 running |
+| R1 MLIP pre-relax (src/dftkit/mlip_prerelax.py, autorelax `mlip:`); checks: src/analysis/mlip_lattice_check.py, specs/autorelax/SrCd2Sb2_mlip.yaml | queued (4b) |
+| R4 r2SCAN-D4 (autorelax functional `r2scan-d4`, dftd4) on SrCd2Sb2 and SrSn2As2 from the r2SCAN cells | queued (4b) |
+| T3/T6 tables with the SrSn2As2 ZPR (-10.7 meV) | done 10-27: budget row 15 -> 5 meV, total 30 -> 27 meV, E_g^ind ~28+-27 meV |
+ML environment: micromamba env 'mlip' (python 3.12, conda-forge CPU torch 2.14.1, mace-torch, phonopy 4.8.6). PET-MAD weights are not
+downloadable here (Hugging Face blocked, 403); MACE-MATPES-r2SCAN-0 is used.
