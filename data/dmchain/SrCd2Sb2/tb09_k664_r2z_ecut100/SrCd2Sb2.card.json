@@ -21,15 +21,15 @@
   "variants": {
    "cascade_mc": {
     "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/ccdarksens/ionization_table_cascadeMC.csv",
-    "pair_energy_eV": 1.9598,
-    "fano": 0.1623,
-    "source": "cascade MC on the pbe DOS, r = 19.588, E_th = 1.008 eV; joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_universality.json)"
+    "pair_energy_eV": 2.9058,
+    "fano": 0.0974,
+    "source": "cascade MC on the pbe DOS, r = 46416.0, E_th = 1.134 eV; golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)"
    },
    "cascade_mc_low": {
     "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/ccdarksens/ionization_table_cascadeMC_low.csv",
-    "pair_energy_eV": 1.7716,
-    "fano": 0.117,
-    "source": "cascade MC, leave-one-out calibration r = 8.669, E_th/E_g = 1.8"
+    "pair_energy_eV": 2.73,
+    "fano": 0.1005,
+    "source": "cascade MC, leave-one-out calibration r = 100000.0, E_th/E_g = 1.8"
    },
    "klein_scaled_si": {
     "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/ccdarksens/p100K_gap0.630_eh2.552.csv",
