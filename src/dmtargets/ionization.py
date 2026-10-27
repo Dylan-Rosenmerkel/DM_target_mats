@@ -105,6 +105,78 @@ class CascadeMC:
         return E / n.mean(), n.var() / n.mean()              # (eps, Fano factor)
 
 
+class CascadeRK(CascadeMC):
+    """Cascade with energy-dependent scattering rates from the material's own DOS (random-k / golden-rule model, as in Kane, Phys. Rev.
+    159, 624 (1967) and the full-band Monte Carlo literature), replacing the constant p_ii = 1/(1+r) of CascadeMC:
+
+      phonon emission    W_ph(eps) = g_kind(eps - hw)                          (final-state DOS of the carrier)
+      impact ionization  W_ii(eps) = A * Phi_kind(eps - E_g)                   (three-particle final-state DOS)
+      Phi_e = g_c * g_c * g_v,  Phi_h = g_v * g_c * g_v                         (convolutions; same weights as the energy sharing)
+
+    with constant matrix elements; the DOS is per unit volume (states / eV / A^3, give `volume_A3` of the DOS cell) so that one ratio A
+    of squared matrix elements can be transferred between materials. The soft threshold comes out of Phi (no pair below E_g, slow onset
+    above); an extra hard threshold E_th (>= E_g) is optional. The number of phonons before an ionization is sampled from the
+    cumulative hazard  Lambda(eps) = int h,  h = -ln(1 - P_ii)/hw,  P_ii = W_ii / (W_ii + W_ph)."""
+
+    def __init__(self, Ev, gv, Ec, gc, Eg, hw_ph, A, seed=1, Eth=None, volume_A3=1.0, screening=None):
+        super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
+        self.A = float(A)
+        if screening:                                           # optional 1/eps_inf^2 of the screened Coulomb matrix element
+            self.A /= float(screening) ** 2
+        E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
+        dE = E[1] - E[0]
+        gcv = self.gc / volume_A3; gvv = np.interp(E, self.Ev, self.gv, right=0.0) / volume_A3
+        gcv = np.interp(E, self.Ec, gcv, right=0.0)
+        cv = np.convolve(gcv, gvv)[:len(E)] * dE
+        phi = {0: np.convolve(gcv, cv)[:len(E)] * dE, 1: np.convolve(gvv, cv)[:len(E)] * dE}
+        self._grid = E
+        self._Lam = {}
+        for kind, gk in ((0, gcv), (1, gvv)):
+            eps = E                                             # carrier kinetic energy grid
+            wii = self.A * np.interp(eps - self.Eg, E, phi[kind], left=0.0, right=phi[kind][-1])
+            wph = np.interp(eps - self.hw, E, gk, left=0.0, right=0.0)
+            P = np.where(eps >= self.Eth, wii / np.maximum(wii + wph, 1e-300), 0.0)
+            h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / self.hw
+            self._Lam[kind] = np.concatenate([[0.0], np.cumsum(0.5 * (h[1:] + h[:-1]) * dE)])
+
+    def p_ii(self, kind, eps):
+        """Ionization probability per phonon step (diagnostic)."""
+        lam = self._Lam[kind]
+        h = np.gradient(lam, self._grid)
+        return -np.expm1(-np.interp(eps, self._grid, h) * self.hw)
+
+    def pairs(self, E, n_events):
+        if E < self.Eg:
+            return np.zeros(n_events, int)
+        Ee, Eh = self._split2(np.full(n_events, E - self.Eg))
+        n = np.ones(n_events, int)
+        ev = np.concatenate([np.arange(n_events)] * 2)
+        en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
+        while len(en):
+            act = en >= max(self.Eg, self.Eth)
+            ev, en, kd = ev[act], en[act], kd[act]
+            if not len(en):
+                break
+            new = np.empty_like(en); ok = np.zeros(len(en), bool)
+            for kind in (0, 1):
+                s = kd == kind
+                if not s.any():
+                    continue
+                lam = self._Lam[kind]
+                target = np.interp(en[s], self._grid, lam) - self.rng.exponential(size=s.sum())
+                floor = np.interp(max(self.Eg, self.Eth), self._grid, lam)
+                ok[s] = target > floor + 1e-12
+                new[s] = np.interp(target, lam, self._grid)        # Lambda is non-decreasing; ties resolve to the first grid point
+            ev, en, kd = ev[ok], new[ok], kd[ok]
+            if not len(en):
+                break
+            sp = self._split3(kd, en - self.Eg)
+            np.add.at(n, ev, 1)
+            ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(sp), int), np.ones(len(sp), int)])
+            en = np.concatenate([sp[:, 0], sp[:, 1], sp[:, 2]])
+        return n
+
+
 def calibrate_r(make, target_eps, E=50.0, lo=0.01, hi=50.0, tol=0.01, n_events=3000):
     """Bisection on r (log scale) so that E/<n>(E) = target_eps; make(r) -> CascadeMC."""
     for _ in range(40):
@@ -133,6 +205,44 @@ def dos_from_gpaw(calc, scissor=0.0, width=0.05, npts=2000, emax=25.0):
     gv = dos([vbm - e[k, :nv] for k in range(len(w))], w)
     gc = dos([e[k, nv:] - cbm for k in range(len(w))], w)
     return E, gv, E, gc, float(cbm - vbm)
+
+
+def dos_from_gpaw_ext(calc, width=0.05, npts=4000, emax=60.0, n_unconverged=8):
+    """As dos_from_gpaw, without the top n_unconverged bands (left unconverged by fixed_density(convergence={'bands': nb - n})), plus
+    e_complete_c / e_complete_v: the energies (above the CBM / below the VBM) up to which every k point has all its bands computed
+    (above them the DOS of a band-limited calculation falls off artificially). Returns a dict."""
+    nel = int(round(calc.get_number_of_electrons())); nv = nel // 2
+    w = calc.get_k_point_weights()
+    e = np.array([calc.get_eigenvalues(kpt=k) for k in range(len(w))])
+    e = e[:, :e.shape[1] - n_unconverged]
+    vbm, cbm = e[:, :nv].max(), e[:, nv:].min()
+    E = np.linspace(0.0, emax, npts)
+
+    def dos(levels):
+        out = np.zeros_like(E)
+        for lv, wt in zip(levels, w):
+            out += wt * np.exp(-0.5 * ((E[:, None] - lv[None, :]) / width) ** 2).sum(axis=1)
+        return out / (np.sqrt(2 * np.pi) * width)
+    return dict(Ev=E, gv=dos([vbm - e[k, :nv] for k in range(len(w))]), Ec=E, gc=dos([e[k, nv:] - cbm for k in range(len(w))]),
+                Eg_dft=float(cbm - vbm), e_complete_c=float(e[:, -1].min() - cbm), e_complete_v=float(vbm - e[:, 0].min()))
+
+
+def extend_dos(E, g, e_complete, emax=60.0, window=2.0, margin=0.5):
+    """Continue a conduction DOS above the energy where the computed bands stop (e_complete) with a free-electron tail c*sqrt(E),
+    c matched to the mean computed DOS over [e_complete - margin - window, e_complete - margin]. Electrons tens of eV above the CBM
+    move in nearly free-electron bands, so this is the natural high-energy limit; below the matching point the DFT DOS is kept.
+    Returns (E_new, g_new) on a uniform grid to emax."""
+    E = np.asarray(E, float); g = np.asarray(g, float)
+    dE = E[1] - E[0]
+    En = np.arange(0.0, max(emax, E[-1]) + 0.5 * dE, dE)
+    gn = np.interp(En, E, g, right=0.0)
+    hi = e_complete - margin
+    sel = (E > hi - window) & (E <= hi)
+    if hi <= 0 or not sel.any():
+        return En, gn
+    c = g[sel].mean() / np.sqrt(E[sel]).mean()
+    gn = np.where(En > hi, c * np.sqrt(En), gn)
+    return En, gn
 
 
 def write_ccdarksens_table(path, E_grid, P):

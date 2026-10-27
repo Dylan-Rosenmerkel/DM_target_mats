@@ -49,6 +49,18 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     return a.calc
 
 
+def scissor_eigenvalues(calc, delta_eV):
+    """Rigid scissor applied to the calculator itself: every unoccupied band (index >= N_el/2) moves up by delta_eV. At finite q the
+    response only uses band energies and density matrix elements, so this equals GPAW's `eshift`, but it also works with tetrahedron
+    integration (where GPAW refuses eshift). Insulators only (fixed band count below the gap). Returns the number of k points shifted."""
+    nv = int(round(calc.get_number_of_electrons())) // 2
+    n = 0
+    for kpt in calc.wfs.kpt_u:
+        kpt.eps_n[nv:] += delta_eV / HA
+        n += 1
+    return n
+
+
 def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt', integrationmode='point integration'):
     """For each q (crystal coords of the gs grid): |q+G| vectors (1/A), omega grid (eV), loss with and without local fields,
     and eps_GG (no LF) / 1/(eps^-1)_GG (LF) diagonals for the 'eps' averaging convention."""
