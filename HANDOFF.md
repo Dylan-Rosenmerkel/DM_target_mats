@@ -7,6 +7,15 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-27 (evening): QUEUE 4 DONE
+- R2: Zintls +0.4-0.5% (a), +0.4% (c) at 300 K. R1: MACE alone ~1% (Si +0.16 ... SrCd2Sb2 a +1.32%); pre-relax gave no DFT speedup on
+  SrCd2Sb2 from the measured lattice (z 5 vs 4, cell 18 vs 12 steps). R4: r2SCAN-D4 static SrCd2Sb2 a +0.45% c +0.20%, SrSn2As2
+  a +0.53% c +0.25%; with 300 K a +0.9-1.0%, c +0.6%. Summary: data/benchmarks/autorelax_validation.md.
+- GPAW memory grows over long relaxations (SrSn2As2 r2SCAN-D4 OOM at step 14, 4 ranks x 3.5 GB); resume from the best frame works.
+- New figures: latex/figures/srcd2sb2_gaps.png (all SrCd2Sb2 gaps), srcd2sb2_bands_vs_jhu.png (digitized JHU r2SCAN: no SOC; their
+  CB 0.1-0.2 eV above ours, valence identical).
+- Nothing running.
+
 ### 2026-10-27 (afternoon): QUEUE 4 (R2 -> R1 -> R4 -> tables) running
 - ML potentials: micromamba env 'mlip' (CPU torch from conda-forge; download.pytorch.org blocked); MACE-MATPES-r2SCAN-0 works (Si 5.4395 A),
   PET-MAD not (Hugging Face 403).

@@ -63,7 +63,7 @@ DFT code improvements and their status: docs/dft_improvements.md.
 |---|---|
 | R2 zero-point + thermal lattice (src/dftkit/thermal_lattice.py, MACE-MATPES-r2SCAN QHA) | done: 0 K / 300 K: Si +0.10/+0.08%, GaAs +0.09/+0.17%, Ge +0.12/+0.27%, SrCd2Sb2 a +0.13/+0.46% c +0.10/+0.36%, SrSn2As2 a +0.13/+0.48% c +0.15/+0.39%; corrected comparison in data/benchmarks/autorelax_validation.md |
 | R1 MLIP pre-relax (src/dftkit/mlip_prerelax.py, autorelax `mlip:`); checks: src/analysis/mlip_lattice_check.py, specs/autorelax/SrCd2Sb2_mlip.yaml | accuracy check done (MACE static: Si +0.16%, GaAs +0.79%, Ge -0.23%, SrCd2Sb2 a +1.32% c +0.14%, SrSn2As2 a +1.18% c -0.76%). Step-count test on SrCd2Sb2 r2SCAN: z 5 vs 4 DFT steps, cell 18 vs 12 (same final structure): no speedup when starting from the measured lattice, because MACE's minimum is no closer to the DFT minimum; keep it for structures without a measured lattice |
-| R4 r2SCAN-D4 (autorelax functional `r2scan-d4`, dftd4) on SrCd2Sb2 and SrSn2As2 from the r2SCAN cells | running (SrCd2Sb2 since 10-27 14:17) |
+| R4 r2SCAN-D4 (autorelax functional `r2scan-d4`, dftd4) on SrCd2Sb2 and SrSn2As2 from the r2SCAN cells | done 10-27: static SrCd2Sb2 a +0.45% c +0.20%, SrSn2As2 a +0.53% c +0.25%; +300 K: a +0.9-1.0%, c +0.56-0.64% (data/benchmarks/autorelax_validation.md). SrSn2As2 run OOM-killed at step 14 (4 x 3.5 GB) and resumed |
 | T3/T6 tables with the SrSn2As2 ZPR (-10.7 meV) | done 10-27: budget row 15 -> 5 meV, total 30 -> 27 meV, E_g^ind ~28+-27 meV |
 ML environment: micromamba env 'mlip' (python 3.12, conda-forge CPU torch 2.14.1, mace-torch, phonopy 4.8.6). PET-MAD weights are not
 downloadable here (Hugging Face blocked, 403); MACE-MATPES-r2SCAN-0 is used.
