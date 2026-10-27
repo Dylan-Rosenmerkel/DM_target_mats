@@ -5,7 +5,7 @@ set -u
 R=/home/user/DM_target_mats; Q=~/work/q5; mkdir -p $Q; export OMP_NUM_THREADS=1
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue5.log; }
 step(){ local n=$1; shift; [ -f $Q/$n.done ] && { log "$n already done"; return 0; }; log "$n start"; if "$@" >> ~/work/queue5_$n.log 2>&1; then touch $Q/$n.done; log "$n done"; else log "$n FAILED (see ~/work/queue5_$n.log)"; fi; }
-until grep -q "queue 5 finished" ~/work/queue5.log 2>/dev/null; do sleep 60; done
+until grep -q "queue 5 finished" ~/work/queue5.log 2>/dev/null && grep -qE "gaas_newmat2 (done|FAILED)" ~/work/queue5.log; do sleep 60; done
 D=~/work/dmchain
 cd $R/src
 step si_tetra python -m dmchain run ../specs/Si_tetra.yaml --only structure,response,package

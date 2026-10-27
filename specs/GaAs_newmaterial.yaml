@@ -6,7 +6,7 @@ profile: new_material
 structure:
   bulk: {name: GaAs, crystalstructure: zincblende, a: 5.75}
 relax:
-  reference_cellpar: [5.653, 5.653, 5.653, 60, 60, 60]
+  reference_cellpar: [3.9973, 3.9973, 3.9973, 60, 60, 60]   # primitive fcc cell of a = 5.653 A
 validate: {kpts: [8, 8, 8], hse_kpts: [4, 4, 4]}
 response: {kpts: [8, 8, 8], ecut: 500, nbands: 60, ecut_resp: 100, eta: 0.1, omegamax: 60.0}
 large_q: {levels: auto}

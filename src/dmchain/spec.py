@@ -74,12 +74,12 @@ def _merge(a, b):
 
 
 # profile 'new_material': for a material without earlier work (e.g. only a CIF). Relaxation (autorelax: PBEsol, r2SCAN, r2SCAN-D4,
-# rattle test, preferring r2SCAN-D4), multi-functional SOC gaps, the response scissored to the measured gap or else to the HSE06+SOC
+# full cell + positions, rattle test, the r2SCAN-D4 cell is used downstream; for a measured lattice set relax.auto.mode: both), multi-functional SOC gaps, the response scissored to the measured gap or else to the HSE06+SOC
 # gap. Anything the spec sets explicitly wins.
 PROFILES = {
     'new_material': {
         'relax': {'enabled': True, 'mode': 'auto',
-                  'auto': {'functionals': ['pbesol', 'r2scan', 'r2scan-d4'], 'prefer': ['r2scan-d4', 'r2scan', 'pbesol'], 'mode': 'both',
+                  'auto': {'functionals': ['pbesol', 'r2scan', 'r2scan-d4'], 'prefer': ['r2scan-d4', 'r2scan', 'pbesol'], 'mode': 'cell',
                            'rattle': {'enabled': True}}},
         'validate': {'enabled': True, 'functionals': ['pbe', 'r2scan', 'tb09', 'hse06']},
         'response': {'gap_target_eV': 'auto'},

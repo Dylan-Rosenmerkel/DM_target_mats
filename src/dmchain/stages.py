@@ -152,7 +152,7 @@ def run_validate(spec, ws):
             res['gaps'][xc] = dict(indirect=grid_gap(calc), method=f"SCF grid {v['kpts']}")
         elif xc == 'hse06':
             a = at.copy()
-            a.calc = GPAW(mode=PW(v['hse_ecut']), xc='HSE06', kpts={'size': tuple(v['hse_kpts']), 'gamma': True},
+            a.calc = GPAW(mode=PW(v['hse_ecut']), xc='HSE06', kpts={'size': tuple(v['hse_kpts']), 'gamma': True}, nbands='150%',
                           occupations=FermiDirac(0.05), convergence={'density': 1e-6, 'eigenstates': 1e-8},
                           txt=os.path.join(ws, 'validate_hse06.txt'))
             a.get_potential_energy()
