@@ -1,6 +1,7 @@
 """Automated, restartable structure relaxation (GPAW plane waves) for the dmchain relax stage.
 
 What it automates, in order (each step writes a JSON record and is skipped when its record exists, so a killed run resumes):
+  (R1, optional `mlip`): each relaxation starts from an ML-potential pre-relaxed structure (dftkit.mlip_prerelax).
   0. PAW datasets: missing ones (e.g. Si.PBEsol) are generated with gpaw-setup.
   1. symmetry: space group of the input (spglib); FixSymmetry keeps it during relaxation; checked again at the end.
   2. convergence: plane-wave cutoff and k-point density raised until forces and stress change by less than the tolerances
@@ -26,7 +27,8 @@ DEFAULTS = dict(functionals=['pbesol', 'r2scan'], prefer=['r2scan', 'pbesol', 'p
                 ecut_ladder=[500, 600, 700, 800, 900], kspacing_ladder=[0.30, 0.25, 0.20, 0.16],   # k spacing in 1/A (2 pi included)
                 conv_xc='pbesol', conv_force_meV_A=5.0, conv_stress_GPa=0.2,
                 fmax=0.005, smax_GPa=0.05, vol_tol=0.001, max_cycles=4, max_steps=300, smearing=0.05,
-                rattle=dict(enabled=False, amplitude_A=0.03, steps=40, drop_meV_atom=1.0), reference=None, reference_positions=None)
+                rattle=dict(enabled=False, amplitude_A=0.03, steps=40, drop_meV_atom=1.0), reference=None, reference_positions=None,
+                mlip=None)   # e.g. {model: mace-matpes-r2scan-0}: pre-relax each run with an ML potential (dftkit.mlip_prerelax)
 GPA = 160.21766208                                    # eV/A^3 -> GPa
 
 
@@ -36,6 +38,7 @@ def ensure_setups(symbols, xc):
     from gpaw import setup_paths
     from gpaw.xc import XC as GXC
     from dftkit.gpaw_gap import XC
+    xc = xc[:-3] if xc.lower().endswith('-d4') else xc      # dispersion-corrected functionals use the base functional's datasets
     name = GXC(XC.get(xc, xc)).get_setup_name()
     semicore = {'Ga': '[Ar]', 'Ge': '[Ar]', 'Zn': '[Ar]', 'In': '[Kr]', 'Sn': '[Kr]', 'Cd': '[Kr]'}   # d shell in valence, as our PBE sets
     dirs = [os.path.expanduser(d) for d in os.environ.get('GPAW_SETUP_PATH', '').split(':') if d] + list(setup_paths)
@@ -56,6 +59,13 @@ def ensure_setups(symbols, xc):
 
 
 def _calc(xc, ecut, kpts, smearing, txt, comm=None, symmetry=None, gentle=False):
+    """GPAW plane-wave calculator; '<xc>-d4' (e.g. 'r2scan-d4') adds Grimme's D4 dispersion (dftd4) to energy, forces and stress."""
+    if xc.lower().endswith('-d4'):
+        from ase.calculators.mixing import SumCalculator
+        from dftd4.ase import DFTD4
+        base = xc[:-3]
+        d4 = {'r2scan': 'r2SCAN', 'pbe': 'PBE', 'pbesol': 'PBEsol', 'scan': 'SCAN', 'tpss': 'TPSS'}.get(base.lower(), base)
+        return SumCalculator([_calc(base, ecut, kpts, smearing, txt, comm, symmetry, gentle), DFTD4(method=d4)])
     from gpaw import GPAW, PW, FermiDirac
     from dftkit.gpaw_gap import XC
     kw = dict(communicator=comm) if comm is not None else {}
@@ -157,6 +167,25 @@ def _resume(atoms, traj):
     return atoms
 
 
+def mlip_prerelax(atoms, mode, wd, c):
+    """R1: relax `atoms` with an ML potential in the 'mlip' micromamba env (rank 0), so the DFT relaxation starts near its minimum.
+    Cached in mlip_<mode>.json; returns the pre-relaxed Atoms (unchanged atoms if the ML step fails)."""
+    import subprocess
+    from gpaw.mpi import world
+    f = os.path.join(wd, f'mlip_{mode}.json')
+    if not os.path.exists(f) and world.rank == 0:
+        src = os.path.join(wd, f'mlip_{mode}_in.json')
+        json.dump(_atoms_dict(atoms), open(src, 'w'))
+        env = {k: v for k, v in os.environ.items() if not k.startswith(('OMPI_', 'PMIX_', 'PMI_', 'OPAL_', 'HYDRA_'))}
+        env['MAMBA_ROOT_PREFIX'] = os.path.expanduser(c['mlip'].get('mamba_root', '~/opt/mamba/root'))
+        cmd = [os.path.expanduser(c['mlip'].get('micromamba', '~/opt/mamba/micromamba')), 'run', '-n', c['mlip'].get('env', 'mlip'), 'python',
+               os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mlip_prerelax.py'), src, f,
+               '--model', c['mlip'].get('model', 'mace-matpes-r2scan-0'), '--mode', 'cell' if mode == 'cell' else 'z']
+        subprocess.run(cmd, env=env, capture_output=True, text=True)
+    world.barrier()
+    return _atoms_from(json.load(open(f))) if os.path.exists(f) else atoms
+
+
 def relax_one(atoms0, xc, mode, conv, wd, c):
     """Step 3 for one functional and mode ('z' or 'cell'); restartable. Returns the record (also written to relax_<xc>_<mode>.json)."""
     from ase.constraints import FixSymmetry
@@ -164,7 +193,8 @@ def relax_one(atoms0, xc, mode, conv, wd, c):
     f = os.path.join(wd, f'relax_{xc}_{mode}.json')
     if os.path.exists(f):
         return json.load(open(f))
-    a = _resume(atoms0.copy(), os.path.join(wd, f'relax_{xc}_{mode}.traj'))
+    start = mlip_prerelax(atoms0, mode, wd, c) if c.get('mlip') else atoms0
+    a = _resume(start.copy(), os.path.join(wd, f'relax_{xc}_{mode}.traj'))
     cycles = []
     for cyc in range(c['max_cycles']):
         v0 = a.get_volume()
@@ -262,3 +292,10 @@ def autorelax(atoms, wd, cfg=None):
     for k, r in runs.items():
         _save(os.path.join(wd, f'structure_{k}.json'), r['atoms'])
     return rep, _atoms_from(runs[chosen]['atoms'])
+
+
+def load_structure(path):
+    """Atoms from an autorelax structure JSON (structure_<xc>_<mode>.json); usable as a dmchain structure builder
+    (builder: 'dftkit.autorelax:load_structure', kwargs: {path: ...}, relative to the repository)."""
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+    return _atoms_from(json.load(open(path if os.path.isabs(path) else os.path.join(root, path))))

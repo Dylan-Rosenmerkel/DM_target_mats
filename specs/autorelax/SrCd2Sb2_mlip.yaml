@@ -1,0 +1,14 @@
+# R1 check 2: r2SCAN z + cell relaxation from the initial structure with MACE-MATPES-r2SCAN pre-relaxation; compare the number of
+# DFT steps with the plain r2SCAN validation run (z 4 steps; cell 12 steps + one re-basis cycle).
+name: SrCd2Sb2_autorelax_mlip
+structure:
+  builder: 'structure:build'
+  sys_path: [dft/SrCd2Sb2]
+  kwargs: {zcd: 0.633, zsb: 0.246}
+relax:
+  enabled: true
+  mode: auto
+  reference_cellpar: [4.704, 4.704, 7.822, 90, 90, 120]
+
+  auto: {functionals: [r2scan], mode: both, mlip: {model: mace-matpes-r2scan-0}}
+run: {tag: v1, cores: 4}
