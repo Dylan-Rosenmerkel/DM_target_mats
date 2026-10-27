@@ -2,6 +2,42 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-27 -- Lattice accuracy settled at $\pm0.5$--1\% for the Zintls; SrCd$_2$Sb$_2$ vs JHU explained (no SOC); new report T9}
+\begin{itemize}[nosep]
+\item \textbf{Zero-point and thermal lattice (R2).} Quasi-harmonic phonons with MACE-MATPES-r$^2$SCAN-0 (\texttt{dftkit.thermal\_lattice}).
+  Expansion from the static lattice to 300~K:
+  \begin{itemize}[nosep]
+  \item Si +0.08\%, GaAs +0.17\%, Ge +0.27\%;
+  \item SrCd$_2$Sb$_2$ $a$ +0.46\%, $c$ +0.36\%; SrSn$_2$As$_2$ $a$ +0.48\%, $c$ +0.39\%.
+  \end{itemize}
+  With it PBEsol and r$^2$SCAN reproduce Si and GaAs to 0.2--0.4\%.
+\item \textbf{r$^2$SCAN-D4 (R1).} D4 shrinks both Zintl cells by 0.4--0.6\%. At 300~K: SrSn$_2$As$_2$ $a$ +1.01, $c$ +0.64\%;
+  SrCd$_2$Sb$_2$ $a$ +0.91, $c$ +0.56\%. The best $c$ and internal coordinates, but no functional gets $a$ and $c$ both within 0.3\%.
+\item \textbf{ML pre-relaxation (R4).} MACE alone is good to about 1\%. As a starting point for r$^2$SCAN on SrCd$_2$Sb$_2$ it gave no
+  speedup (cell 18 DFT steps vs 12). Kept as an option for materials without a measured structure.
+\item \textbf{SrCd$_2$Sb$_2$ gaps, all in one figure} (T7 update): with SOC every functional is 150--460~meV below the measured 630~meV.
+\item \textbf{JHU band structure digitized and overlaid.} Their valence bands match our r$^2$SCAN \emph{without} SOC, so their 556~meV is a
+  no-SOC gap (ours: 417--450~meV). Their conduction band is 0.10--0.20~eV higher; structure or code, to be settled with their CIF.
+\item \textbf{T3/T6:} ZPR added to the SrSn$_2$As$_2$ budget (5~meV row), $E_g^{\rm ind}\approx28\pm27$~meV.
+\item Write-up: new report T9 (structures), T7 and T8 updates, results summary of 27 Oct. Figures: \texttt{lattice\_accuracy},
+  \texttt{srcd2sb2\_gaps}, \texttt{srcd2sb2\_bands\_vs\_jhu}.
+\end{itemize}
+
+\subsection*{2026-10-25/26 -- Automated relaxation (\texttt{autorelax}) validated; semicore levels; yield transferability; QCDark2 stopped}
+\begin{itemize}[nosep]
+\item \textbf{\texttt{src/dftkit/autorelax.py}} (\texttt{dmchain} relax mode \texttt{auto}): PAW generation, symmetry, convergence ladder,
+  relaxation per functional with Pulay-free cell restarts, rattle test, report against measurements. Validated on Si, GaAs, SrSn$_2$As$_2$
+  and SrCd$_2$Sb$_2$; all kept their space group. Bugs fixed on the way: PAW generation inside MPI, a BFGS cell overshoot to $+8\%$
+  volume, failed r$^2$SCAN Fermi-level searches (gentle-mixing retry).
+\item Static lattice errors: PBEsol 0.1--0.2\% (Si, GaAs), but $c$ of the Zintls 1.0--1.3\% short; r$^2$SCAN 0.1--0.9\% long; PBE
+  0.8--1.9\% long. Internal coordinates of SrSn$_2$As$_2$ at the measured lattice: r$^2$SCAN 0.007~\AA, PBE 0.020~\AA.
+\item \textbf{Semicore levels} from our own DFT: TB09/PBE 3d levels 3.7--4.8~eV too shallow; calibrated SrCd$_2$Sb$_2$ Cd 4d 11.0,
+  Sb 4d 32.2, Sr 4p 19.8~eV. Heavy-mediator rates change by $-7$ to $-9\%$.
+\item \textbf{Charge yield}: five-material cascade fit, leave-one-out error 19\%; SrCd$_2$Sb$_2$ $\varepsilon=1.96\pm0.37$~eV.
+\item \textbf{QCDark2} (independent SrCd$_2$Sb$_2$ response): the PySCF SCF does not converge for this nearly gapless material
+  (2~h, level shift); needs a cluster. Stopped; scratch data deleted with the user's permission.
+\end{itemize}
+
 \subsection*{2026-10-26 -- Zero-point renormalisation of the SrSn$_2$As$_2$ gap: $-10.7\pm1.0$~meV}
 \begin{itemize}[nosep]
 \item Special-displacement (Zacharias--Giustino) method:
