@@ -1,0 +1,182 @@
+{
+ "setups_generated": [],
+ "spacegroup_in": "P-3m1 (164)",
+ "convergence": {
+  "ecut": 600,
+  "kspacing": 0.3,
+  "kpts": [
+   6,
+   6,
+   3
+  ],
+  "steps": {
+   "ecut": [
+    {
+     "ecut": 500,
+     "next": 600,
+     "dF_meV_A": 0.48225829428111266,
+     "dS_GPa": 0.42522279428486964
+    },
+    {
+     "ecut": 600,
+     "next": 700,
+     "dF_meV_A": 0.14352949460827436,
+     "dS_GPa": 0.022177254352172104
+    }
+   ],
+   "k": [
+    {
+     "spacing": 0.3,
+     "next": 0.25,
+     "kpts": [
+      6,
+      6,
+      3
+     ],
+     "dF_meV_A": 1.9465093384817278,
+     "dS_GPa": 0.037245130323431574
+    }
+   ]
+  }
+ },
+ "runs": {
+  "r2scan_z": {
+   "xc": "r2scan",
+   "mode": "z",
+   "cycles": [
+    {
+     "cycle": 0,
+     "steps": 5,
+     "dV": 0.0
+    }
+   ],
+   "energy_eV": -84.25789489253334,
+   "fmax_eV_A": 0.0016962534770415193,
+   "stress_GPa": [
+    -1.2195376704341725,
+    -1.2195376704341718,
+    -0.9967049589522128,
+    0.0,
+    0.0,
+    3.496055826532644e-18
+   ],
+   "cellpar": [
+    4.703999999999999,
+    4.704,
+    7.822000000000002,
+    90.0,
+    90.0,
+    119.99999999999999
+   ],
+   "volume_A3": 149.8935928400447,
+   "spacegroup": "P-3m1 (164)",
+   "converged": true,
+   "lattice_error_pct": {
+    "a": -2.220446049250313e-14,
+    "b": 0.0,
+    "c": 2.220446049250313e-14
+   }
+  },
+  "r2scan_cell": {
+   "xc": "r2scan",
+   "mode": "cell",
+   "cycles": [
+    {
+     "cycle": 0,
+     "steps": 18,
+     "dV": 0.002108364089936865
+    },
+    {
+     "cycle": 1,
+     "steps": 0,
+     "dV": 0.0
+    }
+   ],
+   "energy_eV": -84.27239978127506,
+   "fmax_eV_A": 0.004809001937980356,
+   "stress_GPa": [
+    0.006224114394523587,
+    0.006224114394523583,
+    0.023677812731225333,
+    -3.316188127943863e-36,
+    -1.4737038867416104e-36,
+    1.6283263614742047e-18
+   ],
+   "cellpar": [
+    4.745747954379407,
+    4.745747954379408,
+    7.883010925064074,
+    90.0,
+    90.0,
+    119.99999999999999
+   ],
+   "volume_A3": 153.75600933742896,
+   "spacegroup": "P-3m1 (164)",
+   "converged": true,
+   "lattice_error_pct": {
+    "a": 0.8874990301744878,
+    "b": 0.8874990301744878,
+    "c": 0.7799913713126383
+   }
+  }
+ },
+ "chosen": "r2scan_z",
+ "spacegroup_out": "P-3m1 (164)",
+ "symmetry_kept": true,
+ "spread_between_functionals": {
+  "cellpar_range": null,
+  "max_internal_shift_A": null
+ },
+ "rattle": null,
+ "config": {
+  "functionals": [
+   "r2scan"
+  ],
+  "prefer": [
+   "r2scan",
+   "pbesol",
+   "pbe"
+  ],
+  "mode": "both",
+  "ecut_ladder": [
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
+  "kspacing_ladder": [
+   0.3,
+   0.25,
+   0.2,
+   0.16
+  ],
+  "conv_xc": "pbesol",
+  "conv_force_meV_A": 5.0,
+  "conv_stress_GPa": 0.2,
+  "fmax": 0.005,
+  "smax_GPa": 0.05,
+  "vol_tol": 0.001,
+  "max_cycles": 4,
+  "max_steps": 300,
+  "smearing": 0.05,
+  "rattle": {
+   "enabled": false,
+   "amplitude_A": 0.03,
+   "steps": 40,
+   "drop_meV_atom": 1.0
+  },
+  "reference": [
+   4.704,
+   4.704,
+   7.822,
+   90,
+   90,
+   120
+  ],
+  "reference_positions": null,
+  "mlip": {
+   "model": "mace-matpes-r2scan-0"
+  }
+ }
+}
