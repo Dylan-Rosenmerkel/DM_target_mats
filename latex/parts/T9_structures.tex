@@ -1,0 +1,140 @@
+% Technical report T9. Compiles alone (pdflatex T9_structures.tex in parts/) or via \subfile in ../main.tex.
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup\emergencystretch=3em\sloppy
+\section{Technical report T9: Crystal structures --- automated relaxation and lattice accuracy (2026-10-25 to 10-27)}\label{sec:T9}
+
+\begin{takeaway}
+\begin{itemize}[nosep,leftmargin=*]
+\item \textbf{Why.} Gaps and loss functions of the Zintl targets move by tens of meV for lattice changes of a few tenths of a percent
+  (SrCd$_2$Sb$_2$: 30~meV for 0.018~\AA\ in the Sb height, T7). The structure is therefore an error source as large as the functional.
+\item \textbf{New code.} \texttt{src/dftkit/autorelax.py} (\texttt{dmchain} relax mode \texttt{auto}) relaxes any structure
+  automatically and restartably with several functionals. It checks convergence, symmetry and stability, and reports errors against
+  measured lattices and positions. Further pieces:
+  \begin{itemize}[nosep,leftmargin=*]
+  \item Grimme D4 dispersion (\texttt{r2scan-d4});
+  \item an optional machine-learned pre-relaxation;
+  \item a quasi-harmonic zero-point and thermal correction (\texttt{src/dftkit/thermal\_lattice.py}).
+  \end{itemize}
+\item \textbf{Result.} After the correction to 300~K, PBEsol and r$^2$SCAN reproduce Si and GaAs to 0.2--0.4\%. No functional gets
+  both $a$ and $c$ of the Zintls within 0.3\%. PBEsol is best in $a$ (+0.4 to +0.7\%) but $c$ is 0.6--1.0\% short. r$^2$SCAN-D4 is best
+  in $c$ (+0.6\%) and in the internal coordinates (0.007--0.009~\AA), with $a$ 0.9--1.0\% long (Fig.~\ref{fig:T9-lattice}).
+\item \textbf{Consequence.} DFT lattices of these layered compounds are uncertain at the $\pm0.5$--1\% level. Measured structures of
+  the JHU crystals (XRD) are the most valuable input for the next round.
+\end{itemize}
+\end{takeaway}
+
+\subsection{The automated relaxation}\label{sec:T9-autorelax}
+\begin{basic}A relaxation moves the atoms and the cell until forces and stress vanish. The result depends on the functional, and on
+numerical settings (plane-wave cutoff, $k$ grid) that must be converged separately for forces and for stress. On a container that can
+restart at any time it must also survive interruptions.\end{basic}
+Steps (each writes a JSON record and is skipped when its record exists):
+\begin{enumerate}[nosep]
+\item \textbf{PAW datasets.} Missing ones are generated with \texttt{gpaw-setup}, with semicore $d$ shells kept in valence (Ga, Ge, Zn,
+  In, Sn, Cd), outside the MPI environment.
+\item \textbf{Symmetry.} The space group comes from spglib and is kept with \texttt{FixSymmetry}.
+\item \textbf{Convergence.} The cutoff and $k$ density are raised until forces change by $<5$~meV/\AA\ and stress by $<0.2$~GPa.
+\item \textbf{Relaxation per functional.} Positions first, then cell and positions. The plane-wave basis is rebuilt at the new cell
+  until the volume changes by less than 0.1\%, which removes Pulay stress. Cell steps are capped at 0.05. After an interruption the run
+  resumes from the lowest-energy saved structure. A failed SCF gets one retry with gentle mixing and more bands.
+\item \textbf{Checks.} Residual forces and stress, symmetry kept, and an optional rattle test (symmetry-free displacement and short
+  relaxation).
+\item \textbf{Report.} Lattice and position errors against measurements, and the spread between functionals.
+\end{enumerate}
+Problems found and fixed during validation:
+\begin{itemize}[nosep]
+\item the dataset generator crashed inside MPI;
+\item a BFGS cell step jumped from a nearly converged SrSn$_2$As$_2$ cell to $+8\%$ volume;
+\item r$^2$SCAN SCFs of GaAs failed in the Fermi-level search;
+\item GPAW's memory grew to an out-of-memory kill in a 15-step r$^2$SCAN-D4 relaxation (resumed).
+\end{itemize}
+
+\subsection{Validation against measured structures}\label{sec:T9-validation}
+Starting points were deliberately off: Si and GaAs by 1.3--1.7\%, and SrSn$_2$As$_2$ from old internal coordinates. All runs kept
+their space group (Fd$\bar3$m, F$\bar4$3m, R$\bar3$m, P$\bar3$m1) and passed the rattle test.
+\begin{itemize}[nosep]
+\item \textbf{Internal coordinates.} At the measured SrSn$_2$As$_2$ lattice (COD~1008468) the largest atomic position error is
+  0.020~\AA\ for PBE, 0.009~\AA\ for PBEsol and 0.007~\AA\ for r$^2$SCAN.
+\item \textbf{Reproducibility.} The automated SrCd$_2$Sb$_2$ internal coordinates reproduce the manual T7 relaxations to
+  $\le0.002$~\AA.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Lattice errors (\%) against the room-temperature measurements. Static DFT, and in brackets DFT plus the zero-point and thermal
+expansion to 300~K (Sec.~\ref{sec:T9-thermal}). Data: \texttt{data/benchmarks/autorelax\_validation.md}.}\label{tab:T9-lattice}
+\begin{tabular}{lrrrr}\toprule
+ & PBE & PBEsol & r$^2$SCAN & r$^2$SCAN-D4\\\midrule
+Si $a$ & +0.82 (+0.90) & +0.14 (+0.22) & +0.35 (+0.43) & --\\
+GaAs $a$ & +1.64 (+1.81) & +0.13 (+0.30) & +0.13 (+0.30) & --\\
+SrSn$_2$As$_2$ $a$ & +1.65 (+2.14) & +0.22 (+0.70) & +0.89 (+1.37) & +0.53 (+1.01)\\
+SrSn$_2$As$_2$ $c$ & +1.90 (+2.30) & $-0.99$ ($-0.60$) & +0.90 (+1.29) & +0.25 (+0.64)\\
+SrCd$_2$Sb$_2$ $a$ & -- & $-0.07$ (+0.39) & +0.90 (+1.36) & +0.45 (+0.91)\\
+SrCd$_2$Sb$_2$ $c$ & -- & $-1.31$ ($-0.95$) & +0.73 (+1.09) & +0.20 (+0.56)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{lattice_accuracy}
+\caption{Lattice errors of all functionals and of the machine-learned potential (MACE-MATPES-r$^2$SCAN-0) against the room-temperature
+measurements. Open: static (0~K, no zero-point motion). Filled: with the quasi-harmonic expansion to 300~K. Gray: the $\pm0.3\%$ target.
+Script \texttt{src/analysis/fig\_lattice\_accuracy.py}.}\label{fig:T9-lattice}
+\end{figure}
+
+\subsection{Zero-point and thermal expansion}\label{sec:T9-thermal}
+\begin{basic}DFT relaxes a static lattice, while X-ray data are taken at room temperature on vibrating atoms. Zero-point motion and
+thermal expansion enlarge the lattice by 0.1--0.6\%, the same size as the functional errors.\end{basic}
+The quasi-harmonic calculation (\texttt{thermal\_lattice.py}) works as follows:
+\begin{itemize}[nosep]
+\item phonons (phonopy, finite displacements) on a grid of cells, volume for the cubic crystals and $5\times5$ $(a,c)$ for the Zintls,
+  with internal coordinates relaxed at each point;
+\item energies and forces from the machine-learned potential MACE-MATPES-r$^2$SCAN-0;
+\item minimization of $F(T)=E+F_{\rm vib}(T)$;
+\item only the relative shifts are added to the DFT lattices.
+\end{itemize}
+The shifts (0~K / 300~K):
+
+\begin{tabular}{ll}
+Si & $+0.10$ / $+0.08\%$ (the small dip reflects Si's negative expansion at low $T$)\\
+GaAs & $+0.09$ / $+0.17\%$\\
+Ge & $+0.12$ / $+0.27\%$\\
+SrCd$_2$Sb$_2$ & $a$ +0.13 / +0.46\%; $c$ +0.10 / +0.36\%\\
+SrSn$_2$As$_2$ & $a$ +0.13 / +0.48\%; $c$ +0.15 / +0.39\%\\
+\end{tabular}
+
+No grid point has imaginary modes. A unit error in the first version (phonopy free energies in kJ/mol converted with an extra
+$10^{-3}$) gave zero shifts and was caught on Si.
+
+\subsection{Dispersion (r\texorpdfstring{$^2$}{2}SCAN-D4) and machine-learned pre-relaxation}\label{sec:T9-d4-ml}
+\paragraph{r$^2$SCAN-D4.} Grimme's D4 correction is added through \texttt{dftd4} and ASE's \texttt{SumCalculator}, which also supplies
+the stress. Both Zintl cells shrink by 0.4--0.6\% relative to r$^2$SCAN:
+\begin{itemize}[nosep]
+\item SrCd$_2$Sb$_2$: $a$ +0.45\%, $c$ +0.20\% static;
+\item SrSn$_2$As$_2$: $a$ +0.53\%, $c$ +0.25\% static;
+\item the internal coordinates stay at the r$^2$SCAN quality.
+\end{itemize}
+After the thermal correction $c$ is within 0.6\% and $a$ within 0.9--1.0\%.
+
+\paragraph{Machine-learned pre-relaxation.} MACE-MATPES-r$^2$SCAN-0 runs on CPU in a separate environment (conda-forge PyTorch). On its
+own it is accurate to about 1\%: Si +0.16\%, GaAs +0.79\%, Ge $-0.23\%$, SrCd$_2$Sb$_2$ $a$ +1.32\%, SrSn$_2$As$_2$ $a$ +1.18\%.
+Used as a starting point for the r$^2$SCAN relaxation of SrCd$_2$Sb$_2$ it gave \emph{no} speedup:
+\begin{itemize}[nosep]
+\item atoms only: 5 DFT steps against 4 without it;
+\item full cell: 18 against 12;
+\item the final structure was the same.
+\end{itemize}
+Its minimum is no closer to the DFT minimum than the measured lattice. It stays available (\texttt{mlip:} option) for materials
+without a measured structure. PET-MAD could not be used, because its weights are hosted on Hugging Face, which is not reachable here.
+
+\subsection{What this means for the targets}\label{sec:T9-meaning}
+\begin{itemize}[nosep]
+\item For known semiconductors, PBEsol or r$^2$SCAN with the thermal correction is good to 0.2--0.4\%.
+\item For the Zintls the functional choice moves $c$ by about 2\% (PBEsol to r$^2$SCAN). At $-15$~meV per \% (SrSn$_2$As$_2$
+  CB($\Gamma$)$-$VBM, T3) this is about 30~meV, comparable to the remaining gap uncertainty.
+\item The DM pipeline uses the quoted (measured) lattice with r$^2$SCAN internal coordinates, which avoids the lattice error. That
+  choice is only as good as the quoted lattice, whose source and temperature are not verified for SrCd$_2$Sb$_2$.
+\item \textbf{Next:} XRD structures of the JHU crystals, then the relaxed $z$ at that lattice with r$^2$SCAN(-D4).
+\end{itemize}
+
+\endgroup
+\ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
+\end{document}

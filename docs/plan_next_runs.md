@@ -67,3 +67,15 @@ DFT code improvements and their status: docs/dft_improvements.md.
 | T3/T6 tables with the SrSn2As2 ZPR (-10.7 meV) | done 10-27: budget row 15 -> 5 meV, total 30 -> 27 meV, E_g^ind ~28+-27 meV |
 ML environment: micromamba env 'mlip' (python 3.12, conda-forge CPU torch 2.14.1, mace-torch, phonopy 4.8.6). PET-MAD weights are not
 downloadable here (Hugging Face blocked, 403); MACE-MATPES-r2SCAN-0 is used.
+
+## Next steps (proposed 2026-10-27, after queue 4; order = suggested priority)
+| # | Item | Why / what | Cost here |
+|---|---|---|---|
+| N1 | Measured structures of the JHU crystals (XRD/CIF) and the code/pseudopotentials/structure behind their r2SCAN plots | lattice and Sb/As heights are the largest remaining error source (+-0.5-1%, ~30 meV in the gap); explains their CB 0.1-0.2 eV above ours | ask JHU; then relax z at their lattice (autorelax, r2SCAN and r2SCAN-D4, ~6 h) and redo bands + response (~1 day) |
+| N2 | SrCd2Sb2 gap shortfall (all SOC gaps 150-460 meV below 630 meV optical) | check the SOC magnitude (GPAW non-self-consistent vs QE fully relativistic r2SCAN/PBE), HSE06+SOC on a denser grid at r2SCAN z, G0W0@PBE (as for Si) if feasible; decide whether the measured 630 meV is optical/indirect | QE FR PBE+SOC ~3 h; HSE k6 ~1 day; G0W0 maybe cluster |
+| N3 | ZPR convergence: SrSn2As2 3x3x3 supercell (135 atoms) and SrCd2Sb2 ZPR | 2x2x2 may underestimate; SrCd2Sb2 gap correction for the scissor | 3x3x3 r2SCAN+SOC probably cluster; SrCd2Sb2 2x2x2 (40 atoms) ~1 day here |
+| N4 | Charge yield of SrCd2Sb2 | 19% leave-one-out error, missing physics (Ge vs diamond); a measured pair energy/Fano factor from JHU or a first-principles impact-ionization rate from our bands | ask JHU / ~days of code |
+| N5 | CCDarkSens adoption (integration plan P3): elf backend upstream, screening key, remove silent Si defaults | needed for others to use the SrCd2Sb2 card | code + PR to CCDarkSens (ccdarksens branch untouched until asked) |
+| N6 | Independent SrCd2Sb2 response (QCDark2) | cross-check of the GPAW response | cluster only |
+| N7 | Re-run the SrCd2Sb2 response at a corrected structure | only after N1 | ~1 day |
+

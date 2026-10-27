@@ -7,6 +7,15 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-27 (late): WRITE-UP DONE; next steps proposed (awaiting user choice)
+- LaTeX: new report T9 (latex/parts/T9_structures.tex: autorelax, lattice table, QHA, D4, MACE), T7 update (all-gaps + JHU overlay
+  figures), T8 update (semicore levels, yield transferability, QCDark2 not feasible), logbook entries 10-25/26 and 10-27. main.pdf 183 pp.
+- New results summary latex/results_summary_2026-10-27.pdf (12 pp, both materials + structures + C++ projections; source results_summary.tex).
+- Figure script src/analysis/fig_lattice_accuracy.py. Overleaf zip rebuilt.
+- Proposed next steps (docs/plan_next_runs.md "Next steps 2026-10-27"): N1 JHU XRD/CIF + their code settings; N2 SrCd2Sb2 gap shortfall
+  (SOC magnitude check, HSE06/G0W0 at r2SCAN z); N3 ZPR convergence (3x3x3) + SrCd2Sb2 ZPR; N4 yield of SrCd2Sb2 (measurement or
+  first-principles impact ionization); N5 CCDarkSens adoption items P3; N6 QCDark2 on a cluster.
+
 ### 2026-10-27 (evening): QUEUE 4 DONE
 - R2: Zintls +0.4-0.5% (a), +0.4% (c) at 300 K. R1: MACE alone ~1% (Si +0.16 ... SrCd2Sb2 a +1.32%); pre-relax gave no DFT speedup on
   SrCd2Sb2 from the measured lattice (z 5 vs 4, cell 18 vs 12 steps). R4: r2SCAN-D4 static SrCd2Sb2 a +0.45% c +0.20%, SrSn2As2

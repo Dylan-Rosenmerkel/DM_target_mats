@@ -369,6 +369,37 @@ $m_\chi$, mediator & $E>E_g$ & $n_e\ge2$ & $E>E_g$ & $n_e\ge2$\\\midrule
 \textbf{Next:} a convergence run ($8\times8\times5$, 100~eV), the cascade-model $P(n_e|E)$, and the full CCDarkSens likelihood scan (needs
 ROOT).
 
+
+\subsection{Update (2026-10-25 to 10-27): semicore levels, charge-yield transferability, QCDark2 for SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2}}\label{sec:T8-update}
+\paragraph{Semicore levels from our own DFT.} The large-$q$ tail needs the binding energies of the semicore shells.
+\begin{itemize}[nosep]
+\item TB09 and PBE place the 3d levels 3.7--4.8~eV too shallow: TB09 Ge 3d 25.3 vs 29.2~eV, Ga 3d 15.1 vs 18.8, As 3d 35.9 vs 40.7.
+\item The Cd 4d level is off by only 1.4--1.9~eV (CdTe: 8.2--8.7 vs 10.1~eV), and Te 4d by 3.2~eV.
+\item Calibrated SrCd$_2$Sb$_2$ values: Cd 4d $11.0\pm0.5$, Sb 4d 32.2, Sr 4p $19.8\pm1.5$~eV (\texttt{data/benchmarks/semicore\_levels.json}).
+\item Against the literature values used before, heavy-mediator rates change by $-7$ to $-9\%$; the SrCd$_2$Sb$_2$ card uses the
+  calibrated package.
+\end{itemize}
+
+\paragraph{Charge-yield transferability.}
+\begin{itemize}[nosep]
+\item The cascade model was fitted jointly to Si, Ge, GaAs, diamond and CdTe: $r=19.6$, $E_{\rm th}/E_g=1.6$, rms error 12\%.
+\item Predicting each material from the other four gives an rms error of 19\% (Ge $-25\%$, CdTe $-25\%$, diamond $+23\%$, Si $+10\%$,
+  GaAs $+5\%$). A single parameter pair cannot fit Ge and diamond together, so physics is missing.
+\item SrCd$_2$Sb$_2$: $\varepsilon=1.96\pm0.37$~eV, against 2.55~eV from the Klein-type rule.
+\item The Si gap convention (1.2 vs 1.11~eV) alone shifts transferred pair energies by about 9\%.
+\item Data: \texttt{yield\_universality.json}, \texttt{yield\_gap\_convention.json}.
+\end{itemize}
+
+\paragraph{QCDark2 for SrCd$_2$Sb$_2$ (plan G1b): not feasible here.} The PySCF PBE SCF (def2-SVP with ECPs, $k$ $2^3$) never
+converged: 50 cycles in 38~min plain, 200 cycles in 2~h with a 0.25~Ha level shift. SrCd$_2$Sb$_2$ is nearly gapless in PBE, and
+QCDark2 has no smearing. The workarounds that were needed are kept in \texttt{src/analysis/run\_qcdark2.py}:
+\begin{itemize}[nosep]
+\item a string ECP crashed QCDark2's logging;
+\item the default memory request exceeded the container;
+\item a checkpoint restart caused an out-of-memory kill.
+\end{itemize}
+An independent SrCd$_2$Sb$_2$ response needs a cluster.
+
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
 \end{document}

@@ -1,5 +1,5 @@
 % Results summary (standalone; compile with pdfLaTeX from latex/). Figures from latex/figures; numbers from the technical reports
-% T3 (SrSn2As2 bands), T5 (reach), T6 (validation) and data/benchmarks/*.json.
+% T3 (SrSn2As2 bands), T5 (reach), T6 (validation), T7 (SrCd2Sb2), T8 (dmchain/CCDarkSens), T9 (structures) and data/benchmarks/*.json.
 \documentclass[10pt]{article}
 \usepackage[a4paper,margin=1.8cm]{geometry}
 \usepackage[T1]{fontenc}
@@ -10,59 +10,60 @@
 \setlist{nosep,leftmargin=*}
 \newcommand{\rtwo}{r$^2$SCAN}
 \newcommand{\SSA}{SrSn$_2$As$_2$}
+\newcommand{\SCS}{SrCd$_2$Sb$_2$}
 \definecolor{boxblue}{RGB}{232,240,252}
-\title{\vspace{-1.2cm}\textbf{\SSA\ as a sub-GeV dark-matter target: results summary}\\[2pt]
-\large Band structures, validation on known semiconductors, and DM--electron reach (JHU Skipper-CCD program)}
-\date{20 October 2026}
+\title{\vspace{-1.2cm}\textbf{\SSA\ and \SCS\ as sub-GeV dark-matter targets: results summary}\\[2pt]
+\large DFT band structures, crystal structures, validation, and DM--electron reach with CCDarkSens (JHU Skipper-CCD program)}
+\date{27 October 2026}
 \author{}
 \begin{document}
 \maketitle\vspace{-1.6cm}
 
 % ============================== PAGE 1: WHAT HAS BEEN DONE ==============================
 \section*{What has been done}
-\textbf{Goal.} Build a fast, validated pipeline from density-functional theory (DFT) to dark-matter (DM) sensitivity, and apply it to
-the narrow-gap layered Zintl compound \SSA, a candidate Skipper-CCD target for keV--MeV DM.
+\textbf{Goal.} A fast, validated pipeline from density-functional theory (DFT) to dark-matter (DM) sensitivity, applied to two layered
+Zintl compounds that are candidate Skipper-CCD targets for keV--MeV DM: the near-topological semimetal/semiconductor \SSA\ and the
+630~meV semiconductor \SCS.
 
-\textbf{Pipeline.} DFT bands (with spin--orbit coupling, SOC) $\rightarrow$ low-energy $k\!\cdot\!p$ (BHZ) fit $\rightarrow$
-dielectric function $\epsilon(\mathbf q,\omega)$ and loss function $\mathrm{Im}[-1/\epsilon]$ ($k\!\cdot\!p$ below a cutoff
-$\omega_c$, full DFT RPA loss function above) $\rightarrow$ standard halo, light/heavy mediator $\rightarrow$ rate and 95\% CL reach
-(3 events, 1~kg\,yr, background free). Codes: Quantum ESPRESSO 7.3.1 and GPAW 26.7 (PAW, plane waves); own rate code.
+\textbf{Pipeline.} Crystal structure (automated relaxation) $\rightarrow$ DFT bands with spin--orbit coupling (SOC) $\rightarrow$
+loss function $\mathrm{Im}[-1/\epsilon(\mathbf q,\omega)]$ ($k\!\cdot\!p$ near the gap for \SSA; DFT RPA to 100~eV plus an
+impulse-approximation tail for the semicore shells) $\rightarrow$ charge yield $\rightarrow$ rate and reach, with our own rate code and,
+since 24 Oct, the CCDarkSens C++ framework through a hand-off file (\texttt{dmchain}). Codes: GPAW 26.7, Quantum ESPRESSO 7.3.1.
 
-\textbf{1. \SSA\ electronic structure.}
+\textbf{1. \SSA} (pages 2, 5--10).
 \begin{itemize}
-\item Converged PBE, \rtwo\ and TB09 (= mBJ) band structures, with SOC, at the experimental and relaxed structures; full-path and fine
-  lines through $\Gamma$; Wannier model; off-L conduction pocket located; structure (lattice, As height) sensitivity.
-\item Like-for-like recomputation of every published/group band structure: Inzani 2021 (PBE+SOC), Gibson 2015 (mBJ+SOC) and the JHU
-  \rtwo\ plot (no SOC). Digitized and overlaid (pages 4--5).
-\item Found that QE 7.3.1's \rtwo\ is wrong with nonlinear-core-corrected pseudopotentials (GaAs gap 195 vs 1045~meV in GPAW and
-  957~meV in VASP); GPAW \rtwo\ is correct. The JHU plot matches the deficient QE numbers, which suggests JHU used QE (to be confirmed with JHU).
-\item Best estimate (\rtwo+SOC, experimental structure): indirect gap $39\pm30$~meV, $\Gamma$ gap 47~meV, \emph{inverted} (topological)
-  ordering. TB09+SOC gives a \emph{trivial} 26~meV gap. \textbf{HSE06+SOC (new, GPAW) is inverted with an 11~meV gap at $\Gamma$}: two of
-  three beyond-PBE methods give inverted, but by less than the error budget. TB09 with semicore As 3d stays trivial at 12.6~meV, so
-  HSE06 and TB09 sit $\approx12$~meV on opposite sides of the transition: \SSA\ is at the critical point within DFT accuracy.
-\item Sn-vacancy defects: formation energy 0.35--0.52~eV (dilute limit), so real crystals are likely p-type; free-carrier screening
-  included as a correction.
+\item PBE, \rtwo, TB09 and HSE06 band structures with SOC; matched recomputation of all published band structures (Inzani 2021, Gibson
+  2015, JHU). QE 7.3.1's \rtwo\ is wrong with core-corrected pseudopotentials; GPAW's is right.
+\item Best estimate (\rtwo+SOC): indirect gap $39\pm30$~meV, \emph{inverted}; HSE06+SOC inverted by 11~meV; TB09+SOC trivial (13--26~meV).
+  \textbf{New:} zero-point renormalisation $-10.7\pm1.0$~meV at $\Gamma$, which moves it towards the trivial side
+  ($E_g^{\rm ind}\approx28\pm27$~meV). \SSA\ sits at the topological transition within DFT accuracy.
+\item Reach: light mediator $\bar\sigma_e\approx5\times10^{-42}$~cm$^2$ at 50--100~keV; the band-ordering bracket changes it by $\le2.5\times$.
 \end{itemize}
-\textbf{2. Validation on 9 known semiconductors} (Si, Ge, GaAs, InAs, GaSb, InSb, PbTe, SnTe, Bi$_2$Se$_3$).
+\textbf{2. \SCS} (new; pages 2--3, 11--12).
 \begin{itemize}
-\item Same settings as \SSA. Band shapes and valence widths agree with experiment; absolute gaps follow PBE $<$ \rtwo\ $<$ TB09
-  $\approx$ experiment for the ordinary semiconductors (Table~3). TB09 is within 6\% for Si, Ge, GaAs, GaSb, but off by 24--87\% for the
-  narrow-gap and Pb/Sn/Bi compounds.
-\item GPAW's non-self-consistent SOC is accurate for In, Ga, As, Sb ($\le37$~meV; 5--9~meV tested directly on \SSA) but not for Pb/Bi (160--280~meV); a QE-derived correction is applied.
-\item Rate code vs DarkELF on identical loss functions: agreement within 2.6\% (Si), 4.3\% (Ge), 0.2\% (GaAs). Our own Si loss function agrees
-  within 10\% above 5~eV; near threshold the Lorentzian broadening dominates (confirmed by clean reruns; $\eta\to0$ leaves $\approx1.3\times$ at 1~MeV).
+\item Gaps with SOC: PBE semimetal ($-189$), \rtwo\ 173, TB09 413, HSE06 $\approx$404--482~meV, all below the measured optical 630~meV.
+  SOC lowers every gap by $\approx245$~meV.
+\item The JHU \rtwo\ plot (556~meV) has \emph{no SOC}: its valence bands match ours without SOC exactly (ours 417--450~meV); its
+  conduction band lies 0.10--0.20~eV higher (structure or code; needs their CIF).
+\item Response at 100~eV with semicore Cd 4d / Sb 4d / Sr 4p (levels calibrated with our own DFT), TB09 scissored to 630~meV; charge
+  yield $\varepsilon=1.96\pm0.37$~eV per electron from a five-semiconductor cascade fit.
+\item \textbf{CCDarkSens C++ projections:} \SCS\ beats Si by 5--100$\times$ at 1--2~MeV. Above 5~MeV the ranking depends on the analysis.
 \end{itemize}
-\textbf{3. DM reach of \SSA} (pages 8--9). Light mediator: $\bar\sigma_e\approx5\times10^{-42}$~cm$^2$ near 50--100~keV; kinematic threshold
-13.6~keV. The two candidate band orderings (\rtwo\ inverted vs TB09 trivial) change the reach by at most $2.5\times$ for $m_\chi\ge30$~keV.
-Uncertainty budget (gap, zero-point renormalisation, background screening $\kappa$, velocities) shown as a band.
+\textbf{3. Crystal structures} (new; pages 3, 12). An automated, restartable relaxation (\texttt{autorelax}) with PBE, PBEsol,
+\rtwo\ and \rtwo-D4 plus a machine-learned quasi-harmonic 300~K correction. Si and GaAs: 0.2--0.4\%. Zintls: no functional gets $a$
+and $c$ both within 0.3\%; errors of 0.5--1\% remain, worth $\approx30$~meV in the gap.
+
+\textbf{4. Validation} on 9 known semiconductors (gaps, valleys, SOC, TB09 with semicore d) and of the rate code against DarkELF
+($\le4\%$); pages 3--4, 7--8, 10.
 
 \vspace{4pt}
 \noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
-\textbf{Status (20 Oct 2026).} \emph{Done:} GPAW HSE06+SOC for \SSA\ ($4^3$ grid): inverted, 11~meV at $\Gamma$; TB09 validation with
-semicore setups (p.~3); \SSA\ TB09 with semicore As: trivial, 12.6~meV. \emph{Si G0W0}: 1227~meV ($\approx$ the 1230~meV static-lattice value). GPAW HSE06 with the \SSA\ settings gives Si 1206, GaAs 1250, Ge 746~meV (setting validated). \emph{Running:} ZPR of \SSA. \emph{Next:} (i) HSE06 for Si/Ge/GaAs,
-zero-point renormalisation of the \SSA\ gap (special displacements); (ii) dielectric function: broadening-free near-threshold loss
-functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
-\emph{Open questions for JHU:} code/version and structure used for their \rtwo\ plot.}}
+\textbf{Status (27 Oct 2026).} All queued runs are done; nothing is running.
+\emph{Largest open uncertainties:} (i) the crystal structures of the JHU crystals (lattice $\pm0.5$--1\%, Sb/As heights);
+(ii) the 150--230~meV SOC-gap shortfall of \SCS\ (all functionals); (iii) the charge yield of \SCS\ (no measurement);
+(iv) the topological ordering of \SSA.
+\emph{Asks for JHU:} XRD/CIF of the measured crystals; the code, pseudopotentials and structure behind their \rtwo\ plots;
+any pair-creation energy or Fano factor measured in \SCS.}}
 
 \newpage
 % ============================== PAGES 2-3: TABLES ==============================
@@ -70,7 +71,7 @@ functions, $\epsilon_\infty$ vs experiment, \SSA\ $\kappa$ convergence.
 \subsection*{\SSA: our calculations and published work}
 \begin{table}[H]\centering\small
 \caption{\SSA\ gaps (meV). Negative indirect gap = semimetal. Experimental lattice ($a=4.204$, $c=26.728$~\AA) unless noted. No
-measured gap exists.}
+measured gap exists. Zero-point renormalisation (special displacements, 26 Oct): $-10.7\pm1.0$~meV at $\Gamma$, giving \rtwo+SOC $E_g^{\rm ind}\approx28\pm27$~meV and HSE06+SOC $\approx0$.}
 \begin{tabular}{llrrrl}\toprule
 functional (code) & structure & $E_g(\Gamma)$ & $E_g^{\rm dir,min}$ & $E_g^{\rm ind}$ & ordering at $\Gamma$\\\midrule
 PBE+SOC (QE) & relaxed $z$ & 192 & 100 & $-11$ & inverted\\
@@ -105,6 +106,49 @@ reference & quantity & reference & ours & $\Delta$ & our matched calculation\\\m
 \multirow{3}{*}{JHU \rtwo\ (no SOC)} & CB(L)$-$VBM & 261 & 266 / 70 & $+5$ / $-191$ & QE 7.3.1 (deficient) / GPAW, no SOC\\
  & CB(F)$-$VBM & 704 & 699 / 509 & $-5$ / $-195$ & \\
  & $\Gamma$ doublets & $+926$, $-1674$ & $+963$, $-1648$ & $+37$, $+26$ & QE 7.3.1, relaxed $z$\\\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection*{\SCS: gaps, structure and DM reach}
+\begin{table}[H]\centering\small
+\caption{\SCS\ gaps (meV, GPAW) at the quoted lattice ($a=4.704$, $c=7.822$~\AA) with PBE- or \rtwo-relaxed internal coordinates
+(\rtwo\ $z$ is the better structure, T9). Negative = band overlap. Measured optical gap 630~meV.}
+\begin{tabular}{lrrl}\toprule
+method & PBE $z$ & \rtwo\ $z$ & note\\\midrule
+PBE, no SOC / + SOC & 91 / $-162$ & 63 / $-189$ & semimetal with SOC\\
+\rtwo, no SOC / + SOC & 450 / 204 & 417 / \textbf{173} & JHU \rtwo\ (no SOC): 556\\
+\rtwo+SOC, minimum direct & 282 & 238 & JHU direct (no SOC): 603\\
+TB09, no SOC (response ground state) & -- & 656--664 & scissored to 630 for the response\\
+TB09 + SOC & 444 & 413 & \\
+HSE06 + SOC ($4\times4\times2$ grid / dispersion-corrected) & 482 / 435 & 456 / 404 & \\\midrule
+\multicolumn{4}{p{0.9\linewidth}}{\footnotesize SOC lowers every gap by $\approx245$~meV; the better $z$ lowers every gap by $\approx30$~meV.
+JHU's valence bands coincide with our \rtwo\ without SOC; their conduction band is 0.10--0.20~eV higher.}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Automated relaxation: lattice errors (\%) against room-temperature measurements, static DFT and (in brackets) with the
+quasi-harmonic expansion to 300~K from MACE-MATPES-\rtwo-0. Target: $\pm0.3\%$.}
+\begin{tabular}{lrrrrr}\toprule
+ & PBE & PBEsol & \rtwo & \rtwo-D4 & MACE (static)\\\midrule
+Si $a$ & +0.82 (+0.90) & +0.14 (+0.22) & +0.35 (+0.43) & -- & +0.16\\
+GaAs $a$ & +1.64 (+1.81) & +0.13 (+0.30) & +0.13 (+0.30) & -- & +0.79\\
+\SSA\ $a$ & +1.65 (+2.14) & +0.22 (+0.70) & +0.89 (+1.37) & +0.53 (+1.01) & +1.18\\
+\SSA\ $c$ & +1.90 (+2.30) & $-0.99$ ($-0.60$) & +0.90 (+1.29) & +0.25 (+0.64) & $-0.76$\\
+\SCS\ $a$ & -- & $-0.07$ (+0.39) & +0.90 (+1.36) & +0.45 (+0.91) & +1.32\\
+\SCS\ $c$ & -- & $-1.31$ ($-0.95$) & +0.73 (+1.09) & +0.20 (+0.56) & +0.14\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{CCDarkSens C++ projections (90\% CL upper limits on $\bar\sigma_e$ in cm$^2$, 1~kg\,yr, Asimov, profile likelihood), \SCS\
+vs Si with the same detector response and our DFT packages (large-$q$ tail included). Ratio $>1$: \SCS\ better.}
+\resizebox{\linewidth}{!}{\begin{tabular}{llrrrrr}\toprule
+analysis & mediator & 1~MeV & 2~MeV & 10~MeV & 100~MeV & 1~GeV\\\midrule
+\multirow{2}{*}{pattern, low dark current} & heavy: \SCS\ (Si/\SCS) & $4.5\times10^{-38}$ (81) & $7.8\times10^{-41}$ (5.5) & $7.6\times10^{-42}$ (0.4) & $3.8\times10^{-41}$ (0.3) & $3.6\times10^{-40}$ (0.3)\\
+ & light: \SCS\ (Si/\SCS) & $8.6\times10^{-39}$ (86) & $9.6\times10^{-41}$ (9.2) & $3.3\times10^{-41}$ (1.0) & $2.2\times10^{-40}$ (0.7) & $2.1\times10^{-39}$ (0.7)\\\midrule
+\multirow{2}{*}{$n_e=1$--20, $10^{-3}$~e$^-$/pix/day} & heavy: \SCS\ (Si/\SCS) & $3.0\times10^{-35}$ (83) & $5.6\times10^{-39}$ (52) & $5.0\times10^{-42}$ (6.4) & $3.6\times10^{-42}$ (4.2) & $3.1\times10^{-41}$ (4.0)\\
+ & light: \SCS\ (Si/\SCS) & $5.8\times10^{-36}$ (107) & $9.6\times10^{-39}$ (65) & $2.3\times10^{-40}$ (5.2) & $7.4\times10^{-40}$ (3.6) & $6.7\times10^{-39}$ (3.5)\\\bottomrule
 \end{tabular}}
 \end{table}
 
@@ -267,5 +311,30 @@ at most $2.5\times$ for $m_\chi\ge30$~keV.}
 \includegraphics[width=0.9\linewidth]{V_elf_repro_Si}
 \caption{Validation of the loss-function step on Si: DarkELF's published GPAW table (black) vs our reproduction. Agreement within 10\%
 above 5~eV; near threshold our result depends on the broadening (confirmed by clean reruns; $\eta\to0$ leaves $\approx1.3\times$ DarkELF at 1~MeV).}
+\end{figure}
+\newpage
+\section*{\SCS: band gaps and band structure vs JHU}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{srcd2sb2_gaps}
+\caption{All \SCS\ gaps of this project at the quoted lattice: PBE- (open) and \rtwo-relaxed (filled) internal coordinates, against the
+measured optical gap (630~meV) and the JHU \rtwo\ values (no SOC).}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{srcd2sb2_bands_vs_jhu}
+\caption{\SCS\ bands of this work (\rtwo\ without SOC, blue; with SOC, orange dashed) and the digitized JHU \rtwo\ bands (black), aligned
+at the VBM, at both structures. The valence bands coincide without SOC; JHU's conduction band is 0.10--0.20~eV higher.}
+\end{figure}
+
+\newpage
+\section*{Crystal structures and the CCDarkSens projection}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{lattice_accuracy}
+\caption{Lattice errors of every functional and of the MACE potential against room-temperature measurements. Open: static; filled: with
+the quasi-harmonic expansion to 300~K. Gray: $\pm0.3\%$.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{cpp_limits}
+\caption{First CCDarkSens C++ projections for a DFT material: \SCS\ vs Si (90\% CL, 1~kg\,yr). Top: pattern analysis with low dark
+current. Bottom: $n_e=1$--20 with $10^{-3}$~e$^-$/pixel/day.}
 \end{figure}
 \end{document}

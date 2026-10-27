@@ -99,6 +99,56 @@ $E_F$, VBM at $-0.39$~eV). Script \texttt{src/analysis/fig\_T7\_srcd2sb2.py}.}\l
   function with a scissor to the measured gap, T6), not the $k\cdot p$ route used for SrSn$_2$As$_2$.
 \end{itemize}
 
+
+\subsection{Update (2026-10-27): all gaps, comparison with the JHU band structure, structure accuracy}\label{sec:T7-update}
+\paragraph{All gaps.} Figure~\ref{fig:T7-allgaps} collects every SrCd$_2$Sb$_2$ gap of this project. The ordering is
+PBE $<$ r$^2$SCAN $<$ TB09 $\approx$ HSE06 $<$ experiment, and SOC lowers the gap by about 245~meV. With SOC every functional stays
+150--230~meV below the measured 630~meV, and the better (r$^2$SCAN) internal coordinates move all gaps down by about 30~meV. TB09
+without SOC (656--664~meV) lands near the measurement only by accident; it is the scissor reference of the response, which is then
+shifted to 630~meV anyway.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{srcd2sb2_gaps}
+\caption{All SrCd$_2$Sb$_2$ gaps (meV) at the quoted lattice: PBE- (open) and r$^2$SCAN-relaxed (filled) internal coordinates, against
+the measured optical gap (630~meV) and the JHU r$^2$SCAN values. Script \texttt{src/analysis/fig\_srcd2sb2\_gaps.py}.}\label{fig:T7-allgaps}
+\end{figure}
+
+\paragraph{Band structure vs JHU.} The JHU r$^2$SCAN band structure was digitized from its image
+(\texttt{data/benchmarks/jhu\_srcd2sb2\_digitized.json}) and overlaid on ours (Fig.~\ref{fig:T7-jhu}).
+\begin{itemize}[nosep]
+\item \textbf{Valence bands:} theirs coincide with our r$^2$SCAN bands \emph{without} SOC (top band at M: $-1.36$~eV in both), so the
+  JHU calculation has no SOC. Their 556~meV should be compared with our 417--450~meV, not with our SOC values.
+\item \textbf{Conduction band:} theirs lies 0.10--0.20~eV higher ($\Gamma$ 0.61 vs 0.47--0.52~eV, CBM on $\Gamma$--A 0.56 vs 0.42--0.45, M 1.00 vs
+  0.80, L 1.48 vs 1.31). Our PBE-$z$ structure is 30--40~meV closer.
+\item \textbf{Cause:} a different structure (the conduction band is sensitive to the Sb height) or a different code or pseudopotential
+  set; separating them needs their CIF and settings.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{srcd2sb2_bands_vs_jhu}
+\caption{SrCd$_2$Sb$_2$ bands of this work (r$^2$SCAN without SOC, blue; with SOC, orange dashed) and the digitized JHU r$^2$SCAN bands
+(black), aligned at the VBM, at both structures. Script \texttt{src/analysis/fig\_srcd2sb2\_bands\_vs\_jhu.py}.}\label{fig:T7-jhu}
+\end{figure}
+
+\paragraph{Structure.} The automated relaxation (T9) reproduces the manual internal coordinates to $\le0.002$~\AA. Full cells against
+the quoted lattice, static (with the 300~K expansion):
+\begin{itemize}[nosep]
+\item PBEsol: $a$ $-0.07$ (+0.39)\%, $c$ $-1.31$ ($-0.95$)\%;
+\item r$^2$SCAN: $a$ +0.90 (+1.36)\%, $c$ +0.73 (+1.09)\%;
+\item r$^2$SCAN-D4: $a$ +0.45 (+0.91)\%, $c$ +0.20 (+0.56)\%.
+\end{itemize}
+The quoted lattice sits between the functionals, consistent with being a measured one.
+
+\paragraph{Dark matter (from T8 and the integration report).}
+\begin{itemize}[nosep]
+\item The response at a 100~eV cutoff with the impulse-approximation large-$q$ tail raises heavy-mediator rates above 30~MeV by
+  $6.7$--$11.6\times$ (Cd 4d). The semicore levels come from TB09 calibrated on CdTe: Cd 4d 11.0, Sb 4d 32.2, Sr 4p 19.8~eV.
+\item The charge yield is $1.96\pm0.37$~eV per electron (five-semiconductor fit, leave-one-out).
+\item The first CCDarkSens C++ projections: SrCd$_2$Sb$_2$ beats Si by 7--170$\times$ at 1--2~MeV. Above 5~MeV the ranking depends on
+  the analysis: Si is up to 3.6$\times$ better with low dark current, and SrCd$_2$Sb$_2$ 3.5--6$\times$ better with $n_e=1$--20 and
+  dark current $10^{-3}$~e$^-$/pixel/day.
+\end{itemize}
+
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}
 \end{document}
