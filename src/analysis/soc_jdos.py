@@ -4,8 +4,8 @@ GPAW's RPA response has no SOC; the chain scissors the scalar-relativistic TB09 
 SOC's main effect (the gap). SOC also reshapes the bands near the gap (Sb 5p: split-off band, lifted degeneracies), which changes
 the density of near-threshold transitions. Estimate: joint density of states (constant matrix elements, q -> 0 limit)
     J(w) = sum_k w_k sum_{v,c} delta(w - (e_c - e_v))
-of the TB09 bands with and without SOC (GPAW non-self-consistent SOC), each scissored to the same gap. Scalar bands are spin
-degenerate (factor 2), SOC bands are spinors (factor 1). The ratio J_soc / J_scalar near threshold is the expected change of
+of the TB09 bands with and without SOC (GPAW non-self-consistent SOC), each scissored to the same gap. Scalar bands: 2 spin channels;
+SOC spinor pairs: factor 1/2 (only the spin-allowed half of the pairs carries weight; the first version used 1 and overcounted 2x). The ratio J_soc / J_scalar near threshold is the expected change of
 Im eps (and of the low-energy loss) that the scissor misses; the cumulative N(w) = int J gives the change of the f-sum weight.
 Usage: mpiexec -n 4 gpaw python soc_jdos.py   ->  data/benchmarks/soc_jdos_SrCd2Sb2.json
 """
@@ -47,7 +47,9 @@ if __name__ == '__main__':
         w = np.linspace(0, 6.0, 1201)
         out = {}
         wbz = np.full(len(es), 1.0 / len(es))                         # soc_eigenstates returns the full-BZ k points
-        for name, e, wts, n_occ, deg in (('scalar', sc, wk, nv, 2.0), ('soc', es, wbz if len(es) != len(wk) else wk, nel, 1.0)):
+        # deg: scalar bands x 2 spin channels (spin-conserving); SOC spinor pairs counted once each but only ~half of the
+        # (valence spinor, conduction spinor) pairs have spin-allowed matrix elements -> 0.5 (constant-matrix-element estimate)
+        for name, e, wts, n_occ, deg in (('scalar', sc, wk, nv, 2.0), ('soc', es, wbz if len(es) != len(wk) else wk, nel, 0.5)):
             g = e[:, n_occ:].min() - e[:, :n_occ].max()
             e = e.copy(); e[:, n_occ:] += GAP - g                      # scissor to the measured gap
             out[name] = dict(gap_dft_eV=float(g), J=jdos(e, wts, n_occ, deg, w).tolist())
