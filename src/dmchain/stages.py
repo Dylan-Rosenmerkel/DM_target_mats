@@ -146,7 +146,12 @@ def run_validate(spec, ws):
             robust_scf(at, xc, gpw, kpts=tuple(v['kpts']))
             r = soc_gap(gpw, kset, lab)
             res['gaps'][xc] = dict(indirect=r['indirect'], direct=r['direct'], vbm_at=r['vbm_at'], cbm_at=r['cbm_at'], method='points+cubes')
-            gridref[xc] = (r['indirect'], gpw)
+            g_hse = None
+            if 'hse06' in v['functionals'] and r['indirect'] > 0:   # its gap on the HSE grid, now, before another functional's setups
+                b = at.copy()                                       # are put first on the setup path (rereading later mixes setups)
+                b.calc = GPAW(gpw, txt=None).fixed_density(kpts={'size': tuple(v['hse_kpts']), 'gamma': True}, symmetry='off')
+                g_hse = grid_gap(b.calc)
+            gridref[xc] = (r['indirect'], g_hse)
         elif xc == 'tb09':
             calc = robust_scf(at, 'tb09', os.path.join(ws, 'validate_tb09.gpw'), kpts=tuple(v['kpts']))
             res['gaps'][xc] = dict(indirect=grid_gap(calc), method=f"SCF grid {v['kpts']}")
@@ -157,11 +162,9 @@ def run_validate(spec, ws):
                           txt=os.path.join(ws, 'validate_hse06.txt'))
             a.get_potential_energy()
             g = grid_gap(a.calc); corr = None
-            ref = 'r2scan' if 'r2scan' in gridref else ('pbe' if 'pbe' in gridref else None)
-            if ref and gridref[ref][0] > 0:                        # reference must be gapped for the dispersion correction
-                b = at.copy()
-                b.calc = GPAW(gridref[ref][1], txt=None).fixed_density(kpts={'size': tuple(v['hse_kpts']), 'gamma': True}, symmetry='off')
-                corr = gridref[ref][0] - grid_gap(b.calc)
+            ref = next((x for x in ('r2scan', 'pbe') if x in gridref and gridref[x][1] is not None), None)
+            if ref and gridref[ref][0] > 0 and gridref[ref][1] is not None:   # reference must be gapped for the dispersion correction
+                corr = gridref[ref][0] - gridref[ref][1]
             res['gaps'][xc] = dict(grid=g, indirect=g + (corr or 0.0), off_grid_correction=corr, correction_from=ref,
                                    method=f"SCF grid {v['hse_kpts']}")
         else:
