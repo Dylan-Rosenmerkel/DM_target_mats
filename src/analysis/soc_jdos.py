@@ -40,15 +40,16 @@ if __name__ == '__main__':
     nel = int(round(calc.get_number_of_electrons())); nv = nel // 2
     wk = calc.get_k_point_weights()
     sc = np.array([calc.get_eigenvalues(kpt=k) for k in range(len(wk))])[:, :50]
-    soc = soc_eigenstates(calc, n2=50)
+    soc = soc_eigenstates(calc, n2=50, ignore_xc_potential=True)   # TB09 has no radial xc potential in GPAW; SOC from the electrostatic part
     es = soc.eigenvalues()[:, :100]
     if world.rank == 0:
         w = np.linspace(0, 6.0, 1201)
         out = {}
-        for name, e, n_occ, deg in (('scalar', sc, nv, 2.0), ('soc', es, nel, 1.0)):
+        wbz = np.full(len(es), 1.0 / len(es))                         # soc_eigenstates returns the full-BZ k points
+        for name, e, wts, n_occ, deg in (('scalar', sc, wk, nv, 2.0), ('soc', es, wbz if len(es) != len(wk) else wk, nel, 1.0)):
             g = e[:, n_occ:].min() - e[:, :n_occ].max()
             e = e.copy(); e[:, n_occ:] += GAP - g                      # scissor to the measured gap
-            out[name] = dict(gap_dft_eV=float(g), J=jdos(e, wk, n_occ, deg, w).tolist())
+            out[name] = dict(gap_dft_eV=float(g), J=jdos(e, wts, n_occ, deg, w).tolist())
         Js, Jo = np.array(out['scalar']['J']), np.array(out['soc']['J'])
         Ns, No = np.cumsum(Js) * (w[1] - w[0]), np.cumsum(Jo) * (w[1] - w[0])
         rows = {}
