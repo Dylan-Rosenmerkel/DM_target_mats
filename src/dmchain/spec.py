@@ -35,17 +35,17 @@ DEFAULTS = {
     # the ccdarksens stage remaps CCDarkSens' Si p100K table with (E_gap, e_eh) instead
     # calibration: (r, E_th/E_g) fitted to CCDarkSens' Si p100K <n>(E) (eps 3.74 eV, Fano 0.10 vs 3.8 / ~0.12; T8): transferred unless
     # r / Eth_over_Eg are given here, or target_eps_eV (a measured pair energy) is set (then r is refitted at fixed Eth_over_Eg)
-    # calibration (default since 2026-10-28): joint fit to the measured pair energies of Si, Ge, GaAs, diamond and CdTe
-    # (src/analysis/yield_universality.py; leave-one-out rms 19%). The leave-one-out parameter sets give the uncertainty variants
-    # (ionization tables 'cascade_mc_low'/'cascade_mc_high' = smallest/largest pair energy). The older Si-only fit:
-    # {'material': 'Si', 'r': 3.15, 'Eth_over_Eg': 2.25, 'source': 'fit to CCDarkSens p100K <n>(E), 3.5-50 eV'}
-    # model: 'const' (constant ionization probability per phonon step, CascadeMC) or 'rk' (golden-rule rates from the DOS, CascadeRK);
-    # E_dos_eV: the DOS is computed with enough bands to be complete to this energy above the CBM, free-electron tail above
-    'ionization': {'enabled': True, 'model': 'const', 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03, 'E_dos_eV': 35.0,
+    # calibration (default since 2026-10-28, yield round 2, src/analysis/yield_fit_v2.py): model 'rk' (golden-rule rates from the DOS,
+    # CascadeRK; 'r' holds its matrix-element ratio A) with E_th = 1.8 E_g, fitted jointly to the measured pair energies of Si, Ge,
+    # GaAs, diamond and CdTe on DOS complete to ~60 eV: rms 6.9%, leave-one-out 11.6%, Fano 0.08-0.105 (measured ~0.08-0.12).
+    # The constant-probability model (CascadeMC, round 1: r = 19.6, E_th = 1.6 E_g) gives rms 13%, LOO 19%, Fano up to 0.19.
+    # The leave-one-out parameter sets give the uncertainty variants (tables 'cascade_mc_low'/'cascade_mc_high').
+    # model: 'rk' or 'const'; E_dos_eV: DOS complete to this energy above the CBM, free-electron tail above
+    'ionization': {'enabled': True, 'model': 'rk', 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03, 'E_dos_eV': 35.0,
                    'r': None, 'Eth_over_Eg': None, 'target_eps_eV': None,
-                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 19.588, 'Eth_over_Eg': 1.6,
-                                   'source': 'joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_universality.json)',
-                                   'loo': [[8.669, 1.8], [19.588, 1.6], [29.444, 1.0]]},
+                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 46416.0, 'Eth_over_Eg': 1.8,
+                                   'source': 'golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)',
+                                   'loo': [[46416.0, 1.8], [100000.0, 1.8], [100000.0, 2.2]]},
                    'uncertainty_variants': True,
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
     # large-q tail (impulse approximation, dmtargets.large_q) appended above the DFT table's last q. levels: 'table' (SEMICORE_EB +
