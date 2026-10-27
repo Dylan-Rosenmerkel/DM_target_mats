@@ -22,32 +22,42 @@ GRID = {'mchi_MeV': {'logspace': {'start': 0.5, 'stop': 1000.0, 'num': 30, 'endp
 CFG = os.path.join(HERE, 'configs')
 
 
-def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projection_1kgyear.json'):
-    w = os.path.join(WORK, label); os.makedirs(w, exist_ok=True)
+def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projection_1kgyear.json', workdir=None, out_json=None,
+        grid=None, ccd=None, rootpy=None, variant=None):
+    """Card -> CCDarkSens rate grid (elf backend) -> C++ profile-likelihood scan -> sigma_UL(m_chi). workdir: scratch for rates and
+    ROOT output (default ~/work/ccd_trial/<label>); out_json: result file (default data/benchmarks/integration/cpp_scan_<label>.json);
+    grid: mass/sigma grid (default GRID); ccd/rootpy: CCDarkSens checkout and ROOT python (default CCD/ROOTPY); variant: ionization
+    variant of the card (default: the card's default)."""
+    CCD_ = os.path.expanduser(ccd or CCD); ROOTPY_ = os.path.expanduser(rootpy or ROOTPY)
+    w = workdir or os.path.join(WORK, label); os.makedirs(w, exist_ok=True)
     rates = os.path.join(w, 'rates')
     g = json.load(open(os.path.join(CFG, 'elf_generate_SrCd2Sb2_heavy.json')))
-    g.update(material_card=os.path.relpath(card, CFG), mediator=mediator, rates_dir=rates, grid=copy.deepcopy(GRID))
+    g.update(material_card=os.path.abspath(card), mediator=mediator, rates_dir=rates, grid=copy.deepcopy(grid or GRID))
     g['options'].update(skip_existing=True, overwrite=False, parallel=1)
-    g, _ = resolve(g, CFG, CCD)
+    if variant:
+        g['ionization_variant'] = variant
+    g, _ = resolve(g, CFG, CCD_)
     json.dump(g, open(os.path.join(w, 'generate.json'), 'w'), indent=1)
-    env = dict(os.environ, PYTHONPATH=os.path.join(CCD, 'python') + os.pathsep + os.path.join(ROOT, 'src'))
-    subprocess.run([sys.executable, 'utils/qedark_generate_grid.py', os.path.join(w, 'generate.json')], cwd=CCD, env=env, check=True,
+    env = dict(os.environ, PYTHONPATH=os.path.join(CCD_, 'python') + os.pathsep + os.path.join(ROOT, 'src'))
+    subprocess.run([sys.executable, 'utils/qedark_generate_grid.py', os.path.join(w, 'generate.json')], cwd=CCD_, env=env, check=True,
                    stdout=subprocess.DEVNULL)
     s = json.load(open(os.path.join(CFG, scan_template)))
-    s['material_card'] = os.path.relpath(card, CFG)
-    s['model'].update(rates_dir=rates, mediator=mediator, grid=copy.deepcopy(GRID), Emin_eV=0.0, Emax_eV=50.0)
+    s['material_card'] = os.path.abspath(card)
+    if variant:
+        s['ionization_variant'] = variant
+    s['model'].update(rates_dir=rates, mediator=mediator, grid=copy.deepcopy(grid or GRID), Emin_eV=0.0, Emax_eV=50.0)
     s['backgrounds'].setdefault('flat_background', {})['Emin_eV'] = 0.0
     s['run'].update(label=f'cpp_trial_{label}', outdir=os.path.join(w, 'out'))
-    s, log = resolve(s, CFG, CCD)
+    s, log = resolve(s, CFG, CCD_)
     for blk, key in (('response', 'efficiency_mc'), ('backgrounds', None)):        # CCDarkSens data paths -> absolute in the checkout
         d = s[blk][key] if key else s[blk]
         for k in ('efficiency_csv', 'background_efficiency_csv'):
             if k in d and not os.path.isabs(d[k]):
-                cand = os.path.join(CCD, 'data', os.path.basename(d[k]))
+                cand = os.path.join(CCD_, 'data', os.path.basename(d[k]))
                 if os.path.exists(cand):
                     d[k] = cand
     sp = os.path.join(w, 'scan.json'); json.dump(s, open(sp, 'w'), indent=1)
-    r = subprocess.run([os.path.join(CCD, 'build', 'ccdarksens_scan_generic'), sp], cwd=os.path.join(CCD, 'build'),
+    r = subprocess.run([os.path.join(CCD_, 'build', 'ccdarksens_scan_generic'), sp], cwd=os.path.join(CCD_, 'build'),
                        capture_output=True, text=True)
     open(os.path.join(w, 'scan.log'), 'w').write(r.stdout + r.stderr)
     if r.returncode:
@@ -59,12 +69,12 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
             " 'exposure_kg_year': e.GetVal() if e else None}))")
     out = None
     for rf in roots:
-        p = subprocess.run([ROOTPY, '-c', code, rf], capture_output=True, text=True)
+        p = subprocess.run([ROOTPY_, '-c', code, rf], capture_output=True, text=True)
         if p.returncode == 0 and p.stdout.strip():
             out = json.loads(p.stdout.strip().splitlines()[-1]); out['root_file'] = rf
             break
-    res = dict(label=label, card=os.path.relpath(card, ROOT), mediator=mediator, resolved=log, result=out)
-    json.dump(res, open(os.path.join(ROOT, 'data', 'benchmarks', 'integration', f'cpp_scan_{label}.json'), 'w'), indent=1)
+    res = dict(label=label, card=os.path.relpath(os.path.abspath(card), ROOT), variant=variant, mediator=mediator, resolved=log, result=out)
+    json.dump(res, open(out_json or os.path.join(ROOT, 'data', 'benchmarks', 'integration', f'cpp_scan_{label}.json'), 'w'), indent=1)
     return res
 
 

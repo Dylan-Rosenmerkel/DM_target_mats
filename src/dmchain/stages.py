@@ -3,7 +3,9 @@
 structure.json   {symbols, cell, scaled_positions, volume_A3, mass_eV, density_g_cm3, formula, n_atoms, source}
 response.npz     elf_repro format: omega, q_c, weights, qG_n, elf_n, elf0_n, eps_lf_n, eps_nolf_n, gap_dft, eshift, egap, eta, K, ecut, nq
 *.mrp.h5         dmtargets material response package (src/dmtargets/material_response.py)
-ccdarksens/      rate CSVs (CCDarkSens contract), P(n_e|E) table, scan-config skeleton
+*_lq.mrp.h5      the package with the large-q impulse-approximation tail (large_q stage); preferred downstream when present
+ccdarksens/      rate CSVs (CCDarkSens contract), P(n_e|E) tables, material card, scan-config skeleton
+limits.json      CCDarkSens C++ upper limits sigma_UL(m_chi) per analysis, mediator and ionization variant (+ limits.png)
 """
 from __future__ import annotations
 
@@ -16,14 +18,17 @@ import numpy as np
 
 from . import spec as S
 
-STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'ionization', 'ccdarksens']
+STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'large_q', 'ionization', 'ccdarksens', 'limits']
+_UP = ('structure', 'relax', 'validate', 'response')
 DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'validate': ('structure', 'relax', 'validate'),
-           'response': ('structure', 'relax', 'validate', 'response'),
-           'package': ('structure', 'relax', 'validate', 'response', 'package', 'material'),
-           'ionization': ('structure', 'relax', 'validate', 'response', 'material', 'ionization'),
-           'ccdarksens': ('structure', 'relax', 'validate', 'response', 'package', 'material', 'ionization', 'ccdarksens')}
+           'response': _UP,
+           'package': _UP + ('package', 'material'),
+           'large_q': _UP + ('package', 'material', 'large_q'),
+           'ionization': _UP + ('material', 'ionization'),
+           'ccdarksens': _UP + ('package', 'material', 'large_q', 'ionization', 'ccdarksens'),
+           'limits': _UP + ('package', 'material', 'large_q', 'ionization', 'ccdarksens', 'limits')}
 MPI_STAGES = {'relax', 'validate', 'response'}
-OPTIONAL = {'relax', 'validate', 'ionization'}                                   # skipped unless <stage>.enabled is true
+OPTIONAL = {'relax', 'validate', 'large_q', 'ionization', 'limits'}             # skipped unless <stage>.enabled is true
 
 
 # ------------------------------------------------------------------ structure
@@ -173,9 +178,21 @@ def run_validate(spec, ws):
 
 
 def resolve_gap_target(spec, ws):
-    """response.gap_target_eV: a number (eV), null (no scissor), or {'from_validation': '<functional>'} (a computed gap from
-    validation.json, for materials without a measured gap)."""
+    """response.gap_target_eV: a number (eV), null (no scissor), {'from_validation': '<functional>'} (a computed gap from
+    validation.json, for materials without a measured gap), or 'auto': validate.expt_gap_eV if given, else the best computed gap in
+    validation.json (hse06 > tb09 > r2scan; T6: HSE06 within a few % for sp semiconductors, TB09 unreliable for narrow gaps)."""
     t = spec['response']['gap_target_eV']
+    if t == 'auto':
+        if spec['validate'].get('expt_gap_eV'):
+            return float(spec['validate']['expt_gap_eV'])
+        f = os.path.join(ws, 'validation.json')
+        if not os.path.exists(f):
+            raise ValueError("gap_target_eV 'auto' without a measured gap needs the validate stage (validate.enabled: true)")
+        gaps = json.load(open(f))['gaps']
+        for xc in ('hse06', 'tb09', 'r2scan'):
+            if xc in gaps and gaps[xc]['indirect'] > 0:
+                return float(gaps[xc]['indirect'])
+        raise ValueError('gap_target_eV auto: no positive computed gap in validation.json')
     if isinstance(t, dict):
         val = json.load(open(os.path.join(ws, 'validation.json')))
         return float(val['gaps'][t['from_validation']]['indirect'])
@@ -206,13 +223,17 @@ def run_response(spec, ws):
     eshift = (float(target) - gap) if target is not None else None
     qibz = calc.get_ibz_k_points()
     mode = r.get('broadening', 'extrapolate')
-    if mode == 'tetrahedron' and eshift is not None:
-        raise ValueError('broadening: tetrahedron cannot be combined with a scissor (GPAW asserts); use extrapolate')
+    if mode == 'tetrahedron' and eshift is not None:            # GPAW refuses eshift with tetrahedra: shift the eigenvalues instead
+        from dftkit.gpaw_elf import scissor_eigenvalues
+        scissor_eigenvalues(calc, eshift)
+        eshift_resp = None
+    else:
+        eshift_resp = eshift
     runs = {'lorentzian': [('response.npz', r['eta'], 'point integration')],
             'extrapolate': [('response.npz', r['eta'], 'point integration'), ('response_eta2.npz', 2 * r['eta'], 'point integration')],
             'tetrahedron': [('response.npz', r['eta'], 'tetrahedron integration')]}[mode]
     for fname, eta, imode in runs:
-        blocks = elf_at_q(calc, qibz, ecut=r['ecut_resp'], eshift=eshift, eta=eta, nbands=r['nbands'], omegamax=r['omegamax'],
+        blocks = elf_at_q(calc, qibz, ecut=r['ecut_resp'], eshift=eshift_resp, eta=eta, nbands=r['nbands'], omegamax=r['omegamax'],
                           txt=os.path.join(ws, fname.replace('.npz', '.txt')), integrationmode=imode)
         if world.rank == 0:
             arrs = dict(gap_dft=gap, eshift=eshift if eshift is not None else 0.0, egap=float(target) if target is not None else gap,
@@ -268,6 +289,73 @@ def run_package(spec, ws):
     return {'mrp': name, **out}
 
 
+# ------------------------------------------------------------------ large-q tail (optional, default on)
+def binding_levels(spec, symbols, ws=None):
+    """Semicore binding energies (eV below the VBM) for the impulse-approximation tail and where each comes from.
+    levels 'table': dmtargets.large_q.SEMICORE_EB; 'auto': this material's own DFT (dmtargets.semicore); binding_eV overrides win."""
+    from dmtargets.large_q import SEMICORE_EB
+    lq = spec['large_q']
+    table, src = {}, {}
+    if lq.get('levels') == 'auto':
+        from dmtargets.semicore import levels_from_dft
+        auto = levels_from_dft(atoms_from_ws(ws), os.path.join(ws, 'semicore'))
+        for k, v in auto.items():
+            table[k] = v['level_eV']; src[k] = v['source']
+    for k, v in SEMICORE_EB.items():
+        if k.split()[0] in symbols and k not in table:
+            table[k] = v; src[k] = 'SEMICORE_EB (measured, other compound)'
+    for k, v in (lq.get('binding_eV') or {}).items():
+        table[k] = float(v); src[k] = 'spec large_q.binding_eV'
+    return table, src
+
+
+def run_large_q(spec, ws):
+    """Append the impulse-approximation tail (atomic X2C-ROHF Compton profiles, dmtargets.large_q) above the DFT table's last q up to
+    large_q.q_max_invA. Writes <name>_<tag>_lq.mrp.h5 and large_q.json: the shells inside the table's omega window with their binding
+    energies and sources; shells using the aligned atomic HF level (no measured/DFT value) are flagged, because Koopmans HF overbinds
+    semicore d shells by ~10 eV (T8). Rates with/without the tail at a few masses are recorded."""
+    sys.path.insert(0, os.path.join(S.REPO, 'src')); sys.path.insert(0, os.path.join(S.REPO, 'integrations', 'ccdarksens', 'python'))
+    from dmtargets.material_response import MaterialResponse
+    from dmtargets.large_q import extend_large_q, binding_energies, atomic_orbitals, orbital_label
+    lq = spec['large_q']
+    name = f"{spec['name']}_{spec['run']['tag']}"
+    m = MaterialResponse.load(os.path.join(ws, f'{name}.mrp.h5'))
+    symbols = list(m.structure.get('symbols'))
+    table, src = binding_levels(spec, set(symbols), ws)
+    out = extend_large_q(m, q_max_invA=lq['q_max_invA'], n_extra=lq['n_extra'], basis=lq['basis'], binding_eV=table)
+    out.save(os.path.join(ws, f'{name}_lq.mrp.h5'))
+    shells, flagged = {}, []
+    wmax = float(np.max(m.omega_eV))
+    for el in sorted(set(symbols)):
+        orb = atomic_orbitals(el, lq['basis'])
+        eb = binding_energies(el, m.E_gap_eV, table, lq['basis'])
+        for i in range(len(orb['occ'])):                       # degenerate atomic orbitals are summed into one shell entry
+            key = f"{el} {orbital_label(orb, i)}"
+            if eb[i] <= wmax:
+                srci = src.get(key, 'valence (aligned at the gap)' if eb[i] <= m.E_gap_eV + 1e-6 else 'aligned atomic HF (uncalibrated)')
+                sh = shells.setdefault(key, dict(shell=key, E_b_eV=round(float(eb[i]), 3), electrons=0.0, source=srci))
+                sh['electrons'] += float(orb['occ'][i]) * symbols.count(el)
+                if srci.startswith('aligned atomic HF') and eb[i] > m.E_gap_eV + 5.0 and key not in flagged:
+                    flagged.append(key)
+    shells = list(shells.values())
+    ratios = {}
+    try:
+        from ccdarkphys.elf.entry import compute_dRdE
+        halo = spec['ccdarksens']['halo']
+        for med in ('heavy', 'light'):
+            for M in (10, 100, 1000):
+                r = [float(np.trapezoid(a['dRdE_kg_year_eV'], a['E_eV'])) for a in
+                     (compute_dRdE(spec['name'], med, M * 1e6, 1.0, halo, elf_h5=os.path.join(ws, f), band_gap_eV=m.E_gap_eV)
+                      for f in (f'{name}.mrp.h5', f'{name}_lq.mrp.h5'))]
+                ratios[f'{med}|{M}MeV'] = r[1] / r[0] if r[0] > 0 else None
+    except Exception as e:                                       # rates are a diagnostic only
+        ratios = {'error': repr(e)}
+    rep = dict(q_join_invA=float(m.q_invA[np.where(np.abs(m.elf).max(axis=1) > 0)[0][-1]]), q_max_invA=lq['q_max_invA'],
+               levels=lq.get('levels'), shells_in_window=shells, uncalibrated_semicore=flagged, rate_ratio_with_over_without=ratios)
+    json.dump(rep, open(os.path.join(ws, 'large_q.json'), 'w'), indent=1)
+    return {'mrp_lq': f'{name}_lq.mrp.h5', 'report': 'large_q.json', 'uncalibrated_semicore': flagged}
+
+
 # ------------------------------------------------------------------ ionization yield (optional): P(n_e|E) from the material's DOS
 def run_ionization(spec, ws):
     """Impact-ionization cascade MC (dmtargets.ionization) on the DFT DOS of this material (ground state with xc_dos; conduction band
@@ -277,40 +365,69 @@ def run_ionization(spec, ws):
     sys.path.insert(0, os.path.join(S.REPO, 'src'))
     from gpaw import GPAW, PW, FermiDirac
     from dftkit.gpaw_gap import XC
-    from dmtargets.ionization import CascadeMC, calibrate_r, dos_from_gpaw, write_ccdarksens_table
+    from dmtargets.ionization import CascadeMC, CascadeRK, calibrate_r, dos_from_gpaw_ext, extend_dos, write_ccdarksens_table
     io = spec['ionization']
     egap = resolve_gap_target(spec, ws)
     if egap is None:
         egap = float(np.load(os.path.join(ws, 'response.npz'))['egap'])
 
     def dos_of(atoms, tag):
-        f = os.path.join(ws, f'dos_{tag}.npz')
+        """PBE DOS with enough bands to be complete to io['E_dos_eV'] above the CBM, conduction band continued with a free-electron
+        sqrt(E) tail above that (dmtargets.ionization.extend_dos); cached as dos_<tag>_x.npz (the older dos_<tag>.npz files stop where
+        their 16 empty bands stop: 9-25 eV)."""
+        f = os.path.join(ws, f'dos_{tag}_x.npz')
         if not os.path.exists(f):
             atoms.calc = GPAW(mode=PW(io['ecut']), xc=XC.get(io['xc_dos'], io['xc_dos']), kpts={'size': tuple(io['kpts']), 'gamma': True},
                               occupations=FermiDirac(0.01), txt=os.path.join(ws, f'dos_{tag}.txt'))
             atoms.get_potential_energy()
-            nb = int(round(atoms.calc.get_number_of_electrons())) // 2 + 16
-            calc = atoms.calc.fixed_density(nbands=nb, convergence={'bands': nb - 4}, txt=os.path.join(ws, f'dos_{tag}_bands.txt'))
-            Ev, gv, Ec, gc, g0 = dos_from_gpaw(calc, width=0.1)
-            np.savez(f, Ev=Ev, gv=gv, Ec=Ec, gc=gc, Eg_dft=g0)
-        return np.load(f)
+            nv = int(round(atoms.calc.get_number_of_electrons())) // 2
+            k = np.sqrt(io['E_dos_eV'] / 3.80998)
+            nb = int(nv + 2.0 * atoms.get_volume() * k ** 3 / (6 * np.pi ** 2)) + 8
+            calc = atoms.calc.fixed_density(nbands=nb, convergence={'bands': nb - 8}, txt=os.path.join(ws, f'dos_{tag}_bands.txt'))
+            d = dos_from_gpaw_ext(calc, width=0.1, emax=max(60.0, io['E_max_eV'] + 10))
+            np.savez(f, nbands=nb, volume_A3=atoms.get_volume(), **d)
+        d = dict(np.load(f))
+        Ec, gc = extend_dos(d['Ec'], d['gc'], float(d['e_complete_c']), emax=max(60.0, io['E_max_eV'] + 10))
+        Ev = Ec; gv = np.interp(Ev, d['Ev'], d['gv'], right=0.0)
+        return dict(Ev=Ev, gv=gv, Ec=Ec, gc=gc, V=float(d['volume_A3']), e_complete=float(d['e_complete_c']))
+
+    def make(r_or_A, eth):
+        if io.get('model', 'const') == 'rk':
+            return CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth, volume_A3=d['V'])
+        return CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth)
 
     cal = io['calibration']
     ratio = io['Eth_over_Eg'] if io['Eth_over_Eg'] is not None else cal['Eth_over_Eg']
     eth = ratio * egap
     r = io['r'] if io['r'] is not None else cal['r']
-    if io['target_eps_eV']:                                     # measured pair energy for this material: refit r at fixed threshold
-        d = dos_of(atoms_from_ws(ws), 'target')
-        r, _ = calibrate_r(lambda x: CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], x, Eth=eth), io['target_eps_eV'])
     d = dos_of(atoms_from_ws(ws), 'target')
-    mc = CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r, Eth=eth)
+    if io['target_eps_eV']:                                     # measured pair energy for this material: refit r at fixed threshold
+        r, _ = calibrate_r(lambda x: make(x, eth), io['target_eps_eV'], lo=0.01 if io.get('model', 'const') == 'const' else 1.0,
+                           hi=50.0 if io.get('model', 'const') == 'const' else 1e10)
+    mc = make(r, eth)
     E = np.round(np.arange(io['dE_eV'], io['E_max_eV'] + 1e-9, io['dE_eV']), 4)
     P = mc.table(E, nmax=io['nmax'], n_events=io['n_events'])
     write_ccdarksens_table(os.path.join(ws, 'ionization_table.csv'), E, P)
     eps, fano = mc.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])
-    json.dump(dict(method='cascade MC on DFT DOS', r=r, E_th_eV=eth, E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano, xc_dos=io['xc_dos']),
+    variants = {}
+    if io.get('uncertainty_variants') and not io['target_eps_eV'] and io['r'] is None and cal.get('loo'):
+        # leave-one-out parameter sets of the calibration: the tables with the smallest and largest pair energy bracket the yield
+        trial = []
+        for rr, qq in cal['loo']:
+            m2 = make(rr, qq * egap)
+            trial.append((m2.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])[0], rr, qq, m2))
+        trial.sort(key=lambda t: t[0])
+        for tag, (e2, rr, qq, m2) in (('low', trial[0]), ('high', trial[-1])):
+            if abs(e2 / eps - 1) < 0.02:
+                continue
+            f2 = f'ionization_table_{tag}.csv'
+            write_ccdarksens_table(os.path.join(ws, f2), E, m2.table(E, nmax=io['nmax'], n_events=io['n_events']))
+            variants[tag] = dict(table=f2, r=rr, Eth_over_Eg=qq, eps_eV=float(e2), fano=float(m2.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])[1]))
+    json.dump(dict(method=f"cascade MC on DFT DOS (model {io.get('model', 'const')})", r=r, E_th_eV=eth, dos_complete_eV=d['e_complete'], E_gap_eV=egap, hw_ph_eV=io['hw_ph_eV'], eps_eV=eps, fano=fano,
+                   xc_dos=io['xc_dos'], calibration=cal.get('source'), variants=variants),
               open(os.path.join(ws, 'ionization.json'), 'w'), indent=1)
-    return {'table': 'ionization_table.csv', 'summary': 'ionization.json', 'eps_eV': eps, 'fano': fano, 'r': r}
+    return {'table': 'ionization_table.csv', 'summary': 'ionization.json', 'eps_eV': eps, 'fano': fano, 'r': r,
+            'variants': {k: round(v['eps_eV'], 3) for k, v in variants.items()}}
 
 
 # ------------------------------------------------------------------ ccdarksens inputs
@@ -328,6 +445,8 @@ def run_ccdarksens(spec, ws):
     sys.path.insert(0, os.path.join(S.REPO, 'integrations', 'ccdarksens', 'python'))
     from ccdarkphys.elf.entry import compute_dRdE, load_mrp
     mrp = os.path.join(ws, f"{spec['name']}_{spec['run']['tag']}.mrp.h5")
+    if spec['large_q'].get('enabled') and os.path.exists(mrp.replace('.mrp.h5', '_lq.mrp.h5')):
+        mrp = mrp.replace('.mrp.h5', '_lq.mrp.h5')                 # package with the large-q tail (large_q stage)
     meta = load_mrp(mrp)
     out = os.path.join(ws, 'ccdarksens'); os.makedirs(out, exist_ok=True)
     files = []
@@ -344,14 +463,19 @@ def run_ccdarksens(spec, ws):
                     fh.write(f'{e:.8g},{v:.10g}\n')
             files.append(os.path.relpath(f, ws))
     variants = {}                                       # ionization tables available, with the pair energy each one encodes
+    import shutil
     if os.path.exists(os.path.join(ws, 'ionization_table.csv')) and spec['ionization'].get('enabled'):
-        import shutil
         ion = os.path.join(out, 'ionization_table_cascadeMC.csv'); shutil.copy2(os.path.join(ws, 'ionization_table.csv'), ion)
         ij = json.load(open(os.path.join(ws, 'ionization.json')))
         variants['cascade_mc'] = dict(table_csv=ion, pair_energy_eV=round(ij['eps_eV'], 4), fano=round(ij['fano'], 4),
-                                      source=f"cascade MC on the {ij.get('xc_dos', 'DFT')} DOS, r = {ij['r']}, E_th = {ij['E_th_eV']:.3f} eV")
-    if c.get('ccdarksens_dir'):
-        cd = os.path.expanduser(c['ccdarksens_dir'])
+                                      source=f"cascade MC on the {ij.get('xc_dos', 'DFT')} DOS, r = {ij['r']}, E_th = {ij['E_th_eV']:.3f} eV; {ij.get('calibration')}")
+        for tag, v in (ij.get('variants') or {}).items():          # yield uncertainty band (leave-one-out calibrations)
+            f = os.path.join(out, f'ionization_table_cascadeMC_{tag}.csv'); shutil.copy2(os.path.join(ws, v['table']), f)
+            variants[f'cascade_mc_{tag}'] = dict(table_csv=f, pair_energy_eV=round(v['eps_eV'], 4), fano=round(v['fano'], 4),
+                                                 source=f"cascade MC, leave-one-out calibration r = {v['r']}, E_th/E_g = {v['Eth_over_Eg']}")
+    cd = c.get('ccdarksens_dir') or spec['limits'].get('ccd_dir')
+    if cd and os.path.exists(os.path.join(os.path.expanduser(cd), 'utils', 'build_p100K_scaled.py')):
+        cd = os.path.expanduser(cd)
         ion = os.path.join(out, f"p100K_gap{meta['E_gap_eV']:.3f}_eh{meta['e_eh_eV']:.3f}.csv")
         subprocess.run([sys.executable, os.path.join(cd, 'utils', 'build_p100K_scaled.py'), '--band-gap-eV', f"{meta['E_gap_eV']}",
                         '--eh-pair-eV', f"{meta['e_eh_eV']}", '--out', ion], check=True, cwd=cd)
@@ -381,5 +505,76 @@ def run_ccdarksens(spec, ws):
             'config_fragment': 'ccdarksens/scan_config_fragment.json', 'material_card': f"ccdarksens/{spec['name']}.card.json"}
 
 
+# ------------------------------------------------------------------ limits (optional, default on): CCDarkSens C++ scans
+# analysis name -> CCDarkSens scan template (integrations/ccdarksens/configs; material keys come from the card)
+ANALYSES = {'pattern_lowdc': 'scan_SrCd2Sb2_heavy_projection_1kgyear.json',     # 1 kg-yr pattern projection, low dark current
+            'ne20_dc1e3': 'scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json'}             # n_e = 1-20, 1e-3 e-/pix/day
+
+
+def run_limits(spec, ws):
+    """90% CL upper limits on sigma_e from the CCDarkSens C++ profile-likelihood scan for each analysis x mediator (x ionization
+    variant), from the material card written by the ccdarksens stage. Needs the CCDarkSens build (limits.ccd_dir, with the elf
+    backend patch) and the ROOT python (limits.rootpy); without them the stage records why it was skipped. -> limits.json, limits.png"""
+    L = spec['limits']
+    ccd, rootpy = os.path.expanduser(L['ccd_dir']), os.path.expanduser(L['rootpy'])
+    if not (os.path.exists(os.path.join(ccd, 'build', 'ccdarksens_scan_generic')) and os.path.exists(rootpy)):
+        rep = dict(skipped=f'CCDarkSens build ({ccd}/build/ccdarksens_scan_generic) or ROOT python ({rootpy}) not found')
+        json.dump(rep, open(os.path.join(ws, 'limits.json'), 'w'), indent=1)
+        return rep
+    sys.path.insert(0, os.path.join(S.REPO, 'integrations', 'ccdarksens'))
+    from run_cpp_trial import run as cpp_run
+    card = os.path.join(ws, 'ccdarksens', f"{spec['name']}.card.json")
+    cj = json.load(open(card))
+    vs = L.get('variants')
+    variants = list(cj['ionization']['variants']) if vs == 'all' else (vs or [cj['ionization']['default']])
+    a, b, n = L['sigma_exp']
+    m = _axis(L['masses_MeV'])
+    grid = {'mchi_MeV': {'values': [round(x, 6) for x in m]},
+            'sigma_e_cm2': {'logspace': {'start_exp': a, 'stop_exp': b, 'num': int(n), 'endpoint': True}}, 'format': {'mchi': '.6f', 'sigma': '.1e'}}
+    res = {}
+    for an in L['analyses']:
+        for med in (L.get('mediators') or spec['ccdarksens']['mediators']):
+            for v in variants:
+                label = f"{an}|{med}|{v}"
+                w = os.path.join(ws, 'limits', f'{an}_{med}_{v}')
+                r = cpp_run(card, f"{spec['name']}_{an}_{med}_{v}", med, ANALYSES[an], workdir=w, out_json=os.path.join(w, 'result.json'),
+                            grid=grid, ccd=ccd, rootpy=rootpy, variant=v)
+                res[label] = r['result'] and {k: r['result'][k] for k in ('mchi_MeV', 'sigma_UL_cm2', 'exposure_kg_year')}
+    rep = dict(card=os.path.relpath(card, ws), variants=variants, analyses={k: ANALYSES[k] for k in L['analyses']}, limits=res)
+    json.dump(rep, open(os.path.join(ws, 'limits.json'), 'w'), indent=1)
+    try:
+        _plot_limits(spec, ws, rep)
+    except Exception as e:                                      # the figure is a convenience
+        print(f'[dmchain] limits plot failed: {e!r}')
+    return {'limits': 'limits.json', 'n_scans': len(res), 'plot': 'limits.png'}
+
+
+def _plot_limits(spec, ws, rep):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    L = spec['limits']
+    keys = sorted({tuple(k.split('|')[:2]) for k in rep['limits']})
+    fig, axes = plt.subplots(1, len(keys), figsize=(3.6 * len(keys), 3.4), squeeze=False)
+    for ax, (an, med) in zip(axes[0], keys):
+        for k, v in rep['limits'].items():
+            a, md, var = k.split('|')
+            if (a, md) != (an, med) or not v:
+                continue
+            main = var == rep['variants'][0]
+            ax.loglog(v['mchi_MeV'], v['sigma_UL_cm2'], color='#2a78d6', lw=1.8 if main else 0.9, ls='-' if main else '--',
+                      label=f"{spec['name']} ({var})")
+        ref = L.get('reference')
+        tag = {'pattern_lowdc': '_lq', 'ne20_dc1e3': '_lq_ne20'}.get(an)
+        f = os.path.join(S.REPO, 'data', 'benchmarks', 'integration', f'cpp_scan_{ref}_{med}{tag}.json') if ref else None
+        if f and os.path.exists(f):
+            rr = json.load(open(f))['result']
+            ax.loglog(rr['mchi_MeV'], rr['sigma_UL_cm2'], color='#6b6b6b', lw=1.2, label=f'{ref} (same response)')
+        ax.set_title(f'{an}, {med} mediator', fontsize=8); ax.set_xlabel(r'$m_\chi$ (MeV)')
+        ax.legend(fontsize=6, frameon=False)
+    axes[0][0].set_ylabel(r'$\bar\sigma_e$ 90% CL (cm$^2$)')
+    fig.tight_layout(); fig.savefig(os.path.join(ws, 'limits.png'), dpi=140)
+
+
 RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'response': run_response, 'package': run_package,
-       'ionization': run_ionization, 'ccdarksens': run_ccdarksens}
+       'large_q': run_large_q, 'ionization': run_ionization, 'ccdarksens': run_ccdarksens, 'limits': run_limits}

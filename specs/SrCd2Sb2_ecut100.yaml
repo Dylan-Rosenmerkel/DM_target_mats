@@ -25,4 +25,12 @@ run:
 ccdarksens:
   mediators: [heavy, light]
   masses_MeV: {logspace: [0.5, 1000.0, 30]}
-  ccdarksens_dir: /home/user/ccdarksens_wt
+  ccdarksens_dir: ~/work/ccd_build/src
+ionization:                # P(n_e|E) from the SrCd2Sb2 DFT DOS (cascade MC; default calibration = five-semiconductor fit)
+  xc_dos: pbe
+  kpts: [12, 12, 8]
+  hw_ph_eV: 0.022          # typical optical-phonon energy of Sr/Cd/Sb Zintl compounds
+large_q:                   # semicore levels from TB09 calibrated on CdTe (data/benchmarks/semicore_levels.json, T8)
+  binding_eV: {'Cd 4d': 11.0, 'Sb 4d': 32.2, 'Sr 4p': 19.8}
+limits:
+  variants: all            # default table and the leave-one-out yield band

@@ -35,10 +35,30 @@ DEFAULTS = {
     # the ccdarksens stage remaps CCDarkSens' Si p100K table with (E_gap, e_eh) instead
     # calibration: (r, E_th/E_g) fitted to CCDarkSens' Si p100K <n>(E) (eps 3.74 eV, Fano 0.10 vs 3.8 / ~0.12; T8): transferred unless
     # r / Eth_over_Eg are given here, or target_eps_eV (a measured pair energy) is set (then r is refitted at fixed Eth_over_Eg)
-    'ionization': {'enabled': False, 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03,
+    # calibration (default since 2026-10-28): joint fit to the measured pair energies of Si, Ge, GaAs, diamond and CdTe
+    # (src/analysis/yield_universality.py; leave-one-out rms 19%). The leave-one-out parameter sets give the uncertainty variants
+    # (ionization tables 'cascade_mc_low'/'cascade_mc_high' = smallest/largest pair energy). The older Si-only fit:
+    # {'material': 'Si', 'r': 3.15, 'Eth_over_Eg': 2.25, 'source': 'fit to CCDarkSens p100K <n>(E), 3.5-50 eV'}
+    # model: 'const' (constant ionization probability per phonon step, CascadeMC) or 'rk' (golden-rule rates from the DOS, CascadeRK);
+    # E_dos_eV: the DOS is computed with enough bands to be complete to this energy above the CBM, free-electron tail above
+    'ionization': {'enabled': True, 'model': 'const', 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03, 'E_dos_eV': 35.0,
                    'r': None, 'Eth_over_Eg': None, 'target_eps_eV': None,
-                   'calibration': {'material': 'Si', 'r': 3.15, 'Eth_over_Eg': 2.25, 'source': 'fit to CCDarkSens p100K <n>(E), 3.5-50 eV'},
+                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 19.588, 'Eth_over_Eg': 1.6,
+                                   'source': 'joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_universality.json)',
+                                   'loo': [[8.669, 1.8], [19.588, 1.6], [29.444, 1.0]]},
+                   'uncertainty_variants': True,
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
+    # large-q tail (impulse approximation, dmtargets.large_q) appended above the DFT table's last q. levels: 'table' (SEMICORE_EB +
+    # binding_eV overrides; other shells: aligned atomic HF) or 'auto' (semicore levels from this material's own TB09 DOS + per-shell
+    # offsets calibrated on compounds with measured levels, dmtargets.semicore). binding_eV: {'Cd 4d': 11.0, ...} eV below the VBM, wins.
+    'large_q': {'enabled': True, 'q_max_invA': 50.0, 'n_extra': 200, 'basis': 'ano-rcc', 'levels': 'table', 'binding_eV': {}},
+    # CCDarkSens C++ limits (integrations/ccdarksens/run_cpp_trial.run) from the material card of the ccdarksens stage; skipped with a
+    # note when the CCDarkSens build or the ROOT python is missing. analyses: names in stages.ANALYSES. variants: ionization variants
+    # to scan (default: the card's default only; 'all' = every variant, for the yield uncertainty band). reference: earlier result
+    # JSONs (data/benchmarks/integration/cpp_scan_<label>.json) drawn for comparison, by analysis/mediator.
+    'limits': {'enabled': True, 'analyses': ['pattern_lowdc', 'ne20_dc1e3'], 'mediators': None, 'variants': None,
+               'ccd_dir': '~/work/ccd_build/src', 'rootpy': '~/opt/mamba/root/envs/ccd/bin/python',
+               'masses_MeV': {'logspace': [0.5, 1000.0, 30]}, 'sigma_exp': [-46, -26, 81], 'reference': 'Si'},
     'package': {'k_edges_invA': {'start': 0.0, 'stop': 5.01, 'step': 0.05}, 'convention': 'elf'},
     'ccdarksens': {'mediators': ['heavy', 'light'], 'masses_MeV': {'logspace': [0.5, 1000.0, 40]}, 'sigma_ref_cm2': 1e-37,
                    'halo': {'v0_kms': 238.0, 'vE_kms': 253.7, 'vesc_kms': 544.0}, 'binsize_eV': 0.1,
@@ -53,10 +73,27 @@ def _merge(a, b):
     return out
 
 
+# profile 'new_material': for a material without earlier work (e.g. only a CIF). Relaxation (autorelax: PBEsol, r2SCAN, r2SCAN-D4,
+# rattle test, preferring r2SCAN-D4), multi-functional SOC gaps, the response scissored to the measured gap or else to the HSE06+SOC
+# gap. Anything the spec sets explicitly wins.
+PROFILES = {
+    'new_material': {
+        'relax': {'enabled': True, 'mode': 'auto',
+                  'auto': {'functionals': ['pbesol', 'r2scan', 'r2scan-d4'], 'prefer': ['r2scan-d4', 'r2scan', 'pbesol'], 'mode': 'both',
+                           'rattle': {'enabled': True}}},
+        'validate': {'enabled': True, 'functionals': ['pbe', 'r2scan', 'tb09', 'hse06']},
+        'response': {'gap_target_eV': 'auto'},
+    },
+}
+
+
 def load(path):
     with open(path) as f:
         raw = yaml.safe_load(f)
-    spec = _merge(DEFAULTS, raw)
+    base = DEFAULTS
+    if raw.get('profile'):
+        base = _merge(DEFAULTS, PROFILES[raw['profile']])
+    spec = _merge(base, raw)
     spec['name'] = raw['name']
     spec['_path'] = os.path.abspath(path)
     return spec

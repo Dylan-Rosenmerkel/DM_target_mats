@@ -7,6 +7,24 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-28: ONE-COMMAND CHAIN + QUEUE 5 running (user goal this week: one function, then improve DFT + yield limits)
+- dmchain now runs structure -> relax -> validate -> response -> package -> large_q -> ionization -> ccdarksens -> limits with one
+  `python -m dmchain run SPEC`. New stages: large_q (IA tail; levels table/auto + spec binding_eV), limits (CCDarkSens C++ via
+  integrations/ccdarksens/run_cpp_trial.run, per analysis x mediator x yield variant; skipped with a note without the ROOT build).
+  `profile: new_material` (autorelax pbesol/r2scan/r2scan-d4 + rattle, validate 4 functionals, gap_target 'auto'). Yield default
+  calibration = 5-material fit + LOO variants. Tests: src/tests/test_dmchain.py (24 pass in total).
+- Verified on specs/SrCd2Sb2_ecut100.yaml (9.7 min with cached response): large_q reproduces the _lqcal package exactly; C++ limits
+  equal the earlier ones within ~10% at 10-100 MeV; at 1 MeV 3.7x stronger, from the new yield calibration (lower threshold).
+- Found: earlier yield DOS stopped at 9 eV (SrCd2Sb2) / 20-25 eV (others) above the CBM -> uniform energy sharing above. Fix: more
+  bands + free-electron tail (ionization.dos_from_gpaw_ext/extend_dos; stage caches dos_target_x.npz). New CascadeRK (golden-rule
+  rates from the DOS) to compare with the constant-probability model.
+- New: dmtargets/semicore.py (own-TB09 semicore levels, large_q levels: auto), gpaw_elf.scissor_eigenvalues (tetrahedron + scissor),
+  src/analysis/{yield_dos_ext,yield_fit_v2,soc_jdos}.py.
+- QUEUE 5 (scripts/queue/run_queue5.sh, log ~/work/queue5.log, markers ~/work/q5): extended DOS (6 materials) -> yield refit
+  (data/benchmarks/yield_fit_v2.json) || SOC joint DOS (soc_jdos_SrCd2Sb2.json) -> GaAs new-material end-to-end (specs/GaAs_newmaterial.yaml).
+  After it: set the ionization default model/calibration from yield_fit_v2, rerun SrCd2Sb2 ionization+limits, Si tetrahedron check,
+  SrCd2Sb2 response k-convergence (8x8x6).
+
 ### 2026-10-27 (late): WRITE-UP DONE; next steps proposed (awaiting user choice)
 - LaTeX: new report T9 (latex/parts/T9_structures.tex: autorelax, lattice table, QHA, D4, MACE), T7 update (all-gaps + JHU overlay
   figures), T8 update (semicore levels, yield transferability, QCDark2 not feasible), logbook entries 10-25/26 and 10-27. main.pdf 183 pp.

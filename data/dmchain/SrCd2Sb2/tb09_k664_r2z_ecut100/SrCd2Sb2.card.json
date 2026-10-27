@@ -1,0 +1,45 @@
+{
+ "schema": "ccdarksens-material-card",
+ "version": 1,
+ "material": "SrCd2Sb2",
+ "formula": "SrCd2Sb2",
+ "density_g_cm3": {
+  "value": 6.1591,
+  "source": "DFT cell of the response package"
+ },
+ "band_gap_eV": {
+  "value": 0.63,
+  "source": "response package (scissor target)"
+ },
+ "response": {
+  "format": "dmtargets-material-response",
+  "elf_h5": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/SrCd2Sb2_tb09_k664_r2z_ecut100_lq.mrp.h5",
+  "source": "dmchain /home/user/DM_target_mats/specs/SrCd2Sb2_ecut100.yaml"
+ },
+ "ionization": {
+  "default": "cascade_mc",
+  "variants": {
+   "cascade_mc": {
+    "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/ccdarksens/ionization_table_cascadeMC.csv",
+    "pair_energy_eV": 1.9598,
+    "fano": 0.1623,
+    "source": "cascade MC on the pbe DOS, r = 19.588, E_th = 1.008 eV; joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_universality.json)"
+   },
+   "cascade_mc_low": {
+    "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/ccdarksens/ionization_table_cascadeMC_low.csv",
+    "pair_energy_eV": 1.7716,
+    "fano": 0.117,
+    "source": "cascade MC, leave-one-out calibration r = 8.669, E_th/E_g = 1.8"
+   },
+   "klein_scaled_si": {
+    "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z_ecut100/ccdarksens/p100K_gap0.630_eh2.552.csv",
+    "pair_energy_eV": 2.5521,
+    "source": "CCDarkSens Si p100K table remapped with build_p100K_scaled.py"
+   }
+  }
+ },
+ "sensor": {
+  "readout": "Si Skipper-CCD",
+  "charge_transport": "CCDarkSens Si diffusion/pattern model"
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "stage": "ionization",
+ "hash": "bcb9cb798b5c",
+ "outputs": {
+  "table": "ionization_table.csv",
+  "summary": "ionization.json",
+  "eps_eV": 1.9598236158745714,
+  "fano": 0.16226727094561488,
+  "r": 19.588,
+  "variants": {
+   "low": 1.772
+  }
+ }
+}

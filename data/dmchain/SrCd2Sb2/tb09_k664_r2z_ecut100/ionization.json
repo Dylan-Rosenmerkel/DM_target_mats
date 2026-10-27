@@ -1,0 +1,20 @@
+{
+ "method": "cascade MC on DFT DOS",
+ "r": 19.588,
+ "E_th_eV": 1.008,
+ "E_gap_eV": 0.63,
+ "hw_ph_eV": 0.022,
+ "eps_eV": 1.9598236158745714,
+ "fano": 0.16226727094561488,
+ "xc_dos": "pbe",
+ "calibration": "joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_universality.json)",
+ "variants": {
+  "low": {
+   "table": "ionization_table_low.csv",
+   "r": 8.669,
+   "Eth_over_Eg": 1.8,
+   "eps_eV": 1.771604719554973,
+   "fano": 0.11702921278122869
+  }
+ }
+}

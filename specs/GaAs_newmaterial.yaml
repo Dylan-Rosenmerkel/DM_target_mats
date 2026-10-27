@@ -1,0 +1,16 @@
+# End-to-end test of the new-material path on a known material: GaAs treated as unknown. Start 1.7% off the measured lattice
+# (5.653 A), no measured gap given (scissor to the best computed gap, HSE06), semicore levels from its own DFT (Ga/As 3d), yield from
+# the calibrated cascade. Compare at the end: lattice (5.653 A), gap (1.519 eV at low T), pair energy (4.2 eV), Ga 3d 18.8 / As 3d 40.7 eV.
+name: GaAs
+profile: new_material
+structure:
+  bulk: {name: GaAs, crystalstructure: zincblende, a: 5.75}
+relax:
+  reference_cellpar: [5.653, 5.653, 5.653, 60, 60, 60]
+validate: {kpts: [8, 8, 8], hse_kpts: [4, 4, 4]}
+response: {kpts: [8, 8, 8], ecut: 500, nbands: 60, ecut_resp: 100, eta: 0.1, omegamax: 60.0}
+large_q: {levels: auto}
+ionization: {kpts: [16, 16, 16], hw_ph_eV: 0.035}
+run: {tag: newmat, cores: 4, setup_path: ~/opt/gpaw-setups-lda-sc}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}}
+limits: {reference: Si}

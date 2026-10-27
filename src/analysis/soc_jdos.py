@@ -1,0 +1,61 @@
+"""How much does spin-orbit coupling change the SrCd2Sb2 response beyond the gap? (plan item D-SOC)
+
+GPAW's RPA response has no SOC; the chain scissors the scalar-relativistic TB09 bands to the measured gap (0.63 eV) and so keeps
+SOC's main effect (the gap). SOC also reshapes the bands near the gap (Sb 5p: split-off band, lifted degeneracies), which changes
+the density of near-threshold transitions. Estimate: joint density of states (constant matrix elements, q -> 0 limit)
+    J(w) = sum_k w_k sum_{v,c} delta(w - (e_c - e_v))
+of the TB09 bands with and without SOC (GPAW non-self-consistent SOC), each scissored to the same gap. Scalar bands are spin
+degenerate (factor 2), SOC bands are spinors (factor 1). The ratio J_soc / J_scalar near threshold is the expected change of
+Im eps (and of the low-energy loss) that the scissor misses; the cumulative N(w) = int J gives the change of the f-sum weight.
+Usage: mpiexec -n 4 gpaw python soc_jdos.py   ->  data/benchmarks/soc_jdos_SrCd2Sb2.json
+"""
+import json, os, sys
+import numpy as np
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dft', 'SrCd2Sb2')]
+GAP = 0.63
+W = os.path.expanduser('~/work/soc_jdos'); os.makedirs(W, exist_ok=True)
+
+
+def jdos(e_kn, wk, nv, deg, w, width=0.05):
+    J = np.zeros_like(w)
+    for e, wt in zip(e_kn, wk):
+        de = (e[nv:][None, :] - e[:nv][:, None]).ravel()
+        de = de[de < w[-1] + 5 * width]
+        J += wt * np.exp(-0.5 * ((w[:, None] - de[None, :]) / width) ** 2).sum(axis=1)
+    return deg * J / (np.sqrt(2 * np.pi) * width)
+
+
+if __name__ == '__main__':
+    from gpaw import GPAW, PW, FermiDirac
+    from gpaw.mixer import Mixer
+    from gpaw.mpi import world
+    from gpaw.spinorbit import soc_eigenstates
+    from structure import relaxed
+    at = relaxed('r2scan')
+    at.calc = GPAW(mode=PW(500), xc='TB09', kpts={'size': (12, 12, 8), 'gamma': True}, occupations=FermiDirac(0.01), nbands=60,
+                   mixer=Mixer(0.05, 5, 50), maxiter=400, convergence={'bands': 50}, txt=os.path.join(W, 'tb09.txt'))
+    at.get_potential_energy()
+    calc = at.calc
+    nel = int(round(calc.get_number_of_electrons())); nv = nel // 2
+    wk = calc.get_k_point_weights()
+    sc = np.array([calc.get_eigenvalues(kpt=k) for k in range(len(wk))])[:, :50]
+    soc = soc_eigenstates(calc, n2=50)
+    es = soc.eigenvalues()[:, :100]
+    if world.rank == 0:
+        w = np.linspace(0, 6.0, 1201)
+        out = {}
+        for name, e, n_occ, deg in (('scalar', sc, nv, 2.0), ('soc', es, nel, 1.0)):
+            g = e[:, n_occ:].min() - e[:, :n_occ].max()
+            e = e.copy(); e[:, n_occ:] += GAP - g                      # scissor to the measured gap
+            out[name] = dict(gap_dft_eV=float(g), J=jdos(e, wk, n_occ, deg, w).tolist())
+        Js, Jo = np.array(out['scalar']['J']), np.array(out['soc']['J'])
+        Ns, No = np.cumsum(Js) * (w[1] - w[0]), np.cumsum(Jo) * (w[1] - w[0])
+        rows = {}
+        for dw in (0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 4.0):
+            i = np.searchsorted(w, GAP + dw)
+            rows[f'{dw:g}eV_above_gap'] = dict(J_ratio=float(Jo[i] / Js[i]) if Js[i] > 0 else None,
+                                                N_ratio=float(No[i] / Ns[i]) if Ns[i] > 0 else None)
+        out.update(omega_eV=w.tolist(), gap_target_eV=GAP, ratios=rows, k=[12, 12, 8], bands=50)
+        json.dump(out, open(os.path.join(ROOT, 'data', 'benchmarks', 'soc_jdos_SrCd2Sb2.json'), 'w'))
+        print(json.dumps(dict(gaps={k: out[k]['gap_dft_eV'] for k in ('scalar', 'soc')}, ratios=rows), indent=1), flush=True)
