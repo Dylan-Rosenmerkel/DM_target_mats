@@ -2,7 +2,7 @@ save_path = /root/work/qcdark2_srcd2sb2
 name = SrCd2Sb2_def2svp_ecp_k222_probe
 
 include_lfe = False
-orthogonalize_dft = True
+orthogonalize_dft = False
 q_max = 1
 
 mpi = False
