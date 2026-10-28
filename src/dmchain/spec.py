@@ -48,6 +48,9 @@ DEFAULTS = {
                                    'loo': [[46416.0, 1.8], [100000.0, 1.8], [100000.0, 2.2]]},
                    'uncertainty_variants': True, 'alt_models': ['const'],   # alt: extra tables from the other cascade model
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
+    # SOC correction of the (scalar-relativistic) response: f(omega) = SOC/scalar joint-DOS ratio, both scissored to the response gap
+    # (dftkit.soc_jdos; constant matrix elements). Off by default: an estimate, best run as a variant tag. kpts: default ionization.kpts
+    'soc': {'enabled': False, 'xc': 'TB09', 'kpts': None, 'nbands_extra': 40},
     # large-q tail (impulse approximation, dmtargets.large_q) appended above the DFT table's last q. levels: 'table' (SEMICORE_EB +
     # binding_eV overrides; other shells: aligned atomic HF) or 'auto' (semicore levels from this material's own TB09 DOS + per-shell
     # offsets calibrated on compounds with measured levels, dmtargets.semicore). binding_eV: {'Cd 4d': 11.0, ...} eV below the VBM, wins.
@@ -101,7 +104,7 @@ def load(path):
 
 def section_hash(spec, *sections):
     """Hash of the spec sections a stage depends on (plus the stage chain upstream); used to invalidate cached stages."""
-    optional_off = {s for s in ('relax', 'validate', 'ionization') if not (spec.get(s) or {}).get('enabled')}
+    optional_off = {s for s in ('relax', 'validate', 'soc', 'ionization') if not (spec.get(s) or {}).get('enabled')}
     payload = json.dumps({s: spec.get(s) for s in sections if s not in optional_off}, sort_keys=True, default=str)
     return hashlib.sha1(payload.encode()).hexdigest()[:12]
 
