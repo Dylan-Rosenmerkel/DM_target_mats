@@ -1,0 +1,52 @@
+{
+ "q_join_invA": 4.975,
+ "q_max_invA": 50.0,
+ "levels": "auto",
+ "shells_in_window": [
+  {
+   "shell": "As 3d",
+   "E_b_eV": 41.246,
+   "electrons": 10.0,
+   "source": "own TB09 l-projected DOS peak + 4.1 eV (3d calibration, +-0.5 eV)"
+  },
+  {
+   "shell": "As 4s",
+   "E_b_eV": 13.316,
+   "electrons": 2.0,
+   "source": "own TB09 l-projected DOS peak + 2.0 eV (4s calibration, +-1.5 eV)"
+  },
+  {
+   "shell": "As 4p",
+   "E_b_eV": 1.236,
+   "electrons": 3.0,
+   "source": "valence (aligned at the gap)"
+  },
+  {
+   "shell": "Ga 3d",
+   "E_b_eV": 20.396,
+   "electrons": 10.0,
+   "source": "own TB09 l-projected DOS peak + 4.1 eV (3d calibration, +-0.5 eV)"
+  },
+  {
+   "shell": "Ga 4s",
+   "E_b_eV": 9.316,
+   "electrons": 2.0,
+   "source": "own TB09 l-projected DOS peak + 2.0 eV (4s calibration, +-1.5 eV)"
+  },
+  {
+   "shell": "Ga 4p",
+   "E_b_eV": 1.236,
+   "electrons": 1.0,
+   "source": "valence (aligned at the gap)"
+  }
+ ],
+ "uncalibrated_semicore": [],
+ "rate_ratio_with_over_without": {
+  "heavy|10MeV": 1.491377308831753,
+  "heavy|100MeV": 14.158869259626892,
+  "heavy|1000MeV": 18.141848861724988,
+  "light|10MeV": 1.0161932635065958,
+  "light|100MeV": 1.0508419957711213,
+  "light|1000MeV": 1.0578798587211549
+ }
+}

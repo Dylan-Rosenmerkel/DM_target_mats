@@ -23,6 +23,12 @@ GENERIC = (2.0, 1.5)
 SC_SETUPS = os.path.expanduser('~/opt/gpaw-setups-lda-sc')
 
 
+def max_n(symbol, basis='ano-rcc'):
+    """Principal quantum number of the atom's outermost occupied shell."""
+    from dmtargets.large_q import atomic_orbitals
+    return int(np.max(atomic_orbitals(symbol, basis)['n']))
+
+
 def semicore_shells(symbol, basis='ano-rcc', window=(5.0, 60.0)):
     """(label, l) of the atomic shells window[0]-window[1] eV below the atom's outermost occupied level."""
     from dmtargets.large_q import atomic_orbitals, orbital_label, HA_EV
@@ -72,7 +78,9 @@ def levels_from_dft(atoms, workdir, kspacing=0.25, width=0.15):
                 continue
             peak = float(vbm - En[int(np.argmax(pd))])
             off, unc = OFFSETS.get(lab[-2:], GENERIC)
+            if l == 0 and int(lab[:-1]) == max_n(el):            # valence s band (e.g. Ga/As 4s): TB09 widths are fine, no offset
+                off, unc = 0.0, 1.0
             out[f'{el} {lab}'] = dict(level_eV=round(peak + off, 2), tb09_peak_eV=round(peak, 2), offset_eV=off, uncertainty_eV=unc,
-                                      source=f'own TB09 l-projected DOS peak + {off} eV ({lab[-2:]} calibration, +-{unc} eV)')
+                                      source=(f'own TB09 l-projected DOS peak (valence s, no offset, +-{unc} eV)' if off == 0.0 else f'own TB09 l-projected DOS peak + {off} eV ({lab[-2:]} calibration, +-{unc} eV)'))
     json.dump(dict(out, _kpts=list(kpts)), open(f, 'w'), indent=1)
     return out

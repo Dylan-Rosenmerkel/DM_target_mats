@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "03ebb7231e75",
+ "outputs": {
+  "mrp": "GaAs_newmat.mrp.h5",
+  "mrp_eta": "GaAs_newmat_eta0.1.mrp.h5"
+ }
+}
