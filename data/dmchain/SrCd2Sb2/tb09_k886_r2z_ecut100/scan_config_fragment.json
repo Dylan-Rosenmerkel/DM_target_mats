@@ -15,7 +15,7 @@
   "charge_ionization": {
    "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/ccdarksens/ionization_table_cascadeMC.csv",
    "band_gap_eV": 0.63,
-   "eh_pair_eV": 2.5242,
+   "eh_pair_eV": 2.6893,
    "scenario": "cascade_mc"
   }
  },

@@ -48,11 +48,11 @@ specs/X.yaml}, from a CIF to C++ limits (item 5). Codes: GPAW 26.7, Quantum ESPR
   conduction band lies 0.10--0.20~eV higher (structure or code; needs their CIF).
 \item Response at 100~eV with semicore Cd 4d / Sb 4d / Sr 4p (levels calibrated with our own DFT), TB09 scissored to 630~meV,
   now on a converged $8\times8\times6$ $k$ grid. SOC beyond the gap shift halves the near-gap absorption (optional correction).
-\item Charge yield (item 5): \textbf{first-principles cascade, $\varepsilon=2.52$~eV per electron (band 2.47--2.65), Fano 0.12}
-  (the 27 Oct 1.96~eV came from a DOS that stopped 9~eV above the band edge).
-\item \textbf{CCDarkSens C++ limits (Table~5):} \SCS\ is \textbf{7--25$\times$ better than Si at 1~MeV} and 3--9$\times$ at 2~MeV; at
-  10--100~MeV it is 2--4$\times$ better with $n_e=1$--20 and $\approx$2$\times$ worse with the low-dark-current pattern analysis. The yield
-  uncertainty moves the 1--2~MeV limits by $\le$40\% (the two empirical models span 0.7--180$\times$; Fig.~\ref{fig:yieldband}).
+\item Charge yield (item 5): \textbf{first-principles cascade, $\varepsilon=2.69$~eV per electron (band 2.63--2.82), Fano 0.12}
+  (SOC included; the 27 Oct 1.96~eV came from a DOS that stopped 9~eV above the band edge).
+\item \textbf{CCDarkSens C++ limits (Table~5), SOC included:} \SCS\ is \textbf{7--18$\times$ better than Si at 1~MeV} and 2.4--5$\times$
+  at 2~MeV (yield band: 4--18$\times$ and 2--6$\times$); at 10--100~MeV it is 3.3$\times$ (heavy) / 1.5$\times$ (light) better with $n_e=1$--20
+  and $\approx$2$\times$ worse with the low-dark-current pattern analysis (Fig.~\ref{fig:yieldband}).
 \end{itemize}
 \textbf{3. Crystal structures} (pages 3, 13). An automated, restartable relaxation (\texttt{autorelax}) with PBE, PBEsol,
 \rtwo\ and \rtwo-D4 plus a machine-learned quasi-harmonic 300~K correction. Si and GaAs: 0.2--0.4\%. Zintls: no functional gets $a$
@@ -74,9 +74,10 @@ and $c$ both within 0.3\%; errors of 0.5--1\% remain, worth $\approx30$~meV in t
 
 \vspace{4pt}
 \noindent\colorbox{boxblue}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small
-\textbf{Status (28 Oct 2026, 14:40).} The full chain runs as one command, and the charge yield is now computed from first principles
-(round 4), which removes the 100$\times$ yield-model ambiguity at 1--2~MeV. \emph{Largest open uncertainties:} SOC in the response
-(1~MeV $\times$1.5--1.9 weaker), the JHU crystal structures (lattice $\pm0.5$--1\%), the \SCS\ SOC-gap shortfall, the \SSA\ band ordering;
+\textbf{Status (28 Oct 2026, 21:30).} The full chain runs as one command, and the charge yield is now computed from first principles
+(round 4), which removes the 100$\times$ yield-model ambiguity at 1--2~MeV; SOC is in the main result. \emph{Largest open uncertainties:}
+the SOC estimate itself (joint-DOS ratio, constant matrix elements), the JHU crystal structures (lattice $\pm0.5$--1\%), the \SCS\ SOC-gap
+shortfall, the \SSA\ band ordering;
 a measured low-energy yield in \SCS\ would still be the decisive check.
 \emph{Asks for JHU:} single/multi-electron fraction at a few eV in \SCS; XRD/CIF of the crystals; the code and structure behind their
 \rtwo\ plots.}}
@@ -158,21 +159,22 @@ GaAs $a$ & +1.64 (+1.81) & +0.13 (+0.30) & +0.13 (+0.30) & -- & +0.79\\
 
 \begin{table}[H]\centering\small
 \caption{CCDarkSens C++ limits for \SCS\ (90\% CL upper limits on $\bar\sigma_e$ in cm$^2$; in brackets Si/\SCS, $>1$ = \SCS\ better),
-1~kg\,yr, Asimov, profile likelihood; $8\times8\times6$ production response with the large-$q$ tail. Yield: first-principles cascade
-(default, round 4, $\varepsilon=2.52$~eV; its leave-one-out variant with $\varepsilon=2.65$~eV changes the limits by $\le$40\%), and the two
-round-3 empirical models for comparison. SOC correction not applied (it weakens 0.7--1~MeV by 1.5--1.9$\times$).}
+1~kg\,yr, Asimov, profile likelihood; $8\times8\times6$ production response with the large-$q$ tail and \textbf{the SOC correction}
+(main result since 28 Oct evening). Yield: first-principles cascade (default, $\varepsilon=2.69$~eV with SOC; its leave-one-out band
+2.63--2.82~eV moves the limits by $\le$1.8$\times$) and the two round-3 empirical models for comparison. 0.7~MeV is omitted: there the
+limits sit at the kinematic edge and scatter by up to 10$\times$ with the Monte Carlo noise of the yield tables.}
 \resizebox{\linewidth}{!}{\begin{tabular}{llcccc}\toprule
 analysis & mediator, yield model & 1~MeV & 2~MeV & 10~MeV & 100~MeV\\\midrule
-pattern, low dark current & heavy, first principles (default) & $8.9\times10^{-37}$ (25) & $2.0\times10^{-40}$ (3.1) & $7.2\times10^{-42}$ (0.45) & $2.4\times10^{-41}$ (0.45)\\
+pattern, low dark current & heavy, first principles (default) & $1.2\times10^{-36}$ (18) & $2.6\times10^{-40}$ (2.4) & $7.1\times10^{-42}$ (0.46) & $2.1\times10^{-41}$ (0.51)\\
  & heavy, golden rule, round 3 & $2.3\times10^{-35}$ (0.98) & $6.6\times10^{-40}$ (0.95) & $6.9\times10^{-42}$ (0.48) & $1.5\times10^{-41}$ (0.71)\\
  & heavy, constant, round 3 & $1.3\times10^{-37}$ (1.8e+02) & $9.3\times10^{-41}$ (6.7) & $7.2\times10^{-42}$ (0.46) & $3.2\times10^{-41}$ (0.34)\\
- & light, first principles (default) & $9.6\times10^{-38}$ (24) & $2.7\times10^{-40}$ (4) & $4.3\times10^{-41}$ (0.74) & $2.7\times10^{-40}$ (0.57)\\
+ & light, first principles (default) & $1.3\times10^{-37}$ (18) & $3.4\times10^{-40}$ (3.2) & $4.7\times10^{-41}$ (0.67) & $2.8\times10^{-40}$ (0.53)\\
  & light, golden rule, round 3 & $1.5\times10^{-36}$ (1.6) & $1.0\times10^{-39}$ (1.1) & $6.5\times10^{-41}$ (0.49) & $3.5\times10^{-40}$ (0.43)\\
  & light, constant, round 3 & $1.4\times10^{-38}$ (1.7e+02) & $1.1\times10^{-40}$ (10) & $3.3\times10^{-41}$ (0.96) & $2.2\times10^{-40}$ (0.7)\\\midrule
-$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, first principles (default) & $7.1\times10^{-34}$ (8.6) & $5.2\times10^{-38}$ (8.5) & $9.0\times10^{-42}$ (3.7) & $4.4\times10^{-42}$ (3.5)\\
+$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, first principles (default) & $9.1\times10^{-34}$ (6.7) & $9.3\times10^{-38}$ (4.7) & $1.0\times10^{-41}$ (3.3) & $4.7\times10^{-42}$ (3.3)\\
  & heavy, golden rule, round 3 & $7.9\times10^{-33}$ (0.77) & $4.5\times10^{-37}$ (0.98) & $1.5\times10^{-41}$ (2.2) & $5.6\times10^{-42}$ (2.8)\\
  & heavy, constant, round 3 & $8.2\times10^{-35}$ (74) & $8.4\times10^{-39}$ (53) & $7.0\times10^{-42}$ (4.8) & $4.1\times10^{-42}$ (3.8)\\
- & light, first principles (default) & $7.9\times10^{-35}$ (12) & $8.6\times10^{-38}$ (9.2) & $6.3\times10^{-40}$ (1.9) & $1.4\times10^{-39}$ (1.9)\\
+ & light, first principles (default) & $1.1\times10^{-34}$ (8.7) & $1.5\times10^{-37}$ (5.2) & $8.1\times10^{-40}$ (1.5) & $1.7\times10^{-39}$ (1.6)\\
  & light, golden rule, round 3 & $1.3\times10^{-33}$ (0.72) & $7.2\times10^{-37}$ (1.1) & $1.8\times10^{-39}$ (0.67) & $2.7\times10^{-39}$ (0.98)\\
  & light, constant, round 3 & $9.1\times10^{-36}$ (1e+02) & $1.2\times10^{-38}$ (64) & $3.3\times10^{-40}$ (3.7) & $9.7\times10^{-40}$ (2.8)\\\bottomrule
 \end{tabular}}
@@ -199,14 +201,15 @@ Fano, 5 calibration materials (meas.\ $\approx$0.08--0.12) & 0.10--0.19 & 0.08--
 \SCS\ Fano factor & 0.155 & 0.097 & 0.156 & 0.090 & 0.124\\
 Si pair energy (3.75~eV) & 4.13 & 3.31 & 4.69 & 3.72 & 4.00\\
 \SCS\ pair energy & 1.95~eV & 2.91~eV & 2.23~eV & 3.23~eV & 2.52~eV\\
-\SCS\ $P(n_e\ge2\,|\,3$~eV$)$ & 68\% & 1\% & 45\% & 0.3\% & 8\% (5--10\%)\\\bottomrule
+\SCS\ $P(n_e\ge2\,|\,3$~eV$)$ & 68\% & 1\% & 45\% & 0.3\% & 8\% (5--10\%); 5.7\% with SOC\\
+Fr\"ohlich polar phonons (round 5) & \multicolumn{5}{l}{optional: rms 4.7$\to$4.3\%, LOO 6.4$\to$6.3\%; \SCS\ $\varepsilon$ 2.67--2.72~eV for $\varepsilon_0/\varepsilon_\infty=1$--1.5}\\\bottomrule
 \end{tabular}}
 \end{table}
 \begin{table}[H]\centering\small
 \caption{Limits of the DFT inputs, \SCS\ (effect on the C++ limits; $>1$ = weaker).}
 \begin{tabular}{llcc}\toprule
 check & result & 0.7--1~MeV & $\ge5$~MeV\\\midrule
-SOC beyond the gap shift & near-gap joint DOS $\times$0.5--0.6 & 1.5--1.9 & $\le$1.1\\
+SOC beyond the gap shift (now in the main result) & near-gap joint DOS $\times$0.5--0.6 & 1.3--1.9 & $\le$1.3\\
 $k$ grid $6\times6\times4\to8\times8\times6$ & first eV above the gap $-31$ to $-44\%$ & 1.0--1.7 & 1.00\\
 $k$ grid $8\times8\times6\to10\times10\times8$ & total rates within 2\% ($\ge$1~MeV) & $\le$1.13 & 1.00\\
 broadening (Si, tetrahedron vs $\eta\to0$) & within 0--30\% from 2~eV above the gap & -- & --\\\bottomrule
@@ -397,7 +400,7 @@ the quasi-harmonic expansion to 300~K. Gray: $\pm0.3\%$.}
 \includegraphics[width=\linewidth]{yield_band}
 \caption{Charge yield near threshold. (a) Probability of a second electron versus deposited energy: first-principles cascade
 (green, default; electron--electron rates from the loss function) and the two empirical models, Si dotted, \SCS\ solid, with Si's measured
-p100K table. (b) \SCS\ limits ($n_e=1$--20, heavy mediator, 1~kg\,yr, $8\times8\times6$ production) with the three yield models,
+p100K table. (b) \SCS\ limits ($n_e=1$--20, heavy mediator, 1~kg\,yr, $8\times8\times6$ production) with the three yield models (SOC included),
 against Si through the same chain.}\label{fig:yieldband}
 \end{figure}
 \end{document}

@@ -443,8 +443,17 @@ def run_ionization(spec, ws):
             pk = pk if os.path.exists(pk) else os.path.join(ws, f'{name}.mrp.h5')
             rho = json.load(open(os.path.join(ws, 'structure_relaxed.json' if os.path.exists(os.path.join(ws, 'structure_relaxed.json'))
                                               else 'structure.json')))['density_g_cm3']
+            fr = io.get('frohlich')                                # optional polar-optical phonons: {eps_inf: x|'auto', eps0, hw_LO_eV}
+            if fr:
+                fr = dict(fr)
+                if fr.get('eps_inf') == 'auto':                       # q -> 0, w = 0 dielectric constant of our RPA response
+                    rz = np.load(os.path.join(ws, 'response.npz'))
+                    i0 = int(np.argmin(np.linalg.norm(rz['q_c'], axis=1)))
+                    fr['eps_inf'] = float(rz[f'eps_lf_{i0}'][0, 0].real)
+                if fr.get('eps0') is None or fr['eps0'] <= fr['eps_inf']:
+                    fr = None
             return CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, d['V'], rho,
-                              Eth=eth)
+                              Eth=eth, frohlich=fr)
         if io.get('model', 'const') == 'rk':
             return CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth, volume_A3=d['V'])
         return CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth)
