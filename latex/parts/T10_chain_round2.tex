@@ -154,26 +154,35 @@ extrapolation agree within 0--30\% from 2~eV above the gap. Below that both are 
 of the peak. The full tetrahedron response is impractical in GPAW (more than 2~h per low-symmetry $q$).
 
 \subsection{Current SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2} result}\label{sec:T10-result}
-Si limit / SrCd$_2$Sb$_2$ limit (above 1: SrCd$_2$Sb$_2$ better), 8$\times$8$\times$6 production, first-principles yield (default) and
-the round-3 empirical models, without the SOC factor:
+Si limit / SrCd$_2$Sb$_2$ limit (above 1: SrCd$_2$Sb$_2$ better), 8$\times$8$\times$6 production \textbf{with the SOC correction}
+(main result), first-principles yield (default, $\varepsilon=2.69$~eV) and the round-3 empirical models:
 \begin{table}[H]\centering\small
 \resizebox{\linewidth}{!}{\begin{tabular}{llcccc}\toprule
 analysis & mediator, yield model & 1~MeV & 2~MeV & 10~MeV & 100~MeV\\\midrule
-pattern, low dark current & heavy, first principles (default) & 25 & 3.1 & 0.45 & 0.45\\
+pattern, low dark current & heavy, first principles (default) & 18 & 2.4 & 0.46 & 0.51\\
  & heavy, golden rule, round 3 & 0.98 & 0.95 & 0.48 & 0.71\\
  & heavy, constant, round 3 & 1.800 & 6.7 & 0.46 & 0.34\\
- & light, first principles (default) & 24 & 4 & 0.74 & 0.57\\
+ & light, first principles (default) & 18 & 3.2 & 0.67 & 0.53\\
  & light, golden rule, round 3 & 1.6 & 1.1 & 0.49 & 0.43\\
  & light, constant, round 3 & 1.700 & 10 & 0.96 & 0.7\\\midrule
-$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, first principles (default) & 8.6 & 8.5 & 3.7 & 3.5\\
+$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, first principles (default) & 6.7 & 4.7 & 3.3 & 3.3\\
  & heavy, golden rule, round 3 & 0.77 & 0.98 & 2.2 & 2.8\\
  & heavy, constant, round 3 & 74 & 53 & 4.8 & 3.8\\
- & light, first principles (default) & 12 & 9.2 & 1.9 & 1.9\\
+ & light, first principles (default) & 8.7 & 5.2 & 1.5 & 1.6\\
  & light, golden rule, round 3 & 0.72 & 1.1 & 0.67 & 0.98\\
  & light, constant, round 3 & 100 & 64 & 3.7 & 2.8\\\bottomrule
 \end{tabular}}
 \end{table}
-\textbf{Result:} with the first-principles yield SrCd$_2$Sb$_2$ is 7--25$\times$ better than Si at 1~MeV and 3--9$\times$ at 2~MeV.
+\paragraph{Round 5: Fr\"ohlich polar phonons.} Adding polar-optical emission,
+$\Gamma_{\rm LO}=(\omega_{\rm LO}/v)(1/\varepsilon_\infty-1/\varepsilon_0)\ln\frac{\sqrt E+\sqrt{E-\omega_{\rm LO}}}{\sqrt E-\sqrt{E-\omega_{\rm LO}}}$, for GaAs
+and CdTe (measured $\varepsilon_\infty$, $\varepsilon_0$, $\omega_{\rm LO}$) changes little:
+\begin{itemize}[nosep]
+\item $D=5.8\times10^8$~eV/cm, rms 4.3\%, leave-one-out 6.3\% (without Fr\"ohlich: 4.7\%, 6.4\%);
+\item the per-material $D$ still spans a factor 2.5 (Si to CdTe), so polar physics does not explain that spread;
+\item SrCd$_2$Sb$_2$ ($\varepsilon_\infty=12.2$ from our RPA; $\varepsilon_0/\varepsilon_\infty$ scanned 1.0--1.5): $\varepsilon$ changes by 2\%.
+\end{itemize}
+It is an opt-in setting (\texttt{ionization.frohlich}; \texttt{yield\_fit\_v5.json}).
+\textbf{Result:} with the first-principles yield and SOC, SrCd$_2$Sb$_2$ is 7--18$\times$ better than Si at 1~MeV and 2.4--5$\times$ at 2~MeV.
 \textbf{Next:} a measured single/multi-electron fraction in SrCd$_2$Sb$_2$ at a few eV (JHU) is the decisive check of the yield.
 
 \endgroup

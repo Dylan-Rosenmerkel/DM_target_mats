@@ -48,6 +48,7 @@ DEFAULTS = {
                    'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 5.98e+08, 'Eth_over_Eg': 1.0,
                                    'source': 'first-principles ee rates from the loss function (CascadeELF), optical deformation potential D = 5.98e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 4.7%, leave-one-out 6.4%, Fano and Si near-threshold yield predicted (yield_fit_v4.json)',
                                    'loo': [[549000000.0, 1.0], [572000000.0, 1.0], [581000000.0, 1.0], [613000000.0, 1.0], [725000000.0, 1.0]]},
+                   'frohlich': None,            # opt-in polar phonons {eps_inf: x|'auto', eps0, hw_LO_eV} (yield_fit_v5: <=1% on eps)
                    'uncertainty_variants': True, 'alt_models': ['rk', 'const'],   # alt: extra tables from the other cascade model
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
     # SOC correction of the (scalar-relativistic) response: f(omega) = SOC/scalar joint-DOS ratio, both scissored to the response gap

@@ -7,6 +7,14 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-28 (21:30 UTC): QUEUE 8 DONE (Froehlich + SOC in the main result); nothing running
+- Froehlich polar phonons (CascadeELF frohlich=, yield_fit_v5.json): D 5.8e8, rms 4.3%, LOO 6.3% (round 4: 4.7%, 6.4%); per-material D
+  spread (x2.5) unchanged -> opt-in only (ionization.frohlich {eps_inf: x|'auto', eps0, hw_LO_eV}). SrCd2Sb2 eps0 unknown: <=2% effect.
+- SOC is in the SrCd2Sb2 main result (specs/SrCd2Sb2_ecut100_k886.yaml soc.enabled): eps 2.69 eV (2.63-2.82), Fano 0.12; limits vs SOC-off
+  1.3-1.9x weaker at 1 MeV, <=1.3x at 10-100 MeV. vs Si: 7-18x better at 1 MeV, 2.4-5x at 2 MeV; 10-100 MeV ne=1-20 3.3x (heavy) /
+  1.5x (light), pattern ~2x worse. 0.7 MeV limits are MC-noise dominated (kinematic edge): quote from 1 MeV.
+- Summary (results_summary_2026-10-28.pdf) and T10 updated. Note: yield_fit_v5's SrCd2Sb2 numbers used the SOC-corrected loss function.
+
 ### 2026-10-28 (14:45 UTC): YIELD ROUND 4 = FIRST-PRINCIPLES CASCADE (default); queue 7 done, nothing running
 - CascadeELF (dmtargets.ionization): ee rates from the material's own loss function (dielectric inelastic mean free path), phonons by a
   deformation potential D = 6.0e8 eV/cm (one parameter). Pair energies rms 4.7%, LOO 6.4%; Fano (0.084-0.121) and the Si near-threshold

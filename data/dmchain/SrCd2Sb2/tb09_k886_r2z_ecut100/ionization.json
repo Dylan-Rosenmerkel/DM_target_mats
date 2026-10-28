@@ -5,17 +5,24 @@
  "dos_complete_eV": 62.36514515642595,
  "E_gap_eV": 0.63,
  "hw_ph_eV": 0.022,
- "eps_eV": 2.524232633279483,
- "fano": 0.12412338449111472,
+ "eps_eV": 2.689256420599704,
+ "fano": 0.12061012505042355,
  "xc_dos": "pbe",
  "calibration": "first-principles ee rates from the loss function (CascadeELF), optical deformation potential D = 5.98e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 4.7%, leave-one-out 6.4%, Fano and Si near-threshold yield predicted (yield_fit_v4.json)",
  "variants": {
+  "low": {
+   "table": "ionization_table_low.csv",
+   "r": 549000000.0,
+   "Eth_over_Eg": 1.0,
+   "eps_eV": 2.6333113890717574,
+   "fano": 0.11713526858061371
+  },
   "high": {
    "table": "ionization_table_high.csv",
    "r": 725000000.0,
    "Eth_over_Eg": 1.0,
-   "eps_eV": 2.65041081367612,
-   "fano": 0.12557221750212408
+   "eps_eV": 2.8231839869004265,
+   "fano": 0.1200196427313086
   },
   "alt_rk": {
    "table": "ionization_table_alt_rk.csv",
