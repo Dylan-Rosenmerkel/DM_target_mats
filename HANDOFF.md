@@ -7,6 +7,14 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-28 (14:45 UTC): YIELD ROUND 4 = FIRST-PRINCIPLES CASCADE (default); queue 7 done, nothing running
+- CascadeELF (dmtargets.ionization): ee rates from the material's own loss function (dielectric inelastic mean free path), phonons by a
+  deformation potential D = 6.0e8 eV/cm (one parameter). Pair energies rms 4.7%, LOO 6.4%; Fano (0.084-0.121) and the Si near-threshold
+  yield predicted. dmchain ionization.model = 'elf' (needs the material's _lq package; alt_models rk, const kept as variants).
+- SrCd2Sb2 (8x8x6): eps 2.52 eV (2.47-2.65), Fano 0.12, P(n>=2|3 eV) 8%. vs Si: 7-25x better at 1 MeV, 3-9x at 2 MeV; 10-100 MeV
+  ne=1-20 2-4x better, pattern ~2x worse. Yield uncertainty now <= 40% on the limits (was ~100x).
+- Calibration loss functions: specs/yieldcal_{GaAs,C,CdTe}.yaml; fit: src/analysis/yield_fit_v4.py -> data/benchmarks/yield_fit_v4.json.
+
 ### 2026-10-28 (12:30 UTC): QUEUE 6 DONE; results summary + T10 + DFT guide written
 - Yield round 3 (yield_fit_v3.json, + Si p100K near-threshold yield): golden-rule A = 1.15e4, E_th = 1.4 E_g is the chain default
   (LOO 13.8%, Si eps 3.72 eV); SrCd2Sb2 eps 3.23 eV, P(n>=2|3 eV) 0.3% vs 45% (const). Si cannot discriminate the models.
