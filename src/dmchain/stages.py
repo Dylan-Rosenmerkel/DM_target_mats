@@ -25,7 +25,7 @@ DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'valida
            'package': _UP + ('package', 'material'),
            'soc': _UP + ('soc',),
            'large_q': _UP + ('package', 'material', 'soc', 'large_q'),
-           'ionization': _UP + ('material', 'ionization'),
+           'ionization': _UP + ('package', 'material', 'large_q', 'ionization'),
            'ccdarksens': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens'),
            'limits': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens', 'limits')}
 MPI_STAGES = {'relax', 'validate', 'response', 'soc'}
@@ -435,6 +435,16 @@ def run_ionization(spec, ws):
         return dict(Ev=Ev, gv=gv, Ec=Ec, gc=gc, V=float(d['volume_A3']), e_complete=float(d['e_complete_c']))
 
     def make(r_or_A, eth):
+        if io.get('model', 'const') == 'elf':                      # first-principles ee rates from this material's loss function
+            from dmtargets.ionization import CascadeELF
+            from dmtargets.material_response import MaterialResponse
+            name = f"{spec['name']}_{spec['run']['tag']}"
+            pk = os.path.join(ws, f'{name}_lq.mrp.h5')
+            pk = pk if os.path.exists(pk) else os.path.join(ws, f'{name}.mrp.h5')
+            rho = json.load(open(os.path.join(ws, 'structure_relaxed.json' if os.path.exists(os.path.join(ws, 'structure_relaxed.json'))
+                                              else 'structure.json')))['density_g_cm3']
+            return CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, d['V'], rho,
+                              Eth=eth)
         if io.get('model', 'const') == 'rk':
             return CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth, volume_A3=d['V'])
         return CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth)

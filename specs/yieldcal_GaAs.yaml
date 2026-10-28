@@ -1,0 +1,10 @@
+# Loss function for the charge-yield calibration set (queue 7): measured lattice, TB09 scissored to the measured gap at the temperature
+# of the measured pair energy (yield_fit_v2.py). Only structure, response, package, large_q are run.
+name: GaAs
+structure:
+  bulk: {name: GaAs, crystalstructure: zincblende, a: 5.653}
+response: {xc: tb09, kpts: [8, 8, 8], ecut: 500, nbands: 70, ecut_resp: 100, eta: 0.05, broadening: extrapolate,
+           omegamax: 60.0, gap_target_eV: 1.519}
+ionization: {enabled: false, hw_ph_eV: 0.035}
+limits: {enabled: false}
+run: {tag: yieldcal, cores: 4, setup_path: ~/opt/gpaw-setups-lda-sc}

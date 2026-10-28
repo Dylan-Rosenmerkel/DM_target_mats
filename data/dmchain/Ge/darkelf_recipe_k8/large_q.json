@@ -1,0 +1,36 @@
+{
+ "q_join_invA": 4.975,
+ "q_max_invA": 50.0,
+ "levels": "table",
+ "shells_in_window": [
+  {
+   "shell": "Ge 3d",
+   "E_b_eV": 29.87,
+   "electrons": 20.0,
+   "source": "SEMICORE_EB (measured, other compound)"
+  },
+  {
+   "shell": "Ge 4s",
+   "E_b_eV": 13.229,
+   "electrons": 4.0,
+   "source": "aligned atomic HF (uncalibrated)"
+  },
+  {
+   "shell": "Ge 4p",
+   "E_b_eV": 0.67,
+   "electrons": 4.0,
+   "source": "valence (aligned at the gap)"
+  }
+ ],
+ "uncalibrated_semicore": [
+  "Ge 4s"
+ ],
+ "rate_ratio_with_over_without": {
+  "heavy|10MeV": 1.304555068424417,
+  "heavy|100MeV": 12.608571598785078,
+  "heavy|1000MeV": 16.8544225334518,
+  "light|10MeV": 1.00990067384796,
+  "light|100MeV": 1.0273365982370082,
+  "light|1000MeV": 1.0317696777441916
+ }
+}
