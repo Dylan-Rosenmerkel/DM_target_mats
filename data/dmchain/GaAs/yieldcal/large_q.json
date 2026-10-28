@@ -1,0 +1,55 @@
+{
+ "q_join_invA": 4.975,
+ "q_max_invA": 50.0,
+ "levels": "table",
+ "shells_in_window": [
+  {
+   "shell": "As 3d",
+   "E_b_eV": 42.219,
+   "electrons": 10.0,
+   "source": "SEMICORE_EB (measured, other compound)"
+  },
+  {
+   "shell": "As 4s",
+   "E_b_eV": 16.573,
+   "electrons": 2.0,
+   "source": "aligned atomic HF (uncalibrated)"
+  },
+  {
+   "shell": "As 4p",
+   "E_b_eV": 1.519,
+   "electrons": 3.0,
+   "source": "valence (aligned at the gap)"
+  },
+  {
+   "shell": "Ga 3d",
+   "E_b_eV": 20.319,
+   "electrons": 10.0,
+   "source": "SEMICORE_EB (measured, other compound)"
+  },
+  {
+   "shell": "Ga 4s",
+   "E_b_eV": 11.59,
+   "electrons": 2.0,
+   "source": "aligned atomic HF (uncalibrated)"
+  },
+  {
+   "shell": "Ga 4p",
+   "E_b_eV": 1.519,
+   "electrons": 1.0,
+   "source": "valence (aligned at the gap)"
+  }
+ ],
+ "uncalibrated_semicore": [
+  "As 4s",
+  "Ga 4s"
+ ],
+ "rate_ratio_with_over_without": {
+  "heavy|10MeV": 1.5004415986876034,
+  "heavy|100MeV": 15.138063561780877,
+  "heavy|1000MeV": 19.375492303232274,
+  "light|10MeV": 1.0171570410339308,
+  "light|100MeV": 1.0550938296635646,
+  "light|1000MeV": 1.062897585588227
+ }
+}

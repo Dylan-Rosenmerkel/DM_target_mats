@@ -1,0 +1,12 @@
+{
+ "stage": "large_q",
+ "hash": "f04f43a05e7e",
+ "outputs": {
+  "mrp_lq": "GaAs_yieldcal_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "As 4s",
+   "Ga 4s"
+  ]
+ }
+}

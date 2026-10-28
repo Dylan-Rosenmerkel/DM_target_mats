@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "935bd2547d31",
+ "outputs": {
+  "mrp": "GaAs_yieldcal.mrp.h5",
+  "mrp_eta": "GaAs_yieldcal_eta0.05.mrp.h5"
+ }
+}
