@@ -7,6 +7,22 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-28 (10:35 UTC): QUEUES 5/5b/5c DONE, nothing running
+- GaAs as a new material, end to end (specs/GaAs_newmaterial.yaml): lattice +0.06%, auto gap 1.398 eV (-8%; auto = mean(TB09, HSE06)
+  after HSE06 alone was -19%), Ga/As 3d from own DFT within 0.7 eV, eps 4.35 eV (+4%), limits computed. Fixed on the way: profile now
+  relaxes the full cell; HSE06 band count; HSE06 reference grid gap before setup switches; no offset on valence s shells.
+- Yield round 2 (data/benchmarks/yield_fit_v2.json): DOS complete to ~60 eV + free-electron tail; golden-rule model (CascadeRK) rms 6.9%,
+  LOO 11.6%, Fano 0.08-0.105 -> chain default (A = 46416, E_th = 1.8 E_g). Constant model: rms 13%, LOO 19%. SrCd2Sb2 eps 2.91 eV (rk) vs
+  1.95 (const). Near-threshold yield of narrow-gap materials is model dependent: P(n>=2 | 3 eV) 1% vs 68%; cards carry alt_const variant.
+- SrCd2Sb2 production now tb09_k886_r2z_ecut100 (8x8x6; 10x10x8 changes >= 1 MeV totals by <= 2%). Si/SrCd2Sb2 limit ratio:
+  1-2 MeV 1.0-2.6x (rk) vs 8-355x (const); 10-100 MeV: ne=1-20 analysis ~3-6x better, low-dark-current pattern ~2x worse.
+- SOC (soc_jdos.py, spin-allowed counting): SOC halves the near-threshold joint DOS of SrCd2Sb2 (0.5-0.6 to 2 eV above the gap);
+  SOC-corrected limits 1.5-1.8x weaker at 0.7-1 MeV, <5% above 5 MeV (soc_correction_SrCd2Sb2.json; variant, not default).
+- Si tetrahedron vs eta -> 0 at 3 q (tetra_check_Si.json): agree within 0-30% >= 2 eV above the gap; default unchanged. Full
+  tetrahedron response is impractical (> 2 h per low-symmetry q).
+- Biggest open item: near-threshold yield of SrCd2Sb2 (ask JHU for a low-energy single/multi-electron measurement). Next candidates:
+  near-threshold constraint in the yield fit (Ge/InSb photon quantum-yield data), SOC variant into the chain, LaTeX write-up of round 2.
+
 ### 2026-10-28: ONE-COMMAND CHAIN + QUEUE 5 running (user goal this week: one function, then improve DFT + yield limits)
 - dmchain now runs structure -> relax -> validate -> response -> package -> large_q -> ionization -> ccdarksens -> limits with one
   `python -m dmchain run SPEC`. New stages: large_q (IA tail; levels table/auto + spec binding_eV), limits (CCDarkSens C++ via

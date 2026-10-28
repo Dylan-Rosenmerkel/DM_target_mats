@@ -4,12 +4,12 @@
  "outputs": {
   "table": "ionization_table.csv",
   "summary": "ionization.json",
-  "eps_eV": 4.0711639457720965,
-  "fano": 0.08840595611285268,
+  "eps_eV": 4.352367688022285,
+  "fano": 0.08642548746518106,
   "r": 46416.0,
   "variants": {
-   "low": 3.929,
-   "alt_const": 3.779
+   "low": 4.19,
+   "alt_const": 4.164
   }
  }
 }

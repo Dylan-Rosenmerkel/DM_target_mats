@@ -79,3 +79,14 @@ downloadable here (Hugging Face blocked, 403); MACE-MATPES-r2SCAN-0 is used.
 | N6 | Independent SrCd2Sb2 response (QCDark2) | cross-check of the GPAW response | cluster only |
 | N7 | Re-run the SrCd2Sb2 response at a corrected structure | only after N1 | ~1 day |
 
+## Week of 2026-10-28: one-command chain + limits (queues 5, 5b, 5c; all done)
+| Item | Result |
+|---|---|
+| One command (dmchain stages large_q, limits; profile new_material) | done; GaAs end-to-end passes (lattice +0.06%, gap -8%, eps +4%) |
+| Yield round 2 (DOS to 60 eV, golden-rule model) | done; LOO 19% -> 11.6%, realistic Fano; default |
+| Near-threshold yield (narrow gaps) | OPEN: models differ 100x at 1 MeV for SrCd2Sb2; need measurement or QY data |
+| SOC in the response (SrCd2Sb2) | estimate done: near-threshold JDOS x0.5-0.6; 1 MeV limits 1.5-1.8x weaker (variant) |
+| Broadening (tetrahedron check, Si) | eta -> 0 validated within 0-30% >= 2 eV above the gap |
+| k-convergence SrCd2Sb2 | 8x8x6 production (<= 2% at >= 1 MeV) |
+| Next | yield near-threshold constraint; SOC variant as a chain option; LaTeX T10 write-up of this round |
+

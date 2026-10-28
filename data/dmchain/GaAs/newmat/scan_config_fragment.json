@@ -4,7 +4,7 @@
   "rates_dir": "/root/work/dmchain/GaAs/newmat/ccdarksens/rates/{mediator}",
   "filename_template": "dRdE_{material}_{mediator}_m{mchi_MeV}_s{sigma_e_cm2}.csv",
   "material": "GaAs",
-  "Emin_eV": 1.235655287607929,
+  "Emin_eV": 1.3978978630329801,
   "Emax_eV": 50.0
  },
  "detector": {
@@ -14,8 +14,8 @@
  "response": {
   "charge_ionization": {
    "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC.csv",
-   "band_gap_eV": 1.235655287607929,
-   "eh_pair_eV": 4.0712,
+   "band_gap_eV": 1.3978978630329801,
+   "eh_pair_eV": 4.3524,
    "scenario": "cascade_mc"
   }
  },
