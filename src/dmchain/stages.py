@@ -18,17 +18,18 @@ import numpy as np
 
 from . import spec as S
 
-STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'large_q', 'ionization', 'ccdarksens', 'limits']
+STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'soc', 'large_q', 'ionization', 'ccdarksens', 'limits']
 _UP = ('structure', 'relax', 'validate', 'response')
 DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'validate': ('structure', 'relax', 'validate'),
            'response': _UP,
            'package': _UP + ('package', 'material'),
-           'large_q': _UP + ('package', 'material', 'large_q'),
+           'soc': _UP + ('soc',),
+           'large_q': _UP + ('package', 'material', 'soc', 'large_q'),
            'ionization': _UP + ('material', 'ionization'),
-           'ccdarksens': _UP + ('package', 'material', 'large_q', 'ionization', 'ccdarksens'),
-           'limits': _UP + ('package', 'material', 'large_q', 'ionization', 'ccdarksens', 'limits')}
-MPI_STAGES = {'relax', 'validate', 'response'}
-OPTIONAL = {'relax', 'validate', 'large_q', 'ionization', 'limits'}             # skipped unless <stage>.enabled is true
+           'ccdarksens': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens'),
+           'limits': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens', 'limits')}
+MPI_STAGES = {'relax', 'validate', 'response', 'soc'}
+OPTIONAL = {'relax', 'validate', 'soc', 'large_q', 'ionization', 'limits'}             # skipped unless <stage>.enabled is true
 
 
 # ------------------------------------------------------------------ structure
@@ -295,6 +296,40 @@ def run_package(spec, ws):
     return {'mrp': name, **out}
 
 
+# ------------------------------------------------------------------ soc (optional; MPI): SOC correction factor for the response
+def run_soc(spec, ws):
+    """SOC/scalar joint-DOS ratio f(omega) of this material (dftkit.soc_jdos), both scissored to the response gap; applied to the loss
+    function by the large_q stage (or written as <name>_<tag>_soc.mrp.h5 when large_q is off). An estimate with constant matrix
+    elements: use it as a variant (e.g. a second spec tag) unless the material's SOC is known to matter near the gap. -> soc.json"""
+    sys.path.insert(0, os.path.join(S.REPO, 'src'))
+    from gpaw.mpi import world
+    from dftkit.soc_jdos import soc_factor
+    sc = spec['soc']
+    egap = float(np.load(os.path.join(ws, 'response.npz'))['egap'])
+    _use_setups(spec['run'].get('setup_path'))
+    res = soc_factor(atoms_from_ws(ws), egap, sc.get('kpts') or spec['ionization']['kpts'], nbands_extra=sc.get('nbands_extra', 40),
+                     xc=sc.get('xc', 'TB09'), txt=os.path.join(ws, 'soc.txt') if world.rank == 0 else None)
+    if world.rank == 0:
+        json.dump(res, open(os.path.join(ws, 'soc.json'), 'w'))
+        if not spec['large_q'].get('enabled'):
+            from dmtargets.material_response import MaterialResponse
+            name = f"{spec['name']}_{spec['run']['tag']}"
+            m = MaterialResponse.load(os.path.join(ws, f'{name}.mrp.h5'))
+            apply_soc(m, res).save(os.path.join(ws, f'{name}_soc.mrp.h5'))
+        return {'soc': 'soc.json', 'cumulative_ratio_above_gap': res['cumulative_ratio_above_gap'], 'gaps_dft_eV': res['gaps_dft_eV']}
+    return {}
+
+
+def apply_soc(m, res):
+    """Loss function x f(omega) from soc.json (the package is modified in place and returned)."""
+    fac = np.interp(m.omega_eV, res['omega_eV'], res['factor'], right=1.0)
+    m.elf = m.elf * fac[None, :]
+    m.notes = (m.notes + ' | ' if m.notes else '') + 'x SOC joint-DOS factor (dmchain soc stage, estimate)'
+    m.provenance = dict(m.provenance or {}, soc=dict(model='joint-DOS ratio, constant matrix elements', kpts=res['kpts'], xc=res['xc'],
+                                                     cumulative_ratio_above_gap=res['cumulative_ratio_above_gap']))
+    return m
+
+
 # ------------------------------------------------------------------ large-q tail (optional, default on)
 def binding_levels(spec, symbols, ws=None):
     """Semicore binding energies (eV below the VBM) for the impulse-approximation tail and where each comes from.
@@ -329,6 +364,8 @@ def run_large_q(spec, ws):
     symbols = list(m.structure.get('symbols'))
     table, src = binding_levels(spec, set(symbols), ws)
     out = extend_large_q(m, q_max_invA=lq['q_max_invA'], n_extra=lq['n_extra'], basis=lq['basis'], binding_eV=table)
+    if spec['soc'].get('enabled') and os.path.exists(os.path.join(ws, 'soc.json')):   # SOC factor on the whole final package
+        apply_soc(out, json.load(open(os.path.join(ws, 'soc.json'))))
     out.save(os.path.join(ws, f'{name}_lq.mrp.h5'))
     shells, flagged = {}, []
     wmax = float(np.max(m.omega_eV))
@@ -465,7 +502,9 @@ def run_ccdarksens(spec, ws):
     from ccdarkphys.elf.entry import compute_dRdE, load_mrp
     mrp = os.path.join(ws, f"{spec['name']}_{spec['run']['tag']}.mrp.h5")
     if spec['large_q'].get('enabled') and os.path.exists(mrp.replace('.mrp.h5', '_lq.mrp.h5')):
-        mrp = mrp.replace('.mrp.h5', '_lq.mrp.h5')                 # package with the large-q tail (large_q stage)
+        mrp = mrp.replace('.mrp.h5', '_lq.mrp.h5')                 # package with the large-q tail (large_q stage; SOC factor if on)
+    elif spec['soc'].get('enabled') and os.path.exists(mrp.replace('.mrp.h5', '_soc.mrp.h5')):
+        mrp = mrp.replace('.mrp.h5', '_soc.mrp.h5')
     meta = load_mrp(mrp)
     out = os.path.join(ws, 'ccdarksens'); os.makedirs(out, exist_ok=True)
     files = []
@@ -598,4 +637,4 @@ def _plot_limits(spec, ws, rep):
 
 
 RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'response': run_response, 'package': run_package,
-       'large_q': run_large_q, 'ionization': run_ionization, 'ccdarksens': run_ccdarksens, 'limits': run_limits}
+       'soc': run_soc, 'large_q': run_large_q, 'ionization': run_ionization, 'ccdarksens': run_ccdarksens, 'limits': run_limits}
