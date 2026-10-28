@@ -10,12 +10,12 @@
   relaxation, multi-functional gaps, RPA response, large-$q$ tail, charge yield, material card, C++ limits. A material with no earlier
   work needs only \texttt{profile: new\_material} and a CIF. Tested end to end on GaAs treated as unknown (Table~\ref{tab:T10-gaas}).
 \item \textbf{Yield.} A golden-rule cascade (rates from the material's own DOS) replaces the constant-probability cascade: leave-one-out
-  error on five semiconductors 11.6\% instead of 19\%, and realistic Fano factors (0.08--0.105). The SrCd$_2$Sb$_2$ pair energy becomes
-  2.91~eV (was 1.96).
+  error on five semiconductors 11.6\% instead of 19\% (13.8\% after adding Si's near-threshold yield), and realistic Fano factors
+  (0.08--0.105). The SrCd$_2$Sb$_2$ pair energy becomes 3.23~eV (was 1.96).
 \item \textbf{Largest open uncertainty.} How often a 1--4~eV deposit makes a second electron in a narrow-gap material. The two cascade
-  models fit all available pair energies and Si's near-threshold data, yet differ by $\sim$100$\times$ for SrCd$_2$Sb$_2$ at 3~eV. At
-  1--2~MeV the SrCd$_2$Sb$_2$ advantage over Si ranges from $\sim$1--3$\times$ to $>$100$\times$ (Fig.~\ref{fig:T10-yield}). Above
-  10~MeV the yield model hardly matters.
+  models fit all available pair energies and Si's near-threshold data, yet differ by $\sim$150$\times$ for SrCd$_2$Sb$_2$ at 3~eV. At
+  1--2~MeV SrCd$_2$Sb$_2$ is comparable to Si with the default model (0.7--1.6$\times$) and 7--180$\times$ better with the constant model
+  (Fig.~\ref{fig:T10-yield}). Above 10~MeV the yield model hardly matters.
 \item \textbf{DFT checks.} SOC halves the near-threshold joint DOS of SrCd$_2$Sb$_2$ (1~MeV limits 1.5--1.8$\times$ weaker); 8$\times$8$\times$6
   $k$ points are needed (1~MeV 1.0--1.7$\times$ weaker than 6$\times$6$\times$4); the $\eta\to0$ broadening extrapolation agrees with
   tetrahedron integration within 0--30\%.
@@ -134,17 +134,20 @@ extrapolation agree within 0--30\% from 2~eV above the gap. Below that both are 
 of the peak. The full tetrahedron response is impractical in GPAW (more than 2~h per low-symmetry $q$).
 
 \subsection{Current SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2} result}\label{sec:T10-result}
-Si limit / SrCd$_2$Sb$_2$ limit (above 1: SrCd$_2$Sb$_2$ better), 8$\times$8$\times$6 production, without the SOC factor:
+Si limit / SrCd$_2$Sb$_2$ limit (above 1: SrCd$_2$Sb$_2$ better), 8$\times$8$\times$6 production, round-3 yield calibrations, without
+the SOC factor (\texttt{data/dmchain/SrCd2Sb2/tb09\_k886\_r2z\_ecut100/limits.json}):
 \begin{table}[H]\centering\small
-\begin{tabular}{llcccc}\toprule
-analysis & yield model & 1~MeV & 2~MeV & 10~MeV & 100~MeV\\\midrule
-pattern, low dark current, heavy & golden rule & 1.0 & 1.8 & 0.48 & 0.58\\
- & constant & 355 & 7.7 & 0.42 & 0.27\\
-$n_e=1$--20, $10^{-3}$~e$^-$/pix/day, heavy & golden rule & 1.1 & 2.2 & 2.8 & 3.1\\
- & constant & 145 & 103 & 5.6 & 4.0\\
-$n_e=1$--20, light & golden rule & 2.0 & 2.6 & 1.0 & 1.3\\
- & constant & 208 & 137 & 5.9 & 3.8\\\bottomrule
-\end{tabular}
+\resizebox{\linewidth}{!}{\begin{tabular}{llcccc}\toprule
+analysis & mediator, yield model & 1~MeV & 2~MeV & 10~MeV & 100~MeV\\\midrule
+pattern, low dark current & heavy, golden rule (default) & 0.98 & 0.95 & 0.48 & 0.71\\
+ & heavy, constant model & 1.800 & 6.7 & 0.46 & 0.34\\
+ & light, golden rule (default) & 1.6 & 1.1 & 0.49 & 0.43\\
+ & light, constant model & 1.700 & 10 & 0.96 & 0.7\\\midrule
+$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, golden rule (default) & 0.77 & 0.98 & 2.2 & 2.8\\
+ & heavy, constant model & 74 & 53 & 4.8 & 3.8\\
+ & light, golden rule (default) & 0.72 & 1.1 & 0.67 & 0.98\\
+ & light, constant model & 100 & 64 & 3.7 & 2.8\\\bottomrule
+\end{tabular}}
 \end{table}
 \textbf{Next:} a measurement of the single- versus multi-electron fraction in SrCd$_2$Sb$_2$ at a few eV (JHU), or measured photon
 quantum-yield curves of a narrow-gap semiconductor (Ge, InSb), would settle the low-mass reach.
