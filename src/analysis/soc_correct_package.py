@@ -23,9 +23,9 @@ fac = np.interp(m.omega_eV, w, f, right=1.0)
 m.elf = m.elf * fac[None, :]
 m.notes = (m.notes + ' | ' if m.notes else '') + 'SOC correction (joint-DOS ratio estimate, soc_correct_package.py)'
 out = os.path.join(ws, pkg.replace('.mrp.h5', '_soc.mrp.h5')); m.save(out)
-card = json.load(open(os.path.join(ws, 'ccdarksens', f'{m.name}.card.json')))
+card = json.load(open(os.path.join(ws, 'ccdarksens', f'{m.material}.card.json')))
 card['response']['elf_h5'] = out; card['response']['source'] += ' | x SOC joint-DOS factor (estimate)'
-cp = os.path.join(ws, 'ccdarksens', f'{m.name}_soc.card.json'); json.dump(card, open(cp, 'w'), indent=1)
+cp = os.path.join(ws, 'ccdarksens', f'{m.material}_soc.card.json'); json.dump(card, open(cp, 'w'), indent=1)
 from run_cpp_trial import run
 from dmchain.stages import ANALYSES
 L0 = json.load(open(os.path.join(ws, 'limits.json')))['limits']
@@ -34,7 +34,7 @@ grid = {'mchi_MeV': {'values': [round(v, 6) for v in np.geomspace(0.5, 1000, 30)
 res = {}
 for an, tmpl in ANALYSES.items():
     for med in ('heavy', 'light'):
-        r = run(cp, f'{m.name}_soc_{an}_{med}', med, tmpl, workdir=os.path.join(ws, 'limits_soc', f'{an}_{med}'),
+        r = run(cp, f'{m.material}_soc_{an}_{med}', med, tmpl, workdir=os.path.join(ws, 'limits_soc', f'{an}_{med}'),
                 out_json=os.path.join(ws, 'limits_soc', f'{an}_{med}.json'), grid=grid)['result']
         o = L0.get(f'{an}|{med}|cascade_mc')
         res[f'{an}|{med}'] = dict(mchi_MeV=r['mchi_MeV'], sigma_UL_cm2=r['sigma_UL_cm2'],
@@ -42,4 +42,4 @@ for an, tmpl in ANALYSES.items():
                                                   for M in (0.7, 1, 2, 5, 10, 100)} if o else None)
         print(an, med, res[f'{an}|{med}']['soc_over_nosoc'], flush=True)
 json.dump(dict(factor_omega_eV=w.tolist(), factor=f.tolist(), limits=res), open(os.path.join(ws, 'limits_soc.json'), 'w'))
-json.dump({k: v['soc_over_nosoc'] for k, v in res.items()}, open(os.path.join(ROOT, 'data', 'benchmarks', f'soc_correction_{m.name}.json'), 'w'), indent=1)
+json.dump({k: v['soc_over_nosoc'] for k, v in res.items()}, open(os.path.join(ROOT, 'data', 'benchmarks', f'soc_correction_{m.material}.json'), 'w'), indent=1)

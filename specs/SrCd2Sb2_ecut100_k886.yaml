@@ -1,0 +1,37 @@
+# Production response at 8x8x6 (queue 5c): 6x6x4 overestimated the first eV above the gap by 30-45% (compare_SrCd2Sb2_k886_vs_k664.json).
+# Convergence variant of SrCd2Sb2.yaml: response cutoff 100 eV (q_max 5.1 1/A) instead of 50 eV.
+# SrCd2Sb2 (JHU crystals): quoted expt lattice + r2SCAN-relaxed z (best structure, T7); TB09 bands scissored to the measured 0.63 eV.
+# SOC is not in the GPAW RPA response; its main effect (the gap, -0.25 eV in r2SCAN) is absorbed by the scissor to experiment.
+name: SrCd2Sb2
+structure:
+  builder: 'structure:relaxed'
+  sys_path: [dft/SrCd2Sb2]
+  kwargs: {variant: r2scan}
+material:
+  e_eh_eV: null              # null -> Klein-type 2.67 Eg + 0.87 eV (2.55 eV at 0.63 eV); replace when measured
+  density_g_cm3: null        # null -> from the structure
+response:
+  method: gpaw_rpa
+  xc: tb09
+  kpts: [8, 8, 6]
+  ecut: 400
+  nbands: 70
+  ecut_resp: 100           # convergence: max |q+G| ~ 5.1 1/A (50 eV: 3.6 1/A)
+  eta: 0.05                # broadening: extrapolate -> runs at 0.05 and 0.10 eV, Richardson eta -> 0
+  omegamax: 40.0
+  gap_target_eV: 0.63
+run:
+  tag: tb09_k886_r2z_ecut100
+  cores: 4
+ccdarksens:
+  mediators: [heavy, light]
+  masses_MeV: {logspace: [0.5, 1000.0, 30]}
+  ccdarksens_dir: ~/work/ccd_build/src
+ionization:                # P(n_e|E) from the SrCd2Sb2 DFT DOS (cascade MC; default calibration = five-semiconductor fit)
+  xc_dos: pbe
+  kpts: [12, 12, 8]
+  hw_ph_eV: 0.022          # typical optical-phonon energy of Sr/Cd/Sb Zintl compounds
+large_q:                   # semicore levels from TB09 calibrated on CdTe (data/benchmarks/semicore_levels.json, T8)
+  binding_eV: {'Cd 4d': 11.0, 'Sb 4d': 32.2, 'Sr 4p': 19.8}
+limits:
+  variants: all            # default table and the leave-one-out yield band

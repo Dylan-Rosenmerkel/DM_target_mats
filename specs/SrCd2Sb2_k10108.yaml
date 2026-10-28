@@ -1,0 +1,31 @@
+# k-point convergence of the SrCd2Sb2 response (queue 5b): 10x10x8, third point after 8x8x6 and 6x6x4 (specs/SrCd2Sb2.yaml), same 50 eV response cutoff.
+# SrCd2Sb2 (JHU crystals): quoted expt lattice + r2SCAN-relaxed z (best structure, T7); TB09 bands scissored to the measured 0.63 eV.
+# SOC is not in the GPAW RPA response; its main effect (the gap, -0.25 eV in r2SCAN) is absorbed by the scissor to experiment.
+name: SrCd2Sb2
+structure:
+  builder: 'structure:relaxed'
+  sys_path: [dft/SrCd2Sb2]
+  kwargs: {variant: r2scan}
+material:
+  e_eh_eV: null              # null -> Klein-type 2.67 Eg + 0.87 eV (2.55 eV at 0.63 eV); replace when measured
+  density_g_cm3: null        # null -> from the structure
+response:
+  method: gpaw_rpa
+  xc: tb09
+  kpts: [10, 10, 8]
+  ecut: 400
+  nbands: 70
+  ecut_resp: 50
+  eta: 0.05                # broadening: extrapolate -> runs at 0.05 and 0.10 eV, Richardson eta -> 0
+  omegamax: 40.0
+  gap_target_eV: 0.63
+run:
+  tag: tb09_k10108_r2z
+  cores: 4
+ccdarksens:
+  mediators: [heavy, light]
+  masses_MeV: {logspace: [0.5, 1000.0, 30]}
+  ccdarksens_dir: /home/user/ccdarksens_wt
+ionization: {enabled: false}
+limits: {enabled: false}
+large_q: {enabled: false}
