@@ -34,7 +34,9 @@ def test_gap_target_auto(tmp_path):
         ST.resolve_gap_target(sp, ws)                                  # no measured gap, no validation yet
     json.dump({'gaps': {'r2scan': {'indirect': 0.4}, 'tb09': {'indirect': 0.7}, 'hse06': {'indirect': -0.01}}},
               open(os.path.join(ws, 'validation.json'), 'w'))
-    assert ST.resolve_gap_target(sp, ws) == 0.7                        # HSE06 not gapped -> next best (TB09)
+    assert ST.resolve_gap_target(sp, ws) == 0.7                        # HSE06 not gapped -> TB09 alone
+    json.dump({'gaps': {'tb09': {'indirect': 1.56}, 'hse06': {'indirect': 1.24}}}, open(os.path.join(ws, 'validation.json'), 'w'))
+    assert abs(ST.resolve_gap_target(sp, ws) - 1.40) < 1e-9          # both gapped -> their mean (GaAs)
     sp['validate']['expt_gap_eV'] = 0.63
     assert ST.resolve_gap_target(sp, ws) == 0.63                       # a measured gap always wins
 

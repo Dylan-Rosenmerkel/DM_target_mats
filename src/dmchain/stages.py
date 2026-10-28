@@ -182,8 +182,9 @@ def run_validate(spec, ws):
 
 def resolve_gap_target(spec, ws):
     """response.gap_target_eV: a number (eV), null (no scissor), {'from_validation': '<functional>'} (a computed gap from
-    validation.json, for materials without a measured gap), or 'auto': validate.expt_gap_eV if given, else the best computed gap in
-    validation.json (hse06 > tb09 > r2scan; T6: HSE06 within a few % for sp semiconductors, TB09 unreliable for narrow gaps)."""
+    validation.json, for materials without a measured gap), or 'auto': validate.expt_gap_eV if given, else the mean of the TB09 and
+    HSE06 gaps in validation.json (GPAW HSE06 is 19% low for GaAs, TB09 +3%; TB09 is 34% low for SrCd2Sb2 and too high for InAs/PbTe;
+    their spread is the gap uncertainty), else r2SCAN."""
     t = spec['response']['gap_target_eV']
     if t == 'auto':
         if spec['validate'].get('expt_gap_eV'):
@@ -192,9 +193,11 @@ def resolve_gap_target(spec, ws):
         if not os.path.exists(f):
             raise ValueError("gap_target_eV 'auto' without a measured gap needs the validate stage (validate.enabled: true)")
         gaps = json.load(open(f))['gaps']
-        for xc in ('hse06', 'tb09', 'r2scan'):
-            if xc in gaps and gaps[xc]['indirect'] > 0:
-                return float(gaps[xc]['indirect'])
+        best = [float(gaps[x]['indirect']) for x in ('tb09', 'hse06') if x in gaps and gaps[x]['indirect'] > 0]
+        if best:                                                # mean of TB09 and HSE06: GaAs -8% (HSE06 alone -19%, TB09 +3%);
+            return float(np.mean(best))                         # spread between them = gap uncertainty (validation.json)
+        if 'r2scan' in gaps and gaps['r2scan']['indirect'] > 0:
+            return float(gaps['r2scan']['indirect'])
         raise ValueError('gap_target_eV auto: no positive computed gap in validation.json')
     if isinstance(t, dict):
         val = json.load(open(os.path.join(ws, 'validation.json')))
