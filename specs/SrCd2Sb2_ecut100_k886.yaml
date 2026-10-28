@@ -35,3 +35,6 @@ large_q:                   # semicore levels from TB09 calibrated on CdTe (data/
   binding_eV: {'Cd 4d': 11.0, 'Sb 4d': 32.2, 'Sr 4p': 19.8}
 limits:
   variants: all            # default table and the leave-one-out yield band
+soc:                       # SOC beyond the gap shift in the main result (2026-10-28; dftkit.soc_jdos, estimate)
+  enabled: true
+  kpts: [12, 12, 8]

@@ -221,7 +221,10 @@ class CascadeELF(CascadeMC):
     mrp: dmtargets MaterialResponse (with the large-q tail); Ev, gv, Ec, gc: DOS per cell per spin (dos_from_gpaw*), volume_A3: cell
     volume of that DOS, rho_g_cm3: mass density."""
 
-    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None):
+    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None):
+        """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
+        Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
+        the two phonon channels are combined through their total energy-loss rate."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
@@ -236,11 +239,22 @@ class CascadeELF(CascadeMC):
         rho = rho_g_cm3 * 1e3; wph = hw_ph * 1.602176634e-19 / 1.054571817e-34
         self.gamma_ee = g_ee
         self._Lam = {}
+        g_lo = np.zeros_like(E); self.frohlich = frohlich
+        if frohlich:
+            wlo = frohlich['hw_LO_eV'] / HA_EV; C = 1.0 / frohlich['eps_inf'] - 1.0 / frohlich['eps0']
+            ok = Eau > wlo
+            ln = np.zeros_like(E)
+            ln[ok] = np.log((np.sqrt(Eau[ok]) + np.sqrt(Eau[ok] - wlo)) / (np.sqrt(Eau[ok]) - np.sqrt(Eau[ok] - wlo)))
+            g_lo = np.where(ok, wlo / np.sqrt(2 * Eau) * C * ln, 0.0) / AU_TIME_S        # 1/s
+        self.gamma_lo = g_lo
+        hw_lo = frohlich['hw_LO_eV'] if frohlich else 0.0
         for kind, g in ((0, self.gc), (1, np.interp(E, self.Ev, self.gv, right=0.0))):
             gs = np.interp(E - hw_ph, E, g, left=0.0, right=0.0) / (volume_A3 * 1e-30) / 1.602176634e-19   # states / (J m^3), one spin
-            g_ph = np.pi * Dsi ** 2 * gs / (rho * wph)
+            g_np = np.pi * Dsi ** 2 * gs / (rho * wph)
+            g_ph = g_np + g_lo
+            hw_eff = np.where(g_ph > 0, (g_np * hw_ph + g_lo * hw_lo) / np.maximum(g_ph, 1e-300), hw_ph)
             P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)
-            h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / self.hw
+            h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / hw_eff
             self._Lam[kind] = np.concatenate([[0.0], np.cumsum(0.5 * (h[1:] + h[:-1]) * np.diff(E))])
             if kind == 0:
                 self.gamma_ph_e = g_ph
