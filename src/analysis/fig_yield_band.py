@@ -14,7 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.dirname(__file__)); sys.path.insert(0, os.path.join(ROOT, 'src'))
 from yield_fit_v2 import load, model
 BLUE, ORANGE, INK, MUTED, GRID = '#2a78d6', '#eb6834', '#222222', '#6b6b6b', '#e4e4e0'
-PAR = {'rk': (46416.0, 1.8), 'const': (19.588, 1.6)}
+PAR = {'rk': (11450.5, 1.4), 'const': (23.575, 1.8)}            # round-3 calibrations (yield_fit_v3.json)
 
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.2, 3.2))
 E = np.linspace(1.0, 8.0, 36)
