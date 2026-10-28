@@ -1,0 +1,11 @@
+{
+ "stage": "large_q",
+ "hash": "2c11a6fff6cb",
+ "outputs": {
+  "mrp_lq": "SrCd2Sb2_tb09_k886_r2z_ecut100_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "Sb 5s"
+  ]
+ }
+}

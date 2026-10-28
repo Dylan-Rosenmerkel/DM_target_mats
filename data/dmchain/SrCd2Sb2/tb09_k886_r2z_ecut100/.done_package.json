@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "2183f76b7a0d",
+ "outputs": {
+  "mrp": "SrCd2Sb2_tb09_k886_r2z_ecut100.mrp.h5",
+  "mrp_eta": "SrCd2Sb2_tb09_k886_r2z_ecut100_eta0.05.mrp.h5"
+ }
+}
