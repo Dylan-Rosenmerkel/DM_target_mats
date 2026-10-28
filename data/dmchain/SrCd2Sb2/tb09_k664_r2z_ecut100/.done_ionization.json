@@ -1,6 +1,6 @@
 {
  "stage": "ionization",
- "hash": "b0ffbe5a1792",
+ "hash": "f6c8de7d272d",
  "outputs": {
   "table": "ionization_table.csv",
   "summary": "ionization.json",
@@ -8,7 +8,8 @@
   "fano": 0.09738193758354158,
   "r": 46416.0,
   "variants": {
-   "low": 2.73
+   "low": 2.73,
+   "alt_const": 1.953
   }
  }
 }

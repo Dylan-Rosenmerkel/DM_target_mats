@@ -16,6 +16,13 @@
    "Eth_over_Eg": 1.8,
    "eps_eV": 2.730039995085928,
    "fano": 0.10054097638591075
+  },
+  "alt_const": {
+   "table": "ionization_table_alt_const.csv",
+   "r": 19.588,
+   "Eth_over_Eg": 1.6,
+   "eps_eV": 1.9530296372247449,
+   "fano": 0.15457246960597626
   }
  }
 }
