@@ -102,11 +102,31 @@ Both models reproduce Si's near-threshold curve about equally well, so Si cannot
 differ by $\sim$150$\times$ at 3~eV. The golden-rule model with this calibration is the chain default, because it fits strictly more
 data.
 
+\paragraph{Round 4: first-principles electron--electron rates.} The impact-ionization rate of a hot carrier is the inelastic
+scattering rate of the dielectric formalism (Ritchie 1957, Penn 1987), computed from each material's own loss function $W=-{\rm Im}\,\epsilon^{-1}$:
+\begin{equation}
+\lambda^{-1}(E)=\frac{1}{\pi E}\int_{E_g}^{E}d\omega\int_{q_-}^{q_+}\frac{dq}{q}W(q,\omega),\quad q_\pm=\sqrt{2E}\pm\sqrt{2(E-\omega)},\quad
+\Gamma_{ee}=v\lambda^{-1},\qquad \Gamma_{\rm ph}=\frac{\pi D^2}{\rho\,\omega_{\rm ph}}\,g_s(E-\hbar\omega_{\rm ph})
+\end{equation}
+(atomic units; nonpolar optical-phonon emission with deformation potential $D$, per-spin DOS per volume $g_s$, mass density $\rho$). An
+ionizing collision loses $\omega$ drawn from the integrand (single pairs and plasmons, which decay into pairs). The new pair shares
+$\omega-E_g$ by the joint DOS (\texttt{dmtargets.ionization.CascadeELF}). The only parameter is $D$, one value for all materials
+(\texttt{yield\_fit\_v4.json}):
+\begin{itemize}[nosep]
+\item $D=6.0\times10^8$~eV/cm; each material alone needs 4.3--10.8$\times10^8$, all in the physical range;
+\item pair energies: rms 4.7\%, leave-one-out 6.4\%;
+\item Fano factors predicted at 0.084--0.121 (measured $\approx$0.08--0.12);
+\item Si near-threshold yield predicted within $\approx$0.1 electrons up to 6~eV.
+\end{itemize}
+SrCd$_2$Sb$_2$: $\varepsilon=2.52$~eV (band 2.47--2.65), Fano 0.12, $P(n_e\ge2|3\,{\rm eV})=8\%$ (5--10\%). This is the chain default
+(\texttt{ionization.model: elf}). The near-threshold ambiguity of the empirical models ($\sim$150$\times$) shrinks to $<2\times$.
+
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{yield_band}
-\caption{(a) Probability of a second electron versus deposited energy for the two cascade models (Si dotted, SrCd$_2$Sb$_2$ solid) and
-Si's p100K table. (b) Resulting SrCd$_2$Sb$_2$ limits ($n_e=1$--20, $10^{-3}$~e$^-$/pixel/day, heavy mediator, 1~kg\,yr) with both
-yield models, against Si through the same chain. Script \texttt{src/analysis/fig\_yield\_band.py}.}\label{fig:T10-yield}
+\caption{(a) Probability of a second electron versus deposited energy: first-principles cascade (green, round 4, default) and the
+two empirical models (Si dotted, SrCd$_2$Sb$_2$ solid), with Si's p100K table. (b) SrCd$_2$Sb$_2$ limits ($n_e=1$--20,
+$10^{-3}$~e$^-$/pixel/day, heavy mediator, 1~kg\,yr) with the three yield models, against Si through the same chain. Script
+\texttt{src/analysis/fig\_yield\_band.py}.}\label{fig:T10-yield}
 \end{figure}
 
 \subsection{Limits of the DFT inputs}\label{sec:T10-dft}
@@ -134,23 +154,27 @@ extrapolation agree within 0--30\% from 2~eV above the gap. Below that both are 
 of the peak. The full tetrahedron response is impractical in GPAW (more than 2~h per low-symmetry $q$).
 
 \subsection{Current SrCd\texorpdfstring{$_2$}{2}Sb\texorpdfstring{$_2$}{2} result}\label{sec:T10-result}
-Si limit / SrCd$_2$Sb$_2$ limit (above 1: SrCd$_2$Sb$_2$ better), 8$\times$8$\times$6 production, round-3 yield calibrations, without
-the SOC factor (\texttt{data/dmchain/SrCd2Sb2/tb09\_k886\_r2z\_ecut100/limits.json}):
+Si limit / SrCd$_2$Sb$_2$ limit (above 1: SrCd$_2$Sb$_2$ better), 8$\times$8$\times$6 production, first-principles yield (default) and
+the round-3 empirical models, without the SOC factor:
 \begin{table}[H]\centering\small
 \resizebox{\linewidth}{!}{\begin{tabular}{llcccc}\toprule
 analysis & mediator, yield model & 1~MeV & 2~MeV & 10~MeV & 100~MeV\\\midrule
-pattern, low dark current & heavy, golden rule (default) & 0.98 & 0.95 & 0.48 & 0.71\\
- & heavy, constant model & 1.800 & 6.7 & 0.46 & 0.34\\
- & light, golden rule (default) & 1.6 & 1.1 & 0.49 & 0.43\\
- & light, constant model & 1.700 & 10 & 0.96 & 0.7\\\midrule
-$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, golden rule (default) & 0.77 & 0.98 & 2.2 & 2.8\\
- & heavy, constant model & 74 & 53 & 4.8 & 3.8\\
- & light, golden rule (default) & 0.72 & 1.1 & 0.67 & 0.98\\
- & light, constant model & 100 & 64 & 3.7 & 2.8\\\bottomrule
+pattern, low dark current & heavy, first principles (default) & 25 & 3.1 & 0.45 & 0.45\\
+ & heavy, golden rule, round 3 & 0.98 & 0.95 & 0.48 & 0.71\\
+ & heavy, constant, round 3 & 1.800 & 6.7 & 0.46 & 0.34\\
+ & light, first principles (default) & 24 & 4 & 0.74 & 0.57\\
+ & light, golden rule, round 3 & 1.6 & 1.1 & 0.49 & 0.43\\
+ & light, constant, round 3 & 1.700 & 10 & 0.96 & 0.7\\\midrule
+$n_e=1$--20, $10^{-3}$~e$^-$/pix/day & heavy, first principles (default) & 8.6 & 8.5 & 3.7 & 3.5\\
+ & heavy, golden rule, round 3 & 0.77 & 0.98 & 2.2 & 2.8\\
+ & heavy, constant, round 3 & 74 & 53 & 4.8 & 3.8\\
+ & light, first principles (default) & 12 & 9.2 & 1.9 & 1.9\\
+ & light, golden rule, round 3 & 0.72 & 1.1 & 0.67 & 0.98\\
+ & light, constant, round 3 & 100 & 64 & 3.7 & 2.8\\\bottomrule
 \end{tabular}}
 \end{table}
-\textbf{Next:} a measurement of the single- versus multi-electron fraction in SrCd$_2$Sb$_2$ at a few eV (JHU), or measured photon
-quantum-yield curves of a narrow-gap semiconductor (Ge, InSb), would settle the low-mass reach.
+\textbf{Result:} with the first-principles yield SrCd$_2$Sb$_2$ is 7--25$\times$ better than Si at 1~MeV and 3--9$\times$ at 2~MeV.
+\textbf{Next:} a measured single/multi-electron fraction in SrCd$_2$Sb$_2$ at a few eV (JHU) is the decisive check of the yield.
 
 \endgroup
 \ifSubfilesClassLoaded{\bibliographystyle{unsrtnat}\bibliography{../references,../bib/T1,../bib/T2,../bib/T3,../bib/T4,../bib/T5,../bib/T6}}{}

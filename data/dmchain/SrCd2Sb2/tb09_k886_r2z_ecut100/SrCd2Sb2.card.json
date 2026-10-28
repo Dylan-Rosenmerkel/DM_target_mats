@@ -21,9 +21,21 @@
   "variants": {
    "cascade_mc": {
     "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/ccdarksens/ionization_table_cascadeMC.csv",
+    "pair_energy_eV": 2.5242,
+    "fano": 0.1241,
+    "source": "cascade MC on the pbe DOS, r = 598000000.0, E_th = 0.630 eV; first-principles ee rates from the loss function (CascadeELF), optical deformation potential D = 5.98e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 4.7%, leave-one-out 6.4%, Fano and Si near-threshold yield predicted (yield_fit_v4.json)"
+   },
+   "cascade_mc_high": {
+    "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/ccdarksens/ionization_table_cascadeMC_high.csv",
+    "pair_energy_eV": 2.6504,
+    "fano": 0.1256,
+    "source": "cascade MC, leave-one-out calibration r = 725000000.0, E_th/E_g = 1.0"
+   },
+   "cascade_mc_alt_rk": {
+    "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/ccdarksens/ionization_table_cascadeMC_alt_rk.csv",
     "pair_energy_eV": 3.2336,
     "fano": 0.088,
-    "source": "cascade MC on the pbe DOS, r = 11450.5, E_th = 0.882 eV; golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe and the Si p100K near-threshold yield 3.5-10 eV (yield_fit_v3.json)"
+    "source": "cascade MC, alternative model rk (r/A = 11450.5, E_th/E_g = 1.4)"
    },
    "cascade_mc_alt_const": {
     "table_csv": "/root/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/ccdarksens/ionization_table_cascadeMC_alt_const.csv",
