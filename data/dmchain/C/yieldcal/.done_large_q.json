@@ -1,0 +1,11 @@
+{
+ "stage": "large_q",
+ "hash": "44eeda696f13",
+ "outputs": {
+  "mrp_lq": "C_yieldcal_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "C 2s"
+  ]
+ }
+}

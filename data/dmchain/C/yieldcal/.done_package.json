@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "8bafab8086fb",
+ "outputs": {
+  "mrp": "C_yieldcal.mrp.h5",
+  "mrp_eta": "C_yieldcal_eta0.05.mrp.h5"
+ }
+}
