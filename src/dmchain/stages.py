@@ -468,7 +468,7 @@ def run_ionization(spec, ws):
             variants[tag] = dict(table=f2, r=rr, Eth_over_Eg=qq, eps_eV=float(e2), fano=float(m2.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])[1]))
     # alternative cascade models (near-threshold yield is model dependent for narrow gaps: SrCd2Sb2 P(n>=2 | 3 eV) is 1% with 'rk'
     # and 68% with 'const'; both fit the 50 eV pair energies and Si's near-threshold table), written as variants 'alt_<model>'
-    ALT = {'rk': (46416.0, 1.8), 'const': (19.588, 1.6)}               # joint five-semiconductor fits (yield_fit_v2.json)
+    ALT = {'rk': (11450.5, 1.4), 'const': (23.575, 1.8)}   # joint fits incl. Si near threshold (yield_fit_v3.json)
     for am in io.get('alt_models') or []:
         if am == io.get('model', 'const') or io['target_eps_eV']:
             continue

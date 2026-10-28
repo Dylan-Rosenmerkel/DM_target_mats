@@ -35,7 +35,7 @@ DEFAULTS = {
     # the ccdarksens stage remaps CCDarkSens' Si p100K table with (E_gap, e_eh) instead
     # calibration: (r, E_th/E_g) fitted to CCDarkSens' Si p100K <n>(E) (eps 3.74 eV, Fano 0.10 vs 3.8 / ~0.12; T8): transferred unless
     # r / Eth_over_Eg are given here, or target_eps_eV (a measured pair energy) is set (then r is refitted at fixed Eth_over_Eg)
-    # calibration (default since 2026-10-28, yield round 2, src/analysis/yield_fit_v2.py): model 'rk' (golden-rule rates from the DOS,
+    # calibration (round 3, 2026-10-28, yield_fit_v3.py: + Si p100K near-threshold yield; LOO 13.8%, Si eps 3.72 eV). Round 2 (yield_fit_v2.py): model 'rk' (golden-rule rates from the DOS,
     # CascadeRK; 'r' holds its matrix-element ratio A) with E_th = 1.8 E_g, fitted jointly to the measured pair energies of Si, Ge,
     # GaAs, diamond and CdTe on DOS complete to ~60 eV: rms 6.9%, leave-one-out 11.6%, Fano 0.08-0.105 (measured ~0.08-0.12).
     # The constant-probability model (CascadeMC, round 1: r = 19.6, E_th = 1.6 E_g) gives rms 13%, LOO 19%, Fano up to 0.19.
@@ -43,9 +43,9 @@ DEFAULTS = {
     # model: 'rk' or 'const'; E_dos_eV: DOS complete to this energy above the CBM, free-electron tail above
     'ionization': {'enabled': True, 'model': 'rk', 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03, 'E_dos_eV': 35.0,
                    'r': None, 'Eth_over_Eg': None, 'target_eps_eV': None,
-                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 46416.0, 'Eth_over_Eg': 1.8,
-                                   'source': 'golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)',
-                                   'loo': [[46416.0, 1.8], [100000.0, 1.8], [100000.0, 2.2]]},
+                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe + Si near threshold', 'r': 11450.5, 'Eth_over_Eg': 1.4,
+                                   'source': 'golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe and the Si p100K near-threshold yield 3.5-10 eV (yield_fit_v3.json)',
+                                   'loo': [[11450.5, 1.4]]},
                    'uncertainty_variants': True, 'alt_models': ['const'],   # alt: extra tables from the other cascade model
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
     # SOC correction of the (scalar-relativistic) response: f(omega) = SOC/scalar joint-DOS ratio, both scissored to the response gap

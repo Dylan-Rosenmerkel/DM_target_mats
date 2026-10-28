@@ -85,7 +85,22 @@ the low-dark-current analyses count events with $n_e\ge2$. Panel (a) of Fig.~\re
 \item SrCd$_2$Sb$_2$ at 3~eV: the golden-rule model gives 1\% and the constant model 68\%.
 \end{itemize}
 Every material card carries both tables (\texttt{cascade\_mc}, \texttt{cascade\_mc\_alt\_const}), and the limits stage scans both.
-%ROUND3%
+
+\paragraph{Round 3: Si near-threshold constraint.} The one near-threshold dataset available offline is Si's p100K table (built on
+measured photon quantum yields). Adding its $\langle n_e\rangle(E)$ for 3.5--10~eV to the fit (\texttt{yield\_fit\_v3.json}) gives:
+\begin{table}[H]\centering\small
+\begin{tabular}{lcc}\toprule
+ & constant probability & golden rule (new default)\\\midrule
+parameters & $r=23.6$, $E_{\rm th}=1.8E_g$ & $A=1.15\times10^4$, $E_{\rm th}=1.4E_g$\\
+leave-one-out (pair energies) & 20\% & 13.8\%\\
+Si pair energy (measured 3.75~eV) & 4.69~eV & 3.72~eV\\
+SrCd$_2$Sb$_2$ pair energy & 2.23~eV & 3.23~eV\\
+SrCd$_2$Sb$_2$ $P(n_e\ge2\,|\,3\ \mathrm{eV})$ & 45\% (was 68\%) & 0.3\% (was 1\%)\\\bottomrule
+\end{tabular}
+\end{table}
+Both models reproduce Si's near-threshold curve about equally well, so Si cannot tell them apart. For a narrow-gap material they still
+differ by $\sim$150$\times$ at 3~eV. The golden-rule model with this calibration is the chain default, because it fits strictly more
+data.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{yield_band}
@@ -104,7 +119,9 @@ scalar joint DOS of TB09 bands, both scissored to 630~meV, with constant matrix 
 \item The SOC-corrected limits are 1.5--1.8$\times$ weaker at 0.7--1~MeV, 8\% weaker at 2~MeV and within 5\% above 5~MeV.
 \item Available as the optional \texttt{soc} stage (\texttt{dftkit.soc\_jdos}).
 \end{itemize}
-%SOCSTAGE%
+The \texttt{soc} stage applied to the $8\times8\times6$ production reproduces the standalone estimate: TB09+SOC gap 413~meV, cumulative
+ratios 0.52 (0.1~eV above the gap), 0.48 (0.5~eV), 0.69 (1~eV), 0.85 (4~eV). The limits are 1.5--1.9$\times$ weaker at 0.7--1~MeV,
+1.05--1.2$\times$ at 2~MeV and within a few \% above 5~MeV (\texttt{compare\_limits\_SrCd2Sb2\_k886\_soc\_vs\_nosoc.json}).
 \paragraph{$k$ points.} SrCd$_2$Sb$_2$ response at 50~eV cutoff:
 \begin{itemize}[nosep]
 \item $6\times6\times4\to8\times8\times6$: the rate in the first eV above the gap falls by 31--44\%;
