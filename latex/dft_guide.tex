@@ -1,0 +1,547 @@
+% A beginner's guide to the density-functional theory used in this project (standalone; pdflatex dft_guide.tex from latex/).
+% Figures: figures/guide/G*.pdf (src/analysis/fig_dft_guide.py) and figures from the technical reports.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,bm,graphicx,booktabs,float,xcolor,enumitem,caption}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}{figures/guide/}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+\definecolor{cblue}{HTML}{2a78d6}\definecolor{corange}{HTML}{eb6834}\definecolor{cgreen}{HTML}{1baf7a}
+\definecolor{cpurple}{HTML}{6250d6}\definecolor{cmuted}{HTML}{6b6b6b}
+\newtcolorbox{words}{colback=cblue!5,colframe=cblue!60!black,title=In words,fonttitle=\bfseries\small,fontupper=\small}
+\newtcolorbox{practice}{colback=corange!5,colframe=corange!70!black,title=In our project,fonttitle=\bfseries\small,fontupper=\small}
+\newtcolorbox{pitfall}{colback=red!4,colframe=red!50!black,title=Pitfall we hit,fonttitle=\bfseries\small,fontupper=\small}
+\newcommand{\br}{\mathbf r}\newcommand{\bk}{\mathbf k}\newcommand{\bq}{\mathbf q}\newcommand{\bG}{\mathbf G}\newcommand{\bR}{\mathbf R}
+\newcommand{\ve}{\varepsilon}
+\title{\textbf{Density-functional theory from the ground up}\\[3pt]\large A visual, equation-complete guide to the DFT used in the DM-target project}
+\author{}\date{28 October 2026}
+\begin{document}
+\maketitle
+\vspace{-1cm}
+\begin{abstract}\noindent
+This guide explains, from first principles, every DFT step our pipeline uses to turn a crystal structure into the inputs of a
+dark-matter (DM) sensitivity calculation. Each idea comes in three layers:
+\begin{itemize}
+\item a plain-language box (\emph{In words});
+\item the full equations;
+\item what we actually do and which settings we use (\emph{In our project}).
+\end{itemize}
+Pitfalls we hit along the way are flagged. Atomic units ($\hbar=m_e=e=4\pi\epsilon_0=1$) are used in the theory sections unless
+noted: energies in hartree (1~Ha = 27.211~eV), lengths in bohr (1~bohr = 0.5292~\AA).
+\end{abstract}
+\tableofcontents
+\newpage
+
+%=====================================================================================================================================
+\section{The problem: many electrons}\label{sec:problem}
+\begin{words}A crystal is a regular array of nuclei with electrons between them. Almost everything we care about (the band gap, how
+the crystal absorbs energy, how electrons move) is decided by the electrons. In principle one equation, the Schr\"odinger equation,
+gives them all. In practice it cannot be solved for more than a handful of electrons, because its unknown, the wavefunction, depends
+on the positions of \emph{all} electrons at once (Fig.~\ref{fig:dim}).\end{words}
+
+\paragraph{The Hamiltonian.} For $N$ electrons at $\br_i$ and nuclei of charge $Z_I$ at $\bR_I$:
+\begin{equation}
+\hat H=-\frac12\sum_{i=1}^{N}\nabla_i^2\;-\;\sum_{i,I}\frac{Z_I}{|\br_i-\bR_I|}\;+\;\frac12\sum_{i\neq j}\frac{1}{|\br_i-\br_j|}
+\;-\;\sum_I\frac{1}{2M_I}\nabla_I^2\;+\;\frac12\sum_{I\neq J}\frac{Z_IZ_J}{|\bR_I-\bR_J|}.
+\end{equation}
+The terms are: electron kinetic energy, electron--nucleus attraction, electron--electron repulsion, nuclear kinetic energy and
+nucleus--nucleus repulsion.
+
+\paragraph{Born--Oppenheimer approximation.} Nuclei are $\gtrsim$1800 times heavier than electrons, so the electrons adjust
+instantly to the nuclear positions. We freeze the nuclei and solve for the electrons alone:
+\begin{equation}
+\Big[\hat T+\hat V_{\rm ext}+\hat V_{ee}\Big]\Psi(\br_1,\dots,\br_N)=E\,\Psi(\br_1,\dots,\br_N),\qquad
+V_{\rm ext}(\br)=-\sum_I\frac{Z_I}{|\br-\bR_I|}.
+\label{eq:se}
+\end{equation}
+The total energy as a function of the nuclear positions, $E(\{\bR_I\})+E_{II}$, is the \emph{potential-energy surface}. Its
+derivatives are the forces used in relaxations (Sec.~\ref{sec:relax}) and phonons (Sec.~\ref{sec:thermal}).
+
+\paragraph{Why \eqref{eq:se} is hopeless directly.} $\Psi$ lives in $3N$ dimensions. With just 10 grid points per direction it needs
+$10^{3N}$ numbers (Fig.~\ref{fig:dim}): for one Si atom (14 electrons) that is $10^{42}$, more than the number of atoms in the Earth.
+\begin{figure}[H]\centering\includegraphics[width=0.62\linewidth]{G1_dimension}
+\caption{Storing the many-electron wavefunction grows exponentially with the number of electrons; storing the electron density does
+not grow at all. DFT replaces the first by the second.}\label{fig:dim}\end{figure}
+
+%=====================================================================================================================================
+\section{The idea of DFT: the density is enough}\label{sec:hk}
+\begin{words}Hohenberg and Kohn proved that the electron density $n(\br)$, the number of electrons per volume at each point, a
+function of only three coordinates, contains all the information of the full wavefunction. So we can work with $n(\br)$
+instead.\end{words}
+\paragraph{Density.}
+\begin{equation}
+n(\br)=N\int|\Psi(\br,\br_2,\dots,\br_N)|^2\,d^3r_2\cdots d^3r_N,\qquad \int n(\br)\,d^3r=N .
+\end{equation}
+\paragraph{Hohenberg--Kohn theorems (1964).}
+\begin{enumerate}
+\item The ground-state density determines the external potential $V_{\rm ext}$ uniquely, up to a constant. Hence it determines
+  $\hat H$ and every ground-state property.
+\item There is a universal functional $F[n]$ such that the energy
+\begin{equation}
+E[n]=F[n]+\int V_{\rm ext}(\br)\,n(\br)\,d^3r,\qquad F[n]=\min_{\Psi\to n}\langle\Psi|\hat T+\hat V_{ee}|\Psi\rangle,
+\label{eq:hk}
+\end{equation}
+is minimised by the true ground-state density, and its minimum is the ground-state energy $E_0$.
+\end{enumerate}
+The catch: nobody knows $F[n]$ exactly. All of practical DFT is about approximating it well.
+
+%=====================================================================================================================================
+\section{Kohn--Sham: a fictitious system of independent electrons}\label{sec:ks}
+\begin{words}Kohn and Sham's trick: replace the real, interacting electrons by imaginary \emph{non}-interacting electrons that move
+in an effective potential, chosen so that they have exactly the same density. Non-interacting electrons are easy: each obeys its own
+one-electron Schr\"odinger equation. Everything difficult is pushed into one term, the exchange--correlation energy $E_{xc}$, which
+must be approximated.\end{words}
+
+\paragraph{Energy split.}
+\begin{equation}
+E[n]=T_s[n]+\int V_{\rm ext}\,n\,d^3r+\underbrace{\frac12\iint\frac{n(\br)n(\br')}{|\br-\br'|}d^3r\,d^3r'}_{E_H[n]\ \text{(Hartree)}}+E_{xc}[n],
+\label{eq:ksE}
+\end{equation}
+\begin{equation}
+T_s[n]=\sum_{i\in{\rm occ}}\langle\phi_i|-\tfrac12\nabla^2|\phi_i\rangle,\qquad
+E_{xc}[n]\equiv\big(T[n]-T_s[n]\big)+\big(E_{ee}[n]-E_H[n]\big).
+\end{equation}
+$T_s$ is the kinetic energy of the non-interacting electrons. $E_{xc}$ collects the kinetic-energy correction plus exchange
+(Pauli) and correlation effects.
+
+\paragraph{Kohn--Sham equations.} Minimising \eqref{eq:ksE} over orthonormal orbitals $\phi_i$ gives
+\begin{equation}
+\boxed{\Big[-\tfrac12\nabla^2+v_{\rm eff}(\br)\Big]\phi_i(\br)=\ve_i\,\phi_i(\br),\qquad
+v_{\rm eff}=V_{\rm ext}+v_H+v_{xc},\quad v_H(\br)=\int\frac{n(\br')}{|\br-\br'|}d^3r',\quad v_{xc}(\br)=\frac{\delta E_{xc}}{\delta n(\br)}}
+\label{eq:ks}
+\end{equation}
+\begin{equation}
+n(\br)=\sum_i f_i\,|\phi_i(\br)|^2\quad(\text{occupations }f_i\in[0,2]\text{ with spin}).
+\label{eq:dens}
+\end{equation}
+\paragraph{Total energy.} The sum of eigenvalues double-counts the Hartree and xc energies, so
+\begin{equation}
+E=\sum_i f_i\ve_i-E_H[n]+E_{xc}[n]-\int v_{xc}(\br)n(\br)\,d^3r+E_{II}.
+\end{equation}
+
+\paragraph{Self-consistency.} $v_{\rm eff}$ depends on $n$, which depends on the orbitals, which depend on $v_{\rm eff}$. The equations
+are solved iteratively (Fig.~\ref{fig:scfloop}). Feeding the output density straight back in usually oscillates ("charge sloshing"),
+so the new input is a \emph{mixture}:
+\begin{equation}
+n_{\rm in}^{(m+1)}=(1-\beta)\,n_{\rm in}^{(m)}+\beta\,n_{\rm out}^{(m)}\quad\text{(linear mixing)},
+\end{equation}
+or, better, a Pulay/Broyden mix of several previous iterations that minimises the residual $R=n_{\rm out}-n_{\rm in}$:
+\begin{equation}
+n_{\rm in}^{(m+1)}=\sum_j\alpha_j\big(n_{\rm in}^{(j)}+\beta R^{(j)}\big),\qquad \{\alpha_j\}=\arg\min\Big\|\sum_j\alpha_jR^{(j)}\Big\|,\ \sum_j\alpha_j=1 .
+\end{equation}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=7mm and 9mm,box/.style={draw,rounded corners,align=center,font=\small,minimum height=9mm,fill=#1!8},>=Stealth]
+\node[box=cblue] (g) {guess $n(\br)$\\(atomic densities)};
+\node[box=cblue,right=of g] (v) {build $v_{\rm eff}=V_{\rm ext}+v_H[n]+v_{xc}[n]$};
+\node[box=cpurple,below=of v] (s) {solve $[-\tfrac12\nabla^2+v_{\rm eff}]\phi_i=\ve_i\phi_i$};
+\node[box=cpurple,left=of s] (n) {new density\\$n_{\rm out}=\sum_if_i|\phi_i|^2$};
+\node[box=cgreen,below=of n] (c) {converged?\\$|E^{(m)}-E^{(m-1)}|$, $\|R\|$ small};
+\node[box=corange,right=of c] (m) {mix: $n_{\rm in}\leftarrow(1-\beta)n_{\rm in}+\beta n_{\rm out}$};
+\node[box=cgreen,left=of c] (d) {done: energy,\\forces, bands};
+\draw[->] (g)--(v); \draw[->] (v)--(s); \draw[->] (s)--(n); \draw[->] (n)--(c); \draw[->] (c)--node[above,font=\scriptsize]{no}(m);
+\draw[->] (m.east)-|++(6mm,0)|-(v.east); \draw[->] (c)--node[above,font=\scriptsize]{yes}(d);
+\end{tikzpicture}
+\caption{The self-consistent field (SCF) loop.}\label{fig:scfloop}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.62\linewidth]{G6_scf}
+\caption{Why mixing matters, in a toy model whose output reacts strongly to the input. Without mixing ($\beta=1$) the iteration
+oscillates forever; a modest $\beta$ converges geometrically.}\label{fig:mix}\end{figure}
+\begin{practice}GPAW and QE use Pulay/Broyden mixing. Our "gentle" retry for hard cases (TB09 for Si; r$^2$SCAN for GaAs; SrCd$_2$Sb$_2$)
+uses $\beta=0.05$, 5 history steps and a weight of 50 for long-wavelength components, plus 30\% more bands
+(\texttt{dftkit.autorelax}). Convergence criteria: density change $\le10^{-6}$--$10^{-7}$ electrons per valence electron, energy
+change $\le10^{-6}$~eV per atom.\end{practice}
+\begin{pitfall}TB09 SCFs can "converge" to unphysical states (Si at $12^3$ $k$ points: $E=-736\,000$~eV). Every TB09 run is now
+checked for a sane energy, band gap and $c$ parameter (\texttt{dftkit.gpaw\_gap.sane}).\end{pitfall}
+
+%=====================================================================================================================================
+\section{Exchange--correlation functionals: Jacob's ladder}\label{sec:xc}
+\begin{words}$E_{xc}$ is the only approximation in Kohn--Sham DFT. Approximations are ordered by how much information about the
+density they use, Perdew's "Jacob's ladder". Higher rungs are usually more accurate and more expensive.\end{words}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[rung/.style={draw,fill=#1!10,minimum width=9.5cm,minimum height=7mm,align=left,font=\small,anchor=west}]
+\node[rung=cmuted] at (0,0) {\textbf{LDA}: $n(\br)$ only};
+\node[rung=corange] at (0,0.85) {\textbf{GGA} (PBE, PBEsol): $n$, $|\nabla n|$};
+\node[rung=cpurple] at (0,1.7) {\textbf{meta-GGA} (r$^2$SCAN; TB09 potential): $n$, $\nabla n$, kinetic density $\tau$};
+\node[rung=cblue] at (0,2.55) {\textbf{hybrid} (HSE06): + a fraction of exact (Fock) exchange};
+\node[rung=cgreen] at (0,3.4) {\textbf{many-body} (GW, RPA): explicit screened interaction};
+\draw[-{Stealth},thick] (-0.5,-0.3)--(-0.5,3.8) node[above,font=\scriptsize,align=center]{accuracy\\\& cost};
+\end{tikzpicture}
+\caption{The functionals used in this project, by rung.}\label{fig:ladder}\end{figure}
+
+\paragraph{LDA.} Treat each point as a uniform electron gas of the local density:
+\begin{equation}
+E_{xc}^{\rm LDA}=\int n(\br)\,\ve_{xc}^{\rm unif}(n(\br))\,d^3r,\qquad
+\ve_x^{\rm unif}(n)=-\frac34\Big(\frac3\pi\Big)^{1/3}n^{1/3},
+\end{equation}
+with $\ve_c^{\rm unif}$ parametrised from quantum Monte Carlo (Perdew--Wang 1992).
+
+\paragraph{GGA.} Use the local gradient through the reduced gradient $s$ and an enhancement factor $F_{xc}$:
+\begin{equation}
+E_{xc}^{\rm GGA}=\int n\,\ve_x^{\rm unif}(n)\,F_{xc}(r_s,s)\,d^3r,\qquad s=\frac{|\nabla n|}{2(3\pi^2)^{1/3}n^{4/3}}.
+\end{equation}
+PBE exchange: $F_x(s)=1+\kappa-\kappa/(1+\mu s^2/\kappa)$ with $\kappa=0.804$, $\mu=0.2195$. PBEsol uses $\mu=10/81\approx0.123$, which
+restores the gradient expansion for slowly varying densities and so gives better lattice constants of solids.
+
+\paragraph{meta-GGA (r$^2$SCAN).} Adds the kinetic-energy density $\tau=\frac12\sum_if_i|\nabla\phi_i|^2$ through
+\begin{equation}
+\alpha=\frac{\tau-\tau_W}{\tau_{\rm unif}},\qquad \tau_W=\frac{|\nabla n|^2}{8n},\quad \tau_{\rm unif}=\frac{3}{10}(3\pi^2)^{2/3}n^{5/3}.
+\end{equation}
+$\alpha$ tells single-orbital regions ($\alpha=0$, e.g.\ covalent bonds), the uniform gas ($\alpha=1$) and weak bonds ($\alpha\gg1$)
+apart. r$^2$SCAN interpolates between these limits and satisfies 17 exact constraints.
+
+\paragraph{TB09 (modified Becke--Johnson) potential.} A potential only, with no energy functional, designed for band gaps:
+\begin{equation}
+v_x^{\rm TB09}(\br)=c\,v_x^{\rm BR}(\br)+(3c-2)\frac1\pi\sqrt{\frac5{12}}\sqrt{\frac{2\tau(\br)}{n(\br)}},\qquad
+c=\alpha_c+\beta_c\Big(\frac1{V_{\rm cell}}\int\frac{|\nabla n|}{n}d^3r\Big)^{1/2},
+\end{equation}
+with $\alpha_c=-0.012$, $\beta_c=1.023~{\rm bohr}^{1/2}$, and $v_x^{\rm BR}$ the Becke--Roussel potential. The material-dependent $c$
+(1.14 for Si, 1.21 for Ge) widens gaps where needed.
+
+\paragraph{Hybrid (HSE06).} Mix in short-range exact exchange, screened with range parameter $\omega$:
+\begin{equation}
+E_{xc}^{\rm HSE}=\tfrac14E_x^{\rm HF,SR}(\omega)+\tfrac34E_x^{\rm PBE,SR}(\omega)+E_x^{\rm PBE,LR}(\omega)+E_c^{\rm PBE},\qquad \omega=0.11~{\rm bohr}^{-1},
+\end{equation}
+\begin{equation}
+E_x^{\rm HF,SR}=-\frac12\sum_{ij}\iint\phi_i^*(\br)\phi_j(\br)\frac{\mathrm{erfc}(\omega|\br-\br'|)}{|\br-\br'|}\phi_j^*(\br')\phi_i(\br')\,d^3r\,d^3r'.
+\end{equation}
+The non-local exchange makes HSE06 roughly 50--100 times more expensive than PBE in plane waves.
+
+\paragraph{Beyond DFT: GW.} Quasiparticle energies are corrected with the self-energy $\Sigma=iGW$, where $W=\ve^{-1}v$ is the
+screened interaction:
+\begin{equation}
+E_n^{\rm QP}=\ve_n+Z_n\langle\phi_n|\Sigma(\ve_n)-v_{xc}|\phi_n\rangle,\qquad Z_n=\Big[1-\partial_E\langle\Sigma\rangle\big|_{\ve_n}\Big]^{-1}.
+\end{equation}
+
+\subsection{The band-gap problem}
+\begin{words}Kohn--Sham eigenvalues are not exactly the energies needed to add or remove an electron. The KS gap of semilocal
+functionals is too small, often by 30--100\%, and narrow-gap materials can even come out as metals (Fig.~\ref{fig:gaps}).\end{words}
+The fundamental gap is $E_g=I-A=\big[E(N-1)-E(N)\big]-\big[E(N)-E(N+1)\big]$. In exact DFT
+\begin{equation}
+E_g=\underbrace{\ve_{N+1}-\ve_N}_{E_g^{\rm KS}}+\Delta_{xc},\qquad \Delta_{xc}=\frac{\delta E_{xc}}{\delta n}\Big|_{N+\delta}-\frac{\delta E_{xc}}{\delta n}\Big|_{N-\delta},
+\end{equation}
+and the derivative discontinuity $\Delta_{xc}$ is missing in LDA and GGA. Meta-GGAs, TB09 and hybrids recover part of it.
+\begin{figure}[H]\centering\includegraphics[width=0.66\linewidth]{G7_gaps}
+\caption{Our validation (technical report T6), SOC included: PBE inverts the bands of five of seven semiconductors; r$^2$SCAN gets the
+ordering right but is 0.2--0.6~eV low; TB09 is within 7\% for ordinary semiconductors but overshoots narrow-gap InAs, InSb and PbTe.}\label{fig:gaps}\end{figure}
+\begin{practice}For DM rates the absolute gap is set by a \emph{scissor} (Sec.~\ref{sec:resp}): conduction bands are shifted
+rigidly to the measured gap. Without a measured gap the chain uses the mean of the TB09 and HSE06 gaps. GaAs test: HSE06 alone is
+$-19\%$, TB09 $+3\%$, their mean $-8\%$.\end{practice}
+\begin{pitfall}Quantum ESPRESSO 7.3.1 gives wrong r$^2$SCAN results with nonlinear-core-corrected pseudopotentials (GaAs gap 195~meV
+instead of $\approx1000$); GPAW is correct (T3). Code cross-checks matter.\end{pitfall}
+
+%=====================================================================================================================================
+\section{Crystals: periodicity, Bloch's theorem and bands}\label{sec:bloch}
+\begin{words}A crystal repeats a small unit cell forever, so every electron feels a periodic potential. Bloch's theorem says each
+electron state is a plane wave modulated by a function with the crystal's period (Fig.~\ref{fig:bloch}). The plane wave's wavevector
+$\bk$, the \emph{crystal momentum}, labels the states. Plotting their energies against $\bk$ gives the band structure
+(Fig.~\ref{fig:bands}).\end{words}
+\paragraph{Lattice and reciprocal lattice.} Lattice vectors $\mathbf a_1,\mathbf a_2,\mathbf a_3$, with every lattice point at
+$\bR=n_1\mathbf a_1+n_2\mathbf a_2+n_3\mathbf a_3$. Reciprocal vectors $\mathbf b_j$ satisfy
+\begin{equation}
+\mathbf a_i\cdot\mathbf b_j=2\pi\delta_{ij},\qquad \mathbf b_1=2\pi\frac{\mathbf a_2\times\mathbf a_3}{\mathbf a_1\cdot(\mathbf a_2\times\mathbf a_3)}\ \text{(cyclic)},\qquad \bG=m_1\mathbf b_1+m_2\mathbf b_2+m_3\mathbf b_3 .
+\end{equation}
+The (first) Brillouin zone (BZ) is the set of $\bk$ closer to $\bG=0$ than to any other $\bG$. Its volume is $(2\pi)^3/V_{\rm cell}$.
+
+\paragraph{Bloch's theorem.} If $v_{\rm eff}(\br+\bR)=v_{\rm eff}(\br)$, then
+\begin{equation}
+\phi_{n\bk}(\br)=e^{i\bk\cdot\br}u_{n\bk}(\br),\qquad u_{n\bk}(\br+\bR)=u_{n\bk}(\br),\qquad \phi_{n\bk}(\br+\bR)=e^{i\bk\cdot\bR}\phi_{n\bk}(\br),
+\end{equation}
+with band index $n$ and $\bk$ in the BZ. The KS equation becomes a separate cell-periodic problem for each $\bk$:
+\begin{equation}
+\Big[\tfrac12(-i\nabla+\bk)^2+v_{\rm eff}(\br)\Big]u_{n\bk}=\ve_{n\bk}\,u_{n\bk}.
+\end{equation}
+\begin{figure}[H]\centering\includegraphics[width=0.62\linewidth]{G2_bloch}
+\caption{Bloch's theorem in one dimension.}\label{fig:bloch}\end{figure}
+\paragraph{Why bands and gaps form.} In the tight-binding picture, an atomic level $E_0$ with hopping $t$ to its neighbours
+broadens into a band:
+\begin{equation}
+E(k)=E_0-2t\cos(ka)\qquad\text{(1D, nearest neighbours; width }4t).
+\end{equation}
+Separate atomic levels give separate bands, and the energy range between them, where no states exist, is the band gap
+(Fig.~\ref{fig:bands}).
+\paragraph{Density of states.}
+\begin{equation}
+g(E)=\frac{2}{V_{\rm BZ}}\sum_n\int_{\rm BZ}\delta(E-\ve_{n\bk})\,d^3k\ \ \text{(2 for spin)};\qquad
+\text{numerically: } g(E)\approx\sum_{n\bk}w_\bk\,\frac{e^{-(E-\ve_{n\bk})^2/2\sigma^2}}{\sqrt{2\pi}\sigma}.
+\end{equation}
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{G3_bands}
+\caption{From atomic levels to bands, band gap and density of states (tight-binding toy model).}\label{fig:bands}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{V_bands_Si}
+\caption{A real band structure: Si with PBE+SOC, r$^2$SCAN+SOC and TB09+SOC against experiment (T6). The indirect gap runs from the
+valence-band top at $\Gamma$ to the conduction-band minimum near X.}\end{figure}
+
+%=====================================================================================================================================
+\section{Brillouin-zone sampling: $k$ points}\label{sec:kpts}
+\begin{words}Densities and energies are averages over all $\bk$ in the BZ. A computer samples a finite grid. Insulators need few
+points, because their bands are smooth and all filled. Metals need many, because the Fermi surface cuts the bands sharply
+(Fig.~\ref{fig:kpts}).\end{words}
+\begin{equation}
+n(\br)=\sum_n\frac{1}{V_{\rm BZ}}\int_{\rm BZ}f_{n\bk}|\phi_{n\bk}(\br)|^2d^3k\;\approx\;\sum_n\sum_{\bk\in{\rm grid}}w_\bk f_{n\bk}|\phi_{n\bk}(\br)|^2,\qquad\sum_\bk w_\bk=1 .
+\end{equation}
+\paragraph{Monkhorst--Pack grid} ($n_1\times n_2\times n_3$, Gamma-centred when shifts are zero):
+\begin{equation}
+\bk_{r_1r_2r_3}=\sum_{i=1}^{3}\frac{2r_i-n_i-1}{2n_i}\mathbf b_i\ \ (r_i=1..n_i)\quad\text{or, Gamma-centred,}\quad \bk=\sum_i\frac{r_i-1}{n_i}\mathbf b_i .
+\end{equation}
+Symmetry reduces the grid to the irreducible wedge, with weights $w_\bk$ counting the equivalent points.
+\paragraph{Occupations and smearing.} For metals, or to stabilise an SCF, step occupations are smeared, for example Fermi--Dirac:
+\begin{equation}
+f_{n\bk}=\frac{2}{e^{(\ve_{n\bk}-\mu)/\sigma}+1},\qquad \sum_{n\bk}w_\bk f_{n\bk}=N .
+\end{equation}
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{G4_kpoints}
+\caption{$k$-point grids and convergence of a band-energy average with grid density: exponential for a full smooth band (insulator),
+slow and noisy with a Fermi surface (metal).}\label{fig:kpts}\end{figure}
+\begin{practice}Ground states: $8^3$ (Si, GaAs), $6\times6\times4$ or $12\times12\times8$ (SrCd$_2$Sb$_2$), spacing 0.16--0.30~\AA$^{-1}$ in
+\texttt{autorelax}. Response functions need denser grids than energies. The SrCd$_2$Sb$_2$ absorption within 1~eV of the gap changed by
+31--44\% from $6\times6\times4$ to $8\times8\times6$; total rates at $\ge$1~MeV change by $\le$2\% beyond that (T10).\end{practice}
+
+%=====================================================================================================================================
+\section{Plane waves, cutoffs and pseudopotentials / PAW}\label{sec:pw}
+\begin{words}The periodic part $u_{n\bk}$ is expanded in plane waves (a Fourier series). Near a nucleus, orbitals wiggle rapidly
+and would need enormous numbers of plane waves. Pseudopotentials and the projector-augmented-wave (PAW) method replace that wiggly
+core region by a smooth stand-in while keeping the physics outside it exact (Fig.~\ref{fig:pseudo}).\end{words}
+\paragraph{Plane-wave basis.}
+\begin{equation}
+\phi_{n\bk}(\br)=\frac{1}{\sqrt{V_{\rm cell}}}\sum_{\bG}c_{n,\bk+\bG}\,e^{i(\bk+\bG)\cdot\br},\qquad \tfrac12|\bk+\bG|^2\le E_{\rm cut}.
+\end{equation}
+In this basis the KS equation is a matrix eigenproblem:
+\begin{equation}
+\sum_{\bG'}\Big[\tfrac12|\bk+\bG|^2\delta_{\bG\bG'}+\tilde v_{\rm eff}(\bG-\bG')\Big]c_{n,\bk+\bG'}=\ve_{n\bk}\,c_{n,\bk+\bG}.
+\end{equation}
+The basis size is about $N_{\rm PW}\approx V_{\rm cell}(2E_{\rm cut})^{3/2}/(6\pi^2)$. Energies converge from above as $E_{\rm cut}$
+increases (variational principle).
+\paragraph{PAW (Bl\"ochl 1994).} A linear map takes smooth pseudo-orbitals $\tilde\phi$ to true all-electron orbitals $\phi$:
+\begin{equation}
+|\phi_n\rangle=\hat{\mathcal T}|\tilde\phi_n\rangle,\qquad \hat{\mathcal T}=1+\sum_{a,i}\big(|\varphi_i^a\rangle-|\tilde\varphi_i^a\rangle\big)\langle\tilde p_i^a| ,
+\end{equation}
+with atomic partial waves $\varphi_i^a$, smooth partial waves $\tilde\varphi_i^a$ and projectors $\tilde p_i^a$ inside spheres of
+radius $r_c$. Expectation values split into a smooth plane-wave part plus one-centre atomic corrections:
+\begin{equation}
+\langle A\rangle=\sum_nf_n\langle\tilde\phi_n|\hat A|\tilde\phi_n\rangle+\sum_{a,ij}D^a_{ij}\Big(\langle\varphi^a_i|\hat A|\varphi^a_j\rangle-\langle\tilde\varphi^a_i|\hat A|\tilde\varphi^a_j\rangle\Big),\quad D^a_{ij}=\sum_nf_n\langle\tilde\phi_n|\tilde p^a_i\rangle\langle\tilde p^a_j|\tilde\phi_n\rangle .
+\end{equation}
+Deep core electrons are frozen. \emph{Semicore} shells (Ga/Ge/As 3d, Cd/Sb 4d, Sr 4s4p) can be kept in the valence when they matter.
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{G5_pseudo}
+\caption{(a) A 3s-like orbital: all-electron (two nodes near the nucleus) and a smooth pseudo/PAW version that agrees beyond $r_c$.
+(b) The smooth version needs far fewer plane waves, so a much smaller cutoff.}\label{fig:pseudo}\end{figure}
+\begin{practice}GPAW (PAW, plane waves) is the main code; Quantum ESPRESSO 7.3.1 (norm-conserving/PAW, fully relativistic for SOC) is
+used for cross-checks. Cutoffs: 400--600~eV for energies; stress needs more (up to 900~eV in the \texttt{autorelax} ladder).
+Missing datasets are generated with \texttt{gpaw-setup}, with semicore d shells in the valence.\end{practice}
+\begin{pitfall}Stock LDA datasets freeze Ga/Ge/As 3d and Te 4d. TB09 with them misplaces the gaps of tellurides by 120--170~meV, and
+the frozen shells also hide the semicore levels needed for the large-$q$ DM response (T6, T8).\end{pitfall}
+
+%=====================================================================================================================================
+\section{Forces, stress and structure relaxation}\label{sec:relax}
+\begin{words}The nuclei sit where the total energy is lowest. DFT gives the forces on atoms and the stress on the cell for free, and
+an optimiser moves the structure downhill until both vanish (Fig.~\ref{fig:relax}).\end{words}
+\paragraph{Hellmann--Feynman force} (plus PAW and incomplete-basis corrections handled by the code):
+\begin{equation}
+\mathbf F_I=-\frac{\partial E}{\partial\bR_I}=-\int n(\br)\frac{\partial V_{\rm ext}(\br)}{\partial\bR_I}d^3r-\frac{\partial E_{II}}{\partial\bR_I}.
+\end{equation}
+\paragraph{Stress tensor} (strain $\epsilon_{\alpha\beta}$; positive pressure means the cell wants to expand):
+\begin{equation}
+\sigma_{\alpha\beta}=\frac{1}{V}\frac{\partial E}{\partial\epsilon_{\alpha\beta}},\qquad P=-\tfrac13{\rm Tr}\,\sigma .
+\end{equation}
+\emph{Pulay stress}: at a fixed cutoff, the number of plane waves changes with volume, which biases $\sigma$. The cure is to rebuild
+the basis at the new cell and relax again until the volume is stable.
+\paragraph{BFGS optimiser.} With gradient $\mathbf g=-\mathbf F$ and an approximate inverse Hessian $H$:
+\begin{equation}
+\mathbf x_{m+1}=\mathbf x_m-\lambda H_m\mathbf g_m,\qquad
+H_{m+1}=(I-\rho\,\mathbf s\mathbf y^T)H_m(I-\rho\,\mathbf y\mathbf s^T)+\rho\,\mathbf s\mathbf s^T,
+\end{equation}
+\begin{equation}
+\mathbf s=\mathbf x_{m+1}-\mathbf x_m,\quad\mathbf y=\mathbf g_{m+1}-\mathbf g_m,\quad\rho=1/(\mathbf y^T\mathbf s).
+\end{equation}
+Cell and positions are optimised together through a strain filter (ASE \texttt{FrechetCellFilter}).
+\paragraph{Equation of state.} Near the minimum the energy follows Birch--Murnaghan:
+\begin{equation}
+E(V)=E_0+\frac{9V_0B_0}{16}\Big\{\Big[\big(\tfrac{V_0}{V}\big)^{2/3}-1\Big]^3B_0'+\Big[\big(\tfrac{V_0}{V}\big)^{2/3}-1\Big]^2\Big[6-4\big(\tfrac{V_0}{V}\big)^{2/3}\Big]\Big\}.
+\end{equation}
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{G8_relax}
+\caption{(a) Each functional has its own equilibrium lattice constant (schematic, Si). (b) BFGS steps on a two-dimensional toy energy
+landscape.}\label{fig:relax}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.8\linewidth]{lattice_accuracy}
+\caption{Real result (T9): lattice errors of our automated relaxations against room-temperature measurements, static (open) and with
+the zero-point and thermal expansion to 300~K (filled).}\end{figure}
+\begin{practice}\texttt{dftkit.autorelax}:
+\begin{itemize}
+\item converges the cutoff and $k$ points for forces ($<5$~meV/\AA) and stress ($<0.2$~GPa);
+\item relaxes positions, then cell and positions, keeping the space group (\texttt{FixSymmetry});
+\item caps cell steps at 0.05 and resumes from the lowest-energy saved frame;
+\item runs a rattle test.
+\end{itemize}
+Functionals: PBEsol, r$^2$SCAN and r$^2$SCAN-D4 (Grimme dispersion $E_{\rm D4}=-\sum_{AB}\sum_{n=6,8}s_nC_n^{AB}f_n(R_{AB})/R_{AB}^n$).
+\end{practice}
+
+%=====================================================================================================================================
+\section{Lattice vibrations: zero-point motion and thermal expansion}\label{sec:thermal}
+\begin{words}Atoms vibrate, even at 0~K (quantum zero-point motion). Vibrations expand the lattice slightly and shrink the band gap.
+Both effects are 0.1--0.5\% in the lattice and tens of meV in the gap, the same size as the functional errors.\end{words}
+\paragraph{Harmonic phonons.} Force constants $\Phi_{I\alpha,J\beta}=\partial^2E/\partial u_{I\alpha}\partial u_{J\beta}$ (from
+finite displacements) give the dynamical matrix and the frequencies:
+\begin{equation}
+D_{\alpha\beta}^{IJ}(\bq)=\frac{1}{\sqrt{M_IM_J}}\sum_{\bR}\Phi_{I\alpha,J\beta}(\bR)\,e^{i\bq\cdot\bR},\qquad D(\bq)\,\mathbf e_{\nu\bq}=\omega_{\nu\bq}^2\,\mathbf e_{\nu\bq}.
+\end{equation}
+\paragraph{Quasi-harmonic free energy.} The lattice at temperature $T$ minimises
+\begin{equation}
+F(V,T)=E(V)+\sum_{\nu\bq}\Big[\frac{\hbar\omega_{\nu\bq}(V)}{2}+k_BT\ln\big(1-e^{-\hbar\omega_{\nu\bq}(V)/k_BT}\big)\Big],
+\end{equation}
+where the first term in the bracket is the zero-point energy.
+\paragraph{Zero-point renormalisation of the gap (special displacements, Zacharias--Giustino).} Displace each atom by
+\begin{equation}
+\Delta\tau_{I\alpha}=\sqrt{\frac{M_0}{M_I}}\sum_\nu S_\nu\sigma_\nu e_{I\alpha,\nu},\qquad \sigma_\nu=\sqrt{\frac{\hbar}{2M_0\omega_\nu}(2n_\nu+1)},\quad S_\nu=\pm1,
+\end{equation}
+in a supercell. Then $\Delta E_g^{\rm ZPR}=E_g(\{\Delta\tau\})-E_g(0)$, averaged over the two sign patterns.
+\begin{practice}Quasi-harmonic shifts from the MACE-MATPES-r$^2$SCAN machine-learned potential (\texttt{dftkit.thermal\_lattice}):
+the Zintl compounds expand by $+0.4$--$0.5\%$ at 300~K. ZPR of the SrSn$_2$As$_2$ gap: $-10.7\pm1.0$~meV (\texttt{dftkit.zpr}).\end{practice}
+
+%=====================================================================================================================================
+\section{Spin--orbit coupling}\label{sec:soc}
+\begin{words}An electron moving through the electric field of a heavy nucleus feels, in its own frame, a magnetic field that couples
+to its spin. For heavy elements (Sb, Sn, Te, Pb, Bi) this splits levels by tenths of an eV (Fig.~\ref{fig:soc}). It lowers band
+gaps, and it can invert bands (topological materials).\end{words}
+\paragraph{Operator} (from the Dirac equation to order $1/c^2$):
+\begin{equation}
+\hat H_{\rm SO}=\frac{1}{4c^2}\,\bm\sigma\cdot\big(\nabla V\times\hat{\mathbf p}\big)\ \xrightarrow{\ \text{spherical }V\ }\ \xi(r)\,\hat{\mathbf L}\cdot\hat{\mathbf S},\qquad
+\xi(r)=\frac{1}{2c^2}\frac1r\frac{dV}{dr}.
+\end{equation}
+With $\hat{\mathbf J}=\hat{\mathbf L}+\hat{\mathbf S}$, $\hat{\mathbf L}\cdot\hat{\mathbf S}=\frac12[j(j+1)-l(l+1)-s(s+1)]$. A p
+level ($l=1$) splits into $j=3/2$ (4 states, up by $\xi/2$) and $j=1/2$ (2 states, down by $\xi$), so $\Delta_{\rm SO}=\tfrac32\xi$.
+\paragraph{Second variation (GPAW).} Scalar-relativistic bands are computed first. The SOC Hamiltonian is then diagonalised in the
+basis of $2N_b$ spinor states:
+\begin{equation}
+H^{\rm SOC}_{n\sigma,m\sigma'}(\bk)=\ve_{n\bk}\delta_{nm}\delta_{\sigma\sigma'}+\sum_{a}\sum_{ij}\langle\tilde\phi_{n\bk}|\tilde p_i^a\rangle\,\big\langle\varphi_i^a\big|\xi^a\hat{\mathbf L}\cdot\hat{\mathbf S}_{\sigma\sigma'}\big|\varphi_j^a\big\rangle\,\langle\tilde p_j^a|\tilde\phi_{m\bk}\rangle .
+\end{equation}
+\begin{figure}[H]\centering\includegraphics[width=0.55\linewidth]{G9_soc}
+\caption{Spin--orbit splitting of a p level.}\label{fig:soc}\end{figure}
+\begin{practice}SOC lowers the SrCd$_2$Sb$_2$ gap by about 245~meV and decides the band ordering of SrSn$_2$As$_2$ (T3, T7).
+Non-self-consistent SOC agrees with fully relativistic QE within 5--37~meV for In/Ga/As/Sb compounds, but not for Pb/Bi (T6).
+GPAW's RPA response has no SOC. The chain's optional \texttt{soc} stage estimates the missing shape effect from the SOC/scalar joint
+density of states: for SrCd$_2$Sb$_2$ it halves the absorption near the gap (T10).\end{practice}
+
+%=====================================================================================================================================
+\section{From ground state to response: the dielectric and loss functions}\label{sec:resp}
+\begin{words}A DM particle scattering off an electron transfers momentum $\hbar\bq$ and energy $\hbar\omega$. How readily the crystal
+accepts that transfer is measured by its dielectric function $\ve(\bq,\omega)$, and in particular by the energy-loss function
+$\mathrm{Im}[-1/\ve]$, which includes the screening of the transfer by all the other electrons (Fig.~\ref{fig:loss}).\end{words}
+\paragraph{Independent-particle response (Adler--Wiser).} Kohn--Sham states give
+\begin{equation}
+\chi^0_{\bG\bG'}(\bq,\omega)=\frac{2}{V}\sum_{\bk,nm}\big(f_{n\bk}-f_{m\bk+\bq}\big)\,
+\frac{\langle n\bk|e^{-i(\bq+\bG)\cdot\br}|m\bk+\bq\rangle\langle m\bk+\bq|e^{i(\bq+\bG')\cdot\br'}|n\bk\rangle}{\omega+\ve_{n\bk}-\ve_{m\bk+\bq}+i\eta}.
+\end{equation}
+Each term is a transition from an occupied state $n\bk$ to an empty state $m,\bk+\bq$.
+\paragraph{RPA dielectric matrix and local fields.}
+\begin{equation}
+\ve_{\bG\bG'}(\bq,\omega)=\delta_{\bG\bG'}-v(\bq+\bG)\,\chi^0_{\bG\bG'}(\bq,\omega),\qquad v(\mathbf Q)=\frac{4\pi}{|\mathbf Q|^2}.
+\end{equation}
+\paragraph{Loss function} with local fields (the $\bG\bG$ diagonal of the inverse):
+\begin{equation}
+W(\bq+\bG,\omega)=-\mathrm{Im}\big[\ve^{-1}_{\bG\bG}(\bq,\omega)\big],\qquad \text{shell average: } W(|\mathbf Q|,\omega)=\big\langle W(\bq+\bG,\omega)\big\rangle_{|\bq+\bG|\approx Q}.
+\end{equation}
+\paragraph{f-sum rule} (a check on any loss function):
+\begin{equation}
+\int_0^\infty\omega\,\mathrm{Im}\big[-\ve^{-1}(\bq,\omega)\big]d\omega=\frac\pi2\omega_p^2,\qquad \omega_p^2=\frac{4\pi n_e}{m} .
+\end{equation}
+\paragraph{Scissor.} Conduction energies are shifted rigidly, $\ve_{m\bk}\to\ve_{m\bk}+\Delta$, to reproduce the target gap; at finite
+$\bq$ the matrix elements are unchanged.
+\paragraph{Broadening.} The finite $\eta$ gives Lorentzian tails that leak strong higher-energy absorption into the gap region. We
+run two broadenings and extrapolate linearly to $\eta\to0$ (Richardson):
+\begin{equation}
+W_{\eta\to0}\approx2\,W_{\eta}-W_{2\eta}.
+\end{equation}
+\begin{figure}[H]\centering\includegraphics[width=0.85\linewidth]{G10_loss}
+\caption{Toy insulator: (a) absorption $\mathrm{Im}\,\ve$ and screening $\mathrm{Re}\,\ve$; (b) the loss function, dominated by the
+plasmon. The loss function, not the bare absorption, enters the DM rate.}\label{fig:loss}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.7\linewidth]{V_elf_repro_Si}
+\caption{Real result (T8): our Si loss function against DarkELF's published table; agreement within 10\% above 5~eV.}\end{figure}
+\paragraph{Large momentum transfer: impulse approximation.} Beyond the DFT table ($|\mathbf Q|\gtrsim5$~\AA$^{-1}$), electrons are
+treated as free particles with the momentum distribution of their atomic orbitals:
+\begin{equation}
+S(Q,\omega)=\sum_{i}\frac{N_i}{Q}J_i\Big(\frac{\omega-E_{b,i}}{Q}-\frac Q2\Big)\Theta(\omega-E_{b,i}),\qquad
+J_i(p_z)=2\pi\int_{|p_z|}^\infty p\,\rho_i(p)\,dp,\qquad \mathrm{Im}\,\ve=\frac{4\pi}{Q^2}\frac{\pi}{V}S .
+\end{equation}
+Here $J_i$ is the Compton profile of orbital $i$ and $E_{b,i}$ its binding energy. For semicore shells the binding energy is taken
+from experiment, or from our own TB09 calculation plus a calibrated offset.
+\begin{practice}GPAW RPA with local fields: TB09 ground state, response cutoff 50--100~eV, all irreducible $\bq$ of the $k$ grid,
+scissor to the measured gap, $\eta=0.05$ and $0.10$~eV extrapolated to 0. Tetrahedron integration (no Lorentzian tails) agrees within
+0--30\% from 2~eV above the gap (Si check, T10).\end{practice}
+
+%=====================================================================================================================================
+\section{From the loss function to dark-matter events}\label{sec:dm}
+\begin{words}The DM scattering rate is the loss function, weighted by how many DM particles arrive fast enough to transfer
+$(\mathbf Q,\omega)$, summed over all transfers. Each deposited energy then becomes a number of electrons $n_e$, which the
+Skipper-CCD counts.\end{words}
+\paragraph{Rate} (natural units, $\hbar=c=1$; Knapen, Kozaczuk and Lin 2021, our \texttt{dmtargets.rates} and the CCDarkSens
+\texttt{elf} backend):
+\begin{equation}
+\frac{dR}{d\omega}=\frac{1}{\rho_T}\frac{\rho_\chi}{m_\chi}\frac{\bar\sigma_e}{\mu_{\chi e}^2}\frac{1}{4\pi^2\alpha}
+\int dQ\,Q^3\,|F_{\rm DM}(Q)|^2\,\mathrm{Im}\Big[\frac{-1}{\ve(Q,\omega)}\Big]\,\eta\big(v_{\rm min}(Q,\omega)\big),\qquad
+v_{\rm min}=\frac{\omega}{Q}+\frac{Q}{2m_\chi},
+\end{equation}
+where $\rho_T$ is the target mass density, $\eta(v_{\rm min})=\int_{v>v_{\rm min}}f_\chi(\mathbf v)/v\,d^3v$ the halo velocity
+integral, and $F_{\rm DM}=1$ (heavy mediator) or $(\alpha m_e/Q)^2$ (light mediator).
+\paragraph{Charge yield.} A deposit $\omega$ produces $n_e$ electrons with probability $P(n_e|\omega)$:
+\begin{equation}
+\frac{dR}{dn_e}=\int d\omega\,\frac{dR}{d\omega}\,P(n_e|\omega),\qquad \langle n_e\rangle\simeq\frac{\omega}{\varepsilon_{\rm pair}}\ \ (\omega\gg E_g),\qquad F=\frac{\mathrm{Var}\,n_e}{\langle n_e\rangle}.
+\end{equation}
+$P(n_e|\omega)$ comes from a Monte Carlo of the hot-carrier cascade on the material's own DOS. Each carrier either makes a pair or
+emits a phonon:
+\begin{equation}
+P_{\rm ii}(\ve)=\frac{A\,\Phi(\ve-E_g)}{A\,\Phi(\ve-E_g)+g(\ve-\hbar\omega_{\rm ph})},\qquad \Phi_e=g_c*g_c*g_v,\quad \Phi_h=g_v*g_c*g_v,
+\end{equation}
+with $A$ (and a threshold $E_{\rm th}$) fitted to the measured pair energies of Si, Ge, GaAs, diamond and CdTe (T10).
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm and 4mm,b/.style={draw,rounded corners,fill=#1!8,align=center,font=\scriptsize,minimum height=9mm,text width=19mm},>=Stealth]
+\node[b=cblue] (s) {crystal\\structure\\(relax)};
+\node[b=cblue,right=of s] (g) {ground state\\(Kohn--Sham)};
+\node[b=cblue,right=of g] (r) {response\\$\ve_{\bG\bG'}(\bq,\omega)$};
+\node[b=cblue,right=of r] (l) {loss function\\+ large-$q$ tail};
+\node[b=corange,right=of l] (d) {rate\\$dR/d\omega$};
+\node[b=cmuted,right=of d] (c) {CCDarkSens:\\yield, detector,\\limit on $\bar\sigma_e$};
+\node[b=cpurple,below=of g] (y) {DOS $\to$ yield\\$P(n_e|\omega)$};
+\draw[->] (s)--(g); \draw[->] (g)--(r); \draw[->] (r)--(l); \draw[->] (l)--(d); \draw[->] (d)--(c); \draw[->] (g)--(y); \draw[->] (y)-|(c);
+\end{tikzpicture}
+\caption{The whole chain, one command: \texttt{python -m dmchain run specs/X.yaml}.}\end{figure}
+
+%=====================================================================================================================================
+\section{Practical checklist}\label{sec:practical}
+\begin{enumerate}
+\item \textbf{Structure.} Use a measured structure where one exists. Otherwise relax with PBEsol, r$^2$SCAN and r$^2$SCAN-D4 and
+  compare them; their spread is your uncertainty (0.5--1\% for layered Zintls).
+\item \textbf{Converge.} Raise $E_{\rm cut}$ and the $k$ grid until the quantity you need (energy, force, stress, gap, loss function)
+  stops changing. Response functions need more $k$ points than energies.
+\item \textbf{Functional.} PBE for speed and structures, r$^2$SCAN for band \emph{ordering}, TB09 or HSE06 for gaps, GW when
+  affordable. Always compare with a material whose answer is measured.
+\item \textbf{SOC.} Include it for anything heavier than about Ge. Check non-self-consistent SOC against a fully relativistic code
+  for Pb/Bi.
+\item \textbf{Semicore.} Keep d shells in the valence for TB09 and for the large-$q$ response.
+\item \textbf{SCF trouble.} Lower the mixing $\beta$, add bands, use smearing, and check that the result is physical.
+\item \textbf{Cross-check codes.} The QE r$^2$SCAN failure was found only by comparison with GPAW and VASP.
+\item \textbf{Record everything.} Every stage of \texttt{dmchain} writes its settings and results to JSON, and stages rerun
+  automatically when a setting changes.
+\end{enumerate}
+
+\section*{Glossary}
+\begin{description}[style=nextline,leftmargin=2.2cm,font=\normalfont\bfseries\small]\small
+\item[BZ] Brillouin zone: the unit cell of reciprocal space; crystal momenta $\bk$ live there.
+\item[DOS] density of states $g(E)$: number of electron states per energy.
+\item[ELF / loss function] $\mathrm{Im}[-1/\ve(\bq,\omega)]$: probability of absorbing a transfer $(\bq,\omega)$, screening included.
+\item[KS] Kohn--Sham: the fictitious non-interacting system of DFT.
+\item[PAW] projector-augmented wave: all-electron accuracy with smooth plane-wave orbitals.
+\item[RPA] random-phase approximation: $\ve=1-v\chi^0$.
+\item[Scissor] rigid shift of the conduction bands to a target gap.
+\item[SCF] self-consistent field loop.
+\item[SOC] spin--orbit coupling.
+\item[ZPR] zero-point renormalisation of the gap by quantum lattice vibrations.
+\end{description}
+
+\section*{Further reading}
+\small R.~M.~Martin, \emph{Electronic Structure: Basic Theory and Practical Methods} (2nd ed., 2020);
+D.~S.~Sholl and J.~A.~Steckel, \emph{Density Functional Theory: A Practical Introduction} (2009);
+Kohn and Sham, Phys.~Rev.~140, A1133 (1965); Perdew, Burke and Ernzerhof, PRL 77, 3865 (1996);
+Furness \emph{et al.}, J.~Phys.~Chem.~Lett.~11, 8208 (2020) (r$^2$SCAN); Tran and Blaha, PRL 102, 226401 (2009) (TB09);
+Heyd, Scuseria and Ernzerhof, J.~Chem.~Phys.~118, 8207 (2003) (HSE); Bl\"ochl, PRB 50, 17953 (1994) (PAW);
+Mortensen \emph{et al.}, J.~Chem.~Phys.~160, 092503 (2024) (GPAW); Knapen, Kozaczuk and Lin, PRD 104, 015031 (2021) (DarkELF).
+\end{document}
