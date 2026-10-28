@@ -8,7 +8,7 @@
   "source": "DFT cell of the response package"
  },
  "band_gap_eV": {
-  "value": 1.235655287607929,
+  "value": 1.3978978630329801,
   "source": "response package (scissor target)"
  },
  "response": {
@@ -21,25 +21,25 @@
   "variants": {
    "cascade_mc": {
     "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC.csv",
-    "pair_energy_eV": 4.0712,
-    "fano": 0.0884,
-    "source": "cascade MC on the pbe DOS, r = 46416.0, E_th = 2.224 eV; golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)"
+    "pair_energy_eV": 4.3524,
+    "fano": 0.0864,
+    "source": "cascade MC on the pbe DOS, r = 46416.0, E_th = 2.516 eV; golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)"
    },
    "cascade_mc_low": {
     "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC_low.csv",
-    "pair_energy_eV": 3.9293,
-    "fano": 0.0902,
+    "pair_energy_eV": 4.1903,
+    "fano": 0.0845,
     "source": "cascade MC, leave-one-out calibration r = 100000.0, E_th/E_g = 1.8"
    },
    "cascade_mc_alt_const": {
     "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC_alt_const.csv",
-    "pair_energy_eV": 3.7789,
-    "fano": 0.1285,
+    "pair_energy_eV": 4.1644,
+    "fano": 0.1207,
     "source": "cascade MC, alternative model const (r/A = 19.588, E_th/E_g = 1.6)"
    },
    "klein_scaled_si": {
-    "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/p100K_gap1.236_eh4.169.csv",
-    "pair_energy_eV": 4.1692,
+    "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/p100K_gap1.398_eh4.602.csv",
+    "pair_energy_eV": 4.6024,
     "source": "CCDarkSens Si p100K table remapped with build_p100K_scaled.py"
    }
   }
