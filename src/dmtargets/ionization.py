@@ -177,6 +177,117 @@ class CascadeRK(CascadeMC):
         return n
 
 
+HA_EV, BOHR_A, AU_TIME_S = 27.211386245988, 0.529177210903, 2.4188843265857e-17
+
+
+def ee_kernel(mrp, E_grid_eV, Eg_eV, n_q=96):
+    """K(E, w) = int_{q-}^{q+} dq/q W(q, w) (atomic units) for a carrier of kinetic energy E losing w, from a material response package
+    (W = -Im 1/eps, shell averaged; the large-q tail extends it to ~50 1/A). q+- = sqrt(2E) +- sqrt(2(E - w)) (free-particle carrier,
+    m = 1). Only losses w >= E_g create an electron-hole pair. Returns (K[E, w], w_grid_eV)."""
+    q = np.asarray(mrp.q_invA, float) * BOHR_A                   # 1/bohr
+    w = np.asarray(mrp.omega_eV, float)
+    W = np.nan_to_num(np.asarray(mrp.elf, float))                # [q, w]
+    keep = q > 0
+    q, W = q[keep], W[keep]
+    lq = np.log(q)
+    F = np.concatenate([np.zeros((1, W.shape[1])), np.cumsum(0.5 * (W[1:] + W[:-1]) * np.diff(lq)[:, None], axis=0)])   # int dq/q W
+    E = np.asarray(E_grid_eV, float) / HA_EV
+    K = np.zeros((len(E), len(w)))
+    for j, wj in enumerate(w / HA_EV):
+        if wj * HA_EV < Eg_eV:
+            continue
+        ok = E > wj
+        if not ok.any():
+            continue
+        qp = np.sqrt(2 * E[ok]) + np.sqrt(2 * (E[ok] - wj)); qm = np.sqrt(2 * E[ok]) - np.sqrt(2 * (E[ok] - wj))
+        Fq = lambda x: np.interp(np.log(np.clip(x, q[0], q[-1])), lq, F[:, j]) + W[0, j] * np.log(q[0] / np.minimum(x, q[0]))
+        K[ok, j] = np.clip(Fq(qp) - Fq(qm), 0, None)
+    return K, w
+
+
+class CascadeELF(CascadeMC):
+    """Impact-ionization cascade with first-principles electron-electron rates from the material's own loss function (dielectric
+    formalism: Ritchie 1957, Penn 1987; the inelastic mean free path used for electron transport in solids), replacing the fitted
+    matrix-element constant of CascadeRK:
+
+      lambda^-1(E) = 1/(pi E) int_{E_g}^{E} dw int_{q-}^{q+} dq/q W(q, w)                 (atomic units, carrier of kinetic energy E)
+      Gamma_ee(E)  = v(E) lambda^-1(E),  v = sqrt(2E)
+      Gamma_ph(E)  = pi D^2 g_s(E - hw) / (rho w_ph)        (nonpolar optical-phonon emission, deformation potential D, per-spin DOS
+                                                             per volume g_s, mass density rho)
+
+    Per phonon step the carrier ionizes with P = Gamma_ee / (Gamma_ee + Gamma_ph); the energy loss w of an ionization is drawn from
+    K(E, w) (single pairs and plasmons, which decay into pairs), the carrier keeps E - w and the new pair shares w - E_g by the joint DOS.
+    Holes use the same rates with the valence DOS. One parameter: D (eV/cm), the same for all materials.
+    mrp: dmtargets MaterialResponse (with the large-q tail); Ev, gv, Ec, gc: DOS per cell per spin (dos_from_gpaw*), volume_A3: cell
+    volume of that DOS, rho_g_cm3: mass density."""
+
+    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None):
+        super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
+        self.D = float(D_eV_cm)
+        E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
+        self._grid = E
+        K, w = ee_kernel(mrp, E, Eg)
+        self._K, self._w = K, w
+        dw = np.gradient(w) / HA_EV
+        Eau = np.maximum(E / HA_EV, 1e-12)
+        lam_inv = (K * dw[None, :]).sum(1) / (np.pi * Eau)                      # 1/bohr
+        g_ee = np.sqrt(2 * Eau) * lam_inv / AU_TIME_S                          # 1/s
+        Dsi = self.D * 1.602176634e-19 / 1e-2                                   # J/m
+        rho = rho_g_cm3 * 1e3; wph = hw_ph * 1.602176634e-19 / 1.054571817e-34
+        self.gamma_ee = g_ee
+        self._Lam = {}
+        for kind, g in ((0, self.gc), (1, np.interp(E, self.Ev, self.gv, right=0.0))):
+            gs = np.interp(E - hw_ph, E, g, left=0.0, right=0.0) / (volume_A3 * 1e-30) / 1.602176634e-19   # states / (J m^3), one spin
+            g_ph = np.pi * Dsi ** 2 * gs / (rho * wph)
+            P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)
+            h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / self.hw
+            self._Lam[kind] = np.concatenate([[0.0], np.cumsum(0.5 * (h[1:] + h[:-1]) * np.diff(E))])
+            if kind == 0:
+                self.gamma_ph_e = g_ph
+        cdf = np.cumsum(K * np.gradient(w)[None, :], axis=1)
+        self._cdf = cdf / np.where(cdf[:, -1:] > 0, cdf[:, -1:], 1.0)
+
+    def _loss(self, en):
+        """Energy loss w of an ionizing collision at carrier energy en (eV), sampled from K(en, w)."""
+        i = np.clip(np.searchsorted(self._grid, en), 0, len(self._grid) - 1)
+        u = self.rng.random(len(en))
+        j = np.array([np.searchsorted(self._cdf[ii], uu) for ii, uu in zip(i, u)])
+        w = self._w[np.clip(j, 0, len(self._w) - 1)]
+        return np.clip(w, self.Eg, en)
+
+    def pairs(self, E, n_events):
+        if E < self.Eg:
+            return np.zeros(n_events, int)
+        Ee, Eh = self._split2(np.full(n_events, E - self.Eg))
+        n = np.ones(n_events, int)
+        ev = np.concatenate([np.arange(n_events)] * 2)
+        en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
+        while len(en):
+            act = en >= max(self.Eg, self.Eth)
+            ev, en, kd = ev[act], en[act], kd[act]
+            if not len(en):
+                break
+            new = np.empty_like(en); ok = np.zeros(len(en), bool)
+            for kind in (0, 1):
+                s = kd == kind
+                if not s.any():
+                    continue
+                lam = self._Lam[kind]
+                target = np.interp(en[s], self._grid, lam) - self.rng.exponential(size=s.sum())
+                floor = np.interp(max(self.Eg, self.Eth), self._grid, lam)
+                ok[s] = target > floor + 1e-12
+                new[s] = np.interp(target, lam, self._grid)
+            ev, en, kd = ev[ok], new[ok], kd[ok]
+            if not len(en):
+                break
+            w = self._loss(en)
+            Ee2, Eh2 = self._split2(w - self.Eg)                     # the excitation w becomes one pair, excess shared by the JDOS
+            np.add.at(n, ev, 1)
+            ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(w), int), np.ones(len(w), int)])
+            en = np.concatenate([en - w, Ee2, Eh2])
+        return n
+
+
 def calibrate_r(make, target_eps, E=50.0, lo=0.01, hi=50.0, tol=0.01, n_events=3000):
     """Bisection on r (log scale) so that E/<n>(E) = target_eps; make(r) -> CascadeMC."""
     for _ in range(40):

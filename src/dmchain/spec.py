@@ -40,7 +40,8 @@ DEFAULTS = {
     # GaAs, diamond and CdTe on DOS complete to ~60 eV: rms 6.9%, leave-one-out 11.6%, Fano 0.08-0.105 (measured ~0.08-0.12).
     # The constant-probability model (CascadeMC, round 1: r = 19.6, E_th = 1.6 E_g) gives rms 13%, LOO 19%, Fano up to 0.19.
     # The leave-one-out parameter sets give the uncertainty variants (tables 'cascade_mc_low'/'cascade_mc_high').
-    # model: 'rk' or 'const'; E_dos_eV: DOS complete to this energy above the CBM, free-electron tail above
+    # model: 'rk', 'const' or 'elf' (first-principles ee rates from the material's own loss function, CascadeELF; 'r' = phonon
+    # deformation potential D in eV/cm, from yield_fit_v4.py); E_dos_eV: DOS complete to this energy above the CBM, free-electron tail above
     'ionization': {'enabled': True, 'model': 'rk', 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03, 'E_dos_eV': 35.0,
                    'r': None, 'Eth_over_Eg': None, 'target_eps_eV': None,
                    'calibration': {'material': 'Si,Ge,GaAs,C,CdTe + Si near threshold', 'r': 11450.5, 'Eth_over_Eg': 1.4,

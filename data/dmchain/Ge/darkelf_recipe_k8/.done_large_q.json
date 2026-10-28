@@ -1,0 +1,11 @@
+{
+ "stage": "large_q",
+ "hash": "077f017f5aed",
+ "outputs": {
+  "mrp_lq": "Ge_darkelf_recipe_k8_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "Ge 4s"
+  ]
+ }
+}

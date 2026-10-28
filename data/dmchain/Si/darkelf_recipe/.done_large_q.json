@@ -1,0 +1,11 @@
+{
+ "stage": "large_q",
+ "hash": "b89ea85d890f",
+ "outputs": {
+  "mrp_lq": "Si_darkelf_recipe_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "Si 3s"
+  ]
+ }
+}
