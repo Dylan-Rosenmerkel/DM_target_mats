@@ -1,0 +1,60 @@
+{
+ "q_join_invA": 4.975,
+ "q_max_invA": 50.0,
+ "levels": "table",
+ "shells_in_window": [
+  {
+   "shell": "Cd 4d",
+   "E_b_eV": 11.63,
+   "electrons": 20.0,
+   "source": "spec large_q.binding_eV"
+  },
+  {
+   "shell": "Cd 5s",
+   "E_b_eV": 0.63,
+   "electrons": 4.0,
+   "source": "valence (aligned at the gap)"
+  },
+  {
+   "shell": "Sb 4d",
+   "E_b_eV": 32.83,
+   "electrons": 20.0,
+   "source": "spec large_q.binding_eV"
+  },
+  {
+   "shell": "Sb 5s",
+   "E_b_eV": 13.602,
+   "electrons": 4.0,
+   "source": "aligned atomic HF (uncalibrated)"
+  },
+  {
+   "shell": "Sb 5p",
+   "E_b_eV": 0.63,
+   "electrons": 6.0,
+   "source": "valence (aligned at the gap)"
+  },
+  {
+   "shell": "Sr 4p",
+   "E_b_eV": 20.43,
+   "electrons": 6.0,
+   "source": "spec large_q.binding_eV"
+  },
+  {
+   "shell": "Sr 5s",
+   "E_b_eV": 0.63,
+   "electrons": 2.0,
+   "source": "valence (aligned at the gap)"
+  }
+ ],
+ "uncalibrated_semicore": [
+  "Sb 5s"
+ ],
+ "rate_ratio_with_over_without": {
+  "heavy|10MeV": 2.0796417555833626,
+  "heavy|100MeV": 9.44906912682632,
+  "heavy|1000MeV": 10.727553806198692,
+  "light|10MeV": 0.901123380447468,
+  "light|100MeV": 0.9695633524942253,
+  "light|1000MeV": 0.978176419785758
+ }
+}
