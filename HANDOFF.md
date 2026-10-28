@@ -7,6 +7,15 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-28 (12:30 UTC): QUEUE 6 DONE; results summary + T10 + DFT guide written
+- Yield round 3 (yield_fit_v3.json, + Si p100K near-threshold yield): golden-rule A = 1.15e4, E_th = 1.4 E_g is the chain default
+  (LOO 13.8%, Si eps 3.72 eV); SrCd2Sb2 eps 3.23 eV, P(n>=2|3 eV) 0.3% vs 45% (const). Si cannot discriminate the models.
+- SrCd2Sb2 8x8x6 limits (default yield): ~Si at 1-2 MeV (0.7-1.6x); 10-100 MeV ne=1-20 heavy 2.2-2.8x better, light ~1x, pattern
+  0.4-0.7x. Constant model: 7-180x better at 1-2 MeV.
+- soc stage (dftkit.soc_jdos) reproduces the standalone estimate (1 MeV limits 1.5-1.9x weaker); off by default.
+- Docs: latex/results_summary_2026-10-28.pdf (13 pp), report T10 (latex/parts/T10_chain_round2.tex), latex/dft_guide_2026-10-28.pdf.
+- Open: near-threshold yield of narrow-gap materials (needs a measurement); JHU structures.
+
 ### 2026-10-28 (10:35 UTC): QUEUES 5/5b/5c DONE, nothing running
 - GaAs as a new material, end to end (specs/GaAs_newmaterial.yaml): lattice +0.06%, auto gap 1.398 eV (-8%; auto = mean(TB09, HSE06)
   after HSE06 alone was -19%), Ga/As 3d from own DFT within 0.7 eV, eps 4.35 eV (+4%), limits computed. Fixed on the way: profile now
