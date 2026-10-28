@@ -12,7 +12,7 @@ HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)
 
 label, a, b = sys.argv[1:4]
 gap = float(sys.argv[4]) if len(sys.argv) > 4 else MaterialResponse.load(a).E_gap_eV
-mat = MaterialResponse.load(a).name
+mat = MaterialResponse.load(a).material
 out = dict(A=a, B=b, gap_eV=gap, ratios={})
 for med in ('heavy', 'light'):
     for M in (0.7, 1, 2, 5, 10, 100):
