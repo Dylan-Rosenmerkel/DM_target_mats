@@ -1,0 +1,11 @@
+# SrSn2Sb2 (JHU narrow-gap pnictide down-selection: r2SCAN no-SOC gap ~20-30 meV in their screening; no measured structure or gap known
+# to us) run through the full chain as a new material (2026-10-29). Start: SrSn2As2 (COD 1008468, R-3m) with As -> Sb and the cell
+# enlarged by the Sb/As size ratio (data/structures/SrSn2Sb2_start.cif); full-cell relaxation with PBEsol, r2SCAN, r2SCAN-D4.
+# SOC decides the gap of Sn/Sb pnictides, so the soc stage is on.
+name: SrSn2Sb2
+profile: new_material
+structure: {cif: data/structures/SrSn2Sb2_start.cif}
+soc: {enabled: true, kpts: [12, 12, 12]}
+run: {tag: newmat, cores: 4}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}}
+limits: {reference: Si}
