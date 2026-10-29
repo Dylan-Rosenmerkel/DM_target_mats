@@ -1,0 +1,13 @@
+# SrSn2As2 (the project's first target; measured structure COD 1008468, R-3m) through the full one-command chain (2026-10-29, user
+# request), so it sits on the same sensitivity plot as SrCd2Sb2 / Si (same detector + statistics). Earlier keV-scale reach plots used a
+# 3D massive-Dirac k.p model (2Delta = 45 meV, ideal 3-event detector); this run is the full-DFT counterpart. Known issue: TB09 (trivial)
+# vs r2SCAN (inverted, near-semimetal) disagree on the band ordering, so the 'auto' gap (mean TB09, HSE06) is a choice, not a measurement.
+# Measured lattice -> relax positions and cell (autorelax mode 'both'); SOC on (decides the gap).
+name: SrSn2As2
+profile: new_material
+structure: {cif: dft/SrSn2As2/COD_1008468.cif}
+relax: {auto: {mode: both}}
+soc: {enabled: true, kpts: [12, 12, 12]}
+run: {tag: newmat, cores: 4}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
+limits: {reference: Si}
