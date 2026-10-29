@@ -35,7 +35,8 @@ DEFAULTS = {
     # the ccdarksens stage remaps CCDarkSens' Si p100K table with (E_gap, e_eh) instead
     # calibration: (r, E_th/E_g) fitted to CCDarkSens' Si p100K <n>(E) (eps 3.74 eV, Fano 0.10 vs 3.8 / ~0.12; T8): transferred unless
     # r / Eth_over_Eg are given here, or target_eps_eV (a measured pair energy) is set (then r is refitted at fixed Eth_over_Eg)
-    # calibration (round 4, 2026-10-28, default model 'elf', yield_fit_v4.py: one physical parameter D; see the source string).
+    # calibration (round 6, 2026-10-29, default model 'elf' with effective-mass carriers, yield_fit_v6.py; round 4 without them,
+    # yield_fit_v4.py: D 5.98e8, LOO 6.4%).
     # Earlier, model 'rk', round 3 (yield_fit_v3.py: + Si p100K near-threshold yield; LOO 13.8%, Si eps 3.72 eV). Round 2 (yield_fit_v2.py): model 'rk' (golden-rule rates from the DOS,
     # CascadeRK; 'r' holds its matrix-element ratio A) with E_th = 1.8 E_g, fitted jointly to the measured pair energies of Si, Ge,
     # GaAs, diamond and CdTe on DOS complete to ~60 eV: rms 6.9%, leave-one-out 11.6%, Fano 0.08-0.105 (measured ~0.08-0.12).
@@ -45,9 +46,10 @@ DEFAULTS = {
     # deformation potential D in eV/cm, from yield_fit_v4.py); E_dos_eV: DOS complete to this energy above the CBM, free-electron tail above
     'ionization': {'enabled': True, 'model': 'elf', 'xc_dos': 'pbe', 'kpts': [12, 12, 12], 'ecut': 400, 'hw_ph_eV': 0.03, 'E_dos_eV': 35.0,
                    'r': None, 'Eth_over_Eg': None, 'target_eps_eV': None,
-                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 5.98e+08, 'Eth_over_Eg': 1.0,
-                                   'source': 'first-principles ee rates from the loss function (CascadeELF), optical deformation potential D = 5.98e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 4.7%, leave-one-out 6.4%, Fano and Si near-threshold yield predicted (yield_fit_v4.json)',
-                                   'loo': [[549000000.0, 1.0], [572000000.0, 1.0], [581000000.0, 1.0], [613000000.0, 1.0], [725000000.0, 1.0]]},
+                   'calibration': {'material': 'Si,Ge,GaAs,C,CdTe', 'r': 7.65e+08, 'Eth_over_Eg': 1.0,
+                                   'source': 'first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)',
+                                   'loo': [[734000000.0, 1.0], [748000000.0, 1.0], [764000000.0, 1.0], [772000000.0, 1.0], [819000000.0, 1.0]]},
+                   'effective_mass': True,      # DOS effective-mass carriers (round 6); False = free-electron carriers (round 4, D 5.98e8)
                    'frohlich': None,            # opt-in polar phonons {eps_inf: x|'auto', eps0, hw_LO_eV} (yield_fit_v5: <=1% on eps)
                    'uncertainty_variants': True, 'alt_models': ['rk', 'const'],   # alt: extra tables from the other cascade model
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},

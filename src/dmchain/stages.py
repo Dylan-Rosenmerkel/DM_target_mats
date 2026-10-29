@@ -453,7 +453,7 @@ def run_ionization(spec, ws):
                 if fr.get('eps0') is None or fr['eps0'] <= fr['eps_inf']:
                     fr = None
             return CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, d['V'], rho,
-                              Eth=eth, frohlich=fr)
+                              Eth=eth, frohlich=fr, effective_mass=bool(io.get('effective_mass')))
         if io.get('model', 'const') == 'rk':
             return CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth, volume_A3=d['V'])
         return CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth)
