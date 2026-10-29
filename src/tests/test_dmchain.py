@@ -46,3 +46,20 @@ def test_binding_levels_sources(tmp_path):
     table, src = ST.binding_levels(sp, {'Sr', 'Cd', 'Sb'})
     assert table['Cd 4d'] == 11.0 and src['Cd 4d'].startswith('spec')
     assert src['Sb 4d'].startswith('SEMICORE_EB') and 'Ge 3d' not in table   # only elements of this material
+
+
+def test_threshold_table_gap_rows(tmp_path):
+    """P(n_e|E) handed to CCDarkSens: zero just below the gap, exactly one pair from E_g to 2 E_g (linear interpolation between
+    0.05 eV nodes otherwise ramps P(1|E) and loses the 1e- signal of the lightest DM masses)."""
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'integrations', 'ccdarksens'))
+    from run_cpp_trial import threshold_table
+    src = tmp_path / 't.csv'
+    src.write_text(''.join(f'{e:.2f},{p1},{p2}\n' for e, p1, p2 in ((0.6, 0, 0), (0.65, 0.9, 0), (1.3, 0.8, 0.2), (2.0, 0.5, 0.5))))
+    rows = [list(map(float, l.split(','))) for l in open(threshold_table(str(src), str(tmp_path / 'o.csv'), 0.63))]
+    E = [r[0] for r in rows]
+    assert E == sorted(E)
+    at = rows[E.index(0.63)]; below = rows[E.index(0.6299)]
+    assert at[1:] == [1.0, 0.0] and below[1:] == [0.0, 0.0]
+    assert rows[E.index(0.65)][1:] == [1.0, 0.0]          # inside [Eg, 2Eg): forced to one pair
+    assert rows[E.index(1.3)][1:] == [0.8, 0.2]           # above 2 Eg: untouched

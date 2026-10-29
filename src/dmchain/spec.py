@@ -66,9 +66,9 @@ DEFAULTS = {
     # JSONs (data/benchmarks/integration/cpp_scan_<label>.json) drawn for comparison, by analysis/mediator.
     'limits': {'enabled': True, 'analyses': ['pattern_lowdc', 'ne20_dc1e3'], 'mediators': None, 'variants': None,
                'ccd_dir': '~/work/ccd_build/src', 'rootpy': '~/opt/mamba/root/envs/ccd/bin/python',
-               'masses_MeV': {'logspace': [0.5, 1000.0, 30]}, 'sigma_exp': [-46, -26, 81], 'reference': 'Si'},
+               'masses_MeV': {'logspace': [0.1, 1000.0, 41]}, 'sigma_exp': [-46, -20, 105], 'reference': 'Si'},
     'package': {'k_edges_invA': {'start': 0.0, 'stop': 5.01, 'step': 0.05}, 'convention': 'elf'},
-    'ccdarksens': {'mediators': ['heavy', 'light'], 'masses_MeV': {'logspace': [0.5, 1000.0, 40]}, 'sigma_ref_cm2': 1e-37,
+    'ccdarksens': {'mediators': ['heavy', 'light'], 'masses_MeV': {'logspace': [0.1, 1000.0, 41]}, 'sigma_ref_cm2': 1e-37,
                    'halo': {'v0_kms': 238.0, 'vE_kms': 253.7, 'vesc_kms': 544.0}, 'binsize_eV': 0.1,
                    'ccdarksens_dir': None},
 }
