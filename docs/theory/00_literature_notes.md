@@ -499,3 +499,34 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
   relic target needs sub-e⁻ readout, 100 g yr and 1e-7 Hz/g.
 - **For us.** The leftward reach comes from the 60 meV gap (10x below SrCd2Sb2's 0.63 eV). Our SrSn2As2 k.p+DFT model (45 meV) put in
   their Fig. 9 setting gives 13 keV and ~4e-39 at 100 keV, consistent with their curve (latex/figures/splendor_compare.png).
+
+## Andersson et al. 2020 (arXiv:2001.08910): Si and Ge projected sensitivity (read in full 2026-10-29)
+- **Method.**
+  - QEdark crystal form factors (Essig et al. 2016). Q = 1 + floor((E−E_g)/ε), with Ge E_g 0.67 / ε 2.9 eV and Si 1.11 / 3.6 eV
+    (same as ours).
+  - SHM with v0 230, v⊕ 240, vesc 600 km/s. The statistic is a likelihood-ratio discovery test (Z = 3, 5).
+- **Setups.**
+  - Si CCD: 0.1 and 1 kg yr; dark current 5e-3 and 1e-7 e/pix/day; single-pixel efficiencies 1, 0.62, 0.48, ...
+  - Si HV: 10 kg yr. Ge HV: 50 kg yr, with the charge-leakage background measured by SuperCDMS.
+- **Result.**
+  - Above ~10 MeV, Ge HV at 50 kg yr only matches Si CCD at 1 kg yr. Per kg yr, Ge is no better than Si.
+  - Below 10 MeV, Ge HV is worse, because the leakage background dominates.
+  - The mass range is 1–1000 MeV, so the sub-MeV edge is not covered.
+- **Consistent with our ideal_reach_check:** Ge ≈ Si above ~1 MeV. Their Si CCD at 1 kg yr and low dark current, Z=3, bottoms out at
+  ~3e-41 (heavy) / ~1e-40 (light). Our ideal 3-event Si gives ~5e-42 / ~3e-41, which fits once efficiency and the discovery-vs-3-event
+  difference are accounted for.
+
+## Mei et al. 2017 (arXiv:1708.06594): Ge with impurity ionization and internal (avalanche) amplification (read in full 2026-10-29)
+- **Concept.**
+  - A 4 K high-purity Ge detector with ~3e10 cm⁻³ impurities.
+  - Recoil phonons ionize shallow B/Al/Ga/P impurities (~0.01 eV). Avalanche gain K ~ 1e3 at ~1e4 V/cm gives a 0.1 eV threshold,
+    not the 0.67 eV band gap.
+- **DM-electron treatment.**
+  - The electron recoil is modelled with an effective-Z_eff atomic picture. There is no crystal form factor, no screening and no loss
+    function.
+  - Only DM-nucleon scattering is computed in detail ("we only present ... DM-nucleon"). Electron curves are converted from it with
+    σ̄e = 4 μ_χe²/μ_χN² σ_p.
+  - Claimed ~5e-46 cm² at 1 MeV (light mediator, 1 kg yr). Every band-structure Ge or Si calculation (Essig 2016, DarkELF, ours) gives
+    ~1e-39 there, so this is about 1e6 more optimistic. It is a detector-concept paper, not a Ge material-response result.
+- **Relevance.** Its low-mass reach comes from the 0.1 eV threshold (impurity levels plus gain): 2E_th/v² ≈ 30 keV. This is the same
+  "lower threshold → lower mass" kinematics, not a property of Ge's 0.67 eV gap.
