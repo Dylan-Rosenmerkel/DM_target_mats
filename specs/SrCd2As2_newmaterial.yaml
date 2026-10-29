@@ -1,0 +1,12 @@
+# SrCd2As2 (JHU pnictide screening, May 2026 deck: SrCd2Pn2 synthesis, "supposedly P-3m1"; no measured structure or gap known to us)
+# through the full chain as a new material (2026-10-29). Start: our SrCd2Sb2 structure (quoted lattice, r2SCAN z) with Sb -> As and the
+# cell shrunk by the As/Sb size ratio on the Cd-Pn share (data/structures/SrCd2As2_start.cif); full-cell relaxation, SOC on.
+name: SrCd2As2
+profile: new_material
+structure: {cif: data/structures/SrCd2As2_start.cif}
+soc: {enabled: true, kpts: [12, 12, 8]}
+response: {kpts: [8, 8, 6]}
+ionization: {kpts: [12, 12, 8]}
+run: {tag: newmat, cores: 4}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}}
+limits: {reference: Si}
