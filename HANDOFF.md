@@ -7,6 +7,10 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-29 (21:05 UTC): CONTAINER RESTART killed queues 9-11 at ~17:01 (files kept); relaunched
+- After any restart run `scripts/queue/resume_all.sh` (idempotent). Autorelax resumes from its .traj/.json; stages are hash-cached.
+- The container restarted a few minutes after the session went idle, so long queues only survive while the session is active.
+
 ### 2026-10-29 (17:00 UTC): Ge cross-check (user: "even Ge would do better")
 - src/analysis/ideal_reach_check.py: ideal reach (1 kg yr, 3 events, no background) for Si, Ge and SrCd2Sb2 from our packages, and for
   Si and Ge from DarkELF's published tables, all through the same rate code.
