@@ -7,6 +7,16 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-29 (17:00 UTC): Ge cross-check (user: "even Ge would do better")
+- src/analysis/ideal_reach_check.py: ideal reach (1 kg yr, 3 events, no background) for Si, Ge and SrCd2Sb2 from our packages, and for
+  Si and Ge from DarkELF's published tables, all through the same rate code.
+- Our Si and Ge reproduce DarkELF within ~1.2-1.5x above 0.6 MeV.
+- SrCd2Sb2 vs Ge: about equal above 0.6 MeV. SrCd2Sb2 is better near threshold (0.2-0.4 MeV): 2-70x vs our Ge, up to ~500x vs
+  DarkELF's Ge.
+- Ge itself equals Si above ~0.6 MeV in DarkELF's own table.
+- Conclusion: SrCd2Sb2 is a Ge-class target, which is physics (gap 0.63 vs 0.67 eV), not a chain error. Big leftward gains need
+  tens-of-meV gaps (SrSn2As2/SrSn2Sb2 class).
+
 ### 2026-10-29 (16:30 UTC): SPLENDOR paper read in full; like-for-like comparison figure
 - User concern: SrCd2Sb2 barely shifts left vs Si, unlike SPLENDOR's Eu5In2Sb6 (reach to ~18 keV).
 - Answer: the floor scales with the gap (m_min = 2Eg/v_max^2, their Fig. 1). Eu5In2Sb6 is 60 meV and SrCd2Sb2 is 0.63 eV, so the
