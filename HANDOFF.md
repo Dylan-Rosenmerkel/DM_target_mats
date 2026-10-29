@@ -7,6 +7,14 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-29 (16:30 UTC): SPLENDOR paper read in full; like-for-like comparison figure
+- User concern: SrCd2Sb2 barely shifts left vs Si, unlike SPLENDOR's Eu5In2Sb6 (reach to ~18 keV).
+- Answer: the floor scales with the gap (m_min = 2Eg/v_max^2, their Fig. 1). Eu5In2Sb6 is 60 meV and SrCd2Sb2 is 0.63 eV, so the
+  floors are 17 keV vs 178 keV (Si 314 keV).
+- In their exact Fig. 9 setting our SrSn2As2 model (45 meV) reaches 13 keV, with ~4e-39 at 100 keV vs their ~8e-39: the chain
+  reproduces SPLENDOR.
+- latex/figures/splendor_compare.png (src/analysis/fig_splendor_compare.py); notes in docs/theory/00_literature_notes.md.
+
 ### 2026-10-29 (15:30 UTC): SrSn2As2 FULL CHAIN QUEUED (queue 11); all-materials sensitivity figure
 - specs/SrSn2As2_newmaterial.yaml (COD 1008468, autorelax mode both, SOC on, 0.1 MeV grid) runs via scripts/queue/run_queue11.sh. It
   waits for queue 10 (SrCd2As2), then refreshes the SrSn2Sb2 limits on the new grid. Logs: ~/work/queue11*.log.

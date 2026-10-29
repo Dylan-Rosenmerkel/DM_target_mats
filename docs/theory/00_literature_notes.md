@@ -476,3 +476,26 @@ checked against the arXiv API. Items marked † have no free arXiv copy here; th
    functionals). It needs calibration against measured gaps of sister compounds.
 8. **Structure and doping before functionals** (2026-10-17): at a band inversion the experimental internal coordinates and
    lattice move the gap as much as the functional does, and real ASn₂Pn₂ crystals are p-type metals from Sn vacancies.
+
+## SPLENDOR (arXiv:2507.17782, LANL+, Aug 2025): narrow-gap Eu5In2Sb6 with cryoHEMT charge readout (read in full 2026-10-29)
+- **Target.**
+  - Eu5In2Sb6 is an orthorhombic Pbam Zintl compound with ρ = 6.77 g/cm³ and ~0.8 g crystals.
+  - Gap: transport 60 meV (activated R and AC Hall); photoresponse 10–100 meV; DFT (WIEN2k PBE, SOC, 4f open-core) 20 meV indirect /
+    40 meV direct, scissored +40 meV to 60 meV indirect and ~80 meV direct.
+  - M-EELS and FTIR show an onset near 600 meV. The authors attribute it to cleave roughness, so the gap is unresolved.
+  - Mobility is 5–50 cm²/Vs. The detector runs at 10 mK, where the VRH-extrapolated dark rate is ~1e-7 Hz/g.
+- **Readout.** A two-stage cryoHEMT (10 mK buffer, 4 K gain) at 20±7 e⁻ measured on Si; the expected path is 5→3→2 e⁻, then cCPT
+  quantum readout at 0.1 e⁻.
+- **Rate.**
+  - Standard dielectric formula R ∝ σ̄e ∫ q² |F|² Im(−1/ε_L) η(v_min); light mediator F = (α m_e)²/q².
+  - SHM: v0 220, v⊕ 235, vesc 550 km/s. χ(ω,q) comes from Wannier tight binding, RPA Lindhard with a Hilbert-transform speed-up and
+    no local fields.
+  - Anisotropy gives a 23–36% daily modulation between 30 keV and 3 MeV.
+- **Yield.** ⟨n⟩ = ω/(3 E_g). P = δ_{n,1} for E_g ≤ ω < 2E_g, otherwise Gaussian with F = 0.15.
+- **Fig. 9 (the headline curve).**
+  - Ideal setting: light mediator, 1 g yr, no background, 100% efficiency, single-e⁻.
+  - Reach starts at ~18 keV, which is exactly the kinematic floor 2E_g/v_max² for 60 meV. The minimum is ~8e-39 cm² near 100 keV.
+- **Realistic scenarios (Fig. 13).** Amplifier noise dominates low n_e, so sub-MeV reach needs the day/night modulation LLR, and the
+  relic target needs sub-e⁻ readout, 100 g yr and 1e-7 Hz/g.
+- **For us.** The leftward reach comes from the 60 meV gap (10x below SrCd2Sb2's 0.63 eV). Our SrSn2As2 k.p+DFT model (45 meV) put in
+  their Fig. 9 setting gives 13 keV and ~4e-39 at 100 keV, consistent with their curve (latex/figures/splendor_compare.png).
