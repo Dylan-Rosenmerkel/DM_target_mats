@@ -180,10 +180,11 @@ class CascadeRK(CascadeMC):
 HA_EV, BOHR_A, AU_TIME_S = 27.211386245988, 0.529177210903, 2.4188843265857e-17
 
 
-def ee_kernel(mrp, E_grid_eV, Eg_eV, n_q=96):
+def ee_kernel(mrp, E_grid_eV, Eg_eV, n_q=96, mass=None):
     """K(E, w) = int_{q-}^{q+} dq/q W(q, w) (atomic units) for a carrier of kinetic energy E losing w, from a material response package
-    (W = -Im 1/eps, shell averaged; the large-q tail extends it to ~50 1/A). q+- = sqrt(2E) +- sqrt(2(E - w)) (free-particle carrier,
-    m = 1). Only losses w >= E_g create an electron-hole pair. Returns (K[E, w], w_grid_eV)."""
+    (W = -Im 1/eps, shell averaged; the large-q tail extends it to ~50 1/A). q+- = sqrt(2mE) +- sqrt(2m(E - w)), with the carrier mass
+    m = mass[E] (array on E_grid; default 1, free electron). Only losses w >= E_g create an electron-hole pair.
+    Returns (K[E, w], w_grid_eV)."""
     q = np.asarray(mrp.q_invA, float) * BOHR_A                   # 1/bohr
     w = np.asarray(mrp.omega_eV, float)
     W = np.nan_to_num(np.asarray(mrp.elf, float))                # [q, w]
@@ -192,6 +193,7 @@ def ee_kernel(mrp, E_grid_eV, Eg_eV, n_q=96):
     lq = np.log(q)
     F = np.concatenate([np.zeros((1, W.shape[1])), np.cumsum(0.5 * (W[1:] + W[:-1]) * np.diff(lq)[:, None], axis=0)])   # int dq/q W
     E = np.asarray(E_grid_eV, float) / HA_EV
+    M = np.ones_like(E) if mass is None else np.asarray(mass, float)
     K = np.zeros((len(E), len(w)))
     for j, wj in enumerate(w / HA_EV):
         if wj * HA_EV < Eg_eV:
@@ -199,7 +201,8 @@ def ee_kernel(mrp, E_grid_eV, Eg_eV, n_q=96):
         ok = E > wj
         if not ok.any():
             continue
-        qp = np.sqrt(2 * E[ok]) + np.sqrt(2 * (E[ok] - wj)); qm = np.sqrt(2 * E[ok]) - np.sqrt(2 * (E[ok] - wj))
+        mm = M[ok]
+        qp = np.sqrt(2 * mm * E[ok]) + np.sqrt(2 * mm * (E[ok] - wj)); qm = np.sqrt(2 * mm * E[ok]) - np.sqrt(2 * mm * (E[ok] - wj))
         Fq = lambda x: np.interp(np.log(np.clip(x, q[0], q[-1])), lq, F[:, j]) + W[0, j] * np.log(q[0] / np.minimum(x, q[0]))
         K[ok, j] = np.clip(Fq(qp) - Fq(qm), 0, None)
     return K, w
@@ -221,23 +224,41 @@ class CascadeELF(CascadeMC):
     mrp: dmtargets MaterialResponse (with the large-q tail); Ev, gv, Ec, gc: DOS per cell per spin (dos_from_gpaw*), volume_A3: cell
     volume of that DOS, rho_g_cm3: mass density."""
 
-    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None):
+    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False):
         """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
         Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
-        the two phonon channels are combined through their total energy-loss rate."""
+        the two phonon channels are combined through their total energy-loss rate.
+        effective_mass: carriers move with the energy-dependent density-of-states mass of their own band,
+        m(E) = (6 pi^2 N(E))^(2/3) / (2E), N the integrated per-spin DOS per volume (atomic units; -> 1 in the free-electron tail), in the
+        ionization kernel (q+-, lambda^-1 = m/(pi E) int int, v = sqrt(2E/m)) and the Froehlich rate; electrons and holes separately."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
         self._grid = E
-        K, w = ee_kernel(mrp, E, Eg)
-        self._K, self._w = K, w
-        dw = np.gradient(w) / HA_EV
+        gv_on = np.interp(E, self.Ev, self.gv, right=0.0)
         Eau = np.maximum(E / HA_EV, 1e-12)
-        lam_inv = (K * dw[None, :]).sum(1) / (np.pi * Eau)                      # 1/bohr
-        g_ee = np.sqrt(2 * Eau) * lam_inv / AU_TIME_S                          # 1/s
+
+        def dos_mass(g):                                          # DOS effective mass from the integrated DOS N(E) (insensitive to the
+            gau = g * HA_EV / (volume_A3 / BOHR_A ** 3)              # DOS broadening near the edge): N = (2mE)^(3/2) / (6 pi^2) per spin
+            N = np.concatenate([[0.0], np.cumsum(0.5 * (gau[1:] + gau[:-1]) * np.diff(Eau))])
+            m = (6 * np.pi ** 2 * N) ** (2.0 / 3.0) / (2 * Eau)
+            m[E < 0.3] = np.interp(0.3, E, m)                        # below 0.3 eV the broadened edge dominates: hold the 0.3 eV value
+            return np.clip(m, 0.05, 5.0)
+        self.mass = {0: dos_mass(self.gc), 1: dos_mass(gv_on)} if effective_mass else {0: np.ones_like(E), 1: np.ones_like(E)}
+        dw = None
+        self._K, self.gamma_ee, self._cdf = {}, {}, {}
+        for kind in (0, 1):
+            K, w = ee_kernel(mrp, E, Eg, mass=self.mass[kind])
+            dw = np.gradient(w) / HA_EV
+            lam_inv = self.mass[kind] * (K * dw[None, :]).sum(1) / (np.pi * Eau)          # 1/bohr
+            self.gamma_ee[kind] = np.sqrt(2 * Eau / self.mass[kind]) * lam_inv / AU_TIME_S  # 1/s
+            self._K[kind] = K
+            cdf = np.cumsum(K * np.gradient(w)[None, :], axis=1)
+            self._cdf[kind] = cdf / np.where(cdf[:, -1:] > 0, cdf[:, -1:], 1.0)
+        self._w = w
+        g_ee = self.gamma_ee[0]
         Dsi = self.D * 1.602176634e-19 / 1e-2                                   # J/m
         rho = rho_g_cm3 * 1e3; wph = hw_ph * 1.602176634e-19 / 1.054571817e-34
-        self.gamma_ee = g_ee
         self._Lam = {}
         g_lo = np.zeros_like(E); self.frohlich = frohlich
         if frohlich:
@@ -245,27 +266,27 @@ class CascadeELF(CascadeMC):
             ok = Eau > wlo
             ln = np.zeros_like(E)
             ln[ok] = np.log((np.sqrt(Eau[ok]) + np.sqrt(Eau[ok] - wlo)) / (np.sqrt(Eau[ok]) - np.sqrt(Eau[ok] - wlo)))
-            g_lo = np.where(ok, wlo / np.sqrt(2 * Eau) * C * ln, 0.0) / AU_TIME_S        # 1/s
+            g_lo = np.where(ok, wlo / np.sqrt(2 * Eau) * C * ln, 0.0) / AU_TIME_S        # 1/s (m = 1; scaled by sqrt(m) per kind below)
         self.gamma_lo = g_lo
         hw_lo = frohlich['hw_LO_eV'] if frohlich else 0.0
         for kind, g in ((0, self.gc), (1, np.interp(E, self.Ev, self.gv, right=0.0))):
             gs = np.interp(E - hw_ph, E, g, left=0.0, right=0.0) / (volume_A3 * 1e-30) / 1.602176634e-19   # states / (J m^3), one spin
             g_np = np.pi * Dsi ** 2 * gs / (rho * wph)
-            g_ph = g_np + g_lo
-            hw_eff = np.where(g_ph > 0, (g_np * hw_ph + g_lo * hw_lo) / np.maximum(g_ph, 1e-300), hw_ph)
+            glo = g_lo * np.sqrt(self.mass[kind])                    # Froehlich rate scales as sqrt(m) at fixed E
+            g_ph = g_np + glo
+            hw_eff = np.where(g_ph > 0, (g_np * hw_ph + glo * hw_lo) / np.maximum(g_ph, 1e-300), hw_ph)
+            g_ee = self.gamma_ee[kind]
             P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)
             h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / hw_eff
             self._Lam[kind] = np.concatenate([[0.0], np.cumsum(0.5 * (h[1:] + h[:-1]) * np.diff(E))])
             if kind == 0:
                 self.gamma_ph_e = g_ph
-        cdf = np.cumsum(K * np.gradient(w)[None, :], axis=1)
-        self._cdf = cdf / np.where(cdf[:, -1:] > 0, cdf[:, -1:], 1.0)
 
-    def _loss(self, en):
-        """Energy loss w of an ionizing collision at carrier energy en (eV), sampled from K(en, w)."""
+    def _loss(self, en, kd):
+        """Energy loss w of an ionizing collision at carrier energy en (eV), sampled from K(en, w) of the carrier kind kd."""
         i = np.clip(np.searchsorted(self._grid, en), 0, len(self._grid) - 1)
         u = self.rng.random(len(en))
-        j = np.array([np.searchsorted(self._cdf[ii], uu) for ii, uu in zip(i, u)])
+        j = np.array([np.searchsorted(self._cdf[k][ii], uu) for ii, uu, k in zip(i, u, kd)])
         w = self._w[np.clip(j, 0, len(self._w) - 1)]
         return np.clip(w, self.Eg, en)
 
@@ -294,7 +315,7 @@ class CascadeELF(CascadeMC):
             ev, en, kd = ev[ok], new[ok], kd[ok]
             if not len(en):
                 break
-            w = self._loss(en)
+            w = self._loss(en, kd)
             Ee2, Eh2 = self._split2(w - self.Eg)                     # the excitation w becomes one pair, excess shared by the JDOS
             np.add.at(n, ev, 1)
             ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(w), int), np.ones(len(w), int)])
