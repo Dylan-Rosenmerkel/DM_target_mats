@@ -2,6 +2,35 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-10-29 -- Low-mass reach fixed: SrCd$_2$Sb$_2$ limits now start at 0.20~MeV (Si 0.32~MeV)}
+\begin{itemize}[nosep]
+\item \textbf{Symptom.} The SrCd$_2$Sb$_2$ vs Si sensitivity showed no shift to lower masses, although the lower gap (0.63 vs 1.11~eV)
+  should lower the kinematic floor $m_{\min}=2E_g/v_{\max}^2$ from 0.31 to 0.18~MeV.
+\item \textbf{Causes (three, all in the limits step, none in the DFT or yield physics).}
+  \begin{enumerate}[nosep]
+  \item The scan mass grid started at 0.5~MeV, above both floors, so the region where only the small-gap target is sensitive was never computed.
+    The figure also cut the curves at 0.9~MeV; the earlier note that these masses were ``MC noise'' was wrong.
+  \item CCDarkSens samples $dR/dE$ at the centres of 0.25~eV bins (200 bins over 0--50~eV) and sets a centre above the rate file's last
+    energy to zero. For light DM the spectrum spans $E_g\ldots m_\chi v_{\max}^2/2$, narrower than one bin, so it vanished
+    (e.g.\ $m_\chi=0.2$~MeV: 0.63--0.71~eV, one bin centred at 0.625~eV $<E_g$). Now 0.01~eV bins, and 0.01~eV rate files.
+  \item $P(n_e|E)$ tables have nodes every 0.05~eV; linear interpolation between the last node below $E_g$ (P=0) and the first above
+    turned $P(1|E)$ into a ramp. Now explicit rows at $E_g-10^{-4}$ (0) and $E_g$ (1), and $P(1|E)=1$ on $[E_g,2E_g)$, where only one pair fits.
+  \end{enumerate}
+\item \textbf{Result.} The grid is 0.1--1000~MeV (41 points), with $\sigma$ up to $10^{-20}$~cm$^2$. The lightest mass with a limit is 0.20~MeV for SrCd$_2$Sb$_2$, against
+  0.32~MeV for Si (0.40 for $n_e$=1--20 heavy). At 0.4~MeV SrCd$_2$Sb$_2$ is $10^{3}$--$10^{6}\times$ stronger. Si/SrCd$_2$Sb$_2$ ratios:
+  \begin{itemize}[nosep]
+  \item at 0.5~MeV: 6--37$\times$;
+  \item at 1~MeV: 10--25$\times$;
+  \item above $\sim$3~MeV: unchanged.
+  \end{itemize}
+\item \textbf{Remaining physics, not a bug.} In the $n_e$=1--20 analysis with $10^{-3}$ e$^-$/pix/day the dark current is profiled, and at
+  0.5--0.65~MeV the signal's $n_e$=2/1 ratio ($\sim10^{-3}$) equals the dark current's ($\lambda/2$), so the two are degenerate. The two curves
+  touch there (heavy mediator).
+\item Files: \texttt{integrations/ccdarksens/run\_cpp\_trial.py} (\texttt{DE\_EV}, \texttt{threshold\_table}); \texttt{src/dmchain/spec.py}
+  (limits grid); \texttt{src/analysis/fig\_sensitivity.py}; \texttt{data/benchmarks/sensitivity\_reach.json}; Si reference
+  \texttt{data/benchmarks/integration/cpp\_scan\_Si\_*.json} (pre-fix copies \texttt{*\_pre\_lowmass\_fix.json}).
+\end{itemize}
+
 \subsection*{2026-10-27 -- Lattice accuracy settled at $\pm0.5$--1\% for the Zintls; SrCd$_2$Sb$_2$ vs JHU explained (no SOC); new report T9}
 \begin{itemize}[nosep]
 \item \textbf{Zero-point and thermal lattice (R2).} Quasi-harmonic phonons with MACE-MATPES-r$^2$SCAN-0 (\texttt{dftkit.thermal\_lattice}).

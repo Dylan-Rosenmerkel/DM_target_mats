@@ -16,10 +16,31 @@ from resolve_config import resolve  # noqa: E402
 CCD = os.environ.get('CCD', os.path.expanduser('~/work/ccd_build/src'))
 ROOTPY = os.environ.get('ROOTPY', os.path.expanduser('~/opt/mamba/root/envs/ccd/bin/python'))
 WORK = os.path.expanduser('~/work/ccd_trial')
-GRID = {'mchi_MeV': {'logspace': {'start': 0.5, 'stop': 1000.0, 'num': 30, 'endpoint': True}},
+GRID = {'mchi_MeV': {'logspace': {'start': 0.1, 'stop': 1000.0, 'num': 41, 'endpoint': True}},
         'sigma_e_cm2': {'logspace': {'start_exp': -46, 'stop_exp': -26, 'num': 81, 'endpoint': True}},
         'format': {'mchi': '.6f', 'sigma': '.1e'}}
 CFG = os.path.join(HERE, 'configs')
+DE_EV = 0.01          # energy resolution of the rate files and of the C++ spectrum histogram. CCDarkSens samples dR/dE at bin centres
+                      # and treats a centre above the file's last energy as zero; with its default 0.25 eV bins (200 over 0-50 eV) a
+                      # spectrum narrower than a bin (light DM in a small-gap target: Eg..mv^2/2) vanished entirely.
+
+
+def threshold_table(src, dst, Eg):
+    """Copy a P(n_e|E) table, adding explicit rows just below and at the gap. Between Eg and 2 Eg exactly one pair is possible, so
+    P(1|E) = 1 there; CCDarkSens interpolates linearly between table nodes, and with nodes every 0.05 eV the first node above Eg
+    sat up to 0.05 eV above the gap, cutting P(1|E) to a ramp (the whole 1e- signal of the lightest masses)."""
+    rows = [list(map(float, l.split(','))) for l in open(src) if l.strip() and not l.startswith('#')]
+    k = max(len(r) for r in rows) - 1
+    rows = [r + [0.0] * (k + 1 - len(r)) for r in rows]
+    keep = [r for r in rows if r[0] < Eg - 1e-6 or r[0] >= Eg + 1e-6]
+    at = [Eg] + [1.0] + [0.0] * (k - 1)
+    below = [Eg - 1e-4] + [0.0] * k
+    out = sorted([r for r in keep if not (Eg - 1e-4 <= r[0] < Eg)] + [below, at], key=lambda r: r[0])
+    out = [r if not (Eg <= r[0] < 2 * Eg) else [r[0], 1.0] + [0.0] * (k - 1) for r in out]
+    with open(dst, 'w') as f:
+        for r in out:
+            f.write(','.join([f'{r[0]:.6f}'] + [f'{v:.6g}' for v in r[1:]]) + '\n')
+    return dst
 
 
 def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projection_1kgyear.json', workdir=None, out_json=None,
@@ -30,10 +51,11 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     variant of the card (default: the card's default)."""
     CCD_ = os.path.expanduser(ccd or CCD); ROOTPY_ = os.path.expanduser(rootpy or ROOTPY)
     w = workdir or os.path.join(WORK, label); os.makedirs(w, exist_ok=True)
-    rates = os.path.join(w, 'rates')
+    rates = os.path.join(w, f'rates_dE{DE_EV:g}')
     g = json.load(open(os.path.join(CFG, 'elf_generate_SrCd2Sb2_heavy.json')))
     g.update(material_card=os.path.abspath(card), mediator=mediator, rates_dir=rates, grid=copy.deepcopy(grid or GRID))
     g['options'].update(skip_existing=True, overwrite=False, parallel=1)
+    g.setdefault('detector', {})['binsize_eV'] = DE_EV
     if variant:
         g['ionization_variant'] = variant
     g, _ = resolve(g, CFG, CCD_)
@@ -45,7 +67,8 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     s['material_card'] = os.path.abspath(card)
     if variant:
         s['ionization_variant'] = variant
-    s['model'].update(rates_dir=rates, mediator=mediator, grid=copy.deepcopy(grid or GRID), Emin_eV=0.0, Emax_eV=50.0)
+    s['model'].update(rates_dir=rates, mediator=mediator, grid=copy.deepcopy(grid or GRID), Emin_eV=0.0, Emax_eV=50.0,
+                      nbins=int(round(50.0 / DE_EV)))
     s['backgrounds'].setdefault('flat_background', {})['Emin_eV'] = 0.0
     s['run'].update(label=f'cpp_trial_{label}', outdir=os.path.join(w, 'out'))
     s, log = resolve(s, CFG, CCD_)
@@ -56,6 +79,9 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
                 cand = os.path.join(CCD_, 'data', os.path.basename(d[k]))
                 if os.path.exists(cand):
                     d[k] = cand
+    ci = s['response'].get('charge_ionization', {})
+    if ci.get('table_csv') and ci.get('band_gap_eV'):
+        ci['table_csv'] = threshold_table(ci['table_csv'], os.path.join(w, 'ionization_threshold.csv'), float(ci['band_gap_eV']))
     sp = os.path.join(w, 'scan.json'); json.dump(s, open(sp, 'w'), indent=1)
     r = subprocess.run([os.path.join(CCD_, 'build', 'ccdarksens_scan_generic'), sp], cwd=os.path.join(CCD_, 'build'),
                        capture_output=True, text=True)

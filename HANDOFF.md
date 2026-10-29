@@ -7,6 +7,25 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-29 (14:45 UTC): LOW-MASS REACH FIXED (user flagged: no left shift vs Si)
+- Three limits-step bugs, none in DFT/yield physics:
+  - (1) The mass grid started at 0.5 MeV, and the figure cut the curves at 0.9 MeV.
+  - (2) CCDarkSens samples dR/dE at the centres of 0.25 eV bins and zeroes any centre past the file end, which killed narrow light-DM
+    spectra.
+  - (3) P(n_e|E) nodes every 0.05 eV ramped P(1|E) across the gap.
+- Fixes:
+  - run_cpp_trial: DE_EV = 0.01 eV for both rate files and C++ bins (rates go in rates_dE0.01/), plus threshold_table() (gap rows;
+    P1 = 1 on [Eg, 2Eg)).
+  - spec.py limits defaults: masses logspace [0.1, 1000, 41], sigma_exp [-46, -20, 105].
+  - fig_sensitivity: no mask, drops UL >= 1e-21.
+- Result: lightest mass with a limit SCS 0.20 MeV vs Si 0.32 MeV (kinematic 0.18 / 0.31). Si/SCS at 0.5 MeV 6-37x, at 1 MeV 10-25x.
+- The earlier "0.7 MeV = MC noise" note is WRONG. At 0.5-0.65 MeV the ne20 analysis' profiled dark current is degenerate with the signal
+  (both n2/n1 ~ 1e-3).
+- Si reference rerun: cpp_scan_Si_*.json; old copies are *_pre_lowmass_fix.json. SCS limits rerun; old: limits_pre_lowmass_fix.json in
+  the workspace.
+- TODO: rerun limits for SrSn2Sb2 (queue 9 started with the old defaults) and for anything else with limits. SrCd2As2 (queue 10) picks
+  up the new defaults.
+
 ### 2026-10-28 (21:30 UTC): QUEUE 8 DONE (Froehlich + SOC in the main result); nothing running
 - Froehlich polar phonons (CascadeELF frohlich=, yield_fit_v5.json): D 5.8e8, rms 4.3%, LOO 6.3% (round 4: 4.7%, 6.4%); per-material D
   spread (x2.5) unchanged -> opt-in only (ionization.frohlich {eps_inf: x|'auto', eps0, hw_LO_eV}). SrCd2Sb2 eps0 unknown: <=2% effect.
