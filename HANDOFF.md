@@ -7,6 +7,12 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-30 (01:15 UTC): QUEUES PAUSED IN PRACTICE; hourly check-ins stopped
+- The container restarts within ~5 min of the session going idle, so relaunches from check-ins make no progress.
+- SrSn2Sb2 r2SCAN cell relax is at fmax 0.0106 (step 5, 23:59). Its next stages are r2SCAN-D4, validate, response, soc, ...
+- To continue: `scripts/queue/resume_all.sh` while the session is active, or run on the user's machine/cluster. Waiting for the
+  user's choice.
+
 ### 2026-10-29 (21:05 UTC): CONTAINER RESTART killed queues 9-11 at ~17:01 (files kept); relaunched
 - After any restart run `scripts/queue/resume_all.sh` (idempotent). Autorelax resumes from its .traj/.json; stages are hash-cached.
 - The container restarted a few minutes after the session went idle, so long queues only survive while the session is active.
