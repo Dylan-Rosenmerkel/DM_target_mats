@@ -4,6 +4,9 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**User preference (2026-10-30): ALWAYS keep the queues going: when a 2 h watcher expires, immediately run scripts/queue/resume_all.sh and
+re-arm a new background watcher (run_in_background, 7200000 ms). The container is reclaimed within minutes if nothing runs.**
+
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
