@@ -5,7 +5,7 @@
 name: SrSn2Sb2
 profile: new_material
 structure: {cif: data/structures/SrSn2Sb2_start.cif}
-relax: {auto: {fmax: 0.0065}}     # 2026-10-31: r2SCAN-D4 cell relax OOM-killed at fmax 0.0063 (12 steps in one process); converged for screening
+relax: {auto: {fmax: 0.0065, rattle: {enabled: false}}}     # 2026-10-31: rattle test off (symmetry-off SCF ~11 min/iter); r2SCAN-D4 cell relax OOM-killed at fmax 0.0063 (12 steps in one process); converged for screening
 soc: {enabled: true, kpts: [12, 12, 12]}
 run: {tag: newmat, cores: 4}
 ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}}

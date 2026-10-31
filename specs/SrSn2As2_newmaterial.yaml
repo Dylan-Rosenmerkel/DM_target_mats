@@ -6,7 +6,7 @@
 name: SrSn2As2
 profile: new_material
 structure: {cif: dft/SrSn2As2/COD_1008468.cif}
-relax: {auto: {mode: both}}
+relax: {auto: {mode: both, rattle: {enabled: false}}}     # rattle off for screening (2026-10-31)
 soc: {enabled: true, kpts: [12, 12, 12]}
 run: {tag: newmat, cores: 4}
 ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
