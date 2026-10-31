@@ -7,5 +7,7 @@ done9(){ grep -q "queue 9 finished" ~/work/queue9.log 2>/dev/null; }
 done10(){ grep -qE "srcd2as2 (done|FAILED)" ~/work/queue10.log 2>/dev/null; }
 done11(){ grep -q "queue 11 finished" ~/work/queue11.log 2>/dev/null; }
 if ! done9 && ! up run_queue9.sh; then echo "[$(date -u +%F' '%T)] resume after restart" >> ~/work/queue9.log; nohup scripts/queue/run_queue9.sh >/dev/null 2>&1 & echo "queue9 relaunched"; fi
+done9b(){ grep -q "queue 9b finished" ~/work/queue9.log 2>/dev/null; }
+if done9 && ! done9b && ! up run_queue9b.sh; then nohup scripts/queue/run_queue9b.sh >/dev/null 2>&1 & echo "queue9b relaunched"; fi
 if ! done10 && ! up run_queue10.sh; then nohup scripts/queue/run_queue10.sh >/dev/null 2>&1 & echo "queue10 relaunched (waits for 9)"; fi
 if ! done11 && ! up run_queue11.sh; then nohup scripts/queue/run_queue11.sh >/dev/null 2>&1 & echo "queue11 relaunched (waits for 10)"; fi

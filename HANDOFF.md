@@ -10,6 +10,11 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-10-31 (00:55 UTC): SrSn2Sb2 relax OOM-killed (gpaw rank 3.7 GB x4, cgroup ~15 GB) at fmax 0.0063 in the r2SCAN-D4 cell relax
+- Fix: SrSn2Sb2 spec relax.auto.fmax 0.0065 (screening); rerun in a fresh process via scripts/queue/run_queue9b.sh. Queue 10 now
+  waits for "queue 9b finished", and resume_all.sh handles 9b.
+- Memory grows over long single-process BFGS runs (gentle retry = more bands). Watch the HSE/validate stage for OOM too.
+
 ### 2026-10-30 (01:15 UTC): QUEUES PAUSED IN PRACTICE; hourly check-ins stopped
 - The container restarts within ~5 min of the session going idle, so relaunches from check-ins make no progress.
 - SrSn2Sb2 r2SCAN cell relax is at fmax 0.0106 (step 5, 23:59). Its next stages are r2SCAN-D4, validate, response, soc, ...
