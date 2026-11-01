@@ -13,6 +13,12 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-01 (02:30 UTC): response fix for SOC-only gaps; SrSn2Sb2 response failed ("no band gap" for the eshift)
+- Scalar TB09 bands overlap (gap only with SOC), so GPAW's response saw a metal and refused eshift.
+- run_response now forces integer band-index occupations (lowest N/2 bands) and applies an eigenvalue scissor to the target
+  (forced_insulating flag in response.npz). Validated on alpha-Sn: scalar gap -0.21 eV -> 0.050 eV and ELF onset at 0.050 eV.
+- Queue: SrCd2As2 is running (queue 10). Queue 11 runs SrSn2As2, then a full SrSn2Sb2 rerun (response onward).
+
 ### 2026-10-31 (22:00 UTC): SrSn2Sb2 SOC gaps: PBE 7 meV, r2SCAN 32 meV (JHU 20-30), TB09 6 meV (indirect G->L); direct 0.14-0.20 eV
 - HSE06 dropped from validate for the 3 screening specs (~2.5 h/SCF iteration). Response gap target = r2SCAN+SOC (from_validation).
 - Caveat: an 8^3 RPA with 0.05-0.1 eV broadening cannot resolve the 32 meV threshold; the keV region needs a k.p splice (as for

@@ -230,7 +230,16 @@ def run_response(spec, ws):
     eshift = (float(target) - gap) if target is not None else None
     qibz = calc.get_ibz_k_points()
     mode = r.get('broadening', 'extrapolate')
-    if mode == 'tetrahedron' and eshift is not None:            # GPAW refuses eshift with tetrahedra: shift the eigenvalues instead
+    forced = bool(gap <= 0 and eshift is not None)
+    if forced:
+        # no gap without SOC (band-inverted Sn/Sb pnictides: the gap opens only with SOC, validation.json gaps include it). GPAW's
+        # response treats the scalar bands as a metal and refuses eshift. Emulate the SOC insulator: integer band-index occupations
+        # (lowest N/2 bands full) and a rigid scissor of the bands >= N/2 so that min(CB) - max(VB) = target. SOC band mixing is not
+        # included here (the soc stage corrects the response for it).
+        for kpt in calc.wfs.kpt_u:                              # f_n is read-only in new GPAW; its setter writes the occupations
+            f = np.zeros(len(kpt.eps_n)); f[:nv] = kpt.weight
+            kpt.f_n = f
+    if (mode == 'tetrahedron' or forced) and eshift is not None:   # GPAW refuses eshift with tetrahedra / forced occupations
         from dftkit.gpaw_elf import scissor_eigenvalues
         scissor_eigenvalues(calc, eshift)
         eshift_resp = None
@@ -243,7 +252,7 @@ def run_response(spec, ws):
         blocks = elf_at_q(calc, qibz, ecut=r['ecut_resp'], eshift=eshift_resp, eta=eta, nbands=r['nbands'], omegamax=r['omegamax'],
                           txt=os.path.join(ws, fname.replace('.npz', '.txt')), integrationmode=imode)
         if world.rank == 0:
-            arrs = dict(gap_dft=gap, eshift=eshift if eshift is not None else 0.0, egap=float(target) if target is not None else gap,
+            arrs = dict(gap_dft=gap, forced_insulating=forced, eshift=eshift if eshift is not None else 0.0, egap=float(target) if target is not None else gap,
                         K=np.array(K), ecut=r['ecut_resp'], eta=eta, omega=blocks[0]['omega'], nq=len(blocks),
                         q_c=np.array([b['q_c'] for b in blocks]), weights=calc.get_k_point_weights(), xc=r['xc'], integrationmode=imode)
             for n, b in enumerate(blocks):
