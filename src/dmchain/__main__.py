@@ -67,9 +67,15 @@ def main():
         print(f'[dmchain] {st}: running', flush=True)
         if st in MPI_STAGES:
             n = str(spec['run']['cores'])
-            subprocess.run(['mpiexec', '--allow-run-as-root', '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']],
-                           check=True, env={**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''),
-                                            'OMP_NUM_THREADS': '1'})
+            env = {**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''), 'OMP_NUM_THREADS': '1'}
+            cmd = ['mpiexec', '--allow-run-as-root', '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']]
+            for attempt in range(3):                        # exit 137 = OOM kill (memory grows over long BFGS runs): retry in a fresh
+                rc = subprocess.run(cmd, env=env).returncode    # process; restartable stages (autorelax) resume from their files
+                if rc != 137 or attempt == 2:
+                    break
+                print(f'[dmchain] {st}: killed (exit 137, out of memory), retry {attempt + 1}/2 in a fresh process', flush=True)
+            if rc:
+                raise subprocess.CalledProcessError(rc, cmd)
         else:
             run_stage_inproc(spec, st)
     if spec['run'].get('repo_copy'):                        # small outputs into the repository (data/dmchain/<material>/<tag>/)
