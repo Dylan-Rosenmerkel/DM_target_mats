@@ -66,7 +66,7 @@ def main():
         stale = True                                        # everything downstream of a rerun stage reruns too
         print(f'[dmchain] {st}: running', flush=True)
         if st in MPI_STAGES:
-            n = str(spec['run']['cores'])
+            n = str((spec['run'].get('stage_cores') or {}).get(st, spec['run']['cores']))   # e.g. {response: 2}: fewer ranks, less memory
             env = {**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''), 'OMP_NUM_THREADS': '1'}
             cmd = ['mpiexec', '--allow-run-as-root', '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']]
             for attempt in range(3):                        # exit 137 = OOM kill (memory grows over long BFGS runs): retry in a fresh

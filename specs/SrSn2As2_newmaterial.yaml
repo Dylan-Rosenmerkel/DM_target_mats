@@ -10,6 +10,6 @@ relax: {auto: {mode: both, rattle: {enabled: false}}}     # rattle off for scree
 validate: {functionals: [pbe, r2scan, tb09]}     # 2026-10-31: HSE06 dropped for screening (GPAW HSE06 ~2.5 h/SCF iteration, ~3 days); gap target = TB09+SOC
 response: {gap_target_eV: {from_validation: r2scan}}     # 2026-10-31: r2SCAN+SOC gap (matches JHU r2SCAN screen; TB09 8^3-grid-only, 34% low for SrCd2Sb2)
 soc: {enabled: true, kpts: [12, 12, 12]}
-run: {tag: newmat, cores: 4}
+run: {tag: newmat, cores: 4, stage_cores: {response: 2}}     # response on 2 ranks: GS copy per rank 2.5 GB + chi0 ~2 GB (4 ranks OOM, 2026-11-01)
 ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
 limits: {reference: Si}
