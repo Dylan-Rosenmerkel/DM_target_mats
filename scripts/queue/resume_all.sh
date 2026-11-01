@@ -11,3 +11,5 @@ done9b(){ grep -q "queue 9b finished" ~/work/queue9.log 2>/dev/null; }
 if done9 && ! done9b && ! up run_queue9b.sh; then nohup scripts/queue/run_queue9b.sh >/dev/null 2>&1 & echo "queue9b relaunched"; fi
 if ! done10 && ! up run_queue10.sh; then nohup scripts/queue/run_queue10.sh >/dev/null 2>&1 & echo "queue10 relaunched (waits for 9)"; fi
 if ! done11 && ! up run_queue11.sh; then nohup scripts/queue/run_queue11.sh >/dev/null 2>&1 & echo "queue11 relaunched (waits for 10)"; fi
+done12(){ grep -q "queue 12 finished" ~/work/queue12.log 2>/dev/null; }
+if ! done12 && ! up run_queue12.sh; then nohup scripts/queue/run_queue12.sh >/dev/null 2>&1 & echo "queue12 relaunched (waits for 11)"; fi
