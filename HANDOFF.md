@@ -13,6 +13,14 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-02 (22:45 UTC): SrCd2As2 FULL CHAIN DONE (queue 12)
+- Relaxed P-3m1, a 4.460 c 7.417 (r2SCAN-D4). SOC gaps (direct at G): PBE 0.11, r2SCAN 0.59, TB09 0.99 eV. Response target is TB09
+  (in SrCd2Sb2, expt 0.63 eV: r2SCAN 73% low, TB09 34% low), so the true gap may be ~1.5 eV.
+- Ionization: eps 3.45 eV, Fano 0.09 (Si-like). Lightest mass with a limit 0.316 MeV, same as Si.
+- Si/SrCd2As2 ratios: 0.2-0.6 at 1 MeV (i.e. 2-5x weaker than Si); 0.4-3.7 at 10-100 MeV. No advantage over Si for DM-electron
+  scattering.
+- Queue 13 (SrSn2As2 retry) started 22:41.
+
 ### 2026-11-02 (18:45 UTC): SrSn2Sb2 FULL CHAIN DONE (queue 11); CCD limits on a 10 keV-1 GeV grid
 - Ionization: eps 0.16 eV (first-principles cascade, 5 Eg), Fano 0.41. Empirical alt models give 0.8 / 1.9 eV (outside their range).
 - CCD limits, 1 kg yr: lightest mass 12.6 keV. Pattern low-DC light: 1.8e-39 at 25 keV, 7e-41 at 50 keV, 1e-41 at 100 keV.

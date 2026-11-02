@@ -1,0 +1,31 @@
+{
+ "expt_gap_eV": null,
+ "special_points": [
+  "G",
+  "A",
+  "H",
+  "K",
+  "L",
+  "M"
+ ],
+ "gaps": {
+  "pbe": {
+   "indirect": 0.11379464642586967,
+   "direct": 0.11379464642586967,
+   "vbm_at": "G",
+   "cbm_at": "G",
+   "method": "points+cubes"
+  },
+  "r2scan": {
+   "indirect": 0.5932944244248723,
+   "direct": 0.5932944244248723,
+   "vbm_at": "G",
+   "cbm_at": "G",
+   "method": "points+cubes"
+  },
+  "tb09": {
+   "indirect": 0.9924907942003687,
+   "method": "SCF grid [8, 8, 8]"
+  }
+ }
+}

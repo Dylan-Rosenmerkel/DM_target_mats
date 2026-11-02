@@ -1,0 +1,51 @@
+{
+ "schema": "ccdarksens-material-card",
+ "version": 1,
+ "material": "SrCd2As2",
+ "formula": "SrCd2As2",
+ "density_g_cm3": {
+  "value": 6.0078,
+  "source": "DFT cell of the response package"
+ },
+ "band_gap_eV": {
+  "value": 0.9924907942003687,
+  "source": "response package (scissor target)"
+ },
+ "response": {
+  "format": "dmtargets-material-response",
+  "elf_h5": "/root/work/dmchain/SrCd2As2/newmat/SrCd2As2_newmat_lq.mrp.h5",
+  "source": "dmchain /home/user/DM_target_mats/specs/SrCd2As2_newmaterial.yaml"
+ },
+ "ionization": {
+  "default": "cascade_mc",
+  "variants": {
+   "cascade_mc": {
+    "table_csv": "/root/work/dmchain/SrCd2As2/newmat/ccdarksens/ionization_table_cascadeMC.csv",
+    "pair_energy_eV": 3.4484,
+    "fano": 0.089,
+    "source": "cascade MC on the pbe DOS, r = 765000000.0, E_th = 0.992 eV; first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)"
+   },
+   "cascade_mc_alt_rk": {
+    "table_csv": "/root/work/dmchain/SrCd2As2/newmat/ccdarksens/ionization_table_cascadeMC_alt_rk.csv",
+    "pair_energy_eV": 3.9816,
+    "fano": 0.081,
+    "source": "cascade MC, alternative model rk (r/A = 11450.5, E_th/E_g = 1.4)"
+   },
+   "cascade_mc_alt_const": {
+    "table_csv": "/root/work/dmchain/SrCd2As2/newmat/ccdarksens/ionization_table_cascadeMC_alt_const.csv",
+    "pair_energy_eV": 3.4463,
+    "fano": 0.1341,
+    "source": "cascade MC, alternative model const (r/A = 23.575, E_th/E_g = 1.8)"
+   },
+   "klein_scaled_si": {
+    "table_csv": "/root/work/dmchain/SrCd2As2/newmat/ccdarksens/p100K_gap0.992_eh3.520.csv",
+    "pair_energy_eV": 3.52,
+    "source": "CCDarkSens Si p100K table remapped with build_p100K_scaled.py"
+   }
+  }
+ },
+ "sensor": {
+  "readout": "Si Skipper-CCD",
+  "charge_transport": "CCDarkSens Si diffusion/pattern model"
+ }
+}
