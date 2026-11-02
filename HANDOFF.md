@@ -13,6 +13,13 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-02 (18:45 UTC): SrSn2Sb2 FULL CHAIN DONE (queue 11); CCD limits on a 10 keV-1 GeV grid
+- Ionization: eps 0.16 eV (first-principles cascade, 5 Eg), Fano 0.41. Empirical alt models give 0.8 / 1.9 eV (outside their range).
+- CCD limits, 1 kg yr: lightest mass 12.6 keV. Pattern low-DC light: 1.8e-39 at 25 keV, 7e-41 at 50 keV, 1e-41 at 100 keV.
+  Above ~3 MeV it is worse than Si (n_e > 20 cut).
+- Narrow-gap specs (SrSn2Sb2, SrSn2As2): limits.masses_MeV logspace [0.01, 1000, 51].
+- latex/figures/sensitivity_all.png updated. Now running: queue 12 (SrCd2As2 retry), then queue 13 (SrSn2As2).
+
 ### 2026-11-02 (13:40 UTC): FIRST SrSn2Sb2 REACH (ideal detector, SPLENDOR Fig. 9 setting) from the chain package (response done)
 - Light mediator, 1 g yr: reaches 11.5 keV (kinematic floor 9 keV for 32 meV). Minimum ~3e-39 cm2 at 50-100 keV. Eu5In2Sb6 (SPLENDOR)
   ~8e-39; our SrSn2As2 k.p+DFT model ~4e-39.
