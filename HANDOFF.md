@@ -13,6 +13,16 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-02 (13:40 UTC): FIRST SrSn2Sb2 REACH (ideal detector, SPLENDOR Fig. 9 setting) from the chain package (response done)
+- Light mediator, 1 g yr: reaches 11.5 keV (kinematic floor 9 keV for 32 meV). Minimum ~3e-39 cm2 at 50-100 keV. Eu5In2Sb6 (SPLENDOR)
+  ~8e-39; our SrSn2As2 k.p+DFT model ~4e-39.
+- Heavy mediator: 1e-28 at 11.5 keV, 5e-34 at 100 keV. Si and SrCd2Sb2 start at 0.3 / 0.2 MeV.
+- src/analysis/ideal_reach_srsn2sb2.py -> latex/figures/splendor_compare_srsn2sb2.png, data/benchmarks/ideal_reach_srsn2sb2.json.
+- Caveats:
+  - 8^3 RPA with eta-extrapolation near a 32 meV gap.
+  - SOC correction factor (8.5x at 0.1 eV) not applied here.
+  - CCD (ne20 / pattern) limits from the chain are not meaningful for a 32 meV gap.
+
 ### 2026-11-01 (02:30 UTC): response fix for SOC-only gaps; SrSn2Sb2 response failed ("no band gap" for the eshift)
 - Scalar TB09 bands overlap (gap only with SOC), so GPAW's response saw a metal and refused eshift.
 - run_response now forces integer band-index occupations (lowest N/2 bands) and applies an eigenvalue scissor to the target
