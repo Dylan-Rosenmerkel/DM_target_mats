@@ -1,5 +1,12 @@
 # `millicharge/`: halo millicharged particles for Skipper-CCD limits (CCDarkSens module)
 
+
+> **Read this first.** Halo millicharged DM is *not* a separate DM model from the CCD point of view. Its rate is exactly the
+> standard ultralight-mediator benchmark (F_DM = (αm_e/q)²), with σ̄e = 16πα²Q²μ²/(αm_e)⁴. Every published light-mediator limit is
+> therefore already a limit on Q, assuming MCPs are all of the DM. This module adds in-medium screening, the self-consistent
+> frozen-in abundance (f = (Q/Q_relic)², rate ∝ Q⁴) and limits quoted in Q. Genuinely different millicharge searches use
+> relativistic MCPs from beams, reactors or the atmosphere, which leave tracks; see `docs/theory/millicharged_dm.md`.
+
 This module computes 90% CL limits on the **effective charge Q** of halo millicharged particles (MCPs) as a function of mass. It
 works from first principles for any target that has a dmtargets loss-function package (Si, SrSn₂Sb₂, SrCd₂Sb₂, …), and runs
 through the full CCDarkSens detector chain and C++ profile likelihood.
