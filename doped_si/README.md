@@ -142,3 +142,37 @@ orders of magnitude.
 - **Gates:** polysilicon gates and the buried channel freeze out below ~70 K, so a cold doped CCD needs metal gates (Du et al.) or
   a degenerately doped (above the MIT, metallic) gate and channel stack. *That* is where "over-doped" silicon helps: as the
   electrodes, not the target.
+
+## Hydrogenic Si:P response builder and back-of-envelope reach (2026-11-03)
+
+**Response builder:** `doped_si/hydrogenic.py` implements `elf_hydrogenic` and `build_package`, Du et al.'s Eq. 12 packaged as a
+dmtargets `mrp.h5`.
+- **Validation at q → 0:** within 0.86–1.07 of Du et al.'s Mermin fit to Si:P optical data (n_D = 1.8×10¹⁸) for 50–200 meV, and
+  0.72 at 300 meV.
+- **Caveat on the parameters:** they are not self-consistently hydrogenic. a* = 23 a₀ with m* = 0.3 implies an 86 meV binding,
+  against the 45 meV used, so the continuum oscillator strength is 0.30 instead of hydrogen's 0.435. The local-field factor 2.2 is
+  tuned to the optical data, so the q → 0 normalisation is right, but the finite-q shape is model-dependent.
+
+**Reach:** `doped_si/estimate_reach.py` → `results/reach.{json,png}`.
+- **Method:**
+  - target = dopant electrons plus the Si valence band;
+  - CCDarkSens `elf` backend;
+  - one electron per dopant ionization;
+  - counting statistics (90% CL);
+  - CCDarkSens standard halo.
+- **Light mediator** (σ̄_e, cm²):
+
+| Exposure, dark counts | Lightest m_χ | 30 keV | 100 keV | 1 MeV | Below the freeze-in line |
+|---|---|---|---|---|---|
+| 1 g·day, 450 DC/g·day (SENSEI@MINOS level) | 16 keV | 4e-36 | 4e-36 | 2e-34 | no |
+| 100 g·day, 0 DC | 16 keV | 3e-39 | 3e-39 | 1.5e-37 | 38 keV–320 MeV |
+| 1 kg·yr, 0 DC | 16 keV | 9e-43 | 9e-43 | 4e-41 | 16 keV–1 GeV |
+| 1 kg·yr, 0 DC, n_D = 10¹⁷ | 16 keV | 9e-42 | 9e-42 | 3e-40 | 16 keV–1 GeV |
+| 1 kg·yr, undoped Si | 366 keV | – | – | 2e-39 | 0.64 MeV–1 GeV |
+
+- **Agreement with the paper:** this reproduces Du et al.'s statements. 100 g·day covers the unconstrained sub-MeV freeze-in
+  region, and 1 g·day at SENSEI's dark-count level tests new cross-sections without reaching freeze-in.
+- **Heavy mediator:** the dopant channel is weak, ~10⁻³²–10⁻³⁶ at 30–300 keV for 1 kg·yr. The dopant form factor falls off at
+  q ≳ 1/a*, and heavy-mediator scattering needs large q.
+- **This is not a new result:** it reproduces the published estimate with our tools, adds the n_D = 10¹⁷ (CCD-like mobility)
+  case, and puts it in the CCDarkSens halo convention.
