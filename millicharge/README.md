@@ -1,5 +1,12 @@
 # `millicharge/`: halo millicharged particles for Skipper-CCD limits (CCDarkSens module)
 
+
+> **Read this first.** Halo millicharged DM is *not* a separate DM model from the CCD point of view. Its rate is exactly the
+> standard ultralight-mediator benchmark (F_DM = (αm_e/q)²), with σ̄e = 16πα²Q²μ²/(αm_e)⁴. Every published light-mediator limit is
+> therefore already a limit on Q, assuming MCPs are all of the DM. This module adds in-medium screening, the self-consistent
+> frozen-in abundance (f = (Q/Q_relic)², rate ∝ Q⁴) and limits quoted in Q. Genuinely different millicharge searches use
+> relativistic MCPs from beams, reactors or the atmosphere, which leave tracks; see `docs/theory/millicharged_dm.md`.
+
 This module computes 90% CL limits on the **effective charge Q** of halo millicharged particles (MCPs) as a function of mass. It
 works from first principles for any target that has a dmtargets loss-function package (Si, SrSn₂Sb₂, SrCd₂Sb₂, …), and runs
 through the full CCDarkSens detector chain and C++ profile likelihood.
@@ -32,6 +39,43 @@ screened one by:
 
 So a QEdark-based (unscreened) limit, converted to Q, is too strong by √(ratio) ≈ 1.6–4.4. This module's limits are the
 screened, physically correct ones.
+
+## True millicharge vs dark-photon mediator (massless vs massive)
+
+In the dark-photon model χ has **no electric charge** in the Lagrangian. It carries a dark charge g_χ under a U(1)′. The dark
+photon A′ mixes kinetically with hypercharge (strength ε, which becomes κ = ε cos θ_W for mixing with the photon at low energy).
+Whether χ then "is millicharged" depends on the dark photon's mass:
+
+- **Massless A′.** The mixing term can be removed by a field redefinition, because with two massless gauge bosons the choice of
+  which combination to call "the photon" is free. In the standard basis (Holdom 1986), the photon couples to the SM current and
+  to χ with charge **Q = κ g_χ / e**, and A′ couples only to χ. This is an exact rewriting, not an approximation, so χ is
+  physically millicharged and indistinguishable from a particle with a small hypercharge. It also has a dark self-interaction.
+- **Massive A′.** The mass term picks out a basis, so no redefinition is possible and χ is electrically neutral at long distance.
+  In scattering the propagator is 1/(q² + m_A′²). For q ≫ m_A′ this is the photon's 1/q², and the rate equals that of a charge
+  Q = κ g_χ / e. CCD scattering has q ~ α m_e ≈ 3.7 keV, so any m_A′ ≪ keV is "effectively millicharged" in the detector.
+
+`dRdomega(..., m_med_eV=m_A')` multiplies the integrand by [q²/(q²+m_A′²)]² (in-medium mixing corrections neglected), which gives
+the following silicon rate relative to the massless case (`results/millicharge_summary.png`, panel e):
+
+| m_A′ | 100 eV | 300 eV | 1 keV | 3 keV | 10 keV |
+|---|---|---|---|---|---|
+| m_χ = 1 MeV | 1.00 | 0.96 | 0.69 | 0.15 | 0.003 |
+| m_χ = 10 MeV | 1.00 | 0.99 | 0.91 | 0.53 | 0.06 |
+| m_χ = 100 MeV | 1.00 | 0.99 | 0.92 | 0.55 | 0.07 |
+
+For m_A′ ≳ 100 keV the rate falls as m_A′⁻⁴: this is the heavy-mediator benchmark.
+
+**What applies to which scenario:**
+
+| | True millicharge / massless A′ | Light massive A′ (m_A′ ≪ keV) |
+|---|---|---|
+| CCD rate, screening, limits on Q (= κ g_χ/e) and σ̄e | yes | yes |
+| Freeze-in relic line and frozen-in limit (f = (Q/Q_relic)²) | yes (photon-mediated production) | no: production depends on m_A′ (and on the A′ abundance) |
+| Stellar cooling overlay | yes (plasmon decay) | modified: in-medium mixing suppression |
+| Galactic magnetic fields and SN shocks acting on the halo | yes (open caveat) | no long-range force beyond 1/m_A′ |
+
+The detector measures only the scattering rate, so the CCD measurement is identical in both scenarios; the abundance and
+astrophysics layers are what change. Throughout this module "Q" means κ g_χ / e: an electric charge only in the massless case.
 
 ## Physics
 
@@ -101,7 +145,7 @@ Frozen-in limits above Q_relic are masked (that population would overproduce DM)
 ## Layout
 
 ```
-mcp/rates.py          Lindhard rate from a loss-function package (screened, or unscreened if the package has eps)
+mcp/rates.py          Lindhard rate from a loss-function package (screened, or unscreened if the package has eps; optional m_A')
 mcp/abundance.py      freeze-in Omega(Q, m), Q_relic(m), abundance fraction modes
 mcp/attenuation.py    electronic + nuclear stopping, overburden ceiling
 mcp/ccdarksens.py     (m, Q) rate grids in the CCDarkSens contract, scan config, C++ limit
@@ -110,6 +154,11 @@ scripts/plot_limits.py figure (results/millicharge_limits.png)
 ccdarksens_plugin/0002-millicharge-model.patch   C++: model.type "millicharge" (ModelFactory) + coupling axis "Q" (scan app)
 tests/test_mcp.py     identity with the light-mediator rate, freeze-in vs the published line, Q^2 scaling
 ```
+
+## Summary figure
+
+`python scripts/plot_summary.py` → `results/millicharge_summary.png`: six panels covering the Q limits (all DM and frozen-in),
+the σ̄e plane, screening, rate vs dark-photon mass, and the massless-vs-massive table.
 
 ## Usage
 

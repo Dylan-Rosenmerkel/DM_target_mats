@@ -50,3 +50,16 @@ def test_freeze_in_scaling_and_fraction():
     qr = A.Q_relic(m)
     assert np.isclose(A.abundance_fraction(qr / 10, m, 'freeze_in', Qrel=qr), 1e-2)
     assert A.abundance_fraction(10 * qr, m, 'freeze_in', Qrel=qr) == 1.0
+
+
+def test_massive_dark_photon_limits():
+    """m_A' -> 0 reproduces the millicharge rate; m_A' >> q gives the heavy-mediator m_A'^-4 scaling."""
+    from mcp.rates import response_from_arrays
+    qg = np.geomspace(1e-4, 30.0, 300); wg = np.linspace(0.0, 60.0, 601)
+    W = np.exp(-((wg[None, :] - 15.0) / 4.0) ** 2) * np.ones((len(qg), 1))
+    resp = response_from_arrays(qg, wg, W, 1.0, 2.33)
+    m, om = 30e6, np.array([5.0, 15.0])
+    r0 = dRdomega(resp, om, m)
+    assert np.allclose(dRdomega(resp, om, m, m_med_eV=1e-3), r0, rtol=1e-6)
+    r1, r2 = dRdomega(resp, om, m, m_med_eV=1e6), dRdomega(resp, om, m, m_med_eV=2e6)
+    assert np.all(r1 < 1e-3 * r0) and np.allclose(r1 / r2, 16.0, rtol=0.02)
