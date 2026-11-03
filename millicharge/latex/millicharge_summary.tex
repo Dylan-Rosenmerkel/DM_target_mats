@@ -35,6 +35,31 @@ $F_{\rm DM}=(\alpha m_e/q)^2$ and reference cross section
 For a kinetically mixed dark photon, solving for the induced potential gives the same $1/\epsilon$ screening as for a pure
 millicharge, provided $m_{A'}\ll q$. The suppression $m_{A'}^2/\Pi$ applies to producing $A'$, not to scattering through it.
 
+\subsection{True millicharge versus a dark-photon mediator}
+In the dark-photon model $\chi$ carries no electric charge in the Lagrangian. It has a dark charge $g_\chi$, and the dark photon
+mixes kinetically with hypercharge, $\mathcal L\supset-\tfrac{\epsilon}{2}F'_{\mu\nu}B^{\mu\nu}$, which at low energy is mixing with the
+photon with $\kappa=\epsilon\cos\theta_W$. Whether $\chi$ is ``millicharged'' depends on $m_{A'}$.
+\begin{itemize}
+\item \emph{Massless $A'$.} With two massless gauge bosons, which combination is called the photon is a free choice. Diagonalizing
+the kinetic terms in the standard basis (Holdom 1986), the photon couples to the SM current and to $\chi$ with charge
+$Q=\kappa g_\chi/e$, while $A'$ couples only to $\chi$. This is an exact rewriting: $\chi$ is physically millicharged
+(with an extra dark self-interaction).
+\item \emph{Massive $A'$.} The mass term picks out a basis, so $\chi$ is electrically neutral beyond a range $1/m_{A'}$. In
+scattering, $1/q^2\to1/(q^2+m_{A'}^2)$, and for $q\gg m_{A'}$ the rate equals that of a charge $\kappa g_\chi/e$. CCD scattering has
+$q\sim\alpha m_e\approx3.7$~keV, so any $m_{A'}\ll$~keV is \emph{effectively} millicharged in the detector.
+\end{itemize}
+The code multiplies the integrand by $[q^2/(q^2+m_{A'}^2)]^2$ (in-medium mixing corrections are neglected). In silicon the rate is
+unchanged to $<1\%$ for $m_{A'}\le300$~eV ($m_\chi\ge10$~MeV), is reduced to $\approx0.9$ at 1~keV and $\approx0.5$ at 3~keV, and
+falls as $m_{A'}^{-4}$ (the heavy-mediator limit) for $m_{A'}\gtrsim100$~keV; see Fig.~\ref{fig:summary}(e).
+The CCD measurement (rate, screening, limits on $Q\equiv\kappa g_\chi/e$ and $\sbar$) is therefore the same in both scenarios.
+What changes is the interpretation:
+\begin{itemize}
+\item the freeze-in relic line and the frozen-in limit assume photon-mediated production (true millicharge or massless $A'$); for a
+massive $A'$ the production depends on $m_{A'}$;
+\item stellar bounds are modified by in-medium mixing suppression;
+\item Galactic magnetic fields and supernova shocks act on the halo only for a true or massless-mediator millicharge.
+\end{itemize}
+
 \section{Scattering rate from the loss function}
 A slow charge of speed $v$ loses energy $\omega$ with momentum transfer $q$ at the rate
 \begin{equation}
@@ -153,6 +178,16 @@ lies on our pattern curve above $\sim3$~MeV. Since screening alone lowers our ra
 must differ in their assumed efficiencies or backgrounds.}
 \end{figure}
 
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{../results/millicharge_summary.png}
+\caption{Summary (silicon, 1~kg\,yr, screened rates). (a) Limit on $Q$ when MCPs are all of the DM, with the published DAMIC-M
+result and projection converted to $Q$. (b) Limit on $Q$ for the irreducible frozen-in background, $f=(Q/Q_{\rm relic})^2$.
+(c) The same limits as $\sbar$: the published ``ultralight-mediator'' limits are halo-MCP limits in another notation.
+(d) Screening: screened ($\mathrm{Im}[-1/\epsilon]$) vs unscreened ($\mathrm{Im}\,\epsilon$, QEdark-like) spectra for DarkELF's Si
+dielectric function. (e) Rate vs dark-photon mass relative to the massless case. (f) What holds for a true millicharge (or massless
+dark photon) vs a light massive dark photon.}\label{fig:summary}
+\end{figure}
+
 \paragraph{Cross-section formulation.}
 The experiment constrains $f\,\sbar(Q)$, a single number per mass. In the $(m,\sbar)$ plane the all-DM and frozen-in limits
 therefore coincide (to within the grid accuracy), and they are directly comparable with published light-mediator limits and
@@ -187,8 +222,10 @@ statistics for annihilation. Each is a 10--30\% effect on $Q_{\rm relic}$.
 \end{itemize}
 
 \section*{References}
+
 \small
 \begin{itemize}
+\item B.~Holdom, Phys.\ Lett.\ B 166, 196 (1986) (kinetic mixing; massless dark photon $\Rightarrow$ millicharge).
 \item Knapen, Kozaczuk \& Lin, PRD 104, 015031 (2021) [2101.08275]; Hochberg et al., PRL 127, 151802 (2021) [2101.08263].
 \item Essig, Mardon \& Volansky, PRD 85, 076007 (2012); Essig et al., JHEP 05 (2016) 046.
 \item Chu, Hambye \& Tytgat, JCAP 05 (2012) 034; Dvorkin, Lin \& Schutz, PRD 99, 115009 (2019).

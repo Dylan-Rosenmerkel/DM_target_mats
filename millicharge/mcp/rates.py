@@ -85,8 +85,10 @@ def response_from_arrays(q_invA, omega_eV, W, E_gap_eV, density_g_cm3, material=
                 method='arrays', omega_max_eV=float(np.asarray(omega_eV)[-1]), path='', response=response)
 
 
-def dRdomega(resp, omega_eV, m_chi_eV, Q=1.0, f=1.0, halo=None, nq=500):
-    """dR/domega [events / kg / year / eV] at omega_eV for charge Q (in units of e) and halo fraction f."""
+def dRdomega(resp, omega_eV, m_chi_eV, Q=1.0, f=1.0, halo=None, nq=500, m_med_eV=0.0):
+    """dR/domega [events / kg / year / eV] at omega_eV for charge Q (in units of e) and halo fraction f.
+    m_med_eV > 0: massive dark photon (Q -> kappa g_chi / e); the propagator 1/q^2 -> 1/(q^2 + m^2) multiplies the integrand by
+    [q^2/(q^2 + m^2)]^2 (in-medium dark-photon mixing corrections neglected). m_med_eV = 0: massless mediator / true millicharge."""
     v0, vE, vesc = halo_c(halo)
     vmax = vE + vesc
     tab = resp['table']
@@ -101,7 +103,8 @@ def dRdomega(resp, omega_eV, m_chi_eV, Q=1.0, f=1.0, halo=None, nq=500):
         s = np.sqrt(1.0 - 2.0 * w / (m_chi_eV * vmax ** 2))
         q = np.geomspace(max(m_chi_eV * vmax * (1 - s), 1e-3), m_chi_eV * vmax * (1 + s), nq)
         vm = w / q + q / (2 * m_chi_eV)
-        out[i] = pref * np.trapezoid(tab(q, np.full_like(q, w)) * eta_shm(vm, v0, vE, vesc), np.log(q))
+        prop = (q ** 2 / (q ** 2 + m_med_eV ** 2)) ** 2 if m_med_eV > 0 else 1.0
+        out[i] = pref * np.trapezoid(tab(q, np.full_like(q, w)) * eta_shm(vm, v0, vE, vesc) * prop, np.log(q))
     return out * KG * YEAR
 
 
@@ -113,14 +116,14 @@ def energy_grid(resp, m_chi_eV, dE=0.01, Emax=None, halo=None):
     return np.arange(Eg, top + 0.5 * dE, dE) if top > Eg else np.array([])
 
 
-def total_rate(resp, m_chi_eV, Q=1.0, f=1.0, halo=None, dE=0.01, Emin=None):
+def total_rate(resp, m_chi_eV, Q=1.0, f=1.0, halo=None, dE=0.01, Emin=None, m_med_eV=0.0):
     """Events / kg / year with every deposit above max(gap, Emin) counted (ideal detector)."""
     E = energy_grid(resp, m_chi_eV, dE, halo=halo)
     if Emin:
         E = E[E >= Emin]
     if len(E) < 2:
         return 0.0
-    return float(np.trapezoid(dRdomega(resp, E, m_chi_eV, Q, f, halo), E))
+    return float(np.trapezoid(dRdomega(resp, E, m_chi_eV, Q, f, halo, m_med_eV=m_med_eV), E))
 
 
 def sigma_e_equivalent(Q, m_chi_eV):
