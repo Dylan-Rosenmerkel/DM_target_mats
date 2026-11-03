@@ -1,0 +1,48 @@
+--- a/apps/ccdarksens_scan_generic.cc
++++ b/apps/ccdarksens_scan_generic.cc
+@@ -300,6 +300,9 @@
+   if (mj.type == "migdal" || mj.type == "wimp_nucleon") {
+     mchi_list = ExpandAxisFromGrid(jgrid, {"mchi_MeV"});
+     sigma_list = ExpandAxisFromGrid(jgrid, {"sigma_n_cm2", "sigma_e_cm2"});
++  } else if (mj.type == "millicharge") {             // halo millicharged particles: coupling axis = effective charge Q
++    mchi_list = ExpandAxisFromGrid(jgrid, {"mchi_MeV"});
++    sigma_list = ExpandAxisFromGrid(jgrid, {"Q", "sigma_e_cm2"});
+   } else {
+     mchi_list = ExpandAxisFromGrid(jgrid, {"mchi_MeV"});
+     sigma_list = ExpandAxisFromGrid(jgrid, {"sigma_e_cm2"});
+@@ -509,6 +512,9 @@
+     } else if (mj.type == "migdal" || mj.type == "wimp_nucleon") {
+       mchi_list = ExpandAxisFromGrid(jgrid, {"mchi_MeV"});
+       sigma_list = ExpandAxisFromGrid(jgrid, {"sigma_n_cm2", "sigma_e_cm2"});
++    } else if (mj.type == "millicharge") {           // halo millicharged particles: coupling axis = effective charge Q
++      mchi_list = ExpandAxisFromGrid(jgrid, {"mchi_MeV"});
++      sigma_list = ExpandAxisFromGrid(jgrid, {"Q", "sigma_e_cm2"});
+     } else {
+       mchi_list = ExpandAxisFromGrid(jgrid, {"mchi_MeV"});
+       sigma_list = ExpandAxisFromGrid(jgrid, {"sigma_e_cm2"});
+--- a/src/model/ModelFactory.cc
++++ b/src/model/ModelFactory.cc
+@@ -85,6 +85,23 @@
+     good = m.Configure(c);
+     h    = m.MakeSpectrum_E();
+ 
++  } else if (mj.type == "millicharge") {
++    // Halo millicharged particles (DM_target_mats/millicharge): the rate files are full physical spectra at each (m, Q),
++    // computed from the target's loss function with the abundance fraction applied; the coupling string is the charge Q.
++    DMElectronConfig c;
++    c.material          = mj.material;
++    c.mediator          = mj.mediator;
++    c.rates_dir         = mj.rates_dir;
++    c.filename_template = mj.filename_template;
++    c.Emin_eV           = mj.Emin_eV;
++    c.Emax_eV           = mj.Emax_eV;
++    c.nbins             = mj.nbins;
++    c.mchi_MeV          = mass_val;
++    c.sigma_e_cm2       = coupling_str;
++    DMElectronModel m;
++    good = m.Configure(c);
++    h    = m.MakeSpectrum_E();
++
+   } else { // "dm_electron" (default)
+     DMElectronConfig c;
+     c.material          = mj.material;
