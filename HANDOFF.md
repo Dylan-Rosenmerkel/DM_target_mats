@@ -13,6 +13,13 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-03 (late): millicharge clarifications + summary figure; SrSn2As2 response on 1 rank
+- User learned that halo millicharge = the existing ultralight-mediator benchmark (same rate; sigma_e <-> Q). README now has a "read this
+  first" note plus a massless vs massive dark-photon section (also in LaTeX). rates.dRdomega has m_med_eV (propagator [q^2/(q^2+m^2)]^2).
+  New 6-panel figure: millicharge/scripts/plot_summary.py -> results/millicharge_summary.png (in PDF as Fig. summary). PRs #64, #65 merged.
+- Open idea, not started: atmospheric MCP track search at DAMIC-M (genuinely new for Skipper-CCDs).
+- SrSn2As2: response OOM-killed twice at 2 ranks -> spec stage_cores response: 1; queue 14 rerun 2 running (started 18:27 UTC).
+
 ### 2026-11-03 (17:00 UTC): millicharge/ module (first-principles halo MCPs) + limits; SrSn2As2 chain in response stage
 - millicharge/ (user request):
   - Lindhard rate from the loss function (screened); identical to the light-mediator rate at sigma_e(Q) (test, 2%).
