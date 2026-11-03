@@ -1,0 +1,8 @@
+{
+ "stage": "package",
+ "hash": "99f0e603d7cd",
+ "outputs": {
+  "mrp": "SrCd2As2_newmat.mrp.h5",
+  "mrp_eta": "SrCd2As2_newmat_eta0.1.mrp.h5"
+ }
+}

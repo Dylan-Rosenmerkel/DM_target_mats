@@ -4,6 +4,7 @@ e-/pix/day, dashed) for Si, SrCd2Sb2 (main result) and GaAs (new-material chain 
 Bottom row: ideal detector (3 signal events, no background, every deposit above the gap counts), the setting of the earlier keV-scale
 SrSn2As2 plots (k.p massive-Dirac + DFT RPA, 2Delta = 45 meV; data/calculations/srsn2as2_full_elf_reach.json), with Si and SrCd2Sb2
 computed the same way from their chain rate files (sigma_3ev = 3 sigma_ref / N(sigma_ref)): this isolates what the gap alone buys.
+SrSn2Sb2 (2026-11-02): DFT chain with the SOC-only gap emulated (r2SCAN+SOC 32 meV); its CCD limits undercount (n_e > 20 above ~3 eV).
 Output: latex/figures/sensitivity_all.pdf/.png
 """
 import glob, json, os
@@ -43,7 +44,9 @@ def ideal(rate_dir, sig='1.0e-30'):
 SCS = f'{W}/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100'
 CCD = {'Si': (MUTED, lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cpp_scan_Si_{med}{"_lq" if an == "pattern_lowdc" else "_lq_ne20"}.json')),
        'SrCd$_2$Sb$_2$': (GREEN, lambda an, med: lim(f'{SCS}/limits.json', f'{an}|{med}|cascade_mc')),
-       'GaAs (chain test)': (BLUE, lambda an, med: lim(f'{W}/dmchain/GaAs/newmat/limits.json', f'{an}|{med}|cascade_mc'))}
+       'GaAs (chain test)': (BLUE, lambda an, med: lim(f'{W}/dmchain/GaAs/newmat/limits.json', f'{an}|{med}|cascade_mc')),
+       'SrCd$_2$As$_2$ (TB09 0.99 eV)': ('#c9a227', lambda an, med: lim(f'{W}/dmchain/SrCd2As2/newmat/limits.json', f'{an}|{med}|cascade_mc')),
+       'SrSn$_2$Sb$_2$ (32 meV)': ('#7b3fbf', lambda an, med: lim(f'{W}/dmchain/SrSn2Sb2/newmat/limits.json', f'{an}|{med}|cascade_mc'))}
 fig, axes = plt.subplots(2, 2, figsize=(7.2, 6.0), sharex=True)
 for col, med in enumerate(('heavy', 'light')):
     ax = axes[0, col]
@@ -64,6 +67,9 @@ for col, med in enumerate(('heavy', 'light')):
     sa = json.load(open(f'{ROOT}/data/calculations/srsn2as2_full_elf_reach.json'))
     ax.loglog(np.asarray(sa['masses']) / 1e6, sa['res']['full: kp + DFT RPA'][med], color=ORANGE, lw=1.8,
               label='SrSn$_2$As$_2$ (k$\\cdot$p Dirac + DFT, 2$\\Delta$=45 meV)')
+    sb = json.load(open(f'{ROOT}/data/benchmarks/ideal_reach_srsn2sb2.json'))
+    ax.loglog(np.asarray(sb['masses_MeV']), np.array([v if v else np.nan for v in sb['SrSn2Sb2'][med]]) * (3 / 2.3) * 1e-3, color='#7b3fbf', lw=1.8,
+              label='SrSn$_2$Sb$_2$ (DFT chain, 32 meV)')
     ax.set_title(f'ideal detector (3 events, no background), {med} mediator', fontsize=7.5, loc='left')
     ax.set_xlabel(r'DM mass $m_\chi$ (MeV)')
 for ax in axes.flat:

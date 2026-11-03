@@ -1,0 +1,196 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black}
+\newcommand{\sbar}{\bar\sigma_e}
+\title{\texttt{millicharge/}: halo millicharged particles in silicon Skipper-CCDs\\[2pt]
+\large first-principles rates, freeze-in abundance, and CCDarkSens limits}
+\author{DM\_target\_mats project}
+\date{3 November 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We describe a module that computes 90\% CL limits on the effective charge $Q$ of halo millicharged particles (MCPs) with
+silicon Skipper-CCDs. The scattering rate is computed directly from the target's loss function
+$\mathrm{Im}[-1/\epsilon(q,\omega)]$, including in-medium screening. The freeze-in relic abundance is computed from the
+Boltzmann equation. The detector response and statistics are those of CCDarkSens. For a 1~kg\,yr exposure in silicon:
+\begin{itemize}
+\item $Q<1.3\times10^{-13}$ at $m_\chi\approx10$~MeV if MCPs are all of the dark matter;
+\item $Q<1.6\times10^{-12}$ for the irreducible frozen-in MCP background, about $10\times$ below the freeze-in relic line;
+\item in cross-section language both correspond to $\sbar\approx2\times10^{-41}$~cm$^2$ (ultralight-mediator convention).
+\end{itemize}
+Screening lowers the rate by $2.5$--$19\times$ relative to unscreened (QEdark-type) calculations, so recasting published
+light-mediator limits overstates the reach in $Q$ by $1.6$--$4.4\times$.
+\end{abstract}
+
+\section{Model}
+A particle $\chi$ of charge $Qe$ has either a small Standard-Model hypercharge, or a charge $g_\chi$ under a dark $U(1)$ whose
+massless photon mixes kinetically with the photon ($Q=\kappa g_\chi/e$). It scatters on electrons by photon exchange,
+$V(q)=4\pi\alpha Q/q^2$. This is the ``ultralight mediator'' benchmark, with dark-matter form factor
+$F_{\rm DM}=(\alpha m_e/q)^2$ and reference cross section
+\begin{equation}
+\sbar = \frac{16\pi\alpha^2 Q^2\mu_{\chi e}^2}{(\alpha m_e)^4}. \label{eq:sigma}
+\end{equation}
+For a kinetically mixed dark photon, solving for the induced potential gives the same $1/\epsilon$ screening as for a pure
+millicharge, provided $m_{A'}\ll q$. The suppression $m_{A'}^2/\Pi$ applies to producing $A'$, not to scattering through it.
+
+\section{Scattering rate from the loss function}
+A slow charge of speed $v$ loses energy $\omega$ with momentum transfer $q$ at the rate
+\begin{equation}
+\frac{d\Gamma}{d\omega}=\frac{2\alpha Q^2}{\pi v}\int_{q_-}^{q_+}\frac{dq}{q}\,
+\mathrm{Im}\!\left[\frac{-1}{\epsilon(q,\omega)}\right],\qquad
+q_\pm=m_\chi v\left(1\pm\sqrt{1-2\omega/(m_\chi v^2)}\right).
+\end{equation}
+Exchanging the $v$ and $q$ integrals for the standard halo (mean inverse speed $\eta$) gives
+\begin{equation}
+\frac{dR}{d\omega}=\frac{f\,\rho_{\rm DM}}{m_\chi\rho_T}\,\frac{2\alpha Q^2}{\pi}\int\frac{dq}{q}\,
+\mathrm{Im}\!\left[\frac{-1}{\epsilon(q,\omega)}\right]\eta\!\left(v_{\min}\right),\qquad
+v_{\min}=\frac{\omega}{q}+\frac{q}{2m_\chi},
+\end{equation}
+with $\rho_{\rm DM}=0.3$~GeV\,cm$^{-3}$ and $(v_0,v_E,v_{\rm esc})=(238,253.7,544)$~km/s.
+
+\textbf{Checks.}
+\begin{itemize}
+\item \emph{Rutherford limit (automated test).} For a dilute free-electron gas,
+$\mathrm{Im}\,\epsilon=(4\pi^2\alpha n_e/q^2)\,\delta(\omega-q^2/2m_e)$ and the formula reduces to $n_e v\,d\sigma_{\rm Ruth}/dE$.
+The module reproduces this to better than 5\%.
+\item \emph{Equivalence with the ultralight-mediator rate.} Substituting Eq.~(\ref{eq:sigma}) into the dielectric-formalism rate
+of Knapen, Kozaczuk \& Lin (2021) gives the formula above identically.
+\item \emph{Independent Monte Carlo.} An independent reviewer's Monte Carlo over halo velocities agreed to 0.2--0.8\%.
+\end{itemize}
+
+\textbf{Screening.} The rate is dominated by the smallest $q$, where screening by the host is strongest.
+Table~\ref{tab:screen} uses DarkELF's Si dielectric function, which provides both $\epsilon$ and its loss function.
+\begin{table}[h]\centering
+\caption{Total rate ratio, unscreened ($\mathrm{Im}\,\epsilon$) to screened ($\mathrm{Im}[-1/\epsilon]$), in silicon.}\label{tab:screen}
+\begin{tabular}{lccccc}\toprule
+$m_\chi$ (MeV) & 0.5 & 1 & 3 & 10 & 100\\\midrule
+ratio & 19.3 & 10.3 & 3.8 & 2.7 & 2.6\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Abundance}
+Three modes are supported:
+\begin{itemize}
+\item \texttt{all\_dm}: $f=1$;
+\item \texttt{fixed}: $f$ is given;
+\item \texttt{freeze\_in}: the irreducible population of Iles, Heeba \& Schutz (2025).
+\end{itemize}
+In the freeze-in case, MCPs never thermalise for $Q\ll10^{-8}$ and accumulate from Standard-Model processes:
+\begin{equation}
+\frac{dY}{dT}=-\frac{2\gamma(T)}{s(T)H(T)T},\qquad \Omega h^2=\frac{m_\chi Y s_0}{\rho_c/h^2},
+\end{equation}
+where $\gamma$ is the sum of two channels:
+\begin{itemize}
+\item $f\bar f\to\gamma^*\to\chi\bar\chi$ for $f=e,\mu$, thermally averaged with Maxwell--Boltzmann statistics
+(Gondolo--Gelmini), with
+$\sigma=\frac{4\pi\alpha^2Q^2}{3s}\frac{\beta_\chi}{\beta_f}(1+2m_\chi^2/s)(1+2m_f^2/s)$;
+\item transverse-plasmon decay with $\omega_p^2=\frac{4\alpha}{\pi}\sum_f\int dp\,\frac{p^2}{E}\left(1-\frac{p^2}{3E^2}\right)2f_{\rm FD}$,
+$m_T=\sqrt{3/2}\,\omega_p$, $\Gamma_0=\frac{\alpha Q^2m_T}{3}(1+2m_\chi^2/m_T^2)\sqrt{1-4m_\chi^2/m_T^2}$, and Bose statistics.
+\end{itemize}
+Since $\Omega\propto Q^2$, $f=(Q/Q_{\rm relic})^2$ and the signal scales as $Q^4$.
+The computed $Q_{\rm relic}$ agrees with the published relic line (Dvorkin, Lin \& Schutz 2019) to within a factor $0.74$--$1.35$
+for $0.01$--$300$~MeV (Table~\ref{tab:relic}). Above 300~MeV the $\tau$ and hadronic channels are missing, so the line is cut there.
+\begin{table}[h]\centering
+\caption{Freeze-in relic charge: this module vs.\ the published line.}\label{tab:relic}
+\begin{tabular}{lcccccccc}\toprule
+$m_\chi$ (MeV) & 0.01 & 0.1 & 0.3 & 1 & 3 & 10 & 100 & 300\\\midrule
+$Q_{\rm relic}/10^{-11}$ & 4.9 & 2.9 & 2.1 & 1.8 & 1.9 & 2.0 & 2.7 & 4.6\\
+ratio to published & 1.31 & 1.30 & 1.02 & 0.90 & 0.88 & 0.97 & 0.74 & 1.25\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Overburden}
+Electronic stopping uses the same Lindhard kernel; nuclear stopping uses screened Rutherford scattering on rock (Thomas--Fermi
+screening). The charge at which a halo MCP loses its kinetic energy under Modane's 4800~m.w.e.\ is
+$Q_{\rm ceil}\approx5\times10^{-7}$ at 10--100~MeV. Including diffusion through the rock lowers this to $\sim10^{-7}$. Either way it
+is far above the limits, so attenuation is irrelevant here.
+
+\section{Implementation}
+\begin{itemize}
+\item \texttt{mcp/rates.py}: the rate from any dmtargets loss-function package;
+\item \texttt{mcp/abundance.py}: freeze-in abundance;
+\item \texttt{mcp/attenuation.py}: overburden ceiling;
+\item \texttt{mcp/ccdarksens.py}: writes CCDarkSens rate files at every $(m,Q)$ grid point with $f(Q,m)$ applied, then runs the
+C++ profile-likelihood scan.
+\end{itemize}
+The CCDarkSens patch (\texttt{ccdarksens\_plugin/0002}) adds \texttt{model.type = "millicharge"} with a coupling axis
+\texttt{Q}. The scan interpolates signals between grid points without assuming any scaling. We use a grid of 73 values of $Q$
+(9 per decade); the consistency check $Q_{\rm fi}=\sqrt{Q_{\rm all}Q_{\rm relic}}$ holds to 0--5\%.
+
+The detector inputs are the CCDarkSens projections:
+\begin{itemize}
+\item a pattern analysis at low dark current;
+\item an $n_e=1$--20 analysis at $10^{-3}$\,e$^-$/pix/day;
+\item the Si ionization yield (first-principles cascade).
+\end{itemize}
+
+\section{Results (silicon, 1~kg\,yr)}
+\begin{table}[h]\centering
+\caption{90\% CL limits (\texttt{results/limits.json}, \texttt{results/limits\_sigma.json}).}
+\begin{tabular}{lcccc}\toprule
+analysis & lightest $m_\chi$ & $Q$ (all DM) & $Q$ (frozen-in) & $\sbar$ (cm$^2$)\\\midrule
+pattern, low DC & 0.42 MeV & $1.25\times10^{-13}$ & $1.55\times10^{-12}$ & $2.0\times10^{-41}$\\
+$n_e=1$--20, $10^{-3}$ DC & 0.42 MeV & $7.8\times10^{-13}$ & $3.9\times10^{-12}$ & $8.0\times10^{-40}$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{../results/millicharge_limits.png}
+\caption{Limits on $Q$. Left: MCPs are all of the DM. Right: the irreducible frozen-in MCP background. The black line is the
+freeze-in relic line computed here (dotted above 300~MeV); grey is an approximate stellar-cooling region.}
+\end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.62\textwidth]{../results/millicharge_limits_sigma.png}
+\caption{The same limits as cross sections, $\sbar(Q)$ from Eq.~(\ref{eq:sigma}). For the frozen-in mode we plot
+$f\,\sbar$, the quantity the rate measures.}
+\end{figure}
+
+\paragraph{Cross-section formulation.}
+The experiment constrains $f\,\sbar(Q)$, a single number per mass. In the $(m,\sbar)$ plane the all-DM and frozen-in limits
+therefore coincide (to within the grid accuracy), and they are directly comparable with published light-mediator limits and
+with the freeze-in line. The two $Q$ curves are two interpretations of that one measurement:
+\begin{itemize}
+\item all DM: $Q_{\rm all}\propto\sbar^{1/2}$;
+\item frozen-in: $Q_{\rm fi}=(Q_{\rm all}Q_{\rm relic})^{1/2}$.
+\end{itemize}
+
+\section{Status relative to the literature}
+\textbf{Already published:}
+\begin{itemize}
+\item the equivalence of halo MCPs and the ultralight-mediator benchmark;
+\item the dielectric (screened) formalism;
+\item the freeze-in relic line;
+\item the frozen-in-background recast of published $\sbar$ limits and projections (Iles et al.\ 2025).
+\end{itemize}
+\textbf{Not published, to our knowledge:} a projection for a DAMIC-M-like silicon detector that combines screened
+first-principles rates with the CCDarkSens detector model (pattern analysis, dark current, profile likelihood), quoted directly
+in $Q$ for both abundance modes, together with an independently computed relic line. This is a sensitivity projection, not an
+experimental limit. Its main quantitative message is that screening weakens QEdark-based recasts by $1.6$--$4.4\times$ in $Q$.
+
+\section{Caveats}
+\begin{itemize}
+\item \textbf{Galactic magnetic fields and supernova-shock evacuation.} A 10~MeV MCP with $Q\sim10^{-12}$ has a $\sim4$~pc
+gyroradius in the Galactic field, so it is magnetised. This is the dominant unquantified systematic for halo MCPs. The heliosphere
+and the geomagnetic field matter at low mass and large $Q$.
+\item \textbf{Freeze-in above 300~MeV} needs the $\tau$ and hadronic channels.
+\item \textbf{Smaller freeze-in approximations:} longitudinal plasmons, the asymptotic transverse mass, and Maxwell--Boltzmann
+statistics for annihilation. Each is a 10--30\% effect on $Q_{\rm relic}$.
+\item \textbf{Stellar-cooling region:} the shading is approximate.
+\end{itemize}
+
+\section*{References}
+\small
+\begin{itemize}
+\item Knapen, Kozaczuk \& Lin, PRD 104, 015031 (2021) [2101.08275]; Hochberg et al., PRL 127, 151802 (2021) [2101.08263].
+\item Essig, Mardon \& Volansky, PRD 85, 076007 (2012); Essig et al., JHEP 05 (2016) 046.
+\item Chu, Hambye \& Tytgat, JCAP 05 (2012) 034; Dvorkin, Lin \& Schutz, PRD 99, 115009 (2019).
+\item Iles, Heeba \& Schutz, PRL 134, 121002 (2025) [2407.21096].
+\item Emken, Essig, Kouvaris \& Sholapurkar, JCAP 09 (2019) 070 [1905.06348].
+\item Gondolo \& Gelmini, Nucl.\ Phys.\ B 360, 145 (1991); Braaten \& Segel, PRD 48, 1478 (1993).
+\item Chuzhoy \& Kolb, JCAP 07 (2009) 014; McDermott, Yu \& Zurek, PRD 83, 063509 (2011); Dunsky, Hall \& Harigaya, JCAP 07 (2019) 015; Li \& Lin, PRD 101, 043523 (2020).
+\item DAMIC-M, arXiv:2503.14617 (2025).
+\end{itemize}
+\end{document}

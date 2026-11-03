@@ -4,8 +4,74 @@ _Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volt
 
 ## 0. RESUME HERE
 
+**User preference (2026-10-31): on modelling/compute choices, go with my own recommendation without asking (user: "do whatever your
+recommendation is from now on"); report what was chosen and why.**
+
+**User preference (2026-10-30): ALWAYS keep the queues going: when a 2 h watcher expires, immediately run scripts/queue/resume_all.sh and
+re-arm a new background watcher (run_in_background, 7200000 ms). The container is reclaimed within minutes if nothing runs.**
+
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
+
+### 2026-11-03 (17:00 UTC): millicharge/ module (first-principles halo MCPs) + limits; SrSn2As2 chain in response stage
+- millicharge/ (user request):
+  - Lindhard rate from the loss function (screened); identical to the light-mediator rate at sigma_e(Q) (test, 2%).
+  - Freeze-in Omega(Q, m) via the Boltzmann equation (e, mu annihilation + transverse plasmon decay): within 0.74-1.35 of the
+    published relic line.
+  - Overburden ceiling ~5e-7 (irrelevant).
+  - CCDarkSens patch: model.type 'millicharge' + grid axis 'Q', applied to ~/work/ccd_build and rebuilt.
+- Screening: the unscreened (QEdark-like) rate is too high by 2.5-19x (Si, 100 -> 0.5 MeV).
+- Limits (1 kg yr): Si pattern Q < 1.6e-13 (all DM), 1.7e-12 (frozen-in). SrSn2Sb2 from 15 keV, below the relic line from ~20 keV.
+- docs/theory/millicharged_dm.md: literature + back-of-envelope (DAMIC-M 2025 recast Q < 6.7e-12; atmospheric MCPs not
+  competitive).
+- SrSn2As2 SOC gaps: PBE 42, r2SCAN 47 (direct 60), TB09 16 meV. Response target is r2SCAN (queue 14).
+
+### 2026-11-02 (22:45 UTC): SrCd2As2 FULL CHAIN DONE (queue 12)
+- Relaxed P-3m1, a 4.460 c 7.417 (r2SCAN-D4). SOC gaps (direct at G): PBE 0.11, r2SCAN 0.59, TB09 0.99 eV. Response target is TB09
+  (in SrCd2Sb2, expt 0.63 eV: r2SCAN 73% low, TB09 34% low), so the true gap may be ~1.5 eV.
+- Ionization: eps 3.45 eV, Fano 0.09 (Si-like). Lightest mass with a limit 0.316 MeV, same as Si.
+- Si/SrCd2As2 ratios: 0.2-0.6 at 1 MeV (i.e. 2-5x weaker than Si); 0.4-3.7 at 10-100 MeV. No advantage over Si for DM-electron
+  scattering.
+- Queue 13 (SrSn2As2 retry) started 22:41.
+
+### 2026-11-02 (18:45 UTC): SrSn2Sb2 FULL CHAIN DONE (queue 11); CCD limits on a 10 keV-1 GeV grid
+- Ionization: eps 0.16 eV (first-principles cascade, 5 Eg), Fano 0.41. Empirical alt models give 0.8 / 1.9 eV (outside their range).
+- CCD limits, 1 kg yr: lightest mass 12.6 keV. Pattern low-DC light: 1.8e-39 at 25 keV, 7e-41 at 50 keV, 1e-41 at 100 keV.
+  Above ~3 MeV it is worse than Si (n_e > 20 cut).
+- Narrow-gap specs (SrSn2Sb2, SrSn2As2): limits.masses_MeV logspace [0.01, 1000, 51].
+- latex/figures/sensitivity_all.png updated. Now running: queue 12 (SrCd2As2 retry), then queue 13 (SrSn2As2).
+
+### 2026-11-02 (13:40 UTC): FIRST SrSn2Sb2 REACH (ideal detector, SPLENDOR Fig. 9 setting) from the chain package (response done)
+- Light mediator, 1 g yr: reaches 11.5 keV (kinematic floor 9 keV for 32 meV). Minimum ~3e-39 cm2 at 50-100 keV. Eu5In2Sb6 (SPLENDOR)
+  ~8e-39; our SrSn2As2 k.p+DFT model ~4e-39.
+- Heavy mediator: 1e-28 at 11.5 keV, 5e-34 at 100 keV. Si and SrCd2Sb2 start at 0.3 / 0.2 MeV.
+- src/analysis/ideal_reach_srsn2sb2.py -> latex/figures/splendor_compare_srsn2sb2.png, data/benchmarks/ideal_reach_srsn2sb2.json.
+- Caveats:
+  - 8^3 RPA with eta-extrapolation near a 32 meV gap.
+  - SOC correction factor (8.5x at 0.1 eV) not applied here.
+  - CCD (ne20 / pattern) limits from the chain are not meaningful for a 32 meV gap.
+
+### 2026-11-01 (02:30 UTC): response fix for SOC-only gaps; SrSn2Sb2 response failed ("no band gap" for the eshift)
+- Scalar TB09 bands overlap (gap only with SOC), so GPAW's response saw a metal and refused eshift.
+- run_response now forces integer band-index occupations (lowest N/2 bands) and applies an eigenvalue scissor to the target
+  (forced_insulating flag in response.npz). Validated on alpha-Sn: scalar gap -0.21 eV -> 0.050 eV and ELF onset at 0.050 eV.
+- Queue: SrCd2As2 is running (queue 10). Queue 11 runs SrSn2As2, then a full SrSn2Sb2 rerun (response onward).
+
+### 2026-10-31 (22:00 UTC): SrSn2Sb2 SOC gaps: PBE 7 meV, r2SCAN 32 meV (JHU 20-30), TB09 6 meV (indirect G->L); direct 0.14-0.20 eV
+- HSE06 dropped from validate for the 3 screening specs (~2.5 h/SCF iteration). Response gap target = r2SCAN+SOC (from_validation).
+- Caveat: an 8^3 RPA with 0.05-0.1 eV broadening cannot resolve the 32 meV threshold; the keV region needs a k.p splice (as for
+  SrSn2As2).
+
+### 2026-10-31 (00:55 UTC): SrSn2Sb2 relax OOM-killed (gpaw rank 3.7 GB x4, cgroup ~15 GB) at fmax 0.0063 in the r2SCAN-D4 cell relax
+- Fix: SrSn2Sb2 spec relax.auto.fmax 0.0065 (screening); rerun in a fresh process via scripts/queue/run_queue9b.sh. Queue 10 now
+  waits for "queue 9b finished", and resume_all.sh handles 9b.
+- Memory grows over long single-process BFGS runs (gentle retry = more bands). Watch the HSE/validate stage for OOM too.
+
+### 2026-10-30 (01:15 UTC): QUEUES PAUSED IN PRACTICE; hourly check-ins stopped
+- The container restarts within ~5 min of the session going idle, so relaunches from check-ins make no progress.
+- SrSn2Sb2 r2SCAN cell relax is at fmax 0.0106 (step 5, 23:59). Its next stages are r2SCAN-D4, validate, response, soc, ...
+- To continue: `scripts/queue/resume_all.sh` while the session is active, or run on the user's machine/cluster. Waiting for the
+  user's choice.
 
 ### 2026-10-29 (21:05 UTC): CONTAINER RESTART killed queues 9-11 at ~17:01 (files kept); relaunched
 - After any restart run `scripts/queue/resume_all.sh` (idempotent). Autorelax resumes from its .traj/.json; stages are hash-cached.

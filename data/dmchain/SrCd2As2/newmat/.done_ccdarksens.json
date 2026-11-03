@@ -1,0 +1,16 @@
+{
+ "stage": "ccdarksens",
+ "hash": "667e6549f72c",
+ "outputs": {
+  "rates": [
+   "ccdarksens/rates/heavy/dRdE_SrCd2As2_heavy_m0.500000_s1.0e-37.csv",
+   "ccdarksens/rates/heavy/dRdE_SrCd2As2_heavy_m0.649828_s1.0e-37.csv",
+   "ccdarksens/rates/heavy/dRdE_SrCd2As2_heavy_m0.844554_s1.0e-37.csv",
+   "..."
+  ],
+  "n_rate_files": 60,
+  "ionization": "ccdarksens/ionization_table_cascadeMC.csv",
+  "config_fragment": "ccdarksens/scan_config_fragment.json",
+  "material_card": "ccdarksens/SrCd2As2.card.json"
+ }
+}

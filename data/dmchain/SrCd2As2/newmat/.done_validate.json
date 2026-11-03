@@ -1,0 +1,7 @@
+{
+ "stage": "validate",
+ "hash": "cfceca84480f",
+ "outputs": {
+  "validation": "validation.json"
+ }
+}

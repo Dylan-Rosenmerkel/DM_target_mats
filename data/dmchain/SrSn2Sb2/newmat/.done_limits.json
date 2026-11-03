@@ -1,0 +1,9 @@
+{
+ "stage": "limits",
+ "hash": "a7276cd9e745",
+ "outputs": {
+  "limits": "limits.json",
+  "n_scans": 4,
+  "plot": "limits.png"
+ }
+}

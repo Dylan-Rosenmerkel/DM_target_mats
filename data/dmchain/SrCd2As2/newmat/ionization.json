@@ -1,0 +1,28 @@
+{
+ "method": "cascade MC on DFT DOS (model elf)",
+ "r": 765000000.0,
+ "E_th_eV": 0.9924907942003687,
+ "dos_complete_eV": 47.42948679142741,
+ "E_gap_eV": 0.9924907942003687,
+ "hw_ph_eV": 0.03,
+ "eps_eV": 3.4483947722335255,
+ "fano": 0.08903753577709576,
+ "xc_dos": "pbe",
+ "calibration": "first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)",
+ "variants": {
+  "alt_rk": {
+   "table": "ionization_table_alt_rk.csv",
+   "r": 11450.5,
+   "Eth_over_Eg": 1.4,
+   "eps_eV": 3.981604984969441,
+   "fano": 0.08099897971372261
+  },
+  "alt_const": {
+   "table": "ionization_table_alt_const.csv",
+   "r": 23.575,
+   "Eth_over_Eg": 1.8,
+   "eps_eV": 3.446315027656678,
+   "fano": 0.13409142642978994
+  }
+ }
+}
