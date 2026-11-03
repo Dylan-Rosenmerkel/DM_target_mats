@@ -64,7 +64,8 @@ is an identity, not a fit; the module never passes through σ̄_e.
 - **Nuclear stopping:** Thomas–Fermi-screened Rutherford scattering on a standard-rock nucleus (Z = 11, A = 22).
 - **Path:** straight-line continuous slowing down. Monte Carlo transport, as in Emken, Essig, Kouvaris & Sholapurkar, JCAP 2019
   (DaMaSCUS), would refine it.
-- **Result for Modane (4800 m.w.e.):** Q_ceiling ≈ 5×10⁻⁷ at 10–100 MeV. That is far above the Q ≲ 10⁻¹⁰ these limits reach, so
+- **Result for Modane (4800 m.w.e.):** Q_ceiling ≈ 5×10⁻⁷ at 10–100 MeV, or ~10⁻⁷ once diffusion through the rock is counted (independent
+  review). Either way that is far above the Q ≲ 10⁻¹⁰ these limits reach, so
   attenuation is irrelevant. For m ≲ 1 MeV the halo particle's kinetic energy is below the rock's band gap and electronic stopping
   vanishes.
 
@@ -74,23 +75,28 @@ is an identity, not a fit; the module never passes through σ̄_e.
 - Solar-system and Earth magnetic deflection.
 - Daily modulation.
 
-## Results (1 kg yr; CCDarkSens C++ profile likelihood; `results/limits.json`, `results/millicharge_limits.png`)
+## Results (Si, 1 kg yr; CCDarkSens C++ profile likelihood; `results/limits.json`, `results/millicharge_limits.png`)
 
-| Target, analysis | Lightest mass | Best Q (all DM) | Best Q (frozen-in background) | Below the relic line (frozen-in) |
-|---|---|---|---|---|
-| Si, pattern (low DC) | 0.42 MeV | 1.6e-13 (10 MeV) | 1.7e-12 | ~1–1000 MeV |
-| Si, n_e = 1–20 (1e-3 e⁻/pix/day) | 0.42 MeV | 8.5e-13 | 4.2e-12 | ~2–1000 MeV |
-| SrSn₂Sb₂ (32 meV), pattern | **15 keV** | 2.3e-13 | 2.0e-12 | **~20 keV–1000 MeV** |
-| SrSn₂Sb₂, n_e = 1–20 | 15 keV | 8.3e-14 | 1.2e-12 | ~50 keV–1000 MeV |
+| Analysis | Lightest mass | Best Q (all DM) | Best Q (frozen-in background) |
+|---|---|---|---|
+| Pattern, low dark current | 0.42 MeV | **1.25e-13** (~10 MeV) | **1.55e-12** |
+| n_e = 1–20 at 1e-3 e⁻/pix/day | 0.42 MeV | 7.8e-13 | 3.9e-12 |
 
-Notes:
-- **Narrow-gap targets open the sub-MeV region.** A 32 meV gap lets a 1 kg·yr exposure probe the irreducible frozen-in MCP
-  background down to ~20 keV, where silicon is kinematically blind.
-- **Comparison with the QEdark recast.** DAMIC-M's own 1 kg·yr projection, recast via σ̄_e(Q), sits close to the Si pattern curve
-  here (1.2e-13 vs 1.6e-13). The analyses differ (efficiencies, backgrounds, exposure definition), so that comparison does not
-  isolate screening; the rate ratio in the table above does.
-- **SrSn₂Sb₂ caveats:** its CCD limits lose events above ~3 eV, because those deposits give more than 20 electrons. Its
-  near-threshold response carries the chain's caveats (8³ k-grid; SOC factor not applied).
+**Charge grid:** 73 points, 9 per decade. The internal consistency check Q_frozen-in / √(Q_all · Q_relic) = 0.95–1.00.
+
+**Comparison with the QEdark-based recast.** DAMIC-M's own 1 kg·yr projection, recast via σ̄_e(Q), coincides with our screened Si
+pattern curve. Screening alone lowers our rates by 2.5–4× at 3–100 MeV, so the two projections must differ in their assumed
+exposure efficiency or backgrounds. Treat that agreement as coincidental, not as a validation.
+
+**Freeze-in relic line:** cut at 300 MeV, since the τ and hadronic channels are not included and Q_relic is ~2× high at 1 GeV.
+Frozen-in limits above Q_relic are masked (that population would overproduce DM).
+
+**Stellar-cooling region (grey):** an approximate red-giant/HB shape for orientation only.
+
+**Caveats:**
+- Galactic magnetic fields and supernova-shock evacuation are the dominant unquantified systematic. A 10 MeV MCP with Q ≈ 1e-12
+  has a ~4 pc gyroradius in the Galactic field.
+- The heliosphere matters at low mass and large Q.
 
 ## Layout
 
