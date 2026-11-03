@@ -13,6 +13,19 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-03 (17:00 UTC): millicharge/ module (first-principles halo MCPs) + limits; SrSn2As2 chain in response stage
+- millicharge/ (user request):
+  - Lindhard rate from the loss function (screened); identical to the light-mediator rate at sigma_e(Q) (test, 2%).
+  - Freeze-in Omega(Q, m) via the Boltzmann equation (e, mu annihilation + transverse plasmon decay): within 0.74-1.35 of the
+    published relic line.
+  - Overburden ceiling ~5e-7 (irrelevant).
+  - CCDarkSens patch: model.type 'millicharge' + grid axis 'Q', applied to ~/work/ccd_build and rebuilt.
+- Screening: the unscreened (QEdark-like) rate is too high by 2.5-19x (Si, 100 -> 0.5 MeV).
+- Limits (1 kg yr): Si pattern Q < 1.6e-13 (all DM), 1.7e-12 (frozen-in). SrSn2Sb2 from 15 keV, below the relic line from ~20 keV.
+- docs/theory/millicharged_dm.md: literature + back-of-envelope (DAMIC-M 2025 recast Q < 6.7e-12; atmospheric MCPs not
+  competitive).
+- SrSn2As2 SOC gaps: PBE 42, r2SCAN 47 (direct 60), TB09 16 meV. Response target is r2SCAN (queue 14).
+
 ### 2026-11-02 (22:45 UTC): SrCd2As2 FULL CHAIN DONE (queue 12)
 - Relaxed P-3m1, a 4.460 c 7.417 (r2SCAN-D4). SOC gaps (direct at G): PBE 0.11, r2SCAN 0.59, TB09 0.99 eV. Response target is TB09
   (in SrCd2Sb2, expt 0.63 eV: r2SCAN 73% low, TB09 34% low), so the true gap may be ~1.5 eV.

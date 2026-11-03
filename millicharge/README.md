@@ -74,6 +74,24 @@ is an identity, not a fit; the module never passes through σ̄_e.
 - Solar-system and Earth magnetic deflection.
 - Daily modulation.
 
+## Results (1 kg yr; CCDarkSens C++ profile likelihood; `results/limits.json`, `results/millicharge_limits.png`)
+
+| Target, analysis | Lightest mass | Best Q (all DM) | Best Q (frozen-in background) | Below the relic line (frozen-in) |
+|---|---|---|---|---|
+| Si, pattern (low DC) | 0.42 MeV | 1.6e-13 (10 MeV) | 1.7e-12 | ~1–1000 MeV |
+| Si, n_e = 1–20 (1e-3 e⁻/pix/day) | 0.42 MeV | 8.5e-13 | 4.2e-12 | ~2–1000 MeV |
+| SrSn₂Sb₂ (32 meV), pattern | **15 keV** | 2.3e-13 | 2.0e-12 | **~20 keV–1000 MeV** |
+| SrSn₂Sb₂, n_e = 1–20 | 15 keV | 8.3e-14 | 1.2e-12 | ~50 keV–1000 MeV |
+
+Notes:
+- **Narrow-gap targets open the sub-MeV region.** A 32 meV gap lets a 1 kg·yr exposure probe the irreducible frozen-in MCP
+  background down to ~20 keV, where silicon is kinematically blind.
+- **Comparison with the QEdark recast.** DAMIC-M's own 1 kg·yr projection, recast via σ̄_e(Q), sits close to the Si pattern curve
+  here (1.2e-13 vs 1.6e-13). The analyses differ (efficiencies, backgrounds, exposure definition), so that comparison does not
+  isolate screening; the rate ratio in the table above does.
+- **SrSn₂Sb₂ caveats:** its CCD limits lose events above ~3 eV, because those deposits give more than 20 electrons. Its
+  near-threshold response carries the chain's caveats (8³ k-grid; SOC factor not applied).
+
 ## Layout
 
 ```
