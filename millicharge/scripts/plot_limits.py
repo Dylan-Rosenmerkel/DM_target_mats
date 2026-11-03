@@ -24,19 +24,34 @@ def pub(f):
 
 
 mm = np.geomspace(0.01, 1000, 40); qr = np.array([Q_relic(x * 1e6) for x in mm])
+OK_RELIC = mm <= 300                     # tau and hadronic freeze-in channels not included: Q_relic ~2x high at 1 GeV (review 2026-11-03)
+qr_at = lambda m: np.exp(np.interp(np.log(m), np.log(mm), np.log(qr)))
+stellar = lambda m: 2e-14 * np.exp(m * 1e3 / 8.6)  # red-giant/HB plasmon-decay bound, approximate shape (Vogel & Redondo 2014; Dvorkin+ 2019)
 fig, ax = plt.subplots(1, 2, figsize=(7.2, 3.4), sharey=True)
 C = {'Si': '#6b6b6b', 'SrSn2Sb2': '#7b3fbf'}
 for i, mode in enumerate(('all_dm', 'freeze_in')):
     a = ax[i]
-    a.loglog(mm, qr, color='#222222', lw=1.2, label='freeze-in relic line (this module)')
+    a.loglog(mm[OK_RELIC], qr[OK_RELIC], color='#222222', lw=1.2, label='freeze-in relic line (this module)')
+    a.loglog(mm[~OK_RELIC | (mm >= 300)], qr[~OK_RELIC | (mm >= 300)], color='#222222', lw=0.8, ls=':')
+    ms = np.geomspace(0.01, 0.06, 20)
+    a.fill_between(ms, stellar(ms), 1e-14, color='#bbbbbb', alpha=0.5, lw=0, label='stellar cooling (approx.)')
+    band = {}
     for k, v in R.items():
-        t, an, md = k.split('|')
+        t, an, md, var = (k.split('|') + ['cascade_mc'])[:4]
         if md != mode:
             continue
         m, q = np.array(v['mchi_MeV']), np.array(v['Q_UL'])
         ok = q < 0.9e-6
+        if mode == 'freeze_in':
+            ok &= q < qr_at(m)                 # above Q_relic the population would overproduce DM (f capped at 1): not a freeze-in limit
+        if var != 'cascade_mc':
+            band.setdefault((t, an), []).append((m[ok], q[ok]))
+            continue
         a.loglog(m[ok], q[ok], color=C[t], ls='-' if an == 'pattern_lowdc' else '--', lw=1.8 if an == 'pattern_lowdc' else 1.1,
                  label=f"{t.replace('2', '$_2$')} 1 kg yr, {'pattern' if an == 'pattern_lowdc' else '$n_e$=1-20'} (screened)")
+    for (t, an), curves in band.items():
+        for m, q in curves:
+            a.loglog(m, q, color=C[t], lw=0.6, alpha=0.6, ls='-' if an == 'pattern_lowdc' else '--')
     if mode == 'all_dm':
         for f, lab, ls in (('DAMIC-M_2025_QEDark_DMe_ulightmediator.txt', 'DAMIC-M 2025, QEdark recast', '-'),
                            ('damic-m_1kgyear_mike.csv', 'DAMIC-M 1 kg yr proj., QEdark recast', ':')):

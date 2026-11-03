@@ -104,3 +104,40 @@ orders of magnitude.
 - BIB dark-current model: arXiv:2507.14923 (2025).
 - Si:P metal–insulator transition: Mott–Anderson, n_c ≈ 3.7×10¹⁸ cm⁻³.
 - Hyperdoped Si: S- and Se-hyperdoped insulator-to-metal transitions (Winkler et al., PRL 106, 178701 (2011); Ertekin et al.).
+
+## Follow-up (2026-11-03): heavy doping, operating temperature and carrier mobility
+
+**What sets the operating temperature: the threshold, not the mobility.**
+- To keep thermal ionization below ~1 e⁻/kg/yr, the dopant threshold must be about 90 kT. This ratio is the same one that puts Si's
+  1.1 eV gap at ~130 K.
+- So the threshold and the operating temperature scale together: E_th ≈ 90 kT gives m_min ≈ 180 kT/v²_max.
+  - At 130 K: E_th ≈ 1 eV and m_min ≈ 300 keV. That is Si's own gap, so doping gains nothing at CCD temperatures.
+  - At 70 K: ≈ 0.55 eV, a mid-gap deep level that destroys carrier lifetime.
+  - At 5 K: ≈ 45 meV and 13 keV (Si:P).
+- There is no doping that gives a low threshold *and* runs at Skipper-CCD temperatures.
+
+**Mobility at the doped-detector operating point (T ≈ 5 K, dopants neutral).**
+- Phonon scattering is frozen out, so a liberated electron scatters mainly off the *neutral* dopants. The Erginsoy rate gives
+  μ_N = e/(20 ħ a* N_D), with a* ≈ 2.4 nm, independent of T.
+
+| N_D (cm⁻³) | μ (cm²/V·s) at ~5 K | Compared with a Skipper-CCD at 130 K (μ_h ≈ 3000, μ_e ≈ 11 000) |
+|---|---|---|
+| 10¹⁶ | ~32 000 | higher |
+| **10¹⁷** | **~3 200** | **≈ CCD hole mobility** |
+| 3×10¹⁷ | ~1 100 | 3× lower |
+| 10¹⁸ (Du et al. benchmark) | ~320 | ~10× lower |
+
+- **So yes:** at N_D ≈ 10¹⁷ cm⁻³ the mobility matches a Skipper-CCD's.
+- **Cost:** that is 10× fewer target electrons than the 10¹⁸ benchmark, but hopping conduction is exponentially weaker, so the
+  dark current falls.
+- **The real limits on mobility are not temperature:**
+  1. *Compensation.* Opposite-type impurities N_A leave N_A ionized donors. At 5 K, ionized-impurity scattering is strong
+     (μ_I ∝ T^{3/2}/N_I): N_A ~ 10¹⁵ cm⁻³ gives μ ~ 300 cm²/V·s. Compensation must be ≲ 10¹⁴ cm⁻³.
+  2. *Field.* At 5 K a liberated electron reaches 45 meV in a modest field and impact-ionizes neutral donors. Impurity breakdown in
+     Si:P at liquid-helium temperatures happens at only ~10–100 V/cm, against ~100–1000 V/cm across a CCD. Either the field is
+     kept low (with slower collection; diffusion is also tiny, D ≈ 0.16 cm²/s against 34 at 130 K, so charge clouds stay compact),
+     or the avalanche is used as **gain**. The latter is the Solid-State Photomultiplier (Si:As impurity-band avalanche, Petroff
+     et al. 1987), which counts single infrared photons at ~7 K and is a possible single-electron readout for a doped target.
+- **Gates:** polysilicon gates and the buried channel freeze out below ~70 K, so a cold doped CCD needs metal gates (Du et al.) or
+  a degenerately doped (above the MIT, metallic) gate and channel stack. *That* is where "over-doped" silicon helps: as the
+  electrodes, not the target.

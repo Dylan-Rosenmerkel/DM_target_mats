@@ -12,19 +12,27 @@ SI = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.m
 FREEZE = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator/Freeze_in_limit.csv')
 
 
-@pytest.mark.skipif(not os.path.exists(SI), reason='needs the Si dmchain package')
-def test_identity_with_ultralight_mediator_rate():
-    """The Lindhard MCP rate equals the CCDarkSens elf-backend light-mediator rate at sigma_e(Q) (an identity, not a fit)."""
-    from ccdarkphys.elf.entry import compute_dRdE
-    resp = load_response(SI)
-    for m in (2.0, 30.0):
-        Q = 1e-10
-        r = compute_dRdE(None, 'light', m * 1e6, sigma_e_equivalent(Q, m * 1e6), dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0),
-                         binsize_eV=0.05, elf_h5=SI)
-        E, R = r['E_eV'][2:], r['dRdE_kg_year_eV'][2:]
-        ours = dRdomega(resp, E, m * 1e6, Q)
-        k = R > 1e-3 * R.max()
-        assert np.allclose(ours[k], R[k], rtol=0.02)
+def test_rutherford_limit_free_electrons():
+    """Analytic check (independent of any dielectric code): for a dilute gas of free electrons at rest, Im[-1/eps] ~ Im eps =
+    (4 pi^2 alpha n_e / q^2) delta(omega - q^2/2m_e), and the module's rate must reduce to Rutherford scattering:
+    dR/domega = (n_e n_chi / rho_T) 2 pi alpha^2 Q^2 / (m_e omega^2) eta(v_min = sqrt(omega / 2 m_e))   (m_chi >> m_e)."""
+    from mcp.rates import response_from_arrays, eta_shm, halo_c
+    from mcp.constants import ALPHA, ME, HBARC_EV_A, CM, GRAM, KG, YEAR, RHO_DM_GEV_CM3
+    n_e_cm3, rho = 1e20, 2.33
+    n_e = n_e_cm3 / CM ** 3
+    qg = np.geomspace(500.0, 8000.0, 1500)                    # eV
+    wg = np.linspace(0.2, 60.0, 3000)
+    Qg, Wg = np.meshgrid(qg, wg, indexing='ij')
+    w0 = Qg ** 2 / (2 * ME); s = 0.02 * w0                    # delta -> narrow Gaussian
+    W = 4 * np.pi ** 2 * ALPHA * n_e / Qg ** 2 * np.exp(-0.5 * ((Wg - w0) / s) ** 2) / (np.sqrt(2 * np.pi) * s)
+    resp = response_from_arrays(qg / HBARC_EV_A, wg, W, 0.0, rho)
+    m, Q = 1e9, 1e-10
+    om = np.array([3.0, 8.0, 20.0])
+    got = dRdomega(resp, om, m, Q, nq=4000)
+    v0, vE, vesc = halo_c()
+    n_chi = RHO_DM_GEV_CM3 * 1e9 / CM ** 3 / m; rho_T = rho * GRAM / CM ** 3
+    want = n_e * n_chi / rho_T * 2 * np.pi * ALPHA ** 2 * Q ** 2 / (ME * om ** 2) * eta_shm(np.sqrt(om / (2 * ME)), v0, vE, vesc) * KG * YEAR
+    assert np.allclose(got, want, rtol=0.05), (got, want)
 
 
 @pytest.mark.skipif(not os.path.exists(FREEZE), reason='needs the CCDarkSens freeze-in curve')

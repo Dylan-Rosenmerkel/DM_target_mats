@@ -19,14 +19,17 @@ TARGETS = {'Si': (os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkel
            'SrSn2Sb2': (os.path.expanduser('~/work/dmchain/SrSn2Sb2/newmat/SrSn2Sb2_newmat_lq.mrp.h5'),
                         os.path.expanduser('~/work/dmchain/SrSn2Sb2/newmat/ccdarksens/SrSn2Sb2.card.json'), np.geomspace(0.01, 1000, 31))}
 ANALYSES = {'pattern_lowdc': 'scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'ne20_dc1e3': 'scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json'}
-QS = np.geomspace(1e-14, 1e-6, 49)
+QS = np.geomspace(1e-14, 1e-6, 73)      # 9 per decade: signal steps x1.29 (Q^2) / x1.67 (Q^4); review 2026-11-03: 49 pts biased Q_UL ~5% low
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--targets', default='Si,SrSn2Sb2'); ap.add_argument('--analyses', default='pattern_lowdc,ne20_dc1e3')
 ap.add_argument('--modes', default='all_dm,freeze_in')
+ap.add_argument('--variants', default='Si:cascade_mc,SrSn2Sb2:cascade_mc+cascade_mc_alt_rk+cascade_mc_alt_const',
+                help='ionization variants of each material card (yield-model band)')
 a = ap.parse_args()
 res_f = os.path.join(ROOT, 'results', 'limits.json'); os.makedirs(os.path.dirname(res_f), exist_ok=True)
 res = json.load(open(res_f)) if os.path.exists(res_f) else {}
+VAR = {kv.split(':')[0]: kv.split(':')[1].split('+') for kv in a.variants.split(',')}
 for t in a.targets.split(','):
     mrp, card, masses = TARGETS[t]
     resp = load_response(mrp)
@@ -36,9 +39,11 @@ for t in a.targets.split(','):
             info = write_rate_grid(resp, t, masses, QS, rates, mode=mode)
             json.dump(info, open(os.path.join(W, t, f'rates_{mode}.json'), 'w'), indent=1)
         for an in a.analyses.split(','):
-            key = f'{t}|{an}|{mode}'
-            out = scan(card, f'{t}_{an}_{mode}', masses, QS, rates, os.path.join(W, t, f'{an}_{mode}'), template=ANALYSES[an])
-            res[key] = dict(mchi_MeV=out['mchi_MeV'], Q_UL=out['Q_UL'], response=os.path.basename(mrp), card=os.path.basename(card))
+          for var in VAR.get(t, ['cascade_mc']):
+            key = f'{t}|{an}|{mode}|{var}'
+            out = scan(card, f'{t}_{an}_{mode}_{var}', masses, QS, rates, os.path.join(W, t, f'{an}_{mode}_{var}'), template=ANALYSES[an],
+                       variant=var)
+            res[key] = dict(mchi_MeV=out['mchi_MeV'], Q_UL=out['Q_UL'], response=os.path.basename(mrp), card=os.path.basename(card), variant=var)
             json.dump(res, open(res_f, 'w'), indent=1)
-            ok = [(m, q) for m, q in zip(out['mchi_MeV'], out['Q_UL']) if q < 0.9 * QS[-1]]
+            ok = [(m, q) for m, q in zip(out['mchi_MeV'], out['Q_UL']) if q < 0.9 * QS[-1]]   # 1e-6 = grid ceiling (no limit)
             print(key, 'lightest %.3g MeV' % ok[0][0] if ok else '-', ' min Q %.2e' % min(q for _, q in ok) if ok else '', flush=True)
