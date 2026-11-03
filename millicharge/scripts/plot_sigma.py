@@ -26,11 +26,11 @@ def pub(f):
 
 
 fig, a = plt.subplots(figsize=(5.6, 4.0))
-m, s = pub('direct_detection_envelope.csv'); a.fill_between(m, s, 1e-25, color='#dddddd', lw=0, label='excluded by published experiments')
+m, s = pub('direct_detection_envelope.csv'); a.fill_between(m, s, 1e-25, color='#dddddd', lw=0, label='published ultralight-mediator limits (= halo MCPs)')
 mm = np.geomspace(0.3, 300, 40)
 a.loglog(mm, [sigma_e_equivalent(Q_relic(x * 1e6), x * 1e6) for x in mm], color='#222222', lw=1.4, label='freeze-in relic target (computed here)')
-m, s = pub('DAMIC-M_2025_QEDark_DMe_ulightmediator.txt'); a.loglog(m, s, color='#d62728', lw=1.3, label='DAMIC-M 2025 result (1.3 kg day; published)')
-m, s = pub('damic-m_1kgyear_mike.csv'); a.loglog(m, s, color='#d62728', lw=1.0, ls=':', label='DAMIC-M 1 kg yr projection (published, unscreened QEdark)')
+m, s = pub('DAMIC-M_2025_QEDark_DMe_ulightmediator.txt'); a.loglog(m, s, color='#d62728', lw=1.3, label='DAMIC-M 2025, ultralight mediator (published)')
+m, s = pub('damic-m_1kgyear_mike.csv'); a.loglog(m, s, color='#d62728', lw=1.0, ls=':', label='DAMIC-M 1 kg yr projection (published)')
 out = {}
 for k, v in R.items():
     t, an, md, var = (k.split('|') + ['cascade_mc'])[:4]
@@ -48,7 +48,11 @@ for k, v in R.items():
              label=('this work, 1 kg yr, pattern analysis (screened)' if an == 'pattern_lowdc'
                     else 'this work, 1 kg yr, $n_e$=1-20, $10^{-3}$ e$^-$/pix/day (screened)'))
 json.dump(out, open(os.path.join(ROOT, 'results', 'limits_sigma.json'), 'w'), indent=1)
-a.text(0.035, 0.035, 'Projections assume MCPs are all of the DM.\nFor the irreducible frozen-in background the experiment\nconstrains the same quantity, $f\\,\\bar\\sigma_e$, so the curves are identical;\nsee Fig. 1 (right) for the corresponding limit on $Q$.',
+a.text(0.035, 0.035, 'Why published limits belong here: the published "ultralight-mediator" (F$_{DM}$=$(\\alpha m_e/q)^2$)\n'
+       'limits ARE halo-millicharge limits. A massless (dark) photon coupling DM to electrons is\n'
+       'an effective charge Q; the rate is identical and $\\bar\\sigma_e \\leftrightarrow Q$ is one-to-one (title formula).\n'
+       'Published curves: unscreened QEdark rates. This work: screened. All curves: MCPs = all DM\n'
+       '(the frozen-in background constrains the same $f\\,\\bar\\sigma_e$; its Q limit is Fig. 1 right).',
        transform=a.transAxes, fontsize=6.2, va='bottom', color='#333333',
        bbox=dict(boxstyle='round,pad=0.3', fc='white', ec='#bbbbbb', lw=0.5))
 a.set_xlim(0.3, 1000); a.set_ylim(1e-46, 1e-28); a.set_xlabel('DM mass $m_\\chi$ (MeV)')
