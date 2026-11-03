@@ -1,4 +1,6 @@
-# Doped silicon as a low-threshold DM target: the dopant is the target (notes, 2026-11-03)
+# `doped_si/`: doped silicon as a low-threshold DM target (the dopant is the target)
+
+_Notes, 2026-11-03. Separate topic from `millicharge/`._
 
 **Paper:** P. Du, D. Egaña-Ugrinovic, R. Essig & M. Sholapurkar, *Doped Semiconductor Devices for sub-MeV Dark Matter Detection*,
 arXiv:2212.04504, PRD 109, 055009 (2024). Read in full (text in the session scratchpad).
@@ -83,7 +85,6 @@ orders of magnitude.
    model plus optical data, with Si's lattice dielectric response as background. Packaged as a dmtargets `mrp.h5`, it plugs
    directly into:
    - the CCDarkSens `elf` backend (DM–electron scattering, light and heavy mediator);
-   - `millicharge/` (halo MCPs and the frozen-in background, where a 13 keV floor would reach far below Si's 0.4 MeV);
    - the ideal-detector reach (SPLENDOR-style comparison).
 
    The pieces to add are a `from_hydrogenic_dopant(n_D, E_I, m*, ε, optical_data)` adapter in `dmtargets.material_response` and a
@@ -94,8 +95,8 @@ orders of magnitude.
      larger, with no hopping or blocking-layer problem.
    - It needs similar temperatures (32 meV gives ~4–5 K for the same dark rate) and has no mature device technology. Doped Si, by
      contrast, inherits the decades-old BIB and Si process technology.
-3. **Suggested next step (cheap):** build the Si:P (10¹⁸) response from the hydrogenic model, run the same ideal-detector, CCD and
-   millicharge analyses, and put doped Si, SrSn₂Sb₂, SrSn₂As₂ and Eu₅In₂Sb₆ on one plot. The temperature column above should go
+3. **Suggested next step (cheap):** build the Si:P (10¹⁸) response from the hydrogenic model, run the same ideal-detector and CCD
+   analyses, and put doped Si, SrSn₂Sb₂, SrSn₂As₂ and Eu₅In₂Sb₆ on one plot. The temperature column above should go
    into the report as the operating-cost axis.
 
 ## References
