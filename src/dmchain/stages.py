@@ -243,7 +243,10 @@ def run_response(spec, ws):
     eshift = (float(target) - gap) if target is not None else None
     qibz = calc.get_ibz_k_points()
     mode = r.get('broadening', 'extrapolate')
-    forced = bool(gap <= 0 and eshift is not None)
+    # fractional occupations (Fermi smearing across a tiny or zero scalar gap) also make GPAW's response refuse eshift: SrSn2As2 primitive
+    # cell, TB09 scalar bands (2026-11-04). Integer occupations are exact for the insulator we emulate.
+    frac = any(np.any((kpt.f_n / kpt.weight > 1e-6) & (kpt.f_n / kpt.weight < 1 - 1e-6)) for kpt in calc.wfs.kpt_u)
+    forced = bool((gap <= 0 or frac) and eshift is not None)
     if forced:
         # no gap without SOC (band-inverted Sn/Sb pnictides: the gap opens only with SOC, validation.json gaps include it). GPAW's
         # response treats the scalar bands as a metal and refuses eshift. Emulate the SOC insulator: integer band-index occupations
