@@ -220,6 +220,18 @@ def resolve_gap_target(spec, ws):
 
 
 # ------------------------------------------------------------------ response (GPAW RPA; runs under mpiexec ... gpaw python)
+def _pass_done(path, eta, imode, K, ecut, egap, nq):
+    """True if a response pass file exists from identical settings (a container restart mid-stage then only redoes the missing pass)."""
+    if not os.path.exists(path):
+        return False
+    try:
+        d = np.load(path)
+        return (abs(float(d['eta']) - eta) < 1e-9 and str(d['integrationmode']) == imode and tuple(d['K']) == tuple(K)
+                and abs(float(d['ecut']) - ecut) < 1e-9 and abs(float(d['egap']) - egap) < 1e-6 and int(d['nq']) == nq)
+    except Exception:
+        return False
+
+
 def run_response(spec, ws):
     """Ground state (xc, kpts, ecut, nbands) + gap on the grid + scissor to gap_target_eV (if given) + RPA eps/ELF with local fields at
     all irreducible q of the ground-state grid. TB09 gpw files cannot be re-read, so the live calculator is used (one process)."""
@@ -265,6 +277,10 @@ def run_response(spec, ws):
             'extrapolate': [('response.npz', r['eta'], 'point integration'), ('response_eta2.npz', 2 * r['eta'], 'point integration')],
             'tetrahedron': [('response.npz', r['eta'], 'tetrahedron integration')]}[mode]
     for fname, eta, imode in runs:
+        if _pass_done(os.path.join(ws, fname), eta=eta, imode=imode, K=K, ecut=r['ecut_resp'], egap=float(target) if target is not None else gap,
+                      nq=len(qibz)):
+            print(f'[response] {fname} already complete with these settings: kept (resume after a restart)', flush=True)
+            continue
         blocks = elf_at_q(calc, qibz, ecut=r['ecut_resp'], eshift=eshift_resp, eta=eta, nbands=r['nbands'], omegamax=r['omegamax'],
                           txt=os.path.join(ws, fname.replace('.npz', '.txt')), integrationmode=imode)
         if world.rank == 0:
