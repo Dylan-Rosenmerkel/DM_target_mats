@@ -1,0 +1,307 @@
+% Written summary of the DFT work in DM_target_mats. Build: pdflatex dft_summary.tex (twice)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\graphicspath{{figures/}}
+
+\newcommand{\SSA}{SrSn$_2$As$_2$}
+\newcommand{\SSS}{SrSn$_2$Sb$_2$}
+\newcommand{\SCS}{SrCd$_2$Sb$_2$}
+\newcommand{\SCA}{SrCd$_2$As$_2$}
+\newcommand{\sbar}{\bar\sigma_e}
+\newcommand{\rscan}{r$^2$SCAN}
+
+\title{First-principles DFT for sub-GeV dark-matter targets:\\ summary of methods and results}
+\author{Dylan Rosenmerkel\\\small Johns Hopkins University, Skipper-CCD program}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We built a first-principles pipeline that takes a crystal structure to projected Skipper-CCD limits on dark matter
+(DM)--electron scattering: structure, band gap, dielectric loss function, charge yield, and a detector-level profile
+likelihood. The pipeline reproduces published results for Si, Ge and GaAs to a few per cent at the rate level and within
+10\% for the Si loss function. Calibration against six compounds with measured gaps shows that no single functional is right
+for both normal and band-inverted narrow-gap materials. Applied to the narrow-gap Zintl pnictide \SSA, it gives a
+38.9~meV (\rscan+SOC) gap at a nearly isotropic 3D Dirac point. That gap allows sensitivity to DM masses down to
+$\simeq$13~keV, matching the SPLENDOR Eu$_5$In$_2$Sb$_6$ benchmark. Grown crystals are heavily p-doped by Sn vacancies, which our defect
+calculation reproduces. Of the six materials studied, only the 30--50~meV Sr--Sn pnictides move the reach well below Si;
+the 0.6--1~eV materials behave like Si or Ge. We list the dominant numerical and physical uncertainties and the steps needed
+to remove them.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Goal and context}
+Skipper-CCDs count single electrons, so the lightest DM they can detect through electron scattering is set by the target's
+band gap $E_g$. A DM particle with maximum halo speed $v_{\max}\approx 800$~km/s can deposit at most $\tfrac12 m_\chi v_{\max}^2$,
+so the lightest detectable mass is
+\begin{equation}
+m_{\min} = \frac{2E_g}{v_{\max}^2},
+\end{equation}
+which is 314~keV for Si ($E_g=1.11$~eV) but $\sim$13~keV for a 45~meV gap. The aim of the DFT work is to find and
+characterize materials with gaps of tens of meV, and to predict their DM sensitivity with a calculation good enough to rank
+candidates before anyone grows a crystal. Accuracy per CPU-hour is the figure of merit throughout, because the calculations
+run on a 4-core, 15~GB container.
+
+%======================================================================
+\section{The pipeline}\label{sec:pipeline}
+A new material is described by one YAML file and run with \texttt{python -m dmchain run spec.yaml}. The eight stages
+(Fig.~\ref{fig:pipeline}) are hash-cached, restarted automatically after out-of-memory kills, and resumable after container
+restarts.
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=4mm and 3mm,
+  st/.style={draw=#1,fill=#1!8,rounded corners=3pt,minimum height=1.15cm,align=center,font=\scriptsize,text width=3.15cm},
+  ar/.style={-{Stealth[length=2mm]},thick,gray}]
+\node[st=orange] (a) {\textbf{1 Structure}\\experimental (COD) or \rscan-D4 relax};
+\node[st=orange,right=of a] (b) {\textbf{2 Gaps}\\PBE, \rscan, TB09, + SOC};
+\node[st=orange,right=of b] (c) {\textbf{3 Response}\\RPA + local fields, $\mathrm{Im}[-1/\epsilon(q,\omega)]$};
+\node[st=orange,right=of c] (d) {\textbf{4 Spin-orbit}\\near-gap JDOS correction};
+\node[st=blue,below=6mm of a] (e) {\textbf{5 Large $q$}\\atomic + semicore tail};
+\node[st=blue,right=of e] (f) {\textbf{6 Ionization}\\cascade: $\varepsilon_{\rm pair}$, Fano, $P(n_e|E)$};
+\node[st=blue,right=of f] (g) {\textbf{7 CCDarkSens}\\detector model, likelihood};
+\node[st=blue,right=of g] (h) {\textbf{8 Limits}\\90\% CL $\sbar$};
+\draw[ar] (a)--(b); \draw[ar] (b)--(c); \draw[ar] (c)--(d);
+\draw[ar] (d.south) -- ++(0,-2.5mm) -| (e.north);
+\draw[ar] (e)--(f); \draw[ar] (f)--(g); \draw[ar] (g)--(h);
+\end{tikzpicture}
+\caption{The \texttt{dmchain} stages. Orange: DFT (GPAW for the response and meta-GGA functionals; Quantum ESPRESSO 7.3.1 for
+fully relativistic spin-orbit coupling). Blue: conversion to detector predictions. Code in \texttt{src/dmchain},
+\texttt{src/dftkit}, \texttt{src/dmtargets}.}\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Structure.} We use experimental lattice constants and internal coordinates when they exist. Otherwise
+lattice and positions are relaxed consistently with \rscan-D4. Internal coordinates matter: in \SSA{} a PBE-relaxed As
+position, only 0.03~\AA{} off, moves the gaps by tens of meV.
+
+\paragraph{Gaps.} PBE, \rscan{} and the Tran--Blaha (TB09, mBJ) potential are computed with spin-orbit coupling (SOC). The
+\emph{signed} gap uses orbital character to tell a normal from an inverted band ordering. Band edges anywhere in the
+Brillouin zone are located with a Wannier model and confirmed by direct DFT. The response stage is scissored to a
+calibrated target gap (Sec.~\ref{sec:gaps}). HSE06 was dropped for the screening runs because it costs $\sim$2.5~h per SCF iteration.
+
+\paragraph{Response.} The loss function $\mathrm{Im}[-1/\epsilon(\mathbf q,\omega)]$ comes from GPAW RPA with local-field
+effects, using the diagonal of $\epsilon^{-1}_{\mathbf G\mathbf G}(\mathbf q)$ at $|\mathbf q+\mathbf G|$. For narrow gaps the
+DFT grid cannot resolve the low-energy region, so below a cut $\omega_c=0.3$~eV a four-band 3D BHZ $k\cdot p$ model, fitted
+to the DFT bands, supplies an exact loss function on a dense $k$ grid (validated against the analytic Dirac result to $<1\%$).
+The two are joined without double counting.
+
+\paragraph{Ionization yield.} A first-principles cascade model turns an energy deposit into a number of electrons. It
+uses electron--electron rates from the material's own loss function and one deformation-potential parameter for phonon
+losses. It fits measured pair energies to 4.7\% rms (6.4\% leave-one-out) and predicts the Fano factor and the Si
+near-threshold yield.
+
+\paragraph{Limits.} Rate spectra go to CCDarkSens, which applies the Skipper-CCD detector model and a profile likelihood.
+It computes 90\% CL limits on the reference cross section $\sbar$ for heavy ($F_{\rm DM}=1$) and light
+($F_{\rm DM}=(\alpha m_e/q)^2$) mediators, for 1~kg\,yr exposures with two analyses: a low-dark-current pattern analysis and
+an $n_e=1$--20 analysis at $10^{-3}$~e$^-$/pixel/day.
+
+%======================================================================
+\section{Validation on known semiconductors}
+Each piece was checked against an independent reference before use on new materials (Table~\ref{tab:validation}).
+
+\begin{table}[h]\centering\small
+\caption{Validation of the pipeline.}\label{tab:validation}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Check & Result\\
+\midrule
+Rate integral & Same loss function in DarkELF and our code: totals agree to 2.6\% (Si), 4.3\% (Ge), 0.2\% (GaAs), 0.5~MeV--1~GeV;
+residuals are DarkELF's own quadrature.\\
+Si loss function & Our TB09+scissor RPA (8$^3$, 70 bands) vs DarkELF's published table: $\le10\%$ above 5~eV at all $|\mathbf q|$;
+rates within 6--19\% for $m_\chi\ge10$~MeV.\\
+Ideal reach & Si and Ge within 1.2--1.5$\times$ of DarkELF above 0.6~MeV.\\
+Band structures & Valence bands of 9 materials match photoemission to 0.1--0.2~eV (Si width $-12.55$ vs $-12.5\pm0.3$~eV).\\
+End-to-end test & GaAs run blind as a new material: lattice $+0.06\%$, gap 1.398~eV ($-8\%$).\\
+Screening & Screened Si rates are 0.18--0.36 of unscreened (QEdark) rates, consistent with Knapen et al.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The most important lesson concerns the threshold region. With a Lorentzian broadening $\eta$, the tails of strong
+transitions leak below the gap and inflate the rate: for Si at 1~MeV (heavy mediator) the ratio to DarkELF is 2.8, 4.3 and 7.1
+for $\eta=0.05$, 0.1 and 0.2~eV, and extrapolates to $\simeq1.3$ as $\eta\to0$. Near-threshold loss functions therefore need
+$\eta\to0$ extrapolation or tetrahedron integration.
+
+%======================================================================
+\section{The band-gap problem: functional calibration}\label{sec:gaps}
+A narrow-gap target depends on two things DFT struggles with: the size of the gap and the band ordering. We calibrated three
+functionals on six compounds with measured gaps, including two topological insulators (Table~\ref{tab:gaps}).
+
+\begin{table}[h]\centering\small
+\caption{Signed gaps with SOC (meV; negative = inverted ordering). \rscan{} and TB09 include an additive SOC correction from
+Quantum ESPRESSO fully relativistic calculations; PBE is uncorrected. \texttt{data/benchmarks/soc\_correction.json}.}\label{tab:gaps}
+\begin{tabular}{lrrrr}
+\toprule
+ & Expt & PBE & \rscan & TB09\\
+\midrule
+InSb & 235 & $-452$ & 10 & 292\\
+InAs & 417 & $-337$ & 97 & 588\\
+GaSb & 812 & $-89$ & 368 & 787\\
+PbTe & 190 & $-375$ & 90 & 292\\
+SnTe (inverted) & 180 & 214 & 156 & 68\\
+Bi$_2$Se$_3$ (inverted) & $\sim$300 & 431 & 183 & 39\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item PBE wrongly inverts all four normal semiconductors.
+\item \rscan{} gets all six orderings right after the SOC correction, but underestimates every gap.
+\item TB09 overestimates the normal gaps (InSb, InAs, PbTe by 24--54\%) and strongly underestimates the inverted ones. It is
+therefore biased \emph{against} band inversion.
+\item GPAW's non-self-consistent SOC is accurate for In, Ga, As, Sb and Sn (within 5--7~meV of QE), but fails for Pb and Bi
+(PbTe: 376 vs 94~meV). Hence the per-material QE correction.
+\end{itemize}
+In practice, the chain carries several functionals and picks the response target per material: \rscan{} for the Sr--Sn
+pnictides and TB09 for the wider-gap Cd compounds. In \SCS{} (measured 0.63~eV), \rscan{} is 73\% low and TB09 34\% low.
+
+%======================================================================
+\section{Flagship candidate: \SSA}
+\SSA{} (space group $R\bar3m$, $a=4.204$, $c=26.728$~\AA; COD 1008468) was identified as a narrow-gap Zintl compound with
+Dirac-like bands near $\Gamma$. Table~\ref{tab:ssa} collects its DFT parameters.
+
+\begin{table}[h]\centering\small
+\caption{\SSA{} at the experimental structure.}\label{tab:ssa}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Quantity & Value\\
+\midrule
+\rscan+SOC gap & 38.9~meV indirect (valence ring at $k\approx0.03$~\AA$^{-1}$ $\to$ conduction $\Gamma$); direct 45.2, $\Gamma$ 47.1~meV\\
+Band ordering & \rscan: inverted ($M\approx0.023$~eV). TB09: trivial, 25.5~meV direct gap at $\Gamma$\\
+PBE+SOC & indirect 13~meV (off-L pocket), direct 83, $\Gamma$ 147~meV\\
+Error bar & $\pm30$~meV (functional $\pm20$, internal coordinates $\pm14$, zero-point renormalization $\pm15$)\\
+Dirac velocity & $v_\parallel=(4.7\pm0.3)\times10^{-4}c$, $v_z=5.2\times10^{-4}c$: nearly isotropic 3D Dirac\\
+Background $\kappa$ & 19.6 (in-plane), 11.5 (out-of-plane); RPA with local fields, $8^3$, $\omega_c=0.3$~eV\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The earlier PBE+SOC literature value (57~meV, Inzani et al.) used the PBE lattice ($+1.5\%$); we reproduce 54~meV there. The
+conduction pocket moves by $\sim$43~meV per 1\% strain. A JHU \rscan{} band plot showing a 20--30~meV gap turned out to have no
+SOC; with SOC our \rscan{} agrees with the mBJ+SOC energies of Gibson et al.\ to within 20~meV at L, T and F.
+
+\paragraph{Topology.} \rscan{} and TB09 disagree on the band ordering. Given the calibration in Sec.~\ref{sec:gaps} (TB09 biased
+against inversion, \rscan{} correct on all six orderings), the question is open. For the DM reach it matters by at most
+2.5$\times$ for light-mediator masses $\ge30$~keV, but by $\sim$250$\times$ at 15~keV, right at threshold.
+
+\paragraph{Full-chain rerun.} The automated chain, using an \rscan-D4-relaxed cell, gives SOC gaps of 42 (PBE), 47 (\rscan) and
+16~meV (TB09). Its response stage is running at the time of writing.
+
+%======================================================================
+\section{Dark-matter reach of \SSA}
+The response combines the $k\cdot p$ loss function below $\omega_c=0.3$~eV with the DFT loss function above. With an ideal
+detector (1~kg\,yr, no background, three events) the light-mediator reach is $1.2\times10^{-41}$~cm$^2$ at 30~keV,
+$5.4\times10^{-42}$~cm$^2$ at 100~keV and $1.7\times10^{-40}$~cm$^2$ at 1~MeV.
+
+Figure~\ref{fig:splendor} places this next to the SPLENDOR proposal (Eu$_5$In$_2$Sb$_6$, 60~meV gap). Run in their exact
+setting (light mediator, 1~g\,yr, no background, single electron), our \SSA{} model reaches 13~keV and gives
+$\sim4\times10^{-39}$~cm$^2$ at 100~keV, against their $\sim8\times10^{-39}$. The narrow-gap part of the pipeline therefore
+reproduces an independent published calculation.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{splendor_compare.png}
+\caption{(a) Kinematic floor $m_{\min}=2E_g/v_{\max}^2$: Si 314~keV, \SCS{} 178~keV, Eu$_5$In$_2$Sb$_6$ 17~keV, \SSA{} model
+13~keV. (b) Light-mediator limits in SPLENDOR's Fig.~9 setting; the SPLENDOR curve is read by eye.}\label{fig:splendor}
+\end{figure}
+
+At masses above $\sim$300~keV the DFT loss function at 0.3--1~eV matters. On the $6^3$--$8^3$ grids we can afford, a single
+$k$ point represents a $\sim$0.3~\AA$^{-1}$ region, while the Dirac physics lives below 0.05~\AA$^{-1}$. As a result the DFT loss function
+there is 5--10$\times$ above the $k\cdot p$ value. Including SOC through BSE+ changes it by $\lesssim2\times$, so the cause is
+$k$ sampling, not SOC. We therefore quote the reach with the DFT loss function adopted from 0.5~eV (central) or 1.0~eV
+(conservative): heavy mediator at 1~MeV $(2.1$--$3.3)\times10^{-39}$, light mediator at 1~MeV $(0.66$--$1.0)\times10^{-40}$~cm$^2$.
+
+%======================================================================
+\section{Carrier density: the materials reality check}
+A narrow-gap target only works if free carriers do not swamp the signal. Grown ASn$_2$Pn$_2$ crystals are p-type metals with
+$\sim10^{21}$ holes/cm$^3$, attributed to Sn vacancies. A 40-atom V$_{\rm Sn}$ supercell (PBE, neutral defect) with a
+band-filling correction of 0.73~eV gives a dilute-limit formation energy of 0.52~eV (Sn-rich) or 0.35~eV (Sn-poor). That
+corresponds to $p\approx9\times10^{20}$~cm$^{-3}$ for Sn-poor growth at 1173~K, which matches the observed value.
+\begin{itemize}
+\item The full reach is unaffected for $p\lesssim10^{17}$~cm$^{-3}$; at $10^{21}$ it is 1.5--8$\times$ worse (light mediator)
+and $\sim$14$\times$ worse for absorption.
+\item Sn-rich, lower-temperature growth (773--973~K) should lower the density to $\sim10^{18}$--$10^{19}$~cm$^{-3}$. That is better,
+but still above the target, so carrier control remains an open problem.
+\end{itemize}
+The calculation is rough (no SOC, parabolic band filling, neutral defect only), but it turns the doping into a growth recipe.
+
+%======================================================================
+\section{Survey of candidate materials}
+Table~\ref{tab:candidates} and Fig.~\ref{fig:sens} summarize every material run through the chain.
+
+\begin{table}[h]\centering\small
+\caption{Candidates (1~kg\,yr Skipper-CCD projections unless stated).}\label{tab:candidates}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Material & Gap used & Result\\
+\midrule
+Si & 1.11~eV & reference; lightest mass with a limit 0.31~MeV\\
+\SCS & 0.63~eV (expt) & pair energy 2.69~eV, Fano 0.12; 7--18$\times$ better than Si at 1~MeV, 2.4--5$\times$ at 2~MeV; Ge-class\\
+\SCA & 0.99~eV (TB09) & pair energy 3.45~eV, Fano 0.09; 2--5$\times$ weaker than Si at 1~MeV: no advantage\\
+GaAs & 1.40~eV & end-to-end chain test, passed\\
+\SSS & 32~meV (\rscan) & pair energy 0.16~eV, Fano 0.41; limits from 12.6~keV; light mediator $7\times10^{-41}$ (50~keV), $10^{-41}$~cm$^2$ (100~keV)\\
+\SSA & 39--47~meV & $k\cdot p$+DFT model reaches 13~keV; full-chain run in progress\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.82\textwidth]{sensitivity_all.png}
+\caption{Top: Skipper-CCD projections (CCDarkSens; solid pattern analysis, dashed $n_e=1$--20). Bottom: ideal detector
+(3 events, no background). Narrow-gap materials lose to Si above $\sim$3~MeV because of the $n_e\le20$ cut.}\label{fig:sens}
+\end{figure}
+
+The pattern follows the kinematic floor. Materials with 0.6--1~eV gaps behave like Si or Ge. \SCS{} is the best of them,
+mainly near its 0.2~MeV threshold, and a direct comparison shows it is equal to Ge above 0.6~MeV, as its gap (0.63 vs 0.67~eV)
+suggests. Only the tens-of-meV Sr--Sn pnictides open the keV window.
+
+%======================================================================
+\section{Limitations}
+\begin{enumerate}
+\item \textbf{$k$-point sampling.} $8^3$ grids cannot resolve 30--50~meV gaps. The $k\cdot p$ splice covers $\omega<0.3$~eV,
+but the 0.3--1~eV region is uncertain (Sec.~6). The chain's own \SSS{} and \SSA{} runs inherit this.
+\item \textbf{Broadening.} Lorentzian tails inflate near-threshold rates 2.8--7$\times$ unless extrapolated to $\eta\to0$.
+\item \textbf{Dielectric constant.} $\kappa_{\rm bg}$ of \SSA{} is not $k$-converged ($+40\%$ from $4^3$ to $8^3$). The reach
+scales as $\kappa^{1.2-2}$.
+\item \textbf{Gap and topology.} $\pm30$~meV on \SSA; the band ordering is undecided.
+\item \textbf{Compute.} HSE06 is too expensive here, and 15~GB of memory limits the response to 1--2 MPI ranks.
+\item \textbf{Charge yield.} The cascade model is calibrated on wide-gap materials and untested near threshold in narrow-gap
+ones, which needs a measurement.
+\end{enumerate}
+
+%======================================================================
+\section{Next steps}
+\begin{enumerate}
+\item Finish the \SSA{} full-chain run and its Skipper-CCD limits.
+\item Dense-$k$, Wannier-interpolated loss function for narrow gaps (removes limitations 1 and 3).
+\item Settle the \SSA{} band ordering with HSE06 or GW at $\Gamma$ and a $Z_2$ parity calculation.
+\item Tetrahedron integration near threshold (removes limitation 2).
+\item Run the JHU structures; pursue carrier control toward $p\lesssim10^{17}$~cm$^{-3}$.
+\item Measure the near-threshold charge yield in a narrow-gap sample.
+\end{enumerate}
+Items 2 and 3 need more compute than the current container and are the natural first use of a cluster allocation.
+
+{\sloppy\paragraph{Where to find things.} Running state: \texttt{HANDOFF.md}. Detailed write-ups: \texttt{latex/main.pdf} (logbook),
+\texttt{latex/dft\_guide\_2026-10-28.pdf}, \texttt{latex/results\_summary\_2026-10-28.pdf}. Slides:
+\texttt{latex/dft\_summary\_slides.pdf}.\par}
+
+\begin{thebibliography}{9}\small
+\bibitem{knapen} S.~Knapen, J.~Kozaczuk and T.~Lin, \emph{DarkELF}, Phys.\ Rev.\ D 104, 015031 (2021).
+\bibitem{tb09} F.~Tran and P.~Blaha, Phys.\ Rev.\ Lett.\ 102, 226401 (2009).
+\bibitem{r2scan} J.~W.~Furness et al., J.\ Phys.\ Chem.\ Lett.\ 11, 8208 (2020).
+\bibitem{pbe} J.~P.~Perdew, K.~Burke and M.~Ernzerhof, Phys.\ Rev.\ Lett.\ 77, 3865 (1996).
+\bibitem{gpaw} J.~Enkovaara et al., J.\ Phys.: Condens.\ Matter 22, 253202 (2010).
+\bibitem{qe} P.~Giannozzi et al., J.\ Phys.: Condens.\ Matter 29, 465901 (2017).
+\bibitem{bhz} B.~A.~Bernevig, T.~L.~Hughes and S.-C.~Zhang, Science 314, 1757 (2006).
+\bibitem{essig} R.~Essig, J.~Mardon and T.~Volansky, Phys.\ Rev.\ D 85, 076007 (2012).
+\end{thebibliography}
+\end{document}
