@@ -50,7 +50,20 @@ def atoms_from_ws(ws, relaxed=True):
     from ase import Atoms
     f = os.path.join(ws, 'structure_relaxed.json')
     d = json.load(open(f if (relaxed and os.path.exists(f)) else os.path.join(ws, 'structure.json')))
-    return Atoms(d['symbols'], cell=d['cell'], scaled_positions=d['scaled_positions'], pbc=d['pbc'])
+    at = Atoms(d['symbols'], cell=d['cell'], scaled_positions=d['scaled_positions'], pbc=d['pbc'])
+    return to_primitive(at)
+
+
+def to_primitive(at, symprec=1e-3):
+    """Primitive cell if it has fewer atoms (e.g. a hexagonal-setting R-3m cell from COD: 15 -> 5 atoms, ~27x cheaper full
+    diagonalisation); otherwise the input unchanged, so cells that are already primitive keep their orientation and k-grids."""
+    import spglib
+    from ase import Atoms
+    cell, pos, num = spglib.standardize_cell((at.cell[:], at.get_scaled_positions(), at.numbers), to_primitive=True,
+                                             no_idealize=True, symprec=symprec) or (None, None, None)
+    if cell is None or len(num) >= len(at):
+        return at
+    return Atoms(numbers=num, cell=cell, scaled_positions=pos, pbc=True)
 
 
 # ------------------------------------------------------------------ relax (optional; MPI)
