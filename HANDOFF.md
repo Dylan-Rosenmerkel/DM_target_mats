@@ -13,6 +13,13 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-04 (08:35 UTC): SrSn2As2 response bug fixed and restarted
+- Relaxed SrSn2As2 was the 15-atom hexagonal R-3m cell: response full diagonalisation ~46 h on 1 core, and nbands 70 < 72 occupied
+  (would have had no conduction bands). This was also the cause of the earlier OOMs. Fix: dmchain.stages.to_primitive (via
+  atoms_from_ws: 5 atoms, other materials unchanged) + nbands guard (n_occ + 32) in dftkit.gpaw_elf.ground_state. Response is back on
+  2 ranks; queue 14 rerun 3 started 08:34. Relax/validate were done in the 15-atom cell (same structure; their results stand).
+- Write-ups added: latex/dft_summary.pdf (7 pp document), latex/dft_summary_slides.pdf (beamer). PRs #66-#68 merged.
+
 ### 2026-11-03 (late): millicharge clarifications + summary figure; SrSn2As2 response on 1 rank
 - User learned that halo millicharge = the existing ultralight-mediator benchmark (same rate; sigma_e <-> Q). README now has a "read this
   first" note plus a massless vs massive dark-photon section (also in LaTeX). rates.dRdomega has m_med_eV (propagator [q^2/(q^2+m^2)]^2).
