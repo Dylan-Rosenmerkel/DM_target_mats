@@ -43,6 +43,10 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
         except KohnShamConvergenceError:
             if attempt:
                 raise
+    nocc = int(round(a.calc.get_number_of_electrons())) // 2
+    if nbands < nocc + 32:                        # SrSn2As2 15-atom cell (2026-11-04): 70 bands < 72 occupied = no conduction bands
+        print(f'[ground_state] nbands {nbands} too few for {nocc} occupied bands: using {nocc + 32}', flush=True)
+        nbands = nocc + 32
     a.calc.diagonalize_full_hamiltonian(nbands=nbands)
     if gpw is not None:
         a.calc.write(gpw, mode='all')

@@ -10,6 +10,6 @@ relax: {auto: {mode: both, rattle: {enabled: false}, fmax: 0.012}}     # rattle 
 validate: {functionals: [pbe, r2scan, tb09]}     # 2026-10-31: HSE06 dropped for screening (GPAW HSE06 ~2.5 h/SCF iteration, ~3 days); gap target = TB09+SOC
 response: {gap_target_eV: {from_validation: r2scan}}     # 2026-10-31: r2SCAN+SOC gap (matches JHU r2SCAN screen; TB09 8^3-grid-only, 34% low for SrCd2Sb2)
 soc: {enabled: true, kpts: [12, 12, 12]}
-run: {tag: newmat, cores: 4, stage_cores: {response: 1}}     # response on 1 rank: 4 ranks OOM (2026-11-01), 2 ranks OOM twice (2026-11-03)
+run: {tag: newmat, cores: 4, stage_cores: {response: 2}}     # 2 ranks: the OOMs (2026-11-01..03) came from the 15-atom hexagonal cell; atoms_from_ws now reduces to the 5-atom primitive cell
 ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
 limits: {reference: Si, masses_MeV: {logspace: [0.01, 1000.0, 51]}}     # narrow gap: grid from 10 keV (2026-11-02)
