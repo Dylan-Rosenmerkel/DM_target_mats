@@ -1,0 +1,201 @@
+% DFT summary deck (10 slides). Build: pdflatex dft_summary_slides.tex (twice)
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\graphicspath{{figures/}}
+\tikzset{st/.style={draw=#1,fill=#1!8,rounded corners=3pt,minimum height=1.05cm,align=center,font=\scriptsize,text width=2.7cm},
+         ar/.style={-{Stealth[length=2mm]},thick,gray}}
+
+\definecolor{navy}{HTML}{14213D}
+\definecolor{orange}{HTML}{C2541C}
+\definecolor{blue}{HTML}{2A6FBF}
+\definecolor{soft}{HTML}{3D4A5C}
+\setbeamercolor{frametitle}{bg=navy,fg=white}
+\setbeamercolor{progress bar}{fg=orange}
+\setbeamercolor{alerted text}{fg=orange}
+\setbeamercolor{normal text}{fg=navy}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamerfont{footnote}{size=\tiny}
+
+\newcommand{\bignum}[2]{\begin{minipage}[t]{\linewidth}\raggedright{\Large\bfseries\color{orange}#1}\\[2pt]{\small\color{soft}#2}\end{minipage}}
+\newcommand{\src}[1]{\vfill{\scriptsize\color{gray}#1}}
+\newcommand{\SSA}{SrSn$_2$As$_2$}
+\newcommand{\SSS}{SrSn$_2$Sb$_2$}
+\newcommand{\SCS}{SrCd$_2$Sb$_2$}
+\newcommand{\SCA}{SrCd$_2$As$_2$}
+
+\title{From DFT to dark-matter limits}
+\subtitle{Summary of the DFT work for narrow-gap Skipper-CCD targets}
+\author{Dylan Rosenmerkel}
+\institute{Johns Hopkins University, Skipper-CCD program}
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------- 2
+\begin{frame}[t]{The pipeline: one command, eight stages}
+\vspace{2mm}
+\centering
+\begin{tikzpicture}[node distance=4mm and 3.5mm]
+\node[st=orange] (a) {\textbf{1 Structure}\\COD cell, or r$^2$SCAN-D4 relax};
+\node[st=orange,right=of a] (b) {\textbf{2 Gaps}\\PBE, r$^2$SCAN, TB09 + SOC};
+\node[st=orange,right=of b] (c) {\textbf{3 Response}\\RPA + local fields: $\mathrm{Im}[-1/\epsilon(q,\omega)]$};
+\node[st=orange,right=of c] (d) {\textbf{4 Spin-orbit}\\near-gap JDOS correction};
+\node[st=blue,below=6mm of a] (e) {\textbf{5 Large $q$}\\atomic + semicore tail};
+\node[st=blue,right=of e] (f) {\textbf{6 Ionization}\\cascade: $\varepsilon$, Fano, $P(n_e|E)$};
+\node[st=blue,right=of f] (g) {\textbf{7 CCDarkSens}\\detector model, likelihood};
+\node[st=blue,right=of g] (h) {\textbf{8 Limits}\\90\% CL $\bar\sigma_e$, heavy + light};
+\draw[ar] (a)--(b); \draw[ar] (b)--(c); \draw[ar] (c)--(d);
+\draw[ar] (d.south) -- ++(0,-2.5mm) -| (e.north);
+\draw[ar] (e)--(f); \draw[ar] (f)--(g); \draw[ar] (g)--(h);
+\end{tikzpicture}
+
+\vspace{3mm}
+\raggedright\small
+\texttt{python -m dmchain run spec.yaml}: a new material is one YAML file. Stages are hash-cached, retried after out-of-memory kills and resumable after restarts.
+\src{Orange: DFT (GPAW for response and meta-GGA; Quantum ESPRESSO 7.3.1 for fully relativistic SOC). Blue: detector side. Code: \texttt{src/dmchain}, \texttt{src/dftkit}, \texttt{src/dmtargets}.}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\begin{frame}{Validation: known semiconductors are reproduced}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\bignum{2.6 / 4.3 / 0.2\%}{rate code vs DarkELF on the same loss function (Si / Ge / GaAs, 0.5\,MeV--1\,GeV)}\\[5mm]
+\bignum{0.1--0.2 eV}{valence bands vs photoemission, 9 materials (Si width $-12.55$ vs $-12.5\pm0.3$\,eV)}
+\column{0.48\textwidth}
+\bignum{$\le$ 10\%}{our Si loss function vs DarkELF's table above 5\,eV; rates within 6--19\% for $m_\chi\ge10$\,MeV}\\[5mm]
+\bignum{+0.06\%, $-$8\%}{GaAs run blind as a ``new material'': lattice constant and gap (1.398\,eV)}
+\end{columns}
+\vspace{6mm}
+\alert{Lesson:} near threshold, Lorentzian broadening inflates rates 2.8--7$\times$ (Si, 1\,MeV) $\Rightarrow$ extrapolate $\eta\to0$ or use tetrahedron integration.
+\src{\texttt{docs/theory/rate\_validation\_darkelf.md}; Si and Ge ideal reach within 1.2--1.5$\times$ of DarkELF above 0.6\,MeV.}
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+\begin{frame}{The band-gap problem: functional calibration}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+gap (meV) & expt & PBE & r$^2$SCAN & TB09\\
+\midrule
+InSb & 235 & $-452$ & 10 & 292\\
+InAs & 417 & $-337$ & 97 & 588\\
+GaSb & 812 & $-89$ & 368 & 787\\
+PbTe & 190 & $-375$ & 90 & 292\\
+SnTe (inv.) & 180 & 214 & 156 & 68\\
+Bi$_2$Se$_3$ (inv.) & 300 & 431 & 183 & 39\\
+\bottomrule
+\end{tabular}
+\column{0.44\textwidth}
+\small
+\begin{itemize}
+\item \textbf{PBE} wrongly inverts all four normal semiconductors (negative = inverted)
+\item \textbf{r$^2$SCAN} orders all six correctly but underestimates every gap
+\item \textbf{TB09} overestimates normal gaps and underestimates inverted ones
+\item \textbf{GPAW SOC} fails for Pb, Bi $\Rightarrow$ QE fully relativistic correction
+\end{itemize}
+\end{columns}
+\src{Signed gaps with SOC; r$^2$SCAN and TB09 include the QE spin-orbit correction, PBE is uncorrected. \texttt{data/benchmarks/soc\_correction.json}.}
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+\begin{frame}{Flagship candidate: \SSA, a $\sim$40 meV gap at a 3D Dirac point}
+\begin{columns}[T]
+\column{0.31\textwidth}\bignum{38.9 meV}{r$^2$SCAN+SOC indirect gap (direct 45\,meV), experimental structure; $\pm30$\,meV}
+\column{0.31\textwidth}\bignum{$5\times10^{-4}\,c$}{Dirac velocity, nearly isotropic (4.7 in-plane, 5.2 out-of-plane $\times10^{-4}c$)}
+\column{0.31\textwidth}\bignum{$\kappa\approx20\,/\,12$}{background dielectric constant, in-plane / out-of-plane (RPA, local fields)}
+\end{columns}
+\vspace{6mm}
+\small
+\begin{itemize}
+\item \textbf{Topology undecided:} r$^2$SCAN inverted, TB09 trivial (25.5\,meV gap). Moves the reach $\le2.5\times$ for light-mediator $m_\chi\ge30$\,keV.
+\item \textbf{Error budget:} functional $\pm20$, internal coordinates $\pm14$, zero-point renormalization $\pm15$\,meV. A PBE-relaxed As position (0.03\,\AA{} off) shifts gaps by tens of meV $\Rightarrow$ experimental structure.
+\end{itemize}
+\src{COD 1008468; BHZ $k\cdot p$ fit to DFT bands. Full-chain rerun (relaxed cell): PBE 42, r$^2$SCAN 47, TB09 16\,meV; response stage running.}
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\begin{frame}{\SSA{} reach: down to 13 keV, matching SPLENDOR's benchmark}
+\centering
+\includegraphics[width=0.64\textwidth]{splendor_compare.png}
+
+\raggedright\small
+Lightest mass $m_{\min}=2E_g/v_{\max}^2$. In SPLENDOR's Fig.~9 setting (light mediator, 1\,g\,yr, no background): $\sim4\times10^{-39}$ vs their $\sim8\times10^{-39}$\,cm$^2$ at 100\,keV. Ideal 1\,kg\,yr: $1.2\times10^{-41}$ (30\,keV), $5.4\times10^{-42}$\,cm$^2$ (100\,keV).
+\src{$k\cdot p$ loss function below 0.3\,eV spliced to the DFT loss function above. SPLENDOR (Eu$_5$In$_2$Sb$_6$) curve read by eye.}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{Materials reality check: Sn vacancies explain the p-type doping}
+Grown \SSA{} crystals are p-type metals with $\sim10^{21}$ holes/cm$^3$. The defect calculation reproduces this, and says how to lower it.
+\vspace{6mm}
+\begin{columns}[T]
+\column{0.31\textwidth}\bignum{$9\times10^{20}$}{predicted holes/cm$^3$, Sn-poor growth at 1173\,K (band-filling corrected)}
+\column{0.31\textwidth}\bignum{$\lesssim10^{17}$}{target hole density for full reach; at $10^{21}$ light-mediator reach is 1.5--8$\times$ worse}
+\column{0.31\textwidth}\bignum{$10^{18}$--$10^{19}$}{expected with Sn-rich, lower-temperature growth (773--973\,K)}
+\end{columns}
+\src{40-atom V$_{\rm Sn}$ supercell, PBE without SOC, neutral defect; rough (parabolic band filling). \texttt{dft/SrSn2As2/runs/defects/}.}
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{All candidates: only tens-of-meV gaps move the reach far below Si}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\scriptsize
+\begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+material & gap used & result (1\,kg\,yr Skipper-CCD)\\
+\midrule
+Si & 1.11 eV & reference; lightest mass 0.31\,MeV\\
+\SCS & 0.63 eV (expt) & 7--18$\times$ better than Si at 1\,MeV\\
+\SCA & 0.99 eV (TB09) & 2--5$\times$ worse than Si at 1\,MeV\\
+GaAs & 1.40 eV & end-to-end chain test (passed)\\
+\SSS & 32 meV (r$^2$SCAN) & limits from 12.6\,keV; $10^{-41}$\,cm$^2$ at 100\,keV\\
+\SSA & 39--47 meV & 13\,keV ($k\cdot p$ model); chain run in progress\\
+\bottomrule
+\end{tabular}
+\column{0.40\textwidth}
+\includegraphics[width=\linewidth]{sensitivity_all.png}
+\end{columns}
+\src{Top: Skipper-CCD projections; bottom: ideal detector. Narrow-gap materials lose to Si above $\sim$3\,MeV (the $n_e\le20$ analysis cut).}
+\end{frame}
+
+% ---------------------------------------------------------------- 9
+\begin{frame}{What limits the accuracy}
+\small
+\begin{columns}[T]
+\column{0.32\textwidth}
+\textbf{\color{orange}k-point sampling}\\ $8^3$ grids cannot resolve 30--50\,meV gaps; $k\cdot p$ splice below 0.3\,eV\\[4mm]
+\textbf{\color{orange}Gap and topology}\\ $\pm30$\,meV on \SSA; band ordering differs between r$^2$SCAN and TB09
+\column{0.32\textwidth}
+\textbf{\color{orange}Broadening}\\ Lorentzian tails inflate near-threshold rates 2.8--7$\times$ unless $\eta\to0$\\[4mm]
+\textbf{\color{orange}Compute}\\ HSE06 dropped ($\sim$2.5\,h per SCF step); 15\,GB memory forces 1--2 MPI ranks
+\column{0.32\textwidth}
+\textbf{\color{orange}Dielectric constant}\\ \SSA{} $\kappa$ not $k$-converged (+40\% from $4^3$ to $8^3$)\\[4mm]
+\textbf{\color{orange}Charge yield}\\ cascade model fits pair energies to 4.7\% rms; untested near threshold in narrow-gap materials
+\end{columns}
+\src{Details: \texttt{HANDOFF.md}, \texttt{latex/dft\_guide\_2026-10-28.pdf}, \texttt{latex/results\_summary\_2026-10-28.pdf}.}
+\end{frame}
+
+% ---------------------------------------------------------------- 10
+\begin{frame}{Next steps: from a promising model to a measured target}
+\begin{enumerate}
+\item Finish the \SSA{} chain run (response stage) and its CCD limits
+\item Dense-$k$, Wannier-interpolated loss function for narrow gaps
+\item Settle the band ordering: HSE06 or GW at $\Gamma$, $Z_2$ parity
+\item Tetrahedron integration near threshold
+\item JHU structures and carrier control ($p\lesssim10^{17}$\,cm$^{-3}$)
+\item Measure the near-threshold charge yield in a narrow-gap sample
+\end{enumerate}
+\src{Items 2--4 need more compute than this container (15\,GB, 4 cores): a cluster run is the natural next move.}
+\end{frame}
+
+\end{document}
