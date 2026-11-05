@@ -13,6 +13,16 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-05 (11:45 UTC): SrSn2As2 FULL CHAIN DONE (queue 15)
+- Response forced insulating (TB09 scalar 70 meV on 8^3, fractional occupations) and scissored to r2SCAN+SOC 47 meV; two broadening
+  passes (eta 0.1/0.2). Resume fix: run_response skips a pass whose npz exists with identical settings.
+- Ionization: eps 0.188 eV, Fano 0.39 (SrSn2Sb2: 0.16 / 0.41).
+- CCD limits, 1 kg yr: lightest mass 15.8 keV (floor 13 keV). Pattern light: 2.9e-40 at 50 keV, 1.9e-41 at 100 keV, 1.7e-41 at 300 keV;
+  heavy pattern 7e-39 at 1 MeV. Within ~2x of SrSn2Sb2 everywhere; worse than Si above ~3 MeV (n_e <= 20 cut), as for SrSn2Sb2.
+- Updated: latex/figures/sensitivity_all.png (adds SrSn2As2; ideal panel now reads data/benchmarks/ideal_reach_check.json because the
+  Si/SCS rate caches were deleted), latex/dft_summary.pdf, latex/dft_summary_slides.pdf. Small outputs in data/dmchain/SrSn2As2/newmat.
+- Nothing is running now. Queues 9-15 are all finished.
+
 ### 2026-11-04 (08:35 UTC): SrSn2As2 response bug fixed and restarted
 - Relaxed SrSn2As2 was the 15-atom hexagonal R-3m cell: response full diagonalisation ~46 h on 1 core, and nbands 70 < 72 occupied
   (would have had no conduction bands). This was also the cause of the earlier OOMs. Fix: dmchain.stages.to_primitive (via

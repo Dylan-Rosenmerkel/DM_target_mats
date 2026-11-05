@@ -46,7 +46,8 @@ CCD = {'Si': (MUTED, lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cp
        'SrCd$_2$Sb$_2$': (GREEN, lambda an, med: lim(f'{SCS}/limits.json', f'{an}|{med}|cascade_mc')),
        'GaAs (chain test)': (BLUE, lambda an, med: lim(f'{W}/dmchain/GaAs/newmat/limits.json', f'{an}|{med}|cascade_mc')),
        'SrCd$_2$As$_2$ (TB09 0.99 eV)': ('#c9a227', lambda an, med: lim(f'{W}/dmchain/SrCd2As2/newmat/limits.json', f'{an}|{med}|cascade_mc')),
-       'SrSn$_2$Sb$_2$ (32 meV)': ('#7b3fbf', lambda an, med: lim(f'{W}/dmchain/SrSn2Sb2/newmat/limits.json', f'{an}|{med}|cascade_mc'))}
+       'SrSn$_2$Sb$_2$ (32 meV)': ('#7b3fbf', lambda an, med: lim(f'{W}/dmchain/SrSn2Sb2/newmat/limits.json', f'{an}|{med}|cascade_mc')),
+       'SrSn$_2$As$_2$ (47 meV)': ('#e8692f', lambda an, med: lim(f'{W}/dmchain/SrSn2As2/newmat/limits.json', f'{an}|{med}|cascade_mc'))}
 fig, axes = plt.subplots(2, 2, figsize=(7.2, 6.0), sharex=True)
 for col, med in enumerate(('heavy', 'light')):
     ax = axes[0, col]
@@ -62,6 +63,11 @@ for col, med in enumerate(('heavy', 'light')):
     ax = axes[1, col]
     si = ideal(f'{W}/ccd_trial/Si_{med}_lq_lowmass/rates_dE0.01')
     sc = ideal(f'{SCS}/limits/pattern_lowdc_{med}_cascade_mc/rates_dE0.01')
+    if not len(si) or not len(sc):          # rate caches deleted (disk cleanup 2026-11-03): same ideal reach from ideal_reach_check.json
+        ic = json.load(open(f'{ROOT}/data/benchmarks/ideal_reach_check.json'))
+        mm = np.asarray(ic['masses_MeV'], float)
+        cv = lambda k: (mm, np.array([v if v else np.nan for v in ic[k][med]], float))
+        si, sc = cv('Si (ours)'), cv('SrCd2Sb2 (ours)')
     ax.loglog(si[0], si[1], color=MUTED, lw=1.6, label='Si (gap 1.11 eV)')
     ax.loglog(sc[0], sc[1], color=GREEN, lw=1.8, label='SrCd$_2$Sb$_2$ (gap 0.63 eV)')
     sa = json.load(open(f'{ROOT}/data/calculations/srsn2as2_full_elf_reach.json'))
