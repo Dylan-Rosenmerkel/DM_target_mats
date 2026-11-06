@@ -3,7 +3,8 @@
 Base: the full-chain package (8^3 GPAW RPA+LF, scissor to the r2SCAN+SOC 47 meV gap, eta -> 0, SOC JDOS factor, large-q tail).
 Variants (same detector, ionization and statistics; only the loss function changes):
   kp : base, with w < W_C (0.3 eV), |q| <= Q_MAX replaced by the r2SCAN+SOC 3D BHZ k.p table (dense ball around Gamma)
-  wan: kp, plus 0.3 <= w < W_TOP (1.5 eV), |q| <= Q_MAX replaced by the PBE+SOC Wannier TB dense-k RPA (scissor to 47 meV)
+  wan: kp, plus W_WAN (0.7) <= w < W_TOP (1.5 eV), |q| <= Q_MAX replaced by the PBE+SOC Wannier TB dense-k RPA (scissor to 47 meV)
+  wan03: upper bracket, Wannier from 0.3 eV
 The omega grid is refined (2 meV below W_TOP) so the narrow-gap onset is resolved; above W_TOP the base grid is kept.
 Writes ~/work/dmchain/SrSn2As2/densek_{kp,wan}/ (copies of the chain workspace with the spliced package) and the matching
 specs/SrSn2As2_densek_{kp,wan}.yaml; then run  python -m dmchain run specs/SrSn2As2_densek_<v>.yaml --force ccdarksens,limits
@@ -17,6 +18,7 @@ from scipy.interpolate import RegularGridInterpolator
 
 W = os.path.expanduser('~/work'); BASE = f'{W}/dmchain/SrSn2As2/newmat'; DK = f'{W}/wannier_elf'
 W_C, W_TOP, Q_MAX = 0.3, 1.5, 0.6
+W_WAN = 0.7     # PBE over-inversion near Gamma: the Wannier ELF is 2-100x too high below ~0.7 eV (2026-11-06 check vs DFT and k.p)
 
 
 def interp2(q, w, tab):
@@ -36,13 +38,15 @@ def splice(variant):
     m = small & (Wg < W_C) & (Wg >= base.E_gap_eV)
     elf[m] = fk(Q[m], Wg[m])
     elf[(Wg < base.E_gap_eV)] = 0.0
-    if variant == 'wan':
+    if variant in ('wan', 'wan03'):
+        w_lo = W_C if variant == 'wan03' else W_WAN
         wn = np.load(f'{DK}/wannier_elf.npz'); fw = interp2(wn['q_invA'], wn['omega_eV'], np.nan_to_num(wn['elf']))
-        m = small & (Wg >= W_C) & (Wg < W_TOP)
+        m = small & (Wg >= w_lo) & (Wg < W_TOP)
         elf[m] = fw(Q[m], Wg[m])
     note = {'kp': f'w < {W_C} eV, |q| <= {Q_MAX} 1/A: r2SCAN+SOC 3D BHZ k.p ELF (kappa_bg 19.6/11.5)',
-            'wan': f'w < {W_C} eV: k.p as in densek_kp; {W_C} <= w < {W_TOP} eV, |q| <= {Q_MAX} 1/A: PBE+SOC Wannier TB dense-k RPA '
-                   f'(scissor to 47 meV, two-level k grid 40^3 + 0.01 1/A ball, kappa_bg-calibrated)'}[variant]
+            'wan': f'w < {W_C} eV: k.p as in densek_kp; {W_WAN} <= w < {W_TOP} eV, |q| <= {Q_MAX} 1/A: PBE+SOC Wannier TB dense-k RPA '
+                   f'(scissor to 47 meV, two-level k grid 40^3 + 0.01 1/A ball, kappa_bg-calibrated); DFT 0.3-0.7 eV',
+            'wan03': f'upper bracket: as wan but Wannier from {W_C} eV (overweights 0.3-0.7 eV, PBE over-inversion)'}[variant]
     out = MaterialResponse(**{**base.__dict__, 'omega_eV': w, 'elf': elf, 'eps_re': None, 'eps_im': None, 'counts': None,
                               'notes': base.notes + ' | dense-k splice: ' + note,
                               'provenance': {**base.provenance, 'densek_splice': dict(variant=variant, W_C=W_C, W_TOP=W_TOP, Q_MAX=Q_MAX)}})
@@ -69,5 +73,5 @@ def splice(variant):
 
 
 if __name__ == '__main__':
-    for v in sys.argv[1:] or ['kp', 'wan']:
+    for v in sys.argv[1:] or ['kp', 'wan', 'wan03']:
         print(splice(v))
