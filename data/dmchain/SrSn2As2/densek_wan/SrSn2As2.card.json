@@ -1,0 +1,63 @@
+{
+ "schema": "ccdarksens-material-card",
+ "version": 1,
+ "material": "SrSn2As2",
+ "formula": "SrSn2As2",
+ "density_g_cm3": {
+  "value": 5.7828,
+  "source": "DFT cell of the response package"
+ },
+ "band_gap_eV": {
+  "value": 0.04694375195420353,
+  "source": "response package (scissor target)"
+ },
+ "response": {
+  "format": "dmtargets-material-response",
+  "elf_h5": "/root/work/dmchain/SrSn2As2/densek_wan/SrSn2As2_densek_wan_lq.mrp.h5",
+  "source": "dmchain /home/user/DM_target_mats/specs/SrSn2As2_densek_wan.yaml"
+ },
+ "ionization": {
+  "default": "cascade_mc",
+  "variants": {
+   "cascade_mc": {
+    "table_csv": "/root/work/dmchain/SrSn2As2/densek_wan/ccdarksens/ionization_table_cascadeMC.csv",
+    "pair_energy_eV": 0.1883,
+    "fano": 0.3907,
+    "source": "cascade MC on the pbe DOS, r = 765000000.0, E_th = 0.047 eV; first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)"
+   },
+   "cascade_mc_low": {
+    "table_csv": "/root/work/dmchain/SrSn2As2/densek_wan/ccdarksens/ionization_table_cascadeMC_low.csv",
+    "pair_energy_eV": 0.1816,
+    "fano": 0.377,
+    "source": "cascade MC, leave-one-out calibration r = 734000000.0, E_th/E_g = 1.0"
+   },
+   "cascade_mc_high": {
+    "table_csv": "/root/work/dmchain/SrSn2As2/densek_wan/ccdarksens/ionization_table_cascadeMC_high.csv",
+    "pair_energy_eV": 0.2003,
+    "fano": 0.3975,
+    "source": "cascade MC, leave-one-out calibration r = 819000000.0, E_th/E_g = 1.0"
+   },
+   "cascade_mc_alt_rk": {
+    "table_csv": "/root/work/dmchain/SrSn2As2/densek_wan/ccdarksens/ionization_table_cascadeMC_alt_rk.csv",
+    "pair_energy_eV": 1.622,
+    "fano": 0.1818,
+    "source": "cascade MC, alternative model rk (r/A = 11450.5, E_th/E_g = 1.4)"
+   },
+   "cascade_mc_alt_const": {
+    "table_csv": "/root/work/dmchain/SrSn2As2/densek_wan/ccdarksens/ionization_table_cascadeMC_alt_const.csv",
+    "pair_energy_eV": 0.8489,
+    "fano": 0.6835,
+    "source": "cascade MC, alternative model const (r/A = 23.575, E_th/E_g = 1.8)"
+   },
+   "klein_scaled_si": {
+    "table_csv": "/root/work/dmchain/SrSn2As2/densek_wan/ccdarksens/p100K_gap0.047_eh0.995.csv",
+    "pair_energy_eV": 0.9953,
+    "source": "CCDarkSens Si p100K table remapped with build_p100K_scaled.py"
+   }
+  }
+ },
+ "sensor": {
+  "readout": "Si Skipper-CCD",
+  "charge_transport": "CCDarkSens Si diffusion/pattern model"
+ }
+}
