@@ -1,0 +1,13 @@
+{
+ "stage": "large_q",
+ "hash": "ec48a1506437",
+ "outputs": {
+  "mrp_lq": "SrSn2As2_newmat_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "As 4s",
+   "Sn 5s",
+   "Sr 4s"
+  ]
+ }
+}

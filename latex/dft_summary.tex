@@ -201,6 +201,28 @@ Skipper-CCD limits start at 15.8~keV (first mass point above the 13~keV kinemati
 ideal-detector $k\cdot p$+DFT model of Sec.~6 gives $5.4\times10^{-42}$~cm$^2$ at 100~keV; the difference mixes the detector model with
 the $8^3$-grid response of the chain, which cannot resolve the Dirac region.
 
+\paragraph{Dense-$k$ check.} Because one $8^3$ cell spans $\sim$0.2~\AA$^{-1}$ while the Dirac physics lives below $\sim$0.05~\AA$^{-1}$,
+we replaced the chain's low-energy loss function in two steps and reran the same CCD limits (Fig.~\ref{fig:densek}):
+(b) the \rscan+SOC $k\cdot p$ loss function below 0.3~eV (dense ball around $\Gamma$, $|q|\le0.6$~\AA$^{-1}$); (c) in addition, an RPA
+loss function from the PBE+SOC Wannier tight-binding model on a two-level $k$ grid (40$^3$ plus a 0.01~\AA$^{-1}$ sub-grid within
+0.25~\AA$^{-1}$ of $\Gamma$; \texttt{dmtargets.wannier\_response}) for 0.7--1.5~eV, with its background screening calibrated to
+$\kappa_{\rm bg}$. Below $\sim$0.7~eV the Wannier model is unusable: PBE inverts the bands $\sim$3$\times$ more than \rscan{} (147 vs
+47~meV at $\Gamma$), which raises its loss function 2--100$\times$ there; above 0.7~eV it agrees with the $8^3$ DFT within $\sim$2$\times$.
+
+The result: the $k\cdot p$ splice moves the light-mediator limit by 5--30$\times$ at 20--30~keV (stronger: the onset is resolved) and
+by $\sim$2$\times$ at 0.1--1~MeV (weaker: the DFT's residual broadening had overestimated the loss function at 0.1--0.3~eV). The
+0.3--1.5~eV region changes the limits by $\le$25\%, even when the Wannier model is used from 0.3~eV (an upper bracket). The $8^3$
+sampling problem is therefore concentrated at the gap onset, where the $k\cdot p$ model is the reliable piece. Adopted \SSA{} result
+(variant c, 1~kg\,yr, light mediator, pattern analysis): $5.5\times10^{-38}$ (20~keV), $2.4\times10^{-40}$ (50~keV),
+$3.6\times10^{-41}$ (100~keV), $9.3\times10^{-41}$~cm$^2$ (1~MeV).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\textwidth]{srsn2as2_densek.png}
+\caption{\SSA{} Skipper-CCD limits (1~kg\,yr, pattern analysis) for the same detector, yield and statistics with four loss functions:
+(a) full chain ($8^3$ RPA); (b) $+$ $k\cdot p$ below 0.3~eV; (c) $+$ Wannier dense-$k$ RPA for 0.7--1.5~eV; (c$'$) Wannier from
+0.3~eV (upper bracket). (b), (c) and (c$'$) lie on top of each other.}\label{fig:densek}
+\end{figure}
+
 %======================================================================
 \section{Dark-matter reach of \SSA}
 The response combines the $k\cdot p$ loss function below $\omega_c=0.3$~eV with the DFT loss function above. With an ideal
@@ -253,7 +275,7 @@ Si & 1.11~eV & reference; lightest mass with a limit 0.31~MeV\\
 \SCA & 0.99~eV (TB09) & pair energy 3.45~eV, Fano 0.09; 2--5$\times$ weaker than Si at 1~MeV: no advantage\\
 GaAs & 1.40~eV & end-to-end chain test, passed\\
 \SSS & 32~meV (\rscan) & pair energy 0.16~eV, Fano 0.41; limits from 12.6~keV; light mediator $7\times10^{-41}$ (50~keV), $10^{-41}$~cm$^2$ (100~keV)\\
-\SSA & 47~meV (\rscan) & pair energy 0.19~eV, Fano 0.39; limits from 15.8~keV; light mediator $2.9\times10^{-40}$ (50~keV), $1.9\times10^{-41}$~cm$^2$ (100~keV)\\
+\SSA & 47~meV (\rscan) & pair energy 0.19~eV, Fano 0.39; limits from 15.8~keV; dense-$k$ light mediator $2.4\times10^{-40}$ (50~keV), $3.6\times10^{-41}$~cm$^2$ (100~keV)\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -271,8 +293,9 @@ suggests. Only the tens-of-meV Sr--Sn pnictides open the keV window.
 %======================================================================
 \section{Limitations}
 \begin{enumerate}
-\item \textbf{$k$-point sampling.} $8^3$ grids cannot resolve 30--50~meV gaps. The $k\cdot p$ splice covers $\omega<0.3$~eV,
-but the 0.3--1~eV region is uncertain (Sec.~6). The chain's own \SSS{} and \SSA{} runs inherit this.
+\item \textbf{$k$-point sampling.} $8^3$ grids cannot resolve 30--50~meV gaps. For \SSA{} the dense-$k$ check (Sec.~5) shows the
+effect is concentrated below 0.3~eV, where the $k\cdot p$ splice moves the limits by up to 30$\times$; 0.3--1.5~eV matters $\le$25\%.
+\SSS{} still uses the bare chain response (no $k\cdot p$ splice yet).
 \item \textbf{Broadening.} Lorentzian tails inflate near-threshold rates 2.8--7$\times$ unless extrapolated to $\eta\to0$.
 \item \textbf{Dielectric constant.} $\kappa_{\rm bg}$ of \SSA{} is not $k$-converged ($+40\%$ from $4^3$ to $8^3$). The reach
 scales as $\kappa^{1.2-2}$.
@@ -285,8 +308,8 @@ ones, which needs a measurement.
 %======================================================================
 \section{Next steps}
 \begin{enumerate}
-\item Finish the \SSA{} full-chain run and its Skipper-CCD limits.
-\item Dense-$k$, Wannier-interpolated loss function for narrow gaps (removes limitations 1 and 3).
+\item Apply the $k\cdot p$ splice to \SSS{} (fit its bands near the gap).
+\item An \rscan-quality dense-$k$ model (Wannier from an \rscan{} or HSE06 basis) for 0.3--0.7~eV; converge $\kappa_{\rm bg}$.
 \item Settle the \SSA{} band ordering with HSE06 or GW at $\Gamma$ and a $Z_2$ parity calculation.
 \item Tetrahedron integration near threshold (removes limitation 2).
 \item Run the JHU structures; pursue carrier control toward $p\lesssim10^{17}$~cm$^{-3}$.

@@ -13,6 +13,18 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-06 (16:30 UTC): SrSn2As2 DENSE-k CHECK DONE (user: "do this")
+- New: src/dmtargets/wannier_response.py (RPA from the PBE+SOC Wannier TB, two-level k grid 40^3 + 0.01 1/A ball, scissor to 47 meV,
+  Re eps background calibrated to kappa_bg), dft/SrSn2As2/dense_k_elf.py (wannier/kp tables -> ~/work/wannier_elf/*.npz, checkpointed per
+  q), src/analysis/srsn2as2_densek_splice.py (variants densek_kp / densek_wan / densek_wan03 = workspace copies + spliced package; run
+  `python -m dmchain run specs/SrSn2As2_densek_<v>.yaml --force ccdarksens,limits`), src/analysis/fig_srsn2as2_densek.py.
+- Wannier PBE model is unusable below ~0.7 eV (PBE inversion 147 vs r2SCAN 47 meV at Gamma: ELF 2-100x too high); above 0.7 eV it agrees
+  with the 8^3 DFT within ~2x. Main variant c = k.p (<0.3 eV) + DFT (0.3-0.7) + Wannier (0.7-1.5 eV), |q| <= 0.6 1/A.
+- Limits (light, pattern, 1 kg yr), chain -> dense-k: 20 keV 1.5e-36 -> 5.5e-38; 30 keV 2.1e-38 -> 3.8e-39; 100 keV 1.9e-41 -> 3.6e-41;
+  1 MeV 6.0e-41 -> 9.3e-41. The 0.3-1.5 eV region moves limits <= 25% (also for the 0.3 eV upper bracket). The k-sampling issue sits at the
+  gap onset. sensitivity_all now plots densek_wan for SrSn2As2. dft_summary.pdf section "Dense-k check" + Fig. srsn2as2_densek.
+- Next: k.p splice for SrSn2Sb2 (needs a BHZ fit to its bands); r2SCAN-quality dense-k for 0.3-0.7 eV; converge kappa_bg.
+
 ### 2026-11-05 (11:45 UTC): SrSn2As2 FULL CHAIN DONE (queue 15)
 - Response forced insulating (TB09 scalar 70 meV on 8^3, fractional occupations) and scissored to r2SCAN+SOC 47 meV; two broadening
   passes (eta 0.1/0.2). Resume fix: run_response skips a pass whose npz exists with identical settings.
