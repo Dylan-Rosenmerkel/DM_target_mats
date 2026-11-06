@@ -1,0 +1,16 @@
+# SrSn2As2 dense-k variant "kp": workspace prepared by src/analysis/srsn2as2_densek_splice.py (w < 0.3 eV, |q| <= 0.6 1/A: r2SCAN+SOC 3D BHZ k.p ELF (kappa_bg 19.6/11.5)).
+# SrSn2As2 (the project's first target; measured structure COD 1008468, R-3m) through the full one-command chain (2026-10-29, user
+# request), so it sits on the same sensitivity plot as SrCd2Sb2 / Si (same detector + statistics). Earlier keV-scale reach plots used a
+# 3D massive-Dirac k.p model (2Delta = 45 meV, ideal 3-event detector); this run is the full-DFT counterpart. Known issue: TB09 (trivial)
+# vs r2SCAN (inverted, near-semimetal) disagree on the band ordering, so the 'auto' gap (mean TB09, HSE06) is a choice, not a measurement.
+# Measured lattice -> relax positions and cell (autorelax mode 'both'); SOC on (decides the gap).
+name: SrSn2As2
+profile: new_material
+structure: {cif: dft/SrSn2As2/COD_1008468.cif}
+relax: {auto: {mode: both, rattle: {enabled: false}, fmax: 0.012}}     # rattle off (2026-10-31); fmax 0.012 (2026-11-03: r2SCAN-D4 cell relax oscillating 0.006-0.013 eV/A from stress, dE<0.02 meV, repeated OOM)
+validate: {functionals: [pbe, r2scan, tb09]}     # 2026-10-31: HSE06 dropped for screening (GPAW HSE06 ~2.5 h/SCF iteration, ~3 days); gap target = TB09+SOC
+response: {gap_target_eV: {from_validation: r2scan}}     # 2026-10-31: r2SCAN+SOC gap (matches JHU r2SCAN screen; TB09 8^3-grid-only, 34% low for SrCd2Sb2)
+soc: {enabled: true, kpts: [12, 12, 12]}
+run: {tag: densek_kp, cores: 4, stage_cores: {response: 2}}     # 2 ranks: the OOMs (2026-11-01..03) came from the 15-atom hexagonal cell; atoms_from_ws now reduces to the 5-atom primitive cell
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
+limits: {reference: Si, masses_MeV: {logspace: [0.01, 1000.0, 51]}}     # narrow gap: grid from 10 keV (2026-11-02)
