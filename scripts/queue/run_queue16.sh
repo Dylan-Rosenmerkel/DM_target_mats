@@ -19,7 +19,7 @@ laneB(){
   for K in 10 12; do
     if [ ! -s kappa_r2scan_expt_k$K.json ]; then log "B: kappa k$K start"
       STRUCT=expt mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/gpaw_eps.py $K gs eps >> laneB.log 2>&1 \
-        && log "B: kappa k$K done" || { log "B: kappa k$K FAILED"; break; }; fi
+        && { log "B: kappa k$K done"; rm -f gs_r2scan_expt_k$K.gpw; } || { log "B: kappa k$K FAILED"; break; }; fi   # gpw (1.2-1.5 GB) is regenerable: disk full at k12 (2026-11-08)
   done
 }
 laneA & laneB & wait

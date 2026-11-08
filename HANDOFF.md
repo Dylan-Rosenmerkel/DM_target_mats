@@ -13,6 +13,14 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-08 (15:10 UTC): QUEUE 16 FINISHED; nothing running
+- SrSn2As2 kappa_bg (r2SCAN RPA+LF, expt structure, w_c 0.3): x 19.59 / 19.01 / 19.20, z 11.48 / 11.47 / 11.23 at 8^3 / 10^3 / 12^3 ->
+  converged to ~2% (the old +40% was 4^3 -> 8^3 with the PBE-relaxed structure). Files in dft/SrSn2As2/runs/kappa. dft_summary updated.
+- Disk filled at the 12^3 gpw (1.9 GB, mode='all'): rate caches in dmchain/*/densek_*/limits/*/rates* deleted (results in limits.json);
+  queue 16 now deletes each gs_r2scan_expt_k*.gpw after its kappa run.
+- r2SCAN-quality dense-k (0.3-0.7 eV) not done: bracketed at <= 25%; recommended skip. Largest remaining uncertainty: SrSn2As2 band
+  ordering (r2SCAN inverted vs TB09 trivial) and the near-threshold yield.
+
 ### 2026-11-08 (07:30 UTC): QUEUE 16 (user: "run the next steps and keep them running")
 - SrSn2Sb2 k.p splice DONE. r2SCAN+SOC lines (dft/narrow_gap_lines.py; KZ_FULL=0.338 for the 3-fold axis): indirect gap 32 meV is G->L,
   direct gap at L 1.41 eV; smallest direct gap 94 meV on the 3-fold axis at kz ~0.10 1/A (149 meV at G). 3D BHZ fit (x |k|<=0.06, z
