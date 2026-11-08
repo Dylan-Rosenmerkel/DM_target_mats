@@ -1,4 +1,4 @@
-"""SrSn2As2: splice dense-k low-energy loss functions into the chain package and set up CCD-limit variants.
+"""SrSn2As2 (MATERIAL=SrSn2Sb2 for SrSn2Sb2, k.p only): splice dense-k low-energy loss functions into the chain package and set up CCD-limit variants.
 
 Base: the full-chain package (8^3 GPAW RPA+LF, scissor to the r2SCAN+SOC 47 meV gap, eta -> 0, SOC JDOS factor, large-q tail).
 Variants (same detector, ionization and statistics; only the loss function changes):
@@ -16,7 +16,11 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 from dmtargets.material_response import MaterialResponse
 from scipy.interpolate import RegularGridInterpolator
 
-W = os.path.expanduser('~/work'); BASE = f'{W}/dmchain/SrSn2As2/newmat'; DK = f'{W}/wannier_elf'
+W = os.path.expanduser('~/work')
+MAT = os.environ.get('MATERIAL', 'SrSn2As2')
+BASE = f'{W}/dmchain/{MAT}/newmat'
+DK = {'SrSn2As2': f'{W}/wannier_elf', 'SrSn2Sb2': f'{W}/densek_sb2'}[MAT]
+KP = {'SrSn2As2': 'kp_elf.npz', 'SrSn2Sb2': 'kp_sb2_elf.npz'}[MAT]
 W_C, W_TOP, Q_MAX = 0.3, 1.5, 0.6
 W_WAN = 0.7     # PBE over-inversion near Gamma: the Wannier ELF is 2-100x too high below ~0.7 eV (2026-11-06 check vs DFT and k.p)
 
@@ -27,14 +31,14 @@ def interp2(q, w, tab):
 
 
 def splice(variant):
-    base = MaterialResponse.load(f'{BASE}/SrSn2As2_newmat_lq.mrp.h5')
+    base = MaterialResponse.load(f'{BASE}/{MAT}_newmat_lq.mrp.h5')
     q, wb = base.q_invA, base.omega_eV
     w = np.unique(np.r_[np.arange(0.0, W_TOP, 0.002), wb[wb >= W_TOP]])
     fb = RegularGridInterpolator((q, wb), base.elf, bounds_error=False, fill_value=0.0)
     Q, Wg = np.meshgrid(q, w, indexing='ij')
     elf = fb(np.stack([Q, Wg], -1))
     small = Q <= Q_MAX
-    kp = np.load(f'{DK}/kp_elf.npz'); fk = interp2(kp['q_invA'], kp['omega_eV'], np.nan_to_num(kp['elf']))
+    kp = np.load(f'{DK}/{KP}'); fk = interp2(kp['q_invA'], kp['omega_eV'], np.nan_to_num(kp['elf']))
     m = small & (Wg < W_C) & (Wg >= base.E_gap_eV)
     elf[m] = fk(Q[m], Wg[m])
     elf[(Wg < base.E_gap_eV)] = 0.0
@@ -50,7 +54,7 @@ def splice(variant):
     out = MaterialResponse(**{**base.__dict__, 'omega_eV': w, 'elf': elf, 'eps_re': None, 'eps_im': None, 'counts': None,
                               'notes': base.notes + ' | dense-k splice: ' + note,
                               'provenance': {**base.provenance, 'densek_splice': dict(variant=variant, W_C=W_C, W_TOP=W_TOP, Q_MAX=Q_MAX)}})
-    ws = f'{W}/dmchain/SrSn2As2/densek_{variant}'
+    ws = f'{W}/dmchain/{MAT}/densek_{variant}'
     if os.path.exists(ws):
         shutil.rmtree(ws)
     os.makedirs(ws)
@@ -60,11 +64,11 @@ def splice(variant):
             continue
         shutil.copy(f, os.path.join(ws, b.replace('_newmat', f'_densek_{variant}')))
     os.remove(os.path.join(ws, '.done_ccdarksens.json')) if os.path.exists(os.path.join(ws, '.done_ccdarksens.json')) else None
-    out.save(os.path.join(ws, f'SrSn2As2_densek_{variant}_lq.mrp.h5'))
-    out.save(os.path.join(ws, f'SrSn2As2_densek_{variant}.mrp.h5'))
-    spec = open(f'{ROOT}/specs/SrSn2As2_newmaterial.yaml').read().replace('tag: newmat', f'tag: densek_{variant}')
-    open(f'{ROOT}/specs/SrSn2As2_densek_{variant}.yaml', 'w').write(
-        f'# SrSn2As2 dense-k variant "{variant}": workspace prepared by src/analysis/srsn2as2_densek_splice.py ({note}).\n' + spec)
+    out.save(os.path.join(ws, f'{MAT}_densek_{variant}_lq.mrp.h5'))
+    out.save(os.path.join(ws, f'{MAT}_densek_{variant}.mrp.h5'))
+    spec = open(f'{ROOT}/specs/{MAT}_newmaterial.yaml').read().replace('tag: newmat', f'tag: densek_{variant}')
+    open(f'{ROOT}/specs/{MAT}_densek_{variant}.yaml', 'w').write(
+        f'# {MAT} dense-k variant "{variant}": workspace prepared by src/analysis/srsn2as2_densek_splice.py ({note}).\n' + spec)
     # continuity diagnostics at the seams (|q| = 0.1 1/A)
     i = np.argmin(abs(q - 0.1))
     seam = {f'{x:.3f}': float(np.interp(x, w, elf[i])) for x in (0.29, 0.31, 1.49, 1.51)}

@@ -46,7 +46,7 @@ CCD = {'Si': (MUTED, lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cp
        'SrCd$_2$Sb$_2$': (GREEN, lambda an, med: lim(f'{SCS}/limits.json', f'{an}|{med}|cascade_mc')),
        'GaAs (chain test)': (BLUE, lambda an, med: lim(f'{W}/dmchain/GaAs/newmat/limits.json', f'{an}|{med}|cascade_mc')),
        'SrCd$_2$As$_2$ (TB09 0.99 eV)': ('#c9a227', lambda an, med: lim(f'{W}/dmchain/SrCd2As2/newmat/limits.json', f'{an}|{med}|cascade_mc')),
-       'SrSn$_2$Sb$_2$ (32 meV)': ('#7b3fbf', lambda an, med: lim(f'{W}/dmchain/SrSn2Sb2/newmat/limits.json', f'{an}|{med}|cascade_mc')),
+       'SrSn$_2$Sb$_2$ (direct 94 meV, dense-k)': ('#7b3fbf', lambda an, med: lim(f'{W}/dmchain/SrSn2Sb2/densek_kp/limits.json', f'{an}|{med}|cascade_mc')),
        'SrSn$_2$As$_2$ (47 meV, dense-k)': ('#e8692f', lambda an, med: lim(f'{W}/dmchain/SrSn2As2/densek_wan/limits.json', f'{an}|{med}|cascade_mc'))}
 fig, axes = plt.subplots(2, 2, figsize=(7.2, 6.0), sharex=True)
 for col, med in enumerate(('heavy', 'light')):

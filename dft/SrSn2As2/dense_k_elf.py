@@ -18,7 +18,7 @@ NDIR = 4
 
 
 def run(name, compute_q, w):
-    path = os.path.join(OUT, f'{name}_elf.npz')
+    path = os.path.join(os.environ.get('OUTDIR', OUT), f'{name}_elf.npz')
     done = dict(np.load(path)) if os.path.exists(path) else {}
     elf = done.get('elf', np.full((len(QMAGS), len(w)), np.nan)); IM = done.get('im', elf.copy()); RE = done.get('re', elf.copy())
     for i, qm in enumerate(QMAGS):
@@ -53,8 +53,13 @@ if sys.argv[1] == 'wannier':
     run('wannier', one, w)
 
 elif sys.argv[1] == 'kp':
+    # BHZ_JSON=<file with {"p": params, "kappa": [kx, kz]}> NAME=<table name> OUTDIR=<dir>: another material (e.g. SrSn2Sb2)
     from dmtargets import kp_response as K
-    p = json.load(open(os.path.join(OUT, 'bhz_params.json')))
+    if os.environ.get('BHZ_JSON'):
+        js = json.load(open(os.environ['BHZ_JSON'])); p, KAPPA = js['p'], tuple(js['kappa'])
+        OUT = os.environ.get('OUTDIR', os.path.dirname(os.environ['BHZ_JSON']))
+    else:
+        p = json.load(open(os.path.join(OUT, 'bhz_params.json')))
     model = K.BHZ3D(**p)
     w = np.linspace(0.0005, 0.6, 600)                 # beyond w_c only for the overlap check with the Wannier table
     th = (np.arange(NDIR) + 0.5) / NDIR * np.pi / 2
@@ -62,4 +67,4 @@ elif sys.argv[1] == 'kp':
     def one(qm):
         e = K.elf_table(model, [KAPPA[0]] * 2 + [KAPPA[1]], [qm], w, ndir=NDIR, kcut=0.3, n=130, sigma=0.003)
         return e[0], np.full(len(w), np.nan), np.full(len(w), np.nan)
-    run('kp', one, w)
+    run(os.environ.get('NAME', 'kp'), one, w)
