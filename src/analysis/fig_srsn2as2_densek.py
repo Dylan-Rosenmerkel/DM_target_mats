@@ -19,3 +19,19 @@ for j, med in enumerate(('heavy', 'light')):
 ax[0].set_ylabel('$\\bar\\sigma_e$ 90% CL (cm$^2$)'); ax[1].legend(fontsize=6.3, frameon=False)
 ax[0].set_ylim(1e-41, 1e-27); ax[1].set_ylim(5e-42, 1e-34)
 fig.tight_layout(); fig.savefig(f'{ROOT}/latex/figures/srsn2as2_densek.png', dpi=170)
+# SrSn2Sb2: chain vs k.p splice (indirect 32 meV gap at L, direct 94 meV gap on the 3-fold axis)
+fig, ax = plt.subplots(1, 2, figsize=(7.4, 3.3))
+W2 = os.path.expanduser('~/work/dmchain/SrSn2Sb2')
+for j, med in enumerate(('heavy', 'light')):
+    a = ax[j]
+    for tag, lab, c in (('newmat', '(a) chain, 8$^3$ DFT', '#9a9a9a'), ('densek_kp', '(b) + k$\\cdot$p below 0.3 eV', '#7b3fbf')):
+        d = json.load(open(f'{W2}/{tag}/limits.json'))['limits'][f'pattern_lowdc|{med}|cascade_mc']
+        x, y = np.array(d['mchi_MeV']), np.array(d['sigma_UL_cm2']); ok = y < 1e-21
+        a.loglog(x[ok], y[ok], color=c, lw=2.2, label=lab)
+    a.axvline(2 * 0.094 / (797.7 / 299792.458) ** 2 / 1e6, color='#555555', lw=0.8, ls=':')
+    a.set_xlim(0.01, 30); a.set_xlabel('$m_\\chi$ (MeV)'); a.grid(color='#e4e4e0', lw=0.5)
+    a.set_title(f'SrSn$_2$Sb$_2$, 1 kg yr, pattern analysis, {med} mediator', fontsize=7.5, loc='left')
+ax[0].set_ylabel('$\\bar\\sigma_e$ 90% CL (cm$^2$)'); ax[1].legend(fontsize=6.5, frameon=False)
+ax[1].text(0.03, 0.05, 'dotted: kinematic floor of the\ndirect 94 meV gap (26 keV)', transform=ax[1].transAxes, fontsize=6.5)
+ax[0].set_ylim(1e-40, 1e-27); ax[1].set_ylim(3e-42, 1e-34)
+fig.tight_layout(); fig.savefig(f'{ROOT}/latex/figures/srsn2sb2_densek.png', dpi=170)

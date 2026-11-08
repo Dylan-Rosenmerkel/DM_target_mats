@@ -1,0 +1,15 @@
+# SrSn2Sb2 dense-k variant "kp": workspace prepared by src/analysis/srsn2as2_densek_splice.py (w < 0.3 eV, |q| <= 0.6 1/A: r2SCAN+SOC 3D BHZ k.p ELF (kappa_bg 19.6/11.5)).
+# SrSn2Sb2 (JHU narrow-gap pnictide down-selection: r2SCAN no-SOC gap ~20-30 meV in their screening; no measured structure or gap known
+# to us) run through the full chain as a new material (2026-10-29). Start: SrSn2As2 (COD 1008468, R-3m) with As -> Sb and the cell
+# enlarged by the Sb/As size ratio (data/structures/SrSn2Sb2_start.cif); full-cell relaxation with PBEsol, r2SCAN, r2SCAN-D4.
+# SOC decides the gap of Sn/Sb pnictides, so the soc stage is on.
+name: SrSn2Sb2
+profile: new_material
+structure: {cif: data/structures/SrSn2Sb2_start.cif}
+relax: {auto: {fmax: 0.0065, rattle: {enabled: false}}}     # 2026-10-31: rattle test off (symmetry-off SCF ~11 min/iter); r2SCAN-D4 cell relax OOM-killed at fmax 0.0063 (12 steps in one process); converged for screening
+validate: {functionals: [pbe, r2scan, tb09]}     # 2026-10-31: HSE06 dropped for screening (GPAW HSE06 ~2.5 h/SCF iteration, ~3 days); gap target = TB09+SOC
+response: {gap_target_eV: {from_validation: r2scan}}     # 2026-10-31: r2SCAN+SOC gap (matches JHU r2SCAN screen; TB09 8^3-grid-only, 34% low for SrCd2Sb2)
+soc: {enabled: true, kpts: [12, 12, 12]}
+run: {tag: densek_kp, cores: 4, stage_cores: {response: 2}}     # response on 2 ranks: GS copy per rank 2.5 GB + chi0 ~2 GB (4 ranks OOM, 2026-11-01)
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}}
+limits: {reference: Si, masses_MeV: {logspace: [0.01, 1000.0, 51]}}     # narrow gap: grid from 10 keV (2026-11-02)

@@ -223,6 +223,22 @@ $3.6\times10^{-41}$ (100~keV), $9.3\times10^{-41}$~cm$^2$ (1~MeV).
 0.3~eV (upper bracket). (b), (c) and (c$'$) lie on top of each other.}\label{fig:densek}
 \end{figure}
 
+\paragraph{\SSS: the direct gap sets the floor.} The same check for \SSS{} required first locating its low-energy states. \rscan+SOC
+lines (\texttt{dft/narrow\_gap\_lines.py}) show that its 32~meV gap is \emph{indirect}: the conduction minimum lies at L, where the
+direct gap is 1.41~eV. The smallest direct gap, 94~meV, sits on the 3-fold axis at $k_z\approx0.10$~\AA$^{-1}$ (149~meV at $\Gamma$), an
+inverted, strongly anisotropic structure fitted by a 3D BHZ model to 0.6--0.8~meV rms ($v_\parallel/v_z\approx6$). Dark matter lighter
+than $\sim$100~keV cannot supply the $\sim$0.85~\AA$^{-1}$ needed to reach L, so only the direct gap is available, which puts the
+kinematic floor at 26~keV, not 13~keV. With the $k\cdot p$ splice the \SSS{} light-mediator limit (pattern, 1~kg\,yr) becomes
+$6.7\times10^{-38}$ (30~keV), $4.2\times10^{-40}$ (50~keV) and $3.4\times10^{-41}$~cm$^2$ (100~keV); the chain's limits below 26~keV
+came from coarse-grid weight at small $q$ that does not exist (Fig.~\ref{fig:sb2densek}). For light dark matter, \SSA{} (direct gap
+$\sim$45~meV at $\Gamma$) is therefore the better of the two.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\textwidth]{srsn2sb2_densek.png}
+\caption{\SSS{} Skipper-CCD limits (1~kg\,yr, pattern analysis): full chain vs.\ the $k\cdot p$ splice below 0.3~eV. Dotted: kinematic
+floor of the 94~meV direct gap.}\label{fig:sb2densek}
+\end{figure}
+
 %======================================================================
 \section{Dark-matter reach of \SSA}
 The response combines the $k\cdot p$ loss function below $\omega_c=0.3$~eV with the DFT loss function above. With an ideal
@@ -274,7 +290,7 @@ Si & 1.11~eV & reference; lightest mass with a limit 0.31~MeV\\
 \SCS & 0.63~eV (expt) & pair energy 2.69~eV, Fano 0.12; 7--18$\times$ better than Si at 1~MeV, 2.4--5$\times$ at 2~MeV; Ge-class\\
 \SCA & 0.99~eV (TB09) & pair energy 3.45~eV, Fano 0.09; 2--5$\times$ weaker than Si at 1~MeV: no advantage\\
 GaAs & 1.40~eV & end-to-end chain test, passed\\
-\SSS & 32~meV (\rscan) & pair energy 0.16~eV, Fano 0.41; limits from 12.6~keV; light mediator $7\times10^{-41}$ (50~keV), $10^{-41}$~cm$^2$ (100~keV)\\
+\SSS & 32~meV (\rscan) & pair energy 0.16~eV, Fano 0.41; direct gap 94~meV (indirect 32~meV via L): dense-$k$ limits from $\sim$26~keV, $4.2\times10^{-40}$ (50~keV), $3.4\times10^{-41}$~cm$^2$ (100~keV)\\
 \SSA & 47~meV (\rscan) & pair energy 0.19~eV, Fano 0.39; limits from 15.8~keV; dense-$k$ light mediator $2.4\times10^{-40}$ (50~keV), $3.6\times10^{-41}$~cm$^2$ (100~keV)\\
 \bottomrule
 \end{tabularx}
@@ -295,7 +311,7 @@ suggests. Only the tens-of-meV Sr--Sn pnictides open the keV window.
 \begin{enumerate}
 \item \textbf{$k$-point sampling.} $8^3$ grids cannot resolve 30--50~meV gaps. For \SSA{} the dense-$k$ check (Sec.~5) shows the
 effect is concentrated below 0.3~eV, where the $k\cdot p$ splice moves the limits by up to 30$\times$; 0.3--1.5~eV matters $\le$25\%.
-\SSS{} still uses the bare chain response (no $k\cdot p$ splice yet).
+For \SSS{} the splice moves the floor from 13 to 26~keV (indirect vs.\ direct gap).
 \item \textbf{Broadening.} Lorentzian tails inflate near-threshold rates 2.8--7$\times$ unless extrapolated to $\eta\to0$.
 \item \textbf{Dielectric constant.} $\kappa_{\rm bg}$ of \SSA{} is not $k$-converged ($+40\%$ from $4^3$ to $8^3$). The reach
 scales as $\kappa^{1.2-2}$.
@@ -308,7 +324,7 @@ ones, which needs a measurement.
 %======================================================================
 \section{Next steps}
 \begin{enumerate}
-\item Apply the $k\cdot p$ splice to \SSS{} (fit its bands near the gap).
+\item Converge $\kappa_{\rm bg}$ of \SSA{} (10$^3$, 12$^3$ running).
 \item An \rscan-quality dense-$k$ model (Wannier from an \rscan{} or HSE06 basis) for 0.3--0.7~eV; converge $\kappa_{\rm bg}$.
 \item Settle the \SSA{} band ordering with HSE06 or GW at $\Gamma$ and a $Z_2$ parity calculation.
 \item Tetrahedron integration near threshold (removes limitation 2).

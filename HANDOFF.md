@@ -13,6 +13,17 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-08 (07:30 UTC): QUEUE 16 (user: "run the next steps and keep them running")
+- SrSn2Sb2 k.p splice DONE. r2SCAN+SOC lines (dft/narrow_gap_lines.py; KZ_FULL=0.338 for the 3-fold axis): indirect gap 32 meV is G->L,
+  direct gap at L 1.41 eV; smallest direct gap 94 meV on the 3-fold axis at kz ~0.10 1/A (149 meV at G). 3D BHZ fit (x |k|<=0.06, z
+  |k|<=0.15; rms 0.8/0.6 meV) -> ~/work/densek_sb2/bhz_sb2.json, kappa_bg 12.7 from the chain optical eps (isotropic). kp table
+  (dense_k_elf.py kp with BHZ_JSON/NAME/OUTDIR) and splice (MATERIAL=SrSn2Sb2 srsn2as2_densek_splice.py kp) -> densek_kp limits.
+  Light pattern: 30 keV 6.7e-40 -> 6.7e-38, 50 keV 7.0e-41 -> 4.2e-40, 100 keV 1.0e-41 -> 3.4e-41; floor 13 -> ~26 keV (direct gap:
+  light DM cannot reach L). The chain's sub-26 keV reach was a coarse-grid artefact. sensitivity_all uses densek_kp for SrSn2Sb2.
+  k.p is 1.7x above the 8^3 DFT at the 0.3 eV seam (edge of the fit range).
+- Lane B (SrSn2As2 kappa_bg at 10^3, then 12^3; gpaw_eps.py in ~/work/SrSn2As2/gpaw) still running; queue16 is in resume_all.sh.
+- Deferred: r2SCAN-quality dense-k for 0.3-0.7 eV (bracket shows <= 25% effect on the SrSn2As2 limits).
+
 ### 2026-11-06 (16:30 UTC): SrSn2As2 DENSE-k CHECK DONE (user: "do this")
 - New: src/dmtargets/wannier_response.py (RPA from the PBE+SOC Wannier TB, two-level k grid 40^3 + 0.01 1/A ball, scissor to 47 meV,
   Re eps background calibrated to kappa_bg), dft/SrSn2As2/dense_k_elf.py (wannier/kp tables -> ~/work/wannier_elf/*.npz, checkpointed per

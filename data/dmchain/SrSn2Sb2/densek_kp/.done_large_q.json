@@ -1,0 +1,13 @@
+{
+ "stage": "large_q",
+ "hash": "3e9d304c555b",
+ "outputs": {
+  "mrp_lq": "SrSn2Sb2_newmat_lq.mrp.h5",
+  "report": "large_q.json",
+  "uncalibrated_semicore": [
+   "Sb 5s",
+   "Sn 5s",
+   "Sr 4s"
+  ]
+ }
+}
