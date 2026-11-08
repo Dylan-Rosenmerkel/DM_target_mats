@@ -10,6 +10,9 @@ laneA(){
   if [ ! -s lines_r2scan_soc.json ]; then log "A: SrSn2Sb2 lines start"
     mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/narrow_gap_lines.py ~/work/dmchain/SrSn2Sb2/newmat ~/work/densek_sb2/lines_r2scan_soc.json >> laneA.log 2>&1 \
       && log "A: SrSn2Sb2 lines done" || log "A: SrSn2Sb2 lines FAILED"; fi
+  if [ ! -s lines_kz_full.json ]; then log "A2: SrSn2Sb2 3-fold axis to the zone boundary start"
+    KZ_FULL=0.338 mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/narrow_gap_lines.py ~/work/dmchain/SrSn2Sb2/newmat ~/work/densek_sb2/lines_kz_full.json >> laneA.log 2>&1 \
+      && log "A2: done" || log "A2: FAILED"; fi
 }
 laneB(){
   cd ~/work/SrSn2As2/gpaw

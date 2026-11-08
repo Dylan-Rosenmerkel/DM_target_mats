@@ -30,7 +30,14 @@ xhat = np.cross(zhat, [0, 0, 1.0]) if abs(zhat[2]) < 0.9 else np.cross(zhat, [1.
 to_frac = lambda kc: np.linalg.solve(B.T, kc)
 L = 0.5 * B[0]
 lab, pts = [], []
-for name, origin in (('k', np.zeros(3)), ('L', L)):
+if os.environ.get('KZ_FULL'):                     # extra: the 3-fold axis out to the zone boundary, plus in-plane offsets along it
+    kzmax = float(os.environ['KZ_FULL'])
+    for t in np.arange(0.11, kzmax + 1e-9, 0.01):
+        lab.append(f'kz={t:.3f}'); pts.append(to_frac(t * zhat))
+    for t in np.arange(0.10, kzmax + 1e-9, 0.04):
+        for x in (0.01, 0.02, 0.04):
+            lab.append(f'kz={t:.3f},kx={x:.3f}'); pts.append(to_frac(t * zhat + x * xhat))
+for name, origin in (() if os.environ.get('KZ_FULL') else (('k', np.zeros(3)), ('L', L))):
     for d, hat in (('x', xhat), ('z', zhat)):
         for t in np.arange(0 if d == 'x' else 0.01, 0.1001, 0.01 if d == 'z' else 0.005):
             lab.append(f'{name}{d}={t:.3f}' if name == 'k' else f'L{d}={t:.3f}'); pts.append(to_frac(origin + t * hat))
@@ -44,8 +51,7 @@ nv = nval or int(round(calc.get_number_of_electrons()))
 e = soc_eigenstates(calc).eigenvalues()
 vb, cb = e[:, nv - 1], e[:, nv]
 res = dict(labels=lab, k_crystal=np.array(pts).tolist(), vb=vb.tolist(), cb=cb.tolist(), vb2=e[:, nv - 2].tolist(), cb2=e[:, nv + 1].tolist(),
-           zhat=zhat.tolist(), xhat=xhat.tolist(), nval=nv, gap_G=float(cb[0] - vb[0]),
-           gap_L=float(cb[lab.index('Lx=0.000')] - vb[lab.index('Lx=0.000')]), gap_direct_min=float(np.min(cb - vb)),
+           zhat=zhat.tolist(), xhat=xhat.tolist(), nval=nv, gap_direct_min=float(np.min(cb - vb)),
            direct_min_at=lab[int(np.argmin(cb - vb))])
 json.dump(res, open(out, 'w'), indent=1)
 print({k: v for k, v in res.items() if not isinstance(v, list)}, flush=True)
