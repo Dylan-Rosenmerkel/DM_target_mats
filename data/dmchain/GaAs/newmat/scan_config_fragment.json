@@ -15,7 +15,7 @@
   "charge_ionization": {
    "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC.csv",
    "band_gap_eV": 1.3978978630329801,
-   "eh_pair_eV": 4.3524,
+   "eh_pair_eV": 4.0304,
    "scenario": "cascade_mc"
   }
  },

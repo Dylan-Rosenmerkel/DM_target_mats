@@ -1,28 +1,28 @@
 {
- "method": "cascade MC on DFT DOS (model rk)",
- "r": 46416.0,
- "E_th_eV": 2.5162161534593643,
- "dos_complete_eV": 42.358564016425866,
+ "method": "cascade MC on DFT DOS (model elf)",
+ "r": 765000000.0,
+ "E_th_eV": 1.3978978630329801,
+ "dos_complete_eV": 42.35856401642595,
  "E_gap_eV": 1.3978978630329801,
  "hw_ph_eV": 0.035,
- "eps_eV": 4.352367688022285,
- "fano": 0.08642548746518106,
+ "eps_eV": 4.030389134070894,
+ "fano": 0.097262715877718,
  "xc_dos": "pbe",
- "calibration": "golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)",
+ "calibration": "first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)",
  "variants": {
-  "low": {
-   "table": "ionization_table_low.csv",
-   "r": 100000.0,
-   "Eth_over_Eg": 1.8,
-   "eps_eV": 4.190324540635673,
-   "fano": 0.08446093505027487
+  "alt_rk": {
+   "table": "ionization_table_alt_rk.csv",
+   "r": 11450.5,
+   "Eth_over_Eg": 1.4,
+   "eps_eV": 4.725897920604915,
+   "fano": 0.08611531190926276
   },
   "alt_const": {
    "table": "ionization_table_alt_const.csv",
-   "r": 19.588,
-   "Eth_over_Eg": 1.6,
-   "eps_eV": 4.16441094407196,
-   "fano": 0.12068111023195766
+   "r": 23.575,
+   "Eth_over_Eg": 1.8,
+   "eps_eV": 4.59675009768094,
+   "fano": 0.11778550989450459
   }
  }
 }
