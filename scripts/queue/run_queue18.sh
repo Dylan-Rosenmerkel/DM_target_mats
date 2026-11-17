@@ -22,7 +22,7 @@ variant(){  # label spec workspace base_workspace
 ( base SrCd2Sb2 SrCd2Sb2_ecut100_k886_soc SrCd2Sb2/tb09_k886_r2z_ecut100_soc ) &
 ( base GaAs GaAs_newmaterial GaAs/newmat; base SrCd2As2 SrCd2As2_newmaterial SrCd2As2/newmat ) &
 wait
-if [ ! -f $Q/hse06.done ]; then log "HSE06 parity (SrSn2As2, 4^3, 400 eV) start"; mkdir -p ~/work/z2; cd ~/work/z2
+if [ ! -f $Q/hse06.done ] && [ ! -f $Q/hse06.skip ]; then log "HSE06 parity (SrSn2As2, 4^3, 400 eV) start"; mkdir -p ~/work/z2; cd ~/work/z2
   ECUT=400 mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/z2_parity.py hse06 srsn2as2 4 >> hse06.log 2>&1 \
     && { touch $Q/hse06.done; log "HSE06 done: $(grep -o '"nu0": [01]' z2_srsn2as2_hse06_k4.json)"; } || log "HSE06 FAILED"; fi
 log "queue 18 finished"
