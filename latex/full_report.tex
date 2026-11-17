@@ -12,6 +12,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage{enumitem}
+\usepackage[section]{placeins}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \graphicspath{{figures/}}
 \setlist{itemsep=1pt,topsep=3pt}
@@ -131,6 +132,12 @@ matter as much as lattices: in \SSA{} a PBE-relaxed As height 0.03~\AA{} off mov
 primitive cell before the response (a 15-atom hexagonal \SSA{} cell made the response 27$\times$ more expensive and, with 70 bands, had
 no conduction bands at all; fixed in \code{dmchain.stages.to\_primitive}).
 
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.75\textwidth]{lattice_accuracy.png}
+\caption{Lattice error of the automated relaxation against room-temperature measurements (open: static DFT; filled: with zero-point
+and thermal expansion to 300~K from a quasi-harmonic MACE calculation). Grey band: $\pm0.3\%$.}\label{fig:lattice}
+\end{figure}
+
 \subsection{Band gaps, spin-orbit coupling and functional calibration}\label{sec:gaps}
 Narrow-gap targets depend on the gap size and on band ordering, both of which semilocal DFT gets wrong. The \emph{signed} gap
 (\code{dftkit.gpaw\_gap}) uses orbital character to separate normal from inverted ordering. Calibration on six compounds with measured
@@ -159,6 +166,11 @@ Bi$_2$Se$_3$ (inverted) & $\sim$300 & 431 & 183 & 39\\
 \item GPAW's non-self-consistent SOC is accurate for In, Ga, As, Sb, Sn but fails for Pb and Bi (PbTe 376 vs 94~meV in QE): hence the
 per-material QE correction.
 \end{itemize}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{T3_calibration.png}
+\caption{(a) Signed gaps (open: GPAW non-self-consistent SOC; filled: corrected) against measurement. (b) The SOC correction, QE
+self-consistent minus GPAW non-self-consistent SOC (PBE), per material.}\label{fig:calib}
+\end{figure}
 HSE06 was used where affordable but dropped from the screening runs ($\sim$2.5~h per SCF iteration in GPAW). In practice the chain
 carries several functionals (\code{validate} stage) and scissors the response to a chosen target gap: \rscan{} for the Sr--Sn
 pnictides, TB09 for the Cd compounds (in \SCS{}, measured 0.63~eV, \rscan{} is 73\% low and TB09 34\% low), the experimental gap when
@@ -198,13 +210,19 @@ relevant point (\code{qe\_tools.fit\_bhz}, sub-meV rms). Its ELF is computed exa
 Dirac result to $<1\%$), screened by the background dielectric constant $\kappa_{\rm bg}$, and used below $\omega_c=0.3$~eV.
 \item \textbf{Background screening} $\kappa_{\rm bg}(\omega_c)=1+\frac{2}{\pi}\int_{\omega_c}^\infty\epsilon_2(\omega)/\omega\,d\omega$ from the
 DFT optical spectrum, so the $k\cdot p$ part and the DFT part do not double count. For \SSA{} (\rscan{} RPA+LF, experimental structure):
-19.59/19.01/19.20 in-plane and 11.48/11.47/11.23 along $c$ on $8^3$/$10^3$/$12^3$ grids, converged to $\sim$2\%.
+19.59/19.01/19.20 in-plane and 11.48/11.47/11.23 along $c$ on $8^3$/$10^3$/$12^3$ grids, converged to $\sim$2\%. (Fig.~\ref{fig:kappa}).
 \item \textbf{Wannier dense-$k$ RPA} (\code{dmtargets.wannier\_response}): the RPA loss function from the PBE+SOC Wannier model on a
 two-level grid ($40^3$ plus a 0.01~\AA$^{-1}$ sub-grid within 0.25~\AA$^{-1}$ of $\Gamma$), scissored to the target gap, with its
 background screening calibrated to $\kappa_{\rm bg}$, used for 0.7--1.5~eV (below, PBE over-inversion makes it 2--100$\times$ too high).
 \end{itemize}
 The pieces are joined on the chain's grid by \code{src/analysis/srsn2as2\_densek\_splice.py}, which writes a new package and a workspace
 so that CCDarkSens reruns with only the loss function changed.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.55\textwidth]{kappa_conv.png}
+\caption{\SSA{} background dielectric constant $\kappa_{\rm bg}(\omega_c)$ vs $k$ grid (\rscan{} RPA with local fields, experimental
+structure). The values change by $\le$2\% from $8^3$ to $12^3$ (\code{src/analysis/fig\_kappa\_conv.py}).}\label{fig:kappa}
+\end{figure}
 
 \subsection{Defects and carrier density}
 Grown ASn$_2$Pn$_2$ crystals are p-type metals ($\sim10^{21}$~cm$^{-3}$). A 40-atom Sn-vacancy supercell (PBE, neutral, band-filling
@@ -234,6 +252,10 @@ Charge yield & Cascade fits measured pair energies to 3.8\% rms (4.3\% leave-one
 \bottomrule
 \end{tabularx}
 \end{table}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.95\textwidth]{V_elf_repro_Si.png}
+\caption{Si loss function at three momenta: our GPAW RPA (two shell-averaging orders) against DarkELF's published table.}\label{fig:siel}
+\end{figure}
 
 %======================================================================
 \section{Charge yield}\label{sec:yield}
@@ -251,6 +273,12 @@ leave-one-out 4.3\%). Polar (Fröhlich) phonons are available but optional.
 Results: the fit reproduces the measured pair energies (Si, Ge, GaAs, diamond, CdTe) within its 3.8\% rms; \SCS{} 2.69~eV (Fano 0.12); \SCA{} 3.45~eV (0.09);
 \SSS{} 0.16~eV (0.41); \SSA{} 0.19~eV (0.39). The yield uncertainty on the limits is now $\lesssim$40\% (it was $\sim$100$\times$ with
 the empirical models). The near-threshold yield of narrow-gap materials is untested and needs a measurement.
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.9\textwidth]{yield_band.png}
+\caption{(a) Probability of a second electron near threshold for \SCS{} and Si with the first-principles cascade and two empirical
+models, and the measured Si yield (p100K). (b) The resulting \SCS{} limits ($n_e=1$--20, heavy mediator) for the three yield models, with Si
+for reference.}\label{fig:yield}
+\end{figure}
 
 %======================================================================
 \section{Software: the one-command chain}\label{sec:chain}
@@ -322,6 +350,11 @@ $10^{-3}$~e$^-$/pix/day. Rate files use 0.01~eV bins (0.25~eV bins zeroed narrow
 The physics check inside the CCDarkSens tree gives screened/unscreened (\code{elf}/QEdark) Si ratios of 0.38 (heavy) and 0.24--0.26
 (light) at 10--100~MeV, the expected screening. A second patch (\code{millicharge/ccdarksens\_plugin/0002-millicharge-model.patch})
 adds a millicharge model type with a charge grid axis (Sec.~\ref{sec:side}).
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.75\textwidth]{cpp_limits.png}
+\caption{First CCDarkSens C++ scans with our packages: Si and \SCS{} for both mediators and both analyses, with and without the large-$q$
+atomic tail (dashed). The tail matters for heavy mediators above $\sim$30~MeV.}\label{fig:cpp}
+\end{figure}
 
 \paragraph{Install.} Copy \code{ccdarkphys/elf} into CCDarkSens, \code{git apply} the patch, run
 \code{utils/qedark\_generate\_grid.py} with \code{"backend": "elf"} and \code{"elf\_h5": "<material>.mrp.h5"}, and point the scan
