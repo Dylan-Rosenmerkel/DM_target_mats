@@ -13,6 +13,16 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-17: FRESH CONTAINER; Z2 parity done; full report written
+- Container was rebuilt: ~/work and ~/opt were empty (all scratch data lost; repo intact). Environment setup script fixed to
+  `if [ -d DM_target_mats ]; then (cd DM_target_mats && bash scripts/setup_env.sh $HOME/opt); fi` (it ran from the checkout parent);
+  ran it by hand (exit 0). CCDarkSens C++ build (ROOT/micromamba) and the chain workspaces are NOT rebuilt.
+- Z2 (Fu-Kane parity; dft/SrSn2As2/z2_parity.py, queue 17; outputs dft/SrSn2As2/runs/z2/): validated Si nu0=0, alpha-Sn nu0=1. SrSn2As2
+  (expt structure, SOC, 8^3): PBE nu0=1 (Gamma gap 155 meV), r2SCAN nu0=1 (47 meV), TB09 nu0=0 (24 meV). Only Gamma differs (even/odd
+  pair exchange); L, F, T identical. ~70 meV margin < calibration biases -> still undecided; needs HSE06/GW or ARPES (surface Dirac state).
+  Uses official gpaw_data setups (LDA setups for TB09); GPAW_SETUP_PATH unset.
+- latex/full_report.tex/.pdf (16 pp): everything from DFT methods to the CCDarkSens implementation; Z2 section in full_report_z2.tex.
+
 ### 2026-11-08 (15:10 UTC): QUEUE 16 FINISHED; nothing running
 - SrSn2As2 kappa_bg (r2SCAN RPA+LF, expt structure, w_c 0.3): x 19.59 / 19.01 / 19.20, z 11.48 / 11.47 / 11.23 at 8^3 / 10^3 / 12^3 ->
   converged to ~2% (the old +40% was 4^3 -> 8^3 with the PBE-relaxed structure). Files in dft/SrSn2As2/runs/kappa. dft_summary updated.
