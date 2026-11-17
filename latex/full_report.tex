@@ -1,0 +1,432 @@
+% Full report on the DM_target_mats repository: DFT methods -> loss functions -> charge yield -> CCDarkSens limits.
+% Build (from latex/): pdflatex full_report.tex (twice).
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\graphicspath{{figures/}}
+\setlist{itemsep=1pt,topsep=3pt}
+\sloppy\emergencystretch=3em
+
+\newcommand{\SSA}{SrSn$_2$As$_2$}
+\newcommand{\SSS}{SrSn$_2$Sb$_2$}
+\newcommand{\SCS}{SrCd$_2$Sb$_2$}
+\newcommand{\SCA}{SrCd$_2$As$_2$}
+\newcommand{\sbar}{\bar\sigma_e}
+\newcommand{\rscan}{r$^2$SCAN}
+\newcommand{\W}{\mathcal W}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{From first principles to Skipper-CCD limits:\\ the DM\_target\_mats repository}
+\author{Dylan Rosenmerkel\\\small Johns Hopkins University, Skipper-CCD program}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report documents everything in the DM\_target\_mats repository, from the density-functional methods to the implementation of the
+results in CCDarkSens. The repository turns a crystal structure into projected Skipper-CCD limits on sub-GeV dark matter (DM) scattering
+on electrons. A one-command chain (\code{dmchain}) relaxes the structure, computes band gaps with several functionals and spin-orbit
+coupling, computes the random-phase-approximation (RPA) loss function $\W(q,\omega)=\mathrm{Im}[-1/\epsilon(q,\omega)]$ with local
+fields, adds a large-momentum atomic tail, computes the material's own charge yield $P(n_e|E)$ with a first-principles cascade, and
+hands a self-describing HDF5 package to CCDarkSens through a new \code{elf} backend. CCDarkSens's C++ profile likelihood then gives 90\%
+confidence-level (CL) limits. Every step was validated against published results for Si, Ge and GaAs. Narrow-gap targets need two extra
+ingredients that the chain alone cannot provide: a dense-$k$ low-energy response (a $k\cdot p$ model fitted to the DFT bands, and a
+Wannier-interpolated RPA) and a careful choice of band gap and band ordering. We describe each method, the validation, the software and
+its interfaces, the results for six materials and two side modules (halo millicharged particles and doped silicon), the remaining
+uncertainties, and how to reproduce everything.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+%======================================================================
+\section{Scope and map of the repository}
+\paragraph{Goal.} Skipper-CCDs count single electrons. The lightest DM they can see through electron scattering is set by the band gap
+$E_g$ of the target, through the kinematic floor $m_{\min}=2E_g/v_{\max}^2$ ($v_{\max}\approx800$~km/s): 314~keV for Si, $\sim$13~keV for a
+45~meV gap. The project searches for and characterizes narrow-gap materials for the JHU Skipper-CCD program, with calculations accurate
+enough to rank candidates before a crystal is grown. Accuracy per CPU-hour is the figure of merit, because most work runs on a 4-core,
+15~GB container.
+
+\paragraph{Map.} Table~\ref{tab:map} lists the top-level directories.
+\begin{table}[h]\centering\small
+\caption{Repository layout.}\label{tab:map}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Path & Contents\\
+\midrule
+\code{src/dftkit/} & DFT drivers and helpers: GPAW gaps with SOC (\code{gpaw\_gap}), RPA loss functions (\code{gpaw\_elf}), SOC joint-DOS correction,
+Wannier tight binding, defects, autorelax, thermal lattice (QHA), ML potentials.\\
+\code{src/dmtargets/} & Physics library: DM rates, halo, kinematics, dielectric models, $k\cdot p$ response, Wannier response, composite loss
+functions, large-$q$ tail, ionization cascade, the material response package (MRP), reference tables (DarkELF).\\
+\code{src/dmchain/} & The one-command chain: YAML spec $\to$ stages (structure, relax, validate, response, package, soc, large\_q, ionization,
+ccdarksens, limits), hash-cached.\\
+\code{src/analysis/} & Scripts that make every figure and benchmark in the write-ups.\\
+\code{integrations/ccdarksens/} & CCDarkSens \code{elf} backend, grid-generator patch, C++ scan driver, regression test.\\
+\code{dft/} & Material-specific DFT inputs and scripts (\SSA, \SCS, benchmarks); \code{dft/SrSn2As2/runs/} holds small outputs.\\
+\code{specs/} & One YAML spec per material and variant.\\
+\code{data/} & Benchmarks, calculations and the small outputs of each chain run (\code{data/dmchain/<material>/<tag>/}).\\
+\code{latex/} & Logbook and technical reports T1--T10 (\code{main.pdf}), DFT guide, summaries, this report; \code{latex/figures/}.\\
+\code{docs/theory/} & Markdown notes: literature, DM models, criteria, CCDarkSens integration, rate validation, millicharge.\\
+\code{millicharge/}, \code{doped\_si/} & Side modules (Sec.~\ref{sec:side}).\\
+\code{scripts/} & Environment setup (\code{setup\_env.sh}), job queues and the restart script (\code{scripts/queue/}).\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\section{Physics of DM--electron scattering in a crystal}\label{sec:physics}
+\paragraph{Rate.} For spin-independent scattering through a mediator with form factor $F_{\rm DM}(q)$, the dielectric formalism
+(Hochberg et al.\ 2021; Knapen, Kozaczuk \& Lin 2021) gives the rate per unit target mass as
+\begin{equation}
+R=\frac{\rho_\chi}{m_\chi}\frac{1}{\rho_T}\frac{\sbar}{\mu_{\chi e}^2}\frac{1}{8\pi^2\alpha}
+\int\!dq\,q^3 F_{\rm DM}^2(q)\int\!d\omega\,\W(q,\omega)\,\eta\!\left(v_{\min}(q,\omega)\right),\qquad
+v_{\min}=\frac{\omega}{q}+\frac{q}{2m_\chi},
+\label{eq:rate}
+\end{equation}
+with $F_{\rm DM}=1$ (heavy mediator) or $(\alpha m_e/q)^2$ (light mediator), $\eta$ the mean inverse speed of the truncated, boosted
+Maxwellian halo ($\rho_\chi=0.3$~GeV\,cm$^{-3}$, $v_0=238$, $v_E=253.7$, $v_{\rm esc}=544$~km/s in CCDarkSens), and
+$\W=\mathrm{Im}[-1/\epsilon]$ the energy-loss function (ELF). The ELF contains in-medium screening, which the older crystal-form-factor
+codes (QEdark) omit. In Si, screening lowers rates to 0.18--0.36 of the unscreened value. Dark-photon absorption uses
+$\W(q\to0,\omega=m)$.
+
+\paragraph{What the material supplies.} Everything material-specific enters through $\W(q,\omega)$ on $|q|$ from $\sim$0.01 to tens of
+\AA$^{-1}$ and $\omega$ from the gap to tens of eV, through the density, and through the charge yield $P(n_e|E)$ that converts deposited
+energy into electrons (Sec.~\ref{sec:yield}). Low masses probe small $q$ and $\omega$ near the gap; heavy masses probe large $q$.
+
+\paragraph{Kinematics.} A particle of mass $m_\chi$ carries at most $q_{\max}=2m_\chi v_{\max}$ and deposits at most $\omega_{\max}=\tfrac12
+m_\chi v_{\max}^2$. At 20~keV, $q_{\max}\approx0.05$~\AA$^{-1}$: such light DM can only make \emph{direct} (small-$q$) transitions, so for
+an indirect-gap material the relevant gap is the smallest direct gap. This matters for \SSS{} (Sec.~\ref{sec:densek}).
+
+%======================================================================
+\section{Electronic-structure methods}\label{sec:dft}
+\subsection{Codes and setups}
+\begin{itemize}
+\item \textbf{Quantum ESPRESSO 7.3.1}, built from source (\code{scripts/setup\_env.sh}): plane waves, PseudoDojo fully relativistic norm-
+conserving pseudopotentials (80~Ry), self-consistent SOC. A second build links libxc for meta-GGAs. QE cannot do non-collinear meta-GGA,
+so it is used for PBE+SOC, Wannierization and the SOC reference. The Ubuntu QE 6.7 package crashes on UPF v2 files and must not be used.
+\item \textbf{GPAW} (projector-augmented waves, plane-wave mode, 500--600~eV): \rscan{} and TB09 (mBJ) meta-GGAs, HSE06, RPA response
+with local fields, second-variational SOC (\code{gpaw.spinorbit}). Setups are generated locally (\code{gpaw-setup}), including semicore
+variants (Ga/Ge 3d, Sr 4s4p). For meta-GGAs GPAW cannot form the xc part of the SOC potential $dV/dr$; the PBE xc part is used instead
+(validated against QE to 5--7~meV for Sn and As).
+\item \textbf{Wannier90 3.1.0} for tight-binding models (\SSA: 32 spinor Wannier functions from Sn and As $s,p$).
+\end{itemize}
+
+\subsection{Structures}
+Experimental lattices and internal coordinates (COD) are used when they exist. Otherwise the chain's \code{autorelax} relaxes
+cell and positions consistently with \rscan{} or \rscan-D4 (dispersion), with a symmetry check. Validation on materials with known
+structures (data/benchmarks/autorelax\_validation.md, report T9): \rscan-D4 is within $+0.2$ to $+0.5$\% of the measured lattices;
+adding zero-point and 300~K expansion (QHA with a MACE potential) brings $a$ to $+0.9$--1.0\% at room temperature. Internal coordinates
+matter as much as lattices: in \SSA{} a PBE-relaxed As height 0.03~\AA{} off moves the gaps by tens of meV. Structures are reduced to the
+primitive cell before the response (a 15-atom hexagonal \SSA{} cell made the response 27$\times$ more expensive and, with 70 bands, had
+no conduction bands at all; fixed in \code{dmchain.stages.to\_primitive}).
+
+\subsection{Band gaps, spin-orbit coupling and functional calibration}\label{sec:gaps}
+Narrow-gap targets depend on the gap size and on band ordering, both of which semilocal DFT gets wrong. The \emph{signed} gap
+(\code{dftkit.gpaw\_gap}) uses orbital character to separate normal from inverted ordering. Calibration on six compounds with measured
+gaps, including two topological insulators:
+\begin{table}[h]\centering\small
+\caption{Signed gaps with SOC (meV; negative = inverted). \rscan{} and TB09 include an additive SOC correction from QE fully
+relativistic calculations; PBE is uncorrected.}\label{tab:gaps}
+\begin{tabular}{lrrrr}
+\toprule
+ & Expt & PBE & \rscan & TB09\\
+\midrule
+InSb & 235 & $-452$ & 10 & 292\\
+InAs & 417 & $-337$ & 97 & 588\\
+GaSb & 812 & $-89$ & 368 & 787\\
+PbTe & 190 & $-375$ & 90 & 292\\
+SnTe (inverted) & 180 & 214 & 156 & 68\\
+Bi$_2$Se$_3$ (inverted) & $\sim$300 & 431 & 183 & 39\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+\item PBE wrongly inverts all four normal semiconductors.
+\item \rscan{} orders all six correctly after the SOC correction but underestimates every gap.
+\item TB09 overestimates normal gaps (InSb, InAs, PbTe by 24--54\%) and strongly underestimates inverted ones: it is biased
+\emph{against} inversion.
+\item GPAW's non-self-consistent SOC is accurate for In, Ga, As, Sb, Sn but fails for Pb and Bi (PbTe 376 vs 94~meV in QE): hence the
+per-material QE correction.
+\end{itemize}
+HSE06 was used where affordable but dropped from the screening runs ($\sim$2.5~h per SCF iteration in GPAW). In practice the chain
+carries several functionals (\code{validate} stage) and scissors the response to a chosen target gap: \rscan{} for the Sr--Sn
+pnictides, TB09 for the Cd compounds (in \SCS{}, measured 0.63~eV, \rscan{} is 73\% low and TB09 34\% low), the experimental gap when
+known.
+
+\subsection{Locating band edges}
+Band edges anywhere in the Brillouin zone are found with a PBE+SOC Wannier model (QE + Wannier90) to propose candidates, followed by
+direct DFT spot checks and a pattern search (\code{dft/SrSn2As2/edge\_descent.py}). The Wannier model is used to locate edges and,
+above 0.7~eV, for the dense-$k$ response (Sec.~\ref{sec:densek}); its band errors (14--23~meV rms) are too large for the gap itself.
+For the chain materials, \code{dft/narrow\_gap\_lines.py} computes \rscan+SOC lines through $\Gamma$, along the 3-fold axis and through L.
+
+\subsection{Dielectric response}\label{sec:response}
+\begin{itemize}
+\item \textbf{RPA with local fields} (GPAW \code{DielectricFunction}): $\epsilon^{-1}_{GG}(q,\omega)$ at all irreducible $q$ of the
+ground-state grid (typically $8^3$), response cutoff 50--100~eV (sets $|q+G|_{\max}\approx5$~\AA$^{-1}$), 70+ bands, $\omega$ to 40--60~eV.
+The diagonal $-\mathrm{Im}\,\epsilon^{-1}_{GG}(q)$ at $|q+G|$ is binned into shells and direction-averaged (the correct input for an isotropic
+halo), giving $\W(|q|,\omega)$.
+\item \textbf{Gap}: a rigid scissor on the conduction bands to the target gap. When the scalar bands have no gap or fractional
+occupations (SOC-only gaps of the Sn/Sb pnictides), the chain forces integer band-index occupations and applies the scissor itself
+(validated on $\alpha$-Sn).
+\item \textbf{Broadening}: a Lorentzian $\eta$ leaks the tails of strong transitions below the gap. For Si at 1~MeV (heavy mediator) the rate
+ratio to DarkELF is 2.8, 4.3 and 7.1 for $\eta=0.05$, 0.1 and 0.2~eV. The chain default is a Richardson extrapolation $\eta\to0$ from
+$\eta$ and $2\eta$, which brings the 1~MeV ratios to 1.27 (heavy) and 1.24 (light). Tetrahedron integration is available without a scissor.
+\item \textbf{SOC in the response}: a joint-DOS ratio (SOC vs scalar, constant matrix elements) multiplies the scalar loss function
+(\code{soc} stage); for \SCS{} it weakens 1~MeV limits by 1.3--1.9$\times$.
+\item \textbf{Large-$q$ tail} (\code{dmtargets.large\_q}): above the DFT table's $|q|$, an impulse-approximation loss function from atomic
+orbitals (PySCF X2C ROHF, ANO-RCC; Compton profiles; measured semicore binding energies). Validated against QCDark2 to 2--19\% for Ge,
+GaAs and Si at $\ge30$~MeV; it raises heavy-mediator rates above $\sim$30~MeV substantially (\SCS{} 6.7--11.6$\times$).
+\end{itemize}
+
+\subsection{Low-energy models for narrow gaps}\label{sec:lowE}
+An $8^3$ grid samples a 30--50~meV-gap material by one $k$ point per $\sim$0.2~\AA$^{-1}$, while the Dirac physics lives below
+$\sim$0.05~\AA$^{-1}$. Two dense-$k$ models replace the DFT where it cannot resolve the response:
+\begin{itemize}
+\item \textbf{3D BHZ $k\cdot p$} (\code{dmtargets.kp\_response}): a four-band inverted-band model fitted to \rscan+SOC lines through the
+relevant point (\code{qe\_tools.fit\_bhz}, sub-meV rms). Its ELF is computed exactly on a dense $k$ ball (validated against the analytic
+Dirac result to $<1\%$), screened by the background dielectric constant $\kappa_{\rm bg}$, and used below $\omega_c=0.3$~eV.
+\item \textbf{Background screening} $\kappa_{\rm bg}(\omega_c)=1+\frac{2}{\pi}\int_{\omega_c}^\infty\epsilon_2(\omega)/\omega\,d\omega$ from the
+DFT optical spectrum, so the $k\cdot p$ part and the DFT part do not double count. For \SSA{} (\rscan{} RPA+LF, experimental structure):
+19.59/19.01/19.20 in-plane and 11.48/11.47/11.23 along $c$ on $8^3$/$10^3$/$12^3$ grids, converged to $\sim$2\%.
+\item \textbf{Wannier dense-$k$ RPA} (\code{dmtargets.wannier\_response}): the RPA loss function from the PBE+SOC Wannier model on a
+two-level grid ($40^3$ plus a 0.01~\AA$^{-1}$ sub-grid within 0.25~\AA$^{-1}$ of $\Gamma$), scissored to the target gap, with its
+background screening calibrated to $\kappa_{\rm bg}$, used for 0.7--1.5~eV (below, PBE over-inversion makes it 2--100$\times$ too high).
+\end{itemize}
+The pieces are joined on the chain's grid by \code{src/analysis/srsn2as2\_densek\_splice.py}, which writes a new package and a workspace
+so that CCDarkSens reruns with only the loss function changed.
+
+\subsection{Defects and carrier density}
+Grown ASn$_2$Pn$_2$ crystals are p-type metals ($\sim10^{21}$~cm$^{-3}$). A 40-atom Sn-vacancy supercell (PBE, neutral, band-filling
+correction 0.73~eV) gives $p\approx9\times10^{20}$~cm$^{-3}$ for Sn-poor growth at 1173~K, reproducing the observation; Sn-rich, cooler
+growth should give $10^{18}$--$10^{19}$~cm$^{-3}$. Full reach needs $p\lesssim10^{17}$~cm$^{-3}$ (\code{dftkit.defects}).
+
+\subsection{Band topology from parity eigenvalues}\label{sec:z2}
+\input{full_report_z2}
+
+%======================================================================
+\section{Validation}\label{sec:validation}
+\begin{table}[h]\centering\small
+\caption{Validation against independent references.}\label{tab:val}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Check & Result\\
+\midrule
+Rate integral & Same ELF in DarkELF and \code{dmtargets.rates}: totals agree to 2.6\% (Si), 4.3\% (Ge), 0.2\% (GaAs), 0.5~MeV--1~GeV.\\
+Si loss function & TB09+scissor RPA ($8^3$, 70 bands) vs DarkELF's table: $\le10\%$ above 5~eV; rates within 6--19\% for $m_\chi\ge10$~MeV.\\
+Ideal reach & Si and Ge within 1.2--1.5$\times$ of DarkELF above 0.6~MeV; \SCS{} equals Ge above 0.6~MeV (gap 0.63 vs 0.67~eV).\\
+Band structures & Valence bands of 9 materials vs photoemission: 0.1--0.2~eV (Si width $-12.55$ vs $-12.5\pm0.3$~eV).\\
+End-to-end & GaAs run blind through the chain: lattice $+0.06\%$, gap 1.398~eV ($-8\%$).\\
+Narrow gap & \SSA{} $k\cdot p$+DFT model in SPLENDOR's Fig.~9 setting: 13~keV floor, $\sim4\times10^{-39}$ vs their $\sim8\times10^{-39}$~cm$^2$ (Eu$_5$In$_2$Sb$_6$) at 100~keV.\\
+CCDarkSens backend & \code{elf} backend vs \code{dmtargets.rates} on DarkELF's Si table: worst deviation 0.61\% (1~MeV--1~GeV).\\
+Large $q$ & Impulse-approximation tail vs QCDark2: Ge 1.02--1.05, GaAs 1.05, Si 1.15--1.19 (heavy, $\ge30$~MeV).\\
+Charge yield & Cascade fits measured pair energies to 3.8\% rms (4.3\% leave-one-out); predicts Fano factors and Si's near-threshold yield.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+\section{Charge yield}\label{sec:yield}
+CCDarkSens converts a deposit $E$ into electrons with a table $P(n_e|E)$. Its default is Si at 100~K, rescaled to another material
+with a Klein-type pair energy $\varepsilon=2.67E_g+0.87$~eV, which is unreliable far from Si. \code{dmtargets.ionization} computes the
+table from the material's own band structure:
+\begin{itemize}
+\item a deposit creates one pair; the excess energy is shared by the joint density of states (from the material's DFT DOS);
+\item hot carriers either impact-ionize, with first-principles rates from the material's own loss function (the dielectric inelastic
+mean free path, Ritchie/Penn), $\Gamma_{ee}(E)=v(E)\lambda^{-1}(E)$, or emit optical phonons through a deformation potential $D$,
+$\Gamma_{ph}=\pi D^2g_s(E-\hbar\omega)/(\rho\,\omega_{ph})$, with energy-dependent DOS masses;
+\item one parameter, $D=7.65\times10^8$~eV/cm, is fitted to measured pair energies of Si, Ge, GaAs, diamond and CdTe (rms 3.8\%,
+leave-one-out 4.3\%). Polar (Fröhlich) phonons are available but optional.
+\end{itemize}
+Results: the fit reproduces the measured pair energies (Si, Ge, GaAs, diamond, CdTe) within its 3.8\% rms; \SCS{} 2.69~eV (Fano 0.12); \SCA{} 3.45~eV (0.09);
+\SSS{} 0.16~eV (0.41); \SSA{} 0.19~eV (0.39). The yield uncertainty on the limits is now $\lesssim$40\% (it was $\sim$100$\times$ with
+the empirical models). The near-threshold yield of narrow-gap materials is untested and needs a measurement.
+
+%======================================================================
+\section{Software: the one-command chain}\label{sec:chain}
+\begin{figure}[h]\centering
+\begin{tikzpicture}[node distance=3mm and 2.6mm,
+  st/.style={draw=#1,fill=#1!8,rounded corners=3pt,minimum height=1.05cm,align=center,font=\scriptsize,text width=2.6cm},
+  ar/.style={-{Stealth[length=2mm]},thick,gray}]
+\node[st=orange] (a) {\textbf{structure}\\COD/CIF/builder};
+\node[st=orange,right=of a] (b) {\textbf{relax}\\autorelax \rscan(-D4)};
+\node[st=orange,right=of b] (c) {\textbf{validate}\\PBE, \rscan, TB09, HSE06 + SOC};
+\node[st=orange,right=of c] (d) {\textbf{response}\\RPA+LF, scissor, $\eta\to0$};
+\node[st=orange,right=of d] (e) {\textbf{package}\\MRP (HDF5)};
+\node[st=blue,below=6mm of a] (f) {\textbf{soc}\\JDOS factor};
+\node[st=blue,right=of f] (g) {\textbf{large\_q}\\atomic IA tail};
+\node[st=blue,right=of g] (h) {\textbf{ionization}\\cascade $P(n_e|E)$};
+\node[st=blue,right=of h] (i) {\textbf{ccdarksens}\\rate CSVs, card};
+\node[st=blue,right=of i] (j) {\textbf{limits}\\C++ scan};
+\draw[ar] (a)--(b); \draw[ar] (b)--(c); \draw[ar] (c)--(d); \draw[ar] (d)--(e);
+\draw[ar] (e.south) -- ++(0,-2.5mm) -| (f.north);
+\draw[ar] (f)--(g); \draw[ar] (g)--(h); \draw[ar] (h)--(i); \draw[ar] (i)--(j);
+\end{tikzpicture}
+\caption{\code{dmchain} stages (orange: DFT; blue: detector side).}\label{fig:chain}
+\end{figure}
+\begin{itemize}
+\item \textbf{Input}: one YAML spec per material (\code{specs/}). Only the name, the structure and the gap choice are essential; the
+\code{new\_material} profile supplies the rest (\code{src/dmchain/spec.py}). Variants of one material use different \code{run.tag}s
+and separate workspaces (\code{\textasciitilde/work/dmchain/<material>/<tag>/}).
+\item \textbf{Running}: \code{python -m dmchain run specs/X.yaml [--only ...] [--force ...]}; \code{status} shows each stage. MPI stages run
+under \code{mpiexec -n run.cores} (per-stage ranks with \code{run.stage\_cores}).
+\item \textbf{Caching}: each stage writes one file (the only contract between stages) and a marker with a hash of the spec sections it
+depends on; changing a section reruns that stage and everything downstream. Small outputs are copied to \code{data/dmchain/}.
+\item \textbf{Robustness}: out-of-memory kills are retried up to 7 times in a fresh process; the response stage resumes a finished
+broadening pass after a restart; structures are reduced to the primitive cell; too few bands are raised to $n_{\rm occ}+32$.
+\item \textbf{Queues}: long runs go through \code{scripts/queue/run\_queue<N>.sh}; \code{resume\_all.sh} relaunches unfinished queues
+after a container restart; \code{watch.sh} keeps the container alive.
+\end{itemize}
+
+\paragraph{The material response package (MRP).} The hand-off file between the DFT and any rate code
+(\code{dmtargets.material\_response}): HDF5 with \code{/elf} (\code{q\_invA}, \code{omega\_eV}, direction-averaged \code{elf}, optional
+$\epsilon$), \code{/optical}, and \code{/meta} (material, formula, density, cell volume and mass, gap after scissor, scissor, pair energy,
+functional, code, method, $\eta$, $k$ grid, structure, provenance with git commit and spec). Readers: \code{MaterialResponse.load},
+\code{elf\_fn} for \code{dmtargets.rates}, \code{to\_darkelf}, and the CCDarkSens \code{elf} backend.
+
+%======================================================================
+\section{Implementation in CCDarkSens}\label{sec:ccd}
+\paragraph{What CCDarkSens is.} A Skipper-CCD sensitivity framework (branch \code{ccdarksens} of this repository; upstream
+github.com/Diegocami97/CCDarkSens). Its Python half computes one rate CSV per (mass, cross section) grid point
+(\code{dRdE\_\{material\}\_\{mediator\}\_m\ldots\_s\ldots.csv}); its C++17 half loads them, folds them with the charge yield, the
+detector response (pattern space with diffusion and readout), backgrounds (dark current, flat, low-energy excess) and a Poisson profile
+likelihood, giving $\sigma_{\rm UL}(m_\chi)$. Out of the box, every DM--electron backend (QEdark, QCDark, QCDark2) is Si-specific.
+
+\paragraph{The seam.} The rate CSV and the ionization table are the interface: everything downstream (charge, patterns, backgrounds,
+statistics) runs unchanged. What we added (\code{integrations/ccdarksens/}):
+\begin{itemize}
+\item \textbf{Backend \code{elf}} (\code{python/ccdarkphys/elf/}): the same \code{compute\_dRdE} contract as the existing backends, reading an
+MRP; the dielectric rate of Eq.~(\ref{eq:rate}) with the full two-branch truncated-Maxwellian $\eta$; explicit zeros below the gap
+(CCDarkSens assigns the first table value to bins below the table start). Nothing Si-specific. Regression test: 0.61\% worst deviation
+from \code{dmtargets.rates}.
+\item \textbf{Grid-generator patch} \code{patches/0001-grid-generator-elf-backend.patch} (17 lines): \code{backend: "elf"} and the
+\code{elf\_h5} key in \code{utils/qedark\_generate\_grid.py}.
+\item \textbf{Ionization table}: the chain's cascade table in CCDarkSens's $P(n_e|E)$ layout (or CCDarkSens's Si p100K table remapped
+with \code{utils/build\_p100K\_scaled.py}), with explicit threshold rows at the gap.
+\item \textbf{Material card} (\code{ccdarksens} stage): rate directories per mediator and yield variant, the ionization tables, density
+and a scan-configuration fragment.
+\item \textbf{C++ scans} (\code{integrations/ccdarksens/run\_cpp\_trial.py}, \code{limits} stage): CCDarkSens built against ROOT from a
+micromamba environment, two analyses with 1~kg\,yr: a pattern analysis with low dark current, and an $n_e=1$--20 analysis with
+$10^{-3}$~e$^-$/pix/day. Rate files use 0.01~eV bins (0.25~eV bins zeroed narrow light-DM spectra; fixed).
+\end{itemize}
+The physics check inside the CCDarkSens tree gives screened/unscreened (\code{elf}/QEdark) Si ratios of 0.38 (heavy) and 0.24--0.26
+(light) at 10--100~MeV, the expected screening. A second patch (\code{millicharge/ccdarksens\_plugin/0002-millicharge-model.patch})
+adds a millicharge model type with a charge grid axis (Sec.~\ref{sec:side}).
+
+\paragraph{Install.} Copy \code{ccdarkphys/elf} into CCDarkSens, \code{git apply} the patch, run
+\code{utils/qedark\_generate\_grid.py} with \code{"backend": "elf"} and \code{"elf\_h5": "<material>.mrp.h5"}, and point the scan
+configuration at the rate folder, the ionization table and the material density; or let \code{dmchain}'s \code{ccdarksens} and
+\code{limits} stages do all of it.
+
+%======================================================================
+\section{Results}\label{sec:results}
+\begin{table}[h]\centering\small
+\caption{Materials run through the chain (1~kg\,yr Skipper-CCD, pattern analysis unless stated).}\label{tab:results}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Material & Gap used & Result\\
+\midrule
+Si & 1.11~eV & reference; lightest mass with a limit 0.31~MeV\\
+\SCS & 0.63~eV (expt) & $\varepsilon$ 2.69~eV, Fano 0.12; 7--18$\times$ better than Si at 1~MeV, 2.4--5$\times$ at 2~MeV; Ge-class above 0.6~MeV\\
+\SCA & 0.99~eV (TB09) & $\varepsilon$ 3.45~eV, Fano 0.09; 2--5$\times$ weaker than Si at 1~MeV\\
+GaAs & 1.40~eV & end-to-end chain test, passed\\
+\SSS & 94~meV direct (32~meV indirect via L) & $\varepsilon$ 0.16~eV; dense-$k$ limits from $\sim$26~keV; light $4.2\times10^{-40}$ (50~keV), $3.4\times10^{-41}$~cm$^2$ (100~keV)\\
+\SSA & 47~meV (\rscan) & $\varepsilon$ 0.19~eV; dense-$k$ limits from 15.8~keV; light $5.5\times10^{-38}$ (20~keV), $2.4\times10^{-40}$ (50~keV), $3.6\times10^{-41}$~cm$^2$ (100~keV)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.82\textwidth]{sensitivity_all.png}
+\caption{All candidates. Top: Skipper-CCD projections (CCDarkSens; solid pattern analysis, dashed $n_e=1$--20). Bottom: ideal detector.
+\SSA{} and \SSS{} use the dense-$k$ loss functions.}\label{fig:sens}
+\end{figure}
+
+\subsection{Dense-$k$ corrections for the narrow-gap targets}\label{sec:densek}
+\begin{itemize}
+\item \textbf{\SSA}: the $k\cdot p$ splice below 0.3~eV strengthens the light-mediator limit 5--30$\times$ at 20--30~keV (the gap onset is
+resolved) and weakens it $\sim$2$\times$ at 0.1--1~MeV (residual DFT broadening had overestimated 0.1--0.3~eV). The Wannier dense-$k$
+RPA for 0.3--1.5~eV changes the limits by $\le25\%$, even used from 0.3~eV as an upper bracket (Fig.~\ref{fig:densek}).
+\item \textbf{\SSS}: its 32~meV gap is indirect (conduction minimum at L, direct gap there 1.41~eV); the smallest direct gap, 94~meV, lies
+on the 3-fold axis at $k_z\approx0.10$~\AA$^{-1}$. Light DM cannot reach L, so the floor moves from 13 to 26~keV; the chain's reach below
+26~keV was a coarse-grid artefact (Fig.~\ref{fig:sb2}). For light DM, \SSA{} is the better of the two.
+\end{itemize}
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\textwidth]{srsn2as2_densek.png}
+\caption{\SSA{}: full chain ($8^3$) vs.\ dense-$k$ loss functions; (b), (c), (c$'$) overlap.}\label{fig:densek}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\textwidth]{srsn2sb2_densek.png}
+\caption{\SSS{}: full chain vs.\ the $k\cdot p$ splice. Dotted: kinematic floor of the 94~meV direct gap.}\label{fig:sb2}
+\end{figure}
+
+\subsection{Comparison with SPLENDOR}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{splendor_compare.png}
+\caption{(a) Kinematic floor vs gap. (b) Light-mediator limits in SPLENDOR's Fig.~9 setting (1~g\,yr, no background, single electron).}
+\end{figure}
+
+%======================================================================
+\section{Side modules}\label{sec:side}
+\paragraph{Halo millicharged particles (\code{millicharge/}).} For direct detection, a particle of charge $Qe$ (or an effective charge
+$Q=\kappa g_\chi/e$ through a massless or light dark photon) is exactly the ultralight-mediator benchmark,
+$\sbar=16\pi\alpha^2Q^2\mu_{\chi e}^2/(\alpha m_e)^4$; published light-mediator limits are therefore halo-millicharge limits in another
+notation. The module computes the screened rate directly from the loss function (screening lowers it 2.5--19$\times$ in Si, so
+unscreened recasts are 1.6--4.4$\times$ too strong in $Q$), the self-consistent freeze-in abundance $f=(Q/Q_{\rm relic})^2$ (the
+irreducible frozen-in background, rate $\propto Q^4$), the overburden ceiling, and limits through CCDarkSens (patch 0002). Si, 1~kg\,yr,
+pattern: $Q<1.3\times10^{-13}$ (all DM), $1.6\times10^{-12}$ (frozen-in). For a massive dark photon the rate is unchanged while
+$m_{A'}\ll q\sim$~keV and falls as $m_{A'}^{-4}$ above $\sim$100~keV. Write-up: \code{millicharge/latex/millicharge\_summary.pdf}.
+
+\paragraph{Doped silicon (\code{doped\_si/}).} A hydrogenic Si:P donor-ionization loss function (Du, Egaña-Ugrinovic, Essig \&
+Sholapurkar 2024; $E_I=45$~meV) packaged as an MRP, and a back-of-envelope reach; it reproduces their published estimate.
+
+%======================================================================
+\section{Uncertainties and limitations}
+\begin{enumerate}
+\item \textbf{Gap and band ordering.} $\pm30$~meV on \SSA{} (functional $\pm20$, internal coordinates $\pm14$, zero-point $\pm15$); \rscan{}
+gives an inverted, TB09 a trivial ordering (Sec.~\ref{sec:z2}). This is the largest DFT uncertainty for the reach below 30~keV.
+\item \textbf{$k$ sampling.} Resolved for the two narrow-gap targets by the dense-$k$ splices; the 0.3--0.7~eV region of \SSA{} is
+bracketed at $\le25\%$.
+\item \textbf{Background screening.} Converged to $\sim$2\% (\SSA); reach scales as $\kappa^{1.2-2}$.
+\item \textbf{Charge yield} near threshold in narrow-gap materials: untested, needs a measurement.
+\item \textbf{Carriers.} Grown crystals are far above the $10^{17}$~cm$^{-3}$ target.
+\item \textbf{Detector model.} CCDarkSens's transport and pattern response is that of a Si Skipper-CCD; a sensor made of the target
+would need its own transport model.
+\item \textbf{Compute.} HSE06 and GW are beyond this container; a cluster is the natural next step for the band ordering.
+\end{enumerate}
+
+%======================================================================
+\section{Reproducing the results}
+\begin{enumerate}
+\item Environment: \code{bash scripts/setup\_env.sh \$HOME/opt} (QE 7.3.1 with and without libxc, Wannier90, GPAW and setups, LaTeX,
+Python packages; $\sim$30--40~min). The CCDarkSens C++ build needs ROOT (micromamba environment) and the \code{elf} patch.
+\item A material: \code{python -m dmchain run specs/<material>.yaml}; long runs through \code{scripts/queue/}, resumed with
+\code{resume\_all.sh}.
+\item Dense-$k$: \code{dft/narrow\_gap\_lines.py} (bands) $\to$ BHZ fit $\to$ \code{dft/SrSn2As2/dense\_k\_elf.py kp|wannier} $\to$
+\code{src/analysis/srsn2as2\_densek\_splice.py} $\to$ \code{dmchain run specs/<material>\_densek\_<v>.yaml --force ccdarksens,limits}.
+\item Figures: the scripts in \code{src/analysis/} named in each caption. Tests: \code{python -m pytest src/tests}.
+\end{enumerate}
+Further detail: technical reports T1--T10 and the logbook (\code{latex/main.pdf}), the DFT guide, \code{latex/dft\_summary.pdf}, and
+\code{HANDOFF.md} (running state and decisions).
+
+\begin{thebibliography}{9}\small
+\bibitem{} Y.~Hochberg et al., Phys.\ Rev.\ Lett.\ 127, 151802 (2021); S.~Knapen, J.~Kozaczuk and T.~Lin, Phys.\ Rev.\ D 104, 015031 (2021) (dielectric formalism, DarkELF).
+\bibitem{} R.~Essig, J.~Mardon and T.~Volansky, Phys.\ Rev.\ D 85, 076007 (2012).
+\bibitem{} L.~Fu and C.~L.~Kane, Phys.\ Rev.\ B 76, 045302 (2007) (parity criterion).
+\bibitem{} F.~Tran and P.~Blaha, Phys.\ Rev.\ Lett.\ 102, 226401 (2009); J.~W.~Furness et al., J.\ Phys.\ Chem.\ Lett.\ 11, 8208 (2020).
+\bibitem{} J.~Enkovaara et al., J.\ Phys.: Condens.\ Matter 22, 253202 (2010); P.~Giannozzi et al., J.\ Phys.: Condens.\ Matter 29, 465901 (2017).
+\bibitem{} B.~A.~Bernevig, T.~L.~Hughes and S.-C.~Zhang, Science 314, 1757 (2006).
+\bibitem{} K.~Ramanathan and N.~Kurinsky, Phys.\ Rev.\ D 102, 063026 (2020) (Si charge yield).
+\bibitem{} P.~Du, D.~Egaña-Ugrinovic, R.~Essig and M.~Sholapurkar, Phys.\ Rev.\ D 109, 055009 (2024) (doped Si).
+\end{thebibliography}
+\end{document}
