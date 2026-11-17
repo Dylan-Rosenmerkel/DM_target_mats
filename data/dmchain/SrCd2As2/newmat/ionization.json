@@ -2,7 +2,7 @@
  "method": "cascade MC on DFT DOS (model elf)",
  "r": 765000000.0,
  "E_th_eV": 0.9924907942003687,
- "dos_complete_eV": 47.42948679142741,
+ "dos_complete_eV": 47.42948679142737,
  "E_gap_eV": 0.9924907942003687,
  "hw_ph_eV": 0.03,
  "eps_eV": 3.4483947722335255,

@@ -41,7 +41,7 @@ def ideal(rate_dir, sig='1.0e-30'):
     return np.array(out).T
 
 
-SCS = f'{W}/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100'
+SCS = f'{W}/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100_soc'
 CCD = {'Si': (MUTED, lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cpp_scan_Si_{med}{"_lq" if an == "pattern_lowdc" else "_lq_ne20"}.json')),
        'SrCd$_2$Sb$_2$': (GREEN, lambda an, med: lim(f'{SCS}/limits.json', f'{an}|{med}|cascade_mc')),
        'GaAs (chain test)': (BLUE, lambda an, med: lim(f'{W}/dmchain/GaAs/newmat/limits.json', f'{an}|{med}|cascade_mc')),

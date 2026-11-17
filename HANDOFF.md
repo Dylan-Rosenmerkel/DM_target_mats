@@ -1,6 +1,6 @@
 # HANDOFF — project state for resuming work (keep this file current)
 
-_Last updated: 2026-10-20 ~13:00 UTC (session 3). Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
+_Last updated: 2026-11-17 ~20:30 UTC. Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
 
 ## 0. RESUME HERE
 
@@ -12,6 +12,22 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
+
+### 2026-11-17 (20:30 UTC): CCDarkSens REBUILT; QUEUE 18 (all-material rerun) DONE; HSE06 parity + QUEUE 19 running
+- CCDarkSens C++ rebuilt by scripts/setup_ccdarksens.sh: micromamba (from conda.anaconda.org; micro.mamba.pm / api.anaconda.org are
+  blocked) env `ccd` with ROOT 6.40.04 at ~/opt/mamba/root/envs/ccd; `git archive origin/ccdarksens` -> ~/work/ccd_build/src, patches 0001
+  (elf grid) + 0002 (millicharge), GCC forced includes. Validated: Si light limits reproduce exactly
+  (data/benchmarks/integration/cpp_scan_Si_light_rebuild_2026-11-17.json).
+- Queue 18 (scripts/queue/run_queue18.sh; log ~/work/queue18.log; markers ~/work/q18/): ionization + ccdarksens + limits rerun for every
+  material. GaAs eps 4.35 -> 4.03 eV (calibrated yield model); SrCd2As2 unchanged; SrCd2Sb2 (TB09+SOC workspace
+  tb09_k886_r2z_ecut100_soc) eps 2.79 eV, Fano 0.12, 10.6x (heavy) / 12.8x (light) better than Si at 1 MeV, 1.7-2.2x at 2 MeV, limits
+  from 0.20 MeV (the stored soc limits were stale, pre low-mass fix); SrSn2As2 base + densek_kp/wan/wan03 and SrSn2Sb2 base + densek_kp:
+  limits unchanged (SrSn2Sb2 eps 0.1605 -> 0.1602 eV, MC noise).
+- fig_sensitivity_all.py: SrCd2Sb2 now from the _soc workspace; figure, full_report and dft_summary tables updated.
+- Running: HSE06 parity (SrSn2As2, 4^3, 400 eV; ~/work/z2/z2_srsn2as2_hse06_k4.txt), started 20:04. If its SCF pace implies > ~1 day,
+  kill it: queue 19 (scripts/queue/run_queue19.sh, log ~/work/queue19.log) then runs HSE06 + r2SCAN parity at 2^3 (fallback; r2SCAN 2^3
+  measures the k-grid error vs 8^3), then the TB09 ZPR (zpr_run.py, XC=tb09, ~/work/zpr_tb09). r2SCAN ZPR (Oct): -10.7 +- 1.0 meV.
+  Queues 16-19 are in resume_all.sh.
 
 ### 2026-11-17: FRESH CONTAINER; Z2 parity done; full report written
 - Container was rebuilt: ~/work and ~/opt were empty (all scratch data lost; repo intact). Environment setup script fixed to

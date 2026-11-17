@@ -1,6 +1,6 @@
 """Z2 invariant from parity eigenvalues (Fu & Kane, PRB 76, 045302, 2007) for centrosymmetric crystals, with GPAW + SOC.
 
-  mpiexec -n 4 gpaw python z2_parity.py <xc> <system> [kgrid]        xc: pbe | r2scan | tb09     system: srsn2as2 | asn | si
+  mpiexec -n 4 gpaw python z2_parity.py <xc> <system> [kgrid]        xc: pbe | r2scan | tb09 | hse06     system: srsn2as2 | asn | si
 
 nu0 = prod_{8 TRIM} delta_i,  delta_i = prod_{occupied Kramers pairs} xi = (-1)^{N_odd(i) / 2}
 (N_odd = number of occupied SOC spinor states with odd parity at TRIM i; Kramers partners share parity, so N_odd is even).
@@ -27,9 +27,9 @@ from gpaw.xc import XC as _XC
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _orig, _PBE = _gso.soc, _XC('PBE')
-_gso.soc = lambda a, xc, D_sp, ignore_xc_potential=False: _orig(
-    a, _PBE if ('MGGA' in getattr(xc, 'name', '') or getattr(xc, 'type', '') == 'MGGA') else xc, D_sp, ignore_xc_potential)
-XC = {'pbe': 'PBE', 'r2scan': 'MGGA_X_R2SCAN+MGGA_C_R2SCAN', 'tb09': 'TB09'}
+_gso.soc = lambda a, xc, D_sp, ignore_xc_potential=False: _orig(            # PBE xc part of dV/dr for meta-GGAs and hybrids
+    a, _PBE if (getattr(xc, 'type', '') not in ('LDA', 'GGA')) else xc, D_sp, ignore_xc_potential)
+XC = {'pbe': 'PBE', 'r2scan': 'MGGA_X_R2SCAN+MGGA_C_R2SCAN', 'tb09': 'TB09', 'hse06': 'HSE06'}
 
 xc, system = sys.argv[1], sys.argv[2]
 K = int(sys.argv[3]) if len(sys.argv) > 3 else 8
@@ -53,8 +53,9 @@ s = at.get_scaled_positions()
 inv_ok = all(np.min(np.linalg.norm(((-p - s + 0.5) % 1.0) - 0.5, axis=1)) < 1e-4 for p in s)
 assert inv_ok, 'the origin is not an inversion centre of this structure'
 nb = {'srsn2as2': 40, 'asn': 16, 'si': 16}[system]
-tag = f'z2_{system}_{xc}_k{K}'
-calc = GPAW(mode=PW(600 if system == 'srsn2as2' else 400), xc=XC[xc], kpts={'size': (K, K, K), 'gamma': True},
+tag = f'z2_{system}_{xc}_k{K}' + os.environ.get('TAG', '')
+ECUT = int(os.environ.get('ECUT', 600 if system == 'srsn2as2' else 400))
+calc = GPAW(mode=PW(ECUT), xc=XC[xc], kpts={'size': (K, K, K), 'gamma': True},
             occupations=FermiDirac(0.01), nbands=nb, convergence={'density': 1e-6, 'bands': nb - 4}, txt=f'{tag}.txt')
 at.calc = calc
 at.get_potential_energy()

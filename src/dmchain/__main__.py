@@ -81,7 +81,10 @@ def main():
     if spec['run'].get('repo_copy'):                        # small outputs into the repository (data/dmchain/<material>/<tag>/)
         dst = os.path.join(S.REPO, 'data', 'dmchain', spec['name'], spec['run']['tag']); os.makedirs(dst, exist_ok=True)
         for f in os.listdir(ws):
-            if f.endswith(('.json', '.mrp.h5')) or f.startswith('.done_'):
+            # + ionization tables and the cached DOS (2026-11-17: a fresh container lost ~/work; without these the ionization stage,
+            # and with it every limit, had to be recomputed from a new GPAW DOS run)
+            if (f.endswith(('.json', '.mrp.h5')) or f.startswith(('.done_', 'ionization_table'))
+                    or (f.startswith('dos_') and f.endswith('_x.npz'))):
                 shutil.copy2(os.path.join(ws, f), dst)
         if os.path.isdir(os.path.join(ws, 'ccdarksens')):
             for f in ('scan_config_fragment.json', f"{spec['name']}.card.json"):

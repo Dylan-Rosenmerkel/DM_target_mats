@@ -370,9 +370,9 @@ configuration at the rate folder, the ionization table and the material density;
 Material & Gap used & Result\\
 \midrule
 Si & 1.11~eV & reference; lightest mass with a limit 0.31~MeV\\
-\SCS & 0.63~eV (expt) & $\varepsilon$ 2.69~eV, Fano 0.12; 7--18$\times$ better than Si at 1~MeV, 2.4--5$\times$ at 2~MeV; Ge-class above 0.6~MeV\\
+\SCS & 0.63~eV (expt) & TB09+SOC loss function; $\varepsilon$ 2.79~eV, Fano 0.12; 10.6$\times$ (heavy) and 12.8$\times$ (light) better than Si at 1~MeV, 1.7--2.2$\times$ at 2~MeV; limits from 0.20~MeV\\
 \SCA & 0.99~eV (TB09) & $\varepsilon$ 3.45~eV, Fano 0.09; 2--5$\times$ weaker than Si at 1~MeV\\
-GaAs & 1.40~eV & end-to-end chain test, passed\\
+GaAs & 1.40~eV & end-to-end chain test, passed; $\varepsilon$ 4.03~eV with the calibrated yield model (expt 4.2--4.35~eV)\\
 \SSS & 94~meV direct (32~meV indirect via L) & $\varepsilon$ 0.16~eV; dense-$k$ limits from $\sim$26~keV; light $4.2\times10^{-40}$ (50~keV), $3.4\times10^{-41}$~cm$^2$ (100~keV)\\
 \SSA & 47~meV (\rscan) & $\varepsilon$ 0.19~eV; dense-$k$ limits from 15.8~keV; light $5.5\times10^{-38}$ (20~keV), $2.4\times10^{-40}$ (50~keV), $3.6\times10^{-41}$~cm$^2$ (100~keV)\\
 \bottomrule
@@ -382,7 +382,7 @@ GaAs & 1.40~eV & end-to-end chain test, passed\\
 \begin{figure}[h]\centering
 \includegraphics[width=0.82\textwidth]{sensitivity_all.png}
 \caption{All candidates. Top: Skipper-CCD projections (CCDarkSens; solid pattern analysis, dashed $n_e=1$--20). Bottom: ideal detector.
-\SSA{} and \SSS{} use the dense-$k$ loss functions.}\label{fig:sens}
+\SSA{} and \SSS{} use the dense-$k$ loss functions; \SCS{} uses its TB09+SOC loss function. All curves rerun with the rebuilt CCDarkSens (2026-11-17).}\label{fig:sens}
 \end{figure}
 
 \subsection{Dense-$k$ corrections for the narrow-gap targets}\label{sec:densek}

@@ -21,21 +21,21 @@
   "variants": {
    "cascade_mc": {
     "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC.csv",
-    "pair_energy_eV": 4.3524,
-    "fano": 0.0864,
-    "source": "cascade MC on the pbe DOS, r = 46416.0, E_th = 2.516 eV; golden-rule cascade, joint fit to measured pair energies of Si, Ge, GaAs, diamond, CdTe (yield_fit_v2.json)"
+    "pair_energy_eV": 4.0304,
+    "fano": 0.0973,
+    "source": "cascade MC on the pbe DOS, r = 765000000.0, E_th = 1.398 eV; first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)"
    },
-   "cascade_mc_low": {
-    "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC_low.csv",
-    "pair_energy_eV": 4.1903,
-    "fano": 0.0845,
-    "source": "cascade MC, leave-one-out calibration r = 100000.0, E_th/E_g = 1.8"
+   "cascade_mc_alt_rk": {
+    "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC_alt_rk.csv",
+    "pair_energy_eV": 4.7259,
+    "fano": 0.0861,
+    "source": "cascade MC, alternative model rk (r/A = 11450.5, E_th/E_g = 1.4)"
    },
    "cascade_mc_alt_const": {
     "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/ionization_table_cascadeMC_alt_const.csv",
-    "pair_energy_eV": 4.1644,
-    "fano": 0.1207,
-    "source": "cascade MC, alternative model const (r/A = 19.588, E_th/E_g = 1.6)"
+    "pair_energy_eV": 4.5968,
+    "fano": 0.1178,
+    "source": "cascade MC, alternative model const (r/A = 23.575, E_th/E_g = 1.8)"
    },
    "klein_scaled_si": {
     "table_csv": "/root/work/dmchain/GaAs/newmat/ccdarksens/p100K_gap1.398_eh4.602.csv",
