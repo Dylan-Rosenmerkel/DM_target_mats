@@ -62,37 +62,53 @@ at.get_potential_energy()
 nval = int(round(calc.get_number_of_electrons()))            # occupied SOC (spinor) states
 ibz = calc.get_ibz_k_points(); wk = calc.get_k_point_weights()
 trim = [i for i, k in enumerate(ibz) if np.allclose(2 * k, np.round(2 * k), atol=1e-6)]
-gd_N = None
 res = {'system': system, 'xc': xc, 'kgrid': K, 'nval_soc': nval, 'trims': []}
 soc = soc_eigenstates(calc)
+E_km = soc.eigenvalues(); V_kmn = soc.eigenvectors()          # all BZ; v_mn: rows = SOC states, columns = (scalar band, spin)
+ibz2bz = calc.wfs.kd.ibz2bz_k
 for i in trim:
     kv = ibz[i]; Kint = np.round(2 * kv).astype(int)
-    xi = []
+    us = []
     for n in range(nb):
         u = calc.get_pseudo_wave_function(band=n, kpt=i, periodic=True)
-        if world.rank != 0:
-            continue
-        N = np.array(u.shape)
-        idx = [np.arange(m) for m in N]
-        sf = np.stack(np.meshgrid(*[ix / m for ix, m in zip(idx, N)], indexing='ij'), -1)
-        um = u[tuple(np.meshgrid(*[(-ix) % m for ix, m in zip(idx, N)], indexing='ij'))]   # u(-r)
-        ph = np.exp(2j * np.pi * (sf @ Kint))
-        xi.append(float(np.real(np.vdot(ph * u, um) / np.vdot(u, u))))
+        if world.rank == 0:
+            us.append(u)
+    e_n = calc.get_eigenvalues(kpt=i)[:nb]                 # collective: every rank calls it
     if world.rank != 0:
         continue
-    xi = np.array(xi)
-    wf = soc[i]                                   # SOC eigenstates at this IBZ k (BZWaveFunctions item)
-    v = wf.v_msn                                  # (2 nb, 2 spins, nb): components on the scalar states
-    w2 = (np.abs(v) ** 2).sum(1)                  # (2 nb, nb)
-    p_soc = w2 @ xi                               # parity expectation of each SOC state
-    order = np.argsort(wf.eig_m)
+    N = np.array(us[0].shape)
+    idx = [np.arange(m) for m in N]
+    sf = np.stack(np.meshgrid(*[ix / m for ix, m in zip(idx, N)], indexing='ij'), -1)
+    ph = np.exp(2j * np.pi * (sf @ Kint))
+    inv = tuple(np.meshgrid(*[(-ix) % m for ix, m in zip(idx, N)], indexing='ij'))
+    nrm = np.array([np.sqrt(np.vdot(u, u).real) for u in us])
+    # parity matrix <phase*u_n | u_n'(-r)> inside groups of degenerate scalar states (degenerate states may mix parities, e.g. X in Si)
+    P = np.zeros((nb, nb), complex)
+    for n in range(nb):
+        for n2 in range(nb):
+            if abs(e_n[n] - e_n[n2]) < 2e-3:
+                P[n, n2] = np.vdot(ph * us[n], us[n2][inv]) / (nrm[n] * nrm[n2])
+    xi = np.real(np.diag(P))
+    b = ibz2bz[i]
+    v = V_kmn[b]; eig = E_km[b]                             # v[m, 2n + s]
+    P2 = np.kron(P, np.eye(2))                              # parity acts on the orbital part only
+    # diagonalize parity inside each degenerate SOC multiplet (states there are arbitrary mixtures)
+    order0 = np.argsort(eig); eig_s = eig[order0]; v_s = v[order0]
+    p_sorted = np.zeros(len(eig_s)); g0 = 0
+    for g in range(1, len(eig_s) + 1):
+        if g == len(eig_s) or eig_s[g] - eig_s[g - 1] > 2e-3:
+            Q = v_s[g0:g].conj() @ P2 @ v_s[g0:g].T
+            p_sorted[g0:g] = np.sort(np.linalg.eigvalsh(0.5 * (Q + Q.conj().T)))
+            g0 = g
+    p_soc = np.empty_like(p_sorted); p_soc[order0] = p_sorted
+    order = np.argsort(eig)
     occ = order[:nval]
     n_odd = int(np.sum(p_soc[occ] < 0))
     mult = int(round(wk[i] * K ** 3))
-    eig = np.sort(wf.eig_m)
+    es = np.sort(eig)
     res['trims'].append(dict(k=kv.tolist(), multiplicity=mult, n_odd=n_odd, delta=int((-1) ** (n_odd // 2)),
                              parity_purity_min=float(np.min(np.abs(p_soc[occ]))), scalar_parity=np.round(xi, 3).tolist(),
-                             gap_at_trim=float(eig[nval] - eig[nval - 1]),
+                             gap_at_trim=float(es[nval] - es[nval - 1]),
                              top_parities=[int(np.sign(p_soc[o])) for o in order[nval - 4:nval + 4]]))
 if world.rank == 0:
     tot = sum(t['multiplicity'] for t in res['trims'])
