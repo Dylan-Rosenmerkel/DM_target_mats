@@ -1,1 +1,41 @@
-Pending: the parity calculation is running (Sec.~\ref{sec:z2}).
+Whether \SSA{} is a topological insulator decides the shape of its low-energy bands (a ``Mexican hat'' valence band when inverted) and
+was the largest open question of the electronic structure: \rscan{} gives inverted, TB09 normal ordering at $\Gamma$ (from orbital
+character). The crystal has inversion symmetry, so the Fu--Kane criterion applies: $(-1)^{\nu_0}=\prod_{i=1}^{8}\delta_i$, with
+$\delta_i$ the product of the parity eigenvalues of the occupied Kramers pairs at the eight time-reversal-invariant momenta ($\Gamma$,
+T, three L, three F).
+
+\paragraph{Method} (\code{dft/SrSn2As2/z2\_parity.py}). A scalar-relativistic GPAW SCF on a $\Gamma$-centred $8^3$ grid contains every
+TRIM, so TB09 needs no non-self-consistent step. The parity of each scalar state follows from its pseudo wave function,
+$u(-\mathbf r)=\xi\,e^{2\pi i\mathbf K\cdot\mathbf s}u(\mathbf r)$ for $\mathbf k=\mathbf K/2$, with the inversion centre (Sr) at the origin.
+SOC (second-variational) conserves parity, so the parity of each SOC state is obtained from the parity operator in the scalar basis,
+diagonalized inside every degenerate multiplet (needed where states of opposite parity are degenerate, e.g.\ X in Si). All parities
+come out as $\pm1$ to within $5\times10^{-3}$. Validation: Si gives $\nu_0=0$ and $\alpha$-Sn gives $\nu_0=1$ (its odd $\Gamma_7^-$ state lies
+below the even $\Gamma_8^+$ states).
+
+\begin{table}[h]\centering\small
+\caption{\SSA{} (experimental structure, SOC): number of occupied odd-parity spinor states $N_{\rm odd}$ and $\delta_i=(-1)^{N_{\rm odd}/2}$
+at the TRIMs (multiplicity in brackets), the parity of the top valence Kramers pair at $\Gamma$, the $\Gamma$ gap, and $\nu_0$.
+Outputs: \code{dft/SrSn2As2/runs/z2/}.}\label{tab:z2}
+\begin{tabular}{lccccccc}
+\toprule
+ & $\Gamma$ (1) & L (3) & F (3) & T (1) & top VB at $\Gamma$ & $\Gamma$ gap & $\nu_0$\\
+\midrule
+PBE & 24, $+$ & 26, $-$ & 26, $-$ & 26, $-$ & even & 155~meV & 1\\
+\rscan & 24, $+$ & 26, $-$ & 26, $-$ & 26, $-$ & even & 47~meV & 1\\
+TB09 & 26, $-$ & 26, $-$ & 26, $-$ & 26, $-$ & odd & 24~meV & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Result.} PBE and \rscan{} make \SSA{} a strong topological insulator ($\nu_0=1$); TB09 makes it trivial ($\nu_0=0$). The seven
+TRIMs other than $\Gamma$ have identical parities in all three functionals: the topology is decided by a single exchange of an even
+and an odd Kramers pair at $\Gamma$, separated by $+47$~meV (\rscan, inverted) or $-24$~meV (TB09, normal). The $\Gamma$ gaps reproduce
+the earlier \rscan{} (47.1~meV) and TB09 ($\sim$25~meV) values.
+
+\paragraph{What it does and does not settle.} The parity calculation removes any doubt about \emph{what each functional predicts}: the
+orbital-character assignment was right, and the topology follows from it alone. It cannot say which functional is right. The two
+predictions differ by $\sim$70~meV in the $\Gamma$ level ordering, less than either functional's calibration bias (Table~\ref{tab:gaps}):
+\rscan{} underestimates normal gaps by 100--450~meV (it favours inversion) and TB09 underestimates inverted gaps by 110--260~meV (it
+favours normal ordering). Deciding needs a higher level of theory at $\Gamma$ (HSE06 or $GW$ with SOC, a cluster-scale job) or an
+experiment: ARPES or STM would see a Dirac surface state if $\nu_0=1$. For the DM reach the ordering changes the light-mediator limit by
+$\le2.5\times$ for $m_\chi\ge30$~keV and more near threshold (Sec.~\ref{sec:densek}).

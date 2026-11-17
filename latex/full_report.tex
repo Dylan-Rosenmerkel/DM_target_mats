@@ -44,7 +44,7 @@ hands a self-describing HDF5 package to CCDarkSens through a new \code{elf} back
 confidence-level (CL) limits. Every step was validated against published results for Si, Ge and GaAs. Narrow-gap targets need two extra
 ingredients that the chain alone cannot provide: a dense-$k$ low-energy response (a $k\cdot p$ model fitted to the DFT bands, and a
 Wannier-interpolated RPA) and a careful choice of band gap and band ordering. We describe each method, the validation, the software and
-its interfaces, the results for six materials and two side modules (halo millicharged particles and doped silicon), the remaining
+its interfaces, the band topology of \SSA{} from parity eigenvalues, the results for six materials and two side modules (halo millicharged particles and doped silicon), the remaining
 uncertainties, and how to reproduce everything.
 \end{abstract}
 
@@ -426,8 +426,9 @@ Sholapurkar 2024; $E_I=45$~meV) packaged as an MRP, and a back-of-envelope reach
 %======================================================================
 \section{Uncertainties and limitations}
 \begin{enumerate}
-\item \textbf{Gap and band ordering.} $\pm30$~meV on \SSA{} (functional $\pm20$, internal coordinates $\pm14$, zero-point $\pm15$); \rscan{}
-gives an inverted, TB09 a trivial ordering (Sec.~\ref{sec:z2}). This is the largest DFT uncertainty for the reach below 30~keV.
+\item \textbf{Gap and band ordering.} $\pm30$~meV on \SSA{} (functional $\pm20$, internal coordinates $\pm14$, zero-point $\pm15$). The
+parity calculation (Sec.~\ref{sec:z2}) gives $\nu_0=1$ with PBE and \rscan{} and $\nu_0=0$ with TB09, decided by one $\sim$70~meV level
+exchange at $\Gamma$, below either functional's calibration bias. This is the largest DFT uncertainty for the reach below 30~keV.
 \item \textbf{$k$ sampling.} Resolved for the two narrow-gap targets by the dense-$k$ splices; the 0.3--0.7~eV region of \SSA{} is
 bracketed at $\le25\%$.
 \item \textbf{Background screening.} Converged to $\sim$2\% (\SSA); reach scales as $\kappa^{1.2-2}$.
