@@ -18,7 +18,7 @@ import qeio
 from ase.build import make_supercell
 from gpaw import GPAW, PW, FermiDirac
 from gpaw.mpi import world
-from dftkit.gpaw_gap import robust_scf, soc_gap
+from dftkit.gpaw_gap import robust_scf, soc_gap, gpaw_parallel
 from dftkit.zpr import force_constants, zg_displacements
 
 SMOKE = os.environ.get('SMOKE') == '1'
@@ -66,7 +66,7 @@ def pbe_forces(a, txt):
     # KFC/WFC: PBE SrSn2As2 is a semimetal; with KSC=2 and 0.05 eV smearing the +/-u restoring forces differed by 3x (Sn: k_eff 8.1
     # vs 2.45 eV/A^2) and the phonons had -8.7 THz modes at the zone boundary (2026-10-18). 3^3 grid, 0.1 eV, plus-minus pairs.
     a.calc = GPAW(mode=PW(ECUT_FC), xc='PBE', kpts={'size': (KFC,) * 3, 'gamma': True}, occupations=FermiDirac(WFC),
-                  convergence={'density': 1e-6, 'forces': 1e-4}, txt=txt)
+                  convergence={'density': 1e-6, 'forces': 1e-4}, txt=txt, **gpaw_parallel())
     return a.get_forces()
 
 
