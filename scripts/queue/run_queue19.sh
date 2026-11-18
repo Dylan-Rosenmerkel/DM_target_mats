@@ -17,6 +17,12 @@ if [ ! -f ~/work/q18/hse06.done ]; then
         && log "z2 $xc 2^3 done: $(grep -o '"nu0": [01]' z2_srsn2as2_${xc}_k2.json)" || log "z2 $xc 2^3 FAILED"; fi
   done
 fi
+# 2026-11-18: the HSE06 2^3 run gave nu0 = 1 but impure parities (min |p| 0.03 at L, scalar |xi| 0.26 at Gamma): HSE06 splits states
+# that are degenerate by symmetry by more than the 2 meV grouping tolerance, so opposite-parity partners were not resolved. Rerun with
+# a 30 meV tolerance (TAG _deg30; the grouping only diagonalizes parity within groups, so a wider tolerance cannot mix parities).
+if [ ! -s z2_srsn2as2_hse06_k2_deg30.json ]; then log "z2 hse06 2^3 DEGTOL=0.03 start"
+  ECUT=400 DEGTOL=0.03 TAG=_deg30 mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/z2_parity.py hse06 srsn2as2 2 >> z2_k2.log 2>&1 \
+    && log "z2 hse06 2^3 deg30 done: $(grep -o '"nu0": [01]' z2_srsn2as2_hse06_k2_deg30.json)" || log "z2 hse06 2^3 deg30 FAILED"; fi
 mkdir -p ~/work/zpr_tb09 && cd ~/work/zpr_tb09
 if ! grep -q ZPR_Gamma_meV zpr_SrSn2As2.json 2>/dev/null; then log "ZPR TB09 start"
   XC=tb09 mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/zpr_run.py >> zpr_tb09.log 2>&1 \

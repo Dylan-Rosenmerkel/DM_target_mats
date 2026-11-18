@@ -55,6 +55,7 @@ assert inv_ok, 'the origin is not an inversion centre of this structure'
 nb = {'srsn2as2': 40, 'asn': 16, 'si': 16}[system]
 tag = f'z2_{system}_{xc}_k{K}' + os.environ.get('TAG', '')
 ECUT = int(os.environ.get('ECUT', 600 if system == 'srsn2as2' else 400))
+DEGTOL = float(os.environ.get('DEGTOL', 2e-3))     # eV; degenerate-group tolerance (hybrids split degenerate states by more)
 calc = GPAW(mode=PW(ECUT), xc=XC[xc], kpts={'size': (K, K, K), 'gamma': True},
             occupations=FermiDirac(0.01), nbands=nb, convergence={'density': 1e-6, 'bands': nb - 4}, txt=f'{tag}.txt')
 at.calc = calc
@@ -63,7 +64,7 @@ at.get_potential_energy()
 nval = int(round(calc.get_number_of_electrons()))            # occupied SOC (spinor) states
 ibz = calc.get_ibz_k_points(); wk = calc.get_k_point_weights()
 trim = [i for i, k in enumerate(ibz) if np.allclose(2 * k, np.round(2 * k), atol=1e-6)]
-res = {'system': system, 'xc': xc, 'kgrid': K, 'nval_soc': nval, 'trims': []}
+res = {'system': system, 'xc': xc, 'kgrid': K, 'degtol_eV': DEGTOL, 'nval_soc': nval, 'trims': []}
 soc = soc_eigenstates(calc)
 E_km = soc.eigenvalues(); V_kmn = soc.eigenvectors()          # all BZ; v_mn: rows = SOC states, columns = (scalar band, spin)
 ibz2bz = calc.wfs.kd.ibz2bz_k
@@ -87,7 +88,7 @@ for i in trim:
     P = np.zeros((nb, nb), complex)
     for n in range(nb):
         for n2 in range(nb):
-            if abs(e_n[n] - e_n[n2]) < 2e-3:
+            if abs(e_n[n] - e_n[n2]) < DEGTOL:
                 P[n, n2] = np.vdot(ph * us[n], us[n2][inv]) / (nrm[n] * nrm[n2])
     xi = np.real(np.diag(P))
     b = ibz2bz[i]
@@ -97,7 +98,7 @@ for i in trim:
     order0 = np.argsort(eig); eig_s = eig[order0]; v_s = v[order0]
     p_sorted = np.zeros(len(eig_s)); g0 = 0
     for g in range(1, len(eig_s) + 1):
-        if g == len(eig_s) or eig_s[g] - eig_s[g - 1] > 2e-3:
+        if g == len(eig_s) or eig_s[g] - eig_s[g - 1] > DEGTOL:
             Q = v_s[g0:g].conj() @ P2 @ v_s[g0:g].T
             p_sorted[g0:g] = np.sort(np.linalg.eigvalsh(0.5 * (Q + Q.conj().T)))
             g0 = g
