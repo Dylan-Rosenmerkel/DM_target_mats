@@ -91,6 +91,9 @@ for i in trim:
             if abs(e_n[n] - e_n[n2]) < DEGTOL:
                 P[n, n2] = np.vdot(ph * us[n], us[n2][inv]) / (nrm[n] * nrm[n2])
     xi = np.real(np.diag(P))
+    # full parity matrix over all scalar bands (no energy grouping): needed when the stored states are not exact eigenstates but
+    # mixtures within the occupied subspace (seen with hybrids: GPAW's HSE06 states have |<P>| down to 0.03 inside the grouped blocks)
+    Pf = np.array([[np.vdot(ph * us[n], us[n2][inv]) / (nrm[n] * nrm[n2]) for n2 in range(nb)] for n in range(nb)])
     b = ibz2bz[i]
     v = V_kmn[b]; eig = E_km[b]                             # v[m, 2n + s]
     P2 = np.kron(P, np.eye(2))                              # parity acts on the orbital part only
@@ -106,10 +109,16 @@ for i in trim:
     order = np.argsort(eig)
     occ = order[:nval]
     n_odd = int(np.sum(p_soc[occ] < 0))
+    # rotation-invariant count: N_odd = (nval - Tr P|occ) / 2, with P|occ the parity operator on the occupied SOC subspace; its
+    # eigenvalues must be +-1 if that subspace is parity-invariant (the purity check of this method)
+    Vo = v[occ]; Qo = Vo.conj() @ np.kron(Pf, np.eye(2)) @ Vo.T; qo = np.linalg.eigvalsh(0.5 * (Qo + Qo.conj().T))
+    n_odd_tr = int(round((nval - float(np.sum(qo))) / 2))
     mult = int(round(wk[i] * K ** 3))
     es = np.sort(eig)
     res['trims'].append(dict(k=kv.tolist(), multiplicity=mult, n_odd=n_odd, delta=int((-1) ** (n_odd // 2)),
                              parity_purity_min=float(np.min(np.abs(p_soc[occ]))), scalar_parity=np.round(xi, 3).tolist(),
+                             n_odd_trace=n_odd_tr, delta_trace=int((-1) ** (n_odd_tr // 2)), trace_purity_min=float(np.min(np.abs(qo))),
+                             trace_n_odd_from_eigs=int(np.sum(qo < 0)),
                              gap_at_trim=float(es[nval] - es[nval - 1]),
                              top_parities=[int(np.sign(p_soc[o])) for o in order[nval - 4:nval + 4]]))
 if world.rank == 0:
@@ -117,8 +126,10 @@ if world.rank == 0:
     assert tot == 8, f'TRIM multiplicities sum to {tot}, expected 8'
     nu0 = int(np.prod([t['delta'] ** t['multiplicity'] for t in res['trims']]) < 0)
     res['nu0'] = nu0
+    res['nu0_trace'] = int(np.prod([t['delta_trace'] ** t['multiplicity'] for t in res['trims']]) < 0)
     json.dump(res, open(f'{tag}.json', 'w'), indent=1)
     print(json.dumps({k: v for k, v in res.items() if k != 'trims'}), flush=True)
     for t in res['trims']:
         print(t['k'], 'mult', t['multiplicity'], 'N_odd', t['n_odd'], 'delta', t['delta'], 'purity', round(t['parity_purity_min'], 3),
+              'N_odd(trace)', t['n_odd_trace'], 'trace purity', round(t['trace_purity_min'], 3),
               'gap', round(t['gap_at_trim'], 4), 'parities around E_F (4 below | 4 above):', t['top_parities'], flush=True)
