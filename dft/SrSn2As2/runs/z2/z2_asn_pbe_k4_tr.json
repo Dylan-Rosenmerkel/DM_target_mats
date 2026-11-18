@@ -1,0 +1,187 @@
+{
+ "system": "asn",
+ "xc": "pbe",
+ "kgrid": 4,
+ "degtol_eV": 0.002,
+ "nval_soc": 28,
+ "trims": [
+  {
+   "k": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "multiplicity": 1,
+   "n_odd": 12,
+   "delta": 1,
+   "parity_purity_min": 0.9999999999999728,
+   "scalar_parity": [
+    1.0,
+    1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0,
+    -1.0
+   ],
+   "n_odd_trace": 12,
+   "delta_trace": 1,
+   "trace_purity_min": 0.7487691005103997,
+   "trace_n_odd_from_eigs": 12,
+   "gap_at_trim": 4.864788794023411e-07,
+   "top_parities": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    -1,
+    -1
+   ]
+  },
+  {
+   "k": [
+    0.5,
+    0.0,
+    0.0
+   ],
+   "multiplicity": 3,
+   "n_odd": 12,
+   "delta": 1,
+   "parity_purity_min": 0.9999999999999986,
+   "scalar_parity": [
+    1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    -1.0,
+    1.0,
+    1.0,
+    -1.0,
+    -1.0
+   ],
+   "n_odd_trace": 12,
+   "delta_trace": 1,
+   "trace_purity_min": 0.823551404464401,
+   "trace_n_odd_from_eigs": 12,
+   "gap_at_trim": 0.9009348321498951,
+   "top_parities": [
+    1,
+    1,
+    1,
+    1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  {
+   "k": [
+    0.5,
+    0.5,
+    0.0
+   ],
+   "multiplicity": 3,
+   "n_odd": 14,
+   "delta": -1,
+   "parity_purity_min": 0.9999999999999988,
+   "scalar_parity": [
+    1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    -1.0,
+    1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    -1.0
+   ],
+   "n_odd_trace": 14,
+   "delta_trace": -1,
+   "trace_purity_min": 0.8397432489163518,
+   "trace_n_odd_from_eigs": 14,
+   "gap_at_trim": 3.3065906645039953,
+   "top_parities": [
+    -1,
+    -1,
+    1,
+    1,
+    -1,
+    -1,
+    1,
+    1
+   ]
+  },
+  {
+   "k": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "multiplicity": 1,
+   "n_odd": 16,
+   "delta": 1,
+   "parity_purity_min": 0.9999999979428383,
+   "scalar_parity": [
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    -1.0,
+    1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0
+   ],
+   "n_odd_trace": 16,
+   "delta_trace": 1,
+   "trace_purity_min": 0.8235514818435995,
+   "trace_n_odd_from_eigs": 16,
+   "gap_at_trim": 0.9009355776173757,
+   "top_parities": [
+    -1,
+    -1,
+    -1,
+    -1,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ ],
+ "nu0": 1,
+ "nu0_trace": 1
+}

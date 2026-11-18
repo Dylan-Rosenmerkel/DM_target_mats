@@ -190,8 +190,10 @@ The earlier PBE+SOC literature value (57~meV, Inzani et al.) used the PBE lattic
 conduction pocket moves by $\sim$43~meV per 1\% strain. A JHU \rscan{} band plot showing a 20--30~meV gap turned out to have no
 SOC; with SOC our \rscan{} agrees with the mBJ+SOC energies of Gibson et al.\ to within 20~meV at L, T and F.
 
-\paragraph{Topology.} A Fu--Kane parity calculation (\texttt{dft/SrSn2As2/z2\_parity.py}, validated on Si and $\alpha$-Sn) gives $\nu_0=1$ (strong topological insulator) with PBE and \rscan{} and $\nu_0=0$ with TB09; only the $\Gamma$ parities differ. \rscan{} and TB09 disagree on the band ordering. Given the calibration in Sec.~\ref{sec:gaps} (TB09 biased
-against inversion, \rscan{} correct on all six orderings), the question is open. For the DM reach it matters by at most
+\paragraph{Topology.} A Fu--Kane parity calculation (\texttt{dft/SrSn2As2/z2\_parity.py}, validated on Si and $\alpha$-Sn) gives $\nu_0=1$ (strong topological insulator) with PBE and \rscan{} and $\nu_0=0$ with TB09; only the $\Gamma$ parities differ. HSE06
+(on a $2^3$ grid that still holds all eight TRIMs, with an \rscan{} control on the same grid) also gives $\nu_0=1$, with an inverted
+$\Gamma$ gap four times the \rscan{} value. Given the calibration in Sec.~\ref{sec:gaps} (TB09 biased against inversion, \rscan{} correct on
+all six orderings), \SSA{} is most likely a strong topological insulator; GW or ARPES would make it definitive. For the DM reach it matters by at most
 2.5$\times$ for light-mediator masses $\ge30$~keV, but by $\sim$250$\times$ at 15~keV, right at threshold.
 
 \paragraph{Full-chain rerun.} The automated chain, using an \rscan-D4-relaxed cell, gives SOC gaps of 42 (PBE), 47 (\rscan) and
@@ -316,7 +318,7 @@ For \SSS{} the splice moves the floor from 13 to 26~keV (indirect vs.\ direct ga
 \item \textbf{Dielectric constant.} \emph{Resolved:} $\kappa_{\rm bg}$ of \SSA{} (\rscan{} RPA+LF, experimental structure) is
 19.59/19.01/19.20 in-plane and 11.48/11.47/11.23 along $c$ on $8^3$/$10^3$/$12^3$ grids: converged to $\sim$2\%. (The earlier
 40\% change was $4^3\to8^3$, and the $4^3$ run used the PBE-relaxed structure.) With reach $\propto\kappa^{1.2-2}$ this is a $\lesssim$4\% effect.
-\item \textbf{Gap and topology.} $\pm30$~meV on \SSA; the band ordering is undecided.
+\item \textbf{Gap and topology.} $\pm30$~meV on \SSA; the band ordering is inverted in PBE, \rscan{} and HSE06 (TB09 alone disagrees).
 \item \textbf{Compute.} HSE06 is too expensive here, and 15~GB of memory limits the response to 1--2 MPI ranks.
 \item \textbf{Charge yield.} The cascade model is calibrated on wide-gap materials and untested near threshold in narrow-gap
 ones, which needs a measurement.
@@ -325,9 +327,9 @@ ones, which needs a measurement.
 %======================================================================
 \section{Next steps}
 \begin{enumerate}
-\item Decide the \SSA{} band ordering (the largest remaining DFT uncertainty for the reach below 30~keV).
+\item Pin down the size of the \SSA{} inverted gap (HSE06 on a denser grid or GW, on a cluster): the largest remaining DFT uncertainty below 30~keV.
 \item An \rscan-quality dense-$k$ model for 0.3--0.7~eV (low priority: bracketed at $\le$25\%).
-\item Settle the \SSA{} band ordering with HSE06 or GW at $\Gamma$ and a $Z_2$ parity calculation.
+\item ARPES/STM search for the Dirac surface state to confirm $\nu_0=1$.
 \item Tetrahedron integration near threshold (removes limitation 2).
 \item Run the JHU structures; pursue carrier control toward $p\lesssim10^{17}$~cm$^{-3}$.
 \item Measure the near-threshold charge yield in a narrow-gap sample.
