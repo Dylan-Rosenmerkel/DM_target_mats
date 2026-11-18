@@ -193,7 +193,10 @@ SOC; with SOC our \rscan{} agrees with the mBJ+SOC energies of Gibson et al.\ to
 \paragraph{Topology.} A Fu--Kane parity calculation (\texttt{dft/SrSn2As2/z2\_parity.py}, validated on Si and $\alpha$-Sn) gives $\nu_0=1$ (strong topological insulator) with PBE and \rscan{} and $\nu_0=0$ with TB09; only the $\Gamma$ parities differ. HSE06
 (on a $2^3$ grid that still holds all eight TRIMs, with an \rscan{} control on the same grid) also gives $\nu_0=1$, with an inverted
 $\Gamma$ gap four times the \rscan{} value. Given the calibration in Sec.~\ref{sec:gaps} (TB09 biased against inversion, \rscan{} correct on
-all six orderings), \SSA{} is most likely a strong topological insulator; GW or ARPES would make it definitive. For the DM reach it matters by at most
+all six orderings), \SSA{} is most likely a strong topological insulator. This agrees with the only experiment: ARPES on (001)
+\SSA{} crystals~\cite{rong} shows band-inversion features around $\Gamma$ and was read as $\nu_0=1$ near the topological critical point.
+ARPES sees only occupied states, so it fixes the ordering but not the gap size, and it includes zero-point motion that our static bands
+lack (\rscan{} ZPR $-10.7$~meV; the TB09 ZPR is running). GW, or an STM search for the surface cone, would make it definitive. For the DM reach it matters by at most
 2.5$\times$ for light-mediator masses $\ge30$~keV, but by $\sim$250$\times$ at 15~keV, right at threshold.
 
 \paragraph{Full-chain rerun.} The automated chain, using an \rscan-D4-relaxed cell, gives SOC gaps of 42 (PBE), 47 (\rscan) and
@@ -329,7 +332,7 @@ ones, which needs a measurement.
 \begin{enumerate}
 \item Pin down the size of the \SSA{} inverted gap (HSE06 on a denser grid or GW, on a cluster): the largest remaining DFT uncertainty below 30~keV.
 \item An \rscan-quality dense-$k$ model for 0.3--0.7~eV (low priority: bracketed at $\le$25\%).
-\item ARPES/STM search for the Dirac surface state to confirm $\nu_0=1$.
+\item STM, or ARPES on electron-doped samples, to see the Dirac surface state cross the gap (the 2017 ARPES~\cite{rong} shows the inversion, not the gap).
 \item Tetrahedron integration near threshold (removes limitation 2).
 \item Run the JHU structures; pursue carrier control toward $p\lesssim10^{17}$~cm$^{-3}$.
 \item Measure the near-threshold charge yield in a narrow-gap sample.
@@ -348,6 +351,7 @@ Items 2 and 3 need more compute than the current container and are the natural f
 \bibitem{gpaw} J.~Enkovaara et al., J.\ Phys.: Condens.\ Matter 22, 253202 (2010).
 \bibitem{qe} P.~Giannozzi et al., J.\ Phys.: Condens.\ Matter 29, 465901 (2017).
 \bibitem{bhz} B.~A.~Bernevig, T.~L.~Hughes and S.-C.~Zhang, Science 314, 1757 (2006).
+\bibitem{rong} L.-Y.~Rong et al., Sci.\ Rep.\ 7, 6133 (2017).
 \bibitem{essig} R.~Essig, J.~Mardon and T.~Volansky, Phys.\ Rev.\ D 85, 076007 (2012).
 \end{thebibliography}
 \end{document}
