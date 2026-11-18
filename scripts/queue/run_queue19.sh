@@ -33,6 +33,6 @@ for xc in r2scan hse06; do
 done
 mkdir -p ~/work/zpr_tb09 && cd ~/work/zpr_tb09
 if ! grep -q ZPR_Gamma_meV zpr_SrSn2As2.json 2>/dev/null; then log "ZPR TB09 start"
-  XC=tb09 mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/zpr_run.py >> zpr_tb09.log 2>&1 \
+  XC=tb09 OMP_NUM_THREADS=2 GPAW_PAR='{"domain": 1, "band": 1}' mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/zpr_run.py >> zpr_tb09.log 2>&1 \
     && log "ZPR TB09 done: $(grep -o '"ZPR_Gamma_meV": [-0-9.e]*' zpr_SrSn2As2.json)" || log "ZPR TB09 FAILED"; fi
 log "queue 19 finished"

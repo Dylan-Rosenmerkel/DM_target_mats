@@ -37,7 +37,10 @@ commit, as PRs #1-#10).**
   so z2_parity.py now also counts N_odd from the parity operator on the whole occupied SOC subspace (nu0_trace; trace_n_odd_from_eigs is
   the robust per-TRIM count; validated Si 0, alpha-Sn 1). HSE06 2^3: nu0 = 1, N_odd 24/26/26/26 (same as PBE, r2SCAN), Gamma gap 384 meV
   inverted (r2SCAN on the same grid 94 meV). Verdict written into full_report_z2.tex, full_report and dft_summary: inverted, strong TI,
-  TB09 the outlier. Queue 19 now runs the TB09 ZPR (started 03:12).
+  TB09 the outlier. Merged as PR #77.
+- TB09 ZPR (queue 19): GPAW 26.7 (pip, no working BLACS) fails for the 96-atom supercell with domain or band parallelism (assert c == 1;
+  BLACSDistribution has no .desc). Fixed with k-point-only parallelism: GPAW_PAR env (JSON parallel dict, src/dftkit/gpaw_gap.py
+  gpaw_parallel(), used by scf() and zpr_run.py), 2 ranks x OMP 2. ~2 min per SCF iteration; started 03:19 UTC, expect ~1 day.
 
 ### 2026-11-17: FRESH CONTAINER; Z2 parity done; full report written
 - Container was rebuilt: ~/work and ~/opt were empty (all scratch data lost; repo intact). Environment setup script fixed to

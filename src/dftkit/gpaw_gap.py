@@ -32,12 +32,20 @@ def _soc_pbe_xc(a, xc, D_sp, ignore_xc_potential=False):
 _gso.soc = _soc_pbe_xc
 
 
+def gpaw_parallel():
+    """Optional explicit GPAW parallel layout from the GPAW_PAR env (JSON, e.g. '{"domain": 1}'). GPAW 26.7 picks kpt 2 x domain 2 for
+    the 96-atom SrSn2As2 supercell on 4 ranks and then fails an assertion in its BLACS distribution (2026-11-18)."""
+    import json as _json, os as _os
+    p = _os.environ.get('GPAW_PAR')
+    return {'parallel': _json.loads(p)} if p else {}
+
+
 def scf(atoms, xc, gpw, kpts=(8, 8, 8), ecut=600, txt=None, conv=None, width=0.05, mode_all=False, mixer=None):
     """width 0.05 eV: 0.01 eV made the Fermi-level search fail for near-zero-gap SCFs (InSb, InAs, SnTe with r2SCAN)."""
     atoms = atoms.copy()
     atoms.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(width),
                       convergence=conv or {'density': 1e-6, 'eigenstates': 1e-9}, txt=txt or gpw.replace('.gpw', '.txt'),
-                      **({'mixer': mixer} if mixer is not None else {}))
+                      **({'mixer': mixer} if mixer is not None else {}), **gpaw_parallel())
     atoms.get_potential_energy()
     atoms.calc.write(gpw, mode='all' if mode_all else '')
     return atoms.calc
