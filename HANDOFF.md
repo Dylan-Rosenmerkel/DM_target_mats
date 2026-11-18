@@ -28,6 +28,11 @@ commit, as PRs #1-#10).**
   kill it: queue 19 (scripts/queue/run_queue19.sh, log ~/work/queue19.log) then runs HSE06 + r2SCAN parity at 2^3 (fallback; r2SCAN 2^3
   measures the k-grid error vs 8^3), then the TB09 ZPR (zpr_run.py, XC=tb09, ~/work/zpr_tb09). r2SCAN ZPR (Oct): -10.7 +- 1.0 meV.
   Queues 16-19 are in resume_all.sh.
+- 2026-11-18: 2^3 parity: r2SCAN nu0=1 (Gamma gap 94 meV vs 47 at 8^3, same parities); HSE06 nu0=1 but impure parities (HSE06 splits
+  symmetry-degenerate states by > 2 meV) -> z2_parity.py DEGTOL env (default 2e-3 eV); HSE06 2^3 rerun with DEGTOL=0.03 (TAG _deg30) in
+  queue 19, then the TB09 ZPR. Container restart 01:00 UTC kept ~/work but resume_all.sh relaunched queues 10-16 (their logs were lost in
+  the earlier rebuild) and queue 16 redid old work: killed, and "queue N finished" markers written to ~/work/queue{9..17}.log. If ~/work is
+  wiped again, write those markers before running resume_all.sh.
 
 ### 2026-11-17: FRESH CONTAINER; Z2 parity done; full report written
 - Container was rebuilt: ~/work and ~/opt were empty (all scratch data lost; repo intact). Environment setup script fixed to
