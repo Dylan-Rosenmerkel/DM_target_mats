@@ -427,8 +427,9 @@ Sholapurkar 2024; $E_I=45$~meV) packaged as an MRP, and a back-of-envelope reach
 \section{Uncertainties and limitations}
 \begin{enumerate}
 \item \textbf{Gap and band ordering.} $\pm30$~meV on \SSA{} (functional $\pm20$, internal coordinates $\pm14$, zero-point $\pm15$). The
-parity calculation (Sec.~\ref{sec:z2}) gives $\nu_0=1$ with PBE and \rscan{} and $\nu_0=0$ with TB09, decided by one $\sim$70~meV level
-exchange at $\Gamma$, below either functional's calibration bias. This is the largest DFT uncertainty for the reach below 30~keV.
+parity calculation (Sec.~\ref{sec:z2}) gives $\nu_0=1$ with PBE, \rscan{} and HSE06 ($2^3$ grid; inverted $\Gamma$ gap 384~meV) and
+$\nu_0=0$ only with TB09, which is biased against inversion. We take the ordering as inverted; the residual uncertainty is the
+inverted gap's size ($2^3$ HSE06 overestimates it, as the \rscan{} control shows), which matters for the reach below 30~keV.
 \item \textbf{$k$ sampling.} Resolved for the two narrow-gap targets by the dense-$k$ splices; the 0.3--0.7~eV region of \SSA{} is
 bracketed at $\le25\%$.
 \item \textbf{Background screening.} Converged to $\sim$2\% (\SSA); reach scales as $\kappa^{1.2-2}$.

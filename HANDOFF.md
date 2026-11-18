@@ -33,6 +33,11 @@ commit, as PRs #1-#10).**
   queue 19, then the TB09 ZPR. Container restart 01:00 UTC kept ~/work but resume_all.sh relaunched queues 10-16 (their logs were lost in
   the earlier rebuild) and queue 16 redid old work: killed, and "queue N finished" markers written to ~/work/queue{9..17}.log. If ~/work is
   wiped again, write those markers before running resume_all.sh.
+- 2026-11-18 03:15: HSE06 Z2 SETTLED (2^3): DEGTOL did not fix the impurity (GPAW hybrid states are mixed inside the occupied subspace),
+  so z2_parity.py now also counts N_odd from the parity operator on the whole occupied SOC subspace (nu0_trace; trace_n_odd_from_eigs is
+  the robust per-TRIM count; validated Si 0, alpha-Sn 1). HSE06 2^3: nu0 = 1, N_odd 24/26/26/26 (same as PBE, r2SCAN), Gamma gap 384 meV
+  inverted (r2SCAN on the same grid 94 meV). Verdict written into full_report_z2.tex, full_report and dft_summary: inverted, strong TI,
+  TB09 the outlier. Queue 19 now runs the TB09 ZPR (started 03:12).
 
 ### 2026-11-17: FRESH CONTAINER; Z2 parity done; full report written
 - Container was rebuilt: ~/work and ~/opt were empty (all scratch data lost; repo intact). Environment setup script fixed to
