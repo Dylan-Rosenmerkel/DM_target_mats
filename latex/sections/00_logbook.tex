@@ -2,6 +2,16 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-19 -- TB09 zero-point renormalization: $-30\pm24$~meV towards normal ordering; verdict unchanged}
+\begin{itemize}[nosep]
+\item Same method and PBE force constants as the \rscan{} ZPR (2$\times$2$\times$2 SC, ZG $\pm$ seeds), with TB09+SOC gaps. TB09 $\Gamma$ gap
+  (normal): pristine SC 28.0, ZG$+$ 81.4, ZG$-$ 33.7~meV $\Rightarrow$ the normal gap widens by $29.6\pm24$~meV.
+\item \rscan{} ($-10.7\pm1.0$~meV on an inverted 42.8~meV gap) and TB09 agree in direction: zero-point motion favours the normal ordering,
+  but flips neither. \SSA{} remains a strong TI on three of four functionals and on the ARPES data.
+\item Files: dft/SrSn2As2/runs/zpr\_tb09/. Run notes: k-point-only parallelism (GPAW 26.7 pip BLACS broken); one OOM kill and three
+  container restarts on the last SCF; mid-SCF checkpointing tested and rejected (no iterations saved).
+\end{itemize}
+
 \subsection*{2026-11-18 -- Comparison with experiment (ARPES) added}
 \begin{itemize}[nosep]
 \item The only direct band-structure experiment on \SSA{} (Rong et al., Sci.\ Rep.\ 7, 6133 (2017), ARPES on (001)) shows band-inversion

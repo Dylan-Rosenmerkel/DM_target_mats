@@ -1,0 +1,25 @@
+residual PBE force on the pristine supercell (eV/A): max 0.14519635600636474
+resumed forces from fc_k3_ref.txt
+residual PBE force on the pristine supercell (eV/A): max 0.1452
+resumed forces from fc_k3_disp0.txt
+resumed forces from fc_k3_disp1.txt
+resumed forces from fc_k3_ref.txt
+residual PBE force on the pristine supercell (eV/A): max 0.1452
+resumed forces from fc_k3_disp0.txt
+resumed forces from fc_k3_disp1.txt
+resumed forces from fc_k3_disp2.txt
+phonons on 8^3 mesh: min 0.194 max 5.872 THz
+pristine gap(Gamma) 28.0 meV, As-p VB/CB 0.60/0.02
+zgp gap(Gamma) 81.4 meV, As-p VB/CB 0.41/0.17
+--------------------------------------------------------------------------
+Primary job  terminated normally, but 1 process returned
+a non-zero exit code. Per user-direction, the job has been aborted.
+--------------------------------------------------------------------------
+--------------------------------------------------------------------------
+mpiexec noticed that process rank 0 with PID 0 on node vm exited on signal 9 (Killed).
+--------------------------------------------------------------------------
+phonons on 8^3 mesh: min 0.194 max 5.872 THz
+phonons on 8^3 mesh: min 0.194 max 5.872 THz
+phonons on 8^3 mesh: min 0.194 max 5.872 THz
+zgm gap(Gamma) 33.7 meV, As-p VB/CB 0.49/0.09
+ZPR(Gamma) = 29.6 meV (seeds [53.4, 5.7])

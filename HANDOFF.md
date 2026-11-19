@@ -1,6 +1,6 @@
 # HANDOFF — project state for resuming work (keep this file current)
 
-_Last updated: 2026-11-18 ~23:30 UTC. Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
+_Last updated: 2026-11-19 ~06:00 UTC. Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
 
 ## 0. RESUME HERE
 
@@ -13,6 +13,14 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
+### 2026-11-19 (06:00 UTC): TB09 ZPR DONE; queue 19 finished; nothing running
+- TB09+SOC Gamma gap (normal): pristine SC 28.0, ZG+ 81.4, ZG- 33.7 meV -> ZPR = +29.6 meV on the normal gap (i.e. -29.6 in the
+  inverted-positive convention), seed spread 47.7 meV. r2SCAN: -10.7 +- 1.0 meV on the inverted gap. Both push towards normal ordering;
+  neither flips. Verdict unchanged (strong TI; PBE/r2SCAN/HSE06 + ARPES). Files dft/SrSn2As2/runs/zpr_tb09/. Written into
+  full_report_z2.tex (ZPR paragraph + table), dft_summary.tex, logbook.
+- Possible next steps: more ZG configurations (4-6 seeds) or a 3x3x3 SC to cut the TB09 ZPR noise; HSE06 parity on 4^3 if compute
+  allows; GW+SOC at Gamma would be the definitive calculation.
+
 ### 2026-11-18 (23:30 UTC): ARPES comparison written; TB09 ZPR last step running
 - Reports now compare with experiment: Rong et al., Sci. Rep. 7, 6133 (2017) ARPES shows band inversion at Gamma (nu0=1, near critical
   point) -> agrees with PBE/r2SCAN/HSE06, not TB09. ARPES gives no gap size (occupied states only) and includes zero-point motion.
@@ -20,6 +28,10 @@ commit, as PRs #1-#10).**
 - TB09 ZPR: pristine supercell Gamma gap 28.0 meV (As-p VB/CB 0.60/0.02), zgp 81.4 meV (0.41/0.17). zgm was OOM-killed at SCF init
   (zgp calculator still in memory, ~7 GB/rank); relaunched 22:15 in a fresh process (gaps resume from zpr_SrSn2As2.json). If it OOMs
   again, run with 1 rank. ETA ~03:30 UTC 2026-11-19.
+- Container restarts 23:57 and ~00:50 UTC each killed the zgm SCF (iter 12, iter 6); relaunched 01:10 via resume_all.sh. Mid-SCF
+  checkpointing tested and REJECTED: GPAW (old calculator + attach(write, n)) resumes correctly (GaAs TB09 gap identical to 4 ueV)
+  but the restarted SCF needs about as many iterations as a fresh one (checkpoint at iter 20/29 -> 23 more), because the mixer history
+  is lost. The new-style reader cannot read old TB09 gpw files (missing 'ked'). ETA now ~06:00 UTC if no further restarts.
 
 ### 2026-11-17 (20:30 UTC): CCDarkSens REBUILT; QUEUE 18 (all-material rerun) DONE; HSE06 parity + QUEUE 19 running
 - CCDarkSens C++ rebuilt by scripts/setup_ccdarksens.sh: micromamba (from conda.anaconda.org; micro.mamba.pm / api.anaconda.org are
