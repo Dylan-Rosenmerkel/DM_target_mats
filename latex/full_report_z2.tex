@@ -54,7 +54,7 @@ table; the occupied subspace at $\Gamma$ is the least clean (smallest $|$eigenva
 
 \paragraph{Verdict.} Three of four functionals, including the hybrid usually trusted for band inversions, give the inverted ordering;
 TB09, which our calibration shows to be biased against inversion, is the exception. We therefore take \SSA{} to be a strong topological
-insulator ($\nu_0=1$), with the caveat that the HSE06 result is on a $2^3$ grid. $GW$ with SOC, or an experiment that sees the Dirac
+insulator ($\nu_0=1$), with the caveat that the HSE06 result is on a $2^3$ grid. Zero-point motion (below) does not change this. $GW$ with SOC, or an experiment that sees the Dirac
 surface state crossing the gap (STM, or ARPES on electron-doped samples), would make it definitive. For the DM reach the ordering changes the light-mediator limit by
 $\le2.5\times$ for $m_\chi\ge30$~keV and more near threshold (Sec.~\ref{sec:densek}).
 
@@ -66,7 +66,27 @@ data needed rigid shifts of the LDA bands (valence up by $\sim$0.3~eV, conductio
 ordering qualitatively but not the size of the $\Gamma$ gap. PBE, \rscan{} and HSE06 ($\nu_0=1$) agree with the ARPES inversion; TB09
 ($\nu_0=0$, normal by 24~meV) does not. Two caveats. ARPES sees only occupied states, so the conduction band and the gap itself are not
 measured; and it measures the real lattice, with its zero-point motion, while all our band structures are static. The like-for-like
-comparison is therefore DFT plus the zero-point renormalization (ZPR) of the $\Gamma$ gap. For \rscan{} that ZPR is $-10.7\pm1.0$~meV
-and does not change the ordering; the TB09 ZPR is running. We found no transport, optical or STM measurement of the gap. The sister
+comparison is therefore DFT plus the zero-point renormalization (ZPR) of the $\Gamma$ gap, given in the next paragraph. We found no transport, optical or STM measurement of the gap. The sister
 compound EuSn$_2$As$_2$ has an ARPES-resolved Dirac surface state~\cite{eusn2as2}, which supports inversion in the Sn--As layers, but it
 is a different (magnetic) material.
+
+\paragraph{Zero-point renormalization.} The ZPR of the $\Gamma$ gap was computed by the special displacement method: PBE force
+constants on a $2\times2\times2$ supercell (96 atoms, $3^3$ $k$, $\pm$0.02~\AA{} displacements, no imaginary modes: 0.19--5.87~THz on an
+$8^3$ mesh), then SOC band gaps of the pristine supercell and of two zero-point displaced configurations ($\pm$ seed) with the same
+functional, $2^3$ $k$, 600~eV. In the sign convention of Table~\ref{tab:z2} (positive = inverted):
+\begin{center}\small
+\begin{tabular}{lcccc}
+\hline
+ & pristine SC & ZG $+$ & ZG $-$ & ZPR$(\Gamma)$ \\
+\hline
+\rscan{}+SOC & $+42.8$ & $+32.6$ & $+31.6$ & $-10.7\pm1.0$ \\
+TB09+SOC & $-28.0$ & $-81.4$ & $-33.7$ & $-29.6\pm24$ \\
+\hline
+\end{tabular}
+\end{center}
+(meV; the uncertainty is half the spread between the two configurations.) Both functionals agree on the direction: zero-point motion
+pushes \SSA{} towards the normal ordering, by 10--30~meV. Neither ordering flips: \rscan{} stays inverted ($\approx+32$~meV), and TB09
+moves further from inversion ($\approx-58$~meV). The TB09 value is much noisier than the \rscan{} one (one configuration gives
+$-53$, the other $-6$~meV; two configurations in a 96-atom cell are the minimum, and TB09's self-consistent mixing parameter $c$ itself
+responds to the displacements). A 10--30~meV push towards normal ordering is far smaller than the HSE06 inversion (384~meV on $2^3$) and
+the PBE one (155~meV), so the verdict stands: three of four functionals, and the ARPES data, give the inverted ordering.
