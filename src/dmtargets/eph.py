@@ -44,6 +44,11 @@ def gpaw_elph(atoms, workdir, supercell=(3, 3, 3), basis='dzp', kpts=8, xc='PBE'
             return dict(np.load(res))
         kw = dict(mode='lcao', basis=basis, xc=xc, occupations=FermiDirac(0.01), symmetry='off',     # full BZ (gpaw.elph requirement)
                   txt=txt or 'elph_gs.txt')
+        # an interrupted displacement leaves an EMPTY cache file that ASE treats as done: delete those so they are recomputed
+        if os.path.isdir('elph'):
+            for f in os.listdir('elph'):
+                if f.startswith('cache.') and os.path.getsize(os.path.join('elph', f)) == 0:
+                    os.remove(os.path.join('elph', f))
         # 1. displacements in the supercell (forces -> phonons; potential derivatives -> g)
         sc_calc = GPAW(kpts={'size': (2, 2, 2), 'gamma': True}, **kw)
         DisplacementRunner(atoms, sc_calc, supercell=supercell, name='elph', calculate_forces=True, delta=delta).run()
