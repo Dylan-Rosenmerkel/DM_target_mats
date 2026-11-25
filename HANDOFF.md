@@ -33,6 +33,12 @@ commit, as PRs #1-#10).**
   7.76 eV, eps 3.91 vs 3.73 eV. More phonon loss (higher D) would lower p2 but raise eps: ionization must switch on more slowly near
   threshold while staying efficient at high E. Testing a soft (Keldysh) threshold s(E) = min(1, ((E-Eg)/E0)^a): yield_fit_si_soft.py.
   Queue 27 (first-principles e-ph, full-band MC) continues: does the energy dependence of the real phonon rate explain it?
+  LITERATURE: Nielsen & Fischetti arXiv:2610.16949 (Oct 2026) already did item g for Si/SiC/AlN/SiO2 (DFPT e-ph, TDDFT loss
+  function with plasmons, full-band MC from 100 eV electrons): Si eps 3.10 eV (TDDFT) -> 3.50 eV (GW/BSE loss function, lower below
+  ~15 eV); eps set by the phonon/ionization rate crossing (~5.24 eV in Si). Not done there: photon/DM first pair, near-threshold
+  photon data, Fano, narrow gap. Notes + actions: docs/theory/lit_nielsen_fischetti_2026.md (add Bauer & Ludeke 1994 BEEM yield to
+  the Si benchmark; compare our Si loss function below 15 eV with theirs). Container reset ~15:50-16:10 UTC: the SessionStart hook
+  relaunched queue 27 automatically (6/13 displacements kept).
   SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
   DATASET COMPARISON (eta, E > 4.7 eV): best model is -0.12 vs Canfield 300 K, +0.19 vs WFC3 224 K, +0.29 vs Lewis 163 K, +0.05 vs the
   R-K/p100K model. => with no near-threshold tuning the first-principles cascade lands on the R-K level, between the warm (Canfield)
