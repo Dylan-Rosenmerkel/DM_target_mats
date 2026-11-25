@@ -24,6 +24,12 @@ commit, as PRs #1-#10).**
 ### 2026-11-25 (15:15 UTC): PRIORITY = NEAR-THRESHOLD YIELD MODEL (user: "prioritize this, stop other runs and queue this instead")
 - GW (queue 20, 9 q-points of stage A cached and mirrored to dft/SrSn2As2/runs/gw/) and the ZrTe5 chain (queue 22) are PAUSED via
   scripts/queue/paused.txt (resume_all.sh skips listed queues). Resume them only when the user says so (remove the lines).
+- FIRST BENCHMARK (queue 23, 15:15): data/benchmarks/yield_si_benchmark.json. Lewis p2 at 4.78/5.65/6.90/7.76 eV = 0.09/0.21/0.46/0.64;
+  p100K 0.14/0.26/0.62/0.75; our cascade (round 6) 0.11/0.33/0.71/0.82; + momentum conservation 0.11/0.33/0.71/0.82 (no change: Si
+  electrons ionize from ~Eg, the soft threshold). rms p2: cascade 0.167, p100K 0.105; rms eta: cascade 0.258, p100K 0.299. High E:
+  eps(150 eV) 3.97 vs 3.71-3.75 measured (+6%), Fano 0.15 vs 0.119. -> the cascade makes the second pair too readily at 5.5-8 eV and
+  is too lossy at high E; momentum conservation alone does not fix it. Next suspects: first-pair split (a: vertical), loss split (d),
+  phonon rates (g). Queue 26 tests a-e.
 - Yield queues running with full priority (nice removed): 23 (Si package + DOS -> benchmark incl. the momentum-conserving variant),
   25 (Ge/GaAs/C/CdTe rebuild + factors -> round-7 fit with posterior), 26 (SrSn2As2 bands -> variants a-f), 27 (Si e-ph workflow ->
   eval; full-band MC). Queue 23 had failed at large_q (pyscf missing): pyscf installed and added to scripts/setup_env.sh +
