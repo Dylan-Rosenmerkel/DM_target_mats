@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**User preference (2026-11-25): give all time estimates in US Eastern time (EST = UTC-5), not UTC.**
+
 **User preference (2026-11-25): run things in the background whenever possible (builds, smoke tests, scans, test suites: queue scripts
 or run_in_background), never as long foreground commands.**
 
