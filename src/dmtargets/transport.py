@@ -160,19 +160,44 @@ class TransportCard:
 
 
 # Si reference: the operating point that reproduces the CCDarkSens/DAMIC-M diffusion defaults (A 803.25 um^2, b 6.5e-4 /um).
+# DAMIC-M CCDs at VSUB = 45 V measured with Fe-55 (user's analysis 2026-11-18): A = 238 +- 21 um^2, B = 1.320e-3 /um, z_max = 669 um,
+# backside PCC linear ramp w = 5.0 um. A is ~1.5x the lattice-temperature value 2kT eps/(e^2 N) (excess transverse spread).
+SI_DAMICM_45V = dict(A_um2=238.0, b_umInv=1.320e-3, thickness_um=669.0, pcc_w_um=5.0)
+
 SI_DAMICM = TransportCard('Si (DAMIC-M fit)', eps_r=11.7, Eg_eV=1.16, T_K=140.0, N_net_cm3=1.94e10, V_bias=24.0, thickness_um=670.0,
                           mu_cm2Vs=2000.0, tau_s=1e-3, tau_gen_s=1e-3, m_dos_e=1.09, m_dos_h=1.15,
                           note='holes collected (p-channel); mu(h, 140 K) ~ 2000 cm2/Vs; tau, tau_gen order-of-magnitude')
 
 
-def depth_survival(A_um2, b_umInv, thickness_um, L_um, nz=200):
+def pcc_efficiency(z_um, thickness_um, w_um=5.0, dead_um=0.0):
+    """Backside partial charge collection: fraction of the charge collected for an interaction at depth z (z = 0 at the pixels,
+    z = thickness at the back surface). Linear ramp from 0 at (thickness - dead) to 1 at (thickness - dead - w); 0 in the dead layer.
+    w = 5.00 +- 0.04 (stat) +- ~0.3 (syst) um at 45 V (user's Fe-55 analysis 2026-11-18 = DAMIC-SNOLAB nominal); the dead-layer depth
+    is not observable with Fe-55."""
+    import numpy as np
+    x = (thickness_um - dead_um - np.asarray(z_um, float)) / max(w_um, 1e-12)
+    return np.clip(x, 0.0, 1.0)
+
+
+def depth_survival(A_um2, b_umInv, thickness_um, L_um, nz=200, pcc_w_um=0.0, pcc_dead_um=0.0):
     """Survival probabilities p(z) on a uniform depth grid (interactions uniform in depth): p = exp(-sigma0(z)^2 / (2 L^2)),
-    sigma0^2 = -A ln(1 - b z). Returns an array of nz probabilities (equal weights)."""
+    sigma0^2 = -A ln(1 - b z), times the backside partial-charge-collection efficiency if pcc_w_um > 0 (each carrier collected with
+    probability eta(z): binomial thinning, the same treatment as trapping). Returns an array of nz probabilities (equal weights)."""
     import numpy as np
     z = (np.arange(nz) + 0.5) * thickness_um / nz
     x = np.clip(1 - b_umInv * z, 1e-300, None)
     s2 = -A_um2 * np.log(x)
-    return np.exp(-s2 / (2 * L_um * L_um)) if L_um > 0 else np.ones(nz)
+    p = np.exp(-s2 / (2 * L_um * L_um)) if L_um > 0 else np.ones(nz)
+    if pcc_w_um > 0 or pcc_dead_um > 0:
+        p = p * pcc_efficiency(z, thickness_um, pcc_w_um, pcc_dead_um)
+    return p
+
+
+def inverse_b_um(V_bias, N_cm3, thickness_um, eps_r=11.7):
+    """1/b = eps_s V/(e N d) + d/2 (um): the bias dependence of the diffusion law for uniform doping. With d = 669 um and
+    N = 9.3e10 cm^-3 this reproduces the user's empirical rule 1/b = 10.4 um/V * V_b + 334.5 um (2026-11-18 Fe-55 analysis)."""
+    d = thickness_um * 1e-6
+    return (eps_r * EPS0 * V_bias / (E * N_cm3 * 1e6 * d) + d / 2) * 1e6
 
 
 def thin_ionization_table(rows, p_z):

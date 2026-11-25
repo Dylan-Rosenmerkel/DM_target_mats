@@ -1,0 +1,34 @@
+diff --git a/src/response/BackgroundFactory.cc b/src/response/BackgroundFactory.cc
+index 9ed0f84..99f5434 100644
+--- a/src/response/BackgroundFactory.cc
++++ b/src/response/BackgroundFactory.cc
+@@ -96,10 +96,25 @@ BackgroundResult MakeDcFlatMigrationBackground(const ConfigManager& cfg,
+   // already relies on.
+   std::vector<double> B_lee;  // low-energy-excess contribution per output bin
+   if (cfg.backgrounds().has_lee_bkg) {
+-    B_lee = MakeClusterEnergyLEEBackground(fold, summary.exposure_kg_year,
+-                                            cfg.backgrounds().lee_rate_per_kg_day,
+-                                            cfg.backgrounds().lee_decay_energy_eV)
+-                .B_pat;
++    try {
++      B_lee = MakeClusterEnergyLEEBackground(fold, summary.exposure_kg_year,
++                                              cfg.backgrounds().lee_rate_per_kg_day,
++                                              cfg.backgrounds().lee_decay_energy_eV)
++                  .B_pat;
++    } catch (const std::exception&) {
++      // n_e / pattern spaces (DM_target_mats patch 0004): no reconstructed-energy edges, so the excess enters as an
++      // energy spectrum dR/dE = rate/eps * exp(-E/eps) [events/(kg*year*eV)] on the signal binning and is folded through the
++      // charge yield and detector response like the flat background. The measured excess is in electron-equivalent energy,
++      // so folding it with the electron-recoil yield reproduces its charge spectrum on average (ER-like assumption).
++      const double eps = cfg.backgrounds().lee_decay_energy_eV;
++      const double r_per_eV_year = cfg.backgrounds().lee_rate_per_kg_day * 365.25 / eps;
++      TH1D h("dRdE_lee_bkg_factory", "LEE;E [eV];events/(kg*year*eV)", mj.nbins, mj.Emin_eV, mj.Emax_eV);
++      for (int ib = 1; ib <= h.GetNbinsX(); ++ib) {
++        const double lo = h.GetBinLowEdge(ib), hi = lo + h.GetBinWidth(ib);
++        h.SetBinContent(ib, r_per_eV_year * eps * (std::exp(-lo / eps) - std::exp(-hi / eps)) / (hi - lo));   // bin average
++      }
++      B_lee = fold.Fold(h, summary.exposure_kg_year);
++    }
+   }
+ 
+   const std::size_t n = fold.NumBins();

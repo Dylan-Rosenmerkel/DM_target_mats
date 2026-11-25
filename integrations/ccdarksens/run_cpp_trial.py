@@ -89,14 +89,15 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     # efficiency (efficiency_csv), so the per-carrier loss in the C++ cloud MC never runs there; apply it to P(n_e|E) instead.
     dif = (s['response'].get('efficiency_mc') or {}).get('diffusion') or {}
     Lc = float(dif.get('collection_length_um', 0.0) or 0.0)
-    if Lc > 0 and ci.get('table_csv'):
+    Wp, Dp = float(dif.get('pcc_w_um', 0.0) or 0.0), float(dif.get('pcc_dead_um', 0.0) or 0.0)   # backside PCC ramp / dead layer
+    if (Lc > 0 or Wp > 0 or Dp > 0) and ci.get('table_csv'):
         sys.path.insert(0, os.path.join(ROOT, 'src'))
         from dmtargets.transport import depth_survival, thin_ionization_table
         th = float(dif.get('thickness_um') or float(s.get('detector', {}).get('thickness_mm', 0.67)) * 1000.0)
-        pz = depth_survival(float(dif.get('A_um2', 803.25)), float(dif.get('b_umInv', 6.5e-4)), th, Lc)
+        pz = depth_survival(float(dif.get('A_um2', 803.25)), float(dif.get('b_umInv', 6.5e-4)), th, Lc, pcc_w_um=Wp, pcc_dead_um=Dp)
         rows = [list(map(float, l.split(','))) for l in open(ci['table_csv']) if l.strip() and not l.startswith('#')]
-        dst = os.path.join(w, f'ionization_collected_L{Lc:g}um.csv')
-        json.dump(dict(collection_length_um=Lc, thickness_um=th, mean_survival=float(pz.mean())), open(dst + '.json', 'w'))
+        dst = os.path.join(w, f'ionization_collected_L{Lc:g}um_pcc{Wp:g}.csv')
+        json.dump(dict(collection_length_um=Lc, pcc_w_um=Wp, pcc_dead_um=Dp, thickness_um=th, mean_survival=float(pz.mean())), open(dst + '.json', 'w'))
         with open(dst, 'w') as f:
             for r in thin_ionization_table(rows, pz):
                 f.write(','.join(f'{x:.8g}' for x in r) + '\n')

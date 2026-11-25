@@ -35,3 +35,15 @@ def test_dark_current_falls_with_gap_and_temperature():
     assert b.dark_current_per_pix_day() > 1e6 * a.dark_current_per_pix_day()
     T = b.T_for_dark_current(1e-3)
     assert abs(math.log10(b.dark_current_per_pix_day(T)) + 3) < 1e-3
+
+
+def test_vsub_rule_and_pcc():
+    from dmtargets.transport import inverse_b_um, pcc_efficiency, depth_survival
+    import numpy as np
+    # user's empirical rule 1/b = 10.4 um/V * V + 334.5 um follows from uniform doping with d = 669 um, N = 9.3e10 cm^-3
+    for V in (35.0, 45.0, 70.0):
+        assert abs(inverse_b_um(V, 9.29e10, 669.0) - (10.4 * V + 334.5)) < 1.0
+    assert pcc_efficiency(669.0, 669.0, 5.0) == 0.0 and pcc_efficiency(664.0, 669.0, 5.0) == 1.0
+    assert abs(pcc_efficiency(666.5, 669.0, 5.0) - 0.5) < 1e-12
+    p = depth_survival(238.0, 1.32e-3, 669.0, 0.0, nz=669, pcc_w_um=5.0)
+    assert abs((1 - p.mean()) - 2.5 / 669.0) < 2e-3          # mean loss = (w/2)/d for a linear ramp
