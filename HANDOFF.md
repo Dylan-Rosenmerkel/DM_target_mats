@@ -48,8 +48,20 @@ near-threshold yield model be improved (discrepancies even for Si)?"
 - NEXT (in order): (1) write up GW stage A when done (HANDOFF, logbook, full_report_z2 + dft_summary), PR+merge; (2) when Q21 ends:
   transport section in full_report (+ figure of limits vs L, cards table), PR+merge; (3) when ZrTe5 validate/limits finish: compare gap
   with experiment (ARPES/magneto-optics: few-tens meV, sample-dependent) and the reach with Hochberg 2018; transport card for ZrTe5;
-  (4) yield model plan docs/theory/yield_model_next.md: step 1 = Si data benchmark (photon quantum yield 3-50 eV, Skipper eps/Fano),
-  then momentum-conserving II threshold, q-resolved initial state, first-principles e-ph; (5) GW stages B, C write-ups.
+  (4) NEAR-GAP YIELD MODEL (user 2026-11-25 "start work on the model near the gap"; plan docs/theory/yield_model_next.md):
+      - step 1 DATA: data/benchmarks/si_yield_data.json (src/analysis/si_yield_data.py): Lewis et al. arXiv:2410.13033 p1/p2 at
+        3.3-7.75 eV for 163/213/233 K and eta vs E (with Canfield 300 K, Korde, WFC3 224 K, R-K/p100K model), read exactly from the
+        vector figures of the arXiv source; Skipper eps/Fano (Rodrigues 3.749 eV / 0.119 at 5.9 keV 123 K; Botti 3.71 +- 0.08 eV,
+        F < 0.31 at 99-150 eV, 130 K). Lewis: measured yield BELOW Canfield and below p100K (fitted to Canfield) under ~8 eV.
+      - Q23: rebuild Si package + extended DOS (lost with ~/work), then src/analysis/yield_si_benchmark.py (cascade, p100K vs data ->
+        data/benchmarks/yield_si_benchmark.json, latex/figures/yield_si_benchmark.png).
+      - step 2 MOMENTUM CONSERVATION: src/dmtargets/ii_kspace.py (exact momentum+energy-conserving final-state phase space by 4-D
+        FFT on a full DFT k-grid; tests reproduce the parabolic-band thresholds 1.5 Eg / 1.33 Eg); CascadeELF(ii_factor=...) multiplies
+        the ionization rate by f(E) = min(r/r_inf, 1) (suppression only, high-E calibration untouched). Q24: Si PBE bands on 24^3 ->
+        data/benchmarks/ii_si.json (thresholds) -> benchmark rerun with variant cascade_kc.
+      - NEXT: read the benchmark (does kc move the cascade towards Lewis?); if yes, refit D with kc on (5 pair energies) and make it
+        the default (ionization.ii_factor in the spec, computed per material from its own bands); then step 3 (q-resolved first pair).
+  (5) GW stages B, C write-ups.
 
 ### 2026-11-19 (06:00 UTC): TB09 ZPR DONE; queue 19 finished; nothing running
 - TB09+SOC Gamma gap (normal): pristine SC 28.0, ZG+ 81.4, ZG- 33.7 meV -> ZPR = +29.6 meV on the normal gap (i.e. -29.6 in the
