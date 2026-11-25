@@ -67,6 +67,15 @@ commit, as PRs #1-#10).**
   (+15%), Fano 0.151, p2 0.09/0.24/0.58/0.80 (closer to Lewis). Criterion (i) FAILS as computed; UNVALIDATED. Next if pursued:
   check |g| normalisation on a known case (Si optical deformation potential ~ 6-10e8 eV/cm from the q=Gamma optical mode), then
   converge basis/grid. Item g overall: full-band MC not needed; first-principles rates need validation before use.
+  LEE (backgrounds path 3, patch 0004: LEE folded through the yield in n_e/pattern spaces; src/analysis/si_lee_scans.py): Si limits
+  with the DAMIC excess vs without (p100K): light pattern x20 (2023: 10/kg-d, 89 eV) / x16 (2020: 5.1/kg-d, 67 eV); light ne20 x3.7/
+  x3.5; heavy pattern x24/x19; heavy ne20 x17/x15 (medians; maxima up to x30). ~1000x the flat radiogenic level below ~300 eV.
+  USER PCC/DIFFUSION ANALYSIS received (docs/theory/user_pcc_diffusion_2026-11-18.md; result files not yet in the repo): 45 V Fe-55,
+  A = 238, B = 1.32e-3, z_max 669, PCC linear ramp w = 5.0 um. Our derivation reproduces their VSUB rule exactly (1/b = eps V/(eNd) +
+  d/2: intercept d/2 = 334.5 um; slope -> N = 9.3e10, V_fd 32 V, b(45 V) 1.246e-3) but lattice-T diffusion gives A ~160 um^2 vs 238
+  (T_eff ~200 K: hot-carrier transverse diffusion?). Added: transport.pcc_efficiency/inverse_b_um/SI_DAMICM_45V; depth_survival and
+  run_cpp_trial take pcc_w_um/pcc_dead_um (binomial thinning). NEXT (path 1): PCC background template (radiogenic + backside surface
+  events through eta(z) into 2-20 e-), needs the background energy range extended beyond the 50 eV signal range.
   USER 2026-11-25 ~2:45 PM EST: material background budgets moved to the END of the research list (order now: PCC model, depth-
   aware likelihood, LEE template, non-Poisson/correlated SEE, Compton steps, toy-MC bands, material budgets).
   BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research
