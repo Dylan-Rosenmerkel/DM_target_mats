@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "mkdir -p \"$HOME\"/work; bash \"$CLAUDE_PROJECT_DIR\"/scripts/queue/resume_all.sh >> \"$HOME\"/work/resume_hook.log 2>&1 || true",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
