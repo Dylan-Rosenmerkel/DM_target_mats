@@ -36,7 +36,9 @@ for an, (cfgname, nmax, sfx, _) in AN.items():
     out = os.path.join(R, 'data', 'pcc', f'eff_signal_measured{sfx}.csv'); tables[an] = out
     if os.path.exists(out):
         continue
-    c = json.load(open(os.path.join(WORK, f'Si_heavy_{an}_p100K_v2026-11-25', 'scan.json')))
+    # both shipped tables (n_e <= 5 and <= 20) were generated with the projection's settings (DC 4.1e-4 e/pix/yr, readout 0.16 e-):
+    # generate both from that config so only A and b change (the ne20 analysis config has readout 0.21 and DC 0 in efficiency_mc)
+    c = json.load(open(os.path.join(WORK, 'Si_heavy_pattern_p100K_v2026-11-25', 'scan.json')))
     emc = c['response']['efficiency_mc']
     dif = emc.setdefault('diffusion', {})
     dif.update(A_um2=A, b_umInv=B, alpha=emc.get('alpha', 1.0), beta_per_keV=emc.get('beta_per_keV', 0.0), z_min_um=0.0, z_max_um=ZMAX)
@@ -49,8 +51,8 @@ for an, (cfgname, nmax, sfx, _) in AN.items():
         raise RuntimeError(f'efficiency app failed ({an}); see {w}/log.txt')
     shutil.copy(os.path.join(w, 'Efficiencies_patterns.csv'), out)
 
-ship = load(os.path.join(CCD, 'data', 'Efficiencies_patterns_Nsims1000000_DCTrue_alpha1_ne20.csv'))
-new = load(tables['ne20'])
+ship = load(os.path.join(CCD, 'data', 'Efficiencies_patterns_Nsims1000000_DCTrue_alpha1.csv'))
+new = load(tables['pattern'])
 print('single-pixel signal acceptance Eff(n_e, n_e): shipped (A 803, b 6.5e-4) / measured (A 185, b 1.40e-3)')
 for ne in range(1, 6):
     print(f'  {ne}: {ship.get((ne, ne), 0):.4f} / {new.get((ne, ne), 0):.4f}  (x{new.get((ne, ne), 0) / max(ship.get((ne, ne), 1e-12), 1e-12):.2f})')

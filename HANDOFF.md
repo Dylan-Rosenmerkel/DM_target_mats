@@ -75,6 +75,11 @@ commit, as PRs #1-#10).**
       0.154, p2 rms 0.193 (fitted 0.167): supports D's size, does not fix near-threshold p2. QUEUE 29 (run_queue29.sh, in resume_all):
       tzp basis (gpaw-basis, ~/work/gpaw_basis) e-ph run in ~/work/eph/Si_tzp -> eph_si_modes_tzp.json: does the acoustic artefact
       shrink? started 20:42 UTC, ETA ~7:00-7:30 PM EST. If not: implement a sum-rule correction of the acoustic g.
+  QUEUE 30 (2026-11-25 ~3:55 PM EST, user: queue as many runs as possible, no usage until 6:50 PM EST): run_queue30.sh ->
+      src/analysis/rescan_measured_acceptance.py after the measured-diffusion acceptance tables (si_signal_eff_measured.py, projection
+      settings: n_e 1-5 acceptance 0.986/0.397/0.218/0.144/0.106 vs shipped 0.986/0.330/0.155/0.090/0.062): Si lewis2025+measured
+      acceptance, all 5 targets rescanned with it (limits_measured_acceptance.json), Si ne20 p100K finer sigma grid (1-MeV kink),
+      better_than_si_effmeas.json. Hourly trigger paused until the 6:50 PM EST self-check (send_later), which re-enables it.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
