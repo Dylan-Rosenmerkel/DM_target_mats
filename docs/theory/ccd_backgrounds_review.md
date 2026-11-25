@@ -59,21 +59,27 @@ Sources:
    - Compton steps at the target's own shell energies. Our DFT large-q module already computes the semicore levels.
    - Dark current from the target's gap and temperature (our transport cards), and the Cherenkov threshold set by the refractive index.
 
-## 4. Research paths (ranked by value for this project)
+## 4. Research paths (priority set by the user, 2026-11-25: material background budgets moved to the end)
 
-1. **Material background budgets for the targets.** Intrinsic and cosmogenic activities per material, starting with ¹¹³Cd in SrCd₂Sb₂ and SrCd₂As₂ (a possible show-stopper unless isotopically depleted). Check the Sr, Sn, Sb and As cosmogenics, and Te for ZrTe₅. Fold these spectra through our yield model to get B(n_e) per target. Cheap and decisive.
-2. **PCC model and template.** Re-enable or rewrite the PCD path:
-   - a depth-dependent collection efficiency near the backside, η(z) rising over ~2–3 μm (DAMIC's model in arXiv:2110.13133);
-   - fold the radiogenic spectrum through it to get the PCC feed into 2–20 e⁻;
-   - quantify its effect on the limits, and how a σ_xy/depth fiducial in the likelihood recovers sensitivity.
+1. **Partial charge collection (PCC) model and template.** Re-enable or rewrite the PCD path:
+   - a depth-dependent collection efficiency near the backside, eta(z) rising over ~2-3 um (DAMIC's model in arXiv:2110.13133);
+   - fold the radiogenic spectrum through it to get the PCC feed into 2-20 e-;
+   - quantify its effect on the limits, and how a sigma_xy/depth fiducial recovers sensitivity.
    For non-Si targets the PCC layer depends on surface preparation and passivation, so it is an open materials question.
-3. **Depth- and diffusion-aware likelihood.** Add σ_xy (or reconstructed depth) as a second analysis dimension, with our material-dependent σ_xy(z) from patch 0003. Surface and bulk backgrounds then separate in the fit, as in DAMIC.
-4. **LEE as a background component, and its possible origins.**
-   - Add the exponential template with a nuisance and report its impact on n_e ≥ 2 projections.
-   - Physics: our near-threshold yield work bears on the nuclear-recoil side too. The neutron and WIMP interpretations depend on the NR ionization yield at ~100 eV, where molecular-dynamics studies (arXiv:2506.03810) suggest Lindhard overestimates the quenching.
-5. **Non-Poisson and correlated single electrons.** A negative-binomial or mixture dark current (hot pixels), a separate serial-register term, and SEE clusters correlated with tracks (Cherenkov and luminescence rates scale with the refractive index and the track rate).
-6. **Compton steps from first principles.** Use the DFT semicore levels and our loss function for the low-energy Compton spectrum in Si and the targets, instead of a flat d.r.u. Validate against Si Compton-step measurements (Botti et al. 2022 measured the 99 and 150 eV steps).
-7. **Statistical treatment.** Toy-MC sensitivity bands with background-shape uncertainties (pattern confusion matrix, PCC fraction, LEE amplitude), not only Asimov medians.
+2. **Depth- and diffusion-aware likelihood.** Add sigma_xy (or reconstructed depth) as a second analysis dimension, using our
+   material-dependent sigma_xy(z) from patch 0003, so that surface and bulk backgrounds separate in the fit as in DAMIC.
+3. **The low-energy excess as a background component, and its possible origins.**
+   - Add an exponential template (eps ~ 70-90 eVee, 5-10 events/kg-day) with a nuisance; report its impact on n_e >= 2 projections.
+   - Physics: the nuclear-recoil ionization yield at ~100 eV, which molecular-dynamics studies suggest Lindhard overestimates.
+4. **Non-Poisson and correlated single electrons.** A negative-binomial or mixture dark current (hot pixels), a separate
+   serial-register term, and SEE clusters correlated with tracks (Cherenkov and luminescence).
+5. **Compton steps from first principles.** Use the DFT semicore levels and our loss function for the low-energy Compton spectrum
+   instead of a flat d.r.u.; validate against the Si 99/150 eV step measurements (Botti et al.).
+6. **Statistical treatment.** Toy-MC sensitivity bands with background-shape uncertainties (pattern confusion matrix, PCC fraction,
+   LEE amplitude), not only Asimov medians.
+7. **Material background budgets for the targets** (lower priority). Intrinsic and cosmogenic activities per material: 113Cd in the
+   Cd compounds (~0.72 Bq/kg in SrCd2Sb2, a possible show-stopper unless isotopically depleted); Sr, Sn, Sb and As cosmogenics;
+   Te for ZrTe5. Fold them through our yield model to get B(n_e) per target.
 
 ## 5. Connections to our yield and transport work
 - The near-threshold yield sets how background energy deposits (Compton, β, LEE) map to n_e, exactly as for signal. A lower yield (the Lewis table) also lowers the background in the n_e ≥ 2 bins. The background–signal ratio near threshold is the quantity to propagate.

@@ -67,6 +67,8 @@ commit, as PRs #1-#10).**
   (+15%), Fano 0.151, p2 0.09/0.24/0.58/0.80 (closer to Lewis). Criterion (i) FAILS as computed; UNVALIDATED. Next if pursued:
   check |g| normalisation on a known case (Si optical deformation potential ~ 6-10e8 eV/cm from the q=Gamma optical mode), then
   converge basis/grid. Item g overall: full-band MC not needed; first-principles rates need validation before use.
+  USER 2026-11-25 ~2:45 PM EST: material background budgets moved to the END of the research list (order now: PCC model, depth-
+  aware likelihood, LEE template, non-Poisson/correlated SEE, Compton steps, toy-MC bands, material budgets).
   BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research
   paths; 113Cd makes SrCd2Sb2 ~0.72 Bq/kg, ~200-600 dru below 100 eV: a material-selection issue).
   SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
