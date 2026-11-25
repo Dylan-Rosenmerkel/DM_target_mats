@@ -65,7 +65,8 @@ def scissor_eigenvalues(calc, delta_eV):
     return n
 
 
-def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt', integrationmode='point integration'):
+def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt', integrationmode='point integration',
+             xc_kernel='RPA'):
     """For each q (crystal coords of the gs grid): |q+G| vectors (1/A), omega grid (eV), loss with and without local fields,
     and eps_GG (no LF) / 1/(eps^-1)_GG (LF) diagonals for the 'eps' averaging convention."""
     from gpaw.response.df import DielectricFunction
@@ -74,7 +75,7 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
                             integrationmode=integrationmode)   # 'tetrahedron integration': no Lorentzian tails
     out = []
     for q_c in q_list:
-        inv = df.get_inverse_dielectric_function(q_c=np.asarray(q_c, float))
+        inv = df.get_inverse_dielectric_function(q_c=np.asarray(q_c, float), xc=xc_kernel)   # 'RPA' or a TDDFT kernel ('ALDA')
         d = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi_symm_wGG))     # eps^-1_GG - 1 (LF)
         d0 = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi0_symm_wGG))   # chi0 term (no LF): eps_GG = 1 - d0 in RPA
         qpd = inv.qpd

@@ -283,7 +283,8 @@ def run_response(spec, ws):
             print(f'[response] {fname} already complete with these settings: kept (resume after a restart)', flush=True)
             continue
         blocks = elf_at_q(calc, qibz, ecut=r['ecut_resp'], eshift=eshift_resp, eta=eta, nbands=r['nbands'], omegamax=r['omegamax'],
-                          txt=os.path.join(ws, fname.replace('.npz', '.txt')), integrationmode=imode)
+                          txt=os.path.join(ws, fname.replace('.npz', '.txt')), integrationmode=imode,
+                          xc_kernel=r.get('xc_kernel', 'RPA'))   # opt-in key (not a default: finished workspaces keep their hash)
         if world.rank == 0:
             arrs = dict(gap_dft=gap, forced_insulating=forced, eshift=eshift if eshift is not None else 0.0, egap=float(target) if target is not None else gap,
                         K=np.array(K), ecut=r['ecut_resp'], eta=eta, omega=blocks[0]['omega'], nq=len(blocks),
