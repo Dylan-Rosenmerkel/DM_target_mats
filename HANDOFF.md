@@ -51,7 +51,14 @@ commit, as PRs #1-#10).**
   QUEUE 28 DIAGNOSTICS (yield_si_diag.json): HOLES: scaling hole ionization 1/0.5/0.25/0.1/0 brings p2 onto Lewis (chi2 84 -> 4)
   but eps 3.91 -> 4.06/4.19/4.34/7.87 eV (measured 3.73): holes alone cannot fix it. TEMPERATURE: each dataset at its T shifts the
   model by only +0.02..+0.06 pairs; model - data = -0.07 (Canfield 300 K), +0.17 (WFC3 224 K), +0.28 (Lewis 163 K): the spread
-  between datasets is NOT temperature dependence of the yield. Joint fit (surface escape) and ALDA running.
+  between datasets is NOT temperature dependence of the yield.
+  JOINT FIT (shared bulk D + per-experiment surface escape of first-pair carriers above the Si/SiO2 barriers 3.15/4.6 eV): best
+  D = 7.75e8 (= the existing calibration 7.65e8); chi2 total 308 vs 538 without escape. Lewis chi2 247 -> 54 with p_esc 0.5; WFC3 54 ->
+  17 with p_esc 0.9 (grid edge); Canfield 201 unchanged (model 0.13 BELOW it: a loss cannot raise it). Bulk terms at the best D: eps
+  3.93 (vs 3.73), Fano 0.119, BEEM rms 0.050. => the cold photon data are consistent with our bulk model plus a surface loss of
+  about half the hot first-pair carriers; Canfield (300 K, photodiode) needs a gain, i.e. it is the odd one out (or our model misses
+  something that raises the yield at 300 K, which the temperature runs do not show). ALDA package running (q28); e-ph on an odd 7^3
+  grid relaunched (q27).
   SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
   DATASET COMPARISON (eta, E > 4.7 eV): best model is -0.12 vs Canfield 300 K, +0.19 vs WFC3 224 K, +0.29 vs Lewis 163 K, +0.05 vs the
   R-K/p100K model. => with no near-threshold tuning the first-principles cascade lands on the R-K level, between the warm (Canfield)
