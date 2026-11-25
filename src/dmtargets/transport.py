@@ -160,20 +160,22 @@ class TransportCard:
 
 
 # Si reference: the operating point that reproduces the CCDarkSens/DAMIC-M diffusion defaults (A 803.25 um^2, b 6.5e-4 /um).
-# DAMIC-M CCDs at VSUB = 45 V measured with Fe-55 (user's analysis 2026-11-18): A = 238 +- 21 um^2, B = 1.320e-3 /um, z_max = 669 um,
-# backside PCC linear ramp w = 5.0 um. A is ~1.5x the lattice-temperature value 2kT eps/(e^2 N) (excess transverse spread).
-SI_DAMICM_45V = dict(A_um2=238.0, b_umInv=1.320e-3, thickness_um=669.0, pcc_w_um=5.0)
+# DAMIC-M CCDs at VSUB = 45.1 V, user's Fe-55 + muon analysis round 2 (docs/theory/user_pcc_diffusion_round2_2026-11-18.md), with the
+# wide-angle Fe-55 strip-foil geometry: A = 185 um^2, B = 1.40e-3 /um, z_max = 669 um (no near-back cap), backside PCC linear ramp
+# w = 3.1 +- 0.1 +- 0.1 um. At V_b = 45.1 V uniform doping gives N = 1.15e11 cm^-3, so A is ~1.4x the lattice value 2kT eps/(e^2 N).
+# Round 1 (normal incidence: A 238, b 1.32e-3, w 5.0) is superseded.
+SI_DAMICM_45V = dict(A_um2=185.0, b_umInv=1.40e-3, thickness_um=669.0, pcc_w_um=3.1)
 
 SI_DAMICM = TransportCard('Si (DAMIC-M fit)', eps_r=11.7, Eg_eV=1.16, T_K=140.0, N_net_cm3=1.94e10, V_bias=24.0, thickness_um=670.0,
                           mu_cm2Vs=2000.0, tau_s=1e-3, tau_gen_s=1e-3, m_dos_e=1.09, m_dos_h=1.15,
                           note='holes collected (p-channel); mu(h, 140 K) ~ 2000 cm2/Vs; tau, tau_gen order-of-magnitude')
 
 
-def pcc_efficiency(z_um, thickness_um, w_um=5.0, dead_um=0.0):
+def pcc_efficiency(z_um, thickness_um, w_um=3.1, dead_um=0.0):
     """Backside partial charge collection: fraction of the charge collected for an interaction at depth z (z = 0 at the pixels,
     z = thickness at the back surface). Linear ramp from 0 at (thickness - dead) to 1 at (thickness - dead - w); 0 in the dead layer.
-    w = 5.00 +- 0.04 (stat) +- ~0.3 (syst) um at 45 V (user's Fe-55 analysis 2026-11-18 = DAMIC-SNOLAB nominal); the dead-layer depth
-    is not observable with Fe-55."""
+    w = 3.1 +- 0.1 (tape) +- 0.1 (method) um at 45 V (user's Fe-55 analysis round 2, wide-angle source geometry; round 1's 5.0 um
+    assumed normal incidence). The dead-layer depth is not observable with Fe-55 (the SIMS-anchored physics model suggests ~1.4 um)."""
     import numpy as np
     x = (thickness_um - dead_um - np.asarray(z_um, float)) / max(w_um, 1e-12)
     return np.clip(x, 0.0, 1.0)

@@ -62,13 +62,14 @@ Sources:
 ## 4. Research paths (priority set by the user, 2026-11-25: material background budgets moved to the end)
 
 1. **Partial charge collection (PCC) model and template.** Re-enable or rewrite the PCD path:
-   - a depth-dependent collection efficiency near the backside, eta(z) rising over ~2-3 um (DAMIC's model in arXiv:2110.13133);
+   - a depth-dependent collection efficiency near the backside, eta(z) rising over ~3 um (user's round-2 Fe-55 fit: w = 3.1 um; DAMIC at SNOLAB used 4-9 um, arXiv:2110.13133);
    - fold the radiogenic spectrum through it to get the PCC feed into 2-20 e-;
    - quantify its effect on the limits, and how a sigma_xy/depth fiducial recovers sensitivity.
    For non-Si targets the PCC layer depends on surface preparation and passivation, so it is an open materials question.
-   **Status (2026-11-25): done for Si** (`latex/pcc_model_report.pdf`, patches 0005 and 0006). Back-surface 210Pb at the DAMIC level
-   weakens the low-dark-current 1 kg-yr projection by x2.2 once back-side clusters get their own (much lower) single-pixel acceptance.
-   It is a <10% effect at a dark current of 36.5 e-/pix/yr. Side finding: CCDarkSens' single-pixel classifier caps at
+   **Status (2026-11-25): done for Si** (`latex/pcc_model_report.pdf`, patches 0005 and 0006). The ramp width is w = 3.1 um, from
+   the user's round-2 Fe-55 analysis with the wide-angle source geometry. Back-surface 210Pb at the DAMIC level weakens the
+   low-dark-current 1 kg-yr projection by x1.8-1.9 once back-side clusters get their own, much lower, single-pixel acceptance. It is
+   a ~5% effect at a dark current of 36.5 e-/pix/yr. Side finding: CCDarkSens' single-pixel classifier caps at
    `max_e_per_pixel = 5`, so n_e >= 6 bins carry zero acceptance in n_e mode.
 2. **Depth- and diffusion-aware likelihood.** Add sigma_xy (or reconstructed depth) as a second analysis dimension, using our
    material-dependent sigma_xy(z) from patch 0003, so that surface and bulk backgrounds separate in the fit as in DAMIC.

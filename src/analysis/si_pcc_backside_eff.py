@@ -12,11 +12,18 @@ import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 I = os.path.join(R, 'integrations', 'ccdarksens'); sys.path.insert(0, I)
 from run_cpp_trial import run, WORK, DE_EV, CCD   # noqa: E402
+sys.path.insert(0, os.path.join(R, 'src'))
+from dmtargets.transport import SI_DAMICM_45V     # noqa: E402
+# PCC ramp width (default: user round 2, 3.1 um) and the diffusion used for the back-side table. Round 1 (w = 5, CCDarkSens' own A, b)
+# keeps the untagged files; other settings carry _w<w>. Back-side window = ramp + 3 um. Measured diffusion (round 2): A 185, B 1.40e-3.
+W = float(os.environ.get('PCC_W_UM', SI_DAMICM_45V['pcc_w_um']))
+TAG = '' if W == 5.0 else f'_w{W:g}'
+DIFF_BACK = None if W == 5.0 else dict(A_um2=SI_DAMICM_45V['A_um2'], b_umInv=SI_DAMICM_45V['b_umInv'])
 APP = os.path.join(CCD, 'build', 'ccdarksens_pattern_signal_eff')
 base_scan = json.load(open(os.path.join(WORK, 'Si_heavy_pattern_p100K_v2026-11-25', 'scan.json')))
 d = float(base_scan['detector']['thickness_mm']) * 1000.0
 NS = int(os.environ.get('NSIMS', 200000))
-for tag, zr, nmax in (('uniform', None, 5), ('back', (d - 8.0, d), 5), ('back_ne20', (d - 8.0, d), 20)):
+for tag, zr, nmax in (('uniform', None, 5), ('back' + TAG, (d - W - 3.0, d), 5), ('back_ne20' + TAG, (d - W - 3.0, d), 20)):
     out = os.path.join(R, 'data', 'pcc', f'eff_{tag}.csv')
     if os.path.exists(out):
         continue
@@ -26,6 +33,8 @@ for tag, zr, nmax in (('uniform', None, 5), ('back', (d - 8.0, d), 5), ('back_ne
                alpha=1.0, beta_per_keV=0.0)
     if zr:
         dif.update(z_min_um=zr[0], z_max_um=zr[1])
+        if DIFF_BACK:
+            dif.update(DIFF_BACK)
     w = os.path.join(WORK, f'eff_{tag}'); os.makedirs(w, exist_ok=True)
     cp = os.path.join(w, 'config.json'); json.dump(c, open(cp, 'w'), indent=1)
     r = subprocess.run([APP, cp, str(NS), w, str(nmax)], cwd=os.path.join(CCD, 'build'), capture_output=True, text=True)
@@ -44,7 +53,7 @@ def load(f):
     return m
 
 
-u, b = load(os.path.join(R, 'data', 'pcc', 'eff_uniform.csv')), load(os.path.join(R, 'data', 'pcc', 'eff_back.csv'))
+u, b = load(os.path.join(R, 'data', 'pcc', 'eff_uniform.csv')), load(os.path.join(R, 'data', 'pcc', f'eff_back{TAG}.csv'))
 ship = load(os.path.join(CCD, 'data', 'Efficiencies_patterns_Nsims1000000_DCTrue_alpha1.csv'))
 roi = base_scan['experiment'].get('pattern_roi', [11, 21, 111, 31, 22, 211])
 print('pattern, n_e: shipped / uniform (this MC) / back-side')
@@ -57,21 +66,21 @@ for p in roi:
 print('single-pixel (n_e-mode) efficiency, n_e: shipped / uniform (this MC) / back-side')
 for ne in range(1, 6):
     print(f'  {ne}: {ship.get((ne, ne), 0):.4f} / {u.get((ne, ne), 0):.4f} / {b.get((ne, ne), 0):.4f}')
-AN = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_back.csv'),
-      'ne20': ('scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json', 'eff_back_ne20.csv')}
+AN = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', f'eff_back{TAG}.csv'),
+      'ne20': ('scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json', f'eff_back_ne20{TAG}.csv')}
 card = os.path.join(I, 'materials', 'Si_dmchain.json')
 summary = {}
 for an, (cfgname, effname) in AN.items():
     for med in ('light', 'heavy'):
         base = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_p100K_v2026-11-25.json')))['result']
-        up = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_pccpb210.json')))['result']
-        lab = f'Si_{med}_{an}_pccpb210_backeff'
+        up = json.load(open(os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_Si_{med}_{an}_pccpb210{TAG}.json')))['result']
+        lab = f'Si_{med}_{an}_pccpb210{TAG}_backeff'
         f = os.path.join(R, 'data', 'benchmarks', 'integration', f'cpp_scan_{lab}.json')
         if not os.path.exists(f):
             s_ = json.load(open(os.path.join(I, 'configs', cfgname)))
-            s_['backgrounds']['ne_templates'] = [{'csv': os.path.join(R, 'data', 'pcc', 'pcc_template_pb210.csv'), 'scale': 1.0,
+            s_['backgrounds']['ne_templates'] = [{'csv': os.path.join(R, 'data', 'pcc', f'pcc_template_pb210{TAG}.csv'), 'scale': 1.0,
                                                   'efficiency_csv': os.path.join(R, 'data', 'pcc', effname)}]
-            t = f'_pccpb210_backeff_{an}.json'; json.dump(s_, open(os.path.join(I, 'configs', t), 'w'), indent=1)
+            t = f'_pccpb210{TAG}_backeff_{an}.json'; json.dump(s_, open(os.path.join(I, 'configs', t), 'w'), indent=1)
             w = os.path.join(WORK, lab); os.makedirs(w, exist_ok=True)
             src = os.path.join(WORK, f'Si_{med}_rates_shared', f'rates_dE{DE_EV:g}'); dst = os.path.join(w, f'rates_dE{DE_EV:g}')
             if os.path.isdir(src) and not os.path.exists(dst):
@@ -85,4 +94,4 @@ for an, (cfgname, effname) in AN.items():
         print(f'{med:5s} {an:7s} 210Pb PCC: limit ratio with back-side acceptance median {summary[f"{med}_{an}"]["backeff_median"]:.2f} '
               f'(max {summary[f"{med}_{an}"]["backeff_max"]:.2f}); with signal acceptance {summary[f"{med}_{an}"]["signaleff_median"]:.2f} '
               f'(max {summary[f"{med}_{an}"]["signaleff_max"]:.2f})', flush=True)
-json.dump(summary, open(os.path.join(R, 'data', 'pcc', 'pcc_backeff_ratios.json'), 'w'), indent=1)
+json.dump(summary, open(os.path.join(R, 'data', 'pcc', f'pcc_backeff_ratios{TAG}.json'), 'w'), indent=1)
