@@ -8,7 +8,7 @@ export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; cd $R/src/analysis
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue27.log; }
 if [ ! -f ~/work/eph/Si/elph_result.npz ]; then
   log "Si e-ph workflow start"
-  mpiexec --allow-run-as-root -n 2 gpaw python eph_si.py rates >> ~/work/q27_eph.log 2>&1 && log "Si e-ph done" || log "Si e-ph FAILED (see ~/work/q27_eph.log)"
+  mpiexec --allow-run-as-root -n 4 gpaw python eph_si.py rates >> ~/work/q27_eph.log 2>&1 && log "Si e-ph done" || log "Si e-ph FAILED (see ~/work/q27_eph.log)"
 fi
 until [ -f ~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5 ] && [ -f ~/work/yield_univ/Si_dosx.npz ]; do
   grep -q "queue 23 finished" ~/work/queue23.log 2>/dev/null && break; sleep 120; done
