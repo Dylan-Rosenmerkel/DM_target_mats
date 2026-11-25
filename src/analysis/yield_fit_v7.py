@@ -61,12 +61,19 @@ def chi2(Dv, names, kc, use_lewis):
 
 
 def fit(names, kc, use_lewis, lo=1e8, hi=5e9, n=13):
+    """Best D (log grid + parabolic refinement) and the posterior on the grid (item f): p(D) ~ exp(-chi2/2) with a flat prior in
+    ln D, its 16/50/84% quantiles (interpolated on a fine log grid of the chi2 parabola in each interval) -> the yield uncertainty
+    band replaces the leave-one-out variants."""
     g = np.geomspace(lo, hi, n)
     c = np.array([chi2(Dv, names, kc, use_lewis) for Dv in g])
     i = int(np.clip(np.argmin(c), 1, n - 2))
     x = np.log(g[i - 1:i + 2]); p = np.polyfit(x, c[i - 1:i + 2], 2)
     D = float(np.exp(-p[1] / (2 * p[0]))) if p[0] > 0 else float(g[i])
-    return D
+    lf = np.linspace(np.log(lo), np.log(hi), 2000)
+    cf = np.interp(lf, np.log(g), c)
+    post = np.exp(-0.5 * (cf - cf.min())); cdf = np.cumsum(post); cdf /= cdf[-1]
+    q = {f'D{int(100 * a)}': float(np.exp(np.interp(a, cdf, lf))) for a in (0.16, 0.5, 0.84)}
+    return D, dict(D_grid=g.tolist(), chi2=c.tolist(), chi2_min=float(c.min()), **q)
 
 
 def summary(D, names, kc):
@@ -90,7 +97,9 @@ if __name__ == '__main__':
     if set(have_kc) == set(names):
         runs.update({'B_kc_eps': (True, False), 'C_kc_eps_lewis': (True, True)})
     for tag, (kc, ul) in runs.items():
-        D = fit(names, kc, ul)
+        D, post = fit(names, kc, ul)
         res[tag] = summary(D, names, kc)
+        res[tag]['posterior'] = post
+        res[tag]['uncertainty_variants_D'] = [post['D16'], post['D84']]   # -> spec ionization.calibration.loo replacement
         print(tag, json.dumps({k: v for k, v in res[tag].items() if k != 'per_material'})[:600], flush=True)
         json.dump(res, open(os.path.join(ROOT, 'data', 'benchmarks', 'yield_fit_v7.json'), 'w'), indent=1)

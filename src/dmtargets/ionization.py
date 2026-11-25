@@ -148,11 +148,27 @@ class CascadeRK(CascadeMC):
     def pairs(self, E, n_events):
         if E < self.Eg:
             return np.zeros(n_events, int)
-        Ee, Eh = self._split2(np.full(n_events, E - self.Eg))
+        Ex = np.full(n_events, E - self.Eg)
+        Ee, Eh = self.first_pair(Ex) if self.first_pair is not None else self._split2(Ex)
         n = np.ones(n_events, int)
         ev = np.concatenate([np.arange(n_events)] * 2)
         en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
         while len(en):
+            if self.discrete:                                        # whole phonon quanta, emission and absorption
+                act = en >= max(self.Eg, self.Eth)
+                ev, en, kd = ev[act], en[act], kd[act]
+                if not len(en):
+                    break
+                new, ok = self._phonon_walk(en, kd)
+                ev, en, kd = ev[ok], new[ok], kd[ok]
+                if not len(en):
+                    break
+                w = self._loss(en, kd)
+                Ee2, Eh2 = self._split2(w - self.Eg)
+                np.add.at(n, ev, 1)
+                ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(w), int), np.ones(len(w), int)])
+                en = np.concatenate([en - w, Ee2, Eh2])
+                continue
             act = en >= max(self.Eg, self.Eth)
             ev, en, kd = ev[act], en[act], kd[act]
             if not len(en):
@@ -225,7 +241,7 @@ class CascadeELF(CascadeMC):
     volume of that DOS, rho_g_cm3: mass density."""
 
     def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False,
-                 ii_factor=None):
+                 ii_factor=None, first_pair=None, loss_table=None, discrete_phonons=False, T_K=0.0, phonon_rates=None):
         """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
         Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
         the two phonon channels are combined through their total energy-loss rate.
@@ -234,7 +250,18 @@ class CascadeELF(CascadeMC):
         ionization kernel (q+-, lambda^-1 = m/(pi E) int int, v = sqrt(2E/m)) and the Froehlich rate; electrons and holes separately.
         ii_factor: optional {0: (E, f_e), 1: (E, f_h)} multiplying the ionization rate of electrons / holes at kinetic energy E (eV):
         the momentum-conserving suppression near threshold from the DFT bands (dmtargets.ii_kspace.rate_factor; 0 below the
-        momentum-conserving threshold, 1 well above). None = random-k (the original model)."""
+        momentum-conserving threshold, 1 well above). None = random-k (the original model).
+        first_pair: optional callable Ex -> (E_e, E_h) splitting the excess energy of the FIRST pair (dmtargets.first_pair.QSplit:
+        vertical for photons, q-resolved for dark matter); None = joint DOS.
+        loss_table: optional (E1_grid, w_grid, cdf[E1, w]) energy-loss distribution of an ionizing collision near threshold from the
+        momentum-conserving phase space (dmtargets.ii_kspace.loss_table); used for carrier energies inside E1_grid, the loss-function
+        kernel above it.
+        discrete_phonons: event-by-event carriers losing (emission) or gaining (absorption, occupation n(T)) whole phonon quanta,
+        instead of the continuous-loss hazard (matters when hw_ph is a sizeable fraction of E_g: narrow-gap targets); T_K sets n.
+        Absorption acts only while the carrier is above the ionization threshold (below it the carrier is thermalized; climbing back
+        is thermal generation, i.e. dark current, not signal).
+        phonon_rates: optional {kind: (E, Gamma_em, Gamma_ab, hw_mean)} from first-principles electron-phonon couplings
+        (dmtargets.eph.energy_tables) replacing the deformation-potential rate (D is then unused)."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
@@ -260,6 +287,10 @@ class CascadeELF(CascadeMC):
             cdf = np.cumsum(K * np.gradient(w)[None, :], axis=1)
             self._cdf[kind] = cdf / np.where(cdf[:, -1:] > 0, cdf[:, -1:], 1.0)
         self._w = w
+        self.first_pair, self.loss_table = first_pair, loss_table
+        self.discrete, self.T_K, self.hw = bool(discrete_phonons), float(T_K), float(hw_ph)
+        self.n_ph = 1.0 / np.expm1(hw_ph / (8.617333e-5 * T_K)) if T_K > 0 else 0.0
+        self._rate_ee, self._rate_em, self._rate_ab = {}, {}, {}
         g_ee = self.gamma_ee[0]
         Dsi = self.D * 1.602176634e-19 / 1e-2                                   # J/m
         rho = rho_g_cm3 * 1e3; wph = hw_ph * 1.602176634e-19 / 1.054571817e-34
@@ -279,10 +310,17 @@ class CascadeELF(CascadeMC):
             glo = g_lo * np.sqrt(self.mass[kind])                    # Froehlich rate scales as sqrt(m) at fixed E
             g_ph = g_np + glo
             hw_eff = np.where(g_ph > 0, (g_np * hw_ph + glo * hw_lo) / np.maximum(g_ph, 1e-300), hw_ph)
+            if phonon_rates is not None and kind in phonon_rates:   # first-principles e-ph rates (dmtargets.eph) instead of D
+                Et, em, ab, hwt = (np.asarray(x, float) for x in phonon_rates[kind])
+                g_ph = np.interp(E, Et, em, left=em[0], right=em[-1])
+                hw_eff = np.interp(E, Et, hwt, left=hwt[0], right=hwt[-1])
+                self._rate_ab[kind] = np.interp(E, Et, ab, left=ab[0], right=ab[-1])
             g_ee = self.gamma_ee[kind]
             if ii_factor is not None and kind in ii_factor:
                 Ef, ff = ii_factor[kind]
                 g_ee = g_ee * np.interp(E, Ef, ff, left=0.0, right=float(ff[-1]))
+            self._rate_ee[kind] = np.where(E >= self.Eth, g_ee, 0.0)
+            self._rate_em[kind] = g_ph                                   # emission rate at E (final DOS at E - hw)
             P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)
             h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / hw_eff
             self._Lam[kind] = np.concatenate([[0.0], np.cumsum(0.5 * (h[1:] + h[:-1]) * np.diff(E))])
@@ -290,21 +328,80 @@ class CascadeELF(CascadeMC):
                 self.gamma_ph_e = g_ph
 
     def _loss(self, en, kd):
-        """Energy loss w of an ionizing collision at carrier energy en (eV), sampled from K(en, w) of the carrier kind kd."""
+        """Energy loss w of an ionizing collision at carrier energy en (eV), sampled from K(en, w) of the carrier kind kd (or, near
+        threshold, from the momentum-conserving loss table)."""
         i = np.clip(np.searchsorted(self._grid, en), 0, len(self._grid) - 1)
         u = self.rng.random(len(en))
         j = np.array([np.searchsorted(self._cdf[k][ii], uu) for ii, uu, k in zip(i, u, kd)])
         w = self._w[np.clip(j, 0, len(self._w) - 1)]
+        if self.loss_table is not None:
+            E1g, wg, cdfs = self.loss_table
+            near = en <= E1g[-1]
+            for t in np.nonzero(near)[0]:
+                kk = int(kd[t]); a = int(np.clip(np.searchsorted(E1g, en[t]), 0, len(E1g) - 1))
+                c = cdfs[kk][a]
+                if c[-1] > 0:
+                    w[t] = wg[min(int(np.searchsorted(c / c[-1], u[t])), len(wg) - 1)]
         return np.clip(w, self.Eg, en)
+
+    def _phonon_walk(self, en, kd):
+        """Discrete-phonon version of the step between ionizations: each event is an ionization (rate G_ee), a phonon emission
+        (G_em(E), lose hw) or an absorption (n G_em(E + hw), gain hw), chosen by their rates. Returns (new energies, ionizes: bool).
+        A carrier that cannot ionize and has no allowed transition stops."""
+        en = en.copy(); done = np.zeros(len(en), bool); ion = np.zeros(len(en), bool)
+        for _ in range(100000):
+            act = ~done
+            if not act.any():
+                break
+            for kind in (0, 1):
+                s = act & (kd == kind)
+                if not s.any():
+                    continue
+                e = en[s]
+                gi = np.interp(e, self._grid, self._rate_ee[kind])
+                ge = np.where(e >= self.hw, np.interp(e, self._grid, self._rate_em[kind]), 0.0)
+                ga = (np.interp(e, self._grid, self._rate_ab[kind]) if kind in self._rate_ab
+                      else self.n_ph * np.interp(e + self.hw, self._grid, self._rate_em[kind]))
+                tot = gi + ge + ga
+                u = self.rng.random(s.sum()) * np.where(tot > 0, tot, 1.0)
+                is_i = (u < gi) & (tot > 0)
+                is_e = (~is_i) & (u < gi + ge)
+                is_a = (~is_i) & (~is_e) & (tot > 0)
+                # a carrier that has fallen below the ionization threshold is thermalized: absorbing phonons back up from there is
+                # thermal pair generation (dark current, balanced by recombination), not signal -> stop it
+                stop = (tot <= 0) | (e < max(self.Eg, self.Eth))
+                idx = np.nonzero(s)[0]
+                ion[idx[is_i]] = True; done[idx[is_i | stop]] = True
+                en[idx[is_e & ~stop]] -= self.hw
+                en[idx[is_a & ~stop]] += self.hw
+                below = en[idx] < 0
+                done[idx[below]] = True; en[idx[below]] = 0.0
+        return en, ion
 
     def pairs(self, E, n_events):
         if E < self.Eg:
             return np.zeros(n_events, int)
-        Ee, Eh = self._split2(np.full(n_events, E - self.Eg))
+        Ex = np.full(n_events, E - self.Eg)
+        Ee, Eh = self.first_pair(Ex) if self.first_pair is not None else self._split2(Ex)
         n = np.ones(n_events, int)
         ev = np.concatenate([np.arange(n_events)] * 2)
         en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
         while len(en):
+            if self.discrete:                                        # whole phonon quanta, emission and absorption
+                act = en >= max(self.Eg, self.Eth)
+                ev, en, kd = ev[act], en[act], kd[act]
+                if not len(en):
+                    break
+                new, ok = self._phonon_walk(en, kd)
+                ev, en, kd = ev[ok], new[ok], kd[ok]
+                if not len(en):
+                    break
+                w = self._loss(en, kd)
+                Ee2, Eh2 = self._split2(w - self.Eg)
+                np.add.at(n, ev, 1)
+                ev = np.concatenate([ev, ev, ev]); kd = np.concatenate([kd, np.zeros(len(w), int), np.ones(len(w), int)])
+                en = np.concatenate([en - w, Ee2, Eh2])
+                continue
             act = en >= max(self.Eg, self.Eth)
             ev, en, kd = ev[act], en[act], kd[act]
             if not len(en):

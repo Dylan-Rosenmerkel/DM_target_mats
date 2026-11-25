@@ -49,3 +49,15 @@ The result is P(n_e | E) for each material. It replaces CCDarkSens's default: Si
 
 Tests for every step: the 5-material pair-energy fit must not degrade, the Si Fano factor must stay near the measured value, and
 the Si near-threshold curve must move towards the data from step 1, not towards p100K.
+
+## Further improvements (added 2026-11-25, after the Lewis 2025 benchmark and the momentum-conserving threshold)
+
+| | Improvement | Why | Cost |
+|---|---|---|---|
+| a | Vertical first pair for photon benchmarks | Photons create the first pair by a k-conserving optical transition; the cascade uses the JDOS split, so the Lewis comparison mixes a first-step error into the cascade test | small (optical transition energies from the DFT bands) |
+| b | DM first pair from the q-resolved transitions (step 3) | DM transfers momentum; the e/h energy split differs from photons and between heavy and light mediators | moderate |
+| c | Screened-Coulomb matrix element in the momentum-conserving rate | Constant \|M\|² overweights large momentum transfers; \|M\|² ∝ 1/(q² ε(q))² keeps it one FFT convolution | moderate |
+| d | Momentum-conserving energy split after an ionization | The products' energies currently come from the JDOS; near threshold they are fixed by momentum conservation | moderate |
+| e | Narrow-gap physics: discrete phonon steps (ħω ~ E_g), phonon absorption at T, thermal carriers; validate on HgCdTe/InAs avalanche-photodiode data | Our main targets have E_g of 30–630 meV, where the continuous-loss picture and Si-only validation are weakest | moderate |
+| f | Uncertainty band from a fit with the measurement errors | Replace leave-one-out variants by a posterior over D and the threshold, propagated to the limits | small |
+| g | First-principles e-ph rates (step 4) and a full-band Monte Carlo tracking k | Removes the last fitted constant; carriers keep their momentum between collisions | large |

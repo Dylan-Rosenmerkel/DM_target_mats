@@ -35,11 +35,28 @@ def occupancy(E_k, edges):
     return out
 
 
-def phase_space(Ec, Eh, de=0.02, emax=6.0):
+def coulomb_grid(N, recip, q0):
+    """V(q) = 1 / (|q|^2 + q0^2)^2 on the N^3 grid of crystal-momentum transfers (minimal image over neighbouring reciprocal
+    vectors; recip rows in 1/A with 2 pi; q0 in 1/A: screening wavevector, Thomas-Fermi-like). Only its shape matters (the rate
+    factor is normalised at high energy)."""
+    i = np.fft.fftfreq(N) * N
+    qf = np.array(np.meshgrid(i, i, i, indexing='ij')) / N                          # (3, N, N, N) fractional
+    R = np.asarray(recip, float)
+    best = None
+    for g in np.array(np.meshgrid([-1, 0, 1], [-1, 0, 1], [-1, 0, 1], indexing='ij')).reshape(3, -1).T:
+        q = np.einsum('ixyz,ij->xyzj', qf + g[:, None, None, None], R)
+        n2 = (q ** 2).sum(-1)
+        best = n2 if best is None else np.minimum(best, n2)
+    return 1.0 / (best + q0 ** 2) ** 2
+
+
+def phase_space(Ec, Eh, de=0.02, emax=6.0, recip=None, q0=None):
     """Momentum-conserving three-particle final-state density for electron- and hole-initiated ionization.
     Ec: (N, N, N, nc) electron kinetic energies (eV above the CBM) on a full Gamma-centred grid in grid order (index i <-> k = i/N);
     Eh: (N, N, N, nv) hole kinetic energies (eV below the VBM) at the VALENCE momentum kv on the same grid.
-    Returns dict(e=energy-bin centres, Phi_e, Phi_h: (N, N, N, nE) per initial momentum, Phi_rk_e, Phi_rk_h: (nE,) BZ averages)."""
+    Returns dict(e=energy-bin centres, Phi_e, Phi_h: (N, N, N, nE) per initial momentum, Phi_rk_e, Phi_rk_h: (nE,) BZ averages).
+    recip, q0: optional screened-Coulomb matrix element |M|^2 = V(q) of the momentum transfer q from the ionizing carrier to the
+    created pair (coulomb_grid); None = constant |M|^2. Phi_e = C * (V . P), Phi_h = H * (V . P), P = C * H the pair density."""
     edges = np.arange(0.0, emax + de, de)
     C = occupancy(Ec, edges)
     Hv = occupancy(Eh, edges)
@@ -47,11 +64,19 @@ def phase_space(Ec, Eh, de=0.02, emax=6.0):
     nE = C.shape[3]
     s = C.shape[:3] + (3 * nE,)                                      # zero-pad energy to 3x (three-fold convolution): no wrap-around
     fC, fH = np.fft.rfftn(C, s), np.fft.rfftn(H, s)
-    Phi_e = np.fft.irfftn(fC * fC * fH, s)[..., :nE]
-    Phi_h = np.fft.irfftn(fH * fH * fC, s)[..., :nE]
+    if recip is None or q0 is None:
+        Phi_e = np.fft.irfftn(fC * fC * fH, s)[..., :nE]
+        Phi_h = np.fft.irfftn(fH * fH * fC, s)[..., :nE]
+        VP = None
+    else:
+        P = np.fft.irfftn(fC * fH, s)                                  # pair density at momentum q (energy padded)
+        VP = np.clip(P, 0, None) * coulomb_grid(C.shape[0], recip, q0)[..., None]
+        fVP = np.fft.rfftn(VP, s)
+        Phi_e = np.fft.irfftn(fC * fVP, s)[..., :nE]
+        Phi_h = np.fft.irfftn(fH * fVP, s)[..., :nE]
     Phi_e, Phi_h = np.clip(Phi_e, 0, None), np.clip(Phi_h, 0, None)
     return dict(e=0.5 * (edges[1:] + edges[:-1]), de=de, Phi_e=Phi_e, Phi_h=Phi_h,
-                Phi_rk_e=Phi_e.mean(axis=(0, 1, 2)), Phi_rk_h=Phi_h.mean(axis=(0, 1, 2)), C=C, H=H)
+                Phi_rk_e=Phi_e.mean(axis=(0, 1, 2)), Phi_rk_h=Phi_h.mean(axis=(0, 1, 2)), C=C, H=H, recip=recip, q0=q0)
 
 
 def suppression(ps, Eg, Emax=None, smooth=0.1):
@@ -148,3 +173,40 @@ def load_factor(summary):
     """Factor dict for CascadeELF from a saved summary (factors_from_bands / ii_<material>.json)."""
     E = np.array(summary['E_eV'])
     return {0: (E, np.array(summary['f_e'])), 1: (E, np.array(summary['f_h']))}
+
+
+def loss_table(ps, Eg, e1_max=3.0, smooth=None):
+    """Momentum-conserving distribution of the energy w = E1 - E2 that an ionizing carrier of kinetic energy E1 gives to the created
+    pair (item d): weight(E2 | E1) = < sum_k2 C(k2, E2) V(k1 - k2) P(k1 - k2, E1 - Eg - E2) >_{k1 in the shell at E1} (electrons; holes
+    with H for C). Returns (E1 grid, w grid, {0: cdf_e[E1, w], 1: cdf_h[E1, w]}) for CascadeELF(loss_table=...). The created pair's own
+    split is left to the joint DOS. Only for E1 - Eg <= e1_max (the region where the loss-function kernel ignores momentum)."""
+    C, H, de, e = ps['C'], ps['H'], ps['de'], ps['e']
+    N, nE = C.shape[0], C.shape[3]
+    smooth = smooth or 2.5 * de
+    fC2 = np.fft.fftn(C, axes=(0, 1, 2)); fH2 = np.fft.fftn(H, axes=(0, 1, 2))
+    # pair density P(q, e) (energy convolution of C and H at each q), times V(q)
+    s = C.shape[:3] + (2 * nE,)
+    P = np.clip(np.fft.irfftn(np.fft.rfftn(C, s) * np.fft.rfftn(H, s), s), 0, None)[..., :nE]
+    if ps.get('recip') is not None and ps.get('q0') is not None:
+        P = P * coulomb_grid(N, ps['recip'], ps['q0'])[..., None]
+    fP = np.fft.fftn(P, axes=(0, 1, 2))
+    Jmax = min(nE - 1, int(round(e1_max / de)))
+    E1 = Eg + np.arange(Jmax + 1) * de
+    wg = Eg + np.arange(Jmax + 1) * de
+    cdfs = {}
+    for kind, f1, init in ((0, fC2, C), (1, fH2, H)):
+        cdf = np.zeros((Jmax + 1, Jmax + 1))
+        for J in range(Jmax + 1):
+            w_init = np.exp(-0.5 * ((e - E1[J]) / smooth) ** 2)
+            occ = (init * w_init).sum(axis=3)
+            if occ.sum() <= 0:
+                continue
+            dens = np.zeros(J + 1)
+            for i in range(J + 1):                                       # primary keeps E2 = i de, pair gets w = Eg + (J - i) de
+                x = np.fft.ifftn(f1[..., i] * fP[..., J - i]).real
+                dens[i] = max((occ * x).sum() / occ.sum(), 0.0)
+            pw = dens[::-1]                                              # index m = J - i  <->  w = Eg + m de
+            cdf[J, :J + 1] = np.cumsum(pw)
+            cdf[J, J + 1:] = cdf[J, J] if J + 1 <= Jmax else 0
+        cdfs[kind] = cdf
+    return E1, wg, cdfs
