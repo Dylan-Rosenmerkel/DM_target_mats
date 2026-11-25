@@ -31,6 +31,12 @@ commit, as PRs #1-#10).**
   7.76 eV, eps 3.91 vs 3.73 eV. More phonon loss (higher D) would lower p2 but raise eps: ionization must switch on more slowly near
   threshold while staying efficient at high E. Testing a soft (Keldysh) threshold s(E) = min(1, ((E-Eg)/E0)^a): yield_fit_si_soft.py.
   Queue 27 (first-principles e-ph, full-band MC) continues: does the energy dependence of the real phonon rate explain it?
+  SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
+  DATASET COMPARISON (eta, E > 4.7 eV): best model is -0.12 vs Canfield 300 K, +0.19 vs WFC3 224 K, +0.29 vs Lewis 163 K, +0.05 vs the
+  R-K/p100K model. => with no near-threshold tuning the first-principles cascade lands on the R-K level, between the warm (Canfield)
+  and cold (WFC3, Lewis) measurements, which disagree with each other (temperature trend, or detector systematics: Lewis fit a
+  surface dead layer and P_sat). Treat the Canfield-Lewis spread as the Si near-threshold systematic (tables p100K vs lewis2025;
+  limits differ x3-17 at 1.3-2 MeV). Adopt: vertical first pair for photon comparisons, q-resolved first pair (light/heavy) for DM.
 - FIRST BENCHMARK (queue 23, 15:15): data/benchmarks/yield_si_benchmark.json. Lewis p2 at 4.78/5.65/6.90/7.76 eV = 0.09/0.21/0.46/0.64;
   p100K 0.14/0.26/0.62/0.75; our cascade (round 6) 0.11/0.33/0.71/0.82; + momentum conservation 0.11/0.33/0.71/0.82 (no change: Si
   electrons ionize from ~Eg, the soft threshold). rms p2: cascade 0.167, p100K 0.105; rms eta: cascade 0.258, p100K 0.299. High E:
