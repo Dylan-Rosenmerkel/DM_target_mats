@@ -1,6 +1,6 @@
 """Item g, part 1: first-principles electron-phonon rates for Si (dmtargets.eph) vs the fitted deformation potential, and the cascade
 with NO fitted constant against the measured Si yield.
-  rates: mpiexec -n 2 gpaw python eph_si.py rates    -> ~/work/eph/Si/elph_result.npz (GPAW LCAO dzp, 3x3x3 supercell, 8^3 k and q)
+  rates: mpiexec -n 2 gpaw python eph_si.py rates    -> ~/work/eph/Si/elph_result.npz (GPAW LCAO dzp, 3x3x3 supercell, 6^3 k and q)
   eval:  python eph_si.py eval                       -> data/benchmarks/eph_si.json
 eval: golden-rule rates per state -> energy tables (electrons, holes) at 163 K; ratio to the D = 7.65e8 eV/cm model; CascadeELF with
 phonon_rates (+ the momentum-conserving factor) -> p2 at the Lewis energies, pair energy and Fano at 150 eV.
@@ -15,7 +15,7 @@ W = os.path.expanduser('~/work/eph/Si')
 def rates():
     from ase.build import bulk
     from dmtargets.eph import gpaw_elph
-    gpaw_elph(bulk('Si', 'diamond', a=5.431), W, supercell=(3, 3, 3), basis='dzp', kpts=8, nbands=16)
+    gpaw_elph(bulk('Si', 'diamond', a=5.431), W, supercell=(3, 3, 3), basis='dzp', kpts=6, nbands=16)   # 6^3: g is (q,k,modes,nb,nb) ~1 GB; 8^3 ~6 GB
 
 
 def evaluate():
