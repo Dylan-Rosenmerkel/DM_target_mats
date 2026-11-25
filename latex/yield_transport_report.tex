@@ -1,0 +1,384 @@
+% Report: near-threshold charge yield and material-dependent charge transport (Nov 2026). Build: pdflatex yield_transport_report.tex (twice)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\graphicspath{{figures/}}
+
+\newcommand{\SSA}{SrSn$_2$As$_2$}
+\newcommand{\Eg}{E_g}
+\newcommand{\kv}{\mathbf{k}}
+\newcommand{\qv}{\mathbf{q}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\title{Near-threshold charge yield and material-dependent charge transport\\for Skipper-CCD dark-matter targets}
+\author{Dylan Rosenmerkel\\\small Johns Hopkins University, Skipper-CCD program}
+\date{25 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Light dark matter (DM) deposits a few eV in a detector. Whether such a deposit gives one electron--hole pair or two decides
+which charge bin it lands in, and so the reach at the lowest masses. This report describes what we added to the yield and
+transport modelling of the DM\_target\_mats pipeline, with the full derivations, and what the tests against silicon data show.
+
+\emph{Yield model.} We extended the first-principles impact-ionization cascade with:
+(i) a momentum- and energy-conserving ionization threshold computed exactly from each material's DFT bands by a four-dimensional FFT;
+(ii) the first-pair energy split from the actual transition: vertical for photons, momentum-transfer resolved for DM with light or heavy mediators;
+(iii) a screened-Coulomb matrix element and a momentum-conserving energy-loss table;
+(iv) discrete phonon quanta with absorption at finite temperature;
+(v) per-experiment surface escape of hot carriers for photon data;
+(vi) a posterior over the one fitted constant.
+
+\emph{Silicon tests.} We compared silicon with every dataset we could extract, reading figures from their vector source to drawing precision:
+electron-injection yields, three photon quantum-yield datasets at 163--300~K, and Skipper-CCD pair energy and Fano factor.
+The cascade reproduces the electron-injection yield (rms 0.056 pairs over 2--7~eV) and the Fano factor (0.119) with no tuning.
+It lands on the Ramanathan--Kurinsky (p100K) yield used by DAMIC-M and SENSEI. The new cold measurement of Lewis et al.\ (2025),
+which lies below p100K, becomes consistent with the same bulk model once about half of the hot first-pair carriers are lost at
+the detector surface; room-temperature data (Canfield 1998) lie above it. Temperature, hole ionization and a soft threshold do
+not explain the spread. A full-band Monte Carlo does not improve on the energy-only cascade near threshold.
+
+\emph{Transport.} We derived CCDarkSens' fitted diffusion law from the device electrostatics. That makes it material dependent
+and adds charge loss, depletion and dark current. The resulting cards show that full depletion, not the gap, is the obstacle for
+the Zintl targets.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Why the near-threshold yield matters}
+A deposit $E$ produces $n$ electron--hole pairs with probability $P(n\mid E)$. Skipper-CCD searches count electrons pixel by
+pixel. The one-electron bin is dominated by dark counts, so most analyses use $n\ge2$. For a DM particle of mass $m_\chi$ the
+largest possible deposit is $\tfrac12 m_\chi v_{\max}^2$, so the lowest masses probe $E$ just above $2\Eg$--$3\Eg$. There
+$P(2\mid E)\equiv p_2(E)$ decides whether any event passes the cut. Two summary quantities describe the high-energy limit: the
+mean pair energy $\varepsilon=E/\langle n\rangle$ and the Fano factor $F=\mathrm{Var}(n)/\langle n\rangle$. Neither constrains
+$p_2$ near threshold, which needs a dynamical model and direct data.
+
+%======================================================================
+\section{The cascade model}\label{sec:cascade}
+\subsection{State variables and the first pair}
+Carriers are followed by their kinetic energy $\epsilon$ above the conduction-band minimum (electrons) or below the
+valence-band maximum (holes). A deposit $E>\Eg$ creates one pair with excess $E-\Eg$. In the original model the excess is shared
+according to the joint density of states,
+\begin{equation}
+P(\epsilon_e,\epsilon_h)\;\propto\; g_c(\epsilon_e)\,g_v(\epsilon_h)\;\delta(\epsilon_e+\epsilon_h-E+\Eg),
+\label{eq:jdos}
+\end{equation}
+with $g_{c,v}$ the per-spin DFT densities of states per cell (PBE, conduction band scissored to the target gap).
+
+\subsection{Impact ionization from the loss function}
+A carrier of kinetic energy $\epsilon$ loses energy $\omega$ and momentum $q$ to the electronic system at the rate given by the
+dielectric (Ritchie--Penn) inelastic mean free path. In atomic units, for a carrier of density-of-states mass $m(\epsilon)$:
+\begin{align}
+\lambda^{-1}(\epsilon)&=\frac{m}{\pi\epsilon}\int_{\Eg}^{\epsilon}\!d\omega\int_{q_-}^{q_+}\frac{dq}{q}\;
+\mathrm{Im}\!\left[\frac{-1}{\varepsilon(q,\omega)}\right],\qquad q_\pm=\sqrt{2m}\left(\sqrt\epsilon\pm\sqrt{\epsilon-\omega}\right),
+\label{eq:imfp}\\
+\Gamma_{ee}(\epsilon)&=v(\epsilon)\,\lambda^{-1}(\epsilon),\qquad v=\sqrt{2\epsilon/m}.
+\end{align}
+$\mathrm{Im}[-1/\varepsilon(q,\omega)]$ is the material's own loss function from the response stage (RPA with local fields,
+plus a large-$q$ atomic tail). It contains single-pair excitations and plasmons, which decay into pairs. The kernel
+$K(\epsilon,\omega)=\int_{q_-}^{q_+}\frac{dq}{q}\mathrm{Im}[-1/\varepsilon]$ also gives the distribution of the energy loss in an
+ionizing collision. The mass is the energy-dependent density-of-states mass of the carrier's own band,
+\begin{equation}
+m(\epsilon)=\frac{\left(6\pi^2N(\epsilon)\right)^{2/3}}{2\epsilon},\qquad N(\epsilon)=\int_0^\epsilon g(\epsilon')\,d\epsilon'
+\quad(\text{per volume}),
+\end{equation}
+which tends to 1 in the free-electron tail.
+
+\subsection{Phonon emission and the competition}
+Non-polar optical-phonon emission with deformation potential $D$ gives
+\begin{equation}
+\Gamma_{ph}(\epsilon)=\frac{\pi D^2}{\rho\,\omega_{ph}}\,g_s(\epsilon-\hbar\omega_{ph}),
+\end{equation}
+with $\rho$ the mass density and $g_s$ the per-spin DOS per volume. At each step the carrier ionizes with probability
+$P_{ii}=\Gamma_{ee}/(\Gamma_{ee}+\Gamma_{ph})$; otherwise it loses $\hbar\omega_{ph}$. The number of phonons before the next
+ionization follows from the cumulative hazard
+\begin{equation}
+\Lambda(\epsilon)=\int_0^{\epsilon}h(\epsilon')\,d\epsilon',\qquad h=-\frac{\ln(1-P_{ii})}{\hbar\omega_{ph}},
+\end{equation}
+sampled as $\Lambda(\epsilon_{\rm new})=\Lambda(\epsilon)-\xi$ with $\xi$ exponential. The carrier stops when it falls below the
+ionization threshold. $D$ is the only fitted constant: $D=7.65\times10^{8}$~eV/cm, fitted to the measured pair energies of Si,
+Ge, GaAs, diamond and CdTe (rms 3.8\%, leave-one-out 4.3\%).
+
+%======================================================================
+\section{Additions to the model}
+\subsection{Momentum-conserving impact-ionization threshold}\label{sec:kc}
+The loss-function rate~\eqref{eq:imfp} treats the final states of the ionizing collision in a free-electron way. A real crystal
+also conserves crystal momentum. Write $C(\kv,\epsilon)=\sum_n\delta(\epsilon-\epsilon_{cn}(\kv))$ and
+$H(\kv,\epsilon)=\sum_n\delta(\epsilon-\epsilon_{hn}(\kv))$ for the electron and hole state densities on the full Brillouin-zone
+grid. The hole momentum is $\kv_h=-\kv_v$. For an electron at $\kv_1$ creating a pair,
+$e(\kv_1)\to e(\kv_2)+e(\kv_3)+h(\kv_h)$ with $\kv_1=\kv_2+\kv_3+\kv_h$ (mod $\mathbf{G}$) and
+$\epsilon_1-\Eg=\epsilon_2+\epsilon_3+\epsilon_h$. The final-state density is a convolution over momentum and energy,
+\begin{equation}
+\Phi_e(\kv_1,\epsilon)=\sum_{\kv_2,\kv_3}\int\!d\epsilon_2\,d\epsilon_3\;C(\kv_2,\epsilon_2)\,C(\kv_3,\epsilon_3)\,
+H(\kv_1-\kv_2-\kv_3,\epsilon-\epsilon_2-\epsilon_3)=\left[C\ast C\ast H\right](\kv_1,\epsilon),
+\end{equation}
+and $\Phi_h=H\ast H\ast C$ for holes. Each is one four-dimensional FFT on the periodic $\kv$ grid, with the energy axis padded
+to three times its length so that the threefold convolution does not wrap around. The random-$\kv$ limit replaces the momentum
+constraint by its zone average, $\Phi_{rk}(\epsilon)=\langle\Phi(\kv,\epsilon)\rangle_{\kv}$. Averaging over initial states on
+the energy shell gives
+\begin{equation}
+r(\epsilon)=\frac{\left\langle\Phi\!\left(\kv_1,\epsilon-\Eg\right)\right\rangle_{\kv_1\in\text{shell}(\epsilon)}}{\Phi_{rk}(\epsilon-\Eg)},
+\qquad f(\epsilon)=\min\!\left(\frac{r(\epsilon)}{r_\infty},1\right),
+\end{equation}
+and $\Gamma_{ee}\to f(\epsilon)\,\Gamma_{ee}$. Here $r_\infty$ is the high-energy value, so $f$ only suppresses the rate near
+threshold and leaves the high-energy calibration untouched.
+
+\emph{Check.} For parabolic bands the threshold is analytic: $\epsilon_{th}=\Eg(1+2\mu)/(1+\mu)$ with $\mu=m_e/m_h$. The code
+gives $1.45\Eg$ (analytic $1.5\Eg$) and $1.27\Eg$ (analytic $1.33\Eg$), within one grid step.
+\emph{Si (PBE, $24^3$).} Electrons ionize from $\epsilon\approx\Eg$, because the indirect gap lets the X valleys absorb the
+momentum (Kane's soft threshold). Holes are suppressed, $f_h=0.02$, 0.12 and 0.71 at 1.4, 1.6 and 2.0~eV.
+
+\paragraph{Screened-Coulomb matrix element.} With $|M|^2=V(\qv)$ for momentum transfer $\qv=\kv_1-\kv_2$ to the created pair,
+\begin{equation}
+\Phi_e=C\ast\left(V\cdot P\right),\qquad P=C\ast H,\qquad V(\qv)=\frac{1}{\left(|\qv|^2+q_0^2\right)^2},
+\end{equation}
+using the minimal image of $\qv$ over neighbouring reciprocal vectors. This is still FFT-able. We use $q_0=0.5$~\AA$^{-1}$.
+
+\paragraph{Momentum-conserving energy loss.} Near threshold the energy $w=\epsilon_1-\epsilon_2$ handed to the new pair is
+drawn from
+\begin{equation}
+p(w\mid\epsilon_1)\propto\Big\langle\sum_{\kv_2}C(\kv_2,\epsilon_1-w)\,V(\kv_1-\kv_2)\,P(\kv_1-\kv_2,w-\Eg)\Big\rangle_{\kv_1\in\text{shell}(\epsilon_1)}
+\end{equation}
+instead of from the loss-function kernel. It is tabulated for $\epsilon_1-\Eg\le2.5$~eV.
+
+\subsection{The first pair: photons versus dark matter}\label{sec:firstpair}
+A photon creates the first pair by a vertical transition, $\kv_e=\kv_v$. Dark matter transfers momentum $\qv$, so its pair is
+$\kv_v\to\kv_v+\qv$. On the full-grid bands we sample a transfer $\qv$ with weight $w(\qv)$, then a transition at that $\qv$
+whose energy matches $E$ within a Gaussian window. The weight is
+\begin{equation}
+w(\qv)\propto
+\begin{cases}
+\delta_{\qv,0} & \text{photon (vertical)}\\
+1 & \text{heavy mediator: $q\gg$ zone size, crystal momentum uniform}\\
+|\qv|^{-3} & \text{light mediator: } d^3q\to q\,dq,\ |F_{\rm DM}|^2\propto q^{-4},\ |\langle c|e^{i\qv\cdot\mathbf r}|v\rangle|^2\propto q^2
+\end{cases}
+\end{equation}
+The heavy-mediator case reproduces the joint-DOS split~\eqref{eq:jdos}. The vertical split is the right input for photon data.
+
+\subsection{Discrete phonons and finite temperature}
+When $\hbar\omega_{ph}$ is a sizeable fraction of $\Eg$, continuous energy loss is a poor approximation: \SSA\ has 30~meV
+phonons against a 47~meV gap. The event-by-event version picks ionization ($\Gamma_{ee}$), emission
+($\Gamma_{ph}(\epsilon)(n+1)$, lose $\hbar\omega$) or absorption ($\Gamma_{ph}(\epsilon+\hbar\omega)\,n$, gain $\hbar\omega$),
+with $n=(e^{\hbar\omega/k_BT}-1)^{-1}$. Absorption acts only while the carrier is above the ionization threshold. Below it the
+carrier is thermalized, and climbing back up is thermal generation (dark current), not signal.
+
+\subsection{Surface escape in photon experiments}
+UV photons of 5--8~eV are absorbed within $\sim$5--10~nm of the surface. A hot first-pair carrier created there can cross into
+the oxide (Si/SiO$_2$ conduction-band offset 3.15~eV, valence-band offset 4.6~eV) or recombine at the interface before it
+ionizes. We model this as a probability $p_{\rm esc}$, one per experiment, that a first-pair carrier above its barrier is lost.
+This is a property of the detector and sample, not of the bulk; DM interacts in the bulk.
+
+\subsection{Calibration and posterior}
+For a model with parameter $D$ (and $p_{\rm esc}$ per photon dataset where used),
+\begin{equation}
+\chi^2=\sum_{E}\left(\frac{p_2^{\rm mod}-p_2^{\rm L}}{\sigma_E}\right)^2+\left(\frac{\varepsilon-3.73}{0.04}\right)^2
++\left(\frac{F-0.119}{0.010}\right)^2+\sum_{E}\left(\frac{\eta^{\rm mod}-\eta^{\rm data}}{0.05}\right)^2+\dots,
+\end{equation}
+with $\sigma_E=\max(\tfrac12\,\text{spread over 163--233 K},\,0.03)$. The posterior $p(D)\propto e^{-\chi^2/2}$, flat in
+$\ln D$, gives quantiles $D_{16},D_{50},D_{84}$. Tables at $D_{16}$ and $D_{84}$ replace the leave-one-out yield variants.
+
+%======================================================================
+\section{Data}\label{sec:data}
+Most near-threshold silicon data exist only as figures. We read them from the vector PDF figures of the arXiv sources: marker
+positions are calibrated on the axis tick labels or tick marks, which is exact to the drawing precision ($\sim$0.002 in the
+plotted quantity). The extraction is reproducible (\code{src/analysis/si\_yield\_data.py}).
+\begin{itemize}
+\item \textbf{Lewis et al.\ 2025} (EPJC; arXiv:2410.13033), Geiger-mode SiPMs at 163, 213 and 233~K: $p_1$ and $p_2$ at 3.3--7.75~eV
+($p_3<1.5\times10^{-6}$), and $\eta=\langle n\rangle$. At 163~K, $p_2=0.002$, 0.002, 0.061, 0.159, 0.467 and 0.652 at 3.28, 4.15,
+4.78, 5.65, 6.90 and 7.76~eV.
+\item \textbf{Canfield 1998} (300~K), \textbf{Korde 1987} (300~K) and \textbf{WFC3/Borders 2010} (224~K): $\eta(E)$, together with
+the Ramanathan--Kurinsky model at 100~K (p100K), all from Lewis Fig.~11.
+\item \textbf{Bauer \& Ludeke 1994} (ballistic-electron-emission microscopy): pairs created per injected hot electron versus
+kinetic energy, read from Nielsen \& Fischetti (arXiv:2610.16949) Fig.~10(b).
+\item \textbf{Skipper-CCD}: $\varepsilon=3.749\pm0.001$~eV and $F=0.119\pm0.002$ at 5.9~keV and 123~K (Rodrigues et al.);
+$\varepsilon=3.71\pm0.08$~eV and $F<0.31$ at 99--150~eV and 130~K (Botti et al.).
+\end{itemize}
+
+%======================================================================
+\section{Results for silicon}
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{yield_report.png}
+\caption{(a) Pairs per injected electron: our cascade with no tuning against Bauer \& Ludeke 1994 and the Alig model.
+(b) Photon $p_2$: Lewis 2025 (mean of 163--233~K, error = half the spread or 0.03), p100K, and the cascade with a vertical first
+pair, without (bulk) and with surface escape $p_{\rm esc}=0.5$. (c) Ratio of the Si limits with the measured yield table to those
+with p100K.}
+\label{fig:report}
+\end{figure}
+
+\subsection{Electron injection: the cascade itself}
+\begin{center}\small
+\begin{tabular}{lccccccc}
+\toprule
+$\epsilon_{\rm kin}$ (eV) & 2.0 & 3.0 & 3.5 & 4.0 & 5.0 & 6.0 & 7.0\\
+\midrule
+Bauer \& Ludeke (measured) & 0.01 & 0.26 & 0.55 & 0.81 & 0.97 & 1.16 & 1.40\\
+cascade (this work) & 0.01 & 0.26 & 0.63 & 0.93 & 1.04 & 1.17 & 1.39\\
+Alig et al.\ 1980 & 0.02 & 0.36 & 0.68 & 0.92 & 1.08 & 1.27 & 1.54\\
+\bottomrule
+\end{tabular}
+\end{center}
+The rms deviation is 0.056 pairs, with nothing tuned. Momentum conservation, the Coulomb matrix element and the loss table do not
+change it. This test has no first-pair split, so it checks the cascade physics directly.
+
+\subsection{Photon data: the model variants}
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+model ($D=7.65\times10^8$) & rms $p_2$ vs Lewis & rms $\eta$ vs Lewis & $\varepsilon(150\,{\rm eV})$ & $F$\\
+\midrule
+round 6 (random-$k$, JDOS first pair) & 0.166 & 0.266 & 3.97 & 0.151\\
++ momentum-conserving threshold & 0.164 & 0.255 & 3.99 & 0.161\\
++ vertical first pair & \textbf{0.136} & \textbf{0.235} & 3.92 & \textbf{0.110}\\
++ screened Coulomb & 0.137 & 0.237 & 3.91 & 0.113\\
++ momentum-conserving loss & 0.136 & 0.242 & 3.92 & \textbf{0.119}\\
++ discrete phonons at 163~K & 0.146 & 0.261 & 3.86 & 0.114\\
+p100K (Ramanathan--Kurinsky) & 0.105 & 0.299 & -- & --\\
+measured & -- & -- & 3.71--3.75 & 0.119\\
+\bottomrule
+\end{tabular}
+\end{center}
+The vertical first pair is the one large gain: it moves $p_2$ and brings the Fano factor onto the measurement. The other additions
+change silicon little.
+
+\subsection{What does not close the gap}
+\begin{itemize}
+\item \textbf{Refitting $D$.} The best $\chi^2$ is $\approx95$, with $p_2=0.28$, 0.64 and 0.81 against 0.21, 0.46 and 0.64 at 5.65,
+6.90 and 7.76~eV, and $\varepsilon=3.91$~eV. More phonon loss would lower $p_2$ but raise $\varepsilon$, which is already high.
+\item \textbf{A soft (Keldysh) threshold}, $\Gamma_{ee}\to\Gamma_{ee}\min\!\left(1,[(\epsilon-\Eg)/E_0]^a\right)$ on a grid of
+$a\in\{1,2,3\}$ and $E_0\in\{0.5,1,2,3\}$~eV: best $\chi^2=99.6$, no improvement.
+\item \textbf{Hole ionization.} Scaling it by 1, 0.5, 0.25, 0.1 and 0 lowers $\chi^2_{p_2}$ from 84 to 4. But $\varepsilon$ rises
+from 3.91 to 4.06, 4.19, 4.34 and 7.87~eV.
+\item \textbf{Temperature.} Each dataset at its own temperature, with Varshni gap $\Eg(T)=1.170-4.73\times10^{-4}T^2/(T+636)$~eV
+and phonon absorption, moves the model by only $+0.02$ to $+0.06$ pairs. Model minus data: $-0.07$ (Canfield, 300~K), $+0.17$
+(WFC3, 224~K), $+0.28$ (Lewis, 163~K).
+\item \textbf{A full-band Monte Carlo}, in which carriers keep band and $\kv$ and ionization final states are sampled with momentum
+conservation: $p_2=0.16$, 0.39, 0.68 and 0.82 at 4.78, 5.65, 6.90 and 7.76~eV, not better than the energy-only cascade.
+\end{itemize}
+
+\subsection{The datasets disagree; a joint fit}
+With no near-threshold tuning, the model's $\eta$ lies $-0.12$ below Canfield (300~K) and $+0.19$ and $+0.29$ above WFC3 (224~K) and
+Lewis (163~K). It is within $+0.05$ of the p100K model. A joint fit with one bulk model ($D$) and a surface-escape probability per
+photon experiment gives:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+dataset & $\chi^2$ (no escape) & $\chi^2$ (best escape) & $p_{\rm esc}$\\
+\midrule
+Lewis 2025 (163~K, SiPM) & 247 & 54 & 0.5\\
+WFC3 / Borders (224~K, CCD) & 54 & 17 & 0.9 (range edge)\\
+Canfield 1998 (300~K, photodiode) & 201 & 201 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The best $D=7.75\times10^8$~eV/cm is the existing calibration. The total $\chi^2$ falls from 538 to 308. The bulk terms at that
+$D$ are $\varepsilon=3.93$~eV, $F=0.119$ and rms 0.050 against electron injection. The cold photon data are consistent with our
+bulk model plus loss of roughly half the hot first-pair carriers at the surface. Canfield lies above the model, which a loss
+cannot produce.
+
+\subsection{Consequence for silicon limits}
+Replacing p100K by the measured near-threshold yield (Lewis $p_1,p_2$ at 3.3--7.76~eV, blended to p100K by 10~eV) leaves the
+limits unchanged below 1~MeV. They weaken by $\times$3--17 at 1.3--2~MeV, by $\times$1.3--3 at 3--5~MeV, and by $\times$1.0--1.3 at
+10~MeV (Fig.~\ref{fig:report}c). At 1~MeV the $n_e=1$--20 limits strengthen by $\times$0.3--0.4, because more events stay in the
+single-pair bin. If the surface-loss interpretation holds, p100K, close to our bulk model, is the right table for bulk DM events,
+and the Lewis-based table is the pessimistic bracket.
+
+\subsection{Narrow-gap physics}
+For \SSA\ (preliminary, low statistics), discrete phonon quanta lower $\varepsilon$ from 0.186 to 0.161~eV at 4~K and to 0.154~eV
+at 140~K. They raise $P(n\ge2)$ at $4\Eg$ from 0.44 to 0.54--0.62. A literature search for narrow-gap benchmarks
+(\code{docs/theory/narrow\_gap\_yield\_data.md}) finds a measured $\varepsilon=2.61\pm0.16$~eV for HgCdTe with $\Eg=0.73$~eV, photon-yield
+onsets at 2.65--3\,$\Eg$ in HgCdTe with $\Eg=0.25$--0.5~eV, and onsets for PbS and PbSe. There is no measured $\varepsilon$ for any
+material with a gap below 0.6~eV.
+
+%======================================================================
+\section{Material-dependent charge transport}
+\subsection{Derivation of the diffusion law}
+CCDarkSens uses the DAMIC-M fit $\sigma_{xy}^2(z)=-A\ln(1-bz)$ with $A=803.25~\mu$m$^2$ and $b=6.5\times10^{-4}~\mu$m$^{-1}$. For a
+fully depleted layer of thickness $d$ with uniform net space charge $\rho=eN$, the field falls linearly,
+$E(z)=E_0-(\rho/\varepsilon_s)z$. The drift time from depth $z$ is $t=\int_0^z dz'/(\mu E)$. The lateral spread is
+$\sigma^2=2Dt$, with the Einstein relation $D=\mu k_BT/e$, so the mobility cancels:
+\begin{equation}
+\sigma^2(z)=\frac{2k_BT}{e}\int_0^z\frac{dz'}{E(z')}=-A\ln(1-bz),\qquad
+A=\frac{2k_BT\,\varepsilon_s}{e^2N},\qquad b=\frac{eN}{\varepsilon_sE_0},\qquad E_0=\frac{V}{d}+\frac{eNd}{2\varepsilon_s}.
+\end{equation}
+For Si ($\varepsilon_r=11.7$, 140~K, 670~$\mu$m) the fitted constants imply $N=1.94\times10^{10}$~cm$^{-3}$ and $V=24$~V, which give
+$A=804~\mu$m$^2$ and $b=6.54\times10^{-4}~\mu$m$^{-1}$. A material is therefore described by $\varepsilon_s$, $N$ and the
+operating point.
+
+\subsection{Charge loss, depletion and dark current}
+A carrier with lifetime $\tau$ survives the drift with probability $e^{-t/\tau}$. Because $t=\sigma_0^2/(2D)$,
+\begin{equation}
+p(z)=\exp\!\left(-\frac{\sigma_0^2(z)}{2L^2}\right),\qquad L=\sqrt{D\tau},
+\end{equation}
+with $\sigma_0$ the pure diffusion width. Full depletion needs $V\ge V_{fd}=eNd^2/2\varepsilon_s$, i.e.\
+$N\le N_{\max}=2\varepsilon_sV/(ed^2)$. Bulk Shockley--Read--Hall generation $G=n_i/2\tau_g$, with
+$n_i=\sqrt{N_cN_v}\,e^{-\Eg/2k_BT}$, gives the dark current $\lambda_{dc}=G\,a_{\rm pix}^2\,W\,t_{\rm exp}$. CCDarkSens patch 0003
+applies $p(z)$ per carrier in its cloud Monte Carlo. For the pattern analysis, which reads a precomputed Si efficiency, the loss
+is applied as binomial thinning of the ionization table,
+\begin{equation}
+P'(m\mid E)=\Big\langle\sum_nP(n\mid E)\binom{n}{m}p(z)^m\left(1-p(z)\right)^{n-m}\Big\rangle_z .
+\end{equation}
+
+\subsection{Results}
+With no loss, the Si limits reproduce the earlier benchmark exactly at all 41 masses. Collection lengths of 300, 100, 30, 10 and
+3~$\mu$m give mean survival 0.999, 0.990, 0.893, 0.432 and 0.050, and median limits $\times$1.001, 1.012, 1.16, 3.1 and 29. For
+the targets:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+material & $\Eg$ (eV) & $T$ for $10^{-3}$\,e$^-$/pix/day & as-grown $N$ (assumed) vs $N_{\max}$ (670~$\mu$m / 10~$\mu$m, 100~V)\\
+\midrule
+Si & 1.16 & 129~K & $2\times10^{10}$ vs $3\times10^{11}$ / $1.3\times10^{15}$\\
+GaAs & 1.50 & 147~K & $10^{13}$\\
+SrCd$_2$Sb$_2$ & 0.63 & 64~K & $10^{17}$\\
+SrCd$_2$As$_2$ & 0.99 & 100~K & $10^{17}$\\
+SrSn$_2$Sb$_2$ & 0.032 & 3.7~K & $10^{19}$\\
+\SSA & 0.047 & 5.4~K & $10^{19}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Dark current is manageable by cooling. Full depletion is not: the Zintl crystals are 6--8 orders of magnitude too doped for a thick
+sensor. They are better suited as thin absorbers or phonon-readout targets than as CCDs made of the material itself.
+
+%======================================================================
+\section{Comparison with DAMIC-M / SENSEI practice and with recent work}
+DAMIC-M and SENSEI electron-recoil analyses use the Ramanathan--Kurinsky yield at 100~K (p100K). That model was fitted mainly to
+Canfield's 300~K photon data and extrapolated to 100~K. At higher energies they use the measured $\varepsilon$ and $F$. Our
+first-principles cascade has no near-threshold tuning, lands within 0.05 pairs of p100K, and independently reproduces the
+electron-injection data. Under the surface-loss interpretation of the cold photon data, p100K is the appropriate bulk yield for DM.
+If instead the Lewis values were the bulk yield, Si sensitivities at 1.3--2~MeV would be overstated by $\times$3--17. Nielsen \&
+Fischetti (arXiv:2610.16949) implement a full-band first-principles thermalization (DFPT phonons, TDDFT or GW/BSE loss function).
+They obtain $\varepsilon_{\rm Si}=3.10$~eV with TDDFT and 3.50~eV with GW/BSE, and attribute $\varepsilon$ mainly to the crossing of
+the phonon and ionization rates. They do not treat photon or DM first pairs, near-threshold photon data, the Fano factor or narrow
+gaps. As far as we know, those parts of this work are new.
+
+%======================================================================
+\section{Open issues and next steps}
+\begin{itemize}
+\item \textbf{Pair energy.} $\varepsilon$ is 3.91--3.93~eV against a measured 3.73~eV ($+5\%$). Two tests are running: (i) the ALDA
+xc kernel in the loss function, since GW/BSE lowers the loss below $\sim$15~eV; (ii) first-principles electron--phonon rates
+replacing $D$ (GPAW finite displacements; the Bloch-matrix step needs a single process and an odd $\kv$ grid, now $7^3$).
+\item \textbf{The Canfield offset}: model 0.13 pairs below the 300~K photodiode data, the only dataset above the model.
+\item \textbf{A bulk-sensitive near-threshold measurement}, for example yield versus photon penetration depth, would test the
+surface-loss interpretation directly.
+\item \textbf{Narrow gap}: full-statistics discrete-phonon runs, and comparison with the HgCdTe pair energy and yield onsets.
+\item \textbf{DM first pair in the limits}: build heavy- and light-mediator yield tables per material and propagate the posterior
+band to the limits.
+\end{itemize}
+
+\paragraph{Code and data.}
+\begin{itemize}
+\item Model: \code{src/dmtargets/ionization.py}, \code{ii\_kspace.py}, \code{first\_pair.py}, \code{eph.py},
+\code{fullband\_mc.py}, \code{transport.py}.
+\item Analyses: \code{src/analysis/yield\_*.py}, \code{si\_yield\_data.py}, \code{si\_table\_lewis.py}, \code{transport\_*.py}.
+\item Results: \code{data/benchmarks/} (\code{si\_yield\_data.json}, \code{yield\_variants.json}, \code{yield\_fit\_si*.json},
+\code{yield\_si\_diag.json}, \code{yield\_si\_beem.json}, \code{fullband\_si.json}) and \code{data/transport/cards.json}.
+\item CCDarkSens patch: \code{integrations/ccdarksens/patches/0003-material-transport-collection.patch}.
+\end{itemize}
+
+\end{document}
