@@ -21,7 +21,8 @@ if [ ! -d $S/.git ]; then
   (cd $S && git apply $R/integrations/ccdarksens/patches/0001-grid-generator-elf-backend.patch \
          && git apply $R/millicharge/ccdarksens_plugin/0002-millicharge-model.patch \
          && git apply $R/integrations/ccdarksens/patches/0003-material-transport-collection.patch \
-         && git apply $R/integrations/ccdarksens/patches/0004-lee-ne-pattern-spaces.patch)
+         && git apply $R/integrations/ccdarksens/patches/0004-lee-ne-pattern-spaces.patch \
+         && git apply $R/integrations/ccdarksens/patches/0005-ne-templates.patch)
 fi
 FL="-include cmath -include vector -include string -include algorithm -include stdexcept -include limits -include numeric -include cstdint -include array -include memory -include map -include functional -include cstring"
 mkdir -p $S/build && cd $S/build && PATH=$E/bin:$PATH cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$E -DCMAKE_CXX_FLAGS="$FL" > cmake.log \

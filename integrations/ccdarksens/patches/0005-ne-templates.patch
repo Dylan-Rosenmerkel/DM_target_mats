@@ -1,0 +1,85 @@
+diff --git a/include/ccdarksens/io/ConfigManager.hh b/include/ccdarksens/io/ConfigManager.hh
+index 7d08a69..9b037c1 100644
+--- a/include/ccdarksens/io/ConfigManager.hh
++++ b/include/ccdarksens/io/ConfigManager.hh
+@@ -125,6 +125,10 @@ struct BackgroundJSON {
+   // flat energy background (dR/dE) in events/(kg·year·keV)
+   bool   has_flat_bkg = false;  // true if a flat energy background was given
+   double flat_bkg_norm_per_kg_year = 0.0;  // events / (kg·year·keV)
++  // extra backgrounds already in n_e space (DM_target_mats patch 0005): CSV files 'n_e,counts_per_kg_year' (e.g. the backside
++  // partial-charge-collection feed computed by dmtargets.pcc_background), each scaled by exposure and its own factor
++  std::vector<std::string> ne_template_csv;
++  std::vector<double> ne_template_scale;
+   double flat_bkg_Emin_eV = 0.0;  // lower edge of the flat spectrum [eV]
+   double flat_bkg_Emax_eV = 0.0;  // upper edge of the flat spectrum [eV]
+   int    flat_bkg_nbins   = 0;  // number of bins of the flat spectrum
+diff --git a/src/io/ConfigManager.cc b/src/io/ConfigManager.cc
+index 314b466..1cbeb53 100644
+--- a/src/io/ConfigManager.cc
++++ b/src/io/ConfigManager.cc
+@@ -513,6 +513,13 @@ void ConfigManager::parse_backgrounds_(const nlohmann::json& jb) {
+   //     "nbins": 200
+   //   }
+   //
++  bkg_.ne_template_csv.clear(); bkg_.ne_template_scale.clear();
++  if (jb.contains("ne_templates")) {                       // DM_target_mats patch 0005
++    for (const auto& jt : jb.at("ne_templates")) {
++      bkg_.ne_template_csv.push_back(jt.value("csv", std::string()));
++      bkg_.ne_template_scale.push_back(jt.value("scale", 1.0));
++    }
++  }
+   if (jb.contains("flat_background")) {
+     const auto& jf = jb.at("flat_background");
+     bkg_.has_flat_bkg = true;
+diff --git a/src/response/BackgroundFactory.cc b/src/response/BackgroundFactory.cc
+index 99f5434..3c144ca 100644
+--- a/src/response/BackgroundFactory.cc
++++ b/src/response/BackgroundFactory.cc
+@@ -14,6 +14,9 @@
+ #include <TH1D.h>
+ 
+ #include <cmath>
++#include <fstream>
++#include <string>
++#include <algorithm>
+ #include <stdexcept>
+ 
+ #include "ccdarksens/backgrounds/BackgroundBuilder.hh"
+@@ -117,6 +120,27 @@ BackgroundResult MakeDcFlatMigrationBackground(const ConfigManager& cfg,
+     }
+   }
+ 
++  // n_e-space templates (DM_target_mats patch 0005): counts per kg-year per n_e from CSV, times exposure and scale, folded with
++  // the same n_e efficiency / pattern map as the dark current (FoldNeBackground).
++  std::vector<double> B_tpl;
++  for (std::size_t t = 0; t < cfg.backgrounds().ne_template_csv.size(); ++t) {
++    std::ifstream in(cfg.backgrounds().ne_template_csv[t]);
++    if (!in) throw std::runtime_error("BackgroundFactory: cannot open ne_template " + cfg.backgrounds().ne_template_csv[t]);
++    std::vector<std::pair<int, double>> rows; std::string line;
++    int nmax = 0;
++    while (std::getline(in, line)) {
++      if (line.empty() || line[0] == '#' || line.find_first_of("0123456789") != 0) continue;
++      const auto c = line.find(',');
++      const int ne = std::stoi(line.substr(0, c)); const double v = std::stod(line.substr(c + 1));
++      rows.emplace_back(ne, v); nmax = std::max(nmax, ne);
++    }
++    TH1D h(("ne_tpl_" + std::to_string(t)).c_str(), "n_e template;n_e;counts", nmax + 1, -0.5, nmax + 0.5);
++    for (const auto& r : rows) h.SetBinContent(h.FindBin(r.first), r.second * summary.exposure_kg_year * cfg.backgrounds().ne_template_scale[t]);
++    const auto f = fold.FoldNeBackground(h);
++    if (B_tpl.size() < f.size()) B_tpl.resize(f.size(), 0.0);
++    for (std::size_t i = 0; i < f.size(); ++i) B_tpl[i] += f[i];
++  }
++
+   const std::size_t n = fold.NumBins();
+   BackgroundResult result;
+   result.B_pat.assign(n, 0.0);
+@@ -124,7 +148,8 @@ BackgroundResult MakeDcFlatMigrationBackground(const ConfigManager& cfg,
+     const double b_dc = (i < B_dc.size()) ? B_dc[i] : 0.0;
+     const double b_flat = (i < B_flat.size()) ? B_flat[i] : 0.0;
+     const double b_lee = (i < B_lee.size()) ? B_lee[i] : 0.0;
+-    result.B_pat[i] = b_dc + b_flat + b_lee;
++    const double b_tpl = (i < B_tpl.size()) ? B_tpl[i] : 0.0;
++    result.B_pat[i] = b_dc + b_flat + b_lee + b_tpl;
+   }
+   result.Bp.assign(n, 0.0);
+   result.Br = result.B_pat;

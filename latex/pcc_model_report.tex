@@ -1,0 +1,228 @@
+% Report: backside partial charge collection and lateral diffusion model (Nov 2026). Build: pdflatex pcc_model_report.tex (twice)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\eps}{\varepsilon_s}
+
+\title{Lateral diffusion and backside partial charge collection in Skipper-CCDs:\\
+model, link to the device electrostatics, and the background it feeds into the few-electron bins}
+\author{Dylan Rosenmerkel\\\small Johns Hopkins University, Skipper-CCD program}
+\date{25 November 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We formalize the charge-transport model of a fully depleted Skipper-CCD: lateral diffusion during the drift and backside partial
+charge collection (PCC). We connect it to the Fe-55 measurements of DAMIC-M modules at $V_{\rm sub}=45$~V (DM07/DM27/DM28; our
+analysis of 2026-11-18). The uniform-doping electrostatics reproduce the measured bias dependence of the diffusion law exactly: the
+empirical $1/b=10.4~\mu{\rm m/V}\cdot V_b+334.5~\mu$m has intercept $d/2$, and its slope implies $N=9.3\times10^{10}$~cm$^{-3}$
+and full depletion at 32~V. The measured amplitude $A=238~\mu$m$^2$ is, however, $\sim$1.5$\times$ the lattice-temperature value.
+We derive an exact closed form, through a Beta-function identity, for the charge collected from deposits in a linear PCC ramp.
+From it we compute the background that PCC feeds into the $n_e=1$--20 bins, implemented as an $n_e$-space template in CCDarkSens
+(patch 0005). Bulk radiogenic deposits give a negligible feed. Backside $^{210}$Pb at the level measured by DAMIC at SNOLAB gives
+$\sim$5 counts per kg-yr per $n_e$ bin.
+\end{abstract}
+\tableofcontents
+
+%======================================================================
+\section{Geometry and conventions}
+A fully depleted CCD of thickness $d$ ($d=669~\mu$m for the DM modules) collects holes in pixels at the front surface, $z=0$.
+The back surface, at $z=d$, carries the back contact (a phosphorus gradient) and the gettering layer. An interaction at depth $z$
+creates $n$ pairs, with mean $E/\varepsilon$ and variance $F\,E/\varepsilon$ ($\varepsilon=3.75$~eV, $F=0.119$ for Si). The holes
+drift to $z=0$ and spread laterally with width $\sigma_{xy}(z)$. Near the back surface only a fraction of them is collected:
+partial charge collection.
+
+%======================================================================
+\section{Lateral diffusion during the drift}
+\subsection{Uniform doping}
+With uniform net ionized donor density $N$ (space charge $\rho=eN$), Poisson's equation in the depleted layer gives a linearly
+varying field,
+\begin{equation}
+E(z)=E_0-\frac{eN}{\eps}\,z,\qquad E_0=\frac{V_b}{d}+\frac{eNd}{2\eps},
+\end{equation}
+where $E_0$ is the field at the pixels and $V_b$ the bias across the layer. Full depletion requires $E(d)\ge0$, i.e.\
+$V_b\ge V_{fd}=eNd^2/(2\eps)$. A hole from depth $z$ drifts for $t(z)=\int_0^z dz'/(\mu E(z'))$ and diffuses laterally with
+$\sigma^2=2D_Tt$ in each direction. With the Einstein relation $D_T=\mu k_BT/e$, the mobility cancels:
+\begin{equation}
+\sigma^2(z)=\frac{2k_BT}{e}\int_0^z\frac{dz'}{E_0-(eN/\eps)z'}=-A\ln(1-bz),\qquad
+A=\frac{2k_BT\,\eps}{e^2N},\qquad b=\frac{eN}{\eps E_0}.
+\label{eq:diff}
+\end{equation}
+This is exactly the DAMIC parametrization.
+
+\subsection{Bias dependence}
+From $b$ and $E_0$,
+\begin{equation}
+\frac{1}{b}=\frac{\eps E_0}{eN}=\frac{\eps}{eNd}\,V_b+\frac d2 .
+\label{eq:invb}
+\end{equation}
+The inverse slope is linear in the bias. Its intercept is half the thickness, independent of $N$ and $T$. The slope gives $N$.
+\begin{itemize}
+\item \emph{Comparison with the Fe-55 data.} The empirical rule is $1/b=10.4~\mu{\rm m/V}\cdot V_b+334.5~\mu$m. The intercept is
+$d/2=334.5~\mu$m exactly.
+\item The slope gives $N=\eps/(e\,d\cdot10.4~\mu{\rm m/V})=9.3\times10^{10}$~cm$^{-3}$.
+\item Hence $V_{fd}=eNd^2/2\eps=32$~V, against $\approx35$~V estimated from $1-bT\approx0.12$.
+\item Also $b(45~{\rm V})=1.246\times10^{-3}~\mu$m$^{-1}$, which equals the rescaled SNOLAB value 1.244 that the data validate; the
+direct fit gives $1.32\times10^{-3}$.
+\end{itemize}
+The bias rule is therefore not just an empirical fit: it follows from the electrostatics of a uniformly doped, fully depleted layer.
+
+\subsection{The amplitude: more spread than thermal diffusion}
+At $N=9.3\times10^{10}$~cm$^{-3}$, Eq.~\eqref{eq:diff} gives $A=156$, 162 and 168~$\mu$m$^2$ at 130, 135 and 140~K. The measured
+value is $A=238\pm21~\mu$m$^2$ (SNOLAB 285). Matching it needs $T_{\rm eff}\approx200$~K. Three mechanisms can add transverse spread:
+\begin{enumerate}
+\item \textbf{Hot-carrier transverse diffusion.} At fields of $10^4$--$10^5$~V/m the carrier temperature exceeds the lattice
+temperature. In the energy-balance (heated-Maxwellian) picture, $D_T=\mu k_BT_e/e$ with
+$\tfrac32k_B(T_e-T)=e\mu E^2\tau_E$ ($\tau_E$ the energy-relaxation time). The excess then grows with $E(z)^2$, so it is depth
+dependent, not a constant factor.
+\item \textbf{A finite initial cloud}, $\sigma^2=\sigma_0^2(E)-A\ln(1-bz)$, from the primary electron's range and the thermalization
+length. It is energy dependent. CCDarkSens' $(\alpha+\beta E)$ factor is a multiplicative stand-in.
+\item \textbf{Coulomb repulsion} within the cloud. The data limit it to at most SNOLAB strength.
+\end{enumerate}
+Separating them needs the width versus depth and energy at more than one bias. Because the fitted $A$ and $b$ are strongly
+anticorrelated ($\rho\approx-0.95$), a joint fit at two voltages with $N$ shared through Eq.~\eqref{eq:invb} would constrain $A$
+much better.
+
+\subsection{Saturation near the back surface}
+Over the last $\sim$30~$\mu$m the measured width grows at $\approx0.0013$~px/$\mu$m instead of the 0.003 that Eq.~\eqref{eq:diff}
+predicts. The uniform-doping field falls to $E(d)=E_0-eNd/\eps\approx1.9\times10^4$~V/m at 45~V, where the logarithm in
+Eq.~\eqref{eq:diff} grows fastest. A doping gradient near the back contact adds a built-in drift field. For an exponential donor
+profile $N_D(z)\propto e^{-(d-z)/\ell}$, the quasi-equilibrium field is
+\begin{equation}
+E_{bi}=\frac{k_BT}{e}\left|\frac{d\ln N_D}{dz}\right|=\frac{k_BT}{e\,\ell}\approx\frac{0.0116~{\rm V}}{\ell},
+\end{equation}
+which is $\sim6\times10^3$~V/m for $\ell=2~\mu$m. It shortens the transit and slows the growth of $\sigma$ over a few $\ell$. To
+affect the last $\sim$30~$\mu$m, the gradient has to be correspondingly long: $N(z)$ rising over tens of $\mu$m, as from a deep
+phosphorus diffusion. Including $N(z)$ in Poisson's equation gives $\sigma^2(z)=\frac{2k_BT}{e}\int_0^z dz'/E(z')$ with the
+modified field. That is the natural next model, constrained by the Fe-55 back-side widths.
+
+%======================================================================
+\section{Partial charge collection}
+\subsection{Model}
+Holes created close to the back surface can diffuse into the highly doped back layer and recombine before the field carries them
+away. We describe the collected fraction by a profile $\eta(z)$. Each hole is collected independently with probability $\eta$. With
+$z'=d-z$ the distance from the back surface:
+\begin{equation}
+\eta(z')=\begin{cases}0 & z'<z_{\rm dead}\\[2pt]
+\dfrac{z'-z_{\rm dead}}{w} & z_{\rm dead}\le z'<z_{\rm dead}+w\\[6pt]
+1 & z'\ge z_{\rm dead}+w\end{cases}
+\label{eq:eta}
+\end{equation}
+The Fe-55 analysis (back window, 139k events, Mn K lines with escape, Cr and Si K lines, pile-up and continuum) gives:
+\begin{itemize}
+\item $w=5.00\pm0.04~({\rm stat})\pm0.3~({\rm syst})~\mu$m, which is DAMIC-SNOLAB's nominal profile. By module: DM28 4.86, DM27 5.20,
+DM07 4.89~$\mu$m.
+\item The pysimdamicm table is validated with depth stretch $k=0.955\pm0.008\pm0.04$.
+\item A two-slope profile fits much better (deviance 383 against 2060 for the linear ramp), with a knee at $\eta\approx0.82$--0.93.
+This is entangled with the line shapes, so we keep the linear ramp as the baseline.
+\item The dead-layer depth is not observable with Fe-55.
+\item The leading systematic is the source geometry: Lambert illumination gives $w\times0.55$.
+\item CTI is ruled out as a source of the tail.
+\end{itemize}
+
+\subsection{Collected charge}
+Given $n$ created pairs, the collected charge is binomial: $k\sim{\rm Bin}(n,\eta)$. For a uniform DM signal the mean loss is
+$\langle1-\eta\rangle=(z_{\rm dead}+w/2)/d=0.37\%$ for $w=5~\mu$m. So PCC barely affects the signal. In CCDarkSens it is applied
+as binomial thinning of the ionization table:
+\begin{equation}
+P'(k\mid E)=\Big\langle\sum_nP(n\mid E)\binom nk\eta^k(1-\eta)^{n-k}\Big\rangle_z
+\end{equation}
+(\code{dmtargets.transport.depth\_survival} with \code{pcc\_w\_um}, \code{pcc\_dead\_um}).
+
+\subsection{The background PCC feeds into the few-electron bins}
+PCC matters for backgrounds. A keV deposit with $n\sim10^3$ pairs in the ramp is read out with any $k$ from 0 to $n$, so it can
+populate the $n_e=1$--20 bins of the DM search. For a source with energy spectrum $R(E)$ and depth density $\rho(z')$,
+\begin{equation}
+B(k)=\mathcal{E}\int dE\,R(E)\int dz'\,\rho(z')\sum_nP(n\mid E)\,{\rm Bin}(k;n,\eta(z'))
+\end{equation}
+with $\mathcal E$ the exposure. Change variable from $z'$ to $\eta$ in the ramp, $z'=z_{\rm dead}+\eta w$, and write
+$f(\eta)=w\,\rho(z_{\rm dead}+\eta w)$. The binomial in $\eta$ is a Beta density:
+\begin{equation}
+\binom nk\eta^k(1-\eta)^{n-k}=\frac{1}{n+1}\,{\rm Beta}(\eta;\,k+1,\,n-k+1)
+\quad\Longrightarrow\quad
+\int_0^1{\rm Bin}(k;n,\eta)\,f(\eta)\,d\eta=\frac{\mathbb E_{\eta\sim{\rm Beta}(k+1,n-k+1)}[f(\eta)]}{n+1},
+\label{eq:beta}
+\end{equation}
+using $\int_0^1\eta^k(1-\eta)^{n-k}d\eta=B(k+1,n-k+1)=\frac{k!(n-k)!}{(n+1)!}$. This is exact, and needs no depth grid. A depth grid
+would fail for keV deposits, since a slab of width $\Delta\eta$ maps to collected-charge steps of $n\Delta\eta\gg1$.
+
+\paragraph{Bulk deposits} ($\rho=1/d$, so $f=w/d$ is constant):
+\begin{equation}
+P(k\mid E)=\frac wd\sum_nP(n\mid E)\frac{\mathbf 1[k\le n]}{n+1}.
+\end{equation}
+For a flat spectrum $R$ and $1\ll k\ll n$, this gives
+\begin{equation}
+B(k)\simeq\mathcal E\,R\,\varepsilon\,\frac wd\,\ln\frac{E_{\rm hi}}{E_{\rm lo}},
+\end{equation}
+independent of $k$. Numerically, at $R=1$ event/(kg yr keV) and 50~eV--20~keV, this is $1.68\times10^{-4}$ counts per kg-yr per $n_e$
+bin. The code gives $1.66\times10^{-4}$.
+
+\paragraph{Back-surface deposits} ($\rho=e^{-z'/\lambda}/\lambda$), as from $^{210}$Pb in or under the back surface:
+\begin{equation}
+f(\eta)=\frac w\lambda e^{-(z_{\rm dead}+\eta w)/\lambda}
+\;\Longrightarrow\;
+\mathbb E_{\rm Beta}[f]=\frac w\lambda e^{-z_{\rm dead}/\lambda}\;{}_1F_1\!\left(k+1;\,n+2;\,-\frac w\lambda\right),
+\end{equation}
+using the moment-generating function of the Beta distribution. A dead layer much thicker than $\lambda$ suppresses the feed as
+$e^{-z_{\rm dead}/\lambda}$.
+
+\subsection{Implementation}
+\code{dmtargets.pcc\_background.pcc\_ne\_spectrum} evaluates the expressions above (tests: binomial-thinning mean, the analytic bulk
+level, and suppression by a dead layer). It writes a CSV template of counts per kg-yr per $n_e$. CCDarkSens patch 0005 adds
+\code{backgrounds.ne\_templates}. Each template is scaled by the exposure and folded with the same $n_e$ efficiency or pattern map as
+the dark current, then added to the background.
+
+%======================================================================
+\section{Results for Si}
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+source (PCC ramp $w=5~\mu$m, $d=669~\mu$m, no dead layer) & counts/kg-yr per $n_e$ bin & counts/kg-yr in $n_e=1$--20\\
+\midrule
+bulk radiogenic, 1 event/(kg yr keV), 50~eV--20~keV & $1.66\times10^{-4}$ & $3.3\times10^{-3}$\\
+bulk radiogenic, 0.1 dru (DAMIC-M goal) & $6.1\times10^{-3}$ & 0.12\\
+back-surface $^{210}$Pb, 56~nBq/cm$^2$ (DAMIC at SNOLAB), $\lambda=3~\mu$m & 4.8 & 96\\
+\bottomrule
+\end{tabular}
+\end{center}
+The $^{210}$Pb rate uses DAMIC's best-fit wafer-back activity of $56\pm8$~nBq/cm$^2$ and their CCD geometry (38~cm$^2$, 675~$\mu$m),
+which gives 30.7 decays/kg/day. The contamination sits $\sim$3~$\mu$m below the backside, inside the PCC region. Deposits are taken as
+flat in 1--60~keV, a crude stand-in for the $^{210}$Pb $\beta$ (17 and 63~keV endpoints) and the conversion electrons, with no track
+structure and no $^{210}$Bi.
+
+\input{pcc_results_table}
+
+\paragraph{Caveat on the pattern analysis.} The template uses the signal's depth-averaged $n_e\to$ pattern efficiency. Back-side
+clusters are wider ($\sigma_{xy}\approx1.4$--1.5~px against $\sim$0.8 at mid-depth), so their acceptance into the compact patterns
+is overestimated, and this is an upper estimate. A back-side pattern efficiency, the efficiency MC at $z\approx d$, is the needed
+refinement.
+
+%======================================================================
+\section{Open issues}
+\begin{enumerate}
+\item \textbf{Source geometry} in the Fe-55 analysis: the leading PCC systematic ($w\times0.55$ for Lambert illumination).
+\item \textbf{Dead-layer depth}: not observable with Fe-55. It controls the surface feed through $e^{-z_{\rm dead}/\lambda}$, and
+needs a lower-energy or $\alpha$/$\beta$ calibration.
+\item \textbf{Profile shape}: the two-slope (slower) approach to full collection, if confirmed, changes $f(\eta)$ near $\eta\to1$.
+That region maps to large $k$, so it matters little for $n_e\le20$.
+\item \textbf{Track structure} of $^{210}$Pb/$^{210}$Bi electrons: energy deposited along the path through the ramp, instead of at a
+point. A Geant4 or simple CSDA treatment is the next step.
+\item \textbf{The diffusion amplitude} (1.5$\times$ thermal) and the back-surface saturation: a field model with $N(z)$ and a hot-carrier
+$D_T(E)$, fitted to the Fe-55 widths at two biases.
+\item \textbf{Non-Si targets}: the PCC layer depends on surface preparation and passivation, an open materials question.
+\end{enumerate}
+
+\paragraph{Files.}
+\begin{itemize}
+\item Model: \code{src/dmtargets/pcc\_background.py} and \code{transport.py} (\code{pcc\_efficiency}, \code{inverse\_b\_um}).
+\item Analyses: \code{src/analysis/si\_pcc\_scans.py}.
+\item Templates: \code{data/pcc/}.
+\item CCDarkSens patches: \code{integrations/ccdarksens/patches/0004-*}, \code{0005-*}.
+\item User analysis summary: \code{docs/theory/user\_pcc\_diffusion\_2026-11-18.md}.
+\end{itemize}
+\end{document}
