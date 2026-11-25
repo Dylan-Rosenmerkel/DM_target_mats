@@ -1,6 +1,7 @@
 """All materials done so far on one sensitivity figure (2026-10-29).
 Top row: CCDarkSens C++ 90% CL, 1 kg yr (Skipper-CCD response: pattern analysis at low dark current, solid; n_e=1-20 at 1e-3
-e-/pix/day, dashed) for Si, SrCd2Sb2 (main result) and GaAs (new-material chain test) through the same chain.
+e-/pix/day, dashed) for Si, SrCd2Sb2 (main result) and GaAs (new-material chain test) through the same chain. Si uses the measured
+yield (Lewis 2025) since 2026-11-25; the p100K Si curve (pattern, low DC) is drawn dotted for comparison.
 Bottom row: ideal detector (3 signal events, no background, every deposit above the gap counts), the setting of the earlier keV-scale
 SrSn2As2 plots (k.p massive-Dirac + DFT RPA, 2Delta = 45 meV; data/calculations/srsn2as2_full_elf_reach.json), with Si and SrCd2Sb2
 computed the same way from their chain rate files (sigma_3ev = 3 sigma_ref / N(sigma_ref)): this isolates what the gap alone buys.
@@ -25,7 +26,8 @@ def lim(path, key=None):
     if not r:
         return None
     m, s = np.asarray(r['mchi_MeV']), np.asarray(r['sigma_UL_cm2'])
-    return m[s < CEIL], s[s < CEIL]
+    ceil = CEIL if key else 0.99e-26       # cpp_scan files: masses with no sensitivity report the sigma-grid top (1e-26), not a limit
+    return m[s < ceil], s[s < ceil]
 
 
 def ideal(rate_dir, sig='1.0e-30'):
@@ -42,7 +44,10 @@ def ideal(rate_dir, sig='1.0e-30'):
 
 
 SCS = f'{W}/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100_soc'
-CCD = {'Si': (MUTED, lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cpp_scan_Si_{med}{"_lq" if an == "pattern_lowdc" else "_lq_ne20"}.json')),
+# Si reference (2026-11-25): the MEASURED Si yield (Lewis et al. 2025, card variant 'lewis2025'); CCDarkSens' p100K table (fitted to
+# 300 K photon data) is drawn thin dotted as the Si yield systematic. 'x better than Si' numbers: src/analysis/better_than_si.py.
+SI_P100K = lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cpp_scan_Si_{med}{"_lq" if an == "pattern_lowdc" else "_lq_ne20"}.json')
+CCD = {'Si (measured yield, Lewis 2025)': (MUTED, lambda an, med: lim(f'{ROOT}/data/benchmarks/integration/cpp_scan_Si_{med}_{"pattern" if an == "pattern_lowdc" else "ne20"}_lewis2025_v2026-11-25.json')),
        'SrCd$_2$Sb$_2$': (GREEN, lambda an, med: lim(f'{SCS}/limits.json', f'{an}|{med}|cascade_mc')),
        'GaAs (chain test)': (BLUE, lambda an, med: lim(f'{W}/dmchain/GaAs/newmat/limits.json', f'{an}|{med}|cascade_mc')),
        'SrCd$_2$As$_2$ (TB09 0.99 eV)': ('#c9a227', lambda an, med: lim(f'{W}/dmchain/SrCd2As2/newmat/limits.json', f'{an}|{med}|cascade_mc')),
@@ -59,6 +64,9 @@ for col, med in enumerate(('heavy', 'light')):
                 r = None
             if r is not None and len(r[0]):
                 ax.loglog(*r, color=c, ls=ls, lw=1.8 if ls == '-' else 1.0, label=name if ls == '-' else None)
+    r = SI_P100K('pattern_lowdc', med)
+    if r is not None and len(r[0]):
+        ax.loglog(*r, color=MUTED, ls=':', lw=0.9, label='Si, CCDarkSens p100K yield')
     ax.set_title(f'Skipper-CCD projection (CCDarkSens), {med} mediator', fontsize=7.5, loc='left')
     ax = axes[1, col]
     si = ideal(f'{W}/ccd_trial/Si_{med}_lq_lowmass/rates_dE0.01')

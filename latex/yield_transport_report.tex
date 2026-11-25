@@ -363,11 +363,29 @@ gaps. As far as we know, those parts of this work are new.
 \item \textbf{Pair energy.} $\varepsilon$ is 3.91--3.93~eV against a measured 3.73~eV ($+5\%$).
 (i) With the ALDA xc kernel in the loss function, $\varepsilon$ drops to 3.82~eV, but $p_2$ gets worse ($\chi^2_{p_2}$ 84$\to$115) and
 the electron-injection rms rises from 0.058 to 0.073. This is partial help on $\varepsilon$ only; GW/BSE is the next level.
-(ii) First-principles electron--phonon rates (GPAW finite displacements, LCAO dzp, $3\times3\times3$ supercell, $7^3$ grid) come out
-41$\times$ (electrons) and 4.5$\times$ (holes) the deformation-potential model. That is about $10^{15}$--$10^{16}$~s$^{-1}$ at 1--3~eV,
-an order of magnitude above published full-band Si rates. With them $\varepsilon=4.30$~eV and $F=0.151$, while $p_2$ moves towards
-the Lewis data (0.09, 0.24, 0.58, 0.80). We treat this as unvalidated, most likely a normalization or convergence issue in the
-coupling matrix, to be checked against the known Si optical deformation potential before use.
+(ii) First-principles electron--phonon rates (GPAW finite displacements, LCAO dzp, $3\times3\times3$ supercell, $7^3$ grid).
+\begin{itemize}
+\item \emph{Raw result.} The total rates came out 41$\times$ (electrons) and 4.5$\times$ (holes) the deformation-potential model, about
+$10^{15}$--$10^{16}$~s$^{-1}$ at 1--3~eV. That is an order of magnitude above published full-band Si rates.
+\item \emph{Diagnosis (2026-11-25).} Splitting the rates by phonon branch locates the problem in the acoustic modes:
+  \begin{itemize}
+  \item The acoustic coupling is flat in $q$, $|g|\approx400$~meV from the smallest nonzero $q$ to the zone edge. A physical
+  deformation-potential coupling grows as $q/\sqrt{\omega_q}$ from zero; for the LA mode at the smallest $q$ that is $\approx$120~meV for
+  $\Xi\approx9$~eV.
+  \item So the acoustic sum rule is violated, a known finite-displacement/LCAO artefact. GPAW zeroes the acoustic coupling only at
+  exactly $q=0$.
+  \item Combined with $1/\sqrt\omega$ and the thermal population of soft modes, this produces the excess. It also explains the low mean
+  emitted phonon energy (0.02--0.03~eV, against 0.059~eV for the optical branches).
+  \end{itemize}
+\item \emph{Optical branches alone} are $3.5\times$ (electrons) and $0.89\times$ (holes) the fitted model, at the right phonon energy.
+The same cascade with these rates and \emph{no fitted constant} gives $\varepsilon=3.88$~eV, closer to the measured 3.73 than the fitted
+model in the same configuration (3.98), with $F=0.154$. The near-threshold $p_2$ does not improve: rms 0.193 against 0.167.
+\item \emph{Verdict.} First-principles optical and intervalley rates support the size of the fitted deformation potential, within a factor
+of a few, and reach the pair energy without fitting. They do not explain the near-threshold mismatch, which points again to surface
+loss. The all-branch $p_2$ improvement was an artefact.
+\item \emph{Convergence test.} A larger LCAO basis (tzp) checks whether the acoustic artefact shrinks (queue 29). A sum-rule-corrected
+acoustic coupling is the alternative fix.
+\end{itemize}
 \item \textbf{The Canfield offset}: model 0.13 pairs below the 300~K photodiode data, the only dataset above the model.
 \item \textbf{A bulk-sensitive near-threshold measurement}, for example yield versus photon penetration depth, would test the
 surface-loss interpretation directly.

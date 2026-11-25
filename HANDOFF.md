@@ -61,6 +61,20 @@ commit, as PRs #1-#10).**
   grid relaunched (q27).
   ALDA (q28, yield_si_diag.json 'alda'): ALDA-kernel loss function lowers eps 3.907 -> 3.822 eV (measured 3.73) but worsens p2
   (chi2 84 -> 115) and electron injection (rms 0.058 -> 0.073). Partial help on eps only.
+  OPEN ITEMS 1+2 (user 2026-11-25 ~3:40 PM EST "start with the open items, 1 and 2"):
+  (1) Si REFERENCE SWITCHED to the measured yield (lewis2025): fig_sensitivity_all (Si solid = lewis2025, dotted = p100K; grid-top
+      1e-26 points dropped), src/analysis/better_than_si.py -> data/benchmarks/better_than_si.json (both references, 0.5-100 MeV).
+      SrCd2Sb2 pattern low-DC: 17x better at 1 MeV (p100K: 10.6/12.8), 4.3/6.3x at 2 MeV (p100K 1.7/2.2); all analyses 7.5-17x at
+      1 MeV, 4.3-10x at 2 MeV. SrCd2As2 3-6x weaker at 1 MeV, 1.2-1.5x better at 2 MeV. Updated full_report, dft_summary(+slides),
+      results_summary/T10 (dated note). CAVEAT: Si p100K ne20 limit at exactly 1 MeV is a kink (1.1e-32 between 3.0e-32 at 0.79 and
+      8.2e-35 at 1.26; lewis smooth) -> ne20 1-MeV ratios unreliable; TODO look at that scan. Captions now say: both analyses
+      effectively stop at n_e = 5 (max_e_per_pixel = 5, also in the target scans).
+  (2) E-PH VALIDATION: the 41x electron excess is the ACOUSTIC branch (sum-rule violation: |g| ~ 400 meV flat in q; GPAW zeroes only
+      q = 0). Optical only: x3.5 (e) / x0.89 (h) the fitted D, hw 0.059 eV. Cascade with optical-only FP rates and NO fitted constant
+      (eph_si.py eval_modes -> data/benchmarks/eph_si_modes.json): eps 3.88 eV (fitted model same config 3.98; measured 3.73), Fano
+      0.154, p2 rms 0.193 (fitted 0.167): supports D's size, does not fix near-threshold p2. QUEUE 29 (run_queue29.sh, in resume_all):
+      tzp basis (gpaw-basis, ~/work/gpaw_basis) e-ph run in ~/work/eph/Si_tzp -> eph_si_modes_tzp.json: does the acoustic artefact
+      shrink? started 20:42 UTC, ETA ~7:00-7:30 PM EST. If not: implement a sum-rule correction of the acoustic g.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
