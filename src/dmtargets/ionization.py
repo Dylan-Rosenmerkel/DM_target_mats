@@ -145,14 +145,20 @@ class CascadeRK(CascadeMC):
         h = np.gradient(lam, self._grid)
         return -np.expm1(-np.interp(eps, self._grid, h) * self.hw)
 
-    def pairs(self, E, n_events):
-        if E < self.Eg:
-            return np.zeros(n_events, int)
-        Ex = np.full(n_events, E - self.Eg)
-        Ee, Eh = self.first_pair(Ex) if self.first_pair is not None else self._split2(Ex)
-        n = np.ones(n_events, int)
-        ev = np.concatenate([np.arange(n_events)] * 2)
-        en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
+    def pairs(self, E, n_events, inject=None):
+        """Pairs per deposit of energy E. inject=0 (1): instead, one hot electron (hole) of KINETIC energy E is injected and the
+        pairs it creates are counted (ballistic-electron-emission quantum yield, e.g. Bauer & Ludeke 1994)."""
+        if inject is not None:
+            n = np.zeros(n_events, int)
+            ev = np.arange(n_events); en = np.full(n_events, float(E)); kd = np.full(n_events, int(inject))
+        else:
+            if E < self.Eg:
+                return np.zeros(n_events, int)
+            Ex = np.full(n_events, E - self.Eg)
+            Ee, Eh = self.first_pair(Ex) if self.first_pair is not None else self._split2(Ex)
+            n = np.ones(n_events, int)
+            ev = np.concatenate([np.arange(n_events)] * 2)
+            en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
         while len(en):
             if self.discrete:                                        # whole phonon quanta, emission and absorption
                 act = en >= max(self.Eg, self.Eth)
@@ -378,14 +384,20 @@ class CascadeELF(CascadeMC):
                 done[idx[below]] = True; en[idx[below]] = 0.0
         return en, ion
 
-    def pairs(self, E, n_events):
-        if E < self.Eg:
-            return np.zeros(n_events, int)
-        Ex = np.full(n_events, E - self.Eg)
-        Ee, Eh = self.first_pair(Ex) if self.first_pair is not None else self._split2(Ex)
-        n = np.ones(n_events, int)
-        ev = np.concatenate([np.arange(n_events)] * 2)
-        en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
+    def pairs(self, E, n_events, inject=None):
+        """Pairs per deposit of energy E. inject=0 (1): instead, one hot electron (hole) of KINETIC energy E is injected and the
+        pairs it creates are counted (ballistic-electron-emission quantum yield, e.g. Bauer & Ludeke 1994)."""
+        if inject is not None:
+            n = np.zeros(n_events, int)
+            ev = np.arange(n_events); en = np.full(n_events, float(E)); kd = np.full(n_events, int(inject))
+        else:
+            if E < self.Eg:
+                return np.zeros(n_events, int)
+            Ex = np.full(n_events, E - self.Eg)
+            Ee, Eh = self.first_pair(Ex) if self.first_pair is not None else self._split2(Ex)
+            n = np.ones(n_events, int)
+            ev = np.concatenate([np.arange(n_events)] * 2)
+            en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
         while len(en):
             if self.discrete:                                        # whole phonon quanta, emission and absorption
                 act = en >= max(self.Eg, self.Eth)
