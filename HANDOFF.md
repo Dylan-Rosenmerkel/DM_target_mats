@@ -44,6 +44,10 @@ commit, as PRs #1-#10).**
   the measured pairs-per-injected-electron to rms 0.056 over 2-7 eV (Alig model worse; momentum conservation, Coulomb, loss table
   change nothing here). => the cascade's hot-carrier physics is right for electrons; the photon near-threshold mismatch with Lewis is in
   the photon-specific part (first pair / holes) or between datasets, not in the electron cascade.
+  ITEM g, PART 2 (full-band MC, fullband_si.json, D-model phonons, 400 events): p2 0.16/0.39/0.68/0.82 vs Lewis 0.09/0.21/0.46/0.64
+  -> NOT better than the energy-only cascade (0.11/0.33/0.71/0.82): decision criterion (ii) FAILS; the full-band MC is not needed for
+  the near-threshold yield. Part 1 (first-principles e-ph rates -> eps without a fitted constant, criterion i) failed once at
+  gpaw.elph bloch_matrix (requires kpt_comm.size == 1): relaunched 18:51 UTC on ONE rank (13/13 displacements cached).
   SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
   DATASET COMPARISON (eta, E > 4.7 eV): best model is -0.12 vs Canfield 300 K, +0.19 vs WFC3 224 K, +0.29 vs Lewis 163 K, +0.05 vs the
   R-K/p100K model. => with no near-threshold tuning the first-principles cascade lands on the R-K level, between the warm (Canfield)
