@@ -30,7 +30,8 @@ near-threshold yield model be improved (discrepancies even for Si)?"
   (Si card reproduces A 803 um^2, b 6.5e-4/um); charge loss p(z) = exp(-sigma0^2/(2L^2)), L = sqrt(D tau) (C++ per-carrier in the
   cloud MCs; for the pattern analysis, which reads a precomputed Si efficiency csv, applied to P(n_e|E) by run_cpp_trial);
   depletion (V_fd, N_max) and SRH dark current (T needed). Regression: no-loss Si light limits = 2026-11-17 benchmark exactly (41
-  masses). L = 300/100/30/10/3 um scans running. Cards (src/analysis/transport_cards.py -> data/transport/cards.json): depletion is
+  masses). Charge-loss scans (Si light, 1 kg-yr pattern): L = 300/100/30/10/3 um -> mean survival 0.999/0.990/0.893/0.432/0.050,
+  median limit x1.001/1.012/1.16/3.1/29 (max x1.003/1.03/1.7/4.1/39). Q21 DONE. Cards (src/analysis/transport_cards.py -> data/transport/cards.json): depletion is
   the showstopper for the Zintl targets (need N_net <~ 3e11 cm^-3 for 670 um, <~1e15 for 10 um films; crystals are 1e17-1e19);
   dark current needs ~64 K (SrCd2Sb2), ~4-5 K (SrSn2As2/Sb2). Material parameters marked ASSUMED in the script.
 - Q22 ZrTe5 (specs/ZrTe5_newmaterial.yaml; dft/ZrTe5/ZrTe5_expt.cif, measured Cmcm cell, positions relaxed r2SCAN-D4): starts after
