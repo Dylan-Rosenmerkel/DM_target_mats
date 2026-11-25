@@ -4,6 +4,14 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**User preference (2026-11-25): run things in the background whenever possible (builds, smoke tests, scans, test suites: queue scripts
+or run_in_background), never as long foreground commands.**
+
+**Spec options (2026-11-25, user: "someone may run this with a light agent"): structure.manual (lattice + sites typed in from a
+Materials Project/ICSD/paper page), structure.materials_project {id} (fetched once with $MP_API_KEY, cached CIF), structure.calculate
+(relax instead of trusting the input); optional 'transport' stage with each parameter a number or 'calculate' (eps_r, Eg_eV,
+m_dos_e/h). Example: specs/examples/structure_and_transport_options.yaml; tests src/tests/test_spec_sources.py.**
+
 **User preference (2026-10-31): on modelling/compute choices, go with my own recommendation without asking (user: "do whatever your
 recommendation is from now on"); report what was chosen and why.**
 
