@@ -11,7 +11,7 @@ def test_binomial_thinning_mean():
 
 
 def test_bulk_feed_matches_analytic():
-    s = pcc_ne_spectrum([dict(kind='bulk', rate_per_kg_year_keV=1.0, E_lo_eV=2000.0, E_hi_eV=20000.0)], nE=60)
+    s = pcc_ne_spectrum([dict(kind='bulk', rate_per_kg_year_keV=1.0, E_lo_eV=2000.0, E_hi_eV=20000.0)], w_um=5.0, nE=60)
     est = 1.0 * 3.75e-3 * (5.0 / 669.0) * np.log(10.0)            # counts per kg-year per k
     mid = s['total'][3:15]
     assert np.all(np.abs(mid / est - 1) < 0.15)

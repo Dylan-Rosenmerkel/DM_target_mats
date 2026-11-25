@@ -1,3 +1,6 @@
+> **Superseded by round 2** (`user_pcc_diffusion_round2_2026-11-18.md`): the Fe-55 illumination is wide-angle, not normal incidence.
+> Adopted now: A = 185 um^2, B = 1.40e-3 /um, PCC w = 3.1 um, no near-back cap. Kept for the record.
+
 # User analysis (received 2026-11-25): lateral diffusion and backside partial charge collection
 # DM07/DM27/DM28 Image_8 (Fe-55), A_GMX, VSUB = 45.1 V
 

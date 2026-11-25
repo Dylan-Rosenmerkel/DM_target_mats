@@ -2,6 +2,18 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-25 -- CCD backgrounds: back-side PCC with the round-2 transport values}
+\begin{itemize}[nosep]
+\item Adopted the user's round-2 Fe-55/muon analysis (wide-angle Fe-55 geometry): $A=185~\mu$m$^2$, $b=1.40\times10^{-3}~\mu$m$^{-1}$,
+  no near-back cap, PCC linear ramp $w=3.1~\mu$m (round 1: 238, $1.32\times10^{-3}$, 5~$\mu$m, superseded).
+\item CCDarkSens patch 0006: a depth window for the efficiency MC and a per-template acceptance table, valid in both pattern and
+  $n_e$ folds. Back-side single-pixel acceptance at $n_e=2$--5: 0.180, 0.038, 0.0088, 0.0020, against 0.33, 0.155, 0.090, 0.062 for
+  signal.
+\item Back-surface $^{210}$Pb (DAMIC level) weakens the 1~kg-yr Si projection by $\times$1.8--1.9; it is a $\sim$5\% effect at a dark
+  current of 36.5~e$^-$/pix/yr. Side finding: \texttt{max\_e\_per\_pixel = 5} zeroes the $n_e\ge6$ acceptance.
+\item Report: \texttt{latex/pcc\_model\_report.pdf}.
+\end{itemize}
+
 \subsection*{2026-11-19 -- TB09 zero-point renormalization: $-30\pm24$~meV towards normal ordering; verdict unchanged}
 \begin{itemize}[nosep]
 \item Same method and PBE force constants as the \rscan{} ZPR (2$\times$2$\times$2 SC, ZG $\pm$ seeds), with TB09+SOC gaps. TB09 $\Gamma$ gap

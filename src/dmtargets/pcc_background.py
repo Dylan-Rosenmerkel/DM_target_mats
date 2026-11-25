@@ -1,8 +1,8 @@
 """Backside partial-charge-collection (PCC) background in n_e space (backgrounds research path 1; input to CCDarkSens patch 0005).
 
 Physics. An ionizing deposit E at depth z creates n pairs (mean E/eps, Fano F). In the back ~w um of the CCD the collection is
-partial: each carrier reaches the pixels with probability eta(z) (the user's Fe-55 analysis, 45 V: linear ramp, w = 5.0 um, plus an
-unobservable dead layer). A keV-scale deposit there is read out as k << n electrons, so it feeds the few-electron bins that the DM
+partial: each carrier reaches the pixels with probability eta(z) (the user's Fe-55 analysis round 2, 45 V: linear ramp, w = 3.1 um,
+plus an unobservable dead layer). A keV-scale deposit there is read out as k << n electrons, so it feeds the few-electron bins that the DM
 search uses. The collected charge is binomially thinned,
     P(k | E, z) = sum_n P(n | E) Bin(k; n, eta(z)),
 and the rate into bin k is
@@ -40,7 +40,7 @@ def k_distribution(E_eV, eta, eps_eV=3.75, fano=0.119, kmax=30):
     return out
 
 
-def pcc_ne_spectrum(sources, thickness_um=669.0, w_um=5.0, dead_um=0.0, eps_eV=3.75, fano=0.119, kmax=30, nE=200):
+def pcc_ne_spectrum(sources, thickness_um=669.0, w_um=3.1, dead_um=0.0, eps_eV=3.75, fano=0.119, kmax=30, nE=200):
     """Expected counts per kg-year in n_e bins k = 0..kmax from deposits in the PCC region (eta < 1), for a LINEAR ramp.
     Exact over depth: with z' = dead + eta*w the depth integral becomes an integral over eta, and for n created pairs
         int_0^1 Bin(k; n, eta) f(eta) d eta = E_{eta ~ Beta(k+1, n-k+1)}[f(eta)] / (n + 1)        (k <= n),

@@ -70,26 +70,27 @@ commit, as PRs #1-#10).**
   LEE (backgrounds path 3, patch 0004: LEE folded through the yield in n_e/pattern spaces; src/analysis/si_lee_scans.py): Si limits
   with the DAMIC excess vs without (p100K): light pattern x20 (2023: 10/kg-d, 89 eV) / x16 (2020: 5.1/kg-d, 67 eV); light ne20 x3.7/
   x3.5; heavy pattern x24/x19; heavy ne20 x17/x15 (medians; maxima up to x30). ~1000x the flat radiogenic level below ~300 eV.
-  USER PCC/DIFFUSION ANALYSIS received (docs/theory/user_pcc_diffusion_2026-11-18.md; result files not yet in the repo): 45 V Fe-55,
-  A = 238, B = 1.32e-3, z_max 669, PCC linear ramp w = 5.0 um. Our derivation reproduces their VSUB rule exactly (1/b = eps V/(eNd) +
-  d/2: intercept d/2 = 334.5 um; slope -> N = 9.3e10, V_fd 32 V, b(45 V) 1.246e-3) but lattice-T diffusion gives A ~160 um^2 vs 238
-  (T_eff ~200 K: hot-carrier transverse diffusion?). Added: transport.pcc_efficiency/inverse_b_um/SI_DAMICM_45V; depth_survival and
-  run_cpp_trial take pcc_w_um/pcc_dead_um (binomial thinning). NEXT (path 1): PCC background template (radiogenic + backside surface
-  events through eta(z) into 2-20 e-), needs the background energy range extended beyond the 50 eV signal range.
-  PCC BACKGROUND (path 1, done 2026-11-25 ~3:40 PM EST): dmtargets/pcc_background.py (exact Beta-function identity
-  int Bin(k;n,eta) f(eta) d eta = E_Beta(k+1,n-k+1)[f]/(n+1); bulk f = w/d; surface exp profile -> 1F1), CCDarkSens patch 0005
-  (backgrounds.ne_templates: n_e CSV folded like DC), src/analysis/si_pcc_scans.py, templates data/pcc/. Feed per n_e bin per kg-yr:
-  bulk 1/(kg yr keV) 1.7e-4, 0.1 dru 6.1e-3, back-surface 210Pb (DAMIC 56 nBq/cm2, 3 um) 4.8 (96 in 1-20). Si limits: bulk PCC x1.03-
-  1.11; 210Pb x2.2-5.4 median (max x8.3; pattern acceptance overestimated). Report latex/pcc_model_report.pdf (full math).
-  BACK-SIDE ACCEPTANCE (done 2026-11-25 ~4:45 PM EST): CCDarkSens patch 0006 (efficiency_mc.diffusion.z_min_um/z_max_um depth
-  window for the cloud MC; backgrounds.ne_templates[].efficiency_csv = the template's own acceptance; works in pattern AND n_e folds;
-  missing entry = 0 like the signal path). src/analysis/si_pcc_backside_eff.py -> data/pcc/eff_{uniform,back,back_ne20}.csv,
-  pcc_backeff_ratios.json. Uniform-depth MC reproduces the shipped table (<1%); zero-eff template gives ratio exactly 1 (validation).
-  KEY FACT: both our analyses ('pattern' = CCDarkSens 1 kg-yr projection, and 'ne20') run observable_bins n_e with single-pixel
-  acceptance Eff(n_e, n_e), and the classifier's max_e_per_pixel = 5 makes n_e >= 6 acceptance ZERO (signal too): 'ne20' is in
-  effect n_e 1-5 with DC 36.5 e/pix/yr. Back-side single-pixel acceptance 0.19/0.042/0.010/0.0024 at n_e 2-5 vs 0.33/0.155/0.090/
-  0.062 (wide clouds, sigma_xy 1.4 px). 210Pb PCC limit ratios now: projection x2.25 light / x2.15 heavy (was 4.4/5.3); ne20 x1.08/
-  x1.09 (was 2.2/5.4). Report updated (Sec. 'Back-side acceptance'). NEXT: research path 2 (depth/sigma_xy-aware likelihood).
+  USER PCC/DIFFUSION ANALYSIS, ROUND 2 ADOPTED (2026-11-25 ~5:30 PM EST; docs/theory/user_pcc_diffusion_round2_2026-11-18.md;
+  the user's results/*.json and figures PDF are NOT in the repo). Fe-55 strip foils illuminate at wide angle (<cos> 0.67-0.69), not
+  normal incidence. Adopted (transport.SI_DAMICM_45V): A = 185 um^2, B = 1.40e-3 /um, z_max 669 um, NO near-back cap, PCC linear
+  ramp w = 3.1 +- 0.1 +- 0.1 um (round 1: A 238, B 1.32e-3, w 5.0 -> superseded; round-1 doc kept with a banner). At V_b = 45.1 V
+  uniform doping gives N = 1.15e11, V_fd 40 V, lattice A 131 -> measured A is 1.41x thermal (user: kappa 1.4-1.7 or V_b 27 V).
+  Physics model: SIMS-anchored P tail needs flattening below 3e19 (eps 10/50/90% at 1.7/3.1/4.0 um -> possible ~1.4 um dead
+  region, feed x0.63 for lambda 3 um: open). PCC nearly T-independent (135->185 K far tail +13-17%).
+  PCC BACKGROUND (path 1): dmtargets/pcc_background.py (exact Beta-function identity int Bin(k;n,eta) f(eta) d eta =
+  E_Beta(k+1,n-k+1)[f]/(n+1); bulk f = w/d; surface exp profile -> 1F1), CCDarkSens patches 0005 (backgrounds.ne_templates) and 0006
+  (efficiency_mc.diffusion.z_min_um/z_max_um depth window; ne_templates[].efficiency_csv = the template's own acceptance, pattern AND
+  n_e folds, missing entry = 0). Scripts src/analysis/si_pcc_scans.py and si_pcc_backside_eff.py: w from PCC_W_UM (default 3.1);
+  w = 5 outputs untagged, others tagged _w3.1 (data/pcc/, data/benchmarks/integration/cpp_scan_*_pcc*_w3.1*.json,
+  data/pcc/pcc_backeff_ratios_w3.1.json). Feed per n_e bin per kg-yr at w 3.1: bulk 1/(kg yr keV) 1.0e-4, 0.1 dru 3.8e-3, back-surface
+  210Pb (DAMIC 56 nBq/cm2, 3 um) 3.0 (60 in 1-20). Back-side single-pixel acceptance (z in [d-6.1, d], measured A, B) at n_e 2-5:
+  0.180/0.038/0.0088/0.0020 vs signal 0.33/0.155/0.090/0.062. 210Pb PCC limit ratios (median): projection x1.91 light / x1.82 heavy;
+  ne20 x1.05/x1.06 (signal acceptance would say 3.6/4.1 and 2.0/4.5; round 1 back-side 2.25/2.15, 1.08/1.09). Bulk PCC x1.02-1.08.
+  KEY FACT: both analyses ('pattern' = CCDarkSens 1 kg-yr projection, n_e 1-5, DC 4.1e-4 e/pix/yr + 1 dru; 'ne20') run
+  observable_bins n_e with single-pixel acceptance Eff(n_e, n_e); the classifier's max_e_per_pixel = 5 makes n_e >= 6 acceptance ZERO,
+  so 'ne20' is in effect n_e 1-5 with DC 36.5 e/pix/yr. Also: the shipped signal table uses A 803/b 6.5e-4 (sigma mid 0.94 px vs
+  measured 0.72) -> redoing the SIGNAL acceptance with measured diffusion is a pending (likely favourable) change.
+  Report latex/pcc_model_report.pdf (full math, round 2). NEXT: research path 2 (depth/sigma_xy-aware likelihood).
   USER 2026-11-25 ~2:45 PM EST: material background budgets moved to the END of the research list (order now: PCC model, depth-
   aware likelihood, LEE template, non-Poisson/correlated SEE, Compton steps, toy-MC bands, material budgets).
   BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research
