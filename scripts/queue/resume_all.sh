@@ -13,6 +13,7 @@ fin(){ tail -n1 ~/work/queue$1.log 2>/dev/null | grep -q "queue $1 finished"; }
 for q in 20 21 22 23 24 25 26 27; do
   s=scripts/queue/run_queue$q.sh
   [ -x "$s" ] || continue
+  if grep -qE "^$q( |$)" scripts/queue/paused.txt 2>/dev/null; then continue; fi        # paused by the user
   if ! fin $q && ! up run_queue$q.sh; then
     echo "[$(date -u +%F' '%T)] (re)launch by resume_all" >> ~/work/queue$q.log
     setsid nohup "$s" >/dev/null 2>&1 < /dev/null 9>&- &

@@ -21,7 +21,15 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
 
-### 2026-11-25 (14:30 UTC): GW running; reset-proof queues; CCDarkSens transport; ZrTe5 queued  <- CURRENT WORK LIST
+### 2026-11-25 (15:15 UTC): PRIORITY = NEAR-THRESHOLD YIELD MODEL (user: "prioritize this, stop other runs and queue this instead")
+- GW (queue 20, 9 q-points of stage A cached and mirrored to dft/SrSn2As2/runs/gw/) and the ZrTe5 chain (queue 22) are PAUSED via
+  scripts/queue/paused.txt (resume_all.sh skips listed queues). Resume them only when the user says so (remove the lines).
+- Yield queues running with full priority (nice removed): 23 (Si package + DOS -> benchmark incl. the momentum-conserving variant),
+  25 (Ge/GaAs/C/CdTe rebuild + factors -> round-7 fit with posterior), 26 (SrSn2As2 bands -> variants a-f), 27 (Si e-ph workflow ->
+  eval; full-band MC). Queue 23 had failed at large_q (pyscf missing): pyscf installed and added to scripts/setup_env.sh +
+  requirements.txt (pdfplumber too). The waiting queues key on the LAST/real "queue 23 finished" line (old stale lines reworded).
+
+### 2026-11-25 (14:30 UTC): GW running; reset-proof queues; CCDarkSens transport; ZrTe5 queued
 User (2026-11-25): "start the next large job (GW), then work on material-dependent charge transport in CCDarkSens, then pick another
 well-documented but less conventional material to test the pipeline; keep it running through the ~5 h cloud resets; and how can the
 near-threshold yield model be improved (discrepancies even for Si)?"

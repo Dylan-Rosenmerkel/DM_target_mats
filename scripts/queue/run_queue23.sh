@@ -8,16 +8,16 @@ export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; cd $R
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue23.log; }
 if [ ! -f ~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5 ]; then
   log "Si package start"
-  (cd src && nice -n 10 python -m dmchain run ../specs/Si.yaml --only structure,response,package,large_q >> ~/work/q23_si_chain.log 2>&1) \
+  (cd src && python -m dmchain run ../specs/Si.yaml --only structure,response,package,large_q >> ~/work/q23_si_chain.log 2>&1) \
     && log "Si package done" || log "Si package FAILED (see ~/work/q23_si_chain.log)"
 fi
 if [ ! -f ~/work/yield_univ/Si_dosx.npz ]; then
   log "Si extended DOS start"
-  (cd src/analysis && nice -n 10 mpiexec --allow-run-as-root -n 2 gpaw python yield_dos_ext.py Si >> ~/work/q23_si_dos.log 2>&1) \
+  (cd src/analysis && mpiexec --allow-run-as-root -n 2 gpaw python yield_dos_ext.py Si >> ~/work/q23_si_dos.log 2>&1) \
     && log "Si extended DOS done" || log "Si extended DOS FAILED (see ~/work/q23_si_dos.log)"
 fi
 if [ -f src/analysis/yield_si_benchmark.py ]; then
   log "Si benchmark start"
-  nice -n 10 python src/analysis/yield_si_benchmark.py >> ~/work/q23_bench.log 2>&1 && log "Si benchmark done" || log "Si benchmark FAILED (see ~/work/q23_bench.log)"
+  python src/analysis/yield_si_benchmark.py >> ~/work/q23_bench.log 2>&1 && log "Si benchmark done" || log "Si benchmark FAILED (see ~/work/q23_bench.log)"
 fi
 log "queue 23 finished"
