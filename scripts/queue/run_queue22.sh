@@ -1,0 +1,12 @@
+#!/bin/bash
+# Queue 22 (2026-11-25): ZrTe5 through the full chain (specs/ZrTe5_newmaterial.yaml) as a new pipeline test material. Starts once the
+# first GW answer exists (queue 20 stage A done or failed, or queue 20 finished), then shares the machine at low priority with 2 cores.
+# dmchain stages are hash-cached and autorelax resumes from its files, so a reset only loses the step in progress.
+# Relaunched by scripts/queue/resume_all.sh. Log: ~/work/queue22.log (chain output ~/work/zrte5_chain.log)
+export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats
+log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue22.log; }
+until grep -qE "GW stage A (done|FAILED)|queue 20 finished" ~/work/queue20.log 2>/dev/null; do sleep 120; done
+log "ZrTe5 chain start"
+cd $R/src && nice -n 10 python -m dmchain run ../specs/ZrTe5_newmaterial.yaml >> ~/work/zrte5_chain.log 2>&1 \
+  && log "ZrTe5 chain done" || log "ZrTe5 chain FAILED (see ~/work/zrte5_chain.log)"
+log "queue 22 finished"

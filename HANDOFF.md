@@ -1,6 +1,6 @@
 # HANDOFF — project state for resuming work (keep this file current)
 
-_Last updated: 2026-11-19 ~06:00 UTC. Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
+_Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. Everything listed as DONE is pushed._
 
 ## 0. RESUME HERE
 
@@ -12,6 +12,36 @@ re-arm a new background watcher (run_in_background, 7200000 ms). The container i
 
 **User preference (2026-10-26): after every push, open a PR from claude/confident-volta-2bnwqq to main and merge it yourself (merge
 commit, as PRs #1-#10).**
+
+### 2026-11-25 (14:30 UTC): GW running; reset-proof queues; CCDarkSens transport; ZrTe5 queued  <- CURRENT WORK LIST
+User (2026-11-25): "start the next large job (GW), then work on material-dependent charge transport in CCDarkSens, then pick another
+well-documented but less conventional material to test the pipeline; keep it running through the ~5 h cloud resets; and how can the
+near-threshold yield model be improved (discrepancies even for Si)?"
+- RESET-PROOFING: (1) scripts/queue/resume_all.sh now manages only the ACTIVE queues 20-22 (finished 9-19 retired to
+  resume_all_q9-19.sh: never relaunch them), with an flock; (2) .claude/settings.json SessionStart hook runs it on every session
+  start/resume; (3) hourly scheduled check-in trig_01JCCPxAs6ru3zTtxBj1FfgH (":19 every hour") wakes this session, runs resume_all,
+  commits mirrored results, writes up finished stages, then continues this list. Every queue step skips finished work; GW caches per
+  q-point and mirrors ~/work/gw into dft/SrSn2As2/runs/gw/ every 15 min (restored if ~/work is wiped). Do not put the queue name in a
+  shell command line that also runs resume_all (pgrep then sees it as "running").
+- Q20 GW (dft/SrSn2As2/gw_run.py): G0W0@PBE at Gamma (8 bands), SOC added on the GW-corrected bands (C2DB method), As-p weight decides
+  the ordering. Stages A K=4/100 eV/PPA (first answer), B K=6/150 eV extrapolated/PPA, C K=6/150x/full-frequency. Smoke test passed
+  (4 ranks). Caveat: G0W0 corrects energies, not states; from an inverted PBE start a large opposite correction is the flip signal.
+- Q21 transport (CCDarkSens patch 0003 + src/dmtargets/transport.py): sigma^2(z) = -A ln(1-bz) derived from eps, T, N_net, V, d
+  (Si card reproduces A 803 um^2, b 6.5e-4/um); charge loss p(z) = exp(-sigma0^2/(2L^2)), L = sqrt(D tau) (C++ per-carrier in the
+  cloud MCs; for the pattern analysis, which reads a precomputed Si efficiency csv, applied to P(n_e|E) by run_cpp_trial);
+  depletion (V_fd, N_max) and SRH dark current (T needed). Regression: no-loss Si light limits = 2026-11-17 benchmark exactly (41
+  masses). Charge-loss scans (Si light, 1 kg-yr pattern): L = 300/100/30/10/3 um -> mean survival 0.999/0.990/0.893/0.432/0.050,
+  median limit x1.001/1.012/1.16/3.1/29 (max x1.003/1.03/1.7/4.1/39). Q21 DONE. Cards (src/analysis/transport_cards.py -> data/transport/cards.json): depletion is
+  the showstopper for the Zintl targets (need N_net <~ 3e11 cm^-3 for 670 um, <~1e15 for 10 um films; crystals are 1e17-1e19);
+  dark current needs ~64 K (SrCd2Sb2), ~4-5 K (SrSn2As2/Sb2). Material parameters marked ASSUMED in the script.
+- Q22 ZrTe5 (specs/ZrTe5_newmaterial.yaml; dft/ZrTe5/ZrTe5_expt.cif, measured Cmcm cell, positions relaxed r2SCAN-D4): starts after
+  GW stage A, 2 cores, nice. Why ZrTe5: well documented (ARPES/magneto-optics/transport), weak/strong-TI boundary like SrSn2As2, and
+  a published DM reach (Hochberg et al. PRD 97, 015004 (2018)) to compare with.
+- NEXT (in order): (1) write up GW stage A when done (HANDOFF, logbook, full_report_z2 + dft_summary), PR+merge; (2) when Q21 ends:
+  transport section in full_report (+ figure of limits vs L, cards table), PR+merge; (3) when ZrTe5 validate/limits finish: compare gap
+  with experiment (ARPES/magneto-optics: few-tens meV, sample-dependent) and the reach with Hochberg 2018; transport card for ZrTe5;
+  (4) yield model plan docs/theory/yield_model_next.md: step 1 = Si data benchmark (photon quantum yield 3-50 eV, Skipper eps/Fano),
+  then momentum-conserving II threshold, q-resolved initial state, first-principles e-ph; (5) GW stages B, C write-ups.
 
 ### 2026-11-19 (06:00 UTC): TB09 ZPR DONE; queue 19 finished; nothing running
 - TB09+SOC Gamma gap (normal): pristine SC 28.0, ZG+ 81.4, ZG- 33.7 meV -> ZPR = +29.6 meV on the normal gap (i.e. -29.6 in the

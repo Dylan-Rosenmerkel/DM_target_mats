@@ -1,0 +1,197 @@
+diff --git a/include/ccdarksens/io/ConfigManager.hh b/include/ccdarksens/io/ConfigManager.hh
+index 47cf7b8..7d08a69 100644
+--- a/include/ccdarksens/io/ConfigManager.hh
++++ b/include/ccdarksens/io/ConfigManager.hh
+@@ -165,6 +165,7 @@ struct ClusterMCJSON {
+   double Qmax_e = 4.0;  // upper charge threshold [e-]
+   double A_um2 = 803.25;  // diffusion constant A in sigma_xy^2 = -A ln(1 - b z) [um^2]
+   double b_umInv = 6.5e-4;  // diffusion constant b [1/um]
++  double collection_length_um = 0.0;  // collection length sqrt(D tau) [um]; 0 = perfect collection (patch 0003)
+   double alpha = 1.0;  // energy-dependence offset of the diffusion width
+   double beta_per_keV = 0.0;  // energy-dependence slope of the diffusion width [1/keV]
+   int rows_bin = 1;  // row binning factor
+@@ -188,6 +189,7 @@ struct EfficiencyMCJSON {
+   // diffusion
+   double A_um2 = 803.25;  // diffusion constant A [um^2]
+   double b_umInv = 6.5e-4;  // diffusion constant b [1/um]
++  double collection_length_um = 0.0;  // collection length sqrt(D tau) [um]; 0 = perfect collection (patch 0003)
+   double alpha = 1.0;  // energy-dependence offset of the diffusion width
+   double beta_per_keV = 0.0;  // energy-dependence slope of the diffusion width [1/keV]
+ 
+@@ -323,6 +325,7 @@ struct ClusterFitMCJSON {
+   // Diffusion (ChargeTransport) -- mirrors EfficiencyMCJSON's diffusion sub-block
+   double A_um2 = 803.25;  // diffusion constant A [um^2]
+   double b_umInv = 6.5e-4;  // diffusion constant b [1/um]
++  double collection_length_um = 0.0;  // collection length sqrt(D tau) [um]; 0 = perfect collection (patch 0003)
+   double alpha = 1.0;  // energy-dependence offset of the diffusion width
+   double beta_per_keV = 0.0;  // energy-dependence slope of the diffusion width [1/keV]
+   double thickness_um = 670.0;  // CCD thickness [um]
+diff --git a/include/ccdarksens/response/ChargeTransport.hh b/include/ccdarksens/response/ChargeTransport.hh
+index 22308bd..3ea5e10 100644
+--- a/include/ccdarksens/response/ChargeTransport.hh
++++ b/include/ccdarksens/response/ChargeTransport.hh
+@@ -24,6 +24,10 @@ struct ChargeTransportConfig {
+   double b_umInv        = 6.5e-4;  // diffusion constant b [1/um]
+   double alpha          = 1.0;  // energy-dependence offset of the width
+   double beta_per_keV   = 0.0;  // energy-dependence slope of the width [1/keV]
++  /// Collection length L = sqrt(D tau) of the collected carrier [um]; 0 = perfect collection (the original behaviour).
++  /// A carrier drifting from depth z survives trapping/recombination with p = exp(-sigma0(z)^2 / (2 L^2)), because its drift
++  /// time is t = sigma0^2 / (2 D) (sigma0 = diffusion width without the energy factor) and it survives with exp(-t / tau).
++  double collection_length_um = 0.0;
+   std::uint64_t rng_seed= 12345ULL;  // RNG seed
+ };
+ 
+@@ -39,6 +43,9 @@ public:
+   /// Compute σ_xy(z, E) in μm using my standard parametrization.
+   double SigmaXYUm(double z_um, double Ee_eV) const;
+ 
++  /// Number of the n_e carriers created at depth z that reach the pixels (binomial thinning; n_e if collection_length_um <= 0).
++  int Collect(double z_um, int n_e);
++
+   /// Sample n_e electrons around (x0,y0) with Gaussian σ_xy.
+   void SampleCloudXY(double x0_um, double y0_um,
+                      double sigma_xy_um,
+diff --git a/src/io/ConfigManager.cc b/src/io/ConfigManager.cc
+index 7cbc9be..314b466 100644
+--- a/src/io/ConfigManager.cc
++++ b/src/io/ConfigManager.cc
+@@ -39,12 +39,14 @@ void ParseClusterFitMCJSON_(const nlohmann::json& jp, ClusterFitMCJSON& p) {
+     const auto& jd = jp.at("diffusion");
+     p.A_um2        = jd.value("A_um2",        p.A_um2);
+     p.b_umInv      = jd.value("b_umInv",      p.b_umInv);
++    p.collection_length_um = jd.value("collection_length_um", p.collection_length_um);
+     p.alpha        = jd.value("alpha",        p.alpha);
+     p.beta_per_keV = jd.value("beta_per_keV", p.beta_per_keV);
+     p.thickness_um = jd.value("thickness_um", p.thickness_um);
+   } else {
+     p.A_um2        = jp.value("A_um2",        p.A_um2);
+     p.b_umInv      = jp.value("b_umInv",      p.b_umInv);
++    p.collection_length_um = jp.value("collection_length_um", p.collection_length_um);
+     p.alpha        = jp.value("alpha",        p.alpha);
+     p.beta_per_keV = jp.value("beta_per_keV", p.beta_per_keV);
+     p.thickness_um = jp.value("thickness_um", p.thickness_um);
+@@ -269,6 +271,7 @@ void ConfigManager::parse_response_(const nlohmann::json& jr) {
+       const auto& jd = jc.at("diffusion");
+       response_.cmc.A_um2       = jd.value("A_um2", 803.25);
+       response_.cmc.b_umInv     = jd.value("b_umInv", 6.5e-4);
++      response_.cmc.collection_length_um = jd.value("collection_length_um", response_.cmc.collection_length_um);
+       response_.cmc.alpha       = jd.value("alpha", 1.0);
+       response_.cmc.beta_per_keV= jd.value("beta_per_keV", 0.0);
+     }
+@@ -300,11 +303,13 @@ void ConfigManager::parse_response_(const nlohmann::json& jr) {
+       const auto& jd = jp.at("diffusion");
+       p.A_um2        = jd.value("A_um2",        p.A_um2);
+       p.b_umInv      = jd.value("b_umInv",      p.b_umInv);
++      p.collection_length_um = jd.value("collection_length_um", p.collection_length_um);
+       p.alpha        = jd.value("alpha",        p.alpha);
+       p.beta_per_keV = jd.value("beta_per_keV", p.beta_per_keV);
+     } else {
+       p.A_um2        = jp.value("A_um2",        p.A_um2);
+       p.b_umInv      = jp.value("b_umInv",      p.b_umInv);
++      p.collection_length_um = jp.value("collection_length_um", p.collection_length_um);
+       p.alpha        = jp.value("alpha",        p.alpha);
+       p.beta_per_keV = jp.value("beta_per_keV", p.beta_per_keV);
+     }
+diff --git a/src/response/ChargeTransport.cc b/src/response/ChargeTransport.cc
+index 3ff9eb4..7cee0ec 100644
+--- a/src/response/ChargeTransport.cc
++++ b/src/response/ChargeTransport.cc
+@@ -40,6 +40,18 @@ double ChargeTransport::SigmaXYUm(double z_um, double Ee_eV) const {
+   return ComputeSigmaXYUm(z_um, Ee_eV, cfg_.A_um2, cfg_.b_umInv, cfg_.alpha, cfg_.beta_per_keV);
+ }
+ 
++// ----------------------------------------------------------------------------
++// ChargeTransport::Collect
++//   Charge loss during the drift (material-dependent transport, DM_target_mats patch 0003): each carrier survives with
++//   p = exp(-sigma0(z)^2 / (2 L^2)), sigma0 the pure diffusion width at depth z and L = sqrt(D tau) the collection length.
++// ----------------------------------------------------------------------------
++int ChargeTransport::Collect(double z_um, int n_e) {
++  if (cfg_.collection_length_um <= 0.0 || n_e <= 0) return n_e;
++  const double s0 = ComputeSigmaXYUm(z_um, 0.0, cfg_.A_um2, cfg_.b_umInv, 1.0, 0.0);
++  const double p = std::exp(-s0 * s0 / (2.0 * cfg_.collection_length_um * cfg_.collection_length_um));
++  return std::binomial_distribution<int>(n_e, p)(rng_);
++}
++
+ // ----------------------------------------------------------------------------
+ // ChargeTransport::SampleCloudXY
+ //   I append n_e electron positions to xs_um / ys_um, each a Gaussian
+diff --git a/src/response/ClusterFitMC.cc b/src/response/ClusterFitMC.cc
+index 52600f7..09a875e 100644
+--- a/src/response/ClusterFitMC.cc
++++ b/src/response/ClusterFitMC.cc
+@@ -55,7 +55,7 @@ KernelMatrix ClusterFitMC::BuildKernel(const std::vector<double>& Etrue_grid_eV,
+       const double z_um = ct_->SampleDepthUm();
+       const double sigma_xy_um = ct_->SigmaXYUm(z_um, E_true);
+       std::vector<double> xs_um, ys_um;
+-      ct_->SampleCloudXY(0.0, 0.0, sigma_xy_um, n_e, xs_um, ys_um);
++      ct_->SampleCloudXY(0.0, 0.0, sigma_xy_um, ct_->Collect(z_um, n_e), xs_um, ys_um);
+       for (std::size_t i = 0; i < xs_um.size(); ++i) pixSim.DepositElectron(xs_um[i], ys_um[i]);
+       pixSim.AddDarkCurrent();   // no-op (no RNG draws) unless pix_cfg.lambda_dc > 0
+       pixSim.AddReadoutNoise();
+diff --git a/src/response/EfficiencyMC.cc b/src/response/EfficiencyMC.cc
+index 54f4884..99d997b 100644
+--- a/src/response/EfficiencyMC.cc
++++ b/src/response/EfficiencyMC.cc
+@@ -114,7 +114,7 @@ void EfficiencyMC::BuildPatternTable(int ne_min, int ne_max, double Ee_eV)
+       std::vector<double> xs, ys;  // SampleCloudXY appends, so these start empty
+       const double z_um = ct_->SampleDepthUm();
+       const double sigma_xy_um = ct_->SigmaXYUm(z_um, Ee_eV);
+-      ct_->SampleCloudXY(0.0, 0.0, sigma_xy_um, ne_true, xs, ys);
++      ct_->SampleCloudXY(0.0, 0.0, sigma_xy_um, ct_->Collect(z_um, ne_true), xs, ys);
+ 
+       for (std::size_t i = 0; i < xs.size(); ++i) {
+         pixSim.DepositElectron(xs[i], ys[i]);
+@@ -185,7 +185,7 @@ void EfficiencyMC::PrintExampleRows(int ne, double Ee_eV, int n_examples,
+     std::vector<double> xs, ys;  // SampleCloudXY appends, so these start empty
+     const double z_um = ct_->SampleDepthUm();
+     const double sigma_xy_um = ct_->SigmaXYUm(z_um, Ee_eV);
+-    ct_->SampleCloudXY(0.0, 0.0, sigma_xy_um, ne, xs, ys);
++    ct_->SampleCloudXY(0.0, 0.0, sigma_xy_um, ct_->Collect(z_um, ne), xs, ys);
+     for (std::size_t i = 0; i < xs.size(); ++i) {
+       pixSim.DepositElectron(xs[i], ys[i]);
+     }
+diff --git a/src/response/PatternImageGenerator.cc b/src/response/PatternImageGenerator.cc
+index f70ecee..5a9ec56 100644
+--- a/src/response/PatternImageGenerator.cc
++++ b/src/response/PatternImageGenerator.cc
+@@ -115,7 +115,7 @@ std::vector<std::vector<double>> PatternImageGenerator::GenerateImage(int n_e, d
+     }
+ 
+     std::vector<double> xs_um, ys_um;
+-    ct_->SampleCloudXY(cx_um, cy_um, sigma_xy_um, n_e, xs_um, ys_um);
++    ct_->SampleCloudXY(cx_um, cy_um, sigma_xy_um, ct_->Collect(z_um, n_e), xs_um, ys_um);
+ 
+     for (int i = 0; i < n_e && i < (int)xs_um.size(); ++i) {
+       int ix = static_cast<int>(xs_um[static_cast<std::size_t>(i)] / pitch);
+diff --git a/src/response/PatternTables.cc b/src/response/PatternTables.cc
+index 68db913..a728a40 100644
+--- a/src/response/PatternTables.cc
++++ b/src/response/PatternTables.cc
+@@ -101,6 +101,7 @@ PatternTableSetup MakePatternTableSetup(const ConfigManager& cfg, bool backgroun
+   ct_cfg.thickness_um = det.geometry().thickness_mm * 1000.0;
+   ct_cfg.A_um2 = emj.A_um2;
+   ct_cfg.b_umInv = emj.b_umInv;
++  ct_cfg.collection_length_um = emj.collection_length_um;
+   ct_cfg.alpha = emj.alpha;
+   ct_cfg.beta_per_keV = emj.beta_per_keV;
+   ct_cfg.rng_seed = emj.rng_seed;
+diff --git a/src/response/ResponseFactory.cc b/src/response/ResponseFactory.cc
+index 8aff939..a318a50 100644
+--- a/src/response/ResponseFactory.cc
++++ b/src/response/ResponseFactory.cc
+@@ -139,6 +139,7 @@ ResponseFactoryResult MakeClusterEnergyFoldFromJSON(const ClusterFitMCJSON& jcfg
+   ct_cfg.thickness_um = jcfg.thickness_um;
+   ct_cfg.A_um2 = jcfg.A_um2;
+   ct_cfg.b_umInv = jcfg.b_umInv;
++  ct_cfg.collection_length_um = jcfg.collection_length_um;
+   ct_cfg.alpha = jcfg.alpha;
+   ct_cfg.beta_per_keV = jcfg.beta_per_keV;
+   ct_cfg.rng_seed = jcfg.rng_seed;
+@@ -208,6 +209,7 @@ ResponseFactoryResult MakePatternOrNeSpaceFold(const ConfigManager& cfg,
+   ct_cfg.thickness_um = det.geometry().thickness_mm * 1000.0;
+   ct_cfg.A_um2        = emj.A_um2;
+   ct_cfg.b_umInv      = emj.b_umInv;
++  ct_cfg.collection_length_um = emj.collection_length_um;
+   ct_cfg.alpha        = emj.alpha;
+   ct_cfg.beta_per_keV = emj.beta_per_keV;
+   ct_cfg.rng_seed     = emj.rng_seed;
