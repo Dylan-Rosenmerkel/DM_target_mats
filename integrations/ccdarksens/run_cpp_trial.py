@@ -82,6 +82,22 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     ci = s['response'].get('charge_ionization', {})
     if ci.get('table_csv') and ci.get('band_gap_eV'):
         ci['table_csv'] = threshold_table(ci['table_csv'], os.path.join(w, 'ionization_threshold.csv'), float(ci['band_gap_eV']))
+    # material-dependent transport (patch 0003): charge loss in the drift. The pattern analysis reads a precomputed Si pattern
+    # efficiency (efficiency_csv), so the per-carrier loss in the C++ cloud MC never runs there; apply it to P(n_e|E) instead.
+    dif = (s['response'].get('efficiency_mc') or {}).get('diffusion') or {}
+    Lc = float(dif.get('collection_length_um', 0.0) or 0.0)
+    if Lc > 0 and ci.get('table_csv'):
+        sys.path.insert(0, os.path.join(ROOT, 'src'))
+        from dmtargets.transport import depth_survival, thin_ionization_table
+        th = float(s.get('detector', {}).get('thickness_mm', 0.67)) * 1000.0
+        pz = depth_survival(float(dif.get('A_um2', 803.25)), float(dif.get('b_umInv', 6.5e-4)), th, Lc)
+        rows = [list(map(float, l.split(','))) for l in open(ci['table_csv']) if l.strip() and not l.startswith('#')]
+        dst = os.path.join(w, f'ionization_collected_L{Lc:g}um.csv')
+        json.dump(dict(collection_length_um=Lc, thickness_um=th, mean_survival=float(pz.mean())), open(dst + '.json', 'w'))
+        with open(dst, 'w') as f:
+            for r in thin_ionization_table(rows, pz):
+                f.write(','.join(f'{x:.8g}' for x in r) + '\n')
+        ci['table_csv'] = dst
     sp = os.path.join(w, 'scan.json'); json.dump(s, open(sp, 'w'), indent=1)
     r = subprocess.run([os.path.join(CCD_, 'build', 'ccdarksens_scan_generic'), sp], cwd=os.path.join(CCD_, 'build'),
                        capture_output=True, text=True)
