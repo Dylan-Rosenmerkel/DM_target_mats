@@ -59,6 +59,16 @@ commit, as PRs #1-#10).**
   about half the hot first-pair carriers; Canfield (300 K, photodiode) needs a gain, i.e. it is the odd one out (or our model misses
   something that raises the yield at 300 K, which the temperature runs do not show). ALDA package running (q28); e-ph on an odd 7^3
   grid relaunched (q27).
+  ALDA (q28, yield_si_diag.json 'alda'): ALDA-kernel loss function lowers eps 3.907 -> 3.822 eV (measured 3.73) but worsens p2
+  (chi2 84 -> 115) and electron injection (rms 0.058 -> 0.073). Partial help on eps only.
+  ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
+  are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
+  problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
+  (+15%), Fano 0.151, p2 0.09/0.24/0.58/0.80 (closer to Lewis). Criterion (i) FAILS as computed; UNVALIDATED. Next if pursued:
+  check |g| normalisation on a known case (Si optical deformation potential ~ 6-10e8 eV/cm from the q=Gamma optical mode), then
+  converge basis/grid. Item g overall: full-band MC not needed; first-principles rates need validation before use.
+  BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research
+  paths; 113Cd makes SrCd2Sb2 ~0.72 Bq/kg, ~200-600 dru below 100 eV: a material-selection issue).
   SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
   DATASET COMPARISON (eta, E > 4.7 eV): best model is -0.12 vs Canfield 300 K, +0.19 vs WFC3 224 K, +0.29 vs Lewis 163 K, +0.05 vs the
   R-K/p100K model. => with no near-threshold tuning the first-principles cascade lands on the R-K level, between the warm (Canfield)

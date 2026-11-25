@@ -360,9 +360,14 @@ gaps. As far as we know, those parts of this work are new.
 %======================================================================
 \section{Open issues and next steps}
 \begin{itemize}
-\item \textbf{Pair energy.} $\varepsilon$ is 3.91--3.93~eV against a measured 3.73~eV ($+5\%$). Two tests are running: (i) the ALDA
-xc kernel in the loss function, since GW/BSE lowers the loss below $\sim$15~eV; (ii) first-principles electron--phonon rates
-replacing $D$ (GPAW finite displacements; the Bloch-matrix step needs a single process and an odd $\kv$ grid, now $7^3$).
+\item \textbf{Pair energy.} $\varepsilon$ is 3.91--3.93~eV against a measured 3.73~eV ($+5\%$).
+(i) With the ALDA xc kernel in the loss function, $\varepsilon$ drops to 3.82~eV, but $p_2$ gets worse ($\chi^2_{p_2}$ 84$\to$115) and
+the electron-injection rms rises from 0.058 to 0.073. This is partial help on $\varepsilon$ only; GW/BSE is the next level.
+(ii) First-principles electron--phonon rates (GPAW finite displacements, LCAO dzp, $3\times3\times3$ supercell, $7^3$ grid) come out
+41$\times$ (electrons) and 4.5$\times$ (holes) the deformation-potential model. That is about $10^{15}$--$10^{16}$~s$^{-1}$ at 1--3~eV,
+an order of magnitude above published full-band Si rates. With them $\varepsilon=4.30$~eV and $F=0.151$, while $p_2$ moves towards
+the Lewis data (0.09, 0.24, 0.58, 0.80). We treat this as unvalidated, most likely a normalization or convergence issue in the
+coupling matrix, to be checked against the known Si optical deformation potential before use.
 \item \textbf{The Canfield offset}: model 0.13 pairs below the 300~K photodiode data, the only dataset above the model.
 \item \textbf{A bulk-sensitive near-threshold measurement}, for example yield versus photon penetration depth, would test the
 surface-loss interpretation directly.
