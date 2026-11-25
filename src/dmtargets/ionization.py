@@ -224,13 +224,17 @@ class CascadeELF(CascadeMC):
     mrp: dmtargets MaterialResponse (with the large-q tail); Ev, gv, Ec, gc: DOS per cell per spin (dos_from_gpaw*), volume_A3: cell
     volume of that DOS, rho_g_cm3: mass density."""
 
-    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False):
+    def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False,
+                 ii_factor=None):
         """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
         Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
         the two phonon channels are combined through their total energy-loss rate.
         effective_mass: carriers move with the energy-dependent density-of-states mass of their own band,
         m(E) = (6 pi^2 N(E))^(2/3) / (2E), N the integrated per-spin DOS per volume (atomic units; -> 1 in the free-electron tail), in the
-        ionization kernel (q+-, lambda^-1 = m/(pi E) int int, v = sqrt(2E/m)) and the Froehlich rate; electrons and holes separately."""
+        ionization kernel (q+-, lambda^-1 = m/(pi E) int int, v = sqrt(2E/m)) and the Froehlich rate; electrons and holes separately.
+        ii_factor: optional {0: (E, f_e), 1: (E, f_h)} multiplying the ionization rate of electrons / holes at kinetic energy E (eV):
+        the momentum-conserving suppression near threshold from the DFT bands (dmtargets.ii_kspace.rate_factor; 0 below the
+        momentum-conserving threshold, 1 well above). None = random-k (the original model)."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
@@ -276,6 +280,9 @@ class CascadeELF(CascadeMC):
             g_ph = g_np + glo
             hw_eff = np.where(g_ph > 0, (g_np * hw_ph + glo * hw_lo) / np.maximum(g_ph, 1e-300), hw_ph)
             g_ee = self.gamma_ee[kind]
+            if ii_factor is not None and kind in ii_factor:
+                Ef, ff = ii_factor[kind]
+                g_ee = g_ee * np.interp(E, Ef, ff, left=0.0, right=float(ff[-1]))
             P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)
             h = -np.log1p(-np.clip(P, 0.0, 1 - 1e-12)) / hw_eff
             self._Lam[kind] = np.concatenate([[0.0], np.cumsum(0.5 * (h[1:] + h[:-1]) * np.diff(E))])
