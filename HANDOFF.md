@@ -71,6 +71,11 @@ near-threshold yield model be improved (discrepancies even for Si)?"
         'lewis2025' (Lewis 163 K p1/p2 at 3.3-7.76 eV, blend to p100K by 10 eV; <n> 4-25% below p100K at 4-9 eV). Si limits rescanned
         with both (src/analysis/si_lewis_scans.py -> cpp_scan_Si_<med>_<an>_<variant>_v2026-11-25.json). If it matters, switch the Si
         reference curve of every comparison (fig_sensitivity_all, 'x better than Si' numbers) to lewis2025 and say so in the reports.
+        RESULT (2026-11-25 15:00): limits lewis2025/p100K: unchanged below 1 MeV (single-pair regime); 1.3-2 MeV weaker by x3-17
+        (heavy pattern x17 at 1.26 MeV, x5.3 at 1.6, x2.6 at 2; light ne20 x4.8/x9.4/x3.1 at 1.3/1.6/2 MeV); 3-5 MeV x1.3-3; 10 MeV
+        x1.0-1.3. At 1 MeV the ne20 limits are x0.3-0.4 STRONGER (more 1-e events). The 7.76-10 eV blend is ad hoc; the 1.3-2 MeV
+        change comes from the measured 5-8 eV region. TODO: redo every 'x better than Si' number and fig_sensitivity_all with lewis2025
+        (targets with their own yield vs a Si baseline that now uses the measured yield) and state it in full_report / dft_summary.
       - then step 3 (q-resolved first pair).
   (5) GW stages B, C write-ups.
 
