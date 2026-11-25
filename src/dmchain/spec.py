@@ -58,6 +58,10 @@ DEFAULTS = {
                                    'source': 'first-principles ee rates from the loss function with DOS effective-mass carriers (CascadeELF, effective_mass), optical deformation potential D = 7.65e+08 eV/cm fitted to the measured pair energies of Si, Ge, GaAs, diamond, CdTe: rms 3.8%, leave-one-out 4.3%, Fano and Si near-threshold yield predicted (yield_fit_v6.json)',
                                    'loo': [[734000000.0, 1.0], [748000000.0, 1.0], [764000000.0, 1.0], [772000000.0, 1.0], [819000000.0, 1.0]]},
                    'effective_mass': True,      # DOS effective-mass carriers (round 6); False = free-electron carriers (round 4, D 5.98e8)
+                   # opt-in (not a default key, so finished workspaces keep their hash): momentum_conserving: {enabled: true, nk: 16,
+                   # n_cond: 16} = momentum- and energy-conserving impact-ionization threshold from this material's own bands
+                   # (dmtargets.ii_kspace; full nk^3 grid; model 'elf' only): suppresses the ionization rate near threshold (random-k
+                   # counts final states by DOS only). To become the default after the round-7 refit (src/analysis/yield_fit_v7.py).
                    'frohlich': None,            # opt-in polar phonons {eps_inf: x|'auto', eps0, hw_LO_eV} (yield_fit_v5: <=1% on eps)
                    'uncertainty_variants': True, 'alt_models': ['rk', 'const'],   # alt: extra tables from the other cascade model
                    'E_max_eV': 50.0, 'dE_eV': 0.05, 'n_events': 1000, 'nmax': 20},
