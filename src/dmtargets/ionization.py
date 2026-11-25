@@ -159,6 +159,10 @@ class CascadeRK(CascadeMC):
             n = np.ones(n_events, int)
             ev = np.concatenate([np.arange(n_events)] * 2)
             en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
+            if self.first_escape is not None:
+                pe, Ebe, Ebh = self.first_escape
+                lost = ((kd == 0) & (en > Ebe) | (kd == 1) & (en > Ebh)) & (self.rng.random(len(en)) < pe)
+                en = np.where(lost, 0.0, en)
         while len(en):
             if self.discrete:                                        # whole phonon quanta, emission and absorption
                 act = en >= max(self.Eg, self.Eth)
@@ -247,7 +251,8 @@ class CascadeELF(CascadeMC):
     volume of that DOS, rho_g_cm3: mass density."""
 
     def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False,
-                 ii_factor=None, first_pair=None, loss_table=None, discrete_phonons=False, T_K=0.0, phonon_rates=None):
+                 ii_factor=None, first_pair=None, loss_table=None, discrete_phonons=False, T_K=0.0, phonon_rates=None,
+                 first_escape=None):
         """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
         Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
         the two phonon channels are combined through their total energy-loss rate.
@@ -267,7 +272,10 @@ class CascadeELF(CascadeMC):
         Absorption acts only while the carrier is above the ionization threshold (below it the carrier is thermalized; climbing back
         is thermal generation, i.e. dark current, not signal).
         phonon_rates: optional {kind: (E, Gamma_em, Gamma_ab, hw_mean)} from first-principles electron-phonon couplings
-        (dmtargets.eph.energy_tables) replacing the deformation-potential rate (D is then unused)."""
+        (dmtargets.eph.energy_tables) replacing the deformation-potential rate (D is then unused).
+        first_escape: optional (p, Eb_e, Eb_h): a first-pair electron (hole) with kinetic energy above the interface barrier Eb_e
+        (Eb_h) is lost with probability p before it can ionize (UV photons are absorbed within ~5-10 nm of the surface: hot carriers
+        cross into the oxide or recombine at the interface). A detector/sample property, not bulk physics; fitted per experiment."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
@@ -293,7 +301,7 @@ class CascadeELF(CascadeMC):
             cdf = np.cumsum(K * np.gradient(w)[None, :], axis=1)
             self._cdf[kind] = cdf / np.where(cdf[:, -1:] > 0, cdf[:, -1:], 1.0)
         self._w = w
-        self.first_pair, self.loss_table = first_pair, loss_table
+        self.first_pair, self.loss_table, self.first_escape = first_pair, loss_table, first_escape
         self.discrete, self.T_K, self.hw = bool(discrete_phonons), float(T_K), float(hw_ph)
         self.n_ph = 1.0 / np.expm1(hw_ph / (8.617333e-5 * T_K)) if T_K > 0 else 0.0
         self._rate_ee, self._rate_em, self._rate_ab = {}, {}, {}
@@ -398,6 +406,10 @@ class CascadeELF(CascadeMC):
             n = np.ones(n_events, int)
             ev = np.concatenate([np.arange(n_events)] * 2)
             en = np.concatenate([Ee, Eh]); kd = np.concatenate([np.zeros(n_events, int), np.ones(n_events, int)])
+            if self.first_escape is not None:
+                pe, Ebe, Ebh = self.first_escape
+                lost = ((kd == 0) & (en > Ebe) | (kd == 1) & (en > Ebh)) & (self.rng.random(len(en)) < pe)
+                en = np.where(lost, 0.0, en)
         while len(en):
             if self.discrete:                                        # whole phonon quanta, emission and absorption
                 act = en >= max(self.Eg, self.Eth)
