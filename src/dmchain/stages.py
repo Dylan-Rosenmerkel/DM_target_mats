@@ -495,10 +495,27 @@ def run_ionization(spec, ws):
                 if fr.get('eps0') is None or fr['eps0'] <= fr['eps_inf']:
                     fr = None
             return CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, d['V'], rho,
-                              Eth=eth, frohlich=fr, effective_mass=bool(io.get('effective_mass')))
+                              Eth=eth, frohlich=fr, effective_mass=bool(io.get('effective_mass')), ii_factor=iif)
         if io.get('model', 'const') == 'rk':
             return CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth, volume_A3=d['V'])
         return CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth)
+
+    iif = None                                                  # momentum-conserving impact-ionization threshold (dmtargets.ii_kspace)
+    mcv = io.get('momentum_conserving') or {}
+    if mcv.get('enabled') and io.get('model', 'const') == 'elf':
+        from dmtargets.ii_kspace import full_grid_bands, factors_from_bands, load_factor
+        nk = int(mcv.get('nk', 16))
+        fj = os.path.join(ws, f'ii_factor_N{nk}.json')
+        if not os.path.exists(fj):
+            fb = os.path.join(ws, f'ii_bands_N{nk}.npz')
+            if not os.path.exists(fb):
+                Eb, nv = full_grid_bands(atoms_from_ws(ws), nk, xc=XC.get(io['xc_dos'], io['xc_dos']), ecut=io['ecut'],
+                                         n_cond=int(mcv.get('n_cond', 16)), txt=os.path.join(ws, f'ii_bands_N{nk}.txt'))
+                np.savez(fb, E=Eb, nval=nv)
+            bd = np.load(fb)
+            _, summ = factors_from_bands(bd['E'], int(bd['nval']), egap)
+            json.dump(summ, open(fj, 'w'), indent=1)
+        iif = load_factor(json.load(open(fj)))
 
     cal = io['calibration']
     ratio = io['Eth_over_Eg'] if io['Eth_over_Eg'] is not None else cal['Eth_over_Eg']

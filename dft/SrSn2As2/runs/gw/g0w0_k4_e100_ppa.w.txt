@@ -205,4 +205,84 @@ In total 2 allowed symmetries.
 40 groups of equivalent kpoints. 37.5% reduction.
 
 Integral kind: response function
-435.6057810783386s |----------------
+435.6057810783386s |----------------------------------------| Time: 292.083s
+
+Wed Nov 25 14:36:34 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 64
+    Number of irreducible kpoints: 13
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.25, 0.25, -0.25]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 307
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 2.876251220703125 M / cpu
+        Memory usage before allocation: 1766.546875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+40 groups of equivalent kpoints. 37.5% reduction.
+
+Integral kind: response function
+299.6112823486328s |----------------------------------------| Time: 247.331s
+
+Wed Nov 25 14:41:41 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 64
+    Number of irreducible kpoints: 13
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.25, 0.25, 0.0]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 319
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.105499267578125 M / cpu
+        Memory usage before allocation: 1766.546875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+40 groups of equivalent kpoints. 37.5% reduction.
+
+Integral kind: response function
+275.5615019798279s |--------------------------------

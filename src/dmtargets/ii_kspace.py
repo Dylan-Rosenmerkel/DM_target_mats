@@ -100,3 +100,51 @@ def rate_factor(s, top_frac=0.2):
         rinf = float(np.mean(r[-n:])) if np.mean(r[-n:]) > 0 else 1.0
         out[kind] = (E, np.clip(r / rinf, 0.0, 1.0))
     return out
+
+
+def full_grid_bands(atoms, N, xc='PBE', ecut=400.0, n_cond=16, kscf=8, txt=None, setups=None):
+    """Band energies of `atoms` on the full Gamma-centred N^3 grid in grid order (k = i/N in the reciprocal basis), unfolded from the
+    irreducible wedge. Returns (E (N, N, N, nval + n_cond) in eV, nval). Spin-paired, scalar-relativistic (GPAW, PW mode)."""
+    from gpaw import GPAW, PW, FermiDirac
+    from gpaw.mpi import world
+    kw = dict(setups=setups) if setups else {}
+    at = atoms.copy()
+    at.calc = GPAW(mode=PW(ecut), xc=xc, kpts={'size': (kscf,) * 3, 'gamma': True}, occupations=FermiDirac(0.01), txt=txt, **kw)
+    at.get_potential_energy()
+    nval = int(round(at.calc.get_number_of_electrons())) // 2
+    nb = nval + n_cond
+    c = at.calc.fixed_density(kpts={'size': (N, N, N), 'gamma': True}, nbands=nb + 4, convergence={'bands': nb}, txt=txt)
+    e_ibz = np.array([c.get_eigenvalues(kpt=k)[:nb] for k in range(len(c.get_ibz_k_points()))])
+    bz, b2i = c.get_bz_k_points(), c.get_bz_to_ibz_map()
+    idx = np.mod(np.round(bz * N).astype(int), N)
+    E = np.zeros((N, N, N, nb))
+    E[idx[:, 0], idx[:, 1], idx[:, 2]] = e_ibz[b2i]
+    seen = np.zeros((N, N, N), bool); seen[idx[:, 0], idx[:, 1], idx[:, 2]] = True
+    if not seen.all():
+        raise RuntimeError('full_grid_bands: the BZ grid is not fully covered')
+    return E, nval
+
+
+def factors_from_bands(E, nval, Eg, de=None, emax=None, smooth=None):
+    """Rate factors for the cascade from full-grid bands: kinetic energies from the PBE band edges, gap set to Eg (scissor).
+    de / emax / smooth default to the gap scale (narrow-gap materials need finer energy bins near threshold; the factor is only
+    needed up to a few Eg, above which it is 1). Returns (factor dict for CascadeELF(ii_factor=...), summary dict)."""
+    vbm, cbm = E[..., :nval].max(), E[..., nval:].min()
+    Ec, Eh = E[..., nval:] - cbm, vbm - E[..., :nval]
+    de = de or float(np.clip(Eg / 40.0, 0.005, 0.025))
+    emax = emax or float(min(5.0, max(4.0 * Eg, 1.0)))
+    smooth = smooth or 2.5 * de
+    ps = phase_space(Ec, Eh, de=de, emax=emax)
+    s = suppression(ps, Eg=Eg, Emax=Eg + emax, smooth=smooth)
+    f = rate_factor(s)
+    summ = dict(N=int(E.shape[0]), Eg_eV=float(Eg), dft_gap_eV=float(cbm - vbm), de_eV=de, emax_eV=emax, E_eV=s['E'].tolist(),
+                r_e=s['r_e'].tolist(), r_h=s['r_h'].tolist(), f_e=f[0][1].tolist(), f_h=f[1][1].tolist(),
+                threshold_e_eV={str(q): threshold(s['E'], f[0][1], q) for q in (0.02, 0.1, 0.5)},
+                threshold_h_eV={str(q): threshold(s['E'], f[1][1], q) for q in (0.02, 0.1, 0.5)})
+    return f, summ
+
+
+def load_factor(summary):
+    """Factor dict for CascadeELF from a saved summary (factors_from_bands / ii_<material>.json)."""
+    E = np.array(summary['E_eV'])
+    return {0: (E, np.array(summary['f_e'])), 1: (E, np.array(summary['f_h']))}
