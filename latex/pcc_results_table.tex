@@ -1,17 +1,25 @@
 \paragraph{Effect on the Si limits} (CCDarkSens, p100K yield, 1 kg-yr; ratio of the limit with the PCC template to the limit without;
-median over masses, maximum in brackets):
+median over masses, maximum in brackets). ``Projection'' is the CCDarkSens 1~kg-yr projection: $n_e=1$--5, dark current
+$4.1\times10^{-4}$~e$^-$/pix/yr, flat 1~dru. ``$n_e\le20$'' has $n_e=1$--20 bins, dark current 36.5~e$^-$/pix/yr and no flat term.
+Both analyses accept only isolated single pixels with $\le5$~e$^-$ (classifier default \code{max\_e\_per\_pixel = 5}), so bins
+$n_e\ge6$ carry zero acceptance for signal and background alike, and the $n_e\le20$ analysis is in effect $n_e=1$--5 with a higher
+dark current. ``Signal acceptance'' folds the PCC template with the shipped depth-averaged table. ``Back-side acceptance'' uses the
+table at $z\in[d-8,d]$ (Sec.~\ref{sec:backeff}, patch 0006), which is the correct one for PCC events.
 \begin{center}\small
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-analysis & bulk PCC at 0.1 dru & back-surface $^{210}$Pb (56 nBq/cm$^2$) \\
+ & bulk PCC, 0.1 dru & \multicolumn{2}{c}{back-surface $^{210}$Pb (56 nBq/cm$^2$)}\\
+analysis & (signal acc.) & signal acceptance & back-side acceptance \\
 \midrule
-light mediator, pattern & 1.03 (1.06) & 4.4 (4.8)\\
-light mediator, $n_e=1$--20 & 1.03 (1.08) & 2.2 (2.8)\\
-heavy mediator, pattern & 1.04 (1.07) & 5.3 (5.6)\\
-heavy mediator, $n_e=1$--20 & 1.11 (1.20) & 5.4 (8.3)\\
+light mediator, projection & 1.03 (1.06) & 4.4 (4.8) & \textbf{2.25 (2.42)}\\
+light mediator, $n_e\le20$ & 1.03 (1.08) & 2.2 (2.8) & \textbf{1.08 (1.14)}\\
+heavy mediator, projection & 1.04 (1.07) & 5.3 (5.6) & \textbf{2.15 (2.42)}\\
+heavy mediator, $n_e\le20$ & 1.11 (1.20) & 5.4 (8.3) & \textbf{1.09 (1.14)}\\
 \bottomrule
 \end{tabular}
 \end{center}
-Bulk radiogenic PCC is negligible. A back-surface $^{210}$Pb contamination at the DAMIC-at-SNOLAB level weakens the limits by
-$\times$2--8 through the PCC feed alone, before any fiducial cut and with the pattern acceptance overestimated. This makes the
-backside dead-layer depth, and a $\sigma_{xy}$/depth handle on few-electron events, quantitatively important.
+Bulk radiogenic PCC is negligible. With the correct back-side acceptance, a back-surface $^{210}$Pb contamination at the
+DAMIC-at-SNOLAB level weakens the low-dark-current projection by $\times$2.2 (median), half the signal-acceptance estimate. With a
+dark current of 36.5~e$^-$/pix/yr it is a $<10\%$ effect, because the dark current and its pile-up dominate the same bins. The
+single-pixel selection already rejects most PCC events, since back-side clouds are wide. The residual effect at low dark current
+still makes the dead-layer depth, the $^{210}$Pb activity and a $\sigma_{xy}$/depth handle (research path 2) worth pinning down.

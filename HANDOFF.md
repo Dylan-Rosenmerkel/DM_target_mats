@@ -81,6 +81,15 @@ commit, as PRs #1-#10).**
   (backgrounds.ne_templates: n_e CSV folded like DC), src/analysis/si_pcc_scans.py, templates data/pcc/. Feed per n_e bin per kg-yr:
   bulk 1/(kg yr keV) 1.7e-4, 0.1 dru 6.1e-3, back-surface 210Pb (DAMIC 56 nBq/cm2, 3 um) 4.8 (96 in 1-20). Si limits: bulk PCC x1.03-
   1.11; 210Pb x2.2-5.4 median (max x8.3; pattern acceptance overestimated). Report latex/pcc_model_report.pdf (full math).
+  BACK-SIDE ACCEPTANCE (done 2026-11-25 ~4:45 PM EST): CCDarkSens patch 0006 (efficiency_mc.diffusion.z_min_um/z_max_um depth
+  window for the cloud MC; backgrounds.ne_templates[].efficiency_csv = the template's own acceptance; works in pattern AND n_e folds;
+  missing entry = 0 like the signal path). src/analysis/si_pcc_backside_eff.py -> data/pcc/eff_{uniform,back,back_ne20}.csv,
+  pcc_backeff_ratios.json. Uniform-depth MC reproduces the shipped table (<1%); zero-eff template gives ratio exactly 1 (validation).
+  KEY FACT: both our analyses ('pattern' = CCDarkSens 1 kg-yr projection, and 'ne20') run observable_bins n_e with single-pixel
+  acceptance Eff(n_e, n_e), and the classifier's max_e_per_pixel = 5 makes n_e >= 6 acceptance ZERO (signal too): 'ne20' is in
+  effect n_e 1-5 with DC 36.5 e/pix/yr. Back-side single-pixel acceptance 0.19/0.042/0.010/0.0024 at n_e 2-5 vs 0.33/0.155/0.090/
+  0.062 (wide clouds, sigma_xy 1.4 px). 210Pb PCC limit ratios now: projection x2.25 light / x2.15 heavy (was 4.4/5.3); ne20 x1.08/
+  x1.09 (was 2.2/5.4). Report updated (Sec. 'Back-side acceptance'). NEXT: research path 2 (depth/sigma_xy-aware likelihood).
   USER 2026-11-25 ~2:45 PM EST: material background budgets moved to the END of the research list (order now: PCC model, depth-
   aware likelihood, LEE template, non-Poisson/correlated SEE, Compton steps, toy-MC bands, material budgets).
   BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research

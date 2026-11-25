@@ -1,0 +1,250 @@
+diff --git a/include/ccdarksens/io/ConfigManager.hh b/include/ccdarksens/io/ConfigManager.hh
+index 9b037c1..387c704 100644
+--- a/include/ccdarksens/io/ConfigManager.hh
++++ b/include/ccdarksens/io/ConfigManager.hh
+@@ -129,6 +129,7 @@ struct BackgroundJSON {
+   // partial-charge-collection feed computed by dmtargets.pcc_background), each scaled by exposure and its own factor
+   std::vector<std::string> ne_template_csv;
+   std::vector<double> ne_template_scale;
++  std::vector<std::string> ne_template_eff_csv;   // optional own P(pattern|n_e) table per template (patch 0006)
+   double flat_bkg_Emin_eV = 0.0;  // lower edge of the flat spectrum [eV]
+   double flat_bkg_Emax_eV = 0.0;  // upper edge of the flat spectrum [eV]
+   int    flat_bkg_nbins   = 0;  // number of bins of the flat spectrum
+@@ -170,6 +171,8 @@ struct ClusterMCJSON {
+   double A_um2 = 803.25;  // diffusion constant A in sigma_xy^2 = -A ln(1 - b z) [um^2]
+   double b_umInv = 6.5e-4;  // diffusion constant b [1/um]
+   double collection_length_um = 0.0;  // collection length sqrt(D tau) [um]; 0 = perfect collection (patch 0003)
++  double z_min_um = 0.0;   // depth window of the cloud MC (patch 0006)
++  double z_max_um = -1.0;  // < 0 = thickness
+   double alpha = 1.0;  // energy-dependence offset of the diffusion width
+   double beta_per_keV = 0.0;  // energy-dependence slope of the diffusion width [1/keV]
+   int rows_bin = 1;  // row binning factor
+@@ -194,6 +197,8 @@ struct EfficiencyMCJSON {
+   double A_um2 = 803.25;  // diffusion constant A [um^2]
+   double b_umInv = 6.5e-4;  // diffusion constant b [1/um]
+   double collection_length_um = 0.0;  // collection length sqrt(D tau) [um]; 0 = perfect collection (patch 0003)
++  double z_min_um = 0.0;   // depth window of the cloud MC (patch 0006)
++  double z_max_um = -1.0;  // < 0 = thickness
+   double alpha = 1.0;  // energy-dependence offset of the diffusion width
+   double beta_per_keV = 0.0;  // energy-dependence slope of the diffusion width [1/keV]
+ 
+@@ -330,6 +335,8 @@ struct ClusterFitMCJSON {
+   double A_um2 = 803.25;  // diffusion constant A [um^2]
+   double b_umInv = 6.5e-4;  // diffusion constant b [1/um]
+   double collection_length_um = 0.0;  // collection length sqrt(D tau) [um]; 0 = perfect collection (patch 0003)
++  double z_min_um = 0.0;   // depth window of the cloud MC (patch 0006)
++  double z_max_um = -1.0;  // < 0 = thickness
+   double alpha = 1.0;  // energy-dependence offset of the diffusion width
+   double beta_per_keV = 0.0;  // energy-dependence slope of the diffusion width [1/keV]
+   double thickness_um = 670.0;  // CCD thickness [um]
+diff --git a/include/ccdarksens/response/ChargeTransport.hh b/include/ccdarksens/response/ChargeTransport.hh
+index 3ea5e10..0436b5b 100644
+--- a/include/ccdarksens/response/ChargeTransport.hh
++++ b/include/ccdarksens/response/ChargeTransport.hh
+@@ -28,6 +28,10 @@ struct ChargeTransportConfig {
+   /// A carrier drifting from depth z survives trapping/recombination with p = exp(-sigma0(z)^2 / (2 L^2)), because its drift
+   /// time is t = sigma0^2 / (2 D) (sigma0 = diffusion width without the energy factor) and it survives with exp(-t / tau).
+   double collection_length_um = 0.0;
++  /// Depth window for SampleDepthUm [um] (DM_target_mats patch 0006): uniform in [z_min_um, z_max_um]; z_max_um < 0 = thickness.
++  /// E.g. [thickness - 8, thickness] for the pattern efficiency of back-side (partial-charge-collection) clusters.
++  double z_min_um = 0.0;
++  double z_max_um = -1.0;
+   std::uint64_t rng_seed= 12345ULL;  // RNG seed
+ };
+ 
+diff --git a/include/ccdarksens/response/NeSpaceResponseFold.hh b/include/ccdarksens/response/NeSpaceResponseFold.hh
+index ecd4520..f3c748e 100644
+--- a/include/ccdarksens/response/NeSpaceResponseFold.hh
++++ b/include/ccdarksens/response/NeSpaceResponseFold.hh
+@@ -48,6 +48,7 @@ class NeSpaceResponseFold : public ResponseFold {
+ 
+   std::vector<double> Fold(const TH1D& dRdE_density, double exposure_kg_year) const override;
+   std::size_t NumBins() const override { return cfg_.roi_bins.size(); }
++  const NeSpaceResponseFoldConfig& Config() const { return cfg_; }   // DM_target_mats patch 0006
+   std::vector<std::string> BinLabels() const override;
+   std::vector<double> FoldNeBackground(const TH1D& B_ne_asimov) const override;
+   bool SupportsDarkCurrentBackground() const override { return true; }
+diff --git a/include/ccdarksens/response/PatternResponseFold.hh b/include/ccdarksens/response/PatternResponseFold.hh
+index a98723f..cd19343 100644
+--- a/include/ccdarksens/response/PatternResponseFold.hh
++++ b/include/ccdarksens/response/PatternResponseFold.hh
+@@ -50,6 +50,7 @@ class PatternResponseFold : public ResponseFold {
+ 
+   std::vector<double> Fold(const TH1D& dRdE_density, double exposure_kg_year) const override;
+   std::size_t NumBins() const override { return cfg_.pattern_roi.size(); }
++  const PatternResponseFoldConfig& Config() const { return cfg_; }   // patch 0006: per-template efficiency maps
+   std::vector<std::string> BinLabels() const override;
+   std::vector<double> FoldNeBackground(const TH1D& B_ne_asimov) const override;
+   bool SupportsDarkCurrentBackground() const override { return true; }
+diff --git a/src/io/ConfigManager.cc b/src/io/ConfigManager.cc
+index 1cbeb53..516ff84 100644
+--- a/src/io/ConfigManager.cc
++++ b/src/io/ConfigManager.cc
+@@ -40,6 +40,8 @@ void ParseClusterFitMCJSON_(const nlohmann::json& jp, ClusterFitMCJSON& p) {
+     p.A_um2        = jd.value("A_um2",        p.A_um2);
+     p.b_umInv      = jd.value("b_umInv",      p.b_umInv);
+     p.collection_length_um = jd.value("collection_length_um", p.collection_length_um);
++    p.z_min_um = jd.value("z_min_um", p.z_min_um);
++    p.z_max_um = jd.value("z_max_um", p.z_max_um);
+     p.alpha        = jd.value("alpha",        p.alpha);
+     p.beta_per_keV = jd.value("beta_per_keV", p.beta_per_keV);
+     p.thickness_um = jd.value("thickness_um", p.thickness_um);
+@@ -47,6 +49,8 @@ void ParseClusterFitMCJSON_(const nlohmann::json& jp, ClusterFitMCJSON& p) {
+     p.A_um2        = jp.value("A_um2",        p.A_um2);
+     p.b_umInv      = jp.value("b_umInv",      p.b_umInv);
+     p.collection_length_um = jp.value("collection_length_um", p.collection_length_um);
++    p.z_min_um = jp.value("z_min_um", p.z_min_um);
++    p.z_max_um = jp.value("z_max_um", p.z_max_um);
+     p.alpha        = jp.value("alpha",        p.alpha);
+     p.beta_per_keV = jp.value("beta_per_keV", p.beta_per_keV);
+     p.thickness_um = jp.value("thickness_um", p.thickness_um);
+@@ -272,6 +276,8 @@ void ConfigManager::parse_response_(const nlohmann::json& jr) {
+       response_.cmc.A_um2       = jd.value("A_um2", 803.25);
+       response_.cmc.b_umInv     = jd.value("b_umInv", 6.5e-4);
+       response_.cmc.collection_length_um = jd.value("collection_length_um", response_.cmc.collection_length_um);
++      response_.cmc.z_min_um = jd.value("z_min_um", response_.cmc.z_min_um);
++      response_.cmc.z_max_um = jd.value("z_max_um", response_.cmc.z_max_um);
+       response_.cmc.alpha       = jd.value("alpha", 1.0);
+       response_.cmc.beta_per_keV= jd.value("beta_per_keV", 0.0);
+     }
+@@ -304,12 +310,16 @@ void ConfigManager::parse_response_(const nlohmann::json& jr) {
+       p.A_um2        = jd.value("A_um2",        p.A_um2);
+       p.b_umInv      = jd.value("b_umInv",      p.b_umInv);
+       p.collection_length_um = jd.value("collection_length_um", p.collection_length_um);
++      p.z_min_um = jd.value("z_min_um", p.z_min_um);
++      p.z_max_um = jd.value("z_max_um", p.z_max_um);
+       p.alpha        = jd.value("alpha",        p.alpha);
+       p.beta_per_keV = jd.value("beta_per_keV", p.beta_per_keV);
+     } else {
+       p.A_um2        = jp.value("A_um2",        p.A_um2);
+       p.b_umInv      = jp.value("b_umInv",      p.b_umInv);
+       p.collection_length_um = jp.value("collection_length_um", p.collection_length_um);
++      p.z_min_um = jp.value("z_min_um", p.z_min_um);
++      p.z_max_um = jp.value("z_max_um", p.z_max_um);
+       p.alpha        = jp.value("alpha",        p.alpha);
+       p.beta_per_keV = jp.value("beta_per_keV", p.beta_per_keV);
+     }
+@@ -513,11 +523,12 @@ void ConfigManager::parse_backgrounds_(const nlohmann::json& jb) {
+   //     "nbins": 200
+   //   }
+   //
+-  bkg_.ne_template_csv.clear(); bkg_.ne_template_scale.clear();
++  bkg_.ne_template_csv.clear(); bkg_.ne_template_scale.clear(); bkg_.ne_template_eff_csv.clear();
+   if (jb.contains("ne_templates")) {                       // DM_target_mats patch 0005
+     for (const auto& jt : jb.at("ne_templates")) {
+       bkg_.ne_template_csv.push_back(jt.value("csv", std::string()));
+       bkg_.ne_template_scale.push_back(jt.value("scale", 1.0));
++      bkg_.ne_template_eff_csv.push_back(jt.value("efficiency_csv", std::string()));
+     }
+   }
+   if (jb.contains("flat_background")) {
+diff --git a/src/response/BackgroundFactory.cc b/src/response/BackgroundFactory.cc
+index 3c144ca..f054a62 100644
+--- a/src/response/BackgroundFactory.cc
++++ b/src/response/BackgroundFactory.cc
+@@ -15,6 +15,11 @@
+ 
+ #include <cmath>
+ #include <fstream>
++#include <sstream>
++#include <map>
++#include "ccdarksens/response/PatternResponseFold.hh"
++#include "ccdarksens/response/NeSpaceResponseFold.hh"
++#include "ccdarksens/response/PatternRates.hh"
+ #include <string>
+ #include <algorithm>
+ #include <stdexcept>
+@@ -136,7 +141,34 @@ BackgroundResult MakeDcFlatMigrationBackground(const ConfigManager& cfg,
+     }
+     TH1D h(("ne_tpl_" + std::to_string(t)).c_str(), "n_e template;n_e;counts", nmax + 1, -0.5, nmax + 0.5);
+     for (const auto& r : rows) h.SetBinContent(h.FindBin(r.first), r.second * summary.exposure_kg_year * cfg.backgrounds().ne_template_scale[t]);
+-    const auto f = fold.FoldNeBackground(h);
++    std::vector<double> f;
++    const std::string effcsv = (t < cfg.backgrounds().ne_template_eff_csv.size()) ? cfg.backgrounds().ne_template_eff_csv[t] : "";
++    const auto* pf = dynamic_cast<const PatternResponseFold*>(&fold);
++    const auto* nf = dynamic_cast<const NeSpaceResponseFold*>(&fold);
++    if (!effcsv.empty() && (pf || nf)) {                 // patch 0006: the template's own P(pattern | n_e) (e.g. back-side clusters)
++      std::map<std::pair<int, int>, double> emap;
++      std::ifstream ein(effcsv);
++      if (!ein) throw std::runtime_error("BackgroundFactory: cannot open ne_template efficiency " + effcsv);
++      std::string el;
++      while (std::getline(ein, el)) {
++        if (el.empty() || el.find_first_of("0123456789") != 0) continue;   // header / comments
++        std::stringstream ss(el); std::string a, b, c;
++        std::getline(ss, a, ','); std::getline(ss, b, ','); std::getline(ss, c, ',');
++        emap[{std::stoi(a), std::stoi(b)}] = std::stod(c);
++      }
++      if (pf) {
++        const auto& pc = pf->Config();
++        f = FoldNeToPatternRates(h, pc.ne_min, pc.ne_max, pc.pattern_roi, emap);
++      } else {                                           // n_e space: accepted label = isolated single pixel, code == n_e
++        for (int ne : nf->Config().roi_bins) {
++          const auto it = emap.find({ne, ne});           // missing entry = 0, as in PrecomputeEpsilonWithPatternEff for the signal
++          const double eps = (it != emap.end()) ? std::clamp(it->second, 0.0, 1.0) : 0.0;
++          f.push_back(h.GetBinContent(h.FindBin(static_cast<double>(ne))) * eps);
++        }
++      }
++    } else {
++      f = fold.FoldNeBackground(h);
++    }
+     if (B_tpl.size() < f.size()) B_tpl.resize(f.size(), 0.0);
+     for (std::size_t i = 0; i < f.size(); ++i) B_tpl[i] += f[i];
+   }
+diff --git a/src/response/ChargeTransport.cc b/src/response/ChargeTransport.cc
+index 7cee0ec..ae1c90d 100644
+--- a/src/response/ChargeTransport.cc
++++ b/src/response/ChargeTransport.cc
+@@ -12,6 +12,7 @@
+ #include "ccdarksens/response/DiffusionPhysics.hh"
+ 
+ #include <cmath>
++#include <algorithm>
+ 
+ namespace ccdarksens {
+ 
+@@ -29,7 +30,9 @@ ChargeTransport::ChargeTransport(const ChargeTransportConfig& cfg)
+ double ChargeTransport::SampleDepthUm() {
+   if (cfg_.thickness_um <= 0.0) return 0.0;
+   const double u = uni_(rng_);
+-  return u * cfg_.thickness_um;
++  const double zmax = (cfg_.z_max_um < 0.0) ? cfg_.thickness_um : std::min(cfg_.z_max_um, cfg_.thickness_um);
++  const double zmin = std::clamp(cfg_.z_min_um, 0.0, zmax);
++  return zmin + u * (zmax - zmin);
+ }
+ 
+ // ----------------------------------------------------------------------------
+diff --git a/src/response/PatternTables.cc b/src/response/PatternTables.cc
+index a728a40..01ffb2e 100644
+--- a/src/response/PatternTables.cc
++++ b/src/response/PatternTables.cc
+@@ -102,6 +102,8 @@ PatternTableSetup MakePatternTableSetup(const ConfigManager& cfg, bool backgroun
+   ct_cfg.A_um2 = emj.A_um2;
+   ct_cfg.b_umInv = emj.b_umInv;
+   ct_cfg.collection_length_um = emj.collection_length_um;
++  ct_cfg.z_min_um = emj.z_min_um;
++  ct_cfg.z_max_um = emj.z_max_um;
+   ct_cfg.alpha = emj.alpha;
+   ct_cfg.beta_per_keV = emj.beta_per_keV;
+   ct_cfg.rng_seed = emj.rng_seed;
+diff --git a/src/response/ResponseFactory.cc b/src/response/ResponseFactory.cc
+index a318a50..1feda9f 100644
+--- a/src/response/ResponseFactory.cc
++++ b/src/response/ResponseFactory.cc
+@@ -140,6 +140,8 @@ ResponseFactoryResult MakeClusterEnergyFoldFromJSON(const ClusterFitMCJSON& jcfg
+   ct_cfg.A_um2 = jcfg.A_um2;
+   ct_cfg.b_umInv = jcfg.b_umInv;
+   ct_cfg.collection_length_um = jcfg.collection_length_um;
++  ct_cfg.z_min_um = jcfg.z_min_um;
++  ct_cfg.z_max_um = jcfg.z_max_um;
+   ct_cfg.alpha = jcfg.alpha;
+   ct_cfg.beta_per_keV = jcfg.beta_per_keV;
+   ct_cfg.rng_seed = jcfg.rng_seed;
+@@ -210,6 +212,8 @@ ResponseFactoryResult MakePatternOrNeSpaceFold(const ConfigManager& cfg,
+   ct_cfg.A_um2        = emj.A_um2;
+   ct_cfg.b_umInv      = emj.b_umInv;
+   ct_cfg.collection_length_um = emj.collection_length_um;
++  ct_cfg.z_min_um = emj.z_min_um;
++  ct_cfg.z_max_um = emj.z_max_um;
+   ct_cfg.alpha        = emj.alpha;
+   ct_cfg.beta_per_keV = emj.beta_per_keV;
+   ct_cfg.rng_seed     = emj.rng_seed;

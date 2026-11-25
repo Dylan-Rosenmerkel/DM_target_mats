@@ -25,7 +25,10 @@ and full depletion at 32~V. The measured amplitude $A=238~\mu$m$^2$ is, however,
 We derive an exact closed form, through a Beta-function identity, for the charge collected from deposits in a linear PCC ramp.
 From it we compute the background that PCC feeds into the $n_e=1$--20 bins, implemented as an $n_e$-space template in CCDarkSens
 (patch 0005). Bulk radiogenic deposits give a negligible feed. Backside $^{210}$Pb at the level measured by DAMIC at SNOLAB gives
-$\sim$5 counts per kg-yr per $n_e$ bin.
+$\sim$5 counts per kg-yr per $n_e$ bin before the cluster-shape selection. Back-side clouds are the widest in the CCD
+($\sigma_{xy}\approx1.4$~px), so few of them pass the isolated single-pixel selection: with a depth-resolved acceptance (patch 0006)
+this contamination weakens the low-dark-current 1~kg-yr Si projection by $\times$2.2 (median), half the estimate made with the
+signal's depth-averaged acceptance, and by $<10\%$ at a dark current of 36.5~e$^-$/pix/yr.
 \end{abstract}
 \tableofcontents
 
@@ -175,7 +178,9 @@ $e^{-z_{\rm dead}/\lambda}$.
 \code{dmtargets.pcc\_background.pcc\_ne\_spectrum} evaluates the expressions above (tests: binomial-thinning mean, the analytic bulk
 level, and suppression by a dead layer). It writes a CSV template of counts per kg-yr per $n_e$. CCDarkSens patch 0005 adds
 \code{backgrounds.ne\_templates}. Each template is scaled by the exposure and folded with the same $n_e$ efficiency or pattern map as
-the dark current, then added to the background.
+the dark current, then added to the background. Patch 0006 adds a depth window to the cloud MC
+(\code{diffusion.z\_min\_um}, \code{z\_max\_um}) and an optional per-template \code{efficiency\_csv}, the template's own
+acceptance table, used instead of the signal's (Sec.~\ref{sec:backeff}).
 
 %======================================================================
 \section{Results for Si}
@@ -197,10 +202,38 @@ structure and no $^{210}$Bi.
 
 \input{pcc_results_table}
 
-\paragraph{Caveat on the pattern analysis.} The template uses the signal's depth-averaged $n_e\to$ pattern efficiency. Back-side
-clusters are wider ($\sigma_{xy}\approx1.4$--1.5~px against $\sim$0.8 at mid-depth), so their acceptance into the compact patterns
-is overestimated, and this is an upper estimate. A back-side pattern efficiency, the efficiency MC at $z\approx d$, is the needed
-refinement.
+\subsection{Back-side acceptance}\label{sec:backeff}
+Both CCDarkSens analyses used here run with \code{observable\_bins = n\_e}. The ``pattern'' analysis is the CCDarkSens 1~kg-yr
+projection with $n_e=1$--5, and the other uses $n_e=1$--20. In this mode the event accepted into bin $n_e$ is an isolated single pixel
+holding all $n_e$ electrons, so the acceptance is $\epsilon(n_e)={\rm Eff}(\text{code}=n_e,\,n_e)$ from the pattern table. The
+shipped table is the depth average for signal, which is uniform in $z$. PCC events all sit within $\sim$8~$\mu$m of the back,
+where the cloud is widest:
+\[
+\sigma_{xy}^2(d)=-A\ln(1-bd)\;\Rightarrow\;\sigma_{xy}\approx21~\mu{\rm m}=1.4~{\rm px}
+\quad(A=803~\mu{\rm m}^2,\ b=6.5\times10^{-4}~\mu{\rm m}^{-1}),
+\]
+against $\approx$0.9~px at mid-depth. A wide cloud spreads $n_e$ electrons over neighbouring pixels, so the single-pixel acceptance
+drops roughly as the probability that all $n_e$ land in one pixel, $\sim p_1^{\,n_e-1}$.
+
+\paragraph{Method.} Patch 0006 restricts the CCDarkSens efficiency MC (\code{ccdarksens\_pattern\_signal\_eff}, same diffusion,
+readout noise, dark current and classifier as the analysis) to $z\in[d-8,d]~\mu$m, the PCC ramp plus 3~$\mu$m. With the full depth
+range the same MC reproduces the shipped table to $<1\%$ (validation). The back-side table is passed as the template's
+\code{efficiency\_csv}. A template efficiency of zero gives a limit ratio of exactly 1, which confirms the hook.
+
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+$n_e$ & 1 & 2 & 3 & 4 & 5\\
+\midrule
+shipped (signal, depth-averaged) & 0.986 & 0.330 & 0.155 & 0.090 & 0.062\\
+this MC, uniform depth & 0.986 & 0.330 & 0.155 & 0.091 & 0.062\\
+back side, $z\in[d-8,d]$ & 0.986 & 0.189 & 0.042 & 0.010 & 0.0024\\
+\bottomrule
+\end{tabular}
+\end{center}
+The acceptance falls by $\times$1.7 at $n_e=2$ and by $\times$26 at $n_e=5$. The $n_e=1$ bin is unchanged, because one electron is
+always in one pixel, but it is dominated by dark current. In a true multi-pixel pattern analysis the trend partly reverses: wide
+clouds feed the extended patterns (code 11 at $n_e=3$: 0.137 to 0.256), so the pattern choice matters for PCC rejection.
 
 %======================================================================
 \section{Open issues}
@@ -220,9 +253,9 @@ $D_T(E)$, fitted to the Fe-55 widths at two biases.
 \paragraph{Files.}
 \begin{itemize}
 \item Model: \code{src/dmtargets/pcc\_background.py} and \code{transport.py} (\code{pcc\_efficiency}, \code{inverse\_b\_um}).
-\item Analyses: \code{src/analysis/si\_pcc\_scans.py}.
+\item Analyses: \code{src/analysis/si\_pcc\_scans.py}, \code{si\_pcc\_backside\_eff.py}.
 \item Templates: \code{data/pcc/}.
-\item CCDarkSens patches: \code{integrations/ccdarksens/patches/0004-*}, \code{0005-*}.
+\item CCDarkSens patches: \code{integrations/ccdarksens/patches/0004-*}, \code{0005-*}, \code{0006-*}.
 \item User analysis summary: \code{docs/theory/user\_pcc\_diffusion\_2026-11-18.md}.
 \end{itemize}
 \end{document}

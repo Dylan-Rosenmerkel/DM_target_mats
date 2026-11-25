@@ -1,0 +1,26 @@
+{
+ "light_pattern": {
+  "backeff_median": 2.2464177173076276,
+  "backeff_max": 2.4232983420198604,
+  "signaleff_median": 4.3991008515272005,
+  "signaleff_max": 4.787667580304856
+ },
+ "heavy_pattern": {
+  "backeff_median": 2.14751744664585,
+  "backeff_max": 2.4244078482620064,
+  "signaleff_median": 5.255218657954346,
+  "signaleff_max": 5.555383260199662
+ },
+ "light_ne20": {
+  "backeff_median": 1.084164417232157,
+  "backeff_max": 1.1370081201530666,
+  "signaleff_median": 2.187348499155594,
+  "signaleff_max": 2.791739861953691
+ },
+ "heavy_ne20": {
+  "backeff_median": 1.088550556558832,
+  "backeff_max": 1.1413102749873796,
+  "signaleff_median": 5.4148887339631875,
+  "signaleff_max": 8.255007870791406
+ }
+}
