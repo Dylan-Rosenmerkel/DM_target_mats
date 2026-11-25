@@ -1,3 +1,4 @@
 # Queues listed here are paused: resume_all.sh does not (re)launch them. One number per line, then a reason.
 20  GW SrSn2As2 (user 2026-11-25: prioritise the near-threshold yield model; q-point cache keeps progress)
 22  ZrTe5 chain (same)
+25  yield round-7 fit over 5 materials (user 2026-11-25: "just focus on silicon for now")

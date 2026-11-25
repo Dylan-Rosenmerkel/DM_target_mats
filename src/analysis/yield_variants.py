@@ -59,7 +59,8 @@ def si_inputs():
     return E, nv, recip, Eg, f0, fC, lt
 
 
-def run_si(res):
+def si_builders():
+    """{variant: builder(D) -> CascadeELF} for Si (shared with yield_fit_si.py)."""
     PKG = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
     m, d = MaterialResponse.load(PKG), load('Si')
     E, nv, recip, Eg, f0, fC, lt = si_inputs()
@@ -67,13 +68,18 @@ def run_si(res):
     light = QSplit(E, nv, Eg, recip=recip, mode='light', seed=12)
     heavy = QSplit(E, nv, Eg, mode='heavy', seed=13)
 
-    def mk(**kw):
-        return CascadeELF(m, d['Ev'], d['gv'], d['Ec'], d['gc'], Eg, 0.063, D, d['V'], 2.329, seed=7, effective_mass=True, **kw)
-    models = {'base': mk(), 'kc': mk(ii_factor=f0), 'kc_vert': mk(ii_factor=f0, first_pair=vert),
-              'kcC_vert': mk(ii_factor=fC, first_pair=vert), 'kcC_vert_loss': mk(ii_factor=fC, first_pair=vert, loss_table=lt),
-              'kcC_vert_loss_T': mk(ii_factor=fC, first_pair=vert, loss_table=lt, discrete_phonons=True, T_K=163.0),
-              'kcC_dm_light': mk(ii_factor=fC, first_pair=light, loss_table=lt),
-              'kcC_dm_heavy': mk(ii_factor=fC, first_pair=heavy, loss_table=lt)}
+    def mk(Dv, **kw):
+        return CascadeELF(m, d['Ev'], d['gv'], d['Ec'], d['gc'], Eg, 0.063, Dv, d['V'], 2.329, seed=7, effective_mass=True, **kw)
+    return {'base': lambda Dv: mk(Dv), 'kc': lambda Dv: mk(Dv, ii_factor=f0), 'kc_vert': lambda Dv: mk(Dv, ii_factor=f0, first_pair=vert),
+            'kcC_vert': lambda Dv: mk(Dv, ii_factor=fC, first_pair=vert),
+            'kcC_vert_loss': lambda Dv: mk(Dv, ii_factor=fC, first_pair=vert, loss_table=lt),
+            'kcC_vert_loss_T': lambda Dv: mk(Dv, ii_factor=fC, first_pair=vert, loss_table=lt, discrete_phonons=True, T_K=163.0),
+            'kcC_dm_light': lambda Dv: mk(Dv, ii_factor=fC, first_pair=light, loss_table=lt),
+            'kcC_dm_heavy': lambda Dv: mk(Dv, ii_factor=fC, first_pair=heavy, loss_table=lt)}
+
+
+def run_si(res):
+    models = {k: b(D) for k, b in si_builders().items()}
     data = json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'si_yield_data.json')))
     lew = data['lewis2025_pn']
     LE = sorted({r['E_eV'] for rows in lew.values() for r in rows if r['E_eV'] > 4.5})

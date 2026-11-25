@@ -24,6 +24,13 @@ commit, as PRs #1-#10).**
 ### 2026-11-25 (15:15 UTC): PRIORITY = NEAR-THRESHOLD YIELD MODEL (user: "prioritize this, stop other runs and queue this instead")
 - GW (queue 20, 9 q-points of stage A cached and mirrored to dft/SrSn2As2/runs/gw/) and the ZrTe5 chain (queue 22) are PAUSED via
   scripts/queue/paused.txt (resume_all.sh skips listed queues). Resume them only when the user says so (remove the lines).
+- USER 2026-11-25 ~15:20: "just focus on silicon for now" -> queue 25 (other calibration materials, 5-material fit) PAUSED in
+  paused.txt; queue 26 Si-only. RESULTS (yield_variants.json, yield_fit_si.json): vertical first pair (a) is the clear gain (rms p2
+  0.166 -> 0.136, Fano 0.151 -> 0.11-0.12 = measured 0.119); Coulomb (c) and loss table (d) small; discrete phonons (e) slightly worse
+  for Si. Fitting D alone cannot fix it: best chi2 ~95 (kcC_vert_loss, D 7.8e8): p2 0.28/0.64/0.81 vs 0.21/0.46/0.64 at 5.65/6.9/
+  7.76 eV, eps 3.91 vs 3.73 eV. More phonon loss (higher D) would lower p2 but raise eps: ionization must switch on more slowly near
+  threshold while staying efficient at high E. Testing a soft (Keldysh) threshold s(E) = min(1, ((E-Eg)/E0)^a): yield_fit_si_soft.py.
+  Queue 27 (first-principles e-ph, full-band MC) continues: does the energy dependence of the real phonon rate explain it?
 - FIRST BENCHMARK (queue 23, 15:15): data/benchmarks/yield_si_benchmark.json. Lewis p2 at 4.78/5.65/6.90/7.76 eV = 0.09/0.21/0.46/0.64;
   p100K 0.14/0.26/0.62/0.75; our cascade (round 6) 0.11/0.33/0.71/0.82; + momentum conservation 0.11/0.33/0.71/0.82 (no change: Si
   electrons ionize from ~Eg, the soft threshold). rms p2: cascade 0.167, p100K 0.105; rms eta: cascade 0.258, p100K 0.299. High E:
