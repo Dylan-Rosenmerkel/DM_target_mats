@@ -76,6 +76,11 @@ commit, as PRs #1-#10).**
   (T_eff ~200 K: hot-carrier transverse diffusion?). Added: transport.pcc_efficiency/inverse_b_um/SI_DAMICM_45V; depth_survival and
   run_cpp_trial take pcc_w_um/pcc_dead_um (binomial thinning). NEXT (path 1): PCC background template (radiogenic + backside surface
   events through eta(z) into 2-20 e-), needs the background energy range extended beyond the 50 eV signal range.
+  PCC BACKGROUND (path 1, done 2026-11-25 ~3:40 PM EST): dmtargets/pcc_background.py (exact Beta-function identity
+  int Bin(k;n,eta) f(eta) d eta = E_Beta(k+1,n-k+1)[f]/(n+1); bulk f = w/d; surface exp profile -> 1F1), CCDarkSens patch 0005
+  (backgrounds.ne_templates: n_e CSV folded like DC), src/analysis/si_pcc_scans.py, templates data/pcc/. Feed per n_e bin per kg-yr:
+  bulk 1/(kg yr keV) 1.7e-4, 0.1 dru 6.1e-3, back-surface 210Pb (DAMIC 56 nBq/cm2, 3 um) 4.8 (96 in 1-20). Si limits: bulk PCC x1.03-
+  1.11; 210Pb x2.2-5.4 median (max x8.3; pattern acceptance overestimated). Report latex/pcc_model_report.pdf (full math).
   USER 2026-11-25 ~2:45 PM EST: material background budgets moved to the END of the research list (order now: PCC model, depth-
   aware likelihood, LEE template, non-Poisson/correlated SEE, Compton steps, toy-MC bands, material budgets).
   BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research
