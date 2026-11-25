@@ -90,7 +90,13 @@ commit, as PRs #1-#10).**
   observable_bins n_e with single-pixel acceptance Eff(n_e, n_e); the classifier's max_e_per_pixel = 5 makes n_e >= 6 acceptance ZERO,
   so 'ne20' is in effect n_e 1-5 with DC 36.5 e/pix/yr. Also: the shipped signal table uses A 803/b 6.5e-4 (sigma mid 0.94 px vs
   measured 0.72) -> redoing the SIGNAL acceptance with measured diffusion is a pending (likely favourable) change.
-  Report latex/pcc_model_report.pdf (full math, round 2). NEXT: research path 2 (depth/sigma_xy-aware likelihood).
+  Report latex/pcc_model_report.pdf (full math, round 2).
+  PATH 2, FIRST TEST (2026-11-25 ~3:45 PM EST, src/analysis/si_pcc_pattern_mode.py -> data/pcc/pcc_pattern_mode_ratios.json): NEGATIVE.
+  observable_bins 'pattern' (roi srdm = [11,21,111,31,22,211], or + single pixels 2-5), w 3.1 back-side table. Baseline limits are
+  x1.9-4.5 WORSE than the n_e single-pixel analysis, and 210Pb PCC hurts MORE (x3.7-6.7 vs x1.8-1.9), because back-side clouds feed
+  exactly the extended patterns. So the single-pixel selection is the better PCC rejector; a pattern fit alone (fixed template, no
+  separate PCC normalization) does not separate depth. NEXT for path 2: a real second dimension (sigma_xy for >~10 e- clusters, or a
+  PCC-normalization nuisance with its pattern shape) rather than more pattern bins.
   USER 2026-11-25 ~2:45 PM EST: material background budgets moved to the END of the research list (order now: PCC model, depth-
   aware likelihood, LEE template, non-Poisson/correlated SEE, Compton steps, toy-MC bands, material budgets).
   BACKGROUNDS REVIEW: docs/theory/ccd_backgrounds_review.md (CCDarkSens background modelling, weak points, DAMIC LEE, research
