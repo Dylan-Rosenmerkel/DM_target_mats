@@ -76,7 +76,15 @@ near-threshold yield model be improved (discrepancies even for Si)?"
         x1.0-1.3. At 1 MeV the ne20 limits are x0.3-0.4 STRONGER (more 1-e events). The 7.76-10 eV blend is ad hoc; the 1.3-2 MeV
         change comes from the measured 5-8 eV region. TODO: redo every 'x better than Si' number and fig_sensitivity_all with lewis2025
         (targets with their own yield vs a Si baseline that now uses the measured yield) and state it in full_report / dft_summary.
-      - then step 3 (q-resolved first pair).
+      - then, in this order (user 2026-11-25 asked for further near-threshold improvements; details docs/theory/yield_model_next.md):
+        (a) photon benchmark with a VERTICAL first pair (optical transitions from the DFT bands) so the Lewis comparison tests the
+            cascade, not the JDOS split; (b) step 3, the DM first pair from the q-resolved transitions (heavy vs light mediator);
+        (c) screened-Coulomb matrix element |M|^2 ~ 1/(q^2 eps(q))^2 in the momentum-conserving rate (still one FFT convolution);
+        (d) momentum-conserving energy split of the products of an ionization (sample from the k-resolved phase space, not the JDOS);
+        (e) narrow-gap physics: discrete phonon steps when hw ~ Eg (SrSn2As2: 24 meV vs 47 meV), phonon ABSORPTION at T, thermal
+            carriers; validate on narrow-gap measurements (HgCdTe / InAs avalanche-photodiode impact-ionization thresholds and gain);
+        (f) uncertainty band from a fit with the Lewis error bars (posterior over D and the threshold), propagated to the limits;
+        (g) larger: first-principles e-ph rates (step 4) and a full-band Monte Carlo that tracks k.
   (5) GW stages B, C write-ups.
 
 ### 2026-11-19 (06:00 UTC): TB09 ZPR DONE; queue 19 finished; nothing running
