@@ -44,11 +44,12 @@ def threshold_table(src, dst, Eg):
 
 
 def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projection_1kgyear.json', workdir=None, out_json=None,
-        grid=None, ccd=None, rootpy=None, variant=None):
+        grid=None, ccd=None, rootpy=None, variant=None, transport=None):
     """Card -> CCDarkSens rate grid (elf backend) -> C++ profile-likelihood scan -> sigma_UL(m_chi). workdir: scratch for rates and
     ROOT output (default ~/work/ccd_trial/<label>); out_json: result file (default data/benchmarks/integration/cpp_scan_<label>.json);
     grid: mass/sigma grid (default GRID); ccd/rootpy: CCDarkSens checkout and ROOT python (default CCD/ROOTPY); variant: ionization
-    variant of the card (default: the card's default)."""
+    variant of the card (default: the card's default); transport: a dmtargets.transport ccdarksens_block ({thickness_mm, diffusion:
+    {..., collection_length_um}}) merged into the scan config (charge loss in the drift, patch 0003)."""
     CCD_ = os.path.expanduser(ccd or CCD); ROOTPY_ = os.path.expanduser(rootpy or ROOTPY)
     w = workdir or os.path.join(WORK, label); os.makedirs(w, exist_ok=True)
     rates = os.path.join(w, f'rates_dE{DE_EV:g}')
@@ -72,6 +73,8 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     s['backgrounds'].setdefault('flat_background', {})['Emin_eV'] = 0.0
     s['run'].update(label=f'cpp_trial_{label}', outdir=os.path.join(w, 'out'))
     s, log = resolve(s, CFG, CCD_)
+    if transport:
+        s['response'].setdefault('efficiency_mc', {}).setdefault('diffusion', {}).update(transport.get('diffusion', {}))
     for blk, key in (('response', 'efficiency_mc'), ('backgrounds', None)):        # CCDarkSens data paths -> absolute in the checkout
         d = s[blk][key] if key else s[blk]
         for k in ('efficiency_csv', 'background_efficiency_csv'):
@@ -89,7 +92,7 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     if Lc > 0 and ci.get('table_csv'):
         sys.path.insert(0, os.path.join(ROOT, 'src'))
         from dmtargets.transport import depth_survival, thin_ionization_table
-        th = float(s.get('detector', {}).get('thickness_mm', 0.67)) * 1000.0
+        th = float(dif.get('thickness_um') or float(s.get('detector', {}).get('thickness_mm', 0.67)) * 1000.0)
         pz = depth_survival(float(dif.get('A_um2', 803.25)), float(dif.get('b_umInv', 6.5e-4)), th, Lc)
         rows = [list(map(float, l.split(','))) for l in open(ci['table_csv']) if l.strip() and not l.startswith('#')]
         dst = os.path.join(w, f'ionization_collected_L{Lc:g}um.csv')

@@ -1,0 +1,49 @@
+# Example: every way to give the chain a structure and the transport (sensor) parameters, for running WITHOUT web access or an
+# agent that can browse. Copy this file, keep one structure source, and run:  cd src && python -m dmchain run ../specs/<file>.yaml
+# (Values below are the ZrTe5 literature structure, as an illustration of the format.)
+name: ZrTe5_example
+profile: new_material
+
+structure:
+  # --- (a) numbers typed in by hand, e.g. from a Materials Project page (Structure tab -> "Lattice" and "Sites"), ICSD, or a paper.
+  #     With 'spacegroup', list only the symmetry-distinct sites (the Wyckoff representatives); without it, list every site.
+  manual:
+    spacegroup: 63                                  # Cmcm (number or symbol)
+    cellpar: [3.9797, 14.470, 13.676, 90, 90, 90]   # a, b, c (A), alpha, beta, gamma (deg)
+    sites:                                          # [element, x, y, z] fractional
+      - [Zr, 0.0, 0.316, 0.25]
+      - [Te, 0.0, 0.663, 0.25]
+      - [Te, 0.0, 0.934, 0.151]
+      - [Te, 0.0, 0.209, 0.434]
+    source: "Fjellvag & Kjekshus 1986 (powder diffraction); y from the standard literature set"
+  # --- (b) fetched from the Materials Project once, then cached (commit the CIF so later runs are offline). Needs an API key in
+  #     $MP_API_KEY (or api_key_env). MP structures are DFT-relaxed, not measured.
+  # materials_project: {id: mp-605, cell: conventional, cache: dft/ZrTe5/mp-605.cif}
+  # --- (c) a CIF file:  cif: dft/ZrTe5/ZrTe5_expt.cif
+  #
+  # Compute the structure instead of trusting it: true = relax cell + positions (r2SCAN-D4); {mode: z} = positions only at the
+  # given (measured) cell. Leave out to use the structure as given.
+  calculate: {mode: z}
+
+validate: {functionals: [pbe, r2scan, tb09]}
+response: {gap_target_eV: {from_validation: r2scan}}   # or a number: the measured gap (eV)
+
+# Sensor made of this material (dmtargets.transport). Each value: a number typed in (add <key>_source), or 'calculate' where
+# the chain can compute it (eps_r, Eg_eV, m_dos_e, m_dos_h). Sample properties (N_net_cm3, mu_cm2Vs, tau_s, tau_gen_s) must be numbers.
+transport:
+  enabled: true
+  eps_r: calculate          # electronic only from the response: a lower bound; type the measured static value if known
+  Eg_eV: calculate
+  m_dos_e: calculate
+  m_dos_h: calculate
+  T_K: 4.0
+  N_net_cm3: 1.0e+17
+  N_net_cm3_source: "typical as-grown carrier density (Hall); replace with the sample's value"
+  V_bias: 40.0
+  thickness_um: 10.0
+  mu_cm2Vs: 1000.0
+  tau_s: 1.0e-10
+  tau_gen_s: 1.0e-10
+  apply_to_limits: false    # true: the collection length (charge loss) enters the CCDarkSens limits
+
+run: {tag: example, cores: 4}

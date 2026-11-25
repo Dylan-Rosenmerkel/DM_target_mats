@@ -18,7 +18,7 @@ import numpy as np
 
 from . import spec as S
 
-STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'soc', 'large_q', 'ionization', 'ccdarksens', 'limits']
+STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'soc', 'large_q', 'ionization', 'transport', 'ccdarksens', 'limits']
 _UP = ('structure', 'relax', 'validate', 'response')
 DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'validate': ('structure', 'relax', 'validate'),
            'response': _UP,
@@ -26,10 +26,11 @@ DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'valida
            'soc': _UP + ('soc',),
            'large_q': _UP + ('package', 'material', 'soc', 'large_q'),
            'ionization': _UP + ('package', 'material', 'large_q', 'ionization'),
+           'transport': _UP + ('package', 'material', 'large_q', 'ionization', 'transport'),
            'ccdarksens': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens'),
-           'limits': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens', 'limits')}
+           'limits': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'transport', 'ccdarksens', 'limits')}
 MPI_STAGES = {'relax', 'validate', 'response', 'soc'}
-OPTIONAL = {'relax', 'validate', 'soc', 'large_q', 'ionization', 'limits'}             # skipped unless <stage>.enabled is true
+OPTIONAL = {'relax', 'validate', 'soc', 'large_q', 'ionization', 'transport', 'limits'}             # skipped unless <stage>.enabled is true
 
 
 # ------------------------------------------------------------------ structure
@@ -553,6 +554,70 @@ def _axis(spec_axis):
     return [float(v) for v in spec_axis]
 
 
+def _dos_mass(E, g, V_A3):
+    """DOS effective mass (units of m_e) from a per-spin DOS per cell g(E) (states/eV/cell, E measured from the band edge) by a
+    parabolic fit g = V/(4 pi^2) (2m/hbar^2)^{3/2} sqrt(E) over 5-100 meV."""
+    E, g = np.asarray(E, float), np.asarray(g, float)
+    sel = (E > 0.005) & (E < 0.1) & (g > 0)
+    if sel.sum() < 3:
+        return None
+    c = np.sum(g[sel] * np.sqrt(E[sel])) / np.sum(E[sel])            # least squares g = c sqrt(E)
+    hb2_2m = 3.80998                                                    # hbar^2 / 2 m_e in eV A^2
+    # c = V / (4 pi^2) (1 / (hbar^2/2m))^{3/2}  ->  m/m_e = hb2_2m * (4 pi^2 c / V)^{2/3}
+    return float(hb2_2m * (4 * np.pi ** 2 * c / V_A3) ** (2.0 / 3.0))
+
+
+def run_transport(spec, ws):
+    """Transport card of a CCD-like sensor made of this material (dmtargets.transport; CCDarkSens patch 0003). Parameters from the
+    spec (numbers typed in) or computed ('calculate': eps_r from the response stage at q -> 0, w = 0; Eg_eV = the response gap; DOS
+    masses from the ionization-stage DOS). Writes transport.json (the card, where each value came from, depletion, collection length,
+    dark current and the temperature it needs, and the CCDarkSens diffusion block)."""
+    sys.path.insert(0, os.path.join(S.REPO, 'src'))
+    from dmtargets.transport import TransportCard
+    t = dict(spec['transport'])
+    src = {}
+    keys = ('eps_r', 'Eg_eV', 'T_K', 'N_net_cm3', 'V_bias', 'thickness_um', 'mu_cm2Vs', 'tau_s', 'tau_gen_s', 'm_dos_e', 'm_dos_h',
+            'pixel_um')
+    for k in keys:
+        v = t.get(k)
+        if v == 'calculate':
+            if k == 'eps_r':
+                rz = np.load(os.path.join(ws, 'response.npz'))
+                i0 = int(np.argmin(np.linalg.norm(rz['q_c'], axis=1)))
+                v = float(rz[f'eps_lf_{i0}'][0, 0].real)
+                src[k] = 'calculated: response stage, q->0, w=0 (electronic only: lower bound on the static value)'
+            elif k == 'Eg_eV':
+                v = resolve_gap_target(spec, ws)
+                if v is None:
+                    v = float(np.load(os.path.join(ws, 'response.npz'))['egap'])
+                src[k] = 'calculated: response gap target'
+            elif k in ('m_dos_e', 'm_dos_h'):
+                fs = sorted(f for f in os.listdir(ws) if f.startswith('dos_') and f.endswith('_x.npz'))
+                if not fs:
+                    raise ValueError(f"transport.{k}: 'calculate' needs the ionization stage DOS (dos_*_x.npz); give a number instead")
+                d = np.load(os.path.join(ws, fs[0]))
+                E, g = (d['Ec'], d['gc']) if k == 'm_dos_e' else (d['Ev'], d['gv'])
+                v = _dos_mass(E, g, float(d['volume_A3']))
+                if v is None:
+                    raise ValueError(f'transport.{k}: DOS too coarse near the band edge for a mass fit; give a number')
+                src[k] = f'calculated: parabolic fit to the {fs[0]} DOS within 0.1 eV of the edge'
+            else:
+                raise ValueError(f"transport.{k} cannot be calculated (a sample property); give a number")
+        else:
+            src[k] = t.get(f'{k}_source', 'spec (entered by hand)')
+        t[k] = float(v)
+    card = TransportCard(spec['name'], **{k: t[k] for k in keys})
+    rep = card.report(float(t.get('dc_target_per_pix_day', 1e-3)))
+    rep['sources'] = src
+    rep['ccdarksens_block'] = card.ccdarksens_block() if card.fully_depleted() else None
+    if not card.fully_depleted():
+        rep['warning'] = (f'not fully depleted: V_fd = {card.V_full_depletion():.3g} V > V_bias = {card.V_bias:g} V (needs N_net <= '
+                          f'{card.N_max_cm3():.2g} cm^-3 at this bias and thickness); depleted depth {card.depleted_um():.3g} um')
+    json.dump(rep, open(os.path.join(ws, 'transport.json'), 'w'), indent=1, default=float)
+    return {'transport': 'transport.json', 'fully_depleted': card.fully_depleted(), 'collection_length_um': card.collection_length_um(),
+            'T_for_dc_target_K': rep['T_for_dc_target_K']}
+
+
 def run_ccdarksens(spec, ws):
     """Rate CSVs (CCDarkSens contract, file names dRdE_{material}_{mediator}_m{mchi:.6f}_s{sigma:.1e}.csv) at sigma_ref for every mass
     and mediator (rates are linear in sigma; CCDarkSens' grid tool or a rescale gives other sigmas), the P(n_e|E) table remapped from
@@ -651,6 +716,10 @@ def run_limits(spec, ws):
     m = _axis(L['masses_MeV'])
     grid = {'mchi_MeV': {'values': [round(x, 6) for x in m]},
             'sigma_e_cm2': {'logspace': {'start_exp': a, 'stop_exp': b, 'num': int(n), 'endpoint': True}}, 'format': {'mchi': '.6f', 'sigma': '.1e'}}
+    tr = None                                                   # transport card -> charge loss in the drift (patch 0003)
+    if (spec.get('transport') or {}).get('enabled') and spec['transport'].get('apply_to_limits'):
+        tj = json.load(open(os.path.join(ws, 'transport.json')))
+        tr = tj.get('ccdarksens_block') or {'diffusion': {'collection_length_um': 1e-9}}   # not depleted: (almost) no charge collected
     res = {}
     for an in L['analyses']:
         for med in (L.get('mediators') or spec['ccdarksens']['mediators']):
@@ -658,7 +727,7 @@ def run_limits(spec, ws):
                 label = f"{an}|{med}|{v}"
                 w = os.path.join(ws, 'limits', f'{an}_{med}_{v}')
                 r = cpp_run(card, f"{spec['name']}_{an}_{med}_{v}", med, ANALYSES[an], workdir=w, out_json=os.path.join(w, 'result.json'),
-                            grid=grid, ccd=ccd, rootpy=rootpy, variant=v)
+                            grid=grid, ccd=ccd, rootpy=rootpy, variant=v, transport=tr)
                 res[label] = r['result'] and {k: r['result'][k] for k in ('mchi_MeV', 'sigma_UL_cm2', 'exposure_kg_year')}
     rep = dict(card=os.path.relpath(card, ws), variants=variants, analyses={k: ANALYSES[k] for k in L['analyses']}, limits=res)
     json.dump(rep, open(os.path.join(ws, 'limits.json'), 'w'), indent=1)
@@ -697,4 +766,4 @@ def _plot_limits(spec, ws, rep):
 
 
 RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'response': run_response, 'package': run_package,
-       'soc': run_soc, 'large_q': run_large_q, 'ionization': run_ionization, 'ccdarksens': run_ccdarksens, 'limits': run_limits}
+       'soc': run_soc, 'large_q': run_large_q, 'ionization': run_ionization, 'transport': run_transport, 'ccdarksens': run_ccdarksens, 'limits': run_limits}
