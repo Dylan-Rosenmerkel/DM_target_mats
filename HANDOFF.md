@@ -39,6 +39,11 @@ commit, as PRs #1-#10).**
   photon data, Fano, narrow gap. Notes + actions: docs/theory/lit_nielsen_fischetti_2026.md (add Bauer & Ludeke 1994 BEEM yield to
   the Si benchmark; compare our Si loss function below 15 eV with theirs). Container reset ~15:50-16:10 UTC: the SessionStart hook
   relaunched queue 27 automatically (6/13 displacements kept).
+  ELECTRON-INJECTION BENCHMARK (yield_si_beem.py -> yield_si_beem.json; Bauer & Ludeke 1994 BEEM data + Alig 1980 model read from
+  Nielsen & Fischetti Fig. 10b vector figure, in si_yield_data.json electron_injection_qy): our cascade (D 7.65e8, no tuning) matches
+  the measured pairs-per-injected-electron to rms 0.056 over 2-7 eV (Alig model worse; momentum conservation, Coulomb, loss table
+  change nothing here). => the cascade's hot-carrier physics is right for electrons; the photon near-threshold mismatch with Lewis is in
+  the photon-specific part (first pair / holes) or between datasets, not in the electron cascade.
   SOFT THRESHOLD (yield_fit_si_soft.json): no help (best chi2 ~100; p2 at 6.9 eV stays ~0.64; strong softening worsens eps).
   DATASET COMPARISON (eta, E > 4.7 eV): best model is -0.12 vs Canfield 300 K, +0.19 vs WFC3 224 K, +0.29 vs Lewis 163 K, +0.05 vs the
   R-K/p100K model. => with no near-threshold tuning the first-principles cascade lands on the R-K level, between the warm (Canfield)
