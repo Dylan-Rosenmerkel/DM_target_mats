@@ -76,7 +76,21 @@ near-threshold yield model be improved (discrepancies even for Si)?"
         x1.0-1.3. At 1 MeV the ne20 limits are x0.3-0.4 STRONGER (more 1-e events). The 7.76-10 eV blend is ad hoc; the 1.3-2 MeV
         change comes from the measured 5-8 eV region. TODO: redo every 'x better than Si' number and fig_sensitivity_all with lewis2025
         (targets with their own yield vs a Si baseline that now uses the measured yield) and state it in full_report / dft_summary.
-      - then, in this order (user 2026-11-25 asked for further near-threshold improvements; details docs/theory/yield_model_next.md):
+      - ITEMS a-f IMPLEMENTED (user 2026-11-25 "start trying all of these; set up code for g while they run"):
+        a/b dmtargets/first_pair.QSplit (vertical / DM light ~q^-3 / DM heavy uniform) -> CascadeELF(first_pair=); c ii_kspace
+        coulomb_grid + phase_space(recip, q0); d ii_kspace.loss_table -> CascadeELF(loss_table=); e CascadeELF(discrete_phonons=True,
+        T_K) (absorption only above threshold: below it is dark current); f yield_fit_v7 posterior (D16/50/84 -> uncertainty
+        variants). Q26: src/analysis/yield_variants.py (Si: base/kc/kc_vert/kcC_vert/kcC_vert_loss/kcC_vert_loss_T/kcC_dm_light/heavy
+        vs Lewis; SrSn2As2: continuous vs discrete 4 K/140 K; smoke test: eps(2 eV) 0.186 -> 0.161 (4 K) / 0.154 (140 K), P(n>=2)
+        at 4 Eg 0.44 -> 0.54/0.62). Narrow-gap measured data: research agent -> docs/theory/narrow_gap_yield_data.md.
+      - ITEM g SCAFFOLD: dmtargets/eph.py (GPAW LCAO finite-displacement e-ph -> golden-rule rates per state -> energy tables ->
+        CascadeELF(phonon_rates=) replaces D) and dmtargets/fullband_mc.py (carriers keep band and k; momentum-conserving ionization
+        final states; tests on parabolic bands). Q27 (after Q26): eph_si.py rates/eval (first-principles rates vs D; cascade with NO
+        fitted constant vs Lewis) and fullband_si.py (full-band MC vs Lewis). DECISION RULE for g: worth it if (i) the first-principles
+        rates reproduce the 5 pair energies within ~5% without fitting, or (ii) the full-band MC is clearly closer to Lewis p2 than the
+        best energy-only variant (rms p2 smaller by > the 163-233 K spread); otherwise keep the energy-only cascade with factors.
+        e-ph workflow is untested end to end (GPAW API calls written from the 26.7 signatures): fix on first failure.
+      - remaining order (details docs/theory/yield_model_next.md):
         (a) photon benchmark with a VERTICAL first pair (optical transitions from the DFT bands) so the Lewis comparison tests the
             cascade, not the JDOS split; (b) step 3, the DM first pair from the q-resolved transitions (heavy vs light mediator);
         (c) screened-Coulomb matrix element |M|^2 ~ 1/(q^2 eps(q))^2 in the momentum-conserving rate (still one FFT convolution);

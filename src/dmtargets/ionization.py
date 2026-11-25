@@ -241,7 +241,7 @@ class CascadeELF(CascadeMC):
     volume of that DOS, rho_g_cm3: mass density."""
 
     def __init__(self, mrp, Ev, gv, Ec, gc, Eg, hw_ph, D_eV_cm, volume_A3, rho_g_cm3, seed=1, Eth=None, frohlich=None, effective_mass=False,
-                 ii_factor=None, first_pair=None, loss_table=None, discrete_phonons=False, T_K=0.0):
+                 ii_factor=None, first_pair=None, loss_table=None, discrete_phonons=False, T_K=0.0, phonon_rates=None):
         """frohlich: optional dict(eps_inf, eps0, hw_LO_eV) adding polar-optical (Froehlich) phonon emission,
         Gamma_LO(E) = (w_LO / v) (1/eps_inf - 1/eps0) ln[(sqrt E + sqrt(E - w_LO)) / (sqrt E - sqrt(E - w_LO))]  (atomic units, m = 1);
         the two phonon channels are combined through their total energy-loss rate.
@@ -259,7 +259,9 @@ class CascadeELF(CascadeMC):
         discrete_phonons: event-by-event carriers losing (emission) or gaining (absorption, occupation n(T)) whole phonon quanta,
         instead of the continuous-loss hazard (matters when hw_ph is a sizeable fraction of E_g: narrow-gap targets); T_K sets n.
         Absorption acts only while the carrier is above the ionization threshold (below it the carrier is thermalized; climbing back
-        is thermal generation, i.e. dark current, not signal)."""
+        is thermal generation, i.e. dark current, not signal).
+        phonon_rates: optional {kind: (E, Gamma_em, Gamma_ab, hw_mean)} from first-principles electron-phonon couplings
+        (dmtargets.eph.energy_tables) replacing the deformation-potential rate (D is then unused)."""
         super().__init__(Ev, gv, Ec, gc, Eg, hw_ph, r=1.0, seed=seed, Eth=Eth)
         self.D = float(D_eV_cm)
         E = self.Ec if np.allclose(self.Ec, self.Ev) else self.Ev
@@ -288,7 +290,7 @@ class CascadeELF(CascadeMC):
         self.first_pair, self.loss_table = first_pair, loss_table
         self.discrete, self.T_K, self.hw = bool(discrete_phonons), float(T_K), float(hw_ph)
         self.n_ph = 1.0 / np.expm1(hw_ph / (8.617333e-5 * T_K)) if T_K > 0 else 0.0
-        self._rate_ee, self._rate_em = {}, {}
+        self._rate_ee, self._rate_em, self._rate_ab = {}, {}, {}
         g_ee = self.gamma_ee[0]
         Dsi = self.D * 1.602176634e-19 / 1e-2                                   # J/m
         rho = rho_g_cm3 * 1e3; wph = hw_ph * 1.602176634e-19 / 1.054571817e-34
@@ -308,6 +310,11 @@ class CascadeELF(CascadeMC):
             glo = g_lo * np.sqrt(self.mass[kind])                    # Froehlich rate scales as sqrt(m) at fixed E
             g_ph = g_np + glo
             hw_eff = np.where(g_ph > 0, (g_np * hw_ph + glo * hw_lo) / np.maximum(g_ph, 1e-300), hw_ph)
+            if phonon_rates is not None and kind in phonon_rates:   # first-principles e-ph rates (dmtargets.eph) instead of D
+                Et, em, ab, hwt = (np.asarray(x, float) for x in phonon_rates[kind])
+                g_ph = np.interp(E, Et, em, left=em[0], right=em[-1])
+                hw_eff = np.interp(E, Et, hwt, left=hwt[0], right=hwt[-1])
+                self._rate_ab[kind] = np.interp(E, Et, ab, left=ab[0], right=ab[-1])
             g_ee = self.gamma_ee[kind]
             if ii_factor is not None and kind in ii_factor:
                 Ef, ff = ii_factor[kind]
@@ -353,7 +360,8 @@ class CascadeELF(CascadeMC):
                 e = en[s]
                 gi = np.interp(e, self._grid, self._rate_ee[kind])
                 ge = np.where(e >= self.hw, np.interp(e, self._grid, self._rate_em[kind]), 0.0)
-                ga = self.n_ph * np.interp(e + self.hw, self._grid, self._rate_em[kind])
+                ga = (np.interp(e, self._grid, self._rate_ab[kind]) if kind in self._rate_ab
+                      else self.n_ph * np.interp(e + self.hw, self._grid, self._rate_em[kind]))
                 tot = gi + ge + ga
                 u = self.rng.random(s.sum()) * np.where(tot > 0, tot, 1.0)
                 is_i = (u < gi) & (tot > 0)
