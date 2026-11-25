@@ -2,6 +2,7 @@
   bands: mpiexec -n 2 gpaw python ii_material.py bands NAME [N]  -> ~/work/ii/{NAME}_bands_N{N}.npz
   phase: python ii_material.py phase NAME [N]                    -> data/benchmarks/ii_{NAME}.json
 NAME: a calibration material of the yield fit (Si, Ge, GaAs, C, CdTe; structures and measured gaps from yield_dos_ext / yield_fit_v4),
+or ws:<chain workspace> (e.g. ws:~/work/dmchain/SrSn2As2/newmat -> tag SrSn2As2_newmat; relaxed structure, response gap),
 or any material via the chain (spec option ionization.momentum_conserving). Default GPAW PBE setups: the band dispersions near the
 edges, which is all the factor uses, are insensitive to the semicore choice; the gap is set to the measured value (scissor).
 """
@@ -13,22 +14,41 @@ W = os.path.expanduser('~/work/ii'); os.makedirs(W, exist_ok=True)
 GAP = {'Si': 1.16, 'Ge': 0.74, 'GaAs': 1.51, 'C': 5.48, 'CdTe': 1.56}        # yield_fit_v4.MATS (low-T gaps)
 
 
+def _target(name):
+    """(atoms, gap): calibration material by name, or a chain workspace 'ws:<path>' (relaxed structure, response gap)."""
+    if name.startswith('ws:'):
+        ws = os.path.expanduser(name[3:])
+        from dmchain.stages import atoms_from_ws
+        rz = os.path.join(ws, 'response.npz')
+        gap = float(np.load(rz)['egap']) if os.path.exists(rz) else float(json.load(open(os.path.join(ws, 'ionization.json')))['E_gap_eV'])
+        return atoms_from_ws(ws), gap
+    from yield_dos_ext import structures
+    return structures()[name][0], GAP[name]
+
+
+def tag_of(name):
+    """File tag: the material name, or '<material>_<tag>' for a workspace ws:~/work/dmchain/<material>/<tag>."""
+    if not name.startswith('ws:'):
+        return name
+    return '_'.join(os.path.normpath(os.path.expanduser(name[3:])).split(os.sep)[-2:])
+
+
 def main(step, name, N):
-    f = os.path.join(W, f'{name}_bands_N{N}.npz')
+    tag = tag_of(name)
+    f = os.path.join(W, f'{tag}_bands_N{N}.npz')
     if step == 'bands':
-        from yield_dos_ext import structures
         from dmtargets.ii_kspace import full_grid_bands
         from gpaw.mpi import world
-        atoms = structures()[name][0]
-        E, nv = full_grid_bands(atoms, N, txt=os.path.join(W, f'{name}_N{N}.txt'))
+        atoms, _ = _target(name)
+        E, nv = full_grid_bands(atoms, N, txt=os.path.join(W, f'{tag}_N{N}.txt'))
         if world.rank == 0:
-            np.savez(f, E=E, nval=nv, N=N)
+            np.savez(f, E=E, nval=nv, N=N, recip=2 * np.pi * atoms.cell.reciprocal())
     else:
         from dmtargets.ii_kspace import factors_from_bands
         d = np.load(f)
-        _, summ = factors_from_bands(d['E'], int(d['nval']), GAP[name])
+        _, summ = factors_from_bands(d['E'], int(d['nval']), _target(name)[1])
         summ['material'] = name
-        json.dump(summ, open(os.path.join(ROOT, 'data', 'benchmarks', f'ii_{name}.json'), 'w'), indent=1)
+        json.dump(summ, open(os.path.join(ROOT, 'data', 'benchmarks', f'ii_{tag}.json'), 'w'), indent=1)
         print(name, 'thresholds e', summ['threshold_e_eV'], 'h', summ['threshold_h_eV'])
 
 
