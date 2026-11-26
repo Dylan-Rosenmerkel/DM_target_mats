@@ -99,3 +99,23 @@ existing data can pass or fail.
 - The model gives dε/dE_g ≈ 0.85. The data give ≈ 2.2 (ε = 2.15 E_g + 1.21 eV; 3.76 eV at 90 K, 3.62 eV at 300 K). The model shifts
   only the gap, not the rest of the band structure.
 - With either slope, ε at 135 K is within 0.3% of ε at 100 K (the p100K table), so it is not a significant uncertainty for the CCDs.
+
+## Result: S of the back contact from polysilicon-contact theory (item 6)
+- `src/analysis/poly_contact_S.py` → `data/pcc/poly_contact_S.json`, at 135 K.
+- The physical ceiling is v_th/4 = 2.4×10⁶ cm/s (hole v_th = 9.7×10⁶ cm/s).
+- **Interface states:** S_it = σ_p v_th N_it = 10–10⁴ cm/s (σ_p 10⁻¹⁶–10⁻¹⁵ cm², N_it 10¹⁰–10¹² cm⁻²).
+- **Tunnelling into the poly:** WKB through the interfacial oxide, with a 4.5 eV hole barrier and m_ox = 0.4.
+  - 41 cm/s at 0.8 nm, 0.2 cm/s at 1.2 nm. An intact native oxide blocks the holes.
+  - Without oxide, the finite-poly formula (W = 1 µm, L = 0.03–0.3 µm, D = 1–3 cm²/s) gives 3×10⁴–10⁶ cm/s.
+
+  | back-contact scenario | S (cm/s) | ²¹⁰Pb points, 1–5 e⁻ (/kg·yr) |
+  |---|---|---|
+  | intact native oxide, N_it 10¹¹–10¹² | 10²–10⁴ | 40–45 |
+  | intact oxide, good passivation | 10–10³ | 40–41 |
+  | oxide broken up (1–10% open) | 3×10²–10⁵ | 40–72 |
+  | direct poly contact, no oxide | 3×10⁴–10⁶ | 60–130 |
+
+- The answer turns on one fact: is there an interfacial oxide between the bulk and the in-situ doped poly? A TEM of the stack, or the
+  process history (HF dip before deposition?), would settle it.
+- With an oxide, S ≲ 10⁴ cm/s and the surface CCE η(0) ≈ 0.7–0.8%; without one, S ≈ 10⁵–10⁶ cm/s.
+- The point background moves by at most ×3 over all scenarios, and less for tracks, whose escaping electrons dominate.
