@@ -269,10 +269,28 @@ collection model & \Pb\ tracks, 1--5 e$^-$ (/kg\,yr) & limit weakened, light & l
 Gumbel fit (reports) & 315 & $\times13.6$ & $\times10.3$\\
 H0 / H1 / H2 / H3, our solver & 544 / 418 / 874 / 819 & $\times$15.5 / 13.8 / 22.1 / 21.1 & $\times$11.1 / 10.0 / 14.6 / 14.3\\
 DAMIC model, study & 288 & $\times12.1$ & $\times9.4$\\
-H0 / H1 / H2 / H3, study & 515 / 145 / 486 / 277 & $\times$17.1 / 8.6 / 16.4 / 11.9 & $\times$12.2 / 7.1 / 11.8 / 9.3\\\bottomrule
+H0 / H1 / H2 / H3, study & 515 / 145 / 486 / 277 & $\times$17.1 / 8.6 / 16.4 / 11.9 & $\times$12.2 / 7.1 / 11.8 / 9.3\\
+H4, many-body (135 / 185~K) & 503 / 506 & $\times$17.2 / 17.1 & $\times$12.3 / 12.2\\\bottomrule
 \end{tabular}
 \end{center}
 Limits: 1--5 electron projection, our counting model, ratio to no \Pb\ (median over mass).
+
+\begin{stepbox}[title={H4: the same equation with first-principles heavy doping}]
+H2 and H3 use empirical fits for two pieces of heavy-doping physics. H4 replaces them with calculations
+(\path{src/dmtargets/cce_models.py}):
+\begin{itemize}
+\item \emph{Fermi--Dirac statistics} instead of Boltzmann: at $3\times10^{20}$~cm$^{-3}$ the electrons are degenerate;
+\item \emph{ionization of the dopants} with the Altermatt model: above the Mott density ($\sim6\times10^{18}$) the donor levels merge
+with the band and all donors are ionized;
+\item \emph{many-body band-gap narrowing} from the theory of the electron gas: exchange, the correlation (Coulomb-hole) energy with a
+plasmon-pole screening, and the electron--impurity term. It gives 70--80~meV at $10^{19}$, 130~meV at $10^{20}$ and 178~meV at
+$3\times10^{20}$, close to the measured values, and nearly independent of temperature.
+\end{itemize}
+\textbf{Result.} Calibrated to your Fe-55 crossings like the others, H4 changes by only 6\% from 135 to 185~K (50\% point 3.07$\to$2.91~$\mu$m).
+A small change is what the data show (13--17\%, comparable to the fit uncertainty); H2 and H3 change by 20 and 14\%, H0/H1 by 1--4\%.
+Its \Pb\ background (503 tracks) sits inside the H0--H3 band. To reach your crossings it needs a doping tail of $\lambda\approx1.4~\mu$m,
+three times the 0.43--0.52~$\mu$m of typical SIMS profiles. The measured SIMS profile is therefore the single most useful input.
+\end{stepbox}
 
 \subsection{Why the onset (and a surface floor) matters}\label{sec:onset}
 If the surface itself collects a fraction $\varepsilon_0$ (a ``floor''), then a deposit of $n$ pairs always yields at least $\varepsilon_0n$
@@ -372,6 +390,20 @@ the standard tool for electron trajectories in electron microscopy:
 \emph{Validation:} for an electron beam hitting silicon head-on, the model sends back 17\% of the electrons at 10--30~keV, exactly the
 measured backscatter coefficient of silicon ($\approx$0.16--0.18). This is an independent check of the transport.
 \end{stepbox}
+\begin{stepbox}[title={Level 4: discrete energy losses from our own DFT energy-loss function}]
+Levels 2 and 3 slow the electron down continuously. A real electron loses energy in discrete bites: mostly a plasmon of $\sim$17~eV, sometimes
+a large kick that frees a fast secondary electron. Near the surface, where the deposit is only a few hundred eV, the bites matter. Level 4
+takes them from first principles (\path{src/dmtargets/elf_electron_mc.py}):
+\begin{itemize}
+\item \emph{valence losses:} the loss spectrum $d(1/\lambda)/d\omega$ from the Si energy-loss function $\mathrm{Im}[-1/\epsilon(q,\omega)]$
+computed by DFT for the dark-matter targets (Ritchie's formula);
+\item \emph{L-shell (100~eV) ionization:} a binary-collision energy spectrum, normalized to the Bethe stopping of the 8 L electrons; the
+secondary electron is followed;
+\item \emph{elastic scattering:} Joy's screened Rutherford, as in Level 3.
+\end{itemize}
+\emph{Validation:} mean free path within 10\% of the NIST standard (TPP-2M) at 50--300~eV, stopping power within 5\% of Joy--Luo at
+0.2--2~keV, backscatter 0.18--0.20, energy conserved exactly.
+\end{stepbox}
 
 \begin{figure}[h]\centering
 \includegraphics[width=\textwidth]{explainer_pb210_feed.png}
@@ -380,14 +412,18 @@ few-electron events than points. Straight and scattering tracks agree to 8--18\%
 \end{figure}
 
 \begin{center}\small
-\begin{tabular}{lccc}\toprule
-background in 1--5 electrons (counts/kg\,yr) & points & straight tracks & scattering tracks\\\midrule
-linear 3.1~$\mu$m profile & 15 & 119 & 110\\
-physics profile & 19 & 382 & 315\\
-physics profile + 1\% surface floor & 3.7 & 253 & 205\\
-physics profile + 3\% surface floor & 0.09 & 135 & 122\\\bottomrule
+\begin{tabular}{lcccc}\toprule
+1--5 electrons (counts/kg\,yr) & points & straight & scattering & DFT losses\\\midrule
+linear 3.1~$\mu$m profile & 15 & 119 & 110 & 126\\
+physics profile & 19 & 382 & 315 & 363\\
+physics profile + 1\% surface floor & 3.7 & 253 & 205 & 246\\
+physics profile + 3\% surface floor & 0.09 & 135 & 122 & 152\\\bottomrule
 \end{tabular}
 \end{center}
+\textbf{Level 4 confirms Level 3} to 15--25\%, slightly higher: discrete losses let more electrons cross the lossy layer with only a few
+hundred eV deposited. Limits move by 5--10\% (physics profile: light $\times14.4$ vs 13.6, heavy $\times10.9$ vs 10.3). For \Pb\ on the
+outer surface of the dead stack the DFT transport gives 26 / 54 / 19 (linear / physics / +3\% floor) against 23 / 41 / 9, limits
+$\times5.4$ / 4.8 vs 5.0 / 4.6. The transport model is no longer a significant uncertainty.
 \textbf{What changes.} Tracks raise the few-electron background by an order of magnitude, and the surface floor no longer removes it. The
 reason is the escaping electrons. They deposit only a few hundred eV in the lossy layer, a hundred-odd pairs, so even a 3\% floor leaves a
 few collected electrons.
@@ -494,7 +530,7 @@ $\times13$--33. On the outer surface of the 3.3~$\mu$m dead stack, where recoil 
 \item \emph{Diffusion and acceptance:} \path{src/analysis/diffusion_electrostatics.py}, \path{si_signal_eff_measured.py}.
 \item \emph{PCC math:} \path{src/dmtargets/pcc_background.py}.
 \item \emph{\Pb\ tracks:} \path{src/analysis/pcc_track_mc.py}, \path{src/dmtargets/electron_mc.py} (Joy Monte Carlo),
-\path{pcc_track_scans.py}.
+\path{pcc_track_scans.py}; DFT-loss transport \path{src/dmtargets/elf_electron_mc.py}.
 \item \emph{Figures:} \path{src/analysis/fig_explainer.py}.
 \item \emph{Measurements:} \path{docs/theory/user_pcc_diffusion_round2_2026-11-18.md}.
 \end{itemize}

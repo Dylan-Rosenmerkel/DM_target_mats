@@ -1177,4 +1177,17 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   210Pb sits") and in si_detector_model_2026-11-26.tex. Pb+Bi limits (1-5 e-, physics profile, light/heavy): Si x33/x19; in the stack
   x9.1/x7.6; outer surface (expected from radon recoil implantation) x5.8/x5.1.
 - H0-H3 track results (queue 40 A/B) are in explainer Sec. 3.4: limits x7-22 with Pb in Si.
-- Queue 41 running: H4 tracks (Joy) and DFT-ELF discrete-loss tracks (Si and outer surface of the 3.3 um stack).
+- Queue 41 FINISHED (2026-11-26 3:22 PM EST), written up (explainer Sec. 3.4 H4 box + Level-4 transport box; detector report):
+  * H4 (Joy tracks, Pb in Si): 503/506 per kg-yr (135/185 K), limits x17.2/12.3 (light/heavy) - inside the H0-H3 band.
+  * DFT-ELF discrete-loss transport (dmtargets.elf_electron_mc), Pb in Si: 126/363/246/152 (linear/phys/floor1%/floor3%) vs Joy
+    110/315/205/122; limits x14.4/10.9 vs 13.6/10.3. Outer surface of the dead stack: 26/54/34/19 vs 23/41/-/9; limits x5.4/4.8
+    vs 5.0/4.6. => transport is no longer a significant uncertainty.
+- PAIR ENERGY vs T (first-principles item 8, src/analysis/pair_energy_T.py -> data/benchmarks/pair_energy_T{,_eg_only,_ph_only,
+  _shift}.json): best Si cascade + discrete phonons (n+1 / n) + Varshni Eg(T): eps(1 keV) 3.875/3.870/3.861/3.857/3.851/3.842 eV at
+  100/135/163/185/230/300 K, Fano 0.11-0.12. Decomposition: all from Eg(T); phonon occupation negligible (hw 63 meV); shifting the
+  momentum-conserving threshold with Eg changes nothing. Slope d eps/d Eg ~0.85 vs ~2.2 measured (2.15 Eg + 1.21, IEEE TNS 1972;
+  3.76 @90 K vs 3.62 @300 K, LBL 1967): the model holds the rest of the band structure fixed. Either way eps(135 K) differs from
+  eps(100 K, p100K table) by < 0.3 % => not a significant uncertainty. Possible follow-up: T-dependent band renormalization (ZPR-type
+  e-ph shift of the whole band structure) if the absolute T slope is ever needed.
+- NEXT: polysilicon-contact S (poly-emitter theory; needs stack thicknesses/interfacial oxide), hot-hole transverse diffusion
+  (kappa 1.41 candidate), then the later list in docs/theory/first_principles_directions_2026-11-26.md.

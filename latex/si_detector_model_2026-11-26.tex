@@ -785,9 +785,20 @@ outer surface of the stack & 23 / 41 / 9 & 8 / 18 / 5 & $\times5.8$ / $\times5.1
 \item \emph{On the outer surface,} the location expected from radon, \Pb+$^{210}$Bi weaken the limits $\times3$--6. The ranges cover the
 collection profiles.
 \item \emph{Collection model.} With the back-contact models of the DAMIC-M PCC study (H0--H3; our solver, or the study's own curves), the
-\Pb-in-Si limits move by about a factor of two: $\times7$--22. See the explainer (\path{latex/diffusion_pcc_pb210_explainer.pdf}).
+\Pb-in-Si limits move by about a factor of two: $\times7$--22. A fifth model with first-principles heavy doping (H4: Fermi--Dirac,
+Mott-transition ionization, many-body band-gap narrowing) gives $\times17$ light / $\times12$ heavy, nearly the same at 135 and 185~K.
+See the explainer (\path{latex/diffusion_pcc_pb210_explainer.pdf}).
+\item \emph{Electron transport.} Discrete energy losses from our DFT energy-loss function, in place of the continuous Joy--Luo slowing
+down, raise the \Pb\ track background by 15--25\% and move the limits by 5--10\% (e.g.\ $\times14.4$ vs 13.6 light).
 \end{itemize}
 The remaining uncertainties are the \Pb\ activity of DAMIC-M backsides and where in the stack it sits.
+
+\textbf{Pair-creation energy at 135~K.} The DFT energy-loss cascade (Sec.~\ref{sec:yield} model, discrete optical phonons, Varshni band gap)
+gives $\varepsilon=3.87$, 3.87, 3.86, 3.84~eV at 100, 135, 163, 300~K, and a Fano factor 0.11--0.12 (measured 0.115--0.119). The model
+sits $\sim$3\% above the measured 3.73--3.76~eV and its temperature slope is weaker than measured (it follows the band gap,
+$d\varepsilon/dE_g\approx0.85$, against $\approx$2.2 in the data, because the rest of the band structure is held fixed). Either slope moves
+$\varepsilon$ by less than 0.3\% between the 100~K of the p100K table and the 135~K of the detector. The pair energy is therefore not a
+significant uncertainty at 135~K (\path{src/analysis/pair_energy_T.py}).
 
 
 \section{The low-energy excess}\label{sec:lee}

@@ -23,6 +23,7 @@ N_EV = int(os.environ.get('N_EVENTS', 3000))
 TS = [float(t) for t in os.environ.get('TEMPS', '100,135,163,185,230,300').split(',')]
 D, HW, KB = 7.65e8, 0.063, 8.617333e-5
 MODE = os.environ.get('MODE', 'full')            # full | eg_only (phonons at 1 K) | ph_only (Eg held at its 163 K value)
+#   | shift: full, and the momentum-conserving threshold factor + loss table (computed at Eg 1.16 eV) moved with Eg(T)
 OUT = os.path.join(ROOT, 'data', 'benchmarks', 'pair_energy_T.json' if MODE == 'full' else f'pair_energy_T_{MODE}.json')
 
 
@@ -32,6 +33,10 @@ def eg_varshni(T):
 
 def build(T, m, d, fC, lt):
     eg = eg_varshni(163.0 if MODE == 'ph_only' else T)
+    if MODE == 'shift':
+        de = eg - 1.16
+        fC = {k: (E + de, f) for k, (E, f) in fC.items()}
+        lt = (lt[0] + de, lt[1] + de, lt[2])
     c = CascadeELF(m, d['Ev'], d['gv'], d['Ec'], d['gc'], eg, HW, D, d['V'], 2.329, seed=7, effective_mass=True,
                    ii_factor=fC, loss_table=lt, discrete_phonons=True, T_K=1.0 if MODE == 'eg_only' else T)
     n = c.n_ph

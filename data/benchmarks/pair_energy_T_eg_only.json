@@ -1,0 +1,77 @@
+{
+ "model": "Pair-creation energy eps(T) and Fano factor of Si from the DFT energy-loss cascade (first-principles item 8 of\ndocs/theory/first_principles_directions_2026-11-26.md). 2026-11-26.\n\nModel: the best Si cascade of yield_variants.py (CascadeELF: ionization rates from our GPAW RPA+LFE loss function, momentum-conserving\nthreshold with the screened-Coulomb |M|^2, momentum-conserving loss near threshold, DOS effective masses), with DISCRETE optical-phonon\nquanta (hw = 63 meV) so that the temperature enters in the physically right places:\n  * band gap Eg(T) from the Varshni fit for Si (Eg0 1.170 eV, alpha 4.73e-4 eV/K, beta 636 K): every pair costs Eg(T);\n  * phonon emission rate x (n + 1), absorption = n x (emission rate at E + hw), n = 1/(exp(hw/kT) - 1);\n  * the deformation potential D = 7.65e8 eV/cm (the round-6 calibration, fitted once to the Si data) is held fixed.\nNo parameter is retuned per temperature, so the temperature DEPENDENCE is a prediction; the absolute scale inherits the calibration.",
+ "rows": {
+  "100": {
+   "T_K": 100.0,
+   "Eg_eV": 1.1635733695652173,
+   "n_phonon": 0.0,
+   "eps_150eV": 3.8697194453402126,
+   "fano_150eV": 0.11437842631409222,
+   "eps_150eV_err": 0.003323652825995814,
+   "eps_1000eV": 3.867649049525246,
+   "fano_1000eV": 0.11023950416739184,
+   "eps_1000eV_err": 0.0025254525586607653,
+   "eps_over_Eg_1keV": 3.3239408452347425
+  },
+  "135": {
+   "T_K": 135.0,
+   "Eg_eV": 1.1588191634241245,
+   "n_phonon": 0.0,
+   "eps_150eV": 3.8656306776450577,
+   "fano_150eV": 0.12104288917236848,
+   "eps_150eV_err": 0.0034136937281810283,
+   "eps_1000eV": 3.869534765835104,
+   "fano_1000eV": 0.1090936350022637,
+   "eps_1000eV_err": 0.00251413061031123,
+   "eps_over_Eg_1keV": 3.339205018323351
+  },
+  "163": {
+   "T_K": 163.0,
+   "Eg_eV": 1.1542714180225282,
+   "n_phonon": 0.0,
+   "eps_150eV": 3.862843310199194,
+   "fano_150eV": 0.11263040959015232,
+   "eps_150eV_err": 0.003289370889442563,
+   "eps_1000eV": 3.8682774173832652,
+   "fano_1000eV": 0.11076360183046885,
+   "eps_1000eV_err": 0.00253206560237621,
+   "eps_over_Eg_1keV": 3.3512719426166777
+  },
+  "185": {
+   "T_K": 185.0,
+   "Eg_eV": 1.1502820645554201,
+   "n_phonon": 0.0,
+   "eps_150eV": 3.859935796401253,
+   "fano_150eV": 0.1147908735034707,
+   "eps_150eV_err": 0.003317020660539177,
+   "eps_1000eV": 3.8600202265059873,
+   "fano_1000eV": 0.11704987918136693,
+   "eps_1000eV_err": 0.002594596664539185,
+   "eps_over_Eg_1keV": 3.3557162590358836
+  },
+  "230": {
+   "T_K": 230.0,
+   "Eg_eV": 1.141106581986143,
+   "n_phonon": 0.0,
+   "eps_150eV": 3.8490653186384574,
+   "fano_150eV": 0.11439755071143558,
+   "eps_150eV_err": 0.0032973546424023125,
+   "eps_1000eV": 3.8505523617362916,
+   "fano_1000eV": 0.10853471465481723,
+   "eps_1000eV_err": 0.002489252114316914,
+   "eps_over_Eg_1keV": 3.3744020256497396
+  },
+  "300": {
+   "T_K": 300.0,
+   "Eg_eV": 1.1245192307692307,
+   "n_phonon": 0.0,
+   "eps_150eV": 3.8411800104992255,
+   "fano_150eV": 0.11678338945724127,
+   "eps_150eV_err": 0.0033213290412362822,
+   "eps_1000eV": 3.846449726902069,
+   "fano_1000eV": 0.1110762366335872,
+   "eps_1000eV_err": 0.0025142049053448507,
+   "eps_over_Eg_1keV": 3.4205281880958975
+  }
+ }
+}
