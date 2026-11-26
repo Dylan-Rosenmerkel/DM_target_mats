@@ -1,0 +1,371 @@
+% Diffusion, partial charge collection and 210Pb in Skipper-CCDs: a step-by-step explainer (2026-11-26). Build: pdflatex (twice).
+\documentclass[10.5pt,letterpaper]{article}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathmorphing,decorations.pathreplacing}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=1pt,topsep=2pt,leftmargin=1.4em}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\Pb}{$^{210}$Pb}
+\graphicspath{{figures/}}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newtcolorbox{ideabox}[1][]{colback=blue!3,colframe=blue!40!black,boxrule=0.4pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,#1}
+\newtcolorbox{stepbox}[1][]{colback=black!3,colframe=black!35,boxrule=0.3pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries\small,#1}
+
+\title{How charge moves and gets lost in a Skipper-CCD,\\ and why back-surface $^{210}$Pb matters for dark matter\\[2pt]
+\large A step-by-step explanation of the diffusion and partial-collection models, how they were measured, and what they do to the limits}
+\author{Dylan Rosenmerkel \quad\small JHU Skipper-CCD program}
+\date{26 November 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+%======================================================================
+\section{The big picture}
+A Skipper-CCD looks for dark matter (DM) by counting events that leave only a few electrons. Whether a DM event is seen, and whether a
+background event looks like one, depends on what happens to the charge \emph{after} it is created:
+\begin{itemize}
+\item \textbf{It spreads sideways while drifting to the pixels} (\emph{diffusion}, Sec.~\ref{sec:diff}). A wide cloud is shared between
+pixels, and a few-electron event that splits no longer looks like one clean event.
+\item \textbf{Near the back surface, part of it is lost} (\emph{partial charge collection}, PCC, Sec.~\ref{sec:pcc}). A radioactive decay
+that deposits thousands of eV there can be read out as just a handful of electrons, exactly like a DM event.
+\item \textbf{The main source of such back-surface deposits} is \Pb, a long-lived radioactive contaminant (Sec.~\ref{sec:pb}). How its decay
+energy is deposited, at a point or along electron tracks, turns out to matter a great deal.
+\end{itemize}
+Section~\ref{sec:limits} puts the pieces together and shows how each step changes the projected DM limits for silicon.
+
+\begin{ideabox}[title={Coordinates used throughout}]\small
+The CCD is $d\approx669~\mu$m of silicon. The pixels sit at the \emph{front} ($z=0$) and the back surface at $z=d$. For effects near the
+back we use $z'=d-z$, the depth below the back surface. Pixels are 15~$\mu$m wide. An electron--hole pair costs on average 3.75~eV, so a
+5.9~keV X-ray makes $\approx$1600 pairs.
+\end{ideabox}
+
+%======================================================================
+\section{Diffusion: how wide is a charge cloud?}\label{sec:diff}
+\subsection{What happens physically}
+The CCD is fully depleted: a bias voltage removes all free carriers and leaves a fixed space charge (the ionized donors) and an electric
+field across the whole thickness. When an interaction creates electron--hole pairs at depth $z$, the holes drift toward the pixels. While
+drifting they also random-walk sideways (thermal diffusion), so by the time they reach the pixels they form a Gaussian cloud of width
+$\sigma_{xy}$. The longer the trip, the wider the cloud, so events from deep in the CCD (near the back) are the widest.
+
+\subsection{The model, step by step}
+\begin{stepbox}[title={Step 1: the electric field}]
+With a uniform donor density $N$, Gauss's law says the field changes linearly with depth, $dE/dz=-eN/\epsilon_s$. Fixing the integral of
+the field to the bias $V_b$ gives
+\[E(z)=E_0-\frac{eN}{\epsilon_s}z,\qquad E_0=\frac{V_b}{d}+\frac{eNd}{2\epsilon_s}.\]
+The field is strongest at the pixels and weakest at the back. Full depletion needs $E(d)\ge0$.
+\end{stepbox}
+\begin{stepbox}[title={Step 2: the drift time}]
+A hole moves at velocity $\mu E$ (mobility $\mu$). The time to reach the pixels from depth $z$ is $t(z)=\int_0^z dz'/[\mu E(z')]$.
+\end{stepbox}
+\begin{stepbox}[title={Step 3: the spread}]
+Random-walking for a time $t$ gives $\sigma^2=2Dt$. The Einstein relation links diffusion to mobility, $D=\mu k_BT/e$, so the mobility
+cancels:
+\[\sigma^2(z)=\frac{2k_BT}{e}\int_0^z\frac{dz'}{E(z')}=-A\ln(1-bz),\qquad A=\kappa\,\frac{2k_BT\epsilon_s}{e^2N},\qquad b=\frac{eN}{\epsilon_sE_0}.\]
+Here $\kappa=1$ for purely thermal diffusion; any extra spreading makes $\kappa>1$. The logarithm grows fastest as $bz\to1$, i.e.\ where the
+field is weakest.
+\end{stepbox}
+Two consequences, each tested below:
+\begin{itemize}
+\item \emph{Bias:} $1/b=\epsilon_sV_b/(eNd)+d/2$. This is linear in the voltage, with an intercept of exactly half the thickness.
+\item \emph{Sensitivity near full depletion:} $\partial\ln\sigma^2(d)/\partial\ln b=bd/[(1-bd)(-\ln(1-bd))]$. For our CCDs ($bd\approx0.94$)
+this is 5.6, so a 1\% change in the space charge changes the back-side variance by 5.6\%.
+\end{itemize}
+
+\subsection{How it was measured}
+The measurements are your analysis of DAMIC-M modules at 45.1~V and 135~K.
+\begin{stepbox}[title={Measurement 1: Fe-55 X-rays (the main one)}]
+\begin{enumerate}
+\item \emph{Source.} An Fe-55 source emits 5.9~keV X-rays. Silicon absorbs them with an attenuation length of $\approx$29~$\mu$m, so if the
+source illuminates the back surface, the absorption depths are spread over the last few tens of $\mu$m, with a known exponential
+distribution.
+\item \emph{Width of each cluster.} Each absorbed X-ray makes a point-like cloud of $\approx$1600 charges. A 2-D Gaussian is fitted to the
+pixel ``stamp'' of each cluster to get its $\sigma_{xy}$.
+\item \emph{From widths to depths.} The distribution of measured widths is the depth distribution mapped through $\sigma(z)$. Fitting it,
+across 11 CCDs, gives $A$ and $b$.
+\item \emph{The source geometry correction.} This was the key step. The foils sit only millimetres from the CCD, so X-rays arrive at wide
+angles ($\langle\cos\theta\rangle\approx0.68$) and are absorbed shallower than at normal incidence. Assuming normal incidence (round 1)
+gave $A=238~\mu$m$^2$. With the true geometry (round 2) the result is $A=183\pm10~\mu$m$^2$, $b=(1.407\pm0.027)\times10^{-3}~\mu$m$^{-1}$.
+Three independent checks confirm the wide-angle geometry: the strip-foil layout, the PCC tail versus position, and the muons.
+\end{enumerate}
+\end{stepbox}
+\begin{stepbox}[title={Measurement 2: cosmic-ray muons (an independent check)}]
+A muon crosses the whole CCD in a straight line, so its track width at each point along the track measures $\sigma$ at a known depth. Over
+19 modules this gives $A=186\pm16$, $b=(1.396\pm0.035)\times10^{-3}$, in agreement with Fe-55. A muon track is a dense line of charge that
+pushes itself apart (repulsion). Correcting to zero charge density gives $A\approx162$, $b\approx1.33\times10^{-3}$.
+\end{stepbox}
+\begin{stepbox}[title={Measurement 3: Am-241 gammas (testing the back)}]
+59.5~keV gammas are absorbed nearly uniformly in depth. They show that $\sigma$ keeps growing all the way to the back; a proposed cap
+30~$\mu$m from the back is rejected.
+\end{stepbox}
+\textbf{Adopted:} $A=185~\mu$m$^2$, $b=1.40\times10^{-3}~\mu$m$^{-1}$, $d=669~\mu$m. Clouds reach 1.52~pixels at the back and 0.72 at
+mid-depth, against 0.94 in the CCDarkSens default (Fig.~\ref{fig:diff}, left).
+
+\subsection{What the numbers tell us about the device}
+\begin{itemize}
+\item \emph{Doping and depletion.} At 45.1~V the bias law gives $N=1.15\times10^{11}$~cm$^{-3}$ and full depletion at 40~V. The CCD is
+close to full depletion: $1-bd\approx0.06$.
+\item \emph{Is the spreading thermal?} Thermal diffusion alone would give $A=131~\mu$m$^2$, so Fe-55 needs $\kappa=1.41$, while the
+repulsion-corrected muons need only 1.12. Either Fe-55 clusters have some extra spread, or the bias across the silicon is 5--13~V below the
+applied voltage. A bias scan would separate the two.
+\item \emph{Temperature.} Warming from 135 to 185~K widens back-side clouds by $\times1.250\pm0.006$; $\sqrt T$ alone predicts 1.171.
+Because of the near-full-depletion sensitivity above, a 5.0\% rise of the space charge reproduces 1.250 exactly. The muons see a 3--8\%
+rise. No new diffusion physics is needed.
+\end{itemize}
+
+\subsection{From cloud width to what the analysis keeps}
+The DM analysis keeps events whose $n_e$ electrons sit in \emph{one isolated pixel}. The CCDarkSens Monte Carlo simulates clouds at random
+depths with the measured $\sigma(z)$, adds readout noise (0.16\,e$^-$) and dark current, and classifies the pixels. The probability that
+all $n_e$ electrons land in one pixel is shown in Fig.~\ref{fig:diff} (right). With the measured, narrower clouds it rises by
+$\times1.2$--1.7 for 2--5 electrons. Back-side events, which matter for PCC, almost never stay in one pixel: 0.2\% at 5 electrons.
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{explainer_diffusion.png}
+\caption{Left: cloud width versus depth, CCDarkSens default vs our measurement. Right: probability that an $n_e$-electron event sits in one
+pixel, for DM-like events (uniform in depth) with each diffusion, and for back-side events.}\label{fig:diff}
+\end{figure}
+
+%======================================================================
+\section{Partial charge collection at the back surface}\label{sec:pcc}
+\subsection{What happens physically}
+The back surface carries the electrical contact: a heavily phosphorus-doped polysilicon layer (in DAMIC CCDs $\sim$1~$\mu$m thick, also a
+gettering layer). Phosphorus diffuses from it into the silicon, creating a thin region where the field is weak and the doping high. Holes
+created there can recombine before the field pulls them away. A hole created at depth $z'$ is collected with probability $\eta(z')$, which
+rises from small values at the surface to 1 a few $\mu$m in.
+
+\subsection{How it was measured}
+\begin{stepbox}[title={Step 1: the Fe-55 low-energy tail}]
+X-rays absorbed in the first few $\mu$m of the back lose part of their charge, so the 5.9~keV line gets a tail toward lower energies. The
+tail's shape encodes $\eta(z')$. The fit folds a trial $\eta(z')$ with the absorption-depth distribution and the detector resolution, and
+compares the result with the measured spectrum of the back window (139k events). The same source-geometry correction as for diffusion
+matters here: at normal incidence the ramp is 5.0~$\mu$m, with the true wide-angle geometry it is \textbf{$w=3.1\pm0.1\pm0.1~\mu$m}.
+\end{stepbox}
+\begin{stepbox}[title={Step 2: cross-checks}]
+\begin{itemize}
+\item The result does not depend on the clustering algorithm: A\_GMX gives 2.787 and WADERs 2.812~$\mu$m.
+\item A two-slope profile (slower approach to full collection) fits better than a straight ramp.
+\item The tail barely changes between 135 and 185~K ($+13$--17\%).
+\end{itemize}
+\end{stepbox}
+\begin{stepbox}[title={Step 3: a physics model}]
+The phosphorus profile measured by TOF-SIMS on a DAMIC-M CCD is fed through Poisson's equation, drift--diffusion with the built-in field,
+and Donolato's collection probability. Matching the Fe-55 tail needs the phosphorus tail to flatten below $\sim3\times10^{19}$~cm$^{-3}$,
+the known ``kink-and-tail'' of phosphorus diffusion. The model gives $\eta=10/50/90\%$ at 1.7/3.1/4.0~$\mu$m. We describe this by
+$\eta=1-\exp[-e^{(z'-3.38\,\mu{\rm m})/0.75\,\mu{\rm m}}]$, which still collects \textbf{1.1\% at the surface itself}.
+\end{stepbox}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{explainer_pcc_profiles.png}
+\caption{Collection profiles. Right: zoom on the first 3~$\mu$m on a log scale. This is the region that matters for few-electron
+backgrounds (Sec.~\ref{sec:onset}).}\label{fig:prof}
+\end{figure}
+
+\subsection{From a profile to a background: the math}
+\begin{stepbox}[title={Step 1: each hole is collected independently}]
+An energy $E$ at depth $z'$ makes $n\approx E/3.75$~eV pairs. Each hole is collected with probability $\eta(z')$, so the number collected
+is binomial, $P(k)=\binom nk\eta^k(1-\eta)^{n-k}$.
+\end{stepbox}
+\begin{stepbox}[title={Step 2: average over depth (an exact trick)}]
+Changing the variable from depth $z'$ to $\eta$, with $f(\eta)=\rho(z'(\eta))\,dz'/d\eta$ the deposit density per unit $\eta$, the
+binomial turns out to be a Beta distribution in $\eta$:
+\[\int_0^1\binom nk\eta^k(1-\eta)^{n-k}f(\eta)\,d\eta=\frac{\langle f\rangle_{{\rm Beta}(k+1,\,n-k+1)}}{n+1}.\]
+This is exact; no depth grid is needed. A grid would fail, because a slab of width $\Delta\eta$ maps to steps of $n\Delta\eta\gg1$
+electrons.
+\end{stepbox}
+\begin{stepbox}[title={Step 3: where the answer comes from}]
+The Beta distribution is sharply peaked at $\eta\approx(k+1)/n$. For $k$ to be a few electrons out of $n\sim1000$, $\eta$ must be
+$\lesssim1\%$. So the few-electron background measures the collection probability at its very \emph{onset}, the first fraction of a micron,
+not the overall width $w$.
+\end{stepbox}
+
+\subsection{Why the onset (and a surface floor) matters}\label{sec:onset}
+If the surface itself collects a fraction $\varepsilon_0$ (a ``floor''), then a deposit of $n$ pairs always yields at least $\varepsilon_0n$
+electrons. A keV deposit with $\varepsilon_0=3\%$ gives $\ge48$ electrons, far above the DM bins. In the point-deposit picture
+(Sec.~\ref{sec:pb}) the few-electron background falls from 19 to 0.09 counts/kg\,yr as $\varepsilon_0$ goes from 0 to 3\%.
+
+What is known about $\varepsilon_0$:
+\begin{itemize}
+\item X-ray CCD response models use such a floor (e.g.\ XMM-Newton's pn-CCD).
+\item A thin-backside Skipper-CCD measured $\varepsilon_0\approx0.42$ (Rodrigues et al., arXiv:2305.09005).
+\item DAMIC-M's thick back contact has not been measured. Fe-55 cannot see the first fraction of a micron; soft X-rays (F or Al K$\alpha$)
+on the back could.
+\end{itemize}
+
+%======================================================================
+\section{\Pb: point deposits versus what really happens}\label{sec:pb}
+\subsection{What \Pb\ is and why it sits on the back}
+\Pb\ is part of the uranium chain. Radon gas ($^{222}$Rn) in air decays into short-lived daughters that stick to surfaces, and these decay
+in turn to \Pb, which lives 22.2 years. Any surface exposed to air therefore collects \Pb. DAMIC at SNOLAB measured
+$56\pm8$~nBq/cm$^2$ on the backs of its CCDs, a few $\mu$m deep (arXiv:2110.13133). For a DAMIC-size CCD this is about 31 decays per kg
+per day.
+
+\subsection{What comes off in a decay}
+\Pb\ is a $\beta^-$ emitter: a neutron in the nucleus becomes a proton and emits an \emph{electron} (plus an antineutrino, which escapes
+unseen). Its daughters reach the same activity within months.
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{10.6cm}}\toprule
+isotope & decay & half-life & what comes off\\\midrule
+\Pb & $\beta^-$ & 22.2~yr & 84\%: electron up to 17.0~keV (mean $\approx$4~keV). The daughter is left in a 46.5~keV excited state, which
+mostly ejects an atomic electron (conversion electron, 30.2 or 42.5~keV), then X-rays and low-energy Auger electrons; rarely a 46.5~keV
+$\gamma$. 16\%: electron up to 63.5~keV.\\
+$^{210}$Bi & $\beta^-$ & 5.0~d & electron up to 1.16~MeV.\\
+$^{210}$Po & $\alpha$ & 138~d & 5.3~MeV $\alpha$ plus a 103~keV recoiling $^{206}$Pb nucleus.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The point picture and why it is wrong}
+\begin{figure}[h]\centering
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]}]
+\begin{scope}
+\fill[orange!25] (0,2.6) rectangle (6,3.2); \fill[blue!4] (0,0) rectangle (6,2.6);
+\draw[thick] (0,3.2) -- (6,3.2); \node[font=\scriptsize,anchor=south] at (3,3.25) {back surface};
+\node[font=\scriptsize,anchor=west] at (6.05,2.9) {lossy layer};
+\fill[red!70!black] (2.5,2.85) circle (3.5pt);
+\node[font=\scriptsize,align=center] at (3,1.4) {\textbf{point picture:}\\all the energy (1--60 keV)\\at one depth};
+\node[font=\bfseries] at (0.3,0.3) {a};
+\end{scope}
+\begin{scope}[xshift=7.6cm]
+\fill[orange!25] (0,2.6) rectangle (6,3.2); \fill[blue!4] (0,0) rectangle (6,2.6);
+\draw[thick] (0,3.2) -- (6,3.2); \node[font=\scriptsize,anchor=south] at (3,3.25) {back surface};
+\fill[red!70!black] (2.0,2.9) circle (2pt);
+\draw[->,thick,red!70!black,decorate,decoration={random steps,segment length=4pt,amplitude=1.5pt}] (2.0,2.9) -- (1.3,3.6);
+\node[font=\scriptsize,red!60!black,anchor=east] at (1.3,3.65) {escapes: leaves only a little};
+\draw[->,thick,blue!60!black,decorate,decoration={random steps,segment length=4pt,amplitude=1.5pt}] (2.0,2.9) -- (3.6,1.0);
+\node[font=\scriptsize,blue!50!black,anchor=west,align=left] at (3.7,1.0) {goes in: deposits along\\a track, mostly collected};
+\node[font=\bfseries] at (0.3,0.3) {b};
+\end{scope}
+\end{tikzpicture}
+\caption{(a) The point picture: a decay dumps all its energy at one depth. (b) What really happens: the decay emits electrons that travel
+microns. An electron heading \emph{out} deposits only a few hundred eV in the lossy layer before leaving the CCD; one heading \emph{in}
+spreads its energy along a track that reaches well-collected depths.}\label{fig:pointtrack}
+\end{figure}
+The point picture is accurate only if the electrons stop within a distance much smaller than the lossy layer. They do not. Electron ranges in
+silicon are about 0.05~$\mu$m at 1~keV, 0.5 at 5~keV, 3.6 at 17~keV, 9 at 30~keV and 30~$\mu$m at 63~keV. The layer is $\sim$3~$\mu$m
+thick, and its critical onset is only a fraction of a micron. From our simulation of \Pb\ decays:
+\begin{itemize}
+\item the median electron range is 1.3~$\mu$m, and 44\% of the electrons travel more than 3~$\mu$m;
+\item 91\% of each decay's energy is carried by electrons with ranges above 1~$\mu$m;
+\item 28\% of decays have an electron that escapes through the back surface, and 23\% escape after leaving less than half the decay energy
+behind;
+\item 5\% of decays deposit less than 1~keV in total. These are the ones that can look like few-electron events.
+\end{itemize}
+
+\subsection{How we tested it: three levels of realism}
+\begin{stepbox}[title={Level 1: point deposits (analytic)}]
+Each decay deposits a flat 1--60~keV at a depth drawn from the \Pb\ depth profile. The background follows exactly from the Beta formula
+above.
+\end{stepbox}
+\begin{stepbox}[title={Level 2: straight electron tracks}]
+Monte Carlo of the actual decay electrons:
+\begin{itemize}
+\item the $\beta$ spectrum with its correct shape, plus the conversion electrons;
+\item isotropic directions;
+\item energy lost along a straight line using the measured stopping range in silicon (Kanaya--Okayama, $R\approx0.032\,T^{1.67}~\mu$m with
+$T$ in keV), in 0.02~$\mu$m steps;
+\item each step's pairs collected with that step's $\eta$;
+\item electrons that cross the back surface are gone.
+\end{itemize}
+\end{stepbox}
+\begin{stepbox}[title={Level 3: realistic scattering (the electron-microscopy standard)}]
+Real electrons zig-zag: they scatter elastically off nuclei many times and some bounce back out. We use Joy's single-scattering Monte Carlo,
+the standard tool for electron trajectories in electron microscopy:
+\begin{itemize}
+\item \emph{elastic scattering:} the screened-Rutherford cross-section sets the free path and the deflection angles;
+\item \emph{energy loss:} the Joy--Luo stopping power, along each path segment.
+\end{itemize}
+\emph{Validation:} for an electron beam hitting silicon head-on, the model sends back 17\% of the electrons at 10--30~keV, exactly the
+measured backscatter coefficient of silicon ($\approx$0.16--0.18). This is an independent check of the transport.
+\end{stepbox}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{explainer_pb210_feed.png}
+\caption{\Pb\ background per electron bin, at the DAMIC-SNOLAB activity, for the three levels of realism. Tracks give 8--20$\times$ more
+few-electron events than points. Straight and scattering tracks agree to 8--18\%.}\label{fig:feed}
+\end{figure}
+
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+background in 1--5 electrons (counts/kg\,yr) & points & straight tracks & scattering tracks\\\midrule
+linear 3.1~$\mu$m profile & 15 & 119 & 110\\
+physics profile & 19 & 382 & 315\\
+physics profile + 1\% surface floor & 3.7 & 253 & 205\\
+physics profile + 3\% surface floor & 0.09 & 135 & 122\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{What changes.} Tracks raise the few-electron background by an order of magnitude, and the surface floor no longer removes it. The
+reason is the escaping electrons. They deposit only a few hundred eV in the lossy layer, a hundred-odd pairs, so even a 3\% floor leaves a
+few collected electrons.
+
+\textbf{What is still open.}
+\begin{itemize}
+\item \emph{Where the \Pb\ sits.} If it sits in the $\sim$0.9~$\mu$m non-silicon coating of the back surface, outward electrons never
+touch the silicon. This is being computed (queue 38), together with the daughter $^{210}$Bi as a second, independent source (queue 39).
+\item \emph{$^{210}$Po does not matter.} If its $\alpha$ goes in, the event deposits MeV. If it goes out, it still deposits tens to
+hundreds of keV crossing the lossy layer, in the same event as its recoil nucleus. Either way far more than 20 electrons are collected.
+\item \emph{Not yet modelled:} X-rays and Auger electrons from the conversion process.
+\end{itemize}
+
+%======================================================================
+\section{What it does to the dark-matter limits}\label{sec:limits}
+\subsection{The chain}
+The PCC background (counts per electron bin) passes through the same steps as the signal:
+\begin{enumerate}
+\item the back-side acceptance (Fig.~\ref{fig:diff}, right);
+\item the counting rule. We count each event in the bin where it would actually be seen (``migration''). The CCDarkSens default credits
+split events to their true bin, which makes projections look about 2$\times$ better.
+\item the profile-likelihood limit, a 90\% CL upper limit for 1~kg\,yr.
+\end{enumerate}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{explainer_limits.png}
+\caption{Si limits for the 1--5 electron projection (lower is better). Dashed: CCDarkSens default. Blue: our model (measured diffusion,
+migration counting) without \Pb. Then \Pb\ at the DAMIC-SNOLAB level with the physics collection profile: point deposits (yellow),
+scattering tracks (orange), and tracks with a 3\% surface floor (aqua).}\label{fig:lim}
+\end{figure}
+
+\begin{center}\small
+\begin{tabular}{lcc}\toprule
+how much weaker than our model without \Pb\ (median) & heavy mediator & light mediator\\\midrule
+\Pb, point deposits, physics profile & $\times3.8$ & $\times3.8$\\
+\Pb, scattering tracks, linear profile & $\times6.4$ & $\times7.6$\\
+\Pb, scattering tracks, physics profile & $\times10.3$ & $\times13.6$\\
+\Pb, scattering tracks, physics profile + 3\% floor & $\times7.1$ & $\times8.3$\\\bottomrule
+\end{tabular}
+\end{center}
+In the 1--20 electron analysis, whose higher dark current already dominates its few-electron bins, the factors are smaller for the light
+mediator ($\times1.8$--2.2) and similar for the heavy one ($\times6$--8). Below $\sim$1~MeV nothing changes: DM events there carry only 1--2
+electrons, and the \Pb\ events fall elsewhere.
+
+\subsection{What this means and what to do}
+\begin{itemize}
+\item \textbf{Back-surface \Pb\ is probably the dominant background} of a 1~kg\,yr Skipper-CCD projection, if its activity is at the level
+seen by DAMIC at SNOLAB. The effect comes from electrons escaping through the back surface. Point-deposit models underestimate it by an
+order of magnitude.
+\item \textbf{Most valuable measurements:}
+  \begin{enumerate}
+  \item the \Pb\ activity on DAMIC-M backsides, and how deep it sits: in the silicon or in the coating;
+  \item the surface collection $\varepsilon_0$ (soft X-rays on the back);
+  \item a bias scan with the voltage recorded, to settle the diffusion amplitude.
+  \end{enumerate}
+\item \textbf{Possible handles:}
+  \begin{itemize}
+  \item cleaner backside processing and less radon exposure;
+  \item depth discrimination: back-side events have the widest clouds;
+  \item coincidences between stacked CCDs, if an escaping electron reaches the neighbouring device.
+  \end{itemize}
+\end{itemize}
+
+\paragraph{Code and data.}
+\begin{itemize}
+\item \emph{Diffusion and acceptance:} \path{src/analysis/diffusion_electrostatics.py}, \path{si_signal_eff_measured.py}.
+\item \emph{PCC math:} \path{src/dmtargets/pcc_background.py}.
+\item \emph{\Pb\ tracks:} \path{src/analysis/pcc_track_mc.py}, \path{src/dmtargets/electron_mc.py} (Joy Monte Carlo),
+\path{pcc_track_scans.py}.
+\item \emph{Figures:} \path{src/analysis/fig_explainer.py}.
+\item \emph{Measurements:} \path{docs/theory/user_pcc_diffusion_round2_2026-11-18.md}.
+\end{itemize}
+\end{document}

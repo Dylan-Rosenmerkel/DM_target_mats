@@ -1144,3 +1144,9 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
 - Plot palette (validated, fixed order): `#2a78d6 #eb6834 #1baf7a #eda100 #e87ba4 #008300 #6250d6 #e34948` + line styles/markers
   as secondary encoding (`src/analysis/figstyle.py`).
 - Tests: `python -m pytest -q src/tests` (14 pass).
+
+### 2026-11-26 — pedagogical explainer PDF
+- `latex/diffusion_pcc_pb210_explainer.tex/.pdf` (9 pages): step-by-step derivation and measurement of the diffusion model (A, b, bias law,
+  temperature, acceptance), the PCC model (Fe-55 tail, SIMS physics profile, Beta identity, onset/floor), 210Pb point vs tracks (TikZ
+  schematic, CSDA and Joy MC, backscatter validation), and the effect on Si limits. Figures from `src/analysis/fig_explainer.py`.
+- TODO: add queue 38 (coating/outer 210Pb) and queue 39 (210Bi) results to this PDF and to si_detector_model_2026-11-26.tex.
