@@ -22,5 +22,9 @@
  "light_pattern_phys_floor0.03_today": {
   "median": 6.633778721948255,
   "max": 10.173473111709054
+ },
+ "heavy_pattern_linear3.1_default": {
+  "median": 15.576122077925419,
+  "max": 16.81261172389667
  }
 }
