@@ -85,7 +85,7 @@ never lands in the 1--5 bins.
 2.1, 1.35 and 1.08.
 \item \emph{Status:} a thin-backside Skipper-CCD has $\varepsilon_0\approx42\%$ (Rodrigues et al.\ 2023); DAMIC-M's is unmeasured.
 \item \emph{With electron tracks:} electrons heading \emph{out} of the back leave a few hundred eV in the lossy layer, which a floor
-cannot remove: $\times6.5$--15, and $\times7.6$--8.9 even with a 3\% floor. This awaits a Geant4 check (App.~\ref{sec:pcc}).
+cannot remove: $\times6.5$--15, and $\times7.6$--8.9 even with a 3\% floor. Confirmed with a scattering Monte Carlo (App.~\ref{sec:pcc}).
 \end{itemize}
 
 \textbf{Ionization yield.} How often a 3--8~eV deposit makes a second pair is uncertain: cold measurements (Lewis et al.\ 2025) sit
@@ -703,7 +703,20 @@ pairs, before escaping. Even a few-\% floor leaves several electrons.
 \item the \Pb\ location relative to the non-silicon coating layers is unknown;
 \item X-rays, Auger electrons and $^{210}$Bi are omitted.
 \end{itemize}
-A Geant4 check is the next step.
+\textbf{Check with realistic transport.} We re-ran the tracks with Joy's single-scattering Monte Carlo from electron microscopy
+(screened-Rutherford elastic scattering and the Joy--Luo stopping power; \path{src/dmtargets/electron_mc.py}). It reproduces silicon's
+measured backscatter coefficient, 0.17 at 10--30~keV.
+\begin{itemize}
+\item \emph{Feed:} it changes the feed by only 8--18\%. In 1--5\,e$^-$ (counts/kg\,yr) it gives 110 (linear), 315 (physics) and 122
+(+3\% floor).
+\item \emph{Limits:} it changes them by $<10\%$: $\times6.4$--7.6 (linear), $\times10$--14 (physics) and $\times7.1$--8.3 (+3\% floor) in
+the 1--5\,e$^-$ analysis.
+\item \emph{Per decay:} 28\% have an electron escaping the back, 23\% escape leaving less than half the decay energy, and 5\% deposit
+less than 1~keV in total. 91\% of the decay energy is carried by electrons with ranges above 1~$\mu$m, so point deposits are not a good
+description.
+\end{itemize}
+The remaining uncertainties are the \Pb\ activity of DAMIC-M backsides and its location relative to the $\sim$0.9~$\mu$m coating stack.
+
 
 \section{The low-energy excess}\label{sec:lee}
 \textbf{Idea.} DAMIC at SNOLAB measured an excess of bulk events at $\sim$50--200~eV of unknown origin (arXiv:2306.01717).
