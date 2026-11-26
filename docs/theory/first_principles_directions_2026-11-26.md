@@ -1,0 +1,65 @@
+# First-principles ways to look at diffusion, PCC and 210Pb (2026-11-26)
+
+Goal: replace fitted or empirical pieces of the detector model with calculations from known physics, and turn each into a test that
+existing data can pass or fail.
+
+## Started
+1. **Temperature dependence of the back-contact models (done).** The same solver (`dmtargets.cce_models`) at 135 and 185 K, same doping:
+
+   | model | 50% point, 135 → 185 K | integral of (1−η) |
+   |---|---|---|
+   | H0 | 2.20 → 2.16 µm | ×1.01 |
+   | H1 | 1.40 → 1.35 µm | ×0.96 |
+   | H2 | 3.00 → 2.27 µm | ×0.80 |
+   | H3 | 2.58 → 2.19 µm | ×0.86 |
+
+   - H2/H3 move strongly because band-gap narrowing over kT and incomplete ionization both change with temperature.
+   - The measured tail changes only 13–17%, which favours weak-field or diffusion-like physics (H0/H1), unless something else compensates.
+   - Caveat: "tail change" in the data and "integral of (1−η)" here are not yet the same observable. The next step is folding each
+     profile through the Fe-55 back-window fit at both temperatures.
+2. **Coulomb self-repulsion of the hole cloud (running).** `src/analysis/cloud_repulsion_nbody.py`: an N-body drift-diffusion of one
+   cloud, including the cloud's stretching along z by the field gradient and velocity saturation.
+   - Question: can repulsion give the Fe-55 κ = 1.41 while keeping the measured charge dependence over 6–60 keV to a few per cent?
+   - Analytic virial estimate (isotropic Gaussian): dσ²/dt = 2D(1 + a/σ), with a = N e²/(24 π^1.5 ε kT) = 1.6 µm for 1600 holes.
+     This gives κ ≈ 1.15 for Fe-55 and ≈ 2 for Am-241 (16 000 holes). If the full simulation agrees, repulsion cannot be the explanation:
+     its charge dependence would be far too strong.
+
+## Next, in order of value
+3. **Where 210Pb really sits, from recoil implantation.**
+   - Radon daughters plate out on the outermost surface. ²¹⁰Pb is born from ²¹⁴Po α decay with a ~146 keV recoil, and a heavy ion of that
+     energy stops within roughly 0.05–0.1 µm.
+   - Unless the contamination happened before the backside stack was deposited, ²¹⁰Pb should sit within ~0.1 µm of the outer surface:
+     the "outer" source case, under 3.3 µm of dead material.
+   - DAMIC-SNOLAB's "few µm" depth would then point to contamination during fabrication, or to diffusion.
+   - To do: proper stopping-range estimates (ZBL nuclear stopping plus LSS electronic) for ²¹⁴Pb (112 keV) and ²¹⁰Pb (146 keV) in
+     Si₃N₄/SiO₂/poly-Si.
+4. **Fe-55 photoelectron and Auger smearing of the measured PCC profile.**
+   - A 5.9 keV X-ray absorbed at depth z' makes a 4.1 keV photoelectron (range ~0.3 µm) and a 1.6 keV KLL Auger electron, not a point.
+   - The fitted η(z') is therefore η convolved with the deposit profile. This matters most at the onset, the region that sets the
+     few-electron background.
+   - To do: Joy MC deposits folded with each candidate η, then re-fit the Fe-55 tail.
+5. **Electron transport from our own DFT dielectric function.**
+   - Replace the Joy–Luo stopping power with inelastic cross sections from the Si energy-loss function (the full-Penn algorithm, as
+     used for inelastic mean free paths), and screened-Rutherford elastic scattering with Mott partial-wave cross sections.
+   - This gives the discrete energy losses and secondary electrons down to ~10 eV. That is what decides how much an escaping ²¹⁰Pb
+     electron leaves in the first 0.1 µm.
+   - Validate against NIST inelastic mean free paths, the Si backscatter coefficient and Si ranges. It reuses the DFT energy-loss
+     pipeline built for the DM targets.
+6. **The onset from contact physics.**
+   - The recombination at the silicon surface (S) is now a tuning knob. Poly-emitter theory, with the polysilicon thickness and the
+     interfacial oxide that sets tunnelling, predicts the effective S from the stack measured by SIMS.
+   - Then η(0) and the slope of the onset follow, without tuning.
+7. **A consistent heavy-doping transport model.**
+   - Fermi–Dirac statistics at 3×10²⁰ cm⁻³ (the current solver is Boltzmann).
+   - The Schenk many-body band-gap narrowing model, which is first-principles, in place of the empirical Slotboom and del Alamo fits.
+   - Temperature-dependent ionization from the measured P donor levels.
+8. **Pair-creation energy and Fano factor at 135 K** from the DFT energy-loss cascade, already built for new materials, applied to Si
+   as a check of ε = 3.75 eV and of its temperature dependence.
+
+## Data each one needs
+- (1) The Fe-55 back-window spectra at 135 and 185 K, or a run of the user's fit with these profiles.
+- (2) Nothing new: the existing σ-vs-charge measurement over 6–60 keV is the test.
+- (3) SRIM-quality stopping data; the history of the backside processing.
+- (4) The Fe-55 back-window spectrum.
+- (5) Our Si energy-loss function (exists).
+- (6) The thicknesses of the stack layers (SIMS) and the interfacial oxide.
