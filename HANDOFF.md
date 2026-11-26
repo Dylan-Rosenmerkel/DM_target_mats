@@ -1171,3 +1171,10 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   178 meV at 1e19/1e20/3e20, nearly T-independent. H4 calibrated to Fe-55 (data/pcc/cce_h4_manybody.json): 135->185 K changes the
   PCC by only ~6 % (H2: 20 %), surface CCE 0.26 %, 210Pb point feed 73/kg-yr. BUT the calibrated doping needs a ~1.4 um first
   e-fold (SIMS: 0.43-0.52) -> the real SIMS profile is the key missing input.
+
+### 2026-11-26 — queues 39/40 finished, written up
+- 210Bi (queue 39, 0.9 um coating) and the 3.3 um dead stack (queue 40, 210Pb + 210Bi) are in the explainer (Sec. 4.5 "Where the
+  210Pb sits") and in si_detector_model_2026-11-26.tex. Pb+Bi limits (1-5 e-, physics profile, light/heavy): Si x33/x19; in the stack
+  x9.1/x7.6; outer surface (expected from radon recoil implantation) x5.8/x5.1.
+- H0-H3 track results (queue 40 A/B) are in explainer Sec. 3.4: limits x7-22 with Pb in Si.
+- Queue 41 running: H4 tracks (Joy) and DFT-ELF discrete-loss tracks (Si and outer surface of the 3.3 um stack).
