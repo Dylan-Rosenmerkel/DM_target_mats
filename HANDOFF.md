@@ -195,6 +195,12 @@ commit, as PRs #1-#10).**
     ne20 x1.8/x6.0, x2.2/x9.0, x1.9/x6.8. -> escaping electrons make 210Pb PCC potentially DOMINANT and the surface floor no longer
     protects; the handles are the 210Pb activity and depth discrimination (sigma_xy). Needs a Geant4 (multiple scattering, backscatter,
     210Pb location vs coating stack, X-rays/Auger) check before it is quoted as final.
+  QUEUE 37 (Joy single-scattering MC, dmtargets/electron_mc.py, Si backscatter 0.17 validated; data/pcc/pcc_track_mc_joy.json,
+    pcc_track_ratios_joy.json): feed k 1-5 linear 110, physics 315, +1 % 205, +3 % 122 (straight tracks 119/382/253/135): CONFIRMED within
+    8-18 %. Limits (today model, median): projection light/heavy x7.6/x6.4 (lin), x13.6/x10.3 (phys), x8.3/x7.1 (+3 %); ne20 x1.8/x6.0,
+    x2.2/x8.3, x1.9/x6.4. Per-decay stats (Joy, source exp(3 um)): 28 % of decays have an electron escaping the back, 23 % escape leaving
+    < 50 % of the energy, 5 % deposit < 1 keV; median electron range 1.3 um, 91 % of the decay energy on electrons with range > 1 um.
+    Remaining: 210Pb activity of DAMIC-M backsides, its location (Si vs ~0.9 um coating stack), Auger/X-rays, stacked-CCD coincidences.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

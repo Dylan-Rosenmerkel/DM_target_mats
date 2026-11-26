@@ -23,6 +23,8 @@ from dmtargets.pcc_background import gumbel_profile, pcc_ne_spectrum, write_temp
 rng = np.random.default_rng(20261126)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25      # decays / kg / yr
 EPS, LAM, NDEC, DS = 3.75, 3.0, int(os.environ.get('NDEC', 400000)), 0.02
+MODEL = os.environ.get('TRACK_MODEL', 'csda')          # 'csda' (straight lines) or 'joy' (single-scattering MC: elastic scattering +
+SFX = '' if MODEL == 'csda' else '_' + MODEL            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
 g = gumbel_profile(1.7, 3.1, 4.0)
 
 
@@ -76,7 +78,12 @@ for i in range(NDEC):
     zs, es = [], []
     for T0 in (tb[i], ce[i]):
         if T0 > 0.05:
-            z, e = track_deposits(T0, z0s[i]); zs.append(z); es.append(e)
+            if MODEL == 'joy':
+                from dmtargets.electron_mc import track as joy_track
+                z, e, _ = joy_track(T0, z0s[i], rng.uniform(-1, 1), rng)
+            else:
+                z, e = track_deposits(T0, z0s[i])
+            zs.append(z); es.append(e)
     if not zs:
         continue
     z = np.concatenate(zs); e = np.concatenate(es)
@@ -95,10 +102,11 @@ from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
 pt = {'linear3.1': lambda e: 3.1 * e, 'phys': g['z_of_eta']}
 src = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=LAM, E_lo_eV=1000.0, E_hi_eV=60000.0)]
 out['points'] = {p: pcc_ne_spectrum_profile(src, f, kmax=KMAX, nE=60)['total'].tolist() for p, f in pt.items()}
-json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_track_mc.json'), 'w'), indent=1)
+out['model'] = MODEL
+json.dump(out, open(os.path.join(R, 'data', 'pcc', f'pcc_track_mc{SFX}.json'), 'w'), indent=1)
 bulk = pcc_ne_spectrum([dict(kind='bulk', rate_per_kg_year_keV=1.0, E_lo_eV=50.0, E_hi_eV=20000.0)], w_um=3.1, kmax=KMAX)['total']
 for p, h in hist.items():
-    write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track_{p}.csv'), dict(k=np.arange(KMAX + 1), total=h * scale + bulk))
+    write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track{SFX}_{p}.csv'), dict(k=np.arange(KMAX + 1), total=h * scale + bulk))
 for p in PROFILES:
     t = np.array(out['tracks'][p]); er = np.array(out['tracks_stat_err'][p])
     line = f'{p:16s} tracks k=1..5 sum {t[1:6].sum():.3g} +- {np.sqrt((er[1:6]**2).sum()):.2g};  k=1,2,5,10,20: ' + ', '.join(f'{t[k]:.3g}' for k in (1, 2, 5, 10, 20))
