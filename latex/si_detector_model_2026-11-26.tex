@@ -33,8 +33,10 @@ on the DM cross-section, one needs a model of how a DM scatter becomes counted e
 simplifications. We rebuilt its weakest parts using our own measurements of DAMIC-M CCDs and the literature.
 
 The realistic silicon limit is \textbf{about 2$\times$ weaker} than the default projection, mostly because of how split events are counted.
-Radioactive \Pb\ on the CCD's back surface can make it a further \textbf{1--4$\times$ weaker}. Which end of that range applies depends on
-\textbf{one unmeasured number}: the fraction of charge the CCD collects from its very back surface.
+Radioactive \Pb\ on the CCD's back surface, at the level DAMIC measured at SNOLAB, can make it a further \textbf{3--15$\times$ weaker}.
+This assumes no charge is collected from the very back surface; following the decay electrons along their tracks gives the upper part
+of that range. Back-surface radioactivity is therefore potentially the dominant background, and its activity is the key quantity to
+measure and reduce.
 \end{keybox}
 
 \section*{Background: from a dark-matter scatter to a counted event}
@@ -82,6 +84,8 @@ never lands in the 1--5 bins.
 \item \emph{Effect:} for \Pb\ at the DAMIC-SNOLAB level, $\varepsilon_0=0$, 0.5, 1, 2 and 3\% weaken the 1--5\,e$^-$ limits $\times3.1$, 2.8,
 2.1, 1.35 and 1.08.
 \item \emph{Status:} a thin-backside Skipper-CCD has $\varepsilon_0\approx42\%$ (Rodrigues et al.\ 2023); DAMIC-M's is unmeasured.
+\item \emph{With electron tracks:} electrons heading \emph{out} of the back leave a few hundred eV in the lossy layer, which a floor
+cannot remove: $\times6.5$--15, and $\times7.6$--8.9 even with a 3\% floor. This awaits a Geant4 check (App.~\ref{sec:pcc}).
 \end{itemize}
 
 \textbf{Ionization yield.} How often a 3--8~eV deposit makes a second pair is uncertain: cold measurements (Lewis et al.\ 2025) sit
@@ -93,7 +97,7 @@ $\times1.4$.
 the largest single background term.
 
 \begin{figure}[t]\centering
-\includegraphics[width=0.97\textwidth]{si_sensitivity_main.png}
+\includegraphics[width=0.88\textwidth]{si_sensitivity_main.png}
 \vspace{-0.8em}
 \caption{Si sensitivity of the 1--5 electron, low-dark-current projection: 1~kg\,yr, 90\% CL upper limit on the DM--electron
 cross-section (lower is better). Dashed grey: CCDarkSens default. Blue: our detector model (migration counting and measured diffusion).
@@ -102,7 +106,8 @@ uncertainty. The 1--20 electron analysis and the ratios to the default are in Ap
 \end{figure}
 
 \begin{table}[h]\centering\small
-\caption{Typical (median) factor by which each Si limit is weaker than the CCDarkSens default (1~kg\,yr, 90\% CL; maximum in brackets).}\label{tab:main}
+\caption{Median factor by which each Si limit is weaker than the CCDarkSens default (maximum in brackets). \Pb\ rows: point deposits;
+with tracks, $\times6.5$--15 on top of our model (1--5\,e$^-$).}\label{tab:main}
 \vspace{-0.5em}
 \begin{tabular}{lcccc}
 \toprule
@@ -122,9 +127,9 @@ our detector model (no radioactivity) & 2.0 & 2.0 & 1.45 & 2.75\\
 physically correct bookkeeping; the default looks $\sim2\times$ too good above 1~MeV, and materials must be compared with the same rule.
 \item \textbf{Use our measured diffusion} ($A=185~\mu$m$^2$, $b=1.40\times10^{-3}~\mu$m$^{-1}$). It is measured on the real devices, and it
 helps.
-\item \textbf{Measure the back-surface collection $\varepsilon_0$ of a DAMIC-M CCD} by shining soft X-rays (F or Al K$\alpha$) on the back and
-fitting the low-energy tail. This single number decides whether back-surface radioactivity is a factor-of-4 problem or negligible. Until
-then, quote the band $\varepsilon_0=0$--3\%.
+\item \textbf{Treat back-surface \Pb\ as a potentially dominant background.} Measure the \Pb\ activity of DAMIC-M backsides and the
+surface collection $\varepsilon_0$ (soft X-rays on the back), check the electron-track result with Geant4, and develop depth
+discrimination (back-side events have wider clouds).
 \item \textbf{Show silicon near threshold as a band}, not one curve, and pursue a Skipper-CCD photon calibration at 3--8~eV at operating
 temperature.
 \item \textbf{Keep the low-energy excess as an explicit background} with a free amplitude.
@@ -662,6 +667,43 @@ $\times3.2$, 2.8, 2.1, 1.35 and 1.08.
 bins where these events pile up.
 \item Radioactivity spread through the bulk is negligible ($\times1.02$--1.08).
 \end{itemize}
+
+\textbf{Electron tracks instead of point deposits.} \Pb\ decays emit electrons whose range is comparable to the lossy layer.
+\begin{itemize}
+\item \emph{Decay scheme:} 84\% $\beta$ with $Q=17.0$~keV, followed mostly by a conversion electron of 30.2 or 42.5~keV; 16\% $\beta$ with
+$Q=63.5$~keV.
+\item \emph{Ranges} (straight continuous-slowing-down tracks; Kanaya--Okayama $R=0.0318\,T^{1.67}~\mu$m with $T$ in keV): 3.6, 9 and 32~$\mu$m
+at 17, 30 and 63~keV.
+\item \emph{Method:} each track is followed in 0.02~$\mu$m steps, each step's pairs are collected binomially with $\eta(z')$, and electrons
+crossing the back surface are lost (\path{src/analysis/pcc_track_mc.py}, $4\times10^5$ decays).
+\end{itemize}
+Feed in 1--5\,e$^-$ (counts/kg\,yr), tracks vs points:
+
+\begin{center}\small
+\begin{tabular}{lcc}\toprule
+profile & tracks & points\\\midrule
+linear ramp & 119 & 15\\
+physics profile & 382 & 19\\
+\quad + 1\% floor & 253 & 3.7\\
+\quad + 3\% floor & 135 & 0.09\\\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{Why:} an electron born a fraction of a micron deep and heading outward deposits a few hundred eV in the lossy layer, a hundred-odd
+pairs, before escaping. Even a few-\% floor leaves several electrons.
+
+\emph{Effect on the limits} (migration counting with measured acceptance; median factor):
+\begin{itemize}
+\item 1--5\,e$^-$ analysis: $\times6.5$--7.9 (linear ramp), $\times11$--15 (physics profile), $\times7.6$--8.9 (physics profile + 3\% floor);
+\item 1--20\,e$^-$ analysis: $\times1.8$--9.0.
+\end{itemize}
+\emph{Caveats:}
+\begin{itemize}
+\item straight tracks (no multiple scattering or backscatter);
+\item the \Pb\ location relative to the non-silicon coating layers is unknown;
+\item X-rays, Auger electrons and $^{210}$Bi are omitted.
+\end{itemize}
+A Geant4 check is the next step.
 
 \section{The low-energy excess}\label{sec:lee}
 \textbf{Idea.} DAMIC at SNOLAB measured an excess of bulk events at $\sim$50--200~eV of unknown origin (arXiv:2306.01717).
