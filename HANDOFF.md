@@ -113,6 +113,30 @@ commit, as PRs #1-#10).**
     migration baselines, 210Pb PCC linear + physics profile in both modes -> data/pcc/pcc_consistent_ratios.json), then reruns of
     si_signal_eff_measured, si_pcc_backside_eff (w3.1), si_pcc_profile, rescan_measured_acceptance (affected outputs were deleted).
     WHEN DONE: rewrite pcc_results_table.tex + PCC report back-side section (currently carries a correction note), HANDOFF, review.
+  LITERATURE + PCC SURFACE FLOOR (2026-11-26 ~8:30 PM EST; src/analysis/pcc_surface_floor.py -> data/pcc/pcc_surface_floor.json):
+  - Rodrigues et al. arXiv:2305.09005 (back-illuminated Skipper-CCD, ITO/ZrO2/SiO2 backside, F/Al K-alpha): eps(z) = 1-(1-eps0)e^(-z/tau),
+    eps0 ~ 0.42, tau 0.23-0.45 um. Fernandez-Moroni et al. arXiv:2007.04201 (PRApplied 15, 064026): DAMIC-type 1 um ISDP gettering layer
+    -> few-um recombination region (P migrating into bulk; Oscura paper: it evolves with time); thin-ISDP backsides < 1 um.
+    XMM EPIC-pn partial-event model also has a nonzero minimum collected fraction.
+  - 210Pb feed vs back-surface floor (physics-model shape + floor): counts/kg-yr in n_e 1-5 = 19 (no floor) / 12 (0.3%) / 3.7 (1%) /
+    0.09 (3%) / 0 (>=10%); 1-20: 183/147/96/33/0.07. => the few-e PCC background is decided by eps0 in 0-3 %: MEASURE eps0 on a
+    DAMIC-M CCD (back-illuminated soft X-ray lines, Rodrigues method). Si scans with floors 1 %, 3 %: queue 32 tail (WITH_FLOORS=1).
+  - Yield: Korpusenko et al. Metrologia 60 055010 (2023): PQED recombination losses only 6 -> 2 % at 250-380 nm => near-bulk Si QY;
+    host aalto.fi is blocked by the environment network policy (numbers not read). LEE: stress relaxation (phonon calorimeters),
+    bulk-substrate phonon bursts (Berkeley 2025), radiation-damage annealing (Nordlund et al. arXiv:2408.07518); idea: nuclear-recoil-
+    like local energy release (keV, Lindhard ~10-20 %) lands at ~100 eVee like the DAMIC excess.
+  QUEUE 32 RESULTS (consistent sum rule, FINAL; data/pcc/*, cpp_scan_*_pcc_{lin,phys}_sumrule): 210Pb PCC (DAMIC-SNOLAB level, no floor)
+    weakens the limits: projection light/heavy x3.9/x4.8 (linear 3.1 um), x3.5/x4.4 (physics profile); ne20 x2.2/x5.4 (lin), x2.5/x6.9
+    (phys). The earlier x1.8-1.9 is superseded. Measured diffusion under the SUM rule: limits x1.04-1.11 WEAKER (artefact: the sum rule
+    rewards split events; narrower clouds split less) -> judge it in migration mode (queue 33 EFFMEAS).
+    Migration mode first pass was WRONG for ne20 (code collision: single-pixel code n >= 10 == multi-pixel codes 11, 21, ...; 2 e- signal
+    was migrated into bin 11): fixed in FoldNeMigration (table part only for n <= 5), patch 0007 regenerated (54 lines). Projection
+    migration numbers unaffected: baseline x2.3-2.4 weaker than CCDarkSens' default (split signal events leave their bin), PCC x3.1-3.8.
+    CCDarkSens' own sum rule has the same collision (eps(2) includes Eff(11,2) of the 2-pixel '11' pattern; > 1, clamped).
+  QUEUE 33 (run_queue33.sh): si_migration.py default (ne20 migration redone), WITH_FLOORS=1 (floors 1 %/3 %), EFFMEAS=1 (measured-diffusion
+    acceptance, both modes) -> data/pcc/pcc_consistent_ratios{,_floors,_effmeas}.json. WHEN DONE: rewrite latex/pcc_results_table.tex (drop
+    the correction note; table: sum rule vs migration, linear vs physics profile vs floors) and the PCC report's back-side section and
+    abstract; decide whether migration should become the default for all projections (it changes every Si/target projection by x2-ish).
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

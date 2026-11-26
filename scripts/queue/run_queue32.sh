@@ -16,4 +16,7 @@ nice -n 5 python3 src/analysis/si_signal_eff_measured.py >> ~/work/q32.log 2>&1 
 PCC_W_UM=3.1 nice -n 5 python3 src/analysis/si_pcc_backside_eff.py >> ~/work/q32.log 2>&1 && log "backside w3.1 rerun done" || log "backside w3.1 rerun FAILED"
 nice -n 5 python3 src/analysis/si_pcc_profile.py >> ~/work/q32.log 2>&1 && log "physics-profile rerun done" || log "physics-profile rerun FAILED"
 nice -n 5 python3 src/analysis/rescan_measured_acceptance.py >> ~/work/q32.log 2>&1 && log "measured-acceptance Si rescan rerun done" || log "rescan rerun FAILED"
+if [ ! -f data/pcc/pcc_consistent_ratios_floors.json ]; then
+  WITH_FLOORS=1 nice -n 5 python3 src/analysis/si_migration.py >> ~/work/q32.log 2>&1 && log "surface-floor scans done" || log "surface-floor scans FAILED"
+fi
 log "queue 32 finished"
