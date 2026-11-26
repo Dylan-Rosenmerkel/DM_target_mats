@@ -1,0 +1,98 @@
+{
+ "A_reference_band_migration": {
+  "light_pattern_lewis2025": {
+   "median": 1.3498884815577161,
+   "max": 4.588093451328113,
+   "at_MeV": 1.584893192461114
+  },
+  "light_pattern_bulk_cascade_light": {
+   "median": 0.928133005538166,
+   "max": 1.8188423958348097,
+   "at_MeV": 1.2589254117941675
+  },
+  "heavy_pattern_lewis2025": {
+   "median": 1.1801017325531187,
+   "max": 4.76122431683577,
+   "at_MeV": 1.2589254117941675
+  },
+  "heavy_pattern_bulk_cascade_heavy": {
+   "median": 0.9616663415087657,
+   "max": 2.976663936654106,
+   "at_MeV": 1.2589254117941675
+  }
+ },
+ "B_floors": {
+  "light_pattern_floor0.003_sumrule": {
+   "median": 2.799729548497595,
+   "max": 2.970627141502739,
+   "at_MeV": 125.89254117941675
+  },
+  "light_pattern_floor0.003_migration": {
+   "median": 3.187336857506443,
+   "max": 3.7004348662508386,
+   "at_MeV": 1.2589254117941675
+  },
+  "light_pattern_floor0.005_sumrule": {
+   "median": 2.3729256678609016,
+   "max": 2.5869293143176995,
+   "at_MeV": 79.43282347242821
+  },
+  "light_pattern_floor0.005_migration": {
+   "median": 2.7960939740387,
+   "max": 3.2395400741572216,
+   "at_MeV": 1.2589254117941675
+  },
+  "light_pattern_floor0.02_sumrule": {
+   "median": 1.1724508352453054,
+   "max": 1.265716735501306,
+   "at_MeV": 1000.0
+  },
+  "light_pattern_floor0.02_migration": {
+   "median": 1.3542550675977914,
+   "max": 1.422115057691422,
+   "at_MeV": 0.6309573444801934
+  },
+  "heavy_pattern_floor0.003_sumrule": {
+   "median": 3.3917821107180575,
+   "max": 4.035493763018884,
+   "at_MeV": 794.3282347242822
+  },
+  "heavy_pattern_floor0.003_migration": {
+   "median": 3.1458412687804347,
+   "max": 3.774222455732189,
+   "at_MeV": 1.2589254117941675
+  },
+  "heavy_pattern_floor0.005_sumrule": {
+   "median": 3.0133518377831177,
+   "max": 3.336700199780604,
+   "at_MeV": 501.18723362727246
+  },
+  "heavy_pattern_floor0.005_migration": {
+   "median": 2.787223523007815,
+   "max": 3.1336125562031745,
+   "at_MeV": 1.2589254117941675
+  },
+  "heavy_pattern_floor0.02_sumrule": {
+   "median": 1.3164604838397356,
+   "max": 1.4758725032074567,
+   "at_MeV": 398.1071705534973
+  },
+  "heavy_pattern_floor0.02_migration": {
+   "median": 1.3602115753303006,
+   "max": 1.4291041237285818,
+   "at_MeV": 316.22776601683796
+  }
+ },
+ "C_lee_migration": {
+  "light_pattern": {
+   "median": 18.72380385809782,
+   "max": 21.85265025503416,
+   "at_MeV": 3.1622776601683795
+  },
+  "heavy_pattern": {
+   "median": 19.26065766007613,
+   "max": 20.569043801469416,
+   "at_MeV": 25.11886431509582
+  }
+ }
+}
