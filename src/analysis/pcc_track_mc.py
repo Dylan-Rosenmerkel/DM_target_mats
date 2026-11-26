@@ -26,7 +26,9 @@ EPS, LAM, NDEC, DS = 3.75, 3.0, int(os.environ.get('NDEC', 400000)), 0.02
 MODEL = os.environ.get('TRACK_MODEL', 'csda')          # 'csda' (straight lines) or 'joy' (single-scattering MC: elastic scattering +
 SRC = os.environ.get('PB_SOURCE', 'si')                # 'si' (exp(3 um) in Si) | 'coating' (uniform in a 0.9 um dead coating) | 'outer'
 T_DEAD = float(os.environ.get('T_DEAD_UM', 0.9)) if SRC != 'si' else 0.0
-SFX = ('' if MODEL == 'csda' else '_' + MODEL) + ('' if SRC == 'si' else '_' + SRC)            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
+PSET = os.environ.get('PROFILE_SET', 'std')            # 'std' (linear / physics / floors) | 'cce' (H0-H3 back-contact models, pcc_cce_models.py)
+SFX = ('' if MODEL == 'csda' else '_' + MODEL) + ('' if SRC == 'si' else '_' + SRC) + ('' if PSET == 'std' else '_' + PSET) + \
+      ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')      # 3.3 um = full backside stack (poly + SiO2 + Si3N4, SIMS)            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
 g = gumbel_profile(1.7, 3.1, 4.0)
 
 
@@ -37,6 +39,10 @@ def eta_gumbel(z, floor=0.0):
 
 PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_gumbel,
             'phys_floor0.01': lambda z: eta_gumbel(z, 0.01), 'phys_floor0.03': lambda z: eta_gumbel(z, 0.03)}
+if PSET in ('cce', 'ppc'):            # cce: our H0-H3 solver (pcc_cce_models.py); ppc: P. Perez Cobo's curves, digitized (cce_ppc.json)
+    _c = json.load(open(os.path.join(R, 'data', 'pcc', 'cce_models.json' if PSET == 'cce' else 'cce_ppc.json')))
+    _zc = np.array(_c['z_um'])
+    PROFILES = {m: (lambda zz, _p=np.array(_c['cce'][m]): np.interp(zz, _zc, _p, right=1.0)) for m in _c['cce']}
 
 
 def beta_sample(Q, n):
@@ -103,6 +109,8 @@ out = dict(n_decays=NDEC, rate_per_kg_year=PB, k=list(range(KMAX + 1)), tracks={
 # point model for the same profiles (as used so far), for comparison
 from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
 pt = {'linear3.1': lambda e: 3.1 * e, 'phys': g['z_of_eta']}
+if PSET in ('cce', 'ppc'):
+    pt = {m: (lambda e, _p=np.maximum.accumulate(np.array(_c['cce'][m])): np.interp(e, _p + 1e-12 * np.arange(len(_p)), _zc)) for m in _c['cce']}
 src = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=LAM, E_lo_eV=1000.0, E_hi_eV=60000.0)]
 out['points'] = {p: pcc_ne_spectrum_profile(src, f, kmax=KMAX, nE=60)['total'].tolist() for p, f in pt.items()}
 out['model'] = MODEL
