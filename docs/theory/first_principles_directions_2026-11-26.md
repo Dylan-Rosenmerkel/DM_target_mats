@@ -63,3 +63,20 @@ existing data can pass or fail.
 - (4) The Fe-55 back-window spectrum.
 - (5) Our Si energy-loss function (exists).
 - (6) The thicknesses of the stack layers (SIMS) and the interfacial oxide.
+
+## Result: sensitivity to the surface recombination velocity S (H4, calibrated to Fe-55)
+- The 10/50/90% collection depths (1.72/3.07/4.01 µm) do not change with S.
+- Only the onset changes, and with it the few-electron ²¹⁰Pb background:
+
+  | S (cm/s) | η at the surface | η at 0.25 µm | ²¹⁰Pb point deposits, 1–5 e⁻ (/kg·yr) |
+  |---|---|---|---|
+  | ≤ 10³ | 0.8% | 1.0% | 40 |
+  | 10⁴ | 0.7% | 1.0% | 45 |
+  | 10⁵ | 0.26% | 0.8% | 73 |
+  | 10⁶ | 0.04% | 0.7% | 130 |
+  | 10⁷ | 4×10⁻⁵ | 0.7% | 148 |
+
+- The physical ceiling on S is the hole thermal velocity divided by 4, a few ×10⁶ cm/s at 135 K. A polysilicon contact with an
+  interfacial oxide gives 10³–10⁵ in polysilicon-emitter theory.
+- So the background is bounded to 40–150 events/kg·yr, a ×3.7 band. That is smaller than the uncertainty from the doping profile.
+- Next: pin S from polysilicon-emitter theory (polysilicon thickness and grain size, interfacial oxide from SIMS/TEM) at 135 K.
