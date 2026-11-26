@@ -152,6 +152,14 @@ commit, as PRs #1-#10).**
     artefact. 210Pb PCC with measured acceptance: migration projection x3.2/x3.0 (lin), x3.8/x3.7 (phys).
   QUEUE 34 (run_queue34.sh -> src/analysis/si_followups.py -> data/benchmarks/si_followups.json): (A) Si reference band in migration
     mode (lewis2025, bulk cascade), (B) floors 0.3/0.5/2 % both modes, (C) DAMIC LEE 2023 in migration mode. ~36 scans, ~1 h.
+  QUEUE 34 DONE (2026-11-26 ~9:15 PM EST; data/benchmarks/si_followups.json):
+  - Si yield band in migration mode (limit / p100K): Lewis max x4.6-4.8 (projection), x7.9-14.8 (ne20); bulk cascade x1.8-3.0 / x7.9-10.6,
+    all at 1.26-1.58 MeV (kinematic onset); medians 0.93-1.35.
+  - Back-surface floor (migration, projection light/heavy): 0 % x3.2/3.1 (lin), 0.3 % x3.2/3.2, 0.5 % x2.8/2.8, 1 % x2.1/2.1, 2 % x1.35/1.36,
+    3 % x1.08/1.09. ne20 heavy is most sensitive (high n_e bins): 0.3 % x5.3, 2 % x2.9, 3 % x2.0.
+  - DAMIC LEE (2023) in migration mode: projection x19, ne20 x3.4 (light) / x22 (heavy): as with the sum rule.
+  - Figure latex/figures/si_default_vs_today{,_ratio}.png (src/analysis/fig_si_default_vs_today.py): today/default x2.0 (projection),
+    x1.45-2.75 (ne20); with 210Pb (no floor) x4.5-7.8 median.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
