@@ -18,8 +18,8 @@ from dmtargets.pcc_background import gumbel_profile, write_template   # noqa: E4
 rng = np.random.default_rng(210)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
 EPS, LAM, NDEC, Z_STOP = 3.75, 3.0, int(os.environ.get('NDEC', 100000)), 20.0
-SRC = os.environ.get('PB_SOURCE', 'si'); T_DEAD = 0.9 if SRC != 'si' else 0.0
-SFX = '' if SRC == 'si' else '_' + SRC
+SRC = os.environ.get('PB_SOURCE', 'si'); T_DEAD = float(os.environ.get('T_DEAD_UM', 0.9)) if SRC != 'si' else 0.0
+SFX = ('' if SRC == 'si' else '_' + SRC) + ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')
 g = gumbel_profile(1.7, 3.1, 4.0)
 eta_g = lambda z, fl=0.0: fl + (1 - fl) * (1 - np.exp(-np.exp((z - g['mu']) / g['beta'])))
 PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_g, 'phys_floor0.01': lambda z: eta_g(z, 0.01),

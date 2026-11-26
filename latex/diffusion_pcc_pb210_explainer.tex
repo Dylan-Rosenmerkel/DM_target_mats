@@ -134,8 +134,9 @@ pixel, for DM-like events (uniform in depth) with each diffusion, and for back-s
 %======================================================================
 \section{Partial charge collection at the back surface}\label{sec:pcc}
 \subsection{What happens physically}
-The back surface carries the electrical contact: a heavily phosphorus-doped polysilicon layer (in DAMIC CCDs $\sim$1~$\mu$m thick, also a
-gettering layer). Phosphorus diffuses from it into the silicon, creating a thin region where the field is weak and the doping high. Holes
+The back of the CCD is covered by a 3.3~$\mu$m stack of non-silicon layers, seen in SIMS: heavily phosphorus-doped polysilicon (the
+electrical contact and gettering layer), silicon dioxide and silicon nitride. Charge created in this stack is never collected: it is a dead
+layer. Below it begins the silicon. Phosphorus diffuses from the polysilicon into the silicon, creating a thin region where the field is weak and the doping high. Holes
 created there can recombine before the field pulls them away. A hole created at depth $z'$ is collected with probability $\eta(z')$, which
 rises from small values at the surface to 1 a few $\mu$m in.
 
@@ -182,6 +183,85 @@ The Beta distribution is sharply peaked at $\eta\approx(k+1)/n$. For $k$ to be a
 $\lesssim1\%$. So the few-electron background measures the collection probability at its very \emph{onset}, the first fraction of a micron,
 not the overall width $w$.
 \end{stepbox}
+
+\subsection{Competing physics models of the back contact: H0--H3}\label{sec:hmodels}
+The DAMIC-M PCC systematics study (P.~P\'erez Cobo, collaboration meeting, 23--27 Nov 2026) compares five descriptions of how holes move
+in the doped layer. All solve the same transport equation,
+\[\frac{\partial p}{\partial t}=\nabla\!\cdot\!\big[D(z)\nabla p\big]-\frac{\partial}{\partial z}\big[v(z)\,p\big]-\frac{p}{\tau(z)},\qquad
+v=\mu(z)E_p(z),\]
+and differ only in the effective field $E_p$ that a hole feels:
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{12.8cm}}\toprule
+DAMIC model (arXiv:2110.13133) & no built-in field; holes only diffuse and recombine.\\
+H0, diffusion only & the same physics with DAMIC-M inputs.\\
+H1, ideal built-in field & the doping gradient makes a field that pushes holes toward the bulk (complete ionization, no band-gap narrowing).\\
+H2, reference at 135~K & H1 plus incomplete ionization of the phosphorus at 135~K and Slotboom band-gap narrowing.\\
+H3, alternative at 135~K & as H2 with the del Alamo band-gap narrowing.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{stepbox}[title={Why the models differ: the field a hole feels}]
+In the doped silicon the electrons are in equilibrium, so a hole's drift is set by the equilibrium hole density $p_0=n_{ie}^2/n$. Here $n$ is
+the electron density and $n_{ie}$ the effective intrinsic density. The collection probability $\phi(z')$ then obeys the adjoint (Donolato)
+equation
+\[\frac{1}{p_0}\frac{d}{dz'}\Big[p_0D\frac{d\phi}{dz'}\Big]-\frac{\phi}{\tau}=0,\qquad D\phi'(0)=S\,\phi(0),\qquad\phi(\text{bulk})=1,\]
+with $S$ the recombination velocity at the silicon surface. The models are different choices of $p_0$:
+\begin{itemize}
+\item H0: $p_0$ constant (no field).
+\item H1: $p_0\propto1/N_D$. Holes slide down the doping gradient into the bulk, $kT$ of energy per e-fold of doping.
+\item H2/H3: $p_0\propto e^{\Delta E_g/kT}/N_D^+$. Band-gap narrowing $\Delta E_g$ grows with doping and pulls holes back \emph{toward} the
+heavily doped surface. At 135~K ($kT=11.6$~meV) it gives 18--19~meV per e-fold where the doping is high, more than the $kT$ of the gradient
+field, so the net field there points the wrong way. Incomplete ionization ($N_D^+<N_D$ at 135~K) weakens the gradient field further.
+\end{itemize}
+\end{stepbox}
+
+\begin{stepbox}[title={What we computed}]
+\begin{enumerate}
+\item \emph{Our own solver} (\path{src/dmtargets/cce_models.py}). Material inputs: Arora hole mobility, Auger and SRH lifetimes, the
+phosphorus ionization energy reduced at high doping. The doping profile has the SIMS shape (3$\times10^{20}$~cm$^{-3}$, then a 0.5~$\mu$m
+e-fold tail). It is calibrated once so that H2 reproduces your Fe-55 fit (10/50/90\% at 1.7/3.1/4.0~$\mu$m, reached to 0.07~$\mu$m).
+H0, H1 and H3 then use the same doping and surface: the only change is the physics.
+\item \emph{The study's own curves}, digitized from the slide and shifted by the 3.3~$\mu$m dead stack so that $z'=0$ is the silicon
+surface. The digitization cannot resolve collection below a few per cent, so for these curves the onset is a straight line from zero.
+\end{enumerate}
+\end{stepbox}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{explainer_cce_models.png}
+\caption{Back-contact collection models. Solid: our solver, with H2 calibrated to the Fe-55 fit. Dashed: the curves of the DAMIC-M study,
+digitized and measured from the silicon surface. Dotted: the Gumbel fit used in the rest of this note. Right: the first 2~$\mu$m on a log
+scale.}\label{fig:hmodels}
+\end{figure}
+
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+model & 10/50/90\% at ($\mu$m) & CCE at 0.5~$\mu$m & \Pb\ points, 1--5 e$^-$ /kg\,yr\\\midrule
+Gumbel fit (reports so far) & 1.7 / 3.1 / 4.0 & 2.1\% & 19\\\midrule
+H0, our solver & 1.23 / 2.20 / 3.59 & 0.30\% & 674\\
+H1, our solver & 0.80 / 1.40 / 2.19 & 2.0\% & 470\\
+H2, our solver (calibrated) & 1.75 / 3.00 / 4.05 & 0.39\% & 551\\
+H3, our solver & 1.64 / 2.58 / 3.36 & 0.45\% & 491\\\midrule
+DAMIC model, study & 0.99 / 3.14 / 5.52 & 3.6\% & 67\\
+H0, study & 2.30 / 4.33 / 5.80 & 1.4\% & 163\\
+H1, study & 0.50 / 1.02 / 1.91 & 10\% & 24\\
+H2, study & 1.38 / 2.29 / 3.16 & 1.4\% & 162\\
+H3, study & 0.84 / 1.95 / 3.70 & 3.6\% & 67\\\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{What the comparison shows.}
+\begin{itemize}
+\item \emph{The widths agree.} Measured from the silicon surface, the study's curves and ours cover the same 1--6~$\mu$m range, and in both the ideal
+field (H1) collects soonest. Band-gap narrowing (H2/H3) delays collection relative to H1 in both. The DAMIC model's 50\% point (3.14~$\mu$m) matches your Fe-55 fit (3.1~$\mu$m).
+\item \emph{The few-electron background is set by the onset, not the width.} The physically solved curves rise slowly from $\sim10^{-4}$ at
+the surface, through the 0.1--1\% range where (Sec.~\ref{sec:pcc}) a keV deposit yields a few electrons. This is where the \Pb\ sits. They
+give 470--674 events/kg\,yr even with point deposits, 25--35$\times$ the Gumbel fit, which starts at 1.1\% and skips that range. The
+spread between H0 and H3 is under 1.5$\times$. The study's curves give 24--163, but their onset is a straight line drawn through the
+digitization, so those numbers are only indicative.
+\item \emph{What would settle it:} the study's curves on a log scale over the first micron. And a measurement of collection right at the
+surface: soft X-rays on the back, or the low-energy end of the Fe-55 tail.
+\end{itemize}
+The \Pb\ track simulation and the Si limits for each model are running (queue 40); they will be added here.
 
 \subsection{Why the onset (and a surface floor) matters}\label{sec:onset}
 If the surface itself collects a fraction $\varepsilon_0$ (a ``floor''), then a deposit of $n$ pairs always yields at least $\varepsilon_0n$
@@ -303,8 +383,10 @@ few collected electrons.
 
 \textbf{What is still open.}
 \begin{itemize}
-\item \emph{Where the \Pb\ sits.} If it sits in the $\sim$0.9~$\mu$m non-silicon coating of the back surface, outward electrons never
-touch the silicon. This is being computed (queue 38), together with the daughter $^{210}$Bi as a second, independent source (queue 39).
+\item \emph{Where the \Pb\ sits.} If it sits in the 3.3~$\mu$m dead stack on the back, outward electrons never touch the silicon, and
+inward ones must cross up to 3.3~$\mu$m of dead material first (a 19~keV electron's full range). A first run with a 0.9~$\mu$m stack still
+gave 58--216 counts/kg\,yr in 1--5 electrons; the runs with the true 3.3~$\mu$m stack, and with the daughter $^{210}$Bi as a second
+source, are in progress (queues 39--40).
 \item \emph{$^{210}$Po does not matter.} If its $\alpha$ goes in, the event deposits MeV. If it goes out, it still deposits tens to
 hundreds of keV crossing the lossy layer, in the same event as its recoil nucleus. Either way far more than 20 electrons are collected.
 \item \emph{Not yet modelled:} X-rays and Auger electrons from the conversion process.

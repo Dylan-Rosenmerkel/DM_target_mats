@@ -13,7 +13,10 @@ SFX = ('' if os.environ.get('TRACK_MODEL', 'csda') == 'csda' else '_' + os.envir
       ('' if os.environ.get('PB_SOURCE', 'si') == 'si' else '_' + os.environ['PB_SOURCE'])
 PSET = os.environ.get('PROFILE_SET', 'std')
 SFX += '' if PSET == 'std' else '_' + PSET
-PROFS = ('linear3.1', 'phys', 'phys_floor0.03') if PSET == 'std' else ('H0', 'H1', 'H2', 'H3')
+_td = float(os.environ.get('T_DEAD_UM', 0.9))
+SFX += '' if os.environ.get('PB_SOURCE', 'si') == 'si' or _td == 0.9 else f'_dead{_td:g}'
+PROFS = (('linear3.1', 'phys', 'phys_floor0.03') if PSET == 'std' else
+         tuple(json.load(open(os.path.join(R, 'data', 'pcc', 'cce_models.json' if PSET == 'cce' else 'cce_ppc.json')))['cce']))
 PREFIX = os.environ.get('TPL_PREFIX', 'pb210')       # 'pbbi' = 210Pb + 210Bi (pcc_bi210_mc.py)
 if PREFIX != 'pb210':
     SFX = '_' + PREFIX + SFX

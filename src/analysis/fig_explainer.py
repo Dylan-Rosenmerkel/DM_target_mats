@@ -88,3 +88,35 @@ ax[0].set_ylabel(r'$\bar\sigma_e$ 90% CL, 1 kg yr (cm$^2$)')
 h, l = ax[0].get_legend_handles_labels(); fig.legend(h, l, loc='lower center', ncol=3, fontsize=7.5, bbox_to_anchor=(0.5, -0.02))
 fig.tight_layout(rect=(0, 0.13, 1, 1)); fig.savefig(os.path.join(FIG, 'explainer_limits.png'), dpi=200); plt.close(fig)
 print('figures written')
+
+# 5. back-contact CCE models H0-H3: our solver (pcc_cce_models.py) vs P. Perez Cobo's curves (digitized, shifted by the 3.3 um stack)
+from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
+cm = json.load(open(os.path.join(R, 'data', 'pcc', 'cce_models.json'))); cp = json.load(open(os.path.join(R, 'data', 'pcc', 'cce_ppc.json')))
+zc = np.array(cm['z_um']); zq = np.array(cp['z_um'])
+CC = {'H0': INK2, 'H1': BLUE, 'H2': ORANGE, 'H3': AQUA}
+g = gumbel_profile(1.7, 3.1, 4.0); eg = 1 - np.exp(-np.exp((zc - g['mu']) / g['beta']))
+fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.9))
+for a, lg in zip(ax, (False, True)):
+    a.plot(zc, eg, color='k', ls=':', lw=1.3, label='Gumbel fit used so far')
+    for m, c in CC.items():
+        a.plot(zc, cm['cce'][m], color=c, lw=1.8, label=f'{m} (our solver)')
+        a.plot(zq, cp['cce']['PPC_' + m], color=c, lw=1.4, ls='--', label=f'{m} (P. Pérez Cobo)')
+    a.plot(zq, cp['cce']['PPC_paper'], color=MAGENTA, lw=1.4, ls='--', label='DAMIC model (P. Pérez Cobo)')
+    a.set_xlabel(r"depth below the Si surface $z'$ ($\mu$m)"); a.grid(color=GRID, lw=0.5)
+    if lg:
+        a.set_yscale('log'); a.set_ylim(1e-4, 1.2); a.set_xlim(0, 2); a.set_title('onset (log scale)', fontsize=8, loc='left')
+    else:
+        a.set_xlim(0, 7)
+ax[0].set_ylabel('collection probability (CCE)')
+h, l = ax[0].get_legend_handles_labels(); fig.legend(h, l, loc='lower center', ncol=4, fontsize=6.6, bbox_to_anchor=(0.5, -0.01))
+fig.tight_layout(rect=(0, 0.17, 1, 1)); fig.savefig(os.path.join(FIG, 'explainer_cce_models.png'), dpi=200); plt.close(fig)
+PB_ = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
+srcp = [dict(kind='surface', rate_per_kg_year=PB_, lambda_um=3.0, E_lo_eV=1000.0, E_hi_eV=60000.0)]
+if 'points_feed' not in cp:
+    cp['points_feed'] = {}
+    for m, v in cp['cce'].items():
+        pm = np.maximum.accumulate(np.array(v)) + 1e-12 * np.arange(len(v))
+        cp['points_feed'][m] = np.asarray(pcc_ne_spectrum_profile(srcp, lambda e, _p=pm: np.interp(e, _p, zq), kmax=30, nE=60)['total']).tolist()
+    json.dump(cp, open(os.path.join(R, 'data', 'pcc', 'cce_ppc.json'), 'w'), indent=1)
+for m, f in cp['points_feed'].items():
+    print(m, 'points k 1-5', round(float(np.sum(f[1:6])), 1))

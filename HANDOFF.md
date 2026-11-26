@@ -1150,3 +1150,13 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   temperature, acceptance), the PCC model (Fe-55 tail, SIMS physics profile, Beta identity, onset/floor), 210Pb point vs tracks (TikZ
   schematic, CSDA and Joy MC, backscatter validation), and the effect on Si limits. Figures from `src/analysis/fig_explainer.py`.
 - TODO: add queue 38 (coating/outer 210Pb) and queue 39 (210Bi) results to this PDF and to si_detector_model_2026-11-26.tex.
+
+### 2026-11-26 — H0-H3 back-contact CCE models (DAMIC-M PCC systematics, P. Perez Cobo)
+- The backside dead stack is 3.3 um (poly + SiO2 + Si3N4, SIMS; user). Perez Cobo's CCE curves are vs depth from the backside, so
+  z' = depth - 3.3 um. The earlier coating runs used 0.9 um; queue 40 reruns coating/outer (210Pb and 210Bi) with T_DEAD_UM=3.3.
+- Our solver `src/dmtargets/cce_models.py` (Donolato adjoint eq., p0 = n_ie^2/n; H0 none, H1 1/N_D, H2/H3 BGN Slotboom/del Alamo +
+  incomplete ionization), calibrated by `src/analysis/pcc_cce_models.py` so H2 = 1.7/3.1/4.0 um -> data/pcc/cce_models.json.
+  Digitized study curves: data/pcc/cce_ppc.json. Figure: explainer_cce_models.png (fig_explainer.py section 5).
+- Result: physically solved onsets give 470-674 210Pb point events/kg-yr in 1-5 e- (Gumbel fit: 19), H0-H3 spread < 1.5x.
+  The study's curves give 24-163, but their onset is unresolved in the digitization.
+- Explainer Sec. 3.4 added. TODO: track feeds + limits from queue 40 (PROFILE_SET=cce|ppc) into the explainer.
