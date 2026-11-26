@@ -1,0 +1,42 @@
+{
+ "light_pattern_linear3.1_default": {
+  "median": 9.935972697466235,
+  "max": 10.684106047324095
+ },
+ "light_pattern_phys_default": {
+  "median": 17.015095280227413,
+  "max": 17.77643034923617
+ },
+ "light_pattern_phys_floor0.03_default": {
+  "median": 9.845897411297855,
+  "max": 10.558246282991597
+ },
+ "light_pattern_linear3.1_today": {
+  "median": 7.588380648740981,
+  "max": 11.481178082670276
+ },
+ "light_pattern_phys_today": {
+  "median": 13.577064156230868,
+  "max": 20.762576476294495
+ },
+ "light_pattern_phys_floor0.03_today": {
+  "median": 8.326248248109374,
+  "max": 11.699248531461397
+ },
+ "heavy_pattern_linear3.1_default": {
+  "median": 11.568470344798197,
+  "max": 13.519660662678417
+ },
+ "heavy_pattern_phys_default": {
+  "median": 20.0028566356612,
+  "max": 23.62486093314309
+ },
+ "heavy_pattern_phys_floor0.03_default": {
+  "median": 11.736485116884376,
+  "max": 13.95166587832444
+ },
+ "heavy_pattern_linear3.1_today": {
+  "median": 6.389179609862366,
+  "max": 11.31409478535926
+ }
+}
