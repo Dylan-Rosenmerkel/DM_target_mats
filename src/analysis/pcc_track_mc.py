@@ -39,7 +39,7 @@ def eta_gumbel(z, floor=0.0):
 
 PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_gumbel,
             'phys_floor0.01': lambda z: eta_gumbel(z, 0.01), 'phys_floor0.03': lambda z: eta_gumbel(z, 0.03)}
-PSET_FILE = {'cce': 'cce_models.json', 'ppc': 'cce_ppc.json', 'h4': 'cce_h4_manybody.json'}
+PSET_FILE = {'cce': 'cce_models.json', 'ppc': 'cce_ppc.json', 'h4': 'cce_h4_manybody.json', 'pdiff': 'cce_pdiff.json'}
 if PSET in PSET_FILE:                 # cce: our H0-H3 solver; ppc: P. Perez Cobo's curves (digitized); h4: FD + many-body BGN model
     _c = json.load(open(os.path.join(R, 'data', 'pcc', PSET_FILE[PSET])))
     _zc = np.array(_c['z_um'])

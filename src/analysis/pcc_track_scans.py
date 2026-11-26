@@ -15,7 +15,7 @@ PSET = os.environ.get('PROFILE_SET', 'std')
 SFX += '' if PSET == 'std' else '_' + PSET
 _td = float(os.environ.get('T_DEAD_UM', 0.9))
 SFX += '' if os.environ.get('PB_SOURCE', 'si') == 'si' or _td == 0.9 else f'_dead{_td:g}'
-_PF = {'cce': 'cce_models.json', 'ppc': 'cce_ppc.json', 'h4': 'cce_h4_manybody.json'}
+_PF = {'cce': 'cce_models.json', 'ppc': 'cce_ppc.json', 'h4': 'cce_h4_manybody.json', 'pdiff': 'cce_pdiff.json'}
 PROFS = (('linear3.1', 'phys', 'phys_floor0.03') if PSET == 'std' else
          tuple(json.load(open(os.path.join(R, 'data', 'pcc', _PF[PSET])))['cce']))
 PREFIX = os.environ.get('TPL_PREFIX', 'pb210')       # 'pbbi' = 210Pb + 210Bi (pcc_bi210_mc.py)
