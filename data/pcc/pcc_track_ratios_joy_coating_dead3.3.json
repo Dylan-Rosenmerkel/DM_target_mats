@@ -1,0 +1,94 @@
+{
+ "light_pattern_linear3.1_default": {
+  "median": 8.40531925331459,
+  "max": 9.064844912698577
+ },
+ "light_pattern_phys_default": {
+  "median": 9.895329794604134,
+  "max": 10.658862391381074
+ },
+ "light_pattern_phys_floor0.03_default": {
+  "median": 4.911023761026923,
+  "max": 5.231903098980034
+ },
+ "light_pattern_linear3.1_today": {
+  "median": 5.893733478392481,
+  "max": 8.282795006024521
+ },
+ "light_pattern_phys_today": {
+  "median": 8.072696975880506,
+  "max": 11.71883182347583
+ },
+ "light_pattern_phys_floor0.03_today": {
+  "median": 4.017101257048279,
+  "max": 5.5037146875616205
+ },
+ "heavy_pattern_linear3.1_default": {
+  "median": 9.96105936588522,
+  "max": 10.903678360135359
+ },
+ "heavy_pattern_phys_default": {
+  "median": 11.718101586793042,
+  "max": 13.89212388093706
+ },
+ "heavy_pattern_phys_floor0.03_default": {
+  "median": 5.829678187611417,
+  "max": 6.58106431374724
+ },
+ "heavy_pattern_linear3.1_today": {
+  "median": 5.146698702625348,
+  "max": 7.330135201986343
+ },
+ "heavy_pattern_phys_today": {
+  "median": 6.75609675525137,
+  "max": 12.093228442476898
+ },
+ "heavy_pattern_phys_floor0.03_today": {
+  "median": 3.7765964328847486,
+  "max": 5.558451749413956
+ },
+ "light_ne20_linear3.1_default": {
+  "median": 2.8991316915130354,
+  "max": 3.7729991156279534
+ },
+ "light_ne20_phys_default": {
+  "median": 3.1406022544806422,
+  "max": 4.231211240787891
+ },
+ "light_ne20_phys_floor0.03_default": {
+  "median": 2.4902293504016098,
+  "max": 3.183669211621343
+ },
+ "light_ne20_linear3.1_today": {
+  "median": 1.5973850145606916,
+  "max": 2.080438342944516
+ },
+ "light_ne20_phys_today": {
+  "median": 1.8485561918096631,
+  "max": 2.4922100123680346
+ },
+ "light_ne20_phys_floor0.03_today": {
+  "median": 1.4322674197907925,
+  "max": 1.8690330609315267
+ },
+ "heavy_ne20_linear3.1_default": {
+  "median": 9.024965022457025,
+  "max": 12.710390289213086
+ },
+ "heavy_ne20_phys_default": {
+  "median": 10.909685602912184,
+  "max": 17.367881297795563
+ },
+ "heavy_ne20_phys_floor0.03_default": {
+  "median": 6.695578317397302,
+  "max": 10.011514162945804
+ },
+ "heavy_ne20_linear3.1_today": {
+  "median": 4.932211285467293,
+  "max": 8.505034093763165
+ },
+ "heavy_ne20_phys_today": {
+  "median": 6.240003686503826,
+  "max": 11.594341862945749
+ }
+}
