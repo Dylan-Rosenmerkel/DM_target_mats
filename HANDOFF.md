@@ -170,6 +170,22 @@ commit, as PRs #1-#10).**
     holes 0.89 -> 0.88, eps 3.88 -> 4.01 eV, Fano 0.16, p2 rms 0.169: basis-converged to ~13 %, confirms the fitted D (x4 e / x0.9 h).
     (fp_all p2 rms 0.026 vs Lewis is an artefact: eps 4.8 eV.) Next if pursued: ASR-correct the acoustic coupling (e.g. subtract the
     q->0 acoustic matrix element / enforce sum over displacements = -grad V), then the zone-boundary (intervalley) acoustic modes.
+  ROUND 2026-11-26 ~9:30 AM EST (user: "why isn't anything running ... continue exploring and improving"):
+  - QUEUE 35 (run_queue35.sh -> src/analysis/targets_today_model.py): the 5 targets from their COMMITTED cards/packages/tables
+    (data/dmchain/<mat>/<tag>/, paths remapped into ~/work/targets/<mat>/card.json; no DFT rerun needed), default (validation vs committed
+    limits.json) vs migration + measured acceptance; Si lewis2025 in the same model; -> data/benchmarks/targets_today_model.json,
+    better_than_si_today.json.
+  - 210Pb TRACKS (src/analysis/pcc_track_mc.py; queue 36 = 4e5 decays + scans pcc_track_scans.py -> data/pcc/pcc_track_{mc,ratios}.json):
+    beta (Q 17 / 63.5 keV) + conversion electrons (30.2 / 42.5 keV), straight CSDA tracks (Kanaya-Okayama R = 0.0318 T^1.67 um), source
+    exp(3 um), tracks leaving the back are lost. 2e4-decay test: few-e feed (k 1-5, counts/kg-yr) tracks vs points: linear 119 vs 15,
+    physics 402 vs 19, +1 % floor 244 vs 3.7, +3 % floor 129 vs 0.09 -> OUTWARD-going electrons depositing a few hundred eV in the lossy
+    layer before escaping dominate; the surface floor protects much less than the point model said. Caveats: straight tracks; 210Pb
+    location (Si vs coating stack); X-rays/Auger/210Bi omitted.
+  - LEE as localized NR-like releases (src/analysis/lee_nr_interpretation.py -> data/benchmarks/lee_nr_interpretation.json): DAMIC 2023
+    needs ~10 /kg/day releases of 0.2-1.1 keV_nr (mean 0.56-0.63), 4-5 keV_nr/kg/day, exponential release scale 0.37-0.40 keV_nr
+    (2020: 1.7-2.0 keV/kg/day). Delocalized phonon bursts cannot ionize -> CCD and calorimeter LEEs likely differ; defect annealing would
+    need ~100 Frenkel pairs per event (cluster relaxation / micro-fracture).
+  - Keep-alive: tracked background waits on queue 35 (container is reclaimed when idle).
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

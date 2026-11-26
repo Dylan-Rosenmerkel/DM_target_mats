@@ -1,0 +1,46 @@
+{
+ "2023_lindhard": {
+  "r_per_kg_day": 10.0,
+  "eps_eVee": 89.0,
+  "mean_Enr_keV": 0.5610325259602785,
+  "Enr_10_90_keV": [
+   0.19364892449551552,
+   1.075585774311651
+  ],
+  "energy_release_keVnr_per_kg_day": 4.331947226532121,
+  "exponential_release_scale_keVnr": 0.3989158192997098
+ },
+ "2023_lindhard_adiabatic0.3keV": {
+  "r_per_kg_day": 10.0,
+  "eps_eVee": 89.0,
+  "mean_Enr_keV": 0.6318964883173284,
+  "Enr_10_90_keV": [
+   0.29331335557635757,
+   1.1001432000701776
+  ],
+  "energy_release_keVnr_per_kg_day": 4.878785270402081,
+  "exponential_release_scale_keVnr": 0.3682920672079764
+ },
+ "2020_lindhard": {
+  "r_per_kg_day": 5.1,
+  "eps_eVee": 67.0,
+  "mean_Enr_keV": 0.4647820669958481,
+  "Enr_10_90_keV": [
+   0.18138612504483365,
+   0.8631161863991805
+  ],
+  "energy_release_keVnr_per_kg_day": 1.681273343018999,
+  "exponential_release_scale_keVnr": 0.29763818400613723
+ },
+ "2020_lindhard_adiabatic0.3keV": {
+  "r_per_kg_day": 5.1,
+  "eps_eVee": 67.0,
+  "mean_Enr_keV": 0.5428634526744938,
+  "Enr_10_90_keV": [
+   0.2810089571024556,
+   0.9022051091764155
+  ],
+  "energy_release_keVnr_per_kg_day": 1.963543791417404,
+  "exponential_release_scale_keVnr": 0.2747892581950762
+ }
+}

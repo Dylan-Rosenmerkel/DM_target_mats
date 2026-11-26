@@ -1,0 +1,107 @@
+"""210Pb partial-charge-collection feed with electron TRACKS instead of point deposits (2026-11-26).
+
+The point model (dmtargets.pcc_background) put each decay's whole energy at one depth z' below the back surface. Real 210Pb decays emit
+electrons whose CSDA range in Si is comparable to the PCC layer, so a track samples many collection values eta(z') and electrons heading
+out of the back surface leave only part of their energy. Model (simple, documented):
+  decay scheme (NNDC/ENSDF, rounded): 84 % beta- to the 46.5 keV level of 210Bi (Q = 17.0 keV), which de-excites mostly by internal
+     conversion: conversion electron 30.2 keV (L, 58 %) or 42.5 keV (M+, 18 %), otherwise a 46.5 keV gamma / Bi L X-rays (escape or
+     deposit far away: ignored); 16 % beta- to the ground state (Q = 63.5 keV). 210Bi (Q = 1.16 MeV, through-going) is not included.
+  beta spectrum: allowed shape N(T) ~ p E (Q - T)^2 F(Z,T) with a nonrelativistic Fermi factor.
+  source depth: z0 ~ exponential with lambda = 3 um below the back surface (DAMIC at SNOLAB fit, as in the point model).
+  transport: CSDA straight line, isotropic direction, Kanaya-Okayama range R(T) = 0.0318 T^1.67 um (T in keV, Si), residual energy
+     T(s) = T0 (1 - s/R)^(1/1.67); energy deposited in 0.02 um steps; electrons crossing z' < 0 leave the CCD (energy lost).
+     Straight lines overstate penetration (real tracks are diffusive): an upper bound on how much tracks smear the collection.
+  collection: each step's pairs n_i = dE_i / 3.75 eV collected with probability eta(z'_i) (binomial); k = sum.
+Profiles: linear w = 3.1 um; the user's physics profile (Gumbel, eta(0) = 1.1 %); physics profile + 1 % / 3 % surface floor.
+Output: data/pcc/pcc_track_mc.json (feed per bin, counts/kg-yr, k = 0..30, tracks vs points) and track templates
+data/pcc/pcc_template_pb210_track_<profile>.csv (bulk radiogenic term added as in the point templates).
+"""
+import json, os, sys
+import numpy as np
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
+from dmtargets.pcc_background import gumbel_profile, pcc_ne_spectrum, write_template   # noqa: E402
+rng = np.random.default_rng(20261126)
+PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25      # decays / kg / yr
+EPS, LAM, NDEC, DS = 3.75, 3.0, int(os.environ.get('NDEC', 400000)), 0.02
+g = gumbel_profile(1.7, 3.1, 4.0)
+
+
+def eta_gumbel(z, floor=0.0):
+    e = 1 - np.exp(-np.exp((z - g['mu']) / g['beta']))
+    return floor + (1 - floor) * e
+
+
+PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_gumbel,
+            'phys_floor0.01': lambda z: eta_gumbel(z, 0.01), 'phys_floor0.03': lambda z: eta_gumbel(z, 0.03)}
+
+
+def beta_sample(Q, n):
+    T = np.linspace(0.05, Q - 0.05, 2000); me = 511.0
+    E = T + me; p = np.sqrt(E ** 2 - me ** 2)
+    eta_s = 83 * 0.0072973525693 * E / p                       # Z(210Bi) = 83, nonrelativistic Fermi function 2 pi eta / (1 - e^-2 pi eta)
+    F = 2 * np.pi * eta_s / (1 - np.exp(-2 * np.pi * eta_s))
+    w = p * E * (Q - T) ** 2 * F; c = np.cumsum(w); c /= c[-1]
+    return np.interp(rng.random(n), c, T)
+
+
+def electrons(n):
+    """List of (T0 keV) arrays per decay: one or two electrons."""
+    br = rng.random(n)
+    to_exc = br < 0.84
+    t_beta = np.where(to_exc, beta_sample(17.0, n), beta_sample(63.5, n))
+    u = rng.random(n)
+    ce = np.where(to_exc & (u < 0.58), 30.2, np.where(to_exc & (u < 0.76), 42.5, 0.0))
+    return t_beta, ce
+
+
+def track_deposits(T0, z0):
+    """Depth (below back surface) and energy of each step of a straight CSDA track starting at depth z0 with kinetic energy T0."""
+    Rr = 0.0318 * T0 ** 1.67
+    mu = rng.uniform(-1, 1)                                      # cos(angle) w.r.t. the inward normal (+: into the CCD)
+    s = np.arange(0.0, Rr + DS, DS); s = s[s <= Rr]
+    if len(s) < 2:
+        return np.array([z0]), np.array([T0 * 1000.0])
+    T = T0 * np.clip(1 - s / Rr, 0, 1) ** (1 / 1.67)
+    dE = -np.diff(T) * 1000.0                                    # eV per step
+    z = z0 + mu * 0.5 * (s[1:] + s[:-1])
+    keep = np.cumprod(z >= 0).astype(bool)                       # once the track leaves through the back surface it is gone
+    return z[keep], dE[keep]
+
+
+KMAX = 30
+hist = {p: np.zeros(KMAX + 1) for p in PROFILES}
+tb, ce = electrons(NDEC)
+z0s = rng.exponential(LAM, NDEC)
+for i in range(NDEC):
+    zs, es = [], []
+    for T0 in (tb[i], ce[i]):
+        if T0 > 0.05:
+            z, e = track_deposits(T0, z0s[i]); zs.append(z); es.append(e)
+    if not zs:
+        continue
+    z = np.concatenate(zs); e = np.concatenate(es)
+    n_i = rng.poisson(e / EPS)                                    # pairs per step (Fano ~0.12 neglected per step: conservative spread)
+    for p, f in PROFILES.items():
+        k = int(rng.binomial(n_i, np.clip(f(z), 0, 1)).sum())
+        if k <= KMAX:
+            hist[p][k] += 1
+    if (i + 1) % 100000 == 0:
+        print(f'{i+1} decays', flush=True)
+scale = PB / NDEC
+out = dict(n_decays=NDEC, rate_per_kg_year=PB, k=list(range(KMAX + 1)), tracks={p: (h * scale).tolist() for p, h in hist.items()},
+           tracks_stat_err={p: (np.sqrt(h) * scale).tolist() for p, h in hist.items()})
+# point model for the same profiles (as used so far), for comparison
+from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
+pt = {'linear3.1': lambda e: 3.1 * e, 'phys': g['z_of_eta']}
+src = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=LAM, E_lo_eV=1000.0, E_hi_eV=60000.0)]
+out['points'] = {p: pcc_ne_spectrum_profile(src, f, kmax=KMAX, nE=60)['total'].tolist() for p, f in pt.items()}
+json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_track_mc.json'), 'w'), indent=1)
+bulk = pcc_ne_spectrum([dict(kind='bulk', rate_per_kg_year_keV=1.0, E_lo_eV=50.0, E_hi_eV=20000.0)], w_um=3.1, kmax=KMAX)['total']
+for p, h in hist.items():
+    write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track_{p}.csv'), dict(k=np.arange(KMAX + 1), total=h * scale + bulk))
+for p in PROFILES:
+    t = np.array(out['tracks'][p]); er = np.array(out['tracks_stat_err'][p])
+    line = f'{p:16s} tracks k=1..5 sum {t[1:6].sum():.3g} +- {np.sqrt((er[1:6]**2).sum()):.2g};  k=1,2,5,10,20: ' + ', '.join(f'{t[k]:.3g}' for k in (1, 2, 5, 10, 20))
+    if p in out['points']:
+        q = np.array(out['points'][p]); line += f'  | points 1..5 sum {q[1:6].sum():.3g}'
+    print(line, flush=True)
