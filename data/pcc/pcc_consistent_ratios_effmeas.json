@@ -1,0 +1,46 @@
+{
+ "light_pattern": {
+  "migration_over_default_baseline": 2.02327970905546,
+  "lin_default_rule": 4.2787692722522985,
+  "lin_default_rule_max": 4.680485049302795,
+  "lin_migration": 3.2283043037560275,
+  "lin_migration_max": 4.05451108276994,
+  "phys_default_rule": 3.7876059874211525,
+  "phys_default_rule_max": 4.213176579977747,
+  "phys_migration": 3.8068102122562593,
+  "phys_migration_max": 4.8092908093859625
+ },
+ "heavy_pattern": {
+  "migration_over_default_baseline": 1.9937858511664739,
+  "lin_default_rule": 5.337363958132541,
+  "lin_default_rule_max": 5.692690042987124,
+  "lin_migration": 3.037077128602754,
+  "lin_migration_max": 3.7751024302679737,
+  "phys_default_rule": 4.913452443979334,
+  "phys_default_rule_max": 5.530459967514986,
+  "phys_migration": 3.677457424229492,
+  "phys_migration_max": 5.046809016271365
+ },
+ "light_ne20": {
+  "migration_over_default_baseline": 2.7524402079899843,
+  "lin_default_rule": 2.5444545897166937,
+  "lin_default_rule_max": 3.1826001608888617,
+  "lin_migration": 1.3269037020091785,
+  "lin_migration_max": 1.7219325469422389,
+  "phys_default_rule": 2.865229111132544,
+  "phys_default_rule_max": 3.660560113103285,
+  "phys_migration": 1.4624745454700814,
+  "phys_migration_max": 1.9230944193140633
+ },
+ "heavy_ne20": {
+  "migration_over_default_baseline": 1.4526526599639675,
+  "lin_default_rule": 5.871621309919261,
+  "lin_default_rule_max": 8.128072083351888,
+  "lin_migration": 3.6142785526846697,
+  "lin_migration_max": 5.6444112697507265,
+  "phys_default_rule": 8.000305762054197,
+  "phys_default_rule_max": 11.826770320401149,
+  "phys_migration": 4.498978865018353,
+  "phys_migration_max": 8.258465466963456
+ }
+}

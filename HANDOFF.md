@@ -137,6 +137,21 @@ commit, as PRs #1-#10).**
     acceptance, both modes) -> data/pcc/pcc_consistent_ratios{,_floors,_effmeas}.json. WHEN DONE: rewrite latex/pcc_results_table.tex (drop
     the correction note; table: sum rule vs migration, linear vs physics profile vs floors) and the PCC report's back-side section and
     abstract; decide whether migration should become the default for all projections (it changes every Si/target projection by x2-ish).
+  RESULTS 2026-11-26 ~9 PM EST (data/pcc/pcc_consistent_ratios{,_floors}.json, si_reference_band.json):
+  - Migration fold (collision fixed): baseline vs CCDarkSens default rule: projection x2.4 (light) / x2.3 (heavy) weaker; ne20 x3.6 / x1.6.
+    210Pb PCC (no floor) in migration mode: projection x3.2/x3.1 (linear), x3.8/x3.8 (physics profile); ne20 x1.5/x4.2 (lin), x1.6/x5.7 (phys).
+  - Surface floor (sum rule / migration): 1 %: projection x1.7-2.1, ne20 x1.5-4.1; 3 %: projection x1.04-1.09, ne20 x1.1-2.0.
+  - Bulk-cascade Si reference (q31): median limit vs p100K 0.92-1.28, BUT near the kinematic onset (1.0-1.6 MeV) bulk/p100K up to x5
+    (pattern heavy) / x26 (ne20 heavy, 1.26 MeV; Lewis there x7): the bulk cascade itself has p2 ~ 0 at 3-5 eV, so the 'Lewis is the
+    pessimistic end' hypothesis does NOT hold near threshold. Si reference band near threshold = [p100K, worst of (lewis2025, bulk)].
+  - q33 EFFMEAS stage failed on its own validation (expected difference); fixed (validation skipped with EFFMEAS), relaunched.
+  - q29 tzp e-ph: containers now restart every ~10-25 min; each displacement ~15-20 min: 2/6 done (resumable), slow.
+  MEASURED DIFFUSION IN MIGRATION MODE (q33 EFFMEAS, data/pcc/pcc_consistent_ratios_effmeas.json): migration baseline / default-rule
+    shipped-table baseline: projection 2.02/1.99 (light/heavy) vs 2.38/2.26 with the shipped acceptance -> the user's measured diffusion
+    STRENGTHENS the physical (migration) limits by 18 %/14 %; ne20 2.75/1.45 vs 3.62/1.58 -> 32 %/9 %. The sum-rule 'weakening' was an
+    artefact. 210Pb PCC with measured acceptance: migration projection x3.2/x3.0 (lin), x3.8/x3.7 (phys).
+  QUEUE 34 (run_queue34.sh -> src/analysis/si_followups.py -> data/benchmarks/si_followups.json): (A) Si reference band in migration
+    mode (lewis2025, bulk cascade), (B) floors 0.3/0.5/2 % both modes, (C) DAMIC LEE 2023 in migration mode. ~36 scans, ~1 h.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

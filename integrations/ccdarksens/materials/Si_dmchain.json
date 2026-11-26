@@ -33,6 +33,16 @@
     "table_csv": "../../../data/si_ionization/p100K_lewis2025.csv",
     "pair_energy_eV": 3.8,
     "source": "p100K with 3.3-10 eV replaced by the measured p1/p2 of Lewis et al. 2025 (163 K, arXiv:2410.13033); src/analysis/si_table_lewis.py"
+   },
+   "bulk_cascade_light": {
+    "table_csv": "../../../data/si_ionization/si_bulk_cascade_light.csv",
+    "pair_energy_eV": 3.8,
+    "source": "bulk cascade (CascadeELF kcC_dm_light: q-resolved first pair, no surface loss) 1.2-10 eV, blend to p100K by 15 eV; src/analysis/si_dm_bulk_table.py"
+   },
+   "bulk_cascade_heavy": {
+    "table_csv": "../../../data/si_ionization/si_bulk_cascade_heavy.csv",
+    "pair_energy_eV": 3.8,
+    "source": "bulk cascade (CascadeELF kcC_dm_heavy: q-resolved first pair, no surface loss) 1.2-10 eV, blend to p100K by 15 eV; src/analysis/si_dm_bulk_table.py"
    }
   }
  },

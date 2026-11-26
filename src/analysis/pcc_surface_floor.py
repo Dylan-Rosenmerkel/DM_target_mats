@@ -30,12 +30,13 @@ def rodrigues_inv(eps0, tau):
     return lambda e: 0.0 if e <= eps0 else -tau * np.log(max((1 - e) / (1 - eps0), 1e-300))
 
 
-out = dict(source='210Pb 56 nBq/cm2, lambda 3 um, 1-60 keV flat', k=[1, 2, 3, 5, 10, 20], feeds={})
-cases = [(f'gumbel_floor{e0:g}', floor_inv(e0)) for e0 in (0.0, 0.003, 0.01, 0.03, 0.1, 0.42)] + [('rodrigues_0.42_0.45um', rodrigues_inv(0.42, 0.45))]
-for lab, inv in cases:
-    sp = pcc_ne_spectrum_profile(SRC, inv, kmax=30, nE=80)
-    out['feeds'][lab] = dict(per_k=[float(sp['total'][k]) for k in out['k']], sum_1_5=float(sp['total'][1:6].sum()), sum_1_20=float(sp['total'][1:21].sum()))
-    if lab.startswith('gumbel_floor') and lab != 'gumbel_floor0':
-        write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_{lab.replace("gumbel_", "")}.csv'), sp)
-    print(f'{lab:24s} feed k=1,2,3,5,10,20: {[float("%.3g" % sp["total"][k]) for k in out["k"]]}  sum 1-5 {sp["total"][1:6].sum():.3g}  1-20 {sp["total"][1:21].sum():.3g}', flush=True)
-json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_surface_floor.json'), 'w'), indent=1)
+if __name__ == '__main__':
+    out = dict(source='210Pb 56 nBq/cm2, lambda 3 um, 1-60 keV flat', k=[1, 2, 3, 5, 10, 20], feeds={})
+    cases = [(f'gumbel_floor{e0:g}', floor_inv(e0)) for e0 in (0.0, 0.003, 0.01, 0.03, 0.1, 0.42)] + [('rodrigues_0.42_0.45um', rodrigues_inv(0.42, 0.45))]
+    for lab, inv in cases:
+        sp = pcc_ne_spectrum_profile(SRC, inv, kmax=30, nE=80)
+        out['feeds'][lab] = dict(per_k=[float(sp['total'][k]) for k in out['k']], sum_1_5=float(sp['total'][1:6].sum()), sum_1_20=float(sp['total'][1:21].sum()))
+        if lab.startswith('gumbel_floor') and lab != 'gumbel_floor0':
+            write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_{lab.replace("gumbel_", "")}.csv'), sp)
+        print(f'{lab:24s} feed k=1,2,3,5,10,20: {[float("%.3g" % sp["total"][k]) for k in out["k"]]}  sum 1-5 {sp["total"][1:6].sum():.3g}  1-20 {sp["total"][1:21].sum():.3g}', flush=True)
+    json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_surface_floor.json'), 'w'), indent=1)
