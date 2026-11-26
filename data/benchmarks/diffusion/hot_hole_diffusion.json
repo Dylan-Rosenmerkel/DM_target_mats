@@ -1,0 +1,80 @@
+{
+ "doc": "Warm-hole transverse diffusion in the CCD drift field at 135 K: can carrier heating explain kappa = 1.41? 2026-11-26.\n\nIn a field E the holes heat up (carrier temperature T_e > T). The lateral spread of a cloud drifting over dz is\nd(sigma^2) = 2 D_T dz / v_d, with the generalized Einstein relation D_T = mu(E) k T_e / e and v_d = mu(E) E:\n    d(sigma^2) = 2 (k T_e / e) dz / E,\nso the excess over the thermal (lattice-temperature) width is the drift-time-weighted mean of T_e/T:\n    kappa(z0)^2 = int_0^z0 (T_e/T) dz/E / int_0^z0 dz/E          (z0: depth of the deposit below the pixels).\nT_e(E) two ways:\n  (a) MEASURED drift velocities (Canali et al. 1975 hole parametrization, valid 6-430 K):\n      mu = mu0 / [1 + (mu0 E / v_s)^beta]^(1/beta), v_s = 1.62e8 T^-0.52 cm/s, beta = 0.46 T^0.17; with acoustic scattering\n      mu ~ T_e^(-1/2), so T_e/T = (mu0/mu)^2;\n  (b) upper bound, Shockley's acoustic-only warm-carrier result T_e/T = [1 + sqrt(1 + (3 pi/8)(mu0 E/u)^2)] / 2 (u = 9e5 cm/s; no\n      optical-phonon or band-warping relaxation).\nField: uniform space charge, N = 1.15e11 /cm3, V_b = 45.1 V, d = 669 um (the adopted operating point): E from 1268 V/cm at the\npixels to 80 V/cm at the back. mu0 at 135 K = 2700 cm2/Vs (range 2000-3500).\n(A direct Monte Carlo with inelastic acoustic scattering was tried first; its low-field limit violated the Einstein relation,\nso the analytic route with measured velocities is used.)",
+ "T_K": 135.0,
+ "v_s_cm_s": 12639836.46127067,
+ "beta": 1.05904538570555,
+ "cases": {
+  "canali_mu0_2000": {
+   "Te_over_T_at": {
+    "80": 1.0185494167056028,
+    "300": 1.0761984003215261,
+    "700": 1.1915957670787216,
+    "1268": 1.3723707542734525
+   },
+   "kappa_back_665um": 1.057929782010018,
+   "kappa_100um": 1.1585687066625832,
+   "kappa_300um": 1.1306229336413942,
+   "kappa_depth_averaged": 1.0975056762297963
+  },
+  "canali_mu0_2700": {
+   "Te_over_T_at": {
+    "80": 1.0255306194798421,
+    "300": 1.1053826856452427,
+    "700": 1.2673255783008361,
+    "1268": 1.5258377621164827
+   },
+   "kappa_back_665um": 1.0799604816329824,
+   "kappa_100um": 1.2175657060331588,
+   "kappa_300um": 1.1793430499007076,
+   "kappa_depth_averaged": 1.1342294637912647
+  },
+  "canali_mu0_3500": {
+   "Te_over_T_at": {
+    "80": 1.033669283424059,
+    "300": 1.139748812449639,
+    "700": 1.3580566189057635,
+    "1268": 1.7137061825754554
+   },
+   "kappa_back_665um": 1.1057701548278032,
+   "kappa_100um": 1.2859000180589193,
+   "kappa_300um": 1.2358412101065848,
+   "kappa_depth_averaged": 1.177022532464368
+  },
+  "shockley_bound_mu0_2000": {
+   "Te_over_T_at": {
+    "80": 1.0092233524469427,
+    "300": 1.1171707169815939,
+    "700": 1.4811605940064134,
+    "1268": 2.108877004636705
+   },
+   "kappa_back_665um": 1.1280806461648345,
+   "kappa_100um": 1.4160293282353589,
+   "kappa_300um": 1.335142519188655,
+   "kappa_depth_averaged": 1.2399174257871786
+  },
+  "shockley_bound_mu0_2700": {
+   "Te_over_T_at": {
+    "80": 1.0166861719935854,
+    "300": 1.1989740282242072,
+    "700": 1.7445289119657004,
+    "1268": 2.62412083136739
+   },
+   "kappa_back_665um": 1.1926469765605257,
+   "kappa_100um": 1.5749956821871862,
+   "kappa_300um": 1.4730630891709318,
+   "kappa_depth_averaged": 1.3470744128491294
+  },
+  "shockley_bound_mu0_3500": {
+   "Te_over_T_at": {
+    "80": 1.0277376663165523,
+    "300": 1.3067715367856303,
+    "700": 2.059670026205861,
+    "1268": 3.2224274047528567
+   },
+   "kappa_back_665um": 1.2668437852938499,
+   "kappa_100um": 1.7418553748036951,
+   "kappa_300um": 1.6199382538146552,
+   "kappa_depth_averaged": 1.4642949606397748
+  }
+ }
+}
