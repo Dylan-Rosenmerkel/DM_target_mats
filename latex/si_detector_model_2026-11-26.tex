@@ -603,7 +603,7 @@ counted with the same rule as the signal.
 \end{enumerate}
 \emph{Not yet included:}
 \begin{itemize}
-\item the $^{210}$Bi electrons and the $^{210}$Po recoil nuclei (next);
+\item the $^{210}$Po recoil nuclei (argued negligible: with either $\alpha$ direction the event collects $\gg20$ electrons);
 \item X-rays and Auger electrons;
 \item the actual \Pb\ activity and location on DAMIC-M CCDs, taken here from DAMIC at SNOLAB;
 \item a joint fit of the PCC normalisation with the signal;
@@ -749,8 +749,8 @@ pairs, before escaping. Even a few-\% floor leaves several electrons.
 \emph{Caveats:}
 \begin{itemize}
 \item straight tracks (no multiple scattering or backscatter);
-\item the \Pb\ location relative to the non-silicon coating layers is unknown;
-\item X-rays, Auger electrons and $^{210}$Bi are omitted.
+\item the \Pb\ location: Si, dead stack and outer surface are all computed below;
+\item X-rays and Auger electrons are omitted.
 \end{itemize}
 \textbf{Check with realistic transport.} We re-ran the tracks with Joy's single-scattering Monte Carlo from electron microscopy
 (screened-Rutherford elastic scattering and the Joy--Luo stopping power; \path{src/dmtargets/electron_mc.py}). It reproduces silicon's
@@ -764,7 +764,30 @@ the 1--5\,e$^-$ analysis.
 less than 1~keV in total. 91\% of the decay energy is carried by electrons with ranges above 1~$\mu$m, so point deposits are not a good
 description.
 \end{itemize}
-The remaining uncertainties are the \Pb\ activity of DAMIC-M backsides and its location relative to the $\sim$0.9~$\mu$m coating stack.
+\textbf{Source location and $^{210}$Bi.} SIMS shows a 3.3~$\mu$m dead backside stack (polysilicon, SiO$_2$, Si$_3$N$_4$).
+\begin{itemize}
+\item \emph{Where radon puts the \Pb.} Recoil implantation from radon daughters, from stopping theory with a correction fitted to
+tabulated ranges, puts plated-out \Pb\ 25--35~nm (median) below the \emph{outer} surface of that stack, with 99\% within 0.1~$\mu$m
+(\path{src/analysis/pb210_recoil_implant.py}).
+\item \emph{$^{210}$Bi} (same activity, $\beta$ up to 1.16~MeV) adds its outward-escaping electrons.
+\end{itemize}
+Scattering-transport results, 1--5\,e$^-$ analysis. Entries: linear / physics / physics + 3\% floor.
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+source & \Pb, 1--5\,e$^-$ (/kg\,yr) & $^{210}$Bi, 1--5\,e$^-$ (/kg\,yr) & limit, \Pb+Bi, light / heavy (physics)\\\midrule
+in Si ($\lambda=3~\mu$m) & 110 / 315 / 122 & 547 / 1200 / 1070 & $\times32.7$ / $\times18.8$\\
+in the 3.3~$\mu$m stack & 70 / 113 / 26 & 17 / 37 / 12 & $\times9.1$ / $\times7.6$\\
+outer surface of the stack & 23 / 41 / 9 & 8 / 18 / 5 & $\times5.8$ / $\times5.1$\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \emph{In the silicon,} $^{210}$Bi dominates, and a surface floor does not suppress it.
+\item \emph{On the outer surface,} the location expected from radon, \Pb+$^{210}$Bi weaken the limits $\times3$--6. The ranges cover the
+collection profiles.
+\item \emph{Collection model.} With the back-contact models of the DAMIC-M PCC study (H0--H3; our solver, or the study's own curves), the
+\Pb-in-Si limits move by about a factor of two: $\times7$--22. See the explainer (\path{latex/diffusion_pcc_pb210_explainer.pdf}).
+\end{itemize}
+The remaining uncertainties are the \Pb\ activity of DAMIC-M backsides and where in the stack it sits.
 
 
 \section{The low-energy excess}\label{sec:lee}

@@ -1160,3 +1160,21 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
 - Result: physically solved onsets give 470-674 210Pb point events/kg-yr in 1-5 e- (Gumbel fit: 19), H0-H3 spread < 1.5x.
   The study's curves give 24-163, but their onset is unresolved in the digitization.
 - Explainer Sec. 3.4 added. TODO: track feeds + limits from queue 40 (PROFILE_SET=cce|ppc) into the explainer.
+
+### 2026-11-26 — first-principles items (docs/theory/first_principles_directions_2026-11-26.md)
+- Recoil implantation (`pb210_recoil_implant.py`): plated-out 210Pb sits 25-70 nm under the OUTER surface, 35 % retained.
+- Fe-55 smearing (`fe55_deposit_smearing.py`): negligible beyond 0.2 um; the first 0.15 um is distorted/unconstrained.
+- N-body repulsion (`cloud_repulsion_nbody.py`): Fe-55 kappa 1.06 at the back (measured 1.41) -> repulsion is not the explanation.
+- DFT-ELF electron transport step 1 (`elf_electron_transport.py`): IMFP within 10 % of TPP-2M at 50-300 eV; S within 5 % of Joy-Luo
+  at 0.2-2 keV (with a Bethe L-shell term). Next: discrete-loss MC + secondaries; L-shell from semicore.py.
+- Many-body BGN (`cce_models.bgn_manybody`, model H4 = Fermi-Dirac + Altermatt ionization + many-body BGN): 69-81 / 127-132 /
+  178 meV at 1e19/1e20/3e20, nearly T-independent. H4 calibrated to Fe-55 (data/pcc/cce_h4_manybody.json): 135->185 K changes the
+  PCC by only ~6 % (H2: 20 %), surface CCE 0.26 %, 210Pb point feed 73/kg-yr. BUT the calibrated doping needs a ~1.4 um first
+  e-fold (SIMS: 0.43-0.52) -> the real SIMS profile is the key missing input.
+
+### 2026-11-26 — queues 39/40 finished, written up
+- 210Bi (queue 39, 0.9 um coating) and the 3.3 um dead stack (queue 40, 210Pb + 210Bi) are in the explainer (Sec. 4.5 "Where the
+  210Pb sits") and in si_detector_model_2026-11-26.tex. Pb+Bi limits (1-5 e-, physics profile, light/heavy): Si x33/x19; in the stack
+  x9.1/x7.6; outer surface (expected from radon recoil implantation) x5.8/x5.1.
+- H0-H3 track results (queue 40 A/B) are in explainer Sec. 3.4: limits x7-22 with Pb in Si.
+- Queue 41 running: H4 tracks (Joy) and DFT-ELF discrete-loss tracks (Si and outer surface of the 3.3 um stack).

@@ -261,7 +261,18 @@ digitization, so those numbers are only indicative.
 \item \emph{What would settle it:} the study's curves on a log scale over the first micron. And a measurement of collection right at the
 surface: soft X-rays on the back, or the low-energy end of the Fe-55 tail.
 \end{itemize}
-The \Pb\ track simulation and the Si limits for each model are running (queue 40); they will be added here.
+\textbf{With real \Pb\ electron tracks} (Sec.~\ref{sec:pb}; \Pb\ in the silicon, scattering transport), every model gives a large
+few-electron background. The choice of model moves the limits by about a factor of two, no more:
+\begin{center}\small
+\begin{tabular}{lccc}\toprule
+collection model & \Pb\ tracks, 1--5 e$^-$ (/kg\,yr) & limit weakened, light & limit weakened, heavy\\\midrule
+Gumbel fit (reports) & 315 & $\times13.6$ & $\times10.3$\\
+H0 / H1 / H2 / H3, our solver & 544 / 418 / 874 / 819 & $\times$15.5 / 13.8 / 22.1 / 21.1 & $\times$11.1 / 10.0 / 14.6 / 14.3\\
+DAMIC model, study & 288 & $\times12.1$ & $\times9.4$\\
+H0 / H1 / H2 / H3, study & 515 / 145 / 486 / 277 & $\times$17.1 / 8.6 / 16.4 / 11.9 & $\times$12.2 / 7.1 / 11.8 / 9.3\\\bottomrule
+\end{tabular}
+\end{center}
+Limits: 1--5 electron projection, our counting model, ratio to no \Pb\ (median over mass).
 
 \subsection{Why the onset (and a surface floor) matters}\label{sec:onset}
 If the surface itself collects a fraction $\varepsilon_0$ (a ``floor''), then a deposit of $n$ pairs always yields at least $\varepsilon_0n$
@@ -381,12 +392,43 @@ physics profile + 3\% surface floor & 0.09 & 135 & 122\\\bottomrule
 reason is the escaping electrons. They deposit only a few hundred eV in the lossy layer, a hundred-odd pairs, so even a 3\% floor leaves a
 few collected electrons.
 
-\textbf{What is still open.}
+\subsection{Where the \Pb\ sits, and its daughter $^{210}$Bi}\label{sec:where}
+\begin{stepbox}[title={Where radon puts the \Pb: recoil implantation}]
+Radon in air decays, and its charged daughter $^{218}$Po sticks to the outermost surface. Two $\alpha$ decays later the lead is driven in
+by recoil: $^{218}$Po$\to^{214}$Pb gives 112~keV, then $^{214}$Po$\to$\Pb\ gives 146~keV. Heavy ions of this energy stop within tens of
+nanometres. Using standard stopping theory, corrected by one factor fitted to tabulated As and Sb ranges in Si
+(\path{src/analysis/pb210_recoil_implant.py}):
 \begin{itemize}
-\item \emph{Where the \Pb\ sits.} If it sits in the 3.3~$\mu$m dead stack on the back, outward electrons never touch the silicon, and
-inward ones must cross up to 3.3~$\mu$m of dead material first (a 19~keV electron's full range). A first run with a 0.9~$\mu$m stack still
-gave 58--216 counts/kg\,yr in 1--5 electrons; the runs with the true 3.3~$\mu$m stack, and with the daughter $^{210}$Bi as a second
-source, are in progress (queues 39--40).
+\item \Pb\ sits 25~nm (median, in nitride) to 35~nm (oxide) below the outer surface, with 99\% within 0.1~$\mu$m;
+\item only about 35\% stays: the rest is knocked back out by the recoils.
+\end{itemize}
+So radon-borne \Pb\ sits on the \emph{outside} of the 3.3~$\mu$m dead stack, not in the silicon. A depth of a few $\mu$m, as fitted by
+DAMIC at SNOLAB, would mean contamination during fabrication or diffusion afterwards.
+\end{stepbox}
+\textbf{$^{210}$Bi.} The daughter of \Pb\ decays five days later with the same activity, emitting an electron of up to 1.16~MeV. Most of
+these go deep and give large events. The outward-going ones leave a small, partly collected deposit in the lossy layer before they escape:
+the same mechanism as for \Pb. We simulated both with the scattering transport for three locations:
+\begin{itemize}
+\item in the silicon ($\lambda=3~\mu$m);
+\item spread through the 3.3~$\mu$m dead stack;
+\item on its outer surface.
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{lcccc}\toprule
+source location & \Pb, 1--5 e$^-$ & $^{210}$Bi, 1--5 e$^-$ & limit, \Pb+Bi, light & limit, \Pb+Bi, heavy\\
+ & (/kg\,yr) & (/kg\,yr) & & \\\midrule
+in the silicon & 110 / 315 / 122 & 547 / 1200 / 1070 & $\times$19 / 33 / 30 & $\times$13 / 19 / 18\\
+in the 3.3~$\mu$m stack & 70 / 113 / 26 & 17 / 37 / 12 & $\times$6.5 / 9.1 / 4.8 & $\times$5.6 / 7.6 / 4.4\\
+on its outer surface & 23 / 41 / 9 & 8 / 18 / 5 & $\times$4.2 / 5.8 / 3.1 & $\times$3.8 / 5.1 / 3.0\\\bottomrule
+\end{tabular}
+\end{center}
+Each entry gives linear 3.1~$\mu$m / physics profile / physics + 3\% floor. Activity: the DAMIC-SNOLAB level for both isotopes.
+\begin{itemize}
+\item \emph{In the silicon,} $^{210}$Bi dominates and a surface floor does not help: its fast electrons leave small deposits whatever the
+onset.
+\item \emph{On the outer surface,} the expected location, the background drops by $\sim$10$\times$ in rate and the limits weaken
+$\times3$--6 instead of $\times13$--33. Electrons from outside must cross 3.3~$\mu$m of dead material: only the conversion electrons and
+the faster $\beta$s reach the silicon, and they arrive slowed down.
 \item \emph{$^{210}$Po does not matter.} If its $\alpha$ goes in, the event deposits MeV. If it goes out, it still deposits tens to
 hundreds of keV crossing the lossy layer, in the same event as its recoil nucleus. Either way far more than 20 electrons are collected.
 \item \emph{Not yet modelled:} X-rays and Auger electrons from the conversion process.
@@ -415,7 +457,9 @@ how much weaker than our model without \Pb\ (median) & heavy mediator & light me
 \Pb, point deposits, physics profile & $\times3.8$ & $\times3.8$\\
 \Pb, scattering tracks, linear profile & $\times6.4$ & $\times7.6$\\
 \Pb, scattering tracks, physics profile & $\times10.3$ & $\times13.6$\\
-\Pb, scattering tracks, physics profile + 3\% floor & $\times7.1$ & $\times8.3$\\\bottomrule
+\Pb, scattering tracks, physics profile + 3\% floor & $\times7.1$ & $\times8.3$\\\midrule
+\Pb+$^{210}$Bi in the silicon, physics profile & $\times18.8$ & $\times32.7$\\
+\Pb+$^{210}$Bi on the outer surface of the 3.3~$\mu$m stack, physics profile & $\times5.1$ & $\times5.8$\\\bottomrule
 \end{tabular}
 \end{center}
 In the 1--20 electron analysis, whose higher dark current already dominates its few-electron bins, the factors are smaller for the light
@@ -424,12 +468,16 @@ electrons, and the \Pb\ events fall elsewhere.
 
 \subsection{What this means and what to do}
 \begin{itemize}
-\item \textbf{Back-surface \Pb\ is probably the dominant background} of a 1~kg\,yr Skipper-CCD projection, if its activity is at the level
-seen by DAMIC at SNOLAB. The effect comes from electrons escaping through the back surface. Point-deposit models underestimate it by an
-order of magnitude.
+\item \textbf{Back-surface \Pb\ and its daughter $^{210}$Bi are probably the dominant background} of a 1~kg\,yr Skipper-CCD projection,
+if their activity is at the level seen by DAMIC at SNOLAB. The effect comes from electrons escaping through the back surface. Point-deposit
+models underestimate it by an order of magnitude.
+\item \textbf{Where it sits matters most: a factor of $\sim$6 in the limits.} In the silicon, \Pb+$^{210}$Bi weaken the limits
+$\times13$--33. On the outer surface of the 3.3~$\mu$m dead stack, where recoil implantation from radon puts it
+(Sec.~\ref{sec:where}), they weaken them $\times3$--6.
 \item \textbf{Most valuable measurements:}
   \begin{enumerate}
-  \item the \Pb\ activity on DAMIC-M backsides, and how deep it sits: in the silicon or in the coating;
+  \item the \Pb\ activity on DAMIC-M backsides, and how deep it sits: in the silicon, in the dead stack, or on its surface (e.g.\ the
+  $^{210}$Po $\alpha$ energy spectrum: $\alpha$s from the outer surface lose energy crossing the stack);
   \item the surface collection $\varepsilon_0$ (soft X-rays on the back);
   \item a bias scan with the voltage recorded, to settle the diffusion amplitude.
   \end{enumerate}

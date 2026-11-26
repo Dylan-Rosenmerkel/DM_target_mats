@@ -1,0 +1,162 @@
+{
+ "light_pattern_PPC_paper_default": {
+  "median": 16.648054536419313,
+  "max": 17.446715857589464
+ },
+ "light_pattern_PPC_H0_default": {
+  "median": 22.19986489459727,
+  "max": 25.02983274116782
+ },
+ "light_pattern_PPC_H1_default": {
+  "median": 11.208175332085704,
+  "max": 12.544093203985414
+ },
+ "light_pattern_PPC_H2_default": {
+  "median": 21.61510954839893,
+  "max": 24.29732324426696
+ },
+ "light_pattern_PPC_H3_default": {
+  "median": 16.4817449388908,
+  "max": 17.351445035311663
+ },
+ "light_pattern_PPC_paper_today": {
+  "median": 12.143923682488571,
+  "max": 19.760867552645216
+ },
+ "light_pattern_PPC_H0_today": {
+  "median": 17.10210025771188,
+  "max": 26.426047988116945
+ },
+ "light_pattern_PPC_H1_today": {
+  "median": 8.562514398845106,
+  "max": 12.165694908923513
+ },
+ "light_pattern_PPC_H2_today": {
+  "median": 16.392276697817195,
+  "max": 24.79912467676893
+ },
+ "light_pattern_PPC_H3_today": {
+  "median": 11.857513196845423,
+  "max": 19.410216379789983
+ },
+ "heavy_pattern_PPC_paper_default": {
+  "median": 19.27288000174003,
+  "max": 22.53301603595722
+ },
+ "heavy_pattern_PPC_H0_default": {
+  "median": 28.05954762713604,
+  "max": 30.150668268039084
+ },
+ "heavy_pattern_PPC_H1_default": {
+  "median": 13.476565442907445,
+  "max": 15.466577274419317
+ },
+ "heavy_pattern_PPC_H2_default": {
+  "median": 26.82348669894221,
+  "max": 29.54106295339235
+ },
+ "heavy_pattern_PPC_H3_default": {
+  "median": 19.071968611800227,
+  "max": 21.990598741014526
+ },
+ "heavy_pattern_PPC_paper_today": {
+  "median": 9.35534982727963,
+  "max": 17.68456456072581
+ },
+ "heavy_pattern_PPC_H0_today": {
+  "median": 12.211209088683805,
+  "max": 27.379084209571197
+ },
+ "heavy_pattern_PPC_H1_today": {
+  "median": 7.097609524643514,
+  "max": 13.48643436468272
+ },
+ "heavy_pattern_PPC_H2_today": {
+  "median": 11.820747650985034,
+  "max": 26.661093579624215
+ },
+ "heavy_pattern_PPC_H3_today": {
+  "median": 9.253475405556445,
+  "max": 16.951382138534647
+ },
+ "light_ne20_PPC_paper_default": {
+  "median": 3.3736910903321276,
+  "max": 4.742466162253197
+ },
+ "light_ne20_PPC_H0_default": {
+  "median": 3.7016398655550016,
+  "max": 5.264789064578848
+ },
+ "light_ne20_PPC_H1_default": {
+  "median": 3.1698908238053654,
+  "max": 4.3092710690469636
+ },
+ "light_ne20_PPC_H2_default": {
+  "median": 3.649781588568266,
+  "max": 5.141943705908472
+ },
+ "light_ne20_PPC_H3_default": {
+  "median": 3.3536914958233184,
+  "max": 4.703271099896752
+ },
+ "light_ne20_PPC_paper_today": {
+  "median": 2.0529940622809972,
+  "max": 2.8761727711744483
+ },
+ "light_ne20_PPC_H0_today": {
+  "median": 2.2879407778971412,
+  "max": 3.2060553871319706
+ },
+ "light_ne20_PPC_H1_today": {
+  "median": 1.8561053133865966,
+  "max": 2.5171258949089395
+ },
+ "light_ne20_PPC_H2_today": {
+  "median": 2.256606722547524,
+  "max": 3.144588641290623
+ },
+ "light_ne20_PPC_H3_today": {
+  "median": 2.0429752036742,
+  "max": 2.863937177277262
+ },
+ "heavy_ne20_PPC_paper_default": {
+  "median": 14.103084964051753,
+  "max": 23.523874724139194
+ },
+ "heavy_ne20_PPC_H0_default": {
+  "median": 17.09426056878314,
+  "max": 29.23705033887164
+ },
+ "heavy_ne20_PPC_H1_default": {
+  "median": 11.080676723635221,
+  "max": 17.388184624704568
+ },
+ "heavy_ne20_PPC_H2_default": {
+  "median": 16.8292431938409,
+  "max": 28.611884970222686
+ },
+ "heavy_ne20_PPC_H3_default": {
+  "median": 13.791383948599151,
+  "max": 23.24566449964742
+ },
+ "heavy_ne20_PPC_paper_today": {
+  "median": 7.546207750887062,
+  "max": 14.807459794391342
+ },
+ "heavy_ne20_PPC_H0_today": {
+  "median": 9.515441243374564,
+  "max": 17.742414113067248
+ },
+ "heavy_ne20_PPC_H1_today": {
+  "median": 6.274501185877501,
+  "max": 11.551970380787541
+ },
+ "heavy_ne20_PPC_H2_today": {
+  "median": 9.205801018764554,
+  "max": 17.06729391919367
+ },
+ "heavy_ne20_PPC_H3_today": {
+  "median": 7.465325174707253,
+  "max": 14.679477281642823
+ }
+}

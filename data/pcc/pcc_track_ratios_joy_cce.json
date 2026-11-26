@@ -1,0 +1,130 @@
+{
+ "light_pattern_H0_default": {
+  "median": 23.531467091116138,
+  "max": 25.894061064649435
+ },
+ "light_pattern_H1_default": {
+  "median": 20.113677658392714,
+  "max": 22.50779437742569
+ },
+ "light_pattern_H2_default": {
+  "median": 32.63685671058123,
+  "max": 35.076870216365506
+ },
+ "light_pattern_H3_default": {
+  "median": 31.914214297448904,
+  "max": 34.01246120309096
+ },
+ "light_pattern_H0_today": {
+  "median": 15.49707057023752,
+  "max": 23.492220550584335
+ },
+ "light_pattern_H1_today": {
+  "median": 13.823228853159275,
+  "max": 22.806202411666607
+ },
+ "light_pattern_H2_today": {
+  "median": 22.06084436167413,
+  "max": 38.012762720580625
+ },
+ "light_pattern_H3_today": {
+  "median": 21.070277663707063,
+  "max": 37.54602982001428
+ },
+ "heavy_pattern_H0_default": {
+  "median": 27.94840829781196,
+  "max": 29.94060179868766
+ },
+ "heavy_pattern_H1_default": {
+  "median": 23.593362273620095,
+  "max": 26.49091327489198
+ },
+ "heavy_pattern_H2_default": {
+  "median": 37.46467958099866,
+  "max": 43.3405947514649
+ },
+ "heavy_pattern_H3_default": {
+  "median": 36.2991219044943,
+  "max": 41.712527181551685
+ },
+ "heavy_pattern_H0_today": {
+  "median": 11.108976011926638,
+  "max": 26.565323419711873
+ },
+ "heavy_pattern_H1_today": {
+  "median": 9.986060354733187,
+  "max": 22.550504081227412
+ },
+ "heavy_pattern_H2_today": {
+  "median": 14.58457722460114,
+  "max": 33.62162696169603
+ },
+ "heavy_pattern_H3_today": {
+  "median": 14.253322258154677,
+  "max": 31.359298409827492
+ },
+ "light_ne20_H0_default": {
+  "median": 3.5896094269188823,
+  "max": 5.017702551372132
+ },
+ "light_ne20_H1_default": {
+  "median": 3.4844414479717085,
+  "max": 4.860415461898675
+ },
+ "light_ne20_H2_default": {
+  "median": 4.107285193528665,
+  "max": 5.684284889932246
+ },
+ "light_ne20_H3_default": {
+  "median": 4.034270585106096,
+  "max": 5.559511019613648
+ },
+ "light_ne20_H0_today": {
+  "median": 2.1626020037251306,
+  "max": 3.0299112495660423
+ },
+ "light_ne20_H1_today": {
+  "median": 2.0692704376414777,
+  "max": 2.894508393999418
+ },
+ "light_ne20_H2_today": {
+  "median": 2.4429810853962994,
+  "max": 3.526796892908727
+ },
+ "light_ne20_H3_today": {
+  "median": 2.4107676085463563,
+  "max": 3.4886956760234455
+ },
+ "heavy_ne20_H0_default": {
+  "median": 16.20598230594779,
+  "max": 25.634101886683663
+ },
+ "heavy_ne20_H1_default": {
+  "median": 14.695136306001721,
+  "max": 23.252031642774405
+ },
+ "heavy_ne20_H2_default": {
+  "median": 18.618860056930167,
+  "max": 31.79014673939393
+ },
+ "heavy_ne20_H3_default": {
+  "median": 18.32934175070514,
+  "max": 31.425825541921906
+ },
+ "heavy_ne20_H0_today": {
+  "median": 8.241837770955815,
+  "max": 15.53402012775003
+ },
+ "heavy_ne20_H1_today": {
+  "median": 7.563488184570147,
+  "max": 14.509007208558366
+ },
+ "heavy_ne20_H2_today": {
+  "median": 10.44475963348393,
+  "max": 19.443049527491247
+ },
+ "heavy_ne20_H3_today": {
+  "median": 10.329936832777157,
+  "max": 18.946941880283237
+ }
+}

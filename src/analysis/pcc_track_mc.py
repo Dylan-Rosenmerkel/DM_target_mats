@@ -39,8 +39,9 @@ def eta_gumbel(z, floor=0.0):
 
 PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_gumbel,
             'phys_floor0.01': lambda z: eta_gumbel(z, 0.01), 'phys_floor0.03': lambda z: eta_gumbel(z, 0.03)}
-if PSET in ('cce', 'ppc'):            # cce: our H0-H3 solver (pcc_cce_models.py); ppc: P. Perez Cobo's curves, digitized (cce_ppc.json)
-    _c = json.load(open(os.path.join(R, 'data', 'pcc', 'cce_models.json' if PSET == 'cce' else 'cce_ppc.json')))
+PSET_FILE = {'cce': 'cce_models.json', 'ppc': 'cce_ppc.json', 'h4': 'cce_h4_manybody.json'}
+if PSET in PSET_FILE:                 # cce: our H0-H3 solver; ppc: P. Perez Cobo's curves (digitized); h4: FD + many-body BGN model
+    _c = json.load(open(os.path.join(R, 'data', 'pcc', PSET_FILE[PSET])))
     _zc = np.array(_c['z_um'])
     PROFILES = {m: (lambda zz, _p=np.array(_c['cce'][m]): np.interp(zz, _zc, _p, right=1.0)) for m in _c['cce']}
 
@@ -90,6 +91,9 @@ for i in range(NDEC):
             if MODEL == 'joy':
                 from dmtargets.electron_mc import track as joy_track
                 z, e, _ = joy_track(T0, z0s[i], rng.uniform(-1, 1), rng, t_dead=T_DEAD)
+            elif MODEL == 'elf':             # discrete losses from our DFT energy-loss function (dmtargets.elf_electron_mc)
+                from dmtargets.elf_electron_mc import track as elf_track
+                z, e, _ = elf_track(T0, z0s[i], rng.uniform(-1, 1), rng, t_dead=T_DEAD)
             else:
                 z, e = track_deposits(T0, z0s[i])
             zs.append(z); es.append(e)
@@ -109,7 +113,7 @@ out = dict(n_decays=NDEC, rate_per_kg_year=PB, k=list(range(KMAX + 1)), tracks={
 # point model for the same profiles (as used so far), for comparison
 from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
 pt = {'linear3.1': lambda e: 3.1 * e, 'phys': g['z_of_eta']}
-if PSET in ('cce', 'ppc'):
+if PSET in PSET_FILE:
     pt = {m: (lambda e, _p=np.maximum.accumulate(np.array(_c['cce'][m])): np.interp(e, _p + 1e-12 * np.arange(len(_p)), _zc)) for m in _c['cce']}
 src = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=LAM, E_lo_eV=1000.0, E_hi_eV=60000.0)]
 out['points'] = {p: pcc_ne_spectrum_profile(src, f, kmax=KMAX, nE=60)['total'].tolist() for p, f in pt.items()}
