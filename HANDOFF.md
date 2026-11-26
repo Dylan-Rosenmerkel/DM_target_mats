@@ -80,6 +80,12 @@ commit, as PRs #1-#10).**
       settings: n_e 1-5 acceptance 0.986/0.397/0.218/0.144/0.106 vs shipped 0.986/0.330/0.155/0.090/0.062): Si lewis2025+measured
       acceptance, all 5 targets rescanned with it (limits_measured_acceptance.json), Si ne20 p100K finer sigma grid (1-MeV kink),
       better_than_si_effmeas.json. Hourly trigger paused until the 6:50 PM EST self-check (send_later), which re-enables it.
+  CONTAINER RESET (~2026-11-26 00:00 UTC = 7 PM EST): ~/work lost ccd_build (CCDarkSens + ROOT env), ccd_trial, ALL target chain
+      workspaces (~/work/dmchain/<target>: SrCd2Sb2, SrCd2As2, GaAs, SrSn2Sb2, SrSn2As2 -> limits.json gone; fig_sensitivity_all and
+      queue 30 part (b) need them: rebuilding = rerunning those DFT chains, many hours each, NOT restarted: ask the user), the dzp e-ph
+      result and the tzp displacement cache. Relaunched duplicate queues 21/24/27/28 were stopped and marked finished (results are
+      committed). Restarted: q23 (Si package), q29 (tzp e-ph from scratch, ETA ~3.5 h), q30 (now rebuilds CCDarkSens, regenerates the Si
+      baselines with a rebuild check, acceptance tables, Si scans; skips missing targets). Hourly check-in re-enabled.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

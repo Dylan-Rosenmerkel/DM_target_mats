@@ -31,6 +31,33 @@ def load(f):
     return m
 
 
+card = os.path.join(I, 'materials', 'Si_dmchain.json')
+INT = os.path.join(R, 'data', 'benchmarks', 'integration')
+
+
+def ensure_baseline(med):
+    """After a container reset ~/work/ccd_trial is gone: regenerate the p100K projection baseline (its resolved scan.json is the template
+    for the efficiency MC, and its rate files become Si_<med>_rates_shared). The limits must reproduce the committed
+    cpp_scan_Si_<med>_pattern_p100K_v2026-11-25.json (rebuild check, printed)."""
+    lab = f'Si_{med}_pattern_p100K_v2026-11-25'
+    w = os.path.join(WORK, lab)
+    if not os.path.exists(os.path.join(w, 'scan.json')):
+        chk = os.path.join(INT, f'cpp_scan_Si_{med}_pattern_p100K_rebuild_check.json')
+        run(card, lab, med, AN['pattern'][0], workdir=w, out_json=chk, variant='p100K')
+        ref = np.array(json.load(open(os.path.join(INT, f'cpp_scan_{lab}.json')))['result']['sigma_UL_cm2'])
+        new_ = np.array(json.load(open(chk))['result']['sigma_UL_cm2'])
+        ok = (ref < 1e-27) & np.isfinite(new_)
+        print(f'rebuild check {med}: limit ratio new/committed median {np.median(new_[ok] / ref[ok]):.4f}, '
+              f'range {np.min(new_[ok] / ref[ok]):.4f}-{np.max(new_[ok] / ref[ok]):.4f}', flush=True)
+    shared = os.path.join(WORK, f'Si_{med}_rates_shared')
+    if not os.path.exists(os.path.join(shared, f'rates_dE{DE_EV:g}')):
+        os.makedirs(shared, exist_ok=True)
+        os.symlink(os.path.realpath(os.path.join(w, f'rates_dE{DE_EV:g}')), os.path.join(shared, f'rates_dE{DE_EV:g}'))
+
+
+for med in ('heavy', 'light'):
+    ensure_baseline(med)
+
 tables = {}
 for an, (cfgname, nmax, sfx, _) in AN.items():
     out = os.path.join(R, 'data', 'pcc', f'eff_signal_measured{sfx}.csv'); tables[an] = out
@@ -57,7 +84,6 @@ print('single-pixel signal acceptance Eff(n_e, n_e): shipped (A 803, b 6.5e-4) /
 for ne in range(1, 6):
     print(f'  {ne}: {ship.get((ne, ne), 0):.4f} / {new.get((ne, ne), 0):.4f}  (x{new.get((ne, ne), 0) / max(ship.get((ne, ne), 1e-12), 1e-12):.2f})')
 
-card = os.path.join(I, 'materials', 'Si_dmchain.json')
 summary = {}
 for an, (cfgname, nmax, sfx, backeff) in AN.items():
     for med in ('light', 'heavy'):
