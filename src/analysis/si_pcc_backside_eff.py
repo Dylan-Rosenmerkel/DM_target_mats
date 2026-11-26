@@ -42,6 +42,9 @@ for tag, zr, nmax in (('uniform', None, 5), ('back' + TAG, (d - W - 3.0, d), 5),
     if r.returncode:
         raise RuntimeError(f'efficiency app failed ({tag}); see {w}/log.txt')
     shutil.copy(os.path.join(w, 'Efficiencies_patterns.csv'), out)
+    if nmax > 5:                                        # keep CCDarkSens' n_e >= 6 full-acceptance convention (dmtargets.eff_tables)
+        from dmtargets.eff_tables import apply_ne20_convention
+        apply_ne20_convention(out, os.path.join(CCD, 'data', 'Efficiencies_patterns_Nsims1000000_DCTrue_alpha1_ne20.csv'))
 
 
 def load(f):

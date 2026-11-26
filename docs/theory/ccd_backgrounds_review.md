@@ -66,6 +66,9 @@ Sources:
    - fold the radiogenic spectrum through it to get the PCC feed into 2-20 e-;
    - quantify its effect on the limits, and how a sigma_xy/depth fiducial recovers sensitivity.
    For non-Si targets the PCC layer depends on surface preparation and passivation, so it is an open materials question.
+   **Correction (2026-11-26):** the x1.8-1.9 below used a template acceptance rule inconsistent with CCDarkSens' signal rule, and the
+   n_e >= 6 statement holds only for the n_e 1-5 projection (the n_e <= 20 table gives n_e 6-20 full acceptance). Recomputing (queue 32,
+   patch 0007 also adds a migration fold).
    **Status (2026-11-25): done for Si** (`latex/pcc_model_report.pdf`, patches 0005 and 0006). The ramp width is w = 3.1 um, from
    the user's round-2 Fe-55 analysis with the wide-angle source geometry. Back-surface 210Pb at the DAMIC level weakens the
    low-dark-current 1 kg-yr projection by x1.8-1.9 once back-side clusters get their own, much lower, single-pixel acceptance. It is

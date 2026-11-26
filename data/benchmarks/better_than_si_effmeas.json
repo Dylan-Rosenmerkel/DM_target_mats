@@ -1,0 +1,12 @@
+{
+ "masses_MeV": [
+  0.5,
+  1.0,
+  2.0,
+  5.0,
+  10.0,
+  100.0
+ ],
+ "note": "Si: measured yield (lewis2025) + measured-diffusion acceptance; targets: chain yield + same acceptance",
+ "ratios": {}
+}

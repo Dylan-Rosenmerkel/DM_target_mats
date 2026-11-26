@@ -77,6 +77,9 @@ for an, (cfgname, nmax, sfx, _) in AN.items():
     if r.returncode:
         raise RuntimeError(f'efficiency app failed ({an}); see {w}/log.txt')
     shutil.copy(os.path.join(w, 'Efficiencies_patterns.csv'), out)
+    if nmax > 5:                                        # keep CCDarkSens' n_e >= 6 full-acceptance convention (dmtargets.eff_tables)
+        from dmtargets.eff_tables import apply_ne20_convention
+        apply_ne20_convention(out, os.path.join(CCD, 'data', 'Efficiencies_patterns_Nsims1000000_DCTrue_alpha1_ne20.csv'))
 
 ship = load(os.path.join(CCD, 'data', 'Efficiencies_patterns_Nsims1000000_DCTrue_alpha1.csv'))
 new = load(tables['pattern'])
