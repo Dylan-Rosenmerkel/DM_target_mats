@@ -186,6 +186,15 @@ commit, as PRs #1-#10).**
     (2020: 1.7-2.0 keV/kg/day). Delocalized phonon bursts cannot ionize -> CCD and calorimeter LEEs likely differ; defect annealing would
     need ~100 Frenkel pairs per event (cluster relaxation / micro-fracture).
   - Keep-alive: tracked background waits on queue 35 (container is reclaimed when idle).
+  RESULTS (10 AM EST): QUEUE 35: all 20 target 'default' scans reproduce the committed limits (ratio 1.0000). Today model vs Si
+    (lewis2025, same model; better_than_si_today.json): SrCd2Sb2 projection 1 MeV 17 -> 7.8 (heavy) / 8.7 (light), 2 MeV 3.9 / 6.0; ne20
+    1 MeV 4.8 / 4.9, 2 MeV 7.0 / 9.1 (more electrons per event in SrCd2Sb2 -> more migration). SrSn2Sb2/SrSn2As2 projection ~2x lower
+    ratios at the lowest masses (still ~1e5-1e7), ne20 x2-3 higher. GaAs, SrCd2As2 ~unchanged.
+    QUEUE 36 (4e5 decays): 210Pb few-e feed with TRACKS (k 1-5, /kg-yr): linear 119, physics 382, +1 % floor 253, +3 % floor 135 (points:
+    15 / 19 / 3.7 / 0.09). Limits (today model, median): projection light/heavy x7.9/x6.5 (lin), x15/x11 (phys), x8.9/x7.6 (+3 % floor);
+    ne20 x1.8/x6.0, x2.2/x9.0, x1.9/x6.8. -> escaping electrons make 210Pb PCC potentially DOMINANT and the surface floor no longer
+    protects; the handles are the 210Pb activity and depth discrimination (sigma_xy). Needs a Geant4 (multiple scattering, backscatter,
+    210Pb location vs coating stack, X-rays/Auger) check before it is quoted as final.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
