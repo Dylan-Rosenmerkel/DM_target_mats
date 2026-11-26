@@ -383,8 +383,10 @@ model in the same configuration (3.98), with $F=0.154$. The near-threshold $p_2$
 \item \emph{Verdict.} First-principles optical and intervalley rates support the size of the fitted deformation potential, within a factor
 of a few, and reach the pair energy without fitting. They do not explain the near-threshold mismatch, which points again to surface
 loss. The all-branch $p_2$ improvement was an artefact.
-\item \emph{Convergence test.} A larger LCAO basis (tzp) checks whether the acoustic artefact shrinks (queue 29). A sum-rule-corrected
-acoustic coupling is the alternative fix.
+\item \emph{Convergence test (tzp basis, done).} The artefact \emph{grows} with the basis: the electron rate goes from 41$\times$ to 96$\times$
+the fitted model, and $\varepsilon$ from 4.30 to 4.81~eV. It is therefore a sum-rule violation of the finite-displacement coupling, not basis
+incompleteness, and needs an explicit sum-rule correction. The optical branches are stable: electrons $3.5\to4.0\times$, holes
+$0.89\to0.88\times$, $\varepsilon$ $3.88\to4.01$~eV. This converged first-principles result supports the fitted $D$.
 \end{itemize}
 \item \textbf{The Canfield offset}: model 0.13 pairs below the 300~K photodiode data, the only dataset above the model.
 \item \textbf{A bulk-sensitive near-threshold measurement}, for example yield versus photon penetration depth, would test the

@@ -164,6 +164,12 @@ commit, as PRs #1-#10).**
   - DAMIC LEE (2023) in migration mode: projection x19, ne20 x3.4 (light) / x22 (heavy): as with the sum rule.
   - Figure latex/figures/si_default_vs_today{,_ratio}.png (src/analysis/fig_si_default_vs_today.py): today/default x2.0 (projection),
     x1.45-2.75 (ne20); with 210Pb (no floor) x4.5-7.8 median.
+  QUEUE 29 DONE (2026-11-26 1:16 AM EST; data/benchmarks/eph_si_modes_tzp.json): tzp basis vs dzp. ALL branches: electron rate/D-model
+    41 -> 96, holes 4.5 -> 6.1, eps(150) 4.30 -> 4.81 eV: the acoustic artefact GROWS with the basis -> not basis incompleteness but a
+    sum-rule violation of the finite-displacement LCAO coupling; needs an explicit ASR correction. OPTICAL only: electrons 3.5 -> 4.0,
+    holes 0.89 -> 0.88, eps 3.88 -> 4.01 eV, Fano 0.16, p2 rms 0.169: basis-converged to ~13 %, confirms the fitted D (x4 e / x0.9 h).
+    (fp_all p2 rms 0.026 vs Lewis is an artefact: eps 4.8 eV.) Next if pursued: ASR-correct the acoustic coupling (e.g. subtract the
+    q->0 acoustic matrix element / enforce sum over displacements = -grad V), then the zone-boundary (intervalley) acoustic modes.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
