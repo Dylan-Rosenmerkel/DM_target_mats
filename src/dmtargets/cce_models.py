@@ -28,8 +28,13 @@ T_DEF = 135.0
 N_BULK = 1.15e11
 
 
-def doping(z, z_p=0.6, lam1=0.47, lam2=0.7, n_plat=3e20, n_kink=3e19):
+def doping(z, z_p=0.6, lam1=0.47, lam2=0.7, n_plat=3e20, n_kink=3e19, table=None):
+    """Net donor density (cm^-3) vs depth z' (um) below the Si surface. Default: plateau + two exponential tails. table=(z_tab, N_tab)
+    instead gives an arbitrary profile (log-interpolated; e.g. a diffusion simulation, analysis/p_diffusion_profile.py)."""
     z = np.asarray(z, float)
+    if table is not None:
+        zt, Nt = (np.asarray(a, float) for a in table)
+        return 10 ** np.interp(z, zt, np.log10(np.maximum(Nt, 1.0)), right=0.0) * (z <= zt[-1]) + N_BULK
     z_k = z_p + lam1 * np.log(n_plat / n_kink)
     N = np.where(z < z_p, n_plat, np.where(z < z_k, n_plat * np.exp(-(z - z_p) / lam1), n_kink * np.exp(-(z - z_k) / lam2)))
     return N + N_BULK

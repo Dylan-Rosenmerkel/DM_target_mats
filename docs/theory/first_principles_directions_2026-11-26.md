@@ -158,3 +158,58 @@ existing data can pass or fail.
 - **Prediction to test:** κ grows toward the front (1.2–1.3 at 100 µm). A track width vs depth curve is steeper near the pixels than
   −A ln(1 − Bz) with the lattice A: compare muon widths in the first ~150 µm.
 - The diffusion fits should use D_T(E) = μ(E) k T_e(E)/e, which changes the shape of σ²(z), not only its scale.
+
+## Result: the phosphorus profile from the gettering poly (diffusion theory)
+- `src/analysis/p_diffusion_profile.py` → `data/pcc/p_diffusion_profile.json`, `data/pcc/cce_pdiff.json`,
+  `latex/figures/p_diffusion_profile.png`.
+- Setup: P diffuses from the poly, held at C_s = 3×10²⁰ at the poly/Si interface. The resulting profile goes through the H4
+  collection solver at 135 K with S = 10⁵ cm/s and is compared with the Fe-55 crossings 1.7/3.1/4.0 µm.
+- Two standard diffusion models:
+  - Fair: vacancy charge states plus field enhancement. It gives a steep "box" profile.
+  - Fair–Tsai: the kink-and-tail of P from a high-concentration source. This is the physically expected shape.
+
+  | model, anneal (best time at each T) | crossings (µm) | rms | e-folds 3e20→3e19 / 3e19→3e18 (µm) | η(0) | η(0.25 µm) | ²¹⁰Pb points 1–5 e⁻ |
+  |---|---|---|---|---|---|---|
+  | Fair–Tsai, 900 °C, 9.8 h | 1.12/2.83/4.57 | 0.49 | 0.84/0.84 | 1.5% | 4.0% | 2 |
+  | Fair–Tsai, 950 °C, 3.8 h | 1.20/2.84/4.49 | 0.43 | 0.90/0.78 | 1.2% | 3.3% | 4 |
+  | Fair–Tsai, 1000 °C, 1.6 h | 1.26/2.86/4.44 | 0.39 | 0.94/0.73 | 0.9% | 2.7% | 7 |
+  | Fair–Tsai, 1050 °C, 43 min | 1.32/2.87/4.40 | 0.35 | 0.98/0.70 | 0.7% | 2.2% | 11 |
+  | Fair (box), 1100 °C, 3.8 h | 2.09/3.07/3.69 | 0.29 | 1.47/0.17 | 0.03% | 0.1% | 733 |
+  | H4 two-exponential (calibrated) | 1.72/3.07/4.01 | 0.00 | 1.38/0.30 | 0.26% | 0.8% | 73 |
+
+- **Finding 1:** a diffused profile with a realistic thermal budget (about 1 h at 1000–1050 °C, or the equivalent) reproduces the
+  Fe-55 50% point exactly (2.85 µm vs 3.1) and the 10–90% width to 0.3–0.5 µm. The tail it needs (e-fold 0.7–0.9 µm) is what
+  kink-and-tail diffusion makes.
+- **Finding 2:** the few-electron background depends on the profile shape at the factor-of-100 level. With the same collection
+  depths:
+  - the physical kink-and-tail profile collects 0.7–1.5% already at the surface (2–4% at 0.25 µm), so ²¹⁰Pb point deposits give
+    only 2–11 events/kg·yr;
+  - a box profile collects nothing near the surface and gives about 750.
+- The SIMS profile shape (does it have the Fair–Tsai tail?) and the thermal budget therefore decide the onset. Running the ²¹⁰Pb
+  tracks for these profiles is next (queue 42 A).
+- A remaining mismatch: Fair–Tsai puts the 10% point at 1.1–1.3 µm instead of 1.7. That may be the Fe-55 smearing, a dead layer, or
+  a different C_s.
+
+## Result: near-gap light → isolated single electrons
+- `src/analysis/subgap_light.py` → `data/benchmarks/subgap_light.json`. Ingredients:
+  - absorption from Rajkanan–Singh–Shewchun at 135 K;
+  - n = 3.42 from our DFT ε∞;
+  - Cherenkov yield along the CSDA path;
+  - recombination luminescence in the n⁺ back layer;
+  - photon Monte Carlo in the 669 µm × 9.2 × 2.3 cm CCD, with light trapping by total internal reflection and loss per bounce at the
+    back and front of 3–30% and 10–50%.
+- Absorption at 135 K: 10⁻³ / 0.28 / 5.6 / 68 / 435 cm⁻¹ at 1.10 / 1.15 / 1.20 / 1.30 / 1.50 eV. At 300 K it is 0.44 / 8.7 / 42 /
+  211 / 960 cm⁻¹, so cooling opens a wide window of very long-range photons. Isolated photons (absorbed more than 3 pixels away)
+  are at 1.15–1.40 eV, with 60–80% of photons absorbed there.
+- **Isolated 1e⁻ per event** (range over the loss assumptions):
+  - vertical muon: 3.4–4.0;
+  - ²¹⁰Bi decay at the back: 1.4–1.7;
+  - ²¹⁰Pb decay: 0.007–0.009 (its electrons are mostly below the 23 keV Cherenkov threshold);
+  - per hole lost in the n⁺ layer: 1.5×10⁻⁶. The radiative fraction is only 5×10⁻⁴ against Auger, and the BGN-shifted emission
+    (~1.0 eV) lies below the bulk gap, where the bulk is transparent.
+- **Rates:**
+  - underground, at the DAMIC-SNOLAB ²¹⁰Pb/²¹⁰Bi level (1.1×10⁴ decays/kg·yr): 1.8×10⁴ isolated 1e⁻ per kg·yr, i.e.
+    2×10⁻⁸ e⁻/pixel/day. That is about 10⁴ times below a 10⁻⁴ e⁻/pixel/day dark rate: negligible;
+  - at the surface (JHU lab, ~1 muon/cm²/min): about 10⁻² e⁻/pixel/day from muon Cherenkov light alone, comparable to or above
+    the intrinsic dark rate. A surface measurement of the single-electron rate should veto or mask around muon tracks, and expect a
+    uniform floor of this size.
