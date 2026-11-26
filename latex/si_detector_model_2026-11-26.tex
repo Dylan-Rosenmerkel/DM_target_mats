@@ -30,7 +30,7 @@
 \small
 A Skipper-CCD searches for sub-GeV dark matter (DM) by counting events with only a few electrons. To turn ``we saw no excess'' into a limit
 on the DM cross-section, one needs a model of how a DM scatter becomes counted electrons. The standard tool, CCDarkSens, makes several
-simplifications. We rebuilt the weakest links using our own measurements of DAMIC-M CCDs and the literature.
+simplifications. We rebuilt its weakest parts using our own measurements of DAMIC-M CCDs and the literature.
 
 The realistic silicon limit is \textbf{about 2$\times$ weaker} than the default projection, mostly because of how split events are counted.
 Radioactive \Pb\ on the CCD's back surface can make it a further \textbf{1--4$\times$ weaker}. Which end of that range applies depends on
@@ -38,7 +38,8 @@ Radioactive \Pb\ on the CCD's back surface can make it a further \textbf{1--4$\t
 \end{keybox}
 
 \section*{Background: from a dark-matter scatter to a counted event}
-The detector model is a chain (Fig.~\ref{fig:chain} in the appendix). Each link can lose or move signal:
+The detector model follows the charge from the scatter to the analysis (Fig.~\ref{fig:chain} in the appendix); each step can lose or
+move signal:
 \begin{enumerate}
 \item \textbf{Energy deposit.} DM scatters off an electron and leaves energy $E$, a few to tens of eV.
 \item \textbf{Ionization yield.} $E$ creates $n_e$ electron--hole pairs, about one per 3.7~eV. Just above the 1.1~eV band gap this is
@@ -50,8 +51,8 @@ deep in the CCD can end up shared between neighbouring pixels.
 \end{enumerate}
 The limit compares the expected signal and background (dark current, radioactivity) in each bin.
 
-\section*{What we found, link by link}
-\textbf{Counting (link 5), the largest effect.}
+\section*{What we found}
+\textbf{Event counting, the largest effect.}
 \begin{itemize}
 \item \emph{What:} CCDarkSens credits an event to its \emph{true} electron number even when the cloud split. A 2-electron event that shows
 up as two separate 1-electron pixels is still counted as a 2-electron event, although the detector would record it as one or two
@@ -61,7 +62,7 @@ up as two separate 1-electron pixels is still counted as a 2-electron event, alt
 1~MeV events have only 1--2 electrons, nothing can split, and nothing changes.
 \end{itemize}
 
-\textbf{Diffusion (link 3).}
+\textbf{Lateral diffusion.}
 \begin{itemize}
 \item \emph{What:} our Fe-55 and muon measurements show clouds \emph{narrower} than CCDarkSens assumes (0.72 vs 0.94 pixels at mid-depth),
 once the X-ray source geometry is treated correctly.
@@ -71,7 +72,7 @@ the limits improve by 9--32\%.
 5\% rise in the CCD's space charge, amplified because it runs close to full depletion. Our muons see a 3--8\% rise.
 \end{itemize}
 
-\textbf{Partial collection (link 4).}
+\textbf{Partial charge collection at the back surface.}
 \begin{itemize}
 \item \emph{What:} a keV-energy radioactive decay at the back surface creates $\sim$1000 pairs. If only $\sim$1\% are collected, it looks
 like a 10-electron event, a background right in the DM bins.
@@ -83,7 +84,7 @@ never lands in the 1--5 bins.
 \item \emph{Status:} a thin-backside Skipper-CCD has $\varepsilon_0\approx42\%$ (Rodrigues et al.\ 2023); DAMIC-M's is unmeasured.
 \end{itemize}
 
-\textbf{Ionization yield (link 2).} How often a 3--8~eV deposit makes a second pair is uncertain: cold measurements (Lewis et al.\ 2025) sit
+\textbf{Ionization yield.} How often a 3--8~eV deposit makes a second pair is uncertain: cold measurements (Lewis et al.\ 2025) sit
 below the room-temperature data the standard table was fitted to, and our own model does not settle it. This moves the Si limit by
 $\times2$--15, but only in a narrow mass window (1.2--1.6~MeV) where every event is near threshold. Elsewhere the effect is below
 $\times1.4$.
@@ -92,11 +93,12 @@ $\times1.4$.
 the largest single background term.
 
 \begin{figure}[t]\centering
-\includegraphics[width=0.66\textwidth]{si_default_vs_today_ratio.png}
+\includegraphics[width=0.97\textwidth]{si_sensitivity_main.png}
 \vspace{-0.8em}
-\caption{How much weaker each Si limit is than the CCDarkSens default (dashed line at 1; higher means weaker). Blue: our detector model
-(migration counting and measured diffusion). Orange: plus \Pb\ partial collection in the worst case, $\varepsilon_0=0$; the shading runs to
-$\varepsilon_0=3\%$, where the effect vanishes. Aqua: the yield uncertainty, which matters only near 1--2~MeV.}\label{fig:ratio}
+\caption{Si sensitivity of the 1--5 electron, low-dark-current projection: 1~kg\,yr, 90\% CL upper limit on the DM--electron
+cross-section (lower is better). Dashed grey: CCDarkSens default. Blue: our detector model (migration counting and measured diffusion).
+Orange: plus \Pb\ partial collection in the worst case, $\varepsilon_0=0$; the shading runs to $\varepsilon_0=3\%$. Aqua: the yield
+uncertainty. The 1--20 electron analysis and the ratios to the default are in App.~\ref{sec:sens}.}\label{fig:sens}
 \end{figure}
 
 \begin{table}[h]\centering\small
@@ -189,7 +191,43 @@ new materials (\S\ref{sec:newmat}) & Si only (QEdark/QCDark backends) & full DFT
 \end{tabular}
 \end{table}
 
-\section{Link 1: the dark-matter signal rate}\label{sec:rate}
+\section{Sensitivity plots}\label{sec:sens}
+Figure~\ref{fig:sensbig} shows the Si sensitivity, the 90\% CL upper limit on $\bar\sigma_e$ for 1~kg\,yr, for both analyses and both
+mediators. Figure~\ref{fig:ratio} shows the same curves divided by the CCDarkSens default, which makes the size of each effect easier to
+read.
+
+How to read them:
+\begin{itemize}
+\item \emph{Below $\sim$1~MeV} all curves coincide. Events carry 1--2 electrons, nothing splits, and the PCC events, which carry tens of
+electrons, cannot contribute.
+\item \emph{Above $\sim$1.2~MeV} our model (blue) is a nearly flat factor $\sim$2 above the default. That factor is migration counting,
+partly offset by the narrower measured diffusion.
+\item \emph{The orange band} is the \Pb\ background. Its upper edge (nothing collected at the surface) is $\times3$--4 above blue, and it
+closes at $\varepsilon_0\approx3\%$.
+\item \emph{The aqua band} (yield uncertainty) matters only at 1.2--3~MeV, where the deposited energy is within a few eV of threshold.
+\end{itemize}
+Curve sources:
+\begin{itemize}
+\item \path{cpp_scan_Si_<med>_<an>_p100K_v2026-11-25} (default);
+\item \path{_p100K_mig_effmeas} (blue);
+\item \path{_pcc_phys_mig_effmeas} (orange);
+\item the Lewis and bulk-model migration scans (aqua).
+\end{itemize}
+All are in \path{data/benchmarks/integration/}; the script is \path{src/analysis/fig_si_default_vs_today.py}.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{si_default_vs_today.png}
+\caption{Si sensitivity (lower is better): CCDarkSens default (dashed), our detector model (blue), plus back-surface \Pb\ (orange, worst
+case; shading to $\varepsilon_0=3\%$), and the yield uncertainty (aqua). Top: the 1--5 electron projection with low dark current. Bottom:
+the 1--20 electron analysis with 36.5\,e$^-$/pixel/yr.}\label{fig:sensbig}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{si_default_vs_today_ratio.png}
+\caption{The curves of Fig.~\ref{fig:sensbig} divided by the CCDarkSens default (dashed line at 1; higher means a weaker limit).}\label{fig:ratio}
+\end{figure}
+\clearpage
+
+\section{The dark-matter signal rate}\label{sec:rate}
 \begin{ideabox}\small
 \textbf{Idea.} The DM particle scatters off the electrons of the crystal. How easily the crystal absorbs a kick of momentum $q$ and energy
 $\omega$ is exactly what its \emph{energy-loss function} $W(q,\omega)={\rm Im}[-1/\epsilon(q,\omega)]$ describes. The same quantity governs
@@ -255,7 +293,7 @@ limit.
 \end{itemize}
 A useful rule of thumb: with background-free bins the limit scales as $1/S$, with large backgrounds as $\sqrt B/S$.
 
-\section{Link 2: ionization yield, from energy to electrons}\label{sec:yield}
+\section{Ionization yield: from deposited energy to electrons}\label{sec:yield}
 \begin{ideabox}\small
 \textbf{Idea.} The first electron--hole pair takes the gap energy, and the rest becomes kinetic energy of the electron and hole. Each hot
 carrier either loses energy to lattice vibrations (phonons) or knocks out another pair (impact ionization). Near threshold the two
@@ -327,7 +365,7 @@ $g\propto q/\sqrt{\omega_q}\to0$ as $q\to0$: a violation of the acoustic sum rul
 \item With optical-only rates and \emph{no} fitted constant, the cascade gives 3.88~eV per pair (measured 3.73~eV).
 \end{itemize}
 
-\section{Link 3: lateral diffusion}\label{sec:diff}
+\section{Lateral diffusion}\label{sec:diff}
 \begin{ideabox}\small
 \textbf{Idea.} A hole created at depth $z$ drifts to the pixels and diffuses sideways while it travels, so the longer the trip, the wider
 the cloud. The field is weakest near the back, so back-side events spread most ($\sim$1.5 pixels).
@@ -401,7 +439,7 @@ back-side events only (PCC; $z\in[d-6.1,d]$) & 0.986 & 0.180 & 0.038 & 0.009 & 0
 \emph{Validation:} with the default $A$, $b$ our Monte Carlo reproduces the shipped table to $<1\%$. The depth window for back-side events
 is patch 0006.
 
-\section{Link 5: counting few-electron events}\label{sec:count}
+\section{Counting few-electron events}\label{sec:count}
 \begin{ideabox}\small
 \textbf{Idea, worked.} From the shipped table, a true 2-electron event is seen as:
 \begin{itemize}
@@ -448,7 +486,7 @@ migration fold sent 2-electron signal to bin 11.
 \emph{Validation:} with migration off, the patched code reproduces the original limits to $10^{-6}$. A zero-efficiency template changes
 nothing.
 
-\section{Link 4: partial charge collection at the back surface}\label{sec:pcc}
+\section{Partial charge collection at the back surface}\label{sec:pcc}
 \begin{ideabox}\small
 \textbf{Idea, worked.} Phosphorus from the back contact creates a thin region where holes can recombine. A carrier created there is
 collected with probability $\eta<1$.
