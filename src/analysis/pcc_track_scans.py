@@ -11,6 +11,9 @@ CFG = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_back_w3.1
        'ne20': ('scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json', 'eff_back_ne20_w3.1.csv', 'eff_signal_measured_ne20.csv')}
 SFX = ('' if os.environ.get('TRACK_MODEL', 'csda') == 'csda' else '_' + os.environ['TRACK_MODEL']) + \
       ('' if os.environ.get('PB_SOURCE', 'si') == 'si' else '_' + os.environ['PB_SOURCE'])
+PREFIX = os.environ.get('TPL_PREFIX', 'pb210')       # 'pbbi' = 210Pb + 210Bi (pcc_bi210_mc.py)
+if PREFIX != 'pb210':
+    SFX = '_' + PREFIX + SFX
 out = {}
 for an, (cfg, backeff, sigeff) in CFG.items():
     for med in ('light', 'heavy'):
@@ -25,7 +28,7 @@ for an, (cfg, backeff, sigeff) in CFG.items():
                     if mode == 'today':
                         s['response']['ne_migration'] = True
                         s['response'].setdefault('efficiency_mc', {})['efficiency_csv'] = os.path.join(R, 'data', 'pcc', sigeff)
-                    s['backgrounds']['ne_templates'] = [{'csv': os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track{SFX}_{prof}.csv'),
+                    s['backgrounds']['ne_templates'] = [{'csv': os.path.join(R, 'data', 'pcc', (f'pcc_template_pb210_track{SFX}_{prof}.csv' if PREFIX == 'pb210' else f'pcc_template_{PREFIX}_track{SFX.replace("_" + PREFIX, "", 1)}_{prof}.csv')),
                                                           'scale': 1.0, 'efficiency_csv': os.path.join(R, 'data', 'pcc', backeff)}]
                     t = f'_{lab}.json'; json.dump(s, open(os.path.join(I, 'configs', t), 'w'), indent=1)
                     w = os.path.join(WORK, lab); os.makedirs(w, exist_ok=True)
