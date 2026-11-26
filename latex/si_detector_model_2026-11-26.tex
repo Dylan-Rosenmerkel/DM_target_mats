@@ -130,6 +130,69 @@ temperature.
 \item \textbf{Keep the low-energy excess as an explicit background} with a free amplitude.
 \end{enumerate}
 
+\clearpage
+\section*{How we compute the response and charge yield of a new material from DFT}\phantomsection\label{sec:newmat}
+For a new target there are no yield measurements, so the yield has to be predicted. Our chain (\code{dmchain}, one YAML file per
+material, each stage cached) runs the same cascade physics as for Si, driven entirely by the material's own DFT output: its band gap, its
+density of states and its energy-loss function. The steps:
+\begin{enumerate}
+\item \textbf{Structure.} From a measured structure (ICSD, a paper, or Materials Project), optionally relaxed with r$^2$SCAN-D4 keeping the
+symmetry. This gives the cell, the atoms and the density.
+
+\item \textbf{Band gap.} Spin--orbit band gaps from PBE, r$^2$SCAN, TB09 and HSE06 are compared with experiment. The response uses TB09, the
+best gaps among affordable functionals. Its conduction bands are rigidly \emph{scissored} to the measured gap $E_g$ (or to the best
+computed one).
+
+\item \textbf{Dielectric response.} We compute the random-phase approximation (RPA) from the Kohn--Sham bands. The independent-particle
+response is
+\[
+\chi^0_{GG'}(q,\omega)=\frac{2}{\Omega}\sum_{k,n,n'}\frac{(f_{nk}-f_{n'k+q})\langle nk|e^{-i(q+G)\cdot r}|n'k+q\rangle\langle n'k+q|e^{i(q+G')\cdot r}|nk\rangle}{\omega+\epsilon_{nk}-\epsilon_{n'k+q}+i\eta},
+\]
+the dielectric matrix is $\epsilon_{GG'}=\delta_{GG'}-v(q+G)\chi^0_{GG'}$, and the energy-loss function, with local fields, is
+$W(q,\omega)=-{\rm Im}\,\epsilon^{-1}_{00}$. Defaults: GPAW, $8^3$ $k$-points, 70 bands, $\omega\le60$~eV.
+
+\item \textbf{Removing the broadening.} The width $\eta$ leaves unphysical tails inside the gap, which inflate near-threshold rates
+$\times3$--7. We extrapolate $W_0=2W(\eta)-W(2\eta)$, i.e.\ $\eta\to0$.
+
+\item \textbf{Large momentum transfer.} The atomic-orbital impulse approximation, including the semicore shells with their binding
+energies, extends $W$ to $q=50$~\AA$^{-1}$. This is needed for heavy DM.
+
+\item \textbf{Density of states.} PBE ($12^3$ $k$) with enough empty bands to be complete to 35~eV above the conduction band, then a
+free-electron tail. This gives the electron and hole densities of states referenced to $E_g$.
+
+\item \textbf{Cascade} (App.~\ref{sec:yield}).
+  \begin{itemize}
+  \item Impact ionization comes from the material's own $W$, with an optional momentum-conservation factor from its full-zone bands.
+  \item Phonon losses use the universal $D=7.65\times10^8$~eV/cm and the material's phonon energy, with optional polar (Fr\"ohlich)
+  phonons ($\epsilon_\infty$ from our RPA).
+  \item The output is $P(n_e\mid E)$ on a 0.05~eV grid to 50~eV, together with the pair energy and the Fano factor.
+  \end{itemize}
+
+\item \textbf{Uncertainty.} Leave-one-out refits of $D$, plus two alternative cascade models, give low/high yield tables.
+
+\item \textbf{Limits.} The gap, density, yield table and loss function form a CCDarkSens material card. Rates come from the same backend as
+Si, and the limits come from the same analyses, so comparisons are like for like.
+\end{enumerate}
+
+\textbf{How good it is.} The only fitted constant, $D$, was fitted jointly to the measured pair energies of Si, Ge, GaAs, diamond and CdTe
+(gaps 0.7--5.5~eV).
+\begin{itemize}
+\item The fit has rms 3.8\%. Leaving each material out in turn and predicting it gives 4.3\%.
+\item The Fano factors (0.08--0.15; measured 0.08--0.12) are predicted, not fitted.
+\item So is the near-threshold Si yield, which lands between the warm and cold measurements.
+\item So is the Si yield for electrons injected from outside (BEEM, Bauer \& Ludeke 1994): rms 0.05, with no tuning.
+\end{itemize}
+
+\textbf{What is not first principles} (full map in App.~\ref{sec:prov}).
+\begin{itemize}
+\item The gap is anchored to experiment through the scissor. Without a measured gap, the spread between functionals becomes a systematic.
+\item $D$ is universal. A material with very different phonon coupling would need the first-principles e-ph rates (App.~\ref{sec:yield}),
+once their acoustic artefact is fixed.
+\item Near threshold the yield is model dependent, which is why variants are carried.
+\item Detector effects (diffusion, PCC, dark current) are Si-specific here; a new material needs its own transport and surface
+measurements.
+\end{itemize}
+
 %======================================================================
 \clearpage
 \appendix
@@ -187,7 +250,7 @@ back-surface PCC (\S\ref{sec:pcc}) & not modelled (the code path exists but is d
 \Pb\ template with its own acceptance (patches 0005, 0006); surface collection $\varepsilon_0$ as the key parameter\\
 low-energy excess (\S\ref{sec:lee}) & not included & exponential template folded like a signal (patch 0004)\\
 statistics (\S\ref{sec:stats}) & Poisson profile likelihood, Asimov & unchanged\\
-new materials (\S\ref{sec:newmat}) & Si only (QEdark/QCDark backends) & full DFT$\to$loss function$\to$yield chain for any material; provenance of every input in \S\ref{sec:prov}\\\bottomrule
+new materials (p.~\pageref{sec:newmat}) & Si only (QEdark/QCDark backends) & full DFT$\to$loss function$\to$yield chain for any material; provenance of every input in \S\ref{sec:prov}\\\bottomrule
 \end{tabular}
 \end{table}
 
@@ -675,89 +738,6 @@ limits & D & profile likelihood (standard statistics)\\\bottomrule
 \end{itemize}
 Everything else is computed. The detector side (diffusion, PCC, backgrounds) is measured or derived. The largest remaining unknowns are
 $\varepsilon_0$, the \Pb\ activity of DAMIC-M CCDs, and the near-threshold yield.
-
-\section{Charge yield and response for a new material from DFT}\label{sec:newmat}
-\begin{ideabox}\small
-\textbf{Idea.} For a new target there are no yield measurements, so the yield must be predicted. The same cascade physics as in Si
-(\S\ref{sec:yield}) is driven entirely by the material's own DFT output: its band gap, its density of states, and its energy-loss function.
-The pipeline (\code{dmchain}, one YAML spec per material) is cached stage by stage, so changing a setting reruns only what depends on it.
-\end{ideabox}
-
-\textbf{Pipeline.}
-\begin{enumerate}
-\item \emph{Structure.} From a measured structure (ICSD, a paper, or typed in from Materials Project), optionally relaxed with r$^2$SCAN-D4
-keeping the symmetry. This gives the cell, the atoms and the density $\rho_T$.
-
-\item \emph{Band gap and validation.} SOC band gaps with PBE, r$^2$SCAN, TB09 and HSE06 are compared with experiment. The response uses TB09
-(the best gaps among affordable functionals), and its gap is \emph{scissored}, i.e.\ conduction bands rigidly shifted, to the measured
-(or best computed) gap $E_g$.
-
-\item \emph{Dielectric response (RPA).} The independent-particle response is
-\begin{equation}
-\chi^0_{GG'}(q,\omega)=\frac{2}{\Omega}\sum_{k,n,n'}\frac{(f_{nk}-f_{n'k+q})\,\langle nk|e^{-i(q+G)\cdot r}|n'k+q\rangle\langle n'k+q|e^{i(q+G')\cdot r}|nk\rangle}
-{\omega+\epsilon_{nk}-\epsilon_{n'k+q}+i\eta},
-\end{equation}
-summed over occupied and empty bands. The RPA dielectric matrix is $\epsilon_{GG'}=\delta_{GG'}-v(q+G)\chi^0_{GG'}$, with
-$v(q)=4\pi e^2/q^2$. Its inverse gives the loss function including local-field effects,
-\[
-W(q,\omega)=-{\rm Im}\,\epsilon^{-1}_{00}(q,\omega).
-\]
-Defaults: GPAW, $8^3$ $k$-points, 500~eV plane waves, 70 bands, response cutoff 100~eV, $\omega$ up to 60~eV.
-
-\item \emph{Removing the broadening.} The sum needs a finite width $\eta$, which adds unphysical Lorentzian tails inside the gap. These
-inflate near-threshold rates by $\times2.8$--7 in Si at 1~MeV. We compute $W$ at $\eta$ and $2\eta$ and extrapolate linearly to
-$\eta\to0$ (Richardson): $W_0=2W(\eta)-W(2\eta)$.
-
-\item \emph{Package.} The loss function is direction-averaged onto $q$ = 0--5~\AA$^{-1}$ and stored with the gap, density and metadata (a
-\code{.mrp.h5} file).
-
-\item \emph{Large-$q$ tail.} At momentum transfers beyond the plane-wave grid (up to 50~\AA$^{-1}$, relevant for heavy DM), electrons
-behave as nearly free but bound to their atoms. We use the impulse approximation from atomic orbitals (ANO-RCC basis), including the
-\emph{semicore} levels with their binding energies (e.g.\ Si 2p at $\sim$100~eV). This adds the inner-shell contributions that DFT
-valence bands miss.
-
-\item \emph{Density of states for the cascade.} A PBE calculation ($12^3$ $k$, 400~eV) with enough empty bands to be complete to 35~eV
-above the conduction-band minimum, continued with a free-electron $\sqrt E$ tail. This gives the electron and hole densities of states
-$g_c$, $g_v$, referenced to the scissored gap.
-
-\item \emph{Cascade} (\code{CascadeELF}, the same model as for Si).
-  \begin{itemize}
-  \item Carriers move with DOS effective masses.
-  \item Impact ionization comes from the material's own $W$ (dielectric formula, \S\ref{sec:yield}).
-  \item Phonon emission uses the universal $D$ and the material's phonon energy.
-  \item Optional: polar optical (Fr\"ohlich) phonons, with $\epsilon_\infty$ taken from our own RPA at $q,\omega\to0$ and $\epsilon_0$,
-  $\hbar\omega_{LO}$ from the literature.
-  \item Optional: the momentum-conservation factor from a full-zone band calculation.
-  \end{itemize}
-The Monte Carlo gives $P(n_e\mid E)$ on a 0.05~eV grid up to 50~eV, together with the pair energy $\varepsilon$ and the Fano factor.
-
-\item \emph{Uncertainty.} The calibration of $D$ is redone five times, leaving out one material each time. The tables with the smallest and
-largest pair energy become low/high yield variants. Alternative cascade models (``rk'', ``const'') give further variants, because
-near-threshold yields in narrow-gap materials are model dependent.
-
-\item \emph{Limits.} The gap, density, yield table and loss function form a CCDarkSens material card. Rates come from the same \code{elf}
-backend as Si, and the limits come from the same analyses.
-\end{enumerate}
-
-\textbf{The calibration and how good it is.} $D$ was fitted jointly to the measured high-energy pair energies of Si, Ge, GaAs, diamond and
-CdTe. These span gaps of 0.7--5.5~eV.
-\begin{itemize}
-\item The fit has rms 3.8\% and leave-one-out 4.3\%: predicting a material \emph{left out} of the fit is about 4\% accurate.
-\item The Fano factors are \emph{predicted}, not fitted: 0.08--0.15 against 0.08--0.12 measured.
-\item The near-threshold Si yield is also a prediction. It lands between the warm and cold measurements.
-\item For electrons injected from outside (BEEM, Bauer \& Ludeke 1994), the Si cascade matches the measured yield to rms 0.05 with no tuning.
-\end{itemize}
-
-\textbf{What is \emph{not} first principles here, and why it matters for new materials.}
-\begin{itemize}
-\item \emph{The gap} is anchored to experiment through the scissor. Without a measured gap, the best computed gap is used, and the
-functional spread becomes a systematic.
-\item \emph{$D$} is universal. A material whose phonon coupling is very different from these five would be mis-predicted; the
-first-principles e-ph route (\S\ref{sec:yield}) can then replace it, once its acoustic artefact is fixed.
-\item \emph{Near threshold} (a few gaps) the yield depends on the cascade model, which is why variants are carried.
-\item \emph{Detector effects} (diffusion, PCC, dark current) are Si-specific in these projections. A new material needs its own transport
-and surface measurements.
-\end{itemize}
 
 \section{Validation summary}
 \begin{itemize}
