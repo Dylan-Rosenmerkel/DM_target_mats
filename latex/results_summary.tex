@@ -53,6 +53,8 @@ specs/X.yaml}, from a CIF to C++ limits (item 5). Codes: GPAW 26.7, Quantum ESPR
 \item \textbf{CCDarkSens C++ limits (Table~5), SOC included:} \SCS\ is \textbf{7--18$\times$ better than Si at 1~MeV} and 2.4--5$\times$
   at 2~MeV (yield band: 4--18$\times$ and 2--6$\times$); at 10--100~MeV it is 3.3$\times$ (heavy) / 1.5$\times$ (light) better with $n_e=1$--20
   and $\approx$2$\times$ worse with the low-dark-current pattern analysis (Fig.~\ref{fig:yieldband}).
+  \emph{[Update 2026-11-25: these ratios use CCDarkSens' p100K Si yield. With the measured Si yield (Lewis et al.\ 2025) as the reference,
+  the current \SCS{} run is 7.5--17$\times$ better at 1~MeV and 4.3--10$\times$ at 2~MeV; \texttt{data/benchmarks/better\_than\_si.json}.]}
 \end{itemize}
 \textbf{3. Crystal structures} (pages 3, 13). An automated, restartable relaxation (\texttt{autorelax}) with PBE, PBEsol,
 \rtwo\ and \rtwo-D4 plus a machine-learned quasi-harmonic 300~K correction. Si and GaAs: 0.2--0.4\%. Zintls: no functional gets $a$

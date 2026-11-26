@@ -61,6 +61,31 @@ commit, as PRs #1-#10).**
   grid relaunched (q27).
   ALDA (q28, yield_si_diag.json 'alda'): ALDA-kernel loss function lowers eps 3.907 -> 3.822 eV (measured 3.73) but worsens p2
   (chi2 84 -> 115) and electron injection (rms 0.058 -> 0.073). Partial help on eps only.
+  OPEN ITEMS 1+2 (user 2026-11-25 ~3:40 PM EST "start with the open items, 1 and 2"):
+  (1) Si REFERENCE SWITCHED to the measured yield (lewis2025): fig_sensitivity_all (Si solid = lewis2025, dotted = p100K; grid-top
+      1e-26 points dropped), src/analysis/better_than_si.py -> data/benchmarks/better_than_si.json (both references, 0.5-100 MeV).
+      SrCd2Sb2 pattern low-DC: 17x better at 1 MeV (p100K: 10.6/12.8), 4.3/6.3x at 2 MeV (p100K 1.7/2.2); all analyses 7.5-17x at
+      1 MeV, 4.3-10x at 2 MeV. SrCd2As2 3-6x weaker at 1 MeV, 1.2-1.5x better at 2 MeV. Updated full_report, dft_summary(+slides),
+      results_summary/T10 (dated note). CAVEAT: Si p100K ne20 limit at exactly 1 MeV is a kink (1.1e-32 between 3.0e-32 at 0.79 and
+      8.2e-35 at 1.26; lewis smooth) -> ne20 1-MeV ratios unreliable; TODO look at that scan. Captions now say: both analyses
+      effectively stop at n_e = 5 (max_e_per_pixel = 5, also in the target scans).
+  (2) E-PH VALIDATION: the 41x electron excess is the ACOUSTIC branch (sum-rule violation: |g| ~ 400 meV flat in q; GPAW zeroes only
+      q = 0). Optical only: x3.5 (e) / x0.89 (h) the fitted D, hw 0.059 eV. Cascade with optical-only FP rates and NO fitted constant
+      (eph_si.py eval_modes -> data/benchmarks/eph_si_modes.json): eps 3.88 eV (fitted model same config 3.98; measured 3.73), Fano
+      0.154, p2 rms 0.193 (fitted 0.167): supports D's size, does not fix near-threshold p2. QUEUE 29 (run_queue29.sh, in resume_all):
+      tzp basis (gpaw-basis, ~/work/gpaw_basis) e-ph run in ~/work/eph/Si_tzp -> eph_si_modes_tzp.json: does the acoustic artefact
+      shrink? started 20:42 UTC, ETA ~7:00-7:30 PM EST. If not: implement a sum-rule correction of the acoustic g.
+  QUEUE 30 (2026-11-25 ~3:55 PM EST, user: queue as many runs as possible, no usage until 6:50 PM EST): run_queue30.sh ->
+      src/analysis/rescan_measured_acceptance.py after the measured-diffusion acceptance tables (si_signal_eff_measured.py, projection
+      settings: n_e 1-5 acceptance 0.986/0.397/0.218/0.144/0.106 vs shipped 0.986/0.330/0.155/0.090/0.062): Si lewis2025+measured
+      acceptance, all 5 targets rescanned with it (limits_measured_acceptance.json), Si ne20 p100K finer sigma grid (1-MeV kink),
+      better_than_si_effmeas.json. Hourly trigger paused until the 6:50 PM EST self-check (send_later), which re-enables it.
+  CONTAINER RESET (~2026-11-26 00:00 UTC = 7 PM EST): ~/work lost ccd_build (CCDarkSens + ROOT env), ccd_trial, ALL target chain
+      workspaces (~/work/dmchain/<target>: SrCd2Sb2, SrCd2As2, GaAs, SrSn2Sb2, SrSn2As2 -> limits.json gone; fig_sensitivity_all and
+      queue 30 part (b) need them: rebuilding = rerunning those DFT chains, many hours each, NOT restarted: ask the user), the dzp e-ph
+      result and the tzp displacement cache. Relaunched duplicate queues 21/24/27/28 were stopped and marked finished (results are
+      committed). Restarted: q23 (Si package), q29 (tzp e-ph from scratch, ETA ~3.5 h), q30 (now rebuilds CCDarkSens, regenerates the Si
+      baselines with a rebuild check, acceptance tables, Si scans; skips missing targets). Hourly check-in re-enabled.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

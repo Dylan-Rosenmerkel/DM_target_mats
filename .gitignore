@@ -25,3 +25,5 @@ latex/parts/*.pdf
 latex/dft_guide.pdf
 latex/results_summary.pdf
 logs/
+latex/*.nav
+latex/*.snm
