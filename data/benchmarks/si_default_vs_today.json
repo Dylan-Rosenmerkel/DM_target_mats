@@ -1,0 +1,22 @@
+{
+ "heavy_pattern": {
+  "today_over_default_median": 1.9937858511664739,
+  "today_pcc_over_default_median": 7.406890133043643,
+  "today_pcc_over_default_max": 9.048542661648646
+ },
+ "light_pattern": {
+  "today_over_default_median": 2.02327970905546,
+  "today_pcc_over_default_median": 7.787541271557124,
+  "today_pcc_over_default_max": 8.31447531386492
+ },
+ "heavy_ne20": {
+  "today_over_default_median": 1.4526526599639675,
+  "today_pcc_over_default_median": 7.128608348144312,
+  "today_pcc_over_default_max": 9.967902252638119
+ },
+ "light_ne20": {
+  "today_over_default_median": 2.7524402079899843,
+  "today_pcc_over_default_median": 4.496807101382083,
+  "today_pcc_over_default_max": 5.153118152700615
+ }
+}
