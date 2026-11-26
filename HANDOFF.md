@@ -86,6 +86,20 @@ commit, as PRs #1-#10).**
       result and the tzp displacement cache. Relaunched duplicate queues 21/24/27/28 were stopped and marked finished (results are
       committed). Restarted: q23 (Si package), q29 (tzp e-ph from scratch, ETA ~3.5 h), q30 (now rebuilds CCDarkSens, regenerates the Si
       baselines with a rebuild check, acceptance tables, Si scans; skips missing targets). Hourly check-in re-enabled.
+  ROUND 2026-11-26 (user ~7:40 PM EST: "continue the work on diffusion, PCC and low-energy ionization; keep exploring improvements"):
+  - DIFFUSION (src/analysis/diffusion_electrostatics.py -> data/benchmarks/diffusion_electrostatics.json): the warm/cold back-width
+    ratio 1.250 (Einstein 1.171) is reproduced EXACTLY by a 5.0 % rise of b (effective space charge) at fixed V_b, because 1-bd ~ 0.06
+    (near full depletion); muons measured +3-8 %. -> no T-dependent kappa needed; open: why N_eff rises with T (deep-trap occupancy?).
+    kappa = 1 implies V_b 32 V (Fe-55 A 185) or 40 V (muons, repulsion-corrected A 162); at V_b = 45.1 V kappa 1.41 (Fe-55) vs 1.12
+    (muons): most of the excess is Fe-55-specific or a 5-13 V bias offset; a VSUB scan with VSUB recorded separates them.
+  - PCC (dmtargets.pcc_background: gumbel_profile, pcc_ne_spectrum_profile = exact Beta identity for ANY profile; validated against the
+    linear ramp): the user's physics model (10/50/90 % at 1.7/3.1/4.0 um) is a Gumbel profile (mu 3.38, beta 0.75 um) with exponential
+    onset and eta(0) = 1.1 % at the surface. 210Pb feed per bin per kg-yr k=1,2,5,10,20: 0.9/2.2/6.9/10.5/12.2 vs flat 3.0 (linear).
+    KEY: few-e PCC feed is set by the collection ONSET at the back surface (eta ~ (k+1)/n), not by w; eta(0) is the key unknown and
+    Fe-55 cannot see it. Scans: queue 31 step 1 (si_pcc_profile.py -> data/pcc/pcc_profile_ratios.json).
+  - YIELD: DM events are bulk -> the surface loss that explains the cold photon data does not apply; the Lewis table is a pessimistic
+    DM reference. Queue 31 step 2 (si_dm_bulk_table.py): bulk-cascade Si tables (kcC_dm_light/heavy, no surface loss) -> card variants
+    bulk_cascade_{light,heavy}, Si scans, data/benchmarks/si_reference_band.json (bulk cascade / p100K / lewis2025). Waits for q23.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

@@ -1,0 +1,19 @@
+#!/bin/bash
+# Queue 31 (2026-11-26, user: "continue the work on diffusion, PCC and low-energy ionization and keep exploring improvements"):
+#   1. PCC with the user's physics collection profile (Gumbel fit to 10/50/90 % at 1.7/3.1/4.0 um): src/analysis/si_pcc_profile.py
+#   2. DM-appropriate Si yield: bulk cascade tables (no surface loss, q-resolved first pair) + Si limits -> Si reference band:
+#      src/analysis/si_dm_bulk_table.py (needs the Si response package + DOS that queue 23 rebuilds)
+# Needs CCDarkSens (queue 30 rebuilds it after a reset). Resumable; relaunched by resume_all.sh. Log ~/work/queue31.log
+export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; cd $R
+log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue31.log; }
+until [ -x ~/work/ccd_build/src/build/ccdarksens_scan_generic ] && [ -L ~/work/ccd_trial/Si_light_rates_shared/rates_dE0.01 ]; do sleep 120; done
+if [ ! -f data/pcc/pcc_profile_ratios.json ]; then
+  log "PCC physics-profile start"
+  nice -n 5 python3 src/analysis/si_pcc_profile.py >> ~/work/q31.log 2>&1 && log "PCC physics-profile done" || log "PCC physics-profile FAILED (see ~/work/q31.log)"
+fi
+until [ -f ~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5 ] && [ -f ~/work/yield_univ/Si_dosx.npz ]; do sleep 120; done
+if [ ! -f data/benchmarks/si_reference_band.json ]; then
+  log "Si bulk-cascade table + scans start"
+  nice -n 5 python3 src/analysis/si_dm_bulk_table.py >> ~/work/q31.log 2>&1 && log "Si bulk-cascade done" || log "Si bulk-cascade FAILED (see ~/work/q31.log)"
+fi
+log "queue 31 finished"

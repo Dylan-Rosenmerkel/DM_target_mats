@@ -75,6 +75,53 @@ def pcc_ne_spectrum(sources, thickness_um=669.0, w_um=3.1, dead_um=0.0, eps_eV=3
     return dict(k=k, total=total, per_source=per)
 
 
+def gumbel_profile(z10, z50, z90):
+    """Collection profile eta(z') = 1 - exp(-exp((z' - mu)/beta)) (z' = depth below the back surface), fitted to the depths of 10/50/90 %
+    collection (least squares in z; the user's SIMS-anchored physics model 1.7/3.1/4.0 um is matched to 0.01 um). Its onset is
+    EXPONENTIAL, eta ~ exp((z' - mu)/beta), as for collection out of a graded, recombining back layer, and at the surface itself
+    eta(0) = 1 - exp(-exp(-mu/beta)) > 0. Returns dict(mu, beta, eta0, z_of_eta) with z_of_eta the inverse (z' = 0 below eta0)."""
+    c = np.log(-np.log(1 - np.array([0.1, 0.5, 0.9])))
+    z = np.array([z10, z50, z90])
+    beta, mu = np.polyfit(c, z, 1)
+    eta0 = 1 - np.exp(-np.exp(-mu / beta))
+    zf = lambda e: max(0.0, mu + beta * np.log(-np.log(1 - e)))
+    return dict(mu=float(mu), beta=float(beta), eta0=float(eta0), z_of_eta=zf)
+
+
+def pcc_ne_spectrum_profile(sources, z_of_eta, thickness_um=669.0, eps_eV=3.75, fano=0.119, kmax=30, nE=200, neta=4000):
+    """As pcc_ne_spectrum, for ANY monotone collection profile, given as its inverse z'(eta) (depth below the back surface at which a
+    fraction eta is collected; eta = 0 below the onset only feeds k = 0). Same exact identity with
+        f(eta) = rho(z'(eta)) dz'/d eta,      int_0^1 Bin(k; n, eta) f(eta) d eta = E_{Beta(k+1, n-k+1)}[f] / (n + 1),
+    the Beta expectation done by quadrature on a geometric eta grid (the Beta mass sits at eta ~ (k+1)/n, i.e. at the ONSET of
+    collection for keV deposits: the few-electron feed measures rho dz'/d eta there, not the full width of the transition)."""
+    from scipy.stats import beta as Beta
+    k = np.arange(kmax + 1)
+    eta = np.geomspace(1e-7, 1 - 1e-9, neta)
+    zz = np.array([z_of_eta(e) for e in eta])
+    dz = np.gradient(zz, eta)
+    total = np.zeros(kmax + 1); per = []
+    for s in sources:
+        if s['kind'] == 'bulk':
+            f = np.full_like(eta, 1.0 / thickness_um) * dz
+        else:
+            f = np.exp(-zz / s['lambda_um']) / s['lambda_um'] * dz
+        E = np.geomspace(s['E_lo_eV'], s['E_hi_eV'], nE + 1)
+        Ec, dE = np.sqrt(E[1:] * E[:-1]), np.diff(E)
+        rE = (s['rate_per_kg_year_keV'] * dE / 1000.0 if s['kind'] == 'bulk'
+              else s['rate_per_kg_year'] * dE / (s['E_hi_eV'] - s['E_lo_eV']))
+        B = np.zeros(kmax + 1)
+        for e, r in zip(Ec, rE):
+            mu = e / eps_eV; sd = max(np.sqrt(fano * mu), 0.5)
+            ns = np.arange(max(1, int(mu - 5 * sd)), int(mu + 5 * sd) + 2, max(1, int(sd / 3)))
+            pn = norm.pdf(ns, mu, sd); pn /= pn.sum()
+            for n, w in zip(ns, pn):
+                for kk in k[k <= n]:
+                    pdf = Beta.pdf(eta, kk + 1, n - kk + 1)
+                    B[kk] += r * w * np.trapezoid(pdf * f, eta) / (n + 1)
+        per.append(B); total += B
+    return dict(k=k, total=total, per_source=per)
+
+
 def write_template(path, spec, kmin=1):
     """CSV 'n_e,counts_per_kg_year' for CCDarkSens backgrounds.ne_templates (patch 0005)."""
     with open(path, 'w') as f:
