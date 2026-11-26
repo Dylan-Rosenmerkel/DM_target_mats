@@ -62,5 +62,37 @@
  "light_ne20_linear3.1_today": {
   "median": 1.3613093403115268,
   "max": 1.752850000879905
+ },
+ "light_ne20_phys_today": {
+  "median": 1.5296037805811873,
+  "max": 2.00039021159318
+ },
+ "light_ne20_phys_floor0.03_today": {
+  "median": 1.2719283687965917,
+  "max": 1.6539585052327914
+ },
+ "heavy_ne20_linear3.1_default": {
+  "median": 5.604348775412924,
+  "max": 7.802626233693053
+ },
+ "heavy_ne20_phys_default": {
+  "median": 7.6543178877986735,
+  "max": 11.233831157397084
+ },
+ "heavy_ne20_phys_floor0.03_default": {
+  "median": 4.472488847830535,
+  "max": 6.295196630029109
+ },
+ "heavy_ne20_linear3.1_today": {
+  "median": 3.678383417284461,
+  "max": 5.669030362265571
+ },
+ "heavy_ne20_phys_today": {
+  "median": 4.637496646287353,
+  "max": 8.23839932486198
+ },
+ "heavy_ne20_phys_floor0.03_today": {
+  "median": 3.3807183999905766,
+  "max": 5.177198134382719
  }
 }

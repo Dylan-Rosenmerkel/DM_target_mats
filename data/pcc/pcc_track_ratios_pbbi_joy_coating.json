@@ -1,0 +1,10 @@
+{
+ "light_pattern_linear3.1_default": {
+  "median": 12.578986014991399,
+  "max": 14.13380559842782
+ },
+ "light_pattern_phys_default": {
+  "median": 16.01731436116992,
+  "max": 17.075924230820675
+ }
+}
