@@ -80,3 +80,22 @@ existing data can pass or fail.
   interfacial oxide gives 10³–10⁵ in polysilicon-emitter theory.
 - So the background is bounded to 40–150 events/kg·yr, a ×3.7 band. That is smaller than the uncertainty from the doping profile.
 - Next: pin S from polysilicon-emitter theory (polysilicon thickness and grain size, interfacial oxide from SIMS/TEM) at 135 K.
+
+## Result: pair-creation energy vs temperature (item 8)
+- `src/analysis/pair_energy_T.py`: the best Si cascade with discrete optical phonons (emission × (n+1), absorption × n) and the
+  Varshni band gap. No parameter is retuned per temperature.
+
+  | T (K) | E_g (eV) | ε at 1 keV (eV) | Fano |
+  |---|---|---|---|
+  | 100 | 1.164 | 3.875 | 0.115 |
+  | 135 | 1.159 | 3.870 | 0.115 |
+  | 163 | 1.154 | 3.861 | 0.110 |
+  | 185 | 1.150 | 3.857 | 0.125 |
+  | 230 | 1.141 | 3.851 | 0.124 |
+  | 300 | 1.125 | 3.842 | 0.120 |
+
+- The change comes entirely from E_g(T). Phonon occupation is negligible (ħω = 63 meV, n ≤ 0.1). Moving the momentum-conserving
+  threshold with E_g changes nothing.
+- The model gives dε/dE_g ≈ 0.85. The data give ≈ 2.2 (ε = 2.15 E_g + 1.21 eV; 3.76 eV at 90 K, 3.62 eV at 300 K). The model shifts
+  only the gap, not the rest of the band structure.
+- With either slope, ε at 135 K is within 0.3% of ε at 100 K (the p100K table), so it is not a significant uncertainty for the CCDs.
