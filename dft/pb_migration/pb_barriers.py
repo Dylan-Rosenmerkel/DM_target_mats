@@ -9,10 +9,11 @@ Method: the "drag" method. The Pb is held at points along a migration coordinate
 transverse coordinates and all host atoms relax); the energy profile E(s) gives the barrier max - min. Each point is checkpointed
 (json), so the run resumes after a container reset.
 Paths:
-  si_int   : interstitial Pb in Si (64-atom cubic supercell, a = 5.431 A), T site -> H site -> T site along [111]
+  si_int   : interstitial Pb in Si (64-atom cubic supercell, a = 5.431 A), T site -> H site along [111] (the T-H-T path is symmetric)
   quartz   : interstitial Pb in alpha-quartz (2x2x2, 72 atoms), along the open c-axis channel over one lattice constant c
   si_subv  : substitutional Pb next to a vacancy in Si (63 Si + Pb): the Pb hops into the vacancy (vacancy-mediated diffusion; the
-             activation energy adds the vacancy formation energy, so this is a lower bound on the barrier for bulk diffusion)
+             activation energy adds the vacancy formation energy, so this is a lower bound on the barrier for bulk diffusion); computed
+             to the midpoint of the symmetric hop
 Amorphous SiO2 and Si3N4 have smaller rings than the quartz channel, so the quartz barrier is a LOWER bound for the real stack.
 Usage: mpiexec -n 4 gpaw python pb_barriers.py <path>        Output: data/benchmarks/pb_migration.json (merged per path)
 """
@@ -27,8 +28,9 @@ from ase.parallel import parprint, world
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(R, 'data', 'benchmarks', 'pb_migration.json')
 WORK = os.path.expanduser('~/work/pb_migration')
-FMAX = float(os.environ.get('FMAX', 0.05))
-NPTS = int(os.environ.get('NPTS', 9))
+FMAX = float(os.environ.get('FMAX', 0.08))
+NPTS = int(os.environ.get('NPTS', 5))
+KP = int(os.environ.get('KPTS', 1))          # Gamma only by default (64-73 atoms; barrier differences to ~0.1 eV)
 
 
 def calc(name, kpts):
@@ -59,8 +61,8 @@ def path_points(name):
         T = np.array([0.5, 0.5, 0.5]) * a                                          # tetrahedral interstitial site
         d = np.array([1, 1, 1]) / np.sqrt(3)
         H = T + d * (a * np.sqrt(3) / 8)                                           # hexagonal site, halfway to the next T site
-        pts = [T + (H - T) * f for f in np.linspace(0, 2, NPTS)]                   # T -> H -> T'
-        return at, pts, d, (2, 2, 2)
+        pts = [T + (H - T) * f for f in np.linspace(0, 1, NPTS)]                   # T -> H (T -> H -> T' is symmetric)
+        return at, pts, d, (KP, KP, KP)
     if name == 'quartz':
         at = quartz(); c = at.cell[2, 2] / 2
         # channel centre: the point of the (a, b) plane farthest from every atom projected along c (the open c-axis channel)
@@ -74,8 +76,8 @@ def path_points(name):
                     best = (r, (fx, fy))
         cen = best[1][0] * at.cell[0] + best[1][1] * at.cell[1]
         d = np.array([0, 0, 1.0])
-        pts = [cen + d * (c * f) for f in np.linspace(0, 1, NPTS)]
-        return at, pts, d, (2, 2, 2)
+        pts = [cen + d * (c * f) for f in np.linspace(0, 1, 2 * NPTS - 1)]      # one full period of the channel
+        return at, pts, d, (KP, KP, KP)
     if name == 'si_subv':
         at = si64(); a = 5.431
         i_pb = 0; nb = [j for j in range(1, len(at)) if abs(at.get_distance(0, j, mic=True) - a * np.sqrt(3) / 4) < 0.1][0]
@@ -83,8 +85,8 @@ def path_points(name):
         dd = at.get_distance(0, nb, mic=True, vector=True)
         del at[[0, nb]]                                                            # Pb will be added back; one vacancy remains
         d = dd / np.linalg.norm(dd)
-        pts = [p0 + dd * f for f in np.linspace(0, 1, NPTS)]
-        return at, pts, d, (2, 2, 2)
+        pts = [p0 + dd * f for f in np.linspace(0, 0.5, NPTS)]                   # to the midpoint (the hop is symmetric)
+        return at, pts, d, (KP, KP, KP)
     raise SystemExit(f'unknown path {name}')
 
 
