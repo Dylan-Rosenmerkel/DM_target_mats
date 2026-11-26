@@ -1194,5 +1194,10 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   fact: is there an interfacial oxide? USER ANSWER (2026-11-26): stack = oxides / ISDP / nitride / ISDP gettering layer DIRECTLY on
   the Si (P diffuses into the bulk from it) -> no interfacial oxide: adopt S = 1e5 cm/s (range 1e4-1e6; 210Pb points 73, 45-130).
   Inner poly thickness W unknown (table in docs/theory/first_principles_directions_2026-11-26.md).
-- NEXT: hot-hole transverse diffusion
+- WARM-HOLE DIFFUSION DONE (src/analysis/hot_hole_diffusion.py -> data/benchmarks/diffusion/hot_hole_diffusion.json): T_e from
+  measured (Canali) hole velocities, generalized Einstein: kappa back 1.08 (1.06-1.11), depth-averaged 1.13 (1.10-1.18; muons
+  measured 1.12), 100 um deep 1.22. => explains the muon excess, NOT Fe-55's 1.41 (residual x1.3: Fe-55-specific or bias offset).
+  Prediction: kappa rises toward the front; test with muon widths in the first ~150 um.
+- NEXT (later list): sub-gap light / LEE, Pb diffusion barriers via DFT, Si/SiO2 interface S, pixel fields, Fano, 210Po recoil
+  quenching; P-diffusion profile from the gettering poly (needs W, anneal T/t from the user)
   (kappa 1.41 candidate), then the later list in docs/theory/first_principles_directions_2026-11-26.md.

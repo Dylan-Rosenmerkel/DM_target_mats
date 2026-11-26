@@ -137,3 +137,24 @@ existing data can pass or fail.
   (45–130). The S range is now set by the poly's hole diffusion length, not by an unknown oxide.
 - Consistency check: the gettering poly is the phosphorus source of the doping tail. A diffusion profile from a poly source
   (erfc/Gaussian with √(Dt)) is the physical shape to fit to the SIMS, replacing the two-exponential tail.
+
+## Result: warm-hole transverse diffusion (candidate for κ)
+- `src/analysis/hot_hole_diffusion.py` → `data/benchmarks/diffusion/hot_hole_diffusion.json`.
+- In the drift field the holes run warmer than the lattice (T_e > T). With the generalized Einstein relation the lateral spread is
+  dσ² = 2(kT_e/e) dz/E, so κ² is the drift-time-weighted mean of T_e/T.
+- T_e comes from the measured hole drift velocities (Canali 1975 parametrization, 6–430 K; μ ∝ T_e^−½). An acoustic-only Shockley
+  bound is also given. Field: 1268 V/cm at the pixels down to 80 V/cm at the back (N = 1.15×10¹¹, V_b = 45.1 V).
+
+  | | T_e/T at 80 / 300 / 1268 V/cm | κ, back (Fe-55) | κ, deposits 100 µm deep | κ, depth-averaged (muon-like) |
+  |---|---|---|---|---|
+  | measured velocities, μ0 = 2700 | 1.03 / 1.11 / 1.53 | 1.08 | 1.22 | 1.13 |
+  | range μ0 = 2000–3500 | | 1.06–1.11 | 1.16–1.29 | 1.10–1.18 |
+  | Shockley upper bound | 1.02 / 1.20 / 2.62 | 1.19 | 1.58 | 1.35 |
+  | measured | | 1.41 | | 1.12 |
+
+- **Warm holes explain the muon excess (1.12) but not the Fe-55 one.** Back-side events spend most of their drift time in the low-field
+  region near the back, where the holes are nearly thermal, so heating gives only κ ≈ 1.08 there.
+- The Fe-55 excess left over after heating is 1.41/1.08 ≈ 1.3. It is Fe-55-specific, or a 5–13 V bias offset, as before.
+- **Prediction to test:** κ grows toward the front (1.2–1.3 at 100 µm). A track width vs depth curve is steeper near the pixels than
+  −A ln(1 − Bz) with the lattice A: compare muon widths in the first ~150 µm.
+- The diffusion fits should use D_T(E) = μ(E) k T_e(E)/e, which changes the shape of σ²(z), not only its scale.
