@@ -10,7 +10,7 @@ exec 9>~/work/.resume_all.flock
 flock -n 9 || { echo "resume_all already running"; exit 0; }
 up(){ pgrep -f "scripts/queue/$1" >/dev/null; }
 fin(){ tail -n1 ~/work/queue$1.log 2>/dev/null | grep -q "queue $1 finished"; }
-for q in 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38; do
+for q in 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39; do
   s=scripts/queue/run_queue$q.sh
   [ -x "$s" ] || continue
   if grep -qE "^$q( |$)" scripts/queue/paused.txt 2>/dev/null; then continue; fi        # paused by the user

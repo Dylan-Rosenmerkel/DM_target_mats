@@ -1,0 +1,68 @@
+"""210Bi (daughter of 210Pb, same activity in equilibrium, T1/2 = 5.0 d) as a back-surface PCC source (2026-11-26).
+
+210Bi decays beta- (Q = 1162 keV) days after the parent decay, so its decays are SEPARATE events at the 210Pb rate. Most electrons go deep
+and give large, fully collected events, but outward-going ones leave a small deposit in the lossy layer before escaping (the mechanism
+found for 210Pb). Transport: Joy single-scattering MC (dmtargets.electron_mc), tracks stopped once deeper than Z_STOP = 20 um (all the
+remaining energy is then collected: k >> 30). Spectrum: allowed shape (the true 210Bi spectrum is first-forbidden; the allowed shape is
+adequate for this estimate). Source: as the 210Pb runs (PB_SOURCE = si | coating | outer, 0.9 um dead coating).
+210Po (alpha 5.3 MeV + 103 keV recoil) is not simulated: whichever way the alpha goes, the event collects far more than 20 electrons (an
+inward alpha deposits MeV; an outward alpha still loses tens-hundreds of keV crossing the lossy layer in the same event as the recoil).
+Output: data/pcc/pcc_bi210_mc{_<src>}.json (feed per bin k = 0..30, counts/kg-yr) and the combined 210Pb + 210Bi templates
+data/pcc/pcc_template_pbbi_track_joy{_<src>}_<profile>.csv.
+"""
+import json, os, sys
+import numpy as np
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
+from dmtargets.electron_mc import track                       # noqa: E402
+from dmtargets.pcc_background import gumbel_profile, write_template   # noqa: E402
+rng = np.random.default_rng(210)
+PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
+EPS, LAM, NDEC, Z_STOP = 3.75, 3.0, int(os.environ.get('NDEC', 100000)), 20.0
+SRC = os.environ.get('PB_SOURCE', 'si'); T_DEAD = 0.9 if SRC != 'si' else 0.0
+SFX = '' if SRC == 'si' else '_' + SRC
+g = gumbel_profile(1.7, 3.1, 4.0)
+eta_g = lambda z, fl=0.0: fl + (1 - fl) * (1 - np.exp(-np.exp((z - g['mu']) / g['beta'])))
+PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_g, 'phys_floor0.01': lambda z: eta_g(z, 0.01),
+            'phys_floor0.03': lambda z: eta_g(z, 0.03)}
+
+
+def beta_sample(Q, n, Zd=84):
+    T = np.linspace(0.5, Q - 0.5, 4000); me = 511.0
+    E = T + me; p = np.sqrt(E ** 2 - me ** 2); es = Zd * 0.0072973525693 * E / p
+    F = 2 * np.pi * es / (1 - np.exp(-2 * np.pi * es)); w = p * E * (Q - T) ** 2 * F; c = np.cumsum(w); c /= c[-1]
+    return np.interp(rng.random(n), c, T)
+
+
+def track_cut(T0, z0):
+    """Joy track, stopped at Z_STOP (rest deposited there, fully collected)."""
+    zs, es, _ = track(T0, z0, rng.uniform(-1, 1), rng, t_dead=T_DEAD, max_steps=5000)
+    return zs, es
+
+
+T = beta_sample(1162.0, NDEC)
+z0s = rng.exponential(LAM, NDEC) if SRC == 'si' else (rng.uniform(-T_DEAD, 0, NDEC) if SRC == 'coating' else np.full(NDEC, -T_DEAD + 1e-4))
+KMAX = 30
+hist = {p: np.zeros(KMAX + 1) for p in PROFILES}
+for i in range(NDEC):
+    z, e = track_cut(T[i], z0s[i])
+    deep = z > Z_STOP
+    if deep.any():                                              # beyond Z_STOP: fully collected, already > KMAX electrons
+        continue
+    n_i = rng.poisson(e / EPS)
+    for p, f in PROFILES.items():
+        k = int(rng.binomial(n_i, np.where(z < 0, 0.0, np.clip(f(z), 0, 1))).sum())
+        if k <= KMAX:
+            hist[p][k] += 1
+    if (i + 1) % 20000 == 0:
+        print(f'{i+1} decays', flush=True)
+scale = PB / NDEC
+out = dict(n_decays=NDEC, source=SRC, k=list(range(KMAX + 1)), bi210={p: (h * scale).tolist() for p, h in hist.items()},
+           bi210_stat_err={p: (np.sqrt(h) * scale).tolist() for p, h in hist.items()})
+json.dump(out, open(os.path.join(R, 'data', 'pcc', f'pcc_bi210_mc{SFX}.json'), 'w'), indent=1)
+pb = json.load(open(os.path.join(R, 'data', 'pcc', f'pcc_track_mc_joy{SFX}.json')))
+for p in PROFILES:
+    tb = np.array(out['bi210'][p]); tp = np.array(pb['tracks'][p])
+    print(f'{SRC:7s} {p:15s} 210Bi feed k 1-5: {tb[1:6].sum():.3g}  (210Pb {tp[1:6].sum():.3g}); k=1,2,5,10,20: ' + ', '.join(f'{tb[k]:.3g}' for k in (1, 2, 5, 10, 20)), flush=True)
+    pbt = np.loadtxt(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track_joy{SFX}_{p}.csv'), delimiter=',', comments='#')
+    ks = pbt[:, 0].astype(int)
+    write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pbbi_track_joy{SFX}_{p}.csv'), dict(k=ks, total=pbt[:, 1] + tb[ks]))
