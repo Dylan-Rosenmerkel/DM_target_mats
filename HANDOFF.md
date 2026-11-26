@@ -1189,5 +1189,8 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   3.76 @90 K vs 3.62 @300 K, LBL 1967): the model holds the rest of the band structure fixed. Either way eps(135 K) differs from
   eps(100 K, p100K table) by < 0.3 % => not a significant uncertainty. Possible follow-up: T-dependent band renormalization (ZPR-type
   e-ph shift of the whole band structure) if the absolute T slope is ever needed.
-- NEXT: polysilicon-contact S (poly-emitter theory; needs stack thicknesses/interfacial oxide), hot-hole transverse diffusion
+- POLY-CONTACT S DONE (src/analysis/poly_contact_S.py, data/pcc/poly_contact_S.json, 135 K): intact interfacial oxide -> S set by
+  interface states, 10-1e4 cm/s (tunnelling 41 cm/s at 0.8 nm): 210Pb points 40-45; direct poly contact 3e4-1e6: 60-130. Deciding
+  fact: is there an interfacial oxide (TEM / HF-dip history)? Ask the user.
+- NEXT: hot-hole transverse diffusion
   (kappa 1.41 candidate), then the later list in docs/theory/first_principles_directions_2026-11-26.md.
