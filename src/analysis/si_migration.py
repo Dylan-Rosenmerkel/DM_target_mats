@@ -24,10 +24,18 @@ TPL = {'lin': 'pcc_template_pb210_w3.1.csv', 'phys': 'pcc_template_pb210_physpro
        'floor0.01': 'pcc_template_pb210_floor0.01.csv', 'floor0.03': 'pcc_template_pb210_floor0.03.csv'}   # pcc_surface_floor.py
 
 
+EFFMEAS = bool(os.environ.get('EFFMEAS'))      # signal acceptance from the user's measured diffusion (si_signal_eff_measured.py)
+EFFTAB = {'pattern': os.path.join(R, 'data', 'pcc', 'eff_signal_measured.csv'), 'ne20': os.path.join(R, 'data', 'pcc', 'eff_signal_measured_ne20.csv')}
+
+
 def scan(lab, med, an, migration=False, tpl=None):
+    if EFFMEAS:
+        lab = lab + '_effmeas'
     f = os.path.join(INT, f'cpp_scan_{lab}.json')
     if not os.path.exists(f):
         s = json.load(open(os.path.join(I, 'configs', CFG[an][0])))
+        if EFFMEAS:
+            s['response'].setdefault('efficiency_mc', {})['efficiency_csv'] = EFFTAB[an]
         if migration:
             s['response']['ne_migration'] = True
         if tpl:
@@ -66,4 +74,5 @@ for an in CFG:
             row[f'{tpl}_migration'] = float(np.median(ym[ok] / base_m[ok])); row[f'{tpl}_migration_max'] = float(np.max(ym[ok] / base_m[ok]))
         out[f'{med}_{an}'] = row
         print(f'{med:5s} {an:7s}', json.dumps({k: round(v_, 3) for k, v_ in row.items()}), flush=True)
-json.dump(out, open(os.path.join(R, 'data', 'pcc', 'pcc_consistent_ratios_floors.json' if os.environ.get('WITH_FLOORS') else 'pcc_consistent_ratios.json'), 'w'), indent=1)
+name = 'pcc_consistent_ratios' + ('_floors' if os.environ.get('WITH_FLOORS') else '') + ('_effmeas' if EFFMEAS else '')
+json.dump(out, open(os.path.join(R, 'data', 'pcc', name + '.json'), 'w'), indent=1)

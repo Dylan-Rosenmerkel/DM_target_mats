@@ -125,6 +125,18 @@ commit, as PRs #1-#10).**
     host aalto.fi is blocked by the environment network policy (numbers not read). LEE: stress relaxation (phonon calorimeters),
     bulk-substrate phonon bursts (Berkeley 2025), radiation-damage annealing (Nordlund et al. arXiv:2408.07518); idea: nuclear-recoil-
     like local energy release (keV, Lindhard ~10-20 %) lands at ~100 eVee like the DAMIC excess.
+  QUEUE 32 RESULTS (consistent sum rule, FINAL; data/pcc/*, cpp_scan_*_pcc_{lin,phys}_sumrule): 210Pb PCC (DAMIC-SNOLAB level, no floor)
+    weakens the limits: projection light/heavy x3.9/x4.8 (linear 3.1 um), x3.5/x4.4 (physics profile); ne20 x2.2/x5.4 (lin), x2.5/x6.9
+    (phys). The earlier x1.8-1.9 is superseded. Measured diffusion under the SUM rule: limits x1.04-1.11 WEAKER (artefact: the sum rule
+    rewards split events; narrower clouds split less) -> judge it in migration mode (queue 33 EFFMEAS).
+    Migration mode first pass was WRONG for ne20 (code collision: single-pixel code n >= 10 == multi-pixel codes 11, 21, ...; 2 e- signal
+    was migrated into bin 11): fixed in FoldNeMigration (table part only for n <= 5), patch 0007 regenerated (54 lines). Projection
+    migration numbers unaffected: baseline x2.3-2.4 weaker than CCDarkSens' default (split signal events leave their bin), PCC x3.1-3.8.
+    CCDarkSens' own sum rule has the same collision (eps(2) includes Eff(11,2) of the 2-pixel '11' pattern; > 1, clamped).
+  QUEUE 33 (run_queue33.sh): si_migration.py default (ne20 migration redone), WITH_FLOORS=1 (floors 1 %/3 %), EFFMEAS=1 (measured-diffusion
+    acceptance, both modes) -> data/pcc/pcc_consistent_ratios{,_floors,_effmeas}.json. WHEN DONE: rewrite latex/pcc_results_table.tex (drop
+    the correction note; table: sum rule vs migration, linear vs physics profile vs floors) and the PCC report's back-side section and
+    abstract; decide whether migration should become the default for all projections (it changes every Si/target projection by x2-ish).
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

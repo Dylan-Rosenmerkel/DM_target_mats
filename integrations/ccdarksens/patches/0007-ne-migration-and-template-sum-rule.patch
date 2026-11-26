@@ -72,10 +72,10 @@ index f054a62..002730e 100644
        }
      } else {
 diff --git a/src/response/NeSpaceResponseFold.cc b/src/response/NeSpaceResponseFold.cc
-index a9791b5..9ac8435 100644
+index a9791b5..07d7b87 100644
 --- a/src/response/NeSpaceResponseFold.cc
 +++ b/src/response/NeSpaceResponseFold.cc
-@@ -16,6 +16,31 @@
+@@ -16,6 +16,33 @@
  
  namespace ccdarksens {
  
@@ -91,6 +91,8 @@ index a9791b5..9ac8435 100644
 +      const double h_ne = h.GetBinContent(h.GetXaxis()->FindBin(static_cast<double>(ne)));
 +      if (h_ne == 0.0) continue;
 +      if (ne <= ne_max_mc) {
++        // code n is a single pixel holding n e- only for n <= ne_max_mc (a single digit): codes 11, 21, ... are multi-pixel patterns
++        if (n > ne_max_mc) continue;
 +        const auto it = eff.find({n, ne});
 +        if (it != eff.end()) s += h_ne * std::clamp(it->second, 0.0, 1.0);
 +      } else if (n == ne) {
@@ -107,7 +109,7 @@ index a9791b5..9ac8435 100644
  // Constructor: keep the ionization model and the configuration.
  NeSpaceResponseFold::NeSpaceResponseFold(std::shared_ptr<ChargeIonization> ion,
                                            NeSpaceResponseFoldConfig cfg)
-@@ -29,6 +54,9 @@ NeSpaceResponseFold::NeSpaceResponseFold(std::shared_ptr<ChargeIonization> ion,
+@@ -29,6 +56,9 @@ NeSpaceResponseFold::NeSpaceResponseFold(std::shared_ptr<ChargeIonization> ion,
  std::vector<double> NeSpaceResponseFold::Fold(const TH1D& dRdE_density,
                                                 double exposure_kg_year) const {
    auto S_true = ion_->FoldToNe(dRdE_density, exposure_kg_year, cfg_.ne_min, cfg_.ne_max);
