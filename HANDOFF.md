@@ -100,6 +100,19 @@ commit, as PRs #1-#10).**
   - YIELD: DM events are bulk -> the surface loss that explains the cold photon data does not apply; the Lewis table is a pessimistic
     DM reference. Queue 31 step 2 (si_dm_bulk_table.py): bulk-cascade Si tables (kcC_dm_light/heavy, no surface loss) -> card variants
     bulk_cascade_{light,heavy}, Si scans, data/benchmarks/si_reference_band.json (bulk cascade / p100K / lewis2025). Waits for q23.
+  CORRECTIONS + PATCH 0007 (2026-11-26 ~8:00 PM EST):
+  - The shipped ne20 table carries (1, n_e) = 1.0 for n_e 6-20 = FULL acceptance there (convention); my earlier claim "max_e_per_pixel
+    zeroes n_e >= 6 in both analyses" holds only for the projection (roi 1-5). Regenerated ne20 tables now keep the convention
+    (dmtargets/eff_tables.apply_ne20_convention; hooked into si_signal_eff_measured.py and si_pcc_backside_eff.py; raw kept *.raw.csv).
+  - CCDarkSens n_e mode: signal eps(n_e) = clamp(sum over accepted single-pixel labels L of Eff(L, n_e)) (split events stay in their true
+    bin). Patch 0006 gave templates only Eff(n_e, n_e) -> inconsistent, PCC suppression overstated (the x1.8-1.9 is WRONG). Fixed in
+    patch 0007 (template uses the same sum rule) + NEW option response.ne_migration (migration fold M(n|n_e) = Eff(code n, n_e) for
+    signal and templates; n_e > 5 identity). integrations/ccdarksens/patches/0007-ne-migration-and-template-sum-rule.patch (52 lines),
+    applied by setup_ccdarksens.sh.
+  - QUEUE 32 (run_queue32.sh): src/analysis/si_migration.py (validation that default mode reproduces the committed baseline, then
+    migration baselines, 210Pb PCC linear + physics profile in both modes -> data/pcc/pcc_consistent_ratios.json), then reruns of
+    si_signal_eff_measured, si_pcc_backside_eff (w3.1), si_pcc_profile, rescan_measured_acceptance (affected outputs were deleted).
+    WHEN DONE: rewrite pcc_results_table.tex + PCC report back-side section (currently carries a correction note), HANDOFF, review.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV

@@ -1,0 +1,132 @@
+diff --git a/include/ccdarksens/io/ConfigManager.hh b/include/ccdarksens/io/ConfigManager.hh
+index 387c704..ea0135e 100644
+--- a/include/ccdarksens/io/ConfigManager.hh
++++ b/include/ccdarksens/io/ConfigManager.hh
+@@ -431,6 +431,7 @@ struct ResponseJSON {
+   /// multi-channel case below). Empty (default) keeps the previous
+   /// behavior (background folded through the signal kernel).
+   std::string background_efficiency_csv;
++  bool ne_migration = false;   ///< n_e mode: fold through P(observed single pixel n | true n_e) (DM_target_mats patch 0007)
+   /// Joint-likelihood channels (e.g. DAMIC's 1x1 + 1x100 readout modes),
+   /// cluster_energy analysis_space only. Empty (the default) means the
+   /// single-channel path above is used exactly as before -- adding this
+diff --git a/include/ccdarksens/response/NeSpaceResponseFold.hh b/include/ccdarksens/response/NeSpaceResponseFold.hh
+index f3c748e..fc2471c 100644
+--- a/include/ccdarksens/response/NeSpaceResponseFold.hh
++++ b/include/ccdarksens/response/NeSpaceResponseFold.hh
+@@ -29,8 +29,19 @@ struct NeSpaceResponseFoldConfig {
+   int ne_max = 0;  // highest n_e of the ionization fold
+   std::vector<int> roi_bins;      ///< n_e values the likelihood is defined over (experiment.roi_bins)
+   std::map<int, double> eps_ne;   ///< n_e -> efficiency, flattened from EfficiencyMC::PrecomputeEpsilon's TH1D
++  // DM_target_mats patch 0007: migration fold. S_obs[n] = sum_ne S_true[ne] * M(n | ne), M(n | ne) = Eff(code n, ne) from the pattern
++  // table (an event seen as one isolated pixel holding n electrons lands in bin n) for ne <= mig_ne_max_mc; above it the table carries
++  // the 'count every cluster' convention (shipped ne20 table: (1, ne) = 1) and M is the identity times clamp(eps_ne).
++  bool use_migration = false;
++  int mig_ne_max_mc = 5;
++  std::map<std::pair<int, int>, double> pattern_eff;   ///< (code, ne) -> P
+ };
+ 
++/// Migration fold of a true-n_e histogram (signal or a background template) with a (code, ne) table; shared by patch 0006/0007.
++std::vector<double> FoldNeMigration(const TH1D& h_true, int ne_min, int ne_max, const std::vector<int>& roi_bins,
++                                    const std::map<std::pair<int, int>, double>& eff, int ne_max_mc);
++
++
+ /**
+  * Wraps the reference app's n_e-space ("single-pixel") fold sequence
+  * (ccdarksens_scan_dmelectron_pattern.cc, observable_bins == "n_e" branch):
+diff --git a/src/io/ConfigManager.cc b/src/io/ConfigManager.cc
+index 516ff84..d46cb74 100644
+--- a/src/io/ConfigManager.cc
++++ b/src/io/ConfigManager.cc
+@@ -338,6 +338,7 @@ void ConfigManager::parse_response_(const nlohmann::json& jr) {
+   }
+   response_.background_efficiency_csv =
+       jr.value("background_efficiency_csv", response_.background_efficiency_csv);
++  response_.ne_migration = jr.value("ne_migration", response_.ne_migration);   // patch 0007
+   // --- Joint-likelihood channels (e.g. 1x1 + 1x100); empty by default ---
+   if (jr.contains("channels")) {
+     for (const auto& jc : jr.at("channels")) {
+diff --git a/src/response/BackgroundFactory.cc b/src/response/BackgroundFactory.cc
+index f054a62..002730e 100644
+--- a/src/response/BackgroundFactory.cc
++++ b/src/response/BackgroundFactory.cc
+@@ -159,11 +159,15 @@ BackgroundResult MakeDcFlatMigrationBackground(const ConfigManager& cfg,
+       if (pf) {
+         const auto& pc = pf->Config();
+         f = FoldNeToPatternRates(h, pc.ne_min, pc.ne_max, pc.pattern_roi, emap);
+-      } else {                                           // n_e space: accepted label = isolated single pixel, code == n_e
+-        for (int ne : nf->Config().roi_bins) {
+-          const auto it = emap.find({ne, ne});           // missing entry = 0, as in PrecomputeEpsilonWithPatternEff for the signal
+-          const double eps = (it != emap.end()) ? std::clamp(it->second, 0.0, 1.0) : 0.0;
+-          f.push_back(h.GetBinContent(h.FindBin(static_cast<double>(ne))) * eps);
++      } else if (nf->Config().use_migration) {          // patch 0007: the template's own migration matrix
++        const auto& nc = nf->Config();
++        f = FoldNeMigration(h, 1, nmax, nc.roi_bins, emap, nc.mig_ne_max_mc);
++      } else {                                           // n_e space: SAME rule as the signal (PrecomputeEpsilonWithPatternEff):
++        const auto& roi = nf->Config().roi_bins;        // eps(ne) = clamp(sum over accepted single-pixel labels L of Eff(L, ne))
++        for (int ne : roi) {
++          double eps = 0.0;
++          for (int L : roi) { const auto it = emap.find({L, ne}); if (it != emap.end()) eps += it->second; }
++          f.push_back(h.GetBinContent(h.FindBin(static_cast<double>(ne))) * std::clamp(eps, 0.0, 1.0));
+         }
+       }
+     } else {
+diff --git a/src/response/NeSpaceResponseFold.cc b/src/response/NeSpaceResponseFold.cc
+index a9791b5..9ac8435 100644
+--- a/src/response/NeSpaceResponseFold.cc
++++ b/src/response/NeSpaceResponseFold.cc
+@@ -16,6 +16,31 @@
+ 
+ namespace ccdarksens {
+ 
++// patch 0007: S_obs[n] = sum_ne h[ne] * M(n | ne); M(n | ne) = Eff(code n, ne) for ne <= ne_max_mc (single isolated pixel with n e-; code of
++// a single pixel is n itself), identity * clamp(sum over roi labels of Eff(L, ne), 0, 1) above (the shipped 'count every cluster' rows).
++std::vector<double> FoldNeMigration(const TH1D& h, int ne_min, int ne_max, const std::vector<int>& roi_bins,
++                                    const std::map<std::pair<int, int>, double>& eff, int ne_max_mc) {
++  std::vector<double> out;
++  out.reserve(roi_bins.size());
++  for (int n : roi_bins) {
++    double s = 0.0;
++    for (int ne = std::max(ne_min, 1); ne <= ne_max; ++ne) {
++      const double h_ne = h.GetBinContent(h.GetXaxis()->FindBin(static_cast<double>(ne)));
++      if (h_ne == 0.0) continue;
++      if (ne <= ne_max_mc) {
++        const auto it = eff.find({n, ne});
++        if (it != eff.end()) s += h_ne * std::clamp(it->second, 0.0, 1.0);
++      } else if (n == ne) {
++        double e = 0.0;
++        for (int L : roi_bins) { const auto it = eff.find({L, ne}); if (it != eff.end()) e += it->second; }
++        s += h_ne * std::clamp(e, 0.0, 1.0);
++      }
++    }
++    out.push_back(s);
++  }
++  return out;
++}
++
+ // Constructor: keep the ionization model and the configuration.
+ NeSpaceResponseFold::NeSpaceResponseFold(std::shared_ptr<ChargeIonization> ion,
+                                           NeSpaceResponseFoldConfig cfg)
+@@ -29,6 +54,9 @@ NeSpaceResponseFold::NeSpaceResponseFold(std::shared_ptr<ChargeIonization> ion,
+ std::vector<double> NeSpaceResponseFold::Fold(const TH1D& dRdE_density,
+                                                double exposure_kg_year) const {
+   auto S_true = ion_->FoldToNe(dRdE_density, exposure_kg_year, cfg_.ne_min, cfg_.ne_max);
++  if (cfg_.use_migration) {                                   // patch 0007
++    return FoldNeMigration(*S_true, cfg_.ne_min, cfg_.ne_max, cfg_.roi_bins, cfg_.pattern_eff, cfg_.mig_ne_max_mc);
++  }
+ 
+   std::vector<double> out;
+   out.reserve(cfg_.roi_bins.size());
+diff --git a/src/response/ResponseFactory.cc b/src/response/ResponseFactory.cc
+index 1feda9f..081644e 100644
+--- a/src/response/ResponseFactory.cc
++++ b/src/response/ResponseFactory.cc
+@@ -347,6 +347,8 @@ ResponseFactoryResult MakePatternOrNeSpaceFold(const ConfigManager& cfg,
+       const int bin = h_eps_ne->FindBin(static_cast<double>(ne));
+       fold_cfg.eps_ne[ne] = h_eps_ne->GetBinContent(bin);
+     }
++    fold_cfg.use_migration = cfg.response().ne_migration;   // patch 0007
++    fold_cfg.pattern_eff = pattern_eff_map;
+     result.fold = std::make_unique<NeSpaceResponseFold>(ion, std::move(fold_cfg));
+   }
+   return result;
