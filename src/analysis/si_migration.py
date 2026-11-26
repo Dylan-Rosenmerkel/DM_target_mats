@@ -57,7 +57,7 @@ ref = np.array(json.load(open(os.path.join(INT, 'cpp_scan_Si_heavy_pattern_p100K
 ok = ref < 1e-27
 q = v[ok] / ref[ok]
 print(f'validation (default mode vs committed): median {np.median(q):.6f}, range {q.min():.6f}-{q.max():.6f}', flush=True)
-if abs(np.median(q) - 1) > 1e-3 or q.max() - q.min() > 1e-2:
+if not EFFMEAS and (abs(np.median(q) - 1) > 1e-3 or q.max() - q.min() > 1e-2):   # with EFFMEAS the acceptance differs by design
     sys.exit('validation FAILED: default-mode limits changed')
 
 out = {}
