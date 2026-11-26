@@ -38,5 +38,9 @@
  "heavy_pattern_linear3.1_today": {
   "median": 6.389179609862366,
   "max": 11.31409478535926
+ },
+ "heavy_pattern_phys_today": {
+  "median": 10.332050847330162,
+  "max": 21.467999819483932
  }
 }
