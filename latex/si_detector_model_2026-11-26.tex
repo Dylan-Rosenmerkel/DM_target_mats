@@ -132,29 +132,34 @@ temperature.
 \clearpage
 \appendix
 \begin{center}\Large\bfseries Appendix: models, mathematics and data\end{center}
-Each section starts with the idea, then gives the mathematics, the data and the numbers.
+Each section has the same structure:
+\begin{itemize}
+\item the \emph{idea}, in words and with a worked number;
+\item what \emph{CCDarkSens does by default};
+\item what \emph{we do differently}, and why;
+\item the \emph{mathematics}, derived step by step;
+\item the \emph{data} and \emph{numbers}.
+\end{itemize}
+Section~\ref{sec:overview} summarises all the differences in one table.
 
-\section{The chain from a DM scatter to a counted event}
+\section{Overview: the chain, and what we changed}\label{sec:overview}
 \begin{figure}[h]\centering
-\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]},box/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,fill=white}]
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]}]
 \fill[blue!4] (0,0) rectangle (10.5,3.2);
 \fill[orange!25] (0,2.85) rectangle (10.5,3.2);
 \draw[thick] (0,0) -- (10.5,0); \draw[thick] (0,3.2) -- (10.5,3.2);
 \foreach \x in {0,0.75,...,10.5} \draw (\x,0) -- (\x,-0.25);
 \node[anchor=west,font=\scriptsize] at (10.6,3.05) {back surface: lossy layer (PCC), a few $\mu$m};
-\node[anchor=west,font=\scriptsize] at (10.6,0.0) {pixels (15 $\mu$m) at the front};
-\node[anchor=west,font=\scriptsize] at (10.6,1.6) {depleted Si, 670 $\mu$m};
-% DM event
+\node[anchor=west,font=\scriptsize] at (10.6,0.0) {pixels (15 $\mu$m) at the front, $z=0$};
+\node[anchor=west,font=\scriptsize] at (10.6,1.6) {depleted Si, $d\approx670~\mu$m};
 \draw[->,thick,violet] (1.0,2.3) -- (1.8,1.9) node[midway,above,font=\scriptsize]{DM};
 \fill[violet] (1.8,1.9) circle (2pt);
 \draw[->,dashed] (1.8,1.8) -- (1.8,0.15);
 \draw[blue!60!black] (1.8,0.08) ellipse (0.55 and 0.08);
 \node[font=\scriptsize,align=left,anchor=west] at (2.0,1.1) {pairs drift down\\and spread by $\sigma(z)$};
-% split example
 \draw[->,dashed] (5.0,2.6) -- (5.0,0.15); \fill[violet] (5.0,2.6) circle (2pt);
 \draw[blue!60!black] (5.0,0.08) ellipse (0.8 and 0.09);
 \node[font=\scriptsize,align=left,anchor=west] at (5.2,1.6) {deep event: wide cloud,\\charge may split};
-% PCC example
 \fill[red!70!black] (8.6,3.05) circle (2pt);
 \draw[->,dashed,red!70!black] (8.6,2.95) -- (8.6,0.15);
 \node[font=\scriptsize,align=left,anchor=west,red!60!black] at (8.75,2.2) {keV decay at the back:\\most charge lost};
@@ -163,42 +168,140 @@ Each section starts with the idea, then gives the mathematics, the data and the 
 front and spread sideways, and deep events spread more. Near the back surface (orange) charge is partly lost, so a keV radioactive decay
 there can look like a few-electron event.}\label{fig:chain}
 \end{figure}
-\textbf{Settings} (CCDarkSens, Asimov median, 90\% CL profile-likelihood upper limits on the DM--electron cross-section $\bar\sigma_e$,
-1~kg\,yr):
+
+\begin{table}[h]\centering\small
+\caption{What CCDarkSens does by default, and what we do. Sections give the details.}\label{tab:diff}
+\begin{tabular}{p{2.4cm}p{5.4cm}p{6.9cm}}\toprule
+component & CCDarkSens default & this work\\\midrule
+DM rate (\S\ref{sec:rate}) & built-in Si backends (QEdark-type form factors) & dielectric formalism with our DFT energy-loss function
+(patch 0001); the same code path for every material\\
+yield $P(n_e|E)$ (\S\ref{sec:yield}) & one table, p100K & p100K, Lewis 2025 (measured) and our bulk cascade, quoted as a band near
+threshold\\
+diffusion (\S\ref{sec:diff}) & $A=803~\mu$m$^2$, $b=6.5\times10^{-4}~\mu$m$^{-1}$ & measured on our CCDs: $A=185$, $b=1.40\times10^{-3}$;
+electrostatic model explains bias and temperature trends\\
+event counting (\S\ref{sec:count}) & credit the true bin if the event is seen as \emph{any} accepted pattern & migration: count where
+seen (patch 0007); conventions and label collisions fixed\\
+back-surface PCC (\S\ref{sec:pcc}) & not modelled (the code path exists but is disabled) & exact feed for any collection profile;
+\Pb\ template with its own acceptance (patches 0005, 0006); surface collection $\varepsilon_0$ as the key parameter\\
+low-energy excess (\S\ref{sec:lee}) & not included & exponential template folded like a signal (patch 0004)\\
+statistics (\S\ref{sec:stats}) & Poisson profile likelihood, Asimov & unchanged\\\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Link 1: the dark-matter signal rate}\label{sec:rate}
+\begin{ideabox}\small
+\textbf{Idea.} The DM particle scatters off the electrons of the crystal. How easily the crystal absorbs a kick of momentum $q$ and energy
+$\omega$ is exactly what its \emph{energy-loss function} $W(q,\omega)={\rm Im}[-1/\epsilon(q,\omega)]$ describes. The same quantity governs
+how fast electrons lose energy in the material (and electron energy-loss spectroscopy measures it). Using $W$ automatically includes
+screening, which suppresses the Si rate by $\times2.5$--19 relative to unscreened form factors.
+\end{ideabox}
+\textbf{Rate.} For spin-independent DM--electron scattering with reference cross-section $\bar\sigma_e$ (Hochberg et al.\ 2021; Knapen et al.\ 2021):
+\begin{equation}
+R=\frac{\rho_\chi\,\bar\sigma_e}{m_\chi\,\rho_T\,\mu_{\chi e}^2\,8\pi^2\alpha}\int dq\,q^3\,|F_{\rm DM}(q)|^2\int d\omega\;W(q,\omega)\,\eta\big(v_{\min}(q,\omega)\big),
+\qquad v_{\min}=\frac{q}{2m_\chi}+\frac{\omega}{q}.
+\end{equation}
+The ingredients:
 \begin{itemize}
-\item \emph{Detector:} $1300\times6300$ pixels of 15~$\mu$m, 0.67~mm thick, readout noise 0.16\,e$^-$, single-pixel threshold 0.6\,e$^-$.
-\item \emph{DM rate:} computed from our silicon energy-loss function (DFT, the \code{dmchain} Si package), for light and heavy mediators.
-\item \emph{1--5\,e$^-$ analysis:} the CCDarkSens 1~kg\,yr projection; dark current $4.1\times10^{-4}$\,e$^-$/pixel/yr, 1800~s exposures,
-flat radioactive background 1 event/(kg\,day\,keV).
-\item \emph{1--20\,e$^-$ analysis:} dark current 36.5\,e$^-$/pixel/yr, 1668~s exposures.
+\item $\rho_\chi$ is the local DM density, $\rho_T$ the target mass density, and $\mu_{\chi e}$ the DM--electron reduced mass.
+\item $F_{\rm DM}=1$ for a heavy mediator and $(\alpha m_e/q)^2$ for a light one.
+\item $\eta(v_{\min})=\int d^3v\,f(v)/v\,\Theta(v-v_{\min})$ is the standard-halo velocity integral.
+\end{itemize}
+The energy spectrum $dR/dE$ is the integrand at $\omega=E$.
+
+\textbf{Kinematics, worked.} The largest energy a DM particle can deposit is $\tfrac12m_\chi v_{\max}^2$, with $v_{\max}\approx800$~km/s:
+\begin{itemize}
+\item for $m_\chi=1$~MeV this is $\approx3.6$~eV, so in Si (gap 1.1~eV, $\sim$3.7~eV per pair) only one or two pairs are possible;
+\item that is why the limits rise steeply below $\sim$1~MeV, and why the yield near threshold matters most at 1--2~MeV.
 \end{itemize}
 
-\section{Link 2: ionization yield, from energy to electrons}
+\textbf{What we do differently.} We compute $W(q,\omega)$ for Si from DFT, with the GPAW TB09 functional scissored to the 1.11~eV gap, the
+broadening extrapolated to zero, and an impulse-approximation tail at large $q$. CCDarkSens' grid generator uses it through our
+\code{elf} backend (patch 0001). Si and every target material thus go through \emph{identical} code, so comparisons between them are
+like for like.
+
+\section{From rates to a limit: backgrounds and statistics}\label{sec:stats}
+\textbf{Expected signal per bin.} Fold the spectrum with the yield, then with the detector response (\S\ref{sec:count}):
+\begin{equation}
+S_{\rm true}(n_e)=\mathcal E\int dE\,\frac{dR}{dE}\,P(n_e\mid E),\qquad S_{\rm obs}(n)=\sum_{n_e}S_{\rm true}(n_e)\,M(n\mid n_e),
+\end{equation}
+with exposure $\mathcal E=1$~kg\,yr and $M$ the counting response.
+
+\textbf{Dark current.} Each pixel collects thermal electrons at rate $\lambda$ (e$^-$/pixel/yr). In one exposure of length $t$, a pixel holds
+$n$ such electrons with Poisson probability:
+\begin{equation}
+B_{\rm dc}(n)=N_{\rm pix}\,N_{\rm exp}\;\frac{\mu^n e^{-\mu}}{n!},\qquad \mu=\lambda\,t,\qquad N_{\rm exp}=\frac{\text{live time}}{t}.
+\end{equation}
+Worked numbers:
+\begin{itemize}
+\item 1--20\,e$^-$ analysis: $\lambda=36.5$/yr and $t=1668$~s give $\mu=1.9\times10^{-3}$. Then $B_{\rm dc}(2)\approx N_{\rm pix}N_{\rm exp}\mu^2/2$,
+with $N_{\rm pix}=8.0\times10^6$ and $N_{\rm exp}=1.9\times10^4$, about $3\times10^5$ two-electron
+pile-ups. This is why that analysis loses sensitivity at 1--2 electrons.
+\item Projection: $\lambda=4.1\times10^{-4}$/yr, so 2-electron pile-ups are negligible.
+\end{itemize}
+The flat radioactive background (1 event/(kg\,day\,keV)) is folded like a signal.
+
+\textbf{Likelihood and limit.} For signal strength $s$ (proportional to $\bar\sigma_e$) and background nuisances $\theta$, the binned Poisson
+likelihood and the test statistic are
+\begin{equation}
+-\ln L(s,\theta)=\sum_i\big[\mu_i-N_i\ln\mu_i\big],\quad \mu_i=s\,S_i+B_i(\theta),\qquad
+q(s)=2\big[\ln L(\hat s,\hat\theta)-\ln L(s,\hat{\hat\theta}_s)\big].
+\end{equation}
+\begin{itemize}
+\item \emph{Asimov data:} the observed counts are set to the background expectation, $N_i=B_i$. The limit is then the median expected
+limit.
+\item \emph{Limit:} the 90\% one-sided upper limit is where $q$ reaches $[\Phi^{-1}(0.90)]^2=1.64$.
+\item \emph{Unchanged:} the statistics; we change only the inputs $S_i$ and $B_i$.
+\end{itemize}
+A useful rule of thumb: with background-free bins the limit scales as $1/S$, with large backgrounds as $\sqrt B/S$.
+
+\section{Link 2: ionization yield, from energy to electrons}\label{sec:yield}
 \begin{ideabox}\small
-\textbf{Idea.} Above the gap, a hot electron or hole either loses energy to lattice vibrations (phonons) or knocks out another pair (impact
-ionization). Near threshold these compete, so $P(n_e\mid E)$ is a probability distribution, not a fixed number. Example: at 5~eV, Si makes a
-second pair only $\sim$10--20\% of the time.
+\textbf{Idea.} The first electron--hole pair takes the gap energy, and the rest becomes kinetic energy of the electron and hole. Each hot
+carrier either loses energy to lattice vibrations (phonons) or knocks out another pair (impact ionization). Near threshold the two
+compete, so $P(n_e\mid E)$ is a probability distribution. Example: at 5~eV, Si makes a second pair only $\sim$10--20\% of the time.
+At high energy, the average is 3.7~eV per pair, with small fluctuations (Fano factor 0.12).
 \end{ideabox}
-We compare three Si tables for $P(n_e\mid E)$:
+\textbf{Default.} CCDarkSens uses one table, p100K (Ramanathan \& Kurinsky, PRD 102, 063026, 2020). It is an impact-ionization model fitted
+to room-temperature photon quantum-yield data (Canfield et al.), with 3.8~eV per pair at high energy.
+
+\textbf{What we do differently.} We compare three tables and quote the spread:
 \begin{description}
-\item[p100K] The CCDarkSens default (Ramanathan \& Kurinsky, PRD 102, 063026, 2020). An impact-ionization model fitted to room-temperature
-photon data (Canfield et al.); 3.8~eV per pair at high energy.
-\item[Lewis 2025] p100K with the 3.3--7.8~eV region replaced by the measured probabilities of one and two pairs (Lewis et al., EPJC 2025,
-arXiv:2410.13033; SiPMs at 163~K), and blended back by 10~eV.
-\item[Bulk model] Our first-principles cascade (\code{CascadeELF}; full description in \code{latex/yield\_transport\_report.pdf}).
-  \begin{itemize}
-  \item The impact-ionization rate comes from silicon's energy-loss function computed with DFT, with a momentum-conservation factor from the
-  DFT band structure.
-  \item Phonon losses come from one optical deformation potential, $D=7.65\times10^8$~eV/cm, the model's only fitted number (fixed by the
-  pair energies of five semiconductors).
-  \item For DM the first pair is split according to the momentum transferred.
-  \item There is no surface loss, as appropriate for a DM event in the bulk.
-  \end{itemize}
+\item[p100K] the default.
+\item[Lewis 2025] p100K with 3.3--7.8~eV replaced by the measured one- and two-pair probabilities $p_1,p_2$ of Lewis et al.\ (EPJC 2025,
+arXiv:2410.13033; SiPMs at 163~K, close to CCD temperatures), blended back to p100K by 10~eV.
+\item[Bulk model] our first-principles Monte Carlo cascade (\code{CascadeELF}), used for 1.2--10~eV and blended into p100K by 15~eV. Its
+physics follows.
 \end{description}
-\textbf{Why it is uncertain.} Photons of 4--8~eV are absorbed within $\sim$5~nm of a surface, and the cold photon data fit our bulk model only
-if about half the hot carriers are lost at that surface. DM events are in the bulk, so one might expect the Lewis table to be too
-pessimistic for DM. Our bulk model, however, also makes almost no second pair below $\sim$5~eV. We therefore treat the spread between the
-tables as the uncertainty (Table~\ref{tab:yield}).
+
+\textbf{The cascade, step by step.} A carrier with kinetic energy $\epsilon$ (measured from its band edge) is followed until it can no
+longer ionize.
+\begin{enumerate}
+\item \emph{Impact ionization rate} (dielectric formalism). The rate of losing energy $\omega$ to the electron system is
+\begin{equation}
+\frac{d\Gamma_{\rm ii}}{d\omega}=\frac{e^2}{\pi\hbar^2 v}\int_{q_-}^{q_+}\frac{dq}{q}\,{\rm Im}\!\left[\frac{-1}{\epsilon(q,\omega)}\right],
+\qquad q_\pm=\sqrt{2m}\big(\sqrt{\epsilon}\pm\sqrt{\epsilon-\omega}\big)/\hbar,
+\end{equation}
+with $v$ the carrier speed. It uses the same loss function as the DM rate. A momentum-conservation factor $f(\epsilon)\le1$, computed by a
+4-D phase-space integral on the DFT band structure, suppresses ionization just above threshold, where few final states conserve crystal
+momentum.
+\item \emph{Phonon emission and absorption} through one optical deformation potential $D$:
+\begin{equation}
+\Gamma_{\rm em/ab}(\epsilon)=\frac{\pi D^2}{\rho\,\omega_0}\,g(\epsilon\mp\hbar\omega_0)\,\big(n_B+\tfrac12\pm\tfrac12\big),
+\end{equation}
+where $g$ is the density of states (per spin, per volume), $\hbar\omega_0=63$~meV and $n_B$ the Bose occupation. $D=7.65\times10^8$~eV/cm
+is the model's \emph{only} fitted number, fixed by the measured pair energies of Si, Ge, GaAs, diamond and CdTe (rms 3.8\%).
+\item \emph{Choosing the next event.} The carrier ionizes with probability $\Gamma_{\rm ii}/(\Gamma_{\rm ii}+\Gamma_{\rm em}+\Gamma_{\rm ab})$.
+The energy lost and the split of the new pair's energy between electron and hole are sampled from the rates and the densities of states.
+\item \emph{First pair for DM.} The initial electron and hole energies depend on the momentum transfer, and are sampled from the
+mediator-weighted $q$ distribution (light mediator: small $q$, nearly vertical transitions).
+\item \emph{No surface loss}, because a DM event happens in the bulk.
+\end{enumerate}
+For the photon comparisons we add a surface escape probability $p_{\rm esc}$ for hot first-pair carriers. The joint fit to the cold
+photon data prefers $p_{\rm esc}\approx0.5$ ($\chi^2$ 538$\to$308).
+
+\textbf{Why it is uncertain.} Photons of 4--8~eV are absorbed within $\sim$5~nm of a surface, and the cold data need our bulk model plus
+surface loss. DM is bulk, so one might expect Lewis to be too pessimistic for DM. But our bulk model also has $p_2\approx0$ below
+$\sim$5~eV. We therefore quote the spread of the three tables (Table~\ref{tab:yield}).
 
 \begin{table}[h]\centering\small
 \caption{Largest factor by which the Si limit moves relative to the p100K table (migration counting); always at 1.26--1.58~MeV, the
@@ -209,117 +312,229 @@ Lewis 2025 & 4.8 & 4.6 & 7.9 & 14.8\\
 bulk model & 3.0 & 1.8 & 7.9 & 10.6\\\bottomrule
 \end{tabular}
 \end{table}
-\textbf{A check from first principles.} We computed the phonon rates directly with GPAW (finite displacements). The raw result was 41$\times$
-the fitted model. Splitting by phonon type traced the excess to a numerical artefact in the acoustic modes, whose coupling failed to
-vanish at long wavelength as it must (an acoustic-sum-rule violation). The optical modes alone agree with the fitted $D$ to within a
-factor 1--3.5, and give 3.88~eV per pair with \emph{no} fitted constant (measured: 3.73~eV).
-
-\section{Link 3: lateral diffusion}
-\begin{ideabox}\small
-\textbf{Idea.} A hole created at depth $z$ drifts to the pixels in the CCD's electric field, and diffuses sideways while it travels. The
-longer the trip, the wider the cloud. The trip is slowest near the back, where the field is weakest, so back-side events spread most
-($\sim$1.5 pixels) and front-side ones least.
-\end{ideabox}
-\textbf{Field.} In a fully depleted layer of thickness $d$, with uniform donor density $N$ and bias $V_b$, Gauss's law gives a field that
-falls linearly with depth ($z=0$ at the pixels):
-\begin{equation}
-E(z)=E_0-\frac{eN}{\epsilon_s}z,\qquad E_0=\frac{V_b}{d}+\frac{eNd}{2\epsilon_s}.
-\end{equation}
-\textbf{Spread.} Diffusing for the drift time $t=\int dz/(\mu E)$ gives $\sigma^2=2Dt$. With the Einstein relation $D=\mu k_BT/e$ the mobility
-$\mu$ cancels:
-\begin{equation}
-\sigma^2(z)=\frac{2k_BT}{e}\int_0^z\frac{dz'}{E(z')}=-A\ln(1-bz),\qquad A=\kappa\frac{2k_BT\epsilon_s}{e^2N},\qquad b=\frac{eN}{\epsilon_sE_0}.
-\end{equation}
-This is the standard DAMIC form; $\kappa=1$ for purely thermal diffusion. Two useful consequences:
+\textbf{A first-principles check of $D$.} We computed the phonon rates directly with GPAW (finite displacements, LCAO dzp basis, $3^3$
+supercell, $7^3$ grid):
+\[
+\Gamma_{nk}=\frac{2\pi}{\hbar}\frac{1}{N_q}\sum_{q\nu m}|g_{mn\nu}(k,q)|^2\Big[(n_{q\nu}+1)\,\delta(\epsilon_{nk}-\epsilon_{m,k+q}-\hbar\omega_{q\nu})
++n_{q\nu}\,\delta(\epsilon_{nk}-\epsilon_{m,k+q}+\hbar\omega_{q\nu})\Big].
+\]
 \begin{itemize}
-\item \emph{Bias:} $1/b=\epsilon_sV_b/(eNd)+d/2$ is linear in the bias, with intercept exactly half the thickness.
-\item \emph{Near full depletion:} as $bd\to1$, $\sigma(d)$ diverges logarithmically. Small changes in $N$ then change back-side widths a lot.
+\item The raw result was 41$\times$ the fitted model.
+\item Splitting by branch located the excess in the acoustic modes. Their coupling $|g|\approx400$~meV is flat in $q$, whereas physically
+$g\propto q/\sqrt{\omega_q}\to0$ as $q\to0$: a violation of the acoustic sum rule by finite-displacement LCAO.
+\item The optical modes alone agree with the fitted $D$ to within a factor 1--3.5, at the right phonon energy (59~meV).
+\item With optical-only rates and \emph{no} fitted constant, the cascade gives 3.88~eV per pair (measured 3.73~eV).
 \end{itemize}
+
+\section{Link 3: lateral diffusion}\label{sec:diff}
+\begin{ideabox}\small
+\textbf{Idea.} A hole created at depth $z$ drifts to the pixels and diffuses sideways while it travels, so the longer the trip, the wider
+the cloud. The field is weakest near the back, so back-side events spread most ($\sim$1.5 pixels).
+\end{ideabox}
+\textbf{Default.} CCDarkSens uses $\sigma^2=-A\ln(1-bz)$ with $A=803~\mu$m$^2$, $b=6.5\times10^{-4}~\mu$m$^{-1}$, its built-in values.
+It computes the pattern table once for those values.
+
+\textbf{What we do differently.}
+\begin{itemize}
+\item Use $A$ and $b$ measured on our CCDs at the operating bias, with the X-ray source geometry corrected.
+\item Explain them with the device electrostatics, which makes the bias and temperature trends predictions rather than fits.
+\item Recompute the pattern table with the CCDarkSens Monte Carlo.
+\end{itemize}
+
+\textbf{Derivation.}
+\begin{enumerate}
+\item \emph{Field.} In a fully depleted layer of thickness $d$, with uniform ionized-donor density $N$ and bias $V_b$, Gauss's law
+$dE/dz=-eN/\epsilon_s$ gives a field falling linearly from the pixels ($z=0$) to the back:
+\begin{equation}
+E(z)=E_0-\frac{eN}{\epsilon_s}z,\qquad E_0=\frac{V_b}{d}+\frac{eNd}{2\epsilon_s}\quad\Big(\text{from }\int_0^dE\,dz=V_b\Big).
+\end{equation}
+Full depletion needs $E(d)\ge0$, i.e.\ $V_b\ge V_{fd}=eNd^2/(2\epsilon_s)$.
+\item \emph{Drift time.} With mobility $\mu$, the velocity is $\mu E$, so $t(z)=\int_0^z dz'/(\mu E(z'))$.
+\item \emph{Diffusion.} In each lateral direction, $\sigma^2=2Dt$, and the Einstein relation gives $D=\mu k_BT/e$. The mobility cancels:
+\begin{equation}
+\sigma^2(z)=\frac{2k_BT}{e}\int_0^z\frac{dz'}{E_0-(eN/\epsilon_s)z'}=-\frac{2k_BT\epsilon_s}{e^2N}\ln\Big(1-\frac{eN}{\epsilon_sE_0}z\Big)\equiv-A\ln(1-bz).
+\end{equation}
+\item \emph{Parameters.} $A=\kappa\,2k_BT\epsilon_s/(e^2N)$ and $b=eN/(\epsilon_sE_0)$. The factor $\kappa$ ($=1$ for purely thermal
+diffusion) absorbs any extra spreading, from hot carriers, the initial cloud size or repulsion.
+\item \emph{Bias law.} From $b$ and $E_0$:
+\begin{equation}
+\frac1b=\frac{\epsilon_s}{eNd}\,V_b+\frac d2 .
+\end{equation}
+This is linear in the bias, with intercept exactly $d/2$, independent of $N$ and $T$. The DAMIC/SNOLAB rule
+$1/b=10.4~\mu{\rm m/V}\cdot V_b+334.5~\mu$m has precisely this intercept ($d/2=334.5~\mu$m).
+\item \emph{Sensitivity near full depletion.} $\partial\ln\sigma^2(d)/\partial\ln b=bd/[(1-bd)(-\ln(1-bd))]$. For $bd=0.94$ this is 5.6:
+a 1\% change in $b$ changes the back-side variance by 5.6\%.
+\end{enumerate}
+
 \textbf{Data} (our analysis, DAMIC-M modules, 45.1~V, 135~K):
 \begin{itemize}
-\item Fe-55 X-rays, 11 CCDs, with the source geometry included: the foils sit millimetres from the CCD, so photons arrive at wide angles
-($\langle\cos\theta\rangle\approx0.68$). Result: $A=183\pm10~\mu$m$^2$, $b=(1.407\pm0.027)\times10^{-3}~\mu$m$^{-1}$.
-\item Cosmic-ray muons, 19 modules: $A=186\pm16$, $b=(1.396\pm0.035)\times10^{-3}$. Corrected for the charge repulsion along dense tracks:
-$A\approx162$, $b\approx1.33\times10^{-3}$.
-\item Adopted: $A=185~\mu$m$^2$, $b=1.40\times10^{-3}~\mu$m$^{-1}$, depth up to 669~$\mu$m.
+\item \emph{Fe-55, 11 CCDs.} The foils sit millimetres from the CCD, so X-rays arrive at wide angles ($\langle\cos\theta\rangle\approx0.68$)
+and are absorbed shallower than at normal incidence. Including this: $A=183\pm10~\mu$m$^2$, $b=(1.407\pm0.027)\times10^{-3}~\mu$m$^{-1}$.
+\item \emph{Muons, 19 modules:} $A=186\pm16$, $b=(1.396\pm0.035)\times10^{-3}$. A dense track repels its own charge; correcting to zero
+charge density gives $A\approx162$, $b\approx1.33\times10^{-3}$.
+\item \emph{Adopted:} $A=185~\mu$m$^2$, $b=1.40\times10^{-3}~\mu$m$^{-1}$, $z_{\max}=669~\mu$m. Am-241 data reject a cap on $\sigma$ near
+the back.
 \end{itemize}
-\textbf{What the numbers imply.} At $V_b=45.1$~V they give $N=1.15\times10^{11}$~cm$^{-3}$ and full depletion at 40~V. Purely thermal
-diffusion would give $A=131~\mu$m$^2$, so Fe-55 needs $\kappa=1.41$, while the corrected muons need only 1.12. The excess is therefore mostly
-specific to Fe-55, or the true bias is 5--13~V below the applied voltage. A bias scan would tell.
 
-\textbf{Temperature.} Warming 135$\to$185~K widens back-side clouds $\times1.250\pm0.006$, against 1.171 at fixed field. Because $1-bd\approx0.06$,
-a 5.0\% rise of $b$ (of the space charge) at fixed bias reproduces 1.250. The muons see $b$ rise by 3--8\%.
+\textbf{What the numbers imply.}
+\begin{itemize}
+\item From the bias law at $V_b=45.1$~V: $N=\epsilon_sV_b/[ed(1/b-d/2)]=1.15\times10^{11}$~cm$^{-3}$ and $V_{fd}=40$~V.
+\item Purely thermal diffusion would give $A=2k_BT\epsilon_s/(e^2N)=131~\mu$m$^2$ at 135~K. So Fe-55 needs $\kappa=1.41$, while the
+corrected muons need only 1.12. Alternatively $\kappa=1$ if the bias across the silicon is lower: 32~V (Fe-55) or 40~V (muons).
+\item \emph{Temperature:} warming 135$\to$185~K widens back-side clouds $\times1.250\pm0.006$. At fixed $b$, $\sigma\propto\sqrt T$ gives
+1.171. With the sensitivity above, a 5.0\% rise of $b$ (of the space charge $N$, at fixed bias) reproduces 1.250. The muons measure a
+3--8\% rise of $b$.
+\end{itemize}
 
-\textbf{From diffusion to acceptance.} The CCDarkSens Monte Carlo simulates clouds at random depths, adds noise and dark current, and
-classifies the pixels. The probability that an $n_e$-electron event appears as a single pixel holding all $n_e$:
+\textbf{From diffusion to acceptance.} The CCDarkSens Monte Carlo draws a depth uniformly, places $n_e$ charges with Gaussian spread
+$\sigma(z)$ on the 15~$\mu$m pixel grid, adds readout noise (0.16\,e$^-$) and dark current, and classifies the pixels into patterns. It
+records ${\rm Eff}(L,n_e)$, the probability of pattern $L$. The single-pixel diagonal:
 \begin{center}\small
 \begin{tabular}{lccccc}\toprule
 $n_e$ & 1 & 2 & 3 & 4 & 5\\\midrule
 CCDarkSens default diffusion & 0.986 & 0.330 & 0.155 & 0.090 & 0.062\\
 our measured diffusion & 0.986 & 0.397 & 0.218 & 0.143 & 0.106\\
-back-side events only (PCC) & 0.986 & 0.180 & 0.038 & 0.009 & 0.002\\\bottomrule
+back-side events only (PCC; $z\in[d-6.1,d]$) & 0.986 & 0.180 & 0.038 & 0.009 & 0.002\\\bottomrule
 \end{tabular}
 \end{center}
-With the default diffusion, our Monte Carlo reproduces the CCDarkSens table to better than 1\%.
+\emph{Validation:} with the default $A$, $b$ our Monte Carlo reproduces the shipped table to $<1\%$. The depth window for back-side events
+is patch 0006.
 
-\section{Link 5: counting few-electron events}
+\section{Link 5: counting few-electron events}\label{sec:count}
 \begin{ideabox}\small
-\textbf{Idea.} Take 100 true 2-electron events. In 40 both electrons land in one pixel and the detector records ``one pixel with 2''. In
-most of the rest they land in two pixels and the detector records one or two ``1-electron'' hits. The default counts all 100 in the
-2-electron bin; migration counting puts only the first group there.
+\textbf{Idea, worked.} From the shipped table, a true 2-electron event is seen as:
+\begin{itemize}
+\item one pixel with 2\,e$^-$ (label ``2'') with probability 0.33;
+\item one isolated 1\,e$^-$ pixel (label ``1''; the other electron elsewhere) with probability 0.51;
+\item two adjacent 1\,e$^-$ pixels (label ``11'') with probability 0.37.
+\end{itemize}
+The labels are not exclusive. The default sums all of them, $0.33+0.51+0.37>1$, clamps to 1, and so credits \emph{every} true 2-electron
+event to bin 2. Physically, only the ``2'' events land in bin 2; the ``1'' events are recorded as 1-electron hits.
 \end{ideabox}
-\textbf{Notation.} The pattern table ${\rm Eff}(L,n_e)$ is the probability that a true $n_e$-electron event is classified as pattern $L$.
-Labels are written as digit strings of the pixel charges: ``2'' is one pixel with 2\,e$^-$, ``11'' is two adjacent pixels with 1\,e$^-$ each.
-\begin{itemize}
-\item \textbf{Default (sum rule):} $S_{\rm obs}(n_e)=S_{\rm true}(n_e)\times\min\big(1,\sum_L{\rm Eff}(L,n_e)\big)$, summed over the accepted
-labels. A split event stays in its true bin.
-\item \textbf{Migration (our patch 0007):} $S_{\rm obs}(n)=\sum_{n_e}S_{\rm true}(n_e)\,{\rm Eff}(\text{``}n\text{''},n_e)$, so an event lands
-in the bin it is seen in. Above 5 electrons the shipped convention (count every cluster) is kept.
-\item \textbf{Backgrounds} use their own tables with the same rule as the signal.
-\end{itemize}
-\textbf{Pitfalls found and fixed:}
-\begin{itemize}
-\item the shipped 1--20\,e$^-$ table assigns 6--20 electrons full acceptance;
-\item the label ``11'' means both ``one pixel with 11'' and ``two pixels with 1'', and likewise for 12--20;
-\item an early version gave backgrounds a different rule from the signal.
-\end{itemize}
-\textbf{Validation:} with migration off, our patched code reproduces the original limits to one part in $10^6$.
+\textbf{Notation.} ${\rm Eff}(L,n_e)$ is the probability that a true $n_e$ event is classified as label $L$. Labels are digit strings of the
+pixel charges: ``2'' is one pixel with 2\,e$^-$, ``11'' is two adjacent pixels with 1\,e$^-$ each, ``21'' is a 2 next to a 1.
 
-\section{Link 4: partial charge collection at the back surface}
-\begin{ideabox}\small
-\textbf{Idea.} Within a few $\mu$m of the back surface, phosphorus from the back contact creates a region where holes can recombine. A
-carrier created there is collected with probability $\eta<1$. A 6~keV event has $n\approx1600$ pairs; for it to look like a 10-electron
-event, $\eta\approx10/1600\approx0.6\%$. So only the region where $\eta$ is a fraction of a percent matters, which is the very surface. If
-the surface itself collects $\varepsilon_0=3\%$, even the lowest-$\eta$ spot gives $\geq48$ electrons, and the DM bins are untouched.
-\end{ideabox}
-\textbf{Collection profiles} ($z'$ = depth below the back surface):
-\begin{itemize}
-\item \emph{Linear ramp:} $\eta=z'/w$ up to $w=3.1\pm0.1\pm0.1~\mu$m. This is our Fe-55 fit; an earlier 5~$\mu$m assumed normal incidence.
-\item \emph{Physics profile:} our model of the back contact (measured phosphorus profile $\to$ electrostatics $\to$ collection probability)
-gives 10/50/90\% collection at 1.7/3.1/4.0~$\mu$m. This is well described by $\eta=1-\exp[-e^{(z'-3.38\,\mu{\rm m})/0.75\,\mu{\rm m}}]$, which
-already collects 1.1\% at the surface.
-\item \emph{Surface floor:} $\eta=\varepsilon_0+(1-\varepsilon_0)\,\eta_{\rm phys}$, to test sensitivity. Literature: a thin-backside
-Skipper-CCD has $\eta=1-(1-\varepsilon_0)e^{-z'/\tau}$ with $\varepsilon_0\approx0.42$, $\tau\approx0.2$--0.45~$\mu$m (Rodrigues et al.,
-arXiv:2305.09005). DAMIC's thick back contact leaves a few-$\mu$m lossy layer (Fernandez-Moroni et al., PRApplied 15, 064026).
-\end{itemize}
-\textbf{Exact formula.} An event with $n$ pairs at a place with collection $\eta$ yields $k$ electrons with binomial probability
-${\rm Bin}(k;n,\eta)$. Averaging over deposit energies and depths,
+\textbf{Default (sum rule).} With accepted labels $\mathcal L=\{$``1'', ``2'', \dots$\}$ (one per analysis bin),
 \begin{equation}
-B(k)=\text{exposure}\int dE\,R(E)\sum_nP(n\mid E)\int_0^1{\rm Bin}(k;n,\eta)\,f(\eta)\,d\eta,\qquad f(\eta)=\rho\big(z'(\eta)\big)\frac{dz'}{d\eta},
+S_{\rm obs}(n_e)=S_{\rm true}(n_e)\;\min\Big(1,\sum_{L\in\mathcal L}{\rm Eff}(L,n_e)\Big).
 \end{equation}
-where $R(E)$ is the energy spectrum, $\rho(z')$ the depth distribution and $f(\eta)$ the depth density re-expressed per unit $\eta$. The
-binomial in $\eta$ is a Beta distribution, ${\rm Bin}(k;n,\eta)={\rm Beta}(\eta;k+1,n-k+1)/(n+1)$, so the $\eta$ integral is exactly
+
+\textbf{What we do differently (migration, patch 0007).}
 \begin{equation}
+S_{\rm obs}(n)=\sum_{n_e}S_{\rm true}(n_e)\,M(n\mid n_e),\qquad M(n\mid n_e)=\begin{cases}{\rm Eff}(\text{``}n\text{''},n_e) & n\le5,\ n_e\le5\\[2pt]
+\delta_{n,n_e}\,\epsilon_{\rm conv}(n_e) & n_e>5\end{cases}
+\end{equation}
+\begin{itemize}
+\item The migration matrix $M$ moves a split event to the bin it is seen in, mostly lower bins.
+\item Above 5 electrons the shipped table's convention is kept, $\epsilon_{\rm conv}=1$ (``count every cluster''), because the Monte
+Carlo table stops at 5.
+\item The same $M$, built from each background's own table, is applied to the background templates. Dark current is already a
+single-pixel quantity and is folded as before.
+\end{itemize}
+
+\textbf{Why the limits weaken.} Above $\sim$1.2~MeV the signal sits mostly at 2--5 true electrons. Migration keeps only the single-pixel
+fraction in its own bin: for $n_e=2$, 0.40 with our diffusion instead of 1. The rest moves to bin 1, where the background is higher. The
+signal in the useful bins drops by a factor of a few, and the limit (between $1/S$ and $\sqrt B/S$) weakens by about 2.
+
+\textbf{Pitfalls found and fixed.}
+\begin{itemize}
+\item The shipped 1--20\,e$^-$ table sets $\epsilon(n_e\ge6)=1$ through ``code 1'' entries. A regenerated table must keep this convention
+(\code{dmtargets.eff\_tables}).
+\item Labels are ambiguous from 11 upward: ``11'' means both a single pixel with 11\,e$^-$ and two pixels with 1. A first version of the
+migration fold sent 2-electron signal to bin 11.
+\item An early version gave background templates the diagonal only, a different rule from the signal.
+\end{itemize}
+\emph{Validation:} with migration off, the patched code reproduces the original limits to $10^{-6}$. A zero-efficiency template changes
+nothing.
+
+\section{Link 4: partial charge collection at the back surface}\label{sec:pcc}
+\begin{ideabox}\small
+\textbf{Idea, worked.} Phosphorus from the back contact creates a thin region where holes can recombine. A carrier created there is
+collected with probability $\eta<1$.
+\begin{itemize}
+\item A 6~keV decay makes $n\approx1600$ pairs. To look like a 10-electron event it needs $\eta\approx10/1600\approx0.6\%$.
+\item So only where $\eta$ is a fraction of a percent matters, which is the very surface.
+\item If the surface itself collects $\varepsilon_0=3\%$, the worst spot still gives $\ge48$ electrons, and the DM bins are untouched.
+\end{itemize}
+\end{ideabox}
+\textbf{Default.} Not modelled: the partial-collection code in CCDarkSens is disabled, and every background event is fully collected.
+
+\textbf{What we do differently.}
+\begin{itemize}
+\item Derive the few-electron feed exactly for any collection profile.
+\item Add it to CCDarkSens as an $n_e$ background template (patch 0005), with the back-side events' own acceptance (patches 0006, 0007).
+\item Identify the surface collection $\varepsilon_0$ as the parameter that controls it.
+\end{itemize}
+
+\textbf{Collection profiles} ($z'=d-z$, the depth below the back surface).
+\begin{itemize}
+\item \emph{Linear ramp:} $\eta=z'/w$ for $z'<w$, with $w=3.1\pm0.1\pm0.1~\mu$m. This is our Fe-55 fit with the source geometry; an
+earlier 5~$\mu$m assumed normal incidence.
+\item \emph{Physics profile.} Our back-contact model runs from the measured (TOF-SIMS) phosphorus profile, through Poisson's equation and
+drift--diffusion with the built-in field, to Donolato's collection probability. It gives $\eta=10/50/90\%$ at 1.7/3.1/4.0~$\mu$m. A Gumbel
+form $\eta=1-\exp[-e^{(z'-\mu)/\beta}]$ is linear in the variable $\ln[-\ln(1-\eta)]$:
+\[
+z'=\mu+\beta\,\ln[-\ln(1-\eta)].
+\]
+A straight-line fit through the three points gives $\mu=3.38$, $\beta=0.75~\mu$m, matching all three within 0.01~$\mu$m. At the surface,
+$\eta(0)=1-\exp(-e^{-\mu/\beta})=1.1\%$.
+\item \emph{Surface floor:} $\eta=\varepsilon_0+(1-\varepsilon_0)\eta_{\rm phys}$. Literature:
+  \begin{itemize}
+  \item a thin-backside Skipper-CCD: $\eta=1-(1-\varepsilon_0)e^{-z'/\tau}$ with $\varepsilon_0\approx0.42$, $\tau\approx0.2$--0.45~$\mu$m
+  (Rodrigues et al., arXiv:2305.09005);
+  \item XMM's pn-CCD response model likewise has a minimum collected fraction;
+  \item DAMIC's thick back contact leaves a few-$\mu$m lossy layer (Fernandez-Moroni et al., PRApplied 15, 064026).
+  \end{itemize}
+\end{itemize}
+
+\textbf{Derivation of the feed.}
+\begin{enumerate}
+\item \emph{Binomial collection.} Each of the $n$ created holes is collected independently with probability $\eta$, so
+$P(k\mid n,\eta)={\rm Bin}(k;n,\eta)=\binom nk\eta^k(1-\eta)^{n-k}$.
+\item \emph{Average over the source.} With spectrum $R(E)$, pair-number distribution $P(n\mid E)$ (mean $E/\varepsilon$, variance
+$FE/\varepsilon$, $\varepsilon=3.75$~eV, $F=0.119$) and depth density $\rho(z')$:
+\[
+B(k)=\mathcal E\int dE\,R(E)\sum_nP(n\mid E)\int dz'\,\rho(z')\,{\rm Bin}\big(k;n,\eta(z')\big).
+\]
+\item \emph{Change variable to $\eta$.} Inside the transition, $z'\mapsto\eta$ is monotone:
+\[
+\int dz'\,\rho\,{\rm Bin}=\int_0^1d\eta\,f(\eta)\,{\rm Bin}(k;n,\eta),\qquad f(\eta)=\rho\big(z'(\eta)\big)\frac{dz'}{d\eta}.
+\]
+The dead region ($\eta=0$) feeds only $k=0$.
+\item \emph{The binomial is a Beta density in $\eta$.} Since $\int_0^1\eta^k(1-\eta)^{n-k}d\eta=B(k+1,n-k+1)=k!(n-k)!/(n+1)!$,
+\[
+{\rm Bin}(k;n,\eta)=\frac{1}{n+1}\,{\rm Beta}(\eta;k+1,n-k+1)\quad\Longrightarrow\quad
 \int_0^1{\rm Bin}(k;n,\eta)f(\eta)\,d\eta=\frac{\langle f\rangle_{{\rm Beta}(k+1,\,n-k+1)}}{n+1}.
-\end{equation}
-The Beta distribution is sharply peaked at $\eta\approx(k+1)/n$. This is the formal version of the idea above: bin $k$ samples the profile
-only where $\eta\approx k/n$. For a linear ramp and a surface source $\rho=e^{-z'/\lambda}/\lambda$ this gives
-$(w/\lambda)\,{}_1F_1(k+1;n+2;-w/\lambda)/(n+1)$; a bulk source gives a feed independent of $k$.
+\]
+This is exact, and needs no depth grid. A grid would fail: a slab of width $\Delta\eta$ maps to steps of $n\Delta\eta\gg1$ electrons.
+\item \emph{Where the Beta distribution sits.} Its mean is $(k+1)/(n+2)$ and its width $\approx\sqrt{k+1}/n$. For $k\ll n$,
+\[
+\langle f\rangle\approx f\big(\eta_k\big),\qquad \eta_k=\frac{k+1}{n+2},\qquad\text{so}\qquad
+B(k)\approx\mathcal E\int dE\,R(E)\,\Big\langle\frac{f(\eta_k)}{n+1}\Big\rangle_n .
+\]
+The bin-$k$ feed reads the profile only at $\eta\approx k/n$. For keV deposits and $k\le20$ that is $\eta\lesssim2\%$, the onset of
+collection.
+\item \emph{Surface floor.} If $\eta\ge\varepsilon_0$ everywhere, then $f(\eta)=0$ for $\eta<\varepsilon_0$. The feed to bin $k$ vanishes
+for all deposits with $n>(k+1)/\varepsilon_0$, leaving only the low-energy tail of the spectrum. This explains the steep fall of the
+table below.
+\item \emph{Closed forms.}
+  \begin{itemize}
+  \item Linear ramp, surface source $\rho=e^{-z'/\lambda}/\lambda$: $f(\eta)=(w/\lambda)e^{-\eta w/\lambda}$. The Beta average of an
+  exponential is a confluent hypergeometric function, $\langle e^{-a\eta}\rangle_{{\rm Beta}(k+1,n-k+1)}={}_1F_1(k+1;n+2;-a)$, so the
+  integral is $(w/\lambda)\,{}_1F_1(k+1;n+2;-w/\lambda)/(n+1)$.
+  \item Bulk source ($\rho=1/d$): $f=w/d$, giving $B(k)\simeq\mathcal ER\,\varepsilon\,(w/d)\ln(E_{hi}/E_{lo})$, independent of $k$.
+  \end{itemize}
+\end{enumerate}
 
-\textbf{Source.} \Pb\ on the wafer back at DAMIC at SNOLAB's best fit, $56\pm8$~nBq/cm$^2$ (arXiv:2110.13133), about 3~$\mu$m deep: 30.7
-decays/kg/day. Deposits are flat over 1--60~keV, a simple stand-in for its $\beta$ and conversion electrons.
+\textbf{Source.} \Pb\ on the wafer back at DAMIC at SNOLAB's best fit, $A_s=56\pm8$~nBq/cm$^2$ (arXiv:2110.13133), with depth scale
+$\lambda=3~\mu$m. The rate per unit mass:
+\[
+\frac{A_s\times38~{\rm cm}^2}{2.33~{\rm g/cm^3}\times38~{\rm cm^2}\times0.0675~{\rm cm}}=3.56\times10^{-4}~{\rm Bq/kg}=30.7~\text{decays/kg/day}.
+\]
+Deposits are flat over 1--60~keV, a simple stand-in for its $\beta$ ($Q$ = 17 and 63~keV) and conversion electrons; there are no tracks and
+no $^{210}$Bi.
 
-\textbf{Results.} Background per electron bin (counts per kg\,yr):
+\textbf{Results.} Feed per electron bin (counts per kg\,yr):
 \begin{center}\small
 \begin{tabular}{lcccccc}\toprule
 electrons $k$ & 1 & 2 & 5 & 10 & 20 & total 1--5\\\midrule
@@ -330,15 +545,21 @@ physics profile & 0.9 & 2.2 & 6.9 & 10.5 & 12.2 & 19\\
 thin-backside Skipper ($\varepsilon_0=42\%$) & 0 & 0 & 0 & 0 & 0 & 0\\\bottomrule
 \end{tabular}
 \end{center}
-Effect on the limits (median factor, migration counting, 1--5\,e$^-$ analysis): linear ramp $\times3.1$--3.2; physics profile $\times3.8$;
-surface floors of 0.3, 0.5, 1, 2 and 3\% give $\times3.2$, 2.8, 2.1, 1.35 and 1.08. In the 1--20\,e$^-$ heavy-mediator analysis the effect is
-larger ($\times5.3$ at 0.3\%, still $\times2.0$ at 3\%), because that analysis also uses the 6--20 electron bins, where these events
-pile up. Radioactivity spread through the bulk is negligible ($\times1.02$--1.08).
+Effect on the limits (median factor, migration counting):
+\begin{itemize}
+\item 1--5\,e$^-$ analysis: linear ramp $\times3.1$--3.2 and physics profile $\times3.8$. Surface floors of 0.3, 0.5, 1, 2 and 3\% give
+$\times3.2$, 2.8, 2.1, 1.35 and 1.08.
+\item 1--20\,e$^-$ heavy-mediator analysis: larger, $\times5.3$ at 0.3\% and still $\times2.0$ at 3\%, because it uses the 6--20 electron
+bins where these events pile up.
+\item Radioactivity spread through the bulk is negligible ($\times1.02$--1.08).
+\end{itemize}
 
-\section{The low-energy excess}
-DAMIC at SNOLAB measured an unexplained excess of bulk events (arXiv:2306.01717), described by
-$dR/dE=(r/\epsilon)e^{-E/\epsilon}$ with $r=10$ events/kg/day and $\epsilon=89$~eV. We fold it through the yield and the detector like a
-signal.
+\section{The low-energy excess}\label{sec:lee}
+\textbf{Idea.} DAMIC at SNOLAB measured an excess of bulk events at $\sim$50--200~eV of unknown origin (arXiv:2306.01717).
+
+\textbf{What we do.} Model it as $dR/dE=(r/\epsilon)e^{-E/\epsilon}$ with $r=10$ events/kg/day and $\epsilon=89$~eV (the 2020 fit, 5.1/kg/day
+and 67~eV, gives similar results). Fold it through the yield and the response like a signal (patch~0004). CCDarkSens has no LEE by
+default.
 
 Origins proposed outside the CCD community:
 \begin{itemize}
@@ -348,17 +569,30 @@ Origins proposed outside the CCD community:
 \end{itemize}
 A keV release that ionizes like a nuclear recoil (10--20\% efficiency) would appear near 100~eV, which is worth testing.
 
+\section{Validation summary}
+\begin{itemize}
+\item \emph{Rebuild.} The rebuilt CCDarkSens, with patches 0001--0007 and migration off, reproduces the committed Si limits to
+$10^{-6}$.
+\item \emph{Acceptance Monte Carlo.} With the default diffusion it reproduces the shipped table to $<1\%$.
+\item \emph{PCC feed.} The general-profile code reproduces the closed-form linear-ramp feed exactly, and the bulk feed matches its
+analytic level to 1\%.
+\item \emph{Background hook.} A zero-efficiency template leaves the limits unchanged.
+\item \emph{Electrostatics.} They reproduce the bias law's intercept $d/2$ exactly.
+\end{itemize}
+
 \section{Glossary, data, code and caveats}
 \textbf{Glossary.}
 \begin{description}
 \item[$n_e$] number of electrons in an event.
 \item[pattern / label] how an event's charge is distributed over pixels.
 \item[acceptance] probability that an event passes the selection.
+\item[migration] counting an event in the bin it is observed in.
 \item[PCC] partial charge collection.
 \item[$\varepsilon_0$] fraction of charge collected from the very back surface.
 \item[dark current] thermally generated single electrons.
 \item[Asimov limit] the median expected limit for a background-only experiment.
-\item[heavy / light mediator] DM--electron interaction independent of, or falling as $1/q^2$ with, the momentum transfer.
+\item[heavy / light mediator] $F_{\rm DM}=1$ or $\propto1/q^2$.
+\item[loss function] ${\rm Im}[-1/\epsilon(q,\omega)]$.
 \end{description}
 \textbf{Data.}
 \begin{itemize}
@@ -369,8 +603,8 @@ DAMIC arXiv:2110.13133 and 2306.01717.
 \end{itemize}
 \textbf{Code.}
 \begin{itemize}
-\item CCDarkSens patches 0003--0007 in \path{integrations/ccdarksens/patches/}.
-\item Models: \path{src/dmtargets/} (\path{transport}, \path{pcc_background}, \path{eff_tables}, \path{ionization}).
+\item CCDarkSens patches 0001--0007 in \path{integrations/ccdarksens/patches/}.
+\item Models: \path{src/dmtargets/} (\path{rates}, \path{ionization}, \path{transport}, \path{pcc_background}, \path{eff_tables}).
 \item Analyses in \path{src/analysis/}: \path{si_migration}, \path{si_followups}, \path{si_signal_eff_measured},
 \path{pcc_surface_floor}, \path{diffusion_electrostatics} and \path{fig_si_default_vs_today}.
 \end{itemize}
