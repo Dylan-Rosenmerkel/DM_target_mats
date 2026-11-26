@@ -1191,6 +1191,8 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   e-ph shift of the whole band structure) if the absolute T slope is ever needed.
 - POLY-CONTACT S DONE (src/analysis/poly_contact_S.py, data/pcc/poly_contact_S.json, 135 K): intact interfacial oxide -> S set by
   interface states, 10-1e4 cm/s (tunnelling 41 cm/s at 0.8 nm): 210Pb points 40-45; direct poly contact 3e4-1e6: 60-130. Deciding
-  fact: is there an interfacial oxide (TEM / HF-dip history)? Ask the user.
+  fact: is there an interfacial oxide? USER ANSWER (2026-11-26): stack = oxides / ISDP / nitride / ISDP gettering layer DIRECTLY on
+  the Si (P diffuses into the bulk from it) -> no interfacial oxide: adopt S = 1e5 cm/s (range 1e4-1e6; 210Pb points 73, 45-130).
+  Inner poly thickness W unknown (table in docs/theory/first_principles_directions_2026-11-26.md).
 - NEXT: hot-hole transverse diffusion
   (kappa 1.41 candidate), then the later list in docs/theory/first_principles_directions_2026-11-26.md.

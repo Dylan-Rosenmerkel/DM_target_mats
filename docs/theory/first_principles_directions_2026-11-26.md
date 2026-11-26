@@ -119,3 +119,21 @@ existing data can pass or fail.
   process history (HF dip before deposition?), would settle it.
 - With an oxide, S ≲ 10⁴ cm/s and the surface CCE η(0) ≈ 0.7–0.8%; without one, S ≈ 10⁵–10⁶ cm/s.
 - The point background moves by at most ×3 over all scenarios, and less for tracks, whose escaping electrons dominate.
+
+### Stack from the user (2026-11-26)
+- From the outside in: oxide layers, then in-situ doped polysilicon, then nitride. Under the nitride is an in-situ doped polysilicon
+  gettering layer lying **directly on the silicon**. Phosphorus diffuses from it into the bulk, which is the SIMS tail.
+- So there is no intact interfacial oxide and the "direct poly contact" case applies. S comes from the inner poly layer, with its
+  poly/nitride interface as the outer boundary (S_c).
+
+  | inner poly thickness W | S_c 10³ | S_c 10⁵ | S_c 10⁷ |
+  |---|---|---|---|
+  | 0.05 µm | 7×10³–9×10⁵ | 7×10⁴–9×10⁵ | 2×10⁵–10⁶ |
+  | 0.2 µm | 2×10⁴–10⁶ | 4×10⁴–10⁶ | 6×10⁴–10⁶ |
+  | 1 µm | 3×10⁴–10⁶ | 3×10⁴–10⁶ | 3×10⁴–10⁶ |
+
+  The ranges come from L_poly 0.03–0.3 µm and D_poly 1–3 cm²/s.
+- **Adopted:** S = 10⁵ cm/s (the H4 default), with a range of 10⁴–10⁶. The ²¹⁰Pb point background is then 73 per kg·yr
+  (45–130). The S range is now set by the poly's hole diffusion length, not by an unknown oxide.
+- Consistency check: the gettering poly is the phosphorus source of the doping tail. A diffusion profile from a poly source
+  (erfc/Gaussian with √(Dt)) is the physical shape to fit to the SIMS, replacing the two-exponential tail.
