@@ -146,6 +146,12 @@ commit, as PRs #1-#10).**
     pessimistic end' hypothesis does NOT hold near threshold. Si reference band near threshold = [p100K, worst of (lewis2025, bulk)].
   - q33 EFFMEAS stage failed on its own validation (expected difference); fixed (validation skipped with EFFMEAS), relaunched.
   - q29 tzp e-ph: containers now restart every ~10-25 min; each displacement ~15-20 min: 2/6 done (resumable), slow.
+  MEASURED DIFFUSION IN MIGRATION MODE (q33 EFFMEAS, data/pcc/pcc_consistent_ratios_effmeas.json): migration baseline / default-rule
+    shipped-table baseline: projection 2.02/1.99 (light/heavy) vs 2.38/2.26 with the shipped acceptance -> the user's measured diffusion
+    STRENGTHENS the physical (migration) limits by 18 %/14 %; ne20 2.75/1.45 vs 3.62/1.58 -> 32 %/9 %. The sum-rule 'weakening' was an
+    artefact. 210Pb PCC with measured acceptance: migration projection x3.2/x3.0 (lin), x3.8/x3.7 (phys).
+  QUEUE 34 (run_queue34.sh -> src/analysis/si_followups.py -> data/benchmarks/si_followups.json): (A) Si reference band in migration
+    mode (lewis2025, bulk cascade), (B) floors 0.3/0.5/2 % both modes, (C) DAMIC LEE 2023 in migration mode. ~36 scans, ~1 h.
   ITEM g PART 1 (q27, eph_si.json): GPAW LCAO dzp, 3x3x3 supercell, 7^3 k/q, 163 K. First-principles electron (hole) phonon rates
   are 41x (4.5x) the D model, ~1e15-1e16 /s at 1-3 eV vs ~1e14 in published full-band Si -> likely a normalisation/convergence
   problem (k/q-sum normalisation of the gpaw.elph g, small LCAO basis, coarse grid, smearing 0.03 eV). With them: eps 4.30 eV
