@@ -24,7 +24,9 @@ rng = np.random.default_rng(20261126)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25      # decays / kg / yr
 EPS, LAM, NDEC, DS = 3.75, 3.0, int(os.environ.get('NDEC', 400000)), 0.02
 MODEL = os.environ.get('TRACK_MODEL', 'csda')          # 'csda' (straight lines) or 'joy' (single-scattering MC: elastic scattering +
-SFX = '' if MODEL == 'csda' else '_' + MODEL            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
+SRC = os.environ.get('PB_SOURCE', 'si')                # 'si' (exp(3 um) in Si) | 'coating' (uniform in a 0.9 um dead coating) | 'outer'
+T_DEAD = float(os.environ.get('T_DEAD_UM', 0.9)) if SRC != 'si' else 0.0
+SFX = ('' if MODEL == 'csda' else '_' + MODEL) + ('' if SRC == 'si' else '_' + SRC)            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
 g = gumbel_profile(1.7, 3.1, 4.0)
 
 
@@ -73,14 +75,15 @@ def track_deposits(T0, z0):
 KMAX = 30
 hist = {p: np.zeros(KMAX + 1) for p in PROFILES}
 tb, ce = electrons(NDEC)
-z0s = rng.exponential(LAM, NDEC)
+z0s = (rng.exponential(LAM, NDEC) if SRC == 'si' else rng.uniform(-T_DEAD, 0.0, NDEC) if SRC == 'coating'
+       else np.full(NDEC, -T_DEAD + 1e-4))
 for i in range(NDEC):
     zs, es = [], []
     for T0 in (tb[i], ce[i]):
         if T0 > 0.05:
             if MODEL == 'joy':
                 from dmtargets.electron_mc import track as joy_track
-                z, e, _ = joy_track(T0, z0s[i], rng.uniform(-1, 1), rng)
+                z, e, _ = joy_track(T0, z0s[i], rng.uniform(-1, 1), rng, t_dead=T_DEAD)
             else:
                 z, e = track_deposits(T0, z0s[i])
             zs.append(z); es.append(e)
@@ -89,7 +92,7 @@ for i in range(NDEC):
     z = np.concatenate(zs); e = np.concatenate(es)
     n_i = rng.poisson(e / EPS)                                    # pairs per step (Fano ~0.12 neglected per step: conservative spread)
     for p, f in PROFILES.items():
-        k = int(rng.binomial(n_i, np.clip(f(z), 0, 1)).sum())
+        k = int(rng.binomial(n_i, np.where(z < 0, 0.0, np.clip(f(z), 0, 1))).sum())   # dead coating: no collection
         if k <= KMAX:
             hist[p][k] += 1
     if (i + 1) % 100000 == 0:

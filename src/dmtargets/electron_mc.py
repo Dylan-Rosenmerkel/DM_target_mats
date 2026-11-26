@@ -36,8 +36,10 @@ def dEds_keV_per_um(E):
     return 7.85e4 * (Z * RHO / (A * E)) * np.log(np.maximum(1.166 * (E + 0.85 * J_KEV) / J_KEV, 1.0001)) * 1e-4
 
 
-def track(E0, z0, mu0, rng, E_cut=0.1, max_steps=200000):
+def track(E0, z0, mu0, rng, E_cut=0.1, max_steps=200000, t_dead=0.0):
     """One electron: start energy E0 (keV), depth z0 (um), direction cosine mu0 w.r.t. +z' (into the bulk).
+    t_dead > 0: a dead (non-collecting) layer of the same stopping power occupies -t_dead < z' < 0 (the backside coating stack); the
+    electron escapes only below -t_dead. Deposits at z' < 0 are returned with their negative depth (callers give them eta = 0).
     Returns (depths of the step midpoints, energy deposited per step in eV, escaped: bool)."""
     E, z = E0, z0
     w = mu0; phi_dir = rng.uniform(0, 2 * np.pi)
@@ -50,9 +52,9 @@ def track(E0, z0, mu0, rng, E_cut=0.1, max_steps=200000):
         s = -mfp_um(E) * np.log(rng.random())
         dE = min(dEds_keV_per_um(E) * s, E)
         z_new = z + d[2] * s
-        if z_new < 0:                                       # leaves through the surface: deposit the fraction of the step inside
-            f = z / max(z - z_new, 1e-30)
-            zs.append(0.5 * z); es.append(dE * f * 1000.0)
+        if z_new < -t_dead:                                 # leaves through the outer surface: deposit the fraction of the step inside
+            f = (z + t_dead) / max(z - z_new, 1e-30)
+            zs.append(0.5 * (z - t_dead)); es.append(dE * f * 1000.0)
             return np.array(zs), np.array(es), True
         zs.append(0.5 * (z + z_new)); es.append(dE * 1000.0)
         z = z_new; E -= dE
