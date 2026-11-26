@@ -580,6 +580,55 @@ collected with probability $\eta<1$.
 \item Identify the surface collection $\varepsilon_0$ as the parameter that controls it.
 \end{itemize}
 
+\textbf{What our PCC model does, in four steps.} The model estimates the background events per kg\,yr in each few-electron bin that come
+from energy deposited near the back surface, where charge is only partly collected. It then feeds that background into CCDarkSens.
+\begin{enumerate}
+\item \emph{How much charge survives at each depth:} a collection profile $\eta(z')$, the probability that a hole created at depth $z'$
+below the back surface reaches the pixels. We use three versions: a linear ramp, the physics profile, and the physics profile with a
+surface floor (below).
+\item \emph{Where the energy is deposited, and what is collected.} An energy $E$ at depth $z'$ makes $n\approx E/3.75$~eV pairs, of which
+$k\sim{\rm Bin}(n,\eta(z'))$ are collected.
+  \begin{itemize}
+  \item The \emph{point model} puts each decay's energy at one depth and gives the background per bin in closed form (the Beta identity
+  below).
+  \item The \emph{track model} follows the actual decay electrons step by step through the silicon. Each step's pairs are collected with
+  that step's $\eta$; electrons leaving through the back surface take their remaining energy away; optionally a non-collecting coating
+  sits on top.
+  \end{itemize}
+\item \emph{How much the analysis keeps.} Back-surface events have the widest charge clouds ($\sigma\approx1.5$~pixels), so they rarely sit
+in one pixel. Their acceptance comes from the CCDarkSens cloud simulation restricted to the back few $\mu$m (with the measured diffusion),
+counted with the same rule as the signal.
+\item \emph{Effect on the limits.} The resulting table of counts per $n_e$ bin enters CCDarkSens as a fixed background (patches
+0005--0007). We compare the limits with and without it.
+\end{enumerate}
+\emph{Not yet included:}
+\begin{itemize}
+\item the $^{210}$Bi electrons and the $^{210}$Po recoil nuclei (next);
+\item X-rays and Auger electrons;
+\item the actual \Pb\ activity and location on DAMIC-M CCDs, taken here from DAMIC at SNOLAB;
+\item a joint fit of the PCC normalisation with the signal;
+\item depth discrimination using the width of each event's charge cloud.
+\end{itemize}
+
+\textbf{The \Pb\ decay chain: what comes off.} \Pb\ is a $\beta^-$ emitter: a neutron in the nucleus becomes a proton, emitting an
+\emph{electron} and an antineutrino, which escapes unseen. Its daughters reach the same activity within months (secular equilibrium), so
+every \Pb\ decay comes with one decay of each:
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{9.6cm}}\toprule
+isotope & decay & half-life & what comes off\\\midrule
+\Pb & $\beta^-$ & 22.2~yr & 84\%: electron up to 17.0~keV (mean $\approx$4~keV) to the 46.5~keV level of $^{210}$Bi. That level decays mostly by
+internal conversion (an atomic electron of 30.2~keV from L or 42.5~keV from M, then Bi X-rays of 10--16~keV and Auger electrons),
+otherwise by a 46.5~keV $\gamma$ ($\approx$4\%). 16\%: electron up to 63.5~keV to the ground state.\\
+$^{210}$Bi & $\beta^-$ & 5.0~d & electron up to 1.16~MeV. Mostly deep, fully collected events, but outward-going electrons leave small
+deposits near the surface.\\
+$^{210}$Po & $\alpha$ & 138~d & 5.30~MeV $\alpha$ (range $\approx$25~$\mu$m) plus a $\approx$103~keV $^{206}$Pb recoil nucleus (range
+$\approx$50~nm). If the $\alpha$ leaves, the recoil's weakly ionizing $\sim$20--30~keV$_{ee}$ sits right in the lossy layer.\\
+$^{206}$Pb & stable & & --\\\bottomrule
+\end{tabular}
+\end{center}
+For the CCD the relevant particles are electrons ($\beta$, conversion and Auger), X-rays and, from $^{210}$Po, the $\alpha$ and its
+recoil nucleus. The present track model includes the \Pb\ $\beta$ and conversion electrons.
+
 \textbf{Collection profiles} ($z'=d-z$, the depth below the back surface).
 \begin{itemize}
 \item \emph{Linear ramp:} $\eta=z'/w$ for $z'<w$, with $w=3.1\pm0.1\pm0.1~\mu$m. This is our Fe-55 fit with the source geometry; an

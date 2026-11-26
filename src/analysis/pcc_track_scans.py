@@ -9,7 +9,8 @@ from run_cpp_trial import run, WORK, DE_EV   # noqa: E402
 INT = os.path.join(R, 'data', 'benchmarks', 'integration'); card = os.path.join(I, 'materials', 'Si_dmchain.json')
 CFG = {'pattern': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_back_w3.1.csv', 'eff_signal_measured.csv'),
        'ne20': ('scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json', 'eff_back_ne20_w3.1.csv', 'eff_signal_measured_ne20.csv')}
-SFX = '' if os.environ.get('TRACK_MODEL', 'csda') == 'csda' else '_' + os.environ['TRACK_MODEL']
+SFX = ('' if os.environ.get('TRACK_MODEL', 'csda') == 'csda' else '_' + os.environ['TRACK_MODEL']) + \
+      ('' if os.environ.get('PB_SOURCE', 'si') == 'si' else '_' + os.environ['PB_SOURCE'])
 out = {}
 for an, (cfg, backeff, sigeff) in CFG.items():
     for med in ('light', 'heavy'):
