@@ -4,6 +4,14 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**PHYSICS AUDIT 2026-11-27 (user: "full physics audit of all results"): docs/audit_2026-11-27.md.** Two errors found:
+(A1) kappa is a sigma^2 factor (fixed, PR #131: CCDs NOT underdepleted, V_fd 40 V; Fe-55 kappa open);
+(A2) 210Pb conversion-electron yields were too low (per-decay intensities applied to the 84 % branch; Bi Auger missing): fixed in
+pcc_track_mc.py electrons(); queue 45 reruns h4/pdiff in Si (old kept as *_oldce.json) and outer. ALL earlier 210Pb track numbers in the
+explainer/report tables carry the old scheme -> update them from queue 45 (and note the size of the change).
+Open: O1/O2 Pb DFT without spin polarization/SOC (+-0.2-0.3 eV, conclusions safe); O3 210Bi first-forbidden spectrum shape (allowed used);
+O4 dead stack transported as Si (mass thickness; need layer thicknesses); O5 Fe-55 kappa unexplained.
+
 **Container lifetime (found 2026-11-26 ~0:20 AM EST): when the session is idle the container is reclaimed (uptime 0 min at each hourly
 check-in), so background queues only progress while the session is active. To finish a long run, keep a tracked background wait
 (Bash run_in_background with an until-loop on the queue log, timeout up to 2 h) running; that kept runs alive earlier.**
