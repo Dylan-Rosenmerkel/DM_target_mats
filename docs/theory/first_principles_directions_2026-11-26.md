@@ -383,3 +383,25 @@ uncertain by tens of %. The SNOLAB thermal flux of 4145 ± 50 ± 105 n/m²/day i
   - A proper treatment computes phonon-assisted DM–electron scattering, i.e. the electron–phonon matrix elements at finite q.
   - DarkELF's Si table also lacks it.
 - **Open.** The same correction applies to Ge (indirect, 0.67 eV) and to any indirect-gap target.
+
+## Fe-55 κ: the last microscopic suspects are closed
+
+Fe-55 needs an extra σ² ≈ 0.41 × A_th × (−ln(1 − bd)) ≈ 150 µm² at the back. The two remaining microscopic candidates both fall short by more than 10⁴:
+- **Initial cloud size** (photoelectron + Auger): energy-weighted rms 0.054 µm (fe55_smearing.py), σ₀² ≈ 0.003 µm².
+- **Hot-carrier thermalization:** the excess energy of a few eV relaxes within a mean free path of tens of nm, σ² ≲ 0.01 µm².
+
+Together with point-cloud repulsion (1.06), warm holes (σ² factor 1.18, too small) and a weak back field (excluded by b), no transport mechanism gives the Fe-55 excess. The remaining candidates are in the detector or the analysis, and only the data can test them:
+- charge-transfer inefficiency on large (1600 e⁻) clusters, which adds spread along the readout directions;
+- the absorption-depth model at wide incidence angles (⟨cos θ⟩ ≈ 0.68);
+- pixelization and noise in the σ fit.
+
+## Thermal-neutron capture calibration for DAMIC-M (`src/analysis/capture_calibration_design.py`)
+
+- **Signal.** ²⁸Si(n,γ)²⁹Si gives isolated Si recoils of 0.14–1.2 keVnr, i.e. 22–257 eVee (10–90 %) with an edge at ~290 eVee. That is the LEE energy range and the poorly measured sub-keV quenching region.
+- **Rates.** A DAMIC-M CCD (13.3 g) gives 4.2×10³ captures/day per n/cm²/s. So 10³ captures in a day need 0.24 n/cm²/s of thermal neutrons; 10⁴ in a week need 0.34. A weak moderated source supplies this.
+- **Isolation.** Each capture gamma (3.5–8.5 MeV) interacts in the 675 µm CCD with p ≈ 0.5 %, so the recoil is isolated in > 99 % of captures.
+- **Backgrounds.** The source and moderator gammas add Compton events. Subtract them with a cadmium-shielded (gamma-only) run.
+- **What it delivers.**
+  1. Si quenching at 0.1–1 keVnr, through the shape of the 290 eVee edge.
+  2. A direct template for "NR-like local releases", to compare with the LEE spectrum shape.
+  3. A test of whether any LEE component scales with thermal flux.

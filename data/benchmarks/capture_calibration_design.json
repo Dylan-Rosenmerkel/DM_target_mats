@@ -1,0 +1,18 @@
+{
+ "doc": "Design numbers for a thermal-neutron capture (CRAB-like) Si nuclear-recoil calibration on a DAMIC-M CCD. 2026-11-27.\n28Si(n,g)29Si recoils from the gamma cascade give isolated nuclear recoils of 0.14-1.2 keVnr (22-257 eVee with Lindhard, edge at ~290 eVee;\nlee_candidate_budget.py), exactly the LEE energy range and the near-threshold quenching region (measured Si quenching below 1 keVnr is\nuncertain by tens of %). Captures per CCD per day = Phi_th x Sigma_Si x V, Sigma_Si = 0.171 b x 4.99e22 /cm^3.\nA DAMIC-M CCD: 6144 x 6144 pixels of 15 um, 675 um thick -> 9.2 x 9.2 x 0.0675 cm, 13.4 g.\nAccompanying gammas: each capture emits ~2 gammas of 3.5-8.5 MeV; their interaction probability in 675 um of Si is ~0.5 % each, so the\nrecoil is isolated (no coincident deposit in the same CCD) in >99 % of captures. Ambient gammas from the source/moderator add Compton\nevents: they must be measured with a gamma-only run (same source, cadmium shield) and subtracted.",
+ "ccd_mass_g": 13.311755999999999,
+ "captures_per_ccd_day_per_unit_flux": 4212.014193792,
+ "gamma_interaction_prob_each": 0.00470713654402688,
+ "plans": {
+  "1000_captures_in_1d": {
+   "thermal_flux_cm2_s": 0.23741610402782573
+  },
+  "10000_captures_in_1d": {
+   "thermal_flux_cm2_s": 2.3741610402782576
+  },
+  "10000_captures_in_7d": {
+   "thermal_flux_cm2_s": 0.3391658628968939
+  }
+ },
+ "ambient_lab_captures_per_ccd_day": 0.020206943094059997
+}
