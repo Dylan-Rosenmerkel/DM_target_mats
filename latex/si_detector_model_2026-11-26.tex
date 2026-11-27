@@ -504,6 +504,11 @@ gives $N=(1.16\pm0.03)\times10^{11}$ and $V_{fd}=40.1\pm1.5$~V: the CCDs run $\a
 Warm holes (Canali velocities, $T_e/T=(\mu_0/\mu)^2$) give $\sigma^2$ factors of 1.18 (Fe-55) and 1.29 (muons): too little for Fe-55
 and too much for the repulsion-corrected muons. The Fe-55 excess therefore remains unexplained. (An earlier version of this bullet
 compared $\sigma$ ratios with $\kappa$ and wrongly favoured an undepleted layer.)
+\item \emph{Muon tracks repel as a line charge.} For $\lambda$ holes/$\mu$m the lateral excess, $d\sigma^2/dt=2D+\mu\lambda e/(4\pi\epsilon)$, does not
+fade as the track widens. Fitting the same $-A\ln(1-bz)$ form to it gives $A=177~\mu$m$^2$ ($\kappa=1.35$) and $b=1.34\times10^{-3}$ for $\lambda=75$
+(a MIP), close to the raw muon fit ($186\pm16$). So the raw muon excess is mostly self-repulsion. Two predictions: $A$ rises by $0.67~\mu$m$^2$ per e$^-$/$\mu$m,
+and the excess falls with depth. Removing repulsion should \emph{raise} $b$, the opposite of the quoted correction. The Fe-55 excess
+(point cloud, repulsion 1.06) remains unexplained (\path{src/analysis/muon_line_repulsion.py}).
 \item \emph{Temperature:} warming 135$\to$185~K widens back-side clouds $\times1.250\pm0.006$. At fixed $b$, $\sigma\propto\sqrt T$ gives
 1.171. With the sensitivity above, a 5.0\% rise of $b$ (of the space charge $N$, at fixed bias) reproduces 1.250. The muons measure a
 3--8\% rise of $b$.
