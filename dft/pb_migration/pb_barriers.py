@@ -44,13 +44,11 @@ def si64():
 
 
 def quartz():
-    a, c = 4.916, 5.405
-    u, x, y, z = 0.4697, 0.4135, 0.2669, 0.1191
-    cell = [[a, 0, 0], [-a / 2, a * np.sqrt(3) / 2, 0], [0, 0, c]]
-    si = [(u, 0, 2 / 3), (0, u, 1 / 3), (-u, -u, 0)]
-    o = [(x, y, z + 2 / 3), (-y, x - y, z + 1 / 3), (y - x, -x, z), (y, x, -z), (-x, y - x, 1 / 3 - z), (x - y, -y, 2 / 3 - z)]
-    q = Atoms('Si3O6', scaled_positions=[s for s in si] + [p for p in o], cell=cell, pbc=True)
-    q.wrap()
+    """alpha-quartz, P3_221 (Levien et al. 1980): Si-O 1.605/1.614 A, O-O 2.61 A (checked). 2x2x2 = 72 atoms.
+    (A first hand-typed version mixed the P3_121 and P3_221 settings and put Si 1.30 A from O; fixed 2026-11-27.)"""
+    from ase.spacegroup import crystal
+    q = crystal(['Si', 'O'], [(0.4697, 0, 2 / 3), (0.4135, 0.2669, 0.7858)], spacegroup=154,
+                cellpar=[4.916, 4.916, 5.405, 90, 90, 120])
     return q.repeat((2, 2, 2))
 
 
