@@ -814,6 +814,14 @@ outer oxide (the central case), \Pb+$^{210}$Bi give 43--299 events/kg\,yr at 1--
 $\times$6--17 (light) and $\times$8--20 (heavy). With the lead in the silicon instead: $\times$37--62, dominated by $^{210}$Bi. Full table in the
 explainer, Sec.~``Best estimate''; data \path{data/pcc/best_estimate_2026-11-27.json}.
 
+\textbf{Compton scattering below the measured range.} DAMIC-M measured $^{241}$Am Compton scattering in Si down to 23~eV. The impulse
+approximation (RIA, Geant4) is up to 20\% high below 0.5~keV (Norcini et al., PRD 106, 092001 (2022)). With QCDark2's ab initio Si response
+(all angles, $\omega\le50$~eV), the spectrum equals the impulse approximation at 23--50~eV but falls below it underneath: $\times$0.69 at
+10--23~eV, $\times$0.49 at 5--10~eV and $\times$0.09 at 1.2--5~eV. The IA's flat valence plateau does not survive near the gap. RIA-based
+Compton backgrounds are therefore $\sim$1.5--2$\times$ too high in the 2--6~e$^-$ bins and $\gtrsim10\times$ in the 1~e$^-$ bin
+(\path{src/analysis/compton_si_lowE.py}). Compton mismodelling cannot explain the DAMIC low-energy excess: the correction has the wrong sign
+above 23~eV, and the excess is $\sim$17$\times$ the whole Compton rate at 50--200~eVee.
+
 \textbf{Band gap at 135~K.} The production Si card scissors the loss function to the 300~K gap, 1.11~eV. At 135~K Varshni gives 1.159~eV.
 Shifting the loss function rigidly by $+0.049$~eV and rerunning the CCDarkSens chain weakens the limits only near threshold: $\times$2.8--3.1 at
 0.4~MeV, $\times$1.3--1.8 at 0.5--0.8~MeV, $\times$1.1--1.3 at 1~MeV, and $\le4\%$ above 2~MeV (both mediators, both analyses;
