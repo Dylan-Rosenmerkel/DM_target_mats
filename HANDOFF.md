@@ -1217,7 +1217,7 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
       channels) is IMMOBILE: radon-implanted 210Pb stays in the outer oxide. PLAN (user asked "think about what is next", 2026-11-27 ~6 AM EST):
       (1) re-baseline the background with 210Pb in the OUTER oxide = QUEUE 45 (waits for 44; h4 + pdiff profiles, outer + si, 210Pb and
       210Pb+210Bi; pcc_bi210_mc.py now takes PROFILE_SET) -> one best-estimate table + uncertainty band + measurement ranking;
-      (2) Fe-55 photoelectron/Auger smearing of the PCC profile (directions item 4); (3) kappa(Fe-55) from a low-field back region
+      (2) Fe-55 photoelectron/Auger smearing DONE (fe55_smearing.py): deposit rms 0.054 um, crossings shift <= 0.01 um, eta(0) -25 %, eta(0.5 um) unchanged -> negligible, the Fe-55 fit is a point measurement; (3) kappa(Fe-55) from a low-field back region
       (field profile + P-tail built-in field); (4) a-SiO2 model only if needed (lammps install blocked); materials program (GW, ZrTe5)
       stays paused until the user says. An a-SiO2 melt-quench model
       was NOT built: installing the lammps wheel was blocked by the permission classifier (would need the user's OK).; checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
