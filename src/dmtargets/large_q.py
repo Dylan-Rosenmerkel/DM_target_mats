@@ -37,7 +37,11 @@ SEMICORE_EB = {'Ge 3d': 29.2,      # Ge: Kraut et al., PRB 28, 1965 (1983)
                'Cd 4d': 10.0,      # CdTe/CdSb class: Cd 4d ~10 eV below the VBM (Ley et al., PRB 9, 600 (1974): CdTe 10.1)
                'In 4d': 17.2, 'Zn 3d': 9.0, 'Sn 4d': 24.0,
                'Sb 4d': 31.9,      # InSb: Ley et al. (1974) 31.9
-               'Sr 4p': 18.5}      # Sr compounds: Sr 4p ~18-20 eV below the VBM (SrTiO3/SrO XPS); +-1.5 eV
+               'Sr 4p': 18.5,      # Sr compounds: Sr 4p ~18-20 eV below the VBM (SrTiO3/SrO XPS); +-1.5 eV
+               # Si core levels (added 2026-11-27; before, Si fell back to aligned HF: L2,3 edge at 114 eV, K at 1875 eV). Chosen so that
+               # E_gap + E_b reproduces the energy-transfer thresholds measured in Si by Compton scattering (Norcini et al., PRD 106,
+               # 092001 (2022)): L2,3 99.2 eV, K 1839 eV; L1 from the 2s binding energy (~149.7 eV threshold).
+               'Si 2p': 98.1, 'Si 2s': 148.6, 'Si 1s': 1837.9}
 
 
 def _directions(n=146):

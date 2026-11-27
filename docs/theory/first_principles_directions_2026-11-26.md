@@ -276,3 +276,39 @@ section above, compared σ ratios with κ.
   - Both raw fits give A ≈ 185 (Fe-55 183, muons 186). The muons drop to κ 1.12 only after the self-repulsion correction (A 162 at b 1.33e-3).
   - So the question is really whether the repulsion correction, or the Fe-55 depth and angle model, is right.
 - Collection near the back would not change even for an undepleted layer (crossings ≤ 0.07 µm), so the PCC results stand either way.
+
+## Result: Compton scattering in Si below the measured range (²⁴¹Am, 59.54 keV) and what it means for the LEE
+
+`src/analysis/compton_si_lowE.py` → `data/benchmarks/compton_si_lowE.json`, `latex/figures/compton_si_lowE.png`.
+
+- **Model.** Waller–Hartree Compton cross section dσ/dω ∝ ∫dΩ (1+cos²θ)/2 (k′/k) q² W(q, ω), with two loss functions W:
+  - our impulse approximation (IA; the physics of the RIA used in Geant4, all shells);
+  - QCDark2's ab initio crystal response (q ≤ 47.3 Å⁻¹ covers every angle at ω ≤ 50 eV).
+- **Validation of the IA**, after adding the measured Si core levels (see below): step heights follow electron counting.
+
+  | step | IA | electron counting |
+  |---|---|---|
+  | L₂,₃ (99.2 eV) | ×2.44 | ×2.5 |
+  | L₁ | ×1.20 | ×1.2 |
+  | K (1839 eV) | ×1.155 | ×1.167 |
+
+  This is the sharp-step RIA picture that DAMIC-M measured to be too sharp. FEFF10 does better there, and the RIA is up to 20 % high below 0.5 keV (Norcini et al. 2022, arXiv:2207.00809).
+- **Prediction below the 23 eV measured threshold** (QCDark2 / IA, integrated):
+
+  | energy deposit | ≈ n_e | QCDark2 / IA |
+  |---|---|---|
+  | 23–50 eV | 7–13 | 1.00 |
+  | 10–23 eV | 3–6 | 0.69 |
+  | 5–10 eV | 2–3 | 0.49 |
+  | 1.2–5 eV | 1 | 0.09 |
+
+  Pointwise: 0.01 at 2 eV, 0.05 at 3 eV, 0.28 at 5 eV, 0.5 at 8 eV, 0.76 at 12–20 eV.
+  - The IA's flat valence plateau continues to the gap. The crystal response collapses below ~20 eV: a large-momentum transfer with a few eV of energy is hard to satisfy with real band states.
+  - So an RIA-based (Geant4) Compton background is ~×1.5–2 too high in the 2–6 e⁻ bins and ×10 or more in the 1 e⁻ bin.
+  - This is testable when DAMIC-M lowers its Compton-calibration threshold below 23 eV.
+- **For the LEE.** Compton mismodelling cannot make the DAMIC excess:
+  - *Wrong sign:* above 23 eV the ab initio and the IA agree, and the measured RIA error is an overestimate.
+  - *Wrong size:* a few dru gives ~0.6 events/kg/day in 50–200 eVee, against ~10 for the LEE.
+- **Code fix found on the way.** `dmtargets.large_q` had no measured Si core levels, so Si fell back to aligned Hartree–Fock: L₂,₃ at 114 eV, K at 1875 eV.
+  - Added: Si 2p 98.1, 2s 148.6, 1s 1837.9 eV below the VBM, i.e. thresholds 99.2 / 149.7 / 1839 eV.
+  - It does not affect any limit (CCD analyses stop at 50 eV). Existing Si `_lq` packages keep the old core edges above 99 eV until regenerated.
