@@ -439,6 +439,10 @@ bracketed at $\le25\%$.
 \item \textbf{Carriers.} Grown crystals are far above the $10^{17}$~cm$^{-3}$ target.
 \item \textbf{Detector model.} CCDarkSens's transport and pattern response is that of a Si Skipper-CCD; a sensor made of the target
 would need its own transport model.
+\item \textbf{Large-$q$ tail.} Against QCDark2 bin by bin (Si, Ge, GaAs), the impulse-approximation tail matches the totals but not the
+spectrum: heavy-mediator $n_e=1$ is 1.4--1.6$\times$ high and the semicore-edge bins swing. Through the full CCDarkSens chain, the Si limits
+come out at most $\sim$10\% optimistic above 30~MeV (36\% at 10~MeV, heavy, $n_e=1$--20), with no change below 3~MeV
+(\code{src/analysis/large\_q\_limit\_check.py}).
 \item \textbf{Halo.} The ideal-reach comparisons (\code{dmtargets.rates}, DarkELF checks) use the SHM with $v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s;
 the CCDarkSens limits use the updated SHM, $v_0=238$, $v_E=253.7$, $v_{\rm esc}=544$~km/s. Both use $\rho_\chi=0.3$~GeV/cm$^3$.
 \item \textbf{Compute.} HSE06 and GW are beyond this container; a cluster is the natural next step for the band ordering.
