@@ -228,7 +228,13 @@ existing data can pass or fail.
 - These barriers are lower bounds:
   - amorphous SiO₂ and Si₃N₄ have no straight channels;
   - after implantation the Pb is likely Pb²⁺ bonded in the network (PbO-like).
-- Next: bonded Pb in an a-SiO₂ model and in Si₃N₄. The experimental test is the ²¹⁰Pb depth (α spectroscopy of ²¹⁰Po, or SIMS on an exposed
+- Follow-up (queue 44):
+  - β-Si₃N₄ c channel: 0.36 eV.
+  - Sideways hop between quartz channels through a ring window: **1.96 eV**.
+  - Amorphous layers have no straight channels, so every step crosses a ring: radon-implanted ²¹⁰Pb stays in the outer oxide.
+  - Caveats: rare large rings in a-SiO₂; ²¹⁰Pb introduced during fabrication.
+  - Pb²⁺ (quartz_q2) is running.
+- Earlier next step (superseded): bonded Pb in an a-SiO₂ model and in Si₃N₄. The experimental test is the ²¹⁰Pb depth (α spectroscopy of ²¹⁰Po, or SIMS on an exposed
   witness sample).
 - Note: the first quartz run used a malformed cell (P3₁21/P3₂21 settings mixed) and was rerun with `ase.spacegroup` (queue 43).
 
