@@ -14,6 +14,9 @@ Paths:
   si_subv  : substitutional Pb next to a vacancy in Si (63 Si + Pb): the Pb hops into the vacancy (vacancy-mediated diffusion; the
              activation energy adds the vacancy formation energy, so this is a lower bound on the barrier for bulk diffusion); computed
              to the midpoint of the symmetric hop
+  si3n4    : interstitial Pb in beta-Si3N4 (1x1x3, 42 atoms, k 2x2x1) along the open c-axis channel, one period
+  quartz_x : interstitial Pb hopping sideways between neighbouring quartz c channels through the widest ring window
+  <path>_q2: the same path for Pb2+ (cell charge +2, uniform background; the correction is constant along a path)
 Amorphous SiO2 and Si3N4 have smaller rings than the quartz channel, so the quartz barrier is a LOWER bound for the real stack.
 Usage: mpiexec -n 4 gpaw python pb_barriers.py <path>        Output: data/benchmarks/pb_migration.json (merged per path)
 """
@@ -33,9 +36,9 @@ NPTS = int(os.environ.get('NPTS', 5))
 KP = int(os.environ.get('KPTS', 1))          # Gamma only by default (64-73 atoms; barrier differences to ~0.1 eV)
 
 
-def calc(name, kpts):
+def calc(name, kpts, charge=0):
     from gpaw import GPAW, LCAO
-    return GPAW(mode=LCAO(), basis='dzp', xc='PBE', kpts=kpts, occupations={'name': 'fermi-dirac', 'width': 0.05},
+    return GPAW(mode=LCAO(), basis='dzp', xc='PBE', kpts=kpts, charge=charge, occupations={'name': 'fermi-dirac', 'width': 0.05},
                 txt=os.path.join(WORK, f'{name}.txt'), symmetry='off', convergence={'density': 1e-5})
 
 
@@ -52,6 +55,14 @@ def quartz():
     return q.repeat((2, 2, 2))
 
 
+def si3n4():
+    """beta-Si3N4, P6_3/m (Grun 1979): Si-N 1.73-1.75 A (checked). 1x1x3 = 42 atoms; open c-axis channel on the 6_3 axis (0, 0)."""
+    from ase.spacegroup import crystal
+    n = crystal(['Si', 'N', 'N'], [(0.1733, 0.7694, 0.25), (1 / 3, 2 / 3, 0.25), (0.3323, 0.0314, 0.25)], spacegroup=176,
+                cellpar=[7.607, 7.607, 2.911, 90, 90, 120])
+    return n.repeat((1, 1, 3))
+
+
 def path_points(name):
     """(atoms with Pb as the last atom, list of Pb positions along the path, unit path direction)."""
     if name == 'si_int':
@@ -61,6 +72,19 @@ def path_points(name):
         H = T + d * (a * np.sqrt(3) / 8)                                           # hexagonal site, halfway to the next T site
         pts = [T + (H - T) * f for f in np.linspace(0, 1, NPTS)]                   # T -> H (T -> H -> T' is symmetric)
         return at, pts, d, (KP, KP, KP)
+    if name == 'si3n4':
+        at = si3n4(); c0 = 2.911
+        d = np.array([0, 0, 1.0])
+        pts = [np.array([0.0, 0.0, 0.0]) + d * (c0 * f) for f in np.linspace(0, 1, NPTS)]   # one period of the channel
+        return at, pts, d, (2, 2, 1)
+    if name == 'quartz_x':
+        # sideways hop between neighbouring c channels through the ring window (no straight channel: the elementary step in a-SiO2).
+        # The straight line channel centre -> next channel centre (+a) at the height of the widest window (z = 0.80 A, 1.57 A clearance)
+        at, cpts, _, kp = path_points('quartz')
+        a1 = at.cell[0] / 2; st = cpts[0].copy(); st[2] = 0.80
+        d = a1 / np.linalg.norm(a1)
+        pts = [st + a1 * f for f in np.linspace(0, 1, 2 * NPTS - 1)]
+        return at, pts, d, kp
     if name == 'quartz':
         at = quartz(); c = at.cell[2, 2] / 2
         # channel centre: the point of the (a, b) plane farthest from every atom projected along c (the open c-axis channel)
@@ -93,7 +117,9 @@ def main():
     os.makedirs(WORK, exist_ok=True)
     ck = os.path.join(WORK, f'{name}.json')
     done = json.load(open(ck)) if os.path.exists(ck) else {}
-    host, pts, d, kpts = path_points(name)
+    base = name[:-3] if name.endswith('_q2') else name                          # '<path>_q2': the same path for Pb2+ (cell charge +2)
+    charge = 2 if name.endswith('_q2') else 0
+    host, pts, d, kpts = path_points(base)
     for i, p in enumerate(pts):
         if str(i) in done:
             continue
@@ -103,7 +129,7 @@ def main():
         far = int(np.argmax([at.get_distance(ipb, j, mic=True) for j in range(ipb)]))
         cons.append(FixAtoms(indices=[far]))
         at.set_constraint(cons)
-        at.calc = calc(f'{name}_{i}', kpts)
+        at.calc = calc(f'{name}_{i}', kpts, charge)
         BFGS(at, logfile=os.path.join(WORK, f'{name}_{i}.log'), trajectory=os.path.join(WORK, f'{name}_{i}.traj')).run(fmax=FMAX, steps=150)
         e = float(at.get_potential_energy())
         done[str(i)] = dict(s=float(np.dot(p - pts[0], d)), E=e, pos_pb=at.positions[ipb].tolist())
@@ -112,7 +138,7 @@ def main():
         parprint(f'{name} point {i}: s = {done[str(i)]["s"]:.3f} A, E = {e:.4f} eV', flush=True)
     E = np.array([done[str(i)]['E'] for i in range(len(pts))]); s = np.array([done[str(i)]['s'] for i in range(len(pts))])
     res = dict(s_A=s.tolist(), E_eV=(E - E.min()).tolist(), barrier_eV=float(E.max() - E.min()), method='drag, LCAO dzp PBE',
-               kpts=list(kpts), fmax=FMAX)
+               kpts=list(kpts), fmax=FMAX, charge=charge, E_abs_eV=E.tolist())
     if world.rank == 0:
         allr = json.load(open(OUT)) if os.path.exists(OUT) else dict(doc=__doc__.split('Usage')[0].strip(), paths={})
         allr['paths'][name] = res
