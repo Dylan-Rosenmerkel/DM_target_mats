@@ -10,6 +10,7 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 pcc_track_mc.py electrons(); queue 45 reruns h4/pdiff in Si (old kept as *_oldce.json) and outer. ALL earlier 210Pb track numbers in the
 explainer/report tables carry the old scheme -> update them from queue 45 (and note the size of the change).
 QUEUE 46 DONE 17:24 UTC: Pb2+ ring-window barrier 2.06 eV (profile 0.12/0/0.33/1.26/2.06/2.03/1.32/0.88/0.12) -> 210Pb stays in the outer oxide for both charge states. (It checked whether the smaller Pb2+ ion passes the ring window more easily (Pb2+ channel barrier 0.22 eV, quartz_q2 DONE 14:13 UTC: profile 0.22/0.08/0.10/0.21/0/0.21/0.10/0.08/0.22).
+SI GAP AT 135 K (si_gap_135K.py): the production Si card uses 1.11 eV (300 K); E_g(135 K) = 1.159 eV weakens limits x2.8-3.1 at 0.4 MeV, x1.3-1.8 at 0.5-0.8, x1.1-1.3 at 1 MeV, <=4 % above 2 MeV. New card integrations/ccdarksens/materials/Si_dmchain_135K.json (use for DAMIC-M); old card kept for continuity.
 AUDIT PART B (materials) done, docs/audit_2026-11-27.md: no physics errors; stale eps(SrCd2Sb2) 2.69->2.79 fixed; large-q spectrum vs QCDark2 (QCDark2 cloned at ~/work/ext/qcdark2): limits <=10 % optimistic above 30 MeV (36 % at 10 MeV heavy ne20), stated as a systematic.
 Open: O1/O2 Pb DFT without spin polarization/SOC (+-0.2-0.3 eV, conclusions safe); O3 210Bi first-forbidden spectrum shape (allowed used);
 O4 dead stack transported as Si (mass thickness; need layer thicknesses); O5 Fe-55 kappa unexplained.
