@@ -233,7 +233,7 @@ existing data can pass or fail.
   - Sideways hop between quartz channels through a ring window: **1.96 eV**.
   - Amorphous layers have no straight channels, so every step crosses a ring: radon-implanted ²¹⁰Pb stays in the outer oxide.
   - Caveats: rare large rings in a-SiO₂; ²¹⁰Pb introduced during fabrication.
-  - Pb²⁺ (quartz_q2) is running.
+  - Pb²⁺: quartz channel 0.22 eV, ring window **2.06 eV** (queue 46). The conclusion holds for both charge states.
 - Earlier next step (superseded): bonded Pb in an a-SiO₂ model and in Si₃N₄. The experimental test is the ²¹⁰Pb depth (α spectroscopy of ²¹⁰Po, or SIMS on an exposed
   witness sample).
 - Note: the first quartz run used a malformed cell (P3₁21/P3₂21 settings mixed) and was rerun with `ase.spacegroup` (queue 43).
