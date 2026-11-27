@@ -231,3 +231,16 @@ existing data can pass or fail.
 - Next: bonded Pb in an a-SiO₂ model and in Si₃N₄. The experimental test is the ²¹⁰Pb depth (α spectroscopy of ²¹⁰Po, or SIMS on an exposed
   witness sample).
 - Note: the first quartz run used a malformed cell (P3₁21/P3₂21 settings mixed) and was rerun with `ase.spacegroup` (queue 43).
+
+## Result: Fe-55 photoelectron/Auger smearing (item 4): negligible
+
+`src/analysis/fe55_smearing.py`, `data/pcc/fe55_smearing.json`.
+- Method: a Si K-shell absorption at depth z0 is modelled as a 4.06 keV photoelectron (dipole angular distribution) plus a 1.62 keV KLL
+  Auger electron plus 0.22 keV deposited on the spot. Transport uses the Joy MC, with a 3.3 µm dead stack. The fit measures the smeared
+  f(z0) = ⟨Σ e_i η(z_i)⟩/5.9 keV.
+- Deposit size: the energy-weighted rms spread is 0.054 µm. Most of the energy is lost at the dense end of the track, so the 0.3 µm range
+  barely matters.
+- Crossings: they move by ≤ 0.01 µm for the Gumbel, H4 and all three P-diffusion profiles.
+- Onset: η(0) drops by about 25 % (part of the cloud enters the dead layer); η(0.5 µm) is unchanged.
+- Refit: the P-diffusion profiles are unchanged (`cce_pdiff_smear.json` equals `cce_pdiff.json` to the fit precision).
+- Conclusion: the Fe-55 back-window fit can be treated as a point-deposit measurement of η(z'). Item 4 is closed.
