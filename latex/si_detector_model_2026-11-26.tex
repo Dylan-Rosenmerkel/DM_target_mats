@@ -849,7 +849,10 @@ energy range. But even the unshielded SNOLAB thermal flux ($4.8\times10^{-6}$~n/
 \item \emph{Heat-only releases} (stress relaxation, defect annealing): the phonon LEEs of calorimeters carry no ionization, so they cannot make
 CCD clusters unless the release is nuclear-recoil-like (0.2--1.1~keVnr each, $\sim$10 per kg/day).
 \end{itemize}
-No known background reaches the excess. A capture source near the CCD would be a useful CRAB-like calibration at 20--290~eVee.
+No known background reaches the excess. A capture source near the CCD would be a useful CRAB-like calibration at 20--290~eVee: a DAMIC-M CCD
+(13.3~g) gives $4.2\times10^3$ captures/day per n/cm$^2$/s, so $10^3$ isolated recoils per day need only 0.24~n/cm$^2$/s of thermal neutrons
+(\path{src/analysis/capture_calibration_design.py}). It would measure the sub-keV Si quenching through the 290~eVee edge, and test whether any part of the
+excess scales with thermal flux.
 
 \textbf{Band gap at 135~K.} The production Si card scissors the loss function to the 300~K gap, 1.11~eV. At 135~K Varshni gives 1.159~eV.
 Shifting the loss function rigidly by $+0.049$~eV and rerunning the CCDarkSens chain weakens the limits only near threshold: $\times$2.8--3.1 at
