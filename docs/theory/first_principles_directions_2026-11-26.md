@@ -358,3 +358,28 @@ uncertain by tens of %. The SNOLAB thermal flux of 4145 ± 50 ± 105 n/m²/day i
   - A rises by 0.67 µm² per e⁻/µm of track charge: bin the muons by charge per length.
   - The excess falls with depth, from 1.37 at 100 µm to 1.14 at 650 µm (λ = 75), so σ²(z) is not of the pure −ln(1 − bz) form.
 - **Consequence for κ.** The muon excess is explained, but the Fe-55 one is not. A point cloud of 1620 holes gets only 1.06 from repulsion (cloud_repulsion_nbody.py). The Fe-55 κ = 1.41 remains the open item.
+
+## Result: phonon-assisted (indirect-gap) absorption near threshold strengthens the lightest-mass Si limits (`src/analysis/si_phonon_assisted_elf.py`)
+
+- **Why it is missing.** Si's gap is indirect (Γ → near X, ~0.97 Å⁻¹). DM near threshold transfers q ≳ ω/v ≈ 0.2 Å⁻¹, so between E_g = 1.16 eV (135 K) and the direct gap (~3.3 eV) the small-q transitions need a phonon. The RPA DFT has none; its strength there is broadening leakage.
+- **Fix.** The phonon-assisted strength at q → 0 comes from the measured absorption, α(E, 135 K) from Rajkanan–Singh–Shewchun.
+  - ELF_opt = ε₂/(ε₁² + ε₂²), with ε₂ = 2nκ, κ = αħc/2E, and n from the Si optical constants.
+  - It is taken q-independent for q < 1 Å⁻¹: W = max(W_DFT, ELF_opt) for E_g < ω < 3.3 eV.
+- **Size of the gap.** At 1.3 / 1.6 / 2.0 eV, ELF_opt is 2.8×10⁻⁵ / 1.8×10⁻⁴ / 4.6×10⁻⁴, against a DFT median at q < 1 Å⁻¹ of 6.6×10⁻⁷ / 1.3×10⁻⁶ / 5.3×10⁻⁵ (×40–140). By 2.5–3 eV the DFT is comparable or larger.
+- **Limits** (135 K card, p100K, 1 kg·yr), σ_UL(with phonon-assisted)/σ_UL(DFT):
+
+  | mass (MeV) | light, pattern | light, n_e = 1–20 | heavy, pattern | heavy, n_e = 1–20 |
+  |---|---|---|---|---|
+  | 0.40 | 0.10 | 0.07 | 0.10 | 0.21 |
+  | 0.50 | 0.18 | 0.28 | 0.36 | 0.44 |
+  | 0.63 | 0.56 | 0.54 | 0.56 | 0.75 |
+  | 0.79 | 0.56 | 0.82 | 0.91 | 0.96 |
+  | ≥ 1.26 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+  The heavy n_e = 1–20 reach extends from 0.50 to 0.40 MeV.
+- **Reading.** Near threshold the physical Si response is phonon-assisted, and leaving it out understates the reach at 0.4–0.8 MeV by ×2–14. That more than offsets the 135 K gap correction (×3 weaker at 0.4 MeV).
+- **Caveats.**
+  - The q-independence up to 1 Å⁻¹ and the max() make this closer to an upper estimate.
+  - A proper treatment computes phonon-assisted DM–electron scattering, i.e. the electron–phonon matrix elements at finite q.
+  - DarkELF's Si table also lacks it.
+- **Open.** The same correction applies to Ge (indirect, 0.67 eV) and to any indirect-gap target.
