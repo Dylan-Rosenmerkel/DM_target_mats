@@ -1,101 +1,109 @@
 {
- "doc": "Best-estimate 210Pb/210Bi background (1-5 e- per kg-yr at the DAMIC-SNOLAB activity, 56 nBq/cm^2 each) and limit weakening (median over mass, CCDarkSens 1 kg-yr, default counting) after the 2026-11-27 audit: corrected 210Pb decay scheme, Joy tracks, H4 (S=1e5, 135 K) or predicted P-diffusion collection profiles; source in the Si (lambda 3 um) or on the outer surface of the 3.3 um dead stack.",
+ "doc": "Best-estimate 210Pb/210Bi background (1-5 e- per kg-yr at the DAMIC-SNOLAB activity, 56 nBq/cm^2 each) and limit weakening (median over mass, CCDarkSens 1 kg-yr, default counting) after the 2026-11-27 audit: corrected 210Pb decay scheme, Joy tracks, H4 (S=1e5, 135 K) or predicted P-diffusion collection profiles; source in the Si (lambda 3 um) or on the outer surface of the 3.3 um dead stack. 210Bi with the measured first-forbidden shape factor (arXiv:2005.08481), queue 47.",
  "rows": [
   {
    "loc": "si",
    "profile": "H4_135K",
    "pb_1to5": 293.32967278969954,
-   "bi_1to5": 1145.1149953648069,
+   "bi_1to5": 1102.8656343347639,
+   "bi_1to5_allowed_shape": 1145.1149953648069,
    "pb_only_light_pattern": 16.669750948964438,
    "pb_only_heavy_pattern": 19.37662417838427,
-   "pbbi_light_pattern": 45.80613601458208,
-   "pbbi_heavy_pattern": 55.60166659299719,
-   "pbbi_light_ne20": 4.907136236380779,
-   "pbbi_heavy_ne20": 21.989346951175126
+   "pbbi_light_pattern": 45.34440268413201,
+   "pbbi_heavy_pattern": 54.996507615901734,
+   "pbbi_light_ne20": 4.8436642162024235,
+   "pbbi_heavy_ne20": 21.817595643546074
   },
   {
    "loc": "si",
    "profile": "fair_tsai_950C_228min",
    "pb_1to5": 97.58928206008584,
-   "bi_1to5": 1026.232484806867,
+   "bi_1to5": 945.5541836909871,
+   "bi_1to5_allowed_shape": 1026.232484806867,
    "pb_only_light_pattern": 9.073000788576964,
    "pb_only_heavy_pattern": 10.728553408290603,
-   "pbbi_light_pattern": 37.04698784273424,
-   "pbbi_heavy_pattern": 45.90766332164798,
-   "pbbi_light_ne20": 4.561584511202759,
-   "pbbi_heavy_ne20": 20.77480080996366
+   "pbbi_light_pattern": 36.17728653755651,
+   "pbbi_heavy_pattern": 43.4683184490644,
+   "pbbi_light_ne20": 4.357051708118996,
+   "pbbi_heavy_ne20": 20.019859600525947
   },
   {
    "loc": "si",
    "profile": "fair_tsai_1050C_43min",
    "pb_1to5": 135.96203948497853,
-   "bi_1to5": 1084.887182832618,
+   "bi_1to5": 1001.175018025751,
+   "bi_1to5_allowed_shape": 1084.887182832618,
    "pb_only_light_pattern": 10.716204168143955,
    "pb_only_heavy_pattern": 12.704089402190519,
-   "pbbi_light_pattern": 40.04594005498848,
-   "pbbi_heavy_pattern": 49.966038658392584,
-   "pbbi_light_ne20": 4.635046794479736,
-   "pbbi_heavy_ne20": 20.94927275338388
+   "pbbi_light_pattern": 38.61111976021664,
+   "pbbi_heavy_pattern": 47.346481828385635,
+   "pbbi_light_ne20": 4.4582538347027585,
+   "pbbi_heavy_ne20": 20.43085999271998
   },
   {
    "loc": "si",
    "profile": "fair_1100C_229min",
    "pb_1to5": 800.6591011158798,
-   "bi_1to5": 976.6793778540772,
+   "bi_1to5": 988.8148326180258,
+   "bi_1to5_allowed_shape": 976.6793778540772,
    "pb_only_light_pattern": 30.776744641419956,
    "pb_only_heavy_pattern": 35.39143171928064,
-   "pbbi_light_pattern": 53.88269371669832,
-   "pbbi_heavy_pattern": 62.51643345790463,
-   "pbbi_light_ne20": 5.270985127988156,
-   "pbbi_heavy_ne20": 23.579465034530756
+   "pbbi_light_pattern": 52.95098084291887,
+   "pbbi_heavy_pattern": 61.73909481247352,
+   "pbbi_light_ne20": 5.313811512807012,
+   "pbbi_heavy_ne20": 23.816317469335488
   },
   {
    "loc": "outer",
    "profile": "H4_135K",
    "pb_1to5": 101.9715296137339,
-   "bi_1to5": 30.675732875536482,
+   "bi_1to5": 30.563367553648067,
+   "bi_1to5_allowed_shape": 30.675732875536482,
    "pb_only_light_pattern": 9.710079486315573,
    "pb_only_heavy_pattern": 11.275130408114915,
-   "pbbi_light_pattern": 10.904029947833768,
-   "pbbi_heavy_pattern": 12.85501409595013,
-   "pbbi_light_ne20": 3.1427916529264066,
-   "pbbi_heavy_ne20": 10.720689107750506
+   "pbbi_light_pattern": 10.852972854215093,
+   "pbbi_heavy_pattern": 12.793495455681185,
+   "pbbi_light_ne20": 3.1432602363307103,
+   "pbbi_heavy_ne20": 10.733801475786986
   },
   {
    "loc": "outer",
    "profile": "fair_tsai_950C_228min",
    "pb_1to5": 30.956646180257508,
-   "bi_1to5": 11.798358798283262,
+   "bi_1to5": 11.685993476394849,
+   "bi_1to5_allowed_shape": 11.798358798283262,
    "pb_only_light_pattern": 5.411501978558369,
    "pb_only_heavy_pattern": 6.3131393803014895,
-   "pbbi_light_pattern": 6.325112604719293,
-   "pbbi_heavy_pattern": 7.604154653665232,
-   "pbbi_light_ne20": 2.7344714264223366,
-   "pbbi_heavy_ne20": 7.9149967302889515
+   "pbbi_light_pattern": 5.957004188908902,
+   "pbbi_heavy_pattern": 7.059369613869916,
+   "pbbi_light_ne20": 2.7537188338231804,
+   "pbbi_heavy_ne20": 8.191370749755112
   },
   {
    "loc": "outer",
    "profile": "fair_tsai_1050C_43min",
    "pb_1to5": 46.23832995708155,
-   "bi_1to5": 16.292971673819743,
+   "bi_1to5": 17.41662489270386,
+   "bi_1to5_allowed_shape": 16.292971673819743,
    "pb_only_light_pattern": 6.366667375151577,
    "pb_only_heavy_pattern": 7.649537284302009,
-   "pbbi_light_pattern": 7.452026252975803,
-   "pbbi_heavy_pattern": 9.224642134706263,
-   "pbbi_light_ne20": 2.871777525308334,
-   "pbbi_heavy_ne20": 9.16280318169093
+   "pbbi_light_pattern": 7.354703396297819,
+   "pbbi_heavy_pattern": 9.261707204525397,
+   "pbbi_light_ne20": 2.8942132973944217,
+   "pbbi_heavy_ne20": 9.158498554519287
   },
   {
    "loc": "outer",
    "profile": "fair_1100C_229min",
    "pb_1to5": 249.28246660944205,
-   "bi_1to5": 50.452029527897,
+   "bi_1to5": 55.84556497854077,
+   "bi_1to5_allowed_shape": 50.452029527897,
    "pb_only_light_pattern": 15.351476933516713,
    "pb_only_heavy_pattern": 18.06687683914736,
-   "pbbi_light_pattern": 17.191460797545027,
-   "pbbi_heavy_pattern": 19.63201992642644,
-   "pbbi_light_ne20": 3.350192823705206,
-   "pbbi_heavy_ne20": 13.203395837612197
+   "pbbi_light_pattern": 17.35553584607251,
+   "pbbi_heavy_pattern": 19.770206770089064,
+   "pbbi_light_ne20": 3.355610037232125,
+   "pbbi_heavy_ne20": 13.26289108485113
   }
  ]
 }
