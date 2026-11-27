@@ -270,8 +270,8 @@ $\Gamma_{ph}=\pi D^2g_s(E-\hbar\omega)/(\rho\,\omega_{ph})$, with energy-depende
 \item one parameter, $D=7.65\times10^8$~eV/cm, is fitted to measured pair energies of Si, Ge, GaAs, diamond and CdTe (rms 3.8\%,
 leave-one-out 4.3\%). Polar (Fröhlich) phonons are available but optional.
 \end{itemize}
-Results: the fit reproduces the measured pair energies (Si, Ge, GaAs, diamond, CdTe) within its 3.8\% rms; \SCS{} 2.69~eV (Fano 0.12); \SCA{} 3.45~eV (0.09);
-\SSS{} 0.16~eV (0.41); \SSA{} 0.19~eV (0.39). The yield uncertainty on the limits is now $\lesssim$40\% (it was $\sim$100$\times$ with
+Results: the fit reproduces the measured pair energies (Si, Ge, GaAs, diamond, CdTe) within its 3.8\% rms; \SCS{} 2.79~eV (Fano 0.12); \SCA{} 3.45~eV (0.09);
+\SSS{} 0.16~eV (0.39); \SSA{} 0.19~eV (0.39). The yield uncertainty on the limits is now $\lesssim$40\% (it was $\sim$100$\times$ with
 the empirical models). The near-threshold yield of narrow-gap materials is untested and needs a measurement.
 \begin{figure}[htbp]\centering
 \includegraphics[width=0.9\textwidth]{yield_band.png}
@@ -439,6 +439,8 @@ bracketed at $\le25\%$.
 \item \textbf{Carriers.} Grown crystals are far above the $10^{17}$~cm$^{-3}$ target.
 \item \textbf{Detector model.} CCDarkSens's transport and pattern response is that of a Si Skipper-CCD; a sensor made of the target
 would need its own transport model.
+\item \textbf{Halo.} The ideal-reach comparisons (\code{dmtargets.rates}, DarkELF checks) use the SHM with $v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s;
+the CCDarkSens limits use the updated SHM, $v_0=238$, $v_E=253.7$, $v_{\rm esc}=544$~km/s. Both use $\rho_\chi=0.3$~GeV/cm$^3$.
 \item \textbf{Compute.} HSE06 and GW are beyond this container; a cluster is the natural next step for the band ordering.
 \end{enumerate}
 
