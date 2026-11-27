@@ -306,9 +306,33 @@ section above, compared σ ratios with κ.
   - The IA's flat valence plateau continues to the gap. The crystal response collapses below ~20 eV: a large-momentum transfer with a few eV of energy is hard to satisfy with real band states.
   - So an RIA-based (Geant4) Compton background is ~×1.5–2 too high in the 2–6 e⁻ bins and ×10 or more in the 1 e⁻ bin.
   - This is testable when DAMIC-M lowers its Compton-calibration threshold below 23 eV.
-- **For the LEE.** Compton mismodelling cannot make the DAMIC excess:
-  - *Wrong sign:* above 23 eV the ab initio and the IA agree, and the measured RIA error is an overestimate.
+- **For the LEE.** Compton mismodelling cannot make the DAMIC excess (this relies on the DAMIC-M measurement, which we agree with):
+  - *Wrong sign:* the measured RIA error is an OVERestimate (up to 20 %), so real Compton is lower than simulated; our ab initio result agrees with the IA within that 20 % at 23–50 eV.
   - *Wrong size:* a few dru gives ~0.6 events/kg/day in 50–200 eVee, against ~10 for the LEE.
 - **Code fix found on the way.** `dmtargets.large_q` had no measured Si core levels, so Si fell back to aligned Hartree–Fock: L₂,₃ at 114 eV, K at 1875 eV.
   - Added: Si 2p 98.1, 2s 148.6, 1s 1837.9 eV below the VBM, i.e. thresholds 99.2 / 149.7 / 1839 eV.
   - It does not affect any limit (CCD analyses stop at 50 eV). Existing Si `_lq` packages keep the old core edges above 99 eV until regenerated.
+
+## Result: LEE candidate budget (`src/analysis/lee_candidate_budget.py` → `data/benchmarks/lee_candidate_budget.json`)
+
+Target (DAMIC at SNOLAB 2023): ~10 events/kg/day, bulk, point-like, exponential with ε ≈ 89 eVee.
+
+| candidate | rate in the LEE region | shape / topology | verdict |
+|---|---|---|---|
+| Compton mismodelling | whole Compton 0.15–0.75 /kg/day (1–5 dru) | correction lowers it (RIA too high) | ruled out (×13–67, wrong sign) |
+| back-surface ²¹⁰Pb/²¹⁰Bi (outer oxide, H4) | 0.5 /kg/day at 13–30 e⁻ | widest clouds, not bulk-like | ruled out (×20) |
+| near-gap light | — | isolated single electrons | ruled out (topology) |
+| thermal-neutron capture on ²⁸Si | 1.5 captures/kg/day at the unshielded SNOLAB flux (52 % in 50–200 eVee); orders of magnitude less inside the shield | box-like 22–257 eVee (10–90 %), edge at 290 eVee | ruled out as dominant; needs 6×10⁻⁵ n/cm²/s (13× the open-lab flux) |
+| solar ⁸B CEvNS | ~10⁻³ /kg/day | NR | ruled out |
+| heat-only releases (stress, annealing) | — | no ionization in calorimeter LEEs | only if nuclear-recoil-like (0.2–1.1 keVnr, ~10/kg/day) |
+
+Capture-recoil kinematics: two-step 3539 + 4934 keV cascade (~63 %), single 8474 keV (~3 %, 1.33 keVnr), other cascades approximated as three ~2.8 MeV
+gammas. E_R = p²/2M is flat between the extremes for isotropic relative emission. Lindhard quenching (k = 0.146); Si quenching below 1 keVnr is
+uncertain by tens of %. The SNOLAB thermal flux of 4145 ± 50 ± 105 n/m²/day is quoted in arXiv:2607.16151. Si recoils after capture: arXiv:2302.02044.
+
+**Takeaways.**
+- No known background reaches the DAMIC excess.
+- Thermal-neutron capture is the only one with the right energy range. A deliberate thermal-neutron exposure would give a CRAB-like Si nuclear-recoil calibration at 20–290 eVee, and would test whether part of the excess scales with thermal flux.
+- The remaining options:
+  - an ionizing, nuclear-recoil-like local release (~0.5 keVnr);
+  - a detector effect: charge release from traps, or clusters made by the readout.

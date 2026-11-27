@@ -1,0 +1,59 @@
+{
+ "doc": "Low-energy excess (LEE) of Si Skipper-CCDs: a quantitative budget of candidate sources. 2026-11-27.\n\nTarget (DAMIC at SNOLAB, arXiv:2306.01717, PRD 109, 062007 (2024)): ~10 (+4/-3.4) events/kg/day of point-like clusters, uniform in the\nbulk, with an exponential spectrum of decay energy eps = 89 (+36/-24) eVee above ~50 eVee (2020 detector: 5.1 /kg/day, 67 eVee).\nFor each candidate: its rate in 50-200 eVee per kg/day (or why it cannot make bulk clusters at all), and its spectrum shape.\n  1. Compton mismodelling (compton_si_lowE.py): ab initio = impulse approximation at 23-50 eV; RIA measured to OVERestimate (Norcini 2022).\n     Rate of the whole Compton background in 50-200 eVee at the DAMIC-SNOLAB level of a few dru (events/keV/kg/day).\n  2. Back-surface 210Pb/210Bi partial collection (best_estimate_2026-11-27.json): rate in 13-30 e- (50-112 eVee; the MC stops at 30).\n  3. Near-gap light (subgap_light.py): every photon makes ONE isolated electron far from the source: no clusters.\n  4. Thermal-neutron capture 28Si(n,g)29Si: recoil from the gamma cascade (two-step 3539 + 4934 keV, ~63 %; single 8474 keV; E_R = p^2/2M\n     with isotropic relative emission: flat in E_R between the min and max), quenched with Lindhard (k = 0.146). Rate = Phi_th * Sigma * V:\n     sigma_th(Si) = 0.171 b, n = 4.99e22 /cm^3; SNOLAB open-lab thermal flux 4145 n/m^2/day (= 4.8e-6 /cm^2/s; quoted in\n     arXiv:2607.16151); inside 42 cm of polyethylene the thermal flux is suppressed by orders of magnitude (diffusion length ~2.1 cm).\n  5. Heat-only releases (stress relaxation, micro-fracture, defect annealing): energy goes to phonons; the phonon LEEs of cryogenic\n     calorimeters have NO ionization signal (heat-only events in ionization-readout detectors), so they cannot make a CCD cluster unless\n     they ionize; a nuclear-recoil-like release would need 0.2-1.1 keVnr per event (lee_nr_interpretation.json).\n  6. Solar-neutrino CEvNS (8B): order-of-magnitude rate in Si above ~0.3 keVnr.",
+ "target_per_kg_day": 10.0,
+ "target_eps_eVee": 89.0,
+ "candidates": {
+  "compton_mismodelling": {
+   "rate_50_200eVee_per_kg_day": [
+    0.15,
+    0.75
+   ],
+   "assumption": "flat Compton level 1-5 dru",
+   "verdict": "ruled out: the whole Compton rate in 50-200 eVee is x13-67 below the excess, and the measured correction (RIA overestimates by up to 20 %, Norcini 2022; ab initio = IA above 23 eV) has the wrong sign"
+  },
+  "back_surface_210Pb_210Bi": {
+   "rate_13_30e_per_kg_day": 0.5049902145922748,
+   "verdict": "ruled out: 0.505 /kg/day (x20 short) and back-surface events have the largest diffusion width, not bulk-like"
+  },
+  "near_gap_light": {
+   "verdict": "ruled out by topology: each photon makes one isolated electron (no clusters); underground rate 2e-8 e-/pixel/day (subgap_light.py)"
+  },
+  "thermal_neutron_capture": {
+   "captures_per_kg_day_per_unit_flux": 316413.1158798283,
+   "snolab_lab_thermal_flux_cm2_s": 4.797453703703704e-06,
+   "rate_unshielded_per_kg_day": 1.5179772746781113,
+   "fraction_in_50_200eVee": 0.518495,
+   "flux_needed_for_target_cm2_s": 6.095382303183316e-05,
+   "recoil_keVnr_10_50_90": [
+    0.13790897678300093,
+    0.5783566178376168,
+    1.1927141986280176
+   ],
+   "eVee_10_50_90": [
+    22.039413352585704,
+    112.33611512226577,
+    256.55056213958744
+   ],
+   "eVee_max": 290.39799313899334,
+   "verdict": "ruled out as the main source: unshielded SNOLAB lab flux gives ~1.5 captures/kg/day (x0.15 of the excess in total); inside 42 cm polyethylene the thermal flux is orders of magnitude lower; the spectrum is box-like up to ~250 eVee (edge from the 8.5 MeV single-gamma recoil), not exponential. A useful CALIBRATION (CRAB-like) and a check: the excess should scale with the thermal flux if capture contributed."
+  },
+  "heat_only_releases": {
+   "nr_equivalent": {
+    "r_per_kg_day": 10.0,
+    "eps_eVee": 89.0,
+    "mean_Enr_keV": 0.5610325259602785,
+    "Enr_10_90_keV": [
+     0.19364892449551552,
+     1.075585774311651
+    ],
+    "energy_release_keVnr_per_kg_day": 4.331947226532121,
+    "exponential_release_scale_keVnr": 0.3989158192997098
+   },
+   "verdict": "cannot ionize unless the release is nuclear-recoil-like (0.2-1.1 keVnr, ~10 /kg/day); stress/annealing phonon bursts are heat-only in calorimeters with ionization readout, so a CCD LEE needs a different (ionizing) origin"
+  },
+  "solar_neutrino_CEvNS": {
+   "rate_per_kg_day_order": 0.001,
+   "verdict": "ruled out: ~1e-3 /kg/day above ~0.3 keVnr in Si"
+  }
+ }
+}
