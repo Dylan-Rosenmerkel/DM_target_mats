@@ -24,6 +24,31 @@
     1
    ],
    "fmax": 0.08
+  },
+  "si_subv": {
+   "s_A": [
+    0.0,
+    0.29396149799708043,
+    0.5879229959941609,
+    0.8818844939912412,
+    1.1758459919883217
+   ],
+   "E_eV": [
+    0.5548897476436991,
+    0.3053518861123621,
+    0.12983049537723446,
+    0.02976201866044903,
+    0.0
+   ],
+   "barrier_eV": 0.5548897476436991,
+   "method": "drag, LCAO dzp PBE",
+   "kpts": [
+    1,
+    1,
+    1
+   ],
+   "fmax": 0.08,
+   "note": "Energy FALLS monotonically from substitutional Pb + neighbouring vacancy to the bond-centre midpoint (-0.555 eV): the ground state is the split-vacancy Pb-V complex (Pb between two half-vacancies), as known for Sn/Pb in Si. barrier_eV here is that binding drop, NOT a migration barrier; there is no barrier along this coordinate. Migration of the complex needs vacancy reorientation/partial dissociation (not computed)."
   }
  }
 }
