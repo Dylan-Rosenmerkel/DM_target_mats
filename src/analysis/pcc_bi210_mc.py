@@ -19,11 +19,18 @@ rng = np.random.default_rng(210)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
 EPS, LAM, NDEC, Z_STOP = 3.75, 3.0, int(os.environ.get('NDEC', 100000)), 20.0
 SRC = os.environ.get('PB_SOURCE', 'si'); T_DEAD = float(os.environ.get('T_DEAD_UM', 0.9)) if SRC != 'si' else 0.0
-SFX = ('' if SRC == 'si' else '_' + SRC) + ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')
+PSET = os.environ.get('PROFILE_SET', 'std')            # as pcc_track_mc.py: std | cce | ppc | h4 | pdiff
+SFX = ('' if SRC == 'si' else '_' + SRC) + ('' if PSET == 'std' else '_' + PSET) + \
+      ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')
 g = gumbel_profile(1.7, 3.1, 4.0)
 eta_g = lambda z, fl=0.0: fl + (1 - fl) * (1 - np.exp(-np.exp((z - g['mu']) / g['beta'])))
 PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_g, 'phys_floor0.01': lambda z: eta_g(z, 0.01),
             'phys_floor0.03': lambda z: eta_g(z, 0.03)}
+PSET_FILE = {'cce': 'cce_models.json', 'ppc': 'cce_ppc.json', 'h4': 'cce_h4_manybody.json', 'pdiff': 'cce_pdiff.json'}
+if PSET in PSET_FILE:
+    _c = json.load(open(os.path.join(R, 'data', 'pcc', PSET_FILE[PSET])))
+    _zc = np.array(_c['z_um'])
+    PROFILES = {m: (lambda zz, _p=np.array(_c['cce'][m]): np.interp(zz, _zc, _p, right=1.0)) for m in _c['cce']}
 
 
 def beta_sample(Q, n, Zd=84):
