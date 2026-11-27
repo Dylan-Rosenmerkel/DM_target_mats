@@ -152,7 +152,7 @@ existing data can pass or fail.
   | Shockley upper bound | 1.02 / 1.20 / 2.62 | 1.19 | 1.58 | 1.35 |
   | measured | | 1.41 | | 1.12 |
 
-- **Warm holes explain the muon excess (1.12) but not the Fe-55 one.** Back-side events spend most of their drift time in the low-field
+- *(Corrected 2026-11-27: κ is a σ² factor; these σ ratios correspond to σ² factors 1.18 at the back and 1.29 depth-averaged, which does not explain the muons either; see the back-field section.)* **Original statement (superseded): warm holes explain the muon excess (1.12) but not the Fe-55 one.** Back-side events spend most of their drift time in the low-field
   region near the back, where the holes are nearly thermal, so heating gives only κ ≈ 1.08 there.
 - The Fe-55 excess left over after heating is 1.41/1.08 ≈ 1.3. It is Fe-55-specific, or a 5–13 V bias offset, as before.
 - **Prediction to test:** κ grows toward the front (1.2–1.3 at 100 µm). A track width vs depth curve is steeper near the pixels than
@@ -251,35 +251,28 @@ existing data can pass or fail.
 - Refit: the P-diffusion profiles are unchanged (`cce_pdiff_smear.json` equals `cce_pdiff.json` to the fit precision).
 - Conclusion: the Fe-55 back-window fit can be treated as a point-deposit measurement of η(z'). Item 4 is closed.
 
-## Result: Fe-55 κ = 1.41 from a thin undepleted layer at the back (candidate)
+## Result: is the back underdepleted? No (corrected 2026-11-27)
 
 `src/analysis/back_field_kappa.py`, `data/benchmarks/diffusion/back_field_kappa.json`.
-- Model: σ²(z0) = 2(k/e)∫T_e dz/E, at fixed bias 45.1 V with the bulk donor density N scanned.
-  - Undepleted layer: field-free diffusion adds (depth into the layer)².
-  - Near zero field: 1/E is capped at 1/E_c, E_c = √(s kT/e) ≈ 15 V/cm.
-  - Fe-55 depths: exponential, 29 µm from the back. Muons: uniform in depth.
 
-| case | κ Fe-55 | κ muons |
-|---|---|---|
-| adopted N = 1.15e11, E_back 80 V/cm, thermal | 1.00 | 1.00 |
-| same, with warm holes (Canali) | 1.09 | 1.13 |
-| N = 1.40–1.42e11 (undepleted 23–28 µm), thermal | 1.43–1.52 | 1.10–1.12 |
-| N = 1.38e11 (19 µm), with warm holes | 1.42 | 1.21 |
-| measured | 1.41 | 1.12 |
+**Correction.** κ in the diffusion model (A = κ·2kTε/(e²N)) multiplies σ². The first versions of this section, and the warm-hole
+section above, compared σ ratios with κ.
 
-- Only the undepleted layer, with thermal holes, matches both numbers. A uniformly lower bias would need 32 V for Fe-55 and 40 V for
-  muons, which is inconsistent.
-- Collection is unaffected: with the edge of the depleted bulk moved to 25–35 µm, the crossings change by ≤ 0.07 µm and η(0) by about 1 %,
-  because the P tail repels holes back into the bulk.
-- Test: Fe-55 σ against bias, for N = 1.41e11:
+| case (fixed bias 45.1 V) | σ² factor, Fe-55 | σ² factor, muons | b implied (1e-3/µm) |
+|---|---|---|---|
+| N = 1.15e11 (adopted), thermal | 1.00 | 1.00 | 1.401 |
+| same, warm holes | 1.18 | 1.29 | 1.401 |
+| N = 1.30e11 (back just depleted), thermal | 1.34 | 1.07 | 1.493 |
+| N = 1.33e11 (7 µm undepleted), thermal | 1.49 | 1.10 | 1.510 |
+| measured | 1.41 | 1.12 (repulsion-corrected) | 1.407 ± 0.027 (Fe-55), 1.396 ± 0.035 (µ) |
 
-  | bias | σ (µm) | apparent κ |
-  |---|---|---|
-  | 45 V | 26 | 1.47 |
-  | 50 V | 18 | 1.16 |
-  | 55 V | 16 | 1.08 |
-  | 60 V | 15 | 1.06 |
-
-  Carrier heating predicts κ nearly independent of bias, so two or three bias points decide between the explanations.
-- Tension: the warm-hole estimate (κ_µ 1.13 alone) would then have to be an overestimate. μ0 or the T_e/T = (μ0/μ)² mapping at
-  135 K would be about 10 % high in the excess.
+- A weak back field would reproduce both κ values only at N ≈ 1.30–1.33e11. But that field gives b ≈ 1.50e-3, which is 3–4σ above both
+  measured curvatures.
+- Any undepleted layer needs b ≥ 1/d = 1.495e-3.
+- The measured b gives N = (1.16 ± 0.03)e11 and V_fd = 40.1 ± 1.5 V: the CCDs run about 5 V above full depletion.
+- Warm holes give 1.18/1.29: too little for Fe-55 and too much for the muons. Warm holes do NOT explain the muons, contrary to the
+  earlier statement.
+- The Fe-55 κ = 1.41 remains unexplained.
+  - Both raw fits give A ≈ 185 (Fe-55 183, muons 186). The muons drop to κ 1.12 only after the self-repulsion correction (A 162 at b 1.33e-3).
+  - So the question is really whether the repulsion correction, or the Fe-55 depth and angle model, is right.
+- Collection near the back would not change even for an undepleted layer (crossings ≤ 0.07 µm), so the PCC results stand either way.
