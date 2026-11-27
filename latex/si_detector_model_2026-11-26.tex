@@ -810,6 +810,13 @@ The SIMS tail below $10^{19}$~cm$^{-3}$ is the measurement that decides between 
 electrons: 3.4--4.0 per vertical muon and $\approx$0.008 per \Pb\ decay (\path{src/analysis/subgap_light.py}). Underground this is
 $2\times10^{-8}$~e$^-$/pixel/day, negligible. At the surface, muons give $\sim10^{-2}$~e$^-$/pixel/day, so the pixels around a muon should be masked.
 
+\textbf{Can implanted \Pb\ migrate? (DFT barriers.)} Using GPAW (PBE, dzp, $\Gamma$ point, drag method; \path{dft/pb_migration/pb_barriers.py}):
+neutral interstitial Pb has $E_m=0.36$~eV in Si (T$\to$H) and 0.31~eV along the $\alpha$-quartz $c$ channel. Both are well under the
+$\approx$0.8~eV needed to move 1~$\mu$m in 3~yr at room temperature, and both still give micron-scale motion at 135~K. Substitutional Pb
+next to a vacancy relaxes without a barrier into the split-vacancy complex, 0.56~eV lower. These are lower bounds for the real stack:
+amorphous oxide and nitride have no open channels, and Pb$^{2+}$ bonded in the oxide network is the likely chemical state.
+Migration of radon-implanted \Pb\ into the silicon is therefore \emph{not} excluded; the bonded state in a-SiO$_2$/Si$_3$N$_4$ is the next calculation.
+
 
 \section{The low-energy excess}\label{sec:lee}
 \textbf{Idea.} DAMIC at SNOLAB measured an excess of bulk events at $\sim$50--200~eV of unknown origin (arXiv:2306.01717).

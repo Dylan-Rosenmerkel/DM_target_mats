@@ -49,6 +49,62 @@
    ],
    "fmax": 0.08,
    "note": "Energy FALLS monotonically from substitutional Pb + neighbouring vacancy to the bond-centre midpoint (-0.555 eV): the ground state is the split-vacancy Pb-V complex (Pb between two half-vacancies), as known for Sn/Pb in Si. barrier_eV here is that binding drop, NOT a migration barrier; there is no barrier along this coordinate. Migration of the complex needs vacancy reorientation/partial dissociation (not computed)."
+  },
+  "quartz": {
+   "s_A": [
+    0.0,
+    0.675625,
+    1.35125,
+    2.026875,
+    2.7025,
+    3.3781250000000003,
+    4.05375,
+    4.729375,
+    5.405
+   ],
+   "E_eV": [
+    0.24513776283743027,
+    0.06614366266035177,
+    0.12239920017145778,
+    0.31077717551215756,
+    0.0,
+    0.31090917580854693,
+    0.11855736114682713,
+    0.06466396172265831,
+    0.2451377628536875
+   ],
+   "barrier_eV": 0.31090917580854693,
+   "method": "drag, LCAO dzp PBE",
+   "kpts": [
+    1,
+    1,
+    1
+   ],
+   "fmax": 0.08
   }
- }
+ },
+ "diffusion_estimate": {
+  "doc": "D = z nu l^2 exp(-E/kT)/(2 dim), nu = 1e13 /s; L = sqrt(2 dim D t), t = 3 yr. Neutral interstitial Pb; order-of-magnitude.",
+  "si_int": {
+   "135K": {
+    "D_cm2_s": 1.3369531925679966e-16,
+    "L_3yr_um": 2.7558961693685546
+   },
+   "300K": {
+    "D_cm2_s": 3.296679649587382e-09,
+    "L_3yr_um": 13684.947114759341
+   }
+  },
+  "quartz": {
+   "135K": {
+    "D_cm2_s": 1.7869929312698787e-14,
+    "L_3yr_um": 18.395243446751778
+   },
+   "300K": {
+    "D_cm2_s": 4.344656204534381e-08,
+    "L_3yr_um": 28682.818879786388
+   }
+  }
+ },
+ "interpretation": "Neutral interstitial Pb is mobile in both crystalline Si (0.36 eV) and along the open c-axis channel of alpha-quartz (0.31 eV per half-period hop): at 300 K it moves mm-scale in 3 yr, at 135 K ~3 um (Si) and ~20 um (quartz). Substitutional Pb in Si binds a vacancy as a split-vacancy complex (0.56 eV lower). Caveats: crystalline quartz channel only (amorphous SiO2 and Si3N4 have no straight channels, so higher barriers are expected); neutral atom only (Pb2+ bonded into the oxide network, as PbO, is the likely chemical state after implantation and would be much less mobile); Gamma point, LCAO dzp, drag method (+-0.1 eV)."
 }

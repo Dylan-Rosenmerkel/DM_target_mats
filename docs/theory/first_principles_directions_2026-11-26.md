@@ -213,3 +213,21 @@ existing data can pass or fail.
   - at the surface (JHU lab, ~1 muon/cm²/min): about 10⁻² e⁻/pixel/day from muon Cherenkov light alone, comparable to or above
     the intrinsic dark rate. A surface measurement of the single-electron rate should veto or mask around muon tracks, and expect a
     uniform floor of this size.
+
+## Result: Pb migration barriers (DFT, GPAW LCAO dzp PBE, Γ, drag method)
+
+| path | result | diffusion length in 3 yr, 300 / 135 K |
+|---|---|---|
+| interstitial Pb in Si, T → H → T | E_m = 0.36 eV | mm / ~3 µm |
+| substitutional Pb + vacancy → midpoint | no barrier; −0.56 eV to the split-vacancy complex | — |
+| interstitial Pb along the α-quartz c channel | E_m = 0.31 eV | mm / ~20 µm |
+
+- Diffusion lengths use D = z ν l² e^{−E/kT}/(2·dim) with ν = 1e13 /s (`data/benchmarks/pb_migration.json`).
+- Criterion: E_m ≲ 0.8 eV allows 1 µm in 3 yr at room temperature. A neutral interstitial Pb is mobile in both silicon and quartz, so the DFT does
+  not exclude migration of radon-implanted ²¹⁰Pb from the outer oxide into the silicon.
+- These barriers are lower bounds:
+  - amorphous SiO₂ and Si₃N₄ have no straight channels;
+  - after implantation the Pb is likely Pb²⁺ bonded in the network (PbO-like).
+- Next: bonded Pb in an a-SiO₂ model and in Si₃N₄. The experimental test is the ²¹⁰Pb depth (α spectroscopy of ²¹⁰Po, or SIMS on an exposed
+  witness sample).
+- Note: the first quartz run used a malformed cell (P3₁21/P3₂21 settings mixed) and was rerun with `ase.spacegroup` (queue 43).

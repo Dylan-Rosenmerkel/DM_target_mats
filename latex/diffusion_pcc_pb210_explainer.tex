@@ -475,6 +475,34 @@ nanometres. Using standard stopping theory, corrected by one factor fitted to ta
 So radon-borne \Pb\ sits on the \emph{outside} of the 3.3~$\mu$m dead stack, not in the silicon. A depth of a few $\mu$m, as fitted by
 DAMIC at SNOLAB, would mean contamination during fabrication or diffusion afterwards.
 \end{stepbox}
+
+\begin{stepbox}[title={Can the implanted \Pb\ move? Migration barriers from DFT}]
+\emph{Basic idea.} An atom in a solid hops from one resting site to the next over an energy hill, the migration barrier $E_m$. The hop rate
+is $\nu e^{-E_m/kT}$ with an attempt frequency $\nu\sim10^{13}$~s$^{-1}$, so $E_m$ alone decides whether the atom moves. Travelling
+1~$\mu$m in 3~years needs $D>10^{-16}$~cm$^2$/s, which at room temperature means $E_m\lesssim0.8$~eV.
+
+\emph{Method} (\path{dft/pb_migration/pb_barriers.py}; GPAW, PBE, localized dzp basis, $\Gamma$ point). We used the ``drag'' method:
+the Pb is held at a series of points along the path, while it relaxes sideways and every host atom relaxes freely. The highest minus the
+lowest energy is the barrier ($\pm0.1$~eV at this level).
+\begin{center}\small
+\begin{tabular}{lcc}\toprule
+path & result & $L$ in 3~yr, 300 / 135~K\\\midrule
+interstitial Pb in Si (T$\to$H$\to$T) & $E_m=0.36$~eV & mm / $\sim$3~$\mu$m\\
+substitutional Pb + vacancy & no barrier; split vacancy 0.56~eV lower & ---\\
+Pb in the $\alpha$-quartz channel & $E_m=0.31$~eV & mm / $\sim$20~$\mu$m\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Reading.} A \emph{neutral, interstitial} Pb atom is mobile both in silicon and along the quartz channel, even at 135~K. Next to a
+vacancy in silicon it sits between two half-empty sites (as Sn does), bound by about 0.6~eV. Two limits make these barriers lower
+bounds for the real stack:
+\begin{itemize}
+\item amorphous SiO$_2$ and Si$_3$N$_4$ have no straight channels;
+\item after implantation, the lead is most likely bonded into the oxide as Pb$^{2+}$ (PbO-like), which is far less mobile than a free atom.
+\end{itemize}
+So DFT does not rule out migration from the outer oxide into the silicon. The bonded state in amorphous oxide and nitride is what
+remains to be calculated. Measuring the \Pb\ depth (e.g.\ $\alpha$ spectroscopy of $^{210}$Po on an exposed sample) would settle it
+directly.
+\end{stepbox}
 \textbf{$^{210}$Bi.} The daughter of \Pb\ decays five days later with the same activity, emitting an electron of up to 1.16~MeV. Most of
 these go deep and give large events. The outward-going ones leave a small, partly collected deposit in the lossy layer before they escape:
 the same mechanism as for \Pb. We simulated both with the scattering transport for three locations:
