@@ -541,6 +541,37 @@ hundreds of keV crossing the lossy layer, in the same event as its recoil nucleu
 \end{itemize}
 
 %======================================================================
+\section{Best estimate after the audit (2026-11-27)}\label{sec:best}
+A physics audit found that the \Pb\ decay scheme gave too few conversion electrons (L 49\% per decay instead of 58\%) and left out the Bi
+Auger electrons. All \Pb\ track numbers in the earlier sections use the old scheme and are \emph{superseded} by this table. The corrected
+runs use scattering tracks, the H4 back contact (135~K, $S=10^5$~cm/s) or the predicted phosphorus profiles, and the DAMIC-SNOLAB activity
+for \Pb\ and $^{210}$Bi. The limits are the median weakening over mass of the 1~kg\,yr projection, default counting
+(\path{data/pcc/best_estimate_2026-11-27.json}).
+\begin{center}\small
+\begin{tabular}{llcccccc}\toprule
+ & & \multicolumn{2}{c}{1--5 e$^-$ (/kg\,yr)} & \multicolumn{2}{c}{pattern, \Pb+Bi} & \multicolumn{2}{c}{$n_e$=1--20, \Pb+Bi}\\
+source & collection profile & \Pb & $^{210}$Bi & light & heavy & light & heavy\\\midrule
+outer oxide & H4 & 102 & 31 & $\times$10.9 & $\times$12.9 & $\times$3.1 & $\times$10.7\\
+ & P tail, 950 / 1050~\textdegree C & 31 / 46 & 12 / 16 & $\times$6.3 / 7.5 & $\times$7.6 / 9.2 & $\times$2.7 / 2.9 & $\times$7.9 / 9.2\\
+ & P box, 1100~\textdegree C & 249 & 50 & $\times$17.2 & $\times$19.6 & $\times$3.4 & $\times$13.2\\\midrule
+in the Si & H4 & 293 & 1145 & $\times$45.8 & $\times$55.6 & $\times$4.9 & $\times$22.0\\
+ & P tail, 950 / 1050~\textdegree C & 98 / 136 & 1026 / 1085 & $\times$37 / 40 & $\times$46 / 50 & $\times$4.6 / 4.6 & $\times$20.8 / 20.9\\
+ & P box, 1100~\textdegree C & 801 & 977 & $\times$53.9 & $\times$62.5 & $\times$5.3 & $\times$23.6\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Reading.}
+\begin{itemize}
+\item \emph{Central case: \Pb\ in the outer oxide.} Radon recoil implants it there, and the DFT barriers ($\sim$2~eV ring windows, for neutral Pb
+and Pb$^{2+}$) keep it there. Its few-electron background is 43--299 per kg\,yr (133 with H4). The pattern limits weaken $\times$6--17 (light) and
+$\times$8--20 (heavy). $^{210}$Bi is only 17--28\% of it, because its betas pass the stack quickly.
+\item \emph{If the lead is in the silicon} (introduced during fabrication), $^{210}$Bi dominates (about 1000 per kg\,yr) and the pattern limits
+weaken $\times$37--62. So the location is worth a factor of 3--6 in the limit (4.2 with H4).
+\item \emph{Collection profile.} Between the P tail and the P box the outer-case limit changes by $\times$2.7; H4 lies in between. The SIMS
+tail below $10^{19}$~cm$^{-3}$ decides it.
+\item \emph{Remaining systematics:} dead-stack mass thickness (nitride is denser: $-$10--20\% on the outer case), the $^{210}$Bi spectrum shape
+(allowed shape used: tens of \%), and the activity itself (all numbers scale with it).
+\end{itemize}
+
 \section{What it does to the dark-matter limits}\label{sec:limits}
 \subsection{The chain}
 The PCC background (counts per electron bin) passes through the same steps as the signal:

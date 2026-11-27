@@ -2,6 +2,17 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-27 (afternoon) -- Audit fixes and best-estimate $^{210}$Pb background}
+\begin{itemize}[nosep]
+\item Physics audit (\texttt{docs/audit\_2026-11-27.md}). Two errors were fixed: $\kappa$ is a $\sigma^2$ factor (the CCDs are not underdepleted), and the
+  $^{210}$Pb conversion-electron yields (Bi Auger electrons now included). The materials program is clean. The large-$q$ tail makes Si limits
+  $\le10\%$ optimistic above 30~MeV.
+\item Pb$^{2+}$ ring-window barrier 2.06~eV: lead stays in the outer oxide for both charge states.
+\item Best estimate, outer oxide, $^{210}$Pb+$^{210}$Bi: 43--299 per kg\,yr at 1--5~e$^-$; pattern limits $\times$6--17 (light), $\times$8--20 (heavy). In the Si:
+  $\times$37--62.
+\item Si gap at 135~K (1.159 instead of 1.11~eV): limits $\times$3 weaker at 0.4~MeV, $\le4\%$ above 2~MeV. A 135~K card was added.
+\end{itemize}
+
 \subsection*{2026-11-27 -- $^{210}$Pb stays in the outer oxide; Fe-55 smearing negligible; the CCDs are not underdepleted}
 \begin{itemize}[nosep]
 \item DFT migration barriers (GPAW LCAO dzp PBE, $\Gamma$, drag method; \path{dft/pb_migration/pb_barriers.py}).
