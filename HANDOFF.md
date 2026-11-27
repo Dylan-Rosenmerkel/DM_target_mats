@@ -1202,12 +1202,15 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   (1) P DIFFUSION from the gettering poly DONE (src/analysis/p_diffusion_profile.py, data/pcc/p_diffusion_profile.json,
       cce_pdiff.json; dmtargets.cce_models.doping(table=...)): Fair-Tsai kink-and-tail (~1 h at 1000-1050 C) reproduces the Fe-55
       50 % point (2.85 vs 3.1 um), rms 0.35-0.5 um, eta(0) 0.7-1.5 %, 210Pb points 2-11/kg-yr; Fair box profile: eta(0) 0.03 %,
-      points ~750. => the profile SHAPE (SIMS tail) decides the onset at the x100 level. Queue 42 A runs the tracks (PROFILE_SET=pdiff).
+      points ~750. => the profile SHAPE (SIMS tail) decides the onset at the x100 level.
+      Queue 42 A DONE (2026-11-26 23:43 UTC): 210Pb TRACKS 1-5 e/kg-yr: Fair-Tsai 950 C 182, 1050 C 248, Fair 1100 C 1100 (H4 S-adopted 503);
+      light pattern limit x12.4 / x15.0 / x38.0, heavy x15.6 / x18.1 / x46.0 (default exposure). Tracks shrink the x100 point spread
+      to x4.5. Written up in the explainer (table rows + stepboxes) and si_detector_model report.
   (2) NEAR-GAP LIGHT DONE (src/analysis/subgap_light.py, data/benchmarks/subgap_light.json): isolated 1e- per vertical muon 3.4-4.0,
       per 210Bi decay 1.4-1.7, per 210Pb decay ~0.008, per lost back hole 1.5e-6. Underground (DAMIC-SNOLAB 210Pb level):
       2e-8 e/pix/day, negligible; SURFACE lab (JHU): ~1e-2 e/pix/day from muon Cherenkov alone -> mask/veto around muons.
   (3) Pb MIGRATION BARRIERS (dft/pb_migration/pb_barriers.py, GPAW LCAO dzp PBE, Gamma, drag method; paths si_int, si_subv, quartz)
-      RUNNING in queue 42 B (mpiexec -n 3; ~6-8 h, checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
+      RUNNING in queue 42 B (mpiexec -n 3; ~12-14 h, si_int T->H: 0.00/0.05/0.15/0.28 eV at points 0-3, H pending; checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
       would allow 1 um migration in ~3 yr at room T.
 - NEXT (later list): Pb diffusion barriers via DFT, Si/SiO2 interface S, pixel fields, Fano, 210Po recoil
   quenching; P-diffusion profile from the gettering poly (needs W, anneal T/t from the user)
