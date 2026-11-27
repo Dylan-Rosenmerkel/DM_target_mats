@@ -1,0 +1,101 @@
+{
+ "doc": "Best-estimate 210Pb/210Bi background (1-5 e- per kg-yr at the DAMIC-SNOLAB activity, 56 nBq/cm^2 each) and limit weakening (median over mass, CCDarkSens 1 kg-yr, default counting) after the 2026-11-27 audit: corrected 210Pb decay scheme, Joy tracks, H4 (S=1e5, 135 K) or predicted P-diffusion collection profiles; source in the Si (lambda 3 um) or on the outer surface of the 3.3 um dead stack.",
+ "rows": [
+  {
+   "loc": "si",
+   "profile": "H4_135K",
+   "pb_1to5": 293.32967278969954,
+   "bi_1to5": 1145.1149953648069,
+   "pb_only_light_pattern": 16.669750948964438,
+   "pb_only_heavy_pattern": 19.37662417838427,
+   "pbbi_light_pattern": 45.80613601458208,
+   "pbbi_heavy_pattern": 55.60166659299719,
+   "pbbi_light_ne20": 4.907136236380779,
+   "pbbi_heavy_ne20": 21.989346951175126
+  },
+  {
+   "loc": "si",
+   "profile": "fair_tsai_950C_228min",
+   "pb_1to5": 97.58928206008584,
+   "bi_1to5": 1026.232484806867,
+   "pb_only_light_pattern": 9.073000788576964,
+   "pb_only_heavy_pattern": 10.728553408290603,
+   "pbbi_light_pattern": 37.04698784273424,
+   "pbbi_heavy_pattern": 45.90766332164798,
+   "pbbi_light_ne20": 4.561584511202759,
+   "pbbi_heavy_ne20": 20.77480080996366
+  },
+  {
+   "loc": "si",
+   "profile": "fair_tsai_1050C_43min",
+   "pb_1to5": 135.96203948497853,
+   "bi_1to5": 1084.887182832618,
+   "pb_only_light_pattern": 10.716204168143955,
+   "pb_only_heavy_pattern": 12.704089402190519,
+   "pbbi_light_pattern": 40.04594005498848,
+   "pbbi_heavy_pattern": 49.966038658392584,
+   "pbbi_light_ne20": 4.635046794479736,
+   "pbbi_heavy_ne20": 20.94927275338388
+  },
+  {
+   "loc": "si",
+   "profile": "fair_1100C_229min",
+   "pb_1to5": 800.6591011158798,
+   "bi_1to5": 976.6793778540772,
+   "pb_only_light_pattern": 30.776744641419956,
+   "pb_only_heavy_pattern": 35.39143171928064,
+   "pbbi_light_pattern": 53.88269371669832,
+   "pbbi_heavy_pattern": 62.51643345790463,
+   "pbbi_light_ne20": 5.270985127988156,
+   "pbbi_heavy_ne20": 23.579465034530756
+  },
+  {
+   "loc": "outer",
+   "profile": "H4_135K",
+   "pb_1to5": 101.9715296137339,
+   "bi_1to5": 30.675732875536482,
+   "pb_only_light_pattern": 9.710079486315573,
+   "pb_only_heavy_pattern": 11.275130408114915,
+   "pbbi_light_pattern": 10.904029947833768,
+   "pbbi_heavy_pattern": 12.85501409595013,
+   "pbbi_light_ne20": 3.1427916529264066,
+   "pbbi_heavy_ne20": 10.720689107750506
+  },
+  {
+   "loc": "outer",
+   "profile": "fair_tsai_950C_228min",
+   "pb_1to5": 30.956646180257508,
+   "bi_1to5": 11.798358798283262,
+   "pb_only_light_pattern": 5.411501978558369,
+   "pb_only_heavy_pattern": 6.3131393803014895,
+   "pbbi_light_pattern": 6.325112604719293,
+   "pbbi_heavy_pattern": 7.604154653665232,
+   "pbbi_light_ne20": 2.7344714264223366,
+   "pbbi_heavy_ne20": 7.9149967302889515
+  },
+  {
+   "loc": "outer",
+   "profile": "fair_tsai_1050C_43min",
+   "pb_1to5": 46.23832995708155,
+   "bi_1to5": 16.292971673819743,
+   "pb_only_light_pattern": 6.366667375151577,
+   "pb_only_heavy_pattern": 7.649537284302009,
+   "pbbi_light_pattern": 7.452026252975803,
+   "pbbi_heavy_pattern": 9.224642134706263,
+   "pbbi_light_ne20": 2.871777525308334,
+   "pbbi_heavy_ne20": 9.16280318169093
+  },
+  {
+   "loc": "outer",
+   "profile": "fair_1100C_229min",
+   "pb_1to5": 249.28246660944205,
+   "bi_1to5": 50.452029527897,
+   "pb_only_light_pattern": 15.351476933516713,
+   "pb_only_heavy_pattern": 18.06687683914736,
+   "pbbi_light_pattern": 17.191460797545027,
+   "pbbi_heavy_pattern": 19.63201992642644,
+   "pbbi_light_ne20": 3.350192823705206,
+   "pbbi_heavy_ne20": 13.203395837612197
+  }
+ ]
+}

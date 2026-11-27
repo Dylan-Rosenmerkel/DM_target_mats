@@ -809,6 +809,11 @@ $d\varepsilon/dE_g\approx0.85$, against $\approx$2.2 in the data, because the re
 $\varepsilon$ by less than 0.3\% between the 100~K of the p100K table and the 135~K of the detector. The pair energy is therefore not a
 significant uncertainty at 135~K (\path{src/analysis/pair_energy_T.py}).
 
+\textbf{Best-estimate \Pb\ background (after the 2026-11-27 audit).} With the corrected \Pb\ decay scheme, scattering tracks and \Pb\ in the
+outer oxide (the central case), \Pb+$^{210}$Bi give 43--299 events/kg\,yr at 1--5~e$^-$ (133 with H4). The 1~kg\,yr pattern limits weaken
+$\times$6--17 (light) and $\times$8--20 (heavy). With the lead in the silicon instead: $\times$37--62, dominated by $^{210}$Bi. Full table in the
+explainer, Sec.~``Best estimate''; data \path{data/pcc/best_estimate_2026-11-27.json}.
+
 \textbf{Band gap at 135~K.} The production Si card scissors the loss function to the 300~K gap, 1.11~eV. At 135~K Varshni gives 1.159~eV.
 Shifting the loss function rigidly by $+0.049$~eV and rerunning the CCDarkSens chain weakens the limits only near threshold: $\times$2.8--3.1 at
 0.4~MeV, $\times$1.3--1.8 at 0.5--0.8~MeV, $\times$1.1--1.3 at 1~MeV, and $\le4\%$ above 2~MeV (both mediators, both analyses;

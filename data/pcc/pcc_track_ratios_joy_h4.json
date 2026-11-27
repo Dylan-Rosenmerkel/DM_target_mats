@@ -2,5 +2,65 @@
  "light_pattern_H4_135K_default": {
   "median": 16.669750948964438,
   "max": 17.46195489932089
+ },
+ "light_pattern_H4_185K_default": {
+  "median": 16.55357857418704,
+  "max": 17.40228528375145
+ },
+ "light_pattern_H4_135K_today": {
+  "median": 12.669761000286583,
+  "max": 20.109103454336797
+ },
+ "light_pattern_H4_185K_today": {
+  "median": 12.901828417891508,
+  "max": 20.363580653714493
+ },
+ "heavy_pattern_H4_135K_default": {
+  "median": 19.37662417838427,
+  "max": 22.739813969802302
+ },
+ "heavy_pattern_H4_185K_default": {
+  "median": 19.404041477297273,
+  "max": 23.01553213209393
+ },
+ "heavy_pattern_H4_135K_today": {
+  "median": 9.754124972318325,
+  "max": 18.90493498501295
+ },
+ "heavy_pattern_H4_185K_today": {
+  "median": 9.904716449641066,
+  "max": 19.94904709634376
+ },
+ "light_ne20_H4_135K_default": {
+  "median": 3.392591571258358,
+  "max": 4.764998300161359
+ },
+ "light_ne20_H4_185K_default": {
+  "median": 3.4223499570651827,
+  "max": 4.798986083476166
+ },
+ "light_ne20_H4_135K_today": {
+  "median": 2.0918840681060606,
+  "max": 2.9251898779259595
+ },
+ "light_ne20_H4_185K_today": {
+  "median": 2.105259847771993,
+  "max": 2.9409272614549806
+ },
+ "heavy_ne20_H4_135K_default": {
+  "median": 14.61208772945395,
+  "max": 24.70134515355845
+ },
+ "heavy_ne20_H4_185K_default": {
+  "median": 14.914589344864766,
+  "max": 24.889731455113434
+ },
+ "heavy_ne20_H4_135K_today": {
+  "median": 7.864825785686218,
+  "max": 15.252787771690432
+ },
+ "heavy_ne20_H4_185K_today": {
+  "median": 7.916854423584869,
+  "max": 15.268502199628209
  }
 }
