@@ -9,6 +9,7 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 (A2) 210Pb conversion-electron yields were too low (per-decay intensities applied to the 84 % branch; Bi Auger missing): fixed in
 pcc_track_mc.py electrons(); queue 45 reruns h4/pdiff in Si (old kept as *_oldce.json) and outer. ALL earlier 210Pb track numbers in the
 explainer/report tables carry the old scheme -> update them from queue 45 (and note the size of the change).
+QUEUE 46 (Pb2+ ring-window hop, quartz_x_q2, 3 ranks, after queue 44) checks whether the smaller Pb2+ ion passes the ring window more easily (Pb2+ channel barrier 0.22 eV).
 Open: O1/O2 Pb DFT without spin polarization/SOC (+-0.2-0.3 eV, conclusions safe); O3 210Bi first-forbidden spectrum shape (allowed used);
 O4 dead stack transported as Si (mass thickness; need layer thicknesses); O5 Fe-55 kappa unexplained.
 
