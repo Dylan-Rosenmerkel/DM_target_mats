@@ -270,7 +270,9 @@ Gumbel fit (reports) & 315 & $\times13.6$ & $\times10.3$\\
 H0 / H1 / H2 / H3, our solver & 544 / 418 / 874 / 819 & $\times$15.5 / 13.8 / 22.1 / 21.1 & $\times$11.1 / 10.0 / 14.6 / 14.3\\
 DAMIC model, study & 288 & $\times12.1$ & $\times9.4$\\
 H0 / H1 / H2 / H3, study & 515 / 145 / 486 / 277 & $\times$17.1 / 8.6 / 16.4 / 11.9 & $\times$12.2 / 7.1 / 11.8 / 9.3\\
-H4, many-body (135 / 185~K) & 503 / 506 & $\times$17.2 / 17.1 & $\times$12.3 / 12.2\\\bottomrule
+H4, many-body (135 / 185~K) & 503 / 506 & $\times$17.2 / 17.1 & $\times$12.3 / 12.2\\
+H4, P tail (950 / 1050~\textdegree C) & 182 / 248 & $\times$12.4 / 15.0 & $\times$15.6 / 18.1\\
+H4, P box (1100~\textdegree C) & 1100 & $\times$38.0 & $\times$46.0\\\bottomrule
 \end{tabular}
 \end{center}
 Limits: 1--5 electron projection, our counting model, ratio to no \Pb\ (median over mass).
@@ -290,6 +292,38 @@ $3\times10^{20}$, close to the measured values, and nearly independent of temper
 A small change is what the data show (13--17\%, comparable to the fit uncertainty); H2 and H3 change by 20 and 14\%, H0/H1 by 1--4\%.
 Its \Pb\ background (503 tracks) sits inside the H0--H3 band. To reach your crossings it needs a doping tail of $\lambda\approx1.4~\mu$m,
 three times the 0.43--0.52~$\mu$m of typical SIMS profiles. The measured SIMS profile is therefore the single most useful input.
+\end{stepbox}
+
+\begin{stepbox}[title={The phosphorus profile predicted from the gettering polysilicon}]
+You described the back as oxide/doped-poly layers, a nitride, and an in-situ doped polysilicon gettering layer directly on the silicon,
+from which phosphorus diffuses into the bulk. Instead of assuming a profile, we \emph{predict} it from diffusion theory
+(\path{src/analysis/p_diffusion_profile.py}):
+\begin{itemize}
+\item \emph{Basic picture.} The poly holds the silicon surface at a fixed concentration $C_s\approx3\times10^{20}$~cm$^{-3}$; during every
+later hot step, P atoms random-walk inward. With a constant diffusivity this would give an erfc profile of width $2\sqrt{Dt}$.
+\item \emph{Why $D$ is not constant.} P moves by pairing with vacancies, and charged vacancies are more numerous where the silicon is
+$n$-type. Fair's model writes $D=h\,(D^0+D^-\,n/n_i+D^{=}(n/n_i)^2)$, so heavily doped regions diffuse much faster: the profile becomes a
+flat-topped ``box'' with a steep front.
+\item \emph{The tail.} In real diffusions from strong sources, the P--vacancy pairs that break up at the box edge release extra vacancies
+that speed up diffusion deeper in (the Fair--Tsai ``kink-and-tail''). This yields a long, slowly decaying tail below $\sim10^{19}$.
+\end{itemize}
+We scanned 850--1100~\textdegree C and 10--600~min (one equivalent anneal for the whole thermal budget), fed each profile to H4 at 135~K
+with $S=10^5$~cm/s, and compared with the Fe-55 crossings 1.7/3.1/4.0~$\mu$m.
+\textbf{Result.} Both shapes reach the Fe-55 crossings (rms 0.3--0.5~$\mu$m). The Fair--Tsai tail fits with $\approx$1~h at 1000--1050~\textdegree C;
+the box needs $\approx$4~h at 1100~\textdegree C. They differ completely at the surface: collection at the back is
+$\eta(0)\approx1\%$ with the tail and 0.03\% with the box. With point deposits the \Pb\ background differs $\times100$ (2--11 against
+$\sim$750/kg\,yr). With real tracks the difference shrinks to $\times4.5$ (182--248 against 1100), because a track also deposits deeper
+charge. The limits are weakened $\times12$--15 (light) with the tail and $\times38$ with the box. The SIMS tail shape below $10^{19}$
+therefore decides the \Pb\ background to a factor of a few; the tail case is closest to the other models.
+\end{stepbox}
+
+\begin{stepbox}[title={Light just below the band gap}]
+Fast electrons in silicon emit Cherenkov light, and recombining carriers emit near-gap photons. Photons just above 1.1~eV are absorbed
+weakly at 135~K ($\alpha=0.3$~cm$^{-1}$ at 1.15~eV, 6~cm$^{-1}$ at 1.2~eV). They bounce inside the thin CCD by total internal reflection
+and are absorbed far from their source, where each one makes an isolated single electron.
+\textbf{Result} (\path{src/analysis/subgap_light.py}): 3.4--4.0 isolated 1e$^-$ per vertical muon, 1.4--1.7 per $^{210}$Bi decay,
+$\approx0.008$ per \Pb\ decay. Underground this is $2\times10^{-8}$~e$^-$/pixel/day, negligible. In a surface lab, muons alone give
+$\sim10^{-2}$~e$^-$/pixel/day, so pixels around muon tracks should be masked.
 \end{stepbox}
 
 \subsection{Why the onset (and a surface floor) matters}\label{sec:onset}

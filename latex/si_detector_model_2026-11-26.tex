@@ -800,6 +800,16 @@ $d\varepsilon/dE_g\approx0.85$, against $\approx$2.2 in the data, because the re
 $\varepsilon$ by less than 0.3\% between the 100~K of the p100K table and the 135~K of the detector. The pair energy is therefore not a
 significant uncertainty at 135~K (\path{src/analysis/pair_energy_T.py}).
 
+\textbf{Phosphorus profile from the gettering polysilicon.} Diffusion theory (Fair vacancy-charge model, with and without the Fair--Tsai tail;
+\path{src/analysis/p_diffusion_profile.py}) predicts profiles that reach the Fe-55 crossings with H4 at 135~K. A tail profile ($\approx$1~h at
+1000--1050~\textdegree C) gives back-surface collection $\approx$1\%, 182--248 \Pb\ tracks at 1--5~e$^-$/kg\,yr, and limits weakened
+$\times12$--15 (light) and $\times16$--18 (heavy). A box profile (Fair, 4~h at 1100~\textdegree C) gives 0.03\%, 1100 tracks, and $\times38$ / $\times46$.
+The SIMS tail below $10^{19}$~cm$^{-3}$ is the measurement that decides between them.
+
+\textbf{Near-gap light.} Cherenkov and recombination photons just above the gap travel far in the thin CCD and make isolated single
+electrons: 3.4--4.0 per vertical muon and $\approx$0.008 per \Pb\ decay (\path{src/analysis/subgap_light.py}). Underground this is
+$2\times10^{-8}$~e$^-$/pixel/day, negligible. At the surface, muons give $\sim10^{-2}$~e$^-$/pixel/day, so the pixels around a muon should be masked.
+
 
 \section{The low-energy excess}\label{sec:lee}
 \textbf{Idea.} DAMIC at SNOLAB measured an excess of bulk events at $\sim$50--200~eV of unknown origin (arXiv:2306.01717).
