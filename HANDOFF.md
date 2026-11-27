@@ -1217,8 +1217,7 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
       channels) is IMMOBILE: radon-implanted 210Pb stays in the outer oxide. PLAN (user asked "think about what is next", 2026-11-27 ~6 AM EST):
       (1) re-baseline the background with 210Pb in the OUTER oxide = QUEUE 45 (waits for 44; h4 + pdiff profiles, outer + si, 210Pb and
       210Pb+210Bi; pcc_bi210_mc.py now takes PROFILE_SET) -> one best-estimate table + uncertainty band + measurement ranking;
-      (2) Fe-55 photoelectron/Auger smearing DONE (fe55_smearing.py): deposit rms 0.054 um, crossings shift <= 0.01 um, eta(0) -25 %, eta(0.5 um) unchanged -> negligible, the Fe-55 fit is a point measurement; (3) kappa(Fe-55) from a low-field back region
-      (field profile + P-tail built-in field); (4) a-SiO2 model only if needed (lammps install blocked); materials program (GW, ZrTe5)
+      (2) Fe-55 photoelectron/Auger smearing DONE (fe55_smearing.py): deposit rms 0.054 um, crossings shift <= 0.01 um, eta(0) -25 %, eta(0.5 um) unchanged -> negligible, the Fe-55 fit is a point measurement; (3) kappa(Fe-55) DONE (back_field_kappa.py): a 23-28 um UNDEPLETED back layer (N ~1.41e11, ~20 % above the adopted 1.15e11, V_fd ~49 V > 45.1 V) gives kappa Fe55 1.43-1.52 AND muons 1.10-1.12 with thermal holes (warm holes then overshoot muons); collection unaffected (crossings <= 0.07 um). TEST for the user: Fe-55 sigma vs bias (26/18/16/15 um at 45/50/55/60 V) -> ask the user for Fe-55 at a higher substrate bias; (4) a-SiO2 model only if needed (lammps install blocked); materials program (GW, ZrTe5)
       stays paused until the user says. An a-SiO2 melt-quench model
       was NOT built: installing the lammps wheel was blocked by the permission classifier (would need the user's OK).; checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
       would allow 1 um migration in ~3 yr at room T.

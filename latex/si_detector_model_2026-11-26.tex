@@ -495,6 +495,15 @@ the back.
 \item From the bias law at $V_b=45.1$~V: $N=\epsilon_sV_b/[ed(1/b-d/2)]=1.15\times10^{11}$~cm$^{-3}$ and $V_{fd}=40$~V.
 \item Purely thermal diffusion would give $A=2k_BT\epsilon_s/(e^2N)=131~\mu$m$^2$ at 135~K. So Fe-55 needs $\kappa=1.41$, while the
 corrected muons need only 1.12. Alternatively $\kappa=1$ if the bias across the silicon is lower: 32~V (Fe-55) or 40~V (muons).
+\item \emph{A thin undepleted layer at the back fits both.} A bulk donor density about 20\% higher, $N\approx1.40$--$1.42\times10^{11}$~cm$^{-3}$
+($V_{fd}\approx49$~V at 45.1~V bias), leaves the last 23--28~$\mu$m at the back undepleted. Fe-55 is absorbed within $\sim$29~$\mu$m of the back,
+so its holes first diffuse sideways without a field, while muons sample the whole thickness. This gives $\kappa_{\rm Fe55}=1.43$--1.52
+and $\kappa_\mu=1.10$--1.12 with thermal holes alone, matching both (\path{src/analysis/back_field_kappa.py}; near zero field, $1/E$
+is capped at $1/E_c$ with $E_c=\sqrt{s\,k_BT/e}\approx15$~V/cm, where diffusion takes over). Adding warm holes overshoots the muons
+(1.21). Warm holes alone, with the back fully depleted, give only 1.09 for Fe-55. The layer barely changes collection, because the
+P tail repels holes back into the bulk: the Fe-55 crossings move by $\le0.07~\mu$m and $\eta(0)$ by 1\%.
+\emph{Test:} Fe-55 clouds should shrink from $\sigma\approx26~\mu$m at 45~V to 18, 16 and 15~$\mu$m at 50, 55 and 60~V (apparent $\kappa$ 1.47 $\to$
+1.16, 1.08, 1.06). Carrier heating predicts almost no change, so two or three bias points decide between them.
 \item \emph{Temperature:} warming 135$\to$185~K widens back-side clouds $\times1.250\pm0.006$. At fixed $b$, $\sigma\propto\sqrt T$ gives
 1.171. With the sensitivity above, a 5.0\% rise of $b$ (of the space charge $N$, at fixed bias) reproduces 1.250. The muons measure a
 3--8\% rise of $b$.

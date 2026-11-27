@@ -244,3 +244,36 @@ existing data can pass or fail.
 - Onset: η(0) drops by about 25 % (part of the cloud enters the dead layer); η(0.5 µm) is unchanged.
 - Refit: the P-diffusion profiles are unchanged (`cce_pdiff_smear.json` equals `cce_pdiff.json` to the fit precision).
 - Conclusion: the Fe-55 back-window fit can be treated as a point-deposit measurement of η(z'). Item 4 is closed.
+
+## Result: Fe-55 κ = 1.41 from a thin undepleted layer at the back (candidate)
+
+`src/analysis/back_field_kappa.py`, `data/benchmarks/diffusion/back_field_kappa.json`.
+- Model: σ²(z0) = 2(k/e)∫T_e dz/E, at fixed bias 45.1 V with the bulk donor density N scanned.
+  - Undepleted layer: field-free diffusion adds (depth into the layer)².
+  - Near zero field: 1/E is capped at 1/E_c, E_c = √(s kT/e) ≈ 15 V/cm.
+  - Fe-55 depths: exponential, 29 µm from the back. Muons: uniform in depth.
+
+| case | κ Fe-55 | κ muons |
+|---|---|---|
+| adopted N = 1.15e11, E_back 80 V/cm, thermal | 1.00 | 1.00 |
+| same, with warm holes (Canali) | 1.09 | 1.13 |
+| N = 1.40–1.42e11 (undepleted 23–28 µm), thermal | 1.43–1.52 | 1.10–1.12 |
+| N = 1.38e11 (19 µm), with warm holes | 1.42 | 1.21 |
+| measured | 1.41 | 1.12 |
+
+- Only the undepleted layer, with thermal holes, matches both numbers. A uniformly lower bias would need 32 V for Fe-55 and 40 V for
+  muons, which is inconsistent.
+- Collection is unaffected: with the edge of the depleted bulk moved to 25–35 µm, the crossings change by ≤ 0.07 µm and η(0) by about 1 %,
+  because the P tail repels holes back into the bulk.
+- Test: Fe-55 σ against bias, for N = 1.41e11:
+
+  | bias | σ (µm) | apparent κ |
+  |---|---|---|
+  | 45 V | 26 | 1.47 |
+  | 50 V | 18 | 1.16 |
+  | 55 V | 16 | 1.08 |
+  | 60 V | 15 | 1.06 |
+
+  Carrier heating predicts κ nearly independent of bias, so two or three bias points decide between the explanations.
+- Tension: the warm-hole estimate (κ_µ 1.13 alone) would then have to be an overestimate. μ0 or the T_e/T = (μ0/μ)² mapping at
+  135 K would be about 10 % high in the excess.
