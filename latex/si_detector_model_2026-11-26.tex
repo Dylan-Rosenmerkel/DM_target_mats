@@ -828,6 +828,14 @@ Compton backgrounds are therefore $\sim$1.5--2$\times$ too high in the 2--6~e$^-
 scattering (our ab initio result agrees with it within that 20\% at 23--50~eV), so the real Compton rate is lower than simulated, not higher.
 The excess is also 13--67$\times$ the whole Compton rate at 50--200~eVee.
 
+\textbf{Phonon-assisted absorption near threshold.} Si's gap is indirect. At the small momentum transfers of the lightest dark matter
+($q\gtrsim0.2$~\AA$^{-1}$ against $\sim$0.97~\AA$^{-1}$ to the X valley), transitions between $E_g$ and the direct gap ($\sim$3.3~eV) need a phonon, which
+the DFT lacks. Adding the phonon-assisted strength from the measured absorption (Rajkanan--Singh--Shewchun at 135~K, taken $q$-independent
+for $q<1$~\AA$^{-1}$) raises the loss function at 1.3--2~eV by $\times$40--140. It strengthens the limits $\times$5--14 at 0.4~MeV, $\times$2--5 at 0.5~MeV and
+$\times$1.3--1.9 at 0.63~MeV, with no change above 1.3~MeV; the heavy $n_e$=1--20 reach extends from 0.50 to 0.40~MeV
+(\path{src/analysis/si_phonon_assisted_elf.py}). This more than offsets the 135~K gap correction. It is close to an upper estimate; a full
+electron--phonon calculation of DM scattering is the proper next step.
+
 \textbf{The low-energy excess: candidate budget.} Against the DAMIC-SNOLAB excess (10~events/kg/day, bulk, exponential with
 $\varepsilon=89$~eVee; \path{src/analysis/lee_candidate_budget.py}):
 \begin{itemize}
