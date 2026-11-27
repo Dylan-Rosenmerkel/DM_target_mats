@@ -819,8 +819,24 @@ approximation (RIA, Geant4) is up to 20\% high below 0.5~keV (Norcini et al., PR
 (all angles, $\omega\le50$~eV), the spectrum equals the impulse approximation at 23--50~eV but falls below it underneath: $\times$0.69 at
 10--23~eV, $\times$0.49 at 5--10~eV and $\times$0.09 at 1.2--5~eV. The IA's flat valence plateau does not survive near the gap. RIA-based
 Compton backgrounds are therefore $\sim$1.5--2$\times$ too high in the 2--6~e$^-$ bins and $\gtrsim10\times$ in the 1~e$^-$ bin
-(\path{src/analysis/compton_si_lowE.py}). Compton mismodelling cannot explain the DAMIC low-energy excess: the correction has the wrong sign
-above 23~eV, and the excess is $\sim$17$\times$ the whole Compton rate at 50--200~eVee.
+(\path{src/analysis/compton_si_lowE.py}). Compton mismodelling cannot explain the DAMIC low-energy excess. The measurement shows that the RIA \emph{over}estimates Compton
+scattering (our ab initio result agrees with it within that 20\% at 23--50~eV), so the real Compton rate is lower than simulated, not higher.
+The excess is also 13--67$\times$ the whole Compton rate at 50--200~eVee.
+
+\textbf{The low-energy excess: candidate budget.} Against the DAMIC-SNOLAB excess (10~events/kg/day, bulk, exponential with
+$\varepsilon=89$~eVee; \path{src/analysis/lee_candidate_budget.py}):
+\begin{itemize}
+\item \emph{Compton mismodelling:} $\times$13--67 too small, and the measured correction has the wrong sign.
+\item \emph{Back-surface \Pb/$^{210}$Bi:} 0.5 per kg/day at 13--30~e$^-$ ($\times$20 short), and these events have the largest diffusion, not bulk-like.
+\item \emph{Near-gap light:} isolated single electrons, not clusters.
+\item \emph{Thermal-neutron capture on $^{28}$Si:} the cascade recoils (0.14--1.2~keVnr, 22--257~eVee, edge at 290~eVee) land in the right
+energy range. But even the unshielded SNOLAB thermal flux ($4.8\times10^{-6}$~n/cm$^2$/s) gives only 1.5 captures/kg/day (half of them in
+50--200~eVee); a shield suppresses this by orders of magnitude, and the spectrum is box-like, not exponential.
+\item \emph{Solar-neutrino CE$\nu$NS:} $\sim10^{-3}$ per kg/day.
+\item \emph{Heat-only releases} (stress relaxation, defect annealing): the phonon LEEs of calorimeters carry no ionization, so they cannot make
+CCD clusters unless the release is nuclear-recoil-like (0.2--1.1~keVnr each, $\sim$10 per kg/day).
+\end{itemize}
+No known background reaches the excess. A capture source near the CCD would be a useful CRAB-like calibration at 20--290~eVee.
 
 \textbf{Band gap at 135~K.} The production Si card scissors the loss function to the 300~K gap, 1.11~eV. At 135~K Varshni gives 1.159~eV.
 Shifting the loss function rigidly by $+0.049$~eV and rerunning the CCDarkSens chain weakens the limits only near threshold: $\times$2.8--3.1 at
