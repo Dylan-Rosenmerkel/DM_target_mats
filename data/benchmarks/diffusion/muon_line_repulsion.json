@@ -1,0 +1,56 @@
+{
+ "doc": "Self-repulsion of a muon track's charge (a LINE charge) and the muon diffusion amplitude (the kappa puzzle). 2026-11-27.\n\nFor a line of linear charge density lambda (holes/um) the radial self-field E = lambda e / (2 pi eps r) gives, exactly in mean field for any\nradial profile (2D virial), d<r^2>/dt = 4 D + mu lambda e / (2 pi eps), i.e. per lateral direction d sigma^2/dt = 2 D + mu lambda e/(4 pi eps):\nunlike a point cloud (excess ~ a/sigma, fading as it grows) the line excess does not fade with the width. The field gradient stretches the\ntrack along z (lambda(t) = lambda0 exp(-gamma t), gamma = mu e N/eps; exp(-gamma t_drift) = 1 - b z0), so for a segment from depth z0\n    sigma^2 = A_th [-ln(1 - b z0)] + (e lambda0 / (4 pi eps E0)) z0,        A_th = 2 kT/(e b E0) = 131 um^2.\nMuons in Si: ~75 e-h/um most probable (MIP), up to ~150 in the Landau tail. We emulate a fit of sigma^2(z) = A (-ln(1 - b z)) with free A, b\nover 5-665 um (as for the measured muon fits) and the extrapolation of A to zero density, and compare with the measured muon numbers\n(raw A = 186 +- 16, b = 1.396e-3; corrected to zero density A ~ 162, b ~ 1.33e-3).",
+ "A_th": 131.00675168918917,
+ "rows": [
+  {
+   "lambda_per_um": 0,
+   "fit_A": 131.00675168918917,
+   "fit_b": 0.0014,
+   "kappa_fit": 1.0,
+   "excess_at_100um": 1.0,
+   "excess_at_650um": 1.0
+  },
+  {
+   "lambda_per_um": 25,
+   "fit_A": 145.3202960794891,
+   "fit_b": 0.001380198375030713,
+   "kappa_fit": 1.109258066517507,
+   "excess_at_100um": 1.122578987516037,
+   "excess_at_650um": 1.0499056792788946
+  },
+  {
+   "lambda_per_um": 50,
+   "fit_A": 160.60175820375147,
+   "fit_b": 0.0013593418849702705,
+   "kappa_fit": 1.2259044372367605,
+   "excess_at_100um": 1.245157975032074,
+   "excess_at_650um": 1.099811358557789
+  },
+  {
+   "lambda_per_um": 75,
+   "fit_A": 176.85811160797206,
+   "fit_b": 0.0013376914029538708,
+   "kappa_fit": 1.3499923425898255,
+   "excess_at_100um": 1.367736962548111,
+   "excess_at_650um": 1.1497170378366839
+  },
+  {
+   "lambda_per_um": 100,
+   "fit_A": 194.09343814238585,
+   "fit_b": 0.0013154846681341838,
+   "kappa_fit": 1.4815529401329524,
+   "excess_at_100um": 1.4903159500641479,
+   "excess_at_650um": 1.1996227171155784
+  },
+  {
+   "lambda_per_um": 150,
+   "fit_A": 231.5081166459117,
+   "fit_b": 0.0012702118694631966,
+   "kappa_fit": 1.7671464536053834,
+   "excess_at_100um": 1.7354739250962217,
+   "excess_at_650um": 1.2994340756733676
+  }
+ ],
+ "linear_dA_dlambda": 0.6699737258960973,
+ "A_extrapolated_to_0": 128.56649700171005
+}

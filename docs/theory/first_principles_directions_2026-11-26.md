@@ -336,3 +336,25 @@ uncertain by tens of %. The SNOLAB thermal flux of 4145 ± 50 ± 105 n/m²/day i
 - The remaining options:
   - an ionizing, nuclear-recoil-like local release (~0.5 keVnr);
   - a detector effect: charge release from traps, or clusters made by the readout.
+
+## Result: muon tracks repel themselves as a LINE charge, which explains the raw muon κ (`src/analysis/muon_line_repulsion.py`)
+
+- **Physics.** For a line of λ holes/µm, the 2D virial gives, exactly in mean field, dσ²/dt = 2D + μλe/(4πε) per lateral direction.
+  - This does not fade as the track widens (a point cloud's excess ~a/σ does).
+  - The field gradient stretches the track along z, diluting λ by (1 − b z0) over the drift.
+  - Result: σ²(z0) = A_th[−ln(1 − b z0)] + (eλ/(4πεE0)) z0, with A_th = 131 µm².
+- **Size.** Fitting σ²(z) = A(−ln(1 − b z)) over 5–665 µm, as the muon analysis does:
+
+  | λ (e⁻/µm) | fitted A (µm²) | κ = A/A_th | fitted b (10⁻³/µm) |
+  |---|---|---|---|
+  | 0 | 131 | 1.00 | 1.400 |
+  | 50 | 161 | 1.23 | 1.359 |
+  | 75 (MIP most probable) | 177 | 1.35 | 1.338 |
+  | 100 | 194 | 1.48 | 1.315 |
+
+  The measured raw muon fit is A = 186 ± 16 (κ 1.42), b = 1.396×10⁻³. **Line repulsion alone accounts for nearly all of the raw muon excess.** At zero density the muons look close to thermal, consistent with the corrected κ ≈ 1.12.
+- **Tension to check in the muon analysis.** Repulsion lowers the fitted b. So correcting to zero density should raise b toward 1.40×10⁻³, but the quoted correction lowers it (1.396 → 1.33).
+- **Testable signatures.**
+  - A rises by 0.67 µm² per e⁻/µm of track charge: bin the muons by charge per length.
+  - The excess falls with depth, from 1.37 at 100 µm to 1.14 at 650 µm (λ = 75), so σ²(z) is not of the pure −ln(1 − bz) form.
+- **Consequence for κ.** The muon excess is explained, but the Fe-55 one is not. A point cloud of 1620 holes gets only 1.06 from repulsion (cloud_repulsion_nbody.py). The Fe-55 κ = 1.41 remains the open item.
