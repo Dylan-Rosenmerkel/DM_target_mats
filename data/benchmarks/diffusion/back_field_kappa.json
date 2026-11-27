@@ -1,5 +1,5 @@
 {
- "doc": "Can a weak field at the back explain the Fe-55 diffusion excess (kappa 1.41) while the muons stay at 1.12? 2026-11-27.\n\nThe lateral width of a hole cloud drifting from depth z0 (below the pixels) to the pixels is\n    sigma^2(z0) = 2 (k/e) int_0^z0 T_e(E) dz / E(z)          (generalized Einstein relation; T_e = T without carrier heating)\nso time spent in LOW field widens the cloud. The adopted operating point (bias 45.1 V over d = 669 um, uniform bulk donors 1.15e11 /cm3)\ngives a linear field from 1268 V/cm at the pixels to 80 V/cm at the back: the reference model against which kappa is measured.\nFe-55 X-rays from the back are absorbed within ~29 um of the back surface (attenuation length at 5.9 keV), so Fe-55 probes the field near\nthe back; muons cross the whole thickness. If the true field near the back is weaker than the reference (higher bulk doping at the same\nbias, a lower bias, or a thin undepleted layer), Fe-55 widens much more than the muons.\nNear a zero-field point diffusion dominates: 1/E is capped at 1/E_c, E_c = sqrt(s kT/e) ~ 15 V/cm (s = field slope).\nScan: bias fixed, bulk donor density N varied -> back field E_b = V/d - (eN/eps) d/2. For E_b < 0 the back is undepleted over a width w;\na hole created there diffuses (field-free) to the depletion edge, adding about w^2 to sigma^2 for a deposit at the back (w^2/3 averaged\nover a uniform start in the layer); deposits deeper than w are unaffected.\nkappa_Fe55 = sqrt(<sigma_true^2>/<sigma_ref^2>) over the Fe-55 absorption depths (exponential, 29 um, from the back);\nkappa_muon = sqrt(sum sigma_true^2 / sum sigma_ref^2) over depths uniform in 5-665 um (as in hot_hole_diffusion.py).\nBoth with and without warm holes (Canali, mu0 = 2700, as hot_hole_diffusion.py).",
+ "doc": "Can a weak field at the back explain the Fe-55 diffusion excess (kappa 1.41) while the muons stay at 1.12? 2026-11-27.\n\nThe lateral width of a hole cloud drifting from depth z0 (below the pixels) to the pixels is\n    sigma^2(z0) = 2 (k/e) int_0^z0 T_e(E) dz / E(z)          (generalized Einstein relation; T_e = T without carrier heating)\nso time spent in LOW field widens the cloud. The adopted operating point (bias 45.1 V over d = 669 um, uniform bulk donors 1.15e11 /cm3)\ngives a linear field from 1268 V/cm at the pixels to 80 V/cm at the back: the reference model against which kappa is measured.\nFe-55 X-rays from the back are absorbed within ~29 um of the back surface (attenuation length at 5.9 keV), so Fe-55 probes the field near\nthe back; muons cross the whole thickness. If the true field near the back is weaker than the reference (higher bulk doping at the same\nbias, a lower bias, or a thin undepleted layer), Fe-55 widens much more than the muons.\nNear a zero-field point diffusion dominates: 1/E is capped at 1/E_c, E_c = sqrt(s kT/e) ~ 15 V/cm (s = field slope).\nScan: bias fixed, bulk donor density N varied -> back field E_b = V/d - (eN/eps) d/2. For E_b < 0 the back is undepleted over a width w;\na hole created there diffuses (field-free) to the depletion edge, adding about w^2 to sigma^2 for a deposit at the back (w^2/3 averaged\nover a uniform start in the layer); deposits deeper than w are unaffected.\nkappa (as in the diffusion model A = kappa 2kT eps/(e^2 N): a sigma^2 FACTOR) kappa_Fe55 = <sigma_true^2>/<sigma_ref^2> over the Fe-55 absorption depths (exponential, 29 um, from the back);\nkappa_muon = sum sigma_true^2 / sum sigma_ref^2 over depths uniform in 5-665 um (as in hot_hole_diffusion.py).\nBoth with and without warm holes (Canali, mu0 = 2700, as hot_hole_diffusion.py).\nRESULT (corrected 2026-11-27): kappa 1.41/1.12 needs N ~1.30-1.33e11, whose field implies b ~1.50e-3/um, 3-4 sigma above the measured\n1.407 +- 0.027 (Fe-55) / 1.396 +- 0.035 (muons): the CCDs are NOT underdepleted (measured b -> V_fd 40 V at 45.1 V bias).",
  "measured": {
   "kappa_fe55": 1.41,
   "kappa_muon": 1.12
@@ -10,377 +10,522 @@
    "E_back_V_cm": 363.767100287393,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.8718988846197041,
-    "kappa_muon": 0.990721949519893
+    "sigma_ratio_fe55": 0.8718988846197041,
+    "sigma_ratio_muon": 0.990721949519893,
+    "kappa_fe55": 0.760207665001084,
+    "kappa_muon": 0.9815299812604974
    },
    "warm": {
-    "kappa_fe55": 0.9723538144174664,
-    "kappa_muon": 1.1244654694892118
-   }
+    "sigma_ratio_fe55": 0.9723538144174664,
+    "sigma_ratio_muon": 1.1244654694892118,
+    "kappa_fe55": 0.9454719404121966,
+    "kappa_muon": 1.2644225920735934
+   },
+   "b_implied_per_um": 0.0009424678049063311
   },
   {
    "N_cm3": 65000000000.0,
    "E_back_V_cm": 337.9026496262403,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.8770355603804459,
-    "kappa_muon": 0.988882381272073
+    "sigma_ratio_fe55": 0.8770355603804459,
+    "sigma_ratio_muon": 0.988882381272073,
+    "kappa_fe55": 0.7691913741718428,
+    "kappa_muon": 0.9778883639903254
    },
    "warm": {
-    "kappa_fe55": 0.9769521811830078,
-    "kappa_muon": 1.1230008177043753
-   }
+    "sigma_ratio_fe55": 0.9769521811830078,
+    "sigma_ratio_muon": 1.1230008177043753,
+    "kappa_fe55": 0.9544355643182364,
+    "kappa_muon": 1.2611308365646956
+   },
+   "b_implied_per_um": 0.0009948702633853065
   },
   {
    "N_cm3": 70000000000.0,
    "E_back_V_cm": 312.03819896508764,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.8828957674739873,
-    "kappa_muon": 0.9874397952024746
+    "sigma_ratio_fe55": 0.8828957674739873,
+    "sigma_ratio_muon": 0.9874397952024746,
+    "kappa_fe55": 0.7795049362234812,
+    "kappa_muon": 0.975037349149505
    },
    "warm": {
-    "kappa_fe55": 0.9822033946352612,
-    "kappa_muon": 1.121884644052902
-   }
+    "sigma_ratio_fe55": 0.9822033946352612,
+    "sigma_ratio_muon": 1.121884644052902,
+    "kappa_fe55": 0.9647235084330307,
+    "kappa_muon": 1.2586251545617066
+   },
+   "b_implied_per_um": 0.0010446568083370797
   },
   {
    "N_cm3": 75000000000.0,
    "E_back_V_cm": 286.1737483039349,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.8895720789155834,
-    "kappa_muon": 0.986415090955936
+    "sigma_ratio_fe55": 0.8895720789155834,
+    "sigma_ratio_muon": 0.986415090955936,
+    "kappa_fe55": 0.791338483586193,
+    "kappa_muon": 0.9730147316656076
    },
    "warm": {
-    "kappa_fe55": 0.9881930423366455,
-    "kappa_muon": 1.1211348332394624
-   }
+    "sigma_ratio_fe55": 0.9881930423366455,
+    "sigma_ratio_muon": 1.1211348332394624,
+    "kappa_fe55": 0.9765254889225553,
+    "kappa_muon": 1.2569433143028772
+   },
+   "b_implied_per_um": 0.0010920185480471916
   },
   {
    "N_cm3": 80000000000.0,
    "E_back_V_cm": 260.30929764278216,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.8971819188146808,
-    "kappa_muon": 0.9858363760074826
+    "sigma_ratio_fe55": 0.8971819188146808,
+    "sigma_ratio_muon": 0.9858363760074826,
+    "kappa_fe55": 0.8049353954479924,
+    "kappa_muon": 0.9718733602595667
    },
    "warm": {
-    "kappa_fe55": 0.9950298389117731,
-    "kappa_muon": 1.120775672233245
-   }
+    "sigma_ratio_fe55": 0.9950298389117731,
+    "sigma_ratio_muon": 1.120775672233245,
+    "kappa_fe55": 0.9900843803247892,
+    "kappa_muon": 1.256138107469882
+   },
+   "b_implied_per_um": 0.001137128417862542
   },
   {
    "N_cm3": 85000000000.0,
    "E_back_V_cm": 234.44484698162944,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.905876625849354,
-    "kappa_muon": 0.9857410987427746
+    "sigma_ratio_fe55": 0.905876625849354,
+    "sigma_ratio_muon": 0.9857410987427746,
+    "kappa_fe55": 0.8206124612602106,
+    "kappa_muon": 0.9716855137506125
    },
    "warm": {
-    "kappa_fe55": 1.0028541044671526,
-    "kappa_muon": 1.1208397389191698
-   }
+    "sigma_ratio_fe55": 1.0028541044671526,
+    "sigma_ratio_muon": 1.1208397389191698,
+    "kappa_fe55": 1.0057163548466146,
+    "kappa_muon": 1.2562817203403926
+   },
+   "b_implied_per_um": 0.0011801432901654032
   },
   {
    "N_cm3": 90000000000.0,
    "E_back_V_cm": 208.58039632047672,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.9158552488959822,
-    "kappa_muon": 0.9861792327176727
+    "sigma_ratio_fe55": 0.9158552488959822,
+    "sigma_ratio_muon": 0.9861792327176727,
+    "kappa_fe55": 0.8387908369303216,
+    "kappa_muon": 0.9725494790436177
    },
    "warm": {
-    "kappa_fe55": 1.0118506827833447,
-    "kappa_muon": 1.1213707256904863
-   }
+    "sigma_ratio_fe55": 1.0118506827833447,
+    "sigma_ratio_muon": 1.1213707256904863,
+    "kappa_fe55": 1.0238418042491209,
+    "kappa_muon": 1.257472304435608
+   },
+   "b_implied_per_um": 0.0012212057970439941
   },
   {
    "N_cm3": 95000000000.0,
    "E_back_V_cm": 182.715945659324,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.9273864218270853,
-    "kappa_muon": 0.9872181946550251
+    "sigma_ratio_fe55": 0.9273864218270853,
+    "sigma_ratio_muon": 0.9872181946550251,
+    "kappa_fe55": 0.8600455753892446,
+    "kappa_muon": 0.9745997638579271
    },
    "warm": {
-    "kappa_fe55": 1.022269446008743,
-    "kappa_muon": 1.1224278055283512
-   }
+    "sigma_ratio_fe55": 1.022269446008743,
+    "sigma_ratio_muon": 1.1224278055283512,
+    "kappa_fe55": 1.0450348202430222,
+    "kappa_muon": 1.2598441786231902
+   },
+   "b_implied_per_um": 0.0012604459102874169
   },
   {
    "N_cm3": 100000000000.0,
    "E_back_V_cm": 156.85149499817123,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.9408448557437206,
-    "kappa_muon": 0.9889507849656503
+    "sigma_ratio_fe55": 0.9408448557437206,
+    "sigma_ratio_muon": 0.9889507849656503,
+    "kappa_fe55": 0.8851890425794223,
+    "kappa_muon": 0.9780236550841758
    },
    "warm": {
-    "kappa_fe55": 1.034459537235028,
-    "kappa_muon": 1.1240926882029285
-   }
+    "sigma_ratio_fe55": 1.034459537235028,
+    "sigma_ratio_muon": 1.1240926882029285,
+    "kappa_fe55": 1.0701065341765084,
+    "kappa_muon": 1.2635843716712862
+   },
+   "b_implied_per_um": 0.0012979823155822702
   },
   {
    "N_cm3": 105000000000.0,
    "E_back_V_cm": 130.98704433701857,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.9567762819021446,
-    "kappa_muon": 0.9915087725100584
+    "sigma_ratio_fe55": 0.9567762819021446,
+    "sigma_ratio_muon": 0.9915087725100584,
+    "kappa_fe55": 0.9154208536104921,
+    "kappa_muon": 0.9830896459644027
    },
    "warm": {
-    "kappa_fe55": 1.0489303748326535,
-    "kappa_muon": 1.1264817020242026
-   }
+    "sigma_ratio_fe55": 1.0489303748326535,
+    "sigma_ratio_muon": 1.1264817020242026,
+    "kappa_fe55": 1.100254931246571,
+    "kappa_muon": 1.2689610249953445
+   },
+   "b_implied_per_um": 0.0013339236115198225
   },
   {
    "N_cm3": 110000000000.0,
    "E_back_V_cm": 105.1225936758658,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 0.9760233112788234,
-    "kappa_muon": 0.9950879979121182
+    "sigma_ratio_fe55": 0.9760233112788234,
+    "sigma_ratio_muon": 0.9950879979121182,
+    "kappa_fe55": 0.952621504159679,
+    "kappa_muon": 0.9902001235887478
    },
    "warm": {
-    "kappa_fe55": 1.066470006098989,
-    "kappa_muon": 1.1297681356243003
-   }
+    "sigma_ratio_fe55": 1.066470006098989,
+    "sigma_ratio_muon": 1.1297681356243003,
+    "kappa_fe55": 1.1373582739087775,
+    "kappa_muon": 1.2763760402720075
+   },
+   "b_implied_per_um": 0.001368369358927999
   },
   {
    "N_cm3": 115000000000.0,
    "E_back_V_cm": 79.25814301471326,
    "undepleted_um": 0.0,
    "thermal": {
+    "sigma_ratio_fe55": 1.0,
+    "sigma_ratio_muon": 1.0,
     "kappa_fe55": 1.0,
     "kappa_muon": 1.0
    },
    "warm": {
-    "kappa_fe55": 1.0884035756890906,
-    "kappa_muon": 1.134228213484404
-   }
+    "sigma_ratio_fe55": 1.0884035756890906,
+    "sigma_ratio_muon": 1.134228213484404,
+    "kappa_fe55": 1.184622343572798,
+    "kappa_muon": 1.2864736402640227
+   },
+   "b_implied_per_um": 0.0014014110018822992
   },
   {
    "N_cm3": 120000000000.0,
    "E_back_V_cm": 53.39369235356037,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 1.031407725121312,
-    "kappa_muon": 1.0067965369026057
+    "sigma_ratio_fe55": 1.031407725121312,
+    "sigma_ratio_muon": 1.0067965369026057,
+    "kappa_fe55": 1.06380189543992,
+    "kappa_muon": 1.01363926671908
    },
    "warm": {
-    "kappa_fe55": 1.1172679420554352,
-    "kappa_muon": 1.1403520441519872
-   }
+    "sigma_ratio_fe55": 1.1172679420554352,
+    "sigma_ratio_muon": 1.1403520441519872,
+    "kappa_fe55": 1.2482876543447874,
+    "kappa_muon": 1.3004027846016157
+   },
+   "b_implied_per_um": 0.001433132678337497
   },
   {
    "N_cm3": 125000000000.0,
    "E_back_V_cm": 27.52924169240771,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 1.0767877805916504,
-    "kappa_muon": 1.0166633806171006
+    "sigma_ratio_fe55": 1.0767877805916504,
+    "sigma_ratio_muon": 1.0166633806171006,
+    "kappa_fe55": 1.1594719244314922,
+    "kappa_muon": 1.0336044294877915
    },
    "warm": {
-    "kappa_fe55": 1.1592195210317473,
-    "kappa_muon": 1.1491946197673613
-   }
+    "sigma_ratio_fe55": 1.1592195210317473,
+    "sigma_ratio_muon": 1.1491946197673613,
+    "kappa_fe55": 1.3437898979410736,
+    "kappa_muon": 1.32064827410225
+   },
+   "b_implied_per_um": 0.0014636119355111161
   },
   {
    "N_cm3": 130000000000.0,
    "E_back_V_cm": 1.6647910312549357,
    "undepleted_um": 0.0,
    "thermal": {
-    "kappa_fe55": 1.1591978382895523,
-    "kappa_muon": 1.0334727631112295
+    "sigma_ratio_fe55": 1.1591978382895523,
+    "sigma_ratio_muon": 1.0334727631112295,
+    "kappa_fe55": 1.343739628295171,
+    "kappa_muon": 1.0680659520927596
    },
    "warm": {
-    "kappa_fe55": 1.2360368744578722,
-    "kappa_muon": 1.1642055882423217
-   }
+    "sigma_ratio_fe55": 1.2360368744578722,
+    "sigma_ratio_muon": 1.1642055882423217,
+    "kappa_fe55": 1.5277871550195858,
+    "kappa_muon": 1.3553746516946503
+   },
+   "b_implied_per_um": 0.001492920362824706
   },
   {
    "N_cm3": 135000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 11.693664407666802,
    "thermal": {
-    "kappa_fe55": 1.2622814954580934,
-    "kappa_muon": 1.0587617427076028
+    "sigma_ratio_fe55": 1.2622814954580934,
+    "sigma_ratio_muon": 1.0587617427076028,
+    "kappa_fe55": 1.5933545737759207,
+    "kappa_muon": 1.1209764278212402
    },
    "warm": {
-    "kappa_fe55": 1.332815179286219,
-    "kappa_muon": 1.1867754631984186
-   }
+    "sigma_ratio_fe55": 1.332815179286219,
+    "sigma_ratio_muon": 1.1867754631984186,
+    "kappa_fe55": 1.7763963021357563,
+    "kappa_muon": 1.408436000049821
+   },
+   "b_implied_per_um": 0.001521360659180088
   },
   {
    "N_cm3": 136000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 14.114690444568396,
    "thermal": {
-    "kappa_fe55": 1.287827558097902,
-    "kappa_muon": 1.0652352125994198
+    "sigma_ratio_fe55": 1.287827558097902,
+    "sigma_ratio_muon": 1.0652352125994198,
+    "kappa_fe55": 1.6584998193964051,
+    "kappa_muon": 1.134726058161731
    },
    "warm": {
-    "kappa_fe55": 1.3569270367341137,
-    "kappa_muon": 1.1925582464309852
-   }
+    "sigma_ratio_fe55": 1.3569270367341137,
+    "sigma_ratio_muon": 1.1925582464309852,
+    "kappa_fe55": 1.8412509830200228,
+    "kappa_muon": 1.4221951711305463
+   },
+   "b_implied_per_um": 0.0015269849321843077
   },
   {
    "N_cm3": 138000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 18.87755590661584,
    "thermal": {
-    "kappa_fe55": 1.349661721396625,
-    "kappa_muon": 1.079981728113052
+    "sigma_ratio_fe55": 1.349661721396625,
+    "sigma_ratio_muon": 1.079981728113052,
+    "kappa_fe55": 1.8215867622033013,
+    "kappa_muon": 1.166360533058054
    },
    "warm": {
-    "kappa_fe55": 1.4155189675230826,
-    "kappa_muon": 1.205748846350587
-   }
+    "sigma_ratio_fe55": 1.4155189675230826,
+    "sigma_ratio_muon": 1.205748846350587,
+    "kappa_fe55": 2.003693947417614,
+    "kappa_muon": 1.4538302804757715
+   },
+   "b_implied_per_um": 0.0015381717845390354
   },
   {
    "N_cm3": 140000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 23.537991937304355,
    "thermal": {
-    "kappa_fe55": 1.4284168171892542,
-    "kappa_muon": 1.0987230131402583
+    "sigma_ratio_fe55": 1.4284168171892542,
+    "sigma_ratio_muon": 1.0987230131402583,
+    "kappa_fe55": 2.040374603629079,
+    "kappa_muon": 1.2071922596040083
    },
    "warm": {
-    "kappa_fe55": 1.490560424705881,
-    "kappa_muon": 1.2225542700497884
-   }
+    "sigma_ratio_fe55": 1.490560424705881,
+    "sigma_ratio_muon": 1.2225542700497884,
+    "kappa_fe55": 2.221770379699376,
+    "kappa_muon": 1.494638943216971
+   },
+   "b_implied_per_um": 0.0015492778622268146
   },
   {
    "N_cm3": 142000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 28.099618058533906,
    "thermal": {
-    "kappa_fe55": 1.5238183024622916,
-    "kappa_muon": 1.1221856835125694
+    "sigma_ratio_fe55": 1.5238183024622916,
+    "sigma_ratio_muon": 1.1221856835125694,
+    "kappa_fe55": 2.32202221891906,
+    "kappa_muon": 1.2593007082805727
    },
    "warm": {
-    "kappa_fe55": 1.5819782544875154,
-    "kappa_muon": 1.2436647744366456
-   }
+    "sigma_ratio_fe55": 1.5819782544875154,
+    "sigma_ratio_muon": 1.2436647744366456,
+    "kappa_fe55": 2.502655197671366,
+    "kappa_muon": 1.5467020711745525
+   },
+   "b_implied_per_um": 0.0015603048900840423
   },
   {
    "N_cm3": 144000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 32.56587722356744,
    "thermal": {
-    "kappa_fe55": 1.6353227643386208,
-    "kappa_muon": 1.1510466523330756
+    "sigma_ratio_fe55": 1.6353227643386208,
+    "sigma_ratio_muon": 1.1510466523330756,
+    "kappa_fe55": 2.6742805435641084,
+    "kappa_muon": 1.3249083958471801
    },
    "warm": {
-    "kappa_fe55": 1.6894117653613332,
-    "kappa_muon": 1.2697415158757943
-   }
+    "sigma_ratio_fe55": 1.6894117653613332,
+    "sigma_ratio_muon": 1.2697415158757943,
+    "kappa_fe55": 2.8541121129412965,
+    "kappa_muon": 1.61224351713856
+   },
+   "b_implied_per_um": 0.0015712545324212312
   },
   {
    "N_cm3": 146000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 36.940046739290324,
    "thermal": {
-    "kappa_fe55": 1.7603083581817929,
-    "kappa_muon": 1.1854517317481272
+    "sigma_ratio_fe55": 1.7603083581817929,
+    "sigma_ratio_muon": 1.1854517317481272,
+    "kappa_fe55": 3.098685515884679,
+    "kappa_muon": 1.4052958083046339
    },
    "warm": {
-    "kappa_fe55": 1.8104384011952381,
-    "kappa_muon": 1.3009784739782155
-   }
+    "sigma_ratio_fe55": 1.8104384011952381,
+    "sigma_ratio_muon": 1.3009784739782155,
+    "kappa_fe55": 3.27768720452237,
+    "kappa_muon": 1.6925449897546865
+   },
+   "b_implied_per_um": 0.0015821283959553817
   },
   {
    "N_cm3": 148000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 41.225248373886416,
    "thermal": {
-    "kappa_fe55": 1.8968776897158184,
-    "kappa_muon": 1.225599733955108
+    "sigma_ratio_fe55": 1.8968776897158184,
+    "sigma_ratio_muon": 1.225599733955108,
+    "kappa_fe55": 3.5981449697416203,
+    "kappa_muon": 1.5020947078708313
    },
    "warm": {
-    "kappa_fe55": 1.9432695189059739,
-    "kappa_muon": 1.3376245802776414
-   }
+    "sigma_ratio_fe55": 1.9432695189059739,
+    "sigma_ratio_muon": 1.3376245802776414,
+    "kappa_fe55": 3.7762964231090552,
+    "kappa_muon": 1.7892395177629363
+   },
+   "b_implied_per_um": 0.0015929280325621858
   },
   {
    "N_cm3": 150000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 45.424457720767464,
    "thermal": {
-    "kappa_fe55": 2.0428560181744557,
-    "kappa_muon": 1.2714536631023363
+    "sigma_ratio_fe55": 2.0428560181744557,
+    "sigma_ratio_muon": 1.2714536631023363,
+    "kappa_fe55": 4.173260710991592,
+    "kappa_muon": 1.6165944174163493
    },
    "warm": {
-    "kappa_fe55": 2.0857967450925354,
-    "kappa_muon": 1.3797165630432002
-   }
+    "sigma_ratio_fe55": 2.0857967450925354,
+    "sigma_ratio_muon": 1.3797165630432002,
+    "kappa_fe55": 4.350548061838615,
+    "kappa_muon": 1.903617794335741
+   },
+   "b_implied_per_um": 0.0016036549418614102
   },
   {
    "N_cm3": 152000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 49.540512882581424,
    "thermal": {
-    "kappa_fe55": 2.195994099821388,
-    "kappa_muon": 1.322697855639285
+    "sigma_ratio_fe55": 2.195994099821388,
+    "sigma_ratio_muon": 1.322697855639285,
+    "kappa_fe55": 4.822390086450348,
+    "kappa_muon": 1.7495296173127628
    },
    "warm": {
-    "kappa_fe55": 2.235800672800046,
-    "kappa_muon": 1.4270303456542168
-   }
+    "sigma_ratio_fe55": 2.235800672800046,
+    "sigma_ratio_muon": 1.4270303456542168,
+    "kappa_fe55": 4.998804648493139,
+    "kappa_muon": 2.0364156074179935
+   },
+   "b_implied_per_um": 0.0016143105736476516
   },
   {
    "N_cm3": 154000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 53.57612253288278,
    "thermal": {
-    "kappa_fe55": 2.354643993762129,
-    "kappa_muon": 1.3788766682237072
+    "sigma_ratio_fe55": 2.354643993762129,
+    "sigma_ratio_muon": 1.3788766682237072,
+    "kappa_fe55": 5.544348337360068,
+    "kappa_muon": 1.9013008661717117
    },
    "warm": {
-    "kappa_fe55": 2.391628227250279,
-    "kappa_muon": 1.4792006292586946
-   }
+    "sigma_ratio_fe55": 2.391628227250279,
+    "sigma_ratio_muon": 1.4792006292586946,
+    "kappa_fe55": 5.719885577380312,
+    "kappa_muon": 2.188034501599318
+   },
+   "b_implied_per_um": 0.0016248963301776199
   },
   {
    "N_cm3": 156000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 57.53387340749828,
    "thermal": {
-    "kappa_fe55": 2.5176900006370837,
-    "kappa_muon": 1.439671909362303
+    "sigma_ratio_fe55": 2.5176900006370837,
+    "sigma_ratio_muon": 1.439671909362303,
+    "kappa_fe55": 6.3387629393079585,
+    "kappa_muon": 2.072655206606899
    },
    "warm": {
-    "kappa_fe55": 2.552140602806407,
-    "kappa_muon": 1.53597590911539
-   }
+    "sigma_ratio_fe55": 2.552140602806407,
+    "sigma_ratio_muon": 1.53597590911539,
+    "kappa_fe55": 6.513421656493051,
+    "kappa_muon": 2.3592219933828487
+   },
+   "b_implied_per_um": 0.0016354135683241669
   },
   {
    "N_cm3": 158000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 61.416237272661874,
    "thermal": {
-    "kappa_fe55": 2.6837116809045765,
-    "kappa_muon": 1.5047862976957271
+    "sigma_ratio_fe55": 2.6837116809045765,
+    "sigma_ratio_muon": 1.5047862976957271,
+    "kappa_fe55": 7.202308386223668,
+    "kappa_muon": 2.2643818017328137
    },
    "warm": {
-    "kappa_fe55": 2.7158958067625,
-    "kappa_muon": 1.5971123992304732
-   }
+    "sigma_ratio_fe55": 2.7158958067625,
+    "sigma_ratio_muon": 1.5971123992304732,
+    "kappa_fe55": 7.376090033190131,
+    "kappa_muon": 2.5507680157757187
+   },
+   "b_implied_per_um": 0.0016458636016064246
   },
   {
    "N_cm3": 160000000000.0,
    "E_back_V_cm": 0.0,
    "undepleted_um": 65.22557741256833,
    "thermal": {
-    "kappa_fe55": 2.8517838051114413,
-    "kappa_muon": 1.5738643407146153
+    "sigma_ratio_fe55": 2.8517838051114413,
+    "sigma_ratio_muon": 1.5738643407146153,
+    "kappa_fe55": 8.132670871095891,
+    "kappa_muon": 2.477048962973051
    },
    "warm": {
-    "kappa_fe55": 2.8819401487543335,
-    "kappa_muon": 1.6623003117337452
-   }
+    "sigma_ratio_fe55": 2.8819401487543335,
+    "sigma_ratio_muon": 1.6623003117337452,
+    "kappa_fe55": 8.30557902100215,
+    "kappa_muon": 2.7632423263901065
+   },
+   "b_implied_per_um": 0.0016562477021046574
   }
  ]
 }

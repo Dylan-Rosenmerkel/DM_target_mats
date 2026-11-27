@@ -11,9 +11,11 @@ Near a zero-field point diffusion dominates: 1/E is capped at 1/E_c, E_c = sqrt(
 Scan: bias fixed, bulk donor density N varied -> back field E_b = V/d - (eN/eps) d/2. For E_b < 0 the back is undepleted over a width w;
 a hole created there diffuses (field-free) to the depletion edge, adding about w^2 to sigma^2 for a deposit at the back (w^2/3 averaged
 over a uniform start in the layer); deposits deeper than w are unaffected.
-kappa_Fe55 = sqrt(<sigma_true^2>/<sigma_ref^2>) over the Fe-55 absorption depths (exponential, 29 um, from the back);
-kappa_muon = sqrt(sum sigma_true^2 / sum sigma_ref^2) over depths uniform in 5-665 um (as in hot_hole_diffusion.py).
+kappa (as in the diffusion model A = kappa 2kT eps/(e^2 N): a sigma^2 FACTOR) kappa_Fe55 = <sigma_true^2>/<sigma_ref^2> over the Fe-55 absorption depths (exponential, 29 um, from the back);
+kappa_muon = sum sigma_true^2 / sum sigma_ref^2 over depths uniform in 5-665 um (as in hot_hole_diffusion.py).
 Both with and without warm holes (Canali, mu0 = 2700, as hot_hole_diffusion.py).
+RESULT (corrected 2026-11-27): kappa 1.41/1.12 needs N ~1.30-1.33e11, whose field implies b ~1.50e-3/um, 3-4 sigma above the measured
+1.407 +- 0.027 (Fe-55) / 1.396 +- 0.035 (muons): the CCDs are NOT underdepleted (measured b -> V_fd 40 V at 45.1 V bias).
 Output: data/benchmarks/diffusion/back_field_kappa.json
 """
 import json, os
@@ -76,9 +78,12 @@ def main():
         for heat in (False, True):
             k_fe = np.sqrt(np.sum(sig2(E, w, heat, zfe, N) * wfe) / ref_fe)
             k_mu = np.sqrt(np.sum(sig2(E, w, heat, zmu, N)) / ref_mu)
-            r['warm' if heat else 'thermal'] = dict(kappa_fe55=float(k_fe), kappa_muon=float(k_mu))
+            r['warm' if heat else 'thermal'] = dict(sigma_ratio_fe55=float(k_fe), sigma_ratio_muon=float(k_mu),
+                                                    kappa_fe55=float(k_fe ** 2), kappa_muon=float(k_mu ** 2))   # kappa = sigma^2 factor
+        s_ = Q * N / EPS * 1e-4
+        r['b_implied_per_um'] = float(s_ / E[0])               # curvature of sigma^2(z) = -A ln(1 - b z); 1/b = depletion depth if w > 0
         rows.append(r)
-        print(f"N {N:.3g}: E_back {Eb:6.1f} V/cm, undepleted {w:5.1f} um | thermal kappa Fe55 {r['thermal']['kappa_fe55']:.3f} "
+        print(f"N {N:.3g}: E_back {Eb:6.1f} V/cm, undepleted {w:5.1f} um, b {r['b_implied_per_um']:.4e} | thermal kappa Fe55 {r['thermal']['kappa_fe55']:.3f} "
               f"muon {r['thermal']['kappa_muon']:.3f} | warm Fe55 {r['warm']['kappa_fe55']:.3f} muon {r['warm']['kappa_muon']:.3f}",
               flush=True)
     o = os.path.join(R, 'data', 'benchmarks', 'diffusion'); os.makedirs(o, exist_ok=True)
