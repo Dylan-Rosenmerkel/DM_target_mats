@@ -4,8 +4,8 @@ The point model (dmtargets.pcc_background) put each decay's whole energy at one 
 electrons whose CSDA range in Si is comparable to the PCC layer, so a track samples many collection values eta(z') and electrons heading
 out of the back surface leave only part of their energy. Model (simple, documented):
   decay scheme (NNDC/ENSDF, rounded): 84 % beta- to the 46.5 keV level of 210Bi (Q = 17.0 keV), which de-excites mostly by internal
-     conversion: conversion electron 30.2 keV (L, 58 %) or 42.5 keV (M+, 18 %), otherwise a 46.5 keV gamma / Bi L X-rays (escape or
-     deposit far away: ignored); 16 % beta- to the ground state (Q = 63.5 keV). 210Bi (Q = 1.16 MeV, through-going) is not included.
+     conversion: conversion electron 30.2 keV (L, 58 % per decay) or 42.5 keV (M+, 21 %), otherwise a 46.5 keV gamma (escape or
+     deposit far away: ignored), plus the Auger electrons of the Bi vacancy (see electrons(); corrected 2026-11-27); 16 % beta- to the ground state (Q = 63.5 keV). 210Bi (Q = 1.16 MeV, through-going) is not included.
   beta spectrum: allowed shape N(T) ~ p E (Q - T)^2 F(Z,T) with a nonrelativistic Fermi factor.
   source depth: z0 ~ exponential with lambda = 3 um below the back surface (DAMIC at SNOLAB fit, as in the point model).
   transport: CSDA straight line, isotropic direction, Kanaya-Okayama range R(T) = 0.0318 T^1.67 um (T in keV, Si), residual energy
@@ -56,13 +56,20 @@ def beta_sample(Q, n):
 
 
 def electrons(n):
-    """List of (T0 keV) arrays per decay: one or two electrons."""
+    """(beta, conversion electron, Auger electron) kinetic energies in keV per decay (0 = none).
+    Corrected 2026-11-27 (physics audit): the ENSDF/DDEP conversion intensities, L 58 % and M+ 18-21 % PER DECAY (gamma 46.5 keV 4.25 %),
+    were applied as fractions of the 84 % excited-state branch, giving L 48.7 % and M+ 15.1 % per decay with 20 % of the excited decays
+    wrongly emitting no electron. Now, per 46.5 keV transition: L 0.690, M+ 0.255, gamma 0.055 (alpha_total ~ 18). Each L conversion
+    leaves a Bi L vacancy: Auger electron ~8.5 keV with probability 0.6 (L fluorescence yield ~0.4; the L X-rays, 10-13 keV, are
+    ignored); each M+ conversion: ~2.5 keV of M Auger/cascade electrons, emitted as one electron."""
     br = rng.random(n)
     to_exc = br < 0.84
     t_beta = np.where(to_exc, beta_sample(17.0, n), beta_sample(63.5, n))
     u = rng.random(n)
-    ce = np.where(to_exc & (u < 0.58), 30.2, np.where(to_exc & (u < 0.76), 42.5, 0.0))
-    return t_beta, ce
+    isL = to_exc & (u < 0.690); isM = to_exc & (u >= 0.690) & (u < 0.945)
+    ce = np.where(isL, 30.2, np.where(isM, 42.5, 0.0))
+    au = np.where(isL & (rng.random(n) < 0.6), 8.5, np.where(isM, 2.5, 0.0))
+    return t_beta, ce, au
 
 
 def track_deposits(T0, z0):
@@ -81,12 +88,12 @@ def track_deposits(T0, z0):
 
 KMAX = 30
 hist = {p: np.zeros(KMAX + 1) for p in PROFILES}
-tb, ce = electrons(NDEC)
+tb, ce, au = electrons(NDEC)
 z0s = (rng.exponential(LAM, NDEC) if SRC == 'si' else rng.uniform(-T_DEAD, 0.0, NDEC) if SRC == 'coating'
        else np.full(NDEC, -T_DEAD + 1e-4))
 for i in range(NDEC):
     zs, es = [], []
-    for T0 in (tb[i], ce[i]):
+    for T0 in (tb[i], ce[i], au[i]):
         if T0 > 0.05:
             if MODEL == 'joy':
                 from dmtargets.electron_mc import track as joy_track
