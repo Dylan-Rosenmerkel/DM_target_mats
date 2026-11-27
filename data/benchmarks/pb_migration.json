@@ -1,0 +1,29 @@
+{
+ "doc": "Migration barriers of Pb in the CCD backside materials from DFT (GPAW LCAO dzp, PBE). 2026-11-26.\n\nQuestion: can 210Pb implanted ~30 nm into the outer oxide of the 3.3 um dead stack (radon recoil implantation,\nanalysis/pb210_recoil_implant.py) migrate into the Si within the detector's life? At room temperature (or 135 K) a diffusion length\nof 1 um in ~3 yr needs D > 1e-16 cm^2/s, i.e. a migration barrier below ~0.8 eV (D0 ~ 1e-3 cm^2/s). Barriers well above that rule\nmigration out; a few tenths of an eV would allow it.\n\nMethod: the \"drag\" method. The Pb is held at points along a migration coordinate (its coordinate along the path is fixed, its\ntransverse coordinates and all host atoms relax); the energy profile E(s) gives the barrier max - min. Each point is checkpointed\n(json), so the run resumes after a container reset.\nPaths:\n  si_int   : interstitial Pb in Si (64-atom cubic supercell, a = 5.431 A), T site -> H site along [111] (the T-H-T path is symmetric)\n  quartz   : interstitial Pb in alpha-quartz (2x2x2, 72 atoms), along the open c-axis channel over one lattice constant c\n  si_subv  : substitutional Pb next to a vacancy in Si (63 Si + Pb): the Pb hops into the vacancy (vacancy-mediated diffusion; the\n             activation energy adds the vacancy formation energy, so this is a lower bound on the barrier for bulk diffusion); computed\n             to the midpoint of the symmetric hop\nAmorphous SiO2 and Si3N4 have smaller rings than the quartz channel, so the quartz barrier is a LOWER bound for the real stack.",
+ "paths": {
+  "si_int": {
+   "s_A": [
+    0.0,
+    0.29396149799708027,
+    0.5879229959941613,
+    0.8818844939912417,
+    1.175845991988322
+   ],
+   "E_eV": [
+    0.0,
+    0.04516679371636201,
+    0.14618199286621802,
+    0.28452607097659666,
+    0.3601136105785372
+   ],
+   "barrier_eV": 0.3601136105785372,
+   "method": "drag, LCAO dzp PBE",
+   "kpts": [
+    1,
+    1,
+    1
+   ],
+   "fmax": 0.08
+  }
+ }
+}

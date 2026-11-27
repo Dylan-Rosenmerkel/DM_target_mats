@@ -1210,7 +1210,7 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
       per 210Bi decay 1.4-1.7, per 210Pb decay ~0.008, per lost back hole 1.5e-6. Underground (DAMIC-SNOLAB 210Pb level):
       2e-8 e/pix/day, negligible; SURFACE lab (JHU): ~1e-2 e/pix/day from muon Cherenkov alone -> mask/veto around muons.
   (3) Pb MIGRATION BARRIERS (dft/pb_migration/pb_barriers.py, GPAW LCAO dzp PBE, Gamma, drag method; paths si_int, si_subv, quartz)
-      RUNNING in queue 42 B (mpiexec -n 3; ~12-14 h, si_int T->H: 0.00/0.05/0.15/0.28 eV at points 0-3, H pending; checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
+      RUNNING in queue 42 B (mpiexec -n 3; ~12-14 h, si_int DONE: T->H barrier 0.36 eV (T minimum, H saddle) -> interstitial Pb in Si is MOBILE at room T (well below 0.8 eV); checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
       would allow 1 um migration in ~3 yr at room T.
 - NEXT (later list): Pb diffusion barriers via DFT, Si/SiO2 interface S, pixel fields, Fano, 210Po recoil
   quenching; P-diffusion profile from the gettering poly (needs W, anneal T/t from the user)
