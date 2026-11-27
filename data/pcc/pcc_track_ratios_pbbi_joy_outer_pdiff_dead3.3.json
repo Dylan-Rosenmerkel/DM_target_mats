@@ -90,5 +90,9 @@
  "heavy_ne20_fair_tsai_1050C_43min_today": {
   "median": 5.129016520431703,
   "max": 8.898780916991342
+ },
+ "heavy_ne20_fair_1100C_229min_today": {
+  "median": 7.1522202784687945,
+  "max": 13.269613557389132
  }
 }
