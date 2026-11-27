@@ -1212,7 +1212,14 @@ conventions) with identical halo, F_DM and exposure, (d) fix whatever disagrees 
   (3) Pb MIGRATION BARRIERS (dft/pb_migration/pb_barriers.py, GPAW LCAO dzp PBE, Gamma, drag method; paths si_int, si_subv, quartz)
       RUNNING in queue 42 B (mpiexec -n 3; ~12-14 h, si_int DONE: T->H barrier 0.36 eV (T minimum, H saddle) -> interstitial Pb in Si is MOBILE at room T (well below 0.8 eV); si_subv DONE: no barrier, energy falls 0.56 eV to the split-vacancy Pb-V complex (ground state; complex migration not computed); quartz: first run used a malformed alpha-quartz cell (Si 1.30 A from O, settings mixed) and was stopped 02:21 UTC; fixed (ase.spacegroup P3_221, Si-O 1.61 A) and rerun as QUEUE 43 (scripts/queue/run_queue43.sh, log ~/work/queue43.log); quartz DONE (queue 43, 05:40 UTC): c-channel barrier 0.31 eV. => neutral interstitial Pb MOBILE in Si and quartz (L(3 yr) mm at 300 K, ~3/20 um at 135 K); lower bounds (no channels in a-SiO2/Si3N4; Pb2+ bonded state likely). Written up in explainer, report, docs. NEXT (user 2026-11-27 ~1 AM EST: "start next steps on your own"): QUEUE 44 RUNNING (scripts/queue/run_queue44.sh, log ~/work/queue44.log, 4 MPI ranks):
       si3n4 DONE 08:07 UTC: barrier 0.36 eV along the beta-Si3N4 c channel (profile 0/0.35/0/0.36/0, period c/2) -> neutral Pb mobile in crystalline nitride too; quartz_x (sideways hop between quartz channels through the 1.57 A-clearance ring
-      window = proxy for a-SiO2, which has no straight channels), quartz_q2 (Pb2+ along the quartz channel). An a-SiO2 melt-quench model
+      window = proxy for a-SiO2, which has no straight channels), quartz_q2 (Pb2+ along the quartz channel).
+      quartz_x: ring-window hop barrier 1.96 eV (profile 0/0.34/0.73/1.53/1.96/1.77/1.28/0.38/..) -> Pb in amorphous oxide (no straight
+      channels) is IMMOBILE: radon-implanted 210Pb stays in the outer oxide. PLAN (user asked "think about what is next", 2026-11-27 ~6 AM EST):
+      (1) re-baseline the background with 210Pb in the OUTER oxide = QUEUE 45 (waits for 44; h4 + pdiff profiles, outer + si, 210Pb and
+      210Pb+210Bi; pcc_bi210_mc.py now takes PROFILE_SET) -> one best-estimate table + uncertainty band + measurement ranking;
+      (2) Fe-55 photoelectron/Auger smearing of the PCC profile (directions item 4); (3) kappa(Fe-55) from a low-field back region
+      (field profile + P-tail built-in field); (4) a-SiO2 model only if needed (lammps install blocked); materials program (GW, ZrTe5)
+      stays paused until the user says. An a-SiO2 melt-quench model
       was NOT built: installing the lammps wheel was blocked by the permission classifier (would need the user's OK).; checkpointed per point in ~/work/pb_migration). Criterion: barrier < ~0.8 eV
       would allow 1 um migration in ~3 yr at room T.
 - NEXT (later list): Pb diffusion barriers via DFT, Si/SiO2 interface S, pixel fields, Fano, 210Po recoil
