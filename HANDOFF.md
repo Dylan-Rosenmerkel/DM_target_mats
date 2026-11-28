@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-11-28 02:30 UTC checks:** (i) QUEUE 22 ZrTe5 FAILED at relax: `dftd4` not installed (added to setup_env.sh, pip-installed); queue 22 now waits for queue 20 (GW) to finish so they don't share memory. (ii) QUEUE 25 DONE but the round-7 fit's momentum-conserving variants (B, C) were unphysical (p2 falling with E, eps rms 120 %): BUG in diamond's factor, whose band window (emax = min(5, 4 Eg) = 5 eV) was below its own 5.48 eV gap -> f = 0 above 7.4 eV, and CascadeELF extrapolated the last value (0) to all higher E -> no ionization in C, D driven to the grid floor. Fixed: emax >= 2 Eg (only C changes), factor -> 1 above its grid; ii_C recomputed, fit rerun (old outputs kept as ii_C_emax5_bad.json, yield_fit_v7_badC.json).
+
 **GW STAGE A DONE 2026-11-28 00:49 UTC (7:49 PM EST 11-27): G0W0+SOC (K=4, 100 eV, PPA) Gamma gap 88.8 meV (PBE+SOC 142.6), As-p VB/CB 0.02/0.67 -> STILL INVERTED (strong TI). Written up (logbook, full_report_z2, dft_summary). Stages B/C were OOM-KILLED (signal 9, 01:31 UTC) at the start of G0W0 (711 bands, 32 IBZ k, 4 ranks, while queues 22+25 held ~6 GB of 16 GB). Fix: nblocksmax=True in gw_run.py; run_queue20.sh now waits for queues 22 and 25 to finish before B/C (gs_k6_e150.gpw is kept, so B restarts at G0W0). Queue 22 ZrTe5 chain started 00:49; queue 25 at CdTe package.**
 
 **PHYSICS AUDIT 2026-11-27 (user: "full physics audit of all results"): docs/audit_2026-11-27.md.** Two errors found:

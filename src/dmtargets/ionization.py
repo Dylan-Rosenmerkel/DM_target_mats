@@ -332,7 +332,7 @@ class CascadeELF(CascadeMC):
             g_ee = self.gamma_ee[kind]
             if ii_factor is not None and kind in ii_factor:
                 Ef, ff = ii_factor[kind]
-                g_ee = g_ee * np.interp(E, Ef, ff, left=0.0, right=float(ff[-1]))
+                g_ee = g_ee * np.interp(E, Ef, ff, left=0.0, right=1.0)   # factor -> 1 well above threshold (by construction)
             self._rate_ee[kind] = np.where(E >= self.Eth, g_ee, 0.0)
             self._rate_em[kind] = g_ph                                   # emission rate at E (final DOS at E - hw)
             P = np.where(E >= self.Eth, g_ee / np.maximum(g_ee + g_ph, 1e-300), 0.0)

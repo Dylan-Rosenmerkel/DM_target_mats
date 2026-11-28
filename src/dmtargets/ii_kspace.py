@@ -157,7 +157,9 @@ def factors_from_bands(E, nval, Eg, de=None, emax=None, smooth=None):
     vbm, cbm = E[..., :nval].max(), E[..., nval:].min()
     Ec, Eh = E[..., nval:] - cbm, vbm - E[..., :nval]
     de = de or float(np.clip(Eg / 40.0, 0.005, 0.025))
-    emax = emax or float(min(5.0, max(4.0 * Eg, 1.0)))
+    # window >= 2 Eg: the threshold region (E_g .. ~2 E_g above the band edge) must be inside the table (2026-11-28: the old cap of 5 eV
+    # was below diamond's own 5.48 eV gap, so its factor was smoothing leakage and 0 above 7.4 eV)
+    emax = emax or float(max(min(5.0, max(4.0 * Eg, 1.0)), 2.0 * Eg))
     smooth = smooth or 2.5 * de
     ps = phase_space(Ec, Eh, de=de, emax=emax)
     s = suppression(ps, Eg=Eg, Emax=Eg + emax, smooth=smooth)

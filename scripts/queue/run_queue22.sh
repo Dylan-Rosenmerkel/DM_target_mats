@@ -5,7 +5,9 @@
 # Relaunched by scripts/queue/resume_all.sh. Log: ~/work/queue22.log (chain output ~/work/zrte5_chain.log)
 export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue22.log; }
-until grep -qE "GW stage A (done|FAILED)|queue 20 finished" ~/work/queue20.log 2>/dev/null; do sleep 120; done
+# 2026-11-28: first attempt failed (dftd4 not installed; now in setup_env.sh) and its relax shared memory with GW stage B (OOM-killed);
+# rerun only after queue 20 has finished
+until tail -n1 ~/work/queue20.log 2>/dev/null | grep -q "queue 20 finished"; do sleep 120; done
 log "ZrTe5 chain start"
 cd $R/src && nice -n 10 python -m dmchain run ../specs/ZrTe5_newmaterial.yaml >> ~/work/zrte5_chain.log 2>&1 \
   && log "ZrTe5 chain done" || log "ZrTe5 chain FAILED (see ~/work/zrte5_chain.log)"
