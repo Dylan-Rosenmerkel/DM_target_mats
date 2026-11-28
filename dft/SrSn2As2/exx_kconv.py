@@ -10,6 +10,8 @@ Both pieces move by 0.3-0.5 eV between K=4 and K=6 in opposite directions. This 
 (occupied bands only), on K = 4, 6, 8, 10: non-self-consistent EXX eigenvalues on PBE wave functions, the same routine GPAW's G0W0
 uses. If d(exx-vxc) is still moving at K=8-10, the stage-B verdict is not k-converged.
 
+Memory (2026-11-28): K=8 at 500 eV / 40 bands needs ~6 GB per rank on 2 ranks (all BZ wave functions in real space); hence
+ECUT_GS / NB env overrides (output exx_kconv_e<ECUT>_nb<NB>.json).
 Output: exx_kconv.json in the working directory (one entry per K, written as each finishes; finished K are skipped on rerun).
 """
 import os, sys, json, time
@@ -25,7 +27,9 @@ import qeio                                                   # noqa: E402
 
 KS = [int(k) for k in os.environ.get('KS', '4 6 8 10').split()]
 ECUT_GS = float(os.environ.get('ECUT_GS', 500))
-out = 'exx_kconv.json'
+NB = int(os.environ.get('NB', 40))                            # bands in the ground state (EXX uses all of them; memory ~ NB x Nk x grid)
+tag = '' if (ECUT_GS == 500 and NB == 40) else f'_e{int(ECUT_GS)}_nb{NB}'
+out = f'exx_kconv{tag}.json'
 res = json.load(open(out)) if os.path.exists(out) else {}
 
 
@@ -38,11 +42,11 @@ z = json.load(open(os.path.join(HERE, 'expt_z.json')))
 for K in KS:
     if str(K) in res:
         continue
-    gpw = f'exx_gs_k{K}.gpw'
+    gpw = f'exx_gs_k{K}{tag}.gpw'
     if not os.path.exists(gpw):
         at = qeio.structure(z['zSn'], z['zAs'])
         calc = GPAW(mode=PW(ECUT_GS), xc='PBE', kpts={'size': (K, K, K), 'gamma': True}, occupations=FermiDirac(0.01),
-                    nbands=40, convergence={'density': 1e-6, 'bands': 32}, txt=gpw.replace('.gpw', '.txt'), parallel={'domain': 1})
+                    nbands=NB, convergence={'density': 1e-6, 'bands': min(32, NB - 2)}, txt=gpw.replace('.gpw', '.txt'), parallel={'domain': 1})
         at.calc = calc
         at.get_potential_energy()
         calc.write(gpw, mode='all')
