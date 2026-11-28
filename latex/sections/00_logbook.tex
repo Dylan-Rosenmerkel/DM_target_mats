@@ -2,6 +2,23 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-28 -- $G_0W_0$+SOC for \SSA{}, stage B: the ordering flips to normal (gap 36~meV), but it is not $k$-converged}
+\begin{itemize}[nosep]
+\item Stage B: $6^3$ $k$-grid, 150~eV response cutoff extrapolated to infinity, plasmon pole, 711 bands (32 $q$-points, $\approx$5.5~h on 4 cores).
+  $G_0W_0$+SOC $\Gamma$ gap 36.0~meV, but now the As-$p$ weight sits on the \emph{valence} edge (VB 0.67, CB 0.02): \emph{normal} ordering.
+  PBE+SOC on the same grid: 149.6~meV, inverted.
+\item What flips it: the scalar-relativistic $\Gamma$ gap between bands 23 (PBE VB) and 24 (PBE CB) is 0.107~eV in PBE. The $GW$ correction
+  of band 24 relative to band 23 is $-0.07$~eV in stage A and $-0.20$~eV in stage B, so in stage B the two bands cross before SOC is added.
+\item Why it is not settled: that differential is the sum of two pieces that both move by 0.3--0.5~eV between $4^3$ and $6^3$, in opposite
+  directions. The correlation part goes from $-0.89$ to $-0.59$~eV, the same at all three cutoffs of the extrapolation, so the cutoff is not the
+  cause. The exchange part ($\Sigma_x-v_{xc}$) goes from $+0.80$ to $+0.33$~eV. The net change, 0.13~eV, is as large as the gap being tested.
+  One-shot $G_0W_0$ also cannot follow the wave functions through a band crossing. So the verdict after stage B is: \SSA{} sits at the
+  topological critical point within $GW$ accuracy, and $GW$ does not confirm the strong-TI assignment.
+\item Running next: the exchange part on $4^3$, $6^3$, $8^3$, $10^3$ grids (\texttt{dft/SrSn2As2/exx\_kconv.py}, cheap, occupied bands only).
+  Then the plasmon-pole check at stage-A settings (full frequency on 2 ranks). The planned stage C ($6^3$, full frequency) cannot run: this
+  GPAW build has no ScaLAPACK, and the undistributed run needs $\sim$3~GB per rank. Files: \texttt{dft/SrSn2As2/runs/gw/gw\_k6\_e150x\_ppa.json}, \texttt{qcache\_g0w0\_k6\_e150x\_ppa/}.
+\end{itemize}
+
 \subsection*{2026-11-28 -- Yield model round 7: momentum conservation does not explain the near-threshold Si deficit}
 \begin{itemize}[nosep]
 \item Momentum-conserving impact-ionization factors from each material's own DFT bands ($20^3$ full grid) for Si, Ge, GaAs, CdTe, C, fed into the
