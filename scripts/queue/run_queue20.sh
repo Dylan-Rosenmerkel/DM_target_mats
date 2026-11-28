@@ -10,8 +10,8 @@
 export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; W=~/work/gw; M=$R/dft/SrSn2As2/runs/gw
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue20.log; }
 mkdir -p $W $M && cd $W
-sync_out(){ cp -u $W/gw_*.json $W/exx_kconv.json $W/gs_*.txt $W/g0w0_*.txt $M/ 2>/dev/null; for d in $W/qcache_*; do [ -d "$d" ] && mkdir -p $M/$(basename $d) && cp -u $d/* $M/$(basename $d)/ 2>/dev/null; done; true; }
-restore(){ for d in $M/qcache_*; do [ -d "$d" ] && mkdir -p $W/$(basename $d) && cp -n $d/* $W/$(basename $d)/ 2>/dev/null; done; cp -n $M/gw_*.json $M/exx_kconv.json $W/ 2>/dev/null; true; }
+sync_out(){ cp -u $W/gw_*.json $W/exx_kconv*.json $W/gs_*.txt $W/g0w0_*.txt $M/ 2>/dev/null; for d in $W/qcache_*; do [ -d "$d" ] && mkdir -p $M/$(basename $d) && cp -u $d/* $M/$(basename $d)/ 2>/dev/null; done; true; }
+restore(){ for d in $M/qcache_*; do [ -d "$d" ] && mkdir -p $W/$(basename $d) && cp -n $d/* $W/$(basename $d)/ 2>/dev/null; done; cp -n $M/gw_*.json $M/exx_kconv*.json $W/ 2>/dev/null; true; }
 restore
 ( while sleep 900; do sync_out; done ) & SYNC=$!
 trap 'kill $SYNC 2>/dev/null' EXIT
@@ -35,12 +35,15 @@ stage B 6 150 1 1
 # to measure the plasmon-pole error.
 # 2026-11-28 18:25: C4 OOM-killed on 4 ranks (808 frequencies, chi0_wGG 1.13 GB/rank, RSS 3.6 GB/rank); undistributed memory is per
 # rank, so run it on 2 ranks. First the cheap exchange k-convergence check (exx_kconv.py, K = 4 6 8 10), which tests the stage-B verdict.
-if ! grep -q '"10"' $W/exx_kconv.json 2>/dev/null; then
-  log "EXX k-convergence start"
-  mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/exx_kconv.py >> $W/exx_kconv.log 2>&1 \
-    && log "EXX k-convergence done: $(grep -h 'd(exx' $W/exx_kconv.log | tr '\n' ' ')" || log "EXX k-convergence FAILED (see $W/exx_kconv.log)"
-  cp -u $W/exx_kconv.json $M/ 2>/dev/null
+# 2026-11-28 18:46: the 500 eV / 40-band run did K=4, 6 (d = +0.797, +0.328 eV: reproduces the stage A/B values) and was OOM-killed
+# at K=8 (5.9 GB/rank). Lighter settings: 400 eV, 30 bands, K = 4 6 8 (K=10 only if K=8 fits easily: run separately).
+if ! grep -q '"8"' $W/exx_kconv_e400_nb30.json 2>/dev/null; then
+  log "EXX k-convergence (400 eV, 30 bands) start"
+  KS="4 6 8" ECUT_GS=400 NB=30 mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/exx_kconv.py >> $W/exx_kconv2.log 2>&1 \
+    && log "EXX k-convergence done: $(grep -h 'd(exx' $W/exx_kconv2.log | tr '\n' ' ')" || log "EXX k-convergence FAILED (see $W/exx_kconv2.log)"
+  cp -u $W/exx_kconv*.json $M/ 2>/dev/null
 fi
-NP=2 stage C4 4 100 0 0
+# C4 was OOM-killed on 2 ranks too (6.4 GB/rank: the undistributed chi0 copies scale with ranks); 1 rank, ~7 GB, slow
+NP=1 stage C4 4 100 0 0
 sync_out
 log "queue 20 finished"
