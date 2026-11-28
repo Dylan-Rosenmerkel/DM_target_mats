@@ -405,3 +405,23 @@ Together with point-cloud repulsion (1.06), warm holes (σ² factor 1.18, too sm
   1. Si quenching at 0.1–1 keVnr, through the shape of the 290 eVee edge.
   2. A direct template for "NR-like local releases", to compare with the LEE spectrum shape.
   3. A test of whether any LEE component scales with thermal flux.
+
+## LEE: what would distinguish the surviving origins (observables DAMIC-M can vary)
+
+The budget (lee_candidate_budget.py) leaves three classes. Each predicts a different dependence on things the experiment controls:
+
+| origin | time since cooldown / arrival underground | CCD temperature | exposure vs readout time | thermal-neutron flux | depth / position | correlation with earlier big events |
+|---|---|---|---|---|---|---|
+| stored-energy release (mounting stress, fabrication defects), if it ionizes | decays after each cooldown (calorimeter LEEs: τ ~ days–weeks); resets with thermal cycling | weak (driven by relaxation, not kT) | scales with exposure | none | may cluster near mounts/edges or the back | none |
+| cosmogenic radiation-damage annealing | decays with time underground; reset by surface exposure; ∝ prior exposure | Arrhenius (annealing barrier) | exposure | none | uniform | none |
+| thermally activated charge release from traps (clusters) | can follow fills | Arrhenius: ×1.8 / ×3.3 / ×5.9 / ×19 from 135 → 145 K for E_t = 0.1 / 0.2 / 0.3 / 0.5 eV (×4–825 at 160 K) | exposure | none | follows trap density | YES: excess after high-energy events in the same region |
+| readout-made clusters (serial register, amplifier) | none | via the register | scales with READOUT time | none | horizontal/register geometry | with clock settings |
+| thermal-neutron capture recoils (known physics) | none | none | exposure | ∝ flux | uniform | none; box spectrum, 290 eVee edge |
+
+**Cheapest discriminating measurements** (no new hardware):
+1. Rate vs time since cooldown, and after a deliberate warm-up cycle (stored energy, annealing).
+2. Rate at two CCD temperatures, 135 and 145–150 K (traps, annealing). A trap origin with E_t ≥ 0.3 eV changes ×6 or more.
+3. Rate vs exposure time at fixed readout time (bulk vs readout origin).
+4. Spatial-temporal correlation of LEE clusters with preceding muons or high-energy deposits (trap filling).
+
+With a capture source (capture_calibration_design.py), the NR template and the flux scaling come for free.
