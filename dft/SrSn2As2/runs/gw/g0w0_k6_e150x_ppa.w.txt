@@ -574,4 +574,324 @@ In total 2 allowed symmetries.
 126 groups of equivalent kpoints. 41.666666666666664% reduction.
 
 Integral kind: response function
-121.82357788085938s |---------------------------
+121.82357788085938s |----------------------------------------| Time: 116.316s
+
+Sat Nov 28 03:33:59 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, -0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 568
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.845703125 M / cpu
+        Memory usage before allocation: 2823.8125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+159.2720718383789s |----------------------------------------| Time: 150.068s
+
+Sat Nov 28 03:38:01 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, 1.3877787807814457e-17]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 565
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.741973876953125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+991.2447052001953s |----------------------------------------| Time: 1014.432s
+
+Sat Nov 28 03:55:53 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, 1.3877787807814457e-17]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 565
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.741973876953125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+121.17914581298828s |----------------------------------------| Time: 113.376s
+
+Sat Nov 28 03:58:57 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, 1.3877787807814457e-17]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 565
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.741973876953125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+153.41310119628906s |----------------------------------------| Time: 141.112s
+
+Sat Nov 28 04:02:53 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 558
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.5020751953125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+56 groups of equivalent kpoints. 74.07407407407408% reduction.
+
+Integral kind: response function
+437.5116591453552s |----------------------------------------| Time: 439.499s
+
+Sat Nov 28 04:10:31 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 558
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.5020751953125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+56 groups of equivalent kpoints. 74.07407407407408% reduction.
+
+Integral kind: response function
+54.40804433822632s |----------------------------------------| Time: 50.708s
+
+Sat Nov 28 04:11:46 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.16666666666666669, 0.16666666666666669, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 558
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.5020751953125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 6
+    Indirect symmetries (TUq -> q): 0
+In total 6 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+56 groups of equivalent kpoints. 74.07407407407408% reduction.
+
+Integral kind: response function
+67.56266117095947s |----------------------------------------| Time: 64.204s
+
+Sat Nov 28 04:13:21 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.3333333333333333, -0.16666666666666669, -0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 573
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 10.019805908203125 M / cpu
+        Memory usage before allocation: 2828.578125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 0  0  1)
+  ( 0  0  1)  ( 0  1  0)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+914.6536483764648s |--------
