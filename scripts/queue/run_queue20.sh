@@ -26,8 +26,8 @@ stage(){  # name K ECUT_GW EXTRAP PPA
   sync_out
 }
 stage A 4 100 0 1
-# 2026-11-28: B and C were OOM-killed (signal 9) at the start of G0W0 while queues 22 and 25 held ~6 GB; wait for both to finish first
-for q in 22 25; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
+# 2026-11-28: B and C were OOM-killed (signal 9) at the start of G0W0 while queues 22 and 25 held ~6 GB; wait for 25 (queue 22 itself waits for 20: no deadlock)
+for q in 25; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
 stage B 6 150 1 1
 stage C 6 150 1 0
 sync_out
