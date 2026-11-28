@@ -85,7 +85,9 @@ def suppression(ps, Eg, Emax=None, smooth=0.1):
     smooth: Gaussian smoothing (eV) of the initial-state energy shell (the grid is finite)."""
     e, de = ps['e'], ps['de']
     Emax = Emax or (e[-1] + Eg)
-    E = np.arange(Eg, Emax, de)
+    # only where initial states are tabulated (E <= top of the energy table): above it the Gaussian shell weights underflow (exactly 0
+    # for diamond above 13.6 eV, 2026-11-28); the cascade takes the factor as 1 above the grid
+    E = np.arange(Eg, min(Emax, e[-1] + 0.5 * de), de)
     out = dict(E=E)
     for kind, Phi, Prk, init in ((0, ps['Phi_e'], ps['Phi_rk_e'], ps['C']), (1, ps['Phi_h'], ps['Phi_rk_h'], ps['H'])):
         W = np.zeros_like(E); Wrk = np.zeros_like(E)
