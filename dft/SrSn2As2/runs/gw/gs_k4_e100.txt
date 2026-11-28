@@ -3,9 +3,9 @@
  |__||  | ||/\| - 26.7.0
 
 User:   ???@vm
-Date:   Wed Nov 25 14:18:17 2026
+Date:   Sat Nov 28 00:07:41 2026
 Arch:   x86_64
-Pid:    741
+Pid:    598
 CWD:    /root/work/gw
 units:  Angstrom and eV
 cores:  4
@@ -282,7 +282,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 3.470 s
+Initialization done in: 6.815 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity change: 1e-06 electrons / valence electron
@@ -293,21 +293,21 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 14:18:23 |  -22.280430 | +0.09 |       |
-|iter:   2| 14:18:26 |  -22.146151 | -1.55 | -1.25 |
-|iter:   3| 14:18:30 |  -21.823888 | -2.03 | -1.30 |
-|iter:   4| 14:18:33 |  -21.856247 | -2.47 | -1.69 |
-|iter:   5| 14:18:36 |  -21.827990 | -2.68 | -1.91 |
-|iter:   6| 14:18:39 |  -21.826699 | -3.80 | -2.32 |
-|iter:   7| 14:18:43 |  -21.826755c| -5.19 | -3.21 |
-|iter:   8| 14:18:46 |  -21.826762c| -6.44 | -3.70 |
-|iter:   9| 14:18:49 |  -21.826763c| -7.42c| -4.32 |
-|iter:  10| 14:18:51 |  -21.826763c| -8.14c| -5.10 |
-|iter:  11| 14:18:53 |  -21.826763c| -8.48c| -5.62 |
-|iter:  12| 14:18:54 |  -21.826763c| -8.87c| -6.37c|
+|iter:   1| 00:07:53 |  -22.280430 | +0.09 |       |
+|iter:   2| 00:07:59 |  -22.146151 | -1.55 | -1.25 |
+|iter:   3| 00:08:05 |  -21.823888 | -2.03 | -1.30 |
+|iter:   4| 00:08:11 |  -21.856247 | -2.47 | -1.69 |
+|iter:   5| 00:08:16 |  -21.827990 | -2.68 | -1.91 |
+|iter:   6| 00:08:22 |  -21.826699 | -3.80 | -2.32 |
+|iter:   7| 00:08:28 |  -21.826755c| -5.19 | -3.21 |
+|iter:   8| 00:08:34 |  -21.826762c| -6.44 | -3.70 |
+|iter:   9| 00:08:40 |  -21.826763c| -7.42c| -4.32 |
+|iter:  10| 00:08:43 |  -21.826763c| -8.14c| -5.10 |
+|iter:  11| 00:08:46 |  -21.826763c| -8.48c| -5.62 |
+|iter:  12| 00:08:49 |  -21.826763c| -8.87c| -6.37c|
 
 Converged in 12 steps
-SCF loop duration: 34.116 s (2.843 s/step)
+SCF loop duration: 61.521 s (5.127 s/step)
 Energy contributions relative to reference atoms: (reference = -545524.103822)
 
 Energy contributions:
@@ -354,3 +354,6 @@ Transition (v -> c):
 Direct/indirect transitions are different
 Direct gap: 0.100 eV
 Transition at: (s=0, k=0, n=23, [0.00, 0.00, 0.00])
+Matrix size: 3477x3477
+# Writing to gs_k4_e100.gpw.tmp (mode='all')
+

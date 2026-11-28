@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**GW STAGE A DONE 2026-11-28 00:49 UTC (7:49 PM EST 11-27): G0W0+SOC (K=4, 100 eV, PPA) Gamma gap 88.8 meV (PBE+SOC 142.6), As-p VB/CB 0.02/0.67 -> STILL INVERTED (strong TI). Written up (logbook, full_report_z2, dft_summary). Stage B (K=6, 150 eV, extrapolated) running in queue 20, then C (no PPA). Queue 22 ZrTe5 chain started 00:49; queue 25 at CdTe package.**
+
 **PHYSICS AUDIT 2026-11-27 (user: "full physics audit of all results"): docs/audit_2026-11-27.md.** Two errors found:
 (A1) kappa is a sigma^2 factor (fixed, PR #131: CCDs NOT underdepleted, V_fd 40 V; Fe-55 kappa open);
 (A2) 210Pb conversion-electron yields were too low (per-decay intensities applied to the 84 % branch; Bi Auger missing): fixed in
