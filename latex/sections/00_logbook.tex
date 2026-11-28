@@ -2,6 +2,14 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-28 -- $G_0W_0$+SOC for \SSA{}, stage A: still inverted, gap 89~meV}
+\begin{itemize}[nosep]
+\item One-shot $G_0W_0$ (plasmon-pole, GPAW) on top of PBE, with SOC added non-self-consistently, $4^3$ $k$-grid, 100~eV response cutoff
+  (stage A, not converged; stages B/C: $6^3$, 150~eV with cutoff extrapolation, then without the plasmon pole). The $\Gamma$ gap goes from
+  142.6~meV (PBE+SOC) to 88.8~meV ($G_0W_0$+SOC). The As-$p$ weight of the band edges (VB 0.02, CB 0.67) is unchanged, so the band
+  order stays \emph{inverted}: $GW$ agrees with PBE, r$^2$SCAN and HSE06 (strong TI). Files: \texttt{dft/SrSn2As2/runs/gw/gw\_k4\_e100\_ppa.json}.
+\end{itemize}
+
 \subsection*{2026-11-27 (afternoon) -- Audit fixes and best-estimate $^{210}$Pb background}
 \begin{itemize}[nosep]
 \item Physics audit (\texttt{docs/audit\_2026-11-27.md}). Two errors were fixed: $\kappa$ is a $\sigma^2$ factor (the CCDs are not underdepleted), and the
