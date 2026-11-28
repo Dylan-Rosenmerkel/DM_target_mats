@@ -4095,3 +4095,113 @@ In total 12 allowed symmetries.
 Integral kind: response function
 44.446224212646484s |----------------------------------------| Time: 40.838s
 ---------------------------| Time: 19678.214s
+Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+  ___  _ _ _
+ |   || | | |
+ | | || | | |
+ |__ ||_____|
+ |___|
+
+WARNING: 
+The current GW implementation cannot handle intraband screening. 
+This results in poor k-point convergence for metals
+BZ k-points: Symmetries present (total): 12
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+216 k-points: 6 x 6 x 6 Monkhorst-Pack grid + [1/12,1/12,1/12]
+32 k-points in the irreducible part of the Brillouin zone
+       k-points in crystal coordinates                weights
+   0:     0.00000000    0.00000000    0.00000000          1/216
+   1:     0.16666667    0.00000000   -0.16666667          6/216
+   2:     0.16666667    0.00000000    0.00000000          6/216
+   3:     0.16666667    0.16666667   -0.16666667          6/216
+   4:     0.16666667    0.16666667    0.00000000          6/216
+   5:     0.16666667    0.16666667    0.16666667          2/216
+   6:     0.33333333   -0.16666667   -0.16666667          6/216
+   7:     0.33333333    0.00000000   -0.33333333          6/216
+   8:     0.33333333    0.00000000   -0.16666667         12/216
+   9:     0.33333333    0.00000000    0.00000000          6/216
+          ...
+  31:     0.50000000    0.50000000    0.50000000          1/216
+
+Distributing spins, k-points and bands (1 x 1 x 8) over 4 processes
+Number of blocks: 1
+
+Quasi particle states:
+k-points (IBZ indices): [0]
+Band range: (20, 28)
+
+Computational parameters:
+Extrapolating to infinite plane wave cut-off using points at:
+  129.266 eV
+  138.672 eV
+  150.000 eV
+Number of bands: 568
+Coulomb cutoff: None
+Broadening: 0.1 eV
+
+fxc modes: GW
+Kernel: RPA
+Using Godby-Needs plasmon-pole approximation:
+  Fitting energy: i*E0, E0 = 1.000 Hartree
+Summing all q:
+
+Calculating screened Coulomb potential
+No Coulomb truncation
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+  memory estimate for chi0: local=20.67 MB, global=20.67 MB
+Removing empty qpoint cache files...
+0.41402411460876465s |----------------------------------------| Time: 0.414s
+
+Extrapolating selfenergy to infinite energy cutoff:
+  Performing linear fit to 3 points
+  Warning: Bad quality of linear fit for some (n,k). 
+           Higher cutoff might be necessary.
+  Minimum R^2 = 0.0955. (R^2 Should be close to 1)
+
+Results:
+f:      Occupation numbers
+eps:     KS-eigenvalues [eV]
+vxc:     KS vxc [eV]
+exx:     Exact exchange [eV]
+sigma:   Self-energies [eV]
+dsigma:  Self-energy derivatives
+Z:       Renormalization factors
+qp:      QP-energies [eV]
+
+k-point 0 (0): (0.000, 0.000, 0.000)                GW
+band       f     eps     vxc     exx   sigma  dsigma       Z      qp
+                                                                   GW
+  20   1.000   4.896 -13.278 -14.795   0.971  -0.303   0.768   4.478
+  21   1.000   5.301 -13.723 -15.103   0.823  -0.297   0.771   4.872
+  22   1.000   5.301 -13.723 -15.103   0.823  -0.297   0.771   4.872
+  23   0.978   6.798 -12.750 -10.856  -1.981  -0.274   0.785   6.730
+  24   0.001   6.905 -14.092 -11.870  -2.566  -0.290   0.775   6.639
+  25   0.000   7.784 -12.048  -8.691  -3.708  -0.277   0.783   7.510
+  26   0.000   7.784 -12.048  -8.691  -3.708  -0.277   0.783   7.510
+  27   0.000   9.409 -11.752  -6.859  -4.830  -0.285   0.778   9.459
+Timing:                     incl.     excl.
+--------------------------------------------------
+G0W0:                      76.553     0.911   1.1% |
+ W:                         0.406     0.406   0.5% |
+ calculate_vxc_and_exx:    75.236    75.236  86.9% |----------------------------------|
+Get a k-point:              0.072     0.000   0.0% |
+ Load projections:          0.004     0.004   0.0% |
+ load wfs:                  0.067     0.067   0.1% |
+Other:                      9.978     9.978  11.5% |----|
+--------------------------------------------------
+Total:                               86.603 100.0%
+
+Sat Nov 28 18:23:15 2026

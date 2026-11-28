@@ -10,8 +10,8 @@
 export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; W=~/work/gw; M=$R/dft/SrSn2As2/runs/gw
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue20.log; }
 mkdir -p $W $M && cd $W
-sync_out(){ cp -u $W/gw_*.json $W/gs_*.txt $W/g0w0_*.txt $M/ 2>/dev/null; for d in $W/qcache_*; do [ -d "$d" ] && mkdir -p $M/$(basename $d) && cp -u $d/* $M/$(basename $d)/ 2>/dev/null; done; true; }
-restore(){ for d in $M/qcache_*; do [ -d "$d" ] && mkdir -p $W/$(basename $d) && cp -n $d/* $W/$(basename $d)/ 2>/dev/null; done; cp -n $M/gw_*.json $W/ 2>/dev/null; true; }
+sync_out(){ cp -u $W/gw_*.json $W/exx_kconv.json $W/gs_*.txt $W/g0w0_*.txt $M/ 2>/dev/null; for d in $W/qcache_*; do [ -d "$d" ] && mkdir -p $M/$(basename $d) && cp -u $d/* $M/$(basename $d)/ 2>/dev/null; done; true; }
+restore(){ for d in $M/qcache_*; do [ -d "$d" ] && mkdir -p $W/$(basename $d) && cp -n $d/* $W/$(basename $d)/ 2>/dev/null; done; cp -n $M/gw_*.json $M/exx_kconv.json $W/ 2>/dev/null; true; }
 restore
 ( while sleep 900; do sync_out; done ) & SYNC=$!
 trap 'kill $SYNC 2>/dev/null' EXIT
@@ -21,7 +21,7 @@ stage(){  # name K ECUT_GW EXTRAP PPA
   if [ -f "$out" ] && grep -q '"soc"' "$out"; then return; fi
   log "GW stage $tag start (K=$1 ECUT_GW=$2 EXTRAP=$3 PPA=$4)"
   K=$1 ECUT_GW=$2 EXTRAP=$3 PPA=$4 GPAW_PAR='{"domain": 1, "band": 1}' \
-    mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/gw_run.py >> $W/gw_$tag.log 2>&1 \
+    mpiexec --allow-run-as-root -n ${NP:-4} gpaw python $R/dft/SrSn2As2/gw_run.py >> $W/gw_$tag.log 2>&1 \
     && log "GW stage $tag done: $(grep -h 'Gamma gap' $W/gw_$tag.log | tail -2 | tr '\n' ' ')" || log "GW stage $tag FAILED (see $W/gw_$tag.log)"
   sync_out
 }
@@ -33,6 +33,14 @@ stage B 6 150 1 1
 # reads every q-point from the cache, so only the final assembly + SOC step is left. C (K6/150 full frequency) needs BLACS for
 # the block distribution and is too big undistributed: replaced by C4 = full frequency at stage-A settings, compared with A
 # to measure the plasmon-pole error.
-stage C4 4 100 0 0
+# 2026-11-28 18:25: C4 OOM-killed on 4 ranks (808 frequencies, chi0_wGG 1.13 GB/rank, RSS 3.6 GB/rank); undistributed memory is per
+# rank, so run it on 2 ranks. First the cheap exchange k-convergence check (exx_kconv.py, K = 4 6 8 10), which tests the stage-B verdict.
+if ! grep -q '"10"' $W/exx_kconv.json 2>/dev/null; then
+  log "EXX k-convergence start"
+  mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/exx_kconv.py >> $W/exx_kconv.log 2>&1 \
+    && log "EXX k-convergence done: $(grep -h 'd(exx' $W/exx_kconv.log | tr '\n' ' ')" || log "EXX k-convergence FAILED (see $W/exx_kconv.log)"
+  cp -u $W/exx_kconv.json $M/ 2>/dev/null
+fi
+NP=2 stage C4 4 100 0 0
 sync_out
 log "queue 20 finished"
