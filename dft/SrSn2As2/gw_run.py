@@ -77,7 +77,7 @@ out = f'gw_{name}.json'
 if not os.path.exists(out):
     from gpaw.response.g0w0 import G0W0
     kw = dict(bands=bands, kpts=[iG], ecut=ECUT_GW, ecut_extrapolation=EXTRAP, filename=f'g0w0_{name}',
-              integrate_gamma='sphere')
+              integrate_gamma='sphere', nblocksmax=True)   # chi0/W split over ranks (stage B was OOM-killed on 16 GB without it)
     if PPA:
         kw['ppa'] = True
     else:
