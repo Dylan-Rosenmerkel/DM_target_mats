@@ -61,3 +61,7 @@ the Si near-threshold curve must move towards the data from step 1, not towards 
 | e | Narrow-gap physics: discrete phonon steps (ħω ~ E_g), phonon absorption at T, thermal carriers; validate on HgCdTe/InAs avalanche-photodiode data | Our main targets have E_g of 30–630 meV, where the continuous-loss picture and Si-only validation are weakest | moderate |
 | f | Uncertainty band from a fit with the measurement errors | Replace leave-one-out variants by a posterior over D and the threshold, propagated to the limits | small |
 | g | First-principles e-ph rates (step 4) and a full-band Monte Carlo tracking k | Removes the last fitted constant; carriers keep their momentum between collisions | large |
+
+
+## Round 7 result (2026-11-28)
+Momentum-conserving impact-ionization factors (own DFT bands, 5 materials) change the Si near-threshold p2 by <= 0.015 (Lewis chi2 125 -> 118 with D fitted to pair energies). Fitting Lewis with one D pushes pair energies 9-16 % high (Si, Ge, GaAs). So the impact-ionization threshold is ruled out as the cause of the Lewis deficit; next suspects: the photon first-pair split / hole branch, surface or recombination losses specific to the Lewis measurement, temperature dependence. (Diamond factor-window bug fixed on the way: emax >= 2 Eg.)
