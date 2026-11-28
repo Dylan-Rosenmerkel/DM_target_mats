@@ -587,4 +587,4 @@ In total 2 allowed symmetries.
 40 groups of equivalent kpoints. 37.5% reduction.
 
 Integral kind: spectral function
-1015.8155059814453s |---------
+1015.8155059814453s |----------------------------------------| Time: 1073.442s
