@@ -26,7 +26,7 @@ if [ ! -x "$BUILD/wannier90/wannier90.x" ]; then
   (cd "$BUILD/wannier90" && cp config/make.inc.gfort make.inc && make -j"$(nproc)" wannier post > make.log 2>&1)
 fi
 # GPAW (r2SCAN + spin-orbit, which QE cannot do). Setups are generated locally (wiki.fysik.dtu.dk is blocked).
-pip install -q gpaw phonopy pyscf pdfplumber   # pyscf: large-q tail (dmtargets.large_q); pdfplumber: si_yield_data.py
+pip install -q gpaw phonopy pyscf pdfplumber dftd4   # dftd4: r2SCAN-D4 relaxes (autorelax); pyscf: large-q tail (dmtargets.large_q); pdfplumber: si_yield_data.py
 if [ ! -f "$BUILD/gpaw-setups/Cd.PBE" ]; then
   mkdir -p "$BUILD/gpaw-setups" && (cd "$BUILD/gpaw-setups" && for el in Sr Sn As In Sb Pb Te Bi Se Cd Si; do [ -f $el.PBE ] || gpaw-setup $el -f PBE > gen_$el.log 2>&1; done; for el in Ga Ge; do [ -f $el.PBE ] || gpaw-setup $el -f PBE -c '[Ar]' > gen_${el}_3d.log 2>&1; done)
 fi

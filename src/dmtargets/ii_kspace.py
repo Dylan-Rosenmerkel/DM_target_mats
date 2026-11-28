@@ -85,7 +85,9 @@ def suppression(ps, Eg, Emax=None, smooth=0.1):
     smooth: Gaussian smoothing (eV) of the initial-state energy shell (the grid is finite)."""
     e, de = ps['e'], ps['de']
     Emax = Emax or (e[-1] + Eg)
-    E = np.arange(Eg, Emax, de)
+    # only where initial states are tabulated (E <= top of the energy table): above it the Gaussian shell weights underflow (exactly 0
+    # for diamond above 13.6 eV, 2026-11-28); the cascade takes the factor as 1 above the grid
+    E = np.arange(Eg, min(Emax, e[-1] + 0.5 * de), de)
     out = dict(E=E)
     for kind, Phi, Prk, init in ((0, ps['Phi_e'], ps['Phi_rk_e'], ps['C']), (1, ps['Phi_h'], ps['Phi_rk_h'], ps['H'])):
         W = np.zeros_like(E); Wrk = np.zeros_like(E)
@@ -157,7 +159,9 @@ def factors_from_bands(E, nval, Eg, de=None, emax=None, smooth=None):
     vbm, cbm = E[..., :nval].max(), E[..., nval:].min()
     Ec, Eh = E[..., nval:] - cbm, vbm - E[..., :nval]
     de = de or float(np.clip(Eg / 40.0, 0.005, 0.025))
-    emax = emax or float(min(5.0, max(4.0 * Eg, 1.0)))
+    # window >= 2 Eg: the threshold region (E_g .. ~2 E_g above the band edge) must be inside the table (2026-11-28: the old cap of 5 eV
+    # was below diamond's own 5.48 eV gap, so its factor was smoothing leakage and 0 above 7.4 eV)
+    emax = emax or float(max(min(5.0, max(4.0 * Eg, 1.0)), 2.0 * Eg))
     smooth = smooth or 2.5 * de
     ps = phase_space(Ec, Eh, de=de, emax=emax)
     s = suppression(ps, Eg=Eg, Emax=Eg + emax, smooth=smooth)

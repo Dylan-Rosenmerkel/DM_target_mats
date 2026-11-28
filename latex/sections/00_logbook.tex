@@ -2,6 +2,17 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-28 -- Yield model round 7: momentum conservation does not explain the near-threshold Si deficit}
+\begin{itemize}[nosep]
+\item Momentum-conserving impact-ionization factors from each material's own DFT bands ($20^3$ full grid) for Si, Ge, GaAs, CdTe, C, fed into the
+  cascade, with the phonon constant $D$ fitted to the five measured pair energies, with or without the Lewis et al.\ 2025 Si $p_2$ data.
+\item Bug found and fixed first: diamond's factor table only reached 5~eV of carrier energy, below its own 5.48~eV gap (window now $\ge2E_g$; factor $\to1$
+  above its table). The first fit had given nonsense ($p_2$ falling with energy).
+\item Result: momentum conservation changes the Si near-threshold $p_2$ by $\le0.015$ ($\chi^2$ against Lewis 125 $\to$ 118). Fitting Lewis forces
+  $D=1.2\times10^9$~eV/cm and pair energies 9--16\,\% too high (Si, Ge, GaAs). The Lewis deficit is not the impact-ionization threshold; the
+  photon first pair, surface losses or temperature remain. Files: \texttt{data/benchmarks/yield\_fit\_v7.json}, \texttt{ii\_<material>.json}.
+\end{itemize}
+
 \subsection*{2026-11-28 -- $G_0W_0$+SOC for \SSA{}, stage A: still inverted, gap 89~meV}
 \begin{itemize}[nosep]
 \item One-shot $G_0W_0$ (plasmon-pole, GPAW) on top of PBE, with SOC added non-self-consistently, $4^3$ $k$-grid, 100~eV response cutoff

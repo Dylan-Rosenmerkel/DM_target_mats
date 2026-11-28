@@ -67,7 +67,7 @@ FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
   memory estimate for chi0: local=20.67 MB, global=20.67 MB
 Removing empty qpoint cache files...
 
-Sat Nov 28 01:05:33 2026
+Sat Nov 28 02:07:15 2026
 Calculating chi0 body with:
     Ground state adapter containing:
     Number of spins: 1
@@ -90,7 +90,7 @@ Calculating chi0 body with:
 
     Memory estimate of potentially large arrays:
         chi0_wGG: 9.673126220703125 M / cpu
-        Memory usage before allocation: 1669.9453125 M / cpu
+        Memory usage before allocation: 988.921875 M / cpu
 Integrating chi0 body.
 
 Symmetries of q_c:
@@ -109,7 +109,7 @@ In total 12 allowed symmetries.
 32 groups of equivalent kpoints. 85.18518518518519% reduction.
 
 Integral kind: response function
-498.354736328125s |----------------------------------------| Time: 646.321s
+258.0392246246338s |----------------------------------------| Time: 252.547s
 Integrating chi0 head and wings.
 
 Symmetries of q_c:
@@ -128,4 +128,48 @@ In total 12 allowed symmetries.
 32 groups of equivalent kpoints. 85.18518518518519% reduction.
 
 Integral kind: response function wings
-857.1728267669678s |-----------------------------------
+298.316499710083s |----------------------------------------| Time: 300.588s
+
+Sat Nov 28 02:16:40 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [1.3877787807814457e-17, 1.3877787807814457e-17, 1.3877787807814457e-17]
+    Number of frequency points: 2
+    Planewave cutoff: 150.0
+    Number of bands: 568
+    Number of planewaves: 563
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 9.673126220703125 M / cpu
+        Memory usage before allocation: 1915.5 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 12
+    Indirect symmetries (TUq -> q): 0
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+32 groups of equivalent kpoints. 85.18518518518519% reduction.
+
+Integral kind: response function
+32.12592315673828s |-----------------------------------
