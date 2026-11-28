@@ -4,7 +4,7 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
-**GW STAGE A DONE 2026-11-28 00:49 UTC (7:49 PM EST 11-27): G0W0+SOC (K=4, 100 eV, PPA) Gamma gap 88.8 meV (PBE+SOC 142.6), As-p VB/CB 0.02/0.67 -> STILL INVERTED (strong TI). Written up (logbook, full_report_z2, dft_summary). Stage B (K=6, 150 eV, extrapolated) running in queue 20, then C (no PPA). Queue 22 ZrTe5 chain started 00:49; queue 25 at CdTe package.**
+**GW STAGE A DONE 2026-11-28 00:49 UTC (7:49 PM EST 11-27): G0W0+SOC (K=4, 100 eV, PPA) Gamma gap 88.8 meV (PBE+SOC 142.6), As-p VB/CB 0.02/0.67 -> STILL INVERTED (strong TI). Written up (logbook, full_report_z2, dft_summary). Stages B/C were OOM-KILLED (signal 9, 01:31 UTC) at the start of G0W0 (711 bands, 32 IBZ k, 4 ranks, while queues 22+25 held ~6 GB of 16 GB). Fix: nblocksmax=True in gw_run.py; run_queue20.sh now waits for queues 22 and 25 to finish before B/C (gs_k6_e150.gpw is kept, so B restarts at G0W0). Queue 22 ZrTe5 chain started 00:49; queue 25 at CdTe package.**
 
 **PHYSICS AUDIT 2026-11-27 (user: "full physics audit of all results"): docs/audit_2026-11-27.md.** Two errors found:
 (A1) kappa is a sigma^2 factor (fixed, PR #131: CCDs NOT underdepleted, V_fd 40 V; Fe-55 kappa open);
