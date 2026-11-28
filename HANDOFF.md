@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-11-28 20:51 UTC container reset (~/work survived). Queue 20 resumed C4 from 4 cached q-points (of 13; ~30 min each on 1 rank -> done ~02:00 UTC); its EXX K=8 step is disabled (queue 50 does it alone, last). Queue 22 no longer waits for queue 20 (C4 + ZrTe5 fit in memory); the ZrTe5 relax restarted from scratch at 20:56.**
+
 **2026-11-28 20:00 UTC: exx_kconv 400 eV/30 bands: K4 +0.795, K6 +0.326 eV (cutoff/bands change it by 0.002) -> exx_kconv_e400_nb30.json; K8 OOM again (6.0 GB/rank, does not shrink with bands/cutoff). NEW QUEUE 50 (resume_all loop now to 50): waits for queues 20 (C4, 1 rank, started 19:34) and 22 (ZrTe5), then runs K8 alone.**
 
 **2026-11-28 19:20 UTC: exx_kconv (500 eV, 40 bands) gave d(exx-vxc) band24-23 = +0.797 (K4), +0.328 eV (K6), reproducing the values inferred from GW A/B (runs/gw/exx_kconv.json); K8 OOM (5.9 GB/rank). C4 OOM on 2 ranks (6.4 GB/rank). Relaunched queue 20: exx_kconv at 400 eV / 30 bands, K=4,6,8 (exx_kconv_e400_nb30.json), then C4 on 1 rank. NB: resume_all's pgrep matches any shell whose command line contains 'run_queueNN.sh' -> run resume_all in a separate command from edits that mention the script.**
