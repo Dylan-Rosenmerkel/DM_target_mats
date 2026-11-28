@@ -29,6 +29,10 @@ stage A 4 100 0 1
 # 2026-11-28: B and C were OOM-killed (signal 9) at the start of G0W0 while queues 22 and 25 held ~6 GB; wait for 25 (queue 22 itself waits for 20: no deadlock)
 for q in 25; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
 stage B 6 150 1 1
-stage C 6 150 1 0
+# 2026-11-28 17:48: B finished all 32 q-points, then was OOM-killed (RSS grew to ~3.5 GB/rank over the q loop); a rerun
+# reads every q-point from the cache, so only the final assembly + SOC step is left. C (K6/150 full frequency) needs BLACS for
+# the block distribution and is too big undistributed: replaced by C4 = full frequency at stage-A settings, compared with A
+# to measure the plasmon-pole error.
+stage C4 4 100 0 0
 sync_out
 log "queue 20 finished"
