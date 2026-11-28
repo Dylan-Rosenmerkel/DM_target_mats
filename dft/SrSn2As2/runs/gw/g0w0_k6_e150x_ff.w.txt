@@ -39,8 +39,8 @@ BZ k-points: Symmetries present (total): 12
           ...
   31:     0.50000000    0.50000000    0.50000000          1/216
 
-Distributing spins, k-points and bands (1 x 1 x 8) over 4 processes
-Number of blocks: 1
+Distributing spins, k-points and bands (1 x 1 x 8) over 1 process
+Number of blocks: 4
 
 Quasi particle states:
 k-points (IBZ indices): [0]
@@ -63,10 +63,10 @@ Summing all q:
 Calculating screened Coulomb potential
 No Coulomb truncation
 NonLinearFrequencyDescriptor(from 0.000 to 172.291 eV, 848 points)
-  memory estimate for chi0: local=8765.81 MB, global=8765.81 MB
+  memory estimate for chi0: local=2198.98 MB, global=8765.81 MB
 Removing empty qpoint cache files...
 
-Sat Nov 28 01:31:25 2026
+Sat Nov 28 17:49:40 2026
 Calculating chi0 body with:
     Ground state adapter containing:
     Number of spins: 1
@@ -84,12 +84,12 @@ Calculating chi0 body with:
     Number of planewaves: 563
     Broadening (eta): 0.1
     comm.size: 4
-    kncomm.size: 4
-    blockcomm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 4
 
     Memory estimate of potentially large arrays:
-        chi0_wGG: 4101.405517578125 M / cpu
-        Memory usage before allocation: 681.5078125 M / cpu
+        chi0_wGG: 1025.3513793945312 M / cpu
+        Memory usage before allocation: 986.5078125 M / cpu
 Integrating chi0 body.
 
 Symmetries of q_c:
@@ -107,3 +107,5 @@ In total 12 allowed symmetries.
 
 32 groups of equivalent kpoints. 85.18518518518519% reduction.
 
+Integral kind: spectral function
+342.9542465209961s |----------------------------------------| Time: 322.450s
