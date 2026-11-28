@@ -2574,4 +2574,4 @@ In total 2 allowed symmetries.
 114 groups of equivalent kpoints. 47.22222222222222% reduction.
 
 Integral kind: response function
-890.4744036197662s |----
+890.4744036197662s |--------------------------------------
