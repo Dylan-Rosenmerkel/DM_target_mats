@@ -39,7 +39,7 @@ BZ k-points: Symmetries present (total): 12
           ...
   12:     0.50000000    0.50000000    0.50000000          1/64
 
-Distributing spins, k-points and bands (1 x 1 x 8) over 2 processes
+Distributing spins, k-points and bands (1 x 1 x 8) over 1 process
 Number of blocks: 1
 
 Quasi particle states:
@@ -63,7 +63,7 @@ NonLinearFrequencyDescriptor(from 0.000 to 122.776 eV, 808 points)
   memory estimate for chi0: local=2525.00 MB, global=2525.00 MB
 Removing empty qpoint cache files...
 
-Sat Nov 28 18:46:48 2026
+Sat Nov 28 19:34:00 2026
 Calculating chi0 body with:
     Ground state adapter containing:
     Number of spins: 1
@@ -80,13 +80,13 @@ Calculating chi0 body with:
     Number of bands: 309
     Number of planewaves: 303
     Broadening (eta): 0.1
-    comm.size: 2
-    kncomm.size: 2
+    comm.size: 1
+    kncomm.size: 1
     blockcomm.size: 1
 
     Memory estimate of potentially large arrays:
         chi0_wGG: 1131.9224853515625 M / cpu
-        Memory usage before allocation: 438.5859375 M / cpu
+        Memory usage before allocation: 305.69140625 M / cpu
 Integrating chi0 body.
 
 Symmetries of q_c:
@@ -105,7 +105,7 @@ In total 12 allowed symmetries.
 13 groups of equivalent kpoints. 79.6875% reduction.
 
 Integral kind: spectral function
-241.80087804794312s |----------------------------------------| Time: 248.811s
+424.3626775741577s |----------------------------------------| Time: 386.029s
 Integrating chi0 head and wings.
 
 Symmetries of q_c:
@@ -124,4 +124,4 @@ In total 12 allowed symmetries.
 13 groups of equivalent kpoints. 79.6875% reduction.
 
 Integral kind: spectral function wings
-357.4199194908142s |----------------------------------------| Time: 337.969s
+513.419510602951s |----------------------------------------| Time: 465.717s
