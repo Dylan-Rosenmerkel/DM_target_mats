@@ -1,1 +1,2 @@
 # Queues listed here are paused: resume_all.sh does not (re)launch them. One number per line, then a reason.
+22 # paused 2026-11-28 18:24 UTC: shares memory with GW stage B rerun; unpause when queue 20 finishes
