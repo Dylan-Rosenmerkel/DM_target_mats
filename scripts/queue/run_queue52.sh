@@ -8,7 +8,7 @@ log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue52.log; }
 for K in 4 6 8; do
   [ -f $R/dft/SrSn2As2/runs/yambo/yambo_k$K.json ] && continue
   log "Yambo K=$K start"
-  K=$K NP=2 python $R/dft/SrSn2As2/yambo_gw.py >> ~/work/yambo_k$K.log 2>&1 \
+  K=$K NP=${YNP:-2} python $R/dft/SrSn2As2/yambo_gw.py >> ~/work/yambo_k$K.log 2>&1 \
     && log "Yambo K=$K done: $(grep -h 'scalar PBE gap' ~/work/yambo_k$K.log | tail -1)" || log "Yambo K=$K FAILED (see ~/work/yambo_k$K.log)"
 done
 log "queue 52 finished"
