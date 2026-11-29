@@ -2,6 +2,21 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-29 -- Exchange $k$-convergence for \SSA{}: not converged at $8^3$; $GW$ cannot settle the ordering on this machine}
+\begin{itemize}[nosep]
+\item Non-self-consistent exact exchange at $\Gamma$ on PBE wave functions, the same routine $G_0W_0$ uses. The quantity is the
+  $(\Sigma_x-v_{xc})$ difference between bands 24 and 23: $+0.801$, $+0.329$, $-0.052$~eV on $4^3$, $6^3$, $8^3$. Cutoff and band
+  count change it by $\le0.004$~eV. It keeps falling by $\approx0.4$~eV per grid step and fits neither a $1/K$ nor a $1/K^2$ law, so it is not converged.
+\item Why this is expected, and why $GW$ is better behaved than this: bare exchange has the $1/q^2$ Coulomb singularity at $q\to0$, which a
+  finite $k$-grid samples poorly. In $GW$ the long-range part of the bare exchange is largely cancelled by the correlation part, because
+  $W\to v/\varepsilon_\infty$. That is seen between $4^3$ and $6^3$: exchange $-0.47$~eV, correlation $+0.30$~eV, net $-0.13$~eV.
+\item Verdict: one-shot $G_0W_0$@PBE does not settle the $\Gamma$ ordering of \SSA{}. Every improvement made so far moves it towards
+  \emph{normal} ordering: the denser grid ($-0.13$~eV) and full frequency instead of the plasmon pole ($-0.05$~eV). At $6^3$ the bands are
+  already crossed. A $G_0W_0$ beyond $6^3$ does not fit in 16~GB with this GPAW build (no ScaLAPACK).
+  The material is best described as at the topological critical point. The DM reach is quoted for both orderings, which differ by $\le2.5\times$ for $m_\chi\ge30$~keV.
+  Files: \texttt{dft/SrSn2As2/runs/gw/exx\_kconv\_e300\_nb28.json}, \texttt{exx\_kconv\_e400\_nb30.json}, \texttt{exx\_kconv.json}.
+\end{itemize}
+
 \subsection*{2026-11-29 -- $G_0W_0$ plasmon-pole check for \SSA{}: full frequency pushes further towards normal ordering}
 \begin{itemize}[nosep]
 \item Stage C4: same settings as stage A ($4^3$, 100~eV, no extrapolation) but with full-frequency integration (808 frequencies, 1 rank)

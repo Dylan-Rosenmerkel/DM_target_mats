@@ -1,2 +1,1 @@
 # Queues listed here are paused: resume_all.sh does not (re)launch them. One number per line, then a reason.
-22 # paused 2026-11-29 00:35 UTC: EXX K=8 (queue 50) needs the whole machine; unpaused when queue 50 finishes (relax resumes from its traj)
