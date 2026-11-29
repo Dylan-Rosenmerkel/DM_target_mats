@@ -82,10 +82,26 @@ if not os.path.exists(out):
         kw['ppa'] = True
         kw['nblocksmax'] = True    # chi0/W split over ranks (stage B was OOM-killed on 16 GB without it)
     else:
-        # full frequency: block distribution redistributes WgG->wGG through BLACS, which this GPAW build lacks
-        # (stage C K6/150 crashed 2026-11-28), so FF runs undistributed and only at the cheap K4/100 settings
+        # full frequency: block distribution redistributes WgG->wGG through BLACS, which the stock GPAW build lacks
+        # (stage C K6/150 crashed 2026-11-28); the ScaLAPACK build (~/opt/gpaw_sl, PYTHONPATH) can distribute (NBLOCKS=1 env)
+        if os.environ.get('NBLOCKS') == '1':
+            kw['nblocksmax'] = True
         kw['frequencies'] = {'type': 'nonlinear', 'domega0': 0.025, 'omega2': 10.0}
     gw = G0W0(gs, **kw)
+    if os.environ.get('EXX_JSON'):
+        # 2026-11-29: GPAW's EXX step iFFTs every band of the gpw file to real space for the whole BZ (13.8 GB at K6 with 711 bands),
+        # so for K>=8 the exchange and vxc at Gamma come from exx_kconv.py (same routine, a small-band ground state; cutoff/band
+        # count change d(exx-vxc) by <= 0.004 eV). Band window must match: exx_kconv stores nocc-4 .. nocc+3 = GW bands (20, 28).
+        ej = json.load(open(os.environ['EXX_JSON']))[str(K)]
+        assert bands == (nocc - 4, nocc + 4) and len(ej['exx']) == bands[1] - bands[0]
+
+        class _ExxFromFile:
+            def calculate(self, n1, n2, kpt_indices):
+                Ha = 27.211386245988
+                return (np.array(ej['vxc'])[None, None, n1 - bands[0]:n2 - bands[0]] / Ha,
+                        np.array(ej['exx'])[None, None, n1 - bands[0]:n2 - bands[0]] / Ha)
+        gw.exx_vxc_calculator = _ExxFromFile()
+        log(f'exx/vxc at Gamma read from {os.environ["EXX_JSON"]} (K={K})')
     r = gw.calculate()
     qp = np.asarray(r['qp'])[0, 0]                             # (spin, k, band) -> bands at Gamma
     eks = np.asarray(r['eps'])[0, 0]

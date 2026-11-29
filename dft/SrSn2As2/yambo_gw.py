@@ -1,0 +1,111 @@
+"""G0W0@PBE for the SrSn2As2 Gamma ordering with Quantum ESPRESSO + Yambo: an independent check of the GPAW numbers (2026-11-29).
+
+Why a second code: in GPAW the deciding quantity, the GW correction of the PBE conduction band relative to the valence band at Gamma
+(band 24 vs 23), moved by -0.13 eV between K=4 and K=6, and its bare-exchange part alone was still moving 0.4 eV per grid step at K=8
+(Coulomb 1/q^2 singularity on a finite k-grid). Yambo treats that singularity with the random-integration method (RIM): the Coulomb
+potential is averaged over each small Brillouin-zone cell around q=0 by Monte Carlo instead of being sampled at one point, which is
+the standard cure for slow k-convergence of the exchange.
+
+Same physics as gw_run.py: scalar-relativistic PBE (QE averages the fully relativistic pseudopotentials when lspinorb is off), one-shot
+G0W0 with the Godby-Needs plasmon pole, quasiparticle corrections at Gamma for 8 bands around the gap; SOC is added afterwards by
+yambo_soc.py (same SOC step as GPAW, fed with the Yambo corrections). Different pseudopotentials (norm-conserving with semicore: 68
+valence electrons, so the PBE VB/CB at Gamma are bands 34/35 here and 24/25 in GPAW) and different numerics, so agreement is a real test.
+
+Parameters (environment): K (Gamma-centred K^3 grid, default 4), ECUTWFC (Ry, default 60), NBND (bands in nscf/GW, default 300; the
+Bruneval-Gonze terminator corrects the band sum), XCUT (response cutoff, Ry; default 8 Ry = 109 eV, matching GPAW's 100 eV), NP (MPI
+ranks, default 2). Work directory ~/work/yambo/k{K}; result yambo_k{K}.json there and in dft/SrSn2As2/runs/yambo/. Each step skips
+when its output exists, so a killed run resumes at the step it was in.
+"""
+import os, sys, json, glob, re, subprocess, shutil, time
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import qeio                                                    # noqa: E402
+
+K = int(os.environ.get('K', 4))
+ECUT = float(os.environ.get('ECUTWFC', 60))
+NBND = int(os.environ.get('NBND', 300))
+XCUT = float(os.environ.get('XCUT', 8))
+NP = int(os.environ.get('NP', 2))
+QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
+YB = os.environ.get('YAMBO_BIN', os.path.expanduser('~/opt/yambo_src/yambo-5.2.4/bin'))
+WD = os.path.expanduser(f'~/work/yambo/k{K}')
+MIRROR = os.path.join(HERE, 'runs', 'yambo')
+os.makedirs(WD, exist_ok=True); os.makedirs(MIRROR, exist_ok=True)
+os.chdir(WD)
+if not os.path.exists('pseudo'):
+    os.symlink(os.path.join(HERE, 'pseudo'), 'pseudo')
+
+
+def log(*a):
+    print(time.strftime('%F %T'), *a, flush=True)
+
+
+def run(cmd, out):
+    log('run:', cmd)
+    with open(out, 'a') as f:
+        subprocess.run(cmd, shell=True, check=True, stdout=f, stderr=subprocess.STDOUT)
+
+
+z = json.load(open(os.path.join(HERE, 'expt_z.json')))
+at = qeio.structure(z['zSn'], z['zAs'])
+mpi = f'mpiexec --allow-run-as-root -n {NP}'
+nocc = 34                                                      # 68 valence electrons (Sr 10, Sn 14, As 15)
+
+# ---- 1. QE scf + nscf (scalar-relativistic, Gamma-centred K^3 grid, insulator-like small smearing as in the GPAW runs)
+if not os.path.exists('scf.done'):
+    open('scf.in', 'w').write(qeio.pw_input('scf', at, ecut=ECUT, k=(K, K, K), soc=False, prefix='ssa', conv='1.0d-10', degauss=0.0007))
+    run(f'{mpi} {QE}/pw.x -nk {NP} -in scf.in', 'scf.out'); open('scf.done', 'w').close()
+if not os.path.exists('nscf.done'):
+    open('nscf.in', 'w').write(qeio.pw_input('nscf', at, ecut=ECUT, k=(K, K, K), soc=False, prefix='ssa', nbnd=NBND, conv='1.0d-10',
+                                             degauss=0.0007))
+    # diago_full_acc: converge the empty states as tightly as the occupied ones (they enter the GW band sums)
+    s = open('nscf.in').read().replace('mixing_beta=0.4', "mixing_beta=0.4, diago_full_acc=.true.")
+    open('nscf.in', 'w').write(s)
+    run(f'{mpi} {QE}/pw.x -nk {NP} -in nscf.in', 'nscf.out'); open('nscf.done', 'w').close()
+
+# ---- 2. p2y + yambo setup (SAVE database)
+if not os.path.exists('SAVE/ns.db1'):
+    run(f'cd tmp/ssa.save && {YB}/p2y && rm -rf ../../SAVE && mv SAVE ../../', 'p2y.out')
+if not os.path.exists('r_setup'):
+    run(f'{YB}/yambo', 'setup.out')                          # no runlevel flags: yambo runs the initialization (r_setup)
+
+# ---- 3. G0W0 input: plasmon pole (-p p), Newton QP solver (-g n), RIM Coulomb integration (-r)
+if not os.path.exists('gw.in'):
+    run(f'{YB}/yambo -F gw.in -p p -g n -r -V qp -Q', 'gen.out')
+    s = open('gw.in').read()
+
+    def setv(s, key, val):
+        new, n = re.subn(rf'^(\s*{key}\s*=).*$', rf'\g<1> {val}', s, flags=re.M)
+        assert n, key
+        return new
+    s = setv(s, 'RandQpts', '1000000')
+    s = setv(s, 'RandGvec', '1   RL')
+    s = setv(s, 'NGsBlkXp', f'{XCUT}  Ry')
+    s = setv(s, 'PPAPntXp', '27.21138 eV')
+    s = setv(s, 'GTermKind', '"BG"')
+    s = setv(s, 'DysSolver', '"n"')
+    s = re.sub(r'(%\s*BndsRnXp\s*\n)\s*\d+\s*\|\s*\d+\s*\|', rf'\g<1>  1 | {NBND} |', s)
+    s = re.sub(r'(%\s*GbndRnge\s*\n)\s*\d+\s*\|\s*\d+\s*\|', rf'\g<1>  1 | {NBND} |', s)
+    s = re.sub(r'(%\s*LongDrXp\s*\n).*\n', r'\g<1> 1.000000 | 1.000000 | 1.000000 |\n', s)
+    s = re.sub(r'(%\s*QPkrange.*\n).*\n', rf'\g<1>  1|  1| {nocc - 3}| {nocc + 4}|\n', s)
+    open('gw.in', 'w').write(s)
+
+if not glob.glob('o-gw*.qp'):
+    run(f'{mpi} {YB}/yambo -F gw.in -J gw', 'gw.out')
+
+# ---- 4. parse o-gw.qp: K-point, band, Eo, E-Eo, Sc(Eo)
+qp = [l.split() for l in open(sorted(glob.glob('o-gw*.qp'))[0]) if l.strip() and not l.lstrip().startswith('#')]
+qp = np.array([[float(x) for x in r[:5]] for r in qp])
+qp = qp[qp[:, 0] == 1]                                          # Gamma
+bands = qp[:, 1].astype(int); e0 = qp[:, 2]; de = qp[:, 3]
+iv, ic = list(bands).index(nocc), list(bands).index(nocc + 1)
+res = dict(code='QE 7.3.1 + Yambo 5.2.4', K=K, ECUTWFC_Ry=ECUT, NBND=NBND, XCUT_Ry=XCUT, ppa=True, rim=True, terminator='BG',
+           nocc=nocc, bands=bands.tolist(), eps_pbe_rel=e0.tolist(), dqp=de.tolist(),
+           d_cb_vb=float(de[ic] - de[iv]), gap_pbe_scalar=float(e0[ic] - e0[iv]), gap_qp_scalar=float(e0[ic] + de[ic] - e0[iv] - de[iv]))
+json.dump(res, open(f'yambo_k{K}.json', 'w'), indent=1)
+shutil.copy(f'yambo_k{K}.json', MIRROR)
+for f in ('scf.in', 'nscf.in', 'gw.in'):
+    shutil.copy(f, os.path.join(MIRROR, f'k{K}_{f}'))
+log(f'K={K}: scalar PBE gap {res["gap_pbe_scalar"]:.3f} eV, dqp(CB)-dqp(VB) {res["d_cb_vb"]:+.3f} eV, scalar QP gap {res["gap_qp_scalar"]:+.3f} eV')

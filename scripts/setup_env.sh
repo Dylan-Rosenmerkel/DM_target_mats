@@ -37,6 +37,47 @@ if [ ! -f "$BUILD/gpaw-setups-lda-sc/Te.LDA" ]; then
   mkdir -p "$BUILD/gpaw-setups-lda-sc" && (cd "$BUILD/gpaw-setups-lda-sc" && for el in Ga Ge As Se; do gpaw-setup $el -f LDA -c '[Ar]' > gen_$el.log 2>&1; done; gpaw-setup Te -f LDA -c '[Kr]' > gen_Te.log 2>&1)
 fi
 echo "export GPAW_SETUP_PATH=$BUILD/gpaw-setups   # run: mpiexec -n N gpaw python script.py"
+# ---- 2026-11-29: GW cross-check tools (dft/SrSn2As2/yambo_gw.py, scripts/queue/run_queue51.sh, run_queue52.sh)
+apt-get install -y -qq libscalapack-openmpi-dev libnetcdf-dev libnetcdff-dev libhdf5-openmpi-dev libxc-dev
+# (a) GPAW with ScaLAPACK/BLACS in a separate directory (use with PYTHONPATH=$BUILD/gpaw_sl/site); needed for block-distributed
+#     full-frequency G0W0. --no-cache-dir: otherwise pip reuses the cached stock wheel (no BLACS).
+if [ ! -d "$BUILD/gpaw_sl/site/gpaw" ]; then
+  mkdir -p "$BUILD/gpaw_sl" && cat > "$BUILD/gpaw_sl/siteconfig.py" <<'EOF'
+mpi = True
+compiler = 'mpicc'
+libraries = ['xc', 'openblas', 'fftw3', 'scalapack-openmpi']
+library_dirs = ['/usr/lib/x86_64-linux-gnu']
+include_dirs = ['/usr/include']
+scalapack = True
+fftw = True
+EOF
+  GPAW_CONFIG="$BUILD/gpaw_sl/siteconfig.py" pip install -q --no-cache-dir --no-deps --no-binary gpaw --target "$BUILD/gpaw_sl/site" gpaw==26.7.0
+fi
+# (b) IOTK (Yambo's UPF reader needs it; Yambo's own download is a Git-LFS file the proxy will not serve): from the QE 6.6 archive
+if [ ! -f "$BUILD/iotk/S3DE/iotk/src/libiotk.a" ]; then
+  git clone -q --depth 1 --branch qe-6.6 --filter=blob:none --sparse https://github.com/QEF/q-e.git "$BUILD/qe66" && (cd "$BUILD/qe66" && git sparse-checkout set archive install)
+  mkdir -p "$BUILD/iotk" && (cd "$BUILD/iotk" && tar xzf "$BUILD/qe66/archive/iotk-1.2.beta.tar.gz" && cp "$BUILD/qe66/install/iotk_config.h" S3DE/iotk/include/ \
+    && cd S3DE/iotk/src && todo=$(ls *.f90 | grep -v -x -f <(grep -l -i '^ *program' *.f90)) \
+    && for pass in $(seq 15); do left=""; for f in $todo; do mpif90 -cpp -O2 -I../include -c $f 2>/dev/null || left="$left $f"; done; [ -z "$left" ] && break; todo=$left; done \
+    && ar rcs libiotk.a *.o)
+fi
+# (c) Yambo 5.2.4 (yambo + p2y). Serial make: parallel targets race in lib/qe_pseudo. Ydriver comes from a git clone (its tarball URL is refused).
+Y="$BUILD/yambo_src/yambo-5.2.4"
+if [ ! -x "$Y/bin/yambo" ]; then
+  mkdir -p "$BUILD/yambo_src" && cd "$BUILD/yambo_src"
+  git clone -q --depth 1 --branch 5.2.4 https://github.com/yambo-code/yambo.git yambo-5.2.4
+  git clone -q --depth 1 --branch 1.4.2 https://github.com/yambo-code/Ydriver.git Ydriver-1.4.2 && tar czf "$Y/lib/archive/Ydriver-1.4.2.tar.gz" Ydriver-1.4.2
+  I="$BUILD/iotk/S3DE/iotk/src"
+  (cd "$Y" && ./configure FC=gfortran F77=gfortran MPIFC=mpif90 CC=gcc --enable-mpi --enable-open-mp=no \
+    --enable-iotk --with-iotk-libs="-L$I -liotk" --with-iotk-libdir=$I --with-iotk-includedir=$I \
+    --with-blas-libs=-lopenblas --with-lapack-libs=-lopenblas --with-fft-libs=-lfftw3 --with-fft-includedir=/usr/include \
+    --with-netcdf-libs=-lnetcdf --with-netcdf-libdir=/usr/lib/x86_64-linux-gnu --with-netcdf-includedir=/usr/include \
+    --with-netcdff-libs=-lnetcdff --with-netcdff-libdir=/usr/lib/x86_64-linux-gnu --with-netcdff-includedir=/usr/include \
+    --with-hdf5-libs="-L/usr/lib/x86_64-linux-gnu/hdf5/openmpi -lhdf5_fortran -lhdf5" --with-hdf5-includedir=/usr/include/hdf5/openmpi \
+    --with-libxc-path=/usr --with-scalapack-libs=-lscalapack-openmpi --with-blacs-libs=-lscalapack-openmpi --enable-par-linalg > configure.log 2>&1 \
+    && make yambo > make_yambo.log 2>&1 && make p2y > make_p2y.log 2>&1)
+  cd - > /dev/null
+fi
 date -u > "$BUILD/SETUP_DONE"   # marker: lets a new session see that this script completed
 echo "export QE_BIN=$BUILD/qe/bin   # libxc build: $BUILD/qe_xc/bin"
 echo "Wannier90: $BUILD/wannier90/wannier90.x"
