@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-11-29 07:25 UTC CORRECTION: the restarts at 05:26/06:19/07:19 were idle reclaims, not OOM: no keep-alive background task was running after the 05:26 restart (the watcher died with it), so the container was reclaimed whenever the session went idle and GPAW P6 kept restarting q 26. ALWAYS keep a keep-alive watcher (run_in_background, 2 h) armed while queues run; re-arm after every restart/expiry. (The 6:19 Yambo K6 signal-9 may still have been memory; queue 53's sequencing is kept as a safety margin.)**
+
 **2026-11-29 06:25 UTC: two container restarts (05:26, 06:19) = OOM when Yambo GW (2 ranks) ran next to GPAW GW (4 ranks); Yambo K6 killed (signal 9). NEW QUEUE 53 (run_queue53.sh, relaunched by resume_all) sequences them: waits for GPAW P6 (27/32 q), pauses 51, unpauses 52 so Yambo K8 then K6 run alone, then unpauses 51 (P8, F6, F8). paused.txt holds 22 (ZrTe5), 52 (until P6 done).**
 
 **YAMBO K4 DONE 2026-11-29 04:59 UTC (serial run): QE scalar PBE Gamma gap 0.099 eV (GPAW 0.107); G0W0 PPA+RIM dqp(CB)-dqp(VB) = -0.093 eV (GPAW K4/100 PPA: -0.070) -> scalar QP gap +0.006 eV. Codes agree to 0.02 eV at K4. Yambo build with parallel HDF5 crashed writing ndb.dipoles (system NetCDF is serial) -> ~/opt/yambo_src/yambo-5.2.4-sio (--enable-hdf5-par-io=no) used from now on. Queue 52 now on K8; K6 dir cleaned (stale 300 K setup) and reruns after K8 (background job). GPAW P6 22/32 q at 04:20.**
