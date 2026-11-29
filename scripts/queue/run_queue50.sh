@@ -6,10 +6,12 @@ export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; W=~/work/gw; M=$R/dft/SrS
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue50.log; }
 mkdir -p $W && cd $W
 cp -n $M/exx_kconv*.json $W/ 2>/dev/null
-for q in 20 22; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
-if ! grep -q '"8"' $W/exx_kconv_e400_nb30.json 2>/dev/null; then
+# 2026-11-29 00:25: ZrTe5 relax needs ~50 min per BFGS step (10+ h): run now at 300 eV / 28 bands (~(300/400)^1.5 of the memory)
+# alongside it instead of waiting; K=4, 6 at the same settings check the cutoff (500 vs 400 eV changed d by 0.002 eV)
+for q in 20; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
+if ! grep -q '"8"' $W/exx_kconv_e300_nb28.json 2>/dev/null; then
   log "EXX K=8 start"
-  KS="4 6 8" ECUT_GS=400 NB=30 mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/exx_kconv.py >> $W/exx_kconv3.log 2>&1 \
+  KS="4 6 8" ECUT_GS=300 NB=28 mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/exx_kconv.py >> $W/exx_kconv3.log 2>&1 \
     && log "EXX K=8 done: $(grep -h 'K=8' $W/exx_kconv3.log)" || log "EXX K=8 FAILED (see $W/exx_kconv3.log)"
   cp -u $W/exx_kconv*.json $M/ 2>/dev/null
 fi
