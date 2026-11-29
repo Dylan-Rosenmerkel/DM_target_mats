@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-11-29 06:25 UTC: two container restarts (05:26, 06:19) = OOM when Yambo GW (2 ranks) ran next to GPAW GW (4 ranks); Yambo K6 killed (signal 9). NEW QUEUE 53 (run_queue53.sh, relaunched by resume_all) sequences them: waits for GPAW P6 (27/32 q), pauses 51, unpauses 52 so Yambo K8 then K6 run alone, then unpauses 51 (P8, F6, F8). paused.txt holds 22 (ZrTe5), 52 (until P6 done).**
+
 **YAMBO K4 DONE 2026-11-29 04:59 UTC (serial run): QE scalar PBE Gamma gap 0.099 eV (GPAW 0.107); G0W0 PPA+RIM dqp(CB)-dqp(VB) = -0.093 eV (GPAW K4/100 PPA: -0.070) -> scalar QP gap +0.006 eV. Codes agree to 0.02 eV at K4. Yambo build with parallel HDF5 crashed writing ndb.dipoles (system NetCDF is serial) -> ~/opt/yambo_src/yambo-5.2.4-sio (--enable-hdf5-par-io=no) used from now on. Queue 52 now on K8; K6 dir cleaned (stale 300 K setup) and reruns after K8 (background job). GPAW P6 22/32 q at 04:20.**
 
 **USER 2026-11-29 ~8 PM EST: 'do both of these and compare' = (1) GPAW with ScaLAPACK for K8 GW, (2) QE+Yambo GW. Status 01:25 UTC: (1) ~/opt/gpaw_sl built (BLACS ok; use PYTHONPATH=~/opt/gpaw_sl/site); gw_run.py takes EXX_JSON (exx/vxc at Gamma from exx_kconv*.json; validated: reproduces stage A to 0.1 meV) and NBLOCKS=1 for distributed FF. QUEUE 51: P6 (K6/100 PPA), P8, F6, F8 (FF). (2) Yambo 5.2.4 building (~/opt/yambo_src/yambo-5.2.4; IOTK hand-built from the QE 6.6 archive; Ydriver from git); driver dft/SrSn2As2/yambo_gw.py (QE scalar PBE, 60 Ry, 300 bands + BG terminator, PPA, RIM, 8 Ry response; K env) -> queue 52 once built. setup_env.sh has the recipes. ZrTe5 (queue 22) PAUSED for the duration (paused.txt; resumes from traj).**
