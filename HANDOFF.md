@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-11-29 00:35 UTC: EXX K=8 OOM a third time (300 eV/28 bands: 6.2 GB/rank, memory does not shrink with cutoff or bands). K4/K6 at 300 eV: +0.801/+0.329 eV. Queue 22 (ZrTe5) STOPPED + PAUSED so queue 50 runs K8 alone (relax resumes from relax_r2scan-d4_z.traj, step 1). A background job unpauses 22 when queue 50 finishes; IF THE CONTAINER RESET, delete the 22 line in scripts/queue/paused.txt by hand once queue 50 is finished.**
+
 **GW C4 DONE 2026-11-28 23:50 UTC (6:50 PM EST): K4/100 full frequency, G0W0+SOC gap 39.7 meV INVERTED (PPA at same settings: 88.8). Differential dqp24-dqp23 -0.120 (FF) vs -0.070 (PPA): the PPA errs 0.05 eV TOWARDS inversion, so stage B (PPA, -0.199, normal) corrected -> ~-0.25 eV, further normal. Written up (logbook, full_report_z2, dft_summary). Queue 20 finished. QUEUE 50 relaunched 00:25 UTC: EXX K=4,6,8 at 300 eV / 28 bands (exx_kconv_e300_nb28.json), running alongside ZrTe5 (relax: ~50 min per BFGS step, step 1 fmax 0.23 at 00:04 UTC). When K8 lands: if d(exx-vxc) keeps falling (0.80 -> 0.33 -> ?), stage B's normal verdict strengthens; write the GW verdict section.**
 
 **2026-11-28 20:51 UTC container reset (~/work survived). Queue 20 resumed C4 from 4 cached q-points (of 13; ~30 min each on 1 rank -> done ~02:00 UTC); its EXX K=8 step is disabled (queue 50 does it alone, last). Queue 22 no longer waits for queue 20 (C4 + ZrTe5 fit in memory); the ZrTe5 relax restarted from scratch at 20:56.**
