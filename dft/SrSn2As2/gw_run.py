@@ -74,7 +74,15 @@ log(f'nocc {nocc}, GW bands {bands}, Gamma = IBZ k {iG}, {len(ibz)} IBZ k-points
 
 # ---- 2. G0W0 at Gamma (cached per q-point)
 out = f'gw_{name}.json'
-if not os.path.exists(out):
+if os.environ.get('YAMBO_JSON'):
+    # 2026-11-29: SOC verdict for the QE+Yambo corrections. Yambo's 8 Gamma corrections (its bands nocc-3..nocc+4, 1-based) are applied
+    # to the same 8-band window of this GPAW ground state (same physical bands: 4 below and 4 above the gap), then the SOC step below.
+    yj = json.load(open(os.environ['YAMBO_JSON']))
+    eps = calc.get_eigenvalues(kpt=iG, spin=0)[bands[0]:bands[1]]
+    res = dict(name='yambo:' + os.path.basename(os.environ['YAMBO_JSON']), K=K, source=yj['code'], bands=list(bands), nocc=nocc,
+               eps_pbe=eps.tolist(), qp=(eps + np.array(yj['dqp'])).tolist(), yambo=yj)
+    out = 'soc_' + os.path.basename(os.environ['YAMBO_JSON'])
+elif not os.path.exists(out):
     from gpaw.response.g0w0 import G0W0
     kw = dict(bands=bands, kpts=[iG], ecut=ECUT_GW, ecut_extrapolation=EXTRAP, filename=f'g0w0_{name}',
               integrate_gamma='sphere')
@@ -111,7 +119,8 @@ if not os.path.exists(out):
     if world.rank == 0:
         json.dump(res, open(out, 'w'), indent=1)
     world.barrier()
-res = json.load(open(out))
+if not os.environ.get('YAMBO_JSON'):
+    res = json.load(open(out))
 
 # ---- 3. SOC on top of the GW-corrected scalar bands at Gamma
 from gpaw.spinorbit import soc_eigenstates                    # noqa: E402
