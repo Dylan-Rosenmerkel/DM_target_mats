@@ -69,7 +69,7 @@ if not os.path.exists('nscf.done'):
 if not os.path.exists('SAVE/ns.db1'):
     run(f'cd tmp/ssa.save && {YB}/p2y && rm -rf ../../SAVE && mv SAVE ../../', 'p2y.out')
 if not os.path.exists('r_setup'):
-    run(f'{YB}/yambo', 'setup.out')                          # no runlevel flags: yambo runs the initialization (r_setup)
+    run(f'{YB}/yambo -i -Q -F setup.in && {YB}/yambo -F setup.in', 'setup.out')   # initialization (r_setup)
 
 # ---- 3. G0W0 input: plasmon pole (-p p), Newton QP solver (-g n), RIM Coulomb integration (-r)
 if not os.path.exists('gw.in'):
