@@ -4,7 +4,7 @@
 # Log: ~/work/queue52.log; results: dft/SrSn2As2/runs/yambo/yambo_k{K}.json
 export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue52.log; }
-[ -x ~/opt/yambo_src/yambo-5.2.4/bin/yambo ] || { log "yambo not built (scripts/setup_env.sh)"; log "queue 52 finished"; exit; }
+[ -x ~/opt/yambo_src/yambo-5.2.4-sio/bin/yambo ] || { log "yambo not built (scripts/setup_env.sh)"; log "queue 52 finished"; exit; }
 for K in 4 6 8; do
   [ -f $R/dft/SrSn2As2/runs/yambo/yambo_k$K.json ] && continue
   log "Yambo K=$K start"

@@ -62,13 +62,13 @@ if [ ! -f "$BUILD/iotk/S3DE/iotk/src/libiotk.a" ]; then
     && ar rcs libiotk.a *.o)
 fi
 # (c) Yambo 5.2.4 (yambo + p2y). Serial make: parallel targets race in lib/qe_pseudo. Ydriver comes from a git clone (its tarball URL is refused).
-Y="$BUILD/yambo_src/yambo-5.2.4"
+Y="$BUILD/yambo_src/yambo-5.2.4-sio"   # --enable-hdf5-par-io=no: the system NetCDF cannot write in parallel (ndb.dipoles crash)
 if [ ! -x "$Y/bin/yambo" ]; then
   mkdir -p "$BUILD/yambo_src" && cd "$BUILD/yambo_src"
-  git clone -q --depth 1 --branch 5.2.4 https://github.com/yambo-code/yambo.git yambo-5.2.4
+  git clone -q --depth 1 --branch 5.2.4 https://github.com/yambo-code/yambo.git yambo-5.2.4-sio
   git clone -q --depth 1 --branch 1.4.2 https://github.com/yambo-code/Ydriver.git Ydriver-1.4.2 && tar czf "$Y/lib/archive/Ydriver-1.4.2.tar.gz" Ydriver-1.4.2
   I="$BUILD/iotk/S3DE/iotk/src"
-  (cd "$Y" && ./configure FC=gfortran F77=gfortran MPIFC=mpif90 CC=gcc --enable-mpi --enable-open-mp=no \
+  (cd "$Y" && ./configure FC=gfortran F77=gfortran MPIFC=mpif90 CC=gcc --enable-mpi --enable-open-mp=no --enable-hdf5-par-io=no \
     --enable-iotk --with-iotk-libs="-L$I -liotk" --with-iotk-libdir=$I --with-iotk-includedir=$I \
     --with-blas-libs=-lopenblas --with-lapack-libs=-lopenblas --with-fft-libs=-lfftw3 --with-fft-includedir=/usr/include \
     --with-netcdf-libs=-lnetcdf --with-netcdf-libdir=/usr/lib/x86_64-linux-gnu --with-netcdf-includedir=/usr/include \
