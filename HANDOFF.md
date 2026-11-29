@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**Yambo K4 200 bands (14:56 UTC): -0.086 eV vs -0.093 with 300 bands -> band count changes the differential by 0.007 eV. Queue 54 (FFTG=80: K4, K8) running.**
+
 **YAMBO K6 DONE 2026-11-29 14:18 UTC (200 bands, 4 ranks, 5 h): dqp(CB)-dqp(VB) = -0.111 eV (K4/300 bands: -0.093); GPAW at the same grids (100 eV): -0.070 (K4), -0.150 (K6). SOC verdict with Yambo corrections (gw_run.py YAMBO_JSON mode: Yambo dqp on the GPAW scalar bands, same SOC step; runs/yambo/soc_yambo_k*.json): K4 45.1 meV INVERTED, K6 35.3 meV INVERTED. Yambo's k-trend is ~4x smaller than GPAW's (RIM). Next: Yambo K4 200 bands (band check), K4/K8 with FFTG=80 (queue 54), then GPAW P8/F6/F8 (queue 51).**
 
 **2026-11-29 09:45 UTC: Yambo on 4 ranks (GPAW paused): K6 200 bands = 2.4 GB/rank, ~1.5 min for q1. K8 OOM even at 4 ranks (65 k: each rank holds all valence + 1/4 of conduction states, real-space on the full 57815-G FFT box -> ~18 GB). yambo_gw.py: FFTG env (FFTGvecs, Ry), refuses K>=8 without it; results yambo_k{K}_nb{NBND}[_fft{FFTG}].json. NEW QUEUE 54: after queue 52 (K6, K4 at 200 bands default FFT) runs K4 and K8 with FFTG=80 Ry (K4 pair = FFT validation). Queue 53 waits for 52 and 54, then unpauses 51 (GPAW P8, F6, F8).**
