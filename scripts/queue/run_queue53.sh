@@ -9,11 +9,11 @@ if ! grep -q "^51 " scripts/queue/paused.txt; then
   pkill -f run_queue51.sh; pkill -f gw_run.py; L "GPAW P6 done; queue 51 paused for Yambo"
 fi
 sed -i '/^52 /d' scripts/queue/paused.txt
-for K in 8 6 4; do
-  until [ -f dft/SrSn2As2/runs/yambo/yambo_k${K}_nb200.json ]; do
-    if ! pgrep -f run_queue52.sh >/dev/null; then echo "[$(date -u +%F' '%T)] relaunch by sequencer (K$K)" >> ~/work/queue52.log; bash scripts/queue/resume_all.sh >/dev/null; fi
+# Yambo: queue 52 (K6, K4 at 200 bands, default FFT; its K8 attempt exits: needs FFTG) then queue 54 (K4, K8 with FFTG=80)
+for q in 52 54; do
+  until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do
+    pgrep -f run_queue$q.sh >/dev/null || bash scripts/queue/resume_all.sh >/dev/null
     sleep 120
-    tail -n1 ~/work/queue52.log | grep -q "queue 52 finished" && [ ! -f dft/SrSn2As2/runs/yambo/yambo_k${K}_nb200.json ] && sed -i '$ s/queue 52 finished/queue 52 stopped (sequencer retries)/' ~/work/queue52.log
   done
 done
 sed -i '/^51 /d' scripts/queue/paused.txt; L "Yambo K6/K8 done; queue 51 unpaused"; bash scripts/queue/resume_all.sh >/dev/null
