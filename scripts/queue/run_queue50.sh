@@ -8,7 +8,7 @@ mkdir -p $W && cd $W
 cp -n $M/exx_kconv*.json $W/ 2>/dev/null
 # 2026-11-29 00:25: ZrTe5 relax needs ~50 min per BFGS step (10+ h): run now at 300 eV / 28 bands (~(300/400)^1.5 of the memory)
 # alongside it instead of waiting; K=4, 6 at the same settings check the cutoff (500 vs 400 eV changed d by 0.002 eV)
-for q in 20; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
+for q in; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
 if ! grep -q '"8"' $W/exx_kconv_e300_nb28.json 2>/dev/null; then
   log "EXX K=8 start"
   KS="4 6 8" ECUT_GS=300 NB=28 mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/exx_kconv.py >> $W/exx_kconv3.log 2>&1 \
