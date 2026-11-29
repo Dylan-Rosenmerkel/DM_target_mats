@@ -1165,4 +1165,585 @@ In total 1 allowed symmetries.
 216 groups of equivalent kpoints. 0.0% reduction.
 
 Integral kind: response function
-880.2997498512268s |--
+880.2997498512268s |------------------------------------Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+  ___  _ _ _
+ |   || | | |
+ | | || | | |
+ |__ ||_____|
+ |___|
+
+WARNING: 
+The current GW implementation cannot handle intraband screening. 
+This results in poor k-point convergence for metals
+BZ k-points: Symmetries present (total): 12
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+216 k-points: 6 x 6 x 6 Monkhorst-Pack grid + [1/12,1/12,1/12]
+32 k-points in the irreducible part of the Brillouin zone
+       k-points in crystal coordinates                weights
+   0:     0.00000000    0.00000000    0.00000000          1/216
+   1:     0.16666667    0.00000000   -0.16666667          6/216
+   2:     0.16666667    0.00000000    0.00000000          6/216
+   3:     0.16666667    0.16666667   -0.16666667          6/216
+   4:     0.16666667    0.16666667    0.00000000          6/216
+   5:     0.16666667    0.16666667    0.16666667          2/216
+   6:     0.33333333   -0.16666667   -0.16666667          6/216
+   7:     0.33333333    0.00000000   -0.33333333          6/216
+   8:     0.33333333    0.00000000   -0.16666667         12/216
+   9:     0.33333333    0.00000000    0.00000000          6/216
+          ...
+  31:     0.50000000    0.50000000    0.50000000          1/216
+
+Distributing spins, k-points and bands (1 x 1 x 8) over 4 processes
+Number of blocks: 1
+
+Quasi particle states:
+k-points (IBZ indices): [0]
+Band range: (20, 28)
+
+Computational parameters:
+Plane wave cut-off: 100 eV
+Number of bands: 309
+Coulomb cutoff: None
+Broadening: 0.1 eV
+
+fxc modes: GW
+Kernel: RPA
+Using Godby-Needs plasmon-pole approximation:
+  Fitting energy: i*E0, E0 = 1.000 Hartree
+Summing all q:
+
+Calculating screened Coulomb potential
+No Coulomb truncation
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+  memory estimate for chi0: local=6.33 MB, global=6.33 MB
+Removing empty qpoint cache files...
+
+Sun Nov 29 05:27:37 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.3333333333333333, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 314
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.0089111328125 M / cpu
+        Memory usage before allocation: 699.86328125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 0
+In total 1 allowed symmetries.
+
+  ( 1  0  0)
+  ( 0  1  0)
+  ( 0  0  1)
+
+216 groups of equivalent kpoints. 0.0% reduction.
+
+Integral kind: response function
+808.94114112854s |-----------Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+  ___  _ _ _
+ |   || | | |
+ | | || | | |
+ |__ ||_____|
+ |___|
+
+WARNING: 
+The current GW implementation cannot handle intraband screening. 
+This results in poor k-point convergence for metals
+BZ k-points: Symmetries present (total): 12
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+216 k-points: 6 x 6 x 6 Monkhorst-Pack grid + [1/12,1/12,1/12]
+32 k-points in the irreducible part of the Brillouin zone
+       k-points in crystal coordinates                weights
+   0:     0.00000000    0.00000000    0.00000000          1/216
+   1:     0.16666667    0.00000000   -0.16666667          6/216
+   2:     0.16666667    0.00000000    0.00000000          6/216
+   3:     0.16666667    0.16666667   -0.16666667          6/216
+   4:     0.16666667    0.16666667    0.00000000          6/216
+   5:     0.16666667    0.16666667    0.16666667          2/216
+   6:     0.33333333   -0.16666667   -0.16666667          6/216
+   7:     0.33333333    0.00000000   -0.33333333          6/216
+   8:     0.33333333    0.00000000   -0.16666667         12/216
+   9:     0.33333333    0.00000000    0.00000000          6/216
+          ...
+  31:     0.50000000    0.50000000    0.50000000          1/216
+
+Distributing spins, k-points and bands (1 x 1 x 8) over 4 processes
+Number of blocks: 1
+
+Quasi particle states:
+k-points (IBZ indices): [0]
+Band range: (20, 28)
+
+Computational parameters:
+Plane wave cut-off: 100 eV
+Number of bands: 309
+Coulomb cutoff: None
+Broadening: 0.1 eV
+
+fxc modes: GW
+Kernel: RPA
+Using Godby-Needs plasmon-pole approximation:
+  Fitting energy: i*E0, E0 = 1.000 Hartree
+Summing all q:
+
+Calculating screened Coulomb potential
+No Coulomb truncation
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+  memory estimate for chi0: local=6.33 MB, global=6.33 MB
+Removing empty qpoint cache files...
+
+Sun Nov 29 06:20:13 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.3333333333333333, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 314
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.0089111328125 M / cpu
+        Memory usage before allocation: 668.3984375 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 0
+In total 1 allowed symmetries.
+
+  ( 1  0  0)
+  ( 0  1  0)
+  ( 0  0  1)
+
+216 groups of equivalent kpoints. 0.0% reduction.
+
+Integral kind: response function
+1058.3472604751587s |----------------------Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+Nonperiodic BCs:  [False False False]
+  ___  _ _ _
+ |   || | | |
+ | | || | | |
+ |__ ||_____|
+ |___|
+
+WARNING: 
+The current GW implementation cannot handle intraband screening. 
+This results in poor k-point convergence for metals
+BZ k-points: Symmetries present (total): 12
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+216 k-points: 6 x 6 x 6 Monkhorst-Pack grid + [1/12,1/12,1/12]
+32 k-points in the irreducible part of the Brillouin zone
+       k-points in crystal coordinates                weights
+   0:     0.00000000    0.00000000    0.00000000          1/216
+   1:     0.16666667    0.00000000   -0.16666667          6/216
+   2:     0.16666667    0.00000000    0.00000000          6/216
+   3:     0.16666667    0.16666667   -0.16666667          6/216
+   4:     0.16666667    0.16666667    0.00000000          6/216
+   5:     0.16666667    0.16666667    0.16666667          2/216
+   6:     0.33333333   -0.16666667   -0.16666667          6/216
+   7:     0.33333333    0.00000000   -0.33333333          6/216
+   8:     0.33333333    0.00000000   -0.16666667         12/216
+   9:     0.33333333    0.00000000    0.00000000          6/216
+          ...
+  31:     0.50000000    0.50000000    0.50000000          1/216
+
+Distributing spins, k-points and bands (1 x 1 x 8) over 4 processes
+Number of blocks: 1
+
+Quasi particle states:
+k-points (IBZ indices): [0]
+Band range: (20, 28)
+
+Computational parameters:
+Plane wave cut-off: 100 eV
+Number of bands: 309
+Coulomb cutoff: None
+Broadening: 0.1 eV
+
+fxc modes: GW
+Kernel: RPA
+Using Godby-Needs plasmon-pole approximation:
+  Fitting energy: i*E0, E0 = 1.000 Hartree
+Summing all q:
+
+Calculating screened Coulomb potential
+No Coulomb truncation
+FrequencyGridDescriptor(from 0.000+0.000j to 0.000+27.211j eV, 2 points)
+  memory estimate for chi0: local=6.33 MB, global=6.33 MB
+Removing empty qpoint cache files...
+
+Sun Nov 29 07:20:52 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.3333333333333333, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 314
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.0089111328125 M / cpu
+        Memory usage before allocation: 699.23046875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 1
+    Indirect symmetries (TUq -> q): 0
+In total 1 allowed symmetries.
+
+  ( 1  0  0)
+  ( 0  1  0)
+  ( 0  0  1)
+
+216 groups of equivalent kpoints. 0.0% reduction.
+
+Integral kind: response function
+522.5713534355164s |----------------------------------------| Time: 535.098s
+17266.62451171875s |-------------
+Sun Nov 29 07:30:19 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.3333333333333333, 0.3333333333333333]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 318
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.0860595703125 M / cpu
+        Memory usage before allocation: 1711.87890625 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 0  0  1)
+  ( 0  0  1)  ( 0  1  0)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+291.97913360595703s |----------------------------------------| Time: 309.611s
+
+Sun Nov 29 07:35:51 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.49999999999999994, 1.3877787807814457e-17]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 306
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 2.8575439453125 M / cpu
+        Memory usage before allocation: 1715.21875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 4
+    Indirect symmetries (TUq -> q): 0
+In total 4 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)  ( 0 -1  0)  (-1  0  0)
+  ( 0  1  0)  ( 1  0  0)  (-1  0  0)  ( 0 -1  0)
+  ( 0  0  1)  ( 0  0  1)  ( 0  0 -1)  ( 0  0 -1)
+
+68 groups of equivalent kpoints. 68.5185185185185% reduction.
+
+Integral kind: response function
+174.38633060455322s |----------------------------------------| Time: 169.124s
+
+Sun Nov 29 07:38:47 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.49999999999999994, 0.16666666666666669]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 306
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 2.8575439453125 M / cpu
+        Memory usage before allocation: 1715.21875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+311.1943664550781s |----------------------------------------| Time: 332.678s
+
+Sun Nov 29 07:44:38 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.49999999999999994, 0.3333333333333333]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 316
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.04736328125 M / cpu
+        Memory usage before allocation: 1715.21875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+126 groups of equivalent kpoints. 41.666666666666664% reduction.
+
+Integral kind: response function
+317.20641326904297s |----------------------------------------| Time: 325.884s
+
+Sun Nov 29 07:50:21 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 216
+    Number of irreducible kpoints: 32
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.49999999999999994, 0.49999999999999994, 0.49999999999999994]
+    Number of frequency points: 2
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 320
+    Broadening (eta): 1e-06
+    comm.size: 4
+    kncomm.size: 4
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 3.125 M / cpu
+        Memory usage before allocation: 1715.21875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 12
+    Indirect symmetries (TUq -> q): 0
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+32 groups of equivalent kpoints. 85.18518518518519% reduction.
+
+Integral kind: response function
+77.81340980529785s |----------------------------------------| Time: 81.172s
+---------------------------| Time: 1857.253s
+
+Results:
+f:      Occupation numbers
+eps:     KS-eigenvalues [eV]
+vxc:     KS vxc [eV]
+exx:     Exact exchange [eV]
+sigma:   Self-energies [eV]
+dsigma:  Self-energy derivatives
+Z:       Renormalization factors
+qp:      QP-energies [eV]
+
+k-point 0 (0): (0.000, 0.000, 0.000)                GW
+band       f     eps     vxc     exx   sigma  dsigma       Z      qp
+                                                                   GW
+  20   1.000   4.896 -13.278 -14.795   1.267  -0.301   0.768   4.705
+  21   1.000   5.301 -13.723 -15.103   1.135  -0.296   0.771   5.112
+  22   1.000   5.301 -13.723 -15.103   1.135  -0.296   0.771   5.112
+  23   0.978   6.798 -12.750 -10.856  -1.718  -0.272   0.786   6.936
+  24   0.001   6.905 -14.092 -11.870  -2.237  -0.288   0.777   6.894
+  25   0.000   7.784 -12.048  -8.691  -3.472  -0.276   0.784   7.695
+  26   0.000   7.784 -12.048  -8.691  -3.472  -0.276   0.784   7.695
+  27   0.000   9.409 -11.752  -6.859  -4.605  -0.284   0.779   9.634
+Timing:                              incl.     excl.
+-----------------------------------------------------------
+G0W0:                             1857.258     2.227   0.1% |
+ Get a k-point:                     39.344     0.003   0.0% |
+  Load projections:                  0.026     0.026   0.0% |
+  load wfs:                         39.315    39.315   2.1% ||
+ W:                               1765.593     0.577   0.0% |
+  calculate_w:                    1765.016     0.079   0.0% |
+   Calculate CHI_0:               1764.734    45.530   2.4% ||
+    Get eigenvalues:                 0.046     0.046   0.0% |
+    Get kpoints:                     0.009     0.009   0.0% |
+    Get matrix element:           1719.090     2.276   0.1% |
+     Get kpoint pair:              192.147     0.012   0.0% |
+      fft indices:                   0.013     0.013   0.0% |
+      get k-points:                192.122     0.002   0.0% |
+       Get a k-point:              192.121     0.034   0.0% |
+        Load projections:            0.224     0.224   0.0% |
+        load wfs:                  191.863   191.863  10.3% |---|
+     get_pair_density:            1524.667     0.662   0.0% |
+      conj:                          1.353     1.353   0.1% |
+      paw:                        1522.651     4.892   0.3% |
+       Calculate pair-densities:  1517.759   370.558  19.9% |-------|
+        fft:                      1142.650  1142.650  61.4% |------------------------|
+        gemm:                        4.550     4.550   0.2% |
+    symmetrize_wGG:                  0.059     0.059   0.0% |
+   Dyson eq.:                        0.203     0.203   0.0% |
+ calculate_vxc_and_exx:              0.000     0.000   0.0% |
+ evaluate sigma:                    50.093     0.578   0.0% |
+  Wmodel.get_HW:                    20.478    20.478   1.1% |
+  get_nmG:                          26.124     0.053   0.0% |
+   Calculate pair-densities:        26.071     6.757   0.4% |
+    fft:                            19.240    19.240   1.0% |
+    gemm:                            0.074     0.074   0.0% |
+  n_G @ S_GG @ n_G:                  2.914     2.914   0.2% |
+Get a k-point:                       0.018     0.000   0.0% |
+ Load projections:                   0.003     0.003   0.0% |
+ load wfs:                           0.014     0.014   0.0% |
+Other:                               2.277     2.277   0.1% |
+-----------------------------------------------------------
+Total:                                      1859.552 100.0%
+
+Sun Nov 29 07:51:49 2026

@@ -5,8 +5,8 @@
 export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats
 log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue52.log; }
 [ -x ~/opt/yambo_src/yambo-5.2.4-sio/bin/yambo ] || { log "yambo not built (scripts/setup_env.sh)"; log "queue 52 finished"; exit; }
-for K in 4 6 8; do
-  [ -f $R/dft/SrSn2As2/runs/yambo/yambo_k$K.json ] && continue
+for K in 8 6 4; do   # 200 bands (300 needed 8.7 GB/rank at K6); K4 also has a 300-band run (band check)
+  [ -f $R/dft/SrSn2As2/runs/yambo/yambo_k${K}_nb200.json ] && continue
   log "Yambo K=$K start"
   K=$K NP=${YNP:-2} python $R/dft/SrSn2As2/yambo_gw.py >> ~/work/yambo_k$K.log 2>&1 \
     && log "Yambo K=$K done: $(grep -h 'scalar PBE gap' ~/work/yambo_k$K.log | tail -1)" || log "Yambo K=$K FAILED (see ~/work/yambo_k$K.log)"
