@@ -2,6 +2,18 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-29 -- $G_0W_0$ plasmon-pole check for \SSA{}: full frequency pushes further towards normal ordering}
+\begin{itemize}[nosep]
+\item Stage C4: same settings as stage A ($4^3$, 100~eV, no extrapolation) but with full-frequency integration (808 frequencies, 1 rank)
+  instead of the plasmon pole. $G_0W_0$+SOC $\Gamma$ gap 39.7~meV, still inverted (As-$p$ VB 0.02 / CB 0.67), against 88.8~meV with the plasmon pole.
+\item The deciding differential correction (band 24 relative to band 23) is $-0.12$~eV with full frequency, against $-0.07$~eV with the
+  plasmon pole. So the plasmon pole errs by 0.05~eV \emph{towards} the inverted order.
+\item Combined with stage B: the $6^3$ plasmon-pole run already gives normal order ($-0.20$~eV). Correcting it for the plasmon-pole error gives
+  $\approx-0.25$~eV against the 0.107~eV scalar gap. Both the denser grid and full frequency move $G_0W_0$@PBE towards normal ordering.
+\item Still open: the exchange part at $8^3$ (running; at $4^3$ and $6^3$ it is $+0.80$ and $+0.33$~eV, with cutoff and band count changing it by
+  only 0.002~eV). Files: \texttt{dft/SrSn2As2/runs/gw/gw\_k4\_e100\_ff.json}, \texttt{exx\_kconv*.json}.
+\end{itemize}
+
 \subsection*{2026-11-28 -- $G_0W_0$+SOC for \SSA{}, stage B: the ordering flips to normal (gap 36~meV), but it is not $k$-converged}
 \begin{itemize}[nosep]
 \item Stage B: $6^3$ $k$-grid, 150~eV response cutoff extrapolated to infinity, plasmon pole, 711 bands (32 $q$-points, $\approx$5.5~h on 4 cores).

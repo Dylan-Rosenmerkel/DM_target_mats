@@ -588,3 +588,194 @@ In total 2 allowed symmetries.
 
 Integral kind: spectral function
 1015.8155059814453s |----------------------------------------| Time: 1073.442s
+
+Sat Nov 28 23:08:11 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 64
+    Number of irreducible kpoints: 13
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.0]
+    Number of frequency points: 808
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 306
+    Broadening (eta): 0.1
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1154.44775390625 M / cpu
+        Memory usage before allocation: 6747.11328125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 4
+    Indirect symmetries (TUq -> q): 0
+In total 4 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)  ( 0 -1  0)  (-1  0  0)
+  ( 0  1  0)  ( 1  0  0)  (-1  0  0)  ( 0 -1  0)
+  ( 0  0  1)  ( 0  0  1)  ( 0  0 -1)  ( 0  0 -1)
+
+24 groups of equivalent kpoints. 62.5% reduction.
+
+Integral kind: spectral function
+635.9506187438965s |----------------------------------------| Time: 699.081s
+
+Sat Nov 28 23:21:34 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 64
+    Number of irreducible kpoints: 13
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.25]
+    Number of frequency points: 808
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 313
+    Broadening (eta): 0.1
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1207.8697509765625 M / cpu
+        Memory usage before allocation: 6747.11328125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  1  0)
+  ( 0  1  0)  ( 1  0  0)
+  ( 0  0  1)  ( 0  0  1)
+
+40 groups of equivalent kpoints. 37.5% reduction.
+
+Integral kind: spectral function
+1182.418851852417s |----------------------------------------| Time: 1119.823s
+
+Sat Nov 28 23:42:53 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 64
+    Number of irreducible kpoints: 13
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.5, 0.5, 0.5]
+    Number of frequency points: 808
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 320
+    Broadening (eta): 0.1
+    comm.size: 1
+    kncomm.size: 1
+    blockcomm.size: 1
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 1262.5 M / cpu
+        Memory usage before allocation: 6747.11328125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 12
+    Indirect symmetries (TUq -> q): 0
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+13 groups of equivalent kpoints. 79.6875% reduction.
+
+Integral kind: spectral function
+360.55841422080994s |----------------------------------------| Time: 348.089s
+-------| Time: 10693.258s
+
+Results:
+f:      Occupation numbers
+eps:     KS-eigenvalues [eV]
+vxc:     KS vxc [eV]
+exx:     Exact exchange [eV]
+sigma:   Self-energies [eV]
+dsigma:  Self-energy derivatives
+Z:       Renormalization factors
+qp:      QP-energies [eV]
+
+k-point 0 (0): (0.000, 0.000, 0.000)                GW
+band       f     eps     vxc     exx   sigma  dsigma       Z      qp
+                                                                   GW
+  20   1.000   4.901 -13.271 -14.860   1.478  -0.303   0.767   4.816
+  21   1.000   5.313 -13.724 -15.235   1.364  -0.384   0.723   5.207
+  22   1.000   5.313 -13.724 -15.235   1.364  -0.384   0.723   5.207
+  23   0.971   6.813 -12.749 -11.138  -1.406  -0.364   0.733   6.964
+  24   0.002   6.913 -14.101 -11.693  -2.366  -0.363   0.734   6.944
+  25   0.000   7.791 -12.050  -8.555  -3.641  -0.359   0.736   7.683
+  26   0.000   7.791 -12.050  -8.555  -3.641  -0.359   0.736   7.683
+  27   0.000   9.390 -11.775  -6.862  -4.606  -0.350   0.741   9.617
+Timing:                              incl.     excl.
+-----------------------------------------------------------
+G0W0:                            10738.021     0.391   0.0% |
+ Get a k-point:                    111.662     0.011   0.0% |
+  Load projections:                  0.081     0.081   0.0% |
+  load wfs:                        111.570   111.570   1.0% |
+ W:                               9784.689     0.060   0.0% |
+  calculate_w:                    9784.628    20.872   0.2% |
+   Calculate CHI_0:               9430.186   211.718   2.0% ||
+    Get eigenvalues:                 0.156     0.156   0.0% |
+    Get kpoints:                     0.007     0.007   0.0% |
+    Get matrix element:           9099.469     4.658   0.0% |
+     Get kpoint pair:              699.627     0.038   0.0% |
+      fft indices:                   0.032     0.032   0.0% |
+      get k-points:                699.557     0.007   0.0% |
+       Get a k-point:              699.549     0.082   0.0% |
+        Load projections:            0.554     0.554   0.0% |
+        load wfs:                  698.914   698.914   6.5% |--|
+     get_pair_density:            8395.184     2.263   0.0% |
+      conj:                          3.287     3.287   0.0% |
+      paw:                        8389.634    11.457   0.1% |
+       Calculate pair-densities:  8378.176  1066.102   9.9% |---|
+        fft:                      7298.388  7298.388  68.0% |--------------------------|
+        gemm:                       13.686    13.686   0.1% |
+    Hilbert transform:             105.570   105.570   1.0% |
+    symmetrize_wGG:                 13.267    13.267   0.1% |
+   Dyson eq.:                      140.742   140.742   1.3% ||
+   Hilbert:                        192.829   192.829   1.8% ||
+ calculate_vxc_and_exx:             44.761    44.761   0.4% |
+ evaluate sigma:                   796.518     4.107   0.0% |
+  Wmodel.get_HW:                   322.874   322.874   3.0% ||
+  get_nmG:                         439.245     0.519   0.0% |
+   Calculate pair-densities:       438.726    57.317   0.5% |
+    fft:                           380.674   380.674   3.5% ||
+    gemm:                            0.736     0.736   0.0% |
+  n_G @ S_GG @ n_G:                 30.292    30.292   0.3% |
+Get a k-point:                       1.030     0.000   0.0% |
+ Load projections:                   0.044     0.044   0.0% |
+ load wfs:                           0.986     0.986   0.0% |
+Other:                               0.328     0.328   0.0% |
+-----------------------------------------------------------
+Total:                                     10739.379 100.0%
+
+Sat Nov 28 23:50:41 2026
