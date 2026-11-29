@@ -69,7 +69,13 @@ if not os.path.exists('nscf.done'):
 if not os.path.exists('SAVE/ns.db1'):
     run(f'cd tmp/ssa.save && {YB}/p2y && rm -rf ../../SAVE && mv SAVE ../../', 'p2y.out')
 if not os.path.exists('r_setup'):
-    run(f'{YB}/yambo -i -Q -F setup.in && {YB}/yambo -F setup.in', 'setup.out')   # initialization (r_setup)
+    # Yambo defaults to a 300 K electronic temperature, which half-fills bands 34/35 across the ~0.1 eV gap: force T = 0
+    run(f'{YB}/yambo -i -V gen -Q -F setup.in', 'setup.out')
+    s = open('setup.in').read()
+    s = re.sub(r'^\s*ElecTemp\s*=.*$', 'ElecTemp= 0.0 eV', s, flags=re.M) if re.search(r'^\s*ElecTemp', s, re.M) else s + 'ElecTemp= 0.0 eV\n'
+    s = re.sub(r'^\s*BoseTemp\s*=.*$', 'BoseTemp= 0.0 eV', s, flags=re.M) if re.search(r'^\s*BoseTemp', s, re.M) else s + 'BoseTemp= 0.0 eV\n'
+    open('setup.in', 'w').write(s)
+    run(f'{YB}/yambo -F setup.in', 'setup.out')
 
 # ---- 3. G0W0 input: plasmon pole (-p p), Newton QP solver (-g n), RIM Coulomb integration (-r)
 if not os.path.exists('gw.in'):
@@ -86,6 +92,7 @@ if not os.path.exists('gw.in'):
     s = setv(s, 'PPAPntXp', '27.21138 eV')
     s = setv(s, 'GTermKind', '"BG"')
     s = setv(s, 'DysSolver', '"n"')
+    s = s + 'ElecTemp= 0.0 eV\nBoseTemp= 0.0 eV\n'
     s = re.sub(r'(%\s*BndsRnXp\s*\n)\s*\d+\s*\|\s*\d+\s*\|', rf'\g<1>  1 | {NBND} |', s)
     s = re.sub(r'(%\s*GbndRnge\s*\n)\s*\d+\s*\|\s*\d+\s*\|', rf'\g<1>  1 | {NBND} |', s)
     s = re.sub(r'(%\s*LongDrXp\s*\n).*\n', r'\g<1> 1.000000 | 1.000000 | 1.000000 |\n', s)
