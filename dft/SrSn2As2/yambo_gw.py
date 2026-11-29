@@ -28,6 +28,9 @@ ECUT = float(os.environ.get('ECUTWFC', 60))
 NBND = int(os.environ.get('NBND', 200))   # 2026-11-29: 300 bands needed 8.7 GB per rank at K6 (wave functions replicated); 200 + band-distributed
 XCUT = float(os.environ.get('XCUT', 8))
 NP = int(os.environ.get('NP', 2))
+FFTG = os.environ.get('FFTG')      # optional FFT cutoff for wave-function products (Ry); default: all density G-vectors (57815 RL)
+if K >= 8 and not FFTG:
+    sys.exit('K>=8 needs FFTG (default FFT box: K8 with 200 bands needs ~18 GB on 4 ranks; validate FFTG at K4 first)')
 QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
 YB = os.environ.get('YAMBO_BIN', os.path.expanduser('~/opt/yambo_src/yambo-5.2.4-sio/bin'))   # serial-I/O build (system NetCDF is not parallel)
 WD = os.path.expanduser(f'~/work/yambo/k{K}')
@@ -78,7 +81,7 @@ if not os.path.exists('r_setup'):
     run(f'{YB}/yambo -F setup.in', 'setup.out')
 
 # ---- 3. G0W0 input: plasmon pole (-p p), Newton QP solver (-g n), RIM Coulomb integration (-r)
-JOB = f'gw_nb{NBND}'
+JOB = f'gw_nb{NBND}' + (f'_fft{FFTG}' if FFTG else '')
 GWIN = f'{JOB}.in'
 if not os.path.exists(GWIN):
     run(f'{YB}/yambo -F {GWIN} -p p -g n -r -V qp -V par -Q', 'gen.out')
@@ -95,6 +98,8 @@ if not os.path.exists(GWIN):
     s = setv(s, 'GTermKind', '"BG"')
     s = setv(s, 'DysSolver', '"n"')
     s = s + 'ElecTemp= 0.0 eV\nBoseTemp= 0.0 eV\n'
+    if FFTG:
+        s = s + f'FFTGvecs= {FFTG} Ry\n'
     if NP > 1:   # distribute bands (each rank loads only its share of the wave functions) instead of G-vectors (replicates them)
         s = setv(s, 'X_and_IO_ROLEs', '"q g k c v"'); s = setv(s, 'X_and_IO_CPU', f'"1 1 1 {NP} 1"')
         s = setv(s, 'DIP_ROLEs', '"k c v"'); s = setv(s, 'DIP_CPU', f'"1 {NP} 1"')
@@ -114,11 +119,12 @@ qp = np.array([[float(x) for x in r[:5]] for r in qp])
 qp = qp[qp[:, 0] == 1]                                          # Gamma
 bands = qp[:, 1].astype(int); e0 = qp[:, 2]; de = qp[:, 3]
 iv, ic = list(bands).index(nocc), list(bands).index(nocc + 1)
-res = dict(code='QE 7.3.1 + Yambo 5.2.4', K=K, ECUTWFC_Ry=ECUT, NBND=NBND, XCUT_Ry=XCUT, ppa=True, rim=True, terminator='BG',
+res = dict(code='QE 7.3.1 + Yambo 5.2.4', K=K, FFTG_Ry=FFTG, ECUTWFC_Ry=ECUT, NBND=NBND, XCUT_Ry=XCUT, ppa=True, rim=True, terminator='BG',
            nocc=nocc, bands=bands.tolist(), eps_pbe_rel=e0.tolist(), dqp=de.tolist(),
            d_cb_vb=float(de[ic] - de[iv]), gap_pbe_scalar=float(e0[ic] - e0[iv]), gap_qp_scalar=float(e0[ic] + de[ic] - e0[iv] - de[iv]))
-json.dump(res, open(f'yambo_k{K}_nb{NBND}.json', 'w'), indent=1)
-shutil.copy(f'yambo_k{K}_nb{NBND}.json', MIRROR)
+out = f'yambo_k{K}_{JOB[3:]}.json'
+json.dump(res, open(out, 'w'), indent=1)
+shutil.copy(out, MIRROR)
 for f in ('scf.in', 'nscf.in', GWIN):
     shutil.copy(f, os.path.join(MIRROR, f'k{K}_{f}'))
 log(f'K={K}: scalar PBE gap {res["gap_pbe_scalar"]:.3f} eV, dqp(CB)-dqp(VB) {res["d_cb_vb"]:+.3f} eV, scalar QP gap {res["gap_qp_scalar"]:+.3f} eV')
