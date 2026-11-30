@@ -9,6 +9,12 @@ limits.json      CCDarkSens C++ upper limits sigma_UL(m_chi) per analysis, media
 """
 from __future__ import annotations
 
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json
 import os
 import subprocess
@@ -130,7 +136,10 @@ def run_relax(spec, ws):
 def _use_setups(path):
     if path:
         from gpaw import setup_paths
-        setup_paths.insert(0, os.path.expanduser(path))
+        if path == 'gpaw_data':          # the setups shipped with the gpaw-data pip package, wherever it is installed
+            import gpaw_data
+            path = os.path.join(os.path.dirname(gpaw_data.__file__), 'setups')
+        setup_paths.insert(0, dmt_expand(path))
 
 
 def run_validate(spec, ws):
@@ -677,8 +686,8 @@ def run_ccdarksens(spec, ws):
                                                          if tag.startswith('alt_') else
                                                          f"cascade MC, leave-one-out calibration r = {v['r']}, E_th/E_g = {v['Eth_over_Eg']}"))
     cd = c.get('ccdarksens_dir') or spec['limits'].get('ccd_dir')
-    if cd and os.path.exists(os.path.join(os.path.expanduser(cd), 'utils', 'build_p100K_scaled.py')):
-        cd = os.path.expanduser(cd)
+    if cd and os.path.exists(os.path.join(dmt_expand(cd), 'utils', 'build_p100K_scaled.py')):
+        cd = dmt_expand(cd)
         ion = os.path.join(out, f"p100K_gap{meta['E_gap_eV']:.3f}_eh{meta['e_eh_eV']:.3f}.csv")
         subprocess.run([sys.executable, os.path.join(cd, 'utils', 'build_p100K_scaled.py'), '--band-gap-eV', f"{meta['E_gap_eV']}",
                         '--eh-pair-eV', f"{meta['e_eh_eV']}", '--out', ion], check=True, cwd=cd)
@@ -719,7 +728,7 @@ def run_limits(spec, ws):
     variant), from the material card written by the ccdarksens stage. Needs the CCDarkSens build (limits.ccd_dir, with the elf
     backend patch) and the ROOT python (limits.rootpy); without them the stage records why it was skipped. -> limits.json, limits.png"""
     L = spec['limits']
-    ccd, rootpy = os.path.expanduser(L['ccd_dir']), os.path.expanduser(L['rootpy'])
+    ccd, rootpy = dmt_expand(L['ccd_dir']), dmt_expand(L['rootpy'])
     if not (os.path.exists(os.path.join(ccd, 'build', 'ccdarksens_scan_generic')) and os.path.exists(rootpy)):
         rep = dict(skipped=f'CCDarkSens build ({ccd}/build/ccdarksens_scan_generic) or ROOT python ({rootpy}) not found')
         json.dump(rep, open(os.path.join(ws, 'limits.json'), 'w'), indent=1)

@@ -7,6 +7,12 @@ conventions ('eps': DarkELF's, average eps then form the loss; 'elf': average th
 (1)+(2) with the 'eps' convention test our DFT->ELF step against DarkELF's; 'elf' vs 'eps' measures the averaging-order effect.
 Usage: python elf_repro_compare.py MATERIAL [NPZ]     -> data/benchmarks/elf_repro_<MATERIAL>.json, latex/figures/V_elf_repro_<MATERIAL>.*
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
@@ -119,5 +125,5 @@ def main(name, npz):
 
 if __name__ == '__main__':
     name = sys.argv[1]
-    npz = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser(f'~/work/elfrep/elfrep_{name}_k{8 if name == "Si" else 12}.npz')
+    npz = sys.argv[2] if len(sys.argv) > 2 else dmt_expand(f'~/work/elfrep/elfrep_{name}_k{8 if name == "Si" else 12}.npz')
     main(name, npz)

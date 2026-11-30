@@ -6,6 +6,12 @@
   (e) massless vs massive dark photon: total rate vs m_A' (propagator [q^2/(q^2+m_A'^2)]^2)
   (f) which statements hold for a true millicharge / massless dark photon vs a light massive dark photon
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
@@ -16,9 +22,9 @@ from mcp.constants import HBARC_EV_A
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 
 R = json.load(open(os.path.join(ROOT, 'results', 'limits.json')))
-LM = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator')
-SI = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
-DELF = os.path.expanduser('~/work/ref/DarkELF/data/Si/Si_gpaw_withLFE.dat')
+LM = dmt_expand('~/work/ccd_build/src/data/previous_limits/light_mediator')
+SI = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+DELF = dmt_expand('~/work/ref/DarkELF/data/Si/Si_gpaw_withLFE.dat')
 BLUE, RED, GREY, BLACK, PURPLE = '#1f5fbf', '#d62728', '#bbbbbb', '#222222', '#7b3fbf'
 
 

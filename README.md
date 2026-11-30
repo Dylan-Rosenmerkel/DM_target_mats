@@ -20,9 +20,12 @@ Dirac/topological and spin-orbit-gapped targets for the JHU/APL Skipper-CCD prog
 | `src/tests/` | `python -m pytest src/tests` |
 
 ## Quick start
+Installing on a new machine: **[INSTALL.md](INSTALL.md)**. Every location is configurable, and there is one command per layer:
+core Python and PCC models, CCDarkSens, DFT, GW, LaTeX.
 ```bash
-pip install -r requirements.txt
+bash scripts/install.sh python ccdarksens     # core + CCDarkSens limit scans (add dft / gw / latex as needed, or "all")
+source scripts/env.sh                         # in every new shell
+python scripts/check_install.py               # what is installed / what can run
+bash scripts/smoke_test.sh core pcc ccdarksens
 python -m pytest src/tests
-python src/analysis/s1_kin_thermal.py      # kinematics, thermal floor, dopant table
-python src/analysis/make_figs.py           # rebuild figures from data/calculations
 ```

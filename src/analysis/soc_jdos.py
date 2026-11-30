@@ -9,13 +9,19 @@ SOC spinor pairs: factor 1/2 (only the spin-allowed half of the pairs carries we
 Im eps (and of the low-energy loss) that the scissor misses; the cumulative N(w) = int J gives the change of the f-sum weight.
 Usage: mpiexec -n 4 gpaw python soc_jdos.py   ->  data/benchmarks/soc_jdos_SrCd2Sb2.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dft', 'SrCd2Sb2')]
 GAP = 0.63
 NB = int(os.environ.get('SOC_NB', 50))                         # bands in the SOC basis (truncation check: SOC_NB=80)
-W = os.path.expanduser('~/work/soc_jdos'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/soc_jdos'); os.makedirs(W, exist_ok=True)
 
 
 def jdos(e_kn, wk, nv, deg, w, width=0.05):

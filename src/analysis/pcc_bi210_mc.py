@@ -14,6 +14,7 @@ data/pcc/pcc_template_pbbi_track_joy{_<src>}_<profile>.csv.
 import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
+OUTD = os.environ.get('DMT_PCC_OUT') or os.path.join(R, 'data', 'pcc')   # results dir (smoke tests write elsewhere)
 from dmtargets.electron_mc import track                       # noqa: E402
 from dmtargets.pcc_background import gumbel_profile, write_template   # noqa: E402
 rng = np.random.default_rng(210)
@@ -71,11 +72,11 @@ for i in range(NDEC):
 scale = PB / NDEC
 out = dict(n_decays=NDEC, source=SRC, shape=SHAPE, k=list(range(KMAX + 1)), bi210={p: (h * scale).tolist() for p, h in hist.items()},
            bi210_stat_err={p: (np.sqrt(h) * scale).tolist() for p, h in hist.items()})
-json.dump(out, open(os.path.join(R, 'data', 'pcc', f'pcc_bi210_mc{SFX}.json'), 'w'), indent=1)
-pb = json.load(open(os.path.join(R, 'data', 'pcc', f'pcc_track_mc_joy{SFX}.json')))
+json.dump(out, open(os.path.join(OUTD, f'pcc_bi210_mc{SFX}.json'), 'w'), indent=1)
+pb = json.load(open(os.path.join(OUTD, f'pcc_track_mc_joy{SFX}.json')))
 for p in PROFILES:
     tb = np.array(out['bi210'][p]); tp = np.array(pb['tracks'][p])
     print(f'{SRC:7s} {p:15s} 210Bi feed k 1-5: {tb[1:6].sum():.3g}  (210Pb {tp[1:6].sum():.3g}); k=1,2,5,10,20: ' + ', '.join(f'{tb[k]:.3g}' for k in (1, 2, 5, 10, 20)), flush=True)
-    pbt = np.loadtxt(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track_joy{SFX}_{p}.csv'), delimiter=',', comments='#')
+    pbt = np.loadtxt(os.path.join(OUTD, f'pcc_template_pb210_track_joy{SFX}_{p}.csv'), delimiter=',', comments='#')
     ks = pbt[:, 0].astype(int)
-    write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pbbi_track_joy{SFX}_{p}.csv'), dict(k=ks, total=pbt[:, 1] + tb[ks]))
+    write_template(os.path.join(OUTD, f'pcc_template_pbbi_track_joy{SFX}_{p}.csv'), dict(k=ks, total=pbt[:, 1] + tb[ks]))

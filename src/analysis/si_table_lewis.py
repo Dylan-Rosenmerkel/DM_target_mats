@@ -5,10 +5,16 @@
 The paper reports no temperature dependence over 163-233 K; 163 K is the closest to Skipper-CCD operation (~120-140 K).
 Writes data/si_ionization/p100K_lewis2025.csv (CCDarkSens layout: E, P(1..20)) and registers the 'lewis2025' variant in the Si card.
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-P100K = os.path.expanduser('~/work/ccd_build/src/data/p100K_table.csv')
+P100K = dmt_expand('~/work/ccd_build/src/data/p100K_table.csv')
 T = np.loadtxt(P100K, delimiter=',')
 lew = json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'si_yield_data.json')))['lewis2025_pn']['163K']
 LE = np.array([r['E_eV'] for r in lew]); L1 = np.array([r['p1'] for r in lew]); L2 = np.array([r['p2'] for r in lew])

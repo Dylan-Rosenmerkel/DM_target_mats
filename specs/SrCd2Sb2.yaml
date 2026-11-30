@@ -24,7 +24,7 @@ run:
 ccdarksens:
   mediators: [heavy, light]
   masses_MeV: {logspace: [0.5, 1000.0, 30]}
-  ccdarksens_dir: /home/user/ccdarksens_wt
+  ccdarksens_dir: null
 ionization:                # P(n_e|E) from the SrCd2Sb2 DFT DOS (cascade MC; Si-calibrated r, E_th = 2.25 Eg)
   enabled: true
   xc_dos: pbe

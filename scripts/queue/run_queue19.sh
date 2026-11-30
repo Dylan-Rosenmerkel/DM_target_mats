@@ -6,11 +6,12 @@
 #  2. ZPR of the Gamma gap with TB09 (dft/SrSn2As2/zpr_run.py, same 2x2x2 supercell and PBE force constants as the r2SCAN ZPR of
 #     2026-10-26, -10.7 +- 1.0 meV); force constants recomputed (the phonopy files were lost with ~/work).
 # Steps are skipped when their outputs exist; resume_all.sh relaunches the queue. Log: ~/work/queue19.log
-export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats
-log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue19.log; }
-until grep -q "queue 18 finished" ~/work/queue18.log 2>/dev/null; do sleep 60; done
-mkdir -p ~/work/z2 && cd ~/work/z2
-if [ ! -f ~/work/q18/hse06.done ]; then
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+export OMP_NUM_THREADS=1; R=$DMT_REPO
+log(){ echo "[$(date -u +%F' '%T)] $*" >> $DMT_WORK/queue19.log; }
+until grep -q "queue 18 finished" $DMT_WORK/queue18.log 2>/dev/null; do sleep 60; done
+mkdir -p $DMT_WORK/z2 && cd $DMT_WORK/z2
+if [ ! -f $DMT_WORK/q18/hse06.done ]; then
   for xc in r2scan hse06; do
     if [ ! -s z2_srsn2as2_${xc}_k2.json ]; then log "z2 $xc 2^3 start"
       ECUT=400 mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/z2_parity.py $xc srsn2as2 2 >> z2_k2.log 2>&1 \
@@ -31,7 +32,7 @@ for xc in r2scan hse06; do
     ECUT=400 TAG=_tr mpiexec --allow-run-as-root -n 4 gpaw python $R/dft/SrSn2As2/z2_parity.py $xc srsn2as2 2 >> z2_k2.log 2>&1 \
       && log "z2 $xc 2^3 trace done: $(grep -oE '"nu0(_trace)?": [01]' z2_srsn2as2_${xc}_k2_tr.json | tr '\n' ' ')" || log "z2 $xc 2^3 trace FAILED"; fi
 done
-mkdir -p ~/work/zpr_tb09 && cd ~/work/zpr_tb09
+mkdir -p $DMT_WORK/zpr_tb09 && cd $DMT_WORK/zpr_tb09
 if ! grep -q ZPR_Gamma_meV zpr_SrSn2As2.json 2>/dev/null; then log "ZPR TB09 start"
   XC=tb09 OMP_NUM_THREADS=2 GPAW_PAR='{"domain": 1, "band": 1}' mpiexec --allow-run-as-root -n 2 gpaw python $R/dft/SrSn2As2/zpr_run.py >> zpr_tb09.log 2>&1 \
     && log "ZPR TB09 done: $(grep -o '"ZPR_Gamma_meV": [-0-9.e]*' zpr_SrSn2As2.json)" || log "ZPR TB09 FAILED"; fi

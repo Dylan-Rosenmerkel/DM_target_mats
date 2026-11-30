@@ -6,13 +6,19 @@ and eps 3.42 eV. Here: refit (r, E_th) at E_g = 1.11 eV on the chain's own Si DO
 SrCd2Sb2 (their chain DOS, gaps and phonon energies) and compare with measured pair energies.
 Output: data/benchmarks/yield_gap_convention.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 from dmtargets.ionization import CascadeMC, fit_r_eth
-W = os.path.expanduser('~/work/dmchain')
-ref = np.loadtxt(os.environ.get('P100K', '/home/user/ccdarksens_wt/data/p100K_table.csv'), delimiter=',')
+W = dmt_expand('~/work/dmchain')
+ref = np.loadtxt((dmt_expand(os.environ.get('P100K', os.path.join(os.environ.get('CCDARKSENS_ROOT', '~/work/ccd_build/src'), 'data', 'p100K_table.csv')))), delimiter=',')
 Es = np.array([3.5, 4.5, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 30.0, 50.0])
 nref = np.array([(ref[np.argmin(abs(ref[:, 0] - E)), 1:] * np.arange(1, 21)).sum() for E in Es])
 si = np.load(f'{W}/Si/darkelf_recipe/dos_target.npz')

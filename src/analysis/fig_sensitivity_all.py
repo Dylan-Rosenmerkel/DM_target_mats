@@ -8,13 +8,19 @@ computed the same way from their chain rate files (sigma_3ev = 3 sigma_ref / N(s
 SrSn2Sb2 (2026-11-02): DFT chain with the SOC-only gap emulated (r2SCAN+SOC 32 meV); its CCD limits undercount (n_e > 20 above ~3 eV).
 Output: latex/figures/sensitivity_all.pdf/.png
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import glob, json, os
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-W = os.path.expanduser('~/work')
+W = dmt_expand('~/work')
 GREEN, BLUE, ORANGE, MUTED, INK, GRID = '#1baf7a', '#2a78d6', '#eb6834', '#6b6b6b', '#222222', '#e4e4e0'
 CEIL = 1e-21
 plt.rcParams.update({'font.size': 8, 'axes.spines.top': False, 'axes.spines.right': False, 'legend.frameon': False})

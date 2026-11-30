@@ -5,6 +5,12 @@ Both codes get the same loss function (DarkELF's Si GPAW+LFE table, packaged as 
 dmtargets.rates.scatter_rate_per_sigma to within the quadrature tolerance (1%).
 Usage: DARKELF_DATA=<DarkELF>/data python3 test_elf_backend.py
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,7 +19,7 @@ from ccdarkphys.elf.entry import compute_dRdE
 from dmtargets.material_response import from_reference_darkelf
 from dmtargets import rates, constants as C
 
-os.environ.setdefault('DARKELF_DATA', os.path.expanduser('~/work/ref/DarkELF/data'))
+os.environ.setdefault('DARKELF_DATA', dmt_expand('~/work/ref/DarkELF/data'))
 mrp = from_reference_darkelf('Si')
 path = mrp.save(os.path.join(tempfile.mkdtemp(), 'Si_darkelf_mrp.h5'))
 halo = dict(v0_kms=220.0, vE_kms=232.0, vesc_kms=544.0)

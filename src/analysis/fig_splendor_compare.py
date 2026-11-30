@@ -6,13 +6,19 @@
     off their Fig. 9 (approximate, +-0.2 dex).
 Output: latex/figures/splendor_compare.pdf/.png
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import glob, json, os
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-W = os.path.expanduser('~/work')
+W = dmt_expand('~/work')
 GREEN, ORANGE, RED, MUTED, INK, GRID = '#1baf7a', '#eb6834', '#d62728', '#6b6b6b', '#222222', '#e4e4e0'
 plt.rcParams.update({'font.size': 8, 'axes.spines.top': False, 'axes.spines.right': False, 'legend.frameon': False})
 VMAX = (544.0 + 253.7) / 2.998e5

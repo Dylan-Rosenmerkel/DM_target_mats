@@ -23,5 +23,5 @@ run:
 ccdarksens:
   mediators: [heavy, light]
   masses_MeV: {logspace: [0.5, 1000.0, 30]}
-  ccdarksens_dir: /home/user/ccdarksens_wt
+  ccdarksens_dir: null
 ionization: {enabled: true, xc_dos: pbe, kpts: [16, 16, 16], hw_ph_eV: 0.063}   # self-consistency check of the calibration (eps 3.8)

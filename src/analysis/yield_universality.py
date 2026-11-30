@@ -11,17 +11,23 @@ Materials (measured eps, gap at the measurement temperature, LO/optical phonon e
 DOS: PBE (GPAW, 16^3 k, Gaussian 0.1 eV), conduction band referenced to the measured gap (only the DOS shape enters).
 Output: data/benchmarks/yield_universality.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 from dmtargets.ionization import CascadeMC
 
-W = os.path.expanduser('~/work/yield_univ'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/yield_univ'); os.makedirs(W, exist_ok=True)
 MATS = {'Si': ('diamond', 5.431, 3.75, 1.16, 0.063), 'Ge': ('diamond', 5.658, 2.96, 0.74, 0.037),
         'GaAs': ('zincblende', 5.653, 4.2, 1.51, 0.035), 'C': ('diamond', 3.567, 13.1, 5.48, 0.165),
         'CdTe': ('zincblende', 6.481, 4.43, 1.56, 0.021)}
-TARGET = {'SrCd2Sb2': ('/root/work/dmchain/SrCd2Sb2/tb09_k664_r2z/dos_target.npz', 0.63, 0.022)}
+TARGET = {'SrCd2Sb2': (dmt_expand('~/work/dmchain/SrCd2Sb2/tb09_k664_r2z/dos_target.npz'), 0.63, 0.022)}
 
 
 def dos(name, struct, a):

@@ -10,6 +10,12 @@ quanta (hw = 63 meV) so that the temperature enters in the physically right plac
 No parameter is retuned per temperature, so the temperature DEPENDENCE is a prediction; the absolute scale inherits the calibration.
 Output: data/benchmarks/pair_energy_T.json (eps and Fano at 150 eV and 1 keV for T = 100-300 K).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -48,7 +54,7 @@ def build(T, m, d, fC, lt):
 
 
 def main():
-    m, d = MaterialResponse.load(os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')), load('Si')
+    m, d = MaterialResponse.load(dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')), load('Si')
     _, _, _, _, _, fC, lt = si_inputs()
     out = json.load(open(OUT)) if os.path.exists(OUT) else dict(model=__doc__.split('Output')[0].strip(), rows={})
     for T in TS:

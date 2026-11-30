@@ -1,6 +1,13 @@
 """dmchain CLI.  python -m dmchain run SPEC [--only s1,s2] [--force s1,...]    python -m dmchain status SPEC
 MPI stages (response) are launched as `mpiexec -n <run.cores> gpaw python -m dmchain _stage <stage> SPEC`."""
+try:                                   # machine settings: $DMT_MPIRUN etc. (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import argparse
+import shlex
 import json
 import os
 import shutil
@@ -68,7 +75,7 @@ def main():
         if st in MPI_STAGES:
             n = str((spec['run'].get('stage_cores') or {}).get(st, spec['run']['cores']))   # e.g. {response: 2}: fewer ranks, less memory
             env = {**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''), 'OMP_NUM_THREADS': '1'}
-            cmd = ['mpiexec', '--allow-run-as-root', '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']]
+            cmd = [*shlex.split(DMT_MPIRUN), '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']]
             for attempt in range(8):                        # exit 137 = OOM kill (memory grows over long BFGS runs): retry in a fresh
                 rc = subprocess.run(cmd, env=env).returncode    # process; restartable stages (autorelax) resume from their files
                 if rc != 137 or attempt == 7:

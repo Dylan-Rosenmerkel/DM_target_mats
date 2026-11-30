@@ -5,6 +5,12 @@ conserving threshold with screened Coulomb, vertical first pair, momentum-conser
     s(E) = min(1, ((E - E_g) / E0)^a)     (E kinetic; s = 1 above E_g + E0)
 fitted on a grid of (a, E0, D) to the same chi2 as yield_fit_si.py. Output: data/benchmarks/yield_fit_si_soft.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -15,7 +21,7 @@ from dmtargets.ionization import CascadeELF                  # noqa: E402
 from dmtargets.first_pair import QSplit                      # noqa: E402
 
 if __name__ == '__main__':
-    PKG = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+    PKG = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
     m, d = yv.MaterialResponse.load(PKG), yv.load('Si')
     E, nv, recip, Eg, f0, fC, lt = yv.si_inputs()
     vert = QSplit(E, nv, Eg, mode='vertical', seed=11)

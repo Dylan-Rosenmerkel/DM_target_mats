@@ -9,4 +9,4 @@ material: {e_eh_eV: 3.6}
 response: {xc: tb09, kpts: [4, 4, 4], ecut: 300, nbands: 30, ecut_resp: 20, eta: 0.1, omegamax: 30.0, broadening: extrapolate,
            gap_target_eV: {from_validation: hse06}}
 run: {tag: smoke_full, cores: 1}
-ccdarksens: {mediators: [heavy], masses_MeV: [10.0, 100.0], ccdarksens_dir: /home/user/ccdarksens_wt}
+ccdarksens: {mediators: [heavy], masses_MeV: [10.0, 100.0], ccdarksens_dir: null}

@@ -9,6 +9,12 @@ Per target, analysis (projection n_e 1-5 / ne20) and mediator:
 Si reference in the 'today' model: lewis2025 yield, migration + measured acceptance (4 extra Si scans).
 Outputs: data/benchmarks/targets_today_model.json (all limits) and better_than_si_today.json (ratios at fixed masses, both models).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -19,7 +25,7 @@ TARGETS = {'SrCd2Sb2': 'SrCd2Sb2/tb09_k886_r2z_ecut100_soc', 'SrCd2As2': 'SrCd2A
            'SrSn2Sb2': 'SrSn2Sb2/densek_kp', 'SrSn2As2': 'SrSn2As2/densek_wan'}
 AN = {'pattern_lowdc': ('scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'eff_signal_measured.csv', 'pattern'),
       'ne20_dc1e3': ('scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json', 'eff_signal_measured_ne20.csv', 'ne20')}
-TW = os.path.expanduser('~/work/targets')
+TW = dmt_expand('~/work/targets')
 
 
 def card_for(mat, rel):

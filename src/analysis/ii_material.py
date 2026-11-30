@@ -6,18 +6,24 @@ or ws:<chain workspace> (e.g. ws:~/work/dmchain/SrSn2As2/newmat -> tag SrSn2As2_
 or any material via the chain (spec option ionization.momentum_conserving). Default GPAW PBE setups: the band dispersions near the
 edges, which is all the factor uses, are insensitive to the semicore choice; the gap is set to the measured value (scissor).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), HERE]
-W = os.path.expanduser('~/work/ii'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/ii'); os.makedirs(W, exist_ok=True)
 GAP = {'Si': 1.16, 'Ge': 0.74, 'GaAs': 1.51, 'C': 5.48, 'CdTe': 1.56}        # yield_fit_v4.MATS (low-T gaps)
 
 
 def _target(name):
     """(atoms, gap): calibration material by name, or a chain workspace 'ws:<path>' (relaxed structure, response gap)."""
     if name.startswith('ws:'):
-        ws = os.path.expanduser(name[3:])
+        ws = dmt_expand(name[3:])
         from dmchain.stages import atoms_from_ws
         rz = os.path.join(ws, 'response.npz')
         gap = float(np.load(rz)['egap']) if os.path.exists(rz) else float(json.load(open(os.path.join(ws, 'ionization.json')))['E_gap_eV'])
@@ -30,7 +36,7 @@ def tag_of(name):
     """File tag: the material name, or '<material>_<tag>' for a workspace ws:~/work/dmchain/<material>/<tag>."""
     if not name.startswith('ws:'):
         return name
-    return '_'.join(os.path.normpath(os.path.expanduser(name[3:])).split(os.sep)[-2:])
+    return '_'.join(os.path.normpath(dmt_expand(name[3:])).split(os.sep)[-2:])
 
 
 def main(step, name, N):

@@ -7,6 +7,12 @@ Stages:
   ipa_eps    : epsilon.x independent-particle eps2(w), eps1(w)
 Usage: python dielectric.py K stage [stage ...]     (K = k-grid size, e.g. 8)
 """
+try:                                   # machine settings: $DMT_MPIRUN etc. (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, subprocess, json
 import qeio
 from pipeline import run, relaxed_atoms, ECUT, QE, NP, ENV
@@ -25,7 +31,7 @@ for st in stages:
 0.0 0.0 0.0
 """
         open(f'ph_eps_k{K}.in', 'w').write(txt)
-        subprocess.run(f"mpirun --allow-run-as-root -np {NP} {QE}/ph.x -nk {NP} -in ph_eps_k{K}.in > ph_eps_k{K}.out 2>&1",
+        subprocess.run(f"{DMT_MPIRUN} -np {NP} {QE}/ph.x -nk {NP} -in ph_eps_k{K}.in > ph_eps_k{K}.out 2>&1",
                        shell=True, check=True, env=ENV)
     elif st == 'nscf_full':
         run(f'nscf_full_k{K}', qeio.pw_input('nscf', atoms=relaxed_atoms(), ecut=ECUT, k=(K, K, K), soc=True, prefix=pre,
@@ -39,7 +45,7 @@ for st in stages:
 /
 """
         open(f'ipa_eps_k{K}.in', 'w').write(txt)
-        subprocess.run(f"mpirun --allow-run-as-root -np {NP} {QE}/epsilon.x -nk {NP} -in ipa_eps_k{K}.in > ipa_eps_k{K}.out 2>&1",
+        subprocess.run(f"{DMT_MPIRUN} -np {NP} {QE}/epsilon.x -nk {NP} -in ipa_eps_k{K}.in > ipa_eps_k{K}.out 2>&1",
                        shell=True, check=True, env=ENV)
         for f in ['epsr', 'epsi']:
             if os.path.exists(f + '_' + pre + '.dat'):

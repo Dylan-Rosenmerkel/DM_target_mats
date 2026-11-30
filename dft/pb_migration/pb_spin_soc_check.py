@@ -8,12 +8,18 @@ take the relaxed geometries of the path minimum (point 1) and the window (point 
 The barrier corrections are Delta(window - minimum). Usage: mpiexec -n 3 gpaw python pb_spin_soc_check.py
 Output: data/benchmarks/pb_spin_soc_check.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os
 import numpy as np
 from ase.io import read
 from ase.parallel import parprint, world
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-W = os.path.expanduser('~/work/pb_migration')
+W = dmt_expand('~/work/pb_migration')
 OUT = os.path.join(R, 'data', 'benchmarks', 'pb_spin_soc_check.json')
 
 

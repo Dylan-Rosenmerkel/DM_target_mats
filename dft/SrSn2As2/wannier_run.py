@@ -6,6 +6,12 @@ stages: scf nscf w90 analyse spotcheck  (default: all but spotcheck; scf is skip
 spotcheck = direct pw.x at the Wannier band-edge candidates (+ small stars around them) -> DFT-accurate edges and gap.
 Env: QE_BIN, W90_BIN (dir holding wannier90.x), NP, REPO (repo root, when run from a copy outside git).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, json, shutil, subprocess, numpy as np
 import qeio
 REPO = os.environ.get('REPO', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')))
@@ -13,8 +19,8 @@ sys.path.insert(0, os.path.join(REPO, 'src'))
 from dftkit import wannier as W
 from dmtargets import qe_tools as Q
 
-QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
-W90 = os.environ.get('W90_BIN', os.path.expanduser('~/opt/wannier90'))
+QE = os.environ.get('QE_BIN', dmt_expand('~/opt/qe/bin'))
+W90 = os.environ.get('W90_BIN', dmt_expand('~/opt/wannier90'))
 NP = int(os.environ.get('NP', 4)); ECUT = 80; KSCF = (8, 8, 8)
 NBND = 84             # 68 occupied spinor bands + 16 empty (top band >= E_F + 2.8 eV everywhere; enough for 32 WFs)
 NEXCL = 42            # semicore spinor bands below -11 eV (Sr 4s4p, Sn 4d, As 3d): see Gamma eigenvalues in scf_soc.out
@@ -58,7 +64,7 @@ def main():
     setup = W.srsn2as2_setup(at, efermi, grid); nw = setup['num_wann']
     if 'scf' in stages and not os.path.isdir('tmp/soc.save'):
         open('scf_soc.in', 'w').write(qeio.pw_input('scf', atoms=at, ecut=ECUT, k=KSCF, soc=True, prefix='soc', conv='1d-10'))
-        sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk 4 -in scf_soc.in > scf_soc.out 2>&1")
+        sh(f"{DMT_MPIRUN} -np {NP} {QE}/pw.x -nk 4 -in scf_soc.in > scf_soc.out 2>&1")
         efermi = Q.read_fermi('scf_soc.out')
     pre = f'w90k{N}'
     if 'nscf' in stages:
@@ -72,7 +78,7 @@ def main():
                             extra_sys='nosym=.true., noinv=.true.', extra_ctrl=", disk_io='low'")
         # wannier90 needs the full uniform grid in its own order; pw_input writes weight 1.0 for every point
         open(f'nscf_{pre}.in', 'w').write(txt)
-        sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk 4 -in nscf_{pre}.in > nscf_{pre}.out 2>&1")
+        sh(f"{DMT_MPIRUN} -np {NP} {QE}/pw.x -nk 4 -in nscf_{pre}.in > nscf_{pre}.out 2>&1")
     if 'w90' in stages:
         shutil.rmtree('tmp/spot.save', ignore_errors=True)
         e = nscf_eigs(f'nscf_{pre}.out')
@@ -83,7 +89,7 @@ def main():
                                                   dis_froz=froz, spinors=True, num_iter=300, dis_num_iter=3000, extra=extra))
         sh(f"{W90}/wannier90.x -pp {seed}")
         open(f'pw2wan_{seed}.in', 'w').write(W.pw2wannier90_input(pre, seed))
-        sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw2wannier90.x -in pw2wan_{seed}.in > pw2wan_{seed}.out 2>&1")
+        sh(f"{DMT_MPIRUN} -np {NP} {QE}/pw2wannier90.x -in pw2wan_{seed}.in > pw2wan_{seed}.out 2>&1")
         sh(f"{W90}/wannier90.x {seed}")
         json.dump(dict(win=win, froz=froz, efermi=efermi, nw=nw), open(seed + '_windows.json', 'w'))
     if 'analyse' in stages:
@@ -139,7 +145,7 @@ def spotcheck(seed, at, efermi, dk=0.01):
     name = f'spot_{seed}'
     open(name + '.in', 'w').write(qeio.pw_input('bands', atoms=at, ecut=ECUT, soc=True, prefix=pre, nbnd=80,
                                                 kpts_list=pts, conv='1d-10'))
-    sh(f"mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {min(NP, 4)} -in {name}.in > {name}.out 2>&1")
+    sh(f"{DMT_MPIRUN} -np {NP} {QE}/pw.x -nk {min(NP, 4)} -in {name}.in > {name}.out 2>&1")
     k, e = Q.read_pw_bands(name + '.out'); e = np.asarray(e)
     vb, cb = e[:, NOCC - 1], e[:, NOCC]
     res = dict(k_crystal=pts.tolist(), vb=vb.tolist(), cb=cb.tolist(), vbm_dft=float(vb.max()), cbm_dft=float(cb.min()),

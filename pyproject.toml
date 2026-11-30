@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dm-target-mats"
+version = "0.1.0"
+description = "DFT -> loss function -> dark-matter yield pipeline and Skipper-CCD background (PCC, 210Pb/210Bi) models"
+requires-python = ">=3.10"
+# core: dmtargets library, PCC / background models, CCDarkSens driver, figures, tests
+dependencies = ["numpy>=1.26", "scipy>=1.11", "matplotlib>=3.8", "h5py>=3.9", "pyyaml>=6", "pillow>=10", "pytest>=7"]
+
+[project.optional-dependencies]
+# DFT / many-body side (dft/, src/dftkit, src/dmchain, large-q tail). GPAW needs libxc + BLAS + a C compiler (INSTALL.md).
+dft = ["ase>=3.23", "gpaw>=25", "gpaw-data", "spglib>=2", "seekpath>=2", "phonopy>=2.20", "pyscf>=2.5", "dftd4>=3.6"]
+docs = ["pdfplumber>=0.10", "jupyter", "nbformat", "nbconvert", "ipykernel"]
+all = ["dm-target-mats[dft,docs]"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["dmtargets*", "dmchain*", "dftkit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["src/tests"]

@@ -4,6 +4,18 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**PORTABLE INSTALL (2026-11-30, user: 'install and run this PCC code and all of this repo on another machine, nothing hard coded,
+incl. CCDarkSens, note on how to install'): INSTALL.md; scripts/install.sh (components python/ccdarksens/dft/gw/latex),
+scripts/env.sh + src/dmtargets/paths.py (DMT_REPO/WORK/OPT, QE_BIN, YAMBO_BIN, CCD, ROOTPY, GPAW_SETUP_PATH, GPAW_SL_SITE,
+DMT_MPIRUN, ...; local_env.sh overrides), scripts/check_install.py (doctor), scripts/smoke_test.sh (core/pcc/ccdarksens/dft/gw; the
+ccdarksens check must reproduce the committed Si limits to 5 %), pyproject.toml + requirements{,-dft,-tested}.txt. 71 Python files:
+os.path.expanduser -> dmt_expand (maps ~/work, ~/opt onto DMT_WORK/DMT_OPT); /home/user and /root defaults removed; mpirun flags
+via DMT_MPIRUN; 80 shell scripts source env.sh. pcc_track_mc/pcc_bi210_mc: DMT_PCC_OUT. SMOKE TEST core+pcc PASSED here (44 tests).
+INCIDENT: running that smoke test next to Yambo K8 OOM-killed Yambo at q48/65 (17:49 UTC). QUEUE 57 restarted it alone (it resumed
+at q48 from the ndb.pp fragments; 51 and 56 paused), then runs smoke core+pcc+ccdarksens and unpauses 56/51. QUEUE 58 (after 57):
+fresh clone + install from nothing (empty DMT_OPT/DMT_WORK, new micromamba/ROOT/CCDarkSens) + smoke tests ->
+$DMT_WORK/fresh_install_logs/ (PASSED marker); pauses 51 meanwhile. LESSON: nothing > ~0.5 GB next to Yambo K8.**
+
 **DEAD STACK 1.5 um (2026-11-30, user approved): the ToF-SIMS backside profile (docs/ccd_discovery_summary-2/figures/tofsims_back.png) puts the poly/Si interface at ~1.4-1.6 um (two oxides at ~0.18-0.32 and ~0.45-0.65 um, probable nitride ~0.65-0.9, gettering poly 0.9-1.45 at P 3-3.5e20, small interfacial-oxide bump ~1.4-1.6; P tail e-fold ~0.45 um). The 3.3 um used since 11-26 (HANDOFF 'H0-H3' entry) is probably where P falls to ~1e19, i.e. it double counts the doped crystal that the H0-H4 profiles already treat. QUEUE 56 (waits for queue 55) reruns outer-oxide 210Pb tracks + 210Bi + scans at T_DEAD_UM=1.5 for h4 and pdiff -> outputs *_outer_{h4,pdiff}_dead1.5*. Then: new outer rows in best_estimate (1.5 central, 0.9/3.3 bounds), explainer Sec. 4.5 + 'Best estimate', si_detector_model, lee_candidate_budget; Perez Cobo curve shift (fig_explainer sec. 5, z' = depth - 1.5) and the Fe-55 smearing scripts that say 3.3. Caveats to state: SIMS depth axis is Si-calibrated (oxide/nitride +-30 %), interface +-0.1-0.2 um; first ~150 nm has low Cs2Si+ (maybe not poly).**
 
 **GPAW P8 DONE 2026-11-30 08:38 UTC (K8/100 eV PPA, EXX_JSON at K8 from exx_kconv_e300_nb28): dqp24-dqp23 = -0.194 eV, G0W0+SOC gap 25.5 meV NORMAL (PBE+SOC 155.5 inverted; scalar PBE gap 0.113). GPAW 100-eV series K4/K6/K8: -0.070/-0.150/-0.194 (steps -0.080, -0.044: converging; a 1/K fit gives d(inf) ~ -0.31 eV, beyond the ~-0.16 critical value). sigma_c d +0.33 and exx d -0.38 between K6 and K8 (cancel). Yambo nb100 series (queue 55): K4 -0.073 (vs -0.086 at 200, -0.093 at 300 bands); K6 running, K8 next; then F6/F8 GPAW. FINAL WRITE-UP when Yambo K8 lands.**

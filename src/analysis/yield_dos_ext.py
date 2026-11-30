@@ -5,11 +5,17 @@ that the energy sharing fell back to a uniform split. Here: PBE (GPAW) with enou
 free-electron sqrt(E) tail (dmtargets.ionization.extend_dos) by the users of these files.
 Usage: mpiexec -n 3 gpaw python yield_dos_ext.py [material ...]   ->  ~/work/yield_univ/<material>_dosx.npz
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dft', 'SrCd2Sb2')]
-W = os.path.expanduser('~/work/yield_univ'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/yield_univ'); os.makedirs(W, exist_ok=True)
 E_COMPLETE = 35.0                      # eV above the CBM
 
 

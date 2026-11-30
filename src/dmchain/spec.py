@@ -1,6 +1,13 @@
 """Material spec (YAML) loading, defaults and structure building for dmchain."""
 from __future__ import annotations
 
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
+from dmtargets import paths as _paths  # noqa: E402  (machine locations: DMT_WORK, DMT_OPT, CCD, ROOTPY)
 import copy
 import hashlib
 import importlib
@@ -13,7 +20,7 @@ import yaml
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 
 DEFAULTS = {
-    'run': {'workdir': '~/work/dmchain', 'tag': 'default', 'cores': 4, 'repo_copy': True, 'setup_path': None},
+    'run': {'workdir': os.path.join(_paths.WORK, 'dmchain'), 'tag': 'default', 'cores': 4, 'repo_copy': True, 'setup_path': None},
     # structure source (one of): builder: 'module.path:function' (repo-relative import) | cif: path | bulk: {...} |
     #   manual: {cellpar: [a, b, c, alpha, beta, gamma] or lattice: 3x3 (A), spacegroup: number/symbol (optional; then sites are the
     #            asymmetric unit, e.g. the Wyckoff representatives listed on a Materials Project / ICSD / paper page; without it, list
@@ -32,7 +39,7 @@ DEFAULTS = {
     # tb09, hse06: SCF grid; hse06 corrected for off-grid edges with the r2scan/pbe dispersion when available)
     'validate': {'enabled': False, 'functionals': ['pbe', 'r2scan', 'tb09'], 'kpts': [8, 8, 8], 'ecut': 600, 'hse_kpts': [4, 4, 4],
                  'hse_ecut': 400, 'expt_gap_eV': None,
-                 'setup_paths': {'tb09': '/usr/local/lib/python3.13/dist-packages/gpaw_data/setups', 'hse06': '~/opt/gpaw-setups-exx'}},
+                 'setup_paths': {'tb09': 'gpaw_data', 'hse06': os.path.join(_paths.OPT, 'gpaw-setups-exx')}},
     'material': {'e_eh_eV': None, 'density_g_cm3': None},
     'response': {'method': 'gpaw_rpa', 'xc': 'tb09', 'kpts': [8, 8, 8], 'ecut': 500, 'nbands': 70, 'ecut_resp': 100,
                  'eta': 0.1, 'omegamax': 60.0, 'gap_target_eV': None,
@@ -77,7 +84,7 @@ DEFAULTS = {
     # to scan (default: the card's default only; 'all' = every variant, for the yield uncertainty band). reference: earlier result
     # JSONs (data/benchmarks/integration/cpp_scan_<label>.json) drawn for comparison, by analysis/mediator.
     'limits': {'enabled': True, 'analyses': ['pattern_lowdc', 'ne20_dc1e3'], 'mediators': None, 'variants': None,
-               'ccd_dir': '~/work/ccd_build/src', 'rootpy': '~/opt/mamba/root/envs/ccd/bin/python',
+               'ccd_dir': _paths.CCD, 'rootpy': _paths.ROOTPY,
                'masses_MeV': {'logspace': [0.1, 1000.0, 41]}, 'sigma_exp': [-46, -20, 105], 'reference': 'Si'},
     'package': {'k_edges_invA': {'start': 0.0, 'stop': 5.01, 'step': 0.05}, 'convention': 'elf'},
     # optional transport card (dmtargets.transport; CCDarkSens patch 0003): a CCD-like sensor made of this material. Every material
@@ -142,7 +149,7 @@ def section_hash(spec, *sections):
 
 
 def workspace(spec):
-    d = os.path.join(os.path.expanduser(spec['run']['workdir']), spec['name'], spec['run']['tag'])
+    d = os.path.join(dmt_expand(spec['run']['workdir']), spec['name'], spec['run']['tag'])
     os.makedirs(d, exist_ok=True)
     return d
 

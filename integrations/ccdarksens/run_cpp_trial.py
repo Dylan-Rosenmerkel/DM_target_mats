@@ -6,6 +6,12 @@ CCDarkSens 1 kg-yr pattern projection) -> resolve_config -> ccdarksens_scan_gene
 Needs a CCDarkSens checkout built with ROOT at CCD (patched, elf package copied) and the ROOT env python at ROOTPY.
 Output: data/benchmarks/integration/cpp_scan_<label>.json (+ .root kept under ~/work/ccd_trial)
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,9 +19,9 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 from resolve_config import resolve  # noqa: E402
 
-CCD = os.environ.get('CCD', os.path.expanduser('~/work/ccd_build/src'))
-ROOTPY = os.environ.get('ROOTPY', os.path.expanduser('~/opt/mamba/root/envs/ccd/bin/python'))
-WORK = os.path.expanduser('~/work/ccd_trial')
+CCD = os.environ.get('CCD', dmt_expand('~/work/ccd_build/src'))
+ROOTPY = os.environ.get('ROOTPY', dmt_expand('~/opt/mamba/root/envs/ccd/bin/python'))
+WORK = dmt_expand('~/work/ccd_trial')
 GRID = {'mchi_MeV': {'logspace': {'start': 0.1, 'stop': 1000.0, 'num': 41, 'endpoint': True}},
         'sigma_e_cm2': {'logspace': {'start_exp': -46, 'stop_exp': -26, 'num': 81, 'endpoint': True}},
         'format': {'mchi': '.6f', 'sigma': '.1e'}}
@@ -50,7 +56,7 @@ def run(card, label, mediator='heavy', scan_template='scan_SrCd2Sb2_heavy_projec
     grid: mass/sigma grid (default GRID); ccd/rootpy: CCDarkSens checkout and ROOT python (default CCD/ROOTPY); variant: ionization
     variant of the card (default: the card's default); transport: a dmtargets.transport ccdarksens_block ({thickness_mm, diffusion:
     {..., collection_length_um}}) merged into the scan config (charge loss in the drift, patch 0003)."""
-    CCD_ = os.path.expanduser(ccd or CCD); ROOTPY_ = os.path.expanduser(rootpy or ROOTPY)
+    CCD_ = dmt_expand(ccd or CCD); ROOTPY_ = dmt_expand(rootpy or ROOTPY)
     w = workdir or os.path.join(WORK, label); os.makedirs(w, exist_ok=True)
     rates = os.path.join(w, f'rates_dE{DE_EV:g}')
     g = json.load(open(os.path.join(CFG, 'elf_generate_SrCd2Sb2_heavy.json')))

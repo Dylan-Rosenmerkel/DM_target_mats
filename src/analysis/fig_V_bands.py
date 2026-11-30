@@ -9,6 +9,12 @@ Inputs: data/benchmarks/bands/<MAT>_<xc>[_soc].json (dft/benchmark/bench_bands.p
 Outputs: latex/figures/V_bands_<MAT>.{pdf,png}; data/benchmarks/bands/V_bands_summary.json (key energies for the T6 table).
 Usage: python src/analysis/fig_V_bands.py [MAT ...]
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, json
 import numpy as np
 import matplotlib
@@ -21,7 +27,7 @@ from dmtargets.epm import EPM, FORM_FACTORS
 
 ROOT = fs.ROOT
 BANDS = os.path.join(ROOT, 'data', 'benchmarks', 'bands')
-TB09_DIRS = [os.path.join(ROOT, 'data', 'benchmarks'), os.path.expanduser('~/work/benchmark')]
+TB09_DIRS = [os.path.join(ROOT, 'data', 'benchmarks'), dmt_expand('~/work/benchmark')]
 EXPT = json.load(open(os.path.join(BANDS, 'expt_critical_points.json')))
 C_R2, C_PBE, C_EPM, C_TB = fs.ENTITY['r2SCAN+SOC'], fs.ENTITY['PBE+SOC'], fs.ENTITY['literature'], fs.ENTITY['TB09']
 YWIN = (-6.0, 5.0)

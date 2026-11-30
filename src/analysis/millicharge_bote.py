@@ -11,10 +11,16 @@
 Inputs: CCDarkSens data/previous_limits/light_mediator (DAMIC-M 2025, DAMIC-M 1 kg yr projection, SENSEI, XENON, PandaX, freeze-in).
 Output: latex/figures/millicharge_bote.png, data/benchmarks/millicharge_bote.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-LM = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator')
+LM = dmt_expand('~/work/ccd_build/src/data/previous_limits/light_mediator')
 ALPHA, ME, HBARC = 1 / 137.036, 0.51099895e6, 1.97327e-5          # -, eV, eV cm
 
 

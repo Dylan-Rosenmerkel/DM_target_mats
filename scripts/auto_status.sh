@@ -1,6 +1,7 @@
 #!/bin/bash
 # Every 20 min: refresh the AUTO-STATUS block in HANDOFF.md with the DFT pipeline state, commit and push.
-REPO=/home/user/DM_target_mats
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+REPO=$DMT_REPO
 RUN=${RUN_DIR:-/tmp/claude-0/-home-user-DM-target-mats/24d061b1-e67b-55c6-9aed-831e226b02ed/scratchpad/dft}
 BR=claude/confident-volta-2bnwqq
 while true; do

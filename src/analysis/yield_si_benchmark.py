@@ -9,6 +9,12 @@ Caveat: photons create the first pair by a vertical (k-conserving) optical trans
 DOS; a DM deposit is not vertical either (it transfers momentum), so the photon data test the cascade's later steps more cleanly than
 its first one. Writes data/benchmarks/yield_si_benchmark.json and latex/figures/yield_si_benchmark.png.
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 
@@ -18,8 +24,8 @@ from dmtargets.material_response import MaterialResponse   # noqa: E402
 from dmtargets.ionization import CascadeELF                # noqa: E402
 from yield_fit_v2 import load                              # noqa: E402
 
-PKG = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
-P100K = os.path.expanduser('~/work/ccd_build/src/data/p100K_table.csv')
+PKG = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+P100K = dmt_expand('~/work/ccd_build/src/data/p100K_table.csv')
 D_DEFAULT, EG, HW, RHO = 7.65e8, 1.16, 0.063, 2.329          # spec default D; Si gap at ~100-160 K; optical phonon; density
 N = int(os.environ.get('N_EVENTS', 20000))
 

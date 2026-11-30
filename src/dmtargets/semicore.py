@@ -11,6 +11,7 @@ Result: {'El nl': {'level_eV': ..., 'tb09_peak_eV': ..., 'offset_eV': ..., 'unce
 """
 from __future__ import annotations
 
+from .paths import expand as dmt_expand  # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
 import json
 import os
 
@@ -20,7 +21,7 @@ import numpy as np
 OFFSETS = {'3d': (4.1, 0.5), '4d': (2.4, 0.8), '5d': (2.4, 1.5), '4p': (1.5, 1.5), '5p': (1.5, 1.5), '4f': (2.0, 1.5),
            '3p': (2.0, 1.5), '4s': (2.0, 1.5), '5s': (2.0, 1.5)}
 GENERIC = (2.0, 1.5)
-SC_SETUPS = os.path.expanduser('~/opt/gpaw-setups-lda-sc')
+SC_SETUPS = dmt_expand('~/opt/gpaw-setups-lda-sc')
 
 
 def max_n(symbol, basis='ano-rcc'):

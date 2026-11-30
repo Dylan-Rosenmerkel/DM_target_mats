@@ -5,6 +5,12 @@ and compare heavy- and light-mediator rates with the full QCDark2 table (q to 47
 Also: W(q, omega) of the tail vs QCDark2 at q = 8, 15, 30 A^-1.
 Output: data/benchmarks/large_q_validation.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, tempfile
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -13,7 +19,7 @@ from dmtargets.material_response import from_qcdark2
 from dmtargets.large_q import extend_large_q, ia_loss
 from ccdarkphys.elf.entry import compute_dRdE
 
-QD = os.path.join(os.environ.get('QCDARK2_DIR', '/home/user/meganhott/qcdark2'), 'dielectric_functions', 'composite')
+QD = os.path.join(dmt_expand(os.environ.get('QCDARK2_DIR', '~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
 CELLS = {'Si': (['Si', 'Si'], 1.11), 'Ge': (['Ge', 'Ge'], 0.67), 'GaAs': (['Ga', 'As'], 1.42)}
 HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)
 QJ = float(os.environ.get('Q_JOIN', 5.0))

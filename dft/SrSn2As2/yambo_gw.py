@@ -16,6 +16,12 @@ Bruneval-Gonze terminator corrects the band sum), XCUT (response cutoff, Ry; def
 ranks, default 2). Work directory ~/work/yambo/k{K}; result yambo_k{K}.json there and in dft/SrSn2As2/runs/yambo/. Each step skips
 when its output exists, so a killed run resumes at the step it was in.
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, json, glob, re, subprocess, shutil, time
 import numpy as np
 
@@ -31,9 +37,9 @@ NP = int(os.environ.get('NP', 2))
 FFTG = os.environ.get('FFTG')      # optional FFT cutoff for wave-function products (Ry); default: all density G-vectors (57815 RL)
 if K >= 8 and not FFTG:
     sys.exit('K>=8 needs FFTG (default FFT box: K8 with 200 bands needs ~18 GB on 4 ranks; validate FFTG at K4 first)')
-QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
-YB = os.environ.get('YAMBO_BIN', os.path.expanduser('~/opt/yambo_src/yambo-5.2.4-sio/bin'))   # serial-I/O build (system NetCDF is not parallel)
-WD = os.path.expanduser(f'~/work/yambo/k{K}')
+QE = os.environ.get('QE_BIN', dmt_expand('~/opt/qe/bin'))
+YB = os.environ.get('YAMBO_BIN', dmt_expand('~/opt/yambo_src/yambo-5.2.4-sio/bin'))   # serial-I/O build (system NetCDF is not parallel)
+WD = dmt_expand(f'~/work/yambo/k{K}')
 MIRROR = os.path.join(HERE, 'runs', 'yambo')
 os.makedirs(WD, exist_ok=True); os.makedirs(MIRROR, exist_ok=True)
 os.chdir(WD)
@@ -53,7 +59,7 @@ def run(cmd, out):
 
 z = json.load(open(os.path.join(HERE, 'expt_z.json')))
 at = qeio.structure(z['zSn'], z['zAs'])
-mpi = f'mpiexec --allow-run-as-root -n {NP}'
+mpi = f'{DMT_MPIRUN} -n {NP}'
 nocc = 34                                                      # 68 valence electrons (Sr 10, Sn 14, As 15)
 
 # ---- 1. QE scf + nscf (scalar-relativistic, Gamma-centred K^3 grid, insulator-like small smearing as in the GPAW runs)

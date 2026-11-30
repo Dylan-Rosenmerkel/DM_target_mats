@@ -6,18 +6,19 @@
 #   2. GPAW e-ph workflow with basis tzp, 3x3x3 supercell, 7^3 k/q, one rank (resumable displacement cache) -> ~/work/eph/Si_tzp
 #   3. eph_si.py eval_modes -> data/benchmarks/eph_si_modes_tzp.json
 # Relaunched by resume_all.sh. Log: ~/work/queue29.log
-export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; cd $R/src/analysis
-log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue29.log; }
-B=~/work/gpaw_basis; mkdir -p $B
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+export OMP_NUM_THREADS=1; R=$DMT_REPO; cd $R/src/analysis
+log(){ echo "[$(date -u +%F' '%T)] $*" >> $DMT_WORK/queue29.log; }
+B=$DMT_WORK/gpaw_basis; mkdir -p $B
 [ -f $B/Si.tzp.basis ] || (cd $B && gpaw-basis -t tzp Si > gen.log 2>&1) || { log "tzp basis generation FAILED"; exit 1; }
 export GPAW_SETUP_PATH=$B:/usr/local/lib/python3.13/site-packages/gpaw_data/setups:/usr/local/lib/python3.13/dist-packages/gpaw_data/setups
-export EPH_BASIS=tzp EPH_WORK=~/work/eph/Si_tzp
-if [ ! -f ~/work/eph/Si_tzp/elph_result.npz ]; then
+export EPH_BASIS=tzp EPH_WORK=$DMT_WORK/eph/Si_tzp
+if [ ! -f $DMT_WORK/eph/Si_tzp/elph_result.npz ]; then
   log "Si e-ph tzp workflow start"
-  nice -n 5 mpiexec --allow-run-as-root -n 1 gpaw python eph_si.py rates >> ~/work/q29_eph.log 2>&1 && log "Si e-ph tzp done" || { log "Si e-ph tzp FAILED (see ~/work/q29_eph.log)"; exit 1; }
+  nice -n 5 mpiexec --allow-run-as-root -n 1 gpaw python eph_si.py rates >> $DMT_WORK/q29_eph.log 2>&1 && log "Si e-ph tzp done" || { log "Si e-ph tzp FAILED (see $DMT_WORK/q29_eph.log)"; exit 1; }
 fi
-until [ -f ~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5 ]; do sleep 120; done
+until [ -f $DMT_WORK/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5 ]; do sleep 120; done
 if [ ! -f $R/data/benchmarks/eph_si_modes_tzp.json ]; then
-  python eph_si.py eval_modes >> ~/work/q29_eph.log 2>&1 && log "tzp eval_modes done" || log "tzp eval_modes FAILED (see ~/work/q29_eph.log)"
+  python eph_si.py eval_modes >> $DMT_WORK/q29_eph.log 2>&1 && log "tzp eval_modes done" || log "tzp eval_modes FAILED (see $DMT_WORK/q29_eph.log)"
 fi
 log "queue 29 finished"

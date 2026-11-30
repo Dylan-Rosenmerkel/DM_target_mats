@@ -18,6 +18,12 @@ the chosen structure; the cell relaxation is reported as a lattice check).
 """
 from __future__ import annotations
 
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json
 import os
 
@@ -41,7 +47,7 @@ def ensure_setups(symbols, xc):
     xc = xc[:-3] if xc.lower().endswith('-d4') else xc      # dispersion-corrected functionals use the base functional's datasets
     name = GXC(XC.get(xc, xc)).get_setup_name()
     semicore = {'Ga': '[Ar]', 'Ge': '[Ar]', 'Zn': '[Ar]', 'In': '[Kr]', 'Sn': '[Kr]', 'Cd': '[Kr]'}   # d shell in valence, as our PBE sets
-    dirs = [os.path.expanduser(d) for d in os.environ.get('GPAW_SETUP_PATH', '').split(':') if d] + list(setup_paths)
+    dirs = [dmt_expand(d) for d in os.environ.get('GPAW_SETUP_PATH', '').split(':') if d] + list(setup_paths)
     made = []
     for el in sorted(set(symbols)):
         if any(os.path.exists(os.path.join(d, f'{el}.{name}{ext}')) for d in dirs for ext in ('', '.gz')):
@@ -177,8 +183,8 @@ def mlip_prerelax(atoms, mode, wd, c):
         src = os.path.join(wd, f'mlip_{mode}_in.json')
         json.dump(_atoms_dict(atoms), open(src, 'w'))
         env = {k: v for k, v in os.environ.items() if not k.startswith(('OMPI_', 'PMIX_', 'PMI_', 'OPAL_', 'HYDRA_'))}
-        env['MAMBA_ROOT_PREFIX'] = os.path.expanduser(c['mlip'].get('mamba_root', '~/opt/mamba/root'))
-        cmd = [os.path.expanduser(c['mlip'].get('micromamba', '~/opt/mamba/micromamba')), 'run', '-n', c['mlip'].get('env', 'mlip'), 'python',
+        env['MAMBA_ROOT_PREFIX'] = dmt_expand(c['mlip'].get('mamba_root', '~/opt/mamba/root'))
+        cmd = [dmt_expand(c['mlip'].get('micromamba', '~/opt/mamba/micromamba')), 'run', '-n', c['mlip'].get('env', 'mlip'), 'python',
                os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mlip_prerelax.py'), src, f,
                '--model', c['mlip'].get('model', 'mace-matpes-r2scan-0'), '--mode', 'cell' if mode == 'cell' else 'z']
         subprocess.run(cmd, env=env, capture_output=True, text=True)

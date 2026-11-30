@@ -8,4 +8,4 @@ response: {xc: tb09, kpts: [8, 8, 8], ecut: 500, nbands: 70, ecut_resp: 100, eta
            omegamax: 60.0, gap_target_eV: 0.67}       # DarkELF Ge E_gap
 ionization: {enabled: true, xc_dos: pbe, kpts: [16, 16, 16], hw_ph_eV: 0.037}
 run: {tag: darkelf_recipe_k8, cores: 4, setup_path: ~/opt/gpaw-setups-lda-sc}
-ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}, ccdarksens_dir: /home/user/ccdarksens_wt}
+ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.5, 1000.0, 30]}, ccdarksens_dir: null}

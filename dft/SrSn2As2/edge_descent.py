@@ -6,13 +6,19 @@ best, halve dk. Stops at dk < dk_min. ~7 k-points per step, ~25 s per k-point wi
 Usage: python edge_descent.py cb|vb k1 k2 k3 [dk0] [tag]      (run from the work dir that holds tmp/soc.save)
 Output: descent_<tag>.json (history of points and energies, final extremum).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, json, shutil, subprocess, numpy as np
 import qeio
 REPO = os.environ.get('REPO', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')))
 sys.path.insert(0, os.path.join(REPO, 'src'))
 from dmtargets import qe_tools as Q
 
-QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
+QE = os.environ.get('QE_BIN', dmt_expand('~/opt/qe/bin'))
 NP = int(os.environ.get('NP', 4)); NOCC = 68; ECUT = 80
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 
@@ -21,7 +27,7 @@ def band_at(kpts, name, pre):
     z = json.load(open('relaxed.json')); at = qeio.structure(z['zSn'], z['zAs'])
     open(name + '.in', 'w').write(qeio.pw_input('bands', atoms=at, ecut=ECUT, soc=True, prefix=pre, nbnd=76,
                                                 kpts_list=kpts, conv='1d-10'))
-    subprocess.run(f"mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {min(NP, len(kpts))} -in {name}.in > {name}.out 2>&1",
+    subprocess.run(f"{DMT_MPIRUN} -np {NP} {QE}/pw.x -nk {min(NP, len(kpts))} -in {name}.in > {name}.out 2>&1",
                    shell=True, check=True, env=ENV)
     return np.asarray(Q.read_pw_bands(name + '.out')[1])
 

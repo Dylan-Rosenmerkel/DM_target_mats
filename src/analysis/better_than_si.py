@@ -9,10 +9,16 @@ Targets: our chain limits (limits.json, key '<an>|<med>|cascade_mc', the first-p
 Ratio = sigma_UL(Si) / sigma_UL(target) at fixed masses (log-log interpolation; > 1 means the target is better).
 Output: data/benchmarks/better_than_si.json and a printed table.
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-W = os.path.expanduser('~/work'); I = os.path.join(ROOT, 'data', 'benchmarks', 'integration')
+W = dmt_expand('~/work'); I = os.path.join(ROOT, 'data', 'benchmarks', 'integration')
 CEIL = 1e-21
 MASSES = [0.5, 1.0, 2.0, 5.0, 10.0, 100.0]
 AN = {'pattern_lowdc': ('lq', 'pattern'), 'ne20_dc1e3': ('lq_ne20', 'ne20')}

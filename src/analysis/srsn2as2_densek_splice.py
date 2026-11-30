@@ -9,6 +9,12 @@ The omega grid is refined (2 meV below W_TOP) so the narrow-gap onset is resolve
 Writes ~/work/dmchain/SrSn2As2/densek_{kp,wan}/ (copies of the chain workspace with the spliced package) and the matching
 specs/SrSn2As2_densek_{kp,wan}.yaml; then run  python -m dmchain run specs/SrSn2As2_densek_<v>.yaml --force ccdarksens,limits
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, json, shutil, glob
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -16,7 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, 'src'))
 from dmtargets.material_response import MaterialResponse
 from scipy.interpolate import RegularGridInterpolator
 
-W = os.path.expanduser('~/work')
+W = dmt_expand('~/work')
 MAT = os.environ.get('MATERIAL', 'SrSn2As2')
 BASE = f'{W}/dmchain/{MAT}/newmat'
 DK = {'SrSn2As2': f'{W}/wannier_elf', 'SrSn2Sb2': f'{W}/densek_sb2'}[MAT]

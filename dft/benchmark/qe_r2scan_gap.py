@@ -5,6 +5,12 @@ Same structures and edge k-sets as gap_benchmark.py; PseudoDojo FR potentials us
 8^3 SCF, bands at the edge k-set. Also runs PBE with the same settings so the code comparison is like for like.
 Usage: python qe_r2scan_gap.py MATERIAL       (cwd: work dir; NP env = MPI ranks)   -> qe_r2scan_<MATERIAL>.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'src'))
@@ -13,7 +19,7 @@ from qe_soc_bench import PSEUDO, zval
 from qe_hybrid_gap import eigs, PSEUDO_DIR
 import subprocess
 
-QE = os.path.expanduser(os.environ.get('QE_BIN', '~/opt/qe_xc/bin'))   # r2SCAN needs the libxc build (~/opt/qe: 'libxc needed')
+QE = dmt_expand(os.environ.get('QE_BIN', '~/opt/qe_xc/bin'))   # r2SCAN needs the libxc build (~/opt/qe: 'libxc needed')
 NP = int(os.environ.get('NP', 4))
 
 
@@ -30,7 +36,7 @@ def inp(at, calc, xc, kblock, nbnd, prefix):
 
 
 def run(name):
-    subprocess.run(f'mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {NP} -in {name}.in > {name}.out 2>&1', shell=True, check=True)
+    subprocess.run(f'{DMT_MPIRUN} -np {NP} {QE}/pw.x -nk {NP} -in {name}.in > {name}.out 2>&1', shell=True, check=True)
 
 
 name = sys.argv[1]

@@ -4,6 +4,12 @@ Richardson). The full tetrahedron response over all 29 irreducible q of the 8^3 
 tetrahedron k-point setup), so only Q below are computed. Same ground state as specs/Si.yaml (TB09, 8^3, 70 bands, scissor to 1.11 eV).
 Usage: mpiexec -n 4 gpaw python tetra_check.py  ->  data/benchmarks/tetra_check_Si.json (loss vs omega per q and the ratio near threshold)
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -15,7 +21,7 @@ if __name__ == '__main__':
     from ase.build import bulk
     from gpaw.mpi import world, serial_comm
     from dftkit.gpaw_elf import ground_state, elf_at_q, scissor_eigenvalues
-    W = os.path.expanduser('~/work/tetra_check'); os.makedirs(W, exist_ok=True)
+    W = dmt_expand('~/work/tetra_check'); os.makedirs(W, exist_ok=True)
     at = bulk('Si', 'diamond', a=5.431)
     calc = ground_state(at, None, xc='tb09', kpts=(8, 8, 8), ecut=500, nbands=70, txt=os.path.join(W, 'gs.txt') if world.rank == 0 else None,
                         communicator=serial_comm)

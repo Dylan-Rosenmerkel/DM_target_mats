@@ -3,6 +3,12 @@
 and the SrCd2Sb2 sensitivity to the semicore binding energies (Cd 4d, Sr 4p, Sb 4d shifted by +-1.5 eV).
 Output: data/benchmarks/large_q_apply.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -12,7 +18,7 @@ from dmtargets.large_q import extend_large_q, SEMICORE_EB
 from ccdarkphys.elf.entry import compute_dRdE
 
 D = os.path.join(ROOT, 'data', 'dmchain')
-QD = os.path.join(os.environ.get('QCDARK2_DIR', '/home/user/meganhott/qcdark2'), 'dielectric_functions', 'composite')
+QD = os.path.join(dmt_expand(os.environ.get('QCDARK2_DIR', '~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
 PK = {'Si': f'{D}/Si/darkelf_recipe/Si_darkelf_recipe.mrp.h5', 'Ge': f'{D}/Ge/darkelf_recipe_k8/Ge_darkelf_recipe_k8.mrp.h5',
       'SrCd2Sb2': f'{D}/SrCd2Sb2/tb09_k664_r2z_ecut100/SrCd2Sb2_tb09_k664_r2z_ecut100.mrp.h5'}
 HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)

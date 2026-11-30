@@ -13,6 +13,12 @@ omega < 3.3 eV (0 below E_g). Applied to the 135 K Si package (si_gap_135K.py), 
 n_e = 1-20, heavy and light) compared with the uncorrected 135 K package.
 Output: data/benchmarks/si_phonon_assisted_elf.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -24,7 +30,7 @@ import subgap_light as SG                                  # noqa: E402
 HBARC = 1.97327e-5                                          # eV cm
 EN = np.array([1.24, 1.55, 2.07, 2.48, 2.76, 3.10]); NN = np.array([3.57, 3.68, 3.94, 4.29, 4.67, 5.57])
 EG = 1.1588; QPA = 1.0; EMAX = 3.3
-W = os.path.expanduser('~/work/si_pa'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/si_pa'); os.makedirs(W, exist_ok=True)
 ANALYSES = {'pattern': 'scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'ne20': 'scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json'}
 
 

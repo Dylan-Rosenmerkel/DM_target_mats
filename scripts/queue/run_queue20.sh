@@ -7,8 +7,9 @@
 # Survives resets (every ~5 h): every step skips work whose output exists; G0W0 caches each q-point; ~/work/gw is mirrored into
 # dft/SrSn2As2/runs/gw/ every 15 min (results, q-point caches, logs; not the .gpw files) and restored from there if ~/work was wiped.
 # Relaunched by scripts/queue/resume_all.sh. Log: ~/work/queue20.log
-export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; W=~/work/gw; M=$R/dft/SrSn2As2/runs/gw
-log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue20.log; }
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+export OMP_NUM_THREADS=1; R=$DMT_REPO; W=$DMT_WORK/gw; M=$R/dft/SrSn2As2/runs/gw
+log(){ echo "[$(date -u +%F' '%T)] $*" >> $DMT_WORK/queue20.log; }
 mkdir -p $W $M && cd $W
 sync_out(){ cp -u $W/gw_*.json $W/exx_kconv*.json $W/gs_*.txt $W/g0w0_*.txt $M/ 2>/dev/null; for d in $W/qcache_*; do [ -d "$d" ] && mkdir -p $M/$(basename $d) && cp -u $d/* $M/$(basename $d)/ 2>/dev/null; done; true; }
 restore(){ for d in $M/qcache_*; do [ -d "$d" ] && mkdir -p $W/$(basename $d) && cp -n $d/* $W/$(basename $d)/ 2>/dev/null; done; cp -n $M/gw_*.json $M/exx_kconv*.json $W/ 2>/dev/null; true; }
@@ -27,7 +28,7 @@ stage(){  # name K ECUT_GW EXTRAP PPA
 }
 stage A 4 100 0 1
 # 2026-11-28: B and C were OOM-killed (signal 9) at the start of G0W0 while queues 22 and 25 held ~6 GB; wait for 25 (queue 22 itself waits for 20: no deadlock)
-for q in 25; do until tail -n1 ~/work/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
+for q in 25; do until tail -n1 $DMT_WORK/queue$q.log 2>/dev/null | grep -q "queue $q finished"; do sleep 300; done; done
 stage B 6 150 1 1
 # 2026-11-28 17:48: B finished all 32 q-points, then was OOM-killed (RSS grew to ~3.5 GB/rank over the q loop); a rerun
 # reads every q-point from the cache, so only the final assembly + SOC step is left. C (K6/150 full frequency) needs BLACS for

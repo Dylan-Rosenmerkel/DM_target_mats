@@ -11,6 +11,12 @@ Checks, for Si, Ge, GaAs (QCDark2 composite tables; QCDARK2_DIR):
   3. the share of each bin's rate that comes from q > 5 A^-1 (cut / full).
 Output: data/benchmarks/large_q_spectrum_check.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, tempfile
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -19,7 +25,7 @@ from dmtargets.material_response import from_qcdark2       # noqa: E402
 from dmtargets.large_q import extend_large_q, ia_loss       # noqa: E402
 from ccdarkphys.elf.entry import compute_dRdE              # noqa: E402
 
-QD = os.path.join(os.environ.get('QCDARK2_DIR', os.path.expanduser('~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
+QD = os.path.join(os.environ.get('QCDARK2_DIR', dmt_expand('~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
 CELLS = {'Si': (['Si', 'Si'], 1.11), 'Ge': (['Ge', 'Ge'], 0.67), 'GaAs': (['Ga', 'As'], 1.42)}
 HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)
 QJ = 5.0

@@ -19,6 +19,7 @@ data/pcc/pcc_template_pb210_track_<profile>.csv (bulk radiogenic term added as i
 import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
+OUTD = os.environ.get('DMT_PCC_OUT') or os.path.join(R, 'data', 'pcc')   # results dir (smoke tests write elsewhere)
 from dmtargets.pcc_background import gumbel_profile, pcc_ne_spectrum, write_template   # noqa: E402
 rng = np.random.default_rng(20261126)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25      # decays / kg / yr
@@ -125,10 +126,10 @@ if PSET in PSET_FILE:
 src = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=LAM, E_lo_eV=1000.0, E_hi_eV=60000.0)]
 out['points'] = {p: pcc_ne_spectrum_profile(src, f, kmax=KMAX, nE=60)['total'].tolist() for p, f in pt.items()}
 out['model'] = MODEL
-json.dump(out, open(os.path.join(R, 'data', 'pcc', f'pcc_track_mc{SFX}.json'), 'w'), indent=1)
+json.dump(out, open(os.path.join(OUTD, f'pcc_track_mc{SFX}.json'), 'w'), indent=1)
 bulk = pcc_ne_spectrum([dict(kind='bulk', rate_per_kg_year_keV=1.0, E_lo_eV=50.0, E_hi_eV=20000.0)], w_um=3.1, kmax=KMAX)['total']
 for p, h in hist.items():
-    write_template(os.path.join(R, 'data', 'pcc', f'pcc_template_pb210_track{SFX}_{p}.csv'), dict(k=np.arange(KMAX + 1), total=h * scale + bulk))
+    write_template(os.path.join(OUTD, f'pcc_template_pb210_track{SFX}_{p}.csv'), dict(k=np.arange(KMAX + 1), total=h * scale + bulk))
 for p in PROFILES:
     t = np.array(out['tracks'][p]); er = np.array(out['tracks_stat_err'][p])
     line = f'{p:16s} tracks k=1..5 sum {t[1:6].sum():.3g} +- {np.sqrt((er[1:6]**2).sum()):.2g};  k=1,2,5,10,20: ' + ', '.join(f'{t[k]:.3g}' for k in (1, 2, 5, 10, 20))

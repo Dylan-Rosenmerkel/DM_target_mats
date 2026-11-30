@@ -6,9 +6,15 @@ I2 resolution: the SrCd2Sb2 generate and scan templates resolve; the resolved sc
 I3 end to end through CCDarkSens's own grid generator: a fresh copy of the CCDarkSens checkout + patch 0001 + the elf package, run on
    the resolved generate config; the CSVs are compared with the ones dmchain wrote.
 I4 round trip into the existing qcdark2 path: SrCd2Sb2 package -> to_qcdark2 -> QCDark2 get_dR_dE (RPA) vs the elf backend.
-Needs: CCDARKSENS_ROOT (default /home/user/ccdarksens_wt), the dmchain SrCd2Sb2 rates (DMCHAIN_RATES), qcdark2 installed.
+Needs: CCDARKSENS_ROOT (default $CCD, the patched CCDarkSens build tree), the dmchain SrCd2Sb2 rates (DMCHAIN_RATES), qcdark2 installed.
 Output: data/benchmarks/integration/trials.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import glob
 import json
 import os
@@ -25,8 +31,8 @@ sys.path[:0] = [HERE, os.path.join(ROOT, 'src'), os.path.join(HERE, 'python')]
 from resolve_config import resolve  # noqa: E402
 import check_material  # noqa: E402
 
-CCD = os.environ.get('CCDARKSENS_ROOT', '/home/user/ccdarksens_wt')
-RATES = os.environ.get('DMCHAIN_RATES', os.path.expanduser('~/work/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/rates'))
+CCD = dmt_expand(os.environ.get('CCDARKSENS_ROOT') or os.environ.get('CCD', '~/work/ccd_build/src'))
+RATES = os.environ.get('DMCHAIN_RATES', dmt_expand('~/work/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/rates'))
 CFG = os.path.join(HERE, 'configs')
 out = {}
 

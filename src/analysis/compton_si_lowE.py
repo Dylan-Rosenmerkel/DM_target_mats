@@ -14,6 +14,12 @@ Angles with q > 47.3 A^-1 (backscattering above ~100 deg) are taken from the IA 
 IA reproduces the shell structure (valence plateau below L2,3 = 99.2 eV with height ~ 4/12 of the L-K region per atom, K step at 1.84 keV).
 Output: data/benchmarks/compton_si_lowE.json, figure latex/figures/compton_si_lowE.png
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
@@ -23,7 +29,7 @@ from dmtargets.material_response import from_qcdark2       # noqa: E402
 HC = 12398.42                                               # eV A
 E0 = 59540.0
 K0 = 2 * np.pi * E0 / HC                                    # A^-1 (30.17)
-QD = os.path.join(os.environ.get('QCDARK2_DIR', os.path.expanduser('~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
+QD = os.path.join(os.environ.get('QCDARK2_DIR', dmt_expand('~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
 TH = np.linspace(1e-3, np.pi, 721)
 
 
