@@ -35,6 +35,10 @@ NBND = int(os.environ.get('NBND', 200))   # 2026-11-29: 300 bands needed 8.7 GB 
 XCUT = float(os.environ.get('XCUT', 8))
 NP = int(os.environ.get('NP', 2))
 FFTG = os.environ.get('FFTG')      # optional FFT cutoff for wave-function products (Ry); default: all density G-vectors (57815 RL)
+EXXG = os.environ.get('EXXG')      # optional exchange cutoff EXXRLvcs (Ry). 2026-11-30: the default (all 57815 density G-vectors) sets
+                                   # a ~5 MB/state FFT box in the Fock step; K8 needs 65 k x 38 bands of them (> 14 GB) -> OOM at the
+                                   # Sigma start. A capped run reuses the screening of the uncapped job (same X parameters).
+VXCG = os.environ.get('VXCG')      # optional local-XC cutoff VXCRLvcs (Ry): the Vxc matrix elements share the same FFT box
 if K >= 8 and not FFTG:
     sys.exit('K>=8 needs FFTG (default FFT box: K8 with 200 bands needs ~18 GB on 4 ranks; validate FFTG at K4 first)')
 QE = os.environ.get('QE_BIN', dmt_expand('~/opt/qe/bin'))
@@ -87,8 +91,26 @@ if not os.path.exists('r_setup'):
     run(f'{YB}/yambo -F setup.in', 'setup.out')
 
 # ---- 3. G0W0 input: plasmon pole (-p p), Newton QP solver (-g n), RIM Coulomb integration (-r)
-JOB = f'gw_nb{NBND}' + (f'_fft{FFTG}' if FFTG else '')
+BASEJOB = f'gw_nb{NBND}' + (f'_fft{FFTG}' if FFTG else '')
+JOB = BASEJOB + (f'_exx{EXXG}' if EXXG else '') + (f'_vxc{VXCG}' if VXCG else '')
 GWIN = f'{JOB}.in'
+if (EXXG or VXCG) and not os.path.isdir(JOB) and os.path.isdir(BASEJOB):
+    # screening (ndb.pp*), dipoles and RIM do not depend on EXXRLvcs: start from the uncapped job's databases
+    os.makedirs(JOB)
+    for f in glob.glob(os.path.join(BASEJOB, 'ndb.*')):     # NOT ndb.HF_and_locXC / ndb.QP: those must be recomputed with the cut
+        if os.path.basename(f).split('_fragment')[0] in ('ndb.pp', 'ndb.dipoles', 'ndb.RIM'):
+            shutil.copy(f, JOB)
+    log(f'copied {len(os.listdir(JOB))} databases from {BASEJOB} (screening reused)')
+if (EXXG or VXCG) and not os.path.exists(GWIN) and os.path.exists(f'{BASEJOB}.in'):
+    s0 = open(f'{BASEJOB}.in').read()
+    if EXXG:
+        s0 = re.sub(r'^\s*EXXRLvcs\s*=.*$', f'EXXRLvcs= {EXXG} Ry', s0, flags=re.M)
+    if VXCG:
+        s0 = re.sub(r'^\s*VXCRLvcs\s*=.*$', f'VXCRLvcs= {VXCG} Ry', s0, flags=re.M)
+    if NP > 1:   # the base input may have been written for another rank count
+        for key, val in (('X_and_IO_CPU', f'"1 1 1 {NP} 1"'), ('DIP_CPU', f'"1 {NP} 1"'), ('SE_CPU', f'"1 1 {NP}"')):
+            s0 = re.sub(rf'^\s*{key}\s*=.*$', f'{key}= {val}', s0, flags=re.M)
+    open(GWIN, 'w').write(s0)
 if not os.path.exists(GWIN):
     run(f'{YB}/yambo -F {GWIN} -p p -g n -r -V qp -V par -Q', 'gen.out')
     s = open(GWIN).read()
@@ -125,7 +147,7 @@ qp = np.array([[float(x) for x in r[:5]] for r in qp])
 qp = qp[qp[:, 0] == 1]                                          # Gamma
 bands = qp[:, 1].astype(int); e0 = qp[:, 2]; de = qp[:, 3]
 iv, ic = list(bands).index(nocc), list(bands).index(nocc + 1)
-res = dict(code='QE 7.3.1 + Yambo 5.2.4', K=K, FFTG_Ry=FFTG, ECUTWFC_Ry=ECUT, NBND=NBND, XCUT_Ry=XCUT, ppa=True, rim=True, terminator='BG',
+res = dict(code='QE 7.3.1 + Yambo 5.2.4', K=K, FFTG_Ry=FFTG, EXXRLvcs_Ry=EXXG, VXCRLvcs_Ry=VXCG, ECUTWFC_Ry=ECUT, NBND=NBND, XCUT_Ry=XCUT, ppa=True, rim=True, terminator='BG',
            nocc=nocc, bands=bands.tolist(), eps_pbe_rel=e0.tolist(), dqp=de.tolist(),
            d_cb_vb=float(de[ic] - de[iv]), gap_pbe_scalar=float(e0[ic] - e0[iv]), gap_qp_scalar=float(e0[ic] + de[ic] - e0[iv] - de[iv]))
 out = f'yambo_k{K}_{JOB[3:]}.json'

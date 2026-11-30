@@ -4,6 +4,16 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**YAMBO K8 SIGMA (2026-11-30 21:20 UTC): all 65 screening q done (ndb.pp in ~/work/yambo/k8/gw_nb100_fft80), but Sigma OOMs at any
+rank count: the HF_and_locXC step loads 65 k x 38 bands in a FFT box set by VXCRLvcs (default all 57815 G). yambo_gw.py now has
+EXXG / VXCG (EXXRLvcs / VXCRLvcs caps, Ry; copies only ndb.pp/dipoles/RIM from the base job). K4 tests (alone, recomputed):
+baseline d(CB-VB) -0.0734; EXXG=80 -0.074 (peak 4.7 GB, no memory gain); EXXG=VXCG=80 -0.061 (peak 2.2 GB, +13 meV shift).
+(An earlier 'validation' reused ndb.HF_and_locXC and was invalid; deleted.) QUEUE 61: K6 and K8 with both caps. NEXT: per-band
+correction dqp_full - dqp_capped from the K4 pair, check it reproduces uncapped K6 (-0.100) within ~2 meV, apply to K8, then SOC
+(gw_run.py YAMBO_JSON on a corrected json, gs_k8_e100.gpw), then the two-code comparison; then unpause 51.
+Queue-loop lesson: a queue that fails without 'finished' is relaunched every minute by the watcher -> repeated OOM; queues 60/61
+pause themselves on failure.**
+
 **USER 2026-11-30 ~4:15 PM EST: "stop working on PCC stuff here, only focus on the DFT stuff". Queue 56 (1.5 um dead-stack rerun)
 PAUSED in paused.txt and its jobs killed; the fresh-install/CCDarkSens smoke test stopped. Do NOT resume PCC/CCDarkSens/background
 work in this session (the open PCC items below stay as notes only). DFT focus: QUEUE 59 = Yambo K8 nb100 self-energy on 3 ranks
