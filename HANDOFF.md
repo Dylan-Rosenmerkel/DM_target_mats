@@ -4,6 +4,15 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**TWO-CODE GW COMPARISON DONE (2026-11-30 ~22:20 UTC), written up (logbook 2026-11-30, full_report_z2, dft_summary; latex/main.tex
+compiles again: logbook macros \SSA, \rscan, ... added to preamble.tex as \providecommand). d = dqp(CB)-dqp(VB) at Gamma (eV),
+PPA: GPAW -0.070/-0.150/-0.194 (K4/6/8); Yambo nb100 -0.073/-0.100/-0.123 (K8 = 80 Ry EXX/VXC caps + K4-pair per-band correction,
+checked on K6 to 0.5 meV). GW+SOC Gamma gap: GPAW 89 inv/14 inv/26 NORMAL; Yambo 45 inv (nb300)/46 inv/29 INVERTED. Critical d
+~ -0.16. Decomposition: codes agree at K4 in Sx-Vxc and Sc to <=10 meV; exchange stays within 0.07 eV with K; correlation separates
+(K8: GPAW -0.20, Yambo -0.04) -> the q->0 integration of W in Sigma_c. 1/K fits: GPAW -0.31, Yambo -0.17 (= critical). Verdict:
+leans normal at G0W0, within ~0.1 eV of the critical point; not settled. RIM-W tried: 2D-only in Yambo 5.2.4. NEXT: queue 51
+(GPAW F6/F8 full frequency) unpaused; then ZrTe5 (queue 22).**
+
 **YAMBO K8 SIGMA (2026-11-30 21:20 UTC): all 65 screening q done (ndb.pp in ~/work/yambo/k8/gw_nb100_fft80), but Sigma OOMs at any
 rank count: the HF_and_locXC step loads 65 k x 38 bands in a FFT box set by VXCRLvcs (default all 57815 G). yambo_gw.py now has
 EXXG / VXCG (EXXRLvcs / VXCRLvcs caps, Ry; copies only ndb.pp/dipoles/RIM from the base job). K4 tests (alone, recomputed):
