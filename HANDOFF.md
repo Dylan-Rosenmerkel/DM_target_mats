@@ -4,6 +4,12 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**USER 2026-11-30 ~4:15 PM EST: "stop working on PCC stuff here, only focus on the DFT stuff". Queue 56 (1.5 um dead-stack rerun)
+PAUSED in paused.txt and its jobs killed; the fresh-install/CCDarkSens smoke test stopped. Do NOT resume PCC/CCDarkSens/background
+work in this session (the open PCC items below stay as notes only). DFT focus: QUEUE 59 = Yambo K8 nb100 self-energy on 3 ranks
+(4 ranks OOM-killed at the Sigma start even alone; all 65 screening q are in ndb.pp) -> SOC verdict -> two-code GW comparison
+write-up; then queue 51 (GPAW F6/F8 full frequency); then ZrTe5 (queue 22).**
+
 **PORTABLE INSTALL (2026-11-30, user: 'install and run this PCC code and all of this repo on another machine, nothing hard coded,
 incl. CCDarkSens, note on how to install'): INSTALL.md; scripts/install.sh (components python/ccdarksens/dft/gw/latex),
 scripts/env.sh + src/dmtargets/paths.py (DMT_REPO/WORK/OPT, QE_BIN, YAMBO_BIN, CCD, ROOTPY, GPAW_SETUP_PATH, GPAW_SL_SITE,
