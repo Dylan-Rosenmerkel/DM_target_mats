@@ -1,4 +1,3 @@
 # Queues listed here are paused: resume_all.sh does not (re)launch them. One number per line, then a reason.
 22 # paused 2026-11-29 01:15 UTC: GW comparison (queues 51 GPAW-ScaLAPACK, 52 Yambo) needs the 4 cores and memory; relax resumes from its traj
-51 # paused by queue 57 while Yambo K8 runs alone (memory)
-56 # paused by queue 57 while Yambo K8 runs alone (memory)
+51 # paused 2026-11-30 21:00 UTC: Yambo K8 self-energy rerun on 3 ranks + smoke reruns (memory)

@@ -9,6 +9,7 @@ REPO = S.REPO
 
 
 def test_manual_spacegroup_matches_cif():
+    pytest.importorskip("ase")   # needs the dft layer (pip install -e .[dft])
     from ase.io import read
     m = dict(spacegroup=63, cellpar=[3.9797, 14.470, 13.676, 90, 90, 90],
              sites=[['Zr', 0, 0.316, 0.25], ['Te', 0, 0.663, 0.25], ['Te', 0, 0.934, 0.151], ['Te', 0, 0.209, 0.434]],
@@ -20,6 +21,7 @@ def test_manual_spacegroup_matches_cif():
 
 
 def test_manual_full_site_list_si():
+    pytest.importorskip("ase")   # needs the dft layer (pip install -e .[dft])
     a = 5.431
     m = dict(lattice=[[0, a / 2, a / 2], [a / 2, 0, a / 2], [a / 2, a / 2, 0]], sites=[['Si', 0, 0, 0], ['Si', 0.25, 0.25, 0.25]])
     at = S.manual_structure(m)
@@ -28,6 +30,7 @@ def test_manual_full_site_list_si():
 
 
 def test_materials_project_needs_cache_or_key(tmp_path, monkeypatch):
+    pytest.importorskip("ase")   # needs the dft layer (pip install -e .[dft])
     monkeypatch.delenv('MP_API_KEY', raising=False)
     with pytest.raises(RuntimeError, match='structure.manual'):
         S.mp_structure({'id': 'mp-000000', 'cache': str(tmp_path / 'none.cif')}, 'X')
