@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**GPAW P8 DONE 2026-11-30 08:38 UTC (K8/100 eV PPA, EXX_JSON at K8 from exx_kconv_e300_nb28): dqp24-dqp23 = -0.194 eV, G0W0+SOC gap 25.5 meV NORMAL (PBE+SOC 155.5 inverted; scalar PBE gap 0.113). GPAW 100-eV series K4/K6/K8: -0.070/-0.150/-0.194 (steps -0.080, -0.044: converging; a 1/K fit gives d(inf) ~ -0.31 eV, beyond the ~-0.16 critical value). sigma_c d +0.33 and exx d -0.38 between K6 and K8 (cancel). Yambo nb100 series (queue 55): K4 -0.073 (vs -0.086 at 200, -0.093 at 300 bands); K6 running, K8 next; then F6/F8 GPAW. FINAL WRITE-UP when Yambo K8 lands.**
+
 **2026-11-29 16:30 UTC: FFTGvecs=80 Ry validated at K4 (-0.086 eV, identical to default FFT) but does NOT fix K8 memory (OOM again, 3.55 GB/rank while loading WFs: valence replicated per rank, ~0.7 MB/state). GPAW P8 (K8/100 PPA) started 15:35 (queue 51, ~9 h). NEW QUEUE 55: after P8, pauses 51 and runs a consistent 100-band Yambo series K4, K6, K8 (FFTG=80, 4 ranks), then unpauses 51 (F6, F8). Band effects measured: K4 300->200: +0.007 eV; 200->100 from the K4 pair.**
 
 **Yambo K4 200 bands (14:56 UTC): -0.086 eV vs -0.093 with 300 bands -> band count changes the differential by 0.007 eV. Queue 54 (FFTG=80: K4, K8) running.**
