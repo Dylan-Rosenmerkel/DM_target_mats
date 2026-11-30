@@ -1,0 +1,62 @@
+#                                                                     
+#                                                                     
+# Y88b    /   e           e    e      888~~\    ,88~-_                
+#  Y88b  /   d8b         d8b  d8b     888   |  d888   \               
+#   Y88b/   /Y88b       d888bdY88b    888 _/  88888    |              
+#    Y8Y   /  Y88b     / Y88Y Y888b   888  \  88888    |              
+#     Y   /____Y88b   /   YY   Y888b  888   |  Y888   /               
+#    /   /      Y88b /          Y888b 888__/    `88_-~                
+#                                                                     
+#                                                                     
+# Version 5.2.4 Revision 22806 Hash (prev commit) 830bf17010          
+#                     Branch is (no                                   
+#                 MPI+SLK+HDF5_IO Build                               
+#                http://www.yambo-code.eu                             
+#
+gw0                              # [R] GW approximation
+ppa                              # [R][Xp] Plasmon Pole Approximation for the Screened Interaction
+el_el_corr                       # [R] Electron-Electron Correlation
+dyson                            # [R] Dyson Equation solver
+rim_cut                          # [R] Coulomb potential
+HF_and_locXC                     # [R] Hartree-Fock
+em1d                             # [R][X] Dynamically Screened Interaction
+NLogCPUs=0                       # [PARALLEL] Live-timing CPU`s (0 for all)
+PAR_def_mode= "balanced"         # [PARALLEL] Default distribution mode ("balanced"/"memory"/"workload"/"KQmemory")
+X_and_IO_CPU= "1 1 1 4 1"
+X_and_IO_ROLEs= "q g k c v"
+X_and_IO_nCPU_LinAlg_INV=-1      # [PARALLEL] CPUs for Linear Algebra (if -1 it is automatically set)
+DIP_CPU= "1 4 1"
+DIP_ROLEs= "k c v"
+SE_CPU= "1 1 4"
+SE_ROLEs= "q qp b"
+RandQpts= 1000000
+RandGvec= 1   RL
+CUTGeo= "none"                   # [CUT] Coulomb Cutoff geometry: box/cylinder/sphere/ws/slab X/Y/Z/XY..
+% CUTBox
+ 0.000000 | 0.000000 | 0.000000 |        # [CUT] [au] Box sides
+%
+CUTRadius= 0.000000              # [CUT] [au] Sphere/Cylinder radius
+CUTCylLen= 0.000000              # [CUT] [au] Cylinder length
+CUTwsGvec= 0.700000              # [CUT] WS cutoff: number of G to be modified
+EXXRLvcs= 80 Ry
+VXCRLvcs= 80 Ry
+Chimod= "HARTREE"                # [X] IP/Hartree/ALDA/LRC/PF/BSfxc
+% BndsRnXp
+  1 | 100 |                         # [Xp] Polarization function bands
+%
+NGsBlkXp= 8.0  Ry
+% LongDrXp
+ 1.000000 | 1.000000 | 1.000000 |
+%
+PPAPntXp= 27.21138 eV
+% GbndRnge
+  1 | 100 |                         # [GW] G[W] bands range
+%
+GTermKind= "BG"
+DysSolver= "n"
+%QPkrange                        # [GW] QP generalized Kpoint/Band indices
+  1|  1| 31| 38|
+%
+ElecTemp= 0.0 eV
+BoseTemp= 0.0 eV
+FFTGvecs= 80 Ry
