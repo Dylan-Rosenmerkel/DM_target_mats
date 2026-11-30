@@ -1,3 +1,4 @@
+import pytest
 import os, sys, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from dftkit.wannier import WannierTB, toy_two_band_chain, win_file, count_wann
@@ -29,6 +30,7 @@ def test_hr_roundtrip(tmp_path):
 
 
 def test_win_file_srsn2as2():
+    pytest.importorskip("ase")   # needs the dft layer (pip install -e .[dft])
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "dft", "SrSn2As2"))
     import qeio
     at = qeio.structure()

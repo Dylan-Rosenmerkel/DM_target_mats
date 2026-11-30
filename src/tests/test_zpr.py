@@ -1,8 +1,10 @@
+import pytest
 import numpy as np
 
 
 def test_zg_msd_matches_zero_point_amplitude():
     """Special-displacement (ZG) configuration reproduces the T=0 mean-square displacement of the same phonon set."""
+    pytest.importorskip("ase")   # needs the dft layer (pip install -e .[dft])
     from ase.build import bulk
     from ase.calculators.emt import EMT
     from dftkit.zpr import force_constants, zg_displacements
