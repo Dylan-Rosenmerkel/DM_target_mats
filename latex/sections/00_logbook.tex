@@ -2,6 +2,51 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-11-30 -- Two-code $G_0W_0$ for \SSA{} (GPAW vs QE+Yambo): they agree at $4^3$ and part ways with $k$; the ordering is not settled}
+\begin{itemize}
+\item Question: does $G_0W_0$+SOC keep the band inversion at $\Gamma$ (strong TI) or remove it? The deciding number is the differential
+  correction $\Delta = \delta_{\rm CB} - \delta_{\rm VB}$ of the scalar-relativistic PBE conduction and valence bands at $\Gamma$. The scalar PBE gap is
+  0.10--0.11~eV, and the inversion disappears once $\Delta \lesssim -0.16$~eV.
+\item A second code was run as an independent check, because $\Delta$ was still moving with the $k$-grid in GPAW. Quantum ESPRESSO 7.3.1 + Yambo 5.2.4 (norm-conserving PseudoDojo pseudopotentials with semicore states; random-integration (RIM) Coulomb treatment; plasmon pole; Bruneval--Gonze terminator; 100 bands; response cutoff 8~Ry). The same SOC step as GPAW is applied to Yambo's corrections.
+\item Results (eV; both plasmon pole):
+\begin{center}\begin{tabular}{lccc}
+ & $4^3$ & $6^3$ & $8^3$\\\hline
+GPAW $\Delta$ & $-0.070$ & $-0.150$ & $-0.194$\\
+Yambo $\Delta$ & $-0.073$ & $-0.100$ & $-0.123$\\
+GPAW $G_0W_0$+SOC gap & 89 inv. & 14 inv. & 26 normal\\
+Yambo $G_0W_0$+SOC gap & 45 inv.$^a$ & 46 inv. & 29 inv.\\
+\end{tabular}\end{center}
+  $^a$ 300 bands. Yambo's band dependence is small: 300$\to$200$\to$100 bands changes $\Delta$ by +0.007 and +0.013~eV at $4^3$, and 200$\to$100 by +0.011~eV at $6^3$.
+\item Where the codes differ. Split $\Delta$ into exchange ($\Sigma_x - V_{xc}$) and correlation ($\Sigma_c$); GPAW's split comes from $\Delta/Z - \Sigma_c$.
+  \begin{itemize}
+  \item At $4^3$ the codes agree in every piece to $\le$10~meV: exchange $+0.80$/$+0.79$, correlation $-0.89$/$-0.88$.
+  \item With $k$, both pieces move by 0.4--0.5~eV per grid step in both codes and largely cancel.
+  \item The exchange parts stay within 0.07~eV of each other: $+0.33$/$+0.27$ at $6^3$, $-0.05$/$-0.12$ at $8^3$.
+  \item The correlation parts separate: $-0.52$/$-0.40$ at $6^3$, $-0.20$/$-0.04$ at $8^3$.
+  \end{itemize}
+  So the disagreement is in how the long-wavelength ($q\to0$) part of the screened interaction $W$ is integrated in $\Sigma_c$. GPAW integrates the head and wings of $W$ analytically over the $q=0$ cell. Yambo's RIM averages only the bare Coulomb potential and keeps $\epsilon^{-1}(q\to0)$ constant. The two must agree as $k\to\infty$; on $8^3$ they still differ by 0.07~eV in $\Delta$.
+\item $8^3$ in Yambo needed a workaround. The self-energy step ran out of memory at any rank count in 16~GB: 65 $k$-points $\times$ 38 bands in the FFT box set by the default exchange and $V_{xc}$ cutoffs (all 57\,815 $G$-vectors).
+  \begin{itemize}
+  \item It was run with both cutoffs at 80~Ry, reusing the screening.
+  \item The per-band shift this causes was taken from a capped/uncapped pair at $4^3$ (it is +13~meV in $\Delta$, almost all from $V_{xc}$; the exchange cap alone changes $\Delta$ by 0.4~meV).
+  \item Check: added to a capped $6^3$ run, the same shift reproduces the uncapped $6^3$ run to $\le$0.5~meV per band ($\Delta = -0.1002$ vs $-0.1000$~eV).
+  \end{itemize}
+\item Verdict. On the densest grid we can afford ($8^3$), GPAW gives normal ordering (26~meV) and Yambo inverted (29~meV). Both codes move towards normal ordering with $k$, at different rates.
+  \begin{itemize}
+  \item A $1/K$ fit gives $\Delta(\infty) \approx -0.31$~eV for GPAW (normal) and $-0.17$~eV for Yambo, which is at the critical value.
+  \item The full-frequency check at $4^3$ (GPAW) moves $\Delta$ a further $-0.05$~eV towards normal ordering relative to the plasmon pole.
+  \end{itemize}
+  So the best estimate leans to normal ordering (not a strong TI) at the $G_0W_0$ level, but \SSA{} sits within $\sim$0.1~eV of the critical point. Two codes on grids up to $8^3$ cannot settle the question.
+\item What would settle it:
+  \begin{itemize}
+  \item $10^3$--$12^3$ grids on a larger machine;
+  \item the GPAW full-frequency runs at $6^3$/$8^3$ (queued), which remove the plasmon-pole error;
+  \item experiment (ARPES/STM search for the surface Dirac cone).
+  \end{itemize}
+  Yambo's RIM-W (random integration of $W$ itself), which would target the differing term, is implemented only for 2D slab geometries in Yambo 5.2.4 (tested: ``RIM-W without cutoff slab has not been implemented'').
+  Files: \texttt{dft/SrSn2As2/runs/yambo/} (\texttt{yambo\_k*\_nb100\_fft80*.json}, \texttt{soc\_yambo\_*.json}, inputs), \texttt{dft/SrSn2As2/runs/gw/}; scripts \texttt{dft/SrSn2As2/yambo\_gw.py} (env \texttt{EXXG}/\texttt{VXCG}), \texttt{gw\_run.py} (\texttt{YAMBO\_JSON} mode).
+\end{itemize}
+
 \subsection*{2026-11-29 -- Exchange $k$-convergence for \SSA{}: not converged at $8^3$; $GW$ cannot settle the ordering on this machine}
 \begin{itemize}[nosep]
 \item Non-self-consistent exact exchange at $\Gamma$ on PBE wave functions, the same routine $G_0W_0$ uses. The quantity is the
