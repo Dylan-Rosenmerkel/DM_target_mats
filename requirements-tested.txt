@@ -1,0 +1,18 @@
+# Exact versions the committed results were produced with (Linux x86_64, Python 3.13, 2026-11). Use with
+#   pip install -r requirements-tested.txt      when a result must be reproduced bit-for-bit.
+numpy==2.5.3
+scipy==1.18.1
+matplotlib==3.11.2
+h5py==3.16.0
+PyYAML==6.0.3
+pillow==13.0.0.post1
+pytest==9.1.1
+ase==3.29.0
+gpaw==26.7.0
+gpaw-data==1.2.1
+spglib==2.8.0
+seekpath==2.2.2
+phonopy==4.11.0
+pyscf==2.15.1
+dftd4==4.3.1
+pdfplumber==0.11.10

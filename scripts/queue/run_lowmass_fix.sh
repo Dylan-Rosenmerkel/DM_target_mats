@@ -1,8 +1,9 @@
 #!/bin/bash
 # Low-mass fix (2026-10-29): rerun SrCd2Sb2 limits and the Si reference scans on the 0.1-1000 MeV grid with 0.01 eV spectra
 # and explicit gap rows in P(n_e|E) (integrations/ccdarksens/run_cpp_trial.py).
-cd /home/user/DM_target_mats
-log=~/work/lowmass_fix.log
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+cd $DMT_REPO
+log=$DMT_WORK/lowmass_fix.log
 echo "[$(date '+%F %T')] si start" >> $log
 python3 - <<'PY' >> $log 2>&1 && echo "[$(date '+%F %T')] si done" >> $log || echo "[$(date '+%F %T')] si FAILED" >> $log
 import sys, os; sys.path.insert(0, 'integrations/ccdarksens'); sys.path.insert(0, 'src')

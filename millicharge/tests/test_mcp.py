@@ -1,15 +1,21 @@
 """Tests for the halo millicharge module (run: python -m pytest millicharge/tests)."""
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, tempfile
 import numpy as np
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', 'src'), os.path.expanduser('~/work/ccd_build/src/python')]
+sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', 'src'), dmt_expand('~/work/ccd_build/src/python')]
 from mcp.rates import load_response, dRdomega, sigma_e_equivalent, energy_grid      # noqa: E402
 from mcp import abundance as A                                                      # noqa: E402
 
-SI = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
-FREEZE = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator/Freeze_in_limit.csv')
+SI = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+FREEZE = dmt_expand('~/work/ccd_build/src/data/previous_limits/light_mediator/Freeze_in_limit.csv')
 
 
 def test_rutherford_limit_free_electrons():

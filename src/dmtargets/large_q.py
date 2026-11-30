@@ -18,13 +18,14 @@ The tail is joined to the DFT table above its last q; validate_against() compare
 """
 from __future__ import annotations
 
+from .paths import expand as dmt_expand  # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
 import os
 
 import numpy as np
 
 HA_EV = 27.211386245988
 BOHR_A = 0.529177210903
-CACHE = os.environ.get('DMTARGETS_ATOM_CACHE', os.path.expanduser('~/.cache/dmtargets_atoms'))
+CACHE = os.environ.get('DMTARGETS_ATOM_CACHE', dmt_expand('~/.cache/dmtargets_atoms'))
 # ground-state spin multiplicity - 1 (2S) of the free atoms used here
 SPIN = {'H': 1, 'C': 2, 'N': 3, 'O': 2, 'Si': 2, 'Ge': 2, 'Sn': 2, 'Ga': 1, 'In': 1, 'Al': 1, 'As': 3, 'Sb': 3, 'P': 3, 'Bi': 3,
         'Se': 2, 'Te': 2, 'S': 2, 'Sr': 0, 'Ba': 0, 'Ca': 0, 'Mg': 0, 'Zn': 0, 'Cd': 0, 'Eu': 7, 'K': 1, 'Na': 1, 'Cs': 1}

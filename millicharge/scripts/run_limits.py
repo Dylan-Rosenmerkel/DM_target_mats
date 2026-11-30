@@ -6,6 +6,12 @@ Abundance modes: 'all_dm' (MCPs are all of the DM) and 'freeze_in' (irreducible 
 Output: millicharge/results/<target>_<analysis>_<mode>/result.json and millicharge/results/limits.json
 Usage: python millicharge/scripts/run_limits.py [--targets Si,SrSn2Sb2] [--analyses pattern_lowdc] [--modes all_dm,freeze_in]
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import argparse, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
@@ -13,11 +19,11 @@ sys.path.insert(0, ROOT)
 from mcp.rates import load_response
 from mcp.ccdarksens import write_rate_grid, scan, REPO
 
-W = os.path.expanduser('~/work/mcp')
-TARGETS = {'Si': (os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5'),
+W = dmt_expand('~/work/mcp')
+TARGETS = {'Si': (dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5'),
                   os.path.join(REPO, 'integrations', 'ccdarksens', 'materials', 'Si_dmchain.json'), np.geomspace(0.3, 1000, 25)),
-           'SrSn2Sb2': (os.path.expanduser('~/work/dmchain/SrSn2Sb2/newmat/SrSn2Sb2_newmat_lq.mrp.h5'),
-                        os.path.expanduser('~/work/dmchain/SrSn2Sb2/newmat/ccdarksens/SrSn2Sb2.card.json'), np.geomspace(0.01, 1000, 31))}
+           'SrSn2Sb2': (dmt_expand('~/work/dmchain/SrSn2Sb2/newmat/SrSn2Sb2_newmat_lq.mrp.h5'),
+                        dmt_expand('~/work/dmchain/SrSn2Sb2/newmat/ccdarksens/SrSn2Sb2.card.json'), np.geomspace(0.01, 1000, 31))}
 ANALYSES = {'pattern_lowdc': 'scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'ne20_dc1e3': 'scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json'}
 QS = np.geomspace(1e-14, 1e-6, 73)      # 9 per decade: signal steps x1.29 (Q^2) / x1.67 (Q^4); review 2026-11-03: 49 pts biased Q_UL ~5% low
 

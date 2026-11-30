@@ -4,13 +4,19 @@ SrCd2Sb2 values for the large-q tail (dmtargets.large_q SEMICORE_EB: Cd 4d 10.0,
 TB09 with LDA setups that hold the semicore shells in valence (~/opt/gpaw-setups-lda-sc for Ge/Ga/As).
 Usage: python semicore_levels.py [material ...]   Output: data/benchmarks/semicore_levels.json (merged per material)
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 from scipy.signal import find_peaks
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.join(ROOT, 'dft', 'SrCd2Sb2')]
 OUT = os.path.join(ROOT, 'data', 'benchmarks', 'semicore_levels.json')
-W = os.path.expanduser('~/work/semicore'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/semicore'); os.makedirs(W, exist_ok=True)
 
 
 def structures():
@@ -22,7 +28,7 @@ def structures():
 
 def pbe_peaks(mat):
     ws = {'Ge': 'Ge/darkelf_recipe_k8', 'GaAs': 'GaAs/yield_check', 'SrCd2Sb2': 'SrCd2Sb2/tb09_k664_r2z'}.get(mat)
-    f = os.path.expanduser(f'~/work/dmchain/{ws}/dos_target.npz') if ws else os.path.expanduser(f'~/work/yield_univ/{mat}_dos.npz')
+    f = dmt_expand(f'~/work/dmchain/{ws}/dos_target.npz') if ws else dmt_expand(f'~/work/yield_univ/{mat}_dos.npz')
     if not os.path.exists(f):
         return None
     d = np.load(f)
@@ -38,7 +44,7 @@ def tb09(mat, atoms, kpts):
     from gpaw import GPAW, PW, FermiDirac, setup_paths
     from gpaw.mixer import Mixer
     from dmtargets.ionization import dos_from_gpaw
-    setup_paths.insert(0, os.path.expanduser('~/opt/gpaw-setups-lda-sc'))
+    setup_paths.insert(0, dmt_expand('~/opt/gpaw-setups-lda-sc'))
     atoms.calc = GPAW(mode=PW(500), xc='TB09', kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.05), nbands='120%',
                       mixer=Mixer(0.05, 5, 50), maxiter=400, txt=os.path.join(W, f'{mat}_tb09.txt'))
     atoms.get_potential_energy()

@@ -9,6 +9,12 @@ Needs data/pcc/eff_signal_measured{,_ne20}.csv (si_signal_eff_measured.py: CCDar
  (d) 'x better than Si' with both sides on the measured acceptance -> data/benchmarks/better_than_si_effmeas.json
 Each step skips outputs that exist (resumable after a container reset).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, subprocess, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -55,7 +61,7 @@ for t, d in TARGETS.items():
             key = f'{t}|{an}|{med}'
             if key in res:
                 continue
-            src = os.path.expanduser(f'~/work/dmchain/{d}/limits/{an}_{med}_cascade_mc/scan.json')
+            src = dmt_expand(f'~/work/dmchain/{d}/limits/{an}_{med}_cascade_mc/scan.json')
             if not os.path.exists(src):
                 print('missing', src, flush=True); continue
             s = json.load(open(src))

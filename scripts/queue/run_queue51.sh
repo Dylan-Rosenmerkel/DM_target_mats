@@ -5,15 +5,16 @@
 # (stage B: the deciding differential is the same at all three extrapolation cutoffs).
 #   K6/100 PPA (cutoff check vs stage B) -> K8/100 PPA -> K6/100 FF (block-distributed, needs BLACS) -> K8/100 FF
 # Steps skip finished work and G0W0 caches every q-point. Log: ~/work/queue51.log; mirror: dft/SrSn2As2/runs/gw/
-export OMP_NUM_THREADS=1; R=/home/user/DM_target_mats; W=~/work/gw; M=$R/dft/SrSn2As2/runs/gw
-export PYTHONPATH=$HOME/opt/gpaw_sl/site${PYTHONPATH:+:$PYTHONPATH}
-log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue51.log; }
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+export OMP_NUM_THREADS=1; R=$DMT_REPO; W=$DMT_WORK/gw; M=$R/dft/SrSn2As2/runs/gw
+export PYTHONPATH=$DMT_OPT/gpaw_sl/site${PYTHONPATH:+:$PYTHONPATH}
+log(){ echo "[$(date -u +%F' '%T)] $*" >> $DMT_WORK/queue51.log; }
 mkdir -p $W $M && cd $W
 for d in $M/qcache_*; do [ -d "$d" ] && mkdir -p $W/$(basename $d) && cp -n $d/* $W/$(basename $d)/ 2>/dev/null; done; cp -n $M/gw_*.json $M/exx_kconv*.json $W/ 2>/dev/null
 sync_out(){ cp -u $W/gw_*.json $W/g0w0_*.txt $M/ 2>/dev/null; for d in $W/qcache_*; do [ -d "$d" ] && mkdir -p $M/$(basename $d) && cp -u $d/* $M/$(basename $d)/ 2>/dev/null; done; true; }
 ( while sleep 900; do sync_out; done ) & SYNC=$!
 trap 'kill $SYNC 2>/dev/null' EXIT
-python -c "import gpaw.cgpaw as c; assert hasattr(c, 'new_blacs_context')" || { log "GPAW ScaLAPACK build missing (~/opt/gpaw_sl): rebuild, see HANDOFF"; log "queue 51 finished"; exit; }
+python -c "import gpaw.cgpaw as c; assert hasattr(c, 'new_blacs_context')" || { log "GPAW ScaLAPACK build missing ($DMT_OPT/gpaw_sl): rebuild, see HANDOFF"; log "queue 51 finished"; exit; }
 stage(){  # tag K PPA NBLOCKS EXX_JSON
   local out=$W/gw_k$2_e100_$([ "$3" = 1 ] && echo ppa || echo ff).json
   if [ -f "$out" ] && grep -q '"soc"' "$out"; then return; fi

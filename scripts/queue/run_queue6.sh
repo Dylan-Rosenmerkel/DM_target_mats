@@ -1,9 +1,10 @@
 #!/bin/bash
 # Queue 6 (2026-10-28): yield fit with Si near-threshold constraint || SOC as a chain stage (SrCd2Sb2 8x8x6 variant). Log: ~/work/queue6.log
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
 set -u
-Q=~/work/q6; mkdir -p $Q; export OMP_NUM_THREADS=1; D=~/work/dmchain/SrCd2Sb2; R=/home/user/DM_target_mats
-log(){ echo "[$(date -u +%F' '%T)] $*" >> ~/work/queue6.log; }
-step(){ local n=$1; shift; [ -f $Q/$n.done ] && { log "$n already done"; return 0; }; log "$n start"; if "$@" >> ~/work/queue6_$n.log 2>&1; then touch $Q/$n.done; log "$n done"; else log "$n FAILED (see ~/work/queue6_$n.log)"; fi; }
+Q=$DMT_WORK/q6; mkdir -p $Q; export OMP_NUM_THREADS=1; D=$DMT_WORK/dmchain/SrCd2Sb2; R=$DMT_REPO
+log(){ echo "[$(date -u +%F' '%T)] $*" >> $DMT_WORK/queue6.log; }
+step(){ local n=$1; shift; [ -f $Q/$n.done ] && { log "$n already done"; return 0; }; log "$n start"; if "$@" >> $DMT_WORK/queue6_$n.log 2>&1; then touch $Q/$n.done; log "$n done"; else log "$n FAILED (see $DMT_WORK/queue6_$n.log)"; fi; }
 cd $R/src/analysis
 ( step yieldfit3 nice -n 5 python yield_fit_v3.py ) &
 FIT=$!

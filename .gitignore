@@ -27,3 +27,8 @@ latex/results_summary.pdf
 logs/
 latex/*.nav
 latex/*.snm
+
+# per-machine settings and local Python environment (INSTALL.md)
+local_env.sh
+.venv/
+*.egg-info/

@@ -7,6 +7,12 @@ transition energy by the gap change, so the 135 K package is the production loss
 Both cards go through the same CCDarkSens chain (p100K yield, 1 kg-yr, pattern projection and n_e = 1-20 analysis, heavy and light).
 Output: data/benchmarks/si_gap_135K.json (cpp scans data/benchmarks/integration/cpp_scan_Si_gap{111,116}_*.json)
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -17,7 +23,7 @@ from run_cpp_trial import run                              # noqa: E402
 
 T = 135.0
 EG_T = 1.170 - 4.73e-4 * T ** 2 / (T + 636.0)
-W = os.path.expanduser('~/work/si_gap'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/si_gap'); os.makedirs(W, exist_ok=True)
 ANALYSES = {'pattern': 'scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'ne20': 'scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json'}
 
 

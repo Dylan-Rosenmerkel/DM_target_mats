@@ -7,6 +7,12 @@ indicative.
 
 Usage (in a dir with scf_r2scan / scf_pbe done, prefixes r2scan / pbe): python delta_functional.py nscf_r2scan|nscf_pbe|analyse
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, json, subprocess, numpy as np
 import qeio, kpaths
 REPO = os.environ.get('REPO', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')))
@@ -14,7 +20,7 @@ sys.path.insert(0, os.path.join(REPO, 'src'))
 from dmtargets import qe_tools as Q
 
 NP = int(os.environ.get('NP', 2)); NOCC = 34          # scalar-relativistic: 68 electrons / 2
-BIN = {'r2scan': os.path.expanduser('~/opt/qe_xc/bin'), 'pbe': os.path.expanduser('~/opt/qe/bin')}
+BIN = {'r2scan': dmt_expand('~/opt/qe_xc/bin'), 'pbe': dmt_expand('~/opt/qe/bin')}
 DFT = {'r2scan': "input_dft='r2scan',", 'pbe': ''}
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 
@@ -37,7 +43,7 @@ def nscf(f):
     at = atoms(); lab, k = kpoints(at)
     txt = qeio.pw_input('bands', atoms=at, ecut=80, soc=False, prefix=f, nbnd=44, kpts_list=k, conv='1d-10', extra_sys=DFT[f])
     open(f'bands_{f}.in', 'w').write(txt)
-    subprocess.run(f"mpirun --allow-run-as-root -np {NP} {BIN[f]}/pw.x -nk {NP} -in bands_{f}.in > bands_{f}.out 2>&1",
+    subprocess.run(f"{DMT_MPIRUN} -np {NP} {BIN[f]}/pw.x -nk {NP} -in bands_{f}.in > bands_{f}.out 2>&1",
                    shell=True, check=True, env=ENV)
 
 

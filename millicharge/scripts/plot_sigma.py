@@ -3,6 +3,12 @@
   * all-DM: sigma_e,UL = sigma_e(Q_UL) -- directly comparable with published light-mediator limits and the freeze-in line;
   * frozen-in background: the rate constrains f * sigma_e with f = (Q/Q_relic)^2, so we plot the effective f(Q_UL) sigma_e(Q_UL)
     (the cross section a 100%-DM population would need to give the same rate). -> results/millicharge_limits_sigma.png"""
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
@@ -11,7 +17,7 @@ from mcp.rates import sigma_e_equivalent
 from mcp.abundance import Q_relic
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 R = json.load(open(os.path.join(ROOT, 'results', 'limits.json')))
-LM = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator')
+LM = dmt_expand('~/work/ccd_build/src/data/previous_limits/light_mediator')
 
 
 def pub(f):

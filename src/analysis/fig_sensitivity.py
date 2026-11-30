@@ -5,6 +5,12 @@ Low-mass fix (2026-10-29): grid from 0.1 MeV, 0.01 eV spectra, explicit gap rows
 (UL at the sigma-grid ceiling) are dropped. Faint dashed: the pre-fix SrCd2Sb2 curve (0.5 MeV grid start, 0.25 eV C++ bins).
 Output: latex/figures/sensitivity_scs_vs_si.pdf/.png, data/benchmarks/sensitivity_reach.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os
 import numpy as np
 import matplotlib
@@ -12,11 +18,11 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GREEN, INK, MUTED, GRID = '#1baf7a', '#222222', '#6b6b6b', '#e4e4e0'
-L = json.load(open(os.path.expanduser('~/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/limits.json')))['limits']
+L = json.load(open(dmt_expand('~/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/limits.json')))['limits']
 V_MAX = (544.0 + 253.7) / 2.998e5                               # escape + Earth velocity, units of c
 GAPS = {'SrCd2Sb2': 0.63, 'Si': 1.11}                          # gaps the rate files use (material cards)
 CEIL = 1e-21                                                     # UL at/above this = no limit (grid ceiling 1e-20)
-PRE = os.path.expanduser('~/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/limits_pre_lowmass_fix.json')
+PRE = dmt_expand('~/work/dmchain/SrCd2Sb2/tb09_k886_r2z_ecut100/limits_pre_lowmass_fix.json')
 L0 = json.load(open(PRE))['limits'] if os.path.exists(PRE) else {}
 plt.rcParams.update({'font.size': 8, 'axes.edgecolor': MUTED, 'xtick.color': MUTED, 'ytick.color': MUTED, 'axes.spines.top': False,
                      'axes.spines.right': False, 'legend.frameon': False})

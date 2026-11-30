@@ -8,6 +8,12 @@ Loss functions: dmchain packages with the large-q tail (Si, Ge: DarkELF recipes;
 8x8x6 production). DOS: yield_dos_ext.py (complete to ~60 eV + free-electron tail).
 Output: data/benchmarks/yield_fit_v4.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -16,7 +22,7 @@ from dmtargets.material_response import MaterialResponse
 from dmtargets.ionization import CascadeELF
 from yield_fit_v2 import load
 
-D_ = os.path.expanduser('~/work/dmchain')
+D_ = dmt_expand('~/work/dmchain')
 # measured pair energy, gap (eV), optical phonon (eV), approx. measured Fano, mass density (g/cm3), package
 MATS = {'Si': (3.75, 1.16, 0.063, 0.115, 2.329, f'{D_}/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5'),
         'Ge': (2.96, 0.74, 0.037, 0.11, 5.323, f'{D_}/Ge/darkelf_recipe_k8/Ge_darkelf_recipe_k8_lq.mrp.h5'),
@@ -25,7 +31,7 @@ MATS = {'Si': (3.75, 1.16, 0.063, 0.115, 2.329, f'{D_}/Si/darkelf_recipe/Si_dark
         'CdTe': (4.43, 1.56, 0.021, 0.10, 5.85, f'{D_}/CdTe/yieldcal/CdTe_yieldcal_lq.mrp.h5')}
 TARGET = ('SrCd2Sb2', 0.63, 0.022, 6.159, f'{D_}/SrCd2Sb2/tb09_k886_r2z_ecut100/SrCd2Sb2_tb09_k886_r2z_ecut100_lq.mrp.h5')
 E_NT = [3.5, 4.0, 4.5, 5.0, 6.0, 8.0, 10.0]
-P100K = os.path.expanduser('~/work/ccd_build/src/data/p100K_table.csv')
+P100K = dmt_expand('~/work/ccd_build/src/data/p100K_table.csv')
 CACHE = {}
 
 

@@ -3,6 +3,12 @@ against the Lewis 2025 p2 (vertical first pair: photons). If both agree with eac
 the yield; if the full-band MC is closer to the data, it is. Phonon rates: first-principles tables if data/benchmarks/eph_si.json
 exists, else the D model. Output: data/benchmarks/fullband_si.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -16,9 +22,9 @@ NEV = int(os.environ.get('N_EVENTS', 400))
 
 if __name__ == '__main__':
     from ase.build import bulk
-    b = np.load(os.path.expanduser('~/work/ii/Si_bands_N24.npz'))
+    b = np.load(dmt_expand('~/work/ii/Si_bands_N24.npz'))
     d = load('Si')
-    pk = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+    pk = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
     ref = CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], 1.16, 0.063, 7.65e8, d['V'], 2.329, effective_mass=True)
     gee = {k: (ref._grid, ref.gamma_ee[k]) for k in (0, 1)}
     ej = os.path.join(ROOT, 'data', 'benchmarks', 'eph_si.json')

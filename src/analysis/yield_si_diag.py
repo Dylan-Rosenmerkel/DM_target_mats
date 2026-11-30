@@ -11,6 +11,12 @@ Modes (python yield_si_diag.py <mode> ...):
   alda   : the base model with the ALDA-kernel loss function (specs/Si_alda.yaml package) instead of RPA
 Output: data/benchmarks/yield_si_diag.json (one key per mode)
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -42,7 +48,7 @@ _CACHE = {}
 def inputs(pkg=None):
     key = pkg or 'rpa'
     if key not in _CACHE:
-        pk = pkg or os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+        pk = pkg or dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
         E, nv, recip, Eg, f0, fC, lt = yv.si_inputs()
         _CACHE[key] = (yv.MaterialResponse.load(pk), yv.load('Si'), E, nv, fC, lt)
     return _CACHE[key]
@@ -133,7 +139,7 @@ def joint():
 
 
 def alda():
-    pk = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe_alda/Si_darkelf_recipe_alda_lq.mrp.h5')
+    pk = dmt_expand('~/work/dmchain/Si/darkelf_recipe_alda/Si_darkelf_recipe_alda_lq.mrp.h5')
     if not os.path.exists(pk):
         print('alda: package missing', pk); return
     out = {'rpa': scores(model()), 'alda': scores(model(pkg=pk))}

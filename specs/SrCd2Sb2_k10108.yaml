@@ -25,7 +25,7 @@ run:
 ccdarksens:
   mediators: [heavy, light]
   masses_MeV: {logspace: [0.5, 1000.0, 30]}
-  ccdarksens_dir: /home/user/ccdarksens_wt
+  ccdarksens_dir: null
 ionization: {enabled: false}
 limits: {enabled: false}
 large_q: {enabled: false}

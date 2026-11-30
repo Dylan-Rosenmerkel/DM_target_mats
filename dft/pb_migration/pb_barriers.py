@@ -20,6 +20,12 @@ Paths:
 Amorphous SiO2 and Si3N4 have smaller rings than the quartz channel, so the quartz barrier is a LOWER bound for the real stack.
 Usage: mpiexec -n 4 gpaw python pb_barriers.py <path>        Output: data/benchmarks/pb_migration.json (merged per path)
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 from ase import Atoms
@@ -30,7 +36,7 @@ from ase.parallel import parprint, world
 
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(R, 'data', 'benchmarks', 'pb_migration.json')
-WORK = os.path.expanduser('~/work/pb_migration')
+WORK = dmt_expand('~/work/pb_migration')
 FMAX = float(os.environ.get('FMAX', 0.08))
 NPTS = int(os.environ.get('NPTS', 5))
 KP = int(os.environ.get('KPTS', 1))          # Gamma only by default (64-73 atoms; barrier differences to ~0.1 eV)

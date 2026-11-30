@@ -6,6 +6,12 @@ see T6 for the settings checks), experimental structure (expt_z.json). Output: g
 orbital character of the band edges at Gamma (projwfc.x) -> ordering, with the same rule as everywhere else.
 Usage: python hse_srsn2as2.py [K] [NQ]      (cwd: work dir; NP env = MPI ranks; default K=6, NQ=2)   -> hse_srsn2as2_k{K}_nq{NQ}.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, sys, json, re, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', 'benchmark')); sys.path.insert(0, os.path.join(HERE, '..', '..', 'src'))
@@ -15,7 +21,7 @@ from dftkit.gpaw_gap import signed_gap_from_char
 
 K = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 NQ = int(sys.argv[2]) if len(sys.argv) > 2 else 2
-NP = int(os.environ.get('NP', 4)); QE = os.path.expanduser('~/opt/qe/bin'); PDIR = os.path.join(HERE, 'pseudo')
+NP = int(os.environ.get('NP', 4)); QE = dmt_expand('~/opt/qe/bin'); PDIR = os.path.join(HERE, 'pseudo')
 PSP = {'Sr': 'Sr-sp_r.upf', 'Sn': 'Sn-d_r.upf', 'As': 'As-d_r.upf'}
 z = json.load(open(os.path.join(HERE, 'expt_z.json')))
 at = qeio.structure(z['zSn'], z['zAs'])
@@ -31,11 +37,11 @@ s += ['ATOMIC_POSITIONS crystal'] + [f'{a.symbol} ' + ' '.join(f'{x:.10f}' for x
 s = '\n'.join(s) + f'\nK_POINTS automatic\n{K} {K} {K} 0 0 0\n'
 if not (os.path.exists(f'{tag}.out') and 'JOB DONE' in open(f'{tag}.out').read()):
     open(f'{tag}.in', 'w').write(s)
-    subprocess.run(f'mpirun --allow-run-as-root -np {NP} {QE}/pw.x -nk {NP} -in {tag}.in > {tag}.out 2>&1', shell=True, check=True)
+    subprocess.run(f'{DMT_MPIRUN} -np {NP} {QE}/pw.x -nk {NP} -in {tag}.in > {tag}.out 2>&1', shell=True, check=True)
 E = eigs(f'{tag}.out')
 gap_grid = float(E[:, nel].min() - E[:, nel - 1].max())
 open('proj.in', 'w').write(f"&projwfc\n  prefix='{tag}', outdir='./tmp', filpdos='p', lsym=.false.\n/\n")
-subprocess.run(f'mpirun --allow-run-as-root -np 1 {QE}/projwfc.x -in proj.in > proj.out 2>&1', shell=True, check=True)
+subprocess.run(f'{DMT_MPIRUN} -np 1 {QE}/projwfc.x -in proj.in > proj.out 2>&1', shell=True, check=True)
 txt = open('proj.out').read()
 states = {int(m.group(1)): (m.group(3), int(m.group(4))) for m in re.finditer(r'state #\s*(\d+): atom\s+(\d+) \((\w+)\s*\).*?\(l=(\d)', txt)}
 first = re.split(r'\n\s*k =\s', txt)[1]                     # Gamma is the first k of a Gamma-centred grid

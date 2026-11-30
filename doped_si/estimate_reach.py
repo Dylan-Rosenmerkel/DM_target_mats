@@ -10,17 +10,23 @@ events count as >= 1 electron. Counting experiments:
 Halo: CCDarkSens standard (rho 0.3 GeV/cm3, v0 238, vE 253.7, vesc 544 km/s); Du et al. used rho 0.4, v0 220, vesc 500, vE 240.
 Output: doped_si/results/reach.json, doped_si/results/reach.png
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../src'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, '..', 'src'), os.path.expanduser('~/work/ccd_build/src/python')]
+sys.path[:0] = [HERE, os.path.join(HERE, '..', 'src'), dmt_expand('~/work/ccd_build/src/python')]
 from hydrogenic import build_package
 from ccdarkphys.elf.entry import compute_dRdE
 
-W = os.path.expanduser('~/work/doped_si'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/doped_si'); os.makedirs(W, exist_ok=True)
 OUT = os.path.join(HERE, 'results'); os.makedirs(OUT, exist_ok=True)
 HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)
-SI = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+SI = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
 PK = {f'{n:.0e}': build_package(n, os.path.join(W, f'SiP_{n:.0e}.mrp.h5')) for n in (1e17, 1e18)}
 M = np.geomspace(0.003, 1000, 46)                                        # MeV
 EXPO = {'A: 1 g day, 450 DC/g day': (1 / 365.25e3, 1.28 * np.sqrt(450.0)), 'B: 100 g day, 0 DC': (0.1 / 365.25, 2.3),
@@ -51,7 +57,7 @@ for med in ('light', 'heavy'):
 json.dump(res, open(os.path.join(OUT, 'reach.json'), 'w'), indent=1)
 
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-LM = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator')
+LM = dmt_expand('~/work/ccd_build/src/data/previous_limits/light_mediator')
 
 
 def pub(f):

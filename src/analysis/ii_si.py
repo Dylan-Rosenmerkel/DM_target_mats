@@ -5,11 +5,17 @@ PBE band dispersions (kinetic energies measured from the band edges) with the me
 only shifts the edges (scissor). Literature for comparison: momentum-conserving electron threshold in Si ~1.1-1.8 eV above the CBM
 depending on direction (Kane 1967; full-band Monte Carlo studies), versus E_g in the random-k picture.
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-W = os.path.expanduser('~/work/ii'); os.makedirs(W, exist_ok=True)
+W = dmt_expand('~/work/ii'); os.makedirs(W, exist_ok=True)
 N = int(os.environ.get('NK', 24))
 EG = 1.16
 F = os.path.join(W, f'Si_bands_N{N}.npz')

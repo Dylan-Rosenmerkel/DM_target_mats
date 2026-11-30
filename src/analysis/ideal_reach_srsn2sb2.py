@@ -2,12 +2,18 @@
 setting (light mediator, 1 g yr, 2.3 events, every deposit above the gap counts) and the heavy mediator, vs Si / SrCd2Sb2 / the
 SrSn2As2 k.p+DFT model / Eu5In2Sb6 (read off arXiv:2507.17782 Fig. 9). Uses the large-q-extended package (no SOC correction factor:
 the soc stage's near-gap ratio is reported separately). Output: data/benchmarks/ideal_reach_srsn2sb2.json, latex/figures/splendor_compare_srsn2sb2.png"""
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.expanduser('~/work/ccd_build/src/python')]
+sys.path[:0] = [os.path.join(ROOT, 'src'), dmt_expand('~/work/ccd_build/src/python')]
 from ccdarkphys.elf.entry import compute_dRdE
-D = os.path.expanduser('~/work/dmchain')
+D = dmt_expand('~/work/dmchain')
 PK = {'SrSn2Sb2': f'{D}/SrSn2Sb2/newmat/SrSn2Sb2_newmat_lq.mrp.h5', 'SrCd2Sb2': f'{D}/SrCd2Sb2/tb09_k886_r2z_ecut100/SrCd2Sb2_tb09_k886_r2z_ecut100_lq.mrp.h5',
       'Si': f'{D}/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5'}
 HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)

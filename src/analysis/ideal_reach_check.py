@@ -2,13 +2,19 @@
 deposit above the gap counts) for Si, Ge, SrCd2Sb2 from our dmchain packages, and Si, Ge from DarkELF's published loss-function
 tables (independent anchor), all through the same rate code (CCDarkSens elf backend). Isolates the response + kinematics from yield,
 dark current and statistics. Output: data/benchmarks/ideal_reach_check.json, latex/figures/ideal_reach_check.png"""
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, tempfile
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-sys.path[:0] = [os.path.join(ROOT, 'src'), os.path.expanduser('~/work/ccd_build/src/python')]
+sys.path[:0] = [os.path.join(ROOT, 'src'), dmt_expand('~/work/ccd_build/src/python')]
 from ccdarkphys.elf.entry import compute_dRdE
 from dmtargets.material_response import from_reference_darkelf
-D = os.path.expanduser('~/work/dmchain')
+D = dmt_expand('~/work/dmchain')
 T = tempfile.mkdtemp()
 PK = {'Si (ours)': f'{D}/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5', 'Ge (ours)': f'{D}/Ge/darkelf_recipe_k8/Ge_darkelf_recipe_k8_lq.mrp.h5',
       'SrCd2Sb2 (ours)': f'{D}/SrCd2Sb2/tb09_k886_r2z_ecut100/SrCd2Sb2_tb09_k886_r2z_ecut100_lq.mrp.h5'}

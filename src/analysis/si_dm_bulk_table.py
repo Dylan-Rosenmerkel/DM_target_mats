@@ -12,12 +12,18 @@ loss table, no first_escape), N_EVENTS per energy; 10-15 eV: linear blend into p
 Outputs: data/si_ionization/si_bulk_cascade_{light,heavy}.csv, card variants bulk_cascade_{light,heavy}; Si limits for pattern/ne20 x
 light/heavy (cpp_scan_Si_<med>_<an>_bulkcascade.json); data/benchmarks/si_reference_band.json (bulk cascade vs p100K vs lewis2025).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), HERE, os.path.join(ROOT, 'integrations', 'ccdarksens')]
 N_EV = int(os.environ.get('N_EVENTS', 3000))
-P100K = os.path.expanduser('~/work/ccd_build/src/data/p100K_table.csv')
+P100K = dmt_expand('~/work/ccd_build/src/data/p100K_table.csv')
 CARD = os.path.join(ROOT, 'integrations', 'ccdarksens', 'materials', 'Si_dmchain.json')
 INT = os.path.join(ROOT, 'data', 'benchmarks', 'integration')
 

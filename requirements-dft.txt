@@ -1,0 +1,16 @@
+# DFT / many-body side (dft/, src/dftkit, src/dmchain, large-q tail). Same as `pip install -e .[dft,docs]`.
+# GPAW compiles a C extension: needs libxc, BLAS/LAPACK, FFTW (optional) and MPI (optional) first (INSTALL.md / scripts/install.sh).
+-r requirements.txt
+ase>=3.23
+gpaw>=25
+gpaw-data
+spglib>=2
+seekpath>=2
+phonopy>=2.20
+pyscf>=2.5
+dftd4>=3.6
+pdfplumber>=0.10
+jupyter
+nbformat
+nbconvert
+ipykernel

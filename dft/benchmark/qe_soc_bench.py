@@ -11,13 +11,19 @@ Same structures (gap_benchmark.MATERIALS), the k-point k* that carries the edge 
 Usage: python qe_soc_bench.py MATERIAL [...]        (in a work dir with ./pseudo; runs pw.x / projwfc.x under mpirun)
 Output: qe_soc_<MATERIAL>.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, re, sys, json, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'src'))
 from gap_benchmark import MATERIALS
 from dftkit.gpaw_gap import signed_gap_from_char
 
-QE = os.path.expanduser('~/opt/qe/bin')
+QE = dmt_expand('~/opt/qe/bin')
 NP = int(os.environ.get('NP', 4))
 ECUT = 80
 PSEUDO = {'In': 'In-d_r', 'Sb': 'Sb-d_r', 'Ga': 'Ga-d_r', 'As': 'As-d_r', 'Pb': 'Pb-d_r', 'Te': 'Te-d_r', 'Sn': 'Sn-d_r',
@@ -44,7 +50,7 @@ def pw_input(at, calc, kblock, nbnd=None):
 
 
 def run(exe, inp, out, np_, extra=''):
-    cmd = f'mpirun --allow-run-as-root -np {np_} {QE}/{exe} {extra} -in {inp} > {out} 2>&1'
+    cmd = f'{DMT_MPIRUN} -np {np_} {QE}/{exe} {extra} -in {inp} > {out} 2>&1'
     subprocess.run(cmd, shell=True, check=True)
 
 

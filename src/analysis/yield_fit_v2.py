@@ -9,13 +9,19 @@ Changes against yield_universality.py (first round):
   * Leave-one-out for both; the Fano factor at the fitted parameters is reported against approximate measured values (not fitted).
 Output: data/benchmarks/yield_fit_v2.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 from dmtargets.ionization import CascadeMC, CascadeRK, extend_dos
 
-W = os.path.expanduser('~/work/yield_univ')
+W = dmt_expand('~/work/yield_univ')
 # measured pair energy (eV), gap at that temperature (eV), optical-phonon energy (eV), approximate measured Fano factor
 MATS = {'Si': (3.75, 1.16, 0.063, 0.115), 'Ge': (2.96, 0.74, 0.037, 0.11), 'GaAs': (4.2, 1.51, 0.035, 0.12),
         'C': (13.1, 5.48, 0.165, 0.08), 'CdTe': (4.43, 1.56, 0.021, 0.10)}

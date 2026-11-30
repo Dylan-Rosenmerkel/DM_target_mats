@@ -19,11 +19,12 @@ computed with ``rates.scatter_rate_per_sigma(ref, ...)`` uses the same W(q, omeg
 
 Our convention (rates.py): ``elf_fn(Q, W)`` with Q = |q| and W = omega both in eV, returning W(q, omega) = Im(-1/eps).
 """
+from .paths import expand as dmt_expand  # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
 import os
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
-DARKELF_DATA = os.environ.get("DARKELF_DATA", os.path.expanduser("~/work/ref/DarkELF/data"))
+DARKELF_DATA = os.environ.get("DARKELF_DATA", dmt_expand("~/work/ref/DarkELF/data"))
 HBARC_EV_A = 1973.269804      # eV * Angstrom (1 A^-1 = 1973.27 eV)
 
 DEFAULT_FILES = {"Si": "Si_gpaw_withLFE.dat", "Ge": "Ge_gpaw_withLFE.dat", "GaAs": "GaAs_mermin.dat"}

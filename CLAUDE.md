@@ -10,6 +10,8 @@ Quick facts:
 - Write-ups: LaTeX for Overleaf in `latex/` (running logbook `latex/sections/00_logbook.tex`); notebooks in
   `notebooks/`; markdown in `docs/theory/`.
 - Code: `src/dmtargets/` (tests: `python -m pytest src/tests`). DFT: `dft/SrSn2As2/` (Quantum ESPRESSO 7.3.1).
-- Environment setup (QE from source, LaTeX, Python deps): `bash scripts/setup_env.sh`. Do **not** use the apt
+- Environment setup: INSTALL.md. `bash scripts/install.sh [python ccdarksens dft gw latex | all]`, then `source scripts/env.sh`.
+  All machine paths come from env vars (scripts/env.sh, src/dmtargets/paths.py: DMT_WORK, DMT_OPT, CCD, ROOTPY, QE_BIN, ...):
+  never hard-code /home/... or ~/work in new code; use `dmtargets.paths` / `dmt_expand()`. Do **not** use the apt
   quantum-espresso 6.7 package.
 - Explain basic → advanced, push periodically, keep exploration in a scratchpad until it is concrete.

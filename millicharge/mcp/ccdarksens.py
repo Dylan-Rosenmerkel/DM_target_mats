@@ -5,6 +5,12 @@ the abundance fraction f(Q, m) of the chosen mode, so each file is the full phys
 interpolates the signal between grid points and never assumes a scaling law (fixed f: rate ~ Q^2; freeze-in background: ~ Q^4).
 The scan uses model.type = 'millicharge' with grid axes {mchi_MeV, Q} (patch ccdarksens_plugin/0002-millicharge-model.patch).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, subprocess, sys
 
 import numpy as np
@@ -46,7 +52,7 @@ def write_rate_grid(resp, material, masses_MeV, Qs, out_dir, mode='all_dm', f_fi
 def scan(card, label, masses_MeV, Qs, rates_dir, workdir, template='scan_SrCd2Sb2_heavy_projection_1kgyear.json', variant=None,
          qfmt='.3e', ccd=None, rootpy=None):
     """C++ profile-likelihood scan over (m, Q) on the rate grid in rates_dir -> Q_UL(m)."""
-    CCD_ = os.path.expanduser(ccd or CCD); ROOTPY_ = os.path.expanduser(rootpy or ROOTPY)
+    CCD_ = dmt_expand(ccd or CCD); ROOTPY_ = dmt_expand(rootpy or ROOTPY)
     exe = os.path.join(CCD_, 'build', 'ccdarksens_scan_generic')
     os.makedirs(workdir, exist_ok=True)
     s = json.load(open(os.path.join(CFG, template)))

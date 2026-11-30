@@ -6,6 +6,12 @@ SrCd2Sb2: dmchain spec specs/SrCd2Sb2.yaml (TB09 6x6x4, scissor 0.63 eV, RPA+LFE
 P(n_e|E) tables (Si: CCDarkSens p100K; SrCd2Sb2: p100K remapped to Eg 0.63, eps 2.55 eV, CCDarkSens convention).
 Output: latex/figures/T8_srcd2sb2_reach.(pdf|png), data/dmchain/SrCd2Sb2/tb09_k664_r2z/reach_summary.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, json, copy, tempfile
 import numpy as np
 import matplotlib
@@ -18,8 +24,8 @@ import figstyle as fs
 from dmtargets.material_response import MaterialResponse, from_elf_repro_npz, from_reference_darkelf, richardson_eta0
 from ccdarkphys.elf.entry import compute_dRdE
 
-os.environ.setdefault('DARKELF_DATA', os.path.expanduser('~/work/ref/DarkELF/data'))
-WS = os.path.expanduser('~/work/dmchain/SrCd2Sb2/tb09_k664_r2z')
+os.environ.setdefault('DARKELF_DATA', dmt_expand('~/work/ref/DarkELF/data'))
+WS = dmt_expand('~/work/dmchain/SrCd2Sb2/tb09_k664_r2z')
 HALO = dict(v0_kms=238.0, vE_kms=253.7, vesc_kms=544.0)
 MASSES = np.geomspace(0.5, 1000, 22)
 
@@ -27,10 +33,10 @@ MASSES = np.geomspace(0.5, 1000, 22)
 def packages():
     tmp = tempfile.mkdtemp(); out = {}
     out['SrCd2Sb2'] = (os.path.join(WS, 'SrCd2Sb2_tb09_k664_r2z.mrp.h5'), os.path.join(WS, 'ccdarksens', 'p100K_gap0.630_eh2.552.csv'))
-    a = from_elf_repro_npz(os.path.expanduser('~/work/elfrep/elfrep_Si_k8_eta0.05.npz'), 'Si', density_g_cm3=2.33, e_eh_eV=3.6)
-    b = from_elf_repro_npz(os.path.expanduser('~/work/elfrep/elfrep_Si_k8.npz'), 'Si', density_g_cm3=2.33, e_eh_eV=3.6)
-    out['Si (ours)'] = (richardson_eta0(a, b).save(os.path.join(tmp, 'si.mrp.h5')), '/home/user/ccdarksens_wt/data/p100K_table.csv')
-    out['Si (DarkELF)'] = (from_reference_darkelf('Si').save(os.path.join(tmp, 'si_de.mrp.h5')), '/home/user/ccdarksens_wt/data/p100K_table.csv')
+    a = from_elf_repro_npz(dmt_expand('~/work/elfrep/elfrep_Si_k8_eta0.05.npz'), 'Si', density_g_cm3=2.33, e_eh_eV=3.6)
+    b = from_elf_repro_npz(dmt_expand('~/work/elfrep/elfrep_Si_k8.npz'), 'Si', density_g_cm3=2.33, e_eh_eV=3.6)
+    out['Si (ours)'] = (richardson_eta0(a, b).save(os.path.join(tmp, 'si.mrp.h5')), dmt_expand(os.environ.get('P100K', os.path.join(os.environ.get('CCDARKSENS_ROOT', '~/work/ccd_build/src'), 'data', 'p100K_table.csv'))))
+    out['Si (DarkELF)'] = (from_reference_darkelf('Si').save(os.path.join(tmp, 'si_de.mrp.h5')), dmt_expand(os.environ.get('P100K', os.path.join(os.environ.get('CCDARKSENS_ROOT', '~/work/ccd_build/src'), 'data', 'p100K_table.csv'))))
     return out
 
 

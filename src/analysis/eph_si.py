@@ -5,11 +5,17 @@ with NO fitted constant against the measured Si yield.
 eval: golden-rule rates per state -> energy tables (electrons, holes) at 163 K; ratio to the D = 7.65e8 eV/cm model; CascadeELF with
 phonon_rates (+ the momentum-conserving factor) -> p2 at the Lewis energies, pair energy and Fano at 150 eV.
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'src'), HERE]
-W = os.path.expanduser(os.environ.get('EPH_WORK', '~/work/eph/Si'))
+W = dmt_expand(os.environ.get('EPH_WORK', '~/work/eph/Si'))
 BASIS = os.environ.get('EPH_BASIS', 'dzp')               # 'tzp': generated with gpaw-basis -t tzp Si (GPAW_SETUP_PATH), queue 29
 SFX = '' if BASIS == 'dzp' else f'_{BASIS}'
 
@@ -38,7 +44,7 @@ def evaluate():
         Ed, emd = dp[kind][0], dp[kind][1]
         sel = (E > 0.3) & (E < 4)
         out['ratio_to_D_model'][str(kind)] = float(np.median(em[sel] / np.maximum(np.interp(E[sel], Ed, emd), 1e-300)))
-    pk = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+    pk = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
     f0 = load_factor(json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'ii_si.json'))))
     mc = CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], 1.16, 0.063, 7.65e8, d['V'], 2.329, seed=4,
                     effective_mass=True, ii_factor=f0, phonon_rates={k: tab[k] for k in (0, 1)})
@@ -66,7 +72,7 @@ def evaluate_modes():
     g = np.nan_to_num(np.asarray(r['g'])); eps, k, w, q, nval = r['eps_kn'], r['k_kc'], np.asarray(r['omega_ql']), r['q_qc'], int(r['nval'])
     d = load('Si')
     dp = deformation_potential_tables(d['Ec'], d['gc'], np.interp(d['Ec'], d['Ev'], d['gv'], right=0.0), 7.65e8, 0.063, d['V'], 2.329, 163.0)
-    pk = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+    pk = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
     f0 = load_factor(json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'ii_si.json'))))
     resp = MaterialResponse.load(pk)
     data = json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'si_yield_data.json')))['lewis2025_pn']

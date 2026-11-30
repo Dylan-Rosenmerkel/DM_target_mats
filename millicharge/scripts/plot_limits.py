@@ -1,5 +1,11 @@
 """Figure: halo-MCP limits from this module (screened, first principles, CCDarkSens 1 kg yr) vs the freeze-in relic line (computed
 here) and published-limit recasts (DAMIC-M 2025 / 1 kg yr projection via sigma_e(Q), unscreened QEdark). -> results/millicharge_limits.png"""
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..')
@@ -8,7 +14,7 @@ from mcp.abundance import Q_relic
 from mcp.rates import sigma_e_equivalent
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 R = json.load(open(os.path.join(ROOT, 'results', 'limits.json')))
-LM = os.path.expanduser('~/work/ccd_build/src/data/previous_limits/light_mediator')
+LM = dmt_expand('~/work/ccd_build/src/data/previous_limits/light_mediator')
 
 
 def pub(f):

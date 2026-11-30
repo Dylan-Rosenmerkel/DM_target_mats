@@ -8,6 +8,12 @@ versions go through the full CCDarkSens chain (elf backend, p100K yield, 1 kg-yr
 for the heavy and light mediators, pattern projection and n_e = 1-20 analysis. Output: data/benchmarks/large_q_limit_check.json
 (cpp scans in data/benchmarks/integration/cpp_scan_Si_lqcheck_*.json).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import copy, json, os, sys
 import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -17,8 +23,8 @@ from dmtargets.material_response import from_qcdark2   # noqa: E402
 from dmtargets.large_q import extend_large_q            # noqa: E402
 from run_cpp_trial import run                           # noqa: E402
 
-QD = os.path.join(os.environ.get('QCDARK2_DIR', os.path.expanduser('~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
-W = os.path.expanduser('~/work/lq_limit'); os.makedirs(W, exist_ok=True)
+QD = os.path.join(os.environ.get('QCDARK2_DIR', dmt_expand('~/work/ext/qcdark2')), 'dielectric_functions', 'composite')
+W = dmt_expand('~/work/lq_limit'); os.makedirs(W, exist_ok=True)
 ANALYSES = {'pattern': 'scan_SrCd2Sb2_heavy_projection_1kgyear.json', 'ne20': 'scan_SrCd2Sb2_ne20_dc1e3_1kgyear.json'}
 
 

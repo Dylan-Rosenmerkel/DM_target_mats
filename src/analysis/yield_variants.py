@@ -13,6 +13,12 @@ SrSn2As2 (E_g 47 meV, hw 30 meV): continuous phonon loss vs discrete quanta at 4
 full-grid bands exist (~/work/ii/SrSn2As2_newmat_bands_N16.npz) [b].
 Output: data/benchmarks/yield_variants.json, latex/figures/yield_variants.png
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -26,7 +32,7 @@ from yield_fit_v2 import load                                  # noqa: E402
 N_EV = int(os.environ.get('N_EVENTS', 6000))
 D = 7.65e8
 OUT = os.path.join(ROOT, 'data', 'benchmarks', 'yield_variants.json')
-II = os.path.expanduser('~/work/ii')
+II = dmt_expand('~/work/ii')
 
 
 def stats(n):
@@ -61,7 +67,7 @@ def si_inputs():
 
 def si_builders():
     """{variant: builder(D) -> CascadeELF} for Si (shared with yield_fit_si.py)."""
-    PKG = os.path.expanduser('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+    PKG = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
     m, d = MaterialResponse.load(PKG), load('Si')
     E, nv, recip, Eg, f0, fC, lt = si_inputs()
     vert = QSplit(E, nv, Eg, mode='vertical', seed=11)
@@ -102,7 +108,7 @@ def run_si(res):
 
 
 def run_narrow(res, ws='~/work/dmchain/SrSn2As2/newmat', tag='SrSn2As2_newmat'):
-    ws = os.path.expanduser(ws)
+    ws = dmt_expand(ws)
     io = json.load(open(os.path.join(ws, 'ionization.json')))
     Eg, hw = float(io['E_gap_eV']), float(io['hw_ph_eV'])
     rho = json.load(open(os.path.join(ws, 'structure_relaxed.json')))['density_g_cm3']

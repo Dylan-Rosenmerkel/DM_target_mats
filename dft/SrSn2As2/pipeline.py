@@ -1,16 +1,22 @@
 """SrSn2As2 production pipeline: relax (PBE) -> SCF (PBE+SOC) -> bands (SOC, noSOC) -> fine lines for v_F.
 Usage: python pipeline.py [stage ...]   stages: relax scf_soc bands_soc scf_nosoc bands_nosoc fine_soc
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, re, sys, json, subprocess, numpy as np
 import qeio, kpaths
-QE = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
+QE = os.environ.get('QE_BIN', dmt_expand('~/opt/qe/bin'))
 NP = int(os.environ.get('NP', 4)); ECUT = 80; KGRID = (8, 8, 8)
 ENV = dict(os.environ, OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
 
 
 def run(name, text, nk=4, prog='pw.x'):
     open(name + '.in', 'w').write(text)
-    cmd = f"mpirun --allow-run-as-root -np {NP} {QE}/{prog} -nk {min(nk, NP)} -in {name}.in > {name}.out 2>&1"
+    cmd = f"{DMT_MPIRUN} -np {NP} {QE}/{prog} -nk {min(nk, NP)} -in {name}.in > {name}.out 2>&1"
     print('running', name, flush=True); subprocess.run(cmd, shell=True, check=True, env=ENV)
 
 

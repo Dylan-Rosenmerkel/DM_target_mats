@@ -2,7 +2,8 @@
 # Copy every small result file from the container work dirs (~/work) into the repo, so nothing relevant lives only in the
 # ephemeral container. Large files (.gpw, wavefunctions, QE tmp/) are NOT copied; they can be regenerated from the inputs.
 # Usage: bash scripts/sync_results.sh   (then commit data/)
-W=$HOME/work; R=$(cd "$(dirname "$0")/.." && pwd); B=$R/data/benchmarks; S=$R/dft/SrSn2As2/runs
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/env.sh"   # DMT_REPO, DMT_WORK, DMT_OPT, ... (INSTALL.md)
+W=$DMT_WORK; R=$(cd "$(dirname "$0")/.." && pwd); B=$R/data/benchmarks; S=$R/dft/SrSn2As2/runs
 cp_if() { [ -f "$1" ] && mkdir -p "$2" && cp -p "$1" "$2/"; }
 # GPAW functional benchmark: results + text logs
 for f in $W/benchmark/bench_*.json; do cp_if "$f" $B; done

@@ -6,11 +6,17 @@
 Both use the same background kappa_bg (r2SCAN RPA+LF, 8^3, w_c = 0.3 eV: x 19.59, z 11.48) as the existing k.p splice (s8).
 Each q is checkpointed (a container restart resumes at the next q).
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand
 import os, sys, json, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(REPO, 'src'))
-OUT = os.path.expanduser('~/work/wannier_elf'); os.makedirs(OUT, exist_ok=True)
+OUT = dmt_expand('~/work/wannier_elf'); os.makedirs(OUT, exist_ok=True)
 KAPPA = (19.59476534345767, 11.479965322470619)
 GAP = 0.04694375195420353                    # r2SCAN+SOC target gap of the chain response (validation.json)
 QMAGS = np.geomspace(0.02, 0.6, 12)          # 1/A

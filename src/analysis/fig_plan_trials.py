@@ -3,6 +3,12 @@
 Inputs: data/dmchain/SrCd2Sb2/tb09_k664_r2z/ccdarksens/*.csv, CCDarkSens data/p100K_table.csv (CCDARKSENS_ROOT),
 data/benchmarks/integration/trials.json, data/benchmarks/qcdark2_crosscheck.json. Output: latex/figures/plan_trials.pdf
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..'))
+    from dmtargets.paths import expand as dmt_expand
 import json
 import os
 
@@ -12,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-CCD = os.environ.get('CCDARKSENS_ROOT', '/home/user/ccdarksens_wt')
+CCD = dmt_expand(os.environ.get('CCDARKSENS_ROOT') or os.environ.get('CCD', '~/work/ccd_build/src'))
 D = os.path.join(ROOT, 'data', 'dmchain', 'SrCd2Sb2', 'tb09_k664_r2z', 'ccdarksens')
 BLUE, ORANGE, AQUA, INK, MUTED, GRID = '#2a78d6', '#eb6834', '#1baf7a', '#222222', '#6b6b6b', '#e4e4e0'
 

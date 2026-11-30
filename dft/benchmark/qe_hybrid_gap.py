@@ -9,6 +9,12 @@ HSE SCF) gives the signed gap with the same rule as everywhere else (dftkit.gpaw
 Usage: python qe_hybrid_gap.py MATERIAL [NQ]     (cwd = work dir with ../qe_soc/pseudo; NP env = MPI ranks)
 Output: qe_hse_<MATERIAL>_nq<NQ>.json
 """
+try:                                   # ~/work, ~/opt -> $DMT_WORK, $DMT_OPT (INSTALL.md)
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
+except ImportError:                    # src/ not on the path and the repo not pip-installed
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../../src'))
+    from dmtargets.paths import expand as dmt_expand, MPIRUN as DMT_MPIRUN
 import os, re, sys, json, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', 'src'))
@@ -16,8 +22,8 @@ from gap_benchmark import MATERIALS
 from qe_soc_bench import PSEUDO, zval, parse_projwfc
 from dftkit.gpaw_gap import signed_gap_from_char
 
-PSEUDO_DIR = os.environ.get('PSEUDO_DIR', os.path.expanduser('~/work/qe_soc/pseudo'))
-QE = os.path.expanduser('~/opt/qe/bin'); NP = int(os.environ.get('NP', 1))
+PSEUDO_DIR = os.environ.get('PSEUDO_DIR', dmt_expand('~/work/qe_soc/pseudo'))
+QE = dmt_expand('~/opt/qe/bin'); NP = int(os.environ.get('NP', 1))
 ECUT = {'Si': 50}.get                                    # Ry; d-electron potentials need more
 
 
@@ -38,7 +44,7 @@ def inp(at, calc, xc, kblock, nbnd, nq=None, prefix='x'):
 
 
 def run(exe, name, np_=NP):
-    subprocess.run(f'mpirun --allow-run-as-root -np {np_} {QE}/{exe} -in {name}.in > {name}.out 2>&1', shell=True, check=True)
+    subprocess.run(f'{DMT_MPIRUN} -np {np_} {QE}/{exe} -in {name}.in > {name}.out 2>&1', shell=True, check=True)
 
 
 def eigs(out):
