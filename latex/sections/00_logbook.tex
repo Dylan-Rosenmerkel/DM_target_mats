@@ -2,12 +2,34 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-01 -- GPAW full-frequency $G_0W_0$ at $8^3$: normal ordering, 39~meV, and the plasmon pole is nearly exact}
+\begin{itemize}
+\item What was run: the same $8^3$ calculation as the plasmon-pole one (100~eV response cutoff, no extrapolation), but with $\Sigma_c$ integrated over real frequencies instead of using one plasmon pole per $(G,G')$. It ran 19~h on 4 ranks with ScaLAPACK (queue 51, stage F8).
+\item The deciding number is $\Delta = \delta_{\rm CB}-\delta_{\rm VB}$ at $\Gamma$, the difference of the $GW$ corrections to the scalar conduction and valence bands. It is $-0.209$~eV. The ordering flips to normal once $\Delta$ is below about $-0.16$~eV, so this run is 0.05~eV past the critical point.
+\item $G_0W_0$+SOC gives a $\Gamma$ gap of 39.4~meV with normal ordering (As-$p$ weight VB 0.67 / CB 0.02). PBE+SOC on the same grid gives 155~meV inverted.
+\item Full frequency against plasmon pole, $\Delta$ in eV:
+
+\begin{tabular}{lccc}
+ & $4^3$ & $6^3$ & $8^3$\\
+plasmon pole & $-0.070$ & $-0.150$ & $-0.194$\\
+full frequency & $-0.120$ & $-0.172$ & $-0.209$\\
+difference & $-0.050$ & $-0.022$ & $-0.015$\\
+$G_0W_0$+SOC (full freq.) & 40 inv & 7 normal & 39 normal\\
+\end{tabular}
+
+The plasmon-pole error falls with $k$ and is only $-0.015$~eV at $8^3$, so the plasmon pole is not what separates the two codes.
+\item $1/K$ extrapolation of the full-frequency $\Delta$: $-0.29$~eV (all three grids) or $-0.32$~eV ($6^3$ and $8^3$). Both are well past the critical value.
+\item For the two-code comparison: adding the same $-0.015$~eV to Yambo's $8^3$ value ($-0.123$) gives $-0.138$~eV, still on the inverted side of $-0.16$. The codes therefore still disagree at $8^3$, and the cause is the $q\to0$ part of $\Sigma_c$ (2026-11-30 entry), not the frequency treatment.
+\item Verdict: GPAW, fully converged in frequency and extrapolated in $k$, gives normal ordering, so \SSA{} would not be a strong topological insulator at the $G_0W_0$ level. Yambo is about 0.02~eV short of the flip at $8^3$, and its $1/K$ fit ($-0.17$~eV) sits at the critical point. The balance of evidence leans normal, but because the codes disagree the question stays open. Settling it needs denser grids than fit in 16~GB, or an experiment (ARPES/STM).
+\item Files: \texttt{dft/SrSn2As2/runs/gw/gw\_k8\_e100\_ff.json}, \texttt{g0w0\_k8\_e100\_ff.txt}, \texttt{qcache\_g0w0\_k8\_e100\_ff/}.
+\end{itemize}
+
 \subsection*{2026-12-01 -- GPAW full-frequency $G_0W_0$ at $6^3$: the plasmon-pole error shrinks to $-0.02$~eV and the ordering is normal}
 \begin{itemize}
 \item Same settings as the $6^3$ plasmon-pole run (100~eV response cutoff, no extrapolation), but with a full-frequency integration of $\Sigma_c$. This uses the GPAW build with ScaLAPACK, which block-distributes $W$.
 \item $\Delta = \delta_{\rm CB}-\delta_{\rm VB} = -0.172$~eV (plasmon pole $-0.150$). The plasmon-pole error is $-0.022$~eV here, against $-0.050$~eV at $4^3$. It is smaller, and it again points towards normal ordering.
 \item $G_0W_0$+SOC: 6.8~meV with normal ordering (As-$p$ weight VB 0.67 / CB 0.02); the plasmon pole at $6^3$ gave 14.4~meV inverted.
-\item For the two-code comparison: if Yambo's plasmon-pole error is of the same size, its $8^3$ value $-0.123$~eV becomes about $-0.145$ to $-0.17$~eV, i.e.\ at the critical value ($\approx-0.16$). Both codes then sit at or past the critical point at $8^3$. The $8^3$ full-frequency GPAW run is in progress.
+\item For the two-code comparison: if Yambo's plasmon-pole error is of the same size, its $8^3$ value $-0.123$~eV becomes about $-0.145$ to $-0.17$~eV, i.e.\ at the critical value ($\approx-0.16$). Both codes then sit at or past the critical point at $8^3$. The $8^3$ full-frequency run is in the entry above.
 \item Files: \texttt{dft/SrSn2As2/runs/gw/gw\_k6\_e100\_ff.json}, \texttt{qcache\_g0w0\_k6\_e100\_ff/}.
 \end{itemize}
 
