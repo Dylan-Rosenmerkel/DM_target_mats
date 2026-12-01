@@ -1,0 +1,207 @@
+Using integrator: PointIntegrator
+NonLinearFrequencyDescriptor(from 0.000 to 122.776 eV, 808 points)
+Nonperiodic BCs:  [False False False]
+Using integrator: PointIntegrator
+NonLinearFrequencyDescriptor(from 0.000 to 122.776 eV, 808 points)
+Nonperiodic BCs:  [False False False]
+  ___  _ _ _
+ |   || | | |
+ | | || | | |
+ |__ ||_____|
+ |___|
+
+WARNING: 
+The current GW implementation cannot handle intraband screening. 
+This results in poor k-point convergence for metals
+BZ k-points: Symmetries present (total): 12
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+512 k-points: 8 x 8 x 8 Monkhorst-Pack grid + [1/16,1/16,1/16]
+65 k-points in the irreducible part of the Brillouin zone
+       k-points in crystal coordinates                weights
+   0:     0.00000000    0.00000000    0.00000000          1/512
+   1:     0.12500000    0.00000000   -0.12500000          6/512
+   2:     0.12500000    0.00000000    0.00000000          6/512
+   3:     0.12500000    0.12500000   -0.12500000          6/512
+   4:     0.12500000    0.12500000    0.00000000          6/512
+   5:     0.12500000    0.12500000    0.12500000          2/512
+   6:     0.25000000   -0.12500000   -0.12500000          6/512
+   7:     0.25000000    0.00000000   -0.25000000          6/512
+   8:     0.25000000    0.00000000   -0.12500000         12/512
+   9:     0.25000000    0.00000000    0.00000000          6/512
+          ...
+  64:     0.50000000    0.50000000    0.50000000          1/512
+
+Distributing spins, k-points and bands (1 x 1 x 8) over 1 process
+Number of blocks: 4
+
+Quasi particle states:
+k-points (IBZ indices): [0]
+Band range: (20, 28)
+
+Computational parameters:
+Plane wave cut-off: 100 eV
+Number of bands: 309
+Coulomb cutoff: None
+Broadening: 0.1 eV
+
+fxc modes: GW
+Kernel: RPA
+Using full-frequency real axis integration
+Summing all q:
+
+Calculating screened Coulomb potential
+No Coulomb truncation
+NonLinearFrequencyDescriptor(from 0.000 to 122.776 eV, 808 points)
+  memory estimate for chi0: local=643.14 MB, global=2556.66 MB
+Removing empty qpoint cache files...
+
+Tue Dec  1 01:49:06 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 65
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.0, 0.0, 0.0]
+    Number of frequency points: 808
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 303
+    Broadening (eta): 0.1
+    comm.size: 4
+    kncomm.size: 1
+    blockcomm.size: 4
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 282.9806213378906 M / cpu
+        Memory usage before allocation: 1060.9921875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 12
+    Indirect symmetries (TUq -> q): 0
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+65 groups of equivalent kpoints. 87.3046875% reduction.
+
+Integral kind: spectral function
+172.2690212726593s |----------------------------------------| Time: 172.802s
+Integrating chi0 head and wings.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 12
+    Indirect symmetries (TUq -> q): 0
+In total 12 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)  ( 0  1  0)  ( 0  1  0)  ( 0  0  1)  ( 0  0  1)
+  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)
+  ( 0  0  1)  ( 0  1  0)  ( 0  0  1)  ( 1  0  0)  ( 0  1  0)  ( 1  0  0)
+
+  ( 0  0 -1)  ( 0  0 -1)  ( 0 -1  0)  ( 0 -1  0)  (-1  0  0)  (-1  0  0)
+  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)
+  (-1  0  0)  ( 0 -1  0)  (-1  0  0)  ( 0  0 -1)  ( 0 -1  0)  ( 0  0 -1)
+
+65 groups of equivalent kpoints. 87.3046875% reduction.
+
+Integral kind: spectral function wings
+225.93112206459045s |----------------------------------------| Time: 218.764s
+
+Tue Dec  1 01:57:48 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 65
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.125, 0.0, -0.125]
+    Number of frequency points: 808
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 321
+    Broadening (eta): 0.1
+    comm.size: 4
+    kncomm.size: 1
+    blockcomm.size: 4
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 317.6007385253906 M / cpu
+        Memory usage before allocation: 2408.171875 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 0  0 -1)
+  ( 0  1  0)  ( 0 -1  0)
+  ( 0  0  1)  (-1  0  0)
+
+264 groups of equivalent kpoints. 48.4375% reduction.
+
+Integral kind: spectral function
+695.6311855316162s |----------------------------------------| Time: 716.081s
+81348.84650588036s |---
+Tue Dec  1 02:10:08 2026
+Calculating chi0 body with:
+    Ground state adapter containing:
+    Number of spins: 1
+    Number of kpoints: 512
+    Number of irreducible kpoints: 65
+    Number of completely occupied states: 23
+    Number of partially occupied states: 25
+    Occupied states memory: 42.1875 M / cpu
+
+    Linear response parametrization:
+    q_c: [0.125, 0.0, 0.0]
+    Number of frequency points: 808
+    Planewave cutoff: 100.0
+    Number of bands: 309
+    Number of planewaves: 322
+    Broadening (eta): 0.1
+    comm.size: 4
+    kncomm.size: 1
+    blockcomm.size: 4
+
+    Memory estimate of potentially large arrays:
+        chi0_wGG: 319.5826416015625 M / cpu
+        Memory usage before allocation: 2569.05078125 M / cpu
+Integrating chi0 body.
+
+Symmetries of q_c:
+    Direct symmetries (Uq -> q): 2
+    Indirect symmetries (TUq -> q): 0
+In total 2 allowed symmetries.
+
+  ( 1  0  0)  ( 1  0  0)
+  ( 0  1  0)  ( 0  0  1)
+  ( 0  0  1)  ( 0  1  0)
+
+288 groups of equivalent kpoints. 43.75% reduction.
+
+Integral kind: spectral function
+798.6748809814453s |-------------------------
