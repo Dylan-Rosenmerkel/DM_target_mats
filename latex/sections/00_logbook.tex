@@ -2,6 +2,15 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-01 -- GPAW full-frequency $G_0W_0$ at $6^3$: the plasmon-pole error shrinks to $-0.02$~eV and the ordering is normal}
+\begin{itemize}
+\item Same settings as the $6^3$ plasmon-pole run (100~eV response cutoff, no extrapolation), but with a full-frequency integration of $\Sigma_c$. This uses the GPAW build with ScaLAPACK, which block-distributes $W$.
+\item $\Delta = \delta_{\rm CB}-\delta_{\rm VB} = -0.172$~eV (plasmon pole $-0.150$). The plasmon-pole error is $-0.022$~eV here, against $-0.050$~eV at $4^3$. It is smaller, and it again points towards normal ordering.
+\item $G_0W_0$+SOC: 6.8~meV with normal ordering (As-$p$ weight VB 0.67 / CB 0.02); the plasmon pole at $6^3$ gave 14.4~meV inverted.
+\item For the two-code comparison: if Yambo's plasmon-pole error is of the same size, its $8^3$ value $-0.123$~eV becomes about $-0.145$ to $-0.17$~eV, i.e.\ at the critical value ($\approx-0.16$). Both codes then sit at or past the critical point at $8^3$. The $8^3$ full-frequency GPAW run is in progress.
+\item Files: \texttt{dft/SrSn2As2/runs/gw/gw\_k6\_e100\_ff.json}, \texttt{qcache\_g0w0\_k6\_e100\_ff/}.
+\end{itemize}
+
 \subsection*{2026-11-30 -- Two-code $G_0W_0$ for \SSA{} (GPAW vs QE+Yambo): they agree at $4^3$ and part ways with $k$; the ordering is not settled}
 \begin{itemize}
 \item Question: does $G_0W_0$+SOC keep the band inversion at $\Gamma$ (strong TI) or remove it? The deciding number is the differential

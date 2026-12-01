@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**GPAW F6 DONE 2026-12-01 01:40 UTC (K6 full frequency): d = -0.172 eV (PPA -0.150; PPA error -0.022, was -0.050 at K4); GW+SOC 6.8 meV NORMAL. Logbook entry added. F8 (K8 FF) running (queue 51). Container restarted ~01:45 UTC; ~/work survived.**
+
 **TWO-CODE GW COMPARISON DONE (2026-11-30 ~22:20 UTC), written up (logbook 2026-11-30, full_report_z2, dft_summary; latex/main.tex
 compiles again: logbook macros \SSA, \rscan, ... added to preamble.tex as \providecommand). d = dqp(CB)-dqp(VB) at Gamma (eV),
 PPA: GPAW -0.070/-0.150/-0.194 (K4/6/8); Yambo nb100 -0.073/-0.100/-0.123 (K8 = 80 Ry EXX/VXC caps + K4-pair per-band correction,
