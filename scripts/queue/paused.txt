@@ -1,5 +1,4 @@
 # Queues listed here are paused: resume_all.sh does not (re)launch them. One number per line, then a reason.
-22 # paused 2026-11-29 01:15 UTC: GW comparison (queues 51 GPAW-ScaLAPACK, 52 Yambo) needs the 4 cores and memory; relax resumes from its traj
 56 # paused 2026-11-30 by the user: no PCC work in this session, DFT only
 59 # paused 2026-11-30 21:10 UTC: relaunch loop; replaced by the EXXG=80 run
 60 # superseded by queue 61
