@@ -13,6 +13,9 @@ EPW/measured: 1.06 at 1.25~eV, $\approx$0.4--0.5 at 1.4--1.6~eV, 0.6--0.7 at 1.8
 target in 1.35--1.7~eV and meets $\times2$ almost everywhere.
 \item Suspects for the factor 0.6: the $16^3$ sampling (visible wiggles), the missing electron--hole attraction (excitonic enhancement
 near an indirect edge), PBE matrix elements. Next: 300~K (temperature dependence), then $24^3$.
+\item 300~K (finished 20:48 UTC): EPW/measured median 0.54. The \emph{temperature dependence} is right: $\varepsilon_2(135\,\mathrm{K})/\varepsilon_2(300\,\mathrm{K})$
+at 1.4/1.6/2.0~eV is 0.48/0.54/0.58 (EPW) vs 0.41/0.48/0.53 (measured). The phonon populations and couplings are right; the
+factor $\sim$0.55 is a nearly temperature-independent overall scale (consistent with missing excitonic enhancement or $k$ sampling).
 \item Files: \texttt{dft/Si\_epw/run\_si\_epw.sh}, \texttt{src/analysis/si\_epw\_absorption\_check.py},
 \texttt{data/benchmarks/si\_epw\_absorption.json}, Fig.\ \texttt{V\_si\_epw\_absorption.png}.
 \end{itemize}
