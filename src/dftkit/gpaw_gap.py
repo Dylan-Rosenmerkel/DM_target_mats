@@ -188,3 +188,44 @@ def kset_around(points, d=0.02, n=1):
                     lab.append(name if (i == j == k == 0) else f'{name}{i:+.3f},{j:+.3f},{k:+.3f}')
                     pts.append(p + [i, j, k])
     return lab, np.array(pts)
+
+
+def edge_character(calc, nb=None, eigenvalues=None, k_vbm=None, k_cbm=None, soc=True):
+    """Orbital character of the band edges, for any material (no prior guess of the relevant orbital, unlike soc_gap(char=)).
+
+    calc: a GPAW calculator whose k-points include the edges (a fixed_density run at the VBM/CBM k-points, or an SCF grid).
+    Returns {'vbm': {'Te-p': w, ...}, 'cbm': {...}, 'k_vbm', 'k_cbm', 'gap'}: the weight of each (element, l) channel in the highest
+    occupied and lowest empty (spinor, if soc) state, normalised to sum 1 over the channels. Comparing these between functionals (or
+    GW) shows whether the band ORDER at the gap is the same: a band inversion swaps the VBM and CBM characters (dmchain.assess).
+    eigenvalues: optional (1, nk, nb) scalar eigenvalues to use instead of the calculator's (GW-corrected bands)."""
+    from gpaw.spinorbit import soc_eigenstates
+    nel = int(round(calc.get_number_of_electrons()))
+    syms = calc.atoms.get_chemical_symbols()
+    if soc:
+        n2 = nb or (nel // 2 + 12)
+        kw = dict(n1=0, n2=n2)
+        if eigenvalues is not None:
+            kw['eigenvalues'] = np.asarray(eigenvalues)[:, :, :n2]
+        bz = soc_eigenstates(calc, **kw)
+        e = bz.eigenvalues(); nocc = nel
+
+        def w_of(a, l):
+            return np.asarray(bz.pdos_weights(a, _char_indices(calc.wfs.setups[a], l)).sum(-1))
+    else:
+        raise NotImplementedError('edge_character: scalar (soc=False) not implemented')
+    vb, cb = e[:, nocc - 1], e[:, nocc]
+    iv = int(np.argmax(vb)) if k_vbm is None else int(k_vbm)
+    ic = int(np.argmin(cb)) if k_cbm is None else int(k_cbm)
+    out = {'vbm': {}, 'cbm': {}}
+    lname = 'spdf'
+    for a, s in enumerate(syms):
+        for l in sorted(set(calc.wfs.setups[a].l_j)):
+            w = w_of(a, l)
+            key = f'{s}-{lname[l]}'
+            out['vbm'][key] = out['vbm'].get(key, 0.0) + float(w[iv, nocc - 1])
+            out['cbm'][key] = out['cbm'].get(key, 0.0) + float(w[ic, nocc])
+    for side in ('vbm', 'cbm'):
+        tot = sum(out[side].values()) or 1.0
+        out[side] = {k: v / tot for k, v in sorted(out[side].items())}
+    out.update(k_vbm=iv, k_cbm=ic, gap=float(cb[ic] - vb[iv]))
+    return out

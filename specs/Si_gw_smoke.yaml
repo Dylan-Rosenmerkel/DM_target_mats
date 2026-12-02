@@ -1,0 +1,11 @@
+# Mechanics test of validate -> assess -> gw (minutes, coarse: not a physics result). GW forced on (gw.enabled: true).
+#   cd src && mpirun -n 2 ... : python -m dmchain run ../specs/Si_gw_smoke.yaml --only structure,validate,assess,gw
+name: Si
+structure:
+  bulk: {name: Si, crystalstructure: diamond, a: 5.431}
+material: {e_eh_eV: 3.6, density_g_cm3: 2.33}
+validate: {enabled: true, functionals: [pbe], kpts: [4, 4, 4], ecut: 300}
+assess: {enabled: true}
+gw: {enabled: true, kpts: [3, 3, 3], ecut_gs: 250, ecut_gw: 50, nwin: 2}
+response: {gap_target_eV: auto}
+run: {tag: gwsmoke, cores: 2}
