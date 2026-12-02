@@ -357,7 +357,11 @@ def run_gw(spec, ws):
         kw['ppa'] = True
     else:
         kw['frequencies'] = {'type': 'nonlinear', 'domega0': 0.025, 'omega2': 10.0}
-    r = G0W0(gs, **kw).calculate()
+    cwd = os.getcwd(); os.chdir(ws)                                    # G0W0 writes its per-q cache (qcache_*/) in the cwd
+    try:
+        r = G0W0(gs, **kw).calculate()
+    finally:
+        os.chdir(cwd)
     qp, eks = np.asarray(r['qp'])[0], np.asarray(r['eps'])[0]          # (selected k, band window)
     nibz = len(calc.get_ibz_k_points())
     e = np.array([[calc.get_eigenvalues(kpt=k, spin=0) for k in range(nibz)]])
