@@ -4,7 +4,7 @@
 set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 export QE_BIN=${QE_BIN:-$HOME/opt/qe/bin}
-WORK=${WORK:-$HOME/work/SrSn2As2}; mkdir -p "$WORK"
+WORK=${WORK:-${DMT_WORK:-$HOME/work}/SrSn2As2}; mkdir -p "$WORK"
 cp "$REPO"/dft/SrSn2As2/{qeio.py,kpaths.py,pipeline.py,dielectric.py,sensitivity.py,relaxed.json} "$WORK"/
 cp -r "$REPO"/dft/SrSn2As2/pseudo "$WORK"/
 cd "$WORK"
