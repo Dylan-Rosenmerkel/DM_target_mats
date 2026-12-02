@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**ZrTe5 (queue 22) 2026-12-02 01:20 UTC: relax DONE 00:22 UTC (r2SCAN-D4, internal positions only ('z' mode, experimental cell a=b=7.504 A primitive / c=13.676 A, gamma 149.2), Cmcm kept, fmax 0.015 eV/A, residual stress -0.92/-0.92/-0.49 GPa; converged at ecut 500 eV, k 11x11x3). Now: validate stage (PBE scf + bands, ~4 min/SCF iter, 2 ranks). Then ELF/rates. Workspace $DMT_WORK/dmchain/ZrTe5/newmat.**
+
 **GPAW F8 DONE 2026-12-01 20:33 UTC (K8 full frequency, 19 h): d = -0.209 eV (PPA -0.194; PPA error -0.050/-0.022/-0.015 at K4/6/8); GW+SOC 39.4 meV NORMAL. FF d: -0.120/-0.172/-0.209; 1/K fit -0.29 (3 pt) / -0.32 (K6-8). Yambo K8 + same PPA shift -> -0.138, still short of critical -0.16: codes still disagree (q->0 of Sigma_c, not frequency). Verdict: leans normal, not settled. Written up (logbook 2026-12-01, full_report_z2, dft_summary). Queue 51 finished. NEXT: ZrTe5 (queue 22) unpaused; then ZrTe5 vs experiment/Hochberg 2018; phonon-assisted near-gap correction for candidates.**
 
 **GPAW F6 DONE 2026-12-01 01:40 UTC (K6 full frequency): d = -0.172 eV (PPA -0.150; PPA error -0.022, was -0.050 at K4); GW+SOC 6.8 meV NORMAL. Logbook entry added. F8 (K8 FF) running (queue 51). Container restarted ~01:45 UTC; ~/work survived.**
