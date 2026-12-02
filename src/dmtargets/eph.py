@@ -137,3 +137,48 @@ def deformation_potential_tables(E, g_dos_e, g_dos_h, D_eV_cm, hw_ph, volume_A3,
         ab = np.pi * Dsi ** 2 * gs(E + hw_ph) * nB / (rho * w)
         out[kind] = (np.asarray(E), em, ab, np.full_like(np.asarray(E, float), hw_ph))
     return out
+
+
+# ------------------------------------------------------------------ EPW (DFPT) route
+def read_elself(path):
+    """EPW linewidth.elself.<T>K -> dict(ik, ibnd, E (eV, EPW's scale), mode (0-based; all 0 when mode-summed), imsig (meV)).
+    Mode-resolved files (iverbosity = 3) have 5 columns (ik ibnd E imode ImSigma); mode-summed ones 4."""
+    a = np.loadtxt(path, comments='#', ndmin=2)
+    if a.shape[1] >= 5:
+        return dict(ik=a[:, 0].astype(int), ibnd=a[:, 1].astype(int), E=a[:, 2], mode=a[:, 3].astype(int) - 1, imsig=a[:, 4])
+    return dict(ik=a[:, 0].astype(int), ibnd=a[:, 1].astype(int), E=a[:, 2], mode=np.zeros(len(a), int), imsig=a[:, 3])
+
+
+def epw_energy_tables(path_cold, path_T, hw_mode, T_K, vbm, cbm, de=0.05, emax=8.0):
+    """Cascade tables {0 electrons / 1 holes: (E, Gamma_em, Gamma_ab, hw_mean)} at T_K from two EPW mode-resolved self-energy runs on
+    the SAME k points: one at T ~ 1 K (n ~ 0: Im Sigma is the emission kernel A_nu alone) and one at T_K. Per state and branch nu,
+    Gamma = 2 Im Sigma / hbar = (n_nu + 1) A_nu + n_nu B_nu with n_nu the Bose factor of the branch-mean energy hw_mode[nu], so
+        Gamma_em = (n + 1) Gamma_cold,      Gamma_ab = Gamma_T - (n + 1) Gamma_cold   (clipped at 0),
+    the same convention as deformation_potential_tables. With the Fermi level in the gap the EPW occupation factors (n + 1 - f), (n + f)
+    reduce to these for electrons (f = 0) and for holes (f = 1, emission = the hole losing energy). vbm, cbm on the file's energy scale.
+    The branch-mean n is an approximation (the q dependence of w within a branch is dropped inside the Bose factor only)."""
+    c, h = read_elself(path_cold), read_elself(path_T)
+    if len(c['E']) != len(h['E']) or not np.allclose(c['E'], h['E'], atol=1e-6):
+        raise ValueError('the two self-energy files must hold the same states (same k points, bands and modes)')
+    hw = np.asarray(hw_mode, float)[c['mode']]
+    nB = 1.0 / np.expm1(np.maximum(hw, 1e-6) / (KB_EV * T_K)) if T_K > 0 else np.zeros_like(hw)
+    g_cold = 2e-3 * c['imsig'] / HBAR_EVS; g_T = 2e-3 * h['imsig'] / HBAR_EVS
+    em_m = (nB + 1.0) * g_cold
+    ab_m = np.clip(g_T - em_m, 0.0, None)
+    key = c['ik'] * 100000 + c['ibnd']                                  # sum the branches of each state
+    uk, inv = np.unique(key, return_inverse=True)
+    em = np.bincount(inv, em_m); ab = np.bincount(inv, ab_m); hwe = np.bincount(inv, em_m * hw)
+    Es = np.bincount(inv, c['E']) / np.bincount(inv)
+    edges = np.arange(0.0, emax + de, de); Eg = 0.5 * (edges[1:] + edges[:-1])
+    out = {}
+    for kind, sel, kin in ((0, Es > 0.5 * (vbm + cbm), Es - cbm), (1, Es < 0.5 * (vbm + cbm), vbm - Es)):
+        idx = np.digitize(kin[sel], edges) - 1
+        ok = (idx >= 0) & (idx < len(Eg))
+        cnt = np.bincount(idx[ok], minlength=len(Eg)).astype(float)
+        s_em = np.bincount(idx[ok], em[sel][ok], minlength=len(Eg))
+        s_ab = np.bincount(idx[ok], ab[sel][ok], minlength=len(Eg))
+        s_hw = np.bincount(idx[ok], hwe[sel][ok], minlength=len(Eg))
+        good = cnt > 0
+        out[kind] = (Eg[good], s_em[good] / cnt[good], s_ab[good] / cnt[good],
+                     np.where(s_em[good] > 0, s_hw[good] / np.maximum(s_em[good], 1e-300), np.mean(hw_mode)))
+    return out
