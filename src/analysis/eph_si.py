@@ -2,6 +2,7 @@
 with NO fitted constant against the measured Si yield.
   rates: mpiexec -n 2 gpaw python eph_si.py rates    -> ~/work/eph/Si/elph_result.npz (GPAW LCAO dzp, 3x3x3 supercell, 7^3 k and q)
   eval:  python eph_si.py eval                       -> data/benchmarks/eph_si.json
+  eval_epw: python eph_si.py eval_epw              -> data/benchmarks/eph_si_epw.json (DFPT/EPW rates of dft/Si_epw/run_si_epw_hot.sh)
 eval: golden-rule rates per state -> energy tables (electrons, holes) at 163 K; ratio to the D = 7.65e8 eV/cm model; CascadeELF with
 phonon_rates (+ the momentum-conserving factor) -> p2 at the Lewis energies, pair energy and Fano at 150 eV.
 """
@@ -103,5 +104,43 @@ def evaluate_modes():
     json.dump(out, open(os.path.join(ROOT, 'data', 'benchmarks', f'eph_si_modes{SFX}.json'), 'w'), indent=1)
 
 
+def evaluate_epw():
+    """B3: the cascade with DFPT/EPW rates (dft/Si_epw/run_si_epw_hot.sh) and nothing fitted -> data/benchmarks/eph_si_epw.json."""
+    import glob, re
+    from dmtargets.eph import epw_energy_tables, deformation_potential_tables
+    from dmtargets.ionization import CascadeELF
+    from dmtargets.material_response import MaterialResponse
+    from dmtargets.ii_kspace import load_factor
+    from yield_fit_v2 import load
+    WE = dmt_expand(os.environ.get('EPW_HOT', '~/work/epw/Si_hot'))
+    files = {float(re.search(r'([0-9.]+)K', f).group(1)): f for f in glob.glob(os.path.join(WE, 'linewidth.elself.*K'))}
+    T = max(files); cold = files[min(files)]
+    ef = float(re.search(r'fermi_energy=([-0-9.]+)', open(os.path.join(WE, 'epw2.in')).read()).group(1))
+    vbm, cbm = (float(x) for x in re.findall(r'highest occupied, lowest unoccupied level \(ev\):\s+([-0-9.]+)\s+([-0-9.]+)',
+                                               open(os.path.join(WE, 'nscf.out')).read())[-1])
+    hw = np.clip(np.loadtxt(os.path.join(WE, 'matdyn', 'si.freq.gp'))[:, 1:], 0, None).mean(0) * 1.23984e-4   # branch means (eV)
+    tab = epw_energy_tables(cold, files[T], hw, T, vbm - ef, cbm - ef, de=0.05, emax=8.0)
+    d = load('Si')
+    dp = deformation_potential_tables(d['Ec'], d['gc'], np.interp(d['Ec'], d['Ev'], d['gv'], right=0.0), 7.65e8, 0.063, d['V'], 2.329, T)
+    out = dict(T_K=T, hw_branch_eV=hw.tolist(), pbe_gap_eV=cbm - vbm, tables={}, ratio_to_D_model={})
+    for kind in (0, 1):
+        E, em, ab, h = tab[kind]
+        out['tables'][str(kind)] = dict(E=E.tolist(), em=em.tolist(), ab=ab.tolist(), hw=h.tolist())
+        sel = (E > 0.3) & (E < 4)
+        out['ratio_to_D_model'][str(kind)] = float(np.median(em[sel] / np.maximum(np.interp(E[sel], dp[kind][0], dp[kind][1]), 1e-300)))
+    pk = dmt_expand('~/work/dmchain/Si/darkelf_recipe/Si_darkelf_recipe_lq.mrp.h5')
+    f0 = load_factor(json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'ii_si.json'))))
+    mc = CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], 1.16, 0.063, 7.65e8, d['V'], 2.329, seed=4,
+                    effective_mass=True, ii_factor=f0, phonon_rates={k: tab[k] for k in (0, 1)})
+    data = json.load(open(os.path.join(ROOT, 'data', 'benchmarks', 'si_yield_data.json')))['lewis2025_pn']
+    LE = sorted({x['E_eV'] for rows in data.values() for x in rows if x['E_eV'] > 4.5})
+    out['p2_vs_lewis'] = {f'{e:g}': [float((mc.pairs(e, 4000) == 2).mean()),
+                                     float(np.mean([x['p2'] for rows in data.values() for x in rows if x['E_eV'] == e]))] for e in LE}
+    n = mc.pairs(150.0, 2000)
+    out['eps_150'], out['fano_150'] = float(150.0 / n.mean()), float(n.var() / n.mean())
+    json.dump(out, open(os.path.join(ROOT, 'data', 'benchmarks', 'eph_si_epw.json'), 'w'), indent=1)
+    print(json.dumps({k: v for k, v in out.items() if k != 'tables'}, indent=1))
+
+
 if __name__ == '__main__':
-    {'rates': rates, 'eval': evaluate, 'eval_modes': evaluate_modes}[sys.argv[1]]()
+    {'rates': rates, 'eval': evaluate, 'eval_modes': evaluate_modes, 'eval_epw': evaluate_epw}[sys.argv[1]]()
