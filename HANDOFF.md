@@ -14,7 +14,9 @@ then a 24^3 convergence run. data/benchmarks/si_epw_absorption.json, latex/figur
 **2026-12-02 15:30 UTC (user: "pause ZrTe5 and start the yield work now"):** queue 22 PAUSED (paused.txt; validate pbe/r2scan
 checkpointed, tb09 restarts). QUEUE 63 (run_queue63.sh -> dft/Si_epw/run_si_epw_hot.sh): Si hot-carrier e-ph rates from DFPT+EPW
 (reuses queue-62 DFPT; nscf 40 bands; 18 Wannier s,p,d; mode-resolved Im Sigma at 1 K and 163 K on 1500 random k, 16^3 q) -> next:
-converter to CascadeELF(phonon_rates=) (dmtargets.eph) and Si test with nothing fitted (eps 3.73, Fano, Lewis p2). Earlier diagnosis
+converter to CascadeELF(phonon_rates=) (dmtargets.eph) and Si test with nothing fitted (eps 3.73, Fano, Lewis p2). Converter DONE
+(20:40 UTC: dmtargets.eph.epw_energy_tables + test; branch-mean hw from matdyn in $DMT_WORK/epw/Si_hot/matdyn = 17/20/37/53/59/60 meV;
+EPW energies are relative to fermi_energy). When epw2.done: `python src/analysis/eph_si.py eval_epw` -> eph_si_epw.json. Earlier diagnosis
 (yield_si_diag.json): the Lewis p2 deficit is fixed by weaker hole ionization -> hole-phonon physics is the suspect.
 B1: new opt-in ionization.first_pair {enabled, nk, n_cond} -> per-mediator tables ionization_table_dm_{light,heavy}.csv (QSplit on
 the material's full-grid bands), card variants cascade_mc_dm_<med> tagged by mediator, limits use them for that mediator. Smoke PASSED
