@@ -4,7 +4,7 @@
 # Si absorption (Rajkanan-Singh-Shewchun, src/analysis/subgap_light.py alpha_rss) at 135 K and 300 K between E_g and ~2.5 eV.
 # Why EPW: DFPT couplings obey the acoustic sum rule (GPAW finite-displacement LCAO g does not: HANDOFF queue 29), and lindabs is the
 # published method. Every step skips itself if its output exists (container resets).
-#   bash dft/Si_epw/run_si_epw.sh [NP]        work dir: $DMT_WORK/epw/Si   (NQ, NK, NKF, NQF env overrides)
+#   bash dft/Si_epw/run_si_epw.sh [NP]        work dir: $DMT_WORK/epw/Si   (NQ, NK, NKF, NQF, TEMPS env overrides)
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 NP=${1:-2}; NQ=${NQ:-4}; NK=${NK:-8}; NKF=${NKF:-16}; NQF=${NQF:-16}
@@ -83,7 +83,7 @@ read VBM CBM < <(grep "highest occupied, lowest unoccupied" nscf.out | tail -1 |
 PBEGAP=${PBEGAP:-$(python3 -c "print(round($CBM - $VBM, 4))")}
 EF=$(python3 -c "print(round(($CBM + $VBM) / 2, 4))")
 log "PBE grid gap $PBEGAP eV (VBM $VBM, CBM $CBM), Fermi level set mid-gap $EF eV"
-for T in 135 300; do
+for T in ${TEMPS:-135 300}; do
   EG=$(python3 -c "print({135: 1.164, 300: 1.124}[$T])")       # Si indirect gap (Varshni, Bludau et al. 1974), eV
   SC=$(python3 -c "print(round($EG - $PBEGAP, 4))")
   OUT=epw2_T${T}_k${NKF}_q${NQF}
