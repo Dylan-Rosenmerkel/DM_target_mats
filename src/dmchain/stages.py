@@ -689,7 +689,7 @@ def run_ionization(spec, ws):
         Ev = Ec; gv = np.interp(Ev, d['Ev'], d['gv'], right=0.0)
         return dict(Ev=Ev, gv=gv, Ec=Ec, gc=gc, V=float(d['volume_A3']), e_complete=float(d['e_complete_c']))
 
-    def make(r_or_A, eth):
+    def make(r_or_A, eth, first_pair=None):
         if io.get('model', 'const') == 'elf':                      # first-principles ee rates from this material's loss function
             from dmtargets.ionization import CascadeELF
             from dmtargets.material_response import MaterialResponse
@@ -708,7 +708,7 @@ def run_ionization(spec, ws):
                 if fr.get('eps0') is None or fr['eps0'] <= fr['eps_inf']:
                     fr = None
             return CascadeELF(MaterialResponse.load(pk), d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, d['V'], rho,
-                              Eth=eth, frohlich=fr, effective_mass=bool(io.get('effective_mass')), ii_factor=iif)
+                              Eth=eth, frohlich=fr, effective_mass=bool(io.get('effective_mass')), ii_factor=iif, first_pair=first_pair)
         if io.get('model', 'const') == 'rk':
             return CascadeRK(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth, volume_A3=d['V'])
         return CascadeMC(d['Ev'], d['gv'], d['Ec'], d['gc'], egap, io['hw_ph_eV'], r_or_A, Eth=eth)
@@ -757,6 +757,31 @@ def run_ionization(spec, ws):
             f2 = f'ionization_table_{tag}.csv'
             write_ccdarksens_table(os.path.join(ws, f2), E, m2.table(E, nmax=io['nmax'], n_events=io['n_events']))
             variants[tag] = dict(table=f2, r=rr, Eth_over_Eg=qq, eps_eV=float(e2), fano=float(m2.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])[1]))
+    # DM first pair (opt-in, not a default key so finished workspaces keep their hash): ionization.first_pair = {enabled: true, nk: 12,
+    # n_cond: 16}. A DM collision transfers momentum q, so the electron and hole of the FIRST pair do not share the excess energy by
+    # the joint DOS (any k with any k'), but by the transitions k -> k+q weighted by the mediator: light |F|^2 ~ q^-4 favours small q
+    # (nearly vertical), heavy samples q uniformly (dmtargets.first_pair.QSplit, on this material's own bands on the full nk^3 grid).
+    # One table per mediator -> variants 'dm_light' / 'dm_heavy' (mediator-tagged); the limits stage uses them for that mediator.
+    fpc = io.get('first_pair') or {}
+    if fpc.get('enabled') and io.get('model', 'const') == 'elf':
+        from dmtargets.ii_kspace import full_grid_bands
+        from dmtargets.first_pair import QSplit
+        nk = int(fpc.get('nk', 12))
+        fb = os.path.join(ws, f'ii_bands_N{nk}.npz')
+        if not os.path.exists(fb):
+            Eb, nv = full_grid_bands(atoms_from_ws(ws), nk, xc=XC.get(io['xc_dos'], io['xc_dos']), ecut=io['ecut'],
+                                     n_cond=int(fpc.get('n_cond', 16)), txt=os.path.join(ws, f'ii_bands_N{nk}.txt'))
+            np.savez(fb, E=Eb, nval=nv)
+        bd = np.load(fb)
+        recip = 2 * np.pi * np.asarray(atoms_from_ws(ws).cell.reciprocal())
+        for med in ('light', 'heavy'):
+            qs = QSplit(bd['E'], int(bd['nval']), egap, recip=recip, mode=med, seed=12 if med == 'light' else 13)
+            m4 = make(r, eth, first_pair=qs)
+            f4 = f'ionization_table_dm_{med}.csv'
+            write_ccdarksens_table(os.path.join(ws, f4), E, m4.table(E, nmax=io['nmax'], n_events=io['n_events']))
+            e4, fa4 = m4.mean_pair_energy(io['E_max_eV'], 4 * io['n_events'])
+            variants[f'dm_{med}'] = dict(table=f4, r=r, Eth_over_Eg=ratio, eps_eV=float(e4), fano=float(fa4), mediator=med,
+                                         note=f'first pair from {med}-mediator DM transitions on the {nk}^3 grid (QSplit)')
     # alternative cascade models (near-threshold yield is model dependent for narrow gaps: SrCd2Sb2 P(n>=2 | 3 eV) is 1% with 'rk'
     # and 68% with 'const'; both fit the 50 eV pair energies and Si's near-threshold table), written as variants 'alt_<model>'
     ALT = {'rk': (11450.5, 1.4), 'const': (23.575, 1.8)}   # joint fits incl. Si near threshold (yield_fit_v3.json)
@@ -884,6 +909,10 @@ def run_ccdarksens(spec, ws):
                                       source=f"cascade MC on the {ij.get('xc_dos', 'DFT')} DOS, r = {ij['r']}, E_th = {ij['E_th_eV']:.3f} eV; {ij.get('calibration')}")
         for tag, v in (ij.get('variants') or {}).items():          # yield uncertainty band (leave-one-out calibrations)
             f = os.path.join(out, f'ionization_table_cascadeMC_{tag}.csv'); shutil.copy2(os.path.join(ws, v['table']), f)
+            if v.get('mediator'):
+                variants[f'cascade_mc_{tag}'] = dict(table_csv=f, pair_energy_eV=round(v['eps_eV'], 4), fano=round(v['fano'], 4),
+                                                     mediator=v['mediator'], source=v.get('note', ''))
+                continue
             variants[f'cascade_mc_{tag}'] = dict(table_csv=f, pair_energy_eV=round(v['eps_eV'], 4), fano=round(v['fano'], 4),
                                                  source=(f"cascade MC, alternative model {tag[4:]} (r/A = {v['r']}, E_th/E_g = {v['Eth_over_Eg']})"
                                                          if tag.startswith('alt_') else
@@ -953,7 +982,11 @@ def run_limits(spec, ws):
     res = {}
     for an in L['analyses']:
         for med in (L.get('mediators') or spec['ccdarksens']['mediators']):
-            for v in variants:
+            vmed = [v for v in variants if cj['ionization']['variants'].get(v, {}).get('mediator') in (None, med)]
+            own = f'cascade_mc_dm_{med}'
+            if own in cj['ionization']['variants'] and vs != 'all':      # first-pair table of this mediator replaces the default
+                vmed = [own if v == cj['ionization']['default'] else v for v in vmed]
+            for v in vmed:
                 label = f"{an}|{med}|{v}"
                 w = os.path.join(ws, 'limits', f'{an}_{med}_{v}')
                 r = cpp_run(card, f"{spec['name']}_{an}_{med}_{v}", med, ANALYSES[an], workdir=w, out_json=os.path.join(w, 'result.json'),
