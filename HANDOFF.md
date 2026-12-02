@@ -4,6 +4,17 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-02 ~15:30 UTC (user: "write a full latex example of how things go from DFT to rate calculation and ionization in silicon and another novel material ... pedagogical ... full math ... a lot of good visuals"):** latex/dft_to_rates_walkthrough.tex (15 pp, standalone) + figures latex/figures/W_*.png from src/analysis/fig_walkthrough.py (real pipeline outputs: Si darkelf_recipe package + p100K yield; SrCd2Sb2 tb09_k886_r2z_ecut100 package + its own cascade table; limits from CCDarkSens scans). Numbers in data/benchmarks/walkthrough_numbers.json.
+
+**2026-12-02 14:40 UTC (user: "go ahead with the near gap work in that order"):** e-ph backend switched to QE DFPT + EPW for the
+near-gap work: the GPAW finite-displacement LCAO acoustic g violates the sum rule structurally (no clean fix at finite q; the old
+~/work/eph/Si data were also lost in a reset), while DFPT g obey it and EPW has phonon-assisted absorption built in (lindabs, Noffsinger
+2012). EPW built from the QE 7.3.1 tree (make epw; Wannier90 3.1.0 source copied into external/wannier90; now in scripts/setup_env.sh
+dft). QE's ZG special-displacement tools (ZG.x) were built too (route A2). QUEUE 62 (run_queue62.sh -> dft/Si_epw/run_si_epw.sh,
+resumable): Si PBE SG15-ONCV, DFPT 4^3 q, Wannier sp3 8^3 k, EPW lindabs at 135/300 K scissored to the measured gap (16^3 fine k/q).
+Then: python src/analysis/si_epw_absorption_check.py (vs Rajkanan alpha(E,T); pass x1.5 over Eg..2.5 eV) = validation A1.
+B2 (acoustic ASR of the GPAW g) is superseded by using DFPT/EPW couplings for B3 as well (EPW scattering rates).
+
 **2026-12-02 ~14:30 UTC (user: "start on 1 [automated escalation incl. GW] and start thinking about 3 [near-gap first principles, validate, insert into chain]"):**
 - NEW dmchain stages `assess` and `gw` (after validate; enabled by the new_material profile). assess = src/dmchain/assess.py (pure rules,
   calibrated on data/benchmarks/bench_*: flags small_gap < 0.3 eV, spread > x3, sign_disagree, gapless, no_trusted_functional, band-edge
