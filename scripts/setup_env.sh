@@ -65,6 +65,11 @@ if has dft; then
     git clone -q --depth 1 --branch v3.1.0 https://github.com/wannier-developers/wannier90.git "$W90"
     (cd "$W90" && cp config/make.inc.gfort make.inc && make -j"$JOBS" wannier post > make.log 2>&1)
   fi
+  if [ ! -x "$QE_BIN/epw.x" ]; then          # EPW (electron-phonon, phonon-assisted absorption; dft/Si_epw). Its Wannier library is
+    say "EPW (QE 7.3.1) -> $QE_BIN/epw.x"       # built from the same Wannier90 source (the QE submodule is empty in a --depth 1 clone)
+    [ -n "$(ls -A "$QE/external/wannier90" 2>/dev/null)" ] || cp -r "$W90/." "$QE/external/wannier90/"
+    (cd "$QE" && make -j"$JOBS" epw > make_epw.log 2>&1)
+  fi
 fi
 
 # ======================================================================== setups (needs the dft Python packages: gpaw)
