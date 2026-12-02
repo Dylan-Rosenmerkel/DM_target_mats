@@ -1,0 +1,8 @@
+{
+ "stage": "gw",
+ "hash": "d7ddc4db85bd",
+ "outputs": {
+  "gw": "gw.json",
+  "gap_eV": 1.019340523842735
+ }
+}

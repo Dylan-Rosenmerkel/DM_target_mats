@@ -11,7 +11,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
   InAs/InSb/PbTe/SnTe/Bi2Se3 all go to GW; ZrTe5 blind -> GW). gw = G0W0@PBE (PPA) at the grid k nearest the validate edges + SOC on the
   corrected bands; gap = validate PBE+SOC edge gap + (GW - PBE). response gap 'auto' uses assess.json. Runner: assess/gw are SOFT
   (downstream reruns only if the gap target changes). validate now stores k_vbm/k_cbm and band-edge characters (dftkit edge_character).
-  Tests: src/tests/test_assess.py. Smoke: specs/Si_gw_smoke.yaml (validate pbe -> assess -> gw, coarse).
+  Tests: src/tests/test_assess.py. Smoke PASSED: specs/Si_gw_smoke.yaml (validate pbe 0.61 -> assess no_trusted_functional -> gw
+  3^3/50 eV 1.02 eV (expt 1.17) -> runner marks downstream stale). GW uses stock gpaw_data setups (generated setups lack EXX X_p).
 - PLAN for 3: docs/theory/near_gap_plan_2026-12-02.md (literature check: Nielsen-Fischetti 2610.16949 = pair energy only; QCDark2
   2603.12326 phenomenological yield; no published first-principles phonon-assisted DM-electron scattering found yet). Order: B2 acoustic
   sum-rule fix of eph g -> A1 phonon-assisted eps2 for Si at q->0 vs measured absorption -> finite q + ZG-supercell cross-check -> Ge
