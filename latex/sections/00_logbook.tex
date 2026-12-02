@@ -2,6 +2,21 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-02 -- Phonon-assisted absorption of Si from first principles: within a factor 2 of experiment}
+\begin{itemize}
+\item Why: just above an indirect gap, light dark matter can excite an electron only if a phonon supplies the missing momentum. RPA-DFT
+loss functions have no phonons and are 40--140 times too weak there; so far we filled the window from measured absorption.
+\item What was run: QE (PBE, SG15 ONCV) + DFPT phonons on a $4^3$ grid + EPW (8 Wannier functions, phonon-assisted absorption,
+\texttt{lindabs}) on $16^3$ electron and phonon grids, 135~K, bands scissored to the measured 1.164~eV (queue 62).
+\item Result: $\epsilon_2(\omega)$ follows the measured absorption (Rajkanan--Singh--Shewchun) over four decades from the gap to the direct edge.
+EPW/measured: 1.06 at 1.25~eV, $\approx$0.4--0.5 at 1.4--1.6~eV, 0.6--0.7 at 1.8--2.45~eV (median 0.60). It misses the strict $\times1.5$
+target in 1.35--1.7~eV and meets $\times2$ almost everywhere.
+\item Suspects for the factor 0.6: the $16^3$ sampling (visible wiggles), the missing electron--hole attraction (excitonic enhancement
+near an indirect edge), PBE matrix elements. Next: 300~K (temperature dependence), then $24^3$.
+\item Files: \texttt{dft/Si\_epw/run\_si\_epw.sh}, \texttt{src/analysis/si\_epw\_absorption\_check.py},
+\texttt{data/benchmarks/si\_epw\_absorption.json}, Fig.\ \texttt{V\_si\_epw\_absorption.png}.
+\end{itemize}
+
 \subsection*{2026-12-02 -- The chain now decides by itself when a computed gap needs $GW$ (new stages \texttt{assess} and \texttt{gw})}
 \begin{itemize}
 \item Why: limits for new materials must not need a measured gap. The chain computed gaps with several functionals but had no rule for when to distrust them, and $GW$ ran only as hand-made scripts.

@@ -4,6 +4,13 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-02 18:20 UTC: A1 Si 135 K DONE (queue 62, EPW lindabs, 16^3 k and q, PBE scissored to 1.164 eV):** eps2 follows the measured
+(Rajkanan) indirect absorption over 4 decades from the gap to the direct edge; EPW/measured median 0.60, range 0.34-1.13 over Eg+0.05..2.5 eV
+(minimum ~0.4 at 1.4 eV, where the 16^3 grid shows sampling wiggles; 1.06 at 1.25 eV, 0.6-0.7 at 1.8-2.45 eV). Fails the strict x1.5 band
+at 1.35-1.7 eV, passes x2 almost everywhere (vs RPA-DFT x40-140 too low there). Suspects for the ~0.6: k/q sampling (wiggles), no
+electron-hole attraction (excitonic enhancement near indirect edges is not in lindabs), PBE matrix elements. 300 K running (done ~20:45 UTC);
+then a 24^3 convergence run. data/benchmarks/si_epw_absorption.json, latex/figures/V_si_epw_absorption.png.
+
 **2026-12-02 15:30 UTC (user: "pause ZrTe5 and start the yield work now"):** queue 22 PAUSED (paused.txt; validate pbe/r2scan
 checkpointed, tb09 restarts). QUEUE 63 (run_queue63.sh -> dft/Si_epw/run_si_epw_hot.sh): Si hot-carrier e-ph rates from DFPT+EPW
 (reuses queue-62 DFPT; nscf 40 bands; 18 Wannier s,p,d; mode-resolved Im Sigma at 1 K and 163 K on 1500 random k, 16^3 q) -> next:
