@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-02 13:45 UTC (user): ZrTe5 response scissor = measured ~25 meV (spec response.gap_target_eV: 0.025; was r2SCAN 100 meV). Validate so far: SOC gap at Gamma PBE 80 meV, r2SCAN 100 meV, TB09 running. User priority: limits for NEW materials must not need experimental input -> keep the DFT-only (blind) gap path and test how much the limits move between blind and measured gaps (ZrTe5 blind rerun at the r2SCAN/TB09 gap is a candidate follow-up).**
+
 **2026-12-02 07:35 UTC: dmchain validate now checkpoints per functional (validate_<xc>_gap.json; reuses a matching validate_<xc>.gpw via stages._reusable_gpw). Without it the stage (PBE SCF+bands ~4 h, r2SCAN ~3 h, TB09) restarted from zero at every ~5 h container reset and could never finish for ZrTe5. Queue 22 restarted on the new code at 07:33 (reused the PBE gpw). PBE and r2SCAN: no gap on the 8^3 SCF grid (semimetal in DFT, as expected for ZrTe5).**
 
 **ZrTe5 (queue 22) 2026-12-02 01:20 UTC: relax DONE 00:22 UTC (r2SCAN-D4, internal positions only ('z' mode, experimental cell a=b=7.504 A primitive / c=13.676 A, gamma 149.2), Cmcm kept, fmax 0.015 eV/A, residual stress -0.92/-0.92/-0.49 GPa; converged at ecut 500 eV, k 11x11x3). Now: validate stage (PBE scf + bands, ~4 min/SCF iter, 2 ranks). Then ELF/rates. Workspace $DMT_WORK/dmchain/ZrTe5/newmat.**
