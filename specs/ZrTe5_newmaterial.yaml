@@ -10,7 +10,10 @@ profile: new_material
 structure: {cif: dft/ZrTe5/ZrTe5_expt.cif}
 relax: {auto: {mode: z, functionals: [r2scan-d4], prefer: [r2scan-d4], rattle: {enabled: false}, fmax: 0.015}}
 validate: {functionals: [pbe, r2scan, tb09]}            # HSE06 too slow for screening here (as SrSn2As2); add later if needed
-response: {gap_target_eV: {from_validation: r2scan}}
+# 2026-12-02 (user): scissor to a measured gap, ~25 meV (bulk optics/transport/ARPES range a few-40 meV; STM surface gaps are larger,
+# ~80-100 meV). Was {from_validation: r2scan} = 100 meV (PBE 80 meV). Set here, not as validate.expt_gap_eV, so the finished validate
+# stage keeps its hash. The blind (DFT-only) gap is kept in validation.json for the predicted-vs-measured comparison.
+response: {gap_target_eV: 0.025}
 soc: {enabled: true, kpts: [12, 12, 6]}
 run: {tag: newmat, cores: 2, stage_cores: {response: 2}}  # 2 cores: shares the machine with the GW queue (20)
 ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
