@@ -10,8 +10,10 @@ checkpointed, tb09 restarts). QUEUE 63 (run_queue63.sh -> dft/Si_epw/run_si_epw_
 converter to CascadeELF(phonon_rates=) (dmtargets.eph) and Si test with nothing fitted (eps 3.73, Fano, Lewis p2). Earlier diagnosis
 (yield_si_diag.json): the Lewis p2 deficit is fixed by weaker hole ionization -> hole-phonon physics is the suspect.
 B1: new opt-in ionization.first_pair {enabled, nk, n_cond} -> per-mediator tables ionization_table_dm_{light,heavy}.csv (QSplit on
-the material's full-grid bands), card variants cascade_mc_dm_<med> tagged by mediator, limits use them for that mediator. Smoke:
-specs/Si_firstpair_smoke.yaml (workspace ~/work/dmchain/Si/fpsmoke links the darkelf_recipe package). resume_all: queue-running
+the material's full-grid bands), card variants cascade_mc_dm_<med> tagged by mediator, limits use them for that mediator. Smoke PASSED
+(specs/Si_firstpair_smoke.yaml, coarse, 200 events): eps 3.82 (JDOS) / 3.84 (light) / 3.81 (heavy) eV; P(n>=2) at 4.5/5.5/6.5 eV =
+0.15/0.38/0.73 (JDOS), 0.12/0.28/0.77 (light), 0.17/0.35/0.73 (heavy): the light-mediator first pair delays the 2nd electron by ~0.1 P
+at 5.5 eV (noise ~0.03). Production numbers need n_events >= 1000 and nk 16. resume_all: queue-running
 check anchored (a shell whose command line mentioned a queue script blocked its launch).
 
 **2026-12-02 ~15:30 UTC (user: "write a full latex example of how things go from DFT to rate calculation and ionization in silicon and another novel material ... pedagogical ... full math ... a lot of good visuals"):** latex/dft_to_rates_walkthrough.tex (15 pp, standalone) + figures latex/figures/W_*.png from src/analysis/fig_walkthrough.py (real pipeline outputs: Si darkelf_recipe package + p100K yield; SrCd2Sb2 tb09_k886_r2z_ecut100 package + its own cascade table; limits from CCDarkSens scans). Numbers in data/benchmarks/walkthrough_numbers.json.
