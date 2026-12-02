@@ -15,7 +15,17 @@ import subprocess
 import sys
 
 from . import spec as S
-from .stages import STAGES, DEPENDS, MPI_STAGES, OPTIONAL, RUN
+from .stages import STAGES, DEPENDS, MPI_STAGES, OPTIONAL, RUN, resolve_gap_target
+
+# stages that only (re)decide the response gap target: running them marks the downstream stages stale only if that target changes
+SOFT = {'assess', 'gw'}
+
+
+def _gap_or_none(spec):
+    try:
+        return resolve_gap_target(spec, S.workspace(spec))
+    except Exception:                                        # noqa: BLE001  (no validation.json yet, assess pending, ...)
+        return None
 
 
 def _marker(ws, st):
@@ -70,7 +80,9 @@ def main():
             print(f'[dmchain] {st}: disabled in spec'); continue
         if state[st] == 'done' and st not in force and not stale:
             print(f'[dmchain] {st}: up to date'); continue
-        stale = True                                        # everything downstream of a rerun stage reruns too
+        gap0 = _gap_or_none(spec) if st in SOFT and not stale else None
+        if st not in SOFT or stale:
+            stale = True                                    # everything downstream of a rerun stage reruns too
         print(f'[dmchain] {st}: running', flush=True)
         if st in MPI_STAGES:
             n = str((spec['run'].get('stage_cores') or {}).get(st, spec['run']['cores']))   # e.g. {response: 2}: fewer ranks, less memory
@@ -85,6 +97,11 @@ def main():
                 raise subprocess.CalledProcessError(rc, cmd)
         else:
             run_stage_inproc(spec, st)
+        if st in SOFT and not stale:
+            gap1 = _gap_or_none(spec)
+            if gap1 != gap0:
+                print(f'[dmchain] {st}: gap target {gap0} -> {gap1} eV: downstream stages rerun', flush=True)
+                stale = True
     if spec['run'].get('repo_copy'):                        # small outputs into the repository (data/dmchain/<material>/<tag>/)
         dst = os.path.join(S.REPO, 'data', 'dmchain', spec['name'], spec['run']['tag']); os.makedirs(dst, exist_ok=True)
         for f in os.listdir(ws):

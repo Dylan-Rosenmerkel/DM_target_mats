@@ -4,6 +4,20 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-02 ~14:30 UTC (user: "start on 1 [automated escalation incl. GW] and start thinking about 3 [near-gap first principles, validate, insert into chain]"):**
+- NEW dmchain stages `assess` and `gw` (after validate; enabled by the new_material profile). assess = src/dmchain/assess.py (pure rules,
+  calibrated on data/benchmarks/bench_*: flags small_gap < 0.3 eV, spread > x3, sign_disagree, gapless, no_trusted_functional, band-edge
+  character swap 'ordering'; trusted -> mean(TB09, HSE06) +- max(0.05 eV, 10 %); Si/GaAs/Ge/GaSb pass with expt inside the uncertainty,
+  InAs/InSb/PbTe/SnTe/Bi2Se3 all go to GW; ZrTe5 blind -> GW). gw = G0W0@PBE (PPA) at the grid k nearest the validate edges + SOC on the
+  corrected bands; gap = validate PBE+SOC edge gap + (GW - PBE). response gap 'auto' uses assess.json. Runner: assess/gw are SOFT
+  (downstream reruns only if the gap target changes). validate now stores k_vbm/k_cbm and band-edge characters (dftkit edge_character).
+  Tests: src/tests/test_assess.py. Smoke PASSED: specs/Si_gw_smoke.yaml (validate pbe 0.61 -> assess no_trusted_functional -> gw
+  3^3/50 eV 1.02 eV (expt 1.17) -> runner marks downstream stale). GW uses stock gpaw_data setups (generated setups lack EXX X_p).
+- PLAN for 3: docs/theory/near_gap_plan_2026-12-02.md (literature check: Nielsen-Fischetti 2610.16949 = pair energy only; QCDark2
+  2603.12326 phenomenological yield; no published first-principles phonon-assisted DM-electron scattering found yet). Order: B2 acoustic
+  sum-rule fix of eph g -> A1 phonon-assisted eps2 for Si at q->0 vs measured absorption -> finite q + ZG-supercell cross-check -> Ge
+  -> chain stage `phonon_assisted` (auto on indirect gaps) + ionization.phonons first_principles + first_pair auto.
+
 **2026-12-02 13:45 UTC (user): ZrTe5 response scissor = measured ~25 meV (spec response.gap_target_eV: 0.025; was r2SCAN 100 meV). Validate so far: SOC gap at Gamma PBE 80 meV, r2SCAN 100 meV, TB09 running. User priority: limits for NEW materials must not need experimental input -> keep the DFT-only (blind) gap path and test how much the limits move between blind and measured gaps (ZrTe5 blind rerun at the r2SCAN/TB09 gap is a candidate follow-up).**
 
 **2026-12-02 07:35 UTC: dmchain validate now checkpoints per functional (validate_<xc>_gap.json; reuses a matching validate_<xc>.gpw via stages._reusable_gpw). Without it the stage (PBE SCF+bands ~4 h, r2SCAN ~3 h, TB09) restarted from zero at every ~5 h container reset and could never finish for ZrTe5. Queue 22 restarted on the new code at 07:33 (reused the PBE gpw). PBE and r2SCAN: no gap on the 8^3 SCF grid (semimetal in DFT, as expected for ZrTe5).**

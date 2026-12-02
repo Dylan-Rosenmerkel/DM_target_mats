@@ -1,0 +1,9 @@
+{
+ "stage": "assess",
+ "hash": "d7ddc4db85bd",
+ "outputs": {
+  "assess": "assess.json",
+  "decision": "gw_pending",
+  "run_gw": true
+ }
+}

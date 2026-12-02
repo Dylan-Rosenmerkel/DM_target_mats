@@ -24,9 +24,13 @@ import numpy as np
 
 from . import spec as S
 
-STAGES = ['structure', 'relax', 'validate', 'response', 'package', 'soc', 'large_q', 'ionization', 'transport', 'ccdarksens', 'limits']
+STAGES = ['structure', 'relax', 'validate', 'assess', 'gw', 'response', 'package', 'soc', 'large_q', 'ionization', 'transport', 'ccdarksens', 'limits']
 _UP = ('structure', 'relax', 'validate', 'response')
 DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'validate': ('structure', 'relax', 'validate'),
+           # assess / gw decide the response gap target; they are 'soft' (dmchain.__main__.SOFT): rerunning them makes the downstream
+           # stages stale only if the gap target changes, so finished workspaces are not recomputed for nothing
+           'assess': ('structure', 'relax', 'validate', 'response', 'assess', 'gw'),
+           'gw': ('structure', 'relax', 'validate', 'response', 'assess', 'gw'),
            'response': _UP,
            'package': _UP + ('package', 'material'),
            'soc': _UP + ('soc',),
@@ -35,8 +39,8 @@ DEPENDS = {'structure': ('structure',), 'relax': ('structure', 'relax'), 'valida
            'transport': _UP + ('package', 'material', 'large_q', 'ionization', 'transport'),
            'ccdarksens': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'ccdarksens'),
            'limits': _UP + ('package', 'material', 'soc', 'large_q', 'ionization', 'transport', 'ccdarksens', 'limits')}
-MPI_STAGES = {'relax', 'validate', 'response', 'soc'}
-OPTIONAL = {'relax', 'validate', 'soc', 'large_q', 'ionization', 'transport', 'limits'}             # skipped unless <stage>.enabled is true
+MPI_STAGES = {'relax', 'validate', 'gw', 'response', 'soc'}
+OPTIONAL = {'relax', 'validate', 'assess', 'gw', 'soc', 'large_q', 'ionization', 'transport', 'limits'}             # skipped unless <stage>.enabled is true
 
 
 # ------------------------------------------------------------------ structure
@@ -166,6 +170,21 @@ def _reusable_gpw(gpw, atoms, kpts):
         return False
 
 
+def _edge_char_at(gpw, k_vbm, k_cbm):
+    """Band-edge orbital character (dftkit.gpaw_gap.edge_character) at the VBM and CBM k-points of a validate SCF; None on failure."""
+    try:
+        from gpaw import GPAW
+        from dftkit.gpaw_gap import edge_character
+        c0 = GPAW(gpw, txt=None)
+        nb = int(round(c0.get_number_of_electrons())) // 2 + 12
+        c = c0.fixed_density(kpts=np.array([k_vbm, k_cbm]), symmetry='off', nbands=nb + 8, convergence={'bands': nb}, maxiter=400,
+                             txt=gpw.replace('.gpw', '_edgechar.txt'))
+        return edge_character(c, nb=nb)
+    except Exception as e:                                   # noqa: BLE001  (diagnostic only: never fail validation on it)
+        print(f'validate: edge character skipped ({type(e).__name__}: {e})', flush=True)
+        return None
+
+
 def run_validate(spec, ws):
     """SOC band gaps with each functional in validate.functionals, same structure as the response:
     pbe / r2scan: SCF on validate.kpts, SOC on the high-symmetry points of the cell (ASE bandpath special points) + 3^3 cubes;
@@ -197,7 +216,9 @@ def run_validate(spec, ws):
             if not _reusable_gpw(gpw, at, v['kpts']):
                 robust_scf(at, xc, gpw, kpts=tuple(v['kpts']))
             r = soc_gap(gpw, kset, lab)
-            res['gaps'][xc] = dict(indirect=r['indirect'], direct=r['direct'], vbm_at=r['vbm_at'], cbm_at=r['cbm_at'], method='points+cubes')
+            res['gaps'][xc] = dict(indirect=r['indirect'], direct=r['direct'], vbm_at=r['vbm_at'], cbm_at=r['cbm_at'], method='points+cubes',
+                                   k_vbm=r['k'][r['labels'].index(r['vbm_at'])], k_cbm=r['k'][r['labels'].index(r['cbm_at'])])
+            res['gaps'][xc]['edge_char'] = _edge_char_at(gpw, res['gaps'][xc]['k_vbm'], res['gaps'][xc]['k_cbm'])
             g_hse = None
             if 'hse06' in v['functionals'] and r['indirect'] > 0:   # its gap on the HSE grid, now, before another functional's setups
                 b = at.copy()                                       # are put first on the setup path (rereading later mixes setups)
@@ -211,6 +232,11 @@ def run_validate(spec, ws):
         elif xc == 'tb09':
             calc = robust_scf(at, 'tb09', os.path.join(ws, 'validate_tb09.gpw'), kpts=tuple(v['kpts']))
             res['gaps'][xc] = dict(indirect=grid_gap(calc), method=f"SCF grid {v['kpts']}")
+            try:                                                    # band-edge character on the SCF grid (for dmchain.assess)
+                from dftkit.gpaw_gap import edge_character
+                res['gaps'][xc]['edge_char'] = edge_character(calc)
+            except Exception as e:                                  # noqa: BLE001  (diagnostic only: never fail validation on it)
+                print(f'validate: tb09 edge character skipped ({type(e).__name__}: {e})', flush=True)
         elif xc == 'hse06':
             a = at.copy()
             a.calc = GPAW(mode=PW(v['hse_ecut']), xc='HSE06', kpts={'size': tuple(v['hse_kpts']), 'gamma': True}, nbands='150%',
@@ -236,6 +262,141 @@ def run_validate(spec, ws):
     return {'validation': 'validation.json'}
 
 
+def _explicit_gap(spec):
+    t = spec['response']['gap_target_eV']
+    return float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) else None
+
+
+def run_assess(spec, ws):
+    """Decide how far the computed gap can be trusted and whether GW must run (dmchain.assess). Runs twice in effect: before gw
+    (decision) and, via run_gw, again after it (final gap). -> assess.json"""
+    from .assess import assess_gap
+    try:
+        from gpaw.mpi import world
+    except ImportError:
+        class world: rank = 0                                # noqa: N801  (assess runs without GPAW too)
+    val = json.load(open(os.path.join(ws, 'validation.json'))) if os.path.exists(os.path.join(ws, 'validation.json')) else {'gaps': {}}
+    fg = os.path.join(ws, 'gw.json')
+    gwr = json.load(open(fg)) if os.path.exists(fg) else None
+    t = spec['response']['gap_target_eV']
+    res = assess_gap(val['gaps'], expt_gap=spec['validate'].get('expt_gap_eV'), explicit_target=_explicit_gap(spec),
+                     gw_mode=(spec.get('gw') or {}).get('enabled', False), gw_result=gwr if gwr and not gwr.get('skipped') else None)
+    if isinstance(t, dict):                                  # from_validation: the user chose a functional; record, do not override
+        res['reasons'].append(f"response.gap_target_eV = {t}: the response uses that functional's gap, not the assessed one")
+    if world.rank == 0:
+        json.dump(res, open(os.path.join(ws, 'assess.json'), 'w'), indent=1, default=float)
+    print('[assess] ' + res['decision'] + (f" gap {res['gap_target_eV']:.3f} eV" if res.get('gap_target_eV') is not None else '')
+          + ' | ' + '; '.join(res['reasons']), flush=True)
+    return {'assess': 'assess.json', 'decision': res['decision'], 'run_gw': res['run_gw']}
+
+
+def _label_to_k(label, pts):
+    """'G-0.020,+0.020,+0.000' -> special point G + offset (crystal coordinates), the labels of dftkit.gpaw_gap.kset_around."""
+    import re
+    m = re.match(r'^(.*?)([+-]\d+\.\d+,[+-]\d+\.\d+,[+-]\d+\.\d+)?$', label)
+    base = np.array(pts[m.group(1)], float)
+    return base + (np.array([float(x) for x in m.group(2).split(',')]) if m.group(2) else 0.0)
+
+
+def run_gw(spec, ws):
+    """G0W0@PBE + SOC band gap, run when assess asks for it (gw.enabled 'auto') or always (true). Method as dft/SrSn2As2/gw_run.py
+    (C2DB recipe): scalar PBE ground state with many bands; one-shot G0W0 quasiparticle corrections for nwin bands either side of the
+    gap at the grid k-points nearest the validate PBE band edges; SOC diagonalised on the GW-corrected bands; the GW-minus-PBE change
+    of that SOC gap is added to the validate PBE+SOC edge gap (which locates off-grid edges). Band-edge characters of PBE vs GW flag a
+    reversed band order (one-shot GW on inverted states is then at its limit). -> gw.json; then assess.json is updated."""
+    sys.path.insert(0, os.path.join(S.REPO, 'src'))
+    from gpaw import GPAW, PW, FermiDirac
+    from gpaw.mpi import world
+    from dftkit.gpaw_gap import gpaw_parallel, edge_character
+    from .assess import ordering_swapped
+    fa = os.path.join(ws, 'assess.json')
+    a = json.load(open(fa)) if os.path.exists(fa) else {'run_gw': False, 'reasons': ['no assess.json (assess disabled)']}
+    out = os.path.join(ws, 'gw.json')
+    if not a.get('run_gw'):
+        if world.rank == 0:
+            json.dump({'skipped': True, 'reason': 'assess did not ask for GW: ' + '; '.join(a.get('reasons', []))}, open(out, 'w'), indent=1)
+        return {'gw': 'gw.json', 'skipped': True}
+    g = spec['gw']; Ha, Bohr = 27.211386245988, 0.529177210903
+    at = atoms_from_ws(ws)
+    val = json.load(open(os.path.join(ws, 'validation.json')))
+    ref = 'pbe' if 'pbe' in val['gaps'] else next(x for x in ('r2scan',) if x in val['gaps'])
+    pts = {k: tuple(float(x) for x in p) for k, p in at.cell.bandpath(npoints=0).special_points.items()}
+    gv = val['gaps'][ref]
+    kv = np.array(gv.get('k_vbm') or _label_to_k(gv['vbm_at'], pts)); kc = np.array(gv.get('k_cbm') or _label_to_k(gv['cbm_at'], pts))
+    if g.get('kpts'):
+        K = tuple(int(x) for x in g['kpts'])
+    else:
+        rec = 2 * np.pi * np.linalg.norm(at.cell.reciprocal(), axis=1)
+        K = tuple(int(max(1, np.ceil(x / g['kspacing_invA']))) for x in rec)
+    _use_setups(g.get('setup_path'))
+    gs = os.path.join(ws, f'gw_gs_k{"x".join(map(str, K))}.gpw')
+    if not os.path.exists(gs):
+        b = at.copy()
+        b.calc = GPAW(mode=PW(g['ecut_gs']), xc='PBE', kpts={'size': K, 'gamma': True}, occupations=FermiDirac(0.01),
+                      convergence={'density': 1e-6}, txt=gs.replace('.gpw', '.txt'), **gpaw_parallel())
+        b.get_potential_energy()
+        npw = b.get_volume() / Bohr ** 3 * (2 * g['ecut_gw'] / Ha) ** 1.5 / (6 * np.pi ** 2)   # plane waves at ecut_gw
+        b.calc.diagonalize_full_hamiltonian(nbands=int(g['nb_mult'] * npw), expert=True)
+        b.calc.write(gs + '.tmp', mode='all')
+        if world.rank == 0:
+            os.replace(gs + '.tmp', gs)
+        world.barrier()
+    calc = GPAW(gs, txt=None, parallel={'domain': 1})
+    nocc = int(round(calc.get_number_of_electrons())) // 2
+    b0, b1 = nocc - g['nwin'], nocc + g['nwin']
+    kd = calc.wfs.kd; bzk = kd.bzk_kc
+
+    def ibz_of(k):
+        d = bzk - k; d -= np.round(d)
+        return int(kd.bz2ibz_k[int(np.argmin(np.linalg.norm(d, axis=1)))])
+    kidx = sorted({ibz_of(kv), ibz_of(kc)})
+    from gpaw.response.g0w0 import G0W0
+    kw = dict(bands=(b0, b1), kpts=kidx, ecut=g['ecut_gw'], ecut_extrapolation=False, filename=os.path.join(ws, 'g0w0'),
+              integrate_gamma='sphere', nblocksmax=True)
+    if g.get('ppa', True):
+        kw['ppa'] = True
+    else:
+        kw['frequencies'] = {'type': 'nonlinear', 'domega0': 0.025, 'omega2': 10.0}
+    r = G0W0(gs, **kw).calculate()
+    qp, eks = np.asarray(r['qp'])[0], np.asarray(r['eps'])[0]          # (selected k, band window)
+    nibz = len(calc.get_ibz_k_points())
+    e = np.array([[calc.get_eigenvalues(kpt=k, spin=0) for k in range(nibz)]])
+    e_gw = e.copy()
+    for j, k in enumerate(kidx):
+        dq = qp[j] - eks[j]
+        e_gw[0, k, b0:b1] += dq
+        e_gw[0, k, :b0] += dq[nocc - b0 - 1]                           # deeper valence bands: rigid VBM shift
+        e_gw[0, k, b1:] += dq[nocc - b0]                               # higher conduction bands: rigid CBM shift
+    bzsel = [int(kd.ibz2bz_k[k]) for k in kidx]
+    n2 = min(nocc + 20, calc.get_number_of_bands())
+    from gpaw.spinorbit import soc_eigenstates
+    soc_gap_ = {}
+    for lab, ee in (('pbe', e), ('gw', e_gw)):
+        E = soc_eigenstates(calc, n1=0, n2=n2, eigenvalues=ee[:, :, :n2]).eigenvalues()
+        vb = max(E[i, 2 * nocc - 1] for i in bzsel); cb = min(E[i, 2 * nocc] for i in bzsel)
+        soc_gap_[lab] = float(cb - vb)
+    ch = {}
+    for lab, ee in (('pbe', e), ('gw', e_gw)):
+        try:
+            E = soc_eigenstates(calc, n1=0, n2=n2, eigenvalues=ee[:, :, :n2]).eigenvalues()
+            iv = max(bzsel, key=lambda i: E[i, 2 * nocc - 1]); ic = min(bzsel, key=lambda i: E[i, 2 * nocc])
+            ch[lab] = edge_character(calc, nb=n2, eigenvalues=ee, k_vbm=iv, k_cbm=ic)
+        except Exception as ex:                                         # noqa: BLE001
+            print(f'gw: edge character skipped ({type(ex).__name__}: {ex})', flush=True)
+    delta = soc_gap_['gw'] - soc_gap_['pbe']
+    res = dict(K=list(K), ecut_gs=g['ecut_gs'], ecut_gw=g['ecut_gw'], ppa=bool(g.get('ppa', True)), bands=[b0, b1], k_ibz=kidx,
+               reference=ref, ref_gap_eV=float(gv['indirect']), soc_gap_grid_pbe=soc_gap_['pbe'], soc_gap_grid_gw=soc_gap_['gw'],
+               delta_gw_eV=delta, gap_eV=float(gv['indirect']) + delta, qp=qp.tolist(), eps=eks.tolist(), edge_char=ch,
+               inverted_vs_pbe=bool(len(ch) == 2 and ordering_swapped(ch['pbe'], ch['gw'])),
+               note='G0W0@PBE (one-shot, ' + ('plasmon pole' if g.get('ppa', True) else 'full frequency') + f', {K} k, ecut {g["ecut_gw"]} eV, '
+                    'no ecut extrapolation: SrSn2As2 tests put these at <~0.05 eV of converged for the gap change)')
+    if world.rank == 0:
+        json.dump(res, open(out, 'w'), indent=1, default=float)
+    world.barrier()
+    run_assess(spec, ws)                                                # final decision with the GW gap
+    return {'gw': 'gw.json', 'gap_eV': res['gap_eV']}
+
+
 def resolve_gap_target(spec, ws):
     """response.gap_target_eV: a number (eV), null (no scissor), {'from_validation': '<functional>'} (a computed gap from
     validation.json, for materials without a measured gap), or 'auto': validate.expt_gap_eV if given, else the mean of the TB09 and
@@ -245,6 +406,12 @@ def resolve_gap_target(spec, ws):
     if t == 'auto':
         if spec['validate'].get('expt_gap_eV'):
             return float(spec['validate']['expt_gap_eV'])
+        fa = os.path.join(ws, 'assess.json')
+        if (spec.get('assess') or {}).get('enabled') and os.path.exists(fa):   # dmchain.assess decision (DFT, or GW once it ran)
+            a = json.load(open(fa))
+            if a.get('gap_target_eV') is not None:
+                return float(a['gap_target_eV'])
+            raise ValueError(f"gap_target_eV auto: assess decided {a.get('decision')!r} with no gap ({'; '.join(a.get('reasons', []))})")
         f = os.path.join(ws, 'validation.json')
         if not os.path.exists(f):
             raise ValueError("gap_target_eV 'auto' without a measured gap needs the validate stage (validate.enabled: true)")
@@ -824,5 +991,5 @@ def _plot_limits(spec, ws, rep):
     fig.tight_layout(); fig.savefig(os.path.join(ws, 'limits.png'), dpi=140)
 
 
-RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'response': run_response, 'package': run_package,
+RUN = {'structure': run_structure, 'relax': run_relax, 'validate': run_validate, 'assess': run_assess, 'gw': run_gw, 'response': run_response, 'package': run_package,
        'soc': run_soc, 'large_q': run_large_q, 'ionization': run_ionization, 'transport': run_transport, 'ccdarksens': run_ccdarksens, 'limits': run_limits}

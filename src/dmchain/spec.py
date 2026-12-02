@@ -40,6 +40,18 @@ DEFAULTS = {
     'validate': {'enabled': False, 'functionals': ['pbe', 'r2scan', 'tb09'], 'kpts': [8, 8, 8], 'ecut': 600, 'hse_kpts': [4, 4, 4],
                  'hse_ecut': 400, 'expt_gap_eV': None,
                  'setup_paths': {'tb09': 'gpaw_data', 'hse06': os.path.join(_paths.OPT, 'gpaw-setups-exx')}},
+    # assess (dmchain.assess): after validate, decide how far the computed gap can be trusted and whether to escalate to GW
+    # (rules calibrated on the gap benchmark: narrow gap, functional spread, sign disagreement, band-edge character swaps). Writes
+    # assess.json (decision, gap, uncertainty, reasons); response.gap_target_eV 'auto' then uses its gap. Off unless enabled (the
+    # new_material profile enables it).
+    'assess': {'enabled': False},
+    # gw: G0W0@PBE (GPAW, plasmon pole by default) at the band-edge k-points + SOC on the corrected bands, run when assess asks
+    # (enabled: 'auto'), always (true) or never (false). kpts: Gamma-centred grid, default from kspacing_invA (2pi/a units, 1/A).
+    # gap = PBE+SOC edge gap (validate) + [GW - PBE] SOC gap at the nearest grid k-points. Resumable (ground state .gpw kept).
+    # setup_path: GW needs PAW setups with exact-exchange data (X_p); the generated $GPAW_SETUP_PATH setups lack it, the stock
+    # gpaw-data setups have it (as for TB09).
+    'gw': {'enabled': False, 'kpts': None, 'kspacing_invA': 0.25, 'ecut_gs': 400, 'ecut_gw': 100, 'ppa': True, 'nb_mult': 1.25,
+           'nwin': 4, 'setup_path': 'gpaw_data'},
     'material': {'e_eh_eV': None, 'density_g_cm3': None},
     'response': {'method': 'gpaw_rpa', 'xc': 'tb09', 'kpts': [8, 8, 8], 'ecut': 500, 'nbands': 70, 'ecut_resp': 100,
                  'eta': 0.1, 'omegamax': 60.0, 'gap_target_eV': None,
@@ -119,6 +131,8 @@ PROFILES = {
                            'rattle': {'enabled': True}}},
         'validate': {'enabled': True, 'functionals': ['pbe', 'r2scan', 'tb09', 'hse06']},
         'response': {'gap_target_eV': 'auto'},
+        'assess': {'enabled': True},
+        'gw': {'enabled': 'auto'},
     },
 }
 
@@ -143,7 +157,7 @@ def load(path):
 
 def section_hash(spec, *sections):
     """Hash of the spec sections a stage depends on (plus the stage chain upstream); used to invalidate cached stages."""
-    optional_off = {s for s in ('relax', 'validate', 'soc', 'ionization', 'transport') if not (spec.get(s) or {}).get('enabled')}
+    optional_off = {s for s in ('relax', 'validate', 'assess', 'gw', 'soc', 'ionization', 'transport') if not (spec.get(s) or {}).get('enabled')}
     payload = json.dumps({s: spec.get(s) for s in sections if s not in optional_off}, sort_keys=True, default=str)
     return hashlib.sha1(payload.encode()).hexdigest()[:12]
 

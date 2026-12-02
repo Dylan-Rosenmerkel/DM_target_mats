@@ -1,0 +1,14 @@
+{
+ "flags": [
+  "no_trusted_functional"
+ ],
+ "reasons": [
+  "only pbe gives a gap; PBE-like functionals underestimate gaps (Si 0.6 vs 1.17 eV): validate with r2scan/tb09/hse06, or GW",
+  "gap from G0W0@PBE + SOC"
+ ],
+ "run_gw": true,
+ "decision": "gw",
+ "gap_target_eV": 1.019340523842735,
+ "uncertainty_eV": 0.10193405238427351,
+ "method": "G0W0@PBE+SOC"
+}

@@ -2,6 +2,27 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-02 -- The chain now decides by itself when a computed gap needs $GW$ (new stages \texttt{assess} and \texttt{gw})}
+\begin{itemize}
+\item Why: limits for new materials must not need a measured gap. The chain computed gaps with several functionals but had no rule for when to distrust them, and $GW$ ran only as hand-made scripts.
+\item \texttt{assess} (after \texttt{validate}): rules calibrated on our gap benchmark (11 materials, SOC, character-signed gaps). A gap is trusted only if the beyond-PBE functionals agree within a factor 3, it is above 0.3~eV, no functional closes it, and the band-edge orbital characters do not swap between functionals. A trusted gap is the mean of TB09 and HSE06, with an uncertainty of $\max(0.05~{\rm eV}, 10\%)$; otherwise the chain runs $GW$.
+
+\begin{tabular}{lccl}
+ & measured (eV) & assessed (eV) & verdict\\
+Si & 1.17 & $1.24\pm0.12$ & trusted\\
+GaAs & 1.52 & $1.57\pm0.16$ & trusted\\
+Ge & 0.74 & $0.75\pm0.07$ & trusted\\
+GaSb & 0.81 & $0.75\pm0.08$ & trusted\\
+InAs, InSb, PbTe, SnTe, Bi$_2$Se$_3$ & & & $GW$ (spread, narrow, gapless, inverted)\\
+ZrTe$_5$ (blind) & $\approx0.025$ & 0.08--0.10 & $GW$ (narrow gap)\\
+\end{tabular}
+
+Every trusted gap has the measured value inside its uncertainty, and every material where the functionals fail is sent to $GW$.
+\item \texttt{gw}: $G_0W_0$@PBE (plasmon pole) at the grid $k$-points nearest the band edges, SOC on the corrected bands, added to the PBE+SOC edge gap; the PBE and $GW$ band-edge characters flag a reversed band order. The response gap target (\texttt{auto}) then comes from \texttt{assess.json}. Both stages are ``soft'': the expensive stages after them rerun only if the gap target changes.
+\item Smoke test (Si, PBE-only validation, $3^3$ $k$, 50~eV cutoff, deliberately coarse): \texttt{assess} flags PBE-only as untrusted; \texttt{gw} gives 1.02~eV (measured 1.17, converged benchmark $G_0W_0$ 1.23); the chain marks the later stages for rerun.
+\item Files: \texttt{src/dmchain/assess.py}, \texttt{src/dmchain/stages.py} (\texttt{run\_assess}, \texttt{run\_gw}), \texttt{src/tests/test\_assess.py}, \texttt{specs/Si\_gw\_smoke.yaml}, \texttt{data/dmchain/Si/gwsmoke/}. Plan for the near-gap work (phonon-assisted loss function and yield from first principles): \texttt{docs/theory/near\_gap\_plan\_2026-12-02.md}.
+\end{itemize}
+
 \subsection*{2026-12-01 -- GPAW full-frequency $G_0W_0$ at $8^3$: normal ordering, 39~meV, and the plasmon pole is nearly exact}
 \begin{itemize}
 \item What was run: the same $8^3$ calculation as the plasmon-pole one (100~eV response cutoff, no extrapolation), but with $\Sigma_c$ integrated over real frequencies instead of using one plasmon pole per $(G,G')$. It ran 19~h on 4 ranks with ScaLAPACK (queue 51, stage F8).
