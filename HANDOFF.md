@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-02 ~15:30 UTC (user: "write a full latex example of how things go from DFT to rate calculation and ionization in silicon and another novel material ... pedagogical ... full math ... a lot of good visuals"):** latex/dft_to_rates_walkthrough.tex (15 pp, standalone) + figures latex/figures/W_*.png from src/analysis/fig_walkthrough.py (real pipeline outputs: Si darkelf_recipe package + p100K yield; SrCd2Sb2 tb09_k886_r2z_ecut100 package + its own cascade table; limits from CCDarkSens scans). Numbers in data/benchmarks/walkthrough_numbers.json.
+
 **2026-12-02 14:40 UTC (user: "go ahead with the near gap work in that order"):** e-ph backend switched to QE DFPT + EPW for the
 near-gap work: the GPAW finite-displacement LCAO acoustic g violates the sum rule structurally (no clean fix at finite q; the old
 ~/work/eph/Si data were also lost in a reset), while DFPT g obey it and EPW has phonon-assisted absorption built in (lindabs, Noffsinger
