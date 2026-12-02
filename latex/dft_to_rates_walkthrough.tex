@@ -59,18 +59,18 @@ for both materials. All figures come from the committed pipeline outputs (\code{
 \section{The question and the plan}
 
 A DM particle $\chi$ of mass $m_\chi$ in the Galactic halo passes through a detector at a few hundred km/s. If it couples to
-electrons, it can scatter off the electrons of a crystal, transferring momentum $\bm q$ and energy $\omega$. In a semiconductor the
+electrons, it can scatter off the electrons of a crystal, transferring momentum $\bm q$ and energy $\omega$~\cite{Essig2012,Essig2016}. In a semiconductor the
 transferred energy lifts an electron from the valence band to the conduction band, and the hot electron and hole then make further
-electron--hole pairs. A Skipper CCD counts the electrons, one by one, in each pixel. The experiment therefore measures
+electron--hole pairs. A Skipper CCD counts the electrons, one by one, in each pixel~\cite{Tiffenberg2017,SENSEI2020,DAMICM2023,DAMICM2025}. The experiment therefore measures
 \emph{the number of events with $n_e = 1, 2, 3, \dots$ electrons} per kilogram of target and year. The goal of the pipeline is to
 predict that histogram for a given $(m_\chi, \sigmae)$, so that the measured counts become a limit on the cross section $\sigmae$.
 
 Three pieces of physics enter, and they decouple cleanly:
 \begin{enumerate}
-\item \textbf{Astrophysics}: how many DM particles arrive, and how fast (the halo; Sec.~\ref{sec:halo}).
+\item \textbf{Astrophysics}: how many DM particles arrive, and how fast (the halo; Sec.~\ref{sec:halo})~\cite{LewinSmith1996,Baxter2021}.
 \item \textbf{The material's response}: how readily the crystal absorbs a given $(\bm q,\omega)$. This is the
   \emph{energy-loss function} $\ELF(\bm q,\omega)=\mathrm{Im}[-1/\epsilon(\bm q,\omega)]$, computed from DFT
-  (Secs.~\ref{sec:dft}--\ref{sec:largeq}).
+  (Secs.~\ref{sec:dft}--\ref{sec:largeq})~\cite{Hochberg2021,Knapen2021}.
 \item \textbf{The detector's response}: how a deposited energy $\omega$ becomes $n_e$ electrons, $P(n_e\,|\,\omega)$, from a
   Monte Carlo of the hot-carrier cascade (Sec.~\ref{sec:ion}).
 \end{enumerate}
@@ -160,8 +160,7 @@ is measured, but the internal coordinates $z$ are not available to us, so stage 
 0.02~\AA{} of Cd--Sb bond length, so this step is not cosmetic.
 \end{scbox}
 
-For a structure with no measured lattice at all, stage 2 relaxes cell and positions with several functionals (PBEsol,
-r$^2$SCAN, r$^2$SCAN-D4), checks the spread between them, and shakes the atoms (``rattle'') to make sure the symmetry it finds is a
+For a structure with no measured lattice at all, stage 2 relaxes cell and positions with several functionals (PBEsol, r$^2$SCAN~\cite{Furness2020}, r$^2$SCAN-D4~\cite{Caldeweyher2019}), checks the spread between them, and shakes the atoms (``rattle'') to make sure the symmetry it finds is a
 true minimum.
 
 %======================================================================================================================
@@ -169,34 +168,33 @@ true minimum.
 
 \subsection{Kohn--Sham equations}
 The many-electron problem is replaced by non-interacting electrons in an effective potential that reproduces the true ground-state
-density (Hohenberg--Kohn--Sham):
+density~\cite{HohenbergKohn1964,KohnSham1965}:
 \begin{equation}
 \Big[-\frac{\nabla^2}{2m_e}+v_{\rm ext}(\bm r)+v_{\rm H}[n](\bm r)+v_{\rm xc}[n](\bm r)\Big]\psi_{n\bm k}(\bm r)
 =\varepsilon_{n\bm k}\,\psi_{n\bm k}(\bm r),\qquad n(\bm r)=\sum_{n\bm k}^{\rm occ}|\psi_{n\bm k}(\bm r)|^2 .
 \label{eq:ks}
 \end{equation}
-$v_{\rm ext}$ is the potential of the nuclei (in practice PAW datasets or pseudopotentials), $v_{\rm H}$ the classical Hartree
+$v_{\rm ext}$ is the potential of the nuclei (in practice PAW datasets~\cite{Blochl1994} or pseudopotentials), $v_{\rm H}$ the classical Hartree
 repulsion, and $v_{\rm xc}=\delta E_{\rm xc}/\delta n$ everything else. The equations are solved self-consistently. By Bloch's
 theorem each state is labelled by a band $n$ and a crystal momentum $\bm k$ in the first zone, and is expanded in plane waves,
 \begin{equation}
 \psi_{n\bm k}(\bm r)=\frac{1}{\sqrt{V}}\sum_{\bm G}c_{n\bm k}(\bm G)\,e^{i(\bm k+\bm G)\cdot\bm r},\qquad
 \frac{|\bm k+\bm G|^2}{2m_e}<E_{\rm cut},
 \end{equation}
-with BZ integrals done on a Monkhorst--Pack grid ($8^3$ for Si, $8\times8\times6$ for \SCS{} in the response).
+with BZ integrals done on a Monkhorst--Pack grid~\cite{MonkhorstPack1976} ($8^3$ for Si, $8\times8\times6$ for \SCS{} in the response).
 
 \subsection{The band-gap problem, and why we scissor}
-Kohn--Sham eigenvalues are not quasiparticle energies. Semilocal functionals (PBE) underestimate gaps by 40--100\%; they can even
+Kohn--Sham eigenvalues are not quasiparticle energies. Semilocal functionals (PBE~\cite{PBE1996}) underestimate gaps by 40--100\%; they can even
 close or invert them. Which functional to trust is decided by stage 3 (validate) and stage 4 (assess):
 \begin{itemize}
-\item \textbf{TB09} (Tran--Blaha modified Becke--Johnson) is a potential-only meta-GGA designed for gaps. On our 11-material
+\item \textbf{TB09} (Tran--Blaha modified Becke--Johnson)~\cite{TranBlaha2009} is a potential-only meta-GGA designed for gaps. On our 11-material
   benchmark it is within 0.07~eV for Si, Ge, GaAs and GaSb.
-\item \textbf{r$^2$SCAN} gets band \emph{shapes} and ordering right for ordinary semiconductors but is 0.2--0.6~eV low.
+\item \textbf{r$^2$SCAN}~\cite{Furness2020} gets band \emph{shapes} and ordering right for ordinary semiconductors but is 0.2--0.6~eV low.
 \item \textbf{Spin--orbit coupling} (SOC) matters for heavy elements (Sb, Cd, Sn, Pb): it lowers the \SCS{} gap by $\sim0.25$~eV.
 \end{itemize}
 The response (Sec.~\ref{sec:resp}) is computed with TB09 bands and then \emph{scissored}: every conduction energy is shifted
 rigidly, $\varepsilon_{c\bm k}\to\varepsilon_{c\bm k}+\Delta$, with $\Delta=E_{\rm g}^{\rm target}-E_{\rm g}^{\rm TB09}$. The
-scissor fixes the threshold; the band shapes and the wave functions, which control the strength of every transition, stay those of
-DFT.
+scissor fixes the threshold; the band shapes and the wave functions, which control the strength of every transition, stay those of DFT~\cite{DelSole1993}.
 
 \begin{figure}[ht]
 \centering
@@ -223,15 +221,14 @@ below the VBM) is also used in the large-$q$ tail.}
 \section{Stage 4: can we trust the gap? (assess and \texorpdfstring{$GW$}{GW})}\label{sec:assess}
 
 For Si and \SCS{} the gap is measured, so the scissor target is fixed (Table~\ref{tab:glance}). For a material nobody has
-measured, the chain has to decide on its own. The \code{assess} stage (\code{src/dmchain/assess.py}) applies rules calibrated on the
-benchmark set:
+measured, the chain has to decide on its own. The \code{assess} stage (\code{src/dmchain/assess.py}) applies rules calibrated on the benchmark set (HSE06 is the screened hybrid of Refs.~\cite{HSE2003,HSE06}):
 \begin{equation}
 E_{\rm g}^{\rm target}=\tfrac12\big(E_{\rm g}^{\rm TB09}+E_{\rm g}^{\rm HSE06}\big),\qquad
 \delta E_{\rm g}=\max\!\big(0.05~{\rm eV},\,0.1\,E_{\rm g},\,\tfrac12|E_{\rm g}^{\rm TB09}-E_{\rm g}^{\rm HSE06}|\big),
 \end{equation}
 but only if no warning flag is raised. The flags are: a gap below 0.3~eV; beyond-PBE functionals disagreeing by more than a factor
 of 3; one functional opening the gap while another closes it; and the orbital character of the band edges swapping between
-functionals (a band inversion that depends on the method). Any flag sends the material to one-shot $G_0W_0$@PBE+SOC:
+functionals (a band inversion that depends on the method). Any flag sends the material to one-shot $G_0W_0$@PBE+SOC~\cite{Hedin1965,HybertsenLouie1986}:
 \begin{equation}
 E_{\rm g}^{GW}=E_{\rm g}^{\rm PBE+SOC}(\text{edges})+\Big[E_{\rm g}^{GW+{\rm SOC}}-E_{\rm g}^{\rm PBE+SOC}\Big]_{\text{grid }k},
 \end{equation}
@@ -250,7 +247,7 @@ S(\bm q,\omega)=\frac{2\pi}{V}\sum_f\big|\langle f|\hat n_{-\bm q}|0\rangle\big|
 \hat n_{\bm q}=\sum_j e^{-i\bm q\cdot\bm r_j}.
 \label{eq:S}
 \end{equation}
-The fluctuation--dissipation theorem relates it to the inverse dielectric function, i.e.\ to the \emph{screened} response
+The fluctuation--dissipation theorem~\cite{PinesNozieres1966} relates it to the inverse dielectric function, i.e.\ to the \emph{screened} response
 \cite{Hochberg2021,Knapen2021}:
 \begin{equation}
 S(\bm q,\omega)=\frac{q^2}{2\pi\alpha}\,\mathrm{Im}\!\left[\frac{-1}{\epsilon(\bm q,\omega)}\right]\equiv\frac{q^2}{2\pi\alpha}\,\ELF(\bm q,\omega).
@@ -261,7 +258,7 @@ electrons screen the perturbation and suppress the response by $|\epsilon|^2\app
 it out overestimates low-mass rates by up to two orders of magnitude.
 
 \subsection{Independent-particle response}
-From the Kohn--Sham states, the Adler--Wiser formula gives the non-interacting density response as a matrix in reciprocal-lattice
+From the Kohn--Sham states, the Adler--Wiser formula~\cite{Adler1962,Wiser1963} gives the non-interacting density response as a matrix in reciprocal-lattice
 vectors (here for $\bm q$ in the first zone; $V$ is the crystal volume):
 \begin{equation}
 \chi^0_{\bm G\bm G'}(\bm q,\omega)=\frac{2}{V}\sum_{\bm k}\sum_{n,m}\frac{(f_{n\bm k}-f_{m\bm k+\bm q})\,
@@ -285,7 +282,7 @@ is the Hartree one, $v_{\bm G}(\bm q)=4\pi\alpha/|\bm q+\bm G|^2$, and
 Inverting the full matrix keeps the \emph{local-field effects}: a crystal is not a uniform gas, so a perturbation of wave vector
 $\bm q+\bm G$ induces densities at all $\bm q+\bm G'$. The diagonal element $\bm G=\bm G'$ is the response at total momentum
 $\bm Q=\bm q+\bm G$; this is how the pipeline reaches $|\bm Q|$ up to $\sim5$~\AA$^{-1}$, far outside the first zone, which heavier DM
-needs. (GPAW, \code{dftkit/gpaw\_elf.py}; 100~eV response cutoff, 70 bands, all irreducible $\bm q$ of the ground-state grid.)
+needs. (GPAW~\cite{GPAW2024,Yan2011}, \code{dftkit/gpaw\_elf.py}; 100~eV response cutoff, 70 bands, all irreducible $\bm q$ of the ground-state grid.)
 
 \subsection{Broadening and the \texorpdfstring{$\eta\to0$}{eta -> 0} extrapolation}
 On a finite $k$ grid the $\delta$-functions of Eq.~\eqref{eq:chi0} become Lorentzians of width $\eta$. Their tails leak spectral weight
@@ -335,8 +332,9 @@ Sub-MeV DM can only deposit a few eV, so what matters for the lightest masses is
   transition right at threshold. In Si the conduction minimum is near X, $\sim1$~\AA$^{-1}$ away, so a transfer of
   $q\approx0.4$~\AA$^{-1}$ cannot reach it: the first strong transitions are at the direct gap ($\sim3.3$~eV). Between 1.1 and
   3~eV, physical Si absorbs only with the help of a phonon, which supplies the missing momentum. RPA has no phonons, so what remains
-  there in Fig.~\ref{fig:neargap} is broadening leakage. Our estimate from measured absorption makes the Si limits 2--14 times
-  stronger at 0.4--0.8~MeV. Computing this phonon-assisted part from first principles (DFPT + EPW) is under way and will become a
+  there in Fig.~\ref{fig:neargap} is broadening leakage. Our estimate from measured absorption~\cite{Rajkanan1979} makes the Si limits 2--14 times
+  stronger at 0.4--0.8~MeV. Computing this phonon-assisted part from first principles (DFPT + EPW~\cite{EPW2023}, the method of Ref.~\cite{Noffsinger2012}, or special
+  displacements~\cite{Zacharias2016}) is under way and will become a
   stage of its own.
 \end{enumerate}
 
@@ -353,7 +351,7 @@ from its 0.63~eV edge; RPA-DFT Si (indirect) stays below $10^{-5}$ until $\sim2.
 
 The DFT table stops at $Q\approx5$~\AA$^{-1}$. Heavy-mediator DM above $\sim30$~MeV draws much of its rate from
 $Q=5$--$50$~\AA$^{-1}$ at $\omega<50$~eV: electrons hit with large momentum but little energy. At such $Q$ the electron is knocked out
-fast compared with the motion of the others, and the \emph{impulse approximation} (Eisenberger--Platzman) applies. Each occupied
+fast compared with the motion of the others, and the \emph{impulse approximation}~\cite{EisenbergerPlatzman1970} applies. Each occupied
 atomic orbital $i$ (occupation $o_i$, binding energy $E_{b,i}$) contributes through its Compton profile $J_i$:
 \begin{align}
 S(Q,\omega)&=\sum_{\text{atoms}}\sum_i o_i\,\frac{J_i(p_z)}{Q}\,\Theta(\omega-E_{b,i}),\qquad
@@ -361,8 +359,8 @@ p_z=\frac{\omega-E_{b,i}}{Q}-\frac{Q}{2},\\
 J_i(p_z)&=2\pi\int_{|p_z|}^{\infty}p\,\rho_i(p)\,\ud p,\qquad
 \mathrm{Im}\,\epsilon=\frac{4\pi}{Q^2}\frac{\pi}{V_{\rm cell}}S(Q,\omega),\qquad \ELF\simeq\mathrm{Im}\,\epsilon\quad(|\epsilon-1|\ll1),
 \end{align}
-in atomic units, with $\rho_i(p)$ the spherically averaged momentum density of an all-electron atomic orbital (X2C-ROHF). Binding
-energies are placed relative to the solid's band edges, with measured semicore levels where available (\SCS: Cd~$4d$ 11.0,
+in atomic units, with $\rho_i(p)$ the spherically averaged momentum density of an all-electron atomic orbital (X2C-ROHF in PySCF~\cite{PySCF2020}, ANO-RCC basis~\cite{Roos2004}). Binding
+energies are placed relative to the solid's band edges, with measured semicore levels where available~\cite{Ley1974,Norcini2022} (\SCS: Cd~$4d$ 11.0,
 Sb~$4d$ 32.2, Sr~$4p$ 19.8~eV below the VBM; Si: $2p$ 98.1, $2s$ 148.6, $1s$ 1838~eV). The tail is joined to the DFT table above its
 last shell (\code{\_lq.mrp.h5}).
 
@@ -370,7 +368,7 @@ last shell (\code{\_lq.mrp.h5}).
 \section{The dark-matter flux and the kinematics}\label{sec:halo}
 
 \subsection{The standard halo}
-In the Galactic frame the DM velocities follow a truncated Maxwellian (standard halo model),
+In the Galactic frame the DM velocities follow a truncated Maxwellian (standard halo model~\cite{LewinSmith1996}),
 \begin{equation}
 f_{\rm gal}(\bm u)=\frac{1}{N_{\rm esc}\pi^{3/2}v_0^3}\,e^{-u^2/v_0^2}\,\Theta(v_{\rm esc}-u),\qquad
 N_{\rm esc}={\rm erf}(z)-\frac{2z}{\sqrt\pi}e^{-z^2},\quad z=\frac{v_{\rm esc}}{v_0},
@@ -384,7 +382,7 @@ which has a closed form in error functions (with $x=v_{\min}/v_0$, $y=v_E/v_0$, 
 \eta=\frac{1}{2N_{\rm esc}v_E}\Big[{\rm erf}(x+y)-{\rm erf}(x-y)-\frac{4y}{\sqrt\pi}e^{-z^2}\Big].
 \end{equation}
 Figures here use $v_0=220$, $v_E=232$, $v_{\rm esc}=544$~km/s and $\rho_\chi=0.3$~GeV/cm$^3$ (\code{dmtargets.constants}); the
-CCDarkSens limits use the updated $v_0=238$, $v_E=253.7$~km/s. The largest lab speed is $v_{\max}=v_E+v_{\rm esc}\approx776$--$798$~km/s.
+CCDarkSens limits use the updated $v_0=238$, $v_E=253.7$~km/s (cf.\ the conventions of Ref.~\cite{Baxter2021}). The largest lab speed is $v_{\max}=v_E+v_{\rm esc}\approx776$--$798$~km/s.
 
 \begin{figure}[ht]
 \centering
@@ -430,7 +428,7 @@ The DM--electron interaction is parametrised by a reference cross section and a 
 F_{\rm DM}(q)=\begin{cases}1&\text{heavy mediator}\\(q_0/q)^2&\text{light mediator}\end{cases},\qquad
 q_0=\alpha m_e=3.73~{\rm keV},
 \end{equation}
-with $\mu_{\chi e}$ the DM--electron reduced mass. Fermi's golden rule for one DM particle of velocity $\bm v$ gives
+with $\mu_{\chi e}$ the DM--electron reduced mass~\cite{Essig2012,Essig2016}. Fermi's golden rule for one DM particle of velocity $\bm v$ gives
 \begin{equation}
 \Gamma(\bm v)=\int\frac{\ud^3q}{(2\pi)^3}\,|V(\bm q)|^2\,S\big(\bm q,\omega_{\bm q}(\bm v)\big),\qquad
 \omega_{\bm q}(\bm v)=\bm q\cdot\bm v-\frac{q^2}{2m_\chi}.
@@ -446,7 +444,7 @@ for a rate per unit mass:
 \label{eq:rate}
 \end{equation}
 and the spectrum $\ud R/\ud\omega$ is the same expression without the $\omega$ integral (\code{dmtargets/rates.py}; the CCDarkSens
-ELF backend evaluates the identical integral). Every factor has a meaning:
+ELF backend evaluates the identical integral; cf.\ DarkELF~\cite{KnapenDarkELF2022} and QCDark2~\cite{QCDark2}). Every factor has a meaning:
 \begin{itemize}
 \item $\rho_\chi/m_\chi$: the number density of DM particles; $\sigmae/\mu_{\chi e}^2$: the coupling.
 \item $1/\rho_T$: rates are \emph{per kilogram}. $\ELF$ is a property per volume, so a denser material does not gain
@@ -504,7 +502,7 @@ Each hot carrier then has two competing ways to lose energy:
 \item \textbf{impact ionization}: it scatters off a valence electron and creates a new pair (costs at least $E_{\rm g}$);
 \item \textbf{phonon emission}: it gives a small quantum $\hbar\omega_{\rm ph}$ (tens of meV) to the lattice.
 \end{itemize}
-The cascade continues until every carrier is below the ionization threshold. The number of pairs created is $n_e$. Repeating this
+The cascade continues until every carrier is below the ionization threshold~\cite{AligBloomStruck1980,RamanathanKurinsky2020}. The number of pairs created is $n_e$. Repeating this
 for many events at each $\omega$ gives $P(n_e\,|\,\omega)$, its mean $\langle n_e\rangle\approx\omega/\varepsilon$ at large $\omega$
 ($\varepsilon$ is the pair-creation energy), and its variance $F\langle n_e\rangle$ ($F$ is the Fano factor).
 
@@ -544,8 +542,7 @@ energy $E_e$ (above the CBM) and a hole energy $E_h$ (below the VBM), $E_e+E_h=\
 the joint density of states, $p(E_e)\propto g_c(E_e)\,g_v(\omega-E_{\rm g}-E_e)$ (Fig.~\ref{fig:dos}).
 
 \paragraph{Ionization rate from the material's own loss function.} A carrier of kinetic energy $E$ loses energy $w$ to the
-electrons at a rate set by the same $\ELF$ as the DM rate (Ritchie--Penn dielectric theory of the inelastic mean free path
-$\lambda$), in atomic units with carrier mass $m(E)$:
+electrons at a rate set by the same $\ELF$ as the DM rate (dielectric theory of the inelastic mean free path $\lambda$~\cite{Ritchie1957,Penn1987}), in atomic units with carrier mass $m(E)$:
 \begin{gather}
 \lambda^{-1}(E)=\frac{m}{\pi E}\int_{E_{\rm g}}^{E}\ud w\int_{q_-}^{q_+}\frac{\ud q}{q}\,\ELF(q,w),\qquad
 q_\pm=\sqrt{2mE}\pm\sqrt{2m(E-w)},\\
@@ -571,7 +568,7 @@ DOS. Holes are treated with the valence DOS.
 
 \paragraph{The one constant.} $D$ is the only fitted number, and it is \emph{the same for every material}:
 $D=7.65\times10^8$~eV/cm, fitted to the measured pair energies of Si, Ge, GaAs, diamond and CdTe (3.8\% rms, 4.3\%
-leave-one-out). The model then \emph{predicts} the Fano factor, the Si near-threshold yield, and the whole table for a new material.
+leave-one-out). The model then \emph{predicts} the Fano factor (measured in Si with a Skipper CCD~\cite{Rodrigues2021}), the Si near-threshold yield, and the whole table for a new material.
 
 \begin{figure}[ht]
 \centering
@@ -597,7 +594,7 @@ phonon energy $\hbar\omega_{\rm ph}$ & 63~meV & 22~meV\\
 yield-model uncertainty & small (calibration material) & leave-one-out band, 2.79--2.84~eV\\
 \bottomrule
 \end{tabular}
-\caption{Ionization summary. Si uses the standard p100K table (Ramanathan--Kurinsky model, the one used by the Si limits in
+\caption{Ionization summary. Si uses the standard p100K table (Ramanathan--Kurinsky model~\cite{RamanathanKurinsky2020}, the one used by the Si limits in
 Fig.~\ref{fig:limits}); our cascade, calibrated on Si and four other materials, reproduces its pair energy to 4\%. \SCS{} uses the
 pipeline's own cascade table, a genuine prediction.}
 \label{tab:ion}
@@ -633,7 +630,7 @@ nuisance parameters. For data $N_b$ (or an Asimov data set for a projection) the
 \mathcal{L}(\sigmae,\bm\theta)=\prod_b\frac{\mu_b^{N_b}e^{-\mu_b}}{N_b!}\times\pi(\bm\theta),
 \end{equation}
 and the profile-likelihood ratio $\lambda(\sigmae)=\mathcal{L}(\sigmae,\hat{\hat{\bm\theta}})/\mathcal{L}(\hat\sigma_e,\hat{\bm\theta})$
-gives the 90\% CL upper limit where $-2\ln\lambda=2.71$ (one-sided). The scan is done for each mass, both mediators and every yield
+gives the 90\% CL upper limit where $-2\ln\lambda=2.71$ (one-sided)~\cite{Cowan2011}. The scan is done for each mass, both mediators and every yield
 variant; the spread over variants (\code{cascade\_mc}, \code{alt\_rk}, \code{alt\_const}) is the yield-model uncertainty band.
 
 \begin{figure}[ht]
@@ -650,7 +647,8 @@ Table~\ref{tab:rates}.}
 %======================================================================================================================
 \section{What carries over to a material nobody has measured}
 
-For \SCS{} two inputs still came from experiment: the lattice constants and the 0.63~eV gap. The chain is built so that neither is
+Other first-principles routes to new targets include Dirac materials~\cite{Hochberg2018} and band-resolved crystal
+calculations~\cite{GriffinExtended2021}. For \SCS{} two inputs still came from experiment: the lattice constants and the 0.63~eV gap. The chain is built so that neither is
 required:
 \begin{itemize}
 \item \textbf{Structure}: relax with r$^2$SCAN-D4, checked against PBEsol and r$^2$SCAN for the spread (Sec.~\ref{sec:structure}).
@@ -661,7 +659,7 @@ required:
 \end{itemize}
 Two pieces of near-threshold physics are being moved from measurement to first principles: the phonon-assisted loss function of
 indirect-gap materials (Sec.~\ref{sec:neargap}; DFPT + EPW, validated first against measured Si absorption), and electron--phonon
-rates in the cascade in place of the single constant $D$.
+rates in the cascade in place of the single constant $D$ (done for the mean pair energy in Ref.~\cite{NielsenFischetti2026}).
 
 \appendix
 \section{Units and conversions}
@@ -695,11 +693,7 @@ this document's figures & \code{src/analysis/fig\_walkthrough.py} $\to$ \code{la
 \end{tabularx}
 \end{center}
 
-\begin{thebibliography}{9}
-\bibitem{Hochberg2021} Y.~Hochberg, Y.~Kahn, N.~Kurinsky, B.~V.~Lehmann, T.~C.~Yu and K.~K.~Berggren, ``Determining dark-matter--electron
-scattering rates from the dielectric function'', Phys.\ Rev.\ Lett.\ \textbf{127}, 151802 (2021).
-\bibitem{Knapen2021} S.~Knapen, J.~Kozaczuk and T.~Lin, ``Dark matter--electron scattering in dielectrics'', Phys.\ Rev.\ D
-\textbf{104}, 015031 (2021).
-\end{thebibliography}
+\bibliographystyle{unsrt}
+\bibliography{walkthrough}
 
 \end{document}
