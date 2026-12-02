@@ -4,6 +4,16 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-02 15:30 UTC (user: "pause ZrTe5 and start the yield work now"):** queue 22 PAUSED (paused.txt; validate pbe/r2scan
+checkpointed, tb09 restarts). QUEUE 63 (run_queue63.sh -> dft/Si_epw/run_si_epw_hot.sh): Si hot-carrier e-ph rates from DFPT+EPW
+(reuses queue-62 DFPT; nscf 40 bands; 18 Wannier s,p,d; mode-resolved Im Sigma at 1 K and 163 K on 1500 random k, 16^3 q) -> next:
+converter to CascadeELF(phonon_rates=) (dmtargets.eph) and Si test with nothing fitted (eps 3.73, Fano, Lewis p2). Earlier diagnosis
+(yield_si_diag.json): the Lewis p2 deficit is fixed by weaker hole ionization -> hole-phonon physics is the suspect.
+B1: new opt-in ionization.first_pair {enabled, nk, n_cond} -> per-mediator tables ionization_table_dm_{light,heavy}.csv (QSplit on
+the material's full-grid bands), card variants cascade_mc_dm_<med> tagged by mediator, limits use them for that mediator. Smoke:
+specs/Si_firstpair_smoke.yaml (workspace ~/work/dmchain/Si/fpsmoke links the darkelf_recipe package). resume_all: queue-running
+check anchored (a shell whose command line mentioned a queue script blocked its launch).
+
 **2026-12-02 ~15:30 UTC (user: "write a full latex example of how things go from DFT to rate calculation and ionization in silicon and another novel material ... pedagogical ... full math ... a lot of good visuals"):** latex/dft_to_rates_walkthrough.tex (15 pp, standalone) + figures latex/figures/W_*.png from src/analysis/fig_walkthrough.py (real pipeline outputs: Si darkelf_recipe package + p100K yield; SrCd2Sb2 tb09_k886_r2z_ecut100 package + its own cascade table; limits from CCDarkSens scans). Numbers in data/benchmarks/walkthrough_numbers.json.
 
 **2026-12-02 14:40 UTC (user: "go ahead with the near gap work in that order"):** e-ph backend switched to QE DFPT + EPW for the
