@@ -142,6 +142,30 @@ def _use_setups(path):
         setup_paths.insert(0, dmt_expand(path))
 
 
+def _reusable_gpw(gpw, atoms, kpts):
+    """True if gpw is a complete SCF of these atoms on this k-grid (a validate stage killed after its SCF can skip it on restart)."""
+    if not os.path.exists(gpw):
+        return False
+    try:
+        from gpaw import GPAW
+        c = GPAW(gpw, txt=None)
+        k = getattr(getattr(c, 'params', None), 'kpts', None)          # new GPAW: InputParameters.kpts = MonkhorstPack(size=...)
+        if k is None:
+            k = c.parameters.get('kpts', {})
+        size = getattr(k, 'size', None)
+        if size is None:
+            size = k.get('size', ()) if isinstance(k, dict) else k
+        size = tuple(int(x) for x in size)
+        same = (len(c.atoms) == len(atoms) and np.allclose(c.atoms.cell, atoms.cell, atol=1e-6)
+                and np.allclose(c.atoms.get_scaled_positions(), atoms.get_scaled_positions(), atol=1e-6) and size == tuple(kpts))
+        if same:
+            print(f'validate: reusing {os.path.basename(gpw)}', flush=True)
+        return bool(same)
+    except Exception as e:                       # noqa: BLE001  (truncated or foreign file: redo the SCF)
+        print(f'validate: not reusing {os.path.basename(gpw)} ({type(e).__name__})', flush=True)
+        return False
+
+
 def run_validate(spec, ws):
     """SOC band gaps with each functional in validate.functionals, same structure as the response:
     pbe / r2scan: SCF on validate.kpts, SOC on the high-symmetry points of the cell (ASE bandpath special points) + 3^3 cubes;
@@ -167,7 +191,11 @@ def run_validate(spec, ws):
         _use_setups(v['setup_paths'].get(xc))
         if xc in ('pbe', 'r2scan', 'pbesol', 'scan'):
             gpw = os.path.join(ws, f'validate_{xc}.gpw')
-            robust_scf(at, xc, gpw, kpts=tuple(v['kpts']))
+            done = os.path.join(ws, f'validate_{xc}_gap.json')     # per-functional checkpoint: a restarted stage (container reset)
+            if os.path.exists(done):                               # resumes instead of redoing hours of SCF + band work
+                c = json.load(open(done)); res['gaps'][xc] = c['gap']; gridref[xc] = tuple(c['gridref']); continue
+            if not _reusable_gpw(gpw, at, v['kpts']):
+                robust_scf(at, xc, gpw, kpts=tuple(v['kpts']))
             r = soc_gap(gpw, kset, lab)
             res['gaps'][xc] = dict(indirect=r['indirect'], direct=r['direct'], vbm_at=r['vbm_at'], cbm_at=r['cbm_at'], method='points+cubes')
             g_hse = None
@@ -176,6 +204,10 @@ def run_validate(spec, ws):
                 b.calc = GPAW(gpw, txt=None).fixed_density(kpts={'size': tuple(v['hse_kpts']), 'gamma': True}, symmetry='off')
                 g_hse = grid_gap(b.calc)
             gridref[xc] = (r['indirect'], g_hse)
+            if world.rank == 0:
+                json.dump({'gap': res['gaps'][xc], 'gridref': list(gridref[xc])}, open(done + '.tmp', 'w'), default=float)
+                os.replace(done + '.tmp', done)
+            world.barrier()
         elif xc == 'tb09':
             calc = robust_scf(at, 'tb09', os.path.join(ws, 'validate_tb09.gpw'), kpts=tuple(v['kpts']))
             res['gaps'][xc] = dict(indirect=grid_gap(calc), method=f"SCF grid {v['kpts']}")
@@ -199,7 +231,7 @@ def run_validate(spec, ws):
     if world.rank == 0:
         json.dump(res, open(os.path.join(ws, 'validation.json'), 'w'), indent=1)
         for f in os.listdir(ws):
-            if f.startswith('validate_') and f.endswith('.gpw'):
+            if f.startswith('validate_') and (f.endswith('.gpw') or f.endswith('_gap.json')):
                 os.remove(os.path.join(ws, f))
     return {'validation': 'validation.json'}
 
