@@ -511,7 +511,10 @@ def run_response(spec, ws):
             continue
         blocks = elf_at_q(calc, qibz, ecut=r['ecut_resp'], eshift=eshift_resp, eta=eta, nbands=r['nbands'], omegamax=r['omegamax'],
                           txt=os.path.join(ws, fname.replace('.npz', '.txt')), integrationmode=imode,
-                          xc_kernel=r.get('xc_kernel', 'RPA'))   # opt-in key (not a default: finished workspaces keep their hash)
+                          xc_kernel=r.get('xc_kernel', 'RPA'),   # opt-in key (not a default: finished workspaces keep their hash)
+                        cache=os.path.join(ws, fname.replace('.npz', '_q')),   # one file per q: a container reset loses one q
+                        cache_meta=dict(eta=eta, imode=imode, K='x'.join(map(str, K)), ecut=r['ecut_resp'], eshift=eshift or 0.0,
+                                        nbands=r['nbands'], omegamax=r['omegamax'], xc_kernel=r.get('xc_kernel', 'RPA'), nq=len(qibz)))
         if world.rank == 0:
             arrs = dict(gap_dft=gap, forced_insulating=forced, eshift=eshift if eshift is not None else 0.0, egap=float(target) if target is not None else gap,
                         K=np.array(K), ecut=r['ecut_resp'], eta=eta, omega=blocks[0]['omega'], nq=len(blocks),
