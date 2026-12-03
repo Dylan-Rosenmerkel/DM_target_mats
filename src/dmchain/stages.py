@@ -230,13 +230,28 @@ def run_validate(spec, ws):
                 os.replace(done + '.tmp', done)
             world.barrier()
         elif xc == 'tb09':
-            calc = robust_scf(at, 'tb09', os.path.join(ws, 'validate_tb09.gpw'), kpts=tuple(v['kpts']))
+            gpw = os.path.join(ws, 'validate_tb09.gpw')
+            done = os.path.join(ws, 'validate_tb09_gap.json')       # checkpoint, as for the other functionals (container resets)
+            if os.path.exists(done):
+                res['gaps'][xc] = json.load(open(done))['gap']; continue
+            calc = None
+            if _reusable_gpw(gpw, at, v['kpts']):                   # SCF finished before a reset: reuse it (mode='all', see below)
+                try:
+                    calc = GPAW(gpw, txt=None); grid_gap(calc)
+                    print('validate: reusing validate_tb09.gpw', flush=True)
+                except Exception as e:                              # noqa: BLE001  (unreadable / no wave functions: redo the SCF)
+                    print(f'validate: tb09 gpw not reusable ({type(e).__name__}: {e})', flush=True); calc = None
+            if calc is None:
+                calc = robust_scf(at, 'tb09', gpw, kpts=tuple(v['kpts']), mode_all=True)
             res['gaps'][xc] = dict(indirect=grid_gap(calc), method=f"SCF grid {v['kpts']}")
             try:                                                    # band-edge character on the SCF grid (for dmchain.assess)
                 from dftkit.gpaw_gap import edge_character
                 res['gaps'][xc]['edge_char'] = edge_character(calc)
             except Exception as e:                                  # noqa: BLE001  (diagnostic only: never fail validation on it)
                 print(f'validate: tb09 edge character skipped ({type(e).__name__}: {e})', flush=True)
+            if world.rank == 0:
+                json.dump({'gap': res['gaps'][xc]}, open(done + '.tmp', 'w'), default=float); os.replace(done + '.tmp', done)
+            world.barrier()
         elif xc == 'hse06':
             a = at.copy()
             a.calc = GPAW(mode=PW(v['hse_ecut']), xc='HSE06', kpts={'size': tuple(v['hse_kpts']), 'gamma': True}, nbands='150%',
