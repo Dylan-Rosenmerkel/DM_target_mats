@@ -4,6 +4,10 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-03 13:42 UTC: ZrTe5 (queue 22) validate DONE:** SOC gaps at Gamma (direct) PBE 80 meV, r2SCAN 100 meV, TB09 41 meV (8^3 SCF
+grid; edges Te-p 75-77% + Zr-d 13-14%). assess: spec sets the 25 meV gap target explicitly -> no GW. response stage running (14:19 UTC).
+Container resets came hourly while no keep-alive watcher ran (03:20-10:19 UTC): always keep one armed while a queue runs.
+
 **2026-12-03 07:53 UTC: QUEUE 64 FINISHED.** Si absorption at 24^3 k and q: EPW/measured median 0.58 (135 K; 0.60 at 16^3) and 0.53
 (300 K; 0.54). 1.6-2.4 eV moves 6-10%, the edge (1.25-1.4 eV) +30%; 135/300 K ratio 0.45/0.50/0.57 vs measured 0.41/0.48/0.53. The ~0.55
 scale is physics (likely missing electron-hole attraction), not sampling. A1 done to the level we can reach with lindabs. Queue 22 (ZrTe5)
