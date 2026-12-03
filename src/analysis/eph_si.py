@@ -113,7 +113,7 @@ def evaluate_epw():
     from dmtargets.ii_kspace import load_factor
     from yield_fit_v2 import load
     WE = dmt_expand(os.environ.get('EPW_HOT', '~/work/epw/Si_hot'))
-    files = {float(re.search(r'([0-9.]+)K', f).group(1)): f for f in glob.glob(os.path.join(WE, 'linewidth.elself.*K'))}
+    files = {float(re.search(r'elself\.([0-9.]+)K', f).group(1)): f for f in glob.glob(os.path.join(WE, 'linewidth.elself.*K'))}
     T = max(files); cold = files[min(files)]
     ef = float(re.search(r'fermi_energy=([-0-9.]+)', open(os.path.join(WE, 'epw2.in')).read()).group(1))
     vbm, cbm = (float(x) for x in re.findall(r'highest occupied, lowest unoccupied level \(ev\):\s+([-0-9.]+)\s+([-0-9.]+)',
