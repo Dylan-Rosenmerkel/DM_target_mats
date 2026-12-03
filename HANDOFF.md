@@ -4,6 +4,12 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-03 07:53 UTC: QUEUE 64 FINISHED.** Si absorption at 24^3 k and q: EPW/measured median 0.58 (135 K; 0.60 at 16^3) and 0.53
+(300 K; 0.54). 1.6-2.4 eV moves 6-10%, the edge (1.25-1.4 eV) +30%; 135/300 K ratio 0.45/0.50/0.57 vs measured 0.41/0.48/0.53. The ~0.55
+scale is physics (likely missing electron-hole attraction), not sampling. A1 done to the level we can reach with lindabs. Queue 22 (ZrTe5)
+un-paused and relaunched 07:52 UTC. Next DFT items: first-principles near-threshold impact-ionization rate; 16^3 q check of EPW phonon
+rates; finite-q DM extension / phonon_assisted chain stage; other materials.
+
 **2026-12-02 18:20 UTC: A1 Si 135 K DONE (queue 62, EPW lindabs, 16^3 k and q, PBE scissored to 1.164 eV):** eps2 follows the measured
 (Rajkanan) indirect absorption over 4 decades from the gap to the direct edge; EPW/measured median 0.60, range 0.34-1.13 over Eg+0.05..2.5 eV
 (minimum ~0.4 at 1.4 eV, where the 16^3 grid shows sampling wiggles; 1.06 at 1.25 eV, 0.6-0.7 at 1.8-2.45 eV). Fails the strict x1.5 band
