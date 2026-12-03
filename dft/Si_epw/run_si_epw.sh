@@ -4,7 +4,7 @@
 # Si absorption (Rajkanan-Singh-Shewchun, src/analysis/subgap_light.py alpha_rss) at 135 K and 300 K between E_g and ~2.5 eV.
 # Why EPW: DFPT couplings obey the acoustic sum rule (GPAW finite-displacement LCAO g does not: HANDOFF queue 29), and lindabs is the
 # published method. Every step skips itself if its output exists (container resets).
-#   bash dft/Si_epw/run_si_epw.sh [NP]        work dir: $DMT_WORK/epw/Si   (NQ, NK, NKF, NQF, TEMPS env overrides)
+#   bash dft/Si_epw/run_si_epw.sh [NP]        work dir: $DMT_WORK/epw/Si   (NQ, NK, NKF, NQF, TEMPS, QCHUNKS env overrides)
 set -euo pipefail
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 NP=${1:-2}; NQ=${NQ:-4}; NK=${NK:-8}; NKF=${NKF:-16}; NQF=${NQF:-16}
@@ -88,16 +88,49 @@ for T in ${TEMPS:-135 300}; do
   SC=$(python3 -c "print(round($EG - $PBEGAP, 4))")
   OUT=epw2_T${T}_k${NKF}_q${NQF}
   [ -f $OUT.done ] && continue
-cat > $OUT.in <<EOF
+QCH=${QCHUNKS:-1}       # >1: split the fine q sum into QCH runs (interleaved points, weight 1/NQF^3 each) that add up; each run is
+                        # short enough to survive a container reset (EPW lindabs has no restart file)
+if [ "$QCH" -le 1 ]; then
+  QLINE="nqf1=$NQF, nqf2=$NQF, nqf3=$NQF"; PARTS=full
+else
+  mkdir -p $OUT; PARTS=$(seq 0 $((QCH - 1)))
+fi
+for c in $PARTS; do
+  if [ "$c" != full ]; then
+    [ -f $OUT/chunk$c.done ] && continue
+    python3 -c "
+import itertools
+N=$NQF; q=[x for i, x in enumerate(itertools.product(range(N), repeat=3)) if i % $QCH == $c]
+print(len(q), 'crystal'); [print('%.10f %.10f %.10f %.12e' % (a / N, b / N, d / N, 1.0 / N**3)) for a, b, d in q]" > $OUT/q_chunk$c.txt
+    QLINE="filqf='$OUT/q_chunk$c.txt'"; IN=$OUT/chunk$c.in; LOGF=$OUT/chunk$c.out
+  else IN=$OUT.in; LOGF=$OUT.out; fi
+cat > $IN <<EOF
 &inputepw $COMMON,
   elph=.true., epwwrite=.false., epwread=.true., wannierize=.false., lindabs=.true., scissor=$SC,
   efermi_read=.true., fermi_energy=$EF, fsthick=5.5, temps=$T, degaussw=0.05,
   omegamin=0.8, omegamax=3.6, omegastep=0.02, mp_mesh_k=.true.,
-  nkf1=$NKF, nkf2=$NKF, nkf3=$NKF, nqf1=$NQF, nqf2=$NQF, nqf3=$NQF /
+  nkf1=$NKF, nkf2=$NKF, nkf3=$NKF, $QLINE /
 EOF
-  log "epw2 lindabs T=$T K scissor $SC eV (${NKF}^3 k, ${NQF}^3 q)"
-  mkdir -p $OUT; $MPI $QE_BIN/epw.x -nk $NP -in $OUT.in > $OUT.out
-  for f in epsilon2_indabs*; do [ -f "$f" ] && mv "$f" $OUT/; done
+  log "epw2 lindabs T=$T K scissor $SC eV (${NKF}^3 k, ${NQF}^3 q, part $c of $QCH)"
+  mkdir -p $OUT; rm -f epsilon2_indabs*; $MPI $QE_BIN/epw.x -nk $NP -in $IN > $LOGF
+  if [ "$c" = full ]; then for f in epsilon2_indabs*; do [ -f "$f" ] && mv "$f" $OUT/; done
+  else mkdir -p $OUT/chunk$c; ls epsilon2_indabs_${T}.0K.dat >/dev/null && mv epsilon2_indabs* $OUT/chunk$c/ && touch $OUT/chunk$c.done; fi
+done
+if [ "$QCH" -gt 1 ]; then         # sum the parts (all columns but the photon energy), headers kept
+  python3 - $OUT $QCH <<'PY'
+import glob, os, sys
+import numpy as np
+out, n = sys.argv[1], int(sys.argv[2])
+names = {os.path.basename(f) for f in glob.glob(os.path.join(out, 'chunk0', 'epsilon2_indabs*'))}
+for nm in sorted(names):
+    parts = [os.path.join(out, f'chunk{c}', nm) for c in range(n)]
+    a = [np.loadtxt(f, comments='#') for f in parts]
+    tot = a[0].copy(); tot[:, 1:] = sum(x[:, 1:] for x in a)
+    head = ''.join(l for l in open(parts[0]) if l.startswith('#'))
+    with open(os.path.join(out, nm), 'w') as f:
+        f.write(head); np.savetxt(f, tot, fmt='%22.14E')
+PY
+fi
   touch $OUT.done
 done
 log "Si EPW done"
