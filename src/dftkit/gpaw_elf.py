@@ -30,12 +30,15 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     from gpaw import GPAW, PW, FermiDirac, Mixer, KohnShamConvergenceError
     from dftkit.gpaw_gap import XC
     for attempt in range(2):     # TB09 SCF for Si converges unreliably with the default mixer: retry gently
+    # TB09 density target 1e-5, not 1e-7: ZrTe5 (2026-12-03) settled to 1e-10 eV in energy by cycle ~50 while the density residual kept
+    # bouncing between 1e-6 and 5e-6 for 25+ cycles (the TB09 c-parameter feedback); 1e-7 is never met, and GPAW would run to maxiter
+    # (~20 h) and then retry. Band energies at a 1e-5 density residual are converged far below 1 meV.
         a = atoms.copy()
         kw = dict(mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0), maxiter=600) if attempt else {}
         if communicator is not None:
             kw['communicator'] = communicator
         a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
-                      convergence={'density': 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+                      convergence={'density': 1e-5 if str(xc).lower() == 'tb09' else 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
             a.get_potential_energy()
             from dftkit.gpaw_gap import sane
