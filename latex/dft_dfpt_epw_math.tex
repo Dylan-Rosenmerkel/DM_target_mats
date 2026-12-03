@@ -1,4 +1,4 @@
-% The mathematics of DFT, DFPT and EPW, step by step, with the meaning and origin of every term, tied to the runs of this project
+% The mathematics of DFT, GW, DFPT and EPW, step by step, with the meaning and origin of every term, tied to the runs of this project
 % (Si: Quantum ESPRESSO + DFPT + EPW in dft/Si_epw/; GPAW for the dmchain stages).
 % Build: cd latex && latexmk -pdf dft_dfpt_epw_math.tex
 \documentclass[11pt,a4paper]{article}
@@ -39,7 +39,7 @@
 \newtcolorbox{projbox}{colback=siblue!6,colframe=siblue,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt,
   fonttitle=\bfseries\small,title=In this project}
 
-\title{\textbf{The mathematics of DFT, DFPT and EPW}\\[3pt]
+\title{\textbf{The mathematics of DFT, $GW$, DFPT and EPW}\\[3pt]
 \large Every step, every term, where it comes from and why it is computed}
 \author{DM\_target\_mats}
 \date{3 December 2026}
@@ -49,7 +49,8 @@
 
 \begin{abstract}
 \noindent This document derives, step by step, the three layers of first-principles theory used in this project: density-functional
-theory (DFT) for the electrons in a fixed crystal, density-functional perturbation theory (DFPT) for the vibrations of the crystal
+theory (DFT) for the electrons in a fixed crystal, the $GW$ approximation of many-body perturbation theory for accurate band gaps,
+density-functional perturbation theory (DFPT) for the vibrations of the crystal
 (phonons) and the way they perturb the electrons, and the Wannier-function method of the EPW code that turns those coarse-grid results
 into the dense-grid quantities we actually need: hot-carrier phonon emission rates and phonon-assisted (indirect) absorption. Each
 equation is followed by what every symbol means, where the expression comes from, and why it is needed for dark-matter detection. Boxes
@@ -131,13 +132,52 @@ $\sim\sqrt{m_e/M_I}\approx 0.006$ for Si) gives a Schr\"odinger equation for the
 \end{equation}
 $U(\bR)$ is the \emph{Born--Oppenheimer energy surface}: the total energy as a function of where the nuclei sit. Its minimum is the
 equilibrium crystal structure (what a structure relaxation finds, Sec.~\ref{sec:forces}); its curvature is the spring constant of the
-lattice vibrations (Part~II); and the neglected coupling terms are exactly what the electron--phonon interaction reintroduces as a
-perturbation (Part~III). So Born--Oppenheimer is not thrown away: it is the zeroth order of a systematic expansion.
+lattice vibrations (Part~III); and the neglected coupling terms are exactly what the electron--phonon interaction reintroduces as a
+perturbation (Part~IV). So Born--Oppenheimer is not thrown away: it is the zeroth order of a systematic expansion.
 
-\subsection{The variational principle}
-For any normalized trial state $\Phi$, $\bra{\Phi}\hat H_{\rm el}\ket{\Phi}\ge E_0$, with equality only for the ground state. This is
-proved by expanding $\Phi$ in the eigenstates of $\hat H_{\rm el}$: every coefficient multiplies an energy $\ge E_0$. It turns the
-search for the ground state into a minimization, which is what all the methods below do.
+\subsection{The variational principle}\label{sec:var}
+\paragraph{What $E_0$ is.} Write the electronic Hamiltonian of Eq.~\eqref{eq:elec} as
+$\hat H_{\rm el} = \hat T_e + \hat V_{ee} + \hat V_{eN}$. Like any Hermitian operator it has a complete set of orthonormal eigenstates
+$\Phi_j$ with real eigenvalues $E_j$, ordered $E_0\le E_1\le E_2\le\dots$:
+\begin{equation}
+\hat H_{\rm el}\Phi_j = E_j\Phi_j .
+\end{equation}
+$E_0$ is the lowest of them: the \textbf{exact ground-state energy} of the electrons for the given nuclear positions, and $\Phi_0$ is the
+exact ground-state wavefunction. Physically, $-E_0$ (plus the nuclear repulsion) is the energy needed to pull all the electrons and nuclei
+of the crystal infinitely far apart; the difference of $E_0$ between configurations is what holds atoms together, sets bond lengths, and
+(through its curvature) sets phonon frequencies. A lowest eigenvalue must exist because the Coulomb attraction is bounded from below for
+a neutral system (the hydrogen atom cannot collapse, by the uncertainty principle; the same argument extended by Lieb and Thirring shows
+the energy of bulk matter is bounded by $-C\,N$).
+
+\paragraph{The principle.} For any normalized trial state $\Phi$ (any antisymmetric function of the electron coordinates with
+$\braket{\Phi}{\Phi}=1$),
+\begin{equation}
+E[\Phi]\equiv\bra{\Phi}\hat H_{\rm el}\ket{\Phi}\ge E_0,\qquad\text{with equality only if }\Phi = \Phi_0 .
+\label{eq:var}
+\end{equation}
+\emph{Proof.} Expand the trial state in the eigenstates, $\Phi = \sum_jc_j\Phi_j$ with $\sum_j|c_j|^2 = 1$. Then
+\[
+\bra{\Phi}\hat H_{\rm el}\ket{\Phi} = \sum_j|c_j|^2E_j \;\ge\; \sum_j|c_j|^2E_0 = E_0,
+\]
+because every $E_j\ge E_0$. Equality requires all weight on states with $E_j = E_0$. $\square$
+
+\paragraph{How we know $E_0$ without knowing it.} We almost never know the number $E_0$ in advance, and the principle does not need it.
+It only says that $E_0$ is a floor that no trial state can go below. So:
+\begin{enumerate}
+\item \emph{Lower energy means better.} Of two approximate wavefunctions, the one with the lower energy is closer (in energy) to the truth.
+Minimizing $E[\Phi]$ over a family of trial states gives the best member of that family, and the minimum is an upper bound on $E_0$.
+\item \emph{Enlarging the family can only lower the bound.} Adding basis functions (higher plane-wave cutoff, more $\bk$ points) or more
+flexible wavefunctions drives the minimum down towards $E_0$ monotonically; ``converged'' means further enlargement no longer lowers it.
+\item \emph{Independent checks.} For small systems $E_0$ is known essentially exactly from methods that are systematically exact:
+full configuration interaction (diagonalizing $\hat H_{\rm el}$ in the complete many-electron basis) for atoms and small molecules, and
+quantum Monte Carlo for the uniform electron gas, whose $E_0$ is the input to the LDA (Sec.~\ref{sec:xc}). For solids, differences of
+$E_0$ are compared with experiment: cohesive energies (from heats of sublimation), lattice constants (the $\bR$ minimizing $U$), and
+phonon frequencies (its curvature). We never compare absolute $E_0$, which is not measured; only differences are.
+\end{enumerate}
+In DFT the trial objects are densities rather than wavefunctions, and the same logic is Theorem~2 of Sec.~\ref{sec:hk}: with the
+\emph{exact} functional, the minimum over densities is $E_0$. With an approximate functional the minimum is no longer guaranteed to be
+above $E_0$ (approximate DFT is not variational with respect to the true energy); it is variational only with respect to its own
+functional, which is still what makes the self-consistent minimization well defined.
 
 %==================================================================================================================================
 \section{The density is enough: Hohenberg--Kohn}\label{sec:hk}
@@ -256,7 +296,7 @@ E_g = \underbrace{\varepsilon_{\rm CBM}-\varepsilon_{\rm VBM}}_{\text{Kohn--Sham
 where $\Delta_{\rm xc}$ is the jump (``derivative discontinuity'') of $\vxc$ when the electron number crosses an integer. Smooth
 approximate functionals (LDA, GGA) have $\Delta_{\rm xc}=0$ and in addition underestimate the Kohn--Sham gap itself, so their gaps are
 typically 30--50\% too small (Si: PBE 0.6~eV vs.\ measured 1.17~eV). This is why the project validates gaps with several functionals and
-with $GW$, and why the electron--phonon runs below apply a \emph{scissor}: a rigid upward shift of all conduction bands to the measured
+with $GW$ (Part~II), and why the electron--phonon runs below apply a \emph{scissor}: a rigid upward shift of all conduction bands to the measured
 gap.
 
 %==================================================================================================================================
@@ -444,7 +484,7 @@ the orbitals vanish at self-consistency because $E$ is stationary with respect t
 \end{equation}
 plus ``Pulay'' terms when the basis functions move with the atoms (zero for plane waves).
 Forces only need the ground-state density. Relaxations move the atoms (BFGS or FIRE algorithms) until all forces are below a threshold
-(0.015~eV/\AA\ for ZrTe$_5$). Phonons need the \emph{second} derivative, which needs the \emph{change} of the density: that is Part~II.
+(0.015~eV/\AA\ for ZrTe$_5$). Phonons need the \emph{second} derivative, which needs the \emph{change} of the density: that is Part~III.
 
 \subsection{Spin--orbit coupling}\label{sec:soc}
 An electron moving in the electric field $\mathbf E = -\nabla V$ of the nucleus sees, in its rest frame, a magnetic field
@@ -457,6 +497,198 @@ $\mathbf B\propto\mathbf E\times\mathbf v$ that couples to its spin. Expanding t
 (splitting 44~meV at $\Gamma$) but hundreds of meV for Te, Sb, Bi. Orbitals become two-component spinors. GPAW adds SOC after the scalar
 calculation by diagonalizing $\hat H_{\rm SOC}$ in the basis of scalar-relativistic states (``second variation''). In ZrTe$_5$ and
 SrSn$_2$As$_2$, SOC is what opens (or inverts) the gap, so every gap in the project is quoted with SOC.
+
+%==================================================================================================================================
+\part{Beyond DFT for band gaps: the $GW$ approximation}
+
+\section{Why DFT eigenvalues are not the band gap}\label{sec:gwwhy}
+Section~\ref{sec:gap} showed that the Kohn--Sham gap misses the derivative discontinuity, and approximate functionals in addition
+underestimate the Kohn--Sham gap itself. The quantities we actually want are \emph{quasiparticle} energies: the energy to add an electron
+to the $N$-electron ground state, $E_{\rm add} = E_0(N+1) - E_0(N)$, and to remove one, $E_{\rm rem} = E_0(N) - E_0(N-1)$. Their difference
+at the band edges is the fundamental gap, which is what photoemission/inverse photoemission and (up to the exciton binding) optical
+absorption measure, and what sets the threshold of an electronic dark-matter detector. Many-body perturbation theory gives these energies
+directly, through the one-particle Green's function. $GW$ is its lowest-order practical form.
+
+\section{The Green's function and the self-energy}
+
+\subsection{The one-particle Green's function}
+The time-ordered Green's function describes adding an electron at $(\br',t')$ and finding it at $(\br,t)$ (for $t>t'$), or removing one
+(for $t<t'$):
+\begin{equation}
+G(\br,t;\br',t') = -i\,\bra{\Phi_0}\mathcal T\big[\hat\psi(\br,t)\hat\psi^\dagger(\br',t')\big]\ket{\Phi_0},
+\end{equation}
+where $\hat\psi^\dagger(\br,t)$ creates an electron at $\br$ in the Heisenberg picture, $\mathcal T$ orders operators so that later times
+stand to the left, and $\Phi_0$ is the exact $N$-electron ground state (energy $E_0$, Sec.~\ref{sec:var}). Inserting complete sets of
+$(N\pm1)$-electron eigenstates and Fourier transforming in $t-t'$ gives the \textbf{Lehmann representation}
+\begin{equation}
+G(\br,\br';\omega) = \sum_s\frac{f_s(\br)f_s^*(\br')}{\omega - \epsilon_s + i\eta\,\mathrm{sgn}(\epsilon_s-\mu)},
+\qquad
+\epsilon_s = \begin{cases}E_s(N+1) - E_0(N) & \text{(addition)}\\ E_0(N) - E_s(N-1) & \text{(removal)}\end{cases}
+\label{eq:lehmann}
+\end{equation}
+with amplitudes $f_s(\br) = \bra{\Phi_0}\hat\psi(\br)\ket{\Phi_s(N+1)}$ (or the analogue for removal). The poles of $G$ are exactly the
+addition and removal energies: the band structure measured by photoemission. In a solid the poles merge into peaks of finite width; a
+peak's position is the quasiparticle energy and its width the inverse lifetime (compare the electron--phonon self-energy of
+Sec.~\ref{sec:selfen}, which is the same construction with phonons instead of electron--electron interactions).
+
+\subsection{Dyson's equation and the quasiparticle equation}
+For non-interacting electrons in a potential $h_0 = -\tfrac12\nabla^2 + \vext + v_H$, Eq.~\eqref{eq:lehmann} reduces to
+$G_0 = \sum_n\psi_n\psi_n^*/(\omega-\varepsilon_n\pm i\eta)$. All interaction effects beyond Hartree are collected in the
+\textbf{self-energy} $\Sigma$, defined by Dyson's equation
+\begin{equation}
+G = G_0 + G_0\,\Sigma\,G\qquad\Longleftrightarrow\qquad G^{-1} = G_0^{-1} - \Sigma ,
+\end{equation}
+(products are integrals over the intermediate space and time arguments). The poles of $G$ then follow from the
+\textbf{quasiparticle equation}
+\begin{equation}
+\Big[-\tfrac12\nabla^2 + \vext(\br) + v_H(\br)\Big]\psi^{\rm QP}_{n\bk}(\br) + \int\Sigma(\br,\br';E^{\rm QP}_{n\bk})\,\psi^{\rm QP}_{n\bk}(\br')\,\ud\br'
+= E^{\rm QP}_{n\bk}\,\psi^{\rm QP}_{n\bk}(\br).
+\label{eq:qp}
+\end{equation}
+It looks like Kohn--Sham, Eq.~\eqref{eq:KS}, with the local, static $\vxc(\br)$ replaced by $\Sigma(\br,\br';\omega)$, which is
+\emph{nonlocal} (depends on two points), \emph{energy dependent}, and \emph{complex} (its imaginary part is the inverse lifetime). These
+three features are what $\vxc$ lacks and what opens the gap.
+
+\section{Hedin's equations and the $GW$ approximation}
+
+\subsection{Hedin's equations}
+Hedin (1965) showed that $\Sigma$ satisfies a closed set of five coupled equations (written with combined space--time--spin labels
+$1\equiv(\br_1,t_1,\sigma_1)$):
+\begin{align}
+\Sigma(1,2) &= i\int G(1,3)\,W(1^+,4)\,\Gamma(3,2;4)\,\ud3\,\ud4 && \text{(self-energy)}\\
+W(1,2) &= v(1,2) + \int v(1,3)\,P(3,4)\,W(4,2)\,\ud3\,\ud4 && \text{(screening)}\\
+P(1,2) &= -i\int G(1,3)\,G(4,1^+)\,\Gamma(3,4;2)\,\ud3\,\ud4 && \text{(polarizability)}\\
+\Gamma(1,2;3) &= \delta(1,2)\delta(1,3) + \int\frac{\delta\Sigma(1,2)}{\delta G(4,5)}G(4,6)G(7,5)\Gamma(6,7;3)\,\ud4\,\ud5\,\ud6\,\ud7 && \text{(vertex)}\\
+G(1,2) &= G_0(1,2) + \int G_0(1,3)\,\Sigma(3,4)\,G(4,2)\,\ud3\,\ud4 && \text{(Dyson)}
+\end{align}
+\begin{itemize}
+\item $v(1,2) = \delta(t_1-t_2)/|\br_1-\br_2|$: the bare Coulomb interaction.
+\item $P$: the irreducible polarizability, how the density responds to the total (screened) potential.
+\item $W$: the \textbf{screened} Coulomb interaction: the bare repulsion between two charges reduced by the polarization of all the other
+electrons in between. In a semiconductor $W\approx v/\epsilon_\infty$ at long range ($\epsilon_\infty = 11.7$ for Si), so screening
+weakens the interaction tenfold.
+\item $\Gamma$: the vertex, which contains everything beyond the simplest coupling of an electron to the density fluctuations (e.g.\ the
+electron--hole attraction).
+\item $1^+$ means $t_1+0^+$, an infinitesimally later time that fixes the ordering of equal-time operators.
+\end{itemize}
+These equations are exact but cannot be solved as they stand.
+
+\subsection{The $GW$ approximation}
+Setting the vertex to its zeroth order, $\Gamma(1,2;3) = \delta(1,2)\delta(1,3)$, gives
+\begin{equation}
+\boxed{\Sigma(1,2) = i\,G(1,2)\,W(1^+,2),\qquad P(1,2) = -i\,G(1,2)\,G(2,1^+)}
+\end{equation}
+hence the name: the self-energy is the product of $G$ and $W$. Physically: an added electron polarizes the medium around it and interacts
+with its own polarization cloud through the screened interaction. Compare Hartree--Fock, $\Sigma_{\rm HF} = iGv$: $GW$ is Hartree--Fock
+with the bare exchange replaced by a \emph{dynamically screened} exchange. Unscreened Hartree--Fock overestimates gaps (Si: about
+6~eV); semilocal DFT underestimates them (0.6~eV); screened exchange lands in between and close to experiment. The neglected vertex
+contains the electron--hole attraction, which matters for optical spectra (excitons, Sec.~\ref{sec:approx}) much more than for band gaps.
+
+\section{Computing $W$: the dielectric matrix}\label{sec:gwW}
+
+\subsection{The independent-particle polarizability}
+Starting from Kohn--Sham states, $P$ is approximated by the non-interacting response $\chi^0$ (the random-phase approximation, RPA). In a
+crystal it is a matrix in reciprocal-lattice vectors for each momentum transfer $\bq$ (the Adler--Wiser formula):
+\begin{equation}
+\chi^0_{\bG\bG'}(\bq,\omega) = \frac{2}{V}\sum_{\bk}\sum_{n,m}\big(f_{n\bk} - f_{m\bk+\bq}\big)
+\frac{\bra{\psi_{n\bk}}e^{-i(\bq+\bG)\cdot\br}\ket{\psi_{m\bk+\bq}}\,\bra{\psi_{m\bk+\bq}}e^{i(\bq+\bG')\cdot\br'}\ket{\psi_{n\bk}}}
+{\omega + \varepsilon_{n\bk} - \varepsilon_{m\bk+\bq} + i\eta\,\mathrm{sgn}(\varepsilon_{m\bk+\bq}-\varepsilon_{n\bk})} .
+\label{eq:chi0}
+\end{equation}
+\begin{itemize}
+\item Each term is one electron--hole pair: an electron promoted from an occupied state $n\bk$ to an empty state $m\bk+\bq$ (the
+occupation difference vanishes otherwise).
+\item The numerators, ``pair densities'', measure how strongly that excitation couples to a density wave $e^{i(\bq+\bG)\cdot\br}$.
+\item The denominator is resonant when $\omega$ equals the excitation energy; its imaginary part, $\propto\delta(\omega - \Delta\varepsilon)$,
+is the absorption of energy by real electron--hole pairs.
+\item The sum over $m$ runs over empty bands and converges slowly: this is the main cost and the main convergence parameter of $GW$.
+\end{itemize}
+
+\subsection{Dielectric matrix and screened interaction}
+In the RPA the dielectric matrix and $W$ are
+\begin{equation}
+\epsilon_{\bG\bG'}(\bq,\omega) = \delta_{\bG\bG'} - v(\bq+\bG)\,\chi^0_{\bG\bG'}(\bq,\omega),\qquad
+W_{\bG\bG'}(\bq,\omega) = \epsilon^{-1}_{\bG\bG'}(\bq,\omega)\,v(\bq+\bG'),\qquad v(\mathbf Q) = \frac{4\pi}{|\mathbf Q|^2}.
+\label{eq:eps}
+\end{equation}
+The off-diagonal elements ($\bG\neq\bG'$) are the \emph{local-field effects}: the induced charge is not a plane wave but follows the
+inhomogeneous crystal density. The matrix size is set by a separate, lower cutoff on $|\bq+\bG|$ (\code{ecut\_gw} = 50--100~eV in our runs).
+
+\begin{keybox}{The same object sets the dark-matter rate}
+The macroscopic loss function used for dark-matter scattering in this project is
+$\mathcal W(\bq,\omega) = -\mathrm{Im}\,\epsilon^{-1}_{\mathbf 0\mathbf 0}(\bq,\omega)$, built from exactly Eqs.~\eqref{eq:chi0}--\eqref{eq:eps}
+(the \code{response} stage of \code{dmchain}, GPAW, RPA with local fields). So the screening that corrects the band gap in $GW$ and the
+screening that sets how a dark-matter particle loses energy in the crystal are the same calculation. The difference is only where the
+gap enters: $GW$ computes it, the response stage takes it as input (the scissor to the $GW$ or measured gap).
+\end{keybox}
+
+\subsection{Frequency dependence: plasmon pole or full frequency}
+$\Sigma$ needs $W$ at all frequencies. Two approaches are used:
+\begin{itemize}
+\item \textbf{Plasmon-pole model} (Godby--Needs, Hybertsen--Louie): assume each element of $\epsilon^{-1}-1$ is a single pole,
+\begin{equation}
+\epsilon^{-1}_{\bG\bG'}(\bq,\omega) - \delta_{\bG\bG'} \approx \frac{\Omega^2_{\bG\bG'}(\bq)}{\omega^2 - \tilde\omega^2_{\bG\bG'}(\bq)},
+\end{equation}
+with the two parameters fixed by computing $\epsilon^{-1}$ at $\omega=0$ and at one imaginary frequency ($\approx$ the plasma
+frequency). Cheap: two frequencies instead of hundreds.
+\item \textbf{Full frequency}: compute $\epsilon^{-1}$ on a grid of real (or imaginary) frequencies and integrate numerically. Expensive but
+free of the single-pole assumption.
+\end{itemize}
+
+\section{The self-energy and the quasiparticle correction}
+
+\subsection{Exchange and correlation parts}
+Splitting $W = v + (W - v)$ splits the self-energy into a static exchange part and a dynamic correlation part:
+\begin{align}
+\Sigma^{\rm x}_{n\bk} &= \bra{\psi_{n\bk}}\Sigma^{\rm x}\ket{\psi_{n\bk}}
+= -\frac{1}{V}\sum_{\bq,\bG}\sum_m^{\rm occ}v(\bq+\bG)\,\big|\bra{\psi_{n\bk}}e^{i(\bq+\bG)\cdot\br}\ket{\psi_{m\bk-\bq}}\big|^2,\\
+\Sigma^{\rm c}_{n\bk}(\omega) &= \frac{i}{2\pi V}\sum_{\bq,\bG\bG'}\sum_m\int\ud\omega'\,
+\frac{\rho^{nm}_{\bk}(\bq+\bG)\,\big[W_{\bG\bG'}(\bq,\omega') - v(\bq+\bG)\delta_{\bG\bG'}\big]\,\rho^{nm*}_{\bk}(\bq+\bG')}
+{\omega + \omega' - \varepsilon_{m\bk-\bq} + i\eta\,\mathrm{sgn}(\varepsilon_{m\bk-\bq}-\mu)},
+\end{align}
+with pair densities $\rho^{nm}_{\bk}(\bq+\bG) = \bra{\psi_{n\bk}}e^{i(\bq+\bG)\cdot\br}\ket{\psi_{m\bk-\bq}}$. $\Sigma^{\rm x}$ is the Fock
+exchange (occupied states only, bare interaction): it lowers occupied states strongly. $\Sigma^{\rm c}$ (all bands $m$) describes the
+polarization cloud: it raises occupied states and lowers empty ones. The $\bq\to0$, $\bG=0$ terms diverge as $1/q^2$ and are integrated
+analytically over a small sphere; how this is done is a known source of differences between codes (in our SrSn$_2$As$_2$ comparison it
+was the main difference between GPAW and Yambo).
+
+\subsection{One-shot $G_0W_0$}
+Rather than solving Eq.~\eqref{eq:qp} self-consistently, the standard approach treats $\Sigma - \vxc$ as a first-order perturbation on
+the Kohn--Sham states (assuming $\psi^{\rm QP}\approx\psi^{\rm KS}$), with $G$ and $W$ built from the Kohn--Sham states (``$G_0W_0$@PBE''):
+\begin{equation}
+E^{\rm QP}_{n\bk} = \varepsilon_{n\bk} + \bra{\psi_{n\bk}}\Sigma(E^{\rm QP}_{n\bk}) - \vxc\ket{\psi_{n\bk}} .
+\end{equation}
+The $-\vxc$ removes the DFT exchange--correlation already contained in $\varepsilon_{n\bk}$, so that it is replaced, not double counted, by
+$\Sigma$. Because $\Sigma$ depends on the unknown $E^{\rm QP}$, linearize around $\varepsilon_{n\bk}$:
+\begin{equation}
+\boxed{E^{\rm QP}_{n\bk} \approx \varepsilon_{n\bk} + Z_{n\bk}\,\bra{\psi_{n\bk}}\Sigma(\varepsilon_{n\bk}) - \vxc\ket{\psi_{n\bk}},\qquad
+Z_{n\bk} = \Big[1 - \frac{\partial\,\mathrm{Re}\,\Sigma_{n\bk}(\omega)}{\partial\omega}\Big|_{\varepsilon_{n\bk}}\Big]^{-1}}
+\end{equation}
+$Z$ (typically 0.7--0.8 in semiconductors) is the \emph{renormalization factor}: the weight of the quasiparticle peak in the spectral
+function; the remaining $1-Z$ goes into satellites (plasmon replicas).
+
+\subsection{Limits and refinements}
+\begin{itemize}
+\item \textbf{Starting-point dependence.} $G_0W_0$ inherits the PBE states. If PBE gets the \emph{order} of bands wrong (inverted gaps,
+as in SrSn$_2$As$_2$ and ZrTe$_5$), first-order perturbation theory on wrong states is at its limit; the pipeline flags this by comparing the
+orbital character of the band edges before and after $GW$ (\code{assess.ordering\_swapped}).
+\item \textbf{Self-consistency.} Updating eigenvalues in $G$ (and $W$) until they stop changing (ev$GW$), or finding the best static
+non-local potential reproducing $\Sigma$ (quasiparticle self-consistent $GW$), removes the starting-point dependence but tends to
+overestimate gaps slightly without vertex corrections.
+\item \textbf{Convergence.} Gaps converge slowly in the number of empty bands, the response cutoff and the $\bk$ grid; one extrapolates in
+$1/N_{\rm bands}$ (or $1/E_{\rm cut}$) and in $1/N_k$.
+\item \textbf{SOC.} Computed on scalar-relativistic states, then SOC is diagonalized on the $GW$-corrected bands.
+\end{itemize}
+
+\begin{projbox}
+The \code{gw} stage of \code{dmchain} runs one-shot $G_0W_0$@PBE (plasmon pole by default) at the $\bk$ points nearest the PBE band edges,
+adds SOC on the corrected bands, and adds the change of the gap to the validated PBE+SOC gap. It runs only when the \code{assess} stage
+judges the DFT gap unreliable. Si smoke test ($3^3$ $\bk$, 50~eV response cutoff, plasmon pole): PBE 0.61~eV $\to$ $G_0W_0$ 1.02~eV
+(measured 1.17~eV; the coarse grid accounts for most of the rest). SrSn$_2$As$_2$ (GPAW, $8^3$ $\bk$, full frequency, 19~h on 4 cores):
+the $GW$ correction difference between conduction and valence band at $\Gamma$ is $-0.209$~eV, enough to undo the PBE band inversion;
+$G_0W_0$+SOC gives a 39~meV gap with normal ordering (PBE+SOC: 155~meV inverted). The plasmon-pole error there was only $-0.015$~eV at
+$8^3$.
+\end{projbox}
 
 %==================================================================================================================================
 \part{Density-functional perturbation theory: phonons}
@@ -507,7 +739,7 @@ e^{i\bq\cdot\bR_l}\,\big(\hat a_{\bq\nu} + \hat a^\dagger_{-\bq\nu}\big),\qquad
 $M_0$ an arbitrary reference mass. $\ell_{\bq\nu}$ is the zero-point amplitude: the root-mean-square displacement of the oscillator in its
 ground state (for Si optical phonons about 0.04~\AA). $\hat a^\dagger$ creates a phonon. At temperature $T$ each mode holds on average
 $n_{\bq\nu} = [e^{\hbar\omega_{\bq\nu}/k_BT}-1]^{-1}$ phonons; this occupation is what makes phonon \emph{absorption} temperature
-dependent and phonon \emph{emission} proportional to $n+1$ (Part~III).
+dependent and phonon \emph{emission} proportional to $n+1$ (Part~IV).
 
 \subsection{The acoustic sum rule}
 Moving the whole crystal rigidly ($u_{l\kappa}$ the same for all atoms) costs no energy, which requires
@@ -578,7 +810,7 @@ f_{\rm xc}(\br,\br') = \frac{\delta^2\Exc}{\delta n(\br)\delta n(\br')} .
 Equations \eqref{eq:dpsi}--\eqref{eq:dvscf} form a self-consistent cycle exactly like the ground state: guess $\Delta\veff$, solve
 Sternheimer, build $\Delta n$, rebuild $\Delta\veff$, mix, repeat until converged (\code{tr2\_ph}~$=10^{-14}$ in our Si run). The
 converged $\Delta\veff$ is called \code{dvscf} in Quantum ESPRESSO; it is the \emph{screened} potential change and is exactly the quantity
-the electron--phonon coupling needs (Part~III). For LDA/GGA $f_{\rm xc}$ is local: $f_{\rm xc}(\br,\br') = \delta(\br-\br')\,\ud\vxc/\ud n$.
+the electron--phonon coupling needs (Part~IV). For LDA/GGA $f_{\rm xc}$ is local: $f_{\rm xc}(\br,\br') = \delta(\br-\br')\,\ud\vxc/\ud n$.
 
 \paragraph{The $2n+1$ theorem.} Because the energy is variational, knowing the wavefunctions to order $n$ gives the energy to order
 $2n+1$. With first-order $\Delta\psi$ we get the second-order energy (force constants) and even third-order (anharmonic) terms.
@@ -924,6 +1156,9 @@ $\approx0.55$ in Si absorption.
 electron--phonon coupling and its Wannier interpolation.
 \item J.~Noffsinger, E.~Kioupakis, C.~G.~Van~de~Walle, S.~G.~Louie and M.~L.~Cohen, Phys.\ Rev.\ Lett.\ 108, 167402 (2012):
 phonon-assisted absorption in Si.
+\item L.~Hedin, Phys.\ Rev.\ 139, A796 (1965); M.~S.~Hybertsen and S.~G.~Louie, Phys.\ Rev.\ B 34, 5390 (1986); F.~Aryasetiawan
+and O.~Gunnarsson, Rep.\ Prog.\ Phys.\ 61, 237 (1998); R.~M.~Martin, L.~Reining and D.~M.~Ceperley, \emph{Interacting Electrons}
+(Cambridge, 2016): $GW$.
 \item H.~Lee \emph{et al.}, npj Comput.\ Mater.\ 9, 156 (2023): the EPW code.
 \item F.~Tran and P.~Blaha, Phys.\ Rev.\ Lett.\ 102, 226401 (2009): TB09. J.~W.~Furness \emph{et al.}, J.\ Phys.\ Chem.\ Lett.\ 11, 8208 (2020): r$^2$SCAN.
 \end{itemize}
