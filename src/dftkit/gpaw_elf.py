@@ -15,6 +15,8 @@ Lorentzian broadening (point integration, eta) puts tails of strong higher-energ
 raised the 1 MeV DM rate vs DarkELF by 2.8x / 4.3x / 7.1x for eta = 0.05 / 0.1 / 0.2 eV (-> ~1.3 at eta -> 0), while omega > 5 eV
 was unaffected. Near-threshold work: tetrahedron integration, or extrapolate eta -> 0.
 """
+import os
+
 import numpy as np
 
 HA, BOHR = 27.211386, 0.529177
@@ -66,15 +68,32 @@ def scissor_eigenvalues(calc, delta_eV):
 
 
 def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegamax=60.0, txt='elf_q.txt', integrationmode='point integration',
-             xc_kernel='RPA'):
+             xc_kernel='RPA', cache=None, cache_meta=None):
     """For each q (crystal coords of the gs grid): |q+G| vectors (1/A), omega grid (eV), loss with and without local fields,
-    and eps_GG (no LF) / 1/(eps^-1)_GG (LF) diagonals for the 'eps' averaging convention."""
+    and eps_GG (no LF) / 1/(eps^-1)_GG (LF) diagonals for the 'eps' averaging convention.
+
+    cache: directory for one .npz per q (written as soon as that q is done). A restarted run (container reset) reloads the q points
+    whose file exists and whose stored settings equal cache_meta (dict of scalars), and computes only the rest."""
     from gpaw.response.df import DielectricFunction
+    from gpaw.mpi import world
     df = DielectricFunction(calc=gpw, frequencies={'type': 'nonlinear', 'domega0': 0.05, 'omega2': 10.0, 'omegamax': omegamax},
                             ecut=ecut, eta=eta, nbands=nbands, intraband=False, eshift=eshift, txt=txt,
                             integrationmode=integrationmode)   # 'tetrahedron integration': no Lorentzian tails
+    meta = {k: f'{float(v):.4g}' if isinstance(v, (int, float, np.floating)) else str(v) for k, v in (cache_meta or {}).items()}   # 4 digits: a re-run SCF moves eshift by ~1e-6 eV
+    if cache and world.rank == 0:
+        os.makedirs(cache, exist_ok=True)
     out = []
-    for q_c in q_list:
+    for n, q_c in enumerate(q_list):
+        f = os.path.join(cache, f'q{n:04d}.npz') if cache else None
+        if f and os.path.exists(f):
+            try:
+                z = np.load(f, allow_pickle=False)
+                same = all(str(z['meta_' + k]) == str(v) for k, v in meta.items()) and np.allclose(z['q_c'], q_c)
+                if same:
+                    out.append({k: z[k] for k in ('q_c', 'qG', 'omega', 'elf', 'elf0', 'eps_lf', 'eps_nolf')})
+                    continue
+            except Exception:                                   # noqa: BLE001  (truncated file from a kill: recompute this q)
+                pass
         inv = df.get_inverse_dielectric_function(q_c=np.asarray(q_c, float), xc=xc_kernel)   # 'RPA' or a TDDFT kernel ('ALDA')
         d = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi_symm_wGG))     # eps^-1_GG - 1 (LF)
         d0 = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi0_symm_wGG))   # chi0 term (no LF): eps_GG = 1 - d0 in RPA
@@ -82,8 +101,14 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
         qG = qpd.get_reciprocal_vectors(add_q=True) / BOHR                    # 1/A
         om = np.asarray(inv.wd.omega_w) * HA
         epsinv = 1.0 + d; eps_nolf = 1.0 - d0
-        out.append(dict(q_c=np.asarray(q_c, float), qG=qG, omega=om, elf=-np.imag(epsinv), elf0=-np.imag(1.0 / eps_nolf),
-                        eps_lf=1.0 / epsinv, eps_nolf=eps_nolf))
+        b = dict(q_c=np.asarray(q_c, float), qG=qG, omega=om, elf=-np.imag(epsinv), elf0=-np.imag(1.0 / eps_nolf),
+                 eps_lf=1.0 / epsinv, eps_nolf=eps_nolf)
+        out.append(b)
+        if f:
+            if world.rank == 0:
+                np.savez(f + '.tmp.npz', **b, **{'meta_' + k: v for k, v in meta.items()})
+                os.replace(f + '.tmp.npz', f)
+            world.barrier()
     return out
 
 
