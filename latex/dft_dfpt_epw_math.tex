@@ -1,0 +1,931 @@
+% The mathematics of DFT, DFPT and EPW, step by step, with the meaning and origin of every term, tied to the runs of this project
+% (Si: Quantum ESPRESSO + DFPT + EPW in dft/Si_epw/; GPAW for the dmchain stages).
+% Build: cd latex && latexmk -pdf dft_dfpt_epw_math.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,tabularx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{stagegray}{HTML}{F2F2F2}
+\definecolor{inkgray}{HTML}{666666}
+\definecolor{siblue}{HTML}{257DE0}
+\newcommand{\ud}{\mathrm{d}}
+\newcommand{\br}{\mathbf{r}}
+\newcommand{\bk}{\mathbf{k}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\bG}{\mathbf{G}}
+\newcommand{\bR}{\mathbf{R}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\btau}{\bm{\tau}}
+\newcommand{\Exc}{E_{\rm xc}}
+\newcommand{\vxc}{v_{\rm xc}}
+\newcommand{\veff}{v_{\rm eff}}
+\newcommand{\vext}{v_{\rm ext}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\braket}[2]{\langle #1|#2\rangle}
+
+\newtcolorbox{keybox}[1]{colback=stagegray,colframe=inkgray,boxrule=0.4pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{projbox}{colback=siblue!6,colframe=siblue,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt,
+  fonttitle=\bfseries\small,title=In this project}
+
+\title{\textbf{The mathematics of DFT, DFPT and EPW}\\[3pt]
+\large Every step, every term, where it comes from and why it is computed}
+\author{DM\_target\_mats}
+\date{3 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This document derives, step by step, the three layers of first-principles theory used in this project: density-functional
+theory (DFT) for the electrons in a fixed crystal, density-functional perturbation theory (DFPT) for the vibrations of the crystal
+(phonons) and the way they perturb the electrons, and the Wannier-function method of the EPW code that turns those coarse-grid results
+into the dense-grid quantities we actually need: hot-carrier phonon emission rates and phonon-assisted (indirect) absorption. Each
+equation is followed by what every symbol means, where the expression comes from, and why it is needed for dark-matter detection. Boxes
+labelled \emph{In this project} connect the general theory to our actual runs (silicon with Quantum ESPRESSO + DFPT + EPW in
+\code{dft/Si\_epw/}, and the GPAW calculations of the \code{dmchain} pipeline). Prerequisites: quantum mechanics at the level of the
+Schr\"odinger equation, perturbation theory and Fourier series.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%==================================================================================================================================
+\section*{Notation and units}
+\addcontentsline{toc}{section}{Notation and units}
+Unless stated otherwise we use \emph{Hartree atomic units}: $\hbar = m_e = e = 4\pi\epsilon_0 = 1$. Lengths are then in bohr
+($a_0 = 0.529$~\AA), energies in hartree (1~Ha $= 27.211$~eV). Where a formula is clearer with the constants written out (the phonon and
+electron--phonon parts) we restore $\hbar$, $m_e$, $e$.
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Symbol & Meaning \\ \midrule
+$\br$, $\br_i$ & electron position (electron $i$) \\
+$\bR_I$, $Z_I$, $M_I$ & position, charge and mass of nucleus $I$ \\
+$\bR_l$, $\btau_\kappa$ & lattice vector of unit cell $l$; position of atom $\kappa$ inside the cell, so $\bR_I = \bR_l + \btau_\kappa$ \\
+$\Omega$, $N$ & unit-cell volume; number of unit cells in the (periodic) crystal, crystal volume $V = N\Omega$ \\
+$\bk$, $\bq$ & electron and phonon crystal momenta (wave vectors) in the first Brillouin zone (BZ) \\
+$\bG$ & reciprocal-lattice vector \\
+$n(\br)$ & electron (number) density \\
+$\psi_{n\bk}$, $\varepsilon_{n\bk}$ & Kohn--Sham Bloch orbital and eigenvalue of band $n$ at $\bk$ \\
+$f_{n\bk}$ & occupation (0 to 1 per spin) \\
+$\omega_{\bq\nu}$, $\be_{\bq\nu}$ & phonon frequency and polarization (eigenvector) of branch $\nu$ at $\bq$ \\
+$n_{\bq\nu}$ & Bose--Einstein phonon occupation $1/(e^{\hbar\omega_{\bq\nu}/k_BT}-1)$ \\
+$g_{mn\nu}(\bk,\bq)$ & electron--phonon matrix element (Sec.~\ref{sec:gdef}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%==================================================================================================================================
+\part{Density-functional theory}
+
+\section{The problem we want to solve}\label{sec:mb}
+
+\subsection{The full Hamiltonian}
+A solid is a collection of nuclei and electrons interacting through the Coulomb force. Its non-relativistic Hamiltonian is
+\begin{equation}
+\hat H = \underbrace{-\sum_i \tfrac12\nabla_i^2}_{\hat T_e}
+\;\underbrace{-\sum_I \tfrac{1}{2M_I}\nabla_I^2}_{\hat T_N}
+\;\underbrace{+\tfrac12\sum_{i\neq j}\frac{1}{|\br_i-\br_j|}}_{\hat V_{ee}}
+\;\underbrace{-\sum_{i,I}\frac{Z_I}{|\br_i-\bR_I|}}_{\hat V_{eN}}
+\;\underbrace{+\tfrac12\sum_{I\neq J}\frac{Z_IZ_J}{|\bR_I-\bR_J|}}_{E_{NN}} .
+\label{eq:Hfull}
+\end{equation}
+\begin{itemize}
+\item $\hat T_e$, $\hat T_N$: kinetic energies of electrons and nuclei (the factor $\tfrac12$ is $\hbar^2/2m$ in atomic units; for a
+nucleus the mass $M_I$ is in units of $m_e$, about 51\,000 for Si).
+\item $\hat V_{ee}$: electron--electron repulsion; the $\tfrac12$ avoids counting each pair twice.
+\item $\hat V_{eN}$: attraction of every electron to every nucleus.
+\item $E_{NN}$: repulsion between nuclei.
+\end{itemize}
+Every property we need (band gaps, phonons, the loss function that sets the dark-matter rate) follows in principle from the eigenstates of
+Eq.~\eqref{eq:Hfull}. In practice it cannot be solved directly: the wavefunction $\Psi(\br_1,\dots,\br_{N_e};\bR_1,\dots)$ depends on
+$3(N_e+N_N)$ coordinates. Storing it on even a coarse grid of 10 points per coordinate needs $10^{3N_e}$ numbers: for the 8 valence
+electrons of one Si unit cell that is already $10^{24}$. The rest of Part~I is the sequence of controlled approximations and exact
+reformulations that make the problem solvable.
+
+\subsection{Born--Oppenheimer: separating electrons from nuclei}\label{sec:bo}
+Nuclei are at least 1836 times heavier than electrons, so they move much more slowly. Write the total wavefunction as
+$\Psi(\br,\bR) = \chi(\bR)\,\Phi_{\bR}(\br)$, where $\Phi_{\bR}$ solves the \emph{electronic} problem with the nuclei clamped at $\bR$:
+\begin{equation}
+\big[\hat T_e + \hat V_{ee} + \hat V_{eN}(\bR)\big]\Phi_{\bR}(\br) = E_{\rm el}(\bR)\,\Phi_{\bR}(\br).
+\label{eq:elec}
+\end{equation}
+Inserting the product into $\hat H\Psi = E\Psi$ and neglecting the terms in which $\nabla_I$ acts on $\Phi_{\bR}$ (they are smaller by
+$\sim\sqrt{m_e/M_I}\approx 0.006$ for Si) gives a Schr\"odinger equation for the nuclei alone,
+\begin{equation}
+\big[\hat T_N + U(\bR)\big]\chi(\bR) = E\,\chi(\bR),\qquad U(\bR) = E_{\rm el}(\bR) + E_{NN}(\bR).
+\label{eq:BOsurface}
+\end{equation}
+$U(\bR)$ is the \emph{Born--Oppenheimer energy surface}: the total energy as a function of where the nuclei sit. Its minimum is the
+equilibrium crystal structure (what a structure relaxation finds, Sec.~\ref{sec:forces}); its curvature is the spring constant of the
+lattice vibrations (Part~II); and the neglected coupling terms are exactly what the electron--phonon interaction reintroduces as a
+perturbation (Part~III). So Born--Oppenheimer is not thrown away: it is the zeroth order of a systematic expansion.
+
+\subsection{The variational principle}
+For any normalized trial state $\Phi$, $\bra{\Phi}\hat H_{\rm el}\ket{\Phi}\ge E_0$, with equality only for the ground state. This is
+proved by expanding $\Phi$ in the eigenstates of $\hat H_{\rm el}$: every coefficient multiplies an energy $\ge E_0$. It turns the
+search for the ground state into a minimization, which is what all the methods below do.
+
+%==================================================================================================================================
+\section{The density is enough: Hohenberg--Kohn}\label{sec:hk}
+
+In Eq.~\eqref{eq:elec} the nuclei enter only through the external potential felt by each electron,
+\begin{equation}
+\vext(\br) = -\sum_I \frac{Z_I}{|\br-\bR_I|},\qquad \hat V_{eN} = \sum_i \vext(\br_i).
+\end{equation}
+The kinetic and electron--electron parts, $\hat F = \hat T_e + \hat V_{ee}$, are the same for every material. Materials differ only in
+$\vext$.
+
+The \textbf{electron density} is the probability of finding any electron at $\br$:
+\begin{equation}
+n(\br) = N_e\int |\Phi(\br,\br_2,\dots,\br_{N_e})|^2\,\ud\br_2\cdots\ud\br_{N_e},\qquad \int n(\br)\,\ud\br = N_e .
+\end{equation}
+It depends on 3 coordinates instead of $3N_e$.
+
+\begin{keybox}{Theorem 1 (Hohenberg--Kohn, 1964)}
+The ground-state density $n_0(\br)$ determines the external potential $\vext(\br)$ up to a constant. Hence it determines $\hat H$, and
+through it every property of the system.
+\end{keybox}
+\noindent\emph{Proof (by contradiction).} Suppose two potentials $v_1$ and $v_2$, differing by more than a constant, have ground states
+$\Phi_1\neq\Phi_2$ with the same density $n$. By the variational principle, using $\Phi_2$ as a trial state for $\hat H_1$,
+\[
+E_1 < \bra{\Phi_2}\hat H_1\ket{\Phi_2} = \bra{\Phi_2}\hat H_2\ket{\Phi_2} + \bra{\Phi_2}\hat H_1-\hat H_2\ket{\Phi_2}
+ = E_2 + \int n(\br)\,[v_1(\br)-v_2(\br)]\,\ud\br .
+\]
+Exchanging the labels, $E_2 < E_1 + \int n\,[v_2-v_1]$. Adding the two inequalities gives $E_1+E_2 < E_1+E_2$, a contradiction. So no
+two potentials share a ground-state density. $\square$
+
+\begin{keybox}{Theorem 2 (variational principle for the density)}
+There is a universal functional $F[n]$ (the same for all materials) such that
+$E_v[n] = F[n] + \int \vext(\br)\,n(\br)\,\ud\br$ is minimized by the true ground-state density, and its minimum is the ground-state
+energy.
+\end{keybox}
+\noindent Levy's constrained search makes $F$ explicit:
+\begin{equation}
+F[n] = \min_{\Phi\to n}\bra{\Phi}\hat T_e + \hat V_{ee}\ket{\Phi},
+\end{equation}
+the lowest kinetic-plus-interaction energy among all antisymmetric wavefunctions that produce the density $n$. Then
+$E_0 = \min_n\{F[n] + \int\vext n\}$ follows from splitting the full minimization over $\Phi$ into an inner minimization at fixed $n$ and
+an outer one over $n$.
+
+\textbf{Why this matters and what it does not give.} The theorems say a function of three variables is enough, but they do not say what
+$F[n]$ is. The kinetic energy in particular is very hard to write as a functional of $n$ (simple attempts, like Thomas--Fermi, do not even
+bind molecules). Kohn and Sham solved that problem.
+
+%==================================================================================================================================
+\section{Kohn--Sham: independent electrons that reproduce the true density}\label{sec:ks}
+
+\subsection{The construction}
+Consider a fictitious system of \emph{non-interacting} electrons moving in some potential $\veff(\br)$, chosen so that their ground-state
+density equals the density of the real, interacting system. Its ground state is a single Slater determinant of orbitals $\psi_i$:
+\begin{equation}
+n(\br) = \sum_i f_i\,|\psi_i(\br)|^2 ,\qquad T_s[n] = \sum_i f_i\,\bra{\psi_i}-\tfrac12\nabla^2\ket{\psi_i}.
+\label{eq:nTs}
+\end{equation}
+$T_s$ is the kinetic energy of the non-interacting electrons: it is known exactly in terms of the orbitals, and it is most of the true
+kinetic energy. The exact energy functional is rewritten as
+\begin{equation}
+E[n] = T_s[n] + \int \vext\,n\,\ud\br + \underbrace{\frac12\iint\frac{n(\br)\,n(\br')}{|\br-\br'|}\,\ud\br\,\ud\br'}_{E_H[n]}
+ + \Exc[n] + E_{NN}.
+\label{eq:EKS}
+\end{equation}
+\begin{itemize}
+\item $E_H$, the \textbf{Hartree energy}: the classical electrostatic energy of the charge cloud $n$ with itself. It includes the
+unphysical interaction of each electron with itself, which $\Exc$ must cancel.
+\item $\Exc$, the \textbf{exchange--correlation energy}, is \emph{defined} by Eq.~\eqref{eq:EKS}:
+$\Exc = (T - T_s) + (V_{ee} - E_H)$. It contains everything that is hard: the kinetic-energy correction, exchange (Pauli
+antisymmetry keeps same-spin electrons apart), correlation (Coulomb repulsion keeps all electrons apart) and the self-interaction
+correction. Nothing has been approximated yet; all the approximation will go into $\Exc$, which is typically only $\sim$10\% of the
+total energy.
+\end{itemize}
+
+\subsection{Deriving the Kohn--Sham equations}
+Minimize Eq.~\eqref{eq:EKS} with respect to the orbitals while keeping them orthonormal. Lagrange multipliers $\varepsilon_i$ enforce
+$\braket{\psi_i}{\psi_i}=1$:
+\[
+\frac{\delta}{\delta\psi_i^*(\br)}\Big\{E[n] - \sum_j \varepsilon_j\big(\braket{\psi_j}{\psi_j}-1\big)\Big\} = 0 .
+\]
+Using the chain rule $\delta E/\delta\psi_i^* = (\delta E/\delta n)\,(\delta n/\delta\psi_i^*) = (\delta E/\delta n)\,f_i\psi_i$ for the
+density-dependent terms and $\delta T_s/\delta\psi_i^* = -\tfrac12 f_i\nabla^2\psi_i$ gives
+\begin{equation}
+\boxed{\Big[-\tfrac12\nabla^2 + \veff(\br)\Big]\psi_i(\br) = \varepsilon_i\,\psi_i(\br),\qquad
+\veff(\br) = \vext(\br) + \underbrace{\int\frac{n(\br')}{|\br-\br'|}\,\ud\br'}_{v_H(\br)} + \underbrace{\frac{\delta\Exc}{\delta n(\br)}}_{\vxc(\br)} }
+\label{eq:KS}
+\end{equation}
+\begin{itemize}
+\item $v_H$, the Hartree potential: the electrostatic potential of the electron cloud, obtained from Poisson's equation
+$\nabla^2 v_H = -4\pi n$.
+\item $\vxc = \delta\Exc/\delta n$: the exchange--correlation potential, the functional derivative (how $\Exc$ changes when the density
+is changed at the point $\br$).
+\item $\varepsilon_i$: entered as Lagrange multipliers; they are \emph{not} strictly the energies to add or remove an electron (see
+Sec.~\ref{sec:gap}).
+\end{itemize}
+Because $\veff$ depends on $n$, which depends on the $\psi_i$, Eq.~\eqref{eq:KS} must be solved \emph{self-consistently}
+(Sec.~\ref{sec:scf}).
+
+\subsection{The total energy}
+Multiplying Eq.~\eqref{eq:KS} by $f_i\psi_i^*$, integrating and summing gives $\sum_i f_i\varepsilon_i = T_s + \int\veff\,n$. Substituting
+$T_s$ into Eq.~\eqref{eq:EKS}:
+\begin{equation}
+E = \sum_i f_i\varepsilon_i - E_H[n] + \Exc[n] - \int\vxc(\br)\,n(\br)\,\ud\br + E_{NN}.
+\label{eq:Etot}
+\end{equation}
+The sum of eigenvalues counts the Hartree interaction twice (each electron sees all others, and is seen by all others), hence the
+``double-counting'' corrections $-E_H$ and $-\int\vxc n + \Exc$.
+
+\subsection{What the eigenvalues mean, and the band-gap problem}\label{sec:gap}
+Janak's theorem, $\partial E/\partial f_i = \varepsilon_i$, shows that eigenvalues are derivatives of the total energy with respect to
+occupation. For the exact functional the highest occupied eigenvalue equals minus the ionization energy. The fundamental gap, however,
+is
+\begin{equation}
+E_g = \underbrace{\varepsilon_{\rm CBM}-\varepsilon_{\rm VBM}}_{\text{Kohn--Sham gap}} + \Delta_{\rm xc},
+\end{equation}
+where $\Delta_{\rm xc}$ is the jump (``derivative discontinuity'') of $\vxc$ when the electron number crosses an integer. Smooth
+approximate functionals (LDA, GGA) have $\Delta_{\rm xc}=0$ and in addition underestimate the Kohn--Sham gap itself, so their gaps are
+typically 30--50\% too small (Si: PBE 0.6~eV vs.\ measured 1.17~eV). This is why the project validates gaps with several functionals and
+with $GW$, and why the electron--phonon runs below apply a \emph{scissor}: a rigid upward shift of all conduction bands to the measured
+gap.
+
+%==================================================================================================================================
+\section{Exchange--correlation functionals}\label{sec:xc}
+
+\subsection{The exchange--correlation hole}
+The exact $\Exc$ can be written (adiabatic-connection formula) as the interaction of each electron with a ``hole'' it digs around itself:
+\begin{equation}
+\Exc = \frac12\iint\frac{n(\br)\,\bar n_{\rm xc}(\br,\br')}{|\br-\br'|}\,\ud\br\,\ud\br',\qquad \int\bar n_{\rm xc}(\br,\br')\,\ud\br' = -1.
+\end{equation}
+$\bar n_{\rm xc}(\br,\br')$ is the depletion of electron density at $\br'$ caused by an electron at $\br$, averaged over the coupling
+strength from the non-interacting to the real system. The sum rule (it contains exactly one missing electron) is what makes simple
+approximations work better than expected: only the spherical average of the hole matters for the energy.
+
+\subsection{Local density approximation (LDA)}
+Assume each small volume of the solid contributes the exchange--correlation energy of a \emph{uniform} electron gas of the same density:
+\begin{equation}
+E_{\rm xc}^{\rm LDA} = \int n(\br)\,\epsilon_{\rm xc}^{\rm unif}\big(n(\br)\big)\,\ud\br,\qquad
+\epsilon_{\rm x}^{\rm unif}(n) = -\frac34\Big(\frac{3n}{\pi}\Big)^{1/3}.
+\end{equation}
+The exchange part is exact for the uniform gas (it follows from evaluating the Hartree--Fock exchange integral with plane-wave
+orbitals filled up to the Fermi wave vector $k_F = (3\pi^2 n)^{1/3}$). The correlation part $\epsilon_{\rm c}^{\rm unif}$ comes from
+quantum Monte Carlo simulations of the uniform gas (Ceperley--Alder), fitted to an analytic form (Perdew--Wang 1992).
+
+\subsection{Generalized gradient approximation (GGA): PBE}
+Real densities vary in space, so GGAs also use the gradient through the dimensionless reduced gradient
+\begin{equation}
+s = \frac{|\nabla n|}{2k_F\,n},\qquad
+E_{\rm x}^{\rm GGA} = \int n\,\epsilon_{\rm x}^{\rm unif}(n)\,F_{\rm x}(s)\,\ud\br,\qquad
+F_{\rm x}^{\rm PBE}(s) = 1 + \kappa - \frac{\kappa}{1+\mu s^2/\kappa},
+\end{equation}
+with $\kappa = 0.804$ (set by the Lieb--Oxford bound on how negative $\Exc$ can be) and $\mu = 0.2195$ (set so that the gradient
+correction to correlation cancels the one to exchange for slowly varying densities, recovering the LDA linear response of the gas). $s$
+measures how fast the density changes compared with the local Fermi wavelength. PBE is the functional of the Si electron--phonon runs
+and the default first functional of the pipeline.
+
+\subsection{Meta-GGA: r$^2$SCAN and TB09}
+Meta-GGAs also use the kinetic-energy density of the occupied orbitals,
+$\tau(\br) = \tfrac12\sum_i f_i|\nabla\psi_i|^2$, through $\alpha = (\tau - \tau_W)/\tau_{\rm unif}$ with $\tau_W = |\nabla n|^2/8n$ (the
+value for a single orbital) and $\tau_{\rm unif} = \tfrac{3}{10}(3\pi^2)^{2/3}n^{5/3}$. $\alpha$ tells whether a region looks like a
+single bond ($\alpha\approx0$), a uniform gas ($\alpha=1$) or the region between closed shells ($\alpha\gg1$); SCAN and r$^2$SCAN use it to
+satisfy all 17 known exact constraints of a semilocal functional.
+
+TB09 (Tran--Blaha 2009) is not an energy functional but a model \emph{potential} for exchange, designed to give good gaps:
+\begin{equation}
+v_{\rm x}^{\rm TB09}(\br) = c\,v_{\rm x}^{\rm BR}(\br) + (3c-2)\frac{1}{\pi}\sqrt{\frac{5}{12}}\sqrt{\frac{2\tau(\br)}{n(\br)}},\qquad
+c = \alpha_c + \beta_c\Big(\frac{1}{\Omega}\int_\Omega\frac{|\nabla n|}{n}\,\ud\br\Big)^{1/2},
+\end{equation}
+with $\alpha_c = -0.012$, $\beta_c = 1.023$~bohr$^{1/2}$. $v_{\rm x}^{\rm BR}$ is the Becke--Roussel model of the exchange-hole potential.
+The second term grows where $\tau/n$ is large, i.e.\ in the more delocalized conduction states, which pushes them up and opens the gap.
+The parameter $c$ is recomputed from the density at every self-consistency step; because it is a global average, it couples all parts of
+the cell, which is one reason TB09 self-consistency converges slowly (Sec.~\ref{sec:scf}). Since there is no energy functional, TB09 gives
+eigenvalues and densities but no meaningful total energies or forces: the project uses it only for gaps and for the response stage.
+
+\subsection{Hybrid functionals: HSE06}
+Hybrids mix in a fraction of exact (Hartree--Fock) exchange, computed from the orbitals:
+\begin{equation}
+E_{\rm xc}^{\rm HSE} = \tfrac14E_{\rm x}^{\rm HF,SR}(\omega) + \tfrac34E_{\rm x}^{\rm PBE,SR}(\omega) + E_{\rm x}^{\rm PBE,LR}(\omega) + E_{\rm c}^{\rm PBE},
+\end{equation}
+where the Coulomb interaction is split as $1/r = \mathrm{erfc}(\omega r)/r + \mathrm{erf}(\omega r)/r$ into short-range (SR) and
+long-range (LR) parts, $\omega = 0.11$~bohr$^{-1}$. Exact exchange removes most of the self-interaction error and partly restores
+$\Delta_{\rm xc}$, so gaps improve, at a cost roughly 100 times that of PBE.
+
+%==================================================================================================================================
+\section{Crystals: Bloch's theorem and the Brillouin zone}\label{sec:bloch}
+
+\subsection{The lattice}
+A crystal repeats a unit cell at the lattice vectors $\bR_l = l_1\mathbf a_1 + l_2\mathbf a_2 + l_3\mathbf a_3$ ($l_i$ integers). The
+reciprocal lattice vectors $\bG$ satisfy $e^{i\bG\cdot\bR_l} = 1$ for all $l$; they are built from
+$\mathbf b_i = 2\pi\,(\mathbf a_j\times\mathbf a_k)/\Omega$. Any lattice-periodic function is a Fourier series over $\bG$:
+$\veff(\br) = \sum_{\bG}\veff(\bG)\,e^{i\bG\cdot\br}$.
+
+\subsection{Bloch's theorem}
+Let $\hat T_{\bR}$ translate a function by a lattice vector, $\hat T_{\bR}\psi(\br) = \psi(\br+\bR)$. Because $\veff$ is periodic,
+$\hat T_{\bR}$ commutes with the Kohn--Sham Hamiltonian, so they share eigenstates. The translations form an abelian group with
+$\hat T_{\bR}\hat T_{\bR'} = \hat T_{\bR+\bR'}$, whose eigenvalues must therefore be of the form $e^{i\bk\cdot\bR}$. Hence
+\begin{equation}
+\psi_{n\bk}(\br+\bR) = e^{i\bk\cdot\bR}\psi_{n\bk}(\br)\quad\Longleftrightarrow\quad
+\psi_{n\bk}(\br) = e^{i\bk\cdot\br}u_{n\bk}(\br),\quad u_{n\bk}(\br+\bR) = u_{n\bk}(\br).
+\label{eq:bloch}
+\end{equation}
+\begin{itemize}
+\item $\bk$, the crystal momentum, labels how the phase of the wavefunction advances from cell to cell. Wave vectors differing by a
+$\bG$ give the same phases, so $\bk$ can be restricted to the first Brillouin zone.
+\item $n$, the band index: for each $\bk$, Eq.~\eqref{eq:KS} acting on $u_{n\bk}$ is a problem in a single cell with a discrete spectrum
+$\varepsilon_{n\bk}$; plotting $\varepsilon_{n\bk}$ along lines in the BZ gives the band structure.
+\end{itemize}
+With Born--von Karman periodic boundary conditions on a crystal of $N = N_1N_2N_3$ cells, the allowed $\bk$ form a uniform grid of $N$
+points in the BZ. This is the reason a crystal calculation becomes a sum over a $\bk$ grid.
+
+\subsection{Brillouin-zone sums and $\bk$-point sampling}
+Every quantity that sums over occupied states becomes an average over the BZ, for example
+\begin{equation}
+n(\br) = \frac{2}{N_k}\sum_{\bk}\sum_n f_{n\bk}|\psi_{n\bk}(\br)|^2
+\;\xrightarrow{N_k\to\infty}\; 2\,\frac{\Omega}{(2\pi)^3}\int_{\rm BZ}\ud\bk\sum_n f_{n\bk}|\psi_{n\bk}(\br)|^2 ,
+\end{equation}
+(factor 2 for spin). In practice the integral is replaced by a finite Monkhorst--Pack grid $N_1\times N_2\times N_3$, and symmetry
+reduces it to the irreducible wedge (e.g.\ the $8\times8\times8$ grid for ZrTe$_5$ has 512 points but only 150 irreducible ones). For an
+insulator the integrand is smooth and converges exponentially with the grid; for a metal the Fermi surface cuts it off sharply.
+
+\subsection{Smearing}
+To make the occupations smooth, one replaces the step function by a Fermi--Dirac (or Gaussian, or Marzari--Vanderbilt) function of width
+$\sigma$,
+\begin{equation}
+f_{n\bk} = \frac{1}{e^{(\varepsilon_{n\bk}-\mu)/\sigma}+1},\qquad
+F = E - \sigma S,\quad S = -\sum_{n\bk}\big[f\ln f + (1-f)\ln(1-f)\big],
+\end{equation}
+where the chemical potential $\mu$ is fixed by $\sum f = N_e$ and the functional being minimized becomes the free energy $F$. In
+GPAW the default here is $\sigma = 0.01$--0.05~eV. For near-zero-gap materials (ZrTe$_5$, SrSn$_2$As$_2$) smearing can give
+fractional occupations across the gap; the response stage then forces integer occupations (\code{dmchain/stages.py}).
+
+%==================================================================================================================================
+\section{Solving the Kohn--Sham equations in a plane-wave basis}\label{sec:pw}
+
+\subsection{Plane waves}
+Expand the periodic part of each Bloch orbital in a Fourier series:
+\begin{equation}
+\psi_{n\bk}(\br) = \frac{1}{\sqrt{N\Omega}}\sum_{\bG}c_{n\bk}(\bG)\,e^{i(\bk+\bG)\cdot\br},\qquad
+\tfrac12|\bk+\bG|^2 \le E_{\rm cut}.
+\end{equation}
+The cutoff $E_{\rm cut}$ keeps only plane waves with kinetic energy below it; it is the single convergence parameter of the basis (40~Ry
+for Si with ONCV pseudopotentials in \code{dft/Si\_epw}; 500--600~eV in GPAW). Substituting into Eq.~\eqref{eq:KS} and projecting on
+$e^{i(\bk+\bG)\cdot\br}$ gives a matrix eigenproblem at each $\bk$:
+\begin{equation}
+\sum_{\bG'}H_{\bG\bG'}(\bk)\,c_{n\bk}(\bG') = \varepsilon_{n\bk}\,c_{n\bk}(\bG),
+\end{equation}
+\begin{equation}
+H_{\bG\bG'}(\bk) = \tfrac12|\bk+\bG|^2\delta_{\bG\bG'} + v_{\rm loc}(\bG-\bG') + v_H(\bG-\bG') + \vxc(\bG-\bG') + v_{\rm NL}(\bk+\bG,\bk+\bG').
+\end{equation}
+\begin{itemize}
+\item Kinetic energy: diagonal, because plane waves are eigenfunctions of $\nabla^2$.
+\item Hartree potential: diagonal in Fourier space, Poisson's equation becomes algebraic,
+$v_H(\bG) = 4\pi\,n(\bG)/|\bG|^2$. The divergent $\bG=0$ term cancels against the average ionic potential because the cell is neutral.
+\item $\vxc$: computed in real space on a grid (it is local in $n$), then Fourier transformed. Fast Fourier transforms (FFTs) switch
+between real and reciprocal space at cost $N_{\rm pw}\log N_{\rm pw}$, which is why plane waves are efficient.
+\item $v_{\rm loc}$, $v_{\rm NL}$: the pseudopotential (next subsection).
+\end{itemize}
+Iterative eigensolvers (Davidson, RMM-DIIS, conjugate gradients) find only the lowest few tens of bands without forming the full matrix.
+
+\subsection{Pseudopotentials and PAW}
+Core electrons are tightly bound and chemically inert, but their wavefunctions, and the valence wavefunctions near the nucleus, oscillate
+rapidly, which would need an enormous cutoff. Two remedies are used here.
+
+\textbf{Norm-conserving pseudopotentials} (ONCV, used for Si in Quantum ESPRESSO). Inside a core radius $r_c$ the true (all-electron) valence
+orbital $\phi^{\rm AE}_l$ is replaced by a smooth nodeless $\phi^{\rm PS}_l$ that equals it outside $r_c$ and has the same norm inside:
+\begin{equation}
+\int_0^{r_c}|\phi^{\rm PS}_l(r)|^2r^2\,\ud r = \int_0^{r_c}|\phi^{\rm AE}_l(r)|^2r^2\,\ud r .
+\end{equation}
+Norm conservation guarantees the correct scattering properties near the reference energy (and so transferability to the solid). The
+potential that produces these orbitals depends on angular momentum $l$, so it is written in separable (Kleinman--Bylander) form,
+$\hat v_{\rm NL} = \sum_{ij}\ket{\beta_i}D_{ij}\bra{\beta_j}$, with short-ranged projectors $\beta_i$.
+
+\textbf{Projector augmented waves (PAW)} (GPAW). A linear transformation maps smooth pseudo-orbitals $\tilde\psi$ to the true orbitals:
+\begin{equation}
+\ket{\psi} = \ket{\tilde\psi} + \sum_i\big(\ket{\phi_i} - \ket{\tilde\phi_i}\big)\braket{\tilde p_i}{\tilde\psi},
+\end{equation}
+where $\phi_i$ ($\tilde\phi_i$) are all-electron (smooth) atomic partial waves inside spheres around each atom and $\tilde p_i$ are
+projector functions dual to $\tilde\phi_i$. One solves for the smooth $\tilde\psi$ on a coarse basis but can reconstruct the full
+all-electron $\psi$, which matters for quantities sensitive to the core region (e.g.\ large-momentum transfer in dark-matter scattering).
+
+\subsection{Self-consistency}\label{sec:scf}
+The Kohn--Sham equations are a fixed-point problem $n = \mathcal F[n]$: from an input density $n_{\rm in}$ build $\veff$, solve for the
+orbitals, compute $n_{\rm out}$. Simply setting $n_{\rm in}^{(m+1)} = n_{\rm out}^{(m)}$ diverges in large cells (``charge sloshing'':
+a small long-wavelength change in $n$ produces a large Hartree potential, $v_H(\bG)\propto 1/G^2$). One therefore \emph{mixes}:
+\begin{equation}
+n_{\rm in}^{(m+1)} = \sum_j\alpha_j n_{\rm in}^{(j)} + \beta\sum_j\alpha_jR^{(j)},\qquad R^{(j)} = n_{\rm out}^{(j)} - n_{\rm in}^{(j)},
+\end{equation}
+where the residuals $R^{(j)}$ of the last few steps are combined with weights $\alpha_j$ ($\sum_j\alpha_j=1$) that minimize
+$|\sum_j\alpha_jR^{(j)}|$ (Pulay/DIIS mixing), and $\beta$ (0.05--0.3) damps the step. Long wavelengths are damped more (Kerker
+preconditioning, the ``weight'' in GPAW's \code{Mixer}). Convergence is declared when the residual norm $\int|R|\,\ud\br/N_e$ (the
+``density'' criterion) and the change in energy fall below thresholds.
+
+\begin{projbox}
+The ZrTe$_5$ TB09 ground state of the response stage (3 Dec.\ 2026) converged the energy to $10^{-10}$~eV by cycle $\sim$50, but its
+density residual oscillated between $10^{-6}$ and $5\times10^{-6}$ for 25 more cycles, against a target of $10^{-7}$: the global TB09
+parameter $c$ feeds every change of the density back into the whole cell. The target for TB09 is now $10^{-5}$, which keeps band energies
+converged to far below 1~meV (\code{dftkit/gpaw\_elf.py}).
+\end{projbox}
+
+\subsection{Forces and structure relaxation}\label{sec:forces}
+The force on nucleus $I$ is $\mathbf F_I = -\partial U/\partial\bR_I$. Differentiating Eq.~\eqref{eq:EKS}, the terms from the change of
+the orbitals vanish at self-consistency because $E$ is stationary with respect to them (the Hellmann--Feynman theorem), leaving
+\begin{equation}
+\mathbf F_I = -\int n(\br)\frac{\partial\vext(\br)}{\partial\bR_I}\,\ud\br - \frac{\partial E_{NN}}{\partial\bR_I},
+\end{equation}
+plus ``Pulay'' terms when the basis functions move with the atoms (zero for plane waves).
+Forces only need the ground-state density. Relaxations move the atoms (BFGS or FIRE algorithms) until all forces are below a threshold
+(0.015~eV/\AA\ for ZrTe$_5$). Phonons need the \emph{second} derivative, which needs the \emph{change} of the density: that is Part~II.
+
+\subsection{Spin--orbit coupling}\label{sec:soc}
+An electron moving in the electric field $\mathbf E = -\nabla V$ of the nucleus sees, in its rest frame, a magnetic field
+$\mathbf B\propto\mathbf E\times\mathbf v$ that couples to its spin. Expanding the Dirac equation to order $1/c^2$ gives
+\begin{equation}
+\hat H_{\rm SOC} = \frac{1}{4c^2}\,\boldsymbol\sigma\cdot\big(\nabla V\times\hat{\mathbf p}\big)
+\;\xrightarrow{\text{spherical }V}\;\xi(r)\,\hat{\mathbf L}\cdot\hat{\mathbf S},\qquad \xi(r) = \frac{1}{2c^2}\frac{1}{r}\frac{\ud V}{\ud r},
+\end{equation}
+($c\approx137$ in atomic units). Because $\ud V/\ud r$ is huge near heavy nuclei, $\xi$ scales roughly as $Z^2$: negligible for Si
+(splitting 44~meV at $\Gamma$) but hundreds of meV for Te, Sb, Bi. Orbitals become two-component spinors. GPAW adds SOC after the scalar
+calculation by diagonalizing $\hat H_{\rm SOC}$ in the basis of scalar-relativistic states (``second variation''). In ZrTe$_5$ and
+SrSn$_2$As$_2$, SOC is what opens (or inverts) the gap, so every gap in the project is quoted with SOC.
+
+%==================================================================================================================================
+\part{Density-functional perturbation theory: phonons}
+
+\section{Lattice vibrations in the harmonic approximation}\label{sec:harm}
+
+\subsection{Expanding the energy surface}
+Displace atom $\kappa$ in cell $l$ by $\bu_{l\kappa}$ from equilibrium. Expanding the Born--Oppenheimer surface $U$ of
+Eq.~\eqref{eq:BOsurface} to second order:
+\begin{equation}
+U = U_0 + \underbrace{\sum_{l\kappa\alpha}\frac{\partial U}{\partial u_{l\kappa\alpha}}u_{l\kappa\alpha}}_{=0\ \text{(equilibrium)}}
+ + \frac12\sum_{l\kappa\alpha}\sum_{l'\kappa'\beta}\Phi_{\kappa\alpha,\kappa'\beta}(l,l')\,u_{l\kappa\alpha}u_{l'\kappa'\beta} + O(u^3),
+\qquad
+\Phi_{\kappa\alpha,\kappa'\beta}(l,l') = \frac{\partial^2 U}{\partial u_{l\kappa\alpha}\partial u_{l'\kappa'\beta}} .
+\end{equation}
+$\alpha,\beta\in\{x,y,z\}$ are Cartesian directions. $\Phi$ is the matrix of \textbf{interatomic force constants} (IFCs): the force on atom
+$(l\kappa)$ in direction $\alpha$ when atom $(l'\kappa')$ is moved by a unit distance in direction $\beta$, with a minus sign. Because of
+translational symmetry it depends only on $\bR_l - \bR_{l'}$.
+
+\subsection{Equations of motion and the dynamical matrix}
+Newton's equation for each atom, $M_\kappa\ddot u_{l\kappa\alpha} = -\sum_{l'\kappa'\beta}\Phi_{\kappa\alpha,\kappa'\beta}(l,l')u_{l'\kappa'\beta}$,
+is solved by plane-wave (Bloch) displacements
+\begin{equation}
+u_{l\kappa\alpha}(t) = \frac{1}{\sqrt{M_\kappa}}\,e_{\kappa\alpha}\,e^{i(\bq\cdot\bR_l - \omega t)} .
+\end{equation}
+Substituting gives a $3N_{\rm at}\times3N_{\rm at}$ eigenvalue problem for each $\bq$:
+\begin{equation}
+\boxed{\sum_{\kappa'\beta}D_{\kappa\alpha,\kappa'\beta}(\bq)\,e_{\kappa'\beta,\nu}(\bq) = \omega_{\bq\nu}^2\,e_{\kappa\alpha,\nu}(\bq),\qquad
+D_{\kappa\alpha,\kappa'\beta}(\bq) = \frac{1}{\sqrt{M_\kappa M_{\kappa'}}}\sum_{l'}\Phi_{\kappa\alpha,\kappa'\beta}(0,l')\,e^{i\bq\cdot\bR_{l'}} }
+\label{eq:dynmat}
+\end{equation}
+\begin{itemize}
+\item $D(\bq)$, the \textbf{dynamical matrix}: the Fourier transform of the mass-scaled force constants. Hermitian, so its eigenvalues
+$\omega^2_{\bq\nu}$ are real.
+\item $\nu = 1\dots3N_{\rm at}$ labels the branches (6 for Si: 3 acoustic, 3 optical).
+\item $\be_{\bq\nu}$, the polarization vector, says how each atom moves in mode $\nu$; the $1/\sqrt{M}$ in the ansatz makes the
+eigenvectors orthonormal.
+\end{itemize}
+
+\subsection{Quantization: phonons}
+Each mode is a harmonic oscillator. Introducing ladder operators, the displacement becomes
+\begin{equation}
+\hat u_{l\kappa\alpha} = \frac{1}{\sqrt{N}}\sum_{\bq\nu}\ell_{\bq\nu}\,\frac{e_{\kappa\alpha,\nu}(\bq)}{\sqrt{M_\kappa/M_0}}\,
+e^{i\bq\cdot\bR_l}\,\big(\hat a_{\bq\nu} + \hat a^\dagger_{-\bq\nu}\big),\qquad
+\ell_{\bq\nu} = \sqrt{\frac{\hbar}{2M_0\,\omega_{\bq\nu}}},
+\label{eq:uquant}
+\end{equation}
+$M_0$ an arbitrary reference mass. $\ell_{\bq\nu}$ is the zero-point amplitude: the root-mean-square displacement of the oscillator in its
+ground state (for Si optical phonons about 0.04~\AA). $\hat a^\dagger$ creates a phonon. At temperature $T$ each mode holds on average
+$n_{\bq\nu} = [e^{\hbar\omega_{\bq\nu}/k_BT}-1]^{-1}$ phonons; this occupation is what makes phonon \emph{absorption} temperature
+dependent and phonon \emph{emission} proportional to $n+1$ (Part~III).
+
+\subsection{The acoustic sum rule}
+Moving the whole crystal rigidly ($u_{l\kappa}$ the same for all atoms) costs no energy, which requires
+\begin{equation}
+\sum_{l'\kappa'}\Phi_{\kappa\alpha,\kappa'\beta}(l,l') = 0\quad\text{for every }\kappa,\alpha,\beta.
+\end{equation}
+It guarantees three acoustic branches with $\omega\to0$ at $\bq\to0$. Numerical approximations (finite grids for $\vxc$, finite
+cutoffs) break it slightly, giving small imaginary acoustic frequencies at $\Gamma$; codes restore it by correcting the on-site term
+(\code{asr\_typ='crystal'} in EPW, \code{asr='crystal'} in \code{q2r.x}/\code{matdyn.x}).
+
+\begin{projbox}
+Why this matters for dark matter: acoustic phonons near $\Gamma$ have long wavelengths, and their coupling to electrons must vanish as
+$q\to0$ for the same reason (a rigid translation does nothing to the electrons). The earlier finite-displacement GPAW route violated
+this, giving hot-carrier phonon rates about 40 times too large; DFPT + EPW with the sum rule imposed gives rates within a factor of 2 of
+the fitted model (logbook, 2 Dec.\ 2026).
+\end{projbox}
+
+%==================================================================================================================================
+\section{Second derivatives from linear response}\label{sec:dfpt}
+
+\subsection{What the force constants need}
+Let $\lambda_i$ stand for atomic displacements. The external potential depends on them; the Hellmann--Feynman force is
+$\partial E/\partial\lambda_i = \int n\,\partial\vext/\partial\lambda_i + \partial E_{NN}/\partial\lambda_i$. Differentiating once more:
+\begin{equation}
+\boxed{\frac{\partial^2E}{\partial\lambda_i\partial\lambda_j} =
+\int\frac{\partial n(\br)}{\partial\lambda_j}\frac{\partial\vext(\br)}{\partial\lambda_i}\,\ud\br
++ \int n(\br)\frac{\partial^2\vext(\br)}{\partial\lambda_i\partial\lambda_j}\,\ud\br
++ \frac{\partial^2E_{NN}}{\partial\lambda_i\partial\lambda_j} }
+\label{eq:d2E}
+\end{equation}
+The second and third terms need only the ground state and the known ionic potentials. The first needs the \textbf{linear response of
+the density} $\partial n/\partial\lambda_j$: how the electron cloud rearranges when an atom moves. Computing it without supercells is the
+job of DFPT.
+
+\subsection{First-order perturbation theory for Kohn--Sham orbitals}
+Let the Kohn--Sham potential change by $\Delta\veff$. Standard perturbation theory gives the first-order change of an occupied
+(valence) orbital
+\begin{equation}
+\Delta\psi_v(\br) = \sum_{m\neq v}\psi_m(\br)\,\frac{\bra{\psi_m}\Delta\veff\ket{\psi_v}}{\varepsilon_v - \varepsilon_m},
+\qquad
+\Delta n(\br) = 2\sum_v\big[\psi_v^*(\br)\Delta\psi_v(\br) + \text{c.c.}\big] = 4\,\mathrm{Re}\sum_v\psi_v^*(\br)\Delta\psi_v(\br),
+\label{eq:dpsi}
+\end{equation}
+(2 for spin). Contributions with $m$ another \emph{occupied} state cancel in $\Delta n$ (they come in pairs with opposite denominators),
+so only empty states $m=c$ contribute. This is physically sensible: the density can change only by promoting electrons into empty
+states.
+
+\subsection{The Sternheimer equation: no sum over empty states}
+The sum in Eq.~\eqref{eq:dpsi} converges slowly with the number of empty bands. Instead, note that $\Delta\psi_v$ restricted to the empty
+subspace satisfies a linear equation. Let $\hat P_c = 1 - \sum_v\ket{\psi_v}\bra{\psi_v}$ project onto the empty states. Applying
+$(\hat H_{\rm KS} - \varepsilon_v)$ to the projected Eq.~\eqref{eq:dpsi} gives
+\begin{equation}
+\boxed{\big(\hat H_{\rm KS} - \varepsilon_v\big)\,\hat P_c\ket{\Delta\psi_v} = -\hat P_c\,\Delta\veff\ket{\psi_v}}
+\label{eq:sternheimer}
+\end{equation}
+This \textbf{Sternheimer equation} is solved for each occupied state by iterative linear solvers, using only occupied states (through
+$\hat P_c$). It is the computational heart of DFPT. (In practice $\hat H_{\rm KS}-\varepsilon_v$ is made non-singular by adding a multiple of
+the valence projector.)
+
+\subsection{Self-consistency of the response}
+The change of potential felt by the electrons is not just the bare change of the ionic potential: the electrons screen it.
+\begin{equation}
+\Delta\veff(\br) = \underbrace{\Delta\vext(\br)}_{\text{bare}} + \underbrace{\int\frac{\Delta n(\br')}{|\br-\br'|}\,\ud\br'}_{\Delta v_H}
++ \underbrace{\int f_{\rm xc}(\br,\br')\,\Delta n(\br')\,\ud\br'}_{\Delta\vxc},\qquad
+f_{\rm xc}(\br,\br') = \frac{\delta^2\Exc}{\delta n(\br)\delta n(\br')} .
+\label{eq:dvscf}
+\end{equation}
+Equations \eqref{eq:dpsi}--\eqref{eq:dvscf} form a self-consistent cycle exactly like the ground state: guess $\Delta\veff$, solve
+Sternheimer, build $\Delta n$, rebuild $\Delta\veff$, mix, repeat until converged (\code{tr2\_ph}~$=10^{-14}$ in our Si run). The
+converged $\Delta\veff$ is called \code{dvscf} in Quantum ESPRESSO; it is the \emph{screened} potential change and is exactly the quantity
+the electron--phonon coupling needs (Part~III). For LDA/GGA $f_{\rm xc}$ is local: $f_{\rm xc}(\br,\br') = \delta(\br-\br')\,\ud\vxc/\ud n$.
+
+\paragraph{The $2n+1$ theorem.} Because the energy is variational, knowing the wavefunctions to order $n$ gives the energy to order
+$2n+1$. With first-order $\Delta\psi$ we get the second-order energy (force constants) and even third-order (anharmonic) terms.
+
+\subsection{Monochromatic perturbations: one $\bq$ at a time}
+A displacement pattern with a single wave vector,
+\begin{equation}
+u_{l\kappa\alpha} = u_{\kappa\alpha}\,e^{i\bq\cdot\bR_l},\qquad
+\Delta\vext^{\bq}(\br) = \sum_l e^{i\bq\cdot\bR_l}\frac{\partial v_\kappa(\br - \bR_l - \btau_\kappa)}{\partial\tau_{\kappa\alpha}},
+\end{equation}
+changes the potential like a Bloch function of wave vector $\bq$. Then $\Delta\psi_{v\bk}$ has crystal momentum $\bk+\bq$, and the
+response at different $\bq$ is decoupled. The calculation therefore stays in the primitive cell: one Sternheimer problem per $(\bk,\bq)$
+and per atomic displacement direction, instead of a supercell commensurate with $\bq$. Applying Eq.~\eqref{eq:d2E} with these
+perturbations yields $D(\bq)$ directly.
+
+\begin{projbox}
+Si (\code{dft/Si\_epw/run\_si\_epw.sh}): \code{ph.x} computes $D(\bq)$ and $\Delta\veff$ on a $4\times4\times4$ $\bq$ grid (8 irreducible
+points), with $8\times8\times8$ electronic $\bk$ points, PBE, ONCV pseudopotentials, 40~Ry cutoff, $\code{epsil=.true.}$ (also the
+electric-field response, Sec.~\ref{sec:polar}). This coarse grid is all the expensive first-principles input; everything dense is
+interpolated from it.
+\end{projbox}
+
+\subsection{Polar materials: Born charges and the long-range term}\label{sec:polar}
+In polar crystals (GaAs, ZrTe$_5$, SrCd$_2$Sb$_2$) moving an ion creates a dipole. The perturbation by a uniform electric field
+$\mathbf E$ gives the high-frequency dielectric tensor $\epsilon^\infty_{\alpha\beta}$ and the \textbf{Born effective charges}
+\begin{equation}
+Z^*_{\kappa,\alpha\beta} = \frac{\Omega}{e}\frac{\partial P_\alpha}{\partial u_{\kappa\beta}}
+\end{equation}
+(polarization per unit displacement). The resulting dipole--dipole forces are long-ranged ($\propto1/R^3$), so the dynamical matrix has a
+non-analytic part at $\bq\to0$,
+\begin{equation}
+D^{\rm NA}_{\kappa\alpha,\kappa'\beta}(\bq\to0) = \frac{4\pi e^2}{\Omega\sqrt{M_\kappa M_{\kappa'}}}\,
+\frac{(\bq\cdot Z^*_\kappa)_\alpha(\bq\cdot Z^*_{\kappa'})_\beta}{\bq\cdot\epsilon^\infty\cdot\bq},
+\end{equation}
+which splits longitudinal from transverse optical modes (LO--TO splitting). It is subtracted before Fourier interpolation and added back
+afterwards. Si is non-polar ($Z^*=0$ by symmetry), so this term vanishes there.
+
+\subsection{From coarse $\bq$ to any $\bq$: Fourier interpolation}
+Inverting Eq.~\eqref{eq:dynmat} on the coarse grid gives real-space force constants,
+\begin{equation}
+\Phi_{\kappa\alpha,\kappa'\beta}(\bR) = \frac{\sqrt{M_\kappa M_{\kappa'}}}{N_q}\sum_{\bq\in\text{grid}}e^{-i\bq\cdot\bR}D_{\kappa\alpha,\kappa'\beta}(\bq)
+\qquad(\code{q2r.x}),
+\end{equation}
+nonzero only for $|\bR|$ within the supercell matched to the grid. Because force constants decay quickly with distance in non-polar
+materials, Eq.~\eqref{eq:dynmat} evaluated with these $\Phi(\bR)$ gives accurate $D(\bq)$, hence $\omega_{\bq\nu}$ and $\be_{\bq\nu}$, at
+any $\bq$ (\code{matdyn.x}). For Si the branch-mean phonon energies on a $16^3$ grid are 16.6, 20.0, 37.3, 52.8, 59.0 and 60.0~meV.
+
+%==================================================================================================================================
+\part{Electron--phonon coupling and EPW}
+
+\section{The electron--phonon matrix element}\label{sec:gdef}
+
+\subsection{Expanding the potential in the displacements}
+Return to the term dropped by Born--Oppenheimer: the electrons feel the potential of the \emph{actual} nuclear positions. Expanding the
+self-consistent Kohn--Sham potential to first order in the displacements and inserting the quantized displacement Eq.~\eqref{eq:uquant}:
+\begin{equation}
+\veff(\br;\{\bu\}) = \veff^{(0)}(\br) + \sum_{l\kappa\alpha}\frac{\partial\veff(\br)}{\partial u_{l\kappa\alpha}}u_{l\kappa\alpha} + \dots
+= \veff^{(0)} + \frac{1}{\sqrt N}\sum_{\bq\nu}\Delta_{\bq\nu}\veff(\br)\,\big(\hat a_{\bq\nu} + \hat a^\dagger_{-\bq\nu}\big),
+\end{equation}
+\begin{equation}
+\Delta_{\bq\nu}\veff(\br) = \ell_{\bq\nu}\sum_{\kappa\alpha}\frac{e_{\kappa\alpha,\nu}(\bq)}{\sqrt{M_\kappa/M_0}}
+\sum_l e^{i\bq\cdot\bR_l}\frac{\partial\veff(\br)}{\partial u_{l\kappa\alpha}} .
+\end{equation}
+$\Delta_{\bq\nu}\veff$ is the change of the potential when the crystal vibrates in mode $(\bq\nu)$ with zero-point amplitude: precisely
+the screened $\Delta\veff$ of Eq.~\eqref{eq:dvscf} computed by DFPT, combined with the phonon eigenvector. It is screened because the
+electrons respond to the moving ions much faster than the ions move (adiabatic approximation).
+
+\subsection{The matrix element and the Hamiltonian}
+Writing the perturbation in the basis of Kohn--Sham Bloch states gives the electron--phonon Hamiltonian
+\begin{equation}
+\boxed{\hat H_{\rm ep} = \frac{1}{\sqrt{N_q}}\sum_{\bk,\bq}\sum_{mn\nu}g_{mn\nu}(\bk,\bq)\,
+\hat c^\dagger_{m\bk+\bq}\hat c_{n\bk}\big(\hat a_{\bq\nu} + \hat a^\dagger_{-\bq\nu}\big),\qquad
+g_{mn\nu}(\bk,\bq) = \bra{\psi_{m\bk+\bq}}\Delta_{\bq\nu}\veff\ket{\psi_{n\bk}}_{\rm cell} }
+\label{eq:g}
+\end{equation}
+Reading it term by term:
+\begin{itemize}
+\item $\hat c_{n\bk}$ removes an electron from state $n\bk$; $\hat c^\dagger_{m\bk+\bq}$ puts it in $m,\bk+\bq$.
+\item $\hat a_{\bq\nu}$ absorbs a phonon of momentum $\bq$; $\hat a^\dagger_{-\bq\nu}$ emits one of momentum $-\bq$. Either way crystal
+momentum is conserved: the electron gains $\bq$.
+\item $g_{mn\nu}(\bk,\bq)$ (units of energy) is the amplitude for this process: how strongly the potential change of mode $\nu$ connects
+the two electron states. $|g|^2$ enters every rate.
+\end{itemize}
+$g$ includes $\ell_{\bq\nu}\propto\omega_{\bq\nu}^{-1/2}$; for acoustic modes $\Delta_{\bq\nu}\veff\propto q$ (deformation-potential
+coupling, by the sum rule) so $|g|^2\propto q$ as $q\to0$. For polar optical modes the Born charges give the Fr\"ohlich coupling
+$|g|\propto1/q$, which is long-ranged and is treated separately. The second-order (Debye--Waller) term in the expansion contributes to
+the real part of the self-energy (band-gap renormalization) but not to scattering rates, which is why it does not appear below.
+
+\subsection{Why interpolation is needed}
+Rates and absorption involve energy-conserving delta functions on the 6-dimensional $(\bk,\bq)$ space, e.g.\
+$\delta(\varepsilon_{n\bk} - \varepsilon_{m\bk+\bq} \mp \hbar\omega_{\bq\nu})$. Converging them needs $10^5$--$10^6$ $\bq$ points per $\bk$
+and many $\bk$: our absorption check at $24^3$ $\bk$ and $24^3$ $\bq$ uses $1.9\times10^8$ pairs. Computing $g$ directly by DFPT on such
+grids is impossible (each $\bq$ costs a full DFPT run). The solution exploits locality: in a basis of localized orbitals the coupling
+decays quickly in real space, so a few coarse-grid calculations determine it everywhere.
+
+%==================================================================================================================================
+\section{Maximally localized Wannier functions}\label{sec:wannier}
+
+\subsection{Definition}
+Bloch states are delocalized over the whole crystal. Wannier functions are their Fourier transforms over $\bk$, localized around a
+lattice vector:
+\begin{equation}
+\ket{w_{j\bR}} = \frac{1}{N_k}\sum_{\bk}e^{-i\bk\cdot\bR}\sum_m U^{(\bk)}_{mj}\ket{\psi_{m\bk}},\qquad
+\ket{\psi_{m\bk}} = \sum_{\bR}e^{i\bk\cdot\bR}\sum_jU^{(\bk)*}_{mj}\ket{w_{j\bR}}.
+\label{eq:wannier}
+\end{equation}
+The unitary matrices $U^{(\bk)}$ express a \emph{gauge freedom}: Bloch states at each $\bk$ are defined only up to a phase (and, for
+degenerate or entangled bands, up to a unitary mixing). Different choices give the same physics but differently shaped Wannier functions.
+
+\subsection{Maximal localization}
+Marzari and Vanderbilt choose $U^{(\bk)}$ to minimize the total quadratic spread
+\begin{equation}
+\Omega_{\rm spread} = \sum_j\big[\bra{w_{j\mathbf0}}r^2\ket{w_{j\mathbf0}} - |\bra{w_{j\mathbf0}}\br\ket{w_{j\mathbf0}}|^2\big]
+= \Omega_I + \tilde\Omega,
+\end{equation}
+where $\Omega_I$ is gauge-invariant and $\tilde\Omega$ is minimized by steepest descent or conjugate gradients
+(\code{num\_iter}~$=5000$). The position matrix elements are evaluated on the discrete $\bk$ grid from overlaps
+$M^{(\bk,\mathbf b)}_{mn} = \braket{u_{m\bk}}{u_{n\bk+\mathbf b}}$ between neighbouring grid points. For an isolated group of bands, the
+resulting maximally localized Wannier functions (MLWFs) decay exponentially.
+
+\subsection{Disentanglement}
+Conduction bands of Si cross higher bands, so there is no isolated group. \emph{Disentanglement} first selects, at each $\bk$, the
+$N_W$-dimensional subspace that is smoothest across the BZ (minimizing $\Omega_I$) from the states inside an outer energy window
+(\code{dis\_win\_max}), while keeping every state inside an inner ``frozen'' window (\code{dis\_froz\_max}) exactly. Initial projections
+(\code{proj}) give the starting guess.
+
+\begin{projbox}
+Absorption run: 8 MLWFs from $sp^3$ projections on Si (bonding/antibonding hybrids), frozen window up to 9~eV, outer window 24~eV,
+$8\times8\times8$ coarse $\bk$ grid. Hot-carrier run: 18 MLWFs ($s$, $p$, $d$ on each Si) to describe conduction bands up to several eV
+above the edge. The quality check is that Wannier-interpolated bands reproduce the DFT bands inside the frozen window.
+\end{projbox}
+
+%==================================================================================================================================
+\section{Wannier interpolation}\label{sec:interp}
+
+\subsection{Electrons}
+In the Wannier basis the Hamiltonian is short-ranged:
+\begin{equation}
+H^{(W)}_{ij}(\bR) = \bra{w_{i\mathbf0}}\hat H\ket{w_{j\bR}} = \frac{1}{N_k}\sum_{\bk}e^{-i\bk\cdot\bR}\big[U^{(\bk)\dagger}H^{(B)}(\bk)U^{(\bk)}\big]_{ij},
+\end{equation}
+where $H^{(B)}(\bk) = \mathrm{diag}(\varepsilon_{m\bk})$ on the coarse grid. Because $H^{(W)}(\bR)$ decays exponentially with $|\bR|$,
+the inverse transform at \emph{any} $\bk'$,
+\begin{equation}
+H^{(W)}(\bk') = \sum_{\bR}e^{i\bk'\cdot\bR}H^{(W)}(\bR),\qquad H^{(W)}(\bk')\,U^{(\bk')} = U^{(\bk')}\,\mathrm{diag}(\varepsilon_{m\bk'}),
+\end{equation}
+gives the band energies and the rotation $U^{(\bk')}$ to the Bloch states at $\bk'$, at the cost of diagonalizing an $N_W\times N_W$
+matrix. The sum over $\bR$ uses Wigner--Seitz-supercell weights (\code{use\_ws}) so that each lattice vector is counted with the correct
+degeneracy. Velocity matrix elements (needed for optical absorption) follow from $\partial H^{(W)}(\bk')/\partial\bk'$.
+
+\subsection{Phonons}
+Phonons need no Wannier functions: $\omega_{\bq'\nu}$ and $\be_{\bq'\nu}$ at any $\bq'$ come from the Fourier-interpolated dynamical
+matrix (Sec.~\ref{sec:dfpt}).
+
+\subsection{Electron--phonon matrix elements}
+The coupling is interpolated in four steps (Giustino, Cohen and Louie 2007):
+\begin{enumerate}
+\item \textbf{Bloch to Wannier gauge, modes to atomic displacements.} On the coarse $(\bk,\bq)$ grids, rotate the band indices with the
+Wannier matrices and replace the mode index $\nu$ by the displacement of atom $\kappa$ in direction $\alpha$:
+\[ g^{(W)}_{ij,\kappa\alpha}(\bk,\bq) = \big[U^{(\bk+\bq)\dagger}\,g_{\kappa\alpha}(\bk,\bq)\,U^{(\bk)}\big]_{ij},\qquad
+g_{\kappa\alpha}(\bk,\bq) = \bra{\psi_{m\bk+\bq}}\partial_{\bq\kappa\alpha}\veff\ket{\psi_{n\bk}} . \]
+\item \textbf{Fourier transform to real space} in both momenta:
+\[ g_{ij,\kappa\alpha}(\bR_e,\bR_p) = \frac{1}{N_kN_q}\sum_{\bk,\bq}e^{-i(\bk\cdot\bR_e + \bq\cdot\bR_p)}\,g^{(W)}_{ij,\kappa\alpha}(\bk,\bq) .\]
+$\bR_e$ is the electron hop, $\bR_p$ the position of the displaced atom. This quantity decays with both distances; EPW writes it once
+(\code{epwwrite}) and reads it in later runs (\code{epwread}).
+\item \textbf{Back to arbitrary fine points} $\bk',\bq'$:
+$g^{(W)}_{ij,\kappa\alpha}(\bk',\bq') = \sum_{\bR_e,\bR_p}e^{i(\bk'\cdot\bR_e + \bq'\cdot\bR_p)}g_{ij,\kappa\alpha}(\bR_e,\bR_p)$.
+\item \textbf{Back to Bloch states and phonon modes:}
+\[ g_{mn\nu}(\bk',\bq') = \sum_{\kappa\alpha}\ell_{\bq'\nu}\frac{e_{\kappa\alpha,\nu}(\bq')}{\sqrt{M_\kappa/M_0}}
+\big[U^{(\bk'+\bq')}\,g^{(W)}_{\kappa\alpha}(\bk',\bq')\,U^{(\bk')\dagger}\big]_{mn} . \]
+\end{enumerate}
+The interpolation is accurate when the coarse grids are large enough that $g(\bR_e,\bR_p)$ has decayed within the corresponding
+supercells. For polar materials the long-range Fr\"ohlich part (from $Z^*$ and $\epsilon^\infty$) is subtracted before step~2 and added
+back analytically after step~4.
+
+\begin{keybox}{Summary of the EPW pipeline}
+\centering
+\begin{tikzpicture}[node distance=9mm and 6mm, every node/.style={font=\small}, box/.style={draw, rounded corners=2pt, fill=white,
+  align=center, inner sep=3pt, text width=3.0cm}, >=Stealth]
+\node[box] (scf) {\code{pw.x} scf\\ground state, $8^3$ $\bk$};
+\node[box, right=of scf] (ph) {\code{ph.x} DFPT\\$D(\bq)$, $\Delta\veff$ on $4^3$ $\bq$};
+\node[box, right=of ph] (q2r) {\code{q2r}/\code{matdyn}\\$\Phi(\bR)$, $\omega_{\bq\nu}$ anywhere};
+\node[box, below=of scf] (nscf) {\code{pw.x} nscf\\bands on full $8^3$ grid};
+\node[box, right=of nscf] (w) {EPW step 1\\MLWFs, $g$ on coarse grids $\to g(\bR_e,\bR_p)$};
+\node[box, right=of w] (f) {EPW step 2\\interpolate to $16^3$--$24^3$; rates, $\varepsilon_2$};
+\draw[->] (scf) -- (ph); \draw[->] (ph) -- (q2r); \draw[->] (scf) -- (nscf); \draw[->] (nscf) -- (w); \draw[->] (w) -- (f);
+\draw[->] (ph) -- (w);
+\end{tikzpicture}
+\end{keybox}
+
+%==================================================================================================================================
+\section{Scattering rates: the electron self-energy}\label{sec:selfen}
+
+\subsection{From Fermi's golden rule}
+A hot electron in state $n\bk$ can emit or absorb a phonon and scatter into $m\bk+\bq$. Fermi's golden rule with
+Eq.~\eqref{eq:g} as the perturbation gives the total rate
+\begin{align}
+\Gamma_{n\bk} = \frac{2\pi}{\hbar}\frac{1}{N_q}\sum_{m\nu\bq}|g_{mn\nu}(\bk,\bq)|^2\Big\{
+&\underbrace{(n_{\bq\nu} + f_{m\bk+\bq})\,\delta(\varepsilon_{n\bk} + \hbar\omega_{\bq\nu} - \varepsilon_{m\bk+\bq})}_{\text{absorption}}
+\nonumber\\
++\;&\underbrace{(n_{\bq\nu} + 1 - f_{m\bk+\bq})\,\delta(\varepsilon_{n\bk} - \hbar\omega_{\bq\nu} - \varepsilon_{m\bk+\bq})}_{\text{emission}}\Big\}.
+\label{eq:gamma}
+\end{align}
+\begin{itemize}
+\item The delta functions enforce energy conservation: absorbing a phonon raises the electron energy by $\hbar\omega$; emitting one
+lowers it.
+\item $n_{\bq\nu}$ is the number of phonons available to absorb; $n_{\bq\nu}+1$ is the stimulated-plus-spontaneous emission factor
+(emission happens even at $T=0$, from the ``$+1$'').
+\item The $f_{m\bk+\bq}$ terms come from Pauli blocking and from the reverse processes; for a hot electron far above an empty conduction
+band ($f_m\approx0$) the braces reduce to $n$ and $n+1$.
+\end{itemize}
+
+\subsection{The same thing as a self-energy}
+Many-body perturbation theory to second order in $g$ (the Fan--Migdal diagram) gives the electron self-energy
+\begin{equation}
+\Sigma_{n\bk}(\omega,T) = \frac{1}{N_q}\sum_{m\nu\bq}|g_{mn\nu}(\bk,\bq)|^2\left[
+\frac{n_{\bq\nu} + f_{m\bk+\bq}}{\hbar\omega - \varepsilon_{m\bk+\bq} + \hbar\omega_{\bq\nu} + i\eta}
++ \frac{n_{\bq\nu} + 1 - f_{m\bk+\bq}}{\hbar\omega - \varepsilon_{m\bk+\bq} - \hbar\omega_{\bq\nu} + i\eta}\right].
+\end{equation}
+Using $\mathrm{Im}\,1/(x+i\eta) \to -\pi\delta(x)$ as $\eta\to0$ and evaluating at the quasiparticle energy $\hbar\omega = \varepsilon_{n\bk}$:
+\begin{equation}
+\boxed{\Gamma_{n\bk} = \frac{1}{\tau_{n\bk}} = \frac{2}{\hbar}\,\big|\mathrm{Im}\,\Sigma_{n\bk}(\varepsilon_{n\bk},T)\big|}
+\end{equation}
+which reproduces Eq.~\eqref{eq:gamma}. $\mathrm{Im}\,\Sigma$ is the half-width of the quasiparticle peak; its inverse is the lifetime.
+In practice the delta function is a Gaussian of width \code{degaussw} (0.02~eV in our hot-carrier run).
+
+\begin{projbox}
+EPW with \code{elecselfen=.true.} and \code{iverbosity=3} writes $\mathrm{Im}\,\Sigma$ per state and per branch
+(\code{linewidth.elself.<T>K}). We run it at $T=1$~K and $T=163$~K on 1500 random $\bk$ points with an $8^3$ fine $\bq$ grid, 18 MLWFs.
+At 1~K, $n_{\bq\nu}\approx0$, so only spontaneous emission survives:
+$\Gamma^{\rm cold}_{n\bk,\nu} = \Gamma^{\rm em}_{n\bk,\nu}(n{=}0)$. At temperature $T$ we then split, per branch with its mean energy
+$\bar\omega_\nu$ and occupation $\bar n_\nu$,
+\[ \Gamma^{\rm em}_\nu(T) = (\bar n_\nu+1)\,\Gamma^{\rm cold}_\nu,\qquad \Gamma^{\rm ab}_\nu(T) = \max\big[\Gamma_\nu(T) - \Gamma^{\rm em}_\nu(T),\,0\big] \]
+(\code{dmtargets.eph.epw\_energy\_tables}). Binned in energy, these give the emission and absorption rates and the mean emitted phonon
+energy that the hot-carrier cascade uses (\code{CascadeELF(phonon\_rates=...)}): electron emission $2\times10^{13}$~s$^{-1}$ at 0.2~eV
+above the band edge, $1.4\times10^{14}$~s$^{-1}$ at 3~eV, mean phonon 44--53~meV.
+\end{projbox}
+
+%==================================================================================================================================
+\section{Phonon-assisted optical absorption}\label{sec:indabs}
+
+\subsection{Why second order}
+In an indirect-gap semiconductor (Si: valence maximum at $\Gamma$, conduction minimum near X) a photon carries negligible momentum, so it
+cannot by itself lift an electron across the gap: first-order absorption is zero between the indirect and direct gaps (1.17--3.4~eV in
+Si). Absorption happens at \emph{second order}: a photon and a phonon act together, the phonon supplying the momentum. The same physics
+controls sub-GeV dark-matter scattering just above the gap when the momentum transfer is small, which is why this is the first-principles
+check of the near-gap response.
+
+\subsection{Direct absorption first}
+For a perturbation by light of frequency $\omega$ and polarization $\hat{\mathbf e}$, Fermi's golden rule gives the imaginary part of
+the dielectric function
+\begin{equation}
+\epsilon_2(\omega) = \frac{4\pi^2e^2}{m_e^2\omega^2V}\sum_{\bk}\sum_{v,c}2\,|\hat{\mathbf e}\cdot\bp_{cv}(\bk)|^2\,
+\delta(\varepsilon_{c\bk} - \varepsilon_{v\bk} - \hbar\omega),
+\end{equation}
+$\bp_{cv} = \bra{\psi_{c\bk}}\hat{\bp}\ket{\psi_{v\bk}}$ the momentum matrix element (related to the velocity by $\bp = m_e\mathbf v$; with
+nonlocal pseudopotentials the velocity operator $i[\hat H,\br]/\hbar$ is used). The absorption coefficient is
+$\alpha(\omega) = \omega\,\epsilon_2(\omega)/(n_r(\omega)\,c)$, with $n_r$ the refractive index.
+
+\subsection{Second-order absorption}
+Replacing the first-order amplitude by the second-order one (two time orderings: photon first or phonon first) gives
+(Noffsinger \emph{et al.}, PRL 108, 167402 (2012)):
+\begin{equation}
+\epsilon_2(\omega) = \frac{4\pi^2e^2}{m_e^2\omega^2V}\,\frac{1}{N_q}\sum_{\bk\bq\nu}\sum_{v,c}\sum_{s=\pm}2\,
+\big|\hat{\mathbf e}\cdot\mathbf S^{s}_{cv\nu}(\bk,\bq)\big|^2\,P^{s}_{\bq\nu}\,
+\delta\big(\varepsilon_{c\bk+\bq} - \varepsilon_{v\bk} - \hbar\omega + s\,\hbar\omega_{\bq\nu}\big)
+\label{eq:indabs}
+\end{equation}
+\begin{equation}
+\mathbf S^{s}_{cv\nu}(\bk,\bq) = \sum_m\left[
+\frac{\bp_{cm}(\bk+\bq)\,g_{mv\nu}(\bk,\bq)}{\varepsilon_{m\bk+\bq} - \varepsilon_{v\bk} + s\,\hbar\omega_{\bq\nu} + i\eta}
++ \frac{g_{cm\nu}(\bk,\bq)\,\bp_{mv}(\bk)}{\varepsilon_{m\bk} - \varepsilon_{v\bk} - \hbar\omega + i\eta}\right],
+\end{equation}
+with the phonon weights $P^{+} = n_{\bq\nu}+1$ and $P^{-} = n_{\bq\nu}$.
+Every piece:
+\begin{itemize}
+\item $s=+$: phonon \emph{emission} (the photon supplies the gap plus the phonon energy); $s=-$: phonon \emph{absorption} (the phonon
+contributes energy). Their weights $P^\pm$ are the Bose factors of Sec.~\ref{sec:selfen}; at low $T$ only emission survives, which is why
+absorption at 135~K is weaker than at 300~K.
+\item First term in $\mathbf S$: the phonon acts first, scattering $v\bk\to m\bk+\bq$ (a ``virtual'' intermediate state), then the photon
+excites $m\to c$ vertically at $\bk+\bq$.
+\item Second term: the photon acts first ($v\to m$ at $\bk$), then the phonon scatters $m\bk\to c\bk+\bq$.
+\item The denominators are the energy mismatches of the intermediate states; energy is not conserved in the intermediate step, only
+overall (the delta function). The small $\eta$ (EPW prints results for several values) regularizes the denominators when an intermediate
+transition happens to be nearly resonant.
+\item $\bp$ and $g$ are both Wannier-interpolated to the fine grids; all electron energies use the scissor-corrected bands.
+\end{itemize}
+
+\begin{projbox}
+EPW \code{lindabs} (\code{dft/Si\_epw/run\_si\_epw.sh}), bands scissored to the measured indirect gap at each $T$, $\eta = 0.05$~eV
+quoted. Result against the measured absorption (Rajkanan--Singh--Shewchun): the shape over four decades is right, the overall scale is
+$\approx0.55$ (median ratio 0.58 at 135~K and 0.53 at 300~K on $24^3$ $\bk$ and $\bq$; 0.60 and 0.54 on $16^3$), and the temperature
+dependence is right ($\epsilon_2(135\,{\rm K})/\epsilon_2(300\,{\rm K})$ = 0.45/0.50/0.57 at 1.4/1.6/2.0~eV vs.\ measured 0.41/0.48/0.53).
+Because the scale does not change with the grid, it is physics missing from Eq.~\eqref{eq:indabs}: most likely the electron--hole
+attraction (excitonic enhancement), which an independent-particle formula cannot contain.
+\end{projbox}
+
+%==================================================================================================================================
+\section{Convergence parameters and what each controls}\label{sec:conv}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Parameter & Our value (Si) & What it controls and how to check it \\ \midrule
+\code{ecutwfc} & 40~Ry & plane-wave basis (Sec.~\ref{sec:pw}); total energy and phonon frequencies vs.\ cutoff \\
+\code{nk1..3} (scf) & $8^3$ & ground-state BZ sampling; converged density \\
+\code{nq1..3} (DFPT) & $4^3$ & coarse phonon grid; range of $\Phi(\bR)$ and $g(\bR_e,\bR_p)$; check interpolated $\omega$ against direct DFPT \\
+\code{tr2\_ph} & $10^{-14}$ & DFPT self-consistency (Sec.~\ref{sec:dfpt}) \\
+\code{nbndsub}, \code{proj} & 8 ($sp^3$), 18 ($s,p,d$) & number and shape of MLWFs; check Wannier bands vs.\ DFT inside the frozen window \\
+\code{dis\_froz\_max}/\code{dis\_win\_max} & 9 / 24~eV & disentanglement windows (Sec.~\ref{sec:wannier}) \\
+\code{asr\_typ} & crystal & acoustic sum rule (Sec.~\ref{sec:harm}) \\
+\code{nkf}, \code{nqf} & $16^3$, $24^3$ & fine grids for the delta functions; ratio $24^3/16^3$ of $\epsilon_2$ within 6--10\% above 1.6~eV \\
+\code{degaussw} & 0.02--0.05~eV & Gaussian width of the delta functions; must be small compared with phonon energies yet larger than the grid spacing in energy \\
+\code{scissor} & 0.52--0.56~eV & rigid conduction-band shift from the PBE gap to the measured gap at $T$ \\
+$\eta$ & 0.05~eV & intermediate-state broadening in Eq.~\eqref{eq:indabs}; spread over 0.02--0.1~eV is the numerical uncertainty \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%==================================================================================================================================
+\section{Where the approximations are}\label{sec:approx}
+\begin{enumerate}
+\item \textbf{Born--Oppenheimer and adiabatic screening} (Sec.~\ref{sec:bo}, \ref{sec:gdef}): errors of order $\sqrt{m_e/M}$ and
+$\hbar\omega/E_g$; negligible for Si.
+\item \textbf{The exchange--correlation functional} (Sec.~\ref{sec:xc}): the only approximation in DFT itself. It sets the gap (corrected
+by the scissor or by $GW$) and, more subtly, the band curvatures and the matrix elements $\bp$ and $g$.
+\item \textbf{Harmonic phonons} (Sec.~\ref{sec:harm}): anharmonic shifts are a few percent at room temperature in Si.
+\item \textbf{Lowest-order coupling} (Sec.~\ref{sec:gdef}): one phonon at a time; fine for Si's weak coupling, not for polaronic materials.
+\item \textbf{Independent particles} in Eq.~\eqref{eq:indabs}: no electron--hole attraction; this is our leading suspect for the factor
+$\approx0.55$ in Si absorption.
+\item \textbf{Numerics}: grids, smearing, Wannier interpolation; all checked by the convergence tests above.
+\end{enumerate}
+
+%==================================================================================================================================
+\section*{Further reading}
+\addcontentsline{toc}{section}{Further reading}
+\begin{itemize}\small
+\item P.~Hohenberg and W.~Kohn, Phys.\ Rev.\ 136, B864 (1964); W.~Kohn and L.~J.~Sham, Phys.\ Rev.\ 140, A1133 (1965).
+\item R.~M.~Martin, \emph{Electronic Structure: Basic Theory and Practical Methods} (Cambridge, 2nd ed.\ 2020): Parts~I and~II above.
+\item S.~Baroni, S.~de~Gironcoli, A.~Dal~Corso and P.~Giannozzi, Rev.\ Mod.\ Phys.\ 73, 515 (2001): DFPT.
+\item N.~Marzari, A.~A.~Mostofi, J.~R.~Yates, I.~Souza and D.~Vanderbilt, Rev.\ Mod.\ Phys.\ 84, 1419 (2012): Wannier functions.
+\item F.~Giustino, M.~L.~Cohen and S.~G.~Louie, Phys.\ Rev.\ B 76, 165108 (2007); F.~Giustino, Rev.\ Mod.\ Phys.\ 89, 015003 (2017):
+electron--phonon coupling and its Wannier interpolation.
+\item J.~Noffsinger, E.~Kioupakis, C.~G.~Van~de~Walle, S.~G.~Louie and M.~L.~Cohen, Phys.\ Rev.\ Lett.\ 108, 167402 (2012):
+phonon-assisted absorption in Si.
+\item H.~Lee \emph{et al.}, npj Comput.\ Mater.\ 9, 156 (2023): the EPW code.
+\item F.~Tran and P.~Blaha, Phys.\ Rev.\ Lett.\ 102, 226401 (2009): TB09. J.~W.~Furness \emph{et al.}, J.\ Phys.\ Chem.\ Lett.\ 11, 8208 (2020): r$^2$SCAN.
+\end{itemize}
+
+\end{document}
