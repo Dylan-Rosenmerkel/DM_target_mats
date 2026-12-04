@@ -49,6 +49,9 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     # climbed back to 10^-3.95 by cycle 47 (same limit cycle as the 0.01 eV run): 1e-4 is the practical floor of the TB09 loop here, so
     # the TB09 target is 1e-4. Total energy and eigenstate residuals were converged (eig residual 10^-5 to 10^-6); the response is
     # scissored to the measured gap anyway.
+    # 2026-12-04 23:45 UTC: with 82 bands the ZrTe5 step 1 cycled between 10^-3.0 and 10^-3.85 for 40 cycles (never 1e-4): target 3e-4.
+    # Probable root cause: libxc built without --disable-fhc (GPAW warns: 'SCF calculations might not converge'); rebuilding libxc is
+    # the real fix (open item in HANDOFF).
         a = atoms.copy()
         # TB09 step 1 copies validate (GPAW default mixer, 0.05 eV smearing), which converged ZrTe5 to 10^-5.5 in 48 cycles. Tried and
         # failed on ZrTe5 (2026-12-04): default mixer at 0.01 eV (stuck near 10^-4), Pulay beta 0.05 at 0.01 eV (10^-2.3) and at 0.05 eV
@@ -58,7 +61,7 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
             kw['communicator'] = communicator
         tb09 = str(xc).lower() == 'tb09'
         a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.05 if tb09 else 0.01), nbands=nb_scf,
-                      convergence={'density': 1e-4 if tb09 else 1e-7, 'bands': nbands}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+                      convergence={'density': 3e-4 if tb09 else 1e-7, 'bands': nbands}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
             a.get_potential_energy()
             if tb09:

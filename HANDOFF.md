@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-04 23:46 UTC: 82-band TB09 step 1 cycled between 10^-3.0 and 10^-3.85 for 40 cycles; TB09 density target now 3e-4. Queue 22 restarted. OPEN ITEM: rebuild libxc 5.2.3 with --disable-fhc (GPAW warns that without it MGGA SCF may not converge) -- probable root cause of all the TB09 limit cycles; would change TB09/r2SCAN results slightly, so re-validate Si/GaAs gaps after. Fixed-density and reload-with-more-bands routes for extra bands both failed (slow / parameters ignored); ScaLAPACK full diagonalization via ~/opt/gpaw_sl is the other memory-safe route.**
+
 **2026-12-04 21:24 UTC: k-parallel GS was OOM-killed AGAIN in diagonalize_full_hamiltonian (each rank diagonalizes its own k concurrently: dense H+S+vectors ~5 GB/rank). ground_state no longer uses diagonalize_full_hamiltonian: the SCF carries nbands + buffer (ZrTe5: 82) and converges the first nbands (74) iteratively (valence count from a 1-k probe calculator). Si test: gap equal to 5e-5 eV, ELF peak to 4e-6. Queue 22 relaunched 21:24 UTC (k-parallel, ~1.1-1.6 min/cycle; step 1 ~44 cycles + step 2 ~40).**
 
 **2026-12-04 18:24 UTC: ZrTe5 response GS converged (step 1: 44 cycles; step 2 at 0.01 eV fast) but was OOM-killed in diagonalize_full_hamiltonian (each of 4 ranks ran the whole GS redundantly via serial_comm: dense H of ~10^4 plane waves per k x 4). dmchain then retried from scratch. Fix (stages.run_response): GS parallel over k on world -> collective write -> make_mgga_gpw_readable -> every rank re-reads with serial_comm. Tested on Si TB09 with 2 ranks (gap 1.40 eV, ELF fine). Bonus: the SCF is now k-parallel (~4x faster per cycle). Queue 22 relaunched 18:24 UTC.**
