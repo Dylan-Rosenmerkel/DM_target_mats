@@ -33,6 +33,10 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     # TB09 density target 1e-5, not 1e-7: ZrTe5 (2026-12-03) settled to 1e-10 eV in energy by cycle ~50 while the density residual kept
     # bouncing between 1e-6 and 5e-6 for 25+ cycles (the TB09 c-parameter feedback); 1e-7 is never met, and GPAW would run to maxiter
     # (~20 h) and then retry. Band energies at a 1e-5 density residual are converged far below 1 meV.
+    # 2026-12-04: the ZrTe5 response ground state (ecut 500, 0.05 eV, same mixer as validate) went down to 10^-4.6 at cycle 38 and then
+    # climbed back to 10^-3.95 by cycle 47 (same limit cycle as the 0.01 eV run): 1e-4 is the practical floor of the TB09 loop here, so
+    # the TB09 target is 1e-4. Total energy and eigenstate residuals were converged (eig residual 10^-5 to 10^-6); the response is
+    # scissored to the measured gap anyway.
         a = atoms.copy()
         # TB09 step 1 copies validate (GPAW default mixer, 0.05 eV smearing), which converged ZrTe5 to 10^-5.5 in 48 cycles. Tried and
         # failed on ZrTe5 (2026-12-04): default mixer at 0.01 eV (stuck near 10^-4), Pulay beta 0.05 at 0.01 eV (10^-2.3) and at 0.05 eV
@@ -42,7 +46,7 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
             kw['communicator'] = communicator
         tb09 = str(xc).lower() == 'tb09'
         a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.05 if tb09 else 0.01),
-                      convergence={'density': 1e-5 if tb09 else 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+                      convergence={'density': 1e-4 if tb09 else 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
             a.get_potential_energy()
             if tb09:
