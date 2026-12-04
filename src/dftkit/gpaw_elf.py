@@ -58,6 +58,36 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     return a.calc
 
 
+def make_mgga_gpw_readable(path):
+    """TB09 (any meta-GGA) .gpw written by the legacy calculator lacks density.ked and hamiltonian.mgga_potential, which the gpaw.new
+    reader requires for MGGA, so GPAW(path) fails ('AttributeError: ked'). The response code needs only wave functions, eigenvalues,
+    occupations and PAW data, so zero arrays of the right shape are added (the file is rewritten in place). After this the response
+    can restart from the saved ground state instead of redoing a TB09 SCF of hours (ZrTe5: ~4 h, lost at every container reset)."""
+    from ase.io.ulm import Reader, Writer, NDArrayReader
+    r = Reader(path)
+    if 'ked' in r.density.keys():
+        r.close(); return False
+    tmp = path + '.tmp'
+    w = Writer(tmp, tag=r.get_tag())
+
+    def cp(rr, ww, name):
+        for key, value in rr._data.items():
+            if isinstance(value, NDArrayReader):
+                value = value.read()
+            if isinstance(value, Reader):
+                child = ww.child(key); cp(value, child, name + '.' + key)
+                if name + '.' + key == '.density':
+                    child.write(ked=np.zeros_like(value.density.read() if isinstance(value.density, NDArrayReader) else value.density))
+                if name + '.' + key == '.hamiltonian':
+                    child.write(mgga_potential=np.zeros_like(value.potential.read() if isinstance(value.potential, NDArrayReader) else value.potential))
+            else:
+                ww.write(key, value)
+    cp(r, w, '')
+    w.close(); r.close()
+    os.replace(tmp, path)
+    return True
+
+
 def scissor_eigenvalues(calc, delta_eV):
     """Rigid scissor applied to the calculator itself: every unoccupied band (index >= N_el/2) moves up by delta_eV. At finite q the
     response only uses band energies and density matrix elements, so this equals GPAW's `eshift`, but it also works with tetrahedron

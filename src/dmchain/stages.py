@@ -474,8 +474,30 @@ def run_response(spec, ws):
     K = tuple(r['kpts'])
     # ground state redundantly on every rank (serial communicator, not written): the response code needs single-process wfs and
     # parallelises itself over the MPI world
-    calc = ground_state(at, None, xc=r['xc'], kpts=K, ecut=r['ecut'], nbands=r['nbands'],
-                        txt=os.path.join(ws, 'gs.txt') if world.rank == 0 else None, communicator=serial_comm)
+    # The converged ground state is saved (rank 0) and reused after a restart: a TB09 SCF of a 12-atom cell takes ~4 h and was lost at
+    # every container reset (ZrTe5, 2026-12-03/04). TB09 files need make_mgga_gpw_readable before the new GPAW reader accepts them;
+    # tested on Si TB09: reloaded eigenvalues identical, loss function equal to 3e-15.
+    from gpaw import GPAW
+    from dftkit.gpaw_elf import make_mgga_gpw_readable
+    gsf = os.path.join(ws, 'response_gs.gpw')
+    gsmeta = dict(xc=r['xc'], kpts=list(K), ecut=r['ecut'], nbands=r['nbands'], natoms=len(at),
+                  cell=np.round(at.cell[:], 6).tolist(), pos=np.round(at.get_scaled_positions(), 6).tolist())
+    calc = None
+    if os.path.exists(gsf) and os.path.exists(gsf + '.json') and json.load(open(gsf + '.json')) == json.loads(json.dumps(gsmeta)):
+        try:
+            calc = GPAW(gsf, txt=None, communicator=serial_comm)
+            print('[response] reusing the saved ground state response_gs.gpw', flush=True)
+        except Exception as e:                                  # noqa: BLE001  (unreadable file: recompute)
+            print(f'[response] saved ground state not reusable ({type(e).__name__}: {e})', flush=True); calc = None
+    if calc is None:
+        calc = ground_state(at, None, xc=r['xc'], kpts=K, ecut=r['ecut'], nbands=r['nbands'],
+                            txt=os.path.join(ws, 'gs.txt') if world.rank == 0 else None, communicator=serial_comm)
+        if world.rank == 0:
+            calc.write(gsf + '.part', mode='all')
+            make_mgga_gpw_readable(gsf + '.part')
+            os.replace(gsf + '.part', gsf)
+            json.dump(gsmeta, open(gsf + '.json', 'w'))
+        world.barrier()
     nv = int(round(calc.get_number_of_electrons())) // 2
     e = np.array([calc.get_eigenvalues(kpt=i) for i in range(len(calc.get_ibz_k_points()))])
     gap = float(e[:, nv].min() - e[:, nv - 1].max())
