@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-04 13:50 UTC: step 1 (validate settings) also stalled: 10^-4.6 at cycle 38, back up to 10^-3.95 at cycle 47 (TB09 limit cycle). TB09 density target now 1e-4 (both steps). Queue 22 restarted 13:50 UTC.**
+
 **2026-12-04 10:20 UTC: step 1 with Pulay beta 0.05 at 0.05 eV was slower than validate (10^-1.4 vs 10^-2.5 at cycle 25). Validate used GPAW's DEFAULT mixer (msr1) at 0.05 eV; TB09 step 1 now copies that exactly. Queue 22 restarted 10:20 UTC (~48 cycles x 4.5 min = ~3.6 h, then step 2 at 0.01 eV).**
 
 **2026-12-04 08:24 UTC: the gentle mixer did not help either (density error stuck at 10^-2.3 for 30 cycles). Cause: 0.01 eV smearing (validate used 0.05) -> occupations flip near E_F and the TB09 c parameter moves the whole potential. ground_state now does TB09 in two steps: converge at 0.05 eV, then continue from that density at 0.01 eV (maxiter 60; falls back to 0.05 eV with a printed warning). Si test: step 2 takes 3 cycles. Queue 22 restarted 08:24 UTC; expect step 1 ~48 cycles x 4.3 min = ~3.5 h.**
