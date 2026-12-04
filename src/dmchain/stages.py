@@ -490,14 +490,20 @@ def run_response(spec, ws):
         except Exception as e:                                  # noqa: BLE001  (unreadable file: recompute)
             print(f'[response] saved ground state not reusable ({type(e).__name__}: {e})', flush=True); calc = None
     if calc is None:
-        calc = ground_state(at, None, xc=r['xc'], kpts=K, ecut=r['ecut'], nbands=r['nbands'],
-                            txt=os.path.join(ws, 'gs.txt') if world.rank == 0 else None, communicator=serial_comm)
+        # Ground state parallel over k on all ranks (world), written, then re-read with serial_comm on every rank (the response code
+        # needs a calculator whose wave functions live on one process). Until 2026-12-04 each rank ran the whole ground state itself
+        # (serial_comm): ZrTe5 was OOM-killed in diagonalize_full_hamiltonian (4 ranks x dense H of ~10^4 plane waves per k on 16 GB).
+        gcalc = ground_state(at, None, xc=r['xc'], kpts=K, ecut=r['ecut'], nbands=r['nbands'],
+                             txt=os.path.join(ws, 'gs.txt'), communicator=world)
+        gcalc.write(gsf + '.part', mode='all')                  # collective
+        del gcalc
+        import gc; gc.collect()
         if world.rank == 0:
-            calc.write(gsf + '.part', mode='all')
             make_mgga_gpw_readable(gsf + '.part')
             os.replace(gsf + '.part', gsf)
             json.dump(gsmeta, open(gsf + '.json', 'w'))
         world.barrier()
+        calc = GPAW(gsf, txt=None, communicator=serial_comm)
     nv = int(round(calc.get_number_of_electrons())) // 2
     e = np.array([calc.get_eigenvalues(kpt=i) for i in range(len(calc.get_ibz_k_points()))])
     gap = float(e[:, nv].min() - e[:, nv - 1].max())
