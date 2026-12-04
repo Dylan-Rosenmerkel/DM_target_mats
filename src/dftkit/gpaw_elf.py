@@ -34,10 +34,10 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
     # bouncing between 1e-6 and 5e-6 for 25+ cycles (the TB09 c-parameter feedback); 1e-7 is never met, and GPAW would run to maxiter
     # (~20 h) and then retry. Band energies at a 1e-5 density residual are converged far below 1 meV.
         a = atoms.copy()
-        # TB09: gentle mixer from the start. ZrTe5 2026-12-04 with the default mixer reached a density error of 10^-4.45 at cycle 39 and
-        # then drifted back to 10^-3.9 by cycle 49, while validate (same k grid, beta=0.05) went down steadily to 10^-5.5 by cycle 48.
-        gentle = attempt or str(xc).lower() == 'tb09'
-        kw = dict(mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0), maxiter=600) if gentle else {}
+        # TB09 step 1 copies validate (GPAW default mixer, 0.05 eV smearing), which converged ZrTe5 to 10^-5.5 in 48 cycles. Tried and
+        # failed on ZrTe5 (2026-12-04): default mixer at 0.01 eV (stuck near 10^-4), Pulay beta 0.05 at 0.01 eV (10^-2.3) and at 0.05 eV
+        # (10^-1.4 at cycle 25 vs 10^-2.5 for validate).
+        kw = dict(mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0), maxiter=600) if attempt else {}
         if communicator is not None:
             kw['communicator'] = communicator
         tb09 = str(xc).lower() == 'tb09'
