@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-04 08:24 UTC: the gentle mixer did not help either (density error stuck at 10^-2.3 for 30 cycles). Cause: 0.01 eV smearing (validate used 0.05) -> occupations flip near E_F and the TB09 c parameter moves the whole potential. ground_state now does TB09 in two steps: converge at 0.05 eV, then continue from that density at 0.01 eV (maxiter 60; falls back to 0.05 eV with a printed warning). Si test: step 2 takes 3 cycles. Queue 22 restarted 08:24 UTC; expect step 1 ~48 cycles x 4.3 min = ~3.5 h.**
+
 **2026-12-04 05:07 UTC: ZrTe5 response ground state (TB09, 8^3, default mixer) stalled: density error 10^-4.45 at cycle 39 then back to 10^-3.9 by cycle 49 (~4 min/cycle). Validate (same grid, mixer beta 0.05) had converged steadily. gpaw_elf.ground_state now uses the gentle mixer from the first attempt for TB09; queue 22 restarted on it at 05:07 UTC (expect ~50 cycles, ~3.5 h; then response_gs.gpw is saved and the response passes start). Tests need `source scripts/env.sh` (PYTHONPATH) first.**
 
 **2026-12-03 13:42 UTC: ZrTe5 (queue 22) validate DONE:** SOC gaps at Gamma (direct) PBE 80 meV, r2SCAN 100 meV, TB09 41 meV (8^3 SCF
