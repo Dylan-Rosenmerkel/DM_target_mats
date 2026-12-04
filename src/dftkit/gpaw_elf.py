@@ -40,10 +40,25 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
         kw = dict(mixer=Mixer(beta=0.05, nmaxold=5, weight=50.0), maxiter=600) if gentle else {}
         if communicator is not None:
             kw['communicator'] = communicator
-        a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.01),
-                      convergence={'density': 1e-5 if str(xc).lower() == 'tb09' else 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+        tb09 = str(xc).lower() == 'tb09'
+        a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.05 if tb09 else 0.01),
+                      convergence={'density': 1e-5 if tb09 else 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
             a.get_potential_energy()
+            if tb09:
+                # TB09 in two steps. ZrTe5 (41 meV gap, 2026-12-04) at 0.01 eV smearing never converged: occupations near the Fermi level
+                # flip from cycle to cycle and, through the TB09 c parameter, move the whole potential (density error stuck at 10^-2.3 for
+                # 30 cycles with beta 0.05; 10^-3.9 with the default mixer). At 0.05 eV (as in validate) it converges; continuing from
+                # that density at 0.01 eV (sharp occupations for the response) then takes a few cycles (Si test: 3).
+                a.calc.parameters['maxiter'] = 60          # set() refuses maxiter; parameters is read when the SCF is re-initialised
+                a.calc.set(occupations=FermiDirac(0.01))
+                try:
+                    a.get_potential_energy()
+                except KohnShamConvergenceError:
+                    print('[ground_state] TB09 did not converge at 0.01 eV smearing: keeping 0.05 eV', flush=True)
+                    a.calc.parameters['maxiter'] = 600
+                    a.calc.set(occupations=FermiDirac(0.05))
+                    a.get_potential_energy()
             from dftkit.gpaw_gap import sane
             if not sane(a.calc, a):                   # TB09 Si 12^3 'converged' to E = -736000 eV (2026-10-18)
                 raise KohnShamConvergenceError('unphysical state')
