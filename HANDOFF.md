@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-04 05:07 UTC: ZrTe5 response ground state (TB09, 8^3, default mixer) stalled: density error 10^-4.45 at cycle 39 then back to 10^-3.9 by cycle 49 (~4 min/cycle). Validate (same grid, mixer beta 0.05) had converged steadily. gpaw_elf.ground_state now uses the gentle mixer from the first attempt for TB09; queue 22 restarted on it at 05:07 UTC (expect ~50 cycles, ~3.5 h; then response_gs.gpw is saved and the response passes start). Tests need `source scripts/env.sh` (PYTHONPATH) first.**
+
 **2026-12-03 13:42 UTC: ZrTe5 (queue 22) validate DONE:** SOC gaps at Gamma (direct) PBE 80 meV, r2SCAN 100 meV, TB09 41 meV (8^3 SCF
 grid; edges Te-p 75-77% + Zr-d 13-14%). assess: spec sets the 25 meV gap target explicitly -> no GW. response stage running (14:19 UTC).
 Container resets came hourly while no keep-alive watcher ran (03:20-10:19 UTC): always keep one armed while a queue runs.
