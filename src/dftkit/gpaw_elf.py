@@ -23,12 +23,24 @@ HA, BOHR = 27.211386, 0.529177
 
 
 def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=None, communicator=None):
-    """Ground state + full diagonalisation to nbands, written with wavefunctions (mode='all') for the response code (gpw=None: not
+    """Ground state with nbands converged bands (iterative eigensolver), written with wavefunctions (mode='all') for the response code (gpw=None: not
     written). TB09 works here because the response only needs wavefunctions/eigenvalues from the file.
     communicator=gpaw.mpi.serial_comm runs the ground state redundantly on every MPI rank: GPAW's response code needs a calculator whose
     wfs live on one process (pair.py asserts calc.wfs.world.size == 1) and then parallelises the response over the world itself."""
     from gpaw import GPAW, PW, FermiDirac, Mixer, KohnShamConvergenceError
     from dftkit.gpaw_gap import XC
+    # Bands for the response come from the iterative eigensolver (nbands + a buffer in the SCF, convergence on the first nbands), not from
+    # diagonalize_full_hamiltonian: the dense H/S of ~10^4 plane waves per k (ZrTe5, 500 eV) needs ~5 GB per rank and was OOM-killed on
+    # 16 GB with 4 ranks, serial or k-parallel (2026-12-04).
+    from gpaw.mpi import serial_comm
+    probe = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': (1, 1, 1)}, txt=None, communicator=serial_comm)
+    probe.initialize(atoms.copy())
+    nocc = int(round(probe.wfs.nvalence)) // 2
+    del probe
+    if nbands < nocc + 32:                        # SrSn2As2 15-atom cell (2026-11-04): 70 bands < 72 occupied = no conduction bands
+        print(f'[ground_state] nbands {nbands} too few for {nocc} occupied bands: using {nocc + 32}', flush=True)
+        nbands = nocc + 32
+    nb_scf = nbands + max(8, nbands // 10)        # unconverged buffer bands above the converged ones
     for attempt in range(2):     # TB09 SCF for Si converges unreliably with the default mixer: retry gently
     # TB09 density target 1e-5, not 1e-7: ZrTe5 (2026-12-03) settled to 1e-10 eV in energy by cycle ~50 while the density residual kept
     # bouncing between 1e-6 and 5e-6 for 25+ cycles (the TB09 c-parameter feedback); 1e-7 is never met, and GPAW would run to maxiter
@@ -45,8 +57,8 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
         if communicator is not None:
             kw['communicator'] = communicator
         tb09 = str(xc).lower() == 'tb09'
-        a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.05 if tb09 else 0.01),
-                      convergence={'density': 1e-4 if tb09 else 1e-7}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
+        a.calc = GPAW(mode=PW(ecut), xc=XC.get(xc, xc), kpts={'size': kpts, 'gamma': True}, occupations=FermiDirac(0.05 if tb09 else 0.01), nbands=nb_scf,
+                      convergence={'density': 1e-4 if tb09 else 1e-7, 'bands': nbands}, txt=txt if (txt or gpw is None) else gpw.replace('.gpw', f'{"_retry" if attempt else ""}.txt'), **kw)
         try:
             a.get_potential_energy()
             if tb09:
@@ -70,11 +82,6 @@ def ground_state(atoms, gpw, xc='PBE', kpts=(8, 8, 8), ecut=500, nbands=70, txt=
         except KohnShamConvergenceError:
             if attempt:
                 raise
-    nocc = int(round(a.calc.get_number_of_electrons())) // 2
-    if nbands < nocc + 32:                        # SrSn2As2 15-atom cell (2026-11-04): 70 bands < 72 occupied = no conduction bands
-        print(f'[ground_state] nbands {nbands} too few for {nocc} occupied bands: using {nocc + 32}', flush=True)
-        nbands = nocc + 32
-    a.calc.diagonalize_full_hamiltonian(nbands=nbands)
     if gpw is not None:
         a.calc.write(gpw, mode='all')
     return a.calc
