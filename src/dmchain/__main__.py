@@ -86,12 +86,15 @@ def main():
         print(f'[dmchain] {st}: running', flush=True)
         if st in MPI_STAGES:
             n = str((spec['run'].get('stage_cores') or {}).get(st, spec['run']['cores']))   # e.g. {response: 2}: fewer ranks, less memory
-            env = {**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''), 'OMP_NUM_THREADS': '1'}
+            env = {**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''), 'OMP_NUM_THREADS': '1',
+                   'DMT_Q_PER_PROCESS': str(spec['run'].get('q_per_process', 0))}   # not hashed (run.*)
             cmd = [*shlex.split(DMT_MPIRUN), '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']]
             attempt = 0                                     # exit 137 = OOM kill (memory grows over long BFGS runs): retry in a fresh
             while True:                                     # process; restartable stages (autorelax, response per q) resume from their files
                 t0 = time.time()
                 rc = subprocess.run(cmd, env=env).returncode
+                if rc == 75:                                # response exits after run.q_per_process q (all saved): fresh process
+                    continue
                 if rc != 137:
                     break
                 if time.time() - t0 > 1800:                 # ran >30 min before the kill: it made progress, so do not count it

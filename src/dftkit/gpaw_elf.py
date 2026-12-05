@@ -16,6 +16,7 @@ raised the 1 MeV DM rate vs DarkELF by 2.8x / 4.3x / 7.1x for eta = 0.05 / 0.1 /
 was unaffected. Near-threshold work: tetrahedron integration, or extrapolate eta -> 0.
 """
 import os
+import sys
 
 import numpy as np
 
@@ -177,6 +178,11 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
     if cache and world.rank == 0:
         os.makedirs(cache, exist_ok=True)
     out = []
+    # DMT_Q_PER_PROCESS=N: exit with code 75 after N newly computed q (all saved) so dmchain relaunches in a fresh process. ZrTe5
+    # (chi0 4.3 GB) was OOM-killed on the 2nd q of a process even with every per-q object freed (2026-12-05): a fresh process per q
+    # starts from the bare ground state every time.
+    qmax = int(os.environ.get('DMT_Q_PER_PROCESS', '0') or 0) if cache else 0
+    newq = 0
     for n, q_c in enumerate(q_list):
         f = os.path.join(cache, f'q{n:04d}.npz') if cache else None
         if f and os.path.exists(f):
@@ -184,7 +190,7 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
                 z = np.load(f, allow_pickle=False)
                 same = all(str(z['meta_' + k]) == str(v) for k, v in meta.items()) and np.allclose(z['q_c'], q_c)
                 if same:
-                    out.append({k: z[k] for k in ('q_c', 'qG', 'omega', 'elf', 'elf0', 'eps_lf', 'eps_nolf')})
+                    out.append(f)                               # loaded at the end: 15 MB per q would pile up while chi0 is alive
                     continue
             except Exception:                                   # noqa: BLE001  (truncated file from a kill: recompute this q)
                 pass
@@ -195,7 +201,8 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
         epsinv = 1.0 + d; eps_nolf = 1.0 - d0
         b = dict(q_c=np.asarray(q_c, float), qG=qG, omega=om, elf=-np.imag(epsinv), elf0=-np.imag(1.0 / eps_nolf),
                  eps_lf=1.0 / epsinv, eps_nolf=eps_nolf)
-        out.append(b)
+        out.append(f if f else b)
+        newq += 1
         if f:
             if world.rank == 0:
                 np.savez(f + '.tmp.npz', **b, **{'meta_' + k: v for k, v in meta.items()})
@@ -210,7 +217,17 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
             import ctypes; ctypes.CDLL('libc.so.6').malloc_trim(0)   # resident size creeps up q by q (ZrTe5 OOM after 12 q, 2026-12-05)
         except OSError:
             pass
-    return out
+        if qmax and newq >= qmax and n + 1 < len(q_list):
+            world.barrier()
+            print(f'[elf_at_q] {newq} q done in this process: exiting (75) for a fresh one', flush=True)
+            sys.exit(75)
+    keys = ('q_c', 'qG', 'omega', 'elf', 'elf0', 'eps_lf', 'eps_nolf')
+    def _load(o):
+        if not isinstance(o, str):
+            return o
+        z = np.load(o, allow_pickle=False)
+        return {k: z[k] for k in keys}
+    return [_load(o) for o in out]
 
 
 def shell_table(blocks, k_edges, convention='elf', lf=True):
