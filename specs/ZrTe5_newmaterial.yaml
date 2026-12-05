@@ -15,6 +15,6 @@ validate: {functionals: [pbe, r2scan, tb09]}            # HSE06 too slow for scr
 # stage keeps its hash. The blind (DFT-only) gap is kept in validation.json for the predicted-vs-measured comparison.
 response: {gap_target_eV: 0.025}
 soc: {enabled: true, kpts: [12, 12, 6]}
-run: {tag: newmat, cores: 4, stage_cores: {response: 1}}  # 4 cores since 2026-12-03 (user); response 1 rank since 2026-12-05: each rank holds the 2 GB ground state + chi0_wGG 4.3 GB + copies (4 and 2 ranks OOM)
+run: {tag: newmat, cores: 4, stage_cores: {response: 1}, q_per_process: 1}  # q_per_process 1: fresh process per q (2nd q OOM, 2026-12-05); 4 cores since 2026-12-03 (user); response 1 rank since 2026-12-05: each rank holds the 2 GB ground state + chi0_wGG 4.3 GB + copies (4 and 2 ranks OOM)
 ccdarksens: {mediators: [heavy, light], masses_MeV: {logspace: [0.1, 1000.0, 41]}}
 limits: {reference: Si, masses_MeV: {logspace: [0.01, 1000.0, 51]}}
