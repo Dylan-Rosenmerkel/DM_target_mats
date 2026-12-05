@@ -9,7 +9,7 @@ except ImportError:                    # src/ not on the path and the repo not p
 import argparse
 import shlex
 import json
-import os
+import os, time
 import shutil
 import subprocess
 import sys
@@ -88,11 +88,18 @@ def main():
             n = str((spec['run'].get('stage_cores') or {}).get(st, spec['run']['cores']))   # e.g. {response: 2}: fewer ranks, less memory
             env = {**os.environ, 'PYTHONPATH': os.path.join(S.REPO, 'src') + os.pathsep + os.environ.get('PYTHONPATH', ''), 'OMP_NUM_THREADS': '1'}
             cmd = [*shlex.split(DMT_MPIRUN), '-n', n, 'gpaw', 'python', '-m', 'dmchain', '_stage', st, spec['_path']]
-            for attempt in range(8):                        # exit 137 = OOM kill (memory grows over long BFGS runs): retry in a fresh
-                rc = subprocess.run(cmd, env=env).returncode    # process; restartable stages (autorelax) resume from their files
-                if rc != 137 or attempt == 7:
+            attempt = 0                                     # exit 137 = OOM kill (memory grows over long BFGS runs): retry in a fresh
+            while True:                                     # process; restartable stages (autorelax, response per q) resume from their files
+                t0 = time.time()
+                rc = subprocess.run(cmd, env=env).returncode
+                if rc != 137:
                     break
-                print(f'[dmchain] {st}: killed (exit 137, out of memory), retry {attempt + 1}/7 in a fresh process', flush=True)
+                if time.time() - t0 > 1800:                 # ran >30 min before the kill: it made progress, so do not count it
+                    attempt = 0
+                attempt += 1
+                if attempt > 7:
+                    break
+                print(f'[dmchain] {st}: killed (exit 137, out of memory), retry {attempt}/7 in a fresh process', flush=True)
             if rc:
                 raise subprocess.CalledProcessError(rc, cmd)
         else:
