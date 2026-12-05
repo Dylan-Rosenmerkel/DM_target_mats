@@ -4,6 +4,8 @@ _Last updated: 2026-11-25 ~14:30 UTC. Branch: `claude/confident-volta-2bnwqq`. E
 
 ## 0. RESUME HERE
 
+**2026-12-05 10:30 UTC: ZrTe5 response time per q scales with the k-point groups of its little group: 150 groups ~11 min, 288 ~21 min, 512 ~38 min (1 rank). Of the 150 irreducible q (GPAW: 4 symmorphic ops + time reversal), 4 have stabilizer 8, 38 stabilizer 4, 108 stabilizer 2 -> ~82 h per broadening pass, ~165 h for eta + 2 eta; 16 passes done at 10:20 UTC -> finish ~Dec 12. Asked the user whether to drop the 2 eta pass (~Dec 8-9) or try the ScaLAPACK build.**
+
 **2026-12-05 04:35 UTC: 1-rank response ~21 min per q-pass (300 passes -> ~4.3 days, finish ~Dec 9). It was OOM-killed right after EVERY q (the previous q's `inv`/chi0 still referenced while the next q allocated; peak 14.1 GB); each kill used a dmchain retry (7 max). elf_at_q now deletes the per-q objects and clears DielectricFunction._chi0cache after each q. The running process picks up the fix at its next (last) kill/retry. Speed-up options offered to the user: one broadening pass instead of two (halves), ScaLAPACK build with nblocks (all 4 cores), coarser frequency grid.**
 
 **2026-12-05 03:41 UTC: ZrTe5 response GS CONVERGED (step 1 at cycle ~130, density 3e-4 met from cycle 87, eigenstates last) and SAVED (response_gs.gpw 2.0 GB + .json, reused on restart). Loss function then OOM: chi0_wGG 4.27 GB/rank (899 plane waves at 100 eV, ~330 frequencies) + 2 GB GS copy per rank; 4 and 2 ranks OOM; 1 rank peaks ~9.8 GB. Spec run.stage_cores.response = 1 (not hashed). Relaunched 03:40 UTC on 1 rank; 300 q-passes (150 q x eta, 2 eta), each checkpointed. Memory-saving options for later: ScaLAPACK build (~/opt/gpaw_sl) with nblocks to split chi0 over ranks; fewer frequencies.**
