@@ -120,6 +120,35 @@ def make_mgga_gpw_readable(path):
     return True
 
 
+def _diag_epsinv(df, q_c, xc_kernel='RPA', direction='x'):
+    """Diagonals of v^1/2 chi v^1/2 (= eps^-1_GG - 1, local fields) and of v^1/2 chi0 v^1/2 (no local fields), one frequency at a
+    time. Same algebra as GPAW's Chi0DysonEquations.calculate_vchi_symm, but GPAW's version holds chi0 three times over (the
+    stored chi0, a copy, and a separate output vchi_wGG): with chi0_wGG = 4.3 GB plus the 2 GB ground state that was OOM on 16 GB
+    for ZrTe5's low-symmetry q (2026-12-05). Here chi0 is transformed in place and only diagonals are kept: ~one chi0 of memory.
+    Returns (qpd, omega in Ha, d_wG, d0_wG) gathered over frequencies."""
+    from gpaw.response.dyson import DysonEquation
+    dyson = df.get_chi0_dyson_eqs(q_c=q_c, xc=xc_kernel)
+    chi0 = dyson.chi0
+    chi0_wGG = chi0.body.get_distributed_frequencies_array()       # no .copy(): chi0 is discarded after this q
+    if chi0.qpd.optical_limit:
+        d_v = dyson._normalize(direction)
+        W_w = dyson.wblocks.myslice
+        chi0_wGG[:, 0] = np.dot(d_v, chi0.chi0_WxvG[W_w, 0])
+        chi0_wGG[:, :, 0] = np.dot(d_v, chi0.chi0_WxvG[W_w, 1])
+        chi0_wGG[:, 0, 0] = np.dot(d_v, np.dot(chi0.chi0_Wvv[W_w], d_v).T)
+    Kxc_GG = dyson.xc_kernel(chi0.qpd, chi0_wGG=chi0_wGG) if dyson.xc_kernel else None
+    v_G, K_GG = dyson.get_coulomb_scaled_kernel(Kxc_GG=Kxc_GG)
+    sqrtv_G = v_G ** 0.5
+    nw, nG = chi0_wGG.shape[0], chi0_wGG.shape[1]
+    d0 = np.empty((nw, nG), complex); d = np.empty((nw, nG), complex)
+    for w in range(nw):
+        A = chi0_wGG[w]
+        A *= sqrtv_G * sqrtv_G[:, np.newaxis]                    # v^1/2 chi0 v^1/2, in place
+        d0[w] = np.diagonal(A)
+        d[w] = np.diagonal(DysonEquation(A, A @ K_GG).invert())   # [1 - A K]^-1 A
+    return chi0.qpd, np.asarray(chi0.wd.omega_w), dyson.wblocks.all_gather(d), dyson.wblocks.all_gather(d0)
+
+
 def scissor_eigenvalues(calc, delta_eV):
     """Rigid scissor applied to the calculator itself: every unoccupied band (index >= N_el/2) moves up by delta_eV. At finite q the
     response only uses band energies and density matrix elements, so this equals GPAW's `eshift`, but it also works with tetrahedron
@@ -159,12 +188,10 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
                     continue
             except Exception:                                   # noqa: BLE001  (truncated file from a kill: recompute this q)
                 pass
-        inv = df.get_inverse_dielectric_function(q_c=np.asarray(q_c, float), xc=xc_kernel)   # 'RPA' or a TDDFT kernel ('ALDA')
-        d = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi_symm_wGG))     # eps^-1_GG - 1 (LF)
-        d0 = inv.wblocks.all_gather(np.einsum('wGG->wG', inv.vchi0_symm_wGG))   # chi0 term (no LF): eps_GG = 1 - d0 in RPA
-        qpd = inv.qpd
+        # d = eps^-1_GG - 1 (LF), d0 = chi0 term (no LF; eps_GG = 1 - d0 in RPA); xc_kernel 'RPA' or a TDDFT kernel ('ALDA')
+        qpd, om_ha, d, d0 = _diag_epsinv(df, np.asarray(q_c, float), xc_kernel=xc_kernel)
         qG = qpd.get_reciprocal_vectors(add_q=True) / BOHR                    # 1/A
-        om = np.asarray(inv.wd.omega_w) * HA
+        om = om_ha * HA
         epsinv = 1.0 + d; eps_nolf = 1.0 - d0
         b = dict(q_c=np.asarray(q_c, float), qG=qG, omega=om, elf=-np.imag(epsinv), elf0=-np.imag(1.0 / eps_nolf),
                  eps_lf=1.0 / epsinv, eps_nolf=eps_nolf)
@@ -176,7 +203,7 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
             world.barrier()
         # free this q's response objects before the next q allocates its own: ZrTe5 (chi0_wGG 4.3 GB) was OOM-killed right after every
         # q (2026-12-05), because `inv` (and GPAW's cached chi0 inside it) was still alive while the next q built a new one
-        del inv, d, d0, qpd, epsinv, eps_nolf
+        del d, d0, qpd, epsinv, eps_nolf
         getattr(df, '_chi0cache', {}).clear()               # GPAW keeps the last chi0 for reuse at the same q; never reused here
         import gc; gc.collect()
     return out
