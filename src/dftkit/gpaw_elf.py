@@ -206,6 +206,10 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
         del d, d0, qpd, epsinv, eps_nolf
         getattr(df, '_chi0cache', {}).clear()               # GPAW keeps the last chi0 for reuse at the same q; never reused here
         import gc; gc.collect()
+        try:                                                # hand freed heap pages back to the OS: without this glibc keeps them and the
+            import ctypes; ctypes.CDLL('libc.so.6').malloc_trim(0)   # resident size creeps up q by q (ZrTe5 OOM after 12 q, 2026-12-05)
+        except OSError:
+            pass
     return out
 
 
