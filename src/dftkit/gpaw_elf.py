@@ -174,6 +174,11 @@ def elf_at_q(gpw, q_list, ecut=100.0, eshift=None, eta=0.1, nbands=None, omegama
                 np.savez(f + '.tmp.npz', **b, **{'meta_' + k: v for k, v in meta.items()})
                 os.replace(f + '.tmp.npz', f)
             world.barrier()
+        # free this q's response objects before the next q allocates its own: ZrTe5 (chi0_wGG 4.3 GB) was OOM-killed right after every
+        # q (2026-12-05), because `inv` (and GPAW's cached chi0 inside it) was still alive while the next q built a new one
+        del inv, d, d0, qpd, epsinv, eps_nolf
+        getattr(df, '_chi0cache', {}).clear()               # GPAW keeps the last chi0 for reuse at the same q; never reused here
+        import gc; gc.collect()
     return out
 
 
