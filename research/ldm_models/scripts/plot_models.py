@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, ROOT)
-from ldm import core, inelastic as I     # noqa: E402
+from ldm import core, inelastic as I, higgs_portal as H, simp as S, overburden as O, absorption as AB     # noqa: E402
 
 FIG = os.path.join(ROOT, 'latex', 'figures')
 os.makedirs(FIG, exist_ok=True)
@@ -86,16 +86,107 @@ def limits_idm():
             k = f'{n}|pattern_lowdc'
             if k in L:
                 curve(ax, L[k], color=PAL[i], label=f"$|\\delta|$ = {n.split('exo')[-1].split('endo')[-1]} eV")
-        x, y = prev(os.path.join(PREV, 'heavy_mediator', 'DAMIC-M_2025_QEDark_DMe_heavymediator.txt'), 1e-6)
+        x, y = prev(os.path.join(PREV, 'heavy_mediator', 'DAMIC-M_2025_QEDark_DMe_heavymediator.txt'))
         ax.plot(x, y, color='0.5', ls='--', lw=1.0, label='DAMIC-M 2025 (elastic)')
-        ax.set(xscale='log', yscale='log', xlabel='$m_\\chi$ [MeV]', xlim=(1e-3, 1e3), ylim=(1e-46, 1e-30), title=ttl)
-        ax.legend(fontsize=7)
+        ax.set(xscale='log', yscale='log', xlabel='$m_\\chi$ [MeV]', xlim=(1e-3, 1e3), ylim=(1e-46, 1e-26), title=ttl)
+        ax.legend(fontsize=6.5, ncol=2, loc='upper right')
     axs[0].set_ylabel('$f\\,\\bar\\sigma_e$ [cm$^2$] (90% CL, 1 kg-yr projection)')
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, 'idm_limits.png'))
 
 
-PLOTS = dict(spectra_idm=spectra_idm, limits_idm=limits_idm)
+def limits_hp():
+    L = load_limits()
+    fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.1))
+    ax = axs[0]
+    for i, (k, lab) in enumerate((('hp_heavy', 'Migdal + nuclear + electron'), ('hp_migdal_only', 'Migdal only'))):
+        if f'{k}|pattern_lowdc' in L:
+            curve(ax, L[f'{k}|pattern_lowdc'], color=PAL[i], label=lab + ' (1 kg-yr)')
+    x, y = prev(os.path.join(PREV, 'Migdal_heavy', 'DAMIC-M_2025_DMn-Migdal_heavymediator.txt'))
+    ax.plot(x, y, color='0.5', ls='--', lw=1.0, label='DAMIC-M 2025 Migdal')
+    ax.set(xscale='log', yscale='log', xlabel='$m_\\chi$ [MeV]', ylabel='$\\sigma_n$ [cm$^2$] (90% CL)', xlim=(1, 1e3),
+           ylim=(1e-42, 1e-28), title='Higgs portal (heavy scalar)')
+    ax.legend(fontsize=7)
+    ax = axs[1]
+    m = np.geomspace(1e6, 1e9, 60)
+    for i, mphi in enumerate((10e6, 100e6, 1e9)):
+        ax.loglog(m / 1e6, [H.sigma_e_over_sigma_n(x, mphi) for x in m], color=PAL[i], label=f'$m_\\phi$ = {mphi / 1e6:g} MeV')
+    ax.set(xlabel='$m_\\chi$ [MeV]', ylabel='$\\bar\\sigma_e / \\sigma_n$', title='electron vs nucleon (Higgs portal)')
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'hp_limits.png'))
+
+
+def spectra_hp():
+    r = core.si_response()
+    fig, ax = plt.subplots(figsize=(3.6, 2.9))
+    for i, m in enumerate((30e6, 100e6, 1e9)):
+        E, R = H.migdal_spectrum(r, m, 1e-38, dE=0.05)
+        ax.semilogy(E, R, color=PAL[i], label=f'Migdal, {m / 1e6:g} MeV')
+    En, Rn = H.nuclear_ee_spectrum(1e9, 1e-38)
+    ax.semilogy(En, Rn, color=PAL[2], ls=':', label='nuclear recoil (ee), 1 GeV')
+    ax.set(xlabel='energy [eV$_{ee}$]', ylabel='d$R$/d$E$ [kg$^{-1}$yr$^{-1}$eV$^{-1}$]', xlim=(0, 50), ylim=(1e-3, 1e4),
+           title='$\\sigma_n = 10^{-38}$ cm$^2$')
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'hp_spectra.png'))
+
+
+def limits_simp():
+    L = load_limits()
+    r = core.si_response()
+    fig, ax = plt.subplots(figsize=(4.6, 3.3))
+    m = np.geomspace(3e6, 260e6, 60)
+    ax.fill_between(m / 1e6, S.sigma_elder(m), S.sigma_wimp(m), color=PAL[2], alpha=0.25, lw=0, label='SIMP band (ELDER .. freeze-out)')
+    ax.plot(m / 1e6, S.sigma_elder(m), color=PAL[2], lw=1.0)
+    k = 'elastic_heavy|pattern_lowdc'
+    if k in L:
+        curve(ax, L[k], color='k', label='Si 1 kg-yr projection (this chain)')
+    x, y = prev(os.path.join(PREV, 'heavy_mediator', 'DAMIC-M_2025_QEDark_DMe_heavymediator.txt'))
+    ax.plot(x, y, color='0.5', ls='--', lw=1.0, label='DAMIC-M 2025')
+    mc = np.geomspace(1e6, 1e9, 13)
+    ceil = [O.sigma_ceiling(r, x) for x in mc]
+    ax.plot(mc / 1e6, ceil, color=PAL[1], label='overburden ceiling (Modane, CSDA)')
+    ax.set(xscale='log', yscale='log', xlabel='$m_\\chi$ [MeV]', ylabel='$\\bar\\sigma_e$ [cm$^2$]', xlim=(0.5, 1e3), ylim=(1e-46, 1e-24),
+           title='SIMP / ELDER (dark-photon portal, heavy mediator)')
+    ax.legend(fontsize=6.5, loc='upper right')
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'simp_limits.png'))
+
+
+def limits_other():
+    L = load_limits()
+    fig, axs = plt.subplots(1, 3, figsize=(10.0, 3.0))
+    ax = axs[2]
+    for i, an in enumerate(('pattern_lowdc', 'ideal_ne2')):
+        k = f'fabs|{an}'
+        if k in L:
+            d = L[k]
+            curve(ax, dict(mchi_MeV=[m * 1e3 for m in d['mchi_MeV']], UL=d['UL']), color=PAL[i], ls='-' if i == 0 else '--',
+                  label='CCDarkSens 1 kg-yr' if i == 0 else 'ideal, $n_e\\geq2$')
+    ax.set(xscale='log', yscale='log', xlabel='$m_\\chi$ [keV]', ylabel='$\\sigma_e$ [cm$^2$] (90% CL)', title='fermionic absorption $\\chi e\\to\\nu e$')
+    ax.legend(fontsize=7)
+    ax = axs[0]
+    for i, (k, lab) in enumerate((('elastic_heavy', 'heavy mediator'), ('edm', 'electric dipole, $F\\propto 1/q$'))):
+        if f'{k}|pattern_lowdc' in L:
+            curve(ax, L[f'{k}|pattern_lowdc'], color=PAL[i], label=lab)
+    x, y = prev(os.path.join(PREV, 'light_mediator', 'DAMIC-M_2025_QEDark_DMe_ulightmediator.txt'))
+    ax.plot(x, y, color='0.5', ls='--', lw=1.0, label='DAMIC-M 2025 light mediator')
+    ax.set(xscale='log', yscale='log', xlabel='$m_\\chi$ [MeV]', ylabel='$\\bar\\sigma_e$ [cm$^2$] (90% CL, 1 kg-yr)', xlim=(0.1, 1e3),
+           ylim=(1e-44, 1e-30), title='DM-electron form factors')
+    ax.legend(fontsize=7)
+    ax = axs[1]
+    m = np.geomspace(1.2, 60, 400)
+    ax.loglog(m, AB.g_BL_from_kappa(AB.ideal_limit(AB.rate_vector, m)), color=PAL[0], label='B$-$L / L$_e$ vector: $g_e$')
+    ax.loglog(m, AB.ideal_limit(AB.rate_pseudoscalar, m), color=PAL[1], label='ALP: $g_{aee}$')
+    ax.set(xlabel='$m$ [eV]', ylabel='coupling (90% CL, ideal, 1 kg-yr)', title='absorption ($n_e\\geq 2$, no background)')
+    ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, 'other_limits.png'))
+
+
+PLOTS = dict(spectra_idm=spectra_idm, limits_idm=limits_idm, spectra_hp=spectra_hp, limits_hp=limits_hp, limits_simp=limits_simp,
+             limits_other=limits_other)
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()

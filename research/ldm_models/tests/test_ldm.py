@@ -73,3 +73,29 @@ def test_higgs_portal_ratio():
 
 def test_lindhard_si():
     assert 0.25 < H.lindhard_quenching(10e3) < 0.35    # ~0.30 at 10 keVnr in Si (Lindhard)
+
+
+def test_fermionic_absorption_free_electron_limit():
+    """Loss function of free electrons at rest -> Gamma = n_e sigma_e/(1 + q/m_e) (Dror et al. reference cross section)."""
+    from ldm import fermionic_absorption as F
+    from mcp.rates import response_from_arrays
+    from mcp.constants import ALPHA, ME, HBARC_EV_A, CM, GRAM, KG, YEAR, RHO_DM_GEV_CM3
+    n_e, rho = 1e22 / CM ** 3, 2.33
+    qg, wg = np.geomspace(500., 8000., 1500), np.linspace(0.2, 100., 4000)
+    Q, Wg = np.meshgrid(qg, wg, indexing='ij')
+    w0 = Q ** 2 / (2 * ME); s = 0.01 * w0
+    W = 4 * np.pi ** 2 * ALPHA * n_e / Q ** 2 * np.exp(-0.5 * ((Wg - w0) / s) ** 2) / (np.sqrt(2 * np.pi) * s)
+    resp = response_from_arrays(qg / HBARC_EV_A, wg, W, 0.0, rho)
+    m = 3e3
+    E = np.linspace(0.2, 99, 8000)
+    R = F.dRdomega(resp, E, m, 1e-40)
+    q = m - E[np.argmax(R)]
+    want = RHO_DM_GEV_CM3 * 1e9 / CM ** 3 / m / (rho * GRAM / CM ** 3) * n_e * 1e-40 * CM ** 2 / (1 + q / ME) * KG * YEAR
+    assert abs(np.trapezoid(R, E) / want - 1) < 0.03
+
+
+def test_simp_band_and_migdal():
+    from ldm import simp as S
+    assert np.isclose(S.sigma_elder(10e6)[0], 3e-40)
+    assert S.sigma_wimp(10e6) > S.sigma_elder(10e6)[0]
+    assert np.isclose(H.Z_ion(100.0)[0], 4.0, atol=0.01) and H.Z_ion(1e6)[0] > 13.9

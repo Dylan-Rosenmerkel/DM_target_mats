@@ -1,0 +1,703 @@
+% Light-dark-matter models beyond the standard benchmarks for silicon Skipper-CCDs: Higgs portal, inelastic DM, SIMP/ELDER and others.
+% Build: cd research/ldm_models/latex && latexmk -pdf ldm_report.tex      Figures: python research/ldm_models/scripts/plot_models.py
+% Limits: python research/ldm_models/scripts/run_limits.py --configs ...  (results/limits.json)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,tabularx,longtable}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\graphicspath{{figures/}}
+
+\definecolor{stagegray}{HTML}{F2F2F2}
+\definecolor{inkgray}{HTML}{666666}
+\newcommand{\sigmae}{\bar\sigma_e}
+\newcommand{\sigman}{\bar\sigma_n}
+\newcommand{\ELF}{\mathcal{W}}
+\newcommand{\ud}{\mathrm{d}}
+\newcommand{\Eg}{E_{\rm g}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newtcolorbox{keybox}[1]{colback=stagegray,colframe=inkgray,boxrule=0.4pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title=#1}
+
+\title{\textbf{Light dark matter beyond the standard benchmarks}\\[2pt]
+\large Higgs-portal, inelastic, SIMP/ELDER and other models for silicon Skipper-CCDs (DAMIC-M):\\
+physics, literature, a loss-function implementation and projected limits}
+\author{DM\_target\_mats --- \code{research/ldm\_models}}
+\date{6 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent DAMIC-M and SENSEI quote their results for a short list of benchmarks: DM--electron scattering through a heavy or an
+ultralight mediator, dark-photon and ALP absorption, the Migdal effect and millicharged particles. This report studies
+models that the same data can test but that are rarely or never analysed by the collaborations. They are
+(i) the \emph{Higgs portal}, a scalar mediator mixed with the Higgs boson;
+(ii) \emph{inelastic} (pseudo-Dirac) DM, which up- or down-scatters between two nearly degenerate states;
+(iii) \emph{SIMP/ELDER} thermal histories, which predict a definite band of electron cross sections; and
+(iv) a survey of further candidates, of which the electric-dipole coupling, fermionic absorption ($\chi e\to\nu e$) and
+B$-$L/L$_e$ vector absorption are implemented.
+All scattering rates are computed from one formula built on the energy-loss function $\ELF(q,\omega)=\mathrm{Im}[-1/\epsilon(q,\omega)]$
+of silicon, generalised to a massive mediator, inelastic kinematics and an excited-state fraction. The rate tables
+feed the unmodified CCDarkSens profile-likelihood chain to give 90\% CL projected limits for a 1\,kg-yr DAMIC-M exposure. The
+code lives in \code{research/ldm\_models/}, separate from the main package and from CCDarkSens, which is only called, never
+edited. The literature notes behind every equation are in \code{research/ldm\_models/docs/lit/} (four files, about 230
+references with arXiv numbers).
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================================================================
+\section{Where this fits, and how to read it}
+%=====================================================================================================================
+A dark-matter (DM) particle of mass $m_\chi$ in the Galactic halo moves at $v\sim10^{-3}c$. Its kinetic energy,
+$\tfrac12 m_\chi v^2\approx 3\,\mathrm{eV}\times(m_\chi/\mathrm{MeV})$, is enough to excite electrons across the silicon
+band gap ($\Eg=1.12$\,eV) once $m_\chi\gtrsim0.5$\,MeV. A Skipper-CCD counts the resulting electron--hole pairs one by one,
+so it is sensitive to deposits of a few eV (one pair per $\approx3.8$\,eV). This is why DAMIC-M, SENSEI and Oscura lead the
+search for MeV-scale DM.
+
+The rate of such deposits depends on three things:
+\begin{enumerate}
+\item the \textbf{DM model}: how the DM couples to electrons or nuclei (mediator type and mass), and in which states it
+  exists (elastic or inelastic);
+\item the \textbf{target response}: how easily silicon absorbs a momentum $q$ and energy $\omega$. For any coupling to the
+  electron density this is the loss function $\ELF(q,\omega)$;
+\item the \textbf{halo}: how fast the DM moves. We use the Standard Halo Model with CCDarkSens's parameters
+  ($v_0=238$, $v_E=253.7$, $v_{\rm esc}=544$\,km/s, $\rho_\chi=0.3$\,GeV/cm$^3$).
+\end{enumerate}
+The standard analyses vary only item 1 between two benchmarks. Here we vary it much further, keeping items 2 and 3 and the
+whole detector chain fixed. Sections~\ref{sec:framework}--\ref{sec:code} build up the common formalism and code;
+Secs.~\ref{sec:hp}--\ref{sec:simp} treat the three requested model classes; Sec.~\ref{sec:other} surveys further models;
+Sec.~\ref{sec:results} collects the limits; Sec.~\ref{sec:next} lists caveats and next steps.
+
+%=====================================================================================================================
+\section{One rate formula for every scattering model}\label{sec:framework}
+%=====================================================================================================================
+\subsection{The basic case: elastic scattering}
+A DM particle scattering off the electrons of a solid transfers momentum $\bm q$ and energy $\omega$. Energy conservation
+for a DM particle of velocity $\bm v$ reads $\omega = \bm q\cdot\bm v - q^2/2m_\chi$. A transfer $(q,\omega)$ is therefore
+possible only if the DM moves faster than
+\begin{equation}
+v_{\min}(q,\omega)=\frac{\omega}{q}+\frac{q}{2m_\chi}.
+\label{eq:vmin}
+\end{equation}
+The rate per unit target mass is
+(Hochberg et al.~\cite{Hochberg2021}; Knapen, Kozaczuk \& Lin~\cite{KKL2021} Eq.~13)
+\begin{equation}
+\frac{\ud R}{\ud\omega}=\frac{\rho_\chi}{m_\chi\rho_T}\,\frac{\sigmae}{8\pi^2\alpha\,\mu_{\chi e}^2}\int\ud q\,q^3\,
+|F_{\rm med}(q)|^2\,\ELF(q,\omega)\,\eta\big(v_{\min}(q,\omega)\big),
+\qquad \eta(v_{\min})=\int\ud^3v\,\frac{f(\bm v)}{v}\,\Theta(v-v_{\min}).
+\label{eq:master}
+\end{equation}
+Here $\rho_T$ is the target density, $\mu_{\chi e}$ the DM--electron reduced mass, and $\sigmae$ the reference cross
+section of Essig, Mardon \& Volansky~\cite{Essig2012}, defined at $q_0=\alpha m_e=3.73$\,keV. $F_{\rm med}(q)$ is the
+mediator form factor, normalised to 1 at $q=q_0$:
+\begin{equation}
+F_{\rm med}(q)=\frac{q_0^2+m_{\rm med}^2}{q^2+m_{\rm med}^2}\;\longrightarrow\;
+\begin{cases}1 & m_{\rm med}\gg q\ \text{(heavy / contact)}\\ (q_0/q)^2 & m_{\rm med}\ll q\ \text{(ultralight)}\end{cases}.
+\end{equation}
+
+\begin{keybox}{{Why the loss function, and why it applies beyond the dark photon}}
+$\ELF=\mathrm{Im}[-1/\epsilon]$ is the response of the \emph{interacting} electron gas to a perturbation of its density:
+$-\mathrm{Im}\,\chi(q,\omega)=\tfrac{q^2}{4\pi\alpha}\ELF(q,\omega)$. Any non-relativistic, spin-independent coupling to the
+electron number density (vector \emph{or scalar} mediator) sees this response. The screening comes from the Coulomb
+interaction between the electrons, not from the mediator mixing with the photon. Knapen, Kozaczuk \& Lin~\cite{KKL2021} and
+Gelmini, Takhistov \& Vitagliano~\cite{Gelmini2020} make this point for scalars. Mediators that couple to spin, or
+absorption processes with $q\to0$, need other responses (Sec.~\ref{sec:other}).
+\end{keybox}
+
+\subsection{Generalisation 1: inelastic kinematics}
+If the scattering changes the DM state, $\chi_{\rm in}\to\chi_{\rm out}$ with $m_{\rm out}-m_{\rm in}=\delta$, energy
+conservation becomes $\omega+\delta=\bm q\cdot\bm v-q^2/2m_\chi$, and the kinematic condition becomes
+\begin{equation}
+v\ \ge\ v_{\min}(q,\omega)=\left|\frac{\omega+\delta}{q}+\frac{q}{2m_\chi}\right|.
+\label{eq:vmininel}
+\end{equation}
+The absolute value matters for $\delta<0$ (exothermic, down-scattering). Then $\omega+\delta$ can be negative, and a
+deposit $\omega\approx|\delta|$ needs \emph{no} kinetic energy at all. The allowed $q$ at fixed $\omega$ is the interval where
+$|v_{\min}|\le v_{\max}=v_E+v_{\rm esc}$. Its end points are the roots of $q^2/2m_\chi\mp q\,v_{\max}+(\omega+\delta)=0$
+(\code{core.q\_window}, tested in \code{tests/test\_ldm.py}).
+
+\subsection{Generalisation 2: excited-state fraction}
+For down-scattering only the excited component of the halo contributes. We multiply $\rho_\chi$ by the fraction $f$ of the
+local DM in the incoming state, so limits on exothermic scattering are limits on $f\,\sigmae$. Inserting
+Eq.~\eqref{eq:vmininel} and $f$ into Eq.~\eqref{eq:master} is the only change needed: the target and detector physics do not
+care which model produced the momentum transfer. To our knowledge this loss-function form of inelastic DM--electron
+scattering has not been written down before. The literature uses crystal form factors (QEdark) with shifted
+kinematics~\cite{Gu2022}; our notes (\code{docs/lit/inelastic\_dm.md} Sec.~5) check the normalisation against the QEdark
+formula.
+
+\subsection{Checks}
+The implementation (\code{ldm/core.py}) reproduces:
+\begin{itemize}
+\item the millicharge module's ultralight-mediator rate (independent code, \code{millicharge/mcp}) to $3\times10^{-3}$;
+\item the main package's heavy-mediator total rate (\code{dmtargets.rates}) to $10^{-4}$;
+\item the elastic limit $\delta\to0$ of the inelastic rate to $10^{-3}$.
+\end{itemize}
+Every module is covered by \code{research/ldm\_models/tests/test\_ldm.py} (8 tests). The tests also check the kinematic window,
+the endothermic mass threshold, the Higgs-portal coupling ratio, the free-electron limit of fermionic absorption, the
+SIMP band and the Migdal ion charge.
+
+\subsection{The silicon response}
+We use the dmchain silicon package (\code{Si\_darkelf\_recipe\_lq.mrp.h5}). It is built as follows:
+\begin{itemize}
+\item GPAW random-phase approximation with local fields;
+\item TB09 meta-GGA scissored to a 1.11\,eV gap;
+\item an $8^3$ $k$ grid, broadening extrapolated to zero;
+\item tabulated to $|q|=5$\,\AA$^{-1}$, with an impulse-approximation atomic tail to 50\,\AA$^{-1}$ and $\omega\le60$\,eV.
+\end{itemize}
+This is the recipe DarkELF uses for Si~\cite{DarkELF}. Two features of the table show up in the spectra:
+\begin{itemize}
+\item fine structure at small $q$, from the finite $k$ grid;
+\item a small step where the atomic tail joins the computed table.
+\end{itemize}
+Neither moves the limits appreciably. For absorption (Sec.~\ref{sec:other}) we use the measured optical constants of Si at
+130\,K. This is the same Palik + Rajkanan recipe as the DAMIC-M 2025 hidden-photon analysis~\cite{DAMICM2025}, generated by
+CCDarkSens's own script with only its output path redirected.
+
+\subsection{From rates to limits: the CCDarkSens chain}
+CCDarkSens separates physics from the detector. A model supplies $\ud R/\ud E$ tables on a (mass, coupling) grid. The C++
+scan then applies:
+\begin{itemize}
+\item the ionisation model $P(n_e|E)$ (here the dmchain Si cascade Monte Carlo);
+\item the pattern response;
+\item dark current;
+\item the profile likelihood.
+\end{itemize}
+Every model here is linear in one coupling once the other parameters are fixed, so the spectrum is computed once per mass
+and written at every grid coupling. The scan reads the files through the generic pass-through model type that patch 0002
+already added for millicharged particles. No CCDarkSens source is changed.
+
+We report two analyses:
+\begin{description}
+\item[\code{pattern\_lowdc}] (headline) the CCDarkSens 1\,kg-yr pattern projection, low dark current
+  ($4.1\times10^{-4}\,e^-$/pix/yr). This is the configuration of the DAMIC-M 1\,kg-yr projection;
+\item[\code{ideal\_ne2}] a transparent, background-free cross-check: events with $n_e\ge2$ (step ionisation model,
+  $\varepsilon_{eh}=3.8$\,eV), 1\,kg-yr, Poisson 90\%\ CL ($2.3$ events).
+\end{description}
+
+%=====================================================================================================================
+\section{Code: \texttt{research/ldm\_models}}\label{sec:code}
+%=====================================================================================================================
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+file & content \\ \midrule
+\code{ldm/core.py} & Eq.~\eqref{eq:master} with $F_{\rm med}$, inelastic $v_{\min}$ (Eq.~\ref{eq:vmininel}), fraction $f$, optional
+extra $q$ weight; $q$ window; energy grid; simple $n_e$ model and Poisson limit. Reuses the millicharge module's halo and
+response loaders.\\
+\code{ldm/higgs\_portal.py} & couplings and $\sigmae,\sigman$ (Sec.~\ref{sec:hp}); coherent nuclear recoils with Lindhard
+quenching; Migdal effect from the loss function with $Z_{\rm ion}(k)$.\\
+\code{ldm/inelastic.py} & pseudo-Dirac iDM: $\sigmae(\epsilon,\alpha_D,m_{A'})$, spectra, endothermic threshold, ideal limits.\\
+\code{ldm/simp.py} & SIMP band: $y\leftrightarrow\sigmae$, $y_{\rm WIMP}$, the ELDER line, the SIMP $\epsilon$ window,
+band coverage.\\
+\code{ldm/overburden.py} & large-cross-section ceiling from electronic and screened nuclear stopping in rock.\\
+\code{ldm/absorption.py} & vector (B$-$L, L$_e$) and pseudoscalar absorption from Si optical data.\\
+\code{ldm/fermionic\_absorption.py} & $\chi e\to\nu e$ from the loss function.\\
+\code{ldm/ccdarksens.py} & rate grids in the CCDarkSens contract; the C++ scan (pass-through type, no source changes).\\
+\code{scripts/run\_limits.py} & configurations $\to$ grids $\to$ scans $\to$ \code{results/limits.json}.\\
+\code{scripts/plot\_models.py} & all figures of this report.\\
+\code{tests/test\_ldm.py} & 8 tests (analytic limits and cross-checks between independent codes).\\
+\code{docs/lit/*.md} & literature notes: Higgs portal, inelastic DM, SIMP/ELDER, other models.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Typical use:
+\begin{verbatim}
+source scripts/env.sh
+python research/ldm_models/scripts/run_limits.py --list
+python research/ldm_models/scripts/run_limits.py --configs idm_exo10,hp_heavy --analyses pattern_lowdc
+python research/ldm_models/scripts/plot_models.py
+python -m pytest research/ldm_models/tests
+\end{verbatim}
+A new model needs only a function \code{spec(m\_MeV, resp) -> (E, dR/dE)} at a reference coupling, registered in
+\code{CONFIGS}. One scan takes about 1\,min for 31 masses $\times$ 133 couplings.
+
+%=====================================================================================================================
+\section{Higgs-portal light dark matter}\label{sec:hp}
+%=====================================================================================================================
+\subsection{Model}
+The minimal way for a light dark sector to talk to the Standard Model through the Higgs is a real scalar $\phi$ that mixes
+with the Higgs boson $h$ with angle $\theta$. After electroweak symmetry breaking, $\phi$ inherits the Higgs couplings
+suppressed by $\sin\theta$ (Krnjaic~\cite{Krnjaic2016}; Bondarenko et al.~\cite{Bondarenko2020}):
+\begin{equation}
+\mathcal L\supset-g_\chi\,\phi\,\bar\chi\chi-\sin\theta\,\phi\sum_f\frac{m_f}{v}\bar ff-\sin\theta\,\phi\,\frac{f_Nm_N}{v}\bar NN ,
+\qquad v=246\,\mathrm{GeV}.
+\end{equation}
+The nucleon coupling collects the quark Yukawas and, through the trace anomaly, the gluons:
+$f_N=\tfrac29+\tfrac79\sum_{q=u,d,s}f_{Tq}=0.308(18)$ (Hoferichter et al.~\cite{Hoferichter2017}). The couplings are
+proportional to mass. The electron coupling is therefore tiny,
+\begin{equation}
+y_e=\frac{m_e}{v}=2.1\times10^{-6},\qquad \frac{y_e}{g_N}=\frac{m_e}{f_Nm_N}\simeq1.8\times10^{-3}.
+\end{equation}
+
+\subsection{Cross sections}
+For a Dirac (or Majorana) fermion $\chi$ in the non-relativistic limit (Krnjaic Eq.~22; DarkELF~\cite{DarkELF} Eqs.~12--13;
+KKL~\cite{KKL2021} Eq.~11):
+\begin{equation}
+\sigmae=\frac{g_\chi^2y_e^2\sin^2\theta\,\mu_{\chi e}^2}{\pi\,(m_\phi^2+q_0^2)^2},\qquad
+\sigman=\frac{g_\chi^2g_N^2\sin^2\theta\,\mu_{\chi n}^2}{\pi\,m_\phi^4}\ (q=0),\qquad
+\sigma_A=\sigman A^2\frac{\mu_{\chi A}^2}{\mu_{\chi n}^2}|F_{\rm med}(q)|^2 .
+\end{equation}
+At fixed couplings the ratio is
+$\sigmae/\sigman\simeq(m_e/f_Nm_N)^2(\mu_{\chi e}/\mu_{\chi n})^2\sim4\times10^{-7}$ at 1\,MeV, falling to $10^{-10}$ at
+100\,MeV (Fig.~\ref{fig:hp}, right). On top of that the Si nucleus gains a coherent factor $A^2=784$.
+
+\begin{keybox}{Consequence for a Si CCD: the Higgs portal is a nuclear-coupling model}
+In the Higgs portal the electron channel is suppressed by 7--12 orders of magnitude relative to the nucleon channel. A CCD
+sees Higgs-portal DM through the \textbf{Migdal effect} (electrons shaken off by the recoiling nucleus) and, above
+$\sim0.5$\,GeV, through the quenched \textbf{nuclear recoil} itself. This is the opposite of the dark-photon case. An
+``electrophilic'' scalar coupled only to leptons would instead be an ordinary heavy-mediator DM--electron model (the loss
+function applies, box in Sec.~\ref{sec:framework}).
+\end{keybox}
+Normalisation traps found in the literature (\code{docs/lit/higgs\_portal.md} Sec.~7):
+\begin{itemize}
+\item real-scalar DM papers use $1/4\pi$ instead of $1/\pi$;
+\item the Migdal $\sigman$ of DarkELF uses $q_0=m_\chi v_0$, while Essig et al.\ use $q_0=\alpha m_e$. This matters only for
+  light mediators;
+\item Krnjaic Eq.~23 carries an extra $\sqrt2$.
+\end{itemize}
+
+\subsection{The Migdal effect from the loss function}
+When a nucleus recoils with velocity $\bm v_N$, the electron cloud does not follow instantly. In the soft limit the
+probability of an electronic excitation of energy $\omega$ is, for a crystal (Knapen, Kozaczuk \& Lin~\cite{KKLMigdal} Eq.~6;
+DarkELF Eqs.~17--18):
+\begin{equation}
+\frac{\ud P}{\ud\omega}=\frac{4\alpha}{\omega^4}\int\frac{\ud^3k}{(2\pi)^3}Z_{\rm ion}^2(k)\frac{|\bm v_N\cdot\bm k|^2}{k^2}
+\ELF(k,\omega)=E_N\,I(\omega),\qquad I(\omega)=\frac{4\alpha}{3\pi^2\omega^4m_N}\int\ud k\,k^2Z_{\rm ion}^2(k)\ELF(k,\omega).
+\end{equation}
+The rate factorises (DarkELF Eqs.~19--21):
+\begin{equation}
+\frac{\ud R}{\ud\omega}=\frac{\rho_\chi}{m_Nm_\chi}I(\omega)\int\ud^3v\,f(\bm v)\,v\,J(v,\omega),\qquad
+J=\int\ud E_N\,E_N\frac{\ud\sigma}{\ud E_N},\qquad \frac{\ud\sigma}{\ud E_N}=\frac{A^2\sigman m_N}{2\mu_{\chi n}^2v^2}|F_{\rm med}|^2 ,
+\end{equation}
+with $q_N$ between $q_\pm=v\mu_{\chi N}\big(1\pm\sqrt{1-2\omega/v^2\mu_{\chi N}}\big)$ and $E_N\ge E_N^{\rm th}=4\bar\omega_{\rm ph}$,
+the impulse-approximation threshold DarkELF uses by default ($\bar\omega_{\rm ph}=33$\,meV).
+
+The ion charge $Z_{\rm ion}(k)$ is the nuclear charge minus the core electrons that move with the nucleus. We model it as
+$Z_{\rm ion}=14-10\,F_{\rm core}(k)$, with Slater-orbital form factors for the $1s^22s^22p^6$ core. It goes to 4 for
+$k\ll1/r_{\rm core}$ and to 14 for $k\gg1/r_{\rm core}$ (DarkELF uses tabulated ionic form factors with the same limits).
+
+The impulse approximation needs $q_N\gtrsim\sqrt{2m_NE_N^{\rm th}}\approx 80$\,keV, which ends the Migdal reach near
+$m_\chi\approx15$--20\,MeV. DAMIC-M 2025 used the phonon-aware formalism of Berghaus et al.~\cite{Berghaus2023}, which extends
+the reach to 1\,MeV; adding it is a next step (Sec.~\ref{sec:next}).
+
+\subsection{Nuclear recoils}
+The coherent spin-independent spectrum,
+$\ud R/\ud E_R=\rho_\chi\sigman A^2|F_{\rm med}|^2\eta(v_{\min})/(2m_\chi\mu_{\chi n}^2)$ with
+$v_{\min}=\sqrt{m_NE_R/2\mu_{\chi N}^2}$, is converted to electron-equivalent energy with Lindhard quenching ($k=0.146$).
+Measured Si quenching below $\sim1$\,keV$_{\rm nr}$ falls below Lindhard~\cite{Chavarria2016}, so the nuclear-recoil part of the
+limit near $0.5$--1\,GeV is optimistic. We therefore also show Migdal alone.
+
+\subsection{Viable parameter space and what the limit means}
+Constraints on the mediator (\code{docs/lit/higgs\_portal.md} Sec.~5):
+\begin{itemize}
+\item rare meson decays: $B\to K\phi$ ($\mathrm{Br}\approx1.5\sin^2\theta$) and $K\to\pi\phi$
+  ($\approx6.7\times10^{-3}\sin^2\theta$; NA62, KOTO, LHCb, Belle II);
+\item beam dumps: CHARM, LSND;
+\item SN1987A: excludes $10^{-7}\lesssim\sin\theta\lesssim3\times10^{-5}$ for $m_\phi\le219$\,MeV~\cite{Balaji2022};
+\item BBN: requires $\tau_\phi\lesssim0.1$--1\,s.
+\end{itemize}
+Together these push $m_\phi\gtrsim10$\,MeV. So $F_{\rm med}=1$ (heavy mediator) for every sub-GeV direct-detection process.
+
+A thermal relic that annihilates directly to the SM ($m_\chi<m_\phi$) is excluded~\cite{Krnjaic2016}. The \emph{secluded}
+regime $m_\chi>m_\phi$ ($\chi\chi\to\phi\phi$, p-wave for scalar couplings, so the CMB is safe) survives with
+$\sin\theta\sim10^{-6}$--$10^{-3}$, bounded below by thermalisation, $g_\chi^2\sin\theta\gtrsim2\times10^{-13}$.
+
+A $\sigman$ limit translates into the model parameters as
+\begin{equation}
+g_\chi\sin\theta\ \le\ \frac{\sqrt{\pi\,\sigman^{\rm UL}}\,m_\phi^2}{g_N\,\mu_{\chi n}}
+=\code{higgs\_portal.gchi\_sin\_from\_sigma\_n}(\sigman^{\rm UL},m_\chi,m_\phi).
+\end{equation}
+
+%=====================================================================================================================
+\section{Inelastic dark matter}\label{sec:idm}
+%=====================================================================================================================
+\subsection{Model}
+Start from a Dirac fermion charged under a dark U(1) with a dark photon $A'$ (mass $m_{A'}$, kinetic mixing $\epsilon$, dark
+coupling $\alpha_D$). A small Majorana mass splits it into two Majorana states, $\chi_1$ and $\chi_2$, with
+$m_2-m_1=\delta$. The dark photon then couples them \emph{off-diagonally} (Tucker-Smith \& Weiner~\cite{TuckerSmith2001};
+light iDM: Izaguirre et al.~\cite{Izaguirre2015,Izaguirre2017}):
+\begin{equation}
+\mathcal L\supset g_DA'_\mu\,\bar\chi_2\gamma^\mu\chi_1+{\rm h.c.}+\epsilon eA'_\mu J^\mu_{\rm EM}.
+\end{equation}
+Every scattering changes the state. Up-scattering $\chi_1e\to\chi_2e$ costs $\delta$ (endothermic). Down-scattering
+$\chi_2e\to\chi_1e$ releases $|\delta|$ (exothermic). The non-relativistic matrix element equals the elastic dark-photon one,
+so
+\begin{equation}
+\sigmae=\frac{16\pi\alpha\alpha_D\epsilon^2\mu_{\chi e}^2}{(m_{A'}^2+q_0^2)^2},\qquad
+y\equiv\epsilon^2\alpha_D\Big(\frac{m_\chi}{m_{A'}}\Big)^4\ \text{(thermal-target variable)}.
+\end{equation}
+
+\subsection{Cosmology: how many excited states are there today?}
+The relic abundance is set by coannihilation $\chi_1\chi_2\to A'^*\to f\bar f$. Its rate is Boltzmann suppressed by
+$e^{-\delta/T}$, so iDM needs $y$ above the elastic target, $y\sim10^{-10}(m_\chi/100\,\mathrm{MeV})^2$~\cite{Baryakhtar2020}.
+The excited fraction freezes at $f_*\simeq e^{-\delta/T_{\chi,\rm chem}}$ (Baryakhtar et al.\ Eq.~3.4), where
+$T_{\chi,\rm chem}$ is set by kinetic decoupling and $\chi_2\chi_2\leftrightarrow\chi_1\chi_1$ conversion. This gives:
+\begin{itemize}
+\item keV splittings: $f_*\ll1$ for sub-GeV DM;
+\item \textbf{eV splittings} (the CCD case): $\delta\ll T_{\chi,\rm chem}$, so $f_*\to\tfrac12$;
+\item secluded~\cite{BramanteSong2020} and resonant ($m_{A'}\simeq2m_\chi$)~\cite{Brahma2023} regimes: $f_2\simeq1/2$ even
+  for larger $\delta$;
+\item a full Boltzmann treatment~\cite{Garcia2025}: $f_0$ can be as small as $10^{-11}$ in parts of parameter space.
+\end{itemize}
+The decays $\chi_2\to\chi_1+3\gamma$ ($\propto\delta^{13}$) and $\chi_1\nu\bar\nu$ ($\propto\delta^9$) are negligible for eV
+splittings, so a primordial $f_2$ survives to today. Because the rate is exactly linear in $f$, we quote $f\,\sigmae$ at fixed
+$\delta$, as recommended in the notes.
+
+\subsection{The signal in silicon}
+Fig.~\ref{fig:idmspec} shows the spectra. For exothermic scattering the electron receives
+$\omega=|\delta|+\bm q\cdot\bm v-q^2/2m_\chi$:
+\begin{itemize}
+\item For $m_\chi\gtrsim10$\,MeV the deposit is a line at $|\delta|$ broadened by $qv$, with a high-energy tail from the
+  kinetic energy.
+\item For light DM the line moves \emph{below} $|\delta|$, because the DM itself recoils with $q^2/2m_\chi$, and the loss
+  function favours the largest allowed $q$.
+\item There is \textbf{no minimum mass}: a 30\,keV particle with $\delta=-10$\,eV still deposits 3--9\,eV
+  (1--3 electrons), far below the 0.5\,MeV elastic threshold.
+\item At fixed $\sigmae$, $m_\chi=10$\,MeV and $\delta=-20$\,eV give about $10\times$ the elastic rate, mostly at
+  $\omega\approx20$\,eV (5--6 electrons), where CCD backgrounds are tiny.
+\end{itemize}
+Endothermic scattering ($\delta>0$) needs $\tfrac12m_\chi v_{\max}^2>\delta+\Eg$: about 3\,eV of splitting per MeV of mass.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{idm_spectra.png}
+\caption{Inelastic DM in Si. Left: exothermic spectra for $\delta=-10$\,eV (each normalised to its peak). The line sits near
+$|\delta|$ for heavy DM and moves down for light DM, which takes part of $|\delta|$ as recoil. Right: spectra at
+$m_\chi=10$\,MeV and equal $\sigmae$ for elastic, two exothermic and one endothermic splitting.}
+\label{fig:idmspec}
+\end{figure}
+
+\subsection{Existing limits}
+\begin{itemize}
+\item \textbf{No Skipper-CCD collaboration} has published inelastic or exothermic DM--electron limits (searches of SENSEI,
+  DAMIC-M, EDELWEISS and SuperCDMS papers).
+\item The only Si analysis is a theorists' recast of SENSEI@MINOS 2020 data (Gu, Wu \& Zhu~\cite{Gu2022}). Its down-scattering
+  limits reach $m_\chi\approx0.1$\,MeV at $\delta\approx-5$\,eV and are strongest near $\delta\sim-10$\,eV.
+\item Xenon experiments probe keV splittings (the XENON1T excess fits~\cite{Baryakhtar2020,BramanteSong2020,Harigaya2020}
+  and recasts of XENONnT and PandaX-4T).
+\item Accelerators (BaBar, NA64, CHARM/NuCal~\cite{Tsai2021}, Belle II) probe the $\chi_2\to\chi_1e^+e^-$ regime,
+  $\delta>2m_e$.
+\end{itemize}
+\textbf{eV-scale splittings are a gap that only low-threshold semiconductors can fill.}
+
+%=====================================================================================================================
+\section{SIMP and ELDER dark matter}\label{sec:simp}
+%=====================================================================================================================
+\subsection{Mechanism}
+In a SIMP (strongly interacting massive particle) the relic density is set by $3\to2$ annihilation \emph{inside} the dark
+sector (Hochberg, Kuflik, Volansky \& Wacker~\cite{SIMP2014}), which gives
+$m_\chi\sim\alpha_{\rm eff}(T_{\rm eq}^2M_{\rm Pl})^{1/3}\sim40$\,MeV for $\alpha_{\rm eff}=1$. A natural realisation is
+dark pions with a Wess--Zumino--Witten term~\cite{SIMPlest2015}.
+
+The $3\to2$ process heats the dark sector. It must therefore stay in \emph{kinetic} equilibrium with the SM, here through a
+dark photon, while $2\to2$ annihilation to the SM stays subdominant. That brackets the portal:
+$\epsilon_{\min}\simeq2\alpha_{\rm eff}^{1/2}(T_{\rm eq}/M_{\rm Pl})^{1/3}\sim10^{-9}$ and
+$\epsilon_{\max}\simeq0.1\alpha_{\rm eff}(T_{\rm eq}/M_{\rm Pl})^{1/6}\sim3\times10^{-6}$ (\code{simp.eps\_window}).
+
+ELDER (elastically decoupling relic)~\cite{ELDER2016,ELDER2017} is the limit in which the relic density is set by the
+\emph{elastic} decoupling from the SM, which ties the abundance directly to the portal coupling.
+
+\subsection{The predicted electron cross section}
+With $y=\epsilon^2\alpha_D(m_\chi/m_{A'})^4$ and $\sigmae=16\pi\alpha\mu_{\chi e}^2y/m_\chi^4$ (ELDER Eq.~3.7), the SIMP band
+lies between two lines:
+\begin{itemize}
+\item the ELDER line (lower edge), read off Fig.~3 of Ref.~\cite{ELDER2017}: $3\times10^{-40}$\,cm$^2$ at 10\,MeV and
+  $6\times10^{-43}$ at 100\,MeV. The analytic Eq.~3.5 with $x_d=17$ lands 14--30$\times$ lower, so we use the plotted line;
+\item the complex-scalar freeze-out line, $y_{\rm WIMP}\simeq1.4\times10^{-11}\xi^{-2}(m_\chi/10\,\mathrm{MeV})^2$
+  (upper edge).
+\end{itemize}
+The band covers about $5\lesssim m_\chi\lesssim200$\,MeV. The lower bound is from BBN and $N_{\rm eff}$; the upper one from
+perturbativity, extending to $\sim1$\,GeV under unitarity. The mediator has $m_{A'}\gtrsim2m_\chi\gg\alpha m_e$. A
+SIMP/ELDER search in a CCD is therefore exactly the heavy-mediator DM--electron search, read against this band.
+
+\subsection{Very large cross sections: the overburden}
+For large $\sigmae$ the DM loses its kinetic energy in the 1700\,m of rock above Modane (4800\,m w.e.) before it reaches the
+CCD. \code{overburden.sigma\_ceiling} estimates the ceiling with continuous slowing down along a vertical path, adding two
+pieces of stopping power:
+\begin{itemize}
+\item electronic stopping, from the same loss-function kernel as Eq.~\eqref{eq:master};
+\item nuclear stopping for a dark photon coupled to charge, $\sigma_p=\sigmae(\mu_{\chi p}/\mu_{\chi e})^2$, coherent in
+  $Z^2$, with Thomas--Fermi atomic screening (an atom is neutral for $q\ll1/a_{\rm TF}$).
+\end{itemize}
+The result is $3\times10^{-30}$\,cm$^2$ at 10\,MeV and $2\times10^{-36}$ at 1\,GeV, close to the DAMIC-M 2025 values
+($7\times10^{-36}$ at 1\,GeV) obtained with Monte-Carlo transport~\cite{Emken2019}. Below a few MeV the straight-path estimate
+overstates the ceiling, because only the fast tail of the halo can trigger. The ceiling lies far above the SIMP band, so it
+does not limit SIMP/ELDER sensitivity (Fig.~\ref{fig:simp}).
+
+%=====================================================================================================================
+\section{Further models a Skipper-CCD can test}\label{sec:other}
+%=====================================================================================================================
+Our survey (\code{docs/lit/other\_models.md}, 89 references) lists what DAMIC-M and SENSEI already cover:
+\begin{itemize}
+\item DM--electron scattering (heavy and light mediator);
+\item hidden-photon absorption;
+\item Migdal;
+\item solar-reflected DM;
+\item Earth-shielding daily modulation;
+\item millicharged particles from beams.
+\end{itemize}
+Table~\ref{tab:other} ranks the remaining candidates by novelty for DAMIC-M and by how much beyond the loss function they
+need. Four are implemented here.
+
+\begin{table}[h]\small\centering
+\caption{Models not (or rarely) analysed by Skipper-CCD collaborations. Effort: \emph{low} = loss-function table plus new
+kinematics or potential; \emph{medium} = also needs Im\,$\epsilon$, an external flux or core states; \emph{high} = needs response
+functions beyond $\epsilon$. $\checkmark$ = implemented in \code{research/ldm\_models}.}
+\label{tab:other}
+\begin{tabularx}{\textwidth}{@{}clXlc@{}}
+\toprule
+& model & why DAMIC-M can add something & effort & here\\ \midrule
+1 & inelastic / exothermic DM & no collaboration result; eV splittings only reachable by low-threshold Si/Ge & low & $\checkmark$\\
+2 & electric-dipole DM, $|F|^2\propto1/q^2$ & only a 2021 SENSEI@MINOS recast~\cite{Catena2021} & low & $\checkmark$\\
+3 & cosmic-ray / SN-$\nu$-boosted DM & resonant plasmon peak at 16.7\,eV (4--5\,$e^-$, near-zero background)~\cite{Liang2025} & low--med & \\
+4 & fermionic absorption $\chi e\to\nu e$ & no Si limit; Si leads for $m_\chi\approx1.5$--15\,keV~\cite{Dror2021} & medium & $\checkmark$\\
+5 & solar dark photons (longitudinal = loss function) & no CCD collaboration limit~\cite{An2020,Backes2025} & low--med & \\
+6 & magnetic dipole / anapole / spin EFT & need Im\,$\epsilon$ and current responses~\cite{Catena2021,CatenaSpaldin2024} & medium & \\
+7 & vector DM coupled to $e^-$ (B$-$L, L$_e$) & relabelling $g=e\kappa$ of the dark-photon limit~\cite{Mitridate2021} & low & $\checkmark$\\
+8 & de-excitation / luminous DM lines & generic line search with sidereal timing~\cite{Eby2019} & low & \\
+9 & scalar DM absorption & dominant term $\Pi_{\bar v^2\bar v^2}$ is beyond $\epsilon$~\cite{Mitridate2021} & high & \\
+10 & crystal-anisotropy modulation & $\sim1\%$ in Si: not observable & medium & \\
+11 & Earth-bound millicharged relics & need a dedicated accelerator~\cite{PospelovRamani2021} & high & \\
+12 & solar-$\nu$ BSM, keV sterile $\nu$ & exposure-limited; Oscura / CONNIE & medium & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Electric-dipole DM}
+A DM particle with an electric dipole moment couples to the photon through
+$\mathcal L=(g/\Lambda)\,i\bar\chi\sigma^{\mu\nu}\gamma^5\chi F_{\mu\nu}$. Only the density operator $\mathcal O_{11}$ survives in
+the non-relativistic limit (Catena et al.~\cite{Catena2021} Eqs.~32--35). The potential goes as $|V|^2\propto1/q^2$, i.e.
+$|F_{\rm DM}|^2=(q_0/q)^2$, halfway between the two standard benchmarks. It plugs straight into Eq.~\eqref{eq:master} through
+the optional $q$ weight (configuration \code{edm}).
+
+\subsection{Vector and pseudoscalar absorption}
+A boson of mass $m$ absorbed in the target deposits $\omega=m$ at $q\simeq0$. From Mitridate et al.~\cite{Mitridate2021}
+(Eqs.~39--40 and 46--47):
+\begin{equation}
+R_V=\Big(\frac{g}{e}\Big)^2\frac{\rho_\phi}{\rho_T}\,\mathrm{Im}\Big[\frac{-1}{\epsilon(0,m)}\Big],\qquad
+R_{\rm ALP}=\Big(\frac{g_{aee}}{e}\Big)^2\frac{\rho_\phi}{\rho_T}\frac{3m^2}{4m_e^2}\,\mathrm{Im}\,\epsilon(0,m).
+\end{equation}
+A vector coupled directly to the electron current (L$_e$, or the electron part of B$-$L) is screened exactly like the dark
+photon. Every hidden-photon limit is therefore a limit on $g=e\kappa$ (\code{absorption.g\_BL\_from\_kappa}). Fifth-force
+tests are strong for B$-$L; this gives only the CCD side.
+
+The \emph{scalar} case $\mathcal L=g\phi\bar ee$ is different. Its leading term is screened and suppressed by $q^2/m^2$, and the
+dominant term is the unscreened velocity-squared response $\Pi_{\bar v^2\bar v^2}$, which is not contained in $\epsilon$ and
+needs DFT matrix elements (EXCEED-DM). This is relevant to the Higgs portal: Higgs-portal scalar DM absorption cannot be
+computed from the loss function.
+
+\subsection{Fermionic absorption}
+A fermion $\chi$ can be absorbed by an electron and convert to a neutrino through
+$\mathcal O_V=\Lambda^{-2}(\bar\chi\gamma^\mu P_L\nu)(\bar e\gamma_\mu e)$ (Dror, Elor, McGehee \& Yu~\cite{Dror2021}), with
+reference cross section $\sigma_e=m_\chi^2/4\pi\Lambda^4$. The neutrino carries momentum $q=m_\chi-\omega$, so the momentum
+transfer is \emph{fixed} by the deposit and the rate is independent of the halo velocities.
+
+For non-relativistic electrons $\bar e\gamma^0e$ is the electron density, so the electronic side is the dynamic structure
+factor $S(q,\omega)=\tfrac{q^2}{2\pi\alpha}\ELF(q,\omega)$. The lepton trace averaged over the DM spin gives
+$|\mathcal M|^2/(2E_\nu2m_\chi)=1/4$. Hence (derived here; \code{ldm/fermionic\_absorption.py})
+\begin{equation}
+\frac{\ud R}{\ud\omega}=\frac{\rho_\chi}{m_\chi\rho_T}\,\frac{\sigma_e\,q^4\,\ELF(q,\omega)}{4\pi^2\alpha\,m_\chi^2},\qquad q=m_\chi-\omega .
+\end{equation}
+For free electrons at rest this reduces to $\Gamma=n_e\sigma_e/(1+q/m_e)$. That limit is checked numerically to 2\% and
+fixes the normalisation against Dror et al.
+
+In Si something new happens. For $m_\chi\lesssim5$\,keV the line $q=m_\chi-\omega$ crosses the region where the loss function
+is dominated by the \textbf{plasmon}. The deposit then peaks near 17--23\,eV (4--6 electrons) instead of at the free-electron
+Bethe ridge $m_\chi^2/2m_e$. No silicon limit exists; PandaX-4T and CDEX-10 lose sensitivity below $\sim10$--15\,keV. The
+cosmology of keV fermionic DM (Lyman-$\alpha$, $\chi\to\nu\gamma$) is model dependent and must be checked separately.
+
+%=====================================================================================================================
+\section{Projected limits}\label{sec:results}
+%=====================================================================================================================
+\subsection{Set-up}
+Every curve in this section is a 90\% CL projected upper limit for a \textbf{1\,kg-yr} Si Skipper-CCD exposure. Each was
+obtained by running the unmodified CCDarkSens profile-likelihood scan (\code{ldm/ccdarksens.py}) on rate grids written by the
+modules of Sec.~\ref{sec:code}. The settings are:
+\begin{itemize}
+\item ionization: \code{cascade\_mc} variant of the Si card;
+\item analysis: \code{pattern\_lowdc}, the low-dark-current pattern template used for the main project's 1\,kg-yr projections;
+\item grids: 31 masses from 1\,keV to 1\,GeV, and 133 couplings.
+\end{itemize}
+For orientation, the dashed grey lines are the published DAMIC-M 2025 limits. Those come from real data with 1.3\,kg-day of
+exposure, about 280 times less. For the ordinary heavy-mediator electron search, our projection sits a factor $\simeq1800$
+below DAMIC-M 2025 at every mass above 10\,MeV. That factor is the combined gain in exposure and background of the projected
+scenario, and it is the yardstick for every other model below.
+
+\begin{table}[h]\centering\small
+\caption{Projected 90\% CL limits (1\,kg-yr, \code{pattern\_lowdc}). The coupling axis is $f\sigmae$ for iDM ($f$ = fraction of
+the halo in the incoming state), $\sigmae$ for elastic, and $\sigman$ for the Higgs portal; all in cm$^2$. A dash means
+no sensitivity.}
+\label{tab:results}
+\begin{tabular}{lcccccc}\toprule
+model & 10\,keV & 100\,keV & 1\,MeV & 10\,MeV & 100\,MeV & 1\,GeV\\\midrule
+elastic, heavy mediator & -- & -- & $1.5\times10^{-35}$ & $2.4\times10^{-42}$ & $9.2\times10^{-42}$ & $8.5\times10^{-41}$\\
+iDM exo, $|\delta|=2$\,eV & $1.0\times10^{-32}$ & $1.5\times10^{-32}$ & $2.9\times10^{-39}$ & $1.1\times10^{-42}$ & $5.5\times10^{-42}$ & $5.3\times10^{-41}$\\
+iDM exo, $|\delta|=5$\,eV & $1.9\times10^{-40}$ & $3.5\times10^{-40}$ & $6.2\times10^{-42}$ & $4.4\times10^{-43}$ & $3.0\times10^{-42}$ & $2.9\times10^{-41}$\\
+iDM exo, $|\delta|=10$\,eV & $3.2\times10^{-43}$ & $6.5\times10^{-43}$ & $1.6\times10^{-43}$ & $1.9\times10^{-43}$ & $1.7\times10^{-42}$ & $1.7\times10^{-41}$\\
+iDM exo, $|\delta|=20$\,eV & $5.9\times10^{-45}$ & $1.6\times10^{-44}$ & $1.9\times10^{-44}$ & $1.9\times10^{-43}$ & $2.5\times10^{-42}$ & $2.6\times10^{-41}$\\
+iDM exo, $|\delta|=50$\,eV & $3.9\times10^{-46}$ & $2.1\times10^{-45}$ & $3.7\times10^{-44}$ & $4.3\times10^{-42}$ & $1.0\times10^{-40}$ & $1.3\times10^{-39}$\\
+iDM endo, $\delta=1$\,eV & -- & -- & $3.2\times10^{-34}$ & $3.6\times10^{-42}$ & $1.2\times10^{-41}$ & $1.1\times10^{-40}$\\
+iDM endo, $\delta=3$\,eV & -- & -- & -- & $9.0\times10^{-42}$ & $2.0\times10^{-41}$ & $1.8\times10^{-40}$\\
+iDM endo, $\delta=10$\,eV & -- & -- & -- & $1.8\times10^{-40}$ & $6.1\times10^{-41}$ & $5.1\times10^{-40}$\\
+Higgs portal, Migdal only ($\sigman$) & -- & -- & -- & -- & $9.3\times10^{-40}$ & $2.8\times10^{-41}$\\
+HPH_ROW
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Inelastic dark matter}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/idm_limits.png}
+\caption{Projected limits on pseudo-Dirac inelastic DM. Left: exothermic down-scattering of the excited state, for splittings
+of 2--50\,eV. Right: endothermic up-scattering of the ground state, for 1--10\,eV. Black: the elastic heavy-mediator limit from
+the same chain. Grey dashed: DAMIC-M 2025 (elastic, real data).}
+\label{fig:idmlim}
+\end{figure}
+Fig.~\ref{fig:idmlim} shows three results.
+\begin{enumerate}
+\item \textbf{Exothermic scattering has no mass threshold.} The stored splitting is released as a line near $|\delta|$, so even
+  keV-mass DM deposits a detectable 5--50\,eV. With $|\delta|\geq10$\,eV the reach \emph{improves} toward low mass (more
+  particles per kg of halo), reaching $f\sigmae\sim10^{-46}$--$10^{-43}$\,cm$^2$ at 10\,keV, a region elastic scattering
+  cannot touch at all. The $|\delta|=2$\,eV curve is weak below 1\,MeV because a 2\,eV deposit mostly gives one electron,
+  which the low-dark-current analysis does not use.
+\item \textbf{Large splittings lose at high mass.} For $|\delta|=50$\,eV and $m_\chi\gtrsim3$\,MeV the deposit concentrates
+  near 50\,eV, at the edge of the 50\,eV analysis window, and the limit is a factor 10--15 weaker than elastic.
+\item \textbf{Endothermic scattering costs reach at low mass.} The DM must carry kinetic energy
+  $\tfrac12m_\chi v^2>\delta$ plus the gap, which moves the threshold from 0.5\,MeV (elastic) to 1, 2 and 4\,MeV for
+  $\delta=1$, 3 and 10\,eV. Above $\sim10$\,MeV the curves converge toward elastic.
+\end{enumerate}
+The exothermic numbers are limits on $f\sigmae$. For eV-scale splittings $f\simeq\tfrac12$ (Sec.~\ref{sec:idm}), so the
+$\sigmae$ limit is twice the plotted value. For heavier splittings $f$ must come from the cosmological history (next steps).
+There is no published CCD limit on iDM; the only Si result is the SENSEI recast of Ref.~\cite{Gu2022}.
+
+\subsection{Higgs portal}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/hp_limits.png}
+\caption{Left: projected limits on the DM--nucleon cross section of Higgs-portal DM with a heavy scalar mediator; Migdal
+only (impulse approximation) and Migdal plus nuclear recoils plus electron scattering. Grey dashed: DAMIC-M 2025 Migdal.
+Right: the fixed ratio $\sigmae/\sigman$ of the Higgs portal.}
+\label{fig:hp}
+\end{figure}
+Fig.~\ref{fig:hp} confirms the expectation of Sec.~\ref{sec:hp}: the Higgs portal is seen through the nucleus.
+\begin{itemize}
+\item \textbf{Migdal} gives limits from 25\,MeV upward, $9\times10^{-40}$\,cm$^2$ at 100\,MeV and $3\times10^{-41}$ at 1\,GeV.
+  The cut-off below $\sim20$\,MeV is the impulse-approximation threshold, not physics.
+\item \textbf{Cross-check.} Relative to DAMIC-M 2025 our Migdal limit improves by a factor $\simeq3800$, compared with
+  $\simeq1800$ for the electron channel run through the identical chain. The Migdal rate therefore agrees with the
+  collaboration's to within a factor $\sim2$, which is the size expected from the different ion-charge model and from the
+  impulse approximation versus the phonon-aware formalism.
+\item HPH_TEXT
+\item \textbf{The electron channel is irrelevant}: with $\sigmae/\sigman\le4\times10^{-7}$ it contributes nothing visible.
+\end{itemize}
+In terms of the model, the 100\,MeV Migdal limit becomes (\code{higgs\_portal.gchi\_sin\_from\_sigma\_n})
+\begin{equation}
+g_\chi\sin\theta\lesssim2.7\times10^{-6}\Big(\frac{m_\phi}{10\,\mathrm{MeV}}\Big)^2\quad(m_\chi=100\,\mathrm{MeV}),\qquad
+g_\chi\sin\theta\lesssim8.6\times10^{-8}\Big(\frac{m_\phi}{10\,\mathrm{MeV}}\Big)^2\quad(m_\chi=1\,\mathrm{GeV}).
+\end{equation}
+With $g_\chi\lesssim1$ and $\sin\theta\lesssim10^{-4}$ from meson decays at $m_\phi\sim10$--100\,MeV, the CCD probes the
+secluded regime only for the lightest allowed mediators.
+
+\subsection{SIMP and ELDER}
+\begin{figure}[h]\centering
+\includegraphics[width=0.62\textwidth]{figures/simp_limits.png}
+\caption{The SIMP/ELDER target band (between the ELDER line and the complex-scalar freeze-out line) against the projected
+heavy-mediator limit, DAMIC-M 2025, and our estimate of the overburden ceiling at Modane.}
+\label{fig:simp}
+\end{figure}
+Because SIMP and ELDER interact through a heavy dark photon, the elastic heavy-mediator limit applies directly
+(Fig.~\ref{fig:simp}). The present DAMIC-M data just reach the top of the band near 3--10\,MeV. A 1\,kg-yr Si exposure
+covers the whole band from 3 to $\sim40$\,MeV, including the ELDER line, and most of it up to $\sim100$\,MeV. Above
+$\sim40$\,MeV the ELDER line falls below the projection. The overburden ceiling lies 5--10 orders of magnitude above the band,
+so Earth shielding plays no role.
+
+\subsection{Other models}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figures/other_limits.png}
+\caption{Left: electric-dipole DM ($|F|^2=(\alpha m_e/q)^2$) compared with the heavy-mediator case. Middle: background-free
+ideal limits on vector (B$-$L, L$_e$) and pseudoscalar (ALP) DM absorption for $n_e\ge2$. Right: fermionic absorption
+$\chi e\to\nu e$, from the CCDarkSens chain and from the ideal $n_e\ge2$ count.}
+\label{fig:other}
+\end{figure}
+\begin{itemize}
+\item \textbf{Electric dipole.} EDM_TEXT
+\item \textbf{Bosonic absorption.} The ideal limits for 1\,kg-yr are $g_e\sim10^{-17}$ for a vector coupled to the electron
+  number between 5 and 20\,eV, and $g_{aee}\sim2\times10^{-13}$ for an ALP. Both are relabelings of the dark-photon and
+  axioelectric analyses DAMIC-M already runs; the new point is that B$-$L/L$_e$ vectors come at no extra cost.
+\item \textbf{Fermionic absorption.} The chain gives $\sigma_e\le2\times10^{-48}$\,cm$^2$ for $m_\chi=1.2$--5\,keV,
+  weakening to $4\times10^{-45}$ at 20\,keV, where the deposit moves past the 50\,eV window. Equivalently
+  $\Lambda\gtrsim90$--130\,GeV (for $m_\chi=2$--5\,keV). This is the mass range where xenon and germanium detectors, with thresholds of 100\,eV or more,
+  have no sensitivity: it is genuinely new territory for a Si CCD.
+\end{itemize}
+
+%=====================================================================================================================
+\section{Caveats and next steps}\label{sec:next}
+%=====================================================================================================================
+\begin{enumerate}
+\item \textbf{Migdal below 20\,MeV.} Implement the phonon-aware Migdal rate of Berghaus et al.~\cite{Berghaus2023} (as used by
+  DAMIC-M 2025) to extend the Higgs-portal reach to $\sim1$\,MeV. It uses the same loss function plus the Si phonon density of
+  states.
+\item \textbf{Nuclear-recoil quenching.} Replace Lindhard with the measured Si quenching~\cite{Chavarria2016} and a
+  sub-keV model. This sets the hand-over between the Migdal and the nuclear-recoil channels near 0.5--1\,GeV.
+\item \textbf{Excited fraction for iDM.} Map $f_2(m_\chi,\delta,\alpha_D,m_{A'}/m_\chi)$ with the Boltzmann treatment of
+  Ref.~\cite{Garcia2025}, to turn $f\sigmae$ limits into statements about the thermal target.
+\item \textbf{Real data.} Every configuration can be run on the DAMIC-M 2025 data (1.3\,kg-day, 2--4\,$e^-$ patterns) by
+  swapping the CCDarkSens analysis template. An inelastic recast of the published data would be the first collaboration-level
+  result for iDM.
+\item \textbf{Overburden.} For limits near the ceiling, replace the straight-path estimate with DaMaSCUS-CRUST
+  transport~\cite{Emken2019}.
+\item \textbf{Boosted DM and solar dark photons} (Table~\ref{tab:other}, rows 3 and 5) need only an external flux on top of
+  the existing loss function; they are the natural next modules.
+\item \textbf{Material dependence.} All modules take any dmtargets loss-function package, so the same models can be evaluated
+  for the narrow-gap targets of the main project (e.g.\ SrSn$_2$Sb$_2$). Smaller gaps favour exothermic iDM and fermionic
+  absorption especially strongly.
+\end{enumerate}
+
+%=====================================================================================================================
+\begin{thebibliography}{99}\small
+\bibitem{Hochberg2021} Y.~Hochberg et al., ``Determining dark-matter--electron scattering rates from the dielectric function'', PRL 127, 151802 (2021), \arxiv{2101.08263}.
+\bibitem{KKL2021} S.~Knapen, J.~Kozaczuk, T.~Lin, ``Dark matter--electron scattering in dielectrics'', PRD 104, 015031 (2021), \arxiv{2101.08275}.
+\bibitem{Essig2012} R.~Essig, J.~Mardon, T.~Volansky, ``Direct detection of sub-GeV dark matter'', PRD 85, 076007 (2012), \arxiv{1108.5383}.
+\bibitem{DarkELF} S.~Knapen, J.~Kozaczuk, T.~Lin, ``python package for dark matter scattering in dielectric targets'' (DarkELF), PRD 105, 015014 (2022), \arxiv{2104.12786}.
+\bibitem{Gelmini2020} G.~B.~Gelmini, V.~Takhistov, E.~Vitagliano, ``Scalar direct detection: in-medium effects'', PLB 809, 135779 (2020), \arxiv{2006.13909}.
+\bibitem{DAMICM2025} DAMIC-M Collaboration, ``Probing benchmark models of hidden-sector dark matter with DAMIC-M'', PRL 135, 071002 (2025), \arxiv{2503.14617}.
+\bibitem{Krnjaic2016} G.~Krnjaic, ``Probing light thermal dark matter with a Higgs portal mediator'', PRD 94, 073009 (2016), \arxiv{1512.04119}.
+\bibitem{Bondarenko2020} K.~Bondarenko et al., ``Direct detection and complementary constraints for sub-GeV dark matter'', JHEP 03 (2020) 118, \arxiv{1909.08632}.
+\bibitem{Hoferichter2017} M.~Hoferichter, P.~Klos, J.~Men\'endez, A.~Schwenk, ``Improved limits for Higgs-portal dark matter from LHC searches'', PRL 119, 181803 (2017), \arxiv{1708.02245}.
+\bibitem{KKLMigdal} S.~Knapen, J.~Kozaczuk, T.~Lin, ``Migdal effect in semiconductors'', PRL 127, 081805 (2021), \arxiv{2011.09496}.
+\bibitem{Berghaus2023} K.~V.~Berghaus, A.~Esposito, R.~Essig, M.~Sholapurkar, ``The Migdal effect in semiconductors for dark matter with masses below $\sim$100 MeV'', JHEP 01 (2023) 023, \arxiv{2210.06490}.
+\bibitem{Chavarria2016} A.~E.~Chavarria et al., ``Measurement of the ionization produced by sub-keV silicon nuclear recoils in a CCD dark matter detector'', PRD 94, 082007 (2016).
+\bibitem{Balaji2022} S.~Balaji, P.~S.~B.~Dev, J.~Silk, Y.~Zhang, ``Improved stellar limits on a light CP-even scalar'', JCAP 12 (2022) 024, \arxiv{2205.01669}.
+\bibitem{TuckerSmith2001} D.~Tucker-Smith, N.~Weiner, ``Inelastic dark matter'', PRD 64, 043502 (2001), \arxiv{hep-ph/0101138}.
+\bibitem{Izaguirre2015} E.~Izaguirre, G.~Krnjaic, P.~Schuster, N.~Toro, ``Accelerating the discovery of light dark matter'', PRL 115, 251301 (2015), \arxiv{1505.00011}.
+\bibitem{Izaguirre2017} E.~Izaguirre, Y.~Kahn, G.~Krnjaic, M.~Moschella, ``Testing light dark matter coannihilation with fixed-target experiments'', PRD 96, 055007 (2017), \arxiv{1703.06881}.
+\bibitem{Baryakhtar2020} M.~Baryakhtar, A.~Berlin, H.~Liu, N.~Weiner, ``Electromagnetic signals of inelastic dark matter scattering'', \arxiv{2006.13918}.
+\bibitem{BramanteSong2020} J.~Bramante, N.~Song, ``Electric but not eclectic: thermal relic dark matter for the XENON1T excess'', PRL 125, 161805 (2020), \arxiv{2006.14089}.
+\bibitem{Brahma2023} N.~Brahma, S.~Heeba, K.~Schutz, ``Resonant pseudo-Dirac dark matter as a sub-GeV thermal target'', \arxiv{2308.01960}.
+\bibitem{Garcia2025} A.~Garcia, J.~Herrero-Garc\'ia, R.~Jones-P\'erez, G.~Silva-Malpartida, \arxiv{2512.14828}.
+\bibitem{Gu2022} Y.~Gu, L.~Wu, B.~Zhu, ``Inelastic dark matter--electron scattering in semiconductor detectors'', PRD 106, 075004 (2022), \arxiv{2203.06664}.
+\bibitem{Harigaya2020} K.~Harigaya, Y.~Nakai, M.~Suzuki, ``Inelastic dark matter electron scattering and the XENON1T excess'', \arxiv{2006.11938}.
+\bibitem{Tsai2021} Y.-D.~Tsai, P.~deNiverville, M.~X.~Liu, ``Dark photon and muon $g-2$ inspired inelastic dark matter models at the high-energy intensity frontier'', PRL 126, 181801 (2021), \arxiv{1908.07525}.
+\bibitem{SIMP2014} Y.~Hochberg, E.~Kuflik, T.~Volansky, J.~G.~Wacker, ``Mechanism for thermal relic dark matter of strongly interacting massive particles'', PRL 113, 171301 (2014), \arxiv{1402.5143}.
+\bibitem{SIMPlest2015} Y.~Hochberg, E.~Kuflik, H.~Murayama, T.~Volansky, J.~G.~Wacker, ``Model for thermal relic dark matter of strongly interacting massive particles'', PRL 115, 021301 (2015), \arxiv{1411.3727}.
+\bibitem{SIMPspec2016} Y.~Hochberg, E.~Kuflik, H.~Murayama, ``SIMP spectroscopy'', JHEP 05 (2016) 090, \arxiv{1512.07917}.
+\bibitem{Berlin2018} A.~Berlin, N.~Blinov, S.~Gori, P.~Schuster, N.~Toro, ``Cosmology and accelerator tests of strongly interacting dark matter'', PRD 97, 055033 (2018), \arxiv{1801.05805}.
+\bibitem{ELDER2016} E.~Kuflik, M.~Perelstein, N.~Rey-Le Lorier, Y.-D.~Tsai, ``Elastically decoupling dark matter'', PRL 116, 221302 (2016), \arxiv{1512.04545}.
+\bibitem{ELDER2017} E.~Kuflik, M.~Perelstein, N.~Rey-Le Lorier, Y.-D.~Tsai, ``Phenomenology of ELDER dark matter'', JHEP 08 (2017) 078, \arxiv{1706.05381}.
+\bibitem{Emken2019} T.~Emken, R.~Essig, C.~Kouvaris, M.~Sholapurkar, ``Direct detection of strongly interacting sub-GeV dark matter via electron recoils'', JCAP 09 (2019) 070, \arxiv{1905.06348}.
+\bibitem{Catena2021} R.~Catena, T.~Emken, M.~Matas, N.~A.~Spaldin, E.~Urdshals, ``Crystal responses to general dark matter--electron interactions'', Phys.\ Rev.\ Research 3, 033149 (2021), \arxiv{2105.02233}.
+\bibitem{CatenaSpaldin2024} R.~Catena, N.~A.~Spaldin, ``Linear response theory for light dark matter--electron scattering in materials'', \arxiv{2402.06817}.
+\bibitem{Liang2025} Z.-L.~Liang, C.~Su, L.~Wu, B.~Zhu, ``Plasmon-enhanced direct detection of boosted sub-MeV dark matter'', PRL 134, 071001 (2025), \arxiv{2401.11971}.
+\bibitem{Dror2021} J.~A.~Dror, G.~Elor, R.~McGehee, T.-T.~Yu, ``Absorption of sub-MeV fermionic dark matter by electron targets'', PRD 103, 035001 (2021), \arxiv{2011.01940}.
+\bibitem{An2020} H.~An, M.~Pospelov, J.~Pradler, A.~Ritz, ``New limits on dark photons from solar emission and keV scale dark matter'', PRD 102, 115022 (2020), \arxiv{2006.13929}.
+\bibitem{Backes2025} Backes, Catena, Kr\"amer, \arxiv{2512.03801}.
+\bibitem{Mitridate2021} A.~Mitridate, T.~Trickle, Z.~Zhang, K.~M.~Zurek, ``Dark matter absorption via electronic excitations'', \arxiv{2106.12586}.
+\bibitem{Eby2019} J.~Eby, P.~J.~Fox, R.~Harnik, G.~D.~Kribs, ``Luminous signals of inelastic dark matter in large detectors'', \arxiv{1904.09994}.
+\bibitem{PospelovRamani2021} M.~Pospelov, H.~Ramani, ``Earth-bound millicharged particles'', PRD 103, 115031 (2021), \arxiv{2012.03957}.
+\end{thebibliography}
+\end{document}
