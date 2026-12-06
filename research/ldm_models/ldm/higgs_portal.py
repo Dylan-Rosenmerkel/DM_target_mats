@@ -100,3 +100,96 @@ def nuclear_ee_spectrum(m_chi_eV, sig_n_cm2=1.0, m_phi_eV=np.inf, Emax_ee=50.0, 
     R = dRdER(ER, m_chi_eV, sig_n_cm2, m_phi_eV, halo=halo) / dEee
     Eg = np.arange(dE, Emax_ee + 0.5 * dE, dE)
     return Eg, np.interp(Eg, Eee, R, left=0.0, right=0.0)
+
+
+# ---------------------------------------------------------------------------------------------------- Migdal effect (Si crystal)
+# Knapen, Kozaczuk & Lin, PRL 127 (2021) 081805 (arXiv:2011.09496) Eq. 6 and DarkELF (arXiv:2104.12786) Eqs. 15-24: in the soft
+# limit, the recoiling ion (velocity v_N) shakes off electronic excitations with probability
+#     dP/domega = 4 alpha / omega^4 Int d^3k/(2pi)^3 Z_ion(k)^2 |v_N.k|^2/k^2 Im[-1/eps(k, omega)]
+#               = E_N * I(omega),   I(omega) = 4 alpha / (3 pi^2 omega^4 m_N) Int dk k^2 Z_ion(k)^2 Im[-1/eps(k, omega)]
+# and the rate factorises: dR/domega = rho_chi/(m_N m_chi) I(omega) Int d^3v f(v) v J(v, omega),
+#     J = Int dE_N E_N dsigma/dE_N,   dsigma/dE_N = A^2 sigma_n m_N |F_med(q_N)|^2 / (2 mu_n^2 v^2),   q_N^2 = 2 m_N E_N,
+# with q_N between q_pm = v mu_N (1 +- sqrt(1 - 2 omega/(v^2 mu_N))) (energy conservation including omega), and E_N above
+# E_N^th = 4 omega_ph (impulse approximation; DarkELF default). Z_ion(k): nucleus minus the 10 core electrons (1s2 2s2 2p6),
+# Z_ion = 14 - 10 F_core(k) with Slater-orbital core form factors (Z_ion -> 4 at small k, -> 14 at k >> 1/r_core);
+# DarkELF uses tabulated ionic form factors (same limits).
+OMEGA_PH_SI = 0.033       # eV, mean optical/acoustic phonon energy scale of Si used for the impulse-approximation threshold
+
+
+def _core_form_factor(k_eV, Z=14):
+    """Fourier transform of the Si core density (Slater exponents: 1s zeta = (Z-0.30)/1, n=2 shell zeta = (Z-4.15)/2), per e-."""
+    a0 = 1 / (ALPHA * ME)
+    r = np.linspace(1e-6, 3.0, 4000) * a0
+    z1, z2 = (Z - 0.30) / a0, (Z - 4.15) / 2 / a0
+    rho1 = np.exp(-2 * z1 * r)                     # |1s|^2
+    rho2 = r ** 2 * np.exp(-2 * z2 * r)            # |2s|^2 ~ |2p|^2 (Slater n=2)
+    w1 = rho1 * r ** 2 / np.trapezoid(rho1 * r ** 2, r)
+    w2 = rho2 * r ** 2 / np.trapezoid(rho2 * r ** 2, r)
+    k = np.atleast_1d(np.asarray(k_eV, float))
+    kr = np.outer(k, r)
+    j0 = np.sinc(kr / np.pi)
+    return (2 * np.trapezoid(j0 * w1, r, axis=1) + 8 * np.trapezoid(j0 * w2, r, axis=1)) / 10.0
+
+
+def Z_ion(k_eV, Z=14, n_core=10):
+    return Z - n_core * _core_form_factor(k_eV, Z)
+
+
+def migdal_I(resp, omega_eV, nk=500, zion=None):
+    """I(omega) = (1/E_N) dP/domega [1/eV^2] from the target's loss function."""
+    tab = resp['table']
+    mN = SI['m_N']
+    k = np.geomspace(1.0, 50.0 * core.HBARC_EV_A, nk)           # 1 eV .. 50 1/A (the package's q range)
+    Z2 = (Z_ion(k) if zion is None else np.full_like(k, zion)) ** 2
+    out = []
+    for w in np.atleast_1d(omega_eV):
+        out.append(np.trapezoid(k ** 3 * Z2 * tab(k, np.full_like(k, w)), np.log(k)))
+    w = np.atleast_1d(np.asarray(omega_eV, float))
+    return 4 * ALPHA / (3 * np.pi ** 2 * w ** 4 * mN) * np.array(out)
+
+
+def migdal_dRdomega(resp, omega_eV, m_chi_eV, sig_n_cm2=1.0, m_phi_eV=np.inf, halo=None, E_th_N=4 * OMEGA_PH_SI, nv=400,
+                    zion=None):
+    """Migdal spectrum dR/domega [events/kg/yr/eV] in the electronic energy omega (nuclear-recoil energy not added)."""
+    v0, vE, vesc = core.halo_c(halo)
+    mN, A = SI['m_N'], SI['A']
+    muN, mun = reduced_mass(m_chi_eV, mN), reduced_mass(m_chi_eV, M_NUCLEON)
+    vmax = vE + vesc
+    vg = np.linspace(1e-6, vmax, nv + 1)
+    eta = core.eta_shm(vg, v0, vE, vesc)
+    g_v = -np.gradient(eta, vg)                    # f(v)/v  (speed distribution over v): d^3v f(v) v J = dv [f/v] v^2 J
+    omega = np.atleast_1d(np.asarray(omega_eV, float))
+    I = migdal_I(resp, omega, zion=zion)
+    rho = RHO_DM_GEV_CM3 * 1e9 / CM ** 3
+    out = np.zeros_like(omega)
+    qth = np.sqrt(2 * mN * E_th_N)
+    for i, w in enumerate(omega):
+        disc = 1 - 2 * w / (vg ** 2 * muN)
+        ok = disc > 0
+        if not ok.any():
+            continue
+        qp = vg[ok] * muN * (1 + np.sqrt(disc[ok]))
+        qm = np.maximum(vg[ok] * muN * (1 - np.sqrt(disc[ok])), qth)
+        good = qp > qm
+        Jv = np.zeros(ok.sum())
+        for j in np.where(good)[0]:
+            q = np.geomspace(qm[j], qp[j], 120)
+            EN = q * q / (2 * mN)
+            Fm = F_med_nuclear(q, m_phi_eV) ** 2
+            # Int dE_N E_N F^2 with dE_N = q dq / m_N -> d(ln q) q^2/m_N
+            Jv[j] = np.trapezoid(EN * Fm * q * q / mN, np.log(q))
+        # J(v) = A^2 sigma m_N/(2 mu_n^2 v^2) Int dE_N E_N F^2 ; Int d^3v f v J = Int dv (f/v) v^2 J
+        integrand = np.zeros_like(vg)
+        integrand[ok] = g_v[ok] * A ** 2 * sig_n_cm2 * CM ** 2 * mN / (2 * mun ** 2) * Jv
+        out[i] = rho / (mN * m_chi_eV) * I[i] * np.trapezoid(integrand, vg)
+    return out * KG * YEAR
+
+
+def migdal_spectrum(resp, m_chi_eV, sig_n_cm2=1.0, m_phi_eV=np.inf, dE=0.05, Emax=50.0, **kw):
+    v0, vE, vesc = core.halo_c(kw.get('halo'))
+    top = min(Emax, 0.5 * reduced_mass(m_chi_eV, SI['m_N']) * (vE + vesc) ** 2, resp['omega_max_eV'])
+    Eg = resp['E_gap_eV']
+    if top <= Eg:
+        return np.array([]), np.array([])
+    E = np.arange(Eg, top + 0.5 * dE, dE)
+    return E, migdal_dRdomega(resp, E, m_chi_eV, sig_n_cm2, m_phi_eV, **kw)
