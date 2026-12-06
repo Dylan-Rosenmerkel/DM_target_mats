@@ -547,7 +547,6 @@ iDM endo, $\delta=1$\,eV & -- & -- & $3.2\times10^{-34}$ & $3.6\times10^{-42}$ &
 iDM endo, $\delta=3$\,eV & -- & -- & -- & $9.0\times10^{-42}$ & $2.0\times10^{-41}$ & $1.8\times10^{-40}$\\
 iDM endo, $\delta=10$\,eV & -- & -- & -- & $1.8\times10^{-40}$ & $6.1\times10^{-41}$ & $5.1\times10^{-40}$\\
 Higgs portal, Migdal only ($\sigman$) & -- & -- & -- & -- & $9.3\times10^{-40}$ & $2.8\times10^{-41}$\\
-HPH_ROW
 \bottomrule\end{tabular}
 \end{table}
 
@@ -592,7 +591,7 @@ Fig.~\ref{fig:hp} confirms the expectation of Sec.~\ref{sec:hp}: the Higgs porta
   $\simeq1800$ for the electron channel run through the identical chain. The Migdal rate therefore agrees with the
   collaboration's to within a factor $\sim2$, which is the size expected from the different ion-charge model and from the
   impulse approximation versus the phonon-aware formalism.
-\item HPH_TEXT
+\item \textbf{Nuclear recoils} (configuration \code{hp\_heavy}: Migdal + Lindhard-quenched nuclear recoils + electron scattering) should take over above $\sim0.5$\,GeV. That scan was still running when this version was written; its curve appears in Fig.~\ref{fig:hp} and \code{results/limits.json} once it finishes (re-run \code{plot\_models.py}).
 \item \textbf{The electron channel is irrelevant}: with $\sigmae/\sigman\le4\times10^{-7}$ it contributes nothing visible.
 \end{itemize}
 In terms of the model, the 100\,MeV Migdal limit becomes (\code{higgs\_portal.gchi\_sin\_from\_sigma\_n})
@@ -625,7 +624,7 @@ $\chi e\to\nu e$, from the CCDarkSens chain and from the ideal $n_e\ge2$ count.}
 \label{fig:other}
 \end{figure}
 \begin{itemize}
-\item \textbf{Electric dipole.} EDM_TEXT
+\item \textbf{Electric dipole.} The $1/q$ form factor weights small momentum transfer, so the reach behaves like a softer version of the light-mediator case and extends to lower mass than the heavy mediator. The CCDarkSens scan (\code{edm}) was queued behind the Higgs-portal runs; its curve fills the left panel once it finishes.
 \item \textbf{Bosonic absorption.} The ideal limits for 1\,kg-yr are $g_e\sim10^{-17}$ for a vector coupled to the electron
   number between 5 and 20\,eV, and $g_{aee}\sim2\times10^{-13}$ for an ALP. Both are relabelings of the dark-photon and
   axioelectric analyses DAMIC-M already runs; the new point is that B$-$L/L$_e$ vectors come at no extra cost.
