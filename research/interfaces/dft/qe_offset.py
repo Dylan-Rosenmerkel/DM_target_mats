@@ -1,0 +1,272 @@
+"""Valence-band offset of an A|B (001) interface from a periodic superlattice (Quantum ESPRESSO), Van de Walle-Martin lineup.
+
+Why a superlattice: periodic DFT cannot hold a single interface, so we stack nA monolayers of A and nB of B; the cell then has two
+A|B interfaces, both of the same kind for a nonpolar pair (Si/Ge), each far enough from the other (8+8 ML) that the middle of
+each slab is bulk-like. The physical device has one Si|X interface; the lineup below is the property of that one interface.
+
+    dEv = [Ev - Vbar]_B + Vmacro_B  -  ([Ev - Vbar]_A + Vmacro_A)
+
+  [Ev - Vbar]_X : bulk VBM relative to the cell-averaged electrostatic potential of bulk X (same strain as in the stack),
+  Vmacro_X      : macroscopic average of the same potential in the middle of the X slab of the superlattice.
+The potential is V_bare(local) + V_Hartree (pp.x plot_num 11), averaged over planes and then over one monolayer twice
+(window = ML spacing of A, then of B: Baldereschi et al., PRL 61, 734 (1988)).
+
+Strain: B is grown pseudomorphically on A (in-plane lattice = PBE lattice constant of A); B's out-of-plane spacing is set by an
+E(c) scan of strained bulk B. DFT gaps are wrong but the VBO is a ground-state lineup property; dEc = dEv + dEg uses experimental
+or GW gaps (done in ifx, not here).
+
+Steps (each checkpointed under --work, so a rerun resumes): a_A scan, c_B scan, bulk references, superlattice relax + SCF,
+pp.x, lineup. Result: <work>/offset.json, appended to research/interfaces/results/dft_offsets.json.
+
+Supported: diamond / zincblende A and B with the same (001) stacking (nonpolar pairs, or polar ones with the caveat that a ZB|diamond
+(001) interface carries a net bond charge: prefer (110) for those, TODO). Usage:
+    python qe_offset.py --A Si --B Ge --nA 8 --nB 8 --work ~/work/interfaces/SiGe001 --np 2
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+RY = 13.605693122994
+BOHR = 0.529177210903
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_offsets.json')
+
+# species of each material on the (cation, anion) sites; masses only label the species for pw.x
+SPECIES = {'Si': ('Si', 'Si'), 'Ge': ('Ge', 'Ge'), 'GaP': ('Ga', 'P'), 'GaAs': ('Ga', 'As'), 'AlP': ('Al', 'P'),
+           'AlAs': ('Al', 'As'), 'InAs': ('In', 'As'), 'GaSb': ('Ga', 'Sb'), 'InP': ('In', 'P')}
+MASS = {'Si': 28.086, 'Ge': 72.63, 'Ga': 69.723, 'P': 30.974, 'As': 74.922, 'Al': 26.982, 'In': 114.82, 'Sb': 121.76}
+A_EXP = {'Si': 5.431, 'Ge': 5.658, 'GaP': 5.451, 'GaAs': 5.653, 'AlP': 5.464, 'AlAs': 5.661, 'InAs': 6.058, 'GaSb': 6.096,
+         'InP': 5.869}
+C12_C11 = {'Si': 0.385, 'Ge': 0.375, 'GaP': 0.443, 'GaAs': 0.453, 'AlP': 0.45, 'AlAs': 0.47, 'InAs': 0.543, 'GaSb': 0.455,
+           'InP': 0.557}
+
+
+def env():
+    qe = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
+    mpi = os.environ.get('DMT_MPIRUN', 'mpirun --allow-run-as-root')
+    pseudo = os.environ.get('IFX_PSEUDO', os.path.expanduser('~/work/interfaces/pseudo'))
+    return qe, mpi, pseudo
+
+
+def run_pw(tag, text, np_, wd, prog='pw.x', nk=True):
+    """Run a QE program in wd unless <tag>.done exists. Returns the output text."""
+    qe, mpi, _ = env()
+    inp, out, done = (os.path.join(wd, f'{tag}.{s}') for s in ('in', 'out', 'done'))
+    if not os.path.exists(done):
+        with open(inp, 'w') as f:
+            f.write(text)
+        par = f'-nk {np_}' if (nk and np_ > 1) else ''
+        cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} {par} -in {tag}.in > {tag}.out 2>&1'
+        if np_ == 1 or prog != 'pw.x':
+            cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
+        subprocess.run(cmd, shell=True, check=True)
+        open(done, 'w').close()
+    return open(out).read()
+
+
+def species_block(els):
+    _, _, pseudo = env()
+    return 'ATOMIC_SPECIES\n' + ''.join(f'  {e} {MASS[e]} {e}.upf\n' for e in els) + '\n'
+
+
+def pw_input(tag, cell, symbols, frac, kpts, ecut, calc='scf', extra_ctrl='', extra_sys='', ions=False):
+    _, _, pseudo = env()
+    els = sorted(set(symbols), key=symbols.index)
+    lines = [f"&control\n  calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
+             f"  tprnfor=.true., forc_conv_thr=1d-4 {extra_ctrl}\n/\n",
+             f"&system\n  ibrav=0, nat={len(symbols)}, ntyp={len(els)}, ecutwfc={ecut} {extra_sys}\n/\n",
+             "&electrons\n  conv_thr=1d-9, mixing_beta=0.4\n/\n"]
+    if ions:
+        lines.append("&ions\n/\n")
+    lines.append(species_block(els))
+    lines.append('CELL_PARAMETERS angstrom\n' + ''.join(f'  {v[0]:.10f} {v[1]:.10f} {v[2]:.10f}\n' for v in cell))
+    lines.append('ATOMIC_POSITIONS crystal\n' + ''.join(f'  {s} {p[0]:.10f} {p[1]:.10f} {p[2]:.10f}\n'
+                                                          for s, p in zip(symbols, frac)))
+    lines.append('K_POINTS automatic\n  ' + ' '.join(str(k) for k in kpts) + ' 0 0 0\n')
+    return ''.join(lines)
+
+
+def energy(out):
+    e = [float(l.split('=')[1].split()[0]) for l in out.splitlines() if l.startswith('!')]
+    return e[-1] * RY
+
+
+TET = [(0.0, 0.0), (0.5, 0.0), (0.5, 0.5), (0.0, 0.5)]   # in-plane positions of the 4 (001) monolayers per cubic cell
+
+
+def tet_cell(mat, a_par, c):
+    """4-atom tetragonal (001) cell of a diamond/zincblende material: in-plane a_par (cubic constant), height c."""
+    cat, an = SPECIES[mat]
+    ap = a_par / math.sqrt(2)
+    cell = [[ap, 0, 0], [0, ap, 0], [0, 0, c]]
+    sym = [cat, an, cat, an]
+    frac = [(x, y, k / 4) for k, (x, y) in enumerate(TET)]
+    return cell, sym, frac
+
+
+def fit_min(xs, es):
+    p = np.polyfit(xs, es, 3)
+    r = [x.real for x in np.roots(np.polyder(p)) if abs(x.imag) < 1e-9 and min(xs) <= x.real <= max(xs)]
+    xm = min(r, key=lambda x: np.polyval(p, x))
+    return float(xm)
+
+
+def scan_a(mat, wd, ecut, np_):
+    """PBE cubic lattice constant of mat from an E(a) scan of the 4-atom tetragonal cell with c = a."""
+    a0 = A_EXP[mat] * 1.01            # PBE overestimates by ~1%
+    xs = [a0 * (1 + d) for d in (-0.02, -0.01, 0.0, 0.01, 0.02)]
+    es = []
+    for i, a in enumerate(xs):
+        cell, sym, frac = tet_cell(mat, a, a)
+        es.append(energy(run_pw(f'a_{mat}_{i}', pw_input(f'a_{mat}_{i}', cell, sym, frac, (8, 8, 6), ecut), np_, wd)))
+    return fit_min(xs, es)
+
+
+def scan_c(mat, a_par, wd, ecut, np_, a_own):
+    """Out-of-plane cubic-equivalent height c of mat strained in-plane to a_par (E(c) scan)."""
+    eps = a_par / a_own - 1
+    c0 = a_own * (1 - 2 * C12_C11[mat] * eps)
+    xs = [c0 * (1 + d) for d in (-0.02, -0.01, 0.0, 0.01, 0.02)]
+    es = []
+    for i, c in enumerate(xs):
+        cell, sym, frac = tet_cell(mat, a_par, c)
+        es.append(energy(run_pw(f'c_{mat}_{i}', pw_input(f'c_{mat}_{i}', cell, sym, frac, (8, 8, 6), ecut), np_, wd)))
+    return fit_min(xs, es)
+
+
+def vbm(wd, tag, nelec_occ_bands):
+    """Max over k of the highest occupied band (eV), from the QE xml."""
+    x = ET.parse(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'data-file-schema.xml')).getroot()
+    nb = nelec_occ_bands
+    best = -1e9
+    for ks in x.iter('ks_energies'):
+        ev = np.array(ks.find('eigenvalues').text.split(), float) * 2 * RY
+        best = max(best, ev[nb - 1])
+    return best
+
+
+def nelec(wd, tag):
+    x = ET.parse(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'data-file-schema.xml')).getroot()
+    return int(round(float(x.find('.//nelec').text)))
+
+
+def potential_cube(tag, wd):
+    """pp.x plot_num=11 (V_bare + V_H) on the FFT grid as a cube; returns (data in eV, cell lengths in A)."""
+    txt = (f"&inputpp\n  prefix='{tag}', outdir='./tmp_{tag}', filplot='{tag}.pot', plot_num=11\n/\n"
+           f"&plot\n  iflag=3, output_format=6, fileout='{tag}.cube', nfile=1, filepp(1)='{tag}.pot', weight(1)=1.0\n/\n")
+    run_pw(f'pp_{tag}', txt, 1, wd, prog='pp.x')
+    from ase.io.cube import read_cube_data
+    data, atoms = read_cube_data(os.path.join(wd, f'{tag}.cube'))
+    return data * RY, atoms.cell.lengths()
+
+
+def macro_average(planar, L, windows):
+    """Planar average along z (periodic) convolved with box windows (A) one after the other."""
+    n = len(planar)
+    dz = L / n
+    v = planar.copy()
+    for w in windows:
+        m = max(1, int(round(w / dz)))
+        k = np.ones(m) / m
+        v = np.real(np.fft.ifft(np.fft.fft(v) * np.fft.fft(np.concatenate([k, np.zeros(n - m)]))))
+        v = np.roll(v, -(m // 2))
+    return v
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--A', default='Si')
+    ap.add_argument('--B', default='Ge')
+    ap.add_argument('--nA', type=int, default=8)
+    ap.add_argument('--nB', type=int, default=8)
+    ap.add_argument('--ecut', type=float, default=80.0)
+    ap.add_argument('--np', type=int, default=2)
+    ap.add_argument('--work', default=None)
+    ap.add_argument('--no-relax', action='store_true')
+    a = ap.parse_args()
+    A, B = a.A, a.B
+    wd = os.path.expanduser(a.work or f'~/work/interfaces/{A}{B}001')
+    os.makedirs(wd, exist_ok=True)
+    if (a.nA + a.nB) % 4:
+        sys.exit('nA + nB must be a multiple of 4 (in-plane stacking period of the (001) monolayers)')
+    log = lambda *s: print(*s, flush=True)
+
+    aA = scan_a(A, wd, a.ecut, a.np)
+    aB = scan_a(B, wd, a.ecut, a.np) if B != A else aA
+    cB = scan_c(B, aA, wd, a.ecut, a.np, aB)
+    log(f'PBE a_{A} = {aA:.4f} A, a_{B} = {aB:.4f} A, c_{B} on {A} = {cB:.4f} A')
+
+    # bulk references (same 4-atom tetragonal cells as in the stack)
+    ref = {}
+    for mat, apar, c in ((A, aA, aA), (B, aA, cB)):
+        tag = f'bulk_{mat}'
+        cell, sym, frac = tet_cell(mat, apar, c)
+        run_pw(tag, pw_input(tag, cell, sym, frac, (10, 10, 8), a.ecut, extra_sys=', nbnd=' + str(nbnd_for(mat, 1) + 4)),
+               a.np, wd)
+        ne = nelec(wd, tag)
+        ev = vbm(wd, tag, ne // 2)
+        pot, L = potential_cube(tag, wd)
+        ref[mat] = dict(Ev=ev, Vbar=float(pot.mean()), Ev_minus_Vbar=ev - float(pot.mean()))
+        log(f'{mat}: Ev - Vbar = {ref[mat]["Ev_minus_Vbar"]:.4f} eV')
+
+    # superlattice: nA MLs of A (spacing aA/4) then nB MLs of B (spacing cB/4); interface spacing = mean
+    dA, dB = aA / 4, cB / 4
+    z, sym, xy = [], [], []
+    zc = 0.0
+    k = 0
+    for i in range(a.nA):
+        z.append(zc); sym.append(SPECIES[A][k % 2]); xy.append(TET[k % 4]); k += 1
+        zc += dA if i < a.nA - 1 else 0.5 * (dA + dB)
+    for i in range(a.nB):
+        z.append(zc); sym.append(SPECIES[B][k % 2]); xy.append(TET[k % 4]); k += 1
+        zc += dB if i < a.nB - 1 else 0.5 * (dA + dB)
+    Lz = zc
+    ap_ = aA / math.sqrt(2)
+    cell = [[ap_, 0, 0], [0, ap_, 0], [0, 0, Lz]]
+    frac = [(x, y, zz / Lz) for (x, y), zz in zip(xy, z)]
+    tag = 'sl'
+    kz = max(1, int(round(8 * aA / Lz)))
+    calc = 'scf' if a.no_relax else 'relax'
+    run_pw(tag, pw_input(tag, cell, sym, frac, (8, 8, kz), a.ecut, calc=calc, ions=not a.no_relax), a.np, wd)
+    pot, L = potential_cube(tag, wd)
+    planar = pot.mean(axis=(0, 1))
+    Lz_cube = L[2]
+    mac = macro_average(planar, Lz_cube, [dA, dB])
+    zs = np.arange(len(planar)) * Lz_cube / len(planar)
+    zA = 0.5 * (a.nA - 1) * dA                                   # middle of the A slab
+    zB = z[a.nA] + 0.5 * (a.nB - 1) * dB                         # middle of the B slab
+    pick = lambda z0: float(mac[np.argmin(np.abs(zs - z0))])
+    VA, VB = pick(zA), pick(zB)
+    # flatness check: spread of the macroscopic average over the central ML of each slab
+    flat = lambda z0, d: float(np.ptp(mac[np.abs(zs - z0) < d]))
+    dEv = (ref[B]['Ev_minus_Vbar'] + VB) - (ref[A]['Ev_minus_Vbar'] + VA)
+    res = dict(A=A, B=B, orientation='001', nA=a.nA, nB=a.nB, ecut_Ry=a.ecut, xc='PBE', soc=False,
+               a_A=aA, a_B=aB, c_B_strained=cB, strain_B=aA / aB - 1, VA=VA, VB=VB, dV=VB - VA,
+               flat_A=flat(zA, dA), flat_B=flat(zB, dB), ref=ref, dEv=dEv,
+               note='dEv = Ev(B) - Ev(A), B pseudomorphic on A, no SOC (VBM, not the spin-orbit-split average)')
+    with open(os.path.join(wd, 'offset.json'), 'w') as f:
+        json.dump(res, f, indent=1)
+    np.savetxt(os.path.join(wd, 'potential_profile.dat'), np.c_[zs, planar, mac], header='z(A) planar(eV) macro(eV)')
+    rows = json.load(open(RESULTS)) if os.path.exists(RESULTS) else []
+    rows = [r for r in rows if not (r['A'] == A and r['B'] == B and r.get('orientation') == '001')] + [res]
+    os.makedirs(os.path.dirname(RESULTS), exist_ok=True)
+    json.dump(rows, open(RESULTS, 'w'), indent=1)
+    log(f'dV = {VB - VA:.4f} eV, dEv({B} - {A}) = {dEv:.4f} eV  (flatness A {res["flat_A"]:.3f}, B {res["flat_B"]:.3f} eV)')
+
+
+def nbnd_for(mat, ncell):
+    val = {'Si': 4, 'Ge': 14, 'Ga': 13, 'P': 5, 'As': 15, 'Al': 3, 'In': 13, 'Sb': 15}
+    cat, an = SPECIES[mat]
+    return ncell * 2 * (val[cat] + val[an]) // 2
+
+
+if __name__ == '__main__':
+    main()

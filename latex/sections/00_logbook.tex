@@ -2,6 +2,22 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-09 -- Interfaces: getting charge from SrSn$_2$As$_2$ into Si needs a compositional grade and a field}
+\begin{itemize}
+\item Why: a hybrid detector puts the absorber on the Si CCD (SrSn$_2$As$_2$\,$|\,\ldots\,|$\,Si); the carrier must cross every interface
+to be counted. New research toolkit \texttt{research/interfaces} (database, band alignment, lattice matching, stack search, 1D transport).
+\item How: band edges from electron affinities (literature, or Butler--Ginley calibrated on 23 materials, rms 0.54~eV); in-plane
+coincidence matching (ZSL); a minimax search for the stack whose largest step for the collected carrier is smallest; drift--diffusion
+(Scharfetter--Gummel) with thermionic emission at abrupt steps, interface recombination $S$ and an applied drive, collection
+probability by the adjoint method (9 tests, including the analytic $\cosh(x/L_d)/\cosh(L/L_d)$).
+\item Result (screening grade, SrSn$_2$As$_2$ affinity estimated): the 40~meV gap of SrSn$_2$As$_2$ sits inside the Si gap (type I), so electrons
+and holes must each climb $\approx0.5$~eV to reach Si. At 135~K ($kT=11.6$~meV) both a direct contact and any staircase of
+abrupt 0.15~eV steps collect nothing. Grading the same stacks continuously (InGaAs\,/\,GaAs for electrons, GaInSb\,/\,SiGe for holes)
+collects 97--99\% once the field over the grade exceeds $\Delta E/(qL_{\rm grade})$ ($\approx5$~kV/cm for 0.5~eV over 1~\textmu m).
+\item Next: DFT offset of Si(111)\,$|$\,SrSn$_2$As$_2$(0001) (77-atom cell, 3.75\% strain), after the DFT lineup is validated on Si/Ge
+(queue 65). Files: \texttt{research/interfaces/README.md}, \texttt{results/}.
+\end{itemize}
+
 \subsection*{2026-12-02 -- Phonon-assisted absorption of Si from first principles: within a factor 2 of experiment}
 \begin{itemize}
 \item Why: just above an indirect gap, light dark matter can excite an electron only if a phonon supplies the missing momentum. RPA-DFT
