@@ -1,0 +1,88 @@
+name,struct,a_A,Eg_eV,chi_eV,chi_unc,chi_source,Ec_eV,Ev_eV,eps,vdw,note
+Si,diamond,5.431,1.120,4.050,0.05,lit,-4.050,-5.170,11.7,False,
+Ge,diamond,5.658,0.660,4.000,0.10,lit,-4.000,-4.660,16.2,False,
+3C-SiC,zincblende,4.36,2.360,3.800,0.30,lit,-3.800,-6.160,9.7,False,
+GaP,zincblende,5.451,2.260,3.800,0.20,lit,-3.800,-6.060,11.1,False,
+AlP,zincblende,5.464,2.450,3.980,0.30,lit,-3.980,-6.430,9.8,False,
+GaAs,zincblende,5.653,1.424,4.070,0.10,lit,-4.070,-5.494,12.9,False,
+AlAs,zincblende,5.661,2.160,3.500,0.20,lit,-3.500,-5.660,10.1,False,
+InP,zincblende,5.869,1.344,4.380,0.10,lit,-4.380,-5.724,12.5,False,
+InAs,zincblende,6.058,0.354,4.900,0.10,lit,-4.900,-5.254,15.15,False,
+GaSb,zincblende,6.096,0.726,4.060,0.10,lit,-4.060,-4.786,15.7,False,
+AlSb,zincblende,6.136,1.620,3.650,0.15,lit,-3.650,-5.270,12.04,False,
+InSb,zincblende,6.479,0.170,4.590,0.10,lit,-4.590,-4.760,16.8,False,
+ZnS,zincblende,5.41,3.600,3.900,0.20,lit,-3.900,-7.500,8.9,False,
+ZnSe,zincblende,5.668,2.700,4.090,0.15,lit,-4.090,-6.790,9.1,False,
+ZnTe,zincblende,6.104,2.260,3.530,0.20,lit,-3.530,-5.790,10.4,False,
+CdTe,zincblende,6.481,1.500,4.280,0.15,lit,-4.280,-5.780,10.2,False,
+PbTe,rocksalt,6.462,0.310,4.600,0.30,lit,-4.600,-4.910,400,False,
+PbSe,rocksalt,6.124,0.270,4.700,0.30,lit,-4.700,-4.970,210,False,
+SnTe,rocksalt,6.32,0.180,5.022,0.54,butler-ginley,-5.022,-5.202,1200,False,topological crystalline insulator
+CaF2,fluorite,5.463,12.000,1.223,0.54,butler-ginley,-1.223,-13.223,6.8,False,"epitaxial insulator on Si(111) (0.6% mismatch); barrier, not a bridge"
+SrTiO3,perovskite,3.905,3.250,3.900,0.20,lit,-3.900,-7.150,300,False,MBE on Si(001) rotated 45 deg (a vs a_Si/sqrt2 = 3.84)
+GaN,wurtzite,3.189,3.390,4.100,0.20,lit,-4.100,-7.490,8.9,False,
+AlN,wurtzite,3.112,6.200,1.900,0.50,lit,-1.900,-8.100,8.5,False,
+ZnO,wurtzite,3.25,3.370,4.350,0.20,lit,-4.350,-7.720,8.5,False,
+Bi2Se3,R-3m-layered,4.143,0.300,5.244,0.54,butler-ginley,-5.244,-5.544,100,True,"topological insulator, van der Waals layered"
+Bi2Te3,R-3m-layered,4.386,0.150,5.111,0.54,butler-ginley,-5.111,-5.261,85,True,"topological insulator, van der Waals layered"
+Sb2Te3,R-3m-layered,4.264,0.210,5.404,0.54,butler-ginley,-5.404,-5.614,50,True,van der Waals layered
+MoS2,hex-layered,3.16,1.230,4.000,0.30,lit,-4.000,-5.230,7.0,True,van der Waals layered (bulk)
+WSe2,hex-layered,3.282,1.200,3.900,0.30,lit,-3.900,-5.100,7.5,True,van der Waals layered (bulk)
+SiO2,amorphous,,9.000,0.950,0.10,lit,-0.950,-9.950,3.9,False,amorphous: no epitaxy; tunnel/passivation layer
+Al2O3,amorphous,,8.800,1.250,0.20,lit,-1.250,-10.050,9.0,False,amorphous ALD; Si passivation (negative fixed charge)
+HfO2,amorphous,,5.800,2.500,0.20,lit,-2.500,-8.300,22,False,amorphous ALD
+SrSn2As2,R-3m-layered,4.204,0.040,4.557,0.54,butler-ginley,-4.557,-4.597,30,False,"TARGET. Lattice COD 1008468. Eg: this repo, r2SCAN+SOC 47 meV, G0W0+SOC 36 meV (near the band-inversion critical point). eps, masses, mobilities are placeholders until computed (dft/SrSn2As2). Layered Zintl, not van der Waals."
+Si0.9Ge0.1,diamond,5.45127,1.077,4.043,0.08,alloy,-4.043,-5.121,12.149999999999999,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.8Ge0.2,diamond,5.47208,1.035,4.037,0.08,alloy,-4.037,-5.071,12.6,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.7Ge0.3,diamond,5.49343,0.993,4.030,0.08,alloy,-4.030,-5.022,13.049999999999999,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.6Ge0.4,diamond,5.51532,0.951,4.022,0.08,alloy,-4.022,-4.974,13.5,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.5Ge0.5,diamond,5.53775,0.910,4.015,0.08,alloy,-4.015,-4.925,13.95,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.4Ge0.6,diamond,5.56072,0.869,4.007,0.08,alloy,-4.007,-4.877,14.399999999999999,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.3Ge0.7,diamond,5.58423,0.829,3.999,0.08,alloy,-3.999,-4.829,14.849999999999998,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.2Ge0.8,diamond,5.608280000000001,0.789,3.991,0.08,alloy,-3.991,-4.781,15.3,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+Si0.1Ge0.9,diamond,5.63287,0.750,3.983,0.08,alloy,-3.983,-4.733,15.75,False,"a = 5.431 + 0.2x + 0.027x^2 (Dismukes); Eg Weber & Alonso PRB 40, 5683 (1989)"
+In0.1Ga0.9As,zincblende,5.6935,1.274,4.174,0.10,alloy,-4.174,-5.449,13.125000000000002,False,Vurgaftman 2001 Gamma bowing
+In0.2Ga0.8As,zincblende,5.734,1.134,4.274,0.10,alloy,-4.274,-5.408,13.350000000000001,False,Vurgaftman 2001 Gamma bowing
+In0.3Ga0.7As,zincblende,5.7745,1.003,4.369,0.10,alloy,-4.369,-5.372,13.575,False,Vurgaftman 2001 Gamma bowing
+In0.4Ga0.6As,zincblende,5.8149999999999995,0.882,4.459,0.10,alloy,-4.459,-5.341,13.8,False,Vurgaftman 2001 Gamma bowing
+In0.5Ga0.5As,zincblende,5.855499999999999,0.770,4.545,0.10,alloy,-4.545,-5.314,14.025,False,Vurgaftman 2001 Gamma bowing
+In0.6Ga0.4As,zincblende,5.896,0.668,4.625,0.10,alloy,-4.625,-5.293,14.25,False,Vurgaftman 2001 Gamma bowing
+In0.7Ga0.3As,zincblende,5.9365,0.575,4.701,0.10,alloy,-4.701,-5.276,14.475000000000001,False,Vurgaftman 2001 Gamma bowing
+In0.8Ga0.2As,zincblende,5.976999999999999,0.492,4.772,0.10,alloy,-4.772,-5.264,14.700000000000001,False,Vurgaftman 2001 Gamma bowing
+In0.9Ga0.1As,zincblende,6.0175,0.418,4.838,0.10,alloy,-4.838,-5.257,14.924999999999999,False,Vurgaftman 2001 Gamma bowing
+InAs0.9Sb0.1,zincblende,6.1001,0.275,4.899,0.10,alloy,-4.899,-5.174,15.315,False,Vurgaftman 2001
+InAs0.8Sb0.2,zincblende,6.1422,0.210,4.892,0.10,alloy,-4.892,-5.102,15.48,False,Vurgaftman 2001
+InAs0.7Sb0.3,zincblende,6.1842999999999995,0.158,4.877,0.10,alloy,-4.877,-5.035,15.645,False,Vurgaftman 2001
+InAs0.6Sb0.4,zincblende,6.2264,0.120,4.856,0.10,alloy,-4.856,-4.976,15.81,False,Vurgaftman 2001
+InAs0.5Sb0.5,zincblende,6.2684999999999995,0.095,4.829,0.10,alloy,-4.829,-4.923,15.975000000000001,False,Vurgaftman 2001
+InAs0.4Sb0.6,zincblende,6.3106,0.083,4.794,0.10,alloy,-4.794,-4.877,16.14,False,Vurgaftman 2001
+InAs0.3Sb0.7,zincblende,6.3527,0.084,4.753,0.10,alloy,-4.753,-4.838,16.305,False,Vurgaftman 2001
+InAs0.2Sb0.8,zincblende,6.3948,0.100,4.706,0.10,alloy,-4.706,-4.805,16.47,False,Vurgaftman 2001
+InAs0.1Sb0.9,zincblende,6.4369,0.128,4.651,0.10,alloy,-4.651,-4.779,16.635,False,Vurgaftman 2001
+GaAs0.9P0.1,zincblende,5.6328,1.542,4.026,0.16,alloy,-4.026,-5.568,12.72,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.8P0.2,zincblende,5.6126000000000005,1.664,3.980,0.16,alloy,-3.980,-5.644,12.540000000000001,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.7P0.3,zincblende,5.5924,1.790,3.932,0.16,alloy,-3.932,-5.721,12.36,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.6P0.4,zincblende,5.5722,1.919,3.882,0.16,alloy,-3.882,-5.801,12.18,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.5P0.5,zincblende,5.552,2.020,3.846,0.16,alloy,-3.846,-5.866,12.0,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.4P0.6,zincblende,5.5318,2.058,3.842,0.16,alloy,-3.842,-5.900,11.82,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.3P0.7,zincblende,5.5116,2.102,3.835,0.16,alloy,-3.835,-5.936,11.64,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.2P0.8,zincblende,5.4914,2.150,3.826,0.16,alloy,-3.826,-5.975,11.46,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+GaAs0.1P0.9,zincblende,5.4712,2.202,3.814,0.16,alloy,-3.814,-6.016,11.28,False,"min(Gamma, X): Gamma 1.424->2.886 bow 0.19, X 1.90->2.26 bow 0.24 (Vurgaftman 2001, 300 K shifted)"
+Ga0.1In0.9Sb,zincblende,6.4407000000000005,0.188,4.556,0.10,alloy,-4.556,-4.744,16.69,False,Vurgaftman 2001
+Ga0.2In0.8Sb,zincblende,6.4024,0.215,4.517,0.10,alloy,-4.517,-4.732,16.580000000000002,False,Vurgaftman 2001
+Ga0.3In0.7Sb,zincblende,6.3641,0.250,4.475,0.10,alloy,-4.475,-4.724,16.47,False,Vurgaftman 2001
+Ga0.4In0.6Sb,zincblende,6.3258,0.293,4.428,0.10,alloy,-4.428,-4.721,16.36,False,Vurgaftman 2001
+Ga0.5In0.5Sb,zincblende,6.2875,0.344,4.377,0.10,alloy,-4.377,-4.721,16.25,False,Vurgaftman 2001
+Ga0.6In0.4Sb,zincblende,6.2492,0.404,4.322,0.10,alloy,-4.322,-4.726,16.14,False,Vurgaftman 2001
+Ga0.7In0.3Sb,zincblende,6.2109000000000005,0.472,4.263,0.10,alloy,-4.263,-4.735,16.03,False,Vurgaftman 2001
+Ga0.8In0.2Sb,zincblende,6.1726,0.548,4.199,0.10,alloy,-4.199,-4.748,15.92,False,Vurgaftman 2001
+Ga0.9In0.1Sb,zincblende,6.1343000000000005,0.633,4.132,0.10,alloy,-4.132,-4.765,15.809999999999999,False,Vurgaftman 2001
+Bi2(Se0.9Te0.1)3,R-3m-layered,4.1673,0.285,5.231,0.54,alloy,-5.231,-5.516,98.5,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.8Te0.2)3,R-3m-layered,4.1916,0.270,5.218,0.54,alloy,-5.218,-5.488,97.0,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.7Te0.3)3,R-3m-layered,4.2158999999999995,0.255,5.204,0.54,alloy,-5.204,-5.459,95.5,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.6Te0.4)3,R-3m-layered,4.2402,0.240,5.191,0.54,alloy,-5.191,-5.431,94.0,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.5Te0.5)3,R-3m-layered,4.2645,0.225,5.178,0.54,alloy,-5.178,-5.403,92.5,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.4Te0.6)3,R-3m-layered,4.2888,0.210,5.164,0.54,alloy,-5.164,-5.374,91.0,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.3Te0.7)3,R-3m-layered,4.3131,0.195,5.151,0.54,alloy,-5.151,-5.346,89.5,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.2Te0.8)3,R-3m-layered,4.337400000000001,0.180,5.137,0.54,alloy,-5.137,-5.317,88.0,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)
+Bi2(Se0.1Te0.9)3,R-3m-layered,4.3617,0.165,5.124,0.54,alloy,-5.124,-5.289,86.5,True,linear interpolation (placeholder; real alloy has ordered Bi2Te2Se)

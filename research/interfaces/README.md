@@ -1,0 +1,96 @@
+# Interfaces: from an absorber to Si through engineered buffer layers
+
+Goal (user, 2026-12-09): a materials stack that takes charge **safely from SrSn2As2 to Si**, with the material transition as
+smooth as possible, and a model of the charge lost on the way. The device is one-sided: `SrSn2As2 | L1 | L2 | ... | Si`. The carrier
+produced in the absorber is collected after it has drifted into the Si CCD. This folder is research only: it touches neither
+CCDarkSens nor `src/`.
+
+Status: tier 0 (screening) and the transport model are built and tested. The DFT band-offset tool is written and
+validating on Si/Ge (queue 65). The interface builder for Si(111)|SrSn2As2(0001) works: it finds a 77-atom cell with 3.75% strain.
+**All SrSn2As2 numbers below rest on an *estimated* electron affinity (±0.5 eV). The DFT offset of Si|SrSn2As2 is the next
+thing that matters.**
+
+## 1. What makes an interface good (basic)
+
+The DFT pieces explain why a carrier crosses an interface or not:
+
+1. **Band offsets.** dEc and dEv between the two materials. Electrons roll down in Ec and holes float up in Ev. A carrier that must
+   *climb* a step dE crosses by thermal emission at a rate of about exp(-dE/kT). At 135 K, kT = 11.6 meV, so a 0.15 eV step
+   suppresses crossing by e^-13 ≈ 2e-6.
+2. **Lattice match.** Strain and misfit dislocations. Dislocations are recombination centres, so a mismatched interface eats charge.
+3. **Interface states / recombination.** Dangling bonds trap carriers, described by a surface recombination velocity S (cm/s).
+4. **Chemistry.** The layers must not react or interdiffuse. The drag-method barriers of `dft/pb_migration` can be reused here.
+
+Key physics: the energy difference between the absorber's band edge and Si's is fixed by the two end materials. Intermediate
+layers cannot remove that climb. They can only split it into small steps, or into a continuous slope (a compositional
+**grade**). An electric field then carries the carrier up the slope, which works once q·E·L_grade > dE. A staircase of abrupt
+steps does *not* work at 135 K unless every step is ≲ 2–3 kT (~30 meV).
+
+## 2. Pipeline
+
+| Tier | What | Code | Cost |
+|---|---|---|---|
+| 0 | Database: 33 curated materials + 6 alloy families (54 compositions); chi from literature or calibrated Butler–Ginley | `ifx/materials.py`, `data/materials_seed.json` | seconds |
+| 0 | Band alignment (electron-affinity rule; DFT overrides) | `ifx/align.py` | — |
+| 0 | Lattice matching on (001)/(111)/(110)/(0001) facets, coincidence cells (pymatgen ZSL) | `ifx/lattice.py` | — |
+| 0 | Stack search: minimise the largest barrier for the chosen carrier, then the summed barriers, then strain | `ifx/stack.py` | ~1 min |
+| 1 | DFT valence offset of a (001) superlattice, Van de Walle–Martin lineup (QE, PBE) | `dft/qe_offset.py` (queue 65) | hours |
+| 1 | General coherent interface builder (any facets, e.g. Si(111)/SrSn2As2(0001)) | `dft/build_interface.py` | minutes + DFT |
+| 2 | Charge transport through the stack: drift–diffusion (Scharfetter–Gummel), thermionic emission at abrupt steps, S at interfaces, bulk lifetime, applied drive; collection probability φ(x) by the adjoint method | `ifx/device1d.py` | seconds |
+| driver | `python scripts/pipeline.py all` → `results/` | `scripts/pipeline.py` | ~3 min |
+
+Tests: `cd research/interfaces && python -m pytest tests -q`. The 9 tests include the analytic diffusion solution
+cosh(x/L_d)/cosh(L/L_d), zero loss without recombination, grading beating an abrupt step, and the EA-rule Si/Ge value.
+
+The Materials Project extension (`load()` reads `data/mp_candidates.json` if present) needs an MP API key. None is
+configured, so the database is the curated seed. To extend it, set a key for api.materialsproject.org and add a fetch step,
+`mp_api` `summary.search(band_gap=(0, 3), energy_above_hull=(0, 0.02), num_elements=(1, 3))`, mapped to the seed's fields.
+
+## 3. First results (tier 0, 2026-12-09)
+
+**SrSn2As2's band edges.** Electron affinity estimated at 4.56 ± 0.54 eV (Butler–Ginley calibrated on 23 materials; rms 0.54 eV).
+Its 40 meV gap then sits *inside* Si's gap: a type-I alignment. Going to Si, an electron must climb **≈0.51 eV** and a hole
+**≈0.57 eV**. Straight onto Si, the collection efficiency (CCE) is 0 for both carriers at 135 K, at any drive (`results/cce_*`).
+
+**Stacks.** Searched with at most 3 intermediate layers and ≤4% strain per interface (`results/stacks_SrSn2As2.md`):
+
+| Carrier | Example stack | Largest step |
+|---|---|---|
+| e | SrSn2As2 \| In0.3Ga0.7As \| In0.1Ga0.9As \| GaAs \| Si | 0.19 eV |
+| h | SrSn2As2 \| Ga0.8In0.2Sb \| Si0.4Ge0.6 \| Si0.7Ge0.3 \| Si | 0.15 eV |
+
+The search always fills every layer slot it is given. That is the minimax objective telling us the answer is a
+**continuous grade**, not a staircase.
+
+**Charge collection** (`results/cce_SrSn2As2_{e,h}.csv`). Settings: 5 µm absorber, τ = 100 ns, S = 1e4 cm/s, 135 K.
+
+| Case | 1 V | 5 V | 20 V |
+|---|---|---|---|
+| direct SrSn2As2 \| Si | 0 | 0 | 0 |
+| best stack, abrupt 50 nm layers | 0 | 0 | 0 |
+| same stack, compositionally graded (0.3 µm each), electrons | 0 | 0.987 | 0.990 |
+| same stack graded, holes | 0 | 0.965 | 0.981 |
+| ideal single linear grade, 0.9 µm, e / h | 0 | 0.992 / 0.987 | 0.994 / 0.992 |
+
+The threshold is sharp: CCE jumps from 0 to ≈1 once the field in the graded region exceeds dE/(q·L_grade). For example, a 0.51 eV
+climb over 1 µm needs about 5 kV/cm. What remains is set by τ and S.
+
+## 4. Next steps (in order)
+
+1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
+2. **The real number:** DFT offset of Si(111)|SrSn2As2(0001) (77-atom cell from `build_interface.py`). Do the same for the first
+   layer of the best stacks on SrSn2As2. Then, on the SrSn2As2 side, apply a GW gap correction (we have GW for SrSn2As2).
+3. **Multi-material stacks:** rerun the search with DFT overrides. Add chemistry (reaction energies; MP or our own DFT) and
+   interdiffusion barriers (reuse `dft/pb_migration`).
+4. **Charge loss:** optimise grade length, layer thicknesses and doping (a built-in field replaces the external drive). Add
+   tunnelling (WKB) for thin spikes, interface-trap capture S from D_it (projwfc layer-resolved PDOS of the DFT interface), and
+   dislocation recombination from strain.
+5. **Write-up:** LaTeX section in the logbook once the DFT offsets are in.
+
+Caveats:
+- The electron-affinity rule ignores interface dipoles (±0.1–0.3 eV) and strain shifts of the band edges.
+- The alloy band edges interpolate linearly, with the gap bowing split evenly between Ec and Ev.
+- Mobilities are room-temperature values.
+- SrSn2As2's ε, masses and mobilities are placeholders.
+- ZnO (wurtzite) shows up in one electron stack next to zincblende layers. That mix is allowed by the in-plane match but is
+  unlikely to grow well; a growth-compatibility filter is a to-do.
