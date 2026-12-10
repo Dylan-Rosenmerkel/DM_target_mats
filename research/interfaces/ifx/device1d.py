@@ -43,6 +43,23 @@ def bern(x):
     return out
 
 
+HBAR = 1.054571817e-34
+
+
+def tunnel_factor(dU, d_nm, mass, kT, nE=200):
+    """Thermionic-field-emission enhancement of a rectangular barrier of height dU (eV) and width d_nm: carriers with energy
+    E < dU (Boltzmann-distributed above the band edge) tunnel with WKB probability exp(-2 d sqrt(2 m (dU - E)) / hbar).
+    Returns [exp(-dU/kT) + int_0^dU exp(-E/kT) T(E) dE/kT] / exp(-dU/kT)  (>= 1; -> 1 for thick barriers)."""
+    if dU <= 0 or d_nm <= 0:
+        return 1.0
+    E = np.linspace(0.0, dU, nE + 1)
+    kappa = np.sqrt(2 * mass * ME * np.maximum(dU - E, 0.0) * QE) / HBAR
+    T = np.exp(-2 * kappa * d_nm * 1e-9)
+    # integrate in the shifted variable to avoid overflow: exp(-E/kT) / exp(-dU/kT) = exp((dU - E)/kT)
+    integ = np.trapezoid(np.exp((dU - E) / kT) * T, E) / kT
+    return float(1.0 + integ)
+
+
 @dataclass
 class Layer:
     name: str
@@ -69,9 +86,25 @@ class Result:
     info: dict = field(default_factory=dict)
 
 
-def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_back=1e3, S_list=None):
+def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_back=1e3, S_list=None, V_bi=None,
+          trans_list=None, tunnel=False, breakdown=False, dipole_list=None):
     """Collection probability through the stack layers[0] (absorber, back surface at x=0) ... layers[-1] (Si, collected at its
-    right edge). S_int (cm/s) applies to every heterointerface unless S_list gives one value per interface."""
+    right edge). S_int (cm/s) applies to every heterointerface unless S_list gives one value per interface.
+
+    Extensions (all off by default, so earlier results are unchanged):
+      V_bi       per-layer built-in potential drop (V) from a doping gradient, added to the drive inside that layer and signed
+                 to push the carrier toward Si (a doping grade over n decades gives V_bi = n kT ln 10 / q).
+      trans_list per-interface transmission factor (0..1) multiplying both thermionic rates: the k_par / wavefunction matching
+                 probability from first principles (pwcond). Detailed balance is kept because both directions get it.
+      tunnel     WKB tunnelling through a thin spike: if layer i+1 is a barrier (higher U than both neighbours) and thinner
+                 than 30 nm, the rate into it gets the thermionic-field-emission factor of a rectangular barrier of that width
+                 (see tunnel_factor). Approximation: the tunnelled carrier is placed in the spike layer and drifts out.
+      dipole_list per-interface electrostatic step (eV) that LOWERS the carrier's offset at that interface, e.g. a doping
+                 interface dipole (two delta-doped sheets either side of the junction; Capasso et al., APL 46, 664 (1985)
+                 tuned heterojunction offsets by ~0.1-0.2 eV this way). Everything downstream shifts rigidly, so only the
+                 thermionic link of that interface changes.
+      breakdown  also solve the forward problem (uniform generation in the absorber) and return where the carriers go:
+                 collected, back surface, each interface, each layer's bulk. The fractions sum to 1."""
     kT = KB * T
     nl = len(layers)
     S_list = S_list if S_list is not None else [S_int] * (nl - 1)
@@ -82,11 +115,13 @@ def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_b
     # nodes
     xs, Us, lay, h, Ds, taus, masses = [], [], [], [], [], [], []
     x0, phi0 = 0.0, 0.0
+    V_bi = V_bi if V_bi is not None else [0.0] * nl
+    Ebi = np.array([V_bi[i] / t[i] for i in range(nl)])          # V/cm from doping gradients
     for i, L in enumerate(layers):
         xx = np.linspace(0.0, t[i], L.n + 1)
         Ec = np.linspace(L.Ec, L.Ec if L.Ec_right is None else L.Ec_right, L.n + 1)
         Ev = np.linspace(L.Ev, L.Ev if L.Ev_right is None else L.Ev_right, L.n + 1)
-        phi = phi0 + E[i] * xx                                  # potential rises toward Si: pushes the carrier to Si
+        phi = phi0 + (E[i] + Ebi[i]) * xx                       # potential rises toward Si: pushes the carrier to Si
         if carrier == 'e':
             U = Ec - phi
         else:
@@ -94,7 +129,7 @@ def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_b
         U = U - 1.5 * kT * math.log(L.mass)
         xs.append(x0 + xx); Us.append(U); lay.append(np.full(L.n + 1, i))
         Ds.append(L.mu * kT); taus.append(L.tau); masses.append(L.mass)
-        x0 += t[i]; phi0 += E[i] * t[i]
+        x0 += t[i]; phi0 += (E[i] + Ebi[i]) * t[i]
     N = sum(len(u) for u in Us)
     A = lil_matrix((N, N))
     w = np.zeros(N)                                             # control-volume widths (cm)
@@ -113,16 +148,25 @@ def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_b
         for j in range(n_i):
             A[off[i] + j, off[i] + j] += 0.0                    # recombination added below with w
     # thermionic links + interface recombination
+    sinks_int = []
     for i in range(nl - 1):
         a, b = off[i + 1] - 1, off[i + 1]
-        dU = Us[i + 1][0] - Us[i][-1]
+        dU = Us[i + 1][0] - Us[i][-1] - (dipole_list[i] if dipole_list is not None else 0.0)
         m_emit = masses[i] if dU >= 0 else masses[i + 1]
         vr = math.sqrt(kT * QE / (2 * math.pi * m_emit * ME)) * 100.0        # cm/s
-        fa = vr * math.exp(-max(0.0, dU) / kT)
-        fb = vr * math.exp(-max(0.0, -dU) / kT)
+        tr = 1.0 if trans_list is None else trans_list[i]
+        F = 1.0
+        if tunnel and dU > 0 and i + 2 < nl:
+            # spike: layer i+1 above both neighbours and thin
+            Umax = max(Us[i + 1])
+            if t[i + 1] * 1e7 < 30.0 and Us[i + 2][0] < Umax:
+                F = tunnel_factor(dU, t[i + 1] * 1e7, masses[i + 1], kT)
+        fa = tr * F * vr * math.exp(-max(0.0, dU) / kT)
+        fb = tr * F * vr * math.exp(-max(0.0, -dU) / kT)
         A[a, a] += fa; A[a, b] -= fb
         A[b, b] += fb; A[b, a] -= fa
         A[a, a] += S_list[i]; A[b, b] += S_list[i]
+        sinks_int.append((a, b, S_list[i]))
     # bulk recombination
     for i in range(nl):
         for j in range(len(Us[i])):
@@ -141,6 +185,20 @@ def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_b
     # adjoint: phi = Ar^-T c ; collection probability per carrier generated at node k is phi_k (generation enters as w_k G_k)
     phi = spsolve(csr_matrix(Ar.T), c[keep])
     phi = np.append(phi, 1.0)
+    info = {}
+    if breakdown:
+        m0r = (np.concatenate(lay) == 0)[keep]
+        g = np.where(m0r, w[keep], 0.0); gtot = g.sum()
+        n = spsolve(Ar.tocsc(), g)
+        n = np.append(n, 0.0)
+        lay_all = np.concatenate(lay)
+        taus_node = np.array([taus[k] for k in lay_all])
+        bulk = [float(np.sum((w * n / taus_node)[lay_all == i]) / gtot) for i in range(nl)]
+        ints = [float(S * (n[a] + n[b]) / gtot) for a, b, S in sinks_int]
+        back = float(S_back * n[0] / gtot)
+        coll = float(c[keep] @ n[keep] / gtot)
+        info['breakdown'] = dict(collected=coll, back=back, interfaces=ints, bulk=bulk,
+                                 total=coll + back + sum(ints) + sum(bulk))
     x = np.concatenate(xs) * 1e4
     Uall = np.concatenate(Us)
     layer_of = np.concatenate(lay)
@@ -148,7 +206,7 @@ def solve(layers: list[Layer], carrier='e', T=135.0, V_drive=1.0, S_int=1e3, S_b
     wa = w[m0] if m0.sum() == len(w[m0]) else w[m0]
     cce = float(np.sum(phi[m0] * wa) / np.sum(wa))
     return Result(x=x, U=Uall, phi=phi, layer_of=layer_of, cce_absorber=cce, cce_min=float(phi[m0].min()),
-                  info=dict(E_field_V_per_cm=E.tolist(), kT=kT))
+                  info=dict(E_field_V_per_cm=E.tolist(), kT=kT, **info))
 
 
 def layers_from_stack(mats_by_name, names, thick_um, carrier='e', tau=1e-6, graded=None, n=60, mu_scale=1.0):

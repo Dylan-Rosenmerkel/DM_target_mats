@@ -172,3 +172,17 @@ def load(with_alloys=True, extra_json: str | None = None) -> list[Material]:
 
 def by_name(mats):
     return {m.name: m for m in mats}
+
+
+def families(mats_by_name, name):
+    """Alloy families (frozenset of the two end members) that material `name` belongs to; an end-member compound belongs to
+    every family it ends."""
+    m = mats_by_name[name]
+    if m.alloy_of:
+        return {frozenset(m.alloy_of[:2])}
+    return {frozenset(x.alloy_of[:2]) for x in mats_by_name.values() if x.alloy_of and name in x.alloy_of[:2]}
+
+
+def same_family(mats_by_name, a, b):
+    """True if a and b can be joined by a continuous compositional grade (one alloy family contains both)."""
+    return bool(families(mats_by_name, a) & families(mats_by_name, b))

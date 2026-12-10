@@ -2,6 +2,32 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-10 -- Stack optimisation with charge losses: the first step out of SrSn$_2$As$_2$ decides everything}
+The 1D transport model now includes the main ways charge is lost:
+\begin{itemize}
+\item Matthews--Blakeslee relaxation; above the critical thickness, the misfit dislocations become interface traps.
+\item Threading dislocations in relaxed layers, through the Yamaguchi lifetime $\tau^{-1}=\pi^3 D N_{TD}/4$.
+\item WKB tunnelling through thin spikes.
+\item Three engineering levers: compositional grades, allowed only inside a real alloy family; doping-gradient fields; and
+doping interface dipoles of at most 0.2~eV.
+\end{itemize}
+A differential-evolution search maximises the collected fraction, and every design comes with a breakdown of where the
+lost charge recombines.
+
+At 135~K the decisive quantity is the first abrupt step out of the absorber. It must be $\lesssim0.08$~eV (about $7kT$),
+and the interface must be nearly trap-free. A 5~$\mu$m absorber on a mismatched layer is always relaxed, and a 0.04~eV
+step then already costs half the charge.
+
+On Si(001), the CCD orientation, the database contains no first layer that meets this rule. Electrons reach 63\% only
+with 2~nm tunnelling spikes and dipoles at the 0.2~eV limit; holes are not collected at all. On Si(111), electrons have a
+clean route with no dipole needed: In$_{0.6}$Ga$_{0.4}$As, aligned in the conduction band and matched to 0.8\%, then
+graded through GaAs to GaAsP/Si, collects 69\%.
+
+The remaining $\sim$30\% is lost to threading dislocations inside the relaxed absorber. A threading density of
+$10^7$~cm$^{-2}$ would raise the collected fraction to 84\%. Because the rule is this sharp, the estimated electron
+affinity of SrSn$_2$As$_2$ ($\pm0.5$~eV) is the largest uncertainty. A DFT offset for SrSn$_2$As$_2|X$ is therefore the
+next calculation.
+
 \subsection*{2026-12-10 -- Ballistic transmission across Si/Ge(001): the interface passes only 10--40\% of the states that can cross}
 Transport across the interface is now computed from first principles. \texttt{pwcond.x} takes the two leads from the
 self-consistent superlattice, so they share one energy scale, and solves the Landauer--B\"uttiker scattering problem.
