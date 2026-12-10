@@ -63,7 +63,7 @@ def main():
     ap.add_argument('--ecut', type=float, default=80.0)
     ap.add_argument('--emin', type=float, default=-1.5)
     ap.add_argument('--emax', type=float, default=1.5)
-    ap.add_argument('--de', type=float, default=0.05)
+    ap.add_argument('--de', type=float, default=0.1)
     ap.add_argument('--nk', type=int, default=4, help='k_par grid nk x nk (full zone, equal weights)')
     a = ap.parse_args()
     wd = os.path.expanduser(a.work)
@@ -91,13 +91,19 @@ def main():
     run_pw(tag, pw_input(tag, cell.tolist(), sym, frac2.tolist(), (8, 8, max(1, int(round(8 * cell[0, 0] * math.sqrt(2) / Lz)))),
                          a.ecut, extra_sys=extra), a.np, wd)
     # k_par list (units 2pi/alat, square in-plane cell)
-    ks = [((i + 0.5) / a.nk - 0.5, (j + 0.5) / a.nk - 0.5) for i in range(a.nk) for j in range(a.nk)]
+    # irreducible wedge of the square in-plane zone (C4v: sign flips and x<->y), weights = star size
+    full = [((i + 0.5) / a.nk - 0.5, (j + 0.5) / a.nk - 0.5) for i in range(a.nk) for j in range(a.nk)]
+    star = {}
+    for kx, ky in full:
+        key = tuple(sorted((round(abs(kx), 6), round(abs(ky), 6)), reverse=True))
+        star[key] = star.get(key, 0) + 1
+    ks = sorted(star); wk = [star[k] / len(full) for k in ks]
     nE = int(round((a.emax - a.emin) / a.de)) + 1
     _, _, pseudo = __import__('qe_offset').env()
     inp = (f"&inputcond\n  outdir='./tmp_{tag}', prefixt='{tag}', tran_file='trans.dat', ikind=2, iofspin=1,\n"
            f"  bdl={bdl / alat:.6f}, bds={b_lo / alat:.6f}, bdr={b_hi / alat:.6f}, nz1=11,\n"
            f"  energy0={a.emax}, denergy={-a.de}, ewind=1.0, epsproj=1.d-3\n/\n"
-           f"{len(ks)}\n" + ''.join(f'  {kx:.6f} {ky:.6f} {1.0 / len(ks):.6f}\n' for kx, ky in ks) + f"{nE}\n")
+           f"{len(ks)}\n" + ''.join(f'  {kx:.6f} {ky:.6f} {w:.6f}\n' for (kx, ky), w in zip(ks, wk)) + f"{nE}\n")
     out = run_pw('cond', inp, a.np, wd, prog='pwcond.x', nk=False)
     tr = np.loadtxt(os.path.join(wd, 'trans.dat'))
     res = dict(A=a.A, B=a.B, nA=nA, nB=nB, nk=a.nk, bdl=bdl, bds=b_lo, bdr=b_hi, alat_A=alat,
