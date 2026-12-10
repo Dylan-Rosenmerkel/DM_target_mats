@@ -217,7 +217,7 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
     t = [f"&control\n  calculation='{'relax' if relax else calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
          f"  disk_io='low', {ctrl} forc_conv_thr=1d-3, etot_conv_thr=1d-5\n/\n",
          f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, occupations='fixed', nosym=.false. {sysx} {extra_sys}\n/\n",
-         "&electrons\n  conv_thr=1d-9, mixing_beta=0.3, mixing_mode='local-TF'\n/\n"]
+         f"&electrons\n  conv_thr={'1d-8' if slab else '1d-9'}, mixing_beta={0.15 if slab else 0.3}, mixing_mode='local-TF', nmix=12\n/\n"]
     if relax:
         t.append("&ions\n/\n")
     t.append('ATOMIC_SPECIES\n' + ''.join(f'  {e} {atomic_masses[atomic_numbers[e]]:.3f} {PSEUDO[e]}.upf\n' for e in els))
@@ -273,6 +273,24 @@ def macro(planar, L, windows):
     return v
 
 
+def resume_positions(wd, tag, atoms):
+    """Container resets kill long relaxations: restart from the last positions written by an unfinished run (kept in
+    <tag>.out.prev, which accumulates across restarts)."""
+    out, prev, done = (os.path.join(wd, f'{tag}.{s}') for s in ('out', 'out.prev', 'done'))
+    if os.path.exists(done) or not os.path.exists(out):
+        return atoms
+    try:
+        from ase.io import read
+        last = read(out, format='espresso-out', index=-1)
+        if len(last) == len(atoms):
+            atoms = atoms.copy(); atoms.positions = last.positions
+    except Exception:
+        pass
+    with open(prev, 'a') as f:
+        f.write(open(out).read())
+    return atoms
+
+
 def clean(wd, tag):
     """Keep only the xml (band energies) of a finished run: the wavefunctions are not needed and the disk is small."""
     d = os.path.join(wd, f'tmp_{tag}')
@@ -316,6 +334,7 @@ def main():
     res['slab_natoms'] = len(S); res['slab_formula'] = S.get_chemical_formula()
     tag = 'slab'
     ks = kgrid(S, 30.0, slab=True)
+    S = resume_positions(wd, tag, S)
     run(tag, pw_text(tag, S, ks, slab=True, relax=not a.no_relax), a.np, wd)
     v, atoms = potential(wd, tag)
     L = atoms.cell.lengths()[2]
