@@ -2,6 +2,17 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-10 -- Ballistic transmission across Si/Ge(001): the interface passes only 10--40\% of the states that can cross}
+Transport across the interface is now computed from first principles. \texttt{pwcond.x} takes the two leads from the
+self-consistent superlattice, so they share one energy scale, and solves the Landauer--B\"uttiker scattering problem.
+With 3 in-plane momenta and 0.1~eV steps, the momentum-averaged transmission is 0.1--0.4 above the Fermi level. It is
+exactly zero from $E_F$ down to $-0.9$~eV, the Si gap as projected onto the sampled $k_\parallel$. Two caveats apply.
+First, PBE closes the gap of strained Ge, so the Ge lead conducts at almost all energies; band edges should still come
+from the offset plus measured gaps. Second, $\bar\Gamma$, where two of the six Si conduction valleys project, is not
+sampled yet; a refined $8\times8$ grid that includes it is running. The useful number is the matching factor: even
+where the energy allows it, only a fraction of the Si states pass the interface. The 1D thermionic model had set this
+factor to one, and it will now take the pwcond value.
+
 \subsection*{2026-12-10 -- First DFT band offset of the interface pipeline: Si/Ge(001)}
 A first-principles valence-band offset now comes out of the interface pipeline. The test case is an 8+8 monolayer Si/Ge(001)
 superlattice with Ge pseudomorphic on Si (PBE, norm-conserving pseudopotentials, 80~Ry). The method is the superlattice
