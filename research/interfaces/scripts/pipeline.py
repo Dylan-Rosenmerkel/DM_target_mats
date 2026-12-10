@@ -58,7 +58,7 @@ def cmd_pairs(a):
         if m.name == a.ref:
             continue
         o = offset(R, m)
-        mt = match(m, R)
+        mt = match(m, R, only=None if a.orientation == 'any' else {a.orientation, '(0001)'})
         rows.append(dict(name=m.name, struct=m.struct, Eg=m.Eg, dEc=o.dEc, dEv=o.dEv, type=o.kind, unc=o.unc, source=o.source,
                          strain=(mt['strain'] if mt else None), facets=(f"{mt['facetA']}/{mt['facetB']}" if mt else ''),
                          area=(mt['area'] if mt else None), vdw=m.vdw))
@@ -76,10 +76,10 @@ def cmd_stacks(a):
     M = mats()
     out = {}
     carriers = ['e', 'h'] if a.carrier == 'both' else [a.carrier]
-    md = [f'# Stacks {a.target} -> Si (max {a.max_layers} intermediate layers, max strain {100 * a.max_strain:.0f}%)\n']
+    md = [f'# Stacks {a.target} -> Si{a.orientation} (max {a.max_layers} intermediate layers, max strain {100 * a.max_strain:.0f}%)\n']
     for car in carriers:
         st, cands = search(M, target=a.target, end='Si', carrier=car, max_layers=a.max_layers, max_strain=a.max_strain,
-                           top=a.top)
+                           top=a.top, orientation=None if a.orientation == 'any' else a.orientation)
         out[car] = [dict(layers=s.layers, key=s.key, steps=s.steps) for s in st]
         md.append(f'\n## carrier {car} ({len(cands)} candidates in the band-edge window)\n')
         md.append('key = (largest barrier eV, summed barriers eV, number of materials, largest strain)\n')
@@ -146,6 +146,7 @@ def main():
     ap.add_argument('--max-layers', type=int, default=3)
     ap.add_argument('--max-strain', type=float, default=0.04)
     ap.add_argument('--top', type=int, default=8)
+    ap.add_argument('--orientation', default='(001)', help="Si wafer facet for cubic layers ('any' = free)")
     ap.add_argument('--T', type=float, default=135.0)
     ap.add_argument('--absorber-um', type=float, default=5.0)
     ap.add_argument('--layer-um', type=float, default=0.05, help='thickness of each abrupt intermediate layer')

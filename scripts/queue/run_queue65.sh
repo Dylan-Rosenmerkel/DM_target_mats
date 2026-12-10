@@ -19,4 +19,10 @@ if [ ! -f $W/offset.json ]; then
   nice -n 5 python research/interfaces/dft/qe_offset.py --A Si --B Ge --nA 8 --nB 8 --np 2 --work $W >> $L 2>&1 \
     && log "Si/Ge done: $(python -c "import json;print(round(json.load(open('$W/offset.json'))['dEv'],3))") eV" || { log "Si/Ge FAILED"; exit 1; }
 fi
+# (user 2026-12-10: "Should be 100 Si. Then we can try to calculate the transport across"): ballistic T(E) with pwcond.x
+if [ ! -f $W/transmission.json ]; then
+  log "Si/Ge (001) ballistic transmission (pwcond)"
+  nice -n 5 python research/interfaces/dft/qe_transmission.py --A Si --B Ge --work $W --np 2 >> $L 2>&1 \
+    && log "Si/Ge transmission done" || log "Si/Ge transmission FAILED"
+fi
 log "queue 65 finished"

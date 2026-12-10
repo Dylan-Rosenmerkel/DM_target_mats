@@ -10,6 +10,9 @@ Constraints per interface: lattice strain (best coincidence, ifx.lattice.match) 
 Waals layered or amorphous (amorphous layers break epitaxy and are flagged); both materials crystalline semiconductors with
 Eg >= min_gap (except the target); optional exclusions (toxic elements, metals).
 
+Orientation: Skipper CCDs are made on Si(100) wafers, so by default every cubic layer is (001)-oriented and hexagonal /
+layered materials grow (0001) on a square net (coincidence cells); orientation=None lets every pair pick its best facets.
+
 Search: depth-first over ordered candidate sequences with branch-and-bound on the minimax barrier (exact for <= max_layers
 intermediates). Candidates are pre-filtered to those whose band edge for the carrier lies between the target's and Si's (plus a
 margin): a layer outside that window can only add a barrier.
@@ -42,20 +45,21 @@ def edge(m, carrier):
     return m.Ec if carrier == 'e' else m.Ev
 
 
-def interface(A, B, carrier, max_strain):
+def interface(A, B, carrier, max_strain, only=None):
     o = offset(A, B)
     amorph = 'amorphous' in (A.struct, B.struct)
     vdw = A.vdw or B.vdw
-    mt = None if amorph else match(A, B)
+    mt = None if amorph else match(A, B, only=only)
     st = mt['strain'] if mt else 0.0
-    ok = amorph or vdw or (mt is not None and st <= max_strain)
+    ok = amorph or (vdw and mt is not None) or (mt is not None and st <= max_strain)
     return ok, dict(A=A.name, B=B.name, barrier=o.barrier(carrier), drop=o.drop(carrier), dEc=o.dEc, dEv=o.dEv,
                     strain=st, facets=(f"{mt['facetA']}/{mt['facetB']}" if mt else ('amorphous' if amorph else '')),
                     vdw=vdw, amorphous=amorph, kind=o.kind, unc=o.unc, source=o.source)
 
 
 def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_strain=0.04, min_gap=0.0, top=10,
-           exclude_elements=('Hg', 'Cd', 'Tl'), allow_amorphous=False, window_margin=0.3, extra_filter=None):
+           exclude_elements=('Hg', 'Cd', 'Tl'), allow_amorphous=False, window_margin=0.3, extra_filter=None,
+           orientation='(001)'):
     by = {m.name: m for m in mats}
     T, S = by[target], by[end]
     lo, hi = sorted((edge(T, carrier), edge(S, carrier)))
@@ -75,12 +79,14 @@ def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_str
         return extra_filter(m) if extra_filter else True
 
     cands = [m for m in mats if allowed(m)]
+    # growth orientation: the CCD is Si(100), so every cubic layer grows (001); hexagonal layers grow (0001) on it
+    only = None if orientation is None else {orientation, '(0001)'}
     cache = {}
 
     def link(A, B):
         k = (A.name, B.name)
         if k not in cache:
-            cache[k] = interface(A, B, carrier, max_strain)
+            cache[k] = interface(A, B, carrier, max_strain, only=only)
         return cache[k]
 
     best = []          # max-heap (negated keys) of the top results

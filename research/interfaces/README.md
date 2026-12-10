@@ -75,6 +75,35 @@ The search always fills every layer slot it is given. That is the minimax object
 The threshold is sharp: CCE jumps from 0 to ≈1 once the field in the graded region exceeds dE/(q·L_grade). For example, a 0.51 eV
 climb over 1 µm needs about 5 kV/cm. What remains is set by τ and S.
 
+
+## 3b. Update 2026-12-10: Si(100), and transport across the interface
+
+User: "Should be 100 Si. Then we can try to calculate the transport across."
+
+**Orientation.** Skipper CCDs are made on Si(100) wafers. The stack search now fixes Si to (001) and grows every cubic
+layer (001) on it (`--orientation '(001)'`, the default; `'any'` restores the free choice). Hexagonal and layered materials
+(including SrSn2As2) can only sit on the square Si(001) net through a coincidence cell:
+
+- **SrSn2As2(0001) on Si(100):** 54 atoms at 8.1% strain, or 201 atoms at 3.4% (`build_interface.py --sub-miller 1 0 0`).
+  The 201-atom cell is beyond this machine. The 54-atom one is a feasible first DFT model; its strain is large.
+- **Si(111), for comparison:** 77 atoms at 3.75% strain.
+
+The square-on-hexagonal symmetry mismatch is itself a reason to put a buffer under SrSn2As2.
+
+**Si(100) stack results** (`results/stacks_SrSn2As2.md`): the largest step rises from 0.15–0.19 to 0.25 eV, because fewer
+layer pairs are allowed. The electron route now passes through ZnO | GaN (wurtzite on a square net). That is allowed by a
+coincidence cell but is a poor growth choice on Si(100); a growth-compatibility filter is still a to-do. Graded versions of
+these stacks still collect 0.94–0.98 at 5 V (`results/cce_*`).
+
+**Transport across (new, `dft/qe_transmission.py`, queued after the Si/Ge offset in queue 65).** This is the ballistic
+transmission T(E, k_par) from QE `pwcond.x` (Landauer–Büttiker), built here from the QE source.
+- **Method:** the leads are one bulk period of each material, cut from the middle of each slab of the same self-consistent
+  superlattice potential. Because both leads come from one calculation, they are automatically lined up.
+- **What it adds to the offset:** in-plane momentum and symmetry matching. On Si(001) only 2 of the 6 conduction valleys
+  project onto k_par = 0.
+- **Next:** validate on Si/Ge(001) first. Then use the same route for Si(100)|SrSn2As2 with the 54-atom cell, which needs a
+  periodic two-interface supercell (`CoherentInterfaceBuilder` with no vacuum).
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
