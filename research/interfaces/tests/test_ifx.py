@@ -119,3 +119,23 @@ def test_gradable_families():
     mats = {m.name: m for m in MM.load()}
     assert MM.same_family(mats, 'Si', 'Si0.7Ge0.3') and MM.same_family(mats, 'Ge', 'Si')
     assert not MM.same_family(mats, 'SrSn2As2', 'ZnO')
+
+
+def test_lowT_limits():
+    from ifx import lowT
+    # dark current falls with T and with Eg
+    a = lowT.dark_flux(0.04, 0.1, 0.1, 135.0); b = lowT.dark_flux(0.04, 0.1, 0.1, 10.0)
+    assert b < a and lowT.dark_flux(1.12, 0.26, 0.39, 135.0) < a
+    # a 0.6 eV abrupt step is opaque at Si-safe fields, a 0.05 eV one is not
+    assert lowT.triangular_transmission(0.6, 3e5, 0.3) < 1e-20 < lowT.triangular_transmission(0.05, 3e5, 0.3)
+    # thicker oxide tunnels less; T_max increases with the gap
+    assert lowT.oxide_transmission(3.0, 1.0, 0.4) < lowT.oxide_transmission(3.0, 0.5, 0.4)
+    assert lowT.T_max(0.04, 0.1, 0.1) < lowT.T_max(0.66, 0.12, 0.21)
+
+
+def test_gesn_family():
+    from ifx import materials as MM
+    by = {m.name: m for m in MM.load()}
+    g = by['Ge0.75Sn0.25']
+    assert by['Ge'].a < g.a < by['a-Sn'].a and 0.0 < g.Eg < by['Ge'].Eg and g.Ev > by['Ge'].Ev
+    assert MM.same_family(by, 'Ge', 'Ge0.75Sn0.25')

@@ -207,6 +207,136 @@ What this says:
 - All of this rests on the **estimated** SrSn2As2 electron affinity (4.56 +- 0.54 eV). A 0.2 eV error moves the first step across the
   threshold, so the **DFT offset of SrSn2As2|X is now the most important missing number** (next step 2).
 
+## 3e. Hole route, temperature limit, tunnel junctions and tunnel oxides (2026-12-10)
+
+Code: `ifx/lowT.py` (dark current, triangular-barrier and oxide tunnelling, planar-doped dipoles). GeSn family added to the
+database (`a-Sn` end member, Gamma/L gap model, Ev linear with +0.69 eV at a-Sn). `stack.search(absorber_strain=...)` lets the
+absorber interface use a looser strain cap. `optimize.evaluate(screened_absorber=True)` cancels the drive field inside a
+quasi-neutral absorber (diffusion only). Script: `scripts/hole_route.py` -> `results/hole_route.{json,md}`.
+
+**Why holes matter.** Skipper CCDs are p-channel. Holes are collected in a buried channel near the front. The bulk is
+high-resistivity n-type and fully depleted, and the back contact is a thin n+ in-situ-doped polysilicon layer
+([SOAR backside contact, arXiv:2311.00813](https://arxiv.org/pdf/2311.00813);
+[fully depleted CCD physics](https://ar5iv.arxiv.org/html/1403.6185)). An absorber at the back therefore has to hand
+over **holes**, through an n-type, electron-reservoir side.
+
+### Result 1 (decisive): the operating temperature is set by dark current, not by the interface
+
+Every hole that the stack collects from the absorber, it collects whether the hole came from a DM event or from thermal
+generation: both thermalise within ps. So the absorber's thermal generation times the CCE is the dark current, and no
+interface design can remove it. With N_D = 1e17 cm^-3, tau = 1 us and 15 um pixels:
+
+- **SrSn2As2 (Eg 0.04 eV), 2 um thick:** about 7e17 e/pix/day at 135 K. It stays below 1e-3 e/pix/day only for
+  T <~ **10.6 K**. This agrees with the earlier sensitivity estimate in this repo (~4-5 K, with other parameters).
+- **Intermediate layers must not be narrower in gap than the absorber.** Ge0.70Sn0.30 (Eg ~ 0) is ruled out at any
+  temperature. Ge0.75Sn0.25 (0.10 eV) is fine up to 27 K, and Ge0.80Sn0.20 up to 55 K.
+
+So the SrSn2As2-on-Si device is a **~10 K device**. The 135 K optimisations in 3d describe transport only. At 10 K, thermionic
+emission over any step larger than ~2 kT = 1.7 meV is frozen out. Abrupt steps must vanish and **compositional grading is the
+only transport mechanism that works**. A Si CCD operating at ~10 K is itself an open question: below ~70 K, dopant freeze-out
+and slow trap emission degrade charge transfer (literature work on cryogenic p-channel CCDs sits at ~150 K). This is the main
+system-level risk, and it belongs with the CCD group.
+
+### Result 2: doping dipoles cannot remove an abrupt offset
+
+A band discontinuity phi in front of a field E becomes a triangular barrier of width phi/(qE). Its WKB (Fowler-Nordheim)
+transmission, for a hole mass of 0.3:
+
+| step (eV) | field for T = 1/e | T at 3e5 V/cm (Si-safe) |
+|---|---|---|
+| 0.05 | 4e5 V/cm | 0.25 |
+| 0.2 | 3e6 V/cm | 1e-5 |
+| 0.6 (SrSn2As2 -> Si) | 2e7 V/cm | 7e-26 |
+
+A depleted planar-doped dipole (Capasso-type,
+[Bell Labs](https://www.nokia.com/bell-labs/publications-and-media/publications/doping-interface-dipoles-tunable-heterojunction-barrier-heights-and-band-edge-discontinuities-by-molecular-beam-epitaxy),
+[US4686550](https://patents.google.com/patent/US4686550)) with 1-2e12 cm^-2 over 3-5 nm gives only 0.08-0.15 V at Si-safe
+fields. This confirms the 3d cap: dipoles trim steps of <~0.1-0.2 eV but cannot do the alignment. The same applies to a
+JPL-style delta-doped back surface
+([Hoenk/Nikzad, US5376810](https://patents.google.com/patent/US5376810)): it controls the surface field but does not move a
+heterojunction band offset.
+
+### Result 3: a hole stack that works (Si(111) template)
+
+`stack.search(carrier='h', graded=True, orientation='(111)')` finds, with zero abrupt barriers:
+
+**SrSn2As2(0001) / Ge(1-x)Sn(x)(111), x = 0.25 (1.2 % strain; 0.5 % at x = 0.3) / grade GeSn -> Ge / Ge / graded SiGe -> Si(111)**
+
+- Ge0.75Sn0.25's valence band lies 0.09 eV above SrSn2As2's, so holes drop into it. The rest of the 0.6 eV climb is spread over
+  the GeSn and SiGe grades.
+- On Si(001) no hole route exists. The hexagonal absorber has no coincidence cell under ~30 % strain on any (001) cubic face.
+- **Field rule:** the drift field in every grade must exceed the grade's slope, dEv/L x eps/eps_Si. A typical CCD back-side
+  field of 1.5 kV/cm needs ~10 um of SiGe grade. At 5 kV/cm, 3 um is enough. That is the usual ~10 %/um graded-SiGe buffer
+  rate, and those buffers reach threading densities of mid-1e5 to 7e5 cm^-2
+  ([Isaacson & Fitzgerald](https://www.cambridge.org/core/journals/mrs-online-proceedings-library-archive/article/mid10-cm2-threading-dislocation-density-in-optimized-highge-content-relaxed-graded-sige-on-si-for-iiiv-solar-on-si/8797F0AEFB10BEAAFC44B2E413A7B0F5);
+  measured Ge/SiGe VBO: [arXiv:2603.18753](https://arxiv.org/pdf/2603.18753)).
+
+CCE of the best (x, grade) combination at 10 K, 2-um absorber:
+
+| E_Si | absorber carries the field | absorber screened (quasi-neutral) |
+|---|---|---|
+| 1.5 kV/cm | 0.78 | 0.15 |
+| 5 kV/cm | 0.92 | 0.17 |
+| 10 kV/cm | 0.95 | 0.17 |
+
+The narrow-gap absorber is quasi-neutral (doped, or semimetallic) and screens the field, so the right-hand column is the
+realistic one. **The stack is no longer the bottleneck; the absorber is.** Holes have to diffuse out of a relaxed absorber
+with ~1e8 cm^-2 threading dislocations (82 % lost in the bulk). Thinning the absorber helps directly (10 K, 5 kV/cm,
+screened): 0.2 um gives 0.85, 0.5 um 0.59, 1 um 0.33, 2 um 0.17. That trades target mass for CCE. The real fix is a
+**high-quality absorber**, see Result 4.
+
+### Result 4: tunnel oxides and wafer bonding: the lattice-free route
+
+III-V/Si wafer bonding leaves a ~2 nm amorphous interface, and heavily doped p+GaAs/n+Si bonded interfaces conduct as tunnel
+junctions ([Sci. Rep. 2, 349](https://doi.org/10.1038/srep00349);
+[TCO-bonded III-V/Si](https://ar5iv.labs.arxiv.org/html/1505.05453)). Thin Al2O3/SiOx interlayers passivate while still
+passing carriers by tunnelling
+([Al2O3 tunnelling interlayers under MoOx](https://www.osti.gov/pages/biblio/1615673-aluminum-oxide-passivating-tunneling-interlayers-molybdenum-oxide-hole-selective-contacts);
+[EPJ-PV 2024](https://www.epj-pv.org/articles/epjpv/pdf/2024/01/pv20240007.pdf)).
+
+Model: a bulk-quality absorber (no misfit, no threading dislocations; for example, grown separately and transferred, or
+exfoliated if the NaSn2As2-type vdW cleaving carries over, [arXiv:1710.09059](https://arxiv.org/pdf/1710.09059)) is bonded onto
+the Ge0.75Sn0.25 top of the graded template through an oxide. Hole barrier = literature oxide/Si VBO + Ev(abs) - Ev(Si). The WKB
+transmission per attempt enters as the interface transmission factor. Results at 10 K, 5 kV/cm, screened, 2-um absorber:
+
+| oxide | 0.3 nm | 0.5 nm | 1.0 nm | 1.5 nm |
+|---|---|---|---|---|
+| HfO2 (2.6 eV) | 0.86 | 0.75 | 0.03 | 0 |
+| Al2O3 (2.9 eV) | 0.85 | 0.65 | 0.008 | 0 |
+| SiO2 (4.4 eV) | 0.83 | 0.48 | 0.001 | 0 |
+
+A 2-um bonded absorber reaches 0.86 against 0.17 for the epitaxial one, as long as the bond oxide is <~0.5 nm. That is
+sub-monolayer-to-monolayer territory, close to direct (oxide-free) bonding. The ~2 nm amorphous layers of ordinary bonding
+would block holes completely, unless the layer is degenerately doped and conducts through gap states (as in the bonded TJs
+cited above). **Best-in-class route: direct or monolayer-oxide bonding of a bulk-quality absorber onto a graded
+GeSn/Ge/SiGe/Si(111) template.**
+
+### Tunnel junctions: what they can and cannot do here
+
+- An **interband (Esaki) tunnel junction cannot deliver a signal hole into the depleted CCD.** A TJ converts an electron
+  current in one band into a hole current in the other, by exchanging carriers with a majority-carrier reservoir on each
+  side. The CCD bulk is depleted and has no such reservoir. A TJ in the signal path would also connect the absorber's
+  majority carriers to the Si, which acts as a forward-biased leak: dark current.
+- Where TJs **are** useful:
+  1. **The absorber's electron contact.** The absorber is the new back contact. Its electrons (from each pair) and its
+     equilibrium charge have to go to the bias rail, and a p+/n+ TJ or a degenerate ohmic contact on the outer face does that
+     without a wide-gap barrier. This replaces the n+ ISDP back contact.
+  2. **Intraband tunnelling** (Result 4): thin bond oxides and amorphous bond layers are passed by tunnelling. That is the
+     tunnelling that matters for signal transport, and it requires <~0.5 nm of oxide.
+  3. **Thermionic-field emission** through 2-nm spikes (3d) at 135 K. At 10 K it is dead for anything over a few meV
+     (Result 2).
+
+### What this changes, and next steps
+
+1. The device is a ~10 K device. **Ask the CCD group whether a Skipper CCD runs at ~10 K**, or whether the absorber can be
+   thermally isolated on a separate cold stage. This decides the whole architecture.
+2. Hole route: Si(111) graded GeSn/Ge/SiGe template, with x <= 0.25 at the top.
+3. Absorber quality dominates. Either use a transferred, bulk-quality absorber bonded through <=0.5 nm oxide, or keep the
+   epitaxial absorber thin (<= 0.5 um).
+4. Still needed: the DFT offset of SrSn2As2|GeSn (the 0.09 eV alignment rests on the estimated chi of 4.56 +- 0.54 eV), low-T
+   mobilities, and Sn segregation in GeSn (x = 0.25 on Si is metastable; the CVD record is ~18-22 % Sn,
+   [RSC Nanoscale Adv. 2021](https://pubs.rsc.org/en/content/articlepdf/2021/na/d0na00680g)).
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

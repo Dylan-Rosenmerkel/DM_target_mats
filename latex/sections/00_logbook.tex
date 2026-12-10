@@ -2,6 +2,32 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
+\textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every
+hole the stack collects, it collects whether the hole came from a DM event or from thermal generation, because both are
+thermalised within picoseconds. So the dark current is the absorber's thermal generation times the CCE, and no interface
+design can remove it.
+
+\textbf{Results} (\texttt{research/interfaces/scripts/hole\_route.py}, README \S3e):
+\begin{itemize}
+\item \textbf{Temperature.} With $G=n_i^2/(N_D\tau)$ ($N_D=10^{17}$\,cm$^{-3}$, $\tau=1\,\mu$s) and a 2\,$\mu$m SrSn$_2$As$_2$
+  layer, the dark current is $\sim7\times10^{17}$ e/pix/day at 135\,K. It falls below $10^{-3}$ only for $T\lesssim10.6$\,K.
+  Buffer layers must not have a narrower gap than the absorber: Ge$_{0.7}$Sn$_{0.3}$ ($E_g\approx0$) is excluded and
+  $x\le0.25$ is allowed.
+\item \textbf{Abrupt offsets.} A step $\phi$ in a field $E$ is a triangular barrier with
+  $T=\exp[-4\sqrt{2m}\,\phi^{3/2}/(3q\hbar E)]$. For $\phi=0.6$\,eV this needs $\sim2\times10^7$\,V/cm, so doping dipoles
+  (0.1--0.15\,V at Si-safe fields) cannot do the alignment. At 10\,K, compositional grading is the only transport.
+\item \textbf{Hole stack (Si(111)).} SrSn$_2$As$_2$/Ge$_{0.75}$Sn$_{0.25}$/grade/Ge/graded SiGe/Si has no abrupt barrier.
+  The grades need a field larger than their slope, which means $\sim$3\,$\mu$m of SiGe grade at 5\,kV/cm. CCE is 0.92 if the
+  absorber carries the field and 0.17 if it is screened. In the screened case, holes are lost to absorber threading
+  dislocations; CCE is 0.85 at 0.2\,$\mu$m. No (001) route exists.
+\item \textbf{Bonding and tunnelling.} A bulk-quality absorber bonded through $\le0.5$\,nm of HfO$_2$/Al$_2$O$_3$/SiO$_2$ gives
+  CCE 0.48--0.86. At $\ge1$\,nm the oxide blocks the holes. An interband tunnel junction cannot inject a signal hole into a
+  depleted CCD, because it needs majority reservoirs on both sides. Its role here is the absorber's electron contact.
+\end{itemize}
+\textbf{Open:} whether a Skipper CCD can run at $\sim$10\,K, or whether the absorber needs its own cold stage. Also still
+needed: the DFT offset of SrSn$_2$As$_2$/GeSn.
+
 \subsection*{2026-12-10 -- Stack optimisation with charge losses: the first step out of SrSn$_2$As$_2$ decides everything}
 The 1D transport model now includes the main ways charge is lost:
 \begin{itemize}

@@ -59,7 +59,7 @@ def interface(A, B, carrier, max_strain, only=None):
 
 def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_strain=0.04, min_gap=0.0, top=10,
            exclude_elements=('Hg', 'Cd', 'Tl'), allow_amorphous=False, window_margin=0.3, extra_filter=None,
-           orientation='(001)', graded=False):
+           orientation='(001)', graded=False, absorber_strain=None):
     """... graded=True: a step between two members of one alloy family can be replaced by a compositional grade, so it
     costs no abrupt barrier (its 'barrier' is kept as 'barrier_abrupt' and set to 0, 'graded' = True). Crossing a grade
     still needs a field; ifx.optimize sizes it."""
@@ -90,7 +90,8 @@ def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_str
     def link(A, B):
         k = (A.name, B.name)
         if k not in cache:
-            ok, st = interface(A, B, carrier, max_strain, only=only)
+            cap = absorber_strain if (absorber_strain is not None and A.name == target) else max_strain
+            ok, st = interface(A, B, carrier, cap, only=only)     # absorber_strain: the absorber relaxes anyway
             st['graded'] = False
             if graded and same_family(by, A.name, B.name):
                 st['barrier_abrupt'] = st['barrier']; st['barrier'] = 0.0; st['graded'] = True

@@ -117,8 +117,9 @@ def build(mats, names, thick_um, grade_um, decades, carrier, tau0, tau_abs, n=40
 
 def evaluate(mats, names, thick_um, grade_um, decades, carrier='e', T=135.0, V_drive=5.0, tau0=1e-7, tau_abs=1e-6,
              S_back=1e3, losses=True, tunnel=True, trans_list=None, strain_list=None, vdw_list=None, breakdown=False,
-             dipoles=None):
-    """CCE of one design. dipoles: {material interface i: eV} offset reduction at abrupt interfaces. thick_um: per material layer (absorber and Si ends included); grade_um: per interface (0 = abrupt);
+             dipoles=None, screened_absorber=False):
+    """CCE of one design. screened_absorber=True: the absorber is quasi-neutral (a narrow-gap / semimetallic absorber screens
+    the applied field), so carriers leave it by diffusion only; the drive field is cancelled there. dipoles: {material interface i: eV} offset reduction at abrupt interfaces. thick_um: per material layer (absorber and Si ends included); grade_um: per interface (0 = abrupt);
     strain_list / vdw_list: per interface (from the stack search). trans_list: per material interface (applied to the
     abrupt interface; for a graded interface it multiplies the first face only)."""
     nI = len(names) - 1
@@ -160,6 +161,10 @@ def evaluate(mats, names, thick_um, grade_um, decades, carrier='e', T=135.0, V_d
     V_bi = [0.0] * len(devs)
     for k in range(1, len(devs) - 1):
         V_bi[k] = decades.get(role[k], 0.0) * dd.KB * T * math.log(10)
+    if screened_absorber:
+        eps = [d.eps for d in devs]; t = [d.thick_um * 1e-4 for d in devs]
+        E0 = V_drive / (eps[0] * sum(ti / ei for ti, ei in zip(t, eps)))
+        V_bi[0] = -E0 * t[0]
     r = dd.solve(devs, carrier=carrier, T=T, V_drive=V_drive, S_back=S_back, S_list=S_dev, V_bi=V_bi,
                  trans_list=tr_dev, tunnel=tunnel, breakdown=breakdown, dipole_list=dip_dev)
     return r, info, devs
