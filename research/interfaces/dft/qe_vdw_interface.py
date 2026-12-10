@@ -134,6 +134,7 @@ def main():
     d3 = ", vdw_corr='dft-d3'"
     # 1. relax the absorber on the frozen Si slab
     fixed = [i < nsi for i in range(len(both))]
+    both = Q.resume_positions(wd, 'int_relax', both)
     Q.run('int_relax', Q.pw_text('int_relax', both, k, slab=True, relax=True, extra_sys=d3, fixed=fixed), a.np, wd)
     rel = read(os.path.join(wd, 'int_relax.out'), format='espresso-out', index=-1)
     Q.clean(wd, 'int_relax')
