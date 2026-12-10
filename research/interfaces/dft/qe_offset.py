@@ -81,7 +81,7 @@ def pw_input(tag, cell, symbols, frac, kpts, ecut, calc='scf', extra_ctrl='', ex
     _, _, pseudo = env()
     els = sorted(set(symbols), key=symbols.index)
     lines = [f"&control\n  calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
-             f"  tprnfor=.true., forc_conv_thr=1d-4 {extra_ctrl}\n/\n",
+             f"  tprnfor=.true., forc_conv_thr=5d-4 {extra_ctrl}\n/\n",
              f"&system\n  ibrav=0, nat={len(symbols)}, ntyp={len(els)}, ecutwfc={ecut} {extra_sys}\n/\n",
              "&electrons\n  conv_thr=1d-9, mixing_beta=0.4\n/\n"]
     if ions:
