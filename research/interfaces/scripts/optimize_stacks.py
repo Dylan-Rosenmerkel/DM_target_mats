@@ -3,7 +3,7 @@
 Steps
 1. Threshold scan: CCE of absorber | X versus the first abrupt step dE, for a clean interface and a misfit-relaxed one.
 2. Stack search with grading: steps inside one alloy family cost no abrupt barrier (ifx.stack.search(graded=True)).
-   Runs for Si(001) growth and, for comparison, free orientation.
+   Runs for Si(001) growth (the CCD) and, for comparison, Si(111) growth; every cubic layer shares the wafer orientation.
 3. For the top stacks of each carrier, optimise three scenarios. All three include the losses: misfit traps from
    Matthews-Blakeslee relaxation, threading dislocations and WKB tunnelling.
      abrupt      thicknesses only
@@ -56,7 +56,7 @@ def main():
     by = {m.name: m for m in mats}
     out = dict(threshold=threshold(by, a.target, a.T, a.V), runs=[], settings=vars(a))
     print('threshold scan done', flush=True)
-    for orient in ('(001)', None):
+    for orient in ('(001)', '(111)'):   # consistent growth orientation for every cubic layer (free mixing is unphysical)
         for car in ('e', 'h'):
             stacks, _ = S.search(mats, target=a.target, carrier=car, max_layers=3, graded=True, top=a.top,
                                  orientation=orient)
