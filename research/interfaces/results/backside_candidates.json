@@ -1,0 +1,156 @@
+{
+ "candidates": [
+  {
+   "name": "Sb2Te3",
+   "Eg": 0.21,
+   "Ev": -5.590973241711532,
+   "Ec": -5.380973241711532,
+   "source": "EA rule",
+   "hole_drop": 0.4209732417115317,
+   "elec_drop": -1.3309732417115319,
+   "T_max_K_0p2um": 52.601145106003365,
+   "vdw": true,
+   "deposition": "vdW epitaxy / sputter, ~200-250 C"
+  },
+  {
+   "name": "Bi2Se3",
+   "Eg": 0.3,
+   "Ev": -5.521425884506624,
+   "Ec": -5.221425884506624,
+   "source": "EA rule",
+   "hole_drop": 0.35142588450662426,
+   "elec_drop": -1.1714258845066245,
+   "T_max_K_0p2um": 70.98174888733104,
+   "vdw": true,
+   "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
+  },
+  {
+   "name": "InAs",
+   "Eg": 0.354,
+   "Ev": -5.2540000000000004,
+   "Ec": -4.9,
+   "source": "EA rule",
+   "hole_drop": 0.08400000000000052,
+   "elec_drop": -0.8500000000000005,
+   "T_max_K_0p2um": 86.08787638967857,
+   "vdw": false,
+   "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding"
+  },
+  {
+   "name": "Bi2Te3",
+   "Eg": 0.15,
+   "Ev": -5.237605115837622,
+   "Ec": -5.087605115837621,
+   "source": "EA rule",
+   "hole_drop": 0.06760511583762163,
+   "elec_drop": -1.0376051158376214,
+   "T_max_K_0p2um": 39.24914898919496,
+   "vdw": true,
+   "deposition": "vdW epitaxy / sputter, ~250 C"
+  },
+  {
+   "name": "SnTe",
+   "Eg": 0.18,
+   "Ev": -5.178872715916521,
+   "Ec": -4.998872715916521,
+   "source": "EA rule",
+   "hole_drop": 0.008872715916520946,
+   "elec_drop": -0.9488727159165213,
+   "T_max_K_0p2um": 46.53085788163453,
+   "vdw": false,
+   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))"
+  },
+  {
+   "name": "PbSe",
+   "Eg": 0.27,
+   "Ev": -4.970000000000001,
+   "Ec": -4.7,
+   "source": "EA rule",
+   "hole_drop": -0.1999999999999993,
+   "elec_drop": -0.6500000000000004,
+   "T_max_K_0p2um": 69.49589367330496,
+   "vdw": false,
+   "deposition": ""
+  },
+  {
+   "name": "PbTe",
+   "Eg": 0.31,
+   "Ev": -4.909999999999999,
+   "Ec": -4.6,
+   "source": "EA rule",
+   "hole_drop": -0.2600000000000007,
+   "elec_drop": -0.5499999999999998,
+   "T_max_K_0p2um": 81.68955209786196,
+   "vdw": false,
+   "deposition": ""
+  },
+  {
+   "name": "GaSb",
+   "Eg": 0.726,
+   "Ev": -4.786,
+   "Ec": -4.06,
+   "source": "EA rule",
+   "hole_drop": -0.38400000000000034,
+   "elec_drop": -0.009999999999999787,
+   "T_max_K_0p2um": 166.72472069545017,
+   "vdw": false,
+   "deposition": ""
+  },
+  {
+   "name": "InSb",
+   "Eg": 0.17,
+   "Ev": -4.76,
+   "Ec": -4.59,
+   "source": "EA rule",
+   "hole_drop": -0.41000000000000014,
+   "elec_drop": -0.54,
+   "T_max_K_0p2um": 43.820166946163596,
+   "vdw": false,
+   "deposition": ""
+  },
+  {
+   "name": "Ge",
+   "Eg": 0.66,
+   "Ev": -4.66,
+   "Ec": -4.0,
+   "source": "EA rule",
+   "hole_drop": -0.5099999999999998,
+   "elec_drop": 0.04999999999999982,
+   "T_max_K_0p2um": 150.5596894026285,
+   "vdw": false,
+   "deposition": "low-T CVD/MBE ~350-450 C or a-Ge sputter"
+  },
+  {
+   "name": "SrSn2As2",
+   "Eg": 0.04,
+   "Ev": -4.573705074321613,
+   "Ec": -4.533705074321613,
+   "source": "EA rule",
+   "hole_drop": -0.5962949256783867,
+   "elec_drop": -0.48370507432161336,
+   "T_max_K_0p2um": 11.138927440415314,
+   "vdw": false,
+   "deposition": "no thin-film growth reported; flux crystals -> transfer / bonding"
+  },
+  {
+   "name": "a-Sn",
+   "Eg": 0.0,
+   "Ev": -3.97,
+   "Ec": -3.97,
+   "source": "EA rule",
+   "hole_drop": -1.1999999999999997,
+   "elec_drop": 0.07999999999999963,
+   "T_max_K_0p2um": 0.3,
+   "vdw": false,
+   "deposition": ""
+  }
+ ],
+ "phi_min": {
+  "135": 0.7205930327705012,
+  "100": 0.5286004142938354,
+  "77": 0.40355382740199836,
+  "40": 0.205123379636381,
+  "20": 0.1001724577163902,
+  "10": 0.048891612807294954
+ }
+}

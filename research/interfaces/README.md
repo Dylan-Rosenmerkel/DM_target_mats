@@ -337,6 +337,56 @@ GeSn/Ge/SiGe/Si(111) template.**
    mobilities, and Sn segregation in GeSn (x = 0.25 on Si is metastable; the CVD record is ~18-22 % Sn,
    [RSC Nanoscale Adv. 2021](https://pubs.rsc.org/en/content/articlepdf/2021/na/d0na00680g)).
 
+## 3f. Backside absorber on a thinned CCD: candidates, energy filter, and the DFT campaign (2026-12-10)
+
+User plan: thin a working Skipper CCD, deposit a target on the back, and get the absorber's charge into the Si for readout.
+
+**Three rules.**
+- The offset has to point the right way for the collected carrier. A p-channel CCD collects holes, so the absorber needs
+  Ev(X) <= Ev(Si) (a "deep" valence band). An n-channel CCD collects electrons, so it needs Ec(X) >= Ec(Si).
+- The absorber's gap sets the operating temperature through dark current (§3e, `lowT.T_max`).
+- The existing n+ poly / ITO back contact is a hole sink. It has to be removed, or replaced by the absorber stack acting as the
+  bias contact.
+
+**Candidates** (`scripts/backside_candidates.py` -> `results/backside_candidates.md`; electron-affinity rule now, DFT once
+queue 67 lands):
+
+| material | Eg | hole drop into Si | T_max (0.2 um) | deposition |
+|---|---|---|---|---|
+| Sb2Te3 | 0.21 | +0.42 | 53 K | vdW epitaxy / sputter, ~200-250 C |
+| Bi2Se3 | 0.30 | +0.35 | 71 K | vdW epitaxy, MBE ~250-300 C, any orientation |
+| InAs | 0.35 | +0.08 | 86 K | MBE ~400-450 C (11.6 % mismatch) or bonding |
+| Bi2Te3 | 0.15 | +0.07 | 39 K | vdW epitaxy / sputter ~250 C |
+| SnTe | 0.18 | +0.01 | 47 K | evaporation / MBE ~250 C |
+| Ge (n-channel) | 0.66 | electron drop +0.05 | 151 K | low-T CVD / a-Ge |
+
+**Energy-filter mode** (PtSi Schottky-barrier IR CCD precedent): use a thin absorber behind a deliberate barrier phi. Hot carriers
+above phi cross into the Si; thermal ones from the reservoir are suppressed by exp(-phi/kT). The minimum barrier for
+1e-3 e/pix/day, `lowT.phi_min`:
+
+| T (K) | 135 | 100 | 77 | 40 | 20 | 10 |
+|---|---|---|---|---|---|---|
+| phi_min (eV) | 0.72 | 0.53 | 0.40 | 0.21 | 0.10 | 0.05 |
+
+`lowT.fowler_yield` gives the internal-emission yield Y = C (E - phi)^2 / E.
+
+**Experiment for the first device:** illuminate with sub-Si-gap infrared light (LEDs at 1.3, 1.55 and 2 um; Si is transparent
+there). Every electron the Skipper counts then came from the absorber, so the transfer efficiency per absorbed photon is measured
+directly. A Fowler plot (sqrt(Y E) against E) gives the barrier, and a temperature scan of the dark current (Arrhenius) gives it
+a second way. Run a positive control first (PtSi, or Ge on the thinned back). Keep the process <= ~400 C after metallization.
+
+**DFT campaign** (user, 2026-12-10: ZrTe5 paused, full DFT for the new materials and the interfaces).
+- **Queue 67: absolute band edges vs vacuum.** `dft/qe_slab_ip.py` uses PseudoDojo v0.4 fully relativistic ONCV, 70 Ry,
+  experimental lattices. It runs a bulk scalar-relativistic and a bulk SOC calculation (the SOC shift of the VBM; Si gives
+  16 meV = Delta/3, as it should), then a relaxed symmetric slab with dipole correction, and the
+  macro-average-to-vacuum lineup. Slabs: Si(111)-H and Ge(111)-H (8 bilayers), Bi2Se3 / Sb2Te3 / Bi2Te3 (4 QL), InAs(110)
+  (9 layers), SnTe(001) (7 layers), and SrSn2As2(0001) (3 blocks, half-Sr faces, 2x1 cell). Check: Ev(Ge) - Ev(Si) here
+  against the explicit Si/Ge(001) interface (0.854 eV) measures the dipole error of the vacuum alignment.
+- **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
+  Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
+  Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
+  first look); Sb2Te3 sqrt7 on Si 3x3 (+2.1 %, large; later). Final offset = natural (queue 67) + D.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

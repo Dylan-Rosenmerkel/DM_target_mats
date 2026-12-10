@@ -139,3 +139,21 @@ def test_gesn_family():
     g = by['Ge0.75Sn0.25']
     assert by['Ge'].a < g.a < by['a-Sn'].a and 0.0 < g.Eg < by['Ge'].Eg and g.Ev > by['Ge'].Ev
     assert MM.same_family(by, 'Ge', 'Ge0.75Sn0.25')
+
+
+def test_energy_filter_barrier():
+    from ifx import lowT
+    assert lowT.phi_min(10) < lowT.phi_min(40) < lowT.phi_min(135)
+    assert 0.6 < lowT.phi_min(135) < 0.85 and lowT.fowler_yield(0.1, 0.2) == 0.0 < lowT.fowler_yield(0.5, 0.2)
+
+
+def test_slab_builders():
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'dft'))
+    import qe_slab_ip as Q
+    s, _ = Q.slab_cell('Si')
+    assert s.get_chemical_formula() == 'H2Si16'
+    s, _ = Q.slab_cell('Bi2Se3')
+    assert s.get_chemical_formula() == 'Bi8Se12'
+    s, _ = Q.slab_cell('SrSn2As2')
+    assert s.get_chemical_formula() == 'As12Sn12Sr6'

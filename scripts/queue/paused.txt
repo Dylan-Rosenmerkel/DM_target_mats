@@ -2,3 +2,4 @@
 56 # paused 2026-11-30 by the user: no PCC work in this session, DFT only
 59 # paused 2026-11-30 21:10 UTC: relaunch loop; replaced by the EXXG=80 run
 60 # superseded by queue 61
+22 # paused 2026-12-10 20:00 UTC by the user: focus on backside-absorber materials DFT + interface DFT (ZrTe5 eta2 pass at 65/150 q, resumes from per-q cache)

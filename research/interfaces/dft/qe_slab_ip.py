@@ -1,0 +1,354 @@
+"""Absolute band edges (vs vacuum) from slab + bulk DFT (Quantum ESPRESSO, PBE, PseudoDojo fully-relativistic ONCV set).
+
+Basic idea
+----------
+The band offset between two materials is the difference of their valence-band maxima on one common energy scale. The vacuum
+level is such a scale: Ev(X) = -IP(X). A slab with vacuum on both sides gives the vacuum level, and its middle is bulk-like, so
+
+    Ev_vac = [Ev - Vbar]_bulk + Vmacro_mid(slab) - V_vac(slab)          (all potentials: pp.x plot_num 11, V_loc + V_H)
+
+[Ev - Vbar]_bulk : VBM relative to the cell-averaged potential of the bulk (same pseudopotentials, cutoff, lattice).
+Vmacro_mid       : macroscopic average (box windows = layer period) of the slab potential at the slab centre.
+V_vac            : the flat potential in the vacuum.
+
+Spin-orbit coupling: the slabs run scalar-relativistic (lspinorb=.false.: the fully-relativistic pseudopotentials are averaged).
+The SOC shift of the VBM relative to the average potential is taken from bulk: dSOC = [Ev - Vbar]_FR - [Ev - Vbar]_SR, and
+added to Ev_vac.
+
+Limits: this is the "natural" (Anderson-type) alignment. It omits the dipole of the actual A|B interface. That is small for van der
+Waals interfaces, but it can be 0.1-0.3 eV for covalent ones. The Si/Ge(001) superlattice (qe_offset.py, dEv = 0.854 eV) checks
+it: compare with Ev_vac(Ge) - Ev_vac(Si). PBE places Ev too high (IP too small) by a few tenths of an eV in all materials. Most
+of that cancels in offsets taken against Si computed the same way, so results are reported as Ev_vac and as Ev - Ev(Si).
+Conduction edges use experimental gaps (Ec = Ev + Eg_exp). PBE(+SOC) gaps are reported only as a check.
+
+Usage:  python qe_slab_ip.py --mat Bi2Se3 --work $DMT_WORK/interfaces/ip --np 4
+Result: <work>/<mat>/ip.json, merged into research/interfaces/results/dft_ip.json.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
+
+import numpy as np
+from ase import Atoms
+from ase.build import bulk, surface
+from ase.neighborlist import neighbor_list
+from ase.spacegroup import crystal
+
+RY = 13.605693122994
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_ip.json')
+ECUT = 70.0
+VAC = 16.0
+
+# experimental lattice data (A) and gaps (eV, low T): Si/Ge/InAs Madelung; SnTe Dimmock; Bi2Se3 / Bi2Te3 / Sb2Te3 Nakajima 1963
+# lattices, gaps 0.30 / 0.15 / 0.21 (optical, low T); SrSn2As2 COD 1008468 + expt_z.json (gap: GW 0.036, see HANDOFF).
+TETRADYMITE = {'Bi2Se3': ('Bi', 'Se', 4.143, 28.636, 0.4008, 0.2117, 0.30),
+               'Bi2Te3': ('Bi', 'Te', 4.386, 30.497, 0.4001, 0.2095, 0.15),
+               'Sb2Te3': ('Sb', 'Te', 4.264, 30.458, 0.3988, 0.2128, 0.21)}
+EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
+          **{k: v[6] for k, v in TETRADYMITE.items()}}
+
+
+def env():
+    qe = os.environ.get('QE_BIN', os.path.expanduser('~/opt/qe/bin'))
+    mpi = os.environ.get('DMT_MPIRUN', 'mpirun --allow-run-as-root')
+    pseudo = os.environ.get('IFX_PSEUDO_FR', os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')),
+                                                          'interfaces', 'pseudo_fr'))
+    return qe, mpi, pseudo
+
+
+PSEUDO = {'Bi': 'Bi-d_r', 'Se': 'Se-d_r', 'Te': 'Te-d_r', 'Sb': 'Sb-d_r', 'In': 'In-d_r', 'As': 'As-d_r', 'Sn': 'Sn-d_r',
+          'Sr': 'Sr-sp_r', 'Si': 'Si_r', 'Ge': 'Ge-d_r', 'H': 'H_r'}
+
+
+# ----------------------------------------------------------------------------------------------------------------- structures
+def tetradymite(mat):
+    A, B, a, c, zA, zB, _ = TETRADYMITE[mat]
+    return crystal([A, B, B], basis=[(0, 0, zA), (0, 0, 0), (0, 0, zB)], spacegroup=166, cellpar=[a, a, c, 90, 90, 120],
+                   primitive_cell=False)
+
+
+def srsn2as2():
+    z = json.load(open(os.path.join(HERE, '..', '..', '..', 'dft', 'SrSn2As2', 'expt_z.json')))
+    return crystal(['Sr', 'Sn', 'As'], basis=[(0, 0, 0), (0, 0, z['zSn']), (0, 0, z['zAs'])], spacegroup=166,
+                   cellpar=[4.204, 4.204, 26.728, 90, 90, 120], primitive_cell=False)
+
+
+def primitive(atoms):
+    from ase.spacegroup import get_spacegroup  # noqa: F401  (spglib used below when available)
+    try:
+        import spglib
+        lat, pos, num = spglib.find_primitive((atoms.cell[:], atoms.get_scaled_positions(), atoms.numbers), symprec=1e-3)
+        return Atoms(numbers=num, cell=lat, scaled_positions=pos, pbc=True)
+    except Exception:
+        return atoms
+
+
+def bulk_cell(mat):
+    if mat in ('Si', 'Ge'):
+        return bulk(mat, 'diamond', a={'Si': 5.431, 'Ge': 5.658}[mat])
+    if mat == 'InAs':
+        return bulk('InAs', 'zincblende', a=6.058)
+    if mat == 'SnTe':
+        return bulk('SnTe', 'rocksalt', a=6.320)
+    if mat in TETRADYMITE:
+        return primitive(tetradymite(mat))
+    if mat == 'SrSn2As2':
+        return primitive(srsn2as2())
+    raise KeyError(mat)
+
+
+def passivate_H(slab, el, nn, dH):
+    """Add H to under-coordinated surface atoms of a tetrahedral slab, along the missing bond directions."""
+    while True:                              # drop atoms bonded once (a bad cut leaves them with 3 dangling bonds)
+        i = neighbor_list('i', slab, nn * 1.15)
+        cnt = np.bincount(i, minlength=len(slab))
+        bad = [k for k in range(len(slab)) if cnt[k] < 2]
+        if not bad:
+            break
+        del slab[bad]
+    i, j, D = neighbor_list('ijD', slab, nn * 1.15)
+    add = []
+    for a in range(len(slab)):
+        vec = D[i == a]
+        if len(vec) >= 4:
+            continue
+        u = vec / np.linalg.norm(vec, axis=1)[:, None]
+        if len(vec) == 3:                    # one dangling bond: opposite to the sum of the three bonds
+            d = -u.sum(0); d /= np.linalg.norm(d)
+            add.append(slab.positions[a] + dH * d)
+    for p in add:
+        slab += Atoms('H', positions=[p])
+    return slab
+
+
+def layer_cut(conv, n_period, period_c, gap_axis_tol=0.5):
+    """Slab of n_period periods of a layered hexagonal cell, cut in its largest interlayer gap, with vacuum."""
+    rep = conv.repeat((1, 1, math.ceil(n_period * period_c / conv.cell.lengths()[2]) + 1))
+    z = rep.positions[:, 2]
+    zs = np.sort(np.unique(np.round(z, 3)))
+    gaps = np.diff(zs)
+    g = np.argmax(gaps[: len(zs) // 3]) if len(zs) > 3 else 0
+    z0 = zs[g] + 0.5 * gaps[g]
+    keep = (z > z0) & (z < z0 + n_period * period_c)
+    s = rep[keep]
+    s.positions[:, 2] -= s.positions[:, 2].min()
+    cell = s.cell.copy(); cell[2] = [0, 0, s.positions[:, 2].max() + VAC]
+    s.set_cell(cell); s.center(axis=2); s.pbc = True
+    return s
+
+
+def slab_cell(mat):
+    """Returns (slab, macro-average windows in A)."""
+    if mat in ('Si', 'Ge'):
+        a = {'Si': 5.431, 'Ge': 5.658}[mat]
+        s = surface(bulk(mat, 'diamond', a=a), (1, 1, 1), 9, vacuum=VAC / 2)   # 9 x 2 planes -> 8 bilayers after the cut
+        s = passivate_H(s, mat, a * math.sqrt(3) / 4, 1.48 if mat == 'Si' else 1.53)
+        s.center(vacuum=VAC / 2, axis=2)
+        return s, [a / math.sqrt(3)]
+    if mat == 'InAs':
+        s = surface(bulk('InAs', 'zincblende', a=6.058), (1, 1, 0), 9, vacuum=VAC / 2)
+        return s, [6.058 * math.sqrt(2) / 4]
+    if mat == 'SnTe':
+        s = surface(bulk('SnTe', 'rocksalt', a=6.320), (0, 0, 1), 7, vacuum=VAC / 2)
+        return s, [6.320 / 2]
+    if mat in TETRADYMITE:
+        c = TETRADYMITE[mat][3]
+        return layer_cut(tetradymite(mat), 4, c / 3), [c / 3]
+    if mat == 'SrSn2As2':
+        return srsn2as2_slab(), [26.728 / 3]
+    raise KeyError(mat)
+
+
+def srsn2as2_slab(n_blocks=3):
+    """Stoichiometric, Sr-half-terminated SrSn2As2(0001) slab in a 2x1 surface cell: n Sn2As2 blocks, n-1 full Sr layers inside,
+    one Sr (half layer) on each face. Charge-neutral and non-polar on average (Sr2+ halves balance (Sn2As2)2-)."""
+    conv = srsn2as2().repeat((2, 1, 2))
+    z = conv.positions[:, 2]
+    sr = np.where(conv.get_chemical_symbols() == np.array('Sr'))[0] if False else \
+        np.array([k for k, s in enumerate(conv.get_chemical_symbols()) if s == 'Sr'])
+    zsr = np.sort(np.unique(np.round(z[sr], 3)))
+    lo, hi = zsr[0], zsr[n_blocks]
+    keep = (z > lo - 0.1) & (z < hi + 0.1)
+    s = conv[keep]
+    zz = s.positions[:, 2]
+    sym = s.get_chemical_symbols()
+    drop = []
+    for zt in (lo, hi):
+        idx = [k for k in range(len(s)) if sym[k] == 'Sr' and abs(zz[k] - zt) < 0.1]
+        drop.append(idx[0])
+    del s[drop]
+    s.positions[:, 2] -= s.positions[:, 2].min()
+    cell = s.cell.copy(); cell[2] = [0, 0, s.positions[:, 2].max() + VAC]
+    s.set_cell(cell); s.center(axis=2); s.pbc = True
+    return s
+
+
+# ---------------------------------------------------------------------------------------------------------------------- QE
+def run(tag, text, np_, wd, prog='pw.x'):
+    qe, mpi, _ = env()
+    inp, out, done = (os.path.join(wd, f'{tag}.{s}') for s in ('in', 'out', 'done'))
+    if not os.path.exists(done):
+        open(inp, 'w').write(text)
+        if prog == 'pw.x' and np_ > 1:
+            cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} -nk {min(np_, 2)} -in {tag}.in > {tag}.out 2>&1'
+        else:
+            cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
+        subprocess.run(cmd, shell=True, check=True)
+        open(done, 'w').close()
+    return open(out).read()
+
+
+def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, extra_sys='', fixed=None):
+    _, _, pseudo = env()
+    sym = atoms.get_chemical_symbols()
+    els = sorted(set(sym), key=sym.index)
+    from ase.data import atomic_masses, atomic_numbers
+    sysx = ", noncolin=.true., lspinorb=.true." if soc else ''
+    if slab:
+        sysx += ", edir=3, emaxpos=0.98, eopreg=0.02, eamp=0.0"
+    ctrl = "tefield=.true., dipfield=.true.," if slab else ''
+    t = [f"&control\n  calculation='{'relax' if relax else calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
+         f"  disk_io='low', {ctrl} forc_conv_thr=1d-3, etot_conv_thr=1d-5\n/\n",
+         f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, occupations='fixed', nosym=.false. {sysx} {extra_sys}\n/\n",
+         "&electrons\n  conv_thr=1d-9, mixing_beta=0.3, mixing_mode='local-TF'\n/\n"]
+    if relax:
+        t.append("&ions\n/\n")
+    t.append('ATOMIC_SPECIES\n' + ''.join(f'  {e} {atomic_masses[atomic_numbers[e]]:.3f} {PSEUDO[e]}.upf\n' for e in els))
+    t.append('CELL_PARAMETERS angstrom\n' + ''.join(f'  {v[0]:.10f} {v[1]:.10f} {v[2]:.10f}\n' for v in atoms.cell))
+    fx = fixed if fixed is not None else [False] * len(sym)
+    t.append('ATOMIC_POSITIONS angstrom\n' + ''.join(f'  {s} {p[0]:.8f} {p[1]:.8f} {p[2]:.8f}' + (' 0 0 0' if f else '') + '\n'
+                                                      for s, p, f in zip(sym, atoms.positions, fx)))
+    t.append('K_POINTS automatic\n  ' + ' '.join(str(k) for k in kpts) + ' 0 0 0\n')
+    return ''.join(t)
+
+
+def kgrid(atoms, dens=30.0, slab=False):
+    L = atoms.cell.lengths()
+    k = [max(1, int(math.ceil(dens / l))) for l in L]
+    if slab:
+        k[2] = 1
+    return k
+
+
+def xml(wd, tag):
+    return ET.parse(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'data-file-schema.xml')).getroot()
+
+
+def edges(wd, tag, soc):
+    x = xml(wd, tag)
+    ne = int(round(float(x.find('.//nelec').text)))
+    nocc = ne if soc else ne // 2
+    vb, cb = -1e9, 1e9
+    for ks in x.iter('ks_energies'):
+        ev = np.array(ks.find('eigenvalues').text.split(), float) * 2 * RY
+        vb = max(vb, ev[nocc - 1])
+        if len(ev) > nocc:
+            cb = min(cb, ev[nocc])
+    return vb, cb
+
+
+def potential(wd, tag):
+    txt = (f"&inputpp\n  prefix='{tag}', outdir='./tmp_{tag}', filplot='{tag}.pot', plot_num=11\n/\n"
+           f"&plot\n  iflag=3, output_format=6, fileout='{tag}.cube', nfile=1, filepp(1)='{tag}.pot', weight(1)=1.0\n/\n")
+    run(f'pp_{tag}', txt, 1, wd, prog='pp.x')
+    from ase.io.cube import read_cube_data
+    data, atoms = read_cube_data(os.path.join(wd, f'{tag}.cube'))
+    return data * RY, atoms
+
+
+def macro(planar, L, windows):
+    n = len(planar); dz = L / n; v = planar.copy()
+    for w in windows:
+        m = max(1, int(round(w / dz)))
+        k = np.zeros(n); k[:m] = 1.0 / m
+        v = np.real(np.fft.ifft(np.fft.fft(v) * np.fft.fft(k)))
+        v = np.roll(v, -(m // 2))
+    return v
+
+
+def clean(wd, tag):
+    """Keep only the xml (band energies) of a finished run: the wavefunctions are not needed and the disk is small."""
+    d = os.path.join(wd, f'tmp_{tag}')
+    if not os.path.isdir(d):
+        return
+    for root, _, files in os.walk(d):
+        for f in files:
+            if not f.endswith('.xml'):
+                os.remove(os.path.join(root, f))
+
+
+# --------------------------------------------------------------------------------------------------------------------- main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--mat', required=True)
+    ap.add_argument('--work', default=os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'ip'))
+    ap.add_argument('--np', type=int, default=4)
+    ap.add_argument('--no-relax', action='store_true')
+    a = ap.parse_args()
+    mat = a.mat
+    wd = os.path.join(a.work, mat); os.makedirs(wd, exist_ok=True)
+    res = dict(mat=mat, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
+
+    # 1. bulk, scalar-relativistic and with SOC: [Ev - Vbar]
+    B = bulk_cell(mat)
+    kb = kgrid(B, 48.0)
+    for soc in (False, True):
+        tag = f'bulk_{"fr" if soc else "sr"}'
+        run(tag, pw_text(tag, B, kb, soc=soc), a.np, wd)
+        if not os.path.exists(os.path.join(wd, f'{tag}.cube')):
+            potential(wd, tag)
+        v, _ = potential(wd, tag)
+        vb, cb = edges(wd, tag, soc)
+        res[f'{tag}_Ev_minus_Vbar'] = float(vb - v.mean())
+        res[f'{tag}_gap_PBE'] = float(cb - vb)
+        clean(wd, tag)
+    res['dSOC_VBM'] = res['bulk_fr_Ev_minus_Vbar'] - res['bulk_sr_Ev_minus_Vbar']
+
+    # 2. slab (scalar-relativistic; ions relaxed), potential lineup to vacuum
+    S, windows = slab_cell(mat)
+    res['slab_natoms'] = len(S); res['slab_formula'] = S.get_chemical_formula()
+    tag = 'slab'
+    ks = kgrid(S, 30.0, slab=True)
+    run(tag, pw_text(tag, S, ks, slab=True, relax=not a.no_relax), a.np, wd)
+    v, atoms = potential(wd, tag)
+    L = atoms.cell.lengths()[2]
+    planar = v.mean(axis=(0, 1))
+    n = len(planar); z = np.arange(n) * L / n
+    zat = np.sort(atoms.positions[:, 2] % L)
+    # slab occupies [zat.min, zat.max] (centred, no wrap); vacuum level: mean planar potential in the middle half of the vacuum
+    zmin, zmax = zat.min(), zat.max()
+    vac_mid = (zmax + (zmin + L)) / 2.0
+    dist = np.abs(((z - vac_mid + L / 2) % L) - L / 2)
+    vac_width = L - (zmax - zmin)
+    in_vac = dist < 0.25 * vac_width
+    # two sides separately (a residual dipole shows up as a difference)
+    side_hi = in_vac & (((z - vac_mid) % L) < L / 2)
+    side_lo = in_vac & ~side_hi
+    V_vac_hi, V_vac_lo = float(planar[side_hi].mean()), float(planar[side_lo].mean())
+    mac = macro(planar, L, windows)
+    zc = 0.5 * (zmin + zmax)
+    Vmid = float(np.interp(zc, z, mac))
+    V_vac = 0.5 * (V_vac_hi + V_vac_lo)
+    res.update(V_vac_hi=V_vac_hi, V_vac_lo=V_vac_lo, Vmacro_mid=Vmid, windows_A=windows,
+               macro_flatness_eV=float(np.ptp(np.interp(zc + np.linspace(-1, 1, 9) * 0.15 * (zmax - zmin), z, mac))))
+    Ev_sr = res['bulk_sr_Ev_minus_Vbar'] + Vmid - V_vac
+    res['Ev_vac_SR'] = Ev_sr
+    res['Ev_vac'] = Ev_sr + res['dSOC_VBM']
+    res['Ec_vac_expgap'] = res['Ev_vac'] + EG_EXP[mat]
+    clean(wd, tag)
+    json.dump(res, open(os.path.join(wd, 'ip.json'), 'w'), indent=1)
+    allr = json.load(open(RESULTS)) if os.path.exists(RESULTS) else {}
+    allr[mat] = res
+    json.dump(allr, open(RESULTS, 'w'), indent=1)
+    print(json.dumps(res, indent=1))
+
+
+if __name__ == '__main__':
+    main()
