@@ -152,6 +152,61 @@ channel comes from pwcond. That probability will multiply the Richardson velocit
 A refined run is queued as queue 66: 8x8 grid including Gamma-bar (15 irreducible points), where the two kz valleys of Si(001) project.
 It writes `results/transmission_SiGe001_g8.json`, with channel counts for each lead stored alongside T.
 
+### Refined transmission (queue 66): 8x8 Gamma-centred k_par grid
+
+With Gamma-bar included (15 irreducible k_par, 0.1 eV), the window where nothing is transmitted shrinks to E_F - 0.1 ... -0.6 eV.
+That is about the PBE Si gap (0.6 eV): the projected gap is now right. Per available channel (T / min(N_Si, N_Ge)), the
+interface passes **about 0.1-0.2 of the electrons 0.3-0.8 eV into the Si conduction band**, and about 0.5 close to the
+band edges and well above them. Result: `results/transmission_SiGe001_g8.json`, which stores the channel counts per k_par and E.
+
+## 3d. Stack optimisation with charge losses (2026-12-10)
+
+New: `ifx/optimize.py` and `scripts/optimize_stacks.py`; results in `results/opt_SrSn2As2.{json,md}`. Losses now included:
+
+| loss | model |
+|---|---|
+| misfit dislocations at an interface | Matthews-Blakeslee h_c; above it, one dangling-bond row per misfit line: S = sigma v_th f/(b a) (~1e5-1e6 cm/s) |
+| threading dislocations in relaxed layers | Yamaguchi 1/tau = pi^3 D N_TD / 4; N_TD = 1e8 cm^-2 (abrupt), 1e6 cm^-2 (graded) |
+| interface traps (coherent) | D_it = 1e11 cm^-2 eV^-1 over 0.4 eV, so S ~ 4e2 cm/s |
+| thin spikes | WKB thermionic-field emission |
+| levers | per-interface compositional grade (only inside one alloy family), doping-gradient field (0-4 decades), doping interface dipole <= 0.2 eV (Capasso 1985) |
+
+Each design's charge is split into collected, back surface, each interface and each bulk layer; the fractions sum to 1.
+Designs are searched with differential evolution.
+
+**1. The first step out of the absorber decides everything.** CCE of absorber|X at 135 K and 5 V:
+
+| first step (eV) | 0 | 0.04 | 0.08 | 0.10 | 0.15 | 0.20 |
+|---|---|---|---|---|---|---|
+| clean interface, S = 4e2 cm/s | 1.00 | 1.00 | 0.98 | 0.91 | 0.12 | 0.00 |
+| misfit-relaxed, S = 7e5 cm/s | 0.79 | 0.49 | 0.03 | 0.01 | 0 | 0 |
+
+The rule: the first abrupt step must be <= ~0.08 eV (about 7 kT), and the absorber interface must have few traps.
+The 5 um absorber is always relaxed on a mismatched layer, so its interface is the misfit-relaxed row unless it is van der
+Waals or lattice-matched.
+
+**2. Best designs** (all losses on; graded interfaces in nm):
+
+| wafer | carrier | stack | first step | abrupt | engineered (grades + doping) | + dipoles <= 0.2 eV |
+|---|---|---|---|---|---|---|
+| Si(001) | e | SrSn2As2 / ZnO / GaN / Si | 0.21 eV | 0.00 | 0.00 | **0.63** (ZnO, GaN 2 nm; dipoles 0.19, 0.20, 0.07 eV) |
+| Si(001) | h | SrSn2As2 / WSe2 / Ge / SiGe / Si | 0.50 eV | 0.00 | 0.00 | 0.00 |
+| Si(111) | e | SrSn2As2 / In0.6Ga0.4As / GaAs / GaAs0.7P0.3 / Si | **0.00** | 0.00 | **0.69** (InGaAs->GaAs grade 360 nm) | 0.69 |
+| Si(111) | h | SrSn2As2 / Ga0.8In0.2Sb / InSb / Si0.4Ge0.6 / Si | 0.15 eV | 0.00 | 0.01 | 0.66 |
+
+What this says:
+- **On Si(001), which is the CCD, no database layer gives a small first step from SrSn2As2.** Electrons get through only if
+  the optimiser thins ZnO and GaN to 2 nm (the lower bound), turning them into tunnelling spikes, and adds dipoles near the
+  0.2 eV maximum at both interfaces. Treat this as "possible only with aggressive interface engineering", not as a design.
+  Holes do not get through at all.
+- **On Si(111), electrons have a clean route.** In0.6Ga0.4As sits at the same conduction-band energy as SrSn2As2, matches
+  its (0001) face to 0.8 %, and grades through GaAs to GaAsP/Si. No dipole is needed.
+- **The remaining ~30 % loss is in the absorber bulk.** Threading dislocations in the relaxed absorber cause it, not the
+  buffer. CCE of the Si(001) electron design against the absorber's threading density:
+  1e8 cm^-2: 0.62, 1e7: 0.84, 1e6: 0.86, 1e5: 0.87. Below 1e7 cm^-2, the ~13 % misfit-trap loss at the absorber interface is what remains.
+- All of this rests on the **estimated** SrSn2As2 electron affinity (4.56 +- 0.54 eV). A 0.2 eV error moves the first step across the
+  threshold, so the **DFT offset of SrSn2As2|X is now the most important missing number** (next step 2).
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
@@ -159,9 +214,10 @@ It writes `results/transmission_SiGe001_g8.json`, with channel counts for each l
    layer of the best stacks on SrSn2As2. Then, on the SrSn2As2 side, apply a GW gap correction (we have GW for SrSn2As2).
 3. **Multi-material stacks:** rerun the search with DFT overrides. Add chemistry (reaction energies; MP or our own DFT) and
    interdiffusion barriers (reuse `dft/pb_migration`).
-4. **Charge loss:** optimise grade length, layer thicknesses and doping (a built-in field replaces the external drive). Add
-   tunnelling (WKB) for thin spikes, interface-trap capture S from D_it (projwfc layer-resolved PDOS of the DFT interface), and
-   dislocation recombination from strain.
+4. **Charge loss:** first version DONE (section 3d). Still to do: D_it from a projwfc layer-resolved PDOS of the DFT interface,
+   in place of the misfit-row estimate; the pwcond matching factor fed in via trans_list; SrSn2As2 mobility and lifetime in
+   place of placeholders; and a search for (001) first layers whose edges lie within 0.08 eV of SrSn2As2 (including
+   SrSn2As2-family alloys such as Sr(Sn,Pb)2As2 or SrSn2(As,P)2, which could grade the absorber side itself).
 5. **Write-up:** LaTeX section in the logbook once the DFT offsets are in.
 
 Caveats:
