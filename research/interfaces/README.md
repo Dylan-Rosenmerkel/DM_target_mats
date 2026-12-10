@@ -104,6 +104,29 @@ transmission T(E, k_par) from QE `pwcond.x` (Landauer–Büttiker), built here f
 - **Next:** validate on Si/Ge(001) first. Then use the same route for Si(100)|SrSn2As2 with the 54-atom cell, which needs a
   periodic two-interface supercell (`CoherentInterfaceBuilder` with no vacuum).
 
+## 3c. First DFT band offset: Si/Ge(001), 2026-12-10
+
+`dft/qe_offset.py` (queue 65) on an 8+8 monolayer Si/Ge(001) superlattice, Ge pseudomorphic on Si
+(PBE, PseudoDojo NC, 80 Ry, relaxed to 5e-4 Ry/bohr):
+
+| quantity | value |
+|---|---|
+| a(Si), a(Ge) PBE | 5.469, 5.764 A; Ge strained in-plane by -5.1 %, c(Ge) = 5.965 A |
+| Ev - Vbar (Si bulk / strained Ge) | 4.168 / 4.437 eV |
+| potential step across the interface dV | 0.585 eV (plateau flatness 4 meV in each layer) |
+| **dEv = Ev(Ge) - Ev(Si)** | **0.854 eV** (no spin-orbit) |
+
+How it compares. For Ge strained on Si(001), Van de Walle & Martin (1986) give ~0.84 eV for the top valence band
+(with spin-orbit), and later calculations and experiments give about 0.7-0.85 eV. Spin-orbit would add about
+Delta0(Ge)/3 - Delta0(Si)/3 = 0.10 - 0.015 = +0.08 eV, so our full estimate is ~0.93 eV. That is on the high side of
+the range, as expected for PBE, but well within the ~0.1-0.2 eV accuracy of the lineup method.
+The tier-0 electron-affinity rule gave 0.51 eV for *unstrained* Ge, and the gap between the two is mostly the strain splitting of the
+Ge valence band, which the tier-0 model ignores. The lesson for the buffer stacks is that strained layers need
+DFT (or deformation-potential) corrections of a few tenths of an eV. The DFT offset is now in `results/dft_offsets.json`,
+which `ifx.align.load_overrides` reads, so later stack searches use it in place of the EA rule.
+
+Next in queue 65: ballistic transmission T(E) across the same interface with pwcond.x.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
