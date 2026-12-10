@@ -64,7 +64,9 @@ def main():
     ap.add_argument('--emin', type=float, default=-1.5)
     ap.add_argument('--emax', type=float, default=1.5)
     ap.add_argument('--de', type=float, default=0.1)
-    ap.add_argument('--nk', type=int, default=4, help='k_par grid nk x nk (full zone, equal weights)')
+    ap.add_argument('--nk', type=int, default=4, help='k_par grid nk x nk (full zone), reduced to its C4v wedge')
+    ap.add_argument('--gamma', action='store_true', help='unshifted grid (contains Gamma-bar, where 2 of the 6 Si Delta valleys project)')
+    ap.add_argument('--suffix', default='', help='suffix for output files (keeps earlier runs)')
     a = ap.parse_args()
     wd = os.path.expanduser(a.work)
     off = json.load(open(os.path.join(wd, 'offset.json')))
@@ -92,7 +94,8 @@ def main():
                          a.ecut, extra_sys=extra), a.np, wd)
     # k_par list (units 2pi/alat, square in-plane cell)
     # irreducible wedge of the square in-plane zone (C4v: sign flips and x<->y), weights = star size
-    full = [((i + 0.5) / a.nk - 0.5, (j + 0.5) / a.nk - 0.5) for i in range(a.nk) for j in range(a.nk)]
+    sh = 0.0 if a.gamma else 0.5
+    full = [((i + sh) / a.nk - 0.5, (j + sh) / a.nk - 0.5) for i in range(a.nk) for j in range(a.nk)]
     star = {}
     for kx, ky in full:
         key = tuple(sorted((round(abs(kx), 6), round(abs(ky), 6)), reverse=True))
@@ -100,19 +103,24 @@ def main():
     ks = sorted(star); wk = [star[k] / len(full) for k in ks]
     nE = int(round((a.emax - a.emin) / a.de)) + 1
     _, _, pseudo = __import__('qe_offset').env()
-    inp = (f"&inputcond\n  outdir='./tmp_{tag}', prefixt='{tag}', tran_file='trans.dat', ikind=2, iofspin=1,\n"
+    inp = (f"&inputcond\n  outdir='./tmp_{tag}', prefixt='{tag}', tran_file='trans{a.suffix}.dat', ikind=2, iofspin=1,\n"
            f"  bdl={bdl / alat:.6f}, bds={b_lo / alat:.6f}, bdr={b_hi / alat:.6f}, nz1=11,\n"
            f"  energy0={a.emax}, denergy={-a.de}, ewind=1.0, epsproj=1.d-3\n/\n"
            f"{len(ks)}\n" + ''.join(f'  {kx:.6f} {ky:.6f} {w:.6f}\n' for (kx, ky), w in zip(ks, wk)) + f"{nE}\n")
-    out = run_pw('cond', inp, a.np, wd, prog='pwcond.x', nk=False)
-    tr = np.loadtxt(os.path.join(wd, 'trans.dat'))
-    res = dict(A=a.A, B=a.B, nA=nA, nB=nB, nk=a.nk, bdl=bdl, bds=b_lo, bdr=b_hi, alat_A=alat,
-               note='T(E) summed over k_par (weights 1/nk^2); E relative to the cell Fermi level (in the gap)',
+    out = run_pw('cond' + a.suffix, inp, a.np, wd, prog='pwcond.x', nk=False)
+    tr = np.loadtxt(os.path.join(wd, f'trans{a.suffix}.dat'))
+    # propagating channels per (k_par, E) in the left (A) and right (B) leads, in pwcond's loop order (k outer, E inner)
+    txt = open(os.path.join(wd, f'cond{a.suffix}.out')).read().splitlines()
+    nl = [int(l.split('=')[1]) for l in txt if 'Nchannels of the left' in l]
+    nr = [int(l.split('=')[1]) for l in txt if 'Nchannels of the right' in l]
+    res = dict(A=a.A, B=a.B, nA=nA, nB=nB, nk=a.nk, gamma=a.gamma, kpar=[list(k) for k in ks], wk=wk,
+               channels_left=nl, channels_right=nr, bdl=bdl, bds=b_lo, bdr=b_hi, alat_A=alat,
+               note='T(E): k_par-weighted sum over channels (C4v star weights); E relative to the supercell Fermi level; channels_* listed k-major',
                E=tr[:, 0].tolist(), T=tr[:, 1].tolist())
-    json.dump(res, open(os.path.join(wd, 'transmission.json'), 'w'), indent=1)
+    json.dump(res, open(os.path.join(wd, f'transmission{a.suffix}.json'), 'w'), indent=1)
     os.makedirs(RESULTS, exist_ok=True)
-    json.dump(res, open(os.path.join(RESULTS, f'transmission_{a.A}{a.B}001.json'), 'w'), indent=1)
-    print('T(E) written:', os.path.join(RESULTS, f'transmission_{a.A}{a.B}001.json'))
+    json.dump(res, open(os.path.join(RESULTS, f'transmission_{a.A}{a.B}001{a.suffix}.json'), 'w'), indent=1)
+    print('T(E) written:', os.path.join(RESULTS, f'transmission_{a.A}{a.B}001{a.suffix}.json'))
 
 
 if __name__ == '__main__':

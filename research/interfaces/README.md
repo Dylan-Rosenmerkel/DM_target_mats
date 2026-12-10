@@ -127,6 +127,31 @@ which `ifx.align.load_overrides` reads, so later stack searches use it in place 
 
 Next in queue 65: ballistic transmission T(E) across the same interface with pwcond.x.
 
+### Ballistic transmission across Si/Ge(001) (pwcond, first run)
+
+`dft/qe_transmission.py` cuts the two leads (one bulk period of Si, one of strained Ge) out of the self-consistent
+superlattice potential, so the two sides are automatically on the same energy scale. It then solves the scattering
+problem at each energy E and in-plane momentum k_par (Landauer–Büttiker). First run: 3 irreducible k_par points of a
+shifted 4x4 grid (Gamma-bar not included), 0.1 eV steps, E measured from the supercell Fermi level. It takes 15 min.
+
+| E - E_F (eV) | +1.5 … +1.1 | +1.0 … +0.1 | 0 … -0.9 | -1.0 … -1.5 |
+|---|---|---|---|---|
+| T (k_par-averaged, summed over channels) | 0.35–0.41 | 0.01–0.26, structured | **0** | 0–0.58 |
+
+How to read it:
+- T = 0 from E_F down to -0.9 eV means the **Si lead has no propagating states at the sampled k_par** in that window.
+  This is the Si gap as projected onto those k_par, and it is wider than the true indirect gap because Gamma-bar is missing.
+- **The Ge lead has channels at almost every energy.** PBE closes the Ge gap, and the in-plane compressive strain
+  closes it further, so strained Ge is (semi)metallic in PBE. This is the known DFT gap problem, not a property of real Ge.
+- What pwcond *does* measure reliably is the **matching factor**: the fraction of incoming Si states that pass when
+  the energy allows it. Here it is about 0.1–0.4, even well above every barrier. That is the part that k_par
+  conservation and wavefunction symmetry decide, and the 1D thermionic model assumed it was 1.
+
+So the plan is: band edges come from the DFT offset (section 3c) plus measured gaps; the transmission probability per
+channel comes from pwcond. That probability will multiply the Richardson velocity in `ifx/device1d.py`.
+A refined run is queued as queue 66: 8x8 grid including Gamma-bar (15 irreducible points), where the two kz valleys of Si(001) project.
+It writes `results/transmission_SiGe001_g8.json`, with channel counts for each lead stored alongside T.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
