@@ -217,7 +217,7 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
     t = [f"&control\n  calculation='{'relax' if relax else calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
          f"  disk_io='low', {ctrl} forc_conv_thr=1d-3, etot_conv_thr=1d-5\n/\n",
          f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, occupations='fixed', nosym=.false. {sysx} {extra_sys}\n/\n",
-         f"&electrons\n  conv_thr={'1d-8' if slab else '1d-9'}, mixing_beta={0.15 if slab else 0.3}, mixing_mode='local-TF', nmix=12\n/\n"]
+         f"&electrons\n  conv_thr={'1d-8' if slab else '1d-9'}, mixing_beta={0.15 if slab else 0.3}, mixing_mode='local-TF', mixing_ndim=12\n/\n"]
     if relax:
         t.append("&ions\n/\n")
     t.append('ATOMIC_SPECIES\n' + ''.join(f'  {e} {atomic_masses[atomic_numbers[e]]:.3f} {PSEUDO[e]}.upf\n' for e in els))
