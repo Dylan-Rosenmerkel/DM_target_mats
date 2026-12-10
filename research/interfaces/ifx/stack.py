@@ -59,7 +59,11 @@ def interface(A, B, carrier, max_strain, only=None):
 
 def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_strain=0.04, min_gap=0.0, top=10,
            exclude_elements=('Hg', 'Cd', 'Tl'), allow_amorphous=False, window_margin=0.3, extra_filter=None,
-           orientation='(001)'):
+           orientation='(001)', graded=False):
+    """... graded=True: a step between two members of one alloy family can be replaced by a compositional grade, so it
+    costs no abrupt barrier (its 'barrier' is kept as 'barrier_abrupt' and set to 0, 'graded' = True). Crossing a grade
+    still needs a field; ifx.optimize sizes it."""
+    from .materials import same_family
     by = {m.name: m for m in mats}
     T, S = by[target], by[end]
     lo, hi = sorted((edge(T, carrier), edge(S, carrier)))
@@ -86,7 +90,12 @@ def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_str
     def link(A, B):
         k = (A.name, B.name)
         if k not in cache:
-            cache[k] = interface(A, B, carrier, max_strain, only=only)
+            ok, st = interface(A, B, carrier, max_strain, only=only)
+            st['graded'] = False
+            if graded and same_family(by, A.name, B.name):
+                st['barrier_abrupt'] = st['barrier']; st['barrier'] = 0.0; st['graded'] = True
+                ok = True                         # a grade relaxes the misfit gradually (low threading density)
+            cache[k] = (ok, st)
         return cache[k]
 
     best = []          # max-heap (negated keys) of the top results

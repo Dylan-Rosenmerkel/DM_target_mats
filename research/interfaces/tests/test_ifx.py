@@ -79,3 +79,43 @@ def test_grading_beats_abrupt_step():
 def test_stack_search_runs():
     st, cands = search(M, target='SrSn2As2', end='Si', carrier='e', max_layers=2, max_strain=0.04, top=3)
     assert st and st[0].layers[0] == 'SrSn2As2' and st[0].layers[-1] == 'Si'
+
+
+# --- charge-loss physics and optimiser (2026-12-10) ---------------------------------------------------------------------
+def test_matthews_blakeslee():
+    from ifx.optimize import critical_thickness_nm
+    assert 0.7 < critical_thickness_nm(0.0418, 5.431) < 1.5        # Ge on Si: ~1 nm
+    assert 8 < critical_thickness_nm(0.0083, 5.431) < 20           # Si0.8Ge0.2 on Si: ~10-15 nm (MB)
+    assert critical_thickness_nm(0.0, 5.431) == float('inf')
+
+
+def test_tunnel_factor_limits():
+    from ifx.device1d import tunnel_factor, KB
+    kT = KB * 135
+    assert tunnel_factor(0.2, 50.0, 0.1, kT) < 1.2                  # thick barrier: ~thermionic (only the top kT tunnels)
+    assert tunnel_factor(0.2, 2.0, 0.1, kT) > 1e3                   # 2 nm spike: tunnelling dominates
+
+
+def test_breakdown_conserves_carriers():
+    from ifx import device1d as dd
+    L = [dd.Layer('a', 2, -4.0, -5.0, 500, 1e-8, 0.2, 12), dd.Layer('b', 0.5, -3.95, -5.2, 300, 1e-9, 0.3, 11),
+         dd.Layer('c', 1, -4.0, -5.1, 1000, 1e-7, 0.3, 11.7)]
+    r = dd.solve(L, 'e', V_drive=2.0, S_list=[1e4, 1e3], S_back=1e3, breakdown=True)
+    bd = r.info['breakdown']
+    assert abs(bd['total'] - 1.0) < 1e-6
+    assert abs(bd['collected'] - r.cce_absorber) < 1e-6
+
+
+def test_dipole_lowers_barrier():
+    from ifx import device1d as dd
+    L = [dd.Layer('a', 5, -4.0, -5.0, 1000, 1e-6, 0.1, 30), dd.Layer('b', 1, -3.8, -5.0, 1000, 1e-7, 0.3, 11.7)]
+    c0 = dd.solve(L, 'e', V_drive=5, S_list=[1e4]).cce_absorber
+    c1 = dd.solve(L, 'e', V_drive=5, S_list=[1e4], dipole_list=[0.15]).cce_absorber
+    assert c0 < 0.05 and c1 > 0.5
+
+
+def test_gradable_families():
+    from ifx import materials as MM
+    mats = {m.name: m for m in MM.load()}
+    assert MM.same_family(mats, 'Si', 'Si0.7Ge0.3') and MM.same_family(mats, 'Ge', 'Si')
+    assert not MM.same_family(mats, 'SrSn2As2', 'ZnO')
