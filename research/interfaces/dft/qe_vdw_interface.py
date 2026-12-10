@@ -84,12 +84,12 @@ def absorber_slab(mat, m, nql, target_cell):
     return Atoms(s.get_chemical_symbols(), positions=pos), float(strain)
 
 
-def build(mat, bilayers=5):
+def build(mat, bilayers=5, gap=None):
     n, m, nql = CELLS[mat]
     si = si_slab(n, bilayers)
     X, strain = absorber_slab(mat, m, nql, si.cell[:2])
     top = si.positions[:, 2].max()                    # top H layer
-    X.positions[:, 2] += top + GAP0 - X.positions[:, 2].min()
+    X.positions[:, 2] += top + (gap or GAP0) - X.positions[:, 2].min()
     both = si + X
     L = both.positions[:, 2].max() - both.positions[:, 2].min() + Q.VAC
     cell = np.array(si.cell); cell[2] = [0, 0, L]
@@ -127,17 +127,21 @@ def main():
     ap.add_argument('--work', default=os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'vdw'))
     ap.add_argument('--np', type=int, default=4)
     ap.add_argument('--bilayers', type=int, default=5)
+    ap.add_argument('--gap', type=float, default=None, help='fixed H...X vertical distance (A) instead of a D3 relaxation')
     a = ap.parse_args()
     wd = os.path.join(a.work, a.mat); os.makedirs(wd, exist_ok=True)
-    both, nsi, strain = build(a.mat, a.bilayers)
+    both, nsi, strain = build(a.mat, a.bilayers, a.gap)
     k = Q.kgrid(both, 26.0, slab=True)
     d3 = ", vdw_corr='dft-d3'"
     # 1. relax the absorber on the frozen Si slab
     fixed = [i < nsi for i in range(len(both))]
-    both = Q.resume_positions(wd, 'int_relax', both)
-    Q.run('int_relax', Q.pw_text('int_relax', both, k, slab=True, relax=True, extra_sys=d3, fixed=fixed), a.np, wd)
-    rel = read(os.path.join(wd, 'int_relax.out'), format='espresso-out', index=-1)
-    Q.clean(wd, 'int_relax')
+    if a.gap is None:
+        both = Q.resume_positions(wd, 'int_relax', both)
+        Q.run('int_relax', Q.pw_text('int_relax', both, k, slab=True, relax=True, extra_sys=d3, fixed=fixed), a.np, wd)
+        rel = read(os.path.join(wd, 'int_relax.out'), format='espresso-out', index=-1)
+        Q.clean(wd, 'int_relax')
+    else:                     # large cells: rigid bulk-like absorber at a fixed distance (taken from the relaxed small cell)
+        rel = both
     si, X = rel[:nsi], rel[nsi:]
     # 2. SCF of interface, absorber alone, Si alone (same cell)
     for tag, at in (('int', rel), ('x', X), ('si', si)):

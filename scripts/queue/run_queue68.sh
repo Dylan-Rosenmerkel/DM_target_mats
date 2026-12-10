@@ -11,8 +11,10 @@ W=$DMT_WORK/interfaces/vdw
 cd research/interfaces/dft
 for m in Bi2Se3 Bi2Te3; do
   [ -f $W/$m/dipole.json ] && continue
-  log "$m | Si(111)-H interface: relax + 3 SCF"
-  nice -n 5 python qe_vdw_interface.py --mat $m --work $W --np 4 >> $DMT_WORK/queue68_$m.log 2>&1 \
+  # 78-atom Bi2Te3 cell: a D3 relaxation would take days; use the relaxed Bi2Se3 H...Se distance + 0.2 A (Te vs Se radius)
+  G=""; [ $m = Bi2Te3 ] && G="--gap $(python -c "import json;print(round(json.load(open('$W/Bi2Se3/dipole.json'))['gap_H_to_X_A']+0.2,2))" 2>/dev/null || echo 2.9)"
+  log "$m | Si(111)-H interface $G"
+  nice -n 5 python qe_vdw_interface.py --mat $m --work $W --np 4 $G >> $DMT_WORK/queue68_$m.log 2>&1 \
     && log "$m done: D = $(python -c "import json;print(round(json.load(open('$W/$m/dipole.json'))['dipole_D_eV'],3))") eV" \
     || log "$m FAILED (see queue68_$m.log)"
 done
