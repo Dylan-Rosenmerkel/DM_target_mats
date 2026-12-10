@@ -215,7 +215,7 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
         sysx += ", edir=3, emaxpos=0.98, eopreg=0.02, eamp=0.0"
     ctrl = "tefield=.true., dipfield=.true.," if slab else ''
     t = [f"&control\n  calculation='{'relax' if relax else calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
-         f"  disk_io='low', {ctrl} forc_conv_thr=1d-3, etot_conv_thr=1d-5\n/\n",
+         f"  disk_io='low', {ctrl} forc_conv_thr={'3d-3' if slab else '1d-3'}, etot_conv_thr=1d-4\n/\n",
          f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, occupations='fixed', nosym=.false. {sysx} {extra_sys}\n/\n",
          f"&electrons\n  conv_thr={'1d-8' if slab else '1d-9'}, mixing_beta={0.15 if slab else 0.3}, mixing_mode='local-TF', mixing_ndim=12\n/\n"]
     if relax:
