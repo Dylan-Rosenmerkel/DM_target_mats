@@ -87,3 +87,17 @@ def capasso_max_step(sigma_cm2, d_nm, eps):
     them is q sigma / eps."""
     E = Q * sigma_cm2 * 1e4 / (eps * 8.8541878128e-12)          # V/m
     return E * d_nm * 1e-9, E / 100.0
+
+
+def phi_min(T, target_e_pix_day=1e-3, pix_um=15.0, mass=0.3):
+    """Smallest thermionic barrier (eV) that keeps the emission from a carrier reservoir (metal, semimetal, or degenerate
+    absorber) below the dark-current target: J/q = A* T^2 exp(-phi/kT) with A* = 120 m* A cm^-2 K^-2."""
+    J = target_e_pix_day / ((pix_um * 1e-4) ** 2 * 86400.0)
+    AT2 = 120.0 * mass * T * T / Q
+    return KB * T * math.log(AT2 / J)
+
+
+def fowler_yield(E, phi, C=1.0):
+    """Internal-photoemission yield per absorbed photon (Fowler): Y = C (E - phi)^2 / E for E > phi. Typical C for silicide/Si
+    Schottky detectors is ~0.1-0.3 eV^-1 (PtSi). sqrt(Y E) is linear in E and crosses zero at phi: the barrier measurement."""
+    return C * (E - phi) ** 2 / E if E > phi else 0.0
