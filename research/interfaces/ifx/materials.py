@@ -88,6 +88,12 @@ def _eg_gaasp(x):
     return min(gamma, xval)
 
 
+def _eg_gesn(x):
+    gamma = 0.80 * (1 - x) - 0.41 * x - 2.1 * x * (1 - x)
+    lval = 0.66 * (1 - x) + 0.14 * x - 0.68 * x * (1 - x)
+    return max(0.0, min(gamma, lval))
+
+
 def expand_alloys(base: dict[str, Material], alloys: list[dict], xs=None) -> list[Material]:
     """Discrete compositions of each alloy family (x = 0.1 ... 0.9 by default). a: Vegard (+ bowing for SiGe); Eg: bowing or
     the named model; chi: linear (the electron-affinity rule then makes both band edges bow like Eg, split evenly)."""
@@ -95,13 +101,17 @@ def expand_alloys(base: dict[str, Material], alloys: list[dict], xs=None) -> lis
     out = []
     for al in alloys:
         A, B = base[al['A']], base[al['B']]
-        for x in xs:
+        for x in (al.get('xs') or xs):
             a = A.a * (1 - x) + B.a * x
             if al['name'].startswith('Si(1-x)'):
                 a = 5.431 + 0.2 * x + 0.027 * x * x
             c = (A.c * (1 - x) + B.c * x) if (A.c and B.c) else None
             model = al.get('Eg_model')
-            if model == 'SiGe_weber_alonso':
+            if al.get('a_bow') and not al['name'].startswith('Si(1-x)'):
+                a += al['a_bow'] * x * (1 - x)
+            if model == 'GeSn_gamma_L':
+                Eg = _eg_gesn(x)
+            elif model == 'SiGe_weber_alonso':
                 Eg = _eg_sige(x)
             elif model == 'GaAsP_gamma_X':
                 Eg = _eg_gaasp(x)
@@ -112,10 +122,13 @@ def expand_alloys(base: dict[str, Material], alloys: list[dict], xs=None) -> lis
             Ev_lin = A.Ev * (1 - x) + B.Ev * x
             bow = (Ec_lin - Ev_lin) - Eg
             Ec = Ec_lin - 0.5 * bow
+            if model == 'GeSn_gamma_L':
+                Ec = Ev_lin + Eg                     # literature: Ev ~ linear in x, the gap bowing sits in the conduction band
             chi = -Ec
             unc = math.hypot(A.chi_unc or 0.3, B.chi_unc or 0.3) / math.sqrt(2)
             lerp = lambda p, q: p * (1 - x) + q * x
-            name = al['name'].replace('(1-x)', f'{1 - x:.1f}').replace('(x)', f'{x:.1f}')
+            nd = 2 if al.get('xs') else 1
+            name = al['name'].replace('(1-x)', f'{1 - x:.{nd}f}').replace('(x)', f'{x:.{nd}f}')
             out.append(Material(name=name, formula=name, struct=A.struct, Eg=Eg, a=a, c=c, gap=A.gap, chi=chi, chi_unc=unc,
                                 chi_source='alloy', vdw=A.vdw and B.vdw, eps=lerp(A.eps, B.eps), me=lerp(A.me, B.me), mh=lerp(A.mh, B.mh),
                                 mu_e=min(A.mu_e, B.mu_e), mu_h=min(A.mu_h, B.mu_h), note=al.get('note', ''),
