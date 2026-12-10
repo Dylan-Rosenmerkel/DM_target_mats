@@ -77,11 +77,14 @@ def _direct(fa: tuple, sa: tuple):
     return _strain(np.array(fa).reshape(2, 3), np.array(sa).reshape(2, 3))
 
 
-def match(A, B, max_area=80.0, length_tol=0.06):
+def match(A, B, max_area=80.0, length_tol=0.06, only=None):
     """Best lattice match of A on B over all facet pairs. Returns dict(facetA, facetB, strain_1to1, strain, area) or None
-    when either material has no in-plane lattice. strain: best coincidence strain within max_area (A^2) and length_tol;
+    when either material has no in-plane lattice (or no facet in `only`). strain: best coincidence strain within max_area (A^2) and length_tol;
     falls back to the 1:1 strain when no coincidence cell is found."""
     fA, fB = facets(A), facets(B)
+    if only:                       # orientation constraint, e.g. {'(001)', '(0001)'}: keep only these facets
+        fA = {k: v for k, v in fA.items() if k in only}
+        fB = {k: v for k, v in fB.items() if k in only}
     if not fA or not fB:
         return None
     best = None
