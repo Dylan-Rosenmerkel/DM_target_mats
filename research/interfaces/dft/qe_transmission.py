@@ -6,7 +6,7 @@ in six Delta valleys; on a (001) interface only the two valleys along [001] proj
 states sit at Gamma couples only to those two (unless the interface scatters k_par, which a coincidence cell does by folding).
 
 How (single-calculation route, pwcond prefixt): the relaxed superlattice of qe_offset.py (nA ML of A | nB ML of B, periodic) is
-shifted so z = 0 falls between two A planes; pwcond then takes
+shifted so an A plane sits at z = 0 (pwcond requires it); pwcond then takes
     left lead      = one bulk period of A from the middle of the A slab   (0 .. bdl)
     scatt. region  = the rest of A, the interface, the start of B       (bdl .. bds)
     right lead     = one bulk period of B from the middle of the B slab   (bds .. bdr)
@@ -74,16 +74,18 @@ def main():
     z = frac[:, 2] * Lz
     order = np.argsort(z)
     zA = np.sort(z[:nA]); zB = np.sort(z[nA:])
-    # shift: z=0 halfway between A planes 1 and 2 (so the left lead [0, 4 dA] is centred in the A slab)
-    z0 = 0.5 * (zA[1] + zA[2])
-    zs = (z - z0) % Lz
+    # shift: A plane 1 to z = 0 exactly (pwcond's init_cond requires an atom on the z = 0 plane), and every
+    # boundary on an atomic plane so that each lead is exactly one bulk period (4 planes along (001))
+    z0 = zA[1]
+    zs = ((z - z0 + 1e-6) % Lz) - 1e-6                  # wrap without pushing the z=0 atom to Lz
+    zs[np.abs(zs) < 1e-6] = 0.0
     frac2 = frac.copy(); frac2[:, 2] = zs / Lz
     alat = np.linalg.norm(cell[0])                      # pwcond lengths are in units of alat = |a1|
-    zA_s = np.sort((zA - z0) % Lz); zB_s = np.sort((zB - z0) % Lz)
-    bdl = 0.5 * (zA_s[3] + zA_s[4])                      # 4 A planes: one bulk period
+    zA_s = np.sort(zs[:nA]); zB_s = np.sort(zs[nA:])
+    bdl = zA_s[4]                                        # left lead: A planes 0..3 (one bulk period)
     jb = (nB - 4) // 2                                   # right lead: 4 B planes centred in the B slab
-    b_lo = 0.5 * (zB_s[jb - 1] + zB_s[jb]) if jb >= 1 else 0.5 * (zA_s[-1] + zB_s[0])
-    b_hi = 0.5 * (zB_s[jb + 3] + zB_s[jb + 4])
+    b_lo = zB_s[jb]
+    b_hi = zB_s[jb + 4] if jb + 4 < nB else Lz + zA_s[0]
     tag = 'tr'
     extra = ", occupations='smearing', smearing='gaussian', degauss=0.002, nbnd=" + str(int(1.3 * len(sym) * 4 + 20))
     run_pw(tag, pw_input(tag, cell.tolist(), sym, frac2.tolist(), (8, 8, max(1, int(round(8 * cell[0, 0] * math.sqrt(2) / Lz)))),
