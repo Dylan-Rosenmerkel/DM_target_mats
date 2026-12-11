@@ -1,0 +1,22 @@
+{
+ "Si": {
+  "mat": "Si",
+  "method": "G0W0@PBE (scalar-rel.), Godby-Needs PPA, BG terminator, RIM; QE 7.3.1 + Yambo 5.2.4",
+  "k": 6,
+  "nbnd": 150,
+  "xcut_Ry": 8.0,
+  "ecut_Ry": 60.0,
+  "nocc": 4,
+  "nk_ibz": 16,
+  "k_vbm": 1,
+  "k_cbm": 13,
+  "dEv": -0.668525,
+  "dEc": -0.099156,
+  "gap_pbe": 0.705852,
+  "gap_qp": 1.2752210000000002,
+  "dEv_minmax": [
+   -0.730204,
+   -0.662397
+  ]
+ }
+}

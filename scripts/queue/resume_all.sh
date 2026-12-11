@@ -11,7 +11,7 @@ exec 9>$DMT_WORK/.resume_all.flock
 flock -n 9 || { echo "resume_all already running"; exit 0; }
 up(){ pgrep -f "^(/usr)?/bin/(ba)?sh (.*/)?scripts/queue/$1( |$)" >/dev/null; }  # anchored: a command line that merely mentions the script must not count
 fin(){ tail -n1 $DMT_WORK/queue$1.log 2>/dev/null | grep -q "queue $1 finished"; }
-for q in 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69; do
+for q in 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70; do
   s=scripts/queue/run_queue$q.sh
   [ -x "$s" ] || continue
   if grep -qE "^$q( |$)" scripts/queue/paused.txt 2>/dev/null; then continue; fi        # paused by the user
