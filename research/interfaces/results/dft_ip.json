@@ -67,5 +67,28 @@
   "Ev_vac_SR": -5.380451067573522,
   "Ev_vac": -5.681508685936716,
   "Ec_vac_expgap": -5.3815086859367165
+ },
+ "Sb2Te3": {
+  "mat": "Sb2Te3",
+  "ecut_Ry": 70.0,
+  "pseudo": "PseudoDojo v0.4 PBE FR (ONCV)",
+  "Eg_exp": 0.21,
+  "bulk_sr_Ev_minus_Vbar": 5.807745706028873,
+  "bulk_sr_gap_PBE": 0.03831009045986278,
+  "bulk_fr_Ev_minus_Vbar": 5.573465506019778,
+  "bulk_fr_gap_PBE": 0.21258567084682234,
+  "dSOC_VBM": -0.23428020000909555,
+  "slab_natoms": 20,
+  "slab_formula": "Sb8Te12",
+  "V_vac_hi": 10.827560699426751,
+  "V_vac_lo": 10.827536884673906,
+  "Vmacro_mid": 0.5887163010150185,
+  "windows_A": [
+   10.152666666666667
+  ],
+  "macro_flatness_eV": 0.0017892966492335516,
+  "Ev_vac_SR": -4.431086785006437,
+  "Ev_vac": -4.665366985015533,
+  "Ec_vac_expgap": -4.455366985015533
  }
 }
