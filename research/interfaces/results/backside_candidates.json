@@ -1,6 +1,18 @@
 {
  "candidates": [
   {
+   "name": "Bi2Se3",
+   "Eg": 0.3,
+   "Ev": -6.2171861333288865,
+   "Ec": -5.917186133328887,
+   "source": "DFT",
+   "hole_drop": 1.0471861333288865,
+   "elec_drop": -1.8671861333288868,
+   "T_max_K_0p2um": 70.98174888733104,
+   "vdw": true,
+   "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
+  },
+  {
    "name": "Sb2Te3",
    "Eg": 0.21,
    "Ev": -5.590973241711532,
@@ -11,18 +23,6 @@
    "T_max_K_0p2um": 52.601145106003365,
    "vdw": true,
    "deposition": "vdW epitaxy / sputter, ~200-250 C"
-  },
-  {
-   "name": "Bi2Se3",
-   "Eg": 0.3,
-   "Ev": -5.521425884506624,
-   "Ec": -5.221425884506624,
-   "source": "EA rule",
-   "hole_drop": 0.35142588450662426,
-   "elec_drop": -1.1714258845066245,
-   "T_max_K_0p2um": 70.98174888733104,
-   "vdw": true,
-   "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
   },
   {
    "name": "InAs",
