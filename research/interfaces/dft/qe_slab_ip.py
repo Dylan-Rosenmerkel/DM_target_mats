@@ -153,10 +153,12 @@ def slab_cell(mat):
         s.center(vacuum=VAC / 2, axis=2)
         return s, [a / math.sqrt(3)]
     if mat == 'InAs':
-        s = surface(bulk('InAs', 'zincblende', a=6.058), (1, 1, 0), 9, vacuum=VAC / 2)
+        # ase.build.surface takes Miller indices in the basis of the cell it is given: for the primitive fcc cell, cubic (110)
+        # is (1,1,2) and cubic (001) is (1,1,0). (Passing (1,1,0) here built a POLAR InAs(001) slab: 1.4 eV ripple, vacuum field.)
+        s = surface(bulk('InAs', 'zincblende', a=6.058), (1, 1, 2), 9, vacuum=VAC / 2)   # cubic (110): 1 In + 1 As per plane
         return s, [6.058 * math.sqrt(2) / 4]
     if mat == 'SnTe':
-        s = surface(bulk('SnTe', 'rocksalt', a=6.320), (0, 0, 1), 7, vacuum=VAC / 2)
+        s = surface(bulk('SnTe', 'rocksalt', a=6.320), (1, 1, 0), 7, vacuum=VAC / 2)   # cubic (001), primitive 1x1: Sn + Te per plane
         return s, [6.320 / 2]
     if mat in TETRADYMITE:
         c = TETRADYMITE[mat][3]
@@ -228,7 +230,7 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
     # states then stall a fixed-occupation SCF (Ge(111)-H: 52 iterations stuck at 1e-3 Ry). The VBM is still taken by band index.
     occ = "occupations='smearing', smearing='mv', degauss=0.005" if slab else "occupations='fixed'"
     t = [f"&control\n  calculation='{'relax' if relax else calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
-         f"  disk_io='low', {ctrl} forc_conv_thr={'3d-3' if slab else '1d-3'}, etot_conv_thr=1d-4\n/\n",
+         f"  disk_io='nowf', {ctrl} forc_conv_thr={'3d-3' if slab else '1d-3'}, etot_conv_thr=1d-4\n/\n",
          f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, {occ}, nosym=.false. {sysx} {extra_sys}\n/\n",
          f"&electrons\n  conv_thr={'1d-8' if slab else '1d-9'}, mixing_beta={0.15 if slab else 0.3}, mixing_mode='local-TF', mixing_ndim=12\n/\n"]
     if relax:

@@ -157,3 +157,13 @@ def test_slab_builders():
     assert s.get_chemical_formula() == 'Bi8Se12'
     s, _ = Q.slab_cell('SrSn2As2')
     assert s.get_chemical_formula() == 'As12Sn12Sr6'
+    # nonpolar compound slabs: every atomic plane is stoichiometric, and the plane spacing equals the macro window
+    import numpy as np
+    for mat, cat in (('InAs', 'In'), ('SnTe', 'Sn')):
+        s, w = Q.slab_cell(mat)
+        z = np.round(s.positions[:, 2], 2)
+        planes = np.unique(z)
+        for zz in planes:
+            sym = [a.symbol for a, zi in zip(s, z) if zi == zz]
+            assert sym.count(cat) == len(sym) / 2, (mat, zz, sym)
+        assert abs(np.diff(planes).mean() - w[0]) < 0.01
