@@ -406,6 +406,16 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   been polar (111). Now cubic (110) = primitive (1,1,2) and cubic (001) = primitive (1,1,0); a test checks every plane is
   stoichiometric. Si/Ge (111) and the hexagonal slabs were unaffected (primitive (111) = cubic (111)). Also: the converged
   InAs SCF wrote 2.5 GB of wavefunctions and filled the disk; slabs now use disk_io='nowf' (xml + charge density only).
+  Bi2Te3 (4 QL, flatness 1 meV): Ev_vac = -5.05 eV (SOC shift -0.22; PBE+SOC gap 0.26 vs 0.15 exp), Ec = -4.90 eV with the
+  exp gap. Against Si: hole drop +0.42 eV, and the Bi2Te3 conduction band lies 0.27 eV below the Si valence band, so like
+  Bi2Se3 (but weaker) a broken-gap natural alignment.
+  **Systematic caveat (all of the above):** these are PBE bulk band edges relative to the average potential. PBE puts the
+  Si VBM too high: quasiparticle (GW) corrections lower it by about 0.4-0.5 eV (Si IP: PBE about 4.7-4.8 eV vs 5.1-5.2
+  measured for comparable surfaces), while for the small-gap, heavy-element chalcogenides the GW VBM shift is smaller
+  (about 0.1-0.2 eV). So the PBE hole drops into Si are probably 0.2-0.4 eV too large: Bi2Se3 +1.05 -> roughly +0.7,
+  Bi2Te3 +0.42 -> roughly +0.1, Sb2Te3 +0.03 -> roughly -0.2 (a small barrier). Planned fix: a bulk G0W0 (or HSE) correction
+  to [Ev - Vbar] for each material (yambo is installed; Si and the tetradymite bulks are small cells), applied after queue
+  67. The interface dipoles (queue 68) are ground-state quantities and do not need this correction.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
