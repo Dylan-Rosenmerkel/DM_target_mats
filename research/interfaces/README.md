@@ -400,6 +400,12 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   plain type-II/flat-VB alignment. Holes cross without a barrier but are not pulled across, so collection needs the drift
   field. Caveat: measured work functions of p-type Sb2Te3 (EF near the VBM) are about 4.9-5.0 eV, so PBE may place the VBM
   0.2-0.3 eV too high; if so, the true hole drop is +0.2-0.3 eV, closer to the EA-rule +0.42.
+  **Builder bug found and fixed (2026-12-11):** `ase.build.surface` takes Miller indices in the basis of the cell it is
+  given. With the primitive fcc cell, "(110)" is cubic (001) and "(001)" is cubic (111), so the first InAs slab was polar
+  InAs(001) (In face / As face: a field in the vacuum, 1.4 eV macro ripple, a BFGS that never converged) and SnTe would have
+  been polar (111). Now cubic (110) = primitive (1,1,2) and cubic (001) = primitive (1,1,0); a test checks every plane is
+  stoichiometric. Si/Ge (111) and the hexagonal slabs were unaffected (primitive (111) = cubic (111)). Also: the converged
+  InAs SCF wrote 2.5 GB of wavefunctions and filled the disk; slabs now use disk_io='nowf' (xml + charge density only).
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
