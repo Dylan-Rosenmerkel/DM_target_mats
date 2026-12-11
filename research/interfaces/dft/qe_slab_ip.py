@@ -274,20 +274,29 @@ def macro(planar, L, windows):
 
 
 def resume_positions(wd, tag, atoms):
-    """Container resets kill long relaxations: restart from the last positions written by an unfinished run (kept in
-    <tag>.out.prev, which accumulates across restarts)."""
+    """Container resets kill long relaxations: restart from the last ATOMIC_POSITIONS block written by any earlier,
+    unfinished run (the outputs accumulate in <tag>.out.prev across restarts). The block is parsed directly, because ASE
+    cannot read a truncated pw.x output."""
     out, prev, done = (os.path.join(wd, f'{tag}.{s}') for s in ('out', 'out.prev', 'done'))
-    if os.path.exists(done) or not os.path.exists(out):
+    if os.path.exists(done):
         return atoms
-    try:
-        from ase.io import read
-        last = read(out, format='espresso-out', index=-1)
-        if len(last) == len(atoms):
-            atoms = atoms.copy(); atoms.positions = last.positions
-    except Exception:
-        pass
-    with open(prev, 'a') as f:
-        f.write(open(out).read())
+    if os.path.exists(out):
+        with open(prev, 'a') as f:
+            f.write(open(out).read())
+    if not os.path.exists(prev):
+        return atoms
+    lines = open(prev).read().splitlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith('ATOMIC_POSITIONS (angstrom)')]
+    for i in reversed(starts):
+        block = lines[i + 1: i + 1 + len(atoms)]
+        try:
+            pos = np.array([[float(x) for x in l.split()[1:4]] for l in block])
+            syms = [l.split()[0] for l in block]
+        except (ValueError, IndexError):
+            continue
+        if pos.shape == (len(atoms), 3) and syms == atoms.get_chemical_symbols():
+            atoms = atoms.copy(); atoms.positions = pos
+            break
     return atoms
 
 
