@@ -221,9 +221,9 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
     els = sorted(set(sym), key=sym.index)
     from ase.data import atomic_masses, atomic_numbers
     sysx = ", noncolin=.true., lspinorb=.true." if soc else ''
-    if slab:
-        sysx += ", edir=3, emaxpos=0.98, eopreg=0.02, eamp=0.0"
-    ctrl = "tefield=.true., dipfield=.true.," if slab else ''
+    # no dipole correction: every slab here is (near-)symmetric, the two vacuum levels are checked (V_vac_hi vs V_vac_lo),
+    # and the sawtooth field stalled the Ge(111)-H SCF at ~6e-4 Ry
+    ctrl = ''
     # slabs: small cold smearing. PBE closes or nearly closes the gaps of Ge, InAs, SnTe and the tellurides, and surface
     # states then stall a fixed-occupation SCF (Ge(111)-H: 52 iterations stuck at 1e-3 Ry). The VBM is still taken by band index.
     occ = "occupations='smearing', smearing='mv', degauss=0.005" if slab else "occupations='fixed'"
