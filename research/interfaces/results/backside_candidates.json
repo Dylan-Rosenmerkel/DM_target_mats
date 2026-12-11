@@ -111,11 +111,11 @@
   {
    "name": "Ge",
    "Eg": 0.66,
-   "Ev": -4.66,
-   "Ec": -4.0,
-   "source": "EA rule",
-   "hole_drop": -0.5099999999999998,
-   "elec_drop": 0.04999999999999982,
+   "Ev": -4.593190239991647,
+   "Ec": -3.9331902399916467,
+   "source": "DFT",
+   "hole_drop": -0.576809760008353,
+   "elec_drop": 0.11680976000835308,
    "T_max_K_0p2um": 150.5596894026285,
    "vdw": false,
    "deposition": "low-T CVD/MBE ~350-450 C or a-Ge sputter"

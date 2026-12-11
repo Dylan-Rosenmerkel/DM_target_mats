@@ -378,10 +378,15 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
 **DFT campaign** (user, 2026-12-10: ZrTe5 paused, full DFT for the new materials and the interfaces).
 - **Queue 67: absolute band edges vs vacuum.** `dft/qe_slab_ip.py` uses PseudoDojo v0.4 fully relativistic ONCV, 70 Ry,
   experimental lattices. It runs a bulk scalar-relativistic and a bulk SOC calculation (the SOC shift of the VBM; Si gives
-  16 meV = Delta/3, as it should), then a relaxed symmetric slab with dipole correction, and the
+  16 meV = Delta/3, as it should), then a symmetric slab (relaxed for Si; SCF only for Ge and the vdW tetradymites; no dipole correction, since symmetric slabs
+  carry none and it stalled the Ge SCF), and the
   macro-average-to-vacuum lineup. Slabs: Si(111)-H and Ge(111)-H (8 bilayers), Bi2Se3 / Sb2Te3 / Bi2Te3 (4 QL), InAs(110)
-  (9 layers), SnTe(001) (7 layers), and SrSn2As2(0001) (3 blocks, half-Sr faces, 2x1 cell). Check: Ev(Ge) - Ev(Si) here
-  against the explicit Si/Ge(001) interface (0.854 eV) measures the dipole error of the vacuum alignment.
+  (9 layers), SnTe(001) (7 layers), and SrSn2As2(0001) (3 blocks, half-Sr faces, 2x1 cell). **Results so far** (PBE+SOC Ev vs vacuum): Si(111)-H
+  -4.634 eV; Ge(111)-H -4.058 eV (Delta_SOC shift 0.101 eV; macro-average flatness 0.11 eV, so about ±0.05 eV). Natural
+  Ev(Ge) - Ev(Si) = 0.49 eV (scalar-relativistic), 0.58 eV (with SOC). This matches the unstrained Si/Ge natural offset
+  in the literature (about 0.5 eV, Van de Walle-Martin). The explicit superlattice value of 0.854 eV (queue 65) is NOT the
+  same quantity: there Ge is pseudomorphic on Si (-4 % in-plane strain), which splits and raises the Ge VBM by several tenths
+  of an eV. So the vacuum alignment passes the check for a relaxed Ge layer; strained layers need the strain shift added.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

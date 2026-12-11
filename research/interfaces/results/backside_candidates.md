@@ -11,7 +11,7 @@ electron drop = Ec(X) - Ec(Si) (> 0: electrons flow; n-channel). T_max: 0.2-um l
 | Bi2Te3 | 0.15 | +0.07 | -1.04 | 39 | yes | EA rule | vdW epitaxy / sputter, ~250 C |
 | SnTe | 0.18 | +0.01 | -0.95 | 47 |  | EA rule | MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100)) |
 | GaSb | 0.73 | -0.38 | -0.01 | 167 |  | EA rule |  |
-| Ge | 0.66 | -0.51 | +0.05 | 151 |  | EA rule | low-T CVD/MBE ~350-450 C or a-Ge sputter |
+| Ge | 0.66 | -0.58 | +0.12 | 151 |  | DFT | low-T CVD/MBE ~350-450 C or a-Ge sputter |
 | a-Sn | 0.00 | -1.20 | +0.08 | 0 |  | EA rule |  |
 
 ## Energy-filter mode: minimum barrier for 1e-3 e/pix/day (thermionic emission from a carrier reservoir)
