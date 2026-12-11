@@ -1,0 +1,25 @@
+{
+ "Si": {
+  "mat": "Si",
+  "ecut_Ry": 70.0,
+  "pseudo": "PseudoDojo v0.4 PBE FR (ONCV)",
+  "Eg_exp": 1.17,
+  "bulk_sr_Ev_minus_Vbar": 4.346351625439528,
+  "bulk_sr_gap_PBE": 999999993.7714703,
+  "bulk_fr_Ev_minus_Vbar": 4.362432634430184,
+  "bulk_fr_gap_PBE": 999999993.7553885,
+  "dSOC_VBM": 0.01608100899065601,
+  "slab_natoms": 18,
+  "slab_formula": "H2Si16",
+  "V_vac_hi": 6.612969310577788,
+  "V_vac_lo": 6.613510615389893,
+  "Vmacro_mid": -2.383515224054174,
+  "windows_A": [
+   3.135589311968858
+  ],
+  "macro_flatness_eV": 0.001135601131852404,
+  "Ev_vac_SR": -4.650403561598486,
+  "Ev_vac": -4.63432255260783,
+  "Ec_vac_expgap": -3.46432255260783
+ }
+}

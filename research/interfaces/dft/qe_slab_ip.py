@@ -205,8 +205,18 @@ def run(tag, text, np_, wd, prog='pw.x'):
     return open(out).read()
 
 
+def zval(el):
+    _, _, pseudo = env()
+    import re
+    txt = open(os.path.join(pseudo, PSEUDO[el] + '.upf')).read(20000)
+    return float(re.search(r'z_valence="\s*([0-9.Ee+-]+)', txt).group(1))
+
+
 def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, extra_sys='', fixed=None):
     _, _, pseudo = env()
+    if not slab and 'nbnd' not in extra_sys:          # bulk: a few empty bands so the gap is reported
+        ne = sum(zval(e) for e in atoms.get_chemical_symbols())
+        extra_sys += f", nbnd={int(round(ne)) + 8 if soc else int(round(ne / 2)) + 4}"
     sym = atoms.get_chemical_symbols()
     els = sorted(set(sym), key=sym.index)
     from ase.data import atomic_masses, atomic_numbers
@@ -264,13 +274,15 @@ def potential(wd, tag):
 
 
 def macro(planar, L, windows):
-    n = len(planar); dz = L / n; v = planar.copy()
+    """Macroscopic average: planar average convolved with box windows of exact width w (A), done in Fourier space
+    (multiply by sinc(q w / 2)), so a window need not be a whole number of grid steps (a 1 % mismatch leaves ~0.1 eV
+    ripple)."""
+    n = len(planar)
+    q = 2 * np.pi * np.fft.fftfreq(n, d=L / n)
+    F = np.fft.fft(planar)
     for w in windows:
-        m = max(1, int(round(w / dz)))
-        k = np.zeros(n); k[:m] = 1.0 / m
-        v = np.real(np.fft.ifft(np.fft.fft(v) * np.fft.fft(k)))
-        v = np.roll(v, -(m // 2))
-    return v
+        F = F * np.sinc(q * w / (2 * np.pi))          # numpy sinc(x) = sin(pi x)/(pi x)
+    return np.real(np.fft.ifft(F))
 
 
 def resume_positions(wd, tag, atoms):
