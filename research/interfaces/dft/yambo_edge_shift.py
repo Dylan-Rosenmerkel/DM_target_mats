@@ -146,7 +146,7 @@ def main():
     json.dump(allr, open(a.results, 'w'), indent=1)
     log(json.dumps(res))
     # keep the QP table and inputs, drop the big wave-function files
-    sh('rm -rf tmp_gw/gw.save/wfc*.dat', 'log.txt')
+    sh('rm -rf tmp_gw/gw.save/wfc*.dat SAVE', 'log.txt')   # SAVE (Yambo wave functions, ~0.3 GB) is regenerable
 
 
 if __name__ == '__main__':
