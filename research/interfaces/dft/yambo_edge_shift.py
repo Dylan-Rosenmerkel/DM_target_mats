@@ -99,6 +99,7 @@ def main():
     # 2. Yambo database; T = 0 (the default 300 K smears small gaps)
     if not os.path.exists('SAVE/ns.db1'):
         sh(f'cd tmp_gw/gw.save && {yb}/p2y > ../../p2y.out 2>&1 && rm -rf ../../SAVE && mv SAVE ../../', 'log.txt')
+        sh('rm -f tmp_gw/gw.save/wfc*.dat', 'log.txt')          # SAVE holds its own copy; the disk is small
     if not os.path.exists('r_setup'):
         sh(f'{yb}/yambo -i -V gen -Q -F setup.in', 'log.txt')
         s = open('setup.in').read() + 'ElecTemp= 0.0 eV\nBoseTemp= 0.0 eV\n'
