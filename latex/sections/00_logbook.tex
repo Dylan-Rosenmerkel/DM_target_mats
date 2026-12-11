@@ -31,6 +31,14 @@ hole drops above are probably 0.2--0.4~eV too large. The plan is a bulk GW (or h
 material once the surface runs finish. A slab-building bug was also found and fixed today: the first InAs ``(110)'' slab was
 really the polar (001) surface.
 
+\textbf{SnTe (15:49 UTC).} On the corrected nonpolar (001) surface: $E_v^{\rm vac}=-4.12$~eV, $E_c^{\rm vac}=-3.93$~eV. Its valence
+band lies 0.52~eV \emph{above} that of Si, so holes would have to climb out of SnTe, and its conduction band lies below that of Si,
+so electrons are trapped too. SnTe is out as a backside absorber for a hole-collecting CCD.
+
+\textbf{GW correction started (user request).} A one-shot GW calculation for bulk Si moves its valence-band top down by 0.67~eV and
+its conduction band by 0.10~eV (gap 0.71~eV $\to$ 1.28~eV on the grid used). GW runs for the chalcogenides and a convergence check
+for Si are under way.
+
 \subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
 \textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every
 hole the stack collects, it collects whether the hole came from a DM event or from thermal generation, because both are
