@@ -23,6 +23,23 @@ DEPO = {'Bi2Se3': 'vdW epitaxy (MBE ~250-300 C), any substrate orientation', 'Bi
         'InAs': 'MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding', 'Ge': 'low-T CVD/MBE ~350-450 C or a-Ge sputter',
         'SrSn2As2': 'no thin-film growth reported; flux crystals -> transfer / bonding',
         'PtSi': 'Pt sputter + 300-450 C silicidation (standard IR-CCD process)'}
+# native (as-grown) majority carrier. Under the CCD's strong reverse bias the absorber must not be a hole reservoir:
+# a p-type or degenerate layer, or one whose CB lies near/below Si's VB, injects holes (dark current) into the Si.
+NATIVE = {'Bi2Se3': 'n', 'Bi2Te3': 'n/p', 'Sb2Te3': 'p', 'SnTe': 'p', 'InAs': 'n', 'GaSb': 'p', 'Ge': 'p',
+          'SrSn2As2': 'p', 'PbTe': 'n/p', 'PbSe': 'n/p', 'InSb': 'n', 'HgCdTe': 'n/p'}
+SCREEN_T = (10, 40)
+
+
+def bias_screen(r, Si_Ev):
+    """Reverse-bias screen. inj = Ec(X) - Ev(Si): the barrier for a Si valence electron to leave into the absorber's CB
+    (= hole injection into Si). Needs inj >= phi_min(T). Hole collection also needs 0 <= hole drop; together
+    0 <= hole_drop <= Eg - phi_min. Absorber must not be natively p-type (tunable alloys pass with a note)."""
+    inj = r['Ec'] - Si_Ev
+    typ = NATIVE.get(r['name'], 'tunable' if r['name'].startswith('BST') else '?')
+    out = dict(inj=inj, native=typ)
+    for T in SCREEN_T:
+        out[f'pass_{T}K'] = bool(r['hole_drop'] >= 0 and inj >= lowT.phi_min(T) and typ != 'p')
+    return out
 
 
 def main():
@@ -52,6 +69,23 @@ def main():
         Tm = lowT.T_max(m.Eg, m.me, m.mh, target_e_pix_day=1e-3, t_um=0.2)
         rows.append(dict(name=n, Eg=m.Eg, Ev=Ev, Ec=Ec, source=src, hole_drop=hole_drop, elec_drop=elec_drop,
                          T_max_K_0p2um=Tm, vdw=bool(m.vdw), deposition=DEPO.get(n, '')))
+    # (Bi1-ySby)2Te3 virtual-crystal alloys (dft/qe_slab_ip.py ensure_mat): only in the DFT tables
+    mB = ms['Bi2Te3']
+    for n in sorted(k for k in dft if k.startswith('BST')):
+        Eg = dft[n].get('Eg_exp', mB.Eg)
+        dEv = dft[n]['Ev_vac'] - dft['Si']['Ev_vac']
+        src = 'DFT(VCA)'
+        if n in gw and 'Si' in gw:
+            dEv += gw[n]['dEv'] - gw['Si']['dEv']; src = 'DFT(VCA)+GW'
+        elif 'Bi2Te3' in gw and 'Sb2Te3' in gw and 'Si' in gw:   # linear in y between the end members
+            y = float(n[3:]); dEv += (1 - y) * gw['Bi2Te3']['dEv'] + y * gw['Sb2Te3']['dEv'] - gw['Si']['dEv']
+            src = 'DFT(VCA)+GW(interp)'
+        Ev = Si.Ev + dEv
+        rows.append(dict(name=n, Eg=Eg, Ev=Ev, Ec=Ev + Eg, source=src, hole_drop=Si.Ev - Ev, elec_drop=Ev + Eg - Si.Ec,
+                         T_max_K_0p2um=lowT.T_max(Eg, mB.me, mB.mh, target_e_pix_day=1e-3, t_um=0.2), vdw=True,
+                         deposition='co-evaporation / MBE ~200-250 C; y sets the Fermi level (p->n near y~0.9)'))
+    for r in rows:
+        r.update(bias_screen(r, Si.Ev))
     rows.sort(key=lambda r: -r['hole_drop'])
     phis = {T: lowT.phi_min(T) for T in (135, 100, 77, 40, 20, 10)}
     json.dump(dict(candidates=rows, phi_min=phis), open(os.path.join(HERE, 'backside_candidates.json'), 'w'), indent=1)
@@ -63,6 +97,17 @@ def main():
         if r['hole_drop'] > -0.15 or r['elec_drop'] > -0.15:
             L.append(f"| {r['name']} | {r['Eg']:.2f} | {r['hole_drop']:+.2f} | {r['elec_drop']:+.2f} | {r['T_max_K_0p2um']:.0f} | "
                      f"{'yes' if r['vdw'] else ''} | {r['source']} | {r['deposition']} |")
+    pm = {T: lowT.phi_min(T) for T in SCREEN_T}
+    L += ['', '## Reverse-bias screen (p-channel, hole collection)', '',
+          f"inj = Ec(X) - Ev(Si): barrier against Si valence electrons leaking into the absorber (hole injection) under bias. "
+          f"Pass: hole drop >= 0, inj >= phi_min(T) ({', '.join(f'{T} K: {v:.2f} eV' for T, v in pm.items())}), "
+          "absorber not natively p-type. Bias does not move the offsets; it only removes the escape route for a "
+          "broken-gap or p-type layer.", '',
+          '| material | hole drop (eV) | inj (eV) | native type | 10 K | 40 K | edges |', '|---|---|---|---|---|---|---|']
+    for r in rows:
+        if r['hole_drop'] > -0.15:
+            L.append(f"| {r['name']} | {r['hole_drop']:+.2f} | {r['inj']:+.2f} | {r['native']} | "
+                     f"{'pass' if r['pass_10K'] else 'fail'} | {'pass' if r['pass_40K'] else 'fail'} | {r['source']} |")
     L += ['', '## Energy-filter mode: minimum barrier for 1e-3 e/pix/day (thermionic emission from a carrier reservoir)', '',
           '| T (K) | ' + ' | '.join(str(T) for T in phis) + ' |', '|---|' + '---|' * len(phis),
           '| phi_min (eV) | ' + ' | '.join(f'{v:.2f}' for v in phis.values()) + ' |']

@@ -74,7 +74,8 @@ def main():
     mat = a.mat
     if mat in SMALL_GAP and not a.force:
         sys.exit(f'{mat}: PBE gap closed/inverted; G0W0@PBE is not meaningful here (use --force to run anyway)')
-    k, nbnd = DEFAULTS[mat]
+    Q.ensure_mat(mat)
+    k, nbnd = DEFAULTS.get(mat, (4, 300))
     k = a.k or k; nbnd = a.nbnd or nbnd
     qe, mpi, _ = Q.env()
     yb = os.environ.get('YAMBO_BIN', os.path.expanduser('~/opt/yambo_src/yambo-5.2.4-sio/bin'))

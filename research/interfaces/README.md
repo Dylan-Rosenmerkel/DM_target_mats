@@ -445,6 +445,13 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   10 K, 0.2 at 40 K) and an n-type or near-intrinsic absorber, i.e. 0 <= hole drop <= Eg(X) - phi_min. With GW, Bi2Se3
   (Ec 0.99 eV below Ev(Si)) and Bi2Te3 (0.42 below) fail; Sb2Te3 (PBE: +0.18 above) passes on alignment but grows p-type.
   Candidate to study: (Bi,Sb)2Te3, whose alloy ratio tunes both the alignment and the carrier type through neutrality.
+  **Screen and alloys (added 2026-12-11).** `scripts/backside_candidates.py` now writes a reverse-bias table (inj =
+  Ec(X) - Ev(Si), native carrier type, pass/fail at 10 K and 40 K). Current result: Bi2Se3, Bi2Te3 fail (broken gap),
+  Sb2Te3 fails (p-type), InAs passes on the electron-affinity estimate only (DFT pending). (Bi1-ySby)2Te3 is computed in the
+  virtual-crystal approximation: `qe_slab_ip.py --mat BST<y>` builds a mixed Bi/Sb pseudopotential with QE `virtual_v2.x`
+  (keeps SOC) and Vegard lattice/internal parameters; gap interpolated linearly. GW for alloys is interpolated between the
+  end members unless computed directly. **Queue 71** (after 68): BST y = 0.75, 0.90, 0.50, 0.25 slabs; Bi2Se3 6-QL
+  thickness check (`--nql 6`); BST0.75 G0W0 (tests the interpolation); Sb2Te3 | Si(111)-H interface at fixed gap.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

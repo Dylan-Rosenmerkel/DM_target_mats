@@ -67,6 +67,30 @@ PSEUDO = {'Bi': 'Bi-d_r', 'Se': 'Se-d_r', 'Te': 'Te-d_r', 'Sb': 'Sb-d_r', 'In': 
           'Sr': 'Sr-sp_r', 'Si': 'Si_r', 'Ge': 'Ge-d_r', 'H': 'H_r'}
 
 
+def ensure_mat(mat):
+    """Register on-the-fly materials. 'BST<y>' = (Bi(1-y)Sb(y))2Te3 in the virtual-crystal approximation (VCA): one cation
+    pseudopotential V = (1-y) V_Bi + y V_Sb (QE virtual_v2.x, keeps SOC), Vegard lattice and internal parameters, gap
+    interpolated linearly. The VCA describes the average (isovalent Bi/Sb) alloy; it misses alloy-disorder broadening and
+    bowing, which for these isovalent cations are small compared with the 0.1-0.4 eV quantities at stake."""
+    if not mat.startswith('BST') or mat in TETRADYMITE:
+        return
+    y = float(mat[3:])
+    a0, b0 = TETRADYMITE['Bi2Te3'], TETRADYMITE['Sb2Te3']
+    TETRADYMITE[mat] = ('Bi', 'Te', *[(1 - y) * p + y * q for p, q in zip(a0[2:], b0[2:])])
+    EG_EXP[mat] = TETRADYMITE[mat][6]
+    _, _, pseudo = env()
+    name = f'BiSb_y{y:.2f}_r'
+    f = os.path.join(pseudo, name + '.upf')
+    if not os.path.exists(f):
+        vx = os.environ.get('VIRTUAL_X', os.path.expanduser('~/opt/qe_xc/upflib/virtual_v2.x'))
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            inp = f"{os.path.join(pseudo, 'Bi-d_r.upf')}\n{os.path.join(pseudo, 'Sb-d_r.upf')}\n{1 - y}\n"
+            subprocess.run(vx, shell=True, cwd=td, input=inp, text=True, check=True, capture_output=True)
+            os.replace(os.path.join(td, 'NewPseudo.UPF'), f)
+    PSEUDO['Bi'] = name           # the cation site carries the VCA pseudopotential (label stays 'Bi'; mass irrelevant unrelaxed)
+
+
 # ----------------------------------------------------------------------------------------------------------------- structures
 def tetradymite(mat):
     A, B, a, c, zA, zB, _ = TETRADYMITE[mat]
@@ -144,6 +168,9 @@ def layer_cut(conv, n_period, period_c, gap_axis_tol=0.5):
     return s
 
 
+NQL = 4                     # tetradymite slab thickness (quintuple layers); --nql for convergence
+
+
 def slab_cell(mat):
     """Returns (slab, macro-average windows in A)."""
     if mat in ('Si', 'Ge'):
@@ -162,7 +189,7 @@ def slab_cell(mat):
         return s, [6.320 / 2]
     if mat in TETRADYMITE:
         c = TETRADYMITE[mat][3]
-        return layer_cut(tetradymite(mat), 4, c / 3), [c / 3]
+        return layer_cut(tetradymite(mat), NQL, c / 3), [c / 3]
     if mat == 'SrSn2As2':
         return srsn2as2_slab(), [26.728 / 3]
     raise KeyError(mat)
@@ -335,10 +362,14 @@ def main():
     ap.add_argument('--work', default=os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'ip'))
     ap.add_argument('--np', type=int, default=4)
     ap.add_argument('--no-relax', action='store_true')
+    ap.add_argument('--nql', type=int, default=4, help='tetradymite slab thickness; != 4 is stored as <mat>_<n>QL')
     a = ap.parse_args()
-    mat = a.mat
-    wd = os.path.join(a.work, mat); os.makedirs(wd, exist_ok=True)
-    res = dict(mat=mat, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
+    global NQL
+    mat = a.mat; NQL = a.nql
+    ensure_mat(mat)
+    key = mat if NQL == 4 else f'{mat}_{NQL}QL'
+    wd = os.path.join(a.work, key); os.makedirs(wd, exist_ok=True)
+    res = dict(mat=key, nql=NQL, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
 
     # 1. bulk, scalar-relativistic and with SOC: [Ev - Vbar]
     B = bulk_cell(mat)
@@ -390,7 +421,7 @@ def main():
     clean(wd, tag)
     json.dump(res, open(os.path.join(wd, 'ip.json'), 'w'), indent=1)
     allr = json.load(open(RESULTS)) if os.path.exists(RESULTS) else {}
-    allr[mat] = res
+    allr[key] = res
     json.dump(allr, open(RESULTS, 'w'), indent=1)
     print(json.dumps(res, indent=1))
 

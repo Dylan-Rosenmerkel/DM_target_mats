@@ -41,6 +41,14 @@ for Si are under way. For Bi$_2$Se$_3$, GW lowers the valence-band top by 0.91~e
 corrected hole drop from Bi$_2$Se$_3$ into Si grows from 1.05 to 1.29~eV (my guess that the chalcogenides shift less was wrong).
 Caveat: the GW step is done without spin--orbit coupling, which in Bi$_2$Se$_3$ reorders the band edges at $\Gamma$.
 
+\textbf{Reverse bias and the (Bi,Sb)$_2$Te$_3$ alloys (user request).} Under the CCD's strong reverse bias a layer that passes
+holes freely also injects them: a broken-gap interface becomes a tunnelling source, and a p-type absorber acts like a forward-biased
+contact. A usable absorber needs its conduction band at least $\phi_{\min}(T)$ above the Si valence band (0.05~eV at 10\,K,
+0.21~eV at 40\,K) and must not be p-type. Bi$_2$Se$_3$ and Bi$_2$Te$_3$ fail the first test, Sb$_2$Te$_3$ the second. The
+alloy (Bi$_{1-y}$Sb$_y$)$_2$Te$_3$ moves between them and changes from n- to p-type near $y\approx0.9$, so it may pass both. It is
+modelled in the virtual-crystal approximation: one averaged Bi/Sb pseudopotential. Four compositions, a thicker Bi$_2$Se$_3$ slab
+check, one alloy GW run and the Sb$_2$Te$_3$/Si interface are queued (queue 71).
+
 \subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
 \textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every
 hole the stack collects, it collects whether the hole came from a DM event or from thermal generation, because both are
