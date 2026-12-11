@@ -11,6 +11,13 @@ raises the Ge valence-band maximum, so the two numbers are not supposed to agree
 0.11~eV, giving about $\pm0.05$~eV uncertainty. Next: Bi$_2$Se$_3$, Sb$_2$Te$_3$, InAs, SnTe, Bi$_2$Te$_3$, SrSn$_2$As$_2$, then the
 explicit van der Waals interfaces. Files: \texttt{research/interfaces/results/dft\_ip.json}.
 
+\textbf{Bi$_2$Se$_3$ (05:00 UTC).} $E_v^{\rm vac}=-5.68$~eV, and with the 0.30~eV experimental gap $E_c^{\rm vac}=-5.38$~eV.
+That electron affinity agrees with measured work functions of n-type Bi$_2$Se$_3$. Relative to Si, holes drop by 1.05~eV into
+the Si valence band, but the Bi$_2$Se$_3$ conduction band lies 0.75~eV \emph{below} the Si valence band: a broken-gap
+alignment. Electrons therefore move from Si into Bi$_2$Se$_3$ until the resulting dipole removes the overlap. This leaves the Si
+back surface hole-accumulated (good: it is what delta-doping does) and the Bi$_2$Se$_3$ side degenerate n-type, which may shorten
+hole lifetimes. The explicit Bi$_2$Se$_3|$Si calculation (queue 68) will give the size of that dipole.
+
 \subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
 \textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every
 hole the stack collects, it collects whether the hole came from a DM event or from thermal generation, because both are
