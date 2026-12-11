@@ -38,5 +38,25 @@
    -0.986028,
    -0.859956
   ]
+ },
+ "Bi2Te3": {
+  "mat": "Bi2Te3",
+  "method": "G0W0@PBE (scalar-rel.), Godby-Needs PPA, BG terminator, RIM; QE 7.3.1 + Yambo 5.2.4",
+  "k": 4,
+  "nbnd": 300,
+  "xcut_Ry": 8.0,
+  "ecut_Ry": 60.0,
+  "nocc": 39,
+  "nk_ibz": 13,
+  "k_vbm": 1,
+  "k_cbm": 1,
+  "dEv": -0.820537,
+  "dEc": -0.541353,
+  "gap_pbe": 0.257292,
+  "gap_qp": 0.536476,
+  "dEv_minmax": [
+   -0.896105,
+   -0.783191
+  ]
  }
 }

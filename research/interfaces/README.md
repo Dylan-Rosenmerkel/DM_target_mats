@@ -433,6 +433,18 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Bi2Se3 SOC inverts the Gamma edges, so the SR shift of the VBM is applied to an SOC VBM of partly different character;
   (ii) absolute shifts converge slowly (queue 70 tests Si). The guessed corrections for Bi2Te3/Sb2Te3 above are superseded;
   their G0W0 runs follow.
+  **Bi2Te3 G0W0:** dEv = -0.82, dEc = -0.54 eV (SR gap 0.26 -> 0.54). GW-corrected hole drop Bi2Te3 -> Si = +0.57 eV
+  (PBE +0.42); its conduction band then lies 0.42 eV below the Si valence band (broken gap).
+
+  **Strong reverse bias (user question, 2026-12-11).** (1) Field lowering of the offsets is negligible: image-force lowering
+  ~ sqrt(qE/4 pi eps) ~ 10 meV at 1e4 V/cm, tunnelling needs ~1e7 V/cm. (2) The degenerate tetradymites (~1e19 cm^-3)
+  screen the field within nm, so holes still only diffuse in the absorber (thin layer, <= 0.2 um); only a low-doped film
+  (eps ~ 100 helps: ~1 um depleted at 1e17 cm^-3 and 10 V) gets drift. (3) Decisive: under reverse bias a hole-transparent
+  back contact is a hole injector. A broken-gap interface becomes a continuous interband-tunnelling source (no thermal
+  activation), and a p-type absorber is a forward-biased p+ contact. Requirements: Ec(X) - Ev(Si) >= phi_min(T) (0.05 eV at
+  10 K, 0.2 at 40 K) and an n-type or near-intrinsic absorber, i.e. 0 <= hole drop <= Eg(X) - phi_min. With GW, Bi2Se3
+  (Ec 0.99 eV below Ev(Si)) and Bi2Te3 (0.42 below) fail; Sb2Te3 (PBE: +0.18 above) passes on alignment but grows p-type.
+  Candidate to study: (Bi,Sb)2Te3, whose alloy ratio tunes both the alignment and the carrier type through neutrality.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
