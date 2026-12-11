@@ -416,6 +416,11 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Bi2Te3 +0.42 -> roughly +0.1, Sb2Te3 +0.03 -> roughly -0.2 (a small barrier). Planned fix: a bulk G0W0 (or HSE) correction
   to [Ev - Vbar] for each material (yambo is installed; Si and the tetradymite bulks are small cells), applied after queue
   67. The interface dipoles (queue 68) are ground-state quantities and do not need this correction.
+  **G0W0 correction started (queue 69, `dft/yambo_edge_shift.py`, 2026-12-11).** Si (6^3 k, 150 bands, 8 Ry screening):
+  dEv = -0.67 eV, dEc = -0.10 eV, QP gap 1.28 eV on this grid (PBE 0.71; G0W0@PBE literature about 1.1-1.2 eV for the
+  converged indirect gap). So Ev_vac(Si) moves from -4.63 to about -5.30 eV, i.e. the Si valence band is about 0.67 eV deeper
+  than PBE says, and every hole drop X -> Si shrinks by 0.67 eV minus the absorber's own dEv. Queue 70 checks the
+  convergence of the absolute Si shift (300 bands / 12 Ry, then 8^3 k). Bi2Se3, Bi2Te3, Sb2Te3 follow in queue 69.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

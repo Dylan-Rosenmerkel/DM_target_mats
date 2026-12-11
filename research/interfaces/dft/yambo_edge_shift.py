@@ -68,6 +68,7 @@ def main():
     ap.add_argument('--xcut', type=float, default=8.0, help='screening cutoff NGsBlkXp (Ry)')
     ap.add_argument('--np', type=int, default=2)
     ap.add_argument('--force', action='store_true')
+    ap.add_argument('--results', default=RESULTS, help='json to merge into (convergence runs use their own)')
     ap.add_argument('--work', default=os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'gw'))
     a = ap.parse_args()
     mat = a.mat
@@ -139,9 +140,9 @@ def main():
                gap_pbe=float(e0[ic] - e0[iv]), gap_qp=float(e0[ic] + de[ic] - e0[iv] - de[iv]),
                dEv_minmax=[float(de[V].min()), float(de[V].max())])
     json.dump(res, open('gw_edges.json', 'w'), indent=1)
-    allr = json.load(open(RESULTS)) if os.path.exists(RESULTS) else {}
+    allr = json.load(open(a.results)) if os.path.exists(a.results) else {}
     allr[mat] = res
-    json.dump(allr, open(RESULTS, 'w'), indent=1)
+    json.dump(allr, open(a.results, 'w'), indent=1)
     log(json.dumps(res))
     # keep the QP table and inputs, drop the big wave-function files
     sh('rm -rf tmp_gw/gw.save/wfc*.dat', 'log.txt')
