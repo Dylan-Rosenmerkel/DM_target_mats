@@ -387,6 +387,14 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   in the literature (about 0.5 eV, Van de Walle-Martin). The explicit superlattice value of 0.854 eV (queue 65) is NOT the
   same quantity: there Ge is pseudomorphic on Si (-4 % in-plane strain), which splits and raises the Ge VBM by several tenths
   of an eV. So the vacuum alignment passes the check for a relaxed Ge layer; strained layers need the strain shift added.
+  Bi2Se3 (4 QL, unrelaxed, flatness 1 meV): Ev_vac = -5.68 eV (SOC lowers the VBM by 0.30 eV via the band inversion; PBE+SOC
+  gap 0.29 eV vs 0.30 exp). With the experimental gap, Ec = -5.38 eV, i.e. electron affinity 5.38 eV, in line with the
+  measured work function of n-type Bi2Se3 (about 5.4-5.6 eV). Against Si: hole drop +1.05 eV, and the Bi2Se3 conduction band
+  lies 0.75 eV BELOW the Si valence band: a broken-gap (type III) natural alignment. Consequence: Si valence electrons
+  spill into Bi2Se3 until the interface dipole and band bending cancel the overlap, leaving a hole-accumulated Si back
+  surface (the same thing delta-doping does) and a degenerate n-type Bi2Se3 interface layer. Holes made in the absorber then
+  drop into Si with no barrier; the open questions are how much of the overlap the interface dipole removes (queue 68,
+  Bi2Se3|Si is first) and whether the degenerate electron layer kills hole lifetime in the absorber (Auger).
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
