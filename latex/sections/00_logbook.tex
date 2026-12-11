@@ -23,6 +23,14 @@ hole lifetimes. The explicit Bi$_2$Se$_3|$Si calculation (queue 68) will give th
 field. Measured work functions of p-type Sb$_2$Te$_3$ suggest the true valence-band top is 0.2--0.3~eV deeper than PBE gives,
 which would give a modest downhill step for holes.
 
+\textbf{Bi$_2$Te$_3$ (13:10 UTC) and a correction still to apply.} $E_v^{\rm vac}=-5.05$~eV and $E_c^{\rm vac}=-4.90$~eV:
+holes drop 0.42~eV into Si, and the conduction band sits 0.27~eV below the Si valence band (broken gap, weaker than for
+Bi$_2$Se$_3$). One correction is still missing. These are PBE band edges, and PBE places the Si valence-band top about
+0.4--0.5~eV too high (GW corrections lower it), while for the heavy chalcogenides the shift is only about 0.1--0.2~eV. So the
+hole drops above are probably 0.2--0.4~eV too large. The plan is a bulk GW (or hybrid-functional) correction for each
+material once the surface runs finish. A slab-building bug was also found and fixed today: the first InAs ``(110)'' slab was
+really the polar (001) surface.
+
 \subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
 \textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every
 hole the stack collects, it collects whether the hole came from a DM event or from thermal generation, because both are

@@ -13,6 +13,18 @@
    "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
   },
   {
+   "name": "Bi2Te3",
+   "Eg": 0.15,
+   "Ev": -5.587672746339117,
+   "Ec": -5.437672746339117,
+   "source": "DFT",
+   "hole_drop": 0.4176727463391172,
+   "elec_drop": -1.387672746339117,
+   "T_max_K_0p2um": 39.24914898919496,
+   "vdw": true,
+   "deposition": "vdW epitaxy / sputter, ~250 C"
+  },
+  {
    "name": "InAs",
    "Eg": 0.354,
    "Ev": -5.2540000000000004,
@@ -23,18 +35,6 @@
    "T_max_K_0p2um": 86.08787638967857,
    "vdw": false,
    "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding"
-  },
-  {
-   "name": "Bi2Te3",
-   "Eg": 0.15,
-   "Ev": -5.237605115837622,
-   "Ec": -5.087605115837621,
-   "source": "EA rule",
-   "hole_drop": 0.06760511583762163,
-   "elec_drop": -1.0376051158376214,
-   "T_max_K_0p2um": 39.24914898919496,
-   "vdw": true,
-   "deposition": "vdW epitaxy / sputter, ~250 C"
   },
   {
    "name": "Sb2Te3",

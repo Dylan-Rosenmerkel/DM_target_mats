@@ -6,8 +6,8 @@ electron drop = Ec(X) - Ec(Si) (> 0: electrons flow; n-channel). T_max: 0.2-um l
 | material | Eg (eV) | hole drop (eV) | electron drop (eV) | T_max (K) | vdW | edges | deposition |
 |---|---|---|---|---|---|---|---|
 | Bi2Se3 | 0.30 | +1.05 | -1.87 | 71 | yes | DFT | vdW epitaxy (MBE ~250-300 C), any substrate orientation |
+| Bi2Te3 | 0.15 | +0.42 | -1.39 | 39 | yes | DFT | vdW epitaxy / sputter, ~250 C |
 | InAs | 0.35 | +0.08 | -0.85 | 86 |  | EA rule | MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding |
-| Bi2Te3 | 0.15 | +0.07 | -1.04 | 39 | yes | EA rule | vdW epitaxy / sputter, ~250 C |
 | Sb2Te3 | 0.21 | +0.03 | -0.94 | 53 | yes | DFT | vdW epitaxy / sputter, ~200-250 C |
 | SnTe | 0.18 | +0.01 | -0.95 | 47 |  | EA rule | MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100)) |
 | GaSb | 0.73 | -0.38 | -0.01 | 167 |  | EA rule |  |
