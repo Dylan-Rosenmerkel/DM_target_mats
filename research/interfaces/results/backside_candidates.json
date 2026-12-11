@@ -13,18 +13,6 @@
    "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
   },
   {
-   "name": "Sb2Te3",
-   "Eg": 0.21,
-   "Ev": -5.590973241711532,
-   "Ec": -5.380973241711532,
-   "source": "EA rule",
-   "hole_drop": 0.4209732417115317,
-   "elec_drop": -1.3309732417115319,
-   "T_max_K_0p2um": 52.601145106003365,
-   "vdw": true,
-   "deposition": "vdW epitaxy / sputter, ~200-250 C"
-  },
-  {
    "name": "InAs",
    "Eg": 0.354,
    "Ev": -5.2540000000000004,
@@ -47,6 +35,18 @@
    "T_max_K_0p2um": 39.24914898919496,
    "vdw": true,
    "deposition": "vdW epitaxy / sputter, ~250 C"
+  },
+  {
+   "name": "Sb2Te3",
+   "Eg": 0.21,
+   "Ev": -5.201044432407703,
+   "Ec": -4.991044432407703,
+   "source": "DFT",
+   "hole_drop": 0.03104443240770305,
+   "elec_drop": -0.9410444324077032,
+   "T_max_K_0p2um": 52.601145106003365,
+   "vdw": true,
+   "deposition": "vdW epitaxy / sputter, ~200-250 C"
   },
   {
    "name": "SnTe",

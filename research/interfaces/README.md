@@ -395,6 +395,11 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   surface (the same thing delta-doping does) and a degenerate n-type Bi2Se3 interface layer. Holes made in the absorber then
   drop into Si with no barrier; the open questions are how much of the overlap the interface dipole removes (queue 68,
   Bi2Se3|Si is first) and whether the degenerate electron layer kills hole lifetime in the absorber (Auger).
+  Sb2Te3 (4 QL, flatness 2 meV): Ev_vac = -4.67 eV (SOC shift -0.23 eV; PBE+SOC gap 0.21 eV = exp), Ec = -4.46 eV. Against
+  Si the valence bands line up within 0.03 eV (hole drop +0.03), and the Sb2Te3 conduction band sits inside the Si gap: a
+  plain type-II/flat-VB alignment. Holes cross without a barrier but are not pulled across, so collection needs the drift
+  field. Caveat: measured work functions of p-type Sb2Te3 (EF near the VBM) are about 4.9-5.0 eV, so PBE may place the VBM
+  0.2-0.3 eV too high; if so, the true hole drop is +0.2-0.3 eV, closer to the EA-rule +0.42.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
