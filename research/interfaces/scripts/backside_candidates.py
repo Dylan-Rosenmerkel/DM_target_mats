@@ -28,13 +28,19 @@ DEPO = {'Bi2Se3': 'vdW epitaxy (MBE ~250-300 C), any substrate orientation', 'Bi
 def main():
     ms = {m.name: m for m in M.load()}
     dft = json.load(open(os.path.join(HERE, 'dft_ip.json'))) if os.path.exists(os.path.join(HERE, 'dft_ip.json')) else {}
+    gwf = os.path.join(HERE, 'dft_gw_edges.json')
+    gw = json.load(open(gwf)) if os.path.exists(gwf) else {}
     Si = ms['Si']
     def edges(n):
         m = ms[n]
         if n in dft and 'Si' in dft:
             dEv = dft[n]['Ev_vac'] - dft['Si']['Ev_vac']
+            src = 'DFT'
+            if n in gw and 'Si' in gw:        # G0W0 quasiparticle shift of each bulk VBM (yambo_edge_shift.py)
+                dEv += gw[n]['dEv'] - gw['Si']['dEv']
+                src = 'DFT+GW'
             Ev = Si.Ev + dEv
-            return Ev, Ev + m.Eg, 'DFT'
+            return Ev, Ev + m.Eg, src
         return m.Ev, m.Ec, 'EA rule'
     rows = []
     for n, m in ms.items():

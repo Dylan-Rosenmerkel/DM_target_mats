@@ -37,7 +37,9 @@ so electrons are trapped too. SnTe is out as a backside absorber for a hole-coll
 
 \textbf{GW correction started (user request).} A one-shot GW calculation for bulk Si moves its valence-band top down by 0.67~eV and
 its conduction band by 0.10~eV (gap 0.71~eV $\to$ 1.28~eV on the grid used). GW runs for the chalcogenides and a convergence check
-for Si are under way.
+for Si are under way. For Bi$_2$Se$_3$, GW lowers the valence-band top by 0.91~eV, \emph{more} than for Si, so the
+corrected hole drop from Bi$_2$Se$_3$ into Si grows from 1.05 to 1.29~eV (my guess that the chalcogenides shift less was wrong).
+Caveat: the GW step is done without spin--orbit coupling, which in Bi$_2$Se$_3$ reorders the band edges at $\Gamma$.
 
 \subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
 \textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every

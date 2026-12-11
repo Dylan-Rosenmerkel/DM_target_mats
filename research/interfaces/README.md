@@ -426,6 +426,13 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   band 0.41 eV below that of Si: a straddling (type-I) lineup that traps both carriers in SnTe. SnTe therefore drops out of
   the table (filter: hole drop and electron drop both below -0.15 eV); the GW correction (dEv(Si) = -0.67) only makes the
   hole barrier larger. Its G0W0 shift is still computed (queue 70; PBE keeps a 0.42 eV scalar gap, so G0W0@PBE is sound).
+  **Bi2Se3 G0W0 (queue 69, 4^3 k, 300 bands):** dEv = -0.91 eV, dEc = -0.54 eV at Gamma (scalar-relativistic gap 0.18 ->
+  0.54 eV). The chalcogenide VBM drops MORE than that of Si (-0.67), not less as guessed above, so the GW-corrected hole drop
+  Bi2Se3 -> Si grows from +1.05 to +1.29 eV (Ev_vac(GW): Si -5.30, Bi2Se3 -6.59 eV). backside_candidates.py now applies
+  dEv(X) - dEv(Si) wherever both are available ("DFT+GW" in the table). Caveats: (i) the GW is scalar-relativistic, and in
+  Bi2Se3 SOC inverts the Gamma edges, so the SR shift of the VBM is applied to an SOC VBM of partly different character;
+  (ii) absolute shifts converge slowly (queue 70 tests Si). The guessed corrections for Bi2Te3/Sb2Te3 above are superseded;
+  their G0W0 runs follow.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

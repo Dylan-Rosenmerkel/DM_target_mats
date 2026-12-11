@@ -3,11 +3,11 @@
   {
    "name": "Bi2Se3",
    "Eg": 0.3,
-   "Ev": -6.2171861333288865,
-   "Ec": -5.917186133328887,
-   "source": "DFT",
-   "hole_drop": 1.0471861333288865,
-   "elec_drop": -1.8671861333288868,
+   "Ev": -6.457576133328887,
+   "Ec": -6.157576133328887,
+   "source": "DFT+GW",
+   "hole_drop": 1.287576133328887,
+   "elec_drop": -2.1075761333288874,
    "T_max_K_0p2um": 70.98174888733104,
    "vdw": true,
    "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
