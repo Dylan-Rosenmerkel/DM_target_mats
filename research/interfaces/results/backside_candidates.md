@@ -13,6 +13,17 @@ electron drop = Ec(X) - Ec(Si) (> 0: electrons flow; n-channel). T_max: 0.2-um l
 | Ge | 0.66 | -0.58 | +0.12 | 151 |  | DFT | low-T CVD/MBE ~350-450 C or a-Ge sputter |
 | a-Sn | 0.00 | -1.20 | +0.08 | 0 |  | EA rule |  |
 
+## Reverse-bias screen (p-channel, hole collection)
+
+inj = Ec(X) - Ev(Si): barrier against Si valence electrons leaking into the absorber (hole injection) under bias. Pass: hole drop >= 0, inj >= phi_min(T) (10 K: 0.05 eV, 40 K: 0.21 eV), absorber not natively p-type. Bias does not move the offsets; it only removes the escape route for a broken-gap or p-type layer.
+
+| material | hole drop (eV) | inj (eV) | native type | 10 K | 40 K | edges |
+|---|---|---|---|---|---|---|
+| Bi2Se3 | +1.29 | -0.99 | n | fail | fail | DFT+GW |
+| Bi2Te3 | +0.57 | -0.42 | n/p | fail | fail | DFT+GW |
+| InAs | +0.08 | +0.27 | n | pass | pass | EA rule |
+| Sb2Te3 | +0.03 | +0.18 | p | fail | fail | DFT |
+
 ## Energy-filter mode: minimum barrier for 1e-3 e/pix/day (thermionic emission from a carrier reservoir)
 
 | T (K) | 135 | 100 | 77 | 40 | 20 | 10 |

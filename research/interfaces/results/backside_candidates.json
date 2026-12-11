@@ -10,7 +10,11 @@
    "elec_drop": -2.1075761333288874,
    "T_max_K_0p2um": 70.98174888733104,
    "vdw": true,
-   "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation"
+   "deposition": "vdW epitaxy (MBE ~250-300 C), any substrate orientation",
+   "inj": -0.9875761333288873,
+   "native": "n",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "Bi2Te3",
@@ -22,7 +26,11 @@
    "elec_drop": -1.539684746339117,
    "T_max_K_0p2um": 39.24914898919496,
    "vdw": true,
-   "deposition": "vdW epitaxy / sputter, ~250 C"
+   "deposition": "vdW epitaxy / sputter, ~250 C",
+   "inj": -0.4196847463391169,
+   "native": "n/p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "InAs",
@@ -34,7 +42,11 @@
    "elec_drop": -0.8500000000000005,
    "T_max_K_0p2um": 86.08787638967857,
    "vdw": false,
-   "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding"
+   "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding",
+   "inj": 0.2699999999999996,
+   "native": "n",
+   "pass_10K": true,
+   "pass_40K": true
   },
   {
    "name": "Sb2Te3",
@@ -46,7 +58,11 @@
    "elec_drop": -0.9410444324077032,
    "T_max_K_0p2um": 52.601145106003365,
    "vdw": true,
-   "deposition": "vdW epitaxy / sputter, ~200-250 C"
+   "deposition": "vdW epitaxy / sputter, ~200-250 C",
+   "inj": 0.17895556759229692,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "PbSe",
@@ -58,7 +74,11 @@
    "elec_drop": -0.6500000000000004,
    "T_max_K_0p2um": 69.49589367330496,
    "vdw": false,
-   "deposition": ""
+   "deposition": "",
+   "inj": 0.46999999999999975,
+   "native": "n/p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "PbTe",
@@ -70,7 +90,11 @@
    "elec_drop": -0.5499999999999998,
    "T_max_K_0p2um": 81.68955209786196,
    "vdw": false,
-   "deposition": ""
+   "deposition": "",
+   "inj": 0.5700000000000003,
+   "native": "n/p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "GaSb",
@@ -82,7 +106,11 @@
    "elec_drop": -0.009999999999999787,
    "T_max_K_0p2um": 166.72472069545017,
    "vdw": false,
-   "deposition": ""
+   "deposition": "",
+   "inj": 1.1100000000000003,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "InSb",
@@ -94,7 +122,11 @@
    "elec_drop": -0.54,
    "T_max_K_0p2um": 43.820166946163596,
    "vdw": false,
-   "deposition": ""
+   "deposition": "",
+   "inj": 0.5800000000000001,
+   "native": "n",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "SnTe",
@@ -106,7 +138,11 @@
    "elec_drop": -0.4230223479850812,
    "T_max_K_0p2um": 46.53085788163453,
    "vdw": false,
-   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))"
+   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))",
+   "inj": 0.6969776520149189,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "Ge",
@@ -118,7 +154,11 @@
    "elec_drop": 0.11680976000835308,
    "T_max_K_0p2um": 150.5596894026285,
    "vdw": false,
-   "deposition": "low-T CVD/MBE ~350-450 C or a-Ge sputter"
+   "deposition": "low-T CVD/MBE ~350-450 C or a-Ge sputter",
+   "inj": 1.2368097600083532,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "SrSn2As2",
@@ -130,7 +170,11 @@
    "elec_drop": -0.48370507432161336,
    "T_max_K_0p2um": 11.138927440415314,
    "vdw": false,
-   "deposition": "no thin-film growth reported; flux crystals -> transfer / bonding"
+   "deposition": "no thin-film growth reported; flux crystals -> transfer / bonding",
+   "inj": 0.6362949256783867,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
   },
   {
    "name": "a-Sn",
@@ -142,7 +186,11 @@
    "elec_drop": 0.07999999999999963,
    "T_max_K_0p2um": 0.3,
    "vdw": false,
-   "deposition": ""
+   "deposition": "",
+   "inj": 1.1999999999999997,
+   "native": "?",
+   "pass_10K": false,
+   "pass_40K": false
   }
  ],
  "phi_min": {
