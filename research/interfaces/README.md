@@ -421,6 +421,11 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   converged indirect gap). So Ev_vac(Si) moves from -4.63 to about -5.30 eV, i.e. the Si valence band is about 0.67 eV deeper
   than PBE says, and every hole drop X -> Si shrinks by 0.67 eV minus the absorber's own dEv. Queue 70 checks the
   convergence of the absolute Si shift (300 bands / 12 Ry, then 8^3 k). Bi2Se3, Bi2Te3, Sb2Te3 follow in queue 69.
+  SnTe (nonpolar (001), 7 planes, relaxed to 0.005 Ry/bohr, flatness 0.08 eV): Ev_vac = -4.12 eV (SOC shift -0.02; PBE+SOC
+  gap 0.32 vs 0.19 exp), Ec = -3.93 eV. Its valence band is 0.52 eV ABOVE that of Si (a hole barrier), and its conduction
+  band 0.41 eV below that of Si: a straddling (type-I) lineup that traps both carriers in SnTe. SnTe therefore drops out of
+  the table (filter: hole drop and electron drop both below -0.15 eV); the GW correction (dEv(Si) = -0.67) only makes the
+  hole barrier larger. Its G0W0 shift is still computed (queue 70; PBE keeps a 0.42 eV scalar gap, so G0W0@PBE is sound).
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

@@ -39,7 +39,7 @@ RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_gw_edges.json')
 DEFAULTS = {  # k grid (Gamma-centred, includes Gamma and L), bands for the GW sums
     'Si': (6, 150), 'Ge': (6, 200), 'InAs': (6, 200), 'SnTe': (6, 200),
     'Bi2Se3': (4, 300), 'Bi2Te3': (4, 300), 'Sb2Te3': (4, 300), 'SrSn2As2': (4, 300)}
-SMALL_GAP = {'Ge', 'InAs', 'SnTe'}                              # PBE gap closed or inverted
+SMALL_GAP = {'Ge', 'InAs'}                                      # PBE gap closed (SnTe: PBE gap 0.42 eV SR, fine)
 SYM = ', force_symmorphic=.true.'                               # p2y rejects non-symmorphic operations (diamond)
 ECUT_GW = 60.0                                                  # Ry: QP shifts are differences; 60 Ry is ample for them
 

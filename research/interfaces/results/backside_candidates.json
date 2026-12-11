@@ -49,18 +49,6 @@
    "deposition": "vdW epitaxy / sputter, ~200-250 C"
   },
   {
-   "name": "SnTe",
-   "Eg": 0.18,
-   "Ev": -5.178872715916521,
-   "Ec": -4.998872715916521,
-   "source": "EA rule",
-   "hole_drop": 0.008872715916520946,
-   "elec_drop": -0.9488727159165213,
-   "T_max_K_0p2um": 46.53085788163453,
-   "vdw": false,
-   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))"
-  },
-  {
    "name": "PbSe",
    "Eg": 0.27,
    "Ev": -4.970000000000001,
@@ -107,6 +95,18 @@
    "T_max_K_0p2um": 43.820166946163596,
    "vdw": false,
    "deposition": ""
+  },
+  {
+   "name": "SnTe",
+   "Eg": 0.18,
+   "Ev": -4.653022347985081,
+   "Ec": -4.473022347985081,
+   "source": "DFT",
+   "hole_drop": -0.5169776520149192,
+   "elec_drop": -0.4230223479850812,
+   "T_max_K_0p2um": 46.53085788163453,
+   "vdw": false,
+   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))"
   },
   {
    "name": "Ge",

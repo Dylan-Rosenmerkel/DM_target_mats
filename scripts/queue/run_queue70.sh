@@ -6,6 +6,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue70.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
 until tail -n1 $DMT_WORK/queue69.log 2>/dev/null | grep -q "queue 69 finished"; do sleep 120; done
+ls $DMT_WORK/interfaces/gw/SnTe/*/gw_edges.json >/dev/null 2>&1 || { log "SnTe: G0W0 band-edge shifts"; nice -n 5 python research/interfaces/dft/yambo_edge_shift.py --mat SnTe --np 4 >> $DMT_WORK/queue70_SnTe.log 2>&1 && log "SnTe done" || log "SnTe FAILED"; }
 for args in "--nbnd 300 --xcut 12" "--k 8 --nbnd 300 --xcut 12"; do
   tag=$(echo $args | tr -d ' -'); r=$DMT_WORK/interfaces/gw_conv/$tag.json
   [ -f $r ] && continue
