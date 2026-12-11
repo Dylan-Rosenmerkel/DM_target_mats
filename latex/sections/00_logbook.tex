@@ -2,6 +2,15 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-11 -- Absolute band edges: Ge passes the natural-offset check}
+\textbf{What.} The first two absolute valence-band edges from symmetric H-terminated (111) slabs (PBE, fully relativistic
+PseudoDojo, 70~Ry): $E_v^{\rm vac}(\mathrm{Si})=-4.634$~eV and $E_v^{\rm vac}(\mathrm{Ge})=-4.058$~eV. Their difference, the
+\emph{natural} offset, is 0.49~eV scalar-relativistic (0.58~eV with spin--orbit). That agrees with the literature value of
+about 0.5~eV for unstrained Ge. Our earlier 0.854~eV superlattice result is for Ge strained onto Si, where the compressive strain
+raises the Ge valence-band maximum, so the two numbers are not supposed to agree. The Ge slab's macroscopic average is flat to
+0.11~eV, giving about $\pm0.05$~eV uncertainty. Next: Bi$_2$Se$_3$, Sb$_2$Te$_3$, InAs, SnTe, Bi$_2$Te$_3$, SrSn$_2$As$_2$, then the
+explicit van der Waals interfaces. Files: \texttt{research/interfaces/results/dft\_ip.json}.
+
 \subsection*{2026-12-10 -- Hole route to Si: dark current fixes the temperature, grading carries the holes, bonding fixes the absorber}
 \textbf{Basic idea.} Skipper CCDs are p-channel, so an absorber on the back has to hand \emph{holes} to the depleted Si. Every
 hole the stack collects, it collects whether the hole came from a DM event or from thermal generation, because both are
