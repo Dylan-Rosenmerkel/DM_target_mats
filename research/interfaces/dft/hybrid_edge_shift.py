@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +36,23 @@ def hybrid(text, nq, ecutfock):
            "exxdiv_treatment='gygi-baldereschi', x_gamma_extrapolation=.true.")
     text, n = re.subn(r"(&system\n[^/]*?)(\n/)", lambda m: m.group(1) + exx + m.group(2), text, count=1)
     assert n == 1
+    # start from the converged PBE density (copied in by main): a cold start of the inner SCF of semimetallic PBE-InAs did not
+    # converge in 100 steps at 80 Ry
+    text, n = re.subn(r"(&electrons\n[^/]*?)(\n/)", lambda m: m.group(1) + ", startingpot='file', electron_maxstep=200"
+                      + m.group(2), text, count=1)
+    assert n == 1
     return text
+
+
+def converged(wd, tag):
+    """pw.x exits normally even when an SCF (or the EXX outer loop) did not converge: check the output, and on failure remove
+    the cache marker so a rerun recomputes instead of reusing a bad result."""
+    out = open(os.path.join(wd, f'{tag}.out')).read()
+    if 'convergence NOT achieved' in out or 'convergence has been achieved' not in out:
+        for f in (f'{tag}.done', f'pp_{tag}.done'):
+            if os.path.exists(os.path.join(wd, f)):
+                os.remove(os.path.join(wd, f))
+        raise RuntimeError(f'{wd}/{tag}: SCF not converged')
 
 
 def main():
@@ -61,12 +78,20 @@ def main():
         t = Q.pw_text(tag, B, kk)
         if tag == 'hse':
             t = hybrid(t, a.nq, a.ecutfock)
+            dst = os.path.join(wd, 'tmp_hse', 'hse.save')
+            if not os.path.exists(os.path.join(wd, 'hse.done')):
+                os.makedirs(dst, exist_ok=True)
+                for f in os.listdir(os.path.join(wd, 'tmp_pbe', 'pbe.save')):
+                    if f.startswith('charge-density'):
+                        shutil.copy(os.path.join(wd, 'tmp_pbe', 'pbe.save', f), dst)
         Q.run(tag, t, a.np, wd)
+        converged(wd, tag)
         v, _ = Q.potential(wd, tag)
         vb, cb = Q.edges(wd, tag, False)
         res[f'{tag}_Ev_minus_Vbar'] = float(vb - v.mean())
         res[f'{tag}_Ec_minus_Vbar'] = float(cb - v.mean())
         res[f'{tag}_gap'] = float(cb - vb)                     # on the k grid (indirect gaps: grid estimate)
+    for tag in ('pbe', 'hse'):
         Q.clean(wd, tag)
     res['dEv'] = res['hse_Ev_minus_Vbar'] - res['pbe_Ev_minus_Vbar']
     res['dEc'] = res['hse_Ec_minus_Vbar'] - res['pbe_Ec_minus_Vbar']
