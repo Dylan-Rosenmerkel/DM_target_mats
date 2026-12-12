@@ -465,6 +465,13 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   dEv. At 80 Ry the HSE SCF stalled with fixed occupations (s/p states at Gamma swapping occupation); InAs and Ge now use 2 mRy
   MV smearing in both functionals (60 Ry results identical to fixed occupations). pw.x exits normally on a non-converged
   SCF, so every runner now checks for it (no existing result was affected).
+  **InAs(110) result (2026-12-12 22:04 UTC, PBE+SOC, accepted geometry).** Ev_vac = -4.816 eV (dSOC +0.119; macro
+  flatness 0.017 eV; vacuum levels equal to 1 meV): 0.18 eV *below* Si(111)-H (-4.634), so holes flow into Si. (The
+  model-solid estimate I quoted from memory, InAs 0.4-0.5 eV above Si, is not borne out.) The screen now uses
+  low-temperature gaps (`EG_LOWT`: InAs 0.417 eV vs 0.354 at 300 K; Vurgaftman et al. 2001): Ec(InAs) - Ev(Si) = +0.24 eV,
+  so InAs passes at 10 K and, marginally, at 40 K (phi_min 0.21 eV). Pending: the HSE06 correction (test values suggest
+  InAs moves ~0.1 eV down relative to Si: hole drop ~+0.27, barrier ~0.15 eV, i.e. pass at 10 K, fail at 40 K) and the
+  ideal-surface comparison (queue 72).
   **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
