@@ -3,8 +3,8 @@
 p-channel (Skipper) CCD collects holes: a hole leaves the absorber by itself if Ev(X) <= Ev(Si) ("deep valence band").
 n-channel collects electrons: Ec(X) >= Ec(Si). Otherwise the step is a barrier phi; it can still be used as an energy filter
 (hot-carrier internal emission, PtSi-type) if phi >= phi_min(T) for the dark-current target. Every absorber also needs
-T <= T_max(Eg) for its own thermal generation (ifx.lowT). Band edges: DFT (results/dft_ip.json, relative to DFT Si) where
-available, else the electron-affinity database (+-0.3 eV). Writes results/backside_candidates.{json,md}.
+T <= T_max(Eg) for its own thermal generation (ifx.lowT). Band edges: DFT (results/dft_ip.json, relative to DFT Si), corrected by G0W0
+(results/dft_gw_edges.json) or, where PBE closes the gap, HSE06 (results/dft_hse_edges.json), where available, else the electron-affinity database (+-0.3 eV). Writes results/backside_candidates.{json,md}.
 """
 from __future__ import annotations
 
@@ -47,6 +47,8 @@ def main():
     dft = json.load(open(os.path.join(HERE, 'dft_ip.json'))) if os.path.exists(os.path.join(HERE, 'dft_ip.json')) else {}
     gwf = os.path.join(HERE, 'dft_gw_edges.json')
     gw = json.load(open(gwf)) if os.path.exists(gwf) else {}
+    hsf = os.path.join(HERE, 'dft_hse_edges.json')   # HSE06 edge shifts (hybrid_edge_shift.py): for PBE-gapless InAs, Ge
+    hse = json.load(open(hsf)) if os.path.exists(hsf) else {}
     Si = ms['Si']
     def edges(n):
         m = ms[n]
@@ -56,6 +58,9 @@ def main():
             if n in gw and 'Si' in gw:        # G0W0 quasiparticle shift of each bulk VBM (yambo_edge_shift.py)
                 dEv += gw[n]['dEv'] - gw['Si']['dEv']
                 src = 'DFT+GW'
+            elif n in hse and 'Si' in hse:    # same correction, HSE06 for both X and Si (consistent pair)
+                dEv += hse[n]['dEv'] - hse['Si']['dEv']
+                src = 'DFT+HSE'
             Ev = Si.Ev + dEv
             return Ev, Ev + m.Eg, src
         return m.Ev, m.Ec, 'EA rule'

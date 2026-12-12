@@ -452,6 +452,17 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   (keeps SOC) and Vegard lattice/internal parameters; gap interpolated linearly. GW for alloys is interpolated between the
   end members unless computed directly. **Queue 71** (after 68): BST y = 0.75, 0.90, 0.50, 0.25 slabs; Bi2Se3 6-QL
   thickness check (`--nql 6`); BST0.75 G0W0 (tests the interpolation); Sb2Te3 | Si(111)-H interface at fixed gap.
+  **HSE06 for the PBE-gapless materials (added 2026-12-12).** PBE closes the InAs and Ge gaps, so G0W0@PBE is not usable
+  there, and InAs is the one candidate that passes the reverse-bias screen (so far only on the electron-affinity estimate).
+  `dft/hybrid_edge_shift.py` computes the bulk shift dEv = [Ev - Vbar]_HSE - [Ev - Vbar]_PBE (same structure, scalar-
+  relativistic; Alkauskas et al. PRL 101, 046405 (2008) alignment), for Si, InAs, Ge. Offsets use dEv(X) - dEv(Si), both
+  HSE; `backside_candidates.py` uses GW where available, else HSE. Si test (40 Ry): HSE gap 1.36 / 1.28 eV at q = 3^3 / 6^3,
+  dEv = -0.38 / -0.32 eV (the literature HSE06 value is ~ -0.3). Production: k 6^3, q 6^3, 60/120 Ry, queue 70 (before the
+  SnTe GW); a k6/q3 rerun of Si and InAs measures the q-grid error of the difference.
+  **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
+  over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
+  **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
+  the tetradymites takes ~15 min, so only container windows longer than that make progress.
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

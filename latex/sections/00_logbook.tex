@@ -2,6 +2,20 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-12 -- A hybrid-functional check for InAs, the one candidate left}
+\textbf{Why.} After the reverse-bias screen, InAs is the only absorber that passes, and so far only on the rough
+electron-affinity estimate. Its band edges need the same beyond-PBE correction as the others, but the GW method used for the
+chalcogenides starts from PBE, and PBE gives InAs no gap at all. A hybrid functional (HSE06, which mixes in a quarter of exact
+exchange) gets the InAs gap about right, so it is used instead, for Si and Ge too, so that the InAs--Si difference comes from
+one method.
+\textbf{How.} The correction is a bulk quantity: the valence-band top measured from the average electrostatic potential,
+computed with HSE06 and with PBE at the same structure; the slab part of the band-edge calculation is unchanged
+(\texttt{research/interfaces/dft/hybrid\_edge\_shift.py}). A quick Si test gives a gap of 1.28~eV (measured 1.17~eV) and lowers
+the Si valence-band top by 0.32~eV, in line with published HSE values. Production runs are queued.
+\textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
+geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
+almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
+
 \subsection*{2026-12-11 -- Absolute band edges: Ge passes the natural-offset check}
 \textbf{What.} The first two absolute valence-band edges from symmetric H-terminated (111) slabs (PBE, fully relativistic
 PseudoDojo, 70~Ry): $E_v^{\rm vac}(\mathrm{Si})=-4.634$~eV and $E_v^{\rm vac}(\mathrm{Ge})=-4.058$~eV. Their difference, the
