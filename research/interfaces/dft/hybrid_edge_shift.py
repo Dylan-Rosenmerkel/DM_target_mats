@@ -28,6 +28,11 @@ import qe_slab_ip as Q                                          # noqa: E402
 
 RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_hse_edges.json')
 ECUT_HSE = 60.0          # Ry: edge shifts are differences between two functionals at the same cutoff
+# near-zero-gap materials (PBE inverts InAs, closes Ge): with fixed occupations the s- and p-like states at Gamma swap
+# occupation from one EXX cycle to the next and the SCF stalls (InAs, 80 Ry, k4/q2: dE stuck at 2e-5 Ry for 200 steps).
+# A small Marzari-Vanderbilt smearing (2 mRy = 27 meV) and gentler mixing remove the sloshing; both functionals use it.
+SMEAR = {'InAs', 'Ge'}
+SMEAR_OCC = "occupations='smearing', smearing='mv', degauss=0.002"
 
 
 def hybrid(text, nq, ecutfock):
@@ -65,6 +70,8 @@ def main():
     ap.add_argument('--np', type=int, default=2)
     ap.add_argument('--work', default=os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'hse'))
     ap.add_argument('--results', default=RESULTS)
+    ap.add_argument('--smear', action=argparse.BooleanOptionalAction, default=None,
+                    help='small MV smearing (default: on for the PBE-gapless InAs, Ge)')
     a = ap.parse_args()
     assert a.k % a.nq == 0, 'k grid must be a multiple of the q grid'
     mat = a.mat
@@ -74,8 +81,13 @@ def main():
     B = Q.bulk_cell(mat)
     kk = (a.k,) * 3
     res = dict(mat=mat, k=a.k, nq=a.nq, ecut_Ry=a.ecut, ecutfock_Ry=a.ecutfock, functional='HSE06 vs PBE, scalar-relativistic')
+    smear = mat in SMEAR if a.smear is None else a.smear
+    res['occupations'] = SMEAR_OCC if smear else 'fixed'
     for tag in ('pbe', 'hse'):
         t = Q.pw_text(tag, B, kk)
+        if smear:
+            assert "occupations='fixed'" in t
+            t = t.replace("occupations='fixed'", SMEAR_OCC).replace('mixing_beta=0.3', 'mixing_beta=0.1')
         if tag == 'hse':
             t = hybrid(t, a.nq, a.ecutfock)
             dst = os.path.join(wd, 'tmp_hse', 'hse.save')
