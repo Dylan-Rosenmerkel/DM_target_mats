@@ -19,8 +19,20 @@ Steps (each checkpointed under --work, so a rerun resumes): a_A scan, c_B scan, 
 pp.x, lineup. Result: <work>/offset.json, appended to research/interfaces/results/dft_offsets.json.
 
 Supported: diamond / zincblende A and B with the same (001) stacking (nonpolar pairs, or polar ones with the caveat that a ZB|diamond
-(001) interface carries a net bond charge: prefer (110) for those, TODO). Usage:
+(001) interface carries a net bond charge), and --orientation 110 for the heterovalent pairs (Si|InAs): every (110) layer holds
+one cation and one anion, so the interface has equal numbers of Si-In and Si-As bonds and no net bond charge (Van de Walle & Martin,
+PRB 35, 8154 (1987) used (110) for Ge|GaAs). Usage:
     python qe_offset.py --A Si --B Ge --nA 8 --nB 8 --work ~/work/interfaces/SiGe001 --np 2
+    python qe_offset.py --A Si --B InAs --orientation 110 --apar mean --nA 4 --nB 4 --np 4   (nA, nB in 2-layer (110) cells)
+
+Natural offset for a mismatched pair (--apar mean; Si|InAs is 11.6 %): both materials are strained to the mean in-plane
+lattice, the lineup above gives the offset between the STRAINED materials, and each is brought back to its own equilibrium
+lattice with an atomic-site reference (the electrostatic potential averaged in a 0.5 A sphere at each nucleus, a stand-in for a
+core level, whose absolute deformation potential is small; Wei & Zunger, APL 72, 2011 (1998) use core levels the same way):
+    Delta_X = [Ev - Vsite]_X,equilibrium - [Ev - Vsite]_X,strained,   natural dEv = strained dEv + Delta_B - Delta_A.
+A second estimate takes the site potentials straight from the central layers of the superlattice ("core route"); the two agree
+when the slab middles are bulk-like. The (110) strained bulk cells relax their internal coordinates (biaxial (110) strain allows
+internal displacements).
 """
 from __future__ import annotations
 
@@ -45,6 +57,8 @@ SPECIES = {'Si': ('Si', 'Si'), 'Ge': ('Ge', 'Ge'), 'GaP': ('Ga', 'P'), 'GaAs': (
 MASS = {'Si': 28.086, 'Ge': 72.63, 'Ga': 69.723, 'P': 30.974, 'As': 74.922, 'Al': 26.982, 'In': 114.82, 'Sb': 121.76}
 A_EXP = {'Si': 5.431, 'Ge': 5.658, 'GaP': 5.451, 'GaAs': 5.653, 'AlP': 5.464, 'AlAs': 5.661, 'InAs': 6.058, 'GaSb': 6.096,
          'InP': 5.869}
+# (110) biaxial strain: eps_perp = -R110 * eps_par, R110 = (C11 + 3 C12 - 2 C44) / (C11 + C12 + 2 C44) (only the E(c) scan guess)
+R110 = {'Si': 0.51, 'Ge': 0.45, 'GaAs': 0.55, 'InAs': 0.67, 'GaP': 0.53, 'AlAs': 0.55, 'GaSb': 0.55, 'InP': 0.68, 'AlP': 0.55}
 C12_C11 = {'Si': 0.385, 'Ge': 0.375, 'GaP': 0.443, 'GaAs': 0.453, 'AlP': 0.45, 'AlAs': 0.47, 'InAs': 0.543, 'GaSb': 0.455,
            'InP': 0.557}
 
@@ -112,6 +126,28 @@ def tet_cell(mat, a_par, c):
     return cell, sym, frac
 
 
+# (110) cell of diamond/zincblende: x = [1-10] (a/sqrt2), y = [001] (a), z = [110] (a/sqrt2, two (110) layers)
+L110 = [((0.0, 0.0), (0.5, 0.75)), ((0.5, 0.5), (0.0, 0.25))]    # (cation xy, anion xy) of layer 0 at z=0 and layer 1 at z=1/2
+
+
+def cell110(mat, a_par, c):
+    """4-atom orthorhombic (110) cell: in-plane cubic constant a_par, out-of-plane cubic-equivalent constant c."""
+    cat, an = SPECIES[mat]
+    cell = [[a_par / math.sqrt(2), 0, 0], [0, a_par, 0], [0, 0, c / math.sqrt(2)]]
+    sym, frac = [], []
+    for k, (cxy, axy) in enumerate(L110):
+        sym += [cat, an]
+        frac += [(cxy[0], cxy[1], k / 2), (axy[0], axy[1], k / 2)]
+    return cell, sym, frac
+
+
+ORIENT = '001'
+
+
+def bulk_cell(mat, a_par, c):
+    return cell110(mat, a_par, c) if ORIENT == '110' else tet_cell(mat, a_par, c)
+
+
 def fit_min(xs, es):
     p = np.polyfit(xs, es, 3)
     r = [x.real for x in np.roots(np.polyder(p)) if abs(x.imag) < 1e-9 and min(xs) <= x.real <= max(xs)]
@@ -133,12 +169,18 @@ def scan_a(mat, wd, ecut, np_):
 def scan_c(mat, a_par, wd, ecut, np_, a_own):
     """Out-of-plane cubic-equivalent height c of mat strained in-plane to a_par (E(c) scan)."""
     eps = a_par / a_own - 1
-    c0 = a_own * (1 - 2 * C12_C11[mat] * eps)
+    if ORIENT == '110':
+        c0 = a_own * (1 - R110[mat] * eps)
+        rel = dict(calc='relax', ions=True)
+        kp = (8, 6, 8)
+    else:
+        c0 = a_own * (1 - 2 * C12_C11[mat] * eps)
+        rel, kp = {}, (8, 8, 6)
     xs = [c0 * (1 + d) for d in (-0.02, -0.01, 0.0, 0.01, 0.02)]
     es = []
     for i, c in enumerate(xs):
-        cell, sym, frac = tet_cell(mat, a_par, c)
-        es.append(energy(run_pw(f'c_{mat}_{i}', pw_input(f'c_{mat}_{i}', cell, sym, frac, (8, 8, 6), ecut), np_, wd)))
+        cell, sym, frac = bulk_cell(mat, a_par, c)
+        es.append(energy(run_pw(f'c_{mat}_{i}', pw_input(f'c_{mat}_{i}', cell, sym, frac, kp, ecut, **rel), np_, wd)))
     return fit_min(xs, es)
 
 
@@ -168,6 +210,27 @@ def potential_cube(tag, wd):
     return data * RY, atoms.cell.lengths()
 
 
+def site_potentials(pot, atoms, r=0.5):
+    """Electrostatic potential (eV) averaged in a sphere of radius r (A) around each atom; orthorhombic cell, grid from 0."""
+    n = np.array(pot.shape)
+    L = atoms.cell.lengths()
+    grids = [np.arange(n[i]) * L[i] / n[i] for i in range(3)]
+    out = []
+    for p in atoms.positions:
+        d = [grids[i] - p[i] for i in range(3)]
+        d = [x - L[i] * np.round(x / L[i]) for i, x in enumerate(d)]            # minimum image
+        r2 = d[0][:, None, None] ** 2 + d[1][None, :, None] ** 2 + d[2][None, None, :] ** 2
+        out.append(float(pot[r2 < r * r].mean()))
+    return np.array(out)
+
+
+def potential_and_atoms(tag, wd):
+    potential_cube(tag, wd)
+    from ase.io.cube import read_cube_data
+    data, atoms = read_cube_data(os.path.join(wd, f'{tag}.cube'))
+    return data * RY, atoms
+
+
 def macro_average(planar, L, windows):
     """Planar average along z (periodic) convolved with box windows (A) one after the other."""
     n = len(planar)
@@ -191,13 +254,24 @@ def main():
     ap.add_argument('--np', type=int, default=2)
     ap.add_argument('--work', default=None)
     ap.add_argument('--no-relax', action='store_true')
+    ap.add_argument('--results', default=RESULTS, help='JSON list the result is merged into')
+    ap.add_argument('--orientation', choices=['001', '110'], default='001')
+    ap.add_argument('--apar', choices=['A', 'mean'], default='A',
+                    help="in-plane lattice: A's (B pseudomorphic on A) or the mean of both, with a strain-corrected natural offset")
     a = ap.parse_args()
     A, B = a.A, a.B
-    wd = os.path.expanduser(a.work or f'~/work/interfaces/{A}{B}001')
+    global ORIENT
+    ORIENT = a.orientation
+    wd = os.path.expanduser(a.work or os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces',
+                                                   f'{A}{B}{ORIENT}' + ('_mean' if a.apar == 'mean' else '')))
     os.makedirs(wd, exist_ok=True)
+    log = lambda *s: print(*s, flush=True)
+    if ORIENT == '110':
+        return main110(a, A, B, wd, log)
+    if a.apar != 'A':
+        sys.exit('--apar mean is implemented for --orientation 110 only')
     if (a.nA + a.nB) % 4:
         sys.exit('nA + nB must be a multiple of 4 (in-plane stacking period of the (001) monolayers)')
-    log = lambda *s: print(*s, flush=True)
 
     aA = scan_a(A, wd, a.ecut, a.np)
     aB = scan_a(B, wd, a.ecut, a.np) if B != A else aA
@@ -255,11 +329,99 @@ def main():
     with open(os.path.join(wd, 'offset.json'), 'w') as f:
         json.dump(res, f, indent=1)
     np.savetxt(os.path.join(wd, 'potential_profile.dat'), np.c_[zs, planar, mac], header='z(A) planar(eV) macro(eV)')
-    rows = json.load(open(RESULTS)) if os.path.exists(RESULTS) else []
+    rows = json.load(open(a.results)) if os.path.exists(a.results) else []
     rows = [r for r in rows if not (r['A'] == A and r['B'] == B and r.get('orientation') == '001')] + [res]
-    os.makedirs(os.path.dirname(RESULTS), exist_ok=True)
-    json.dump(rows, open(RESULTS, 'w'), indent=1)
+    os.makedirs(os.path.dirname(os.path.abspath(a.results)), exist_ok=True)
+    json.dump(rows, open(a.results, 'w'), indent=1)
     log(f'dV = {VB - VA:.4f} eV, dEv({B} - {A}) = {dEv:.4f} eV  (flatness A {res["flat_A"]:.3f}, B {res["flat_B"]:.3f} eV)')
+
+
+def bulk_ref(mat, apar, c, tag, ecut, np_, wd, relax):
+    """Ev, Vbar and mean site potential of bulk mat in the (110) cell (relaxed internally when strained)."""
+    cell, sym, frac = bulk_cell(mat, apar, c)
+    rel = dict(calc='relax', ions=True) if relax else {}
+    run_pw(tag, pw_input(tag, cell, sym, frac, (10, 7, 10), ecut, extra_sys=', nbnd=' + str(nbnd_for(mat, 1) + 4), **rel),
+           np_, wd)
+    ev = vbm(wd, tag, nelec(wd, tag) // 2)
+    pot, atoms = potential_and_atoms(tag, wd)
+    vs = site_potentials(pot, atoms)
+    return dict(Ev=ev, Vbar=float(pot.mean()), Vsite=float(vs.mean()), Ev_minus_Vbar=ev - float(pot.mean()),
+                Ev_minus_Vsite=ev - float(vs.mean()))
+
+
+def sl110(A, B, nA, nB, apar, cA, cB):
+    """(110) superlattice: 2 nA layers of A (spacing cA/sqrt8), then 2 nB layers of B; interface spacing = mean of the two.
+    Returns cell, symbols, fractional positions, z (A) and the material of each atom."""
+    sA, sB = cA / math.sqrt(8), cB / math.sqrt(8)
+    z, sym, xy, mat_of = [], [], [], []
+    zc, k = 0.0, 0
+    for mat, n, sp, nxt in ((A, 2 * nA, sA, sB), (B, 2 * nB, sB, sA)):
+        for i in range(n):
+            cxy, axy = L110[k % 2]
+            for el, q in zip(SPECIES[mat], (cxy, axy)):
+                z.append(zc); sym.append(el); xy.append(q); mat_of.append(mat)
+            k += 1
+            zc += sp if i < n - 1 else 0.5 * (sp + nxt)
+    cell = [[apar / math.sqrt(2), 0, 0], [0, apar, 0], [0, 0, zc]]
+    frac = [(x, y, zz / zc) for (x, y), zz in zip(xy, z)]
+    return cell, sym, frac, z, mat_of
+
+
+def main110(a, A, B, wd, log):
+    """(110) superlattice of nA + nB two-layer cells; see the module docstring for the strain correction."""
+    aA = scan_a(A, wd, a.ecut, a.np)
+    aB = scan_a(B, wd, a.ecut, a.np) if B != A else aA
+    apar = aA if a.apar == 'A' else 0.5 * (aA + aB)
+    cA = aA if a.apar == 'A' else scan_c(A, apar, wd, a.ecut, a.np, aA)
+    cB = scan_c(B, apar, wd, a.ecut, a.np, aB)
+    log(f'PBE a_{A} = {aA:.4f}, a_{B} = {aB:.4f}, a_par = {apar:.4f}, c_{A} = {cA:.4f}, c_{B} = {cB:.4f} A')
+    ref = {}
+    for mat, aeq, c in ((A, aA, cA), (B, aB, cB)):
+        ref[mat] = dict(eq=bulk_ref(mat, aeq, aeq, f'bulk_{mat}_eq', a.ecut, a.np, wd, relax=False))
+        strained = abs(apar / aeq - 1) > 1e-6
+        ref[mat]['strained'] = (bulk_ref(mat, apar, c, f'bulk_{mat}_s', a.ecut, a.np, wd, relax=True) if strained
+                                else ref[mat]['eq'])
+        ref[mat]['Delta'] = ref[mat]['eq']['Ev_minus_Vsite'] - ref[mat]['strained']['Ev_minus_Vsite']
+        log(f"{mat}: Ev - Vbar (strained) = {ref[mat]['strained']['Ev_minus_Vbar']:.4f}, strain correction Delta = "
+            f"{ref[mat]['Delta']:+.4f} eV")
+    sA, sB = cA / math.sqrt(8), cB / math.sqrt(8)
+    cell, sym, frac, z, mat_of = sl110(A, B, a.nA, a.nB, apar, cA, cB)
+    tag = 'sl'
+    calc = 'scf' if a.no_relax else 'relax'
+    run_pw(tag, pw_input(tag, cell, sym, frac, (8, 6, 1), a.ecut, calc=calc, ions=not a.no_relax), a.np, wd)
+    pot, atoms = potential_and_atoms(tag, wd)
+    planar = pot.mean(axis=(0, 1))
+    Lz_cube = atoms.cell.lengths()[2]
+    mac = macro_average(planar, Lz_cube, [sA, sB])
+    zs = np.arange(len(planar)) * Lz_cube / len(planar)
+    zlayA = sorted(set(round(zz, 6) for zz, m in zip(z, mat_of) if m == A))
+    zlayB = sorted(set(round(zz, 6) for zz, m in zip(z, mat_of) if m == B))
+    zA, zB = 0.5 * (zlayA[0] + zlayA[-1]), 0.5 * (zlayB[0] + zlayB[-1])
+    pick = lambda z0: float(mac[np.argmin(np.abs(zs - z0))])
+    VA, VB = pick(zA), pick(zB)
+    flat = lambda z0, d: float(np.ptp(mac[np.abs(zs - z0) < d]))
+    dEv_strained = (ref[B]['strained']['Ev_minus_Vbar'] + VB) - (ref[A]['strained']['Ev_minus_Vbar'] + VA)
+    dEv_nat = dEv_strained + ref[B]['Delta'] - ref[A]['Delta']
+    # core route: site potentials of the atoms in the two central layers of each slab (relaxed positions)
+    vs = site_potentials(pot, atoms)
+    zr = atoms.positions[:, 2]
+    central = lambda zmid, s: np.abs(zr - zmid) < 1.01 * s
+    vA = float(vs[central(zA, sA)].mean()); vB = float(vs[central(zB, sB)].mean())
+    dEv_core = (ref[B]['eq']['Ev_minus_Vsite'] + vB) - (ref[A]['eq']['Ev_minus_Vsite'] + vA)
+    res = dict(A=A, B=B, orientation='110', apar_mode=a.apar, nA=a.nA, nB=a.nB, ecut_Ry=a.ecut, xc='PBE', soc=False,
+               a_A=aA, a_B=aB, a_par=apar, c_A=cA, c_B=cB, VA=VA, VB=VB, dV=VB - VA, flat_A=flat(zA, sA), flat_B=flat(zB, sB),
+               ref=ref, dEv_strained=dEv_strained, dEv=dEv_nat, dEv_core_route=dEv_core, Vsite_A_sl=vA, Vsite_B_sl=vB,
+               note='dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; '
+                    'dEv_strained: both at a_par; no SOC (VBM, not the spin-orbit average)')
+    with open(os.path.join(wd, 'offset.json'), 'w') as f:
+        json.dump(res, f, indent=1)
+    np.savetxt(os.path.join(wd, 'potential_profile.dat'), np.c_[zs, planar, mac], header='z(A) planar(eV) macro(eV)')
+    rows = json.load(open(a.results)) if os.path.exists(a.results) else []
+    rows = [r for r in rows if not (r['A'] == A and r['B'] == B and r.get('orientation') == '110'
+                                    and r.get('apar_mode') == a.apar)] + [res]
+    json.dump(rows, open(a.results, 'w'), indent=1)
+    log(f'dV = {VB - VA:.4f} eV; dEv({B} - {A}): strained {dEv_strained:.4f}, natural {dEv_nat:.4f}, core route {dEv_core:.4f} eV '
+        f'(flatness A {res["flat_A"]:.3f}, B {res["flat_B"]:.3f})')
 
 
 def nbnd_for(mat, ncell):
