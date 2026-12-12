@@ -84,10 +84,11 @@ def absorber_slab(mat, m, nql, target_cell):
     return Atoms(s.get_chemical_symbols(), positions=pos), float(strain)
 
 
-def build(mat, bilayers=5, gap=None):
+def build(mat, bilayers=5, gap=None, shift=(0.0, 0.0)):
     n, m, nql = CELLS[mat]
     si = si_slab(n, bilayers)
     X, strain = absorber_slab(mat, m, nql, si.cell[:2])
+    X.positions += shift[0] * si.cell[0] + shift[1] * si.cell[1]          # lateral registry (fractions of the Si supercell)
     top = si.positions[:, 2].max()                    # top H layer
     X.positions[:, 2] += top + (gap or GAP0) - X.positions[:, 2].min()
     both = si + X
@@ -128,9 +129,13 @@ def main():
     ap.add_argument('--np', type=int, default=4)
     ap.add_argument('--bilayers', type=int, default=5)
     ap.add_argument('--gap', type=float, default=None, help='fixed H...X vertical distance (A) instead of a D3 relaxation')
+    ap.add_argument('--shift', type=float, nargs=2, default=(0.0, 0.0),
+                    help='lateral shift of the absorber, fractions of the Si supercell vectors (registry scan)')
+    ap.add_argument('--label', help='result key suffix for a geometry variant (own work dir), e.g. Bi2Se3_reg1')
     a = ap.parse_args()
-    wd = os.path.join(a.work, a.mat); os.makedirs(wd, exist_ok=True)
-    both, nsi, strain = build(a.mat, a.bilayers, a.gap)
+    key = a.mat + (f'_{a.label}' if a.label else '')
+    wd = os.path.join(a.work, key); os.makedirs(wd, exist_ok=True)
+    both, nsi, strain = build(a.mat, a.bilayers, a.gap, a.shift)
     k = Q.kgrid(both, 26.0, slab=True)
     d3 = ", vdw_corr='dft-d3'"
     # 1. relax the absorber on the frozen Si slab
@@ -162,12 +167,12 @@ def main():
         Q.clean(wd, t)
     D = (INT['B'] - INT['A']) - ((XX['B'] - XX['vac']) - (SS['A'] - SS['vac']))
     dz = float(zx.min() - zs.max())
-    res = dict(mat=a.mat, cell=CELLS[a.mat], absorber_strain=strain, natoms=len(rel), gap_H_to_X_A=dz, window_x_A=w_x,
+    res = dict(mat=key, shift=list(a.shift), cell=CELLS[a.mat], absorber_strain=strain, natoms=len(rel), gap_H_to_X_A=dz, window_x_A=w_x,
                INT=INT, X=XX, SI=SS, dipole_D_eV=float(D),
                note='Ev(X)-Ev(Si) = natural (qe_slab_ip) + D; D > 0 raises the absorber bands relative to Si')
     json.dump(res, open(os.path.join(wd, 'dipole.json'), 'w'), indent=1)
     allr = json.load(open(RESULTS)) if os.path.exists(RESULTS) else {}
-    allr[a.mat] = res
+    allr[key] = res
     json.dump(allr, open(RESULTS, 'w'), indent=1)
     print(json.dumps(res, indent=1))
 

@@ -167,3 +167,25 @@ def test_slab_builders():
             sym = [a.symbol for a, zi in zip(s, z) if zi == zz]
             assert sym.count(cat) == len(sym) / 2, (mat, zz, sym)
         assert abs(np.diff(planes).mean() - w[0]) < 0.01
+
+
+def test_dimer001_slab_fourfold():
+    """Si/Ge(001)-H 2x1 monohydride: every substrate atom four-fold (dimer + 2 back bonds + H), one H per surface atom,
+    stoichiometric layers spaced a/4 (the macro-average window)."""
+    import os, sys
+    import numpy as np
+    from ase.neighborlist import neighbor_list
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'dft'))
+    import qe_slab_ip as Q
+    for el, a in (('Si', 5.431), ('Ge', 5.658)):
+        Q.SURF = '001'
+        try:
+            s, w = Q.slab_cell(el)
+        finally:
+            Q.SURF = None
+        assert abs(w[0] - a / 4) < 1e-9
+        i = neighbor_list('i', s, {('H', el): 1.7, (el, el): 2.65})
+        cnt = np.bincount(i, minlength=len(s))
+        sy = np.array(s.get_chemical_symbols())
+        assert set(cnt[sy == el]) == {4} and set(cnt[sy == 'H']) == {1}
+        assert (sy == 'H').sum() == 4

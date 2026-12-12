@@ -6,7 +6,8 @@
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue68.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
-until tail -n1 $DMT_WORK/queue67.log 2>/dev/null | grep -q "queue 67 finished"; do sleep 120; done
+# 2026-12-12: queue 72 (Si(001)-H reference, ideal InAs) now runs between 67 and 68
+until tail -n1 $DMT_WORK/queue72.log 2>/dev/null | grep -q "queue 72 finished"; do sleep 120; done
 W=$DMT_WORK/interfaces/vdw
 cd research/interfaces/dft
 for m in Bi2Se3 Bi2Te3; do
