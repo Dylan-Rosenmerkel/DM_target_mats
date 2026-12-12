@@ -1,0 +1,36 @@
+{
+ "Si": {
+  "mat": "Si",
+  "k": 6,
+  "nq": 6,
+  "ecut_Ry": 60.0,
+  "ecutfock_Ry": 120.0,
+  "functional": "HSE06 vs PBE, scalar-relativistic",
+  "occupations": "fixed",
+  "pbe_Ev_minus_Vbar": 4.354593557384137,
+  "pbe_Ec_minus_Vbar": 5.06042635830708,
+  "pbe_gap": 0.7058328009229431,
+  "hse_Ev_minus_Vbar": 4.035582794744302,
+  "hse_Ec_minus_Vbar": 5.31526435980672,
+  "hse_gap": 1.2796815650624183,
+  "dEv": -0.3190107626398344,
+  "dEc": 0.25483800149964075
+ },
+ "InAs": {
+  "mat": "InAs",
+  "k": 6,
+  "nq": 6,
+  "ecut_Ry": 60.0,
+  "ecutfock_Ry": 120.0,
+  "functional": "HSE06 vs PBE, scalar-relativistic",
+  "occupations": "occupations='smearing', smearing='mv', degauss=0.002",
+  "pbe_Ev_minus_Vbar": 4.091504220952925,
+  "pbe_Ec_minus_Vbar": 4.09150422095481,
+  "pbe_gap": 1.8847146066036657e-12,
+  "hse_Ev_minus_Vbar": 3.6152614940513397,
+  "hse_Ec_minus_Vbar": 3.9553088312960885,
+  "hse_gap": 0.3400473372447488,
+  "dEv": -0.4762427269015852,
+  "dEc": -0.13619538965872113
+ }
+}

@@ -35,18 +35,18 @@
   {
    "name": "InAs",
    "Eg": 0.417,
-   "Ev": -5.351815604048103,
-   "Ec": -4.9348156040481035,
-   "source": "DFT",
-   "hole_drop": 0.18181560404810337,
-   "elec_drop": -0.9348156040481035,
+   "Ev": -5.509047568309854,
+   "Ec": -5.092047568309854,
+   "source": "DFT+HSE",
+   "hole_drop": 0.33904756830985416,
+   "elec_drop": -1.0920475683098543,
    "T_max_K_0p2um": 100.43529515427403,
    "vdw": false,
    "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding",
-   "inj": 0.23518439595189644,
+   "inj": 0.07795243169014565,
    "native": "n",
    "pass_10K": true,
-   "pass_40K": true
+   "pass_40K": false
   },
   {
    "name": "Sb2Te3",
