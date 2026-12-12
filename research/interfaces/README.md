@@ -459,6 +459,12 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   HSE; `backside_candidates.py` uses GW where available, else HSE. Si test (40 Ry): HSE gap 1.36 / 1.28 eV at q = 3^3 / 6^3,
   dEv = -0.38 / -0.32 eV (the literature HSE06 value is ~ -0.3). Production: k 6^3, q 6^3, 60/120 Ry, queue 70 (before the
   SnTe GW); a k6/q3 rerun of Si and InAs measures the q-grid error of the difference.
+  InAs convergence (k 4^3, q 2^3): ecutfock 120 vs 240 Ry identical; ecutwfc 40/60/80 Ry -> HSE gap 0.47/0.75/0.76 eV, dEv
+  -0.71/-0.68/-0.68 eV. The 40 Ry error is already in PBE (Gamma s-p inversion -0.52 eV at 40 Ry, -0.24 at 60, -0.22 at 70),
+  so 60 Ry is converged to ~0.01 eV. The q grid matters more for the gap (40 Ry: 0.47 eV at q 2^3, 0.05 eV at q 6^3) than for
+  dEv. At 80 Ry the HSE SCF stalled with fixed occupations (s/p states at Gamma swapping occupation); InAs and Ge now use 2 mRy
+  MV smearing in both functionals (60 Ry results identical to fixed occupations). pw.x exits normally on a non-converged
+  SCF, so every runner now checks for it (no existing result was affected).
   **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
