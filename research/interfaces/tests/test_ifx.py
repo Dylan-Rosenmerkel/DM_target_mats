@@ -189,3 +189,54 @@ def test_dimer001_slab_fourfold():
         sy = np.array(s.get_chemical_symbols())
         assert set(cnt[sy == el]) == {4} and set(cnt[sy == 'H']) == {1}
         assert (sy == 'H').sum() == 4
+
+
+def _neighbours(cell, frac, rcut):
+    """Neighbour counts and distances under PBC for an orthorhombic cell."""
+    L = np.array([cell[i][i] for i in range(3)])
+    P = np.array(frac) * L
+    out = []
+    for i, p in enumerate(P):
+        d = P - p
+        d -= L * np.round(d / L)
+        r = np.linalg.norm(d, axis=1)
+        out.append(sorted(r[(r > 1e-6) & (r < rcut)]))
+    return out
+
+
+def test_cell110_zincblende():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dft'))
+    import qe_offset as O
+    a = 6.058
+    cell, sym, frac = O.cell110('InAs', a, a)
+    assert sym == ['In', 'As', 'In', 'As']
+    # periodic 2x2x2 copy so the cutoff sees all four bonds without self-images
+    big = [[2 * cell[i][i] if i == j else 0 for j in range(3)] for i in range(3)]
+    bf = [((f[0] + i) / 2, (f[1] + j) / 2, (f[2] + k) / 2) for i in (0, 1) for j in (0, 1) for k in (0, 1) for f in frac]
+    for nb in _neighbours(big, bf, 0.5 * a):
+        assert len(nb) == 4 and all(x == pytest.approx(a * math.sqrt(3) / 4, rel=1e-9) for x in nb)
+
+
+def test_sl110_si_inas_bonds():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dft'))
+    import qe_offset as O
+    aS, aI = 5.431, 6.058
+    am = 0.5 * (aS + aI)
+    cell, sym, frac, z, mat_of = O.sl110('Si', 'InAs', 2, 2, am, aS, aI)
+    assert len(sym) == 16 and sym.count('In') == 4 and sym.count('As') == 4
+    # double the in-plane cell so each atom sees four distinct neighbours; every atom stays fourfold
+    big = [[2 * cell[0][0], 0, 0], [0, 2 * cell[1][1], 0], [0, 0, cell[2][2]]]
+    bf = [((f[0] + i) / 2, (f[1] + j) / 2, f[2]) for i in (0, 1) for j in (0, 1) for f in frac]
+    bs = sym * 4
+    nbs = _neighbours(big, bf, 3.0)
+    assert all(len(nb) == 4 for nb in nbs)
+    # the interfaces hold equal numbers of Si-In and Si-As bonds (no net bond charge)
+    L = np.array([big[i][i] for i in range(3)]); P = np.array(bf) * L
+    nIn = nAs = 0
+    for i, si in enumerate(bs):
+        if si != 'Si':
+            continue
+        d = P - P[i]; d -= L * np.round(d / L); r = np.linalg.norm(d, axis=1)
+        for j in np.where((r > 1e-6) & (r < 3.0))[0]:
+            nIn += bs[j] == 'In'; nAs += bs[j] == 'As'
+    assert nIn == nAs > 0
