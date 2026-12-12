@@ -476,6 +476,24 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Sb2Te3 sits 0.07 eV below Si (hole drop +0.07) and its Ec 0.14 eV above Ev(Si), so the alignment alone would pass at 10 K
   (not at 40 K); it still fails because it grows natively p-type. The GW shifts of the three tetradymites are now all
   computed (dEv -0.91 / -0.82 / -0.70 for Bi2Se3 / Bi2Te3 / Sb2Te3), and the BST alloys interpolate between Bi2Te3 and Sb2Te3.
+  **HSE06 production (queue 70, k 6^3, q 6^3, 60/120 Ry).** Si: dEv -0.319, dEc +0.255 (gap 0.706 -> 1.280). InAs (2 mRy MV
+  smearing): dEv -0.476, dEc -0.136 (gap 0 -> 0.340; scalar-relativistic, so ~0.21 with SOC; expt 0.417 at low T). InAs moves
+  0.157 eV down relative to Si: hole drop +0.34, Ec(InAs) - Ev(Si) = +0.08 eV -> passes at 10 K (needs 0.05; margin 0.03 eV),
+  fails at 40 K. The q-grid convergence check (k6/q3, later in queue 70) is pending; for Si, q 3 -> 6 moved dEv by +0.06.
+  **Experimental cross-check (Si | InAs heterojunctions).** The measured valence-band offset is much smaller than our 0.34 eV:
+  Bjork et al., APL 97, 163501 (2010) extract 130 meV from Si-InAs nanowire Esaki diodes (sign not checked here); Brenneis et al.,
+  ACS Nano (2015), arXiv:1510.01143, get dEv ~ phi_B - V_oc ~ 0.4 - 0.38 ~ 0.02 eV, and their bulk electron-affinity sketch gives
+  InAs 0.09 eV below Si. If InAs's valence band is 0.02-0.13 eV below Si's, Ec(InAs) - Ev(Si) = 0.29-0.40 eV at low T, which
+  passes at 10 K and 40 K. Our ionization-potential route compares two differently terminated surfaces (Si(111)-H vs clean
+  InAs(110)) and has no interface dipole, so a ~0.2 eV error there is plausible; the queue-72 Si(001)-H reference tests part of
+  it, and an explicit Si | InAs(110) superlattice (nonpolar interface; `qe_offset.py` needs a (110) mode) would settle it. Both
+  papers also find that mid-gap trap states at the 11.6 %-mismatched Si/InAs junction dominate transport (Bessire et al., Nano
+  Lett. 11, 4195 (2011): trap-assisted tunnelling). For a CCD backside, where the target is ~1e-3 e/pix/day, such traps generate
+  dark current, so the interface defect density, not the 0.1 eV alignment question, is likely what decides InAs.
+  **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
+  at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
+  (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the
+  alignment, so relaxation, ~50 h here, is not worth it).
   **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
@@ -488,7 +506,7 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   ideal --no-relax`) vs the accepted partial relaxation bounds the relaxation error. (4) Registry scan of the Bi2Se3 |
   Si(111)-H interface (`qe_vdw_interface.py --shift fx fy --label regN`): bottom Se on top of H and over the two hollow sites,
   at the relaxed distance; real vdW films are incommensurate, so the spread of D is the relevant uncertainty.
-  **Queue 72** (between 67 and 68): Si(001)-H, ideal InAs. **Queue 73** (after 71): registry scan, Ge(001)-H, and the 170-atom
+  **Queue 72** (between 67 and 68): Si(001)-H, ideal InAs; then **queue 74** (SrSn2As2 slab rerun). **Queue 73** (after 71): registry scan, Ge(001)-H, and the 170-atom
   Sb2Te3 | Si interface (moved from 71 so it no longer blocks the alloy runs).
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.

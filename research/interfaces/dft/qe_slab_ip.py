@@ -172,6 +172,19 @@ NQL = 4                     # tetradymite slab thickness (quintuple layers); --n
 
 
 SURF = None                 # '001': Si/Ge(001)-H 2x1 monohydride instead of (111)-H (--surface)
+NK = None                   # pw.x -nk (default min(np, 2)); --nk 1 cuts memory for big slabs (no per-pool FFT/Davidson copies)
+MEM_GB = 0                  # --mem-gb: wait until this much RAM is available before each pw.x launch (shared 4-core box)
+
+
+def wait_mem(gb, poll=60):
+    """Block until MemAvailable >= gb (another lane may be using the RAM; an OOM kill loses the whole SCF)."""
+    import time
+    while gb > 0:
+        avail = int(next(l for l in open('/proc/meminfo') if l.startswith('MemAvailable')).split()[1]) / 1e6
+        if avail >= gb:
+            return
+        print(f'waiting for {gb} GB RAM (available {avail:.1f})', flush=True)
+        time.sleep(poll)
 
 
 def dimer001_slab(el, nlayers=16):
@@ -260,8 +273,10 @@ def run(tag, text, np_, wd, prog='pw.x'):
     inp, out, done = (os.path.join(wd, f'{tag}.{s}') for s in ('in', 'out', 'done'))
     if not os.path.exists(done):
         open(inp, 'w').write(text)
+        if prog == 'pw.x':
+            wait_mem(MEM_GB)
         if prog == 'pw.x' and np_ > 1:
-            cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} -nk {min(np_, 2)} -in {tag}.in > {tag}.out 2>&1'
+            cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} -nk {NK or min(np_, 2)} -in {tag}.in > {tag}.out 2>&1'
         else:
             cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
         subprocess.run(cmd, shell=True, check=True)
@@ -402,9 +417,11 @@ def main():
     ap.add_argument('--nql', type=int, default=4, help='tetradymite slab thickness; != 4 is stored as <mat>_<n>QL')
     ap.add_argument('--surface', choices=['111', '001'], help="Si/Ge: '001' = (001)-H 2x1 monohydride (stored as <mat>_001)")
     ap.add_argument('--label', help='extra result key suffix for a geometry variant, e.g. InAs_ideal (own work dir)')
+    ap.add_argument('--nk', type=int, help='pw.x k-point pools (default min(np, 2)); 1 = least memory')
+    ap.add_argument('--mem-gb', type=float, default=0, help='wait for this much available RAM before each pw.x run')
     a = ap.parse_args()
-    global NQL, SURF
-    mat = a.mat; NQL = a.nql; SURF = a.surface
+    global NQL, SURF, NK, MEM_GB
+    mat = a.mat; NQL = a.nql; SURF = a.surface; NK = a.nk; MEM_GB = a.mem_gb
     ensure_mat(mat)
     key = mat + (f'_{NQL}QL' if NQL != 4 else '') + (f'_{SURF}' if SURF == '001' else '') + (f'_{a.label}' if a.label else '')
     wd = os.path.join(a.work, key); os.makedirs(wd, exist_ok=True)

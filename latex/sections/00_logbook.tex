@@ -33,6 +33,20 @@ and the conduction band 0.14~eV above the Si valence band: on alignment alone it
 at 40\,K, and it still fails because the material grows p-type. With this, all three tetradymites have a computed GW
 correction, and the (Bi,Sb)$_2$Te$_3$ alloys are interpolated between two computed end members. The hybrid-functional runs
 for Si, InAs and Ge started at 22:49 UTC.
+\textbf{InAs with the hybrid functional (23:00 UTC).} HSE06 lowers the InAs valence band 0.16~eV more than that of Si, so
+the InAs valence band now lies 0.34~eV below the Si valence band and the InAs conduction band only 0.08~eV above it: a pass at
+10\,K by 0.03~eV and a fail at 40\,K. Measurements on Si/InAs nanowire junctions disagree with this by about 0.2~eV: they put
+the InAs valence band only 0.02--0.13~eV below that of Si (Bj\"ork et al., Appl.\ Phys.\ Lett.\ 97, 163501 (2010); Brenneis et
+al., ACS Nano (2015)), which would give a 0.3--0.4~eV barrier and a pass at both temperatures. Our method compares two
+differently prepared surfaces (hydrogen-covered Si, bare InAs) and leaves out the charge rearrangement at a real Si/InAs
+contact, so an error of that size is plausible; an explicit Si/InAs interface calculation is the way to settle it. The same
+experiments show a larger issue: Si and InAs differ in lattice constant by 11.6\,\%, and the junctions are dominated by defect
+states that sit mid-gap. In a CCD these states would generate dark current, so for InAs the interface quality, more than the
+band alignment, is the open question.
+\textbf{Memory.} The SrSn$_2$As$_2$ surface calculation was killed after running out of memory (about 10~GB, next to the
+hybrid-functional run on the 15~GB machine). It is queued again with a smaller-memory parallel layout, a wait for free memory,
+and a single fixed-geometry calculation: its 0.04~eV gap fails the screen whatever the alignment, so a two-day relaxation is
+not worth it.
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
