@@ -129,6 +129,22 @@
    "pass_40K": false
   },
   {
+   "name": "Ge",
+   "Eg": 0.744,
+   "Ev": -4.768079375527662,
+   "Ec": -4.024079375527662,
+   "source": "DFT+HSE",
+   "hole_drop": -0.40192062447233834,
+   "elec_drop": -0.024079375527661817,
+   "T_max_K_0p2um": 168.59680052166385,
+   "vdw": false,
+   "deposition": "low-T CVD/MBE ~350-450 C or a-Ge sputter",
+   "inj": 1.1459206244723381,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
+  },
+  {
    "name": "SnTe",
    "Eg": 0.19,
    "Ev": -4.653022347985081,
@@ -140,22 +156,6 @@
    "vdw": false,
    "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))",
    "inj": 0.7069776520149196,
-   "native": "p",
-   "pass_10K": false,
-   "pass_40K": false
-  },
-  {
-   "name": "Ge",
-   "Eg": 0.744,
-   "Ev": -4.593190239991647,
-   "Ec": -3.849190239991647,
-   "source": "DFT",
-   "hole_drop": -0.576809760008353,
-   "elec_drop": 0.1508097600083529,
-   "T_max_K_0p2um": 168.59680052166385,
-   "vdw": false,
-   "deposition": "low-T CVD/MBE ~350-450 C or a-Ge sputter",
-   "inj": 1.3208097600083528,
    "native": "p",
    "pass_10K": false,
    "pass_40K": false

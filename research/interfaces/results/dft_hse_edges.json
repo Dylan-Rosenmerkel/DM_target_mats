@@ -32,5 +32,22 @@
   "hse_gap": 0.3400473372447488,
   "dEv": -0.4762427269015852,
   "dEc": -0.13619538965872113
+ },
+ "Ge": {
+  "mat": "Ge",
+  "k": 6,
+  "nq": 6,
+  "ecut_Ry": 60.0,
+  "ecutfock_Ry": 120.0,
+  "functional": "HSE06 vs PBE, scalar-relativistic",
+  "occupations": "occupations='smearing', smearing='mv', degauss=0.002",
+  "pbe_Ev_minus_Vbar": 4.058215564950484,
+  "pbe_Ec_minus_Vbar": 4.087614344575219,
+  "pbe_gap": 0.029398779624735027,
+  "hse_Ev_minus_Vbar": 3.564315666774635,
+  "hse_Ec_minus_Vbar": 4.2241830954512976,
+  "hse_gap": 0.6598674286766624,
+  "dEv": -0.4938998981758491,
+  "dEc": 0.13656875087607823
  }
 }

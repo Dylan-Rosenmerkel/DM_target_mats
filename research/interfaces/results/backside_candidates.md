@@ -10,7 +10,7 @@ electron drop = Ec(X) - Ec(Si) (> 0: electrons flow; n-channel). Gaps: low-tempe
 | InAs | 0.42 | +0.34 | -1.09 | 100 |  | DFT+HSE | MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding |
 | Sb2Te3 | 0.21 | +0.07 | -1.03 | 53 | yes | DFT+GW | vdW epitaxy / sputter, ~200-250 C |
 | GaSb | 0.81 | -0.30 | -0.06 | 185 |  | EA rule |  |
-| Ge | 0.74 | -0.58 | +0.15 | 169 |  | DFT | low-T CVD/MBE ~350-450 C or a-Ge sputter |
+| Ge | 0.74 | -0.40 | -0.02 | 169 |  | DFT+HSE | low-T CVD/MBE ~350-450 C or a-Ge sputter |
 | a-Sn | 0.00 | -1.20 | +0.03 | 0 |  | EA rule |  |
 
 ## Reverse-bias screen (p-channel, hole collection)
