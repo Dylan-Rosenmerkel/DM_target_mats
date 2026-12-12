@@ -36,7 +36,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 from ase import Atoms
-from ase.build import bulk, surface
+from ase.build import bulk, diamond100, surface
 from ase.neighborlist import neighbor_list
 from ase.spacegroup import crystal
 
@@ -171,8 +171,43 @@ def layer_cut(conv, n_period, period_c, gap_axis_tol=0.5):
 NQL = 4                     # tetradymite slab thickness (quintuple layers); --nql for convergence
 
 
+SURF = None                 # '001': Si/Ge(001)-H 2x1 monohydride instead of (111)-H (--surface)
+
+
+def dimer001_slab(el, nlayers=16):
+    """Symmetric (001)-H 2x1 monohydride slab of Si or Ge: the orientation of real CCD wafers (the thinned backside is (001)).
+    Each surface atom pairs with its neighbour along its dangling bonds into a dimer and keeps one H, tilted ~21 deg away from
+    its partner. An even number of layers puts the dangling bonds of both faces along the same axis (y here, since bonds alternate
+    x/y from layer to layer), so one 1x2 cell holds one dimer per face. Starting geometry only: the slab is relaxed."""
+    assert nlayers % 2 == 0
+    a = {'Si': 5.431, 'Ge': 5.658}[el]
+    d_dim, d_H = {'Si': (2.40, 1.48), 'Ge': (2.50, 1.53)}[el]
+    s = diamond100(el, size=(1, 2, nlayers), a=a, vacuum=VAC / 2, orthogonal=True)
+    z = np.round(s.positions[:, 2], 3)
+    out, H = s.copy(), []
+    for zz, up in ((z.max(), 1.0), (z.min(), -1.0)):
+        idx = np.where(z == zz)[0]
+        assert len(idx) == 2
+        nxt = np.where(np.isclose(z, zz - up * a / 4, atol=0.01))[0]          # the layer bonded to this face
+        dv = s.positions[nxt] - s.positions[idx[0]]
+        dv -= np.round(dv / s.cell.lengths()) * s.cell.lengths() * [1, 1, 0]
+        bonded = dv[np.linalg.norm(dv, axis=1) < 2.6]
+        assert np.allclose(bonded[:, 1], 0, atol=0.01), 'face bonds must lie along x so that dangling bonds lie along y'
+        iA, iB = sorted(idx, key=lambda i: s.positions[i, 1])
+        delta = (s.positions[iB, 1] - s.positions[iA, 1] - d_dim) / 2
+        out.positions[iA, 1] += delta; out.positions[iB, 1] -= delta
+        th = math.radians(21.0)
+        for i, sgn in ((iA, -1.0), (iB, 1.0)):                               # tilt away from the partner
+            H.append(out.positions[i] + d_H * np.array([0.0, sgn * math.sin(th), up * math.cos(th)]))
+    out += Atoms('H' * len(H), positions=H)
+    out.center(vacuum=VAC / 2, axis=2)
+    return out
+
+
 def slab_cell(mat):
     """Returns (slab, macro-average windows in A)."""
+    if mat in ('Si', 'Ge') and SURF == '001':
+        return dimer001_slab(mat), [{'Si': 5.431, 'Ge': 5.658}[mat] / 4]
     if mat in ('Si', 'Ge'):
         a = {'Si': 5.431, 'Ge': 5.658}[mat]
         s = surface(bulk(mat, 'diamond', a=a), (1, 1, 1), 9, vacuum=VAC / 2)   # 9 x 2 planes -> 8 bilayers after the cut
@@ -363,13 +398,15 @@ def main():
     ap.add_argument('--np', type=int, default=4)
     ap.add_argument('--no-relax', action='store_true')
     ap.add_argument('--nql', type=int, default=4, help='tetradymite slab thickness; != 4 is stored as <mat>_<n>QL')
+    ap.add_argument('--surface', choices=['111', '001'], help="Si/Ge: '001' = (001)-H 2x1 monohydride (stored as <mat>_001)")
+    ap.add_argument('--label', help='extra result key suffix for a geometry variant, e.g. InAs_ideal (own work dir)')
     a = ap.parse_args()
-    global NQL
-    mat = a.mat; NQL = a.nql
+    global NQL, SURF
+    mat = a.mat; NQL = a.nql; SURF = a.surface
     ensure_mat(mat)
-    key = mat if NQL == 4 else f'{mat}_{NQL}QL'
+    key = mat + (f'_{NQL}QL' if NQL != 4 else '') + (f'_{SURF}' if SURF == '001' else '') + (f'_{a.label}' if a.label else '')
     wd = os.path.join(a.work, key); os.makedirs(wd, exist_ok=True)
-    res = dict(mat=key, nql=NQL, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
+    res = dict(mat=key, nql=NQL, surface=SURF, label=a.label, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
 
     # 1. bulk, scalar-relativistic and with SOC: [Ev - Vbar]
     B = bulk_cell(mat)

@@ -463,6 +463,16 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
   the tetradymites takes ~15 min, so only container windows longer than that make progress.
+  **Other geometries (user, 2026-12-12: "Also work in other geometries").** The method's geometry assumptions are tested
+  directly. (1) Si(001)-H 2x1 monohydride (`qe_slab_ip.py --surface 001`; dimers, one H per surface atom, 16 layers): CCD
+  wafers are (001), so this is the real backside surface, while every Si reference so far is (111)-H; Ev_vac(Si_001) -
+  Ev_vac(Si) is the orientation uncertainty of the ionization-potential route. (2) Ge(001)-H likewise: the Ge-Si offset from
+  (001) slabs vs (111) slabs (0.49 eV SR) checks that the natural offset is surface-independent. (3) Ideal InAs(110) (`--label
+  ideal --no-relax`) vs the accepted partial relaxation bounds the relaxation error. (4) Registry scan of the Bi2Se3 |
+  Si(111)-H interface (`qe_vdw_interface.py --shift fx fy --label regN`): bottom Se on top of H and over the two hollow sites,
+  at the relaxed distance; real vdW films are incommensurate, so the spread of D is the relevant uncertainty.
+  **Queue 72** (between 67 and 68): Si(001)-H, ideal InAs. **Queue 73** (after 71): registry scan, Ge(001)-H, and the 170-atom
+  Sb2Te3 | Si interface (moved from 71 so it no longer blocks the alloy runs).
 - **Queue 68: explicit interfaces.** `dft/qe_vdw_interface.py`: Si(111)-H | absorber, PBE + D3, absorber relaxed on frozen
   Si. The interface dipole is D = (Vm_X - Vm_Si)_INT - [(Vm_X - Vvac)_X - (Vm_Si - Vvac)_SI]; the bulk references cancel.
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,

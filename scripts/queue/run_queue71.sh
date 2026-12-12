@@ -5,7 +5,7 @@
 #     window (n-type near y~0.9 with Ec(X) above Ev(Si)).
 #  2. Bi2Se3 6-QL slab: thickness convergence of the 4-QL absolute edge.
 #  3. G0W0 edge shift for BST0.75 (after queue 70): tests the linear interpolation of dEv between Bi2Te3 and Sb2Te3.
-#  4. explicit Sb2Te3 | Si(111)-H interface at fixed gap (no relaxation): the interface dipole for the marginal case.
+#  (the explicit Sb2Te3 | Si(111)-H interface moved to queue 73 on 2026-12-12: 170 atoms, it would block the queue)
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue71.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
@@ -28,13 +28,5 @@ until tail -n1 $DMT_WORK/queue70.log 2>/dev/null | grep -q "queue 70 finished"; 
 if ! ls $DMT_WORK/interfaces/gw/BST0.75/*/gw_edges.json >/dev/null 2>&1; then
   log "BST0.75 G0W0 edge shifts"
   nice -n 5 python yambo_edge_shift.py --mat BST0.75 --np 4 >> $DMT_WORK/queue71_gw.log 2>&1 && log "BST0.75 GW done" || log "BST0.75 GW FAILED"
-fi
-W=$DMT_WORK/interfaces/vdw
-if [ ! -f $W/Sb2Te3/dipole.json ]; then
-  G=$(python -c "import json;print(round(json.load(open('$W/Bi2Se3/dipole.json'))['gap_H_to_X_A']+0.2,2))" 2>/dev/null || echo 2.9)
-  log "Sb2Te3 | Si(111)-H interface --gap $G"
-  nice -n 5 python qe_vdw_interface.py --mat Sb2Te3 --work $W --np 4 --gap $G >> $DMT_WORK/queue71_Sb2Te3.log 2>&1 \
-    && log "Sb2Te3 done: D = $(python -c "import json;print(round(json.load(open('$W/Sb2Te3/dipole.json'))['dipole_D_eV'],3))") eV" \
-    || log "Sb2Te3 interface FAILED"
 fi
 log "queue 71 finished"
