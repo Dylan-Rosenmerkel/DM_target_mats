@@ -265,6 +265,8 @@ def run(tag, text, np_, wd, prog='pw.x'):
         else:
             cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
         subprocess.run(cmd, shell=True, check=True)
+        if prog == 'pw.x' and 'convergence NOT achieved' in open(out).read():   # pw.x exits 0 even then
+            raise RuntimeError(f'{wd}/{tag}: SCF not converged')
         open(done, 'w').close()
     return open(out).read()
 
