@@ -20,6 +20,13 @@ Ge--Si offset against the (111) value. Second, InAs: the ideal, unrelaxed surfac
 bounds the error of stopping early. Third, the Bi$_2$Se$_3$/Si interface: the film is shifted sideways to the two other
 high-symmetry stackings; real van der Waals films do not lock to the substrate, so the spread of the interface dipole over
 stackings is the honest uncertainty.
+\textbf{InAs result (22:04 UTC).} On the accepted InAs(110) geometry the valence-band top lies 0.18~eV \emph{below} that
+of Si (PBE with spin--orbit coupling), so holes cross into Si on their own; the conduction band, using the 0.417~eV gap that
+InAs has at low temperature, lies 0.24~eV above the Si valence band. That is enough to block hole injection at 10\,K (needs
+0.05~eV) and just enough at 40\,K (needs 0.21~eV). The screen previously used room-temperature gaps, which for InAs is 0.06~eV
+smaller and decided the 40\,K verdict; it now uses low-temperature gaps throughout. The hybrid-functional correction still to
+come is expected to lower the InAs bands by about 0.1~eV relative to Si, which would keep the 10\,K pass but lose 40\,K.
+InAs is now the leading candidate, conditional on operating near 10\,K.
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
