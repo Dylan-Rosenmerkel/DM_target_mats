@@ -8,7 +8,7 @@ electron drop = Ec(X) - Ec(Si) (> 0: electrons flow; n-channel). Gaps: low-tempe
 | Bi2Se3 | 0.30 | +1.29 | -2.16 | 71 | yes | DFT+GW | vdW epitaxy (MBE ~250-300 C), any substrate orientation |
 | Bi2Te3 | 0.15 | +0.57 | -1.59 | 39 | yes | DFT+GW | vdW epitaxy / sputter, ~250 C |
 | InAs | 0.42 | +0.18 | -0.93 | 100 |  | DFT | MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding |
-| Sb2Te3 | 0.21 | +0.03 | -0.99 | 53 | yes | DFT | vdW epitaxy / sputter, ~200-250 C |
+| Sb2Te3 | 0.21 | +0.07 | -1.03 | 53 | yes | DFT+GW | vdW epitaxy / sputter, ~200-250 C |
 | GaSb | 0.81 | -0.30 | -0.06 | 185 |  | EA rule |  |
 | Ge | 0.74 | -0.58 | +0.15 | 169 |  | DFT | low-T CVD/MBE ~350-450 C or a-Ge sputter |
 | a-Sn | 0.00 | -1.20 | +0.03 | 0 |  | EA rule |  |
@@ -22,7 +22,7 @@ inj = Ec(X) - Ev(Si): barrier against Si valence electrons leaking into the abso
 | Bi2Se3 | +1.29 | -0.99 | n | fail | fail | DFT+GW |
 | Bi2Te3 | +0.57 | -0.42 | n/p | fail | fail | DFT+GW |
 | InAs | +0.18 | +0.24 | n | pass | pass | DFT |
-| Sb2Te3 | +0.03 | +0.18 | p | fail | fail | DFT |
+| Sb2Te3 | +0.07 | +0.14 | p | fail | fail | DFT+GW |
 
 ## Energy-filter mode: minimum barrier for 1e-3 e/pix/day (thermionic emission from a carrier reservoir)
 

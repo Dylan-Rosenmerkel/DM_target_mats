@@ -472,6 +472,10 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   so InAs passes at 10 K and, marginally, at 40 K (phi_min 0.21 eV). Pending: the HSE06 correction (test values suggest
   InAs moves ~0.1 eV down relative to Si: hole drop ~+0.27, barrier ~0.15 eV, i.e. pass at 10 K, fail at 40 K) and the
   ideal-surface comparison (queue 72).
+  **Sb2Te3 G0W0 (2026-12-12 22:47 UTC).** dEv = -0.703, dEc = -0.494 eV (gap 0.039 -> 0.248 eV, PBE -> QP). With GW,
+  Sb2Te3 sits 0.07 eV below Si (hole drop +0.07) and its Ec 0.14 eV above Ev(Si), so the alignment alone would pass at 10 K
+  (not at 40 K); it still fails because it grows natively p-type. The GW shifts of the three tetradymites are now all
+  computed (dEv -0.91 / -0.82 / -0.70 for Bi2Se3 / Bi2Te3 / Sb2Te3), and the BST alloys interpolate between Bi2Te3 and Sb2Te3.
   **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
