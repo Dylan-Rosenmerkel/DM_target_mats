@@ -240,3 +240,19 @@ def test_sl110_si_inas_bonds():
         for j in np.where((r > 1e-6) & (r < 3.0))[0]:
             nIn += bs[j] == 'In'; nAs += bs[j] == 'As'
     assert nIn == nAs > 0
+
+
+def test_site_potential_fourier():
+    """Sphere average of a plane wave cos(Gz): exact value 3 j1(Gr)/(Gr) cos(G z0), independent of grid alignment."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dft'))
+    import qe_offset as O
+    from ase import Atoms
+    L, n, r = 6.0, 48, 0.7
+    z = np.arange(n) * L / n
+    G = 2 * np.pi * 2 / L
+    pot = np.broadcast_to(np.cos(G * z)[None, None, :], (n, n, n)).copy()
+    at = Atoms('H2', positions=[[0.1, 0.2, 0.37], [1.0, 2.0, 3.3]], cell=[L, L, L], pbc=True)
+    x = G * r
+    ff = 3 * (np.sin(x) - x * np.cos(x)) / x ** 3
+    v = O.site_potentials(pot, at, r)
+    assert v == pytest.approx(ff * np.cos(G * at.positions[:, 2]), abs=1e-10)

@@ -500,6 +500,17 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   papers also find that mid-gap trap states at the 11.6 %-mismatched Si/InAs junction dominate transport (Bessire et al., Nano
   Lett. 11, 4195 (2011): trap-assisted tunnelling). For a CCD backside, where the target is ~1e-3 e/pix/day, such traps generate
   dark current, so the interface defect density, not the 0.1 eV alignment question, is likely what decides InAs.
+  **Si | InAs(110) superlattice (queue 75, after 72, before 74).** `qe_offset.py --orientation 110 --apar mean`: the
+  nonpolar heterovalent (110) interface (each layer one cation + one anion, so equal Si-In and Si-As bonds), 4 + 4 two-layer
+  cells (32 atoms), both sides strained to the mean in-plane lattice and relaxed; the strained lineup is converted to the
+  natural offset with a site-potential correction (potential averaged in a 0.5 A sphere at each nucleus as a core-level
+  stand-in, Delta_X = [Ev - Vsite]_eq - [Ev - Vsite]_strained); a "core route" taking the site potentials directly from the
+  superlattice is the cross-check. Validation (25 Ry, Si | Si stretched 3 % along [110], atoms fixed): natural offset -0.004
+  eV, core route -0.003 eV (exact answer 0), against a strained-lineup value of +0.092 eV, so the correction works. Two fixes
+  came out of it: (1) the site potential is evaluated in Fourier space (sphere form factor); a sum over grid points inside the
+  sphere scattered by +-0.3 eV between equivalent atoms; (2) the validation must keep atoms fixed, since a relaxed A | A'
+  stack evens out the two strains. The same check runs at full cutoff for Si and InAs after the production run. The final
+  number adds the bulk SOC (ip.json dSOC) and HSE (dEv(InAs) - dEv(Si) = -0.157 eV) corrections.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the

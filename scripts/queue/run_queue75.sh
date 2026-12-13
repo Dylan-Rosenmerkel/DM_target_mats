@@ -21,4 +21,16 @@ if [ ! -f $W/offset.json ]; then
     && log "Si|InAs done: $(python -c "import json;r=json.load(open('$W/offset.json'));print('dEv(InAs-Si) natural %.3f strained %.3f core-route %.3f (PBE, no SOC; flatness %.3f/%.3f)'%(r['dEv'],r['dEv_strained'],r['dEv_core_route'],r['flat_A'],r['flat_B']))")" \
     || log "Si|InAs FAILED (see queue75_SiInAs.log)"
 fi
+# Validation of the strain correction at full cutoff: A | A with B stretched 3 % along [110] (atoms fixed, so both sides keep
+# their strain). The natural offset must vanish; the residual is the error of the site-potential correction (25 Ry test:
+# Si -0.004 eV, after replacing the grid-point sphere average, which scattered by +-0.3 eV, with the Fourier form).
+for m in Si InAs; do
+  V=$DMT_WORK/interfaces/${m}${m}110_c1.03
+  [ -f $V/offset.json ] && continue
+  log "$m | strained $m validation (cB 1.03, no relax)"
+  nice -n 5 python research/interfaces/dft/qe_offset.py --A $m --B $m --orientation 110 --cB-scale 1.03 --nA 3 --nB 3 --np 4 \
+      --no-relax --work $V --results $DMT_WORK/interfaces/offset_validation.json >> $DMT_WORK/queue75_val_$m.log 2>&1 \
+    && log "$m validation done: $(python -c "import json;r=json.load(open('$V/offset.json'));print('natural %.3f (must be 0), core route %.3f, strained %.3f'%(r['dEv'],r['dEv_core_route'],r['dEv_strained']))")" \
+    || log "$m validation FAILED (see queue75_val_$m.log)"
+done
 log "queue 75 finished"
