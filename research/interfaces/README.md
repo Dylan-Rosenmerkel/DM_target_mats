@@ -476,6 +476,12 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Sb2Te3 sits 0.07 eV below Si (hole drop +0.07) and its Ec 0.14 eV above Ev(Si), so the alignment alone would pass at 10 K
   (not at 40 K); it still fails because it grows natively p-type. The GW shifts of the three tetradymites are now all
   computed (dEv -0.91 / -0.82 / -0.70 for Bi2Se3 / Bi2Te3 / Sb2Te3), and the BST alloys interpolate between Bi2Te3 and Sb2Te3.
+  **Si G0W0 convergence (queue 70, done 2026-12-13 03:52 UTC).** dEv / dEc / QP gap: k 6, 150 bands, 8 Ry (production)
+  -0.669 / -0.099 / 1.275; k 6, 300 bands, 12 Ry: -0.731 / -0.131 / 1.306; k 8, 300 bands, 12 Ry: -0.743 / -0.148 / 1.207 eV.
+  The Si valence-band shift is converged to ~0.07 eV at the production settings (more bands and a larger screening cutoff move
+  it down; the k grid barely matters for dEv, while the gap moves with k because the Si CBM is off-grid). The tetradymites
+  (300 bands, 8 Ry) will move the same way to some extent, so the GW offsets carry ~ +-0.07 eV from this; no verdict changes
+  (Bi2Se3 / Bi2Te3 fail by 0.4-1 eV; Sb2Te3 fails on its p-type doping; with the converged Si value its barrier would be 0.21 eV).
   **SnTe G0W0 (queue 70, 2026-12-13 00:37 UTC; k 6^3, 200 bands, 8 Ry).** By band index at L: dEv -0.506, dEc -0.742, so the
   scalar-relativistic QP "gap" is -0.18 eV (PBE +0.06): GW swaps the order of the two states at L (SnTe's gap is the inverted
   L6+/L6- pair, and SOC is not in this G0W0), so the by-index shifts are not clean edge shifts (the VB shift varies from -0.99 to
