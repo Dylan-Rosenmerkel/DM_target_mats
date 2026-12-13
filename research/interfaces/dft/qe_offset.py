@@ -82,7 +82,14 @@ def run_pw(tag, text, np_, wd, prog='pw.x', nk=True):
         if np_ == 1 or prog != 'pw.x':
             cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
         subprocess.run(cmd, shell=True, check=True)
+        if prog == 'pw.x' and 'convergence NOT achieved' in open(out).read():   # pw.x exits 0 even then
+            raise RuntimeError(f'{wd}/{tag}: SCF not converged')
         open(done, 'w').close()
+        # wavefunctions are never reused (VBM from the xml eigenvalues, potentials from the charge density): a 32-atom stack
+        # and its ~25 scan runs would otherwise keep several GB
+        import glob
+        for f in glob.glob(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'wfc*.dat')) + glob.glob(os.path.join(wd, f'tmp_{tag}', f'{tag}.wfc*')):
+            os.remove(f)
     return open(out).read()
 
 
