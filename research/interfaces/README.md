@@ -516,8 +516,27 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   eV, core route -0.003 eV (exact answer 0), against a strained-lineup value of +0.092 eV, so the correction works. Two fixes
   came out of it: (1) the site potential is evaluated in Fourier space (sphere form factor); a sum over grid points inside the
   sphere scattered by +-0.3 eV between equivalent atoms; (2) the validation must keep atoms fixed, since a relaxed A | A'
-  stack evens out the two strains. The same check runs at full cutoff for Si and InAs after the production run. The final
+  stack evens out the two strains. The same check runs at full cutoff for Si and AlAs after the production runs. The final
   number adds the bulk SOC (ip.json dSOC) and HSE (dEv(InAs) - dEv(Si) = -0.157 eV) corrections.
+  **The direct stack failed in PBE, so the offset is now bridged through AlAs (2026-12-13 09:30 UTC).** At the mean lattice
+  Si is stretched 6.6 % and InAs compressed 5.8 % in-plane, which leaves PBE gaps of only 0.19 and 0.04 eV. With PBE's natural
+  offset (about -0.3 eV from the ionization potentials) and the strain shifts (Delta_Si -0.55, Delta_InAs -0.34 eV), the
+  strained InAs conduction band sits ~0.45 eV below the strained Si valence band: a broken-gap (type III) stack, i.e. a metal.
+  A fixed-occupation SCF of a metal forces charge across the interface, and the lineup from the step-12 relaxation snapshot was
+  nonsense: dV = +1.44 eV, natural offset +2.33 eV, core route +2.43 eV. The superlattice's highest occupied level (7.09 eV)
+  lay between the Si conduction band (6.42) and the InAs valence band (8.36) predicted from its own potential. Also, the
+  bulk InAs reference SCF at equilibrium had stopped unconverged after 100 iterations (PBE gap 0.0); the convergence check
+  was added after that run started. Changes in `qe_offset.py`:
+  - local-TF mixing;
+  - a cold-smearing fallback for gapless references (the VBM by band index is then still the p-like Gamma15 level);
+  - conduction-band edges in every reference;
+  - a `band_overlap` / `broken_gap` flag computed from the strained edges in the superlattice frame;
+  - `--nk` and `--fthr`.
+
+  Queue 75 now runs Si | AlAs and AlAs | InAs (110) at their mean lattices (mismatch 4.7 % and 7.7 %; AlAs, PBE gap ~1.4 eV,
+  straddles both partners) and takes dEv(InAs - Si) = dEv(AlAs - Si) + dEv(InAs - AlAs). Natural offsets of nonpolar
+  interfaces are transitive to ~0.05-0.1 eV. `scripts/si_inas_offset.py` adds the SOC and HSE corrections and prints both
+  routes beside the IP route and the experiments.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the

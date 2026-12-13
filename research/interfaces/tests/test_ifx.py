@@ -256,3 +256,16 @@ def test_site_potential_fourier():
     ff = 3 * (np.sin(x) - x * np.cos(x)) / x ** 3
     v = O.site_potentials(pot, at, r)
     assert v == pytest.approx(ff * np.cos(G * at.positions[:, 2]), abs=1e-10)
+
+
+def test_band_overlap_flags_broken_gap():
+    """Strained edges in the superlattice frame: a type-III stack (InAs CB under the Si VB) is flagged, a type-I one is not."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dft'))
+    import qe_offset as O
+    ref = {'A': {'strained': {'Ev_minus_Vbar': 3.7, 'gap': 0.19}}, 'B': {'strained': {'Ev_minus_Vbar': 4.4, 'gap': 0.04}}}
+    # natural PBE -0.3 eV -> strained -0.5 eV: Ev_B = Ev_A - 0.5, Ec_B = Ev_A - 0.46 < Ev_A
+    e, ov = O.band_overlap(ref, 0.0, 3.7 - 4.4 - 0.5)
+    assert ov == pytest.approx(0.46) and ov > 0
+    ref['B']['strained']['gap'] = 1.2                     # wide-gap partner straddling A's gap
+    e, ov = O.band_overlap(ref, 0.0, 3.7 - 4.4 - 0.5)
+    assert ov == pytest.approx(-0.19) and e['B'][1] > e['A'][1]

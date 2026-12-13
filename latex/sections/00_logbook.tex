@@ -60,6 +60,23 @@ does not. The production run (32 atoms) is queued.
 screening cutoff lowers the Si valence-band correction from $-0.67$ to $-0.73$~eV; a denser $k$ grid adds $-0.01$~eV. The GW
 band offsets therefore carry about $\pm0.07$~eV from this source. None of the verdicts change: Bi$_2$Se$_3$ and Bi$_2$Te$_3$
 fail by 0.4--1~eV, and Sb$_2$Te$_3$ fails because it is p-type.
+\textbf{Si\,$|$\,InAs(110) superlattice: why the direct stack fails, and the AlAs bridge (13 Dec, 09:30 UTC).}
+A lineup snapshot taken at relaxation step 12 gave $\Delta V=+1.44$\,eV and a natural offset of $+2.33$\,eV ($+2.43$ by the core
+route). That is impossible: experiment and the ionization-potential route both put the two valence bands within about 0.3\,eV
+of each other. The cause is physical, not a bug. At the mean in-plane lattice Si is stretched by 6.6\,\% and InAs compressed by
+5.8\,\%, leaving PBE gaps of only 0.19 and 0.04\,eV. With PBE's natural offset ($\approx-0.3$\,eV) and the strain shifts
+($\Delta_{\rm Si}=-0.55$, $\Delta_{\rm InAs}=-0.34$\,eV), the strained InAs conduction band lies about 0.45\,eV \emph{below} the
+strained Si valence band. The stack is therefore broken-gap (type III), i.e.\ a metal. A fixed-occupation SCF then forces charge
+across the interface and builds a spurious dipole. Consistently, the superlattice's highest occupied level (7.09\,eV) fell between
+the Si conduction band (6.42) and the InAs valence band (8.36) predicted from its own potential. The bulk InAs reference at
+equilibrium had also stopped unconverged, since PBE gives no-SOC InAs a gap of 0.0. The run was stopped and \texttt{qe\_offset.py}
+gained four things: local-TF mixing, a smearing fallback for gapless references, conduction-band edges, and an automatic
+broken-gap flag. The offset is now bridged through AlAs, whose PBE gap of about 1.4\,eV straddles both partners at mismatches of
+4.7 and 7.7\,\%:
+$\Delta E_v(\mathrm{InAs}-\mathrm{Si})=\Delta E_v(\mathrm{AlAs}-\mathrm{Si})+\Delta E_v(\mathrm{InAs}-\mathrm{AlAs})$.
+Natural offsets of nonpolar interfaces are transitive to about 0.05--0.1\,eV, well below the experiment--IP disagreement we
+want to resolve (0.2--0.3\,eV), so the bridge can still decide the 40\,K verdict.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.

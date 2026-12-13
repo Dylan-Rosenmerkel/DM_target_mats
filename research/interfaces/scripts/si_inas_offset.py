@@ -1,7 +1,8 @@
 """Si | InAs valence-band offset from the explicit (110) superlattice, against the ionization-potential route and experiment,
 and the reverse-bias verdict for an InAs backside absorber on a Si CCD.
 
-    dEv(InAs - Si) = [PBE superlattice, natural, results/dft_offsets.json]
+    dEv(InAs - Si) = [PBE superlattice, natural, results/dft_offsets.json: (AlAs - Si) + (InAs - AlAs), or the direct
+                      Si|InAs stack when it is not metallic (at the mean lattice it is: see qe_offset.py, "Limit")]
                      + [dSOC(InAs) - dSOC(Si)]            (bulk spin-orbit shift of the VBM, results/dft_ip.json)
                      + [dEv_HSE(InAs) - dEv_HSE(Si)]       (bulk hybrid-functional shift, results/dft_hse_edges.json)
     hole drop = -dEv;   inj = Ec(InAs) - Ev(Si) = Eg_lowT(InAs) + dEv;   pass(T): hole drop >= 0 and inj >= phi_min(T)
@@ -27,23 +28,37 @@ EXPT = {'Bjork et al., APL 97, 163501 (2010), Si-InAs nanowire Esaki diodes (mag
         'Brenneis et al., ACS Nano (2015), arXiv:1510.01143, phi_B - V_oc': 0.02}
 
 
+def pick(rows, A, B):
+    s = [r for r in rows if r['A'] == A and r['B'] == B and r.get('orientation') == '110' and r.get('apar_mode') == 'mean'
+         and not r.get('cB_scale')]
+    return s[-1] if s else None
+
+
 def main():
     rows = json.load(open(os.path.join(RES, 'dft_offsets.json')))
-    sl = [r for r in rows if r['A'] == 'Si' and r['B'] == 'InAs' and r.get('orientation') == '110'
-          and r.get('apar_mode') == 'mean' and not r.get('cB_scale')]
-    if not sl:
-        sys.exit('no Si|InAs (110) superlattice result in results/dft_offsets.json yet')
-    sl = sl[-1]
+    direct = pick(rows, 'Si', 'InAs')
+    legs = pick(rows, 'Si', 'AlAs'), pick(rows, 'AlAs', 'InAs')
+    routes, notes = {}, []
+    if direct and not direct.get('broken_gap'):
+        routes['direct superlattice (natural, site-potential strain correction)'] = direct['dEv']
+        routes['direct superlattice (core route)'] = direct['dEv_core_route']
+    elif direct:
+        notes.append(f"direct Si|InAs superlattice skipped: strained band edges overlap by {direct['band_overlap']:.2f} eV (metallic in PBE)")
+    if all(legs):
+        for leg in legs:
+            if leg.get('broken_gap'):
+                notes.append(f"WARNING: {leg['A']}|{leg['B']} edges overlap by {leg['band_overlap']:.2f} eV")
+        routes['AlAs bridge: (AlAs - Si) + (InAs - AlAs), natural'] = legs[0]['dEv'] + legs[1]['dEv']
+        routes['AlAs bridge, core route'] = legs[0]['dEv_core_route'] + legs[1]['dEv_core_route']
+    if not routes:
+        sys.exit('no usable Si|InAs superlattice result in results/dft_offsets.json yet (need Si|AlAs and AlAs|InAs (110), mean)')
     ip = json.load(open(os.path.join(RES, 'dft_ip.json')))
     hse = json.load(open(os.path.join(RES, 'dft_hse_edges.json')))
     dsoc = ip['InAs']['dSOC_VBM'] - ip['Si']['dSOC_VBM']
     dhse = hse['InAs']['dEv'] - hse['Si']['dEv']
     eg = EG_LOWT['InAs']
-    routes = {
-        'superlattice (natural, site-potential strain correction)': sl['dEv'],
-        'superlattice (core route)': sl['dEv_core_route'],
-    }
-    out = dict(pbe=dict(sl), dSOC=dsoc, dHSE=dhse, Eg_lowT=eg, phi_min={T: lowT.phi_min(T) for T in (10, 40)}, routes={})
+    out = dict(direct=direct, legs=[l for l in legs if l], dSOC=dsoc, dHSE=dhse, Eg_lowT=eg, notes=notes,
+               phi_min={T: lowT.phi_min(T) for T in (10, 40)}, routes={})
     for name, d in routes.items():
         dev = d + dsoc + dhse
         inj = eg + dev
@@ -54,13 +69,18 @@ def main():
     out['experiment_hole_drop'] = EXPT
     json.dump(out, open(os.path.join(RES, 'si_inas_offset.json'), 'w'), indent=1)
 
-    L = ['# Si | InAs valence-band offset and reverse-bias verdict', '',
-         f"Superlattice: (110), {sl['nA']}+{sl['nB']} cells, a_par {sl['a_par']:.3f} A (mean of PBE {sl['a_A']:.3f} / "
-         f"{sl['a_B']:.3f}), flatness {sl['flat_A']:.3f} / {sl['flat_B']:.3f} eV; strained lineup {sl['dEv_strained']:+.3f} eV, "
-         f"strain corrections Si {sl['ref']['A']['Delta']:+.3f}, InAs {sl['ref']['B']['Delta']:+.3f} eV.",
-         f'Corrections: SOC {dsoc:+.3f} eV, HSE06 {dhse:+.3f} eV. Eg(InAs, low T) {eg:.3f} eV; phi_min 10 K '
-         f"{lowT.phi_min(10):.2f}, 40 K {lowT.phi_min(40):.2f} eV.", '',
-         '| route | dEv PBE | dEv final | hole drop | Ec(InAs) - Ev(Si) | 10 K | 40 K |', '|---|---|---|---|---|---|---|']
+    L = ['# Si | InAs valence-band offset and reverse-bias verdict', '']
+    for sl in [direct] + list(legs):
+        if not sl:
+            continue
+        L.append(f"- {sl['A']}|{sl['B']} (110), {sl['nA']}+{sl['nB']} cells, a_par {sl['a_par']:.3f} A (PBE {sl['a_A']:.3f} / "
+                 f"{sl['a_B']:.3f}): natural {sl['dEv']:+.3f}, core route {sl['dEv_core_route']:+.3f}, strained "
+                 f"{sl['dEv_strained']:+.3f} eV; strain corrections {sl['ref']['A']['Delta']:+.3f} / {sl['ref']['B']['Delta']:+.3f} eV; "
+                 f"flatness {sl['flat_A']:.3f} / {sl['flat_B']:.3f} eV; band overlap {sl.get('band_overlap', float('nan')):+.2f} eV")
+    L += [f'- {n}' for n in notes]
+    L += ['', f'Corrections: SOC {dsoc:+.3f} eV, HSE06 {dhse:+.3f} eV. Eg(InAs, low T) {eg:.3f} eV; phi_min 10 K '
+          f"{lowT.phi_min(10):.2f}, 40 K {lowT.phi_min(40):.2f} eV.", '',
+          '| route | dEv PBE | dEv final | hole drop | Ec(InAs) - Ev(Si) | 10 K | 40 K |', '|---|---|---|---|---|---|---|']
     for name, r in out['routes'].items():
         L.append(f"| {name} | {r['dEv_PBE']:+.3f} | {r['dEv']:+.3f} | {r['hole_drop']:+.3f} | {r['inj']:+.3f} | "
                  f"{'pass' if r['pass_10K'] else 'fail'} | {'pass' if r['pass_40K'] else 'fail'} |")

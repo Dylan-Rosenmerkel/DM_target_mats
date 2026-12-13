@@ -33,6 +33,13 @@ core level, whose absolute deformation potential is small; Wei & Zunger, APL 72,
 A second estimate takes the site potentials straight from the central layers of the superlattice ("core route"); the two agree
 when the slab middles are bulk-like. The (110) strained bulk cells relax their internal coordinates (biaxial (110) strain allows
 internal displacements).
+
+Limit: the lineup needs an insulating stack. Strained to the mean lattice, Si (+6.6 %) and InAs (-5.8 %) keep PBE gaps of only
+0.19 and 0.04 eV, and with PBE's natural offset (~ -0.3 eV) the InAs conduction band falls 0.45 eV below the Si valence band
+(type III): the stack is a metal, a fixed-occupation SCF forces charge across the interface, and the lineup came out +2.3 eV.
+Every run now reports the strained band edges in the superlattice frame and flags an overlap (broken_gap). For Si|InAs use a
+wide-gap bridge with smaller mismatches, dEv(InAs - Si) = dEv(AlAs - Si) + dEv(InAs - AlAs) (natural offsets are transitive to
+~0.05-0.1 eV for nonpolar interfaces); research/interfaces/scripts/si_inas_offset.py combines the two.
 """
 from __future__ import annotations
 
@@ -77,7 +84,7 @@ def run_pw(tag, text, np_, wd, prog='pw.x', nk=True):
     if not os.path.exists(done):
         with open(inp, 'w') as f:
             f.write(text)
-        par = f'-nk {np_}' if (nk and np_ > 1) else ''
+        par = f'-nk {min(NK, np_) if NK else np_}' if (nk and np_ > 1) else ''
         cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} {par} -in {tag}.in > {tag}.out 2>&1'
         if np_ == 1 or prog != 'pw.x':
             cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
@@ -102,9 +109,10 @@ def pw_input(tag, cell, symbols, frac, kpts, ecut, calc='scf', extra_ctrl='', ex
     _, _, pseudo = env()
     els = sorted(set(symbols), key=symbols.index)
     lines = [f"&control\n  calculation='{calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
-             f"  tprnfor=.true., forc_conv_thr=5d-4 {extra_ctrl}\n/\n",
+             f"  tprnfor=.true., forc_conv_thr={FTHR} {extra_ctrl}\n/\n",
              f"&system\n  ibrav=0, nat={len(symbols)}, ntyp={len(els)}, ecutwfc={ecut} {extra_sys}\n/\n",
-             "&electrons\n  conv_thr=1d-9, mixing_beta=0.4\n/\n"]
+             # local-TF mixing: plain mixing (beta 0.4) left PBE InAs (gap 0.0) at 100 iterations in the (110) cell
+             "&electrons\n  conv_thr=1d-9, mixing_beta=0.3, mixing_mode='local-TF', mixing_ndim=12\n/\n"]
     if ions:
         lines.append("&ions\n/\n")
     lines.append(species_block(els))
@@ -149,6 +157,8 @@ def cell110(mat, a_par, c):
 
 
 ORIENT = '001'
+NK = None          # pw.x -nk (default: one pool per process); fewer pools = less memory
+FTHR = '5d-4'      # forc_conv_thr (Ry/bohr) of every relax
 
 
 def bulk_cell(mat, a_par, c):
@@ -200,6 +210,18 @@ def vbm(wd, tag, nelec_occ_bands):
         ev = np.array(ks.find('eigenvalues').text.split(), float) * 2 * RY
         best = max(best, ev[nb - 1])
     return best
+
+
+def edges(wd, tag, nocc):
+    """(VBM, CBM) in eV: max over k of band nocc, min over k of band nocc + 1 (None without empty bands)."""
+    x = ET.parse(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'data-file-schema.xml')).getroot()
+    vb, cb = -1e9, 1e9
+    for ks in x.iter('ks_energies'):
+        ev = np.array(ks.find('eigenvalues').text.split(), float) * 2 * RY
+        vb = max(vb, ev[nocc - 1])
+        if len(ev) > nocc:
+            cb = min(cb, ev[nocc])
+    return vb, (cb if cb < 1e9 else None)
 
 
 def nelec(wd, tag):
@@ -271,10 +293,12 @@ def main():
     ap.add_argument('--cB-scale', type=float, help='(110) only: c_B = a_B * this, no E(c) scan (with --B = --A: strain-correction test)')
     ap.add_argument('--apar', choices=['A', 'mean'], default='A',
                     help="in-plane lattice: A's (B pseudomorphic on A) or the mean of both, with a strain-corrected natural offset")
+    ap.add_argument('--nk', type=int, help='pw.x pools (default = --np); fewer pools use less memory')
+    ap.add_argument('--fthr', default='5d-4', help='forc_conv_thr of the relaxations (Ry/bohr)')
     a = ap.parse_args()
     A, B = a.A, a.B
-    global ORIENT
-    ORIENT = a.orientation
+    global ORIENT, NK, FTHR
+    ORIENT, NK, FTHR = a.orientation, a.nk, a.fthr
     wd = os.path.expanduser(a.work or os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces',
                                                    f'{A}{B}{ORIENT}' + ('_mean' if a.apar == 'mean' else '')
                                                    + (f'_c{a.cB_scale:g}' if a.cB_scale else '')))
@@ -354,13 +378,39 @@ def bulk_ref(mat, apar, c, tag, ecut, np_, wd, relax):
     """Ev, Vbar and mean site potential of bulk mat in the (110) cell (relaxed internally when strained)."""
     cell, sym, frac = bulk_cell(mat, apar, c)
     rel = dict(calc='relax', ions=True) if relax else {}
-    run_pw(tag, pw_input(tag, cell, sym, frac, (10, 7, 10), ecut, extra_sys=', nbnd=' + str(nbnd_for(mat, 1) + 4), **rel),
-           np_, wd)
-    ev = vbm(wd, tag, nelec(wd, tag) // 2)
+    nb = ', nbnd=' + str(nbnd_for(mat, 1) + 4)
+    occ = 'fixed'
+    if os.path.exists(os.path.join(wd, f'{tag}.smeared')):
+        occ = 'smearing'
+    try:
+        if occ == 'fixed':
+            run_pw(tag, pw_input(tag, cell, sym, frac, (10, 7, 10), ecut, extra_sys=nb, **rel), np_, wd)
+    except RuntimeError:
+        occ = 'smearing'
+    if occ == 'smearing':
+        # gapless in PBE (InAs: 0.0 eV without SOC): cold smearing; the VBM is still band nocc, which is the p-like Gamma15 level
+        # whether or not the s level has dropped below it
+        open(os.path.join(wd, f'{tag}.smeared'), 'w').close()
+        run_pw(tag, pw_input(tag, cell, sym, frac, (10, 7, 10), ecut,
+                             extra_sys=nb + ", occupations='smearing', smearing='mv', degauss=0.005", **rel), np_, wd)
+    ev, ec = edges(wd, tag, nelec(wd, tag) // 2)
     pot, atoms = potential_and_atoms(tag, wd)
     vs = site_potentials(pot, atoms)
-    return dict(Ev=ev, Vbar=float(pot.mean()), Vsite=float(vs.mean()), Ev_minus_Vbar=ev - float(pot.mean()),
-                Ev_minus_Vsite=ev - float(vs.mean()))
+    return dict(Ev=ev, Ec=ec, gap=(ec - ev if ec is not None else None), occupations=occ, Vbar=float(pot.mean()),
+                Vsite=float(vs.mean()), Ev_minus_Vbar=ev - float(pot.mean()), Ev_minus_Vsite=ev - float(vs.mean()))
+
+
+def band_overlap(ref, VA, VB):
+    """Band edges of the two strained materials in the superlattice frame (from the bulk references and the macroscopic
+    potentials) and their overlap max(Ev) - min(Ec). Positive = broken gap (type III): the stack is a metal in this functional,
+    charge crosses the interface and a fixed-occupation lineup is meaningless. Mean-lattice Si|InAs(110) in PBE is such a case
+    (strained gaps 0.19 / 0.04 eV, natural offset ~ -0.3 eV)."""
+    e = {}
+    for role, V in (('A', VA), ('B', VB)):
+        s = ref[role]['strained']
+        ev = V + s['Ev_minus_Vbar']
+        e[role] = (ev, ev + (s['gap'] if s.get('gap') is not None else 0.0))
+    return e, max(e['A'][0], e['B'][0]) - min(e['A'][1], e['B'][1])
 
 
 def sl110(A, B, nA, nB, apar, cA, cB):
@@ -427,9 +477,11 @@ def main110(a, A, B, wd, log):
     central = lambda zmid, s: np.abs(zr - zmid) < 1.01 * s
     vA = float(vs[central(zA, sA)].mean()); vB = float(vs[central(zB, sB)].mean())
     dEv_core = (ref['B']['eq']['Ev_minus_Vsite'] + vB) - (ref['A']['eq']['Ev_minus_Vsite'] + vA)
+    sl_edges, overlap = band_overlap(ref, VA, VB)
     res = dict(A=A, B=B, orientation='110', apar_mode=a.apar, cB_scale=a.cB_scale, nA=a.nA, nB=a.nB, ecut_Ry=a.ecut, xc='PBE', soc=False,
                a_A=aA, a_B=aB, a_par=apar, c_A=cA, c_B=cB, VA=VA, VB=VB, dV=VB - VA, flat_A=flat(zA, sA), flat_B=flat(zB, sB),
                ref=ref, dEv_strained=dEv_strained, dEv=dEv_nat, dEv_core_route=dEv_core, Vsite_A_sl=vA, Vsite_B_sl=vB,
+               sl_edges=sl_edges, band_overlap=overlap, broken_gap=bool(overlap > 0), fthr=FTHR,
                note='dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; '
                     'dEv_strained: both at a_par; no SOC (VBM, not the spin-orbit average)')
     with open(os.path.join(wd, 'offset.json'), 'w') as f:
@@ -441,6 +493,9 @@ def main110(a, A, B, wd, log):
     json.dump(rows, open(a.results, 'w'), indent=1)
     log(f'dV = {VB - VA:.4f} eV; dEv({B} - {A}): strained {dEv_strained:.4f}, natural {dEv_nat:.4f}, core route {dEv_core:.4f} eV '
         f'(flatness A {res["flat_A"]:.3f}, B {res["flat_B"]:.3f})')
+    if overlap > 0:
+        log(f'WARNING: strained band edges overlap by {overlap:.3f} eV (broken gap): the stack is metallic in PBE and the lineup '
+            'above is not meaningful')
 
 
 def nbnd_for(mat, ncell):
