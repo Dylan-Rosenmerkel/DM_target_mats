@@ -256,6 +256,7 @@ def main():
     ap.add_argument('--no-relax', action='store_true')
     ap.add_argument('--results', default=RESULTS, help='JSON list the result is merged into')
     ap.add_argument('--orientation', choices=['001', '110'], default='001')
+    ap.add_argument('--cB-scale', type=float, help='(110) only: c_B = a_B * this, no E(c) scan (with --B = --A: strain-correction test)')
     ap.add_argument('--apar', choices=['A', 'mean'], default='A',
                     help="in-plane lattice: A's (B pseudomorphic on A) or the mean of both, with a strain-corrected natural offset")
     a = ap.parse_args()
@@ -263,7 +264,8 @@ def main():
     global ORIENT
     ORIENT = a.orientation
     wd = os.path.expanduser(a.work or os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces',
-                                                   f'{A}{B}{ORIENT}' + ('_mean' if a.apar == 'mean' else '')))
+                                                   f'{A}{B}{ORIENT}' + ('_mean' if a.apar == 'mean' else '')
+                                                   + (f'_c{a.cB_scale:g}' if a.cB_scale else '')))
     os.makedirs(wd, exist_ok=True)
     log = lambda *s: print(*s, flush=True)
     if ORIENT == '110':
@@ -351,15 +353,15 @@ def bulk_ref(mat, apar, c, tag, ecut, np_, wd, relax):
 
 def sl110(A, B, nA, nB, apar, cA, cB):
     """(110) superlattice: 2 nA layers of A (spacing cA/sqrt8), then 2 nB layers of B; interface spacing = mean of the two.
-    Returns cell, symbols, fractional positions, z (A) and the material of each atom."""
+    Returns cell, symbols, fractional positions, z (A) and the side ('A' or 'B') of each atom."""
     sA, sB = cA / math.sqrt(8), cB / math.sqrt(8)
     z, sym, xy, mat_of = [], [], [], []
     zc, k = 0.0, 0
-    for mat, n, sp, nxt in ((A, 2 * nA, sA, sB), (B, 2 * nB, sB, sA)):
+    for role, mat, n, sp, nxt in (('A', A, 2 * nA, sA, sB), ('B', B, 2 * nB, sB, sA)):
         for i in range(n):
             cxy, axy = L110[k % 2]
             for el, q in zip(SPECIES[mat], (cxy, axy)):
-                z.append(zc); sym.append(el); xy.append(q); mat_of.append(mat)
+                z.append(zc); sym.append(el); xy.append(q); mat_of.append(role)
             k += 1
             zc += sp if i < n - 1 else 0.5 * (sp + nxt)
     cell = [[apar / math.sqrt(2), 0, 0], [0, apar, 0], [0, 0, zc]]
@@ -373,17 +375,19 @@ def main110(a, A, B, wd, log):
     aB = scan_a(B, wd, a.ecut, a.np) if B != A else aA
     apar = aA if a.apar == 'A' else 0.5 * (aA + aB)
     cA = aA if a.apar == 'A' else scan_c(A, apar, wd, a.ecut, a.np, aA)
-    cB = scan_c(B, apar, wd, a.ecut, a.np, aB)
+    # --cB-scale: B's height set by hand (no E(c) scan). With B == A this is the validation of the strain correction: an
+    # A | uniaxially strained A superlattice whose natural offset must be zero (Resta, Colombo & Baroni, PRB 41, 12358 (1990)).
+    cB = aB * a.cB_scale if a.cB_scale else scan_c(B, apar, wd, a.ecut, a.np, aB)
     log(f'PBE a_{A} = {aA:.4f}, a_{B} = {aB:.4f}, a_par = {apar:.4f}, c_{A} = {cA:.4f}, c_{B} = {cB:.4f} A')
     ref = {}
-    for mat, aeq, c in ((A, aA, cA), (B, aB, cB)):
-        ref[mat] = dict(eq=bulk_ref(mat, aeq, aeq, f'bulk_{mat}_eq', a.ecut, a.np, wd, relax=False))
-        strained = abs(apar / aeq - 1) > 1e-6
-        ref[mat]['strained'] = (bulk_ref(mat, apar, c, f'bulk_{mat}_s', a.ecut, a.np, wd, relax=True) if strained
-                                else ref[mat]['eq'])
-        ref[mat]['Delta'] = ref[mat]['eq']['Ev_minus_Vsite'] - ref[mat]['strained']['Ev_minus_Vsite']
-        log(f"{mat}: Ev - Vbar (strained) = {ref[mat]['strained']['Ev_minus_Vbar']:.4f}, strain correction Delta = "
-            f"{ref[mat]['Delta']:+.4f} eV")
+    for role, mat, aeq, c in (('A', A, aA, cA), ('B', B, aB, cB)):
+        r = dict(mat=mat, eq=bulk_ref(mat, aeq, aeq, f'bulk_{mat}_eq', a.ecut, a.np, wd, relax=False))
+        strained = abs(apar / aeq - 1) > 1e-6 or abs(c / aeq - 1) > 1e-6
+        r['strained'] = bulk_ref(mat, apar, c, f'bulk_{role}_s', a.ecut, a.np, wd, relax=True) if strained else r['eq']
+        r['Delta'] = r['eq']['Ev_minus_Vsite'] - r['strained']['Ev_minus_Vsite']
+        ref[role] = r
+        log(f"{role} ({mat}): Ev - Vbar (strained) = {r['strained']['Ev_minus_Vbar']:.4f}, strain correction Delta = "
+            f"{r['Delta']:+.4f} eV")
     sA, sB = cA / math.sqrt(8), cB / math.sqrt(8)
     cell, sym, frac, z, mat_of = sl110(A, B, a.nA, a.nB, apar, cA, cB)
     tag = 'sl'
@@ -394,21 +398,21 @@ def main110(a, A, B, wd, log):
     Lz_cube = atoms.cell.lengths()[2]
     mac = macro_average(planar, Lz_cube, [sA, sB])
     zs = np.arange(len(planar)) * Lz_cube / len(planar)
-    zlayA = sorted(set(round(zz, 6) for zz, m in zip(z, mat_of) if m == A))
-    zlayB = sorted(set(round(zz, 6) for zz, m in zip(z, mat_of) if m == B))
+    zlayA = sorted(set(round(zz, 6) for zz, m in zip(z, mat_of) if m == 'A'))
+    zlayB = sorted(set(round(zz, 6) for zz, m in zip(z, mat_of) if m == 'B'))
     zA, zB = 0.5 * (zlayA[0] + zlayA[-1]), 0.5 * (zlayB[0] + zlayB[-1])
     pick = lambda z0: float(mac[np.argmin(np.abs(zs - z0))])
     VA, VB = pick(zA), pick(zB)
     flat = lambda z0, d: float(np.ptp(mac[np.abs(zs - z0) < d]))
-    dEv_strained = (ref[B]['strained']['Ev_minus_Vbar'] + VB) - (ref[A]['strained']['Ev_minus_Vbar'] + VA)
-    dEv_nat = dEv_strained + ref[B]['Delta'] - ref[A]['Delta']
+    dEv_strained = (ref['B']['strained']['Ev_minus_Vbar'] + VB) - (ref['A']['strained']['Ev_minus_Vbar'] + VA)
+    dEv_nat = dEv_strained + ref['B']['Delta'] - ref['A']['Delta']
     # core route: site potentials of the atoms in the two central layers of each slab (relaxed positions)
     vs = site_potentials(pot, atoms)
     zr = atoms.positions[:, 2]
     central = lambda zmid, s: np.abs(zr - zmid) < 1.01 * s
     vA = float(vs[central(zA, sA)].mean()); vB = float(vs[central(zB, sB)].mean())
-    dEv_core = (ref[B]['eq']['Ev_minus_Vsite'] + vB) - (ref[A]['eq']['Ev_minus_Vsite'] + vA)
-    res = dict(A=A, B=B, orientation='110', apar_mode=a.apar, nA=a.nA, nB=a.nB, ecut_Ry=a.ecut, xc='PBE', soc=False,
+    dEv_core = (ref['B']['eq']['Ev_minus_Vsite'] + vB) - (ref['A']['eq']['Ev_minus_Vsite'] + vA)
+    res = dict(A=A, B=B, orientation='110', apar_mode=a.apar, cB_scale=a.cB_scale, nA=a.nA, nB=a.nB, ecut_Ry=a.ecut, xc='PBE', soc=False,
                a_A=aA, a_B=aB, a_par=apar, c_A=cA, c_B=cB, VA=VA, VB=VB, dV=VB - VA, flat_A=flat(zA, sA), flat_B=flat(zB, sB),
                ref=ref, dEv_strained=dEv_strained, dEv=dEv_nat, dEv_core_route=dEv_core, Vsite_A_sl=vA, Vsite_B_sl=vB,
                note='dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; '
@@ -418,7 +422,7 @@ def main110(a, A, B, wd, log):
     np.savetxt(os.path.join(wd, 'potential_profile.dat'), np.c_[zs, planar, mac], header='z(A) planar(eV) macro(eV)')
     rows = json.load(open(a.results)) if os.path.exists(a.results) else []
     rows = [r for r in rows if not (r['A'] == A and r['B'] == B and r.get('orientation') == '110'
-                                    and r.get('apar_mode') == a.apar)] + [res]
+                                    and r.get('apar_mode') == a.apar and r.get('cB_scale') == a.cB_scale)] + [res]
     json.dump(rows, open(a.results, 'w'), indent=1)
     log(f'dV = {VB - VA:.4f} eV; dEv({B} - {A}): strained {dEv_strained:.4f}, natural {dEv_nat:.4f}, core route {dEv_core:.4f} eV '
         f'(flatness A {res["flat_A"]:.3f}, B {res["flat_B"]:.3f})')
