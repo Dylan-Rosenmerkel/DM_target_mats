@@ -522,11 +522,14 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Si is stretched 6.6 % and InAs compressed 5.8 % in-plane, which leaves PBE gaps of only 0.19 and 0.04 eV. With PBE's natural
   offset (about -0.3 eV from the ionization potentials) and the strain shifts (Delta_Si -0.55, Delta_InAs -0.34 eV), the
   strained InAs conduction band sits ~0.45 eV below the strained Si valence band: a broken-gap (type III) stack, i.e. a metal.
-  A fixed-occupation SCF of a metal forces charge across the interface, and the lineup from the step-12 relaxation snapshot was
-  nonsense: dV = +1.44 eV, natural offset +2.33 eV, core route +2.43 eV. The superlattice's highest occupied level (7.09 eV)
-  lay between the Si conduction band (6.42) and the InAs valence band (8.36) predicted from its own potential. Also, the
-  bulk InAs reference SCF at equilibrium had stopped unconverged after 100 iterations (PBE gap 0.0); the convergence check
-  was added after that run started. Changes in `qe_offset.py`:
+  The overlap holds for any natural offset below about +0.16 eV, so for the IP-route and the experimental values alike, and a
+  fixed-occupation lineup of a metal is not meaningful. (Correction, 14:55 UTC: a mid-relaxation lineup of +2.33 eV quoted
+  here earlier is withdrawn. During a relax, pw.x writes the next step's positions into the xml before it writes that step's
+  density. My snapshot therefore paired ions and electrons from different steps, and a 0.01 A shift of an InAs slab against
+  frozen electrons alone moves the potential by ~2 eV. `dft/sl_snapshot.py` now resets the positions to the density's step.)
+  The equilibrium-InAs strain shift Delta_InAs came from a reference SCF that stopped unconverged after 100 iterations (PBE
+  gap 0.0; the convergence check was added after that run started). The AlAs | InAs leg recomputes that reference, and the
+  overlap estimate gets rechecked then. Changes in `qe_offset.py`:
   - local-TF mixing;
   - a cold-smearing fallback for gapless references (the VBM by band index is then still the p-like Gamma15 level);
   - conduction-band edges in every reference;

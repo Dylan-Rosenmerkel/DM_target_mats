@@ -36,7 +36,8 @@ internal displacements).
 
 Limit: the lineup needs an insulating stack. Strained to the mean lattice, Si (+6.6 %) and InAs (-5.8 %) keep PBE gaps of only
 0.19 and 0.04 eV, and with PBE's natural offset (~ -0.3 eV) the InAs conduction band falls 0.45 eV below the Si valence band
-(type III): the stack is a metal, a fixed-occupation SCF forces charge across the interface, and the lineup came out +2.3 eV.
+(type III): the stack is a metal and a fixed-occupation lineup is not meaningful (the overlap holds for any natural offset
+below ~ +0.16 eV, so for both the IP-route and the experimental values).
 Every run now reports the strained band edges in the superlattice frame and flags an overlap (broken_gap). For Si|InAs use a
 wide-gap bridge with smaller mismatches, dEv(InAs - Si) = dEv(AlAs - Si) + dEv(InAs - AlAs) (natural offsets are transitive to
 ~0.05-0.1 eV for nonpolar interfaces); research/interfaces/scripts/si_inas_offset.py combines the two.

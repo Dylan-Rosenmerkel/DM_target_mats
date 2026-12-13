@@ -61,21 +61,33 @@ screening cutoff lowers the Si valence-band correction from $-0.67$ to $-0.73$~e
 band offsets therefore carry about $\pm0.07$~eV from this source. None of the verdicts change: Bi$_2$Se$_3$ and Bi$_2$Te$_3$
 fail by 0.4--1~eV, and Sb$_2$Te$_3$ fails because it is p-type.
 \textbf{Si\,$|$\,InAs(110) superlattice: why the direct stack fails, and the AlAs bridge (13 Dec, 09:30 UTC).}
-A lineup snapshot taken at relaxation step 12 gave $\Delta V=+1.44$\,eV and a natural offset of $+2.33$\,eV ($+2.43$ by the core
-route). That is impossible: experiment and the ionization-potential route both put the two valence bands within about 0.3\,eV
-of each other. The cause is physical, not a bug. At the mean in-plane lattice Si is stretched by 6.6\,\% and InAs compressed by
+At the mean in-plane lattice Si is stretched by 6.6\,\% and InAs compressed by
 5.8\,\%, leaving PBE gaps of only 0.19 and 0.04\,eV. With PBE's natural offset ($\approx-0.3$\,eV) and the strain shifts
 ($\Delta_{\rm Si}=-0.55$, $\Delta_{\rm InAs}=-0.34$\,eV), the strained InAs conduction band lies about 0.45\,eV \emph{below} the
-strained Si valence band. The stack is therefore broken-gap (type III), i.e.\ a metal. A fixed-occupation SCF then forces charge
-across the interface and builds a spurious dipole. Consistently, the superlattice's highest occupied level (7.09\,eV) fell between
-the Si conduction band (6.42) and the InAs valence band (8.36) predicted from its own potential. The bulk InAs reference at
-equilibrium had also stopped unconverged, since PBE gives no-SOC InAs a gap of 0.0. The run was stopped and \texttt{qe\_offset.py}
+strained Si valence band. The stack is therefore broken-gap (type III), i.e.\ a metal. The overlap survives for any natural
+offset below about $+0.16$\,eV, so it holds for the ionization-potential value and for the experimental values alike, and a
+fixed-occupation lineup is not meaningful. The bulk InAs reference at equilibrium had also stopped unconverged, since PBE gives
+no-SOC InAs a gap of 0.0. The AlAs$|$InAs leg recomputes that reference, so $\Delta_{\rm InAs}$ and the overlap estimate get
+rechecked. The run was stopped and \texttt{qe\_offset.py}
 gained four things: local-TF mixing, a smearing fallback for gapless references, conduction-band edges, and an automatic
 broken-gap flag. The offset is now bridged through AlAs, whose PBE gap of about 1.4\,eV straddles both partners at mismatches of
 4.7 and 7.7\,\%:
 $\Delta E_v(\mathrm{InAs}-\mathrm{Si})=\Delta E_v(\mathrm{AlAs}-\mathrm{Si})+\Delta E_v(\mathrm{InAs}-\mathrm{AlAs})$.
 Natural offsets of nonpolar interfaces are transitive to about 0.05--0.1\,eV, well below the experiment--IP disagreement we
 want to resolve (0.2--0.3\,eV), so the bridge can still decide the 40\,K verdict.
+
+\textbf{Correction: mid-relaxation lineup snapshots were inconsistent (13 Dec, 14:55 UTC).}
+An earlier version of the paragraph above quoted a $+2.33$\,eV Si$|$InAs lineup from a relaxation snapshot; it is withdrawn.
+During a relaxation pw.x writes the \emph{next} BFGS positions into \texttt{data-file-schema.xml} right after an SCF, while
+\texttt{charge-density.dat} still holds the density of the \emph{previous} positions. A lineup computed from the copy therefore
+pairs ions from one step with electrons from another. The resulting dipole is large: displacing a slab with $Z\approx28$ valence
+electrons per 24\,\AA$^2$ by 0.01\,\AA{} against frozen electrons shifts the potential by
+$4\pi e^2 Z\,\delta/A\approx2$\,eV. The Si$|$AlAs snapshots at steps 6 and 9 ($-0.21$, $-0.26$\,eV) were affected the same
+way; their curved macroscopic profiles were the tell. The snapshot tool (\texttt{dft/sl\_snapshot.py}) now puts back the
+positions the density belongs to. At step 12 it gives $\Delta E_v(\mathrm{AlAs}-\mathrm{Si})=-0.454$\,eV natural and
+$-0.389$\,eV by the core route, with both slabs flat to 0.01\,eV. That is close to the expectation from
+Si$/$GaAs\,$\approx0$ and GaAs$/$AlAs\,$\approx0.5$\,eV. The final queue results are not affected, because a converged
+relaxation ends with an SCF at its final positions.
 
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
