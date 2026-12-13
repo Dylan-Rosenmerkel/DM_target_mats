@@ -383,7 +383,10 @@ def main110(a, A, B, wd, log):
     for role, mat, aeq, c in (('A', A, aA, cA), ('B', B, aB, cB)):
         r = dict(mat=mat, eq=bulk_ref(mat, aeq, aeq, f'bulk_{mat}_eq', a.ecut, a.np, wd, relax=False))
         strained = abs(apar / aeq - 1) > 1e-6 or abs(c / aeq - 1) > 1e-6
-        r['strained'] = bulk_ref(mat, apar, c, f'bulk_{role}_s', a.ecut, a.np, wd, relax=True) if strained else r['eq']
+        # strained references relax their internal coordinates like the superlattice does; with --no-relax neither does (with
+        # --cB-scale the superlattice must not relax: B is not stress-free along z, so relaxing would even out the two strains)
+        r['strained'] = (bulk_ref(mat, apar, c, f'bulk_{role}_s', a.ecut, a.np, wd, relax=not a.no_relax) if strained
+                         else r['eq'])
         r['Delta'] = r['eq']['Ev_minus_Vsite'] - r['strained']['Ev_minus_Vsite']
         ref[role] = r
         log(f"{role} ({mat}): Ev - Vbar (strained) = {r['strained']['Ev_minus_Vbar']:.4f}, strain correction Delta = "
