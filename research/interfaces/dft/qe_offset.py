@@ -89,8 +89,11 @@ def run_pw(tag, text, np_, wd, prog='pw.x', nk=True):
         cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} {par} -in {tag}.in > {tag}.out 2>&1'
         if np_ == 1 or prog != 'pw.x':
             cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
-        subprocess.run(cmd, shell=True, check=True)
-        if prog == 'pw.x' and 'convergence NOT achieved' in open(out).read():   # pw.x exits 0 even then
+        rc = subprocess.run(cmd, shell=True).returncode
+        txt = open(out).read() if os.path.exists(out) else ''
+        if rc and not (prog == 'pw.x' and 'maximum number of steps has been reached' in txt):   # nstep cap: exit 3, expected
+            raise subprocess.CalledProcessError(rc, cmd)
+        if prog == 'pw.x' and 'convergence NOT achieved' in txt:   # pw.x exits 0 even then
             raise RuntimeError(f'{wd}/{tag}: SCF not converged')
         open(done, 'w').close()
         # wavefunctions are never reused (VBM from the xml eigenvalues, potentials from the charge density): a 32-atom stack
@@ -296,6 +299,8 @@ def main():
                     help="in-plane lattice: A's (B pseudomorphic on A) or the mean of both, with a strain-corrected natural offset")
     ap.add_argument('--nk', type=int, help='pw.x pools (default = --np); fewer pools use less memory')
     ap.add_argument('--fthr', default='5d-4', help='forc_conv_thr of the relaxations (Ry/bohr)')
+    ap.add_argument('--max-steps', type=int, default=20,
+                    help='(110) superlattice: cap on ionic steps (counted across restarts), then a final SCF at the last positions')
     a = ap.parse_args()
     A, B = a.A, a.B
     global ORIENT, NK, FTHR
@@ -456,9 +461,11 @@ def main110(a, A, B, wd, log):
             f"{r['Delta']:+.4f} eV")
     sA, sB = cA / math.sqrt(8), cB / math.sqrt(8)
     cell, sym, frac, z, mat_of = sl110(A, B, a.nA, a.nB, apar, cA, cB)
-    tag = 'sl'
-    calc = 'scf' if a.no_relax else 'relax'
-    run_pw(tag, pw_input(tag, cell, sym, frac, (8, 6, 1), a.ecut, calc=calc, ions=not a.no_relax), a.np, wd)
+    if a.no_relax:
+        tag, relax_info = 'sl', dict(converged=None, steps=0)
+        run_pw(tag, pw_input(tag, cell, sym, frac, (8, 6, 1), a.ecut), a.np, wd)
+    else:
+        tag, relax_info = relax_capped(cell, sym, frac, a.ecut, a.np, wd, a.max_steps, log)
     pot, atoms = potential_and_atoms(tag, wd)
     planar = pot.mean(axis=(0, 1))
     Lz_cube = atoms.cell.lengths()[2]
@@ -482,7 +489,7 @@ def main110(a, A, B, wd, log):
     res = dict(A=A, B=B, orientation='110', apar_mode=a.apar, cB_scale=a.cB_scale, nA=a.nA, nB=a.nB, ecut_Ry=a.ecut, xc='PBE', soc=False,
                a_A=aA, a_B=aB, a_par=apar, c_A=cA, c_B=cB, VA=VA, VB=VB, dV=VB - VA, flat_A=flat(zA, sA), flat_B=flat(zB, sB),
                ref=ref, dEv_strained=dEv_strained, dEv=dEv_nat, dEv_core_route=dEv_core, Vsite_A_sl=vA, Vsite_B_sl=vB,
-               sl_edges=sl_edges, band_overlap=overlap, broken_gap=bool(overlap > 0), fthr=FTHR,
+               sl_edges=sl_edges, band_overlap=overlap, broken_gap=bool(overlap > 0), fthr=FTHR, relax=relax_info,
                note='dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; '
                     'dEv_strained: both at a_par; no SOC (VBM, not the spin-orbit average)')
     with open(os.path.join(wd, 'offset.json'), 'w') as f:
@@ -497,6 +504,64 @@ def main110(a, A, B, wd, log):
     if overlap > 0:
         log(f'WARNING: strained band edges overlap by {overlap:.3f} eV (broken gap): the stack is metallic in PBE and the lineup '
             'above is not meaningful')
+
+
+def last_positions(out_txt, nat):
+    """Fractional positions of the last ATOMIC_POSITIONS block printed in a pw.x relax output (None if there is none)."""
+    i = out_txt.rfind('ATOMIC_POSITIONS')
+    if i < 0:
+        return None
+    lines = out_txt[i:].splitlines()[1:nat + 1]
+    return [tuple(float(v) for v in l.split()[1:4]) for l in lines]
+
+
+def relax_capped(cell, sym, frac, ecut, np_, wd, max_steps, log):
+    """Superlattice relax that (1) resumes from the last printed positions when an earlier run was stopped (sl.out without
+    sl.done; the old output is kept as sl.out.prev<k>), (2) stops after max_steps ionic steps in total (pw.x nstep; at nstep
+    BFGS ends without moving the ions, so density and positions on disk still belong together), and (3) after any other
+    unconverged ending runs an SCF ('sl_final') at the last printed positions. That matters because after each SCF pw.x moves
+    the ions and writes the new positions, so a density and positions taken mid-relax belong to different steps; a lineup
+    from that pair carries a spurious dipole (~2 eV for a 0.01 A shift of an InAs slab). Soft interface modes keep BFGS
+    crawling for many steps (Si|AlAs: max force 2.5e-3 Ry/bohr, energy -0.15 mRy/step from step 12 to 17) while the lineup
+    changes by ~0.01 eV. Returns (tag of the run to take the potential from, info)."""
+    import glob
+    nat = len(sym)
+    done_steps, k = 0, 0
+    for f in sorted(glob.glob(os.path.join(wd, 'sl.out.prev*'))):
+        done_steps += open(f).read().count('\n!')
+        k += 1
+    out = os.path.join(wd, 'sl.out')
+    start = frac
+    if os.path.exists(out) and not os.path.exists(os.path.join(wd, 'sl.done')):
+        txt = open(out).read()
+        n = txt.count('\n!')
+        pos = last_positions(txt, nat)
+        if n and pos:
+            os.rename(out, os.path.join(wd, f'sl.out.prev{k}'))
+            done_steps += n
+            log(f'resuming the superlattice relax after {done_steps} ionic steps (positions from sl.out.prev{k})')
+    prevs = sorted(glob.glob(os.path.join(wd, 'sl.out.prev*')))
+    if prevs:
+        start = last_positions(open(prevs[-1]).read(), nat)
+    left = max(1, max_steps - done_steps)
+    if not os.path.exists(os.path.join(wd, 'sl.done')):
+        run_pw('sl', pw_input('sl', cell, sym, start, (8, 6, 1), ecut, calc='relax', ions=True,
+                              extra_ctrl=f', nstep={left}'), np_, wd)
+    txt = open(out).read()
+    steps = done_steps + txt.count('\n!')
+    f = [l for l in txt.splitlines() if 'Total force' in l]
+    tf = float(f[-1].split()[3]) if f else None
+    if 'bfgs converged' in txt:
+        return 'sl', dict(converged=True, steps=steps, total_force_final=tf)
+    if 'maximum number of steps has been reached' in txt:
+        # at nstep BFGS stops without moving the ions (terminate_bfgs), so the saved density and positions belong together
+        log(f'relax stopped at the cap ({steps} ionic steps, total force {tf} Ry/bohr, forc_conv_thr {FTHR})')
+        return 'sl', dict(converged=False, steps=steps, total_force_final=tf)
+    pos = last_positions(txt, nat) or start
+    log(f'relax ended after {steps} ionic steps without converging: final SCF at the last positions')
+    run_pw('sl_final', pw_input('sl_final', cell, sym, pos, (8, 6, 1), ecut), np_, wd)
+    f = [l for l in open(os.path.join(wd, 'sl_final.out')).read().splitlines() if 'Total force' in l]
+    return 'sl_final', dict(converged=False, steps=steps, total_force_final=float(f[-1].split()[3]) if f else None)
 
 
 def nbnd_for(mat, ncell):

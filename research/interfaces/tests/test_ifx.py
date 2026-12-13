@@ -284,3 +284,40 @@ def test_snapshot_positions_follow_density():
     out3 = out1 + '!    total energy = -2\n' + blk(0.02) + '!    total energy = -3\n' + blk(0.03)
     f, n = S.density_positions(out3, inp, 2)
     assert n == 3 and f[0, 2] == pytest.approx(0.02)
+
+
+def test_relax_capped_resumes_and_finishes_with_scf(tmp_path, monkeypatch):
+    """qe_offset.relax_capped: a stopped relax resumes from its last printed positions, the step cap counts earlier runs, and an
+    unconverged relax ends with an SCF at the last positions (the potential is then taken from 'sl_final')."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dft'))
+    import qe_offset as O
+    wd = str(tmp_path)
+    blk = lambda x: f'ATOMIC_POSITIONS (crystal)\nSi 0.0 0.0 {x}\nSi 0.5 0.5 0.5\n'
+    open(os.path.join(wd, 'sl.out'), 'w').write('start\n!  E = -1\n' + blk(0.011) + '!  E = -2\n' + blk(0.012))  # killed run
+    calls = []
+
+    def fake_run(tag, text, np_, wd_, **kw):
+        calls.append((tag, text))
+        body = 'start\n!  E = -3\n' + blk(0.013) + '!  E = -4\n' + blk(0.014) + 'The maximum number of steps has been reached.\n'
+        if tag == 'sl_final':
+            body = 'start\n!  E = -5\n     Total force =     0.004000     Total SCF correction = 0.0\n'
+        open(os.path.join(wd_, f'{tag}.out'), 'w').write(body)
+        open(os.path.join(wd_, f'{tag}.done'), 'w').close()
+    monkeypatch.setattr(O, 'run_pw', fake_run)
+    cell = [[3.8, 0, 0], [0, 5.4, 0], [0, 0, 10.0]]
+    tag, info = O.relax_capped(cell, ['Si', 'Si'], [(0, 0, 0), (0.5, 0.5, 0.5)], 25.0, 1, wd, 4, lambda *s: None)
+    assert os.path.exists(os.path.join(wd, 'sl.out.prev0'))
+    assert 'nstep=2' in calls[0][1] and '0.0120000000' in calls[0][1]          # 2 of 4 steps done, resumed positions
+    assert len(calls) == 1 and tag == 'sl' and info == dict(converged=False, steps=4, total_force_final=None)  # cap: no extra SCF
+    # any other unconverged ending (e.g. BFGS failure) gets a final SCF at the last printed positions
+    for f in os.listdir(wd):
+        os.remove(os.path.join(wd, f))
+    calls.clear()
+    fake_failed = lambda tag, text, np_, wd_, **kw: (calls.append((tag, text)), open(os.path.join(wd_, f'{tag}.out'), 'w').write(
+        'start\n!  E = -3\n' + blk(0.013) + 'bfgs failed\n' if tag == 'sl' else
+        'start\n!  E = -5\n     Total force =     0.004000     Total SCF correction = 0.0\n'),
+        open(os.path.join(wd_, f'{tag}.done'), 'w').close())
+    monkeypatch.setattr(O, 'run_pw', fake_failed)
+    tag, info = O.relax_capped(cell, ['Si', 'Si'], [(0, 0, 0), (0.5, 0.5, 0.5)], 25.0, 1, wd, 4, lambda *s: None)
+    assert calls[1][0] == 'sl_final' and "calculation='scf'" in calls[1][1] and '0.0130000000' in calls[1][1]
+    assert tag == 'sl_final' and info == dict(converged=False, steps=1, total_force_final=0.004)
