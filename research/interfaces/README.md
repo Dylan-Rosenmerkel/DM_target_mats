@@ -529,7 +529,11 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   frozen electrons alone moves the potential by ~2 eV. `dft/sl_snapshot.py` now resets the positions to the density's step.)
   The equilibrium-InAs strain shift Delta_InAs came from a reference SCF that stopped unconverged after 100 iterations (PBE
   gap 0.0; the convergence check was added after that run started). The AlAs | InAs leg recomputes that reference, and the
-  overlap estimate gets rechecked then. Changes in `qe_offset.py`:
+  overlap estimate gets rechecked then. Rechecked at 19:20 UTC: the AlAs | InAs leg's equilibrium InAs reference converged with cold
+  smearing (13 iterations; the fixed-occupation run stalled at an SCF accuracy of 6e-9). It gives [Ev - Vsite]_eq = 80.243 eV,
+  the same value as the stalled run, so Delta_InAs = -0.342 eV stands. The mean-lattice Si | InAs stack overlaps by 0.44 eV
+  for the IP-route natural offset and by 0.18-0.29 eV for the experimental ones; it would need a natural offset above +0.16 eV
+  to open. Changes in `qe_offset.py`:
   - local-TF mixing;
   - a cold-smearing fallback for gapless references (the VBM by band index is then still the p-like Gamma15 level);
   - conduction-band edges in every reference;
