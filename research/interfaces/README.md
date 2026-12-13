@@ -548,6 +548,19 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   At the cap BFGS stops without moving the ions, so the density and positions on disk belong to the same step. Any other
   unconverged ending gets an SCF at the last positions. The result records `relax.converged`, the step count and the
   residual force. Si | AlAs was restarted at step 17 to finish under the cap.
+
+  **Si | AlAs(110) result (17:25 UTC, leg 1 of the bridge).**
+  - Setup: PBE a_Si 5.469 A, a_AlAs 5.728 A; a_par 5.599 A (mean); c_Si 5.415, c_AlAs 5.811 A. 4 + 4 cells (32 atoms),
+    20 ionic steps, residual total force 0.0056 Ry/bohr (not converged to 1e-3).
+  - Strained gaps: Si 0.45 eV, AlAs 1.18 eV. The stack is insulating (band overlap -0.45 eV, i.e. Si's edges inside AlAs's
+    gap). The macroscopic average is flat to 0.014 / 0.011 eV in the slab middles.
+  - dEv(AlAs - Si), natural: -0.362 eV. Core route: -0.391 eV. Strained (both at a_par): -0.476 eV. Strain corrections:
+    Delta_Si -0.224, Delta_AlAs -0.110 eV.
+  - So AlAs's valence band lies 0.36-0.39 eV below Si's in PBE (no SOC). For comparison, Si/GaAs is ~0 and GaAs/AlAs
+    ~0.5 eV, which predicts ~0.5 eV.
+  - The relaxation tail mattered more than the step 12 / 14 snapshots suggested. From step 14 to step 20 the natural route
+    moved by +0.08 eV (-0.442 -> -0.362) and the core route by -0.005 eV (-0.386 -> -0.391), so the two routes went from
+    0.06 eV apart to 0.03 eV apart. Take +-0.05 eV as the relaxation uncertainty of this leg.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the

@@ -89,6 +89,17 @@ $-0.389$\,eV by the core route, with both slabs flat to 0.01\,eV. That is close 
 Si$/$GaAs\,$\approx0$ and GaAs$/$AlAs\,$\approx0.5$\,eV. The final queue results are not affected, because a converged
 relaxation ends with an SCF at its final positions.
 
+\textbf{Si\,$|$\,AlAs(110), first leg of the AlAs bridge (13 Dec, 17:25 UTC).}
+The setup is PBE with a mean in-plane lattice of 5.599\,\AA{} (Si $+2.4$\,\%, AlAs $-2.3$\,\%) and $4+4$ cells. The
+relaxation stopped at the new 20-step cap with a residual total force of 0.0056\,Ry/bohr. Both strained materials keep
+their gaps (Si 0.45, AlAs 1.18\,eV), so the stack is insulating, with Si's edges inside AlAs's gap. The macroscopic potential
+is flat to 0.01\,eV in both slab middles. The result is
+$\Delta E_v(\mathrm{AlAs}-\mathrm{Si})=-0.362$\,eV via the natural route and $-0.391$\,eV via the core route. The strained
+lineup is $-0.476$\,eV, with strain corrections $\Delta_{\rm Si}=-0.224$ and $\Delta_{\rm AlAs}=-0.110$\,eV. These are
+close to the $\approx-0.5$\,eV expected from Si$/$GaAs\,$\approx0$ plus GaAs$/$AlAs\,$\approx0.5$\,eV. The soft-mode tail
+between steps 14 and 20 moved the natural route by $+0.08$\,eV but the core route by only $-0.005$\,eV. The two routes
+now agree to 0.03\,eV, and we take $\pm0.05$\,eV as this leg's relaxation uncertainty. The AlAs$|$InAs leg started at 17:25.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
