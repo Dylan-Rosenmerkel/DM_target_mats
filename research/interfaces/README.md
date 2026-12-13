@@ -500,7 +500,8 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   papers also find that mid-gap trap states at the 11.6 %-mismatched Si/InAs junction dominate transport (Bessire et al., Nano
   Lett. 11, 4195 (2011): trap-assisted tunnelling). For a CCD backside, where the target is ~1e-3 e/pix/day, such traps generate
   dark current, so the interface defect density, not the 0.1 eV alignment question, is likely what decides InAs.
-  **Si | InAs(110) superlattice (queue 75, after 72, before 74).** `qe_offset.py --orientation 110 --apar mean`: the
+  **Si | InAs(110) superlattice (queue 75; since 2026-12-13 02:20 UTC it runs first in lane A: 75 -> 72 -> 74 -> 68 -> 71 -> 73,
+  because the Si(001)-H relaxation needs ~1.5 h per SCF next to the GW runs; 72 resumes from its last positions).** `qe_offset.py --orientation 110 --apar mean`: the
   nonpolar heterovalent (110) interface (each layer one cation + one anion, so equal Si-In and Si-As bonds), 4 + 4 two-layer
   cells (32 atoms), both sides strained to the mean in-plane lattice and relaxed; the strained lineup is converted to the
   natural offset with a site-potential correction (potential averaged in a 0.5 A sphere at each nucleus as a core-level
