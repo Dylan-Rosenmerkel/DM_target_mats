@@ -269,3 +269,18 @@ def test_band_overlap_flags_broken_gap():
     ref['B']['strained']['gap'] = 1.2                     # wide-gap partner straddling A's gap
     e, ov = O.band_overlap(ref, 0.0, 3.7 - 4.4 - 0.5)
     assert ov == pytest.approx(-0.19) and e['B'][1] > e['A'][1]
+
+
+def test_snapshot_positions_follow_density():
+    """sl_snapshot: the density on disk belongs to the last completed SCF, i.e. the ATOMIC_POSITIONS block printed before it
+    (block k is printed after SCF k), or the input positions while only SCF 1 has finished."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dft'))
+    import sl_snapshot as S
+    inp = 'ATOMIC_POSITIONS crystal\n  Si 0.0 0.0 0.0\n  Si 0.5 0.5 0.5\nK_POINTS\n'
+    blk = lambda x: f'ATOMIC_POSITIONS (crystal)\nSi 0.0 0.0 {x}\nSi 0.5 0.5 0.5\nEnd\n'
+    out1 = '!    total energy = -1\n' + blk(0.01)
+    f, n = S.density_positions(out1, inp, 2)
+    assert n == 1 and f[0, 2] == 0.0
+    out3 = out1 + '!    total energy = -2\n' + blk(0.02) + '!    total energy = -3\n' + blk(0.03)
+    f, n = S.density_positions(out3, inp, 2)
+    assert n == 3 and f[0, 2] == pytest.approx(0.02)

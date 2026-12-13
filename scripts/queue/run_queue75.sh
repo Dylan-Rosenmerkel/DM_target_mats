@@ -6,7 +6,7 @@
 # which passes at 40 K too. The IP route compares Si(111)-H with clean InAs(110) and has no interface dipole; a superlattice
 # lineup does. The direct Si|InAs(110) stack at the mean lattice (first version of this queue) is broken-gap in PBE: strained
 # by +6.6 / -5.8 % the gaps are 0.19 / 0.04 eV and the InAs conduction band falls below the Si valence band, so the stack is a
-# metal and the fixed-occupation lineup came out +2.3 eV (stopped at relax step 12, 2026-12-13 10:00 UTC). Instead:
+# metal and a fixed-occupation lineup is not meaningful (stopped at relax step 12, 2026-12-13 09:28 UTC). Instead:
 #   dEv(InAs - Si) = dEv(AlAs - Si) + dEv(InAs - AlAs)      (natural offsets; transitive to ~0.05-0.1 eV for nonpolar (110))
 # AlAs (PBE gap ~1.4 eV) straddles both partners, the mismatches are 4.7 % and 7.7 %, and every run now flags overlapping
 # edges. 4 + 4 two-layer cells (32 atoms), PBE, PseudoDojo NC, 80 Ry, relaxed to 1e-3 Ry/bohr. SOC and HSE corrections are
