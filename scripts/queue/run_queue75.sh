@@ -9,7 +9,8 @@
 # metal and a fixed-occupation lineup is not meaningful (stopped at relax step 12, 2026-12-13 09:28 UTC). Instead:
 #   dEv(InAs - Si) = dEv(AlAs - Si) + dEv(InAs - AlAs)      (natural offsets; transitive to ~0.05-0.1 eV for nonpolar (110))
 # AlAs (PBE gap ~1.4 eV) straddles both partners, the mismatches are 4.7 % and 7.7 %, and every run now flags overlapping
-# edges. 4 + 4 two-layer cells (32 atoms), PBE, PseudoDojo NC, 80 Ry, relaxed to 1e-3 Ry/bohr. SOC and HSE corrections are
+# edges. 4 + 4 two-layer cells (32 atoms), PBE, PseudoDojo NC, 80 Ry, relaxed to 1e-3 Ry/bohr or at most 20 ionic steps
+# (qe_offset --max-steps; Si|AlAs crawled along a soft mode from step 12, lineup within 0.01 eV). SOC and HSE corrections are
 # added by research/interfaces/scripts/si_inas_offset.py from the bulk runs. Then the strain-correction validations
 # (A | uniaxially strained A, natural offset must be 0) for Si and AlAs.
 # Runs before 72 and 74 (same 4 cores).

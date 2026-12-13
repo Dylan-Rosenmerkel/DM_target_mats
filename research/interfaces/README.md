@@ -540,6 +540,14 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   straddles both partners) and takes dEv(InAs - Si) = dEv(AlAs - Si) + dEv(InAs - AlAs). Natural offsets of nonpolar
   interfaces are transitive to ~0.05-0.1 eV. `scripts/si_inas_offset.py` adds the SOC and HSE corrections and prints both
   routes beside the IP route and the experiments.
+  **Relaxation tail and the step cap (2026-12-13 16:30 UTC).** From step 12 on, the Si | AlAs relax crawled along a soft
+  mode: the total force stayed at ~0.009 Ry/bohr, the largest component near 2.5e-3 (threshold 1e-3), and the energy fell
+  0.15 mRy per step. Consistent snapshots (`dft/sl_snapshot.py`) moved the natural offset only from -0.454 eV at step 12 to
+  -0.442 eV at step 14. `qe_offset.py` therefore caps the superlattice relax at 20 ionic steps (`--max-steps`), counted
+  across restarts. A stopped relax resumes from its last printed positions, with the BFGS history file still in place.
+  At the cap BFGS stops without moving the ions, so the density and positions on disk belong to the same step. Any other
+  unconverged ending gets an SCF at the last positions. The result records `relax.converged`, the step count and the
+  residual force. Si | AlAs was restarted at step 17 to finish under the cap.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the
