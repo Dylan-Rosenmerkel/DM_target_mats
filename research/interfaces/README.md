@@ -479,7 +479,8 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   **HSE06 production (queue 70, k 6^3, q 6^3, 60/120 Ry).** Si: dEv -0.319, dEc +0.255 (gap 0.706 -> 1.280). InAs (2 mRy MV
   smearing): dEv -0.476, dEc -0.136 (gap 0 -> 0.340; scalar-relativistic, so ~0.21 with SOC; expt 0.417 at low T). InAs moves
   0.157 eV down relative to Si: hole drop +0.34, Ec(InAs) - Ev(Si) = +0.08 eV -> passes at 10 K (needs 0.05; margin 0.03 eV),
-  fails at 40 K. The q-grid convergence check (k6/q3, later in queue 70) is pending; for Si, q 3 -> 6 moved dEv by +0.06.
+  fails at 40 K. q-grid check (k6/q3 vs q6): Si dEv -0.382 / -0.319, InAs -0.524 / -0.476, but the difference that enters the
+  offset is -0.141 / -0.157 eV, i.e. converged to ~0.02 eV (gaps: Si 1.355 / 1.280, InAs 0.455 / 0.340).
   Ge (23:48 UTC, 2 mRy MV smearing): dEv -0.494, dEc +0.137 (gap 0.029 -> 0.660, scalar-relativistic). Ge's valence band is
   now 0.40 eV above Si's (PBE+SOC: 0.58), so Ge still traps holes (hole drop -0.40); its conduction band is 0.02 eV below Si's.
   HSE lowers both InAs and Ge relative to Si by 0.16-0.18 eV; the same-direction shift is worth keeping in mind against the
