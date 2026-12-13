@@ -476,6 +476,11 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Sb2Te3 sits 0.07 eV below Si (hole drop +0.07) and its Ec 0.14 eV above Ev(Si), so the alignment alone would pass at 10 K
   (not at 40 K); it still fails because it grows natively p-type. The GW shifts of the three tetradymites are now all
   computed (dEv -0.91 / -0.82 / -0.70 for Bi2Se3 / Bi2Te3 / Sb2Te3), and the BST alloys interpolate between Bi2Te3 and Sb2Te3.
+  **SnTe G0W0 (queue 70, 2026-12-13 00:37 UTC; k 6^3, 200 bands, 8 Ry).** By band index at L: dEv -0.506, dEc -0.742, so the
+  scalar-relativistic QP "gap" is -0.18 eV (PBE +0.06): GW swaps the order of the two states at L (SnTe's gap is the inverted
+  L6+/L6- pair, and SOC is not in this G0W0), so the by-index shifts are not clean edge shifts (the VB shift varies from -0.99 to
+  -0.51 eV over k). No conclusion depends on it: SnTe's valence band is 0.52 eV above Si's in PBE+SOC (+0.16 more with these GW
+  shifts), so it traps holes, and it grows strongly p-type (Sn vacancies). Not added to the screen.
   **HSE06 production (queue 70, k 6^3, q 6^3, 60/120 Ry).** Si: dEv -0.319, dEc +0.255 (gap 0.706 -> 1.280). InAs (2 mRy MV
   smearing): dEv -0.476, dEc -0.136 (gap 0 -> 0.340; scalar-relativistic, so ~0.21 with SOC; expt 0.417 at low T). InAs moves
   0.157 eV down relative to Si: hole drop +0.34, Ec(InAs) - Ev(Si) = +0.08 eV -> passes at 10 K (needs 0.05; margin 0.03 eV),

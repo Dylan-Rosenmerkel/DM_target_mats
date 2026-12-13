@@ -145,22 +145,6 @@
    "pass_40K": false
   },
   {
-   "name": "SnTe",
-   "Eg": 0.19,
-   "Ev": -4.653022347985081,
-   "Ec": -4.46302234798508,
-   "source": "DFT",
-   "hole_drop": -0.5169776520149192,
-   "elec_drop": -0.46302234798508035,
-   "T_max_K_0p2um": 48.95009901340563,
-   "vdw": false,
-   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))",
-   "inj": 0.7069776520149196,
-   "native": "p",
-   "pass_10K": false,
-   "pass_40K": false
-  },
-  {
    "name": "SrSn2As2",
    "Eg": 0.04,
    "Ev": -4.573705074321613,
@@ -172,6 +156,22 @@
    "vdw": false,
    "deposition": "no thin-film growth reported; flux crystals -> transfer / bonding",
    "inj": 0.6362949256783867,
+   "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
+  },
+  {
+   "name": "SnTe",
+   "Eg": 0.19,
+   "Ev": -4.490525347985081,
+   "Ec": -4.30052534798508,
+   "source": "DFT+GW",
+   "hole_drop": -0.6794746520149193,
+   "elec_drop": -0.30052534798508024,
+   "T_max_K_0p2um": 48.95009901340563,
+   "vdw": false,
+   "deposition": "MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100))",
+   "inj": 0.8694746520149197,
    "native": "p",
    "pass_10K": false,
    "pass_40K": false
