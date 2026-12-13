@@ -31,5 +31,101 @@
   },
   "dEv": 0.8536935650707331,
   "note": "dEv = Ev(B) - Ev(A), B pseudomorphic on A, no SOC (VBM, not the spin-orbit-split average)"
+ },
+ {
+  "A": "Si",
+  "B": "AlAs",
+  "orientation": "110",
+  "apar_mode": "mean",
+  "cB_scale": null,
+  "nA": 4,
+  "nB": 4,
+  "ecut_Ry": 80.0,
+  "xc": "PBE",
+  "soc": false,
+  "a_A": 5.46899641749488,
+  "a_B": 5.728127979778751,
+  "a_par": 5.598562198636816,
+  "c_A": 5.41526035164541,
+  "c_B": 5.810961934557703,
+  "VA": 2.4076217650397482,
+  "VB": 2.3070531823187674,
+  "dV": -0.10056858272098079,
+  "flat_A": 0.01430325941272459,
+  "flat_B": 0.010893452111167434,
+  "ref": {
+   "A": {
+    "mat": "Si",
+    "eq": {
+     "Ev": 6.0102961162489175,
+     "Ec": 6.619619488555566,
+     "gap": 0.6093233723066485,
+     "occupations": "fixed",
+     "Vbar": 1.842488213975884,
+     "Vsite": -47.54687360908516,
+     "Ev_minus_Vbar": 4.167807902273033,
+     "Ev_minus_Vsite": 53.55716972533408
+    },
+    "strained": {
+     "Ev": 5.817200629397706,
+     "Ec": 6.265199511839759,
+     "gap": 0.4479988824420529,
+     "occupations": "fixed",
+     "Vbar": 1.7756406912057,
+     "Vsite": -47.96383006991171,
+     "Ev_minus_Vbar": 4.041559938192006,
+     "Ev_minus_Vsite": 53.78103069930941
+    },
+    "Delta": -0.22386097397533433
+   },
+   "B": {
+    "mat": "AlAs",
+    "eq": {
+     "Ev": 6.1130683183665955,
+     "Ec": 7.612554256839986,
+     "gap": 1.4994859384733905,
+     "occupations": "fixed",
+     "Vbar": 2.8311288527161764,
+     "Vsite": -53.78341299447832,
+     "Ev_minus_Vbar": 3.281939465650419,
+     "Ev_minus_Vsite": 59.89648131284491
+    },
+    "strained": {
+     "Ev": 6.58715543744942,
+     "Ec": 7.762772624841724,
+     "gap": 1.1756171873923043,
+     "occupations": "fixed",
+     "Vbar": 2.9214388288208486,
+     "Vsite": -53.418836355324224,
+     "Ev_minus_Vbar": 3.6657166086285713,
+     "Ev_minus_Vsite": 60.00599179277364
+    },
+    "Delta": -0.10951047992872986
+   }
+  },
+  "dEv_strained": -0.4764119122844157,
+  "dEv": -0.36206141823781124,
+  "dEv_core_route": -0.3912743982948541,
+  "Vsite_A_sl": -47.30250377592105,
+  "Vsite_B_sl": -54.03308976172674,
+  "sl_edges": {
+   "A": [
+    6.449181703231755,
+    6.897180585673808
+   ],
+   "B": [
+    5.972769790947339,
+    7.148386978339643
+   ]
+  },
+  "band_overlap": -0.4479988824420529,
+  "broken_gap": false,
+  "fthr": "1d-3",
+  "relax": {
+   "converged": false,
+   "steps": 20,
+   "total_force_final": 0.005602
+  },
+  "note": "dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; dEv_strained: both at a_par; no SOC (VBM, not the spin-orbit average)"
  }
 ]
