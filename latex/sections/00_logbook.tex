@@ -56,6 +56,10 @@ reference. That correction was tested on a case with a known answer: Si stacked 
 must be zero. It came out at $-0.004$~eV, after fixing how the potential at a nucleus is averaged: summing grid points near
 each atom gave values that scattered by 0.3~eV with the atom's position on the grid, while the exact Fourier-space average
 does not. The production run (32 atoms) is queued.
+\textbf{How converged is the Si GW correction? (Dec 13, 03:52 UTC).} Doubling the number of empty bands and raising the
+screening cutoff lowers the Si valence-band correction from $-0.67$ to $-0.73$~eV; a denser $k$ grid adds $-0.01$~eV. The GW
+band offsets therefore carry about $\pm0.07$~eV from this source. None of the verdicts change: Bi$_2$Se$_3$ and Bi$_2$Te$_3$
+fail by 0.4--1~eV, and Sb$_2$Te$_3$ fails because it is p-type.
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
