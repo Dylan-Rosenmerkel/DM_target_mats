@@ -47,6 +47,15 @@ band alignment, is the open question.
 hybrid-functional run on the 15~GB machine). It is queued again with a smaller-memory parallel layout, a wait for free memory,
 and a single fixed-geometry calculation: its 0.04~eV gap fails the screen whatever the alignment, so a two-day relaxation is
 not worth it.
+\textbf{A direct Si/InAs interface calculation (evening).} To settle the 0.2~eV disagreement with experiment, the band
+offset is now also computed from a periodic stack of Si and InAs layers that meet at a real interface, rather than from two
+separate surfaces. The (110) face is used because each of its atomic layers holds one In and one As atom, so the interface
+carries no net charge. The two lattices differ by 11.6\,\%, so both sides are squeezed or stretched to a common lattice and the
+result is corrected back to unstrained material, using the electrostatic potential at the atomic nuclei as a fixed
+reference. That correction was tested on a case with a known answer: Si stacked against Si stretched by 3\,\%, whose offset
+must be zero. It came out at $-0.004$~eV, after fixing how the potential at a nucleus is averaged: summing grid points near
+each atom gave values that scattered by 0.3~eV with the atom's position on the grid, while the exact Fourier-space average
+does not. The production run (32 atoms) is queued.
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.

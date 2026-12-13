@@ -211,16 +211,21 @@ def potential_cube(tag, wd):
 
 
 def site_potentials(pot, atoms, r=0.5):
-    """Electrostatic potential (eV) averaged in a sphere of radius r (A) around each atom; orthorhombic cell, grid from 0."""
+    """Electrostatic potential (eV) averaged over a sphere of radius r (A) around each atom, evaluated exactly in Fourier space
+    (sphere form factor 3 j1(Gr)/(Gr)); orthorhombic cell, grid from 0. A real-space average over grid points inside the sphere
+    depends on where each atom sits relative to the grid (+-0.3 eV between equivalent atoms at 25 Ry); this does not."""
     n = np.array(pot.shape)
     L = atoms.cell.lengths()
-    grids = [np.arange(n[i]) * L[i] / n[i] for i in range(3)]
+    F = np.fft.fftn(pot) / pot.size
+    g = [2 * np.pi * np.fft.fftfreq(n[i], d=L[i] / n[i]) for i in range(3)]
+    x = r * np.sqrt(g[0][:, None, None] ** 2 + g[1][None, :, None] ** 2 + g[2][None, None, :] ** 2)
+    xs = np.maximum(x, 1e-8)
+    FK = F * np.where(x > 1e-8, 3 * (np.sin(xs) - xs * np.cos(xs)) / xs ** 3, 1.0)
     out = []
     for p in atoms.positions:
-        d = [grids[i] - p[i] for i in range(3)]
-        d = [x - L[i] * np.round(x / L[i]) for i, x in enumerate(d)]            # minimum image
-        r2 = d[0][:, None, None] ** 2 + d[1][None, :, None] ** 2 + d[2][None, None, :] ** 2
-        out.append(float(pot[r2 < r * r].mean()))
+        ph = (np.exp(1j * g[0] * p[0])[:, None, None] * np.exp(1j * g[1] * p[1])[None, :, None]
+              * np.exp(1j * g[2] * p[2])[None, None, :])
+        out.append(float(np.real((FK * ph).sum())))
     return np.array(out)
 
 
