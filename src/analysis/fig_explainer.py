@@ -11,6 +11,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
 from dmtargets.pcc_background import gumbel_profile   # noqa: E402
+from dmtargets.cce_models import FE55_SI_UM   # noqa: E402  (Fe-55 points from the outer surface -> z' below the poly/Si interface)
 FIG = os.path.join(R, 'latex', 'figures'); INT = os.path.join(R, 'data', 'benchmarks', 'integration')
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, INK, INK2, GRID = '#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#191919', '#666666', '#e4e4e0'
 plt.rcParams.update({'font.size': 9, 'axes.spines.top': False, 'axes.spines.right': False, 'legend.frameon': False,
@@ -35,7 +36,7 @@ ax[1].legend(fontsize=7.5, loc='lower left'); ax[1].grid(color=GRID, lw=0.5, axi
 fig.tight_layout(); fig.savefig(os.path.join(FIG, 'explainer_diffusion.png'), dpi=200); plt.close(fig)
 
 # 2. PCC profiles
-g = gumbel_profile(1.7, 3.1, 4.0)
+g = gumbel_profile(*FE55_SI_UM)
 zp = np.linspace(0, 8, 600)
 eg = 1 - np.exp(-np.exp((zp - g['mu']) / g['beta']))
 fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.8))
@@ -94,7 +95,7 @@ from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
 cm = json.load(open(os.path.join(R, 'data', 'pcc', 'cce_models.json'))); cp = json.load(open(os.path.join(R, 'data', 'pcc', 'cce_ppc.json')))
 zc = np.array(cm['z_um']); zq = np.array(cp['z_um'])
 CC = {'H0': INK2, 'H1': BLUE, 'H2': ORANGE, 'H3': AQUA}
-g = gumbel_profile(1.7, 3.1, 4.0); eg = 1 - np.exp(-np.exp((zc - g['mu']) / g['beta']))
+g = gumbel_profile(*FE55_SI_UM); eg = 1 - np.exp(-np.exp((zc - g['mu']) / g['beta']))
 fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.9))
 for a, lg in zip(ax, (False, True)):
     a.plot(zc, eg, color='k', ls=':', lw=1.3, label='Gumbel fit used so far')

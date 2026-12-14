@@ -3,7 +3,8 @@
 The user's stack: the inner ISDP gettering layer lies directly on the high-resistivity Si, and phosphorus diffuses from it into the
 bulk during the later high-temperature steps; SIMS sees the resulting tail. Here the tail is PREDICTED as a function of the thermal
 budget, then fed to the back-contact collection model (dmtargets.cce_models, H4 = Fermi-Dirac + Mott-transition ionization +
-many-body band-gap narrowing, 135 K, S = 1e5 cm/s) and compared with the Fe-55 crossings 10/50/90 % at 1.7/3.1/4.0 um.
+many-body band-gap narrowing, 135 K, ohmic poly S = s_ohmic(T)) and compared with the Fe-55 crossings 10/50/90 % at 1.7/3.1/4.0 um
+from the OUTER surface = FE55_SI_UM = 0.25/1.65/2.55 um below the poly/Si interface (until 2026-12-14: applied at z', S = 1e5).
 
 Diffusion (1D, implicit finite volume, the poly/Si interface held at the source concentration C_s, zero flux deep inside):
   * Fair's vacancy-charge-state model: D = h (D0 + D- n/ni + D= (n/ni)^2), with D0 = 3.85 exp(-3.66/kT), D- = 4.44 exp(-4.0/kT),
@@ -19,11 +20,12 @@ import json, os, sys
 import numpy as np
 from scipy.linalg import solve_banded
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
-from dmtargets.cce_models import cce, crossings, N_BULK    # noqa: E402
+from dmtargets.cce_models import FE55_SI_UM, cce, crossings, N_BULK, s_ohmic    # noqa: E402
 from dmtargets.pcc_background import pcc_ne_spectrum_profile   # noqa: E402
 
 KB = 8.617333e-5
-TGT = np.array([1.7, 3.1, 4.0])
+TGT = np.array(FE55_SI_UM)
+S_OHM = s_ohmic(135.0)
 ZMAX, NZ = 12.0, 1201
 zg = np.linspace(0, ZMAX, NZ)                                 # um
 
@@ -80,7 +82,7 @@ def main():
                     tab = (zg[C > 2 * N_BULK], C[C > 2 * N_BULK])
                     if len(tab[0]) < 3:
                         continue
-                    phi = cce('H4', zc, S_cm_s=1e5, table=tab)
+                    phi = cce('H4', zc, S_cm_s=S_OHM, table=tab)
                     cr = np.array(crossings(zc, phi))
                     rms = float(np.sqrt(np.nanmean((cr - TGT) ** 2))) if np.all(np.isfinite(cr)) else float('nan')
                     z1e18 = float(np.interp(-np.log(1e18), -np.log(np.maximum(C, 1)), zg))
@@ -98,7 +100,7 @@ def main():
     for t in np.geomspace(max(row['t_min'] / 3, 2), row['t_min'] * 3, 13):
         C2 = diffuse(row['T_C'], float(t), row['Cs'], row['model'])
         tab = (zg[C2 > 2 * N_BULK], C2[C2 > 2 * N_BULK])
-        p2 = cce('H4', zc, S_cm_s=1e5, table=tab); c2 = np.array(crossings(zc, p2))
+        p2 = cce('H4', zc, S_cm_s=S_OHM, table=tab); c2 = np.array(crossings(zc, p2))
         r2 = float(np.sqrt(np.mean((c2 - TGT) ** 2)))
         if r2 < rms:
             rms, C, phi = r2, C2, p2
@@ -120,7 +122,7 @@ def main():
         ax[0].semilogy(zg, diffuse(T_C, t, row['Cs'], row['model']), label=f'{T_C} C, {t:.0f} min')
     ax[0].set_xlim(0, 6); ax[0].set_ylim(1e14, 1e21); ax[0].set_xlabel("depth below the poly/Si interface (um)")
     ax[0].set_ylabel('P (cm$^{-3}$)'); ax[0].legend(fontsize=8); ax[0].set_title(f"{row['model']}, C$_s$ {row['Cs']:.0e}")
-    ax[1].plot(zc, phi, label='H4 with the diffused profile'); ax[1].plot(TGT, [0.1, 0.5, 0.9], 'ko', label='Fe-55 fit')
+    ax[1].plot(zc, phi, label='H4 with the diffused profile'); ax[1].plot(TGT, [0.1, 0.5, 0.9], 'ko', label='Fe-55 points (outer depth - 1.45 um)')
     ax[1].set_xlim(0, 6); ax[1].set_xlabel("depth z' (um)"); ax[1].set_ylabel('collection'); ax[1].legend(fontsize=8)
     fig.tight_layout(); fig.savefig(os.path.join(R, 'latex', 'figures', 'p_diffusion_profile.png'), dpi=150)
 

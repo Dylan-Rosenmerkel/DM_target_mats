@@ -10,15 +10,18 @@ For k << n the PCC feed into bin k needs eta ~ (k+1)/n (<~ 2 % for keV deposits)
 the feed off except for the lowest-energy deposits. Profiles here: the user's physics-model shape (Gumbel fit to 10/50/90 % at
 1.7/3.1/4.0 um, eta(0) = 1.1 %) with a floor, eta = eps0 + (1 - eps0) eta_G(z'), for eps0 = 0 ... 0.42; and the Rodrigues form with
 their numbers (eps0 0.42, tau 0.45 um) as the thin-backside reference. 210Pb source as in si_pcc_scans.py.
+2026-12-14 (user): the Fe-55 depths count from the OUTER surface (1.45 um of dead oxides + poly above the Si), so in z' below the
+poly/Si interface the Gumbel goes through FE55_SI_UM = 0.25/1.65/2.55 um and its own eta(0) is 7.3 %.
 Output: data/pcc/pcc_surface_floor.json and templates data/pcc/pcc_template_pb210_floor<eps0>.csv.
 """
 import json, os, sys
 import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
 from dmtargets.pcc_background import pcc_ne_spectrum_profile, gumbel_profile, write_template   # noqa: E402
+from dmtargets.cce_models import FE55_SI_UM   # noqa: E402
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
 SRC = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=3.0, E_lo_eV=1000.0, E_hi_eV=60000.0)]
-g = gumbel_profile(1.7, 3.1, 4.0)
+g = gumbel_profile(*FE55_SI_UM)
 
 
 def floor_inv(eps0):
