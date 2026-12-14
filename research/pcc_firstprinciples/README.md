@@ -177,10 +177,33 @@ measured one.
 |---|---|---|---|---|---|
 | 300 K, 1e18 (val300) | -88.6 meV | 4.54e-32 +- 0.08 | 2.79e-32 | 1.75e-32 | 1 |
 | 135 K, 3e19, gap 1.068 | +26.5 meV | 4.31e-32 +- 0.08 | 3.43e-32 | 0.88e-32 | 0.95 |
+| 135 K, 1e20, gap 1.032 | +65.9 meV | 4.49e-32 +- 0.09 | 2.77e-32 | 1.71e-32 | 0.99 |
 
 Opposite-valley pairs contribute nothing at 135 K (< 1e-60). The direct part barely moves between 300 K / 1e18 and
 135 K / 3e19: the same-valley channel gains what the perpendicular-valley channel loses. 1e20, 1e19, nd135 (135 K, 1e18), the
 static-screening bound and the eg 1.089 variant follow.
+
+### No-fit prediction of the collection profile (Task 11; auger/predict_cce.py; PRELIMINARY, 2026-12-14 10:40 UTC)
+
+C(135 K, n) = 2.8e-31 (measured, 300 K) x [2 C_dir(135 K, n) + C_pa(135 K, n)] / [2 C_dir(300 K) + C_pa(300 K)], with our
+direct values and Bushick & Kioupakis's phonon-assisted temperature model (Eq. S10: 2.33e-31 at 300 K -> 1.25e-31 at 135 K,
+fewer phonons to absorb). It gives C(135 K) = 1.83-1.89e-31 for n = 1e18-1e20 if free carriers do not screen the ~Eg exchange
+(dynamic), 1.9-2.4e-31 with their static-screening density model. Doping: the SIMS, continued past its end with the SIMS's
+own e-fold (0.47 um from its last 0.8 um). Contact: ohmic poly. Nothing is fitted to the Fe-55 points.
+
+| H4 at 135 K | 10/50/90 % from the outer surface | rms vs Fe-55 (1.7/3.1/4.0) |
+|---|---|---|
+| **no fit, dynamic screening** | **1.98 / 2.83 / 4.08 um** | **0.23 um** |
+| no fit, static screening | 2.02 / 2.84 / 4.09 um | 0.24 um |
+| C = 2.8e-31 (300 K value) | 2.08 / 2.88 / 4.12 um | 0.26 um |
+| C_eff = 8.9e-32 (fitted) | 1.79 / 2.75 / 4.02 um | 0.21 um |
+| no fit, tail e-fold 0.57 um (last 0.5 um of the SIMS) | 2.05 / 3.01 / 4.52 um | 0.37 um |
+
+So the first-principles Auger coefficient reproduces the Fe-55 points within 0.02 um rms of the two-parameter fit. The
+remaining mismatch (10 % point too deep, 50 % point too shallow) is the same for every C, so it is the model's shape, not the
+Auger rate. The largest no-fit uncertainty is the doping beyond the end of the SIMS. Preliminary: the 135 K direct values
+below 3e19 (1e19, 1e18) are still running and are held constant at the 3e19 value meanwhile.
+Figure: figures/cce_firstprinciples_prediction.png.
 
 ### Counting (spins, identical electrons): derivation used by auger/direct_eeh.py
 
