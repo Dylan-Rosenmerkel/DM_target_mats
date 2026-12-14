@@ -629,6 +629,14 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   - **Queue 79** puts InGaAs and HgCdTe on the explicit-interface footing of Si | InAs: (110) bridges AlAs | GaAs, InAs | ZnTe,
     CdTe | HgTe, ZnTe | CdTe (II-VI added to `qe_offset.py`), chained to the existing Si | AlAs and AlAs | InAs legs. Order:
     78 -> 79 -> 71 -> 73.
+  **Tunnel barriers from first principles (queue 80, user 2026-12-14: "Queue tunneling calcs").** `dft/qe_cbs.py`: complex
+  band structure of each barrier with pwcond.x (ikind=0, k_par at Gamma-bar and the zone-boundary points; the slowest decay
+  over k_par gives kappa(E) across the gap), a two-band (Franz) fit for the tunnelling mass, and the hole transmission
+  exp(-2 kappa d) at the experimental Si valence-band offset and gap (PBE gaps are too small), next to the one-band WKB values
+  of `scripts/hole_route.py`. Barriers (crystalline stand-ins, transport along z): SiO2 (alpha-quartz; Wyckoff setting checked:
+  Si 4-fold, Si-O 1.604/1.613 A), Al2O3 (corundum), HfO2 (cubic), SrTiO3 (epitaxial on Si(001)), MgO, h-BN (vdW). Low-cutoff
+  MgO test: Franz mass 0.39 m0. Order: 78 -> 79 -> 80 -> 71 -> 73. Next: transmission through explicit thin layers
+  (absorber | n ML barrier | Si) with pwcond for the finalists.
   **SrSn2As2 slab result (queue 74, 2026-12-14 22:17 UTC; ideal geometry, half-Sr faces, 2x1, 30 atoms).** Ev_vac =
   -2.313 eV with SOC (dSOC -0.034; PBE gap SR/SOC 0.093/0.121 eV; flatness 0.034 eV; vacuum levels equal). The slab work
   function (V_vac - E_F) is 2.48 eV, close to that of Sr metal (~2.6 eV): the outermost layer is the half-monolayer of Sr,

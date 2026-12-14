@@ -10,7 +10,7 @@
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue71.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
-until tail -n1 $DMT_WORK/queue79.log 2>/dev/null | grep -q "queue 79 finished"; do sleep 120; done   # was 78, before that 68 (paused 2026-12-14: Si(111) interfaces)
+until tail -n1 $DMT_WORK/queue80.log 2>/dev/null | grep -q "queue 80 finished"; do sleep 120; done   # was 79, 78, 68 (68 paused 2026-12-14: Si(111) interfaces)
 cd research/interfaces/dft
 IP=$DMT_WORK/interfaces/ip
 ev(){ python -c "import json;print(round(json.load(open('$IP/$1/ip.json'))['Ev_vac'],3))"; }
