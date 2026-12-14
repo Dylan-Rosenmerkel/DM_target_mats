@@ -279,7 +279,9 @@ def run(tag, text, np_, wd, prog='pw.x'):
             cmd = f'cd {wd} && {mpi} -np {np_} {qe}/{prog} -nk {NK or min(np_, 2)} -in {tag}.in > {tag}.out 2>&1'
         else:
             cmd = f'cd {wd} && {qe}/{prog} -in {tag}.in > {tag}.out 2>&1'
-        subprocess.run(cmd, shell=True, check=True)
+        rc = subprocess.run(cmd, shell=True).returncode
+        if rc and not (prog == 'pw.x' and 'maximum number of steps has been reached' in open(out).read()):  # nstep cap: exit 3
+            raise subprocess.CalledProcessError(rc, cmd)
         if prog == 'pw.x' and 'convergence NOT achieved' in open(out).read():   # pw.x exits 0 even then
             raise RuntimeError(f'{wd}/{tag}: SCF not converged')
         open(done, 'w').close()
@@ -293,7 +295,7 @@ def zval(el):
     return float(re.search(r'z_valence="\s*([0-9.Ee+-]+)', txt).group(1))
 
 
-def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, extra_sys='', fixed=None):
+def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, extra_sys='', fixed=None, ctrl_extra=''):
     _, _, pseudo = env()
     if not slab and 'nbnd' not in extra_sys:          # bulk: a few empty bands so the gap is reported
         ne = sum(zval(e) for e in atoms.get_chemical_symbols())
@@ -304,7 +306,7 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
     sysx = ", noncolin=.true., lspinorb=.true." if soc else ''
     # no dipole correction: every slab here is (near-)symmetric, the two vacuum levels are checked (V_vac_hi vs V_vac_lo),
     # and the sawtooth field stalled the Ge(111)-H SCF at ~6e-4 Ry
-    ctrl = ''
+    ctrl = ctrl_extra
     # slabs: small cold smearing. PBE closes or nearly closes the gaps of Ge, InAs, SnTe and the tellurides, and surface
     # states then stall a fixed-occupation SCF (Ge(111)-H: 52 iterations stuck at 1e-3 Ry). The VBM is still taken by band index.
     occ = "occupations='smearing', smearing='mv', degauss=0.005" if slab else "occupations='fixed'"
@@ -448,7 +450,21 @@ def main():
     tag = 'slab'
     ks = kgrid(S, 30.0, slab=True)
     S = resume_positions(wd, tag, S)
-    run(tag, pw_text(tag, S, ks, slab=True, relax=not a.no_relax), a.np, wd)
+    # Optional step cap (file <wd>/slab.maxsteps: total ionic steps across restarts, as in qe_offset.relax_capped). Written by
+    # hand once consistent snapshots (slab_snapshot.py) show Ev_vac stable to a few meV while BFGS still crawls. At nstep BFGS
+    # stops without moving the ions, so the density and positions on disk belong to the same step.
+    prev, capf = os.path.join(wd, 'slab.out.prev'), os.path.join(wd, 'slab.maxsteps')
+    done_steps = open(prev).read().count('\n!') if os.path.exists(prev) else 0
+    ctrl = ''
+    if not a.no_relax and os.path.exists(capf) and not os.path.exists(os.path.join(wd, 'slab.done')):
+        ctrl = f'nstep={max(1, int(open(capf).read().split()[0]) - done_steps)},'
+        print(f'slab relax capped: {done_steps} ionic steps done, {ctrl}', flush=True)
+    run(tag, pw_text(tag, S, ks, slab=True, relax=not a.no_relax, ctrl_extra=ctrl), a.np, wd)
+    if not a.no_relax:
+        txt = open(os.path.join(wd, 'slab.out')).read()
+        tf = [l for l in txt.splitlines() if 'Total force' in l]
+        res['slab_relax'] = dict(converged='bfgs converged' in txt, capped='maximum number of steps has been reached' in txt,
+                                 steps=done_steps + txt.count('\n!'), total_force_final=float(tf[-1].split()[3]) if tf else None)
     v, atoms = potential(wd, tag)
     L = atoms.cell.lengths()[2]
     planar = v.mean(axis=(0, 1))
