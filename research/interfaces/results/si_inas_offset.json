@@ -1,0 +1,232 @@
+{
+ "direct": null,
+ "legs": [
+  {
+   "A": "Si",
+   "B": "AlAs",
+   "orientation": "110",
+   "apar_mode": "mean",
+   "cB_scale": null,
+   "nA": 4,
+   "nB": 4,
+   "ecut_Ry": 80.0,
+   "xc": "PBE",
+   "soc": false,
+   "a_A": 5.46899641749488,
+   "a_B": 5.728127979778751,
+   "a_par": 5.598562198636816,
+   "c_A": 5.41526035164541,
+   "c_B": 5.810961934557703,
+   "VA": 2.4076217650397482,
+   "VB": 2.3070531823187674,
+   "dV": -0.10056858272098079,
+   "flat_A": 0.01430325941272459,
+   "flat_B": 0.010893452111167434,
+   "ref": {
+    "A": {
+     "mat": "Si",
+     "eq": {
+      "Ev": 6.0102961162489175,
+      "Ec": 6.619619488555566,
+      "gap": 0.6093233723066485,
+      "occupations": "fixed",
+      "Vbar": 1.842488213975884,
+      "Vsite": -47.54687360908516,
+      "Ev_minus_Vbar": 4.167807902273033,
+      "Ev_minus_Vsite": 53.55716972533408
+     },
+     "strained": {
+      "Ev": 5.817200629397706,
+      "Ec": 6.265199511839759,
+      "gap": 0.4479988824420529,
+      "occupations": "fixed",
+      "Vbar": 1.7756406912057,
+      "Vsite": -47.96383006991171,
+      "Ev_minus_Vbar": 4.041559938192006,
+      "Ev_minus_Vsite": 53.78103069930941
+     },
+     "Delta": -0.22386097397533433
+    },
+    "B": {
+     "mat": "AlAs",
+     "eq": {
+      "Ev": 6.1130683183665955,
+      "Ec": 7.612554256839986,
+      "gap": 1.4994859384733905,
+      "occupations": "fixed",
+      "Vbar": 2.8311288527161764,
+      "Vsite": -53.78341299447832,
+      "Ev_minus_Vbar": 3.281939465650419,
+      "Ev_minus_Vsite": 59.89648131284491
+     },
+     "strained": {
+      "Ev": 6.58715543744942,
+      "Ec": 7.762772624841724,
+      "gap": 1.1756171873923043,
+      "occupations": "fixed",
+      "Vbar": 2.9214388288208486,
+      "Vsite": -53.418836355324224,
+      "Ev_minus_Vbar": 3.6657166086285713,
+      "Ev_minus_Vsite": 60.00599179277364
+     },
+     "Delta": -0.10951047992872986
+    }
+   },
+   "dEv_strained": -0.4764119122844157,
+   "dEv": -0.36206141823781124,
+   "dEv_core_route": -0.3912743982948541,
+   "Vsite_A_sl": -47.30250377592105,
+   "Vsite_B_sl": -54.03308976172674,
+   "sl_edges": {
+    "A": [
+     6.449181703231755,
+     6.897180585673808
+    ],
+    "B": [
+     5.972769790947339,
+     7.148386978339643
+    ]
+   },
+   "band_overlap": -0.4479988824420529,
+   "broken_gap": false,
+   "fthr": "1d-3",
+   "relax": {
+    "converged": false,
+    "steps": 20,
+    "total_force_final": 0.005602
+   },
+   "note": "dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; dEv_strained: both at a_par; no SOC (VBM, not the spin-orbit average)"
+  },
+  {
+   "A": "AlAs",
+   "B": "InAs",
+   "orientation": "110",
+   "apar_mode": "mean",
+   "cB_scale": null,
+   "nA": 4,
+   "nB": 4,
+   "ecut_Ry": 80.0,
+   "xc": "PBE",
+   "soc": false,
+   "a_A": 5.728127979778751,
+   "a_B": 6.18849457948266,
+   "a_par": 5.958311279630705,
+   "c_A": 5.620184177414135,
+   "c_B": 6.367219763705435,
+   "VA": 3.6317941054699365,
+   "VB": 3.0210650081060866,
+   "dV": -0.61072909736385,
+   "flat_A": 0.002740337679153715,
+   "flat_B": 0.010880013730065308,
+   "ref": {
+    "A": {
+     "mat": "AlAs",
+     "eq": {
+      "Ev": 6.113070543913391,
+      "Ec": 7.612554252575807,
+      "gap": 1.4994837086624155,
+      "occupations": "fixed",
+      "Vbar": 2.8311291845623914,
+      "Vsite": -53.78339944816824,
+      "Ev_minus_Vbar": 3.281941359351,
+      "Ev_minus_Vsite": 59.896469992081634
+     },
+     "strained": {
+      "Ev": 5.7631745706437885,
+      "Ec": 6.731487768953179,
+      "gap": 0.9683131983093904,
+      "occupations": "fixed",
+      "Vbar": 2.666862286272276,
+      "Vsite": -54.454555970485146,
+      "Ev_minus_Vbar": 3.0963122843715123,
+      "Ev_minus_Vsite": 60.21773054112894
+     },
+     "Delta": -0.3212605490473024
+    },
+    "B": {
+     "mat": "InAs",
+     "eq": {
+      "Ev": 7.184023411580935,
+      "Ec": 7.18402341158503,
+      "gap": 4.094502514817577e-12,
+      "occupations": "smearing",
+      "Vbar": 3.6909324564024786,
+      "Vsite": -73.05912286484003,
+      "Ev_minus_Vbar": 3.493090955178457,
+      "Ev_minus_Vsite": 80.24314627642097
+     },
+     "strained": {
+      "Ev": 7.929781683445868,
+      "Ec": 7.970123646536063,
+      "gap": 0.04034196309019489,
+      "occupations": "fixed",
+      "Vbar": 3.8698562634049716,
+      "Vsite": -72.49928468836244,
+      "Ev_minus_Vbar": 4.059925420040896,
+      "Ev_minus_Vsite": 80.4290663718083
+     },
+     "Delta": -0.18592009538733123
+    }
+   },
+   "dEv_strained": 0.3528840383055343,
+   "dEv": 0.48822449196550544,
+   "dEv_core_route": 0.5294581141828729,
+   "Vsite_A_sl": -53.52105945251631,
+   "Vsite_B_sl": -73.33827762267278,
+   "sl_edges": {
+    "A": [
+     6.728106389841448,
+     7.696419588150839
+    ],
+    "B": [
+     7.080990428146983,
+     7.1213323912371775
+    ]
+   },
+   "band_overlap": -0.04034196309019489,
+   "broken_gap": false,
+   "fthr": "1d-3",
+   "relax": {
+    "converged": false,
+    "steps": 10,
+    "total_force_final": 0.00793
+   },
+   "note": "dEv = Ev(B) - Ev(A) natural (both at equilibrium) via the site-potential strain correction; dEv_strained: both at a_par; no SOC (VBM, not the spin-orbit average)"
+  }
+ ],
+ "dSOC": 0.10266849970353231,
+ "dHSE": -0.1572319642617508,
+ "Eg_lowT": 0.417,
+ "notes": [],
+ "phi_min": {
+  "10": 0.048891612807294954,
+  "40": 0.205123379636381
+ },
+ "routes": {
+  "AlAs bridge: (AlAs - Si) + (InAs - AlAs), natural": {
+   "dEv_PBE": 0.1261630737276942,
+   "dEv": 0.07159960916947572,
+   "hole_drop": -0.07159960916947572,
+   "inj": 0.4885996091694757,
+   "pass_10K": false,
+   "pass_40K": false
+  },
+  "AlAs bridge, core route": {
+   "dEv_PBE": 0.1381837158880188,
+   "dEv": 0.08362025132980033,
+   "hole_drop": -0.08362025132980033,
+   "inj": 0.5006202513298004,
+   "pass_10K": false,
+   "pass_40K": false
+  }
+ },
+ "ip_route": {
+  "dEv": -0.33904756830985416,
+  "hole_drop": 0.33904756830985416,
+  "inj": 0.07795243169014582
+ },
+ "experiment_hole_drop": {
+  "Bjork et al., APL 97, 163501 (2010), Si-InAs nanowire Esaki diodes (magnitude)": 0.13,
+  "Brenneis et al., ACS Nano (2015), arXiv:1510.01143, phi_B - V_oc": 0.02
+ }
+}
