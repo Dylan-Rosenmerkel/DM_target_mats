@@ -99,7 +99,7 @@ C below 1e19 was held at the 1e19 value.
 - GPAW work files: $DMT_WORK/pcc_fp/gpaw_eps (gs.gpw, si_k{12,16,24}_nb*.gpw; the k24 one is large, regenerable).
   QE form-factor runs: $DMT_WORK/pcc_fp/bgn_bloch, bgn_bloch_vb (regenerable).
 
-## 2026-12-14 14:12 UTC: ON HOLD (user)
+## 2026-12-14 13:57 UTC: ON HOLD (user)
 
 The user asked to stop PCC work for now (DFT and materials interfaces only). State at the pause:
 - Queue 77 (Auger) is paused in `scripts/queue/paused.txt`. Stage a135_3e19_eg109 was killed mid-run; nd135 and a135_3e19_static are done. Remove the line to resume.
