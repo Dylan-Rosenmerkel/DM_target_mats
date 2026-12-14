@@ -1,13 +1,16 @@
 #!/bin/bash
 # Queue 77 (2026-12-14; user: "Calculate these from first principles and make no mistakes."): direct eeh Auger coefficient of
-# n-type Si from DFT wavefunctions (research/pcc_firstprinciples/auger/direct_eeh.py), ONE core, alongside queue 76 (which
-# runs on 3 cores for this reason). First the 18-function Wannier bands on a 12^3 grid ($DMT_WORK/pcc_fp/auger/wan12; the 8^3
-# set is off by up to 50 meV between grid points, too coarse for the energy-conservation delta at 135 K), then:
-#   val300   300 K, 1e18, gap 1.1245: validation against the published direct value (Bushick & Kioupakis 0.86e-31)
-#   nd135    135 K, 1e18, gap 1.159: temperature effect alone
-#   d135     135 K, 3e20 (degenerate), gap 1.159 - 0.15 (BGN), static free-carrier screening; and without screening
-#   d135_eg  gap 0.98 and 1.05 (BGN range 0.11-0.18 eV of the models in cce_models)
-#   d135_1e20, d300_3e20: density and temperature dependence of the degenerate case
+# n-type Si from DFT wavefunctions (research/pcc_firstprinciples/auger/direct_eeh.py), ONE core. First the 18-function Wannier
+# bands on a 12^3 grid ($DMT_WORK/pcc_fp/auger/wan12; the 8^3 set is off by up to 50 meV between grid points, too coarse for the
+# energy-conservation delta at 135 K). Cases re-targeted the same day: the 3e20 SIMS plateau is the poly, and the Fe-55 collection
+# depth is set by Auger at n = 1e19-1e20 (C x0.1 for n in [3e19, 1e20) moves the 10 % point by -0.45 um; for n >= 1e20 by 0.00),
+# so the 135 K cases are at 1e19, 3e19, 1e20 (gaps from the many-body band-gap narrowing of cce_models at 135 K: 1.090, 1.068,
+# 1.032 eV). Free-carrier screening off by default: the Auger exchange carries ~1 eV, far above the plasma energy, where the
+# electron gas does not screen (dynamic Lindhard, scratch dyn_screen.py); one static-screening run bounds it.
+#   val300            300 K, 1e18, gap 1.1245: validation against the published direct value (Bushick & Kioupakis 0.86e-31)
+#   a135_3e19/1e20/1e19   the densities that set the collection depth
+#   nd135             135 K, 1e18, gap 1.159: temperature effect alone
+#   a135_3e19_static  static Thomas-Fermi screening bound;  a135_3e19_eg109: gap with the smaller (del Alamo) narrowing
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue77.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
@@ -37,11 +40,10 @@ run(){ tag=$1; shift
 }
 P="--npool 300000 --m 400000 --k 1500"
 run val300 --T 300 --n 1e18 --eg 1.1245 $P --bl 0.30 --bt 0.16 --bh 0.30
-run d135   --T 135 --n 3e20 --eg 1.009 --screen static $P --bl 0.36 --bt 0.18 --bh 0.25
+run a135_3e19 --T 135 --n 3e19 --eg 1.068 --screen none $P --bl 0.28 --bt 0.14 --bh 0.25
+run a135_1e20 --T 135 --n 1e20 --eg 1.032 --screen none $P --bl 0.32 --bt 0.16 --bh 0.25
+run a135_1e19 --T 135 --n 1e19 --eg 1.090 --screen none $P --bl 0.26 --bt 0.13 --bh 0.25
 run nd135  --T 135 --n 1e18 --eg 1.159 $P --bl 0.24 --bt 0.12 --bh 0.25
-run d135_noscr --T 135 --n 3e20 --eg 1.009 --screen none $P --bl 0.36 --bt 0.18 --bh 0.25
-run d135_eg098 --T 135 --n 3e20 --eg 0.981 --screen static $P --bl 0.36 --bt 0.18 --bh 0.25
-run d135_eg105 --T 135 --n 3e20 --eg 1.046 --screen static $P --bl 0.36 --bt 0.18 --bh 0.25
-run d135_1e20  --T 135 --n 1e20 --eg 1.032 --screen static $P --bl 0.32 --bt 0.16 --bh 0.25
-run d300_3e20  --T 300 --n 3e20 --eg 0.95 --screen static $P --bl 0.40 --bt 0.21 --bh 0.30
+run a135_3e19_static --T 135 --n 3e19 --eg 1.068 --screen static $P --bl 0.28 --bt 0.14 --bh 0.25
+run a135_3e19_eg109 --T 135 --n 3e19 --eg 1.089 --screen none $P --bl 0.28 --bt 0.14 --bh 0.25
 log "queue 77 finished"

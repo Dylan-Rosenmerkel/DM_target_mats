@@ -1,61 +1,70 @@
 # PCC back contact from first principles (research; does not touch CCDarkSens)
 
-User request (2026-12-14): "The sims plateaus at the end, in the silicon after the polysilicon layer. Calculate these from first
-principles and make no mistakes."
+User requests (2026-12-14): "Is there a way that we can somehow calculate the partial charge collection layer from first
+principles" ("In silicon"), and "Calculate these from first principles and make no mistakes."
+**Correction from the user the same day:** "that plateau is the polysilicon, anything after it is the silicon and the phos that
+diffuses into the silicon." An earlier version of this README put a 3e20 cm^-3 plateau inside the crystalline Si. That was wrong:
+it misread the user's answer. Everything below uses the corrected picture.
 
-## What sets the partial-charge-collection (PCC) layer, and what is computed here
+## The physical picture (corrected)
 
-Basic picture: a hole created in the heavily P-doped layer behind the thinned back surface must diffuse out of it before it
-recombines. The sensitivity study (docs/theory/first_principles_directions_2026-11-26.md, 2026-12-14 section) showed that the depth
-of the 50 % collection point is set mainly by the minority-hole lifetime in the 3e20 cm^-3 plateau (x10 in lifetime moves it by
-1.2 um). Mobility and band-gap narrowing are next (~0.25 um); the surface recombination velocity, donor level, Mott density and
-120-150 K do not matter. In the plateau the lifetime is eeh Auger: 1/tau = C n^2, with n the FREE-electron density. Two numbers
-are therefore needed, and neither has been measured for this device:
+- Back-side stack, outside in (user, 2026-11-26): oxides / in-situ-doped (ISDP) poly / nitride / ISDP poly gettering layer lying
+  directly on the Si. The coating stack is ~0.9 um (Rice TOF-SIMS).
+- The ~3e20 cm^-3 SIMS plateau is the inner P-doped poly. It is the phosphorus source and the electrical contact. In the collection
+  model it enters only through the surface recombination velocity S at the poly/Si interface (direct poly contact, no
+  interfacial oxide: S ~ 1e5 cm/s, range 1e4-1e6).
+- The crystalline Si holds only the phosphorus that diffused in from the poly: ~3e20 at the interface, falling by one e-fold per
+  0.43-0.52 um (measured down to 3e19); below 3e19 the SIMS says nothing (the Fe-55 data need a flatter ~0.7 um/e-fold tail in
+  the user's physics model). There is NO plateau inside the Si. P above 1e20 exists only in the first ~0.5 um of Si.
+- Figure: figures/backside_P_profile.png (fig_backside_profile.py). Model: src/dmtargets/cce_models.py now has no plateau in the Si
+  (z_p fixed at 0; every earlier calibration had driven it to < 2e-5 um anyway, so H2/H4 results are unchanged).
 
-1. **n: the electrically active part of the 3e20 SIMS plateau.** SIMS counts every P atom. Only substitutional P (P_s) donates
-   an electron; excess P sits in electrically inactive complexes (P_nV clusters, donor pairs) or SiP precipitates. Since Auger
-   goes as n^2, n = 1.5e20 instead of 3e20 is a factor 4 in lifetime.
-2. **C(n, T): the eeh Auger coefficient of degenerate n-Si at 135 K.** The standard value (2.8e-31 cm^6/s) is a 300 K value for
-   non-degenerate carriers. The first-principles values (Bushick & Kioupakis, PRL 131, 076902 (2023)) are 300 K / 1e18:
-   direct 0.86e-31, phonon-assisted 2.33e-31, with the phonon-assisted part screened away at high density. The degenerate,
-   135 K regime (E_F ~ 0.15 eV above the band edge at 3e20, kT = 11.6 meV) is outside every published calculation.
+## What sets the collection depth, and what is (still) computed here
 
-Then the collection model (src/dmtargets/cce_models.py, H4) gets n(z) and C(n, T) with no fitting. The Fe-55 crossing points
-(1.7 / 3.1 / 4.0 um) become a test, not a fit.
+A hole created in the P-doped Si behind the poly must diffuse or drift out before it recombines; in the doped tail the hole
+lifetime is eeh Auger, 1/tau = C n^2 with n the free-electron density. Which densities matter (H4, 135 K, scale C by x0.1 in one
+density window only; shifts of the 10/50/90 % points in um):
 
-## 1. Active phosphorus (dft/, queue 76)
+| n window (cm^-3) | production H4 profile | SIMS slope (lam1 0.47, lam2 0.513) |
+|---|---|---|
+| 1e20 - 1e21 | 0.000 / 0.000 / 0.000 | -0.018 / -0.003 / -0.002 |
+| 3e19 - 1e20 | -0.447 / -0.085 / -0.055 | -0.230 / -0.069 / -0.045 |
+| 1e19 - 3e19 | -0.058 / -0.067 / -0.043 | -0.045 / -0.061 / -0.040 |
+| 3e18 - 1e19 | -0.006 / -0.014 / -0.013 | -0.005 / -0.015 / -0.013 |
+| 1e17 - 3e18 | ~0 | ~0 |
 
-Method (standard defect thermodynamics; Freysoldt et al., RMP 86, 253 (2014)):
+So:
+1. **The electrically active fraction of P does not matter** (activation_sensitivity.py, results/activation_sensitivity.json):
+   with every P atom above n_max inactive, the 10/50/90 % points move by < 0.01 um for n_max = 2e20, 1e20 and 5e19; only an
+   unphysical ceiling of 3e19 moves the 10 % point (by -0.18 um). The phosphorus-vacancy cluster DFT planned for this (dft/,
+   queue 76) was cancelled before it ran; the driver stays in dft/ for reference.
+2. **The one first-principles number that matters is C(n, T) at 135 K for n = 1e19-1e20** (mainly 3e19-1e20). The standard value
+   (2.8e-31 cm^6/s) is a 300 K, non-degenerate value; at 3e19-1e20 and 135 K the electrons are degenerate (E_F - E_c ~ 33-74 meV
+   against kT = 11.6 meV), a regime no published calculation covers. Queue 77 computes the direct part at 1e19, 3e19 and 1e20
+   (plus validation at 300 K / 1e18 and bounds on screening and band-gap narrowing).
 
-- Total energies of P_s+, the vacancy V (+, 0, -, 2-), P_nV n = 1-4 (+, 0, -), nearest- and second-neighbour P pairs, and the
-  Chadi et al. donor pair (PRL 79, 4834 (1997)) in 64-site cells, relaxed in PBE (dft/p_defects.py). Checks still to run: k mesh
-  (single points at 3x3x3) and cell size (216 sites for the key species).
-- Formation energies E_f(X, q) = E(X, q) - E(bulk) - sum n_i mu_i + q (E_VBM + E_F) + E_corr, with mu_Si = bulk Si (vacancies in
-  equilibrium with surfaces and interfaces) and mu_P fixed by the total P (mass balance); E_corr from the FNV scheme with the PBE
-  dielectric constant (dft/eps_si.sh). The full V_bare+V_H grid of every run is kept (<tag>.pot.npz), so the correction can be
-  redone with any scheme.
-- Band-gap problem: PBE puts the conduction band ~0.6 eV too low. Forming P4V0 moves four electrons from the conduction band
-  (E_F) into P lone pairs, so a gap error enters each reaction several times over. Planned correction: HSE06 single points on
-  the PBE geometries of the key species (cost decided after phase A), checked against the band-edge-shift estimate.
-- Equilibrium at the anneal temperature T: mass action for all species plus charge neutrality with Fermi-Dirac carriers,
-  the gap at T, and orientation and spin degeneracies. Vibrational formation entropies are not computed in phase A; they are
-  the largest remaining uncertainty (a few k_B for vacancy complexes, i.e. a factor ~e^2-e^5 in a cluster concentration),
-  stated with every result.
-- Kinetics: what survives at 135 K is the state frozen in during the last cool-down. The equilibrium n(T) is computed for
-  500-1100 C; the freeze-in temperature needs the process cool-down (not known here) and the vacancy supply rate.
+## The calibration tension the corrected picture exposes (sims_constrained_fit.py)
 
-Validation (must pass before the numbers are used):
-- Known PBE results: V0 formation energy ~3.6 eV in 64-216-site cells (HSE ~4.4 eV); E-centre (PV) acceptor level (expt
-  Ec - 0.44 eV) and PV binding (~1 eV).
-- Measured electrically active P in equilibrium with inactive P, from quenched samples (Nobili et al., J. Appl. Phys. 53, 1484
-  (1982); Solmi et al., Phys. Rev. B 53, 7836 (1996)). Solar-cell diffusion studies quote ~3-4e20 active against ~6e20 total at
-  their diffusion temperatures; the original temperature-dependent fits still have to be read (blocked hosts, 2026-12-14).
-  Note: n_e = 4.65e21 exp(-0.39 eV/kT) in src/analysis/p_diffusion_profile.py is the Fair-Tsai KINK electron concentration
-  (J. Electrochem. Soc. 124, 1107 (1977)), where the diffusion mechanism changes. It is not the electrical solubility, and it
-  must not be used as one.
+The production calibrations (src/analysis/pcc_h4_calibrate.py, pcc_cce_models.py) fit both tail slopes. H4 returns lam1 = 1.0 um,
+twice the SIMS value; H2 returns 0.59 um. With no plateau in the Si, lam1 is MEASURED (0.43-0.52 um) and only the tail below 3e19
+(lam2) is free. With lam1 held at the SIMS value and the Fe-55 depths counted from the poly/Si interface, H4 cannot reproduce
+1.7/3.1/4.0 um: best rms 0.59-0.68 um at C = 2.8e-31 (10 % point at ~1.1 um, too shallow), and a smaller C makes it worse. So the
+earlier "the Fe-55 shape prefers a x10-30 smaller effective Auger" depended on the free lam1 (fitted to 1.0 um, twice the SIMS
+value) and does not hold with the measured slope and this depth origin.
+If the Fe-55 depths are instead counted from a point d above the interface (fitted d with lam2 free), the rms comes back to the
+production value (~0.24 um) with d = 0.74-1.2 um at C = 1e-30 - 2.8e-31: about the ~0.9 um coating stack. C and d are degenerate
+(a smaller C needs a larger d: C = 3e-32 gives rms 0.16 um but needs d = 1.6-1.7 um, more than the whole stack). The open question for the user: is zero of the 1.7/3.1/4.0 um depths the poly/Si interface, the
+top of the inner poly, or the outer surface of the stack? And how thick is the inner poly (the width of the SIMS plateau)?
+The remaining shape mismatch (the model rises fast from 10 to 50 % and slowly to 90 %, the targets the other way round) is the
+same in every variant and was already in the production fit.
 
-Status: phase A queued (queue 76, after queue 75). Bulk Si at 40 Ry: PBE a = 5.469 A; P-P interaction energy converged to 0.03
-meV between 40 and 70 Ry (tests in $DMT_WORK/pcc_fp/conv).
+## 1. Active phosphorus (dft/): CANCELLED 2026-12-14
+
+Planned: formation energies of P_s, V, P_nV (n = 1-4), P pairs and the Chadi donor pair in 64-site PBE cells, FNV charge
+corrections, mass action at the anneal temperature. Not needed (see above). If it is ever revived: dft/p_defects.py stores as
+`fermi_eV` the Fermi level pw.x prints, which with smearing in an insulator lies somewhere in the gap; the VBM must be taken from
+the band eigenvalues of the Gamma-centred bulk run. And n_e = 4.65e21 exp(-0.39 eV/kT) (src/analysis/p_diffusion_profile.py) is
+the Fair-Tsai KINK concentration (J. Electrochem. Soc. 124, 1107 (1977)), not the electrical solubility.
 
 ## 2. Auger coefficient (auger/, in development)
 

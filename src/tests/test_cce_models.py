@@ -13,8 +13,17 @@ def test_free_electrons_fd_full_ionization_above_mott():
 
 def test_h4_auger_coefficient_moves_the_collection_depth():
     z = np.linspace(0, 8, 801)
-    dop = dict(z_p=0.6, lam1=0.47, lam2=0.7)
+    dop = dict(lam1=0.47, lam2=0.7)
     c_lo = cm.crossings(z, cm.cce('H4', z, C_auger=0.28e-31, **dop))
     c_hi = cm.crossings(z, cm.cce('H4', z, C_auger=2.8e-31, **dop))
     assert np.all(np.isfinite(c_lo)) and np.all(np.isfinite(c_hi))
     assert c_hi[1] > c_lo[1]                              # stronger Auger -> holes die deeper -> 50% point moves inward
+
+
+def test_no_plateau_inside_the_silicon():
+    """The ~3e20 SIMS plateau is the poly (the phosphorus source); the Si profile falls from n_s right at the poly/Si interface."""
+    z = np.linspace(0, 2, 201)
+    N = cm.doping(z)
+    assert np.isclose(N[0], 3e20 + cm.N_BULK)
+    assert np.all(np.diff(N) < 0)
+    assert np.isclose(cm.doping(0.47), 3e20 * np.exp(-1) + cm.N_BULK, rtol=1e-12)
