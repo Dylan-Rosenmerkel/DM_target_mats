@@ -32,6 +32,8 @@ DEPO = {'Bi2Se3': 'vdW epitaxy (MBE ~250-300 C), any substrate orientation', 'Bi
 NATIVE = {'Bi2Se3': 'n', 'Bi2Te3': 'n/p', 'Sb2Te3': 'p', 'SnTe': 'p', 'InAs': 'n', 'GaSb': 'p', 'Ge': 'p',
           'SrSn2As2': 'p', 'PbTe': 'n/p', 'PbSe': 'n/p', 'InSb': 'n', 'HgCdTe': 'n/p'}
 SCREEN_T = (10, 40)
+# slab ionization potentials that the free-surface dipole dominates: not used as offsets (EA rule instead)
+IP_UNUSABLE = {'SrSn2As2': 'half-Sr faces: Ev_vac -2.31 eV, work function 2.48 eV (Sr surface dipole), queue 74'}
 # Low-temperature band gaps (eV). The screen judges the absorber at 10-40 K, where gaps are larger than the room-temperature
 # values in ifx.materials (InAs 0.354 -> 0.417 eV: the size of the 40 K margin). III-V: Vurgaftman, Meyer & Ram-Mohan,
 # J. Appl. Phys. 89, 5815 (2001); Si, Ge: 0 K values (Si 1.170, Ge 0.744). Lead salts and SnTe have the anomalous sign
@@ -60,6 +62,8 @@ def main():
     hsf = os.path.join(HERE, 'dft_hse_edges.json')   # HSE06 edge shifts (hybrid_edge_shift.py): for PBE-gapless InAs, Ge
     hse = json.load(open(hsf)) if os.path.exists(hsf) else {}
     Si = ms['Si']
+    # vacuum-route Si reference: Si(001)-H 2x1 (the CCD backside; user 2026-12-14: only Si(100)); Si(111)-H if absent
+    SIREF = 'Si_001' if 'Si_001' in dft else 'Si'
     eg = lambda n: EG_LOWT.get(n, ms[n].Eg)
     explicit = {}                                     # name -> (dEv = Ev(X) - Ev(Si), label)
     sif = os.path.join(HERE, 'si_inas_offset.json')
@@ -74,8 +78,8 @@ def main():
         if use_explicit and n in explicit:
             Ev = Si.Ev + explicit[n][0]
             return Ev, Ev + eg(n), explicit[n][1]
-        if n in dft and 'Si' in dft:
-            dEv = dft[n]['Ev_vac'] - dft['Si']['Ev_vac']
+        if n in dft and 'Si' in dft and n not in IP_UNUSABLE:
+            dEv = dft[n]['Ev_vac'] - dft[SIREF]['Ev_vac']
             src = 'DFT'
             if n in gw and 'Si' in gw:        # G0W0 quasiparticle shift of each bulk VBM (yambo_edge_shift.py)
                 dEv += gw[n]['dEv'] - gw['Si']['dEv']
@@ -103,7 +107,7 @@ def main():
     mB = ms['Bi2Te3']
     for n in sorted(k for k in dft if k.startswith('BST')):
         Eg = dft[n].get('Eg_exp', mB.Eg)
-        dEv = dft[n]['Ev_vac'] - dft['Si']['Ev_vac']
+        dEv = dft[n]['Ev_vac'] - dft[SIREF]['Ev_vac']
         src = 'DFT(VCA)'
         if n in gw and 'Si' in gw:
             dEv += gw[n]['dEv'] - gw['Si']['dEv']; src = 'DFT(VCA)+GW'

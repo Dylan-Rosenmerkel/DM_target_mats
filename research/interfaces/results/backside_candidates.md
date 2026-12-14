@@ -5,12 +5,12 @@ electron drop = Ec(X) - Ec(Si) (> 0: electrons flow; n-channel). Gaps: low-tempe
 
 | material | Eg (eV) | hole drop (eV) | electron drop (eV) | T_max (K) | vdW | edges | deposition |
 |---|---|---|---|---|---|---|---|
-| Bi2Se3 | 0.30 | +1.29 | -2.16 | 71 | yes | DFT+GW | vdW epitaxy (MBE ~250-300 C), any substrate orientation |
-| Bi2Te3 | 0.15 | +0.57 | -1.59 | 39 | yes | DFT+GW | vdW epitaxy / sputter, ~250 C |
-| Sb2Te3 | 0.21 | +0.07 | -1.03 | 53 | yes | DFT+GW | vdW epitaxy / sputter, ~200-250 C |
+| Bi2Se3 | 0.30 | +1.38 | -2.25 | 71 | yes | DFT+GW | vdW epitaxy (MBE ~250-300 C), any substrate orientation |
+| Bi2Te3 | 0.15 | +0.66 | -1.68 | 39 | yes | DFT+GW | vdW epitaxy / sputter, ~250 C |
+| Sb2Te3 | 0.21 | +0.15 | -1.11 | 53 | yes | DFT+GW | vdW epitaxy / sputter, ~200-250 C |
 | InAs | 0.42 | -0.08 | -0.68 | 100 |  | DFT interface (AlAs bridge)+SOC+HSE | MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding |
 | GaSb | 0.81 | -0.30 | -0.06 | 185 |  | EA rule |  |
-| Ge | 0.74 | -0.40 | -0.02 | 169 |  | DFT+HSE | low-T CVD/MBE ~350-450 C or a-Ge sputter |
+| Ge | 0.74 | -0.31 | -0.11 | 169 |  | DFT+HSE | low-T CVD/MBE ~350-450 C or a-Ge sputter |
 | a-Sn | 0.00 | -1.20 | +0.03 | 0 |  | EA rule |  |
 
 ## Reverse-bias screen (p-channel, hole collection)
@@ -19,12 +19,12 @@ inj = Ec(X) - Ev(Si): barrier against Si valence electrons leaking into the abso
 
 | material | hole drop (eV) | inj (eV) | native type | 10 K | 40 K | edges |
 |---|---|---|---|---|---|---|
-| Bi2Se3 | +1.29 | -0.99 | n | fail | fail | DFT+GW |
-| Bi2Te3 | +0.57 | -0.42 | n/p | fail | fail | DFT+GW |
-| Sb2Te3 | +0.07 | +0.14 | p | fail | fail | DFT+GW |
+| Bi2Se3 | +1.38 | -1.08 | n | fail | fail | DFT+GW |
+| Bi2Te3 | +0.66 | -0.51 | n/p | fail | fail | DFT+GW |
+| Sb2Te3 | +0.15 | +0.06 | p | fail | fail | DFT+GW |
 | InAs | -0.08 | +0.49 | n | fail | fail | DFT interface (AlAs bridge)+SOC+HSE |
 
-Note: InAs uses the explicit interface (DFT interface (AlAs bridge)+SOC+HSE): hole drop -0.08 eV; the vacuum route (DFT+HSE) gives +0.34 eV. The difference is the interface dipole, which the vacuum route replaces by the two free-surface dipoles (bridge uncertainty ~0.1 eV).
+Note: InAs uses the explicit interface (DFT interface (AlAs bridge)+SOC+HSE): hole drop -0.08 eV; the vacuum route (DFT+HSE) gives +0.43 eV. The difference is the interface dipole, which the vacuum route replaces by the two free-surface dipoles (bridge uncertainty ~0.1 eV).
 
 ## Energy-filter mode: minimum barrier for 1e-3 e/pix/day (thermionic emission from a carrier reservoir)
 

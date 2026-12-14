@@ -4,3 +4,4 @@
 60 # superseded by queue 61
 22 # paused 2026-12-10 20:00 UTC by the user: focus on backside-absorber materials DFT + interface DFT (ZrTe5 eta2 pass at 65/150 q, resumes from per-q cache)
 77 # paused 2026-12-14 13:57 UTC by the user: no PCC work for now, DFT + materials interfaces only (stage a135_3e19_eg109 was running)
+68 # paused 2026-12-14 23:13 UTC by the user: only Si(100) from now on; its Si(111)-H vdW interfaces are off target (Bi2Se3 interface relax was running)

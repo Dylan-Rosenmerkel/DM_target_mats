@@ -603,11 +603,32 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   The two vacuum levels are equal (symmetric slab) and the macroscopic average is flat to 0.04 eV. A background loop
   snapshots every new SCF (`$DMT_WORK/interfaces/si001_snapshots.log`). Once Ev_vac is stable to ~5 meV between steps, the
   relax can be capped so the queue moves on.
-  **Si(001)-H result (queue 72, 14:36 UTC, capped).** The relax was capped at 11 ionic steps (`slab.maxsteps`; final total force 0.0135 Ry/bohr, threshold 3e-3 per component). Ev_vac = -4.546 eV with SOC (snapshots: -4.569 at step 9, -4.563 at step 10), so the last steps still moved it by ~0.02 eV; take +-0.03 eV. The Si(001)-H 2x1 surface has a 0.09 eV smaller ionization potential than Si(111)-H (-4.634): the orientation uncertainty of the vacuum route is ~0.1 eV, and for a (001) CCD backside every vacuum-route hole drop into Si is 0.09 eV smaller than the (111)-referenced table says. Flatness 0.04 eV; the two vacuum levels agree.
+  **Si(001)-H result (queue 72, 14:36 UTC, capped).** The relax was capped at 11 ionic steps (`slab.maxsteps`; final total force 0.0135 Ry/bohr, threshold 3e-3 per component). Ev_vac = -4.546 eV with SOC (snapshots: -4.569 at step 9, -4.563 at step 10), so the last steps still moved it by ~0.02 eV; take +-0.03 eV. The Si(001)-H 2x1 surface has a 0.09 eV smaller ionization potential than Si(111)-H (-4.634): the orientation uncertainty of the vacuum route is ~0.1 eV, and for a (001) CCD backside every vacuum-route hole drop into Si is 0.09 eV *larger* than the (111)-referenced table said (Si's valence band sits 0.09 eV higher; sign corrected 2026-12-14, and the table now uses Si(001)-H). Flatness 0.04 eV; the two vacuum levels agree.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the
   alignment, so relaxation, ~50 h here, is not worth it).
+  **Si(100) only, and a wide screen (user, 2026-12-14: "we should not be considering anything other than 100 Si because that is
+  what we have ... we need to do a wider screening of materials asap").**
+  - Vacuum-route offsets now use Si(001)-H (Ev_vac -4.546 eV) as the Si reference: every vacuum-route hole drop is 0.09 eV larger
+    than with Si(111)-H. Sb2Te3: hole drop +0.15, inj +0.06 eV (alignment passes at 10 K, not 40 K; still natively p-type).
+  - Queue 68 (Si(111)-H vdW interfaces) is paused; queue 73 keeps only the Ge(001)-H slab. The half-Sr SrSn2As2 slab IP is
+    excluded from the tables (`IP_UNUSABLE`); queue 78 runs the Sr-free, As-terminated slab (`qe_slab_ip.py --term As`).
+  - **Wide screen** (`scripts/wide_screen.py`; 24 extra rows in `data/wide_screen_materials.json` + seed + alloys: 88 absorbers
+    with Eg < Eg(Si)). The reverse-bias rules reduce to one: **Si's valence-band top must lie inside the absorber's gap**,
+    Ev(X) <= Ev(Si) and Ec(X) - Ev(Si) >= phi_min(T), so chi(X) must fall in a window of width Eg - phi_min. With a Gaussian
+    edge error sigma (EA rule: chi spread (+) 0.2 eV for the ignored interface dipole; DFT vacuum route 0.25; explicit 0.10),
+    P(T) is the chance the true edges satisfy both. Consequence: the threshold can never be below phi_min(T) (0.05 / 0.21 /
+    0.40 / 0.72 eV at 10 / 40 / 77 / 135 K), so a narrow-gap target needs a cold device, while a ~0.7-0.9 eV absorber could
+    run at the normal CCD temperature.
+  - Shortlist (P(10 K) >= 0.25, not natively p-type; `results/wide_screen.md`): In0.2Ga0.8As, In0.3Ga0.7As, Hg0.3Cd0.7Te, In0.4Ga0.6As, In0.5Ga0.5As, In0.6Ga0.4As, In0.7Ga0.3As, Hg0.4Cd0.6Te, In0.8Ga0.2As, MoTe2, In0.9Ga0.1As, beta-FeSi2, Hg0.5Cd0.5Te, FeS2, Si0.9Ge0.1, SnSe2, InAs0.9Sb0.1, Si0.8Ge0.2, Hg0.6Cd0.4Te. Leaders: In-rich InGaAs (EA rule,
+    InAs-GaAs interpolation) and HgCdTe x ~ 0.6-0.7 (chi derived from CdTe and a 0.35 eV HgTe/CdTe valence offset). The
+    Butler-Ginley rows (MoTe2, beta-FeSi2, FeS2) carry +-0.58 eV and only say "worth a DFT look".
+  - InSb fails: its valence band is 0.35 eV above Si's by the EA rule, and ~0.65 eV with the explicit InAs result plus the
+    InSb-InAs offset (0.59 eV, Vurgaftman et al. 2001); its gap also sits inside Si's, so it traps both carriers.
+  - **Queue 79** puts InGaAs and HgCdTe on the explicit-interface footing of Si | InAs: (110) bridges AlAs | GaAs, InAs | ZnTe,
+    CdTe | HgTe, ZnTe | CdTe (II-VI added to `qe_offset.py`), chained to the existing Si | AlAs and AlAs | InAs legs. Order:
+    78 -> 79 -> 71 -> 73.
   **SrSn2As2 slab result (queue 74, 2026-12-14 22:17 UTC; ideal geometry, half-Sr faces, 2x1, 30 atoms).** Ev_vac =
   -2.313 eV with SOC (dSOC -0.034; PBE gap SR/SOC 0.093/0.121 eV; flatness 0.034 eV; vacuum levels equal). The slab work
   function (V_vac - E_F) is 2.48 eV, close to that of Sr metal (~2.6 eV): the outermost layer is the half-monolayer of Sr,
