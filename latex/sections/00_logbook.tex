@@ -113,6 +113,21 @@ coefficient about $10^{-32}$~cm$^6$/s (121 per kg\,yr). Whether that is real Aug
 electrically inactive phosphorus in the plateau is exactly what a first-principles calculation can settle (plan:
 \texttt{docs/theory/first\_principles\_directions\_2026-11-26.md}). The H4-based background numbers in the earlier reports are stale until then.
 
+\textbf{14 Dec, later: the two first-principles inputs are being computed.} (1) Active phosphorus: density-functional
+total energies of substitutional P, the vacancy and the P$_n$V clusters ($n=1$--4) in several charge states, plus phosphorus
+pairs, in 64-site cells (the queue started after the interface run). Their mass-action balance at the anneal temperature
+gives the free-electron density of the plateau. (2) The direct electron--electron--hole Auger coefficient from our own code:
+Wannier-interpolated PBE bands for the sampling, exact DFT wave functions for the Coulomb matrix elements, Fermi--Dirac
+electrons and exact momentum conservation. A first small run gives $4$--$5\times10^{-32}$~cm$^6$/s at 300~K and
+$10^{18}$~cm$^{-3}$, the same order as the published first-principles value. One physics point is settled already. The
+published drop of the phonon-assisted Auger part at high density comes from \emph{static} free-carrier screening. The
+Coulomb interaction in an Auger event, though, carries about 1~eV, far above the plasma energy of the
+$3\times10^{20}$~cm$^{-3}$ electron gas (0.37~eV), and at that frequency the electrons cannot screen (a dynamic Lindhard
+calculation gives no reduction at all). So Auger alone is not expected to fall far below $\sim2\times10^{-31}$~cm$^6$/s
+in the plateau, and the factor-30 smaller effective coefficient preferred by the Fe-55 fit would have to come from inactive
+phosphorus or from the model itself. A correction to my notes: $4.65\times10^{21}e^{-0.39/kT}$ is the Fair--Tsai kink
+concentration, not the electrical solubility of phosphorus.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
