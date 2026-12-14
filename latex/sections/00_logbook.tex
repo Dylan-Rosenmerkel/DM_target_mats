@@ -180,6 +180,27 @@ $\Delta E_v(\mathrm{InAs}-\mathrm{Si}) = +0.07$ to $+0.08$~eV after SOC and HSE 
 would therefore have to climb into the Si, a fail at 10 and 40~K. The uncertainty ($\pm0.1$~eV) spans zero and the experiments sit
 just on the passing side, so InAs offers no robust downhill hole path.
 
+\paragraph{14 Dec, the minority-hole mobility from first principles; the no-fit back contact.}
+The collection model had been using the empirical mobility of \emph{majority} holes in p-type Si. The holes that matter here are
+\emph{minority} carriers in n-type Si, and those move about twice as fast at high doping (del Alamo and Swanson): donors repel
+a hole where acceptors attract it, and the electrons it meets are partly Pauli-blocked. The new code
+(\texttt{research/pcc\_firstprinciples/transport/hole\_mobility.py}) builds the hole bands from our own DFT Luttinger parameters
+and spin-orbit splitting, screens with the finite-temperature Lindhard function of the six-valley electron gas, and treats the
+Coulomb scattering exactly through partial waves (repulsive for donors, attractive for electrons). Electron--hole collisions are
+done as full two-body collisions with Pauli blocking. The simpler ``slow hole'' friction formula overestimated them up to
+fivefold in the degenerate gas. Two parts are not yet first principles: the phonon-limited mobility, which waits for the
+user's own phonon calculation (a measured placeholder stands in), and the scattering by neutral donors near the Mott density,
+which uses the Erginsoy formula. At 300~K the result is 2.3--2.5 times the majority value between $10^{18}$ and
+$10^{20}$~cm$^{-3}$, against the measured factor of about 2. At 135~K it is 200--260~cm$^2$/Vs between $5\times10^{18}$ and
+$10^{20}$~cm$^{-3}$, against 86--105 for majority holes. Faster holes reach the poly from deeper, so the predicted Fe-55
+crossings move toward the contact: $1.66/2.72/3.86~\mu$m with the empirical SRH term and $1.62/2.65/3.76~\mu$m without it (data
+$1.7/3.1/4.0$; rms 0.24 and 0.30~$\mu$m, against 0.23 with the old mobility). The 10\,\% point now lands on the data; the
+50\,\% point is short in every version of the model, so that mismatch is the model's shape, not its inputs. Two checks on the
+Auger side: the Wannier conduction valley agrees with direct DFT energies to 3~meV rms (the apparent heavy longitudinal mass
+was a local ripple at the minimum; correcting it changes the density-of-states mass by 3\,\% at both temperatures, which cancels in
+the ratio used), and the direct Auger coefficient at 135~K and $10^{19}$~cm$^{-3}$ came out $4.4\times10^{-32}$~cm$^6$/s, flat
+with density like the $3\times10^{19}$ and $10^{20}$ points.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
