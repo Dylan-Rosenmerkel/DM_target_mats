@@ -6,7 +6,8 @@
 # neighbour P pairs and the Chadi donor-pair start (research/pcc_firstprinciples/dft/p_defects.py), plus the PBE dielectric
 # constant for the charged-defect correction. Ordered by importance for n(T): the P4V / P3V / V / E-centre states first.
 # Later phases (k-point and cell-size checks, HSE band-gap correction, SiP precipitate reference) are added once phase A's
-# cost per relaxation is known. Runs after 75 and before 72 (same 4 cores).
+# cost per relaxation is known. Runs after 75 and before 72, on 3 cores (since 2026-12-14 03:09 UTC: queue 77, the Auger
+# calculation, takes the fourth).
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue76.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
@@ -17,7 +18,7 @@ W=$DMT_WORK/pcc_fp
 mkdir -p $W
 if [ ! -f $W/eps/eps.json ]; then
   log "PBE dielectric constant of Si (DFPT)"
-  nice -n 5 bash $D/eps_si.sh $W/eps 4 >> $DMT_WORK/queue76_eps.log 2>&1 \
+  nice -n 5 bash $D/eps_si.sh $W/eps 3 >> $DMT_WORK/queue76_eps.log 2>&1 \
     && log "eps done: $(python -c "import json;print('eps_inf = %.3f'%json.load(open('$W/eps/eps.json'))['eps_inf'])")" \
     || log "eps FAILED (see queue76_eps.log)"
 fi
@@ -29,7 +30,7 @@ ITEMS=("bulk:2:0 2 1" "bulk:2:0 2 0"
 for it in "${ITEMS[@]}"; do
   set -- $it; item=$1; K=${2:-2}; KS=${3:-1}
   log "pdef $item (k $K shift $KS)"
-  out=$(python $D/p_defects.py --run $item --k $K --kshift $KS --np 4 --nk 4 --work $W 2>&1 | tee -a $DMT_WORK/queue76_pdef.log | tail -n1)
+  out=$(python $D/p_defects.py --run $item --k $K --kshift $KS --np 3 --nk 1 --work $W 2>&1 | tee -a $DMT_WORK/queue76_pdef.log | tail -n1)
   log "  $out"
 done
 log "queue 76 phase A done"
