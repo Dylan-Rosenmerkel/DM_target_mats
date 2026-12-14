@@ -482,3 +482,15 @@ or a callable C(n). Tests: `src/tests/test_cce_models.py`.
    of the actual electron gas (the Bushick–Kioupakis method: DFT + DFPT e-ph + GW-corrected Wannier bands); reuses the Si e-ph work.
 2. Electrically active P vs total P after the anneal: DFT formation energies of P_nV clusters and SiP precipitates → active fraction.
 3. Minority-hole mobility vs N at 135 K (e-ph + ionized-impurity scattering, EPW). Then the Fe-55 crossings become a test.
+
+**Correction (2026-12-14, later; user: "that plateau is the polysilicon, anything after it is the silicon and the phos that
+diffuses into the silicon").** The ~3×10²⁰ SIMS plateau is the inner P-doped poly (source and contact, entering the model as S),
+not Si. The Si holds only the diffusion tail from ~3×10²⁰ at the interface; `cce_models.doping` now has no plateau in the Si
+(z_p fixed at 0; all fits had already driven it to < 2×10⁻⁵ µm, so H2/H4 are unchanged). Consequences
+(research/pcc_firstprinciples/README.md):
+- Item 2 is dropped: even with all P above 10²⁰ (or 5×10¹⁹) inactive, the 10/50/90 % points move by ≤ 0.01 µm.
+- Item 1 narrows to n = 10¹⁹–10²⁰: C ×0.1 for n ≥ 10²⁰ moves nothing, for 3×10¹⁹–10²⁰ it moves the 10 % point by −0.45 µm.
+- The "prefers a ×10–30 smaller C" result above depended on the free top slope (H4 fits lam1 = 1.0 µm; SIMS 0.43–0.52). With the
+  SIMS slope held and depths counted from the poly/Si interface, no C fits (rms ≥ 0.59 µm; smaller C is worse). With a free depth
+  offset d of the Fe-55 origin, rms ~0.24 µm at C = 1×10⁻³⁰–2.8×10⁻³¹ with d = 0.74–1.2 µm, about the ~0.9 µm coating stack.
+  Open question to the user: where is zero of the 1.7/3.1/4.0 µm depths, and how thick is the inner poly?

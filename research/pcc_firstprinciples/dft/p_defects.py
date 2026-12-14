@@ -1,5 +1,11 @@
-"""Phosphorus-vacancy defects in Si from DFT (Quantum ESPRESSO): the inputs to the electrically active P fraction of the
-3e20 cm^-3 plateau behind the poly back contact (research code; nothing here touches CCDarkSens).
+"""Phosphorus-vacancy defects in Si from DFT (Quantum ESPRESSO): the inputs to the electrically active P fraction of heavily
+P-doped Si (research code; nothing here touches CCDarkSens).
+
+NOT USED (2026-12-14): written for a 3e20 cm^-3 plateau thought to lie inside the Si. The user corrected that the SIMS plateau is
+the poly; the Si holds only the diffusion tail, and P activation then moves the Fe-55 collection depths by < 0.01 um
+(../activation_sensitivity.py), so queue 76 was cancelled before it ran. Known limitation if revived: `fermi_eV` is the Fermi level
+pw.x prints, which with smearing in an insulator lies somewhere in the gap, not at the VBM; take the VBM from the band
+eigenvalues of the Gamma-centred bulk run.
 
 Why: the free-electron density n in the plateau sets the Auger hole lifetime C n^2, which sets the depth of the partial-charge-
 collection layer. SIMS counts all P atoms; only substitutional P (P_s) gives an electron. Excess P goes into electrically inactive
@@ -188,7 +194,8 @@ def potential_grid(tag, wd, np_):
 
 
 def vbm_from_bulk(out):
-    """Highest occupied Kohn-Sham level (eV) printed by pw.x."""
+    """The Fermi level (eV) printed by pw.x. With smearing in an insulator this lies in the gap, NOT at the VBM (see the module
+    docstring); kept under the stored key `fermi_eV` only."""
     m = re.findall(r'the Fermi energy is\s+(-?[\d.]+)', out)
     return float(m[-1]) if m else None
 

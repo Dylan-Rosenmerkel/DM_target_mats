@@ -128,6 +128,24 @@ in the plateau, and the factor-30 smaller effective coefficient preferred by the
 phosphorus or from the model itself. A correction to my notes: $4.65\times10^{21}e^{-0.39/kT}$ is the Fair--Tsai kink
 concentration, not the electrical solubility of phosphorus.
 
+\textbf{14 Dec, correction: the $3\times10^{20}$ plateau is the polysilicon.} I had read the user's answer as placing
+the $3\times10^{20}$~cm$^{-3}$ SIMS plateau inside the crystalline silicon. The user corrected this: the plateau is the inner
+in-situ-doped polysilicon (the gettering layer lying directly on the silicon), and the silicon holds only the phosphorus that
+diffused in from it, starting near $3\times10^{20}$~cm$^{-3}$ at the interface and falling by one e-fold every 0.43--0.52~$\mu$m. The
+collection model now has no plateau in the silicon (the fits had already pushed its width to zero, so the calibrated curves do not
+change), and the poly enters only through the surface recombination velocity. Three consequences. (1) Whether the phosphorus is
+electrically active no longer matters: even if every P atom above $10^{20}$~cm$^{-3}$ were inactive, the 10/50/90\,\% collection
+points would not move (above $5\times10^{19}$: by 0.007~$\mu$m), so the defect calculations for the active fraction were cancelled
+before they ran. (2) The collection depth is set by Auger recombination at electron densities between $10^{19}$ and
+$10^{20}$~cm$^{-3}$: a tenfold smaller coefficient in that range alone moves the 10\,\% point by 0.45~$\mu$m, while the same change
+above $10^{20}$ moves nothing. The first-principles Auger runs now target $10^{19}$, $3\times10^{19}$ and $10^{20}$~cm$^{-3}$ at 135~K.
+(3) The calibration had let the upper tail slope float, and it chose 1.0~$\mu$m per e-fold, twice the measured value. With the
+measured slope enforced, the model cannot reproduce the Fe-55 collection points if their depths are counted from the poly/silicon
+interface (rms misfit $\geq0.59~\mu$m, and a weaker Auger coefficient makes it worse). It reproduces them as well as before
+(rms 0.24~$\mu$m) if the depths are counted from 0.7--1.2~$\mu$m above the interface, about the thickness of the coating stack.
+So the earlier conclusion that the Fe-55 shape wants a ten to thirty times weaker Auger coefficient does not stand; what the data
+constrain depends on where depth zero is, which I have asked the user.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.

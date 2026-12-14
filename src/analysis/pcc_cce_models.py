@@ -4,6 +4,8 @@
   data/pcc/cce_models.json : z grid, CCE(z') per model, calibration, crossings, onset values, 210Pb point-deposit feed per bin
   latex/figures/explainer_cce_models.png : the profiles (linear and onset log zoom) with the user's Gumbel fit for reference
 The 210Pb TRACK feeds and limits come from pcc_track_mc.py / pcc_track_scans.py with PROFILE_SET=cce (queue 40).
+2026-12-14: the SIMS plateau is the poly (user), so the Si profile has no plateau; the fit has two shape parameters (lam1, lam2) and
+z_p is fixed at 0 (it had fitted to 1.4e-5 um anyway).
 """
 import json, os, sys
 import numpy as np
@@ -19,21 +21,22 @@ z = np.linspace(0, 8, 1601); TGT = np.array([1.7, 3.1, 4.0])
 
 
 def loss(x):
-    zp, lam2, lam1 = x
-    if zp < 0 or lam2 < 0.2 or lam1 < 0.2:
+    lam2, lam1 = x
+    if lam2 < 0.2 or lam1 < 0.2:
         return 1e3
-    c = np.array(crossings(z, cce('H2', z, z_p=zp, lam2=lam2, lam1=lam1)))
+    c = np.array(crossings(z, cce('H2', z, lam2=lam2, lam1=lam1)))
     return float(np.sum((c - TGT) ** 2)) if np.all(np.isfinite(c)) else 1e3
 
 
-r = minimize(loss, [0.3, 0.45, 0.47], method='Nelder-Mead', options=dict(xatol=1e-3, fatol=1e-6))
-dop = dict(z_p=max(float(r.x[0]), 0.0), lam2=float(r.x[1]), lam1=float(r.x[2]))
+r = min((minimize(loss, x0, method='Nelder-Mead', options=dict(xatol=1e-4, fatol=1e-8)) for x0 in ([0.45, 0.47], [0.46, 0.59])),
+        key=lambda q: q.fun)
+dop = dict(lam2=float(r.x[0]), lam1=float(r.x[1]))
 MODELS = {'H0': 'H0: diffusion only', 'H1': 'H1: ideal built-in field', 'H2': 'H2: + incompl. ionization, Slotboom BGN',
           'H3': 'H3: + incompl. ionization, del Alamo BGN'}
 prof = {m: cce(m, z, **dop) for m in MODELS}
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
 src = [dict(kind='surface', rate_per_kg_year=PB, lambda_um=3.0, E_lo_eV=1000.0, E_hi_eV=60000.0)]
-out = dict(calibration=dict(dop, rms_um=float(np.sqrt(r.fun / 3))), z_um=z.tolist(), cce={m: p.tolist() for m, p in prof.items()},
+out = dict(calibration=dict(dop, z_p=0.0, rms_um=float(np.sqrt(r.fun / 3))), z_um=z.tolist(), cce={m: p.tolist() for m, p in prof.items()},
            crossings={}, onset={}, points_feed={})
 for m, p in prof.items():
     out['crossings'][m] = crossings(z, p)

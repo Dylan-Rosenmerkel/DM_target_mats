@@ -15,11 +15,16 @@ Band-gap narrowing (BGN) raises p0 where the doping is high and so pushes holes 
 (kT = 11.6 meV) it rivals the doping-gradient field (kT per e-fold), so H2/H3 collect much less near the surface than H1.
 Material models: Arora hole mobility (T-dependent), Auger (C = 2.8e-31 cm^6/s, eeh, on the free-electron density of the
 model's own statistics: Boltzmann ionization for H2/H3, Fermi-Dirac + Mott for H2fd/H3fd/H4; fixed 2026-12-14, before which
-H4 used the Boltzmann density, which saturates near Nc and undercounts n by up to x9 in the plateau) + SRH lifetime, P donor ionization energy
+H4 used the Boltzmann density, which saturates near Nc and undercounts n by up to x9 at the 3e20 cm^-3 interface concentration) + SRH lifetime, P donor ionization energy
 45 meV reduced as 1 / (1 + (N/3e18)^2) (Altermatt-like), Boltzmann statistics (degeneracy neglected).
-Doping profile (SIMS-anchored, as in the user's physics model): plateau 3e20 cm^-3 to depth z_p, tail e-folding 0.47 um down to
-3e19 cm^-3, then a flatter "kink-and-tail" e-folding lam2, on the 1.15e11 cm^-3 bulk. z_p, lam2 and S are calibrated so that H2
-reproduces the user's 10/50/90 % points (1.7/3.1/4.0 um); H0, H1 and H3 then use the SAME doping and surface.
+Doping profile (SIMS-anchored). The ~3e20 cm^-3 plateau of the back-side SIMS is the inner in-situ-doped polysilicon (the
+gettering layer that lies directly on the silicon; user, 2026-11-26 and 2026-12-14). It is the phosphorus source and the contact,
+and enters this model only through the surface recombination velocity S at z' = 0. The crystalline Si holds only the phosphorus
+that diffused in from it: there is NO plateau inside the Si. The profile starts at the interface concentration n_s = 3e20 cm^-3 at
+z' = 0, falls with the measured tail e-folding lam1 (SIMS 0.43-0.52 um) to n_kink = 3e19 cm^-3, then with a flatter
+"kink-and-tail" e-folding lam2, on the 1.15e11 cm^-3 bulk. lam1, lam2 (and S) are calibrated so that H2 (H4) reproduces the user's
+10/50/90 % points (1.7/3.1/4.0 um); H0, H1 and H3 then use the SAME doping and surface. Before 2026-12-14 a plateau of width z_p
+inside the Si was allowed; every calibration drove it to zero (z_p < 2e-5 um), and it is now fixed at zero.
 """
 from __future__ import annotations
 
@@ -30,15 +35,18 @@ T_DEF = 135.0
 N_BULK = 1.15e11
 
 
-def doping(z, z_p=0.6, lam1=0.47, lam2=0.7, n_plat=3e20, n_kink=3e19, table=None):
-    """Net donor density (cm^-3) vs depth z' (um) below the Si surface. Default: plateau + two exponential tails. table=(z_tab, N_tab)
-    instead gives an arbitrary profile (log-interpolated; e.g. a diffusion simulation, analysis/p_diffusion_profile.py)."""
+def doping(z, lam1=0.47, lam2=0.7, n_s=3e20, n_kink=3e19, table=None, z_p=0.0):
+    """Net donor density (cm^-3) vs depth z' (um) below the poly/Si interface, in the crystalline Si. Default: the diffusion tail
+    from the poly source, n_s at the interface, e-folding lam1 down to n_kink, then lam2 (no plateau in the Si: the SIMS plateau is
+    the poly). table=(z_tab, N_tab) instead gives an arbitrary profile (log-interpolated; e.g. a diffusion simulation,
+    analysis/p_diffusion_profile.py). z_p > 0 (a flat n_s layer inside the Si) is unphysical for this device and is kept only to
+    reproduce calculations made before 2026-12-14."""
     z = np.asarray(z, float)
     if table is not None:
         zt, Nt = (np.asarray(a, float) for a in table)
         return 10 ** np.interp(z, zt, np.log10(np.maximum(Nt, 1.0)), right=0.0) * (z <= zt[-1]) + N_BULK
-    z_k = z_p + lam1 * np.log(n_plat / n_kink)
-    N = np.where(z < z_p, n_plat, np.where(z < z_k, n_plat * np.exp(-(z - z_p) / lam1), n_kink * np.exp(-(z - z_k) / lam2)))
+    z_k = z_p + lam1 * np.log(n_s / n_kink)
+    N = np.where(z < z_p, n_s, np.where(z < z_k, n_s * np.exp(-(z - z_p) / lam1), n_kink * np.exp(-(z - z_k) / lam2)))
     return N + N_BULK
 
 
