@@ -88,11 +88,15 @@ RESTA_R = _resta_R()
 DFT_EPS_FILE = os.path.join(HERE, '..', 'results', 'eps_si_gpaw_k24_nb32_ec60.json')
 DFT_QMAX = 1.0
 LEB26 = (2 / 7, 16 / 35, 9 / 35)                    # weights of the [100], [110], [111] directions (6, 12, 8 points)
+# With a fourth direction, [211], the cubic-invariant basis 1, s4, s6, s4^2 (s4 = x^4+y^4+z^4, s6 = x^2 y^2 z^2) spans
+# every cubic harmonic up to l = 8, and the exact sphere average of 1/eps is this combination of the four directions.
+# Lebedev-26 integrates l <= 7 only; its error is (4/105) x the s4^2 coefficient: 0.25 % at q = 0.3, 0.74 % at 0.5 1/A.
+L8W = (6 / 35, 8 / 35, -3 / 35, 24 / 35)            # [100], [110], [111], [211]
 _DFT = {}
 
 
 def dft_eps_fit(fn=None, qmax=DFT_QMAX):
-    """{'100'|'110'|'111': (q, g)} interpolation nodes of each direction, and the rescaling factor of eps - 1."""
+    """{'100'|'110'|'111'|'211': (q, g)} interpolation nodes of each direction, and the rescaling factor of eps - 1."""
     import json
     fn = fn or DFT_EPS_FILE
     if fn in _DFT:
@@ -127,6 +131,8 @@ def eps_ratio(q):
         return np.ones_like(q)
     if BG_MODEL == 'dft':
         c = dft_eps_fit()[0]
+        if '211' in c:
+            return 1 / sum(w / _eps_dir(q, c[k]) for w, k in zip(L8W, ('100', '110', '111', '211'))) / EPS
         return 1 / (LEB26[0] / _eps_dir(q, c['100']) + LEB26[1] / _eps_dir(q, c['110']) + LEB26[2] / _eps_dir(q, c['111'])) / EPS
     x = q * RESTA_R
     return (RESTA_QTF ** 2 + q ** 2) / (RESTA_QTF ** 2 * np.sinc(x / np.pi) / EPS + q ** 2) / EPS

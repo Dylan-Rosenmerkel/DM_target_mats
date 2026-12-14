@@ -94,7 +94,9 @@ def background(T, t0, idx, model):
 def main():
     t0 = time.time()
     res = dict(N=NS.tolist(), model=__doc__.strip().split('\n')[0], T={},
-               eps_fit=dict(file=os.path.basename(B.DFT_EPS_FILE), coeffs=B.dft_eps_fit()[0], max_rel_residual=B.dft_eps_fit()[1]),
+               eps_fit=dict(file=os.path.basename(B.DFT_EPS_FILE), eps1_scale=B.dft_eps_fit()[1],
+                            average='l<=8, 4 directions' if '211' in B.dft_eps_fit()[0] else 'Lebedev-26',
+                            nodes={k: dict(q=v[0].tolist(), g=v[1].tolist()) for k, v in B.dft_eps_fit()[0].items()}),
                form_factors=dict(zip(('a_l', 'a_t', 'vb'), B.form_factor_coeffs())))
     for T in (135.0, 300.0):
         rows = scan(T, t0)

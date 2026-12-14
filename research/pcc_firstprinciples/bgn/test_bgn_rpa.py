@@ -96,7 +96,15 @@ def test_dft_background_screening():
         assert np.allclose(c0, B.LEB26[0] * f['100'] + B.LEB26[1] * f['110'] + B.LEB26[2] * f['111'])
         f211 = c0 - 0.1 * c4 + (4 / 216 - 1 / 105) * c6                      # s4 = 1/2, x^2 y^2 z^2 = 4/216 at [211]
         if '211' in c:
-            assert np.max(np.abs(f211 * B._eps_dir(q, c['211']) - 1)) < 0.01
+            # l <= 6 predicts [211] to 0.4 % up to q = 0.3; at 0.5 the l = 8 harmonic shows (1 %), so the default
+            # average uses all four directions (exact to l = 8); it stays within 1 % of Lebedev-26 for q <= 0.5
+            miss = np.abs(f211 * B._eps_dir(q, c['211']) - 1)
+            assert np.all(miss[q <= 0.3] < 0.005) and np.all(miss < 0.015)
+            f['211'] = 1 / B._eps_dir(q, c['211'])
+            l8 = sum(w * f[k] for w, k in zip(B.L8W, ('100', '110', '111', '211')))
+            assert abs(sum(B.L8W) - 1) < 1e-12
+            assert np.allclose(1 / B.eps_ratio(q) / B.EPS, l8)
+            assert np.all(np.abs(l8 / c0 - 1) < 0.01)
     finally:
         B.BG_MODEL = old
 
