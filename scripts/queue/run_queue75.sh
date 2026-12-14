@@ -13,19 +13,21 @@
 # (qe_offset --max-steps; Si|AlAs crawled along a soft mode from step 12, lineup within 0.01 eV). SOC and HSE corrections are
 # added by research/interfaces/scripts/si_inas_offset.py from the bulk runs. Then the strain-correction validations
 # (A | uniaxially strained A, natural offset must be 0) for Si and AlAs.
-# Runs before 72 and 74 (same 4 cores).
+# Runs before 76, 72 and 74 (same 4 cores).
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue75.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
 summ(){ python -c "import json;r=json.load(open('$1/offset.json'));print('natural %.3f strained %.3f core-route %.3f (PBE, no SOC; flatness %.3f/%.3f; band overlap %+.2f eV%s)'%(r['dEv'],r['dEv_strained'],r['dEv_core_route'],r['flat_A'],r['flat_B'],r['band_overlap'],', BROKEN GAP' if r['broken_gap'] else ''))"; }
-for pair in "Si AlAs 4" "AlAs InAs 2"; do
-  set -- $pair; A=$1; B=$2; NK=$3
+# Third field: -nk; fourth: ionic-step cap. AlAs|InAs capped at 12 on 2026-12-14 02:25 UTC (core-route lineup unchanged within
+# 0.01 eV since step 4, forces in the slow tail) to free the machine for the first-principles PCC calculations (queue 76).
+for pair in "Si AlAs 4 20" "AlAs InAs 2 12"; do
+  set -- $pair; A=$1; B=$2; NK=$3; MS=$4
   W=$DMT_WORK/interfaces/${A}${B}110_mean
   [ -f $W/offset.json ] && continue
   log "$A | $B (110) superlattice (4+4 cells, mean in-plane lattice, relax 1e-3)"
   nice -n 5 python research/interfaces/dft/qe_offset.py --A $A --B $B --orientation 110 --apar mean --nA 4 --nB 4 --np 4 \
-      --nk $NK --fthr 1d-3 --work $W >> $DMT_WORK/queue75_${A}${B}.log 2>&1 \
+      --nk $NK --fthr 1d-3 --max-steps $MS --work $W >> $DMT_WORK/queue75_${A}${B}.log 2>&1 \
     && log "$A|$B done: dEv($B-$A) $(summ $W)" \
     || log "$A|$B FAILED (see queue75_${A}${B}.log)"
 done
