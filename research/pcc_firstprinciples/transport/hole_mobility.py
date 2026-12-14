@@ -31,8 +31,10 @@ Approximations (stated, not hidden): spherical bands for the scattering rates (D
 factor) e-h scattering; isotropic electron valleys; exact/Born ratio from the Yukawa problem with ks(q=0); static screening (no
 plasmon emission or absorption: hbar omega_p >> kT at 135 K above ~3e18); eps = 11.7.
 
-Run: python hole_mobility.py [--phonon path.json] -> results/hole_mobility_fp.json, figures/hole_mobility_fp.png.
-A phonon file: {"T_K": [...], "mu_cm2_Vs": [...]} (log-log interpolated in T).
+Run: python hole_mobility.py [--phonon path.json] [--tag _x] -> results/hole_mobility_fp[_x].json, figures/hole_mobility_fp.png
+(the figure only without --tag). Default since 2026-12-14: --phonon phonon_gwsqp360k20.json (the user's zero-field values).
+A phonon file: {"T_K": [...], "mu_cm2_Vs": [...], "source": "..."} (log-log interpolated in T; continued as a power law from
+the end segments outside the computed range, flagged in the output).
 """
 from __future__ import annotations
 
@@ -436,8 +438,21 @@ def load_phonon(path):
     if not path:
         return mu_phonon_placeholder, 'PLACEHOLDER: measured lattice mobility of pure Si, 470 (T/300)^-2.2 (not first principles)'
     d = json.load(open(path))
-    lT, lm = np.log(d['T_K']), np.log(d['mu_cm2_Vs'])
-    return (lambda T: float(np.exp(np.interp(np.log(T), lT, lm)))), f'user first-principles phonon-limited mobility ({path})'
+    o = np.argsort(d['T_K'])
+    lT, lm = np.log(np.asarray(d['T_K'], float)[o]), np.log(np.asarray(d['mu_cm2_Vs'], float)[o])
+    sl = (lm[1] - lm[0]) / (lT[1] - lT[0]), (lm[-1] - lm[-2]) / (lT[-1] - lT[-2])
+
+    def mu(T):
+        x = np.log(T)
+        if x < lT[0]:
+            return float(np.exp(lm[0] + sl[0] * (x - lT[0])))
+        if x > lT[-1]:
+            return float(np.exp(lm[-1] + sl[1] * (x - lT[-1])))
+        return float(np.exp(np.interp(x, lT, lm)))
+    src = f"user first-principles phonon-limited mobility ({os.path.basename(path)}: {d.get('source', '')})"
+    if len(lT) >= 2:
+        src += f'; power law T^{sl[1]:.2f} beyond {np.exp(lT[-1]):.0f} K and T^{sl[0]:.2f} below {np.exp(lT[0]):.0f} K (EXTRAPOLATED)'
+    return mu, src
 
 
 def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True, variants=False):
@@ -497,6 +512,7 @@ def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True, variants=Fal
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--phonon', default='', help='json {"T_K": [...], "mu_cm2_Vs": [...]} with the phonon-limited hole mobility')
+    ap.add_argument('--tag', default='', help='suffix of the output names (variants), e.g. _placeholder')
     a = ap.parse_args()
     mu_L, src = load_phonon(a.phonon)
     Ns = np.logspace(15, 20.6, 24)
@@ -511,7 +527,9 @@ def main():
             print(f"  N {r['N']:.2e} n {r['n']:.2e}: mu_min {r['mu']:7.1f}   (Arora majority {ar:6.1f}, ratio {r['mu'] / ar:4.2f})")
     out.update(screening=SCREEN, eh_model=EH_MODEL, N=Ns.tolist())
     os.makedirs(RES, exist_ok=True)
-    json.dump(out, open(os.path.join(RES, 'hole_mobility_fp.json'), 'w'), indent=1)
+    json.dump(out, open(os.path.join(RES, f'hole_mobility_fp{a.tag}.json'), 'w'), indent=1)
+    if a.tag:
+        return
     plot(out)
 
 

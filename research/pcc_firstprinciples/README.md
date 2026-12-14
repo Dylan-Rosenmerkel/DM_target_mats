@@ -281,6 +281,11 @@ the outlier in every version, so the remaining mismatch is the model's shape, th
 
 ## 3. Minority-hole mobility (transport/hole_mobility.py, 2026-12-14)
 
+**Update 2026-12-14 13:40 UTC:** the phonon part is now the user's first-principles phonon-limited mobility (zero field,
+transport/phonon_gwsqp360k20.json: 3010 / 1420 cm^2/Vs at 135 / 185 K; 0.15 kV/cm values as a lower bracket), no longer the
+measured placeholder. It raises the 135 K minority mobility by 10 % at 1e15 and 1-6 % in the n+ layer. The tables below
+were made with the placeholder; see HANDOFF_PCC.md.
+
 The CCE model needs the diffusion constant of MINORITY holes in n-type Si. cce_models uses the Arora fit for MAJORITY holes in
 p-type Si, and measurements at 300 K show the minority value is about 2x larger in heavily doped Si (del Alamo & Swanson):
 donors repel holes where acceptors attract them, and the electrons a hole meets are mobile and partly Pauli-blocked.
@@ -342,3 +347,13 @@ M = m/V, m = sum_G W(|k_c-k_a+G|) rho_ac(G) rho_bd(-G) (eV A^3), n = (2/V) sum f
 an occupation-weighted average with no volume or k-grid factors left. Bushick & Kioupakis (supplement, Eq. S1) write a prefactor
 2 in front of an unrestricted sum with the same |M|^2; the 300 K comparison above shows their numbers carry that 2 (ours x 2
 = 9.0e-32 vs their 8.6e-32). This derivation is the one used here; the PCC prediction uses ratios, where the 2 cancels.
+
+## 4. Band-gap narrowing (bgn/; IN PROGRESS 2026-12-14, see HANDOFF_PCC.md)
+
+Finite-temperature RPA thermodynamics of the 6-valley electron gas, the ionized donors and one minority hole, with no fitted
+parameter (bgn_rpa.py, tests in test_bgn_rpa.py), plus two DFT corrections to effective-mass theory that nearly cancel: the
+q dependence of the valence screening (eps_si_gpaw.py, GPAW RPA with local fields) and the Bloch form factors of the
+conduction valley and the valence band (bloch_overlap.py, QE). At 135 K it gives 24 / 36 / 66 / 89 meV at
+1e18 / 2.9e18 / 1.4e19 / 3.8e19 cm^-3, against 36 / 50 / 74 / 97 meV from the jellium model in cce_models. Production
+numbers, tables and the effect on the Fe-55 crossings are pending the run listed in HANDOFF_PCC.md.
+

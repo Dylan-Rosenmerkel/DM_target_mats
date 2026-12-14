@@ -1,0 +1,5 @@
+{
+ "source": "same model as phonon_gwsqp360k20.json at 0.15 kV/cm (lower bracket of the zero-field mobility)",
+ "T_K": [135.0, 185.0],
+ "mu_cm2_Vs": [2581.0, 1220.0]
+}
