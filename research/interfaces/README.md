@@ -565,6 +565,24 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   - The relaxation tail mattered more than the step 12 / 14 snapshots suggested. From step 14 to step 20 the natural route
     moved by +0.08 eV (-0.442 -> -0.362) and the core route by -0.005 eV (-0.386 -> -0.391), so the two routes went from
     0.06 eV apart to 0.03 eV apart. Take +-0.05 eV as the relaxation uncertainty of this leg.
+  **AlAs | InAs(110) result and the Si | InAs verdict (2026-12-14, queue 75 finished 09:02 UTC).**
+  - Setup: a_par 5.958 A (PBE a_AlAs 5.728, a_InAs 6.188). The strained InAs gap is 0.04 eV, and the fixed-occupation SCF
+    stalled at 1.5e-4 Ry, so `relax_capped` falls back to cold smearing (Marzari-Vanderbilt, 0.005 Ry; marker `sl.smeared`).
+    The relax was capped at 10 ionic steps (one smeared SCF ~8 min per iteration); the core-route lineup was stable to 0.01 eV
+    from step 4.
+  - dEv(InAs - AlAs): natural +0.488 eV, core route +0.529, strained +0.353; Delta_AlAs -0.321, Delta_InAs -0.186 eV;
+    flat to 0.003 / 0.011 eV; band overlap -0.04 eV (just insulating).
+  - Bridge (PBE, no SOC): dEv(InAs - Si) = -0.362 + 0.488 = +0.126 eV natural, +0.138 eV core route. With SOC (+0.103) and
+    HSE06 (-0.157): **+0.072 / +0.084 eV**. Ec(InAs) - Ev(Si) = 0.489 / 0.501 eV (Eg(InAs, low T) 0.417 eV).
+  - Validation at full cutoff (A | A stretched 3 %, atoms fixed; exact answer 0): Si natural -0.006, core -0.003 (strained
+    lineup +0.089); AlAs natural +0.019, core +0.020 (strained +0.083). So the strain correction costs at most 0.02 eV per leg.
+  - Verdict (`results/si_inas_offset.md`): the InAs valence band sits 0.07-0.08 eV ABOVE Si's, so holes made in an InAs
+    backside layer would have to climb 0.07-0.08 eV to enter the Si: **fail** at 10 K and at 40 K. The injection barrier
+    (0.49-0.50 eV against phi_min 0.05 / 0.21 eV) would pass. The two experimental estimates put the step on the other side:
+    a hole drop of +0.13 eV (Bjork et al.) and +0.02 eV (Brenneis et al.).
+  - Uncertainty: transitivity of the bridge 0.05-0.1 eV, Si | AlAs relaxation tail 0.05 eV, strain correction 0.02 eV, so
+    about +-0.1 eV, which spans zero. Either way the hole step is within ~0.1 eV of zero, and InAs offers no robust downhill
+    path for holes into Si. The mid-gap traps at the 11.6 %-mismatched interface (Bessire et al.) stay the likelier decider.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the

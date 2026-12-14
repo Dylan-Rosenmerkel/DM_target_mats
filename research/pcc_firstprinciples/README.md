@@ -115,7 +115,8 @@ the Fair-Tsai KINK concentration (J. Electrochem. Soc. 124, 1107 (1977)), not th
 Direct eeh Auger from DFT wavefunctions: e1 + e2 -> e4 + hole (k3), with exact crystal momentum conservation on a common k lattice,
 screened Coulomb matrix elements (model dielectric function plus free-carrier screening of the actual degenerate electron gas),
 direct minus exchange with the spin sums written out, Fermi-Dirac electrons at 135 K. Validated at 300 K / 1e18 against the
-published direct values (Bushick & Kioupakis 0.86e-31; Govoni et al., PRB 84, 075215 (2011)) before any 135 K result is used.
+published direct values (Bushick & Kioupakis 0.86e-31; Govoni et al., PRB 84, 075215 (2011)): **passed** (below; 4.5e-32 in
+our counting, 9.0e-32 in theirs).
 The phonon-assisted part: Bushick & Kioupakis's first-principles parameterization (Bose factors, screening), with its range
 of validity stated.
 
@@ -138,6 +139,49 @@ The 18-function model is exact on its grid (0.06 meV) but between grid points ne
 0.44 eV above the true maximum. The 300 K validation run had just started on it: it was stopped and no result from that model
 exists. (si_bands.py itself is right: it matches wannier90's own interpolation to < 0.3 meV.)
 
+### Validation at 300 K, 1e18 (queue 77 val300, 2026-12-14)
+
+Band model wan16sp3; 300 000-point pools, 400 000 phase-space draws and 1500 exact matrix elements per valley class; Cappellini
+screening, no free-carrier screening; gap scissored to 1.1245 eV. Result `results/auger_direct_val300.json`:
+
+| delta width | C_direct (this counting) | xx (same valley) | x-x (opposite) | xy (perpendicular, x4) |
+|---|---|---|---|---|
+| 3 meV | 4.51e-32 +- 0.12e-32 | 2.86e-32 | 0.004e-32 | 1.64e-32 |
+| 6 meV | 4.54e-32 +- 0.08e-32 | 2.79e-32 | 0.004e-32 | 1.75e-32 |
+| 12 meV | 4.41e-32 +- 0.24e-32 | 2.69e-32 | 0.004e-32 | 1.72e-32 |
+
+Converged in the delta width (3 % across 3-12 meV). Final states use only the lowest two conduction bands, so the 4-band
+model is not limiting. **Against the literature:** Bushick & Kioupakis (PRL 131, 076902 (2023), arXiv:2207.08028, Table I)
+give 0.86e-31. Their rate (supplement Eq. S1, from Kioupakis et al., PRB 92, 035207 (2015), arXiv:1412.7555, Eq. 1) is
+R = 2 (2 pi/hbar) sum_1234 P |M|^2 delta, with |M|^2 = |M_d - M_x|^2 + |M_d|^2 + |M_x|^2, the sum running over both electrons
+and "the factor of 2 accounts for spin". In that convention our number is 2 x 4.5e-32 = **9.0e-32, 5 % from their 8.6e-32**.
+The code is therefore validated against their calculation (same physics: no SOC, three degenerate valence bands, Cappellini
+screening). Govoni et al. (~1.07e-31) is close to the same value.
+
+**The factor 2 itself.** The derivation below gives no extra 2, and I checked it two more ways. (1) Per electron: an electron
+with spin s decays with a partner of the same spin (|M_d - M_x|^2) or of the opposite spin (|M_d|^2 + |M_x|^2: two final
+states, since a and b are in different bands). Summing over all electrons counts every event twice, so R V =
+(1/2)(2 spins) sum_{c,d} f f [..] = sum over ordered spatial pairs, with no extra 2. (2) The same per-pair bookkeeping
+reproduces the textbook quasiparticle e-e rate, 2|W(q)|^2 - Re W(q) W*(k-p+q). The formula of Eq. S1 counts the
+two-electron initial state once per ordering of the pair, so its unrestricted sum carries one factor of 2 too many. If that
+reading is right, the published first-principles silicon values (direct 0.86, phonon-assisted 2.33, total 3.19e-31) are
+twice the physical ones, and the physical total, ~1.6e-31, falls 1.75x below Dziewior & Schmid's measured 2.8e-31.
+**How this enters the PCC work: it does not.** The 135 K / degenerate values are used as ratios to 300 K computed with one
+counting, C(135 K, n) = C_exp(300 K) x [C_dir + C_pa](135 K, n) / [C_dir + C_pa](300 K, 1e18). Our direct part goes in
+x2 (their convention) next to their phonon-assisted part, so the convention cancels and the absolute scale stays the
+measured one.
+
+### 135 K results (queue 77; our counting, delta width 6 meV; 12 meV is too broad at kT = 11.6 meV)
+
+| case | E_F - CBM | C_direct | xx | xy (x4) | ratio to val300 |
+|---|---|---|---|---|---|
+| 300 K, 1e18 (val300) | -88.6 meV | 4.54e-32 +- 0.08 | 2.79e-32 | 1.75e-32 | 1 |
+| 135 K, 3e19, gap 1.068 | +26.5 meV | 4.31e-32 +- 0.08 | 3.43e-32 | 0.88e-32 | 0.95 |
+
+Opposite-valley pairs contribute nothing at 135 K (< 1e-60). The direct part barely moves between 300 K / 1e18 and
+135 K / 3e19: the same-valley channel gains what the perpendicular-valley channel loses. 1e20, 1e19, nd135 (135 K, 1e18), the
+static-screening bound and the eg 1.089 variant follow.
+
 ### Counting (spins, identical electrons): derivation used by auger/direct_eeh.py
 
 Spin-orbital matrix element between the initial pair {c, d} (two conduction electrons) and the final pair {a, b} (a = the
@@ -154,5 +198,5 @@ Rate per volume, each physical pair counted once:
 M = m/V, m = sum_G W(|k_c-k_a+G|) rho_ac(G) rho_bd(-G) (eV A^3), n = (2/V) sum f, p = (2/V) sum (1-f):
  C = R/(n^2 p) = (pi/(4 hbar)) sum f_c f_d (1-f_a)(1-f_b) [..] delta / ( (sum f)^2 sum (1-f) ),
 an occupation-weighted average with no volume or k-grid factors left. Bushick & Kioupakis (supplement, Eq. S1) write a prefactor
-2 in front of an unrestricted sum; whether their |M|^2 carries a compensating 1/2 is not stated, so a factor-2 difference in
-the comparison would be a convention question. This derivation is the one used here.
+2 in front of an unrestricted sum with the same |M|^2; the 300 K comparison above shows their numbers carry that 2 (ours x 2
+= 9.0e-32 vs their 8.6e-32). This derivation is the one used here; the PCC prediction uses ratios, where the 2 cancels.

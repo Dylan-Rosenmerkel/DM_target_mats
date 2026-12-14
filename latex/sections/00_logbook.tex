@@ -164,6 +164,22 @@ $^{210}$Pb, which changes 200-fold between a slow ($10^4$~cm/s) and a perfect si
 The $^{210}$Pb track simulations, Fe-55 smearing studies and explainer figures were made with the old depth origin and will be
 rerun once the first-principles Auger coefficient is in.
 
+\textbf{14 Dec, the direct Auger code validated; InAs on Si fails the hole test.}
+The direct electron--electron--hole Auger code (research/pcc\_firstprinciples/auger) first needed a band model it could trust
+between Wannier grid points. The 18-orbital model put a spurious valence bump 0.44~eV above the band top near $\Gamma$, exactly
+where the holes sit. Eight sp$^3$ orbitals on a $16^3$ grid pass a DFT check at random off-grid $k$: holes 0.2~meV rms, electrons
+2.2~meV, Auger final states 8.5~meV. At 300~K and $10^{18}$~cm$^{-3}$ the code gives $C_\mathrm{dir} = 4.5\times10^{-32}$~cm$^6$/s,
+converged to 3\,\% in the energy-conservation width. Bushick and Kioupakis (PRL 2023) report $0.86\times10^{-31}$. Their rate formula
+carries a prefactor 2 ``for spin'' on top of a matrix element that already sums the spin configurations. In that convention our
+value is $9.0\times10^{-32}$, 5\,\% from theirs, so the code reproduces their calculation. Counting the pairs from second
+quantization gives no such 2, so the published silicon values may be twice the physical ones. The PCC prediction is not
+affected: it uses $C(135\,\mathrm{K}, n)/C(300\,\mathrm{K})$ in one convention, scaled to the measured
+$2.8\times10^{-31}$. In the queue, the 135~K runs at $10^{19}$, $3\times10^{19}$ and $10^{20}$~cm$^{-3}$ follow. The Si$\mid$InAs
+offset, bridged through AlAs because the direct mean-lattice stack is a PBE metal, came out as
+$\Delta E_v(\mathrm{InAs}-\mathrm{Si}) = +0.07$ to $+0.08$~eV after SOC and HSE corrections. Holes made in an InAs back layer
+would therefore have to climb into the Si, a fail at 10 and 40~K. The uncertainty ($\pm0.1$~eV) spans zero and the experiments sit
+just on the passing side, so InAs offers no robust downhill hole path.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.
