@@ -65,3 +65,22 @@ direct minus exchange with the spin sums written out, Fermi-Dirac electrons at 1
 published direct values (Bushick & Kioupakis 0.86e-31; Govoni et al., PRB 84, 075215 (2011)) before any 135 K result is used.
 The phonon-assisted part: Bushick & Kioupakis's first-principles parameterization (Bose factors, screening), with its range
 of validity stated.
+
+### Counting (spins, identical electrons): derivation used by auger/direct_eeh.py
+
+Spin-orbital matrix element between the initial pair {c, d} (two conduction electrons) and the final pair {a, b} (a = the
+valence state that receives an electron, i.e. the hole; b = the high conduction state):
+A = v_{ab,cd} - v_{ab,dc}, with v_{ab,cd} = <a b|W|c d>. Coulomb conserves spin along each line, so with spatial elements
+M_d = <a b|W|c d> and M_x = <a b|W|d c>:
+- same-spin pairs (up-up or down-down): final spins fixed, |M_d - M_x|^2 each;
+- opposite-spin pairs: two distinct final states (the hole takes the spin of c or of d): |M_d|^2 + |M_x|^2.
+Rate per volume, each physical pair counted once:
+ R V = (2 pi/hbar) [ sum_{opposite-spin pairs} + sum_{same-spin pairs} ] ...
+     = (2 pi/hbar) sum_{c,d ordered spatial} f_c f_d sum_{a in VB, b in CB} (1-f_a)(1-f_b) [|M_d-M_x|^2 + |M_d|^2 + |M_x|^2] delta.
+(The opposite-spin pairs are already ordered by spin, one per ordered spatial (c,d); the same-spin pairs are unordered,
+1/2 sum_{ordered} for each of the two spin species.) With Bloch states normalised in the crystal volume V = N_k Omega,
+M = m/V, m = sum_G W(|k_c-k_a+G|) rho_ac(G) rho_bd(-G) (eV A^3), n = (2/V) sum f, p = (2/V) sum (1-f):
+ C = R/(n^2 p) = (pi/(4 hbar)) sum f_c f_d (1-f_a)(1-f_b) [..] delta / ( (sum f)^2 sum (1-f) ),
+an occupation-weighted average with no volume or k-grid factors left. Bushick & Kioupakis (supplement, Eq. S1) write a prefactor
+2 in front of an unrestricted sum; whether their |M|^2 carries a compensating 1/2 is not stated, so a factor-2 difference in
+the comparison would be a convention question. This derivation is the one used here.
