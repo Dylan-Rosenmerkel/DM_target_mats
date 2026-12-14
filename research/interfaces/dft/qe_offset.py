@@ -544,9 +544,22 @@ def relax_capped(cell, sym, frac, ecut, np_, wd, max_steps, log):
     if prevs:
         start = last_positions(open(prevs[-1]).read(), nat)
     left = max(1, max_steps - done_steps)
+    # A superlattice with a (nearly) gapless PBE layer (strained InAs: 0.04 eV) can leave fixed occupations sloshing between two
+    # levels: AlAs|InAs at the step-9 positions stalled at 1.5e-4 Ry for 36 iterations (2026-12-14). Then use the same cold smearing
+    # as the gapless bulk references (marker sl.smeared, written by hand or after a failed fixed-occupation SCF).
+    smear = ", occupations='smearing', smearing='mv', degauss=0.005"
+    es = smear if os.path.exists(os.path.join(wd, 'sl.smeared')) else ''
     if not os.path.exists(os.path.join(wd, 'sl.done')):
-        run_pw('sl', pw_input('sl', cell, sym, start, (8, 6, 1), ecut, calc='relax', ions=True,
-                              extra_ctrl=f', nstep={left}'), np_, wd)
+        try:
+            run_pw('sl', pw_input('sl', cell, sym, start, (8, 6, 1), ecut, calc='relax', ions=True,
+                                  extra_ctrl=f', nstep={left}', extra_sys=es), np_, wd)
+        except (RuntimeError, subprocess.CalledProcessError):     # relax: pw.x exits non-zero when an SCF does not converge
+            if es or 'convergence NOT achieved' not in open(out).read():
+                raise
+            log('superlattice SCF did not converge with fixed occupations: rerunning with cold smearing (0.005 Ry)')
+            open(os.path.join(wd, 'sl.smeared'), 'w').close(); es = smear
+            run_pw('sl', pw_input('sl', cell, sym, start, (8, 6, 1), ecut, calc='relax', ions=True,
+                                  extra_ctrl=f', nstep={left}', extra_sys=es), np_, wd)
     txt = open(out).read()
     steps = done_steps + txt.count('\n!')
     f = [l for l in txt.splitlines() if 'Total force' in l]
@@ -559,7 +572,7 @@ def relax_capped(cell, sym, frac, ecut, np_, wd, max_steps, log):
         return 'sl', dict(converged=False, steps=steps, total_force_final=tf)
     pos = last_positions(txt, nat) or start
     log(f'relax ended after {steps} ionic steps without converging: final SCF at the last positions')
-    run_pw('sl_final', pw_input('sl_final', cell, sym, pos, (8, 6, 1), ecut), np_, wd)
+    run_pw('sl_final', pw_input('sl_final', cell, sym, pos, (8, 6, 1), ecut, extra_sys=es), np_, wd)
     f = [l for l in open(os.path.join(wd, 'sl_final.out')).read().splitlines() if 'Total force' in l]
     return 'sl_final', dict(converged=False, steps=steps, total_force_final=float(f[-1].split()[3]) if f else None)
 

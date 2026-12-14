@@ -30,12 +30,21 @@ if ! grep -q DONE $W/wan12/run.log 2>/dev/null; then
     (cd $W/wan12 && nice -n 10 ./run.sh > run.log 2>&1) || { log "Wannierization FAILED"; exit 1; }
   fi
 fi
-log "Wannier 12^3: $(grep -A2 'Final State' $W/wan12/si.wout | tail -1 | tr -s ' ')"
+log "Wannier 12^3: $(grep 'Omega Total' $W/wan12/si.wout | tail -1 | tr -s ' ')"
+# GATE (2026-12-14 04:20 UTC): the 12^3 s/p/d model is exact on its grid but between grid points near Gamma its top valence band
+# rises up to 0.12 eV ABOVE the true VBM (DFT check, scratch wan12val), which would put the holes in a spurious bump. The Auger
+# runs wait until a band model has passed the off-grid DFT check: $W/bands_validated.ok holds the directory of its hr/wsvec files.
+while [ ! -s $W/bands_validated.ok ]; do
+  [ -n "$GATED" ] || log "waiting for a validated band model ($W/bands_validated.ok)"; GATED=1
+  sleep 300
+done
+BD=$(head -n1 $W/bands_validated.ok)
+log "band model: $BD"
 [ -f $W/si/tmp/si.save/charge-density.dat ] || { log "missing SCF in $W/si"; exit 1; }
 run(){ tag=$1; shift
   [ -f $R/auger_direct_$tag.json ] && return
   log "auger $tag: $*"
-  nice -n 5 python $A/direct_eeh.py "$@" --work $W/run_$tag --out $R/auger_direct_$tag.json >> $DMT_WORK/queue77_$tag.log 2>&1 \
+  nice -n 5 python $A/direct_eeh.py "$@" --hr $BD/si_hr.dat --wsvec $BD/si_wsvec.dat --work $W/run_$tag --out $R/auger_direct_$tag.json >> $DMT_WORK/queue77_$tag.log 2>&1 \
     && log "  $tag: $(tail -n1 $DMT_WORK/queue77_$tag.log)" || log "  $tag FAILED (see queue77_$tag.log)"
 }
 P="--npool 300000 --m 400000 --k 1500"

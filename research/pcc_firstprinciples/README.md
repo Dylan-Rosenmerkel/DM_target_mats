@@ -119,6 +119,25 @@ published direct values (Bushick & Kioupakis 0.86e-31; Govoni et al., PRB 84, 07
 The phonon-assisted part: Bushick & Kioupakis's first-principles parameterization (Bose factors, screening), with its range
 of validity stated.
 
+### Band model: checked OFF the Wannier grid (auger/validate_bands.py, 2026-12-14)
+
+direct_eeh.py takes every band energy (occupations and the 3-12 meV energy-conservation widths) from a Wannier Hamiltonian. A
+Wannier model reproduces DFT exactly on its own grid, so the check that matters is between grid points: validate_bands.py runs a
+QE nscf at random k where the sampling lives (holes within 0.15 1/A of Gamma; the +x valley box; final states at
+k4 = k1 + k2 - k3, 0.95-1.40 eV above the CBM) and passes a model only with hole and electron errors <= 4 meV rms / 10 meV max,
+final-state errors <= 10 / 25 meV, and no valence state above the VBM. Queue 77 waits for a pass
+($DMT_WORK/pcc_fp/auger/bands_validated.ok).
+
+| model | holes rms / max | electrons rms / max | final states rms / max | valence above the VBM |
+|---|---|---|---|---|
+| 18 s/p/d WFs, 12^3 (used until now) | 136 / 388 meV | 7.8 / 19 meV | 18 / 28 meV | **+440 meV** |
+| 8 sp3 WFs, 12^3, frozen to VBM + 2.3 eV | 1.2 / 3.6 meV | 2.2 / 4.5 meV | 15 / 37 meV | none |
+| 8 sp3 WFs, 16^3 | (running) | | | |
+
+The 18-function model is exact on its grid (0.06 meV) but between grid points near Gamma its top valence band rises up to
+0.44 eV above the true maximum. The 300 K validation run had just started on it: it was stopped and no result from that model
+exists. (si_bands.py itself is right: it matches wannier90's own interpolation to < 0.3 meV.)
+
 ### Counting (spins, identical electrons): derivation used by auger/direct_eeh.py
 
 Spin-orbital matrix element between the initial pair {c, d} (two conduction electrons) and the final pair {a, b} (a = the
