@@ -1,0 +1,5 @@
+{
+ "source": "user's first-principles Monte Carlo (GW bands + quadrupole e-ph, 30 scattering directions, extended GW rates; run gwsqp360k20), zero-field values from the diffusion coefficient via the Einstein relation (~); nothing fitted to mobility or diffusion data. At 0.15 kV/cm the same model gives 2581 / 1220; measured 2700 / 1360. Known defect: holes settle ~0.5 (135 K) / ~0.9 (185 K) meV above thermal equilibrium (balancing fix pending).",
+ "T_K": [135.0, 185.0],
+ "mu_cm2_Vs": [3010.0, 1420.0]
+}

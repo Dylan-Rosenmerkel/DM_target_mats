@@ -2,7 +2,8 @@
 
 The question: a hole made by an X-ray in the back few microns of the Si is collected only part of the time. Which physics
 decides that, and in what proportion? This script uses the no-fit setup of auger/predict_cce.py (SIMS doping + its own tail,
-first-principles Auger at 135 K with dynamic screening, first-principles minority-hole mobility, ohmic poly, model H4) and:
+first-principles Auger at 135 K with dynamic screening, first-principles minority-hole mobility, ohmic poly, model H4 with
+our finite-temperature RPA band-gap narrowing, bgn/run_bgn.py) and:
 
 1. prints and plots, vs depth, what a hole meets: donor and free-electron density, its lifetime against Auger and SRH, its
    diffusion constant and diffusion length, and its potential energy U(z) = -kT ln p0(z) (holes drift toward low U), split
@@ -95,13 +96,15 @@ def main():
     C = auger_C()
     S = cm.s_ohmic(T)
     tgt = np.array(cm.FE55_OUTER_UM)
+    pc.set_bgn(pc.BGN_DEFAULT)                             # finite-T RPA band-gap narrowing (bgn/run_bgn.py)
     orig = dict(bgn_table=cm.bgn_table, log_p0=cm.log_p0)
 
     def run(label, mob='fp', srh='fossum', auger=True, bgn=True, field=True, S_=S):
         pc.set_transport(mob, srh)
         if srh == 'off' and not auger:                     # nothing but the contact kills holes
             cm.lifetime_p = lambda n, N, C_auger=0: np.full_like(np.asarray(n, float), 1e30)
-        cm.bgn_table = orig['bgn_table'] if bgn else (lambda N, T=T: np.zeros_like(np.asarray(N, float)))
+        cm.bgn_table = (orig['bgn_table'] if bgn is True else pc._BGN0 if bgn == 'jellium'
+                        else (lambda N, T=T: np.zeros_like(np.asarray(N, float))))
         cm.log_p0 = orig['log_p0'] if field else (lambda model, zz, T=T, **d: np.zeros_like(np.asarray(zz, float)))
         phi = cm.cce('H4', z, S_cm_s=S_, T=T, C_auger=(C if auger else 0.0), table=tab)
         c = np.array(cm.crossings(z, phi)) + cm.D_STACK_UM
@@ -122,6 +125,7 @@ def main():
         run('contact reflecting (S = 0)', S_=0.0),
         run('contact perfect sink (S = 1e12 cm/s)', S_=1e12),
         run('majority (Arora) mobility instead', mob='arora'),
+        run('jellium band-gap narrowing instead (cce_models)', bgn='jellium'),
     ]
 
     # depth profiles of what a hole meets
@@ -233,6 +237,7 @@ def main():
     fig.tight_layout()
     os.makedirs(FIG, exist_ok=True)
     fig.savefig(os.path.join(FIG, 'why_pcc.png'), dpi=150)
+    pc.set_bgn()
 
 
 if __name__ == '__main__':
