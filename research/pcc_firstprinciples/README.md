@@ -29,37 +29,36 @@ Everything below uses this picture.
 ## Why there is a PCC at all (why_pcc.py -> results/why_pcc.json, figures/why_pcc.png; 2026-12-14)
 
 User question: "why exactly is there a pcc". The no-fit model (first-principles Auger and minority mobility, empirical SRH,
-SIMS + its own tail, ohmic poly, H4, 135 K) taken apart:
+SIMS + its own tail, ohmic poly, H4, 135 K; crossings 1.59 / 2.56 / 3.91 um) taken apart:
 
 1. **The back of the Si is an n+ layer that cannot be depleted.** The ~1 um gettering poly is the ohmic contact that carries
-   the substrate bias, and its phosphorus diffused ~3 um into the Si during processing (2.6e20 at the interface, 1e18 at
-   2.5 um in). The depletion stops where the doping rises: a back field of order 1e4 V/cm is ended by ~6e10 donors/cm^2,
-   which the tail already holds beyond the point where N ~ 1e15 (N x 0.47 um = 5e10 cm^-2). Between that point and the poly
-   there is no drift field to sweep a hole out: it random-walks.
+   the substrate bias, and its phosphorus diffused ~3 um into the Si during processing (2.6e20 at the interface,
+   1e18 at 2.5 um in). The depletion stops where the doping rises: a back field of order 1e4 V/cm is ended by
+   ~6e10 donors/cm^2, which the tail already holds beyond the point where N ~ 1e15 (N x 0.47 um = 5e10 cm^-2). Between that
+   point and the poly there is no drift field to sweep a hole out: it random-walks.
 2. **Auger recombination kills holes there.** The electron gas is so dense that a hole lives 0.08 ns at the interface,
-   8 ns at 1 um and 240 ns at 1.65 um into the Si (first-principles C ~1.9e-31 cm^6/s). Its diffusion length grows from 0.13 um
-   at the interface to 1.2 um at 1 um in, 3.5 um at the Fe-55 50 % depth and 17 um at the 90 % depth. So a hole born a
-   few tenths of a um from the poly dies on the spot, and one born 2-3 um in usually escapes into the depleted bulk.
-   Collection is "partial" because each hole is a random walker: from a given depth some walks escape and some do not.
+   8 ns at 1 um and 242 ns at 1.65 um into the Si (first-principles C ~1.9e-31 cm^6/s). Its diffusion length
+   sqrt(D tau) grows from 0.14 um at the interface to 1.4 um at 1 um in, 4.5 um at the Fe-55 50 % depth and
+   21 um at the 90 % depth. So a hole born a few tenths of a um from the poly dies on the spot, and one born
+   2-3 um in usually escapes into the depleted bulk. Collection is "partial" because each hole is a random walker: from a
+   given depth some walks escape and some do not.
 3. **The built-in field would rescue them, but band-gap narrowing cancels most of it.** The hole potential energy
    U = -kT ln p0 has two parts: the electron Fermi level, which rises with doping and pushes holes AWAY from the back by
    184 meV, and the band-gap narrowing, which raises the valence band at high doping and pulls holes TOWARD it by 142 meV.
    Net: a 42 meV (3.6 kT) push away from the back, a quarter of what the doping gradient alone would give.
 4. **The poly contact itself barely matters.** A perfect sink or a perfectly reflecting contact moves the Fe-55 crossings
-   by <= 0.04 um: the holes that would reach the poly are already dead by Auger.
+   by <= 0.08 um: the holes that would reach the poly are mostly dead by Auger anyway.
 
 Fate of a hole by birth depth (outer surface; collected / Auger / SRH / into the poly):
 
 | depth | collected | Auger | SRH | poly |
 |---|---|---|---|---|
-| 1.70 um (Fe-55 10 % point) | 0.11 | 0.66 | 0.08 | 0.14 |
-| 2.50 um | 0.39 | 0.46 | 0.10 | 0.05 |
-| 3.10 um (Fe-55 50 % point) | 0.70 | 0.22 | 0.06 | 0.02 |
-| 4.00 um (Fe-55 90 % point) | 0.92 | 0.06 | 0.02 | 0.01 |
+| 1.70 um (Fe-55 10 % point) | 0.15 | 0.63 | 0.08 | 0.14 |
+| 2.50 um | 0.47 | 0.39 | 0.09 | 0.04 |
+| 3.10 um (Fe-55 50 % point) | 0.74 | 0.19 | 0.05 | 0.02 |
+| 4.00 um (Fe-55 90 % point) | 0.91 | 0.06 | 0.02 | 0.01 |
 
-What sets the thickness, as the move of the 50 % point (no-fit 2.72 um) when one piece is removed:
-band-gap narrowing off -1.14 um; Auger and SRH both off -1.00 um; Auger off -0.55 um; all built-in fields off +0.43 um;
-majority instead of minority mobility +0.11 um; SRH off -0.07 um; contact reflecting or perfect sink 0.00 um.
+What sets the thickness, as the move of the 50 % point (no-fit 2.56 um) when one piece is removed: band-gap narrowing off -1.00 um; Auger and SRH both off -0.92 um; Auger off -0.67 um; all built-in fields off +0.55 um; majority instead of minority mobility +0.28 um; SRH off -0.08 um; contact reflecting -0.01 um; contact perfect sink +0.00 um.
 In one sentence: **the PCC is a race between diffusion out of an undepletable n+ layer and Auger recombination in it, and
 the race is close because band-gap narrowing has removed most of the back-surface field.**
 
@@ -253,26 +252,32 @@ Auger rate. The largest no-fit uncertainty is the doping beyond the end of the S
 below 1e19 (nd135 = 1e18) are still running and are held constant at the 1e19 value meanwhile.
 Figure: figures/cce_firstprinciples_prediction.png.
 
-**With the first-principles minority-hole mobility (section 3; 2026-12-14 11:20 UTC).** Same Auger (dynamic), same SIMS tail.
-The mobility's phonon part is still a PLACEHOLDER (measured pure-Si lattice mobility) until the user's first-principles
-phonon-limited mobility is plugged in.
+**With the first-principles minority-hole mobility (section 3; updated 2026-12-14 11:50 UTC).** Same Auger (dynamic), same
+SIMS tail. The mobility's phonon part is still a PLACEHOLDER (measured pure-Si lattice mobility) until the user's
+first-principles phonon-limited mobility is plugged in.
 
 | H4 at 135 K, dynamic Auger | hole mobility | SRH | 10/50/90 % from the outer surface | rms vs Fe-55 |
 |---|---|---|---|---|
-| as above | Arora majority fit (empirical) | Fossum (empirical) | 1.98 / 2.83 / 4.08 um | 0.23 um |
-| | Arora majority fit | off | 1.90 / 2.74 / 3.95 um | 0.24 um |
-| **first-principles transport** | **minority, this work** | Fossum | **1.66 / 2.72 / 3.86 um** | **0.24 um** |
-| **most first-principles** | **minority, this work** | **off (intrinsic)** | **1.62 / 2.65 / 3.76 um** | **0.30 um** |
-| sensitivity | minority, neutral donors off | Fossum | 1.58 / 2.50 / 3.89 um | 0.36 um |
-| sensitivity | minority, neutral donors off | off | 1.55 / 2.42 / 3.75 um | 0.43 um |
+| empirical transport | Arora majority fit | Fossum (empirical) | 1.98 / 2.83 / 4.08 um | 0.23 um |
+|  | Arora majority fit | off | 1.90 / 2.74 / 3.95 um | 0.24 um |
+| **first-principles transport** | **minority, this work** | Fossum | **1.59 / 2.56 / 3.91 um** | **0.33 um** |
+| **most first-principles** | **minority, this work** | **off (intrinsic)** | **1.56 / 2.48 / 3.78 um** | **0.39 um** |
+| anchored | minority, x (2x Arora / this work) at 300 K | Fossum | 1.65 / 2.61 / 3.77 um | 0.31 um |
+|  | same | off | 1.61 / 2.53 / 3.66 um | 0.39 um |
+| bracket | minority, Erginsoy neutral donors | Fossum | 1.67 / 2.74 / 3.87 um | 0.22 um |
+|  | same | off | 1.62 / 2.66 / 3.77 um | 0.29 um |
+| bracket | minority, neutral donors off | Fossum | 1.58 / 2.53 / 3.91 um | 0.34 um |
+|  | same | off | 1.56 / 2.45 / 3.77 um | 0.40 um |
 
-The minority holes move 2-3x faster than the majority fit says, so they reach the poly from deeper: every crossing moves
-toward the contact, by 0.32 / 0.11 / 0.22 um (with the Fossum SRH). The 10 % point now lands on the data (1.66 vs 1.7 um), but the 50 % point is 0.4 um short
-of 3.1 um and the 90 % point 0.14-0.24 um short of 4.0. The measured profile is steeper between 50 and 90 % (0.9 um) than any
-version of the model (1.1-1.5 um), and shallower between 10 and 50 %. No input tried fixes that: faster holes, a different
-Auger C, SRH on or off and a longer SIMS tail all move the three points together (the 0.57 um tail even widens the 50-90 %
-gap). The 50 % point is the outlier in every version, so the remaining mismatch is the model's shape or the 50 % point
-itself, not the Auger or mobility inputs.
+Minority holes move 2.4-4.6x faster than the majority fit says (135 K, 1.5e18-1.3e20), so they reach the poly from deeper: every crossing moves toward
+the contact. The 10 % point lands near the data (1.59 vs 1.7 um), but the 50 % point is 0.54 um short of 3.1 um. The
+first-principles treatment of neutral donors (a hole on a neutral donor scatters ~10x less than Erginsoy's electron formula
+says) makes the 50 % point worse; Erginsoy happens to land closer. Anchoring the mobility to the measured 300 K ratio barely
+moves it (it lowers the mobility only above ~1e18, which squeezes the curve rather than shifting it). The measured
+profile is steeper between 50 and 90 % (0.9 um) than any version of the model, and shallower between 10 and 50 %: faster or
+slower holes, a different Auger C, SRH on or off and a longer SIMS tail all move the three points together. The 50 % point is
+the outlier in every version, so the remaining mismatch is the model's shape, the doping beyond the end of the SIMS, or the
+50 % point itself, not the Auger or mobility inputs.
 
 ## 3. Minority-hole mobility (transport/hole_mobility.py, 2026-12-14)
 
@@ -291,26 +296,33 @@ hole_mobility.py computes it from:
 - electron-hole collisions (attractive): full two-body kinematics with Pauli blocking of the final electron, exact/Born ratio
   for the reduced-mass problem. Tests: Maxwell molecules give n mu / m_h exactly; the infinitely heavy hole reproduces the
   slow-hole friction formula (0.2-0.6 %). The slow-hole formula overestimated e-h scattering by up to 5x when degenerate.
-- neutral donors (below the Mott density): Erginsoy. This is the least first-principles piece (a hole on a neutral donor is
-  not the e-H problem Erginsoy solved); the table carries a variant without it.
+- plasmons: emission and absorption of electron-gas plasmons (plasmon-pole coupling, q below the screening wavevector), as a
+  momentum-balance rate of the drifting hole population (positive by detailed balance; checked on 144 cases). +9-16 % on the
+  e-h rate at 300 K, nothing at 135 K above 3e19 (hbar w_p >> kT).
+- neutral donors (the localized fraction of the Altermatt statistics): a hole on a neutral hydrogenic donor is the
+  positron-hydrogen problem (no exchange; repulsive static field, attractive polarization), not the electron-hydrogen one
+  Erginsoy treated. Partial waves on the static + polarization potential, its one cutoff fixed by the exact positron-hydrogen
+  scattering length (reproduced: -2.104 vs -2.10 a0; static only +0.58 a0, the textbook value). For holes the cross section
+  is 4-11 % of Erginsoy's at thermal energies (heavy holes), ~1 % (light holes). Erginsoy and "off" are kept as brackets.
 - phonons: the phonon-limited mobility mu_L(T) enters as tau = tau_0 (kT/E)^1/2 with tau_0 set to give mu_L on the same bands.
   **PLACEHOLDER until the user's first-principles phonon-limited mobility is supplied:** measured 470 (T/300)^-2.2.
   Format to drop in: {"T_K": [...], "mu_cm2_Vs": [...]}, run `python transport/hole_mobility.py --phonon file.json`.
 
-| N (cm^-3) | 300 K minority (this work) | 300 K majority (Arora) | ratio | 135 K minority | 135 K, neutral off | 135 K majority (Arora) |
-|---|---|---|---|---|---|---|
-| 1.5e18 | 275 | 122 | 2.25 | 397 | 768 | 144 |
-| 4.5e18 | 193 | 83 | 2.33 | 200 | 399 | 105 |
-| 1.4e19 | 158 | 65 | 2.41 | 202 | 330 | 92 |
-| 4.2e19 | 148 | 58 | 2.53 | 249 | 301 | 88 |
-| 1.3e20 | 132 | 56 | 2.37 | 246 | 262 | 86 |
+| N (cm^-3) | 300 K minority | 300 K, Erginsoy | 300 K majority (Arora) | ratio | 135 K minority | 135 K, Erginsoy | 135 K, neutral off | 135 K majority (Arora) |
+|---|---|---|---|---|---|---|---|---|
+| 1.5e+18 | 297 | 269 | 122 | 2.43 | 654 | 381 | 699 | 144 |
+| 4.5e+18 | 223 | 186 | 83 | 2.70 | 331 | 189 | 353 | 105 |
+| 1.4e+19 | 177 | 151 | 65 | 2.70 | 309 | 199 | 322 | 92 |
+| 4.2e+19 | 157 | 145 | 58 | 2.69 | 297 | 248 | 301 | 88 |
+| 1.3e+20 | 136 | 132 | 56 | 2.44 | 262 | 246 | 262 | 86 |
 
-Validation at 300 K: 2.3-2.5x the majority value between 1e18 and 1e20, against the measured ~2x (del Alamo & Swanson); so
-within ~20 %, and a little high. What is left out would lower it: plasmon emission/absorption and dynamic screening (Fischetti
-1991), the overlap factors in e-h scattering. At 135 K the minority mobility dips near the Mott transition (neutral donors)
-and rises above it, as the electron gas becomes degenerate and stops scattering holes efficiently. The measured data
-(del Alamo & Swanson's papers on mtlsites.mit.edu and the NASA report) could not be downloaded here; the numbers to compare
-against are in those papers. Figure: figures/hole_mobility_fp.png. Results: results/hole_mobility_fp.json.
+Validation at 300 K: 2.4-2.7x the majority value between 1.5e18 and 1.3e20, against the measured ~2x (del Alamo &
+Swanson): 20-35 % high. Neither plasmons nor the neutral-donor treatment closes that (Erginsoy's formula, which over-scatters
+holes, gives 2.2-2.5x). Not included: dynamic screening of the single-particle e-h collisions, the overlap factors in e-h
+scattering, band tails. At 135 K the minority mobility dips near the Mott transition and rises above it, as the electron gas
+becomes degenerate and stops scattering holes efficiently. The measured data (del Alamo & Swanson's papers on mtlsites.mit.edu
+and the NASA report) could not be downloaded here; a quantitative test needs them. Figure: figures/hole_mobility_fp.png.
+Results: results/hole_mobility_fp.json.
 
 ### Counting (spins, identical electrons): derivation used by auger/direct_eeh.py
 

@@ -15,7 +15,10 @@ Inputs, all fixed before looking at the Fe-55 points:
 - model H4 (Fermi-Dirac, Mott transition, many-body band-gap narrowing) of src/dmtargets/cce_models.py.
 - hole mobility: 'arora' = the empirical MAJORITY-hole fit built into cce_models; 'fp' = our minority-hole mobility
   (transport/hole_mobility.py -> results/hole_mobility_fp.json, 135 K; its phonon part is a placeholder until the user's
-  first-principles phonon-limited mobility is supplied); 'fp_noneutral' = the same without neutral-donor scattering.
+  first-principles phonon-limited mobility is supplied; neutral donors as a hole on hydrogen, sigma_d0);
+  'fp_erginsoy' / 'fp_noneutral' = the same with Erginsoy's electron formula / without neutral-donor scattering (brackets);
+  'fp_anchor300' = fp x min(1, 2 mu_Arora(300 K, N) / mu_fp(300 K, N)): the computed T and N dependence anchored to the
+  measured ~2x majority ratio at 300 K (del Alamo & Swanson), as the Auger C is anchored to its measured 300 K value.
 - SRH: 'fossum' = the empirical doping-dependent SRH term built into cce_models; 'off' = intrinsic (Auger only), the
   first-principles baseline (a perfect crystal has no SRH; any SRH needs measured defect data).
   The swap is done here at run time (cm.mobility_p / cm.lifetime_p), not by editing cce_models.
@@ -49,7 +52,13 @@ def set_transport(mob='arora', srh='fossum', T=135.0):
         d = json.load(open(os.path.join(RES, 'hole_mobility_fp.json')))
         tab = d['T'][f'{T:.0f}']['table']
         lN = np.log([r['N'] for r in tab])
-        lm = np.log([r['mu' if mob == 'fp' else 'mu_no_neutral'] for r in tab])
+        key = {'fp': lambda r: r['mu'], 'fp_anchor300': lambda r: r['mu'], 'fp_noneutral': lambda r: r['mu_no_neutral'],
+               'fp_erginsoy': lambda r: r['mu_neutral']['erginsoy']}[mob]
+        lm = np.log([key(r) for r in tab])
+        if mob == 'fp_anchor300':                # x min(1, 2 mu_Arora(300 K) / mu_fp(300 K)): the measured ~2x at 300 K
+            t3 = d['T']['300']
+            f = np.minimum(1.0, 2.0 * np.array(t3['arora_majority_same_N']) / np.array([r['mu'] for r in t3['table']]))
+            lm = lm + np.log(f)
         cm.mobility_p = lambda N, T_=T: np.exp(np.interp(np.log(np.maximum(N, 1.0)), lN, lm))
     if srh == 'fossum':
         cm.lifetime_p = _LIFE0
@@ -148,7 +157,7 @@ def main():
 
     # transport variants (dynamic screening, SIMS-fit tail): mobility x SRH
     transport = {}
-    for mob in ('arora', 'fp', 'fp_noneutral'):
+    for mob in ('arora', 'fp', 'fp_anchor300', 'fp_erginsoy', 'fp_noneutral'):
         for srh in ('fossum', 'off'):
             set_transport(mob, srh)
             phi = cce('H4', z, S_cm_s=S, T=135.0, C_auger=C_of('dynamic'), table=sims_doping_table(lams[0], z_grid=z))
@@ -169,7 +178,7 @@ def main():
         references={k: {kk: vv for kk, vv in v.items() if kk != 'phi'} for k, v in refs.items()},
         transport_variants={k: {kk: vv for kk, vv in v.items() if kk != 'phi'} for k, v in transport.items()},
         transport_note=('dynamic screening, SIMS-fit tail; mobility arora = empirical majority fit, fp = first-principles '
-                        'minority (transport/hole_mobility.py), fp_noneutral = fp without neutral donors; srh fossum = '
+                        'minority (transport/hole_mobility.py), fp_erginsoy / fp_noneutral = Erginsoy / no neutral donors; srh fossum = '
                         'empirical, off = intrinsic. fp phonon part: ' + mob_src))
     os.makedirs(RES, exist_ok=True)
     json.dump(res, open(os.path.join(RES, 'cce_firstprinciples_prediction.json'), 'w'), indent=1, default=float)
@@ -199,6 +208,8 @@ def main():
                label='no fit + first-principles minority mobility')
     ax[1].plot(zo, transport['mob_fp__srh_off']['phi'], '-.', color='#2a8a5a', lw=1.4,
                label='same, SRH off (intrinsic)')
+    ax[1].plot(zo, transport['mob_fp_anchor300__srh_fossum']['phi'], ':', color='#2a8a5a', lw=1.6,
+               label='first-principles mobility anchored at 300 K')
     ax[1].plot(FE55_OUTER_UM, (0.1, 0.5, 0.9), 'ko', ms=6, label='Fe-55 10/50/90 % points')
     ax[1].axvline(D_STACK_UM, color='0.7', lw=0.8); ax[1].text(D_STACK_UM + 0.03, 0.95, 'poly/Si', fontsize=8, color='0.4')
     ax[1].set_xlim(1.2, 6); ax[1].set_xlabel('depth from the outer surface (um)'); ax[1].set_ylabel('collection probability')
