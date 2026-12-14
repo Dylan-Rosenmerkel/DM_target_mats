@@ -12,7 +12,7 @@ L=$DMT_WORK/queue72.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
 until tail -n1 $DMT_WORK/queue76.log 2>/dev/null | grep -q "queue 76 finished"; do sleep 120; done
 W=$DMT_WORK/interfaces/ip
-np_now(){ tail -n1 $DMT_WORK/queue77.log 2>/dev/null | grep -q "queue 77 finished" && echo "--np 4" || echo "--np 3 --nk 1"; }
+np_now(){ { tail -n1 $DMT_WORK/queue77.log 2>/dev/null | grep -q "queue 77 finished" || grep -q "^77 " $DMT_REPO/scripts/queue/paused.txt; } && echo "--np 4" || echo "--np 3 --nk 1"; }   # 4 cores once queue 77 is finished or paused
 ev(){ python -c "import json;r=json.load(open('$W/$1/ip.json'));print('Ev_vac %.3f (macro flatness %.3f, vac hi-lo %.3f)'%(r['Ev_vac'],r['macro_flatness_eV'],r['V_vac_hi']-r['V_vac_lo']))"; }
 if [ ! -f $W/Si_001/ip.json ]; then
   log "Si(001)-H 2x1 slab (relax)"

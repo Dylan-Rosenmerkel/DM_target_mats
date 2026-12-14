@@ -98,3 +98,10 @@ C below 1e19 was held at the 1e19 value.
   `cd /home/user/DM_target_mats; until tail -n1 ~/work/queue73.log 2>/dev/null | grep -q "queue 73 finished"; do bash scripts/queue/resume_all.sh >/dev/null; sleep 60; done`
 - GPAW work files: $DMT_WORK/pcc_fp/gpaw_eps (gs.gpw, si_k{12,16,24}_nb*.gpw; the k24 one is large, regenerable).
   QE form-factor runs: $DMT_WORK/pcc_fp/bgn_bloch, bgn_bloch_vb (regenerable).
+
+## 2026-12-14 13:57 UTC: ON HOLD (user)
+
+The user asked to stop PCC work for now (DFT and materials interfaces only). State at the pause:
+- Queue 77 (Auger) is paused in `scripts/queue/paused.txt`. Stage a135_3e19_eg109 was killed mid-run; nd135 and a135_3e19_static are done. Remove the line to resume.
+- The [211] eps_M(q) run finished. `bgn_rpa.eps_ratio` now uses the four-direction average, exact to l = 8 (commit da291281); the tests pass.
+- BGN run 3 crashed at json.dump (numpy arrays; fixed in run_bgn.py). Run 4 was stopped before writing, so `results/bgn_rpa.json` is still the old file. The rerun order below still applies, starting with run_bgn.py (~25 min).

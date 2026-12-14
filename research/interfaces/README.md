@@ -638,5 +638,15 @@ Caveats:
 - The alloy band edges interpolate linearly, with the gap bowing split evenly between Ec and Ev.
 - Mobilities are room-temperature values.
 - SrSn2As2's ε, masses and mobilities are placeholders.
-- ZnO (wurtzite) shows up in one electron stack next to zincblende layers. That mix is allowed by the in-plane match but is
-  unlikely to grow well; a growth-compatibility filter is a to-do.
+- ZnO (wurtzite) showed up in one electron stack next to zincblende layers. That mix is allowed by the in-plane match but is
+  unlikely to grow well. **Growth-compatibility filter added (2026-12-14):** `stack.search` now pairs non-vdW crystalline
+  layers only through facets with the same in-plane symmetry (square-square, hexagonal-hexagonal; `lattice.match(same_symmetry=True)`).
+  A hexagonal net on a square one nucleates in rotational domains (GaN(0001) on Si(001): two domains at 90 degrees). vdW films
+  are exempt. In the SrSn2As2 search, the (001) electron stacks lose GaN/Si(001) and GaN/GaAs(001) and now pass through a vdW
+  layer (SrSn2As2 / ZnO / GaN / MoS2 or WSe2 / Si, max step 0.25 eV, unchanged). The (001) hole stacks and all (111) stacks are
+  unchanged. `scripts/optimize_stacks.py` was rerun with the filter (`results/opt_SrSn2As2.*`, 2026-12-14). The best
+  (001) electron stack is now SrSn2As2 / ZnO / GaN / WSe2 (or MoS2) / Si at CCE 0.60 with 0.2 eV interface dipoles (was 0.63 via
+  GaN / Si(001)); without dipoles all (001) electron stacks still give CCE ~0. The (001) hole stacks still collect nothing
+  (interface losses 0.99). The (111) bests are unchanged (e 0.68, h 0.68). The (001) hole layers changed from WSe2 / Ge to
+  WSe2 / SiGe through data updates since 2026-12-10, not through the filter. Chemistry at each interface (oxide on arsenide,
+  reactions with Si) and growth temperatures are still unchecked.
