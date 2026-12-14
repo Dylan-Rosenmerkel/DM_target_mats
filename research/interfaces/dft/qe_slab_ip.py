@@ -171,6 +171,7 @@ def layer_cut(conv, n_period, period_c, gap_axis_tol=0.5):
 NQL = 4                     # tetradymite slab thickness (quintuple layers); --nql for convergence
 
 
+TERM = 'halfSr'             # SrSn2As2 faces: 'halfSr' (stoichiometric) or 'As' (Sr-free, Sn2As2/As-terminated); --term
 SURF = None                 # '001': Si/Ge(001)-H 2x1 monohydride instead of (111)-H (--surface)
 NK = None                   # pw.x -nk (default min(np, 2)); --nk 1 cuts memory for big slabs (no per-pool FFT/Davidson copies)
 MEM_GB = 0                  # --mem-gb: wait until this much RAM is available before each pw.x launch (shared 4-core box)
@@ -239,13 +240,15 @@ def slab_cell(mat):
         c = TETRADYMITE[mat][3]
         return layer_cut(tetradymite(mat), NQL, c / 3), [c / 3]
     if mat == 'SrSn2As2':
-        return srsn2as2_slab(), [26.728 / 3]
+        return srsn2as2_slab(term=TERM), [26.728 / 3]
     raise KeyError(mat)
 
 
-def srsn2as2_slab(n_blocks=3):
+def srsn2as2_slab(n_blocks=3, term='halfSr'):
     """Stoichiometric, Sr-half-terminated SrSn2As2(0001) slab in a 2x1 surface cell: n Sn2As2 blocks, n-1 full Sr layers inside,
-    one Sr (half layer) on each face. Charge-neutral and non-polar on average (Sr2+ halves balance (Sn2As2)2-)."""
+    one Sr (half layer) on each face. Charge-neutral and non-polar on average (Sr2+ halves balance (Sn2As2)2-).
+    term='As': both face Sr layers removed, so each face ends on the As plane of a Sn2As2 block (Sr-free, 4 electrons short of
+    stoichiometry, i.e. hole-doped). Brackets the electropositive half-Sr surface dipole from the other side."""
     conv = srsn2as2().repeat((2, 1, 2))
     z = conv.positions[:, 2]
     sr = np.where(conv.get_chemical_symbols() == np.array('Sr'))[0] if False else \
@@ -259,7 +262,7 @@ def srsn2as2_slab(n_blocks=3):
     drop = []
     for zt in (lo, hi):
         idx = [k for k in range(len(s)) if sym[k] == 'Sr' and abs(zz[k] - zt) < 0.1]
-        drop.append(idx[0])
+        drop.extend(idx if term == 'As' else idx[:1])
     del s[drop]
     s.positions[:, 2] -= s.positions[:, 2].min()
     cell = s.cell.copy(); cell[2] = [0, 0, s.positions[:, 2].max() + VAC]
@@ -418,16 +421,17 @@ def main():
     ap.add_argument('--no-relax', action='store_true')
     ap.add_argument('--nql', type=int, default=4, help='tetradymite slab thickness; != 4 is stored as <mat>_<n>QL')
     ap.add_argument('--surface', choices=['111', '001'], help="Si/Ge: '001' = (001)-H 2x1 monohydride (stored as <mat>_001)")
+    ap.add_argument('--term', default='halfSr', choices=['halfSr', 'As'], help="SrSn2As2 face termination (use with --label)")
     ap.add_argument('--label', help='extra result key suffix for a geometry variant, e.g. InAs_ideal (own work dir)')
     ap.add_argument('--nk', type=int, help='pw.x k-point pools (default min(np, 2)); 1 = least memory')
     ap.add_argument('--mem-gb', type=float, default=0, help='wait for this much available RAM before each pw.x run')
     a = ap.parse_args()
-    global NQL, SURF, NK, MEM_GB
-    mat = a.mat; NQL = a.nql; SURF = a.surface; NK = a.nk; MEM_GB = a.mem_gb
+    global NQL, SURF, NK, MEM_GB, TERM
+    mat = a.mat; NQL = a.nql; SURF = a.surface; NK = a.nk; MEM_GB = a.mem_gb; TERM = a.term
     ensure_mat(mat)
     key = mat + (f'_{NQL}QL' if NQL != 4 else '') + (f'_{SURF}' if SURF == '001' else '') + (f'_{a.label}' if a.label else '')
     wd = os.path.join(a.work, key); os.makedirs(wd, exist_ok=True)
-    res = dict(mat=key, nql=NQL, surface=SURF, label=a.label, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
+    res = dict(mat=key, nql=NQL, surface=SURF, label=a.label, term=TERM if mat == 'SrSn2As2' else None, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
 
     # 1. bulk, scalar-relativistic and with SOC: [Ev - Vbar]
     B = bulk_cell(mat)

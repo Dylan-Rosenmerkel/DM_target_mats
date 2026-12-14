@@ -61,14 +61,17 @@ RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_offsets.json')
 
 # species of each material on the (cation, anion) sites; masses only label the species for pw.x
 SPECIES = {'Si': ('Si', 'Si'), 'Ge': ('Ge', 'Ge'), 'GaP': ('Ga', 'P'), 'GaAs': ('Ga', 'As'), 'AlP': ('Al', 'P'),
-           'AlAs': ('Al', 'As'), 'InAs': ('In', 'As'), 'GaSb': ('Ga', 'Sb'), 'InP': ('In', 'P')}
-MASS = {'Si': 28.086, 'Ge': 72.63, 'Ga': 69.723, 'P': 30.974, 'As': 74.922, 'Al': 26.982, 'In': 114.82, 'Sb': 121.76}
+           'AlAs': ('Al', 'As'), 'InAs': ('In', 'As'), 'GaSb': ('Ga', 'Sb'), 'InP': ('In', 'P'),
+           'ZnTe': ('Zn', 'Te'), 'CdTe': ('Cd', 'Te'), 'HgTe': ('Hg', 'Te')}   # II-VI: wide-screen bridges (2026-12-14)
+MASS = {'Si': 28.086, 'Ge': 72.63, 'Ga': 69.723, 'P': 30.974, 'As': 74.922, 'Al': 26.982, 'In': 114.82, 'Sb': 121.76,
+        'Zn': 65.38, 'Cd': 112.41, 'Hg': 200.59, 'Te': 127.60}
 A_EXP = {'Si': 5.431, 'Ge': 5.658, 'GaP': 5.451, 'GaAs': 5.653, 'AlP': 5.464, 'AlAs': 5.661, 'InAs': 6.058, 'GaSb': 6.096,
-         'InP': 5.869}
+         'InP': 5.869, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461}
 # (110) biaxial strain: eps_perp = -R110 * eps_par, R110 = (C11 + 3 C12 - 2 C44) / (C11 + C12 + 2 C44) (only the E(c) scan guess)
-R110 = {'Si': 0.51, 'Ge': 0.45, 'GaAs': 0.55, 'InAs': 0.67, 'GaP': 0.53, 'AlAs': 0.55, 'GaSb': 0.55, 'InP': 0.68, 'AlP': 0.55}
+R110 = {'Si': 0.51, 'Ge': 0.45, 'GaAs': 0.55, 'InAs': 0.67, 'GaP': 0.53, 'AlAs': 0.55, 'GaSb': 0.55, 'InP': 0.68, 'AlP': 0.55,
+        'ZnTe': 0.76, 'CdTe': 0.95, 'HgTe': 0.91}   # II-VI from C11/C12/C44 (Landolt-Bornstein)
 C12_C11 = {'Si': 0.385, 'Ge': 0.375, 'GaP': 0.443, 'GaAs': 0.453, 'AlP': 0.45, 'AlAs': 0.47, 'InAs': 0.543, 'GaSb': 0.455,
-           'InP': 0.557}
+           'InP': 0.557, 'ZnTe': 0.571, 'CdTe': 0.686, 'HgTe': 0.683}
 
 
 def env():

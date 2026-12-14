@@ -1,0 +1,1 @@
+until tail -n1 $DMT_WORK/queue78.log 2>/dev/null | grep -q "queue 78 finished"; do sleep 120; done   
