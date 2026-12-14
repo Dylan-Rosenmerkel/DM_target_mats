@@ -192,5 +192,31 @@
   "Ev_vac_SR": -4.561852521744872,
   "Ev_vac": -4.545801825067803,
   "Ec_vac_expgap": -3.3758018250678035
+ },
+ "InAs_ideal": {
+  "mat": "InAs_ideal",
+  "nql": 4,
+  "surface": null,
+  "label": "ideal",
+  "ecut_Ry": 70.0,
+  "pseudo": "PseudoDojo v0.4 PBE FR (ONCV)",
+  "Eg_exp": 0.415,
+  "bulk_sr_Ev_minus_Vbar": 4.085421180478569,
+  "bulk_sr_gap_PBE": 2.69491096105412e-11,
+  "bulk_fr_Ev_minus_Vbar": 4.204170689167848,
+  "bulk_fr_gap_PBE": 7.23154869319842e-12,
+  "dSOC_VBM": 0.11874950868927847,
+  "slab_natoms": 18,
+  "slab_formula": "As9In9",
+  "V_vac_hi": 7.298318725806694,
+  "V_vac_lo": 7.298373191406597,
+  "Vmacro_mid": -1.3640002919312737,
+  "windows_A": [
+   2.1418264402140523
+  ],
+  "macro_flatness_eV": 0.022509290927657855,
+  "Ev_vac_SR": -4.5769250700593505,
+  "Ev_vac": -4.458175561370072,
+  "Ec_vac_expgap": -4.043175561370072
  }
 }
