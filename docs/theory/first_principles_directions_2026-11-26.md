@@ -494,3 +494,18 @@ not Si. The Si holds only the diffusion tail from ~3×10²⁰ at the interface; 
   SIMS slope held and depths counted from the poly/Si interface, no C fits (rms ≥ 0.59 µm; smaller C is worse). With a free depth
   offset d of the Fe-55 origin, rms ~0.24 µm at C = 1×10⁻³⁰–2.8×10⁻³¹ with d = 0.74–1.2 µm, about the ~0.9 µm coating stack.
   Open question to the user: where is zero of the 1.7/3.1/4.0 µm depths, and how thick is the inner poly?
+
+**Answer and recalibration (2026-12-14, 04:00 UTC; user: "The poly is about a micron and I believe it's from the outer layer of
+the CCDs. Also when these operate the polysilicon is acting as an ohmic contact for a frontside applied substrate voltage").**
+- Depth origin = the outer back surface. The digitized ToF-SIMS puts the poly/Si interface at 1.45 µm (`cce_models.D_STACK_UM`),
+  so the Fe-55 points sit 0.25/1.65/2.55 µm into the Si (`FE55_SI_UM`).
+- Ohmic poly: minority holes reaching it are lost at the thermionic velocity, S = √(kT/2πm*) = 2.2×10⁶ cm/s at 135 K
+  (`cce_models.s_ohmic`). The Fe-55 depths do not depend on S (< 0.02 µm from 10³ cm/s to ∞); the collection at the interface and
+  the few-electron 210Pb feed do (×200 between 10⁴ cm/s and ∞).
+- Production H4 (`pcc_h4_calibrate.py`): the measured SIMS in the Si plus a fitted tail (0.49 µm/e-fold) and C_eff = 8.9×10⁻³² cm⁶/s
+  give 1.81/2.78/4.11 µm from the outer surface (rms 0.20 µm); with C = 2.8×10⁻³¹, 2.10/2.92/4.20 (rms 0.28). H0–H3 on the same
+  profile miss by rms 0.54–1.18 µm. P diffused from the poly (Fair–Tsai, 850 °C, ~8 h) with C = 2.8×10⁻³¹ gives rms 0.26 µm and
+  predicts the measured SIMS slope (0.46–0.50 µm/e-fold).
+- Item 1 stands: C(n, T) at n = 10¹⁹–10²⁰, 135 K, decides between C_eff ~ 9×10⁻³² and the ~2×10⁻³¹ expected (queue 77).
+- Products made with the old origin (track MCs, Fe-55 smearing, Gumbel templates, explainer figures) are stale; see the
+  research README.

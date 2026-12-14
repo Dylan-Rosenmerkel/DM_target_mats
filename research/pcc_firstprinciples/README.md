@@ -2,30 +2,73 @@
 
 User requests (2026-12-14): "Is there a way that we can somehow calculate the partial charge collection layer from first
 principles" ("In silicon"), and "Calculate these from first principles and make no mistakes."
-**Correction from the user the same day:** "that plateau is the polysilicon, anything after it is the silicon and the phos that
-diffuses into the silicon." An earlier version of this README put a 3e20 cm^-3 plateau inside the crystalline Si. That was wrong:
-it misread the user's answer. Everything below uses the corrected picture.
+**Corrections from the user the same day:**
+1. "that plateau is the polysilicon, anything after it is the silicon and the phos that diffuses into the silicon." (An earlier
+   version of this README put a 3e20 cm^-3 plateau inside the crystalline Si; that misread the user's answer.)
+2. "The poly is about a micron and I believe it's from the outer layer of the CCDs. Also when these operate the polysilicon is
+   acting as an ohmic contact for a frontside applied substrate voltage." So the Fe-55 depths 1.7/3.1/4.0 um count from the
+   OUTER back surface, and the poly is the ohmic back contact.
+Everything below uses this picture.
 
-## The physical picture (corrected)
+## The physical picture
 
-- Back-side stack, outside in (user, 2026-11-26): oxides / in-situ-doped (ISDP) poly / nitride / ISDP poly gettering layer lying
-  directly on the Si. The coating stack is ~0.9 um (Rice TOF-SIMS).
-- The ~3e20 cm^-3 SIMS plateau is the inner P-doped poly. It is the phosphorus source and the electrical contact. In the collection
-  model it enters only through the surface recombination velocity S at the poly/Si interface (direct poly contact, no
-  interfacial oxide: S ~ 1e5 cm/s, range 1e4-1e6).
-- The crystalline Si holds only the phosphorus that diffused in from the poly: ~3e20 at the interface, falling by one e-fold per
-  0.43-0.52 um (measured down to 3e19); below 3e19 the SIMS says nothing (the Fe-55 data need a flatter ~0.7 um/e-fold tail in
-  the user's physics model). There is NO plateau inside the Si. P above 1e20 exists only in the first ~0.5 um of Si.
-- Figure: figures/backside_P_profile.png (fig_backside_profile.py). Model: src/dmtargets/cce_models.py now has no plateau in the Si
-  (z_p fixed at 0; every earlier calibration had driven it to < 2e-5 um anyway, so H2/H4 results are unchanged).
+- Back-side stack, outside in: oxides / ISDP poly / nitride / ISDP gettering poly lying directly on the Si; ~1 um of poly in all
+  (user). The measured ToF-SIMS (docs/ccd_discovery_summary-2/figures/tofsims_back.png, digitized by
+  src/analysis/sims_back_digitize.py into data/pcc/sims_back_P_digitized.json) puts the poly/Si interface at D_STACK_UM = 1.45 um
+  below the outer surface: the ~3e20 plateau (the gettering poly) ends there, the interfacial-oxide Cs2Si+ bump sits at ~1.4 um.
+  The depth axis is Si-calibrated (oxide/nitride widths +-30 %); the fit below does not depend on d = 1.35-1.55 um.
+- Everything above the Si is dead. The gettering poly is the phosphorus source and the ohmic contact through which the substrate
+  voltage applied on the front reaches the back. An ohmic contact keeps the carriers at equilibrium, so minority holes that reach
+  it are lost as fast as the interface allows: the thermionic (Richardson) velocity S = sqrt(kT / 2 pi m*_h) = 2.2e6 cm/s at
+  135 K, 2.6e6 at 185 K (m*_h = 0.66 m0; cce_models.s_ohmic). This is the boundary condition at z' = 0.
+- The crystalline Si holds only the phosphorus that diffused in: ~2.5e20 at the interface, measured down to 3e19 at 2.42 um
+  (local e-folds 0.31-0.43 um near the top, ~0.66 um below 5e19). There is NO plateau inside the Si.
+- Figure: figures/backside_P_profile.png (fig_backside_profile.py): SIMS, layers, interface, model tail, and the collection curve
+  against the Fe-55 points, all vs depth from the outer surface.
 
-## What sets the collection depth, and what is (still) computed here
+## Result: the calibrated back contact (src/analysis/pcc_h4_calibrate.py -> data/pcc/cce_h4_manybody.json)
 
-A hole created in the P-doped Si behind the poly must diffuse or drift out before it recombines; in the doped tail the hole
-lifetime is eeh Auger, 1/tau = C n^2 with n the free-electron density. Which densities matter (H4, 135 K, scale C by x0.1 in one
-density window only; shifts of the 10/50/90 % points in um):
+Doping in the Si = the measured SIMS from the interface to its end, then an e-folding tail lam2 (the only free shape parameter).
+Model H4 (Fermi-Dirac statistics + Mott-transition ionization + many-body band-gap narrowing), 135 K, ohmic poly. Fit of lam2 and
+an effective eeh Auger coefficient to the Fe-55 points (targets 1.7/3.1/4.0 um - 1.45 um in the Si coordinate):
 
-| n window (cm^-3) | production H4 profile | SIMS slope (lam1 0.47, lam2 0.513) |
+| quantity | value |
+|---|---|
+| lam2 (tail below the SIMS) | 0.49 um per e-fold |
+| C_eff (eeh Auger) | 8.9e-32 cm^6/s (standard 2.8e-31; first-principles expectation at 135 K ~2e-31) |
+| 10/50/90 % from the outer surface, 135 K | 1.81 / 2.78 / 4.11 um (targets 1.7 / 3.1 / 4.0), rms 0.20 um |
+| same, C = 2.8e-31 (no Auger fit) | 2.10 / 2.92 / 4.20 um, rms 0.28 um |
+| same at 185 K (same C_eff) | 1.69 / 2.54 / 3.77 um |
+| collection at the interface, 0.5 um, 1 um into the Si | 1.7e-3, 0.14, 0.34 |
+
+Other models on the same measured doping, ohmic poly, C = 2.8e-31 (src/analysis/pcc_cce_models.py -> data/pcc/cce_models.json,
+figure latex/figures/cce_models_outer_origin.png;
+10/50/90 % from the outer surface, rms vs Fe-55):
+H0 diffusion only 2.31/3.34/4.82 (0.61); H1 ideal built-in field 1.86/2.48/3.33 (0.54); H2 Boltzmann + Slotboom BGN 2.86/4.18/5.30
+(1.18); H3 Boltzmann + del Alamo BGN 2.74/3.73/4.55 (0.77); H4 2.10/2.92/4.20 (0.28). Only Fermi-Dirac + many-body BGN gets
+close, and with C free H2/H3 still miss (rms 0.47/0.49 um, C driven to its bound; fe55_sims_table_fit.py).
+
+Independent check, no Auger fit (src/analysis/p_diffusion_profile.py): diffusing P from a 3e20 poly source with the Fair-Tsai
+kink-and-tail model and asking which anneal reproduces the Fe-55 points with H4 and C = 2.8e-31 gives 850 C (the coolest anneal
+scanned, so the optimum may lie lower and longer), ~8 h: crossings
+2.10/2.92/3.90 um from the outer surface (rms 0.26 um) and a profile whose e-folds, 0.46 um (3e20-3e19) and 0.50 um (3e19-3e18),
+match the measured SIMS slope that the fit was never shown.
+
+### What the contact does and does not change
+
+The Fe-55 depths do not depend on the contact's recombination velocity: S from 1e3 cm/s to a perfect sink moves them by
+< 0.02 um, because the holes that reach the interface would mostly have recombined by Auger anyway. The collection right at the
+interface does depend on it (eta(0) = 3.4e-2 at 1e4 cm/s, 1.9e-2 at 1e5, 1.7e-3 at the ohmic 2.2e6, 0 for a perfect sink), and
+with it the few-electron feed of surface 210Pb (point deposits, 1-5 e per kg-yr): 0.06 / 0.49 / 6.7 / 13 for the same four S.
+The ohmic contact the user describes is the high end. (210Pb source exp(-z'/3 um) from the poly/Si interface, the convention of
+all PCC scripts; counted from the outer surface it is x exp(-1.45/3) = 0.62 on every k >= 1 bin.)
+
+### Which densities matter, and so what is computed from first principles
+
+In the doped tail the hole lifetime is eeh Auger, 1/tau = C n^2 (n = free-electron density). Scaling C by x0.1 in one density
+window at a time (H4, 135 K, shifts of the 10/50/90 % points in um):
+
+| n window (cm^-3) | production H4 profile (before the outer-origin fit) | SIMS slope (lam1 0.47, lam2 0.513) |
 |---|---|---|
 | 1e20 - 1e21 | 0.000 / 0.000 / 0.000 | -0.018 / -0.003 / -0.002 |
 | 3e19 - 1e20 | -0.447 / -0.085 / -0.055 | -0.230 / -0.069 / -0.045 |
@@ -33,30 +76,31 @@ density window only; shifts of the 10/50/90 % points in um):
 | 3e18 - 1e19 | -0.006 / -0.014 / -0.013 | -0.005 / -0.015 / -0.013 |
 | 1e17 - 3e18 | ~0 | ~0 |
 
-So:
-1. **The electrically active fraction of P does not matter** (activation_sensitivity.py, results/activation_sensitivity.json):
-   with every P atom above n_max inactive, the 10/50/90 % points move by < 0.01 um for n_max = 2e20, 1e20 and 5e19; only an
-   unphysical ceiling of 3e19 moves the 10 % point (by -0.18 um). The phosphorus-vacancy cluster DFT planned for this (dft/,
-   queue 76) was cancelled before it ran; the driver stays in dft/ for reference.
-2. **The one first-principles number that matters is C(n, T) at 135 K for n = 1e19-1e20** (mainly 3e19-1e20). The standard value
-   (2.8e-31 cm^6/s) is a 300 K, non-degenerate value; at 3e19-1e20 and 135 K the electrons are degenerate (E_F - E_c ~ 33-74 meV
-   against kT = 11.6 meV), a regime no published calculation covers. Queue 77 computes the direct part at 1e19, 3e19 and 1e20
-   (plus validation at 300 K / 1e18 and bounds on screening and band-gap narrowing).
+1. **The electrically active fraction of P does not matter** (activation_sensitivity.py): with every P atom above n_max inactive,
+   the points move by < 0.01 um for n_max = 2e20, 1e20, 5e19; only an unphysical 3e19 ceiling moves the 10 % point (-0.18 um).
+2. **The one first-principles number that matters is C(n, T) at 135 K for n = 1e19-1e20.** The fit says C_eff ~ 9e-32, about
+   x2-3 below the first-principles expectation (~2e-31 at 135 K, Bushick & Kioupakis T-model) and x3 below the standard 2.8e-31.
+   At 3e19-1e20 and 135 K the electrons are degenerate (E_F - E_c ~ 33-74 meV against kT = 11.6 meV), a regime no published
+   calculation covers. Queue 77 computes the direct part at 1e19, 3e19, 1e20 (validation at 300 K / 1e18 first); then the
+   collection depths are PREDICTED with no fit (Task 11).
 
-## The calibration tension the corrected picture exposes (sims_constrained_fit.py)
+### How the depth origin was settled (fe55_outer_origin_fit.py, fe55_sims_table_fit.py, sims_constrained_fit.py)
 
-The production calibrations (src/analysis/pcc_h4_calibrate.py, pcc_cce_models.py) fit both tail slopes. H4 returns lam1 = 1.0 um,
-twice the SIMS value; H2 returns 0.59 um. With no plateau in the Si, lam1 is MEASURED (0.43-0.52 um) and only the tail below 3e19
-(lam2) is free. With lam1 held at the SIMS value and the Fe-55 depths counted from the poly/Si interface, H4 cannot reproduce
-1.7/3.1/4.0 um: best rms 0.59-0.68 um at C = 2.8e-31 (10 % point at ~1.1 um, too shallow), and a smaller C makes it worse. So the
-earlier "the Fe-55 shape prefers a x10-30 smaller effective Auger" depended on the free lam1 (fitted to 1.0 um, twice the SIMS
-value) and does not hold with the measured slope and this depth origin.
-If the Fe-55 depths are instead counted from a point d above the interface (fitted d with lam2 free), the rms comes back to the
-production value (~0.24 um) with d = 0.74-1.2 um at C = 1e-30 - 2.8e-31: about the ~0.9 um coating stack. C and d are degenerate
-(a smaller C needs a larger d: C = 3e-32 gives rms 0.16 um but needs d = 1.6-1.7 um, more than the whole stack). The open question for the user: is zero of the 1.7/3.1/4.0 um depths the poly/Si interface, the
-top of the inner poly, or the outer surface of the stack? And how thick is the inner poly (the width of the SIMS plateau)?
-The remaining shape mismatch (the model rises fast from 10 to 50 % and slowly to 90 %, the targets the other way round) is the
-same in every variant and was already in the production fit.
+With the Fe-55 depths counted from the poly/Si interface and the measured slope, no H4 fit works (rms >= 0.59 um, and a smaller C
+makes it worse). Letting the origin float puts it 0.74-1.2 um above the interface (C and the origin are degenerate). Counted from
+the outer surface, as the user then confirmed, the fit works with the interface anywhere in 1.35-1.55 um: rms 0.17-0.21 um with
+the analytic slope, 0.20 um on the measured SIMS table (production). The remaining shape mismatch (the model rises fast from 10 to
+50 % and slowly to 90 %, the targets the other way round) is in every variant.
+
+### Downstream products made with the old origin (STALE until rerun)
+
+The code now uses the outer origin everywhere (Gumbel through the Fe-55 points at FE55_SI_UM = 0.25/1.65/2.55 um in z', whose own
+eta(0) is 7.3 %; dead stack D_STACK_UM = 1.45 instead of 3.3 um; ohmic S), but these outputs on disk predate it: the 210Pb/210Bi
+track MCs and their scans and templates (pcc_track_mc*, pcc_bi210_mc*, pcc_track_scans*), the Fe-55 smearing studies
+(fe55_smearing.json, fe55_deposit_smearing.json, cce_pdiff_smear.json), the Gumbel point templates and ratios (si_pcc_profile,
+pcc_surface_floor), the explainer figures (fig_explainer.py) and the best-estimate / LEE budgets built on them. They are rerun
+with Task 11 (first-principles C). P. Perez Cobo's digitized curves (data/pcc/cce_ppc.json) are still shifted by 3.3 um, the
+stack of the DAMIC-M CCDs in that talk; whether to re-shift them is a separate question.
 
 ## 1. Active phosphorus (dft/): CANCELLED 2026-12-14
 

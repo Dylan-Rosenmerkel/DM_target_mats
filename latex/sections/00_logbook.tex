@@ -146,6 +146,24 @@ interface (rms misfit $\geq0.59~\mu$m, and a weaker Auger coefficient makes it w
 So the earlier conclusion that the Fe-55 shape wants a ten to thirty times weaker Auger coefficient does not stand; what the data
 constrain depends on where depth zero is, which I have asked the user.
 
+\textbf{14 Dec, the back contact recalibrated from the outer surface.} The user answered the open question: the Fe-55 depths
+(10/50/90\,\% collection at 1.7/3.1/4.0~$\mu$m) count from the outer back surface, the polysilicon is about a micron thick, and in
+operation it is the ohmic contact through which the substrate voltage, applied on the front, reaches the back. I digitized the
+back-side SIMS: the phosphorus plateau of the gettering poly ends, and the silicon begins, 1.45~$\mu$m below the outer surface.
+So the three collection points lie only 0.25, 1.65 and 2.55~$\mu$m into the silicon. An ohmic contact keeps the carriers at
+equilibrium, so a hole that reaches it is lost as fast as the interface can take it: at the thermal (Richardson) velocity,
+$2\times10^{6}$~cm/s at 135~K. The model now uses the measured SIMS phosphorus in the silicon, an exponential tail below where the
+SIMS ends, and this contact. With the Auger coefficient fitted, it gives 1.81/2.78/4.11~$\mu$m (rms 0.20~$\mu$m); with the
+textbook coefficient, 2.10/2.92/4.20 (rms 0.28). The fitted coefficient, $9\times10^{-32}$~cm$^6$/s, is two to three times below
+what theory expects at 135~K, which the first-principles Auger runs will test. Two checks support the picture. First, phosphorus
+diffused from the poly in a standard diffusion model, with the anneal chosen only to match the Fe-55 points, comes out with the
+slope the SIMS measured (0.46--0.50~$\mu$m per e-fold). Second, the simpler collection models (no field, ideal field, Boltzmann
+statistics with either band-gap-narrowing model) all miss on the same profile by 0.5--1.2~$\mu$m. The contact speed does not move
+the Fe-55 depths. It does set how much charge is collected right at the interface, and with it the few-electron rate from surface
+$^{210}$Pb, which changes 200-fold between a slow ($10^4$~cm/s) and a perfect sink; the ohmic contact sits near the high end.
+The $^{210}$Pb track simulations, Fe-55 smearing studies and explainer figures were made with the old depth origin and will be
+rerun once the first-principles Auger coefficient is in.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.

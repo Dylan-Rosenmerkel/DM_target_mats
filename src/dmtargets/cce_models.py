@@ -17,14 +17,23 @@ Material models: Arora hole mobility (T-dependent), Auger (C = 2.8e-31 cm^6/s, e
 model's own statistics: Boltzmann ionization for H2/H3, Fermi-Dirac + Mott for H2fd/H3fd/H4; fixed 2026-12-14, before which
 H4 used the Boltzmann density, which saturates near Nc and undercounts n by up to x9 at the 3e20 cm^-3 interface concentration) + SRH lifetime, P donor ionization energy
 45 meV reduced as 1 / (1 + (N/3e18)^2) (Altermatt-like), Boltzmann statistics (degeneracy neglected).
-Doping profile (SIMS-anchored). The ~3e20 cm^-3 plateau of the back-side SIMS is the inner in-situ-doped polysilicon (the
-gettering layer that lies directly on the silicon; user, 2026-11-26 and 2026-12-14). It is the phosphorus source and the contact,
-and enters this model only through the surface recombination velocity S at z' = 0. The crystalline Si holds only the phosphorus
-that diffused in from it: there is NO plateau inside the Si. The profile starts at the interface concentration n_s = 3e20 cm^-3 at
-z' = 0, falls with the measured tail e-folding lam1 (SIMS 0.43-0.52 um) to n_kink = 3e19 cm^-3, then with a flatter
-"kink-and-tail" e-folding lam2, on the 1.15e11 cm^-3 bulk. lam1, lam2 (and S) are calibrated so that H2 (H4) reproduces the user's
-10/50/90 % points (1.7/3.1/4.0 um); H0, H1 and H3 then use the SAME doping and surface. Before 2026-12-14 a plateau of width z_p
-inside the Si was allowed; every calibration drove it to zero (z_p < 2e-5 um), and it is now fixed at zero.
+Geometry and doping (user, 2026-11-26 and 2026-12-14; back-side ToF-SIMS, docs/ccd_discovery_summary-2/figures/tofsims_back.png).
+From the outer back surface in: oxides / ISDP poly / nitride / ISDP gettering poly lying directly on the Si (~1 um of poly in all).
+The ~3e20 cm^-3 SIMS plateau is the gettering poly: the phosphorus source, and the ohmic contact through which the front-side
+substrate voltage reaches the back. Everything above the Si is dead. In this model the poly enters only through the boundary
+condition at z' = 0: an ohmic contact holds the carriers at equilibrium, so minority holes that reach it are lost at the fastest
+rate the interface allows, the thermionic (Richardson) velocity S = s_ohmic(T) = sqrt(kT / 2 pi m*_h) ~ 2e6 cm/s at 135 K
+(m*_h = 0.66 m0, the hole Richardson constant of Si). The Fe-55 collection depths do not depend on S (1e3 cm/s to infinity:
+< 0.02 um), but the collection at the very interface does (eta(0) from 4e-2 at 1e3 cm/s to 4e-6 at infinity) and with it the
+few-electron feed of surface sources (x300 over that range); production uses s_ohmic(T). The
+crystalline Si starts D_STACK_UM = 1.45 um below the outer surface and holds only the phosphorus that diffused in from the poly:
+there is NO plateau inside the Si.
+Fe-55 collection depths: the user's 10/50/90 % points 1.7/3.1/4.0 um (FE55_OUTER_UM) are counted from the OUTER surface, so in
+this model's coordinate they sit at FE55_OUTER_UM - D_STACK_UM = 0.25/1.65/2.55 um. (Until 2026-12-14 they were applied at z'
+itself, i.e. from the poly/Si interface; with the measured SIMS slope that cannot be fitted, rms >= 0.59 um.)
+Profiles: sims_doping_table() = the digitized SIMS in the Si (to its end, 2.42 um, ~3e19) plus an exponential tail lam2 beyond
+it (the production H4 calibration, src/analysis/pcc_h4_calibrate.py); doping() = the analytic two-slope form (lam1 to n_kink,
+then lam2), kept for sensitivity studies.
 """
 from __future__ import annotations
 
@@ -33,6 +42,41 @@ import numpy as np
 KB = 8.617333e-5           # eV/K
 T_DEF = 135.0
 N_BULK = 1.15e11
+D_STACK_UM = 1.45          # poly/Si interface below the outer back surface: SIMS P starts to fall and the interfacial SiO2Cs2+ bump
+                           # sits at ~1.40-1.45 um (Si-calibrated depth axis; the oxide/nitride layers above carry ~30 % error)
+FE55_OUTER_UM = (1.7, 3.1, 4.0)   # user's Fe-55 10/50/90 % collection depths, counted from the OUTER surface (user, 2026-12-14)
+FE55_SI_UM = tuple(round(v - D_STACK_UM, 6) for v in FE55_OUTER_UM)   # the same points below the poly/Si interface (z')
+SIMS_END_UM = 2.42         # last reliable digitized SIMS depth (~3e19 cm^-3); beyond it the tail is the e-folding lam2
+M_RICHARDSON_H = 0.66       # hole Richardson mass of Si, A**/A0 (Sze & Ng, Physics of Semiconductor Devices, 3rd ed., Table 3.3)
+
+
+def s_ohmic(T=T_DEF, m_rel=M_RICHARDSON_H):
+    """Recombination velocity (cm/s) of an ideal ohmic contact for minority holes: the thermionic-emission (Richardson)
+    velocity sqrt(kT / 2 pi m*), the largest flux per unit excess density an interface can absorb. 2.2e6 cm/s at 135 K."""
+    kT_J = KB * T * 1.602176634e-19
+    return float(np.sqrt(kT_J / (2 * np.pi * m_rel * 9.1093837e-31)) * 100.0)
+
+
+def sims_doping_table(lam2, d=D_STACK_UM, z_grid=None, z_sims_end=SIMS_END_UM, path=None):
+    """(z', N) table for doping(table=...): the digitized back-side SIMS (data/pcc/sims_back_P_digitized.json, made by
+    src/analysis/sims_back_digitize.py; 5-pixel running mean in log N) from the poly/Si interface at outer depth d down to
+    z_sims_end, then N_end exp(-(z' - z'_end)/lam2). N excludes N_BULK (doping() adds it)."""
+    import json
+    import os
+    from .paths import REPO
+    if z_grid is None:
+        z_grid = np.linspace(0.0, 8.0, 1601)
+    dat = json.load(open(path or os.path.join(REPO, 'data', 'pcc', 'sims_back_P_digitized.json')))
+    zs, Ns = np.array(dat['depth_um']), np.array(dat['P_cm3'])
+    lg = np.convolve(np.log(Ns), np.ones(5) / 5, mode='same')
+    m = (zs > 1.0) & (zs <= z_sims_end)
+    zs, Ns = zs[m] - d, np.exp(lg[m])
+    keep = zs >= 0
+    zz, NN = zs[keep], Ns[keep]
+    if zz[0] > 1e-9:
+        zz, NN = np.r_[0.0, zz], np.r_[np.exp(np.interp(0.0, zs, np.log(Ns))), NN]
+    tail = z_grid[z_grid > zz[-1]]
+    return np.r_[zz, tail], np.r_[NN, NN[-1] * np.exp(-(tail - zz[-1]) / lam2)]
 
 
 def doping(z, lam1=0.47, lam2=0.7, n_s=3e20, n_kink=3e19, table=None, z_p=0.0):

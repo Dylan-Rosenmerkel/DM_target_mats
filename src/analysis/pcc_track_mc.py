@@ -12,7 +12,9 @@ out of the back surface leave only part of their energy. Model (simple, document
      T(s) = T0 (1 - s/R)^(1/1.67); energy deposited in 0.02 um steps; electrons crossing z' < 0 leave the CCD (energy lost).
      Straight lines overstate penetration (real tracks are diffusive): an upper bound on how much tracks smear the collection.
   collection: each step's pairs n_i = dE_i / 3.75 eV collected with probability eta(z'_i) (binomial); k = sum.
-Profiles: linear w = 3.1 um; the user's physics profile (Gumbel, eta(0) = 1.1 %); physics profile + 1 % / 3 % surface floor.
+Profiles: linear w = 3.1 um; the user's physics profile (Gumbel through the Fe-55 points, which count from the OUTER surface: in this
+z' (below the poly/Si interface) they sit at FE55_SI_UM = 0.25/1.65/2.55 um and eta(0) = 7.3 %; until 2026-12-14 they were applied at
+z' itself, eta(0) = 1.1 %); physics profile + 1 % / 3 % surface floor.
 Output: data/pcc/pcc_track_mc.json (feed per bin, counts/kg-yr, k = 0..30, tracks vs points) and track templates
 data/pcc/pcc_template_pb210_track_<profile>.csv (bulk radiogenic term added as in the point templates).
 """
@@ -21,6 +23,7 @@ import numpy as np
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.path.insert(0, os.path.join(R, 'src'))
 OUTD = os.environ.get('DMT_PCC_OUT') or os.path.join(R, 'data', 'pcc')   # results dir (smoke tests write elsewhere)
 from dmtargets.pcc_background import gumbel_profile, pcc_ne_spectrum, write_template   # noqa: E402
+from dmtargets.cce_models import FE55_SI_UM   # noqa: E402
 rng = np.random.default_rng(20261126)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25      # decays / kg / yr
 EPS, LAM, NDEC, DS = 3.75, 3.0, int(os.environ.get('NDEC', 400000)), 0.02
@@ -29,8 +32,8 @@ SRC = os.environ.get('PB_SOURCE', 'si')                # 'si' (exp(3 um) in Si) 
 T_DEAD = float(os.environ.get('T_DEAD_UM', 0.9)) if SRC != 'si' else 0.0
 PSET = os.environ.get('PROFILE_SET', 'std')            # 'std' (linear / physics / floors) | 'cce' (H0-H3 back-contact models, pcc_cce_models.py)
 SFX = ('' if MODEL == 'csda' else '_' + MODEL) + ('' if SRC == 'si' else '_' + SRC) + ('' if PSET == 'std' else '_' + PSET) + \
-      ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')      # 3.3 um = full backside stack (poly + SiO2 + Si3N4, SIMS)            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
-g = gumbel_profile(1.7, 3.1, 4.0)
+      ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')      # measured stack (oxides + poly, SIMS) 1.45 um = cce_models.D_STACK_UM            #  backscatter, dmtargets.electron_mc; validated: Si backscatter 0.17)
+g = gumbel_profile(*FE55_SI_UM)
 
 
 def eta_gumbel(z, floor=0.0):

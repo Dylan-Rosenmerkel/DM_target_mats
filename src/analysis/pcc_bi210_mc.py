@@ -17,6 +17,7 @@ R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); sys.pa
 OUTD = os.environ.get('DMT_PCC_OUT') or os.path.join(R, 'data', 'pcc')   # results dir (smoke tests write elsewhere)
 from dmtargets.electron_mc import track                       # noqa: E402
 from dmtargets.pcc_background import gumbel_profile, write_template   # noqa: E402
+from dmtargets.cce_models import FE55_SI_UM   # noqa: E402
 rng = np.random.default_rng(210)
 PB = 56e-9 * 86400 * 38.0 / (2.33 * 38.0 * 0.0675 / 1000.0) * 365.25
 EPS, LAM, NDEC, Z_STOP = 3.75, 3.0, int(os.environ.get('NDEC', 100000)), 20.0
@@ -25,7 +26,7 @@ PSET = os.environ.get('PROFILE_SET', 'std')            # as pcc_track_mc.py: std
 SHAPE = os.environ.get('BI_SHAPE', 'measured')          # 'measured' (default since 2026-11-27, audit item O3) | 'allowed' (earlier runs)
 SFX = ('' if SRC == 'si' else '_' + SRC) + ('' if PSET == 'std' else '_' + PSET) + \
       ('' if SRC == 'si' or T_DEAD == 0.9 else f'_dead{T_DEAD:g}')
-g = gumbel_profile(1.7, 3.1, 4.0)
+g = gumbel_profile(*FE55_SI_UM)          # Fe-55 points from the outer surface -> z' below the poly/Si interface
 eta_g = lambda z, fl=0.0: fl + (1 - fl) * (1 - np.exp(-np.exp((z - g['mu']) / g['beta'])))
 PROFILES = {'linear3.1': lambda z: np.clip(z / 3.1, 0, 1), 'phys': eta_g, 'phys_floor0.01': lambda z: eta_g(z, 0.01),
             'phys_floor0.03': lambda z: eta_g(z, 0.03)}
