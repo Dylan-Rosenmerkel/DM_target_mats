@@ -644,5 +644,9 @@ Caveats:
   A hexagonal net on a square one nucleates in rotational domains (GaN(0001) on Si(001): two domains at 90 degrees). vdW films
   are exempt. In the SrSn2As2 search, the (001) electron stacks lose GaN/Si(001) and GaN/GaAs(001) and now pass through a vdW
   layer (SrSn2As2 / ZnO / GaN / MoS2 or WSe2 / Si, max step 0.25 eV, unchanged). The (001) hole stacks and all (111) stacks are
-  unchanged. `results/opt_SrSn2As2.*` (2026-12-10) predate the filter. Chemistry at each interface (oxide on arsenide,
+  unchanged. `scripts/optimize_stacks.py` was rerun with the filter (`results/opt_SrSn2As2.*`, 2026-12-14). The best
+  (001) electron stack is now SrSn2As2 / ZnO / GaN / WSe2 (or MoS2) / Si at CCE 0.60 with 0.2 eV interface dipoles (was 0.63 via
+  GaN / Si(001)); without dipoles all (001) electron stacks still give CCE ~0. The (001) hole stacks still collect nothing
+  (interface losses 0.99). The (111) bests are unchanged (e 0.68, h 0.68). The (001) hole layers changed from WSe2 / Ge to
+  WSe2 / SiGe through data updates since 2026-12-10, not through the filter. Chemistry at each interface (oxide on arsenide,
   reactions with Si) and growth temperatures are still unchecked.
