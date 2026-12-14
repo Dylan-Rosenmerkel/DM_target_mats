@@ -472,6 +472,12 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   so InAs passes at 10 K and, marginally, at 40 K (phi_min 0.21 eV). Pending: the HSE06 correction (test values suggest
   InAs moves ~0.1 eV down relative to Si: hole drop ~+0.27, barrier ~0.15 eV, i.e. pass at 10 K, fail at 40 K) and the
   ideal-surface comparison (queue 72).
+  **InAs(110) ideal surface (queue 72, 2026-12-14 20:46 UTC).** Ev_vac = -4.458 eV on the unrelaxed slab (macro flatness
+  0.023 eV, vacuum levels equal), 0.36 eV *above* the accepted partial relaxation (-4.816). The (110) buckling (As out,
+  In in) is a surface dipole that lowers the valence-band top by 0.36 eV. If the relaxation moves the level monotonically,
+  the error of stopping early is a fraction of 0.36 eV and its sign makes the vacuum-route hole drop larger, not smaller.
+  The size of this shift is why the screen uses the explicit Si|InAs interface (hole drop -0.08 eV), which has no free
+  surface; the candidates table is unchanged.
   **Sb2Te3 G0W0 (2026-12-12 22:47 UTC).** dEv = -0.703, dEc = -0.494 eV (gap 0.039 -> 0.248 eV, PBE -> QP). With GW,
   Sb2Te3 sits 0.07 eV below Si (hole drop +0.07) and its Ec 0.14 eV above Ev(Si), so the alignment alone would pass at 10 K
   (not at 40 K); it still fails because it grows natively p-type. The GW shifts of the three tetradymites are now all
