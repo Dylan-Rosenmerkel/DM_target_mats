@@ -608,6 +608,14 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the
   alignment, so relaxation, ~50 h here, is not worth it).
+  **SrSn2As2 slab result (queue 74, 2026-12-14 22:17 UTC; ideal geometry, half-Sr faces, 2x1, 30 atoms).** Ev_vac =
+  -2.313 eV with SOC (dSOC -0.034; PBE gap SR/SOC 0.093/0.121 eV; flatness 0.034 eV; vacuum levels equal). The slab work
+  function (V_vac - E_F) is 2.48 eV, close to that of Sr metal (~2.6 eV): the outermost layer is the half-monolayer of Sr,
+  about 2 A outside the last As plane, and its electropositive surface dipole sets the vacuum level. Taken at face value the
+  SrSn2As2 valence band would sit 2.3 eV above Si's (EA-rule estimate: ~0.6 eV above). That free-surface dipole does not
+  survive at a bonded interface, so the vacuum route is not usable for SrSn2As2. Its offset needs the explicit interface
+  (Si(111) | SrSn2As2(0001), 77 atoms, §3b; or a smaller first cell) or, as a cheaper bound, a second slab with Sn2As2-terminated
+  faces. The tier-0 stacks keep the EA-rule value until then.
   **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of
