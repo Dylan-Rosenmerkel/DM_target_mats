@@ -583,6 +583,20 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   - Uncertainty: transitivity of the bridge 0.05-0.1 eV, Si | AlAs relaxation tail 0.05 eV, strain correction 0.02 eV, so
     about +-0.1 eV, which spans zero. Either way the hole step is within ~0.1 eV of zero, and InAs offers no robust downhill
     path for holes into Si. The mid-gap traps at the 11.6 %-mismatched interface (Bessire et al.) stay the likelier decider.
+  **Candidates table now uses the explicit interface (2026-12-14).** `scripts/backside_candidates.py` takes an explicit
+  interface offset, where one exists, in place of the vacuum (ionization-potential) route. For InAs it uses the AlAs bridge
+  (mean of the natural and core routes, with SOC and HSE). The InAs row moves from hole drop +0.34 eV (vacuum route + HSE;
+  pass at 10 K) to -0.08 eV (fail at 10 and 40 K). The 0.42 eV between the two routes is the interface dipole, which the
+  vacuum route replaces by the two free-surface dipoles. It is a warning for the other vacuum-route rows: the tetradymite
+  verdicts rest on margins of 0.4-1.3 eV (broken gap) and survive it, but Sb2Te3 (+0.07 eV) would not. Queue 68 computes
+  those dipoles explicitly. The vacuum-route value stays in the json (`hole_drop_ip_route`) and in a note under the table.
+  **Si(001)-H relax snapshots (queue 72).** `dft/slab_snapshot.py` is the slab version of `sl_snapshot.py`. It copies the
+  running density, resets the xml positions to the step the density belongs to (Angstrom positions converted to
+  fractional), runs pp.x and applies the `qe_slab_ip` lineup. SCF 7 (max force 0.007 Ry/bohr, threshold 0.003): Ev_vac =
+  -4.569 eV with SOC, against -4.634 eV for Si(111)-H, so the (001)-H surface has a 0.065 eV smaller ionization potential.
+  The two vacuum levels are equal (symmetric slab) and the macroscopic average is flat to 0.04 eV. A background loop
+  snapshots every new SCF (`$DMT_WORK/interfaces/si001_snapshots.log`). Once Ev_vac is stable to ~5 meV between steps, the
+  relax can be capped so the queue moves on.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the
