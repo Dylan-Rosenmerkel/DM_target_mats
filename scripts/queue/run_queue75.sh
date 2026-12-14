@@ -21,7 +21,7 @@ cd $DMT_REPO
 summ(){ python -c "import json;r=json.load(open('$1/offset.json'));print('natural %.3f strained %.3f core-route %.3f (PBE, no SOC; flatness %.3f/%.3f; band overlap %+.2f eV%s)'%(r['dEv'],r['dEv_strained'],r['dEv_core_route'],r['flat_A'],r['flat_B'],r['band_overlap'],', BROKEN GAP' if r['broken_gap'] else ''))"; }
 # Third field: -nk; fourth: ionic-step cap. AlAs|InAs capped at 12 on 2026-12-14 02:25 UTC (core-route lineup unchanged within
 # 0.01 eV since step 4, forces in the slow tail) to free the machine for the first-principles PCC calculations (queue 76).
-for pair in "Si AlAs 4 20" "AlAs InAs 2 12"; do
+for pair in "Si AlAs 4 20" "AlAs InAs 2 10"; do   # AlAs|InAs cap 12 -> 10 (2026-12-14 06:50 UTC): smeared SCFs ~8 min/iteration, the relax was creeping (~0.01 eV/step), one more step gives a consistent final density
   set -- $pair; A=$1; B=$2; NK=$3; MS=$4
   W=$DMT_WORK/interfaces/${A}${B}110_mean
   [ -f $W/offset.json ] && continue

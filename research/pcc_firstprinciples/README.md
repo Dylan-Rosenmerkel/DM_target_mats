@@ -132,7 +132,7 @@ final-state errors <= 10 / 25 meV, and no valence state above the VBM. Queue 77 
 |---|---|---|---|---|
 | 18 s/p/d WFs, 12^3 (used until now) | 136 / 388 meV | 7.8 / 19 meV | 18 / 28 meV | **+440 meV** |
 | 8 sp3 WFs, 12^3, frozen to VBM + 2.3 eV | 1.2 / 3.6 meV | 2.2 / 4.5 meV | 15 / 37 meV | none |
-| 8 sp3 WFs, 16^3 | (running) | | | |
+| 8 sp3 WFs, 16^3 (wan16sp3; PASSED, used by queue 77) | 0.23 / 0.76 meV | 2.2 / 4.5 meV | 8.5 / 13.5 meV | none (top VB 0.06 eV below the VBM off the grid) |
 
 The 18-function model is exact on its grid (0.06 meV) but between grid points near Gamma its top valence band rises up to
 0.44 eV above the true maximum. The 300 K validation run had just started on it: it was stopped and no result from that model
