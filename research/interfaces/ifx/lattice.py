@@ -77,10 +77,18 @@ def _direct(fa: tuple, sa: tuple):
     return _strain(np.array(fa).reshape(2, 3), np.array(sa).reshape(2, 3))
 
 
-def match(A, B, max_area=80.0, length_tol=0.06, only=None):
+FACET_SYMMETRY = {'(001)': 'square', '(111)': 'hexagonal', '(0001)': 'hexagonal', '(110)': 'rectangular'}
+
+
+def match(A, B, max_area=80.0, length_tol=0.06, only=None, same_symmetry=False):
     """Best lattice match of A on B over all facet pairs. Returns dict(facetA, facetB, strain_1to1, strain, area) or None
     when either material has no in-plane lattice (or no facet in `only`). strain: best coincidence strain within max_area (A^2) and length_tol;
-    falls back to the 1:1 strain when no coincidence cell is found."""
+    falls back to the 1:1 strain when no coincidence cell is found.
+    same_symmetry: growth-compatibility filter for covalent/ionic (non-vdW) epitaxy. Only facets with the same in-plane point
+    symmetry may pair (square-square, hexagonal-hexagonal, rectangular-rectangular). A coincidence cell can match a
+    hexagonal net to a square one in area and lengths, but the film then nucleates in several rotational domains (e.g. GaN(0001)
+    on Si(001): two domains 90 degrees apart, with a high density of domain boundaries), so such a pair is not a single-crystal
+    interface. vdW epitaxy is exempt: the film's orientation is set by its own layers."""
     fA, fB = facets(A), facets(B)
     if only:                       # orientation constraint, e.g. {'(001)', '(0001)'}: keep only these facets
         fA = {k: v for k, v in fA.items() if k in only}
@@ -90,6 +98,8 @@ def match(A, B, max_area=80.0, length_tol=0.06, only=None):
     best = None
     for na, va in fA.items():
         for nb, vb in fB.items():
+            if same_symmetry and FACET_SYMMETRY.get(na) != FACET_SYMMETRY.get(nb):
+                continue
             ta, tb = tuple(va.ravel()), tuple(vb.ravel())
             s11 = _direct(ta, tb) if abs(np.linalg.det(va[:, :2]) / np.linalg.det(vb[:, :2]) - 1) < 0.3 else 9.9
             # only compare 1:1 between same-symmetry nets

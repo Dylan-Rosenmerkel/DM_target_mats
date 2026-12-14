@@ -45,11 +45,12 @@ def edge(m, carrier):
     return m.Ec if carrier == 'e' else m.Ev
 
 
-def interface(A, B, carrier, max_strain, only=None):
+def interface(A, B, carrier, max_strain, only=None, same_symmetry=True):
+    """same_symmetry: growth-compatibility filter (see lattice.match); applies to non-vdW, crystalline pairs only."""
     o = offset(A, B)
     amorph = 'amorphous' in (A.struct, B.struct)
     vdw = A.vdw or B.vdw
-    mt = None if amorph else match(A, B, only=only)
+    mt = None if amorph else match(A, B, only=only, same_symmetry=same_symmetry and not vdw)
     st = mt['strain'] if mt else 0.0
     ok = amorph or (vdw and mt is not None) or (mt is not None and st <= max_strain)
     return ok, dict(A=A.name, B=B.name, barrier=o.barrier(carrier), drop=o.drop(carrier), dEc=o.dEc, dEv=o.dEv,
@@ -59,7 +60,7 @@ def interface(A, B, carrier, max_strain, only=None):
 
 def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_strain=0.04, min_gap=0.0, top=10,
            exclude_elements=('Hg', 'Cd', 'Tl'), allow_amorphous=False, window_margin=0.3, extra_filter=None,
-           orientation='(001)', graded=False, absorber_strain=None):
+           orientation='(001)', graded=False, absorber_strain=None, same_symmetry=True):
     """... graded=True: a step between two members of one alloy family can be replaced by a compositional grade, so it
     costs no abrupt barrier (its 'barrier' is kept as 'barrier_abrupt' and set to 0, 'graded' = True). Crossing a grade
     still needs a field; ifx.optimize sizes it."""
@@ -91,7 +92,7 @@ def search(mats, target='SrSn2As2', end='Si', carrier='e', max_layers=3, max_str
         k = (A.name, B.name)
         if k not in cache:
             cap = absorber_strain if (absorber_strain is not None and A.name == target) else max_strain
-            ok, st = interface(A, B, carrier, cap, only=only)     # absorber_strain: the absorber relaxes anyway
+            ok, st = interface(A, B, carrier, cap, only=only, same_symmetry=same_symmetry)  # absorber_strain: absorber relaxes
             st['graded'] = False
             if graded and same_family(by, A.name, B.name):
                 st['barrier_abrupt'] = st['barrier']; st['barrier'] = 0.0; st['graded'] = True

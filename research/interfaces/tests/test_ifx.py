@@ -76,6 +76,20 @@ def test_grading_beats_abrupt_step():
     assert r2.cce_absorber > r1.cce_absorber
 
 
+def test_growth_symmetry_filter():
+    """Non-vdW epitaxy needs the same in-plane symmetry: wurtzite GaN(0001) matches Si(111) but not Si(001) (rotational
+    domains), while a vdW film (Bi2Se3) is exempt on either face."""
+    from ifx import lattice as Lt, stack as St
+    by = {m.name: m for m in M}
+    assert Lt.match(by['GaN'], by['Si'], only={'(001)', '(0001)'}) is not None          # area/length coincidence exists
+    assert Lt.match(by['GaN'], by['Si'], only={'(001)', '(0001)'}, same_symmetry=True) is None
+    assert Lt.match(by['GaN'], by['Si'], only={'(111)', '(0001)'}, same_symmetry=True) is not None
+    ok, st = St.interface(by['Bi2Se3'], by['Si'], 'h', 0.04, only={'(001)', '(0001)'})
+    assert ok and st['vdw']
+    ok, _ = St.interface(by['GaN'], by['Si'], 'e', 0.04, only={'(001)', '(0001)'})
+    assert not ok
+
+
 def test_stack_search_runs():
     st, cands = search(M, target='SrSn2As2', end='Si', carrier='e', max_layers=2, max_strain=0.04, top=3)
     assert st and st[0].layers[0] == 'SrSn2As2' and st[0].layers[-1] == 'Si'
