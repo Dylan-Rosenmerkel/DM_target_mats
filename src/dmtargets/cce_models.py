@@ -13,7 +13,9 @@ where L is the depth at which the doping meets the depleted bulk. The models dif
     H3  alternative at 135 K:      p0 ~ exp(dEg_delAlamo/kT) / N_D+   (incomplete ionization + del Alamo BGN)
 Band-gap narrowing (BGN) raises p0 where the doping is high and so pushes holes TOWARD the heavily doped surface; at 135 K
 (kT = 11.6 meV) it rivals the doping-gradient field (kT per e-fold), so H2/H3 collect much less near the surface than H1.
-Material models: Arora hole mobility (T-dependent), Auger (C = 2.8e-31 cm^6/s) + SRH lifetime, P donor ionization energy
+Material models: Arora hole mobility (T-dependent), Auger (C = 2.8e-31 cm^6/s, eeh, on the free-electron density of the
+model's own statistics: Boltzmann ionization for H2/H3, Fermi-Dirac + Mott for H2fd/H3fd/H4; fixed 2026-12-14, before which
+H4 used the Boltzmann density, which saturates near Nc and undercounts n by up to x9 in the plateau) + SRH lifetime, P donor ionization energy
 45 meV reduced as 1 / (1 + (N/3e18)^2) (Altermatt-like), Boltzmann statistics (degeneracy neglected).
 Doping profile (SIMS-anchored, as in the user's physics model): plateau 3e20 cm^-3 to depth z_p, tail e-folding 0.47 um down to
 3e19 cm^-3, then a flatter "kink-and-tail" e-folding lam2, on the 1.15e11 cm^-3 bulk. z_p, lam2 and S are calibrated so that H2
@@ -62,8 +64,17 @@ def mobility_p(N, T=T_DEF):
     return 54.3 * t ** -0.57 + 1.36e8 * T ** -2.23 / (1 + (N / (2.35e17 * t ** 2.4)) ** (0.88 * t ** -0.146))
 
 
-def lifetime_p(n, N):
-    return 1.0 / (2.8e-31 * n ** 2 + (1 + N / 5e16) / 1e-5)
+def lifetime_p(n, N, C_auger=2.8e-31):
+    """Minority-hole lifetime (s): eeh Auger C n^2 on the free-electron density n, plus an empirical doping-dependent SRH term.
+    C_auger: a number (cm^6/s) or a callable C(n) for a density-dependent coefficient (e.g. screening of phonon-assisted Auger)."""
+    C = C_auger(n) if callable(C_auger) else C_auger
+    return 1.0 / (C * n ** 2 + (1 + N / 5e16) / 1e-5)
+
+
+def free_electrons_fd(N, T=T_DEF):
+    """Free-electron density (cm^-3) from Fermi-Dirac statistics with incomplete ionization and the Mott transition (fermi_eta)."""
+    eta, Nc = fermi_eta(np.asarray(N, float), T)
+    return Nc * fermi_eta.__F12__(eta)
 
 
 def fermi_eta(N, T=T_DEF):
@@ -165,7 +176,7 @@ def log_p0(model, z, T=T_DEF, **dop):
     return bgn / kT - np.log(n)
 
 
-def cce(model, z_grid=None, S_cm_s=1e5, T=T_DEF, z_end=None, **dop):
+def cce(model, z_grid=None, S_cm_s=1e5, T=T_DEF, z_end=None, C_auger=2.8e-31, **dop):
     """Collection probability phi(z') on z_grid (um). Finite-volume solve of the adjoint equation."""
     if z_grid is None:
         z_grid = np.linspace(0.0, 8.0, 1601)
@@ -175,9 +186,10 @@ def cce(model, z_grid=None, S_cm_s=1e5, T=T_DEF, z_end=None, **dop):
         z_end = z[np.argmax(N < 1e15)] if np.any(N < 1e15) else z[-1]
     m = z <= z_end
     zz = z[m]; h = np.diff(zz)
-    n = N[m] if model in ('H0', 'H1') else ionized(N[m], T)   # (lifetime only; Auger uses the free-electron density)
+    # free electrons for the Auger term, from the same statistics as the model's potential
+    n = N[m] if model in ('H0', 'H1') else (free_electrons_fd(N[m], T) if (model == 'H4' or model.endswith('fd')) else ionized(N[m], T))
     D = mobility_p(N[m], T) * KB * T * 1e8               # um^2/s
-    tau = lifetime_p(np.maximum(n, 1.0), N[m])
+    tau = lifetime_p(np.maximum(n, 1.0), N[m], C_auger)
     lp = log_p0(model, zz, T, **dop)
     lp = lp - lp.max()
     w = np.exp(lp) * D                                    # p0 D at nodes

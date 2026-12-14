@@ -100,6 +100,19 @@ close to the $\approx-0.5$\,eV expected from Si$/$GaAs\,$\approx0$ plus GaAs$/$A
 between steps 14 and 20 moved the natural route by $+0.08$\,eV but the core route by only $-0.005$\,eV. The two routes
 now agree to 0.03\,eV, and we take $\pm0.05$\,eV as this leg's relaxation uncertainty. The AlAs$|$InAs leg started at 17:25.
 
+\textbf{14 Dec: can the PCC layer be computed from first principles?} The collection depth of the back contact is a device result:
+holes made in the phosphorus-doped layer must drift or diffuse out before they recombine. A one-at-a-time sensitivity of the
+back-contact model (H4, 135~K) shows what sets it: the hole lifetime in the n$^+$ layer (lifetime $\times10$ moves the 50\,\% point
+by $-1.2~\mu$m), then the mobility and the band-gap narrowing (about $\pm0.25~\mu$m each). The surface recombination velocity,
+the donor level, the Mott density and 120--150~K do not matter. While checking the lifetime I found a bug: the Auger term of H4 used
+the Boltzmann free-electron density, which saturates near $N_c$ and is 9 times too low in the $3\times10^{20}$~cm$^{-3}$ plateau,
+so Auger was up to 80 times too weak. With the consistent (Fermi--Dirac, Mott) density, Auger dominates the lifetime, H4 fits the
+Fe-55 points less well (rms $0.23~\mu$m instead of 0.02), the onset collapses ($\eta(0.5~\mu\mathrm{m})$: $1.4\times10^{-2}\to6\times10^{-5}$),
+and the $^{210}$Pb point deposits at 1--5~e$^-$ go from 72 to 875 per kg\,yr. The Fe-55 shape prefers an effective Auger
+coefficient about $10^{-32}$~cm$^6$/s (121 per kg\,yr). Whether that is real Auger physics in degenerate silicon at 135~K or
+electrically inactive phosphorus in the plateau is exactly what a first-principles calculation can settle (plan:
+\texttt{docs/theory/first\_principles\_directions\_2026-11-26.md}). The H4-based background numbers in the earlier reports are stale until then.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.

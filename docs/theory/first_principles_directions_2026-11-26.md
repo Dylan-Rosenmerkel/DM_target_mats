@@ -425,3 +425,60 @@ The budget (lee_candidate_budget.py) leaves three classes. Each predicts a diffe
 4. Spatial-temporal correlation of LEE clusters with preceding muons or high-energy deposits (trap filling).
 
 With a capture source (capture_calibration_design.py), the NR template and the flux scaling come for free.
+
+## Result: the hole lifetime in the back contact sets the PCC depth; Auger density bug fixed (2026-12-14)
+User question: can the partial-charge-collection (PCC) layer be computed from first principles, in silicon?
+
+**What sets the depth (one-at-a-time sensitivity, H4 at 135 K on the best Fair profile; scratch study):**
+
+| input | shift of the 50 % point |
+|---|---|
+| hole lifetime in the n⁺ layer ×10 / ×0.1 | −1.23 / +0.43 µm |
+| mobility ×2 / ×0.5 | −0.25 / +0.18 µm |
+| band-gap narrowing ×0.8 / ×1.2 | −0.21 / +0.29 µm |
+| S = 10²–10⁷ cm/s | 0 |
+| donor level ±20 %, Mott density ×2, T = 120–150 K | ≤ 0.04 µm |
+
+Holes recombine inside the doped layer before they reach the surface, so S is irrelevant for the depth (it only sets the onset).
+The lifetime is the lever.
+
+**Bug found and fixed.** `cce()` fed the eeh Auger term (C n² with C = 2.8×10⁻³¹ cm⁶/s) with the Boltzmann `ionized()` density
+even for H4, whose own potential uses Fermi–Dirac + Mott ionization. The Boltzmann formula saturates near N_c (8.5×10¹⁸ at 135 K):
+n = 1.85×10¹⁹ instead of 1.0×10²⁰ at N = 10²⁰, 3.4×10¹⁹ instead of 3×10²⁰ in the plateau, so the Auger rate was too low by up to ×80.
+H4 and H2fd/H3fd now use `free_electrons_fd()`; H2/H3 (Boltzmann by construction) are unchanged. `cce(..., C_auger=)` takes a number
+or a callable C(n). Tests: `src/tests/test_cce_models.py`.
+
+**Consequences (all at 135 K, S = 10⁵ cm/s):**
+- With the consistent density, Auger dominates the lifetime in the plateau (SRH ×10 either way moves the 50 % point < 0.1 µm).
+- H4 recalibrated to the Fe-55 points (`src/analysis/pcc_h4_calibrate.py`, the generator audit A3 lacked): rms 0.23 µm (was 0.02),
+  crossings 1.93/2.80/4.08 vs 1.7/3.1/4.0; the plateau length goes to zero (z_p → 0).
+- P-diffusion fit (`p_diffusion_profile.py`) rerun: best is now Fair–Tsai kink-and-tail, C_s 3×10²⁰, 1050 °C for 36 min
+  (was the Fair box, 1050 °C for 600 min), crossings 1.84/2.81/4.10, rms 0.20 µm (was 0.31).
+- The onset collapses: η(0.5 µm) 1.4×10⁻² → 6×10⁻⁵. The ²¹⁰Pb point-deposit feed at 1–5 e⁻ (surface source, λ = 3 µm) goes from
+  72 to 875 per kg·yr.
+- The Fe-55 shape itself prefers a weaker effective Auger: refitting H4 for each coefficient gives
+
+  | C (cm⁶/s) | rms (µm) | η(0.5 µm) | ²¹⁰Pb points 1–5 e⁻ (/kg·yr) |
+  |---|---|---|---|
+  | 2.8×10⁻³¹ | 0.23 | 6×10⁻⁵ | 875 |
+  | 1.0×10⁻³¹ | 0.17 | 7×10⁻⁴ | 1107 |
+  | 3×10⁻³² | 0.08 | 4×10⁻³ | 480 |
+  | 1×10⁻³² | 0.015 | 1.1×10⁻² | 121 |
+
+  So the effective eeh Auger rate in the degenerate plateau at 135 K is worth a factor ~10 in the few-electron surface background,
+  and the Fe-55 shape alone prefers it ×10–30 below the standard (non-degenerate, 300 K) value. Two physical candidates:
+  (1) the Auger coefficient itself is smaller in degenerate n⁺ Si at 135 K (screening of the phonon-assisted part, phonon occupation);
+  first-principles values at 300 K and 10¹⁸ cm⁻³: eeh 3.19×10⁻³¹ (direct 0.86, phonon-assisted 2.33; Bushick & Kioupakis,
+  PRL 131, 076902 (2023), arXiv:2207.08028), with the phonon-assisted part reduced at high density by screening;
+  their numbers alone (0.86 + 2.33/(1 + n/2×10¹⁹)) still give rms 0.19 µm, so (1) by itself does not obviously close the gap;
+  (2) electrically inactive phosphorus: at 3×10²⁰ much of the P is clustered or precipitated (P_nV clusters, SiP), and the Auger rate
+  goes as the ACTIVE density squared.
+- The downstream H4 products (`data/pcc/pcc_track_mc_joy*_h4*.json`, `pcc_bi210_mc*_h4*.json`, `fe55_smearing.json`,
+  `cce_pdiff_smear.json`, `lee_candidate_budget`, the "73 per kg·yr" and "133 with H4" in the reports) were made with the buggy
+  Auger term and are STALE. Rerun them once the Auger/activation question below is settled, so they are not redone twice.
+
+**First-principles plan for the lifetime (in silicon):**
+1. eeh Auger coefficient C(n, T) for degenerate n-type Si (10¹⁹–3×10²⁰ cm⁻³) at 135 K, direct + phonon-assisted, with the screening
+   of the actual electron gas (the Bushick–Kioupakis method: DFT + DFPT e-ph + GW-corrected Wannier bands); reuses the Si e-ph work.
+2. Electrically active P vs total P after the anneal: DFT formation energies of P_nV clusters and SiP precipitates → active fraction.
+3. Minority-hole mobility vs N at 135 K (e-ph + ionized-impurity scattering, EPW). Then the Fe-55 crossings become a test.
