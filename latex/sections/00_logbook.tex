@@ -201,6 +201,18 @@ was a local ripple at the minimum; correcting it changes the density-of-states m
 the ratio used), and the direct Auger coefficient at 135~K and $10^{19}$~cm$^{-3}$ came out $4.4\times10^{-32}$~cm$^6$/s, flat
 with density like the $3\times10^{19}$ and $10^{20}$ points.
 
+\paragraph{14 Dec, why there is a partial-collection layer.}
+Taken apart (\texttt{research/pcc\_firstprinciples/why\_pcc.py}), the no-fit model gives a short answer. The phosphorus that
+diffused from the back poly makes an n$^+$ layer about 3~$\mu$m deep that the bias cannot deplete, so a hole made there has no
+field to sweep it out and must diffuse. The dense electron gas kills it by Auger recombination: its lifetime is 0.08~ns at
+the poly/Si interface, 8~ns at 1~$\mu$m and 240~ns at 1.65~$\mu$m into the Si, and its diffusion length grows from 0.13 to
+3.5~$\mu$m over the same depths. The doping gradient alone would push holes out of the layer with a 184~meV step in their
+potential energy, but band-gap narrowing pulls them back by 142~meV, leaving a net push of 42~meV ($3.6\,kT$). Of the holes born
+at the Fe-55 50\,\% depth, the model collects 70\,\%, Auger kills 22\,\%, SRH 6\,\%, and 2\,\% reach the poly. Removing one
+piece at a time moves the model's 50\,\% point by $-1.14~\mu$m (no band-gap narrowing), $-0.55~\mu$m (no Auger), $+0.43~\mu$m
+(no built-in field at all), $-0.07~\mu$m (no SRH) and 0 (perfect or reflecting contact). The PCC is a race between diffusion
+out of an undepletable layer and Auger recombination in it, and band-gap narrowing is what makes the race close.
+
 \textbf{Also today.} The InAs(110) surface relaxation never settled (the residual force oscillated for a day), so its last
 geometry is used as is; the expected error is a few tens of meV. The container was shut down between check-ins overnight, so
 almost nothing ran from 00:50 to 20:20 UTC; the keep-alive job is running again.

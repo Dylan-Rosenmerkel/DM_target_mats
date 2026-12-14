@@ -26,6 +26,43 @@ Everything below uses this picture.
 - Figure: figures/backside_P_profile.png (fig_backside_profile.py): SIMS, layers, interface, model tail, and the collection curve
   against the Fe-55 points, all vs depth from the outer surface.
 
+## Why there is a PCC at all (why_pcc.py -> results/why_pcc.json, figures/why_pcc.png; 2026-12-14)
+
+User question: "why exactly is there a pcc". The no-fit model (first-principles Auger and minority mobility, empirical SRH,
+SIMS + its own tail, ohmic poly, H4, 135 K) taken apart:
+
+1. **The back of the Si is an n+ layer that cannot be depleted.** The ~1 um gettering poly is the ohmic contact that carries
+   the substrate bias, and its phosphorus diffused ~3 um into the Si during processing (2.6e20 at the interface, 1e18 at
+   2.5 um in). The depletion stops where the doping rises: a back field of order 1e4 V/cm is ended by ~6e10 donors/cm^2,
+   which the tail already holds beyond the point where N ~ 1e15 (N x 0.47 um = 5e10 cm^-2). Between that point and the poly
+   there is no drift field to sweep a hole out: it random-walks.
+2. **Auger recombination kills holes there.** The electron gas is so dense that a hole lives 0.08 ns at the interface,
+   8 ns at 1 um and 240 ns at 1.65 um into the Si (first-principles C ~1.9e-31 cm^6/s). Its diffusion length grows from 0.13 um
+   at the interface to 1.2 um at 1 um in, 3.5 um at the Fe-55 50 % depth and 17 um at the 90 % depth. So a hole born a
+   few tenths of a um from the poly dies on the spot, and one born 2-3 um in usually escapes into the depleted bulk.
+   Collection is "partial" because each hole is a random walker: from a given depth some walks escape and some do not.
+3. **The built-in field would rescue them, but band-gap narrowing cancels most of it.** The hole potential energy
+   U = -kT ln p0 has two parts: the electron Fermi level, which rises with doping and pushes holes AWAY from the back by
+   184 meV, and the band-gap narrowing, which raises the valence band at high doping and pulls holes TOWARD it by 142 meV.
+   Net: a 42 meV (3.6 kT) push away from the back, a quarter of what the doping gradient alone would give.
+4. **The poly contact itself barely matters.** A perfect sink or a perfectly reflecting contact moves the Fe-55 crossings
+   by <= 0.04 um: the holes that would reach the poly are already dead by Auger.
+
+Fate of a hole by birth depth (outer surface; collected / Auger / SRH / into the poly):
+
+| depth | collected | Auger | SRH | poly |
+|---|---|---|---|---|
+| 1.70 um (Fe-55 10 % point) | 0.11 | 0.66 | 0.08 | 0.14 |
+| 2.50 um | 0.39 | 0.46 | 0.10 | 0.05 |
+| 3.10 um (Fe-55 50 % point) | 0.70 | 0.22 | 0.06 | 0.02 |
+| 4.00 um (Fe-55 90 % point) | 0.92 | 0.06 | 0.02 | 0.01 |
+
+What sets the thickness, as the move of the 50 % point (no-fit 2.72 um) when one piece is removed:
+band-gap narrowing off -1.14 um; Auger and SRH both off -1.00 um; Auger off -0.55 um; all built-in fields off +0.43 um;
+majority instead of minority mobility +0.11 um; SRH off -0.07 um; contact reflecting or perfect sink 0.00 um.
+In one sentence: **the PCC is a race between diffusion out of an undepletable n+ layer and Auger recombination in it, and
+the race is close because band-gap narrowing has removed most of the back-surface field.**
+
 ## Result: the calibrated back contact (src/analysis/pcc_h4_calibrate.py -> data/pcc/cce_h4_manybody.json)
 
 Doping in the Si = the measured SIMS from the interface to its end, then an e-folding tail lam2 (the only free shape parameter).
