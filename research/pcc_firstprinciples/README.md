@@ -171,17 +171,28 @@ counting, C(135 K, n) = C_exp(300 K) x [C_dir + C_pa](135 K, n) / [C_dir + C_pa]
 x2 (their convention) next to their phonon-assisted part, so the convention cancels and the absolute scale stays the
 measured one.
 
+### Electron valley: Wannier vs DFT energies (auger/check_valley.py -> results/valley_check_wan16sp3.json, 2026-12-14)
+
+The curvature at the Wannier CB minimum gives m_l = 1.06 m0, while the DFT Gamma-X line gives 0.93-0.95 m0. A curvature at
+one point can be dominated by a small interpolation ripple, so the energies themselves were compared at 150 DFT (QE nscf)
+points covering the occupied valley (E < 0.3 eV): **3.0 meV rms, 5.9 meV max**; along the valley axis the two agree within
+6 meV from 0 to 137 meV (the X point). A smooth correction (degree-4 polynomial in the longitudinal offset and kt^2,
+leave-one-out 0.9 meV rms) changes what the Auger code uses by little: E_F moves by +0.7 / +1.1 / +1.8 meV at 135 K and
+1e19 / 3e19 / 1e20, dn/dmu by 1-2 %, and the Boltzmann DOS mass by -2.9 % at 135 K and -2.6 % at 300 K. That is the same at
+both temperatures, so it cancels in the 135 K / 300 K ratio that the prediction uses. The 135 K runs were not redone.
+
 ### 135 K results (queue 77; our counting, delta width 6 meV; 12 meV is too broad at kT = 11.6 meV)
 
 | case | E_F - CBM | C_direct | xx | xy (x4) | ratio to val300 |
 |---|---|---|---|---|---|
 | 300 K, 1e18 (val300) | -88.6 meV | 4.54e-32 +- 0.08 | 2.79e-32 | 1.75e-32 | 1 |
+| 135 K, 1e19, gap 1.090 | +5.4 meV | 4.38e-32 +- 0.08 | 3.81e-32 | 0.57e-32 | 0.96 |
 | 135 K, 3e19, gap 1.068 | +26.5 meV | 4.31e-32 +- 0.08 | 3.43e-32 | 0.88e-32 | 0.95 |
 | 135 K, 1e20, gap 1.032 | +65.9 meV | 4.49e-32 +- 0.09 | 2.77e-32 | 1.71e-32 | 0.99 |
 
 Opposite-valley pairs contribute nothing at 135 K (< 1e-60). The direct part barely moves between 300 K / 1e18 and
-135 K / 3e19: the same-valley channel gains what the perpendicular-valley channel loses. 1e20, 1e19, nd135 (135 K, 1e18), the
-static-screening bound and the eg 1.089 variant follow.
+135 K / 3e19: the same-valley channel gains what the perpendicular-valley channel loses. nd135 (135 K, 1e18), the
+static-screening bound and the eg 1.089 variant follow (queue 77).
 
 ### No-fit prediction of the collection profile (Task 11; auger/predict_cce.py; PRELIMINARY, 2026-12-14 10:40 UTC)
 
@@ -202,8 +213,67 @@ own e-fold (0.47 um from its last 0.8 um). Contact: ohmic poly. Nothing is fitte
 So the first-principles Auger coefficient reproduces the Fe-55 points within 0.02 um rms of the two-parameter fit. The
 remaining mismatch (10 % point too deep, 50 % point too shallow) is the same for every C, so it is the model's shape, not the
 Auger rate. The largest no-fit uncertainty is the doping beyond the end of the SIMS. Preliminary: the 135 K direct values
-below 3e19 (1e19, 1e18) are still running and are held constant at the 3e19 value meanwhile.
+below 1e19 (nd135 = 1e18) are still running and are held constant at the 1e19 value meanwhile.
 Figure: figures/cce_firstprinciples_prediction.png.
+
+**With the first-principles minority-hole mobility (section 3; 2026-12-14 11:20 UTC).** Same Auger (dynamic), same SIMS tail.
+The mobility's phonon part is still a PLACEHOLDER (measured pure-Si lattice mobility) until the user's first-principles
+phonon-limited mobility is plugged in.
+
+| H4 at 135 K, dynamic Auger | hole mobility | SRH | 10/50/90 % from the outer surface | rms vs Fe-55 |
+|---|---|---|---|---|
+| as above | Arora majority fit (empirical) | Fossum (empirical) | 1.98 / 2.83 / 4.08 um | 0.23 um |
+| | Arora majority fit | off | 1.90 / 2.74 / 3.95 um | 0.24 um |
+| **first-principles transport** | **minority, this work** | Fossum | **1.66 / 2.72 / 3.86 um** | **0.24 um** |
+| **most first-principles** | **minority, this work** | **off (intrinsic)** | **1.62 / 2.65 / 3.76 um** | **0.30 um** |
+| sensitivity | minority, neutral donors off | Fossum | 1.58 / 2.50 / 3.89 um | 0.36 um |
+| sensitivity | minority, neutral donors off | off | 1.55 / 2.42 / 3.75 um | 0.43 um |
+
+The minority holes move 2-3x faster than the majority fit says, so they reach the poly from deeper: every crossing moves
+toward the contact, by 0.32 / 0.11 / 0.22 um (with the Fossum SRH). The 10 % point now lands on the data (1.66 vs 1.7 um), but the 50 % point is 0.4 um short
+of 3.1 um and the 90 % point 0.14-0.24 um short of 4.0. The measured profile is steeper between 50 and 90 % (0.9 um) than any
+version of the model (1.1-1.5 um), and shallower between 10 and 50 %. No input tried fixes that: faster holes, a different
+Auger C, SRH on or off and a longer SIMS tail all move the three points together (the 0.57 um tail even widens the 50-90 %
+gap). The 50 % point is the outlier in every version, so the remaining mismatch is the model's shape or the 50 % point
+itself, not the Auger or mobility inputs.
+
+## 3. Minority-hole mobility (transport/hole_mobility.py, 2026-12-14)
+
+The CCE model needs the diffusion constant of MINORITY holes in n-type Si. cce_models uses the Arora fit for MAJORITY holes in
+p-type Si, and measurements at 300 K show the minority value is about 2x larger in heavily doped Si (del Alamo & Swanson):
+donors repel holes where acceptors attract them, and the electrons a hole meets are mobile and partly Pauli-blocked.
+hole_mobility.py computes it from:
+
+- hole bands: 6-band k.p with OUR DFT Luttinger parameters (gamma1 4.525, gamma2 0.378, gamma3 1.506 from the wan16sp3
+  curvatures, which fit the Luttinger form exactly) and our fully relativistic DFT spin-orbit splitting (47.8 meV). Checks:
+  [100]/[111] masses reproduce the analytic Luttinger values; k.p vs Wannier at |k| <= 0.08 1/A: 2.4 % rms.
+- screening: static finite-T Lindhard function of the 6-valley electron gas (checked against a direct k-space integral to 3
+  digits). It screens less than Thomas-Fermi at the momentum transfers that matter (2k_F).
+- ionized donors (repulsive): Born rates with the p-like hole overlap factors, times the exact/Born ratio of the transport
+  cross section from a variable-phase partial-wave solution (ratio -> 1 at weak coupling; 0.15-0.9 at the 135 K values).
+- electron-hole collisions (attractive): full two-body kinematics with Pauli blocking of the final electron, exact/Born ratio
+  for the reduced-mass problem. Tests: Maxwell molecules give n mu / m_h exactly; the infinitely heavy hole reproduces the
+  slow-hole friction formula (0.2-0.6 %). The slow-hole formula overestimated e-h scattering by up to 5x when degenerate.
+- neutral donors (below the Mott density): Erginsoy. This is the least first-principles piece (a hole on a neutral donor is
+  not the e-H problem Erginsoy solved); the table carries a variant without it.
+- phonons: the phonon-limited mobility mu_L(T) enters as tau = tau_0 (kT/E)^1/2 with tau_0 set to give mu_L on the same bands.
+  **PLACEHOLDER until the user's first-principles phonon-limited mobility is supplied:** measured 470 (T/300)^-2.2.
+  Format to drop in: {"T_K": [...], "mu_cm2_Vs": [...]}, run `python transport/hole_mobility.py --phonon file.json`.
+
+| N (cm^-3) | 300 K minority (this work) | 300 K majority (Arora) | ratio | 135 K minority | 135 K, neutral off | 135 K majority (Arora) |
+|---|---|---|---|---|---|---|
+| 1.5e18 | 275 | 122 | 2.25 | 397 | 768 | 144 |
+| 4.5e18 | 193 | 83 | 2.33 | 200 | 399 | 105 |
+| 1.4e19 | 158 | 65 | 2.41 | 202 | 330 | 92 |
+| 4.2e19 | 148 | 58 | 2.53 | 249 | 301 | 88 |
+| 1.3e20 | 132 | 56 | 2.37 | 246 | 262 | 86 |
+
+Validation at 300 K: 2.3-2.5x the majority value between 1e18 and 1e20, against the measured ~2x (del Alamo & Swanson); so
+within ~20 %, and a little high. What is left out would lower it: plasmon emission/absorption and dynamic screening (Fischetti
+1991), the overlap factors in e-h scattering. At 135 K the minority mobility dips near the Mott transition (neutral donors)
+and rises above it, as the electron gas becomes degenerate and stops scattering holes efficiently. The measured data
+(del Alamo & Swanson's papers on mtlsites.mit.edu and the NASA report) could not be downloaded here; the numbers to compare
+against are in those papers. Figure: figures/hole_mobility_fp.png. Results: results/hole_mobility_fp.json.
 
 ### Counting (spins, identical electrons): derivation used by auger/direct_eeh.py
 

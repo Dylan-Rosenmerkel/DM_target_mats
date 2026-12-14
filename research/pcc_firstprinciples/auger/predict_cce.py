@@ -13,6 +13,12 @@ Inputs, all fixed before looking at the Fe-55 points:
   dyn_screen.py) or 'static' = their 300 K density model, Eq. S9 / Table S1, [1 + (1e18/n*)^g] / [1 + (n/n*)^g].
   C_dir(300 K, n): val300 at 1e18 times their direct density shape (Eq. S9: n* 3.15e21, alpha 0.90; < 3 % up to 1e20).
 - model H4 (Fermi-Dirac, Mott transition, many-body band-gap narrowing) of src/dmtargets/cce_models.py.
+- hole mobility: 'arora' = the empirical MAJORITY-hole fit built into cce_models; 'fp' = our minority-hole mobility
+  (transport/hole_mobility.py -> results/hole_mobility_fp.json, 135 K; its phonon part is a placeholder until the user's
+  first-principles phonon-limited mobility is supplied); 'fp_noneutral' = the same without neutral-donor scattering.
+- SRH: 'fossum' = the empirical doping-dependent SRH term built into cce_models; 'off' = intrinsic (Auger only), the
+  first-principles baseline (a perfect crystal has no SRH; any SRH needs measured defect data).
+  The swap is done here at run time (cm.mobility_p / cm.lifetime_p), not by editing cce_models.
 
 Writes results/cce_firstprinciples_prediction.json and figures/cce_firstprinciples_prediction.png.
 """
@@ -28,8 +34,30 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
+from dmtargets import cce_models as cm  # noqa: E402
 from dmtargets.cce_models import (D_STACK_UM, FE55_OUTER_UM, SIMS_END_UM, cce, crossings, s_ohmic,  # noqa: E402
                                   sims_doping_table)
+
+_MOB0, _LIFE0 = cm.mobility_p, cm.lifetime_p
+
+
+def set_transport(mob='arora', srh='fossum', T=135.0):
+    """Swap the hole mobility and the SRH term used by cm.cce (restored by set_transport())."""
+    if mob == 'arora':
+        cm.mobility_p = _MOB0
+    else:
+        d = json.load(open(os.path.join(RES, 'hole_mobility_fp.json')))
+        tab = d['T'][f'{T:.0f}']['table']
+        lN = np.log([r['N'] for r in tab])
+        lm = np.log([r['mu' if mob == 'fp' else 'mu_no_neutral'] for r in tab])
+        cm.mobility_p = lambda N, T_=T: np.exp(np.interp(np.log(np.maximum(N, 1.0)), lN, lm))
+    if srh == 'fossum':
+        cm.lifetime_p = _LIFE0
+    else:
+        def life(n, N, C_auger=2.8e-31):
+            C = C_auger(n) if callable(C_auger) else C_auger
+            return 1.0 / (C * n ** 2)
+        cm.lifetime_p = life
 
 RES = os.path.join(HERE, '..', 'results')
 FIG = os.path.join(HERE, '..', 'figures')
@@ -118,6 +146,18 @@ def main():
         c = np.array(crossings(z, phi))
         refs[name] = dict(crossings_outer=(c + D_STACK_UM).tolist(), rms_um=float(np.sqrt(np.mean((c - tgt) ** 2))), phi=phi)
 
+    # transport variants (dynamic screening, SIMS-fit tail): mobility x SRH
+    transport = {}
+    for mob in ('arora', 'fp', 'fp_noneutral'):
+        for srh in ('fossum', 'off'):
+            set_transport(mob, srh)
+            phi = cce('H4', z, S_cm_s=S, T=135.0, C_auger=C_of('dynamic'), table=sims_doping_table(lams[0], z_grid=z))
+            c = np.array(crossings(z, phi))
+            transport[f'mob_{mob}__srh_{srh}'] = dict(crossings_outer=(c + D_STACK_UM).tolist(),
+                                                      rms_um=float(np.sqrt(np.mean((c - tgt) ** 2))), phi=phi)
+    set_transport()
+    mob_src = json.load(open(os.path.join(RES, 'hole_mobility_fp.json')))['phonon_source']
+
     ngrid = np.array([1e18, 1e19, 3e19, 1e20, 3e20])
     res = dict(
         note='No-fit H4 prediction (predict_cce.py docstring). Crossings are 10/50/90 % of the collection probability.',
@@ -126,12 +166,16 @@ def main():
         computed_135K_densities=have135, C_pa_BK={'135K': pa135, '300K': pa300},
         C_135K_vs_n={s: {f'{n:.0e}': float(C_of(s)(n)) for n in ngrid} for s in ('dynamic', 'static')},
         cases={k: {kk: vv for kk, vv in v.items() if kk != 'phi'} for k, v in cases.items()},
-        references={k: {kk: vv for kk, vv in v.items() if kk != 'phi'} for k, v in refs.items()})
+        references={k: {kk: vv for kk, vv in v.items() if kk != 'phi'} for k, v in refs.items()},
+        transport_variants={k: {kk: vv for kk, vv in v.items() if kk != 'phi'} for k, v in transport.items()},
+        transport_note=('dynamic screening, SIMS-fit tail; mobility arora = empirical majority fit, fp = first-principles '
+                        'minority (transport/hole_mobility.py), fp_noneutral = fp without neutral donors; srh fossum = '
+                        'empirical, off = intrinsic. fp phonon part: ' + mob_src))
     os.makedirs(RES, exist_ok=True)
     json.dump(res, open(os.path.join(RES, 'cce_firstprinciples_prediction.json'), 'w'), indent=1, default=float)
     print(json.dumps({k: res[k] for k in ('lam2_from_sims_um', 'computed_135K_densities', 'C_pa_BK', 'C_135K_vs_n')}, indent=1,
                      default=float))
-    for k, v in list(res['cases'].items()) + list(res['references'].items()):
+    for k, v in list(res['cases'].items()) + list(res['references'].items()) + list(res['transport_variants'].items()):
         print(f"{k:22s} outer 10/50/90 % = {'/'.join(f'{x:.2f}' for x in v['crossings_outer'])} um   rms {v['rms_um']:.3f} um")
 
     import matplotlib
@@ -151,6 +195,10 @@ def main():
     ax[1].plot(zo, cases[f'static_lam{lam0}']['phi'], '--', color='#1f5fa8', label='no fit, static screening')
     ax[1].plot(zo, refs['C_2.8e-31']['phi'], color='0.5', lw=1, label='C = 2.8e-31 (300 K value)')
     ax[1].plot(zo, refs['C_eff_8.9e-32']['phi'], ':', color='#b2452c', label='C_eff = 8.9e-32 (fitted)')
+    ax[1].plot(zo, transport['mob_fp__srh_fossum']['phi'], color='#2a8a5a', lw=1.4,
+               label='no fit + first-principles minority mobility')
+    ax[1].plot(zo, transport['mob_fp__srh_off']['phi'], '-.', color='#2a8a5a', lw=1.4,
+               label='same, SRH off (intrinsic)')
     ax[1].plot(FE55_OUTER_UM, (0.1, 0.5, 0.9), 'ko', ms=6, label='Fe-55 10/50/90 % points')
     ax[1].axvline(D_STACK_UM, color='0.7', lw=0.8); ax[1].text(D_STACK_UM + 0.03, 0.95, 'poly/Si', fontsize=8, color='0.4')
     ax[1].set_xlim(1.2, 6); ax[1].set_xlabel('depth from the outer surface (um)'); ax[1].set_ylabel('collection probability')
