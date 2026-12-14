@@ -597,6 +597,7 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   The two vacuum levels are equal (symmetric slab) and the macroscopic average is flat to 0.04 eV. A background loop
   snapshots every new SCF (`$DMT_WORK/interfaces/si001_snapshots.log`). Once Ev_vac is stable to ~5 meV between steps, the
   relax can be capped so the queue moves on.
+  **Si(001)-H result (queue 72, 14:36 UTC, capped).** The relax was capped at 11 ionic steps (`slab.maxsteps`; final total force 0.0135 Ry/bohr, threshold 3e-3 per component). Ev_vac = -4.546 eV with SOC (snapshots: -4.569 at step 9, -4.563 at step 10), so the last steps still moved it by ~0.02 eV; take +-0.03 eV. The Si(001)-H 2x1 surface has a 0.09 eV smaller ionization potential than Si(111)-H (-4.634): the orientation uncertainty of the vacuum route is ~0.1 eV, and for a (001) CCD backside every vacuum-route hole drop into Si is 0.09 eV smaller than the (111)-referenced table says. Flatness 0.04 eV; the two vacuum levels agree.
   **SrSn2As2 slab OOM (queue 67, 23:17 UTC).** Killed (signal 9) in its first SCF: 30 atoms, 13 k, 70 Ry, pw.x estimate 9.9 GB
   at -nk 2 next to the HSE run on the 15 GB box. Rerun as queue 74 (between 72 and 68): `--nk 1` (estimate 7.0 GB), `--mem-gb 9`
   (qe_slab_ip.py waits for free RAM before each pw.x), one SCF on the ideal geometry (Eg ~0.04 eV fails the screen whatever the
