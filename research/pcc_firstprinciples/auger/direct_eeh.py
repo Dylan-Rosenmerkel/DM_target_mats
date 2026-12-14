@@ -224,6 +224,10 @@ def run(a):
                box_edge_weight_e=float(edge_e), box_edge_weight_h=float(edge_h))
     print(json.dumps({k: res[k] for k in ('eg_dft', 'kmin_over_X', 'masses', 'E_F_above_CBM', 'n_check', 'kappa',
                                           'box_edge_weight_e', 'box_edge_weight_h')}, default=float), flush=True)
+    # final-state bands: an 8-function sp3 model has only 4 conduction bands (validate_bands.py checks that they hold every DFT
+    # state in the Auger final-state window), so cap --nfinal at what the model has
+    nfin = min(a.nfinal, bands.E(np.zeros((1, 3))).shape[1] - 4)
+    res.update(nfinal_used=nfin)
     sigmas = [float(s) for s in a.sigmas.split(',')]
     s_sel = sigmas[len(sigmas) // 2]
     grid = Grid(a.ngrid)
@@ -237,7 +241,7 @@ def run(a):
         k3 = kh[i3]
         E1, E2_, E3 = Ee[i1, b1], Ee[i2, b2], Eh[i3, b3]
         k4 = k1 + k2 - k3
-        E4 = bands.E(k4)[:, 4:4 + a.nfinal]                                 # conduction bands 5 .. 4+nfinal
+        E4 = bands.E(k4)[:, 4:4 + nfin]                                     # conduction bands 5 .. 4+nfin
         dE = (E1 + E2_ - E3)[:, None] - E4
         pauli4 = 1 - fermi((E4 - ef) / kT)
         gauss = lambda s: np.exp(-0.5 * (dE / s) ** 2) / (s * np.sqrt(2 * np.pi)) * pauli4
@@ -248,22 +252,36 @@ def run(a):
         n4_used = sorted(set(int(j) for t in sel for j in np.nonzero(gauss(s_sel)[t] > 1e-6 * P[t])[0]))
         X = {s: [] for s in sigmas}
         ediff = []
-        for bstart in range(0, a.k, a.batch):
+        # checkpoint after every batch (the container is reset every few hours): the draws are seeded, so a rerun with the same
+        # arguments reproduces sel exactly; a checkpoint whose arguments or sel differ is ignored
+        os.makedirs(a.work, exist_ok=True)
+        ck = os.path.join(a.work, f'ckpt_{cls}.json')
+        fp = dict(args={k: v for k, v in vars(a).items() if k not in ('np', 'out')}, sel=[int(t) for t in sel])
+        b0 = 0
+        if os.path.exists(ck):
+            c = json.load(open(ck))
+            if c['fp'] == fp:
+                X = {float(s): v for s, v in c['X'].items()}
+                b0 = c['next']
+                print(f'  {cls}: resumed from checkpoint at {b0}/{a.k}', flush=True)
+        for bstart in range(b0, a.k, a.batch):
             tb = sel[bstart:bstart + a.batch]
             kl = np.vstack([np.vstack([k1[t], k2[t], k3[t], k4[t]]) for t in tb])
-            save = qe_nscf(kl, os.path.join(a.work, f'nscf_{cls}'), 4 + a.nfinal + 2, os.path.expanduser(a.scf), a.np)
+            save = qe_nscf(kl, os.path.join(a.work, f'nscf_{cls}'), 4 + nfin + 2, os.path.expanduser(a.scf), a.np)
             for j, t in enumerate(tb):
                 wf = [read_wfc(os.path.join(save, f'wfc{4 * j + i + 1}.dat')) for i in range(4)]
                 for i, kk in enumerate((k1[t], k2[t], k3[t], k4[t])):
                     assert np.allclose(wf[i]['xk'] / BOHR, kk, atol=1e-6), (wf[i]['xk'] / BOHR, kk)
                 bvec = wf[0]['b'] / BOHR
                 gs = gauss(s_sel)[t]
-                n4s = [n for n in range(a.nfinal) if gs[n] > 1e-6 * P[t]]
+                n4s = [n for n in range(nfin) if gs[n] > 1e-6 * P[t]]
                 mm = matrix_elements(wf, 4 + b1[t], 4 + b2[t], 1 + b3[t], [4 + n for n in n4s], k1[t], k2[t], k3[t],
                                      grid, bvec, kappa2, a.eps0)
                 for s in sigmas:
                     X[s].append(float(np.sum(gauss(s)[t, n4s] * mm) / P[t]))
             shutil.rmtree(os.path.join(a.work, f'nscf_{cls}', 'tmp'), ignore_errors=True)
+            json.dump(dict(fp=fp, next=bstart + a.batch, X={str(s): v for s, v in X.items()}), open(ck + '.tmp', 'w'))
+            os.replace(ck + '.tmp', ck)
             print(f'  {cls}: {min(bstart + a.batch, a.k)}/{a.k} matrix elements, {time.time() - t0:.0f} s', flush=True)
         est = {}
         for s in sigmas:
