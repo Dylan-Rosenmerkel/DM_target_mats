@@ -5,6 +5,10 @@ n-channel collects electrons: Ec(X) >= Ec(Si). Otherwise the step is a barrier p
 (hot-carrier internal emission, PtSi-type) if phi >= phi_min(T) for the dark-current target. Every absorber also needs
 T <= T_max(Eg) for its own thermal generation (ifx.lowT). Band edges: DFT (results/dft_ip.json, relative to DFT Si), corrected by G0W0
 (results/dft_gw_edges.json) or, where PBE closes the gap, HSE06 (results/dft_hse_edges.json), where available, else the electron-affinity database (+-0.3 eV). Writes results/backside_candidates.{json,md}.
+An explicit interface calculation, where one exists, overrides the vacuum (ionization-potential) route: InAs from the Si|AlAs +
+AlAs|InAs(110) superlattices (scripts/si_inas_offset.py -> results/si_inas_offset.json; mean of the natural and core routes,
+with SOC and HSE06), since it contains the interface dipole the vacuum route leaves out. The vacuum-route value stays in the
+json ('hole_drop_ip_route') and in a note.
 """
 from __future__ import annotations
 
@@ -57,9 +61,19 @@ def main():
     hse = json.load(open(hsf)) if os.path.exists(hsf) else {}
     Si = ms['Si']
     eg = lambda n: EG_LOWT.get(n, ms[n].Eg)
+    explicit = {}                                     # name -> (dEv = Ev(X) - Ev(Si), label)
+    sif = os.path.join(HERE, 'si_inas_offset.json')
+    if os.path.exists(sif):
+        d = json.load(open(sif))
+        br = [v['dEv'] for k, v in d['routes'].items() if k.startswith('AlAs bridge')]
+        if br:
+            explicit['InAs'] = (sum(br) / len(br), 'DFT interface (AlAs bridge)+SOC+HSE')
     Si_Ec = Si.Ev + eg('Si')
-    def edges(n):
+    def edges(n, use_explicit=True):
         m = ms[n]
+        if use_explicit and n in explicit:
+            Ev = Si.Ev + explicit[n][0]
+            return Ev, Ev + eg(n), explicit[n][1]
         if n in dft and 'Si' in dft:
             dEv = dft[n]['Ev_vac'] - dft['Si']['Ev_vac']
             src = 'DFT'
@@ -82,6 +96,9 @@ def main():
         Tm = lowT.T_max(eg(n), m.me, m.mh, target_e_pix_day=1e-3, t_um=0.2)
         rows.append(dict(name=n, Eg=eg(n), Ev=Ev, Ec=Ec, source=src, hole_drop=hole_drop, elec_drop=elec_drop,
                          T_max_K_0p2um=Tm, vdw=bool(m.vdw), deposition=DEPO.get(n, '')))
+        if n in explicit:
+            Ev_ip, _, src_ip = edges(n, use_explicit=False)
+            rows[-1].update(hole_drop_ip_route=Si.Ev - Ev_ip, source_ip_route=src_ip)
     # (Bi1-ySby)2Te3 virtual-crystal alloys (dft/qe_slab_ip.py ensure_mat): only in the DFT tables
     mB = ms['Bi2Te3']
     for n in sorted(k for k in dft if k.startswith('BST')):
@@ -121,6 +138,12 @@ def main():
         if r['hole_drop'] > -0.15:
             L.append(f"| {r['name']} | {r['hole_drop']:+.2f} | {r['inj']:+.2f} | {r['native']} | "
                      f"{'pass' if r['pass_10K'] else 'fail'} | {'pass' if r['pass_40K'] else 'fail'} | {r['source']} |")
+    notes = [r for r in rows if 'hole_drop_ip_route' in r]
+    if notes:
+        L += [''] + [f"Note: {r['name']} uses the explicit interface ({r['source']}): hole drop {r['hole_drop']:+.2f} eV; the "
+                     f"vacuum route ({r['source_ip_route']}) gives {r['hole_drop_ip_route']:+.2f} eV. The difference is the interface "
+                     "dipole, which the vacuum route replaces by the two free-surface dipoles (bridge uncertainty ~0.1 eV)."
+                     for r in notes]
     L += ['', '## Energy-filter mode: minimum barrier for 1e-3 e/pix/day (thermionic emission from a carrier reservoir)', '',
           '| T (K) | ' + ' | '.join(str(T) for T in phis) + ' |', '|---|' + '---|' * len(phis),
           '| phi_min (eV) | ' + ' | '.join(f'{v:.2f}' for v in phis.values()) + ' |']

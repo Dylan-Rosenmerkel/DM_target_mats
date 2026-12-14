@@ -33,22 +33,6 @@
    "pass_40K": false
   },
   {
-   "name": "InAs",
-   "Eg": 0.417,
-   "Ev": -5.509047568309854,
-   "Ec": -5.092047568309854,
-   "source": "DFT+HSE",
-   "hole_drop": 0.33904756830985416,
-   "elec_drop": -1.0920475683098543,
-   "T_max_K_0p2um": 100.43529515427403,
-   "vdw": false,
-   "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding",
-   "inj": 0.07795243169014565,
-   "native": "n",
-   "pass_10K": true,
-   "pass_40K": false
-  },
-  {
    "name": "Sb2Te3",
    "Eg": 0.21,
    "Ev": -5.235348432407703,
@@ -61,6 +45,24 @@
    "deposition": "vdW epitaxy / sputter, ~200-250 C",
    "inj": 0.14465156759229725,
    "native": "p",
+   "pass_10K": false,
+   "pass_40K": false
+  },
+  {
+   "name": "InAs",
+   "Eg": 0.417,
+   "Ev": -5.092390069750362,
+   "Ec": -4.675390069750362,
+   "source": "DFT interface (AlAs bridge)+SOC+HSE",
+   "hole_drop": -0.07760993024963803,
+   "elec_drop": -0.6753900697503621,
+   "T_max_K_0p2um": 100.43529515427403,
+   "vdw": false,
+   "deposition": "MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding",
+   "hole_drop_ip_route": 0.33904756830985416,
+   "source_ip_route": "DFT+HSE",
+   "inj": 0.49460993024963784,
+   "native": "n",
    "pass_10K": false,
    "pass_40K": false
   },
