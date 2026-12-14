@@ -144,8 +144,20 @@ def draw(weights, m, rng):
 
 
 # ---------------------------------------------------------------------------------------------- QE wavefunctions
-def qe_nscf(kpts, wd, nbnd, scf_dir, np_=1):
-    """Run pw.x nscf at the given Cartesian k (1/A) in wd, reusing the SCF charge density in scf_dir/tmp. Returns save path."""
+def qe_nscf(kpts, wd, nbnd, scf_dir, np_=1, tries=2):
+    """Run pw.x nscf at the given Cartesian k (1/A) in wd, reusing the SCF charge density in scf_dir/tmp. Returns save path.
+    Retried once after a minute: a transient write error (disk briefly full while another queue cleans up) killed one run."""
+    for i in range(tries):
+        try:
+            return _qe_nscf(kpts, wd, nbnd, scf_dir, np_)
+        except RuntimeError:
+            if i == tries - 1:
+                raise
+            print(f'  nscf failed in {wd}; retrying in 60 s', flush=True)
+            time.sleep(60)
+
+
+def _qe_nscf(kpts, wd, nbnd, scf_dir, np_=1):
     os.makedirs(wd, exist_ok=True)
     if os.path.exists(os.path.join(wd, 'tmp')):
         shutil.rmtree(os.path.join(wd, 'tmp'))
