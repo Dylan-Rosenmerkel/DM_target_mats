@@ -174,36 +174,68 @@
   },
   "mob_fp__srh_fossum": {
    "crossings_outer": [
-    1.6612422208767181,
-    2.7195736295624906,
-    3.861778870781854
+    1.5871786803544354,
+    2.555920246966969,
+    3.9050196182236405
    ],
-   "rms_um": 0.234756234797691
+   "rms_um": 0.3254600337724196
   },
   "mob_fp__srh_off": {
    "crossings_outer": [
-    1.6175413497928788,
-    2.647005269166044,
-    3.7614900880233826
+    1.5610216280321498,
+    2.4751883369515566,
+    3.776063496196878
    ],
-   "rms_um": 0.2993830507718622
+   "rms_um": 0.3915150741635035
+  },
+  "mob_fp_anchor300__srh_fossum": {
+   "crossings_outer": [
+    1.6519802127268688,
+    2.6103774567913405,
+    3.765572919664627
+   ],
+   "rms_um": 0.31463851787007896
+  },
+  "mob_fp_anchor300__srh_off": {
+   "crossings_outer": [
+    1.6130083931169676,
+    2.5341092934408076,
+    3.6560434447427816
+   ],
+   "rms_um": 0.38561895844756994
+  },
+  "mob_fp_erginsoy__srh_fossum": {
+   "crossings_outer": [
+    1.6674578285871615,
+    2.73716580033295,
+    3.873424388681096
+   ],
+   "rms_um": 0.22265746094920866
+  },
+  "mob_fp_erginsoy__srh_off": {
+   "crossings_outer": [
+    1.6218330526920979,
+    2.6646231312537187,
+    3.773766046045754
+   ],
+   "rms_um": 0.2868477478922254
   },
   "mob_fp_noneutral__srh_fossum": {
    "crossings_outer": [
-    1.575991995260251,
-    2.4997542860968194,
-    3.88521522111341
+    1.5818294397390207,
+    2.5340792872629927,
+    3.9074684370306256
    ],
-   "rms_um": 0.36002242882109264
+   "rms_um": 0.3380298924467634
   },
   "mob_fp_noneutral__srh_off": {
    "crossings_outer": [
-    1.5524141594359775,
-    2.421218637849335,
-    3.745129150395041
+    1.5568368207148044,
+    2.4534403509711344,
+    3.77313066279466
    ],
-   "rms_um": 0.4271942836370256
+   "rms_um": 0.4041471562930863
   }
  },
- "transport_note": "dynamic screening, SIMS-fit tail; mobility arora = empirical majority fit, fp = first-principles minority (transport/hole_mobility.py), fp_noneutral = fp without neutral donors; srh fossum = empirical, off = intrinsic. fp phonon part: PLACEHOLDER: measured lattice mobility of pure Si, 470 (T/300)^-2.2 (not first principles)"
+ "transport_note": "dynamic screening, SIMS-fit tail; mobility arora = empirical majority fit, fp = first-principles minority (transport/hole_mobility.py), fp_erginsoy / fp_noneutral = Erginsoy / no neutral donors; srh fossum = empirical, off = intrinsic. fp phonon part: PLACEHOLDER: measured lattice mobility of pure Si, 470 (T/300)^-2.2 (not first principles)"
 }

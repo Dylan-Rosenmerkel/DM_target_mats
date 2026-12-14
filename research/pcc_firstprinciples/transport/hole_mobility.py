@@ -16,9 +16,12 @@ What goes in (and where it comes from):
   Born cross section times the exact/Born ratio for the ATTRACTIVE potential with the reduced mass, Pauli blocking of the final
   electron, 1/tau(E) = (hole momentum lost along V)/(m_h V). Tests: Maxwell molecules give n mu/m_h exactly; the infinitely
   heavy hole gives the slow-hole friction formula (rate_eh, EH_MODEL = 'slow').
-- neutral donors below the Mott density: Erginsoy, 1/tau = 20 N0 a_d hbar / m_h, a_d = e^2/(2 eps E_d), E_d = 45 meV
-  (the least first-principles ingredient: a hole on a neutral donor is not the e-H problem Erginsoy treated; a variant with this
-  term off is written as mu_no_neutral).
+- neutral donors (the localized fraction of the Altermatt statistics): a hole on a neutral hydrogenic donor (radius
+  a_d = e^2/(2 eps E_d) = 13.7 A, E_d = 45 meV) is the positron-hydrogen problem, not the electron-hydrogen one Erginsoy
+  treated (no exchange; the static field repels, the polarization attracts). sigma_d0: partial waves on the adiabatic
+  static + polarization potential, its one cutoff fixed by the exact positron-hydrogen scattering length. Erginsoy
+  (20 a_d/k) and 'none' are kept as brackets (r['mu_neutral']). Above the Mott density the localized fraction is itself a
+  model (band tails, not isolated atoms).
 - phonons: a phonon-limited hole mobility mu_L(T) (to be supplied from the user's first-principles calculation; until then a
   PLACEHOLDER, the measured lattice mobility of pure Si 470 (T/300)^-2.2, is used and flagged in every output). It enters as
   tau_L(E) = tau_0 (kT/E)^(1/2), tau_0 set so that phonons alone give mu_L(T) on the same bands.
@@ -61,6 +64,8 @@ M_E = (ML * MT * MT) ** (1 / 3)        # DOS mass per valley
 NV = 6
 E_D = 0.045                            # P donor ionization energy (eV), for the neutral-donor radius
 SCREEN = 'lindhard'                    # 'lindhard': static finite-T Lindhard; 'tf': q-independent ks (Thomas-Fermi/Debye)
+PLASMONS = True                        # hole emission/absorption of electron-gas plasmons (added to the e-h channel)
+NEUTRAL_MODEL = 'd0'                   # 'd0': hole on a neutral hydrogenic donor (sigma_d0); 'erginsoy': 20 a_d / k
 EH_MODEL = 'full'                      # 'full': two-body kinematics + Pauli blocking (rate_eh_E); 'slow': slow-hole friction
 RES = os.path.join(HERE, '..', 'results')
 FIG = os.path.join(HERE, '..', 'figures')
@@ -314,6 +319,109 @@ def rate_eh_E(E, mh, eta, T, ks, xs='coulomb', pauli=True, nP=48, nA=24, nU=40, 
     return out
 
 
+M_C = 3 / (1 / ML + 2 / MT)            # electron conductivity mass (plasma frequency)
+
+
+def rate_plasmon(E, mh, n_cm3, ks, T):
+    """Momentum-relaxation rate (1/s) of a hole of energy E (eV, array) by emission and absorption of plasmons of the electron
+    gas: plasmon-pole coupling |M|^2 = 2 pi e^2 hbar w_p / (eps q^2 V) (the full screening of the background-screened Coulomb
+    interaction, as in Pines' treatment), (hbar w_p)^2 = 4 pi n e^2 hbar^2 / (eps m_c), Bose occupation at T, and only q < ks
+    (beyond it the plasmon dissolves into the particle-hole continuum: Landau damping; ks = Debye or Thomas-Fermi wavevector).
+    Momentum weight (1 - k'.k/k^2). Static screening of the e-h collisions (rate_eh_E) covers the continuum part."""
+    E = np.atleast_1d(np.asarray(E, float))
+    kT = KB * T
+    hw = np.sqrt(4 * np.pi * n_cm3 * 1e-24 * E2 * HB2M0 / (EPS * M_C))
+    Nb = 1 / np.expm1(hw / kT)
+    k = np.sqrt(2 * mh * E / HB2M0)
+    out = np.zeros_like(E)
+    for sgn, occ in ((+1, Nb + 1), (-1, Nb)):                       # emission, absorption
+        Ef = E - sgn * hw
+        ok = Ef > 0
+        kf = np.sqrt(2 * mh * np.where(ok, Ef, 0) / HB2M0)
+        # angular integral, closed form: int_{c1}^{1} (1 - (kf/k) c) / (k^2 + kf^2 - 2 k kf c) dc over q < ks
+        qmin2, qmax2 = (k - kf) ** 2, np.minimum(ks ** 2, (k + kf) ** 2)
+        allowed = ok & (qmin2 < qmax2) & (k > 0) & (kf > 0)
+        B = np.where(allowed, 2 * k * kf, 1.0)
+        c1 = np.where(allowed, (k ** 2 + kf ** 2 - qmax2) / B, 1.0)
+        alpha = (k ** 2 - kf ** 2) / (2 * np.maximum(k, 1e-12) ** 2)
+        Ic = np.where(allowed, alpha / B * np.log(np.maximum(qmax2, 1e-300) / np.maximum(qmin2, 1e-300))
+                      + (1 - c1) / (2 * np.maximum(k, 1e-12) ** 2), 0.0)
+        out += np.where(allowed, (2 * np.pi / HBAR) * (2 * np.pi * E2 * hw / EPS) * occ * (mh * kf / (4 * np.pi ** 2 * HB2M0)) * Ic, 0.0)
+    return out
+
+
+def rate_plasmon_mb(mh, n_cm3, ks, T):
+    """Plasmon momentum-relaxation rate (1/s) of a drifting Boltzmann hole population (displaced Maxwellian, linearized):
+    nu = <E Gamma_m(E)> / <E>. The per-energy Gamma_m of rate_plasmon can be negative (absorbing a forward plasmon speeds a
+    hole up along its motion: a relaxation time is not defined for this strongly inelastic process); the momentum balance of
+    the whole population is positive by detailed balance (checked). Used as an energy-independent rate."""
+    kT = KB * T
+    hw = np.sqrt(4 * np.pi * n_cm3 * 1e-24 * E2 * HB2M0 / (EPS * M_C))
+    E = np.linspace(1e-5 * kT, hw + 40 * kT, 8001)       # past hw, so every absorption has its emission partner on the grid
+    w = E * np.sqrt(E) * np.exp(-E / kT)
+    nu = np.trapezoid(w * rate_plasmon(E, mh, n_cm3, ks, T), E) / np.trapezoid(w, E)
+    assert nu >= -1e-6 * abs(np.trapezoid(w * np.abs(rate_plasmon(E, mh, n_cm3, ks, T)), E) / np.trapezoid(w, E)) - 1e-30, nu
+    return max(float(nu), 0.0)
+
+
+A_D = E2 / EPS / (2 * E_D)                       # hydrogenic radius of the P donor from its binding energy (13.7 A)
+XC_D0 = 2.0                                      # polarization cutoff / atomic radius: fixed by positron-hydrogen (below)
+_D0 = {}
+
+
+def sigma_d0(kap, d, xc_over_d=XC_D0):
+    """Momentum-transfer cross section / a_h^2 of a hole (Bohr radius a_h) on a neutral hydrogenic donor of radius d a_h.
+    The hole is distinguishable from the donor electron (no exchange): adiabatic potential = static field of the atom
+    (repulsive core + attractive 1s cloud) + its polarization, -alpha/(2 r^4) with alpha = 4.5 a_d^3, cut off as
+    1 - exp(-(r/r_c)^6), r_c = 2.0 a_d. With d = 1 this is positron-hydrogen: it gives the scattering length -2.104 a0 (exact
+    -2.10, Bhatia et al.) and static-only +0.58 a0 (textbook); s-wave phases at k = 0.1-0.7 within 0.02 rad of the exact ones."""
+    xc = xc_over_d * d
+    lmax = int(min(120, 8 + 4 * kap * max(d, 1) + 6 * kap * d))
+    ls = np.arange(lmax + 2)
+    xmax = max(80 * max(d, 1), 40 / kap)
+    zmin = np.maximum.reduce([np.full(len(ls), 1e-4), 0.05 * ls, ls - 5 * (ls + 0.5) ** (1 / 3)])
+
+    def rhs(x, dl):
+        z = kap * x
+        on = z > zmin
+        zz = np.where(on, z, 1.0)
+        jh = zz * spherical_jn(ls, zz)
+        nh = zz * spherical_yn(ls, zz)
+        U = 2 * (1 / x + 1 / d) * np.exp(-2 * x / d) - 4.5 * d ** 3 / x ** 4 * (1 - np.exp(-(x / xc) ** 6))
+        with np.errstate(invalid='ignore', over='ignore'):
+            r = np.where(on, -(U / kap) * (jh * np.cos(dl) - nh * np.sin(dl)) ** 2, 0.0)
+        return np.nan_to_num(r, nan=0.0, posinf=0.0, neginf=0.0)
+
+    sol = solve_ivp(rhs, (1e-5, xmax), np.zeros(len(ls)), method='RK45', rtol=1e-8, atol=1e-11)
+    dl = sol.y[:, -1]
+    return float(4 * np.pi / kap ** 2 * np.sum((ls[:-1] + 1) * np.sin(dl[:-1] - dl[1:]) ** 2))
+
+
+def d0_table(d):
+    key = round(float(d), 3)
+    if key in _D0:
+        return _D0[key]
+    path = os.path.join(os.path.expanduser(os.environ.get('DMT_WORK', '~/work')), 'pcc_fp', f'd0_sigma_{key:.3f}.npz')
+    kg = np.geomspace(0.01, 8.0, 44)
+    if os.path.exists(path):
+        sg = np.load(path)['s']
+    else:
+        sg = np.array([sigma_d0(k, key) for k in kg])
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        np.savez(path, kg=kg, s=sg)
+    _D0[key] = (kg, sg)
+    return _D0[key]
+
+
+def rate_d0(E, mb, N0):
+    """Energy-resolved rate (1/s) of a hole of band mass mb on N0 (1/A^3) neutral donors, from sigma_d0."""
+    a_h = EPS * HB2M0 / (mb * E2)
+    kg, sg = d0_table(A_D / a_h)
+    k = np.sqrt(2 * mb * np.asarray(E, float) / HB2M0)
+    sig = np.exp(np.interp(np.log(np.clip(k * a_h, kg[0], kg[-1])), np.log(kg), np.log(np.maximum(sg, 1e-300)))) * a_h ** 2
+    return N0 * HB2M0 * k / (mb * HBAR) * sig
+
+
 def rate_neutral(N0, mb):
     a_d = E2 / EPS / (2 * E_D)
     return 20 * N0 * a_d * HB2M0 / (mb * HBAR)                                           # 20 N0 a hbar / m
@@ -332,8 +440,9 @@ def load_phonon(path):
     return (lambda T: float(np.exp(np.interp(np.log(T), lT, lm)))), f'user first-principles phonon-limited mobility ({path})'
 
 
-def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True):
-    """Minority-hole mobility (cm^2/Vs) for donor densities Nlist (cm^-3) at T."""
+def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True, variants=False):
+    """Minority-hole mobility (cm^2/Vs) for donor densities Nlist (cm^-3) at T. neutral: NEUTRAL_MODEL or off.
+    variants=True also returns the mobility with each neutral-donor model ('d0', 'erginsoy', 'none') in r['mu_neutral']."""
     kT = KB * T
     st = stats or band_stats(T)
     W = sum(o['w'].sum() for o in st.values())
@@ -346,6 +455,7 @@ def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True):
     for i, N in enumerate(Ns):
         NI = n[i] * 1e-24; N0 = max(N - n[i], 0.0) * 1e-24
         num = 0.0; prt = dict(ionized=0.0, eh=0.0, neutral=0.0, phonon=0.0)
+        numv = dict(d0=0.0, erginsoy=0.0, none=0.0)
         Lq = lindhard_L(eta[i], T) if SCREEN == 'lindhard' else None
         for name, o in st.items():
             m = o['mdos']; other = st['LH']['mdos'] if name == 'HH' else (st['HH']['mdos'] if name == 'LH' else None)
@@ -358,10 +468,16 @@ def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True):
             else:
                 Eh = np.logspace(np.log10(1e-2 * kT), np.log10(40 * kT), 18)
                 r_eh = np.exp(np.interp(np.log(E), np.log(Eh), np.log(rate_eh_E(Eh, m, eta[i], T, ks[i], L=Lq))))
-            r_n = rate_neutral(N0, m) if neutral else 0.0
+            rn_all = dict(d0=rate_d0(E, m, N0) if N0 > 0 else 0.0, erginsoy=rate_neutral(N0, m), none=0.0)
+            r_n = rn_all[NEUTRAL_MODEL] if neutral else 0.0
             r_ph = np.sqrt(E / kT) / tau0
+            r_pl = rate_plasmon_mb(m, n[i], ks[i], T) if PLASMONS else 0.0
+            r_eh = r_eh + r_pl
             tau = 1 / (r_ion + r_eh + r_n + r_ph)
             num += (o['w'] * tau * o['v2'] / 3).sum()
+            if variants:
+                for kk, rv in rn_all.items():
+                    numv[kk] += (o['w'] / (r_ion + r_eh + rv + r_ph) * o['v2'] / 3).sum()
             for key, r in (('ionized', r_ion), ('eh', r_eh), ('neutral', r_n), ('phonon', r_ph)):
                 rb = np.broadcast_to(np.asarray(r, float), E.shape)
                 if np.all(rb > 0):
@@ -370,6 +486,9 @@ def mobility(Nlist, T, mu_L, stats=None, parts=False, neutral=True):
         if parts:
             res.append(dict(N=float(N), n=float(n[i]), ks=float(ks[i]), mu=float(mu),
                             mu_only={k: (float(1e-16 / kT * v / W) if v > 0 else None) for k, v in prt.items()}))
+            if variants:
+                res[-1]['mu_neutral'] = {k: float(1e-16 / kT * v / W) for k, v in numv.items()}
+                res[-1]['mu_no_neutral'] = res[-1]['mu_neutral']['none']
         else:
             res.append(float(mu))
     return res
@@ -384,10 +503,7 @@ def main():
     out = dict(phonon_source=src, gamma=GAMMA, dso_eV=DSO, m_e_valley=M_E, eps=EPS, T={})
     for T in (300.0, 135.0):
         st = band_stats(T)
-        tab = mobility(Ns, T, mu_L, st, parts=True)
-        tab_nn = mobility(Ns, T, mu_L, st, neutral=False)
-        for r, v in zip(tab, tab_nn):
-            r['mu_no_neutral'] = float(v)
+        tab = mobility(Ns, T, mu_L, st, parts=True, variants=True)
         out['T'][f'{T:.0f}'] = dict(mu_L=mu_L(T), bands={k: dict(frac=v['frac'], mdos=v['mdos']) for k, v in st.items()},
                                     table=tab, arora_majority_same_N=[float(cm.mobility_p(N, T)) for N in Ns])
         print(f'T = {T:.0f} K: mu_L {mu_L(T):.0f}; bands ' + ', '.join(f"{k} {v['frac']:.3f} m {v['mdos']:.3f}" for k, v in st.items()))
@@ -409,10 +525,12 @@ def plot(out):
         d = out['T'][T]
         mu = np.array([r['mu'] for r in d['table']])
         mnn = np.array([r['mu_no_neutral'] for r in d['table']])
+        merg = np.array([r['mu_neutral']['erginsoy'] for r in d['table']])
         ar = np.array(d['arora_majority_same_N'])
         ax.loglog(Ns, mu, color='#1f5fa8', lw=2, label='minority holes, this calculation')
         if T == '135':
             ax.loglog(Ns, mnn, '--', color='#1f5fa8', lw=1.2, label='same, neutral-donor scattering off')
+            ax.loglog(Ns, merg, ':', color='#1f5fa8', lw=1.4, label="same, Erginsoy's electron formula for neutral donors")
         ax.loglog(Ns, ar, color='0.45', lw=1.2, label='majority holes (Arora fit, empirical)')
         if T == '300':
             ax.fill_between(Ns, 1.8 * ar, 2.2 * ar, where=Ns > 3e18, color='#b2452c', alpha=0.15, lw=0,
