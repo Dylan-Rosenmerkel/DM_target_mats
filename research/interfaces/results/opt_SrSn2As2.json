@@ -1297,6 +1297,1339 @@
     "Si"
    ],
    "seconds": 1.5
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / ZnO / MoS2 / Si0.5Ge0.5 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.18370507432161354,
+   "cce": 3.945396729611115e-14,
+   "thick_nm": [
+    8.7,
+    2.1,
+    66.1
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0,
+    33.2
+   ],
+   "decades": {
+    "layer1": 3.99,
+    "layer2": 3.92,
+    "layer3": 1.12,
+    "grade3": 2.59
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 3.945396729611111e-14,
+    "back": 1.942479105823534e-06,
+    "interfaces": [
+     0.669218112288529,
+     1.8478950826006455e-06,
+     9.60696008745104e-18,
+     9.011318484567602e-18,
+     9.416955882600161e-18
+    ],
+    "bulk": [
+     0.33077809500516153,
+     2.3320821697878456e-09,
+     5.825774103418948e-21,
+     2.2422163314174304e-18,
+     5.051804989961068e-19,
+     1.6970102363754513e-18
+    ],
+    "total": 1.0000000000000007
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|ZnO",
+     "f": 0.022679800304462372,
+     "h_c_nm": 1.78770937235477,
+     "relaxed": true,
+     "S": 753058.5764461015,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "ZnO|MoS2",
+     "f": 0.02769230769230746,
+     "h_c_nm": 1.2812944092916274,
+     "relaxed": false,
+     "S": 639.703940021359,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "MoS2|Si0.5Ge0.5",
+     "f": 0.02641526019690532,
+     "h_c_nm": 2.417121102532431,
+     "relaxed": false,
+     "S": 443.1998903675949,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.5Ge0.5|Si0.5Ge0.5>Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": true,
+     "S": 718.9651606042942,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.5Ge0.5>Si|Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": false,
+     "S": 660.6833883215977,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "ZnO",
+    "MoS2",
+    "Si0.5Ge0.5",
+    "Si0.5Ge0.5>Si",
+    "Si"
+   ],
+   "seconds": 8.3
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / ZnO / MoS2 / Si0.5Ge0.5 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.18370507432161354,
+   "cce": 0.1903319628545614,
+   "thick_nm": [
+    25.1,
+    2.3,
+    8.2
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0,
+    67.5
+   ],
+   "decades": {
+    "layer1": 3.82,
+    "layer2": 4.0,
+    "layer3": 3.35,
+    "grade3": 3.58
+   },
+   "dipoles": {
+    "0": 0.189,
+    "1": 0.199,
+    "2": 0.073,
+    "3": 0.138
+   },
+   "breakdown": {
+    "collected": 0.1903319628545615,
+    "back": 1.9460221507768946e-06,
+    "interfaces": [
+     0.15861584143487376,
+     0.35949527788707286,
+     2.0880875992266548e-05,
+     4.6098955006363234e-05,
+     4.544679500178401e-05
+    ],
+    "bulk": [
+     0.2903834866712429,
+     0.0010447675947207428,
+     1.8666072323251066e-08,
+     8.328182328998157e-07,
+     5.237970230562776e-06,
+     8.201452221873748e-06
+    ],
+    "total": 0.9999999999973808
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|ZnO",
+     "f": 0.022679800304462372,
+     "h_c_nm": 1.78770937235477,
+     "relaxed": true,
+     "S": 753058.5764461015,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "ZnO|MoS2",
+     "f": 0.02769230769230746,
+     "h_c_nm": 1.2812944092916274,
+     "relaxed": false,
+     "S": 639.703940021359,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "MoS2|Si0.5Ge0.5",
+     "f": 0.02641526019690532,
+     "h_c_nm": 2.417121102532431,
+     "relaxed": false,
+     "S": 443.1998903675949,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.5Ge0.5|Si0.5Ge0.5>Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": true,
+     "S": 718.9651606042942,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.5Ge0.5>Si|Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": false,
+     "S": 660.6833883215977,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "ZnO",
+    "MoS2",
+    "Si0.5Ge0.5",
+    "Si0.5Ge0.5>Si",
+    "Si"
+   ],
+   "seconds": 8.6
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": null,
+   "cce": 1.3490688624193205e-21,
+   "thick_nm": [],
+   "grade_nm": [
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 1.3490688624193195e-21,
+    "back": 1.8777661900369025e-06,
+    "interfaces": [
+     0.6688616316978532
+    ],
+    "bulk": [
+     0.331136490535958,
+     1.7455900763103677e-25
+    ],
+    "total": 1.000000000000001
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|Si",
+     "f": 0.05480326617946729,
+     "h_c_nm": 0.5525892986224765,
+     "relaxed": true,
+     "S": 651927.3233941277,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "Si"
+   ],
+   "seconds": 0.0
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / Si",
+   "scenario": "engineered",
+   "first_step_eV": null,
+   "cce": 1.3490688624193205e-21,
+   "thick_nm": [],
+   "grade_nm": [
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 1.3490688624193195e-21,
+    "back": 1.8777661900369025e-06,
+    "interfaces": [
+     0.6688616316978532
+    ],
+    "bulk": [
+     0.331136490535958,
+     1.7455900763103677e-25
+    ],
+    "total": 1.000000000000001
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|Si",
+     "f": 0.05480326617946729,
+     "h_c_nm": 0.5525892986224765,
+     "relaxed": true,
+     "S": 651927.3233941277,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "Si"
+   ],
+   "seconds": 0.0
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / Si",
+   "scenario": "dipole",
+   "first_step_eV": null,
+   "cce": 3.9479219508503717e-14,
+   "thick_nm": [],
+   "grade_nm": [
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {
+    "0": 0.2
+   },
+   "breakdown": {
+    "collected": 3.947921950850369e-14,
+    "back": 1.8777661900369025e-06,
+    "interfaces": [
+     0.6688616316978172
+    ],
+    "bulk": [
+     0.3311364905359546,
+     5.10830363921798e-18
+    ],
+    "total": 1.0000000000000013
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|Si",
+     "f": 0.05480326617946729,
+     "h_c_nm": 0.5525892986224765,
+     "relaxed": true,
+     "S": 651927.3233941277,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "Si"
+   ],
+   "seconds": 0.6
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.6Ge0.4 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 2.3685482805936016e-19,
+   "thick_nm": [
+    8.0,
+    5.3
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 2.368548280593598e-19,
+    "back": 1.9049449359375306e-06,
+    "interfaces": [
+     0.9936825546019549,
+     4.008311824868226e-16,
+     9.212239749365007e-16
+    ],
+    "bulk": [
+     0.006315540453108565,
+     2.3693481279974675e-21,
+     6.374133423863688e-18,
+     3.0824138227021254e-23
+    ],
+    "total": 1.0000000000000007
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.6Ge0.4",
+     "f": 0.029777121673696505,
+     "h_c_nm": 1.992217263546169,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.6Ge0.4|Si",
+     "f": 0.015288324158888256,
+     "h_c_nm": 5.250813677959789,
+     "relaxed": false,
+     "S": 555.7392702628994,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.6Ge0.4",
+    "Si"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.6Ge0.4 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 3.591437948507775e-14,
+   "thick_nm": [
+    2.0,
+    8.1
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    278.3
+   ],
+   "decades": {
+    "layer1": 4.0,
+    "layer2": 2.06,
+    "grade2": 1.74
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 3.5914379485077755e-14,
+    "back": 2.0689735713652156e-06,
+    "interfaces": [
+     0.9936713093790495,
+     5.7487528480231945e-18,
+     2.4756755312309243e-17,
+     1.1594731438842795e-17
+    ],
+    "bulk": [
+     0.0063266216473436675,
+     2.7387319756702136e-21,
+     2.2552211001473503e-19,
+     1.4851825962377852e-17,
+     5.068818651644536e-18
+    ],
+    "total": 1.0000000000000004
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.6Ge0.4",
+     "f": 0.029777121673696505,
+     "h_c_nm": 1.992217263546169,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.6Ge0.4|Si0.6Ge0.4>Si",
+     "f": 0.015288324158888256,
+     "h_c_nm": 5.250813677959789,
+     "relaxed": true,
+     "S": 555.7392702628994,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.6Ge0.4>Si|Si",
+     "f": 0.015288324158888256,
+     "h_c_nm": 5.250813677959789,
+     "relaxed": false,
+     "S": 526.7238886106447,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.6Ge0.4",
+    "Si0.6Ge0.4>Si",
+    "Si"
+   ],
+   "seconds": 2.9
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.6Ge0.4 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 1.018084683840057e-06,
+   "thick_nm": [
+    2.0,
+    23.5
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    462.4
+   ],
+   "decades": {
+    "layer1": 3.92,
+    "layer2": 3.83,
+    "grade2": 0.32
+   },
+   "dipoles": {
+    "0": 0.2,
+    "1": 0.032,
+    "2": 0.035
+   },
+   "breakdown": {
+    "collected": 1.0180846838400569e-06,
+    "back": 2.1901990635922453e-06,
+    "interfaces": [
+     0.9936599611737866,
+     1.676456924231049e-10,
+     6.731228444241596e-10,
+     3.368791125125704e-10
+    ],
+    "bulk": [
+     0.006336828538450715,
+     7.98993322829452e-14,
+     1.2087304991040483e-11,
+     6.623135697056869e-10,
+     1.5188897589866397e-10
+    ],
+    "total": 1.0000000000000022
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.6Ge0.4",
+     "f": 0.029777121673696505,
+     "h_c_nm": 1.992217263546169,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.6Ge0.4|Si0.6Ge0.4>Si",
+     "f": 0.015288324158888256,
+     "h_c_nm": 5.250813677959789,
+     "relaxed": true,
+     "S": 555.7392702628994,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.6Ge0.4>Si|Si",
+     "f": 0.015288324158888256,
+     "h_c_nm": 5.250813677959789,
+     "relaxed": false,
+     "S": 526.7238886106447,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.6Ge0.4",
+    "Si0.6Ge0.4>Si",
+    "Si"
+   ],
+   "seconds": 3.9
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.5Ge0.5 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 3.852127219430128e-21,
+   "thick_nm": [
+    8.0,
+    3.8
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 3.852127219430124e-21,
+    "back": 1.903974529458021e-06,
+    "interfaces": [
+     0.9936826125632611,
+     4.644555419131165e-16,
+     9.008753990670813e-16
+    ],
+    "bulk": [
+     0.00631548346220537,
+     2.2769625825520997e-21,
+     4.778166290378648e-18,
+     5.010616840927885e-25
+    ],
+    "total": 0.9999999999999972
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.5Ge0.5",
+     "f": 0.025831367091757484,
+     "h_c_nm": 2.5020113487164255,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.5Ge0.5|Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": false,
+     "S": 572.1685981448827,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.5Ge0.5",
+    "Si"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.5Ge0.5 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 3.580711923335062e-14,
+   "thick_nm": [
+    2.0,
+    12.9
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    242.3
+   ],
+   "decades": {
+    "layer1": 3.99,
+    "layer2": 2.37,
+    "grade2": 0.05
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 3.5807119233350574e-14,
+    "back": 2.0469749897857445e-06,
+    "interfaces": [
+     0.9936729930503977,
+     5.704340511228943e-18,
+     4.533515506874839e-17,
+     1.1568064465877988e-17
+    ],
+    "bulk": [
+     0.006324959974574084,
+     2.671564688705644e-21,
+     4.658463101021251e-19,
+     2.5657349182996876e-17,
+     5.001089417953603e-18
+    ],
+    "total": 0.9999999999999976
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.5Ge0.5",
+     "f": 0.025831367091757484,
+     "h_c_nm": 2.5020113487164255,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.5Ge0.5|Si0.5Ge0.5>Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": true,
+     "S": 572.1685981448827,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.5Ge0.5>Si|Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": false,
+     "S": 533.5499688942231,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.5Ge0.5",
+    "Si0.5Ge0.5>Si",
+    "Si"
+   ],
+   "seconds": 5.0
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.5Ge0.5 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 1.0115510307349434e-06,
+   "thick_nm": [
+    2.0,
+    483.3
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    477.6
+   ],
+   "decades": {
+    "layer1": 3.9,
+    "layer2": 2.05,
+    "grade2": 0.62
+   },
+   "dipoles": {
+    "0": 0.2,
+    "1": 0.083,
+    "2": 0.002
+   },
+   "breakdown": {
+    "collected": 1.0115510307349442e-06,
+    "back": 2.451182928609149e-06,
+    "interfaces": [
+     0.9936311852639552,
+     2.3021911402380385e-10,
+     8.331066197640561e-10,
+     3.535850375522969e-10
+    ],
+    "bulk": [
+     0.0063653490369232025,
+     7.749453637621821e-14,
+     4.873428182071567e-10,
+     8.926410479190004e-10,
+     1.681910600948539e-10
+    ],
+    "total": 1.000000000000001
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.5Ge0.5",
+     "f": 0.025831367091757484,
+     "h_c_nm": 2.5020113487164255,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.5Ge0.5|Si0.5Ge0.5>Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": true,
+     "S": 572.1685981448827,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.5Ge0.5>Si|Si",
+     "f": 0.019276782086587452,
+     "h_c_nm": 3.7883834188463683,
+     "relaxed": false,
+     "S": 533.5499688942231,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.5Ge0.5",
+    "Si0.5Ge0.5>Si",
+    "Si"
+   ],
+   "seconds": 5.2
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.3Ge0.7 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 1.1032166574121798e-24,
+   "thick_nm": [
+    8.1,
+    2.1
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 1.1032166574121792e-24,
+    "back": 1.9031156662147776e-06,
+    "interfaces": [
+     0.9936826637833214,
+     5.228066122127731e-16,
+     8.718372517807072e-16
+    ],
+    "bulk": [
+     0.006315433101009489,
+     2.2450209574877754e-21,
+     2.720200755420404e-18,
+     1.4343601997617934e-28
+    ],
+    "total": 0.9999999999999984
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.3Ge0.7",
+     "f": 0.020882998171846356,
+     "h_c_nm": 3.468942620931858,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.3Ge0.7|Si",
+     "f": 0.027439772358946457,
+     "h_c_nm": 2.234030419920864,
+     "relaxed": false,
+     "S": 609.933775003372,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.3Ge0.7",
+    "Si"
+   ],
+   "seconds": 0.8
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.3Ge0.7 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 3.59665092521711e-14,
+   "thick_nm": [
+    2.0,
+    3.7
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    302.7
+   ],
+   "decades": {
+    "layer1": 4.0,
+    "layer2": 3.01,
+    "grade2": 1.53
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 3.5966509252171115e-14,
+    "back": 2.0717829798407297e-06,
+    "interfaces": [
+     0.9936710902421098,
+     4.973612724792422e-18,
+     5.187519451503401e-17,
+     1.181448414567779e-17
+    ],
+    "bulk": [
+     0.0063268379748743974,
+     2.529975812454933e-21,
+     1.1406413370471401e-19,
+     3.6631069251064265e-17,
+     5.08291694311521e-18
+    ],
+    "total": 1.0000000000000002
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.3Ge0.7",
+     "f": 0.020882998171846356,
+     "h_c_nm": 3.468942620931858,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.3Ge0.7|Si0.3Ge0.7>Si",
+     "f": 0.027439772358946457,
+     "h_c_nm": 2.234030419920864,
+     "relaxed": true,
+     "S": 609.933775003372,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.3Ge0.7>Si|Si",
+     "f": 0.027439772358946457,
+     "h_c_nm": 2.234030419920864,
+     "relaxed": false,
+     "S": 548.0381228813069,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.3Ge0.7",
+    "Si0.3Ge0.7>Si",
+    "Si"
+   ],
+   "seconds": 3.2
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.3Ge0.7 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 9.984878215593499e-07,
+   "thick_nm": [
+    2.0,
+    6.5
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    563.6
+   ],
+   "decades": {
+    "layer1": 3.97,
+    "layer2": 1.92,
+    "grade2": 3.23
+   },
+   "dipoles": {
+    "0": 0.2,
+    "1": 0.139,
+    "2": 0.091
+   },
+   "breakdown": {
+    "collected": 9.984878215593505e-07,
+    "back": 2.224632091882157e-06,
+    "interfaces": [
+     0.9936567058504329,
+     1.46595318375321e-10,
+     7.613254589448254e-10,
+     3.379744245173491e-10
+    ],
+    "bulk": [
+     0.006340068709839969,
+     7.184802424656242e-14,
+     5.203244972604635e-12,
+     9.174045242029998e-10,
+     1.5123680655931455e-10
+    ],
+    "total": 0.9999999999999978
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.3Ge0.7",
+     "f": 0.020882998171846356,
+     "h_c_nm": 3.468942620931858,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.3Ge0.7|Si0.3Ge0.7>Si",
+     "f": 0.027439772358946457,
+     "h_c_nm": 2.234030419920864,
+     "relaxed": true,
+     "S": 609.933775003372,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.3Ge0.7>Si|Si",
+     "f": 0.027439772358946457,
+     "h_c_nm": 2.234030419920864,
+     "relaxed": false,
+     "S": 548.0381228813069,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.3Ge0.7",
+    "Si0.3Ge0.7>Si",
+    "Si"
+   ],
+   "seconds": 5.4
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.4Ge0.6 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 6.413039261293778e-23,
+   "thick_nm": [
+    8.0,
+    2.9
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 6.413039261293774e-23,
+    "back": 1.9034785112608713e-06,
+    "interfaces": [
+     0.993682642153352,
+     4.987324173077575e-16,
+     8.819006284009988e-16
+    ],
+    "bulk": [
+     0.006315454368135486,
+     2.2631360167196626e-21,
+     3.627644924542135e-18,
+     8.339555989963056e-27
+    ],
+    "total": 1.0
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.4Ge0.6",
+     "f": 0.021790618864065636,
+     "h_c_nm": 3.2453476494713565,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.4Ge0.6|Si",
+     "f": 0.02332791437080084,
+     "h_c_nm": 2.864374689325861,
+     "relaxed": false,
+     "S": 590.1468485687417,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.4Ge0.6",
+    "Si"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.4Ge0.6 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 3.585825203520025e-14,
+   "thick_nm": [
+    2.0,
+    6.5
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    438.2
+   ],
+   "decades": {
+    "layer1": 4.0,
+    "layer2": 3.59,
+    "grade2": 2.46
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 3.5858252035200214e-14,
+    "back": 2.1561816349453136e-06,
+    "interfaces": [
+     0.9936640599568002,
+     5.173929562827151e-18,
+     2.7149352511410716e-17,
+     1.1908039417654245e-17
+    ],
+    "bulk": [
+     0.006333783861529212,
+     2.6016976973183338e-21,
+     1.12397442148875e-19,
+     2.5729866351815535e-17,
+     5.268925776758687e-18
+    ],
+    "total": 1.0000000000000002
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.4Ge0.6",
+     "f": 0.021790618864065636,
+     "h_c_nm": 3.2453476494713565,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.4Ge0.6|Si0.4Ge0.6>Si",
+     "f": 0.02332791437080084,
+     "h_c_nm": 2.864374689325861,
+     "relaxed": true,
+     "S": 590.1468485687417,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.4Ge0.6>Si|Si",
+     "f": 0.02332791437080084,
+     "h_c_nm": 2.864374689325861,
+     "relaxed": false,
+     "S": 540.6485066756472,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.4Ge0.6",
+    "Si0.4Ge0.6>Si",
+    "Si"
+   ],
+   "seconds": 3.9
+  },
+  {
+   "orientation": "(001)",
+   "carrier": "h",
+   "stack": "SrSn2As2 / WSe2 / Si0.4Ge0.6 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.5262949256783864,
+   "cce": 1.0283902728313519e-06,
+   "thick_nm": [
+    2.0,
+    2.9
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    199.1
+   ],
+   "decades": {
+    "layer1": 3.92,
+    "layer2": 2.8,
+    "grade2": 0.96
+   },
+   "dipoles": {
+    "0": 0.2,
+    "1": 0.111,
+    "2": 0.105
+   },
+   "breakdown": {
+    "collected": 1.0283902728313502e-06,
+    "back": 2.013683644281596e-06,
+    "interfaces": [
+     0.9936744052902906,
+     1.4820925710723146e-10,
+     4.560704347704003e-09,
+     3.3184650666880125e-10
+    ],
+    "bulk": [
+     0.006322545775911043,
+     7.595198974562184e-14,
+     7.875058813097066e-12,
+     1.6698258864619427e-09,
+     1.4134296454777242e-10
+    ],
+    "total": 0.9999999999999988
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|WSe2",
+     "f": 0.03274926295361413,
+     "h_c_nm": 1.0138187022292038,
+     "relaxed": false,
+     "S": 991.0250824823966,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "WSe2|Si0.4Ge0.6",
+     "f": 0.021790618864065636,
+     "h_c_nm": 3.2453476494713565,
+     "relaxed": false,
+     "S": 467.17370409950684,
+     "vdw": true,
+     "graded": false
+    },
+    {
+     "between": "Si0.4Ge0.6|Si0.4Ge0.6>Si",
+     "f": 0.02332791437080084,
+     "h_c_nm": 2.864374689325861,
+     "relaxed": true,
+     "S": 590.1468485687417,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "Si0.4Ge0.6>Si|Si",
+     "f": 0.02332791437080084,
+     "h_c_nm": 2.864374689325861,
+     "relaxed": false,
+     "S": 540.6485066756472,
+     "vdw": false,
+     "graded": true
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "WSe2",
+    "Si0.4Ge0.6",
+    "Si0.4Ge0.6>Si",
+    "Si"
+   ],
+   "seconds": 5.0
   }
  ],
  "settings": {
