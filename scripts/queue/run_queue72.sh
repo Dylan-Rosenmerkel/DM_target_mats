@@ -1,5 +1,6 @@
 #!/bin/bash
-# Queue 72 (2026-12-12, user: "Also work in other geometries"). Runs after queue 75 (since 2026-12-13), before 74 and 68.
+# Queue 72 (2026-12-12, user: "Also work in other geometries"). Runs after queue 75 (since 2026-12-13) and queue 76 (since
+# 2026-12-14: the first-principles PCC work goes first), before 74 and 68.
 #  1. Si(001)-H 2x1 monohydride slab (relaxed): CCD wafers are (001), so the thinned backside is Si(001), while every Si
 #     reference so far is the (111)-H slab. The difference Ev_vac(Si_001) - Ev_vac(Si) is the surface-orientation
 #     uncertainty of the ionization-potential route, and the CCD-relevant reference.
@@ -8,7 +9,7 @@
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue72.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
-until tail -n1 $DMT_WORK/queue75.log 2>/dev/null | grep -q "queue 75 finished"; do sleep 120; done
+until tail -n1 $DMT_WORK/queue76.log 2>/dev/null | grep -q "queue 76 finished"; do sleep 120; done
 W=$DMT_WORK/interfaces/ip
 ev(){ python -c "import json;r=json.load(open('$W/$1/ip.json'));print('Ev_vac %.3f (macro flatness %.3f, vac hi-lo %.3f)'%(r['Ev_vac'],r['macro_flatness_eV'],r['V_vac_hi']-r['V_vac_lo']))"; }
 if [ ! -f $W/Si_001/ip.json ]; then
