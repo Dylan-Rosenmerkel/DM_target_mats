@@ -2843,6 +2843,761 @@
     "Si"
    ],
    "seconds": 2.0
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.6P0.4 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.0,
+   "cce": 0.6684409079846416,
+   "thick_nm": [
+    3.0,
+    3.7,
+    2.3
+   ],
+   "grade_nm": [
+    0.0,
+    322.6,
+    107.1,
+    0.0
+   ],
+   "decades": {
+    "layer1": 3.92,
+    "layer2": 3.32,
+    "layer3": 2.66,
+    "grade1": 3.58,
+    "grade2": 3.77
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 0.6684409079846411,
+    "back": 2.126931931122256e-06,
+    "interfaces": [
+     0.019327720397654086,
+     0.0004437934872293035,
+     0.00012848485816548802,
+     0.0017089162877052077,
+     0.000152405484906557,
+     0.0001629857744412831
+    ],
+    "bulk": [
+     0.30792373019421776,
+     4.465919209046782e-06,
+     0.001477995850639566,
+     1.7608802191053098e-05,
+     0.0001773243152370646,
+     8.59961625711311e-08,
+     3.1447720732022816e-05
+    ],
+    "total": 1.000000000005063
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|In0.5Ga0.5As>GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 1477.3329678919831,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "In0.5Ga0.5As>GaAs|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": false,
+     "S": 1324.3129715530404,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs|GaAs>GaAs0.6P0.4",
+     "f": 0.014293295595259048,
+     "h_c_nm": 5.909932700210451,
+     "relaxed": true,
+     "S": 1210.7298367003593,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs>GaAs0.6P0.4|GaAs0.6P0.4",
+     "f": 0.014293295595259048,
+     "h_c_nm": 5.909932700210451,
+     "relaxed": false,
+     "S": 891.4057087706111,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs0.6P0.4|Si",
+     "f": 0.025340081116973168,
+     "h_c_nm": 2.527179998265545,
+     "relaxed": false,
+     "S": 738.2564553360206,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "In0.5Ga0.5As>GaAs",
+    "GaAs",
+    "GaAs>GaAs0.6P0.4",
+    "GaAs0.6P0.4",
+    "Si"
+   ],
+   "seconds": 6.6
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.6P0.4 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.0,
+   "cce": 0.6775175864523972,
+   "thick_nm": [
+    3.2,
+    2.6,
+    2.3
+   ],
+   "grade_nm": [
+    0.0,
+    291.0,
+    94.8,
+    0.0
+   ],
+   "decades": {
+    "layer1": 2.59,
+    "layer2": 1.4,
+    "layer3": 1.68,
+    "grade1": 3.5,
+    "grade2": 3.94
+   },
+   "dipoles": {
+    "0": 0.042,
+    "1": 0.087,
+    "2": 0.072,
+    "3": 0.145
+   },
+   "breakdown": {
+    "collected": 0.6775175864523958,
+    "back": 2.101295580425359e-06,
+    "interfaces": [
+     0.012674624446485431,
+     0.001273733381328601,
+     0.00016624709558023994,
+     0.0018412197460310207,
+     0.00016431593994597495,
+     0.00016491476385036835
+    ],
+    "bulk": [
+     0.30268871142531445,
+     1.624555820921055e-05,
+     0.0032643447332639905,
+     2.988138424137014e-05,
+     0.00016444779104753034,
+     1.2945009869329982e-07,
+     3.149655923117054e-05
+    ],
+    "total": 1.0000000000226044
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|In0.5Ga0.5As>GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 1477.3329678919831,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "In0.5Ga0.5As>GaAs|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": false,
+     "S": 1324.3129715530404,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs|GaAs>GaAs0.6P0.4",
+     "f": 0.014293295595259048,
+     "h_c_nm": 5.909932700210451,
+     "relaxed": true,
+     "S": 1210.7298367003593,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs>GaAs0.6P0.4|GaAs0.6P0.4",
+     "f": 0.014293295595259048,
+     "h_c_nm": 5.909932700210451,
+     "relaxed": false,
+     "S": 891.4057087706111,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs0.6P0.4|Si",
+     "f": 0.025340081116973168,
+     "h_c_nm": 2.527179998265545,
+     "relaxed": false,
+     "S": 738.2564553360206,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "In0.5Ga0.5As>GaAs",
+    "GaAs",
+    "GaAs>GaAs0.6P0.4",
+    "GaAs0.6P0.4",
+    "Si"
+   ],
+   "seconds": 10.7
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.8P0.2 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": 0.0,
+   "cce": 8.204729438711906e-19,
+   "thick_nm": [
+    28.9,
+    59.6,
+    2.0
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 8.204729438711899e-19,
+    "back": 1.9288788630554527e-06,
+    "interfaces": [
+     0.03884313603838018,
+     0.5993100177528601,
+     1.6114251471706168e-17,
+     1.3652644775755836e-20
+    ],
+    "bulk": [
+     0.2908012797814292,
+     0.07104363755014494,
+     1.3060539985292158e-17,
+     1.0447871597023716e-22,
+     3.5045268411344966e-23
+    ],
+    "total": 1.0000000000016775
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 535607.2386038671,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "GaAs|GaAs0.8P0.2",
+     "f": 0.007146647797629302,
+     "h_c_nm": 14.838087846671968,
+     "relaxed": true,
+     "S": 74128.58089992777,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "GaAs0.8P0.2|Si",
+     "f": 0.03235577094394748,
+     "h_c_nm": 1.71193638411734,
+     "relaxed": true,
+     "S": 50961.92521954689,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "GaAs",
+    "GaAs0.8P0.2",
+    "Si"
+   ],
+   "seconds": 1.4
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.8P0.2 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.0,
+   "cce": 0.6605108524437482,
+   "thick_nm": [
+    3.7,
+    6.8,
+    2.0
+   ],
+   "grade_nm": [
+    0.0,
+    325.4,
+    23.1,
+    0.0
+   ],
+   "decades": {
+    "layer1": 3.15,
+    "layer2": 2.76,
+    "layer3": 1.03,
+    "grade1": 2.86,
+    "grade2": 2.53
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 0.6605108524437484,
+    "back": 2.0797470365442315e-06,
+    "interfaces": [
+     0.01971631429392507,
+     0.0005008424737336677,
+     0.00013076345953760767,
+     0.0016532620705221315,
+     0.00018483771856304975,
+     0.012515689575504928
+    ],
+    "bulk": [
+     0.30295487201547,
+     7.304282371379336e-06,
+     0.0016885871499624343,
+     4.282015265825905e-05,
+     2.5268407277491987e-05,
+     3.611061102751826e-05,
+     3.0395605088537018e-05
+    ],
+    "total": 1.000000000006427
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|In0.5Ga0.5As>GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 1477.3329678919831,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "In0.5Ga0.5As>GaAs|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": false,
+     "S": 1324.3129715530404,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs|GaAs>GaAs0.8P0.2",
+     "f": 0.007146647797629302,
+     "h_c_nm": 14.838087846671968,
+     "relaxed": true,
+     "S": 1210.7298367003593,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs>GaAs0.8P0.2|GaAs0.8P0.2",
+     "f": 0.007146647797629302,
+     "h_c_nm": 14.838087846671968,
+     "relaxed": false,
+     "S": 1015.1686465888523,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs0.8P0.2|Si",
+     "f": 0.03235577094394748,
+     "h_c_nm": 1.71193638411734,
+     "relaxed": true,
+     "S": 57417.15367005881,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "In0.5Ga0.5As>GaAs",
+    "GaAs",
+    "GaAs>GaAs0.8P0.2",
+    "GaAs0.8P0.2",
+    "Si"
+   ],
+   "seconds": 5.5
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.8P0.2 / Si",
+   "scenario": "dipole",
+   "first_step_eV": 0.0,
+   "cce": 0.6714446983538688,
+   "thick_nm": [
+    4.7,
+    28.3,
+    2.0
+   ],
+   "grade_nm": [
+    0.0,
+    308.2,
+    19.7,
+    0.0
+   ],
+   "decades": {
+    "layer1": 2.11,
+    "layer2": 0.69,
+    "layer3": 1.22,
+    "grade1": 3.25,
+    "grade2": 3.94
+   },
+   "dipoles": {
+    "0": 0.148,
+    "1": 0.08,
+    "2": 0.051,
+    "3": 0.112
+   },
+   "breakdown": {
+    "collected": 0.6714446983538677,
+    "back": 2.0812071506246664e-06,
+    "interfaces": [
+     0.012800635958803595,
+     0.0006553532267596393,
+     0.0001433696872301496,
+     0.0006189031808236559,
+     0.0001752019009213753,
+     0.011372925212315269
+    ],
+    "bulk": [
+     0.300522680395566,
+     1.6229494898928336e-05,
+     0.002052914879480752,
+     0.00012298691117199235,
+     9.392812846999666e-06,
+     3.170662710698335e-05,
+     3.092015160550421e-05
+    ],
+    "total": 1.0000000000005491
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|In0.5Ga0.5As>GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 1477.3329678919831,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "In0.5Ga0.5As>GaAs|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": false,
+     "S": 1324.3129715530404,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs|GaAs>GaAs0.8P0.2",
+     "f": 0.007146647797629302,
+     "h_c_nm": 14.838087846671968,
+     "relaxed": true,
+     "S": 1210.7298367003593,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs>GaAs0.8P0.2|GaAs0.8P0.2",
+     "f": 0.007146647797629302,
+     "h_c_nm": 14.838087846671968,
+     "relaxed": false,
+     "S": 1015.1686465888523,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs0.8P0.2|Si",
+     "f": 0.03235577094394748,
+     "h_c_nm": 1.71193638411734,
+     "relaxed": true,
+     "S": 51337.92699830764,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "In0.5Ga0.5As>GaAs",
+    "GaAs",
+    "GaAs>GaAs0.8P0.2",
+    "GaAs0.8P0.2",
+    "Si"
+   ],
+   "seconds": 9.4
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.5P0.5 / Si",
+   "scenario": "abrupt",
+   "first_step_eV": 0.0,
+   "cce": 1.2434937415330007e-23,
+   "thick_nm": [
+    2.0,
+    67.3,
+    3.8
+   ],
+   "grade_nm": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "decades": {},
+   "dipoles": {},
+   "breakdown": {
+    "collected": 1.2434937415330011e-23,
+    "back": 1.92020372818825e-06,
+    "interfaces": [
+     0.43485288265981276,
+     0.17522645625436742,
+     3.280280999574103e-17,
+     1.2915328616276827e-25
+    ],
+    "bulk": [
+     0.36945509781071245,
+     0.02046364279939836,
+     8.511664734637766e-18,
+     2.976393741538158e-27,
+     5.287675763152178e-28
+    ],
+    "total": 0.9999999997280191
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 116862.73205060321,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "GaAs|GaAs0.5P0.5",
+     "f": 0.017866619494073976,
+     "h_c_nm": 4.316160852732951,
+     "relaxed": true,
+     "S": 233406.88178209937,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "GaAs0.5P0.5|Si",
+     "f": 0.0217939481268008,
+     "h_c_nm": 3.1689268676936018,
+     "relaxed": true,
+     "S": 31854.523281793554,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "GaAs",
+    "GaAs0.5P0.5",
+    "Si"
+   ],
+   "seconds": 1.3
+  },
+  {
+   "orientation": "(111)",
+   "carrier": "e",
+   "stack": "SrSn2As2 / In0.5Ga0.5As / GaAs / GaAs0.5P0.5 / Si",
+   "scenario": "engineered",
+   "first_step_eV": 0.0,
+   "cce": 0.6649179416287723,
+   "thick_nm": [
+    4.6,
+    14.7,
+    2.4
+   ],
+   "grade_nm": [
+    0.0,
+    328.5,
+    124.9,
+    0.0
+   ],
+   "decades": {
+    "layer1": 3.45,
+    "layer2": 1.1,
+    "layer3": 3.2,
+    "grade1": 3.55,
+    "grade2": 3.94
+   },
+   "dipoles": {},
+   "breakdown": {
+    "collected": 0.6649179416287705,
+    "back": 2.1488994280145494e-06,
+    "interfaces": [
+     0.019753928404285026,
+     0.0004302367584417532,
+     0.00015071682695955027,
+     0.002094677460430457,
+     0.00015154219700295893,
+     0.00015094438556142537
+    ],
+    "bulk": [
+     0.3104202944484819,
+     7.5130536977684895e-06,
+     0.0014805729035983672,
+     0.00014630192320875415,
+     0.00026150731996668944,
+     7.424334486819382e-08,
+     3.159954542401104e-05
+    ],
+    "total": 0.9999999999986021
+   },
+   "interfaces": [
+    {
+     "between": "SrSn2As2|In0.5Ga0.5As",
+     "f": 0.01511328324504535,
+     "h_c_nm": 5.751991088002825,
+     "relaxed": true,
+     "S": 155257.1622430855,
+     "vdw": false,
+     "graded": false
+    },
+    {
+     "between": "In0.5Ga0.5As|In0.5Ga0.5As>GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": true,
+     "S": 1477.3329678919831,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "In0.5Ga0.5As>GaAs|GaAs",
+     "f": 0.03458287080522571,
+     "h_c_nm": 1.5917351528102315,
+     "relaxed": false,
+     "S": 1324.3129715530404,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs|GaAs>GaAs0.5P0.5",
+     "f": 0.017866619494073976,
+     "h_c_nm": 4.316160852732951,
+     "relaxed": true,
+     "S": 1210.7298367003593,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs>GaAs0.5P0.5|GaAs0.5P0.5",
+     "f": 0.017866619494073976,
+     "h_c_nm": 4.316160852732951,
+     "relaxed": false,
+     "S": 844.3817588669552,
+     "vdw": false,
+     "graded": true
+    },
+    {
+     "between": "GaAs0.5P0.5|Si",
+     "f": 0.0217939481268008,
+     "h_c_nm": 3.1689268676936018,
+     "relaxed": false,
+     "S": 686.3278415215265,
+     "vdw": false,
+     "graded": false
+    }
+   ],
+   "devices": [
+    "SrSn2As2",
+    "In0.5Ga0.5As",
+    "In0.5Ga0.5As>GaAs",
+    "GaAs",
+    "GaAs>GaAs0.5P0.5",
+    "GaAs0.5P0.5",
+    "Si"
+   ],
+   "seconds": 6.2
   }
  ],
  "settings": {
