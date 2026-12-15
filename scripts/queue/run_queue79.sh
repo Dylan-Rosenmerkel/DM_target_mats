@@ -15,7 +15,8 @@ L=$DMT_WORK/queue79.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
 until tail -n1 $DMT_WORK/queue78.log 2>/dev/null | grep -q "queue 78 finished"; do sleep 120; done
 summ(){ python -c "import json;r=json.load(open('$1/offset.json'));print('natural %.3f strained %.3f core-route %.3f (PBE, no SOC; flatness %.3f/%.3f; band overlap %+.2f eV%s)'%(r['dEv'],r['dEv_strained'],r['dEv_core_route'],r['flat_A'],r['flat_B'],r['band_overlap'],', BROKEN GAP' if r['broken_gap'] else ''))"; }
-for pair in "AlAs GaAs 2 4" "InAs ZnTe 2 4" "CdTe HgTe 2 4" "ZnTe CdTe 2 8"; do
+# II-VI pairs (576 electrons, 32 atoms): -nk 2 hit the 15 GB limit (OOM 2026-12-15 18:40), so one pool
+for pair in "AlAs GaAs 2 4" "InAs ZnTe 2 4" "CdTe HgTe 1 4" "ZnTe CdTe 1 8"; do
   set -- $pair; A=$1; B=$2; NK=$3; MS=$4
   W=$DMT_WORK/interfaces/${A}${B}110_mean
   [ -f $W/offset.json ] && continue
