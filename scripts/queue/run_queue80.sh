@@ -3,12 +3,12 @@
 # (research/interfaces/dft/qe_cbs.py): kappa(E) across each gap, a two-band (Franz) tunnelling mass, and the hole transmission
 # exp(-2 kappa d) at the Si valence-band offset, next to the one-band WKB numbers of scripts/hole_route.py.
 # Barriers: SiO2 (alpha-quartz), Al2O3 (corundum), HfO2 (cubic stand-in), SrTiO3 (epitaxial on Si(001)), MgO, h-BN (vdW).
-# After queue 79 (wide-screen bridges), before queue 71.
+# After queue 81 (HSE edge shifts, which follows queue 79), before queue 71.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue80.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
-until tail -n1 $DMT_WORK/queue79.log 2>/dev/null | grep -q "queue 79 finished"; do sleep 120; done
+until tail -n1 $DMT_WORK/queue81.log 2>/dev/null | grep -q "queue 81 finished"; do sleep 120; done
 R=research/interfaces/results/tunnel_cbs.json
 for m in SiO2 Al2O3 HfO2 SrTiO3 MgO hBN; do
   python -c "import json,sys;sys.exit(0 if '$m' in json.load(open('$R')) else 1)" 2>/dev/null && continue

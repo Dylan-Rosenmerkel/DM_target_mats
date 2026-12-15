@@ -628,7 +628,16 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
     InSb-InAs offset (0.59 eV, Vurgaftman et al. 2001); its gap also sits inside Si's, so it traps both carriers.
   - **Queue 79** puts InGaAs and HgCdTe on the explicit-interface footing of Si | InAs: (110) bridges AlAs | GaAs, InAs | ZnTe,
     CdTe | HgTe, ZnTe | CdTe (II-VI added to `qe_offset.py`), chained to the existing Si | AlAs and AlAs | InAs legs. Order:
-    78 -> 79 -> 71 -> 73.
+    78 -> 79 -> 81 -> 80 -> 71 -> 73.
+  - **First leg, AlAs | GaAs (2026-12-15 03:27 UTC):** dEv(GaAs - AlAs) = +0.447 eV natural (strained 0.446, core route 0.447;
+    flatness 0.004/0.005; relaxed, converged). With Si | AlAs (-0.362): **Ev(GaAs) - Ev(Si) = +0.085 eV (PBE, no SOC)**, +0.18 with
+    SOC (Delta0/3: GaAs 0.114, Si 0.016). Same route gave InAs +0.126 PBE, +0.072 after SOC and HSE. If GaAs's HSE shift is like
+    InAs's (-0.16 relative to Si), GaAs lands at ~+0.03. So the DFT bridge puts the whole InGaAs series' valence band at or
+    slightly *above* Si's (+0.03 to +0.07 +- 0.1 eV), about 0.3 eV higher than the EA rule (-0.32 to -0.09): a small hole step,
+    a fail at 10 K if the sign holds. InGaAs (top of the EA-rule wide screen, P10 0.55-0.86) is therefore borderline, not a
+    safe pick; `figures/band_alloy.png` panel (a) shows EA-rule edges and is too optimistic. **Queue 81** (new, after 79) computes
+    the missing HSE06 shifts (GaAs, CdTe, ZnTe, HgTe; Si and InAs again as same-pseudopotential references, `hybrid_edge_shift.py
+    --sr`, scalar-relativistic PseudoDojo set because pseudo-dojo.org refused the FR download).
   **Tunnel barriers from first principles (queue 80, user 2026-12-14: "Queue tunneling calcs").** `dft/qe_cbs.py`: complex
   band structure of each barrier with pwcond.x (ikind=0, k_par at Gamma-bar and the zone-boundary points; the slowest decay
   over k_par gives kappa(E) across the gap), a two-band (Franz) fit for the tunnelling mass, and the hole transmission

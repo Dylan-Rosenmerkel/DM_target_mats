@@ -51,7 +51,9 @@ VAC = 16.0
 TETRADYMITE = {'Bi2Se3': ('Bi', 'Se', 4.143, 28.636, 0.4008, 0.2117, 0.30),
                'Bi2Te3': ('Bi', 'Te', 4.386, 30.497, 0.4001, 0.2095, 0.15),
                'Sb2Te3': ('Sb', 'Te', 4.264, 30.458, 0.3988, 0.2128, 0.21)}
+ZB = {'GaAs': 5.653, 'AlAs': 5.661, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461}     # experimental lattice constants (A)
 EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
+          'GaAs': 1.519, 'AlAs': 2.23, 'ZnTe': 2.39, 'CdTe': 1.606, 'HgTe': -0.30,
           **{k: v[6] for k, v in TETRADYMITE.items()}}
 
 
@@ -119,6 +121,8 @@ def bulk_cell(mat):
         return bulk(mat, 'diamond', a={'Si': 5.431, 'Ge': 5.658}[mat])
     if mat == 'InAs':
         return bulk('InAs', 'zincblende', a=6.058)
+    if mat in ZB:                                            # bulk only (HSE edge shifts of the wide-screen bridge legs)
+        return bulk(mat, 'zincblende', a=ZB[mat])
     if mat == 'SnTe':
         return bulk('SnTe', 'rocksalt', a=6.320)
     if mat in TETRADYMITE:

@@ -72,7 +72,15 @@ def main():
     ap.add_argument('--results', default=RESULTS)
     ap.add_argument('--smear', action=argparse.BooleanOptionalAction, default=None,
                     help='small MV smearing (default: on for the PBE-gapless InAs, Ge)')
+    ap.add_argument('--sr', action='store_true',
+                    help='scalar-relativistic PseudoDojo set ($IFX_PSEUDO_SR, default $DMT_WORK/interfaces/pseudo, files <El>.upf, '
+                         'the set qe_offset.py uses) instead of the FR set; needed for Ga, Zn, Cd, Hg. Use a separate --results file')
     a = ap.parse_args()
+    if a.sr:
+        os.environ['IFX_PSEUDO_FR'] = os.environ.get('IFX_PSEUDO_SR', os.path.join(
+            os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'pseudo'))
+        for el in ('Si', 'Ge', 'Al', 'Ga', 'In', 'As', 'Zn', 'Cd', 'Hg', 'Te'):
+            Q.PSEUDO[el] = el
     assert a.k % a.nq == 0, 'k grid must be a multiple of the q grid'
     mat = a.mat
     Q.ensure_mat(mat)
@@ -83,6 +91,7 @@ def main():
     res = dict(mat=mat, k=a.k, nq=a.nq, ecut_Ry=a.ecut, ecutfock_Ry=a.ecutfock, functional='HSE06 vs PBE, scalar-relativistic')
     smear = mat in SMEAR if a.smear is None else a.smear
     res['occupations'] = SMEAR_OCC if smear else 'fixed'
+    res['pseudo'] = 'PseudoDojo SR (ONCV)' if a.sr else 'PseudoDojo FR (ONCV), run scalar-relativistic'
     for tag in ('pbe', 'hse'):
         t = Q.pw_text(tag, B, kk)
         if smear:
