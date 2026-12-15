@@ -638,6 +638,12 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
     safe pick; `figures/band_alloy.png` panel (a) shows EA-rule edges and is too optimistic. **Queue 81** (new, after 79) computes
     the missing HSE06 shifts (GaAs, CdTe, ZnTe, HgTe; Si and InAs again as same-pseudopotential references, `hybrid_edge_shift.py
     --sr`, scalar-relativistic PseudoDojo set because pseudo-dojo.org refused the FR download).
+  - **Second leg, InAs | ZnTe (2026-12-15 16:17 UTC):** dEv(ZnTe - InAs) = -0.170 eV natural (strained -0.171, core route
+    -0.164; flatness 0.004/0.004). The fixed-occupation SCF stalled (InAs is gapless in PBE), so it was rerun with cold smearing;
+    the relax stopped at the 4-step cap (total force 0.020 Ry/bohr, strain corrections < 2 meV). Chained through AlAs | InAs:
+    **Ev(ZnTe) - Ev(Si) = -0.04 eV (PBE, no SOC)**, about +0.25 with SOC (Delta0/3: ZnTe ~0.30, Si 0.016). ZnTe's HSE shift
+    (queue 81) would have to be ~0.25 eV more negative than Si's to put ZnTe's valence band below Si's. ZnTe is also natively
+    p-type, so it stays a bridge to CdTe/HgTe, not a candidate absorber.
   **Tunnel barriers from first principles (queue 80, user 2026-12-14: "Queue tunneling calcs").** `dft/qe_cbs.py`: complex
   band structure of each barrier with pwcond.x (ikind=0, k_par at Gamma-bar and the zone-boundary points; the slowest decay
   over k_par gives kappa(E) across the gap), a two-band (Franz) fit for the tunnelling mass, and the hole transmission
