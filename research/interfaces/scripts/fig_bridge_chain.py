@@ -1,4 +1,5 @@
-"""How the bridge method places each material against Si: (a) one stacked DFT cell, (b) the chain of stacks.
+"""Why and how the bridge method places each material against Si: (a) why not stack directly on Si,
+(b) one stacked DFT cell, (c) the chain of stacks.
 Writes figures/bridge_chain.{png,pdf}. Values: results/dft_offsets.json (PBE, no SOC, natural offsets)."""
 import os
 import matplotlib
@@ -7,7 +8,26 @@ import matplotlib.pyplot as plt
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'figures')
 RED = '#c0392b'
-fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw={'width_ratios': [1, 1.5]})
+fig, (w, a, b) = plt.subplots(1, 3, figsize=(17, 4.6), gridspec_kw={'width_ratios': [1, 1, 1.5]})
+
+# (a) the problem: Si and InAs atom spacings do not match
+for i in range(11):
+    w.plot(i, 3.0, 'o', ms=7, color='0.55')
+    w.plot([i, i], [2.85, 2.25], color='0.8', lw=0.6, ls=':')
+for i in range(10):
+    w.plot(i * 1.115, 2.1, 'o', ms=8, color='0.15')
+w.text(-0.6, 3.0, 'Si', ha='right', va='center', fontsize=10)
+w.text(-0.6, 2.1, 'InAs', ha='right', va='center', fontsize=10)
+w.annotate('', xy=(9 * 1.115, 2.42), xytext=(9, 2.42), arrowprops=dict(arrowstyle='<->', color=RED, lw=1.2))
+w.text(10.2, 2.55, 'atoms drift out of line (11% per atom)', color=RED, fontsize=9, ha='right')
+w.text(-1.5, 1.45, 'DFT needs one block that repeats, so the two must fit:', fontsize=9)
+w.text(-1.5, 1.0, '- squash InAs 11%: its bands move by several 0.1 eV', fontsize=9)
+w.text(-1.5, 0.6, '- or line up 9 InAs with 10 Si: thousands of atoms', fontsize=9)
+w.text(-1.5, 0.2, '- or compare each to vacuum: only good to 0.3 eV', fontsize=9)
+w.text(-1.5, -0.4, 'We need 0.1 eV, so: stack pairs that nearly fit (b)\nand add their offsets up to Si (c).', fontsize=9,
+       color=RED)
+w.set_xlim(-1.6, 11.2); w.set_ylim(-0.9, 3.9); w.axis('off')
+w.set_title('(a) Why not put each material directly on Si', fontsize=11, loc='left')
 
 # (a) one link: 4 layers of A + 4 layers of B in one periodic DFT cell
 for i in range(16):
@@ -31,7 +51,7 @@ a.text(8, 0.55, r'average potential across the layers; $\Delta V$ is the step', 
 a.text(8, -0.35, r'offset = $\Delta V$ + [$E_v - \bar V$]$_B$ $-$ [$E_v - \bar V$]$_A$' '\n'
        '(the brackets come from each bulk material alone)', ha='center', fontsize=9)
 a.set_xlim(-0.5, 16.5); a.set_ylim(-0.9, 3.9); a.axis('off')
-a.set_title('(a) One link: two materials stacked in DFT', fontsize=11, loc='left')
+a.set_title('(b) One link: two materials stacked in DFT', fontsize=11, loc='left')
 
 # (b) the chain: valence-band top relative to Si (PBE, no SOC)
 mats = {'Si': (0, 0.0), 'AlAs': (1, -0.362), 'GaAs': (2, 0.085), 'InAs': (3, 0.126),
@@ -67,7 +87,7 @@ b.set_xlim(-0.6, 6.6); b.set_ylim(-0.9, 0.85)
 b.set_xticks([]); b.set_ylabel('valence-band top vs Si (eV)')
 for s in ('top', 'right', 'bottom'):
     b.spines[s].set_visible(False)
-b.set_title('(b) The chain: each arrow is one stack, offsets add', fontsize=11, loc='left')
+b.set_title('(c) The chain: each arrow is one stack, offsets add', fontsize=11, loc='left')
 b.text(-0.55, 0.8, 'arrow label: offset (eV) and spacing mismatch', fontsize=8, color='0.4')
 
 fig.tight_layout()
