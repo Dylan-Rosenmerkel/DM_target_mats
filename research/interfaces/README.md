@@ -645,6 +645,12 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   survive at a bonded interface, so the vacuum route is not usable for SrSn2As2. Its offset needs the explicit interface
   (Si(111) | SrSn2As2(0001), 77 atoms, §3b; or a smaller first cell) or, as a cheaper bound, a second slab with Sn2As2-terminated
   faces. The tier-0 stacks keep the EA-rule value until then.
+  **Sr-free SrSn2As2 slab (queue 78, 2026-12-15 00:08 UTC; As faces, As12Sn12Sr4, same cell and settings).** Ev_vac =
+  -5.006 eV with SOC (flatness 0.089 eV, one bulk window), i.e. 0.46 eV *below* Si(001)'s -4.546, against -2.313 for the half-Sr
+  faces. The two terminations differ by 2.69 eV, so the surface dipole, not the bulk, sets either number: the vacuum route
+  only brackets SrSn2As2 (VB from 0.46 eV below to 2.2 eV above Si's). It does not matter for the screen: with Eg(exp) 0.04 eV
+  < phi_min(10 K) 0.05 eV the window Eg - phi_min is empty at every temperature, so SrSn2As2 fails as an absorber on Si(100)
+  whatever its offset (VB above Si: hole step; VB below: its gap lies below Ev(Si), broken-gap leak). No explicit interface queued.
   **InAs(110) geometry accepted (user, 2026-12-12).** The BFGS relaxation oscillated at total force 0.060-0.067 Ry/bohr for
   over 20 h; queue 67 now runs one SCF on the last positions (expected effect on Ev_vac: a few 10 meV).
   **GW restarts.** Yambo keeps each finished screening q-point (ndb.pp_fragment_N) and resumes from the next; one q-point of

@@ -244,5 +244,32 @@
   "Ev_vac_SR": -2.279403116302552,
   "Ev_vac": -2.3134481406580596,
   "Ec_vac_expgap": -2.2734481406580596
+ },
+ "SrSn2As2_Asterm": {
+  "mat": "SrSn2As2_Asterm",
+  "nql": 4,
+  "surface": null,
+  "label": "Asterm",
+  "term": "As",
+  "ecut_Ry": 70.0,
+  "pseudo": "PseudoDojo v0.4 PBE FR (ONCV)",
+  "Eg_exp": 0.04,
+  "bulk_sr_Ev_minus_Vbar": 6.257516271181934,
+  "bulk_sr_gap_PBE": 0.09287082727838047,
+  "bulk_fr_Ev_minus_Vbar": 6.223471246826426,
+  "bulk_fr_gap_PBE": 0.1206911766239287,
+  "dSOC_VBM": -0.034045024355507714,
+  "slab_natoms": 28,
+  "slab_formula": "As12Sn12Sr4",
+  "V_vac_hi": 9.506060803441066,
+  "V_vac_lo": 9.506065235665174,
+  "Vmacro_mid": -1.7238802679491605,
+  "windows_A": [
+   8.909333333333334
+  ],
+  "macro_flatness_eV": 0.08907563578768629,
+  "Ev_vac_SR": -4.9724270163203474,
+  "Ev_vac": -5.006472040675855,
+  "Ec_vac_expgap": -4.966472040675855
  }
 }
