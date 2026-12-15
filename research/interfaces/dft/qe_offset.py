@@ -581,7 +581,8 @@ def relax_capped(cell, sym, frac, ecut, np_, wd, max_steps, log):
 
 
 def nbnd_for(mat, ncell):
-    val = {'Si': 4, 'Ge': 14, 'Ga': 13, 'P': 5, 'As': 15, 'Al': 3, 'In': 13, 'Sb': 15}
+    val = {'Si': 4, 'Ge': 14, 'Ga': 13, 'P': 5, 'As': 15, 'Al': 3, 'In': 13, 'Sb': 15,
+           'Zn': 20, 'Cd': 20, 'Hg': 20, 'Te': 16}      # z_valence of the PseudoDojo SR files in interfaces/pseudo
     cat, an = SPECIES[mat]
     return ncell * 2 * (val[cat] + val[an]) // 2
 
