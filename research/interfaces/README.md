@@ -644,6 +644,10 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
     **Ev(ZnTe) - Ev(Si) = -0.04 eV (PBE, no SOC)**, about +0.25 with SOC (Delta0/3: ZnTe ~0.30, Si 0.016). ZnTe's HSE shift
     (queue 81) would have to be ~0.25 eV more negative than Si's to put ZnTe's valence band below Si's. ZnTe is also natively
     p-type, so it stays a bridge to CdTe/HgTe, not a candidate absorber.
+  - **Third leg, CdTe | HgTe (2026-12-16 02:52 UTC):** dEv(HgTe - CdTe) = +0.315 eV natural (strained +0.321, core route
+    +0.311; flatness 0.001/0.006). Run on one k-pool (-nk 1, 11.7 GB) after -nk 2 was OOM-killed; relax stopped at the 4-step
+    cap with total force 0.003 Ry/bohr. Spin-orbit splittings of the two are nearly equal (~0.9 eV), so SOC moves this little;
+    measured values are ~0.35 eV. The ZnTe | CdTe leg (queue 79, now running) closes the chain to Si.
   **Tunnel barriers from first principles (queue 80, user 2026-12-14: "Queue tunneling calcs").** `dft/qe_cbs.py`: complex
   band structure of each barrier with pwcond.x (ikind=0, k_par at Gamma-bar and the zone-boundary points; the slowest decay
   over k_par gives kappa(E) across the gap), a two-band (Franz) fit for the tunnelling mass, and the hole transmission
