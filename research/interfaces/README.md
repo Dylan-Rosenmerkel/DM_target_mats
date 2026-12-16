@@ -689,6 +689,35 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
   Cells come from a coincidence search: Bi2Te3 sqrt3 on Si 2x2 (+1.1 %, 78 atoms); Bi2Se3 1x1 on Si 1x1 (-7.3 %, 27 atoms,
   first look); Sb2Te3 sqrt7 on Si 3x3 (+2.1 %, large; later). Final offset = natural (queue 67) + D.
 
+## 3g. Change of direction (user, 2026-12-16): fewer links, physically robust routes
+
+User: drop the bridge-chain refinement (queue 81 cancelled; GaAs, Eg 1.42 eV, is no gain over Si), and list routes that are
+physically sound. Two model results (no DFT) set the direction:
+
+1. **Direct contact is a knife edge** (`scripts/inas_warm.py` -> `results/inas_warm.md`). InAs straight on Si, 77-100 K,
+   tau 1 us, S 1e4 cm/s: a valence step of +0.05 eV collects 13-47 % of holes, +0.07 eV 1-8 %, 0 or below 97-99 %.
+   Interface recombination beats thermal hopping, so the step must be below ~+0.02 eV. The other side (Si electrons spilling
+   into InAs's conduction band) needs 0.415 eV + dEv > phi_min(T), i.e. T <~ 77 K at dEv = 0. Any narrow-gap absorber on
+   Si has this ~0.02 eV upper edge; no calculation (+-0.1 eV) or growth step controls the alignment that precisely.
+   Measured InAs/Si nanowire diodes give a valence offset of ~0.06-0.13 eV; the patent pair (CBO 0.81, VBO 0.06 eV) is
+   self-consistent only with InAs's valence top below Si's. If confirmed, InAs works directly (97-99 %) at T <~ 55-70 K.
+2. **A grade makes the alignment irrelevant** (`scripts/group4_grade.py` -> `results/group4_grade.md`). Ge (135 K) or
+   GeSn (77 K, 0.45 eV) absorber -> graded SiGe -> Si(100): 0.87-0.98 collected once every graded segment is gentler than the
+   field (step 0.5 eV: 10 um at 1.5 kV/cm, 3 um at 5 kV/cm); the abrupt Ge|Si step collects 0. Same physics as the graded
+   InGaAsP layers that stop hole pile-up at the 0.4 eV InGaAs/InP valence step in avalanche photodiodes.
+
+**Routes, ranked:** (1) group-IV graded template on Si(100), Ge or n-type GeSn absorber; (2) doped-Si absorber
+(blocked-impurity-band type, B or Ga, ~0.045-0.07 eV ionisation, no heterojunction; Du, Egana-Ugrinovic, Essig, Sholapurkar,
+arXiv:2212.04504), ~10 K; (3) InAs directly on Si(100) if the measured offset sign holds, with the interface termination
+(As- or In-first) as a tuning knob (Si/Ge interlayers moved AlAs/GaAs offsets by up to +-0.4 eV, Sorba et al., PRB 43, 2450
+(1991)); (4) a bulk-quality bonded or vdW absorber through <= 0.5 nm (lattice-free), on the graded template or with a
+wide-gap hole-transport spacer when its bands sit too deep. Not useful: composition tuning of the absorber (cation swaps move
+the conduction band, the anion fixes the valence band), Esaki junctions in the signal path, doping dipoles (3e).
+
+**Queue:** 79 finishes its last link (ZnTe|CdTe), 81 cancelled, 80 (tunnel/bond-layer CBS) next, then a new queue 82: a
+direct Si(100)|InAs cell with both interface terminations, and a narrow-gap vdW screen (black phosphorus, PtS2, PtSe2,
+PdSe2, Te) against Si(100)-H in one cell each. Queues 71 ((Bi,Sb)2Te3, topological) and 73 (Si(111)) are parked behind 82.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
