@@ -8,7 +8,7 @@
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue80.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
-until tail -n1 $DMT_WORK/queue81.log 2>/dev/null | grep -q "queue 81 finished"; do sleep 120; done
+until tail -n1 $DMT_WORK/queue82.log 2>/dev/null | grep -q "queue 82 finished"; do sleep 120; done   # after queue 82 (2026-12-17); was 81
 R=research/interfaces/results/tunnel_cbs.json
 for m in SiO2 Al2O3 HfO2 SrTiO3 MgO hBN; do
   python -c "import json,sys;sys.exit(0 if '$m' in json.load(open('$R')) else 1)" 2>/dev/null && continue
