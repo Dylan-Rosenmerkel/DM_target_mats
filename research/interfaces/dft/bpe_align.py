@@ -29,6 +29,7 @@ import argparse
 import json
 import os
 import re
+import glob
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -141,6 +142,8 @@ def main():
         E0, _, nocc = bands(wd, 'bp')
         run(wd, 'nscf', pw('bp', at, kgrid(at, 60.0), 'nscf', nbnd=nocc + 8), a.np)
         E, w, nocc = bands(wd, 'bp')
+        for f in glob.glob(os.path.join(wd, 'tmp', '*.save', 'wfc*.dat')):   # disk: keep only the xml
+            os.remove(f)
         choices = NBC.get(mat, [(2, 1)])
         vals = {f'{nv},{nc}': bpe(E, w, nocc, nv, nc)[0] for nv, nc in choices}
         main_key = f'{choices[0][0]},{choices[0][1]}'
