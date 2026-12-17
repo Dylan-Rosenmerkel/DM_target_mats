@@ -747,6 +747,22 @@ queue 82 stage 3 computes its Ev against vacuum (6-layer slab, D3, scalar-relati
 junctions) plus its HSE06 shift. General limit: an absorber with gap Eg needs phi_min(T) < Eg, so a 0.25-0.35 eV crystal works
 only below ~40-50 K, and its valence top must land within Eg - phi_min (~0.1-0.15 eV at 20-40 K) below Si's.
 
+**Queue 82 results (2026-12-17 04:01 UTC): SrCd2Sb2 and PtS2 both fail on Si(100).**
+- *Branch-point alignment, validation:* rms 0.30 eV over the 7 explicit superlattice pairs (mean -0.14). The pairs inside the
+  III-V/II-VI family agree to 0.03-0.21 eV, but the two pairs with Si are off by -0.56 (Si|Ge) and -0.38 eV (Si|AlAs): Si's
+  branch point is the outlier, so a direct BPE line-up against Si is not trustworthy.
+- *SrCd2Sb2:* direct BPE gives Ev - Ev(Si) = +0.02 eV (PBE; -0.11 to +0.27 over the (N_VB,N_CB) choices). Anchoring through the
+  explicit chain instead (BPE to each validated material, then its superlattice offset to Si) gives +0.37 to +0.76, mean ~+0.55.
+  HSE06 (SR set): dEv(SrCd2Sb2) - dEv(Si) = -0.531 + 0.382 = -0.15 eV; HSE gap 1.11 eV without SOC. SOC adds +0.1 to +0.25.
+  Best estimate: the SrCd2Sb2 valence band sits ~0.3-0.7 eV ABOVE Si's, so holes are trapped in the absorber. The
+  antimonide chemistry fits (Sb 5p valence bands are high, like GaSb and InSb). Fails for direct contact.
+- *PtS2 (6-layer slab, D3, SR, vacuum route):* Ev_vac = -5.47 eV vs Si(001) -4.55 eV, Ev - Ev(Si) = -0.93 (PBE); HSE correction
+  -0.298 + 0.382 = +0.08, so about -0.85 eV. With the 0.25 eV bulk gap its conduction band lies ~0.6 eV below Si's valence top
+  (broken gap, like the tetradymites); even with the ~1 eV gap some older optical work reports, injection would be only ~0.1 eV
+  (works only near 20 K, and then the gap is no smaller than Si's). Fails.
+- *Bottom line:* no narrow-gap bulk absorber screened so far lines up with Si(100) by direct contact. The working routes stay the
+  graded group-IV template (Ge, GeSn), the doped-Si blocked-impurity-band absorber, and InAs if the measured offset sign holds.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
