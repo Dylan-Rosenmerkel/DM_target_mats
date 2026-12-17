@@ -648,6 +648,11 @@ a second way. Run a positive control first (PtSi, or Ge on the thinned back). Ke
     +0.311; flatness 0.001/0.006). Run on one k-pool (-nk 1, 11.7 GB) after -nk 2 was OOM-killed; relax stopped at the 4-step
     cap with total force 0.003 Ry/bohr. Spin-orbit splittings of the two are nearly equal (~0.9 eV), so SOC moves this little;
     measured values are ~0.35 eV. The ZnTe | CdTe leg (queue 79, now running) closes the chain to Si.
+  - **Fourth leg, ZnTe | CdTe (queue 79, 2026-12-17 02:23 UTC):** dEv(CdTe - ZnTe) = -0.099 eV natural (strained +0.013,
+    core route -0.074; flatness 0.030/0.041). Chain to Si (natural, PBE, no SOC): AlAs -0.362, InAs +0.126, ZnTe -0.044,
+    CdTe -0.143, HgTe +0.172 eV. Adding SOC (Delta0/3: ~+0.3 eV for the tellurides, ~+0.015 for Si) puts CdTe ~+0.15 and
+    HgTe ~+0.45 eV above Si's valence top, so any narrow-gap Hg(1-x)Cd(x)Te has its valence band above Si's: holes are
+    trapped at the junction. HgCdTe in direct contact with Si(100) fails; the chain lane is closed.
   **Tunnel barriers from first principles (queue 80, user 2026-12-14: "Queue tunneling calcs").** `dft/qe_cbs.py`: complex
   band structure of each barrier with pwcond.x (ikind=0, k_par at Gamma-bar and the zone-boundary points; the slowest decay
   over k_par gives kappa(E) across the gap), a two-band (Franz) fit for the tunnelling mass, and the hole transmission
