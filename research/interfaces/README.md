@@ -780,6 +780,19 @@ so the interpolation holds. With the GW shifts (Si dEv -0.669): Ev - Ev(Si) = -0
 measured gaps (0.195 / 0.204 eV) the conduction band stays 0.01-0.11 eV below Si's valence top (broken gap). The alloys move
 monotonically toward Sb2Te3, the best end member (Ec 0.14 eV above Ev(Si)), which grows p-type. The BST lane is closed.
 
+**Operating temperature fixed: ~135 K (user, 2026-12-17). Correction: the graded Ge route does NOT work at 135 K.**
+The grade collects holes only if it is depleted (it must carry the field), and a depleted layer generates n_i/(2 tau), not
+the n_i^2/(N_D tau) of a doped quasi-neutral layer that the earlier T_max (Ge 151 K) assumed. At 135 K n_i(Ge) = 8e4 cm^-3 vs
+n_i(Si) = 3e-3 cm^-3, so the Ge-rich end of the grade dominates (`scripts/dark_grade.py` -> `results/dark_grade.md`,
+`figures/dark_grade.png`): a 3 um depleted grade gives 4.5e4 e/pix/day (tau 1 us) or 45 e/pix/day (tau 1 ms) at 135 K, against
+a 1e-3 budget (SENSEI-class Skippers measure ~1e-4). It meets the budget only below 89-103 K. The undepleted Ge absorber itself
+is fine (1e-6 e/pix/day). Keeping only Si-like material depleted (Eg >= 1.02 eV, x <= 0.33 even at tau 1 ms) leaves holes a
+quasi-neutral climb of several tenths of an eV out of the Ge, which they cannot make (knife edge ~0.02 eV). Consequence: at
+135 K no absorber screened so far can feed holes into a p-channel Skipper at its dark-current level. The physics floor is
+phi_min(135 K) = 0.72 eV, and anything depleted needs Eg >~ 1.0 eV, so the most a 135 K absorber could lower the threshold is
+from Si's 1.14 eV to ~1.0 eV. Narrow-gap absorbers need a colder device: Ge/GeSn grade <~ 90-100 K, InAs <~ 55-70 K,
+PtS2/BST-class <~ 40 K, doped-Si BIB ~10 K.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
