@@ -56,6 +56,13 @@ EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
           'GaAs': 1.519, 'AlAs': 2.23, 'ZnTe': 2.39, 'CdTe': 1.606, 'HgTe': -0.30,
           'SrCd2Sb2': 0.34,   # HSE06+SOC (Pike et al., Chem. Mater. 2025); optical 0.63 (unsettled)
           **{k: v[6] for k, v in TETRADYMITE.items()}}
+# narrow-gap vdW absorbers (bulk; few-layer films are too thin to be a dark-matter target): (metal, chalcogen, a, c, z_X start,
+# Eg_exp). PtS2: Furuseth et al. 1965 lattice; bulk gap 0.25 eV indirect (Zhao et al., Adv. Mater. 28, 2399 (2016)).
+VDW = {'PtS2': ('Pt', 'S', 3.543, 5.039, 0.25, 0.25)}
+EG_EXP.update({k: v[5] for k, v in VDW.items()})
+BULK_RELAXED = {}           # mat -> bulk Atoms with relaxed internal coordinates (filled by main when --relax-bulk)
+SMEAR_BULK = False          # cold smearing in bulk runs too (set for VDW materials: PBE may close their gaps)
+EXTRA_SYS = ''              # e.g. ", vdw_corr='dft-d3'" (--vdw), added to every pw.x input
 
 
 def env():
@@ -130,6 +137,10 @@ def bulk_cell(mat):
         return primitive(tetradymite(mat))
     if mat == 'SrSn2As2':
         return primitive(srsn2as2())
+    if mat in VDW:                                           # 1T (CdI2-type) vdW crystals; internal z relaxed in bulk first
+        A, X, a, c, z, _ = VDW[mat]
+        return BULK_RELAXED.get(mat) or crystal([A, X], basis=[(0, 0, 0), (1 / 3, 2 / 3, z)], spacegroup=164,
+                                                cellpar=[a, a, c, 90, 90, 120])
     if mat == 'SrCd2Sb2':                                    # PBE vc-relax (srcd2sb2_bulk.py), CaAl2Si2 type, 5 atoms
         return crystal(['Sr', 'Cd', 'Sb'], basis=[(0, 0, 0), (1 / 3, 2 / 3, 0.6316784), (1 / 3, 2 / 3, 0.2462225)],
                        spacegroup=164, cellpar=[4.709927, 4.709927, 7.724530, 90, 90, 120])
@@ -249,6 +260,9 @@ def slab_cell(mat):
         return layer_cut(tetradymite(mat), NQL, c / 3), [c / 3]
     if mat == 'SrSn2As2':
         return srsn2as2_slab(term=TERM), [26.728 / 3]
+    if mat in VDW:
+        c = VDW[mat][3]
+        return layer_cut(bulk_cell(mat), NQL, c), [c]
     raise KeyError(mat)
 
 
@@ -308,6 +322,7 @@ def zval(el):
 
 def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, extra_sys='', fixed=None, ctrl_extra=''):
     _, _, pseudo = env()
+    extra_sys += EXTRA_SYS
     if not slab and 'nbnd' not in extra_sys:          # bulk: a few empty bands so the gap is reported
         ne = sum(zval(e) for e in atoms.get_chemical_symbols())
         extra_sys += f", nbnd={int(round(ne)) + 8 if soc else int(round(ne / 2)) + 4}"
@@ -320,7 +335,7 @@ def pw_text(tag, atoms, kpts, calc='scf', soc=False, slab=False, relax=False, ex
     ctrl = ctrl_extra
     # slabs: small cold smearing. PBE closes or nearly closes the gaps of Ge, InAs, SnTe and the tellurides, and surface
     # states then stall a fixed-occupation SCF (Ge(111)-H: 52 iterations stuck at 1e-3 Ry). The VBM is still taken by band index.
-    occ = "occupations='smearing', smearing='mv', degauss=0.005" if slab else "occupations='fixed'"
+    occ = "occupations='smearing', smearing='mv', degauss=0.005" if (slab or SMEAR_BULK) else "occupations='fixed'"
     t = [f"&control\n  calculation='{'relax' if relax else calc}', prefix='{tag}', outdir='./tmp_{tag}', pseudo_dir='{pseudo}',\n"
          f"  disk_io='nowf', {ctrl} forc_conv_thr={'3d-3' if slab else '1d-3'}, etot_conv_thr=1d-4\n/\n",
          f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, {occ}, nosym=.false. {sysx} {extra_sys}\n/\n",
@@ -433,18 +448,44 @@ def main():
     ap.add_argument('--label', help='extra result key suffix for a geometry variant, e.g. InAs_ideal (own work dir)')
     ap.add_argument('--nk', type=int, help='pw.x k-point pools (default min(np, 2)); 1 = least memory')
     ap.add_argument('--mem-gb', type=float, default=0, help='wait for this much available RAM before each pw.x run')
+    ap.add_argument('--sr', action='store_true', help='scalar-relativistic PseudoDojo set (<El>.upf in $IFX_PSEUDO_SR, default '
+                    '$DMT_WORK/interfaces/pseudo), no SOC bulk run (dSOC_VBM = 0, flagged); for elements without an FR file')
+    ap.add_argument('--vdw', action='store_true', help="Grimme D3 dispersion in every run (layered vdW crystals)")
+    ap.add_argument('--relax-bulk', action='store_true', help='relax the internal bulk coordinates (fixed experimental cell) first')
     a = ap.parse_args()
-    global NQL, SURF, NK, MEM_GB, TERM
+    global NQL, SURF, NK, MEM_GB, TERM, EXTRA_SYS
+    if a.sr:
+        os.environ['IFX_PSEUDO_FR'] = os.environ.get('IFX_PSEUDO_SR', os.path.join(
+            os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'pseudo'))
+        for el in list(PSEUDO) + ['Pt', 'Pd', 'S', 'Cd', 'Zn', 'Hg', 'Ga', 'Al', 'P']:
+            PSEUDO[el] = el
+    global SMEAR_BULK
+    SMEAR_BULK = a.mat in VDW
+    if a.vdw:
+        EXTRA_SYS = ", vdw_corr='dft-d3'"
     mat = a.mat; NQL = a.nql; SURF = a.surface; NK = a.nk; MEM_GB = a.mem_gb; TERM = a.term
     ensure_mat(mat)
     key = mat + (f'_{NQL}QL' if NQL != 4 else '') + (f'_{SURF}' if SURF == '001' else '') + (f'_{a.label}' if a.label else '')
     wd = os.path.join(a.work, key); os.makedirs(wd, exist_ok=True)
     res = dict(mat=key, nql=NQL, surface=SURF, label=a.label, term=TERM if mat == 'SrSn2As2' else None, ecut_Ry=ECUT, pseudo='PseudoDojo v0.4 PBE FR (ONCV)', Eg_exp=EG_EXP[mat])
 
+    # 0. optional: relax the internal bulk coordinates at the fixed experimental cell (so slab interior and bulk agree)
+    if a.relax_bulk:
+        B0 = bulk_cell(mat)
+        run('bulk_relax', pw_text('bulk_relax', B0, kgrid(B0, 48.0), relax=True), a.np, wd)
+        from ase.io import read as aread
+        B1 = aread(os.path.join(wd, 'bulk_relax.out'), format='espresso-out', index=-1)
+        B0.positions = B1.positions
+        BULK_RELAXED[mat] = B0
+        res['bulk_relaxed_frac_z'] = [float(x) for x in B0.get_scaled_positions()[:, 2]]
+        clean(wd, 'bulk_relax')
+    res['pseudo'] = 'PseudoDojo v0.4 PBE SR (ONCV), no SOC' if a.sr else res['pseudo']
+    res['vdw_corr'] = 'dft-d3' if a.vdw else None
+
     # 1. bulk, scalar-relativistic and with SOC: [Ev - Vbar]
     B = bulk_cell(mat)
     kb = kgrid(B, 48.0)
-    for soc in (False, True):
+    for soc in ((False,) if a.sr else (False, True)):
         tag = f'bulk_{"fr" if soc else "sr"}'
         run(tag, pw_text(tag, B, kb, soc=soc), a.np, wd)
         if not os.path.exists(os.path.join(wd, f'{tag}.cube')):
@@ -454,7 +495,8 @@ def main():
         res[f'{tag}_Ev_minus_Vbar'] = float(vb - v.mean())
         res[f'{tag}_gap_PBE'] = float(cb - vb)
         clean(wd, tag)
-    res['dSOC_VBM'] = res['bulk_fr_Ev_minus_Vbar'] - res['bulk_sr_Ev_minus_Vbar']
+    res['dSOC_VBM'] = 0.0 if a.sr else res['bulk_fr_Ev_minus_Vbar'] - res['bulk_sr_Ev_minus_Vbar']
+    res['soc_skipped'] = bool(a.sr)
 
     # 2. slab (scalar-relativistic; ions relaxed), potential lineup to vacuum
     S, windows = slab_cell(mat)

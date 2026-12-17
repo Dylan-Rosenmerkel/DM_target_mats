@@ -733,6 +733,15 @@ Ev by ~0.1-0.25 eV (GaAs 0.11, GaSb ~0.25 by Delta0/3), which is applied as a ra
 Lesson (2026-12-17): a 1-core side job next to a 4-rank queue run slowed the ZnTe|CdTe SCF ~10x (MPI ranks wait on the
 descheduled one), so side jobs go into the queue.
 
+**van der Waals lane, status (2026-12-17).** Done: Bi2Se3, Bi2Te3, Sb2Te3 (slab IPs + explicit Si(111)-H interfaces) all fail
+(conduction band at or below Si's valence top: broken gap; metallic topological surfaces; Sb2Te3 p-type). Literature cut of the
+narrow-gap list as BULK absorbers (a few-layer film has no target mass): PtSe2 and PdSe2 are (semi)metallic in bulk (their gaps
+open only in mono/few layers); black phosphorus (0.3 eV) and Te (0.33 eV) have valence tops a few tenths of an eV above Si's
+(work functions ~4.5 and ~4.95 eV vs Si's IP ~5.17 eV) and both grow p-type. PtS2 (0.25 eV indirect bulk) is the one left;
+queue 82 stage 3 computes its Ev against vacuum (6-layer slab, D3, scalar-relativistic set; the vacuum route is sound for vdW
+junctions) plus its HSE06 shift. General limit: an absorber with gap Eg needs phi_min(T) < Eg, so a 0.25-0.35 eV crystal works
+only below ~40-50 K, and its valence top must land within Eg - phi_min (~0.1-0.15 eV at 20-40 K) below Si's.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
