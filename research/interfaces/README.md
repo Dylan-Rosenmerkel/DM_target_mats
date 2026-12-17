@@ -793,6 +793,21 @@ phi_min(135 K) = 0.72 eV, and anything depleted needs Eg >~ 1.0 eV, so the most 
 from Si's 1.14 eV to ~1.0 eV. Narrow-gap absorbers need a colder device: Ge/GeSn grade <~ 90-100 K, InAs <~ 55-70 K,
 PtS2/BST-class <~ 40 K, doped-Si BIB ~10 K.
 
+**Colder operation is possible (user, 2026-12-17). What a Ge layer then buys (`scripts/ge_layer_gain.py` ->
+`results/ge_layer_gain.md`, `figures/ge_layer_gain.png`).**
+- Temperature: the depleted grade meets the 1e-3 e/pix/day budget below 82 / 85 / 89 K for generation lifetimes 10 ns / 100 ns
+  / 1 us (Ge-on-Si diodes imply ~10-100 ns at TDD ~1e7 cm^-2; slow-graded buffers reach ~1e5-1e6). Design point ~80 K.
+- DM-electron scattering (DarkELF GPAW loss functions, step ionization model; one SENSEI-size CCD, 675 um Si, 9.2 cm2):
+  a Ge layer moves the lowest reachable mass from 0.35 to 0.22 MeV (n_e >= 1) and from 1.6 to 1.1 MeV (n_e >= 2). That gain
+  sits on the steep kinematic edge, where one CCD-year reaches only ~1e-29 to 1e-33 cm2. Above ~0.5 MeV (n_e >= 1) or ~2 MeV
+  (n_e >= 2) a 5 um layer adds 1-2 % (it is ~1-2 % of the CCD's mass; per kg Ge's rate is 0.4-1.5x Si's).
+- Absorption of bosonic DM (dark photons, ALPs): Ge absorbs from ~0.74 eV (indirect) and strongly from its ~0.88 eV direct
+  edge, Si only above ~1.16 eV, so a Ge layer opens the 0.74-1.16 eV mass window with single-electron events. This is the one
+  place where a thin layer gives a qualitatively new reach (not yet computed: needs measured low-T Ge optical constants;
+  the GPAW Ge table has no gap at q -> 0).
+- Bottom line: a thin narrow-gap layer on a Si CCD is a small add-on for scattering. A real narrow-gap gain needs the narrow-
+  gap material as the bulk target with its own charge readout (e.g. germanium CCDs).
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
