@@ -773,6 +773,13 @@ Si valence-band energy (gap-scaled to experiment) and transmission T = exp(-2 ka
 - Al2O3: pwcond.x aborted ("double free") on 4 ranks; retried on 1 rank in queue 83. HfO2: not computable with PWCOND (the Hf
   pseudo has 4f, l=3 projectors: "four: ls not programmed").
 
+**Queue 71 results (BST alloys, 2026-12-17 11:35 UTC).** (Bi(1-y)Sb(y))2Te3 slab IPs (VCA, SOC): Ev_vac -4.979 / -4.893 /
+-4.79 / -4.72 eV for y = 0.25 / 0.50 / 0.75 / 0.90; Bi2Se3 6 QL = 4 QL (-5.682), so the slab IPs are converged in thickness.
+G0W0 of BST0.75: dEv -0.727, dEc -0.501, QP gap 0.34 eV; the linear interpolation between Bi2Te3 and Sb2Te3 predicts -0.73,
+so the interpolation holds. With the GW shifts (Si dEv -0.669): Ev - Ev(Si) = -0.30 (y 0.75) and ~-0.22 (y 0.90); with the
+measured gaps (0.195 / 0.204 eV) the conduction band stays 0.01-0.11 eV below Si's valence top (broken gap). The alloys move
+monotonically toward Sb2Te3, the best end member (Ec 0.14 eV above Ev(Si)), which grows p-type. The BST lane is closed.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

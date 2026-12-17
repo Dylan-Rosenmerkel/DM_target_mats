@@ -98,5 +98,25 @@
    -0.993317,
    -0.506028
   ]
+ },
+ "BST0.75": {
+  "mat": "BST0.75",
+  "method": "G0W0@PBE (scalar-rel.), Godby-Needs PPA, BG terminator, RIM; QE 7.3.1 + Yambo 5.2.4",
+  "k": 4,
+  "nbnd": 300,
+  "xcut_Ry": 8.0,
+  "ecut_Ry": 60.0,
+  "nocc": 39,
+  "nk_ibz": 13,
+  "k_vbm": 1,
+  "k_cbm": 1,
+  "dEv": -0.726732,
+  "dEc": -0.500553,
+  "gap_pbe": 0.11075,
+  "gap_qp": 0.33692900000000003,
+  "dEv_minmax": [
+   -0.808128,
+   -0.687493
+  ]
  }
 }
