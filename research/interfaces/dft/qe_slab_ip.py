@@ -54,6 +54,7 @@ TETRADYMITE = {'Bi2Se3': ('Bi', 'Se', 4.143, 28.636, 0.4008, 0.2117, 0.30),
 ZB = {'GaAs': 5.653, 'AlAs': 5.661, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461}     # experimental lattice constants (A)
 EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
           'GaAs': 1.519, 'AlAs': 2.23, 'ZnTe': 2.39, 'CdTe': 1.606, 'HgTe': -0.30,
+          'SrCd2Sb2': 0.34,   # HSE06+SOC (Pike et al., Chem. Mater. 2025); optical 0.63 (unsettled)
           **{k: v[6] for k, v in TETRADYMITE.items()}}
 
 
@@ -129,6 +130,9 @@ def bulk_cell(mat):
         return primitive(tetradymite(mat))
     if mat == 'SrSn2As2':
         return primitive(srsn2as2())
+    if mat == 'SrCd2Sb2':                                    # PBE vc-relax (srcd2sb2_bulk.py), CaAl2Si2 type, 5 atoms
+        return crystal(['Sr', 'Cd', 'Sb'], basis=[(0, 0, 0), (1 / 3, 2 / 3, 0.6316784), (1 / 3, 2 / 3, 0.2462225)],
+                       spacegroup=164, cellpar=[4.709927, 4.709927, 7.724530, 90, 90, 120])
     raise KeyError(mat)
 
 

@@ -718,6 +718,21 @@ the conduction band, the anion fixes the valence band), Esaki junctions in the s
 direct Si(100)|InAs cell with both interface terminations, and a narrow-gap vdW screen (black phosphorus, PtS2, PtSe2,
 PdSe2, Te) against Si(100)-H in one cell each. Queues 71 ((Bi,Sb)2Te3, topological) and 73 (Si(111)) are parked behind 82.
 
+**SrCd2Sb2 bulk (PBE, no SOC; 2026-12-17 00:00 UTC; `dft/srcd2sb2_bulk.py`, results/srcd2sb2_bulk.json).** Relaxed cell
+a = 4.710 A, c = 7.725 A, z(Cd) 0.632, z(Sb) 0.246. PBE gap 0.06 eV indirect (VBM at Gamma, doubly degenerate Sb px/py; CBM on
+Gamma-A at ~45% of the way to A), direct gap 0.17 eV; Gamma gap 0.30 eV, A gap 0.80 eV. PBE without SOC typically sits ~0.3 eV below
+HSE06+SOC for antimonides, so this is consistent with the published 0.34 eV (HSE06+SOC, Pike et al. 2025), not with the optical
+0.63 eV. **Alignment route (queue 82).** No vacuum slab: for the Zintl SrSn2As2 the half-Sr and As faces gave Ev_vac 2.7 eV apart
+(3f), so a slab would not constrain a bonded junction. Instead `dft/bpe_align.py` places SrCd2Sb2 against Si through the bulk
+branch-point (charge-neutrality) energy (Tersoff 1984; Schleife et al. 2009), the level that gap states pin at an interface,
+which is also the natural model for a bonded, non-epitaxial junction. The same PBE treatment is checked against all six explicit
+superlattice offsets we have (Si|Ge, Si|AlAs, AlAs|InAs, AlAs|GaAs, InAs|ZnTe, CdTe|HgTe), and the RMS residual is the error
+bar. HSE06 edge shifts of SrCd2Sb2 and Si (same scalar-relativistic pseudopotentials) follow in the same queue. SOC is not yet
+included (no fully relativistic Cd pseudopotential; pseudo-dojo.org refused the FR set); for an Sb-p valence top it would raise
+Ev by ~0.1-0.25 eV (GaAs 0.11, GaSb ~0.25 by Delta0/3), which is applied as a range. Order now 79 -> 81 (stub) -> 82 -> 80 -> 71.
+Lesson (2026-12-17): a 1-core side job next to a 4-rank queue run slowed the ZnTe|CdTe SCF ~10x (MPI ranks wait on the
+descheduled one), so side jobs go into the queue.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
