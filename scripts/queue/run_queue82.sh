@@ -27,4 +27,17 @@ for spec in "Si 6 3" "SrCd2Sb2 4 2"; do
     && log "stage 2 $1 done: $(python -c "import json;r=json.load(open('$R/dft_hse_edges_sr.json'))['$1'];print('dEv %+.3f dEc %+.3f gap PBE/HSE %.2f/%.2f'%(r['dEv'],r['dEc'],r['pbe_gap'],r['hse_gap']))")" \
     || log "stage 2 $1 FAILED (see queue82_hse_$1.log)"
 done
+# Stage 3 (2026-12-17, user: "How is the van der Waals stuff doing??"): PtS2, the one narrow-gap vdW crystal that survives the
+# literature cut as a BULK absorber (0.25 eV indirect; PtSe2/PdSe2 are (semi)metallic in bulk, black P and Te have shallow valence
+# bands and grow p-type). vdW junctions follow the vacuum (Anderson) rule, so the slab route applies here (6 layers, D3, SR set).
+if ! python -c "import json,sys;sys.exit(0 if 'PtS2_6QL' in json.load(open('$R/dft_ip.json')) else 1)" 2>/dev/null; then
+  log "stage 3: PtS2 bulk relax + 6-layer slab, Ev vs vacuum (SR, D3)"
+  nice -n 5 python $D/qe_slab_ip.py --mat PtS2 --sr --vdw --relax-bulk --nql 6 --np 4 --nk 1 >> $DMT_WORK/queue82_PtS2.log 2>&1 \
+    && log "stage 3 done: $(python -c "import json;r=json.load(open('$R/dft_ip.json'));p=r['PtS2_6QL'];s=r['Si_001'];print('PtS2 Ev_vac %.3f (SR, no SOC), Si(001) %.3f: Ev-Ev(Si) %+.3f; PBE gap %.2f'%(p['Ev_vac'],s['Ev_vac'],p['Ev_vac']-s['Ev_vac'],p['bulk_sr_gap_PBE']))")" \
+    || log "stage 3 FAILED (see queue82_PtS2.log)"
+fi
+python -c "import json,sys;sys.exit(0 if 'PtS2' in json.load(open('$R/dft_hse_edges_sr.json')) else 1)" 2>/dev/null || {
+  log "stage 3b: HSE06 edge shift PtS2 (SR, k6 q3)"
+  nice -n 5 python $D/hybrid_edge_shift.py --mat PtS2 --sr --smear --k 6 --nq 3 --np 4 --results $R/dft_hse_edges_sr.json \
+      --work $DMT_WORK/interfaces/hse_sr >> $DMT_WORK/queue82_hse_PtS2.log 2>&1 && log "stage 3b PtS2 done" || log "stage 3b PtS2 FAILED"; }
 log "queue 82 finished"
