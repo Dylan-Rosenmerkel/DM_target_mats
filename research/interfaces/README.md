@@ -763,6 +763,16 @@ only below ~40-50 K, and its valence top must land within Eg - phi_min (~0.1-0.1
 - *Bottom line:* no narrow-gap bulk absorber screened so far lines up with Si(100) by direct contact. The working routes stay the
   graded group-IV template (Ge, GeSn), the doped-Si blocked-impurity-band absorber, and InAs if the measured offset sign holds.
 
+**Queue 80 results (tunnel/bond barriers, complex band structure, 2026-12-17 04:06 UTC).** Hole decay constant kappa at the
+Si valence-band energy (gap-scaled to experiment) and transmission T = exp(-2 kappa d):
+- SiO2 (alpha-quartz): kappa_h 6.8 /nm (one-band WKB 6.2), Franz mass 0.79; T(0.5 nm) ~ 1e-3. The native-oxide bond layer has to
+  stay at or below ~0.5 nm.
+- SrTiO3 (epitaxial on Si(001)): kappa_h 2.7 /nm, Franz mass 0.40; T(0.5 nm) 0.07. Most transparent of the set.
+- MgO: Franz mass 0.36 (no Si valence-band offset in the table, so no T yet). h-BN: Franz mass 4.7 across the layers, nearly
+  opaque per nm.
+- Al2O3: pwcond.x aborted ("double free") on 4 ranks; retried on 1 rank in queue 83. HfO2: not computable with PWCOND (the Hf
+  pseudo has 4f, l=3 projectors: "four: ls not programmed").
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
