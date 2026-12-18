@@ -1,0 +1,43 @@
+--- a/PWCOND/src/compbs_2.f90
++++ b/PWCOND/src/compbs_2.f90
+@@ -29,7 +29,7 @@
+                       vec(2*n2d+norb, ntot), kval(ntot)
+   complex(DP), allocatable :: amt(:,:), bmt(:,:),  &
+                       auxa(:), auxb(:), auxc(:),    &
+-                      hmat(:,:), hmt(:,:), vecaux(:,:)
++                      hmat(:,:), hmt(:,:), vecaux(:,:), vtmp(:,:)
+ 
+   call start_clock('compbs_2')
+   noins = norb-2*nocros
+@@ -111,11 +111,14 @@
+ !
+ !  Set up new matrices amt, bmt
+ !
+-  vecaux=(0.d0,0.d0)
++  ! (patched: the noins x ntot product needs its own array; vecaux is only
++  !  ntot x ntot and overflowed when noins > ntot)
++  allocate( vtmp( max(noins,1), ntot ) )
++  vtmp=(0.d0,0.d0)
+   do i=1, noins
+     do j=1, ntot
+       do l=1, noins
+-        vecaux(i,j)=vecaux(i,j)+hmt(i,l)*amat(ntot+l,j)
++        vtmp(i,j)=vtmp(i,j)+hmt(i,l)*amat(ntot+l,j)
+       enddo
+     enddo
+   enddo
+@@ -124,11 +127,12 @@
+       amt(i,j)=amat(i,j)
+       bmt(i,j)=bmat(i,j)
+       do l=1, noins
+-        amt(i,j)=amt(i,j)-amat(i,ntot+l)*vecaux(l,j)
+-        bmt(i,j)=bmt(i,j)-bmat(i,ntot+l)*vecaux(l,j)
++        amt(i,j)=amt(i,j)-amat(i,ntot+l)*vtmp(l,j)
++        bmt(i,j)=bmt(i,j)-bmat(i,ntot+l)*vtmp(l,j)
+       enddo
+     enddo
+   enddo
++  deallocate( vtmp )
+ 
+ !
+ ! To solve GEP with matrices amt, bmt

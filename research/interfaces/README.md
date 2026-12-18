@@ -770,8 +770,14 @@ Si valence-band energy (gap-scaled to experiment) and transmission T = exp(-2 ka
 - SrTiO3 (epitaxial on Si(001)): kappa_h 2.7 /nm, Franz mass 0.40; T(0.5 nm) 0.07. Most transparent of the set.
 - MgO: Franz mass 0.36 (no Si valence-band offset in the table, so no T yet). h-BN: Franz mass 4.7 across the layers, nearly
   opaque per nm.
-- Al2O3: pwcond.x aborted ("double free") on 4 ranks; retried on 1 rank in queue 83. HfO2: not computable with PWCOND (the Hf
-  pseudo has 4f, l=3 projectors: "four: ls not programmed").
+- Al2O3 (corundum; queue 83, 2026-12-18): kappa_h 11.1 /nm (raw PBE 9.1), Franz mass 2.4; T(0.3 nm) 1.3e-3, T(0.5 nm)
+  1.5e-5, T(1 nm) 2e-10. Its hole barrier is lower than SiO2's (2.9 vs 4.4 eV) but the O-2p complex band is heavy, so it is
+  the most opaque hole barrier of the set (one-band WKB, 5.2 /nm, badly underestimates it). An Al2O3 passivation interlayer
+  passes holes by direct tunnelling only at about one monolayer (<= 0.3 nm); thicker films rely on defect-assisted transport.
+  The earlier aborts were a QE 7.3.1 bug, not MPI: compbs_2 wrote a noins x ntot product into the ntot x ntot array vecaux
+  (noins 414 > ntot 290 here). Found with a bounds-checked build; fixed by `scripts/patches/qe731_pwcond_compbs2.patch`,
+  which `scripts/setup_env.sh` now applies when it builds pwcond. HfO2: not computable with PWCOND (the Hf pseudo has 4f,
+  l=3 projectors: "four: ls not programmed").
 
 **Queue 71 results (BST alloys, 2026-12-17 11:35 UTC).** (Bi(1-y)Sb(y))2Te3 slab IPs (VCA, SOC): Ev_vac -4.979 / -4.893 /
 -4.79 / -4.72 eV for y = 0.25 / 0.50 / 0.75 / 0.90; Bi2Se3 6 QL = 4 QL (-5.682), so the slab IPs are converged in thickness.
