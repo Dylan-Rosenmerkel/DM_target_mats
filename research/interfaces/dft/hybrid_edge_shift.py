@@ -79,7 +79,7 @@ def main():
     if a.sr:
         os.environ['IFX_PSEUDO_FR'] = os.environ.get('IFX_PSEUDO_SR', os.path.join(
             os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'pseudo'))
-        for el in ('Si', 'Ge', 'Al', 'Ga', 'In', 'As', 'Zn', 'Cd', 'Hg', 'Te', 'Sr', 'Sb', 'Pt', 'S'):
+        for el in ('Si', 'Ge', 'Al', 'Ga', 'In', 'As', 'Zn', 'Cd', 'Hg', 'Te', 'Sr', 'Sb', 'Pt', 'S', 'Fe', 'Mg', 'Cr', 'Mo'):
             Q.PSEUDO[el] = el
     assert a.k % a.nq == 0, 'k grid must be a multiple of the q grid'
     mat = a.mat
