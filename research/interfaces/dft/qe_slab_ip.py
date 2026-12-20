@@ -125,6 +125,9 @@ def primitive(atoms):
 
 
 def bulk_cell(mat):
+    from bpe_align import CIF, cell as cif_cell              # COD structures of the 2026-12-19 shortlist (FeSi2, Mg2Si, ...)
+    if mat in CIF:
+        return cif_cell(mat)
     if mat in ('Si', 'Ge'):
         return bulk(mat, 'diamond', a={'Si': 5.431, 'Ge': 5.658}[mat])
     if mat == 'InAs':

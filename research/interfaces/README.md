@@ -825,6 +825,19 @@ validation. Either way the Ge valence band sits 0.6-0.7 eV above Si's, so bare G
 the 80 K Ge option needs the graded SiGe buffer, as assumed in `dark_grade.py` and `ge_absorption_window.py`. No lane
 verdict changes.
 
+**80 K Ge stack design (`scripts/ge80_stack.py`, `results/ge80_stack.md`, `figures/ge80_stack.png`, 2026-12-20).** Ge 5 um ->
+linear SiGe grade -> Si(100) at 80 K, scanning the Ge-Si valence step (0.3 / 0.5 / 0.7 eV, which brackets every DFT value),
+the back-side field in the Si (0.5-5 kV/cm), the grade length (1-15 um), the lifetime and the Ge doping. Result:
+- **Use the standard relaxed grade, 10 % Ge per um (10 um to pure Ge), and n-dope the Ge (~1e17).** With tau ~ 1 us
+  (threading dislocations ~1e6 cm^-2) it collects 85-92 % of the Ge holes at 1-2 kV/cm for every step in the range, and
+  adds 9e-6 e/pix/day at 80 K (budget 1e-4); it stays within budget up to 83 K. Fast 1-5 um grades lose: too little
+  potential drop across the grade, and lifetimes of 10-100 ns cut collection to 25-85 %.
+- **Depleted Ge does not work at 80 K:** n_i(Ge)/(2 tau) over 5 um adds 4e-4 to 4e-2 e/pix/day (T_max 72-78 K).
+- **The field is the real requirement.** A fully depleted 675 um CCD has ~0.5 kV/cm at the back, where nothing above a 0.3 eV
+  step collects even with a 15 um grade. The device needs >= 1-2 kV/cm at the back: a higher substrate bias or a thinner
+  (~250 um) substrate. Payoff unchanged from the absorption-window analysis (dark-photon window 0.73-1.11 eV reaching about
+  the stellar bound; +1-2 % on scattering).
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

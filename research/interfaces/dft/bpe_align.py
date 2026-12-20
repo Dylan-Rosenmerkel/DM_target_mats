@@ -48,8 +48,19 @@ HA = 27.211386
 ECUT = 80.0                                                   # Ry, as qe_offset.py
 # SrCd2Sb2: PBE vc-relax (srcd2sb2_bulk.py, 2026-12-16): CaAl2Si2 type, P-3m1
 SRCD2SB2 = dict(a=4.709927, c=7.724530, z_Cd=0.6316784, z_Sb=0.2462225)
-NBC = {'SrCd2Sb2': [(4, 2), (5, 2), (5, 3), (6, 3), (2, 1)]}  # first = main choice
+NBC = {'SrCd2Sb2': [(4, 2), (5, 2), (5, 3), (6, 3), (2, 1)],  # first = main choice
+       # Shortlist of the wide screen without explicit offsets (2026-12-19). Not tetrahedral, so the band counts are a
+       # convention: main = the (2, 1)-per-2-atom rule scaled by formula units of a tetrahedral-like sublattice; the spread
+       # over the alternatives is part of the error bar (validation covers only tetrahedral pairs).
+       'Mg2Si': [(2, 1), (3, 1), (4, 2)],                     # antifluorite, 8 valence e per f.u. like Si2
+       'FeSi2': [(16, 8), (24, 12), (8, 4), (12, 6)],         # beta (Cmca), 8 f.u. per primitive cell
+       'CrSi2': [(6, 3), (9, 4), (3, 2), (12, 6)],            # C40, 3 f.u.
+       'FeS2': [(8, 4), (12, 8), (12, 6), (4, 2)],            # pyrite, 4 f.u.; (12, 8) = Fe t2g / eg counts
+       'MoTe2': [(4, 2), (2, 1), (2, 2), (6, 3)]}             # 2H, 2 f.u.; (2, 2) = Mo dz2 / d(xy, x2-y2)
 MATS = ['Si', 'Ge', 'AlAs', 'GaAs', 'InAs', 'ZnTe', 'CdTe', 'HgTe', 'SrCd2Sb2']
+COD = os.path.join(os.path.dirname(HERE), 'data', 'cod')     # CIFs from the Crystallography Open Database (ID in the name)
+CIF = {'FeSi2': 'FeSi2_beta_2106045.cif', 'CrSi2': 'CrSi2_1532201.cif', 'Mg2Si': 'Mg2Si_1010412.cif',
+       'FeS2': 'FeS2_pyrite_5000115.cif', 'MoTe2': 'MoTe2_2H_2310465.cif'}
 
 
 def env():
@@ -60,7 +71,18 @@ def env():
     return qe, mpi, pseudo
 
 
+def primitive(at):
+    import spglib
+    from ase import Atoms
+    lat, pos, num = spglib.standardize_cell((at.cell[:], at.get_scaled_positions(), at.numbers), to_primitive=True,
+                                            symprec=1e-3)
+    return Atoms(numbers=num, cell=lat, scaled_positions=pos, pbc=True)
+
+
 def cell(mat):
+    if mat in CIF:                                            # experimental structure, primitive cell
+        from ase.io import read
+        return primitive(read(os.path.join(COD, CIF[mat])))
     if mat == 'SrCd2Sb2':
         s = SRCD2SB2
         return crystal(['Sr', 'Cd', 'Sb'], basis=[(0, 0, 0), (1 / 3, 2 / 3, s['z_Cd']), (1 / 3, 2 / 3, s['z_Sb'])],
