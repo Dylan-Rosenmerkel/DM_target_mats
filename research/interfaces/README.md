@@ -838,6 +838,8 @@ the back-side field in the Si (0.5-5 kV/cm), the grade length (1-15 um), the lif
   (~250 um) substrate. Payoff unchanged from the absorption-window analysis (dark-photon window 0.73-1.11 eV reaching about
   the stellar bound; +1-2 % on scattering).
 
+**Queue 84 stage 1, silicide/chalcogenide BPE (2026-12-20).** Ev(X) − Ev(Si) from PBE branch points (main band-count choice; spread over choices in brackets): β-FeSi2 −0.32 (−0.18 to −0.34), 2H-MoTe2 −0.26 (−0.15 to −0.44), Mg2Si −0.09 (−0.09 to +0.65), CrSi2 +0.14 (−0.08 to +0.37), FeS2 −0.75 (−0.75 to −0.87). BPE rms vs explicit interfaces is 0.30 eV. With experimental gaps, Ec(X) − Ev(Si) ≈ 0.53 eV for β-FeSi2 and ≈ 0.64 eV for MoTe2, so both sit inside the 77–100 K window (φ_min 0.40–0.53 eV) and pass holes into Si; FeS2 (0.20 eV) only works at ≤ 40 K; CrSi2 traps holes; Mg2Si is undetermined (band-count spread 0.7 eV). HSE edge shifts (stage 2) follow. The FeSi2 nscf (10×10×8 k, 24 atoms) filled the disk with 3.4 GB of wavefunctions; nscf runs now use `disk_io='nowf'`.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

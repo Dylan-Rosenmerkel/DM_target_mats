@@ -103,7 +103,7 @@ def pw(tag, atoms, k, calc, nbnd=None):
     from ase.data import atomic_masses, atomic_numbers
     nb = f', nbnd={nbnd}' if nbnd else ''
     # small cold smearing for all: PBE closes/inverts the InAs and HgTe gaps (fixed occupations then stall); bands by index
-    return (f"&control\n  calculation='{calc}', prefix='{tag}', outdir='./tmp', pseudo_dir='{pseudo}', disk_io='low'\n/\n"
+    return (f"&control\n  calculation='{calc}', prefix='{tag}', outdir='./tmp', pseudo_dir='{pseudo}', disk_io='{"nowf" if calc == "nscf" else "low"}'\n/\n"
             f"&system\n  ibrav=0, nat={len(sym)}, ntyp={len(els)}, ecutwfc={ECUT}, occupations='smearing', smearing='mv', "
             f"degauss=0.002{nb}\n/\n&electrons\n  conv_thr=1d-10, mixing_beta=0.2\n/\n"
             + 'ATOMIC_SPECIES\n' + ''.join(f'  {e} {atomic_masses[atomic_numbers[e]]:.3f} {e}.upf\n' for e in els)
