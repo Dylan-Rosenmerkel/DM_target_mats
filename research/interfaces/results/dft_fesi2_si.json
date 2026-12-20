@@ -10,6 +10,22 @@
    "Ev_minus_Vbar": 4.168376962036161,
    "Ev_minus_Vsite_Si": 53.55752526696029,
    "Vsite_spread_Si": 0.00019022705446758437
+  },
+  "FeSi2_eq": {
+   "Ev": 13.090051397487425,
+   "Ec": 13.682604859200996,
+   "gap": 0.592553461713571,
+   "Ev_minus_Vbar": 9.553635609998224,
+   "Ev_minus_Vsite_Fe": 140.6862458342117,
+   "Vsite_spread_Fe": 0.034453296429902025,
+   "Ev_minus_Vsite_Si": 53.88556134042409,
+   "Vsite_spread_Si": 0.01156391107669208,
+   "cell_A": [
+    7.8455074735228525,
+    7.887801314350469,
+    9.932003621018596
+   ],
+   "cell_note": "COD cell x a_Si(PBE)/a_Si(exp), fixed; positions relaxed"
   }
  }
 }
