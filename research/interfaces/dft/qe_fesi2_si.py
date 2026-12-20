@@ -283,6 +283,108 @@ def stage_sl(a, wd, res, model):
         os.remove(f)
 
 
+# ----------------------------------------------------------------------------------------------------- superlattice absorption
+# User question (2026-12-20): do many thin absorber layers in Si let holes reach the readout more easily? The physics: across
+# each FeSi2/Si interface an electron can be lifted from Si's valence band into FeSi2's conduction band, leaving the hole in Si.
+# That spatially indirect transition starts at Ec(FeSi2) - Ev(Si) (~0.46-0.55 eV measured), below FeSi2's own gap (0.85 eV),
+# but its oscillator strength lives only where the two wavefunctions overlap (~1 nm), so it needs many interfaces. The stack cell
+# is periodic along z: it IS a FeSi2/Si superlattice (period H ~2.6 nm). This stage computes its independent-particle eps2
+# (epsilon.x, no local fields, no excitons) and compares it with the volume-weighted eps2 of bulk strained FeSi2 at the same
+# in-plane k density (bulk Si has no direct transitions below ~2.5 eV in PBE). The excess below FeSi2's onset is the interface
+# (type-II) absorption. projwfc.x gives the layer-resolved DOS: local band edges and any interface states in the gap.
+
+def _nscf_from(scf_in, nbnd, kpts):
+    import re
+    t = scf_in.replace("calculation='scf'", "calculation='nscf'")
+    t = re.sub(r'nbnd=\d+', f'nbnd={nbnd}, nosym=.true.', t)
+    t = re.sub(r",? *disk_io='\w+'", '', t).replace('tprnfor=.true.,', "tprnfor=.true., disk_io='low',")   # wfc kept once
+    t = re.sub(r'K_POINTS automatic\n\s*[\d ]+\n', 'K_POINTS automatic\n  ' + ' '.join(map(str, kpts)) + ' 0 0 0\n', t)
+    return t
+
+
+def _eps(tag, prefix, wd):
+    Q.run_pw(tag, f"&inputpp\n  outdir='./tmp_{prefix}', prefix='{prefix}', calculation='eps'\n/\n&energy_grid\n"
+             "  smeartype='gauss', intersmear=0.03, intrasmear=0.03, wmin=0.0, wmax=3.0, nw=601, shift=0.0\n/\n",
+             1, wd, prog='epsilon.x', nk=False)
+    rd = lambda n: np.loadtxt(os.path.join(wd, f'{n}_{prefix}.dat'), comments='#')
+    return rd('epsr'), rd('epsi')
+
+
+def _wipe_wfc(wd, prefix):
+    import glob
+    for f in glob.glob(os.path.join(wd, f'tmp_{prefix}', f'{prefix}.save', 'wfc*.dat')) + \
+             glob.glob(os.path.join(wd, f'tmp_{prefix}', f'{prefix}.wfc*')):
+        os.remove(f)
+
+
+def stage_abs(a, wd, res, model):
+    key = f'abs_{model}'
+    if key in res:
+        return
+    if f'stack_{model}' not in res:
+        raise SystemExit(f'stack {model} not done')
+    cell, sym, frac, tags = build_stack(res, model)
+    nel = sum(ZVAL[s] for s in sym)
+    t = f'sl{model}_final'
+    scf_in = open(os.path.join(wd, f'{t}.in')).read()
+    # 1. superlattice: nscf on the 3x3x1 grid without symmetry (time reversal kept), 40 empty bands (~2 eV)
+    Q.run_pw(f'sl{model}_nscf', _nscf_from(scf_in, nel // 2 + 40, (3, 3, 1)), a.np, wd)
+    nscf_out = open(os.path.join(wd, f'sl{model}_nscf.out')).read()
+    ef = float([l for l in nscf_out.splitlines() if 'the Fermi energy is' in l][-1].split()[-2])
+    er, ei = _eps(f'sl{model}_eps', t, wd)
+    # layer-resolved DOS from the atomic projections (gaussian 0.03 eV)
+    Q.run_pw(f'sl{model}_proj', f"&projwfc\n  outdir='./tmp_{t}', prefix='{t}', filpdos='pdos_{model}', degauss={0.03 / 13.6057:.6f}, "
+             f"DeltaE=0.01, Emin={ef - 3:.3f}, Emax={ef + 3:.3f}\n/\n", 1, wd, prog='projwfc.x', nk=False)
+    import glob, re
+    ldos = {}
+    for f in glob.glob(os.path.join(wd, f'pdos_{model}.pdos_atm#*')):
+        i = int(re.search(r'atm#(\d+)', f).group(1)) - 1
+        d = np.loadtxt(f, comments='#')
+        ldos[i] = ldos.get(i, 0) + d[:, 1]
+        egrid = d[:, 0]
+    for f in glob.glob(os.path.join(wd, f'pdos_{model}.pdos_*')):
+        os.remove(f)
+    pos = np.array([[float(v) for v in l.split()[1:4]] for l in scf_in.split('ATOMIC_POSITIONS crystal\n')[1].splitlines()[:len(sym)]])
+    z = (pos[:, 2] % 1.0) * cell[2, 2]
+    planes = sorted({round(v / 0.4) for v in z})
+    layer = [dict(z=float(np.mean([z[i] for i in range(len(sym)) if round(z[i] / 0.4) == pl])),
+                  atoms=''.join(sorted(sym[i][0] for i in range(len(sym)) if round(z[i] / 0.4) == pl)),
+                  ldos=np.sum([ldos[i] for i in range(len(sym)) if round(z[i] / 0.4) == pl], axis=0)) for pl in planes]
+    _wipe_wfc(wd, t)
+    # 2. bulk strained FeSi2 at the same in-plane k density
+    fin = open(os.path.join(wd, 'fe_str_ref.in')).read()
+    nb = nocc(res['positions_str']['symbols'])
+    Q.run_pw('fe_str_nscf', _nscf_from(fin, nb + 40, (3, 3, 3)), a.np, wd)
+    br, bi = _eps('fe_str_eps', 'fe_str_ref', wd)
+    _wipe_wfc(wd, 'fe_str_ref')
+    # 3. interface excess: eps2(SL) - f_F eps2(FeSi2), f_F = FeSi2 volume fraction (Fe count x bulk volume per Fe)
+    v_sl = abs(np.linalg.det(cell))
+    v_fe = float(np.prod(res['FeSi2_str']['cell_A']))
+    fF = sym.count('Fe') / 16 * v_fe / v_sl
+    w = ei[:, 0]
+    exc = ei[:, 1:4] - fF * bi[:, 1:4]
+    n_r = np.sqrt(np.clip(er[:, 1:4], 1, None))
+    alpha = w[:, None] / 1.97327e-5 * ei[:, 1:4] / n_r          # alpha = (omega/c) eps2/n, cm^-1 (hbar c = 1.97327e-5 eV cm)
+    g_si, g_fe = res['Si_ref']['gap'], res['FeSi2_str']['gap']
+    e_int = g_fe + res[f'stack_{model}']['dEv_strained']        # PBE Ec(FeSi2,str) - Ev(Si) from the site-potential lineup
+    r = dict(model=model, E_fermi=ef, f_FeSi2=fF, PBE_gap_Si=g_si, PBE_gap_FeSi2_str=g_fe, PBE_E_interface=e_int,
+             note='independent-particle eps2, 3x3x1 (SL) / 3x3x3 (bulk) nosym grids, gaussian 0.03 eV; PBE energies '
+                  '(real ~ +0.2-0.3 eV: FeSi2 0.59 -> 0.85, interface ~0.3 -> 0.46-0.55)',
+             omega=w.tolist(), eps2_SL=ei[:, 1:4].tolist(), eps1_SL=er[:, 1:4].tolist(), eps2_FeSi2_bulk=bi[:, 1:4].tolist(),
+             eps2_excess=exc.tolist(), alpha_SL_cm=alpha.tolist(),
+             ldos_E=(egrid - ef).tolist(), ldos_layers=[dict(z=l['z'], atoms=l['atoms'], ldos=l['ldos'].round(5).tolist())
+                                                        for l in layer])
+    # summary numbers: mean in-plane / out-of-plane alpha between the PBE interface energy and FeSi2's PBE gap
+    win = (w > e_int) & (w < g_fe)
+    if win.any():
+        r['alpha_window_mean_cm'] = dict(inplane=float(alpha[win, :2].mean()), perp=float(alpha[win, 2].mean()))
+        r['eps2_excess_window_mean'] = dict(inplane=float(exc[win, :2].mean()), perp=float(exc[win, 2].mean()))
+    res[key] = r
+    log(f"stack {model} absorption: f_FeSi2 {fF:.3f}, PBE interface energy {e_int:.3f} eV (FeSi2 gap {g_fe:.3f}); mean alpha in that "
+        f"window {r.get('alpha_window_mean_cm')} cm^-1, eps2 excess {r.get('eps2_excess_window_mean')}")
+    save(res)
+
+
 def save(res):
     json.dump(res, open(os.path.join(WORK, 'state.json'), 'w'), indent=1)
     allr = json.load(open(RESULTS)) if os.path.exists(RESULTS) else {}
@@ -293,7 +395,7 @@ def save(res):
 def main():
     global WORK, ECUT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--stage', choices=['bulk', 'sl', 'geom'], default='bulk')
+    ap.add_argument('--stage', choices=['bulk', 'sl', 'geom', 'abs'], default='bulk')
     ap.add_argument('--model', choices=['I', 'II'], default='I')
     ap.add_argument('--max-steps', type=int, default=40)
     ap.add_argument('--np', type=int, default=4)
@@ -309,6 +411,8 @@ def main():
         stage_bulk(a, WORK, res)
     elif a.stage == 'sl':
         stage_sl(a, WORK, res, a.model)
+    elif a.stage == 'abs':
+        stage_abs(a, WORK, res, a.model)
     else:                                            # geometry check only (no pw.x): bond lengths of the unrelaxed stack
         from ase import Atoms
         from ase.neighborlist import neighbor_list
