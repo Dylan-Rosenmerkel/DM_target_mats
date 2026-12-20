@@ -14,7 +14,7 @@ D=research/interfaces/dft; W=$DMT_WORK/interfaces/fesi2_si
 for M in I II; do
   [ -f $W/stack_$M.done ] && continue
   log "stack $M: relax + final SCF + lineup (60 Ry)"
-  nice -n 5 python $D/qe_fesi2_si.py --stage sl --model $M --np 4 >> $DMT_WORK/queue87_$M.log 2>&1 \
+  nice -n 5 python $D/qe_fesi2_si.py --stage sl --model $M --np 4 --nk 2 >> $DMT_WORK/queue87_$M.log 2>&1 \
     && touch $W/stack_$M.done && log "stack $M done: $(tail -n1 $DMT_WORK/queue87_$M.log)" \
     || { log "stack $M FAILED (see queue87_$M.log)"; break; }
 done

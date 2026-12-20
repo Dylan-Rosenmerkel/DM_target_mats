@@ -400,9 +400,12 @@ def main():
     ap.add_argument('--max-steps', type=int, default=40)
     ap.add_argument('--np', type=int, default=4)
     ap.add_argument('--ecut', type=float, default=60.0)
+    ap.add_argument('--nk', type=int, help='pw.x pools (default = --np). The 96-atom stacks need --nk 2 or 1: '
+                    'one k-point per process wants 17 GB (OOM on 15 GB, 2026-12-20)')
     ap.add_argument('--work', default=os.path.join(os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces',
                                                    'fesi2_si'))
     a = ap.parse_args()
+    Q.NK = a.nk
     WORK, ECUT = a.work, a.ecut
     os.makedirs(WORK, exist_ok=True)
     st = os.path.join(WORK, 'state.json')
