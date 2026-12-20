@@ -13,7 +13,7 @@ for M in I II; do
   [ -f $W/abs_$M.done ] && continue
   [ -f $W/stack_$M.done ] || { log "stack $M missing: skip"; continue; }
   log "superlattice $M: nscf + eps2 + layer DOS"
-  nice -n 5 python $D/qe_fesi2_si.py --stage abs --model $M --np 4 >> $DMT_WORK/queue88_$M.log 2>&1 \
+  nice -n 5 python $D/qe_fesi2_si.py --stage abs --model $M --np 4 --nk 2 >> $DMT_WORK/queue88_$M.log 2>&1 \
     && touch $W/abs_$M.done && log "superlattice $M done: $(tail -n1 $DMT_WORK/queue88_$M.log)" \
     || log "superlattice $M FAILED (see queue88_$M.log)"
 done
