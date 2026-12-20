@@ -163,16 +163,16 @@ def estimate_chi(mats: list[Material]):
     return off, rms
 
 
-def load(with_alloys=True, extra_json: str | None = None) -> list[Material]:
+def load(with_alloys=True, extra_json: str | list | None = None) -> list[Material]:
     """Seed + (optional) Materials Project rows from scripts/build_db.py + alloy compositions, with chi filled in."""
     seed = _seed()
     mats = [_row(d) for d in seed['materials']]
     if extra_json is None:
         p = os.path.join(DATA, 'mp_candidates.json')
         extra_json = p if os.path.exists(p) else None
-    if extra_json:
+    for path in ([extra_json] if isinstance(extra_json, str) else (extra_json or [])):
         names = {m.name for m in mats}
-        with open(extra_json) as f:
+        with open(path) as f:
             for d in json.load(f)['materials']:
                 if d['name'] not in names:
                     mats.append(_row(d))
