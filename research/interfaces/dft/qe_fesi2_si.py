@@ -127,7 +127,17 @@ def stage_bulk(a, wd, res):
 
 
 def relax_fixed(tag, cell, sym, frac, a, wd):
-    """Fixed-cell relax of the 48-atom FeSi2 cell (k 3x3x2 is ample for forces in this 0.7 eV-gap cell); final positions."""
+    """Fixed-cell relax of the 48-atom FeSi2 cell (k 3x3x2 is ample for forces in this 0.7 eV-gap cell); final positions.
+    Resumable: an unfinished <tag>.out (container restart) is kept as <tag>.out.prev<k> and the relax restarts from its last
+    positions, since one relax (~10 steps x 45 min) outlasts the ~5 h container lifetime."""
+    out = os.path.join(wd, f'{tag}.out')
+    if os.path.exists(out) and not os.path.exists(os.path.join(wd, f'{tag}.done')):
+        last = Q.last_positions(open(out).read(), len(sym))
+        k = sum(1 for f in os.listdir(wd) if f.startswith(f'{tag}.out.prev'))
+        os.rename(out, f'{out}.prev{k}')
+        if last:
+            frac = last
+            log(f"{tag}: restarting from the last positions of {tag}.out.prev{k}")
     txt = Q.run_pw(tag, Q.pw_input(tag, cell, sym, frac, (3, 3, 2), a.ecut, calc='relax', ions=True,
                                    extra_ctrl=", etot_conv_thr=1d-5, nstep=40, disk_io='nowf'",
                                    extra_sys=f', nbnd={nocc(sym) + 4}'), a.np, wd)
