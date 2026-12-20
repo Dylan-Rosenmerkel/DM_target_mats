@@ -5,16 +5,21 @@ Ec(FeSi2) - Ev(Si) ~ 0.55 eV: inside the 77-100 K window, and beta-FeSi2 grows e
 ignores the interface dipole, so this script computes the lineup from an explicit, relaxed beta-FeSi2(100)/Si(001) stack.
 
 Geometry. beta-FeSi2 is Cmca, a = 9.863, b = 7.791, c = 7.833 A (COD 2106045). Its (100) face, b x c, matches the Si(001)
-2x2 cell along <110> (a_Si sqrt2 = 7.73 A PBE; -0.7 / -1.3 %), the reported epitaxy (100)FeSi2 || (001)Si, [010] || <110>Si.
-FeSi2 is grown pseudomorphically on the thick Si substrate: in-plane L = sqrt2 a_Si(PBE), its a axis relaxed (vc-relax,
-cell_dofree='z'). Axes here: x || b, y || c, z || a (growth).
+2x2 cell along <110> (a_Si sqrt2 = 7.68 A exp; misfit -1.4 / -2.0 %), the reported epitaxy (100)FeSi2 || (001)Si,
+[010] || <110>Si. FeSi2 is grown pseudomorphically on the thick Si substrate: in-plane L = sqrt2 a_Si(PBE).
+Cells are fixed, not vc-relaxed: the pseudo-dojo Fe potential needs ~90 Ry (normal hint) and at 60 Ry its Pulay stress
+(-606 kbar at the experimental cell) drove a vc-relax to a cell 4 % below experiment. So the FeSi2 'equilibrium' cell is the
+COD cell scaled by a_Si(PBE)/a_Si(exp) (this keeps the experimental misfit in the PBE Si frame), the strained cell has
+in-plane L and a = a_eq (1 - 0.8 eps_par) (Poisson-type ratio 2 nu/(1 - nu) = 0.8, nu ~ 0.29), and only the positions are
+relaxed. The natural offset is insensitive to this choice (the strain enters it only through Delta, computed in the same
+cells). Axes here: x || b, y || c, z || a (growth).
 
 Lineup (as qe_offset.py, core route): dEv = [Ev - Vsite]_FeSi2,strained + <Vsite>_FeSi2,mid - ([Ev - Vsite]_Si + <Vsite>_Si,mid),
 with Vsite the electrostatic potential averaged in a 0.5 A sphere at each nucleus, from bulk references at the same cutoff;
 the natural offset adds Delta = [Ev - Vsite]_FeSi2,eq - [Ev - Vsite]_FeSi2,strained (Si is unstrained).
 
-Stages (checkpointed under --work; a rerun resumes): 'bulk' = Si reference (16-atom rotated cell), FeSi2 PBE equilibrium
-(vc-relax) and strained (vc-relax z) with their SCF references; 'sl' = relaxed stack of model I or II (see build_stack), final
+Stages (checkpointed under --work; a rerun resumes): 'bulk' = Si reference (16-atom rotated cell), FeSi2 equilibrium
+and strained cells (fixed, positions relaxed) with their SCF references; 'sl' = relaxed stack of model I or II (see build_stack), final
 SCF, site-potential lineup; 'geom' = build and check the stack only. Usage:
     python qe_fesi2_si.py --stage bulk --np 4
     python qe_fesi2_si.py --stage sl --model I --np 4
@@ -36,6 +41,7 @@ Q.FTHR = '1d-3'
 Q.NK = None
 A_SI = 5.46899641749488        # PBE lattice constant of Si with this pseudopotential set (qe_offset.py scan, dft_offsets.json)
 L = A_SI * math.sqrt(2)        # in-plane period: 2x2 Si(001) along <110>
+A_SI_EXP = 5.431                # Si lattice constant, experiment (300 K)
 ZVAL = {'Fe': 16, 'Si': 4}
 RESULTS = os.path.join(os.path.dirname(HERE), 'results', 'dft_fesi2_si.json')
 COD = os.path.join(os.path.dirname(HERE), 'data', 'cod', 'FeSi2_beta_2106045.cif')
@@ -69,21 +75,6 @@ def nocc(sym):
     return sum(ZVAL[s] for s in sym) // 2
 
 
-def last_cell_positions(out_txt, nat):
-    """Final CELL_PARAMETERS (A) and ATOMIC_POSITIONS (crystal) printed by a vc-relax."""
-    i = out_txt.rfind('CELL_PARAMETERS')
-    head = out_txt[i:].splitlines()
-    alat = float(head[0].split('=')[1].split(')')[0]) * Q.BOHR if 'alat' in head[0] else None
-    cell = np.array([[float(v) for v in l.split()] for l in head[1:4]])
-    if alat:
-        cell *= alat
-    elif 'bohr' in head[0]:
-        cell *= Q.BOHR
-    j = out_txt.rfind('ATOMIC_POSITIONS')
-    pos = [tuple(float(v) for v in l.split()[1:4]) for l in out_txt[j:].splitlines()[1:nat + 1]]
-    return cell, np.array(pos)
-
-
 def reference(tag, cell, sym, frac, kpts, ecut, np_, wd):
     """SCF with empty bands, VBM and site potentials. Returns dict(Ev, Ec, Ev_minus_Vbar, Ev_minus_Vsite per species)."""
     n = nocc(sym)
@@ -108,14 +99,13 @@ def stage_bulk(a, wd, res):
         log(f"Si reference: {json.dumps(res['Si_ref'])}")
         save(res)
     (ca, cb, cc), sym, frac = fesi2_conventional()
-    nat = len(sym)
-    # FeSi2 at its PBE equilibrium (all cell lengths free, orthorhombic kept by symmetry)
+    # FeSi2 'equilibrium': experimental cell in the PBE Si frame (see the module docstring), positions relaxed
     if 'FeSi2_eq' not in res:
-        cell0 = np.diag([cb, cc, ca])
-        txt = Q.run_pw('fe_eq', vc_input('fe_eq', cell0, sym, frac, (4, 4, 3), a.ecut, 'all'), a.np, wd)
-        cell, pos = last_cell_positions(txt, nat)
+        cell = np.diag([cb, cc, ca]) * (A_SI / A_SI_EXP)
+        pos = relax_fixed('fe_eq_rlx', cell, sym, frac, a, wd)
         r = reference('fe_eq_ref', cell, sym, pos, (4, 4, 3), a.ecut, a.np, wd)
         r['cell_A'] = np.diag(cell).tolist()
+        r['cell_note'] = 'COD cell x a_Si(PBE)/a_Si(exp), fixed; positions relaxed'
         res['FeSi2_eq'] = r
         log(f"FeSi2 eq: {json.dumps(r)}")
         save(res)
@@ -123,9 +113,8 @@ def stage_bulk(a, wd, res):
     if 'FeSi2_str' not in res:
         eq = res['FeSi2_eq']['cell_A']
         eps = 0.5 * (L / eq[0] + L / eq[1]) - 1
-        c0 = np.diag([L, L, eq[2] * (1 - 0.8 * eps)])     # Poisson-like start; the vc-relax sets the a axis
-        txt = Q.run_pw('fe_str', vc_input('fe_str', c0, sym, frac, (4, 4, 3), a.ecut, 'z'), a.np, wd)
-        cell, pos = last_cell_positions(txt, nat)
+        cell = np.diag([L, L, eq[2] * (1 - 0.8 * eps)])   # a axis from 2 nu/(1 - nu) = 0.8
+        pos = relax_fixed('fe_str_rlx', cell, sym, frac, a, wd)
         r = reference('fe_str_ref', cell, sym, pos, (4, 4, 3), a.ecut, a.np, wd)
         r['cell_A'] = np.diag(cell).tolist()
         r['eps_par'] = [L / eq[0] - 1, L / eq[1] - 1]
@@ -135,6 +124,16 @@ def stage_bulk(a, wd, res):
         log(f"FeSi2 strained: {json.dumps(r)}")
         save(res)
 
+
+
+def relax_fixed(tag, cell, sym, frac, a, wd):
+    """Fixed-cell relax of the 48-atom FeSi2 cell (k 3x3x2 is ample for forces in this 0.7 eV-gap cell); final positions."""
+    txt = Q.run_pw(tag, Q.pw_input(tag, cell, sym, frac, (3, 3, 2), a.ecut, calc='relax', ions=True,
+                                   extra_ctrl=", etot_conv_thr=1d-5, nstep=40, disk_io='nowf'",
+                                   extra_sys=f', nbnd={nocc(sym) + 4}'), a.np, wd)
+    pos = Q.last_positions(txt, len(sym))
+    log(f"{tag}: {'bfgs converged' if 'bfgs converged' in txt else 'relax stopped'}, {txt.count(chr(10) + '!')} ionic steps")
+    return np.array(pos) if pos else np.array(frac)
 
 
 # ---------------------------------------------------------------------------------------------------------------- the stack
@@ -272,13 +271,6 @@ def stage_sl(a, wd, res, model):
     import glob
     for f in glob.glob(os.path.join(wd, f'tmp_{t}', '*.save', 'wfc*.dat')):
         os.remove(f)
-
-
-def vc_input(tag, cell, sym, frac, kpts, ecut, dofree):
-    n = nocc(sym)
-    txt = Q.pw_input(tag, cell, sym, frac, kpts, ecut, calc='vc-relax', ions=True,
-                     extra_ctrl=', etot_conv_thr=1d-5, nstep=60', extra_sys=f', nbnd={n + 4}')
-    return txt.replace('&ions\n/\n', f"&ions\n/\n&cell\n  cell_dofree='{dofree}', press_conv_thr=0.5\n/\n")
 
 
 def save(res):
