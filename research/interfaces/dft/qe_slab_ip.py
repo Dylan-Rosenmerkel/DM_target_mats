@@ -58,7 +58,9 @@ EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
           **{k: v[6] for k, v in TETRADYMITE.items()}}
 # narrow-gap vdW absorbers (bulk; few-layer films are too thin to be a dark-matter target): (metal, chalcogen, a, c, z_X start,
 # Eg_exp). PtS2: Furuseth et al. 1965 lattice; bulk gap 0.25 eV indirect (Zhao et al., Adv. Mater. 28, 2399 (2016)).
-VDW = {'PtS2': ('Pt', 'S', 3.543, 5.039, 0.25, 0.25)}
+VDW = {'PtS2': ('Pt', 'S', 3.543, 5.039, 0.25, 0.25),
+       'MoTe2': ('Mo', 'Te', 3.519, 13.964 / 2, None, 0.88)}   # 2H, COD cell (bulk_cell reads the CIF); period = 1 layer;
+#                                                        Eg = bulk indirect gap (PL, Ruppert et al. Nano Lett. 2014)
 EG_EXP.update({k: v[5] for k, v in VDW.items()})
 BULK_RELAXED = {}           # mat -> bulk Atoms with relaxed internal coordinates (filled by main when --relax-bulk)
 SMEAR_BULK = False          # cold smearing in bulk runs too (set for VDW materials: PBE may close their gaps)
@@ -460,7 +462,7 @@ def main():
     if a.sr:
         os.environ['IFX_PSEUDO_FR'] = os.environ.get('IFX_PSEUDO_SR', os.path.join(
             os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'pseudo'))
-        for el in list(PSEUDO) + ['Pt', 'Pd', 'S', 'Cd', 'Zn', 'Hg', 'Ga', 'Al', 'P']:
+        for el in list(PSEUDO) + ['Pt', 'Pd', 'S', 'Cd', 'Zn', 'Hg', 'Ga', 'Al', 'P', 'Mo', 'Fe', 'Mg', 'Cr']:
             PSEUDO[el] = el
     global SMEAR_BULK
     SMEAR_BULK = a.mat in VDW
