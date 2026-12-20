@@ -489,5 +489,38 @@
   "Ev_vac_SR": -3.9341985164204187,
   "Ev_vac": -3.832913602885922,
   "Ec_vac_expgap": -3.092913602885922
+ },
+ "MoTe2": {
+  "mat": "MoTe2",
+  "nql": 4,
+  "surface": null,
+  "label": null,
+  "term": null,
+  "ecut_Ry": 70.0,
+  "pseudo": "PseudoDojo v0.4 PBE SR (ONCV), no SOC",
+  "Eg_exp": 0.88,
+  "vdw_corr": "dft-d3",
+  "bulk_sr_Ev_minus_Vbar": 8.06265739488774,
+  "bulk_sr_gap_PBE": 0.7548688661031289,
+  "dSOC_VBM": 0.0,
+  "soc_skipped": true,
+  "slab_natoms": 12,
+  "slab_formula": "Mo4Te8",
+  "slab_relax": {
+   "converged": true,
+   "capped": false,
+   "steps": 5,
+   "total_force_final": 0.001726
+  },
+  "V_vac_hi": 12.086752530414596,
+  "V_vac_lo": 12.086754446078169,
+  "Vmacro_mid": -0.5976630504185793,
+  "windows_A": [
+   6.982
+  ],
+  "macro_flatness_eV": 0.00029129498587243674,
+  "Ev_vac_SR": -4.621759143777223,
+  "Ev_vac": -4.621759143777223,
+  "Ec_vac_expgap": -3.741759143777223
  }
 }
