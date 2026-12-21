@@ -51,9 +51,11 @@ VAC = 16.0
 TETRADYMITE = {'Bi2Se3': ('Bi', 'Se', 4.143, 28.636, 0.4008, 0.2117, 0.30),
                'Bi2Te3': ('Bi', 'Te', 4.386, 30.497, 0.4001, 0.2095, 0.15),
                'Sb2Te3': ('Sb', 'Te', 4.264, 30.458, 0.3988, 0.2128, 0.21)}
-ZB = {'GaAs': 5.653, 'AlAs': 5.661, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461}     # experimental lattice constants (A)
+ZB = {'GaAs': 5.653, 'AlAs': 5.661, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461,      # experimental lattice constants (A)
+      'CdSe': 6.077, 'CdS': 5.818}   # zincblende polytypes (films are mostly wurtzite; ZB/WZ band edges differ by < ~0.1 eV)
 EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
           'GaAs': 1.519, 'AlAs': 2.23, 'ZnTe': 2.39, 'CdTe': 1.606, 'HgTe': -0.30,
+          'CdSe': 1.74, 'CdS': 2.42,   # wurtzite, room T (as data/type2_materials.json, the type-II screen)
           'SrCd2Sb2': 0.34,   # HSE06+SOC (Pike et al., Chem. Mater. 2025); optical 0.63 (unsettled)
           **{k: v[6] for k, v in TETRADYMITE.items()}}
 # narrow-gap vdW absorbers (bulk; few-layer films are too thin to be a dark-matter target): (metal, chalcogen, a, c, z_X start,
@@ -252,11 +254,12 @@ def slab_cell(mat):
         s = passivate_H(s, mat, a * math.sqrt(3) / 4, 1.48 if mat == 'Si' else 1.53)
         s.center(vacuum=VAC / 2, axis=2)
         return s, [a / math.sqrt(3)]
-    if mat == 'InAs':
+    if mat == 'InAs' or mat in ZB:
         # ase.build.surface takes Miller indices in the basis of the cell it is given: for the primitive fcc cell, cubic (110)
         # is (1,1,2) and cubic (001) is (1,1,0). (Passing (1,1,0) here built a POLAR InAs(001) slab: 1.4 eV ripple, vacuum field.)
-        s = surface(bulk('InAs', 'zincblende', a=6.058), (1, 1, 2), 9, vacuum=VAC / 2)   # cubic (110): 1 In + 1 As per plane
-        return s, [6.058 * math.sqrt(2) / 4]
+        a = 6.058 if mat == 'InAs' else ZB[mat]                # other zincblendes: same nonpolar (110) cleavage slab
+        s = surface(bulk(mat, 'zincblende', a=a), (1, 1, 2), 9, vacuum=VAC / 2)   # cubic (110): 1 cation + 1 anion per plane
+        return s, [a * math.sqrt(2) / 4]
     if mat == 'SnTe':
         s = surface(bulk('SnTe', 'rocksalt', a=6.320), (1, 1, 0), 7, vacuum=VAC / 2)   # cubic (001), primitive 1x1: Sn + Te per plane
         return s, [6.320 / 2]
