@@ -848,6 +848,8 @@ the back-side field in the Si (0.5-5 kV/cm), the grade length (1-15 um), the lif
 
 **Type-II checks of the top semiconductor hits (queue 89, 2026-12-21).** The screen's semiconductor thresholds rest on literature electron affinities (+-0.2-0.3 eV). CdSe and CdS (the ends of the CdS(1-x)Se(x) family, 0.22-0.67 eV) get the same treatment as PtS2/MoTe2: Ev vs vacuum from a relaxed nonpolar zincblende (110) slab plus the HSE06 bulk edge shift, against Si(001) computed the same way; E_int = Ec(X) - Ev(Si) with the experimental gap. They run after the FeSi2/Si model-I absorption and before FeSi2 stack II. InSe and SnO2 need new slab builders and Fe2O3 needs DFT+U; they come next.
 
+**FeSi2/Si explicit interface, model I (2026-12-21).** The relaxed 96-atom beta-FeSi2(100)/Si(001) stack (PBE, Si-site and Fe-site potential lineups) puts the FeSi2 valence-band top 0.155 eV ABOVE Si's (natural; +0.125 strained). Holes made in the film would be trapped, the opposite of the BPE/vacuum estimates (-0.30 to -0.39 eV), which leave out the interface dipole. HSE bulk edge shifts move it by only +0.02 eV. Interface model II (queue 89) shows whether this depends on the interface structure; until then FeSi2 is downgraded from 'pass' to 'fails in model I'. The superlattice absorption test runs only for a model whose valence band lies below Si's.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

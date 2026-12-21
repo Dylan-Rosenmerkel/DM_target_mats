@@ -5,11 +5,16 @@
 #      Ev vs vacuum from a relaxed nonpolar zincblende (110) slab (qe_slab_ip.py, SR set, as PtS2/MoTe2), plus the HSE06 bulk edge
 #      shift (k6 q3, the Si reference in dft_hse_edges_sr.json). E_int = Ec(X) - Ev(Si(001)) then replaces the +-0.2-0.3 eV
 #      literature chi. (InSe, SnO2 need new slab builders; Fe2O3 needs DFT+U and magnetism: later.)
-# 3-4. FeSi2/Si stack model II (moved from queue 87), then its superlattice absorption.
+# 3-4. FeSi2/Si stack model II (moved from queue 87), then the superlattice absorption of each model whose valence band lies
+#      below Si's (dEv_natural < 0). 2026-12-21 08:20 UTC: stack I gave dEv_natural = +0.155 eV (FeSi2 VBM ABOVE Si's: holes
+#      trapped), so its absorption test is skipped unless model II reverses the sign; abs I had also failed in epsilon.x (k/-k
+#      reduced nscf grid; fixed with noinv).
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue89.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
+# a stage started by the previous version of this script can outlive it (shell replaced 2026-12-21): let it finish first
+while pgrep -f "python research/interfaces/dft/(qe_slab_ip|hybrid_edge_shift|qe_fesi2_si).py" >/dev/null; do sleep 120; done
 until tail -n1 $DMT_WORK/queue88.log 2>/dev/null | grep -q "queue 88 finished"; do sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 has(){ python -c "import json,sys;sys.exit(0 if '$2' in json.load(open('$R/$1')) else 1)" 2>/dev/null; }
@@ -32,10 +37,13 @@ if [ -f $W/bulk.done ] && [ ! -f $W/stack_II.done ]; then
     && touch $W/stack_II.done && log "stage 3 done: $(tail -n1 $DMT_WORK/queue87_II.log)" \
     || log "stage 3 FAILED (see queue87_II.log)"
 fi
-if [ -f $W/stack_II.done ] && [ ! -f $W/abs_II.done ]; then
-  log "stage 4: superlattice absorption, stack II"
-  nice -n 5 python $D/qe_fesi2_si.py --stage abs --model II --np 4 --nk 2 >> $DMT_WORK/queue88_II.log 2>&1 \
-    && touch $W/abs_II.done && log "stage 4 done: $(tail -n1 $DMT_WORK/queue88_II.log)" \
-    || log "stage 4 FAILED (see queue88_II.log)"
-fi
+for M in I II; do
+  [ -f $W/stack_$M.done ] && [ ! -f $W/abs_$M.done ] || continue
+  dev=$(python -c "import json;print(json.load(open('$R/dft_fesi2_si.json'))['ecut60']['stack_$M']['dEv_natural'])" 2>/dev/null)
+  python -c "import sys;sys.exit(0 if float('$dev') < 0 else 1)" 2>/dev/null || { log "stage 4 $M: skip absorption (dEv_natural $dev >= 0: FeSi2 VBM above Si's)"; continue; }
+  log "stage 4 $M: superlattice absorption"
+  nice -n 5 python $D/qe_fesi2_si.py --stage abs --model $M --np 4 --nk 2 >> $DMT_WORK/queue88_$M.log 2>&1 \
+    && touch $W/abs_$M.done && log "stage 4 $M done: $(tail -n1 $DMT_WORK/queue88_$M.log)" \
+    || log "stage 4 $M FAILED (see queue88_$M.log)"
+done
 log "queue 89 finished"
