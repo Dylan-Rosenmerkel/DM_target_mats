@@ -14,6 +14,8 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue89.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO
 # a stage started by the previous version of this script can outlive it (shell replaced 2026-12-21): let it finish first
+# 2026-12-21 18:40 UTC: CdSe slab restarted with the 3 central (110) planes frozen at bulk positions (all-free relax expanded
+# the interior 2.149 -> 2.21 A along z; PBE a > a_exp), from the step-18 geometry; CdS runs frozen from the start.
 while pgrep -f "python research/interfaces/dft/(qe_slab_ip|hybrid_edge_shift|qe_fesi2_si).py" >/dev/null; do sleep 120; done
 until tail -n1 $DMT_WORK/queue88.log 2>/dev/null | grep -q "queue 88 finished"; do sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
@@ -21,7 +23,7 @@ has(){ python -c "import json,sys;sys.exit(0 if '$2' in json.load(open('$R/$1'))
 for X in CdSe CdS; do
   has dft_ip.json $X || {
     log "stage 1 $X: zincblende (110) slab, Ev vs vacuum (SR)"
-    nice -n 5 python $D/qe_slab_ip.py --mat $X --sr --np 4 >> $DMT_WORK/queue89_$X.log 2>&1 \
+    nice -n 5 python $D/qe_slab_ip.py --mat $X --sr --freeze-center 3 --np 4 >> $DMT_WORK/queue89_$X.log 2>&1 \
       && log "stage 1 $X done: $(python -c "import json;r=json.load(open('$R/dft_ip.json'));p=r['$X'];s=r['Si_001'];print('Ev_vac %.3f, Ev-Ev(Si001) %+.3f (PBE, no SOC), PBE gap %.2f'%(p['Ev_vac'],p['Ev_vac']-s['Ev_vac'],p['bulk_sr_gap_PBE']))")" \
       || log "stage 1 $X FAILED (see queue89_$X.log)"; }
   has dft_hse_edges_sr.json $X || {

@@ -83,6 +83,22 @@ def main():
                Vmacro_mid=Vmid, macro_flatness_eV=float(np.ptp(np.interp(zc + np.linspace(-1, 1, 9) * 0.15 * (zmax - zmin), z, mac))),
                Ev_vac_SR=ev_sr + Vmid - 0.5 * (V_hi + V_lo))
     res['Ev_vac'] = res['Ev_vac_SR'] + res['dSOC_VBM']
+    # Macro window = the actual mean spacing of the interior atomic planes (outer two planes per side excluded). A slab whose
+    # in-plane cell is fixed at the experimental lattice constant expands along z when PBE wants a larger lattice (CdSe: interior
+    # (110) planes 2.149 -> ~2.18 A), and the bulk-spacing window then ripples (macro_flatness 0.15 eV, 2026-12-21).
+    zp = []
+    for zz in zat:
+        if not zp or zz - zp[-1][-1] > 0.3:
+            zp.append([zz])
+        else:
+            zp[-1].append(zz)
+    zp = [float(np.mean(g)) for g in zp]
+    if len(zp) >= 6:
+        w = (zp[-3] - zp[2]) / (len(zp) - 5)
+        mac2 = S.macro(planar, L, [w])
+        res.update(window_auto=w, Vmacro_mid_auto=float(np.interp(zc, z, mac2)),
+                   macro_flatness_auto_eV=float(np.ptp(np.interp(zc + np.linspace(-1, 1, 9) * 0.15 * (zmax - zmin), z, mac2))))
+        res['Ev_vac_auto'] = ev_sr + res['Vmacro_mid_auto'] - 0.5 * (V_hi + V_lo) + res['dSOC_VBM']
     json.dump(res, open(os.path.join(snap, 'snap.json'), 'w'), indent=1)
     shutil.rmtree(os.path.join(snap, 'tmp_slab'))
     for f in ('slab.pot', 'slab.cube'):
