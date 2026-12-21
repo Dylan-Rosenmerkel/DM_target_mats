@@ -81,6 +81,9 @@ def main():
             os.environ.get('DMT_WORK', os.path.expanduser('~/work')), 'interfaces', 'pseudo'))
         for el in ('Si', 'Ge', 'Al', 'Ga', 'In', 'As', 'Zn', 'Cd', 'Hg', 'Te', 'Sr', 'Sb', 'Pt', 'S', 'Fe', 'Mg', 'Cr', 'Mo'):
             Q.PSEUDO[el] = el
+        for el, name in list(Q.PSEUDO.items()):          # any other FR name (Se-d_r, Bi-d_r, ...) whose SR file exists
+            if name.endswith('_r') and os.path.exists(os.path.join(os.environ['IFX_PSEUDO_FR'], el + '.upf')):
+                Q.PSEUDO[el] = el
     assert a.k % a.nq == 0, 'k grid must be a multiple of the q grid'
     mat = a.mat
     Q.ensure_mat(mat)
