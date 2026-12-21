@@ -296,7 +296,7 @@ def stage_sl(a, wd, res, model):
 def _nscf_from(scf_in, nbnd, kpts):
     import re
     t = scf_in.replace("calculation='scf'", "calculation='nscf'")
-    t = re.sub(r'nbnd=\d+', f'nbnd={nbnd}, nosym=.true.', t)
+    t = re.sub(r'nbnd=\d+', f'nbnd={nbnd}, nosym=.true., noinv=.true.', t)   # full uniform grid: epsilon.x (metals) rejects a k/-k-reduced one
     t = re.sub(r",? *disk_io='\w+'", '', t).replace('tprnfor=.true.,', "tprnfor=.true., disk_io='low',")   # wfc kept once
     t = re.sub(r'K_POINTS automatic\n\s*[\d ]+\n', 'K_POINTS automatic\n  ' + ' '.join(map(str, kpts)) + ' 0 0 0\n', t)
     return t
@@ -368,7 +368,7 @@ def stage_abs(a, wd, res, model):
     g_si, g_fe = res['Si_ref']['gap'], res['FeSi2_str']['gap']
     e_int = g_fe + res[f'stack_{model}']['dEv_strained']        # PBE Ec(FeSi2,str) - Ev(Si) from the site-potential lineup
     r = dict(model=model, E_fermi=ef, f_FeSi2=fF, PBE_gap_Si=g_si, PBE_gap_FeSi2_str=g_fe, PBE_E_interface=e_int,
-             note='independent-particle eps2, 3x3x1 (SL) / 3x3x3 (bulk) nosym grids, gaussian 0.03 eV; PBE energies '
+             note='independent-particle eps2, 3x3x1 (SL) / 3x3x3 (bulk) full grids (nosym, noinv), gaussian 0.03 eV; PBE energies '
                   '(real ~ +0.2-0.3 eV: FeSi2 0.59 -> 0.85, interface ~0.3 -> 0.46-0.55)',
              omega=w.tolist(), eps2_SL=ei[:, 1:4].tolist(), eps1_SL=er[:, 1:4].tolist(), eps2_FeSi2_bulk=bi[:, 1:4].tolist(),
              eps2_excess=exc.tolist(), alpha_SL_cm=alpha.tolist(),
