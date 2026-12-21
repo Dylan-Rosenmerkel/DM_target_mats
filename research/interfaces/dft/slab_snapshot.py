@@ -63,7 +63,7 @@ def main():
             os.remove(os.path.join(snap, f))
 
     ev_sr, gap_sr = bulk_ref(wd, 'bulk_sr', False)
-    ev_fr, _ = bulk_ref(wd, 'bulk_fr', True)
+    ev_fr = bulk_ref(wd, 'bulk_fr', True)[0] if os.path.exists(os.path.join(wd, 'bulk_fr.cube')) else ev_sr   # --sr runs: no FR bulk (dSOC 0)
     _, windows = S.slab_cell(mat)
     v, atoms = S.potential(snap, 'slab')
     L = atoms.cell.lengths()[2]
