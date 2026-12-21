@@ -432,6 +432,32 @@ def resume_positions(wd, tag, atoms):
     return atoms
 
 
+def freeze_center(ideal, cur, n):
+    """Fix the n central atomic planes at their ideal bulk positions (experimental lattice constant) so the slab interior is
+    the bulk reference exactly. With every ion free, a slab whose in-plane cell is the experimental one expands along z where
+    PBE wants a larger lattice (CdSe (110): interior planes 2.149 -> 2.21 A after 18 BFGS steps, 2026-12-21); its interior is
+    then a strained crystal, not the cubic bulk whose Ev - Vbar is used. The outer planes keep their relaxed geometry,
+    translated with the outermost frozen plane on their side. Returns (atoms, fixed flags)."""
+    z = ideal.positions[:, 2]
+    planes = []
+    for i in np.argsort(z):
+        if planes and z[i] - z[planes[-1][-1]] < 0.3:
+            planes[-1].append(i)
+        else:
+            planes.append([i])
+    c = len(planes) // 2
+    lo, hi = c - n // 2, c - n // 2 + n - 1
+    fixed = np.zeros(len(ideal), bool)
+    for pl in planes[lo:hi + 1]:
+        fixed[pl] = True
+    pos = cur.positions.copy()
+    for ref, members in ((planes[lo], [i for pl in planes[:lo] for i in pl]), (planes[hi], [i for pl in planes[hi + 1:] for i in pl])):
+        pos[members] = cur.positions[members] - (cur.positions[ref] - ideal.positions[ref]).mean(axis=0)
+    pos[fixed] = ideal.positions[fixed]
+    out = cur.copy(); out.positions = pos
+    return out, [bool(f) for f in fixed]
+
+
 def clean(wd, tag):
     """Keep only the xml (band energies) of a finished run: the wavefunctions are not needed and the disk is small."""
     d = os.path.join(wd, f'tmp_{tag}')
@@ -453,6 +479,8 @@ def main():
     ap.add_argument('--nql', type=int, default=4, help='tetradymite slab thickness; != 4 is stored as <mat>_<n>QL')
     ap.add_argument('--surface', choices=['111', '001'], help="Si/Ge: '001' = (001)-H 2x1 monohydride (stored as <mat>_001)")
     ap.add_argument('--term', default='halfSr', choices=['halfSr', 'As'], help="SrSn2As2 face termination (use with --label)")
+    ap.add_argument('--freeze-center', type=int, default=0, help='fix the N central atomic planes at bulk positions '
+                    '(zincblende (110) slabs whose PBE lattice exceeds the experimental one: CdSe, CdS)')
     ap.add_argument('--label', help='extra result key suffix for a geometry variant, e.g. InAs_ideal (own work dir)')
     ap.add_argument('--nk', type=int, help='pw.x k-point pools (default min(np, 2)); 1 = least memory')
     ap.add_argument('--mem-gb', type=float, default=0, help='wait for this much available RAM before each pw.x run')
@@ -511,7 +539,12 @@ def main():
     res['slab_natoms'] = len(S); res['slab_formula'] = S.get_chemical_formula()
     tag = 'slab'
     ks = kgrid(S, 30.0, slab=True)
+    S0 = S.copy()
     S = resume_positions(wd, tag, S)
+    fixed = None
+    if a.freeze_center and not a.no_relax:
+        S, fixed = freeze_center(S0, S, a.freeze_center)
+        res['slab_frozen_center_planes'] = a.freeze_center
     # Optional step cap (file <wd>/slab.maxsteps: total ionic steps across restarts, as in qe_offset.relax_capped). Written by
     # hand once consistent snapshots (slab_snapshot.py) show Ev_vac stable to a few meV while BFGS still crawls. At nstep BFGS
     # stops without moving the ions, so the density and positions on disk belong to the same step.
@@ -521,7 +554,7 @@ def main():
     if not a.no_relax and os.path.exists(capf) and not os.path.exists(os.path.join(wd, 'slab.done')):
         ctrl = f'nstep={max(1, int(open(capf).read().split()[0]) - done_steps)},'
         print(f'slab relax capped: {done_steps} ionic steps done, {ctrl}', flush=True)
-    run(tag, pw_text(tag, S, ks, slab=True, relax=not a.no_relax, ctrl_extra=ctrl), a.np, wd)
+    run(tag, pw_text(tag, S, ks, slab=True, relax=not a.no_relax, fixed=fixed, ctrl_extra=ctrl), a.np, wd)
     if not a.no_relax:
         txt = open(os.path.join(wd, 'slab.out')).read()
         tf = [l for l in txt.splitlines() if 'Total force' in l]
