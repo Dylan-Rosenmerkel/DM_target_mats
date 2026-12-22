@@ -447,7 +447,7 @@ def files(d):
 
 def sheet(group):
     """One property sheet for all finished jobs of a recipe: sections in reading order, each tagged with its run and settings."""
-    J = [j for j in listing() if j.get('group') == group]
+    J = [j for j in listing() + listing(examples=True) if j.get('group') == group]
     out = {
         'group': group,
         'name': J[0].get('group_name', group) if J else group,
@@ -474,15 +474,16 @@ def sheet(group):
     return out
 
 
-def listing():
-    """Short record of every job, newest first."""
+def listing(examples=False):
+    """Short record of every job, newest first; with `examples`, of the finished runs that come with Studio."""
     from . import track
 
+    base = config.EXAMPLES if examples else config.JOBS
     out = []
-    if not os.path.isdir(config.JOBS):
+    if not os.path.isdir(base):
         return out
-    for i in os.listdir(config.JOBS):
-        d = os.path.join(config.JOBS, i)
+    for i in os.listdir(base):
+        d = os.path.join(base, i)
         j = read_json(os.path.join(d, 'job.json'))
         if not j:
             continue

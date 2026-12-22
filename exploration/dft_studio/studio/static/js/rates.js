@@ -15,9 +15,10 @@ const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm
 
 /* which responses can this model use: electron models need a loss function, the nucleon model a phonon run */
 function sourcesFor(channel) {
-  const done = (S.jobs || []).filter(j => j.status === 'done');
+  const done = allRuns().filter(j => j.status === 'done');
   const pick = goals => done.filter(j => goals.includes(j.goal));
-  const named = (L, f) => L.map(j => ({ id: 'job:' + j.id, name: j.name, sub: f(j) }));
+  const named = (L, f) =>
+    L.map(j => ({ id: 'job:' + j.id, name: j.name + (isExample(j.id) ? ' (example)' : ''), sub: f(j) }));
   if (channel === 'phonon') return { runs: named(pick(['phonons', 'dfpt']), () => 'phonons'), packages: [] };
   return {
     runs: named(
@@ -43,7 +44,7 @@ page('rates', async (box, r) => {
   if (r.q.m && q.asked !== r.q.m) {
     q.asked = r.q.m;
     if (r.q.m.startsWith('job:')) {
-      const j = (S.jobs || []).find(x => 'job:' + x.id === r.q.m);
+      const j = allRuns().find(x => 'job:' + x.id === r.q.m);
       if (j && j.goal === 'phonons') q.model = 'nucleon';
       q.sources = [{ id: r.q.m }];
     } else q.sources = [await estimateSource(r.q.m)];
@@ -332,7 +333,7 @@ function rateResults(q, m, R, rerun) {
     x.s.name ||
     (S.boot.packages.find(p => p.id === x.s.id) || {}).name ||
     x.d.name ||
-    ((S.jobs || []).find(j => 'job:' + j.id === x.s.id) || {}).name ||
+    (allRuns().find(j => 'job:' + j.id === x.s.id) || {}).name ||
     '';
   const label = x => name(x).replace(/_/g, ' ');
   for (const x of bad) L.push(errorBox(x.error));

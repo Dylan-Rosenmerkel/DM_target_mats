@@ -85,6 +85,16 @@ page('runs', async box => {
         h('tbody', L.map(row)),
       ),
     );
+  const examples = h(
+    'div.card.stack',
+    { style: { marginTop: '16px' } },
+    more(
+      'Examples',
+      'finished runs that come with Studio, to see what each calculation gives',
+      () => tableOf(S.boot.examples),
+      !(S.jobs || []).length,
+    ),
+  );
   const draw = () => {
     const L = jobs.filter(
       j =>
@@ -182,6 +192,7 @@ page('runs', async box => {
       }),
     ),
     body,
+    S.boot.examples.length > 0 && examples,
   ]);
   await load();
   every(4000, () => jobs.some(j => active(j.status)) && load().catch(() => {}));
@@ -1160,7 +1171,7 @@ function nextSteps(d) {
 }
 async function structureFromRun(id) {
   const d = await api('structure', { job: id, ops: [] });
-  const j = (S.jobs || []).find(x => x.id === id) || {};
+  const j = allRuns().find(x => x.id === id) || {};
   const m = S.boot.materials.find(x => x.id === j.material_id) || {};
   S.mem.structure = {
     structure: d.structure,
@@ -1278,6 +1289,7 @@ class RunPage {
   buttons() {
     const { job, state } = this.d;
     const s = state.status;
+    const mine = !isExample(job.id);
     const B = [];
     if (active(s)) B.push(h('button.danger', { onclick: this.act('stop') }, 'Stop'));
     if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs)
@@ -1295,18 +1307,19 @@ class RunPage {
         'Repeat with changes',
       ),
       h('a.btn', { href: '/api/bundle?id=' + encodeURIComponent(job.id), download: '' }, 'Download bundle'),
-      h(
-        'button',
-        {
-          onclick: () => {
-            const t = prompt('New name', job.name);
-            if (t) this.act('rename', t)();
+      mine &&
+        h(
+          'button',
+          {
+            onclick: () => {
+              const t = prompt('New name', job.name);
+              if (t) this.act('rename', t)();
+            },
           },
-        },
-        'Rename',
-      ),
+          'Rename',
+        ),
     );
-    if (s !== 'running')
+    if (mine && s !== 'running')
       B.push(
         h(
           'button.danger',
@@ -1590,7 +1603,16 @@ class RunPage {
           T.length > 4 && more('All checks', String(T.length), () => trustList(T)),
         ),
       d.state.status === 'done' && nextSteps(d) && h('div.card', nextSteps(d)),
-      h('div.card.gap', h('h2', 'Notes'), note),
+      isExample(d.job.id)
+        ? h(
+            'div.card.gap',
+            h('h2', 'An example'),
+            h(
+              'p.small.muted',
+              'This run came with Studio. "Repeat with changes" makes your own copy with any settings you like.',
+            ),
+          )
+        : h('div.card.gap', h('h2', 'Notes'), note),
     );
   }
 }

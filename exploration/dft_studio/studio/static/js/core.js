@@ -423,5 +423,8 @@ const head = (t, sub, ...right) =>
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fn = id =>
   id === 'libxc' ? S.boot.custom : S.boot.functionals.find(f => f.id === id) || { id, name: id };
+/* the user's own runs, then the finished ones that come with Studio */
+const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
+const isExample = id => id.startsWith('example-');
 const goal = id => S.boot.goals.find(g => g.id === id) || { id, name: id };
 const engine = id => S.boot.engines.find(g => g.id === id) || { id, name: id };

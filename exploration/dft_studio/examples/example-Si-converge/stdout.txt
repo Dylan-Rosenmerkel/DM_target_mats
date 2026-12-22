@@ -1,0 +1,11 @@
+[      0 s] 0/10 Cutoff 200 eV
+[      2 s] 1/10 Cutoff 275 eV
+[      4 s] 2/10 Cutoff 350 eV
+[      7 s] 3/10 Cutoff 425 eV
+[     10 s] 4/10 Cutoff 500 eV
+[     13 s] 5/10 k-points 3 x 3 x 3
+[     14 s] 6/10 k-points 4 x 4 x 4
+[     16 s] 7/10 k-points 6 x 6 x 6
+[     20 s] 8/10 k-points 8 x 8 x 8
+[     25 s] 9/10 k-points 9 x 9 x 9
+[     30 s] 1/1 Finished

@@ -1,0 +1,4 @@
+[      0 s] 0/3 Bulk AlAs
+[     11 s] 1/3 Bulk GaAs (strained to match)
+[     25 s] 2/3 Interface cell
+[    131 s] 1/1 Finished

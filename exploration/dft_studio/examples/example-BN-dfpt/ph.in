@@ -1,0 +1,13 @@
+BN dfpt
+&INPUTPH
+  prefix = 'studio'
+  outdir = './tmp'
+  fildyn = 'studio.dyn'
+  ldisp = .true.
+  nq1 = 2
+  nq2 = 2
+  nq3 = 2
+  tr2_ph = 1d-14
+  alpha_mix(1) = 0.7
+  epsil = .true.
+/

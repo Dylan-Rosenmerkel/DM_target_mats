@@ -25,7 +25,12 @@ LIVE = ('queued', 'running')
 def folder(jid):
     if not re.fullmatch(r'[A-Za-z0-9_.-]{4,80}', jid or '') or jid.startswith('.'):
         raise ValueError('bad job id')
-    return os.path.join(config.JOBS, jid)
+    return os.path.join(config.EXAMPLES if is_example(jid) else config.JOBS, jid)
+
+
+def is_example(jid):
+    """Finished runs that come with DFT Studio: read-only."""
+    return jid.startswith('example-')
 
 
 def state(d):

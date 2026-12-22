@@ -1,0 +1,282 @@
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.11.0
+
+
+Date:   Tue Dec 22 18:38:17 2026
+Arch:   x86_64
+Pid:    14294
+CWD:    .
+units:  Angstrom and eV
+cores:  1
+OpenMP: True
+
+Versions:
+  Python: 3.12.16
+  ASE:    3.30.0
+  Numpy:  2.5.5
+  Scipy:  1.18.1
+  Libxc:  7.2.1
+
+Paths:
+  gpaw:  <python>/gpaw
+  _gpaw: <python>/
+        _gpaw.cpython-312-x86_64-linux-gnu.so
+  ase:   <python>/ase
+  numpy: <python>/numpy
+  scipy: <python>/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=350.0),
+  convergence={'density': 1e-05},
+  kpts=MonkhorstPack(size=(8, 8, 1), gamma=True),
+  occupations=Occupations(name='fermi-dirac', width=0.02, fixmagmom=False),
+  xc=XC(name='PBE')
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+                       
+                       
+                       
+                       
+         Si            
+                       
+                       
+         Si            
+                       
+             Si        
+                       
+             Si        
+                       
+       Si              
+                       
+                       
+       Si              
+                       
+                       
+                       
+                       
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |         x |        y |        z |    initial magnetic moments |
+|---|--------|-----------|----------|----------|-----------------------------|
+| 0 |     Si |  0.000000 | 0.000000 | 0.000000 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     Si |  0.000000 | 0.000000 | 2.351692 | ( 0.0000,  0.0000,  0.0000) |
+| 2 |     Si |  1.920148 | 1.108598 | 3.135589 | ( 0.0000,  0.0000,  0.0000) |
+| 3 |     Si |  1.920148 | 1.108598 | 5.487281 | ( 0.0000,  0.0000,  0.0000) |
+| 4 |     Si | -0.000000 | 2.217196 | 6.271179 | ( 0.0000,  0.0000,  0.0000) |
+| 5 |     Si | -0.000000 | 2.217196 | 8.622871 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |         y |        z |  lengths |     angles |
+|----------|-----------|-----------|----------|----------|------------|
+|      yes |  3.840297 | -0.000000 | 0.000000 | 3.840297 |  90.000000 |
+|      yes | -1.920148 |  3.325795 | 0.000000 | 3.840297 |  90.000000 |
+|      yes |  0.000000 |  0.000000 | 9.406768 | 9.406768 | 120.000000 |
+
+
+Number of symmetries: 1
+Symmetry operations  # r_c * U_cc + t_c -> r_c
+|   | kind |            matrix            |
+|---|------|------------------------------|
+| 0 |  E   |  1, 0, 0,  0, 1, 0,  0, 0, 1 |
+
+BZ-sampling:
+  Number of BZ points: 64
+  Number of IBZ points: 34
+
+  Monkhorst-Pack size: [8, 8, 1]
+  Monkhorst-Pack shift: [0.0625, 0.0625, 0.0]
+
+K-points  # in reciprocal-cell coordinates
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.01562500 |
+|   1 | (  0.00000000,   0.12500000,   0.00000000) | 0.03125000 |
+|   2 | (  0.00000000,   0.25000000,   0.00000000) | 0.03125000 |
+|   3 | (  0.00000000,   0.37500000,   0.00000000) | 0.03125000 |
+|   4 | (  0.00000000,   0.50000000,   0.00000000) | 0.01562500 |
+|   5 | (  0.12500000,  -0.37500000,   0.00000000) | 0.03125000 |
+|   6 | (  0.12500000,  -0.25000000,   0.00000000) | 0.03125000 |
+|   7 | (  0.12500000,  -0.12500000,   0.00000000) | 0.03125000 |
+|   8 | (  0.12500000,   0.00000000,   0.00000000) | 0.03125000 |
+|   9 | (  0.12500000,   0.12500000,   0.00000000) | 0.03125000 |
+| ... |                                            |            |
+|  33 | (  0.50000000,   0.50000000,   0.00000000) | 0.01562500 |
+
+Plane wave coefficients: 1811
+Cutoff: 350.0 eV
+
+Spin-components: 1 (collinear spins)
+Bands:           19
+Projectors:      30
+Spin-degeneracy: 2
+Datatype:        complex128
+
+Memory:
+  Storage: CPU
+  Wave functions: 18_718_496 bytes (18_718_496 per core)
+  Projectors: 19_703_680 bytes (19_703_680 per core)
+
+Parallelization:
+  kpt/spin: 1
+  domain:   1
+  band:     1
+
+Density:
+  Valence electrons: 24.0
+  Components: 1
+  Grid points: [18 18 42]
+  Charge: 0.0  # |e|
+
+Potential:
+  Grid points: [18 18 42]
+
+species:
+  Si:
+    name:    Silicon
+    id:      ee77bee481871cc2cb65ac61239ccafa
+    Z:       14.0
+    valence: 4
+    core:    10
+    charge:  0.0  # [|e|]
+    file:    <python>/gpaw_data/setups/Si.PBE.gz
+    compensation charges:
+      type: gauss
+      rc: 0.33  # [Å]
+      lmax: 2
+    cutoffs:
+      filter: 1.86  # [Å]
+      core: 2.06  # [Å]
+    projectors
+    | kind |    occ | energy [eV] | rcut [Å] |
+    |------|--------|-------------|----------|
+    |   3s |  2.000 |     -10.812 |    1.058 |
+    |   3p |  2.000 |      -4.081 |    1.058 |
+    |    s |        |      16.399 |    1.058 |
+    |    p |        |      23.130 |    1.058 |
+    |    d |        |       0.000 |    1.058 |
+  
+    Using partial waves for Si as LCAO basis
+
+Reference energy: -47318.065501  # eV
+
+eigensolver:
+  PPCG
+  Converge bands: occupied
+  niter=2
+  
+density mixing:
+  MSR1-Mixer
+  Pratt-step length: 0.05
+  Maximum mixing coefficient: 0.75
+  Old densities: 10
+  SVD Regularization: 0.005
+  Good broyden scale: 1.0
+  Trust region scale: 1.0
+  Backstep threshold: 4.0
+  History deletion threshold: 6.0
+  Fourier metric: weight=20.0, sigma=0.015
+  
+occupation numbers:
+  Fermi-Dirac:
+    width: 0.0200  # eV
+  
+
+poisson solver:
+  ecut: 2800.0  # eV
+
+xc functional:
+  name: PBE with 2 nearest neighbor stencil
+
+Initialization done in: 2.916 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [eigenst]ate residual squared: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 18:38:22 |  -32.578501 | -0.07 |       |
+|iter:   2| 18:38:24 |  -32.555321 | -2.31 | -0.81 |
+|iter:   3| 18:38:27 |  -32.293334 | -2.09 | -0.83 |
+|iter:   4| 18:38:29 |  -32.292485 | -2.90 | -1.46 |
+|iter:   5| 18:38:32 |  -32.293543c| -4.29 | -2.36 |
+|iter:   6| 18:38:35 |  -32.293257c| -4.67 | -2.78 |
+|iter:   7| 18:38:38 |  -32.293275c| -6.11 | -3.20 |
+|iter:   8| 18:38:41 |  -32.293280c| -7.16 | -3.65 |
+|iter:   9| 18:38:42 |  -32.293280c| -7.82c| -4.66 |
+|iter:  10| 18:38:43 |  -32.293280c| -8.44c| -5.07c|
+
+Converged in 10 steps
+SCF loop duration: 23.021 s (2.302 s/step)
+Energy contributions relative to reference atoms: (reference = -47318.065501)
+
+Energy contributions:
+  Kinetic:           46.637946
+  Coulomb:          -40.852130
+  Zero:              -0.077903
+  External:           0.000000
+  Xc:               -38.001194
+  Entropy:           -0.000000
+  Spinorbit:          0.000000
+  -----------------------------
+  Free energy:      -32.293280
+  Extrapolated:     -32.293280
+
+dipole moment: (-8.344627, -14.453314, -15.253612)  # |e|*Ang
+
+
+Fermi level: 5.661
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |        -6.650 |     2.000 |
+|        ... |               |           |
+|          4 |        -0.022 |     2.000 |
+|          5 |         4.313 |     2.000 |
+|          6 |         4.313 |     2.000 |
+|          7 |         4.313 |     2.000 |
+|          8 |         4.313 |     2.000 |
+|          9 |         5.315 |     2.000 |
+|         10 |         5.315 |     2.000 |
+|         11 |         5.317 |     2.000 |
+|         12 |         7.074 |     0.000 |
+|         13 |         7.074 |     0.000 |
+|         14 |         7.871 |     0.000 |
+|         15 |         7.873 |     0.000 |
+|         16 |         7.873 |     0.000 |
+|         17 |         8.675 |     0.000 |
+|         18 |         8.816 |     0.000 |
+
+
+Gap: 0.703 eV
+Transition (v -> c):
+  (s=0, k=0, n=11, [0.00, 0.00, 0.00]) -> (s=0, k=4, n=12, [0.00, 0.50, 0.00])
+Direct/indirect transitions are different
+Direct gap: 1.756 eV
+Transition at: (s=0, k=0, n=11, [0.00, 0.00, 0.00])
+
+timing:  # [seconds]
+  Total: 157.808  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    2.915  # ━
+  SCF:    23.021  # ━━━━━━━━╸

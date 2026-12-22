@@ -1,0 +1,63 @@
+"""The finished runs that come with Studio must open, and must still give the numbers they are known for."""
+
+import pytest
+
+from studio import analysis, config, workflow
+from studio.files import read_json
+
+EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
+
+
+def item(r, label):
+    return next(i['value'] for s in r['sections'] for i in s['items'] if i['label'] == label)
+
+
+@pytest.mark.parametrize('jid', EXAMPLES)
+def test_example_opens(jid):
+    r = workflow.results(jid)
+    assert not r.get('analysis_error')
+    assert r['sections'] or r['results'].get('converge')
+    assert r['trust']
+    assert not [t for t in r['trust'] if t['level'] == 'bad']
+    for name in r['tables']:
+        rows = analysis.tables(r['job'], r['results'], r['extra'])[name]
+        assert len(rows) > 0
+
+
+def test_silicon_numbers():
+    gap = workflow.results('example-Si-bands')
+    assert item(gap, 'Band gap') == pytest.approx(0.58, abs=0.05)  # PBE; measured 1.17
+    stiff = workflow.results('example-Si-elastic')
+    assert item(stiff, 'Bulk modulus') == pytest.approx(94, abs=4)  # measured 98
+    top = workflow.results('example-Si-phonons')
+    assert item(top, 'Highest frequency') == pytest.approx(63.5, abs=1.5)  # measured 64.4
+
+
+def test_polar_crystal_obeys_lyddane_sachs_teller():
+    """eps(0) / eps(infinity) = (LO / TO)^2, two numbers that the analysis obtains in different ways."""
+    r = workflow.results('example-BN-dfpt')
+    ratio = item(r, 'Static dielectric constant') / item(r, 'Electronic dielectric constant')
+    split = item(r, 'Highest longitudinal mode') / item(r, 'Strongest infrared line')
+    assert ratio == pytest.approx(split**2, rel=2e-3)
+
+
+def test_property_sheet():
+    s = workflow.sheet('example-silicon')
+    assert len(s['jobs']) == 7 and len(s['sections']) >= 10
+
+
+def test_no_machine_paths_in_examples():
+    import os
+
+    for root, _, files in os.walk(config.EXAMPLES):
+        for f in files:
+            if f.endswith(('.json', '.txt', '.py', '.sh', '.in', '.out')):
+                with open(os.path.join(root, f), errors='replace') as h:
+                    text = h.read()
+                assert '/root/' not in text and '/home/' not in text, os.path.join(root, f)
+
+
+def test_missing_job():
+    with pytest.raises(ValueError):
+        workflow.results('example-nothing')
+    assert read_json('/nonexistent.json') is None

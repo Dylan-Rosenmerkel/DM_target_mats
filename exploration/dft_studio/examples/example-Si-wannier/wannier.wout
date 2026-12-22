@@ -1,0 +1,322 @@
+
+             +---------------------------------------------------+
+             |                                                   |
+             |                   WANNIER90                       |
+             |                                                   |
+             +---------------------------------------------------+
+             |                                                   |
+             |        Welcome to the Maximally-Localized         |
+             |        Generalized Wannier Functions code         |
+             |            http://www.wannier.org                 |
+             |                                                   |
+             |                                                   |
+             |  Wannier90 Developer Group:                       |
+             |    Giovanni Pizzi    (EPFL)                       |
+             |    Valerio Vitale    (Cambridge)                  |
+             |    David Vanderbilt  (Rutgers University)         |
+             |    Nicola Marzari    (EPFL)                       |
+             |    Ivo Souza         (Universidad del Pais Vasco) |
+             |    Arash A. Mostofi  (Imperial College London)    |
+             |    Jonathan R. Yates (University of Oxford)       |
+             |                                                   |
+             |  For the full list of Wannier90 3.x authors,      |
+             |  please check the code documentation and the      |
+             |  README on the GitHub page of the code            |
+             |                                                   |
+             |                                                   |
+             |  Please cite                                      |
+             |                                                   |
+             |  [ref] "Wannier90 as a community code:            |
+             |        new features and applications",            |
+             |        G. Pizzi et al., J. Phys. Cond. Matt. 32,  |
+             |        165902 (2020).                             |
+             |        http://doi.org/10.1088/1361-648X/ab51ff    |
+             |                                                   |
+             |  in any publications arising from the use of      |
+             |  this code. For the method please cite            |
+             |                                                   |
+             |  [ref] "Maximally Localized Generalised Wannier   |
+             |         Functions for Composite Energy Bands"     |
+             |         N. Marzari and D. Vanderbilt              |
+             |         Phys. Rev. B 56 12847 (1997)              |
+             |                                                   |
+             |  [ref] "Maximally Localized Wannier Functions     |
+             |         for Entangled Energy Bands"               |
+             |         I. Souza, N. Marzari and D. Vanderbilt    |
+             |         Phys. Rev. B 65 035109 (2001)             |
+             |                                                   |
+             |                                                   |
+             | Copyright (c) 1996-2020                           |
+             |        The Wannier90 Developer Group and          |
+             |        individual contributors                    |
+             |                                                   |
+             |      Release: 3.1.0        5th March    2020      |
+             |                                                   |
+             | This program is free software; you can            |
+             | redistribute it and/or modify it under the terms  |
+             | of the GNU General Public License as published by |
+             | the Free Software Foundation; either version 2 of |
+             | the License, or (at your option) any later version|
+             |                                                   |
+             | This program is distributed in the hope that it   |
+             | will be useful, but WITHOUT ANY WARRANTY; without |
+             | even the implied warranty of MERCHANTABILITY or   |
+             | FITNESS FOR A PARTICULAR PURPOSE. See the GNU     |
+             | General Public License for more details.          |
+             |                                                   |
+             | You should have received a copy of the GNU General|
+             | Public License along with this program; if not,   |
+             | write to the Free Software Foundation, Inc.,      |
+             | 675 Mass Ave, Cambridge, MA 02139, USA.           |
+             |                                                   |
+             +---------------------------------------------------+
+             |    Execution started on 22Dec2026 at 19:15:01     |
+             +---------------------------------------------------+
+ 
+ ******************************************************************************
+ * -> Using CODATA 2006 constant values                                       *
+ *    (http://physics.nist.gov/cuu/Constants/index.html)                      *
+ * -> Using Bohr value from CODATA                                            *
+ ******************************************************************************
+ 
+
+ Running in serial (with serial executable)
+
+                                    ------
+                                    SYSTEM
+                                    ------
+
+                              Lattice Vectors (Ang)
+                    a_1     0.000000   2.715500   2.715500
+                    a_2     2.715500   0.000000   2.715500
+                    a_3     2.715500   2.715500   0.000000
+
+                   Unit Cell Volume:      40.04787  (Ang^3)
+
+                        Reciprocal-Space Vectors (Ang^-1)
+                    b_1    -1.156911   1.156911   1.156911
+                    b_2     1.156911  -1.156911   1.156911
+                    b_3     1.156911   1.156911  -1.156911
+  
+ *----------------------------------------------------------------------------*
+ |   Site       Fractional Coordinate          Cartesian Coordinate (Ang)     |
+ +----------------------------------------------------------------------------+
+ | Si   1   0.00000   0.00000   0.00000   |    0.00000   0.00000   0.00000    |
+ | Si   2   0.25000   0.25000   0.25000   |    1.35775   1.35775   1.35775    |
+ *----------------------------------------------------------------------------*
+                                ------------
+                                K-POINT GRID
+                                ------------
+  
+             Grid size =  3 x  3 x  3      Total points =   27
+  
+  
+ *---------------------------------- MAIN ------------------------------------*
+ |  Number of Wannier Functions               :                 4             |
+ |  Number of Objective Wannier Functions     :                 4             |
+ |  Number of input Bloch states              :                 4             |
+ |  Output verbosity (1=low, 5=high)          :                 1             |
+ |  Timing Level (1=low, 5=high)              :                 1             |
+ |  Optimisation (0=memory, 3=speed)          :                 3             |
+ |  Length Unit                               :               Ang             |
+ |  Post-processing setup (write *.nnkp)      :                 F             |
+ |  Using Gamma-only branch of algorithms     :                 F             |
+ |  Wavefunction (UNK) file-type              :       unformatted             |
+ |  Wavefunction spin channel                 :                up             |
+ *----------------------------------------------------------------------------*
+ *------------------------------- WANNIERISE ---------------------------------*
+ |  Total number of iterations                :              1000             |
+ |  Number of CG steps before reset           :                 5             |
+ |  Trial step length for line search         :             2.000             |
+ |  Convergence tolerence                     :         0.100E-07             |
+ |  Convergence window                        :                 5             |
+ |  Iterations between writing output         :                50             |
+ |  Iterations between backing up to disk     :               100             |
+ |  Write r^2_nm to file                      :                 F             |
+ |  Write xyz WF centres to file              :                 T             |
+ |  Write on-site energies <0n|H|0n> to file  :                 F             |
+ |  Use guiding centre to control phases      :                 F             |
+ |  Use phases for initial projections        :                 F             |
+ *----------------------------------------------------------------------------*
+ *-------------------------------- PLOTTING ----------------------------------*
+ |  Plotting Wannier functions                :                 T             |
+ |   Size of supercell for plotting           :     3x    3x    3             |
+ |   Plotting mode (molecule or crystal)      :           crystal             |
+ |   Plotting format                          :              cube             |
+ |   Plot radius                              :             4.000             |
+ |   Plot scale                               :             1.000             |
+ *----------------------------------------------------------------------------*
+ |  Plotting Hamiltonian in WF basis          :                 T             |
+ *----------------------------------------------------------------------------*
+ Time to read parameters        0.007 (sec)
+
+ *---------------------------------- K-MESH ----------------------------------*
+ +----------------------------------------------------------------------------+
+ |                    Distance to Nearest-Neighbour Shells                    |
+ |                    ------------------------------------                    |
+ |          Shell             Distance (Ang^-1)          Multiplicity         |
+ |          -----             -----------------          ------------         |
+ |             1                   0.667943                      8            |
+ |             2                   0.771274                      6            |
+ |             3                   1.090746                     12            |
+ |             4                   1.279014                     24            |
+ |             5                   1.335886                      8            |
+ |             6                   1.542548                      6            |
+ |             7                   1.680953                     24            |
+ |             8                   1.724622                     24            |
+ |             9                   1.889228                     24            |
+ |            10                   2.003829                     32            |
+ |            11                   2.181493                     12            |
+ |            12                   2.281460                     48            |
+ |            13                   2.313823                     30            |
+ |            14                   2.438983                     24            |
+ |            15                   2.528792                     24            |
+ |            16                   2.558027                     24            |
+ |            17                   2.671772                      8            |
+ |            18                   2.754000                     48            |
+ |            19                   2.780869                     24            |
+ |            20                   2.885844                     48            |
+ |            21                   2.962135                     72            |
+ |            22                   3.085097                      6            |
+ |            23                   3.156576                     24            |
+ |            24                   3.180045                     48            |
+ |            25                   3.272239                     36            |
+ |            26                   3.339715                     56            |
+ |            27                   3.361906                     24            |
+ |            28                   3.449243                     24            |
+ |            29                   3.513321                     72            |
+ |            30                   3.534422                     48            |
+ |            31                   3.617597                     24            |
+ |            32                   3.678743                     48            |
+ |            33                   3.778457                     24            |
+ |            34                   3.837041                     72            |
+ |            35                   3.856371                     30            |
+ |            36                   3.932742                     72            |
+ +----------------------------------------------------------------------------+
+ | The b-vectors are chosen automatically                                     |
+ | The following shells are used:   1                                         |
+ +----------------------------------------------------------------------------+
+ |                        Shell   # Nearest-Neighbours                        |
+ |                        -----   --------------------                        |
+ |                          1               8                                 |
+ +----------------------------------------------------------------------------+
+ | Completeness relation is fully satisfied [Eq. (B1), PRB 56, 12847 (1997)]  |
+ +----------------------------------------------------------------------------+
+ |                  b_k Vectors (Ang^-1) and Weights (Ang^2)                  |
+ |                  ----------------------------------------                  |
+ |            No.         b_k(x)      b_k(y)      b_k(z)        w_b           |
+ |            ---        --------------------------------     --------        |
+ |             1         0.385637    0.385637   -0.385637     0.840528        |
+ |             2         0.385637   -0.385637    0.385637     0.840528        |
+ |             3        -0.385637    0.385637    0.385637     0.840528        |
+ |             4         0.385637    0.385637    0.385637     0.840528        |
+ |             5        -0.385637   -0.385637    0.385637     0.840528        |
+ |             6        -0.385637    0.385637   -0.385637     0.840528        |
+ |             7         0.385637   -0.385637   -0.385637     0.840528        |
+ |             8        -0.385637   -0.385637   -0.385637     0.840528        |
+ +----------------------------------------------------------------------------+
+ |                           b_k Directions (Ang^-1)                          |
+ |                           -----------------------                          |
+ |            No.           x           y           z                         |
+ |            ---        --------------------------------                     |
+ |             1         0.385637    0.385637   -0.385637                     |
+ |             2         0.385637   -0.385637    0.385637                     |
+ |             3        -0.385637    0.385637    0.385637                     |
+ |             4         0.385637    0.385637    0.385637                     |
+ +----------------------------------------------------------------------------+
+  
+ Time to get kmesh              0.023 (sec)
+ *============================================================================*
+ |                              MEMORY ESTIMATE                               |
+ |         Maximum RAM allocated during each phase of the calculation         |
+ *============================================================================*
+ |                            Wannierise:            0.18 Mb                  |
+ |                          plot_wannier:            0.18 Mb                  |
+ *----------------------------------------------------------------------------*
+  
+ Starting a new Wannier90 calculation ...
+
+
+ Reading overlaps from wannier.mmn    : GPAW
+
+ Reading projections from wannier.amn : SCDM
+
+ Time to read overlaps          0.007 (sec)
+
+ Writing checkpoint file wannier.chk... done
+
+
+ *------------------------------- WANNIERISE ---------------------------------*
+ +--------------------------------------------------------------------+<-- CONV
+ | Iter  Delta Spread     RMS Gradient      Spread (Ang^2)      Time  |<-- CONV
+ +--------------------------------------------------------------------+<-- CONV
+
+ ------------------------------------------------------------------------------
+ Initial State
+  WF centre and spread    1  (  0.678875,  0.678875,  0.678875 )     1.35240246
+  WF centre and spread    2  (  2.036625,  2.036625,  0.678875 )     1.35240240
+  WF centre and spread    3  (  2.036625,  0.678875,  2.036625 )     1.35240240
+  WF centre and spread    4  (  0.678875,  2.036625,  2.036625 )     1.35240241
+  Sum of centres and spreads (  5.431000,  5.431000,  5.431000 )     5.40960967
+
+      0     0.541E+01     0.0000000000        5.4096096802       0.00  <-- CONV
+        O_D=      0.0000000 O_OD=      0.5450993 O_TOT=      5.4096097 <-- SPRD
+ ------------------------------------------------------------------------------
+ Cycle:      1
+  WF centre and spread    1  (  0.678875,  0.678875,  0.678875 )     1.35071120
+  WF centre and spread    2  (  2.036625,  2.036625,  0.678875 )     1.35071115
+  WF centre and spread    3  (  2.036625,  0.678875,  2.036625 )     1.35071115
+  WF centre and spread    4  (  0.678875,  2.036625,  2.036625 )     1.35071115
+  Sum of centres and spreads (  5.431000,  5.431000,  5.431000 )     5.40284464
+
+      1    -0.677E-02     0.1062960341        5.4028446504       0.00  <-- CONV
+        O_D=      0.0000000 O_OD=      0.5383343 O_TOT=      5.4028447 <-- SPRD
+ Delta: O_D= -0.4513236E-15 O_OD= -0.6765030E-02 O_TOT= -0.6765030E-02 <-- DLTA
+ ------------------------------------------------------------------------------
+
+             <<<     Delta < 1.000E-08  over  5 iterations     >>>
+             <<< Wannierisation convergence criteria satisfied >>>
+
+ Final State
+  WF centre and spread    1  (  0.678875,  0.678875,  0.678875 )     1.35070895
+  WF centre and spread    2  (  2.036625,  2.036625,  0.678875 )     1.35070892
+  WF centre and spread    3  (  2.036625,  0.678875,  2.036625 )     1.35070893
+  WF centre and spread    4  (  0.678875,  2.036625,  2.036625 )     1.35070893
+  Sum of centres and spreads (  5.431000,  5.431000,  5.431000 )     5.40283573
+
+         Spreads (Ang^2)       Omega I      =     4.864510365
+        ================       Omega D      =     0.000000000
+                               Omega OD     =     0.538325371
+    Final Spread (Ang^2)       Omega Total  =     5.402835736
+ ------------------------------------------------------------------------------
+
+ Wannier centres written to file wannier_centres.xyz
+ Time for wannierise            0.012 (sec)
+
+ Writing checkpoint file wannier.chk... done
+
+ *---------------------------------------------------------------------------*
+ |                               PLOTTING                                    |
+ *---------------------------------------------------------------------------*
+
+      Wannier Function Num:    1       Maximum Im/Re Ratio =    0.000001
+      Wannier Function Num:    2       Maximum Im/Re Ratio =    0.000001
+      Wannier Function Num:    3       Maximum Im/Re Ratio =    0.000001
+      Wannier Function Num:    4       Maximum Im/Re Ratio =    0.000001
+  
+ Time for plotting              0.788 (sec)
+ Total Execution Time           0.837 (sec)
+
+ *===========================================================================*
+ |                             TIMING INFORMATION                            |
+ *===========================================================================*
+ |    Tag                                                Ncalls      Time (s)|
+ |---------------------------------------------------------------------------|
+ |kmesh: get                                        :         1         0.023|
+ |overlap: allocate                                 :         1         0.000|
+ |overlap: read                                     :         1         0.007|
+ |wann: main                                        :         1         0.012|
+ |plot: main                                        :         1         0.788|
+ *---------------------------------------------------------------------------*
+
+ All done: wannier90 exiting

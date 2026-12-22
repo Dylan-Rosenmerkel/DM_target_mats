@@ -1,0 +1,79 @@
+"""Cells, surfaces and junctions: geometry that every calculation relies on."""
+
+import numpy as np
+import pytest
+
+from studio import advisor
+from studio import structures as S
+
+
+def test_round_trip(si):
+    a = S.from_dict(S.to_dict(si))
+    assert np.allclose(a.cell[:], si.cell[:]) and np.allclose(a.positions, si.positions)
+
+
+@pytest.mark.parametrize('fmt', ['cif', 'vasp', 'xsf'])
+def test_formats(gaas, fmt):
+    text = S.write(gaas, fmt)
+    back = S.parse(text)
+    assert back.get_chemical_formula() == gaas.get_chemical_formula()
+    assert back.get_volume() == pytest.approx(gaas.get_volume(), rel=1e-4)
+
+
+def test_primitive_cell_of_a_supercell(si):
+    big = si.repeat((2, 2, 2))
+    assert len(S.primitive(big)) == 2
+    assert S.analyse(big)['reducible'] == 8
+
+
+def test_space_group(si, gaas):
+    assert S.analyse(si)['spacegroup'] == 227
+    assert S.analyse(gaas)['spacegroup'] == 216
+
+
+def test_bad_structures_are_refused():
+    with pytest.raises(S.StructureError):
+        S.from_dict({'cell': [[1, 0, 0], [2, 0, 0], [0, 0, 1]], 'atoms': [['Si', 0, 0, 0]]})
+    with pytest.raises(S.StructureError):
+        S.from_dict({'cell': np.eye(3).tolist(), 'atoms': [['Xx', 0, 0, 0]]})
+
+
+@pytest.mark.parametrize('hkl', [(0, 0, 1), (1, 1, 0), (1, 1, 1), (2, 1, 1)])
+def test_slab_keeps_the_density_of_the_crystal(si, hkl):
+    s = S.slab(si, hkl, 14, 12)
+    area = np.linalg.norm(np.cross(s.cell[0], s.cell[1]))
+    planes = s.info['nperiods'] * s.info['period']
+    assert len(s) / (area * planes) == pytest.approx(2 / si.get_volume(), rel=1e-6)
+    d = s.get_all_distances(mic=True)
+    assert d[d > 0].min() == pytest.approx(5.431 * np.sqrt(3) / 4, abs=1e-3)
+
+
+def test_hydrogen_caps(si):
+    s = S.slab(si, (1, 1, 1), 10, 12, passivate=True)
+    h = [i for i, e in enumerate(s.get_chemical_symbols()) if e == 'H']
+    assert len(h) == 2
+    near = [np.sort(s.get_distances(i, range(len(s)), mic=True))[1] for i in h]
+    assert all(1.3 < x < 1.7 for x in near)
+
+
+def test_interface_of_matched_crystals(alas, gaas):
+    a, b = S.oriented(alas, (1, 1, 0)), S.oriented(gaas, (1, 1, 0))
+    m = S.match(a, b)[0]
+    assert m['strain'] < 0.002
+    s, ra, rb, _ = S.interface(alas, gaas, (1, 1, 0), (1, 1, 0), tA=8, tB=8, m=m)
+    assert np.allclose(ra.cell[:2], rb.cell[:2])
+    d = s.get_all_distances(mic=True)
+    assert d[d > 0].min() > 2.3  # no atoms on top of each other at the seams
+    count = {e: s.get_chemical_symbols().count(e) for e in ('Al', 'Ga', 'As')}
+    assert count['As'] == count['Al'] + count['Ga']
+
+
+def test_character(si, benzene):
+    assert advisor.character(si)[0] == 'solid'
+    assert advisor.character(benzene)[0] == 'molecule'
+
+
+def test_k_grid_follows_the_cell(si):
+    k = advisor.kgrid(si.cell[:], 0.2)
+    b = np.linalg.norm(2 * np.pi * np.linalg.inv(si.cell[:]).T, axis=1)
+    assert all(x / n <= 0.2 + 1e-9 for x, n in zip(b, k))

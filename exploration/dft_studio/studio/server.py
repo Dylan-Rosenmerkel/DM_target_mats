@@ -192,6 +192,7 @@ def boot():
         'status': config.engines(),
         'goals': M.GOALS,
         'recipes': workflow.RECIPES,
+        'examples': workflow.listing(examples=True),
         'accuracy': M.accuracy_table(),
         'tests': read_json(tst, {}),
         'quality': {k: {'name': v['name'], 'note': v['note']} for k, v in advisor.QUALITY.items()},
@@ -223,6 +224,8 @@ def job_action(q):
     a, d = q['action'], runner.folder(q['id'])
     if not os.path.exists(os.path.join(d, 'job.json')):
         raise Bad('no such run')
+    if runner.is_example(q['id']):
+        raise Bad('This run came with Studio and cannot be changed. "Repeat with changes" makes your own copy.')
     if a == 'stop':
         return runner.stop(q['id'])
     if a == 'start':

@@ -1,0 +1,5 @@
+[      0 s] 0/1 Self-consistent ground state
+[    124 s] 1/4 Response at long wavelength
+[    330 s] 2/4 Loss function at momentum 1 of 1
+[    381 s] 3/4 Excited states one by one
+[    467 s] 1/1 Finished

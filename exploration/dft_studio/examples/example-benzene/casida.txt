@@ -1,0 +1,432 @@
+
+Kohn-Sham single transitions
+
+KSS 84 transitions (restrict={'istart': 8, 'jend': 26})
+KSS TRK sum 5.21349 (6.72973,6.70318,2.20757)
+KSS polarisabilities(l=0-3) 5.21349, 81.2445, 1855.08, 49231.9
+
+Linear response TDDFT calculation
+
+RPA 84 transitions
+RPA kss[0]= # <KSSingle> 8->15 0(0) eji=8.9892[eV] (6.49229e-14,3.45378e-14,3.4872e-14)
+RPA estimated time left 18s
+RPA kss[1]= # <KSSingle> 8->16 0(0) eji=8.99039[eV] (-2.38745e-14,6.44886e-14,-1.28288e-14)
+RPA estimated time left 11s
+RPA kss[2]= # <KSSingle> 8->17 0(0) eji=10.2849[eV] (-0.695891,1.01859e-10,4.02219e-14)
+RPA estimated time left 14s
+RPA kss[3]= # <KSSingle> 8->18 0(0) eji=10.9707[eV] (-1.27823e-10,1.8469e-11,5.03668e-12)
+RPA estimated time left 20s
+RPA kss[4]= # <KSSingle> 8->19 0(0) eji=11.0507[eV] (-8.38494e-12,-9.02843e-12,4.19461e-13)
+RPA estimated time left 23s
+RPA kss[5]= # <KSSingle> 8->20 0(0) eji=11.5253[eV] (1.10577e-10,-0.416013,3.39323e-12)
+RPA estimated time left 16s
+RPA kss[6]= # <KSSingle> 8->21 0(0) eji=11.8052[eV] (0.496536,-2.6596e-10,-3.66468e-13)
+RPA estimated time left 15s
+RPA kss[7]= # <KSSingle> 8->22 0(0) eji=12.4625[eV] (8.16726e-10,-1.34694e-09,-5.32099e-11)
+RPA estimated time left 14s
+RPA kss[8]= # <KSSingle> 8->23 0(0) eji=12.5338[eV] (-0.334837,-4.69289e-10,-8.22736e-11)
+RPA estimated time left 14s
+RPA kss[9]= # <KSSingle> 8->24 0(0) eji=12.7821[eV] (6.13379e-09,-1.2278e-08,-2.28945e-10)
+RPA estimated time left 13s
+RPA kss[10]= # <KSSingle> 8->25 0(0) eji=12.7911[eV] (3.31144e-09,4.06385e-09,-2.78842e-10)
+RPA estimated time left 16s
+RPA kss[11]= # <KSSingle> 8->26 0(0) eji=12.8573[eV] (1.17387e-07,-1.2701e-08,-4.1627e-09)
+RPA estimated time left 15s
+RPA kss[12]= # <KSSingle> 9->15 0(0) eji=8.98842[eV] (2.09748e-14,-1.74572e-14,2.29454e-14)
+RPA estimated time left 14s
+RPA kss[13]= # <KSSingle> 9->16 0(0) eji=8.98961[eV] (2.41664e-14,-7.6061e-14,-8.28885e-15)
+RPA estimated time left 12s
+RPA kss[14]= # <KSSingle> 9->17 0(0) eji=10.2842[eV] (-1.13936e-10,-0.724161,-8.7377e-14)
+RPA estimated time left 13s
+RPA kss[15]= # <KSSingle> 9->18 0(0) eji=10.9699[eV] (2.05467e-11,1.66189e-10,-8.5539e-13)
+RPA estimated time left 12s
+RPA kss[16]= # <KSSingle> 9->19 0(0) eji=11.0499[eV] (-4.03693e-12,-7.19344e-12,-9.0278e-14)
+RPA estimated time left 12s
+RPA kss[17]= # <KSSingle> 9->20 0(0) eji=11.5245[eV] (-0.413302,-4.44566e-10,-6.79842e-13)
+RPA estimated time left 13s
+RPA kss[18]= # <KSSingle> 9->21 0(0) eji=11.8044[eV] (-1.67181e-10,-0.406608,-1.30371e-11)
+RPA estimated time left 13s
+RPA kss[19]= # <KSSingle> 9->22 0(0) eji=12.4617[eV] (-1.3582e-09,-1.21182e-08,-1.262e-11)
+RPA estimated time left 13s
+RPA kss[20]= # <KSSingle> 9->23 0(0) eji=12.533[eV] (-9.08963e-10,-0.318435,-2.67566e-11)
+RPA estimated time left 12s
+RPA kss[21]= # <KSSingle> 9->24 0(0) eji=12.7813[eV] (-1.15559e-08,-5.20432e-09,-0.0099278)
+RPA estimated time left 11s
+RPA kss[22]= # <KSSingle> 9->25 0(0) eji=12.7903[eV] (3.21212e-09,-1.59179e-08,4.49289e-12)
+RPA estimated time left 11s
+RPA kss[23]= # <KSSingle> 9->26 0(0) eji=12.8565[eV] (-2.33906e-08,2.12923e-07,-2.86967e-10)
+RPA estimated time left 10s
+RPA kss[24]= # <KSSingle> 10->15 0(0) eji=7.86105[eV] (-2.87743e-14,-7.01331e-15,2.15433e-14)
+RPA estimated time left 10s
+RPA kss[25]= # <KSSingle> 10->16 0(0) eji=7.86224[eV] (3.90884e-14,7.87768e-14,1.48974e-14)
+RPA estimated time left 9s
+RPA kss[26]= # <KSSingle> 10->17 0(0) eji=9.15679[eV] (8.09386e-14,-1.05271e-13,-0.173685)
+RPA estimated time left 9s
+RPA kss[27]= # <KSSingle> 10->18 0(0) eji=9.84256[eV] (2.95106e-12,-1.78253e-13,-5.20896e-12)
+RPA estimated time left 9s
+RPA kss[28]= # <KSSingle> 10->19 0(0) eji=9.92252[eV] (2.84019e-13,-5.12967e-14,-1.34755e-12)
+RPA estimated time left 9s
+RPA kss[29]= # <KSSingle> 10->20 0(0) eji=10.3972[eV] (1.61792e-12,-9.38169e-13,-1.48218e-11)
+RPA estimated time left 9s
+RPA kss[30]= # <KSSingle> 10->21 0(0) eji=10.677[eV] (1.62139e-12,-6.93887e-12,0.0250219)
+RPA estimated time left 9s
+RPA kss[31]= # <KSSingle> 10->22 0(0) eji=11.3343[eV] (-2.68768e-11,-1.34692e-11,-4.9599e-10)
+RPA estimated time left 12s
+RPA kss[32]= # <KSSingle> 10->23 0(0) eji=11.4056[eV] (-3.86558e-11,-2.23828e-11,0.994061)
+RPA estimated time left 8s
+RPA kss[33]= # <KSSingle> 10->24 0(0) eji=11.654[eV] (-1.01517e-10,-0.0040933,4.05324e-10)
+RPA estimated time left 7s
+RPA kss[34]= # <KSSingle> 10->25 0(0) eji=11.6629[eV] (-1.2802e-10,-4.22138e-12,-4.54299e-10)
+RPA estimated time left 7s
+RPA kss[35]= # <KSSingle> 10->26 0(0) eji=11.7292[eV] (-1.87648e-09,-4.42263e-10,2.20391e-08)
+RPA estimated time left 7s
+RPA kss[36]= # <KSSingle> 11->15 0(0) eji=6.9946[eV] (-3.99747e-14,-4.92789e-14,0.069312)
+RPA estimated time left 6s
+RPA kss[37]= # <KSSingle> 11->16 0(0) eji=6.99579[eV] (-2.46987e-13,1.19045e-13,3.90653e-10)
+RPA estimated time left 5s
+RPA kss[38]= # <KSSingle> 11->17 0(0) eji=8.29034[eV] (-5.77139e-11,2.90397e-12,-7.95421e-13)
+RPA estimated time left 4s
+RPA kss[39]= # <KSSingle> 11->18 0(0) eji=8.97611[eV] (0.303049,1.34662e-09,-6.69822e-11)
+RPA estimated time left 4s
+RPA kss[40]= # <KSSingle> 11->19 0(0) eji=9.05608[eV] (-2.04704e-09,-0.318456,-5.90928e-12)
+RPA estimated time left 5s
+RPA kss[41]= # <KSSingle> 11->20 0(0) eji=9.53073[eV] (-1.85295e-09,5.69622e-10,-2.07943e-11)
+RPA estimated time left 6s
+RPA kss[42]= # <KSSingle> 11->21 0(0) eji=9.81056[eV] (6.09234e-10,-2.86312e-09,-1.1378e-10)
+RPA estimated time left 6s
+RPA kss[43]= # <KSSingle> 11->22 0(0) eji=10.4679[eV] (4.94362e-08,-4.39963e-08,9.32022e-10)
+RPA estimated time left 6s
+RPA kss[44]= # <KSSingle> 11->23 0(0) eji=10.5392[eV] (7.66257e-08,-5.86031e-08,4.7985e-10)
+RPA estimated time left 6s
+RPA kss[45]= # <KSSingle> 11->24 0(0) eji=10.7875[eV] (1.70421e-07,-1.36451e-07,-2.89555e-10)
+RPA estimated time left 5s
+RPA kss[46]= # <KSSingle> 11->25 0(0) eji=10.7965[eV] (-0.560073,-7.83435e-08,8.69219e-09)
+RPA estimated time left 5s
+RPA kss[47]= # <KSSingle> 11->26 0(0) eji=10.8627[eV] (2.45211e-06,0.163007,8.19339e-08)
+RPA estimated time left 5s
+RPA kss[48]= # <KSSingle> 12->15 0(0) eji=6.99451[eV] (-3.28431e-14,-2.52648e-14,3.92176e-10)
+RPA estimated time left 4s
+RPA kss[49]= # <KSSingle> 12->16 0(0) eji=6.9957[eV] (-1.10402e-13,-2.36091e-13,-0.0690282)
+RPA estimated time left 4s
+RPA kss[50]= # <KSSingle> 12->17 0(0) eji=8.29025[eV] (-4.04503e-12,-5.46751e-11,-1.9335e-12)
+RPA estimated time left 4s
+RPA kss[51]= # <KSSingle> 12->18 0(0) eji=8.97602[eV] (-9.54019e-10,0.265489,-3.63374e-10)
+RPA estimated time left 4s
+RPA kss[52]= # <KSSingle> 12->19 0(0) eji=9.05598[eV] (0.281538,-2.26102e-09,-3.16107e-11)
+RPA estimated time left 4s
+RPA kss[53]= # <KSSingle> 12->20 0(0) eji=9.53063[eV] (-5.22663e-10,-1.87143e-09,-1.43127e-10)
+RPA estimated time left 4s
+RPA kss[54]= # <KSSingle> 12->21 0(0) eji=9.81047[eV] (2.55398e-09,1.16802e-09,3.11453e-10)
+RPA estimated time left 4s
+RPA kss[55]= # <KSSingle> 12->22 0(0) eji=10.4678[eV] (4.01111e-08,4.64466e-08,0.00143083)
+RPA estimated time left 4s
+RPA kss[56]= # <KSSingle> 12->23 0(0) eji=10.5391[eV] (5.33459e-08,7.1172e-08,6.81489e-09)
+RPA estimated time left 3s
+RPA kss[57]= # <KSSingle> 12->24 0(0) eji=10.7874[eV] (1.23438e-07,1.52159e-07,1.56246e-08)
+RPA estimated time left 3s
+RPA kss[58]= # <KSSingle> 12->25 0(0) eji=10.7964[eV] (6.44778e-08,0.642281,2.03454e-08)
+RPA estimated time left 3s
+RPA kss[59]= # <KSSingle> 12->26 0(0) eji=10.8626[eV] (0.300664,2.16553e-06,2.12744e-07)
+RPA estimated time left 3s
+RPA kss[60]= # <KSSingle> 13->15 0(0) eji=5.12598[eV] (-2.45723e-09,-0.897726,4.27725e-15)
+RPA estimated time left 3s
+RPA kss[61]= # <KSSingle> 13->16 0(0) eji=5.12717[eV] (-0.89758,2.45775e-09,-3.17251e-14)
+RPA estimated time left 3s
+RPA kss[62]= # <KSSingle> 13->17 0(0) eji=6.42172[eV] (-1.48081e-12,1.81552e-13,-9.40211e-13)
+RPA estimated time left 2s
+RPA kss[63]= # <KSSingle> 13->18 0(0) eji=7.10749[eV] (-6.66214e-11,1.28284e-11,-1.35178e-09)
+RPA estimated time left 2s
+RPA kss[64]= # <KSSingle> 13->19 0(0) eji=7.18745[eV] (-5.95967e-12,1.06486e-12,0.18992)
+RPA estimated time left 2s
+RPA kss[65]= # <KSSingle> 13->20 0(0) eji=7.6621[eV] (6.02253e-13,3.62256e-12,-1.55864e-10)
+RPA estimated time left 2s
+RPA kss[66]= # <KSSingle> 13->21 0(0) eji=7.94193[eV] (1.23905e-11,1.22959e-11,8.70933e-10)
+RPA estimated time left 2s
+RPA kss[67]= # <KSSingle> 13->22 0(0) eji=8.59924[eV] (-0.405376,-1.32147e-09,1.26695e-08)
+RPA estimated time left 1s
+RPA kss[68]= # <KSSingle> 13->23 0(0) eji=8.67056[eV] (1.54022e-09,-1.14991e-10,1.66302e-08)
+RPA estimated time left 2s
+RPA kss[69]= # <KSSingle> 13->24 0(0) eji=8.91888[eV] (3.91227e-09,-3.31189e-11,3.80018e-08)
+RPA estimated time left 1s
+RPA kss[70]= # <KSSingle> 13->25 0(0) eji=8.92783[eV] (3.93872e-09,-1.44724e-09,1.8663e-08)
+RPA estimated time left 1s
+RPA kss[71]= # <KSSingle> 13->26 0(0) eji=8.9941[eV] (5.24611e-08,-1.37614e-08,0.0609182)
+RPA estimated time left 1s
+RPA kss[72]= # <KSSingle> 14->15 0(0) eji=5.12588[eV] (0.897749,-2.45705e-09,-8.12299e-16)
+RPA estimated time left 1s
+RPA kss[73]= # <KSSingle> 14->16 0(0) eji=5.12707[eV] (-2.45673e-09,-0.897916,-9.0925e-14)
+RPA estimated time left 1s
+RPA kss[74]= # <KSSingle> 14->17 0(0) eji=6.42162[eV] (-1.28629e-13,8.188e-13,-2.23641e-11)
+RPA estimated time left 1s
+RPA kss[75]= # <KSSingle> 14->18 0(0) eji=7.10739[eV] (-1.25748e-11,-7.22561e-11,0.185795)
+RPA estimated time left 0s
+RPA kss[76]= # <KSSingle> 14->19 0(0) eji=7.18735[eV] (-1.072e-12,-6.14777e-12,3.40647e-10)
+RPA estimated time left 0s
+RPA kss[77]= # <KSSingle> 14->20 0(0) eji=7.662[eV] (-3.69508e-12,-5.44973e-11,-7.55729e-10)
+RPA estimated time left 0s
+RPA kss[78]= # <KSSingle> 14->21 0(0) eji=7.94183[eV] (-1.33935e-11,1.02806e-10,2.89401e-10)
+RPA estimated time left 0s
+RPA kss[79]= # <KSSingle> 14->22 0(0) eji=8.59914[eV] (-9.71361e-10,0.405227,2.07153e-08)
+RPA estimated time left 0s
+RPA kss[80]= # <KSSingle> 14->23 0(0) eji=8.67046[eV] (1.12525e-10,9.05226e-10,3.16936e-08)
+RPA estimated time left 0s
+RPA kss[81]= # <KSSingle> 14->24 0(0) eji=8.91878[eV] (2.99572e-11,1.61298e-09,7.01852e-08)
+RPA estimated time left 0s
+RPA kss[82]= # <KSSingle> 14->25 0(0) eji=8.92773[eV] (1.43617e-09,3.23011e-09,0.0293821)
+RPA estimated time left 0s
+RPA kss[83]= # <KSSingle> 14->26 0(0) eji=8.994[eV] (1.3646e-08,2.25659e-08,1.02626e-06)
+XC 84 transitions
+XC kss[0]
+XC estimated time left 12s
+XC kss[1]
+XC estimated time left 11s
+XC kss[2]
+XC estimated time left 10s
+XC kss[3]
+XC estimated time left 10s
+XC kss[4]
+XC estimated time left 11s
+XC kss[5]
+XC estimated time left 11s
+XC kss[6]
+XC estimated time left 11s
+XC kss[7]
+XC estimated time left 10s
+XC kss[8]
+XC estimated time left 9s
+XC kss[9]
+XC estimated time left 10s
+XC kss[10]
+XC estimated time left 11s
+XC kss[11]
+XC estimated time left 11s
+XC kss[12]
+XC estimated time left 9s
+XC kss[13]
+XC estimated time left 9s
+XC kss[14]
+XC estimated time left 9s
+XC kss[15]
+XC estimated time left 9s
+XC kss[16]
+XC estimated time left 9s
+XC kss[17]
+XC estimated time left 9s
+XC kss[18]
+XC estimated time left 8s
+XC kss[19]
+XC estimated time left 8s
+XC kss[20]
+XC estimated time left 7s
+XC kss[21]
+XC estimated time left 7s
+XC kss[22]
+XC estimated time left 7s
+XC kss[23]
+XC estimated time left 6s
+XC kss[24]
+XC estimated time left 7s
+XC kss[25]
+XC estimated time left 7s
+XC kss[26]
+XC estimated time left 6s
+XC kss[27]
+XC estimated time left 6s
+XC kss[28]
+XC estimated time left 6s
+XC kss[29]
+XC estimated time left 6s
+XC kss[30]
+XC estimated time left 7s
+XC kss[31]
+XC estimated time left 7s
+XC kss[32]
+XC estimated time left 6s
+XC kss[33]
+XC estimated time left 6s
+XC kss[34]
+XC estimated time left 6s
+XC kss[35]
+XC estimated time left 6s
+XC kss[36]
+XC estimated time left 6s
+XC kss[37]
+XC estimated time left 6s
+XC kss[38]
+XC estimated time left 6s
+XC kss[39]
+XC estimated time left 6s
+XC kss[40]
+XC estimated time left 6s
+XC kss[41]
+XC estimated time left 5s
+XC kss[42]
+XC estimated time left 5s
+XC kss[43]
+XC estimated time left 5s
+XC kss[44]
+XC estimated time left 5s
+XC kss[45]
+XC estimated time left 4s
+XC kss[46]
+XC estimated time left 4s
+XC kss[47]
+XC estimated time left 5s
+XC kss[48]
+XC estimated time left 5s
+XC kss[49]
+XC estimated time left 5s
+XC kss[50]
+XC estimated time left 4s
+XC kss[51]
+XC estimated time left 4s
+XC kss[52]
+XC estimated time left 4s
+XC kss[53]
+XC estimated time left 4s
+XC kss[54]
+XC estimated time left 4s
+XC kss[55]
+XC estimated time left 4s
+XC kss[56]
+XC estimated time left 4s
+XC kss[57]
+XC estimated time left 4s
+XC kss[58]
+XC estimated time left 4s
+XC kss[59]
+XC estimated time left 4s
+XC kss[60]
+XC estimated time left 4s
+XC kss[61]
+XC estimated time left 3s
+XC kss[62]
+XC estimated time left 3s
+XC kss[63]
+XC estimated time left 3s
+XC kss[64]
+XC estimated time left 3s
+XC kss[65]
+XC estimated time left 3s
+XC kss[66]
+XC estimated time left 2s
+XC kss[67]
+XC estimated time left 2s
+XC kss[68]
+XC estimated time left 2s
+XC kss[69]
+XC estimated time left 2s
+XC kss[70]
+XC estimated time left 2s
+XC kss[71]
+XC estimated time left 1s
+XC kss[72]
+XC estimated time left 1s
+XC kss[73]
+XC estimated time left 1s
+XC kss[74]
+XC estimated time left 1s
+XC kss[75]
+XC estimated time left 1s
+XC kss[76]
+XC estimated time left 1s
+XC kss[77]
+XC estimated time left 1s
+XC kss[78]
+XC estimated time left 1s
+XC kss[79]
+XC estimated time left 0s
+XC kss[80]
+XC estimated time left 0s
+XC kss[81]
+XC estimated time left 0s
+XC kss[82]
+XC estimated time left 0s
+XC kss[83]
+# diagonalize: 84 transitions original
+# diagonalize: 84 transitions now
+LrTDDFT digonalized:
+  <LrTDDFTExcitation> om=5.34905[eV] |me|=0.00128536 (-1.00,-0.00,0.00)
+  <LrTDDFTExcitation> om=6.4301[eV] |me|=9.79939e-10 (-0.06,0.18,0.98)
+  <LrTDDFTExcitation> om=6.43013[eV] |me|=3.28704e-10 (-0.51,-0.75,-0.42)
+  <LrTDDFTExcitation> om=6.57925[eV] |me|=0.00459357 (0.00,-1.00,-0.00)
+  <LrTDDFTExcitation> om=7.02488[eV] |me|=1.85663e-09 (0.52,-0.27,-0.81)
+  <LrTDDFTExcitation> om=7.08795[eV] |me|=0.203333 (-0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=7.09416[eV] |me|=1.10641e-08 (-0.39,-0.40,0.83)
+  <LrTDDFTExcitation> om=7.13901[eV] |me|=0.161143 (-0.00,0.00,-1.00)
+  <LrTDDFTExcitation> om=7.15192[eV] |me|=2.88908e-09 (0.90,-0.14,-0.41)
+  <LrTDDFTExcitation> om=7.1742[eV] |me|=0.0803118 (0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=7.1902[eV] |me|=7.87157e-09 (0.02,0.85,-0.53)
+  <LrTDDFTExcitation> om=7.21335[eV] |me|=0.0863615 (0.00,-0.00,1.00)
+  <LrTDDFTExcitation> om=7.65645[eV] |me|=1.18239e-09 (0.55,-0.83,0.12)
+  <LrTDDFTExcitation> om=7.69185[eV] |me|=4.66102e-09 (0.79,0.55,-0.27)
+  <LrTDDFTExcitation> om=7.942[eV] |me|=7.34641e-08 (-0.48,-0.87,-0.02)
+  <LrTDDFTExcitation> om=7.96438[eV] |me|=1.38902 (-1.00,-0.00,-0.00)
+  <LrTDDFTExcitation> om=7.96509[eV] |me|=1.38946 (0.00,-1.00,0.00)
+  <LrTDDFTExcitation> om=7.984[eV] |me|=1.76671e-08 (-0.98,0.16,-0.11)
+  <LrTDDFTExcitation> om=8.34558[eV] |me|=4.65214e-08 (0.12,-0.83,0.55)
+  <LrTDDFTExcitation> om=8.34626[eV] |me|=4.93834e-08 (-0.94,-0.20,0.28)
+  <LrTDDFTExcitation> om=8.42478[eV] |me|=4.7843e-08 (-0.40,0.80,-0.44)
+  <LrTDDFTExcitation> om=8.43099[eV] |me|=6.46955e-08 (-0.66,0.73,0.18)
+  <LrTDDFTExcitation> om=8.71627[eV] |me|=0.185043 (-1.00,-0.00,-0.00)
+  <LrTDDFTExcitation> om=8.735[eV] |me|=0.229879 (-0.00,1.00,-0.00)
+  <LrTDDFTExcitation> om=8.7662[eV] |me|=1.24219e-07 (-0.19,-0.96,0.19)
+  <LrTDDFTExcitation> om=8.76993[eV] |me|=8.81825e-08 (-0.88,0.46,0.16)
+  <LrTDDFTExcitation> om=8.96456[eV] |me|=3.2689e-06 (-0.01,0.04,-1.00)
+  <LrTDDFTExcitation> om=8.96538[eV] |me|=0.048229 (0.00,-0.00,-1.00)
+  <LrTDDFTExcitation> om=8.97339[eV] |me|=0.0377849 (-0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=8.97822[eV] |me|=1.15226e-06 (-0.26,-0.63,0.73)
+  <LrTDDFTExcitation> om=9.01328[eV] |me|=7.46756e-10 (-0.21,0.16,-0.96)
+  <LrTDDFTExcitation> om=9.03784[eV] |me|=0.0186401 (1.00,0.00,0.00)
+  <LrTDDFTExcitation> om=9.08858[eV] |me|=0.0630724 (-0.00,1.00,-0.00)
+  <LrTDDFTExcitation> om=9.11268[eV] |me|=2.95777e-08 (-0.50,-0.86,0.06)
+  <LrTDDFTExcitation> om=9.11285[eV] |me|=3.69363e-08 (-0.60,0.80,-0.08)
+  <LrTDDFTExcitation> om=9.13659[eV] |me|=3.52376e-10 (0.24,0.60,-0.77)
+  <LrTDDFTExcitation> om=9.17317[eV] |me|=0.0711802 (0.00,1.00,0.00)
+  <LrTDDFTExcitation> om=9.18156[eV] |me|=0.180109 (-0.00,-0.00,1.00)
+  <LrTDDFTExcitation> om=9.20303[eV] |me|=0.00387777 (1.00,-0.00,-0.00)
+  <LrTDDFTExcitation> om=9.53005[eV] |me|=5.7925e-09 (-0.48,-0.84,0.28)
+  <LrTDDFTExcitation> om=9.59475[eV] |me|=1.01779e-08 (-0.89,-0.20,0.40)
+  <LrTDDFTExcitation> om=9.81553[eV] |me|=1.37995e-08 (0.20,-0.97,0.13)
+  <LrTDDFTExcitation> om=9.8468[eV] |me|=9.28153e-09 (0.57,0.82,-0.01)
+  <LrTDDFTExcitation> om=9.92701[eV] |me|=1.11865e-08 (-0.77,0.64,0.00)
+  <LrTDDFTExcitation> om=9.93249[eV] |me|=3.85924e-09 (0.33,0.47,-0.82)
+  <LrTDDFTExcitation> om=10.4094[eV] |me|=0.558234 (0.00,1.00,0.00)
+  <LrTDDFTExcitation> om=10.4102[eV] |me|=3.62574e-07 (0.11,0.99,-0.00)
+  <LrTDDFTExcitation> om=10.4237[eV] |me|=0.539633 (-1.00,-0.00,-0.00)
+  <LrTDDFTExcitation> om=10.462[eV] |me|=0.00102469 (0.00,0.00,-1.00)
+  <LrTDDFTExcitation> om=10.473[eV] |me|=8.71161e-08 (0.61,-0.79,-0.01)
+  <LrTDDFTExcitation> om=10.6067[eV] |me|=1.02128e-07 (0.50,0.85,0.17)
+  <LrTDDFTExcitation> om=10.6072[eV] |me|=1.19722e-07 (0.80,-0.60,0.05)
+  <LrTDDFTExcitation> om=10.7071[eV] |me|=0.0218294 (0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=10.8029[eV] |me|=3.36335e-07 (0.03,1.00,-0.03)
+  <LrTDDFTExcitation> om=10.806[eV] |me|=6.36576e-07 (-1.00,-0.09,0.04)
+  <LrTDDFTExcitation> om=10.8503[eV] |me|=0.67556 (1.00,-0.00,0.00)
+  <LrTDDFTExcitation> om=10.8555[eV] |me|=0.718008 (-0.00,-1.00,-0.00)
+  <LrTDDFTExcitation> om=10.9222[eV] |me|=4.50942e-07 (0.23,0.97,0.02)
+  <LrTDDFTExcitation> om=10.924[eV] |me|=3.20393e-07 (-0.19,0.98,-0.00)
+  <LrTDDFTExcitation> om=10.9713[eV] |me|=0.203816 (-1.00,-0.00,-0.00)
+  <LrTDDFTExcitation> om=11.0148[eV] |me|=7.38851e-08 (-0.21,0.98,0.02)
+  <LrTDDFTExcitation> om=11.0235[eV] |me|=0.0420303 (-0.00,1.00,-0.00)
+  <LrTDDFTExcitation> om=11.2252[eV] |me|=4.3408e-08 (1.00,-0.02,0.07)
+  <LrTDDFTExcitation> om=11.4958[eV] |me|=4.83481e-08 (0.60,0.71,0.36)
+  <LrTDDFTExcitation> om=11.542[eV] |me|=2.21129e-07 (0.98,-0.18,0.10)
+  <LrTDDFTExcitation> om=11.5654[eV] |me|=0.395588 (-1.00,0.00,-0.00)
+  <LrTDDFTExcitation> om=11.5722[eV] |me|=0.42363 (-0.00,-1.00,-0.00)
+  <LrTDDFTExcitation> om=11.7014[eV] |me|=6.51361e-09 (0.02,0.10,0.99)
+  <LrTDDFTExcitation> om=11.7226[eV] |me|=1.51041e-07 (0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=11.7478[eV] |me|=0.992835 (0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=11.8515[eV] |me|=0.452013 (0.00,-1.00,0.00)
+  <LrTDDFTExcitation> om=11.8717[eV] |me|=0.543539 (-1.00,-0.00,0.00)
+  <LrTDDFTExcitation> om=12.0828[eV] |me|=5.3088e-08 (0.91,-0.42,-0.04)
+  <LrTDDFTExcitation> om=12.4896[eV] |me|=1.54708e-08 (0.07,-0.83,0.55)
+  <LrTDDFTExcitation> om=12.4908[eV] |me|=6.99365e-09 (0.74,0.19,-0.64)
+  <LrTDDFTExcitation> om=12.6948[eV] |me|=0.382031 (0.00,1.00,-0.00)
+  <LrTDDFTExcitation> om=12.6986[eV] |me|=0.399804 (1.00,-0.00,-0.00)
+  <LrTDDFTExcitation> om=12.8307[eV] |me|=9.42249e-08 (0.06,-1.00,0.03)
+  <LrTDDFTExcitation> om=12.8716[eV] |me|=1.4114e-07 (-0.97,0.24,-0.03)
+  <LrTDDFTExcitation> om=12.8869[eV] |me|=0.0131346 (0.00,0.00,1.00)
+  <LrTDDFTExcitation> om=12.888[eV] |me|=8.177e-09 (-0.81,0.00,0.59)
+  <LrTDDFTExcitation> om=12.9024[eV] |me|=0.0204062 (0.00,1.00,0.00)
+  <LrTDDFTExcitation> om=12.9395[eV] |me|=2.68454e-07 (-1.00,-0.07,-0.05)
+  <LrTDDFTExcitation> om=12.9499[eV] |me|=2.55596e-07 (0.03,-1.00,-0.01)

@@ -24,6 +24,16 @@
    "dE_per_atom_Ry": 0.0,
    "same_answer": true,
    "speedup": 0.61
+  },
+  "4 threads, one process": {
+   "wall_s": 248.7,
+   "ok": true,
+   "energy_Ry": -503.90602886,
+   "steps": 15,
+   "memory": null,
+   "dE_per_atom_Ry": 0.0,
+   "same_answer": true,
+   "speedup": 0.39
   }
  }
 }
