@@ -35,6 +35,7 @@ ZV = dict(Si=4, Ge=14, Al=3, P=5, Ga=13, As=15, B=3, In=13, Sb=15)
 VAL = dict(Si=4, Ge=4, Al=3, B=3, Ga=3, In=3, P=5, As=5, Sb=5)
 SITES = [((0, 0), (.5, .5)), ((.25, .25), (.75, .75)), ((0, .5), (.5, 0)), ((.25, .75), (.75, .25))]    # diamond (001) planes, a x a
 DSO = dict(Si=0.044, Ge=0.296)
+KSCF, KRELAX = (3, 3, 1), (2, 2, 1, 1, 1, 0)                 # checked against 4x4x1 on Si|Al-P (results in README)
 
 
 def ecut(sp):
@@ -86,21 +87,22 @@ def name(X, p, n, cov, order):
     return X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)
 
 
-def run(X, p, n, cov, order, np_, na=11, nb=9):
+def run(X, p, n, cov, order, np_, na=9, nb=7):
     tag = name(X, p, n, cov, order); wd = os.path.join(str(paths.WORK), 'interfaces', 'dipole001', tag); os.makedirs(wd, exist_ok=True)
     c, sym, frac, host = cell(X, p, n, cov, order, na, nb)
     ec, nocc = ecut(sym), sum(ZV[s] for s in sym) // 2; bands = ', nbnd=%d' % (nocc + 4)
-    Q.run_pw('first', Q.pw_input('first', c, sym, frac, (4, 4, 1), ec, extra_sys=bands), np_, wd)
+    Q.run_pw('first', Q.pw_input('first', c, sym, frac, KSCF, ec, extra_sys=bands), np_, wd)
     vb, cb = Q.edges(wd, 'first', nocc); print('gap before relaxation: %.3f eV' % (cb - vb), flush=True)
     if cb - vb < 0.03:
         print('no gap: fixed occupations are not valid for %s' % tag); sys.exit(3)
     out = os.path.join(wd, 'relax.out')
     if not os.path.exists(os.path.join(wd, 'relax.done')) and os.path.exists(out):       # container reset: go on from the last step
         frac = Q.last_positions(open(out).read(), len(sym)) or frac
-    Q.FTHR = '1d-3'
-    Q.run_pw('relax', Q.pw_input('relax', c, sym, frac, (4, 4, 1), ec, calc='relax', ions=True), np_, wd)
+    Q.FTHR, Q.NK = '1d-3', 2                                 # two k-points, two pools
+    Q.run_pw('relax', Q.pw_input('relax', c, sym, frac, KRELAX, ec, calc='relax', ions=True), np_, wd)
+    Q.NK = None
     frac = Q.last_positions(open(out).read(), len(sym))
-    Q.run_pw('scf', Q.pw_input('scf', c, sym, frac, (6, 6, 1), ec, extra_sys=bands), np_, wd)
+    Q.run_pw('scf', Q.pw_input('scf', c, sym, frac, KSCF, ec, extra_sys=bands), np_, wd)
     r = {}
     for t, f in (('first', cell(X, p, n, cov, order, na, nb)[2]), ('scf', frac)):
         vb, cb = Q.edges(wd, t, nocc); pot, L = Q.potential_cube(t, wd)
@@ -116,7 +118,7 @@ def step(v, Lz, frac, host, X):
     """Vmacro(middle of X) - Vmacro(middle of Si), and the residual ripple in both."""
     vm = Q.macro_average(v, Lz, [D['Si'], D[X]]); z = np.arange(len(vm)) * Lz / len(vm)
     zp = np.array([p[2] for p in frac]).reshape(-1, 2).mean(axis=1) * Lz
-    na = host.index(X, 12) if X == 'Si' else host.index(X)
+    na = (host.index(X, len(frac) // 4) if X == 'Si' else host.index(X))
     zs, zx = zp[:na - 1], zp[na + 1:-2]                      # inner Si planes and inner X planes, without the sheets
     m = {}
     for k, q in (('Si', zs), ('X', zx)):
@@ -135,6 +137,6 @@ def summary():
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='Si'); q.add_argument('--p', default='Al'); q.add_argument('--n', default='P')
-    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--summary', action='store_true')
+    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=7); q.add_argument('--summary', action='store_true')
     a = q.parse_args()
-    summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np)
+    summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np, a.na, a.nb)

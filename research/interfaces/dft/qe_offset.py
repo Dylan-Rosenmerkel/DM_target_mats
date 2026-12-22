@@ -126,7 +126,7 @@ def pw_input(tag, cell, symbols, frac, kpts, ecut, calc='scf', extra_ctrl='', ex
     lines.append('CELL_PARAMETERS angstrom\n' + ''.join(f'  {v[0]:.10f} {v[1]:.10f} {v[2]:.10f}\n' for v in cell))
     lines.append('ATOMIC_POSITIONS crystal\n' + ''.join(f'  {s} {p[0]:.10f} {p[1]:.10f} {p[2]:.10f}\n'
                                                           for s, p in zip(symbols, frac)))
-    lines.append('K_POINTS automatic\n  ' + ' '.join(str(k) for k in kpts) + ' 0 0 0\n')
+    lines.append('K_POINTS automatic\n  ' + ' '.join(str(k) for k in (*kpts, 0, 0, 0)[:6]) + '\n')
     return ''.join(lines)
 
 
