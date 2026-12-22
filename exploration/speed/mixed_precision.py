@@ -169,9 +169,10 @@ def main():
         row['speedup'] = round(row['double']['seconds'] / row['mixed']['seconds'], 2)
         row['gap_eV'] = float((ref[2 * s.natoms] - ref[2 * s.natoms - 1]) * HARTREE)
         out['runs'].append(row)
-        print(json.dumps(row, indent=1))
-    (HERE / 'results').mkdir(exist_ok=True)
-    (HERE / 'results' / 'mixed_precision.json').write_text(json.dumps(out, indent=1))
+        print(json.dumps(row, indent=1), flush=True)
+        path = HERE / 'results' / 'mixed_precision.json'
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(out, indent=1))
 
 
 if __name__ == '__main__':
