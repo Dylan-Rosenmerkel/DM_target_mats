@@ -4,11 +4,11 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 
 ## Lowest working threshold per temperature (P >= 0.5, not p-type)
 
-- 20 K: **IrSi** E_int 0.16 eV (internal photoemission (Schottky)); 75 pass: IrSi, Hg0.4Cd0.6Te, WO3, PtSi, Pt, Pd, Au, Hg0.3Cd0.7Te, CdS0.25Se0.75, In0.9Ga0.1As, Pd2Si, Ag, ZnSnN2, Ta3N5, Fe2O3, In0.8Ga0.2As, Al, CdSe, NiSi2, Sb2O3, CdS0.5Se0.5, Mo, ReS2, W, NiSi ...
-- 40 K: **PtSi** E_int 0.22 eV (internal photoemission (Schottky)); 68 pass: PtSi, Pt, Pd, Au, Hg0.3Cd0.7Te, CdS0.25Se0.75, Pd2Si, Ag, ZnSnN2, Ta3N5, Fe2O3, Al, CdSe, NiSi2, Sb2O3, CdS0.5Se0.5, Mo, W, NiSi, In0.7Ga0.3As, WSi2, CoSi2, beta-FeSi2, Ni, Cr ...
-- 77 K: **CdSe** E_int 0.42 eV (interface (type II)); 54 pass: CdSe, NiSi2, Sb2O3, CdS0.5Se0.5, Mo, W, NiSi, WSi2, CoSi2, beta-FeSi2, Ni, Cr, TiSi2, TaSi2, HgS, Cu, CdS0.75Se0.25, MoSi2, Bi2O3, Nb2O5, Ti, InSe, PbI2, In0.5Ga0.5As, AgBr ...
-- 100 K: **TaSi2** E_int 0.53 eV (internal photoemission (Schottky)); 38 pass: TaSi2, Cu, CdS0.75Se0.25, MoSi2, Bi2O3, Nb2O5, Ti, InSe, PbI2, AgBr, SnO2, CdS, MoTe2, In0.4Ga0.6As, In2O3, BiVO4, SnS2, InP, YSi1.7, In0.3Ga0.7As, ZnO, ErSi1.7, TiO2-anatase, a-IGZO, CdTe ...
-- 135 K: **SnS2** E_int 0.77 eV (interface (type II)); 20 pass: SnS2, InP, YSi1.7, ZnO, ErSi1.7, TiO2-anatase, a-IGZO, CdTe, In0.2Ga0.8As, In2S3, Zn2SnO4, TiO2-rutile, In0.1Ga0.9As, AgI, GaN, ZnSe, GaAs, PbTiO3, GaAs0.9P0.1, CeO2
+- 20 K: **IrSi** E_int 0.16 eV (internal photoemission (Schottky)); 75 pass: IrSi, Hg0.4Cd0.6Te, WO3, PtSi, Pt, Pd, Au, Hg0.3Cd0.7Te, In0.9Ga0.1As, Pd2Si, Ag, ZnSnN2, Ta3N5, Fe2O3, In0.8Ga0.2As, Al, CdSe, NiSi2, Sb2O3, Mo, ReS2, W, NiSi, In0.7Ga0.3As, WSi2 ...
+- 40 K: **PtSi** E_int 0.22 eV (internal photoemission (Schottky)); 68 pass: PtSi, Pt, Pd, Au, Hg0.3Cd0.7Te, Pd2Si, Ag, ZnSnN2, Ta3N5, Fe2O3, Al, CdSe, NiSi2, Sb2O3, Mo, W, NiSi, In0.7Ga0.3As, WSi2, CdS0.25Se0.75, CoSi2, beta-FeSi2, Ni, Cr, TiSi2 ...
+- 77 K: **CdSe** E_int 0.42 eV (interface (type II)); 55 pass: CdSe, NiSi2, Sb2O3, Mo, W, NiSi, WSi2, CdS0.25Se0.75, CoSi2, beta-FeSi2, Ni, Cr, TiSi2, TaSi2, HgS, Cu, CdS0.5Se0.5, MoSi2, Bi2O3, Nb2O5, Ti, InSe, PbI2, In0.5Ga0.5As, AgBr ...
+- 100 K: **TaSi2** E_int 0.53 eV (internal photoemission (Schottky)); 39 pass: TaSi2, Cu, CdS0.5Se0.5, MoSi2, Bi2O3, Nb2O5, Ti, InSe, PbI2, AgBr, CdS0.75Se0.25, SnO2, MoTe2, In0.4Ga0.6As, In2O3, BiVO4, CdS, SnS2, InP, YSi1.7, In0.3Ga0.7As, ZnO, ErSi1.7, TiO2-anatase, a-IGZO ...
+- 135 K: **CdS** E_int 0.76 eV (interface (type II)); 21 pass: CdS, SnS2, InP, YSi1.7, ZnO, ErSi1.7, TiO2-anatase, a-IGZO, CdTe, In0.2Ga0.8As, In2S3, Zn2SnO4, TiO2-rutile, In0.1Ga0.9As, AgI, GaN, ZnSe, GaAs, PbTiO3, GaAs0.9P0.1, CeO2
 
 ## All rows, sorted by threshold
 
@@ -59,7 +59,6 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 | PbS | semiconductor | 0.29 | +0.32 | -0.03 | 0.86 | 0.09 | 0.04 | 0.00 | 0.00 | 0.00 | n/p | bulk (valence bands aligned) | EA (Butler-Ginley) | evaporation / chemical bath (poly); epitaxy via BaF2/CaF2 buffers |
 | Au | metal / silicide | 0.00 | +0.32 |  | 0.08 | 1.00 | 0.92 | 0.15 | 0.00 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | evaporation |
 | Hg0.3Cd0.7Te | semiconductor | 0.94 | +0.32 | +0.61 | 0.32 | 0.73 | 0.62 | 0.37 | 0.23 | 0.08 | n/p (controllable) | interface (type II) | derived | MBE on Si via ZnTe/CdTe buffers, ~185 C; or bonding |
-| CdS0.25Se0.75 | semiconductor | 1.85 | +0.33 | +1.52 | 0.32 | 0.76 | 0.65 | 0.41 | 0.27 | 0.11 | n | interface (type II) | EA (alloy interp.) | evaporation / chemical bath |
 | In0.9Ga0.1As | semiconductor | 0.42 | +0.33 | +0.09 | 0.22 | 0.50 | 0.36 | 0.02 | 0.00 | 0.00 | ? | interface (type II) | EA (alloy interp.) | epitaxy on Si(001), +10.8 % mismatch; or bonding |
 | Pd2Si | metal / silicide | 0.00 | +0.34 |  | 0.04 | 1.00 | 1.00 | 0.06 | 0.00 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | Pd + anneal ~200-300 C; Pd2Si IR detectors (~3.5 um cutoff) |
 | Ag | metal / silicide | 0.00 | +0.34 |  | 0.08 | 1.00 | 0.95 | 0.21 | 0.01 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | evaporation |
@@ -76,7 +75,6 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 | NiSi2 | metal / silicide | 0.00 | +0.42 |  | 0.08 | 1.00 | 1.00 | 0.58 | 0.09 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | Ni + anneal ~750 C; epitaxial on Si (type A/B barriers differ) |
 | Sb2O3 | semiconductor | 3.30 | +0.43 | +2.87 | 0.86 | 0.65 | 0.60 | 0.51 | 0.45 | 0.37 | i | interface (type II) | EA (Butler-Ginley) | evaporation |
 | CrSi2 | semiconductor | 0.35 | +0.44 | -0.09 | 0.36 | 0.23 | 0.14 | 0.00 | 0.00 | 0.00 | p | bulk (valence bands aligned) | DFT (this repo) | silicidation 450-600 C (epitaxial on Si(111), poly on Si(001)) |
-| CdS0.5Se0.5 | semiconductor | 2.00 | +0.44 | +1.56 | 0.32 | 0.86 | 0.77 | 0.55 | 0.39 | 0.19 | n | interface (type II) | EA (alloy interp.) | evaporation / chemical bath |
 | Mo | metal / silicide | 0.00 | +0.44 |  | 0.08 | 1.00 | 1.00 | 0.68 | 0.13 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | sputter |
 | ReS2 | semiconductor | 1.40 | +0.44 | +0.96 | 0.86 | 0.52 | 0.48 | 0.39 | 0.33 | 0.24 | n | interface (type II) | EA (Butler-Ginley) | CVD / transfer |
 | W | metal / silicide | 0.00 | +0.45 |  | 0.08 | 1.00 | 1.00 | 0.72 | 0.16 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | sputter |
@@ -87,6 +85,7 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 | In0.7Ga0.3As | semiconductor | 0.57 | +0.47 | +0.11 | 0.22 | 0.63 | 0.56 | 0.30 | 0.08 | 0.00 | ? | interface (type II) | EA (alloy interp.) | epitaxy on Si(001), +9.3 % mismatch; or bonding |
 | PbSe | semiconductor | 0.15 | +0.47 | -0.32 | 0.36 | 0.03 | 0.00 | 0.00 | 0.00 | 0.00 | n/p | bulk (valence bands aligned) | EA (lit) |  |
 | WSi2 | metal / silicide | 0.00 | +0.47 |  | 0.06 | 1.00 | 1.00 | 0.87 | 0.16 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | sputter / CVD |
+| CdS0.25Se0.75 | semiconductor | 1.85 | +0.47 | +1.38 | 0.28 | 0.91 | 0.83 | 0.60 | 0.42 | 0.19 | n | interface (type II) | DFT (this repo) | evaporation / chemical bath |
 | CoSi2 | metal / silicide | 0.00 | +0.48 |  | 0.05 | 1.00 | 1.00 | 0.94 | 0.17 | 0.00 | metal | internal photoemission (Schottky) | measured barrier | Co + anneal ~700 C; epitaxial on Si |
 | InAs | semiconductor | 0.42 | +0.49 | -0.08 | 0.10 | 0.22 | 0.22 | 0.04 | 0.00 | 0.00 | n | bulk (valence bands aligned) | DFT interface (AlAs bridge)+SOC+HSE | MBE ~400-450 C (11.6% mismatch: relaxed, defective) or bonding |
 | MoSe2 | semiconductor | 1.10 | +0.50 | +0.60 | 0.86 | 0.44 | 0.39 | 0.30 | 0.24 | 0.16 | n | interface (type II) | EA (Butler-Ginley) | vdW epitaxy / transfer |
@@ -103,7 +102,7 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 | Cu | metal / silicide | 0.00 | +0.54 |  | 0.08 | 1.00 | 1.00 | 0.96 | 0.56 | 0.01 | metal | internal photoemission (Schottky) | measured barrier | evaporation |
 | In0.6Ga0.4As | semiconductor | 0.67 | +0.54 | +0.12 | 0.22 | 0.69 | 0.64 | 0.44 | 0.24 | 0.00 | ? | interface (type II) | EA (alloy interp.) | epitaxy on Si(001), +8.6 % mismatch; or bonding |
 | SnSe | semiconductor | 0.90 | +0.55 | +0.35 | 0.86 | 0.36 | 0.31 | 0.23 | 0.17 | 0.08 | p | interface (type II) | EA (Butler-Ginley) | evaporation / MBE (layered) |
-| CdS0.75Se0.25 | semiconductor | 2.19 | +0.56 | +1.63 | 0.32 | 0.92 | 0.87 | 0.69 | 0.54 | 0.31 | n | interface (type II) | EA (alloy interp.) | evaporation / chemical bath |
+| CdS0.5Se0.5 | semiconductor | 2.00 | +0.55 | +1.45 | 0.28 | 0.94 | 0.89 | 0.70 | 0.53 | 0.27 | n | interface (type II) | DFT (this repo) | evaporation / chemical bath |
 | GeS | semiconductor | 1.60 | +0.56 | +1.04 | 0.86 | 0.59 | 0.55 | 0.46 | 0.40 | 0.31 | p | interface (type II) | EA (Butler-Ginley) | evaporation |
 | MoSi2 | metal / silicide | 0.00 | +0.57 |  | 0.06 | 1.00 | 1.00 | 1.00 | 0.75 | 0.01 | metal | internal photoemission (Schottky) | measured barrier | sputter |
 | PbTe | semiconductor | 0.19 | +0.57 | -0.38 | 0.36 | 0.05 | 0.00 | 0.00 | 0.00 | 0.00 | n/p | bulk (valence bands aligned) | EA (lit) |  |
@@ -121,9 +120,9 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 | PbO | semiconductor | 1.90 | +0.63 | +1.27 | 0.86 | 0.66 | 0.62 | 0.53 | 0.48 | 0.39 | p | interface (type II) | EA (Butler-Ginley) | evaporation |
 | In0.5Ga0.5As | semiconductor | 0.77 | +0.63 | +0.14 | 0.22 | 0.73 | 0.71 | 0.58 | 0.41 | 0.08 | ? | interface (type II) | EA (alloy interp.) | epitaxy on Si(001), +7.8 % mismatch; or bonding |
 | AgBr | semiconductor | 2.70 | +0.63 | +2.07 | 0.86 | 0.73 | 0.68 | 0.60 | 0.54 | 0.45 | i | interface (type II) | EA (Butler-Ginley) | evaporation |
+| CdS0.75Se0.25 | semiconductor | 2.19 | +0.64 | +1.54 | 0.28 | 0.97 | 0.94 | 0.80 | 0.66 | 0.39 | n | interface (type II) | DFT (this repo) | evaporation / chemical bath |
 | Ga0.2In0.8Sb | semiconductor | 0.21 | +0.65 | -0.44 | 0.22 | 0.02 | 0.00 | 0.00 | 0.00 | 0.00 | ? | bulk (valence bands aligned) | EA (alloy interp.) | epitaxy on Si(001), +17.9 % mismatch; or bonding |
 | SnO2 | semiconductor | 3.60 | +0.67 | +2.93 | 0.28 | 0.98 | 0.95 | 0.83 | 0.69 | 0.43 | n | interface (type II) | EA (lit) | ALD / sputter / CVD <= 300 C |
-| CdS | semiconductor | 2.42 | +0.67 | +1.75 | 0.32 | 0.96 | 0.93 | 0.80 | 0.67 | 0.44 | n | interface (type II) | EA (lit) | chemical bath / evaporation / sputter, 100-200 C |
 | CuInSe2 | semiconductor | 1.00 | +0.67 | +0.33 | 0.28 | 0.86 | 0.83 | 0.71 | 0.57 | 0.31 | p | interface (type II) | EA (lit) | co-evaporation |
 | ZnSnAs2 | semiconductor | 0.74 | +0.68 | +0.06 | 0.86 | 0.28 | 0.24 | 0.15 | 0.10 | 0.01 | p | interface (type II) | EA (Butler-Ginley) | MBE (lattice-matched to InP); bonding |
 | HfSe2 | semiconductor | 1.10 | +0.69 | +0.41 | 0.86 | 0.44 | 0.40 | 0.31 | 0.26 | 0.17 | n | interface (type II) | EA (Butler-Ginley) | vdW epitaxy |
@@ -139,6 +138,7 @@ Threshold E_int = Ec(X) - Ev(Si) (semiconductors) or phi_Bp (metals). Works at T
 | ZrSe2 | semiconductor | 1.20 | +0.72 | +0.48 | 0.86 | 0.48 | 0.44 | 0.36 | 0.30 | 0.21 | n | interface (type II) | EA (Butler-Ginley) | vdW epitaxy |
 | Ga0.4In0.6Sb | semiconductor | 0.29 | +0.74 | -0.45 | 0.22 | 0.02 | 0.01 | 0.00 | 0.00 | 0.00 | ? | bulk (valence bands aligned) | EA (alloy interp.) | epitaxy on Si(001), +16.5 % mismatch; or bonding |
 | ZnSb | semiconductor | 0.53 | +0.75 | -0.22 | 0.86 | 0.17 | 0.14 | 0.06 | 0.00 | 0.00 | p | bulk (valence bands aligned) | EA (Butler-Ginley) | sputter / co-evaporation (poly) |
+| CdS | semiconductor | 2.42 | +0.76 | +1.66 | 0.25 | 1.00 | 0.99 | 0.92 | 0.82 | 0.56 | n | interface (type II) | DFT (this repo) | chemical bath / evaporation / sputter, 100-200 C |
 | Mg2Si | semiconductor | 0.77 | +0.77 | +0.00 | 0.36 | 0.47 | 0.44 | 0.35 | 0.25 | 0.05 | n | bulk (valence bands aligned) | DFT (this repo) | Mg deposition + reaction on Si(001), <~400 C |
 | SnS2 | semiconductor | 2.20 | +0.77 | +1.43 | 0.36 | 0.97 | 0.94 | 0.85 | 0.75 | 0.55 | n | interface (type II) | EA (lit) | vdW epitaxy / CVD ~300 C |
 | SnTe | semiconductor | 0.19 | +0.78 | -0.59 | 0.25 | 0.01 | 0.00 | 0.00 | 0.00 | 0.00 | p | bulk (valence bands aligned) | DFT+GW | MBE/thermal evaporation ~250 C (rocksalt, polycrystalline on Si(100)) |
