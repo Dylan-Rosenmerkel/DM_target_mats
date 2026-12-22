@@ -1,5 +1,6 @@
 #!/bin/bash
 # Queue 93 (2026-12-22), between queues 92 and 90: explicit CdS and CdSe contacts on Si(001) with an As or Ga interlayer
+# STOPPED 2026-12-22: a full As sheet moves CdS up by ~2.8 eV, the stack has no PBE gap and fixed occupations are not valid; see queue 94.
 # (research/interfaces/dft/qe_contact001.py). Questions: does the threshold found through the vacuum level (CdS 0.76 eV, CdSe 0.42 eV)
 # survive a real contact, and how far can the interlayer move it? 24 atoms each.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
