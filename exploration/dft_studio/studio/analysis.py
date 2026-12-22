@@ -1,0 +1,413 @@
+"""Turns the raw numbers of a run into the quantities people ask for, and says how far each can be trusted.
+
+Every function takes plain lists/dicts (results.json) and returns plain lists/dicts. Units: eV, Angstrom, GPa, K unless the key says otherwise.
+Formulas are written out next to the code; tests/test_analysis.py checks them against closed-form cases and textbook values."""
+import json
+import math
+import os
+
+import numpy as np
+
+from . import methods as M
+from . import structures as S
+
+H2M = 3.80998212                                               # hbar^2 / 2 m_e, eV A^2
+HC = 1.973269804e-5                                            # hbar c, eV cm
+KB, AMU, HBAR, NA = 8.617333262e-5, 1.66053906660e-27, 1.054571817e-34, 6.02214076e23
+item = lambda label, value, unit='', note='', key='': {'label': label, 'value': None if value is None else (value if isinstance(value, (str, bool)) else float(value)), 'unit': unit, 'note': note, 'key': key}  # noqa: E731
+
+
+# ---------------------------------------------------------------- effective masses
+def masses(st):
+    """Effective masses from the finite-difference stencil written by the GPAW script. Units of the electron mass; hole masses positive.
+
+    m = 2 (hbar^2/2m_e) / |E''|. For a non-degenerate edge the full 3x3 curvature tensor gives principal masses. At a degenerate edge (heavy and
+    light holes) a tensor does not exist; the curvature along x, y, z and the diagonals is listed per band instead."""
+    h = st['h']; out = {}
+    for edge, sg in (('vbm', -1), ('cbm', 1)):
+        E = np.array(st.get(edge) or []);
+        if E.size == 0:
+            continue
+        if edge == 'vbm':
+            E = E[:, ::-1]                                       # band 0 is the edge itself
+        E0 = E[0]; deg = int((np.abs(E0 - E0[0]) < 2e-3).sum()); c = [(E[1 + 2 * i] + E[2 + 2 * i] - 2 * E0) / h ** 2 for i in range(6)]          # second derivative along each (unnormalised) direction
+        rows = []
+        for b in range(deg):
+            r = {'band': b + 1}
+            for i, n in enumerate(('x', 'y', 'z', 'xy', 'xz', 'yz')):
+                q = c[i][b] / (1 if i < 3 else 2); r[n] = float(sg * 2 * H2M / q) if abs(q) > 1e-6 else None
+            rows.append(r)
+        res = {'degeneracy': deg, 'bands': rows, 'slope_warning': bool(np.abs((E[1::2, 0] - E[2::2, 0])).max() > 0.6 * np.abs(E[1:, 0] - E0[0]).max() and np.abs(E[1:, 0] - E0[0]).max() > 2e-4)}
+        T = np.diag([c[0][0], c[1][0], c[2][0]]).astype(float)
+        for (i, j), k in (((0, 1), 3), ((0, 2), 4), ((1, 2), 5)):
+            T[i, j] = T[j, i] = (c[k][0] - c[i][0] - c[j][0]) / 2
+        if deg == 1 or (deg == 2 and np.abs(E[:, 0] - E[:, 1]).max() < 2e-3):
+            w, v = np.linalg.eigh(T); ok = np.all(w * sg > 0); m = 2 * H2M / np.abs(w)
+            res.update(principal=sorted(float(x) for x in m) if ok else None, axes=v.T.tolist(), m_dos=float(np.prod(m) ** (1 / 3)) if ok else None, m_cond=float(3 / np.sum(1 / m)) if ok else None)
+        out[edge] = res
+    return out
+
+
+def path_masses(b, gap):
+    """Rough masses along the band path, from a parabola through the points next to each edge."""
+    e = np.array(b['e']); x = np.array(b['x']); K = np.array(b['kpts']); out = {}
+    if gap.get('metal') or gap.get('vbm') is None or gap.get('cbm') is None:
+        return out
+    for edge, sg in (('vbm', -1), ('cbm', 1)):
+        s, i, n = np.unravel_index(np.argmin(np.abs(e - gap[edge])), e.shape); r = []
+        for d, side in ((-1, 'left'), (1, 'right')):
+            j = [i + d * k for k in (1, 2, 3) if 0 <= i + d * k < len(x)]
+            if len(j) < 2 or any(abs(x[a] - x[a - d]) < 1e-9 for a in j):
+                continue
+            u = K[j[1]] - K[j[0]]; q = np.abs(x[j] - x[i]); y = e[s, j, n] - e[s, i, n]; c = float((y * q ** 2).sum() / (q ** 4).sum())
+            if c * sg > 1e-6:
+                r.append({'side': side, 'direction': np.round(u / max(1e-12, np.abs(u).max()), 2).tolist(), 'mass': float(H2M / abs(c))})
+        out[edge] = r
+    return out
+
+
+# ---------------------------------------------------------------- optics
+def optics(o, volume=None, nval=None):
+    """Refractive index, absorption, reflectivity, loss peak and sum rules from eps(w) per direction."""
+    w = np.array(o['w']); out = {'w': o['w'], 'dirs': {}}
+    for a, d in o['directions'].items():
+        e = np.array(d['eps1']) + 1j * np.array(d['eps2']); r = np.sqrt(e); n, k = r.real, np.abs(r.imag); R = ((n - 1) ** 2 + k ** 2) / ((n + 1) ** 2 + k ** 2); al = 2 * k * w / HC; elf = np.array(d['elf']); i = int(np.argmax(np.where(w > 1, elf, 0)))
+        q = {'eps1': d['eps1'], 'eps2': d['eps2'], 'elf': d['elf'], 'n': n.tolist(), 'k': k.tolist(), 'R': R.tolist(), 'alpha_cm': al.tolist(), 'eps_inf': float(e[0].real), 'n0': float(n[0]), 'plasmon_eV': float(w[i]), 'plasmon_peak': float(elf[i])}
+        # sum rules: int dw w Im(-1/eps) = pi/2 wp^2;  int dw Im(-1/eps)/w = pi/2 (1 - 1/eps(0))
+        wp2 = 2 / math.pi * np.trapezoid(w * elf, w); kk = 2 / math.pi * np.trapezoid(np.where(w > 0, elf / np.maximum(w, 1e-6), 0), w); q['kk'] = float(kk); q['kk_expected'] = float(1 - (1 / e[0]).real)
+        if volume and nval:
+            wpf = 4 * math.pi * 14.3996448 * 7.61996424 * nval / volume                                          # (hbar wp)^2 = 4 pi e^2 hbar^2 n / m, eV^2
+            q['wp_free_eV'] = math.sqrt(wpf); q['f_sum_fraction'] = float(wp2 / wpf); q['f_sum_curve'] = (2 / math.pi * np.concatenate([[0], np.cumsum((w[1:] * elf[1:] + w[:-1] * elf[:-1]) / 2 * np.diff(w))]) / wpf * nval).tolist()
+        out['dirs'][a] = q
+    return out
+
+
+# ---------------------------------------------------------------- elastic constants
+def elastic(raw, at):
+    """Stiffness tensor C (GPa, Voigt order xx yy zz yz xz xy) and what follows from it."""
+    st, d = raw['stress'], raw['delta']; P = raw['patterns']
+    if any(f'{j}{s}' not in st for j in P for s in '+-'):
+        return None
+    C = np.zeros((6, 6))
+    for j in P:
+        C[:, j] = (np.array(st[f'{j}+']) - np.array(st[f'{j}-'])) / (2 * d)
+    if raw.get('cubic'):
+        a, b, c = C[0, 0], (C[1, 0] + C[2, 0]) / 2, C[3, 3]; C = np.zeros((6, 6)); C[:3, :3] = b; C[[0, 1, 2], [0, 1, 2]] = a; C[[3, 4, 5], [3, 4, 5]] = c
+    asym = float(np.abs(C - C.T).max()); C = (C + C.T) / 2; s0 = [np.mean([st[f'{j}+'][i] + st[f'{j}-'][i] for j in P]) / 2 for i in range(3)]; ev = np.linalg.eigvalsh(C); out = {'C': np.round(C, 3).tolist(), 'asymmetry': asym, 'stable': bool(ev.min() > 0), 'pressure_GPa': float(-np.mean(s0))}
+    if ev.min() <= 0:
+        return out
+    Q = np.linalg.inv(C); A = (C[0, 0] + C[1, 1] + C[2, 2]) / 3; B = (C[0, 1] + C[0, 2] + C[1, 2]) / 3; D = (C[3, 3] + C[4, 4] + C[5, 5]) / 3; a = (Q[0, 0] + Q[1, 1] + Q[2, 2]) / 3; b = (Q[0, 1] + Q[0, 2] + Q[1, 2]) / 3; c = (Q[3, 3] + Q[4, 4] + Q[5, 5]) / 3
+    KV, GV, KR, GR = (A + 2 * B) / 3, (A - B + 3 * D) / 5, 1 / (3 * a + 6 * b), 5 / (4 * a - 4 * b + 3 * c); K, G = (KV + KR) / 2, (GV + GR) / 2; rho = at.get_masses().sum() * 1660.53906660 / at.get_volume()
+    vl, vt = math.sqrt((K + 4 / 3 * G) * 1e9 / rho), math.sqrt(G * 1e9 / rho); vm = ((2 / vt ** 3 + 1 / vl ** 3) / 3) ** (-1 / 3); n = len(at) / (at.get_volume() * 1e-30); td = HBAR / 1.380649e-23 * vm * (6 * math.pi ** 2 * n) ** (1 / 3)
+    out.update(K=K, KV=KV, KR=KR, G=G, GV=GV, GR=GR, E=9 * K * G / (3 * K + G), nu=(3 * K - 2 * G) / (2 * (3 * K + G)), pugh=K / G, AU=5 * GV / GR + KV / KR - 6, vl=vl, vt=vt, vm=vm, debye_K=td, density=rho)
+    out['directions'] = {k: _christoffel(C, np.array(v, float), rho) for k, v in {'x': [1, 0, 0], 'z': [0, 0, 1], 'x+y': [1, 1, 0], 'x+y+z': [1, 1, 1]}.items()}
+    return out
+
+
+VO = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
+
+
+def _christoffel(C, n, rho):
+    """Sound speeds (m/s) along n: eigenvalues of C_ijkl n_j n_l / rho."""
+    n = n / np.linalg.norm(n); V = {**{p: i for i, p in enumerate(VO)}, **{(b, a): i for i, (a, b) in enumerate(VO)}}
+    G = np.array([[sum(C[V[i, j], V[k, l]] * n[j] * n[l] for j in range(3) for l in range(3)) for k in range(3)] for i in range(3)]); return np.sqrt(np.maximum(np.linalg.eigvalsh(G), 0) * 1e9 / rho).tolist()
+
+
+# ---------------------------------------------------------------- phonons (phonopy)
+_PH = {}
+
+
+def _phonon(folder):
+    import phonopy
+    p = os.path.join(folder, 'phonopy.yaml'); k = (p, os.path.getmtime(p))
+    if k not in _PH:
+        _PH.clear(); _PH[k] = phonopy.load(p, log_level=0, primitive_matrix='P', symmetrize_fc=False)
+    return _PH[k]
+
+
+def phonons(folder, mesh=None, npoints=140):
+    """Dispersion, density of states and thermal functions; cached in phonons.json."""
+    c = os.path.join(folder, 'phonons.json')
+    if os.path.exists(c) and os.path.getmtime(c) > os.path.getmtime(os.path.join(folder, 'phonopy.yaml')):
+        return json.load(open(c))
+    ph = _phonon(folder); u = ph.unitcell; from ase.cell import Cell
+    T2E = 4.135667696                                          # THz -> meV
+    bp = Cell(np.array(u.cell)).bandpath(npoints=npoints); x, X, L = bp.get_linear_kpoint_axis(); F, gv = [], []
+    for q in bp.kpts:
+        F.append((ph.get_frequencies(q) * T2E).tolist())
+    n = mesh or [max(4, int(math.ceil(2 * math.pi * np.linalg.norm(b) / 0.10))) for b in np.linalg.inv(np.array(u.cell)).T]; n = [min(24, m + m % 2) for m in n]
+    ph.run_mesh(n, with_eigenvectors=False, is_mesh_symmetry=True); ph.run_total_dos(sigma=0.08); D = ph.get_total_dos_dict() if hasattr(ph, 'get_total_dos_dict') else {'frequency_points': ph.total_dos.frequency_points, 'total_dos': ph.total_dos.dos}
+    ph.run_thermal_properties(t_min=0, t_max=1000, t_step=10); th = ph.get_thermal_properties_dict() if hasattr(ph, 'get_thermal_properties_dict') else {k: getattr(ph.thermal_properties, k) for k in ('temperatures', 'heat_capacity', 'entropy', 'free_energy')}
+    g = np.array(ph.get_frequencies([0, 0, 0])) * T2E; na = len(u.symbols); fr = np.array(F); K = np.array(bp.kpts); rec = 2 * math.pi * np.linalg.inv(np.array(u.cell)).T; v = []
+    for d in ([1, 0, 0], [0, 1, 0], [0, 0, 1]):                # sound speeds from the slope near Gamma, along x, y, z
+        q = 0.02 * np.array(d, float); f = np.sort(np.array(ph.get_frequencies(q @ np.linalg.inv(rec))))[:3]; v.append((2 * math.pi * f * 1e12 / (0.02 * 1e10)).tolist())
+    mn = float(fr.min()); near = np.array([np.linalg.norm((k - np.round(k)) @ rec) < 0.15 for k in K]); hard = float(fr[~near].min()) if (~near).any() else 0.0
+    out = {'x': x.tolist(), 'ticks': [[float(a), str(b)] for a, b in zip(X, L)], 'kpts': K.tolist(), 'freq_meV': F, 'mesh': n, 'dos': {'e_meV': (np.array(D['frequency_points']) * T2E).tolist(), 'dos': (np.array(D['total_dos']) / T2E).tolist()},
+           'thermal': {'T': np.array(th['temperatures']).tolist(), 'Cv': np.array(th['heat_capacity']).tolist(), 'S': np.array(th['entropy']).tolist(), 'F': np.array(th['free_energy']).tolist()}, 'gamma_meV': g.tolist(), 'natoms': na, 'min_meV': mn, 'min_away_meV': hard,
+           'stable': bool(hard > -0.3 and mn > -0.6), 'max_meV': float(fr.max()), 'sound_m_s': v, 'symbols': list(u.symbols)}
+    with open(c + '.tmp', 'w') as f:
+        json.dump(out, f)
+    os.replace(c + '.tmp', c)
+    return out
+
+
+def mode(folder, q, band):
+    """One vibration for the 3D viewer: complex displacement of each atom (largest = 1), frequency in meV."""
+    ph = _phonon(folder); f, e = ph.get_frequencies_with_eigenvectors(np.array(q, float)); u = e[:, int(band)].reshape(-1, 3) / np.sqrt(np.array(ph.unitcell.masses))[:, None]; u /= np.abs(u).max()
+    return {'freq_meV': float(f[int(band)] * 4.135667696), 're': u.real.tolist(), 'im': u.imag.tolist(), 'q': list(map(float, q)), 'structure': {'cell': np.array(ph.unitcell.cell).tolist(), 'atoms': [[s, *p] for s, p in zip(ph.unitcell.symbols, ph.unitcell.scaled_positions.tolist())]}}
+
+
+# ---------------------------------------------------------------- slabs and interfaces
+def macro(z, v, *L):
+    """Macroscopic average of a periodic profile: convolution with a box of each length in L (exact in Fourier space)."""
+    z, v = np.asarray(z), np.asarray(v); H = z[1] * len(z); g = np.fft.rfftfreq(len(z), d=z[1]); f = np.fft.rfft(v)
+    for a in L:
+        f = f * np.sinc(g * a)
+    assert H > 0
+    return np.fft.irfft(f, len(v))
+
+
+def _at(z, v, z0, half):
+    """Mean and spread of v within +/- half of z0 (periodic)."""
+    H = z[1] * len(z); d = (z - z0 + H / 2) % H - H / 2; m = np.abs(d) <= max(half, z[1]); return float(v[m].mean()), float(np.ptp(v[m]))
+
+
+def interface(r, info):
+    """Band offsets by the method of Van de Walle and Martin, Phys. Rev. B 35, 8154 (1987)."""
+    p = r['profile']; z, v = np.array(p['z']), np.array(p['v']); mv = macro(z, v, p['periodA'], p['periodB']); a, sa = _at(z, mv, p['zA'], max(0.5, info['tA'] / 8)); b, sb = _at(z, mv, p['zB'], max(0.5, info['tB'] / 8)); A, B = r['bulk_a'], r['bulk_b']
+    eva, evb = a + A['vbm_rel'], b + B['vbm_rel']; ga, gb = A.get('gap') or 0.0, B.get('gap') or 0.0; out = {'dV': b - a, 'dEv': evb - eva, 'flatA': sa, 'flatB': sb, 'macro': mv.tolist(), 'Ev': [eva, evb], 'gap': [ga, gb], 'metal': [bool(A.get('metal')), bool(B.get('metal'))]}
+    if not (A.get('metal') or B.get('metal')):
+        out['Ec'] = [eva + ga, evb + gb]; out['dEc'] = evb + gb - eva - ga; out['type'] = kind(eva, eva + ga, evb, evb + gb)
+    return out
+
+
+def kind(va, ca, vb, cb):
+    if va > cb or vb > ca:
+        return 'III (broken gap)'
+    return 'I (straddling)' if (va >= vb and ca <= cb) or (vb >= va and cb <= ca) else 'II (staggered)'
+
+
+def slab(r):
+    """Ionisation potential, electron affinity and work function of a slab with vacuum, with the bulk edges placed through the interior potential."""
+    p = r['profile']; z, v = np.array(p['z']), np.array(p['v']); mv = macro(z, v, p['period']); H = z[1] * len(z); az = np.array(p['atoms_z']); mid = (az.min() + az.max()) / 2; inn, fl = _at(z, mv, mid, p['period'] / 2)
+    vac = [float(v[np.argmin(np.abs(z - x))]) for x in ((az.max() + (H - az.max() + az.min()) * f) % H for f in (0.45, 0.55))]; V = float(np.mean(vac)); b = r['bulk']; ev = inn + b['vbm_rel']; out = {'vacuum': V, 'vacuum_flat': abs(vac[0] - vac[1]), 'interior': inn, 'interior_flat': fl, 'macro': mv.tolist(), 'work_function': V - r['gap']['fermi']}
+    if not b.get('metal'):
+        out.update(IP=V - ev, EA=V - ev - (b.get('gap') or 0), Ev=ev - V, Ec=ev - V + (b.get('gap') or 0), gap_slab=None if r['gap'].get('metal') else r['gap'].get('gap'), gap_bulk=b.get('gap'))
+    return out
+
+
+# ---------------------------------------------------------------- charged defects
+def defect(r, eps=None, L=None):
+    """Transition levels e(q/q') above the valence band maximum from total energies of charged supercells.
+
+    E_f(q) = E_def(q) + E_corr(q) - E_host + sum(mu) + q (E_VBM + E_F + dV). Between two charge states the chemical potentials cancel:
+    e(q/q') = [E(q) - E(q')] / (q' - q) - E_VBM  (E including the corrections). E_corr is the Lany-Zunger form of the Makov-Payne term,
+    2/3 of the point-charge energy q^2 alpha / (2 eps L) (Phys. Rev. B 78, 235104 (2008)); it needs the static dielectric constant."""
+    vb = r['host']['vbm']; S_ = {int(k): v for k, v in r['charges'].items()}; out = {'levels': [], 'corr': {}}; e2 = 14.3996448; corr = lambda q: 2 / 3 * q * q * 2.837297 * e2 / (2 * eps * L) if eps and L else 0.0        # noqa: E731
+    E = {q: v['energy'] + corr(q) + q * (v.get('dV') or 0.0) for q, v in S_.items()}; out['corr'] = {str(q): corr(q) for q in S_}
+    qs = sorted(E, reverse=True)
+    for a, b in zip(qs, qs[1:]):
+        out['levels'].append({'from': a, 'to': b, 'above_vbm': (E[a] - E[b]) / (b - a) * 1.0 - vb})
+    out['lines'] = {str(q): E[q] - r['host']['energy'] + q * vb for q in E}
+    return out
+
+
+# ---------------------------------------------------------------- what a run gives, in sections
+def sections(job, r, folder):
+    """[{id, title, items, ...}]: the readable output of one run. Charts are drawn by the interface from the same dictionary."""
+    g = job['goal']; at = S.from_dict(job['structure']); out = []; extra = {}
+    gp = r.get('gap_path') or r.get('gap'); f = M.functional(job['params']['functional'])
+    if gp and gp.get('gap') is not None and g in ('scf', 'bands', 'dos', 'relax', 'optics'):
+        I = []
+        if gp.get('metal'):
+            I.append(item('Band gap', 'none (metal or overlapping bands)', '', f"Overlap {-gp['gap']:.3f} eV" if gp['gap'] < 0 else '', 'gap'))
+        else:
+            I += [item('Band gap', gp['gap'], 'eV', ('Direct' if gp.get('direct') else 'Indirect') + (', along the path' if r.get('gap_path') else ', on the k-point grid; the true band edges may lie between grid points'), 'gap')]
+            if not gp.get('direct') and gp.get('direct_gap') is not None:
+                I.append(item('Smallest direct gap', gp['direct_gap'], 'eV', 'What light sees first', 'direct_gap'))
+            I += [item('Valence band maximum at k', str(gp['k_vbm']), '', 'Fractions of the reciprocal vectors'), item('Conduction band minimum at k', str(gp['k_cbm']))]
+        s0 = r.get('gap_path_scalar') or r.get('gap_scalar')
+        if s0 and s0.get('gap') is not None and gp.get('gap') is not None and job['params'].get('soc'):
+            I.append(item('Change from spin-orbit coupling', gp['gap'] - s0['gap'], 'eV', f"Without it: {s0['gap']:.3f} eV"))
+        if r.get('discontinuity_eV'):
+            I.append(item('Potential jump added', r['discontinuity_eV'], 'eV', 'Part of the GLLB-SC gap'))
+        out.append({'id': 'gap', 'title': 'Band gap', 'items': I})
+        ph = None if gp.get('metal') else dm_numbers(gp['gap'])
+        if ph:
+            out.append({'id': 'dm', 'title': 'As a dark-matter target', 'items': ph, 'note': f"Uses the {f['name']} gap as computed. {f['name']} gaps are typically {f['gap']}."})
+    if r.get('mass_stencil'):
+        extra['masses'] = masses(r['mass_stencil'])
+    elif r.get('bands') or r.get('bands_soc'):
+        extra['path_masses'] = path_masses(r.get('bands_soc') and {**r['bands_soc'], 'kpts': (r.get('bands') or r['bands_soc']).get('kpts')} or r['bands'], gp or {})
+    if r.get('energy_eV') is not None and not f.get('no_energy'):
+        I = [item('Total energy', r['energy_eV'], 'eV', 'Only differences between runs with the same settings and engine have meaning'), item('Per atom', r['energy_eV'] / len(at), 'eV/atom')]
+        if r.get('forces'):
+            I.append(item('Largest force', np.linalg.norm(np.array(r['forces']), axis=1).max(), 'eV/A', 'Near zero when the atoms are at rest'))
+        out.append({'id': 'energy', 'title': 'Energy and forces', 'items': I})
+    if r.get('total_moment') is not None:
+        sy = at.get_chemical_symbols(); mm = r.get('magnetic_moments') or []
+        out.append({'id': 'magnetism', 'title': 'Magnetism', 'items': [item('Total moment', r['total_moment'], 'Bohr magnetons per cell')] + [item(f'{sy[i]} {i + 1}', m, 'Bohr magnetons', 'Inside the atomic sphere') for i, m in enumerate(mm) if abs(m) > 0.02][:24]})
+    if r.get('relax', {}).get('frames'):
+        F = r['relax']['frames']; a, b = F[0], F[-1]; from ase.geometry import cell_to_cellpar
+        I = [item('Steps', len(F)), item('Energy gained', (a['e'] - b['e']) * 1000 / len(at), 'meV/atom'), item('Largest force now', b.get('fmax'), 'eV/A', f"Target {r['relax']['target']} eV/A")]
+        if a.get('pos') and b.get('pos'):
+            d = np.array(b['pos']) - np.array(a['pos']); d -= np.round(d); I.append(item('Largest atom movement', np.linalg.norm(d @ np.array(b['cell']), axis=1).max(), 'A'))
+        if r['relax'].get('cell'):
+            p, q = cell_to_cellpar(np.array(a['cell'])), cell_to_cellpar(np.array(b['cell'])); I += [item(f'Lattice vector {n}', q[i], 'A', f'{100 * (q[i] / p[i] - 1):+.2f} % from the start') for i, n in enumerate('abc')] + [item('Volume change', 100 * (abs(np.linalg.det(np.array(b['cell']))) / abs(np.linalg.det(np.array(a['cell']))) - 1), '%')]
+        out.append({'id': 'relax', 'title': 'Relaxation', 'items': I})
+    if (r.get('eos') or {}).get('V0'):
+        e = r['eos']; out.append({'id': 'eos', 'title': 'Equation of state', 'items': [item(f'Lattice vector {n}', e['cellpar'][i], 'A', f"{100 * (e['scale'] - 1):+.2f} % from the starting structure" if i == 0 else '') for i, n in enumerate('abc')] + [item('Bulk modulus', e['B_GPa'], 'GPa'), item('Volume', e['V0'] / e['natoms'], 'A^3/atom')]})
+    if r.get('converge'):
+        extra['recommend'] = recommend(r['converge'])
+    if r.get('optics'):
+        nv = r.get('nelectrons'); O = extra['optics'] = optics(r['optics'], at.get_volume(), nv)
+        for a, d in O['dirs'].items():
+            I = [item('Dielectric constant (electronic)', d['eps_inf'], '', 'Atoms held still'), item('Refractive index', d['n0'], '', 'At low photon energy'), item('Loss peak (plasmon)', d['plasmon_eV'], 'eV', 'Where energy loss is largest'), item('Reflectivity at low energy', d['R'][0] * 100, '%')]
+            I.append(item('Kramers-Kronig sum', d['kk'], '', f"Should be {d['kk_expected']:.3f} (1 - 1/eps). A shortfall means the frequency range is too short"))
+            if d.get('f_sum_fraction') is not None:
+                I.append(item('f-sum rule', d['f_sum_fraction'] * 100, '%', 'Share of all electrons in the calculation that respond below the highest frequency; 100 % at infinite range'))
+            out.append({'id': 'optics-' + a, 'title': 'Optical response' + (f' along {a}' if len(O['dirs']) > 1 else ''), 'items': I})
+    if r.get('elastic_raw'):
+        E = extra['elastic'] = elastic(r['elastic_raw'], at)
+        if E:
+            I = [item('Mechanically stable', 'yes' if E['stable'] else 'no: at least one strain lowers the energy')]
+            if E.get('K'):
+                I += [item('Bulk modulus', E['K'], 'GPa', f"Voigt {E['KV']:.1f}, Reuss {E['KR']:.1f}"), item('Shear modulus', E['G'], 'GPa', f"Voigt {E['GV']:.1f}, Reuss {E['GR']:.1f}"), item("Young's modulus", E['E'], 'GPa', 'Average over all directions'), item("Poisson's ratio", E['nu']), item('Bulk / shear (Pugh)', E['pugh'], '', 'Above about 1.75 materials tend to be ductile'),
+                      item('Elastic anisotropy', E['AU'], '', '0 = same in every direction'), item('Sound speed, longitudinal', E['vl'], 'm/s'), item('Sound speed, transverse', E['vt'], 'm/s'), item('Debye temperature', E['debye_K'], 'K', 'From the average sound speed')]
+            out.append({'id': 'elastic', 'title': 'Elastic properties', 'items': I})
+    if r.get('phonons_ready') and os.path.exists(os.path.join(folder, 'phonopy.yaml')):
+        try:
+            P = extra['phonons'] = phonons(folder); T = np.array(P['thermal']['T']); i = int(np.argmin(np.abs(T - 300))); n = P['natoms']; D = np.array(P['dos']['dos']); e = np.array(P['dos']['e_meV']); pos = e > 0
+            I = [item('Dynamically stable', 'yes' if P['stable'] else f"no: imaginary modes down to {P['min_meV']:.1f} meV"), item('Highest frequency', P['max_meV'], 'meV', f"{P['max_meV'] * 8.06554:.0f} cm^-1"), item('Zero-point energy', float(0.5 * np.trapezoid(e[pos] * D[pos], e[pos])) / n, 'meV/atom'), item('Heat capacity at 300 K', P['thermal']['Cv'][i] / n, 'J/(K mol atoms)', 'Classical limit 24.94'),
+                 item('Entropy at 300 K', P['thermal']['S'][i] / n, 'J/(K mol atoms)')] + [item(f'Sound speeds along {a}', ' / '.join(f'{x:.0f}' for x in P['sound_m_s'][j]), 'm/s') for j, a in enumerate('xyz')]
+            out.append({'id': 'phonons', 'title': 'Vibrations', 'items': I})
+        except ImportError:
+            out.append({'id': 'phonons', 'title': 'Vibrations', 'items': [], 'note': 'The forces are ready. Install phonopy in the Python that runs Studio to see the phonons.'})
+    if g == 'slab' and r.get('profile') and r.get('bulk'):
+        s = extra['slab'] = slab(r); I = [item('Work function', s['work_function'], 'eV', 'Vacuum level minus Fermi level')]
+        if 'IP' in s:
+            I = [item('Ionisation potential', s['IP'], 'eV', 'Energy to lift an electron from the top of the valence band into vacuum'), item('Electron affinity', s['EA'], 'eV', 'Uses the bulk gap of this functional'), item('Gap of the slab itself', s['gap_slab'], 'eV', f"Bulk {s['gap_bulk']:.3f} eV. Thin slabs have wider gaps, and surface states can close them")] + I
+        out.append({'id': 'slab', 'title': 'Levels against vacuum', 'items': I})
+    if g == 'interface' and r.get('profile') and r.get('bulk_a') and r.get('bulk_b'):
+        i = job['extra']['info']; s = extra['interface'] = interface(r, i); a, b = job['extra']['nameA'], job['extra']['nameB']
+        I = [item('Valence band offset', s['dEv'], 'eV', f'Positive: the valence band of {b} lies higher, so holes collect in {b}', 'dEv')]
+        if 'dEc' in s:
+            I += [item('Conduction band offset', s['dEc'], 'eV', f'Positive: the conduction band of {b} lies higher, so electrons collect in {a}. Uses the gaps of this functional', 'dEc'), item('Type', s['type'])]
+        I += [item('Potential step', s['dV'], 'eV', 'Electrostatic part'), item('Strain in ' + b, 100 * i['strain'], '%')]; out.append({'id': 'interface', 'title': 'Band alignment', 'items': I})
+    if g == 'defect' and r.get('charges') and r.get('host'):
+        o = job['params'].get('options') or {}; s = extra['defect'] = defect(r, o.get('eps_static'), at.get_volume() ** (1 / 3)); gph = r['host'].get('gap')
+        I = [item(f"Level ({l['from']:+d}/{l['to']:+d})", l['above_vbm'], 'eV', f'Above the valence band. The gap of this functional is {gph:.3f} eV' if gph is not None else 'Above the valence band') for l in s['levels']]
+        out.append({'id': 'defect', 'title': 'Defect levels', 'items': I + [item('Concentration in this cell', 1e24 / at.get_volume(), 'cm^-3')], 'note': None if o.get('eps_static') else 'No dielectric constant was given, so the image-charge correction is missing. Enter the static dielectric constant in the options.'})
+    return {'sections': out, 'extra': extra}
+
+
+def dm_numbers(gap):
+    from .advisor import physics
+    p = physics(gap)
+    if not p:
+        return None
+    return [item('Lightest dark matter that can scatter an electron across the gap', p['m_min_scatter_keV'], 'keV', 'All kinetic energy of the fastest halo particle: 2 Eg / v^2 with v = 776 km/s'), item('Lightest dark matter that can be absorbed', p['m_min_absorb_eV'], 'eV', 'Mass equal to the gap'),
+            item('Suggested operating temperature', p['T_floor_K'], 'K', 'Eg / (125 k): thermal carriers across the gap are then negligible. A rule of thumb')]
+
+
+def recommend(c, de=1e-3, dg=0.01):
+    """Cheapest settings whose energy per atom and gap agree with the best point of each series to de (eV/atom) and dg (eV)."""
+    out = {}
+    for k in ('ecut', 'kpts'):
+        P = c.get(k) or []
+        if len(P) < 2:
+            continue
+        ref = P[-1]; ok = None
+        for i in range(len(P)):
+            if all(abs(q[1] - ref[1]) < de and abs((q[2] or 0) - (ref[2] or 0)) < dg for q in P[i:]):
+                ok = i; break
+        out[k] = {'value': P[ok][0], 'converged': ok < len(P) - 1, 'reference': ref[0]}
+    return out
+
+
+# ---------------------------------------------------------------- trust
+def trust(job, r, st, extra):
+    """Checks that a careful referee would make: [{level: ok|warn|bad|info, title, text}]."""
+    from .advisor import kgrid
+    g, p = job['goal'], job['params']; at = S.from_dict(job['structure']); out = []; add = lambda l, t, x: out.append({'level': l, 'title': t, 'text': x}); f = M.functional(p['functional']); els = set(at.get_chemical_symbols())          # noqa: E731
+    fin = st.get('status') == 'done'
+    add('ok' if fin else 'warn', 'Run finished' if fin else 'Not finished', 'Every step ended normally.' if fin else 'Numbers shown so far are partial.')
+    b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0); dk = [x / k for x, k in zip(b, p['kpts'])]; dk = max(dk[:2] if g == 'slab' else dk); mol = job.get('molecule')
+    if not mol:
+        lim = 0.22 if not (r.get('gap') or {}).get('metal') else 0.15; add('ok' if dk <= lim else 'warn', 'k-point spacing', f'{dk:.2f} per Angstrom; {lim:g} or less is usual here.' + ('' if dk <= lim else ' Repeat with a denser grid before quoting numbers.'))
+    pw = job['engine'] == 'gpaw'; lo = 400 if pw else 800; add('ok' if p['ecut'] >= lo else 'warn', 'Plane-wave cutoff', f"{p['ecut']:g} eV ({p['ecut'] / 13.6057:.0f} Ry). " + ('Typical for this engine.' if p['ecut'] >= lo else 'Low: fine for a first look, not for final numbers.'))
+    if g in ('scf', 'bands', 'optics', 'dos', 'interface') and not f.get('hybrid'):
+        t = [(m, v[f['id']] - v['expt']) for m, v in M.accuracy_table().items() if f['id'] in v]
+        add('info', 'Size of the gap', f"{f['name']} gaps are typically {f['gap']}." + (f" In this project's {len(t)} benchmark crystals the error ranges from {min(x[1] for x in t):+.2f} to {max(x[1] for x in t):+.2f} eV." if t else ''))
+    from ase.data import atomic_numbers
+    hv = sorted(e for e in els if atomic_numbers[e] >= 49)
+    if hv and g in ('scf', 'bands') and not p.get('soc'):
+        add('warn', 'Spin-orbit coupling is off', f"{', '.join(hv)}: it can move the gap by 0.1 to 1 eV.")
+    if p.get('soc') and pw and els & {'Pb', 'Bi', 'Tl', 'Hg'}:
+        add('info', 'Spin-orbit for very heavy elements', 'Added after the self-consistent run in the ZORA form. For PbTe and SnTe this agrees with fully relativistic Quantum ESPRESSO to about 0.05 eV (exploration/physics).')
+    if r.get('path_vs_scf_eV') is not None:
+        x = r['path_vs_scf_eV']; add('ok' if x < 0.005 else 'bad', 'Band path agrees with the main run', f'Same k-point, both runs: {1000 * x:.2f} meV apart.' + ('' if x < 0.005 else ' The path run lost part of the potential: do not use these bands.'))
+    if r.get('converged') is not None:
+        add('ok' if r['converged'] else 'warn', 'Relaxation target reached' if r['converged'] else 'Relaxation stopped early', f"Largest force {r['relax']['frames'][-1]['fmax']:.3f} eV/A, target {r['relax']['target']} eV/A." if r.get('relax', {}).get('frames') else '')
+    elif r.get('forces') and g in ('scf', 'bands', 'dos') and len(at) > 1 and not f.get('no_energy'):
+        x = float(np.linalg.norm(np.array(r['forces']), axis=1).max()); add('ok' if x < 0.05 else 'warn' if x < 0.3 else 'bad', 'Forces on the atoms', f'Largest {x:.3f} eV/A.' + ('' if x < 0.05 else ' The structure is not at rest for this functional: relax it, or keep it if it is the measured one.'))
+    e = r.get('eos') or {}
+    if e.get('V0'):
+        add('ok' if e['inside'] else 'bad', 'Minimum inside the scanned range', 'The energy curve brackets its lowest point.' if e['inside'] else 'The lowest energy lies outside the volumes computed. Restart from the fitted lattice constant.')
+    x = extra.get('elastic')
+    if x:
+        q = abs(x['pressure_GPa']); add('ok' if q < 1 else 'warn', 'Starting pressure', f"{x['pressure_GPa']:.2f} GPa." + ('' if q < 1 else ' The cell is not relaxed for this functional, which changes the constants by a few times this pressure. Relax the cell first.'))
+        if not job['params'].get('_cubic') and x['asymmetry'] > 3:
+            add('warn', 'Asymmetry of the stiffness matrix', f"{x['asymmetry']:.1f} GPa between C_ij and C_ji: the size of the numerical noise.")
+    x = extra.get('phonons')
+    if x:
+        add('ok' if x['stable'] else 'bad', 'No imaginary modes' if x['stable'] else 'Imaginary modes', 'The crystal is at a minimum with respect to small displacements.' if x['stable'] else f"Down to {x['min_meV']:.1f} meV. Either the atoms or cell are not relaxed for this functional, the supercell is too small, or the crystal really distorts.")
+        sc = (np.array(r.get('supercell') or [1, 1, 1])[:, None] * at.cell[:]); L = min(np.linalg.norm(v) for v in sc); add('ok' if L >= 9.5 else 'warn', 'Supercell size', f'Shortest repeat {L:.1f} A.' + ('' if L >= 9.5 else ' Below about 10 A the forces can reach around the cell; try the next larger supercell.'))
+        if len(els) > 1:
+            add('info', 'Polar crystal', 'The splitting between longitudinal and transverse optical modes at long wavelength is not included (it needs Born charges).')
+    if p.get('_strain') or g == 'interface':
+        i = extra.get('interface')
+        if i:
+            m = max(i['flatA'], i['flatB']); add('ok' if m < 0.03 else 'warn', 'Flat potential inside both layers', f'Varies by {1000 * m:.0f} meV in the middle of the layers.' + ('' if m < 0.03 else ' The layers are too thin, or the interface carries a charge (polar surface). Use thicker layers.'))
+            s = job['extra']['info']['strain']; add('ok' if s < 0.01 else 'warn' if s < 0.03 else 'bad', 'Strain', f'{100 * s:.2f} % to force the lattices together.' + ('' if s < 0.01 else ' The offset belongs to the strained film, not to the free crystal.'))
+            if not (p.get('options') or {}).get('relax') and not job['extra']['info'].get('coherent'):
+                add('warn', 'Atoms at the junction were not relaxed', 'The spacing at the junction is a guess from atomic radii. Switch on relaxation for the final number.')
+    if g == 'slab' and extra.get('slab'):
+        i = extra['slab']; add('ok' if i['vacuum_flat'] < 0.02 else 'warn', 'Flat vacuum level', f"{1000 * i['vacuum_flat']:.0f} meV across the vacuum." + ('' if i['vacuum_flat'] < 0.02 else ' The two faces differ (dipole). Use a symmetric slab or more vacuum.'))
+        add('ok' if i['interior_flat'] < 0.05 else 'warn', 'Bulk-like interior', f"The potential in the middle varies by {1000 * i['interior_flat']:.0f} meV over one period." + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'))
+    for d in (extra.get('optics') or {}).get('dirs', {}).values():
+        q = abs(d['kk'] / d['kk_expected'] - 1); add('ok' if q < 0.03 else 'warn', 'Kramers-Kronig sum rule', f"{100 * (d['kk'] / d['kk_expected'] - 1):+.1f} % off." + ('' if q < 0.03 else ' Extend the frequency range or add empty bands.')); break
+    if g == 'defect' and extra.get('defect'):
+        L = at.get_volume() ** (1 / 3); add('ok' if L > 14 else 'warn', 'Supercell size', f'{L:.1f} A between the defect and its copies.' + ('' if L > 14 else ' Levels of shallow donors and acceptors spread over 20 to 100 A and cannot be captured in this cell.'))
+    return out
+
+
+# ---------------------------------------------------------------- tables for download
+def tables(job, r, extra):
+    """{name: csv text} of everything a run produced."""
+    T = {}; row = lambda *a: ','.join('' if x is None else (f'{x:.8g}' if isinstance(x, (float, np.floating)) else str(x)) for x in a)                           # noqa: E731
+    for k in ('bands', 'bands_soc'):
+        if r.get(k):
+            b = r[k]; K = b.get('kpts') or (r.get('bands') or {}).get('kpts') or [[None] * 3] * len(b['x'])
+            for s, e in enumerate(b['e']):
+                T[k + (f'_spin{s + 1}' if len(b['e']) > 1 else '')] = '\n'.join([row('distance_per_A', 'k1', 'k2', 'k3', *[f'band{i + 1}_eV' for i in range(len(e[0]))])] + [row(x, *q, *v) for x, q, v in zip(b['x'], K, e)])
+    if r.get('dos'):
+        d = r['dos']; P = d['parts']; T['dos'] = '\n'.join([row('energy_eV', *[f'total{i + 1}' if len(d['total']) > 1 else 'total' for i in range(len(d['total']))], *P)] + [row(*v) for v in zip(d['e'], *d['total'], *P.values())])
+    for a, d in (extra.get('optics') or {}).get('dirs', {}).items():
+        T['optics_' + a] = '\n'.join([row('energy_eV', 'eps1', 'eps2', 'loss_function', 'n', 'k', 'reflectivity', 'absorption_per_cm')] + [row(*v) for v in zip(extra['optics']['w'], d['eps1'], d['eps2'], d['elf'], d['n'], d['k'], d['R'], d['alpha_cm'])])
+    x = extra.get('phonons')
+    if x:
+        T['phonon_bands'] = '\n'.join([row('distance_per_A', *[f'mode{i + 1}_meV' for i in range(len(x['freq_meV'][0]))])] + [row(a, *b) for a, b in zip(x['x'], x['freq_meV'])]); T['phonon_dos'] = '\n'.join(['energy_meV,states_per_meV'] + [row(*v) for v in zip(x['dos']['e_meV'], x['dos']['dos'])])
+        t = x['thermal']; T['thermal'] = '\n'.join(['T_K,Cv_J_per_K_mol_cell,S_J_per_K_mol_cell,F_kJ_per_mol_cell'] + [row(*v) for v in zip(t['T'], t['Cv'], t['S'], t['F'])])
+    if (extra.get('elastic') or {}).get('C'):
+        T['elastic_GPa'] = '\n'.join(['xx,yy,zz,yz,xz,xy'] + [row(*v) for v in extra['elastic']['C']])
+    if r.get('eos'):
+        T['eos'] = '\n'.join(['volume_A3,energy_eV'] + [row(*v) for v in zip(r['eos']['V'], r['eos']['E'])])
+    if r.get('relax'):
+        T['relaxation'] = '\n'.join(['step,energy_eV,largest_force_eV_per_A,pressure_GPa'] + [row(i + 1, f['e'], f.get('fmax'), f.get('pressure_GPa')) for i, f in enumerate(r['relax']['frames'])])
+    if r.get('profile'):
+        m = (extra.get('interface') or extra.get('slab') or {}).get('macro') or [None] * len(r['profile']['z']); T['potential'] = '\n'.join(['z_A,planar_average_eV,macroscopic_average_eV'] + [row(*v) for v in zip(r['profile']['z'], r['profile']['v'], m)])
+    for k in ('ecut', 'kpts'):
+        if (r.get('converge') or {}).get(k):
+            T['convergence_' + k] = '\n'.join([row(k, 'energy_eV_per_atom', 'gap_eV', 'irreducible_k')] + [row('x'.join(map(str, v[0])) if isinstance(v[0], list) else v[0], *v[1:]) for v in r['converge'][k]])
+    return T

@@ -1,0 +1,175 @@
+"""Reads running outputs: SCF iterations, how far the job is, how long it may still take, and what an error message means."""
+import json
+import math
+import os
+import re
+import time
+
+import numpy as np
+
+RY, HA = 13.605693123, 27.211386246
+CACHE = {}
+
+
+def scf(path, engine):
+    """[{iters: [[n, seconds or None, energy_eV, log10 residual], ...], done, target}] one entry per SCF cycle in the file."""
+    try:
+        k = (os.path.getmtime(path), os.path.getsize(path))
+    except OSError:
+        return []
+    if CACHE.get(path, (None,))[0] == k:
+        return CACHE[path][1]
+    with open(path, errors='replace') as f:
+        t = f.read()
+    out = {'qe': _qe, 'gpaw': _gpaw, 'abinit': _abinit}[engine](t); CACHE[path] = (k, out)
+    if len(CACHE) > 400:
+        CACHE.pop(next(iter(CACHE)))
+    return out
+
+
+def _qe(t):
+    out, cur = [], None; tg = re.search(r'convergence threshold\s+=\s+([\d.E+-]+)', t); tg = math.log10(float(tg[1])) if tg else None; sec = None
+    for m in re.finditer(r'iteration #\s*(\d+)|total cpu time spent up to now is\s+([\d.]+) secs|estimated scf accuracy\s+<\s+([\d.E+-]+) Ry|^(!?)\s*total energy\s+=\s+(-?[\d.]+) Ry|convergence has been achieved in|convergence NOT achieved', t, re.M):
+        if m[1]:
+            if int(m[1]) == 1:
+                cur = {'iters': [], 'done': False, 'target': tg}; out.append(cur)
+            it = [int(m[1]), sec, None, None]; cur['iters'].append(it)
+        elif m[2]:
+            sec = float(m[2])
+            if cur and cur['iters']:
+                cur['iters'][-1][1] = sec
+        elif cur and cur['iters']:
+            if m[3]:
+                v = float(m[3]); cur['iters'][-1][3] = math.log10(v) if v > 0 else None
+            elif m[5]:
+                cur['iters'][-1][2] = float(m[5]) * RY; cur['done'] = cur['done'] or m[4] == '!'
+            elif 'achieved in' in m[0]:
+                cur['done'] = True
+    return out
+
+
+def _clock(h):
+    a = [int(x) for x in h.split(':')]; return a[0] * 3600 + a[1] * 60 + a[2]
+
+
+def _gpaw(t):
+    out, cur, t0, prev, day = [], None, None, None, 0
+    for m in re.finditer(r'^\|?iter:\s*(\d+)\|?\s+(\d+:\d+:\d+)\s*\|?\s*(-?[\d.]+)?c?\s*\|?\s*(-?[\d.]+|-inf|n/a)?c?\s*\|?\s*(-?[\d.]+|-inf|n/a)?c?|^Converged after|^\s*SCF.*converged', t, re.M):
+        if not m[1]:
+            if cur:
+                cur['done'] = True
+            continue
+        c = _clock(m[2])
+        if prev is not None and c < prev - 3600:
+            day += 86400
+        prev = c; t0 = c if t0 is None else t0
+        if int(m[1]) == 1 or cur is None:
+            if cur:
+                cur['done'] = True
+            cur = {'iters': [], 'done': False, 'target': None}; out.append(cur)
+        f = lambda v: float(v) if v and v not in ('n/a', '-inf') else None                            # noqa: E731
+        d, e = f(m[5]), f(m[4]); cur['iters'].append([int(m[1]), c + day - t0, f(m[3]), d if d is not None else e / 2 if e is not None else None])
+    return out
+
+
+def _abinit(t):
+    out, cur = [], None
+    for m in re.finditer(r'^ ETOT\s*(\d+)\s+(-?[\d.]+)\s*(-?[\d.]+E[+-]\d+)\s+([\d.]+E[+-]\d+)\s+([\d.]+E[+-]\d+)|At SCF step\s+\d+, .* converged', t, re.M):
+        if not m[1]:
+            if cur:
+                cur['done'] = True
+            continue
+        if int(m[1]) == 1:
+            cur = {'iters': [], 'done': False, 'target': None}; out.append(cur)
+        v = float(m[5]); cur['iters'].append([int(m[1]), None, float(m[2]) * HA, math.log10(v) if v > 0 else None])
+    return out
+
+
+def remaining(c):
+    """Iterations left in an SCF cycle, from a straight-line fit of log10(residual) over its last points. None when it is not converging yet."""
+    p = [(i[0], i[3]) for i in c['iters'] if i[3] is not None]
+    if c['done'] or c['target'] is None or len(p) < 4:
+        return None
+    x, y = np.array(p[-8:]).T; s, b = np.polyfit(x, y, 1)
+    return max(0.0, (c['target'] - b) / s - x[-1]) if s < -0.03 else None
+
+
+def progress(d, job, st):
+    """-> {fraction, eta_s, label, scf: [...last cycles], warnings, log}"""
+    eng = job['engine']; now = time.time(); el = (st.get('finished') or now) - (st.get('started') or now); out = {'elapsed_s': max(0.0, el), 'eta_s': None, 'fraction': 1.0 if st['status'] == 'done' else 0.0, 'label': st.get('step_name', ''), 'warnings': []}
+    n = max(1, len(job['steps'])); step = job['steps'][min(n, max(1, st.get('step', 1))) - 1] if job['steps'] else None
+    if step is None:
+        return out
+    f = os.path.join(d, step['out']); C = scf(f, eng) if eng in ('qe', 'gpaw', 'abinit') else []
+    if eng == 'gpaw':
+        try:
+            with open(os.path.join(d, 'progress.json')) as h:
+                q = json.load(h)
+            i, m = q['done'], max(1, q['total']); out['label'] = q['label']; frac = i / m
+            if job['goal'] == 'relax':
+                frac = None
+            elif i and st['status'] == 'running':
+                out['eta_s'] = max(0.0, (q['time'] - st['started']) / i * (m - i) - (now - q['time']))
+        except (OSError, ValueError, KeyError):
+            frac = 0.0
+    else:
+        frac = (st.get('step', 1) - 1) / n
+        if st.get('step', 1) > 1 and st['status'] == 'running' and job['goal'] in ('converge', 'eos', 'elastic', 'phonons'):
+            out['eta_s'] = max(0.0, (st['step_started'] - st['started']) / (st['step'] - 1) * (n - st['step'] + 1) - (now - st['step_started']))
+        if job['goal'] == 'relax':
+            frac = None
+    if C and st['status'] == 'running':
+        r = remaining(C[-1]); it = C[-1]['iters']; dt = [b[1] - a[1] for a, b in zip(it, it[1:]) if a[1] is not None and b[1] is not None]
+        if r is not None and dt and n == 1 and job['goal'] == 'scf':
+            out['eta_s'] = r * float(np.median(dt[-5:])); frac = it[-1][0] / (it[-1][0] + r)
+        elif n == 1 and job['goal'] == 'scf':
+            frac = None
+        if len(it) > 60 and not C[-1]['done']:
+            out['warnings'].append(f'{len(it)} iterations without converging. The charge is probably sloshing between atoms or k-points: stop it, then lower the mixing, raise the smearing, or start from PBE.')
+        y = [i[3] for i in it if i[3] is not None]
+        if len(y) > 14 and min(y[-8:]) > min(y[:-8]) - 0.1:
+            out['warnings'].append('The last 8 iterations did not get closer to the solution. It may still recover; if not, lower the mixing or raise the smearing.')
+    if st['status'] == 'running':
+        try:
+            q = now - os.path.getmtime(f)
+            if q > 1800:
+                out['warnings'].append(f'No new output for {q / 60:.0f} minutes. Large hybrid or phonon steps can be silent for long; otherwise it may be stuck.')
+        except OSError:
+            pass
+    if st['status'] == 'done':
+        frac, out['eta_s'] = 1.0, 0.0
+    out['fraction'] = frac
+    k = max(0, len(C) - 6); out['scf'] = [dict(c, n=k + i + 1) for i, c in enumerate(C[k:])]; out['ncycles'] = len(C)
+    return out
+
+
+# ---------------------------------------------------------------- error messages in plain words
+KNOWN = [
+ (r'convergence NOT achieved|Did not converge|KohnShamConvergenceError|SCF did not converge|not converged', 'The self-consistent cycle did not settle', 'The density kept changing after the maximum number of iterations.', 'Lower the mixing (Advanced options, mixing 0.2), raise the smearing to 0.05-0.1 eV, or relax the geometry first. For metals use more k-points.'),
+ (r'charge is wrong', 'The electron count went wrong', 'The smearing or the number of bands does not fit this material.', 'Raise the smearing, add empty bands, and check whether the material is a metal.'),
+ (r'Error in routine c?_?bands|too many bands are not converged|S matrix not positive|cdiaghg|rdiaghg', 'The band solver lost its footing', 'Usually a cutoff that is too low, two atoms too close together, or a pseudopotential with a ghost state.', 'Check the structure first, then raise the cutoff. Fewer cores per k-point group also helps.'),
+ (r'some nodes have no k-?points|npool|too many pools', 'More k-point groups than k-points', 'The cores could not be divided over the k-points.', 'Use fewer cores.'),
+ (r'read_upf|readpp|file .*\.upf.* not found|Error in routine read_?ps|opening of pseudo', 'A pseudopotential file is missing or unreadable', 'Quantum ESPRESSO needs one file per element.', 'Put the UPF file into a pseudopotential folder listed in Settings.'),
+ (r'Unknown.*functional|unknown.*dft|funct.*not.*(avail|found|implement)|Error in routine (set_dft|matching|get_inlc)', 'This build does not know the functional', 'Quantum ESPRESSO was built without libxc, or the name is not available in this version.', 'Use GPAW for this functional, or install a Quantum ESPRESSO build with libxc.'),
+ (r'dataset|setup.*not found|Could not find required PAW|No.*setup', 'A GPAW dataset is missing', 'GPAW has no dataset for this element with this functional.', 'Run: gpaw install-data, or use PBE, for which nearly all elements are included.'),
+ (r'atoms? too close|atomic positions.*overlap|atoms #.*overlap|Atoms are too close', 'Two atoms are on top of each other', 'The structure has overlapping atoms.', 'Open the structure in the viewer and remove the duplicate atom.'),
+ (r'No space left on device', 'The disk is full', 'Wavefunction files are large.', 'Delete old runs (Runs page), then start again.'),
+ (r'Cannot allocate|bad_alloc|MemoryError|out of memory|Out of memory', 'Not enough memory', 'The calculation asked for more memory than this computer has.', 'Use fewer cores (each keeps its own copy of some arrays), a lower cutoff, or the primitive cell. The time and memory estimate on the New calculation page shows what to expect.'),
+ (r'orte_init|opal_init|PMIX|MPI_ERR|mpirun.*(not|unable)|There are not enough slots', 'MPI could not start', 'The mpirun that was used does not belong to this program, or more processes than cores were requested.', 'In Settings, set mpirun to the one installed next to the program, or run on one core.'),
+ (r'dftd3|No module named', 'A Python package is missing', 'The job needs a package that is not installed in the GPAW Python.', 'Install the package named in the message (dftd3-python for D3, phonopy for phonons).'),
+]
+
+
+def explain(d, job, step, rc):
+    from .runner import _tail
+    f = [step['out'], 'stderr.txt', 'stdout.txt', 'CRASH']; t = '\n'.join(_tail(os.path.join(d, x), 20000) for x in f); m = re.search(r'Error in routine.*?\n.*?\n', t); py = [x for x in _tail(os.path.join(d, 'stderr.txt'), 6000).splitlines() if re.match(r'\w*(Error|Exception|Failed)\b.*', x.split('.')[-1]) or re.match(r'^[\w.]+(Error|Exception):', x)]
+    raw = (m[0].strip() if m else py[-1] if py else '\n'.join(x for x in t.strip().splitlines()[-4:]))[:700]
+    if rc in (137, -9) or 'signal 9' in t or 'oom-kill' in t:
+        k = KNOWN[9]; return {'title': k[1], 'text': 'The operating system stopped the run because memory ran out. ' + k[2], 'fix': k[3], 'raw': raw}
+    for src in (raw, t):
+        for k in KNOWN:
+            if re.search(k[0], src, re.I):
+                return {'title': k[1], 'text': k[2], 'fix': k[3], 'raw': raw}
+    if rc in (139, -11):
+        return {'title': 'The program crashed', 'text': 'Segmentation fault, usually too small a stack or mixed MPI libraries.', 'fix': 'Run "ulimit -s unlimited" before starting Studio, and check mpirun in Settings.', 'raw': raw}
+    return {'title': f"{step['label']} failed", 'text': 'Studio does not recognise this message; it is shown below.', 'fix': 'Read the end of the output file (Files tab).', 'raw': raw}

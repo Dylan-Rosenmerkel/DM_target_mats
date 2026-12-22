@@ -1,0 +1,447 @@
+"""Crystal structures: build from a library entry or typed-in numbers, read files, analyse, cut slabs, stack interfaces.
+
+A "structure" on the wire is {cell: 3x3 (A), atoms: [[El, x, y, z] fractional, ...]}; inside Python it is an ASE Atoms object.
+"""
+import io
+import math
+import warnings
+
+import numpy as np
+from ase import Atoms
+from ase.data import atomic_masses, atomic_numbers, chemical_symbols, covalent_radii
+from ase.geometry import cellpar_to_cell
+
+try:
+    import spglib
+except ImportError:                                            # analysis then reports no space group; everything else works
+    spglib = None
+
+ORIGIN2 = {48, 50, 59, 68, 70, 85, 86, 88, 125, 126, 129, 130, 133, 134, 137, 138, 141, 142, 201, 203, 222, 224, 227, 228}   # origin choice 2 exists
+
+
+class StructureError(ValueError):
+    pass
+
+
+def to_dict(at):
+    return {'cell': np.round(at.cell[:], 8).tolist(),
+            'atoms': [[s, *np.round(p, 8).tolist()] for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions(wrap=False))]}
+
+
+def _symbols(syms):
+    for s in syms:
+        if s not in chemical_symbols[1:]:
+            raise StructureError(f'"{s}" is not a chemical element')
+    return syms
+
+
+def from_dict(d):
+    """Atoms from {cell|cellpar, atoms} (every atom listed) or {cellpar, spacegroup, sites} (asymmetric unit, expanded by symmetry)."""
+    try:
+        if d.get('spacegroup') not in (None, '') and not d.get('cell'):   # with a full cell every atom is already listed
+            from ase.spacegroup import crystal
+            sg = d['spacegroup']; sg = int(sg) if str(sg).strip().isdigit() else str(sg).strip()
+            sites = d.get('sites') or d.get('atoms')
+            els = _symbols([s[0] for s in sites]); xyz = [[float(v) for v in s[1:4]] for s in sites]
+            par = [float(v) for v in d['cellpar']]
+            _check_cell(cellpar_to_cell(par))
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                # ase uses origin choice 1 by default; the International Tables / most papers list choice 2 for these groups
+                num = sg if isinstance(sg, int) else None
+                if num is not None and not 1 <= num <= 230:
+                    raise StructureError('space-group number must be 1-230')
+                setting = int(d.get('setting') or (2 if num in ORIGIN2 else 1))
+                at = crystal(els, basis=xyz, spacegroup=sg, setting=setting, cellpar=par, onduplicates='keep', symprec=1e-3)
+            return Atoms(at.get_chemical_symbols(), scaled_positions=at.get_scaled_positions(), cell=at.cell[:], pbc=True)
+        cell = np.array(d['cell'], float) if d.get('cell') else cellpar_to_cell([float(v) for v in d['cellpar']])
+        _check_cell(cell)
+        rows = d.get('atoms') or d.get('sites')
+        if not rows:
+            raise StructureError('no atoms given')
+        els = _symbols([r[0] for r in rows]); xyz = np.array([[float(v) for v in r[1:4]] for r in rows])
+        if not np.isfinite(xyz).all():
+            raise StructureError('atomic positions must be numbers')
+        return Atoms(els, scaled_positions=xyz, cell=cell, pbc=True)
+    except StructureError:
+        raise
+    except Exception as e:                                     # noqa: BLE001
+        raise StructureError(f'could not build the structure: {e}') from e
+
+
+def _check_cell(cell):
+    cell = np.asarray(cell, float)
+    if cell.shape != (3, 3) or not np.isfinite(cell).all() or abs(np.linalg.det(cell)) < 1:
+        raise StructureError('the cell must be three independent vectors in Angstrom (volume above 1 A^3)')
+
+
+def parse(text, fmt='auto'):
+    """Atoms from the text of a structure file (CIF, POSCAR/CONTCAR, XYZ with lattice, QE input or output, XSF, Studio JSON)."""
+    import json
+    from ase.io import read
+    t = text.strip()
+    if not t:
+        raise StructureError('the file is empty')
+    if fmt == 'auto':
+        low = t.lower()
+        fmt = ('json' if t[0] in '{[' else 'cif' if '_cell_length_a' in low or low.startswith('data_') else 'espresso-in' if '&system' in low
+               else 'espresso-out' if 'program pwscf' in low else 'xsf' if 'primvec' in low else 'extxyz' if 'lattice=' in low else 'vasp')
+    if fmt == 'json':
+        d = json.loads(t); return from_dict(d.get('structure', d) if isinstance(d, dict) else d)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            at = read(io.StringIO(text if text.endswith('\n') else text + '\n'), format=fmt)
+    except Exception as e:                                     # noqa: BLE001
+        raise StructureError(f'could not read this as {fmt}: {e}') from e
+    occ = at.info.get('occupancy') or {}
+    if any(len(v) > 1 or abs(sum(v.values()) - 1) > 1e-3 for v in occ.values()):
+        raise StructureError('this file has partially occupied sites. DFT needs whole atoms: choose an ordered approximation first')
+    _check_cell(at.cell[:]); at.pbc = True
+    return Atoms(at.get_chemical_symbols(), scaled_positions=at.get_scaled_positions(), cell=at.cell[:], pbc=True)
+
+
+def write(at, fmt):
+    from ase.io import write as w
+    if fmt == 'cif':
+        b = io.BytesIO(); w(b, at, format='cif'); return b.getvalue().decode()
+    s = io.StringIO(); w(s, at[np.argsort(at.numbers, kind='stable')] if fmt == 'vasp' else at, format=fmt, **({'direct': True} if fmt == 'vasp' else {})); return s.getvalue()
+
+
+def _std(at, primitive, symprec=1e-3):
+    if spglib is None:
+        return at
+    r = spglib.standardize_cell((at.cell[:], at.get_scaled_positions(), at.numbers), to_primitive=primitive, symprec=symprec)
+    return at if r is None else Atoms(numbers=r[2], scaled_positions=r[1], cell=r[0], pbc=True)
+
+
+def primitive(at):
+    return _std(at, True)
+
+
+def conventional(at):
+    return _std(at, False)
+
+
+def neighbours(at, scale=1.18):
+    """Bonded pairs (i, j, vector): distance below scale x the sum of covalent radii."""
+    from ase.neighborlist import neighbor_list
+    r = covalent_radii[at.numbers] * scale
+    i, j, D = neighbor_list('ijD', at, r)
+    return i, j, D
+
+
+def min_distance(at):
+    """Smallest distance / (sum of covalent radii) over all pairs, and that pair."""
+    from ase.neighborlist import neighbor_list
+    i, j, d = neighbor_list('ijd', at, 4.0)
+    if len(d) == 0:
+        return None
+    ratio = d / (covalent_radii[at.numbers[i]] + covalent_radii[at.numbers[j]])
+    k = int(np.argmin(ratio))
+    return {'ratio': float(ratio[k]), 'd': float(d[k]), 'pair': [at.symbols[i[k]], at.symbols[j[k]]]}
+
+
+def bonded_units(at):
+    """Dimension (0 molecule, 1 chain, 2 layer, 3 network) of every bonded unit of the crystal."""
+    from .tools import molecules
+    return [m['dim'] for m in molecules(at)]
+
+
+def layered(at):
+    """Empty distance between layers (A) when every bonded unit of the crystal is a two-dimensional layer, else None."""
+    if len(at) > 400 or set(at.get_chemical_symbols()) <= {'Zn', 'Cd', 'Mg'} or set(bonded_units(at)) != {2}:
+        return None
+    C = conventional(at); best = 0.0
+    for ax in range(3):
+        u, v = C.cell[(ax + 1) % 3], C.cell[(ax + 2) % 3]; h = abs(np.linalg.det(C.cell[:])) / np.linalg.norm(np.cross(u, v))
+        z = np.sort(C.get_scaled_positions()[:, ax] % 1) * h; best = max(best, float(np.max(np.diff(np.append(z, z[0] + h)))))
+    return round(best, 2) if best > 1.5 else None
+
+
+def analyse(at):
+    """Everything the interface shows about a structure, plus sanity warnings in plain words."""
+    prim = primitive(at); m = sum(atomic_masses[at.numbers]); V = at.get_volume()
+    out = {'formula': at.get_chemical_formula('metal', empirical=True), 'natoms': len(at), 'natoms_primitive': len(prim), 'volume_A3': V,
+           'density_g_cm3': m * 1.66053907 / V, 'cellpar': np.round(at.cell.cellpar(), 5).tolist(), 'elements': sorted(set(at.get_chemical_symbols())),
+           'spacegroup': None, 'warnings': []}
+    if spglib is not None:
+        ds = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+        if ds is not None:
+            out.update(spacegroup=ds.number, sg_symbol=ds.international, nsym=len(ds.rotations), pointgroup=ds.pointgroup)
+            loose = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=5e-2)
+            if loose is not None and loose.number != ds.number:
+                out['warnings'].append(f'Almost symmetric: with a looser tolerance (0.05 A) the space group is {loose.international} instead of {ds.international}. '
+                                       'Rounded coordinates may be hiding the real symmetry, which makes runs slower.')
+    md = min_distance(at)
+    if md:
+        out['min_distance'] = md
+        if md['ratio'] < 0.72:
+            out['warnings'].append(f"{md['pair'][0]} and {md['pair'][1]} are only {md['d']:.2f} A apart, far below a chemical bond. The structure is probably wrong "
+                                   '(units, duplicated atoms, or a wrong origin choice for the space group).')
+    g = layered(at)
+    if g and len(at) > 1:
+        out['layer_gap_A'] = g
+    if out['density_g_cm3'] < 0.3:
+        out['warnings'].append('Very low density: is the cell in Angstrom, and does it contain all atoms?')
+    if len(prim) < len(at):
+        out['reducible'] = len(at) / len(prim)
+    return out
+
+
+def view(at, max_atoms=400):
+    """Cartesian atoms, bonds and cell for the 3D viewer (atoms on the cell boundary are repeated so that the cell looks complete)."""
+    f = at.get_scaled_positions(); pts, num = [], []
+    for p, n in zip(f, at.numbers):
+        rng = [[0, 1] if abs(x) < 1e-3 else ([0, -1] if abs(x - 1) < 1e-3 else [0]) for x in p]
+        for a in rng[0]:
+            for b in rng[1]:
+                for c in rng[2]:
+                    pts.append(p + [a, b, c]); num.append(n)
+    if len(pts) > max_atoms:
+        pts, num = f, at.numbers
+    X = np.array(pts) @ at.cell[:]; num = np.array(num); r = covalent_radii[num]; bonds = []
+    if len(X) <= 1500:
+        d = np.linalg.norm(X[:, None] - X[None], axis=-1)
+        i, j = np.where((d > 0.5) & (d < 1.18 * (r[:, None] + r[None])))
+        bonds = [[int(a), int(b)] for a, b in zip(i, j) if a < b]
+    return {'cell': at.cell[:].tolist(), 'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)], 'bonds': bonds}
+
+
+def supercell(at, n):
+    n = [int(x) for x in n]
+    if min(n) < 1 or np.prod(n) * len(at) > 2000:
+        raise StructureError('supercell factors must be at least 1 and give at most 2000 atoms')
+    return at.repeat(n)
+
+
+# ---------------------------------------------------------------- surfaces and interfaces
+def oriented(at, hkl, max_layers=12):
+    """The bulk crystal re-cut with (hkl) in the xy plane: a periodic cell whose third vector is exactly along z.
+    Miller indices refer to the conventional cell (ase.build.surface reads them in the basis of the cell it is given)."""
+    from ase.build import surface
+    hkl = tuple(int(x) for x in hkl)
+    if hkl == (0, 0, 0):
+        raise StructureError('Miller indices cannot all be zero')
+    conv = conventional(at)
+    for n in range(1, max_layers + 1):
+        s = surface(conv, hkl, n, periodic=True)
+        c = s.cell[:]
+        f = np.linalg.solve(c[:2, :2].T, c[2, :2])             # in-plane part of the stacking vector, in units of the surface cell
+        if np.allclose(f, np.round(f), atol=1e-4):
+            c = c.copy(); c[2] = [0, 0, c[2, 2]]
+            pos = s.get_positions(); s = Atoms(numbers=s.numbers, positions=pos, cell=c, pbc=True); s.wrap(eps=1e-6)
+            s = _reduce_slab(s)
+            i = np.lexsort((np.round(s.get_scaled_positions()[:, 0], 4), np.round(s.positions[:, 2], 3)))
+            return s[i]
+    raise StructureError(f'no orthogonal stacking period within {max_layers} layers for this surface; try another orientation')
+
+
+def _reduce_slab(s):
+    """Smallest cell with the same z axis: divide out pure translations (in the plane, then along z)."""
+    f = s.get_scaled_positions(); num = s.numbers; n0 = len(s)
+    T = []
+    k = np.where(num == num[0])[0]
+    for j in k[1:]:
+        t = (f[j] - f[k[0]]) % 1.0
+        g = (f + t) % 1.0
+        d = np.abs(g[:, None] - f[None]); d = np.minimum(d, 1 - d) @ np.abs(np.diag(s.cell.lengths())); d = np.linalg.norm(d, axis=-1)
+        m = np.argmin(d, axis=1)
+        if d[np.arange(n0), m].max() < 1e-2 and np.array_equal(num[m], num) and len(set(m.tolist())) == n0:
+            T.append(t)
+    if not T:
+        return s
+    C = s.cell[:]
+    P = [t - np.round(t) for t in T if min(t[2], 1 - t[2]) < 1e-5]                               # translations inside the plane
+    V = [v for v in ((p[0] * C[0] + p[1] * C[1])[:2] for p in P)]
+    lat = [C[0][:2], C[1][:2]] + V + [v + a * C[0][:2] + b * C[1][:2] for v in V for a in (-1, 0, 1) for b in (-1, 0, 1)]
+    lat = sorted((v for v in lat if np.linalg.norm(v) > 0.5), key=np.linalg.norm)
+    a = lat[0]; area0 = abs(np.cross([*C[0][:2], 0], [*C[1][:2], 0])[2]); best = None
+    for v in lat[1:]:
+        ar = abs(a[0] * v[1] - a[1] * v[0])
+        if ar > 1e-3 * area0 and (best is None or ar < best[0] - 1e-6):
+            best = (ar, v)
+    b = best[1]
+    if a[0] * b[1] - a[1] * b[0] < 0:
+        b = -b
+    z = [t[2] for t in T if min(t[0], 1 - t[0]) < 1e-5 and min(t[1], 1 - t[1]) < 1e-5 and t[2] > 1e-5]
+    lz = C[2, 2] * (min(z) if z else 1.0)
+    cell = np.array([[*a, 0], [*b, 0], [0, 0, lz]]); th = math.atan2(a[1], a[0]); R = np.array([[math.cos(th), -math.sin(th), 0], [math.sin(th), math.cos(th), 0], [0, 0, 1]])
+    pos = s.positions; g = np.linalg.solve(cell.T, pos.T).T % 1.0; g[np.abs(g - 1) < 1e-5] = 0
+    keep = []
+    for i in range(n0):
+        dd = [np.linalg.norm((np.abs(g[i] - g[j]) - np.round(np.abs(g[i] - g[j]))) @ cell) for j in keep if num[j] == num[i]]
+        if not dd or min(dd) > 1e-2:
+            keep.append(i)
+    if abs(len(keep) / n0 - abs(np.linalg.det(cell)) / s.get_volume()) > 1e-3:                    # reduction not clean: keep the larger cell
+        return s
+    return Atoms(numbers=num[keep], scaled_positions=g[keep], cell=cell @ R, pbc=True)
+
+
+def _planes(z, L, tol=0.15):
+    """Atomic planes along z (periodic): list of index arrays from the bottom up, cut at the widest spacing."""
+    o = np.argsort(z); zs = z[o]; gaps = np.diff(np.append(zs, zs[0] + L)); k = int(np.argmax(np.round(gaps, 3)))
+    o = np.roll(o, -(k + 1)); zz = z[o].copy(); zz[zz < z[o[0]] - 1e-9] += L
+    return o, zz
+
+
+def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False):
+    """Symmetric-as-cut slab of about `thickness` A with `vacuum` A of empty space, cut at the widest interplanar gap; optional H caps."""
+    u = oriented(at, hkl); L = u.cell[2, 2]; n = max(1, int(math.ceil(thickness / L - 0.25)))
+    o, zz = _planes(u.positions[:, 2], L); u = u[o]; p = u.positions.copy(); p[:, 2] = zz - zz.min(); u.positions = p
+    s = u.repeat((1, 1, n)); h = np.ptp(s.positions[:, 2]); s.info['bulk_period'] = L
+    if passivate:
+        s = _cap(s, u, n)
+    p = s.positions; lo = p[:, 2].min(); H = np.ptp(p[:, 2])
+    c = s.cell[:].copy(); c[2] = [0, 0, H + vacuum]; s.set_cell(c); s.positions[:, 2] += vacuum / 2 - lo
+    s.info.update(thickness=float(h), period=float(L), nperiods=n)
+    if len(s) > 400:
+        raise StructureError(f'this slab has {len(s)} atoms; reduce the thickness')
+    return s
+
+
+def _cap(s, u, n):
+    """Hydrogen on every bond cut by the surface: along the missing bulk bond, at the sum of covalent radii."""
+    i, j, D = neighbours(s); top = s.cell[2, 2]; add = []
+    for a, b, d in zip(i, j, D):
+        z = s.positions[a, 2] + d[2]
+        if z < s.positions[:, 2].min() - 1e-3 or z > s.positions[:, 2].max() + 1e-3:
+            r = covalent_radii[s.numbers[a]] + covalent_radii[1]
+            add.append(s.positions[a] + d / np.linalg.norm(d) * r)
+    if add:
+        s = s + Atoms('H' * len(add), positions=add)
+    return s
+
+
+def _reduce2(a, b):
+    """Gauss reduction of a 2D lattice basis; returns the short basis and the integer matrix that made it."""
+    M = np.eye(2, dtype=int); a, b = np.array(a, float), np.array(b, float)
+    for _ in range(100):
+        if np.linalg.norm(a) > np.linalg.norm(b) + 1e-9:
+            a, b = b, a; M = M[::-1]
+        k = int(np.round(np.dot(a, b) / np.dot(a, a)))
+        if k == 0:
+            break
+        b = b - k * a; M = np.array([M[0], M[1] - k * M[0]])
+    if a[0] * b[1] - a[1] * b[0] < 0:
+        b = -b; M = np.array([M[0], -M[1]])
+    elif np.dot(a, b) < -1e-9 and False:
+        pass
+    return a, b, M
+
+
+def match(A, B, max_area=150.0, max_strain=0.06, limit=12):
+    """Common in-plane supercells of two oriented bulk cells (Zur & McGill, J. Appl. Phys. 55, 378 (1984)).
+    B is strained onto A. Returns candidates sorted by size and strain: {na, nb, area, strain (max |eps|), eps: [e1, e2], MA, MB, atoms}."""
+    a2, b2 = A.cell[:2, :2], B.cell[:2, :2]; areaA, areaB = abs(np.linalg.det(a2)), abs(np.linalg.det(b2)); out = []
+
+    def hnf(n):
+        return [np.array([[p, q], [0, n // p]]) for p in range(1, n + 1) if n % p == 0 for q in range(n // p)]
+
+    for na in range(1, int(max_area / areaA) + 1):
+        for nb in range(1, int(max_area / areaB) + 1):
+            if abs(nb * areaB / (na * areaA) - 1) > 2.2 * max_strain:
+                continue
+            RA = [(_reduce2(*(m @ a2)), m) for m in hnf(na)]; RB = [(_reduce2(*(m @ b2)), m) for m in hnf(nb)]
+            for (ua, va, Ma), ma in RA:
+                for (ub, vb, Mb), mb in RB:
+                    for S in (np.eye(2, dtype=int), np.array([[0, 1], [-1, 0]]), np.array([[1, 0], [-1, 1]]), np.array([[1, -1], [0, 1]]), np.array([[1, 0], [1, 1]]), np.array([[1, 1], [0, 1]])):
+                        X = np.array([ua, va]); Y = S @ np.array([ub, vb])
+                        # deformation F: Y F = R X  -> principal strains from the metric tensors (independent of the relative rotation)
+                        F = np.linalg.solve(Y, X); w = np.sqrt(np.linalg.eigvalsh(F @ F.T)); e = w - 1
+                        if np.abs(e).max() <= max_strain:
+                            out.append(dict(na=na, nb=nb, area=na * areaA, strain=float(np.abs(e).max()), eps=[float(x) for x in e],
+                                            MA=(Ma @ ma).tolist(), MB=(S @ Mb @ mb).tolist()))
+    out.sort(key=lambda d: (round(d['area'], 2), round(d['strain'], 5)))
+    keep, seen = [], set()
+    for d in out:
+        k = (d['na'], d['nb'], round(d['strain'], 4))
+        if k in seen:
+            continue
+        seen.add(k)
+        if any(x['area'] <= d['area'] + 1e-6 and x['strain'] <= d['strain'] + 1e-4 for x in keep):   # dominated: larger and no better
+            continue
+        keep.append(d)
+    return keep[:limit]
+
+
+def _inplane(u, M, nz):
+    """Supercell of an oriented bulk cell: in-plane matrix M (rows), nz periods along z."""
+    from ase.build import make_supercell
+    P = np.eye(3, dtype=int); P[:2, :2] = np.array(M); P[2, 2] = nz
+    if np.linalg.det(P) < 0:
+        raise StructureError('left-handed supercell')
+    return make_supercell(u, P)
+
+
+def _layer(u, M, nz, inplane, cz):
+    """nz periods of u in supercell M, strained so that its in-plane cell becomes `inplane` (2x2) and each period is cz tall."""
+    s = _inplane(u, M, nz); f = s.get_scaled_positions(); cell = np.zeros((3, 3)); cell[:2, :2] = inplane; cell[2, 2] = cz * nz
+    f[np.abs(f - 1) < 1e-6] = 0
+    return Atoms(numbers=s.numbers, scaled_positions=f, cell=cell, pbc=True)
+
+
+def interface(A, B, hklA, hklB, m=None, tA=10.0, tB=10.0, poisson=0.9, gap=None, shift=(0.0, 0.0), max_area=150.0, max_strain=0.06):
+    """Periodic A|B superlattice plus the two strained bulk references needed for a band offset.
+
+    B is strained in the plane onto A; its height per period changes by (1 - poisson * mean strain) (poisson = 2 C12/C11 on (001), ~0.9).
+    gap None: `coherent` stacking when both materials have the same structure type (atoms continue the same lattice), else the spacing
+    at the junction is set so that the closest atoms sit at the sum of their covalent radii. shift: lateral offset of B (fractions)."""
+    ua, ub = oriented(A, hklA), oriented(B, hklB)
+    if m is None:
+        c = match(ua, ub, max_area, max_strain)
+        if not c:
+            raise StructureError(f'no common cell below {max_area:g} A^2 and {100 * max_strain:g} % strain. Allow more strain or a larger cell, or try other surfaces')
+        m = c[0]
+    XA = np.array(m['MA']) @ ua.cell[:2, :2]
+    e = float(np.mean(m['eps'])); cA = ua.cell[2, 2]; cB = ub.cell[2, 2] * (1 - poisson * e)
+    # rotate the common cell so that its first vector is along x
+    th = math.atan2(XA[0, 1], XA[0, 0]); R = np.array([[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]]); Xr = XA @ R
+    nA, nB = max(1, round(tA / cA)), max(1, round(tB / cB))
+    refA, refB = _layer(ua, m['MA'], 1, Xr, cA), _layer(ub, m['MB'], 1, Xr, cB)
+    LA, LB = _layer(ua, m['MA'], nA, Xr, cA), _layer(ub, m['MB'], nB, Xr, cB)
+    same = _same_type(ua, ub) and m['na'] == m['nb'] and tuple(np.abs(hklA)) == tuple(np.abs(hklB)) and np.array_equal(m['MA'], m['MB'])
+    coherent = same and gap is None
+    if coherent:
+        pa, pb = LA.positions.copy(), LB.positions.copy(); pb[:, 2] += LA.cell[2, 2]; H = LA.cell[2, 2] + LB.cell[2, 2]
+    else:
+        def flat(S, L):
+            o, zz = _planes(S.positions[:, 2], L); p = S.positions[o].copy(); p[:, 2] = zz - zz.min(); return o, p
+        oa, pa = flat(LA, LA.cell[2, 2]); ob, pb = flat(LB, LB.cell[2, 2]); LA, LB = LA[oa], LB[ob]
+        pb[:, :2] += np.array(shift, float) @ Xr
+        ha, hb = np.ptp(pa[:, 2]), np.ptp(pb[:, 2])
+        d1 = gap if gap is not None else _contact(pa, LA.numbers, pb, LB.numbers, Xr, ha)
+        d2 = gap if gap is not None else _contact(pb, LB.numbers, pa, LA.numbers, Xr, hb)
+        pb[:, 2] += ha + d1; H = ha + d1 + hb + d2
+    cell = np.zeros((3, 3)); cell[:2, :2] = Xr; cell[2, 2] = H
+    S = Atoms(numbers=np.append(LA.numbers, LB.numbers), positions=np.vstack([pa, pb]), cell=cell, pbc=True); S.wrap(eps=1e-7)
+    if len(S) > 600:
+        raise StructureError(f'{len(S)} atoms: too large. Choose thinner layers or a smaller common cell')
+    info = dict(match=m, coherent=bool(coherent), nA=int(nA), nB=int(nB), periodA=float(cA), periodB=float(cB), natoms=len(S), nA_atoms=len(LA), strain=m['strain'],
+                zA=float(pa[:, 2].min() + np.ptp(pa[:, 2]) / 2), zB=float(pb[:, 2].min() + np.ptp(pb[:, 2]) / 2), height=float(H),
+                tA=float(np.ptp(pa[:, 2])), tB=float(np.ptp(pb[:, 2])))
+    return S, refA, refB, info
+
+
+def _contact(p1, n1, p2, n2, X, h):
+    """Smallest spacing d such that no atom of slab 2 (placed at h + d) comes closer than the covalent-radius sum to slab 1."""
+    d = 0.0; r1, r2 = covalent_radii[n1], covalent_radii[n2]
+    sh = np.array([[i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]) @ X
+    for a in np.where(p1[:, 2] > h - 3.5)[0]:
+        for b in np.where(p2[:, 2] < 3.5)[0]:
+            rs = r1[a] + r2[b]; dx = p2[b, :2] + sh - p1[a, :2]; q = rs ** 2 - (dx ** 2).sum(1); q = q[q > 0]
+            if len(q):
+                d = max(d, float(np.sqrt(q.max()) + p1[a, 2] - h - p2[b, 2]))
+    return max(d, 1.0)
+
+
+def _same_type(a, b):
+    """Same structure type: equal atom count and the same sites (fractional) with a one-to-one mapping of the elements."""
+    if len(a) != len(b):
+        return False
+    fa, fb = a.get_scaled_positions(), b.get_scaled_positions(); mp = {}
+    for i in range(len(a)):
+        d = np.abs(fa[i] - fb); d = np.minimum(d, 1 - d); k = int(np.argmin((d ** 2).sum(1)))
+        if (d[k] > 0.03).any() or mp.setdefault(a.numbers[i], b.numbers[k]) != b.numbers[k]:
+            return False
+    return True

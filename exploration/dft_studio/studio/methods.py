@@ -1,0 +1,149 @@
+"""What Studio knows about functionals, engines and goals: the text shown in the interface and the rules the advisor uses.
+
+Accuracy numbers marked "this project" are read live from data/benchmarks (accuracy_table), not typed in here.
+"""
+import glob
+import json
+import os
+
+from . import REPO, ROOT
+
+_D = os.path.join(ROOT, 'data')
+FUNCTIONALS = json.load(open(os.path.join(_D, 'functionals.json')))   # source: data/make_methods.py
+_LIBXC = None
+CUSTOM = dict(id='libxc', name='Any libxc functional', group='Expert: any libxc functional', year=None, cost=1, gpaw='libxc', qe='libxc', abinit=None, vasp=None,
+              short='Pick any exchange and correlation from the 700 functionals of the libxc library.', use=['Reproducing a paper that used an unusual functional', 'Testing how sensitive a result is to the functional'],
+              avoid=['Unless you know why you want it: most of these were designed for a special purpose'], gap='depends', lattice='depends', ref=['Lehtola et al., SoftwareX 7, 1 (2018)', '10.1016/j.softx.2017.11.002'])
+
+
+def libxc():
+    """Every functional of libxc with a usability verdict for the "any libxc" option: {id: row + usable, why}."""
+    global _LIBXC
+    if _LIBXC is None:
+        _LIBXC = {}
+        for r in json.load(open(os.path.join(_D, 'libxc.json')))['functionals']:
+            why = ('' if r['kind'] in ('X', 'C', 'XC') else 'a kinetic-energy functional, not exchange-correlation')
+            n = r['id']
+            if not why and r['family'].startswith('HYB'):
+                why = 'a hybrid: use the named hybrids, which set up exact exchange properly'
+            elif not why and ('_1D_' in n or '_2D_' in n):
+                why = 'made for one- or two-dimensional model systems'
+            elif not why and (r['lapl'] and n not in ('MGGA_X_TB09', 'MGGA_X_BJ06')):
+                why = 'needs the Laplacian of the density, which the engines do not provide'
+            elif not why and r['family'] not in ('LDA', 'GGA', 'MGGA'):
+                why = 'not a semilocal functional'
+            _LIBXC[n] = dict(r, usable=not why, why=why)
+    return _LIBXC
+
+
+def custom_check(xc):
+    """Validate a user's list of libxc names: one exchange-correlation functional, or one exchange plus one correlation. Returns the list."""
+    L = libxc(); xc = [x for x in (xc or []) if x]
+    if not 1 <= len(xc) <= 2:
+        raise ValueError('choose one combined functional (XC), or one exchange and one correlation')
+    for x in xc:
+        if x not in L:
+            raise ValueError(f'{x} is not in libxc {json.load(open(os.path.join(_D, "libxc.json")))["version"]}')
+        if not L[x]['usable']:
+            raise ValueError(f'{x} is {L[x]["why"]}')
+    k = sorted(L[x]['kind'] for x in xc)
+    if len(xc) == 2 and k != ['C', 'X'] or len(xc) == 1 and k == ['C']:
+        raise ValueError('choose one combined functional (XC), or one exchange (X) and one correlation (C)')
+    return sorted(xc, key=lambda x: '_C_' in x)
+
+
+def qe_libxc(xc):
+    """Quantum ESPRESSO spelling of a libxc combination: six slots LDA x, LDA c, GGA x, GGA c, meta x, meta c; L marks a libxc number."""
+    s = ['000I'] * 6; L = libxc()
+    for x in custom_check(xc):
+        r = L[x]; s[2 * ('LDA', 'GGA', 'MGGA').index(r['family']) + (r['kind'] == 'C')] = f'{r["n"]:03d}L'      # an XC functional goes in the exchange slot
+    return 'XC-' + '-'.join(s)
+
+
+def functional(i):
+    return CUSTOM if i == 'libxc' else get(FUNCTIONALS, i)
+
+
+ENGINES = [
+ dict(id='gpaw', name='GPAW', runs=True, site='https://gpaw.readthedocs.io', license='Free (GPL)',
+      short='Python-based, PAW datasets for almost every element included.',
+      best=['Easiest start: no pseudopotential hunting', 'Dielectric function and loss function for dark-matter rates (the project chain uses it)', 'TB09, hybrids, GW and spin-orbit from one tool', 'Scripts you can read and change'],
+      weak=['Spin-orbit coupling is added after the SCF. In its ZORA form, which Studio uses, this agrees with fully relativistic Quantum ESPRESSO to about 0.05 eV, also for Pb. GPAW\'s default form is wrong by up to 0.5 eV for Pb', 'No fully self-consistent spin-orbit with meta-GGAs'],
+      goals=['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'optics', 'phonons', 'elastic', 'slab', 'interface', 'defect']),
+ dict(id='qe', name='Quantum ESPRESSO', runs=True, site='https://www.quantum-espresso.org', license='Free (GPL)',
+      short='The standard open plane-wave code. Fast, parallel, needs pseudopotential files.',
+      best=['Self-consistent spin-orbit coupling: use it for Pb, Bi, Tl, Hg', 'Large cells and many cores (k-point pools)', 'Phonons and electron-phonon coupling with ph.x and EPW', 'Van der Waals corrections (D3)'],
+      weak=['You must supply one pseudopotential file per element', 'No spin-orbit with meta-GGAs', 'Error messages are terse (Studio translates the common ones)'],
+      goals=['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'phonons', 'elastic', 'slab', 'interface']),
+ dict(id='abinit', name='ABINIT', runs=True, site='https://www.abinit.org', license='Free (GPL)',
+      short='Plane-wave code with strong response-function and many-body features.',
+      best=['An independent check of a Quantum ESPRESSO result with the same norm-conserving files', 'Response functions and GW beyond Studio, starting from the same input'],
+      weak=['Studio supports it for basic goals only', 'Needs norm-conserving files (UPF 2 or psp8)'],
+      goals=['scf', 'relax', 'bands']),
+ dict(id='vasp', name='VASP', runs=False, site='https://www.vasp.at', license='Commercial licence',
+      short='Widely used on clusters. Studio writes the inputs; you run them where you have a licence.',
+      best=['Clusters where it is already installed', 'Hybrid functionals and large cells'], weak=['Not run or tracked from Studio. You add the POTCAR yourself', 'These inputs have not been run by us'],
+      goals=['scf', 'relax', 'bands', 'dos', 'slab', 'interface']),
+]
+for _e in ENGINES:
+    _e['functionals'] = [r['id'] for r in FUNCTIONALS if r[_e['id']]] + (['libxc'] if CUSTOM[_e['id']] else [])
+
+GOALS = [
+ dict(id='scf', name='Ground state and gap', icon='atom', q='How much energy does it have, and is there a gap?',
+      what='Solves for the electron density once. Gives the total energy, forces, and the gap on the k-point grid. Start here.'),
+ dict(id='relax', name='Relax the structure', icon='relax', q='Where do the atoms want to sit?',
+      what='Moves the atoms (and optionally the cell) until the forces vanish. Do this when the structure is computed, strained or guessed. With a measured structure, relax positions only or not at all.', needs_energy=True),
+ dict(id='bands', name='Band structure', icon='bands', q='What do the energy bands look like?',
+      what='Energies along lines between high-symmetry points. Shows whether the gap is direct, the band masses and where the edges are.'),
+ dict(id='dos', name='Density of states', icon='dos', q='How many states are there at each energy?',
+      what='Counts states per energy interval on a dense k-point grid. Shows semicore levels and how fast states open up at the band edges.'),
+ dict(id='converge', name='Convergence test', icon='converge', q='Are my cutoff and k-points good enough?',
+      what='Repeats the calculation with better settings until the answer stops moving. Do this once for every new material before trusting anything else.', needs_energy=True),
+ dict(id='eos', name='Equation of state', icon='eos', q='What are its lattice constant and stiffness?',
+      what='Energy against volume, fitted with a Birch-Murnaghan curve. Gives the equilibrium lattice constant and the bulk modulus.', needs_energy=True),
+ dict(id='optics', name='Dielectric and loss function', icon='optics', q='How does it absorb energy?',
+      what='The response to a long-wavelength field (RPA): dielectric function and energy-loss function. This is the quantity dark-matter absorption and scattering rates are built from.'),
+ dict(id='phonons', name='Phonons', icon='phonons', q='How do the atoms vibrate? Is the structure stable?',
+      what='Displaces atoms in a supercell and reads the forces. Gives the vibration bands, heat capacity and sound speeds. Imaginary modes mean the structure wants to distort. Feeds the single-phonon dark-matter rates.', needs_energy=True),
+ dict(id='elastic', name='Elastic constants', icon='elastic', q='How stiff is it, and in which directions?',
+      what='Strains the cell in six ways and reads the stress. Gives the stiffness tensor, bulk and shear modulus, sound speeds and the Debye temperature.', needs_energy=True),
+ dict(id='slab', name='Surface: band edges against vacuum', icon='slab', q='How deep are the band edges below vacuum?',
+      what='A slab with empty space on both sides gives the work function, or the ionisation potential and electron affinity. Use it to line up two materials quickly.'),
+ dict(id='interface', name='Interface: band offset', icon='interface', q='Do charges roll across the junction or get stuck?',
+      what='Stacks two materials in one periodic cell and lines up their bands through the electrostatic potential (Van de Walle and Martin). Made in the Interfaces page.'),
+ dict(id='defect', name='Defect or dopant', icon='defect', q='Does it donate or accept electrons, and how deep is its level?',
+      what='Puts one impurity, vacancy or extra atom into a supercell, in several charge states. Gives the donor and acceptor levels and the formation energy. Made in the Defects page.', needs_energy=True),
+]
+NEEDS_ENERGY = ('relax', 'converge', 'eos', 'phonons', 'elastic', 'defect', 'slab', 'interface')
+
+SMEARING_HELP = 'Fractional filling near the Fermi level. Needed for metals and helps narrow-gap materials converge.'
+HUBBARD_U = {'Ti': 3.0, 'V': 3.25, 'Cr': 3.7, 'Mn': 3.9, 'Fe': 5.3, 'Co': 3.32, 'Ni': 6.2, 'Cu': 4.0, 'Eu': 6.0, 'Gd': 6.0, 'Er': 6.0, 'U': 4.0, 'Ce': 4.5}   # eV; common literature choices, starting values only
+HUBBARD_L = {**{e: 'd' for e in ('Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu')}, **{e: 'f' for e in ('Eu', 'Gd', 'Er', 'U', 'Ce')}}
+HUBBARD_N = {**{e: 3 for e in ('Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu')}, **{e: 4 for e in ('Eu', 'Gd', 'Er', 'Ce')}, 'U': 5}
+MAGMOM = {'Cr': 3.0, 'Mn': 4.0, 'Fe': 2.5, 'Co': 1.7, 'Ni': 0.8, 'Eu': 7.0, 'Gd': 7.0, 'V': 1.0, 'Er': 3.0, 'U': 2.0}
+
+
+def get(table, i):
+    for r in table:
+        if r['id'] == i:
+            return r
+    raise KeyError(i)
+
+
+def accuracy_table():
+    """Measured gap and this project's computed gaps (with spin-orbit), eV, from data/benchmarks. Missing files are skipped."""
+    out = {}
+    p = os.path.join(REPO, 'data', 'benchmarks', 'soc_correction.json')
+    if os.path.exists(p):
+        for m, d in json.load(open(p)).items():
+            if not isinstance(d, dict) or 'eg_expt' not in d or d.get('compare') != 'signed':
+                continue                                        # inverted-gap materials use another convention: not comparable in one column
+            r = out[m] = {'expt': d['eg_expt']}
+            for k, n in (('pbe', 'PBE'), ('r2scan', 'r2SCAN'), ('tb09', 'TB09')):
+                if k in d:
+                    r[n] = round(d[k]['corrected'], 3)
+    for f in glob.glob(os.path.join(REPO, 'data', 'benchmarks', 'hse', 'hse_gpaw_*_k4.json')):
+        d = json.load(open(f))
+        if d['material'] in out:
+            out[d['material']]['HSE06'] = round(d['gap_hse'], 3)
+    return out

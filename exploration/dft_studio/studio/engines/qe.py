@@ -1,0 +1,447 @@
+"""Quantum ESPRESSO: writes the input files of a job, the ordered list of programs to run, and reads the results back.
+
+Input files are ordinary QE inputs with short comments. A job with several geometries (convergence, equation of state, phonons, elastic
+constants, interfaces) is a list of pw.x runs in one folder, each with its own prefix."""
+import glob
+import json
+import math
+import os
+import re
+import xml.etree.ElementTree as ET
+
+import numpy as np
+from ase.data import atomic_masses, atomic_numbers
+
+from .. import config
+from .. import methods as M
+
+RY, HA, BOHR = 13.605693123, 27.211386246, 0.529177210903
+DISP = {'d3bj': ("'dft-d3'", 4), 'd3zero': ("'dft-d3'", 3), 'd2': ("'grimme-d2'", None), 'ts': ("'ts-vdw'", None), 'mbd': ("'many-body dispersion'", None)}
+
+
+# ---------------------------------------------------------------- pseudopotentials
+def read_upf_header(path):
+    """{element, z_valence, rel (no|scalar|full), type (NC|US|PAW), xc, l_max, orbitals, mesh cutoff hints} from a UPF 1 or 2 file."""
+    with open(path, errors='replace') as f:
+        t = f.read(400000)
+    h = {}
+    m = re.search(r'<PP_HEADER(.*?)(/>|>)', t, re.S)
+    if m and '=' in m[1]:
+        a = {k: v.strip() for k, v in re.findall(r'(\w+)\s*=\s*"([^"]*)"', m[1])}
+        h = dict(element=a.get('element', '').strip(), z_valence=float(a.get('z_valence', 0).replace('D', 'E')), rel=a.get('relativistic', 'scalar'), type=a.get('pseudo_type', 'NC'), xc=a.get('functional', ''),
+                 l_max=int(a.get('l_max', 0) or 0), so=a.get('has_so', 'F').strip().upper()[:1] == 'T' or a.get('has_so', '').lower() == '.true.', nlcc=a.get('core_correction', 'F').upper().strip('.')[:1] == 'T',
+                 ecut=float((a.get('wfc_cutoff') or '0').replace('D', 'E')), nwfc=int(a.get('number_of_wfc', 0) or 0))
+    else:
+        b = re.search(r'<PP_HEADER>(.*?)</PP_HEADER>', t, re.S)
+        if not b:
+            return None
+        L = b[1].strip().splitlines(); z = next((x.split()[0] for x in L if 'Z valence' in x), '0'); so = '<PP_ADDINFO>' in t or 'PP_SPIN_ORB' in t
+        h = dict(element=L[1].split()[0], z_valence=float(z.replace('D', 'E')), rel='full' if so else 'scalar', type=L[2].split()[0], xc=' '.join(L[4].split()[:4]) if len(L) > 4 else '', l_max=2, so=so, nlcc='T' in L[3].split()[0], ecut=0.0, nwfc=t.count('<PP_CHI') or 1)
+    h['orbitals'] = sorted({x.lower() for x in re.findall(r'\blabel\s*=\s*"\d([SPDFspdf])"', t)}, key='spdf'.index)
+    h['file'], h['path'] = os.path.basename(path), os.path.abspath(path)
+    return h if h['element'] in atomic_numbers else None
+
+
+_PP = {}
+
+
+def pseudos():
+    """Every readable pseudopotential in the search folders: [{element, rel, type, path, ...}]."""
+    out = []
+    for d in config.pseudo_dirs():
+        for p in sorted(glob.glob(os.path.join(d, '*.[uU][pP][fF]')) + glob.glob(os.path.join(d, '*.upf.gz'))[:0]):
+            k = (p, os.path.getmtime(p))
+            if k not in _PP:
+                try:
+                    _PP[k] = read_upf_header(p)
+                except (OSError, ValueError, StopIteration, IndexError):
+                    _PP[k] = None
+            if _PP[k]:
+                out.append(_PP[k])
+    return out
+
+
+def choose_pseudos(els, soc, chosen=None):
+    """{element: header}, and the list of elements without a usable file. With spin-orbit coupling fully relativistic files are needed."""
+    allp = pseudos(); out, missing = {}, []
+    for e in els:
+        c = [p for p in allp if p['element'] == e]
+        if chosen and chosen.get(e):
+            c = [p for p in c if p['path'] == chosen[e] or p['file'] == chosen[e]]
+        if soc:
+            c = [p for p in c if p['so']]
+        else:
+            c = sorted(c, key=lambda p: p['so'])                       # prefer scalar-relativistic files; QE averages fully relativistic ones
+        if c:
+            out[e] = c[0]
+        else:
+            missing.append(e)
+    return out, missing
+
+
+# ---------------------------------------------------------------- input files
+def _f(v):
+    if isinstance(v, bool):
+        return '.true.' if v else '.false.'
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return f'{v:.10g}'.replace('e', 'd') if 'e' in f'{v:.10g}' else (f'{v:.10g}' if '.' in f'{v:.10g}' else f'{v:.10g}.0')
+    return v if str(v).startswith("'") else f"'{v}'"
+
+
+def _nl(name, d):
+    return f'&{name}\n' + ''.join(f'  {k} = {_f(v)}\n' for k, v in d.items() if v is not None) + '/\n'
+
+
+def cell_text(cell, atoms, pos_flags=None):
+    t = 'CELL_PARAMETERS angstrom\n' + ''.join('  ' + ' '.join(f'{v:14.9f}' for v in r) + '\n' for r in cell)
+    t += 'ATOMIC_POSITIONS crystal\n' + ''.join(f'  {a[0]:4s} ' + ' '.join(f'{float(v):13.9f}' for v in a[1:4]) + '\n' for a in atoms)
+    return t
+
+
+def kp_grid(k):
+    return 'K_POINTS automatic\n  {} {} {} 0 0 0\n'.format(*[int(x) for x in k])
+
+
+def kp_list(K):
+    return f'K_POINTS crystal\n{len(K)}\n' + ''.join('  ' + ' '.join(f'{v:13.9f}' for v in k) + ' 1.0\n' for k in K)
+
+
+class Deck:
+    """Shared settings of a job; .pw(...) writes one pw.x input."""
+
+    def __init__(self, job):
+        p, s = job['params'], job['structure']; self.job, self.p, self.s = job, p, s; f = self.f = M.functional(p['functional'])
+        self.els = list(dict.fromkeys(a[0] for a in s['atoms'])); x = job.get('extra', {})
+        for k in ('refA', 'refB', 'bulk_reference'):
+            if x.get(k):
+                self.els = list(dict.fromkeys(self.els + [a[0] for a in x[k]['atoms']]))
+        self.soc = bool(p.get('soc')); self.spin = bool(p.get('spin')) and not self.soc
+        self.pp, self.missing = choose_pseudos(self.els, self.soc, p.get('pseudos'))
+        self.dual = 4.0 if all(q['type'] in ('NC', 'SL') for q in self.pp.values()) else 8.0
+        self.ecut = float(p['ecut']) / RY
+        self.files, self.steps = {}, []
+
+    def nel(self, atoms):
+        return sum(self.pp[a[0]]['z_valence'] for a in atoms if a[0] in self.pp) - float(self.p.get('charge') or 0)
+
+    def pw(self, name, label, calc='scf', s=None, kpts=None, kcard=None, system=None, control=None, electrons=None, ions=None, cellnl=None, prefix='studio', plain=False, spin=None):
+        p, f = self.p, self.f; s = s or self.s; els = [e for e in self.els if any(a[0] == e for a in s['atoms'])]; soc, spin_ = self.soc, self.spin if spin is None else spin
+        conv = float(p['conv'])
+        C = dict(calculation=calc, prefix=prefix, outdir='./tmp', pseudo_dir='./pseudo', verbosity='high', disk_io='low' if calc in ('scf', 'nscf', 'bands') else 'low', etot_conv_thr=None, forc_conv_thr=None)
+        if calc in ('relax', 'vc-relax'):
+            C.update(forc_conv_thr=float(p['fmax']) / (RY / BOHR), etot_conv_thr=1e-5, nstep=int((p.get('options') or {}).get('max_steps', 60)))
+        if calc == 'scf':
+            C.update(tprnfor=not f.get('no_energy'))
+        C.update(control or {})
+        Y = dict(ibrav=0, nat=len(s['atoms']), ntyp=len(els), ecutwfc=round(self.ecut, 4), ecutrho=round(self.ecut * self.dual, 4))
+        Y.update(occupations='smearing', smearing='fd' if p['smearing'] <= 0.03 else 'mv', degauss=round(float(p['smearing']) / RY, 8))
+        if soc:
+            Y.update(noncolin=True, lspinorb=True)
+        if spin_:
+            Y['nspin'] = 2
+            zv = {e: self.pp[e]['z_valence'] if e in self.pp else 1.0 for e in els}
+            for i, e in enumerate(els, 1):
+                m = M.MAGMOM.get(e, 0.0) or (0.5 if not any(x in M.MAGMOM for x in els) else 0.0)
+                if m:
+                    Y[f'starting_magnetization({i})'] = round(min(0.9, m / zv[e]), 3)
+        if p.get('charge'):
+            Y['tot_charge'] = float(p['charge'])
+        if not plain:
+            if p['functional'] == 'libxc':
+                Y['input_dft'] = M.qe_libxc(p['xc'])
+            elif f['qe'] not in ('pbe',):
+                Y['input_dft'] = f['qe']
+            if f.get('disp'):
+                w, v = DISP[f['disp']]; Y['vdw_corr'] = w
+                if v:
+                    Y['dftd3_version'] = v
+            if f.get('hybrid'):
+                nq = (p.get('options') or {}).get('nq') or [1, 1, 1]
+                Y.update(nqx1=int(nq[0]), nqx2=int(nq[1]), nqx3=int(nq[2]), exxdiv_treatment='gygi-baldereschi' if f['qe'] != 'hf' else 'gygi-baldereschi', x_gamma_extrapolation=bool(all(int(k) % 2 == 0 for k in (kpts or p['kpts'])) and max(nq) > 1))
+        Y.update(system or {})
+        E = dict(conv_thr=conv * max(1, len(s['atoms'])) * (0.01 if calc in ('relax', 'vc-relax') else 1), mixing_beta=float((p.get('options') or {}).get('mixing_beta', 0.4 if (len(s['atoms']) > 12 or f.get('group') == 'Meta-GGA') else 0.7)), electron_maxstep=200)
+        if len(s['atoms']) > 20:
+            E['mixing_mode'] = 'local-TF'
+        if calc in ('bands', 'nscf'):
+            E.update(diago_full_acc=True, conv_thr=1e-9)
+        E.update(electrons or {})
+        t = f'! {self.job["name"]}: {label}. Written by DFT Studio.\n' + _nl('CONTROL', C) + _nl('SYSTEM', Y) + _nl('ELECTRONS', E)
+        if calc in ('relax', 'vc-relax'):
+            t += _nl('IONS', dict(ion_dynamics='bfgs', **(ions or {})))
+        if calc == 'vc-relax':
+            t += _nl('CELL', dict(cell_dynamics='bfgs', press_conv_thr=0.1, **(cellnl or {})))
+        t += 'ATOMIC_SPECIES\n' + ''.join(f"  {e:3s} {atomic_masses[atomic_numbers[e]]:9.4f}  {self.pp[e]['file'] if e in self.pp else e + '.upf'}\n" for e in els)
+        t += cell_text(s['cell'], s['atoms']) + (kcard or kp_grid(kpts or p['kpts']))
+        if p.get('U') and f.get('needs_U') and not plain:
+            t += 'HUBBARD (ortho-atomic)\n' + ''.join(f'  U {e}-{M.HUBBARD_N[e]}{M.HUBBARD_L[e]} {float(u):g}\n' for e, u in p['U'].items() if e in els)
+        self.files[name + '.in'] = t
+        self.steps.append(dict(name=name, label=label, cmd=['@qe/pw.x', '-in', name + '.in'], out=name + '.out', mpi=True, pools=True, kind='pw', nat=len(s['atoms'])))
+
+    def tool(self, exe, name, label, text, mpi=False):
+        self.files[name + '.in'] = text; self.steps.append(dict(name=name, label=label, cmd=[f'@qe/{exe}', '-in', name + '.in'], out=name + '.out', mpi=mpi, kind='tool'))
+
+
+def _scaled(s, x):
+    return {'cell': (np.array(s['cell']) * x).tolist(), 'atoms': s['atoms']}
+
+
+def bandpath(s, npoints=120, path=None):
+    from ase.cell import Cell
+    b = Cell(np.array(s['cell'])).bandpath(**({'path': path} if path else {}), npoints=int(npoints)); x, X, lab = b.get_linear_kpoint_axis()
+    return b.kpts, x, [[float(a), str(l)] for a, l in zip(X, lab)]
+
+
+def build(job):
+    D = Deck(job); g, p, s = job['goal'], job['params'], job['structure']; o = p.get('options') or {}; meta = {}; f = D.f; x = job.get('extra', {})
+    nel = D.nel(s['atoms']); nocc = nel if D.soc else math.ceil(nel / 2)
+    nb = lambda extra: int(nocc + extra * (2 if D.soc else 1))                                          # noqa: E731
+    dbl = 2 if D.soc else 1
+    if g == 'scf':
+        D.pw('scf', 'Self-consistent ground state', system=dict(nbnd=nb(8)))
+    elif g == 'relax':
+        D.pw('relax', 'Relaxation', 'vc-relax' if p.get('relax_cell') else 'relax', cellnl={} if p.get('relax_cell') else None)
+        if p.get('relax_cell'):
+            meta['fresh'] = True                              # QE itself repeats an SCF with the final cell's plane waves at the end of vc-relax
+    elif g == 'bands':
+        K, xx, ticks = bandpath(s, o.get('npoints', 120), o.get('path')); meta.update(x=xx.tolist(), ticks=ticks, kpts=np.asarray(K).tolist())
+        D.pw('scf', 'Self-consistent ground state', system=dict(nbnd=nb(4)))
+        D.pw('bands', 'Bands along the path', 'bands', kcard=kp_list(K), system=dict(nbnd=nb(int(o.get('empty', 12)))))
+        if o.get('projections'):
+            D.tool('projwfc.x', 'proj', 'Which atoms each band sits on', _nl('PROJWFC', dict(prefix='studio', outdir='./tmp', lsym=False, filproj='studio')), mpi=True)
+    elif g == 'dos':
+        D.pw('scf', 'Self-consistent ground state', kpts=[max(1, int(math.ceil(k * 0.6))) for k in p['kpts']])
+        D.pw('nscf', 'Dense k-points', 'nscf', system=dict(nbnd=nb(int(o.get('empty', 12))), occupations='tetrahedra_opt', smearing=None, degauss=None))
+        meta['projected'] = all(q['nwfc'] > 0 for q in D.pp.values())
+        if meta['projected']:
+            D.tool('projwfc.x', 'proj', 'Projecting the states onto atoms', _nl('PROJWFC', dict(prefix='studio', outdir='./tmp', filpdos='studio', DeltaE=0.02)), mpi=True)
+        else:                                                   # some files carry no atomic orbitals: total density of states only
+            D.tool('dos.x', 'dos', 'Counting the states', _nl('DOS', dict(prefix='studio', outdir='./tmp', fildos='studio.dos', DeltaE=0.02)))
+    elif g == 'converge':
+        ec = o.get('ecuts') or [round(p['ecut'] * r / 25) * 25 for r in (0.6, 0.8, 1.0, 1.2, 1.4)]; k0 = [int(v) for v in p['kpts']]
+        ks = o.get('kgrids') or sorted({tuple(max(1, round(v * r)) if v > 1 else 1 for v in k0) for r in (0.5, 0.75, 1.0, 1.25, 1.5)}); meta.update(ecuts=[float(v) for v in ec], kgrids=[list(map(int, v)) for v in ks])
+        for i, v in enumerate(ec):
+            D.ecut = v / RY; D.pw(f'ecut{i}', f'Cutoff {v:g} eV', prefix=f'e{i}', system=dict(nbnd=nb(4)))
+        D.ecut = p['ecut'] / RY
+        for i, v in enumerate(ks):
+            D.pw(f'kpts{i}', 'k-points ' + ' x '.join(map(str, v)), kpts=v, prefix=f'k{i}', system=dict(nbnd=nb(4)))
+    elif g == 'eos':
+        r = float(o.get('range', 0.04)); xs = np.linspace(1 - r, 1 + r, int(o.get('npoints', 7))); meta['scales'] = xs.tolist()
+        for i, v in enumerate(xs):
+            D.pw(f'vol{i}', f'Lattice scaled by {v:.3f}', s=_scaled(s, v), prefix=f'v{i}')
+    elif g == 'elastic':
+        from ..structures import from_dict
+        from .gpaw import _axes_cubic, _cubic
+        cub = _cubic(s) and _axes_cubic(from_dict(s)); pat = [0, 3] if cub else [0, 1, 2, 3, 4, 5]; d = float(o.get('strain', 0.006)); meta.update(patterns=pat, delta=d, cubic=bool(cub))
+        for j in pat:
+            for sg in (1, -1):
+                e = np.zeros((3, 3)); a, b = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)][j]; e[a, b] += sg * d / 2; e[b, a] += sg * d / 2
+                D.pw(f"strain{j}{'p' if sg > 0 else 'm'}", f"Strain {'xx yy zz yz xz xy'.split()[j]} {sg * d:+.3f}", 'relax' if len(s['atoms']) > 1 else 'scf', s={'cell': (np.array(s['cell']) @ (np.eye(3) + e)).tolist(), 'atoms': s['atoms']},
+                     prefix=f"s{j}{'p' if sg > 0 else 'm'}", control=dict(tstress=True, **({'forc_conv_thr': 1e-4} if len(s['atoms']) > 1 else {})))
+    elif g == 'phonons':
+        import phonopy
+        from phonopy.structure.atoms import PhonopyAtoms
+        n = [int(v) for v in (o.get('supercell') or [2, 2, 2])]
+        ph = phonopy.Phonopy(PhonopyAtoms(symbols=[a[0] for a in s['atoms']], cell=s['cell'], scaled_positions=[a[1:4] for a in s['atoms']]), np.diag(n), primitive_matrix='P'); ph.generate_displacements(distance=float(o.get('displacement', 0.02)))
+        ks = [max(1, math.ceil(k / v)) for k, v in zip(p['kpts'], n)]; C = ph.supercells_with_displacements; meta.update(supercell=n, ndisp=len(C), displacement=float(o.get('displacement', 0.02)))
+        for i, c in enumerate(C):
+            D.pw(f'disp{i}', f'Displacement {i + 1} of {len(C)} ({len(c)} atoms)', s={'cell': np.array(c.cell).tolist(), 'atoms': [[e, *q] for e, q in zip(c.symbols, c.scaled_positions.tolist())]}, kpts=ks, prefix=f'd{i}', electrons=dict(conv_thr=1e-10 * len(c)))
+    elif g in ('slab', 'interface'):
+        pp = lambda pre, n: _nl('INPUTPP', dict(prefix=pre, outdir='./tmp', plot_num=11, filplot=n + '.dat')) + _nl('PLOT', dict(iflag=3, output_format=6, fileout=n + '.cube'))     # noqa: E731
+        refs = [('bulk', x['bulk_reference'], 'Bulk reference')] if g == 'slab' else [('bulk_a', x['refA'], f"Bulk {x['nameA']}"), ('bulk_b', x['refB'], f"Bulk {x['nameB']} (strained to match)")]; kb = x.get('kpts_bulk') or p['kpts']
+        for n, r, lab in refs:
+            D.pw(n, lab, s=r, kpts=kb, prefix=n, system=dict(nbnd=int((D.nel(r['atoms']) if D.soc else math.ceil(D.nel(r['atoms']) / 2)) + 4 * dbl))); D.tool('pp.x', n + '_v', f'Average potential of {lab}', pp(n, n))
+        D.pw('cell', 'Slab' if g == 'slab' else 'Interface cell', 'relax' if o.get('relax') else 'scf', prefix='cell', system=dict(nbnd=nb(8))); D.tool('pp.x', 'cell_v', 'Average potential', pp('cell', 'cell'))
+        meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
+    elif g == 'defect':
+        raise ValueError('defect runs are written by the defect builder')
+    else:
+        raise ValueError(f'Quantum ESPRESSO does not support the goal {g} in Studio')
+    meta.update(nel=nel, soc=D.soc, spin=D.spin, nocc=nocc, missing=D.missing, pseudos={e: q['path'] for e, q in D.pp.items()}, pseudo_info={e: {k: q[k] for k in ('file', 'z_valence', 'rel', 'type', 'xc', 'so')} for e, q in D.pp.items()})
+    return {'files': D.files, 'steps': D.steps, 'meta': meta, 'missing': D.missing}
+
+
+# ---------------------------------------------------------------- reading results
+def read_xml(path):
+    """Energies (eV), eigenvalues e[spin, k, band], k-points (Cartesian 2pi/alat and fractional), forces (eV/A), stress (eV/A^3), Fermi level, cell (A)."""
+    r = ET.parse(path).getroot(); o = r.find('output'); vec = lambda t: np.array(t.split(), float)                 # noqa: E731
+    st = o.find('atomic_structure'); cell = np.array([vec(st.find('cell/' + a).text) for a in ('a1', 'a2', 'a3')]) * BOHR; alat = float(st.get('alat')) * BOHR
+    pos = np.array([vec(a.text) for a in st.find('atomic_positions')]) * BOHR; sy = [re.sub(r'\d+$', '', a.get('name')) for a in st.find('atomic_positions')]
+    b = o.find('band_structure'); lsda = b.find('lsda').text.strip() == 'true'; ks = b.findall('ks_energies'); K = np.array([vec(k.find('k_point').text) for k in ks]); w = np.array([float(k.find('k_point').get('weight')) for k in ks])
+    E = np.array([vec(k.find('eigenvalues').text) for k in ks]) * HA; ef = b.find('fermi_energy'); ef = float(ef.text) * HA if ef is not None else None
+    if ef is None and b.find('highestOccupiedLevel') is not None:
+        ef = float(b.find('highestOccupiedLevel').text) * HA
+    if lsda:
+        n = E.shape[1] // 2; E = np.stack([E[:, :n], E[:, n:]])
+    else:
+        E = E[None]
+    out = dict(cell=cell, positions=pos, symbols=sy, e=E, weights=w, kfrac=K / alat @ cell.T, fermi=ef, energy=float(o.find('total_energy/etot').text) * HA, nel=float(b.find('nelec').text), lsda=lsda, noncolin=b.find('noncolin').text.strip() == 'true')
+    f = o.find('forces'); s = o.find('stress')
+    if f is not None:
+        out['forces'] = vec(f.text).reshape(-1, 3) * HA / BOHR
+    if s is not None:
+        out['stress'] = vec(s.text).reshape(3, 3) * HA / BOHR ** 3
+    m = o.find('magnetization/total')
+    if m is not None:
+        out['moment'] = float(m.text)
+    return out
+
+
+def edges(x, nel=None):
+    """Band edges in the same format as the GPAW script."""
+    e, k, per = x['e'], x['kfrac'], 1 if x['noncolin'] or x['lsda'] else 2; nel = nel or x['nel']; ef = x['fermi']
+    if e.shape[0] == 1 and abs(nel / per - round(nel / per)) < 1e-3:
+        n = int(round(nel / per))
+        if e.shape[2] <= n:
+            return {'metal': None, 'gap': None, 'vbm': float(e[:, :, n - 1].max()), 'fermi': ef}
+        v, c = e[:, :, :n], e[:, :, n:]
+    else:
+        n = (e < ef).sum(2)
+        if (n != n[:, :1]).any():
+            return {'metal': True, 'gap': 0.0, 'fermi': ef}
+        v, c = np.where(e < ef, e, -np.inf), np.where(e >= ef, e, np.inf)
+    iv, ic = np.unravel_index(np.argmax(v), v.shape), np.unravel_index(np.argmin(c), c.shape)
+    return {'metal': bool(c[ic] - v[iv] < 1e-3), 'gap': float(c[ic] - v[iv]), 'direct_gap': float((c.min(2).min(0) - v.max(2).max(0)).min()), 'vbm': float(v[iv]), 'cbm': float(c[ic]), 'k_vbm': np.round(k[iv[1]], 5).tolist(), 'k_cbm': np.round(k[ic[1]], 5).tolist(),
+            'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': ef}
+
+
+def cube_profile(path):
+    """Planar average along z of a cube file in eV: z (A), V(z). pp.x plot 11 is the local electrostatic energy of an electron in Ry."""
+    with open(path) as f:
+        f.readline(); f.readline(); n = int(f.readline().split()[0]); g = [f.readline().split() for _ in range(3)]
+        for _ in range(abs(n)):
+            f.readline()
+        d = np.array(f.read().split(), float)
+    N = [int(a[0]) for a in g]; dz = float(np.linalg.norm([float(v) for v in g[2][1:]])) * BOHR; v = d.reshape(N).mean((0, 1)) * RY
+    return np.arange(N[2]) * dz, v
+
+
+def relax_frames(text, cell0, symbols):
+    """Geometry, energy, largest force and pressure of every step of a relax/vc-relax output."""
+    F = []; cell = np.array(cell0, float); pos = None
+    blk = re.split(r'(?=\n!\s+total energy)', text)
+    first = re.search(r'site n\.\s+atom\s+positions \(cryst\. coord\.\)\n(.*?)\n\s*\n', text, re.S)
+    if first:
+        pos = [[float(v) for v in l.split('(')[-1].split(')')[0].split()] for l in first[1].splitlines() if 'tau(' in l]
+    for b in blk[1:]:
+        e = float(re.search(r'!\s+total energy\s+=\s+(-?[\d.]+)', b)[1]) * RY; fr = re.findall(r'atom\s+\d+ type\s+\d+\s+force =\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)', b); fr = fr[:len(symbols)]
+        fm = max(np.linalg.norm(np.array(v, float)) for v in fr) * RY / BOHR if fr else None; pr = re.search(r'P=\s*(-?[\d.]+)', b)
+        F.append({'cell': cell.tolist(), 'pos': pos, 'e': e, 'fmax': fm, **({'pressure_GPa': float(pr[1]) / 10} if pr else {})})
+        c = re.search(r'CELL_PARAMETERS \(?(\w+)(?:=\s*([\d.]+))?\)?\n((?:\s*-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\n){3})', b)
+        if c:
+            u = {'angstrom': 1.0, 'bohr': BOHR, 'alat': float(c[2] or 1) * BOHR}[c[1]]; cell = np.array(c[3].split(), float).reshape(3, 3) * u
+        a = re.search(r'ATOMIC_POSITIONS \(?crystal\)?\n((?:\s*\w+\s+-?[\d.]+.*\n)+)', b)
+        if a:
+            pos = [[float(v) for v in l.split()[1:4]] for l in a[1].splitlines() if l.strip()][:len(symbols)]
+    return F, cell.tolist(), pos
+
+
+def _xml(folder, prefix):
+    for p in (os.path.join(folder, 'tmp', prefix + '.save', 'data-file-schema.xml'), os.path.join(folder, 'xml', prefix + '.xml'), os.path.join(folder, 'tmp', prefix + '.xml')):
+        if os.path.exists(p):
+            try:
+                return read_xml(p)
+            except (ET.ParseError, AttributeError, KeyError):
+                continue
+    return None
+
+
+def collect(folder, job):
+    """Everything readable so far, in the common results format."""
+    g = job['goal']; m = job.get('meta', {}); R = {}; s = job['structure']; sy = [a[0] for a in s['atoms']]
+    rd = lambda n: open(os.path.join(folder, n), errors='replace').read() if os.path.exists(os.path.join(folder, n)) else ''        # noqa: E731
+    if g in ('scf', 'bands', 'dos'):
+        x = _xml(folder, 'studio'); t = rd('scf.out'); e = re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', t)
+        if e:
+            R['energy_eV'] = float(e[-1]) * RY
+        fr = re.findall(r'atom\s+\d+ type\s+\d+\s+force =\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)', t)[:len(sy)]
+        if fr:
+            R['forces'] = (np.array(fr, float) * RY / BOHR).tolist()
+        if x:
+            R['nelectrons'] = x['nel']
+            if x.get('moment') is not None:
+                R['total_moment'] = x['moment']
+            if g == 'scf':
+                R['gap'] = edges(x); R['nk_ibz'] = len(x['kfrac'])
+        if g == 'bands' and x and len(x['kfrac']) == len(m['x']):
+            per = 1 if x['noncolin'] or x['lsda'] else 2; R['gap_path'] = edges(x)
+            R['bands_soc' if m['soc'] else 'bands'] = {'x': m['x'], 'ticks': m['ticks'], 'e': x['e'].tolist(), 'kpts': m['kpts'], 'electrons_per_band': per}
+        tot = os.path.join(folder, 'studio.pdos_tot' if m.get('projected') else 'studio.dos')
+        if g == 'dos' and os.path.exists(tot):
+            d = np.loadtxt(tot); n = 2 if x and x['lsda'] else 1; parts = {}
+            for p in glob.glob(os.path.join(folder, 'studio.pdos_atm#*')):
+                q = re.search(r'atm#(\d+)\((\w+)\)_wfc#\d+\((\w)', p); a = np.loadtxt(p); k = f'{q[2]} {q[3]}'; parts[k] = parts.get(k, 0) + a[:, 1:1 + n].sum(1)
+            gp = edges(x) if x else {}; R['gap'] = gp; ref = gp['vbm'] if gp and not gp.get('metal') and gp.get('vbm') is not None else x['fermi'] if x else 0.0
+            R['dos'] = {'e': d[:, 0].tolist(), 'total': [d[:, 1 + i].tolist() for i in range(n)], 'parts': {k: v.tolist() for k, v in parts.items()}, 'ref': float(ref)}
+    elif g == 'relax':
+        t = rd('relax.out')
+        if t:
+            F, cell, pos = relax_frames(t, s['cell'], sy); R['relax'] = {'symbols': sy, 'frames': F, 'target': job['params']['fmax'], 'cell': bool(job['params'].get('relax_cell'))}
+            if F:
+                R['energy_eV'] = F[-1]['e']
+            if 'bfgs converged' in t or 'End of BFGS' in t:
+                R['converged'] = 'bfgs converged' in t
+            x = _xml(folder, 'studio')
+            if x and 'JOB DONE' in t:
+                R['gap'] = edges(x)
+    elif g == 'converge':
+        c = {'ecut': [], 'kpts': []}
+        for tag, key, vals in (('ecut', 'ecut', m['ecuts']), ('kpts', 'kpts', m['kgrids'])):
+            for i, v in enumerate(vals):
+                x = _xml(folder, tag[0] + str(i))
+                if x and 'JOB DONE' in rd(f'{tag}{i}.out'):
+                    c[key].append([v, x['energy'] / len(sy), edges(x)['gap'], len(x['kfrac'])])
+        R['converge'] = c
+    elif g == 'eos':
+        V, E = [], []
+        for i, v in enumerate(m['scales']):
+            e = re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', rd(f'vol{i}.out'))
+            if e:
+                E.append(float(e[-1]) * RY); V.append(abs(np.linalg.det(np.array(s['cell']))) * v ** 3)
+        R['eos'] = {'V': V, 'E': E}
+        if len(V) == len(m['scales']):
+            from ase.eos import EquationOfState
+            v0, e0, b0 = EquationOfState(V, E, eos='birchmurnaghan').fit(); from ase.geometry import cell_to_cellpar
+            r = (v0 / abs(np.linalg.det(np.array(s['cell'])))) ** (1 / 3); R['eos'].update(V0=float(v0), E0=float(e0), B_GPa=float(b0 * 160.21766), scale=float(r), cellpar=(cell_to_cellpar(np.array(s['cell'])) * [r, r, r, 1, 1, 1]).tolist(), inside=bool(min(V) < v0 < max(V)), natoms=len(sy)); R['energy_eV'] = float(e0)
+    elif g == 'elastic':
+        S = {}
+        for j in m['patterns']:
+            for sg, c in (('+', 'p'), ('-', 'm')):
+                t = rd(f'strain{j}{c}.out'); b = re.findall(r'total\s+stress.*?P=.*?\n((?:\s*-?[\d.]+.*\n){3})', t)
+                if b and 'JOB DONE' in t:
+                    a = -np.array([l.split()[3:6] for l in b[-1].strip().splitlines()], float) / 10; S[f'{j}{sg}'] = [a[0, 0], a[1, 1], a[2, 2], a[1, 2], a[0, 2], a[0, 1]]   # QE prints minus the stress, in kbar
+        R['elastic_raw'] = {'patterns': m['patterns'], 'delta': m['delta'], 'cubic': m['cubic'], 'stress': S}
+    elif g == 'phonons':
+        F = []
+        for i in range(m['ndisp']):
+            x = _xml(folder, f'd{i}')
+            if x is None or 'forces' not in x or 'JOB DONE' not in rd(f'disp{i}.out'):
+                break
+            F.append(x['forces'] - x['forces'].mean(0))
+        R['phonon_forces'] = {'done': len(F), 'total': m['ndisp']}
+        if len(F) == m['ndisp']:
+            y = os.path.join(folder, 'phonopy.yaml')
+            if not os.path.exists(y):
+                import phonopy
+                from phonopy.structure.atoms import PhonopyAtoms
+                ph = phonopy.Phonopy(PhonopyAtoms(symbols=sy, cell=s['cell'], scaled_positions=[a[1:4] for a in s['atoms']]), np.diag(m['supercell']), primitive_matrix='P'); ph.generate_displacements(distance=m['displacement'])
+                ph.forces = np.array(F); ph.produce_force_constants(); ph.symmetrize_force_constants(); ph.save(y, settings={'force_constants': True})
+            R.update(phonons_ready=True, supercell=m['supercell'])
+    elif g in ('slab', 'interface'):
+        def ref(n):
+            x, c = _xml(folder, n), os.path.join(folder, n + '.cube')
+            if x is None or not os.path.exists(c):
+                return None
+            e = edges(x); v = float(cube_profile(c)[1].mean()); return dict(e, v_mean=v, vbm_rel=(e.get('vbm') if e.get('vbm') is not None else e['fermi']) - v, cbm_rel=(e.get('cbm') if e.get('cbm') is not None else e['fermi']) - v)
+        for n in (['bulk'] if g == 'slab' else ['bulk_a', 'bulk_b']):
+            r = ref(n)
+            if r:
+                R[n] = r
+        x, c = _xml(folder, 'cell'), os.path.join(folder, 'cell.cube')
+        if x is not None and os.path.exists(c):
+            z, v = cube_profile(c); i = m.get('info') or {}; H = x['cell'][2, 2]
+            R.update(energy_eV=x['energy'], gap=edges(x), symbols=x['symbols'], positions=x['positions'].tolist(), profile={'z': z.tolist(), 'v': v.tolist(), 'atoms_z': (x['positions'][:, 2] % H).tolist(), **({'period': m['period']} if g == 'slab' else {k: i[k] for k in ('periodA', 'periodB', 'zA', 'zB')})})
+            if 'forces' in x:
+                R['forces'] = x['forces'].tolist()
+    return R

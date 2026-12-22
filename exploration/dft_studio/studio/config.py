@@ -1,0 +1,139 @@
+"""Where things live and which programs are available. Everything can be overridden by environment variables or config.json in the work folder."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+from . import REPO
+
+PY = '@python'                                                 # placeholder in command lists: the Python that has GPAW
+
+
+def _work():
+    v = os.environ.get('DFT_STUDIO_DIR')
+    if v:
+        return os.path.abspath(os.path.expanduser(v))
+    sys.path.insert(0, os.path.join(REPO, 'src'))
+    try:
+        from dmtargets.paths import WORK
+    except Exception:                                          # noqa: BLE001  (Studio also runs outside this repository)
+        WORK = os.path.expanduser('~/work')
+    finally:
+        sys.path.pop(0)
+    return os.path.join(WORK, 'dft_studio')
+
+
+WORK = _work()
+JOBS, USER = os.path.join(WORK, 'jobs'), os.path.join(WORK, 'user_materials')
+CONFIG = os.path.join(WORK, 'config.json')
+DEFAULTS = {'python_gpaw': '', 'qe_bin': '', 'abinit': '', 'mpirun': '', 'cores': 0, 'pseudo_dirs': [], 'max_parallel_jobs': 1, 'mp_api_key_env': 'MP_API_KEY'}
+
+
+def load():
+    c = dict(DEFAULTS)
+    if os.path.exists(CONFIG):
+        with open(CONFIG) as f:
+            c.update({k: v for k, v in json.load(f).items() if k in DEFAULTS})
+    return c
+
+
+def store(new):
+    c = load(); c.update({k: v for k, v in new.items() if k in DEFAULTS}); os.makedirs(WORK, exist_ok=True)
+    with open(CONFIG + '.tmp', 'w') as f:
+        json.dump(c, f, indent=1)
+    os.replace(CONFIG + '.tmp', CONFIG)
+    return c
+
+
+def cores():
+    n = int(load()['cores'] or 0)
+    if n:
+        return n
+    try:
+        out = subprocess.run(['lscpu', '-p=CORE,SOCKET'], capture_output=True, text=True, timeout=5).stdout
+        k = len({x for x in out.splitlines() if x and x[0] != '#'})
+        if k:
+            return min(k, len(os.sched_getaffinity(0)))
+    except (OSError, subprocess.SubprocessError, AttributeError):
+        pass
+    return os.cpu_count() or 1
+
+
+def python_gpaw():
+    c = load()['python_gpaw'] or os.environ.get('DFT_STUDIO_GPAW_PYTHON')
+    return os.path.expanduser(c) if c else sys.executable
+
+
+def qe_bin():
+    """Folder with pw.x: setting, then $QE_BIN (as in scripts/env.sh), then the PATH, then this Python environment."""
+    for d in (load()['qe_bin'], os.environ.get('QE_BIN'), os.path.dirname(shutil.which('pw.x') or ''), os.path.dirname(sys.executable), os.path.expanduser(os.path.join(os.environ.get('DMT_OPT', '~/opt'), 'qe', 'bin'))):
+        if d and os.path.exists(os.path.join(os.path.expanduser(d), 'pw.x')):
+            return os.path.abspath(os.path.expanduser(d))
+    return ''
+
+
+def abinit():
+    c = load()['abinit'] or shutil.which('abinit') or os.path.join(os.path.dirname(sys.executable), 'abinit')
+    return os.path.expanduser(c) if os.path.exists(os.path.expanduser(c)) else ''
+
+
+def mpirun(program_dir=''):
+    """Launcher as a list. The one next to the program is preferred: mixing MPI libraries is the most common silent failure."""
+    c = load()['mpirun'] or os.environ.get('DMT_MPIRUN')
+    if c:
+        return c.split()
+    for d in (program_dir, os.path.dirname(sys.executable)):
+        if d and os.path.exists(os.path.join(d, 'mpirun')):
+            return _root_ok(os.path.join(d, 'mpirun'))
+    w = shutil.which('mpirun')
+    return _root_ok(w) if w else []
+
+
+def _root_ok(exe):
+    try:
+        v = subprocess.run([exe, '--version'], capture_output=True, text=True, timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return [exe]
+    if 'Open MPI' in v:
+        return [exe] + (['--allow-run-as-root'] if hasattr(os, 'geteuid') and os.geteuid() == 0 else []) + ['--bind-to', 'none']
+    return [exe]
+
+
+def pseudo_dirs():
+    import glob
+    L = [os.path.expanduser(d) for d in load()['pseudo_dirs']] + [os.path.join(WORK, 'pseudo')] + ([os.environ['ESPRESSO_PSEUDO']] if os.environ.get('ESPRESSO_PSEUDO') else []) + sorted(glob.glob(os.path.join(REPO, 'dft', '*', 'pseudo')))
+    return [d for d in dict.fromkeys(L) if os.path.isdir(d)]
+
+
+_ENG = None
+
+
+def engines(refresh=False):
+    """{engine: {ok, version, where, why}}; asking a program for its version takes a second, so the answer is remembered."""
+    global _ENG
+    if _ENG is None or refresh:
+        _ENG = {}
+        py = python_gpaw()
+        try:
+            r = subprocess.run([py, '-c', 'import gpaw, ase, json; print("VERSION", gpaw.__version__, ase.__version__)'], capture_output=True, text=True, timeout=90)
+            v = [x.split()[1] for x in r.stdout.splitlines() if x.startswith('VERSION')]
+            _ENG['gpaw'] = dict(ok=bool(v), version=v[0] if v else '', where=py, why='' if v else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see Guide, Install).')
+        except (OSError, subprocess.SubprocessError) as e:
+            _ENG['gpaw'] = dict(ok=False, version='', where=py, why=str(e))
+        q = qe_bin(); _ENG['qe'] = dict(ok=bool(q), version='', where=q, why='' if q else 'pw.x was not found. Set the folder in Settings, or run: bash scripts/install.sh dft')
+        if q:
+            try:
+                r = subprocess.run([os.path.join(q, 'pw.x'), '-inp', '/dev/null'], capture_output=True, timeout=30, cwd='/tmp')
+                t = r.stdout.decode(errors='replace'); i = t.find('PWSCF v.'); _ENG['qe']['version'] = t[i + 8:].split()[0] if i > 0 else ''
+            except (OSError, subprocess.SubprocessError):
+                pass
+        a = abinit(); _ENG['abinit'] = dict(ok=bool(a), version='', where=a, why='' if a else 'abinit was not found. Install: conda install -c conda-forge abinit')
+        if a:
+            try:
+                _ENG['abinit']['version'] = subprocess.run([a, '--version'], capture_output=True, text=True, timeout=30).stdout.split()[0]
+            except (OSError, subprocess.SubprocessError, IndexError):
+                pass
+        _ENG['vasp'] = dict(ok=False, version='', where='', why='Studio writes VASP inputs; it does not run them.', export=True)
+        m = mpirun(q or os.path.dirname(py)); _ENG['_mpi'] = dict(ok=bool(m), where=' '.join(m), why='' if m else 'No mpirun found: runs use one core.')
+    return _ENG

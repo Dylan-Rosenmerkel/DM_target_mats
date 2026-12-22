@@ -1,0 +1,73 @@
+"""ABINIT: ground state, relaxation and band structure with norm-conserving pseudopotentials (UPF 2 or psp8)."""
+import glob
+import os
+import re
+
+import numpy as np
+from ase.data import atomic_numbers
+
+from .. import config
+from .. import methods as M
+from .qe import HA, _f, bandpath, choose_pseudos, edges  # noqa: F401
+
+BOHR = 0.529177210903
+
+
+def build(job):
+    p, s, g = job['params'], job['structure'], job['goal']; f = M.functional(p['functional']); els = list(dict.fromkeys(a[0] for a in s['atoms'])); pp, missing = choose_pseudos(els, False, p.get('pseudos')); o = p.get('options') or {}
+    if g not in ('scf', 'relax', 'bands'):
+        raise ValueError(f'ABINIT does not support the goal {g} in Studio')
+    bad = [e for e, q in pp.items() if q['type'] not in ('NC', 'SL')]
+    if bad:
+        raise ValueError(f"ABINIT needs norm-conserving files; {', '.join(bad)}: only {pp[bad[0]]['type']} files were found")
+    nel = sum(pp[a[0]]['z_valence'] for a in s['atoms'] if a[0] in pp); nocc = int(np.ceil(nel / 2)); nb = nocc + 4; spin = bool(p.get('spin')); K = None; meta = {}
+    L = [f'# {job["name"]}. Written by DFT Studio.', '# ---- structure', f'ntypat {len(els)}', 'znucl ' + ' '.join(str(atomic_numbers[e]) for e in els), 'pp_dirpath "./pseudo"', 'pseudos "' + ', '.join(pp[e]['file'] if e in pp else e + '.upf' for e in els) + '"',
+         f'natom {len(s["atoms"])}', 'typat ' + ' '.join(str(els.index(a[0]) + 1) for a in s['atoms']), 'acell 3*1.0 angstrom', 'rprim'] + ['  ' + ' '.join(f'{v:.10f}' for v in r) for r in s['cell']] + ['xred'] + ['  ' + ' '.join(f'{float(v):.10f}' for v in a[1:4]) for a in s['atoms']]
+    L += ['# ---- accuracy', f'ixc {f["abinit"]}', f'ecut {p["ecut"] / HA:.4f}   # hartree', 'ngkpt ' + ' '.join(str(int(k)) for k in p['kpts']), 'nshiftk 1', 'shiftk 0 0 0', f'nband {nb}', 'occopt 3', f'tsmear {p["smearing"] / HA:.8f}', 'nstep 100', f'nsppol {2 if spin else 1}']
+    if spin:
+        L += ['spinat'] + ['  0 0 ' + str(M.MAGMOM.get(a[0], 0.0)) for a in s['atoms']]
+    tol = f'{min(1e-8, float(p["conv"]) ** 1.5):.1e}'
+    if g == 'relax':
+        L += ['# ---- relaxation', 'ionmov 2', f'optcell {2 if p.get("relax_cell") else 0}', f'ntime {int(o.get("max_steps", 60))}', f'tolmxf {p["fmax"] / HA * BOHR:.3e}', f'toldff {p["fmax"] / HA * BOHR / 20:.3e}'] + (['ecutsm 0.5', 'dilatmx 1.08'] if p.get('relax_cell') else [])
+    elif g == 'bands':
+        K, x, ticks = bandpath(s, o.get('npoints', 120), o.get('path')); ne = nocc + int(o.get('empty', 8)); meta.update(x=x.tolist(), ticks=ticks, kpts=np.asarray(K).tolist())
+        L += ['# ---- 1: density; 2: bands on the path with that density', 'ndtset 2', f'toldfe1 {tol}', 'prtden1 1', 'iscf2 -2', 'getden2 1', 'kptopt2 0', f'nkpt2 {len(K)}', f'nband2 {ne + 2}', 'nbdbuf2 2', 'tolwfr2 1.0d-10', 'kpt2'] + ['  ' + ' '.join(f'{v:.9f}' for v in k) for k in K]
+    else:
+        L += [f'toldfe {tol}']
+    meta.update(nel=nel, soc=False, spin=spin, missing=missing, pseudos={e: q['path'] for e, q in pp.items()}, pseudo_info={e: {k: q[k] for k in ('file', 'z_valence', 'rel', 'type', 'xc', 'so')} for e, q in pp.items()})
+    return {'files': {'run.abi': '\n'.join(L) + '\n'}, 'steps': [dict(name='run', label='ABINIT', cmd=['@abinit', 'run.abi'], out='log', mpi=True)], 'meta': meta, 'missing': missing}
+
+
+def _eig(path, nspin):
+    with open(path) as f:
+        t = f.read()
+    u = HA if 'hartree' in t.lower().split('\n')[0] else 1.0; K, E = [], []
+    for m in re.finditer(r'kpt#\s*\d+, nband=\s*(\d+), wtk=\s*[\d.]+, kpt=\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)[^\n]*\n(.*?)(?=\n\s*kpt#|\n\s*Eigen|\Z)', t, re.S):
+        K.append([float(m[i]) for i in (2, 3, 4)]); E.append([float(v) for v in re.findall(r'-?\d+\.\d+', m[5])][:int(m[1])])
+    E = np.array(E) * u; K = np.array(K); return (np.stack(np.split(E, nspin)), K[:len(K) // nspin]) if nspin == 2 else (E[None], K)
+
+
+def collect(folder, job):
+    R, p, g, m = {}, job['params'], job['goal'], job.get('meta', {}); s = job['structure']; sy = [a[0] for a in s['atoms']]
+    rd = lambda n: open(os.path.join(folder, n), errors='replace').read() if os.path.exists(os.path.join(folder, n)) else ''        # noqa: E731
+    t = rd('log'); e = re.findall(r'(?:Total energy\s*\(etotal\)\s*\[Ha\]\s*=|etotal\d*\s+)\s*(-?\d\.\d+E[+-]\d+)', rd('run.abo') or t)
+    if e:
+        R['energy_eV'] = float(e[0 if g == 'bands' else -1]) * HA
+    ef = re.findall(r'Fermi \(or HOMO\) energy \(hartree\)\s*=\s*(-?[\d.]+)', rd('run.abo')); ns = 2 if m.get('spin') else 1; per = 3 - ns
+    for tag in (['_EIG'] if g != 'bands' else ['_DS1_EIG', '_DS2_EIG']):
+        q = next(iter(glob.glob(os.path.join(folder, 'run*' + tag))), None)       # run_o_EIG or runo_EIG, depending on the version
+        if q:
+            E, K = _eig(q, ns); x = dict(e=E, kfrac=K, noncolin=False, lsda=ns == 2, nel=m['nel'], fermi=float(ef[0]) * HA if ef else 0.0); gp = edges(x)
+            if tag.endswith('DS2_EIG'):
+                R['gap_path'] = gp; R['bands'] = {'x': m['x'], 'ticks': m['ticks'], 'e': E.tolist(), 'kpts': m['kpts'], 'electrons_per_band': per}
+            else:
+                R['gap'] = gp; R['nk_ibz'] = len(K)
+    if g == 'relax' and t:
+        F = []
+        for b in re.split(r'(?=--- Iteration: \()', rd('run.abo') or t)[1:]:
+            x = re.search(r'Reduced coordinates \(xred\)\n((?:\s+-?\d.*\n)+)', b); e = re.search(r'Total energy \(etotal\) \[Ha\]=\s*(-?\d\.\d+E[+-]\d+)', b); f = re.search(r'Cartesian forces \(fcart\)[^\n]*max,rms=\s*(-?\d\.\d+E[+-]\d+)', b)
+            c = re.search(r'Real space primitive translations \(rprimd\) \[bohr\]\n((?:\s+-?\d.*\n){3})', b)
+            if x and e:
+                F.append({'cell': (np.array(c[1].split(), float).reshape(3, 3) * BOHR).tolist() if c else s['cell'], 'pos': np.array(x[1].split(), float).reshape(-1, 3)[:len(sy)].tolist(), 'e': float(e[1]) * HA, 'fmax': float(f[1]) * HA / BOHR if f else None})
+        R['relax'] = {'symbols': sy, 'frames': F, 'target': p['fmax'], 'cell': bool(p.get('relax_cell'))}; R['converged'] = 'gradients are converged' in rd('run.abo') or 'gradients are converged' in t
+    return R

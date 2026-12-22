@@ -1,0 +1,260 @@
+"""Runs jobs and keeps track of them.
+
+A job is a folder in <work>/jobs/<id>/ holding job.json (what was asked), the input files, state.json (where it is) and the outputs. The
+folder is complete on its own: it can be copied to a cluster (run.sh) or watched while it runs somewhere else.
+
+    python -m studio.runner <job folder>        runs the steps of one job (started detached by launch(), so it survives closing the browser
+                                                and the server)
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import zipfile
+
+from . import config
+
+LIVE = ('queued', 'running')
+
+
+def _read(p, default=None):
+    try:
+        with open(p) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def _write(p, d):
+    t = f'{p}.{os.getpid()}.tmp'
+    with open(t, 'w') as f:
+        json.dump(d, f, indent=1)
+    os.replace(t, p)
+
+
+def folder(jid):
+    if not re.fullmatch(r'[A-Za-z0-9_.-]{4,80}', jid or '') or jid.startswith('.'):
+        raise ValueError('bad job id')
+    return os.path.join(config.JOBS, jid)
+
+
+def state(d):
+    s = _read(os.path.join(d, 'state.json'), {'status': 'unknown'})
+    if s.get('status') == 'running' and not _alive(s, d):
+        s = dict(_read(os.path.join(d, 'state.json'), s))      # it may have finished between the two reads
+        if s.get('status') == 'running':
+            s.update(status='failed', finished=s.get('heartbeat') or time.time(), error={'title': 'The run disappeared', 'text': 'Its process no longer exists: the computer was restarted, or the process was killed from outside.', 'fix': 'Start it again. Quantum ESPRESSO and GPAW runs begin from scratch.'})
+            _write(os.path.join(d, 'state.json'), s)
+    return s
+
+
+def _alive(s, d):
+    pid = s.get('pid')
+    if not pid:
+        return time.time() - s.get('started', 0) < 20
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    try:
+        with open(f'/proc/{pid}/cmdline', 'rb') as f:
+            return os.path.basename(d).encode() in f.read()
+    except OSError:
+        return True                                            # no /proc (macOS): trust kill(0)
+
+
+# ---------------------------------------------------------------- creating
+def create(job, build, start=True):
+    """Write a job folder from the job description and the engine's build result."""
+    name = re.sub(r'[^A-Za-z0-9]+', '-', f"{job.get('formula') or 'job'}-{job['goal']}").strip('-')[:40]; base = time.strftime('%m%d-%H%M%S') + '-' + name; jid, n = base, 1
+    while os.path.exists(os.path.join(config.JOBS, jid)):
+        n += 1; jid = f'{base}-{n}'
+    d = os.path.join(config.JOBS, jid); os.makedirs(d); job = dict(job, id=jid, created=time.time(), meta=build.get('meta', {}), steps=build['steps'], export=bool(build.get('export')))
+    for f, t in build['files'].items():
+        if os.path.basename(f) != f:
+            raise ValueError('bad file name')
+        with open(os.path.join(d, f), 'w') as h:
+            h.write(t)
+    for e, p in (job['meta'].get('pseudos') or {}).items():
+        os.makedirs(os.path.join(d, 'pseudo'), exist_ok=True); shutil.copy(p, os.path.join(d, 'pseudo', os.path.basename(p)))
+    from . import structures as S
+    at = S.from_dict(job['structure'])
+    with open(os.path.join(d, 'structure.cif'), 'w') as h:
+        h.write(S.write(at, 'cif'))
+    _write(os.path.join(d, 'job.json'), job)
+    with open(os.path.join(d, 'run.sh'), 'w') as h:
+        h.write(shell(job))
+    os.chmod(os.path.join(d, 'run.sh'), 0o755)
+    _write(os.path.join(d, 'state.json'), {'status': 'exported' if job['export'] else 'queued' if start else 'draft', 'created': job['created'], 'nsteps': len(job['steps']), 'step': 0})
+    return jid
+
+
+def shell(job):
+    """The job as a plain shell script, for a terminal or a cluster."""
+    L = ['#!/bin/bash', f'# {job["name"]}. Written by DFT Studio. Runs the whole job without Studio.', '#SBATCH --nodes=1', '#SBATCH --ntasks-per-node=16', '#SBATCH --time=24:00:00', f'#SBATCH --job-name={re.sub("[^A-Za-z0-9]+", "-", job["name"])[:30]}',
+         '# Add the lines your cluster needs here (account, partition, module load ...).', 'set -e', 'cd "$(dirname "$0")"', 'export OMP_NUM_THREADS=1', 'NP=${SLURM_NTASKS:-' + str(job.get('cores') or config.cores()) + '}', 'MPIRUN=${MPIRUN:-mpirun}', '']
+    for s in job['steps']:
+        c = s['cmd']; a = ' '.join(c[1:]); prog = {'@python': 'gpaw python', '@abinit': 'abinit'}.get(c[0], c[0].replace('@qe/', '')); log = '' if s['out'] == 'gpaw.txt' else f" > {s['out']}"; L += [f"echo \"{s['label']}\"", (f'$MPIRUN -n $NP {prog} {a}' if s.get('mpi') else f'{prog} {a}') + log]
+    return '\n'.join(L) + '\n'
+
+
+def bundle(jid, out):
+    d = folder(jid); skip = {'state.json', 'wrapper.log'}
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for r, ds, fs in os.walk(d):
+            ds[:] = [x for x in ds if x != 'tmp']
+            for f in fs:
+                p = os.path.join(r, f)
+                if f not in skip and os.path.getsize(p) < 100e6:
+                    z.write(p, os.path.join(jid, os.path.relpath(p, d)))
+
+
+# ---------------------------------------------------------------- starting and stopping
+def launch(jid):
+    d = folder(jid); s = state(d)
+    if s['status'] not in ('queued', 'draft', 'failed', 'stopped'):
+        raise ValueError(f"this job is {s['status']}")
+    s = {'status': 'running', 'created': s.get('created'), 'started': time.time(), 'nsteps': s.get('nsteps', 0), 'step': 0}; _write(os.path.join(d, 'state.json'), s)
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([config.HERE_PARENT] + ([os.environ['PYTHONPATH']] if os.environ.get('PYTHONPATH') else [])))
+    log = open(os.path.join(d, 'wrapper.log'), 'ab')
+    p = subprocess.Popen([sys.executable, '-m', 'studio.runner', d], cwd=d, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True); log.close()
+    s = _read(os.path.join(d, 'state.json'), s)
+    if s.get('status') == 'running' and not s.get('pid'):
+        s['pid'] = p.pid; _write(os.path.join(d, 'state.json'), s)
+    return p
+
+
+def stop(jid):
+    d = folder(jid); s = state(d)
+    if s['status'] == 'queued':
+        s.update(status='stopped', finished=time.time()); _write(os.path.join(d, 'state.json'), s); return s
+    if s['status'] != 'running':
+        return s
+    s['status'] = 'stopped'; s['finished'] = time.time(); _write(os.path.join(d, 'state.json'), s)
+    try:
+        pg = os.getpgid(s['pid'])
+        if pg != os.getpgid(0):                                # never our own group
+            os.killpg(pg, signal.SIGTERM); time.sleep(1.0); os.killpg(pg, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, KeyError):
+        pass
+    return s
+
+
+def tick():
+    """Start queued jobs, oldest first, while there is room. Called by the server every few seconds."""
+    if not os.path.isdir(config.JOBS):
+        return
+    J = [(j, state(os.path.join(config.JOBS, j))) for j in sorted(os.listdir(config.JOBS)) if os.path.exists(os.path.join(config.JOBS, j, 'job.json'))]; run = sum(s['status'] == 'running' for _, s in J)
+    for j, s in sorted(J, key=lambda x: x[1].get('created') or 0):
+        if s['status'] == 'queued' and run < int(config.load()['max_parallel_jobs']):
+            job = _read(os.path.join(config.JOBS, j, 'job.json'), {}); dep = job.get('after')
+            if dep:                                            # a step of a recipe waits for the one before it
+                q = state(folder(dep))['status']
+                if q in LIVE or q == 'draft':
+                    continue
+                if q != 'done':
+                    s.update(status='stopped', finished=time.time(), error={'title': 'Skipped', 'text': f'The job it depends on ({dep}) did not finish.', 'fix': 'Fix that job, then start this one again.'}); _write(os.path.join(config.JOBS, j, 'state.json'), s); continue
+                if job.get('inherit'):
+                    try:
+                        from . import workflow
+                        workflow.inherit(j, dep)
+                    except Exception as e:                     # noqa: BLE001
+                        s.update(status='failed', finished=time.time(), error={'title': 'Could not use the previous result', 'text': str(e), 'fix': 'Create the job by hand from the relaxed structure.'}); _write(os.path.join(config.JOBS, j, 'state.json'), s); continue
+            launch(j); run += 1
+
+
+# ---------------------------------------------------------------- the wrapper process
+def _command(step, cores, nk, d):
+    c = list(step['cmd']); qe = config.qe_bin()
+    if c[0] == '@python':
+        prog = [config.python_gpaw()] + (['-m', 'gpaw', 'python'] if step.get('mpi') and cores > 1 else []) + c[1:]; near = os.path.dirname(config.python_gpaw())
+    elif c[0].startswith('@qe/'):
+        prog = [os.path.join(qe, c[0][4:])] + c[1:]; near = qe
+    elif c[0] == '@abinit':
+        prog = [config.abinit()] + c[1:]; near = os.path.dirname(config.abinit())
+    else:
+        raise ValueError(f'unknown program {c[0]}')
+    if not step.get('mpi') or cores < 2:
+        return prog
+    m = config.mpirun(near)
+    if not m:
+        return prog
+    if step.get('pools') and nk > 1:                           # Quantum ESPRESSO: groups of k-points in parallel
+        import math
+        prog += ['-nk', str(math.gcd(cores, max(1, nk)) if math.gcd(cores, nk) > 1 else min(cores, nk) if cores % min(cores, nk) == 0 else 1)]
+    return m + ['-n', str(cores)] + prog
+
+
+def _tail(p, n=6000):
+    try:
+        with open(p, 'rb') as f:
+            f.seek(0, 2); k = f.tell(); f.seek(max(0, k - n)); return f.read().decode(errors='replace')
+    except OSError:
+        return ''
+
+
+def main(d):
+    d = os.path.abspath(d); sp = os.path.join(d, 'state.json'); job = _read(os.path.join(d, 'job.json')); s = _read(sp, {}); s.update(status='running', pid=os.getpid(), started=s.get('started') or time.time()); cores = int(job.get('cores') or config.cores()); nk = int(job.get('nk_ibz') or 1)
+    child = [None]
+
+    def term(*_):
+        if child[0] and child[0].poll() is None:
+            child[0].terminate()
+        sys.exit(143)
+    signal.signal(signal.SIGTERM, term); _write(sp, s); env = dict(os.environ, OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1'); env.pop('PYTHONPATH', None); rc = 0
+    if config.pseudo_dirs():
+        env.setdefault('ESPRESSO_PSEUDO', os.path.join(d, 'pseudo'))
+    for i, st in enumerate(job['steps']):
+        s.update(step=i + 1, step_name=st['label'], step_started=time.time(), heartbeat=time.time())
+        try:
+            cmd = _command(st, cores if st.get('mpi') else 1, nk, d)
+        except ValueError as e:
+            s.update(status='failed', finished=time.time(), error={'title': 'Cannot start', 'text': str(e), 'fix': ''}); _write(sp, s); return 1
+        s.setdefault('commands', []).append(' '.join(cmd)); _write(sp, s); outp = os.path.join(d, st['out'] if st['out'] != 'gpaw.txt' else 'stdout.txt')
+        try:
+            with open(outp, 'wb') as o, open(os.path.join(d, 'stderr.txt'), 'ab') as e:
+                child[0] = p = subprocess.Popen(cmd, cwd=d, env=env, stdin=subprocess.DEVNULL, stdout=o, stderr=e); s['child'] = p.pid; _write(sp, s)
+                while p.poll() is None:
+                    time.sleep(0.5 if time.time() - s['step_started'] < 20 else 3.0); s['heartbeat'] = time.time()
+                rc = p.returncode
+        except OSError as e:
+            s.update(status='failed', finished=time.time(), error={'title': 'The program could not be started', 'text': str(e), 'fix': 'Open Settings and check the program locations.'}); _write(sp, s); return 1
+        cur = _read(sp, s)
+        if cur.get('status') == 'stopped':
+            return 143
+        ok = rc == 0
+        if st.get('kind') == 'pw':
+            ok = 'JOB DONE' in _tail(outp, 3000) and 'convergence NOT achieved' not in _tail(outp, 60000)
+        elif st.get('kind') == 'tool':
+            ok = 'JOB DONE' in _tail(outp, 3000)
+        if not ok:
+            from .track import explain
+            s.update(status='failed', finished=time.time(), rc=rc, error=explain(d, job, st, rc)); _write(sp, s); _finish(d, job, s); return 1
+    s.update(status='done', finished=time.time(), rc=0, progress=1.0); _finish(d, job, s); _write(sp, s)
+    return 0
+
+
+def _finish(d, job, s):
+    """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
+    from .engines import ENGINES
+    if job['engine'] != 'gpaw':
+        try:
+            _write(os.path.join(d, 'results.json'), dict(ENGINES[job['engine']].collect(d, job), finished=s['status'] == 'done', wall_s=time.time() - s['started']))
+        except Exception as e:                                 # noqa: BLE001  (a parsing problem must not lose the finished run)
+            s['collect_error'] = f'{type(e).__name__}: {e}'
+    if not (job['params'].get('options') or {}).get('keep_files') and s['status'] == 'done':
+        import glob
+        for f in glob.glob(os.path.join(d, 'tmp', '*.save', 'data-file-schema.xml')):
+            os.makedirs(os.path.join(d, 'xml'), exist_ok=True); shutil.copy(f, os.path.join(d, 'xml', os.path.basename(os.path.dirname(f))[:-5] + '.xml'))
+        shutil.rmtree(os.path.join(d, 'tmp'), ignore_errors=True)
+
+
+config.HERE_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1]))
