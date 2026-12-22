@@ -1013,6 +1013,14 @@ def trust(job, r, st, extra):
             f'Same k-point, both runs: {1000 * x:.2f} meV apart.'
             + ('' if x < 0.005 else ' The path run lost part of the potential: do not use these bands.'),
         )
+    if r.get('relaxed') is not None:
+        add(
+            'ok' if r['relaxed'] else 'warn',
+            'Atoms are at rest' if r['relaxed'] else 'Atoms were still moving',
+            'The forces on the atoms reached the target.'
+            if r['relaxed']
+            else 'The relaxation stopped after 60 steps, before the forces reached the target. Relax the result once more.',
+        )
     if r.get('converged') is not None:
         add(
             'ok' if r['converged'] else 'warn',

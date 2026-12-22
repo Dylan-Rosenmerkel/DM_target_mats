@@ -768,7 +768,7 @@ const DRAW = {
           ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell was adjusted.')
           : chart({
               series: [{ x, y: F.map(f => f.fmax), points: true, line: true }],
-              x: { label: 'Step' },
+              x: { label: 'Step', whole: true },
               y: { label: 'Largest force (eV/Å)', log: true },
               hlines: [{ y: r.relax.target, label: 'target', fit: true }],
               file: d.job.id + '-forces',
@@ -776,7 +776,7 @@ const DRAW = {
             }),
         chart({
           series: [{ x, y: F.map(f => 1000 * (f.e - F[F.length - 1].e)), points: true, line: true }],
-          x: { label: 'Step' },
+          x: { label: 'Step', whole: true },
           y: { label: 'Energy above the last (meV)' },
           file: d.job.id + '-energy',
           height: 200,
@@ -1232,7 +1232,7 @@ function livePanel(d) {
             line: true,
             slot: a.length - 1 - i,
           })),
-          x: { label: 'Iteration' },
+          x: { label: 'Iteration', whole: true },
           y: { label: 'Remaining error (power of ten)' },
           hlines: last.target != null ? [{ y: last.target, label: 'goal', fit: true }] : [],
           height: 230,
@@ -1264,7 +1264,9 @@ page('run', async (box, r) => {
   };
   let last = await load();
   every(2500, async () => {
-    if (active(last.state.status)) last = await load().catch(() => last);
+    if (!active(last.state.status)) return;
+    last = await load().catch(() => last);
+    if (!active(last.state.status)) watch();
   });
 });
 

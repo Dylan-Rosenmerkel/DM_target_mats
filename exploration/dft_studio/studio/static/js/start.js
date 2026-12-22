@@ -99,20 +99,21 @@ async function start() {
   }
   window.addEventListener('hashchange', show);
   await show();
-  /* keep the number of active runs up to date and say when one ends */
-  setInterval(async () => {
-    if (document.hidden || S.snapshot) return;
-    try {
-      const old = new Map((S.jobs || []).map(j => [j.id, j.status]));
-      S.jobs = (await api('jobs')).jobs;
-      const ended = S.jobs.filter(j => old.get(j.id) === 'running' && j.status !== 'running');
-      for (const j of ended) toast(`${j.name}: ${j.status === 'done' ? 'done' : j.status}`);
-      const now = S.jobs.filter(j => j.status === 'running').length;
-      const badge = document.querySelector('#nav .badge');
-      if (String(now || '') !== (badge ? badge.textContent : '')) nav(route().name);
-    } catch (e) {
-      console.warn(e);
-    }
-  }, 9000);
+  setInterval(() => document.hidden || S.snapshot || watch(), 9000);
+}
+
+/* keeps the number of active runs up to date and says when one ends */
+async function watch() {
+  try {
+    const old = new Map((S.jobs || []).map(j => [j.id, j.status]));
+    S.jobs = (await api('jobs')).jobs;
+    const ended = S.jobs.filter(j => old.get(j.id) === 'running' && j.status !== 'running');
+    for (const j of ended) toast(`${j.name}: ${j.status === 'done' ? 'done' : j.status}`);
+    const now = S.jobs.filter(j => j.status === 'running').length;
+    const badge = document.querySelector('#nav .badge');
+    if (String(now || '') !== (badge ? badge.textContent : '')) nav(route().name);
+  } catch (e) {
+    console.warn(e);
+  }
 }
 start();

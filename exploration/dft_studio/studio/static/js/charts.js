@@ -140,6 +140,11 @@ function chart(o) {
     if (x1 === x0) {
       x0 -= 0.5;
       x1 += 0.5;
+    } else if (!zoom && !X.lim && !X.ticks && vis().some(s => s.points)) {
+      /* room for the first and the last marker */
+      const d = 0.015 * (x1 - x0);
+      x0 -= d;
+      x1 += d;
     }
     return [x0, x1, y0, y1];
   }
@@ -192,7 +197,7 @@ function chart(o) {
       ? X.ticks.filter(([v]) => lx(v) >= x0 - 1e-9 && lx(v) <= x1 + 1e-9)
       : (X.log
           ? logTicks(x0, x1, Math.max(3, Math.round(w / 74)))
-          : niceTicks(x0, x1, Math.max(2, Math.round(w / 84)))
+          : niceTicks(x0, x1, Math.max(2, Math.round(w / 84))).filter(v => !X.whole || Number.isInteger(v))
         ).map(v => [X.log ? 10 ** v : v, null]);
     const tl = v => {
       if (Math.abs(v - Math.round(v)) < 1e-6) {

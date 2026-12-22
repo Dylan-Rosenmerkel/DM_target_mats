@@ -286,12 +286,37 @@ if not gap['metal']:
     return t
 
 
+DOWNHILL = '''
+def downhill(target, fmax, steps, log, each=None, at=None):
+    """Move the atoms until the largest force is below fmax; True when that worked.
+    BFGS with a line search needs fewer force calculations than plain BFGS (half as many for a vacancy in silicon). It relies on
+    energies and forces that fit together; if their noise makes it fail, plain BFGS carries on from the same place.
+    each: called after every step. at: (done, total, label) for the progress display when there is no such function."""
+    from ase.optimize import BFGS, BFGSLineSearch
+
+    def show():
+        f = np.linalg.norm(target.get_forces(), axis=1).max()
+        progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
+
+    for method in (BFGSLineSearch, BFGS):
+        mover = method(target, logfile=log)
+        if each or at:
+            mover.attach(each or show)
+        try:
+            return bool(mover.run(fmax=fmax, steps=steps))
+        except RuntimeError:                                  # 'LineSearch failed!'
+            if method is BFGS:
+                raise
+'''
+
+
 def _relax(p, s, o, f, c):
     cell = p.get('relax_cell')
     return (
-        f"""
+        DOWNHILL
+        + f"""
+
 # ---- move the atoms{' and the cell' if cell else ''} downhill until the largest force is below FMAX
-from ase.optimize import BFGS
 {'from ase.filters import FrechetCellFilter' if cell else ''}
 FMAX = {float(p['fmax']):g}                   # eV/Angstrom
 calc = attach(atoms)
@@ -306,10 +331,7 @@ def record():
     progress(len(frames), {int(o.get('max_steps', 60))}, f"Relaxation step {{len(frames)}}: largest force {{frames[-1]['fmax']:.3f}} eV/A")
 
 
-mover = BFGS({'FrechetCellFilter(atoms)' if cell else 'atoms'}, logfile='relax.log', trajectory=None)
-mover.attach(record)
-converged = mover.run(fmax=FMAX, steps={int(o.get('max_steps', 60))})
-save(converged=bool(converged))
+save(converged=downhill({'FrechetCellFilter(atoms)' if cell else 'atoms'}, FMAX, {int(o.get('max_steps', 60))}, 'relax.log', record))
 """.replace('\n\nFMAX', '\nFMAX')
         + (
             """
@@ -622,7 +644,8 @@ def _slab(p, s, o, f, c):
     if not r:
         raise ValueError('a surface calculation needs the bulk reference cell (use the slab builder)')
     return (
-        AVERAGE.strip('\n')
+        (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
+        + AVERAGE.strip('\n')
         + f"""
 
 
@@ -638,11 +661,7 @@ calc = attach(atoms)
             "bulk_reference(bulk, 'bulk.txt')", "bulk_reference(bulk, 'bulk.txt')"
         )
         + (
-            """from ase.optimize import BFGS
-BFGS(atoms, logfile='relax.log').run(fmax="""
-            + format(float(p['fmax']), 'g')
-            + """, steps=60)
-"""
+            f"save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, 'relax.log', at=(1, 2, 'Slab')))\n"
             if rel
             else ''
         )
@@ -661,7 +680,8 @@ def _interface(p, s, o, f, c):
     kb = x.get('kpts_bulk') or p['kpts']
     rel = o.get('relax')
     return (
-        AVERAGE.strip('\n').replace(
+        (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
+        + AVERAGE.strip('\n').replace(
             'calc = attach(at, txt=txt)',
             f"calc = attach(at, txt=txt, kpts={{'size': {tuple(int(v) for v in kb)}, 'gamma': True}})",
         )
@@ -679,7 +699,7 @@ save(bulk_b=ref_b)
 # ---- both materials in one periodic cell: how their average potentials line up
 progress(2, 3, 'Interface cell')
 {_atoms('atoms', s, c['mom'])}calc = attach(atoms)
-{'from ase.optimize import BFGS' + chr(10) + "BFGS(atoms, logfile='relax.log').run(fmax=" + format(float(p['fmax']), 'g') + ', steps=60)' + chr(10) if rel else ''}energy = atoms.get_potential_energy()
+{f"save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, 'relax.log', at=(2, 3, 'Interface cell')))" + chr(10) if rel else ''}energy = atoms.get_potential_energy()
 z, v = potential(atoms, calc)
 save(energy_eV=float(energy), forces=atoms.get_forces().tolist(), profile={{'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'periodA': {i['periodA']!r}, 'periodB': {i['periodB']!r}, 'zA': {i['zA']!r}, 'zB': {i['zB']!r}}},
      symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
@@ -694,7 +714,8 @@ def _defect(p, s, o, f, c):
     ref = x.get('references') or {}
     n = 1 + len(q) + len(ref)
     return (
-        f'''
+        (DOWNHILL if o.get('relax') else '')
+        + f'''
 CHARGES = {q}                             # charge states of the defect, units of +e
 SITE = np.array({[round(float(v), 6) for v in x['site']]})      # where the defect is (fractions of the cell)
 
@@ -737,8 +758,7 @@ for i, q in enumerate(CHARGES):
     calc = attach(atoms, charge=q, txt=f'defect_{{q:+d}}.txt')
 '''.replace('\n#\n', '\n\n')
         + (
-            f"""    from ase.optimize import BFGS
-    BFGS(atoms, logfile=f'relax_{{q:+d}}.log').run(fmax={float(p['fmax']):g}, steps=60)
+            f"""    save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, f'relax_{{q:+d}}.log', at=(1 + i, {n}, f'Defect with charge {{q:+d}}')) and RESULTS.get('relaxed', True))
 """
             if o.get('relax')
             else ''

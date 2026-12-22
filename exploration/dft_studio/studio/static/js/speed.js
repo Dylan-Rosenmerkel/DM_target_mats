@@ -21,7 +21,7 @@ page('speed', async box => {
           true,
         ),
       d.relaxation &&
-        more('Fewer steps in a relaxation', 'tell the optimiser that long waves are soft', () =>
+        more('Fewer steps in a relaxation', 'look along each direction before choosing the next', () =>
           relaxations(d.relaxation),
         ),
       more(
@@ -348,18 +348,18 @@ function relaxations(R) {
     'div.gap',
     h(
       'p',
-      'Nearly all the time of a relaxation goes into the forces, so the number of force calculations is the price. A large cell needs more of them because its long waves are soft and its short ones stiff, and the usual optimiser starts by assuming that all motions are equally stiff. Starting from a network of springs between neighbours removes that.',
+      'Nearly all the time of a relaxation goes into the forces, so the number of force calculations is the price. The usual optimiser (BFGS) takes one step in each direction and moves on. With a line search it first finds the lowest point along that direction, and learns the stiffness of the crystal from better data. Studio uses it for relaxations with GPAW.',
     ),
     h('div.grid.g2', panel('Si'), panel('Cu')),
     R.dft &&
       table(
-        ['Checked with DFT (silicon with a vacancy)', 'Atoms', 'Force calculations', 'Energy (eV)'],
-        R.dft.map(r => [r.method, r.atoms, r.force_calls, fmt(r.energy_eV, 7)]),
-        { num: [1, 2, 3] },
+        ['With DFT', 'Optimiser', 'Force calculations', 'Final energy (eV)'],
+        R.dft.map(r => [r.case, r.method, r.force_calls, fmt(r.energy_eV, 7)]),
+        { num: [2, 3] },
       ),
     h(
       'p.muted.small',
-      'Counted with classical potentials (Tersoff for silicon, effective medium for copper), where a force costs nothing. All methods stop at 0.02 eV/Å.',
+      'Charts: counted with classical potentials (Tersoff for silicon, effective medium for copper), where a force costs nothing. A real vacancy rearranges its bonds and needs more steps. All methods stop at 0.02 eV/Å. The preconditioned method starts from a network of springs between neighbours.',
     ),
   );
 }
