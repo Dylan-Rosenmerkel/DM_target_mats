@@ -255,11 +255,28 @@ def load(src):
             density=at.get_masses().sum() * 1.66053907 / at.get_volume(),
             name=j['name'],
             eps2=e2,
+            warning=cut_off(O),
             quality='Optical loss function of this run, extended to finite momentum with the Penn algorithm. '
             + PENN_NOTE,
             full=False,
         )
     raise ValueError('unknown response')
+
+
+def cut_off(O):
+    """Warning when the loss function stops before the energies where most of the loss sits, else None.
+
+    Causality fixes the total: int dw W / w = pi/2 (1 - 1/eps(0)). A range that covers too little of it gives rates that are too low, because the
+    Penn algorithm builds every momentum from the optical loss: silicon cut at 20 eV covers 90 % and loses a fifth of the rate at 10 MeV."""
+    from .analysis import optics
+
+    share = [d['kk'] / d['kk_expected'] for d in optics(O)['dirs'].values() if d['kk_expected'] > 0]
+    if not share or np.mean(share) > 0.97:
+        return None
+    return (
+        f'The loss function stops at {O["w"][-1]:.0f} eV and covers {100 * max(0, np.mean(share)):.0f} % of what causality requires. '
+        'Rates come out too low. Repeat the optics run with more empty bands and a wider energy range (VASP: NBANDS and OMEGAMAX).'
+    )
 
 
 PENN_NOTE = 'See "How good is this?" for its measured error.'
@@ -543,7 +560,12 @@ def run(req):
         return out
     r = load(req['source'])
     out.update(
-        gap=r['gap'], density=r['density'], name=r['name'], quality=r['quality'], full=bool(r.get('full'))
+        gap=r['gap'],
+        density=r['density'],
+        name=r['name'],
+        quality=r['quality'],
+        full=bool(r.get('full')),
+        warning=r.get('warning'),
     )
     if mid['channel'] == 'absorption':
         m = np.geomspace(max(r['gap'], 0.02), r['w0'][-1], 260)

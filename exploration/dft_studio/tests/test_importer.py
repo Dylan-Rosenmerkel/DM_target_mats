@@ -13,7 +13,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from studio import importer, readers, runner, workflow
+from studio import dm, importer, readers, runner, workflow
 from studio import structures as S
 
 DFT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'dft')
@@ -166,6 +166,42 @@ def test_vasp_relaxation_dos_and_optics(work, si, tmp_path):
     assert {s['id'] for s in d['sections']} >= {'gap', 'relax'} and any(
         s['id'].startswith('optics') for s in d['sections']
     )
+
+
+@pytest.mark.parametrize('top', [60, 15])
+def test_rates_from_a_vasp_dielectric_function(work, tmp_path, top):
+    """The dielectric function of the silicon example, written the way VASP does, must give the rates of the example itself.
+    A file that stops below the plasmon at 17 eV cannot do that, and the Rate Lab has to say so."""
+    r, j = (workflow.results('example-Si-optics')[k] for k in ('results', 'job'))
+    w, x = np.array(r['optics']['w']), r['optics']['directions']['x']
+    part = w <= top
+
+    def table(name):
+        y, zero = np.array(x[name])[part], 0 * w[part]
+        return f'<array><set>{rows(np.c_[w[part], y, y, y, zero, zero, zero], "r")}</set></array>'
+
+    optics = f'<dielectricfunction comment="density-density"><imag>{table("eps2")}</imag><real>{table("eps1")}</real></dielectricfunction>'
+    k = [[0, 0, 0], [0.25, 0, 0]]
+    p = tmp_path / 'vasprun.xml'
+    p.write_text(
+        vasprun(
+            S.from_dict(j['structure']),
+            k,
+            *bands(k, r['gap']['direct_gap']),
+            0.3,
+            '<i type="logical" name="LOPTICS"> T  </i>',
+            MESH,
+            partial=optics,
+        )
+    )
+    jid = importer.add([str(p)])['ids'][0]
+    here, there = (dm.run({'model': 'dark_photon', 'source': 'job:' + i}) for i in (jid, 'example-Si-optics'))
+    a, b = np.array(here['rate']), np.array(there['rate'])
+    assert (b > 0).sum() > 10 and there['warning'] is None
+    if top == 60:
+        assert a == pytest.approx(b, rel=1e-2) and here['warning'] is None
+    else:
+        assert a[-1] < 0.5 * b[-1] and 'stops at 15 eV and covers 34 %' in here['warning']
 
 
 def test_vasp_file_that_breaks_off(work, si, tmp_path):

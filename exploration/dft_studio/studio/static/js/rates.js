@@ -378,6 +378,9 @@ function rateResults(q, m, R, rerun) {
                 note: one.gap != null ? `gap ${fmt(one.gap, 3)} eV` : null,
               },
             ]),
+        good
+          .filter(x => x.d.warning)
+          .map(x => h('div.msg.warn', (many ? `${label(x)}: ` : '') + x.d.warning)),
         !many && one.spectrum && spectrumOf(one, m),
         !many && one.pairs && pairsOf(one),
         good.some(x => x.d.edge_share > 0.1) &&
