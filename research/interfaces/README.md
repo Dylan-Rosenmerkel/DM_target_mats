@@ -239,6 +239,8 @@ system-level risk, and it belongs with the CCD group.
 
 ### Result 2: doping dipoles cannot remove an abrupt offset
 
+(Sheets a few nm apart. Dipoles on neighbouring atomic planes are a different case: see "atomic dipole layers", 2026-12-22.)
+
 A band discontinuity phi in front of a field E becomes a triangular barrier of width phi/(qE). Its WKB (Fowler-Nordheim)
 transmission, for a hole mass of 0.3:
 
@@ -925,6 +927,28 @@ ones of CdS (0.76 eV) and CdSe (0.42 eV), come from vacuum levels. A real contac
 CdS and CdSe on Si(001) with the last silicon plane replaced by arsenic (towards Cd) or gallium (towards S or Se). Bond counting shows why: a Si-S bond holds 2.5
 electrons and a Si-Cd bond 1.5, so a flat contact is charged, while one full As or Ga plane balances the bonds exactly. The two planes carry opposite dipoles, so
 they should bracket the threshold and show how far the interlayer can tune it. Limits: film strained to Si by 8-12 % in the cell (corrected with the mean valence band), PBE dipole.
+*Stopped the same day:* with one full As plane the CdS bands sit ~1.4 eV ABOVE silicon's, against 1.4 eV below in the vacuum route: a shift of ~+2.8 eV. The bands then overlap
+(no PBE gap, -0.23 eV), so the run is not valid as a prediction of the contact (start geometry, fixed occupations); it shows the size of the effect. A complete As (or Ga) plane is far too strong.
+
+**2026-12-22, new direction: atomic dipole layers (queue 94, `dft/qe_dipole001.py`).** Most narrow-gap absorbers fail on silicon for one reason: their valence band is above silicon's
+and the holes stay in the film. Doped sheets a few nm apart cannot repair this at fields silicon survives (3e, Result 2). Charged sheets on *neighbouring atomic planes* can: acceptor atoms (Al, Ga) in the last
+silicon plane, donor atoms (P, As) in the first film plane. Their electrons pair up in the bonds, and the bands jump by about 1.4 eV x coverage over 0.14 nm, too thin to stop a hole.
+Order acceptor-then-donor pushes the film down, the reverse order pushes it up.
+- Measured before: Ga-As sheets in germanium moved the bands by 0.35-0.45 eV, and the reversed order reversed the sign ([EPFL](https://infoscience.epfl.ch/record/90097?ln=en));
+  Al-As gave 0.4 eV ([EPFL](https://infoscience.epfl.ch/record/90122?ln=fr)). Theory: [Peressi et al., PRB 43, 7347](https://link.aps.org/doi/10.1103/PhysRevB.43.7347).
+  In experiments, stacking more sheets did not add up, so plan with one sheet and at most ~0.4 eV.
+- What it would bring back (`scripts/dipole_targets.py`, `results/dipole_targets.md`; ideal film, rough absorption and trap lifetimes 1 us - 10 ns):
+
+| film on Si(100) | Ev(film) - Ev(Si) now (eV) | shift needed (eV) | T (K) | gain in kappa, 5 / 20 um |
+|---|---|---|---|---|
+| InAs, 0.42 eV gap | +0.07 | -0.10 | 42-45 | x3.2 / x6.4 |
+| InAs0.7Sb0.3, ~0.25 eV | +0.25 | -0.28 | 25-28 | x3.5 / x6.9 |
+| InSb, 0.235 eV | +0.66 | -0.69 (more than measured so far) | 24-26 | x3.2 / x6.3 |
+| Ge, 0.74 eV | +0.50 | -0.53 | 71-77 | below the limits |
+
+- **InAs is the one to aim for**: it needs only a weak dipole, equals the indium-doped wafer at twice the temperature, and the whole film absorbs, not just ~1 nm at the contact. A gallium wafer (x17, 8.5 K) still reaches further.
+- Risks: acceptors and donors must balance to well below 1 % of a layer (1e12 net charges per cm2 change the field by 1.5e5 V/cm); lateral fluctuations of the dipole; dislocations in a relaxed film (11.5 % mismatch for InAs).
+- Consequence for every polar film on Si(100): the composition of the contact planes alone can move the line-up by >1 eV, so offsets from (110) or from the vacuum level are only the zero-dipole value.
 
 ## 4. Next steps (in order)
 
