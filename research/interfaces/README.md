@@ -239,6 +239,8 @@ system-level risk, and it belongs with the CCD group.
 
 ### Result 2: doping dipoles cannot remove an abrupt offset
 
+(Sheets a few nm apart. Dipoles on neighbouring atomic planes are a different case: see "atomic dipole layers", 2026-12-22.)
+
 A band discontinuity phi in front of a field E becomes a triangular barrier of width phi/(qE). Its WKB (Fowler-Nordheim)
 transmission, for a hole mass of 0.3:
 
@@ -881,7 +883,7 @@ For comparison, doped wafers: boron x31 (5 K), gallium x17 (8.5 K), indium x3.2 
 the number of layers a hole can cross; the recapture probability is assumed, not measured, and is what decides the method. A stack with a barrier below ~0.4 eV needs
 "expose cold, read warm" as well. **Queue 92** computes the barrier from first principles for 1-8 layers of pure Ge and for 50 % SiGe in Si(001) (`dft/sige_well.py`).
 
-First four wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every stack keeps a gap and the spacer potential is flat to 2 meV):
+Five wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every stack keeps a gap and the spacer potential is flat to 2 meV):
 
 | well in Si(001) | barrier in the calculation (eV) | barrier of a single, isolated well (eV) | cold enough for 50 layers (K) | hole state on Ge |
 |---|---|---|---|---|
@@ -889,12 +891,15 @@ First four wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; ev
 | 2 layers of Ge | 0.13 | 0.12 | 20 | 23 % |
 | 4 layers of Ge (0.45 nm) | 0.31 | 0.30 | 51 | 51 % |
 | 8 layers of 50 % SiGe (1.0 nm) | 0.20 | 0.20 | 34 | 31 % |
+| 8 layers of Ge (1.0 nm) | 0.54 | 0.54 | 92 | 78 % |
 
 - The cell repeats the well every 3.4-4.4 nm. A weakly bound hole overlaps with the copies, which makes the barrier look too high; the correction k tanh(kL/2) = k0 matches a
   numerical square-well solution to 1 meV. Check: k0 per Ge layer is the same for 1 and 2 layers (0.041, 0.042 per A), as it must be for a very thin well.
 - **Two layers of Ge are the most useful so far**: 0.12 eV, 20 K, and thinner than the 3-4 layers at which Ge on Si(100) starts to form islands, so they should grow flat.
 - Same amount of Ge, spread out (8 layers of 50 %): 0.10 eV lower than 4 pure layers. PBE lineups are uncertain by ~0.1 eV, so the trend is safer than the values.
-- Thicker wells (8 layers of Ge, 16 layers of 50 %) are running.
+- **8 layers of Ge: 0.54 eV, 92 K, but no gain.** Doped with 1e12-1e13 holes per cm2 it reaches only x0.1-0.5 of today's limits (76-90 K). Warmer operation and signal pull in opposite
+  directions: every well with a barrier of 0.3 eV or more stays below the limits. 8 pure layers also exceed the 3-4 layers at which Ge starts to form islands.
+- 16 layers of 50 % moved to the end of queue 91: at a similar barrier it cannot change this verdict.
 
 **Signal of these thin wells, computed directly** (`qwell.py`, `scripts/well_stack.py`, `results/well_stack.md`). The SiGe rows in the table further up scale JPL's measured yield, but the
 layers their papers describe are 40 nm or thicker, with ~1e20 boron per cm3, i.e. ~4e14 holes per cm2. A two-layer Ge sheet holds ~1e13 at most. So the thin wells were computed as a
@@ -916,6 +921,34 @@ quantum-well infrared detector: level with the doping included, bound-to-continu
 Sources: layer thickness and doping of the JPL detectors ([MRS Proceedings](https://www.cambridge.org/core/journals/mrs-online-proceedings-library-archive/article/siliconbased-long-wavelength-infrared-detectors-fabricated-by-molecular-beam-epitaxy/81212B5CA7CDBA5DB8FDE7AEA6873137));
 JPL SiGe/Si(100) detectors ([NTRS 19930054393](https://ntrs.nasa.gov/citations/19930054393), [OSTI 7300823](https://www.osti.gov/biblio/7300823));
 PtSi ([US 5,648,297](https://patents.google.com/patent/US5648297)); hole capture depends on doping in Ge/Si detectors ([PMC4171572](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4171572/)).
+
+**2026-12-22, explicit contacts with a one-atom interlayer (queue 93, running after the SiGe wells).** All thresholds of the type-II screen, also the DFT
+ones of CdS (0.76 eV) and CdSe (0.42 eV), come from vacuum levels. A real contact can move them by ~0.5 eV (it did for FeSi2). `dft/qe_contact001.py` builds
+CdS and CdSe on Si(001) with the last silicon plane replaced by arsenic (towards Cd) or gallium (towards S or Se). Bond counting shows why: a Si-S bond holds 2.5
+electrons and a Si-Cd bond 1.5, so a flat contact is charged, while one full As or Ga plane balances the bonds exactly. The two planes carry opposite dipoles, so
+they should bracket the threshold and show how far the interlayer can tune it. Limits: film strained to Si by 8-12 % in the cell (corrected with the mean valence band), PBE dipole.
+*Stopped the same day:* with one full As plane the CdS bands sit ~1.4 eV ABOVE silicon's, against 1.4 eV below in the vacuum route: a shift of ~+2.8 eV. The bands then overlap
+(no PBE gap, -0.23 eV), so the run is not valid as a prediction of the contact (start geometry, fixed occupations); it shows the size of the effect. A complete As (or Ga) plane is far too strong.
+
+**2026-12-22, new direction: atomic dipole layers (queue 94, `dft/qe_dipole001.py`).** Most narrow-gap absorbers fail on silicon for one reason: their valence band is above silicon's
+and the holes stay in the film. Doped sheets a few nm apart cannot repair this at fields silicon survives (3e, Result 2). Charged sheets on *neighbouring atomic planes* can: acceptor atoms (Al, Ga) in the last
+silicon plane, donor atoms (P, As) in the first film plane. Their electrons pair up in the bonds, and the bands jump by about 1.4 eV x coverage over 0.14 nm, too thin to stop a hole.
+Order acceptor-then-donor pushes the film down, the reverse order pushes it up.
+- Measured before: Ga-As sheets in germanium moved the bands by 0.35-0.45 eV, and the reversed order reversed the sign ([EPFL](https://infoscience.epfl.ch/record/90097?ln=en));
+  Al-As gave 0.4 eV ([EPFL](https://infoscience.epfl.ch/record/90122?ln=fr)). Theory: [Peressi et al., PRB 43, 7347](https://link.aps.org/doi/10.1103/PhysRevB.43.7347).
+  In experiments, stacking more sheets did not add up, so plan with one sheet and at most ~0.4 eV.
+- What it would bring back (`scripts/dipole_targets.py`, `results/dipole_targets.md`; ideal film, rough absorption and trap lifetimes 1 us - 10 ns):
+
+| film on Si(100) | Ev(film) - Ev(Si) now (eV) | shift needed (eV) | T (K) | gain in kappa, 5 / 20 um |
+|---|---|---|---|---|
+| InAs, 0.42 eV gap | +0.07 | -0.10 | 42-45 | x3.2 / x6.4 |
+| InAs0.7Sb0.3, ~0.25 eV | +0.25 | -0.28 | 25-28 | x3.5 / x6.9 |
+| InSb, 0.235 eV | +0.66 | -0.69 (more than measured so far) | 24-26 | x3.2 / x6.3 |
+| Ge, 0.74 eV | +0.50 | -0.53 | 71-77 | below the limits |
+
+- **InAs is the one to aim for**: it needs only a weak dipole, equals the indium-doped wafer at twice the temperature, and the whole film absorbs, not just ~1 nm at the contact. A gallium wafer (x17, 8.5 K) still reaches further.
+- Risks: acceptors and donors must balance to well below 1 % of a layer (1e12 net charges per cm2 change the field by 1.5e5 V/cm); lateral fluctuations of the dipole; dislocations in a relaxed film (11.5 % mismatch for InAs).
+- Consequence for every polar film on Si(100): the composition of the contact planes alone can move the line-up by >1 eV, so offsets from (110) or from the vacuum level are only the zero-dipole value.
 
 ## 4. Next steps (in order)
 

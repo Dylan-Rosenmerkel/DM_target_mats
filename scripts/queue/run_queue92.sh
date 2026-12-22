@@ -9,7 +9,7 @@ cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue89.log 2>/dev/null | grep -q "queue 89 finished"; do sleep 120; done
 D=research/interfaces/dft
 has(){ python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/sige_well.json')) else 1)" 2>/dev/null; }
-for X in Ge4 S8 Ge2 Ge1 Ge8 S16; do
+for X in Ge4 S8 Ge2 Ge1 Ge8; do   # S16 moved to the end of queue 91: thick wells cannot beat the limits
   has $X && continue
   log "well $X: relax, lineup, top hole state"
   nice -n 5 python $D/sige_well.py --well $X --np 4 >> $DMT_WORK/queue92_$X.log 2>&1 \

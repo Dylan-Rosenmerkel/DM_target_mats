@@ -3,13 +3,14 @@
     python thin_wells.py        -> results/thin_wells.json, figures/thin_wells.png, .pdf
 
 research/interfaces/dft/sige_well.py computed the hole barrier phi of Ge1, Ge2, Ge4 and of S8 (eight layers, every second one Ge).
-Two more wells, Ge8 and S16, take hours each. Here a square well of depth V and width n x d is fitted to the finished ones:
+Here a square well of depth V and width n x d is fitted to these four:
 
     -hbar^2/(2 m_z) psi'' - V(z) psi = -phi psi
 
 Model A keeps the project's hole mass m_z = 0.277 m_e and fits the depth; model B fits both. The difference between the two, and
-leaving one well out, tell how far the prediction can be trusted. The numbers for Ge8 and S16 were written down before those runs
-finished, so that they test the picture.
+leaving one well out, tell how far a prediction for thicker wells can be trusted. Ge8 and S16 never enter the fit: where their DFT
+result exists, it is compared with the prediction. The prediction (commit 0f2c5cf4, 2026-12-22 20:06 UTC) was made without knowing
+the result for Ge8, but not before it: that had been committed on another branch four minutes earlier (49cb6ac9).
 """
 
 import json
@@ -33,6 +34,8 @@ sys.path[:0] = [
 import qwell  # noqa: E402
 import sige_well  # noqa: E402
 
+FITTED = ('Ge1', 'Ge2', 'Ge4', 'S8')
+PREDICTED = ('Ge8', 'S16')
 LAYER = {'Ge': 1.48, 'S': 0.5 * (1.48 + 1.3675)}  # spacing of the layers in the well, A
 Z = qwell.grid(500, 0.1)
 
@@ -77,16 +80,17 @@ def fit(wells, free_mass):
 
 def main():
     records = json.loads((REPO / 'research/interfaces/results/sige_well.json').read_text())
-    dft = {k: isolated(records[k]) for k in ('Ge1', 'Ge2', 'Ge4', 'S8')}
-    out = {'dft_eV': dft, 'models': {}, 'prediction_eV': {}}
-    guesses = {'Ge8': [], 'S16': []}
+    dft = {k: isolated(records[k]) for k in FITTED}
+    tests = {k: isolated(records[k]) for k in PREDICTED if k in records}
+    out = {'dft_eV': dft, 'models': {}, 'prediction_eV': {}, 'test': {}}
+    guesses = {k: [] for k in PREDICTED}
     curves = {}
     for label, free in (('A: depth', False), ('B: depth and mass', True)):
         p, f = fit(dft, free)
         out['models'][label] = {**p, 'fitted_eV': {k: f(k) for k in dft}}
         print(
             label,
-            {k: round(v, 3) for k, v in p.items()},
+            {k: round(float(v), 3) for k, v in p.items()},
             {k: f'{f(k):.3f} (DFT {v:.3f})' for k, v in dft.items()},
         )
         for k in guesses:
@@ -100,11 +104,20 @@ def main():
     for k, v in guesses.items():
         out['prediction_eV'][k] = [min(v), max(v)]
         print(f'{k}: {min(v):.2f} to {max(v):.2f} eV')
+    for k, v in tests.items():
+        by_model = {label: f(k) for label, f in curves.items()}
+        inside = min(guesses[k]) <= v <= max(guesses[k])
+        out['test'][k] = {'dft_eV': v, 'models_eV': by_model, 'inside_the_range': bool(inside)}
+        print(
+            f'test {k}: DFT {v:.3f} eV,',
+            ', '.join(f'model {m} {e:.3f}' for m, e in by_model.items()),
+            '-> inside the range' if inside else '-> OUTSIDE the range',
+        )
     (HERE / 'results/thin_wells.json').write_text(json.dumps(out, indent=1) + '\n')
-    draw(dft, curves, out['prediction_eV'])
+    draw(dft, tests, curves, out['prediction_eV'])
 
 
-def draw(dft, curves, prediction):
+def draw(dft, tests, curves, prediction):
     ink, muted, grid, blue, orange = '#0b0b0b', '#52514e', '#e1e0d9', '#2a78d6', '#eb6834'
     plt.rcParams.update(
         {'font.family': 'sans-serif', 'font.size': 9, 'axes.edgecolor': '#c3c2b7', 'text.color': ink}
@@ -135,6 +148,8 @@ def draw(dft, curves, prediction):
             textcoords='offset points',
             color=muted,
         )
+        if w in tests:
+            ax.plot(n, tests[w], 'o', color='white', ms=8, mec=c, mew=2, label=f'{w}: DFT, not in the fit')
     ax.set(
         xlabel='Layers in the well',
         ylabel='Hole barrier (eV)',

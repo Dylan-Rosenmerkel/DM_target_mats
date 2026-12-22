@@ -7,7 +7,7 @@ script here; run it from this folder with the project environment (`source scrip
 |---|---|---|
 | Can GPAW's spin-orbit coupling be trusted for Pb and Bi? | Yes, with the ZORA operator and at least 100 empty bands. The mean disagreement with Quantum ESPRESSO falls from 71 to 16 meV. | `soc_zora.py`, `soc_zora_report.py` |
 | How good are our targets compared with the best material physics allows? | At best they reach 0.3 to 0.9 % of the limit set by causality and electron number. SrSn2As2 reaches 0.2 % at 100 keV, where Si, Ge and SrCd2Sb2 see nothing. | `sum_rule_bound.py` |
-| Do thin Ge layers in Si follow one simple rule? | Yes. One square well of 0.88 eV reproduces the finished DFT runs to 0.01 eV. It predicts 0.53 to 0.65 eV for Ge8 and 0.32 to 0.36 eV for S16. | `thin_wells.py` |
+| Do thin Ge layers in Si follow one simple rule? | Yes. One square well of 0.88 eV, fitted to four DFT runs, gives 0.551 eV for Ge8; DFT gives 0.544 eV. | `thin_wells.py` |
 
 ## 1. Spin-orbit coupling of heavy elements
 
@@ -66,22 +66,29 @@ damping of 45 meV.
 
 ## 3. Thin germanium layers in silicon
 
-`research/interfaces/dft/sige_well.py` computes the hole barrier of a few Ge layers inside Si, each run taking hours. Three runs with pure
-Ge and one with alternating layers are finished. A square well with one common depth describes them:
+`research/interfaces/dft/sige_well.py` computes the hole barrier of a few Ge layers inside Si, each run taking hours. A square well with one
+common depth, fitted to three runs with pure Ge and one with alternating layers, describes them:
 
 ![Barrier against the number of layers](figures/thin_wells.png)
 
 | | Ge1 | Ge2 | Ge4 | S8 | Ge8 | S16 |
 |---|---|---|---|---|---|---|
-| DFT, isolated well (eV) | 0.026 | 0.115 | 0.300 | 0.198 | running | queued |
-| Square well (eV) | 0.029 | 0.104 | 0.290 | 0.198 | **0.53 to 0.65** | **0.32 to 0.36** |
+| Used in the fit | yes | yes | yes | yes | no | no |
+| DFT, isolated well (eV) | 0.026 | 0.115 | 0.300 | 0.198 | **0.544** | not computed |
+| Square well, project's hole mass (eV) | 0.029 | 0.104 | 0.290 | 0.198 | **0.551** | 0.32 |
+| Range over all fits (eV) | | | | | 0.53 to 0.65 | 0.32 to 0.36 |
 
-Fitted without Ge4, the model predicts 0.287 eV for it; the DFT run gave 0.300. The two predictions were written down on 2026-12-22,
-before the runs finished. The range covers a free hole mass and leaving out each point in turn.
+**The test.** Ge8 agrees to 0.007 eV with the well that uses the project's hole mass (0.277 m_e). The upper end of the range came from a fit
+with a free mass, which preferred 0.147 m_e and gave 0.650 eV. So Ge8 also speaks for the heavier mass: refitted with Ge8 included, the
+free mass becomes 0.25 m_e.
+
+**How blind it was.** The prediction was made without knowing the DFT value, but not before it existed. The result was committed on another
+branch at 20:02 UTC on 2026-12-22; the prediction was computed at 20:05, in a checkout that did not have that commit.
+An earlier version of this page said "before the runs finished". That was wrong.
 
 **Why it matters.** The barrier sets the threshold and the operating temperature (about T = barrier / 5.9 meV). The model turns
-hours of DFT into a design curve: any barrier between 0.03 and 0.5 eV can be chosen by the number of layers. If the DFT value of Ge8 falls outside
-the range, the well is no longer a simple box, most likely because the strained layer relaxes or a second band takes part.
+hours of DFT into a design curve between 0.03 and 0.55 eV. It says nothing about the signal: according to `research/interfaces/README.md`, wells
+with a barrier of 0.3 eV or more stay below today's limits, so the useful end of the curve is the thin one.
 
 ## Open questions found while reading the repository
 

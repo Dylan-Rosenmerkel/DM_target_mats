@@ -11,11 +11,28 @@ carrier plasmon ($n$-type Si, $10^{20}$~cm$^{-3}$) would reach 1.3--1.4\,\%, but
 \textbf{Spin-orbit coupling in GPAW.} The $-281$~meV (PbTe) and $+160$~meV (Bi$_2$Se$_3$) errors against Quantum ESPRESSO come from an operator that
 diverges at the nucleus. With the ZORA form and 160 empty bands the mean disagreement for eight crystals falls from 71 to 16~meV. The change between the
 operators was computed on a coarser grid ($6^3$, 350~eV) than the reference values.\\
-\textbf{Thin Ge wells.} One square well, 0.88~eV deep, reproduces the four finished barriers to about 0.01~eV. Predicted before the runs finished: Ge$_8$
-0.53--0.65~eV, S16 0.32--0.36~eV.\\
+\textbf{Thin Ge wells.} One square well, 0.88~eV deep, reproduces the barriers of Ge$_1$, Ge$_2$, Ge$_4$ and S8 to about 0.01~eV. For Ge$_8$ the same well
+gives 0.551~eV and the DFT run 0.544~eV; the range over all fits was 0.53--0.65~eV. The prediction was made without knowledge of the DFT value but not before
+it: that result had been committed on another branch a few minutes earlier. The upper end came from a fit with a free, lighter hole mass (0.147~$m_e$), which
+the new value disfavours: with Ge$_8$ included the free mass becomes 0.25~$m_e$, close to the 0.277~$m_e$ used in the project. S16 (0.32--0.36~eV) is not yet computed.\\
 \textbf{DFT Studio.} A local web page that prepares, runs, tracks and explains calculations with GPAW, Quantum ESPRESSO and ABINIT, from band structures to
 phonons, DFPT, TDDFT, Wannier functions, interfaces and dark-matter rates. Its rates agree with \texttt{src/dmtargets} to 2\,\% or better.
 Files: \texttt{exploration/} (start with \texttt{exploration/README.md}).
+
+\subsection*{2026-12-22 -- Thin SiGe wells in Si(100): colder is better, warmer does not pay}
+We computed five thin germanium layers buried in Si(100) and, from each, the height $\varphi$ of the step that keeps a hole on the layer (PBE line-up, spin--orbit added; $\pm0.1$~eV).
+The step sets both the smallest energy that can be detected and the temperature at which heat no longer frees holes.
+\begin{center}\begin{tabular}{lccc}\hline
+layer & $\varphi$ (eV) & cold enough (K) & signal, 50 wells, relative to today's limits \\\hline
+1 layer of Ge & 0.03 & 4 & too shallow to dope \\
+2 layers of Ge & 0.12 & 20 & $\times1.6$--$2.3$ at 14~K ($5\times10^{12}$ holes/cm$^2$) \\
+8 layers of 50\,\% SiGe & 0.20 & 34 & $\times1.0$--$1.5$ at 20~K ($10^{13}$) \\
+4 layers of Ge & 0.30 & 51 & $\times0.4$--$0.5$ at 37~K ($10^{13}$) \\
+8 layers of Ge & 0.54 & 92 & $\times0.2$--$0.4$ at 76~K ($10^{13}$) \\\hline
+\end{tabular}\end{center}
+The signal comes from the wells themselves: level with the doping included, bound-to-continuum absorption, and recapture by optical phonons (calculated, 1--10\,\% per well).
+Deep wells may run warmer but absorb at higher energy, where the existing limits are strong, and they hold their holes too tightly. SiGe is therefore a backup:
+a gallium-doped wafer gives $\times17$ at 8.5~K with no interface at all.
 
 \subsection*{2026-12-22 -- Light from particle tracks: a doped back helps, masks hardly do}
 Background electrons above 23~keV make Cherenkov light in silicon. Total reflection traps the part below the gap, and boron or gallium atoms turn it

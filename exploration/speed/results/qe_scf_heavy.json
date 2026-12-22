@@ -67,17 +67,18 @@
    "note": "stopped after 200 s"
   },
   "4 pools, mixing 0.3 instead of 0.7": {
-   "wall_s": 93.7,
+   "wall_s": 91.2,
    "ok": true,
    "energy_Ry": -797.13288562,
    "steps": 14,
    "memory": "632.44 MB",
    "all_s": [
-    93.7
+    93.7,
+    91.2
    ],
    "dE_per_atom_Ry": 0.0,
    "same_answer": true,
-   "speedup": 0.88
+   "speedup": 0.9
   },
   "4 pools, local Thomas-Fermi mixing": {
    "wall_s": 74.7,

@@ -1,0 +1,140 @@
+"""Atomic dipole layers at Si(001) interfaces: move the band line-up by chemistry, not by a field.
+
+Problem. Most good narrow-gap absorbers fail on silicon for one reason: their valence band lies above silicon's, so holes stay in them. A doping
+dipole (two doped sheets some nm apart) cannot repair that: the step stays, and at fields silicon survives no hole tunnels through (README, 3e).
+
+Idea. Put the two charged sheets on NEIGHBOURING atomic planes: acceptor atoms (Al, Ga: one electron short) in the last silicon plane and donor
+atoms (P, As: one too many) in the first plane of the film. The electrons pair up in the Al-P bonds, so there are no free carriers. The potential jumps by
+    D = e sigma d / (eps0 eps)       (sigma = coverage x 6.7e14 per cm2, d = 0.137 nm, eps ~ 12)   ~ 1.4 eV x coverage
+over 0.14 nm, thin enough to be transparent to holes. The film's bands move DOWN with the acceptor plane on the silicon side ('pn'), UP in the reverse
+order ('np'). Known from experiment for Si-P-Al-Si and Ge-Ga-As-Ge (0.3-0.5 eV; Margaritondo's and Franciosi's groups, 1991-92).
+
+Cell: a x a (two atoms per plane), half or full coverage, both interfaces of the stack equivalent (no net field). Si on both sides measures D itself.
+    Ev(X) - Ev(Si) = Vmacro_X + [Ev_av - Vbar]_X - Vmacro_Si - [Ev - Vbar]_Si
+
+    python qe_dipole001.py --X Ge --p Al --n P --cov 1 --np 4      cov = atoms per plane of 2 (0: no dipole; 1: half; 2: full)
+    python qe_dipole001.py --summary
+"""
+import argparse
+import json
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'src'))
+import qe_offset as Q                                        # noqa: E402
+from dmtargets import paths                                  # noqa: E402
+
+RES = os.path.join(HERE, '..', 'results', 'dipole001.json')
+A_SI = 5.469                                                 # A, PBE
+D = dict(Si=A_SI / 4, Ge=1.480)                              # plane spacing; Ge strained to Si (start value of sige_well.py)
+ZV = dict(Si=4, Ge=14, Al=3, P=5, Ga=13, As=15, B=3, In=13, Sb=15)
+VAL = dict(Si=4, Ge=4, Al=3, B=3, Ga=3, In=3, P=5, As=5, Sb=5)
+SITES = [((0, 0), (.5, .5)), ((.25, .25), (.75, .75)), ((0, .5), (.5, 0)), ((.25, .75), (.75, .25))]    # diamond (001) planes, a x a
+DSO = dict(Si=0.044, Ge=0.296)
+
+
+def ecut(sp):
+    return 60 if set(sp) & {'Ge', 'Ga', 'As', 'In', 'Sb'} else 45
+
+
+def planes(X, p, n, cov, order='pn', na=11, nb=9):
+    """List of planes, each a pair of atoms. Stack: A = Si (na planes), sheet, sheet, X (nb planes), mirrored sheets."""
+    s1, s2 = (p, n) if order == 'pn' else (n, p)
+    sheet = lambda host, x: (x if cov > 0 else host, x if cov > 1 else host)      # noqa: E731
+    a, b = [('Si', 'Si')] * na, [(X, X)] * nb
+    return a + [sheet('Si', s1), sheet(X, s2)] + b + [sheet(X, s2), sheet('Si', s1)]
+
+
+def cell(X, p, n, cov, order='pn', na=11, nb=9):
+    pl = planes(X, p, n, cov, order, na, nb)
+    assert len(pl) % 4 == 0
+    host = ['Si'] * (na + 1) + [X] * (nb + 2) + ['Si']
+    d = [0.5 * (D[a] + D[b]) for a, b in zip(host, host[1:] + host[:1])]
+    z, H = np.concatenate([[0], np.cumsum(d)[:-1]]), float(np.sum(d))
+    sym, frac = [], []
+    for i, q in enumerate(pl):
+        for s, (x, y) in zip(q, SITES[i % 4]):
+            sym.append(s); frac.append((x, y, z[i] / H))
+    return [[A_SI, 0, 0], [0, A_SI, 0], [0, 0, H]], sym, frac, host
+
+
+def ideal_step(cov, eps=12.0):
+    """Classical estimate of |D| (eV)."""
+    return 180.95 * cov / A_SI**2 * (A_SI / 4) / eps
+
+
+def gamma_top(wd, tag, nocc):
+    x = ET.parse(os.path.join(wd, f'tmp_{tag}', f'{tag}.save', 'data-file-schema.xml')).getroot()
+    ks = [k for k in x.iter('ks_energies') if np.allclose(np.array(k.find('k_point').text.split(), float), 0, atol=1e-8)][0]
+    return np.array(ks.find('eigenvalues').text.split(), float)[nocc - 3:nocc + 1] * 2 * Q.RY
+
+
+def reference(X, ec, np_):
+    """Bulk X strained to Si: [Ev_av - Vbar] (mean of the three top valence bands at Gamma) and [Ev_top - Vbar]."""
+    wd = os.path.join(str(paths.WORK), 'interfaces', 'dipole001', 'bulk_%s_%d' % (X, ec)); os.makedirs(wd, exist_ok=True)
+    c, s, f = Q.tet_cell(X, A_SI, 4 * D[X]); nocc = sum(ZV[i] for i in s) // 2
+    Q.run_pw('ref', Q.pw_input('ref', c, s, f, (8, 8, 6), ec, extra_sys=", nbnd=%d, occupations='smearing', smearing='gauss', degauss=0.001" % (nocc + 4)), np_, wd)
+    t = gamma_top(wd, 'ref', nocc); V = float(Q.potential_cube('ref', wd)[0].mean())
+    return dict(av=float(t[:3].mean()) - V, top=float(t[2]) - V)
+
+
+def name(X, p, n, cov, order):
+    return X if not cov else '%s_%s%s%d_%s' % (X, p, n, cov, order)
+
+
+def run(X, p, n, cov, order, np_, na=11, nb=9):
+    tag = name(X, p, n, cov, order); wd = os.path.join(str(paths.WORK), 'interfaces', 'dipole001', tag); os.makedirs(wd, exist_ok=True)
+    c, sym, frac, host = cell(X, p, n, cov, order, na, nb)
+    ec, nocc = ecut(sym), sum(ZV[s] for s in sym) // 2; bands = ', nbnd=%d' % (nocc + 4)
+    Q.run_pw('first', Q.pw_input('first', c, sym, frac, (4, 4, 1), ec, extra_sys=bands), np_, wd)
+    vb, cb = Q.edges(wd, 'first', nocc); print('gap before relaxation: %.3f eV' % (cb - vb), flush=True)
+    if cb - vb < 0.03:
+        print('no gap: fixed occupations are not valid for %s' % tag); sys.exit(3)
+    out = os.path.join(wd, 'relax.out')
+    if not os.path.exists(os.path.join(wd, 'relax.done')) and os.path.exists(out):       # container reset: go on from the last step
+        frac = Q.last_positions(open(out).read(), len(sym)) or frac
+    Q.FTHR = '1d-3'
+    Q.run_pw('relax', Q.pw_input('relax', c, sym, frac, (4, 4, 1), ec, calc='relax', ions=True), np_, wd)
+    frac = Q.last_positions(open(out).read(), len(sym))
+    Q.run_pw('scf', Q.pw_input('scf', c, sym, frac, (6, 6, 1), ec, extra_sys=bands), np_, wd)
+    r = {}
+    for t, f in (('first', cell(X, p, n, cov, order, na, nb)[2]), ('scf', frac)):
+        vb, cb = Q.edges(wd, t, nocc); pot, L = Q.potential_cube(t, wd)
+        r[t] = dict(gap=float(cb - vb), **step(pot.mean(axis=(0, 1)), L[2], f, host, X))
+    s, x = reference('Si', ec, np_), reference(X, ec, np_)
+    r['scf'].update(dEv_av=r['scf']['step'] + x['av'] - s['av'], dEv_top=r['scf']['step'] + x['top'] - s['top'])
+    a = json.load(open(RES)) if os.path.exists(RES) else {}
+    a[tag] = dict(X=X, p=p, n=n, cov=cov, order=order, nat=len(sym), ideal=float(ideal_step(cov)), rigid=r['first'], relaxed=r['scf'])
+    json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
+
+
+def step(v, Lz, frac, host, X):
+    """Vmacro(middle of X) - Vmacro(middle of Si), and the residual ripple in both."""
+    vm = Q.macro_average(v, Lz, [D['Si'], D[X]]); z = np.arange(len(vm)) * Lz / len(vm)
+    zp = np.array([p[2] for p in frac]).reshape(-1, 2).mean(axis=1) * Lz
+    na = host.index(X, 12) if X == 'Si' else host.index(X)
+    zs, zx = zp[:na - 1], zp[na + 1:-2]                      # inner Si planes and inner X planes, without the sheets
+    m = {}
+    for k, q in (('Si', zs), ('X', zx)):
+        w = np.abs(z - 0.5 * (q.min() + q.max())) < 1.5; m[k], m['flat_' + k] = float(vm[w].mean()), float(np.ptp(vm[w]))
+    return dict(step=m['X'] - m['Si'], flat_Si=m['flat_Si'], flat_X=m['flat_X'])
+
+
+def summary():
+    a = json.load(open(RES))
+    print('| film on Si(001) | sheets | coverage | potential step (eV), rigid / relaxed | point-charge estimate, eps 12 | Ev(X) - Ev(Si), PBE with spin-orbit | stack gap |\n|---|---|---|---|---|---|---|')
+    for r in a.values():
+        q = r['relaxed']; so = (DSO[r['X']] - DSO['Si']) / 3
+        print('| %s | %s | %s | %.2f / %.2f | %.2f | %+.2f | %.2f |' % (r['X'], '-' if not r['cov'] else (r['p'] + ' then ' + r['n'] if r['order'] == 'pn' else r['n'] + ' then ' + r['p']),
+              {0: '-', 1: 'half', 2: 'full'}[r['cov']], r['rigid']['step'], q['step'], r['ideal'], q['dEv_top'] + so, q['gap']))
+
+
+if __name__ == '__main__':
+    q = argparse.ArgumentParser(); q.add_argument('--X', default='Si'); q.add_argument('--p', default='Al'); q.add_argument('--n', default='P')
+    q.add_argument('--cov', type=int, default=1); q.add_argument('--order', default='pn'); q.add_argument('--np', type=int, default=4); q.add_argument('--summary', action='store_true')
+    a = q.parse_args()
+    summary() if a.summary else run(a.X, a.p, a.n, a.cov, a.order, a.np)
