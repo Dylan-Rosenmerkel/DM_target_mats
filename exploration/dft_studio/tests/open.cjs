@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
 
   await page.click('button:has-text("Repeat with changes")');
   await page.waitForFunction(() => location.hash.startsWith('#/new'));
-  await page.waitForFunction(() => /Memory/.test(document.querySelector('main').innerText));
+  await page.waitForSelector('.cost');
   expect(/SrSn2As2/.test((await text('main')).replace(/\n/g, '')), 'the material was not taken over');
 
   await browser.close();

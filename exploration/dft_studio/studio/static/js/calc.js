@@ -1,4 +1,5 @@
-/* New calculation: material -> question -> method -> settings -> run. One page, every choice explained, everything editable. */
+/* New calculation: one line per choice (material, question, accuracy, functional, program, settings), each with its reason and
+   each open to change, and what it will cost next to the start button. */
 'use strict';
 
 const FIT = { best: 'Suggested', good: 'Good choice', ok: '', avoid: 'Not advised', no: 'Not possible' };
@@ -259,6 +260,7 @@ const FINE = {
 const SECTIONS = [
   ['start', 'Start here'],
   ['property', 'Properties'],
+  ['advanced', 'Beyond the basics'],
 ];
 
 /* ---- state of the page; survives visits to other pages */
@@ -296,9 +298,13 @@ class Draft {
     const { structure, gap, computed } = this.material;
     this.advice = await api('advise', { structure, goal: this.goal, quality: this.quality, gap, computed });
     const options = (this.params && this.params.options) || {};
-    this.params = { ...this.advice.params, ...this.touched, options: { ...this.defaults(), ...options } };
-    if (this.build && !this.touched.kpts) this.params.kpts = this.build.kpts;
+    this.params = { ...this.advice.params, ...this.fixed(), options: { ...this.defaults(), ...options } };
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
+  }
+
+  /* what no suggestion may change */
+  fixed() {
+    return { ...(this.build && this.build.kpts && { kpts: this.build.kpts }), ...this.touched };
   }
 
   defaults() {
@@ -328,8 +334,45 @@ class Draft {
   }
 }
 
-const stepBox = (title, sub, ...body) =>
-  h('section.step', h('h2.name', title), h('div.gap', sub && h('p', sub), body));
+/* One line of the page: what is chosen now and why. Opens to change it; the choices are built when it is opened. */
+class Choice {
+  constructor(name, build, open) {
+    this.build = build;
+    this.now = h('div.now');
+    this.hand = h('span.hand', 'Change');
+    this.body = h('div.body.gap');
+    this.el = h('details.choice', { open }, h('summary', h('h2', name), this.now, this.hand), this.body);
+    this.el.addEventListener('toggle', () => this.draw());
+  }
+
+  /* what is chosen: a title, a reason, optionally a picture before and a remark after */
+  say(title, why, { picture, note } = {}) {
+    this.ready = true;
+    this.el.classList.toggle('pictured', !!picture);
+    clear(this.now, picture, h('div', h('b', title), note && [' ', note], why && h('p', ang(why))));
+  }
+
+  /* the same, and build the choices again */
+  show(...now) {
+    this.say(...now);
+    this.draw();
+  }
+
+  draw() {
+    this.hand.textContent = this.el.open ? 'Done' : 'Change';
+    if (this.el.open && this.ready) clear(this.body, this.build());
+  }
+
+  close() {
+    this.el.open = false;
+  }
+
+  /* closed, and not to be built before the next say() */
+  wait() {
+    this.ready = false;
+    this.close();
+  }
+}
 
 page('new', async (box, r) => {
   const chosen = S.mem.structure;
@@ -348,7 +391,7 @@ page('new', async (box, r) => {
     S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
   S.mem.reuse = null;
   if (r.q.goal) S.mem.draft.goal = r.q.goal;
-  await new CalcPage(box, S.mem.draft).start();
+  await new CalcPage(box, S.mem.draft).start(!!r.q.goal);
 });
 
 /* load a library entry as the material of the next calculation, in its smallest cell */
@@ -368,207 +411,281 @@ async function chooseMaterial(id) {
   return S.mem.structure;
 }
 
+const CORES = n => `${n} ${n === 1 ? 'core' : 'cores'}`;
 /* recipes that make sense for this kind of material */
 const recipesFor = m =>
   S.boot.recipes.filter(x => (x.for ? x.for.includes(m.character) : m.character !== 'molecule'));
+
+/* the calculation in words; only a name that is a formula gets subscripts */
+const formulaOr = name => (/[a-z]{4}/.test(name) ? name : chem(name));
+const PHRASE = { relax: 'Relax', converge: 'Convergence test for', scf: 'Ground state of' };
+const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + ' ', formulaOr(m.name)];
+/* what a functional gets wrong in the quantity that is asked for */
+const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt'];
+const weakness = (f, g) =>
+  GEOMETRY.includes(g)
+    ? f.lattice && `Lattice constants: ${f.lattice}.`
+    : f.gap && f.gap !== '-' && `Band gaps: ${f.gap}.`;
 
 class CalcPage {
   constructor(box, draft) {
     this.box = box;
     this.d = draft;
-    this.steps = h('div');
+    this.title = h('div');
     this.side = h('div.panel.stick.gap');
-    this.preview = later(() => this.review(), 350);
+    this.preview = later(() => {
+      this.review();
+      this.drawAccuracy();
+    }, 350);
   }
 
-  async start() {
-    const material = this.d.material;
-    add(this.box, [head('New calculation', null), h('div.grid.side', this.steps, this.side)]);
-    this.materialStep = this.stepMaterial(material);
-    this.goalStep = h('div');
-    this.methodStep = h('div');
-    this.settingStep = h('div');
-    clear(this.steps, this.materialStep, this.goalStep, this.methodStep, this.settingStep);
-    this.drawGoal();
+  async start(asked) {
+    const d = this.d;
+    this.question = new Choice('Question', () => this.questionBody(), !asked && !d.build && !d.params);
+    this.accuracy = h('div');
+    this.functional = new Choice('Functional', () => this.functionalBody());
+    this.program = new Choice('Program', () => this.programBody());
+    this.settings = new Choice('Settings', () => this.settingsBody());
+    this.plan = new Choice('Steps', () => this.planBody());
+    add(this.box, [
+      this.title,
+      h(
+        'div.grid.side',
+        h(
+          'div.choices',
+          this.materialRow(d.material),
+          this.question.el,
+          this.accuracy,
+          this.functional.el,
+          this.program.el,
+          this.settings.el,
+          this.plan.el,
+        ),
+        this.side,
+      ),
+    ]);
     await this.update();
   }
 
-  /* new goal or quality: ask for advice, then redraw what depends on it */
+  /* new question or accuracy: ask for advice, then bring every line up to date */
   async update() {
-    this.d.files = null;
-    if (this.d.mode === 'single') {
-      await this.d.advise();
-      this.drawMethod();
-      this.drawSettings();
-    } else {
-      await this.drawRecipe();
-    }
+    const d = this.d;
+    const single = d.mode === 'single';
+    d.files = null;
+    this.token = (this.token || 0) + 1; // answers to earlier settings are no longer wanted
+    for (const c of [this.functional, this.program, this.settings]) c.el.hidden = !single;
+    this.plan.el.hidden = single;
+    this.drawTitle();
+    this.drawQuestion();
+    if (single) {
+      await d.advise();
+      this.drawChosen();
+    } else await this.makePlan();
+    this.drawAccuracy();
     this.review();
   }
 
-  stepMaterial(m) {
-    const change = h(
-      'button.sm',
-      {
-        onclick: () =>
-          pickDialog('Choose a material', async x => {
-            await chooseMaterial(x.id);
-            show();
-          }),
-      },
-      'Change',
-    );
+  /* the lines that depend on the parameters */
+  drawChosen() {
+    this.drawFunctional();
+    this.drawProgram();
+    this.drawSettings();
+  }
+
+  changed() {
+    this.drawChosen();
+    this.preview();
+  }
+
+  drawTitle() {
+    const d = this.d;
+    const m = d.material;
+    if (d.mode === 'recipe') {
+      const x = S.boot.recipes.find(q => q.id === d.recipe);
+      clear(this.title, head([formulaOr(m.name), ': ', sentence(x.name)], null));
+      return;
+    }
+    const g = goal(d.goal);
+    clear(this.title, head(phrase(g, m), null));
+  }
+
+  materialRow(m) {
+    const change = () =>
+      pickDialog('Choose a material', async x => {
+        await chooseMaterial(x.id);
+        show();
+      });
     const smallest = guard(async () => {
       const s = await api('structure', { structure: m.structure, ops: [{ op: 'primitive' }] });
       S.mem.structure = { ...m, structure: s.structure, info: s.info, view: s.view, character: s.character };
       S.mem.draft = null;
       show();
     });
-    return stepBox(
-      'Material',
-      null,
+    const built = this.d.build;
+    return h(
+      'div.choice',
+      { class: m.id && !built ? 'pictured' : null },
       h(
-        'div.row',
-        { style: { gap: '18px' } },
-        m.id &&
-          !this.d.build &&
-          h('div.shot', { style: { width: '104px', height: '88px' } }, crystal(m.id, m.name)),
+        'div.line',
+        h('h2', 'Material'),
         h(
-          'div',
-          h('h3', m.name),
-          h('div.muted', chem(m.info.formula), `, ${ATOMS(m.info.natoms)}`),
-          h('div.muted.small', this.d.build ? BUILT[this.d.build.goal] : KIND[m.character]),
-        ),
-        change,
-        m.info.reducible > 1 &&
-          !this.d.build &&
+          'div.now',
+          m.id && !built && h('div.shot', crystal(m.id, m.name)),
           h(
-            'button.sm',
-            { onclick: smallest, title: 'The same crystal, described with fewer atoms' },
-            `Use the smallest cell (${ATOMS(m.info.natoms_primitive)})`,
+            'div',
+            h('b', formulaOr(m.name)),
+            h(
+              'p',
+              m.name === m.info.formula ? '' : [chem(m.info.formula), ', '],
+              `${ATOMS(m.info.natoms)}. `,
+              built ? BUILT[built.goal] : KIND[m.character],
+              '.',
+            ),
           ),
+        ),
+        h('button.hand', { onclick: change }, 'Change'),
       ),
+      m.info.reducible > 1 &&
+        !built &&
+        h(
+          'div.msg',
+          'The same crystal can be described with fewer atoms, which is faster. ',
+          h('button.sm', { onclick: smallest }, `Use ${ATOMS(m.info.natoms_primitive)}`),
+        ),
       m.info.warnings.map(w => h('div.msg.warn', ang(w))),
     );
   }
 
-  drawGoal() {
+  /* ---- the question */
+  drawQuestion() {
     const d = this.d;
-    if (d.build) {
-      const g = goal(d.goal);
-      clear(this.goalStep, stepBox('Question', g.q, h('p.small.muted', ang(g.what))));
+    if (d.mode === 'recipe') {
+      const x = S.boot.recipes.find(q => q.id === d.recipe);
+      this.question.show(x.name, x.what);
       return;
     }
-    const body = h('div');
-    const tile = (x, on, pressed, sub) =>
+    const g = goal(d.goal);
+    const example = S.boot.examples.find(x => x.goal === g.id);
+    this.question.show(g.q, g.what, { picture: example && !d.build && runPicture(example) });
+    this.question.el.classList.toggle('fixed', !!d.build);
+  }
+
+  questionBody() {
+    const d = this.d;
+    const take = (mode, key, value) =>
+      guard(async () => {
+        d.mode = mode;
+        d[key] = value;
+        d.touched = {};
+        d.params = null;
+        d.plan = null;
+        for (const c of [this.functional, this.program, this.settings, this.plan]) c.wait();
+        this.question.close();
+        scrollTo({ top: 0, behavior: 'smooth' });
+        await this.update();
+      });
+    const asked = g => askButton(g, take('single', 'goal', g.id), d.mode === 'single' && g.id === d.goal);
+    const id = d.material.id || '';
+    const builder = (hash, name, text) => h('a.pick', { href: hash + id }, h('b', name), h('small', text));
+    const set = x =>
       h(
         'button.pick',
-        { type: 'button', 'aria-pressed': String(pressed), onclick: on },
+        {
+          type: 'button',
+          'aria-pressed': String(d.mode === 'recipe' && x.id === d.recipe),
+          onclick: take('recipe', 'recipe', x.id),
+        },
         h('b', x.name),
-        h('small', sub),
+        h('small', x.what),
       );
-    const draw = () => {
-      if (d.mode === 'single') {
-        const tiles = group =>
-          h(
-            'div.picks',
-            S.boot.goals.filter(g => g.group === group).map(g => askButton(g, choose(g), g.id === d.goal)),
-          );
-        const choose = g =>
-          guard(async () => {
-            d.goal = g.id;
-            d.touched = {};
-            d.params = null;
-            draw();
-            await this.update();
-          });
-        clear(
-          body,
-          SECTIONS.map(([id, title]) => [h('h4', { style: { margin: '20px 0 9px' } }, title), tiles(id)]),
-          h(
-            'div.stack',
-            { style: { marginTop: '10px' } },
-            more(
-              'Beyond the basics',
-              'excitations, response theory, Wannier functions',
-              () => tiles('advanced'),
-              goal(d.goal).group === 'advanced',
-            ),
-          ),
-          h('p.muted.small', { style: { margin: '10px 0 0' } }, ang(goal(d.goal).what)),
-          h(
-            'p.small',
-            { style: { margin: '8px 0 0' } },
-            'Surfaces, junctions and dopants have their own builders: ',
-            link('#/interfaces?one=' + (d.material.id || ''), 'surfaces'),
-            ', ',
-            link('#/interfaces?a=' + (d.material.id || ''), 'interfaces'),
-            ', ',
-            link('#/defects?m=' + (d.material.id || ''), 'defects and doping'),
-            '.',
-          ),
-        );
-      } else {
-        const choose = x =>
-          guard(async () => {
-            d.recipe = x.id;
-            draw();
-            await this.update();
-          });
-        clear(
-          body,
-          h(
-            'div.picks',
-            recipesFor(d.material).map(x => tile(x, choose(x), x.id === d.recipe, x.what)),
-          ),
-        );
-      }
-    };
-    const mode = seg(
-      [
-        ['single', 'One calculation'],
-        ['recipe', 'A complete set'],
-      ],
-      d.mode,
-      guard(async v => {
-        d.mode = v;
-        const fitting = recipesFor(d.material);
-        if (!fitting.some(x => x.id === d.recipe)) d.recipe = fitting[0].id;
-        draw();
-        await this.update();
-      }),
-      'How many calculations',
-    );
-    draw();
-    clear(this.goalStep, stepBox('Question', null, mode, body));
-  }
-
-  qualityRow() {
-    const d = this.d;
-    const note = h('span.muted.small', S.boot.quality[d.quality].note);
-    return h(
-      'div.row',
-      seg(
-        Object.entries(S.boot.quality).map(([k, v]) => [k, v.name]),
-        d.quality,
-        guard(async v => {
-          d.quality = v;
-          keep.set('quality', v);
-          note.textContent = S.boot.quality[v].note;
-          for (const k of ['ecut', 'kpts', 'conv', 'fmax']) delete d.touched[k];
-          await this.update();
-        }),
-        'Quality',
+    return [
+      ...SECTIONS.map(([group, title]) =>
+        h('div', h('h3', title), h('div.picks', S.boot.goals.filter(g => g.group === group).map(asked))),
       ),
-      note,
-    );
+      h(
+        'div',
+        h('h3', 'Several at once, with one property sheet'),
+        h('div.picks', recipesFor(d.material).map(set)),
+      ),
+      d.material.character !== 'molecule' &&
+        h(
+          'div',
+          h('h3', 'Build something from it first'),
+          h(
+            'div.picks',
+            builder('#/interfaces?one=', 'Surface', 'Cut it open and measure its bands against vacuum.'),
+            builder('#/interfaces?a=', 'Interface', 'Join it to another crystal and find the band offset.'),
+            builder('#/defects?m=', 'Defect or dopant', 'Exchange, remove or add an atom.'),
+          ),
+        ),
+    ];
   }
 
-  drawMethod() {
+  /* ---- accuracy: always open, because it decides between seconds and hours */
+  async drawAccuracy() {
+    const d = this.d;
+    const time = {};
+    const tile = ([k, v]) =>
+      h(
+        'button.pick',
+        {
+          type: 'button',
+          'aria-pressed': String(d.quality === k),
+          onclick: guard(async () => {
+            d.quality = k;
+            keep.set('quality', k);
+            for (const key of ['ecut', 'kpts', 'conv', 'fmax']) delete d.touched[key];
+            await this.update();
+          }),
+        },
+        h('b', v.name),
+        d.mode === 'single' && (time[k] = h('span.time', '\u00a0')),
+        h('small', v.note),
+      );
+    const row = h(
+      'div.choice.plain',
+      h(
+        'div.line',
+        h('h2', 'Accuracy'),
+        h(
+          'div.picks.three',
+          { role: 'group', 'aria-label': 'Accuracy' },
+          Object.entries(S.boot.quality).map(tile),
+        ),
+      ),
+    );
+    clear(this.accuracy, row);
+    if (d.mode !== 'single' || !d.params) return;
+    const { structure, goal: asked, params, extra, cores } = d.request();
+    const { times } = await api('times', {
+      structure,
+      goal: asked,
+      extra,
+      cores,
+      options: params.options,
+      fixed: d.fixed(),
+      gap: d.material.gap,
+      computed: d.material.computed,
+    });
+    for (const [k, t] of Object.entries(times)) if (time[k]) time[k].textContent = `about ${dur(t)}`;
+  }
+
+  /* ---- functional */
+  drawFunctional() {
+    const d = this.d;
+    const f = fn(d.params.functional);
+    const fit = d.advice.functionals[f.id] || {};
+    const text = [fit.why || f.short, weakness(f, d.goal)].filter(Boolean).join(' ');
+    this.functional.show(f.name, text, {
+      note: FIT[fit.fit] && h('span.tag.' + fit.fit, FIT[fit.fit]),
+    });
+  }
+
+  functionalBody() {
     const d = this.d;
     const fits = d.advice.functionals;
     const all = [...S.boot.functionals].sort((a, b) => FIT_ORDER[fits[a.id].fit] - FIT_ORDER[fits[b.id].fit]);
-    const short = all.filter(f => ['best', 'good'].includes(fits[f.id].fit)).slice(0, 5);
+    const short = all.filter(f => ['best', 'good'].includes(fits[f.id].fit)).slice(0, 6);
     const current = fn(d.params.functional);
     if (!short.some(f => f.id === current.id)) short.push(current);
     const choose = f => {
@@ -579,37 +696,51 @@ class CalcPage {
         const e = S.boot.engines.find(x => this.runsWith(f, x.id) && x.goals.includes(d.goal));
         if (e) d.set('engine', e.id);
       }
-      this.drawMethod();
-      this.drawSettings();
-      this.preview();
+      this.changed();
     };
-    clear(
-      this.methodStep,
-      stepBox(
-        'Method',
-        null,
-        this.qualityRow(),
-        h('h3', 'Functional'),
-        h(
-          'p.muted.small',
-          'The recipe for how electrons avoid each other. It decides what the result can be trusted for.',
-        ),
-        h(
-          'div.picks',
-          short.map(f => functionalPick(f, fits[f.id], f.id === current.id, () => choose(f))),
-        ),
-        this.functionalDetail(current),
+    return [
+      h(
+        'p.muted',
+        'The recipe for how electrons avoid each other. It decides what the result can be trusted for.',
+      ),
+      h(
+        'div.picks',
+        short.map(f => functionalPick(f, fits[f.id], f.id === current.id, () => choose(f))),
+      ),
+      this.functionalDetail(current),
+      h(
+        'div.stack',
         more(
           'All functionals',
           `${S.boot.functionals.length} selected ones, or any of the ${libxcCount()} in libxc`,
           () => functionalList(all, fits, current.id, choose),
         ),
-        h('h3', 'Program'),
-        h(
-          'div.picks',
-          S.boot.engines.map(e => this.enginePick(e, current)),
-        ),
       ),
+    ];
+  }
+
+  /* ---- program */
+  drawProgram() {
+    const d = this.d;
+    const e = engine(d.params.engine);
+    const why = d.advice.reasons.find(x => x.key === 'engine');
+    const ready = (S.boot.status[e.id] || {}).ok;
+    this.program.show(
+      e.name,
+      why && !d.touched.engine
+        ? why.text.replace(/^[^:]*: /, '').replace(/^./, c => c.toUpperCase())
+        : e.short,
+      {
+        note: ready ? null : h('span.tag.warn', 'Not installed here'),
+      },
+    );
+  }
+
+  programBody() {
+    const current = fn(this.d.params.functional);
+    return h(
+      'div.picks',
+      S.boot.engines.map(e => this.enginePick(e, current)),
     );
   }
 
@@ -635,9 +766,8 @@ class CalcPage {
         onclick: () => {
           if (!can) return toast(`${e.name} cannot do this combination in Studio.`);
           d.set('engine', e.id);
-          this.drawMethod();
-          this.drawSettings();
-          return this.preview();
+          this.program.close();
+          return this.changed();
         },
       },
       h('div.row.between', h('b', e.name), state),
@@ -663,13 +793,32 @@ class CalcPage {
     return Object.fromEntries(els.map(e => [e, S.boot.hubbard.U[e]]));
   }
 
-  drawSettings() {
+  /* typing: the fields must stay as they are while one of them has the cursor */
+  drawSettings(typing) {
+    const d = this.d;
+    const p = d.params;
+    const extra = [
+      p.soc && 'spin-orbit coupling',
+      p.spin && 'magnetic',
+      p.relax_cell && d.goal === 'relax' && 'cell relaxed too',
+    ].filter(Boolean);
+    const mine = Object.keys(d.touched).filter(k => !['functional', 'engine'].includes(k));
+    this.settings[typing ? 'say' : 'show'](
+      [`${p.kpts.join(' × ')} k-points, cutoff ${fmt(p.ecut, 5)} eV`, ...extra].join(', '),
+      mine.length
+        ? 'Changed by you.'
+        : 'Suggested for this material, this question and this accuracy. Every number can be changed.',
+    );
+  }
+
+  settingsBody() {
     const d = this.d;
     const p = d.params;
     const why = Object.fromEntries(d.advice.reasons.map(x => [x.key, x.text]));
     const changed = (k, v) => {
       d.set(k, v);
       this.preview();
+      this.drawSettings(true);
     };
     const kpts = [0, 1, 2].map(i =>
       h('input', {
@@ -736,20 +885,25 @@ class CalcPage {
           'On when the lattice constants are guessed or computed; off when they are measured.',
         ),
     );
-    clear(
-      this.settingStep,
-      stepBox(
-        'Settings',
-        'Suggested for this material and question. Change anything.',
-        main,
-        flags,
-        f.needs_U && this.hubbardFields(p, changed),
-        GOAL_OPTIONS[d.goal] && this.optionFields(p),
+    const reset = guard(async () => {
+      const { functional, engine: program } = d.touched;
+      d.touched = { ...(functional && { functional }), ...(program && { engine: program }) };
+      d.params = null;
+      await this.update();
+    });
+    return [
+      main,
+      flags,
+      f.needs_U && this.hubbardFields(p, changed),
+      GOAL_OPTIONS[d.goal] && this.optionFields(p),
+      h(
+        'div.stack',
         more('Expert settings', 'convergence limits, cores, extra files', () =>
           this.expertFields(p, changed),
         ),
       ),
-    );
+      h('div', h('button.sm', { onclick: reset }, 'Back to the suggested settings')),
+    ];
   }
 
   hubbardFields(p, changed) {
@@ -913,73 +1067,56 @@ class CalcPage {
   }
 
   /* ---- a set of calculations */
-  async drawRecipe() {
+  async makePlan() {
     const d = this.d;
-    const m = d.material;
-    clear(this.settingStep);
-    clear(
-      this.methodStep,
-      stepBox(
-        'Method',
-        'Each step gets the settings that suit it. Untick what you do not need.',
-        this.qualityRow(),
-        h('p.muted.small', 'Working…'),
-      ),
-    );
-    const { steps } = await api('recipe', {
-      recipe: d.recipe,
-      structure: m.structure,
-      quality: d.quality,
-      gap: m.gap,
-    });
+    const { structure, gap } = d.material;
+    const { steps } = await api('recipe', { recipe: d.recipe, structure, quality: d.quality, gap });
     d.plan = steps.map(s => ({ ...s, on: !s.skip }));
-    const row = s => {
-      const p = s.params;
-      return h(
-        'div',
-        { style: { padding: '9px 0', borderTop: '1px solid var(--line)' } },
+    this.plan.el.open = true;
+    this.drawPlan();
+  }
+
+  drawPlan() {
+    const L = this.d.plan;
+    const n = L.filter(s => s.on).length;
+    this.plan.show(
+      `${n} ${n === 1 ? 'calculation' : 'calculations'}`,
+      L[0] && L[0].id === 'relax'
+        ? 'Each gets the settings that suit it. The relaxation runs first, and all later steps use the relaxed crystal.'
+        : 'Each gets the settings that suit it.',
+    );
+  }
+
+  planBody() {
+    const describe = ({ params: p }) =>
+      `${fn(p.functional).name}, ${p.ecut} eV, ${p.kpts.join(' × ')} k-points${p.soc ? ', spin-orbit' : ''}`;
+    return h(
+      'div.gap',
+      this.d.plan.map(s =>
         h(
-          'label.c',
+          'label.c.timed',
           h('input', {
             type: 'checkbox',
             checked: s.on,
             disabled: !!s.skip,
             onchange: e => {
               s.on = e.target.checked;
+              this.drawPlan();
               this.review();
             },
           }),
-          h(
-            'span',
-            h('b', s.label),
-            h(
-              'span.hint',
-              s.skip
-                ? ang(s.skip)
-                : `${fn(p.functional).name}, ${p.ecut} eV, ${p.kpts.join(' × ')} k-points${p.soc ? ', spin-orbit' : ''}`,
-            ),
-          ),
+          h('span', h('b', s.label), h('span.hint', s.skip ? ang(s.skip) : describe(s))),
+          !s.skip && h('span.time', dur(s.seconds)),
         ),
-      );
-    };
-    clear(
-      this.methodStep,
-      stepBox(
-        'Method',
-        'Each step gets the settings that suit it. Untick what you do not need.',
-        this.qualityRow(),
-        h('div', d.plan.map(row)),
-        d.plan[0] &&
-          d.plan[0].id === 'relax' &&
-          h('p.muted.small', 'The relaxation runs first. All later steps then use the relaxed crystal.'),
       ),
     );
   }
 
   /* ---- right column: what will happen, problems, start */
   async review() {
-    if (this.d.mode === 'recipe') return this.reviewRecipe();
     const d = this.d;
+    if (d.mode === 'recipe') return this.reviewRecipe();
+    if (!d.params) return undefined; // the advice is still on its way
     const request = d.request();
     const token = (this.token = (this.token || 0) + 1);
     let v;
@@ -1012,23 +1149,19 @@ class CalcPage {
       );
     return clear(
       this.side,
-      h('h2', 'Review'),
-      field('Name', h('input', { value: request.name, oninput: x => (d.name = x.target.value) })),
-      kv([
-        ['Method', `${fn(d.params.functional).name} with ${engineInfo.name}`],
-        ['Time', e && `${dur(e.low)} to ${dur(e.high)}`],
-        ['Memory', e && (e.memory_GB < 0.1 ? 'under 0.1 GB' : `about ${fmt(e.memory_GB, 2)} GB`)],
-        ['Different k-points', e && e.k_points],
-        ['Plane waves', e && Math.round(e.plane_waves).toLocaleString('en')],
-        ['Bands', e && e.bands],
-      ]),
-      e &&
-        h(
-          'p.muted.tiny',
-          'Rough estimate from the size of the problem. Once the run has started, its page shows the measured remaining time.',
-        ),
+      e
+        ? h(
+            'div.cost',
+            h('span.muted', 'Takes about'),
+            h('b', dur(e.seconds)),
+            h(
+              'span.muted.small',
+              `Between ${dur(e.low)} and ${dur(e.high)} on ${CORES(d.cores ?? S.boot.cores)}. Its page shows the measured remaining time.`,
+            ),
+          )
+        : h('h2', 'Not ready yet'),
       v.problems.map(x => h('div.msg.' + (x.level === 'error' ? 'bad' : 'warn'), ang(x.text))),
-      h('div.row', start(true, 'Start', '.primary'), start(false, 'Save as draft', '')),
+      start(true, 'Start', '.primary.big'),
       !ready &&
         !blocked &&
         h(
@@ -1039,29 +1172,49 @@ class CalcPage {
           link('#/settings', 'Settings'),
           '.',
         ),
-      Object.keys(v.files).length > 0 &&
-        h(
-          'button.sm',
-          { onclick: () => this.editFiles(v) },
-          d.files ? 'Input files (edited)' : 'View or edit the input files',
+      h(
+        'div.row',
+        start(false, 'Save as draft', '.sm'),
+        Object.keys(v.files).length > 0 &&
+          h(
+            'button.sm',
+            { onclick: () => this.editFiles(v) },
+            d.files ? 'Input files (edited)' : 'See the input files',
+          ),
+      ),
+      field('Name', h('input', { value: request.name, oninput: x => (d.name = x.target.value) })),
+      e &&
+        more('Size of the problem', '', () =>
+          kv([
+            ['Memory', e.memory_GB < 0.1 ? 'under 0.1 GB' : `about ${fmt(e.memory_GB, 2)} GB`],
+            ['Different k-points', e.k_points],
+            ['Plane waves', Math.round(e.plane_waves).toLocaleString('en')],
+            ['Bands', e.bands],
+          ]),
         ),
     );
   }
 
   reviewRecipe() {
     const d = this.d;
+    if (!d.plan) return undefined;
     const on = d.plan.filter(s => s.on);
-    const recipe = S.boot.recipes.find(x => x.id === d.recipe);
     return clear(
       this.side,
-      h('h2', 'Review'),
-      h('p', `${on.length} ${on.length === 1 ? 'calculation' : 'calculations'} for ${d.material.name}.`),
       h(
-        'p.muted.small',
-        'They wait in a queue and run one after the other. When they are done, one property sheet collects every number.',
+        'div.cost',
+        h(
+          'span.muted',
+          on.length === 1 ? 'One calculation, about' : `${on.length} calculations, together about`,
+        ),
+        h('b', dur(on.reduce((t, s) => t + s.seconds, 0))),
+        h(
+          'span.muted.small',
+          `A rough estimate for ${CORES(S.boot.cores)}. They run one after the other; at the end one property sheet collects every number.`,
+        ),
       ),
       h(
-        'button.primary',
+        'button.primary.big',
         {
           disabled: !on.length,
           onclick: guard(async () => {
@@ -1080,7 +1233,7 @@ class CalcPage {
             go('sheet/' + encodeURIComponent(group));
           }),
         },
-        `Start "${recipe.name}"`,
+        on.length === 1 ? 'Start' : 'Start all',
       ),
     );
   }

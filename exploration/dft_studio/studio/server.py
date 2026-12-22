@@ -344,6 +344,7 @@ POST = {
         q['goal'] == 'slab',
         bool(q.get('computed')),
     ),
+    'times': lambda q: times(q),
     'preview': lambda q: preview(q),
     'launch': lambda q: {'id': workflow.launch(q, q.get('start', True), q.get('files'))},
     'recipe': lambda q: {'steps': workflow.recipe(q['recipe'], q)},
@@ -367,6 +368,23 @@ POST = {
     'rates': lambda q: dm.run(q),
     'settings': settings,
 }
+
+
+def times(q):
+    """About how long the calculation takes at each accuracy (s). fixed: parameters that no suggestion may change."""
+    at, out = S.from_dict(q['structure']), {}
+    for name in advisor.QUALITY:
+        p = advisor.advise(at, q['goal'], name, q.get('gap'), q['goal'] == 'slab', bool(q.get('computed')))[
+            'params'
+        ]
+        job = {
+            'goal': q['goal'],
+            'structure': q['structure'],
+            'params': {**p, **(q.get('fixed') or {}), 'options': q.get('options') or {}},
+            'extra': q.get('extra') or {},
+        }
+        out[name] = float(workflow.estimate(job, q.get('cores') or config.cores())['seconds'])
+    return {'times': out}
 
 
 def preview(q):

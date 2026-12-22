@@ -335,7 +335,7 @@ RECIPES = [
 
 
 def recipe(rid, q):
-    """Plan of a recipe: [{id, label, goal, params, reasons, skip}] for the structure and quality in `q`."""
+    """Plan of a recipe: [{id, label, goal, params, reasons, skip, seconds}] for the structure and quality in `q`."""
     R = next(r for r in RECIPES if r['id'] == rid)
     at = S.from_dict(q['structure'])
     kind = advisor.character(at)[0]
@@ -361,6 +361,7 @@ def recipe(rid, q):
             if g == 'tddft' and gap and kind != 'molecule':
                 p['options']['gap_target'] = gap
         name = M.get(M.GOALS, g)['name']
+        job = {'goal': g, 'structure': q['structure'], 'params': p}
         out.append(
             {
                 'id': s['id'],
@@ -369,6 +370,7 @@ def recipe(rid, q):
                 'params': p,
                 'reasons': a['reasons'],
                 'skip': skip,
+                'seconds': float(estimate(job, q.get('cores') or config.cores())['seconds']),
             }
         )
     return out

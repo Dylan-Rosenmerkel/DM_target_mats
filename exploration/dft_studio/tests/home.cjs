@@ -19,9 +19,37 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => /^MoS/.test(document.querySelector('.plate .cap b').innerText));
   await page.click('.ask:has-text("Band structure")');
   await page.waitForFunction(() => location.hash.startsWith('#/new'));
-  await page.waitForSelector('.ask[aria-pressed=true]');
-  assert.match(await page.innerText('.ask[aria-pressed=true]'), /Band structure/);
-  assert.match(await page.innerText('.step'), /MoS2/);
+  const title = text => page.waitForFunction(x => document.querySelector('h1')?.innerText === x, text);
+  const line = name => page.locator('.choice', { has: page.locator(`h2:text-is("${name}")`) });
+  await title('Band structure of MoS2');
+  await page.waitForSelector('.cost');
+  assert.match(await line('Functional').innerText(), /Suggested/);
+  assert.match(await line('Accuracy').innerText(), /about \d+ (s|min|h)/);
+
+  /* another question, a setting typed by hand, and back to the suggested one */
+  await line('Question').locator('summary').click();
+  await page.click('.ask:has-text("Density of states")');
+  await title('Density of states of MoS2');
+  await line('Settings').locator('summary').first().click();
+  const cutoff = page.locator('label:has-text("Plane-wave cutoff") input');
+  const suggested = await cutoff.inputValue();
+  await cutoff.fill('');
+  await cutoff.pressSequentially('432');
+  assert.equal(await cutoff.inputValue(), '432'); // the field was not replaced while typing
+  assert.match(await line('Settings').innerText(), /432 eV[^]*Changed by you/);
+  await page.click('button:text-is("Back to the suggested settings")');
+  await page.waitForFunction(
+    x => document.querySelector('main').innerText.includes(`cutoff ${x} eV`),
+    suggested,
+  );
+
+  /* a whole set, with one step left out */
+  await line('Question').locator('summary').click();
+  await page.click('.pick:has-text("Characterise everything")');
+  await title('MoS2: characterise everything');
+  await page.waitForSelector('.cost:has-text("7 calculations")');
+  await line('Steps').locator('input[type=checkbox]').last().uncheck();
+  await page.waitForSelector('.cost:has-text("6 calculations")');
 
   await page.goto(base + '/#/materials');
   await page.click('button[aria-controls=elements]');

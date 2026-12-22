@@ -17,7 +17,7 @@ QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (
         'nc': 680,
         'conv': 1e-6,
         'fmax': 0.05,
-        'note': 'Minutes. For checking that everything works and for rough shapes. Do not quote numbers.',
+        'note': 'Rough shapes, and a check that everything works. Not for numbers.',
     },
     'standard': {
         'name': 'Standard',
@@ -26,7 +26,7 @@ QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (
         'nc': 1088,
         'conv': 1e-8,
         'fmax': 0.02,
-        'note': 'The default. Good enough for most conclusions, once a convergence test agrees.',
+        'note': 'Good enough for most conclusions, once a convergence test agrees.',
     },
     'tight': {
         'name': 'Tight',
@@ -263,7 +263,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'GPAW with the ZORA form of spin-orbit coupling. For an element this heavy, confirm the gap once with Quantum ESPRESSO, which treats it self-consistently.',
         )
     else:
-        say('engine', 'GPAW: every element is included and all goals are supported.')
+        say('engine', 'GPAW: every element is included, and it can answer every question here.')
     if mag:
         say(
             'spin',

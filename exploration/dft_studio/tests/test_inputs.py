@@ -73,7 +73,7 @@ def test_recipes_fit_the_material(si, benzene):
     for r in workflow.RECIPES:
         at = benzene if 'molecule' in r.get('for', ()) else si
         plan = workflow.recipe(r['id'], {'structure': S.to_dict(at), 'quality': 'quick', 'gap': 1.1})
-        assert plan and all(s['label'] and s['params'] for s in plan)
+        assert plan and all(s['label'] and s['params'] and s['seconds'] > 0 for s in plan)
         assert any(not s['skip'] for s in plan), r['id']
 
 
