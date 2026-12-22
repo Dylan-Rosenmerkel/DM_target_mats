@@ -2,6 +2,21 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-22 -- Dark counts of the cold target, and interface methods on one scale}
+\textbf{Question.} Can a frozen boron- or gallium-doped target stay below SENSEI's rate, $1.4\times10^{-5}$ holes per pixel per day?
+\textbf{Weakly bound holes.} A dopant next to a stray charged donor is bound less tightly by $e^2/4\pi\varepsilon r$. We sample these
+neighbourhoods by Monte Carlo with the occupation frozen in during cooling. Most weak sites are already empty, and at $10^{16}$~cm$^{-3}$
+an emptied site is not refilled, so it fires once: $2\times10^{-8}$ (boron, 5\,K) and $4\times10^{-10}$ (gallium, 8.5\,K) holes per pixel per day.
+\textbf{Largest source.} Cherenkov light below the silicon gap, made by background particles and absorbed by the dopants: about
+$1.3\times10^{-4}$ (boron) and $4.7\times10^{-4}$ (gallium) at 140~dru, so the background must be below about 15 and 4~dru. This is an
+order-of-magnitude estimate. Warm light must be blocked by walls below 10\,K (boron) or 16\,K (gallium).
+\textbf{Correction.} We had compared thin metal films with the bulk loss function. A film thinner than its skin depth feels the in-plane
+field of the surrounding silicon, so $M=\tfrac23 A\,\eta\,n_{\rm Si}\hbar c/(\omega\,\varepsilon_{\rm Si}^2)$ with $\eta$ the measured infrared quantum
+efficiency. PtSi is 20--200 times weaker than an indium-doped wafer, not more than 4000 times.
+\textbf{Interface methods.} Fifty boron-doped SiGe layers on Si(100) with a 0.07~eV barrier would reach 1.8--3.2 times below existing limits
+in $\kappa$ at 0.14~eV; the recapture of holes by the layers (10--2\,\% assumed) decides this. First-principles barriers for thin Ge and SiGe layers
+are queued. Files: \texttt{research/deep\_acceptors/dark\_model.py}, \texttt{research/interfaces/scripts/effective\_qe.py}.
+
 \subsection*{2026-12-22 -- Expose cold, read warm: a doped target that can be switched on and off}
 \textbf{Problem.} A dopant target must be cold (indium 23\,K, gallium 10\,K, boron 6\,K), while a CCD stops moving charge below
 about 70\,K.

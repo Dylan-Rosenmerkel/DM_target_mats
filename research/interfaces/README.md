@@ -850,14 +850,33 @@ the back-side field in the Si (0.5-5 kV/cm), the grade length (1-15 um), the lif
 
 **FeSi2/Si explicit interface, model I (2026-12-21).** The relaxed 96-atom beta-FeSi2(100)/Si(001) stack (PBE, Si-site and Fe-site potential lineups) puts the FeSi2 valence-band top 0.155 eV ABOVE Si's (natural; +0.125 strained). Holes made in the film would be trapped, the opposite of the BPE/vacuum estimates (-0.30 to -0.39 eV), which leave out the interface dipole. HSE bulk edge shifts move it by only +0.02 eV. Interface model II (queue 89) shows whether this depends on the interface structure; until then FeSi2 is downgraded from 'pass' to 'fails in model I'. The superlattice absorption test runs only for a model whose valence band lies below Si's.
 
-**Interface-free alternative and a common figure of merit (2026-12-22).** `research/deep_acceptors/` compares every sub-gap route by volume x loss function x collected fraction. A single type-II interface is ~1000-2000x below an indium-doped wafer and a 2 nm PtSi film >4000x below; only a ~1000-period superlattice would match it. FeSi2 stack II and its absorption test therefore moved to queue 91, behind the acceptor-level screen (queue 90). CdSe/CdS still finish in queue 89.
+**Interface-free alternative and a common figure of merit (2026-12-22).** `research/deep_acceptors/` compares every sub-gap route by volume x loss function x collected fraction. A single type-II interface is ~1000-2000x below an indium-doped wafer (the PtSi film figure first given here, >4000x, was wrong: see "Interface methods on one scale" below); only a ~1000-period superlattice of that kind would match it. FeSi2 stack II and its absorption test therefore moved to queue 91, behind the acceptor-level screen (queue 90). CdSe/CdS still finish in queue 89.
 
 **2026-12-22, CdSe checked with DFT.** Relaxed (110) slab with the three central planes fixed, plus the HSE06 edge shift (gap 1.74 eV, equal to
 experiment; Ev shift -0.74 eV) and spin-orbit: Ev(CdSe) - Ev(Si) = -1.33 eV and an interface threshold E_int = 0.42 eV (literature
 affinity gave 0.22 eV). CdSe on Si(100) therefore passes the window rule at 77 K (0.40 eV) but not at 100 K (0.53 eV), a thinner but
 warmer option than hoped. CdS follows in the same queue. Note that exposure and readout may use different temperatures if a barrier layer
 separates absorber and CCD (`research/deep_acceptors/README.md`, "Expose cold, read warm"): the window rule then applies to the
-exposure temperature only. The volume argument (one interface is ~1000x less target than a doped wafer) is unchanged.
+exposure temperature only. One CdSe interface is still ~1000x less target than a doped wafer.
+
+**Interface methods on one scale (2026-12-22).** `scripts/effective_qe.py` -> `results/effective_qe.md`, `figures/effective_qe.png`. A film thinner than
+its skin depth feels the in-plane field of the silicon around it, so its dark-photon absorption follows from the infrared quantum efficiency that detector
+papers measure. The earlier comparison used the metal's own screening and undervalued thin metal films by 200-2000x.
+
+| method on Si(100) | expose at | best gain over today's limits (kappa, one CCD-year) | status |
+|---|---|---|---|
+| boron-doped SiGe layers, barrier 0.07 eV, 50 layers | 13 K | x1.8-3.2 at 0.14 eV (10 % or 2 % recapture per layer) | single layers and stacks were built as infrared detectors by JPL; **best interface candidate** |
+| the same, barrier 0.15 / 0.30 / 0.45 eV | 26 / 51 / 76 K | x1.4 / x0.8 / x0.5 | warmer costs reach |
+| InAs film, 5 um | ~50 K | x3.2 at 0.5 eV if every hole crosses | 11.6 % lattice mismatch: defects and their dark current decide; valence step +-0.1 eV |
+| one PtSi film | 40 K | x0.2 | proven technology, too weak alone |
+| one CdSe layer | 77 K | far below | threshold 0.42 eV is right, volume is not |
+| layers on the walls of etched pores | as the coating | area x ~100 on paper | open problem: a freed hole keeps hitting the wall and is recaptured unless a field pushes it away |
+
+For comparison, doped wafers: boron x31 (5 K), gallium x17 (8.5 K), indium x3.2 (23 K). The SiGe rows scale one layer's measured yield (0.1 % at 12 um, 5 % at 2 um) by
+the number of layers a hole can cross; the recapture probability is assumed, not measured, and is what decides the method. A stack with a barrier below ~0.4 eV needs
+"expose cold, read warm" as well. **Queue 92** computes the barrier from first principles for 1-8 layers of pure Ge and for 50 % SiGe in Si(001) (`dft/sige_well.py`).
+Sources: JPL SiGe/Si(100) detectors ([NTRS 19930054393](https://ntrs.nasa.gov/citations/19930054393), [OSTI 7300823](https://www.osti.gov/biblio/7300823));
+PtSi ([US 5,648,297](https://patents.google.com/patent/US5648297)); hole capture depends on doping in Ge/Si detectors ([PMC4171572](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4171572/)).
 
 ## 4. Next steps (in order)
 

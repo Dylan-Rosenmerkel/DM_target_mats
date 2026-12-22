@@ -76,7 +76,7 @@ Dark-photon events are proportional to M(w) = volume x Im(-1/eps(w)) x collected
 | Ge 5 um + SiGe grade | 80 | 0.0046 | 0 | 0 | 2.7e-08 |
 | one type-II interface (alpha 1e3 /cm over 5 nm, E_int 0.4 eV) | 77 | 4.6e-06 | 0 | 4.6e-09 | 2.9e-09 |
 | type-II superlattice, 1000 periods of 5 nm | 77 | 0.0046 | 0 | 4.6e-06 | 2.9e-06 |
-| PtSi Schottky film, 2 nm (Drude + Fowler) | 40 | 1.8e-06 | 2.1e-12 | 1.8e-10 | 7.7e-10 |
+| PtSi Schottky film, one (measured yield) | 40 | 1.8e-06 | 5.0e-09 | 1.1e-07 | 1.8e-07 |
 
 ## 5. Requirements
 
