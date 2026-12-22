@@ -90,13 +90,13 @@ Goal: every source below 1.4e-5 holes/pixel/day (SENSEI's rate). Targets: Si:B 1
 | Warm light | must be blocked: walls below 10 K (B) or 16 K (Ga); room-temperature light suppressed to 1e-23 | closed cold box, no line of sight, filtered wires |
 | Clock-induced charge | 4e-6 at one image per week | few long images; tri-level clocks give another 7x |
 | **Edge of the back contact** (n+ or metal directly on the doped target) | **1 (B), 0.07 (Ga)** | a ~5 um lightly doped p layer (1e15 or less) under the contact: below 1e-15. Over-biasing alone does not cure it |
-| **Light made by passing particles (Cherenkov, below the gap)** | **1.3e-4 (B), 4.7e-4 (Ga) at 140 dru** | background below ~15 dru (B) or ~4 dru (Ga); masks around tracks |
+| **Light made by passing particles (Cherenkov, below the gap)** | **1.8e-4 (B), 8e-4 (Ga) at 140 dru** with clear faces | a light-absorbing doped back: 4.7e-5 / 1.4e-4, i.e. goal met below ~40 dru (B) or ~14 dru (Ga). Masks around tracks gain less than 2x (next section) |
 
 - **The infrared arrays' dark current is probably not our limit.** They are doped 50x more heavily, so holes hop and refill the weak sites for ever.
   At 1e16 a weak site cannot be refilled: it fires once. This is a model result and needs the wafer test.
-- **The largest dark source is particle light.** It is made in the target, so the on/off switch does not remove it. It does scale with the high-energy
-  event rate, which the same CCD measures. The estimate is order-of-magnitude (0.15 cm of fast track per MeV, 1 cm photon path).
-- **Recipe:** float-zone wafer, ~1e16 boron or 2e16 gallium, donors <= 1e13; n+ back contact on a ~5 um spacer of p <= 1e15; cool over hours with the field off; switch the field on,
+- **The largest dark source is particle light.** It is made in the target, so the on/off switch does not remove it. It scales with the high-energy
+  event rate, which the same CCD measures. Next section: tracking the light in the real layer stack.
+- **Recipe:** float-zone wafer, ~1e16 boron or 2e16 gallium, donors <= 1e13; n+ back contact, thick enough to absorb infrared light (~200 um, graded from 3e18), on a ~5 um spacer of p <= 1e15; cool over hours with the field off; switch the field on,
   dump the first image; expose about a week at 1 kV/cm; close the barrier; warm; read; alternate with barrier-closed weeks.
 - **Why the back contact matters** (`contact.py`, `scripts/back_contact.py`, `results/back_contact.md`): a contact that blocks holes leaves a thin charged sheet in the
   target, and the sheet freezes in when the target freezes. Its field adds to the exposure field, so dopants at its edge sit in 5-6 kV/cm and slowly lose their holes to
@@ -107,6 +107,30 @@ Goal: every source below 1.4e-5 holes/pixel/day (SENSEI's rate). Targets: Si:B 1
   Mean-field model, WKB tunnelling without the Coulomb correction; the first test wafer should include a contact without spacer as a check.
 - **Not modelled:** clusters of three or more dopants, stress and surface defects, heat from the warm-up cycle.
 - Check: the model's Fermi level at T -> 0 is 0.98 e^2 N^(1/3)/eps (0.61 e^2/(eps r_s)), the textbook value for weak compensation.
+
+## Light from particle tracks (`track_light.py`, `scripts/track_mask.py`, `results/track_mask.md`)
+
+![track light](figures/track_mask.png)
+
+Every electron above 23 keV makes infrared Cherenkov light in silicon, about 20 photons below the gap per event for a background that is flat to
+1 MeV. Silicon's high index traps this light: it bounces between the faces until something absorbs it. If that is a boron or gallium atom, a hole
+appears that looks like a signal. A Monte Carlo follows the electrons, the light cone and the reflections from the real layers.
+
+| faces of the wafer | Si:B, holes/pixel/day at 140 dru | meets the goal below | Si:Ga | meets the goal below |
+|---|---|---|---|---|
+| clear oxide on both | 1.8e-4 | 11 dru | 8.0e-4 | 2 dru |
+| polysilicon gates, 1 um n+ back | 6.8e-5 | 29 dru | 3.0e-4 | 6 dru |
+| polysilicon gates, thick doped back (20 um at 3e18, then 200 um at 1e19) | 4.7e-5 | 41 dru | 1.4e-4 | 14 dru |
+
+- **Masks around tracks hardly help.** The trapped light travels many millimetres sideways: with clear faces 80 % of the holes appear more than 2 mm from
+  the track. Even with the thick doped back a mask that costs half the exposure gains 1.3-1.8x in rate. This corrects our earlier list, which named masks as a fix.
+- **A doped back is the better fix.** Free electrons absorb infrared light and cannot send a hole to the CCD. Doped silicon has almost the same index as the
+  target, so the light enters it instead of being reflected. It does not weaken the signal, which is absorbed locally in the target.
+- **What it means for the wafer.** With 50 dru, one image per week and a mask that keeps half the exposure: boron 1.2e-5 (meets the goal), gallium 3.7e-5 (2.7x too high). Gallium needs ~20 dru.
+- **Main uncertainty: the energy spectrum of the background.** Light grows as the square of the event energy. If the events stop at 0.4 MeV instead of 1 MeV the rate falls 6.5x.
+- **Not included:** tracks inside the inactive doped back (their light can enter the target unseen; at most ~20 % more), light made in nearby transparent parts,
+  lattice absorption (would help), and the gate stack is a generic one (100 nm oxide, 300 nm poly at 1e20, 1 um glass), not the real device's.
+- Checks: electron range at 0.1 and 1 MeV within 8 % of the values I know from the NIST tables, light threshold 23.4 keV, total reflection beyond 17 degrees, black and mirror limits.
 
 ## Nuclear recoils through phonons (`scripts/phonon_channel.py`, `results/phonon_channel.md`)
 
