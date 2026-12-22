@@ -10,7 +10,7 @@ from scipy.linalg import qr
 from scipy.special import erfc
 
 FIRST, NUM_BANDS, NUM_WANN = 0, 4, 4       # the first band used, how many bands, how many Wannier functions
-ORBITALS = True                                 # also write the wavefunctions, so that wannier90 can draw the orbitals
+ORBITALS = False                                 # also write the wavefunctions, so that wannier90 can draw the orbitals
 
 with open('results.json') as f:
     window = json.load(f)['window']

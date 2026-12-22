@@ -194,11 +194,14 @@ def orbital(i):
     return 'H' + (f'-{{-1 - d}}' if d < -1 else '') if d < 0 else 'L' + (f'+{{d}}' if d else '')
 
 
+strength = [float(x.get_oscillator_strength()[0]) for x in states]
+listed = set(range(min({number}, len(strength)))) | {{int(i) for i in np.argsort(strength)[-6:]}}       # the lowest states and the brightest ones
 rows = []
-for x in states[:{number}]:
+for n in sorted(listed):
+    x = states[n]
     f = np.asarray(x.f) ** 2
     main = [k for k in np.argsort(-f)[:3] if f[k] > 0.1 * f.max()]
-    rows.append({{'E': float(x.get_energy() * 27.211386), 'f': float(x.get_oscillator_strength()[0]),
+    rows.append({{'E': float(x.get_energy() * 27.211386), 'f': strength[n],
                  'text': ', '.join(f'{{orbital(x.kss[int(k)].i)}} -> {{orbital(x.kss[int(k)].j)}} ({{100 * f[k] / f.sum():.0f}} %)' for k in main)}})
 save(casida=sorted(rows, key=lambda x: x['E']), orbital_energies=(levels - levels[nocc - 1])[start:last + 1].tolist())
 """

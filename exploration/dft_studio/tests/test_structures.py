@@ -77,3 +77,21 @@ def test_k_grid_follows_the_cell(si):
     k = advisor.kgrid(si.cell[:], 0.2)
     b = np.linalg.norm(2 * np.pi * np.linalg.inv(si.cell[:]).T, axis=1)
     assert all(x / n <= 0.2 + 1e-9 for x, n in zip(b, k))
+
+
+def test_molecules_are_drawn_whole():
+    """Naphthalene: two molecules of 18 atoms, on the corners and on one face centre of the cell."""
+    from studio import library
+    from studio import tools as T
+
+    at = S.from_dict(library.get('mol-naphthalene'))
+    units = T.molecules(at)
+    assert [u['natoms'] for u in units] == [18, 18] and all(u['finite'] for u in units)
+    v = S.view_molecules(at, units)
+    assert len(v['atoms']) % 18 == 0 and len(v['atoms']) > 36
+    bonds = np.zeros(len(v['atoms']), int)
+    for a, b in v['bonds']:
+        bonds[a] += 1
+        bonds[b] += 1
+    expected = {'H': 1, 'C': 3}  # no broken bond anywhere
+    assert all(bonds[i] == expected[a[0]] for i, a in enumerate(v['atoms']))

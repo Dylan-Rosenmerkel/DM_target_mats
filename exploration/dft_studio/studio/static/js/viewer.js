@@ -489,8 +489,7 @@ class Viewer {
       { passive: false },
     );
     c.addEventListener('dblclick', () => {
-      this.zoom = 1;
-      this.pan = [0, 0];
+      this.home();
       this.draw();
     });
     c.addEventListener('keydown', e => {
@@ -608,13 +607,17 @@ class Viewer {
     const hi = [0, 1, 2].map(k => Math.max(...P.map(p => p[k])));
     this.center = V.mul(V.add(lo, hi), 0.5);
     this.radius = Math.max(1.6, ...P.map(p => V.len(V.sub(p, this.center)))) + 0.5;
-    this.zoom = 1;
-    this.pan = [0, 0];
+    this.home();
     this.draw();
+  }
+  /* the whole crystal, a little above the middle so that the buttons do not cover it */
+  home() {
+    this.zoom = 1;
+    this.pan = [0, 0.09 * this.radius];
   }
   scale() {
     const asp = Math.min(1, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
-    return (0.92 * asp * this.zoom) / (this.radius || 5);
+    return (0.83 * asp * this.zoom) / (this.radius || 5);
   }
   iso(L) {
     this.meshes = L.map(m => ({ ...m, color: rgb(m.color) }));

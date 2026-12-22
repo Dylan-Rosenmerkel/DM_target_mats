@@ -469,13 +469,19 @@ def sections(job, r, folder, extra):
                         r['casida'][0]['E'],
                         'eV',
                         'It may be dark: light cannot reach it directly, but scattering can',
-                    )
+                    ),
+                    item(
+                        'Brightest state in the list',
+                        max(r['casida'], key=lambda s: s['f'])['E'],
+                        'eV',
+                        'Too high in this method: see the note below',
+                    ),
                 ],
                 'table': {
                     'cols': ['Energy (eV)', 'Strength', 'Mostly'],
                     'rows': [_row(round(s['E'], 3), round(s['f'], 4), s['text']) for s in r['casida'][:40]],
                 },
-                'note': 'Singlet states from the Casida equation with the local kernel. H is the highest filled orbital, L the lowest empty one.',
+                'note': 'Singlet states from the Casida equation with the local kernel: the lowest ones and the six brightest. H is the highest filled orbital, L the lowest empty one. Use this list for dark and weak states, which few orbitals describe well. A bright state is a collective motion that needs many more empty orbitals than the few used here, so it comes out too high, often by 1 eV or more; read its position from the spectrum above.',
             }
         )
     K = (t or {}).get('kernels') or {}
@@ -729,6 +735,12 @@ def trust(job, r, st, extra, add):
             'info',
             'Converging the BSE',
             'Positions of excitons change with the k-point grid more slowly than anything else here: 8x8x8 or more for a semiconductor. The bands included set the highest energy that can be trusted.',
+        )
+    if t.get('ecut') and t['ecut'] < 60 and not o.get('ecut_resp'):
+        add(
+            'info',
+            'Response cutoff lowered to fit in memory',
+            f'{t["ecut"]:g} eV instead of 60. Excitation energies hardly change; polarisabilities come out up to 10 % larger, and momenta above {math.sqrt(2 * 510998.95 * t["ecut"]) / 1e3:.1f} keV are left out. Set it by hand under "More options" if you have more memory.',
         )
     if t.get('molecule'):
         L = min(np.linalg.norm(v) for v in job['structure']['cell'])

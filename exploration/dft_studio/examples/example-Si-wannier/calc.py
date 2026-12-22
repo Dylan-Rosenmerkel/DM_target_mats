@@ -16,7 +16,7 @@ from gpaw.mpi import world
 # ---- settings
 XC = 'PBE'
 ECUT = 300                    # plane-wave cutoff, eV
-KPTS = (4, 4, 4)              # k-points along each reciprocal vector
+KPTS = (6, 6, 6)              # k-points along each reciprocal vector
 SMEARING = 0.01               # Fermi-Dirac width, eV
 CONVERGENCE = {'density': 1e-05}
 EXTRA = {}
@@ -108,9 +108,9 @@ save(energy_eV=float(energy), nelectrons=float(nel), gap=gap, nk_ibz=len(k), for
 # ---- Wannier functions: what goes in
 NUM_WANN, NUM_BANDS = 4, 4
 FIRST, NOCC = 0, 4                      # lowest bands left out, filled bands
-GRID = (3, 3, 3)                       # k-points for the Bloch states (no symmetry used)
+GRID = (6, 6, 6)                       # k-points for the Bloch states (no symmetry used)
 FROZ_MAX = None                      # eV above the valence band top; None: chosen from the bands
-ORBITALS = True
+ORBITALS = False
 
 def windows(E, nocc, num_wann, num_bands, first, froz_max=None):
     """Energy windows from the band energies E[k, band] (eV). Bands below `first` are left out; `nocc` counts filled bands from the bottom.

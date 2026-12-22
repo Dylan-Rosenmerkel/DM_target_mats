@@ -24,7 +24,7 @@ import numpy as np
 
 from dmtargets.epm import FORM_FACTORS
 
-from . import HERE, advisor, analysis, config, dm, library, providers, runner, workflow
+from . import HERE, ROOT, advisor, analysis, config, dm, library, providers, runner, workflow
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -64,7 +64,7 @@ def describe(at, full=True):
     if full:
         k, g = advisor.character(at)
         o['character'] = k
-        o['sites'] = T.sites(at) if len(at) < 400 else []
+        o['sites'] = T.sites(at) if len(at) < 700 else []
         try:
             m = T.molecules(at) if len(at) < 500 else []
             seen = {}
@@ -75,6 +75,8 @@ def describe(at, full=True):
                 )
                 q['count'] += 1
             o['units'] = list(seen.values())
+            if m and all(x['finite'] for x in m) and max(x['natoms'] for x in m) > 1:
+                o['view'] = S.view_molecules(at, m, repeat=k != 'molecule')
         except Exception:  # noqa: BLE001
             o['units'] = []
     return o
@@ -85,6 +87,10 @@ def structure(q):
     if q.get('id'):
         r = library.get(q['id'])
         at = S.from_dict(r)
+        if r.get('source') == 'porous' and not q.get('ops') and len(at) < 300:
+            at = S.conventional(
+                at
+            )  # frameworks are stored in their smallest cell, but known by the usual one
     elif q.get('text'):
         at = S.parse(q['text'], q.get('format', 'auto'))
         r = {}
@@ -205,6 +211,7 @@ def boot():
         'work': config.WORK,
         'settings': config.load(),
         'cores': config.cores(),
+        'cores_found': config.cores_found(),
         'epm': sorted(FORM_FACTORS),
     }
 
@@ -225,7 +232,9 @@ def job_action(q):
     if not os.path.exists(os.path.join(d, 'job.json')):
         raise Bad('no such run')
     if runner.is_example(q['id']):
-        raise Bad('This run came with Studio and cannot be changed. "Repeat with changes" makes your own copy.')
+        raise Bad(
+            'This run came with Studio and cannot be changed. "Repeat with changes" makes your own copy.'
+        )
     if a == 'stop':
         return runner.stop(q['id'])
     if a == 'start':
@@ -324,12 +333,24 @@ def preview(q):
         }
 
 
+def speed():
+    """Constants of the cost law and the measurements of exploration/speed (whatever is there)."""
+    d = {'cost': {'gpaw': {**workflow.STEP, 'runs': 0, **workflow.COST.get('gpaw', {})}}}
+    folder = os.path.join(os.path.dirname(ROOT), 'speed', 'results')
+    for name in ('qe_scf_large', 'qe_scf_heavy', 'composite', 'relaxation', 'mixed_precision'):
+        r = read_json(os.path.join(folder, name + '.json'))
+        if r:
+            d[name] = r
+    return d
+
+
 GET = {
     'boot': lambda q: boot(),
     'jobs': lambda q: {'jobs': workflow.listing(), 'time': time.time()},
     'job': lambda q: workflow.results(q['id']),
     'sheet': lambda q: workflow.sheet(q['group']),
     'libxc': lambda q: {'items': M.libxc()},
+    'speed': lambda q: speed(),
 }
 
 
@@ -501,6 +522,9 @@ def main(argv=None):
     url = f'http://127.0.0.1:{s.server_address[1]}/'
     stop = threading.Event()
     threading.Thread(target=ticker, args=(stop,), daemon=True).start()
+    threading.Thread(
+        target=boot, daemon=True
+    ).start()  # reads the tables once, so that the first page opens at once
     e = config.engines()
     print(
         f'DFT Studio is running at {url}\nRuns are kept in {config.WORK}\nEngines: '

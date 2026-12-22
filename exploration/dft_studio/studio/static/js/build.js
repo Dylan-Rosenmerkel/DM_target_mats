@@ -363,10 +363,6 @@ function junctionBuilder(box, r) {
     );
   };
   add(box, [
-    head(
-      'Interfaces',
-      'Join two materials and find out whether electrons and holes roll across or get stuck.',
-    ),
     pickers,
     h('div.card', { style: { marginTop: '16px' } }, out),
     h(
@@ -655,7 +651,7 @@ page('defects', async (box, r) => {
               { style: { marginTop: '8px' } },
               q.kind === 'vacancy'
                 ? 'The missing atom leaves an empty place.'
-                : 'The coloured atom is the foreign one.',
+                : 'The pink atom is the foreign one.',
             ),
           ),
           h(

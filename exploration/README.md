@@ -1,0 +1,20 @@
+# Exploration
+
+Open questions found while reading this repository, and what came out of following them. Started 2026-12-22.
+Everything here stands beside the existing code: it reads `src/`, `dft/` and `research/`, and changes nothing in them.
+
+| Folder | Question | Answer in one line |
+|---|---|---|
+| [`dft_studio/`](dft_studio/README.md) | Can DFT be used without first learning three input languages? | A local web page that goes from a material to checked results in GPAW, Quantum ESPRESSO and ABINIT, and on to dark-matter rates |
+| [`physics/`](physics/README.md) | Which target is the best that nature allows? | Causality and the electron count cap every electron-scattering rate; today's targets, SrSn₂As₂ included, reach less than 2 % of the cap |
+| | Can spin-orbit gaps come from a cheap calculation? | Yes: with the relativistic correction that GPAW leaves out, the error against Quantum ESPRESSO falls from 71 to 16 meV |
+| | Do the thin Ge wells follow a simple rule? | Yes: one square well fits all four calculated wells, and predicts the ones still running |
+| [`speed/`](speed/README.md) | Can long calculations be made shorter? | Yes: measured in Quantum ESPRESSO, in relaxations, in composite schemes and in a test solver |
+
+```bash
+python -m studio                 # in dft_studio/: opens the page
+python -m pytest dft_studio/tests
+python physics/sum_rule_bound.py # each script says at its top what it needs and how long it takes
+```
+
+Formatting and checks: `ruff format . && ruff check .` with the settings in `pyproject.toml`.

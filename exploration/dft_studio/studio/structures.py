@@ -301,7 +301,7 @@ def analyse(at):
     return out
 
 
-def view(at, max_atoms=400):
+def view(at, max_atoms=700):
     """Cartesian atoms, bonds and cell for the 3D viewer (atoms on the cell boundary are repeated so that the cell looks complete)."""
     f = at.get_scaled_positions()
     pts, num = [], []
@@ -327,6 +327,28 @@ def view(at, max_atoms=400):
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
         'bonds': bonds,
     }
+
+
+def view_molecules(at, units, repeat=True):
+    """Like view(), but with every molecule whole instead of cut at the cell faces. units: tools.molecules(at).
+    A molecule counts as inside when its centre is; centres on a face are repeated, as for atoms."""
+    atoms, bonds = [], []
+    inv = np.linalg.inv(at.cell[:])
+    for u in units:
+        X = np.array(u['positions'])
+        f = X.mean(axis=0) @ inv
+        home = -np.floor(f + 1e-3)
+        axes = [[0, 1] if repeat and abs(x) < 2e-3 else [0] for x in f + home]
+        num = at.numbers[u['indices']]
+        r = covalent_radii[num]
+        d = np.linalg.norm(X[:, None] - X[None], axis=-1)
+        i, j = np.where((d > 0.5) & (d < 1.18 * (r[:, None] + r[None])))
+        for s in np.stack(np.meshgrid(*axes, indexing='ij'), -1).reshape(-1, 3):
+            n0 = len(atoms)
+            Y = X + (home + s) @ at.cell[:]
+            atoms += [[chemical_symbols[n], *np.round(y, 4).tolist()] for n, y in zip(num, Y)]
+            bonds += [[n0 + int(a), n0 + int(b)] for a, b in zip(i, j) if a < b]
+    return {'cell': at.cell[:].tolist(), 'atoms': atoms, 'bonds': bonds}
 
 
 def supercell(at, n):

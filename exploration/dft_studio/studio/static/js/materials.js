@@ -568,6 +568,21 @@ page('material', async (box, r) => {
     clear(selBox, a ? `Selected: ${a.el}. Its editing tools are under "Change the structure".` : '');
   }
   const title = rec.name || d.info.formula;
+  /* an untouched library entry goes out in its smallest cell, an edited one exactly as it is on screen */
+  const compute = guard(async () => {
+    if (cur === d) await chooseMaterial(id);
+    else
+      S.mem.structure = {
+        structure: cur.structure,
+        info: cur.info,
+        view: cur.view,
+        character: cur.character,
+        name: title + ' (edited)',
+        id,
+        gap: rec.gap_exp,
+      };
+    go('new');
+  });
   const H = head(
     rec.source === 'porous' || rec.source === 'molecular' || /[a-z]{4}/.test(title) ? title : chem(title),
     [
@@ -592,21 +607,6 @@ page('material', async (box, r) => {
     h('a.btn', { href: '#/defects?m=' + id }, 'Dope it'),
     h('button.primary', { onclick: compute }, 'Calculate'),
   );
-  /* an untouched library entry goes out in its smallest cell, an edited one exactly as it is on screen */
-  const compute = guard(async () => {
-    if (cur === d) await chooseMaterial(id);
-    else
-      S.mem.structure = {
-        structure: cur.structure,
-        info: cur.info,
-        view: cur.view,
-        character: cur.character,
-        name: title + ' (edited)',
-        id,
-        gap: rec.gap_exp,
-      };
-    go('new');
-  });
   const apply = async ops => {
     const n = await api('structure', { structure: cur.structure, ops: [].concat(ops) });
     hist.push(n);

@@ -89,11 +89,20 @@ function fmt(x, d = 4) {
   }
   return String(+x.toPrecision(Math.max(d, a >= 1000 ? 4 : 1))).replace('-', '−');
 }
-const UNIT = { 'eV/A': 'eV/Å', A: 'Å', 'A^3/atom': 'Å³/atom', 'cm^-3': 'cm⁻³', 'eV/atom': 'eV/atom' };
+const UNIT = {
+  'eV/A': 'eV/Å',
+  A: 'Å',
+  'A^2': 'Å²',
+  'A^3': 'Å³',
+  'A^3/atom': 'Å³/atom',
+  'cm^-3': 'cm⁻³',
+  'hartree bohr^6': 'Ha bohr⁶',
+};
 const unit = u => UNIT[u] || u || '';
 const ang = t =>
   String(t || '')
     .replace(/(\d) A\b/g, '$1 Å')
+    .replace(/\bA\^?([23²³])/g, (_, n) => 'Å' + ({ 2: '²', 3: '³' }[n] || n))
     .replace(/\^2\b/g, '²')
     .replace(/per Angstrom/g, 'per Å')
     .replace(/eV\/A\b/g, 'eV/Å')
@@ -306,7 +315,12 @@ function item(i) {
   return h(
     'div.it',
     h('div.l', i.label),
-    h('div', { class: 'v' + (num ? '' : ' t') }, v, i.unit && num ? [' ', h('small', unit(i.unit))] : ''),
+    h(
+      'div',
+      { class: 'v' + (num ? '' : ' t') },
+      v,
+      i.unit && i.value != null ? [' ', h('small', unit(i.unit))] : '',
+    ),
     i.note && h('div.n', ang(i.note)),
   );
 }

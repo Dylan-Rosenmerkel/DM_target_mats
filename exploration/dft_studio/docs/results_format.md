@@ -1,0 +1,48 @@
+# The files of a run
+
+Every run is a folder that can be read, moved or repeated without Studio.
+
+| File | Content |
+|---|---|
+| `job.json` | what was asked: structure, goal, program, settings, cores, and what each step runs |
+| `state.json` | status, times, error |
+| `run.sh` | the same commands, to run the calculation by hand or on a cluster |
+| `calc.py`, `*.in` | the input files |
+| `results.json` | everything the charts are made of, described below |
+| `grids.json` | density and orbitals on a coarse grid, for the 3D view |
+| `loss_q.npz` | loss function at finite momentum (TDDFT only) |
+| `phonopy.yaml`, `phonons.json` | phonon runs; readable by phonopy |
+| `structure.cif` | the structure that was calculated |
+
+Units: energies eV, lengths Å, forces eV/Å, momenta Å⁻¹, k-points in fractions of the reciprocal vectors, times s.
+Arrays are lists of lists in the order given.
+
+## results.json
+
+Only the parts that belong to the calculation are present.
+
+| Key | Content |
+|---|---|
+| `energy_eV`, `nelectrons`, `nk_ibz`, `forces` | total energy, valence electrons, k-points used, forces |
+| `gap`, `gap_path` | `gap, direct_gap, vbm, cbm, k_vbm, k_cbm, direct, metal, fermi`, from the self-consistent grid and from the band path |
+| `bands` | `x` along the path, `ticks` [position, label], `kpts`, `e[spin][k][band]`, `electrons_per_band` |
+| `bands_soc`, `gap_path_scalar` | bands with spin-orbit coupling added; the gap without it |
+| `mass_stencil` | energies around the band edges for the effective-mass tensors |
+| `dos` | `e`, `total[spin]`, `parts` {element and orbital: values}, `ref` |
+| `relax` | `frames` [cell, positions, energy, largest force], `target`, `converged` |
+| `eos` | `V, E, V0, E0, B_GPa` |
+| `elastic_raw` | `patterns, delta, stress`: the strains applied and the stresses found |
+| `optics` | `w`, `eta`, `scissor`, `directions` {x: `eps1, eps2, elf`} |
+| `tddft` | `w`, `nbands`, `ecut`, `kernels` {name: {direction: `eps1, eps2, elf, f_sum`}}, `momenta` |
+| `casida` | molecules: `E`, oscillator strength `f`, and the orbitals involved |
+| `loss_line` | Quantum ESPRESSO: `q_invA, w, elf, eps1, eps2` for each momentum |
+| `dfpt` | `eps_inf[3][3]`, `born[atom][3][3]`, `born_sum` (before the sum rule is imposed), `qgrid` |
+| `wannier` | `functions` [centre, spread], `omega`, `grid_error_meV`, `path_error_meV`, `bands`, `window` |
+| `converge` | `ecut` and `kpts` series: setting, energy, gap, time |
+| `bulk`, `bulk_a`, `bulk_b`, `profile` | surfaces and interfaces: reference crystals and the averaged potential |
+| `host`, `charges`, `mu`, `nshell` | defects: host crystal, energy of each charge state, chemical potentials |
+| `phonon_forces`, `supercell` | how many displacements were done |
+| `warnings`, `wall_s`, `finished` | messages of the program, time, and whether it got to the end |
+
+The property tables shown on the page (CSV download, or `GET /api/csv?id=…&table=…`) are made from these by
+`analysis.tables`.

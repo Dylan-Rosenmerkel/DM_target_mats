@@ -419,8 +419,8 @@ page('settings', box => {
             'Cores per calculation',
             c.cores || null,
             v => (c.cores = v || 0),
-            { min: 0, step: 1, placeholder: String(S.boot.cores) },
-            `Empty: ${S.boot.cores}, found automatically`,
+            { min: 0, step: 1, placeholder: String(S.boot.cores_found) },
+            `Empty: all ${S.boot.cores_found} of this computer`,
           ),
           numField(
             'Calculations at the same time',

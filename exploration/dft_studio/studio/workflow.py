@@ -171,7 +171,8 @@ def prepare(q):
         raise ValueError(' '.join(x['text'] for x in prob if x['level'] == 'error'))
     if g == 'elastic':
         p['_cubic'] = bool(at_cubic(at))
-    f = at.get_chemical_formula('metal', empirical=True)
+    molecule = advisor.character(at)[0] == 'molecule'
+    f = at.get_chemical_formula('hill') if molecule else at.get_chemical_formula('metal', empirical=True)
     job = {
         'name': (q.get('name') or f'{f} {g}')[:100],
         'goal': g,
@@ -182,7 +183,7 @@ def prepare(q):
         'formula': f,
         'cores': int(q.get('cores') or config.cores()),
         'nk_ibz': T.ibz(at, p['kpts']) if len(at) < 500 else 1,
-        'molecule': advisor.character(at)[0] == 'molecule',
+        'molecule': molecule,
     }
     for k in ('group', 'group_name', 'after', 'inherit', 'material_id', 'gap_exp', 'step_label'):
         if q.get(k) is not None:
@@ -645,7 +646,9 @@ def response_time(npw, nv, nb, nk, ecut, response_ecut, nw, nq=1):
     """Seconds for the density response chi_0(q, w): sum over pairs of bands, then the transform to real frequencies."""
     ng = npw * (response_ecut / ecut) ** 1.5
     pairs = nk * nv * max(1, nb - nv)
-    return nq * (pairs * (100 * npw * math.log2(max(npw, 2)) + 2.0 * ng * ng) + 1.2 * nw * nw * ng * ng) * 1e-9
+    return (
+        nq * (pairs * (100 * npw * math.log2(max(npw, 2)) + 2.0 * ng * ng) + 1.2 * nw * nw * ng * ng) * 1e-9
+    )
 
 
 def workload(job, at, npw, nb, nk, ne):

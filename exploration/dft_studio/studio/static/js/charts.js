@@ -598,7 +598,7 @@ function bars(rows, o = {}) {
       {
         style: {
           display: 'grid',
-          gridTemplateColumns: 'max-content minmax(60px,1fr) max-content',
+          gridTemplateColumns: 'fit-content(45%) minmax(60px,1fr) max-content',
           gap: '6px 11px',
           alignItems: 'center',
           fontSize: '.88rem',
@@ -753,8 +753,8 @@ function heat(o) {
           background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
         },
       }),
-      fmt(top, 3),
-      o.zlabel && `${o.zlabel}${o.log ? ', three decades' : ', square-root scale'}`,
+      h('span', fmt(top, 3)),
+      o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
     ),
   );
   const ro = new ResizeObserver(draw);

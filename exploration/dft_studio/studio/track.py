@@ -8,6 +8,9 @@ import time
 
 import numpy as np
 
+from .engines.qe_response import ph_progress
+from .files import read_text
+
 RY, HA = 13.605693123, 27.211386246
 CACHE = {}
 
@@ -172,6 +175,12 @@ def progress(d, job, st):
             )
         if job['goal'] == 'relax':
             frac = None
+        if job['goal'] == 'dfpt' and step['cmd'][0].endswith('ph.x') and st['status'] == 'running':
+            done, total = ph_progress(read_text(f))
+            frac = ((st.get('step', 1) - 1) + done / total) / n
+            out['label'] = f'Vibrations: momentum {min(total, int(done) + 1)} of {total}'
+            if done > 0.05:
+                out['eta_s'] = (now - st['step_started']) * (total - done) / done
     if C and st['status'] == 'running':
         r = remaining(C[-1])
         it = C[-1]['iters']

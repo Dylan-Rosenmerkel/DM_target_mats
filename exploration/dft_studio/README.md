@@ -1,0 +1,108 @@
+# DFT Studio
+
+A local web page for running density functional theory without writing input files, and for seeing exactly what was
+written if you want to. Pick a material, pick a question, read the suggested settings and why they were chosen, press
+start, watch it run, and get charts, a table of numbers and a list of reasons to trust them or not.
+
+It runs on your own computer. Nothing is sent anywhere, except when you search the online databases.
+
+## Start
+
+```bash
+cd exploration/dft_studio
+python -m studio                 # opens http://127.0.0.1:8765
+python -m studio --port 9000 --no-browser
+```
+
+On a remote machine, forward the port: `ssh -L 8765:127.0.0.1:8765 you@machine`.
+
+**Needed for the page itself**: Python ≥ 3.10 with `numpy scipy ase spglib`. Browsing materials, building surfaces and
+interfaces, the toolbox, the Rate Lab and the finished example runs work with only that.
+
+**Needed to run calculations**: at least one program. One conda environment holds everything:
+
+```bash
+conda create -n studio -c conda-forge python=3.12 numpy scipy ase spglib phonopy h5py gpaw qe wannier90 dftd3-python
+conda create -n abinit -c conda-forge abinit        # its own environment: it needs other library versions
+```
+
+The project's own Quantum ESPRESSO build (`bash scripts/install.sh dft`, then `source scripts/env.sh`) is found through
+`$QE_BIN`. Studio looks for programs next to its own Python, on the `PATH` and in the folders given on the **Settings**
+page, which also shows what it found. Quantum ESPRESSO and ABINIT need pseudopotential files: the folders `dft/*/pseudo`
+of this repository are used, and you can add your own. GPAW brings its own data sets.
+
+Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not set.
+
+## What it does
+
+| Page | Content |
+|---|---|
+| **Materials** | 454 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 436 structure types, with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input); search 14 online databases |
+| **New calculation** | 15 kinds of calculation, functionals with advice on when to use each, settings explained one by one, warnings before you start, time and memory estimates, the input files (editable) |
+| **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
+| **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
+| **Runs** | live progress, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file |
+| **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
+| **Methods** | all functionals, programs and how they were tested |
+| **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, hydrogen model |
+| **Speed** | what makes a run slow and what helps, measured |
+| **Guide** | DFT from the beginning, one topic per page |
+
+Calculations: ground state and gap, relaxation (atoms or cell), band structure with orbital character and effective
+masses, convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
+density-functional perturbation theory (dielectric constant, Born charges, infrared strengths, phonons at any
+momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter, Casida for molecules, the
+loss function at finite momentum), Wannier functions, surfaces, interfaces and defects.
+
+| | GPAW | Quantum ESPRESSO | ABINIT | VASP |
+|---|---|---|---|---|
+| Runs from Studio | yes | yes | yes | input files only |
+| Functionals | all of libxc, hybrids, TB09 | those built in; libxc if compiled with it | libxc | – |
+
+## How it is built
+
+Standard library web server, plain JavaScript without a build step, one folder of text files per run.
+
+```
+studio/
+  server.py       web server and JSON interface; only answers this computer, and only to its own page
+  workflow.py     request -> checked job; recipes of several steps; time estimates; results
+  runner.py       queue, start, stop, restart; survives a restart of the server
+  track.py        reads running outputs: iterations, progress, remaining time, errors explained
+  advisor.py      suggested settings with a reason for each, and warnings
+  methods.py      functionals, programs, goals and the text about them
+  library.py      built-in materials          providers.py   online databases (OPTIMADE)
+  structures.py   cells, surfaces, interfaces tools.py       toolbox
+  analysis.py     charts, tables, trust       response.py    the same for TDDFT, DFPT and Wannier functions
+  dm.py           event rates
+  engines/        one file per program: job -> input files, and output -> results.json
+  static/         the page
+data/             material and functional tables, with the scripts that made them
+examples/         finished runs that open without any DFT program
+tests/            python -m pytest tests
+docs/results_format.md   what is in results.json
+```
+
+To add a program, write `engines/<name>.py` with `build(job)` returning the files and commands, describe it in
+`methods.ENGINES`, and make it write `results.json` in the format of `docs/results_format.md`. Everything after that
+(charts, trust checks, export) works by itself.
+
+## How far to trust it
+
+What was checked, and against what:
+
+- Every functional on the list was run in every program that offers it (`data/functional_tests.json`); combinations that
+  fail are marked and explained on the Methods page.
+- Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
+- Event rates agree with `src/dmtargets/rates.py` to better than 0.5 %; X-ray patterns with pymatgen to 6·10⁻⁴; sum
+  rules, detailed balance and the Lyddane–Sachs–Teller relation are part of the tests.
+
+What was not:
+
+- The online databases could not be reached from the machine where this was written. The search was tested against a
+  stand-in server that speaks the same protocol. If a database has moved or answers differently, its result shows the
+  error and the others are not affected.
+- VASP inputs were never run: no license here.
+- Time estimates come from runs on one four-core machine and are within a factor of 2.5 for most of them. Tell Studio
+  the real speed of yours by running `python ../speed/calibrate.py --write` after some runs.
+- The unfinished edges of the physics are listed in `../physics/README.md` and `../speed/README.md`.

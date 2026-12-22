@@ -432,7 +432,6 @@ const DRAW = {
               y: m.kernels[n][k],
               slot: n === m.main ? 0 : i + 1,
             }));
-      const sticks = (r.casida || []).filter(s => s.f > 0.005).map(s => ({ x: s.E, label: '' }));
       clear(
         box,
         chart({
@@ -442,7 +441,6 @@ const DRAW = {
             label: k === 'sigma_Mb' ? 'Absorption cross section (Mb)' : 'Oscillator strength per eV',
             zero: true,
           },
-          vlines: sticks,
           file: `${d.job.id}-spectrum`,
           height: 330,
         }),
@@ -462,7 +460,6 @@ const DRAW = {
         'Quantity',
       ),
       box,
-      r.casida && h('p.muted.small', 'Dashed lines: the bright states from the state list.'),
     );
   },
   momentum(r, d) {
@@ -1624,6 +1621,25 @@ const sectionTable = t =>
         t.rows.map(r => r.map(x => (x == null ? '–' : x))),
       );
 
+/* the same quantities from several runs: one row per run */
+function compared(L) {
+  const labels = [...new Set(L.flatMap(s => s.items.map(i => i.label)))];
+  const of = (s, l) => s.items.find(i => i.label === l);
+  const unitOf = l => unit((L.map(s => of(s, l)).find(i => i && i.unit) || {}).unit);
+  return table(
+    ['Run', ...labels.map(l => l + (unitOf(l) ? ` (${unitOf(l)})` : '')), 'Method'],
+    L.map(s => [
+      link('#/run/' + s.job, s.step),
+      ...labels.map(l => {
+        const v = (of(s, l) || {}).value;
+        return typeof v === 'number' ? fmt(v, 4) : (v ?? '–');
+      }),
+      s.by,
+    ]),
+    { scroll: true },
+  );
+}
+
 /* ---- property sheet: everything a recipe found out about one material */
 page('sheet', async (box, r) => {
   const group = r.args[0];
@@ -1677,20 +1693,12 @@ page('sheet', async (box, r) => {
         h(
           'div.card.gap',
           h('h2', title),
-          L.map(s =>
-            h(
-              'div',
-              L.length > 1 && h('h3', s.step),
-              items(s.items),
-              h(
-                'p.muted.small',
-                { style: { marginTop: '10px' } },
-                s.by,
-                '. ',
-                link('#/run/' + s.job, 'Charts and details'),
-              ),
-            ),
-          ),
+          L.length > 1
+            ? compared(L)
+            : [
+                items(L[0].items),
+                h('p.muted.small', L[0].by, '. ', link('#/run/' + L[0].job, 'Charts and details')),
+              ],
         ),
       ),
       d.warnings.length > 0 &&

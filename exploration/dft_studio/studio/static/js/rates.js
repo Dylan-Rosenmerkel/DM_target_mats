@@ -580,7 +580,7 @@ function accuracyOf(m) {
   const kind = 'light';
   const names = Object.keys(c.materials);
   const col = c.masses_eV.map(MASS);
-  const rows = (est, k) => names.map(n => [n, ...c.materials[n][est][k]]);
+  const rows = (est, k) => names.map(n => [chem(n), ...c.materials[n][est][k]]);
   const box = h('div');
   const draw = v =>
     clear(

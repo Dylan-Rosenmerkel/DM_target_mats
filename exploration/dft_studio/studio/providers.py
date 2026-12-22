@@ -117,7 +117,7 @@ DATABASES = [  # base addresses as listed by the OPTIMADE consortium (packages o
         'name': 'Open Materials Database',
         'url': 'https://optimade.openmaterialsdb.se',
         'kind': 'computed',
-        'note': '',
+        'note': 'High-throughput results of the httk project, Linköping.',
         'page': '',
     },
     {

@@ -56,9 +56,11 @@ def store(new):
 
 
 def cores():
-    n = int(load()['cores'] or 0)
-    if n:
-        return n
+    """Cores per calculation: the setting, or all physical cores."""
+    return int(load()['cores'] or 0) or cores_found()
+
+
+def cores_found():
     try:
         out = subprocess.run(['lscpu', '-p=CORE,SOCKET'], capture_output=True, text=True, timeout=5).stdout
         k = len({x for x in out.splitlines() if x and x[0] != '#'})

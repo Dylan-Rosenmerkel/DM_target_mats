@@ -61,3 +61,26 @@ def test_missing_job():
     with pytest.raises(ValueError):
         workflow.results('example-nothing')
     assert read_json('/nonexistent.json') is None
+
+
+def test_progress_of_a_running_response_calculation(tmp_path):
+    """Cut the finished output at several places: the reported fraction must rise from 0 to 1."""
+    import json
+    import os
+
+    from studio import runner, track
+
+    d = runner.folder('example-BN-dfpt')
+    job = read_json(os.path.join(d, 'job.json'))
+    step = next(i for i, s in enumerate(job['steps'], 1) if s['cmd'][0].endswith('ph.x'))
+    with open(os.path.join(d, 'ph.out')) as f:
+        text = f.read()
+    seen = []
+    for share in (0.05, 0.3, 0.6, 1.0):
+        (tmp_path / 'ph.out').write_text(text[: int(share * len(text))])
+        st = {'status': 'running', 'step': step, 'started': 0, 'step_started': 0, 'step_name': 'x'}
+        p = track.progress(str(tmp_path), job, st)
+        assert p['label'].startswith('Vibrations: momentum')
+        seen.append(p['fraction'])
+    assert seen == sorted(seen) and seen[0] < 0.5 and seen[-1] > 0.35
+    json.dumps(seen)

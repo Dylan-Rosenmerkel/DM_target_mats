@@ -1025,7 +1025,7 @@ dialog::backdrop {
 }
 .trust > div {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr);
+  grid-template-columns: minmax(62px, max-content) minmax(0, 1fr);
   gap: 9px;
   align-items: start;
   padding: 7px 0;

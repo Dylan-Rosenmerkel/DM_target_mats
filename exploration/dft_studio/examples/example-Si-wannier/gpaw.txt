@@ -3,9 +3,9 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Tue Dec 22 19:14:43 2026
+Date:   Tue Dec 22 19:14:44 2026
 Arch:   x86_64
-Pid:    16785
+Pid:    16795
 CWD:    .
 units:  Angstrom and eV
 cores:  1
@@ -44,7 +44,7 @@ Environment variables:
 Input parameters:
   mode=PW(ecut=300.0),
   convergence={'density': 1e-05},
-  kpts=MonkhorstPack(size=(4, 4, 4), gamma=True),
+  kpts=MonkhorstPack(size=(6, 6, 6), gamma=True),
   occupations=Occupations(name='fermi-dirac', width=0.01, fixmagmom=False),
   xc=XC(name='PBE')
 
@@ -107,25 +107,29 @@ Symmetry operations  # r_c * U_cc + t_c -> r_c
 | 23 |  C2  | -1, 0, 0, -1, 0, 1, -1, 1, 0 |
 
 BZ-sampling:
-  Number of BZ points: 64
-  Number of IBZ points: 8
+  Number of BZ points: 216
+  Number of IBZ points: 16
 
-  Monkhorst-Pack size: [4, 4, 4]
-  Monkhorst-Pack shift: [0.125, 0.125, 0.125]
+  Monkhorst-Pack size: [6, 6, 6]
+  Monkhorst-Pack shift: [0.08333333333333333, 0.08333333333333333, 0.08333333333333333]
 
 K-points  # in reciprocal-cell coordinates
-|   |                                coordinates |     weight |
-|---|--------------------------------------------|------------|
-| 0 | (  0.00000000,   0.00000000,   0.00000000) | 0.01562500 |
-| 1 | (  0.25000000,   0.25000000,   0.00000000) | 0.09375000 |
-| 2 | (  0.25000000,   0.25000000,   0.25000000) | 0.12500000 |
-| 3 | (  0.50000000,   0.25000000,  -0.25000000) | 0.09375000 |
-| 4 | (  0.50000000,   0.25000000,   0.25000000) | 0.18750000 |
-| 5 | (  0.50000000,   0.50000000,   0.00000000) | 0.04687500 |
-| 6 | (  0.50000000,   0.50000000,   0.25000000) | 0.37500000 |
-| 7 | (  0.50000000,   0.50000000,   0.50000000) | 0.06250000 |
+|     |                                coordinates |     weight |
+|-----|--------------------------------------------|------------|
+|   0 | (  0.00000000,   0.00000000,   0.00000000) | 0.00462963 |
+|   1 | (  0.16666667,   0.16666667,   0.00000000) | 0.02777778 |
+|   2 | (  0.16666667,   0.16666667,   0.16666667) | 0.03703704 |
+|   3 | (  0.33333333,   0.16666667,   0.16666667) | 0.05555556 |
+|   4 | (  0.33333333,   0.33333333,  -0.33333333) | 0.05555556 |
+|   5 | (  0.33333333,   0.33333333,   0.00000000) | 0.02777778 |
+|   6 | (  0.33333333,   0.33333333,   0.16666667) | 0.11111111 |
+|   7 | (  0.33333333,   0.33333333,   0.33333333) | 0.03703704 |
+|   8 | (  0.50000000,   0.33333333,  -0.33333333) | 0.11111111 |
+|   9 | (  0.50000000,   0.33333333,  -0.16666667) | 0.05555556 |
+| ... |                                            |            |
+|  15 | (  0.50000000,   0.50000000,   0.50000000) | 0.01851852 |
 
-Plane wave coefficients: 483
+Plane wave coefficients: 489
 Cutoff: 300.0 eV
 
 Spin-components: 1 (collinear spins)
@@ -136,8 +140,8 @@ Datatype:        complex128
 
 Memory:
   Storage: CPU
-  Wave functions: 470_016 bytes (470_016 per core)
-  Projectors: 940_032 bytes (940_032 per core)
+  Wave functions: 940_032 bytes (940_032 per core)
+  Projectors: 1_880_064 bytes (1_880_064 per core)
 
 Parallelization:
   kpt/spin: 1
@@ -210,7 +214,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 0.709 s
+Initialization done in: 0.665 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -221,67 +225,67 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 19:14:43 |  -10.714077 | -0.08 |       |
-|iter:   2| 19:14:44 |  -10.703112 | -2.40 | -0.79 |
-|iter:   3| 19:14:44 |  -10.602799 | -2.11 | -0.81 |
-|iter:   4| 19:14:44 |  -10.601973 | -2.92 | -1.43 |
-|iter:   5| 19:14:44 |  -10.602148c| -4.74 | -2.37 |
-|iter:   6| 19:14:44 |  -10.602159c| -6.27 | -3.17 |
-|iter:   7| 19:14:44 |  -10.602161c| -7.28 | -3.63 |
-|iter:   8| 19:14:45 |  -10.602161c| -7.97c| -4.67 |
-|iter:   9| 19:14:45 |  -10.602161c| -8.42c| -5.23c|
+|iter:   1| 19:14:45 |  -10.863349 | -0.08 |       |
+|iter:   2| 19:14:45 |  -10.854369 | -2.41 | -0.81 |
+|iter:   3| 19:14:45 |  -10.766895 | -2.13 | -0.83 |
+|iter:   4| 19:14:45 |  -10.766318 | -2.96 | -1.45 |
+|iter:   5| 19:14:46 |  -10.766508c| -4.75 | -2.36 |
+|iter:   6| 19:14:46 |  -10.766520c| -6.21 | -3.16 |
+|iter:   7| 19:14:46 |  -10.766522c| -7.23 | -3.61 |
+|iter:   8| 19:14:46 |  -10.766523c| -7.95c| -4.64 |
+|iter:   9| 19:14:46 |  -10.766523c| -8.40c| -5.17c|
 
 Converged in 9 steps
-SCF loop duration: 1.495 s (0.166 s/step)
+SCF loop duration: 2.198 s (0.244 s/step)
 Energy contributions relative to reference atoms: (reference = -15772.688500)
 
 Energy contributions:
-  Kinetic:           16.024360
-  Coulomb:          -13.773043
-  Zero:              -0.030921
+  Kinetic:           15.596406
+  Coulomb:          -13.648383
+  Zero:              -0.031994
   External:           0.000000
-  Xc:               -12.822556
+  Xc:               -12.682551
   Entropy:           -0.000000
   Spinorbit:          0.000000
   -----------------------------
-  Free energy:      -10.602161
-  Extrapolated:     -10.602161
+  Free energy:      -10.766523
+  Extrapolated:     -10.766523
 
-dipole moment: (-14.745493, -14.745493, -14.745493)  # |e|*Ang
+dipole moment: (-14.780774, -14.780774, -14.780774)  # |e|*Ang
 
 
-Fermi level: 5.563
+Fermi level: 5.513
 Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
 | band index |      eig [eV] | occ [0-2] |
 |------------|---------------|-----------|
-|          0 |        -6.619 |     2.000 |
-|          1 |         5.354 |     2.000 |
-|          2 |         5.354 |     2.000 |
-|          3 |         5.354 |     2.000 |
-|          4 |         7.895 |     0.000 |
-|          5 |         7.895 |     0.000 |
-|          6 |         7.895 |     0.000 |
-|          7 |         8.717 |     0.000 |
+|          0 |        -6.647 |     2.000 |
+|          1 |         5.319 |     2.000 |
+|          2 |         5.319 |     2.000 |
+|          3 |         5.319 |     2.000 |
+|          4 |         7.875 |     0.000 |
+|          5 |         7.875 |     0.000 |
+|          6 |         7.875 |     0.000 |
+|          7 |         8.680 |     0.000 |
 
 
-Gap: 0.691 eV
+Gap: 0.705 eV
 Transition (v -> c):
-  (s=0, k=0, n=3, [0.00, 0.00, 0.00]) -> (s=0, k=5, n=4, [0.50, 0.50, 0.00])
+  (s=0, k=0, n=3, [0.00, 0.00, 0.00]) -> (s=0, k=12, n=4, [0.50, 0.50, 0.00])
 Direct/indirect transitions are different
-Direct gap: 2.541 eV
+Direct gap: 2.556 eV
 Transition at: (s=0, k=0, n=3, [0.00, 0.00, 0.00])
 
 Forces  # eV/Ang
-|       x |        y |       z |
-|---------|----------|---------|
-| 0.00000 | -0.00000 | 0.00000 |  # Si   0
-| 0.00000 | -0.00000 | 0.00000 |  # Si   1
+|        x |        y |       z |
+|----------|----------|---------|
+|  0.00000 | -0.00000 | 0.00000 |  # Si   0
+| -0.00000 | -0.00000 | 0.00000 |  # Si   1
 
 
-Force computation time: 0.021  # s
+Force computation time: 0.024  # s
 
 timing:  # [seconds]
-  Total:  14.882  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:    0.708  # ━━╸
-  SCF:     1.495  # ━━━━━╸
-  Forces:  0.021  # 
+  Total:  36.355  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    0.665  # ━
+  SCF:     2.198  # ━━━╸
+  Forces:  0.024  # 
