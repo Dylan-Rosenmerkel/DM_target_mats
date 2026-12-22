@@ -92,6 +92,15 @@ def run(well, np_):
     print(r)
 
 
+M_HH = 0.277                                                      # heavy hole of Si along [001], 1/(gamma1 - 2 gamma2)
+
+
+def isolated(phi, nat):
+    """Barrier of one well far from its periodic copies (eV). Heavy hole, thin well (delta potential), period L: k tanh(k L/2) = k0."""
+    k = np.sqrt(M_HH * phi / 3.80998)                              # 1/A; hbar^2/2m0 = 3.80998 eV A^2
+    return phi * np.tanh(k * nat * 1.3675 / 2) ** 2
+
+
 def ge_weight(wd, text, nocc, sym, zf, Lz, np_):
     """Share of the top valence state's charge within half a layer of the Ge planes."""
     import shutil
@@ -119,10 +128,10 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--well'); ap.add_argument('--np', type=int, default=4); ap.add_argument('--summary', action='store_true')
     a = ap.parse_args()
     if a.summary:
-        print('| well | Ge ML | thickness (A) | phi SR (eV) | phi with spin-orbit (eV) | Ge weight | T for 50 layers (K) |\n|---|---|---|---|---|---|---|')
+        print('| well | Ge ML | thickness (A) | phi SR (eV) | phi with spin-orbit (eV) | isolated well (eV) | Ge weight | T for 50 layers (K) |\n|---|---|---|---|---|---|---|---|')
         for k, r in json.load(open(RES)).items():
-            f = r.get('phi_SO') or r['phi_SR']
-            print('| %s | %d | %.1f | %.3f | %s | %s | %.0f |' % (k, r['nGe'], r['thickness_A'], r['phi_SR'], '%.3f' % r['phi_SO'] if 'phi_SO' in r else '-',
+            f = (r.get('phi_SO') or r['phi_SR']) * isolated(r['phi_SR'], r['nat']) / r['phi_SR']
+            print('| %s | %d | %.1f | %.3f | %s | %.3f | %s | %.0f |' % (k, r['nGe'], r['thickness_A'], r['phi_SR'], '%.3f' % r['phi_SO'] if 'phi_SO' in r else '-', f,
                   '%.2f' % r['Ge_weight'] if r['Ge_weight'] else '-', f / 0.0059))
     else:
         run(a.well, a.np)
