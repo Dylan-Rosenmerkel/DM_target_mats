@@ -2,6 +2,15 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-22 -- Light from particle tracks: a doped back helps, masks hardly do}
+Background electrons above 23~keV make Cherenkov light in silicon. Total reflection traps the part below the gap, and boron or gallium atoms turn it
+into single holes. A Monte Carlo follows the electrons, the light cone and the reflections from the layer stack. For 140~dru, flat to 1~MeV, and clear
+faces the rate is $1.8\times10^{-4}$ (Si:B) and $8\times10^{-4}$ (Si:Ga) holes per pixel per day; the goal is $1.4\times10^{-5}$. Most of these holes
+appear more than 2~mm from the track, so a mask gains only a factor 1.3--1.8. A thick $n^+$ back (graded from $3\times10^{18}$ to $10^{19}$~cm$^{-3}$,
+about 200~$\mu$m) absorbs the light with free electrons and lowers the rates to $4.7\times10^{-5}$ and $1.4\times10^{-4}$. The goal is then met below about
+40~dru (boron) or 14~dru (gallium) without a mask. The rate scales roughly as the square of the largest event energy: with events only up to 0.4~MeV it is 6.5 times lower.
+Files: \texttt{research/deep\_acceptors/track\_light.py}, \texttt{scripts/track\_mask.py}.
+
 \subsection*{2026-12-22 -- The back contact of the cold target needs a spacer}
 A back contact that blocks holes ($n^+$ silicon or a metal) leaves a thin sheet of ionised acceptors in the target, and this sheet freezes in
 when the target freezes. Its field adds to the exposure field. At the edge of the sheet neutral acceptors sit in 5--6~kV/cm and lose their holes by
