@@ -850,6 +850,8 @@ the back-side field in the Si (0.5-5 kV/cm), the grade length (1-15 um), the lif
 
 **FeSi2/Si explicit interface, model I (2026-12-21).** The relaxed 96-atom beta-FeSi2(100)/Si(001) stack (PBE, Si-site and Fe-site potential lineups) puts the FeSi2 valence-band top 0.155 eV ABOVE Si's (natural; +0.125 strained). Holes made in the film would be trapped, the opposite of the BPE/vacuum estimates (-0.30 to -0.39 eV), which leave out the interface dipole. HSE bulk edge shifts move it by only +0.02 eV. Interface model II (queue 89) shows whether this depends on the interface structure; until then FeSi2 is downgraded from 'pass' to 'fails in model I'. The superlattice absorption test runs only for a model whose valence band lies below Si's.
 
+**Interface-free alternative and a common figure of merit (2026-12-22).** `research/deep_acceptors/` compares every sub-gap route by volume x loss function x collected fraction. A single type-II interface is ~1000-2000x below an indium-doped wafer and a 2 nm PtSi film >4000x below; only a ~1000-period superlattice would match it. FeSi2 stack II and its absorption test therefore moved to queue 91, behind the acceptor-level screen (queue 90). CdSe/CdS still finish in queue 89.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

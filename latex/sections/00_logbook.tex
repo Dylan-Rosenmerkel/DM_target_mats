@@ -2,6 +2,22 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-22 -- Deep acceptors in silicon: a sub-gap target without an interface}
+\textbf{Idea.} An indium atom in cold silicon holds one hole, bound by 0.156~eV. Dark matter that deposits more than this frees
+the hole directly into silicon's own valence band, where a p-channel Skipper CCD collects it. There is no junction, so the band
+alignment problem that stopped every absorber film does not arise, and the target is the whole wafer instead of a thin film.
+Doped silicon targets were proposed before for shallow phosphorus donors near 5\,K (Du et al., arXiv:2212.04504); the new
+element here is a \emph{deep} acceptor, which raises the operating temperature.
+\textbf{Model.} Bound state in a zero-range potential with its exact scattering states, and a second solver with the Coulomb
+tail added. Without fitted parameters the first gives the indium absorption peak at 0.31~eV (measured 0.30) with height
+$5.5\times10^{-17}$~cm$^2$ (measured $3.3$ and $15.5\times10^{-17}$ in two experiments).
+\textbf{Result.} One indium-doped CCD running for one year, with the single-electron rate SENSEI measures
+($1.39\times10^{-5}$ per pixel per day) known to 1\%, reaches below all existing dark-photon limits from 0.16 to 0.71~eV, by up to
+a factor 6.8 in $\kappa$. If all events are counted as signal it does not. The threshold for scattering drops from 349 to 47~keV.
+\textbf{Price.} Thermal holes force 23\,K for indium, while CCDs freeze out near 70\,K. At 70\,K the acceptor must lie near
+0.46~eV above the valence band; a DFT screen of 13 impurities (queue 90) looks for one. Donor compensation must stay below about
+$10^{13}$~cm$^{-3}$, or the holes are recaptured. Files: \texttt{research/deep\_acceptors/}.
+
 \subsection*{2026-12-12 -- A hybrid-functional check for InAs, the one candidate left}
 \textbf{Why.} After the reverse-bias screen, InAs is the only absorber that passes, and so far only on the rough
 electron-affinity estimate. Its band edges need the same beyond-PBE correction as the others, but the GW method used for the

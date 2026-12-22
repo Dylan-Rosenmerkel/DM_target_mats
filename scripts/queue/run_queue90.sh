@@ -1,0 +1,19 @@
+#!/bin/bash
+# Queue 90 (2026-12-22), after queue 89: deep neutral acceptors in Si (research/deep_acceptors/README.md).
+# PBE 64-atom supercells, level (0/-) by the In-marker method and the optical-thermal shift. Calibration: In Tl B Al Ga; tests with
+# measured levels: Zn Cu Au; predictions: Cd Be Hg Mg Ag. Aim: a neutral acceptor near Ev+0.46 eV, which would run at ~70 K.
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+export OMP_NUM_THREADS=1
+L=$DMT_WORK/queue90.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
+cd $DMT_REPO || exit 1
+until tail -n1 $DMT_WORK/queue89.log 2>/dev/null | grep -q "queue 89 finished"; do sleep 120; done
+D=research/deep_acceptors/dft; W=$DMT_WORK/deep_acceptors; mkdir -p $W
+has(){ python -c "import json,sys;sys.exit(0 if 'D' in json.load(open('research/deep_acceptors/results/dft_levels.json')).get('$1',{}) else 1)" 2>/dev/null; }
+for X in In Tl B Al Ga Zn Cd Cu Au Be Hg Mg Ag; do
+  has $X && continue
+  log "acceptor $X: relax X0, vertical X-, relax X-"
+  nice -n 5 python $D/acceptor_levels.py --el $X --np 4 >> $DMT_WORK/queue90_$X.log 2>&1 \
+    && log "acceptor $X done: $(python $D/acceptor_levels.py --summary 2>/dev/null | grep "^| $X |")" || log "acceptor $X FAILED (see queue90_$X.log)"
+done
+python $D/acceptor_levels.py --summary >> $DMT_WORK/queue90_summary.log 2>&1
+log "queue 90 finished"
