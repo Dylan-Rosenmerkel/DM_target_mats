@@ -859,6 +859,11 @@ warmer option than hoped. CdS follows in the same queue. Note that exposure and 
 separates absorber and CCD (`research/deep_acceptors/README.md`, "Expose cold, read warm"): the window rule then applies to the
 exposure temperature only. One CdSe interface is still ~1000x less target than a doped wafer.
 
+**2026-12-22, CdS checked with DFT.** Same method as CdSe: Ev(CdS) - Ev(Si) = -1.66 eV and E_int = 0.76 eV (literature affinity gave 0.67 eV), so CdS on
+Si(100) passes the window rule even at 135 K (0.72 eV), with a 56 % chance once the +-0.25 eV uncertainty is included. Mixing in Se lowers the threshold
+continuously to 0.42 eV (CdSe, 77 K); the alloy values are interpolated, +-0.2 eV. Limits: the line-up is through the vacuum level, not an explicit
+CdS|Si(001) interface (which moved FeSi2 by ~0.5 eV), and one film is still ~1000x less target than a doped wafer.
+
 **Interface methods on one scale (2026-12-22).** `scripts/effective_qe.py` -> `results/effective_qe.md`, `figures/effective_qe.png`. A film thinner than
 its skin depth feels the in-plane field of the silicon around it, so its dark-photon absorption follows from the infrared quantum efficiency that detector
 papers measure. The earlier comparison used the metal's own screening and undervalued thin metal films by 200-2000x.
