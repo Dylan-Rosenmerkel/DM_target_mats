@@ -881,7 +881,7 @@ For comparison, doped wafers: boron x31 (5 K), gallium x17 (8.5 K), indium x3.2 
 the number of layers a hole can cross; the recapture probability is assumed, not measured, and is what decides the method. A stack with a barrier below ~0.4 eV needs
 "expose cold, read warm" as well. **Queue 92** computes the barrier from first principles for 1-8 layers of pure Ge and for 50 % SiGe in Si(001) (`dft/sige_well.py`).
 
-First four wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every stack keeps a gap and the spacer potential is flat to 2 meV):
+Five wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; every stack keeps a gap and the spacer potential is flat to 2 meV):
 
 | well in Si(001) | barrier in the calculation (eV) | barrier of a single, isolated well (eV) | cold enough for 50 layers (K) | hole state on Ge |
 |---|---|---|---|---|
@@ -889,12 +889,15 @@ First four wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; ev
 | 2 layers of Ge | 0.13 | 0.12 | 20 | 23 % |
 | 4 layers of Ge (0.45 nm) | 0.31 | 0.30 | 51 | 51 % |
 | 8 layers of 50 % SiGe (1.0 nm) | 0.20 | 0.20 | 34 | 31 % |
+| 8 layers of Ge (1.0 nm) | 0.54 | 0.54 | 92 | 78 % |
 
 - The cell repeats the well every 3.4-4.4 nm. A weakly bound hole overlaps with the copies, which makes the barrier look too high; the correction k tanh(kL/2) = k0 matches a
   numerical square-well solution to 1 meV. Check: k0 per Ge layer is the same for 1 and 2 layers (0.041, 0.042 per A), as it must be for a very thin well.
 - **Two layers of Ge are the most useful so far**: 0.12 eV, 20 K, and thinner than the 3-4 layers at which Ge on Si(100) starts to form islands, so they should grow flat.
 - Same amount of Ge, spread out (8 layers of 50 %): 0.10 eV lower than 4 pure layers. PBE lineups are uncertain by ~0.1 eV, so the trend is safer than the values.
-- Thicker wells (8 layers of Ge, 16 layers of 50 %) are running.
+- **8 layers of Ge: 0.54 eV, 92 K, but no gain.** Doped with 1e12-1e13 holes per cm2 it reaches only x0.1-0.5 of today's limits (76-90 K). Warmer operation and signal pull in opposite
+  directions: every well with a barrier of 0.3 eV or more stays below the limits. 8 pure layers also exceed the 3-4 layers at which Ge starts to form islands.
+- 16 layers of 50 % moved to the end of queue 91: at a similar barrier it cannot change this verdict.
 
 **Signal of these thin wells, computed directly** (`qwell.py`, `scripts/well_stack.py`, `results/well_stack.md`). The SiGe rows in the table further up scale JPL's measured yield, but the
 layers their papers describe are 40 nm or thicker, with ~1e20 boron per cm3, i.e. ~4e14 holes per cm2. A two-layer Ge sheet holds ~1e13 at most. So the thin wells were computed as a
