@@ -13,6 +13,11 @@ Every run is a folder that can be read, moved or repeated without Studio.
 | `loss_q.npz` | loss function at finite momentum (TDDFT only) |
 | `phonopy.yaml`, `phonons.json` | phonon runs; readable by phonopy |
 | `structure.cif` | the structure that was calculated |
+| `results.tgz` | written by `run.sh`: the outputs, to be opened in Studio on another computer |
+
+Results that were computed elsewhere (`Open results`) become the same kind of folder. Their `job.json` has a part `imported`:
+the program and its version, the files that were read, the functional as the file names it, and remarks for the page. What the
+files do not say is `null` in `params`.
 
 Units: energies eV, lengths Å, forces eV/Å, momenta Å⁻¹, k-points in fractions of the reciprocal vectors, times s.
 Arrays are lists of lists in the order given.

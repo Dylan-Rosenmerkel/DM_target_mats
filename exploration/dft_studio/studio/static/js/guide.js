@@ -182,7 +182,7 @@ All plane-wave programs solve the same equations. With the same functional and g
 - **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09.
 - **Quantum ESPRESSO**: fast and parallel. Best for large cells, self-consistent spin-orbit coupling and DFPT vibrations. You need one pseudopotential file per element.
 - **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
-- **VASP**: needs a licence. Studio writes the input files; you run them on your cluster.
+- **VASP**: needs a licence. Studio writes the input files; you run them on your cluster and open the results here.
 
 ## Pseudopotentials
 
@@ -414,6 +414,42 @@ This form, with screening included, holds for everything that couples to the ele
 - The **reach** shows the smallest cross section that would give the chosen number of events, without background.
 - **Pairs per event**: an event with energy ω frees one electron-hole pair at the gap and one more for each additional three gaps or so. Skipper-CCDs count single pairs; the one-pair bin has the highest background.
 - **Close to the lightest visible mass** the rate comes from the fastest particles and the first eV above the gap. It is then very sensitive to the gap, the broadening and the escape speed.
+`,
+  },
+  {
+    id: 'elsewhere',
+    group: 'Help',
+    title: 'Clusters and results from elsewhere',
+    text: `
+A large calculation belongs on a cluster, and many results already exist. Both can end up on the same pages as your own runs.
+
+## Run it on a cluster
+
+- Set up the calculation here and choose **Save as draft**, or take any run you have.
+- **Download bundle** on the page of the run gives one folder with all inputs and the script \`run.sh\`.
+- Copy the folder to the cluster. Add the lines your cluster needs to \`run.sh\` (account, partition, modules) and submit it.
+- The script ends by packing the outputs into \`results.tgz\`, also when a step fails. If the cluster cut the job off before that, pack the folder yourself: a .zip or .tgz of it works too.
+- Bring that file back and choose **Open results** on the [Runs](#/runs) page. The results appear in the run they came from.
+
+For VASP, add the POTCAR, run it, and open \`vasprun.xml\` on the page of the run. If the settings were changed on the way, the page says so.
+
+## Open calculations that Studio did not write
+
+**Open results** also reads the outputs of other people's calculations:
+
+- **Quantum ESPRESSO**: the text output of pw.x, or data-file-schema.xml from the .save folder. The XML file has all band energies in full precision; the text output leaves them out when there are more than 100 k-points.
+- **VASP**: vasprun.xml. With LOPTICS it carries the dielectric function, which the [Rate Lab](#/rates) can use.
+- **GPAW**: .gpw files.
+- **Other programs** (FHI-aims, CASTEP, NWChem, ORCA, Gaussian and more): energies, forces and structures.
+
+Add files that belong together in one go. A ground state and its band path become one run; a series of calculations becomes a group with one property sheet.
+
+## What to keep in mind
+
+- What a file does not say is shown as unknown. Studio does not guess k-points, cutoffs or functionals.
+- The checks under "Can I trust it?" work for these results too. That is a quick way to look over an old calculation.
+- Total energies of different programs or pseudopotentials cannot be compared. Gaps, lattice constants and energy differences can.
+- "Repeat with changes" takes the structure and the known settings and runs them here.
 `,
   },
   {

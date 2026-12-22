@@ -241,16 +241,29 @@ function chart(o) {
       );
     }
     let last = -1e9;
-    for (const [v, t] of xt) {
+    const taken = [];
+    /* named positions (corners of a band path) can be long: the short names are placed first, others only where there is room */
+    const order = X.ticks ? [...xt].sort((a, b) => String(a[1]).length - String(b[1]).length) : xt;
+    for (const [v, t] of order) {
       const x = sx(v);
-      const s = t == null ? (X.log ? tl(Math.log10(v)) : fmt(v, 4)) : t;
-      if (X.ticks)
+      if (X.ticks) {
         g.append(
-          h('line', { x1: x, x2: x, y1: m.t, y2: m.t + hh, stroke: 'var(--axis)', 'stroke-width': 0.8 }),
+          h(
+            'line',
+            { x1: x, x2: x, y1: m.t, y2: m.t + hh, stroke: 'var(--axis)', 'stroke-width': 0.8 },
+            h('title', String(t)),
+          ),
         );
-      if (x - last < (X.ticks ? 9 : 24)) continue;
+        const half = 3.1 * String(t).length + 2;
+        const at = Math.max(half, Math.min(W - half, x));
+        if (taken.some(([a, b]) => at + half > a && at - half < b)) continue;
+        taken.push([at - half, at + half]);
+        g.append(T(at, m.t + hh + 16, t));
+        continue;
+      }
+      if (x - last < 24) continue;
       last = x;
-      g.append(T(x, m.t + hh + 16, s));
+      g.append(T(x, m.t + hh + 16, X.log ? tl(Math.log10(v)) : fmt(v, 4)));
     }
     g.append(h('line', { x1: m.l, x2: m.l + w, y1: m.t + hh, y2: m.t + hh, stroke: 'var(--axis)' }));
     if (X.label) g.append(T(m.l + w / 2, H - 4, X.label));

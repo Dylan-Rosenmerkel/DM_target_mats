@@ -517,15 +517,16 @@ def pores(at, spacing=0.3, probe=0.0):
 
 # ---------------------------------------------------------------- carriers in a doped semiconductor
 def _fermi_half(eta):
-    """Fermi-Dirac integral of order 1/2, normalised so that it tends to exp(eta); numerical quadrature."""
+    """Fermi-Dirac integral of order 1/2, normalised so that it tends to exp(eta) far below the band edge.
+
+    Numerical quadrature up to eta = 100; deeper in the band the zero-temperature limit is exact to 0.02 %."""
     x = np.linspace(0, 1, 401)[1:]
     u = x * 12.0
     e = u * u
     eta = np.atleast_1d(eta)
-    if np.max(eta) >= 100:  # deep in the band: zero-temperature limit
-        return 4 / (3 * math.sqrt(math.pi)) * np.maximum(eta, 0) ** 1.5
     occupation = 1 / (1 + np.exp(np.clip(e[None] - eta[:, None], -700, 700)))
-    return np.trapezoid(2 * u**2 * occupation, u, axis=1) * 2 / math.sqrt(math.pi)
+    full = np.trapezoid(2 * u**2 * occupation, u, axis=1) * 2 / math.sqrt(math.pi)
+    return np.where(eta >= 100, 4 / (3 * math.sqrt(math.pi)) * np.maximum(eta, 0) ** 1.5, full)
 
 
 def carriers(gap, me, mh, eps, Nd=0.0, Ed=None, Na=0.0, Ea=None, T=None, varshni=None, valleys=1):

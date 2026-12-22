@@ -6,12 +6,21 @@ import subprocess
 
 import pytest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pages.cjs')
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUNS = os.path.join(HERE, '..', '..', '..', 'dft', 'SrSn2As2', 'runs')
 
 
-def test_every_page_opens(base):
+def browse(script, *args):
     node = shutil.which('node')
     if not node or subprocess.run([node, '-e', "require('playwright')"], capture_output=True).returncode:
         pytest.skip('needs node with playwright')
-    r = subprocess.run([node, SCRIPT, base], capture_output=True, text=True, timeout=900)
+    r = subprocess.run([node, os.path.join(HERE, script), *args], capture_output=True, text=True, timeout=900)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_every_page_opens(base):
+    browse('pages.cjs', base)
+
+
+def test_results_from_elsewhere(base):
+    browse('open.cjs', base, *(os.path.join(RUNS, f) for f in ('scf_soc.in', 'scf_soc.out', 'fine_soc.out')))

@@ -35,15 +35,15 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
     ...boot.goals.map(g => 'new?goal=' + g.id),
   ];
   const problems = [];
-  for (const [size, viewport] of Object.entries(SIZES)) {
-    const context = await browser.newContext({ viewport });
+  const visit = async (size, list) => {
+    const context = await browser.newContext({ viewport: SIZES[size] });
     const page = await context.newPage();
     let where = '';
     page.on('pageerror', e => problems.push(`${where}: ${e.message}`));
     page.on('console', m => {
       if (m.type() === 'error') problems.push(`${where}: ${m.text().split('\n')[0]}`);
     });
-    for (const p of pages) {
+    for (const p of list) {
       where = `${p} (${size})`;
       await page.goto(`${base}/#/${p}`);
       try {
@@ -68,7 +68,18 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       if (wide) problems.push(`${where}: wider than the window`);
     }
     await context.close();
-  }
+  };
+  /* two windows of each size share the pages */
+  await Promise.all(
+    Object.keys(SIZES).flatMap(size =>
+      [0, 1].map(n =>
+        visit(
+          size,
+          pages.filter((_, i) => i % 2 === n),
+        ),
+      ),
+    ),
+  );
   await browser.close();
   console.log(JSON.stringify({ pages: pages.length, problems }, null, 1));
   process.exit(problems.length ? 1 : 0);

@@ -93,4 +93,5 @@ def build(job):
 
 
 def collect(folder, job):
+    """Results come back through `importer`, which reads vasprun.xml; there is nothing to do while a run is exported."""
     return {}

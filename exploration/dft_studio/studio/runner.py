@@ -7,6 +7,7 @@ folder is complete on its own: it can be copied to a cluster (run.sh) or watched
                                                 and the server)
 """
 
+import glob
 import math
 import os
 import re
@@ -110,9 +111,10 @@ def create(job, build, start=True):
     with open(os.path.join(d, 'structure.cif'), 'w') as h:
         h.write(S.write(at, 'cif'))
     write_json(os.path.join(d, 'job.json'), job)
-    with open(os.path.join(d, 'run.sh'), 'w') as h:
-        h.write(shell(job))
-    os.chmod(os.path.join(d, 'run.sh'), 0o755)
+    if job['steps']:
+        with open(os.path.join(d, 'run.sh'), 'w') as h:
+            h.write(shell(job))
+        os.chmod(os.path.join(d, 'run.sh'), 0o755)
     write_json(
         os.path.join(d, 'state.json'),
         {
@@ -130,6 +132,7 @@ def shell(job):
     L = [
         '#!/bin/bash',
         f'# {job["name"]}. Written by DFT Studio. Runs the whole job without Studio.',
+        '# At the end it packs the outputs into results.tgz: open that file on the Runs page to see the results there.',
         '#SBATCH --nodes=1',
         '#SBATCH --ntasks-per-node=16',
         '#SBATCH --time=24:00:00',
@@ -138,6 +141,15 @@ def shell(job):
         'set -e',
         'cd "$(dirname "$0")"',
         'export OMP_NUM_THREADS=1',
+        'pack() {',
+        "  find . -type f -size -50M ! -path './pseudo/*' ! -name 'results.*' ! -name '.results*' ! -name '*.gpw' ! -name '*wfc*' \\",
+        "    ! -name '*.mix*' ! -name 'charge-density*' ! -name '*.upf' ! -name '*.UPF' ! -name 'UNK*' -print0 > .results.list",
+        '  [ -f results.json ] && printf "./results.json\\0" >> .results.list',
+        '  tar czf .results.part --null -T .results.list && mv .results.part results.tgz',
+        '  rm -f .results.list',
+        '  echo "Outputs packed into $PWD/results.tgz"',
+        '}',
+        "trap 'pack || true' EXIT",
         'NP=${SLURM_NTASKS:-' + str(job.get('cores') or config.cores()) + '}',
         'MPIRUN=${MPIRUN:-mpirun}',
         '',
@@ -174,6 +186,8 @@ def launch(jid):
     s = state(d)
     if s['status'] not in ('queued', 'draft', 'failed', 'stopped'):
         raise ValueError(f'this job is {s["status"]}')
+    if (read_json(os.path.join(d, 'job.json'), {}) or {}).get('imported'):
+        raise ValueError('These results were computed elsewhere: there is nothing to start.')
     s = {
         'status': 'running',
         'created': s.get('created'),
@@ -447,15 +461,18 @@ def _finish(d, job, s):
         except Exception as e:  # noqa: BLE001  (a parsing problem must not lose the finished run)
             s['collect_error'] = f'{type(e).__name__}: {e}'
     if not (job['params'].get('options') or {}).get('keep_files') and s['status'] == 'done':
-        import glob
+        tidy(d)
 
-        for f in glob.glob(os.path.join(d, 'tmp', '*.save', 'data-file-schema.xml')):
-            os.makedirs(os.path.join(d, 'xml'), exist_ok=True)
-            shutil.copy(f, os.path.join(d, 'xml', os.path.basename(os.path.dirname(f))[:-5] + '.xml'))
-        shutil.rmtree(os.path.join(d, 'tmp'), ignore_errors=True)
-        for pattern in LARGE:
-            for f in glob.glob(os.path.join(d, pattern)):
-                os.remove(f)
+
+def tidy(d):
+    """Keep the XML results of Quantum ESPRESSO; remove wave functions, densities and other large working files."""
+    for f in glob.glob(os.path.join(d, 'tmp', '*.save', 'data-file-schema.xml')):
+        os.makedirs(os.path.join(d, 'xml'), exist_ok=True)
+        shutil.copy(f, os.path.join(d, 'xml', os.path.basename(os.path.dirname(f))[:-5] + '.xml'))
+    shutil.rmtree(os.path.join(d, 'tmp'), ignore_errors=True)
+    for pattern in LARGE:
+        for f in glob.glob(os.path.join(d, pattern)):
+            os.remove(f)
 
 
 config.HERE_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

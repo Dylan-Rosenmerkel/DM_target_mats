@@ -42,7 +42,7 @@ page('runs', async box => {
       { onclick: e => e.target.closest('a,button') || go('run/' + j.id) },
       h('td', link('#/run/' + j.id, j.step_label || j.name), h('div.muted.tiny', goal(j.goal).name)),
       h('td', chem(j.formula)),
-      h('td', fn(j.functional).name, h('div.muted.tiny', engine(j.engine).name)),
+      h('td', fn(j.functional).name, h('div.muted.tiny', program(j))),
       h(
         'td',
         { style: { minWidth: '170px' } },
@@ -108,7 +108,13 @@ page('runs', async box => {
           'div.empty',
           h('h2', 'No calculations yet'),
           h('p', 'Pick a material and a question; Studio suggests the settings and shows progress here.'),
-          h('a.btn.primary', { href: '#/new' }, 'New calculation'),
+          h('p.muted', 'Results you already have, from a cluster or a colleague, can be opened here too.'),
+          h(
+            'div.row',
+            { style: { justifyContent: 'center' } },
+            h('a.btn.primary', { href: '#/new' }, 'New calculation'),
+            !S.snapshot && h('button', { onclick: () => openResults() }, 'Open results'),
+          ),
         ),
       );
     if (!L.length) return clear(body, h('div.empty', h('p', 'Nothing matches this filter.')));
@@ -160,6 +166,7 @@ page('runs', async box => {
     head(
       'Runs',
       'Every calculation, with live progress. Click one to follow it or read its results.',
+      !S.snapshot && h('button', { onclick: () => openResults() }, 'Open results'),
       h('a.btn.primary', { href: '#/new' }, 'New calculation'),
     ),
     h(
@@ -200,8 +207,17 @@ page('runs', async box => {
 
 /* ---- charts used in several places */
 const TICK = { G: 'Γ', GAMMA: 'Γ' };
+/* where the path jumps to another line two k-points share one position: lift the pen between them */
+function lifted(x, e) {
+  const gaps = x.flatMap((v, i) => (i > 0 && v - x[i - 1] < 1e-9 ? [i] : []));
+  if (!gaps.length) return { x, e };
+  const none = e[0][0].map(() => null);
+  const cut = (L, fill) => L.flatMap((v, i) => (gaps.includes(i) ? [fill(i), v] : [v]));
+  return { x: cut(x, i => x[i]), e: e.map(s => cut(s, () => none)) };
+}
 /* band lines: {x, ticks, e[spin][k][band], ref, lim, unit, title, file, over: {name, x, e[k][band]}} */
 function bandChart(b) {
+  b = { ...b, ...lifted(b.x, b.e) };
   const ref = b.ref || 0;
   const name = b.names || (b.e.length > 1 ? ['Spin up', 'Spin down'] : [null]);
   const series = b.e.map((e, s) => ({
@@ -764,13 +780,13 @@ const DRAW = {
       h('div', v.el, F.length > 1 && h('div', { style: { marginTop: '8px' } }, range, lab)),
       h(
         'div.gap',
-        F.every(f => f.fmax < 1e-5)
+        F.every(f => f.fmax != null && f.fmax < 1e-5)
           ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell was adjusted.')
           : chart({
               series: [{ x, y: F.map(f => f.fmax), points: true, line: true }],
               x: { label: 'Step', whole: true },
               y: { label: 'Largest force (eV/Å)', log: true },
-              hlines: [{ y: r.relax.target, label: 'target', fit: true }],
+              hlines: r.relax.target ? [{ y: r.relax.target, label: 'target', fit: true }] : [],
               file: d.job.id + '-forces',
               height: 200,
             }),
@@ -1270,6 +1286,24 @@ page('run', async (box, r) => {
   });
 });
 
+/* the program that made the numbers; results from elsewhere name it themselves */
+const program = (j, version) => {
+  const m = j.imported;
+  return m && m.program ? m.program + (version && m.version ? ' ' + m.version : '') : engine(j.engine).name;
+};
+/* settings for a new run: what the imported file did not say is left to Studio */
+function repeatable(job) {
+  if (!job.imported) return { params: job.params };
+  const p = Object.fromEntries(Object.entries(job.params).filter(([, v]) => v != null));
+  if (p.functional === 'unknown') delete p.functional;
+  if (!p.smearing) delete p.smearing; // tetrahedron method: no width
+  if (!engine(p.engine).runs) {
+    delete p.engine; // Studio picks one it can run; the cutoff belongs to the program
+    delete p.ecut;
+  }
+  return { params: p };
+}
+
 class RunPage {
   constructor(box, d, reload) {
     this.box = box;
@@ -1291,7 +1325,7 @@ class RunPage {
     const mine = !isExample(job.id);
     const B = [];
     if (active(s)) B.push(h('button.danger', { onclick: this.act('stop') }, 'Stop'));
-    if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs)
+    if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs && !job.imported)
       B.push(h('button.primary', { onclick: this.act('start') }, s === 'draft' ? 'Start' : 'Start again'));
     B.push(
       h(
@@ -1299,7 +1333,7 @@ class RunPage {
         {
           onclick: guard(async () => {
             await structureFromRun(job.id);
-            S.mem.reuse = { goal: job.goal, params: job.params, extra: job.extra, cores: job.cores };
+            S.mem.reuse = { goal: job.goal, ...repeatable(job), extra: job.extra, cores: job.cores };
             go('new?goal=' + job.goal);
           }),
         },
@@ -1335,10 +1369,10 @@ class RunPage {
     const sum = [
       goal(job.goal).name,
       fn(job.params.functional).name,
-      engine(job.engine).name,
-      `${job.params.ecut} eV`,
-      `${job.params.kpts.join(' × ')} k-points`,
-    ];
+      program(job),
+      job.params.ecut && `${fmt(job.params.ecut, 5)} eV`,
+      job.params.kpts && `${job.params.kpts.join(' × ')} k-points`,
+    ].filter(Boolean);
     if (job.params.soc) sum.push('spin-orbit');
     if (job.params.spin) sum.push('magnetic');
     const live = h('div');
@@ -1370,22 +1404,46 @@ class RunPage {
     );
   }
 
+  empty() {
+    const { job, state } = this.d;
+    if (!['draft', 'exported'].includes(state.status))
+      return h('div.card', h('p.muted', 'No results were written.'));
+    return h(
+      'div.card.gap',
+      h('h2', 'Nothing has run yet'),
+      h(
+        'p.muted',
+        state.status === 'draft'
+          ? 'Start it here, or run it elsewhere:'
+          : 'Studio cannot run this program itself.',
+      ),
+      h(
+        'ol',
+        h('li', 'Download the bundle and copy it to the computer or cluster where it should run.'),
+        state.status === 'draft'
+          ? h(
+              'li',
+              'Unpack it, add the lines your cluster needs to ',
+              h('span.mono', 'run.sh'),
+              ' and submit that script.',
+            )
+          : h('li', 'Unpack it, add the POTCAR and run VASP. README.txt lists the steps.'),
+        h(
+          'li',
+          'Bring back ',
+          h('span.mono', state.status === 'draft' ? 'results.tgz' : 'vasprun.xml'),
+          ' and open it here.',
+        ),
+      ),
+      !S.snapshot && h('div.row', h('button', { onclick: () => openResults(job) }, 'Open its results')),
+    );
+  }
+
   results() {
     const { d } = this;
     const { results: r } = d;
     const L = d.sections || [];
-    if (!L.length && !r.converge)
-      return !active(d.state.status) && !d.state.error
-        ? h(
-            'div.card',
-            h(
-              'p.muted',
-              d.state.status === 'draft' || d.state.status === 'exported'
-                ? 'Nothing has run yet. Start it here, or download the bundle and run it elsewhere.'
-                : 'No results were written.',
-            ),
-          )
-        : null;
+    if (!L.length && !r.converge) return !active(d.state.status) && !d.state.error ? this.empty() : null;
     const drawn = new Set();
     const draw = id => {
       const key = id.startsWith('optics') ? 'optics' : id;
@@ -1505,7 +1563,7 @@ class RunPage {
           'div.gap',
           kv([
             ['Functional', f.name],
-            ['Program', engine(d.job.engine).name],
+            ['Program', program(d.job, true)],
             ...Object.entries(p)
               .filter(([k, v]) => !skip.has(k) && v != null)
               .map(([k, v]) => [NAME[k] || k, show(v)]),

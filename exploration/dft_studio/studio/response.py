@@ -276,7 +276,7 @@ def momentum(job, r, folder, kernel=None):
     """Rate Lab source with the computed momentum dependence (no Penn model), plus what the directional rate needs."""
     t = table(folder)
     at = S.from_dict(job['structure'])
-    n = max(1, int(np.prod(job['params']['kpts'])))
+    n = max(1, int(np.prod(job['params']['kpts'] or 1)))
     zone = (2 * math.pi) ** 3 / at.get_volume()  # volume of the Brillouin zone, 1/A^3
     k = kernel if kernel in t['kernels'] else 'ALDA' if 'ALDA' in t['kernels'] else 'RPA'
     q, A = radial(t, k, (zone / n) ** (1 / 3))

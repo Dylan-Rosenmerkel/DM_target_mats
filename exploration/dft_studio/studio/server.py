@@ -9,6 +9,7 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import secrets
 import shutil
 import sys
@@ -24,7 +25,7 @@ import numpy as np
 
 from dmtargets.epm import FORM_FACTORS
 
-from . import HERE, ROOT, advisor, analysis, config, dm, library, providers, runner, workflow
+from . import HERE, ROOT, advisor, analysis, config, dm, importer, library, providers, runner, workflow
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -33,6 +34,7 @@ from .files import read_json, write_json
 STATIC = os.path.join(HERE, 'static')
 TOKEN = secrets.token_urlsafe(24)
 MAXBODY = 20_000_000  # bytes accepted in one request
+MAXUPLOAD = 2 << 30  # bytes accepted for one file of results
 MAXVIEW = 3_000_000  # bytes of a run file shown in the page
 LOCAL = ('localhost', '127.0.0.1', '::1')
 
@@ -194,6 +196,7 @@ def boot():
         'materials': library.brief(),
         'functionals': fn,
         'custom': M.CUSTOM,
+        'unknown': M.UNKNOWN,
         'engines': M.ENGINES,
         'status': config.engines(),
         'goals': M.GOALS,
@@ -227,6 +230,62 @@ def settings(q):
     return {'settings': config.load(), 'status': config.engines(refresh=True), 'cores': config.cores()}
 
 
+# ---------------------------------------------------------------- results computed elsewhere
+def uploads(session=''):
+    if session and not re.fullmatch(r'[0-9a-f]{16}', session):
+        raise Bad('bad upload id')
+    return os.path.join(config.WORK, 'uploads', session)
+
+
+def sweep():
+    """Throw away uploads that were never opened."""
+    base = uploads()
+    for s in os.listdir(base) if os.path.isdir(base) else []:
+        if time.time() - os.path.getmtime(os.path.join(base, s)) > 86400:
+            shutil.rmtree(os.path.join(base, s), ignore_errors=True)
+
+
+def upload(q, stream, size):
+    """Store one file of an import. Files dropped together share a session and keep their folders."""
+    parts = [re.sub(r'[^\w.+=-]', '_', p) for p in re.split(r'[\\/]', q['name']) if p not in ('', '.', '..')]
+    if not parts:
+        raise Bad('a file needs a name')
+    session = q.get('session') or secrets.token_hex(8)
+    d = uploads(session)
+    path = os.path.join(d, *parts)
+    n = 1
+    while os.path.exists(path):  # two files of the same name from different places
+        n += 1
+        path = os.path.join(d, str(n), *parts)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as h:
+        while size > 0:
+            chunk = stream.read(min(size, 1 << 20))
+            if not chunk:
+                raise Bad('the upload broke off')
+            h.write(chunk)
+            size -= len(chunk)
+    return {'session': session}
+
+
+def open_results(q):
+    """Turn uploaded files, or a file or folder on this computer, into runs."""
+    into = q.get('into') or None
+    name = str(q.get('name') or '')[:80]
+    if not q.get('session'):
+        if not str(q.get('path') or '').strip():
+            raise Bad('Choose files, or give a folder on this computer.')
+        return importer.add([str(q['path']).strip()], into, name)
+    d = uploads(q['session'])
+    if not os.path.isdir(d):
+        raise Bad('These files are gone; choose them again.')
+    try:
+        found = [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs]
+        return importer.add(sorted(found), into, name)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def job_action(q):
     a, d = q['action'], runner.folder(q['id'])
     if not os.path.exists(os.path.join(d, 'job.json')):
@@ -239,6 +298,10 @@ def job_action(q):
         return runner.stop(q['id'])
     if a == 'start':
         s = runner.state(d)
+        if (read_json(os.path.join(d, 'job.json'), {}) or {}).get('imported'):
+            raise Bad(
+                'These results were computed elsewhere. "Repeat with changes" runs the calculation here.'
+            )
         if s['status'] in ('failed', 'stopped', 'draft'):
             s = {'status': 'queued', 'created': s.get('created'), 'nsteps': s.get('nsteps', 0), 'step': 0}
             write_json(os.path.join(d, 'state.json'), s)
@@ -272,6 +335,7 @@ POST = {
     'recipe': lambda q: {'steps': workflow.recipe(q['recipe'], q)},
     'launch_recipe': lambda q: dict(zip(('group', 'ids'), workflow.launch_recipe(q['recipe'], q))),
     'job': job_action,
+    'open': open_results,
     'save_material': lambda q: {
         k: v
         for k, v in library.add(
@@ -453,6 +517,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._local():
             return None
         n = int(self.headers.get('Content-Length') or 0)
+        u = urllib.parse.urlparse(self.path)
+        if u.path == '/api/upload':
+            return self._upload(u, n)
         if n > MAXBODY:
             self.close_connection = True
             return self._json({'error': 'too large'}, 413)
@@ -461,6 +528,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({'error': 'This page is from an earlier start of Studio. Reload it.'}, 403)
 
         return self._run(lambda: self._post(body))
+
+    def _upload(self, u, n):
+        """One file as the raw body of the request, so that large outputs go to disk without being held in memory."""
+        self.close_connection = True  # after a refusal the rest of the body is not worth reading
+        if not secrets.compare_digest(self.headers.get('X-Studio') or '', TOKEN):
+            return self._json({'error': 'This page is from an earlier start of Studio. Reload it.'}, 403)
+        if n > MAXUPLOAD:
+            return self._json(
+                {'error': 'Files larger than 2 GB: give the folder on this computer instead.'}, 413
+            )
+        q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        return self._run(lambda: self._json(upload(q, self.rfile, n)))
 
     def _post(self, body):
         p = urllib.parse.urlparse(self.path).path
@@ -518,6 +597,7 @@ def main(argv=None):
     a.add_argument('--no-browser', action='store_true')
     a = a.parse_args(argv)
     os.makedirs(config.JOBS, exist_ok=True)
+    sweep()
     s = None
     for p in range(a.port, a.port + 20):
         try:

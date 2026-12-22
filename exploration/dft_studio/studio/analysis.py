@@ -543,13 +543,21 @@ def _refs(job):
 
 
 # ---------------------------------------------------------------- what a run gives, in sections
+def best_gap(r):
+    """The gap to quote: along the band path, unless the grid holds band edges that the path misses. A gap can only shrink with more k-points."""
+    path, grid = r.get('gap_path'), r.get('gap')
+    if not path or path.get('gap') is None:
+        return path or grid
+    return grid if (grid or {}).get('gap') is not None and grid['gap'] < path['gap'] - 0.002 else path
+
+
 def sections(job, r, folder):
     """[{id, title, items, ...}]: the readable output of one run. Charts are drawn by the interface from the same dictionary."""
     g = job['goal']
     at = S.from_dict(job['structure'])
     out = []
     extra = {}
-    gp = r.get('gap_path') or r.get('gap')
+    gp = best_gap(r)
     f = M.functional(job['params']['functional'])
     if (
         gp
@@ -576,7 +584,7 @@ def sections(job, r, folder):
                     ('Direct' if gp.get('direct') else 'Indirect')
                     + (
                         ', along the path'
-                        if r.get('gap_path')
+                        if gp is r.get('gap_path')
                         else ', on the k-point grid; the true band edges may lie between grid points'
                     ),
                     'gap',
@@ -670,7 +678,12 @@ def sections(job, r, folder):
         I = [
             item('Steps', len(F)),
             item('Energy gained', (a['e'] - b['e']) * 1000 / len(at), 'meV/atom'),
-            item('Largest force now', _small(b.get('fmax')), 'eV/A', f'Target {r["relax"]["target"]} eV/A'),
+            item(
+                'Largest force now',
+                _small(b.get('fmax')),
+                'eV/A',
+                f'Target {r["relax"]["target"]:.2g} eV/A' if r['relax'].get('target') else '',
+            ),
         ]
         if a.get('pos') and b.get('pos'):
             d = np.array(b['pos']) - np.array(a['pos'])
@@ -953,16 +966,29 @@ def trust(job, r, st, extra):
     f = M.functional(p['functional'])
     els = set(at.get_chemical_symbols())
     fin = st.get('status') == 'done'
-    add(
-        'ok' if fin else 'warn',
-        'Run finished' if fin else 'Not finished',
-        'Every step ended normally.' if fin else 'Numbers shown so far are partial.',
-    )
-    b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
-    dk = [x / k for x, k in zip(b, p['kpts'])]
-    dk = max(dk[:2] if g == 'slab' else dk)
+    away = job.get('imported')
+    if fin and away and away.get('finished', True) is None:
+        add(
+            'info', 'Computed elsewhere', 'This kind of file does not say whether the program ended normally.'
+        )
+    else:
+        add(
+            'ok' if fin else 'warn',
+            'Run finished' if fin else 'Not finished',
+            'Every step ended normally.' if fin else 'Numbers shown so far are partial.',
+        )
+    out += (away or {}).get('notes') or []
     mol = job.get('molecule')
-    if not mol:
+    if not mol and not p['kpts']:
+        add(
+            'info',
+            'k-points not known',
+            'The file does not say which grid was used. Look it up before you quote numbers.',
+        )
+    elif not mol:
+        b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
+        dk = [x / k for x, k in zip(b, p['kpts'])]
+        dk = max(dk[:2] if g == 'slab' else dk)
         lim = 0.22 if not (r.get('gap') or {}).get('metal') else 0.15
         add(
             'ok' if dk <= 1.05 * lim else 'warn',
@@ -971,18 +997,26 @@ def trust(job, r, st, extra):
             + ('' if dk <= 1.05 * lim else ' Repeat with a denser grid before quoting numbers.'),
         )
     pw = job['engine'] == 'gpaw'
-    lo = 400 if pw else 800
-    add(
-        'ok' if p['ecut'] >= lo else 'warn',
-        'Plane-wave cutoff',
-        f'{p["ecut"]:g} eV ({p["ecut"] / 13.6057:.0f} Ry). '
-        + (
-            'Typical for this engine.'
-            if p['ecut'] >= lo
-            else 'Low: fine for a first look, not for final numbers.'
-        ),
-    )
-    if g in ('scf', 'bands', 'optics', 'dos', 'interface') and not f.get('hybrid'):
+    lo = (
+        400 if job['engine'] in ('gpaw', 'vasp') else 800
+    )  # PAW datasets need less than norm-conserving pseudopotentials
+    if p['ecut']:
+        add(
+            'ok' if p['ecut'] >= lo else 'warn',
+            'Plane-wave cutoff',
+            f'{p["ecut"]:g} eV ({p["ecut"] / 13.6057:.0f} Ry). '
+            + (
+                'Typical for this engine.'
+                if p['ecut'] >= lo
+                else 'Low: fine for a first look, not for final numbers.'
+            ),
+        )
+    if (
+        g in ('scf', 'bands', 'optics', 'dos', 'interface')
+        and not f.get('hybrid')
+        and f['id'] != 'unknown'
+        and (r.get('gap') or r.get('gap_path'))
+    ):
         t = [(m, v[f['id']] - v['expt']) for m, v in M.accuracy_table().items() if f['id'] in v]
         add(
             'info',
@@ -1013,6 +1047,14 @@ def trust(job, r, st, extra):
             f'Same k-point, both runs: {1000 * x:.2f} meV apart.'
             + ('' if x < 0.005 else ' The path run lost part of the potential: do not use these bands.'),
         )
+    a, b = r.get('gap') or {}, r.get('gap_path') or {}
+    if b.get('gap') is not None and best_gap(r) is r.get('gap'):
+        add(
+            'warn',
+            'The path misses the band edges',
+            f'The gap is {b["gap"]:.3f} eV along the path but {a["gap"]:.3f} eV on the grid: '
+            'the highest filled or lowest empty state lies away from the lines drawn. The smaller number is quoted.',
+        )
     if r.get('relaxed') is not None:
         add(
             'ok' if r['relaxed'] else 'warn',
@@ -1022,17 +1064,20 @@ def trust(job, r, st, extra):
             else 'The relaxation stopped after 60 steps, before the forces reached the target. Relax the result once more.',
         )
     if r.get('converged') is not None:
+        x = r.get('relax') or {}
+        end = (x.get('frames') or [{}])[-1]
+        L = []
+        if end.get('fmax') is not None:
+            L.append(
+                f'Largest force {end["fmax"]:.3f} eV/A'
+                + (f', target {x["target"]:.2g} eV/A.' if x.get('target') else '.')
+            )
+        if x.get('cell') and end.get('pressure_GPa') is not None:
+            L.append(f'Pressure left in the cell: {end["pressure_GPa"]:.2f} GPa.')
         add(
             'ok' if r['converged'] else 'warn',
             'Relaxation target reached' if r['converged'] else 'Relaxation stopped early',
-            f'Largest force {r["relax"]["frames"][-1]["fmax"]:.3f} eV/A, target {r["relax"]["target"]} eV/A.'
-            + (
-                f' Pressure left in the cell: {r["relax"]["frames"][-1].get("pressure_GPa") or 0:.2f} GPa.'
-                if r['relax'].get('cell')
-                else ''
-            )
-            if r.get('relax', {}).get('frames')
-            else '',
+            ' '.join(L),
         )
     elif r.get('forces') and g in ('scf', 'bands', 'dos') and len(at) > 1 and not f.get('no_energy'):
         x = float(np.linalg.norm(np.array(r['forces']), axis=1).max())
@@ -1150,6 +1195,8 @@ def trust(job, r, st, extra):
         )
     X.trust(job, r, st, extra, add)
     for d in (extra.get('optics') or {}).get('dirs', {}).values():
+        if not d['kk_expected']:
+            continue
         q = abs(d['kk'] / d['kk_expected'] - 1)
         add(
             'ok' if q < 0.03 else 'warn',

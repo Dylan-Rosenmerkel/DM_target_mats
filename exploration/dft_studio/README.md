@@ -31,6 +31,14 @@ The project's own Quantum ESPRESSO build (`bash scripts/install.sh dft`, then `s
 page, which also shows what it found. Quantum ESPRESSO and ABINIT need pseudopotential files: the folders `dft/*/pseudo`
 of this repository are used, and you can add your own. GPAW brings its own data sets.
 
+Results that already exist, from a cluster or a colleague, open in the same pages: **Open results** on the Runs page, or
+
+```bash
+python -m studio open results.tgz                    # a run whose bundle was computed on a cluster
+python -m studio open scf/vasprun.xml bands/vasprun.xml
+python -m studio open ~/old_project/silicon --name "Silicon, 2019"
+```
+
 Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not set.
 
 ## What it does
@@ -41,7 +49,7 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 | **New calculation** | 15 kinds of calculation, functionals with advice on when to use each, settings explained one by one, warnings before you start, time and memory estimates, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
-| **Runs** | live progress, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file |
+| **Runs** | live progress, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; opens results computed elsewhere |
 | **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
 | **Methods** | all functionals, programs and how they were tested |
 | **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, hydrogen model |
@@ -56,7 +64,7 @@ loss function at finite momentum), Wannier functions, surfaces, interfaces and d
 
 | | GPAW | Quantum ESPRESSO | ABINIT | VASP |
 |---|---|---|---|---|
-| Runs from Studio | yes | yes | yes | input files only |
+| Runs from Studio | yes | yes | yes | writes the inputs, reads the results |
 | Functionals | all of libxc, hybrids, TB09 | those built in; libxc if compiled with it | libxc | – |
 
 ## How it is built
@@ -69,6 +77,7 @@ studio/
   workflow.py     request -> checked job; recipes of several steps; time estimates; results
   runner.py       queue, start, stop, restart; survives a restart of the server
   track.py        reads running outputs: iterations, progress, remaining time, errors explained
+  importer.py     results computed elsewhere -> runs    readers.py   outputs of other calculations
   advisor.py      suggested settings with a reason for each, and warnings
   methods.py      functionals, programs, goals and the text about them
   library.py      built-in materials          providers.py   online databases (OPTIMADE)
@@ -94,6 +103,8 @@ What was checked, and against what:
 - Every functional on the list was run in every program that offers it (`data/functional_tests.json`); combinations that
   fail are marked and explained on the Methods page.
 - Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
+- Outputs of Quantum ESPRESSO opened from elsewhere: the 30 pw.x outputs of this project and all runs made by Studio give the energies,
+  forces and band energies that ASE and Studio's own collector find.
 - Event rates agree with `src/dmtargets/rates.py` to better than 0.5 %; X-ray patterns with pymatgen to 6·10⁻⁴; sum
   rules, detailed balance and the Lyddane–Sachs–Teller relation are part of the tests.
 
@@ -102,7 +113,9 @@ What was not:
 - The online databases could not be reached from the machine where this was written. The search was tested against a
   stand-in server that speaks the same protocol. If a database has moved or answers differently, its result shows the
   error and the others are not affected.
-- VASP inputs were never run: no license here.
+- VASP was never run here: no license. Its inputs are therefore untested. The reader for `vasprun.xml` was tested on files
+  written by VASP 4.6 to 6.6 (energies, forces, structures and band energies identical to what ASE reads); the parts for
+  densities of states and dielectric functions only on files made for the test.
 - Time estimates come from runs on one four-core machine and are within a factor of 2.5 for most of them. Tell Studio
   the real speed of yours by running `python ../speed/calibrate.py --write` after some runs.
 - The unfinished edges of the physics are listed in `../physics/README.md` and `../speed/README.md`.

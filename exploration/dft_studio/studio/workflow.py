@@ -446,6 +446,16 @@ def files(d):
     return sorted(out, key=lambda x: x['name'])[:400]
 
 
+def settings(p):
+    """The main settings of a run in a few words; results from elsewhere may not name them all."""
+    out = [M.functional(p['functional'])['name'] if p['functional'] == 'unknown' else p['functional']]
+    if p.get('ecut'):
+        out.append(f'{p["ecut"]:g} eV')
+    if p.get('kpts'):
+        out.append('x'.join(map(str, p['kpts'])) + ' k')
+    return ', '.join(out)
+
+
 def sheet(group):
     """One property sheet for all finished jobs of a recipe: sections in reading order, each tagged with its run and settings."""
     J = [j for j in listing() + listing(examples=True) if j.get('group') == group]
@@ -463,7 +473,7 @@ def sheet(group):
                 dict(
                     s,
                     job=j['id'],
-                    by=f'{r["job"]["params"]["functional"]}, {r["job"]["params"]["ecut"]:g} eV, {"x".join(map(str, r["job"]["params"]["kpts"]))} k',
+                    by=settings(r['job']['params']),
                     step=j.get('step_label') or j['goal'],
                 )
             )
@@ -513,6 +523,8 @@ def listing(examples=False):
             functional=j['params']['functional'],
             cores=j.get('cores'),
         )
+        if j.get('imported'):
+            o['imported'] = {'program': j['imported'].get('program')}
         if s['status'] == 'running':
             q = track.progress(d, j, s)
             o.update(
@@ -541,7 +553,7 @@ def headline(d, j):
         r = read_json(p, {})
         g = j['goal']
         t = None
-        gp = r.get('gap_path') or r.get('gap')
+        gp = analysis.best_gap(r)
         try:
             if g in ('scf', 'bands', 'dos') and gp:
                 t = 'metal' if gp.get('metal') else f'gap {gp["gap"]:.3f} eV'
@@ -552,7 +564,8 @@ def headline(d, j):
                 a = S.conventional(at).cell.lengths()[0] * (r['eos']['V0'] / at.get_volume()) ** (1 / 3)
                 t = f'a {a:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
             elif g == 'relax' and r.get('relax', {}).get('frames'):
-                t = f'{len(r["relax"]["frames"])} steps, force {r["relax"]["frames"][-1].get("fmax", 0):.3f} eV/A'
+                x = r['relax']['frames'][-1].get('fmax')
+                t = f'{len(r["relax"]["frames"])} steps' + ('' if x is None else f', force {x:.3f} eV/A')
             elif g == 'tddft' and r:
                 x = analysis.sections(j, r, d)['extra']
                 if x.get('molecule', {}).get('kernels'):

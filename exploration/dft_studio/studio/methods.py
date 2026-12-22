@@ -34,6 +34,26 @@ CUSTOM = {
 }
 
 
+# Results that were computed elsewhere may come from a functional or program that Studio does not know.
+UNKNOWN = {
+    'id': 'unknown',
+    'name': 'Functional not recognised',
+    'group': 'Imported results',
+    'year': None,
+    'cost': 1,
+    'gpaw': None,
+    'qe': None,
+    'abinit': None,
+    'vasp': None,
+    'short': 'The file does not name a functional that Studio knows.',
+    'use': [],
+    'avoid': [],
+    'gap': 'unknown',
+    'lattice': 'unknown',
+    'ref': None,
+}
+
+
 def libxc():
     """Every functional of libxc with a usability verdict for the "any libxc" option: {id: row + usable, why}."""
     global _LIBXC
@@ -88,7 +108,7 @@ def qe_libxc(xc):
 
 
 def functional(i):
-    return CUSTOM if i == 'libxc' else get(FUNCTIONALS, i)
+    return {'libxc': CUSTOM, 'unknown': UNKNOWN}.get(i) or get(FUNCTIONALS, i)
 
 
 # elements for which GPAW has PBE and LDA datasets only
@@ -183,7 +203,7 @@ ENGINES = [
         'runs': False,
         'site': 'https://www.vasp.at',
         'license': 'Commercial licence',
-        'short': 'Widely used on clusters. Studio writes the inputs; you run them where you have a licence.',
+        'short': 'Widely used on clusters. Studio writes the inputs and reads the results; you run them where you have a licence.',
         'best': ['Clusters where it is already installed', 'Hybrid functionals and large cells'],
         'weak': [
             'Not run or tracked from Studio. You add the POTCAR yourself',

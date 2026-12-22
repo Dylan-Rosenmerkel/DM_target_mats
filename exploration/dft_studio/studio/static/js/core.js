@@ -436,7 +436,8 @@ const head = (t, sub, ...right) =>
   h('div.head', h('div', h('h1', t), sub && h('p', sub)), right.length ? h('div.row', right) : null);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fn = id =>
-  id === 'libxc' ? S.boot.custom : S.boot.functionals.find(f => f.id === id) || { id, name: id };
+  ({ libxc: S.boot.custom, unknown: S.boot.unknown })[id] ||
+  S.boot.functionals.find(f => f.id === id) || { id, name: id };
 /* the user's own runs, then the finished ones that come with Studio */
 const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
 const isExample = id => id.startsWith('example-');
