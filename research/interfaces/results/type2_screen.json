@@ -571,25 +571,6 @@
    "P135": 0.0
   },
   {
-   "name": "CdSe",
-   "kind": "semiconductor",
-   "Eg": 1.74,
-   "E_int": 0.21999999999999975,
-   "hole_drop": 1.5200000000000005,
-   "sigma": 0.282842712474619,
-   "native": "n",
-   "p_type": false,
-   "amorphous": false,
-   "mechanism": "interface (type II)",
-   "source": "EA (lit)",
-   "growth001": "evaporation / chemical bath / MBE via buffers",
-   "P20": 0.6640910013576014,
-   "P40": 0.5209733764487327,
-   "P77": 0.25818182485459745,
-   "P100": 0.1376216124287023,
-   "P135": 0.038374891054341886
-  },
-  {
    "name": "PtSi",
    "kind": "metal / silicide",
    "Eg": 0.0,
@@ -1101,6 +1082,25 @@
    "P77": 0.4822836769587019,
    "P100": 0.05397179714770495,
    "P135": 3.069374331710062e-05
+  },
+  {
+   "name": "CdSe",
+   "kind": "semiconductor",
+   "Eg": 1.74,
+   "E_int": 0.41500000000000004,
+   "hole_drop": 1.3250000000000002,
+   "sigma": 0.25,
+   "native": "n",
+   "p_type": false,
+   "amorphous": false,
+   "mechanism": "interface (type II)",
+   "source": "DFT (this repo)",
+   "growth001": "evaporation / chemical bath / MBE via buffers",
+   "P20": 0.8960407813013642,
+   "P40": 0.7994073652922009,
+   "P77": 0.5182590114429183,
+   "P100": 0.32476982201351834,
+   "P135": 0.1107834087252818
   },
   {
    "name": "InAs0.3Sb0.7",
@@ -4764,7 +4764,6 @@
    "IrSi",
    "Hg0.4Cd0.6Te",
    "WO3",
-   "CdSe",
    "PtSi",
    "Pt",
    "Pd",
@@ -4779,6 +4778,7 @@
    "Fe2O3",
    "In0.8Ga0.2As",
    "Al",
+   "CdSe",
    "NiSi2",
    "Sb2O3",
    "CdS0.5Se0.5",
@@ -4838,7 +4838,6 @@
    "CeO2"
   ],
   "40": [
-   "CdSe",
    "PtSi",
    "Pt",
    "Pd",
@@ -4851,6 +4850,7 @@
    "Ta3N5",
    "Fe2O3",
    "Al",
+   "CdSe",
    "NiSi2",
    "Sb2O3",
    "CdS0.5Se0.5",
@@ -4908,6 +4908,7 @@
    "CeO2"
   ],
   "77": [
+   "CdSe",
    "NiSi2",
    "Sb2O3",
    "CdS0.5Se0.5",

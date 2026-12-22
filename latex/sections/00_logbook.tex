@@ -2,6 +2,26 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-22 -- Expose cold, read warm: a doped target that can be switched on and off}
+\textbf{Problem.} A dopant target must be cold (indium 23\,K, gallium 10\,K, boron 6\,K), while a CCD stops moving charge below
+about 70\,K.
+\textbf{Idea.} Expose and read at different temperatures. A thin n-type layer (30~$\mu$m, $10^{13}$~cm$^{-3}$) between a standard
+p-channel CCD and a p-type doped wafer is a barrier for holes with punch-through voltage $V_p=eN_DW^2/2\varepsilon=7$~V. Cold, the
+target is an insulator and about 73~V pulls freed holes through the layer into the pixels. The barrier is then closed
+($\phi=(V_p-D)^2/4V_p\simeq0.6$--$0.8$~eV, with $D$ the voltage across the layer), the device is warmed to 100--135\,K and read as
+usual. A one-dimensional Poisson solution reproduces the barrier within 0.02~eV.
+\textbf{Bonus.} Closing the barrier while cold switches the target off and leaves the rest of the CCD unchanged, so the front-side
+background is measured in place.
+\textbf{Catch found.} The acceptors at the edge of the target stay ionised when it freezes and hold the barrier shut up to a field
+$F_0=2\sqrt{\phi\,eN_D/2\varepsilon}$ (430--810~V/cm), which is why the layer must be lightly doped.
+\textbf{Result.} Boron and gallium become usable. For one CCD-year with SENSEI's background, the projected dark-photon reach is 24--49
+times (boron, 0.045~eV) and 12--26 times (gallium, 0.072~eV) below existing limits in $\kappa$; still 3--7 and 1.7--3.6 times if
+every event is counted as signal.
+\textbf{What decides it.} The dark current of the frozen target. JWST's Si:As arrays show 0.07~electrons per second and pixel at
+6.7\,K, far above thermal emission. We dilute the dopant to about $10^{16}$~cm$^{-3}$, but the scaling rests on two arrays; the target
+must stay below roughly $10^{-4}$ holes per pixel per day. The first experiment is the dark current of a 1~$\Omega$\,cm float-zone wafer
+near 5\,K. Files: \texttt{research/deep\_acceptors/}.
+
 \subsection*{2026-12-22 -- Deep acceptors in silicon: a sub-gap target without an interface}
 \textbf{Idea.} An indium atom in cold silicon holds one hole, bound by 0.156~eV. Dark matter that deposits more than this frees
 the hole directly into silicon's own valence band, where a p-channel Skipper CCD collects it. There is no junction, so the band

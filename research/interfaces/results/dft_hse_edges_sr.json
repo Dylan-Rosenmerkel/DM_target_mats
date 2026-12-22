@@ -142,5 +142,23 @@
   "hse_gap": 1.5055393886264117,
   "dEv": -0.3599428086443659,
   "dEc": 0.40470759335028816
+ },
+ "CdSe": {
+  "mat": "CdSe",
+  "k": 6,
+  "nq": 3,
+  "ecut_Ry": 60.0,
+  "ecutfock_Ry": 120.0,
+  "functional": "HSE06 vs PBE, scalar-relativistic",
+  "occupations": "occupations='smearing', smearing='mv', degauss=0.002",
+  "pseudo": "PseudoDojo SR (ONCV)",
+  "pbe_Ev_minus_Vbar": 4.033561013957503,
+  "pbe_Ec_minus_Vbar": 4.66605568585688,
+  "pbe_gap": 0.6324946718993765,
+  "hse_Ev_minus_Vbar": 3.29506731873995,
+  "hse_Ec_minus_Vbar": 5.031899620736169,
+  "hse_gap": 1.7368323019962189,
+  "dEv": -0.7384936952175534,
+  "dEc": 0.36584393487928946
  }
 }
