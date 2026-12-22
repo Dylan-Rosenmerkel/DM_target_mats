@@ -76,6 +76,30 @@ Also unverified: impact ionisation of shallow boron at 1 kV/cm, hole capture bel
 freeze-out; the 1970s Hughes patents run the CCD itself cold. We found no expose-cold/read-warm scheme in a handful of searches, which is
 not a proof of novelty.
 
+## Can it survive the dark counts? (`dark_model.py`, `scripts/dark_budget.py`, `results/dark_budget.md`)
+
+![budget](figures/dark_budget.png)
+
+Goal: every source below 1.4e-5 holes/pixel/day (SENSEI's rate). Targets: Si:B 1e16 cm-3 at 5 K, Si:Ga 2e16 cm-3 at 8.5 K, both with 1e13 donors and 1 kV/cm.
+
+| source | size without care | what fixes it |
+|---|---|---|
+| Heat, isolated dopants | 4e-13 (B), 5e-13 (Ga) | nothing needed |
+| Weakly bound holes (a dopant next to a stray charged donor) | 2e-8 (B), 4e-10 (Ga) | cool slowly: 1 h instead of 1 min per 10 % of temperature gives 10x. At 5e16 boron it grows to 6e-7 |
+| Field pulling holes off the dopant | negligible at 1 kV/cm | keep every edge below ~3 kV/cm (B), ~7 kV/cm (Ga) |
+| Warm light | must be blocked: walls below 10 K (B) or 16 K (Ga); room-temperature light suppressed to 1e-23 | closed cold box, no line of sight, filtered wires |
+| Clock-induced charge | 4e-6 at one image per week | few long images; tri-level clocks give another 7x |
+| **Light made by passing particles (Cherenkov, below the gap)** | **1.3e-4 (B), 4.7e-4 (Ga) at 140 dru** | background below ~15 dru (B) or ~4 dru (Ga); masks around tracks |
+
+- **The infrared arrays' dark current is probably not our limit.** They are doped 50x more heavily, so holes hop and refill the weak sites for ever.
+  At 1e16 a weak site cannot be refilled: it fires once. This is a model result and needs the wafer test.
+- **The largest dark source is particle light.** It is made in the target, so the on/off switch does not remove it. It does scale with the high-energy
+  event rate, which the same CCD measures. The estimate is order-of-magnitude (0.15 cm of fast track per MeV, 1 cm photon path).
+- **Recipe:** float-zone wafer, ~1e16 boron or 2e16 gallium, donors <= 1e13; blocking n+ back contact; cool over hours with the field off; switch the field on, over-bias
+  briefly and dump the first image; expose about a week at 1 kV/cm; close the barrier; warm; read; alternate with barrier-closed weeks.
+- **Not modelled:** injection from the back contact, clusters of three or more dopants, stress and surface defects, heat from the warm-up cycle.
+- Check: the model's Fermi level at T -> 0 is 0.98 e^2 N^(1/3)/eps (0.61 e^2/(eps r_s)), the textbook value for weak compensation.
+
 ## Nuclear recoils through phonons (`scripts/phonon_channel.py`, `results/phonon_channel.md`)
 
 A recoil makes 64 meV optical phonons, and one of them can ionise boron (45 meV); Mei et al. (arXiv:1708.06594) proposed the same for Ge.
@@ -99,8 +123,10 @@ These numbers use the full solubility of In (2.7e17 cm-3) and no overlap dark cu
    ~0.8 MeV (light mediator): 0.7-1.1e-35 cm2 at 0.27 MeV for 3 events. With SENSEI's background known to 1 % multiply by 138: then it
    is only comparable to solar-reflection bounds (Du et al. Fig. 2), so scattering needs a lower background or ~100 g yr.
 4. **One figure of merit for every route** (volume x loss function x collection): a whole Si:In wafer beats one type-II interface by
-   1000-2000x, a PtSi film by >4000x, and matches a 1000-period type-II superlattice that nobody can yet grow. Thin interface films cannot
-   compete on target volume, whatever their band line-up. That is why FeSi2 stack II moved to the back of the queue.
+   1000-2000x and matches a 1000-period type-II superlattice that nobody can yet grow. **Corrected 2026-12-22:** an earlier version said a
+   PtSi film is >4000x weaker. That used the metal's own screening. A film thinner than its skin depth feels the in-plane field of the silicon
+   around it, so with its measured infrared efficiency it is only ~20x (0.5 eV) to ~200x (0.3 eV) weaker, and stacks of thin
+   layers are serious candidates: see `../interfaces/results/effective_qe.md`.
 
 ## Checks
 
@@ -153,6 +179,8 @@ Coulomb table is cut off in momentum, so do not use that corner).
   [DTIC ADA120720](https://apps.dtic.mil/sti/tr/pdf/ADA120720.pdf).
 - Zn: [OSTI 7242063](https://www.osti.gov/servlets/purl/7242063). Cu: [OSTI 1535768](https://www.osti.gov/pages/servlets/purl/1535768).
   Au: [arXiv:1403.6306](https://arxiv.org/abs/1403.6306).
+- Infrared-array dark current: [MIRI detectors, arXiv:1508.02362](https://arxiv.org/abs/1508.02362); [Si:As test devices, arXiv:0807.1410](https://arxiv.org/abs/0807.1410).
+  Leakage at the contacts of a cold silicon detector: [SuperCDMS HVeV, arXiv:2509.03608](https://arxiv.org/abs/2509.03608).
 - Extrinsic IR CCDs: [US 4,190,851](https://patents.google.com/patent/US4190851). Low-temperature CCD transfer:
   [NJIT thesis 3066](https://digitalcommons.njit.edu/theses/3066).
 - MIRI dark current: [arXiv:1508.02362](https://arxiv.org/abs/1508.02362). SENSEI spurious charge:

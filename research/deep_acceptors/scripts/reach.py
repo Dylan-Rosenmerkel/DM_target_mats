@@ -143,9 +143,9 @@ V, v = sl(1, 5, 1e3, E3, 0.4)
 rows.append(('one type-II interface (alpha 1e3 /cm over 5 nm, E_int 0.4 eV)', 77, V, v))
 V, v = sl(1000, 5, 1e3, E3, 0.4)
 rows.append(('type-II superlattice, 1000 periods of 5 nm', 77, V, v))
-wp, gam, phi = 6.0, 0.15, 0.22                                 # PtSi-like Drude film, 2 nm, Fowler yield 0.3/eV
-V = M.AREA_CM2 * 2e-7
-rows.append(('PtSi Schottky film, 2 nm (Drude + Fowler)', 40, V, V * E3 * gam / wp**2 * np.where(E3 > phi, 0.3 * (E3 - phi) ** 2 / E3, 0)))
+phi = 0.22                                                     # PtSi/Si(100): measured 0.3 % at 4 um; thin film, so it feels the in-plane field of the Si
+eta = 0.003 * 0.31 / 0.09**2 * np.where(E3 > phi, (E3 - phi) ** 2 / E3, 0)   # around it (see research/interfaces/scripts/effective_qe.py; corrected 2026-12-22)
+rows.append(('PtSi Schottky film, one (measured yield)', 40, M.AREA_CM2 * 2e-7, M.AREA_CM2 * 2 / 3 * eta * C.hbarc_eVcm / E3 / M.EPS_SI**1.5))
 for n, T, V, v in rows:
     L.append('| %s | %.0f | %.2g | ' % (n, T, V) + ' | '.join('%.1e' % x if x > 0 else '0' for x in v) + ' |')
 out['fom'] = {n: dict(T=float(T), V=float(V), M=[float(x) for x in v]) for n, T, V, v in rows}
