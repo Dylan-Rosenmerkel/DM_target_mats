@@ -160,6 +160,8 @@ def test_vasp_relaxation_dos_and_optics(work, si, tmp_path):
     assert q['dos']['parts']['Si p'][0] == pytest.approx(1.2) and q['dos']['parts']['Si s'][
         0
     ] == pytest.approx(0.2)
+    top = q['gap']['vbm'] if not q['gap'].get('metal') else q['gap']['fermi']
+    assert np.allclose(np.array(q['dos']['e']) + top, E)  # the zero is the top of the filled bands
     o = q['optics']['directions']
     assert set(o) == {'x', 'y', 'z'}
     assert np.allclose(o['x']['elf'], (-1 / eps).imag, atol=1e-6)

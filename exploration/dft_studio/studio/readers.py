@@ -500,6 +500,7 @@ def _vasp_dos(dos, symbols, spin):
         'e': total[0][:, 0].tolist(),
         'total': [t[:, 1].tolist() for t in total],
         'parts': {k: v.tolist() for k, v in parts.items() if v.max() > 1e-4},
+        'how': 'spheres',
     }
 
 

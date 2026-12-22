@@ -1,4 +1,4 @@
-"""Si density of states: density of states with GPAW and PBE. Written by DFT Studio.
+"""example-Si-dos again: density of states with GPAW and PBE. Written by DFT Studio.
 
 Run it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py
 Text output goes to gpaw.txt, numbers to results.json.
@@ -110,18 +110,42 @@ progress(1, 2, 'Projecting the states onto atoms')
 WIDTH = 0.1                    # Gaussian broadening, eV
 ref = gap['vbm'] if not gap['metal'] else calc.get_fermi_level()
 E = np.linspace(e.min() - 1, ref + 10, 1500)
-d = calc.dos()
+d = calc.dos(shift_fermi_level=False)                       # energies on the same scale as E
+
+
+def inside(a, l):
+    '''Charge with angular momentum l inside the PAW sphere of atom a, for every k-point, band and spin.
+
+    Unlike the plain projections (raw_pdos), which refer to orbitals of the free atom and can add up to more than one electron
+    per state, this is a share of the state: what is missing to 1 lies between the spheres.'''
+    st, grid = calc.setups[a], calc.setups[a].data.rgd
+    phi = [f for f, k_ in zip(st.data.phi_jg, st.l_j) if k_ == l]
+    first = np.cumsum([0] + [2 * k_ + 1 for k_ in st.l_j])
+    rows = [first[j] + m for j, k_ in enumerate(st.l_j) if k_ == l for m in range(2 * l + 1)]
+    ball = grid.r_g < max(st.rcut_j)
+    S = np.array([[grid.integrate(f * g * ball) / (4 * np.pi) for g in phi] for f in phi])
+    kd, bd = calc.wfs.kd, calc.wfs.bd
+    w = np.zeros((kd.nibzkpts, bd.nbands, kd.nspins))
+    for q in calc.wfs.kpt_u:
+        if a in q.projections:
+            P = q.projections[a][:, rows]
+            P = P.reshape(len(P), len(phi), 2 * l + 1)
+            w[q.k, bd.get_slice(), q.s] = np.einsum('nim,ij,njm->n', P.conj(), S, P).real
+    calc.world.sum(w)
+    return w
+
+
 parts = {}
 for a, sym in enumerate(atoms.get_chemical_symbols()):
-    for l, name in enumerate('spdf'):
-        try:
-            y = sum(d.raw_pdos(E, a, l, spin=s if nspin == 2 else None, width=WIDTH) for s in range(nspin))
-        except (IndexError, ValueError, KeyError, AssertionError):
-            continue                                          # this atom has no such orbital
+    for l in sorted(set(calc.setups[a].l_j)):
+        w = inside(a, l)
+        y = sum(d.calculate(E, d.eig_skn[s], w[:, :, s], width=WIDTH) for s in range(nspin)) * (2 / nspin)
         if np.max(np.abs(y)) > 1e-6:
-            parts[f'{sym} {name}'] = parts.get(f'{sym} {name}', 0) + y
+            name = f"{sym} {'spdf'[l]}"
+            parts[name] = parts.get(name, 0) + y
 total = [d.raw_dos(E, spin=s if nspin == 2 else None, width=WIDTH) for s in range(nspin)]
-save(dos={'e': E.tolist(), 'total': [t.tolist() for t in total], 'parts': {k_: v.tolist() for k_, v in parts.items()}, 'ref': float(ref)})
+# saved with the zero at the top of the filled bands (metals: at the Fermi level)
+save(dos={'e': (E - ref).tolist(), 'total': [t.tolist() for t in total], 'parts': {k_: v.tolist() for k_, v in parts.items()}, 'how': 'spheres', 'ref': float(ref)})
 
 save(finished=True, wall_s=time.time() - T0)
 progress(1, 1, 'Finished')

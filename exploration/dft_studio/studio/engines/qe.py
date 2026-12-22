@@ -791,9 +791,10 @@ def collect(folder, job):
                 else 0.0
             )
             R['dos'] = {
-                'e': d[:, 0].tolist(),
+                'e': (d[:, 0] - ref).tolist(),  # zero: top of the filled bands, or the Fermi level of a metal
                 'total': [d[:, 1 + i].tolist() for i in range(n)],
                 'parts': {k: v.tolist() for k, v in parts.items()},
+                'how': 'orbitals',  # projwfc.x: orthonormal atomic orbitals
                 'ref': float(ref),
             }
     elif g == 'relax':

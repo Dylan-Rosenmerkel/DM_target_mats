@@ -33,7 +33,7 @@ Only the parts that belong to the calculation are present.
 | `bands` | `x` along the path, `ticks` [position, label], `kpts`, `e[spin][k][band]`, `electrons_per_band` |
 | `bands_soc`, `gap_path_scalar` | bands with spin-orbit coupling added; the gap without it |
 | `mass_stencil` | energies around the band edges for the effective-mass tensors |
-| `dos` | `e`, `total[spin]`, `parts` {element and orbital: values}, `ref` |
+| `dos` | `e` (zero at the top of the filled bands, or at the Fermi level of a metal), `total[spin]`, `parts` {element and orbital: values}, `how` (`spheres`: charge inside a sphere around each atom, adds up to less than the total; `orbitals`: projection on atomic orbitals), `ref` (the zero on the program's own energy scale) |
 | `relax` | `frames` [cell, positions, energy, largest force], `target`, `converged` |
 | `eos` | `V, E, V0, E0, B_GPa` |
 | `elastic_raw` | `patterns, delta, stress`: the strains applied and the stresses found |

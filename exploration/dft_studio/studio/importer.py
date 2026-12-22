@@ -203,7 +203,8 @@ def results_of(g):
     if dos:
         q = R.get('gap') or {}
         ref = q.get('vbm') if q.get('vbm') is not None and not q.get('metal') else q.get('fermi')
-        R['dos'] = dict(dos, ref=float(ref or 0.0))
+        ref = float(ref or 0.0)
+        R['dos'] = dict(dos, e=[x - ref for x in dos['e']], ref=ref)
     if m['optics']:
         R['optics'] = m['optics']
     goal = (

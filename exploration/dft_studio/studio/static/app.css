@@ -1162,6 +1162,10 @@ div:has(> .chart) + p {
   touch-action: none;
   cursor: grab;
 }
+/* the drawing stays above the row of controls */
+.viewer.barred canvas {
+  height: calc(100% - 44px);
+}
 .viewer canvas:active {
   cursor: grabbing;
 }
@@ -1744,6 +1748,9 @@ dialog::backdrop {
   }
   .viewer {
     height: 340px;
+  }
+  .viewer.barred canvas {
+    height: calc(100% - 82px);
   }
   .mats {
     grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));

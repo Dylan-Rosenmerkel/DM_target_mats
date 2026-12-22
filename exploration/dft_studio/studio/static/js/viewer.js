@@ -317,7 +317,10 @@ class Viewer {
       this.ncyl = n * 6;
       this.events();
     }
-    if (!o.bare) this.controls();
+    if (!o.bare) {
+      this.el.classList.add('barred');
+      this.controls();
+    }
     this.look([1, 0.55, 0.32]);
     const ro = new ResizeObserver(() => this.draw());
     ro.observe(this.el);

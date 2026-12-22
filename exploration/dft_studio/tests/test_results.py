@@ -1,5 +1,6 @@
 """The finished runs that come with Studio must open, and must still give the numbers they are known for."""
 
+import numpy as np
 import pytest
 
 from studio import analysis, config, workflow
@@ -31,6 +32,21 @@ def test_silicon_numbers():
     assert item(stiff, 'Bulk modulus') == pytest.approx(94, abs=4)  # measured 98
     top = workflow.results('example-Si-phonons')
     assert item(top, 'Highest frequency') == pytest.approx(63.5, abs=1.5)  # measured 64.4
+
+
+def test_density_of_states_holds_every_electron():
+    r = workflow.results('example-Si-dos')['results']
+    check_dos(r, 8)
+
+
+def check_dos(r, electrons):
+    x, gap = r['dos'], r['gap']['gap']
+    e, total, parts = np.array(x['e']), np.sum(x['total'], axis=0), sum(map(np.array, x['parts'].values()))
+    filled = e < gap / 2
+    assert np.trapezoid(total[filled], e[filled]) == pytest.approx(electrons, rel=5e-3)
+    assert np.interp(gap / 2, e, total) < 0.05 * total.max()  # zero is the top of the filled bands
+    assert (parts <= total + 1e-3).all()  # a share, never more than the whole
+    assert np.trapezoid(parts[filled], e[filled]) > 0.3 * electrons
 
 
 def test_polar_crystal_obeys_lyddane_sachs_teller():

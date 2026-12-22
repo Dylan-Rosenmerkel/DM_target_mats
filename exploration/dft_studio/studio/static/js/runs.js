@@ -317,18 +317,30 @@ const DRAW = {
   dos(r, d) {
     const x = r.dos;
     const parts = Object.entries(x.parts || {});
-    const total = x.total.map((y, i) => ({
-      name: x.total.length > 1 ? ['Total, spin up', 'Total, spin down'][i] : 'Total',
-      x: x.e,
-      y,
-      slot: 0,
-      area: i === 0,
-    }));
     const g = r.gap || {};
-    return chart({
+    const spin = i => (x.total.length > 1 ? [', spin up', ', spin down'][i] : '');
+    const line = i => ({ x: x.e, area: i === 0, dash: i ? '5 3' : null });
+    /* zero is the top of the filled bands: the total is split in the middle of the gap */
+    const total = x.total.flatMap((y, i) =>
+      g.metal || g.gap == null
+        ? [{ ...line(i), name: 'Total' + spin(i), y, color: 'var(--ink)' }]
+        : [
+            { ...line(i), name: 'Filled' + spin(i), color: 'var(--filled)', side: e => e <= g.gap / 2 },
+            { ...line(i), name: 'Empty' + spin(i), color: 'var(--empty)', side: e => e > g.gap / 2 },
+          ].map(({ side, ...s }) => {
+            const k = x.e.flatMap((e, n) => (side(e) ? [n] : []));
+            return { ...s, x: k.map(n => x.e[n]), y: k.map(n => y[n]) };
+          }),
+    );
+    const HOW = {
+      spheres:
+        'The orbital curves count the charge inside a small sphere around each atom, so they add up to less than the total. The rest lies between the atoms.',
+      orbitals: 'The orbital curves are the shares of atomic orbitals in each state.',
+    };
+    const picture = chart({
       series: [
         ...total,
-        ...parts.map(([n, y], i) => ({ name: n, x: x.e, y, slot: (i % 7) + 1, width: 1.6, hidden: i > 5 })),
+        ...parts.map(([n, y], i) => ({ name: n, x: x.e, y, slot: (i % 6) + 2, width: 1.6, hidden: i > 5 })),
       ],
       x: { label: 'Energy (eV)', lim: [Math.max(x.e[0], -14), Math.min(x.e[x.e.length - 1], 10)] },
       y: { label: 'States per eV and cell', zero: true },
@@ -336,6 +348,15 @@ const DRAW = {
       file: d.job.id + '-dos',
       height: 330,
     });
+    return h(
+      'div',
+      picture,
+      h(
+        'p.muted.small',
+        g.metal ? '' : 'Zero is the top of the filled bands. ',
+        parts.length > 0 && (HOW[x.how] || ''),
+      ),
+    );
   },
   optics(r, d) {
     const O = d.extra.optics;

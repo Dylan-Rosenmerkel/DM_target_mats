@@ -3,9 +3,9 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Tue Dec 22 18:42:44 2026
+Date:   Tue Dec 22 23:17:00 2026
 Arch:   x86_64
-Pid:    14796
+Pid:    15386
 CWD:    .
 units:  Angstrom and eV
 cores:  1
@@ -214,7 +214,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 1.244 s
+Initialization done in: 1.277 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -225,18 +225,18 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 18:42:45 |  -10.885253 | -0.08 |       |
-|iter:   2| 18:42:46 |  -10.877002 | -2.41 | -0.81 |
-|iter:   3| 18:42:46 |  -10.794170 | -2.16 | -0.84 |
-|iter:   4| 18:42:47 |  -10.793450 | -2.97 | -1.45 |
-|iter:   5| 18:42:48 |  -10.793644c| -4.76 | -2.37 |
-|iter:   6| 18:42:48 |  -10.793658c| -6.20 | -3.15 |
-|iter:   7| 18:42:49 |  -10.793660c| -7.21 | -3.59 |
-|iter:   8| 18:42:49 |  -10.793660c| -7.91c| -4.62 |
-|iter:   9| 18:42:50 |  -10.793660c| -8.36c| -5.15c|
+|iter:   1| 23:17:02 |  -10.885253 | -0.08 |       |
+|iter:   2| 23:17:02 |  -10.877002 | -2.41 | -0.81 |
+|iter:   3| 23:17:03 |  -10.794170 | -2.16 | -0.84 |
+|iter:   4| 23:17:04 |  -10.793450 | -2.97 | -1.45 |
+|iter:   5| 23:17:04 |  -10.793644c| -4.76 | -2.37 |
+|iter:   6| 23:17:05 |  -10.793658c| -6.20 | -3.15 |
+|iter:   7| 23:17:05 |  -10.793660c| -7.21 | -3.59 |
+|iter:   8| 23:17:06 |  -10.793660c| -7.91c| -4.62 |
+|iter:   9| 23:17:06 |  -10.793660c| -8.36c| -5.15c|
 
 Converged in 9 steps
-SCF loop duration: 4.812 s (0.535 s/step)
+SCF loop duration: 5.011 s (0.557 s/step)
 Energy contributions relative to reference atoms: (reference = -15772.688500)
 
 Energy contributions:
@@ -276,16 +276,16 @@ Direct gap: 2.556 eV
 Transition at: (s=0, k=0, n=3, [0.00, 0.00, 0.00])
 
 Forces  # eV/Ang
-|        x |       y |       z |
-|----------|---------|---------|
-| -0.00000 | 0.00000 | 0.00000 |  # Si   0
-| -0.00000 | 0.00000 | 0.00000 |  # Si   1
+|        x |        y |        z |
+|----------|----------|----------|
+| -0.00000 |  0.00000 | -0.00000 |  # Si   0
+| -0.00000 | -0.00000 | -0.00000 |  # Si   1
 
 
-Force computation time: 0.039  # s
+Force computation time: 0.040  # s
 
 timing:  # [seconds]
-  Total:  6.219  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:   1.243  # ━━━━━━━━━━━╸
-  SCF:    4.812  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Forces: 0.039  # ╸
+  Total:  6.480  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:   1.277  # ━━━━━━━━━━━╸
+  SCF:    5.011  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Forces: 0.040  # ╸
