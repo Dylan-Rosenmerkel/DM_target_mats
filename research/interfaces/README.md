@@ -917,6 +917,12 @@ Sources: layer thickness and doping of the JPL detectors ([MRS Proceedings](http
 JPL SiGe/Si(100) detectors ([NTRS 19930054393](https://ntrs.nasa.gov/citations/19930054393), [OSTI 7300823](https://www.osti.gov/biblio/7300823));
 PtSi ([US 5,648,297](https://patents.google.com/patent/US5648297)); hole capture depends on doping in Ge/Si detectors ([PMC4171572](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4171572/)).
 
+**2026-12-22, explicit contacts with a one-atom interlayer (queue 93, running after the SiGe wells).** All thresholds of the type-II screen, also the DFT
+ones of CdS (0.76 eV) and CdSe (0.42 eV), come from vacuum levels. A real contact can move them by ~0.5 eV (it did for FeSi2). `dft/qe_contact001.py` builds
+CdS and CdSe on Si(001) with the last silicon plane replaced by arsenic (towards Cd) or gallium (towards S or Se). Bond counting shows why: a Si-S bond holds 2.5
+electrons and a Si-Cd bond 1.5, so a flat contact is charged, while one full As or Ga plane balances the bonds exactly. The two planes carry opposite dipoles, so
+they should bracket the threshold and show how far the interlayer can tune it. Limits: film strained to Si by 8-12 % in the cell (corrected with the mean valence band), PBE dipole.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
