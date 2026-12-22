@@ -143,6 +143,28 @@ def cell_text(cell, atoms, pos_flags=None):
     return t
 
 
+def count_kpoints(s, kpts=None, kcard=None):
+    """How many k-points a step has at least. With more pools than that, Quantum ESPRESSO leaves processes idle."""
+    from ..structures import from_dict, spglib
+    from ..tools import ibz
+
+    if kcard:
+        return int(kcard.split('\n')[1])
+    return ibz(from_dict(s), kpts) if spglib is not None and len(s['atoms']) < 500 else 1
+
+
+# calculations whose every step may use real wave functions when the only k-point is Gamma
+REAL_GOALS = {'scf', 'relax', 'eos', 'elastic', 'converge', 'phonons'}
+
+
+def real_waves(job, kpts=None):
+    """Whether real wave functions can be used, which halves the plane waves: Gamma alone, without spin-orbit coupling."""
+    p = job['params']
+    nq = max((p.get('options') or {}).get('nq') or [1])
+    k = [int(v) for v in kpts or p['kpts']]
+    return k == [1, 1, 1] and not p.get('soc') and nq == 1 and job['goal'] in REAL_GOALS
+
+
 def kp_grid(k):
     return 'K_POINTS automatic\n  {} {} {} 0 0 0\n'.format(*[int(x) for x in k])
 
@@ -292,7 +314,12 @@ class Deck:
             f'  {e:3s} {atomic_masses[atomic_numbers[e]]:9.4f}  {self.pp[e]["file"] if e in self.pp else e + ".upf"}\n'
             for e in els
         )
-        t += cell_text(s['cell'], s['atoms']) + (kcard or kp_grid(kpts or p['kpts']))
+        t += cell_text(s['cell'], s['atoms'])
+        k = [int(v) for v in kpts or p['kpts']]
+        if not kcard and real_waves(self.job, k):
+            t += 'K_POINTS gamma\n'  # real wave functions: half the plane waves, about half the time and memory
+        else:
+            t += kcard or kp_grid(k)
         if p.get('U') and f.get('needs_U') and not plain:
             t += 'HUBBARD (ortho-atomic)\n' + ''.join(
                 f'  U {e}-{M.HUBBARD_N[e]}{M.HUBBARD_L[e]} {float(u):g}\n'
@@ -307,7 +334,7 @@ class Deck:
                 'cmd': ['@qe/pw.x', '-in', name + '.in'],
                 'out': name + '.out',
                 'mpi': True,
-                'pools': True,
+                'pools': count_kpoints(s, k, kcard),
                 'kind': 'pw',
                 'nat': len(s['atoms']),
             }

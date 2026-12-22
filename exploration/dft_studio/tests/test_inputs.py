@@ -85,3 +85,38 @@ def test_estimates_grow_with_the_system(si):
     small = seconds(si, kpts=[4, 4, 4])
     assert seconds(si, kpts=[8, 8, 8]) > small
     assert seconds(si.repeat(2), kpts=[4, 4, 4]) > 5 * small
+
+
+def test_real_wave_functions_at_gamma(si):
+    """One k-point allows real wave functions, except where a later step or spin-orbit coupling needs complex ones."""
+
+    def text(goal, kpts, **p):
+        q = request(si.repeat(2), goal, 'qe', kpts=kpts, **p)
+        return ''.join(v for k, v in workflow.prepare(q)[1]['files'].items() if k.endswith('.in'))
+
+    assert 'K_POINTS gamma' in text('scf', [1, 1, 1])
+    assert 'K_POINTS gamma' in text('relax', [1, 1, 1])
+    assert 'K_POINTS gamma' not in text('scf', [2, 1, 1])
+    assert 'K_POINTS gamma' not in text('scf', [1, 1, 1], soc=True)
+    assert 'K_POINTS gamma' not in text('bands', [1, 1, 1])
+
+
+def test_no_step_gets_more_pools_than_it_has_k_points(si):
+    """Displaced supercells use a coarser grid than the job, here a single k-point: with more pools, processes would idle."""
+    from studio import runner
+
+    steps = workflow.prepare(request(si, 'phonons', 'qe', kpts=[2, 2, 2], options={'supercell': [2, 2, 2]}))[
+        1
+    ]['steps']
+    assert [s['pools'] for s in steps] == [1]
+    assert '-nk' not in runner._command(steps[0], 4, 3, '.')
+    counts = [
+        s['pools']
+        for s in workflow.prepare(request(si, 'converge', 'qe', kpts=[4, 4, 4]))[1]['steps']
+        if s['name'].startswith('kpts')
+    ]
+    assert counts == sorted(counts) and counts[0] < counts[-1]
+    for cores in range(1, 33):
+        for nk in range(1, 40):
+            n = runner.pools(cores, nk)
+            assert 1 <= n <= nk and cores % n == 0

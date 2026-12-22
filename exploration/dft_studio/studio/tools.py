@@ -285,7 +285,7 @@ def molecules(at):
         dim = 0 if fin else int(np.linalg.matrix_rank(np.array(dirs), tol=0.3))
         out.append(
             {
-                'formula': at[idx].get_chemical_formula('hill'),
+                'formula': S.write_formula(at.symbols[idx]),
                 'finite': fin,
                 'dim': dim,
                 'indices': idx,

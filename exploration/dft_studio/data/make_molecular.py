@@ -146,7 +146,7 @@ def add(id, name, at, kind, ref, note='', gap=None, **k):
         dict(
             id='mol-' + id,
             name=name,
-            formula=at.get_chemical_formula('hill', empirical=kind != 'Molecule'),
+            formula=S.formula(at),
             source='molecular',
             proto_name=kind,
             spacegroup=sg,

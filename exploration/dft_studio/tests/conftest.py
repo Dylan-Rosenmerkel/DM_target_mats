@@ -46,3 +46,17 @@ def work(tmp_path, monkeypatch):
     monkeypatch.setattr(config, 'USER', str(tmp_path / 'user_materials'))
     monkeypatch.setattr(config, 'CONFIG', str(tmp_path / 'config.json'))
     return tmp_path
+
+
+@pytest.fixture
+def base(work):
+    """Address of a running Studio server with an empty work folder."""
+    import threading
+
+    from studio import server
+
+    s = server.Server(('127.0.0.1', 0), server.Handler)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    yield f'http://127.0.0.1:{s.server_address[1]}'
+    s.shutdown()
+    s.server_close()

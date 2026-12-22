@@ -676,7 +676,7 @@ const DRAW = {
       if (!S.mem.grids || S.mem.grids.id !== d.job.id)
         S.mem.grids = {
           id: d.job.id,
-          data: await (await fetch('/api/grids?id=' + encodeURIComponent(d.job.id))).json(),
+          data: await api('grids?id=' + encodeURIComponent(d.job.id)),
         };
       drawGrid(v, S.mem.grids.data['wannier ' + n], d, 0.28);
     });
@@ -997,7 +997,7 @@ function densityBox(d) {
   const v = viewer(d.view, { height: 400 });
   const side = h('div.gap', h('p.muted.small', 'Loading the density…'));
   guard(async () => {
-    const G = await (await fetch('/api/grids?id=' + encodeURIComponent(d.job.id))).json();
+    const G = await api('grids?id=' + encodeURIComponent(d.job.id));
     const names = Object.keys(G).filter(k => !k.startsWith('wannier'));
     let name = names[0];
     let f = 0.35;

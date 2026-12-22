@@ -70,7 +70,7 @@
              | 675 Mass Ave, Cambridge, MA 02139, USA.           |
              |                                                   |
              +---------------------------------------------------+
-             |    Execution started on 22Dec2026 at 19:15:25     |
+             |    Execution started on 22Dec2026 at 20:58:39     |
              +---------------------------------------------------+
  
  ******************************************************************************
@@ -121,6 +121,8 @@
  |  Length Unit                               :               Ang             |
  |  Post-processing setup (write *.nnkp)      :                 F             |
  |  Using Gamma-only branch of algorithms     :                 F             |
+ |  Wavefunction (UNK) file-type              :       unformatted             |
+ |  Wavefunction spin channel                 :                up             |
  *----------------------------------------------------------------------------*
  *------------------------------- WANNIERISE ---------------------------------*
  |  Total number of iterations                :              1000             |
@@ -137,9 +139,16 @@
  |  Use phases for initial projections        :                 F             |
  *----------------------------------------------------------------------------*
  *-------------------------------- PLOTTING ----------------------------------*
+ |  Plotting Wannier functions                :                 T             |
+ |   Size of supercell for plotting           :     3x    3x    3             |
+ |   Plotting mode (molecule or crystal)      :           crystal             |
+ |   Plotting format                          :              cube             |
+ |   Plot radius                              :             4.000             |
+ |   Plot scale                               :             1.000             |
+ *----------------------------------------------------------------------------*
  |  Plotting Hamiltonian in WF basis          :                 T             |
  *----------------------------------------------------------------------------*
- Time to read parameters        0.022 (sec)
+ Time to read parameters        0.016 (sec)
 
  *---------------------------------- K-MESH ----------------------------------*
  +----------------------------------------------------------------------------+
@@ -216,7 +225,7 @@
  |             4         0.192819    0.192819    0.192819                     |
  +----------------------------------------------------------------------------+
   
- Time to get kmesh              0.114 (sec)
+ Time to get kmesh              0.081 (sec)
  *============================================================================*
  |                              MEMORY ESTIMATE                               |
  |         Maximum RAM allocated during each phase of the calculation         |
@@ -232,7 +241,7 @@
 
  Reading projections from wannier.amn : SCDM
 
- Time to read overlaps          0.055 (sec)
+ Time to read overlaps          0.029 (sec)
 
  Writing checkpoint file wannier.chk... done
 
@@ -282,7 +291,7 @@
  ------------------------------------------------------------------------------
 
  Wannier centres written to file wannier_centres.xyz
- Time for wannierise            0.158 (sec)
+ Time for wannierise            0.083 (sec)
 
  Writing checkpoint file wannier.chk... done
 
@@ -290,19 +299,24 @@
  |                               PLOTTING                                    |
  *---------------------------------------------------------------------------*
 
- Time for plotting              0.116 (sec)
- Total Execution Time           0.467 (sec)
+      Wannier Function Num:    1       Maximum Im/Re Ratio =    0.000000
+      Wannier Function Num:    2       Maximum Im/Re Ratio =    0.000000
+      Wannier Function Num:    3       Maximum Im/Re Ratio =    0.000000
+      Wannier Function Num:    4       Maximum Im/Re Ratio =    0.000000
+  
+ Time for plotting              3.396 (sec)
+ Total Execution Time           3.606 (sec)
 
  *===========================================================================*
  |                             TIMING INFORMATION                            |
  *===========================================================================*
  |    Tag                                                Ncalls      Time (s)|
  |---------------------------------------------------------------------------|
- |kmesh: get                                        :         1         0.114|
- |overlap: allocate                                 :         1         0.001|
- |overlap: read                                     :         1         0.055|
- |wann: main                                        :         1         0.158|
- |plot: main                                        :         1         0.116|
+ |kmesh: get                                        :         1         0.081|
+ |overlap: allocate                                 :         1         0.000|
+ |overlap: read                                     :         1         0.029|
+ |wann: main                                        :         1         0.083|
+ |plot: main                                        :         1         3.396|
  *---------------------------------------------------------------------------*
 
  All done: wannier90 exiting

@@ -495,6 +495,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, h.read(), kind)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        """A browser that closes a page drops its connections; that is no reason for a traceback in the terminal."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
+
+
 def ticker(stop):
     while not stop.wait(2.0):
         try:
@@ -512,13 +521,12 @@ def main(argv=None):
     s = None
     for p in range(a.port, a.port + 20):
         try:
-            s = ThreadingHTTPServer(('127.0.0.1', p), Handler)
+            s = Server(('127.0.0.1', p), Handler)
             break
         except OSError:
             continue
     if s is None:
         sys.exit(f'no free port between {a.port} and {a.port + 19}')
-    s.daemon_threads = True
     url = f'http://127.0.0.1:{s.server_address[1]}/'
     stop = threading.Event()
     threading.Thread(target=ticker, args=(stop,), daemon=True).start()

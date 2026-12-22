@@ -3,7 +3,7 @@
 [tool.ruff]
 line-length = 110
 target-version = "py310"
-extend-exclude = ["*.ipynb"]
+extend-exclude = ["*.ipynb", "dft_studio/examples"]  # the examples are a record of what was run
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RET", "PIE", "BLE"]
@@ -11,6 +11,7 @@ ignore = [
     "E501",   # the formatter wraps code; long sentences meant for the user stay in one string
     "E741",   # l is the standard name of the angular momentum
     "SIM108", # a ternary is not always clearer
+    "SIM905", # a list of element symbols is easier to read as one string
     "B905",   # zip() on arrays of equal length by construction
 ]
 

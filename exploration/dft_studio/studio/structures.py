@@ -209,10 +209,13 @@ def conventional(at):
 
 
 def neighbours(at, scale=1.18):
-    """Bonded pairs (i, j, vector): distance below scale x the sum of covalent radii."""
+    """Bonded pairs (i, j, vector): distance below scale x the sum of covalent radii. H and F get a little more, because the
+    molecules H2 and F2 are longer than twice the radius these atoms have in other compounds."""
     from ase.neighborlist import neighbor_list
 
     r = covalent_radii[at.numbers] * scale
+    r[at.numbers == 1] = max(0.385, covalent_radii[1] * scale)
+    r[at.numbers == 9] = max(0.72, covalent_radii[9] * scale)
     i, j, D = neighbor_list('ijD', at, r)
     return i, j, D
 
@@ -250,13 +253,42 @@ def layered(at):
     return round(best, 2) if best > 1.5 else None
 
 
+# Order of the elements in a formula: metals from electropositive to electronegative (Pauling), then the sequence that IUPAC
+# recommends for non-metals. Gives SiO2, NH3, GaAs and SrSn2As2, where alphabetical order gives O2Si and Sn2SrAs2.
+METALS = (
+    'Fr Cs K Rb Ba Ra Na Sr Li Ca La Ac Ce Pr Pm Nd Sm Eu Gd Tb Dy Y Ho Er Tm Yb Lu Th Hf Mg Zr Np Sc Pu Am Cm U Ta Pa Ti Mn '
+    'Be Nb Al V Zn Cr Cd In Ga Fe Co Cu Re Tc Ni Ag Tl Pb Sn Hg Po Bi Mo Pd Ru Os Ir Pt Rh W Au'
+).split()
+OTHERS = 'Rn Xe Kr Ar Ne He B Si Ge C Sb As P N H Te Se S At I Br Cl O F'.split()
+
+
+def write_formula(symbols, reduce=False):
+    """'Ga2O3' from a list of symbols. Organic compounds start with C and H, after any metal. reduce divides by the common factor."""
+    n = {e: list(symbols).count(e) for e in dict.fromkeys(symbols)}
+    g = math.gcd(*n.values()) if reduce else 1
+    order = METALS + (['C', 'H'] if 'C' in n and 'H' in n else []) + OTHERS
+    els = sorted(n, key=lambda e: order.index(e) if e in order else -1)
+    return ''.join(e + (str(n[e] // g) if n[e] > g else '') for e in els)
+
+
+def formula(at):
+    """The formula a chemist would write: that of one molecule for molecules and molecular crystals, else the reduced one."""
+    from .tools import molecules
+
+    units = molecules(at) if 1 < len(at) <= 600 else []
+    names = {m['formula'] for m in units}
+    if len(names) == 1 and units[0]['natoms'] > 1 and all(m['finite'] for m in units):
+        return names.pop()
+    return write_formula(at.get_chemical_symbols(), reduce=True)
+
+
 def analyse(at):
     """Everything the interface shows about a structure, plus sanity warnings in plain words."""
     prim = primitive(at)
     m = sum(atomic_masses[at.numbers])
     V = at.get_volume()
     out = {
-        'formula': at.get_chemical_formula('metal', empirical=True),
+        'formula': formula(at),
         'natoms': len(at),
         'natoms_primitive': len(prim),
         'volume_A3': V,

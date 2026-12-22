@@ -135,7 +135,13 @@ def draw(dft, curves, prediction):
             textcoords='offset points',
             color=muted,
         )
-    ax.set(xlabel='Layers in the well', ylabel='Hole barrier (eV)', ylim=(0, 0.92), xlim=(0, 19.5), xticks=range(0, 20, 2))
+    ax.set(
+        xlabel='Layers in the well',
+        ylabel='Hole barrier (eV)',
+        ylim=(0, 0.92),
+        xlim=(0, 19.5),
+        xticks=range(0, 20, 2),
+    )
     ax.grid(color=grid, lw=0.6)
     ax.set_axisbelow(True)
     ax.tick_params(length=0, colors=muted)

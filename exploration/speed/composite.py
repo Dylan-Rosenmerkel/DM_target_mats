@@ -1,6 +1,6 @@
 """One expensive calculation, or several cheap ones added up?
 
-    python speed/composite.py [cutoff_and_k] [spin_orbit] [hybrid]
+    mpirun -np 4 gpaw python speed/composite.py [cutoff_and_k] [spin_orbit] [hybrid]
 
 The cost of a DFT run is a product (plane waves x k-points x functional), while the errors of a coarse setting are, to a
 good approximation, a sum. So the expensive corner of the table can be estimated from its cheap edges:
@@ -33,7 +33,7 @@ CRYSTALS = {
 
 
 def edges(eig, nocc):
-    """Gap at Gamma, X-like and L-like points is enough to compare like with like: direct gap at Gamma (eV)."""
+    """Direct gap at Gamma (eV). Every k-grid used here contains Gamma, so the same states are compared."""
     return float(eig[nocc] - eig[nocc - 1])
 
 
@@ -109,7 +109,7 @@ def spin_orbit(ecut=400, coarse=4, dense=10):
     return rows
 
 
-def hybrid(ecut=350, coarse=(2, 3), dense=5):
+def hybrid(ecut=350, coarse=(2, 3), dense=4):
     rows = {'ecut_eV': ecut, 'dense': dense, 'crystals': {}}
     for name in ('Si', 'GaAs'):
         at = CRYSTALS[name]()
@@ -135,12 +135,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('tests', nargs='*', default=[], metavar='|'.join(TESTS))
     a = ap.parse_args()
+    from ase.parallel import world
+
     path = HERE / 'results' / 'composite.json'
     path.parent.mkdir(exist_ok=True)
     data = json.loads(path.read_text()) if path.exists() else {}
     for t in a.tests or TESTS:
         data[t] = TESTS[t]()
-        path.write_text(json.dumps(data, indent=1))
+        if world.rank == 0:
+            path.write_text(json.dumps(data, indent=1) + '\n')
 
 
 if __name__ == '__main__':

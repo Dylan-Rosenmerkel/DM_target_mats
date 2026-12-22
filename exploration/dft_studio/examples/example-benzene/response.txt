@@ -5,7 +5,7 @@ Using integrator: PointIntegrator
 NonLinearFrequencyDescriptor(from 0.000 to 40.239 eV, 262 points)
 Nonperiodic BCs:  [False False False]
 
-Tue Dec 22 19:46:29 2026
+Tue Dec 22 20:59:45 2026
 Calculating chi0 body with:
     Ground state adapter containing:
     Number of spins: 1
@@ -28,7 +28,7 @@ Calculating chi0 body with:
 
     Memory estimate of potentially large arrays:
         chi0_wGG: 763.6456197102865 M / cpu
-        Memory usage before allocation: 512.05859375 M / cpu
+        Memory usage before allocation: 514.6015625 M / cpu
 Integrating chi0 body.
 
 Symmetries of q_c:
@@ -47,9 +47,9 @@ In total 8 allowed symmetries.
 1 groups of equivalent kpoints. 0.0% reduction.
 
 Integral kind: spectral function
-4.5465171337127686s |----------------------------------------| Time: 4.547s
+4.836085081100464s |----------------------------------------| Time: 4.836s
 
-Tue Dec 22 19:46:44 2026
+Tue Dec 22 21:00:01 2026
 Calculating chi0 optical extensions with:
     Ground state adapter containing:
     Number of spins: 1
@@ -83,38 +83,38 @@ In total 8 allowed symmetries.
 1 groups of equivalent kpoints. 0.0% reduction.
 
 Integral kind: spectral function wings
-13.178189754486084s |----------------------------------------| Time: 13.178s
+11.721946477890015s |----------------------------------------| Time: 11.722s
 
 Finished calculating chi0
 
 Timing:                             incl.     excl.
 ----------------------------------------------------------
-Get eigenvalues:                    0.001     0.001   0.0% |
+Get eigenvalues:                    0.002     0.002   0.0% |
 Get kpoints:                        0.002     0.002   0.0% |
-Get matrix element:                17.249     0.093   0.3% |
- Get kpoint pair:                   1.337     0.000   0.0% |
+Get matrix element:                15.850     0.086   0.3% |
+ Get kpoint pair:                   1.313     0.000   0.0% |
   fft indices:                      0.000     0.000   0.0% |
-  get k-points:                     1.336     0.000   0.0% |
-   Get a k-point:                   1.336     0.002   0.0% |
+  get k-points:                     1.312     0.000   0.0% |
+   Get a k-point:                   1.312     0.003   0.0% |
     Load projections:               0.005     0.005   0.0% |
-    load wfs:                       1.328     1.328   4.4% |-|
- get_optical_pair_density_head:     2.804     0.003   0.0% |
-  Optical limit:                    2.800     2.505   8.3% |--|
-   Derivatives:                     0.296     0.296   1.0% |
- get_pair_density:                 13.015     0.001   0.0% |
-  conj:                             0.016     0.016   0.1% |
-  paw:                             12.997     0.144   0.5% |
-   Calculate pair-densities:       12.853     2.513   8.3% |--|
-    all_gather:                     0.489     0.489   1.6% ||
-    fft:                            9.723     9.723  32.3% |------------|
-    gemm:                           0.129     0.129   0.4% |
-Hilbert transform:                  3.208     3.208  10.6% |---|
-symmetrize_wGG:                     2.204     2.204   7.3% |--|
-Other:                              7.481     7.481  24.8% |---------|
+    load wfs:                       1.305     1.305   4.4% |-|
+ get_optical_pair_density_head:     3.036     0.003   0.0% |
+  Optical limit:                    3.033     2.787   9.4% |---|
+   Derivatives:                     0.246     0.246   0.8% |
+ get_pair_density:                 11.414     0.001   0.0% |
+  conj:                             0.012     0.012   0.0% |
+  paw:                             11.402     0.138   0.5% |
+   Calculate pair-densities:       11.264     2.357   7.9% |--|
+    all_gather:                     0.310     0.310   1.0% |
+    fft:                            8.479     8.479  28.5% |----------|
+    gemm:                           0.117     0.117   0.4% |
+Hilbert transform:                  3.670     3.670  12.3% |----|
+symmetrize_wGG:                     1.859     1.859   6.3% |--|
+Other:                              8.363     8.363  28.1% |----------|
 ----------------------------------------------------------
-Total:                                       30.144 100.0%
+Total:                                       29.746 100.0%
 
-Tue Dec 22 19:46:58 2026
+Tue Dec 22 21:00:13 2026
 Calculating ALDA kernel
 Calculating f(G)
     Calculating PAW corrections
@@ -146,8 +146,8 @@ Calculating f(G)
       (4,2)   0.00001238  0.00000077  yes     
       (4,3)   0.00000000  0.00000000  yes     
       (4,4)   0.00001463  0.00000089  yes     
-      In total: 0.9999944799076425 of the surface norm square is covered on average
-      In total: 0.9999944799076425 of the surface norm square could be covered on average
+      In total: 0.9999944799076428 of the surface norm square is covered on average
+      In total: 0.9999944799076427 of the surface norm square could be covered on average
 
     RSHE of atom 1
       (l,m)   max weight  avg weight  included
@@ -176,8 +176,8 @@ Calculating f(G)
       (4,2)   0.00000160  0.00000011  yes     
       (4,3)   0.00000000  0.00000000  yes     
       (4,4)   0.00000357  0.00000022  yes     
-      In total: 0.9999956126464556 of the surface norm square is covered on average
-      In total: 0.9999956126464556 of the surface norm square could be covered on average
+      In total: 0.9999956126464555 of the surface norm square is covered on average
+      In total: 0.9999956126464555 of the surface norm square could be covered on average
 
     RSHE of atom 2
       (l,m)   max weight  avg weight  included
@@ -206,8 +206,8 @@ Calculating f(G)
       (4,2)   0.00000160  0.00000011  yes     
       (4,3)   0.00000000  0.00000000  yes     
       (4,4)   0.00000357  0.00000022  yes     
-      In total: 0.9999956126464553 of the surface norm square is covered on average
-      In total: 0.9999956126464553 of the surface norm square could be covered on average
+      In total: 0.9999956126464558 of the surface norm square is covered on average
+      In total: 0.9999956126464558 of the surface norm square could be covered on average
 
     RSHE of atom 3
       (l,m)   max weight  avg weight  included
@@ -236,40 +236,10 @@ Calculating f(G)
       (4,2)   0.00001238  0.00000077  yes     
       (4,3)   0.00000000  0.00000000  yes     
       (4,4)   0.00001463  0.00000089  yes     
-      In total: 0.9999944799076413 of the surface norm square is covered on average
-      In total: 0.9999944799076415 of the surface norm square could be covered on average
+      In total: 0.9999944799076425 of the surface norm square is covered on average
+      In total: 0.9999944799076425 of the surface norm square could be covered on average
 
     RSHE of atom 4
-      (l,m)   max weight  avg weight  included
-      (0,0)   1.00000000  0.99683241  yes     
-      (1,-1)  0.00035147  0.00004366  yes     
-      (1,0)   0.00000000  0.00000000  yes     
-      (1,1)   0.00103919  0.00013035  yes     
-      (2,-2)  0.00012893  0.00001929  yes     
-      (2,-1)  0.00000000  0.00000000  yes     
-      (2,0)   0.01710266  0.00255597  yes     
-      (2,1)   0.00000000  0.00000000  yes     
-      (2,2)   0.00004409  0.00000645  yes     
-      (3,-3)  0.00229225  0.00037237  yes     
-      (3,-2)  0.00000000  0.00000000  yes     
-      (3,-1)  0.00004363  0.00000431  yes     
-      (3,0)   0.00000000  0.00000000  yes     
-      (3,1)   0.00013366  0.00001312  yes     
-      (3,2)   0.00000000  0.00000000  yes     
-      (3,3)   0.00000000  0.00000000  yes     
-      (4,-4)  0.00000973  0.00000061  yes     
-      (4,-3)  0.00000000  0.00000000  yes     
-      (4,-2)  0.00000886  0.00000055  yes     
-      (4,-1)  0.00000000  0.00000000  yes     
-      (4,0)   0.00020429  0.00001619  yes     
-      (4,1)   0.00000000  0.00000000  yes     
-      (4,2)   0.00000160  0.00000011  yes     
-      (4,3)   0.00000000  0.00000000  yes     
-      (4,4)   0.00000357  0.00000022  yes     
-      In total: 0.9999956126464556 of the surface norm square is covered on average
-      In total: 0.9999956126464556 of the surface norm square could be covered on average
-
-    RSHE of atom 5
       (l,m)   max weight  avg weight  included
       (0,0)   1.00000000  0.99683241  yes     
       (1,-1)  0.00035147  0.00004366  yes     
@@ -299,6 +269,36 @@ Calculating f(G)
       In total: 0.9999956126464554 of the surface norm square is covered on average
       In total: 0.9999956126464554 of the surface norm square could be covered on average
 
+    RSHE of atom 5
+      (l,m)   max weight  avg weight  included
+      (0,0)   1.00000000  0.99683241  yes     
+      (1,-1)  0.00035147  0.00004366  yes     
+      (1,0)   0.00000000  0.00000000  yes     
+      (1,1)   0.00103919  0.00013035  yes     
+      (2,-2)  0.00012893  0.00001929  yes     
+      (2,-1)  0.00000000  0.00000000  yes     
+      (2,0)   0.01710266  0.00255597  yes     
+      (2,1)   0.00000000  0.00000000  yes     
+      (2,2)   0.00004409  0.00000645  yes     
+      (3,-3)  0.00229225  0.00037237  yes     
+      (3,-2)  0.00000000  0.00000000  yes     
+      (3,-1)  0.00004363  0.00000431  yes     
+      (3,0)   0.00000000  0.00000000  yes     
+      (3,1)   0.00013366  0.00001312  yes     
+      (3,2)   0.00000000  0.00000000  yes     
+      (3,3)   0.00000000  0.00000000  yes     
+      (4,-4)  0.00000973  0.00000061  yes     
+      (4,-3)  0.00000000  0.00000000  yes     
+      (4,-2)  0.00000886  0.00000055  yes     
+      (4,-1)  0.00000000  0.00000000  yes     
+      (4,0)   0.00020429  0.00001619  yes     
+      (4,1)   0.00000000  0.00000000  yes     
+      (4,2)   0.00000160  0.00000011  yes     
+      (4,3)   0.00000000  0.00000000  yes     
+      (4,4)   0.00000357  0.00000022  yes     
+      In total: 0.9999956126464559 of the surface norm square is covered on average
+      In total: 0.9999956126464559 of the surface norm square could be covered on average
+
     RSHE of atom 6
       (l,m)   max weight  avg weight  included
       (0,0)   1.00000000  0.97328611  yes     
@@ -310,8 +310,8 @@ Calculating f(G)
       (2,0)   0.00475820  0.00034942  yes     
       (2,1)   0.00000000  0.00000000  yes     
       (2,2)   0.01313007  0.00096346  yes     
-      In total: 0.9999151675599992 of the surface norm square is covered on average
-      In total: 0.9999151675599992 of the surface norm square could be covered on average
+      In total: 0.9999151675599948 of the surface norm square is covered on average
+      In total: 0.9999151675599948 of the surface norm square could be covered on average
 
     RSHE of atom 7
       (l,m)   max weight  avg weight  included
@@ -324,8 +324,8 @@ Calculating f(G)
       (2,0)   0.00476111  0.00034952  yes     
       (2,1)   0.00000000  0.00000000  yes     
       (2,2)   0.00328655  0.00024111  yes     
-      In total: 0.9999151729110519 of the surface norm square is covered on average
-      In total: 0.9999151729110519 of the surface norm square could be covered on average
+      In total: 0.9999151729110531 of the surface norm square is covered on average
+      In total: 0.9999151729110531 of the surface norm square could be covered on average
 
     RSHE of atom 8
       (l,m)   max weight  avg weight  included
@@ -338,8 +338,8 @@ Calculating f(G)
       (2,0)   0.00476111  0.00034952  yes     
       (2,1)   0.00000000  0.00000000  yes     
       (2,2)   0.00328655  0.00024111  yes     
-      In total: 0.9999151729110517 of the surface norm square is covered on average
-      In total: 0.9999151729110517 of the surface norm square could be covered on average
+      In total: 0.9999151729110551 of the surface norm square is covered on average
+      In total: 0.9999151729110551 of the surface norm square could be covered on average
 
     RSHE of atom 9
       (l,m)   max weight  avg weight  included
@@ -352,8 +352,8 @@ Calculating f(G)
       (2,0)   0.00475820  0.00034942  yes     
       (2,1)   0.00000000  0.00000000  yes     
       (2,2)   0.01313007  0.00096346  yes     
-      In total: 0.9999151675599961 of the surface norm square is covered on average
-      In total: 0.9999151675599961 of the surface norm square could be covered on average
+      In total: 0.9999151675599932 of the surface norm square is covered on average
+      In total: 0.9999151675599932 of the surface norm square could be covered on average
 
     RSHE of atom 10
       (l,m)   max weight  avg weight  included
@@ -366,8 +366,8 @@ Calculating f(G)
       (2,0)   0.00476111  0.00034952  yes     
       (2,1)   0.00000000  0.00000000  yes     
       (2,2)   0.00328655  0.00024111  yes     
-      In total: 0.9999151729110517 of the surface norm square is covered on average
-      In total: 0.9999151729110517 of the surface norm square could be covered on average
+      In total: 0.9999151729110518 of the surface norm square is covered on average
+      In total: 0.9999151729110518 of the surface norm square could be covered on average
 
     RSHE of atom 11
       (l,m)   max weight  avg weight  included
@@ -380,7 +380,7 @@ Calculating f(G)
       (2,0)   0.00476111  0.00034952  yes     
       (2,1)   0.00000000  0.00000000  yes     
       (2,2)   0.00328655  0.00024111  yes     
-      In total: 0.9999151729110556 of the surface norm square is covered on average
-      In total: 0.9999151729110556 of the surface norm square could be covered on average
+      In total: 0.9999151729110578 of the surface norm square is covered on average
+      In total: 0.9999151729110578 of the surface norm square could be covered on average
 
 Finished calculating f(G)

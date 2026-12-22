@@ -28,6 +28,7 @@ import numpy as np
 from ase.build import bulk
 from ase.calculators.emt import EMT
 from ase.calculators.tersoff import Tersoff, TersoffParameters
+from ase.filters import FrechetCellFilter
 from ase.optimize import BFGS, FIRE, BFGSLineSearch
 from ase.optimize.precon import Exp, PreconLBFGS
 
@@ -72,17 +73,22 @@ CASES = {
 
 
 class Counter:
-    """Wraps a calculator and counts how often forces are really computed."""
+    """Passes everything on to a calculator and counts the arrangements of atoms it was asked about."""
 
     def __init__(self, calc):
-        self.calls = 0
-        inner = calc.calculate
+        self.calc = calc
+        self.seen = set()
 
-        def calculate(*a, **k):
-            self.calls += 1
-            return inner(*a, **k)
+    def __getattr__(self, name):
+        inner = getattr(self.calc, name)
+        if name not in ('get_forces', 'get_stress', 'get_potential_energy'):
+            return inner
 
-        calc.calculate = calculate
+        def ask(atoms=None, *a, **k):
+            self.seen.add((atoms.positions.tobytes(), atoms.cell.array.tobytes()))
+            return inner(atoms, *a, **k)
+
+        return ask
 
 
 def damaged(at, seed=0):
@@ -93,15 +99,14 @@ def damaged(at, seed=0):
     return at
 
 
-def relax(at, calc, method, steps=400):
-    c = Counter(calc)
-    at.calc = calc
+def relax(at, calc, method, steps=400, cell=False):
+    c = at.calc = Counter(calc)
     t = time.time()
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
-        done = bool(METHODS[method](at).run(fmax=FMAX, steps=steps))
+        done = bool(METHODS[method](FrechetCellFilter(at) if cell else at).run(fmax=FMAX, steps=steps))
     return {
-        'force_calls': c.calls,
+        'force_calls': len(c.seen),
         'converged': done,
         'energy_eV': float(at.get_potential_energy()),
         'seconds': round(time.time() - t, 1),
@@ -131,16 +136,37 @@ def classical():
     return rows
 
 
+def dft_cases():
+    """Name, damaged crystal, k-grid, whether the cell relaxes too."""
+    yield 'Silicon with a vacancy', damaged(bulk('Si', cubic=True).repeat((2, 2, 1))), (1, 1, 1), False
+    at = bulk('GaAs', 'zincblende', a=5.653, cubic=True)
+    at.positions += np.random.default_rng(1).normal(scale=0.04, size=(8, 3))
+    at.set_cell(at.cell[:] @ np.diag([1.02, 0.99, 1.01]), scale_atoms=True)
+    yield 'Strained GaAs, atoms and cell', at, (2, 2, 2), True
+
+
 def dft():
-    """31 Si atoms around a vacancy, GPAW with PBE, Gamma point only: a check that the counts carry over."""
+    """GPAW with PBE: a check that the counts carry over to a calculator whose forces carry some noise."""
+    from ase.parallel import parprint
     from gpaw.new.ase_interface import GPAW
 
     rows = []
-    for method in ('BFGS', 'Preconditioned L-BFGS'):
-        at = damaged(bulk('Si', cubic=True).repeat((2, 2, 1)))
-        calc = GPAW(mode={'name': 'pw', 'ecut': 250}, xc='PBE', kpts=(1, 1, 2), symmetry='off', txt=None)
-        rows.append({'atoms': len(at), 'method': method, **relax(at, calc, method, 80)})
-        print(rows[-1], flush=True)
+    for method in ('BFGS', 'BFGS with line search', 'Preconditioned L-BFGS'):
+        for name, at, k, cell in dft_cases():
+            if cell and method.startswith('Pre'):
+                continue  # this implementation keeps the cell fixed
+            calc = GPAW(
+                mode={'name': 'pw', 'ecut': 400 if cell else 250},
+                xc='PBE',
+                kpts=k,
+                symmetry='off',
+                convergence={'forces': 0.005},
+                txt=None,
+            )
+            rows.append(
+                {'case': name, 'atoms': len(at), 'method': method, **relax(at, calc, method, 80, cell)}
+            )
+            parprint(rows[-1], flush=True)
     return rows
 
 

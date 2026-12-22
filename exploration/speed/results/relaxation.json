@@ -1,0 +1,261 @@
+{
+ "fmax_eV_per_A": 0.02,
+ "classical": [
+  {
+   "crystal": "Cu",
+   "atoms": 31,
+   "method": "BFGS",
+   "force_calls": 13.3,
+   "converged": true,
+   "energy_eV": 1.0690797258438032
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 31,
+   "method": "BFGS with line search",
+   "force_calls": 6.0,
+   "converged": true,
+   "energy_eV": 1.0690868701996816
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 31,
+   "method": "FIRE",
+   "force_calls": 34.0,
+   "converged": true,
+   "energy_eV": 1.069092341675809
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 31,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 9.0,
+   "converged": true,
+   "energy_eV": 1.0691525649590918
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 107,
+   "method": "BFGS",
+   "force_calls": 16.0,
+   "converged": true,
+   "energy_eV": 0.6354579617541436
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 107,
+   "method": "BFGS with line search",
+   "force_calls": 6.3,
+   "converged": true,
+   "energy_eV": 0.6352919441722893
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 107,
+   "method": "FIRE",
+   "force_calls": 34.3,
+   "converged": true,
+   "energy_eV": 0.6357711097654395
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 107,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 9.0,
+   "converged": true,
+   "energy_eV": 0.6355694010786461
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 255,
+   "method": "BFGS",
+   "force_calls": 15.0,
+   "converged": true,
+   "energy_eV": -0.20351210045707724
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 255,
+   "method": "BFGS with line search",
+   "force_calls": 6.0,
+   "converged": true,
+   "energy_eV": -0.2022875272265665
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 255,
+   "method": "FIRE",
+   "force_calls": 33.0,
+   "converged": true,
+   "energy_eV": -0.2023987340863247
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 255,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 9.0,
+   "converged": true,
+   "energy_eV": -0.204846433861265
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 499,
+   "method": "BFGS",
+   "force_calls": 15.0,
+   "converged": true,
+   "energy_eV": -1.5877702499226967
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 499,
+   "method": "BFGS with line search",
+   "force_calls": 7.0,
+   "converged": true,
+   "energy_eV": -1.5891020043581303
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 499,
+   "method": "FIRE",
+   "force_calls": 36.0,
+   "converged": true,
+   "energy_eV": -1.5886630752921729
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 499,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 9.0,
+   "converged": true,
+   "energy_eV": -1.5900552194959339
+  },
+  {
+   "crystal": "Si",
+   "atoms": 7,
+   "method": "BFGS",
+   "force_calls": 13.0,
+   "converged": true,
+   "energy_eV": -28.524735917868426
+  },
+  {
+   "crystal": "Si",
+   "atoms": 7,
+   "method": "BFGS with line search",
+   "force_calls": 11.7,
+   "converged": true,
+   "energy_eV": -28.524716625170115
+  },
+  {
+   "crystal": "Si",
+   "atoms": 7,
+   "method": "FIRE",
+   "force_calls": 38.3,
+   "converged": true,
+   "energy_eV": -28.524685495042306
+  },
+  {
+   "crystal": "Si",
+   "atoms": 7,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 11.0,
+   "converged": true,
+   "energy_eV": -28.524699737398976
+  },
+  {
+   "crystal": "Si",
+   "atoms": 63,
+   "method": "BFGS",
+   "force_calls": 16.7,
+   "converged": true,
+   "energy_eV": -287.94128933887947
+  },
+  {
+   "crystal": "Si",
+   "atoms": 63,
+   "method": "BFGS with line search",
+   "force_calls": 11.0,
+   "converged": true,
+   "energy_eV": -287.94148527910966
+  },
+  {
+   "crystal": "Si",
+   "atoms": 63,
+   "method": "FIRE",
+   "force_calls": 43.3,
+   "converged": true,
+   "energy_eV": -287.94139233055637
+  },
+  {
+   "crystal": "Si",
+   "atoms": 63,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 11.7,
+   "converged": true,
+   "energy_eV": -287.94129758370633
+  },
+  {
+   "crystal": "Si",
+   "atoms": 215,
+   "method": "BFGS",
+   "force_calls": 20.7,
+   "converged": true,
+   "energy_eV": -991.6476583324122
+  },
+  {
+   "crystal": "Si",
+   "atoms": 215,
+   "method": "BFGS with line search",
+   "force_calls": 11.7,
+   "converged": true,
+   "energy_eV": -991.6483542315066
+  },
+  {
+   "crystal": "Si",
+   "atoms": 215,
+   "method": "FIRE",
+   "force_calls": 45.0,
+   "converged": true,
+   "energy_eV": -991.6474046706592
+  },
+  {
+   "crystal": "Si",
+   "atoms": 215,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 12.7,
+   "converged": true,
+   "energy_eV": -991.6487426865774
+  },
+  {
+   "crystal": "Si",
+   "atoms": 511,
+   "method": "BFGS",
+   "force_calls": 22.0,
+   "converged": true,
+   "energy_eV": -2362.0056887194305
+  },
+  {
+   "crystal": "Si",
+   "atoms": 511,
+   "method": "BFGS with line search",
+   "force_calls": 12.0,
+   "converged": true,
+   "energy_eV": -2362.006038286956
+  },
+  {
+   "crystal": "Si",
+   "atoms": 511,
+   "method": "FIRE",
+   "force_calls": 49.0,
+   "converged": true,
+   "energy_eV": -2362.005185044548
+  },
+  {
+   "crystal": "Si",
+   "atoms": 511,
+   "method": "Preconditioned L-BFGS",
+   "force_calls": 13.0,
+   "converged": true,
+   "energy_eV": -2362.008289291075
+  }
+ ]
+}

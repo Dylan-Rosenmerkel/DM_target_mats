@@ -3,9 +3,9 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Tue Dec 22 19:14:44 2026
+Date:   Tue Dec 22 20:58:01 2026
 Arch:   x86_64
-Pid:    16795
+Pid:    31323
 CWD:    .
 units:  Angstrom and eV
 cores:  1
@@ -214,7 +214,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 0.665 s
+Initialization done in: 0.524 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -225,18 +225,18 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 19:14:45 |  -10.863349 | -0.08 |       |
-|iter:   2| 19:14:45 |  -10.854369 | -2.41 | -0.81 |
-|iter:   3| 19:14:45 |  -10.766895 | -2.13 | -0.83 |
-|iter:   4| 19:14:45 |  -10.766318 | -2.96 | -1.45 |
-|iter:   5| 19:14:46 |  -10.766508c| -4.75 | -2.36 |
-|iter:   6| 19:14:46 |  -10.766520c| -6.21 | -3.16 |
-|iter:   7| 19:14:46 |  -10.766522c| -7.23 | -3.61 |
-|iter:   8| 19:14:46 |  -10.766523c| -7.95c| -4.64 |
-|iter:   9| 19:14:46 |  -10.766523c| -8.40c| -5.17c|
+|iter:   1| 20:58:02 |  -10.863349 | -0.08 |       |
+|iter:   2| 20:58:02 |  -10.854369 | -2.41 | -0.81 |
+|iter:   3| 20:58:02 |  -10.766895 | -2.13 | -0.83 |
+|iter:   4| 20:58:02 |  -10.766318 | -2.96 | -1.45 |
+|iter:   5| 20:58:02 |  -10.766508c| -4.75 | -2.36 |
+|iter:   6| 20:58:03 |  -10.766520c| -6.21 | -3.16 |
+|iter:   7| 20:58:03 |  -10.766522c| -7.23 | -3.61 |
+|iter:   8| 20:58:03 |  -10.766523c| -7.95c| -4.64 |
+|iter:   9| 20:58:03 |  -10.766523c| -8.40c| -5.17c|
 
 Converged in 9 steps
-SCF loop duration: 2.198 s (0.244 s/step)
+SCF loop duration: 1.748 s (0.194 s/step)
 Energy contributions relative to reference atoms: (reference = -15772.688500)
 
 Energy contributions:
@@ -282,10 +282,10 @@ Forces  # eV/Ang
 | -0.00000 | -0.00000 | 0.00000 |  # Si   1
 
 
-Force computation time: 0.024  # s
+Force computation time: 0.023  # s
 
 timing:  # [seconds]
-  Total:  36.355  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:    0.665  # ━
-  SCF:     2.198  # ━━━╸
-  Forces:  0.024  # 
+  Total:  31.191  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    0.524  # ━
+  SCF:     1.748  # ━━━
+  Forces:  0.023  # 

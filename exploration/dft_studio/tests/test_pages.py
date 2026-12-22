@@ -6,12 +6,10 @@ import subprocess
 
 import pytest
 
-from test_server import base  # noqa: F401  (the fixture that starts a server)
-
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pages.cjs')
 
 
-def test_every_page_opens(base):  # noqa: F811
+def test_every_page_opens(base):
     node = shutil.which('node')
     if not node or subprocess.run([node, '-e', "require('playwright')"], capture_output=True).returncode:
         pytest.skip('needs node with playwright')

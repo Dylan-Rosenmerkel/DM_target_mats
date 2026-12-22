@@ -1,5 +1,6 @@
 // Opens every page of a running Studio in Chromium and reports script errors, error boxes and sideways scrolling.
 //   node pages.cjs http://127.0.0.1:8765
+//   node pages.cjs ADDRESS_OF_A_PREVIEW http://127.0.0.1:8765     (a preview has no server that could list its pages)
 const { chromium } = require('playwright');
 
 const PAGES = [
@@ -27,7 +28,7 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
   const browser = await chromium.launch({
     args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
   });
-  const boot = await (await fetch(base + '/api/boot')).json();
+  const boot = await (await fetch((process.argv[3] || base) + '/api/boot')).json();
   const pages = [
     ...PAGES,
     ...boot.examples.map(j => 'run/' + j.id),

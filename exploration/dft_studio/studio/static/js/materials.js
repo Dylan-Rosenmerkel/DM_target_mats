@@ -54,6 +54,13 @@ function finder(q) {
   const els = q.split(/[\s,-]+/);
   const elements = els.length > 1 && els.every(e => /^[A-Z][a-z]?$/.test(e));
   const set = f => new Set(f.match(/[A-Z][a-z]?/g) || []);
+  /* the same text for the same formula, whatever the order of the elements */
+  const sorted = f =>
+    [...f.matchAll(/([A-Z][a-z]?)(\d*)/g)]
+      .map(m => m[1] + (m[2] || 1))
+      .sort()
+      .join(' ');
+  const same = /^([A-Z][a-z]?\d*)+$/.test(q) ? sorted(q) : null;
   return r => {
     if (elements) {
       const s = set(r.formula);
@@ -61,7 +68,7 @@ function finder(q) {
     }
     const f = r.formula.toLowerCase();
     const n = (r.name || '').toLowerCase();
-    if (f === low || n === low) return 4;
+    if (f === low || n === low || (same && sorted(r.formula) === same)) return 4;
     if (n.startsWith(low) || f.startsWith(low)) return 3;
     if (/^[A-Z][a-z]?$/.test(q) && set(r.formula).has(q)) return 2;
     return n.includes(low) ||

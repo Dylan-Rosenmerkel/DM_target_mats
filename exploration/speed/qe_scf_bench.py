@@ -4,7 +4,8 @@
 
 Two systems that stress different parts of the program:
 
-heavy   SrSn2As2, 5 atoms, spin-orbit coupling, many k-points: the project's own workhorse
+heavy   SrSn2As2, 5 atoms, spin-orbit coupling, several k-points: the project's own workhorse (coarse grid and low cutoff,
+        so that twelve variants fit in a quarter of an hour)
 large   Si64, one k-point, no spin-orbit coupling: a defect or interface sized cell
 
 Every variant changes one thing with respect to the baseline and must reproduce its total energy. Results go to
@@ -43,9 +44,9 @@ def heavy():
         'pseudo_dir': REPO / 'dft/SrSn2As2/pseudo',
         'pseudo': {'Sr': 'Sr-sp_r.upf', 'Sn': 'Sn-d_r.upf', 'As': 'As-d_r.upf'},
         'system': "noncolin=.true., lspinorb=.true., occupations='smearing', smearing='mv', degauss=0.005",
-        'ecut': 50,
-        'k': 4,
-        'coarse_k': 2,
+        'ecut': 40,
+        'k': 2,
+        'coarse_k': 1,
     }
 
 
@@ -126,8 +127,8 @@ def pw_input(s, k, electrons='', startpot='atomic', conv=1e-9, gamma=False):
     return '\n'.join(lines) + '\n'
 
 
-def run(work, tag, text, bin_dir, np=4, nk=1, omp=1):
-    """One pw.x run; wall time, energy, steps and QE's own memory estimate."""
+def run(work, tag, text, bin_dir, limit, np=4, nk=1, omp=1):
+    """One pw.x run; wall time, energy, steps and QE's own memory estimate. It is stopped after `limit` seconds."""
     (work / f'{tag}.in').write_text(text)
     env = {**os.environ, 'OMP_NUM_THREADS': str(omp), 'OPENBLAS_NUM_THREADS': str(omp)}
     pw = str(pathlib.Path(bin_dir) / 'pw.x') if bin_dir else 'pw.x'
@@ -135,12 +136,24 @@ def run(work, tag, text, bin_dir, np=4, nk=1, omp=1):
     cmd += ['-nk', str(nk), '-in', f'{tag}.in']
     t = time.time()
     with open(work / f'{tag}.out', 'w') as out:
-        rc = subprocess.run(cmd, stdout=out, stderr=subprocess.STDOUT, cwd=work, env=env).returncode
+        job = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, cwd=work, env=env)
+        try:
+            rc = job.wait(limit)
+        except subprocess.TimeoutExpired:
+            job.terminate()  # mpirun passes this on to its processes
+            job.wait()
+            return {'wall_s': float(limit), 'ok': False, 'note': f'stopped after {limit:g} s'}
     t = time.time() - t
     o = (work / f'{tag}.out').read_text(errors='replace')
     energy = re.findall(r'^!.*=\s*(\S+) Ry', o, re.M)
     steps = re.findall(r'convergence has been achieved in\s+(\d+)', o)
     memory = re.findall(r'Estimated total dynamical RAM >\s*(\S+ \S+)', o)
+    if rc:
+        crash = work / 'CRASH'  # Quantum ESPRESSO explains itself in this file
+        error = re.findall(r'error # .*\n(.*)', crash.read_text(errors='replace')) if crash.exists() else []
+        crash.unlink(missing_ok=True)
+        note = error[-1].strip() if error else 'ended with an error'
+        return {'wall_s': round(t, 1), 'ok': False, 'note': note}
     return {
         'wall_s': round(t, 1),
         'ok': rc == 0 and bool(energy) and bool(steps),
@@ -150,23 +163,11 @@ def run(work, tag, text, bin_dir, np=4, nk=1, omp=1):
     }
 
 
-def best_of(repeat, work, job):
-    """Fastest of a few identical runs (the others were disturbed by something); a failure ends the series."""
-    best = None
-    for _ in range(repeat):
-        shutil.rmtree(work / 'tmp', ignore_errors=True)
-        d = job()
-        if not d['ok']:
-            return d
-        if best is None or d['wall_s'] < best['wall_s']:
-            best = d
-    return best
-
-
-def ladder(s, work, bin_dir):
+def ladder(s, work, bin_dir, limit):
     """Converge the density on a coarse k-grid, then start the target grid from it."""
-    first = run(work, 'coarse', pw_input(s, s['coarse_k'], conv=1e-7), bin_dir, nk=4)
-    d = run(work, 'fine', pw_input(s, s['k'], startpot='file'), bin_dir, nk=4)
+    # no pools here: with more pools than k-points Quantum ESPRESSO leaves processes idle
+    first = run(work, 'coarse', pw_input(s, s['coarse_k'], conv=1e-7), bin_dir, limit)
+    d = run(work, 'fine', pw_input(s, s['k'], startpot='file'), bin_dir, limit, nk=4)
     d['wall_s'] = round(d['wall_s'] + first['wall_s'], 1)
     d['coarse_s'] = first['wall_s']
     return d
@@ -181,8 +182,9 @@ def main():
     ap.add_argument(
         '--work', type=pathlib.Path, default=pathlib.Path(os.environ.get('TMPDIR', '/tmp')) / 'qe_bench'
     )
-    ap.add_argument('--only', default='', help='run only variants whose name contains this text')
-    ap.add_argument('--repeat', type=int, default=2)
+    ap.add_argument('--only', default='', help='run only variants whose name matches this regular expression')
+    ap.add_argument('--repeat', type=int, default=2, help='rounds; the fastest time of each variant counts')
+    ap.add_argument('--limit', type=float, default=400, help='stop a run after this many seconds')
     a = ap.parse_args()
     s = SYSTEMS[a.system]()
     work = a.work / a.system
@@ -198,25 +200,37 @@ def main():
             'run',
             pw_input(s, s['k'], el, gamma=par.get('gamma', False)),
             a.bin,
+            a.limit,
             **{k: v for k, v in par.items() if k in ('np', 'nk', 'omp')},
         )
         for name, (par, el) in VARIANTS[a.system].items()
     }
     if s['coarse_k']:
-        jobs['4 pools, density from a coarse k-grid first'] = lambda: ladder(s, work, a.bin)
-    base = None
-    for name, job in jobs.items():
-        if a.only not in name:
-            continue
-        d = best_of(a.repeat, work, job)
-        base = base or runs.get(next(iter(jobs))) or d
-        if d['ok'] and base['ok']:
-            d['dE_per_atom_Ry'] = abs(d['energy_Ry'] - base['energy_Ry']) / len(s['atoms'])
-            d['same_answer'] = d['dE_per_atom_Ry'] < TOLERANCE
-            d['speedup'] = round(base['wall_s'] / d['wall_s'], 2)
-        runs[name] = d
-        print(f'{name:48s}', d, flush=True)
-        result.write_text(json.dumps(data, indent=1) + '\n')
+        jobs['4 pools, density from a coarse k-grid first'] = lambda: ladder(s, work, a.bin, a.limit)
+    first = next(iter(jobs))
+    chosen = [n for n in jobs if n == first or re.search(a.only, n)]
+    for name in chosen:
+        runs.pop(name, None)
+    # In rounds, so that a slow spell of the machine hits every variant and not just one.
+    for k in range(a.repeat):
+        for name in chosen:
+            old = runs.get(name)
+            if old and not old['ok']:
+                continue
+            shutil.rmtree(work / 'tmp', ignore_errors=True)
+            d = jobs[name]()
+            times = (old or {}).get('all_s', []) + [d['wall_s']]
+            if d['ok']:
+                runs[name] = {**d, 'wall_s': min(times), 'all_s': times}
+            else:
+                runs[name] = d
+            print(f'{k + 1}  {name:48s}', runs[name], flush=True)
+            for r in runs.values():
+                if r['ok'] and runs[first]['ok']:
+                    r['dE_per_atom_Ry'] = abs(r['energy_Ry'] - runs[first]['energy_Ry']) / len(s['atoms'])
+                    r['same_answer'] = r['dE_per_atom_Ry'] < TOLERANCE
+                    r['speedup'] = round(runs[first]['wall_s'] / r['wall_s'], 2)
+            result.write_text(json.dumps(data, indent=1) + '\n')
 
 
 if __name__ == '__main__':

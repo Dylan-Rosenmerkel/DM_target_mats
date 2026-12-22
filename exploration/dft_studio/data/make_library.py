@@ -19,6 +19,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+sys.path.insert(0, os.path.dirname(HERE))
+from studio import structures as S
+
 H = 1 / 3
 T = 2 / 3
 
@@ -323,7 +326,7 @@ def project():
             dict(
                 id='prj-' + re.sub(r'\W', '', name),
                 name=name,
-                formula=at.get_chemical_formula('hill', empirical=True),
+                formula=S.formula(at),
                 source='project',
                 proto_name='Project structure',
                 gap_exp=g if meas else None,
@@ -336,9 +339,9 @@ def project():
         )
     sys.path.insert(0, os.path.join(REPO, 'dft', 'SrCd2Sb2'))
     try:
-        import structure as S
+        import structure as repository_structure
 
-        at = S.relaxed('r2scan')
+        at = repository_structure.relaxed('r2scan')
         out.append(
             dict(
                 id='prj-SrCd2Sb2',
@@ -395,7 +398,7 @@ def prototypes():
                 formula=st.composition.reduced_formula,
                 source='prototype',
                 proto_name=f'AFLOW {tag["aflow"]}'
-                + (f', {tag["strukturbericht"]}' if tag.get('strukturbericht') else ''),
+                + (f', {tag["strukturbericht"]}' if tag.get('strukturbericht') not in (None, 'None') else ''),
                 gap_exp=None,
                 **full_cell(at),
             )

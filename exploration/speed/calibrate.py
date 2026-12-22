@@ -8,7 +8,7 @@ Every plane-wave code does the same three things per k-point and step:
     b * bands^2 * npw               overlaps between bands (orthogonalise, rotate)
     c                               book-keeping that does not depend on the size
 
-npw is the number of plane waves (times two with spin-orbit coupling). The three constants are fitted with
+npw is the number of plane waves: times two with spin-orbit coupling, half with real wave functions at Gamma. The three constants are fitted with
 non-negative least squares on the relative error, so that a 1 s and a 1000 s step count equally. With --write the
 constants go to dft_studio/data/cost.json, which DFT Studio uses for its time estimates.
 """
@@ -104,7 +104,7 @@ def read_qe(path):
             'file': str(path),
             'xc': first(r'Exchange-correlation= *(.+)', t, str, '?').strip(),
             'npw': plane_waves(v * BOHR**3, first(r'kinetic-energy cutoff += +([\d.]+)', t) * RYDBERG)
-            * (2 if soc else 1),
+            * (2 if soc else 0.5 if 'gamma-point specific' in t else 1),
             'bands': first(r'number of Kohn-Sham states= +(\d+)', t, int),
             'k': nk,
             'cores': first(r'running on +(\d+) processors', t, int) or 1,

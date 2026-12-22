@@ -18,6 +18,7 @@ Dirac/topological and spin-orbit-gapped targets for the JHU/APL Skipper-CCD prog
 | `src/dmtargets/` | Python library: halo, kinematics, dielectric/ELF models, rates, thermal, dopants, radioactivity |
 | `src/analysis/` | Scripts that produce `data/calculations/` and `docs/theory/figures/` |
 | `src/tests/` | `python -m pytest src/tests` |
+| `exploration/` | [DFT Studio](exploration/dft_studio/README.md) (a web page for running DFT and reading results), open physics questions, DFT speed study |
 
 ## Quick start
 Installing on a new machine: **[INSTALL.md](INSTALL.md)**. Every location is configurable, and there is one command per layer:

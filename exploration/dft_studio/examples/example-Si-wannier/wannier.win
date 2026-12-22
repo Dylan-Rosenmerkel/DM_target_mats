@@ -7,6 +7,11 @@ num_print_cycles = 50
 write_hr  = .true.
 write_xyz = .true.
 use_ws_distance = .true.
+wannier_plot = .true.
+wannier_plot_format = cube
+wannier_plot_supercell = 3
+wannier_plot_radius = 4.0
+wannier_plot_list = 1-4
 begin unit_cell_cart
 ang
 0.0000000000  2.7155000000  2.7155000000

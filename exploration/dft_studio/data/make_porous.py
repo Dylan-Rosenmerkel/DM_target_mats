@@ -169,7 +169,7 @@ for kind, names in (('MOF', MOF), ('ZIF', ZIF), ('COF', COF), ('Zeolite', ZEO)):
             dict(
                 id='por-' + re.sub(r'[^A-Za-z0-9]+', '-', n).strip('-').lower(),
                 name=nm,
-                formula=p.get_chemical_formula('metal', empirical=True),
+                formula=S.formula(p),
                 source='porous',
                 proto_name=kind,
                 spacegroup=int(ds.number),

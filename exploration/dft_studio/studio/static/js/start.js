@@ -70,6 +70,8 @@ function nav(name) {
     ),
     h(
       'div.foot',
+      S.snapshot &&
+        h('p.small.muted', 'Preview with recorded answers. New calculations need the program itself.'),
       h('button.sm.quiet', { onclick: () => setTheme(dark ? 'light' : 'dark') }, dark ? 'Light' : 'Dark'),
     ),
   );
@@ -84,7 +86,8 @@ function setTheme(t) {
 
 async function start() {
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.dataset.theme = keep.get('theme', dark ? 'dark' : 'light');
+  const given = document.documentElement.dataset.theme;
+  document.documentElement.dataset.theme = given || keep.get('theme', dark ? 'dark' : 'light');
   const main = document.getElementById('main');
   add(main, h('p.muted', 'Loading…'));
   try {

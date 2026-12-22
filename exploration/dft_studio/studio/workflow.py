@@ -12,7 +12,7 @@ from . import ROOT, advisor, config, library, runner
 from . import methods as M
 from . import structures as S
 from . import tools as T
-from .engines import ENGINES
+from .engines import ENGINES, qe
 from .files import data, read_json, write_json
 
 HEADLINE = {}
@@ -172,7 +172,7 @@ def prepare(q):
     if g == 'elastic':
         p['_cubic'] = bool(at_cubic(at))
     molecule = advisor.character(at)[0] == 'molecule'
-    f = at.get_chemical_formula('hill') if molecule else at.get_chemical_formula('metal', empirical=True)
+    f = S.formula(at)
     job = {
         'name': (q.get('name') or f'{f} {g}')[:100],
         'goal': g,
@@ -720,6 +720,8 @@ def estimate(job, cores=None):
     at, p = S.from_dict(job['structure']), job['params']
     F = M.functional(p['functional'])
     npw, nb, nk, ne = size(at, p)
+    if p['engine'] == 'qe' and qe.real_waves(job):
+        npw /= 2
     c = max(1, int(cores or job.get('cores') or 1))
     t = workload(job, at, npw, nb, nk, ne) * float(F.get('cost') or 1)
     if p.get('soc'):

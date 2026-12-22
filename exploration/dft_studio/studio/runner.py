@@ -7,6 +7,7 @@ folder is complete on its own: it can be copied to a cluster (run.sh) or watched
                                                 and the server)
 """
 
+import math
 import os
 import re
 import shutil
@@ -279,6 +280,15 @@ def tick():
 
 
 # ---------------------------------------------------------------- the wrapper process
+def pools(cores, nk):
+    """How many groups of k-points to work on at once: a divisor of `cores`, never more than there are k-points."""
+    shared = math.gcd(cores, nk)
+    if shared > 1:
+        return shared
+    n = min(cores, nk)
+    return n if n > 0 and cores % n == 0 else 1
+
+
 def _command(step, cores, nk, d):
     c = list(step['cmd'])
     qe = config.qe_bin()
@@ -308,19 +318,12 @@ def _command(step, cores, nk, d):
     m = config.mpirun(near)
     if not m:
         return prog
-    if step.get('pools') and nk > 1:  # Quantum ESPRESSO: groups of k-points in parallel
-        import math
-
-        prog += [
-            '-nk',
-            str(
-                math.gcd(cores, max(1, nk))
-                if math.gcd(cores, nk) > 1
-                else min(cores, nk)
-                if cores % min(cores, nk) == 0
-                else 1
-            ),
-        ]
+    p = step.get(
+        'pools'
+    )  # k-points of this step; True in jobs written before 2026-12-22, which only know the main grid
+    n = pools(cores, nk if p is True else int(p or 1))
+    if n > 1:  # Quantum ESPRESSO: groups of k-points in parallel
+        prog += ['-nk', str(n)]
     return m + ['-n', str(cores)] + prog
 
 

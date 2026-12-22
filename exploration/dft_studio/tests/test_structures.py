@@ -95,3 +95,29 @@ def test_molecules_are_drawn_whole():
         bonds[b] += 1
     expected = {'H': 1, 'C': 3}  # no broken bond anywhere
     assert all(bonds[i] == expected[a[0]] for i, a in enumerate(v['atoms']))
+
+
+@pytest.mark.parametrize(
+    ('symbols', 'text'),
+    [
+        (['O', 'O', 'Si'], 'SiO2'),
+        (['H', 'H', 'H', 'N'], 'NH3'),
+        (['As', 'As', 'Sn', 'Sn', 'Sr'], 'SrSn2As2'),
+        (['As', 'Ga'], 'GaAs'),
+        (['O'] * 4 + ['Al', 'Al', 'Mg'], 'MgAl2O4'),
+        (['H'] * 6 + ['O', 'C', 'C'], 'C2H6O'),
+        (['O'] * 3 + ['C', 'Ca'], 'CaCO3'),
+        (['Cl', 'Na'], 'NaCl'),
+        (['Xx', 'Si'], 'XxSi'),
+    ],
+)
+def test_formulas_are_written_the_usual_way(symbols, text):
+    assert S.write_formula(symbols, reduce=True) == text
+
+
+def test_molecular_crystals_show_the_molecule():
+    from studio import library
+
+    assert S.formula(S.from_dict(library.get('mol-naphthalene'))) == 'C10H8'
+    assert S.formula(S.from_dict(library.get('mol-g2-h2'))) == 'H2'  # longer than twice the covalent radius
+    assert S.formula(S.from_dict(library.get('cur-GaAs-zincblende'))) == 'GaAs'

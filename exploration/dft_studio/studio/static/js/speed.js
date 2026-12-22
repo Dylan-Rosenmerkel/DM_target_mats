@@ -81,7 +81,7 @@ function costExplorer(cost) {
     const now = costOf(q, c);
     const times = (label, change, why) => {
       const f = costOf({ ...q, ...change }, c).total / now.total;
-      return [label, `× ${fmt(f, 2)}`, why];
+      return [label, `×\u00a0${fmt(f, 2)}`, why];
     };
     const share = [
       ['Fourier transforms', now.fft, 'var(--s1)'],
@@ -155,7 +155,7 @@ function costExplorer(cost) {
     out,
     h(
       'p.muted.small',
-      `A law with three constants, fitted to ${c.runs} GPAW runs; 8 of 10 lie within a factor of 2.6. A typical solid with ${VOLUME_PER_ATOM} Å³ and ${ELECTRONS_PER_ATOM} valence electrons per atom is assumed. New calculation gives the estimate for a real material.`,
+      `${c.runs ? `A law with three constants, fitted to ${c.runs} GPAW runs. Eight of ten took between ${fmt(c.spread[0], 2)} and ${fmt(c.spread[1], 2)} times the estimate.` : 'A law with three constants, not yet fitted to runs on this computer.'} A typical solid with ${VOLUME_PER_ATOM} Å³ and ${ELECTRONS_PER_ATOM} valence electrons per atom is assumed. New calculation gives the estimate for a real material.`,
     ),
   );
 }
@@ -164,7 +164,11 @@ function costExplorer(cost) {
 function solverTimes(d) {
   const systems = [
     ['qe_scf_large', '64 silicon atoms, one k-point', 'as in a defect or an interface'],
-    ['qe_scf_heavy', 'SrSn₂As₂ with spin-orbit coupling', '5 atoms, many k-points'],
+    [
+      'qe_scf_heavy',
+      'SrSn₂As₂ with spin-orbit coupling',
+      '5 atoms, 4 k-points: the kind of cell this project runs most',
+    ],
   ].filter(([k]) => d[k]);
   return h(
     'div.gap',
@@ -200,13 +204,35 @@ function solverTimes(d) {
         );
       }),
     ),
-    d.lessons &&
-      h(
-        'ul',
-        d.lessons.map(t => h('li', t)),
-      ),
+    h(
+      'ul',
+      lessons(d).map(t => h('li', t)),
+    ),
   );
 }
+
+/* What the bars mean for the next calculation; every number is taken from the measurements */
+function lessons(d) {
+  const [big, soc] = [d.qe_scf_large, d.qe_scf_heavy].map(x => (x ? x.runs : {}));
+  const ratio = (runs, a, b) => (runs[a]?.ok && runs[b]?.ok ? runs[a].wall_s / runs[b].wall_s : null);
+  const base = 'Baseline: 4 processes, no pools';
+  const gamma = ratio(big, base, 'Gamma-point tricks (real wave functions)');
+  const threads = ratio(big, '4 threads, one process', base);
+  const pools = ratio(soc, '4 k-point pools', base);
+  const mixing = [soc['4 k-point pools'], soc['4 pools, local Thomas-Fermi mixing']];
+  return [
+    gamma &&
+      `With Γ as the only k-point, real wave functions are enough: ${fmt(gamma, 2)} times faster, half the memory. Studio does this for you.`,
+    threads &&
+      `Processes beat threads: one process with four threads took ${fmt(threads, 2)} times as long as four processes.`,
+    pools &&
+      `On one small machine, k-point pools change little (here ${pct(pools - 1)}). They pay off on many cores, and each pool needs its own memory.`,
+    mixing.every(r => r?.ok) &&
+      `Local Thomas–Fermi mixing needed ${mixing[1].steps} steps where the default needed ${mixing[0].steps}.`,
+    'The standard Davidson solver is hard to beat. The other solvers were slower on both cells or gained a few percent.',
+  ].filter(Boolean);
+}
+const pct = x => `${x < 0 ? '−' : '+'}${Math.round(100 * Math.abs(x))} %`;
 
 /* composite.json: what the sum of three cheap runs misses */
 function composite(C) {
@@ -403,6 +429,7 @@ function automatic() {
     'ul',
     [
       'Reduces the k-points by symmetry and shares them over the cores before anything else.',
+      'Works with real wave functions when Γ is the only k-point (Quantum ESPRESSO): half the plane waves, same energy.',
       'Uses one thread per process. Threads were slower in every test here.',
       'Adds spin-orbit coupling after the electron cycle where the program allows it (GPAW).',
       'Offers the smallest cell of a crystal when you load a larger one.',

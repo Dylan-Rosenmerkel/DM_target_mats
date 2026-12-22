@@ -13,15 +13,6 @@ from studio import providers, server
 from studio import structures as S
 
 
-@pytest.fixture
-def base(work):
-    s = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    yield f'http://127.0.0.1:{s.server_address[1]}'
-    s.shutdown()
-    s.server_close()
-
-
 def call(base, path, data=None, headers=None):
     q = urllib.request.Request(base + path, headers=headers or {})
     if data is not None:

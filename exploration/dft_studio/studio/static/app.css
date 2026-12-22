@@ -215,7 +215,12 @@ sup {
   margin-top: auto;
   padding-top: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+}
+#nav .foot p {
+  flex-basis: 100%;
+  padding: 0 10px;
 }
 main {
   padding: 28px 34px 90px;
@@ -527,6 +532,10 @@ details.more > summary::before {
 details.more[open] > summary::before {
   transform: rotate(45deg);
 }
+details.more > summary > span:nth-child(1) {
+  flex: 0 0 auto;
+  max-width: 62%;
+}
 details.more > summary .muted {
   font-weight: 400;
   font-size: 0.87rem;
@@ -552,6 +561,9 @@ details.more > summary:hover {
 }
 .stack > details.more {
   border-color: var(--line);
+}
+label.f + dl.kv {
+  margin-top: 12px;
 }
 dl.kv {
   display: grid;

@@ -1,0 +1,199 @@
+/* Makes a copy of Studio that needs no server: the page plus recorded answers.
+
+     python -m studio --no-browser --port 8790 &            (with an empty DFT_STUDIO_DIR, so that only the examples show)
+     node preview.cjs http://127.0.0.1:8790 OUTPUT_FOLDER
+
+   Every page is opened in Chromium, the click-downs are opened, the usual choices are made, and each answer of the server is
+   kept. The result can be opened by any web server or published as a set of static files. Needs node with Playwright. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const [base, out] = process.argv.slice(2);
+if (!out) {
+  console.error('usage: node preview.cjs http://127.0.0.1:PORT OUTPUT_FOLDER');
+  process.exit(2);
+}
+const STATIC = path.join(__dirname, 'studio', 'static');
+const CHUNK = 600e3; // characters per data file
+const TARGETS = /\/(Si|Ge|GaAs|SrSn2As2)\//;
+const answers = new Map();
+
+/* what a request is known by; the page builds the same text (see SHIM) */
+const key = (url, body) => url + (body ? '\n' + body : '');
+
+async function record(page) {
+  page.on('request', r => open.add(r));
+  page.on('requestfinished', r => open.delete(r));
+  page.on('requestfailed', r => open.delete(r));
+  page.on('response', async r => {
+    const u = r.url();
+    if (!u.includes('/api/') || r.status() !== 200) return;
+    const q = u.slice(u.indexOf('/api/') + 5);
+    if (/^(csv|bundle)/.test(q)) return;
+    try {
+      answers.set(key(q, r.request().postData()), await r.text());
+    } catch {
+      /* the page moved on before the answer was read */
+    }
+  });
+}
+/* waits until no request has been open for a fifth of a second */
+const open = new Set();
+async function settle(page) {
+  for (let quiet = 0; quiet < 4; quiet = open.size ? 0 : quiet + 1) await page.waitForTimeout(50);
+}
+
+async function openAll(page) {
+  for (let i = 0; i < 6; i++) {
+    const n = await page.evaluate(() => {
+      const closed = [...document.querySelectorAll('main details:not([open]) > summary')];
+      closed.forEach(s => s.click());
+      return closed.length;
+    });
+    await settle(page);
+    if (!n) break;
+  }
+}
+async function visit(page, hash, act = openAll) {
+  console.log(`${answers.size} answers; opening ${hash}`);
+  await page.goto(`${base}/#/${hash}`);
+  await settle(page);
+  open.clear();
+  await page.reload(); // choices of an earlier page must not leak into the requests
+  await settle(page);
+  await act(page);
+}
+
+/* every interaction with every material that is worth comparing */
+async function rates(page, boot) {
+  await openAll(page);
+  for (const m of boot.models) {
+    await page.getByLabel('Model', { exact: true }).selectOption(m.id);
+    await page.waitForTimeout(600); // the page itself waits a moment before it asks
+    await settle(page);
+    const material = page.getByLabel('Material response').first();
+    const ids = await material.locator('option').evaluateAll(L => L.map(o => o.value));
+    for (const id of ids.filter(v => TARGETS.test(v) || v.startsWith('job:'))) {
+      await material.selectOption(id);
+      await page.waitForTimeout(600);
+      await settle(page);
+    }
+  }
+}
+
+const SHIM = `/* answers recorded from a running Studio, in place of its server */
+(() => {
+  const chunks = {};
+  const load = n => (chunks[n] = chunks[n] || fetch('data/' + n).then(r => r.json()));
+  const index = load('index.json');
+  const key = (url, body) => url + (body === undefined ? '' : '\\n' + JSON.stringify(body));
+  S.snapshot = async (url, body) => {
+    const file = (await index)[key(url, body)];
+    if (!file)
+      throw new Error(
+        'This preview only holds recorded answers, and this one was not recorded. Install Studio to calculate it.',
+      );
+    return structuredClone((await load(file))[key(url, body)]);
+  };
+  document.addEventListener(
+    'click',
+    e => {
+      const a = e.target.closest('a[href^="/api/"], a[download]');
+      if (!a) return;
+      e.preventDefault();
+      toast('Downloads work in the installed program.');
+    },
+    true,
+  );
+})();
+`;
+
+(async () => {
+  const browser = await chromium.launch({
+    args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+  });
+  const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await context.newPage();
+  await record(page);
+  const boot = await (await fetch(base + '/api/boot')).json();
+
+  for (const p of ['materials', 'runs', 'guide', 'methods', 'speed', 'settings', 'toolbox'])
+    await visit(page, p);
+  for (const j of boot.examples) await visit(page, 'run/' + j.id);
+  for (const g of new Set(boot.examples.map(j => j.group).filter(Boolean))) await visit(page, 'sheet/' + g);
+  for (const m of ['cur-Si-diamond', 'cur-GaAs-zincblende', 'por-irmof-1', 'mol-naphthalene'])
+    await visit(page, 'material/' + m);
+  for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`);
+  for (const p of ['interfaces', 'interfaces?one=cur-Si-diamond', 'defects']) await visit(page, p);
+  await visit(page, 'rates', p => rates(p, boot));
+  await browser.close();
+
+  /* the structure of every material, as its page and as the calculation page ask for it */
+  const post = async body => {
+    const text = JSON.stringify(body);
+    const r = await fetch(base + '/api/structure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Studio': boot.token },
+      body: text,
+    });
+    if (r.ok) answers.set(key('structure', text), await r.text());
+  };
+  for (const m of boot.materials.filter(m => m.source !== 'prototype')) await post({ id: m.id });
+
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(path.join(out, 'data'), { recursive: true });
+  const index = {};
+  let chunk = {};
+  let size = 0;
+  let n = 0;
+  const flush = () => {
+    if (!size) return;
+    fs.writeFileSync(path.join(out, 'data', `part${n++}.json`), JSON.stringify(chunk));
+    [chunk, size] = [{}, 0];
+  };
+  for (const [k, text] of answers) {
+    let d;
+    try {
+      d = JSON.parse(text);
+    } catch {
+      d = text;
+    }
+    if (k === 'boot') {
+      delete d.token;
+      d.work = '';
+      for (const e of Object.values(d.status)) if (e && e.where) e.where = '';
+    }
+    const clean = JSON.stringify(d).replaceAll(process.env.HOME + '/', '~/');
+    if (size + clean.length > CHUNK) flush();
+    chunk[k] = JSON.parse(clean);
+    index[k] = `part${n}.json`;
+    size += clean.length;
+  }
+  flush();
+  fs.writeFileSync(path.join(out, 'data', 'index.json'), JSON.stringify(index));
+
+  fs.cpSync(path.join(STATIC, 'js'), path.join(out, 'js'), { recursive: true });
+  fs.copyFileSync(path.join(STATIC, 'app.css'), path.join(out, 'app.css'));
+  fs.writeFileSync(path.join(out, 'js', 'snapshot.js'), SHIM);
+  const html = fs
+    .readFileSync(path.join(STATIC, 'index.html'), 'utf8')
+    .replace(
+      /(<title>.*<\/title>)/,
+      `$1
+    <meta
+      name="claude:search"
+      content="Preview of DFT Studio, a program for running density functional theory calculations of materials. Browse crystals, MOFs and molecules in 3D, see how a calculation is set up, open finished runs with band structures, phonons, spectra and dark-matter event rates, and read the guide. Answers are recorded; nothing is computed here."
+    />`,
+    )
+    .replace(
+      '<script src="js/start.js">',
+      '<script src="js/snapshot.js"></script>\n    <script src="js/start.js">',
+    );
+  fs.writeFileSync(path.join(out, 'index.html'), html);
+  const total = fs
+    .readdirSync(path.join(out, 'data'))
+    .reduce((s, f) => s + fs.statSync(path.join(out, 'data', f)).size, 0);
+  console.log(`${answers.size} answers, ${(total / 1e6).toFixed(1)} MB in ${n + 1} files`);
+})();

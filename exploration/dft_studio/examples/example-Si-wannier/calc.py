@@ -110,7 +110,7 @@ NUM_WANN, NUM_BANDS = 4, 4
 FIRST, NOCC = 0, 4                      # lowest bands left out, filled bands
 GRID = (6, 6, 6)                       # k-points for the Bloch states (no symmetry used)
 FROZ_MAX = None                      # eV above the valence band top; None: chosen from the bands
-ORBITALS = False
+ORBITALS = True
 
 def windows(E, nocc, num_wann, num_bands, first, froz_max=None):
     """Energy windows from the band energies E[k, band] (eV). Bands below `first` are left out; `nocc` counts filled bands from the bottom.
