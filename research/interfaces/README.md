@@ -852,6 +852,13 @@ the back-side field in the Si (0.5-5 kV/cm), the grade length (1-15 um), the lif
 
 **Interface-free alternative and a common figure of merit (2026-12-22).** `research/deep_acceptors/` compares every sub-gap route by volume x loss function x collected fraction. A single type-II interface is ~1000-2000x below an indium-doped wafer and a 2 nm PtSi film >4000x below; only a ~1000-period superlattice would match it. FeSi2 stack II and its absorption test therefore moved to queue 91, behind the acceptor-level screen (queue 90). CdSe/CdS still finish in queue 89.
 
+**2026-12-22, CdSe checked with DFT.** Relaxed (110) slab with the three central planes fixed, plus the HSE06 edge shift (gap 1.74 eV, equal to
+experiment; Ev shift -0.74 eV) and spin-orbit: Ev(CdSe) - Ev(Si) = -1.33 eV and an interface threshold E_int = 0.42 eV (literature
+affinity gave 0.22 eV). CdSe on Si(100) therefore passes the window rule at 77 K (0.40 eV) but not at 100 K (0.53 eV), a thinner but
+warmer option than hoped. CdS follows in the same queue. Note that exposure and readout may use different temperatures if a barrier layer
+separates absorber and CCD (`research/deep_acceptors/README.md`, "Expose cold, read warm"): the window rule then applies to the
+exposure temperature only. The volume argument (one interface is ~1000x less target than a doped wafer) is unchanged.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).

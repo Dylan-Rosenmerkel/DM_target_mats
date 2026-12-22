@@ -27,7 +27,67 @@ between neighbouring atoms, which adds dark current.
 - **Not found in our searches (three web searches, not a full literature review):** deep acceptors as the dark-matter target, the
   threshold-temperature trade-off, or their use with a hole-collecting Skipper. Do a proper INSPIRE search before claiming novelty.
 
-## Results (`results/reach.md`, `scripts/reach.py`; one 1.39 g CCD for one year)
+## Expose cold, read warm (2026-12-22, second step): the CCD no longer sets the temperature
+
+`device.py`, `scripts/cold_warm.py` -> `results/cold_warm.md`, `figures/cold_warm_bands.png`, `figures/switchable_reach.png`.
+
+**Problem.** The dopant has to be cold (In 23 K, Ga 10 K, B 6 K), but a CCD cannot move charge below ~70 K.
+**Way out.** Exposure and readout do not have to happen at the same temperature. Put a thin, lightly doped n layer between a standard
+p-channel CCD and the doped target:
+
+`gates | oxide | p channel | n epi, 30 um, 1e13 cm-3 | p-type Si:B, Si:Ga or Si:In, 650 um | back contact`
+
+1. **Expose cold, barrier open.** The holes are frozen on their atoms, so the target is an insulator and the back bias (~73 V, SENSEI
+   uses 70 V) pulls any freed hole through the n layer into the pixel, where it waits.
+2. **Close the barrier, warm to 100-135 K, read as usual.** Warm, the target is an ordinary conducting p-type wafer. The n layer is then
+   a 0.6-0.8 eV wall that keeps its holes out (< 1e-7 per pixel per day). The stored holes sit behind a 3 eV wall.
+3. **Cool down, open, repeat,** about once a week (~6 J per gram of Si per cycle).
+
+**The barrier is also an on/off switch for the target.** Closed while cold, holes freed in the target are recaptured and never
+arrive, while the CCD, its clocks, its front layer and its amplifier behave exactly as before. Alternating on and off measures the
+front-side background in the same device. This replaces the assumption "background known to 1 %" at no cost in reach (x1.02 in kappa).
+What it does not remove is anything made inside the target: dark current of the dopant, infrared photons, Cherenkov light.
+
+**What it buys: shallow dopants.** Their absorption cross section is ~7 (Ga) to ~17 (B) times indium's, and it peaks where
+existing limits are weakest.
+
+| target | exposed at | best gain on existing dark-photon limits (kappa) | better than all limits | gain if every event is counted as signal |
+|---|---|---|---|---|
+| Si:B, 0.5-2e16 cm-3 | 6 K | x24 - x49 at 0.045 eV | 0.045 - 0.14 (0.17) eV | x3.3 - x6.8 |
+| Si:Ga, 0.9-3.9e16 | 10 K | x12 - x26 at 0.072 eV | 0.072 - 0.20 (0.23) eV | x1.7 - x3.6 |
+| Si:In, 0.25-1.1e17 | 23 K | x1.6 - x3.2 at 0.21 eV | 0.17 - 0.23 (0.16 - 0.49) eV | below 1 |
+
+One 1.39 g CCD, one year, half of it "on", SENSEI's 1.39e-5 e/pixel/day plus 2.9e-5 e/pixel per weekly image. Boron at 5e15-2e16 cm-3
+is an ordinary 1-3 ohm cm p-type wafer (float-zone, for the low donor content). Lightest DM by scattering: 13 keV (B), 21 keV (Ga).
+
+**A trap found on the way.** The acceptors next to the n layer stay ionised when the target freezes, and this frozen sheet holds the
+barrier shut until the field in the target exceeds F0 (430-810 V/cm). With an n layer of 1e14 cm-3 it would take ~175 V. Hence the
+light doping (1e13), and the bias must be lowered in steps during cool-down so that only the barrier needed at each temperature is left.
+
+**The number that decides everything: dark current of the frozen target.** Thermal emission is negligible, but real Si:As infrared
+arrays do not reach it: JWST/MIRI measures 0.07 e/s per 25 um pixel at 5e17 cm-3 and 6.7 K, 13 orders of magnitude above thermal. It
+rises faster than the doping, as expected if neighbouring dopants overlap, so we dilute by 10-100x; the ranges above are two readings
+of the MIRI numbers (overlap radius fitted, 41 A, or calculated, 19 A). Two arrays cannot prove that dilution works. To keep the
+"every event counted" gain, the target must stay below ~2e-4 (B, pessimistic doping) or ~6e-5 (Ga) holes/pixel/day.
+**First experiment: the dark current of a 1 ohm cm float-zone p-type wafer at 4-6 K.**
+
+Also unverified: impact ionisation of shallow boron at 1 kV/cm, hole capture below 70 K (T^-1.5 assumed; collection 0.35 for B,
+0.51 for Ga at 1e13 donors), and what thermal cycling does to the stored holes. Novelty: Du et al. suggest metal gates against
+freeze-out; the 1970s Hughes patents run the CCD itself cold. We found no expose-cold/read-warm scheme in a handful of searches, which is
+not a proof of novelty.
+
+## Nuclear recoils through phonons (`scripts/phonon_channel.py`, `results/phonon_channel.md`)
+
+A recoil makes 64 meV optical phonons, and one of them can ionise boron (45 meV); Mei et al. (arXiv:1708.06594) proposed the same for Ge.
+At 2e16 boron a phonon of the right momentum does so with ~1 % probability before it decays, but only 1 in ~500 has the right momentum:
+1e-5 holes per phonon. Reach with the switched target: 6e-34 cm2 at 30 MeV and 1.6e-34 at 100 MeV per nucleon. The same
+formula overshoots the measured Raman broadening of Si:B by x5, so these may be x5 optimistic. Better than the direct limit
+of 4e-32 at 87 MeV quoted in a search summary (paper not checked), but particle-physics arguments already disfavour > 1e-36 below 100 MeV (arXiv:2512.20825).
+**Verdict: a by-product of a boron target, not a reason to build one.**
+
+## First step: Si:In read at its own temperature (`results/reach.md`, `scripts/reach.py`; one 1.39 g CCD for one year)
+
+These numbers use the full solubility of In (2.7e17 cm-3) and no overlap dark current; the section above replaces them for planning.
 
 1. **Temperature ladder** (`figures/temperature_ladder.png`), thermal holes = SENSEI's measured 1.39e-5 e/pix/day: In 0.156 eV 23 K,
    Tl 0.246 eV 37 K, Zn 0.319 eV 50 K, Cu 0.430 eV 72 K (at only 1e14 cm-3), Au 0.62 eV 98 K. At 70 K the acceptor must sit at
@@ -61,7 +121,7 @@ Coulomb table is cut off in momentum, so do not use that corner).
 
 ## What could kill it
 
-1. **Readout below 70 K.** The main problem. Buried channels freeze out: CTI 5e-5 at 77 K, 3e-3 at 55 K in one PtSi-CCD study; a
+1. **Readout below 70 K.** Solved on paper by "expose cold, read warm" above. Otherwise: buried channels freeze out: CTI 5e-5 at 77 K, 3e-3 at 55 K in one PtSi-CCD study; a
    surface p-channel device reached 1.8e-4 near 50 K. Ways out: a ~0.46 eV acceptor (queue 90), a surface channel, or a separate
    cold readout chip bonded to the Si:In target.
 2. **Compensation.** Ionised acceptors recapture the holes. Collection over 650 um is 0.97 / 0.75 / 0.17 for donor densities of
@@ -75,12 +135,12 @@ Coulomb table is cut off in momentum, so do not use that corner).
 
 ## Next steps
 
-1. **Queue 90 (running after queue 89):** PBE 64-atom levels of 13 impurities (`dft/acceptor_levels.py`): calibrate on B, Al, Ga, In,
-   Tl; test on Zn, Cu, Au; predict Cd, Be, Hg, Mg, Ag. Goal: a neutral acceptor near 0.46 eV with a small optical-thermal shift.
-2. Hydrogen-passivated double acceptors (Zn-H, Cd-H): one level each, possibly in the right place.
-3. First-principles form factor of In and Tl (supercell wavefunction, real valence bands) to replace the two-model bracket and test
-   the x5 disagreement between the two measured In cross sections.
-4. Device model: undoped front layer on Si:In, field and hole drift at 23-70 K.
+1. Absorption and overlap of B, Ga and In from the real valence bands (6-band k.p with a central-cell term), to replace the one-mass
+   model and the 19-41 A overlap bracket.
+2. Queue 90 (running after queue 89): PBE 64-atom levels of 13 impurities (`dft/acceptor_levels.py`), calibrated on B, Al, Ga, In, Tl.
+   A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
+3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
+4. Proper novelty search (INSPIRE, patents) before any claim.
 
 ## Sources
 
@@ -95,6 +155,10 @@ Coulomb table is cut off in momentum, so do not use that corner).
   Au: [arXiv:1403.6306](https://arxiv.org/abs/1403.6306).
 - Extrinsic IR CCDs: [US 4,190,851](https://patents.google.com/patent/US4190851). Low-temperature CCD transfer:
   [NJIT thesis 3066](https://digitalcommons.njit.edu/theses/3066).
+- MIRI dark current: [arXiv:1508.02362](https://arxiv.org/abs/1508.02362). SENSEI spurious charge:
+  [arXiv:2605.30281](https://arxiv.org/abs/2605.30281); 70 V bias: [arXiv:2410.18716](https://arxiv.org/abs/2410.18716).
+- Ga cross section 5e-16 cm2: [Logan, 1976 CCD conference](https://www.imagesensors.org/Past%20Workshops/Dick%20Bredthauer%20Collection/1976%20CCD%20Conference%20Scotland/1976%2016%20Logan.pdf).
+- Phonon ionisation in Ge: [Mei et al., arXiv:1708.06594](https://arxiv.org/abs/1708.06594). DM-nucleon theory bound: [arXiv:2512.20825](https://arxiv.org/abs/2512.20825).
 - Limits: AxionLimits (O'Hare), including [JWST, arXiv:2402.17140](https://arxiv.org/abs/2402.17140).
 
 Most of the numbers above come from abstracts and search summaries, not from the full papers.
