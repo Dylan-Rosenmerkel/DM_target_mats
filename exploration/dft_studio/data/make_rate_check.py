@@ -1,24 +1,68 @@
-"""How good are the quick rate estimates? Compares, for the materials with a full loss-function table in this repository,
-  penn      optical loss function (q -> 0) of the same table, extended to finite q with the Penn algorithm (what an optics run gives)
-  estimate  one-oscillator model from gap, density and structure only (no DFT)
-with the full table. Writes data/rate_estimate_check.json: {material: {penn|estimate: {light|heavy: [ratio to full, one per mass]}}}. 1-2 min."""
-import json, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
-from studio import dm, structures as S
-LIB = {}
-for r in json.load(open(os.path.join(HERE, 'library.json'))): LIB.setdefault(r['formula'], r)
-PRJ = {r['name'].split()[0]: r for r in json.load(open(os.path.join(HERE, 'library.json'))) if r['id'].startswith('prj-')}
-M = [3e6, 1e7, 3e7, 1e8, 1e9]; F = {'light': dm.form('millicharge', {}), 'heavy': dm.form('dark_photon', {'m_med': dm.INF})}; out = {'masses_eV': M, 'materials': {}}
-only = sys.argv[1:]
-for p in dm.packages():
-    m = p['material']
-    if p['id'].split('/')[-2] not in ('yieldcal', 'darkelf_recipe', 'darkelf_recipe_k8', 'tb09_k886_r2z_ecut100', 'densek_kp') and m != 'SrCd2As2': continue
-    if only and m not in only: continue
-    r = dm.load(p['id']); e = LIB.get(m) or PRJ.get(m)
-    q = {'penn': dict(dm.penn(r['w0'], r['elf0'], r['gap']), density=r['density'])}
-    if e: q['estimate'] = dm.from_structure(S.from_dict(e), r['gap'])
-    out['materials'][m] = {k: {n: [round(dm.rate(v, x, f) / dm.rate(r, x, f), 3) for x in M] for n, f in F.items()} for k, v in q.items()}; print(m, r['gap'], out['materials'][m], flush=True)
-fn = os.path.join(HERE, 'rate_estimate_check.json')
-import fcntl
-with open('/tmp/rate_check.lock', 'w') as l:
-    fcntl.flock(l, fcntl.LOCK_EX); old = json.load(open(fn)) if os.path.exists(fn) else {'materials': {}}; out['materials'] = {**old['materials'], **out['materials']}; json.dump(out, open(fn, 'w'), indent=1)
+"""How good are the quick rate estimates?
+
+Compares, for the materials with a full loss-function table in this repository,
+
+  penn      the optical (q -> 0) loss function of the same table, extended to finite momentum with the Penn
+            algorithm: what the Rate Lab does with the result of an optics run
+  estimate  the one-oscillator model from gap, density and structure only: no DFT at all
+
+with the full table. Writes data/rate_estimate_check.json: {material: {method: {mediator: [ratio to the full
+table, one per mass]}}}. Takes 1 to 2 minutes. Material names as arguments restrict the run to those.
+"""
+
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from studio import dm
+from studio import structures as S
+from studio.files import data, read_json, write_json
+
+TARGET = os.path.join(HERE, 'rate_estimate_check.json')
+MASSES = [3e6, 1e7, 3e7, 1e8, 1e9]  # eV
+MEDIATORS = {'light': dm.form('millicharge', {}), 'heavy': dm.form('dark_photon', {'m_med': dm.INF})}
+TABLES = ('yieldcal', 'darkelf_recipe', 'darkelf_recipe_k8', 'tb09_k886_r2z_ecut100', 'densek_kp', 'newmat')
+
+
+def structures():
+    """{formula or project name: library record}"""
+    out = {}
+    for r in data('library'):
+        out.setdefault(r['formula'], r)
+    out.update({r['name'].split()[0]: r for r in data('library') if r['id'].startswith('prj-')})
+    return out
+
+
+def compare(package, record):
+    full = dm.load(package['id'])
+    methods = {
+        'penn': dict(dm.penn(full['w0'], full['elf0'], full['gap']), density=full['density']),
+    }
+    if record:
+        methods['estimate'] = dm.from_structure(S.from_dict(record), full['gap'])
+    return {
+        name: {
+            med: [round(dm.rate(response, m, F) / dm.rate(full, m, F), 3) for m in MASSES]
+            for med, F in MEDIATORS.items()
+        }
+        for name, response in methods.items()
+    }
+
+
+def main(only):
+    library, chosen = structures(), {}
+    for p in dm.packages():
+        table = p['id'].split('/')[-2]
+        if table in TABLES and p['material'] not in chosen and (not only or p['material'] in only):
+            chosen[p['material']] = p
+    out = read_json(TARGET, {'materials': {}})
+    out['masses_eV'] = MASSES
+    for name, package in chosen.items():
+        out['materials'][name] = compare(package, library.get(name))
+        print(name, out['materials'][name], flush=True)
+    write_json(TARGET, out)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

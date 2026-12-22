@@ -1,0 +1,1058 @@
+/* Materials: browse, look at, analyse, edit, add. */
+'use strict';
+const FILTERS = [
+  ['all', 'All'],
+  ['semi', 'Semiconductors'],
+  ['metal', 'Metals'],
+  ['narrow', 'Gap below 1.2 eV'],
+  ['layer', 'Layered'],
+  ['mof', 'MOFs, COFs, ZIFs'],
+  ['zeo', 'Zeolites'],
+  ['org', 'Organic crystals'],
+  ['molecule', 'Molecules'],
+  ['project', 'This project'],
+  ['proto', 'Structure types'],
+  ['user', 'Yours'],
+];
+const LAYERWORD = /layer|graphite|hexagonal bn|2H|1T|tetradymite|black phos|A7/i;
+function matches(r, f) {
+  const g = r.gap_exp;
+  const p = r.proto_name || '';
+  switch (f) {
+    case 'semi':
+      return g > 0 && g < 4;
+    case 'metal':
+      return g === 0;
+    case 'narrow':
+      return g != null && g > 0 && g < 1.2;
+    case 'layer':
+      return LAYERWORD.test(p) || /^prj/.test(r.id);
+    case 'mof':
+      return /MOF|COF|ZIF/.test(p);
+    case 'zeo':
+      return p === 'Zeolite';
+    case 'org':
+      return /Organic|Molecular crystal|Polymer/.test(p);
+    case 'molecule':
+      return p === 'Molecule';
+    case 'project':
+      return r.source === 'project';
+    case 'proto':
+      return r.source === 'prototype';
+    case 'user':
+      return r.id.startsWith('usr-');
+  }
+  return r.source !== 'prototype' && p !== 'Molecule';
+}
+/* "Si", "ga as", "SrSn2As2", "perovskite", "gap<1" */
+function finder(q) {
+  q = q.trim();
+  if (!q) return () => 1;
+  const m = q.match(/^gap\s*([<>])\s*([\d.]+)$/i);
+  if (m) return r => (r.gap_exp != null && (m[1] === '<' ? r.gap_exp < +m[2] : r.gap_exp > +m[2]) ? 1 : 0);
+  const low = q.toLowerCase();
+  const els = q.split(/[\s,-]+/);
+  const elements = els.length > 1 && els.every(e => /^[A-Z][a-z]?$/.test(e));
+  const set = f => new Set(f.match(/[A-Z][a-z]?/g) || []);
+  return r => {
+    if (elements) {
+      const s = set(r.formula);
+      return els.every(e => s.has(e)) ? 1 : 0;
+    }
+    const f = r.formula.toLowerCase();
+    const n = (r.name || '').toLowerCase();
+    if (f === low || n === low) return 4;
+    if (n.startsWith(low) || f.startsWith(low)) return 3;
+    if (/^[A-Z][a-z]?$/.test(q) && set(r.formula).has(q)) return 2;
+    return n.includes(low) ||
+      (r.proto_name || '').toLowerCase().includes(low) ||
+      (low.length > 2 && f.includes(low))
+      ? 1
+      : 0;
+  };
+}
+function matCard(r, href) {
+  const g = r.gap_exp;
+  const mof = r.source === 'porous' || r.source === 'molecular';
+  return h(
+    'a.mat',
+    { href },
+    h('b', mof || /[a-z]{4}/.test(r.name) ? r.name : chem(r.name)),
+    h(
+      'small',
+      mof
+        ? chem(r.formula)
+        : (r.proto_name || '')
+            .replace(/\(.*?\)/g, '')
+            .replace(/^AFLOW\s*/, '')
+            .slice(0, 46),
+    ),
+    h(
+      'small',
+      mof && r.natoms
+        ? `${r.natoms} atoms per cell`
+        : g != null
+          ? g === 0
+            ? 'Metal or semimetal'
+            : `Gap ${fmt(g, 3)} eV${r.gap_type ? ', ' + r.gap_type : ''}`
+          : r.gap_calc != null
+            ? `Computed gap ${fmt(r.gap_calc, 3)} eV`
+            : '',
+    ),
+    g > 0
+      ? h(
+          'div.gapbar',
+          { title: 'Measured gap on a scale to 10 eV' },
+          h('i', { style: { width: Math.min(100, g * 10) + '%' } }),
+        )
+      : null,
+  );
+}
+/* reusable picker: search + chips + cards; on(record) */
+function matPicker(on, o = {}) {
+  let q = o.q || '';
+  let f = o.filter || 'all';
+  let n = 48;
+  const grid = h('div.mats');
+  const count = h('span.muted.small');
+  const rest = h('div', { style: { marginTop: '14px', textAlign: 'center' } });
+  const draw = () => {
+    const t = finder(q);
+    const L = S.boot.materials
+      .map((r, i) => [r, q ? t(r) : 1, i])
+      .filter(([r, s]) => s && (q && f === 'all' ? true : matches(r, f)))
+      .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+      .map(x => x[0]);
+    clear(
+      grid,
+      L.slice(0, n).map(r => {
+        const c = matCard(r, '#/material/' + r.id);
+        if (on)
+          c.addEventListener('click', e => {
+            e.preventDefault();
+            on(r);
+          });
+        return c;
+      }),
+    );
+    count.textContent = `${L.length} ${L.length === 1 ? 'material' : 'materials'}`;
+    clear(
+      rest,
+      L.length > n &&
+        h(
+          'button',
+          {
+            onclick: () => {
+              n += 96;
+              draw();
+            },
+          },
+          `Show more (${L.length - n} left)`,
+        ),
+      !L.length &&
+        h(
+          'div.empty',
+          h('p', 'Nothing here matches. Search the online databases, or add the structure yourself.'),
+          h('button', { onclick: () => online(q) }, 'Search online'),
+        ),
+    );
+  };
+  const inp = h('input', {
+    type: 'search',
+    placeholder: 'Formula, elements, name or type: SrSn2As2 · Ga As · perovskite · gap<0.5',
+    value: q,
+    'aria-label': 'Search materials',
+    oninput: () => {
+      q = inp.value;
+      n = 48;
+      draw();
+      if (o.remember) S.mem.mq = q;
+    },
+  });
+  const chips = h(
+    'div.chips',
+    FILTERS.map(([k, t]) =>
+      h(
+        'button.chip',
+        {
+          type: 'button',
+          'aria-pressed': String(k === f),
+          onclick: e => {
+            f = k;
+            n = 48;
+            if (o.remember) S.mem.mf = k;
+            [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
+            draw();
+          },
+        },
+        t,
+      ),
+    ),
+  );
+  draw();
+  return h(
+    'div.gap',
+    h('div.row', h('div', { style: { flex: '1 1 320px' } }, inp), count),
+    chips,
+    grid,
+    rest,
+  );
+}
+const pickDialog = (title, on) => {
+  const d = dialog(
+    title,
+    matPicker(r => {
+      d.close();
+      on(r);
+    }),
+    true,
+  );
+};
+page('materials', box => {
+  add(box, [
+    head(
+      'Materials',
+      'Pick a crystal to look at it and to compute with it.',
+      h('button', { onclick: () => online('') }, 'Search online databases'),
+      h('button.primary', { onclick: addDialog }, 'Add a material'),
+    ),
+    matPicker(null, { q: S.mem.mq, filter: S.mem.mf, remember: true }),
+    h(
+      'p.muted.tiny',
+      { style: { marginTop: '26px' } },
+      'Gaps are measured values (low temperature where known). MOFs and zeolites: structure files of RASPA 2 (MIT licence). Structure types: AFLOW prototypes. Details on each material page.',
+    ),
+  ]);
+});
+/* ---- online search */
+function online(q, on) {
+  const out = h('div.gap');
+  const D = S.boot.databases;
+  const sel = new Set(keep.get('dbs', ['mp', 'cod', 'jarvis', 'oqmd']));
+  const inp = h('input', {
+    value: q || '',
+    placeholder: 'SrSn2As2, or elements: Sr Sn As',
+    'aria-label': 'Formula or elements',
+  });
+  let cap = 60;
+  const run = () => {
+    if (inp.value.trim())
+      into(
+        out,
+        async () => {
+          const r = await api('search', { text: inp.value, databases: [...sel], max_atoms: cap });
+          return h(
+            'div.gap',
+            r.results.map(d =>
+              h(
+                'section',
+                h(
+                  'div.row.between',
+                  h('h3', d.name),
+                  h(
+                    'span.muted.small',
+                    d.error ? '' : `${d.items.length} shown${d.total ? ` of ${d.total}` : ''}`,
+                  ),
+                ),
+                d.error
+                  ? h('p.muted.small', d.error)
+                  : !d.items.length
+                    ? h('p.muted.small', 'No entry.')
+                    : table(
+                        ['Formula', 'Atoms', 'Computed gap', 'Entry', ''],
+                        d.items.map(x => [
+                          chem(x.formula),
+                          x.natoms,
+                          x.gap_calc != null ? fmt(x.gap_calc, 3) + ' eV' : '',
+                          x.link
+                            ? h('a', { href: x.link, target: '_blank', rel: 'noopener' }, x.id.split(':')[1])
+                            : x.id.split(':')[1],
+                          x.problem
+                            ? h('span.muted.small', x.problem)
+                            : h(
+                                'button.sm',
+                                {
+                                  onclick: guard(async () => {
+                                    const s = await api('save_material', {
+                                      name: x.formula,
+                                      structure: { cell: x.cell, atoms: x.atoms },
+                                      note: `${x.source} entry ${x.id.split(':')[1]}`,
+                                      link: x.link,
+                                    });
+                                    await refresh();
+                                    dlg.close();
+                                    on ? on(s) : go('material/' + s.id);
+                                  }),
+                                },
+                                'Use',
+                              ),
+                        ]),
+                      ),
+              ),
+            ),
+            h('details', h('summary.muted.small', 'Question sent'), h('code', r.filter)),
+          );
+        },
+        'Asking the databases…',
+      );
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') run();
+  });
+  const dlg = dialog(
+    'Search online databases',
+    h(
+      'div.gap',
+      h(
+        'p.muted',
+        'One question goes to all databases you tick, through the shared OPTIMADE interface. Only what you type here is sent.',
+      ),
+      h('div.row', h('div', { style: { flex: 1 } }, inp), h('button.primary', { onclick: run }, 'Search')),
+      h(
+        'div.chips',
+        D.map(d => {
+          const b = h(
+            'button.chip',
+            {
+              type: 'button',
+              title: `${d.note} (${d.kind} structures)`,
+              'aria-pressed': String(sel.has(d.id)),
+              onclick: () => {
+                sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id);
+                b.setAttribute('aria-pressed', String(sel.has(d.id)));
+                keep.set('dbs', [...sel]);
+              },
+            },
+            d.name,
+          );
+          return b;
+        }),
+      ),
+      h(
+        'details.more',
+        h('summary', 'About these databases'),
+        h(
+          'div.body',
+          table(
+            ['Database', 'Structures', 'Good for'],
+            D.map(d => [d.name, d.kind, d.note]),
+          ),
+        ),
+      ),
+      check('Only structures with at most 60 atoms', true, v => (cap = v ? 60 : 0)),
+      out,
+    ),
+    true,
+  );
+  if (q) run();
+}
+const refresh = async () => {
+  const b = await api('boot');
+  S.boot = b;
+};
+/* ---- add by hand */
+function addDialog() {
+  const out = h('div');
+  const nm = h('input', { placeholder: 'Name' });
+  const ta = h('textarea', {
+    rows: 11,
+    spellcheck: 'false',
+    placeholder:
+      'Paste a structure file here: CIF, POSCAR, XYZ, Quantum ESPRESSO or ABINIT input, …\n\nOr drop a file onto this box.',
+  });
+  let ready = null;
+  const test = later(() => {
+    ready = null;
+    if (!ta.value.trim()) return clear(out);
+    into(
+      out,
+      async () => {
+        const r = await api('structure', { text: ta.value });
+        ready = r;
+        if (!nm.value) nm.value = r.info.formula;
+        return h('div.grid.g2', viewer(r.view, { height: 270 }).el, facts(r));
+      },
+      'Reading…',
+    );
+  }, 400);
+  ta.addEventListener('input', test);
+  const readFile = async f => {
+    ta.value = await f.text();
+    if (!nm.value) nm.value = f.name.replace(/\.\w+$/, '');
+    test();
+  };
+  ta.addEventListener('dragover', e => e.preventDefault());
+  ta.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  });
+  const sg = { num: 227, a: 5.431, b: null, c: null, al: 90, be: 90, ga: 90, rows: 'Si 0.125 0.125 0.125' };
+  const byGroup = h(
+    'div.gap',
+    h(
+      'p.muted.small',
+      'Give the space group, the cell and only the symmetry-distinct atoms. Studio makes the rest. Groups with two origin choices use choice 2 (centre of symmetry at the origin).',
+    ),
+    h(
+      'div.fields',
+      numField('Space group number', sg.num, v => (sg.num = v), { min: 1, max: 230 }),
+      ...[
+        ['a', 'a (Å)'],
+        ['b', 'b (Å)'],
+        ['c', 'c (Å)'],
+        ['al', 'α (°)'],
+        ['be', 'β (°)'],
+        ['ga', 'γ (°)'],
+      ].map(([k, t]) => numField(t, sg[k], v => (sg[k] = v))),
+    ),
+    field(
+      'Atoms: element x y z, one per line',
+      h('textarea', { rows: 4, value: sg.rows, oninput: e => (sg.rows = e.target.value) }),
+    ),
+    h(
+      'button',
+      {
+        onclick: () =>
+          into(out, async () => {
+            const r = await api('structure', {
+              structure: {
+                spacegroup: sg.num,
+                cellpar: [sg.a, sg.b || sg.a, sg.c || sg.a, sg.al, sg.be, sg.ga],
+                sites: sg.rows
+                  .trim()
+                  .split('\n')
+                  .map(l => {
+                    const p = l.trim().split(/\s+/);
+                    return [p[0], +p[1], +p[2], +p[3]];
+                  }),
+              },
+            });
+            ready = r;
+            if (!nm.value) nm.value = r.info.formula;
+            return h('div.grid.g2', viewer(r.view, { height: 270 }).el, facts(r));
+          }),
+      },
+      'Build',
+    ),
+  );
+  const tab = h(
+    'div',
+    ta,
+    h(
+      'div.row',
+      { style: { marginTop: '8px' } },
+      h(
+        'label.btn.sm',
+        'Choose a file',
+        h('input', {
+          type: 'file',
+          style: { display: 'none' },
+          onchange: e => e.target.files[0] && readFile(e.target.files[0]),
+        }),
+      ),
+    ),
+  );
+  const body = h('div', tab);
+  const d = dialog(
+    'Add a material',
+    h(
+      'div.gap',
+      seg(
+        [
+          ['p', 'Paste or open a file'],
+          ['g', 'From a space group'],
+          ['o', 'Search online'],
+        ],
+        'p',
+        v => {
+          if (v === 'o') {
+            d.close();
+            return online('');
+          }
+          clear(body, v === 'p' ? tab : byGroup);
+        },
+        'Way to add',
+      ),
+      body,
+      out,
+      h(
+        'div.row',
+        h('div', { style: { flex: '0 1 280px' } }, nm),
+        h(
+          'button.primary',
+          {
+            onclick: guard(async () => {
+              if (!ready) throw new Error('First paste or build a structure that can be read.');
+              const s = await api('save_material', {
+                name: nm.value || ready.info.formula,
+                structure: ready.structure,
+              });
+              await refresh();
+              d.close();
+              go('material/' + s.id);
+            }),
+          },
+          'Add to my materials',
+        ),
+      ),
+    ),
+    true,
+  );
+}
+/* ---- one material */
+const KIND = {
+  molecule: 'Single molecule in a box',
+  molecular: 'Molecular crystal: separate molecules held by weak forces',
+  layered: 'Layered crystal: sheets held by weak forces',
+  porous: 'Open framework',
+  solid: 'Three-dimensional solid',
+};
+function facts(r) {
+  const i = r.info;
+  const c = i.cellpar || [];
+  return h(
+    'div.gap',
+    kv([
+      ['Formula', chem(i.formula)],
+      ['Space group', i.spacegroup ? [i.sg_symbol, ' (', i.spacegroup, ')'] : null],
+      ['Kind', KIND[r.character]],
+      [
+        'Cell',
+        c.length &&
+          `${c
+            .slice(0, 3)
+            .map(v => fmt(v, 5))
+            .join(' × ')} Å`,
+      ],
+      [
+        'Angles',
+        c.length &&
+          c
+            .slice(3)
+            .map(v => fmt(v, 5) + '°')
+            .join('  '),
+      ],
+      [
+        'Atoms in this cell',
+        i.natoms + (i.natoms_primitive < i.natoms ? ` (${i.natoms_primitive} in the smallest cell)` : ''),
+      ],
+      ['Density', fmt(i.density_g_cm3, 4) + ' g/cm³'],
+      [
+        'Shortest distance',
+        i.min_distance && `${fmt(i.min_distance.d, 4)} Å (${i.min_distance.pair.join('–')})`,
+      ],
+      ['Gap between layers', i.layer_gap_A && fmt(i.layer_gap_A, 3) + ' Å'],
+    ]),
+    i.warnings.map(w => h('div.msg.warn', ang(w))),
+  );
+}
+page('material', async (box, r) => {
+  const id = r.args[0];
+  const base = S.boot.materials.find(m => m.id === id);
+  const d = await api('structure', { id });
+  let cur = d;
+  let hist = [d];
+  const rec = { ...base, ...(d.record || {}) };
+  const V0 = viewer(d.view, {
+    height: 460,
+    onpick: a => {
+      sel = sites().indices[a.i % 1e9];
+      drawSel(a);
+    },
+  });
+  let sel = null;
+  const fbox = h('div');
+  const selBox = h('div.small.muted', { style: { marginTop: '8px' } });
+  const sites = () => ({ indices: cur.view.atoms.map((_, i) => i) });
+  function drawSel(a) {
+    clear(selBox, a ? `Selected: ${a.el}. Its editing tools are under "Change the structure".` : '');
+  }
+  const title = rec.name || d.info.formula;
+  const H = head(
+    rec.source === 'porous' || rec.source === 'molecular' || /[a-z]{4}/.test(title) ? title : chem(title),
+    [
+      (rec.proto_name || '').replace(/^AFLOW\s*/, ''),
+      rec.note ? h('span', { style: { display: 'block' } }, ang(rec.note)) : '',
+    ],
+    id.startsWith('usr-') &&
+      h(
+        'button.danger',
+        {
+          onclick: guard(async () => {
+            if (confirm('Remove this material from your list? Its runs are kept.')) {
+              await api('delete_material', { id });
+              await refresh();
+              go('materials');
+            }
+          }),
+        },
+        'Remove',
+      ),
+    h('a.btn', { href: '#/interfaces?a=' + id }, 'Build a junction'),
+    h('a.btn', { href: '#/defects?m=' + id }, 'Dope it'),
+    h('button.primary', { onclick: () => compute() }, 'Calculate'),
+  );
+  const compute = g => {
+    S.mem.structure = {
+      structure: cur.structure,
+      info: cur.info,
+      view: cur.view,
+      character: cur.character,
+      name: title + (cur === d ? '' : ' (edited)'),
+      id,
+      gap: rec.gap_exp,
+      edited: cur !== d,
+    };
+    go('new' + (g ? '?goal=' + g : ''));
+  };
+  const apply = async ops => {
+    const n = await api('structure', { structure: cur.structure, ops: [].concat(ops) });
+    hist.push(n);
+    cur = n;
+    V0.set(n.view);
+    draw();
+  };
+  const undo = h(
+    'button.sm',
+    {
+      onclick: () => {
+        if (hist.length > 1) {
+          hist.pop();
+          cur = hist[hist.length - 1];
+          V0.set(cur.view);
+          draw();
+        }
+      },
+    },
+    'Undo',
+  );
+  const side = h('div.gap');
+  const low = h('div.card.stack', { style: { marginTop: '14px' } });
+  add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), low]);
+  function draw() {
+    const g = rec.gap_exp;
+    clear(fbox, facts(cur));
+    clear(
+      side,
+      h('div.card', fbox),
+      h(
+        'div.card',
+        h('h3', 'What is known'),
+        g != null || rec.ref || rec.gap_note
+          ? kv([
+              [
+                'Measured gap',
+                g != null
+                  ? g === 0
+                    ? 'none (metal or semimetal)'
+                    : `${fmt(g, 4)} eV${rec.gap_type ? ', ' + rec.gap_type : ''}`
+                  : null,
+              ],
+              ['Remark', rec.gap_note],
+              [
+                'Source',
+                rec.link
+                  ? h('a', { href: rec.link, target: '_blank', rel: 'noopener' }, rec.note || 'entry')
+                  : rec.ref ||
+                    {
+                      curated: 'Textbook lattice constants and gaps',
+                      project: 'This repository',
+                      prototype: 'AFLOW prototype library',
+                    }[rec.source],
+              ],
+            ])
+          : h('p.muted.small', 'No measured gap is stored for this material.'),
+        g > 0
+          ? [
+              h(
+                'p.muted.small',
+                { style: { marginTop: '10px' } },
+                `As a dark-matter target it could see electron scattering for masses above ${fmt((2 * g) / (776 / 299792.458) ** 2 / 1000, 3)} keV, and absorption above ${fmt(g, 3)} eV. `,
+                link('#/rates?m=' + id, 'Estimate the event rate'),
+              ),
+            ]
+          : null,
+      ),
+    );
+    undo.hidden = hist.length < 2;
+    clear(
+      low,
+      more('Change the structure', 'supercell, single layer, strain, swap atoms, alloy', () => editor()),
+      more('Atoms', `${cur.sites.length || '?'} distinct ${cur.sites.length === 1 ? 'site' : 'sites'}`, () =>
+        atomsTable(),
+      ),
+      more('X-ray powder pattern', 'compare with a measurement', xrd),
+      more('Brillouin zone and band path', 'where the special points are', bz),
+      S.boot.epm.includes(d.info.formula) &&
+        more('Instant band structure', 'empirical pseudopotentials, no DFT run', bandsNow),
+      more(
+        'Pores and empty space',
+        cur.character === 'porous' || rec.source === 'porous'
+          ? 'cavity size, channels, surface area'
+          : 'largest holes, where extra atoms could sit',
+        holes,
+      ),
+      cur.units &&
+        cur.units.length &&
+        cur.character === 'molecular' &&
+        more('Molecules in the crystal', cur.units.map(u => `${u.count} × ${u.formula}`).join(', '), () =>
+          h(
+            'div.row',
+            h(
+              'button',
+              { onclick: guard(() => apply({ op: 'molecule' })) },
+              'Take one molecule out into a box',
+            ),
+            h('span.muted.small', 'Compare its energy and gap with the crystal.'),
+          ),
+        ),
+      more('Export', 'CIF, POSCAR, XYZ, Quantum ESPRESSO', exporter),
+    );
+  }
+  function editor() {
+    const n = [2, 2, 2];
+    let st = [0, 0, 0];
+    let fac = 1;
+    const els = cur.info.elements;
+    const sw = { from: els[0], to: '' };
+    const al = { from: els[0], to: '', x: 0.25 };
+    const elIn = (o, k) =>
+      h('input', {
+        placeholder: 'e.g. Ge',
+        style: { width: '90px' },
+        oninput: e => (o[k] = e.target.value.trim()),
+      });
+    const line = (t, ...k) =>
+      h(
+        'div.row',
+        { style: { padding: '7px 0' } },
+        h('span', { style: { minWidth: '160px' }, class: 'small muted' }, t),
+        k,
+      );
+    const num = (a, i) =>
+      h('input', {
+        type: 'number',
+        min: 1,
+        max: 12,
+        value: a[i],
+        style: { width: '62px' },
+        oninput: e => (a[i] = +e.target.value),
+      });
+    const G = o => guard(() => apply(typeof o === 'function' ? o() : o));
+    return h(
+      'div',
+      h(
+        'div.row',
+        undo,
+        cur !== d &&
+          h(
+            'button.sm',
+            {
+              onclick: guard(async () => {
+                const nme = prompt('Name for the new material', title + ' edited');
+                if (nme) {
+                  const s = await api('save_material', {
+                    name: nme,
+                    structure: cur.structure,
+                    note: 'edited from ' + title,
+                  });
+                  await refresh();
+                  go('material/' + s.id);
+                }
+              }),
+            },
+            'Save as a new material',
+          ),
+      ),
+      line(
+        'Cell',
+        h('button.sm', { onclick: G({ op: 'primitive' }) }, 'Smallest cell'),
+        h('button.sm', { onclick: G({ op: 'conventional' }) }, 'Standard cell'),
+      ),
+      line(
+        'Repeat',
+        num(n, 0),
+        num(n, 1),
+        num(n, 2),
+        h('button.sm', { onclick: G(() => ({ op: 'supercell', n })) }, 'Make supercell'),
+      ),
+      cur.character === 'layered' &&
+        line(
+          'Single layer',
+          h('button.sm', { onclick: G({ op: 'monolayer', vacuum: 15 }) }, 'Peel off one layer'),
+        ),
+      line(
+        'Strain along a, b, c (%)',
+        [0, 1, 2].map(i =>
+          h('input', {
+            type: 'number',
+            step: 0.5,
+            value: 0,
+            style: { width: '72px' },
+            oninput: e => (st[i] = +e.target.value),
+          }),
+        ),
+        h('button.sm', { onclick: G(() => ({ op: 'strain', percent: st })) }, 'Apply'),
+      ),
+      line(
+        'Scale every length by',
+        h('input', {
+          type: 'number',
+          step: 0.005,
+          value: 1,
+          style: { width: '90px' },
+          oninput: e => (fac = +e.target.value),
+        }),
+        h('button.sm', { onclick: G(() => ({ op: 'scale', factor: fac })) }, 'Apply'),
+      ),
+      line(
+        'Replace all',
+        select(els, sw.from, v => (sw.from = v), { style: 'width:80px' }),
+        'by',
+        elIn(sw, 'to'),
+        h('button.sm', { onclick: G(() => ({ op: 'swap', from: sw.from, element: sw.to })) }, 'Replace'),
+      ),
+      line(
+        'Random alloy: replace',
+        h('input', {
+          type: 'number',
+          step: 0.05,
+          min: 0,
+          max: 1,
+          value: 0.25,
+          style: { width: '78px' },
+          oninput: e => (al.x = +e.target.value),
+        }),
+        'of',
+        select(els, al.from, v => (al.from = v), { style: 'width:80px' }),
+        'by',
+        elIn(al, 'to'),
+        h(
+          'button.sm',
+          { onclick: G(() => ({ op: 'alloy', from: al.from, element: al.to, x: al.x })) },
+          'Mix',
+        ),
+      ),
+      h(
+        'p.muted.small',
+        'The mix is chosen so that its neighbour pairs are as close as possible to a perfectly random alloy. Make a supercell first. Single impurities and vacancies are on the ',
+        link('#/defects?m=' + id, 'Defects and doping'),
+        ' page. After a change of shape or chemistry, relax the structure before you trust other results.',
+      ),
+    );
+  }
+  const atomsTable = () =>
+    h(
+      'div',
+      h(
+        'p.muted.small',
+        'Positions are fractions of the cell vectors. Atoms on the same line are equivalent by symmetry.',
+      ),
+      table(
+        ['Element', 'Equivalent atoms', 'x', 'y', 'z'],
+        cur.sites.map(s => {
+          const a = cur.structure.atoms[s.index];
+          return [a[0], s.count, a[1].toFixed(5), a[2].toFixed(5), a[3].toFixed(5)];
+        }),
+        { num: [1, 2, 3, 4], scroll: true },
+      ),
+    );
+  const xrd = () => {
+    const out = h('div');
+    let wl = 1.5406;
+    const run = () =>
+      into(out, async () => {
+        const p = (await api('tools/xrd', { structure: cur.structure, wavelength: wl })).peaks;
+        const x = [];
+        const y = [];
+        for (let t = 5; t <= 90; t += 0.05) {
+          x.push(+t.toFixed(2));
+          let s = 0;
+          for (const q of p) {
+            const u = (t - q.tt) / 0.11;
+            if (Math.abs(u) < 30) s += q.I / (1 + u * u);
+          }
+          y.push(s);
+        }
+        const top = [...p].sort((a, b) => b.I - a.I).slice(0, 7);
+        return h(
+          'div',
+          chart({
+            title: 'Powder pattern',
+            file: 'xrd',
+            height: 270,
+            x: { label: 'Diffraction angle 2θ (degrees)', lim: [5, 90] },
+            y: { label: 'Intensity (strongest = 100)', zero: true },
+            series: [{ x, y, width: 1.5 }],
+            texts: top.map(q => ({ x: q.tt, y: q.I, text: q.hkl, dy: -6 })),
+          }),
+          h(
+            'details.more',
+            h('summary', 'Lines'),
+            h(
+              'div.body',
+              table(
+                ['Plane', '2θ (°)', 'Spacing (Å)', 'Intensity', 'Equivalent planes'],
+                p
+                  .filter(q => q.I > 0.3)
+                  .map(q => [q.hkl, q.tt.toFixed(3), q.d.toFixed(4), q.I.toFixed(1), q.mult]),
+                { num: [1, 2, 3, 4], scroll: true },
+              ),
+            ),
+          ),
+        );
+      });
+    run();
+    return h(
+      'div',
+      h(
+        'div.row',
+        { style: { marginBottom: '8px' } },
+        h('span.small.muted', 'Radiation'),
+        select(
+          [
+            ['1.5406', 'Cu Kα₁ (1.5406 Å)'],
+            ['0.7093', 'Mo Kα₁ (0.7093 Å)'],
+            ['1.7889', 'Co Kα₁ (1.7889 Å)'],
+            ['1.0', 'Synchrotron, 1.0 Å'],
+          ],
+          '1.5406',
+          v => {
+            wl = +v;
+            run();
+          },
+          { style: 'width:auto' },
+        ),
+      ),
+      out,
+      h(
+        'p.muted.tiny',
+        'Kinematic theory, atoms at rest, neutral-atom form factors. Line positions depend only on the cell; heights are approximate.',
+      ),
+    );
+  };
+  const bz = async () => {
+    const b = await api('tools/bz', { structure: cur.structure });
+    return h(
+      'div.grid.g2',
+      h('div', bzView(b).el, h('p.muted.tiny', 'Orange: the path along which bands are drawn.')),
+      h(
+        'div',
+        h(
+          'p.small',
+          `Lattice: ${b.lattice || 'general'}. Path: ${(b.path || '').replace(/G/g, 'Γ').replace(/,/g, ' | ')}`,
+        ),
+        table(
+          ['Point', 'Fractions of the reciprocal vectors'],
+          Object.entries(b.frac || {}).map(([k, v]) => [
+            k === 'G' ? 'Γ' : k,
+            v.map(x => fmt(x, 4)).join('  '),
+          ]),
+          { scroll: true },
+        ),
+      ),
+    );
+  };
+  const bandsNow = async () => {
+    const b = await api('tools/epm', { material: d.info.formula });
+    const P = b.points;
+    return h(
+      'div',
+      bandChart({
+        x: b.x,
+        ticks: b.ticks,
+        e: [b.e],
+        file: 'epm-bands',
+        ref: 0,
+        lim: [-13, 8],
+        title: `${d.info.formula}, empirical pseudopotentials`,
+      }),
+      h(
+        'p.muted.small',
+        `Fitted to optical data by Cohen and Bergstresser (Phys. Rev. 141, 789, 1966), without spin-orbit coupling. A teaching and preview tool: use DFT for anything new. Direct gap at Γ ${fmt(P.G[4] - P.G[3], 3)} eV; lowest conduction state along Γ–X ${fmt(P.Delta_min.E, 3)} eV.`,
+      ),
+    );
+  };
+  const holes = async () => {
+    const [v, p] = await Promise.all([
+      api('tools/voids', { structure: cur.structure }),
+      cur.info.natoms <= 700 ? api('tools/pores', { structure: cur.structure }) : null,
+    ]);
+    const ch = p ? p.channels.filter(Boolean).length : 0;
+    return h(
+      'div.gap',
+      p &&
+        items([
+          {
+            label: 'Largest cavity',
+            value: p.lcd,
+            unit: 'Å',
+            note: 'Diameter of the biggest ball that fits inside',
+          },
+          {
+            label: 'Widest channel',
+            value: p.pld,
+            unit: 'Å',
+            note:
+              p.pld > 0
+                ? `Biggest ball that can travel through (${ch === 3 ? 'in all directions' : ch + (ch === 1 ? ' direction' : ' directions')})`
+                : 'Closed: nothing can pass',
+          },
+          {
+            label: 'Empty volume',
+            value: 100 * p.void,
+            unit: '%',
+            note: 'Outside all van der Waals spheres',
+          },
+          { label: 'Pore volume', value: p.pore_volume_cm3_g, unit: 'cm³/g' },
+          {
+            label: 'Inner surface',
+            value: Math.round(p.area_m2_g),
+            unit: 'm²/g',
+            note: 'Reachable by a nitrogen-sized ball (radius 1.86 Å)',
+          },
+        ]),
+      v.sites.length
+        ? h(
+            'div',
+            h('h4', 'Possible sites for extra atoms'),
+            table(
+              ['Position (fractions)', 'Room (Å)', 'Surroundings'],
+              v.sites.map(s => [
+                s.pos.map(x => x.toFixed(3)).join('  '),
+                s.radius.toFixed(2),
+                ang(s.neighbours),
+              ]),
+              { num: [1] },
+            ),
+          )
+        : h('p.muted.small', 'Dense crystal: no hole larger than 0.6 Å.'),
+      h(
+        'p.muted.tiny',
+        'Hard spheres with tabulated van der Waals radii. Checked against published values for IRMOF-1, ZIF-8, Mg-MOF-74 and HKUST-1.',
+      ),
+    );
+  };
+  const exporter = () =>
+    h(
+      'div.row',
+      [
+        ['cif', 'CIF'],
+        ['vasp', 'POSCAR'],
+        ['xyz', 'XYZ'],
+        ['espresso', 'Quantum ESPRESSO'],
+      ].map(([k, t]) =>
+        h(
+          'button.sm',
+          {
+            onclick: guard(async () => {
+              const t_ = await api('tools/export', { structure: cur.structure, format: k });
+              save(d.info.formula + { cif: '.cif', vasp: '.vasp', xyz: '.xyz', espresso: '.in' }[k], t_.text);
+            }),
+          },
+          t,
+        ),
+      ),
+    );
+  draw();
+});

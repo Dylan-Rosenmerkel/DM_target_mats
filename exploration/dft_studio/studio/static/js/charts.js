@@ -1,0 +1,617 @@
+/* One line/scatter chart used everywhere: crosshair, legend that switches series, drag to zoom, table view, CSV/SVG/PNG export. */
+'use strict';
+const slot = i => `var(--s${(i % 8) + 1})`;
+const NC = { l: 58, r: 14, t: 10, b: 40 };
+function niceTicks(a, b, n) {
+  const span = b - a;
+  if (!(span > 0)) return [a];
+  const s0 = span / n;
+  const p = 10 ** Math.floor(Math.log10(s0));
+  const s = [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= s0 * 0.999);
+  const out = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-9; v += s)
+    out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
+  return out;
+}
+function logTicks(a, b, n) {
+  const i = Math.ceil(a - 1e-9);
+  const j = Math.floor(b + 1e-9);
+  const st = Math.max(1, Math.ceil((j - i + 1) / n));
+  const out = [];
+  for (let k = i; k <= j; k += st) out.push(k);
+  if (out.length < 2) return niceTicks(a, b, 4);
+  return out;
+}
+function chart(o) {
+  const box = h('div.chart');
+  const series = o.series
+    .filter(s => s && s.x && s.x.length)
+    .map((s, i) => ({ ...s, color: s.color || slot(s.slot ?? i), on: !s.hidden, Y: s.ys || [s.y] }));
+  const X = o.x || {};
+  const Y = o.y || {};
+  const lx = v => (X.log ? Math.log10(v) : v);
+  const ly = v => (Y.log ? Math.log10(v) : v);
+  const fx = o.fmtx || (v => fmt(v, 4));
+  const fy = o.fmty || (v => fmt(v, 4));
+  let zoom = null;
+  let W = 0;
+  const H = o.height || 270;
+  const wrap = h('div', { style: { position: 'relative' } });
+  const tip = h('div.tip', { hidden: true });
+  const named = series.filter(s => s.name);
+  if (o.title) box.append(h('div.ct', o.title));
+  if (named.length > 1 || o.legend)
+    box.append(
+      h(
+        'div.leg',
+        named.map(s => {
+          const b = h(
+            'button',
+            {
+              type: 'button',
+              'aria-pressed': 'true',
+              title: 'Show or hide',
+              onclick: () => {
+                s.on = !s.on;
+                b.setAttribute('aria-pressed', String(s.on));
+                draw();
+              },
+            },
+            h(s.points && !s.line ? 'i.sq' : 'i', {
+              style:
+                s.points && !s.line
+                  ? { background: s.color }
+                  : { borderColor: s.color, borderTopStyle: s.dash ? 'dashed' : 'solid' },
+            }),
+            s.name,
+          );
+          if (!s.on) b.setAttribute('aria-pressed', 'false');
+          return b;
+        }),
+      ),
+    );
+  box.append(
+    h(
+      'div.tools',
+      h('button', { title: 'Numbers as a table', onclick: tableView }, 'Table'),
+      h(
+        'button',
+        {
+          title: 'Download the numbers',
+          onclick: () => save((o.file || 'chart') + '.csv', csv(), 'text/csv'),
+        },
+        'CSV',
+      ),
+      h(
+        'button',
+        {
+          title: 'Download as vector image',
+          onclick: () => save((o.file || 'chart') + '.svg', plain(), 'image/svg+xml'),
+        },
+        'SVG',
+      ),
+      h('button', { title: 'Download as picture', onclick: png }, 'PNG'),
+    ),
+  );
+  box.append(wrap);
+  wrap.append(tip);
+  let svg = null;
+  const vis = () => series.filter(s => s.on);
+  function range() {
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    const eat = v => {
+      if (isFinite(v)) {
+        if (v < y0) y0 = v;
+        if (v > y1) y1 = v;
+      }
+    };
+    for (const s of vis())
+      for (const v of s.x) {
+        const q = lx(v);
+        if (isFinite(q)) {
+          if (q < x0) x0 = q;
+          if (q > x1) x1 = q;
+        }
+      }
+    if (X.lim) [x0, x1] = [X.lim[0] == null ? x0 : lx(X.lim[0]), X.lim[1] == null ? x1 : lx(X.lim[1])];
+    if (zoom) [x0, x1] = zoom.x;
+    for (const s of vis())
+      for (const y of s.Y)
+        for (let i = 0; i < y.length; i++) {
+          const q = lx(s.x[i]);
+          if (y[i] != null && q >= x0 && q <= x1) eat(ly(y[i]));
+        }
+    for (const l of o.hlines || []) if (l.fit) eat(ly(l.y));
+    if (!isFinite(y0)) [y0, y1] = [0, 1];
+    if (Y.log && y1 - y0 > (Y.span || 60)) y0 = y1 - (Y.span || 60);
+    const p = (y1 - y0 || Math.abs(y1) * 0.1 || 1) * 0.06;
+    const base = Y.zero && y0 >= 0 && !Y.log;
+    y0 = base ? 0 : y0 - p;
+    y1 += p;
+    if (Y.lim) [y0, y1] = [Y.lim[0] == null ? y0 : ly(Y.lim[0]), Y.lim[1] == null ? y1 : ly(Y.lim[1])];
+    if (zoom && zoom.y) [y0, y1] = zoom.y;
+    if (x1 === x0) {
+      x0 -= 0.5;
+      x1 += 0.5;
+    }
+    return [x0, x1, y0, y1];
+  }
+  let R;
+  let sx;
+  let sy;
+  const id = 'c' + Math.random().toString(36).slice(2, 8);
+  function draw() {
+    W = wrap.clientWidth || 600;
+    R = range();
+    const [x0, x1, y0, y1] = R;
+    const m = { ...NC, ...(o.margin || {}) };
+    if (!Y.label && !o.margin) m.l = 46;
+    if (!X.label) m.b = 25;
+    const w = W - m.l - m.r;
+    const hh = H - m.t - m.b;
+    sx = v => m.l + ((lx(v) - x0) / (x1 - x0)) * w;
+    sy = v => m.t + hh - ((ly(v) - y0) / (y1 - y0)) * hh;
+    const g = h('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      height: H,
+      role: 'img',
+      'aria-label':
+        (o.title || o.label || 'Chart') + (Y.label ? `: ${Y.label} against ${X.label || 'x'}` : ''),
+    });
+    const T = (x, y, t, a = {}) => {
+      const e = h('text', { x, y, 'font-size': 11.5, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
+      e.textContent = t;
+      return e;
+    };
+    g.append(
+      h(
+        'defs',
+        h(
+          'clipPath',
+          { id },
+          h('rect', { x: m.l, y: m.t - 1, width: Math.max(0, w), height: Math.max(0, hh + 2) }),
+        ),
+      ),
+    );
+    const yt = Y.ticks || (Y.log ? logTicks(y0, y1, 6) : niceTicks(y0, y1, Math.max(2, Math.round(hh / 44))));
+    const xt = X.ticks
+      ? X.ticks.filter(([v]) => lx(v) >= x0 - 1e-9 && lx(v) <= x1 + 1e-9)
+      : (X.log
+          ? logTicks(x0, x1, Math.max(3, Math.round(w / 74)))
+          : niceTicks(x0, x1, Math.max(2, Math.round(w / 84)))
+        ).map(v => [X.log ? 10 ** v : v, null]);
+    const tl = v => {
+      if (Math.abs(v - Math.round(v)) < 1e-6) {
+        const k = Math.round(v);
+        return k >= -2 && k <= 3 ? String(+(10 ** k).toPrecision(3)) : '10' + sup(k);
+      }
+      return fmt(10 ** v, 2);
+    };
+    for (const b of o.bands || []) {
+      const a =
+        b.x0 != null
+          ? { x: sx(b.x0), width: Math.max(0, sx(b.x1) - sx(b.x0)), y: m.t, height: hh }
+          : { x: m.l, width: w, y: sy(b.y1), height: Math.max(0, sy(b.y0) - sy(b.y1)) };
+      g.append(
+        h(
+          'g',
+          { 'clip-path': `url(#${id})` },
+          h('rect', { ...a, fill: b.color || 'var(--accent)', opacity: b.opacity || 0.1 }),
+        ),
+      );
+      if (b.label)
+        g.append(
+          T(
+            b.x0 != null ? sx((b.x0 + b.x1) / 2) : m.l + w - 6,
+            b.x0 != null ? m.t + 13 : a.y + a.height / 2 + 4,
+            b.label,
+            { 'text-anchor': b.x0 != null ? 'middle' : 'end' },
+          ),
+        );
+    }
+    for (const v of yt) {
+      const q = Y.log ? 10 ** v : v;
+      const y = sy(q);
+      if (y < m.t - 1 || y > m.t + hh + 1) continue;
+      g.append(
+        h('line', { x1: m.l, x2: m.l + w, y1: y, y2: y, stroke: 'var(--grid)', 'stroke-width': 1 }),
+        T(m.l - 7, y + 4, Y.log ? tl(v) : fmt(v, 4), {
+          'text-anchor': 'end',
+          style: 'font-variant-numeric:tabular-nums',
+        }),
+      );
+    }
+    let last = -1e9;
+    for (const [v, t] of xt) {
+      const x = sx(v);
+      const s = t == null ? (X.log ? tl(Math.log10(v)) : fmt(v, 4)) : t;
+      if (X.ticks)
+        g.append(
+          h('line', { x1: x, x2: x, y1: m.t, y2: m.t + hh, stroke: 'var(--axis)', 'stroke-width': 0.8 }),
+        );
+      if (x - last < (X.ticks ? 9 : 24)) continue;
+      last = x;
+      g.append(T(x, m.t + hh + 16, s));
+    }
+    g.append(h('line', { x1: m.l, x2: m.l + w, y1: m.t + hh, y2: m.t + hh, stroke: 'var(--axis)' }));
+    if (X.label) g.append(T(m.l + w / 2, H - 4, X.label));
+    if (Y.label) g.append(T(0, 0, Y.label, { transform: `translate(12 ${m.t + hh / 2}) rotate(-90)` }));
+    const P = h('g', { 'clip-path': `url(#${id})` });
+    g.append(P);
+    for (const l of o.hlines || []) {
+      P.append(
+        h('line', {
+          x1: m.l,
+          x2: m.l + w,
+          y1: sy(l.y),
+          y2: sy(l.y),
+          stroke: l.color || 'var(--ink3)',
+          'stroke-width': 1.2,
+          'stroke-dasharray': l.dash || '5 4',
+        }),
+      );
+      if (l.label)
+        g.append(
+          T(m.l + (l.at === 'left' ? 6 : w - 5), sy(l.y) - 5, l.label, {
+            'text-anchor': l.at === 'left' ? 'start' : 'end',
+          }),
+        );
+    }
+    for (const l of o.vlines || [])
+      if (lx(l.x) >= x0 && lx(l.x) <= x1) {
+        P.append(
+          h('line', {
+            x1: sx(l.x),
+            x2: sx(l.x),
+            y1: m.t,
+            y2: m.t + hh,
+            stroke: l.color || 'var(--ink3)',
+            'stroke-width': 1.2,
+            'stroke-dasharray': '4 4',
+          }),
+        );
+        if (l.label) {
+          const e = sx(l.x) > m.l + w * 0.7;
+          g.append(
+            T(sx(l.x) + (e ? -5 : 5), m.t + 12 + (l.dy || 0), l.label, {
+              'text-anchor': e ? 'end' : 'start',
+            }),
+          );
+        }
+      }
+    for (const s of vis()) {
+      if (!s.points || s.line) {
+        let d = '';
+        for (const y of s.Y) {
+          let pen = false;
+          for (let i = 0; i < y.length; i++) {
+            const v = y[i];
+            const b = sy(v);
+            const a = sx(s.x[i]);
+            if (v == null || !isFinite(a) || !isFinite(b)) {
+              pen = false;
+              continue;
+            }
+            d += (pen ? 'L' : 'M') + a.toFixed(1) + ' ' + Math.max(-4000, Math.min(4000, b)).toFixed(1);
+            pen = true;
+          }
+        }
+        if (s.area)
+          P.append(
+            h('path', {
+              d:
+                d +
+                `L${sx(s.x[s.x.length - 1]).toFixed(1)} ${sy(Y.log ? 10 ** y0 : Math.max(0, y0))}L${sx(s.x[0]).toFixed(1)} ${sy(Y.log ? 10 ** y0 : Math.max(0, y0))}Z`,
+              fill: s.color,
+              opacity: 0.14,
+              stroke: 'none',
+            }),
+          );
+        P.append(
+          h('path', {
+            d,
+            fill: 'none',
+            stroke: s.color,
+            'stroke-width': s.width || 2,
+            'stroke-linejoin': 'round',
+            'stroke-dasharray': s.dash || null,
+            opacity: s.opacity || null,
+          }),
+        );
+      }
+      if (s.points)
+        for (const y of s.Y)
+          y.forEach((v, i) => {
+            if (v != null && isFinite(sy(v)) && isFinite(sx(s.x[i])))
+              P.append(
+                h('circle', {
+                  cx: sx(s.x[i]),
+                  cy: sy(v),
+                  r: s.r || 4.2,
+                  fill: s.color,
+                  stroke: 'var(--surface)',
+                  'stroke-width': 1.6,
+                }),
+              );
+          });
+      if (s.label) {
+        const y = s.Y[0];
+        const i = y.length - 1;
+        g.append(T(sx(s.x[i]) - 4, sy(y[i]) - 7, s.label, { 'text-anchor': 'end' }));
+      }
+    }
+    for (const t of o.texts || [])
+      g.append(T(sx(t.x), sy(t.y) + (t.dy || 0), t.text, { 'text-anchor': t.anchor || 'middle' }));
+    const cross = h('line', {
+      y1: m.t,
+      y2: m.t + hh,
+      stroke: 'var(--ink3)',
+      'stroke-width': 1,
+      visibility: 'hidden',
+    });
+    const dots = h('g');
+    const brush = h('rect', {
+      y: m.t,
+      height: hh,
+      fill: 'var(--accent)',
+      opacity: 0.13,
+      visibility: 'hidden',
+    });
+    const hit = h('rect', {
+      x: m.l,
+      y: m.t,
+      width: Math.max(0, w),
+      height: hh,
+      fill: 'transparent',
+      style: 'cursor:crosshair;touch-action:pan-y',
+    });
+    g.append(cross, brush, dots, hit);
+    let start = null;
+    const at = e => {
+      const r = g.getBoundingClientRect();
+      return [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height];
+    };
+    const hide = () => {
+      tip.hidden = true;
+      cross.setAttribute('visibility', 'hidden');
+      dots.replaceChildren();
+    };
+    hit.addEventListener('pointermove', e => {
+      const [px, py] = at(e);
+      if (start != null) {
+        brush.setAttribute('x', Math.min(start, px));
+        brush.setAttribute('width', Math.abs(px - start));
+        brush.setAttribute('visibility', 'visible');
+      }
+      const L = [];
+      let bx = null;
+      let bd = 1e9;
+      for (const s of vis()) {
+        let k = 0;
+        let d = 1e9;
+        for (let i = 0; i < s.x.length; i++) {
+          const q = Math.abs(sx(s.x[i]) - px);
+          if (q < d) {
+            d = q;
+            k = i;
+          }
+        }
+        let y = null;
+        let c = 1e9;
+        for (const Yk of s.Y) {
+          const q = Math.abs(sy(Yk[k]) - py);
+          if (Yk[k] != null && q < c) {
+            c = q;
+            y = Yk[k];
+          }
+        }
+        if (y != null && isFinite(sy(y))) {
+          L.push([s, s.x[k], y]);
+          if (d < bd) {
+            bd = d;
+            bx = s.x[k];
+          }
+        }
+      }
+      if (!L.length) return hide();
+      const n = L.filter(l => Math.abs(sx(l[1]) - sx(bx)) < 6);
+      cross.setAttribute('x1', sx(bx));
+      cross.setAttribute('x2', sx(bx));
+      cross.setAttribute('visibility', 'visible');
+      dots.replaceChildren(
+        ...n.map(l =>
+          h('circle', {
+            cx: sx(l[1]),
+            cy: sy(l[2]),
+            r: 4,
+            fill: l[0].color,
+            stroke: 'var(--surface)',
+            'stroke-width': 2,
+          }),
+        ),
+      );
+      tip.hidden = false;
+      clear(
+        tip,
+        h('div', (o.tipx || (v => `${X.label ? X.label.replace(/ \(.*/, '') + ' ' : ''}${fx(v)}`))(bx, n)),
+        n
+          .slice(0, 10)
+          .map(l =>
+            h(
+              'div',
+              h('i', { style: { background: l[0].color } }),
+              l[0].name ? l[0].name + ' ' : '',
+              h('b', fy(l[2])),
+            ),
+          ),
+      );
+      const r = wrap.getBoundingClientRect();
+      const tx = (sx(bx) * r.width) / W;
+      tip.style.left =
+        Math.max(
+          0,
+          Math.min(r.width - tip.offsetWidth, tx + (tx > r.width * 0.6 ? -tip.offsetWidth - 12 : 12)),
+        ) + 'px';
+      tip.style.top = Math.max(0, Math.min(H - tip.offsetHeight - 6, py - 20)) + 'px';
+    });
+    hit.addEventListener('pointerleave', () => {
+      if (start == null) hide();
+    });
+    hit.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') {
+        start = at(e)[0];
+        hit.setPointerCapture(e.pointerId);
+      }
+    });
+    hit.addEventListener('pointerup', e => {
+      if (start == null) return;
+      const p = at(e)[0];
+      const a = Math.min(start, p);
+      const b = Math.max(start, p);
+      start = null;
+      if (b - a > 8) {
+        const inv = q => x0 + ((q - m.l) / w) * (x1 - x0);
+        zoom = { x: [inv(a), inv(b)] };
+        draw();
+      }
+    });
+    hit.addEventListener('dblclick', () => {
+      zoom = null;
+      draw();
+    });
+    if (svg) svg.replaceWith(g);
+    else wrap.prepend(g);
+    svg = g;
+  }
+  function rows() {
+    const S0 = vis();
+    const one = S0.every(
+      s => s.x === S0[0].x || (s.x.length === S0[0].x.length && s.x.every((v, i) => v === S0[0].x[i])),
+    );
+    const hd = [];
+    const cols = [];
+    const nm = (s, i) => (s.name || Y.label || 'y') + (s.Y.length > 1 ? ' ' + (i + 1) : '');
+    if (one && S0.length) {
+      hd.push(X.label || 'x');
+      cols.push(S0[0].x);
+      for (const s of S0)
+        s.Y.forEach((y, i) => {
+          hd.push(nm(s, i));
+          cols.push(y);
+        });
+    } else
+      for (const s of S0) {
+        hd.push((s.name || '') + ' ' + (X.label || 'x'));
+        cols.push(s.x);
+        s.Y.forEach((y, i) => {
+          hd.push(nm(s, i));
+          cols.push(y);
+        });
+      }
+    const n = Math.max(0, ...cols.map(c => c.length));
+    return [hd, Array.from({ length: n }, (_, i) => cols.map(c => c[i]))];
+  }
+  function csv() {
+    const [a, b] = rows();
+    return [
+      a.map(t => (/[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t)).join(','),
+      ...b.map(r => r.map(v => v ?? '').join(',')),
+    ].join('\n');
+  }
+  function tableView() {
+    const [a, b] = rows();
+    dialog(
+      o.title || 'Numbers',
+      h(
+        'div',
+        b.length > 600 && h('p.muted.small', `First 600 of ${b.length} rows; the CSV file has all of them.`),
+        table(
+          a.slice(0, 14),
+          b.slice(0, 600).map(r => r.slice(0, 14)),
+          { scroll: true, num: a.map((_, i) => i), d: 6 },
+        ),
+      ),
+      true,
+    );
+  }
+  function plain() {
+    const c = svg.cloneNode(true);
+    const cs = getComputedStyle(document.documentElement);
+    c.setAttribute('xmlns', SVGNS);
+    c.setAttribute('width', W);
+    let t = new XMLSerializer()
+      .serializeToString(c)
+      .replace(/var\((--[\w-]+)\)/g, (_, k) => cs.getPropertyValue(k).trim() || '#888');
+    const bg = cs.getPropertyValue('--surface').trim();
+    return t.replace(
+      /(<svg[^>]*>)/,
+      `$1<style>text{font-family:Helvetica,Arial,sans-serif}</style><rect width="100%" height="100%" fill="${bg}"/>`,
+    );
+  }
+  function png() {
+    const i = new Image();
+    const c = document.createElement('canvas');
+    c.width = W * 3;
+    c.height = H * 3;
+    i.onload = () => {
+      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+      c.toBlob(b => save((o.file || 'chart') + '.png', b));
+    };
+    i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(plain());
+  }
+  const ro = new ResizeObserver(() => {
+    if (wrap.clientWidth && Math.abs(wrap.clientWidth - W) > 1) draw();
+  });
+  ro.observe(wrap);
+  S.cleanup.push(() => ro.disconnect());
+  requestAnimationFrame(() => {
+    if (!svg) draw();
+  });
+  box.redraw = draw;
+  box.svgText = plain;
+  return box;
+}
+/* horizontal bars for comparing a few named numbers */
+function bars(rows, o = {}) {
+  const max = o.max || Math.max(...rows.map(r => Math.abs(r[1]) || 0), 1e-9);
+  return h(
+    'div.chart',
+    o.title && h('div.ct', o.title),
+    h(
+      'div',
+      {
+        style: {
+          display: 'grid',
+          gridTemplateColumns: 'max-content minmax(60px,1fr) max-content',
+          gap: '6px 11px',
+          alignItems: 'center',
+          fontSize: '.88rem',
+        },
+      },
+      rows.map(([n, v, c, t]) => [
+        h('span', n),
+        h(
+          'span',
+          {
+            title: t || '',
+            style: { height: '15px', background: 'var(--sunk)', borderRadius: '4px', position: 'relative' },
+          },
+          h('i', {
+            style: {
+              position: 'absolute',
+              inset: 0,
+              right: 'auto',
+              width: Math.max(0.5, 100 * Math.min(1, Math.abs(v || 0) / max)) + '%',
+              background: c || 'var(--s1)',
+              borderRadius: '4px',
+            },
+          }),
+        ),
+        h('span.num', v == null ? '–' : fmt(v, 3) + (o.unit ? ' ' + o.unit : '')),
+      ]),
+    ),
+  );
+}

@@ -1,4 +1,6 @@
 """Where things live and which programs are available. Everything can be overridden by environment variables or config.json in the work folder."""
+
+import contextlib
 import json
 import os
 import shutil
@@ -7,27 +9,31 @@ import sys
 
 from . import REPO
 
-PY = '@python'                                                 # placeholder in command lists: the Python that has GPAW
+PY = '@python'  # placeholder in command lists: the Python that has GPAW
 
 
 def _work():
     v = os.environ.get('DFT_STUDIO_DIR')
     if v:
         return os.path.abspath(os.path.expanduser(v))
-    sys.path.insert(0, os.path.join(REPO, 'src'))
-    try:
-        from dmtargets.paths import WORK
-    except Exception:                                          # noqa: BLE001  (Studio also runs outside this repository)
-        WORK = os.path.expanduser('~/work')
-    finally:
-        sys.path.pop(0)
-    return os.path.join(WORK, 'dft_studio')
+    from dmtargets.paths import WORK as project_work
+
+    return os.path.join(project_work, 'dft_studio')
 
 
 WORK = _work()
 JOBS, USER = os.path.join(WORK, 'jobs'), os.path.join(WORK, 'user_materials')
 CONFIG = os.path.join(WORK, 'config.json')
-DEFAULTS = {'python_gpaw': '', 'qe_bin': '', 'abinit': '', 'mpirun': '', 'cores': 0, 'pseudo_dirs': [], 'max_parallel_jobs': 1, 'mp_api_key_env': 'MP_API_KEY'}
+DEFAULTS = {
+    'python_gpaw': '',
+    'qe_bin': '',
+    'abinit': '',
+    'mpirun': '',
+    'cores': 0,
+    'pseudo_dirs': [],
+    'max_parallel_jobs': 1,
+    'mp_api_key_env': 'MP_API_KEY',
+}
 
 
 def load():
@@ -39,7 +45,9 @@ def load():
 
 
 def store(new):
-    c = load(); c.update({k: v for k, v in new.items() if k in DEFAULTS}); os.makedirs(WORK, exist_ok=True)
+    c = load()
+    c.update({k: v for k, v in new.items() if k in DEFAULTS})
+    os.makedirs(WORK, exist_ok=True)
     with open(CONFIG + '.tmp', 'w') as f:
         json.dump(c, f, indent=1)
     os.replace(CONFIG + '.tmp', CONFIG)
@@ -67,7 +75,13 @@ def python_gpaw():
 
 def qe_bin():
     """Folder with pw.x: setting, then $QE_BIN (as in scripts/env.sh), then the PATH, then this Python environment."""
-    for d in (load()['qe_bin'], os.environ.get('QE_BIN'), os.path.dirname(shutil.which('pw.x') or ''), os.path.dirname(sys.executable), os.path.expanduser(os.path.join(os.environ.get('DMT_OPT', '~/opt'), 'qe', 'bin'))):
+    for d in (
+        load()['qe_bin'],
+        os.environ.get('QE_BIN'),
+        os.path.dirname(shutil.which('pw.x') or ''),
+        os.path.dirname(sys.executable),
+        os.path.expanduser(os.path.join(os.environ.get('DMT_OPT', '~/opt'), 'qe', 'bin')),
+    ):
         if d and os.path.exists(os.path.join(os.path.expanduser(d), 'pw.x')):
             return os.path.abspath(os.path.expanduser(d))
     return ''
@@ -96,13 +110,23 @@ def _root_ok(exe):
     except (OSError, subprocess.SubprocessError):
         return [exe]
     if 'Open MPI' in v:
-        return [exe] + (['--allow-run-as-root'] if hasattr(os, 'geteuid') and os.geteuid() == 0 else []) + ['--bind-to', 'none']
+        return (
+            [exe]
+            + (['--allow-run-as-root'] if hasattr(os, 'geteuid') and os.geteuid() == 0 else [])
+            + ['--bind-to', 'none']
+        )
     return [exe]
 
 
 def pseudo_dirs():
     import glob
-    L = [os.path.expanduser(d) for d in load()['pseudo_dirs']] + [os.path.join(WORK, 'pseudo')] + ([os.environ['ESPRESSO_PSEUDO']] if os.environ.get('ESPRESSO_PSEUDO') else []) + sorted(glob.glob(os.path.join(REPO, 'dft', '*', 'pseudo')))
+
+    L = (
+        [os.path.expanduser(d) for d in load()['pseudo_dirs']]
+        + [os.path.join(WORK, 'pseudo')]
+        + ([os.environ['ESPRESSO_PSEUDO']] if os.environ.get('ESPRESSO_PSEUDO') else [])
+        + sorted(glob.glob(os.path.join(REPO, 'dft', '*', 'pseudo')))
+    )
     return [d for d in dict.fromkeys(L) if os.path.isdir(d)]
 
 
@@ -116,24 +140,68 @@ def engines(refresh=False):
         _ENG = {}
         py = python_gpaw()
         try:
-            r = subprocess.run([py, '-c', 'import gpaw, ase, json; print("VERSION", gpaw.__version__, ase.__version__)'], capture_output=True, text=True, timeout=90)
+            r = subprocess.run(
+                [py, '-c', 'import gpaw, ase, json; print("VERSION", gpaw.__version__, ase.__version__)'],
+                capture_output=True,
+                text=True,
+                timeout=90,
+            )
             v = [x.split()[1] for x in r.stdout.splitlines() if x.startswith('VERSION')]
-            _ENG['gpaw'] = dict(ok=bool(v), version=v[0] if v else '', where=py, why='' if v else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see Guide, Install).')
+            _ENG['gpaw'] = {
+                'ok': bool(v),
+                'version': v[0] if v else '',
+                'where': py,
+                'why': ''
+                if v
+                else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see Guide, Install).',
+            }
         except (OSError, subprocess.SubprocessError) as e:
-            _ENG['gpaw'] = dict(ok=False, version='', where=py, why=str(e))
-        q = qe_bin(); _ENG['qe'] = dict(ok=bool(q), version='', where=q, why='' if q else 'pw.x was not found. Set the folder in Settings, or run: bash scripts/install.sh dft')
+            _ENG['gpaw'] = {'ok': False, 'version': '', 'where': py, 'why': str(e)}
+        q = qe_bin()
+        _ENG['qe'] = {
+            'ok': bool(q),
+            'version': '',
+            'where': q,
+            'why': ''
+            if q
+            else 'pw.x was not found. Set the folder in Settings, or run: bash scripts/install.sh dft',
+        }
         if q:
             try:
-                r = subprocess.run([os.path.join(q, 'pw.x'), '-inp', '/dev/null'], capture_output=True, timeout=30, cwd='/tmp')
-                t = r.stdout.decode(errors='replace'); i = t.find('PWSCF v.'); _ENG['qe']['version'] = t[i + 8:].split()[0] if i > 0 else ''
+                r = subprocess.run(
+                    [os.path.join(q, 'pw.x'), '-inp', '/dev/null'],
+                    capture_output=True,
+                    timeout=30,
+                    cwd='/tmp',
+                )
+                t = r.stdout.decode(errors='replace')
+                i = t.find('PWSCF v.')
+                _ENG['qe']['version'] = t[i + 8 :].split()[0] if i > 0 else ''
             except (OSError, subprocess.SubprocessError):
                 pass
-        a = abinit(); _ENG['abinit'] = dict(ok=bool(a), version='', where=a, why='' if a else 'abinit was not found. Install: conda install -c conda-forge abinit')
+        a = abinit()
+        _ENG['abinit'] = {
+            'ok': bool(a),
+            'version': '',
+            'where': a,
+            'why': '' if a else 'abinit was not found. Install: conda install -c conda-forge abinit',
+        }
         if a:
-            try:
-                _ENG['abinit']['version'] = subprocess.run([a, '--version'], capture_output=True, text=True, timeout=30).stdout.split()[0]
-            except (OSError, subprocess.SubprocessError, IndexError):
-                pass
-        _ENG['vasp'] = dict(ok=False, version='', where='', why='Studio writes VASP inputs; it does not run them.', export=True)
-        m = mpirun(q or os.path.dirname(py)); _ENG['_mpi'] = dict(ok=bool(m), where=' '.join(m), why='' if m else 'No mpirun found: runs use one core.')
+            with contextlib.suppress(OSError, subprocess.SubprocessError, IndexError):
+                _ENG['abinit']['version'] = subprocess.run(
+                    [a, '--version'], capture_output=True, text=True, timeout=30
+                ).stdout.split()[0]
+        _ENG['vasp'] = {
+            'ok': False,
+            'version': '',
+            'where': '',
+            'why': 'Studio writes VASP inputs; it does not run them.',
+            'export': True,
+        }
+        m = mpirun(q or os.path.dirname(py))
+        _ENG['_mpi'] = {
+            'ok': bool(m),
+            'where': ' '.join(m),
+            'why': '' if m else 'No mpirun found: runs use one core.',
+        }
     return _ENG

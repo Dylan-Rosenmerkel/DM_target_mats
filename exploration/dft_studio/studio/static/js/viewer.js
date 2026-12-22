@@ -1,0 +1,879 @@
+/* 3D crystal viewer. WebGL2: spheres are ray-cast (perfectly round at any zoom), bonds and cell edges are cylinders, isosurfaces are
+   meshes made by marching tetrahedra. Drag turns, wheel zooms, right-drag or shift-drag moves, click reads an atom. */
+'use strict';
+const CPK = {
+  H: '#e8e8ea',
+  He: '#d9ffff',
+  Li: '#a86bd6',
+  Be: '#a8d600',
+  B: '#f2a7a2',
+  C: '#54585e',
+  N: '#3a5fd9',
+  O: '#e0332b',
+  F: '#6fd04a',
+  Ne: '#a5dbe8',
+  Na: '#9a5bd0',
+  Mg: '#4fae3a',
+  Al: '#a9a3a8',
+  Si: '#d9b48a',
+  P: '#f08a24',
+  S: '#e5c52b',
+  Cl: '#35c93a',
+  Ar: '#74c6d6',
+  K: '#8547bf',
+  Ca: '#52c43f',
+  Sc: '#c4c4c8',
+  Ti: '#aeb3b8',
+  V: '#9b9ba2',
+  Cr: '#7f91bd',
+  Mn: '#8f71bb',
+  Fe: '#d2632f',
+  Co: '#e07f95',
+  Ni: '#55bf55',
+  Cu: '#c47a38',
+  Zn: '#7a7fab',
+  Ga: '#c08c8c',
+  Ge: '#6a9393',
+  As: '#b678d8',
+  Se: '#f2a01c',
+  Br: '#a03427',
+  Kr: '#5fb5cc',
+  Rb: '#6d33a6',
+  Sr: '#3fbf4c',
+  Y: '#86dcdc',
+  Zr: '#83c6c6',
+  Nb: '#6dabb0',
+  Mo: '#51a5a8',
+  Ru: '#2d8d8d',
+  Rh: '#1d8090',
+  Pd: '#19708a',
+  Ag: '#b4b9c1',
+  Cd: '#e6cd87',
+  In: '#a37573',
+  Sn: '#6d8895',
+  Sb: '#a067b8',
+  Te: '#cf7a12',
+  I: '#8a1d8f',
+  Xe: '#4a9db0',
+  Cs: '#59238c',
+  Ba: '#2faa2f',
+  La: '#70bfe0',
+  Hf: '#59b4e6',
+  Ta: '#57a4e6',
+  W: '#3b86c4',
+  Re: '#3a7ba8',
+  Os: '#386c94',
+  Ir: '#2c5c86',
+  Pt: '#b9bcc6',
+  Au: '#e8b923',
+  Hg: '#a9a9bf',
+  Tl: '#a35549',
+  Pb: '#5b5f66',
+  Bi: '#9650ab',
+  X: '#f4a',
+  Eu: '#61e7c7',
+  Gd: '#45e2c7',
+  Er: '#24d18f',
+};
+const RAD = {
+  H: 0.31,
+  Li: 1.28,
+  Be: 0.96,
+  B: 0.84,
+  C: 0.76,
+  N: 0.71,
+  O: 0.66,
+  F: 0.57,
+  Na: 1.66,
+  Mg: 1.41,
+  Al: 1.21,
+  Si: 1.11,
+  P: 1.07,
+  S: 1.05,
+  Cl: 1.02,
+  K: 2.03,
+  Ca: 1.76,
+  Ga: 1.22,
+  Ge: 1.2,
+  As: 1.19,
+  Se: 1.2,
+  Br: 1.2,
+  Sr: 1.95,
+  In: 1.42,
+  Sn: 1.39,
+  Sb: 1.39,
+  Te: 1.38,
+  I: 1.39,
+  Cs: 2.44,
+  Ba: 2.15,
+  Pb: 1.46,
+  Bi: 1.48,
+};
+const elColor = e => CPK[e] || '#b58ad6';
+const elRad = e => RAD[e] || 1.4;
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+const V = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+  dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  len: a => Math.hypot(a[0], a[1], a[2]),
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: a => {
+    const l = Math.hypot(...a) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+  },
+  frac: (f, C) => [0, 1, 2].map(k => f[0] * C[0][k] + f[1] * C[1][k] + f[2] * C[2][k]),
+};
+const VS_S = `#version 300 es
+in vec2 q;in vec3 c;in float r;in vec3 k;in float id;uniform mat3 R;uniform vec3 o;uniform float s,asp;out vec2 u;out vec3 col;out vec3 vc;out float rr;
+void main(){vec3 p=R*(c-o);vc=p;rr=r;u=q*1.02;col=k;vec2 x=(p.xy+u*r)*s;gl_Position=vec4(x.x/asp,x.y,-p.z*.002,1.);}`;
+const LIGHT = `vec3 shade(vec3 col,vec3 n,float z){vec3 l=normalize(vec3(.35,.55,.85));float d=max(dot(n,l),0.);float a=.5+.5*n.y;float sp=pow(max(reflect(-l,n).z,0.),42.);float rim=pow(1.-max(n.z,0.),3.);vec3 c=col*(.34+.12*a+.66*d)+vec3(sp*.33);c=mix(c,col*.45,rim*.4);return mix(c,bg,clamp((zf-z)*fog,0.,.62));}`;
+const FS_S = `#version 300 es
+precision highp float;in vec2 u;in vec3 col;in vec3 vc;in float rr;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
+void main(){float d=dot(u,u);if(d>1.)discard;float z=sqrt(1.-d);vec3 n=vec3(u,z);float pz=vc.z+z*rr;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),1.);}`;
+const VS_M = `#version 300 es
+in vec3 p;in vec3 n;in vec3 a;in vec3 b;in float r;in vec3 k;uniform mat3 R;uniform vec3 o;uniform float s,asp;uniform int mode;out vec3 nn;out vec3 col;out float pz;
+void main(){vec3 w,m;if(mode==0){vec3 d=b-a;float L=length(d);vec3 z=d/max(L,1e-6);vec3 h=abs(z.x)<.9?vec3(1,0,0):vec3(0,1,0);vec3 x=normalize(cross(z,h));vec3 y=cross(z,x);w=a+x*p.x*r+y*p.y*r+d*p.z;m=x*n.x+y*n.y;}else{w=p;m=n;}vec3 v=R*(w-o);nn=R*m;pz=v.z;col=k;gl_Position=vec4(v.x*s/asp,v.y*s,-v.z*.002,1.);}`;
+const FS_M = `#version 300 es
+precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
+void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
+/* isosurface of a periodic grid (fractional space) by marching tetrahedra -> {pos, nor} in Cartesian coordinates */
+function isosurface(D, sh, C, level) {
+  const [nx, ny, nz] = sh;
+  const at = (i, j, k) =>
+    D[(((i % nx) + nx) % nx) * ny * nz + (((j % ny) + ny) % ny) * nz + (((k % nz) + nz) % nz)];
+  const pos = [];
+  const nor = [];
+  const inv = inv3(C);
+  const TET = [
+    [0, 5, 1, 6],
+    [0, 1, 2, 6],
+    [0, 2, 3, 6],
+    [0, 3, 7, 6],
+    [0, 7, 4, 6],
+    [0, 4, 5, 6],
+  ];
+  const CN = [
+    [0, 0, 0],
+    [1, 0, 0],
+    [1, 1, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+    [1, 0, 1],
+    [1, 1, 1],
+    [0, 1, 1],
+  ];
+  const grad = (i, j, k) => [
+    (at(i + 1, j, k) - at(i - 1, j, k)) * nx,
+    (at(i, j + 1, k) - at(i, j - 1, k)) * ny,
+    (at(i, j, k + 1) - at(i, j, k - 1)) * nz,
+  ];
+  const val = new Array(8);
+  const cart = f => V.frac([f[0] / nx, f[1] / ny, f[2] / nz], C);
+  const gc = g =>
+    V.norm(
+      [0, 1, 2].map(r => -(g[0] * inv[r][0] + g[1] * inv[r][1] + g[2] * inv[r][2]) * Math.sign(level || 1)),
+    );
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < ny; j++)
+      for (let k = 0; k < nz; k++) {
+        let lo = 0;
+        for (let c = 0; c < 8; c++) {
+          val[c] = at(i + CN[c][0], j + CN[c][1], k + CN[c][2]);
+          if (val[c] > level) lo++;
+        }
+        if (!lo || lo === 8) continue;
+        const mid = (a, b) => {
+          const t = (level - val[a]) / (val[b] - val[a] || 1e-12);
+          const A = CN[a];
+          const B = CN[b];
+          const ga = grad(i + A[0], j + A[1], k + A[2]);
+          const gb = grad(i + B[0], j + B[1], k + B[2]);
+          return [
+            cart([i + A[0] + t * (B[0] - A[0]), j + A[1] + t * (B[1] - A[1]), k + A[2] + t * (B[2] - A[2])]),
+            gc([0, 1, 2].map(m => ga[m] + t * (gb[m] - ga[m]))),
+          ];
+        };
+        const tri = (...v) => {
+          for (const [p, n] of v) {
+            pos.push(...p);
+            nor.push(...n);
+          }
+        };
+        for (const T of TET) {
+          const up = T.filter(c => val[c] > level);
+          const dn = T.filter(c => val[c] <= level);
+          if (up.length === 1 || up.length === 3) {
+            const [a, r] = up.length === 1 ? [up[0], dn] : [dn[0], up];
+            tri(mid(a, r[0]), mid(a, r[1]), mid(a, r[2]));
+          } else if (up.length === 2) {
+            const p = mid(up[0], dn[0]);
+            const q = mid(up[0], dn[1]);
+            const r = mid(up[1], dn[1]);
+            const s = mid(up[1], dn[0]);
+            tri(p, q, r);
+            tri(p, r, s);
+          }
+        }
+      }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor) };
+}
+function inv3(C) {
+  const [a, b, c] = C;
+  const v = V.dot(a, V.cross(b, c));
+  const x = V.mul(V.cross(b, c), 1 / v);
+  const y = V.mul(V.cross(c, a), 1 / v);
+  const z = V.mul(V.cross(a, b), 1 / v);
+  return [
+    [x[0], y[0], z[0]],
+    [x[1], y[1], z[1]],
+    [x[2], y[2], z[2]],
+  ];
+}
+/* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]]}); iso([{grid, level, color}]); vectors([[x,y,z]]) */
+class Viewer {
+  constructor(o = {}) {
+    this.o = o;
+    this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    this.zoom = 1;
+    this.pan = [0, 0];
+    this.style = keep.get('style', 'ball');
+    this.rep = [1, 1, 1];
+    this.showCell = true;
+    this.meshes = [];
+    this.arrows = null;
+    this.phase = null;
+    this.spin = false;
+    this.mark = new Set();
+    this.canvas = h('canvas', { tabindex: 0, 'aria-label': 'Crystal structure in 3D. Arrow keys turn it.' });
+    this.leg = h('div.leg');
+    this.info = h('div.pickinfo');
+    this.bar = h('div.bar');
+    this.el = h(
+      'div.viewer',
+      { style: o.height ? { height: o.height + 'px' } : null },
+      this.canvas,
+      this.leg,
+      this.info,
+      this.bar,
+    );
+    const gl = (this.gl = this.canvas.getContext('webgl2', {
+      antialias: true,
+      alpha: false,
+      preserveDrawingBuffer: true,
+    }));
+    if (!gl) {
+      this.canvas.replaceWith(
+        h('div.empty', h('p', 'This browser has no WebGL2, so the 3D view is off. Everything else works.')),
+      );
+    } else {
+      this.ps = this.prog(VS_S, FS_S);
+      this.pm = this.prog(VS_M, FS_M);
+      this.buf = {};
+      const n = 14;
+      const cy = [];
+      for (let i = 0; i < n; i++) {
+        const a = (2 * Math.PI * i) / n;
+        const b = (2 * Math.PI * (i + 1)) / n;
+        const p = [Math.cos(a), Math.sin(a)];
+        const q = [Math.cos(b), Math.sin(b)];
+        cy.push(
+          ...p,
+          0,
+          ...p,
+          0,
+          ...q,
+          0,
+          ...q,
+          0,
+          ...q,
+          1,
+          ...q,
+          0,
+          ...p,
+          0,
+          ...p,
+          0,
+          ...q,
+          1,
+          ...q,
+          0,
+          ...p,
+          1,
+          ...p,
+          0,
+        );
+      }
+      this.cyl = new Float32Array(cy);
+      this.ncyl = n * 6;
+      this.events();
+    }
+    if (!o.bare) this.controls();
+    this.look([1, 0.55, 0.32]);
+    const ro = new ResizeObserver(() => this.draw());
+    ro.observe(this.el);
+    S.cleanup.push(() => {
+      ro.disconnect();
+      cancelAnimationFrame(this.raf);
+      this.dead = true;
+      const x = gl && gl.getExtension('WEBGL_lose_context');
+      if (x) x.loseContext();
+    });
+    this.media = () => this.draw();
+    window.addEventListener('themechange', this.media);
+    S.cleanup.push(() => window.removeEventListener('themechange', this.media));
+  }
+  prog(v, f) {
+    const gl = this.gl;
+    const p = gl.createProgram();
+    for (const [t, s] of [
+      [gl.VERTEX_SHADER, v],
+      [gl.FRAGMENT_SHADER, f],
+    ]) {
+      const x = gl.createShader(t);
+      gl.shaderSource(x, s);
+      gl.compileShader(x);
+      if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x));
+      gl.attachShader(p, x);
+    }
+    gl.linkProgram(p);
+    return p;
+  }
+  controls() {
+    const b = (t, f, title) => h('button', { type: 'button', title, onclick: f }, t);
+    const axis = (t, i) =>
+      b(
+        t,
+        () => {
+          const C = this.data && this.data.cell;
+          this.look(C ? C[i] : [1, 0, 0], C ? C[(i + 2) % 3] : null);
+          this.draw();
+        },
+        `Look along ${t}`,
+      );
+    const st = select(
+      [
+        ['ball', 'Balls and sticks'],
+        ['fill', 'Space filling'],
+        ['stick', 'Sticks'],
+      ],
+      this.style,
+      v => {
+        this.style = v;
+        keep.set('style', v);
+        this.build();
+      },
+      { 'aria-label': 'Drawing style' },
+    );
+    const rp = select(
+      [
+        ['1', '1 cell'],
+        ['2', '2 × 2 × 2'],
+        ['3', '3 × 3 × 3'],
+        ['p', '2 × 2 × 1'],
+      ],
+      '1',
+      v => {
+        this.rep = v === 'p' ? [2, 2, 1] : [+v, +v, +v];
+        this.build();
+        this.fit();
+      },
+      { 'aria-label': 'Cells shown' },
+    );
+    this.repSel = rp;
+    const sp = b(
+      'Turn',
+      () => {
+        this.spin = !this.spin;
+        sp.setAttribute('aria-pressed', String(this.spin));
+        this.loop();
+      },
+      'Keep turning',
+    );
+    this.bar.append(
+      axis('a', 0),
+      axis('b', 1),
+      axis('c', 2),
+      st,
+      rp,
+      sp,
+      b(
+        'Image',
+        () => {
+          this.draw();
+          this.canvas.toBlob(x => save('structure.png', x));
+        },
+        'Save as picture',
+      ),
+    );
+  }
+  look(d, up) {
+    const z = V.norm(d);
+    let u = up || [0, 0, 1];
+    if (Math.abs(V.dot(z, V.norm(u))) > 0.98) u = [0, 1, 0];
+    if (Math.abs(V.dot(z, V.norm(u))) > 0.98) u = [1, 0, 0];
+    const x = V.norm(V.cross(u, z));
+    const y = V.cross(z, x);
+    this.R = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+  }
+  turn(ax, ay) {
+    const c = Math.cos(ax);
+    const s = Math.sin(ax);
+    const d = Math.cos(ay);
+    const t = Math.sin(ay);
+    const M = [d, 0, t, s * t, c, -s * d, -c * t, s, c * d];
+    const R = this.R;
+    const N = new Array(9);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++)
+        N[j * 3 + i] = M[i * 3] * R[j * 3] + M[i * 3 + 1] * R[j * 3 + 1] + M[i * 3 + 2] * R[j * 3 + 2];
+    this.R = N;
+  }
+  events() {
+    const c = this.canvas;
+    let p = null;
+    let moved = 0;
+    const pts = new Map();
+    c.addEventListener('contextmenu', e => e.preventDefault());
+    c.addEventListener('pointerdown', e => {
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      p = [e.clientX, e.clientY];
+      moved = 0;
+      c.setPointerCapture(e.pointerId);
+    });
+    c.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      if (pts.size === 2) {
+        const o = [...pts.entries()].find(([k]) => k !== e.pointerId)[1];
+        const a = pts.get(e.pointerId);
+        const d0 = Math.hypot(a[0] - o[0], a[1] - o[1]);
+        const d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
+        this.zoom *= Math.max(0.8, Math.min(1.25, d1 / (d0 || 1)));
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        return this.draw();
+      }
+      const dx = e.clientX - p[0];
+      const dy = e.clientY - p[1];
+      p = [e.clientX, e.clientY];
+      pts.set(e.pointerId, p);
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (e.buttons === 2 || e.shiftKey) {
+        const s = 2 / (c.clientHeight * this.scale());
+        this.pan[0] += dx * s;
+        this.pan[1] -= dy * s;
+      } else this.turn(dy * 0.0085, dx * 0.0085);
+      this.draw();
+    });
+    c.addEventListener('pointerup', e => {
+      pts.delete(e.pointerId);
+      if (moved < 4) this.click(e);
+    });
+    c.addEventListener('pointercancel', e => pts.delete(e.pointerId));
+    c.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        this.zoom *= Math.exp(-e.deltaY * 0.0012);
+        this.zoom = Math.max(0.2, Math.min(25, this.zoom));
+        this.draw();
+      },
+      { passive: false },
+    );
+    c.addEventListener('dblclick', () => {
+      this.zoom = 1;
+      this.pan = [0, 0];
+      this.draw();
+    });
+    c.addEventListener('keydown', e => {
+      const k = { ArrowLeft: [0, -0.12], ArrowRight: [0, 0.12], ArrowUp: [-0.12, 0], ArrowDown: [0.12, 0] }[
+        e.key
+      ];
+      if (k) {
+        this.turn(...k);
+        this.draw();
+        e.preventDefault();
+      }
+      if (e.key === '+' || e.key === '-') {
+        this.zoom *= e.key === '+' ? 1.15 : 0.87;
+        this.draw();
+      }
+    });
+  }
+  set(d, keepView) {
+    this.data = d;
+    if (!keepView) {
+      this.meshes = [];
+      this.arrows = null;
+    }
+    const els = [...new Set(d.atoms.map(a => a[0]))];
+    clear(
+      this.leg,
+      els.slice(0, 9).map(e => h('span', h('i', { style: { background: elColor(e) } }), e)),
+    );
+    if (d.cell && !keepView) {
+      const n = V.norm(V.cross(d.cell[0], d.cell[1]));
+      const f = V.norm(V.cross(d.cell[1], d.cell[2]));
+      this.look(V.add(V.add(f, V.mul(n, 0.32)), V.mul(V.norm(d.cell[1]), 0.24)), n);
+    }
+    this.build();
+    if (!keepView) this.fit();
+    return this;
+  }
+  build() {
+    const d = this.data;
+    if (!d) return;
+    const [na, nb, nc] = this.rep;
+    const C = d.cell;
+    const rs = this.style === 'fill' ? 1.5 : this.style === 'stick' ? 0 : 0.42;
+    this.sph = [];
+    this.sticks = [];
+    const one = na * nb * nc === 1;
+    const seen = new Set();
+    const inv = !one && C ? inv3(C) : null;
+    for (let i = 0; i < na; i++)
+      for (let j = 0; j < nb; j++)
+        for (let k = 0; k < nc; k++) {
+          const T = C ? V.frac([i, j, k], C) : [0, 0, 0];
+          const m = d.atoms.map((a, q) => {
+            const p = V.add([a[1], a[2], a[3]], T);
+            const r =
+              this.style === 'stick'
+                ? 0.16
+                : this.style === 'fill'
+                  ? elRad(a[0]) * 1.35
+                  : elRad(a[0]) * 0.33 + 0.13;
+            const key = p.map(x => x.toFixed(2)).join();
+            if (!seen.has(key)) {
+              seen.add(key);
+              this.sph.push({ p, r, el: a[0], i: q });
+            }
+            return p;
+          });
+          if (this.style !== 'fill')
+            for (const [a, b] of d.bonds || []) {
+              const A = m[a];
+              const B = m[b];
+              const M = V.mul(V.add(A, B), 0.5);
+              const r = this.style === 'stick' ? 0.16 : 0.095;
+              const key = 'b' + M.map(x => x.toFixed(2)).join();
+              if (seen.has(key)) continue;
+              seen.add(key);
+              this.sticks.push(
+                [A, M, r, rgb(elColor(d.atoms[a][0])), a],
+                [M, B, r, rgb(elColor(d.atoms[b][0])), b],
+              );
+            }
+        }
+    this.edges = [];
+    if (this.showCell && C && !d.nocell) {
+      const F = [
+        [0, 0, 0],
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+        [1, 1, 0],
+        [1, 0, 1],
+        [0, 1, 1],
+        [1, 1, 1],
+      ].map(f => V.frac(f, C));
+      for (const [a, b] of [
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 4],
+        [1, 5],
+        [2, 4],
+        [2, 6],
+        [3, 5],
+        [3, 6],
+        [4, 7],
+        [5, 7],
+        [6, 7],
+      ])
+        this.edges.push([F[a], F[b]]);
+    }
+    this.up = null;
+    this.draw();
+    void rs;
+    void inv;
+  }
+  fit() {
+    const P = this.sph.map(s => s.p).concat((this.edges || []).flat());
+    if (!P.length) return;
+    const lo = [0, 1, 2].map(k => Math.min(...P.map(p => p[k])));
+    const hi = [0, 1, 2].map(k => Math.max(...P.map(p => p[k])));
+    this.center = V.mul(V.add(lo, hi), 0.5);
+    this.radius = Math.max(1.6, ...P.map(p => V.len(V.sub(p, this.center)))) + 0.5;
+    this.zoom = 1;
+    this.pan = [0, 0];
+    this.draw();
+  }
+  scale() {
+    const asp = Math.min(1, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
+    return (0.92 * asp * this.zoom) / (this.radius || 5);
+  }
+  iso(L) {
+    this.meshes = L.map(m => ({ ...m, color: rgb(m.color) }));
+    this.draw();
+  }
+  /* displacement vectors per atom of the original cell: [[re, im] x 3]; phases advance in time */
+  animate(vec, amp = 0.55) {
+    this.vec = vec;
+    this.amp = amp;
+    this.t0 = performance.now();
+    this.loop();
+  }
+  loop() {
+    cancelAnimationFrame(this.raf);
+    const f = () => {
+      if (this.dead || !this.el.isConnected) return;
+      if (this.spin) this.turn(0, 0.006);
+      this.draw();
+      if (this.spin || this.vec) this.raf = requestAnimationFrame(f);
+    };
+    f();
+  }
+  click(e) {
+    const r = this.canvas.getBoundingClientRect();
+    const s = this.scale();
+    const x = ((((e.clientX - r.left) / r.width) * 2 - 1) * r.width) / r.height / s;
+    const y = (1 - ((e.clientY - r.top) / r.height) * 2) / s;
+    let b = null;
+    const R = this.R;
+    for (const a of this.sph || []) {
+      const d = V.sub(a.p, V.add(this.center, [0, 0, 0]));
+      const px = R[0] * d[0] + R[3] * d[1] + R[6] * d[2] + this.pan[0];
+      const py = R[1] * d[0] + R[4] * d[1] + R[7] * d[2] + this.pan[1];
+      const pz = R[2] * d[0] + R[5] * d[1] + R[8] * d[2];
+      if (Math.hypot(px - x, py - y) < Math.max(a.r, 0.18) && (!b || pz > b.z)) b = { a, z: pz };
+    }
+    if (!b) {
+      this.last = null;
+      this.info.textContent = '';
+      return;
+    }
+    const p = b.a.p;
+    const prev = this.last;
+    this.info.textContent =
+      `${b.a.el}  (${p.map(v => v.toFixed(2)).join(', ')}) Å` +
+      (prev && prev !== b.a ? `  ·  ${V.len(V.sub(prev.p, p)).toFixed(3)} Å from the last ${prev.el}` : '');
+    this.last = b.a;
+    if (this.o.onpick) this.o.onpick(b.a, this);
+  }
+  attr(p, name, data, size, div) {
+    const gl = this.gl;
+    const l = gl.getAttribLocation(p, name);
+    if (l < 0) return;
+    const key = name + size + div;
+    const b = this.buf[key] || (this.buf[key] = gl.createBuffer());
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(l);
+    gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(l, div);
+  }
+  draw() {
+    const gl = this.gl;
+    if (!gl || this.dead || !this.sph || !this.center) return;
+    const c = this.canvas;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(c.clientWidth * dpr);
+    const hh = Math.round(c.clientHeight * dpr);
+    if (!w || !hh) return;
+    if (c.width !== w || c.height !== hh) {
+      c.width = w;
+      c.height = hh;
+    }
+    gl.viewport(0, 0, w, hh);
+    const bg = rgb((css('--surface') || '#ffffff').replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'));
+    gl.clearColor(...bg, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    const s = this.scale();
+    const R = this.R;
+    const o = V.sub(
+      this.center,
+      [0, 1, 2].map(k => R[k * 3] * this.pan[0] + R[k * 3 + 1] * this.pan[1]),
+    );
+    const uni = p => {
+      gl.useProgram(p);
+      const u = n => gl.getUniformLocation(p, n);
+      gl.uniformMatrix3fv(u('R'), false, R);
+      gl.uniform3fv(u('o'), o);
+      gl.uniform1f(u('s'), s);
+      gl.uniform1f(u('asp'), w / hh);
+      gl.uniform3fv(u('bg'), bg);
+      gl.uniform1f(u('zf'), this.radius * 0.25);
+      gl.uniform1f(u('fog'), 0.42 / this.radius);
+      gl.uniform1f(u('alpha'), 1);
+      return u;
+    };
+    for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+    let off = null;
+    if (this.vec) {
+      const t = ((performance.now() - this.t0) / 1000) * 2 * Math.PI * 0.8;
+      const C = Math.cos(t);
+      const Sn = Math.sin(t);
+      off = this.vec.map(v => v.map(z => this.amp * (z[0] * C + z[1] * Sn)));
+    }
+    const mv = (p, i) => (off && off[i] ? V.add(p, off[i]) : p);
+    const A = this.sph;
+    const n = A.length;
+    if (n) {
+      uni(this.ps);
+      const cc = new Float32Array(n * 3);
+      const rr = new Float32Array(n);
+      const kk = new Float32Array(n * 3);
+      A.forEach((a, i) => {
+        cc.set(mv(a.p, a.i), i * 3);
+        rr[i] = a.r * (this.mark.has(a.i) ? 1.25 : 1);
+        kk.set(this.mark.has(a.i) ? rgb('#ff3fa4') : rgb(elColor(a.el)), i * 3);
+      });
+      this.attr(this.ps, 'q', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, 0);
+      this.attr(this.ps, 'c', cc, 3, 1);
+      this.attr(this.ps, 'r', rr, 1, 1);
+      this.attr(this.ps, 'k', kk, 3, 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    }
+    for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+    let u = uni(this.pm);
+    gl.uniform1i(u('mode'), 0);
+    const line = rgb(document.documentElement.dataset.theme === 'dark' ? '#7d8792' : '#8d97a3');
+    const E = this.sticks
+      .map(([a, b, r, k, i]) => [mv(a, i), mv(b, i), r, k])
+      .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]));
+    if (E.length) {
+      const m = E.length;
+      const a = new Float32Array(m * 3);
+      const b = new Float32Array(m * 3);
+      const r = new Float32Array(m);
+      const k = new Float32Array(m * 3);
+      E.forEach((e, i) => {
+        a.set(e[0], i * 3);
+        b.set(e[1], i * 3);
+        r[i] = e[2];
+        k.set(e[3], i * 3);
+      });
+      const P = new Float32Array(this.ncyl * 3);
+      const N = new Float32Array(this.ncyl * 3);
+      for (let i = 0; i < this.ncyl; i++) {
+        P.set(this.cyl.subarray(i * 6, i * 6 + 3), i * 3);
+        N.set(this.cyl.subarray(i * 6 + 3, i * 6 + 6), i * 3);
+      }
+      this.attr(this.pm, 'p', P, 3, 0);
+      this.attr(this.pm, 'n', N, 3, 0);
+      this.attr(this.pm, 'a', a, 3, 1);
+      this.attr(this.pm, 'b', b, 3, 1);
+      this.attr(this.pm, 'r', r, 1, 1);
+      this.attr(this.pm, 'k', k, 3, 1);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, this.ncyl, m);
+    }
+    if (this.meshes.length) {
+      for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+      u = uni(this.pm);
+      gl.uniform1i(u('mode'), 1);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      for (const m of this.meshes) {
+        if (!m.pos.length) continue;
+        this.attr(this.pm, 'p', m.pos, 3, 0);
+        this.attr(this.pm, 'n', m.nor, 3, 0);
+        const lk = gl.getAttribLocation(this.pm, 'k');
+        gl.disableVertexAttribArray(lk);
+        gl.vertexAttrib3f(lk, ...m.color);
+        gl.uniform1f(u('alpha'), m.alpha || 0.55);
+        gl.colorMask(false, false, false, false);
+        gl.drawArrays(gl.TRIANGLES, 0, m.pos.length / 3);
+        gl.colorMask(true, true, true, true);
+        gl.depthFunc(gl.LEQUAL);
+        gl.drawArrays(gl.TRIANGLES, 0, m.pos.length / 3);
+        gl.depthFunc(gl.LESS);
+      }
+      gl.disable(gl.BLEND);
+    }
+  }
+}
+const viewer = (d, o) => {
+  const v = new Viewer(o);
+  if (d) v.set(d);
+  return v;
+};
+/* Brillouin zone: faces as polygons, path and special points */
+function bzView(b, o = {}) {
+  const v = new Viewer({ bare: true, height: o.height || 330 });
+  const at = [];
+  const F = b.faces;
+  v.data = { atoms: [], bonds: [], nocell: true };
+  v.sph = Object.entries(b.points)
+    .filter(([k]) => !/\d/.test(k) || true)
+    .map(([k, p]) => ({ p, r: 0.045, el: 'O', i: 0, name: k }));
+  v.sticks = [];
+  v.edges = [];
+  const seen = new Set();
+  for (const f of F)
+    f.forEach((p, i) => {
+      const q = f[(i + 1) % f.length];
+      const m = V.mul(V.add(p, q), 0.5)
+        .map(x => x.toFixed(3))
+        .join();
+      if (!seen.has(m)) {
+        seen.add(m);
+        v.edges.push([p, q]);
+      }
+    });
+  for (const part of (b.path || '').split(',')) {
+    const L = part.match(/[A-Z]\d*/g) || [];
+    for (let i = 0; i + 1 < L.length; i++)
+      if (b.points[L[i]] && b.points[L[i + 1]])
+        v.sticks.push([b.points[L[i]], b.points[L[i + 1]], 0.022, rgb('#f47230'), 0]);
+  }
+  v.center = [0, 0, 0];
+  v.radius = Math.max(...F.flat().map(V.len)) * 1.12;
+  const pos = [];
+  const nor = [];
+  for (const f of F) {
+    const n = V.norm(V.cross(V.sub(f[1], f[0]), V.sub(f[2], f[0])));
+    for (let i = 1; i + 1 < f.length; i++) {
+      pos.push(...f[0], ...f[i], ...f[i + 1]);
+      nor.push(...n, ...n, ...n);
+    }
+  }
+  v.meshes = [{ pos: new Float32Array(pos), nor: new Float32Array(nor), color: rgb('#257de0'), alpha: 0.16 }];
+  const lab = Object.entries(b.points).map(([k, p]) => [
+    h(
+      'span',
+      {
+        style: {
+          position: 'absolute',
+          fontSize: '.82rem',
+          fontWeight: 650,
+          pointerEvents: 'none',
+          transform: 'translate(5px,-15px)',
+        },
+      },
+      k === 'G' ? 'Γ' : k,
+    ),
+    p,
+  ]);
+  lab.forEach(l => v.el.append(l[0]));
+  const d0 = v.draw.bind(v);
+  v.draw = () => {
+    d0();
+    const s = v.scale();
+    const R = v.R;
+    const W = v.canvas.clientWidth;
+    const H = v.canvas.clientHeight;
+    for (const [e, p] of lab) {
+      const x = R[0] * p[0] + R[3] * p[1] + R[6] * p[2] + v.pan[0];
+      const y = R[1] * p[0] + R[4] * p[1] + R[7] * p[2] + v.pan[1];
+      e.style.left = W / 2 + (x * s * H) / 2 + 'px';
+      e.style.top = H / 2 - (y * s * H) / 2 + 'px';
+    }
+  };
+  v.look([1, 0.5, 0.35]);
+  requestAnimationFrame(() => v.draw());
+  void at;
+  return v;
+}

@@ -1,0 +1,408 @@
+/* DFT Studio interface: small helpers used by every page. Plain JavaScript, no libraries, no build step. */
+'use strict';
+const S = { boot: null, pages: {}, cleanup: [], mem: {} };
+const SVGNS = 'http://www.w3.org/2000/svg';
+const SVGT = new Set([
+  'svg',
+  'path',
+  'g',
+  'line',
+  'rect',
+  'circle',
+  'text',
+  'polyline',
+  'polygon',
+  'clipPath',
+  'defs',
+  'tspan',
+  'title',
+]);
+/* h('div.card#id', {onclick, class, ...}, children...) -> element */
+function h(tag, a, ...kids) {
+  const m = tag.match(/^([a-zA-Z0-9]+)?((?:[.#][\w-]+)*)$/);
+  const name = m[1] || 'div';
+  const e = SVGT.has(name) ? document.createElementNS(SVGNS, name) : document.createElement(name);
+  for (const t of m[2].match(/[.#][\w-]+/g) || [])
+    t[0] === '.' ? e.classList.add(t.slice(1)) : (e.id = t.slice(1));
+  if (a && (typeof a !== 'object' || a.nodeType || Array.isArray(a))) {
+    kids.unshift(a);
+    a = null;
+  }
+  for (const k in a || {}) {
+    const v = a[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class')
+      String(v)
+        .split(' ')
+        .forEach(c => c && e.classList.add(c));
+    else if (k === 'style' && typeof v === 'object')
+      for (const p in v) p.startsWith('--') ? e.style.setProperty(p, v[p]) : (e.style[p] = v[p]);
+    else if (k === 'value' && name !== 'option' && name !== 'li') e.value = v;
+    else if (k === 'checked' || k === 'disabled' || k === 'open' || k === 'selected' || k === 'multiple')
+      e[k] = !!v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  add(e, kids);
+  return e;
+}
+function add(e, k) {
+  for (const x of [k].flat(9))
+    if (x != null && x !== false && x !== '') e.append(x.nodeType ? x : document.createTextNode(String(x)));
+  return e;
+}
+const clear = (e, ...k) => {
+  e.replaceChildren();
+  return add(e, k);
+};
+/* ---- text: SrSn2As2 -> subscripts, 1.2e-41 -> 1.2 x 10^-41 */
+function chem(f) {
+  const o = h('span');
+  for (const m of String(f || '').matchAll(/([^0-9.]+)|([0-9.]+)/g)) o.append(m[1] ? m[1] : h('sub', m[2]));
+  return o;
+}
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const sup = n => String(n).replace(/[-0-9]/g, c => SUP[c]);
+function fmt(x, d = 4) {
+  if (x == null || x === '' || Number.isNaN(x)) return '–';
+  if (typeof x !== 'number') return String(x);
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 1e5 || a < 1e-3) {
+    const e = Math.floor(Math.log10(a) + 1e-12);
+    const m = x / 10 ** e;
+    return `${+m.toPrecision(Math.min(d, 3))} × 10${sup(e)}`;
+  }
+  return String(+x.toPrecision(Math.max(d, a >= 1000 ? 4 : 1))).replace('-', '−');
+}
+const UNIT = { 'eV/A': 'eV/Å', A: 'Å', 'A^3/atom': 'Å³/atom', 'cm^-3': 'cm⁻³', 'eV/atom': 'eV/atom' };
+const unit = u => UNIT[u] || u || '';
+const ang = t =>
+  String(t || '')
+    .replace(/(\d) A\b/g, '$1 Å')
+    .replace(/eV\/A\b/g, 'eV/Å')
+    .replace(/cm\^-1/g, 'cm⁻¹');
+function dur(s) {
+  if (s == null || !isFinite(s)) return '–';
+  s = Math.max(0, s);
+  if (s < 90) return Math.round(s) + ' s';
+  if (s < 5400) return Math.round(s / 60) + ' min';
+  if (s < 172800) return (s / 3600).toFixed(s < 36000 ? 1 : 0) + ' h';
+  return (s / 86400).toFixed(1) + ' days';
+}
+const ago = t => {
+  const s = Date.now() / 1000 - t;
+  return s < 60 ? 'just now' : dur(s) + ' ago';
+};
+/* ---- server */
+async function api(path, body) {
+  if (S.snapshot) return S.snapshot(path, body);
+  let r;
+  try {
+    r = await fetch(
+      '/api/' + path,
+      body === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Studio': S.boot ? S.boot.token : '' },
+            body: JSON.stringify(body),
+          },
+    );
+  } catch (e) {
+    throw new Error('Studio is not answering. Is the program still running in its terminal?');
+  }
+  const t = await r.text();
+  let d;
+  try {
+    d = JSON.parse(t);
+  } catch (e) {
+    d = t;
+  }
+  if (!r.ok) throw new Error((d && d.error) || r.statusText);
+  return d;
+}
+function toast(t) {
+  const e = h('div', t);
+  document.getElementById('toast').append(e);
+  setTimeout(() => e.remove(), 5200);
+}
+const guard =
+  f =>
+  async (...a) => {
+    try {
+      return await f(...a);
+    } catch (e) {
+      toast(e.message);
+      console.warn(e);
+    }
+  };
+function errorBox(e) {
+  return h('div.msg.bad', h('b', 'That did not work. '), ang(e.message || e));
+}
+/* run async work into a box, with a waiting line and a readable error */
+async function into(box, f, wait = 'Working…') {
+  const k = (box._k = (box._k || 0) + 1);
+  clear(box, h('p.muted.small', wait));
+  try {
+    const r = await f();
+    if (box._k === k) clear(box, r);
+  } catch (e) {
+    if (box._k === k) clear(box, errorBox(e));
+    console.warn(e);
+  }
+  return box;
+}
+const later = (f, ms = 250) => {
+  let t;
+  return (...a) => {
+    clearTimeout(t);
+    t = setTimeout(() => f(...a), ms);
+  };
+};
+function every(ms, f) {
+  const t = setInterval(() => {
+    if (!document.hidden) f();
+  }, ms);
+  S.cleanup.push(() => clearInterval(t));
+}
+const keep = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem('dfts.' + k);
+      return v == null ? d : JSON.parse(v);
+    } catch (e) {
+      return d;
+    }
+  },
+  set(k, v) {
+    try {
+      localStorage.setItem('dfts.' + k, JSON.stringify(v));
+    } catch (e) {}
+  },
+};
+/* ---- building blocks */
+/* more('Title', 'short hint', content or () => content): click-down section; a function is only run when first opened */
+function more(title, hint, body, open) {
+  const b = h('div.body');
+  const d = h('details.more', { open }, h('summary', h('span', title), hint && h('span.muted', hint)), b);
+  let done = false;
+  const fill = () => {
+    if (done || !d.open) return;
+    done = true;
+    const r = typeof body === 'function' ? body(b) : body;
+    if (r && r.then) into(b, () => r);
+    else if (r) add(b, r);
+  };
+  d.addEventListener('toggle', fill);
+  fill();
+  return d;
+}
+const icon = p => {
+  const s = h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  s.innerHTML = p;
+  return s;
+};
+function seg(opts, val, on, label) {
+  const e = h('div.seg', { role: 'group', 'aria-label': label });
+  const set = v =>
+    [...e.children].forEach((b, i) => b.setAttribute('aria-pressed', String((opts[i][0] ?? opts[i]) === v)));
+  for (const o of opts) {
+    const [v, t] = Array.isArray(o) ? o : [o, o];
+    e.append(
+      h(
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            set(v);
+            on(v);
+          },
+        },
+        t,
+      ),
+    );
+  }
+  set(val);
+  e.set = set;
+  return e;
+}
+function field(label, input, hint) {
+  return h('label.f', h('span', label), input, hint && h('span.hint', hint));
+}
+function numField(label, v, on, a = {}, hint) {
+  const i = h('input', {
+    type: 'number',
+    step: 'any',
+    value: v ?? '',
+    ...a,
+    oninput: () => on(i.value === '' ? null : +i.value),
+  });
+  const f = field(label, i, hint);
+  f.input = i;
+  return f;
+}
+/* scientific input: accepts 1e-8 */
+function sciField(label, v, on, hint) {
+  const i = h('input', {
+    value: String(v),
+    inputmode: 'decimal',
+    spellcheck: 'false',
+    oninput: () => {
+      const x = Number(i.value.replace('×10^', 'e'));
+      i.setAttribute('aria-invalid', String(!isFinite(x)));
+      if (isFinite(x) && i.value.trim()) on(x);
+    },
+  });
+  return field(label, i, hint);
+}
+function check(label, v, on, hint) {
+  const i = h('input', { type: 'checkbox', checked: v, onchange: () => on(i.checked) });
+  return h('label.c', i, h('span', label, hint && h('span.hint', hint)));
+}
+function select(opts, v, on, a = {}) {
+  const s = h(
+    'select',
+    { ...a, onchange: () => on(s.value) },
+    opts.map(o => {
+      const [k, t] = Array.isArray(o) ? o : [o, o];
+      return h('option', { value: k, selected: String(k) === String(v) }, t);
+    }),
+  );
+  return s;
+}
+function kv(rows) {
+  return h(
+    'dl.kv',
+    rows.filter(r => r && r[1] != null && r[1] !== '').map(([a, b]) => [h('dt', a), h('dd', b)]),
+  );
+}
+function item(i) {
+  const num = typeof i.value === 'number';
+  const v = num
+    ? fmt(i.value, 4)
+    : i.value == null
+      ? '–'
+      : typeof i.value === 'string'
+        ? i.value.replace(/^\w/, c => c.toUpperCase())
+        : i.value;
+  return h(
+    'div.it',
+    h('div.l', i.label),
+    h('div', { class: 'v' + (num ? '' : ' t') }, v, i.unit && num ? [' ', h('small', unit(i.unit))] : ''),
+    i.note && h('div.n', ang(i.note)),
+  );
+}
+const items = L => h('div.items', L.map(item));
+function table(head, rows, a = {}) {
+  return h(
+    'div',
+    { class: a.scroll ? 'scroll' : 'wide' },
+    h(
+      'table',
+      h(
+        'thead',
+        h(
+          'tr',
+          head.map((t, i) => h('th', { class: a.num && a.num.includes(i) ? 'num' : null }, t)),
+        ),
+      ),
+      h(
+        'tbody',
+        rows.map(r =>
+          h(
+            'tr',
+            r.map((c, i) =>
+              h(
+                'td',
+                { class: a.num && a.num.includes(i) ? 'num' : null },
+                typeof c === 'number' ? fmt(c, a.d || 5) : c,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+function dialog(title, body, wide) {
+  const d = h(
+    'dialog',
+    { style: wide ? { width: 'min(1120px,95vw)' } : null },
+    h(
+      'div.row.between',
+      { style: { marginBottom: '14px' } },
+      h('h2', title),
+      h('button.sm', { onclick: () => d.close(), 'aria-label': 'Close' }, 'Close'),
+    ),
+    body,
+  );
+  d.addEventListener('close', () => d.remove());
+  d.addEventListener('click', e => {
+    if (e.target === d) d.close();
+  });
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+function save(name, text, type = 'text/plain') {
+  const u = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type }));
+  const a = h('a', { href: u, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 2000);
+}
+const copy = guard(async t => {
+  await navigator.clipboard.writeText(t);
+  toast('Copied');
+});
+const doi = r =>
+  r && r[1]
+    ? h('a', { href: 'https://doi.org/' + r[1], target: '_blank', rel: 'noopener' }, r[0])
+    : r && r[0];
+const link = (href, ...t) => h('a', { href }, t);
+/* a word with a plain explanation on hover, focus or tap; texts live in guide.js */
+const term = (w, key) => {
+  const t = GLOSSARY[key || w];
+  return t ? h('span.term', { tabindex: 0, title: t, onclick: () => toast(t) }, w) : w;
+};
+/* ---- pages and addresses: #/name/arg?x=1 */
+function page(name, f) {
+  S.pages[name] = f;
+}
+const go = p => {
+  location.hash = '#/' + p;
+};
+function route() {
+  const [p, q] = (location.hash.replace(/^#\/?/, '') || 'materials').split('?');
+  const a = p.split('/').map(decodeURIComponent);
+  return { name: a[0], args: a.slice(1), q: Object.fromEntries(new URLSearchParams(q || '')) };
+}
+async function show() {
+  const r = route();
+  const f = S.pages[r.name] || S.pages.materials;
+  const m = document.getElementById('main');
+  S.cleanup.splice(0).forEach(x => x());
+  document.querySelectorAll('dialog').forEach(d => d.close());
+  nav(r.name);
+  clear(m);
+  window.scrollTo(0, 0);
+  const box = h('div');
+  m.append(box);
+  try {
+    await f(box, r);
+  } catch (e) {
+    console.error(e);
+    clear(box, errorBox(e));
+  }
+  const t = box.querySelector('h1');
+  document.title = (t ? t.textContent + ' · ' : '') + 'DFT Studio';
+}
+const head = (t, sub, ...right) =>
+  h('div.head', h('div', h('h1', t), sub && h('p', sub)), right.length ? h('div.row', right) : null);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fn = id =>
+  id === 'libxc' ? S.boot.custom : S.boot.functionals.find(f => f.id === id) || { id, name: id };
+const goal = id => S.boot.goals.find(g => g.id === id) || { id, name: id };
+const engine = id => S.boot.engines.find(g => g.id === id) || { id, name: id };

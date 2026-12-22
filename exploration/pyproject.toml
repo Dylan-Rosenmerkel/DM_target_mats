@@ -1,0 +1,31 @@
+# Formatting and checks for everything under exploration/ (the rest of the repository keeps its own style).
+#   ruff format exploration && ruff check exploration
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RET", "PIE", "BLE"]
+ignore = [
+    "E501",   # the formatter wraps code; long sentences meant for the user stay in one string
+    "E741",   # l is the standard name of the angular momentum
+    "SIM108", # a ternary is not always clearer
+    "B905",   # zip() on arrays of equal length by construction
+]
+
+[tool.ruff.lint.per-file-ignores]
+# stand-alone scripts first put the package on the path, then import it
+"dft_studio/data/*.py" = ["E402"]
+"dft_studio/tests/*.py" = ["E402"]
+"speed/*.py" = ["E402"]
+"physics/*.py" = ["E402"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["studio", "dmtargets"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.pytest.ini_options]
+testpaths = ["dft_studio/tests"]

@@ -1,9 +1,10 @@
 """GPAW: writes one readable, self-contained Python script per job. The script needs GPAW and ASE only (phonopy for phonons) and can be
 copied to any machine. What the interface previews is exactly what runs."""
-import json
+
 import os
 
 from .. import methods as M
+from ..files import read_json
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
@@ -13,16 +14,17 @@ def _lit(rows, ind='         '):
 
 
 def _atoms(name, s, moments=None):
-    sy = [a[0] for a in s['atoms']]; runs = []
-    for e in sy:                                              # ['Si', 'Si', 'O'] -> ['Si'] * 2 + ['O']
+    sy = [a[0] for a in s['atoms']]
+    runs = []
+    for e in sy:  # ['Si', 'Si', 'O'] -> ['Si'] * 2 + ['O']
         if runs and runs[-1][0] == e:
             runs[-1][1] += 1
         else:
             runs.append([e, 1])
     t = ' + '.join(f"['{e}'] * {n}" if n > 1 else f"['{e}']" for e, n in runs)
-    out = f"{name} = Atoms({t}, pbc=True,\n    cell={_lit(s['cell'])},\n    scaled_positions={_lit([a[1:4] for a in s['atoms']])})\n"
+    out = f'{name} = Atoms({t}, pbc=True,\n    cell={_lit(s["cell"])},\n    scaled_positions={_lit([a[1:4] for a in s["atoms"]])})\n'
     if moments:
-        out += f"{name}.set_initial_magnetic_moments([{', '.join(f'{moments.get(e, 0.0):g}' for e in sy)}])   # ferromagnetic starting guess (Bohr magnetons)\n"
+        out += f'{name}.set_initial_magnetic_moments([{", ".join(f"{moments.get(e, 0.0):g}" for e in sy)}])   # ferromagnetic starting guess (Bohr magnetons)\n'
     return out
 
 
@@ -75,13 +77,16 @@ def edges(e, k, nel, ef, per_band):
     """Band edges. per_band: electrons a band can hold (2, or 1 for one spin channel or with spin-orbit).
     Without spin polarisation bands are counted, so overlapping bands give a negative gap. With it, states below the Fermi level are."""
     if e.shape[0] == 1 and abs(nel / per_band - round(nel / per_band)) < 1e-3:
-        n = int(round(nel / per_band)); v, c = e[:, :, :n], e[:, :, n:]
+        n = int(round(nel / per_band))
+        v, c = e[:, :, :n], e[:, :, n:]
     else:
         count = (e < ef).sum(axis=2)
         if (count != count[:, :1]).any():
             return {'metal': True, 'gap': 0.0, 'fermi': float(ef)}
-        v = np.where(e < ef, e, -np.inf); c = np.where(e >= ef, e, np.inf)
-    iv = np.unravel_index(np.argmax(v), v.shape); ic = np.unravel_index(np.argmin(c), c.shape)
+        v = np.where(e < ef, e, -np.inf)
+        c = np.where(e >= ef, e, np.inf)
+    iv = np.unravel_index(np.argmax(v), v.shape)
+    ic = np.unravel_index(np.argmin(c), c.shape)
     direct = float((c.min(axis=2).min(axis=0) - v.max(axis=2).max(axis=0)).min())
     return {'metal': bool(c[ic] - v[iv] < 1e-3), 'gap': float(c[ic] - v[iv]), 'direct_gap': direct, 'vbm': float(v[iv]), 'cbm': float(c[ic]), 'k_vbm': np.round(k[iv[1]], 5).tolist(),
             'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef)}
@@ -95,7 +100,7 @@ def spin_orbit(calc):
     return np.asarray(soc_eigenstates(calc, **kw).eigenvalues())[None]
 '''
 
-GROUND = '''
+GROUND = """
 # ---- ground state
 progress(0, {total}, 'Self-consistent ground state')
 calc = attach(atoms)
@@ -105,72 +110,129 @@ nspin = calc.get_number_of_spins()
 e, k = eigenvalues(calc)
 gap = edges(e, k, nel, calc.get_fermi_level(), 3 - nspin)
 save(energy_eV=float(energy), nelectrons=float(nel), gap=gap, nk_ibz=len(k){forces})
-{moments}'''
+{moments}"""
 
 
 def script(job):
-    g, p, s = job['goal'], job['params'], job['structure']; f = M.functional(p['functional']); hyb, noE = bool(f.get('hybrid')), bool(f.get('no_energy'))
-    els = sorted({a[0] for a in s['atoms']}); soc = bool(p.get('soc')) and g in ('scf', 'bands'); spin = bool(p.get('spin'))
+    g, p, s = job['goal'], job['params'], job['structure']
+    f = M.functional(p['functional'])
+    hyb, noE = bool(f.get('hybrid')), bool(f.get('no_energy'))
+    els = sorted({a[0] for a in s['atoms']})
+    soc = bool(p.get('soc')) and g in ('scf', 'bands')
+    spin = bool(p.get('spin'))
     xc = '+'.join(M.custom_check(p.get('xc'))) if p['functional'] == 'libxc' else f['gpaw']
     mom = {e: M.MAGMOM[e] for e in els if e in M.MAGMOM} if spin else None
     if spin and not mom:
-        mom = {e: 1.0 for e in els}
+        mom = dict.fromkeys(els, 1.0)
     extra = {}
     if p.get('U') and f.get('needs_U'):
-        extra['setups'] = {e: f":{M.HUBBARD_L[e]},{float(u):g}" for e, u in p['U'].items() if e in els}
+        extra['setups'] = {e: f':{M.HUBBARD_L[e]},{float(u):g}' for e, u in p['U'].items() if e in els}
     nsoc = 100 if set(els) & HEAVY else 30
     opts = dict(p.get('options') or {})
     if g == 'optics':
-        extra['nbands'] = 'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -max(20, 6 * len(s['atoms']))
+        extra['nbands'] = (
+            'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -max(20, 6 * len(s['atoms']))
+        )
     elif soc and g == 'scf':
         extra['nbands'] = -nsoc
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 else 1e-6}
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
-    imp = ['import json', 'import os', 'import time', '', 'import numpy as np', 'from ase import Atoms', 'from gpaw import GPAW, PW, FermiDirac', 'from gpaw.mpi import world']
+    imp = [
+        'import json',
+        'import os',
+        'import time',
+        '',
+        'import numpy as np',
+        'from ase import Atoms',
+        'from gpaw import GPAW, PW, FermiDirac',
+        'from gpaw.mpi import world',
+    ]
     if soc:
-        imp.insert(0, 'import inspect'); imp.append('from gpaw.spinorbit import soc_eigenstates')
-    H = [f'"""{job["name"]}: {M.get(M.GOALS, g)["name"].lower()} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
-         f'Text output goes to gpaw.txt, numbers to results.json.\n"""', '\n'.join(imp)]
+        imp.insert(0, 'import inspect')
+        imp.append('from gpaw.spinorbit import soc_eigenstates')
+    H = [
+        f'"""{job["name"]}: {M.get(M.GOALS, g)["name"].lower()} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
+        f'Text output goes to gpaw.txt, numbers to results.json.\n"""',
+        '\n'.join(imp),
+    ]
     if p.get('_disp') or f.get('disp'):
         meth = 'PBEsol' if p['functional'].startswith('PBEsol') else 'PBE'
-        disp = f"def DISPERSION(calc):\n    \"\"\"Adds the {f['name']} van der Waals term (package dftd3 / simple-dftd3).\"\"\"\n    from dftd3.ase import DFTD3\n    return DFTD3(method='{meth}', damping='{f['disp']}').add_calculator(calc)\n"
+        disp = f'def DISPERSION(calc):\n    """Adds the {f["name"]} van der Waals term (package dftd3 / simple-dftd3)."""\n    from dftd3.ase import DFTD3\n    return DFTD3(method=\'{meth}\', damping=\'{f["disp"]}\').add_calculator(calc)\n'
     else:
         disp = 'def DISPERSION(calc):\n    return calc                                              # no van der Waals correction in this job\n'
     note = '  # the libxc spelling' if '+' in xc else ''
-    H.append(f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in p['kpts'])})              # k-points along each reciprocal vector\n"
-             f"SMEARING = {float(p['smearing']):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEXTRA = {extra!r}")
+    H.append(
+        f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in p['kpts'])})              # k-points along each reciprocal vector\n"
+        f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEXTRA = {extra!r}'
+    )
     H.append(disp)
     if g != 'interface':
-        H.append('# ---- structure: cell vectors in Angstrom, positions as fractions of them\n' + _atoms('atoms', s, mom))
+        H.append(
+            '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
+            + _atoms('atoms', s, mom)
+        )
     H.append(COMMON.strip('\n') + (SOC.rstrip('\n') if soc else ''))
-    en = 'atoms.get_potential_energy()' + ("                          # this functional defines no energy; the number only tracks convergence" if noE else '')
-    ground = lambda total, forces=True: GROUND.format(total=total, energy=en, forces=', forces=atoms.get_forces().tolist()' if forces and not noE else '',      # noqa: E731
-                                                      moments="save(magnetic_moments=[float(m) for m in calc.get_magnetic_moments()], total_moment=float(calc.get_magnetic_moment()))\n" if spin else '').strip('\n')
-    B = globals()['_' + g](p, s, opts, f, dict(soc=soc, spin=spin, nsoc=nsoc, ground=ground, hyb=hyb, noE=noE, mom=mom, job=job))
-    return '\n\n'.join(x.strip('\n') for x in H) + '\n\n\n' + B.strip('\n') + "\n\nsave(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n"
+    en = 'atoms.get_potential_energy()' + (
+        '                          # this functional defines no energy; the number only tracks convergence'
+        if noE
+        else ''
+    )
+
+    def ground(total, forces=True):
+        return GROUND.format(
+            total=total,
+            energy=en,
+            forces=', forces=atoms.get_forces().tolist()' if forces and not noE else '',
+            moments='save(magnetic_moments=[float(m) for m in calc.get_magnetic_moments()], total_moment=float(calc.get_magnetic_moment()))\n'
+            if spin
+            else '',
+        ).strip('\n')
+
+    B = globals()['_' + g](
+        p,
+        s,
+        opts,
+        f,
+        {
+            'soc': soc,
+            'spin': spin,
+            'nsoc': nsoc,
+            'ground': ground,
+            'hyb': hyb,
+            'noE': noE,
+            'mom': mom,
+            'job': job,
+        },
+    )
+    return (
+        '\n\n'.join(x.strip('\n') for x in H)
+        + '\n\n\n'
+        + B.strip('\n')
+        + "\n\nsave(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n"
+    )
 
 
-SOC_SCF = '''
+SOC_SCF = """
 # ---- spin-orbit coupling
 progress(1, 2, 'Spin-orbit coupling')
 es = spin_orbit(calc)                                         # on every k-point of the full grid
 gap_soc = edges(es, calc.get_bz_k_points(), nel, calc.get_fermi_level(), 1)
 save(gap_scalar=gap, gap=gap_soc)
-'''
+"""
 
 
 def _scf(p, s, o, f, c):
     t = c['ground'](2 if c['soc'] else 1)
     if p['functional'] == 'GLLB-SC':
-        t += '''
+        t += """
 
 # ---- the jump of the potential at the gap: the true GLLB-SC gap is the eigenvalue gap plus this
 if not gap['metal']:
     homo, lumo = calc.get_homo_lumo()
     response = calc.hamiltonian.xc.response
     ks_gap, jump = response.calculate_discontinuity(response.calculate_discontinuity_potential(homo, lumo))
-    save(gap_scalar=dict(gap), gap=dict(gap, gap=gap['gap'] + float(jump), direct_gap=gap['direct_gap'] + float(jump)), discontinuity_eV=float(jump))'''
+    save(gap_scalar=dict(gap), gap=dict(gap, gap=gap['gap'] + float(jump), direct_gap=gap['direct_gap'] + float(jump)), discontinuity_eV=float(jump))"""
     if o.get('density', True):
         t += '\n\n' + DENSITY.strip('\n')
     if c['soc']:
@@ -180,7 +242,8 @@ if not gap['metal']:
 
 def _relax(p, s, o, f, c):
     cell = p.get('relax_cell')
-    return f'''
+    return (
+        f"""
 # ---- move the atoms{' and the cell' if cell else ''} downhill until the largest force is below FMAX
 from ase.optimize import BFGS
 {'from ase.filters import FrechetCellFilter' if cell else ''}
@@ -201,13 +264,20 @@ mover = BFGS({'FrechetCellFilter(atoms)' if cell else 'atoms'}, logfile='relax.l
 mover.attach(record)
 converged = mover.run(fmax=FMAX, steps={int(o.get('max_steps', 60))})
 save(converged=bool(converged))
-'''.replace('\n\nFMAX', '\nFMAX') + ('''
+""".replace('\n\nFMAX', '\nFMAX')
+        + (
+            """
 # ---- the plane-wave basis was chosen for the starting cell: one fresh calculation in the final cell removes that error
-''' if cell else '\n# ---- final electronic structure\n') + '''calc = attach(atoms)
+"""
+            if cell
+            else '\n# ---- final electronic structure\n'
+        )
+        + """calc = attach(atoms)
 energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)
 save(energy_eV=float(energy), gap=edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins()))
-'''
+"""
+    )
 
 
 DENSITY = '''
@@ -242,7 +312,9 @@ if not gap['metal'] and nspin == 1:
 
 def _bands(p, s, o, f, c):
     soc = c['soc']
-    return c['ground'](3 if soc else 2) + f'''
+    return (
+        c['ground'](3 if soc else 2)
+        + f"""
 
 # ---- bands along the standard path between high-symmetry points, with the density kept fixed
 progress(1, {3 if soc else 2}, 'Bands along the path')
@@ -256,13 +328,22 @@ gp = edges(ep, path.kpts, nel, calc.get_fermi_level(), 3 - nspin)
 g0, g1 = np.where(np.abs(k).sum(1) < 1e-6)[0], np.where(np.abs(path.kpts).sum(1) < 1e-6)[0]
 drift = float(np.abs(e[0, g0[0], :nshow - 6] - ep[0, g1[0], :nshow - 6][:e.shape[2]])[:int(nel / 2) + 1].max()) if len(g0) and len(g1) else None
 save(bands={{'x': x.tolist(), 'ticks': [[float(a), str(l)] for a, l in zip(ticks, labels)], 'e': ep.tolist(), 'kpts': path.kpts.tolist(), 'electrons_per_band': 3 - nspin}}, gap_path=gp, path_vs_scf_eV=drift)
-''' + ('''
+"""
+        + (
+            """
 # ---- the same with spin-orbit coupling
 progress(2, 3, 'Spin-orbit coupling')
 es = spin_orbit(b)[:, :, :2 * nshow]
 gp, scalar = edges(es, path.kpts, nel, calc.get_fermi_level(), 1), gp
 save(bands_soc={'x': x.tolist(), 'e': es.tolist(), 'electrons_per_band': 1}, gap_path_scalar=scalar, gap_path=gp)
-''' if soc else '') + ('' if o.get('masses') is False else f'''
+"""
+            if soc
+            else ''
+        )
+        + (
+            ''
+            if o.get('masses') is False
+            else f"""
 # ---- effective masses: energies on a small stencil around each band edge (curvature by finite differences)
 if not gp['metal']:
     progress({2 if soc else 1}, {3 if soc else 2}, 'Effective masses')
@@ -278,11 +359,15 @@ if not gp['metal']:
         n = int(round(nel{'' if soc else ' / 2'}))
         out[edge] = em[:, max(0, n - 6):n].tolist() if edge == 'vbm' else em[:, n:n + 4].tolist()
     save(mass_stencil=out)
-''')
+"""
+        )
+    )
 
 
 def _dos(p, s, o, f, c):
-    return c['ground'](2) + f'''
+    return (
+        c['ground'](2)
+        + f"""
 
 # ---- density of states, total and by element and orbital
 progress(1, 2, 'Projecting the states onto atoms')
@@ -301,13 +386,17 @@ for a, sym in enumerate(atoms.get_chemical_symbols()):
             parts[f'{{sym}} {{name}}'] = parts.get(f'{{sym}} {{name}}', 0) + y
 total = [d.raw_dos(E, spin=s if nspin == 2 else None, width=WIDTH) for s in range(nspin)]
 save(dos={{'e': E.tolist(), 'total': [t.tolist() for t in total], 'parts': {{k_: v.tolist() for k_, v in parts.items()}}, 'ref': float(ref)}})
-'''
+"""
+    )
 
 
 def _converge(p, s, o, f, c):
-    ec = o.get('ecuts') or [round(p['ecut'] * x / 25) * 25 for x in (0.6, 0.8, 1.0, 1.2, 1.4)]; k0 = [int(x) for x in p['kpts']]
-    ks = o.get('kgrids') or sorted({tuple(max(1, round(x * r)) if x > 1 else 1 for x in k0) for r in (0.5, 0.75, 1.0, 1.25, 1.5)})
-    return f'''
+    ec = o.get('ecuts') or [round(p['ecut'] * x / 25) * 25 for x in (0.6, 0.8, 1.0, 1.2, 1.4)]
+    k0 = [int(x) for x in p['kpts']]
+    ks = o.get('kgrids') or sorted(
+        {tuple(max(1, round(x * r)) if x > 1 else 1 for x in k0) for r in (0.5, 0.75, 1.0, 1.25, 1.5)}
+    )
+    return f"""
 # ---- repeat the ground state with better settings until the answer stops moving
 ECUTS = {[float(x) for x in ec]}
 GRIDS = {[tuple(int(v) for v in x) for x in ks]}
@@ -331,11 +420,11 @@ for i, size in enumerate(GRIDS):
     progress(len(ECUTS) + i, total, 'k-points ' + ' x '.join(map(str, size)))
     out['kpts'].append([list(size)] + point(kpts={{'size': size, 'gamma': True}}))
     save(converge=out)
-'''
+"""
 
 
 def _eos(p, s, o, f, c):
-    return f'''
+    return f"""
 # ---- energy against volume (all volumes use the same cutoff and k-points)
 from ase.eos import EquationOfState
 SCALES = np.linspace({1 - float(o.get('range', 0.04)):g}, {1 + float(o.get('range', 0.04)):g}, {int(o.get('npoints', 7))})      # of the lattice constant
@@ -353,12 +442,14 @@ v0, e0, b0 = EquationOfState(V, E, eos='birchmurnaghan').fit()
 x0 = (v0 / start.get_volume()) ** (1 / 3)
 save(eos={{'V': V, 'E': E, 'V0': float(v0), 'E0': float(e0), 'B_GPa': float(b0 * 160.21766), 'scale': float(x0), 'cellpar': (np.array(start.cell.cellpar()) * [x0, x0, x0, 1, 1, 1]).tolist(),
           'inside': bool(min(V) < v0 < max(V)), 'natoms': len(start)}}, energy_eV=float(e0))
-'''
+"""
 
 
 def _optics(p, s, o, f, c):
     q = [int(x) for x in (o.get('q_steps') or [])]
-    return c['ground'](2 + (1 if q else 0), forces=False) + f'''
+    return (
+        c['ground'](2 + (1 if q else 0), forces=False)
+        + f"""
 
 # ---- response to an electric field: random-phase approximation with local fields
 from gpaw.response.df import DielectricFunction
@@ -373,7 +464,9 @@ for axis in {['x'] if _cubic(s) else ['x', 'y', 'z']}:
     nolf, eps = [np.asarray(v) for v in df.get_dielectric_function(q_c=[0, 0, 0], direction=axis)]
     out['directions'][axis] = {{'eps1': eps.real.tolist(), 'eps2': eps.imag.tolist(), 'elf': (-1 / eps).imag.tolist(), 'eps0_nolf': float(nolf[0].real)}}
 save(optics=out)
-''' + (f'''
+"""
+        + (
+            f"""
 # ---- loss function at finite momentum along the first reciprocal vector (multiples of the k-point spacing)
 progress(2, 3, 'Loss function at finite momentum')
 b1 = 2 * np.pi * np.linalg.inv(atoms.cell[:]).T[0]
@@ -383,12 +476,16 @@ for n in {q}:
     _, eps = [np.asarray(v) for v in df.get_dielectric_function(q_c=q_c)]
     qs.append({{'q_invA': float(np.linalg.norm(b1) * n / KPTS[0]), 'elf': (-1 / eps).imag.tolist()}})
     save(optics=dict(out, q=qs))
-''' if q else '')
+"""
+            if q
+            else ''
+        )
+    )
 
 
 def _phonons(p, s, o, f, c):
     n = [int(x) for x in (o.get('supercell') or [2, 2, 2])]
-    return f'''
+    return f"""
 # ---- finite displacements: move one atom at a time in a supercell and read the forces on all the others
 import phonopy
 from phonopy.structure.atoms import PhonopyAtoms
@@ -411,17 +508,20 @@ ph.symmetrize_force_constants()
 if world.rank == 0:
     ph.save('phonopy.yaml', settings={{'force_constants': True}})
 save(phonons_ready=True, supercell=SUPERCELL)
-'''
+"""
 
 
 def _elastic(p, s, o, f, c):
     from ..structures import from_dict
-    cubic = _cubic(s) and _axes_cubic(from_dict(s)); pat = [0, 3] if cubic else [0, 1, 2, 3, 4, 5]; free = len(s['atoms']) > 1
-    return f'''
+
+    cubic = _cubic(s) and _axes_cubic(from_dict(s))
+    pat = [0, 3] if cubic else [0, 1, 2, 3, 4, 5]
+    free = len(s['atoms']) > 1
+    return f"""
 # ---- strain the cell a little in each independent way and read the stress (stiffness = slope of stress against strain)
 from ase.optimize import BFGS
 DELTA = {float(o.get('strain', 0.006)):g}                    # strain amplitude
-PATTERNS = {pat}{' ' * 12}# Voigt numbers xx yy zz yz xz xy{" (cubic crystal: two are enough)" if cubic else ''}
+PATTERNS = {pat}{' ' * 12}# Voigt numbers xx yy zz yz xz xy{' (cubic crystal: two are enough)' if cubic else ''}
 start = atoms.copy()
 out = {{'patterns': PATTERNS, 'delta': DELTA, 'stress': {{}}, 'cubic': {cubic}}}
 n = 0
@@ -439,7 +539,7 @@ for j in PATTERNS:
         out['stress'][f'{{j}}{{"+" if sign > 0 else "-"}}'] = (atoms.get_stress() * 160.21766).tolist()   # GPa, Voigt order
         n += 1
         save(elastic_raw=out)
-'''
+"""
 
 
 AVERAGE = '''
@@ -462,10 +562,14 @@ def bulk_reference(at, txt):
 
 
 def _slab(p, s, o, f, c):
-    r = c['job'].get('extra', {}).get('bulk_reference'); k = c['job'].get('extra', {}).get('kpts_bulk') or p['kpts']; rel = o.get('relax')
+    r = c['job'].get('extra', {}).get('bulk_reference')
+    k = c['job'].get('extra', {}).get('kpts_bulk') or p['kpts']
+    rel = o.get('relax')
     if not r:
         raise ValueError('a surface calculation needs the bulk reference cell (use the slab builder)')
-    return AVERAGE.strip('\n') + f'''
+    return (
+        AVERAGE.strip('\n')
+        + f"""
 
 
 # ---- bulk crystal cut the same way: where its band edges are relative to its average potential
@@ -476,19 +580,38 @@ save(bulk=ref)
 # ---- the slab with empty space on both sides
 progress(1, 2, 'Slab')
 calc = attach(atoms)
-''' .replace(" if True else None", '').replace("bulk_reference(bulk, 'bulk.txt')", f"bulk_reference(bulk, 'bulk.txt')") + ('''from ase.optimize import BFGS
-BFGS(atoms, logfile='relax.log').run(fmax=''' + format(float(p['fmax']), 'g') + ''', steps=60)
-''' if rel else '') + '''energy = atoms.get_potential_energy()
+""".replace(' if True else None', '').replace(
+            "bulk_reference(bulk, 'bulk.txt')", "bulk_reference(bulk, 'bulk.txt')"
+        )
+        + (
+            """from ase.optimize import BFGS
+BFGS(atoms, logfile='relax.log').run(fmax="""
+            + format(float(p['fmax']), 'g')
+            + """, steps=60)
+"""
+            if rel
+            else ''
+        )
+        + """energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)
 g = edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins())
 z, v = potential(atoms, calc)
 save(energy_eV=float(energy), gap=g, profile={'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'period': PERIOD}, symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
-'''.replace('PERIOD', repr(float(c['job']['extra']['period']))).replace('KB', repr(tuple(k)))
+""".replace('PERIOD', repr(float(c['job']['extra']['period']))).replace('KB', repr(tuple(k)))
+    )
 
 
 def _interface(p, s, o, f, c):
-    x = c['job']['extra']; i = x['info']; kb = x.get('kpts_bulk') or p['kpts']; rel = o.get('relax')
-    return AVERAGE.strip('\n').replace('calc = attach(at, txt=txt)', f"calc = attach(at, txt=txt, kpts={{'size': {tuple(int(v) for v in kb)}, 'gamma': True}})") + f'''
+    x = c['job']['extra']
+    i = x['info']
+    kb = x.get('kpts_bulk') or p['kpts']
+    rel = o.get('relax')
+    return (
+        AVERAGE.strip('\n').replace(
+            'calc = attach(at, txt=txt)',
+            f"calc = attach(at, txt=txt, kpts={{'size': {tuple(int(v) for v in kb)}, 'gamma': True}})",
+        )
+        + f"""
 
 
 # ---- the two strained bulk crystals: band edges relative to their own average potential
@@ -502,16 +625,22 @@ save(bulk_b=ref_b)
 # ---- both materials in one periodic cell: how their average potentials line up
 progress(2, 3, 'Interface cell')
 {_atoms('atoms', s, c['mom'])}calc = attach(atoms)
-{"from ase.optimize import BFGS" + chr(10) + "BFGS(atoms, logfile='relax.log').run(fmax=" + format(float(p['fmax']), 'g') + ", steps=60)" + chr(10) if rel else ''}energy = atoms.get_potential_energy()
+{'from ase.optimize import BFGS' + chr(10) + "BFGS(atoms, logfile='relax.log').run(fmax=" + format(float(p['fmax']), 'g') + ', steps=60)' + chr(10) if rel else ''}energy = atoms.get_potential_energy()
 z, v = potential(atoms, calc)
 save(energy_eV=float(energy), forces=atoms.get_forces().tolist(), profile={{'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'periodA': {i['periodA']!r}, 'periodB': {i['periodB']!r}, 'zA': {i['zA']!r}, 'zB': {i['zB']!r}}},
      symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
-'''
+"""
+    )
 
 
 def _defect(p, s, o, f, c):
-    x = c['job']['extra']; q = [int(v) for v in x.get('charges') or [0]]; q = sorted(set(q) | {0}, key=lambda v: (abs(v), v)); ref = x.get('references') or {}; n = 1 + len(q) + len(ref)
-    return f'''
+    x = c['job']['extra']
+    q = [int(v) for v in x.get('charges') or [0]]
+    q = sorted(set(q) | {0}, key=lambda v: (abs(v), v))
+    ref = x.get('references') or {}
+    n = 1 + len(q) + len(ref)
+    return (
+        f'''
 CHARGES = {q}                             # charge states of the defect, units of +e
 SITE = np.array({[round(float(v), 6) for v in x['site']]})      # where the defect is (fractions of the cell)
 
@@ -552,9 +681,15 @@ charges = {{}}
 for i, q in enumerate(CHARGES):
     progress(1 + i, {n}, f'Defect with charge {{q:+d}}')
     calc = attach(atoms, charge=q, txt=f'defect_{{q:+d}}.txt')
-'''.replace('\n#\n', '\n\n') + (f'''    from ase.optimize import BFGS
+'''.replace('\n#\n', '\n\n')
+        + (
+            f"""    from ase.optimize import BFGS
     BFGS(atoms, logfile=f'relax_{{q:+d}}.log').run(fmax={float(p['fmax']):g}, steps=60)
-''' if o.get('relax') else '') + '''    energy = atoms.get_potential_energy()
+"""
+            if o.get('relax')
+            else ''
+        )
+        + """    energy = atoms.get_potential_energy()
     v = site_potentials(calc, atoms)
     e, k = eigenvalues(calc)
     ef = float(calc.get_fermi_level())
@@ -563,38 +698,62 @@ for i, q in enumerate(CHARGES):
     charges[str(q)] = {'energy': float(energy), 'dV': float((v[use] - v0[twin[use]]).mean()), 'dV_spread': float((v[use] - v0[twin[use]]).std()), 'fermi': ef, 'levels': near, 'fmax': float(np.linalg.norm(atoms.get_forces(), axis=1).max()),
                        'moment': float(calc.get_magnetic_moment()), 'positions': atoms.get_scaled_positions().tolist()}
     save(charges=charges, nshell=int(use.sum()))
-''' + ('''
+"""
+        + (
+            """
 # ---- elemental crystals: reference for the energy of the atoms that were added or removed
 mu = {}
-''' + '\n'.join(f"""progress({1 + len(q) + i}, {n}, 'Reference crystal {el}')
+"""
+            + '\n'.join(
+                f"""progress({1 + len(q) + i}, {n}, 'Reference crystal {el}')
 {_atoms('ref', r['structure'], None)}attach(ref, txt='ref_{el}.txt', kpts={{'size': {tuple(int(v) for v in r['kpts'])}, 'gamma': True}}, occupations=FermiDirac({0.1 if r.get('metal') else float(p['smearing'])}))
 mu['{el}'] = float(ref.get_potential_energy() / len(ref))
-save(mu=mu)""" for i, (el, r) in enumerate(ref.items())) + '\n' if ref else '')
+save(mu=mu)"""
+                for i, (el, r) in enumerate(ref.items())
+            )
+            + '\n'
+            if ref
+            else ''
+        )
+    )
 
 
 def _cubic(s):
     """True when the crystal has cubic symmetry (one direction is then enough)."""
     from ..structures import from_dict, spglib
+
     if spglib is None:
         return False
-    at = from_dict(s); d = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    at = from_dict(s)
+    d = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
     return d is not None and d.number >= 195
 
 
 def _axes_cubic(at):
     """True when the fourfold/twofold cubic axes lie along x, y, z of the given cell."""
     import numpy as np
+
     from ..structures import spglib
-    R = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)['rotations']; C = at.cell[:].T; I = np.linalg.inv(C)
-    cart = [C @ r @ I for r in R]; cyc = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]])
+
+    R = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)['rotations']
+    C = at.cell[:].T
+    I = np.linalg.inv(C)
+    cart = [C @ r @ I for r in R]
+    cyc = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]])
     return any(np.allclose(np.abs(r), cyc, atol=1e-3) for r in cart)
 
 
 def build(job):
     from .. import config
-    return {'files': {'calc.py': script(job)}, 'steps': [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]}
+
+    return {
+        'files': {'calc.py': script(job)},
+        'steps': [
+            {'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}
+        ],
+    }
 
 
 def collect(folder, job):
     p = os.path.join(folder, 'results.json')
-    return json.load(open(p)) if os.path.exists(p) else {}
+    return read_json(p, {})

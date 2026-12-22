@@ -1,5 +1,6 @@
 """One materials shelf made of several: curated crystals, project materials, structure prototypes, porous frameworks, molecular crystals and
 whatever the user adds."""
+
 import json
 import os
 import re
@@ -12,7 +13,8 @@ _C = {}
 
 
 def _load(name):
-    p = os.path.join(ROOT, 'data', name + '.json'); k = os.path.getmtime(p)
+    p = os.path.join(ROOT, 'data', name + '.json')
+    k = os.path.getmtime(p)
     if _C.get(name, (0,))[0] != k:
         with open(p) as f:
             _C[name] = (k, json.load(f))
@@ -51,7 +53,27 @@ def get(i):
 
 def add(name, at, note='', source='user', extra=None):
     """Save a structure to the user's shelf."""
-    info = S.analyse(at); i = 'usr-' + re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')[:40] + '-' + format(int(time.time() * 1000) % 36 ** 5, 'x'); r = dict(id=i, name=name[:80], formula=info['formula'], source=source, note=note[:400], natoms=len(at), sg=info.get('sg_number'), sg_symbol=info.get('sg_symbol'), added=time.time(), **S.to_dict(at)); r.update(extra or {}); os.makedirs(config.USER, exist_ok=True)
+    info = S.analyse(at)
+    i = (
+        'usr-'
+        + re.sub(r'[^A-Za-z0-9]+', '-', name).strip('-')[:40]
+        + '-'
+        + format(int(time.time() * 1000) % 36**5, 'x')
+    )
+    r = dict(
+        id=i,
+        name=name[:80],
+        formula=info['formula'],
+        source=source,
+        note=note[:400],
+        natoms=len(at),
+        sg=info.get('spacegroup'),
+        sg_symbol=info.get('sg_symbol'),
+        added=time.time(),
+        **S.to_dict(at),
+    )
+    r.update(extra or {})
+    os.makedirs(config.USER, exist_ok=True)
     with open(os.path.join(config.USER, i + '.json'), 'w') as f:
         json.dump(r, f)
     return r
@@ -66,7 +88,6 @@ def remove(i):
 def elemental(el):
     """The elemental crystal of the shelf used as reference energy for an added or removed atom, or None."""
     for r in _load('library'):
-        if r['formula'] in (el, el + '1') or re.fullmatch(el + r'\d*', r['formula']):
-            if r['id'].startswith('cur-'):
-                return r
+        if r['id'].startswith('cur-') and re.fullmatch(el + r'\d*', r['formula']):
+            return r
     return None

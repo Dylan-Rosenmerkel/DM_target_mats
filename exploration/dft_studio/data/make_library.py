@@ -10,54 +10,142 @@ Three sources, always labelled in the interface:
              (MIT licence). One real compound per structure type: useful as templates (swap the elements in the editor).
 Run (needs ase, spglib, pymatgen; only to rebuild the file):  python data/make_library.py
 """
-import gzip, json, os, re, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
-H = 1 / 3; T = 2 / 3
+import gzip
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+H = 1 / 3
+T = 2 / 3
+
+
 # prototype -> (space group, cell builder(a, b, c), [(role, x, y, z)], description)
-cub = lambda a, *_: [a, a, a, 90, 90, 90]
-hexa = lambda a, c, *_: [a, a, c, 90, 90, 120]
-tet = lambda a, c, *_: [a, a, c, 90, 90, 90]
-ort = lambda a, b, c, *_: [a, b, c, 90, 90, 90]
+def cub(a, *_):
+    return [a, a, a, 90, 90, 90]
+
+
+def hexa(a, c, *_):
+    return [a, a, c, 90, 90, 120]
+
+
+def tet(a, c, *_):
+    return [a, a, c, 90, 90, 90]
+
+
+def ort(a, b, c, *_):
+    return [a, b, c, 90, 90, 90]
+
+
 P = {
- 'diamond': (227, cub, lambda p: [('A', .125, .125, .125)], 'Diamond'),
- 'zincblende': (216, cub, lambda p: [('A', 0, 0, 0), ('B', .25, .25, .25)], 'Zincblende'),
- 'rocksalt': (225, cub, lambda p: [('A', 0, 0, 0), ('B', .5, .5, .5)], 'Rock salt'),
- 'cscl': (221, cub, lambda p: [('A', 0, 0, 0), ('B', .5, .5, .5)], 'Caesium chloride'),
- 'fluorite': (225, cub, lambda p: [('A', 0, 0, 0), ('B', .25, .25, .25)], 'Fluorite (A B2); antifluorite if A is the anion'),
- 'perovskite': (221, cub, lambda p: [('A', 0, 0, 0), ('B', .5, .5, .5), ('C', .5, .5, 0)], 'Cubic perovskite A B C3'),
- 'halfheusler': (216, cub, lambda p: [('A', .5, .5, .5), ('B', .25, .25, .25), ('C', 0, 0, 0)], 'Half-Heusler (B on the fourfold site between A and C)'),
- 'heusler': (225, cub, lambda p: [('A', .25, .25, .25), ('B', .5, .5, .5), ('C', 0, 0, 0)], 'Full Heusler A2 B C'),
- 'fcc': (225, cub, lambda p: [('A', 0, 0, 0)], 'fcc'), 'bcc': (229, cub, lambda p: [('A', 0, 0, 0)], 'bcc'),
- 'a15': (223, cub, lambda p: [('A', .25, 0, .5), ('B', 0, 0, 0)], 'A15 (A3 B)'),
- 'pyrite': (205, cub, lambda p: [('A', 0, 0, 0), ('B', p, p, p)], 'Pyrite (A B2)'),
- 'skutterudite': (204, cub, lambda p: [('A', .25, .25, .25), ('B', 0, p[0], p[1])], 'Skutterudite (A B3)'),
- 'spinel': (227, cub, lambda p: [('A', .125, .125, .125), ('B', .5, .5, .5), ('C', p, p, p)], 'Spinel A B2 C4'),
- 'hcp': (194, hexa, lambda p: [('A', H, T, .25)], 'hcp'),
- 'wurtzite': (186, hexa, lambda p: [('A', H, T, 0), ('B', H, T, p or .376)], 'Wurtzite'),
- 'nias': (194, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, .25)], 'Nickel arsenide'),
- 'hbn': (194, hexa, lambda p: [('A', H, T, .25), ('B', H, T, .75)], 'Hexagonal BN'),
- 'graphite': (194, hexa, lambda p: [('A', 0, 0, .25), ('A', H, T, .25)], 'Graphite'),
- '2H': (194, hexa, lambda p: [('A', H, T, .25), ('B', H, T, p)], '2H transition-metal dichalcogenide'),
- '1T': (164, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, p)], '1T (CdI2) layered dichalcogenide'),
- 'tetradymite': (166, hexa, lambda p: [('A', 0, 0, p[0]), ('B', 0, 0, 0), ('B', 0, 0, p[1])], 'Tetradymite A2 B3 (quintuple layers)'),
- 'a7': (166, hexa, lambda p: [('A', 0, 0, p)], 'Rhombohedral A7 (Bi, Sb, As)'),
- 'caal2si2': (164, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, p[0]), ('C', H, T, p[1])], 'CaAl2Si2-type Zintl A B2 C2'),
- 'alb2': (191, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, .5)], 'AlB2'),
- 'corundum': (167, hexa, lambda p: [('A', 0, 0, p[0]), ('B', p[1], 0, .25)], 'Corundum A2 B3'),
- 'trigonalSe': (152, hexa, lambda p: [('A', p, 0, H)], 'Trigonal chains (Se, Te)'),
- 'rutile': (136, tet, lambda p: [('A', 0, 0, 0), ('B', p, p, 0)], 'Rutile'),
- 'anatase': (141, tet, lambda p: [('A', 0, .75, .125), ('B', 0, .75, .125 + p)], 'Anatase'),
- 'chalcopyrite': (122, tet, lambda p: [('A', 0, 0, 0), ('B', 0, 0, .5), ('C', p, .25, .125)], 'Chalcopyrite A B C2'),
- 'pbo': (129, tet, lambda p: [('A', .75, .25, 0), ('B', .25, .25, p)], 'PbO-type layers (FeSe)'),
- 'thcr2si2': (139, tet, lambda p: [('A', 0, 0, 0), ('B', 0, .5, .25), ('C', 0, 0, p)], 'ThCr2Si2 (122 compounds) A B2 C2'),
- 'betaSn': (141, tet, lambda p: [('A', 0, .75, .125)], 'beta-Sn'),
- 'blackp': (64, ort, lambda p: [('A', 0, p[0], p[1])], 'Black phosphorus'),
- 'ges': (62, ort, lambda p: [('A', p[0], .25, p[1]), ('B', p[2], .25, p[3])], 'GeS-type layers (SnSe, SnS), Pnma'),
- 'stibnite': (62, ort, lambda p: [('A', p[0], .25, p[1]), ('A', p[2], .25, p[3]), ('B', p[4], .25, p[5]), ('B', p[6], .25, p[7]), ('B', p[8], .25, p[9])], 'Stibnite A2 B3, Pnma'),
+    'diamond': (227, cub, lambda p: [('A', 0.125, 0.125, 0.125)], 'Diamond'),
+    'zincblende': (216, cub, lambda p: [('A', 0, 0, 0), ('B', 0.25, 0.25, 0.25)], 'Zincblende'),
+    'rocksalt': (225, cub, lambda p: [('A', 0, 0, 0), ('B', 0.5, 0.5, 0.5)], 'Rock salt'),
+    'cscl': (221, cub, lambda p: [('A', 0, 0, 0), ('B', 0.5, 0.5, 0.5)], 'Caesium chloride'),
+    'fluorite': (
+        225,
+        cub,
+        lambda p: [('A', 0, 0, 0), ('B', 0.25, 0.25, 0.25)],
+        'Fluorite (A B2); antifluorite if A is the anion',
+    ),
+    'perovskite': (
+        221,
+        cub,
+        lambda p: [('A', 0, 0, 0), ('B', 0.5, 0.5, 0.5), ('C', 0.5, 0.5, 0)],
+        'Cubic perovskite A B C3',
+    ),
+    'halfheusler': (
+        216,
+        cub,
+        lambda p: [('A', 0.5, 0.5, 0.5), ('B', 0.25, 0.25, 0.25), ('C', 0, 0, 0)],
+        'Half-Heusler (B on the fourfold site between A and C)',
+    ),
+    'heusler': (
+        225,
+        cub,
+        lambda p: [('A', 0.25, 0.25, 0.25), ('B', 0.5, 0.5, 0.5), ('C', 0, 0, 0)],
+        'Full Heusler A2 B C',
+    ),
+    'fcc': (225, cub, lambda p: [('A', 0, 0, 0)], 'fcc'),
+    'bcc': (229, cub, lambda p: [('A', 0, 0, 0)], 'bcc'),
+    'a15': (223, cub, lambda p: [('A', 0.25, 0, 0.5), ('B', 0, 0, 0)], 'A15 (A3 B)'),
+    'pyrite': (205, cub, lambda p: [('A', 0, 0, 0), ('B', p, p, p)], 'Pyrite (A B2)'),
+    'skutterudite': (
+        204,
+        cub,
+        lambda p: [('A', 0.25, 0.25, 0.25), ('B', 0, p[0], p[1])],
+        'Skutterudite (A B3)',
+    ),
+    'spinel': (
+        227,
+        cub,
+        lambda p: [('A', 0.125, 0.125, 0.125), ('B', 0.5, 0.5, 0.5), ('C', p, p, p)],
+        'Spinel A B2 C4',
+    ),
+    'hcp': (194, hexa, lambda p: [('A', H, T, 0.25)], 'hcp'),
+    'wurtzite': (186, hexa, lambda p: [('A', H, T, 0), ('B', H, T, p or 0.376)], 'Wurtzite'),
+    'nias': (194, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, 0.25)], 'Nickel arsenide'),
+    'hbn': (194, hexa, lambda p: [('A', H, T, 0.25), ('B', H, T, 0.75)], 'Hexagonal BN'),
+    'graphite': (194, hexa, lambda p: [('A', 0, 0, 0.25), ('A', H, T, 0.25)], 'Graphite'),
+    '2H': (194, hexa, lambda p: [('A', H, T, 0.25), ('B', H, T, p)], '2H transition-metal dichalcogenide'),
+    '1T': (164, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, p)], '1T (CdI2) layered dichalcogenide'),
+    'tetradymite': (
+        166,
+        hexa,
+        lambda p: [('A', 0, 0, p[0]), ('B', 0, 0, 0), ('B', 0, 0, p[1])],
+        'Tetradymite A2 B3 (quintuple layers)',
+    ),
+    'a7': (166, hexa, lambda p: [('A', 0, 0, p)], 'Rhombohedral A7 (Bi, Sb, As)'),
+    'caal2si2': (
+        164,
+        hexa,
+        lambda p: [('A', 0, 0, 0), ('B', H, T, p[0]), ('C', H, T, p[1])],
+        'CaAl2Si2-type Zintl A B2 C2',
+    ),
+    'alb2': (191, hexa, lambda p: [('A', 0, 0, 0), ('B', H, T, 0.5)], 'AlB2'),
+    'corundum': (167, hexa, lambda p: [('A', 0, 0, p[0]), ('B', p[1], 0, 0.25)], 'Corundum A2 B3'),
+    'trigonalSe': (152, hexa, lambda p: [('A', p, 0, H)], 'Trigonal chains (Se, Te)'),
+    'rutile': (136, tet, lambda p: [('A', 0, 0, 0), ('B', p, p, 0)], 'Rutile'),
+    'anatase': (141, tet, lambda p: [('A', 0, 0.75, 0.125), ('B', 0, 0.75, 0.125 + p)], 'Anatase'),
+    'chalcopyrite': (
+        122,
+        tet,
+        lambda p: [('A', 0, 0, 0), ('B', 0, 0, 0.5), ('C', p, 0.25, 0.125)],
+        'Chalcopyrite A B C2',
+    ),
+    'pbo': (129, tet, lambda p: [('A', 0.75, 0.25, 0), ('B', 0.25, 0.25, p)], 'PbO-type layers (FeSe)'),
+    'thcr2si2': (
+        139,
+        tet,
+        lambda p: [('A', 0, 0, 0), ('B', 0, 0.5, 0.25), ('C', 0, 0, p)],
+        'ThCr2Si2 (122 compounds) A B2 C2',
+    ),
+    'betaSn': (141, tet, lambda p: [('A', 0, 0.75, 0.125)], 'beta-Sn'),
+    'blackp': (64, ort, lambda p: [('A', 0, p[0], p[1])], 'Black phosphorus'),
+    'ges': (
+        62,
+        ort,
+        lambda p: [('A', p[0], 0.25, p[1]), ('B', p[2], 0.25, p[3])],
+        'GeS-type layers (SnSe, SnS), Pnma',
+    ),
+    'stibnite': (
+        62,
+        ort,
+        lambda p: [
+            ('A', p[0], 0.25, p[1]),
+            ('A', p[2], 0.25, p[3]),
+            ('B', p[4], 0.25, p[5]),
+            ('B', p[6], 0.25, p[7]),
+            ('B', p[8], 0.25, p[9]),
+        ],
+        'Stibnite A2 B3, Pnma',
+    ),
 }
 # rows: prototype | entries "A-B-C a [b] [c]; ..."  optional /param  optional gap: g=value (eV, d|i|m) ; m = metal or semimetal
-D = '''
+D = """
 diamond | Si 5.431 g=1.17i; Ge 5.658 g=0.744i; C 3.567 g=5.48i; Sn 6.489 g=0m
 zincblende | Ga-As 5.653 g=1.519d; In-As 6.058 g=0.417d; In-Sb 6.479 g=0.235d; Ga-Sb 6.096 g=0.812d; In-P 5.869 g=1.424d; Ga-P 5.451 g=2.35i; Al-As 5.661 g=2.23i; Al-P 5.464 g=2.5i; Al-Sb 6.136 g=1.69i; B-N 3.616 g=6.2i; B-P 4.538 g=2.1i; B-As 4.777 g=1.8i; Zn-S 5.409 g=3.8d; Zn-Se 5.668 g=2.82d; Zn-Te 6.104 g=2.39d; Cd-S 5.818 g=2.5d; Cd-Se 6.077 g=1.74d; Cd-Te 6.481 g=1.606d; Hg-Te 6.461 g=0m; Hg-Se 6.085 g=0m; Cu-Cl 5.416 g=3.4d; Cu-Br 5.691 g=3.07d; Cu-I 6.054 g=3.1d; Ag-I 6.495 g=2.9d; Si-C 4.360 g=2.42i; Be-S 4.870 g=5.5i; Be-Se 5.139 g=4.0i; Be-Te 5.626 g=2.8i; Ga-N 4.50 g=3.3d; In-N 4.98 g=0.6d; Al-N 4.38 g=5.3i
 wurtzite | Ga-N 3.189 5.185 g=3.50d; Al-N 3.112 4.982 /0.382 g=6.2d; In-N 3.545 5.703 g=0.7d; Zn-O 3.250 5.207 /0.382 g=3.44d; Zn-S 3.823 6.261 g=3.9d; Cd-S 4.136 6.714 g=2.58d; Cd-Se 4.299 7.010 g=1.83d; Be-O 2.698 4.377 /0.378 g=10.6d; Ag-I 4.592 7.510 g=3.0d
@@ -94,10 +182,27 @@ betaSn | Sn 5.832 3.182 g=0m
 blackp | P 3.314 10.478 4.376 /0.1034,0.0806 g=0.33d
 ges | Sn-Se 11.501 4.153 4.445 /0.1180,0.1035,0.8548,0.4793 g=0.86i; Sn-S 11.200 3.987 4.334 /0.1194,0.1198,0.8508,0.4793 g=1.1i; Ge-S 10.470 3.641 4.299 /0.1218,0.1064,0.8507,0.5023 g=1.65i; Ge-Se 10.840 3.834 4.390 /0.1210,0.1060,0.8540,0.5000 g=1.1i
 stibnite | Sb-S 11.311 3.836 11.229 /0.0293,0.6741,0.3505,0.4642,0.0499,0.1234,0.3753,0.0614,0.2078,0.8083 g=1.7i
-'''
-STOICH = {'fluorite': (1, 2), 'perovskite': (1, 1, 3), 'heusler': (2, 1, 1), 'a15': (3, 1), 'pyrite': (1, 2), 'skutterudite': (1, 3), 'spinel': (1, 2, 4),
-          '2H': (1, 2), '1T': (1, 2), 'tetradymite': (2, 3), 'caal2si2': (1, 2, 2), 'alb2': (1, 2), 'corundum': (2, 3), 'rutile': (1, 2), 'anatase': (1, 2),
-          'chalcopyrite': (1, 1, 2), 'thcr2si2': (1, 2, 2), 'stibnite': (2, 3)}
+"""
+STOICH = {
+    'fluorite': (1, 2),
+    'perovskite': (1, 1, 3),
+    'heusler': (2, 1, 1),
+    'a15': (3, 1),
+    'pyrite': (1, 2),
+    'skutterudite': (1, 3),
+    'spinel': (1, 2, 4),
+    '2H': (1, 2),
+    '1T': (1, 2),
+    'tetradymite': (2, 3),
+    'caal2si2': (1, 2, 2),
+    'alb2': (1, 2),
+    'corundum': (2, 3),
+    'rutile': (1, 2),
+    'anatase': (1, 2),
+    'chalcopyrite': (1, 1, 2),
+    'thcr2si2': (1, 2, 2),
+    'stibnite': (2, 3),
+}
 MAG = {'Mn', 'Fe', 'Co', 'Ni', 'Cr', 'Eu', 'Gd', 'Er', 'U', 'V'}
 
 
@@ -109,52 +214,145 @@ def curated():
         for ent in body.split(';'):
             m = re.match(r'(\S+)\s+([\d. ]+?)\s*(?:/([\d.,]+))?\s*(?:g=([\d.]+)([dim]?))?$', ent.strip())
             assert m, ent
-            els = m[1].split('-'); lat = [float(x) for x in m[2].split()]
+            els = m[1].split('-')
+            lat = [float(x) for x in m[2].split()]
             par = [float(x) for x in m[3].split(',')] if m[3] else None
             par = par[0] if par and len(par) == 1 else par
             role = dict(zip('ABC', els))
             sites = [[role[r], *[round(v, 6) for v in (x, y, z)]] for r, x, y, z in sitef(par)]
-            st = STOICH.get(proto, (1,) * len(els)); cnt = {}
+            st = STOICH.get(proto, (1,) * len(els))
+            cnt = {}
             for e, n in zip(els, st):
                 cnt[e] = cnt.get(e, 0) + n
             f = ''.join(e + (str(n) if n > 1 else '') for e, n in cnt.items())
-            if proto == 'fluorite' and els[1] in ('Li', 'Na', 'K', 'Mg') and els[0] not in ('Ca',):   # antifluorite: cation first
+            if (
+                proto == 'fluorite' and els[1] in ('Li', 'Na', 'K', 'Mg') and els[0] not in ('Ca',)
+            ):  # antifluorite: cation first
                 f = els[1] + '2' + els[0]
-            out.append(dict(id=f'cur-{f}-{proto}', name=f, formula=f, source='curated', proto=proto, proto_name=desc, spacegroup=sg,
-                            cellpar=cellf(*lat), sites=sites, gap_exp=float(m[4]) if m[4] else None,
-                            gap_type={'d': 'direct', 'i': 'indirect', 'm': 'metal or semimetal', '': None}[m[5] or ''],
-                            magnetic=bool(set(els) & MAG) or None))
+            out.append(
+                {
+                    'id': f'cur-{f}-{proto}',
+                    'name': f,
+                    'formula': f,
+                    'source': 'curated',
+                    'proto': proto,
+                    'proto_name': desc,
+                    'spacegroup': sg,
+                    'cellpar': cellf(*lat),
+                    'sites': sites,
+                    'gap_exp': float(m[4]) if m[4] else None,
+                    'gap_type': {'d': 'direct', 'i': 'indirect', 'm': 'metal or semimetal', '': None}[
+                        m[5] or ''
+                    ],
+                    'magnetic': bool(set(els) & MAG) or None,
+                }
+            )
     return out
 
 
 def full_cell(at):
-    return dict(cell=[[round(x, 8) for x in v] for v in at.cell.tolist()],
-                atoms=[[s, *[round(float(x) % 1.0, 8) for x in p]] for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions())])
+    return {
+        'cell': [[round(x, 8) for x in v] for v in at.cell.tolist()],
+        'atoms': [
+            [s, *[round(float(x) % 1.0, 8) for x in p]]
+            for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions())
+        ],
+    }
 
 
 def project():
     from ase.io import read
-    F = [('dft/SrSn2As2/COD_1008468.cif', 'SrSn2As2', 0.039, 'direct-ish (r2SCAN+SOC of this project; no measured value)', 'Measured structure, COD 1008468. The main target material of this project.', False),
-         ('data/structures/SrSn2Sb2_start.cif', 'SrSn2Sb2', None, None, 'Starting structure of the project chain (computed, not measured).', False),
-         ('data/structures/SrCd2As2_start.cif', 'SrCd2As2', None, None, 'Starting structure of the project chain (computed, not measured).', False),
-         ('dft/ZrTe5/ZrTe5_expt.cif', 'ZrTe5', 0.025, None, 'Measured structure used by the project.', True),
-         ('research/interfaces/data/cod/CrSi2_1532201.cif', 'CrSi2', 0.35, 'indirect', 'COD 1532201', True),
-         ('research/interfaces/data/cod/FeS2_pyrite_5000115.cif', 'FeS2 (pyrite)', 0.95, 'indirect', 'COD 5000115', True),
-         ('research/interfaces/data/cod/FeSi2_beta_2106045.cif', 'beta-FeSi2', 0.85, None, 'COD 2106045', True),
-         ('research/interfaces/data/cod/Mg2Si_1010412.cif', 'Mg2Si', 0.77, 'indirect', 'COD 1010412', True),
-         ('research/interfaces/data/cod/MoTe2_2H_2310465.cif', '2H-MoTe2', 0.88, 'indirect', 'COD 2310465', True)]
+
+    F = [
+        (
+            'dft/SrSn2As2/COD_1008468.cif',
+            'SrSn2As2',
+            0.039,
+            'direct-ish (r2SCAN+SOC of this project; no measured value)',
+            'Measured structure, COD 1008468. The main target material of this project.',
+            False,
+        ),
+        (
+            'data/structures/SrSn2Sb2_start.cif',
+            'SrSn2Sb2',
+            None,
+            None,
+            'Starting structure of the project chain (computed, not measured).',
+            False,
+        ),
+        (
+            'data/structures/SrCd2As2_start.cif',
+            'SrCd2As2',
+            None,
+            None,
+            'Starting structure of the project chain (computed, not measured).',
+            False,
+        ),
+        ('dft/ZrTe5/ZrTe5_expt.cif', 'ZrTe5', 0.025, None, 'Measured structure used by the project.', True),
+        ('research/interfaces/data/cod/CrSi2_1532201.cif', 'CrSi2', 0.35, 'indirect', 'COD 1532201', True),
+        (
+            'research/interfaces/data/cod/FeS2_pyrite_5000115.cif',
+            'FeS2 (pyrite)',
+            0.95,
+            'indirect',
+            'COD 5000115',
+            True,
+        ),
+        (
+            'research/interfaces/data/cod/FeSi2_beta_2106045.cif',
+            'beta-FeSi2',
+            0.85,
+            None,
+            'COD 2106045',
+            True,
+        ),
+        ('research/interfaces/data/cod/Mg2Si_1010412.cif', 'Mg2Si', 0.77, 'indirect', 'COD 1010412', True),
+        (
+            'research/interfaces/data/cod/MoTe2_2H_2310465.cif',
+            '2H-MoTe2',
+            0.88,
+            'indirect',
+            'COD 2310465',
+            True,
+        ),
+    ]
     out = []
     for f, name, g, gt, note, meas in F:
         at = read(os.path.join(REPO, f))
-        out.append(dict(id='prj-' + re.sub(r'\W', '', name), name=name, formula=at.get_chemical_formula('hill', empirical=True), source='project', proto_name='Project structure',
-                        gap_exp=g if meas else None, gap_note=None if meas else (f'{g} eV, {gt}' if g else None), gap_type=gt if meas else None, note=note, file=f, **full_cell(at)))
+        out.append(
+            dict(
+                id='prj-' + re.sub(r'\W', '', name),
+                name=name,
+                formula=at.get_chemical_formula('hill', empirical=True),
+                source='project',
+                proto_name='Project structure',
+                gap_exp=g if meas else None,
+                gap_note=None if meas else (f'{g} eV, {gt}' if g else None),
+                gap_type=gt if meas else None,
+                note=note,
+                file=f,
+                **full_cell(at),
+            )
+        )
     sys.path.insert(0, os.path.join(REPO, 'dft', 'SrCd2Sb2'))
     try:
         import structure as S
+
         at = S.relaxed('r2scan')
-        out.append(dict(id='prj-SrCd2Sb2', name='SrCd2Sb2', formula='SrCd2Sb2', source='project', proto_name='Project structure', gap_exp=None,
-                        note='dft/SrCd2Sb2/structure.py, the second target material of this project.', file='dft/SrCd2Sb2/structure.py', **full_cell(at)))
-    except Exception as e:                                       # noqa: BLE001
+        out.append(
+            dict(
+                id='prj-SrCd2Sb2',
+                name='SrCd2Sb2',
+                formula='SrCd2Sb2',
+                source='project',
+                proto_name='Project structure',
+                gap_exp=None,
+                note='dft/SrCd2Sb2/structure.py, the second target material of this project.',
+                file='dft/SrCd2Sb2/structure.py',
+                **full_cell(at),
+            )
+        )
+    except Exception as e:  # noqa: BLE001
         print('SrCd2Sb2 builder:', e)
     return out
 
@@ -162,29 +360,57 @@ def project():
 def prototypes():
     import pymatgen.analysis.prototypes as pr
     from pymatgen.core import Structure
+
     d = pr.__path__[0] if hasattr(pr, '__path__') else os.path.dirname(pr.__file__)
-    raw = json.loads(gzip.open(os.path.join(d, 'aflow_prototypes.json.gz')).read())
+    with gzip.open(os.path.join(d, 'aflow_prototypes.json.gz')) as f:
+        raw = json.load(f)
     out, seen = [], set()
     for r in raw:
-        s = r['snl'] if 'snl' in r else r
-        st = Structure.from_dict({k: v for k, v in s.items() if k in ('lattice', 'sites', '@module', '@class', 'charge')}) if isinstance(s, dict) else s.structure
+        s = r.get('snl', r)
+        st = (
+            Structure.from_dict(
+                {k: v for k, v in s.items() if k in ('lattice', 'sites', '@module', '@class', 'charge')}
+            )
+            if isinstance(s, dict)
+            else s.structure
+        )
         if not st.is_ordered or len(st) > 120:
             continue
         from ase import Atoms
-        at = Atoms([x.specie.symbol for x in st], scaled_positions=st.frac_coords, cell=st.lattice.matrix, pbc=True)
-        tag = r['tags']; i = f"aflow-{tag['aflow']}"
+
+        at = Atoms(
+            [x.specie.symbol for x in st], scaled_positions=st.frac_coords, cell=st.lattice.matrix, pbc=True
+        )
+        tag = r['tags']
+        i = f'aflow-{tag["aflow"]}'
         if i in seen:
             i += f'-{len(seen)}'
         seen.add(i)
         name = tag.get('mineral') or st.composition.reduced_formula
-        out.append(dict(id=i, name=f'{st.composition.reduced_formula}' + (f' ({name})' if name != st.composition.reduced_formula else ''), formula=st.composition.reduced_formula,
-                        source='prototype', proto_name=f"AFLOW {tag['aflow']}" + (f", {tag['strukturbericht']}" if tag.get('strukturbericht') else ''), gap_exp=None, **full_cell(at)))
+        out.append(
+            dict(
+                id=i,
+                name=f'{st.composition.reduced_formula}'
+                + (f' ({name})' if name != st.composition.reduced_formula else ''),
+                formula=st.composition.reduced_formula,
+                source='prototype',
+                proto_name=f'AFLOW {tag["aflow"]}'
+                + (f', {tag["strukturbericht"]}' if tag.get('strukturbericht') else ''),
+                gap_exp=None,
+                **full_cell(at),
+            )
+        )
     return out
 
 
 if __name__ == '__main__':
     lib = curated() + project() + prototypes()
-    ids = [x['id'] for x in lib]; assert len(set(ids)) == len(ids), [i for i in ids if ids.count(i) > 1]
+    ids = [x['id'] for x in lib]
+    assert len(set(ids)) == len(ids), [i for i in ids if ids.count(i) > 1]
     with open(os.path.join(HERE, 'library.json'), 'w') as f:
         f.write('[\n' + ',\n'.join(json.dumps(x, separators=(',', ':')) for x in lib) + '\n]\n')
-    print({s: sum(x['source'] == s for x in lib) for s in ('curated', 'project', 'prototype')}, os.path.getsize(os.path.join(HERE, 'library.json')) // 1024, 'kB')
+    print(
+        {s: sum(x['source'] == s for x in lib) for s in ('curated', 'project', 'prototype')},
+        os.path.getsize(os.path.join(HERE, 'library.json')) // 1024,
+        'kB',
+    )
