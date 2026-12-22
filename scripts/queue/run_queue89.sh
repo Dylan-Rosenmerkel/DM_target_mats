@@ -33,19 +33,5 @@ for X in CdSe CdS; do
       && log "stage 2 $X done: $(python -c "import json;r=json.load(open('$R/dft_hse_edges_sr.json'))['$X'];print('dEv %+.3f dEc %+.3f gap PBE/HSE %.2f/%.2f'%(r['dEv'],r['dEc'],r['pbe_gap'],r['hse_gap']))")" \
       || log "stage 2 $X FAILED (see queue89_hse_$X.log)"; }
 done
-if [ -f $W/bulk.done ] && [ ! -f $W/stack_II.done ]; then
-  log "stage 3: FeSi2/Si stack II: relax + final SCF + lineup (60 Ry)"
-  nice -n 5 python $D/qe_fesi2_si.py --stage sl --model II --np 4 --nk 2 >> $DMT_WORK/queue87_II.log 2>&1 \
-    && touch $W/stack_II.done && log "stage 3 done: $(tail -n1 $DMT_WORK/queue87_II.log)" \
-    || log "stage 3 FAILED (see queue87_II.log)"
-fi
-for M in I II; do
-  [ -f $W/stack_$M.done ] && [ ! -f $W/abs_$M.done ] || continue
-  dev=$(python -c "import json;print(json.load(open('$R/dft_fesi2_si.json'))['ecut60']['stack_$M']['dEv_natural'])" 2>/dev/null)
-  python -c "import sys;sys.exit(0 if float('$dev') < 0 else 1)" 2>/dev/null || { log "stage 4 $M: skip absorption (dEv_natural $dev >= 0: FeSi2 VBM above Si's)"; continue; }
-  log "stage 4 $M: superlattice absorption"
-  nice -n 5 python $D/qe_fesi2_si.py --stage abs --model $M --np 4 --nk 2 >> $DMT_WORK/queue88_$M.log 2>&1 \
-    && touch $W/abs_$M.done && log "stage 4 $M done: $(tail -n1 $DMT_WORK/queue88_$M.log)" \
-    || log "stage 4 $M FAILED (see queue88_$M.log)"
-done
+# Stages 3-4 (FeSi2 stack II, superlattice absorption) moved to queue 91 on 2026-12-22, behind the deep-acceptor screen (queue 90).
 log "queue 89 finished"

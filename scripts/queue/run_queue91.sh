@@ -1,0 +1,26 @@
+#!/bin/bash
+# Queue 91 (2026-12-22), after queue 90: FeSi2/Si stack II and the superlattice absorption (stages 3-4 of queue 89). Low priority: a single
+# interface absorbs ~2000x less than an indium-doped wafer (research/deep_acceptors/results/reach.md, section 4); kept so the cores
+# never idle and the FeSi2 verdict (model I: +0.155 eV, fails) is settled for both interface models.
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
+export OMP_NUM_THREADS=1
+L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
+cd $DMT_REPO || exit 1
+until tail -n1 $DMT_WORK/queue90.log 2>/dev/null | grep -q "queue 90 finished"; do sleep 120; done
+D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
+if [ -f $W/bulk.done ] && [ ! -f $W/stack_II.done ]; then
+  log "stage 3: FeSi2/Si stack II: relax + final SCF + lineup (60 Ry)"
+  nice -n 5 python $D/qe_fesi2_si.py --stage sl --model II --np 4 --nk 2 >> $DMT_WORK/queue87_II.log 2>&1 \
+    && touch $W/stack_II.done && log "stage 3 done: $(tail -n1 $DMT_WORK/queue87_II.log)" \
+    || log "stage 3 FAILED (see queue87_II.log)"
+fi
+for M in I II; do
+  [ -f $W/stack_$M.done ] && [ ! -f $W/abs_$M.done ] || continue
+  dev=$(python -c "import json;print(json.load(open('$R/dft_fesi2_si.json'))['ecut60']['stack_$M']['dEv_natural'])" 2>/dev/null)
+  python -c "import sys;sys.exit(0 if float('$dev') < 0 else 1)" 2>/dev/null || { log "stage 4 $M: skip absorption (dEv_natural $dev >= 0: FeSi2 VBM above Si's)"; continue; }
+  log "stage 4 $M: superlattice absorption"
+  nice -n 5 python $D/qe_fesi2_si.py --stage abs --model $M --np 4 --nk 2 >> $DMT_WORK/queue88_$M.log 2>&1 \
+    && touch $W/abs_$M.done && log "stage 4 $M done: $(tail -n1 $DMT_WORK/queue88_$M.log)" \
+    || log "stage 4 $M FAILED (see queue88_$M.log)"
+done
+log "queue 91 finished"
