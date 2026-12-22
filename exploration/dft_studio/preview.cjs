@@ -31,7 +31,7 @@ async function record(page) {
     const u = r.url();
     if (!u.includes('/api/') || r.status() !== 200) return;
     const q = u.slice(u.indexOf('/api/') + 5);
-    if (/^(csv|bundle)/.test(q)) return;
+    if (/^(csv|bundle|pictures)/.test(q)) return; // pictures are asked for in varying groups: see below
     try {
       answers.set(key(q, r.request().postData()), await r.text());
     } catch {
@@ -66,6 +66,15 @@ async function visit(page, hash, act = openAll) {
   await act(page);
 }
 
+/* the crystals that the first page offers one after the other */
+async function firstPage(page) {
+  for (let i = 0; i < 9; i++) {
+    await page.getByRole('button', { name: 'Another' }).click();
+    await page.waitForTimeout(300);
+    await settle(page);
+  }
+}
+
 /* every interaction with every material that is worth comparing */
 async function rates(page, boot) {
   await openAll(page);
@@ -90,6 +99,15 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   const index = load('index.json');
   const key = (url, body) => url + (body === undefined ? '' : '\\n' + JSON.stringify(body));
   S.snapshot = async (url, body) => {
+    if (url === 'pictures') {
+      const known = await index;
+      const L = body.ids.filter(id => known['picture ' + id]);
+      return Object.fromEntries(
+        await Promise.all(
+          L.map(async id => [id, (await load(known['picture ' + id]))['picture ' + id]]),
+        ),
+      );
+    }
     const file = (await index)[key(url, body)];
     if (!file)
       throw new Error(
@@ -119,6 +137,7 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   await record(page);
   const boot = await (await fetch(base + '/api/boot')).json();
 
+  await visit(page, 'home', firstPage);
   for (const p of ['materials', 'runs', 'guide', 'methods', 'speed', 'settings', 'toolbox'])
     await visit(page, p);
   for (const j of boot.examples) await visit(page, 'run/' + j.id);
@@ -126,21 +145,33 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   for (const m of ['cur-Si-diamond', 'cur-GaAs-zincblende', 'por-irmof-1', 'mol-naphthalene'])
     await visit(page, 'material/' + m);
   for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`);
+  for (const g of ['bands', 'optics', 'phonons', 'dos', 'relax', 'eos'])
+    await visit(page, `new?m=prj-SrSn2As2&goal=${g}`);
   for (const p of ['interfaces', 'interfaces?one=cur-Si-diamond', 'defects']) await visit(page, p);
   await visit(page, 'rates', p => rates(p, boot));
   await browser.close();
 
   /* the structure of every material, as its page and as the calculation page ask for it */
-  const post = async body => {
-    const text = JSON.stringify(body);
-    const r = await fetch(base + '/api/structure', {
+  const post = async (url, body) => {
+    const r = await fetch(`${base}/api/${url}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Studio': boot.token },
-      body: text,
+      body: JSON.stringify(body),
     });
-    if (r.ok) answers.set(key('structure', text), await r.text());
+    return r.ok ? r.text() : null;
   };
-  for (const m of boot.materials.filter(m => m.source !== 'prototype')) await post({ id: m.id });
+  for (const m of boot.materials.filter(m => m.source !== 'prototype'))
+    for (const body of [{ id: m.id }, m.source === 'porous' && { id: m.id, ops: [{ op: 'conventional' }] }]) {
+      const text = body && (await post('structure', body));
+      if (text) answers.set(key('structure', JSON.stringify(body)), text);
+    }
+  /* the small drawings of all materials and examples, one answer each */
+  const drawn = [...boot.materials.map(m => m.id), ...boot.examples.map(j => 'job:' + j.id)];
+  for (let i = 0; i < drawn.length; i += 200)
+    for (const [id, p] of Object.entries(
+      JSON.parse(await post('pictures', { ids: drawn.slice(i, i + 200) })),
+    ))
+      answers.set('picture ' + id, JSON.stringify(p));
 
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(path.join(out, 'data'), { recursive: true });
@@ -175,6 +206,7 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   fs.writeFileSync(path.join(out, 'data', 'index.json'), JSON.stringify(index));
 
   fs.cpSync(path.join(STATIC, 'js'), path.join(out, 'js'), { recursive: true });
+  fs.cpSync(path.join(STATIC, 'fonts'), path.join(out, 'fonts'), { recursive: true });
   fs.copyFileSync(path.join(STATIC, 'app.css'), path.join(out, 'app.css'));
   fs.writeFileSync(path.join(out, 'js', 'snapshot.js'), SHIM);
   const html = fs

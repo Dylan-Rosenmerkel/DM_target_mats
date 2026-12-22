@@ -13,6 +13,8 @@ const SVGT = new Set([
   'polyline',
   'polygon',
   'clipPath',
+  'linearGradient',
+  'stop',
   'defs',
   'tspan',
   'title',
@@ -317,7 +319,7 @@ function item(i) {
     h('div.l', i.label),
     h(
       'div',
-      { class: 'v' + (num ? '' : ' t') },
+      { class: 'v' + (num || String(v).length < 13 ? '' : ' t') },
       v,
       i.unit && i.value != null ? [' ', h('small', unit(i.unit))] : '',
     ),
@@ -408,13 +410,13 @@ const go = p => {
   location.hash = '#/' + p;
 };
 function route() {
-  const [p, q] = (location.hash.replace(/^#\/?/, '') || 'materials').split('?');
+  const [p, q] = (location.hash.replace(/^#\/?/, '') || 'home').split('?');
   const a = p.split('/').map(decodeURIComponent);
   return { name: a[0], args: a.slice(1), q: Object.fromEntries(new URLSearchParams(q || '')) };
 }
 async function show() {
   const r = route();
-  const f = S.pages[r.name] || S.pages.materials;
+  const f = S.pages[r.name] || S.pages.home;
   const m = document.getElementById('main');
   S.cleanup.splice(0).forEach(x => x());
   document.querySelectorAll('dialog').forEach(d => d.close());

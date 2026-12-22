@@ -115,12 +115,11 @@ page('rates', async (box, r) => {
       },
       opts,
     );
+    clear(law, h('div.eq', { 'aria-label': 'Lagrangian' }, math(m.tex)), h('p', m.plain));
     clear(
       modelCard,
       h('h2', 'Interaction'),
       sel,
-      h('p.small', m.plain),
-      h('div.eq', { 'aria-label': 'Lagrangian' }, math(m.tex)),
       h(
         'div.fields',
         m.params.map(p =>
@@ -297,14 +296,16 @@ page('rates', async (box, r) => {
       ),
     );
   };
-  const modelCard = h('div.card.gap');
-  const sourceCard = h('div.card.gap');
+  const modelCard = h('div.panel.gap');
+  const sourceCard = h('div.panel.gap');
+  const law = h('div.law');
   add(left, [sourceCard, modelCard]);
   add(box, [
     head(
       'Rate Lab',
       'Choose how dark matter talks to ordinary matter; read off how often it would show up in a crystal.',
     ),
+    law,
     h('div.grid', { class: 'lab' }, left, out),
   ]);
   drawModel();
@@ -346,7 +347,7 @@ function rateResults(q, m, R, rerun) {
   if (!absorb)
     L.push(
       h(
-        'div.card.gap',
+        'div.card.gap.lead',
         h(
           'div.row.between',
           h('h2', 'At one mass'),

@@ -36,58 +36,40 @@ page('runs', async box => {
     problem: j => ['failed', 'stopped'].includes(j.status),
     draft: j => ['draft', 'exported'].includes(j.status),
   };
-  const row = j =>
-    h(
-      'tr.click',
-      { onclick: e => e.target.closest('a,button') || go('run/' + j.id) },
-      h('td', link('#/run/' + j.id, j.step_label || j.name), h('div.muted.tiny', goal(j.goal).name)),
-      h('td', chem(j.formula)),
-      h('td', fn(j.functional).name, h('div.muted.tiny', program(j))),
+  const row = j => {
+    const time =
+      j.finished && j.started ? dur(j.finished - j.started) : j.elapsed_s != null ? dur(j.elapsed_s) : null;
+    return h(
+      'a.run',
+      { href: '#/run/' + j.id },
+      runPicture(j),
+      h('div', h('b', j.step_label || j.name), h('small', goal(j.goal).name, ', ', chem(j.formula))),
       h(
-        'td',
-        { style: { minWidth: '170px' } },
+        'div',
         j.status === 'running'
           ? [
               progressBar(j.fraction),
-              h('div.muted.tiny', [ang(j.label), j.eta_s != null && `, about ${dur(j.eta_s)} left`]),
+              h('small', [ang(j.label), j.eta_s != null && `, about ${dur(j.eta_s)} left`]),
             ]
-          : [
-              statusTag(j.status),
-              h(
-                'div.muted.tiny',
-                j.error ||
-                  ang(j.headline) ||
-                  (j.after && j.status === 'queued' ? 'starts after the relaxation' : ''),
-              ),
-            ],
+          : j.status === 'done'
+            ? h('div.result', ang(j.headline) || 'Finished')
+            : [
+                statusTag(j.status),
+                h(
+                  'small',
+                  j.error || (j.after && j.status === 'queued' ? 'starts after the relaxation' : ''),
+                ),
+              ],
         j.warnings > 0 && h('div.tag.warn', 'Needs a look'),
       ),
-      h(
-        'td.num',
-        j.finished && j.started ? dur(j.finished - j.started) : j.elapsed_s != null ? dur(j.elapsed_s) : '–',
-      ),
-      h('td.muted', ago(j.created)),
+      h('div.method', h('small', fn(j.functional).name), h('small', program(j))),
+      h('div.when', time && h('small', time), h('small', ago(j.created))),
     );
-  const tableOf = L =>
-    h(
-      'div.wide',
-      h(
-        'table',
-        h(
-          'thead',
-          h(
-            'tr',
-            ['Run', 'Material', 'Method', 'State', 'Time', 'Created'].map((t, i) =>
-              h('th', { class: i === 4 ? 'num' : null }, t),
-            ),
-          ),
-        ),
-        h('tbody', L.map(row)),
-      ),
-    );
+  };
+  const tableOf = L => h('div.runs', L.map(row));
   const examples = h(
     'div.card.stack',
-    { style: { marginTop: '16px' } },
+    { style: { marginTop: '40px' } },
     more(
       'Examples',
       'finished runs that come with Studio, to see what each calculation gives',
@@ -127,7 +109,7 @@ page('runs', async box => {
     const blocks = [];
     let singles = [];
     const flush = () => {
-      if (singles.length) blocks.push(h('div.card', tableOf(singles)));
+      if (singles.length) blocks.push(tableOf(singles));
       singles = [];
     };
     for (const [k, g] of groups) {
@@ -139,9 +121,11 @@ page('runs', async box => {
       const done = g.filter(j => j.status === 'done').length;
       blocks.push(
         h(
-          'div.card',
+          'section',
+          { style: { margin: '36px 0' } },
           h(
             'div.row.between',
+            { style: { marginBottom: '10px' } },
             h('h2', g[0].group_name || k),
             h(
               'div.row',
@@ -220,13 +204,21 @@ function bandChart(b) {
   b = { ...b, ...lifted(b.x, b.e) };
   const ref = b.ref || 0;
   const name = b.names || (b.e.length > 1 ? ['Spin up', 'Spin down'] : [null]);
-  const series = b.e.map((e, s) => ({
-    name: name[s],
-    x: b.x,
-    ys: e[0].map((_, n) => e.map(k => (k[n] == null ? null : k[n] - ref))),
-    slot: s,
-    width: 1.7,
-  }));
+  const curves = b.e.map(e => e[0].map((_, n) => e.map(k => (k[n] == null ? null : k[n] - ref))));
+  /* with a known gap and one kind of electron, colour tells filled from empty bands */
+  const split = b.split != null && !b.over && b.e.length === 1;
+  const series = split
+    ? [
+        ['Filled', y => y <= b.split, 'var(--filled)'],
+        ['Empty', y => y > b.split, 'var(--empty)'],
+      ].map(([t, side, color]) => ({
+        name: t,
+        x: b.x,
+        ys: curves[0].filter(c => side(Math.max(...c.filter(v => v != null)) - 1e-6)),
+        color,
+        width: 1.8,
+      }))
+    : curves.map((ys, s) => ({ name: name[s], x: b.x, ys, slot: s, width: 1.7 }));
   if (b.over)
     series.push({
       name: b.over.name,
@@ -236,6 +228,18 @@ function bandChart(b) {
       width: 1.6,
       dash: '5 3',
     });
+  /* the size of the gap is written where the empty bands leave room */
+  const texts = [];
+  if (b.gap) {
+    const low = b.x.map((_, i) =>
+      Math.min(...curves.flat().map(c => (c[i] != null && c[i] > b.gap / 2 ? c[i] : 1e9))),
+    );
+    const end = b.x[b.x.length - 1];
+    const room = i => Math.min(...low.filter((_, k) => Math.abs(b.x[k] - b.x[i]) < 0.09 * end));
+    const inside = b.x.map((_, i) => i).filter(i => b.x[i] > 0.1 * end && b.x[i] < 0.9 * end);
+    const at = inside.reduce((m, i) => (m == null || room(i) > room(m) ? i : m), null);
+    if (at != null) texts.push({ x: b.x[at], y: b.gap, dy: -7, text: `gap ${fmt(b.gap, 4)} eV`, halo: true });
+  }
   const ticks = [];
   for (const [x, t] of b.ticks) {
     const l = TICK[t] || String(t).replace(/^G$/, 'Γ');
@@ -248,6 +252,8 @@ function bandChart(b) {
     x: { label: 'Path through the Brillouin zone', ticks, lim: [b.x[0], b.x[b.x.length - 1]] },
     y: { label: b.unit || 'Energy (eV)', lim: b.lim },
     hlines: b.lines || [],
+    bands: b.shade || [],
+    texts,
     title: b.title,
     file: b.file || 'bands',
     height: b.height || 380,
@@ -264,8 +270,11 @@ function bandWindow(r) {
         ref: g.vbm,
         lines: [
           { y: 0, label: '', dash: '3 4' },
-          { y: g.cbm - g.vbm, label: `gap ${fmt(g.cbm - g.vbm, 4)} eV`, dash: '3 4', at: 'left' },
+          { y: g.cbm - g.vbm, label: '', dash: '3 4' },
         ],
+        gap: g.cbm - g.vbm,
+        split: (g.cbm - g.vbm) / 2,
+        shade: [{ y0: 0, y1: g.cbm - g.vbm, color: 'var(--ink)', opacity: 0.05 }],
       };
 }
 
@@ -965,7 +974,7 @@ function lineup(i, A, B) {
         width: w,
         y: y(i.Ev[k]),
         height: H - 14 - y(i.Ev[k]),
-        fill: 'var(--s1)',
+        fill: 'var(--filled)',
         opacity: 0.22,
       }),
       h('line', {
@@ -973,11 +982,18 @@ function lineup(i, A, B) {
         x2: x0 + w,
         y1: y(i.Ev[k]),
         y2: y(i.Ev[k]),
-        stroke: 'var(--s1)',
+        stroke: 'var(--filled)',
         'stroke-width': 2.4,
       }),
-      h('rect', { x: x0, width: w, y: 14, height: y(Ec[k]) - 14, fill: 'var(--s2)', opacity: 0.18 }),
-      h('line', { x1: x0, x2: x0 + w, y1: y(Ec[k]), y2: y(Ec[k]), stroke: 'var(--s2)', 'stroke-width': 2.4 }),
+      h('rect', { x: x0, width: w, y: 14, height: y(Ec[k]) - 14, fill: 'var(--empty)', opacity: 0.18 }),
+      h('line', {
+        x1: x0,
+        x2: x0 + w,
+        y1: y(Ec[k]),
+        y2: y(Ec[k]),
+        stroke: 'var(--empty)',
+        'stroke-width': 2.4,
+      }),
       T(x0 + w / 2, (y(i.Ev[k]) + y(Ec[k])) / 2 + 4, `${k ? B : A}: gap ${fmt(i.gap[k], 3)} eV`),
     );
   });
@@ -1382,7 +1398,7 @@ class RunPage {
     clear(
       this.box,
       h(
-        'p.small',
+        'p.crumb',
         link('#/runs', 'Runs'),
         job.group && [
           ' / ',
@@ -1390,7 +1406,7 @@ class RunPage {
         ],
       ),
       head(job.name, h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
-      h('div.row', { style: { margin: '-6px 0 16px' } }, this.buttons()),
+      h('div.row', { style: { margin: '-10px 0 30px' } }, this.buttons()),
       h('div.grid.side', main, this.side()),
     );
   }
@@ -1499,7 +1515,7 @@ class RunPage {
       extra.push(more('Electron density in 3D', 'and the states at the band edges', () => densityBox(d)));
     return h(
       'div.gap',
-      open.map(s => h('div.card.gap', h('h2', s.title), inside(s))),
+      open.map((s, i) => h('div.card.gap', { class: i ? null : 'lead' }, h('h2', s.title), inside(s))),
       (rest.length > 0 || extra.length > 0) &&
         h(
           'div.card.stack',
@@ -1642,7 +1658,7 @@ class RunPage {
       'div.stick.gap',
       T.length > 0 &&
         h(
-          'div.card.gap',
+          'div.panel.gap',
           h('h2', 'Can I trust it?'),
           h(
             'p.muted.small',
@@ -1659,17 +1675,17 @@ class RunPage {
           ),
           T.length > 4 && more('All checks', String(T.length), () => trustList(T)),
         ),
-      d.state.status === 'done' && nextSteps(d) && h('div.card', nextSteps(d)),
+      d.state.status === 'done' && nextSteps(d) && h('div.panel', nextSteps(d)),
       isExample(d.job.id)
         ? h(
-            'div.card.gap',
+            'div.panel.gap',
             h('h2', 'An example'),
             h(
               'p.small.muted',
               'This run came with Studio. "Repeat with changes" makes your own copy with any settings you like.',
             ),
           )
-        : h('div.card.gap', h('h2', 'Notes'), note),
+        : h('div.panel.gap', h('h2', 'Notes'), note),
     );
   }
 }

@@ -236,7 +236,7 @@ function inv3(C) {
 }
 /* an atom colour moved towards the background, for atoms that are only context */
 const pale = c => {
-  const bg = document.documentElement.dataset.theme === 'dark' ? 0.16 : 0.93;
+  const bg = document.documentElement.dataset.theme === 'dark' ? 0.13 : 0.95;
   return rgb(c).map(x => 0.35 * x + 0.65 * bg);
 };
 /* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]]}); iso([{grid, level, color}]); vectors([[x,y,z]]) */
@@ -681,7 +681,7 @@ class Viewer {
   }
   draw() {
     const gl = this.gl;
-    if (!gl || this.dead || !this.sph || !this.center) return;
+    if (!gl || this.dead) return;
     const c = this.canvas;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(c.clientWidth * dpr);
@@ -692,9 +692,10 @@ class Viewer {
       c.height = hh;
     }
     gl.viewport(0, 0, w, hh);
-    const bg = rgb((css('--surface') || '#ffffff').replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'));
+    const bg = rgb((css('--stage') || '#f3f3f2').replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'));
     gl.clearColor(...bg, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!this.sph || !this.center) return; // no structure yet: only the background
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     const s = this.scale();

@@ -44,7 +44,7 @@ def ort(a, b, c, *_):
 
 
 P = {
-    'diamond': (227, cub, lambda p: [('A', 0.125, 0.125, 0.125)], 'Diamond'),
+    'diamond': (227, cub, lambda p: [('A', 0, 0, 0)], 'Diamond'),  # origin choice 1: an atom at the corner
     'zincblende': (216, cub, lambda p: [('A', 0, 0, 0), ('B', 0.25, 0.25, 0.25)], 'Zincblende'),
     'rocksalt': (225, cub, lambda p: [('A', 0, 0, 0), ('B', 0.5, 0.5, 0.5)], 'Rock salt'),
     'cscl': (221, cub, lambda p: [('A', 0, 0, 0), ('B', 0.5, 0.5, 0.5)], 'Caesium chloride'),
@@ -241,6 +241,7 @@ def curated():
                     'proto': proto,
                     'proto_name': desc,
                     'spacegroup': sg,
+                    **({'setting': 1} if proto == 'diamond' else {}),
                     'cellpar': cellf(*lat),
                     'sites': sites,
                     'gap_exp': float(m[4]) if m[4] else None,

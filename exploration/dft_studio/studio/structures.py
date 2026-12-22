@@ -333,6 +333,57 @@ def analyse(at):
     return out
 
 
+# alkali metals, alkaline earths and rare earths: in a compound they give their electrons away
+GIVERS = [3, 4, 11, 12, 19, 20, 21, 37, 38, 39, 55, 56, *range(57, 72), 87, 88]
+# Pauling electronegativity of the elements that can take them
+TAKERS = {
+    1: 2.20,
+    5: 2.04,
+    6: 2.55,
+    7: 3.04,
+    8: 3.44,
+    9: 3.98,
+    13: 1.61,
+    14: 1.90,
+    15: 2.19,
+    16: 2.58,
+    17: 3.16,
+    31: 1.81,
+    32: 2.01,
+}
+TAKERS |= {
+    33: 2.18,
+    34: 2.55,
+    35: 2.96,
+    49: 1.78,
+    50: 1.96,
+    51: 2.05,
+    52: 2.10,
+    53: 2.66,
+    81: 1.62,
+    82: 1.87,
+    83: 2.02,
+}
+
+
+def _bonds(X, num):
+    """Pairs [i, j] to connect in a drawing: closer than 1.18 times the sum of the covalent radii.
+
+    Electropositive atoms are large, so that distance alone would also join cations (Sr-Sr and Sr-Ti in SrTiO3). They are joined
+    only to the elements that can take their electrons: within 1.3 of the highest electronegativity in the structure."""
+    r = covalent_radii[num]
+    d = np.linalg.norm(X[:, None] - X[None], axis=-1)
+    near = (d > 0.5) & (d < 1.18 * (r[:, None] + r[None]))
+    ion = np.isin(num, GIVERS)
+    takers = {z: TAKERS[z] for z in set(np.asarray(num).tolist()) & set(TAKERS)}
+    if takers:
+        partner = np.isin(num, [z for z, x in takers.items() if x >= max(takers.values()) - 1.3])
+        near &= (~ion[:, None] | partner[None]) & (~ion[None] | partner[:, None])
+    elif not ion.all():
+        near &= ~(ion[:, None] & ion[None])
+    return np.argwhere(np.triu(near, 1)).tolist()
+
+
 def view(at, max_atoms=700):
     """Cartesian atoms, bonds and cell for the 3D viewer (atoms on the cell boundary are repeated so that the cell looks complete)."""
     f = at.get_scaled_positions()
@@ -348,16 +399,10 @@ def view(at, max_atoms=700):
         pts, num = f, at.numbers
     X = np.array(pts) @ at.cell[:]
     num = np.array(num)
-    r = covalent_radii[num]
-    bonds = []
-    if len(X) <= 1500:
-        d = np.linalg.norm(X[:, None] - X[None], axis=-1)
-        i, j = np.where((d > 0.5) & (d < 1.18 * (r[:, None] + r[None])))
-        bonds = [[int(a), int(b)] for a, b in zip(i, j) if a < b]
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
-        'bonds': bonds,
+        'bonds': _bonds(X, num) if len(X) <= 1500 else [],
     }
 
 
@@ -372,14 +417,12 @@ def view_molecules(at, units, repeat=True):
         home = -np.floor(f + 1e-3)
         axes = [[0, 1] if repeat and abs(x) < 2e-3 else [0] for x in f + home]
         num = at.numbers[u['indices']]
-        r = covalent_radii[num]
-        d = np.linalg.norm(X[:, None] - X[None], axis=-1)
-        i, j = np.where((d > 0.5) & (d < 1.18 * (r[:, None] + r[None])))
+        near = _bonds(X, num)
         for s in np.stack(np.meshgrid(*axes, indexing='ij'), -1).reshape(-1, 3):
             n0 = len(atoms)
             Y = X + (home + s) @ at.cell[:]
             atoms += [[chemical_symbols[n], *np.round(y, 4).tolist()] for n, y in zip(num, Y)]
-            bonds += [[n0 + int(a), n0 + int(b)] for a, b in zip(i, j) if a < b]
+            bonds += [[n0 + a, n0 + b] for a, b in near]
     return {'cell': at.cell[:].tolist(), 'atoms': atoms, 'bonds': bonds}
 
 

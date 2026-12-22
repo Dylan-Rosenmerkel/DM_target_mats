@@ -497,7 +497,7 @@ page('guide', (box, r) => {
         'nav.toc.stick',
         { 'aria-label': 'Articles' },
         groups.map(g => [
-          h('div.muted.tiny', { style: { padding: '10px 10px 2px' } }, g),
+          h('div.muted.tiny', { style: { padding: '14px 0 2px' } }, g),
           ARTICLES.filter(x => x.group === g).map(x =>
             h('a', { href: '#/guide/' + x.id, 'aria-current': String(!words && x === a) }, x.title),
           ),

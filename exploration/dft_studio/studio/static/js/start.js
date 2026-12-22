@@ -1,6 +1,7 @@
 /* Navigation, theme and start-up. Loaded last. */
 'use strict';
 const ICON = {
+  home: '<path d="M4 20V10l8-6 8 6v10h-6v-6h-4v6z"/>',
   materials: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   new: '<path d="M12 5v14M5 12h14"/>',
   runs: '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
@@ -16,6 +17,7 @@ const ICON = {
     '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
 };
 const PAGES = [
+  ['home', 'Start'],
   ['materials', 'Materials'],
   ['new', 'New calculation'],
   ['runs', 'Runs'],
@@ -33,7 +35,7 @@ const PAGES = [
 const PARENT = { material: 'materials', run: 'runs', sheet: 'runs' };
 
 function nav(name) {
-  const here = PARENT[name] || (S.pages[name] ? name : 'materials');
+  const here = PARENT[name] || (S.pages[name] ? name : 'home');
   const busy = (S.jobs || []).filter(j => j.status === 'running').length;
   const root = document.getElementById('nav');
   root.classList.remove('open');
@@ -50,9 +52,9 @@ function nav(name) {
     root,
     h(
       'a.brand',
-      { href: '#/materials' },
+      { href: '#/home' },
       icon(
-        '<path d="M3 18C9 18 9 6 12 6s3 12 9 12" stroke="var(--s1)" stroke-width="2.4"/><path d="M3 6h18" stroke="var(--s2)" stroke-width="2.4" stroke-dasharray=".5 4.6"/>',
+        '<path d="M3 3c3.5 0 5 6 9 6s5.5-6 9-6" stroke="#f58248" stroke-width="2.6"/><path d="M3 21c3.5 0 5-6 9-6s5.5 6 9 6" stroke="#6b8ffa" stroke-width="2.6"/>',
       ),
       'DFT Studio',
     ),
@@ -72,7 +74,11 @@ function nav(name) {
       'div.foot',
       S.snapshot &&
         h('p.small.muted', 'Preview with recorded answers. New calculations need the program itself.'),
-      h('button.sm.quiet', { onclick: () => setTheme(dark ? 'light' : 'dark') }, dark ? 'Light' : 'Dark'),
+      h(
+        'button.sm',
+        { onclick: () => setTheme(dark ? 'light' : 'dark') },
+        dark ? 'Light background' : 'Dark background',
+      ),
     ),
   );
 }

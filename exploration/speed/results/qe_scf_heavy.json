@@ -101,7 +101,8 @@
    "steps": 15,
    "memory": "528.06 MB",
    "all_s": [
-    153.4
+    153.4,
+    156.2
    ],
    "dE_per_atom_Ry": 0.0,
    "same_answer": true,

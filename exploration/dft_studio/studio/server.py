@@ -25,7 +25,20 @@ import numpy as np
 
 from dmtargets.epm import FORM_FACTORS
 
-from . import HERE, ROOT, advisor, analysis, config, dm, importer, library, providers, runner, workflow
+from . import (
+    HERE,
+    ROOT,
+    advisor,
+    analysis,
+    config,
+    dm,
+    importer,
+    library,
+    pictures,
+    providers,
+    runner,
+    workflow,
+)
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -322,6 +335,7 @@ def job_action(q):
 
 POST = {
     'structure': structure,
+    'pictures': lambda q: pictures.many([str(i) for i in q['ids']]),
     'advise': lambda q: advisor.advise(
         S.from_dict(q['structure']),
         q['goal'],

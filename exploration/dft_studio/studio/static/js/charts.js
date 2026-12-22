@@ -1,7 +1,7 @@
 /* One line/scatter chart used everywhere: crosshair, legend that switches series, drag to zoom, table view, CSV/SVG/PNG export. */
 'use strict';
 const slot = i => `var(--s${(i % 8) + 1})`;
-const NC = { l: 58, r: 14, t: 10, b: 40 };
+const NC = { l: 62, r: 14, t: 10, b: 44 };
 function niceTicks(a, b, n) {
   const span = b - a;
   if (!(span > 0)) return [a];
@@ -157,8 +157,8 @@ function chart(o) {
     R = range();
     const [x0, x1, y0, y1] = R;
     const m = { ...NC, ...(o.margin || {}) };
-    if (!Y.label && !o.margin) m.l = 46;
-    if (!X.label) m.b = 25;
+    if (!Y.label && !o.margin) m.l = 50;
+    if (!X.label) m.b = 27;
     const w = W - m.l - m.r;
     const hh = H - m.t - m.b;
     sx = v => m.l + ((lx(v) - x0) / (x1 - x0)) * w;
@@ -171,7 +171,7 @@ function chart(o) {
         (o.title || o.label || 'Chart') + (Y.label ? `: ${Y.label} against ${X.label || 'x'}` : ''),
     });
     const T = (x, y, t, a = {}) => {
-      const e = h('text', { x, y, 'font-size': 11.5, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
+      const e = h('text', { x, y, 'font-size': 13, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
       e.textContent = t;
       return e;
     };
@@ -254,16 +254,16 @@ function chart(o) {
             h('title', String(t)),
           ),
         );
-        const half = 3.1 * String(t).length + 2;
+        const half = 3.6 * String(t).length + 2;
         const at = Math.max(half, Math.min(W - half, x));
         if (taken.some(([a, b]) => at + half > a && at - half < b)) continue;
         taken.push([at - half, at + half]);
-        g.append(T(at, m.t + hh + 16, t));
+        g.append(T(at, m.t + hh + 18, t));
         continue;
       }
       if (x - last < 24) continue;
       last = x;
-      g.append(T(x, m.t + hh + 16, X.log ? tl(Math.log10(v)) : fmt(v, 4)));
+      g.append(T(x, m.t + hh + 18, X.log ? tl(Math.log10(v)) : fmt(v, 4)));
     }
     g.append(h('line', { x1: m.l, x2: m.l + w, y1: m.t + hh, y2: m.t + hh, stroke: 'var(--axis)' }));
     if (X.label) g.append(T(m.l + w / 2, H - 4, X.label));
@@ -375,7 +375,12 @@ function chart(o) {
       }
     }
     for (const t of o.texts || [])
-      g.append(T(sx(t.x), sy(t.y) + (t.dy || 0), t.text, { 'text-anchor': t.anchor || 'middle' }));
+      g.append(
+        T(sx(t.x), sy(t.y) + (t.dy || 0), t.text, {
+          'text-anchor': t.anchor || 'middle',
+          ...(t.halo ? HALO : {}),
+        }),
+      );
     const cross = h('line', {
       y1: m.t,
       y2: m.t + hh,
@@ -720,12 +725,12 @@ function heat(o) {
       'aria-label': o.title || 'Colour map',
     });
     const T = (x, y, t, a = {}) => {
-      const e = h('text', { x, y, 'font-size': 11.5, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
+      const e = h('text', { x, y, 'font-size': 13, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
       e.textContent = t;
       return e;
     };
     for (const v of niceTicks(x0, x1, Math.max(2, Math.round(w / 84))))
-      s.append(T(m.l + ((v - x0) / (x1 - x0)) * w, m.t + hh + 16, fmt(v, 4)));
+      s.append(T(m.l + ((v - x0) / (x1 - x0)) * w, m.t + hh + 18, fmt(v, 4)));
     for (const v of niceTicks(y0, y1, Math.round(hh / 44)))
       s.append(T(m.l - 7, m.t + hh - ((v - y0) / (y1 - y0)) * hh + 4, fmt(v, 4), { 'text-anchor': 'end' }));
     s.append(

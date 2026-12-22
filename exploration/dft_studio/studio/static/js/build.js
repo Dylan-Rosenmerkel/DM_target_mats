@@ -123,7 +123,7 @@ function junctionBuilder(box, r) {
   if (!known(q.A)) q.A = S.boot.materials[0].id;
   if (!known(q.B)) q.B = q.A;
   const out = h('div');
-  const pickers = h('div.grid.g2');
+  const pickers = h('div.grid.g2.tight');
   let built = null;
   const build = later(
     () =>
@@ -148,7 +148,7 @@ function junctionBuilder(box, r) {
   const one = (k, title) => {
     const m = S.boot.materials.find(x => x.id === q[k]) || {};
     return h(
-      'div.card.gap',
+      'div.panel.gap',
       h(
         'div.row.between',
         h('div', h('span.muted.small', title), h('h2', m.name || q[k])),
@@ -364,10 +364,10 @@ function junctionBuilder(box, r) {
   };
   add(box, [
     pickers,
-    h('div.card', { style: { marginTop: '16px' } }, out),
+    h('div', { style: { marginTop: '28px' } }, out),
     h(
       'div.card.stack',
-      { style: { marginTop: '16px' } },
+      { style: { marginTop: '36px' } },
       more('Band diagram of a real junction', 'doping, depletion width, bending over many nanometres', () =>
         bandBending(q),
       ),
@@ -386,7 +386,7 @@ function surfaceBuilder() {
     passivate: true,
   });
   const out = h('div');
-  const top = h('div.card.gap');
+  const top = h('div.panel.gap');
   const name = () => nameOf(q.id);
   const build = later(
     () =>
@@ -509,7 +509,7 @@ function surfaceBuilder() {
     build();
   };
   draw();
-  return h('div', top, h('div.card', { style: { marginTop: '16px' } }, out));
+  return h('div', top, h('div', { style: { marginTop: '28px' } }, out));
 }
 
 /* macroscopic junction: Poisson equation with the user's numbers */
@@ -626,7 +626,7 @@ page('defects', async (box, r) => {
   const { sites } = host; /* one per symmetry class */
   if (!sites.some(s => s.index === q.index)) q.index = sites[0].index;
   const out = h('div');
-  const form = h('div.card.gap');
+  const form = h('div.panel.gap');
   let voids = null;
   const build = later(
     () =>
@@ -865,10 +865,10 @@ page('defects', async (box, r) => {
       'Put a foreign atom, a hole or an extra atom into a crystal and see whether it gives or takes electrons.',
     ),
     form,
-    h('div.card', { style: { marginTop: '16px' } }, out),
+    h('div', { style: { marginTop: '28px' } }, out),
     h(
       'div.card.stack',
-      { style: { marginTop: '16px' } },
+      { style: { marginTop: '36px' } },
       more('How many carriers does doping give?', 'Fermi level and freeze-out against temperature', () =>
         carrierBox(rec),
       ),

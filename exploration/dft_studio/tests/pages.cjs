@@ -4,6 +4,7 @@
 const { chromium } = require('playwright');
 
 const PAGES = [
+  'home',
   'materials',
   'material/cur-Si-diamond',
   'material/por-irmof-1',

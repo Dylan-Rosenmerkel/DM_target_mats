@@ -535,24 +535,29 @@ def listing(examples=False):
                 warnings=len(q['warnings']),
             )
         elif s['status'] in ('done', 'failed'):
-            o['headline'] = headline(d, j)
+            o.update(summary(d, j))
         out.append(o)
     return sorted(out, key=lambda x: -(x['created'] or 0))
 
 
 def headline(d, j):
     """One number that sums the run up."""
+    return summary(d, j)['headline']
+
+
+def summary(d, j):
+    """What a list shows of a finished run: one number (`headline`) and its main curve (`picture`, see pictures.run)."""
     p = os.path.join(d, 'results.json')
     try:
         k = (p, os.path.getmtime(p))
     except OSError:
-        return None
+        return {'headline': None, 'picture': None}
     if k not in HEADLINE:
-        from . import analysis
+        from . import analysis, pictures
 
         r = read_json(p, {})
         g = j['goal']
-        t = None
+        t = picture = s = None
         gp = analysis.best_gap(r)
         try:
             if g in ('scf', 'bands', 'dos') and gp:
@@ -567,7 +572,8 @@ def headline(d, j):
                 x = r['relax']['frames'][-1].get('fmax')
                 t = f'{len(r["relax"]["frames"])} steps' + ('' if x is None else f', force {x:.3f} eV/A')
             elif g == 'tddft' and r:
-                x = analysis.sections(j, r, d)['extra']
+                s = analysis.sections(j, r, d)
+                x = s['extra']
                 if x.get('molecule', {}).get('kernels'):
                     q = x['molecule']['kernels'][x['molecule']['main']]
                     e = next((v['E'] for v in q['peaks'] if v['f'] > 0.01), None)
@@ -620,7 +626,11 @@ def headline(d, j):
                     t = f'cutoff {v["value"]:g} eV' + ('' if v['converged'] else ' or more')
         except Exception:  # noqa: BLE001
             t = None
-        HEADLINE[k] = t
+        try:
+            picture = pictures.run(j, r, s['extra'] if s else {})
+        except Exception:  # noqa: BLE001
+            picture = None
+        HEADLINE[k] = {'headline': t, 'picture': picture}
     return HEADLINE[k]
 
 

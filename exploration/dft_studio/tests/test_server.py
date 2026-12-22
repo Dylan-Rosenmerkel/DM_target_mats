@@ -41,6 +41,16 @@ def test_boot_describes_everything(base):
     assert b['examples']
 
 
+def test_crystal_pictures(base):
+    code, text = call(base, '/api/pictures', {'ids': ['cur-GaAs-zincblende', 'nothing']})
+    d = json.loads(text)
+    assert (
+        code == 200
+        and list(d) == ['cur-GaAs-zincblende']
+        and sorted(d['cur-GaAs-zincblende']['e']) == ['As', 'Ga']
+    )
+
+
 def test_only_the_page_may_give_orders(base, si):
     q = {'structure': S.to_dict(si), 'ops': []}
     assert call(base, '/api/structure', q)[0] == 200

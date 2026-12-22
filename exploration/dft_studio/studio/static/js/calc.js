@@ -328,12 +328,8 @@ class Draft {
   }
 }
 
-const stepBox = (n, title, sub, ...body) =>
-  h(
-    'section.step',
-    h('span.n', String(n)),
-    h('div.gap', h('div', h('h2', title), sub && h('p.muted', sub)), body),
-  );
+const stepBox = (title, sub, ...body) =>
+  h('section.step', h('h2.name', title), h('div.gap', sub && h('p', sub), body));
 
 page('new', async (box, r) => {
   const chosen = S.mem.structure;
@@ -380,8 +376,8 @@ class CalcPage {
   constructor(box, draft) {
     this.box = box;
     this.d = draft;
-    this.steps = h('div.card');
-    this.side = h('div.card.stick.gap');
+    this.steps = h('div');
+    this.side = h('div.panel.stick.gap');
     this.preview = later(() => this.review(), 350);
   }
 
@@ -429,14 +425,20 @@ class CalcPage {
       show();
     });
     return stepBox(
-      1,
       'Material',
       null,
       h(
         'div.row',
-        h('b', m.name),
-        h('span.muted', chem(m.info.formula), `, ${ATOMS(m.info.natoms)}`),
-        this.d.build ? h('span.tag.acc', BUILT[this.d.build.goal]) : h('span.muted.small', KIND[m.character]),
+        { style: { gap: '18px' } },
+        m.id &&
+          !this.d.build &&
+          h('div.shot', { style: { width: '104px', height: '88px' } }, crystal(m.id, m.name)),
+        h(
+          'div',
+          h('h3', m.name),
+          h('div.muted', chem(m.info.formula), `, ${ATOMS(m.info.natoms)}`),
+          h('div.muted.small', this.d.build ? BUILT[this.d.build.goal] : KIND[m.character]),
+        ),
         change,
         m.info.reducible > 1 &&
           !this.d.build &&
@@ -454,7 +456,7 @@ class CalcPage {
     const d = this.d;
     if (d.build) {
       const g = goal(d.goal);
-      clear(this.goalStep, stepBox(2, 'Question', g.q, h('p.small.muted', ang(g.what))));
+      clear(this.goalStep, stepBox('Question', g.q, h('p.small.muted', ang(g.what))));
       return;
     }
     const body = h('div');
@@ -470,7 +472,7 @@ class CalcPage {
         const tiles = group =>
           h(
             'div.picks',
-            S.boot.goals.filter(g => g.group === group).map(g => tile(g, choose(g), g.id === d.goal, g.q)),
+            S.boot.goals.filter(g => g.group === group).map(g => askButton(g, choose(g), g.id === d.goal)),
           );
         const choose = g =>
           guard(async () => {
@@ -482,7 +484,7 @@ class CalcPage {
           });
         clear(
           body,
-          SECTIONS.map(([id, title]) => [h('h4', { style: { margin: '10px 0 7px' } }, title), tiles(id)]),
+          SECTIONS.map(([id, title]) => [h('h4', { style: { margin: '20px 0 9px' } }, title), tiles(id)]),
           h(
             'div.stack',
             { style: { marginTop: '10px' } },
@@ -538,7 +540,7 @@ class CalcPage {
       'How many calculations',
     );
     draw();
-    clear(this.goalStep, stepBox(2, 'Question', 'What do you want to know?', mode, body));
+    clear(this.goalStep, stepBox('Question', null, mode, body));
   }
 
   qualityRow() {
@@ -584,7 +586,6 @@ class CalcPage {
     clear(
       this.methodStep,
       stepBox(
-        3,
         'Method',
         null,
         this.qualityRow(),
@@ -738,7 +739,6 @@ class CalcPage {
     clear(
       this.settingStep,
       stepBox(
-        4,
         'Settings',
         'Suggested for this material and question. Change anything.',
         main,
@@ -920,7 +920,6 @@ class CalcPage {
     clear(
       this.methodStep,
       stepBox(
-        3,
         'Method',
         'Each step gets the settings that suit it. Untick what you do not need.',
         this.qualityRow(),
@@ -966,7 +965,6 @@ class CalcPage {
     clear(
       this.methodStep,
       stepBox(
-        3,
         'Method',
         'Each step gets the settings that suit it. Untick what you do not need.',
         this.qualityRow(),

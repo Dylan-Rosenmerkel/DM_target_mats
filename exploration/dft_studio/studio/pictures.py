@@ -1,0 +1,216 @@
+"""Small pictures for lists: a crystal seen from the side, and the main curve of a finished run.
+
+Both are sent as numbers, not as images, so that the page can draw them sharply at any size and in both colour schemes."""
+
+import functools
+import math
+import os
+
+import numpy as np
+
+from . import library
+from . import structures as S
+
+UNIT = 0.05  # A per step of the integer coordinates
+MOST = 420  # atoms in one picture
+
+
+# ---------------------------------------------------------------- crystals
+def _camera(cell):
+    """Rows: right, up and towards the eye. The same first view as in the 3D viewer: the a* face from slightly above."""
+
+    def unit(v):
+        return v / (np.linalg.norm(v) or 1)
+
+    n = unit(np.cross(cell[0], cell[1]))
+    z = unit(unit(np.cross(cell[1], cell[2])) + 0.32 * n + 0.24 * unit(cell[1]))
+    x = unit(np.cross(n, z))
+    return np.array([x, np.cross(z, x), z])
+
+
+def _repeats(at):
+    """A long, thin cell is repeated sideways until the picture has a usable shape."""
+    a, b, c = at.cell.lengths()
+    n = [1, 1, 1]
+    for i, own in enumerate((a, b)):
+        while own * n[i] * 1.9 < c and len(at) * math.prod(n) * (n[i] + 1) / n[i] <= MOST / 2:
+            n[i] += 1
+    return n
+
+
+def crystal(at, whole=None, cell=True):
+    """{w, h, e: elements, a: [x, y, depth, element, ...], b: [i, j, ...], c: corners of the cell} in steps of 0.05 A.
+
+    Atoms are sorted from back to front. `whole`: molecules (tools.molecules) that must not be cut at the cell faces.
+    `cell`: False for a molecule in an empty box, where the box would only make it small."""
+    n = [1, 1, 1] if whole else _repeats(at)
+    v = S.view_molecules(at, whole) if whole else S.view(at.repeat(n) if n != [1, 1, 1] else at, MOST)
+    atoms = v['atoms']
+    if len(atoms) > MOST:
+        atoms = [x for x in atoms if x[0] != 'H']  # the skeleton is what one recognises
+    keep = {id(x): k for k, x in enumerate(atoms)}
+    old = {k: keep[id(x)] for k, x in enumerate(v['atoms']) if id(x) in keep}
+    R = _camera(np.array(v['cell']))
+    X = np.array([x[1:] for x in atoms]) @ R.T
+    corner = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)]) @ np.array(v['cell']) @ R.T
+    elements = list(dict.fromkeys(x[0] for x in atoms))
+    every = np.vstack([X, corner] if cell else [X])[:, :2]
+    lo, hi = every.min(axis=0), every.max(axis=0)
+    depth = X[:, 2] - X[:, 2].min()
+    depth = np.rint(9 * depth / max(depth.max(), 1e-9)).astype(int)
+    order = np.lexsort((X[:, 0], X[:, 2]))
+    place = {int(k): i for i, k in enumerate(order)}
+
+    def grid(P):
+        """Right and down from the top left corner."""
+        return np.rint(np.c_[P[:, 0] - lo[0], hi[1] - P[:, 1]] / UNIT).astype(int)
+
+    A = grid(X)
+    return {
+        'w': int((hi[0] - lo[0]) / UNIT),
+        'h': int((hi[1] - lo[1]) / UNIT),
+        'e': elements,
+        'a': [
+            q for k in order for q in (int(A[k, 0]), int(A[k, 1]), int(depth[k]), elements.index(atoms[k][0]))
+        ],
+        'b': [place[old[i]] for pair in v['bonds'] if pair[0] in old and pair[1] in old for i in pair],
+        'c': grid(corner).ravel().tolist() if cell else [],
+    }
+
+
+def _draw(at, molecular, porous=False):
+    """Picture of any structure: molecules stay whole, a single one is shown without its box."""
+    from . import advisor, tools
+
+    if porous:  # the cages of a framework show in the full cell only
+        full = S.conventional(at)
+        return crystal(full if len(full) <= 1.5 * MOST else at)
+    if not molecular:
+        return crystal(at)
+    units = tools.molecules(at)
+    if not units or not all(u['finite'] for u in units) or max(u['natoms'] for u in units) < 2:
+        return crystal(at)
+    return crystal(at, units, cell=advisor.character(at)[0] != 'molecule')
+
+
+@functools.lru_cache(maxsize=4096)
+def _of(key, stamp):
+    if key.startswith('job:'):
+        from . import runner
+        from .files import read_json
+
+        j = read_json(os.path.join(runner.folder(key[4:]), 'job.json'))
+        at = S.from_dict(j['structure'])
+        return _draw(at, len(at) < 200)
+    r = library.get(key)
+    at = S.from_dict(r)
+    molecular = r.get('source') == 'molecular' or (key.startswith('usr-') and len(at) < 200)
+    return _draw(at, molecular, r.get('source') == 'porous')
+
+
+def many(ids):
+    """{id: picture} for materials of the shelf and for runs ('job:ID'); one that cannot be drawn is left out."""
+    out = {}
+    for i in ids[:400]:
+        try:
+            out[i] = _of(i, None if i.startswith(('job:', 'usr-')) else 0)
+        except (KeyError, ValueError, OSError, TypeError):
+            continue
+    return out
+
+
+# ---------------------------------------------------------------- runs
+def _box(xs, ys, x, y, most=70):
+    """Curves as integers 0..1000 in a box: x to the right, y downwards. NaN starts a new line."""
+    xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+    keep = np.unique(np.linspace(0, len(xs) - 1, min(most, len(xs))).astype(int))
+    u = np.rint(1000 * (xs[keep] - x[0]) / ((x[1] - x[0]) or 1)).astype(int)
+    v = np.rint(1000 * (y[1] - np.clip(ys[keep], *y)) / ((y[1] - y[0]) or 1)).astype(int)
+    return np.c_[u, v].ravel().tolist()
+
+
+def _bands(b, gap):
+    """Filled and empty bands around the gap, each a line."""
+    x = np.array(b['x'])
+    span = (x[0], x[-1])
+    e = np.vstack([np.array(s, float).T for s in b['e']])
+    metal = gap.get('metal') or gap.get('vbm') is None
+    mid = gap.get('fermi') or 0.0 if metal else (gap['vbm'] + gap['cbm']) / 2
+    half = 0 if metal else (gap['cbm'] - gap['vbm']) / 2
+    y = (mid - half - 5.5, mid + half + 4.5)
+    out = {'filled': [], 'empty': [], 'line': []}
+    for n in e:
+        if n.max() < y[0] or n.min() > y[1]:
+            continue
+        kind = 'line' if metal else ('filled' if n.mean() < mid else 'empty')
+        out[kind].append(_box(x, n, span, y))
+    return out
+
+
+def _curve(x, y, area=False, dots=False, zero=False):
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    lo, hi = float(np.nanmin(y)), float(np.nanmax(y))
+    if zero:
+        lo = min(lo, 0.0)
+    pad = 0.06 * ((hi - lo) or 1)
+    top = (lo if zero else lo - pad, hi + pad)
+    return {'line': [_box(x, y, (x[0], x[-1]), top, 140)], 'area': area, 'dots': dots}
+
+
+def run(j, r, extra):
+    """The main result of a finished run as a few curves, or None. extra: what analysis.sections derived from the results.
+
+    filled / empty: electron bands or states below and above the gap; line: everything else; levels: heights of states in the gap."""
+    b = r.get('bands_soc') or r.get('bands')
+    if b and b.get('e'):
+        return _bands({**(r.get('bands') or {}), **b}, r.get('gap_path') or r.get('gap') or {})
+    if r.get('dos'):
+        g = r.get('gap') or {}
+        e, y = np.array(r['dos']['e']), np.sum(r['dos']['total'], axis=0)
+        w = (e > -9) & (e < 9)
+        e, y = e[w], y[w]
+        top = (0, 1.08 * y.max())
+        if g.get('metal') or g.get('gap') is None:
+            return {'line': [_box(e, y, (e[0], e[-1]), top, 160)], 'area': True}
+        cut = e < g['gap'] / 2
+        return {
+            'filled': [_box(e[cut], y[cut], (e[0], e[-1]), top, 90)],
+            'empty': [_box(e[~cut], y[~cut], (e[0], e[-1]), top, 90)],
+            'area': True,
+        }
+    if r.get('eos'):
+        return _curve(r['eos']['V'], r['eos']['E'], dots=True)
+    if (r.get('relax') or {}).get('frames'):
+        e = [f['e'] for f in r['relax']['frames'] if f.get('e') is not None]
+        return _curve(range(len(e)), e, dots=True) if len(e) > 1 else None
+    if r.get('converge'):
+        e = r['converge'].get('ecut') or r['converge'].get('kpts')
+        x = [q[0] for q in e] if isinstance(e[0][0], (int, float)) else range(len(e))
+        return _curve(x, [q[1] for q in e], dots=True)
+    o = extra.get('optics')
+    if o and o.get('dirs'):
+        w = np.array(o['w'])
+        keep = w < 40
+        y = np.mean([d['elf'] for d in o['dirs'].values()], axis=0)
+        return _curve(w[keep], y[keep], area=True, zero=True)
+    m = extra.get('molecule')
+    if m:
+        k = m['kernels'][m['main']]
+        y = k['strength']
+        return _curve(m['w'], y, area=True, zero=True)
+    if r.get('loss_line'):
+        q = r['loss_line'][0]
+        return _curve(q['w'], q['elf'], area=True, zero=True)
+    p = extra.get('phonons')
+    if p:
+        f = np.array(p['freq_meV'])
+        x = np.array(p['x'])
+        top = (min(0.0, float(f.min())), 1.05 * float(f.max()))
+        return {'line': [_box(x, n, (x[0], x[-1]), top) for n in f.T]}
+    if r.get('profile'):
+        return _curve(r['profile']['z'], r['profile']['v'])
+    d = extra.get('defect')
+    if d and d.get('gap') and d.get('levels'):
+        return {'gap': d['gap'], 'levels': [round(q['above_vbm'], 3) for q in d['levels']]}
+    g = r.get('gap') or {}
+    return {'gap': g['gap'], 'levels': []} if g.get('gap') and not g.get('metal') else None

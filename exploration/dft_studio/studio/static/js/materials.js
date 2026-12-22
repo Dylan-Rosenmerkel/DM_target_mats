@@ -78,58 +78,115 @@ function finder(q) {
       : 0;
   };
 }
+const SYSTEM = {
+  a: 'Triclinic',
+  m: 'Monoclinic',
+  o: 'Orthorhombic',
+  t: 'Tetragonal',
+  h: 'Hexagonal',
+  c: 'Cubic',
+};
+/* the structure type in words. AFLOW labels hold the crystal system, the space group and often the Strukturbericht name */
+function kindOf(r) {
+  const p = r.proto_name || '';
+  const a = p.match(/^AFLOW \w+?_([amothc])([A-Z])\d+_(\d+)_[^,]*(?:, (.+))?$/);
+  if (a) {
+    const system = a[1] === 'h' && a[2] === 'R' ? 'Rhombohedral' : SYSTEM[a[1]];
+    return a[4]
+      ? `${system}, ${a[4].replace(/\\/g, '').replace(/_(\w+)/, (_, s) => s.replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]))} type`
+      : `${system}, space group ${a[3]}`;
+  }
+  return p
+    .replace(/\(.*?\)/g, '')
+    .replace(/;.*/, '')
+    .replace(/ A\d? B\d?( C\d?)?(?=[ ,]|$)/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 function matCard(r, href) {
   const g = r.gap_exp;
-  const mof = r.source === 'porous' || r.source === 'molecular';
+  const big = r.source === 'porous' || r.source === 'molecular';
+  const fact =
+    big && r.natoms
+      ? `${r.natoms} atoms per cell`
+      : g != null
+        ? g === 0
+          ? 'Metal or semimetal'
+          : `Gap ${fmt(g, 3)} eV${r.gap_type ? ', ' + r.gap_type : ''}`
+        : r.gap_calc != null
+          ? `Computed gap ${fmt(r.gap_calc, 3)} eV`
+          : '';
   return h(
     'a.mat',
     { href },
-    h('b', mof || /[a-z]{4}/.test(r.name) ? r.name : chem(r.name)),
-    h(
-      'small',
-      mof
-        ? chem(r.formula)
-        : (r.proto_name || '')
-            .replace(/\(.*?\)/g, '')
-            .replace(/^AFLOW\s*/, '')
-            .slice(0, 46),
-    ),
-    h(
-      'small',
-      mof && r.natoms
-        ? `${r.natoms} atoms per cell`
-        : g != null
-          ? g === 0
-            ? 'Metal or semimetal'
-            : `Gap ${fmt(g, 3)} eV${r.gap_type ? ', ' + r.gap_type : ''}`
-          : r.gap_calc != null
-            ? `Computed gap ${fmt(r.gap_calc, 3)} eV`
-            : '',
-    ),
-    g > 0
-      ? h(
-          'div.gapbar',
-          { title: 'Measured gap on a scale to 10 eV' },
-          h('i', { style: { width: Math.min(100, g * 10) + '%' } }),
-        )
-      : null,
+    h('div.shot', crystal(r.id, r.name)),
+    h('b', big || /[a-z]{4}/.test(r.name) ? r.name : chem(r.name)),
+    h('small', big ? chem(r.formula) : kindOf(r)),
+    fact && h('small', fact),
+    g != null && gapLine(g),
   );
+}
+const PERIODIC = [
+  'H . . . . . . . . . . . . . . . . He',
+  'Li Be . . . . . . . . . . B C N O F Ne',
+  'Na Mg . . . . . . . . . . Al Si P S Cl Ar',
+  'K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr',
+  'Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe',
+  'Cs Ba La Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn',
+  '. . . Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu .',
+  '. . . Th Pa U Np Pu Am Cm . . . . . . . .',
+].map(l => l.split(' '));
+const elementsOf = r => (r._els ??= new Set(r.formula.match(/[A-Z][a-z]?/g) || []));
+/* periodic table: elements that every shown material must contain; on() after each change. .limit(records) greys out the rest */
+function periodicTable(chosen, on) {
+  const B = {};
+  const e = h(
+    'div.ptable',
+    { role: 'group', 'aria-label': 'Elements the material must contain' },
+    PERIODIC.flat().map(x => {
+      if (x === '.') return h('span');
+      B[x] = h(
+        'button',
+        {
+          type: 'button',
+          style: { '--c': elColor(x) },
+          'aria-pressed': String(chosen.has(x)),
+          onclick: () => {
+            if (!chosen.delete(x)) chosen.add(x);
+            B[x].setAttribute('aria-pressed', String(chosen.has(x)));
+            on();
+          },
+        },
+        x,
+      );
+      return B[x];
+    }),
+  );
+  e.limit = L => {
+    const there = new Set(L.flatMap(r => [...elementsOf(r)]));
+    for (const x in B) B[x].disabled = !there.has(x) && !chosen.has(x);
+  };
+  return e;
 }
 /* reusable picker: search + chips + cards; on(record) */
 function matPicker(on, o = {}) {
   let q = o.q || '';
   let f = o.filter || 'all';
   let n = 48;
+  const els = o.elements || new Set();
   const grid = h('div.mats');
   const count = h('span.muted.small');
-  const rest = h('div', { style: { marginTop: '14px', textAlign: 'center' } });
+  const rest = h('div', { style: { marginTop: '32px', textAlign: 'center' } });
   const draw = () => {
     const t = finder(q);
     const L = S.boot.materials
       .map((r, i) => [r, q ? t(r) : 1, i])
-      .filter(([r, s]) => s && (q && f === 'all' ? true : matches(r, f)))
+      .filter(([r, s]) => s && ((q || els.size) && f === 'all' ? true : matches(r, f)))
+      .filter(([r]) => [...els].every(x => elementsOf(r).has(x)))
       .sort((a, b) => b[1] - a[1] || a[2] - b[2])
       .map(x => x[0]);
+    elements.limit(L);
+    choose.textContent = els.size ? `Elements: ${[...els].join(', ')}` : 'Elements';
     clear(
       grid,
       L.slice(0, n).map(r => {
@@ -176,6 +233,20 @@ function matPicker(on, o = {}) {
       if (o.remember) S.mem.mq = q;
     },
   });
+  const elements = periodicTable(els, () => {
+    n = 48;
+    draw();
+  });
+  const drawer = h('div.wide', { hidden: !els.size, id: 'elements' }, elements);
+  const choose = h('button', {
+    type: 'button',
+    'aria-controls': 'elements',
+    'aria-expanded': String(!!els.size),
+    onclick: () => {
+      drawer.hidden = !drawer.hidden;
+      choose.setAttribute('aria-expanded', String(!drawer.hidden));
+    },
+  });
   const chips = h(
     'div.chips',
     FILTERS.map(([k, t]) =>
@@ -199,8 +270,9 @@ function matPicker(on, o = {}) {
   draw();
   return h(
     'div.gap',
-    h('div.row', h('div', { style: { flex: '1 1 320px' } }, inp), count),
-    chips,
+    h('div.row', h('div', { style: { flex: '1 1 320px' } }, inp), choose),
+    drawer,
+    h('div.row.between', chips, count),
     grid,
     rest,
   );
@@ -215,15 +287,17 @@ const pickDialog = (title, on) => {
     true,
   );
 };
-page('materials', box => {
+page('materials', (box, r) => {
+  if (FILTERS.some(([k]) => k === r.q.f)) S.mem.mf = r.q.f;
+  S.mem.me = S.mem.me || new Set();
   add(box, [
     head(
       'Materials',
-      'Pick a crystal to look at it and to compute with it.',
+      'Blue and orange mark filled and empty states; the space between them is the band gap, drawn to scale.',
       h('button', { onclick: () => online('') }, 'Search online databases'),
       h('button.primary', { onclick: addDialog }, 'Add a material'),
     ),
-    matPicker(null, { q: S.mem.mq, filter: S.mem.mf, remember: true }),
+    matPicker(null, { q: S.mem.mq, filter: S.mem.mf, elements: S.mem.me, remember: true }),
     h(
       'p.muted.tiny',
       { style: { marginTop: '26px' } },
@@ -561,7 +635,7 @@ page('material', async (box, r) => {
   let hist = [d];
   const rec = { ...base, ...(d.record || {}) };
   const V0 = viewer(d.view, {
-    height: 460,
+    height: 560,
     onpick: a => {
       sel = sites().indices[a.i % 1e9];
       drawSel(a);
@@ -592,10 +666,7 @@ page('material', async (box, r) => {
   });
   const H = head(
     rec.source === 'porous' || rec.source === 'molecular' || /[a-z]{4}/.test(title) ? title : chem(title),
-    [
-      (rec.proto_name || '').replace(/^AFLOW\s*/, ''),
-      rec.note ? h('span', { style: { display: 'block' } }, ang(rec.note)) : '',
-    ],
+    [kindOf(rec), rec.note ? h('span', { style: { display: 'block' } }, ang(rec.note)) : ''],
     id.startsWith('usr-') &&
       h(
         'button.danger',
@@ -636,7 +707,7 @@ page('material', async (box, r) => {
     'Undo',
   );
   const side = h('div.gap');
-  const low = h('div.card.stack', { style: { marginTop: '14px' } });
+  const low = h('div.card.stack', { style: { marginTop: '40px' } });
   add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), low]);
   function draw() {
     const g = rec.gap_exp;
