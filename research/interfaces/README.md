@@ -880,6 +880,16 @@ papers measure. The earlier comparison used the metal's own screening and underv
 For comparison, doped wafers: boron x31 (5 K), gallium x17 (8.5 K), indium x3.2 (23 K). The SiGe rows scale one layer's measured yield (0.1 % at 12 um, 5 % at 2 um) by
 the number of layers a hole can cross; the recapture probability is assumed, not measured, and is what decides the method. A stack with a barrier below ~0.4 eV needs
 "expose cold, read warm" as well. **Queue 92** computes the barrier from first principles for 1-8 layers of pure Ge and for 50 % SiGe in Si(001) (`dft/sige_well.py`).
+
+First two wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; both stacks keep a gap and the spacer potential is flat to 2 meV):
+
+| well in Si(001) | barrier (eV) | cold enough for 50 layers (K) | hole state on Ge |
+|---|---|---|---|
+| 4 layers of pure Ge (0.45 nm) | 0.31 | 52 | 51 % |
+| 8 layers of 50 % SiGe (1.0 nm) | 0.20 | 34 | 31 % |
+
+Both hold the same amount of Ge; spreading it out lowers the barrier by 0.10 eV. PBE lineups are uncertain by ~0.1 eV. Thinner and thicker wells are running.
+
 Sources: JPL SiGe/Si(100) detectors ([NTRS 19930054393](https://ntrs.nasa.gov/citations/19930054393), [OSTI 7300823](https://www.osti.gov/biblio/7300823));
 PtSi ([US 5,648,297](https://patents.google.com/patent/US5648297)); hole capture depends on doping in Ge/Si detectors ([PMC4171572](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4171572/)).
 
