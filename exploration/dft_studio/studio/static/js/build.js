@@ -5,7 +5,6 @@ const cellOf = async id =>
 const nameOf = id => (S.boot.materials.find(m => m.id === id) || {}).name || id;
 /* rounding noise is zero */
 const tidy = x => (Math.abs(x) < 1e-6 ? 0 : x);
-const ATOMS = n => `${n} ${n === 1 ? 'atom' : 'atoms'}`;
 
 /* hand a built cell over to the New calculation page */
 function compute(goalId, d, name, extra, gap) {

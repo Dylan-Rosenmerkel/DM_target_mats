@@ -590,21 +590,23 @@ page('material', async (box, r) => {
       ),
     h('a.btn', { href: '#/interfaces?a=' + id }, 'Build a junction'),
     h('a.btn', { href: '#/defects?m=' + id }, 'Dope it'),
-    h('button.primary', { onclick: () => compute() }, 'Calculate'),
+    h('button.primary', { onclick: compute }, 'Calculate'),
   );
-  const compute = g => {
-    S.mem.structure = {
-      structure: cur.structure,
-      info: cur.info,
-      view: cur.view,
-      character: cur.character,
-      name: title + (cur === d ? '' : ' (edited)'),
-      id,
-      gap: rec.gap_exp,
-      edited: cur !== d,
-    };
-    go('new' + (g ? '?goal=' + g : ''));
-  };
+  /* an untouched library entry goes out in its smallest cell, an edited one exactly as it is on screen */
+  const compute = guard(async () => {
+    if (cur === d) await chooseMaterial(id);
+    else
+      S.mem.structure = {
+        structure: cur.structure,
+        info: cur.info,
+        view: cur.view,
+        character: cur.character,
+        name: title + ' (edited)',
+        id,
+        gap: rec.gap_exp,
+      };
+    go('new');
+  });
   const apply = async ops => {
     const n = await api('structure', { structure: cur.structure, ops: [].concat(ops) });
     hist.push(n);

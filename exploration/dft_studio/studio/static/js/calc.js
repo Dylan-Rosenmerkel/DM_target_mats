@@ -263,7 +263,7 @@ const SECTIONS = [
 
 /* ---- state of the page; survives visits to other pages */
 class Draft {
-  constructor(material) {
+  constructor(material, reuse) {
     this.material = material;
     this.build = material.build || null;
     this.mode = 'single';
@@ -277,6 +277,18 @@ class Draft {
     this.cores = null;
     this.files = null;
     this.xc = [];
+    if (reuse) this.adopt(reuse);
+  }
+
+  /* start from the settings of an earlier run instead of the suggested ones */
+  adopt({ goal: g, params, extra, cores }) {
+    const { options, xc, ...rest } = params;
+    this.goal = g;
+    this.touched = rest;
+    this.params = { ...rest, options: { ...options } };
+    this.xc = xc || [];
+    this.cores = cores;
+    if (BUILT[g]) this.build = { goal: g, extra, kpts: rest.kpts };
   }
 
   /* ask for suggested settings; what the user has set by hand stays */
@@ -304,7 +316,7 @@ class Draft {
       Object.entries(this.params.options || {}).filter(([, v]) => v !== '' && v != null),
     );
     return {
-      name: this.name || `${m.name}: ${goal(this.goal).name.toLowerCase()}`,
+      name: this.name || `${m.name}: ${sentence(goal(this.goal).name)}`,
       goal: this.goal,
       structure: m.structure,
       params: { ...this.params, options },
@@ -336,7 +348,9 @@ page('new', async (box, r) => {
     ]);
     return;
   }
-  if (!S.mem.draft || S.mem.draft.material !== S.mem.structure) S.mem.draft = new Draft(S.mem.structure);
+  if (!S.mem.draft || S.mem.draft.material !== S.mem.structure || S.mem.reuse)
+    S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
+  S.mem.reuse = null;
   if (r.q.goal) S.mem.draft.goal = r.q.goal;
   await new CalcPage(box, S.mem.draft).start();
 });
@@ -357,6 +371,10 @@ async function chooseMaterial(id) {
   S.mem.draft = null;
   return S.mem.structure;
 }
+
+/* recipes that make sense for this kind of material */
+const recipesFor = m =>
+  S.boot.recipes.filter(x => (x.for ? x.for.includes(m.character) : m.character !== 'molecule'));
 
 class CalcPage {
   constructor(box, draft) {
@@ -404,6 +422,12 @@ class CalcPage {
       },
       'Change',
     );
+    const smallest = guard(async () => {
+      const s = await api('structure', { structure: m.structure, ops: [{ op: 'primitive' }] });
+      S.mem.structure = { ...m, structure: s.structure, info: s.info, view: s.view, character: s.character };
+      S.mem.draft = null;
+      show();
+    });
     return stepBox(
       1,
       'Material',
@@ -411,9 +435,16 @@ class CalcPage {
       h(
         'div.row',
         h('b', m.name),
-        h('span.muted', chem(m.info.formula), `, ${m.info.natoms} ${m.info.natoms === 1 ? 'atom' : 'atoms'}`),
+        h('span.muted', chem(m.info.formula), `, ${ATOMS(m.info.natoms)}`),
         this.d.build ? h('span.tag.acc', BUILT[this.d.build.goal]) : h('span.muted.small', KIND[m.character]),
         change,
+        m.info.reducible > 1 &&
+          !this.d.build &&
+          h(
+            'button.sm',
+            { onclick: smallest, title: 'The same crystal, described with fewer atoms' },
+            `Use the smallest cell (${ATOMS(m.info.natoms_primitive)})`,
+          ),
       ),
       m.info.warnings.map(w => h('div.msg.warn', ang(w))),
     );
@@ -486,7 +517,7 @@ class CalcPage {
           body,
           h(
             'div.picks',
-            S.boot.recipes.map(x => tile(x, choose(x), x.id === d.recipe, x.what)),
+            recipesFor(d.material).map(x => tile(x, choose(x), x.id === d.recipe, x.what)),
           ),
         );
       }
@@ -499,6 +530,8 @@ class CalcPage {
       d.mode,
       guard(async v => {
         d.mode = v;
+        const fitting = recipesFor(d.material);
+        if (!fitting.some(x => x.id === d.recipe)) d.recipe = fitting[0].id;
         draw();
         await this.update();
       }),

@@ -250,24 +250,44 @@ def relaxed(job, r):
 
 
 # ---------------------------------------------------------------- recipes
+# A step is a goal, or a dictionary when it needs more: id, goal, functional, options, label.
+# `for` lists the kinds of material a recipe makes sense for; without it: every crystal.
+MOLECULE = ('molecule',)
+GAP = {'id': 'gap', 'goal': 'scf', 'functional': 'TB09'}
 RECIPES = [
     {
         'id': 'all',
         'name': 'Characterise everything',
         'what': 'Relaxes the crystal, then computes bands and masses, a better gap, density of states, light absorption, vibrations and stiffness. One property sheet at the end.',
-        'steps': ['relax', 'bands', 'gap', 'dos', 'optics', 'phonons', 'elastic'],
+        'steps': ['relax', 'bands', GAP, 'dos', 'optics', 'phonons', 'elastic'],
     },
     {
         'id': 'electronic',
         'name': 'Electronic structure',
         'what': 'Bands with effective masses, the density of states, and the gap with a functional made for gaps.',
-        'steps': ['bands', 'gap', 'dos'],
+        'steps': ['bands', GAP, 'dos'],
     },
     {
         'id': 'target',
         'name': 'Dark-matter target',
         'what': 'What an event-rate estimate needs: gap, bands, loss function and phonons. Feeds the Rate Lab.',
-        'steps': ['bands', 'gap', 'optics', 'phonons'],
+        'steps': ['bands', GAP, 'optics', 'phonons'],
+    },
+    {
+        'id': 'target_full',
+        'name': 'Dark-matter target, rigorous',
+        'what': 'The loss function at every momentum and direction, so that no momentum model is needed, plus the polar vibrations that couple to dark photons. Slow.',
+        'steps': [
+            'relax',
+            GAP,
+            {
+                'id': 'tddft',
+                'goal': 'tddft',
+                'label': 'Loss function at every momentum',
+                'options': {'kernels': ['RPA', 'ALDA'], 'momenta': True, 'eta': 0.05},
+            },
+            'dfpt',
+        ],
     },
     {
         'id': 'mechanical',
@@ -279,42 +299,71 @@ RECIPES = [
         'id': 'gaps',
         'name': 'Gap ladder',
         'what': 'The same crystal with functionals of rising cost, to see how certain the gap is.',
-        'steps': ['scf:PBE', 'scf:r2SCAN', 'scf:TB09', 'scf:GLLB-SC', 'scf:HSE06'],
+        'steps': [
+            {'id': f'scf:{f}', 'goal': 'scf', 'functional': f}
+            for f in ('PBE', 'r2SCAN', 'TB09', 'GLLB-SC', 'HSE06')
+        ],
+    },
+    {
+        'id': 'molecule',
+        'name': 'Molecule: levels and spectrum',
+        'what': 'Relaxes the molecule, computes its levels with two functionals, then the excited states and the absorption spectrum with TDDFT.',
+        'for': MOLECULE,
+        'steps': [
+            'relax',
+            {'id': 'scf:PBE', 'goal': 'scf', 'functional': 'PBE'},
+            {'id': 'scf:HSE06', 'goal': 'scf', 'functional': 'HSE06'},
+            {'id': 'tddft', 'goal': 'tddft', 'options': {'kernels': ['RPA', 'ALDA'], 'states': 12}},
+        ],
+    },
+    {
+        'id': 'scintillator',
+        'name': 'Organic scintillator',
+        'what': 'Molecules such as benzene, anthracene or stilbene as targets: excited states, and the loss function at every momentum and direction for the rate and its daily change.',
+        'for': MOLECULE,
+        'steps': [
+            'relax',
+            {
+                'id': 'tddft',
+                'goal': 'tddft',
+                'options': {'kernels': ['RPA', 'ALDA'], 'states': 12, 'momenta': True, 'eta': 0.05},
+            },
+        ],
     },
 ]
 
 
 def recipe(rid, q):
-    """Plan of a recipe: [{label, goal, params, reasons}] for structure q['structure'] with quality q['quality'] and options."""
+    """Plan of a recipe: [{id, label, goal, params, reasons, skip}] for the structure and quality in `q`."""
     R = next(r for r in RECIPES if r['id'] == rid)
     at = S.from_dict(q['structure'])
-    out = []
     kind = advisor.character(at)[0]
-    ql = q.get('quality', 'standard')
     gap = q.get('gap')
-    for s in R['steps']:
-        g, f = (s.split(':') + [None])[:2]
-        f = 'TB09' if g == 'gap' else f
-        g = 'scf' if g == 'gap' else g
-        skip = None
-        if kind == 'molecule' and g in ('phonons', 'elastic', 'eos', 'dos', 'bands'):
-            skip = 'Not meaningful for a single molecule.'
-        a = advisor.advise(at, g, ql, gap, computed=True)
+    out = []
+    for step in R['steps']:
+        s = step if isinstance(step, dict) else {'id': step, 'goal': step}
+        g, f = s['goal'], s.get('functional')
+        a = advisor.advise(at, g, q.get('quality', 'standard'), gap, computed=True)
         p = a['params']
         if f:
-            p['functional'] = f
-            p['U'] = {}
-            if f == 'TB09' and kind == 'molecule':
-                p['functional'] = 'PBE'  # TB09 has no meaning with empty space around the molecule
-        if a['functionals'].get(p['functional'], {}).get('fit') == 'no':
-            skip = a['functionals'][p['functional']]['why']
-        if gap is not None and gap < 1e-3 and s in ('gap', 'optics', 'scf:TB09', 'scf:GLLB-SC', 'scf:HSE06'):
-            skip = 'For a metal this step adds little.' if s != 'optics' else None
+            p.update(functional=f, U={})
+        fit = a['functionals'].get(p['functional'], {})
+        skip = None
+        if kind == 'molecule' and g not in ('relax', 'scf', 'tddft'):
+            skip = 'Not meaningful for a single molecule.'
+        elif fit.get('fit') == 'no':
+            skip = fit['why']
+        elif gap is not None and gap < 1e-3 and f and f != 'PBE' and f != 'r2SCAN':
+            skip = 'For a metal this step adds little.'
+        if s.get('options'):
+            p['options'] = {**(p.get('options') or {}), **s['options']}
+            if g == 'tddft' and gap and kind != 'molecule':
+                p['options']['gap_target'] = gap
+        name = M.get(M.GOALS, g)['name']
         out.append(
             {
-                'id': s,
-                'label': M.get(M.GOALS, g)['name']
-                + (f' ({p["functional"]})' if s == 'gap' or ':' in s else ''),
+                'id': s['id'],
+                'label': s.get('label') or (f'{name} ({f})' if f else name),
                 'goal': g,
                 'params': p,
                 'reasons': a['reasons'],
@@ -322,6 +371,11 @@ def recipe(rid, q):
             }
         )
     return out
+
+
+def sentence(name):
+    """A title inside a sentence: 'Band structure' -> 'band structure', but 'TDDFT ...' stays."""
+    return name[:1].lower() + name[1:] if name[1:2].islower() else name
 
 
 def launch_recipe(rid, q):
@@ -334,7 +388,7 @@ def launch_recipe(rid, q):
     ids, first = [], None
     for s in P:
         r = {
-            'name': f'{q.get("name", "")} {s["label"].lower()}'.strip(),
+            'name': f'{q.get("name", "")} {sentence(s["label"])}'.strip(),
             'goal': s['goal'],
             'structure': q['structure'],
             'params': dict(s['params'], **(q.get('override') or {})),
@@ -557,7 +611,10 @@ def headline(d, j):
 
 # ---------------------------------------------------------------- time and memory estimate
 VALENCE = data('valence')  # electrons per atom in the GPAW datasets
-COST = read_json(os.path.join(ROOT, 'data', 'cost.json'), {'a': 1.0, 'b': 1.0, 'overhead': 4.0})
+COST = read_json(os.path.join(ROOT, 'data', 'cost.json'), {})
+# Time per k-point and step: a * bands * waves * log2(waves) + b * bands^2 * waves (both ns) + c (s); see speed/calibrate.py.
+STEP = {'a': 80.0, 'b': 15.0, 'c': 0.015, 'steps': 10}
+START = {'gpaw': 4.0, 'qe': 1.5, 'abinit': 1.5}  # loading the program and the datasets, s
 
 
 def electrons(at):
@@ -577,47 +634,103 @@ def size(at, p):
     )
 
 
+def step_time(engine, npw, nb):
+    """Seconds one k-point takes in one step of the electron cycle on one core."""
+    c = {**STEP, **COST.get(engine if engine in COST else 'gpaw', {})}
+    return (c['a'] * nb * npw * math.log2(max(npw, 2)) + c['b'] * nb * nb * npw) * 1e-9 + c['c']
+
+
+def response_time(npw, nv, nb, nk, ecut, response_ecut, nw, nq=1):
+    """Seconds for the density response chi_0(q, w): sum over pairs of bands, then the transform to real frequencies."""
+    ng = npw * (response_ecut / ecut) ** 1.5
+    pairs = nk * nv * max(1, nb - nv)
+    return nq * (pairs * (100 * npw * math.log2(max(npw, 2)) + 2.0 * ng * ng) + 1.2 * nw * nw * ng * ng) * 1e-9
+
+
+def workload(job, at, npw, nb, nk, ne):
+    """Seconds on one core, split into what the goal needs. The unit is one self-consistent run of the cell."""
+    p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
+    en, na = p['engine'], len(at)
+    steps = {**STEP, **COST.get(en if en in COST else 'gpaw', {})}['steps']
+    spin = 2 if p.get('spin') else 1
+
+    def solve(k, n=npw, b=nb, m=steps):
+        return spin * k * m * step_time(en, n, b)
+
+    scf = solve(nk)
+    nv = max(1, ne // 2)
+    if g == 'relax':
+        return scf * (1 + min(40, 5 + na * 0.5) * 0.6)
+    if g == 'bands':
+        return scf + solve(int(o.get('npoints') or 120), b=nb + 8) + 5 * solve(nk)
+    if g == 'dos':
+        return scf * (1.2 if en == 'gpaw' else 2)
+    if g == 'converge':
+        return scf * 9
+    if g == 'eos':
+        return scf * 7
+    if g == 'elastic':
+        return scf * (2 * 6 if at.cell.angles().round(1).tolist().count(90.0) < 3 and na > 2 else 8)
+    if g == 'phonons':
+        n = min(
+            6 * na, 6
+        )  # displacements left after symmetry, in a cell about 8 times larger with fewer k-points
+        return scf + n * solve(max(1, nk // 4), 8 * npw, 8 * nb)
+    if g == 'slab':
+        return scf * 2
+    if g == 'interface':
+        return scf * 1.4
+    if g == 'defect':
+        charges = len((job.get('extra') or {}).get('charges') or [0, 1])
+        return scf * 1.8 * (1 + charges * (4 if o.get('relax') else 1))
+    if g == 'optics':
+        many = 6 * na + 20
+        k = int(np.prod(p['kpts']))
+        return scf + solve(nk, b=many, m=8) + response_time(npw, nv, many, k / 4, p['ecut'], 10, 450)
+    if g == 'tddft' and en == 'gpaw':
+        mol = advisor.character(at)[0] == 'molecule'
+        top = float(o.get('empty_energy') or (25 if mol else 60))
+        many = nv + at.get_volume() * (top / 3.80998212) ** 1.5 / (6 * math.pi**2)
+        k = int(np.prod(p['kpts']))
+        nq = nk if o.get('momenta') else 1
+        cut = float(o.get('ecut_resp') or 60)
+        t = scf + solve(nk, b=many, m=6 if many < 0.2 * npw else 3)
+        t += response_time(npw, nv, many, k / 3, p['ecut'], cut, 400, nq)
+        if 'BSE' in (o.get('kernels') or []):
+            n = k * int(o.get('bse_valence') or 4) * int(o.get('bse_conduction') or 4)
+            t += 3e-9 * n**3 + 4e-6 * n**2 * 3
+        return t
+    if g == 'tddft':
+        runs = len(o.get('q_list') or [1, 2, 3]) * len(o.get('kernels') or ['ALDA'])
+        return scf + runs * solve(8 * nk, m=int(o.get('lanczos') or 600) / 30)
+    if g == 'dfpt':
+        nq = T.ibz(at, o.get('qgrid') or [2, 2, 2])
+        return scf + nq * min(3 * na, 6) * solve(3 * nk, m=8)
+    if g == 'wannier':
+        return scf + solve(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
+    return scf
+
+
 def estimate(job, cores=None):
-    """Rough wall time (s) and memory (GB). Calibrated on this repository's test runs (speed/calibration.json); good to a factor of about 3."""
-    at, p, g = S.from_dict(job['structure']), job['params'], job['goal']
+    """Rough wall time (s) and memory (GB): good to a factor of about 3, see speed/calibrate.py."""
+    at, p = S.from_dict(job['structure']), job['params']
     F = M.functional(p['functional'])
     npw, nb, nk, ne = size(at, p)
     c = max(1, int(cores or job.get('cores') or 1))
-    o = p.get('options') or {}
-
-    def it(n, b, k):
-        return k * (COST['a'] * b * n * math.log2(max(n, 2)) + COST['b'] * b * b * n) * 1e-9
-
+    t = workload(job, at, npw, nb, nk, ne) * float(F.get('cost') or 1)
+    if p.get('soc'):
+        t *= 8 if p['engine'] == 'qe' else 1.3  # QE solves for spinors, GPAW adds the coupling afterwards
+    eff = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c
+    sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
     spin = 2 if p.get('spin') else 1
-    one = 15 * spin * it(npw, nb, nk) * float(F.get('cost') or 1)
-    na = len(at)
-
-    def k1(n):
-        return it(npw, nb + 12, n) * spin * 10
-
-    t = {
-        'scf': one * (1.5 if p.get('soc') else 1),
-        'relax': one * min(40, 6 + na * 0.5) * 0.6,
-        'bands': one + k1(int(o.get('npoints', 120))) * (3 if p.get('soc') else 1) + k1(26) * 2,
-        'dos': one * 1.1,
-        'converge': one * 9,
-        'eos': one * 7,
-        'elastic': one * (14 if not p.get('_cubic') else 5) * 2,
-        'optics': one + it(npw, 6 * na + 20, 8 * nk) * 60,
-        'phonons': one * 8 * 1.6 * min(6, max(2, na)) * 4,
-        'slab': one * 1.3,
-        'interface': one * 1.4,
-        'defect': one * 1.5 * (1 + len((job.get('extra') or {}).get('charges') or [0, 1])),
-    }.get(g, one)
-    eff = c / (1 + 0.08 * (c - 1))
     mem = (nk * spin * nb * npw * 16 * 2.5 / 1e9 + 0.35 * c) * (3 if F.get('hybrid') else 1)
     return {
-        'seconds': COST['overhead'] + t / eff,
+        'seconds': sec,
         'memory_GB': mem,
         'plane_waves': int(npw),
         'bands': int(nb),
         'k_points': int(nk),
         'electrons': int(ne),
-        'low': (COST['overhead'] + t / eff) / 3,
-        'high': (COST['overhead'] + t / eff) * 3,
+        'low': sec / 3,
+        'high': sec * 3,
     }

@@ -1288,7 +1288,7 @@ class RunPage {
         {
           onclick: guard(async () => {
             await structureFromRun(job.id);
-            S.mem.reuse = { goal: job.goal, params: job.params };
+            S.mem.reuse = { goal: job.goal, params: job.params, extra: job.extra, cores: job.cores };
             go('new?goal=' + job.goal);
           }),
         },

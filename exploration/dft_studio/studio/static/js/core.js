@@ -61,6 +61,9 @@ function chem(f) {
   for (const m of String(f || '').matchAll(/([^0-9.]+)|([0-9.]+)/g)) o.append(m[1] ? m[1] : h('sub', m[2]));
   return o;
 }
+/* a title inside a sentence: "Band structure" -> "band structure", but "TDDFT ..." stays */
+const sentence = t => (/^.[a-z ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+const ATOMS = n => `${n} ${n === 1 ? 'atom' : 'atoms'}`;
 /* formula written as text: a_b, a^b, a_{long} -> subscripts and superscripts */
 function math(t) {
   const out = [];
