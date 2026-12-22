@@ -946,6 +946,8 @@ Order acceptor-then-donor pushes the film down, the reverse order pushes it up.
 | InSb, 0.235 eV | +0.66 | -0.69 (more than measured so far) | 24-26 | x3.2 / x6.3 |
 | Ge, 0.74 eV | +0.50 | -0.53 | 71-77 | below the limits |
 
+- **First number (Al-P, half coverage, inside silicon, before relaxation): -0.68 eV**, equal to the point-charge estimate (0.69 eV), and the potential is flat to 1 meV on both sides.
+  Relaxation is running; it usually lowers the step.
 - **InAs is the one to aim for**: it needs only a weak dipole, equals the indium-doped wafer at twice the temperature, and the whole film absorbs, not just ~1 nm at the contact. A gallium wafer (x17, 8.5 K) still reaches further.
 - Risks: acceptors and donors must balance to well below 1 % of a layer (1e12 net charges per cm2 change the field by 1.5e5 V/cm); lateral fluctuations of the dipole; dislocations in a relaxed film (11.5 % mismatch for InAs).
 - Consequence for every polar film on Si(100): the composition of the contact planes alone can move the line-up by >1 eV, so offsets from (110) or from the vacuum level are only the zero-dipole value.
