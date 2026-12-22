@@ -19,6 +19,6 @@ if [ ! -f $DMT_WORK/epw/Si/epw2_T300_k24_q24.done ]; then
   NKF=24 NQF=24 TEMPS="135 300" QCHUNKS=16 nice -n 5 bash dft/Si_epw/run_si_epw.sh 4 >> $L 2>&1 && log "24^3 absorption done" || log "24^3 absorption FAILED"
   python src/analysis/si_epw_absorption_check.py >> $L 2>&1
 fi
-sed -i '/^22 /d' scripts/queue/paused.txt && log "queue 22 (ZrTe5) un-paused"
+sed -i '/by the user/!{/^22 /d}' scripts/queue/paused.txt && log "queue 22 (ZrTe5) un-paused"
 bash scripts/queue/resume_all.sh >/dev/null 2>&1
 log "queue 64 finished"
