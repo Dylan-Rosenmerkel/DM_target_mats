@@ -100,16 +100,23 @@ def damaged(at, seed=0):
 
 
 def relax(at, calc, method, steps=400, cell=False):
+    """Force calculations until the forces are small. An optimiser that gives up is a result too, not a crash."""
     c = at.calc = Counter(calc)
     t = time.time()
+    note = {}
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
-        done = bool(METHODS[method](FrechetCellFilter(at) if cell else at).run(fmax=FMAX, steps=steps))
+        try:
+            done = bool(METHODS[method](FrechetCellFilter(at) if cell else at).run(fmax=FMAX, steps=steps))
+        except RuntimeError as e:
+            done, note = False, {'gave_up': str(e)}
     return {
         'force_calls': len(c.seen),
         'converged': done,
         'energy_eV': float(at.get_potential_energy()),
+        'fmax_eV_per_A': float(np.linalg.norm(at.get_forces(), axis=1).max()),
         'seconds': round(time.time() - t, 1),
+        **note,
     }
 
 
@@ -145,7 +152,7 @@ def dft_cases():
     yield 'Strained GaAs, atoms and cell', at, (2, 2, 2), True
 
 
-def dft():
+def dft(only=''):
     """GPAW with PBE: a check that the counts carry over to a calculator whose forces carry some noise."""
     from ase.parallel import parprint
     from gpaw.new.ase_interface import GPAW
@@ -153,8 +160,8 @@ def dft():
     rows = []
     for method in ('BFGS', 'BFGS with line search', 'Preconditioned L-BFGS'):
         for name, at, k, cell in dft_cases():
-            if cell and method.startswith('Pre'):
-                continue  # this implementation keeps the cell fixed
+            if only not in method or (cell and method.startswith('Pre')):
+                continue  # the preconditioned implementation keeps the cell fixed
             calc = GPAW(
                 mode={'name': 'pw', 'ecut': 400 if cell else 250},
                 xc='PBE',
@@ -172,12 +179,22 @@ def dft():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--dft', action='store_true')
+    ap.add_argument('--dft', action='store_true', help='the check with DFT (about 20 minutes on 4 cores)')
+    ap.add_argument(
+        '--only',
+        default='',
+        help='with --dft: only optimisers whose name contains this; other results are kept',
+    )
     a = ap.parse_args()
     path = HERE / 'results' / 'relaxation.json'
     path.parent.mkdir(exist_ok=True)
     data = json.loads(path.read_text()) if path.exists() else {'fmax_eV_per_A': FMAX}
-    data['dft' if a.dft else 'classical'] = dft() if a.dft else classical()
+    if a.dft:
+        rows = dft(a.only)
+        new = {(r['case'], r['method']) for r in rows}
+        data['dft'] = [r for r in data.get('dft', []) if (r['case'], r['method']) not in new] + rows
+    else:
+        data['classical'] = classical()
     from ase.parallel import world
 
     if world.rank == 0:

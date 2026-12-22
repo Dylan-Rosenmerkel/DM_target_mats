@@ -6,85 +6,43 @@
  "repeat": 2,
  "runs": {
   "Baseline: 4 processes, no pools": {
-   "wall_s": 72.5,
+   "wall_s": 99.4,
    "ok": true,
    "energy_Ry": -797.13288562,
    "steps": 13,
    "memory": "249.31 MB",
+   "all_s": [
+    99.4
+   ],
    "dE_per_atom_Ry": 0.0,
    "same_answer": true,
-   "speedup": 1.26
+   "speedup": 1.0
   },
   "2 k-point pools": {
-   "wall_s": 100.8,
+   "wall_s": 86.7,
    "ok": true,
    "energy_Ry": -797.13288562,
    "steps": 13,
    "memory": "390.15 MB",
+   "all_s": [
+    86.7
+   ],
    "dE_per_atom_Ry": 0.0,
    "same_answer": true,
-   "speedup": 0.91
+   "speedup": 1.15
   },
   "4 k-point pools": {
-   "wall_s": 104.9,
+   "wall_s": 89.4,
    "ok": true,
    "energy_Ry": -797.13288562,
    "steps": 13,
    "memory": "632.44 MB",
+   "all_s": [
+    89.4
+   ],
    "dE_per_atom_Ry": 0.0,
    "same_answer": true,
-   "speedup": 0.87
-  },
-  "4 pools, Davidson with a larger subspace": {
-   "wall_s": 94.2,
-   "ok": true,
-   "energy_Ry": -797.13288562,
-   "steps": 13,
-   "memory": "804.60 MB",
-   "dE_per_atom_Ry": 0.0,
-   "same_answer": true,
-   "speedup": 0.97
-  },
-  "4 pools, density from a coarse k-grid first": {
-   "wall_s": 164.4,
-   "ok": true,
-   "energy_Ry": -797.13288562,
-   "steps": 12,
-   "memory": "632.44 MB",
-   "coarse_s": 29.2,
-   "dE_per_atom_Ry": 0.0,
-   "same_answer": true,
-   "speedup": 0.56
-  },
-  "4 pools, local Thomas-Fermi mixing": {
-   "wall_s": 84.3,
-   "ok": true,
-   "energy_Ry": -797.13288562,
-   "steps": 11,
-   "memory": "632.44 MB",
-   "dE_per_atom_Ry": 0.0,
-   "same_answer": true,
-   "speedup": 1.08
-  },
-  "4 pools, mixing 0.3 instead of 0.7": {
-   "wall_s": 89.2,
-   "ok": true,
-   "energy_Ry": -797.13288562,
-   "steps": 14,
-   "memory": "632.44 MB",
-   "dE_per_atom_Ry": 0.0,
-   "same_answer": true,
-   "speedup": 1.02
-  },
-  "4 pools, RMM-DIIS solver": {
-   "wall_s": 103.2,
-   "ok": true,
-   "energy_Ry": -797.13288562,
-   "steps": 14,
-   "memory": "907.88 MB",
-   "dE_per_atom_Ry": 0.0,
-   "same_answer": true,
-   "speedup": 0.89
+   "speedup": 1.11
   }
  }
 }

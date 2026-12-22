@@ -289,8 +289,8 @@ if not gap['metal']:
 DOWNHILL = '''
 def downhill(target, fmax, steps, log, each=None, at=None):
     """Move the atoms until the largest force is below fmax; True when that worked.
-    BFGS with a line search needs fewer force calculations than plain BFGS (half as many for a vacancy in silicon). It relies on
-    energies and forces that fit together; if their noise makes it fail, plain BFGS carries on from the same place.
+    BFGS with a line search needs fewer force calculations than plain BFGS (half as many for a vacancy in silicon). If a
+    search gives up, plain BFGS carries on from there.
     each: called after every step. at: (done, total, label) for the progress display when there is no such function."""
     from ase.optimize import BFGS, BFGSLineSearch
 

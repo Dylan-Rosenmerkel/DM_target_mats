@@ -257,5 +257,43 @@
    "converged": true,
    "energy_eV": -2362.008289291075
   }
+ ],
+ "dft": [
+  {
+   "case": "Silicon with a vacancy",
+   "atoms": 31,
+   "method": "BFGS",
+   "force_calls": 60,
+   "converged": true,
+   "energy_eV": -162.24727649471376,
+   "seconds": 616.2
+  },
+  {
+   "case": "Strained GaAs, atoms and cell",
+   "atoms": 8,
+   "method": "BFGS",
+   "force_calls": 18,
+   "converged": true,
+   "energy_eV": -32.46157385691246,
+   "seconds": 104.3
+  },
+  {
+   "case": "Silicon with a vacancy",
+   "atoms": 31,
+   "method": "BFGS with line search",
+   "force_calls": 31,
+   "converged": true,
+   "energy_eV": -162.24809996534586,
+   "seconds": 284.6
+  },
+  {
+   "case": "Strained GaAs, atoms and cell",
+   "atoms": 8,
+   "method": "BFGS with line search",
+   "force_calls": 16,
+   "converged": true,
+   "energy_eV": -32.461614624528245,
+   "seconds": 72.0
+  }
  ]
 }
