@@ -870,7 +870,7 @@ papers measure. The earlier comparison used the metal's own screening and underv
 
 | method on Si(100) | expose at | best gain over today's limits (kappa, one CCD-year) | status |
 |---|---|---|---|
-| boron-doped SiGe layers, barrier 0.07 eV, 50 layers | 13 K | x1.8-3.2 at 0.14 eV (10 % or 2 % recapture per layer) | single layers and stacks were built as infrared detectors by JPL; **best interface candidate** |
+| boron-doped SiGe layers, barrier 0.07 eV, 50 layers | 13 K | x1.8-3.2 at 0.14 eV (10 % or 2 % recapture per layer) | single layers and stacks were built as infrared detectors by JPL; **best interface candidate**; for thin wells see the direct calculation below |
 | the same, barrier 0.15 / 0.30 / 0.45 eV | 26 / 51 / 76 K | x1.4 / x0.8 / x0.5 | warmer costs reach |
 | InAs film, 5 um | ~50 K | x3.2 at 0.5 eV if every hole crosses | 11.6 % lattice mismatch: defects and their dark current decide; valence step +-0.1 eV |
 | one PtSi film | 40 K | x0.2 | proven technology, too weak alone |
@@ -894,9 +894,27 @@ First four wells (2026-12-22, PBE lineup, spin-orbit added as a perturbation; ev
   numerical square-well solution to 1 meV. Check: k0 per Ge layer is the same for 1 and 2 layers (0.041, 0.042 per A), as it must be for a very thin well.
 - **Two layers of Ge are the most useful so far**: 0.12 eV, 20 K, and thinner than the 3-4 layers at which Ge on Si(100) starts to form islands, so they should grow flat.
 - Same amount of Ge, spread out (8 layers of 50 %): 0.10 eV lower than 4 pure layers. PBE lineups are uncertain by ~0.1 eV, so the trend is safer than the values.
-- Not included: the doping needed to fill the well with holes also shifts the barrier. Thicker wells (8 layers of Ge, 16 layers of 50 %) are running.
+- Thicker wells (8 layers of Ge, 16 layers of 50 %) are running.
 
-Sources: JPL SiGe/Si(100) detectors ([NTRS 19930054393](https://ntrs.nasa.gov/citations/19930054393), [OSTI 7300823](https://www.osti.gov/biblio/7300823));
+**Signal of these thin wells, computed directly** (`qwell.py`, `scripts/well_stack.py`, `results/well_stack.md`). The SiGe rows in the table further up scale JPL's measured yield, but the
+layers their papers describe are 40 nm or thicker, with ~1e20 boron per cm3, i.e. ~4e14 holes per cm2. A two-layer Ge sheet holds ~1e13 at most. So the thin wells were computed as a
+quantum-well infrared detector: level with the doping included, bound-to-continuum absorption, thermal barrier, and recapture by optical phonons.
+
+| two-layer Ge wells, holes per well | thermal barrier (eV) | T (K) | recapture per well | gain in kappa, 50 / 200 wells |
+|---|---|---|---|---|
+| 1e12 per cm2 | 0.11 | 19 | 1-6 % | x0.8-1.2 / x0.8-1.7 |
+| 5e12 | 0.08 | 14 | 1-6 % | x1.6-2.3 / x1.6-3.3 |
+| 1e13 | 0.04 | 7 | 1-5 % | x1.9-2.8 / x1.9-4.0 |
+
+- Doping raises the signal but fills the well, so holes start closer to the edge and it must be colder. ~5e12 is the compromise.
+- The recapture of 1-6 % is now calculated (optical phonons only; the range uses the common textbook coupling 6e8 eV/cm and about twice that, 13e8, as my own upper value). Before, 2-10 % was assumed.
+- **Verdict: SiGe wells reach about as far as an indium-doped wafer (x3.2 at 23 K) but colder, and stay well below gallium (x17 at 8.5 K).** 50 wells at 5e12 hold 2.5e14 holes per cm2;
+  a gallium wafer holds 1.3e15. They remain the best *interface* route, but not the best route.
+- Model: one heavy-hole band, field along the growth axis only (transitions driven by the in-plane field would add signal), exchange left out of the temperature (conservative).
+  Checks: sum rule, closed form of a zero-range well, two-dimensional exchange (`tests/test_qwell.py`).
+
+Sources: layer thickness and doping of the JPL detectors ([MRS Proceedings](https://www.cambridge.org/core/journals/mrs-online-proceedings-library-archive/article/siliconbased-long-wavelength-infrared-detectors-fabricated-by-molecular-beam-epitaxy/81212B5CA7CDBA5DB8FDE7AEA6873137));
+JPL SiGe/Si(100) detectors ([NTRS 19930054393](https://ntrs.nasa.gov/citations/19930054393), [OSTI 7300823](https://www.osti.gov/biblio/7300823));
 PtSi ([US 5,648,297](https://patents.google.com/patent/US5648297)); hole capture depends on doping in Ge/Si detectors ([PMC4171572](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4171572/)).
 
 ## 4. Next steps (in order)
