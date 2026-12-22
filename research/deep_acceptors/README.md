@@ -89,15 +89,23 @@ Goal: every source below 1.4e-5 holes/pixel/day (SENSEI's rate). Targets: Si:B 1
 | Field pulling holes off the dopant | negligible at 1 kV/cm | keep every edge below ~3 kV/cm (B), ~7 kV/cm (Ga) |
 | Warm light | must be blocked: walls below 10 K (B) or 16 K (Ga); room-temperature light suppressed to 1e-23 | closed cold box, no line of sight, filtered wires |
 | Clock-induced charge | 4e-6 at one image per week | few long images; tri-level clocks give another 7x |
+| **Edge of the back contact** (n+ or metal directly on the doped target) | **1 (B), 0.07 (Ga)** | a ~5 um lightly doped p layer (1e15 or less) under the contact: below 1e-15. Over-biasing alone does not cure it |
 | **Light made by passing particles (Cherenkov, below the gap)** | **1.3e-4 (B), 4.7e-4 (Ga) at 140 dru** | background below ~15 dru (B) or ~4 dru (Ga); masks around tracks |
 
 - **The infrared arrays' dark current is probably not our limit.** They are doped 50x more heavily, so holes hop and refill the weak sites for ever.
   At 1e16 a weak site cannot be refilled: it fires once. This is a model result and needs the wafer test.
 - **The largest dark source is particle light.** It is made in the target, so the on/off switch does not remove it. It does scale with the high-energy
   event rate, which the same CCD measures. The estimate is order-of-magnitude (0.15 cm of fast track per MeV, 1 cm photon path).
-- **Recipe:** float-zone wafer, ~1e16 boron or 2e16 gallium, donors <= 1e13; blocking n+ back contact; cool over hours with the field off; switch the field on, over-bias
-  briefly and dump the first image; expose about a week at 1 kV/cm; close the barrier; warm; read; alternate with barrier-closed weeks.
-- **Not modelled:** injection from the back contact, clusters of three or more dopants, stress and surface defects, heat from the warm-up cycle.
+- **Recipe:** float-zone wafer, ~1e16 boron or 2e16 gallium, donors <= 1e13; n+ back contact on a ~5 um spacer of p <= 1e15; cool over hours with the field off; switch the field on,
+  dump the first image; expose about a week at 1 kV/cm; close the barrier; warm; read; alternate with barrier-closed weeks.
+- **Why the back contact matters** (`contact.py`, `scripts/back_contact.py`, `results/back_contact.md`): a contact that blocks holes leaves a thin charged sheet in the
+  target, and the sheet freezes in when the target freezes. Its field adds to the exposure field, so dopants at its edge sit in 5-6 kV/cm and slowly lose their holes to
+  the CCD: ~1 hole/pixel/day in the first week, five orders above the goal, at any temperature because it is tunnelling. The edge field falls as the square root of
+  the doping, and tunnelling is exponential in it, so a lightly doped spacer removes it. Boron needs <= 1e15 (2e15 passes only with the standard tunnelling mass);
+  gallium tolerates 5e15. A 2 kV/cm over-bias for 1 h still leaves 2e-4 (B) and 1e-2 (Ga). A p+ contact would need a hole barrier above 29 meV (B) or 48 meV (Ga),
+  which heavy doping does not guarantee, so it is not the safe choice. In the closed, warm state an n+ contact holds the target within ~1 V of the back bias.
+  Mean-field model, WKB tunnelling without the Coulomb correction; the first test wafer should include a contact without spacer as a check.
+- **Not modelled:** clusters of three or more dopants, stress and surface defects, heat from the warm-up cycle.
 - Check: the model's Fermi level at T -> 0 is 0.98 e^2 N^(1/3)/eps (0.61 e^2/(eps r_s)), the textbook value for weak compensation.
 
 ## Nuclear recoils through phonons (`scripts/phonon_channel.py`, `results/phonon_channel.md`)

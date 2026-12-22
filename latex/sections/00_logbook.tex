@@ -2,6 +2,15 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-22 -- The back contact of the cold target needs a spacer}
+A back contact that blocks holes ($n^+$ silicon or a metal) leaves a thin sheet of ionised acceptors in the target, and this sheet freezes in
+when the target freezes. Its field adds to the exposure field. At the edge of the sheet neutral acceptors sit in 5--6~kV/cm and lose their holes by
+tunnelling, so the leak does not depend on temperature. For Si:B at $10^{16}$~cm$^{-3}$ the model gives about 1 hole per pixel per day in the first
+week, $10^5$ times the goal of $1.4\times10^{-5}$; for Si:Ga at $2\times10^{16}$ it gives 0.07. Over-biasing by 2~kV/cm for one hour only brings this to
+$2\times10^{-4}$ and $10^{-2}$. The edge field scales as the square root of the doping and tunnelling is exponential in it, so a spacer of about 5~$\mu$m
+doped at $10^{15}$~cm$^{-3}$ or less under the contact brings the leak below $10^{-15}$. The model is one-dimensional and mean-field, with WKB
+tunnelling and no Coulomb correction (\texttt{research/deep\_acceptors/contact.py}).
+
 \subsection*{2026-12-22 -- Dark counts of the cold target, and interface methods on one scale}
 \textbf{Question.} Can a frozen boron- or gallium-doped target stay below SENSEI's rate, $1.4\times10^{-5}$ holes per pixel per day?
 \textbf{Weakly bound holes.} A dopant next to a stray charged donor is bound less tightly by $e^2/4\pi\varepsilon r$. We sample these
