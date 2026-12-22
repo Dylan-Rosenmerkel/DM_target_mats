@@ -4,14 +4,21 @@ copied to any machine. What the interface previews is exactly what runs."""
 import os
 
 from .. import methods as M
+from .. import structures as S
 from ..files import read_json
 from . import gpaw_excited, wannier
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
 
+def _number(v):
+    """Up to 12 decimals: GPAW loses the symmetries of a hexagonal cell that is written with 8."""
+    head, tail = f'{float(v) + 0.0:.12f}'.split('.')
+    return f'{head}.{tail.rstrip("0") or "0"}'
+
+
 def _lit(rows, ind='         '):
-    return '[' + (',\n' + ind).join('[' + ', '.join(f'{float(v):.8f}' for v in r) + ']' for r in rows) + ']'
+    return '[' + (',\n' + ind).join('[' + ', '.join(_number(v) for v in r) + ']' for r in rows) + ']'
 
 
 def _atoms(name, s, moments=None):
@@ -144,6 +151,10 @@ def datasets(xc, elements):
     return None
 
 
+# goals that may use symmetries containing a shift
+SHIFTED = ('scf', 'bands', 'dos', 'relax', 'eos', 'converge')
+
+
 def script(job):
     g, p, s = job['goal'], job['params'], job['structure']
     f = M.functional(p['functional'])
@@ -158,6 +169,10 @@ def script(job):
     extra = {}
     if p.get('U') and f.get('needs_U'):
         extra['setups'] = {e: f':{M.HUBBARD_L[e]},{float(u):g}' for e, u in p['U'].items() if e in els}
+    # Off by default in GPAW. Its hybrid and response codes apply the rotation without the shift, so they must not see these.
+    shifted = g in SHIFTED and not hyb and S.shifted_symmetry(S.from_dict(s))
+    if shifted:
+        extra['symmetry'] = {'symmorphic': False}
     nsoc = 100 if set(els) & HEAVY else 30
     opts = dict(p.get('options') or {})
     response = {}
@@ -203,6 +218,11 @@ def script(job):
     H.append(
         f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in p['kpts'])})              # k-points along each reciprocal vector\n"
         f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEXTRA = {extra!r}'
+        + (
+            '       # symmorphic: False also uses screw axes and glide planes: fewer k-points, and a grid that fits them'
+            if shifted
+            else ''
+        )
     )
     H.append(disp)
     own = datasets(xc, set(els))

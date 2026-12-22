@@ -140,6 +140,7 @@ def progress(d, job, st):
         'eta_s': None,
         'fraction': 1.0 if st['status'] == 'done' else 0.0,
         'label': st.get('step_name', ''),
+        'part': None,
         'warnings': [],
     }
     n = max(1, len(job['steps']))
@@ -155,14 +156,21 @@ def progress(d, job, st):
             i, m = q['done'], max(1, q['total'])
             out['label'] = q['label']
             frac = i / m
-            if job['goal'] == 'relax':
+            if job['goal'] == 'relax':  # the number of steps is not known in advance
                 frac = None
-            elif i and st['status'] == 'running':
-                out['eta_s'] = max(0.0, (q['time'] - st['started']) / i * (m - i) - (now - q['time']))
+            else:
+                out['part'] = [min(i + 1, m), m]
+                if i and st['status'] == 'running':
+                    out['eta_s'] = max(0.0, (q['time'] - st['started']) / i * (m - i) - (now - q['time']))
         except (OSError, ValueError, KeyError):
             frac = 0.0
+            out['label'] = 'Starting' if not C else 'Self-consistent ground state'
+        for c in C:  # the goal is not part of GPAW's table
+            if c['target'] is None and job['params'].get('conv'):
+                c['target'] = math.log10(job['params']['conv'])
     else:
         frac = (st.get('step', 1) - 1) / n
+        out['part'] = [min(n, st.get('step', 1)), n]
         if (
             st.get('step', 1) > 1
             and st['status'] == 'running'

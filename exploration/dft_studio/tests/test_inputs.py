@@ -153,3 +153,23 @@ def test_relaxation_survives_a_failed_line_search(fails, tmp_path, monkeypatch):
     assert np.linalg.norm(at.get_forces(), axis=1).max() < 0.02
     assert ('\nBFGS:' in log.read_text()) == fails
     assert labels[-1][:2] == (1, 2) and 'largest force' in labels[-1][2]
+
+
+def test_screw_axes_are_used_only_where_gpaw_can(quartz, si):
+    """GPAW's hybrid and response codes ignore the shift of such a symmetry: HSE06 would be wrong by eV (speed/shifted_symmetry.py)."""
+
+    def used(at, goal, **p):
+        return 'symmorphic' in workflow.prepare(request(at, goal, 'gpaw', **p))[1]['files']['calc.py']
+
+    quartz = S.primitive(quartz)
+    assert used(quartz, 'relax') and used(quartz, 'bands', functional='r2SCAN')
+    assert not used(quartz, 'scf', functional='HSE06')
+    assert not used(quartz, 'optics') and not used(quartz, 'tddft') and not used(quartz, 'phonons')
+    moved = quartz.copy()
+    moved.positions += (
+        0.1,
+        0.23,
+        0.31,
+    )  # the shifts are no longer simple fractions: GPAW would need a huge grid
+    assert not used(moved, 'relax')
+    assert not used(quartz * (2, 1, 1), 'relax')

@@ -13,7 +13,7 @@ from . import methods as M
 from . import structures as S
 from . import tools as T
 from .engines import ENGINES, qe
-from .files import data, read_json, write_json
+from .files import data, read_json, read_text, write_json
 
 HEADLINE = {}
 
@@ -422,6 +422,15 @@ def results(jid):
     r = read_json(os.path.join(d, 'results.json'), {}) or {}
     out = {'job': j, 'state': st, 'progress': track.progress(d, j, st), 'results': r}
     try:
+        if st['status'] in runner.LIVE:
+            e = estimate(j)
+            out['progress']['expected'] = [float(e['low']), float(e['high'])]
+            read = getattr(
+                ENGINES[j['engine']], 'relaxation', None
+            )  # GPAW writes its steps to results.json itself
+            if read and j['goal'] == 'relax' and not r:
+                q = read(j, read_text(os.path.join(d, j['steps'][0]['out'])))
+                r.update({'relax': q} if q else {})
         a = analysis.sections(j, r, d) if r else {'sections': [], 'extra': {}}
         out.update(a)
         if r:

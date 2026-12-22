@@ -1,9 +1,11 @@
 """The finished runs that come with Studio must open, and must still give the numbers they are known for."""
 
+import os
+
 import numpy as np
 import pytest
 
-from studio import analysis, config, workflow
+from studio import REPO, analysis, config, workflow
 from studio.files import read_json
 
 EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
@@ -63,8 +65,6 @@ def test_property_sheet():
 
 
 def test_no_machine_paths_in_examples():
-    import os
-
     for root, _, files in os.walk(config.EXAMPLES):
         for f in files:
             if f.endswith(('.json', '.txt', '.py', '.sh', '.in', '.out')):
@@ -82,7 +82,6 @@ def test_missing_job():
 def test_progress_of_a_running_response_calculation(tmp_path):
     """Cut the finished output at several places: the reported fraction must rise from 0 to 1."""
     import json
-    import os
 
     from studio import runner, track
 
@@ -100,3 +99,23 @@ def test_progress_of_a_running_response_calculation(tmp_path):
         seen.append(p['fraction'])
     assert seen == sorted(seen) and seen[0] < 0.5 and seen[-1] > 0.35
     json.dumps(seen)
+
+
+def test_progress_of_a_relaxation(tmp_path):
+    """The steps written so far can be read while the program is still running."""
+    import re
+
+    from studio.engines import ENGINES
+    from studio.files import read_text
+
+    job = {'params': {'fmax': 0.02, 'relax_cell': True}}
+    out = os.path.join(REPO, 'dft', 'SrSn2As2', 'relax', 'relax.out')
+    text = read_text(out)
+    n = int(re.search(r'number of atoms/cell\s+=\s+(\d+)', text)[1])
+    names = re.findall(r'^\s+\d+\s+(\w+)\s+tau\(', text, re.M)[:n]
+    job['structure'] = {'cell': np.eye(3).tolist(), 'atoms': [[s, 0, 0, 0] for s in names]}
+    read = ENGINES['qe'].relaxation
+    steps = [
+        len(q['frames']) if (q := read(job, text[: int(x * len(text))])) else 0 for x in (0, 0.2, 0.6, 1)
+    ]
+    assert steps[0] == 0 and steps == sorted(steps) and steps[1] < steps[2] < steps[3] == 14

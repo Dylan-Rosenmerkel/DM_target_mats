@@ -50,10 +50,11 @@ class StructureError(ValueError):
 
 
 def to_dict(at):
+    # 12 decimals: with 8, the angle of a hexagonal cell is off by enough for GPAW to miss most of its symmetries
     return {
-        'cell': np.round(at.cell[:], 8).tolist(),
+        'cell': np.round(at.cell[:], 12).tolist(),
         'atoms': [
-            [s, *np.round(p, 8).tolist()]
+            [s, *np.round(p, 12).tolist()]
             for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions(wrap=False))
         ],
     }
@@ -198,6 +199,18 @@ def _std(at, primitive, symprec=1e-3):
         (at.cell[:], at.get_scaled_positions(), at.numbers), to_primitive=primitive, symprec=symprec
     )
     return at if r is None else Atoms(numbers=r[2], scaled_positions=r[1], cell=r[0], pbc=True)
+
+
+def shifted_symmetry(at):
+    """True when the crystal has symmetries made of a rotation and a shift (screw axes, glide planes) and every shift is a simple
+    fraction of the cell, so that a small grid of points can carry it. False for a supercell."""
+    if spglib is None:
+        return False
+    d = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-5)
+    if d is None or len({r.tobytes() for r in d['rotations']}) < len(d['rotations']):
+        return False
+    t = 12 * d['translations']
+    return bool(np.abs(t - np.rint(t)).max() < 1e-3 and (np.rint(t) % 12).any())
 
 
 def primitive(at):

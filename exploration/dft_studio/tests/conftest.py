@@ -10,6 +10,7 @@ os.environ['DFT_STUDIO_DIR'] = tempfile.mkdtemp(prefix='dft_studio_test_')
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', '..', 'src')]
 
+from ase import Atoms
 from ase.build import bulk, molecule  # noqa: E402
 
 
@@ -60,3 +61,11 @@ def base(work):
     yield f'http://127.0.0.1:{s.server_address[1]}'
     s.shutdown()
     s.server_close()
+
+
+@pytest.fixture
+def quartz():
+    x = [[0.4697, 0, 2 / 3], [0, 0.4697, 1 / 3], [0.5303, 0.5303, 0]]
+    x += [[0.4135, 0.2669, 0.7858], [0.7331, 0.1466, 0.4524667], [0.8534, 0.5865, 0.1191333]]
+    x += [[0.2669, 0.4135, 0.2142], [0.1466, 0.7331, 0.5475333], [0.5865, 0.8534, 0.8808667]]
+    return Atoms('Si3O6', scaled_positions=x, cell=[4.916, 4.916, 5.405, 90, 90, 120], pbc=True)

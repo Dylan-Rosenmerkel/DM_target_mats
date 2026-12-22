@@ -782,14 +782,8 @@ const DRAW = {
   },
   relax(r, d) {
     const F = r.relax.frames;
-    const sy = r.relax.symbols;
     const v = viewer(null, { height: 330 });
-    const put = guard(async (i, keepView) => {
-      const s = await api('structure', {
-        structure: { cell: F[i].cell, atoms: F[i].pos.map((p, k) => [sy[k], ...p]) },
-      });
-      v.set(s.view, keepView);
-    });
+    const put = guard(async (i, keepView) => v.set(await frameView(r.relax, i), keepView));
     const lab = h('span.muted.small', `Step ${F.length} of ${F.length}`);
     const move = later(i => put(i, true), 60);
     const range = h('input', {
@@ -804,30 +798,10 @@ const DRAW = {
       },
     });
     put(F.length - 1);
-    const x = F.map((_, i) => i + 1);
     return h(
       'div.grid.g2',
       h('div', v.el, F.length > 1 && h('div', { style: { marginTop: '8px' } }, range, lab)),
-      h(
-        'div.gap',
-        F.every(f => f.fmax != null && f.fmax < 1e-5)
-          ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell was adjusted.')
-          : chart({
-              series: [{ x, y: F.map(f => f.fmax), points: true, line: true }],
-              x: { label: 'Step', whole: true },
-              y: { label: 'Largest force (eV/Å)', log: true },
-              hlines: r.relax.target ? [{ y: r.relax.target, label: 'target', fit: true }] : [],
-              file: d.job.id + '-forces',
-              height: 200,
-            }),
-        chart({
-          series: [{ x, y: F.map(f => 1000 * (f.e - F[F.length - 1].e)), points: true, line: true }],
-          x: { label: 'Step', whole: true },
-          y: { label: 'Energy above the last (meV)' },
-          file: d.job.id + '-energy',
-          height: 200,
-        }),
-      ),
+      h('div.gap', relaxCharts(r.relax, d.job.id)),
     );
   },
   converge(r, d) {
@@ -1236,54 +1210,108 @@ async function structureFromRun(id) {
   S.mem.draft = null;
 }
 
+/* ---- relaxations: the forces and the energy step by step, and the atoms of one step */
+function relaxCharts({ frames: F, target }, id) {
+  const x = F.map((_, i) => i + 1);
+  return [
+    F.every(f => f.fmax != null && f.fmax < 1e-5)
+      ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell is adjusted.')
+      : chart({
+          series: [{ x, y: F.map(f => f.fmax), points: true, line: true }],
+          x: { label: 'Step', whole: true },
+          y: { label: 'Largest force (eV/Å)', log: true },
+          hlines: target ? [{ y: target, label: 'target', fit: true }] : [],
+          file: id + '-forces',
+          height: 200,
+        }),
+    chart({
+      series: [{ x, y: F.map(f => 1000 * (f.e - F[F.length - 1].e)), points: true, line: true }],
+      x: { label: 'Step', whole: true },
+      y: { label: 'Energy above the last (meV)' },
+      file: id + '-energy',
+      height: 200,
+    }),
+  ];
+}
+const frameView = async ({ frames, symbols }, i) =>
+  (
+    await api('structure', {
+      structure: { cell: frames[i].cell, atoms: frames[i].pos.map((p, k) => [symbols[k], ...p]) },
+    })
+  ).view;
+
 /* ---- live tracking */
-function livePanel(d) {
+/* the numbers of a running calculation: change at every look */
+function liveFacts(d) {
   const { state: s, progress: p, job } = d;
-  const C = p.scf || [];
-  const last = C[C.length - 1];
-  const curve = last && last.iters.filter(i => i[3] != null);
-  return h(
-    'div.card.gap',
-    h(
-      'div.row.between',
-      h('h2', s.status === 'queued' ? 'Waiting for its turn' : ang(p.label || 'Running')),
-      h('span.muted.small', p.elapsed_s ? `${dur(p.elapsed_s)} so far` : ''),
+  const relax = d.results.relax;
+  const now = relax && relax.frames[relax.frames.length - 1];
+  const guess = p.expected && `${dur(p.expected[0])} to ${dur(p.expected[1])}`;
+  const all =
+    guess &&
+    (p.elapsed_s > p.expected[1]
+      ? { label: 'Time left', value: 'Unknown', note: `Longer than the first guess of ${guess}.` }
+      : { label: 'Expected in all', value: guess, note: 'A rough guess from the size of the problem.' });
+  if (s.status === 'queued')
+    return [
+      h('h2', 'Waiting for its turn'),
+      h(
+        'p.muted',
+        job.after
+          ? 'It starts when the relaxation before it has finished.'
+          : 'Studio runs a few calculations at a time (Settings). This one starts as soon as there is room.',
+      ),
+      all && items([all]),
+    ];
+  const [part, parts] = p.part || [];
+  return [
+    h('h2', now ? 'Moving the atoms' : ang(p.label || 'Running')),
+    progressBar(p.fraction),
+    items(
+      [
+        now && now.fmax != null
+          ? {
+              label: 'Largest force now',
+              value: now.fmax,
+              unit: 'eV/Å',
+              note: relax.target
+                ? `Step ${relax.frames.length}. It stops below ${fmt(relax.target, 3)}.`
+                : `Step ${relax.frames.length}.`,
+            }
+          : p.fraction
+            ? { label: 'Done', value: Math.round(100 * p.fraction), unit: '%' }
+            : null,
+        { label: 'Running for', value: dur(p.elapsed_s || 0) },
+        p.eta_s != null ? { label: 'Time left', value: 'about ' + dur(p.eta_s) } : all,
+        parts > 1 && { label: 'Part', value: `${part} of ${parts}` },
+      ].filter(Boolean),
     ),
-    s.status === 'queued'
-      ? h(
-          'p.muted',
-          job.after
-            ? 'It starts when the relaxation before it has finished.'
-            : 'Studio runs a few calculations at a time (Settings). This one starts as soon as there is room.',
-        )
-      : [
-          progressBar(p.fraction),
-          h(
-            'div.row.between.small.muted',
-            h(
-              'span',
-              job.steps.length > 1
-                ? `Step ${s.step || 1} of ${job.steps.length}`
-                : p.ncycles > 1
-                  ? `Self-consistent cycle ${p.ncycles}`
-                  : '',
-            ),
-            h('span', p.eta_s != null ? `about ${dur(p.eta_s)} left` : 'remaining time not known yet'),
-          ),
-        ],
     p.warnings.map(w => h('div.msg.warn', w)),
-    curve &&
-      curve.length > 1 &&
+  ];
+}
+
+/* the charts of a running calculation: change when the program has written something new */
+function liveCharts(d) {
+  const { progress: p, job } = d;
+  const relax = d.results.relax;
+  const C = (p.scf || []).slice(-3);
+  const last = C[C.length - 1];
+  return [
+    relax && relax.frames.length > 1 && h('div.grid.g2', relaxCharts(relax, job.id)),
+    last &&
+      last.iters.filter(i => i[3] != null).length > 1 &&
       h(
         'div',
+        h('h3', p.ncycles > 1 ? `Electrons, round ${p.ncycles}` : 'Electrons'),
         chart({
-          series: C.slice(-3).map((c, i, a) => ({
-            name: a.length > 1 ? `Cycle ${c.n}` : '',
+          series: C.map(c => ({
+            name: C.length === 1 ? '' : c === last ? 'This round' : `Round ${c.n}`,
             x: c.iters.map(q => q[0]),
             y: c.iters.map(q => q[3]),
-            points: true,
+            points: c === last,
             line: true,
-            slot: a.length - 1 - i,
+            width: c === last ? 2 : 1.5,
+            color: c === last ? 'var(--ink)' : c.n % 2 ? 'var(--ink3)' : 'var(--line2)',
           })),
           x: { label: 'Iteration', whole: true },
           y: { label: 'Remaining error (power of ten)' },
@@ -1296,7 +1324,40 @@ function livePanel(d) {
           'The electrons and the potential they create are adjusted to each other until nothing changes. A steady fall is healthy. Flat or zigzag means trouble.',
         ),
       ),
-  );
+  ];
+}
+
+/* .el: the panel; .crystal: the atoms where they are now; look(d): bring both up to date */
+class Live {
+  constructor() {
+    this.facts = h('div.gap.lead');
+    this.charts = h('div.gap');
+    this.el = h('div.card.gap', this.facts, this.charts);
+    this.view = viewer(null, { bare: true, height: 250 });
+    this.crystal = this.view.el;
+  }
+
+  look(d) {
+    clear(this.facts, liveFacts(d));
+    const relax = d.results.relax;
+    const steps = relax ? relax.frames.length : 0;
+    const key = JSON.stringify([d.progress.scf, steps]);
+    if (key !== this.key) {
+      this.key = key;
+      clear(this.charts, liveCharts(d));
+    }
+    if (steps !== this.steps) {
+      const first = this.steps == null;
+      this.steps = steps;
+      const put = v => {
+        this.view.set(v, !first);
+        this.view.spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.view.loop();
+      };
+      if (steps) frameView(relax, steps - 1).then(put, () => put(d.view));
+      else put(d.view);
+    }
+  }
 }
 
 /* ---- page of one run */
@@ -1312,7 +1373,7 @@ page('run', async (box, r) => {
       was = key;
       if (!d.view) d.view = (await api('structure', { structure: d.job.structure })).view;
       new RunPage(body, d, load).draw();
-    } else if (body.live) body.live.replaceChildren(livePanel(d));
+    } else if (body.live) body.live.look(d);
     return d;
   };
   let last = await load();
@@ -1412,10 +1473,9 @@ class RunPage {
     ].filter(Boolean);
     if (job.params.soc) sum.push('spin-orbit');
     if (job.params.spin) sum.push('magnetic');
-    const live = h('div');
+    const live = active(state.status) ? new Live() : null;
     this.box.live = live;
-    if (active(state.status)) live.append(livePanel(d));
-    const main = h('div.gap', live, state.error && this.error(state.error), this.results());
+    const main = h('div.gap', live && live.el, state.error && this.error(state.error), this.results());
     clear(
       this.box,
       h(
@@ -1428,8 +1488,9 @@ class RunPage {
       ),
       head(job.name, h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
       h('div.row', { style: { margin: '-10px 0 30px' } }, this.buttons()),
-      h('div.grid.side', main, this.side()),
+      h('div.grid.side', main, this.side(live)),
     );
+    if (live) live.look(d);
   }
 
   error(e) {
@@ -1479,8 +1540,10 @@ class RunPage {
   results() {
     const { d } = this;
     const { results: r } = d;
-    const L = d.sections || [];
-    if (!L.length && !r.converge) return !active(d.state.status) && !d.state.error ? this.empty() : null;
+    const running = active(d.state.status);
+    /* the live panel shows a relaxation while it runs */
+    const L = (d.sections || []).filter(s => !(running && s.id === 'relax'));
+    if (!L.length && !r.converge) return !running && !d.state.error ? this.empty() : null;
     const drawn = new Set();
     const draw = id => {
       const key = id.startsWith('optics') ? 'optics' : id;
@@ -1528,7 +1591,7 @@ class RunPage {
     ];
     const open = S_.filter(s => rank(s) < 99);
     const rest = S_.filter(s => rank(s) === 99);
-    if (!open.length && rest.length) open.push(rest.shift());
+    if (!open.length && rest.length && !running) open.push(rest.shift());
     const extra = [];
     const mass = (d.extra.masses || d.extra.path_masses) && massBox(d);
     if (mass) extra.push(more('Effective masses', 'how electrons and holes respond to a push', mass));
@@ -1663,7 +1726,7 @@ class RunPage {
     );
   }
 
-  side() {
+  side(live) {
     const { d } = this;
     const T = d.trust || [];
     const bad = T.filter(t => t.level === 'bad').length;
@@ -1677,6 +1740,7 @@ class RunPage {
     });
     return h(
       'div.stick.gap',
+      live && live.crystal,
       T.length > 0 &&
         h(
           'div.panel.gap',

@@ -132,10 +132,36 @@ def _eig(path, nspin):
     return (np.stack(np.split(E, nspin)), K[: len(K) // nspin]) if nspin == 2 else (E[None], K)
 
 
+def relaxation(job, text):
+    """The relaxation part of results.json from an output that may still be growing; None before the first step is complete."""
+    s, p = job['structure'], job['params']
+    F = []
+    for b in re.split(r'(?=--- Iteration: \()', text)[1:]:
+        x = re.search(r'Reduced coordinates \(xred\)\n((?:\s+-?\d.*\n)+)', b)
+        e = re.search(r'Total energy \(etotal\) \[Ha\]=\s*(-?\d\.\d+E[+-]\d+)', b)
+        f = re.search(r'Cartesian forces \(fcart\)[^\n]*max,rms=\s*(-?\d\.\d+E[+-]\d+)', b)
+        c = re.search(r'Real space primitive translations \(rprimd\) \[bohr\]\n((?:\s+-?\d.*\n){3})', b)
+        if x and e:
+            F.append(
+                {
+                    'cell': (np.array(c[1].split(), float).reshape(3, 3) * BOHR).tolist() if c else s['cell'],
+                    'pos': np.array(x[1].split(), float).reshape(-1, 3)[: len(s['atoms'])].tolist(),
+                    'e': float(e[1]) * HA,
+                    'fmax': float(f[1]) * HA / BOHR if f else None,
+                }
+            )
+    if not F:
+        return None
+    return {
+        'symbols': [a[0] for a in s['atoms']],
+        'frames': F,
+        'target': p['fmax'],
+        'cell': bool(p.get('relax_cell')),
+    }
+
+
 def collect(folder, job):
-    R, p, g, m = {}, job['params'], job['goal'], job.get('meta', {})
-    s = job['structure']
-    sy = [a[0] for a in s['atoms']]
+    R, g, m = {}, job['goal'], job.get('meta', {})
 
     def rd(n):
         return read_text(os.path.join(folder, n))
@@ -177,23 +203,7 @@ def collect(folder, job):
                 R['gap'] = gp
                 R['nk_ibz'] = len(K)
     if g == 'relax' and t:
-        F = []
-        for b in re.split(r'(?=--- Iteration: \()', rd('run.abo') or t)[1:]:
-            x = re.search(r'Reduced coordinates \(xred\)\n((?:\s+-?\d.*\n)+)', b)
-            e = re.search(r'Total energy \(etotal\) \[Ha\]=\s*(-?\d\.\d+E[+-]\d+)', b)
-            f = re.search(r'Cartesian forces \(fcart\)[^\n]*max,rms=\s*(-?\d\.\d+E[+-]\d+)', b)
-            c = re.search(r'Real space primitive translations \(rprimd\) \[bohr\]\n((?:\s+-?\d.*\n){3})', b)
-            if x and e:
-                F.append(
-                    {
-                        'cell': (np.array(c[1].split(), float).reshape(3, 3) * BOHR).tolist()
-                        if c
-                        else s['cell'],
-                        'pos': np.array(x[1].split(), float).reshape(-1, 3)[: len(sy)].tolist(),
-                        'e': float(e[1]) * HA,
-                        'fmax': float(f[1]) * HA / BOHR if f else None,
-                    }
-                )
-        R['relax'] = {'symbols': sy, 'frames': F, 'target': p['fmax'], 'cell': bool(p.get('relax_cell'))}
+        q = relaxation(job, rd('run.abo') or t)
+        R.update({'relax': q} if q else {})
         R['converged'] = 'gradients are converged' in rd('run.abo') or 'gradients are converged' in t
     return R

@@ -45,3 +45,14 @@ def test_dos_with_two_spins(work):
     at.center(vacuum=3)
     at.pbc = True
     check_dos(calculate(at, 'dos', 'gpaw', kpts=[1, 1, 1], spin=True), 12)
+
+
+def test_gpaw_finds_every_symmetry_of_the_written_cell(work, quartz):
+    """Hexagonal axes and screw axes both need numbers with enough decimals."""
+    import re
+
+    at = S.primitive(quartz)
+    calculate(at, 'scf', 'gpaw', kpts=[2, 2, 2])
+    d = runner.folder(workflow.listing()[0]['id'])
+    with open(os.path.join(d, 'gpaw.txt')) as f:
+        assert re.search(r'Number of symmetries: 6\n', f.read())

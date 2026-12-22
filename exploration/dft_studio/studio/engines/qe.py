@@ -715,6 +715,20 @@ def relax_frames(text, cell0, symbols):
     return F, cell.tolist(), pos
 
 
+def relaxation(job, text):
+    """The relaxation part of results.json from an output that may still be growing; None before the first step is complete."""
+    F = relax_frames(text, job['structure']['cell'], [a[0] for a in job['structure']['atoms']])[0]
+    F = [f for f in F if f['fmax'] is not None and f['pos']]
+    if not F:
+        return None
+    return {
+        'symbols': [a[0] for a in job['structure']['atoms']],
+        'frames': F,
+        'target': job['params']['fmax'],
+        'cell': bool(job['params'].get('relax_cell')),
+    }
+
+
 def _xml(folder, prefix):
     for p in (
         os.path.join(folder, 'tmp', prefix + '.save', 'data-file-schema.xml'),
@@ -800,15 +814,9 @@ def collect(folder, job):
     elif g == 'relax':
         t = rd('relax.out')
         if t:
-            F, cell, pos = relax_frames(t, s['cell'], sy)
-            R['relax'] = {
-                'symbols': sy,
-                'frames': F,
-                'target': job['params']['fmax'],
-                'cell': bool(job['params'].get('relax_cell')),
-            }
-            if F:
-                R['energy_eV'] = F[-1]['e']
+            q = relaxation(job, t)
+            if q:
+                R.update(relax=q, energy_eV=q['frames'][-1]['e'])
             if 'bfgs converged' in t or 'End of BFGS' in t:
                 R['converged'] = 'bfgs converged' in t
             x = _xml(folder, 'studio')
