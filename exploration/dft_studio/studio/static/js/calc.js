@@ -202,6 +202,13 @@ const GOAL_OPTIONS = {
       '',
       'Empty: from the elements (s and p shells, d for transition metals).',
     ],
+    [
+      'projections_text',
+      'Starting orbitals',
+      '',
+      'Empty: found automatically. Otherwise in the notation of Wannier90, for example Si:sp3',
+      'text',
+    ],
     ['skip', 'Lowest bands to leave out', 0, 'For semicore states far below the others.'],
     [
       'froz_max',
@@ -216,6 +223,43 @@ const GOAL_OPTIONS = {
     ['kgrids', 'k-point counts to try', '', 'Along the shortest direction, for example 4 6 8 10.', 'list'],
   ],
 };
+
+/* When an option applies: (params, material) -> yes or no. Options not listed always apply. */
+const molecule = m => m.character === 'molecule';
+const withKernel =
+  (...names) =>
+  (p, m) =>
+    p.engine === 'gpaw' && !molecule(m) && ((p.options || {}).kernels || []).some(k => names.includes(k));
+const inGPAW = p => p.engine === 'gpaw';
+const inQE = p => p.engine === 'qe';
+const APPLIES = {
+  tddft: {
+    momenta: inGPAW,
+    states: (p, m) => inGPAW(p) && molecule(m),
+    gap_target: (p, m) => inGPAW(p) && !molecule(m),
+    ecut_resp: inGPAW,
+    empty_energy: inGPAW,
+    alpha: withKernel('LR'),
+    bse_valence: withKernel('BSE'),
+    bse_conduction: withKernel('BSE'),
+    q_list: inQE,
+    q_dir: inQE,
+    lanczos: inQE,
+  },
+};
+const KERNEL_APPLIES = (id, p, m) => ['RPA', 'ALDA'].includes(id) || (inGPAW(p) && !molecule(m));
+/* Options behind "More options", so that the common ones stand out. */
+const FINE = {
+  bands: ['empty', 'path'],
+  optics: ['scissor', 'eta', 'omegamax', 'nbands', 'all_bands', 'q_steps'],
+  tddft: ['eta', 'omegamax', 'ecut_resp', 'empty_energy', 'alpha', 'q_dir', 'lanczos'],
+  dfpt: ['tr2_ph', 'mixing'],
+  wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],
+};
+const SECTIONS = [
+  ['start', 'Start here'],
+  ['property', 'Properties'],
+];
 
 /* ---- state of the page; survives visits to other pages */
 class Draft {
@@ -392,7 +436,11 @@ class CalcPage {
       );
     const draw = () => {
       if (d.mode === 'single') {
-        const goals = S.boot.goals.filter(g => !['slab', 'interface', 'defect'].includes(g.id));
+        const tiles = group =>
+          h(
+            'div.picks',
+            S.boot.goals.filter(g => g.group === group).map(g => tile(g, choose(g), g.id === d.goal, g.q)),
+          );
         const choose = g =>
           guard(async () => {
             d.goal = g.id;
@@ -403,16 +451,25 @@ class CalcPage {
           });
         clear(
           body,
+          SECTIONS.map(([id, title]) => [h('h4', { style: { margin: '10px 0 7px' } }, title), tiles(id)]),
           h(
-            'div.picks',
-            goals.map(g => tile(g, choose(g), g.id === d.goal, g.q)),
+            'div.stack',
+            { style: { marginTop: '10px' } },
+            more(
+              'Beyond the basics',
+              'excitations, response theory, Wannier functions',
+              () => tiles('advanced'),
+              goal(d.goal).group === 'advanced',
+            ),
           ),
           h('p.muted.small', { style: { margin: '10px 0 0' } }, ang(goal(d.goal).what)),
           h(
             'p.small',
             { style: { margin: '8px 0 0' } },
             'Surfaces, junctions and dopants have their own builders: ',
-            link('#/interfaces?a=' + (d.material.id || ''), 'surfaces and interfaces'),
+            link('#/interfaces?one=' + (d.material.id || ''), 'surfaces'),
+            ', ',
+            link('#/interfaces?a=' + (d.material.id || ''), 'interfaces'),
             ', ',
             link('#/defects?m=' + (d.material.id || ''), 'defects and doping'),
             '.',
@@ -620,7 +677,7 @@ class CalcPage {
     );
     const flags = h(
       'div.gap',
-      ['scf', 'bands'].includes(d.goal) &&
+      (['scf', 'bands'].includes(d.goal) || (d.goal === 'wannier' && inQE(p))) &&
         check(
           'Spin-orbit coupling',
           p.soc,
@@ -630,12 +687,13 @@ class CalcPage {
           },
           ang(why.soc || 'Matters for elements from about silver onwards.'),
         ),
-      check(
-        'Magnetic (spin-polarised)',
-        p.spin,
-        v => changed('spin', v),
-        ang(why.spin || 'For open shells: Cr, Mn, Fe, Co, Ni, rare earths, radicals. Doubles the time.'),
-      ),
+      goal(d.goal).group !== 'advanced' &&
+        check(
+          'Magnetic (spin-polarised)',
+          p.spin,
+          v => changed('spin', v),
+          ang(why.spin || 'For open shells: Cr, Mn, Fe, Co, Ni, rare earths, radicals. Doubles the time.'),
+        ),
       d.goal === 'relax' &&
         check(
           'Also relax the cell',
@@ -689,72 +747,93 @@ class CalcPage {
   }
 
   optionFields(p) {
+    const d = this.d;
+    const rules = APPLIES[d.goal] || {};
+    const fine = new Set(FINE[d.goal] || []);
+    const L = GOAL_OPTIONS[d.goal].filter(([key]) => !rules[key] || rules[key](p, d.material));
+    if (!L.length) return null;
+    const common = L.filter(([key]) => !fine.has(key));
+    const rest = L.filter(([key]) => fine.has(key));
+    return h(
+      'div.gap',
+      h('h3', goal(d.goal).name),
+      common.length > 0 && this.optionGroup(p, common),
+      rest.length > 0 &&
+        h(
+          'div.stack',
+          more('More options', '', () => this.optionGroup(p, rest)),
+        ),
+    );
+  }
+
+  optionGroup(p, list) {
     const o = p.options;
     const put = (k, v) => {
       o[k] = v;
       this.preview();
     };
-    const checks = [];
     const fields = [];
     const choices = [];
-    for (const [key, label, standard, hint, kind, picks] of GOAL_OPTIONS[this.d.goal]) {
+    const checks = [];
+    for (const option of list) {
+      const [key, label, standard, hint, kind, picks] = option;
       const value = o[key] ?? standard;
-      if (kind === 'check') checks.push(check(label, value, v => put(key, v), hint));
-      else if (kind === 'choice') {
-        choices.push(
-          field(
-            label,
-            seg(
-              picks.map(([id, name]) => [id, name]),
-              value,
-              v => put(key, v),
-            ),
-            picks.map(q => `${q[1]}: ${q[2]}`).join(' '),
-          ),
-        );
-      } else if (kind === 'pick') {
-        const on = new Set(value);
-        const flip = (id, v) => {
-          if (v) on.add(id);
-          else on.delete(id);
-          put(
-            key,
-            picks.map(q => q[0]).filter(q => on.has(q)),
-          );
-        };
-        choices.push(
-          h(
-            'div',
-            h('b', label),
-            h('p.muted.small', hint),
-            picks.map(([id, name, why]) => check(name, on.has(id), v => flip(id, v), why)),
-          ),
-        );
-      } else if (kind === 'sci') fields.push(sciField(label, value, v => put(key, v), hint));
+      const set = v => put(key, v);
+      if (kind === 'check') checks.push(check(label, value, set, hint));
+      else if (kind === 'choice') choices.push(this.optionChoice(label, value, picks, set));
+      else if (kind === 'pick') choices.push(this.optionPick(p, option, value, set));
+      else if (kind === 'sci') fields.push(sciField(label, value, set, hint));
       else if (kind === 'text' || kind === 'list') {
-        const shown = Array.isArray(value) ? value.join(' ') : value;
         const read = x =>
-          kind === 'text'
+          kind === 'text' || !x.trim()
             ? x.trim()
-            : x.trim()
-              ? x
-                  .trim()
-                  .split(/[\s,x×]+/)
-                  .map(Number)
-              : '';
+            : x
+                .trim()
+                .split(/[\s,x×]+/)
+                .map(Number);
+        const shown = Array.isArray(value) ? value.join(' ') : value;
         fields.push(
-          field(label, h('input', { value: shown, oninput: e => put(key, read(e.target.value)) }), hint),
+          field(label, h('input', { value: shown, oninput: e => set(read(e.target.value)) }), hint),
         );
-      } else {
-        fields.push(numField(label, value, v => put(key, v), {}, hint));
-      }
+      } else fields.push(numField(label, value, set, {}, hint));
     }
+    return h('div.gap', choices, fields.length > 0 && h('div.fields', fields), checks);
+  }
+
+  /* one of a few */
+  optionChoice(label, value, picks, set) {
+    const why = h('span.hint', picks.find(q => q[0] === value)[2]);
+    return h(
+      'div.f',
+      h('span', label),
+      seg(
+        picks.map(q => [q[0], q[1]]),
+        value,
+        v => {
+          why.textContent = picks.find(q => q[0] === v)[2];
+          set(v);
+        },
+        label,
+      ),
+      why,
+    );
+  }
+
+  /* any of a few; other options can depend on them */
+  optionPick(p, [, label, , hint, , picks], value, set) {
+    const on = new Set(value);
+    const flip = (id, v) => {
+      if (v) on.add(id);
+      else on.delete(id);
+      set(picks.map(q => q[0]).filter(q => on.has(q)));
+      this.drawSettings();
+    };
     return h(
       'div.gap',
-      h('h3', goal(this.d.goal).name),
-      choices,
-      fields.length > 0 && h('div.fields', fields),
-      checks,
+      h('div', h('b', label), h('p.muted.small', hint)),
+      picks
+        .filter(q => KERNEL_APPLIES(q[0], p, this.d.material))
+        .map(([id, name, why]) => check(name, on.has(id), v => flip(id, v), why)),
     );
   }
 
@@ -1063,7 +1142,7 @@ function functionalFacts(f) {
     'div.gap',
     h('p', h('b', f.name + '. '), ang(f.short)),
     h(
-      'div.grid.g2',
+      'div.grid.fit',
       h(
         'div',
         h('h4', 'Use it for'),
@@ -1111,7 +1190,7 @@ function functionalFacts(f) {
 
 /* all functionals by family, with a filter */
 function functionalList(all, fits, current, choose) {
-  const out = h('div.gap');
+  const out = h('div.stack');
   const draw = q => {
     const groups = {};
     for (const f of all) {
@@ -1120,23 +1199,27 @@ function functionalList(all, fits, current, choose) {
     }
     clear(
       out,
-      Object.entries(groups).map(([g, L]) =>
-        h(
-          'div',
-          h('h4', { style: { marginBottom: '7px' } }, g),
-          h(
-            'div.picks',
-            L.map(f => functionalPick(f, fits && fits[f.id], f.id === current, () => choose(f))),
-          ),
+      Object.entries(groups).map(([g, L], i) =>
+        more(
+          g,
+          L.map(f => f.name).join(', '),
+          () =>
+            h(
+              'div.picks',
+              L.map(f => functionalPick(f, fits && fits[f.id], f.id === current, () => choose(f))),
+            ),
+          !!q || (current ? L.some(f => f.id === current) : i === 0),
         ),
       ),
-      h(
-        'div',
-        h('h4', { style: { marginBottom: '7px' } }, 'Expert'),
-        h(
-          'div.picks',
-          functionalPick(S.boot.custom, null, current === 'libxc', () => choose(S.boot.custom)),
-        ),
+      more(
+        'Expert',
+        'any functional of the libxc library',
+        () =>
+          h(
+            'div.picks',
+            functionalPick(S.boot.custom, null, current === 'libxc', () => choose(S.boot.custom)),
+          ),
+        current === 'libxc',
       ),
     );
   };

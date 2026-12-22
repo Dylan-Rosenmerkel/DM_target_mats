@@ -61,6 +61,17 @@ function chem(f) {
   for (const m of String(f || '').matchAll(/([^0-9.]+)|([0-9.]+)/g)) o.append(m[1] ? m[1] : h('sub', m[2]));
   return o;
 }
+/* formula written as text: a_b, a^b, a_{long} -> subscripts and superscripts */
+function math(t) {
+  const out = [];
+  let last = 0;
+  for (const m of t.matchAll(/([_^])(\{[^}]*\}|[A-Za-z0-9]+|[α-ω]|′)/gu)) {
+    out.push(t.slice(last, m.index), h(m[1] === '_' ? 'sub' : 'sup', m[2].replace(/[{}]/g, '')));
+    last = m.index + m[0].length;
+  }
+  out.push(t.slice(last));
+  return out;
+}
 const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const sup = n => String(n).replace(/[-0-9]/g, c => SUP[c]);
 function fmt(x, d = 4) {
@@ -80,6 +91,8 @@ const unit = u => UNIT[u] || u || '';
 const ang = t =>
   String(t || '')
     .replace(/(\d) A\b/g, '$1 Å')
+    .replace(/\^2\b/g, '²')
+    .replace(/per Angstrom/g, 'per Å')
     .replace(/eV\/A\b/g, 'eV/Å')
     .replace(/cm\^-1/g, 'cm⁻¹');
 function dur(s) {
@@ -244,8 +257,9 @@ function numField(label, v, on, a = {}, hint) {
 }
 /* scientific input: accepts 1e-8 */
 function sciField(label, v, on, hint) {
+  const big = typeof v === 'number' && v && (Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3);
   const i = h('input', {
-    value: String(v),
+    value: big ? v.toExponential().replace('+', '') : String(v),
     inputmode: 'decimal',
     spellcheck: 'false',
     oninput: () => {
@@ -293,6 +307,8 @@ function item(i) {
     i.note && h('div.n', ang(i.note)),
   );
 }
+/* small coloured label: ok, warn, bad, acc or nothing */
+const tag = (kind, ...t) => h('span', { class: 'tag ' + (kind || '') }, t);
 const items = L => h('div.items', L.map(item));
 function table(head, rows, a = {}) {
   return h(

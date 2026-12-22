@@ -1,0 +1,115 @@
+/* Navigation, theme and start-up. Loaded last. */
+'use strict';
+const ICON = {
+  materials: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  new: '<path d="M12 5v14M5 12h14"/>',
+  runs: '<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
+  interfaces: '<path d="M3 5h8v14H3zM13 5h8v14h-8z"/>',
+  defects:
+    '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+  rates: '<path d="M3 19c4 0 5-13 9-13s4 13 9 13"/><path d="M3 21h18"/>',
+  toolbox: '<path d="M14 7a4 4 0 0 1 5-4l-2.5 2.5 2 2L21 5a4 4 0 0 1-5 5L8 18a2 2 0 0 1-3-3z"/>',
+  methods: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
+  speed: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/>',
+  guide: '<path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+};
+const PAGES = [
+  ['materials', 'Materials'],
+  ['new', 'New calculation'],
+  ['runs', 'Runs'],
+  null,
+  ['interfaces', 'Interfaces'],
+  ['defects', 'Defects and doping'],
+  ['rates', 'Rate Lab'],
+  ['toolbox', 'Toolbox'],
+  null,
+  ['guide', 'Guide'],
+  ['methods', 'Methods'],
+  ['speed', 'Speed'],
+  ['settings', 'Settings'],
+];
+const PARENT = { material: 'materials', run: 'runs', sheet: 'runs' };
+
+function nav(name) {
+  const here = PARENT[name] || (S.pages[name] ? name : 'materials');
+  const busy = (S.jobs || []).filter(j => j.status === 'running').length;
+  const root = document.getElementById('nav');
+  root.classList.remove('open');
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const menu = h(
+    'button.sm#menu',
+    {
+      'aria-expanded': 'false',
+      onclick: () => menu.setAttribute('aria-expanded', String(root.classList.toggle('open'))),
+    },
+    'Menu',
+  );
+  clear(
+    root,
+    h(
+      'a.brand',
+      { href: '#/materials' },
+      icon(
+        '<path d="M3 18C9 18 9 6 12 6s3 12 9 12" stroke="var(--s1)" stroke-width="2.4"/><path d="M3 6h18" stroke="var(--s2)" stroke-width="2.4" stroke-dasharray=".5 4.6"/>',
+      ),
+      'DFT Studio',
+    ),
+    menu,
+    PAGES.map(p =>
+      p
+        ? h(
+            'a.nl',
+            { href: '#/' + p[0], 'aria-current': p[0] === here ? 'page' : null },
+            icon(ICON[p[0]]),
+            p[1],
+            p[0] === 'runs' && busy > 0 && h('span.badge', { title: `${busy} running` }, busy),
+          )
+        : h('div.sec', { 'aria-hidden': 'true' }),
+    ),
+    h(
+      'div.foot',
+      h('button.sm.quiet', { onclick: () => setTheme(dark ? 'light' : 'dark') }, dark ? 'Light' : 'Dark'),
+    ),
+  );
+}
+
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  keep.set('theme', t);
+  window.dispatchEvent(new Event('themechange'));
+  nav(route().name);
+}
+
+async function start() {
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = keep.get('theme', dark ? 'dark' : 'light');
+  const main = document.getElementById('main');
+  add(main, h('p.muted', 'Loading…'));
+  try {
+    S.boot = await api('boot');
+    S.jobs = (await api('jobs')).jobs;
+  } catch (e) {
+    clear(main, errorBox(e));
+    return;
+  }
+  window.addEventListener('hashchange', show);
+  await show();
+  /* keep the number of active runs up to date and say when one ends */
+  setInterval(async () => {
+    if (document.hidden || S.snapshot) return;
+    try {
+      const old = new Map((S.jobs || []).map(j => [j.id, j.status]));
+      S.jobs = (await api('jobs')).jobs;
+      const ended = S.jobs.filter(j => old.get(j.id) === 'running' && j.status !== 'running');
+      for (const j of ended) toast(`${j.name}: ${j.status === 'done' ? 'done' : j.status}`);
+      const now = S.jobs.filter(j => j.status === 'running').length;
+      const badge = document.querySelector('#nav .badge');
+      if (String(now || '') !== (badge ? badge.textContent : '')) nav(route().name);
+    } catch (e) {
+      console.warn(e);
+    }
+  }, 9000);
+}
+start();

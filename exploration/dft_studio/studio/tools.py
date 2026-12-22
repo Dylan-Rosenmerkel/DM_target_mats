@@ -528,10 +528,11 @@ def _fermi_half(eta):
     return np.trapezoid(2 * u**2 * occupation, u, axis=1) * 2 / math.sqrt(math.pi)
 
 
-def carriers(gap, me, mh, eps, Nd=0.0, Ed=None, Na=0.0, Ea=None, T=None, varshni=None):
+def carriers(gap, me, mh, eps, Nd=0.0, Ed=None, Na=0.0, Ea=None, T=None, varshni=None, valleys=1):
     """Fermi level, electrons, holes and ionised dopants against temperature (parabolic bands, Fermi-Dirac statistics, g = 2 donors, 4 acceptors).
 
-    Energies from the valence band maximum. Ed, Ea: depths; None uses the hydrogen formula 13.6 eV m*/eps^2. Densities in cm^-3."""
+    Energies from the valence band maximum. Ed, Ea: depths; None uses the hydrogen formula 13.6 eV m*/eps^2. Densities in cm^-3.
+    me is the density-of-states mass of one conduction valley, valleys their number (Si 6, Ge 4, GaAs 1)."""
     Ed = 13.605693 * me / eps**2 if Ed is None else Ed
     Ea = 13.605693 * mh / eps**2 if Ea is None else Ea
     T = np.array(T if T is not None else np.geomspace(4, 1200, 80), float)
@@ -539,7 +540,7 @@ def carriers(gap, me, mh, eps, Nd=0.0, Ed=None, Na=0.0, Ea=None, T=None, varshni
     for t in T:
         k = KB * t
         Eg = gap - (varshni[0] * t * t / (varshni[1] + t) if varshni else 0)
-        Nc, Nv = 4.82938e15 * (me * t) ** 1.5, 4.82938e15 * (mh * t) ** 1.5
+        Nc, Nv = 4.82938e15 * valleys * (me * t) ** 1.5, 4.82938e15 * (mh * t) ** 1.5
 
         def net(E, k=k, Eg=Eg, Nc=Nc, Nv=Nv):
             n, p = Nc * _fermi_half((E - Eg) / k)[0], Nv * _fermi_half(-E / k)[0]

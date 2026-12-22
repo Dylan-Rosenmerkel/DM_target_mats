@@ -512,6 +512,16 @@ def defect(r, eps=None, L=None, refs=None):
     }
 
 
+def _small(x, noise=1e-6):
+    """Rounding noise shown as zero."""
+    return 0.0 if x is not None and abs(x) < noise else x
+
+
+def _point(k):
+    """A k-point as text: 0.417 0 0.417"""
+    return ' '.join(f'{_small(x, 5e-4):.3g}' for x in k)
+
+
 def _level_note(v):
     """One line on where a transition level lies and what that means."""
     place = 'Above the valence band'
@@ -578,9 +588,12 @@ def sections(job, r, folder):
                 )
             I += [
                 item(
-                    'Valence band maximum at k', str(gp['k_vbm']), '', 'Fractions of the reciprocal vectors'
+                    'Valence band maximum at k',
+                    _point(gp['k_vbm']),
+                    '',
+                    'Fractions of the reciprocal vectors',
                 ),
-                item('Conduction band minimum at k', str(gp['k_cbm'])),
+                item('Conduction band minimum at k', _point(gp['k_cbm'])),
             ]
         s0 = r.get('gap_path_scalar') or r.get('gap_scalar')
         if s0 and s0.get('gap') is not None and gp.get('gap') is not None and job['params'].get('soc'):
@@ -657,14 +670,13 @@ def sections(job, r, folder):
         I = [
             item('Steps', len(F)),
             item('Energy gained', (a['e'] - b['e']) * 1000 / len(at), 'meV/atom'),
-            item('Largest force now', b.get('fmax'), 'eV/A', f'Target {r["relax"]["target"]} eV/A'),
+            item('Largest force now', _small(b.get('fmax')), 'eV/A', f'Target {r["relax"]["target"]} eV/A'),
         ]
         if a.get('pos') and b.get('pos'):
             d = np.array(b['pos']) - np.array(a['pos'])
             d -= np.round(d)
-            I.append(
-                item('Largest atom movement', np.linalg.norm(d @ np.array(b['cell']), axis=1).max(), 'A')
-            )
+            far = np.linalg.norm(d @ np.array(b['cell']), axis=1).max()
+            I.append(item('Largest atom movement', _small(far), 'A'))
         if r['relax'].get('cell'):
             p, q = cell_to_cellpar(np.array(a['cell'])), cell_to_cellpar(np.array(b['cell']))
             I += [
@@ -953,10 +965,10 @@ def trust(job, r, st, extra):
     if not mol:
         lim = 0.22 if not (r.get('gap') or {}).get('metal') else 0.15
         add(
-            'ok' if dk <= lim else 'warn',
+            'ok' if dk <= 1.05 * lim else 'warn',
             'k-point spacing',
             f'{dk:.2f} per Angstrom; {lim:g} or less is usual here.'
-            + ('' if dk <= lim else ' Repeat with a denser grid before quoting numbers.'),
+            + ('' if dk <= 1.05 * lim else ' Repeat with a denser grid before quoting numbers.'),
         )
     pw = job['engine'] == 'gpaw'
     lo = 400 if pw else 800
@@ -1235,6 +1247,13 @@ def tables(job, r, extra):
         T['potential'] = '\n'.join(
             ['z_A,planar_average_eV,macroscopic_average_eV']
             + [row(*v) for v in zip(r['profile']['z'], r['profile']['v'], m)]
+        )
+    if extra.get('defect'):
+        d = extra['defect']
+        q = list(d['lines'])
+        T['defect_energies'] = '\n'.join(
+            [row('fermi_level_eV', *[f'charge_{c}_eV' for c in q])]
+            + [row(x, *[d['lines'][c] + int(c) * x for c in q]) for x in np.linspace(0, d['gap'] or 1.0, 41)]
         )
     for k in ('ecut', 'kpts'):
         if (r.get('converge') or {}).get(k):

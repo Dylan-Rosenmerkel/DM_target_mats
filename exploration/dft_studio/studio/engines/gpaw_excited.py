@@ -63,8 +63,8 @@ def with_floor(make):
 
 fxc_kernels.create_add_fxc = with_floor(fxc_kernels.create_add_fxc)
 calc.write('gs.gpw', 'all')           # the response code reads the ground state from a file, one copy per process
-df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': OMEGA_MAX}}, eta=ETA, ecut=ECUT_RESPONSE,
-                        nbands=NBANDS, eshift=SCISSOR, nblocks=world.size if MOLECULE else 1, txt='response.txt')
+df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': {omega2:g}, 'omegamax': OMEGA_MAX}}, eta=ETA, ecut=ECUT_RESPONSE,
+                        nbands=NBANDS, eshift=SCISSOR, nblocks={nblocks}, txt='response.txt')   # response matrix: about {memory:.1f} GB
 w = np.asarray(df.get_frequencies())
 volume = atoms.get_volume()
 
@@ -204,6 +204,30 @@ save(casida=sorted(rows, key=lambda x: x['E']), orbital_energies=(levels - level
 """
 
 
+RESPONSE_GB = 2.5  # the largest response matrix used without asking; the peak is about three times this
+
+
+def response_size(s, o, eta, top, mol):
+    """Cutoff of the response (eV), the energy where the frequency spacing has doubled (eV), and the size of chi0 (GB).
+
+    chi0 holds (plane waves)^2 x frequencies complex numbers. In a large box the default cutoff of 60 eV would not fit
+    in memory, so it is lowered until the matrix fits, down to 25 eV. A cutoff chosen by the user is kept."""
+    omega2 = 8.0 if mol else 15.0
+    nw = top / (eta / 2 + (math.sqrt(2) - 1) * eta / 2 / omega2 * top)
+    volume = abs(np.linalg.det(np.array(s['cell'], float)))
+
+    def gigabytes(ecut):
+        return (volume * (ecut / PLANE) ** 1.5 / (6 * math.pi**2)) ** 2 * nw * 16e-9
+
+    if o.get('ecut_resp'):
+        ecut = float(o['ecut_resp'])
+    else:
+        ecut = 60.0
+        while ecut > 25 and gigabytes(ecut) > RESPONSE_GB:
+            ecut -= 5
+    return ecut, omega2, gigabytes(ecut)
+
+
 def tddft(p, s, o, f, c):
     from .gpaw import _cubic, gap_shift
 
@@ -215,7 +239,8 @@ def tddft(p, s, o, f, c):
         kernels.insert(0, 'RPA')
     full, bse = bool(o.get('momenta')), 'BSE' in kernels
     states = int(o.get('states') or 0) if mol else 0
-    ecut = float(o.get('ecut_resp') or 60)
+    eta, top = float(o.get('eta') or 0.1), float(o.get('omegamax') or (40 if mol else 60))
+    ecut, omega2, memory = response_size(s, o, eta, top, mol)
     axes = ['x', 'y', 'z'] if mol or not _cubic(s) else ['x']
     q = math.sqrt(ecut / PLANE)
     steps = f'2 + {"len(calc.get_ibz_k_points())" if full else 0} + {int(bse) + (states > 0)}'
@@ -223,8 +248,11 @@ def tddft(p, s, o, f, c):
     text += RESPONSE.format(
         kernels=kernels,
         scissor=gap_shift({k: v for k, v in o.items() if not (mol and k == 'gap_target')}),
-        eta=float(o.get('eta') or 0.1),
-        omegamax=float(o.get('omegamax') or (40 if mol else 60)),
+        eta=eta,
+        omegamax=top,
+        omega2=omega2,
+        nblocks='world.size' if mol or memory > 0.8 else 1,
+        memory=memory,
         ecut=ecut,
         qmax=q,
         qkev=q * 1.97327,

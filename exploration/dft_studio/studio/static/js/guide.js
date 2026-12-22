@@ -1,0 +1,493 @@
+/* The guide: short articles from basic to advanced, and the words explained on hover. */
+'use strict';
+const GLOSSARY = {
+  functional:
+    'The recipe for the part of the electron-electron interaction that nobody knows exactly (exchange and correlation). The main choice that decides how accurate a result is.',
+  cutoff:
+    'The largest kinetic energy of the plane waves that build the electron states. Higher is finer and slower. The energy goes down steadily as it grows.',
+  'k-points':
+    'Sample points in momentum space. A crystal is infinite; the grid stands for all the momenta an electron can have. Small cells and metals need many.',
+  gap: 'The energy between the highest filled and the lowest empty state. Zero for a metal.',
+  pseudopotential:
+    'Replaces the nucleus and the inner electrons by a smooth potential that acts the same on the outer electrons. One file per element.',
+  scf: 'Self-consistent field: density gives potential, potential gives new states, states give a new density. Repeated until nothing changes.',
+  smearing:
+    'Blurs which states are filled, so that a coarse k-point grid still works for metals. Too much changes the physics.',
+  'spin-orbit':
+    'Couples the spin of an electron to its motion near the nucleus. Splits bands; large for heavy elements such as Pb, Bi, Te.',
+  'loss function':
+    'Im(−1/ε): how readily the crystal takes energy ω at momentum q from a passing charge, including the screening by all other electrons. Dark-matter scattering rates are integrals over it.',
+  relax: 'Moving the atoms downhill until the forces vanish.',
+  phonon: 'One quantum of a crystal vibration.',
+  supercell:
+    'Several copies of the unit cell treated as one bigger cell, for example to hold a single defect.',
+  'effective mass':
+    'How heavy an electron seems when it moves in the crystal: from the curvature of its band. Light means mobile.',
+};
+
+/* Tiny markup for the articles: '## heading', '- item', '1. item', '$ equation', '> remark', **bold**, `code`, [text](address) */
+function inline(t) {
+  const out = [];
+  let last = 0;
+  for (const m of t.matchAll(/\*\*(.+?)\*\*|`(.+?)`|\[(.+?)\]\((.+?)\)/g)) {
+    out.push(t.slice(last, m.index));
+    if (m[1]) out.push(h('b', m[1]));
+    else if (m[2]) out.push(h('code', m[2]));
+    else
+      out.push(
+        m[4].startsWith('#')
+          ? link(m[4], m[3])
+          : h('a', { href: m[4], target: '_blank', rel: 'noopener' }, m[3]),
+      );
+    last = m.index + m[0].length;
+  }
+  out.push(t.slice(last));
+  return out;
+}
+function article(text) {
+  const out = [];
+  let list = null;
+  for (const raw of text.trim().split('\n')) {
+    const t = raw.trim();
+    const li = t.match(/^(?:-|\d+\.) (.*)/);
+    if (!li) list = null;
+    if (!t) continue;
+    if (li) {
+      const kind = t[0] === '-' ? 'ul' : 'ol';
+      if (!list || list.nodeName.toLowerCase() !== kind) out.push((list = h(kind)));
+      list.append(h('li', inline(li[1])));
+    } else if (t.startsWith('## ')) out.push(h('h2', t.slice(3)));
+    else if (t.startsWith('$ ')) out.push(h('div.eq', t.slice(2)));
+    else if (t.startsWith('> ')) out.push(h('div.msg', inline(t.slice(2))));
+    else out.push(h('p', inline(t)));
+  }
+  return out;
+}
+
+const ARTICLES = [
+  {
+    id: 'start',
+    group: 'First steps',
+    title: 'Your first calculation',
+    text: `
+Four choices make a calculation: a **material**, a **question**, a **method** and a **quality**. Studio fills in the last two for you.
+
+1. Open [Materials](#/materials), click a crystal, for example silicon, and look at it in 3D.
+2. Press **Calculate**. Choose the question "Ground state and gap".
+3. Leave the suggested functional and settings. Each suggestion says why it was made.
+4. Press **Start**. The run page shows the progress, then the results.
+5. Read the box **Can I trust it?** next to the results. It lists what was checked and what needs a second look.
+
+Silicon takes a few seconds. After that try "Band structure" for the same crystal, then a whole set such as "Characterise everything".
+
+## What to do with a new material
+
+1. **Check the structure.** Is it a measured one? Are all atoms there? Studio warns about atoms that sit too close.
+2. **Convergence test.** Once per material. It tells you the cutoff and k-points you need.
+3. **Relax**, if the structure was computed, guessed or strained.
+4. **Everything else**, starting from the relaxed structure.
+
+> Studio works on your own computer. Nothing is sent anywhere, except when you search the online databases.
+`,
+  },
+  {
+    id: 'dft',
+    group: 'First steps',
+    title: 'What DFT does',
+    text: `
+The electrons in a crystal repel each other, so all of them move together. Solving that exactly is impossible beyond a few electrons. Density-functional theory rests on a proof (Hohenberg and Kohn, 1964) that the **density** alone, a function of three coordinates, already fixes the ground-state energy.
+
+Kohn and Sham turned this into a practical method. Replace the real electrons by independent ones that have the same density, moving in an effective potential:
+
+$ [ −ħ²∇²/2m + V_nuclei + V_Hartree[n] + V_xc[n] ] ψᵢ = εᵢ ψᵢ,     n = Σ |ψᵢ|²
+
+- **V_nuclei**: attraction to the nuclei. In practice a pseudopotential that also stands for the inner electrons.
+- **V_Hartree**: repulsion from the average electron cloud.
+- **V_xc**: everything else. This is the one term nobody knows exactly, and the **functional** is the approximation used for it.
+
+The potential depends on the density and the density on the potential, so the computer goes around in a loop until both agree. That is the falling curve you see on the run page.
+
+## What the numbers mean
+
+- **Total energy**: differences are meaningful, the absolute value is not. Compare only runs with the same functional, cutoff and pseudopotentials.
+- **Forces, stresses, lattice constants, vibrations**: derived from the energy. Usually good to a few percent.
+- **Band energies εᵢ**: those of the independent stand-in electrons. Shapes and masses are good. The gap is systematically too small with simple functionals. See [Band gaps](#/guide/gaps).
+- **Temperature**: zero. Nuclei are at rest. Real crystals at 300 K have slightly larger cells and smaller gaps.
+`,
+  },
+  {
+    id: 'settings',
+    group: 'First steps',
+    title: 'Cutoff, k-points, smearing',
+    text: `
+There are two kinds of error. The **functional** gives an error you must live with. The **numerical settings** give errors you can make as small as you like, for a price. Make the second kind clearly smaller than the first.
+
+## Cutoff
+
+The states are sums of plane waves up to a kinetic energy, the cutoff. Doubling it makes the calculation about three times slower. The element with the hardest pseudopotential decides: oxygen, nitrogen, fluorine and the 3d metals need more than silicon.
+
+Too low a cutoff does not only shift energies. For cubic boron nitride with 680 eV we found the top of the valence band in the wrong place, 16 meV away from Γ; with 1220 eV it sat at Γ as it should.
+
+## k-points
+
+The density is an average over all electron momenta. Small cells need many points because their momentum space is large; a cell with 100 atoms may need only one. Time grows in proportion to the number of points.
+
+- **Insulators** settle quickly.
+- **Metals** and materials with tiny gaps need two to four times as many.
+- **Optical spectra** need the most: each point contributes a sharp peak, and too few points give a comb.
+
+## Smearing
+
+Blurs the step between filled and empty states. For metals 0.05 to 0.2 eV; for insulators keep it at 0.01 eV. If the smearing is as large as the gap, the crystal looks like a metal.
+
+## How to be sure
+
+Run the [convergence test](#/new?goal=converge) and take the first value after which the energy changes by less than 1 meV per atom **and** the quantity you care about has stopped moving. A gap usually settles earlier than a stress, so test what you will quote.
+`,
+  },
+  {
+    id: 'functionals',
+    group: 'Choosing methods',
+    title: 'Which functional',
+    text: `
+Functionals form a ladder. Each step uses more information about the density, costs more and usually gets more right.
+
+- **LDA**: only the local density. Binds too strongly: cells 1 to 3 % too small.
+- **GGA** (PBE, PBEsol): also its slope. The workhorses. PBE for general use, PBEsol when lattice constants matter.
+- **Meta-GGA** (r2SCAN, TB09): also the kinetic energy density. r2SCAN improves most properties at two to four times the cost. TB09 is made for gaps only and has no energy.
+- **Hybrid** (HSE06, PBE0): mixes in exact exchange. Good gaps and defect levels, at 20 to 200 times the cost.
+- **Van der Waals** (D3, MBD, vdW-DF, rVV10): add the weak attraction between layers and molecules, which all functionals above miss.
+- **Hubbard U**: a correction for crowded d and f shells, as in NiO.
+
+## In short
+
+- Structure and vibrations of a solid: **PBEsol**, or **r2SCAN** if you can afford it.
+- Layered crystals, molecular crystals, MOFs: **PBE+D3** or **rev-vdW-DF2**.
+- Gap of a semiconductor: **TB09** for a quick answer, **HSE06** for a better founded one.
+- Comparison with the literature: whatever the literature used, usually **PBE**.
+- Transition-metal oxides: **PBE+U** or **HSE06**.
+
+The full list with references, costs and what each one is bad at is on the [Methods](#/methods) page. The expert option gives you all functionals of the libxc library.
+
+> Do not pick the functional that gives the answer you hoped for. Decide first, then compute. If the choice matters, use the "Gap ladder" set and quote the spread.
+`,
+  },
+  {
+    id: 'engines',
+    group: 'Choosing methods',
+    title: 'Which program',
+    text: `
+All plane-wave programs solve the same equations. With the same functional and good settings they agree: for silicon with PBE on the same grid, GPAW, Quantum ESPRESSO and ABINIT gave gaps of 0.688, 0.682 and 0.683 eV here. Choose by features and convenience.
+
+- **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09.
+- **Quantum ESPRESSO**: fast and parallel. Best for large cells, self-consistent spin-orbit coupling and DFPT vibrations. You need one pseudopotential file per element.
+- **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
+- **VASP**: needs a licence. Studio writes the input files; you run them on your cluster.
+
+## Pseudopotentials
+
+They must match the functional (a PBE file for PBE and its relatives) and contain the electrons that matter. For Ga, In, Sn, Pb and similar elements the d shell should be included if it lies less than about 25 eV below the gap. For spin-orbit coupling in Quantum ESPRESSO they must be **fully relativistic**. Good free sets are PseudoDojo and SSSP. Put them in a folder and add it in [Settings](#/settings).
+`,
+  },
+  {
+    id: 'gaps',
+    group: 'Choosing methods',
+    title: 'Band gaps',
+    text: `
+With LDA and PBE the gap comes out 30 to 100 % too small. Germanium and InSb even turn into metals. This is not a mistake in your settings and more k-points will not fix it.
+
+The reason: the exact potential jumps by a constant when one electron is added, and simple functionals have no such jump.
+
+## What helps
+
+- **TB09** (modified Becke-Johnson): a potential fitted to gaps. Costs little more than PBE. Typical error 0.1 to 0.2 eV. It has no energy, so it cannot relax structures, and it fails when the cell contains empty space.
+- **HSE06**: a quarter of exact exchange at short distance. Typical error 0.2 to 0.3 eV. Works for energies, structures and defects too.
+- **GLLB-SC**: estimates the jump explicitly. Quick, uneven quality.
+- **Scissor**: keep the PBE bands and shift the empty ones up to the measured gap. Fine for optical spectra and rates.
+
+## Before comparing with experiment
+
+- Include **spin-orbit coupling** for anything heavier than about Se. It lowers the gap of GaAs by 0.1 eV and that of PbTe by 0.8 eV.
+- Use the **measured lattice constant**. An error of 1 % in the cell edge moves the gap by 0.05 eV in silicon and by about 0.25 eV in GaAs.
+- Compare with the gap at **low temperature**. At 300 K gaps are 0.05 to 0.1 eV smaller.
+- An optical gap is smaller than the fundamental gap by the exciton binding energy: millielectronvolts in GaAs, 0.5 eV and more in organic crystals.
+- A gap on a coarse k-point grid can miss the true band edges. Use the band structure.
+`,
+  },
+  {
+    id: 'heavy',
+    group: 'Choosing methods',
+    title: 'Heavy, magnetic and correlated materials',
+    text: `
+## Spin-orbit coupling
+
+Near a heavy nucleus electrons move at a sizeable fraction of the speed of light. Their spin then couples to their motion and bands split: by 0.04 eV in silicon, 0.3 eV in germanium, 0.8 eV in tellurides and more than 1 eV in lead compounds. Turn it on for everything with Sb, Te, Hg, Tl, Pb or Bi. It can even swap the order of the bands and make a topological insulator.
+
+GPAW adds the coupling after the self-consistent run; Studio uses its regular (ZORA) form. We compared this with fully relativistic Quantum ESPRESSO for nine compounds: the gaps agree to about 0.05 eV. The default form in GPAW is off by up to 0.5 eV for lead.
+
+## Magnetism
+
+Tick "magnetic" for Fe, Co, Ni, Mn, Cr and rare earths, and for anything with an odd number of electrons per cell. The calculation starts from a guess of the moments and can get stuck in a wrong pattern. Try more than one: ferromagnetic and antiferromagnetic have different energies and the lower one wins.
+
+## Crowded d and f shells
+
+In NiO, CoO or many rare-earth compounds simple functionals smear the electrons over too many orbitals and predict a metal. A Hubbard U of a few eV pushes them back onto their atoms. U depends on the compound and the program; take it from a paper that did the same or see how the result changes over a range.
+`,
+  },
+  {
+    id: 'structures',
+    group: 'Materials',
+    title: 'Structures and where to get them',
+    text: `
+A result can never be better than the structure it started from.
+
+- **Library**: common semiconductors, insulators, metals, layered and organic crystals, zeolites and MOFs with measured structures.
+- **Online databases**: the button on the [Materials](#/materials) page searches many databases at once through the OPTIMADE standard. Computed databases hold relaxed structures, whose cell carries the error of their functional.
+- **Your own**: paste or drop a CIF, POSCAR, XYZ or Quantum ESPRESSO file.
+
+## Relax or not?
+
+- Measured structure and you want electronic properties: **do not relax the cell**. Positions may be relaxed.
+- Computed or guessed structure, strain, defects, surfaces: **relax**.
+- Phonons and elastic constants: **always** relax with the same functional first. Leftover stress gives false unstable modes.
+
+## Which cell?
+
+The primitive cell is the smallest and fastest. The conventional cell is the familiar cube. Studio computes in the primitive cell unless you build a surface, an interface or a defect.
+
+## Organic crystals and MOFs
+
+- Use a functional with van der Waals attraction. Without it molecular crystals fall apart: the cell can grow by 20 %.
+- Measured structures often have hydrogen atoms too close to carbon, because X-rays see the shifted electron cloud. Relax at least the positions.
+- MOF files may contain solvent or disordered atoms that must be removed. Studio warns about atoms that overlap.
+- The bands are narrow and few k-points are enough, but the cells are large. The run-time estimate tells you what to expect.
+`,
+  },
+  {
+    id: 'interfaces',
+    group: 'Materials',
+    title: 'Surfaces and interfaces',
+    text: `
+## Surfaces
+
+A slab of material with empty space on both sides gives a common zero of energy: the vacuum. The **ionisation potential** is the distance from the vacuum down to the filled bands, the **electron affinity** the distance to the empty ones. Cut bonds create states in the gap; the option to cap them with hydrogen removes these states.
+
+Comparing two materials by their distance to vacuum (Anderson's rule) is quick and often wrong by several tenths of an eV, because a real contact has its own dipole.
+
+## Interfaces
+
+The [Interfaces](#/interfaces) page looks for a common cell of two crystals, builds the stack and computes the **band offset** from the electric potential across the junction.
+
+- **Straddling (type I)**: both edges of one material lie inside the gap of the other. Electrons and holes collect in the same place. Good for light emitters.
+- **Staggered (type II)**: electrons go one way, holes the other. Good for separating charges.
+- **Broken (type III)**: the filled band of one overlaps the empty band of the other.
+
+## What to watch
+
+- **Strain**: the smaller of the two lattices is stretched. Below 1 % it hardly matters, above 4 % the offset belongs to a strained film.
+- **Thickness**: both sides must be thick enough to look like bulk in the middle. The page of the result says how flat the potential is there.
+- **Polar surfaces**: (001) and (111) contacts between compounds carry net charge. The non-polar (110) surface avoids this.
+- **Gaps**: PBE gaps are too small, so quote the valence offset and add measured gaps for the conduction side.
+`,
+  },
+  {
+    id: 'doping',
+    group: 'Materials',
+    title: 'Defects and doping',
+    text: `
+A phosphorus atom in silicon has one electron more than it needs. That electron is held so weakly that room temperature sets it free: phosphorus is a shallow donor. Boron has one too few and takes an electron from the filled bands: a shallow acceptor. Other impurities bind electrons deep in the gap and act as traps.
+
+The [Defects](#/defects) page places one impurity in a supercell and computes it in several **charge states**. The energy of each depends on where the Fermi level sits:
+
+$ E_f(q) = E_defect(q) − E_host − Σ nᵢ μᵢ + q (E_v + E_F) + E_correction
+
+Where two lines cross, the defect changes its charge. That crossing is its level.
+
+## How far to trust it
+
+- **Size**: compare two supercells. For shallow donors the electron cloud is tens of ångström wide and never fits; the level then comes out a few hundredths of an eV off. In a 64-atom cell we find 0.065 eV for Si:P (measured 0.045 eV).
+- **Deep levels** need a hybrid functional, because PBE puts the band edges in the wrong place.
+- **Formation energy** depends on how the crystal was grown (the chemical potentials μ). The levels do not.
+
+The number of free carriers at a given temperature follows from the level depths, the masses and the doping: see the calculator at the bottom of the Defects page.
+`,
+  },
+  {
+    id: 'optics',
+    group: 'Properties',
+    title: 'Light, loss and excitations',
+    text: `
+The dielectric function ε(q, ω) says how the electrons rearrange when a field of wavelength 2π/q and frequency ω acts on them. Its imaginary part is absorption of light. The **loss function** Im(−1/ε) is the energy lost by a passing charge; its big peak is the plasmon, where all outer electrons swing together.
+
+## Levels of theory
+
+- **RPA**: electrons react to the average field only. Good for loss functions, plasmons and scattering rates.
+- **TDDFT with the local kernel (ALDA)**: adds exchange and correlation between the moving electrons. Improves loss at larger momentum. For crystals it does not create excitons.
+- **Long-range kernels (LR, bootstrap)**: add the term −α/q² that ALDA lacks. They repair the first absorption peak of semiconductors at almost no cost.
+- **Bethe-Salpeter equation (BSE)**: treats the bound electron-hole pair explicitly. The best answer for excitons in insulators and organic crystals, and by far the slowest.
+
+## Molecules and organic crystals
+
+For a single molecule TDDFT gives a list of **excited states** with their strengths. A bright state shows up in the absorption spectrum, a dark one does not. Local functionals put charge-transfer states too low, sometimes by more than 1 eV; states with large overlap between hole and electron are good to 0.2 to 0.4 eV.
+
+In an organic crystal the molecules couple weakly, so the molecular states survive, shift by some tenths of an eV and split. Because the molecules are lined up, absorption and dark-matter scattering depend on direction. Aromatic crystals such as anthracene and stilbene have been proposed as detectors for this reason: [Blanco, Collar, Kahn and Lillard, 2019](https://arxiv.org/abs/1912.02822) and [Blanco, Kahn, Lillard and McDermott, 2021](https://arxiv.org/abs/2103.08601).
+
+## Practical points
+
+- Use a dense k-point grid. Repeat with a denser one and compare.
+- The **f-sum rule** counts the electrons that respond. Studio reports how many percent it finds; well below 100 % means too few empty bands or too low a maximum energy.
+- **Broadening** rounds every feature and puts a tail inside the gap. Do not read numbers in the first few tenths of an eV above threshold without reducing it.
+`,
+  },
+  {
+    id: 'phonons',
+    group: 'Properties',
+    title: 'Vibrations',
+    text: `
+Push one atom slightly and all others feel a force. From these forces follow the vibration energies at every wavelength: the phonon bands. The three lowest branches start at zero and are sound; the others are optical.
+
+## Two ways to compute them
+
+- **Displaced atoms** ("Phonons"): moves atoms in a supercell and reads the forces. Works with every functional that has forces.
+- **Perturbation theory** ("DFPT"): computes the response directly in the small cell. Also gives the reaction to an electric field: Born charges, infrared strengths and the static dielectric constant. Quantum ESPRESSO, LDA and GGA only.
+
+In a polar crystal such as GaAs or BN the longitudinal vibration carries an electric field and lies higher than the transverse one. Only DFPT gives you this splitting here. It matters for dark photons, which couple to exactly that mode.
+
+## Reading the result
+
+- **Negative (imaginary) energies**: pushing the atoms lowers the energy, so the structure wants to change. Real for many perovskites at zero temperature; often a sign of poor convergence or an unrelaxed cell.
+- Tiny negative values next to Γ are numerical noise of the acoustic branches.
+- The **slope** at Γ is the sound speed. Compare it with the one from the elastic constants: two independent routes to the same number.
+
+You can watch each vibration in 3D on the run page.
+`,
+  },
+  {
+    id: 'wannier',
+    group: 'Properties',
+    title: 'Wannier functions',
+    text: `
+The electron states of a crystal are waves that fill the whole volume. The same filled bands can also be written as orbitals that sit on one bond or atom each: Wannier functions. They answer the chemist's question of which bonds the bands are made of.
+
+In silicon, the four filled bands become four identical orbitals, one in the middle of each bond. In GaAs their centres shift towards arsenic: the bond is partly ionic.
+
+## What they are good for
+
+- **Very fine band structures** and densities of states at almost no cost: the orbitals define a small matrix that is known at every k.
+- **A tight-binding model** you can download and use elsewhere (transport, topology, electron-phonon coupling).
+- **Polarisation** from the centres of the orbitals.
+
+## Choosing the options
+
+- **Filled bands only**: works automatically for insulators.
+- **Filled and lowest empty bands**: needed for conduction and gaps. The empty bands are tangled with higher ones, so the program picks the best subspace inside an energy window. Everything inside the *frozen* window is kept exactly.
+- **Starting orbitals**: usually found automatically. If the spread stays large, name them yourself, for example Si:sp3.
+
+A good set has small, similar spreads, centres on bonds or atoms, and bands that lie on top of the directly computed ones. The run page shows all three.
+`,
+  },
+  {
+    id: 'dm',
+    group: 'Properties',
+    title: 'Dark-matter rates',
+    text: `
+Dark-matter particles lighter than a nucleus cannot knock atoms out, but they carry enough energy to lift an electron across a gap. A particle of mass m at speed v ≈ 10⁻³ c brings mv²/2, about 0.5 eV per MeV of mass. The smaller the gap, the lighter the particle that can be seen.
+
+The rate splits into three factors: the halo, the particle physics and the crystal.
+
+$ dR/dω = (ρ_χ σ̄_e / m_χ ρ_T μ² 8π²α) ∫ dq q³ |F(q)|² Im[−1/ε(q, ω)] η(v_min)
+
+- **Halo**: η is the mean inverse speed of the particles that are fast enough, v_min = ω/q + q/2m.
+- **Particle physics**: σ̄_e and the form factor F follow from the **Lagrangian** you choose in the [Rate Lab](#/rates).
+- **Crystal**: the loss function, from a run in Studio.
+
+This form, with screening included, holds for everything that couples to the electron density: [Knapen, Kozaczuk and Lin, 2021](https://arxiv.org/abs/2101.08275) and [Hochberg et al., 2021](https://arxiv.org/abs/2101.08263).
+
+## Where the response comes from
+
+- **TDDFT with all momenta**: complete, with direction. The best choice, hours of computing.
+- **Optical loss function**: only q = 0 is computed, larger momenta follow from a model (Penn). Good to a factor of 1.5 to 3 for light mediators; less so for heavy ones, see the table in the Rate Lab.
+- **Estimate**: from the gap and the density alone. For a first look.
+
+## Reading the plots
+
+- The **reach** shows the smallest cross section that would give the chosen number of events, without background.
+- **Pairs per event**: an event with energy ω frees one electron-hole pair at the gap and one more for each additional three gaps or so. Skipper-CCDs count single pairs; the one-pair bin has the highest background.
+- **Close to the lightest visible mass** the rate comes from the fastest particles and the first eV above the gap. It is then very sensitive to the gap, the broadening and the escape speed.
+`,
+  },
+  {
+    id: 'trouble',
+    group: 'Help',
+    title: 'When something goes wrong',
+    text: `
+Studio translates the common error messages and says what to try. The original text is always one click below.
+
+## The loop does not settle
+
+- **Zigzag**: charge sloshes back and forth. Reduce the mixing (expert options), or add smearing for a metal.
+- **Flat at a high value**: a magnetic state is undecided, or the structure is unreasonable. Look at it in 3D.
+- **Never starts to fall**: too few empty bands, or a wrong pseudopotential.
+
+## It ends at once
+
+- *Not enough memory*: fewer cores, a lower cutoff or the primitive cell.
+- *No pseudopotential*: add a folder in [Settings](#/settings) or use GPAW.
+- *Atoms too close*: a structure file with disorder or in the wrong unit.
+
+## The result looks odd
+
+- **A metal that should have a gap**: check the functional ([Band gaps](#/guide/gaps)), the smearing and, for oxides, magnetism and U.
+- **Unstable vibrations**: relax with the same settings first; then try a larger supercell.
+- **A jagged spectrum**: more k-points.
+- **Different numbers from a paper**: compare functional, spin-orbit coupling, lattice constant and pseudopotential, in this order.
+`,
+  },
+];
+
+page('guide', (box, r) => {
+  const id = r.args[0] || 'start';
+  const words = id === 'words';
+  const a = ARTICLES.find(x => x.id === id) || ARTICLES[0];
+  const i = ARTICLES.indexOf(a);
+  const groups = [...new Set(ARTICLES.map(x => x.group))];
+  const next = ARTICLES[i + 1];
+  add(box, [
+    head('Guide', 'From the first run to the fine points. Every article stands on its own.'),
+    h(
+      'div.grid',
+      { class: 'manual' },
+      h(
+        'nav.toc.stick',
+        { 'aria-label': 'Articles' },
+        groups.map(g => [
+          h('div.muted.tiny', { style: { padding: '10px 10px 2px' } }, g),
+          ARTICLES.filter(x => x.group === g).map(x =>
+            h('a', { href: '#/guide/' + x.id, 'aria-current': String(!words && x === a) }, x.title),
+          ),
+        ]),
+        h('a', { href: '#/guide/words', 'aria-current': String(words) }, 'Words explained'),
+      ),
+      h(
+        'article.card.article',
+        words
+          ? [
+              h('h1', 'Words explained'),
+              Object.entries(GLOSSARY).map(([k, t]) => [
+                h(
+                  'h3',
+                  k.replace(/^\w/, c => c.toUpperCase()),
+                ),
+                h('p', t),
+              ]),
+            ]
+          : [
+              h('h1', { style: { marginBottom: '14px' } }, a.title),
+              article(a.text),
+              next &&
+                h('p', { style: { marginTop: '30px' } }, 'Next: ', link('#/guide/' + next.id, next.title)),
+            ],
+      ),
+    ),
+  ]);
+});

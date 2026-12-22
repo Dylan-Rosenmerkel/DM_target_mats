@@ -139,8 +139,11 @@ const FS_M = `#version 300 es
 precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
 void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
 /* isosurface of a periodic grid (fractional space) by marching tetrahedra -> {pos, nor} in Cartesian coordinates */
-function isosurface(D, sh, C, level) {
+/* surface where a 3D array crosses `level`. o.origin: corner of the array; o.periodic false: the array ends at its edges */
+function isosurface(D, sh, C, level, o = {}) {
   const [nx, ny, nz] = sh;
+  const origin = o.origin || [0, 0, 0];
+  const last = o.periodic === false ? 1 : 0;
   const at = (i, j, k) =>
     D[(((i % nx) + nx) % nx) * ny * nz + (((j % ny) + ny) % ny) * nz + (((k % nz) + nz) % nz)];
   const pos = [];
@@ -170,14 +173,14 @@ function isosurface(D, sh, C, level) {
     (at(i, j, k + 1) - at(i, j, k - 1)) * nz,
   ];
   const val = new Array(8);
-  const cart = f => V.frac([f[0] / nx, f[1] / ny, f[2] / nz], C);
+  const cart = f => V.add(origin, V.frac([f[0] / nx, f[1] / ny, f[2] / nz], C));
   const gc = g =>
     V.norm(
       [0, 1, 2].map(r => -(g[0] * inv[r][0] + g[1] * inv[r][1] + g[2] * inv[r][2]) * Math.sign(level || 1)),
     );
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < ny; j++)
-      for (let k = 0; k < nz; k++) {
+  for (let i = 0; i < nx - last; i++)
+    for (let j = 0; j < ny - last; j++)
+      for (let k = 0; k < nz - last; k++) {
         let lo = 0;
         for (let c = 0; c < 8; c++) {
           val[c] = at(i + CN[c][0], j + CN[c][1], k + CN[c][2]);
@@ -231,6 +234,11 @@ function inv3(C) {
     [x[2], y[2], z[2]],
   ];
 }
+/* an atom colour moved towards the background, for atoms that are only context */
+const pale = c => {
+  const bg = document.documentElement.dataset.theme === 'dark' ? 0.16 : 0.93;
+  return rgb(c).map(x => 0.35 * x + 0.65 * bg);
+};
 /* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]]}); iso([{grid, level, color}]); vectors([[x,y,z]]) */
 class Viewer {
   constructor(o = {}) {
@@ -525,12 +533,9 @@ class Viewer {
     if (!d) return;
     const [na, nb, nc] = this.rep;
     const C = d.cell;
-    const rs = this.style === 'fill' ? 1.5 : this.style === 'stick' ? 0 : 0.42;
     this.sph = [];
     this.sticks = [];
-    const one = na * nb * nc === 1;
     const seen = new Set();
-    const inv = !one && C ? inv3(C) : null;
     for (let i = 0; i < na; i++)
       for (let j = 0; j < nb; j++)
         for (let k = 0; k < nc; k++) {
@@ -595,8 +600,6 @@ class Viewer {
     }
     this.up = null;
     this.draw();
-    void rs;
-    void inv;
   }
   fit() {
     const P = this.sph.map(s => s.p).concat((this.edges || []).flat());
@@ -728,8 +731,9 @@ class Viewer {
       const kk = new Float32Array(n * 3);
       A.forEach((a, i) => {
         cc.set(mv(a.p, a.i), i * 3);
-        rr[i] = a.r * (this.mark.has(a.i) ? 1.25 : 1);
-        kk.set(this.mark.has(a.i) ? rgb('#ff3fa4') : rgb(elColor(a.el)), i * 3);
+        const on = this.mark.has(a.i);
+        rr[i] = a.r * (on ? 1.35 : this.faded ? 0.6 : 1);
+        kk.set(on ? rgb('#ff3fa4') : this.faded ? pale(elColor(a.el)) : rgb(elColor(a.el)), i * 3);
       });
       this.attr(this.ps, 'q', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, 0);
       this.attr(this.ps, 'c', cc, 3, 1);
@@ -803,12 +807,9 @@ const viewer = (d, o) => {
 /* Brillouin zone: faces as polygons, path and special points */
 function bzView(b, o = {}) {
   const v = new Viewer({ bare: true, height: o.height || 330 });
-  const at = [];
   const F = b.faces;
   v.data = { atoms: [], bonds: [], nocell: true };
-  v.sph = Object.entries(b.points)
-    .filter(([k]) => !/\d/.test(k) || true)
-    .map(([k, p]) => ({ p, r: 0.045, el: 'O', i: 0, name: k }));
+  v.sph = Object.entries(b.points).map(([k, p]) => ({ p, r: 0.045, el: 'O', i: 0, name: k }));
   v.sticks = [];
   v.edges = [];
   const seen = new Set();
@@ -874,6 +875,5 @@ function bzView(b, o = {}) {
   };
   v.look([1, 0.5, 0.35]);
   requestAnimationFrame(() => v.draw());
-  void at;
   return v;
 }

@@ -1,0 +1,609 @@
+/* Rate Lab: from a Lagrangian and a material response to event rates, spectra, electron-hole pairs, reach and daily modulation. */
+'use strict';
+const MASS = m =>
+  m == null
+    ? '–'
+    : m >= 1e9
+      ? `${fmt(m / 1e9, 3)} GeV`
+      : m >= 1e6
+        ? `${fmt(m / 1e6, 3)} MeV`
+        : m >= 1e3
+          ? `${fmt(m / 1e3, 3)} keV`
+          : `${fmt(m, 3)} eV`;
+
+const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm²)', g_ae: 'gₐₑ' };
+
+/* which responses can this model use: electron models need a loss function, the nucleon model a phonon run */
+function sourcesFor(channel) {
+  const done = (S.jobs || []).filter(j => j.status === 'done');
+  const pick = goals => done.filter(j => goals.includes(j.goal));
+  const named = (L, f) => L.map(j => ({ id: 'job:' + j.id, name: j.name, sub: f(j) }));
+  if (channel === 'phonon') return { runs: named(pick(['phonons', 'dfpt']), () => 'phonons'), packages: [] };
+  return {
+    runs: named(
+      pick(['tddft', 'optics', 'dfpt']),
+      j => ({ optics: 'optical loss function', tddft: 'TDDFT response', dfpt: 'polar phonons' })[j.goal],
+    ),
+    packages: S.boot.packages,
+  };
+}
+
+page('rates', async (box, r) => {
+  const q = (S.mem.rates = S.mem.rates || {
+    model: 'dark_photon',
+    params: {},
+    sources: [{ id: (S.boot.packages.find(p => p.id.includes('/Si/')) || S.boot.packages[0] || {}).id }],
+    mass: 1e7,
+    exposure: 1,
+    events: 3,
+    emin: null,
+    direction: false,
+    axis: [0, 0, 1],
+  });
+  if (r.q.m && q.asked !== r.q.m) {
+    q.asked = r.q.m;
+    if (r.q.m.startsWith('job:')) {
+      const j = (S.jobs || []).find(x => 'job:' + x.id === r.q.m);
+      if (j && j.goal === 'phonons') q.model = 'nucleon';
+      q.sources = [{ id: r.q.m }];
+    } else q.sources = [await estimateSource(r.q.m)];
+  }
+  const model = () => S.boot.models.find(m => m.id === q.model);
+  const left = h('div.gap');
+  const out = h('div.gap');
+  const run = later(() => into(out, () => compute_(), 'Integrating over the dark-matter velocities…'), 450);
+
+  const compute_ = async () => {
+    const m = model();
+    const S_ = q.sources.filter(s => s.id || s.estimate);
+    if (!S_.length) return h('div.empty', h('p', 'Choose a material response on the left.'));
+    const R = await Promise.all(
+      S_.map(async s => {
+        try {
+          return {
+            s,
+            d: await api('rates', {
+              model: q.model,
+              params: q.params[q.model] || {},
+              source: s.estimate || s.id,
+              mass: q.mass,
+              exposure: q.exposure,
+              events: q.events,
+              emin: q.emin,
+              eeh: s.eeh,
+              direction: q.direction,
+              axis: q.axis,
+            }),
+          };
+        } catch (e) {
+          return { s, error: e };
+        }
+      }),
+    );
+    return rateResults(q, m, R, run);
+  };
+
+  const drawModel = () => {
+    const m = model();
+    const P = (q.params[q.model] =
+      q.params[q.model] || Object.fromEntries(m.params.map(p => [p.id, p.default])));
+    const GROUP = {
+      electron: 'Scattering off electrons',
+      absorption: 'Absorption',
+      phonon: 'Scattering off nuclei',
+    };
+    const opts = Object.entries(GROUP).map(([k, t]) =>
+      h(
+        'optgroup',
+        { label: t },
+        S.boot.models
+          .filter(x => x.channel === k)
+          .map(x => h('option', { value: x.id, selected: x.id === q.model }, x.name)),
+      ),
+    );
+    const sel = h(
+      'select',
+      {
+        'aria-label': 'Model',
+        onchange: () => {
+          q.model = sel.value;
+          drawModel();
+          drawSources();
+          run();
+        },
+      },
+      opts,
+    );
+    clear(
+      modelCard,
+      h('h2', 'Interaction'),
+      sel,
+      h('p.small', m.plain),
+      h('div.eq', { 'aria-label': 'Lagrangian' }, math(m.tex)),
+      h(
+        'div.fields',
+        m.params.map(p =>
+          sciField(math(p.name), P[p.id], v => {
+            P[p.id] = v;
+            run();
+          }),
+        ),
+      ),
+      h(
+        'div.stack',
+        more('Cross section and screening', '', () =>
+          h('div', h('div.eq', math(m.sigma)), h('p.small', m.screened)),
+        ),
+        more('What is left out', '', () => h('p.small', S.boot.excluded)),
+      ),
+    );
+  };
+
+  const drawSources = () => {
+    const m = model();
+    const A = sourcesFor(m.channel);
+    const known = new Set([...A.runs, ...A.packages].map(x => x.id));
+    if (m.channel === 'phonon' && !q.sources.some(s => known.has(s.id)))
+      q.sources = A.runs.length ? [{ id: A.runs[0].id }] : [{}];
+    const pickSource = (s, i) => {
+      const e = h(
+        'select',
+        {
+          'aria-label': 'Material response',
+          onchange: guard(async () => {
+            if (e.value === 'estimate') {
+              drawSources();
+              pickDialog('Estimate for which material?', async x => {
+                q.sources[i] = await estimateSource(x.id);
+                drawSources();
+                run();
+              });
+              return;
+            }
+            q.sources[i] = { id: e.value };
+            drawSources();
+            run();
+          }),
+        },
+        !s.id && !s.estimate && h('option', { value: '', selected: true }, 'Choose…'),
+        s.estimate && h('option', { value: 'now', selected: true }, s.name + ' (estimate)'),
+        A.runs.length > 0 &&
+          h(
+            'optgroup',
+            { label: 'Your runs' },
+            A.runs.map(x => h('option', { value: x.id, selected: x.id === s.id }, `${x.name} (${x.sub})`)),
+          ),
+        A.packages.length > 0 &&
+          h(
+            'optgroup',
+            { label: 'Calculated in this project' },
+            A.packages.map(x =>
+              h('option', { value: x.id, selected: x.id === s.id }, x.name.replace(/_/g, ' ')),
+            ),
+          ),
+        m.channel !== 'phonon' &&
+          h(
+            'optgroup',
+            { label: 'Without a calculation' },
+            h('option', { value: 'estimate' }, 'Estimate any library material…'),
+          ),
+      );
+      return h(
+        'div.row',
+        { style: { flexWrap: 'nowrap' } },
+        h('div', { style: { flex: 1, minWidth: 0 } }, e),
+        q.sources.length > 1 &&
+          h(
+            'button.sm.quiet',
+            {
+              'aria-label': 'Remove',
+              onclick: () => {
+                q.sources.splice(i, 1);
+                drawSources();
+                run();
+              },
+            },
+            '✕',
+          ),
+      );
+    };
+    clear(
+      sourceCard,
+      h('h2', 'Material'),
+      m.channel === 'phonon' && !A.runs.length
+        ? h(
+            'div.msg.warn',
+            'This model needs a finished phonon calculation. ',
+            link('#/new?goal=phonons', 'Start one'),
+          )
+        : q.sources.map(pickSource),
+      m.channel !== 'phonon' &&
+        q.sources.length < 5 &&
+        h(
+          'button.sm',
+          {
+            onclick: () => {
+              q.sources.push({});
+              drawSources();
+            },
+          },
+          'Compare with another',
+        ),
+      h(
+        'div.stack',
+        more('Exposure and threshold', `${q.exposure} kg year, ${q.events} events`, () =>
+          h(
+            'div.fields',
+            numField('Exposure (kg year)', q.exposure, v => {
+              if (v > 0) {
+                q.exposure = v;
+                run();
+              }
+            }),
+            numField(
+              'Events for the reach',
+              q.events,
+              v => {
+                if (v > 0) {
+                  q.events = v;
+                  run();
+                }
+              },
+              {},
+              '3: 95 % limit without background',
+            ),
+            numField(
+              'Lowest energy counted (eV)',
+              q.emin,
+              v => {
+                q.emin = v;
+                run();
+              },
+              {},
+              'Empty: the gap',
+            ),
+          ),
+        ),
+        m.channel === 'electron' &&
+          more('Daily modulation', 'needs the response at every momentum', () =>
+            h(
+              'div.gap',
+              check(
+                'Compute how the rate changes over the day',
+                q.direction,
+                v => {
+                  q.direction = v;
+                  run();
+                },
+                'Only for TDDFT runs with the full loss function. Takes some seconds.',
+              ),
+              h(
+                'div.fields',
+                ['x', 'y', 'z'].map((a, i) =>
+                  numField(
+                    `Crystal axis along the Earth's axis, ${a}`,
+                    q.axis[i],
+                    v => {
+                      q.axis[i] = v || 0;
+                      if (q.direction) run();
+                    },
+                    { step: 1 },
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ),
+    );
+  };
+  const modelCard = h('div.card.gap');
+  const sourceCard = h('div.card.gap');
+  add(left, [sourceCard, modelCard]);
+  add(box, [
+    head(
+      'Rate Lab',
+      'Choose how dark matter talks to ordinary matter; read off how often it would show up in a crystal.',
+    ),
+    h('div.grid', { class: 'lab' }, left, out),
+  ]);
+  drawModel();
+  drawSources();
+  run();
+});
+
+async function estimateSource(id) {
+  const d = await cellOf(id);
+  const m = S.boot.materials.find(x => x.id === id) || {};
+  if (m.gap_exp == null)
+    toast(
+      'No measured gap is stored for this material: 1 eV is assumed. Run a gap calculation for a better value.',
+    );
+  return {
+    name: m.name || id,
+    estimate: { structure: d.structure, gap: m.gap_exp ?? 1, eps_inf: m.eps_inf, name: m.name || id },
+  };
+}
+
+function rateResults(q, m, R, rerun) {
+  const good = R.filter(x => x.d);
+  const bad = R.filter(x => x.error);
+  const L = [];
+  const name = x =>
+    x.s.name ||
+    (S.boot.packages.find(p => p.id === x.s.id) || {}).name ||
+    x.d.name ||
+    ((S.jobs || []).find(j => 'job:' + j.id === x.s.id) || {}).name ||
+    '';
+  const label = x => name(x).replace(/_/g, ' ');
+  for (const x of bad) L.push(errorBox(x.error));
+  if (!good.length) return h('div.gap', L);
+  const one = good[0].d;
+  const many = good.length > 1;
+  const absorb = m.channel === 'absorption';
+
+  /* headline numbers at the chosen mass */
+  if (!absorb)
+    L.push(
+      h(
+        'div.card.gap',
+        h(
+          'div.row.between',
+          h('h2', 'At one mass'),
+          h(
+            'div',
+            { style: { width: '210px' } },
+            sciField('Dark-matter mass (eV)', q.mass, v => {
+              q.mass = v;
+              rerun();
+            }),
+          ),
+        ),
+        many
+          ? table(
+              ['Material', 'Events per kg year', 'Lightest mass seen', 'Gap (eV)'],
+              good.map(x => [label(x), x.d.rate_at_mass, MASS(x.d.m_min), x.d.gap]),
+              { num: [1, 2, 3], d: 3 },
+            )
+          : items([
+              {
+                label: 'Events per kg and year',
+                value: one.rate_at_mass ?? interpolate(one.masses, one.rate, q.mass),
+                note: `mass ${MASS(one.mass || q.mass)}`,
+              },
+              { label: 'Cross section here', value: one.sigma_at_mass, unit: 'cm²' },
+              {
+                label: 'Lightest mass it can see',
+                value: MASS(one.m_min),
+                note: one.gap != null ? `gap ${fmt(one.gap, 3)} eV` : null,
+              },
+            ]),
+        !many && one.spectrum && spectrumOf(one, m),
+        !many && one.pairs && pairsOf(one),
+        good.some(x => x.d.edge_share > 0.1) &&
+          h(
+            'div.msg.warn',
+            `${Math.round(100 * Math.max(...good.map(x => x.d.edge_share || 0)))} % of this rate comes from the largest momenta stored. The true rate is higher: repeat the response with a higher cutoff.`,
+          ),
+        nearThreshold(good, q, m),
+      ),
+    );
+
+  L.push(
+    h(
+      'div.card.gap',
+      h('h2', absorb ? 'Reach' : 'Sensitivity'),
+      chart({
+        series: good.map((x, i) => ({ name: many ? label(x) : '', x: x.d.masses, y: x.d.reach, slot: i })),
+        x: { label: 'Dark-matter mass (eV)', log: true },
+        y: {
+          label: `Smallest ${SHORT[one.reach_label] || one.reach_label} seen`,
+          log: true,
+          low: true,
+          span: 6,
+        },
+        vlines: absorb ? [] : [{ x: q.mass, label: MASS(q.mass) }],
+        file: 'reach',
+        height: 350,
+        tipx: MASS,
+      }),
+      h(
+        'p.muted.small',
+        `Lower is better. The line is where ${fmt(q.events)} events appear in ${fmt(q.exposure)} kg year, with no background and every event above the threshold counted.`,
+      ),
+      h(
+        'div.stack',
+        more('Rate against mass', 'for the couplings chosen', () =>
+          chart({
+            series: good.map((x, i) => ({
+              name: many ? label(x) : '',
+              x: x.d.masses,
+              y: x.d.rate.map(v => (v > 0 ? v : null)),
+              slot: i,
+            })),
+            x: { label: 'Dark-matter mass (eV)', log: true },
+            y: { label: 'Events per kg year', log: true, span: 9 },
+            file: 'rate',
+            height: 300,
+            tipx: MASS,
+          }),
+        ),
+      ),
+    ),
+  );
+  if (good.some(x => x.d.daily))
+    L.push(
+      dailyCard(
+        good.filter(x => x.d.daily),
+        label,
+      ),
+    );
+  L.push(
+    h(
+      'div.card.stack',
+      more('How good are these numbers?', '', () =>
+        h(
+          'div.gap',
+          good.map(x => h('div', many && h('b', label(x) + ': '), h('span', ang(x.d.quality)))),
+          !absorb && accuracyOf(m),
+          h(
+            'p.muted.small',
+            'Halo: Maxwell distribution (220 km/s) cut at the escape speed (544 km/s), Earth at 232 km/s, 0.3 GeV/cm³. Checked against the repository’s own rate code to 0.3 %.',
+          ),
+        ),
+      ),
+    ),
+  );
+  return h('div.gap', L);
+}
+const interpolate = (X, Y, x) => {
+  const i = X.findIndex(v => v >= x);
+  if (i <= 0) return i ? null : Y[0];
+  const t = Math.log(x / X[i - 1]) / Math.log(X[i] / X[i - 1]);
+  return Y[i - 1] + t * (Y[i] - Y[i - 1]);
+};
+function spectrumOf(d, m) {
+  const s = d.spectrum;
+  const w = s.w || s.e_meV;
+  const phonon = !s.dR || m.channel === 'phonon';
+  const y = s.dR || s.rate;
+  if (!w || !y) return null;
+  const mev = phonon || w[w.length - 1] < 1;
+  return chart({
+    series: [
+      { x: mev && s.w ? w.map(v => 1000 * v) : w, y: mev && s.w ? y.map(v => v / 1000) : y, area: true },
+    ],
+    x: {
+      label: mev ? 'Energy deposited (meV)' : 'Energy deposited (eV)',
+      lim: mev ? null : [0, Math.min(50, w[w.length - 1])],
+    },
+    y: { label: mev ? 'Events per kg year and meV' : 'Events per kg year and eV', zero: true },
+    title: 'Energy given to the crystal',
+    file: 'spectrum',
+    height: 260,
+  });
+}
+function pairsOf(d) {
+  const P = d.pairs.filter(p => p.rate > 0);
+  if (!P.length) return null;
+  const all = P.reduce((a, p) => a + p.rate, 0);
+  return h(
+    'div',
+    bars(
+      P.map(p => [`${p.n} ${p.n === 1 ? 'pair' : 'pairs'}`, (100 * p.rate) / all, 'var(--s1)']),
+      { title: 'Electron-hole pairs per event', unit: '%', max: 100 },
+    ),
+    h(
+      'p.muted.small',
+      { style: { marginTop: '8px' } },
+      'One pair already needs a detector that counts single electrons, such as a Skipper-CCD. Backgrounds are lowest from two pairs up.',
+    ),
+  );
+}
+/* the broadening of a computed loss function leaks below the gap; that matters when only the first eV above threshold is reached */
+function nearThreshold(good, q, m) {
+  const run = good.filter(
+    x =>
+      String(x.s.id || '').startsWith('job:') &&
+      x.d.m_min &&
+      q.mass < 6 * x.d.m_min &&
+      m.channel === 'electron' &&
+      x.d.gap > 0.1,
+  );
+  return run.length
+    ? h(
+        'div.msg.warn',
+        'So close to the threshold only the first eV above the gap counts, and there the artificial line width of the calculation adds strength that is not real: rates can be several times too high. Repeat the response with half the broadening and see whether the number holds.',
+      )
+    : null;
+}
+function dailyCard(L, label) {
+  const d = L[0].d.daily;
+  return h(
+    'div.card.gap',
+    h('h2', 'Change over the day'),
+    h(
+      'p.small',
+      'The Earth turns the crystal through the dark-matter wind. If the crystal responds differently along different axes, the rate goes up and down once a day. No background does that.',
+    ),
+    chart({
+      series: L.map((x, i) => ({
+        name: L.length > 1 ? label(x) : '',
+        x: x.d.daily.hours,
+        y: x.d.daily.relative,
+        slot: i,
+      })),
+      x: { label: 'Sidereal time (hours)', ticks: [0, 6, 12, 18, 24].map(t => [t, String(t)]) },
+      y: { label: 'Rate relative to the average' },
+      file: 'daily',
+      height: 260,
+    }),
+    items([
+      {
+        label: 'Size of the change',
+        value: 100 * d.size,
+        unit: '%',
+        note: 'half the distance from lowest to highest',
+      },
+      {
+        label: 'Events needed to see it',
+        value: d.events_3sigma,
+        note: d.events_3sigma == null ? 'too small to matter' : 'at 3 sigma, without background',
+      },
+    ]),
+    h(
+      'div.stack',
+      more('Against mass', '', () =>
+        chart({
+          series: L.map((x, i) => ({
+            name: L.length > 1 ? label(x) : '',
+            x: x.d.daily.against_mass.map(p => p[0]),
+            y: x.d.daily.against_mass.map(p => 100 * p[1]),
+            slot: i,
+            points: true,
+            line: true,
+          })),
+          x: { label: 'Dark-matter mass (eV)', log: true },
+          y: { label: 'Size of the change (%)', zero: true },
+          file: 'daily-mass',
+          height: 260,
+          tipx: MASS,
+        }),
+      ),
+    ),
+  );
+}
+/* measured error of the two shortcuts, from the project's own full calculations */
+function accuracyOf(m) {
+  const c = S.boot.rate_check;
+  if (!c || m.channel !== 'electron') return null;
+  const kind = 'light';
+  const names = Object.keys(c.materials);
+  const col = c.masses_eV.map(MASS);
+  const rows = (est, k) => names.map(n => [n, ...c.materials[n][est][k]]);
+  const box = h('div');
+  const draw = v =>
+    clear(
+      box,
+      table(['Shortcut / full', ...col], rows(...v.split(' ')), { num: col.map((_, i) => i + 1), d: 2 }),
+    );
+  draw('penn ' + kind);
+  return h(
+    'div.gap',
+    h(
+      'p.small',
+      'For nine crystals this project has the full response. The table divides the quick result by the full one: 1 is perfect.',
+    ),
+    select(
+      [
+        ['penn light', 'From an optical run, light mediator'],
+        ['penn heavy', 'From an optical run, heavy mediator'],
+        ['estimate light', 'Estimate without a calculation, light mediator'],
+        ['estimate heavy', 'Estimate without a calculation, heavy mediator'],
+      ],
+      'penn light',
+      draw,
+      { 'aria-label': 'Comparison' },
+    ),
+    box,
+  );
+}

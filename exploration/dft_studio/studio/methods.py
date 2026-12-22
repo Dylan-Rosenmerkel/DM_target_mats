@@ -200,6 +200,7 @@ for _e in ENGINES:
 GOALS = [
     {
         'id': 'scf',
+        'group': 'start',
         'name': 'Ground state and gap',
         'icon': 'atom',
         'q': 'How much energy does it have, and is there a gap?',
@@ -207,6 +208,7 @@ GOALS = [
     },
     {
         'id': 'relax',
+        'group': 'start',
         'name': 'Relax the structure',
         'icon': 'relax',
         'q': 'Where do the atoms want to sit?',
@@ -215,6 +217,7 @@ GOALS = [
     },
     {
         'id': 'bands',
+        'group': 'start',
         'name': 'Band structure',
         'icon': 'bands',
         'q': 'What do the energy bands look like?',
@@ -222,6 +225,7 @@ GOALS = [
     },
     {
         'id': 'dos',
+        'group': 'property',
         'name': 'Density of states',
         'icon': 'dos',
         'q': 'How many states are there at each energy?',
@@ -229,6 +233,7 @@ GOALS = [
     },
     {
         'id': 'converge',
+        'group': 'start',
         'name': 'Convergence test',
         'icon': 'converge',
         'q': 'Are my cutoff and k-points good enough?',
@@ -237,6 +242,7 @@ GOALS = [
     },
     {
         'id': 'eos',
+        'group': 'property',
         'name': 'Equation of state',
         'icon': 'eos',
         'q': 'What are its lattice constant and stiffness?',
@@ -245,6 +251,7 @@ GOALS = [
     },
     {
         'id': 'optics',
+        'group': 'property',
         'name': 'Dielectric and loss function',
         'icon': 'optics',
         'q': 'How does it absorb energy?',
@@ -252,6 +259,7 @@ GOALS = [
     },
     {
         'id': 'phonons',
+        'group': 'property',
         'name': 'Phonons',
         'icon': 'phonons',
         'q': 'How do the atoms vibrate? Is the structure stable?',
@@ -260,6 +268,7 @@ GOALS = [
     },
     {
         'id': 'elastic',
+        'group': 'property',
         'name': 'Elastic constants',
         'icon': 'elastic',
         'q': 'How stiff is it, and in which directions?',
@@ -268,6 +277,7 @@ GOALS = [
     },
     {
         'id': 'slab',
+        'group': 'built',
         'name': 'Surface: band edges against vacuum',
         'icon': 'slab',
         'q': 'How deep are the band edges below vacuum?',
@@ -275,6 +285,7 @@ GOALS = [
     },
     {
         'id': 'interface',
+        'group': 'built',
         'name': 'Interface: band offset',
         'icon': 'interface',
         'q': 'Do charges roll across the junction or get stuck?',
@@ -282,6 +293,7 @@ GOALS = [
     },
     {
         'id': 'defect',
+        'group': 'built',
         'name': 'Defect or dopant',
         'icon': 'defect',
         'q': 'Does it donate or accept electrons, and how deep is its level?',
@@ -290,6 +302,7 @@ GOALS = [
     },
     {
         'id': 'dfpt',
+        'group': 'advanced',
         'name': 'Vibrations and electric response (DFPT)',
         'icon': 'dfpt',
         'q': 'How do the atoms and the electrons answer a small push or an electric field?',
@@ -298,6 +311,7 @@ GOALS = [
     },
     {
         'id': 'tddft',
+        'group': 'advanced',
         'name': 'Excitations (TDDFT, BSE)',
         'icon': 'tddft',
         'q': 'Which energies can it absorb once electrons and holes feel each other?',
@@ -305,6 +319,7 @@ GOALS = [
     },
     {
         'id': 'wannier',
+        'group': 'advanced',
         'name': 'Wannier functions',
         'icon': 'wannier',
         'q': 'Which bonds and orbitals are the bands made of?',

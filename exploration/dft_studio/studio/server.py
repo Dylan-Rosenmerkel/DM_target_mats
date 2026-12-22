@@ -130,6 +130,7 @@ def tool(name, q):
             Na=float(q.get('Na') or 0),
             Ed=float(q['Ed']) if q.get('Ed') not in (None, '') else None,
             Ea=float(q['Ea']) if q.get('Ea') not in (None, '') else None,
+            valleys=float(q.get('valleys') or 1),
             T=np.geomspace(float(q.get('Tmin') or 4), float(q.get('Tmax') or 1000), 70),
         )
     if name == 'junction':

@@ -126,7 +126,11 @@ function chart(o) {
         }
     for (const l of o.hlines || []) if (l.fit) eat(ly(l.y));
     if (!isFinite(y0)) [y0, y1] = [0, 1];
-    if (Y.log && y1 - y0 > (Y.span || 60)) y0 = y1 - (Y.span || 60);
+    if (Y.log && y1 - y0 > (Y.span || 60)) {
+      /* keep the end that matters: the top, or the bottom for limits */
+      if (Y.low) y1 = y0 + Y.span;
+      else y0 = y1 - (Y.span || 60);
+    }
     const p = (y1 - y0 || Math.abs(y1) * 0.1 || 1) * 0.06;
     const base = Y.zero && y0 >= 0 && !Y.log;
     y0 = base ? 0 : y0 - p;
@@ -165,6 +169,13 @@ function chart(o) {
       const e = h('text', { x, y, 'font-size': 11.5, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
       e.textContent = t;
       return e;
+    };
+    /* a label that may lie on top of curves gets a halo in the background colour */
+    const HALO = {
+      stroke: 'var(--surface)',
+      'stroke-width': 4,
+      'stroke-linejoin': 'round',
+      'paint-order': 'stroke',
     };
     g.append(
       h(
@@ -257,6 +268,7 @@ function chart(o) {
         g.append(
           T(m.l + (l.at === 'left' ? 6 : w - 5), sy(l.y) - 5, l.label, {
             'text-anchor': l.at === 'left' ? 'start' : 'end',
+            ...HALO,
           }),
         );
     }
@@ -278,6 +290,7 @@ function chart(o) {
           g.append(
             T(sx(l.x) + (e ? -5 : 5), m.t + 12 + (l.dy || 0), l.label, {
               'text-anchor': e ? 'end' : 'start',
+              ...HALO,
             }),
           );
         }
@@ -614,4 +627,143 @@ function bars(rows, o = {}) {
       ]),
     ),
   );
+}
+/* colour map z[ix][iy] over two axes; one hue, light to dark (the reverse on a dark page). o: {x, y, z, xlabel, ylabel, zlabel, title, max, log, height, on(ix)} */
+const RAMP = {
+  light: ['#f4f8fd', '#9ec5f4', '#3987e5', '#184f95', '#0a2747'],
+  dark: ['#181b1f', '#184f95', '#3987e5', '#9ec5f4', '#e4f0fd'],
+};
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function ramp(t) {
+  const L = (isDark() ? RAMP.dark : RAMP.light).map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)));
+  const u = Math.max(0, Math.min(1, t)) * (L.length - 1);
+  const i = Math.min(L.length - 2, Math.floor(u));
+  return L[i].map((a, k) => a + (u - i) * (L[i + 1][k] - a));
+}
+function heat(o) {
+  const H = o.height || 320;
+  const m = { l: 58, r: 14, t: 10, b: 40 };
+  const box = h('div.chart', o.title && h('div.ct', o.title));
+  const wrap = h('div', { style: { position: 'relative', height: H + 'px' } });
+  const canvas = h('canvas', { style: { position: 'absolute', left: m.l + 'px', top: m.t + 'px' } });
+  const over = h('div', { style: { position: 'absolute', inset: 0 } });
+  const tip = h('div.tip', { hidden: true });
+  wrap.append(canvas, over, tip);
+  box.append(wrap);
+  const top = o.max || Math.max(...o.z.flat());
+  const x0 = o.x[0];
+  const x1 = o.x[o.x.length - 1];
+  const y0 = o.y[0];
+  const y1 = o.ymax || o.y[o.y.length - 1];
+  const find = (A, v) => {
+    let a = 0;
+    let b = A.length - 1;
+    while (b - a > 1) {
+      const c = (a + b) >> 1;
+      if (A[c] > v) b = c;
+      else a = c;
+    }
+    return a;
+  };
+  const value = (x, y) => {
+    const i = find(o.x, x);
+    const j = find(o.y, y);
+    const u = Math.max(0, Math.min(1, (x - o.x[i]) / (o.x[i + 1] - o.x[i] || 1)));
+    const v = Math.max(0, Math.min(1, (y - o.y[j]) / (o.y[j + 1] - o.y[j] || 1)));
+    const A = o.z[i];
+    const B = o.z[Math.min(i + 1, o.x.length - 1)];
+    const k = Math.min(j + 1, o.y.length - 1);
+    return (1 - u) * ((1 - v) * A[j] + v * A[k]) + u * ((1 - v) * B[j] + v * B[k]);
+  };
+  let w = 0;
+  const hh = H - m.t - m.b;
+  function draw() {
+    w = Math.max(40, (wrap.clientWidth || 600) - m.l - m.r);
+    canvas.width = Math.round(w);
+    canvas.height = hh;
+    const g = canvas.getContext('2d');
+    const im = g.createImageData(canvas.width, hh);
+    for (let i = 0; i < canvas.width; i++)
+      for (let j = 0; j < hh; j++) {
+        const z = value(x0 + (i / (canvas.width - 1)) * (x1 - x0), y0 + (1 - j / (hh - 1)) * (y1 - y0));
+        const c = ramp(o.log ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / top) / 3) : Math.sqrt(z / top));
+        const p = 4 * (j * canvas.width + i);
+        im.data[p] = c[0];
+        im.data[p + 1] = c[1];
+        im.data[p + 2] = c[2];
+        im.data[p + 3] = 255;
+      }
+    g.putImageData(im, 0, 0);
+    const W = w + m.l + m.r;
+    const s = h('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      height: H,
+      role: 'img',
+      'aria-label': o.title || 'Colour map',
+    });
+    const T = (x, y, t, a = {}) => {
+      const e = h('text', { x, y, 'font-size': 11.5, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });
+      e.textContent = t;
+      return e;
+    };
+    for (const v of niceTicks(x0, x1, Math.max(2, Math.round(w / 84))))
+      s.append(T(m.l + ((v - x0) / (x1 - x0)) * w, m.t + hh + 16, fmt(v, 4)));
+    for (const v of niceTicks(y0, y1, Math.round(hh / 44)))
+      s.append(T(m.l - 7, m.t + hh - ((v - y0) / (y1 - y0)) * hh + 4, fmt(v, 4), { 'text-anchor': 'end' }));
+    s.append(
+      T(m.l + w / 2, H - 4, o.xlabel),
+      T(0, 0, o.ylabel, { transform: `translate(12 ${m.t + hh / 2}) rotate(-90)` }),
+    );
+    clear(over, s);
+  }
+  const at = e => {
+    const r = wrap.getBoundingClientRect();
+    return [
+      Math.max(0, Math.min(1, (e.clientX - r.left - m.l) / w)),
+      Math.max(0, Math.min(1, 1 - (e.clientY - r.top - m.t) / hh)),
+      r,
+    ];
+  };
+  over.addEventListener('pointermove', e => {
+    const [u, v, r] = at(e);
+    const x = x0 + u * (x1 - x0);
+    const y = y0 + v * (y1 - y0);
+    clear(
+      tip,
+      h('div', `${o.xlabel}: ${fmt(x, 3)}`),
+      h('div', `${o.ylabel}: ${fmt(y, 3)}`),
+      h('b', `${o.zlabel || 'Value'}: ${fmt(value(x, y), 3)}`),
+    );
+    tip.hidden = false;
+    tip.style.left = Math.min(r.width - 190, e.clientX - r.left + 14) + 'px';
+    tip.style.top = e.clientY - r.top + 12 + 'px';
+  });
+  over.addEventListener('pointerleave', () => (tip.hidden = true));
+  if (o.on) over.addEventListener('click', e => o.on(x0 + at(e)[0] * (x1 - x0)));
+  box.append(
+    h(
+      'div.row.tiny.muted',
+      { style: { marginTop: '4px' } },
+      '0',
+      h('span', {
+        style: {
+          width: '130px',
+          height: '9px',
+          borderRadius: '3px',
+          background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
+        },
+      }),
+      fmt(top, 3),
+      o.zlabel && `${o.zlabel}${o.log ? ', three decades' : ', square-root scale'}`,
+    ),
+  );
+  const ro = new ResizeObserver(draw);
+  ro.observe(wrap);
+  const redraw = () => draw();
+  window.addEventListener('themechange', redraw);
+  S.cleanup.push(() => {
+    ro.disconnect();
+    window.removeEventListener('themechange', redraw);
+  });
+  return box;
 }

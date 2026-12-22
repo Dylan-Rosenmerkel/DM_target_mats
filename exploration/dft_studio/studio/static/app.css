@@ -376,16 +376,16 @@ textarea {
 input[type='number'] {
   font-variant-numeric: tabular-nums;
 }
-label.f {
+.f {
   display: block;
   font-size: 0.88rem;
   color: var(--ink2);
 }
-label.f > span:first-child {
+.f > span:first-child {
   display: block;
   margin-bottom: 3px;
 }
-label.f .hint,
+.f .hint,
 .hint {
   font-size: 0.81rem;
   color: var(--ink3);
@@ -500,9 +500,6 @@ details.more {
   border-top: 1px solid var(--line);
   padding: 0;
 }
-details.more:last-child {
-  border-bottom: 1px solid var(--line);
-}
 details.more > summary {
   cursor: pointer;
   padding: 11px 2px;
@@ -540,8 +537,18 @@ details.more > .body {
 details.more > summary:hover {
   color: var(--accent);
 }
+.stack > details.more:first-child,
 .card > details.more:first-child {
   border-top: 0;
+}
+.card.stack {
+  padding-block: 7px;
+}
+.gap > *:empty + * {
+  margin-top: 0;
+}
+.trust .tag {
+  justify-self: start;
 }
 .stack > details.more {
   border-color: var(--line);
@@ -1018,8 +1025,9 @@ dialog::backdrop {
 }
 .trust > div {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-columns: 62px minmax(0, 1fr);
   gap: 9px;
+  align-items: start;
   padding: 7px 0;
   border-top: 1px solid var(--line);
   font-size: 0.92rem;
@@ -1168,4 +1176,19 @@ dialog::backdrop {
     break-inside: avoid;
     border-color: #ccc;
   }
+}
+.lab {
+  grid-template-columns: minmax(270px, 350px) minmax(0, 1fr);
+}
+.manual {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+@media (max-width: 1020px) {
+  .lab,
+  .manual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fit {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }

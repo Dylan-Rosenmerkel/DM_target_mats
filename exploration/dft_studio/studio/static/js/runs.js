@@ -1,0 +1,1715 @@
+/* Runs: the list with live progress, the page of one run (tracking, results, checks, files) and the property sheet of a whole recipe. */
+'use strict';
+const STATUS = {
+  queued: ['Waiting', ''],
+  running: ['Running', 'acc'],
+  done: ['Done', 'ok'],
+  failed: ['Failed', 'bad'],
+  stopped: ['Stopped', 'warn'],
+  draft: ['Draft', ''],
+  exported: ['Input files only', ''],
+};
+const statusTag = s => tag((STATUS[s] || ['', ''])[1], (STATUS[s] || [s])[0]);
+const progressBar = f =>
+  h(
+    'div',
+    {
+      class: 'bar' + (f == null ? ' ind' : ''),
+      role: 'progressbar',
+      'aria-valuenow': f == null ? null : Math.round(100 * f),
+    },
+    h('i', { style: f == null ? null : { width: Math.max(2, 100 * f) + '%' } }),
+  );
+const active = s => s === 'running' || s === 'queued';
+const jobFile = (id, name) => `/api/file?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}`;
+
+/* ---- list of runs */
+page('runs', async box => {
+  let filter = 'all';
+  let text = '';
+  let jobs = [];
+  const body = h('div.gap');
+  const FILTER = {
+    all: () => true,
+    active: j => active(j.status),
+    done: j => j.status === 'done',
+    problem: j => ['failed', 'stopped'].includes(j.status),
+    draft: j => ['draft', 'exported'].includes(j.status),
+  };
+  const row = j =>
+    h(
+      'tr.click',
+      { onclick: e => e.target.closest('a,button') || go('run/' + j.id) },
+      h('td', link('#/run/' + j.id, j.step_label || j.name), h('div.muted.tiny', goal(j.goal).name)),
+      h('td', chem(j.formula)),
+      h('td', fn(j.functional).name, h('div.muted.tiny', engine(j.engine).name)),
+      h(
+        'td',
+        { style: { minWidth: '170px' } },
+        j.status === 'running'
+          ? [
+              progressBar(j.fraction),
+              h('div.muted.tiny', [ang(j.label), j.eta_s != null && `, about ${dur(j.eta_s)} left`]),
+            ]
+          : [
+              statusTag(j.status),
+              h(
+                'div.muted.tiny',
+                j.error ||
+                  ang(j.headline) ||
+                  (j.after && j.status === 'queued' ? 'starts after the relaxation' : ''),
+              ),
+            ],
+        j.warnings > 0 && h('div.tag.warn', 'Needs a look'),
+      ),
+      h(
+        'td.num',
+        j.finished && j.started ? dur(j.finished - j.started) : j.elapsed_s != null ? dur(j.elapsed_s) : '–',
+      ),
+      h('td.muted', ago(j.created)),
+    );
+  const tableOf = L =>
+    h(
+      'div.wide',
+      h(
+        'table',
+        h(
+          'thead',
+          h(
+            'tr',
+            ['Run', 'Material', 'Method', 'State', 'Time', 'Created'].map((t, i) =>
+              h('th', { class: i === 4 ? 'num' : null }, t),
+            ),
+          ),
+        ),
+        h('tbody', L.map(row)),
+      ),
+    );
+  const draw = () => {
+    const L = jobs.filter(
+      j =>
+        FILTER[filter](j) &&
+        (!text || `${j.name} ${j.formula} ${j.functional} ${j.goal}`.toLowerCase().includes(text)),
+    );
+    if (!jobs.length)
+      return clear(
+        body,
+        h(
+          'div.empty',
+          h('h2', 'No calculations yet'),
+          h('p', 'Pick a material and a question; Studio suggests the settings and shows progress here.'),
+          h('a.btn.primary', { href: '#/new' }, 'New calculation'),
+        ),
+      );
+    if (!L.length) return clear(body, h('div.empty', h('p', 'Nothing matches this filter.')));
+    const groups = new Map();
+    for (const j of L) {
+      const k = j.group || j.id;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(j);
+    }
+    const blocks = [];
+    let singles = [];
+    const flush = () => {
+      if (singles.length) blocks.push(h('div.card', tableOf(singles)));
+      singles = [];
+    };
+    for (const [k, g] of groups) {
+      if (!g[0].group) {
+        singles.push(g[0]);
+        continue;
+      }
+      flush();
+      const done = g.filter(j => j.status === 'done').length;
+      blocks.push(
+        h(
+          'div.card',
+          h(
+            'div.row.between',
+            h('h2', g[0].group_name || k),
+            h(
+              'div.row',
+              h('span.muted.small', `${done} of ${g.length} done`),
+              h('a.btn.sm', { href: '#/sheet/' + encodeURIComponent(k) }, 'Property sheet'),
+            ),
+          ),
+          tableOf([...g].reverse()),
+        ),
+      );
+    }
+    flush();
+    return clear(body, blocks);
+  };
+  const load = async () => {
+    jobs = (await api('jobs')).jobs;
+    S.jobs = jobs;
+    draw();
+    nav('runs');
+  };
+  add(box, [
+    head(
+      'Runs',
+      'Every calculation, with live progress. Click one to follow it or read its results.',
+      h('a.btn.primary', { href: '#/new' }, 'New calculation'),
+    ),
+    h(
+      'div.row',
+      { style: { marginBottom: '14px' } },
+      seg(
+        [
+          ['all', 'All'],
+          ['active', 'Active'],
+          ['done', 'Done'],
+          ['problem', 'Failed or stopped'],
+          ['draft', 'Drafts'],
+        ],
+        filter,
+        v => {
+          filter = v;
+          draw();
+        },
+        'Show',
+      ),
+      h('input', {
+        type: 'search',
+        placeholder: 'Search runs',
+        'aria-label': 'Search runs',
+        style: { width: '220px' },
+        oninput: e => {
+          text = e.target.value.toLowerCase();
+          draw();
+        },
+      }),
+    ),
+    body,
+  ]);
+  await load();
+  every(4000, () => jobs.some(j => active(j.status)) && load().catch(() => {}));
+});
+
+/* ---- charts used in several places */
+const TICK = { G: 'Γ', GAMMA: 'Γ' };
+/* band lines: {x, ticks, e[spin][k][band], ref, lim, unit, title, file, over: {name, x, e[k][band]}} */
+function bandChart(b) {
+  const ref = b.ref || 0;
+  const name = b.names || (b.e.length > 1 ? ['Spin up', 'Spin down'] : [null]);
+  const series = b.e.map((e, s) => ({
+    name: name[s],
+    x: b.x,
+    ys: e[0].map((_, n) => e.map(k => (k[n] == null ? null : k[n] - ref))),
+    slot: s,
+    width: 1.7,
+  }));
+  if (b.over)
+    series.push({
+      name: b.over.name,
+      x: b.over.x,
+      ys: b.over.e[0].map((_, n) => b.over.e.map(k => k[n] - ref)),
+      slot: 1,
+      width: 1.6,
+      dash: '5 3',
+    });
+  const ticks = [];
+  for (const [x, t] of b.ticks) {
+    const l = TICK[t] || String(t).replace(/^G$/, 'Γ');
+    const last = ticks[ticks.length - 1];
+    if (last && Math.abs(last[0] - x) < 1e-6) last[1] = last[1] === l ? l : `${last[1]}|${l}`;
+    else ticks.push([x, l]);
+  }
+  return chart({
+    series,
+    x: { label: 'Path through the Brillouin zone', ticks, lim: [b.x[0], b.x[b.x.length - 1]] },
+    y: { label: b.unit || 'Energy (eV)', lim: b.lim },
+    hlines: b.lines || [],
+    title: b.title,
+    file: b.file || 'bands',
+    height: b.height || 380,
+    tipx: () => '',
+  });
+}
+
+/* the most useful window around the gap */
+function bandWindow(r) {
+  const g = r.gap_path || r.gap || {};
+  return g.metal || g.vbm == null
+    ? { ref: g.fermi || 0, lines: [{ y: 0, label: 'Fermi level' }] }
+    : {
+        ref: g.vbm,
+        lines: [
+          { y: 0, label: '', dash: '3 4' },
+          { y: g.cbm - g.vbm, label: `gap ${fmt(g.cbm - g.vbm, 4)} eV`, dash: '3 4', at: 'left' },
+        ],
+      };
+}
+
+/* ---- one section per kind of result: drawn from the same dictionary the numbers come from */
+const DRAW = {
+  bands(r, d) {
+    const win = bandWindow(r);
+    const box = h('div');
+    const options = [];
+    if (r.bands) options.push(['bands', r.bands_soc ? 'Without spin-orbit' : 'Bands']);
+    if (r.bands_soc) options.push(['bands_soc', 'With spin-orbit']);
+    const base = r.bands || r.bands_soc;
+    if (!base) return null;
+    const w = r.wannier && r.wannier.bands;
+    const draw = k => {
+      const b = r[k];
+      clear(
+        box,
+        bandChart({
+          ...win,
+          x: b.x || base.x,
+          ticks: b.ticks || base.ticks,
+          e: b.e,
+          lim: w ? null : [-8, Math.max(8, (win.lines[1] ? win.lines[1].y : 0) + 5)],
+          file: `${d.job.id}-${k}`,
+          names: w ? ['Direct calculation'] : null,
+          over: w && { name: 'From the Wannier functions', x: w.x, e: w.e },
+        }),
+      );
+    };
+    const first = r.bands_soc ? 'bands_soc' : 'bands';
+    draw(first);
+    return h(
+      'div',
+      options.length > 1 && seg(options, first, draw, 'Bands shown'),
+      box,
+      h('p.muted.small', 'Zero is the top of the filled bands. Drag to zoom, double-click to reset.'),
+    );
+  },
+  dos(r, d) {
+    const x = r.dos;
+    const parts = Object.entries(x.parts || {});
+    const total = x.total.map((y, i) => ({
+      name: x.total.length > 1 ? ['Total, spin up', 'Total, spin down'][i] : 'Total',
+      x: x.e,
+      y,
+      slot: 0,
+      area: i === 0,
+    }));
+    const g = r.gap || {};
+    return chart({
+      series: [
+        ...total,
+        ...parts.map(([n, y], i) => ({ name: n, x: x.e, y, slot: (i % 7) + 1, width: 1.6, hidden: i > 5 })),
+      ],
+      x: { label: 'Energy (eV)', lim: [Math.max(x.e[0], -14), Math.min(x.e[x.e.length - 1], 10)] },
+      y: { label: 'States per eV and cell', zero: true },
+      vlines: g.metal ? [{ x: 0, label: 'Fermi level' }] : [],
+      file: d.job.id + '-dos',
+      height: 330,
+    });
+  },
+  optics(r, d) {
+    const O = d.extra.optics;
+    const dirs = Object.keys(O.dirs);
+    const K = {
+      elf: ['Loss function', 'Im(−1/ε)', D => [['', D.elf]]],
+      eps: [
+        'Dielectric function',
+        'ε',
+        D => [
+          ['Real part', D.eps1],
+          ['Imaginary part', D.eps2],
+        ],
+      ],
+      alpha: ['Absorption', 'Absorption coefficient (1/cm)', D => [['', D.alpha_cm]], true],
+      n: [
+        'Refractive index',
+        'n, k',
+        D => [
+          ['n', D.n],
+          ['k (extinction)', D.k],
+        ],
+      ],
+      R: ['Reflectivity', 'Reflected share', D => [['', D.R]]],
+    };
+    const box = h('div');
+    const draw = k => {
+      const [, label, get, log] = K[k];
+      const series = [];
+      dirs.forEach((a, i) =>
+        get(O.dirs[a]).forEach(([n, y], j, all) =>
+          series.push({
+            name: [n, dirs.length > 1 && `along ${a}`].filter(Boolean).join(', ') || label,
+            x: O.w,
+            y: log ? y.map(v => (v > 1 ? v : null)) : y,
+            slot: i * all.length + j,
+          }),
+        ),
+      );
+      clear(
+        box,
+        chart({
+          series,
+          x: {
+            label: 'Photon energy (eV)',
+            lim: [0, ['elf', 'eps'].includes(k) ? Math.min(40, O.w[O.w.length - 1]) : 12],
+          },
+          y: { label, log, span: 5 },
+          file: `${d.job.id}-${k}`,
+          height: 320,
+        }),
+      );
+    };
+    draw('elf');
+    return h(
+      'div',
+      seg(
+        Object.entries(K).map(([k, v]) => [k, v[0]]),
+        'elf',
+        draw,
+        'Quantity',
+      ),
+      box,
+    );
+  },
+  kernels(r, d) {
+    const t = r.tddft;
+    const box = h('div');
+    const NAME = {
+      RPA: 'RPA',
+      ALDA: 'TDDFT local',
+      LR: 'TDDFT long-range',
+      Bootstrap: 'TDDFT bootstrap',
+      BSE: 'Bethe-Salpeter',
+    };
+    const draw = k =>
+      clear(
+        box,
+        chart({
+          series: d.extra.kernels.map((n, i) => ({
+            name: NAME[n],
+            x: t.kernels[n].w || t.w,
+            y: Object.values(t.kernels[n]).find(v => v && v[k])[k],
+            slot: i,
+          })),
+          x: { label: 'Energy (eV)', lim: [0, k === 'elf' ? 40 : 12] },
+          y: { label: k === 'elf' ? 'Loss function Im(−1/ε)' : 'Absorption Im ε', zero: true },
+          file: `${d.job.id}-kernels-${k}`,
+          height: 320,
+        }),
+      );
+    draw('eps2');
+    return h(
+      'div',
+      seg(
+        [
+          ['eps2', 'Absorption'],
+          ['elf', 'Energy loss'],
+        ],
+        'eps2',
+        draw,
+        'Quantity',
+      ),
+      box,
+    );
+  },
+  excitations(r, d) {
+    const m = d.extra.molecule;
+    const box = h('div');
+    const names = Object.keys(m.kernels);
+    const draw = k => {
+      const v = m.kernels[m.main];
+      const series =
+        k === 'axes'
+          ? Object.entries(v.axes).map(([a, y], i) => ({ name: 'Along ' + a, x: m.w, y, slot: i }))
+          : names.map((n, i) => ({
+              name: n === 'ALDA' ? 'TDDFT (local kernel)' : n,
+              x: m.w,
+              y: m.kernels[n][k],
+              slot: n === m.main ? 0 : i + 1,
+            }));
+      const sticks = (r.casida || []).filter(s => s.f > 0.005).map(s => ({ x: s.E, label: '' }));
+      clear(
+        box,
+        chart({
+          series,
+          x: { label: 'Photon energy (eV)', lim: [0, 30] },
+          y: {
+            label: k === 'sigma_Mb' ? 'Absorption cross section (Mb)' : 'Oscillator strength per eV',
+            zero: true,
+          },
+          vlines: sticks,
+          file: `${d.job.id}-spectrum`,
+          height: 330,
+        }),
+      );
+    };
+    draw('sigma_Mb');
+    return h(
+      'div',
+      seg(
+        [
+          ['sigma_Mb', 'Cross section'],
+          ['strength', 'Strength'],
+          ['axes', 'By direction'],
+        ],
+        'sigma_Mb',
+        draw,
+        'Quantity',
+      ),
+      box,
+      r.casida && h('p.muted.small', 'Dashed lines: the bright states from the state list.'),
+    );
+  },
+  momentum(r, d) {
+    const M = d.extra.momentum;
+    const keV = M.q.map(q => q * 1.973269804);
+    const cut = h('div');
+    const at = x => {
+      const i = keV.reduce((b, q, k) => (Math.abs(q - x) < Math.abs(keV[b] - x) ? k : b), 0);
+      clear(
+        cut,
+        chart({
+          series: [{ x: M.w, y: M.W[i] }],
+          x: { label: 'Energy (eV)', lim: [0, 45] },
+          y: { label: 'Loss function', zero: true },
+          title: `At ${fmt(keV[i], 3)} keV (${fmt(M.q[i], 3)} per Å)`,
+          file: `${d.job.id}-loss-q`,
+          height: 230,
+        }),
+      );
+    };
+    at(2);
+    return h(
+      'div',
+      heat({
+        x: keV,
+        y: M.w,
+        z: M.W,
+        xlabel: 'Momentum (keV)',
+        ylabel: 'Energy (eV)',
+        zlabel: 'Im(−1/ε)',
+        ymax: 50,
+        on: at,
+      }),
+      h('p.muted.small', 'Click a momentum to see the curve below.'),
+      cut,
+    );
+  },
+  loss_line(r, d) {
+    return chart({
+      series: r.loss_line.map((x, i) => ({
+        name: `${x.kernel}, ${fmt(x.q_invA)} per Å`,
+        x: x.w,
+        y: x.elf,
+        slot: i,
+      })),
+      x: { label: 'Energy (eV)' },
+      y: { label: 'Loss function Im(−1/ε)', zero: true },
+      file: d.job.id + '-loss',
+      height: 320,
+    });
+  },
+  phonons(r, d) {
+    const p = d.extra.phonons;
+    const modes = h('div');
+    const pick = async q => {
+      const k = p.ticks.find(t => t[1] === q);
+      const i = p.x.findIndex(x => Math.abs(x - k[0]) < 1e-6);
+      const v = viewer(null, { height: 330 });
+      const f = p.freq_meV[i];
+      const show = guard(async b => {
+        const m = await api('tools/mode', { job: d.job.id, q: p.kpts[i], band: b });
+        const s = await api('structure', { structure: m.structure });
+        v.rep = [2, 2, 2];
+        v.repSel.value = '2';
+        v.set(s.view);
+        v.animate(m.re.map((a, n) => a.map((x, c) => [x, m.im[n][c]])));
+      });
+      const first = f.length - 1;
+      clear(
+        modes,
+        h(
+          'div.grid.g2',
+          v.el,
+          h(
+            'div',
+            h('b', `Vibrations at ${q === 'G' ? 'Γ' : q}`),
+            h(
+              'div.chips',
+              { style: { marginTop: '8px' } },
+              f.map((e, b) =>
+                h(
+                  'button.chip',
+                  {
+                    type: 'button',
+                    'aria-pressed': String(b === first),
+                    onclick: ev => {
+                      ev.target.parentNode
+                        .querySelectorAll('.chip')
+                        .forEach(c => c.setAttribute('aria-pressed', String(c === ev.target)));
+                      show(b);
+                    },
+                  },
+                  `${fmt(e, 3)} meV`,
+                ),
+              ),
+            ),
+            h('p.muted.small', 'Atoms move along their true pattern, enlarged so that you can see it.'),
+          ),
+        ),
+      );
+      await show(first);
+    };
+    const T = p.thermal;
+    const pts = [...new Set(p.ticks.map(t => t[1]))].filter(t => !String(t).includes('|'));
+    const zero = p.min_meV < -0.3;
+    return h(
+      'div.gap',
+      bandChart({
+        x: p.x,
+        ticks: p.ticks,
+        e: [p.freq_meV],
+        unit: 'Energy (meV)',
+        file: d.job.id + '-phonons',
+        height: 340,
+        lines: zero ? [{ y: 0, label: 'below: unstable' }] : [],
+      }),
+      h(
+        'div.stack',
+        more('Watch the atoms move', 'one vibration at a time', () => {
+          pick(pts.includes('G') ? 'G' : pts[0]).catch(e => toast(e.message));
+          return h(
+            'div.gap',
+            seg(
+              pts.map(t => [t, t === 'G' ? 'Γ' : t]),
+              pts.includes('G') ? 'G' : pts[0],
+              q => pick(q).catch(e => toast(e.message)),
+              'Point in the Brillouin zone',
+            ),
+            modes,
+          );
+        }),
+        more('Density of vibrations', 'how many modes at each energy', () =>
+          chart({
+            series: [{ x: p.dos.e_meV, y: p.dos.dos, area: true }],
+            x: { label: 'Energy (meV)' },
+            y: { label: 'Modes per meV and cell', zero: true },
+            file: d.job.id + '-phonon-dos',
+          }),
+        ),
+        more('Heat capacity and entropy', 'from 0 to 1000 K', () =>
+          chart({
+            series: [
+              { name: 'Heat capacity', x: T.T, y: T.Cv },
+              { name: 'Entropy', x: T.T, y: T.S },
+            ],
+            x: { label: 'Temperature (K)' },
+            y: { label: 'J per K and mol of cells', zero: true },
+            file: d.job.id + '-thermal',
+          }),
+        ),
+      ),
+    );
+  },
+  dfpt(r, d) {
+    const I = d.extra.infrared;
+    if (!I) return null;
+    const a = Object.keys(I.directions);
+    const same = ['y', 'z'].every(
+      k => Math.abs(I.eps0[0][0] - I.eps0['xyz'.indexOf(k)]['xyz'.indexOf(k)]) < 0.02,
+    );
+    const dirs = same ? ['x'] : a;
+    const w = I.w.map(x => 1000 * x);
+    const box = h('div');
+    const draw = k =>
+      clear(
+        box,
+        chart({
+          series: dirs.map((q, i) => ({
+            name: same ? '' : 'Along ' + q,
+            x: w,
+            y: I.directions[q][k],
+            slot: i,
+          })),
+          x: { label: 'Energy (meV)' },
+          y: { label: k === 'elf' ? 'Loss function Im(−1/ε)' : k === 'eps2' ? 'Absorption Im ε' : 'Re ε' },
+          file: `${d.job.id}-infrared-${k}`,
+          height: 300,
+        }),
+      );
+    draw('elf');
+    return h(
+      'div',
+      h('h3', 'Infrared response'),
+      seg(
+        [
+          ['elf', 'Energy loss'],
+          ['eps2', 'Absorption'],
+          ['eps1', 'Dielectric constant'],
+        ],
+        'elf',
+        draw,
+        'Quantity',
+      ),
+      box,
+      h(
+        'p.muted.small',
+        `Line width ${100 * I.width} % (assumed; real widths depend on temperature). The loss peaks sit at the longitudinal modes: these are what a dark photon excites.`,
+      ),
+      more('All vibrations at long wavelength', `${I.modes.length} modes`, () =>
+        table(
+          ['Energy (meV)', 'Wavenumber (1/cm)', 'Infrared strength', ''],
+          I.modes.map(m => [m.meV, m.cm, m.strength, m.active ? 'active' : '']),
+          { num: [0, 1, 2], d: 4 },
+        ),
+      ),
+    );
+  },
+  wannier(r, d) {
+    const w = r.wannier;
+    if (!w.orbitals) return null;
+    const v = viewer(d.view, { height: 400 });
+    const box = h('div');
+    const show = guard(async n => {
+      if (!S.mem.grids || S.mem.grids.id !== d.job.id)
+        S.mem.grids = {
+          id: d.job.id,
+          data: await (await fetch('/api/grids?id=' + encodeURIComponent(d.job.id))).json(),
+        };
+      drawGrid(v, S.mem.grids.data['wannier ' + n], d, 0.28);
+    });
+    clear(
+      box,
+      h(
+        'div.grid.view',
+        v.el,
+        h(
+          'div',
+          h('h3', 'Orbitals'),
+          h(
+            'div.chips',
+            { style: { margin: '8px 0' } },
+            w.functions.slice(0, w.orbitals).map((f, i) =>
+              h(
+                'button.chip',
+                {
+                  type: 'button',
+                  'aria-pressed': String(i === 0),
+                  onclick: e => {
+                    e.target.parentNode
+                      .querySelectorAll('.chip')
+                      .forEach(c => c.setAttribute('aria-pressed', String(c === e.target)));
+                    show(i + 1);
+                  },
+                },
+                String(i + 1),
+              ),
+            ),
+          ),
+          h('p.muted.small', 'The two colours are the two signs of the orbital.'),
+        ),
+      ),
+    );
+    show(1);
+    return box;
+  },
+  eos(r, d) {
+    const e = r.eos;
+    return chart({
+      series: [
+        {
+          name: 'Computed',
+          x: e.V,
+          y: e.E.map(x => 1000 * (x - Math.min(...e.E))),
+          points: true,
+          line: true,
+        },
+      ],
+      x: { label: 'Volume of the cell (Å³)' },
+      y: { label: 'Energy above the lowest (meV)' },
+      vlines: e.V0 ? [{ x: e.V0, label: 'Fitted minimum' }] : [],
+      file: d.job.id + '-eos',
+      height: 280,
+    });
+  },
+  relax(r, d) {
+    const F = r.relax.frames;
+    const sy = r.relax.symbols;
+    const v = viewer(null, { height: 330 });
+    const put = guard(async (i, keepView) => {
+      const s = await api('structure', {
+        structure: { cell: F[i].cell, atoms: F[i].pos.map((p, k) => [sy[k], ...p]) },
+      });
+      v.set(s.view, keepView);
+    });
+    const lab = h('span.muted.small', `Step ${F.length} of ${F.length}`);
+    const move = later(i => put(i, true), 60);
+    const range = h('input', {
+      type: 'range',
+      min: 0,
+      max: F.length - 1,
+      value: F.length - 1,
+      'aria-label': 'Step',
+      oninput: e => {
+        lab.textContent = `Step ${+e.target.value + 1} of ${F.length}`;
+        move(+e.target.value);
+      },
+    });
+    put(F.length - 1);
+    const x = F.map((_, i) => i + 1);
+    return h(
+      'div.grid.g2',
+      h('div', v.el, F.length > 1 && h('div', { style: { marginTop: '8px' } }, range, lab)),
+      h(
+        'div.gap',
+        F.every(f => f.fmax < 1e-5)
+          ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell was adjusted.')
+          : chart({
+              series: [{ x, y: F.map(f => f.fmax), points: true, line: true }],
+              x: { label: 'Step' },
+              y: { label: 'Largest force (eV/Å)', log: true },
+              hlines: [{ y: r.relax.target, label: 'target', fit: true }],
+              file: d.job.id + '-forces',
+              height: 200,
+            }),
+        chart({
+          series: [{ x, y: F.map(f => 1000 * (f.e - F[F.length - 1].e)), points: true, line: true }],
+          x: { label: 'Step' },
+          y: { label: 'Energy above the last (meV)' },
+          file: d.job.id + '-energy',
+          height: 200,
+        }),
+      ),
+    );
+  },
+  converge(r, d) {
+    const c = r.converge;
+    const rec = d.extra.recommend || {};
+    const one = (k, label, X) => {
+      const P = c[k] || [];
+      if (!P.length) return null;
+      const last = P[P.length - 1];
+      return h(
+        'div',
+        chart({
+          series: [{ x: P.map(X), y: P.map(p => 1000 * (p[1] - last[1])), points: true, line: true }],
+          x: { label },
+          y: { label: 'Energy change (meV/atom)' },
+          bands: [{ y0: -1, y1: 1, label: '±1 meV' }],
+          file: `${d.job.id}-${k}`,
+          height: 230,
+        }),
+        P.some(p => p[2] != null) &&
+          chart({
+            series: [{ x: P.map(X), y: P.map(p => p[2]), points: true, line: true, slot: 1 }],
+            x: { label },
+            y: { label: 'Gap (eV)' },
+            file: `${d.job.id}-${k}-gap`,
+            height: 200,
+          }),
+        rec[k] &&
+          h(
+            'div.msg.' + (rec[k].converged ? 'ok' : 'warn'),
+            rec[k].converged
+              ? ['Enough: ', h('b', [].concat(rec[k].value).join(' × ') + (k === 'ecut' ? ' eV' : ''))]
+              : 'Not settled within the range tried. Extend it.',
+          ),
+      );
+    };
+    return h(
+      'div.grid.g2',
+      one('ecut', 'Plane-wave cutoff (eV)', p => p[0]),
+      one('kpts', 'k-points along the first vector', p => p[0][0]),
+    );
+  },
+  elastic(r, d) {
+    const E = d.extra.elastic;
+    const L = ['xx', 'yy', 'zz', 'yz', 'xz', 'xy'];
+    return h(
+      'div.stack',
+      more('Stiffness matrix (GPa)', 'all 36 constants', () =>
+        table(
+          ['', ...L],
+          E.C.map((r_, i) => [h('b', L[i]), ...r_.map(x => (Math.abs(x) < 0.05 ? '0' : fmt(x, 4)))]),
+          { num: [1, 2, 3, 4, 5, 6] },
+        ),
+      ),
+      E.directions &&
+        more('Sound along special directions', 'one compression and two shear waves', () =>
+          table(
+            ['Direction', 'Fast (m/s)', 'Shear (m/s)', 'Shear (m/s)'],
+            Object.entries(E.directions).map(([k, v]) => {
+              const s = [...v].map(Number).sort((a, b) => b - a);
+              return [k, ...s.map(x => Math.round(x))];
+            }),
+            { num: [1, 2, 3] },
+          ),
+        ),
+    );
+  },
+  slab: (r, d) => potential(r, d, d.extra.slab, []),
+  interface(r, d) {
+    const i = d.extra.interface;
+    const A = d.job.extra.nameA;
+    const B = d.job.extra.nameB;
+    return h(
+      'div.gap',
+      lineup(i, A, B),
+      h(
+        'div.stack',
+        more('Potential through the junction', 'where the offset comes from', () =>
+          potential(r, d, i, [
+            [r.profile.zA, A],
+            [r.profile.zB, B],
+          ]),
+        ),
+      ),
+    );
+  },
+  defect(r, d) {
+    const s = d.extra.defect;
+    const Eg = s.gap || 1;
+    const q = Object.keys(s.lines)
+      .map(Number)
+      .sort((a, b) => b - a);
+    const x = Array.from({ length: 80 }, (_, i) => (i / 79) * Eg);
+    const y = x.map(f => Math.min(...q.map(c => s.lines[c] + c * f)));
+    return h(
+      'div',
+      chart({
+        series: [
+          ...q.map((c, i) => ({
+            name: `Charge ${c > 0 ? '+' + c : fmt(c)}`,
+            x,
+            y: x.map(f => s.lines[c] + c * f),
+            slot: i + 1,
+            width: 1.4,
+            dash: '5 4',
+          })),
+          { name: 'Most stable', x, y, slot: 0, width: 2.6 },
+        ],
+        x: { label: 'Fermi level above the valence band (eV)', lim: [0, Eg] },
+        y: { label: s.formation ? 'Formation energy (eV)' : 'Energy (eV, arbitrary zero)' },
+        vlines: s.levels
+          .filter(l => l.above_vbm > 0 && l.above_vbm < Eg)
+          .map(l => ({ x: l.above_vbm, label: `(${l.from}/${l.to})` })),
+        file: d.job.id + '-defect',
+        height: 320,
+      }),
+      h(
+        'p.muted.small',
+        'The lowest line is the charge state the defect takes. It changes where lines cross: those are the levels.',
+      ),
+    );
+  },
+  energy: () => null,
+};
+DRAW.gap = DRAW.bands;
+
+const potential = (r, d, x, marks) =>
+  chart({
+    series: [
+      { name: 'Average over planes', x: r.profile.z, y: r.profile.v, width: 1.4, slot: 0 },
+      { name: 'Smoothed over one period', x: r.profile.z, y: x.macro, slot: 1, width: 2.4 },
+    ],
+    x: { label: 'Position across the layers (Å)' },
+    y: { label: 'Potential (eV)' },
+    vlines: marks.map(([z, t]) => ({ x: z, label: t })),
+    file: d.job.id + '-potential',
+    height: 300,
+  });
+
+/* band edges side by side */
+function lineup(i, A, B) {
+  const H = 250;
+  const W = 520;
+  const Ec = i.Ec || i.Ev.map((v, k) => v + (i.gap[k] || 0));
+  const lo = Math.min(...i.Ev) - 0.6;
+  const hi = Math.max(...Ec) + 0.6;
+  const y = e => 14 + ((hi - e) / (hi - lo)) * (H - 28);
+  const g = h('svg', {
+    viewBox: `0 0 ${W} ${H}`,
+    role: 'img',
+    'aria-label': `Band alignment of ${A} and ${B}`,
+    style: 'width:100%;max-width:560px;height:auto',
+  });
+  const T = (x, yy, t, a = {}) => {
+    const e = h('text', { x, y: yy, 'font-size': 13, fill: 'var(--ink)', 'text-anchor': 'middle', ...a });
+    e.textContent = t;
+    return e;
+  };
+  [0, 1].forEach(k => {
+    const x0 = k ? W / 2 : 40;
+    const w = W / 2 - 40;
+    g.append(
+      h('rect', {
+        x: x0,
+        width: w,
+        y: y(i.Ev[k]),
+        height: H - 14 - y(i.Ev[k]),
+        fill: 'var(--s1)',
+        opacity: 0.22,
+      }),
+      h('line', {
+        x1: x0,
+        x2: x0 + w,
+        y1: y(i.Ev[k]),
+        y2: y(i.Ev[k]),
+        stroke: 'var(--s1)',
+        'stroke-width': 2.4,
+      }),
+      h('rect', { x: x0, width: w, y: 14, height: y(Ec[k]) - 14, fill: 'var(--s2)', opacity: 0.18 }),
+      h('line', { x1: x0, x2: x0 + w, y1: y(Ec[k]), y2: y(Ec[k]), stroke: 'var(--s2)', 'stroke-width': 2.4 }),
+      T(x0 + w / 2, (y(i.Ev[k]) + y(Ec[k])) / 2 + 4, `${k ? B : A}: gap ${fmt(i.gap[k], 3)} eV`),
+    );
+  });
+  g.append(T(W / 2, y(Math.max(...i.Ev)) - 7, `${fmt(i.dEv, 3)} eV`, { 'font-size': 12 }));
+  if (i.dEc != null) g.append(T(W / 2, y(Math.max(...Ec)) - 7, `${fmt(i.dEc, 3)} eV`, { 'font-size': 12 }));
+  return h(
+    'div',
+    g,
+    h(
+      'p.muted.small',
+      'Orange: empty bands. Blue: filled bands. Zero is the average potential of the whole cell.',
+    ),
+  );
+}
+
+/* density or orbital from grids.json into a viewer; level as a fraction of the largest value */
+function drawGrid(v, G, d, fraction) {
+  const raw = atob(G.data);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const D = new Float32Array(bytes.buffer);
+  const top = Math.max(Math.abs(G.min), Math.abs(G.max));
+  const cell = G.cell || d.job.structure.cell;
+  const o = { origin: G.origin, periodic: G.periodic };
+  const L = [];
+  if (G.max > fraction * top)
+    L.push({ ...isosurface(D, G.shape, cell, fraction * top, o), color: '#257de0', alpha: 0.62 });
+  if (G.min < -fraction * top)
+    L.push({ ...isosurface(D, G.shape, cell, -fraction * top, o), color: '#f47230', alpha: 0.62 });
+  v.iso(L);
+}
+function densityBox(d) {
+  const v = viewer(d.view, { height: 400 });
+  const side = h('div.gap', h('p.muted.small', 'Loading the density…'));
+  guard(async () => {
+    const G = await (await fetch('/api/grids?id=' + encodeURIComponent(d.job.id))).json();
+    const names = Object.keys(G).filter(k => !k.startsWith('wannier'));
+    let name = names[0];
+    let f = 0.35;
+    const info = h('p.muted.small');
+    const draw = later(() => {
+      drawGrid(v, G[name], d, f);
+      info.textContent = `${ang(G[name].info)}. Surface at ${fmt(f * Math.max(Math.abs(G[name].min), Math.abs(G[name].max)), 3)}.`;
+    }, 40);
+    draw();
+    const LABEL = {
+      density: 'All electrons',
+      spin: 'Spin',
+      vbm: 'Highest filled state',
+      cbm: 'Lowest empty state',
+    };
+    clear(
+      side,
+      h('h3', 'Where the electrons are'),
+      names.length > 1 &&
+        field(
+          'Show',
+          select(
+            names.map(n => [n, LABEL[n] || n]),
+            name,
+            x => {
+              name = x;
+              draw();
+            },
+          ),
+        ),
+      field(
+        'Surface level',
+        h('input', {
+          type: 'range',
+          min: 0.03,
+          max: 0.92,
+          step: 0.01,
+          value: f,
+          oninput: e => {
+            f = +e.target.value;
+            draw();
+          },
+        }),
+      ),
+      info,
+    );
+  })();
+  return h('div.grid.view', v.el, side);
+}
+
+/* ---- effective masses */
+function massBox(d) {
+  const M = d.extra.masses;
+  const P = d.extra.path_masses;
+  const EDGE = { vbm: 'Holes (valence band)', cbm: 'Electrons (conduction band)' };
+  if (M)
+    return h(
+      'div.gap',
+      Object.entries(EDGE).map(([k, t]) => {
+        const m = M[k];
+        if (!m) return null;
+        const f = x => (x == null ? '–' : fmt(x, 3));
+        return h(
+          'div',
+          h('h3', t),
+          m.principal
+            ? items([
+                { label: 'Along the three main axes', value: m.principal.map(f).join(' / ') },
+                { label: 'For the density of states', value: m.m_dos },
+                { label: 'For conduction', value: m.m_cond },
+              ])
+            : table(
+                ['Band', 'x', 'y', 'z', 'xy', 'xz', 'yz'],
+                m.bands.map(b => [String(b.band), ...['x', 'y', 'z', 'xy', 'xz', 'yz'].map(n => f(b[n]))]),
+                { num: [1, 2, 3, 4, 5, 6] },
+              ),
+          m.degeneracy > 1 &&
+            h(
+              'p.muted.small',
+              `${m.degeneracy} bands touch here, so the mass depends on the band and the direction.`,
+            ),
+          m.slope_warning &&
+            h(
+              'div.msg.warn',
+              'The band edge is not exactly at this k-point, so treat these masses as rough.',
+            ),
+        );
+      }),
+      h(
+        'p.muted.small',
+        'In units of the free electron mass. Light masses mean mobile carriers and a small density of states at the edge.',
+      ),
+    );
+  const rows = Object.entries(P || {}).flatMap(([k, r]) =>
+    r.map(x => [EDGE[k], x.direction.map(v => fmt(v, 2)).join(' '), fmt(x.mass, 3)]),
+  );
+  return rows.length
+    ? h(
+        'div',
+        table(['', 'Along (fractions)', 'Mass'], rows, { num: [2] }),
+        h(
+          'p.muted.small',
+          'From the curvature along the path. A dedicated fit runs in the "Band structure" goal with GPAW.',
+        ),
+      )
+    : null;
+}
+
+/* ---- checks */
+const LEVEL = { ok: ['Fine', 'ok'], warn: ['Look', 'warn'], bad: ['Problem', 'bad'], info: ['Note', ''] };
+const trustList = T =>
+  h(
+    'div.trust',
+    T.map(t =>
+      h(
+        'div',
+        tag(LEVEL[t.level][1], LEVEL[t.level][0]),
+        h('div', h('b', t.title), h('div.small.muted', ang(t.text))),
+      ),
+    ),
+  );
+
+/* ---- what to do with a finished run */
+function nextSteps(d) {
+  const { job } = d;
+  const id = job.id;
+  const L = [];
+  const use = (label, g, why) =>
+    L.push([
+      h(
+        'button',
+        {
+          onclick: guard(async () => {
+            await structureFromRun(id);
+            go('new?goal=' + g);
+          }),
+        },
+        label,
+      ),
+      why,
+    ]);
+  const g = job.goal;
+  if (g === 'relax')
+    use(
+      'Compute with this structure',
+      'bands',
+      'Bands, optics and phonons should start from the relaxed crystal.',
+    );
+  if (g === 'scf')
+    use('Draw the bands', 'bands', 'Shows where in momentum the gap lies and how heavy the carriers are.');
+  if (g === 'bands' || g === 'wannier')
+    use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');
+  if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
+  if (g === 'phonons' || g === 'dfpt') use('Elastic constants', 'elastic', 'Checks the sound speeds.');
+  if (g === 'converge') use('Run with the settings found', 'scf', 'Copy the recommended cutoff and grid.');
+  if (d.extra.optics || d.extra.momentum || d.extra.phonons || (d.extra.molecule && d.extra.momentum))
+    L.unshift([
+      h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
+      'Uses this response in the Rate Lab.',
+    ]);
+  return L.length
+    ? h(
+        'div.gap',
+        h('h2', 'What next'),
+        L.map(([b, t]) => h('div', b, h('div.muted.small', { style: { marginTop: '4px' } }, t))),
+      )
+    : null;
+}
+async function structureFromRun(id) {
+  const d = await api('structure', { job: id, ops: [] });
+  const j = (S.jobs || []).find(x => x.id === id) || {};
+  const m = S.boot.materials.find(x => x.id === j.material_id) || {};
+  S.mem.structure = {
+    structure: d.structure,
+    info: d.info,
+    view: d.view,
+    character: d.character,
+    name: m.name || d.info.formula,
+    id: j.material_id,
+    gap: m.gap_exp,
+    computed: true,
+  };
+  S.mem.draft = null;
+}
+
+/* ---- live tracking */
+function livePanel(d) {
+  const { state: s, progress: p, job } = d;
+  const C = p.scf || [];
+  const last = C[C.length - 1];
+  const curve = last && last.iters.filter(i => i[3] != null);
+  return h(
+    'div.card.gap',
+    h(
+      'div.row.between',
+      h('h2', s.status === 'queued' ? 'Waiting for its turn' : ang(p.label || 'Running')),
+      h('span.muted.small', p.elapsed_s ? `${dur(p.elapsed_s)} so far` : ''),
+    ),
+    s.status === 'queued'
+      ? h(
+          'p.muted',
+          job.after
+            ? 'It starts when the relaxation before it has finished.'
+            : 'Studio runs a few calculations at a time (Settings). This one starts as soon as there is room.',
+        )
+      : [
+          progressBar(p.fraction),
+          h(
+            'div.row.between.small.muted',
+            h(
+              'span',
+              job.steps.length > 1
+                ? `Step ${s.step || 1} of ${job.steps.length}`
+                : p.ncycles > 1
+                  ? `Self-consistent cycle ${p.ncycles}`
+                  : '',
+            ),
+            h('span', p.eta_s != null ? `about ${dur(p.eta_s)} left` : 'remaining time not known yet'),
+          ),
+        ],
+    p.warnings.map(w => h('div.msg.warn', w)),
+    curve &&
+      curve.length > 1 &&
+      h(
+        'div',
+        chart({
+          series: C.slice(-3).map((c, i, a) => ({
+            name: a.length > 1 ? `Cycle ${c.n}` : '',
+            x: c.iters.map(q => q[0]),
+            y: c.iters.map(q => q[3]),
+            points: true,
+            line: true,
+            slot: a.length - 1 - i,
+          })),
+          x: { label: 'Iteration' },
+          y: { label: 'Remaining error (power of ten)' },
+          hlines: last.target != null ? [{ y: last.target, label: 'goal', fit: true }] : [],
+          height: 230,
+          file: job.id + '-convergence',
+        }),
+        h(
+          'p.muted.small',
+          'The electrons and the potential they create are adjusted to each other until nothing changes. A steady fall is healthy. Flat or zigzag means trouble.',
+        ),
+      ),
+  );
+}
+
+/* ---- page of one run */
+page('run', async (box, r) => {
+  const id = r.args[0];
+  const body = h('div');
+  add(box, body);
+  let was = null;
+  const load = async () => {
+    const d = await api('job?id=' + encodeURIComponent(id));
+    const key = `${d.state.status}/${(d.sections || []).length}`;
+    if (key !== was || !active(d.state.status)) {
+      was = key;
+      if (!d.view) d.view = (await api('structure', { structure: d.job.structure })).view;
+      new RunPage(body, d, load).draw();
+    } else if (body.live) body.live.replaceChildren(livePanel(d));
+    return d;
+  };
+  let last = await load();
+  every(2500, async () => {
+    if (active(last.state.status)) last = await load().catch(() => last);
+  });
+});
+
+class RunPage {
+  constructor(box, d, reload) {
+    this.box = box;
+    this.d = d;
+    this.reload = reload;
+  }
+
+  act(action, text) {
+    return guard(async () => {
+      await api('job', { id: this.d.job.id, action, text });
+      if (action === 'delete') return go('runs');
+      return this.reload();
+    });
+  }
+
+  buttons() {
+    const { job, state } = this.d;
+    const s = state.status;
+    const B = [];
+    if (active(s)) B.push(h('button.danger', { onclick: this.act('stop') }, 'Stop'));
+    if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs)
+      B.push(h('button.primary', { onclick: this.act('start') }, s === 'draft' ? 'Start' : 'Start again'));
+    B.push(
+      h(
+        'button',
+        {
+          onclick: guard(async () => {
+            await structureFromRun(job.id);
+            S.mem.reuse = { goal: job.goal, params: job.params };
+            go('new?goal=' + job.goal);
+          }),
+        },
+        'Repeat with changes',
+      ),
+      h('a.btn', { href: '/api/bundle?id=' + encodeURIComponent(job.id), download: '' }, 'Download bundle'),
+      h(
+        'button',
+        {
+          onclick: () => {
+            const t = prompt('New name', job.name);
+            if (t) this.act('rename', t)();
+          },
+        },
+        'Rename',
+      ),
+    );
+    if (s !== 'running')
+      B.push(
+        h(
+          'button.danger',
+          { onclick: () => confirm('Delete this run and its files?') && this.act('delete')() },
+          'Delete',
+        ),
+      );
+    return B;
+  }
+
+  draw() {
+    const { d } = this;
+    const { job, state } = d;
+    const sum = [
+      goal(job.goal).name,
+      fn(job.params.functional).name,
+      engine(job.engine).name,
+      `${job.params.ecut} eV`,
+      `${job.params.kpts.join(' × ')} k-points`,
+    ];
+    if (job.params.soc) sum.push('spin-orbit');
+    if (job.params.spin) sum.push('magnetic');
+    const live = h('div');
+    this.box.live = live;
+    if (active(state.status)) live.append(livePanel(d));
+    const main = h('div.gap', live, state.error && this.error(state.error), this.results());
+    clear(
+      this.box,
+      h(
+        'p.small',
+        link('#/runs', 'Runs'),
+        job.group && [
+          ' / ',
+          link('#/sheet/' + encodeURIComponent(job.group), job.group_name || 'Property sheet'),
+        ],
+      ),
+      head(job.name, h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
+      h('div.row', { style: { margin: '-6px 0 16px' } }, this.buttons()),
+      h('div.grid.side', main, this.side()),
+    );
+  }
+
+  error(e) {
+    return h(
+      'div.card',
+      h('div.msg.bad', h('b', e.title), h('p', { style: { margin: '4px 0 0' } }, ang(e.text))),
+      e.fix && h('p', { style: { margin: '12px 0 0' } }, h('b', 'What to try: '), e.fix),
+      e.raw && more('The original message', '', () => h('pre.code', e.raw)),
+    );
+  }
+
+  results() {
+    const { d } = this;
+    const { results: r } = d;
+    const L = d.sections || [];
+    if (!L.length && !r.converge)
+      return !active(d.state.status) && !d.state.error
+        ? h(
+            'div.card',
+            h(
+              'p.muted',
+              d.state.status === 'draft' || d.state.status === 'exported'
+                ? 'Nothing has run yet. Start it here, or download the bundle and run it elsewhere.'
+                : 'No results were written.',
+            ),
+          )
+        : null;
+    const drawn = new Set();
+    const draw = id => {
+      const key = id.startsWith('optics') ? 'optics' : id;
+      const f = DRAW[key];
+      const fn_ = f === DRAW.bands ? 'bands' : key;
+      if (!f || drawn.has(fn_)) return null;
+      drawn.add(fn_);
+      try {
+        return f(r, d);
+      } catch (e) {
+        console.error(e);
+        return errorBox(e);
+      }
+    };
+    /* the answer to the question first, side products folded */
+    const FIRST =
+      {
+        scf: ['gap', 'dm'],
+        bands: ['gap', 'dm'],
+        dos: ['dos'],
+        relax: ['relax'],
+        eos: ['eos'],
+        optics: ['optics-x'],
+        phonons: ['phonons'],
+        elastic: ['elastic'],
+        slab: ['slab'],
+        interface: ['interface'],
+        defect: ['defect'],
+        converge: ['converge'],
+        tddft: ['excitations', 'states', 'kernels', 'momentum', 'loss_line'],
+        dfpt: ['dfpt', 'phonons'],
+        wannier: ['wannier', 'gap'],
+      }[d.job.goal] || [];
+    const S_ = [...L];
+    if (r.dos && !L.some(s => s.id === 'dos')) S_.push({ id: 'dos', title: 'Density of states', items: [] });
+    if (r.converge && !L.some(s => s.id === 'converge'))
+      S_.push({ id: 'converge', title: 'Convergence', items: [] });
+    const rank = s => (FIRST.indexOf(s.id) < 0 ? 99 : FIRST.indexOf(s.id));
+    S_.sort((a, b) => rank(a) - rank(b));
+    const inside = s => [
+      s.items.length > 0 && items(s.items),
+      draw(s.id),
+      s.table && sectionTable(s.table),
+      s.note && h('p.note', { style: { marginTop: '12px' } }, ang(s.note)),
+    ];
+    const open = S_.filter(s => rank(s) < 99);
+    const rest = S_.filter(s => rank(s) === 99);
+    if (!open.length && rest.length) open.push(rest.shift());
+    const extra = [];
+    const mass = (d.extra.masses || d.extra.path_masses) && massBox(d);
+    if (mass) extra.push(more('Effective masses', 'how electrons and holes respond to a push', mass));
+    if (d.has_grids && !r.wannier)
+      extra.push(more('Electron density in 3D', 'and the states at the band edges', () => densityBox(d)));
+    return h(
+      'div.gap',
+      open.map(s => h('div.card.gap', h('h2', s.title), inside(s))),
+      (rest.length > 0 || extra.length > 0) &&
+        h(
+          'div.card.stack',
+          extra,
+          rest.map(s =>
+            more(
+              s.title,
+              s.items[0] && typeof s.items[0].value === 'number'
+                ? `${s.items[0].label.toLowerCase()} ${fmt(s.items[0].value, 4)} ${unit(s.items[0].unit)}`
+                : '',
+              () => h('div.gap', inside(s)),
+            ),
+          ),
+        ),
+      this.settings(),
+    );
+  }
+
+  settings() {
+    const { d } = this;
+    const p = d.job.params;
+    const skip = new Set([
+      'options',
+      'functional',
+      'engine',
+      'quality',
+      '_disp',
+      '_strain',
+      '_cubic',
+      'ecut_nc',
+    ]);
+    const NAME = {
+      ecut: 'Cutoff (eV)',
+      kpts: 'k-points',
+      smearing: 'Smearing (eV)',
+      conv: 'Convergence',
+      fmax: 'Force target (eV/Å)',
+      soc: 'Spin-orbit',
+      spin: 'Magnetic',
+      U: 'Hubbard U',
+      relax_cell: 'Relax the cell',
+      xc: 'libxc parts',
+    };
+    const show = v =>
+      v === true
+        ? 'yes'
+        : v === false
+          ? 'no'
+          : Array.isArray(v)
+            ? v.join(' × ')
+            : v && typeof v === 'object'
+              ? Object.entries(v)
+                  .map(([k, x]) => `${k} ${x}`)
+                  .join(', ') || 'none'
+              : fmt(v);
+    const f = fn(p.functional);
+    return h(
+      'div.card.stack',
+      more('Settings used', 'to repeat or cite this run', () =>
+        h(
+          'div.gap',
+          kv([
+            ['Functional', f.name],
+            ['Program', engine(d.job.engine).name],
+            ...Object.entries(p)
+              .filter(([k, v]) => !skip.has(k) && v != null)
+              .map(([k, v]) => [NAME[k] || k, show(v)]),
+            ...Object.entries(p.options || {}).map(([k, v]) => [k.replace(/_/g, ' '), show(v)]),
+          ]),
+          f.ref && h('p.small', 'Cite: ', doi(f.ref)),
+        ),
+      ),
+      more('Files', `${d.files.length} files`, () => this.files()),
+      more('Tables', (d.tables || []).length ? 'CSV files for your own plots' : 'none', () =>
+        d.tables && d.tables.length
+          ? h(
+              'div.row',
+              d.tables.map(t =>
+                h(
+                  'a.btn.sm',
+                  {
+                    href: `/api/csv?id=${encodeURIComponent(d.job.id)}&table=${encodeURIComponent(t)}`,
+                    download: '',
+                  },
+                  t.replace(/_/g, ' '),
+                ),
+              ),
+            )
+          : h('p.muted', 'None yet.'),
+      ),
+    );
+  }
+
+  files() {
+    const { d } = this;
+    const text = h('div');
+    const size = n => (n > 1e6 ? fmt(n / 1e6, 3) + ' MB' : n > 1e3 ? fmt(n / 1e3, 3) + ' kB' : n + ' B');
+    const open = n => () =>
+      into(text, async () => {
+        const t = await (await fetch(jobFile(d.job.id, n))).text();
+        return h(
+          'div',
+          h('div.row.between', h('b', n), h('button.sm', { onclick: () => copy(t) }, 'Copy')),
+          h('pre.code', { style: { maxHeight: '460px' } }, t.length > 60000 ? '…\n' + t.slice(-60000) : t),
+        );
+      });
+    const readable = n => /\.(txt|out|in|py|json|cif|sh|win|wout|csv|xyz|yaml|nnkp|eig|dyn\d*|fc)$/.test(n);
+    return h(
+      'div.gap',
+      table(
+        ['File', 'Size', ''],
+        d.files.map(f => [
+          h('span.mono', f.name),
+          size(f.size),
+          h(
+            'span.row',
+            readable(f.name) && f.size < 4e6 && h('button.sm.quiet', { onclick: open(f.name) }, 'Read'),
+            h('a.small', { href: jobFile(d.job.id, f.name) + '&download=1', download: '' }, 'Download'),
+          ),
+        ]),
+        { scroll: true, num: [1] },
+      ),
+      text,
+    );
+  }
+
+  side() {
+    const { d } = this;
+    const T = d.trust || [];
+    const bad = T.filter(t => t.level === 'bad').length;
+    const warn = T.filter(t => t.level === 'warn').length;
+    const note = h('textarea', {
+      rows: 3,
+      value: d.job.note || '',
+      placeholder: 'Your notes on this run',
+      'aria-label': 'Notes',
+      onchange: e => this.act('note', e.target.value)(),
+    });
+    return h(
+      'div.stick.gap',
+      T.length > 0 &&
+        h(
+          'div.card.gap',
+          h('h2', 'Can I trust it?'),
+          h(
+            'p.muted.small',
+            bad
+              ? 'Something is wrong: read the first point below.'
+              : warn
+                ? `${warn} ${warn === 1 ? 'point deserves' : 'points deserve'} a look before you quote numbers.`
+                : 'All automatic checks passed.',
+          ),
+          trustList(
+            [...T]
+              .sort((a, b) => 'bad warn info ok'.indexOf(a.level) - 'bad warn info ok'.indexOf(b.level))
+              .slice(0, 4),
+          ),
+          T.length > 4 && more('All checks', String(T.length), () => trustList(T)),
+        ),
+      d.state.status === 'done' && nextSteps(d) && h('div.card', nextSteps(d)),
+      h('div.card.gap', h('h2', 'Notes'), note),
+    );
+  }
+}
+const sectionTable = t =>
+  t.rows.length > 12
+    ? more('Full table', `${t.rows.length} rows`, () => table(t.cols.map(ang), t.rows, { scroll: true }))
+    : table(
+        t.cols.map(ang),
+        t.rows.map(r => r.map(x => (x == null ? '–' : x))),
+      );
+
+/* ---- property sheet: everything a recipe found out about one material */
+page('sheet', async (box, r) => {
+  const group = r.args[0];
+  const body = h('div.gap');
+  let d;
+  const load = async () => {
+    d = await api('sheet?group=' + encodeURIComponent(group));
+    if (!d.jobs.length)
+      return clear(body, h('div.empty', h('p', 'This set of calculations no longer exists.')));
+    const busy = d.jobs.filter(j => active(j.status));
+    const text = () =>
+      [
+        'quantity,value,unit,functional and settings,run',
+        ...d.sections.flatMap(s =>
+          s.items.map(i =>
+            [i.label, i.value, i.unit, s.by, s.job]
+              .map(x => `"${String(x ?? '').replace(/"/g, '""')}"`)
+              .join(),
+          ),
+        ),
+      ].join('\n');
+    const by = new Map();
+    for (const s of d.sections) {
+      if (s.id === 'energy') continue;
+      const k = s.title;
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(s);
+    }
+    return clear(
+      body,
+      head(
+        d.name,
+        'Everything this set of calculations found, each number with the method it came from.',
+        h('button', { onclick: () => save(`${group}.csv`, text(), 'text/csv') }, 'Download table'),
+      ),
+      busy.length > 0 &&
+        h(
+          'div.card.gap',
+          h('h2', `${busy.length} of ${d.jobs.length} still to come`),
+          busy.map(j =>
+            h(
+              'div.row.between',
+              link('#/run/' + j.id, j.step_label || j.name),
+              j.status === 'running'
+                ? h('div', { style: { width: '40%' } }, progressBar(j.fraction))
+                : statusTag(j.status),
+            ),
+          ),
+        ),
+      [...by].map(([title, L]) =>
+        h(
+          'div.card.gap',
+          h('h2', title),
+          L.map(s =>
+            h(
+              'div',
+              L.length > 1 && h('h3', s.step),
+              items(s.items),
+              h(
+                'p.muted.small',
+                { style: { marginTop: '10px' } },
+                s.by,
+                '. ',
+                link('#/run/' + s.job, 'Charts and details'),
+              ),
+            ),
+          ),
+        ),
+      ),
+      d.warnings.length > 0 &&
+        h(
+          'div.card.stack',
+          more('Points to check', `${d.warnings.length} from all runs`, () =>
+            h(
+              'div.trust',
+              d.warnings.map(t =>
+                h(
+                  'div',
+                  tag(LEVEL[t.level][1], t.step),
+                  h(
+                    'div',
+                    h('b', t.title),
+                    h('div.small.muted', ang(t.text), ' ', link('#/run/' + t.job, 'Open')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      h(
+        'div.card.stack',
+        more('All runs of this set', `${d.jobs.length}`, () =>
+          h(
+            'div.gap',
+            d.jobs.map(j =>
+              h(
+                'div.row.between',
+                link('#/run/' + j.id, j.step_label || j.name),
+                h('span.muted.small', ang(j.headline || j.error || '')),
+                statusTag(j.status),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  };
+  add(box, body);
+  await load();
+  every(5000, () => d.jobs.some(j => active(j.status)) && load().catch(() => {}));
+});
