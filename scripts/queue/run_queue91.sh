@@ -23,4 +23,8 @@ for M in I II; do
     && touch $W/abs_$M.done && log "stage 4 $M done: $(tail -n1 $DMT_WORK/queue88_$M.log)" \
     || log "stage 4 $M FAILED (see queue88_$M.log)"
 done
+if ! python -c "import json,sys;sys.exit(0 if 'S16' in json.load(open('$R/sige_well.json')) else 1)" 2>/dev/null; then
+  log "well S16 (16 layers of 50 % SiGe, moved here from queue 92)"
+  nice -n 5 python $D/sige_well.py --well S16 --np 4 >> $DMT_WORK/queue92_S16.log 2>&1 && log "well S16 done" || log "well S16 FAILED (see queue92_S16.log)"
+fi
 log "queue 91 finished"
