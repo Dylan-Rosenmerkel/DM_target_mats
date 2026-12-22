@@ -163,7 +163,7 @@ def progress(d, job, st):
         if (
             st.get('step', 1) > 1
             and st['status'] == 'running'
-            and job['goal'] in ('converge', 'eos', 'elastic', 'phonons')
+            and job['goal'] in ('converge', 'eos', 'elastic', 'phonons', 'tddft')
         ):
             out['eta_s'] = max(
                 0.0,
@@ -210,6 +210,18 @@ def progress(d, job, st):
 
 # ---------------------------------------------------------------- error messages in plain words
 KNOWN = [
+    (
+        r'libxc needed for this functional|Libxc is not linked|not linked.*libxc',
+        'This Quantum ESPRESSO was built without libxc',
+        'SCAN, r2SCAN, TB09 and everything from the libxc list need that library inside pw.x.',
+        'Use GPAW for this functional, or point Settings to a Quantum ESPRESSO compiled with --with-libxc.',
+    ),
+    (
+        r'too many bands are not converged',
+        'The highest bands did not converge',
+        'Empty bands far above the gap are the hardest to find.',
+        'Ask for a few more bands than you need, or fewer in total, and run again.',
+    ),
     (
         r'convergence NOT achieved|Did not converge|KohnShamConvergenceError|SCF did not converge|not converged',
         'The self-consistent cycle did not settle',
@@ -299,7 +311,7 @@ def explain(d, job, step, rc):
     ]
     raw = (m[0].strip() if m else py[-1] if py else '\n'.join(x for x in t.strip().splitlines()[-4:]))[:700]
     if rc in (137, -9) or 'signal 9' in t or 'oom-kill' in t:
-        k = KNOWN[9]
+        k = next(x for x in KNOWN if x[1] == 'Not enough memory')
         return {
             'title': k[1],
             'text': 'The operating system stopped the run because memory ran out. ' + k[2],

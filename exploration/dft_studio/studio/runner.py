@@ -64,16 +64,24 @@ def _alive(s, d):
 
 
 # ---------------------------------------------------------------- creating
+def _new_folder(base):
+    """Create a job folder whose name is not taken yet. mkdir is atomic, so requests arriving together stay apart."""
+    os.makedirs(config.JOBS, exist_ok=True)
+    n = 1
+    while True:
+        jid = base if n == 1 else f'{base}-{n}'
+        d = os.path.join(config.JOBS, jid)
+        try:
+            os.mkdir(d)
+            return jid, d
+        except FileExistsError:
+            n += 1
+
+
 def create(job, build, start=True):
     """Write a job folder from the job description and the engine's build result."""
     name = re.sub(r'[^A-Za-z0-9]+', '-', f'{job.get("formula") or "job"}-{job["goal"]}').strip('-')[:40]
-    base = time.strftime('%m%d-%H%M%S') + '-' + name
-    jid, n = base, 1
-    while os.path.exists(os.path.join(config.JOBS, jid)):
-        n += 1
-        jid = f'{base}-{n}'
-    d = os.path.join(config.JOBS, jid)
-    os.makedirs(d)
+    jid, d = _new_folder(time.strftime('%m%d-%H%M%S') + '-' + name)
     job = dict(
         job,
         id=jid,
@@ -131,7 +139,12 @@ def shell(job):
     for s in job['steps']:
         c = s['cmd']
         a = ' '.join(c[1:])
-        prog = {'@python': 'gpaw python', '@abinit': 'abinit'}.get(c[0], c[0].replace('@qe/', ''))
+        prog = {
+            '@python': 'gpaw python',
+            '@abinit': 'abinit',
+            '@wannier90': 'wannier90.x',
+            '@studio': 'python3',
+        }.get(c[0], c[0].replace('@qe/', ''))
         log = '' if s['out'] == 'gpaw.txt' else f' > {s["out"]}'
         L += [f'echo "{s["label"]}"', (f'$MPIRUN -n $NP {prog} {a}' if s.get('mpi') else f'{prog} {a}') + log]
     return '\n'.join(L) + '\n'
@@ -277,6 +290,12 @@ def _command(step, cores, nk, d):
     elif c[0] == '@abinit':
         prog = [config.abinit()] + c[1:]
         near = os.path.dirname(config.abinit())
+    elif c[0] == '@wannier90':
+        prog = [config.wannier90()] + c[1:]
+        near = os.path.dirname(config.wannier90())
+    elif c[0] == '@studio':  # a small helper script; needs numpy only
+        prog = [sys.executable] + c[1:]
+        near = ''
     else:
         raise ValueError(f'unknown program {c[0]}')
     if not step.get('mpi') or cores < 2:
@@ -379,6 +398,8 @@ def main(d):
             ok = 'JOB DONE' in _tail(outp, 3000) and 'convergence NOT achieved' not in _tail(outp, 60000)
         elif st.get('kind') == 'tool':
             ok = 'JOB DONE' in _tail(outp, 3000)
+        elif st.get('kind') == 'wannier90':  # it returns 0 even after an error
+            ok = ok and 'Error' not in _tail(outp, 3000)
         if not ok:
             from .track import explain
 
@@ -392,11 +413,20 @@ def main(d):
     return 0
 
 
+LARGE = (
+    'UNK*',
+    'grid.gpw',
+    'gs.gpw',
+    'wannier.mmn',
+    'wannier.amn',
+)  # working files nobody needs once the job is done
+
+
 def _finish(d, job, s):
     """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
     from .engines import ENGINES
 
-    if job['engine'] != 'gpaw':
+    if job['engine'] != 'gpaw' or job['goal'] == 'wannier':  # GPAW scripts write results.json themselves
         try:
             write_json(
                 os.path.join(d, 'results.json'),
@@ -415,6 +445,9 @@ def _finish(d, job, s):
             os.makedirs(os.path.join(d, 'xml'), exist_ok=True)
             shutil.copy(f, os.path.join(d, 'xml', os.path.basename(os.path.dirname(f))[:-5] + '.xml'))
         shutil.rmtree(os.path.join(d, 'tmp'), ignore_errors=True)
+        for pattern in LARGE:
+            for f in glob.glob(os.path.join(d, pattern)):
+                os.remove(f)
 
 
 config.HERE_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

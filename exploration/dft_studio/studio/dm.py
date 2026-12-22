@@ -25,6 +25,7 @@ from dmtargets import constants as C
 from dmtargets.halo import eta as _eta
 
 from . import REPO
+from . import response as X
 from .files import read_json
 
 HBARC_A = 1973.269804  # eV A
@@ -235,10 +236,14 @@ def load(src):
         d = runner.folder(src[4:])
         j = read_json(os.path.join(d, 'job.json'))
         r = read_json(os.path.join(d, 'results.json'), {})
-        if not r.get('optics'):
+        if (r.get('dfpt') or {}).get('born') and r.get('phonons_ready'):
+            return X.polar(j, r, d)
+        if ((r.get('tddft') or {}).get('momenta') or {}).get('done'):
+            return X.momentum(j, r, d)
+        O = X.optics_of(r)
+        if not O:
             raise ValueError('this run has no loss function yet')
         at = S.from_dict(j['structure'])
-        O = r['optics']
         D = O['directions']
         w = np.array(O['w'])
         elf = np.mean([D[a]['elf'] for a in D], axis=0)
@@ -346,6 +351,8 @@ def spectrum(r, m, F, sigma=1.0, delta=0.0, w=None, nq=360, f=1.0):
     """dR/dw in events/(kg year eV) at the energies w for dark-matter mass m (eV)."""
     vm = C.vE + C.vesc
     top = 0.5 * m * vm**2 - delta
+    if w is None and r.get('grid') is not None:  # sharp phonon lines: use the energies they were computed on
+        w = r['grid'][(r['grid'] >= r['gap']) & (r['grid'] <= top)]
     if w is None:
         w = np.linspace(r['gap'], max(r['gap'] * 1.0001, min(top, r['w0'][-1])), 260)
     out = np.zeros(len(w))
@@ -384,9 +391,10 @@ def rate(r, m, F, sigma=1.0, delta=0.0, emin=None):
     top = min(0.5 * m * (C.vE + C.vesc) ** 2 - delta, r['w0'][-1])
     if top <= lo:
         return 0.0
-    w, d = spectrum(
-        r, m, F, sigma, delta, np.geomspace(lo, top, 180) if lo > 0 else np.linspace(1e-3, top, 180)
-    )
+    x = np.geomspace(lo, top, 180) if lo > 0 else np.linspace(1e-3, top, 180)
+    if r.get('grid') is not None:
+        x = np.concatenate([[lo], r['grid'][(r['grid'] > lo) & (r['grid'] < top)], [top]])
+    w, d = spectrum(r, m, F, sigma, delta, x)
     return float(np.trapezoid(d, w))
 
 
@@ -503,14 +511,21 @@ def phonon_rate(folder, masses, sigma_n=1.0, m_med=INF, emin=1e-3, nq=48, ndir=2
 def run(req):
     """One Rate Lab request -> spectra, rates against mass and reach."""
     mid = next(x for x in MODELS if x['id'] == req['model'])
-    p = {k: float(v) for k, v in req.get('params', {}).items()}
+    p = {x['id']: float(x['default']) for x in mid['params']}
+    p.update({k: float(v) for k, v in (req.get('params') or {}).items() if v not in (None, '')})
     expo = float(req.get('exposure', 1.0))
     nev = float(req.get('events', 3.0))
     out = {'model': req['model'], 'exposure': expo, 'events': nev}
     if mid['channel'] == 'phonon':
         from .runner import folder
 
+        if not str(req.get('source')).startswith('job:'):
+            raise ValueError(
+                'This model needs phonons. Run "Phonons" for the material and choose that run as the source.'
+            )
         d = folder(req['source'][4:])
+        if not os.path.exists(os.path.join(d, 'phonopy.yaml')):
+            raise ValueError('This run has no phonons. Choose a finished phonon run.')
         m = np.geomspace(3e3, 1e6, 16)
         sig = p['sigma_n']
         emin = float(req.get('emin') or 1e-3)
@@ -548,7 +563,9 @@ def run(req):
     emin = float(req.get('emin') or 0) or None
     ms = float(req.get('mass', 1e7))
     lo = 2 * max(r['gap'] + de, 1e-3) / (C.vE + C.vesc) ** 2 * 1.02
-    M = np.geomspace(max(lo, 1e3), 1e9, 34)
+    M = np.geomspace(max(lo, 1e3), 1e6 if r.get('phonon') else 1e9, 34)
+    if r.get('phonon'):
+        ms = min(ms, 1e6)
     u = np.array([rate(r, m, F, 1.0, de, emin) for m in M])
     s = sigma_e(req['model'], p, M)
     w, d = spectrum(r, ms, F, float(sigma_e(req['model'], p, ms)), de)
@@ -565,10 +582,45 @@ def run(req):
         m_min=lo / 1.02,
         spectrum={'w': w.tolist(), 'dR': d.tolist()},
     )
+    if r.get(
+        'qmax_eV'
+    ):  # how much of the rate comes from the edge of the stored momenta: if a lot, more lies beyond it
+        inner = dict(r, W=lambda q, e: np.where(q < 0.8 * r['qmax_eV'], r['W'](q, e), 0.0))
+        a, b = rate(r, ms, F, 1.0, de, emin), rate(inner, ms, F, 1.0, de, emin)
+        out['edge_share'] = 1 - b / a if a > 0 else 0.0
+    if r.get('phonon'):
+        return out
     n = pairs(w, r['gap'], float(eeh) if eeh else None)
     dw = np.gradient(w)
     out['pairs'] = [{'n': int(k), 'rate': float((d * dw)[n == k].sum())} for k in range(1, 8)]
+    if r.get('zone') and req.get('direction'):
+        out['daily'] = daily(r, F, de, ms, M, u, req, emin)
     return out
+
+
+def daily(r, F, delta, mass, masses, unit, req, emin):
+    """How the rate changes as the Earth turns the crystal through the dark-matter wind: the curve at one mass and its size against mass."""
+    axis = [float(x) for x in req.get('axis') or (0, 0, 1)]
+    if not any(axis):
+        raise ValueError('The crystal axis needs at least one number that is not zero.')
+    t, y, _ = X.modulation(r, mass, F, delta, axis=axis, emin=emin)
+    pick = [i for i in np.linspace(0, len(masses) - 1, 12).astype(int) if unit[i] > 0]
+    A = []
+    for i in pick:
+        q = X.modulation(r, masses[i], F, delta, hours=np.arange(0, 24, 3), axis=axis, emin=emin, nw=50)[1]
+        A.append([float(masses[i]), float((q.max() - q.min()) / 2)])
+    size = float((y.max() - y.min()) / 2)
+    rms = float(np.sqrt(np.mean((y / y.mean() - 1) ** 2)))
+    return {
+        'hours': [*map(float, t), 24.0],
+        'relative': [*y.tolist(), float(y[0])],
+        'size': size,
+        'events_3sigma': float(9 / rms**2)
+        if rms > 1e-4
+        else None,  # a known curve is seen at 3 sigma once N rms^2 = 9
+        'against_mass': A,
+        'axis': axis,
+    }
 
 
 VAL = {

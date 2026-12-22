@@ -5,6 +5,7 @@ import os
 
 from .. import methods as M
 from ..files import read_json
+from . import gpaw_excited, wannier
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
@@ -113,6 +114,36 @@ save(energy_eV=float(energy), nelectrons=float(nel), gap=gap, nk_ibz=len(k){forc
 {moments}"""
 
 
+DATASETS = """# GPAW ships PAW datasets made with LDA, PBE, revPBE, RPBE and GLLB-SC. This job uses the {name} datasets with the
+# functional above: the core electrons stay frozen as {name} made them, the valence electrons feel the functional itself.
+def use_datasets(name):
+    import gpaw.xc.libvdwxc
+    import gpaw.xc.vdw
+    from gpaw.xc.functional import XCFunctional
+
+    todo = [XCFunctional]
+    while todo:
+        cls = todo.pop()
+        todo += cls.__subclasses__()
+        if 'get_setup_name' in vars(cls):
+            cls.get_setup_name = lambda self: name
+
+
+use_datasets('{name}')
+"""
+
+
+def datasets(xc, elements):
+    """Name of the PAW datasets to use in place of the ones GPAW would look for, or None when those exist."""
+    if xc.startswith('LDA_'):
+        return 'LDA'
+    if xc.startswith('GGA_') or (xc in ('revPBE', 'RPBE') and elements & M.LANTHANIDES):
+        return 'PBE'
+    if ('vdW' in xc or xc == 'mBEEF') and elements & M.LANTHANIDES:
+        return 'PBE'
+    return None
+
+
 def script(job):
     g, p, s = job['goal'], job['params'], job['structure']
     f = M.functional(p['functional'])
@@ -129,15 +160,22 @@ def script(job):
         extra['setups'] = {e: f':{M.HUBBARD_L[e]},{float(u):g}' for e, u in p['U'].items() if e in els}
     nsoc = 100 if set(els) & HEAVY else 30
     opts = dict(p.get('options') or {})
+    response = {}
     if g == 'optics':
-        extra['nbands'] = (
-            'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -max(20, 6 * len(s['atoms']))
+        n = max(20, 6 * len(s['atoms']))
+        extra['nbands'] = 'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -n
+        response = {'bands': 'all' if opts.get('all_bands') else -max(2, n // 10)}
+    elif g == 'tddft':
+        n, spare = gpaw_excited.response_bands(
+            s, opts, sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms'])
         )
+        extra['nbands'], response = n + spare, {'bands': n}
     elif soc and g == 'scf':
         extra['nbands'] = -nsoc
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 else 1e-6}
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
+    conv.update(response)  # empty bands enter the response, so they must be converged too
     imp = [
         'import json',
         'import os',
@@ -167,12 +205,19 @@ def script(job):
         f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEXTRA = {extra!r}'
     )
     H.append(disp)
+    own = datasets(xc, set(els))
+    if own:
+        H.append(DATASETS.format(name=own).strip('\n'))
     if g != 'interface':
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
             + _atoms('atoms', s, mom)
         )
-    H.append(COMMON.strip('\n') + (SOC.rstrip('\n') if soc else ''))
+    common = COMMON
+    if g in ('optics', 'tddft', 'wannier') and all(int(k) == 1 for k in p['kpts']):
+        # with one k-point GPAW keeps real wavefunctions, which its response code silently truncates
+        common = common.replace('PW(ECUT)', 'PW(ECUT, force_complex_dtype=True)')
+    H.append(common.strip('\n') + (SOC.rstrip('\n') if soc else ''))
     en = 'atoms.get_potential_energy()' + (
         '                          # this functional defines no energy; the number only tracks convergence'
         if noE
@@ -189,12 +234,15 @@ def script(job):
             else '',
         ).strip('\n')
 
-    B = globals()['_' + g](
+    plan = {}
+    B = BODY[g](
         p,
         s,
         opts,
         f,
         {
+            'plan': plan,
+            'nbands': response.get('bands'),
             'soc': soc,
             'spin': spin,
             'nsoc': nsoc,
@@ -205,12 +253,10 @@ def script(job):
             'job': job,
         },
     )
-    return (
-        '\n\n'.join(x.strip('\n') for x in H)
-        + '\n\n\n'
-        + B.strip('\n')
-        + "\n\nsave(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n"
-    )
+    text = '\n\n'.join(x.strip('\n') for x in H) + '\n\n\n' + B.strip('\n')
+    if g == 'wannier':  # two more programs follow
+        return text + "\n\nprogress(3, 6, 'Neighbours of every k-point')\n", plan
+    return text + "\n\nsave(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n", plan
 
 
 SOC_SCF = """
@@ -445,6 +491,13 @@ save(eos={{'V': V, 'E': E, 'V0': float(v0), 'E0': float(e0), 'B_GPa': float(b0 *
 """
 
 
+def gap_shift(o):
+    """Line of the job script that sets how far the empty bands move: a number, or whatever brings the computed gap to the true one."""
+    if o.get('scissor') in (None, '') and o.get('gap_target'):
+        return f"SCISSOR = max(0.0, {float(o['gap_target']):g} - max(0.0, gap['gap'] or 0.0))    # eV added to every empty band, so that the gap becomes {float(o['gap_target']):g} eV"
+    return f'SCISSOR = {float(o.get("scissor") or 0):g}                      # eV added to every empty band (to correct the gap)'
+
+
 def _optics(p, s, o, f, c):
     q = [int(x) for x in (o.get('q_steps') or [])]
     return (
@@ -454,9 +507,10 @@ def _optics(p, s, o, f, c):
 # ---- response to an electric field: random-phase approximation with local fields
 from gpaw.response.df import DielectricFunction
 progress(1, {2 + (1 if q else 0)}, 'Dielectric function')
-SCISSOR = {float(o.get('scissor', 0)):g}                      # eV added to every empty band (to correct the gap)
+{gap_shift(o)}
 ETA = {float(o.get('eta', 0.1)):g}                          # broadening, eV
-df = DielectricFunction(calc, frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': {float(o.get('omegamax', 60)):g}}}, eta=ETA, ecut={float(o.get('ecut_resp', 50)):g},
+calc.write('gs.gpw', 'all')                                   # the response code reads the ground state from a file, one copy per process
+df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': {float(o.get('omegamax', 60)):g}}}, eta=ETA, ecut={float(o.get('ecut_resp', 50)):g},
                         eshift=SCISSOR, txt='response.txt')
 w = np.asarray(df.get_frequencies())
 out = {{'w': w.tolist(), 'eta': ETA, 'scissor': SCISSOR, 'directions': {{}}}}
@@ -743,17 +797,51 @@ def _axes_cubic(at):
     return any(np.allclose(np.abs(r), cyc, atol=1e-3) for r in cart)
 
 
+BODY = {
+    'scf': _scf,
+    'relax': _relax,
+    'bands': _bands,
+    'dos': _dos,
+    'converge': _converge,
+    'eos': _eos,
+    'optics': _optics,
+    'phonons': _phonons,
+    'elastic': _elastic,
+    'slab': _slab,
+    'interface': _interface,
+    'defect': _defect,
+    'tddft': gpaw_excited.tddft,
+    'wannier': gpaw_excited.wannier,
+}
+
+
 def build(job):
     from .. import config
 
-    return {
-        'files': {'calc.py': script(job)},
-        'steps': [
-            {'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}
-        ],
-    }
+    text, plan = script(job)
+    files = {'calc.py': text}
+    steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
+    if job['goal'] == 'wannier':
+        files['overlaps.py'] = gpaw_excited.overlaps(job, plan)
+        steps += [
+            wannier.step('neighbours', 'Neighbours of every k-point', ['-pp']),
+            {
+                'name': 'overlaps',
+                'label': 'Overlaps between k-points',
+                'cmd': [config.PY, 'overlaps.py'],
+                'out': 'overlaps.out',
+                'kind': 'script',
+            },
+            wannier.step('wannier', 'Localising the orbitals'),
+        ]
+    return {'files': files, 'steps': steps, 'meta': {'plan': plan} if plan else {}}
 
 
 def collect(folder, job):
-    p = os.path.join(folder, 'results.json')
-    return read_json(p, {})
+    r = read_json(os.path.join(folder, 'results.json'), {})
+    if job['goal'] == 'wannier' and r.get('bands'):
+        b = dict(r['bands'], e=r['bands']['e'][0])
+        x = wannier.collect(folder, job['structure'], b, r.get('window'), job['meta']['plan']['first'])
+        if x:
+            r['wannier'] = x
+    return r

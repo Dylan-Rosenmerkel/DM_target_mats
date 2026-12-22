@@ -15,6 +15,7 @@ from ase.data import atomic_masses, atomic_numbers
 from .. import config
 from .. import methods as M
 from ..files import read_text
+from . import qe_response
 
 RY, HA, BOHR = 13.605693123, 27.211386246, 0.529177210903
 DISP = {
@@ -274,7 +275,8 @@ class Deck:
         if len(s['atoms']) > 20:
             E['mixing_mode'] = 'local-TF'
         if calc in ('bands', 'nscf'):
-            E.update(diago_full_acc=True, conv_thr=1e-9)
+            # four times the bands as work space: converges the highest bands reliably, and in fewer steps than the default of two
+            E.update(diago_full_acc=True, conv_thr=1e-9, diago_david_ndim=4)
         E.update(electrons or {})
         t = (
             f'! {self.job["name"]}: {label}. Written by DFT Studio.\n'
@@ -525,8 +527,12 @@ def build(job):
         )
         D.tool('pp.x', 'cell_v', 'Average potential', pp('cell', 'cell'))
         meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
-    elif g == 'defect':
-        raise ValueError('defect runs are written by the defect builder')
+    elif g == 'wannier':
+        meta.update(qe_response.build_wannier(D, job, nel, bandpath(s, o.get('npoints', 100), o.get('path'))))
+    elif g == 'dfpt':
+        meta.update(qe_response.build_dfpt(D, job, nel))
+    elif g == 'tddft':
+        meta.update(qe_response.build_tddft(D, job, nel))
     else:
         raise ValueError(f'Quantum ESPRESSO does not support the goal {g} in Studio')
     meta.update(
@@ -703,6 +709,9 @@ def collect(folder, job):
     R = {}
     s = job['structure']
     sy = [a[0] for a in s['atoms']]
+
+    if g in ('wannier', 'dfpt', 'tddft'):
+        return getattr(qe_response, 'collect_' + g)(folder, job)
 
     def rd(n):
         return read_text(os.path.join(folder, n))

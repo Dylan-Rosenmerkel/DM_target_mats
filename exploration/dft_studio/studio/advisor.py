@@ -5,6 +5,7 @@ import math
 import numpy as np
 from ase.data import atomic_numbers
 
+from . import config
 from . import methods as M
 from . import structures as S
 
@@ -38,6 +39,15 @@ QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (
     },
 }
 NARROW = 0.5  # eV
+PERTURBABLE = (
+    'LDA',
+    'PBE',
+    'PBEsol',
+    'WC',
+    'revPBE',
+    'PW91',
+    'BLYP',
+)  # functionals with second derivatives in ph.x
 HEAVY = ('Pb', 'Bi', 'Tl', 'Hg', 'Po')
 
 
@@ -156,6 +166,25 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'functional',
                 'TB09 has no meaning with empty space around the molecule, so PBE is used. The gap comes out too small.',
             )
+    elif goal == 'tddft':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE orbitals with the matching local kernel. The excitation energies of molecules then come out within a few tenths of an eV.'
+            if kind == 'molecule'
+            else 'PBE orbitals; give the true gap in the options and Studio shifts the empty bands to match it before the response is computed.',
+        )
+    elif goal == 'wannier':
+        f = 'PBE'
+        say('functional', 'The shape of the orbitals hardly depends on the functional, so PBE is enough.')
+    elif goal == 'dfpt':
+        f = 'PBE' if vdw else 'PBEsol'
+        say(
+            'functional',
+            'Plain PBE: perturbation theory here has no van der Waals term. Keep the measured cell, or use the Phonons goal, which includes one.'
+            if vdw
+            else 'PBEsol gives the best lattice constants for its cost, and vibrations follow the lattice.',
+        )
     elif goal in ('slab', 'interface'):
         f = 'PBE'
         say(
@@ -199,12 +228,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     if goal == 'dos':
         dk *= 0.6
         say('kpts', 'Densities of states need more k-points than energies do.')
-    if goal == 'optics':
+    if goal in ('optics', 'tddft'):
         dk *= 0.75
     if goal in ('phonons', 'defect'):
         dk *= 1.4
     k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, 2 if slab else None)
-    if goal == 'optics' and kind != 'molecule':
+    if goal in ('optics', 'tddft') and kind != 'molecule':
         k = [n + n % 2 for n in k]
     e = q['paw']
     if goal in ('eos', 'elastic') or (goal == 'relax' and quality != 'quick'):
@@ -222,7 +251,13 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             + ('' if soc else ' It is not included for this goal; add it to the final band edges.'),
         )
     engine = 'gpaw'
-    if soc and [x for x in els if x in HEAVY]:
+    if goal == 'dfpt':
+        engine = 'qe'
+        say(
+            'engine',
+            'Quantum ESPRESSO: its ph.x computes the response to fields and displacements directly. It needs one pseudopotential file per element.',
+        )
+    elif soc and [x for x in els if x in HEAVY]:
         say(
             'engine',
             'GPAW with the ZORA form of spin-orbit coupling. For an element this heavy, confirm the gap once with Quantum ESPRESSO, which treats it self-consistently.',
@@ -267,6 +302,15 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             fit, why = (
                 'no',
                 'A band line at fixed density silently loses this potential. Use "Ground state and gap", which reads the gap from the SCF grid.',
+            )
+        elif goal == 'dfpt' and r['id'] not in PERTURBABLE:
+            fit, why = 'no', 'Perturbation theory is only set up for plain LDA and GGA functionals.'
+        elif goal in ('tddft', 'wannier') and (
+            r.get('hybrid') or r['id'] in ('TB09', 'GLLB-SC') and goal == 'wannier'
+        ):
+            fit, why = (
+                'no',
+                'The later steps of this goal start from a fixed density, which this functional does not allow.',
             )
         elif r['id'] == f:
             fit, why = 'best', next(x['text'] for x in R if x['key'] == 'functional')
@@ -361,11 +405,61 @@ def validate(at, p, goal):
         E(f'{f["name"]}: {adv["why"]}')
     elif adv['fit'] == 'avoid':
         W(f'{f["name"]}: {adv["why"]}')
+    if (
+        en['id'] == 'qe'
+        and f['id'] in M.NEEDS_LIBXC
+        and config.qe_bin()
+        and not config.qe_has_libxc(config.qe_bin())
+    ):
+        E(
+            f'{f["name"]} needs a Quantum ESPRESSO built with libxc; the one found here has none. Use GPAW, or point Settings to another build.'
+        )
     if p.get('soc') and f['id'] in ('r2SCAN', 'TB09') and en['id'] == 'qe':
         E(
             'Quantum ESPRESSO cannot combine spin-orbit coupling with a meta-GGA. Use GPAW, or switch spin-orbit off.'
         )
-    if p.get('soc') and goal not in ('scf', 'bands'):
+    o = p.get('options') or {}
+    kernels = o.get('kernels') or []
+    kind = character(at, goal == 'slab')[0]
+    if goal == 'tddft':
+        if (
+            en['id'] == 'gpaw'
+            and any(k in ('LR', 'Bootstrap', 'BSE') for k in kernels)
+            and kind != 'molecule'
+            and not (o.get('scissor') or o.get('gap_target'))
+        ):
+            W(
+                'The kernels with electron-hole attraction need a corrected gap. Give the true gap in the options; without it the spectrum comes out too low.'
+            )
+        if kind == 'molecule' and any(k in ('LR', 'Bootstrap', 'BSE') for k in kernels):
+            W(
+                'For a single molecule only RPA and ALDA are computed; the other kernels are made for crystals.'
+            )
+        if 'BSE' in kernels and len(at) > 12:
+            W(
+                f'The Bethe-Salpeter equation grows with the sixth power of the size: {len(at)} atoms may need days and tens of GB.'
+            )
+        if p.get('spin'):
+            E('Spin polarisation is not supported for this goal.')
+        if en['id'] == 'qe' and kind == 'molecule':
+            E('For a single molecule use GPAW: it removes the interaction between the periodic copies.')
+    if goal == 'dfpt':
+        if p.get('spin'):
+            E('Spin polarisation is not supported for this goal in Studio.')
+        if o.get('fields', True) and any(
+            int(v) * n > 60 for v, n in zip(o.get('qgrid') or [1], p.get('kpts') or [1])
+        ):
+            W('Momentum grid times k-point grid is very dense: the run may take days.')
+    if goal == 'wannier':
+        if p.get('spin'):
+            E('Wannier functions of magnetic crystals are not set up in Studio.')
+        if p.get('soc') and en['id'] != 'qe':
+            E('Wannier functions with spin-orbit coupling need Quantum ESPRESSO here.')
+        if not config.wannier90():
+            W(
+                'wannier90.x was not found on this computer. Install it (conda install -c conda-forge wannier90) or download the inputs and run them elsewhere.'
+            )
+    if p.get('soc') and goal not in ('scf', 'bands') and not (goal == 'wannier' and en['id'] == 'qe'):
         W(
             'Spin-orbit coupling is only applied to the band energies of "Ground state" and "Band structure" runs. This goal ignores it.'
         )
@@ -373,6 +467,9 @@ def validate(at, p, goal):
         E('Spin-orbit coupling is not set up for ABINIT in Studio. Use GPAW or Quantum ESPRESSO.')
     if p.get('soc') and p.get('spin'):
         E('Spin-orbit coupling together with magnetism is not supported in Studio yet. Run them separately.')
+    rare = sorted(set(at.get_chemical_symbols()) & M.LANTHANIDES)
+    if en['id'] == 'gpaw' and f['id'] == 'GLLB-SC' and rare:
+        E(f'GPAW has no GLLB-SC dataset for {", ".join(rare)}. Use TB09 or HSE06 for the gap.')
     if f.get('needs_U') and not p.get('U'):
         E('PBE+U needs at least one element with a U value.')
     for e in p.get('U') or {}:

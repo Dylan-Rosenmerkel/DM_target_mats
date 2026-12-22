@@ -842,7 +842,7 @@
 "10.1063/1.2370993"
 ],
 "cost": 4,
-"gpaw": "MGGA_X_M06_L+MGGA_C_M06_L",
+"gpaw": null,
 "qe": "m06l",
 "abinit": null,
 "vasp": {

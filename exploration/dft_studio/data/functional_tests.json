@@ -1,0 +1,426 @@
+{
+ "AM05": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.622,
+   "seconds": 3.0
+  }
+ },
+ "PBEsol": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.571,
+   "seconds": 3.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.537,
+   "seconds": 2.5
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.537,
+   "seconds": 2.0
+  }
+ },
+ "BLYP": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.893,
+   "seconds": 3.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.956,
+   "seconds": 2.5
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.957,
+   "seconds": 2.0
+  }
+ },
+ "PBE": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.688,
+   "seconds": 2.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.682,
+   "seconds": 3.0
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.683,
+   "seconds": 2.5
+  }
+ },
+ "LDA": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.567,
+   "seconds": 2.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.509,
+   "seconds": 2.5
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.511,
+   "seconds": 2.5
+  }
+ },
+ "RPBE": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.761,
+   "seconds": 3.0
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.771,
+   "seconds": 1.5
+  }
+ },
+ "WC": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.582,
+   "seconds": 3.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.553,
+   "seconds": 2.5
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.553,
+   "seconds": 1.5
+  }
+ },
+ "revPBE": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.741,
+   "seconds": 2.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.744,
+   "seconds": 2.5
+  },
+  "abinit": {
+   "ok": true,
+   "gap": 0.747,
+   "seconds": 1.5
+  }
+ },
+ "PW91": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.704,
+   "seconds": 3.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.705,
+   "seconds": 2.5
+  }
+ },
+ "PBE+D3": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.688,
+   "seconds": 3.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.682,
+   "seconds": 3.0
+  }
+ },
+ "PBE+D3zero": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.688,
+   "seconds": 2.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.682,
+   "seconds": 3.0
+  }
+ },
+ "PBEsol+D3": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.571,
+   "seconds": 3.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.537,
+   "seconds": 3.0
+  }
+ },
+ "vdW-DF-cx": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.651,
+   "seconds": 4.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.659,
+   "seconds": 92.0
+  }
+ },
+ "optB88-vdW": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.772,
+   "seconds": 5.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.821,
+   "seconds": 80.0
+  }
+ },
+ "optPBE-vdW": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.799,
+   "seconds": 5.5
+  }
+ },
+ "vdW-DF": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.898,
+   "seconds": 5.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.973,
+   "seconds": 80.0
+  }
+ },
+ "vdW-DF2": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.943,
+   "seconds": 5.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 1.036,
+   "seconds": 83.0
+  }
+ },
+ "BEEF-vdW": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.856,
+   "seconds": 6.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.883,
+   "seconds": 83.0
+  }
+ },
+ "r2SCAN": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.882,
+   "seconds": 5.5
+  },
+  "qe": {
+   "ok": false,
+   "error": "Self-consistent ground state failed: NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.\nYou may or may not see output from other processes, depending on\nexactly when Open MPI kills them.\n--------------------------------------------------------------------------"
+  }
+ },
+ "SCAN": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.906,
+   "seconds": 5.0
+  },
+  "qe": {
+   "ok": false,
+   "error": "Self-consistent ground state failed: NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.\nYou may or may not see output from other processes, depending on\nexactly when Open MPI kills them.\n--------------------------------------------------------------------------"
+  }
+ },
+ "TPSS": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.822,
+   "seconds": 8.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.878,
+   "seconds": 8.0
+  }
+ },
+ "M06-L": {
+  "gpaw": {
+   "ok": false,
+   "error": "GPAW failed: AssertionError"
+  },
+  "qe": {
+   "ok": true,
+   "gap": 1.223,
+   "seconds": 7.0
+  }
+ },
+ "revTPSS": {
+  "gpaw": {
+   "ok": true,
+   "gap": 0.725,
+   "seconds": 8.0
+  }
+ },
+ "mBEEF": {
+  "gpaw": {
+   "ok": true,
+   "gap": 1.079,
+   "seconds": 5.0
+  }
+ },
+ "GLLB-SC": {
+  "gpaw": {
+   "ok": true,
+   "gap": 1.312,
+   "seconds": 3.5
+  }
+ },
+ "TB09": {
+  "gpaw": {
+   "ok": true,
+   "gap": 1.503,
+   "seconds": 11.0
+  },
+  "qe": {
+   "ok": false,
+   "error": "Self-consistent ground state failed: NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.\nYou may or may not see output from other processes, depending on\nexactly when Open MPI kills them.\n--------------------------------------------------------------------------"
+  }
+ },
+ "HSE03": {
+  "gpaw": {
+   "ok": true,
+   "gap": 1.494,
+   "seconds": 35.0
+  }
+ },
+ "HSE06": {
+  "gpaw": {
+   "ok": true,
+   "gap": 1.43,
+   "seconds": 41.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 2.811,
+   "seconds": 6.0
+  }
+ },
+ "B3LYP": {
+  "gpaw": {
+   "ok": true,
+   "gap": 2.046,
+   "seconds": 47.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 3.36,
+   "seconds": 5.0
+  }
+ },
+ "PBE0": {
+  "gpaw": {
+   "ok": true,
+   "gap": 2.116,
+   "seconds": 56.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 3.703,
+   "seconds": 5.5
+  }
+ },
+ "PBE+D2": {
+  "qe": {
+   "ok": true,
+   "gap": 0.682,
+   "seconds": 2.5
+  }
+ },
+ "PBE+TS": {
+  "qe": {
+   "ok": true,
+   "gap": 0.639,
+   "seconds": 2.5
+  }
+ },
+ "PBE+MBD": {
+  "qe": {
+   "ok": true,
+   "gap": 0.682,
+   "seconds": 2.5
+  }
+ },
+ "EXX": {
+  "gpaw": {
+   "ok": true,
+   "gap": 7.094,
+   "seconds": 68.0
+  },
+  "qe": {
+   "ok": true,
+   "gap": 13.44,
+   "seconds": 9.5
+  }
+ },
+ "rev-vdW-DF2": {
+  "qe": {
+   "ok": true,
+   "gap": 0.699,
+   "seconds": 92.0
+  }
+ },
+ "optB86b-vdW": {
+  "qe": {
+   "ok": true,
+   "gap": 0.719,
+   "seconds": 83.0
+  }
+ },
+ "rVV10": {
+  "qe": {
+   "ok": true,
+   "gap": 0.726,
+   "seconds": 6.0
+  }
+ },
+ "vdW-DF3-opt1": {
+  "qe": {
+   "ok": true,
+   "gap": 0.668,
+   "seconds": 83.0
+  }
+ },
+ "Gau-PBE": {
+  "qe": {
+   "ok": true,
+   "gap": 3.108,
+   "seconds": 6.0
+  }
+ }
+}

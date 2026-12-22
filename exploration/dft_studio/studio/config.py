@@ -92,6 +92,23 @@ def abinit():
     return os.path.expanduser(c) if os.path.exists(os.path.expanduser(c)) else ''
 
 
+def wannier90():
+    """wannier90.x: next to pw.x, on the PATH, or in this Python environment."""
+    for d in (qe_bin(), os.path.dirname(sys.executable), os.path.dirname(python_gpaw())):
+        if d and os.path.exists(os.path.join(d, 'wannier90.x')):
+            return os.path.join(d, 'wannier90.x')
+    return shutil.which('wannier90.x') or ''
+
+
+def qe_has_libxc(folder):
+    """Whether pw.x was built with libxc (needed for SCAN, r2SCAN, TB09 and every functional chosen from the libxc list)."""
+    try:
+        with open(os.path.join(folder, 'pw.x'), 'rb') as f:
+            return b'Libxc is not linked' not in f.read()
+    except OSError:
+        return False
+
+
 def mpirun(program_dir=''):
     """Launcher as a list. The one next to the program is preferred: mixing MPI libraries is the most common silent failure."""
     c = load()['mpirun'] or os.environ.get('DMT_MPIRUN')

@@ -534,7 +534,6 @@ add(
     'about 1 %',
     ['Zhao, Truhlar, J. Chem. Phys. 125, 194101 (2006)', '10.1063/1.2370993'],
     cost=4,
-    gpaw='MGGA_X_M06_L+MGGA_C_M06_L',
     qe='m06l',
     vasp={'METAGGA': 'M06L'},
 )

@@ -1,0 +1,388 @@
+"""GPAW job scripts for the two goals that go beyond ground-state quantities: excitations (linear-response TDDFT and the Bethe-Salpeter equation)
+and Wannier functions. Each function returns the part of calc.py that follows the shared header (see gpaw.py)."""
+
+import math
+
+import numpy as np
+
+from . import wannier as W
+
+PLANE = 3.80998212  # hbar^2 / 2m, eV A^2
+
+
+def states_below(volume, energy):
+    """Number of plane-wave states (per spin) up to a kinetic energy: how many bands reach that far above the bottom of the potential."""
+    return volume * (energy / PLANE) ** 1.5 / (6 * math.pi**2)
+
+
+def is_molecule(s):
+    from .. import advisor, structures
+
+    return advisor.character(structures.from_dict(s))[0] == 'molecule'
+
+
+def response_bands(s, o, nel):
+    """(bands used by the response, extra bands kept as a buffer for the solver)."""
+    volume = abs(np.linalg.det(np.array(s['cell'])))
+    reach = float(o.get('empty_energy') or (25 if is_molecule(s) else 60))
+    n = int(o.get('nbands') or 0) or math.ceil(nel / 2 + states_below(volume, reach))
+    return n, max(4, n // 12)
+
+
+# ---------------------------------------------------------------- excitations
+RESPONSE = '''
+# ---- excitations: linear-response time-dependent DFT
+#   chi = chi0 + chi0 (v + f_xc) chi          chi0: independent electrons, v: Coulomb repulsion, f_xc: exchange-correlation kernel
+# Every kernel uses the same chi0, so comparing them costs almost nothing. RPA leaves f_xc out.
+from gpaw.response import fxc_kernels
+from gpaw.response.coulomb_kernels import CoulombKernel
+from gpaw.response.density_kernels import DensityXCKernel
+from gpaw.response.df import Chi0DysonEquations, DielectricFunction
+
+KERNELS = {kernels}
+{scissor}
+ETA = {eta:g}                          # broadening, eV
+OMEGA_MAX = {omegamax:g}                    # highest energy, eV
+ECUT_RESPONSE = {ecut:g}                # eV; momenta up to {qmax:.2f} per Angstrom ({qkev:.1f} keV)
+MOLECULE = {molecule}                    # one molecule: no images, no macroscopic field
+DENSITY_FLOOR = 1e-4                 # electrons per bohr^3; the ALDA kernel diverges in empty space and is set to zero below this density
+
+
+def with_floor(make):
+    """GPAW's ALDA kernel, switched off where there are no electrons. Without this the f-sum rule fails badly for molecules and slabs."""
+    def build(fxc, component):
+        add = make(fxc, component)
+
+        def add_with_floor(gd, n_sR, f_R):
+            f = np.zeros_like(f_R)
+            add(gd, n_sR, f)
+            f_R += np.where(n_sR.sum(axis=0) > DENSITY_FLOOR, f, 0.0)
+        return add_with_floor
+    return build
+
+
+fxc_kernels.create_add_fxc = with_floor(fxc_kernels.create_add_fxc)
+calc.write('gs.gpw', 'all')           # the response code reads the ground state from a file, one copy per process
+df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': OMEGA_MAX}}, eta=ETA, ecut=ECUT_RESPONSE,
+                        nbands=NBANDS, eshift=SCISSOR, nblocks=world.size if MOLECULE else 1, txt='response.txt')
+w = np.asarray(df.get_frequencies())
+volume = atoms.get_volume()
+
+
+class Stored:
+    """The ALDA kernel depends on the momentum only, not on direction or frequency: build it once."""
+    def __init__(self, kernel):
+        self.kernel, self.at, self.value = kernel, None, None
+
+    def __call__(self, qpd, chi0_wGG=None):
+        if self.at is not qpd:
+            self.at, self.value = qpd, self.kernel(qpd, chi0_wGG)
+        return self.value
+
+
+def make_kernel(name):
+    if name == 'RPA':
+        return None
+    kernel = DensityXCKernel.from_functional(df.gs, df.context, functional=name)
+    return Stored(kernel) if name == 'ALDA' else kernel
+
+
+made = {{}}
+
+
+def respond(chi0, kernel, axis='x'):
+    """Diagonal of sqrt(v) chi sqrt(v): [frequency, G]. Minus its imaginary part is the energy-loss function at the momentum q + G."""
+    if kernel not in made:
+        made[kernel] = make_kernel(kernel)
+    dyson = Chi0DysonEquations(chi0, CoulombKernel.from_gs(df.gs, truncation='0D' if MOLECULE else None), made[kernel], df.gs.cd)
+    chi = dyson.calculate_vchi_symm(direction=axis, modified=MOLECULE)[1]
+    return dyson.wblocks.all_gather(np.einsum('wGG->wG', chi))
+
+
+def f_sum(loss):
+    """Electrons counted by the f-sum rule: V / (2 pi^2 a) int w L(w) dw with e^2 = 14.3996 eV A, hbar^2/m = 7.61996 eV A^2."""
+    return volume * np.trapezoid(w * loss.T, w) / (2 * np.pi**2 * 14.3996448 * 7.61996424)
+
+
+progress(1, STEPS, 'Response at long wavelength')
+chi0 = df.get_chi0([0, 0, 0])
+out = {{'w': w.tolist(), 'eta': ETA, 'scissor': SCISSOR, 'molecule': MOLECULE, 'nbands': NBANDS, 'ecut': ECUT_RESPONSE, 'kernels': {{}}}}
+for kernel in KERNELS:
+    if kernel == 'BSE':
+        continue
+    name = kernel
+    if kernel == 'LR':                # long-range kernel -alpha/q^2, strength from the dielectric constant (Botti et al., Phys. Rev. B 69, 155112 (2004))
+        eps = np.mean([out['kernels']['RPA'][a]['eps1'][0] for a in out['kernels']['RPA']])
+        out['alpha'] = {alpha} or float(max(0.0, 4.615 / eps - 0.213))
+        name = f"LR{{out['alpha']:.4f}}"
+    out['kernels'][kernel] = {{}}
+    for axis in {axes}:
+        c = respond(chi0, name, axis)[:, 0]
+        if MOLECULE:                  # polarisability in A^3
+            a = -c * volume / (4 * np.pi)
+            out['kernels'][kernel][axis] = {{'alpha1': a.real.tolist(), 'alpha2': a.imag.tolist(), 'f_sum': float(f_sum(-c.imag))}}
+        else:
+            eps = 1 / (1 + c)
+            out['kernels'][kernel][axis] = {{'eps1': eps.real.tolist(), 'eps2': eps.imag.tolist(), 'elf': (-c.imag).tolist(), 'f_sum': float(f_sum(-c.imag))}}
+    save(tddft=out)
+'''
+
+FULL = """
+# ---- the loss function at every momentum q + G: what dark-matter scattering rates are made of
+qs, weights = calc.get_ibz_k_points(), calc.get_k_point_weights()
+b = 2 * np.pi * np.linalg.inv(atoms.cell[:]).T
+table = {{'w': w, 'q': [], 'weight': []}}
+names = [n for n in KERNELS if n in ('RPA', 'ALDA')]
+rotations = [np.linalg.inv(atoms.cell[:]) @ U @ atoms.cell[:] for U in calc.wfs.kd.symmetry.op_scc]
+if not np.allclose([R @ R.T for R in rotations], np.eye(3), atol=1e-4):
+    raise ValueError('the symmetry operations are not rotations')
+table['ops'] = np.array(rotations)      # W(R q) = W(q) for each of these
+table.update({{n: [] for n in names}})
+for i, q in enumerate(qs):
+    progress(2 + i, STEPS, f'Loss function at momentum {{i + 1}} of {{len(qs)}}')
+    chi = chi0 if np.allclose(q, 0) else df.get_chi0(q)
+    Q = chi.qpd.get_reciprocal_vectors(add_q=True) / 0.529177210903
+    table['q'].append(Q)
+    table['weight'].append(np.full(len(Q), weights[i]))
+    for n in names:
+        table[n].append(-respond(chi, n).imag.T)
+    if world.rank == 0:
+        np.savez_compressed('loss_q.tmp.npz', **{{k: v if k in ('w', 'ops') else np.concatenate(v).astype('f4') for k, v in table.items()}})
+        os.replace('loss_q.tmp.npz', 'loss_q.npz')
+Q, m = np.linalg.norm(np.concatenate(table['q']), axis=1), np.concatenate(table['weight'])
+check = {{}}
+for n in names:                       # the f-sum rule holds for every kernel: a large drop against RPA means the kernel failed
+    s = f_sum(np.concatenate(table[n]).T)
+    check[n] = [[float(a), float(np.average(s[k], weights=m[k]))] for a in np.arange(0.5, Q.max(), 0.5) if (k := (Q > a - 0.25) & (Q <= a + 0.25)).any()]
+out['momenta'] = {{'qmax': float(Q.max()), 'n': len(Q), 'f_sum': check, 'done': True}}
+save(tddft=out)
+"""
+
+BSE = """
+# ---- electrons and holes that attract each other: the Bethe-Salpeter equation with a statically screened interaction
+from gpaw.response.bse import BSE
+progress(STEPS - 1, STEPS, 'Bethe-Salpeter equation')
+wb = np.linspace(0, {top:g}, {points})
+out['kernels']['BSE'] = {{'w': wb.tolist()}}
+for n, axis in enumerate({axes}):
+    bse = BSE('gs.gpw', ecut={ecut:g}, valence_bands={nv}, conduction_bands={nc}, nbands=NBANDS, eshift=SCISSOR, direction='xyz'.index(axis), mode='BSE', txt='bse.txt')
+    eps = np.asarray(bse.get_dielectric_function(w_w=wb, eta=ETA, filename=None)[1])
+    out['kernels']['BSE'][axis] = {{'eps1': eps.real.tolist(), 'eps2': eps.imag.tolist(), 'elf': (-1 / eps).imag.tolist()}}
+    save(tddft=out)
+"""
+
+
+STATES = """
+# ---- excited states one by one, bright and dark: the Casida equation in the space of filled -> empty orbitals (singlets, local kernel)
+from gpaw.lrtddft import LrTDDFT
+progress(STEPS - 1, STEPS, 'Excited states one by one')
+nocc = int(round(nel / 2))
+last = nocc + {virtual} - 1                 # highest empty orbital used
+box = atoms.copy()
+box.pbc = False
+fd = GPAW(mode='fd', h=0.22, xc=XC, nbands=last + 8, convergence={{'density': 1e-5, 'bands': last + 2}}, symmetry='off', legacy_gpaw=True, txt='states.txt')
+box.calc = fd
+box.get_potential_energy()
+levels = fd.get_eigenvalues()
+start = int(np.argmax(levels[:nocc] > levels[nocc - 1] - {depth:g}))         # filled orbitals this close (eV) to the highest one take part
+states = LrTDDFT(fd, xc='LDA', restrict={{'istart': start, 'jend': last}}, txt='casida.txt')
+states.diagonalize()
+
+
+def orbital(i):
+    d = i - nocc
+    return 'H' + (f'-{{-1 - d}}' if d < -1 else '') if d < 0 else 'L' + (f'+{{d}}' if d else '')
+
+
+rows = []
+for x in states[:{number}]:
+    f = np.asarray(x.f) ** 2
+    main = [k for k in np.argsort(-f)[:3] if f[k] > 0.1 * f.max()]
+    rows.append({{'E': float(x.get_energy() * 27.211386), 'f': float(x.get_oscillator_strength()[0]),
+                 'text': ', '.join(f'{{orbital(x.kss[int(k)].i)}} -> {{orbital(x.kss[int(k)].j)}} ({{100 * f[k] / f.sum():.0f}} %)' for k in main)}})
+save(casida=sorted(rows, key=lambda x: x['E']), orbital_energies=(levels - levels[nocc - 1])[start:last + 1].tolist())
+"""
+
+
+def tddft(p, s, o, f, c):
+    from .gpaw import _cubic, gap_shift
+
+    mol = is_molecule(s)
+    kernels = [
+        k for k in o.get('kernels') or ['RPA', 'ALDA'] if not (mol and k in ('LR', 'Bootstrap', 'BSE'))
+    ]
+    if 'LR' in kernels and 'RPA' not in kernels:
+        kernels.insert(0, 'RPA')
+    full, bse = bool(o.get('momenta')), 'BSE' in kernels
+    states = int(o.get('states') or 0) if mol else 0
+    ecut = float(o.get('ecut_resp') or 60)
+    axes = ['x', 'y', 'z'] if mol or not _cubic(s) else ['x']
+    q = math.sqrt(ecut / PLANE)
+    steps = f'2 + {"len(calc.get_ibz_k_points())" if full else 0} + {int(bse) + (states > 0)}'
+    text = c['ground']('1', forces=False) + f'\n\nNBANDS, STEPS = {c["nbands"]}, {steps}\n'
+    text += RESPONSE.format(
+        kernels=kernels,
+        scissor=gap_shift({k: v for k, v in o.items() if not (mol and k == 'gap_target')}),
+        eta=float(o.get('eta') or 0.1),
+        omegamax=float(o.get('omegamax') or (40 if mol else 60)),
+        ecut=ecut,
+        qmax=q,
+        qkev=q * 1.97327,
+        molecule=mol,
+        alpha=float(o.get('alpha') or 0),
+        axes=axes,
+    )
+    if full:
+        text += FULL.format()
+    if states:
+        text += STATES.format(
+            number=states, virtual=int(o.get('virtual') or max(8, states)), depth=float(o.get('depth') or 4)
+        )
+    if bse:
+        text += BSE.format(
+            top=float(o.get('bse_max') or 15),
+            points=601,
+            axes=axes,
+            ecut=min(ecut, 50.0),
+            nv=int(o.get('bse_valence') or 4),
+            nc=int(o.get('bse_conduction') or 4),
+        )
+    return text
+
+
+# ---------------------------------------------------------------- Wannier functions
+WANNIER_BANDS = """
+if abs(nel - 2 * NOCC) > 1e-6:
+    raise ValueError(f'{{nel:g}} electrons in this calculation, but the input was made for {{2 * NOCC}}')
+
+# ---- bands along the standard path, to compare the Wannier interpolation with
+progress(1, 3, 'Bands along the path')
+path = atoms.cell.bandpath({path}npoints={npoints})
+x, ticks, labels = path.get_linear_kpoint_axis()
+SHOW = max(FIRST + NUM_BANDS, NOCC + 4)
+b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=SHOW + 6, convergence={{'bands': SHOW}}, txt='bands.txt')
+ep = np.array([[b.get_eigenvalues(kpt=i)[:SHOW] for i in range(len(path.kpts))]])
+save(gap_path=edges(ep, path.kpts, nel, calc.get_fermi_level(), 2),
+     bands={{'x': x.tolist(), 'ticks': [[float(a), l] for a, l in zip(ticks, labels)], 'e': ep.tolist(), 'kpts': path.kpts.tolist(), 'electrons_per_band': 2}})
+
+# ---- Bloch states on the full k-point grid
+progress(2, 3, 'Bloch states on the full grid')
+points = [[i / GRID[0], j / GRID[1], k / GRID[2]] for i in range(GRID[0]) for j in range(GRID[1]) for k in range(GRID[2])]
+g = calc.fixed_density(kpts=points, symmetry='off', nbands=SHOW + 6, convergence={{'bands': SHOW}}, txt='grid.txt')
+E = np.array([g.get_eigenvalues(kpt=i)[:SHOW] for i in range(len(points))])
+window = windows(E, NOCC, NUM_WANN, NUM_BANDS, FIRST, FROZ_MAX)
+g.write('grid.gpw', 'all')
+save(window=window)
+if world.rank == 0:
+    write_win('wannier.win', atoms.cell[:], atoms.get_chemical_symbols(), atoms.get_scaled_positions(), GRID, points, NUM_WANN, NUM_BANDS, window, ORBITALS)
+    with open('wannier.eig', 'w') as f:
+        for i in range(len(points)):
+            for n in range(NUM_BANDS):
+                f.write(f'{{n + 1}} {{i + 1}} {{E[i, FIRST + n]:.12f}}\\n')
+"""
+
+OVERLAPS = '''"""{title}: overlaps and starting orbitals for wannier90, from the Bloch states in grid.gpw. Written by DFT Studio.
+
+Run after calc.py and `wannier90.x -pp wannier` (which lists the neighbouring k-points in wannier.nnkp):   gpaw python overlaps.py"""
+import json
+import re
+
+import numpy as np
+from gpaw import GPAW
+from scipy.linalg import qr
+from scipy.special import erfc
+
+FIRST, NUM_BANDS, NUM_WANN = {first}, {num_bands}, {num_wann}       # the first band used, how many bands, how many Wannier functions
+ORBITALS = {orbitals}                                 # also write the wavefunctions, so that wannier90 can draw the orbitals
+
+with open('results.json') as f:
+    window = json.load(f)['window']
+calc = GPAW('grid.gpw', txt=None)
+kpts, wfs, spos = calc.get_bz_k_points(), calc.wfs, calc.get_atoms().get_scaled_positions()
+nk, volume = len(kpts), calc.get_atoms().get_volume()
+E = np.array([calc.get_eigenvalues(kpt=k)[FIRST:FIRST + NUM_BANDS] for k in range(nk)])
+
+# smooth wavefunctions u(r) = exp(-ikr) psi(r) on the grid, and the projections that carry the PAW correction near each atom
+u, P = [], []
+for k in range(nk):
+    u.append(np.array([calc.get_pseudo_wave_function(band=n, kpt=k, periodic=True) for n in range(FIRST, FIRST + NUM_BANDS)], complex))
+    P.append(np.asarray(wfs.collect_projections(k, 0))[FIRST:FIRST + NUM_BANDS])
+shape = u[0].shape[1:]
+dv = volume / np.prod(shape)
+frac = np.stack(np.meshgrid(*[np.arange(n) / n for n in shape], indexing='ij'), -1)
+dO, atom = np.zeros((P[0].shape[1],) * 2), np.zeros(P[0].shape[1], int)
+i = 0
+for a, setup in enumerate(wfs.setups):
+    dO[i:i + setup.ni, i:i + setup.ni] = setup.dO_ii
+    atom[i:i + setup.ni] = a
+    i += setup.ni
+
+# ---- overlaps M_mn = <u_mk | u_n,k+b> between neighbouring k-points
+with open('wannier.nnkp') as f:
+    text = f.read()
+rows = re.search(r'begin nnkpts\\s+(\\d+)\\n(.*?)end nnkpts', text, re.S)
+pairs = np.array([[int(v) for v in line.split()] for line in rows[2].strip().splitlines()])
+with open('wannier.mmn', 'w') as f:
+    f.write(f'GPAW\\n{{NUM_BANDS}} {{nk}} {{int(rows[1])}}\\n')
+    for k1, k2, *G in pairs:
+        phase = np.exp(-2j * np.pi * (frac @ np.array(G)))
+        M = np.einsum('mxyz,nxyz->mn', u[k1 - 1].conj(), u[k2 - 1] * phase, optimize=True) * dv
+        shift = kpts[k2 - 1] + np.array(G) - kpts[k1 - 1]             # the projections belong to psi = exp(ikr) u, so the whole step b counts
+        M += P[k1 - 1].conj() @ (dO * np.exp(-2j * np.pi * (spos[atom] @ shift))) @ P[k2 - 1].T
+        f.write('%d %d %d %d %d\\n' % (k1, k2, *G))
+        f.write(''.join(f'{{v.real:.12f}} {{v.imag:.12f}}\\n' for v in M.T.ravel()))
+
+# ---- starting orbitals from the density matrix itself (SCDM): pick the grid points where the states at Gamma are most independent
+occupation = np.ones_like(E) if window['isolated'] else 0.5 * erfc((E - window['scdm_mu']) / window['scdm_sigma'])
+gamma = int(np.argmin(np.linalg.norm(kpts, axis=1)))
+psi = occupation[gamma][:, None] * u[gamma].reshape(NUM_BANDS, -1).conj()
+columns = qr(psi, mode='r', pivoting=True)[1][:NUM_WANN]
+where = frac.reshape(-1, 3)[columns]
+with open('wannier.amn', 'w') as f:
+    f.write(f'SCDM\\n{{NUM_BANDS}} {{nk}} {{NUM_WANN}}\\n')
+    for k in range(nk):
+        A = occupation[k][:, None] * u[k].reshape(NUM_BANDS, -1)[:, columns].conj() * np.exp(-2j * np.pi * (where @ kpts[k])) * np.sqrt(dv)
+        for m in range(NUM_WANN):
+            f.write(''.join(f'{{n + 1}} {{m + 1}} {{k + 1}} {{A[n, m].real:.12f}} {{A[n, m].imag:.12f}}\\n' for n in range(NUM_BANDS)))
+
+# ---- wavefunctions for drawing (Fortran unformatted records)
+if ORBITALS:
+    def record(f, data):
+        n = np.array([data.nbytes], np.int32)
+        n.tofile(f)
+        data.tofile(f)
+        n.tofile(f)
+
+    for k in range(nk):
+        with open(f'UNK{{k + 1:05d}}.1', 'wb') as f:
+            record(f, np.array([*shape, k + 1, NUM_BANDS], np.int32))
+            for n in range(NUM_BANDS):
+                record(f, u[k][n].astype(np.complex128).ravel(order='F'))
+print('overlaps written:', len(pairs), 'pairs of k-points,', NUM_BANDS, 'bands')
+'''
+
+
+def wannier(p, s, o, f, c):
+    from .. import workflow
+
+    nel = sum(workflow.VALENCE[a[0]] for a in s['atoms'])
+    n = W.plan(c['job'], nel, W.VALENCE)
+    c['plan'].update(n)
+    head = (
+        f'\n\n# ---- Wannier functions: what goes in\nNUM_WANN, NUM_BANDS = {n["num_wann"]}, {n["num_bands"]}\nFIRST, NOCC = {n["first"]}, {n["nocc"]}                      # lowest bands left out, filled bands\n'
+        f'GRID = {tuple(n["grid"])}                       # k-points for the Bloch states (no symmetry used)\nFROZ_MAX = {n["froz_max"]}                      # eV above the valence band top; None: chosen from the bands\nORBITALS = {n["orbitals"]}\n'
+    )
+    return (
+        c['ground']('3')
+        + head
+        + W.WINDOWS
+        + WANNIER_BANDS.format(
+            path=f"path='{o['path']}', " if o.get('path') else '', npoints=int(o.get('npoints') or 100)
+        )
+    )
+
+
+def overlaps(job, plan):
+    return OVERLAPS.format(
+        title=job['name'], **{k: plan[k] for k in ('first', 'num_bands', 'num_wann', 'orbitals')}
+    )

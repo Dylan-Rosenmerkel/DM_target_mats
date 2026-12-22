@@ -490,10 +490,40 @@ def headline(d, j):
             if g in ('scf', 'bands', 'dos') and gp:
                 t = 'metal' if gp.get('metal') else f'gap {gp["gap"]:.3f} eV'
             elif g == 'eos' and r.get('eos', {}).get('B_GPa'):
-                t = f'a {r["eos"]["cellpar"][0]:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
+                at = S.from_dict(
+                    j['structure']
+                )  # quote the lattice constant of the usual (conventional) cell
+                a = S.conventional(at).cell.lengths()[0] * (r['eos']['V0'] / at.get_volume()) ** (1 / 3)
+                t = f'a {a:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
             elif g == 'relax' and r.get('relax', {}).get('frames'):
                 t = f'{len(r["relax"]["frames"])} steps, force {r["relax"]["frames"][-1].get("fmax", 0):.3f} eV/A'
-            elif g in ('interface', 'slab', 'elastic', 'phonons', 'defect', 'optics', 'converge') and r:
+            elif g == 'tddft' and r:
+                x = analysis.sections(j, r, d)['extra']
+                if x.get('molecule', {}).get('kernels'):
+                    q = x['molecule']['kernels'][x['molecule']['main']]
+                    e = next((v['E'] for v in q['peaks'] if v['f'] > 0.01), None)
+                    t = f'first bright line {e:.2f} eV' if e else None
+                elif x.get('optics'):
+                    q = next(iter(x['optics']['dirs'].values()))
+                    t = f'dielectric constant {q["eps_inf"]:.3g}, loss peak {q["plasmon_eV"]:.1f} eV'
+                elif r.get('loss_line'):
+                    q = r['loss_line'][0]
+                    t = f'loss peak {q["w"][int(np.argmax(q["elf"]))]:.1f} eV at {q["q_invA"]:g} 1/A'
+            elif (
+                g
+                in (
+                    'interface',
+                    'slab',
+                    'elastic',
+                    'phonons',
+                    'defect',
+                    'optics',
+                    'converge',
+                    'dfpt',
+                    'wannier',
+                )
+                and r
+            ):
                 s = analysis.sections(j, r, d)
                 want = {
                     'interface': 'Valence band offset',
@@ -501,6 +531,8 @@ def headline(d, j):
                     'elastic': 'Bulk modulus',
                     'phonons': 'Highest frequency',
                     'optics': 'Dielectric constant (electronic)',
+                    'dfpt': 'Static dielectric constant',
+                    'wannier': 'Average spread',
                 }.get(g)
                 for q in s['sections']:
                     for i in q['items']:

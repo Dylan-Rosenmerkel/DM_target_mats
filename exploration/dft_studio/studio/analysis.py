@@ -10,6 +10,7 @@ import os
 import numpy as np
 
 from . import methods as M
+from . import response as X
 from . import structures as S
 from .files import read_json
 
@@ -268,9 +269,16 @@ def phonons(folder, mesh=None, npoints=140):
     T2E = 4.135667696  # THz -> meV
     bp = Cell(np.array(u.cell)).bandpath(npoints=npoints)
     x, X, L = bp.get_linear_kpoint_axis()
-    F, _gv = [], []
-    for q in bp.kpts:
-        F.append((ph.get_frequencies(q) * T2E).tolist())
+    F = []
+    for i, q in enumerate(bp.kpts):
+        if ph.nac_params and np.allclose(
+            q, np.round(q)
+        ):  # at Gamma a polar crystal depends on the direction one comes from
+            d = bp.kpts[i + 1] - q if i + 1 < len(bp.kpts) else bp.kpts[i - 1] - q
+            ph.run_qpoints([q - np.round(q)], nac_q_direction=d)
+            F.append((np.array(ph.qpoints.frequencies)[0] * T2E).tolist())
+        else:
+            F.append((ph.get_frequencies(q) * T2E).tolist())
     n = mesh or [
         max(4, int(math.ceil(2 * math.pi * np.linalg.norm(b) / 0.10)))
         for b in np.linalg.inv(np.array(u.cell)).T
@@ -283,7 +291,8 @@ def phonons(folder, mesh=None, npoints=140):
         if hasattr(ph, 'get_total_dos_dict')
         else {'frequency_points': ph.total_dos.frequency_points, 'total_dos': ph.total_dos.dos}
     )
-    ph.run_thermal_properties(t_min=0, t_max=1000, t_step=10)
+    # modes below 0.01 THz are the three rigid shifts at Gamma: no thermal weight
+    ph.run_thermal_properties(t_min=0, t_max=1000, t_step=10, cutoff_frequency=0.01)
     th = (
         ph.get_thermal_properties_dict()
         if hasattr(ph, 'get_thermal_properties_dict')
@@ -532,7 +541,11 @@ def sections(job, r, folder):
     extra = {}
     gp = r.get('gap_path') or r.get('gap')
     f = M.functional(job['params']['functional'])
-    if gp and gp.get('gap') is not None and g in ('scf', 'bands', 'dos', 'relax', 'optics'):
+    if (
+        gp
+        and gp.get('gap') is not None
+        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'wannier')
+    ):
         I = []
         if gp.get('metal'):
             I.append(
@@ -689,9 +702,12 @@ def sections(job, r, folder):
         )
     if r.get('converge'):
         extra['recommend'] = recommend(r['converge'])
-    if r.get('optics'):
+    out += X.sections(job, r, folder, extra)
+    o = X.optics_of(r)
+    if o:
         nv = r.get('nelectrons')
-        O = extra['optics'] = optics(r['optics'], at.get_volume(), nv)
+        O = extra['optics'] = optics(o, at.get_volume(), nv)
+        O['kernel'] = o.get('kernel')
         for a, d in O['dirs'].items():
             I = [
                 item('Dielectric constant (electronic)', d['eps_inf'], '', 'Atoms held still'),
@@ -1049,21 +1065,23 @@ def trust(job, r, st, extra):
         )
         sc = np.array(r.get('supercell') or [1, 1, 1])[:, None] * at.cell[:]
         L = min(np.linalg.norm(v) for v in sc)
+        direct = bool(r.get('dfpt'))
+        text = f'Forces are followed out to {L:.1f} A.' if direct else f'Shortest repeat {L:.1f} A.'
+        if L < 9.5:
+            text += (
+                ' Below about 10 A the forces can reach around the cell. Frequencies suffer little, sound speeds a lot '
+                f'(up to a factor of 2); try the next larger {"grid" if direct else "supercell"}.'
+            )
         add(
             'ok' if L >= 9.5 else 'warn',
-            'Supercell size',
-            f'Shortest repeat {L:.1f} A.'
-            + (
-                ''
-                if L >= 9.5
-                else ' Below about 10 A the forces can reach around the cell. Frequencies suffer little, sound speeds a lot (up to a factor of 2); try the next larger supercell.'
-            ),
+            'Momentum grid of the vibrations' if direct else 'Supercell size',
+            text,
         )
-        if len(els) > 1:
+        if len(els) > 1 and not (r.get('dfpt') or {}).get('born'):
             add(
                 'info',
                 'Polar crystal',
-                'The splitting between longitudinal and transverse optical modes at long wavelength is not included (it needs Born charges).',
+                'The splitting between longitudinal and transverse optical modes at long wavelength is not included (it needs Born charges). The DFPT goal includes it.',
             )
     if p.get('_strain') or g == 'interface':
         i = extra.get('interface')
@@ -1110,6 +1128,7 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
+    X.trust(job, r, st, extra, add)
     for d in (extra.get('optics') or {}).get('dirs', {}).values():
         q = abs(d['kk'] / d['kk_expected'] - 1)
         add(
@@ -1226,4 +1245,5 @@ def tables(job, r, extra):
                     for v in r['converge'][k]
                 ]
             )
+    X.tables(job, r, extra, row, T)
     return T

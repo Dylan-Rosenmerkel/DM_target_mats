@@ -91,6 +91,9 @@ def functional(i):
     return CUSTOM if i == 'libxc' else get(FUNCTIONALS, i)
 
 
+# elements for which GPAW has PBE and LDA datasets only
+LANTHANIDES = {*['La', 'Ce', 'Pr', 'Nd', 'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb', 'Lu']}
+
 ENGINES = [
     {
         'id': 'gpaw',
@@ -122,6 +125,8 @@ ENGINES = [
             'slab',
             'interface',
             'defect',
+            'tddft',
+            'wannier',
         ],
     },
     {
@@ -153,6 +158,9 @@ ENGINES = [
             'elastic',
             'slab',
             'interface',
+            'dfpt',
+            'tddft',
+            'wannier',
         ],
     },
     {
@@ -280,8 +288,31 @@ GOALS = [
         'what': 'Puts one impurity, vacancy or extra atom into a supercell, in several charge states. Gives the donor and acceptor levels and the formation energy. Made in the Defects page.',
         'needs_energy': True,
     },
+    {
+        'id': 'dfpt',
+        'name': 'Vibrations and electric response (DFPT)',
+        'icon': 'dfpt',
+        'q': 'How do the atoms and the electrons answer a small push or an electric field?',
+        'what': 'Density-functional perturbation theory computes the response directly, with no supercell. Gives phonons including the splitting of polar crystals, Born charges, the infrared spectrum, and the electronic and static dielectric constants.',
+        'needs_energy': True,
+    },
+    {
+        'id': 'tddft',
+        'name': 'Excitations (TDDFT, BSE)',
+        'icon': 'tddft',
+        'q': 'Which energies can it absorb once electrons and holes feel each other?',
+        'what': 'Time-dependent DFT adds the interaction between excited electrons that the simple dielectric function leaves out. For crystals: spectra with several kernels and excitons. For organic molecules: excitation energies and strengths. Optionally the full loss function at every momentum, for scattering rates with direction.',
+    },
+    {
+        'id': 'wannier',
+        'name': 'Wannier functions',
+        'icon': 'wannier',
+        'q': 'Which bonds and orbitals are the bands made of?',
+        'what': 'Turns the spread-out Bloch states into orbitals that sit on one atom or bond each. Gives the orbitals in 3D, their centres and sizes, very fine band structures at almost no cost, and a tight-binding model to download.',
+    },
 ]
-NEEDS_ENERGY = ('relax', 'converge', 'eos', 'phonons', 'elastic', 'defect', 'slab', 'interface')
+NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library
+NEEDS_ENERGY = ('relax', 'converge', 'eos', 'phonons', 'elastic', 'defect', 'slab', 'interface', 'dfpt')
 
 SMEARING_HELP = (
     'Fractional filling near the Fermi level. Needed for metals and helps narrow-gap materials converge.'
