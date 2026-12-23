@@ -40,7 +40,7 @@ Q.SPECIES.setdefault('BP', ('B', 'P')); Q.MASS.setdefault('B', 10.81)
 RES = os.path.join(HERE, '..', 'results', 'mixed001.json')
 A_SI, ECUT, D_SI = C.A_SI, 60, C.A_SI / 4
 K.BOND.update({('In', 'Si'): 2.51, ('As', 'In'): 2.62, ('As', 'Ga'): 2.47, ('As', 'Si'): 2.41, ('In', 'P'): 2.55, ('Ga', 'P'): 2.39, ('P', 'Si'): 2.32})   # A, relaxed GaP_InAs_III
-K.BOND.update({('B', 'Si'): 2.10, ('B', 'P'): 2.05, ('Al', 'Si'): 2.44, ('Al', 'P'): 2.38})     # start values; boron stretched on silicon's lattice
+K.BOND.update({('B', 'Si'): 2.12, ('B', 'P'): 2.18, ('Al', 'Si'): 2.44, ('Al', 'P'): 2.38})     # start values; boron: they give the relaxed plane spacings of GaP_BP_III (true bonds 2.09)
 EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9)   # static, experiment
 
 

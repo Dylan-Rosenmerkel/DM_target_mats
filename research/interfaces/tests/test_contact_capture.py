@@ -21,3 +21,10 @@ def test_flux_is_conserved_and_symmetric():
 
 def test_no_capture_without_a_phonon():
     assert C.capture(0.02, 0.0, e_film=0.02, e_si=0.01)['total'] == 0.0
+
+
+def test_level_as_stepping_stone():
+    a = [C.t_max(e, 0.24) for e in (0.01, 0.06, 0.12, 0.18, 0.23)]                          # worst in the middle of the step, harmless near the edges
+    assert min(a) == a[2] and C.t_max(0.25, 0.24) == C.t_max(None, 0.24) >= max(a)
+    r = np.log(C.dark_steps(0.15, 0.24, 41.) / C.dark_steps(0.15, 0.24, 40.)) / (1 / (8.617e-5 * 40) - 1 / (8.617e-5 * 41))
+    assert abs(r - 0.15) < 0.01                                                              # activation energy = the larger step

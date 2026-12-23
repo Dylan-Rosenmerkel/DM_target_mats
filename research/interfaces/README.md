@@ -1015,6 +1015,21 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   [boron on Si(100) orders 2x1 and is fully active up to exactly half a layer](https://vufind.lboro.ac.uk/PrimoRecord/cdi_crossref_primary_10_1063_1_103785), the amount needed here, and the layer
   [survives under crystalline silicon](https://vufind-test.katalog.k.utb.cz/SummonRecord/FETCH-LOGICAL-c2941-9fdd4ce94f5cf7b5565b7fd0990e803d0ae8e1647a4e0d64f9cae348050484653). (Search summaries, papers not read. In the
   [surface structure](https://scilit.com/publications/a41d553e711914a27b3db6f5dd530bae) the boron sits one plane below the silicon dimers; with silicon left between B and P the dipole would be larger.) Aluminium (`--wet AlP`) runs after it.
+- **Boron contact, relaxed (`GaP_BP_III`): no filled level above silicon's valence band.** The top filled state lies at -0.11 eV (gallium: +0.09 in the same thin cell), so there is nothing to trap a hole. In its place an EMPTY
+  level appears at +0.17/+0.21 eV, half of it on the contact planes. An empty level cannot catch a hole. The shift is a little smaller: Ev(GaP) - Ev(Si) = -0.54 (strain route) to -0.57 eV (atom route), so the contact term is
+  -0.24 to -0.27 instead of -0.31 eV; for InAs that gives a shift of about -0.18 to -0.28 eV and Ec(InAs) - Ev(Si) = 0.20-0.30 eV. Bonds: B-Si and B-P 2.09 A, the silicon beside boron is stretched (Si-P 2.41, against 2.32 with gallium).
+  Limits: PBE places empty states too low, thin silicon (17-plane run and a GaAs film on the same contact are next), perfect order assumed.
+- **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
+  (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
+  | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |
+  |---|---|---|---|---|---|---|---|
+  | 0.16 eV | 29 | 21 | 20 | 24 | 29 | 29 | 29 |
+  | 0.20 eV | 36 | 28 | 20 | 24 | 30 | 33 | 36 |
+  | 0.24 eV | 44 | 36 | 26 | 24 | 30 | 33 | 39 |
+  | 0.30 eV | 54 | 46 | 37 | 34 | 30 | 33 | 39 |
+  So a level in the middle of the step is the worst place, and the earlier T max (40-44 K, then 29-44 K) were too high for contacts with a level. **Gallium under InAs (level 0.15-0.2, step 0.16-0.24): 29-39 K.**
+  Boron: 33 K if its empty level stays at 0.17 eV, 37-54 K if the level lies above Ec(InAs). A filled level with a small step up to Ec also loses its electrons quickly; the positive charge left behind would weaken the
+  field in the film (not modelled yet). An empty level does not have this problem.
 - Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
