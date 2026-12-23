@@ -1058,7 +1058,7 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   'checkerboard lower by 0.9 eV' both came from the coarse relaxation meshes, whose error between the two cell shapes is about 3 eV per cell.
 - **The Al-P half layers hold no trap (state maps of `Si_AlP1_pn`, `Ge_AlP1_pn`).** In silicon the top filled states are ordinary silicon states (-0.06 eV, 82 % silicon). In germanium they sit at +0.11/+0.12 eV and spread over silicon (54 %) and film (28 %), the
   contact has no more than its share of the cell (18 %): the top of the squeezed Ge film, not a contact level. A dipole of two half planes a distance apart avoids the level that III-V contacts have.
-- **Gallium and aluminium stay next to the phosphorus (relaxation-mesh energies, same cell shape and mesh; leftover strain, ~0.07 eV per cell for boron, not removed; dense values follow in `order_energy.json`):**
+- **Gallium and aluminium stay next to the phosphorus (relaxation-mesh energies, same cell shape and mesh; the dense mesh gives the same +0.66 eV for gallium, aluminium is running):**
   | atom | one plane deeper against direct contact, per atom | shift of GaP when deeper | levels when deeper (thin silicon) |
   |---|---|---|---|
   | B | **-0.27 eV** (dense, strain removed: -0.24) | -1.06 eV | empty -0.01 / +0.05 |
@@ -1066,8 +1066,19 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | Al | **+0.97 eV** | -1.14 eV | empty +0.10 / +0.23 |
   Only boron, the small atom, wants to go deeper. The buried Ga and Al start structures had no PBE gap, so they were relaxed with 5 mRy smearing; relaxed, both have a gap again (0.21 / 0.17 eV) and no filled level above silicon's valence band. Correction: the
   earlier note that buried gallium is as unusable as buried boron held for the unrelaxed structure only. It does not matter for InAs, since gallium will not go there. This is a comparison of two ordered end states, not of the barrier or of partial mixing.
-- **Idea: use the large shift of buried boron for InSb.** InSb starts at +0.66 +- 0.1 eV and no other contact comes near what it needs. Scaled with 1/(eps a), buried boron gives -0.51 to -0.74 eV: Ev(InSb) - Ev(Si) = -0.08 to +0.15 eV, just at the edge. Boron
-  would sit where it wants to. Open: the empty level, at silicon's valence band under GaP; it rises with the film's valence band (`GaAs_BP_III_sub`, queued, measures how fast).
+- **Buried boron under GaAs (`GaAs_BP_III_sub`): Ev(GaAs) - Ev(Si) = -0.64 eV (film squeezed onto silicon), -0.72 eV (relaxed film).** Contact term -0.78 to -0.80 eV, not smaller than on GaP (-0.75), although 1/(eps a) predicts a smaller one. No filled level above
+  silicon's valence band. The empty level sits at +0.02 / +0.08 eV: it rose by only 0.03-0.04 eV while the film's valence band rose by 0.42 eV, so it belongs to silicon and boron (91 % of its weight), not to the film.
+- **Proposed film for buried boron: Ga(x)In(1-x)Sb instead of InSb.** Its valence band stays within 0.03 eV from InSb to GaSb (Vurgaftman et al. 2001) while the gap goes from 0.235 to 0.81 eV, so one contact fits all x and x sets the gap. Start Ev(film) - Ev(Si) = +0.63 to +0.66
+  (+-0.1) eV; contact term carried over from GaP and GaAs -0.51 to -0.79 eV; result -0.16 to +0.15 eV. **The window needs a value below 0, so this is possible but not shown.** Highest temperature for the dark goal, from `scripts/contact_capture.py`, with the level at +0.07 eV
+  (extrapolated from GaP and GaAs):
+  | x (Ga) | gap (eV) | Ev(film) = 0 | -0.08 | -0.15 eV |
+  |---|---|---|---|---|
+  | 0 (InSb) | 0.23 | 31 K | 16 K | 14 K |
+  | 0.4 | 0.37 | 55 K | 40 K | 28 K |
+  | 0.5 | 0.42 (as InAs) | 64 K | 50 K | 37 K |
+  | 0.6 | 0.48 | 75 K | 61 K | 49 K |
+  At the gap of InAs this is warmer than InAs on gallium (29-39 K), without a hole trap, and boron sits where it wants to. Open: (1) the shift under an antimonide (`AlSb_BP_III_sub`, queued; Ev(GaInSb) = Ev(AlSb) + 0.38 to 0.41 eV), (2) whether the level stays above
+  silicon's valence band in thick silicon (`GaAs_BP_III_sub_si17`, queued; below it, electrons fall in and leave holes), (3) lattice mismatch 12-19 %: defects at the contact are not in these cells.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |

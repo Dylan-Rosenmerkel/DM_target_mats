@@ -35,13 +35,14 @@ import qe_dipole001 as C                                     # noqa: E402
 import qe_contact001 as K                                    # noqa: E402  (strained bulk film)
 Q, paths = C.Q, C.paths
 K.ZV.update(P=5, Al=3, In=13, Sb=15, B=3)
+Q.SPECIES.setdefault('AlSb', ('Al', 'Sb')); Q.A_EXP.setdefault('AlSb', 6.136)     # antimonide test film: same anion as GaInSb, but keeps a PBE gap
 Q.SPECIES.setdefault('BP', ('B', 'P')); Q.MASS.setdefault('B', 10.81)
 
 RES = os.path.join(HERE, '..', 'results', 'mixed001.json')
 A_SI, ECUT, D_SI = C.A_SI, 60, C.A_SI / 4
 K.BOND.update({('In', 'Si'): 2.51, ('As', 'In'): 2.62, ('As', 'Ga'): 2.47, ('As', 'Si'): 2.41, ('In', 'P'): 2.55, ('Ga', 'P'): 2.39, ('P', 'Si'): 2.32})   # A, relaxed GaP_InAs_III
 K.BOND.update({('B', 'Si'): 2.12, ('B', 'P'): 2.18, ('Al', 'Si'): 2.44, ('Al', 'P'): 2.38})     # start values; boron: they give the relaxed plane spacings of GaP_BP_III (true bonds 2.09)
-EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9)   # static, experiment
+EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9, AlSb=12.0, GaSb=15.7, InSb=16.8)   # static, experiment
 
 SMEAR = ", occupations='smearing', smearing='mv', degauss=0.005"
 
