@@ -103,3 +103,8 @@ def test_boron_in_rows_2x1():
     b = lambda i: near[i].count('B')                                         # noqa: E731
     assert sorted(map(b, (20, 21))) == [0, 2] and [b(36), b(37)] == [1, 1]    # P: two boron or none at one contact, one each at the other
     assert [b(16), b(17)] == [1, 1] and sorted(map(b, (0, 1))) == [0, 2]      # silicon below: the other way round
+
+
+def test_strain_energy_of_the_fixed_cell_height():
+    import order_energy as O
+    e = O.strain_energy(dict(eps_Si=-0.0152, eps_X=-0.0163), 5.469**2 * 26.2); assert 0.08 < e < 0.10 and O.strain_energy(dict(eps_Si=0, eps_X=0), 784) == 0
