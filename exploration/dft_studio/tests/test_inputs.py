@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from ase.build import bulk, graphene, molecule
 
-from studio import advisor, analysis, barrier, config, library, ribbons, server, workflow
+from studio import advisor, analysis, barrier, config, library, ribbons, runner, server, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.engines import qe, qe_coupling
@@ -461,3 +461,27 @@ def test_the_crystal_behind_a_surface_has_k_points_of_its_own(si, engine, goal, 
             ]
         assert found[:2] == grid[:2] and found[2] > 1
         assert height / found[2] <= step * 1.01 and height / (found[2] - 1) > 0.8 * step
+
+
+AWKWARD = 'It\'s a """test"""\n of \\N{x} {a} %s \\'
+
+
+@pytest.mark.parametrize(('engine', 'goal'), [c for c in CASES if c[0] != 'vasp'])
+def test_any_name_will_do(si, engine, goal):
+    """Names that a person types stand in scripts and input files. Quotes, backslashes, braces and line breaks must do no harm there."""
+    q = request(si, goal, engine)
+    q['name'] = AWKWARD
+    for k in ('nameA', 'nameB'):
+        if k in (q.get('extra') or {}):
+            q['extra'][k] = AWKWARD
+    job, build = workflow.prepare(q)
+    assert job['name'] == AWKWARD  # the pages show what was typed
+    seen = False
+    for name, text in build['files'].items():
+        if name.endswith('.py'):
+            compile(text, name, 'exec')
+        lines = [line for line in text.splitlines() if '”””test”””' in line]
+        seen = seen or bool(lines)
+        assert '"""test' not in text and all('It’s a' in line and '%s /' in line for line in lines)
+    assert seen
+    assert not [line for line in runner.shell(dict(job, steps=[])).splitlines() if line.startswith(' of ')]

@@ -471,7 +471,7 @@ SOC_SCF = """
 # ---- spin-orbit coupling
 progress(1, 2, 'Spin-orbit coupling')
 es = spin_orbit(calc)                                         # on every k-point of the full grid
-gap_soc = edges(es, calc.get_bz_k_points(), nel, calc.get_fermi_level(), 1)
+gap_soc = edges(es, calc.get_bz_k_points(), nel, fermi_level(calc), 1)
 save(gap_scalar=gap, gap=gap_soc)
 """
 
@@ -597,7 +597,7 @@ save(converged=downhill({'FrechetCellFilter(atoms)' if cell else 'atoms'}, FMAX,
         + """calc = attach(atoms)
 energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)
-save(energy_eV=float(energy), gap=edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins()))
+save(energy_eV=float(energy), gap=edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins()))
 """
     )
 
@@ -645,10 +645,14 @@ x, ticks, labels = path.get_linear_kpoint_axis()
 nshow = int(np.ceil(nel / 2)) + {int(o.get('empty', 12))}                       # bands to converge and plot
 b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=nshow + {c['nsoc'] if soc else 6}, convergence={{'bands': nshow{' + ' + str(c['nsoc'] - 6) if soc else ''}}}, txt='bands.txt')
 ep = np.array([[b.get_eigenvalues(kpt=i, spin=s)[:nshow] for i in range(len(path.kpts))] for s in range(nspin)])
-gp = edges(ep, path.kpts, nel, calc.get_fermi_level(), 3 - nspin)
+gp = edges(ep, path.kpts, nel, fermi_level(calc), 3 - nspin)
 # the same k-point in both runs must give the same energies; otherwise the fixed density lost part of the potential (known for some meta-GGAs)
 g0, g1 = np.where(np.abs(k).sum(1) < 1e-6)[0], np.where(np.abs(path.kpts).sum(1) < 1e-6)[0]
-drift = float(np.abs(e[0, g0[0], :nshow - 6] - ep[0, g1[0], :nshow - 6][:e.shape[2]])[:int(nel / 2) + 1].max()) if len(g0) and len(g1) else None
+drift = None
+if len(g0) and len(g1):
+    m = min(nshow, e.shape[2])
+    once, again = e[:, g0[0], :m], ep[:, g1[0], :m]
+    drift = float(np.abs(once - again)[once < np.atleast_1d(fermi_level(calc))[:, None]].max(initial=0))      # filled states
 save(bands={{'x': x.tolist(), 'ticks': [[float(a), str(l)] for a, l in zip(ticks, labels)], 'e': ep.tolist(), 'kpts': path.kpts.tolist(), 'electrons_per_band': 3 - nspin}}, gap_path=gp, path_vs_scf_eV=drift)
 """
         + (
@@ -656,7 +660,7 @@ save(bands={{'x': x.tolist(), 'ticks': [[float(a), str(l)] for a, l in zip(ticks
 # ---- the same with spin-orbit coupling
 progress(2, 3, 'Spin-orbit coupling')
 es = spin_orbit(b)[:, :, :2 * nshow]
-gp, scalar = edges(es, path.kpts, nel, calc.get_fermi_level(), 1), gp
+gp, scalar = edges(es, path.kpts, nel, fermi_level(calc), 1), gp
 save(bands_soc={'x': x.tolist(), 'e': es.tolist(), 'electrons_per_band': 1}, gap_path_scalar=scalar, gap_path=gp)
 """
             if soc
@@ -675,11 +679,16 @@ if not gp['metal']:
     offs = np.array([0 * X] + [s_ * d for d in dirs for s_ in (1, -1)]) * H
     frac = offs @ atoms.cell[:].T / (2 * np.pi)
     out = {{'h': H, 'order': 'centre, then +/- x, y, z, xy, xz, yz'}}
+    filled = {'[int(round(nel))]' if soc else '[int(round(nel / 2))] if nspin == 1 else (ep[:, 0] < np.atleast_1d(fermi_level(calc))[:, None]).sum(axis=1).tolist()'}
     for edge in ('vbm', 'cbm'):
         m = calc.fixed_density(kpts=np.array(gp['k_' + edge]) + frac, symmetry='off', nbands=nshow + {c['nsoc'] if soc else 6}, convergence={{'bands': nshow{' + ' + str(c['nsoc'] - 6) if soc else ''}}}, txt='masses.txt')
-        em = {'spin_orbit(m)[0]' if soc else 'np.array([m.get_eigenvalues(kpt=i) for i in range(len(offs))])'}
-        n = int(round(nel{'' if soc else ' / 2'}))
-        out[edge] = em[:, max(0, n - 6):n].tolist() if edge == 'vbm' else em[:, n:n + 4].tolist()
+        em = {'spin_orbit(m)' if soc else '[np.array([m.get_eigenvalues(kpt=i, spin=s) for i in range(len(offs))]) for s in range(nspin)]'}
+        if edge == 'vbm':                                     # of the two spin directions, the one that the edge belongs to
+            em, n = max(((x, n) for x, n in zip(em, filled) if n), key=lambda q: q[0][0, q[1] - 1])
+            out[edge] = em[:, max(0, n - 6):n].tolist()
+        else:
+            em, n = min(zip(em, filled), key=lambda q: q[0][0, q[1]])
+            out[edge] = em[:, n:n + 4].tolist()
     save(mass_stencil=out)
 """
         )
@@ -712,7 +721,7 @@ def _dos(p, s, o, f, c):
 # ---- density of states, total and by element and orbital
 progress(1, 2, 'Projecting the states onto atoms')
 WIDTH = {float(o.get('width', 0.1)):g}                    # Gaussian broadening, eV
-ref = gap['vbm'] if not gap['metal'] else calc.get_fermi_level()
+ref = gap['vbm'] if not gap['metal'] else np.max(fermi_level(calc))
 E = np.linspace(e.min() - 1, ref + {float(o.get('emax', 10)):g}, 1500)
 if not hasattr(calc, 'comm'):                               # TB09 and GLLB-SC run in the older code inside GPAW, which lacks this name
     calc.comm = calc.world
@@ -774,7 +783,7 @@ def point(**kw):
     calc = attach(atoms, **kw)
     energy = atoms.get_potential_energy() / len(atoms)
     e, k = eigenvalues(calc)
-    g = edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins())
+    g = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())
     return [float(energy), g['gap'], len(k)]
 
 
@@ -935,7 +944,7 @@ def bulk_reference(at, kpts, txt):
     calc = attach(at, txt=txt, kpts={'size': kpts, 'gamma': True})
     at.get_potential_energy()
     e, k = eigenvalues(calc)
-    g = edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins())
+    g = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())
     v = float(calc.get_electrostatic_potential().mean())
     return dict(g, v_mean=v, vbm_rel=g.get('vbm', g['fermi']) - v, cbm_rel=g.get('cbm', g['fermi']) - v)
 '''
@@ -969,7 +978,7 @@ calc = attach(atoms)
         )
         + """energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)
-g = edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins())
+g = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())
 z, v = potential(atoms, calc)
 save(energy_eV=float(energy), gap=g, profile={'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'period': PERIOD}, symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
 """.replace('PERIOD', repr(float(x['period'])))
@@ -1037,7 +1046,7 @@ progress(0, {n}, 'Perfect crystal')
 e0 = host.get_potential_energy()
 e, k = eigenvalues(calc)
 nel = calc.get_number_of_electrons()
-g = edges(e, k, nel, calc.get_fermi_level(), 3 - calc.get_number_of_spins())
+g = edges(e, k, nel, fermi_level(calc), 3 - calc.get_number_of_spins())
 v0 = site_potentials(calc, host)
 save(host=dict(g, energy=float(e0)))
 #
@@ -1064,7 +1073,7 @@ for i, q in enumerate(CHARGES):
         + """    energy = atoms.get_potential_energy()
     v = site_potentials(calc, atoms)
     e, k = eigenvalues(calc)
-    ef = float(calc.get_fermi_level())
+    ef = float(np.max(fermi_level(calc)))
     mean = e.mean(axis=1)                                     # level positions averaged over k
     near = [[float(x), float(o_)] for s_ in range(e.shape[0]) for x, o_ in zip(mean[s_], np.mean([calc.get_occupation_numbers(kpt=j, spin=s_, raw=True)[:e.shape[2]] for j in range(len(k))], axis=0)) if abs(x - ef) < 4]
     charges[str(q)] = {'energy': float(energy), 'dV': float((v[use] - v0[twin[use]]).mean()), 'dV_spread': float((v[use] - v0[twin[use]]).std()), 'fermi': ef, 'levels': near, 'fmax': float(np.linalg.norm(atoms.get_forces(), axis=1).max()),

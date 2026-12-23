@@ -129,7 +129,7 @@ exact = corrected(e, k)[:, :, :LAST]
 if not EVERY_K:                                               # where the correction itself was computed, use it
     for i, ik in enumerate(points):
         exact[0, ik, FIRST:LAST] = np.where(good[i], qp[i], exact[0, ik, FIRST:LAST])
-save(gw=out, gap_dft=gap, gap=edges(exact, k, nel, calc.get_fermi_level(), 2))
+save(gw=out, gap_dft=gap, gap=edges(exact, k, nel, fermi_level(calc), 2))
 '''
 
 PATH = """
@@ -143,7 +143,7 @@ ep = np.array([[b.get_eigenvalues(kpt=i)[:LAST + {converged}] for i in range(len
 eg = corrected(ep, path.kpts)
 axis = {{'x': x.tolist(), 'ticks': [[float(a), str(l)] for a, l in zip(ticks, labels)], 'kpts': path.kpts.tolist()}}
 save(bands_dft=dict(axis, e=ep[:, :, :LAST].tolist(), electrons_per_band=2), bands=dict(axis, e=eg[:, :, :LAST].tolist(), electrons_per_band=2),
-     gap_path_dft=edges(ep, path.kpts, nel, calc.get_fermi_level(), 2), gap_path=edges(eg, path.kpts, nel, calc.get_fermi_level(), 2))
+     gap_path_dft=edges(ep, path.kpts, nel, fermi_level(calc), 2), gap_path=edges(eg, path.kpts, nel, fermi_level(calc), 2))
 """
 
 COUPLED = """
@@ -153,7 +153,7 @@ two = lambda y: np.linalg.eigvalsh(H + np.array([np.diag(np.repeat(v, 2)) for v 
 eg2, ep2 = two(eg), two(ep)
 RESULTS['gap_scalar'] = RESULTS['gap']                         # the grid has no coupling, the path does
 save(gap=None, bands_soc=dict(axis, e=eg2[:, :, :2 * LAST].tolist(), electrons_per_band=1), gap_path_scalar=RESULTS['gap_path'], gap_path_dft_scalar=RESULTS['gap_path_dft'],
-     gap_path=edges(eg2, path.kpts, nel, calc.get_fermi_level(), 1), gap_path_dft=edges(ep2, path.kpts, nel, calc.get_fermi_level(), 1))
+     gap_path=edges(eg2, path.kpts, nel, fermi_level(calc), 1), gap_path_dft=edges(ep2, path.kpts, nel, fermi_level(calc), 1))
 """
 
 

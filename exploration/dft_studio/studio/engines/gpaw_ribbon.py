@@ -24,7 +24,7 @@ count = calc.get_number_of_electrons()
 show = int(np.ceil(count / 2 + abs(calc.get_magnetic_moment()) / 2)) + 2
 line = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=show + 4, convergence={{'bands': show}}, txt='layer_bands.txt')
 e = np.array([[line.get_eigenvalues(kpt=i, spin=s)[:show] for i in range(len(path.kpts))] for s in range(calc.get_number_of_spins())])
-reference = {{'layer': layer_energy, 'gap': edges(e, path.kpts, count, calc.get_fermi_level(), 3 - calc.get_number_of_spins())}}
+reference = {{'layer': layer_energy, 'gap': edges(e, path.kpts, count, fermi_level(calc), 3 - calc.get_number_of_spins())}}
 save(ribbon={{'reference': reference}})
 """
 
@@ -126,7 +126,7 @@ for s in range(nspin):
     low.append(L)
     high.append(H)
 full = np.array([[bands.get_eigenvalues(kpt=i, spin=s)[:nshow] for i in range(len(path))] for s in range(nspin)])
-gp = edges(full, path, nel, calc.get_fermi_level(), 3 - nspin)
+gp = edges(full, path, nel, fermi_level(calc), 3 - nspin)
 x = (2 * np.pi / atoms.cell[0, 0] * path[:, 0]).tolist()
 save(gap_path=gp, ribbon={{'reference': reference, 'runs': runs, 'lowest': ground['order'], 'rims': [LOW, HIGH],
      'bands': {{'x': x, 'e': e, 'low': low, 'high': high, 'first': FIRST, 'fermi': float(calc.get_fermi_level())}}}})

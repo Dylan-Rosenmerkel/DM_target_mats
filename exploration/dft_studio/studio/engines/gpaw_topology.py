@@ -39,7 +39,7 @@ E = np.linalg.eigvalsh(H + np.array([np.diag(np.repeat(x, 2)) for x in eb]))
 apart = E[:, nocc] - E[:, nocc - 1]
 out = {'layer': LAYER, 'direct_gap': float(apart.min()), 'k_direct_gap': BZ[int(np.argmin(apart))].tolist(),
        'gap': float(E[:, nocc].min() - E[:, nocc - 1].max())}
-save(gap_scalar=gap, gap=edges(E[None], BZ, nel, calc.get_fermi_level(), 1))
+save(gap_scalar=gap, gap=edges(E[None], BZ, nel, fermi_level(calc), 1))
 """
 
 PARITY = '''

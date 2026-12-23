@@ -68,7 +68,7 @@ def build(job):
     )
     return {
         'files': {
-            'calc.py': f'''"""{_plain(job['name'])}. Written by DFT Studio.
+            'calc.py': f'''"""{job['name']}. Written by DFT Studio.
 
 python calc.py [cores]
 The program is in the folder planewave next to this file. It needs Python with numpy, scipy and spglib. Numbers go to planewave.json."""
@@ -110,10 +110,6 @@ run = Calculation(
         'meta': meta,
         'missing': missing,
     }
-
-
-def _plain(name):
-    return str(name).replace('\\', '/').replace('"', "'")
 
 
 def _task(g, p, o, K, meta):

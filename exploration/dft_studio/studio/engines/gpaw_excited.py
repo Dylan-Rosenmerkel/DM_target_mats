@@ -372,7 +372,7 @@ x, ticks, labels = path.get_linear_kpoint_axis()
 SHOW = max(FIRST + NUM_BANDS, NOCC + 4)
 b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=SHOW + 6, convergence={{'bands': SHOW}}, txt='bands.txt')
 ep = np.array([[b.get_eigenvalues(kpt=i)[:SHOW] for i in range(len(path.kpts))]])
-save(gap_path=edges(ep, path.kpts, nel, calc.get_fermi_level(), 2),
+save(gap_path=edges(ep, path.kpts, nel, fermi_level(calc), 2),
      bands={{'x': x.tolist(), 'ticks': [[float(a), l] for a, l in zip(ticks, labels)], 'e': ep.tolist(), 'kpts': path.kpts.tolist(), 'electrons_per_band': 2}})
 
 # ---- Bloch states on the full k-point grid

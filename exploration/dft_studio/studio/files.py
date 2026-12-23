@@ -30,6 +30,11 @@ def fingerprint(path):
         return zlib.crc32(f.read())
 
 
+def one_line(text):
+    """A name that a person typed, for a script or an input file: one line, and nothing that ends or changes a quoted text."""
+    return ' '.join(str(text).split()).translate({ord('\\'): '/', ord('"'): '”', ord("'"): '’'})
+
+
 def read_text(path):
     """The content of a text file, or an empty string when it does not exist."""
     try:

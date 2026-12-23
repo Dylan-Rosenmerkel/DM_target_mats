@@ -34,7 +34,7 @@ from . import methods as M
 from . import structures as S
 from . import tools as T
 from .engines import ENGINES, qe, wannier
-from .files import data, read_json, read_text, write_json
+from .files import data, one_line, read_json, read_text, write_json
 
 
 # ---------------------------------------------------------------- builders that need more than one structure
@@ -222,7 +222,15 @@ def prepare(q):
     for k in ('group', 'group_name', 'after', 'inherit', 'material_id', 'gap_exp', 'step_label'):
         if q.get(k) is not None:
             job[k] = q[k]
-    return job, ENGINES[eng].build(job)
+    return job, build(job)
+
+
+def build(job):
+    """The input files and steps of a run, as its program writes them. Names that a person typed stand in these files inside quotes."""
+    names = {k: one_line(v) for k, v in job['extra'].items() if k in ('nameA', 'nameB')}
+    return ENGINES[job['engine']].build(
+        {**job, 'name': one_line(job['name']), 'extra': {**job['extra'], **names}}
+    )
 
 
 def keep_definition(p):
@@ -276,7 +284,7 @@ def inherit(jid, dep):
     j['structure'] = s
     j['inherit'] = False
     j['structure_from'] = dep
-    b = ENGINES[j['engine']].build(j)
+    b = build(j)
     for f, t in b['files'].items():
         with open(os.path.join(d, f), 'w') as h:
             h.write(t)

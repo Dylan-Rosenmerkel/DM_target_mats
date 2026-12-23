@@ -20,7 +20,7 @@ import zipfile
 
 from . import ROOT, config
 from . import methods as M
-from .files import read_json, write_json
+from .files import one_line, read_json, write_json
 
 LIVE = ('queued', 'running')
 
@@ -154,7 +154,7 @@ def shell(job, header=None, setup=(), cores=None):
     L = [
         '#!/bin/bash',
         *header,
-        f'# {job["name"]}. Written by DFT Studio. Runs the whole job without Studio.',
+        f'# {one_line(job["name"])}. Written by DFT Studio. Runs the whole job without Studio.',
         '# At the end it packs the outputs into results.tgz: open that file on the Runs page to see the results there.',
         *setup,
         'set -e',
