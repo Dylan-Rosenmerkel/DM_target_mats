@@ -71,8 +71,8 @@ fi
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 # 2026-12-23 17:0x UTC: buried boron is 0.24 eV per atom lower than boron next to phosphorus. Do gallium and aluminium stay in the contact plane? And how do shift and empty level of
 # buried boron move under a film with a higher valence band (GaAs)? It shifts three times as far, which is what InSb would need.
-job mixed001 GaP_GaP_III_sub $M --X GaP --side III --wet GaP --sub --min-gap 0.01; states mixed001/GaP_GaP_III_sub
-job mixed001 GaP_AlP_III_sub $M --X GaP --side III --wet AlP --sub --min-gap 0.01; states mixed001/GaP_AlP_III_sub
+job mixed001 GaP_GaP_III_sub $M --X GaP --side III --wet GaP --sub --smear; states mixed001/GaP_GaP_III_sub
+job mixed001 GaP_AlP_III_sub $M --X GaP --side III --wet AlP --sub --smear; states mixed001/GaP_AlP_III_sub
 job mixed001 GaAs_BP_III_sub $M --X GaAs --side III --wet BP --sub --min-gap 0.01; states mixed001/GaAs_BP_III_sub
 if [ ! -f $M/order2.done ]; then
   log "gallium, aluminium order energies"; nice -n 5 python $D/strain_refs.py --np 4 > $DMT_WORK/queue94_order2.log 2>&1

@@ -39,6 +39,7 @@ SITES = [((0, 0), (.5, .5)), ((.25, .25), (.75, .75)), ((0, .5), (.5, 0)), ((.25
 DSO = dict(Si=0.044, Ge=0.296)
 KSCF, KRELAX = (3, 3, 1), (2, 2, 1, 1, 1, 0)                 # bands / density. Two shifted points against 4x4x1 on Si|Al-P: step -0.675 / -0.684 eV, forces within 8e-4 Ry/bohr
 MINGAP = 0.03                                                # eV; below it fixed occupations are unsafe (runs may lower it when relaxation is known to open the gap)
+SMEAR = ''                                                   # set to a smearing string for contacts without a PBE gap: positions and energies are fine, line-ups then include charge that flowed
 AB = None                                                    # in-plane cell edges; None: a x a. use_2x1() switches cell, sites and k-points together
 
 
@@ -105,6 +106,7 @@ def name(X, p, n, cov, order):
 
 def pw(tag, prefix, wd, np_, *a, calc='scf', start=None, **k):
     """pw.x with two k-points in two pools (bands: one pool per rank); start = prefix whose density to begin from."""
+    k['extra_sys'] = k.get('extra_sys', '') + SMEAR
     txt = Q.pw_input(prefix, *a, calc=calc, **k).replace('conv_thr=1d-9', 'conv_thr=1d-8')
     d = lambda q: os.path.join(wd, 'tmp_' + q, q + '.save')  # noqa: E731
     if start and not os.path.exists(os.path.join(wd, tag + '.done')):
@@ -131,7 +133,7 @@ def slab(tag, wd, c, sym, frac, ec, nocc, np_):
     """SCF at the ideal positions, gap check (exit 3), relaxation. Returns [(positions, potential along z in eV, height, gap)] before and after."""
     pw('first', 'first', wd, np_, c, sym, frac, KRELAX, ec); V, L = Q.potential_cube('first', wd); g = gap('first', wd, np_, c, sym, frac, ec, nocc)
     res = [(frac, V.mean(axis=(0, 1)), L[2], g)]; print('gap before relaxation: %.3f eV' % g, flush=True)
-    if g < MINGAP:
+    if g < MINGAP and not SMEAR:
         print('no gap: fixed occupations are not valid for %s' % tag); sys.exit(3)
     out, st = os.path.join(wd, 'relax.out'), os.path.join(wd, 'relax_start.json')
     if not os.path.exists(os.path.join(wd, 'relax.done')):   # after a container reset: go on from the last step

@@ -28,6 +28,7 @@ def main(tags, np_):
         if tag in d:
             continue
         C.SITES, C.KSCF, C.KRELAX, C.AB = base; rows = tag.endswith('_2x1'); r = json.load(open(S.RES('mixed001')))[tag]
+        C.SMEAR = M.SMEAR if r.get('smear') else ''
         if rows:
             C.use_2x1()
         wd = os.path.join(S.W, 'mixed001', tag); txt = open(os.path.join(wd, 'relax.in')).read(); H = S.spacings(wd)[1]; nat = r['nat']
