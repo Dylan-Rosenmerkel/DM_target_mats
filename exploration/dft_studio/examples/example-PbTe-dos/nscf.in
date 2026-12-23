@@ -1,0 +1,37 @@
+! PbTe: density of states, without spin-orbit coupling: Dense k-points. Written by DFT Studio.
+&CONTROL
+  calculation = 'nscf'
+  prefix = 'studio'
+  outdir = './tmp'
+  pseudo_dir = './pseudo'
+  verbosity = 'high'
+  disk_io = 'low'
+/
+&SYSTEM
+  ibrav = 0
+  nat = 2
+  ntyp = 2
+  ecutwfc = 49.9791
+  ecutrho = 199.9163
+  occupations = 'tetrahedra_opt'
+  nbnd = 27
+/
+&ELECTRONS
+  conv_thr = 1d-09
+  mixing_beta = 0.7
+  electron_maxstep = 200
+  diago_full_acc = .true.
+  diago_david_ndim = 4
+/
+ATOMIC_SPECIES
+  Pb   207.2000  Pb_dojo_SR.upf
+  Te   127.6000  Te_dojo_SR.upf
+CELL_PARAMETERS angstrom
+     0.000000000    3.231000000    3.231000000
+     3.231000000    0.000000000    3.231000000
+     3.231000000    3.231000000    0.000000000
+ATOMIC_POSITIONS crystal
+  Pb     0.000000000   0.000000000  -0.000000000
+  Te     0.500000000   0.500000000   0.500000000
+K_POINTS automatic
+  4 4 4 0 0 0

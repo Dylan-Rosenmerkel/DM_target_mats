@@ -1,0 +1,6 @@
+&PROJWFC
+  prefix = 'studio'
+  outdir = './tmp'
+  filpdos = 'studio'
+  DeltaE = 0.02
+/

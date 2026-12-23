@@ -1,0 +1,39 @@
+! PbTe: density of states, with spin-orbit coupling: Self-consistent ground state. Written by DFT Studio.
+&CONTROL
+  calculation = 'scf'
+  prefix = 'studio'
+  outdir = './tmp'
+  pseudo_dir = './pseudo'
+  verbosity = 'high'
+  disk_io = 'low'
+  tprnfor = .true.
+/
+&SYSTEM
+  ibrav = 0
+  nat = 2
+  ntyp = 2
+  ecutwfc = 49.9791
+  ecutrho = 199.9163
+  occupations = 'smearing'
+  smearing = 'fd'
+  degauss = 0.00146997
+  noncolin = .true.
+  lspinorb = .true.
+/
+&ELECTRONS
+  conv_thr = 2d-06
+  mixing_beta = 0.7
+  electron_maxstep = 200
+/
+ATOMIC_SPECIES
+  Pb   207.2000  Pb_dojo_FR.upf
+  Te   127.6000  Te_dojo_FR.upf
+CELL_PARAMETERS angstrom
+     0.000000000    3.231000000    3.231000000
+     3.231000000    0.000000000    3.231000000
+     3.231000000    3.231000000    0.000000000
+ATOMIC_POSITIONS crystal
+  Pb     0.000000000   0.000000000  -0.000000000
+  Te     0.500000000   0.500000000   0.500000000
+K_POINTS automatic
+  3 3 3 0 0 0

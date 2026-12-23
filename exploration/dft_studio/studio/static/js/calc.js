@@ -1484,7 +1484,7 @@ class CalcPage {
         name: `${r.name}, ${sentence(label)}`,
         params: { ...r.params, soc },
         group,
-        group_name: `${r.name}: spin-orbit coupling`,
+        group_name: `${r.name}, with and without spin-orbit coupling`,
         step_label: label,
       });
     }

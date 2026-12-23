@@ -252,7 +252,7 @@ The reason: the exact potential jumps by a constant when one electron is added, 
     text: `
 ## Spin-orbit coupling
 
-Near a heavy nucleus electrons move at a sizeable fraction of the speed of light. Their spin then couples to their motion and bands split: by 0.04 eV in silicon, 0.3 eV in germanium, 0.8 eV in tellurides and more than 1 eV in lead compounds. Turn it on for everything with Sb, Te, Hg, Tl, Pb or Bi. It can even swap the order of the bands and make a [topological insulator](#/guide/topology).
+Near a heavy nucleus electrons move at a sizeable fraction of the speed of light. Their spin then couples to their motion and bands split: by 0.04 eV in silicon, 0.3 eV in germanium, 0.8 eV in tellurides and more than 1 eV in lead compounds. In [lead telluride](#/sheet/example-pbte) it takes the gap from 0.74 eV to 0.10 eV. Turn it on for everything with Sb, Te, Hg, Tl, Pb or Bi. It can even swap the order of the bands and make a [topological insulator](#/guide/topology).
 
 You can compute without it, with it, or both. In GPAW one run of the band structure shows both. In Quantum ESPRESSO they are two runs, and **Both, to compare** under Method starts them together. For heavy elements it also changes lattice constants, vibrations and superconductivity, which only Quantum ESPRESSO includes here.
 

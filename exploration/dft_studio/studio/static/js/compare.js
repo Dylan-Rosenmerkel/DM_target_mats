@@ -273,6 +273,7 @@ page('compare', async (box, r) => {
   ];
   const pick = short.find(unique) || (d => `${d.job.name} (${runs.indexOf(d) + 1})`);
   const label = d => pick(d);
+  const same = runs.every(d => d.job.formula === runs[0].job.formula);
   const L = CURVES.map(c => overlay(c, runs, label)).filter(Boolean);
   const picture = h('div');
   const draw = name => clear(picture, L.find(c => c.name === name).draw());
@@ -292,7 +293,11 @@ page('compare', async (box, r) => {
     }
   const shared = [...by].filter(([, S_]) => S_.length > 1);
   add(box, [
-    head('Compare runs', runs.map(label).join(' · '), again),
+    head(
+      same ? ['Compare runs of ', chem(runs[0].job.formula)] : 'Compare runs',
+      runs.map(label).join(' · '),
+      again,
+    ),
     h(
       'div.card.gap.lead',
       h('div', tag(D.clean ? 'ok long' : 'warn long', D.text)),
