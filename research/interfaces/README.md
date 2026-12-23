@@ -989,6 +989,9 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   comes up from -0.65 to -0.26 eV as it should. Its weight falls by a factor 3 from the contact to the middle of the silicon, so it is a true bound state, spread over ~1 nm. Removing the coupling that is left gives
   0.08 eV; so **0.08-0.12 eV for one contact on a GaP film, and roughly 0.12-0.17 under an InAs-like film** (its band edge is closer). That still lies below Ec(InAs) (0.22-0.24), but a caught hole stays: at 40 K
   0.2 s for 0.09 eV, 20 min for 0.12, months for 0.15. The line-up itself is converged: the potential step changes by 5 meV between 9 and 17 silicon planes.
+- **Thick silicon, indium contact: +0.38 eV, a deep level of a single contact** (weight falls by more than a factor 10 towards the middle of the silicon, so nothing is left to correct). It lies above Ec(InAs)
+  (0.22-0.24 eV): as computed, electrons would leave the contact for the InAs film. The gallium contact (0.08-0.12) does not have this problem. Which atom makes the level deep, indium or arsenic, is
+  the next run (`GaP_GaAs_III`: gallium in the mixed plane, arsenic next to it).
 - **GaP|Si(110), the face without charged planes: -0.306 eV (at the materials' own lattice constants; -0.325 at the common one). The midpoint of the two Si(100) contacts is -0.308.** Independent geometry, same
   value: the contact term is +-0.31 eV around the non-polar value, as the charge count says, and the rule 'non-polar value -+ contact term' used for InAs and InAsSb holds for GaP. (Relaxation stopped after 7 steps on a
   soft shear mode, largest force component about 5e-3 Ry/bohr.)

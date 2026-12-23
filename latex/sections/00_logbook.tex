@@ -5,10 +5,16 @@ files are.}
 \subsection*{2026-12-23 -- The first atomic plane decides the line-up: GaP on Si(100)}
 A flat III--V film on Si(100) would be charged at the contact: a Si--P bond holds 2.25 electrons and a Si--Ga bond 1.75, instead of 2. Replacing half of the last silicon plane by one of the film's own elements repairs this, and there are two ways to do it: half gallium (then phosphorus follows), or half phosphorus (then gallium follows). Both are neutral. In a simple picture of charged planes, they shift the film by a quarter of a full dipole layer, in opposite directions.
 \begin{itemize}
-\item We calculated both for GaP, which fits silicon's lattice (40 atoms, PBE, relaxed). The film's valence band lies $-0.62$~eV from silicon's through the gallium contact and $0.00$~eV through the phosphorus contact. The two differ by $0.61$~eV; the simple picture gives $0.73$~eV.
+\item We calculated both for GaP, which fits silicon's lattice (40 atoms, PBE, relaxed). The film's valence band lies $-0.62$~eV from silicon's through the gallium contact and $+0.01$~eV through the phosphorus contact. The two differ by $0.63$~eV; the simple picture gives $0.73$~eV.
+\item Check with a different face: the (110) face has no charged planes, and there we find $-0.306$~eV. The midpoint of the two Si(100) contacts is $-0.308$~eV. So the contact adds or subtracts $0.31$~eV from the neutral value.
 \item Same film, same silicon, only one atomic plane changed. So the contact is a real control knob, and it needs no foreign atoms.
-\item For InAs the shift is smaller, because it scales as $1/(\varepsilon a)$: $-0.23$ to $-0.26$~eV through an indium contact. InAs starts at $+0.07\pm0.1$~eV and needs at least $-0.10$~eV, so holes would flow into silicon. The step that blocks dark current, $E_c(\mathrm{InAs})-E_v(\mathrm{Si})$, becomes $0.23$--$0.25$~eV. That meets our dark-current goal up to 41--46~K.
-\item Not tested yet: indium and arsenic as the contact atoms (running next), a film of real InAs (11.5\,\% mismatch), and whether growth can keep one kind of contact over the whole wafer. A patch of the wrong kind would sit about $0.5$~eV higher and trap holes.
+\item For InAs the shift is smaller, because it scales as $1/(\varepsilon a)$: $-0.24$ to $-0.27$~eV through a gallium or indium contact. InAs starts at $+0.07\pm0.1$~eV and needs at least $-0.10$~eV, so holes would flow into silicon. The step that blocks dark current, $E_c(\mathrm{InAs})-E_v(\mathrm{Si})$, becomes $0.22$--$0.24$~eV. That meets our dark-current goal up to 40--44~K.
+\item With indium and arsenic as the contact atoms the shift stays: $-0.68$~eV instead of $-0.62$~eV on GaP.
+\item New problem: the contact holds its own hole level. For one contact on thick silicon it lies $0.08$--$0.12$~eV above silicon's valence band (gallium) or $0.38$~eV (indium). A hole that falls in stays, for minutes or much longer at 40~K. We estimate that 2--12\,\% of the holes are caught, because the layer is only two atoms thick. That is a loss of signal we can accept.
+\item The level must also lie below the conduction band of InAs ($0.22$--$0.24$~eV), or electrons spill into the film and charge the contact. The gallium contact passes; the indium contact does not, as calculated (its In--As layer is squeezed by 10\,\%).
+\item Idea: grow one layer of gallium and phosphorus first, then InAs. The shift comes from counting charges, so it should stay, and the level should stay shallow. A GaAs film on such a layer is the first test (running).
+\item The same half layers of aluminium and phosphorus also work in germanium: they move its valence band by $-0.65$~eV, as in silicon.
+\item Not tested yet: a film of real InAs (11.5\,\% mismatch), and whether growth can keep one kind of contact over the whole wafer. A patch of the wrong kind would sit about $0.5$~eV higher and trap holes.
 \end{itemize}
 
 \subsection*{2026-12-22 -- Atomic dipole layers can move the bands at a Si(100) contact}

@@ -49,6 +49,8 @@ thick mixed001/GaP_InAs_III
 # one Ga-P layer between silicon and a film whose valence band is higher (GaAs here, InAs in the device): does the contact level stay shallow?
 job mixed001 GaAs_GaP_III $M --X GaAs --side III --wet GaP
 states mixed001/GaAs_GaP_III
+job mixed001 GaP_GaAs_III $M --X GaP --side III --wet GaAs         # the In-As contact holds a level 0.38 eV deep, Ga-P 0.1: is it indium or arsenic?
+states mixed001/GaP_GaAs_III
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
 job dipole001 Ge $W --X Ge --cov 0
