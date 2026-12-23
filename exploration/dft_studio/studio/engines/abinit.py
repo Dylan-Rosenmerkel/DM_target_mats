@@ -29,6 +29,7 @@ def build(job):
         )
     nel = sum(pp[a[0]]['z_valence'] for a in s['atoms'] if a[0] in pp)
     nocc = int(np.ceil(nel / 2))
+    nocc += M.spare_bands(s, p)
     nb = nocc + 4
     spin = bool(p.get('spin'))
     K = None

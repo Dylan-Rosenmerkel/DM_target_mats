@@ -509,3 +509,35 @@ def test_displaced_supercells_keep_the_moments():
         for symbol, x, m in zip(cell.symbols, cell.scaled_positions, cell.magnetic_moments):
             assert m == (0 if symbol == 'O' else 2 if abs(x[2] - round(x[2])) < 0.1 else -2)
     assert 'magmoms=sc.magnetic_moments' in text
+
+
+@pytest.mark.parametrize('goal', ['scf', 'bands', 'relax', 'dos', 'converge', 'eos', 'phonons'])
+def test_a_strong_magnet_has_bands_for_all_its_electrons(goal):
+    """One spin direction holds half of the electrons and half of the moment. With fewer bands the moment is capped and nothing tells."""
+    at = bulk('Fe', cubic=True).repeat((2, 2, 1))
+    for engine in ('qe', 'abinit'):
+        if (engine, goal) not in CASES:
+            continue
+        build = workflow.prepare(request(at, goal, engine))[1]
+        electrons, moment = build['meta']['nel'], 2.5 * len(at)  # no electrons without pseudopotentials
+        for name, text in build['files'].items():
+            found = re.findall(r'\bnbnd = (\d+)|\bnband (\d+)', text)
+            if '&SYSTEM' in text or engine == 'abinit':
+                assert found, name
+            cells = float((re.findall(r'\bnat = (\d+)', text) or [len(at)])[0]) / len(at)
+            for n in found:
+                assert int(n[0] or n[1]) >= cells * (electrons + moment) / 2 + 4, name
+
+
+def test_vasp_bands_for_every_kind_of_functional(si):
+    """VASP cannot take the density as fixed when the functional needs more than the density."""
+    for name, fixed in (
+        ('PBE', True),
+        ('PBEsol', True),
+        ('HSE06', False),
+        ('r2SCAN', False),
+        ('TB09', False),
+    ):
+        files = workflow.prepare(request(si, 'bands', 'vasp', functional=name))[1]['files']
+        assert ('KPOINTS_path' in files) == fixed and ('KPOINTS_OPT' in files) != fixed
+        assert ('set ICHARG = 11, rename' in files['README.txt']) == fixed

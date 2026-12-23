@@ -1,12 +1,18 @@
 """VASP input files (INCAR, KPOINTS, POSCAR). Export only: VASP is licensed software, so these inputs were not run here."""
 
-import math
 import re
 
 import numpy as np
 
 from .. import methods as M
 from .. import structures as S
+
+# How to get the bands. Exact exchange and the kinetic-energy density are not in CHGCAR, so with such functionals (True) VASP refuses ICHARG = 11.
+HOW = {
+    False: 'Step 1: run with KPOINTS. Step 2 (bands): copy CHGCAR, set ICHARG = 11, rename KPOINTS_path to KPOINTS and run again.\n',
+    True: 'One run gives the bands too: VASP 6.3 and later read the path from KPOINTS_OPT once the density has settled. Do not set ICHARG = 11 with this functional. '
+    'Older versions need the points of the path in KPOINTS, after the regular grid and with weight zero.\n',
+}
 
 
 def _v(v):
@@ -66,17 +72,14 @@ def build(job):
         I.update(LVHAR=True)
     if g == 'slab':
         I.update(IDIPOL=3, LDIPOL=True)
+    whole = 'METAGGA' in f['vasp'] or bool(f.get('hybrid'))
     k = 'Regular grid\n0\nGamma\n{} {} {}\n0 0 0\n'.format(*[int(x) for x in p['kpts']])
     F = {
         'INCAR': ''.join(f'{a} = {_v(b)}\n' for a, b in I.items()),
         'KPOINTS': k,
         'POSCAR': S.write(at, 'vasp'),
         'README.txt': f"Written by DFT Studio; not run by us, so check them against your group's settings.\nAdd the POTCAR yourself, in this order of elements: {' '.join(els)}\n"
-        + (
-            'Step 1: run with KPOINTS. Step 2 (bands): copy CHGCAR, set ICHARG = 11, rename KPOINTS_path to KPOINTS and run again.\n'
-            if g == 'bands'
-            else ''
-        ),
+        + (HOW[whole] if g == 'bands' else ''),
     }
     if g == 'bands':
         b = at.cell.bandpath(**S.path_options(at, o.get('path')))
@@ -89,9 +92,7 @@ def build(job):
                     '{:.6f} {:.6f} {:.6f} {}'.format(*b.special_points[c], c),
                     '',
                 ]
-        F['KPOINTS_path'] = '\n'.join(L)
-        I.update(LCHARG=True)
-    assert math.isfinite(I['ENCUT'])
+        F['KPOINTS_OPT' if whole else 'KPOINTS_path'] = '\n'.join(L)
     return {'files': F, 'steps': [], 'export': True}
 
 

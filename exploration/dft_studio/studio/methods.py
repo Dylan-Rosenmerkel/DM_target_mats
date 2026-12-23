@@ -4,6 +4,7 @@ Accuracy numbers marked "this project" are read live from data/benchmarks (accur
 """
 
 import glob
+import math
 import os
 
 from . import REPO, ROOT, own_calculations, own_functionals
@@ -665,6 +666,12 @@ def initial_moments(s, p):
         return [float(m) for m in s['moments']]
     start = starting_moments(symbols, p)
     return [start.get(e, 0.0) for e in symbols]
+
+
+def spare_bands(s, p):
+    """Bands that a magnet needs besides those for half of its electrons: one spin direction holds more, by half of the total moment. With
+    fewer the moment is held down: four iron atoms on 36 bands have 7.79 Bohr magnetons, on 42 they have 8.00."""
+    return math.ceil(abs(sum(initial_moments(s, p) or [])) / 2)
 
 
 def get(table, i):

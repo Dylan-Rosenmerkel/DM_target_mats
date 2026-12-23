@@ -276,7 +276,10 @@ class Deck:
         if soc:
             Y.update(noncolin=True, lspinorb=True)
         if spin_:
-            Y['nspin'] = 2
+            n = (
+                self.nel(s['atoms']) / 2
+            )  # the program's own number, 1.2 n, can be too small for a strong magnet
+            Y.update(nspin=2, nbnd=math.ceil(max(1.2 * n, n + 4)) + M.spare_bands(s, p))
             start = M.starting_moments([a[0] for a in s['atoms']], p)
             if p.get('unpaired'):
                 Y['tot_magnetization'] = float(p['unpaired'])
@@ -408,12 +411,11 @@ def build(job):
     meta = {}
     x = job.get('extra', {})
     nel = D.nel(s['atoms'])
-    nocc = nel if D.soc else math.ceil(nel / 2)
 
-    def nb(extra):
-        return int(nocc + extra * (2 if D.soc else 1))
+    def nb(extra, crystal=s):
+        n = D.nel(crystal['atoms'])
+        return int(n + 2 * extra if D.soc else math.ceil(n / 2) + M.spare_bands(crystal, p) + extra)
 
-    dbl = 2 if D.soc else 1
     if g == 'scf':
         D.pw('scf', 'Self-consistent ground state', system={'nbnd': nb(8)})
     elif g == 'relax':
@@ -573,9 +575,7 @@ def build(job):
                 s=r,
                 kpts=advisor.reference_grid(job, r['cell']),
                 prefix=n,
-                system={
-                    'nbnd': int((D.nel(r['atoms']) if D.soc else math.ceil(D.nel(r['atoms']) / 2)) + 4 * dbl)
-                },
+                system={'nbnd': nb(4, r)},
             )
             D.tool('pp.x', n + '_v', f'Average potential of {lab}', pp(n, n))
         D.pw(
@@ -601,7 +601,6 @@ def build(job):
         nel=nel,
         soc=D.soc,
         spin=D.spin,
-        nocc=nocc,
         missing=D.missing,
         pseudos={e: q['path'] for e, q in D.pp.items()},
         pseudo_info={

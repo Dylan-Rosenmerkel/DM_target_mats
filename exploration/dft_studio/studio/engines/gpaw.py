@@ -642,7 +642,8 @@ def _bands(p, s, o, f, c):
 progress(1, {3 if soc else 2}, 'Bands along the path')
 path = atoms.cell.bandpath({S.path_arguments(S.from_dict(s), o.get('path'))}npoints={int(o.get('npoints') or (60 if c['hyb'] else 120))})
 x, ticks, labels = path.get_linear_kpoint_axis()
-nshow = int(np.ceil(nel / 2)) + {int(o.get('empty', 12))}                       # bands to converge and plot
+most = nel + (abs(calc.get_magnetic_moment()) if nspin == 2 else 0)      # electrons if both spin directions held as many as the fuller one
+nshow = int(np.ceil(most / 2)) + {int(o.get('empty', 12))}                      # bands to converge and plot
 b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=nshow + {c['nsoc'] if soc else 6}, convergence={{'bands': nshow{' + ' + str(c['nsoc'] - 6) if soc else ''}}}, txt='bands.txt')
 ep = np.array([[b.get_eigenvalues(kpt=i, spin=s)[:nshow] for i in range(len(path.kpts))] for s in range(nspin)])
 gp = edges(ep, path.kpts, nel, fermi_level(calc), 3 - nspin)
