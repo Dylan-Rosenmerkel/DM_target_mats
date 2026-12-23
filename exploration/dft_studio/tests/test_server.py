@@ -1,7 +1,9 @@
 """The web server and the connection to the online databases (the latter against a small stand-in on this computer)."""
 
 import json
+import os
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -9,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from studio import providers, server
+from studio import advisor, config, providers, server
 from studio import structures as S
 
 
@@ -81,6 +83,41 @@ def test_reports_and_fermi_surfaces(base):
 def test_examples_are_read_only(base):
     code, body = call(base, '/api/job', {'action': 'delete', 'id': 'example-Si-gap'})
     assert code == 400 and b'cannot be changed' in body
+
+
+def test_a_run_is_renamed_starred_deleted_and_brought_back(base, si):
+    def act(action, text=None):
+        code, body = call(base, '/api/job', {'action': action, 'id': jid, 'text': text})
+        return code, json.loads(body)
+
+    def listed():
+        return {j['id']: j for j in json.loads(call(base, '/api/jobs')[1])['jobs']}
+
+    p = advisor.advise(si, 'scf', 'quick', 1.0)['params']
+    q = {'structure': S.to_dict(si), 'goal': 'scf', 'params': p, 'cores': 1, 'start': False}
+    code, body = call(base, '/api/launch', q)
+    assert code == 200, body
+    jid = json.loads(body)['id']
+    assert listed()[jid]['status'] == 'draft'
+    assert act('rename', 'Silicon, my own')[0] == act('note', 'a = 5.431 A')[0] == 200
+    assert act('star', True)[1] == {'star': True}
+    j = listed()[jid]
+    assert j['name'] == 'Silicon, my own' and j['star']
+    assert act('star', False)[1] == {'star': False} and not listed()[jid]['star']
+
+    assert act('delete')[1] == {'deleted': jid} and jid not in listed()
+    assert act('star', True)[0] == 400  # nothing there to change
+    assert act('restore')[0] == 200 and listed()[jid]['name'] == 'Silicon, my own'
+    assert act('restore')[0] == 400  # it is already back
+
+
+def test_the_bin_is_emptied_after_a_month(base, si):
+    old, new = (os.path.join(config.TRASH, i) for i in ('1111-000000-Si-gap', '1222-000000-Si-gap'))
+    os.makedirs(old), os.makedirs(new)
+    long_ago = time.time() - 31 * 86400
+    os.utime(old, (long_ago, long_ago))
+    server.empty_trash()
+    assert os.listdir(config.TRASH) == [os.path.basename(new)]
 
 
 class Optimade(BaseHTTPRequestHandler):

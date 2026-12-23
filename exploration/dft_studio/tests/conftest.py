@@ -48,6 +48,7 @@ def work(tmp_path, monkeypatch):
 
     monkeypatch.setattr(config, 'WORK', str(tmp_path))
     monkeypatch.setattr(config, 'JOBS', str(tmp_path / 'jobs'))
+    monkeypatch.setattr(config, 'TRASH', str(tmp_path / 'trash'))
     monkeypatch.setattr(config, 'USER', str(tmp_path / 'user_materials'))
     monkeypatch.setattr(config, 'CONFIG', str(tmp_path / 'config.json'))
     return tmp_path

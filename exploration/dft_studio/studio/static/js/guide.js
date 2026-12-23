@@ -111,6 +111,7 @@ Silicon takes a minute or two. After that try a whole set such as "Characterise 
 
 - **Add materials**, on the page of a new calculation, asks the same question of many crystals at once. They all use one functional and one program; the grids follow each cell. The result is one table that you can sort by any column.
 - **Compare**, on the page of a finished run, lays the curves of up to eight runs over each other and says which settings differ. If more than one does, you cannot tell which caused the change.
+- **Star** the runs you want to find again, and write a note on their page. A deleted run stays in a bin for 30 days: *Undo* brings it back at once, and until then its folder lies under *deleted* in the work folder.
 
 > Studio works on your own computer. Nothing is sent anywhere, except when you search the online databases.
 `,
