@@ -53,7 +53,12 @@ job mixed001 GaP_GaAs_III $M --X GaP --side III --wet GaAs         # the In-As c
 states mixed001/GaP_GaAs_III
 thick mixed001/GaAs_GaP_III                                 # one contact alone under the GaAs film: the level (+0.14 in the thin cell) must stay below Ec(InAs) - Ev(Si) = 0.16-0.24 eV
 # thin-cell levels so far: Ga-P 0.09, Ga-As 0.18, In-As 0.36 eV. Shallower ones? Boron (half a layer grows ordered and active on Si(100)) and aluminium
-for w in BP AlP; do job mixed001 GaP_${w}_III $M --X GaP --side III --wet $w; states mixed001/GaP_${w}_III; done
+job mixed001 GaP_BP_III $M --X GaP --side III --wet BP; states mixed001/GaP_BP_III
+# 2026-12-23 12:3x UTC: with boron the filled level above Ev(Si) is gone (top filled -0.11 eV), an empty one sits at +0.17. Thick silicon and a GaAs film next
+thick mixed001/GaP_BP_III
+job mixed001 GaAs_BP_III $M --X GaAs --side III --wet BP; states mixed001/GaAs_BP_III
+thick mixed001/GaAs_BP_III
+job mixed001 GaP_AlP_III $M --X GaP --side III --wet AlP; states mixed001/GaP_AlP_III
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
 job dipole001 Ge $W --X Ge --cov 0

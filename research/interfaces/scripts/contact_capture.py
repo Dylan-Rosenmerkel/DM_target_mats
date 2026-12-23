@@ -72,6 +72,25 @@ def capture(eb, vf, w=4.0, DK=6.6e8, e_film=0.02, e_si=0.01, vd=4e6, F=3e3, x0=4
     return out
 
 
+def dark_steps(et, eint, T, P=0.12, field=5e3, area=2.25e-6, md=MD):
+    """Dark holes per pixel and day that climb Ev(Si) -> contact level -> Ec(film) in two steps (upper value of each step).
+
+    et, eint: level and Ec(film) above Ev(Si), eV; 0 < et < eint, whether the level is normally filled or empty. Emission per crossing = kT/h exp(-E/kT) times
+    the capture probability P (detailed balance). Electron step level -> Ec(film): barrier eint - et. Hole step level -> Ev(Si): barrier et; the holes
+    waiting on the level cannot exceed the charge that cancels the applied field, eps F / q. Steady state: the slower step sets the rate."""
+    kT = 8.617e-5 * T; n = 4.18e14 * md * kT; nu = 2.084e10 * T; c = P * nu * area * 86400
+    return min(n * c * np.exp(-(eint - et) / kT), min(n, 11.7 * 8.854e-14 * field / 1.602e-19) * c * np.exp(-et / kT))
+
+
+def t_max(et, eint, goal=1.39e-5, **kw):
+    """Highest temperature (K) at which both paths meet the goal: over the full step eint, and through the level (None: no level in the gap)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ifx')); import lowT
+    direct = brentq(lambda t: lowT.phi_min(t, goal) - eint, 3, 300)
+    if et is None or not 0 < et < eint:
+        return direct
+    return min(direct, brentq(lambda t: np.log(dark_steps(et, eint, t, **kw) / goal), 8, 300))
+
+
 if __name__ == '__main__':
     print('s = %.1e (DK 6.6e8 eV/cm) ... %.1e cm/s (13e8)' % (speed(6.6e8), speed(13e8)))
     print('| level (eV) | vf (eV) | T | first crossing | with repeats | slow return | share back | lost, DK 6.6e8 | lost, DK 13e8 | escape at 40 K (s) |')
@@ -82,3 +101,6 @@ if __name__ == '__main__':
             print('| %.2f | %.2f | %.2f | %.3f | %.3f | %.3f | %.2f | %.2f | %.2f | %.1e |' % (eb, vf, a['T'], a['p1'], a['p1x'], a['p2'], a['back'], a['total'], b['total'], a['escape_s']))
     print('\nspread at level 0.37, vf 0.19: ' + ', '.join('%s: %.2f-%.2f' % (n, *[capture(0.37, 0.19, **{**k, 'DK': d})['total'] for d in (6.6e8, 13e8)]) for n, k in
           {'w 2 A': dict(w=2.0), 'w 8 A': dict(w=8.0), 'hole at 5 meV': dict(e_film=0.005), 'hole at 50 meV': dict(e_film=0.05), 'F 1 kV/cm': dict(F=1e3), 'F 7 kV/cm': dict(F=7e3), 'cools within 10 nm': dict(x0=1e-6)}.items()))
+    print('\nhighest temperature (K) for the dark goal, contact level as a stepping stone\n| Ec(film) - Ev(Si) (eV) | no level | ' + ' | '.join('level %.2f' % e for e in (.05, .10, .12, .15, .17, .20)) + ' |\n|---|---|---|---|---|---|---|---|')
+    for ei in (0.16, 0.20, 0.24, 0.30):
+        print('| %.2f | %.0f | ' % (ei, t_max(None, ei)) + ' | '.join('%.0f' % t_max(e, ei) for e in (.05, .10, .12, .15, .17, .20)) + ' |')
