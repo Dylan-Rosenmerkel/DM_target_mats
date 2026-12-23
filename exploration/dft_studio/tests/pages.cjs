@@ -1,5 +1,5 @@
 // Opens every page of a running Studio in Chromium, and every drop-down on it. Reports script errors, error boxes, empty
-// drop-downs, sideways scrolling, and pages that say too much before anything is opened.
+// drop-downs, curves that are not drawn, sideways scrolling, and pages that say too much before anything is opened.
 //   node pages.cjs http://127.0.0.1:8765
 //   node pages.cjs ADDRESS_OF_A_PREVIEW http://127.0.0.1:8765     (a preview has no server that could list its pages)
 const { chromium } = require('playwright');
@@ -67,6 +67,11 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
     for (const b of bad) problems.push(`${where}: ${b}`);
     if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
       problems.push(`${where}: wider than the window with everything open`);
+    /* a curve without one valid point has an empty path: its legend would name something that is not there */
+    const empty = await page.evaluate(
+      () => document.querySelectorAll('main svg path[d=""], main svg path[d*="NaN"]').length,
+    );
+    if (empty) problems.push(`${where}: ${empty} curves without a single point`);
   };
   const visit = async (size, list) => {
     const context = await browser.newContext({ viewport: SIZES[size] });

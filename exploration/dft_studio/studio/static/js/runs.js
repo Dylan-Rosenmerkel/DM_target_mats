@@ -349,7 +349,7 @@ const DRAW = {
     if (r.bands_soc) options.push(['bands_soc', 'With spin-orbit']);
     const before = b => {
       const up = (r.gap_path_scalar || r.gap_path).vbm - (r.gap_path_dft_scalar || r.gap_path_dft).vbm;
-      return { name: from, x: b.x, e: r.bands_dft.e.map(s => s.map(k => k.map(v => v + up))) };
+      return { name: from, x: b.x, e: r.bands_dft.e[0].map(k => k.map(v => v + up)) };
     };
     const base = r.bands || r.bands_soc;
     if (!base) return null;
