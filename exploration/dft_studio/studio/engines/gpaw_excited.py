@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 
+from .. import structures as S
 from . import wannier as W
 
 PLANE = 3.80998212  # hbar^2 / 2m, eV A^2
@@ -158,40 +159,7 @@ out['momenta'] = {{'qmax': float(Q.max()), 'n': len(Q), 'f_sum': check, 'done': 
 save(tddft=out)
 """
 
-EXCITONS = """
-
-# ---- the bound pairs one by one: energy, brightness, and the states they are made of
-def excitons(files):
-    E, A = files[0]['omega_T'].real, abs(files[0]['A_TKvc']) ** 2                 # A[exciton, k-point, filled band, empty band]
-    A = A / A.sum(axis=(1, 2, 3), keepdims=True)
-    # electrons that take part in the absorption: of all valence electrons in the cell, along each direction
-    share = np.array([2 * E * abs(x['weight_T']) for x in files]) / (4 * np.pi * nel / (atoms.get_volume() / Bohr**3) * Hartree**2) * nel
-    top, k = int(files[0]['val_v'].max()), files[0]['k_Kc']
-    found, n = [], 0
-    while n < len(A):
-        m = n + 1
-        while m < len(A) and E[m] - E[m - 1] < 0.002:                               # equal energies belong together
-            m += 1
-        if m == len(A) and len(E) > m and E[m] - E[m - 1] < 0.002 and found:        # the last group is cut off
-            break
-        a = A[n:m].mean(axis=0)
-        p = a.sum(axis=(1, 2))                                                      # share of each k-point
-        K, v, c = np.unravel_index(np.argmax(a), a.shape)
-        found.append({{'E': float(E[n:m].mean()), 'count': m - n, 'strength': share[:, n:m].sum(axis=1).tolist(), 'points': float(1 / (p**2).sum()),
-                      'k': (k[K] - np.rint(k[K])).round(5).tolist(), 'alike': int(np.sum(np.abs(p - p.max()) < 0.02 * p.max())), 'main': float(a[K, v, c] * np.sum(np.abs(a[:, v, c] - a[K, v, c]) < 0.02 * a[K, v, c])),
-                      'from': int(files[0]['val_v'][v]) - top, 'to': int(files[0]['con_c'][c]) - top - 1}})
-        n = m
-    return {{'list': found, 'edge': gap['direct_gap'] + (SCISSOR or 0), 'grid': len(k), 'volume': atoms.get_volume()}}
-
-
-if world.rank == 0:
-    out['excitons'] = excitons([np.load(f'excitons_{{axis}}.npz') for axis in {axes}])
-out = broadcast(out, 0)
-save(tddft=out)
-"""
-
-BSE = (
-    """
+BSE = '''
 # ---- electrons and holes that attract each other: the Bethe-Salpeter equation with a statically screened interaction
 from ase.parallel import broadcast
 from ase.units import Bohr, Hartree
@@ -199,16 +167,72 @@ from gpaw.response.bse import BSE
 progress(STEPS - 1, STEPS, 'Bethe-Salpeter equation')
 wb = np.linspace(0, {top:g}, {points})
 LOOK = 80                                      # look at this many of the lowest pairs one by one
+AXES = {axes}
 out['kernels']['BSE'] = {{'w': wb.tolist()}}
-for n, axis in enumerate({axes}):
-    bse = BSE('gs.gpw', ecut={ecut:g}, valence_bands={nv}, conduction_bands={nc}, nbands=NBANDS, eshift=SCISSOR, direction='xyz'.index(axis), mode='BSE', txt='bse.txt')
+
+
+def pairs_along(axis, solved=None):
+    """The equation for light polarised along x, y or z. Only the brightness depends on the direction: `solved` hands over energies and states."""
+    bse = BSE('gs.gpw', ecut={ecut:g}, valence_bands={nv}, conduction_bands={nc}, nbands=NBANDS, eshift=SCISSOR, direction='xyz'.index(axis), mode='BSE',
+              {truncation}txt='bse.txt' if solved is None else f'bse_{{axis}}.txt')
+    if solved is not None:
+        bse.add_direct_kernel = lambda *args: None
+        bse.diagonalize_bse_matrix = lambda matrix: solved.eig_data
+    return bse
+
+
+first = None
+for axis in AXES:
+    bse = pairs_along(axis, first)
+    first = first or bse
     eps = np.asarray(bse.get_dielectric_function(w_w=wb, eta=ETA, filename=None)[1])
     out['kernels']['BSE'][axis] = {{'eps1': eps.real.tolist(), 'eps2': eps.imag.tolist(), 'elf': (-1 / eps).imag.tolist()}}
     save(tddft=out)
     bse.write_excitons(f'excitons_{{axis}}.npz', neigenvectors=LOOK)
-"""
-    + EXCITONS
-)
+
+
+# ---- the pairs one by one: energy, brightness, and the states they are made of
+def valleys(share, k):
+    """Number of separate places in momentum space where a pair lives: groups of neighbouring k-points with more than half the largest share."""
+    N = np.array(KPTS)
+    left = {{tuple(int(v) for v in q) for q in np.rint((k - k[0]) * N)[share > share.max() / 2] % N}}
+    count = 0
+    while left:
+        count, group = count + 1, [left.pop()]
+        while group:
+            q = np.array(group.pop())
+            near = {{tuple(int(v) for v in (q + d) % N) for d in np.array(list(np.ndindex(3, 3, 3))) - 1}} & left
+            left -= near
+            group += near
+    return count
+
+
+def one_by_one(files):
+    E, A = files[0]['omega_T'].real, abs(files[0]['A_TKvc']) ** 2                 # A: [pair, k-point, filled band, empty band]
+    k, top, found, n = files[0]['k_Kc'], int(files[0]['val_v'].max()), [], 0
+    # oscillator strength: how many electrons take part, for light along each direction
+    f = np.array([2 * E * abs(x['weight_T']) for x in files]) * atoms.get_volume() / Bohr**3 / (4 * np.pi * Hartree**2)
+    while n < len(A):
+        m = n + 1
+        while m < len(E) and E[m] - E[m - 1] < 0.002:                               # equal energies belong together
+            m += 1
+        if m > len(A) and found:                                                    # only part of this group is in the list
+            break
+        a = A[n:m].mean(axis=0)
+        share = a.sum(axis=(1, 2))                                                  # of each k-point
+        K, v, c = np.unravel_index(np.argmax(a), a.shape)
+        found.append({{'E': float(E[n:m].mean()), 'count': m - n, 'f': f[:, n:m].sum(axis=1).tolist(), 'points': float(share.sum() ** 2 / (share**2).sum()),
+                      'valleys': valleys(share, k), 'k': (k[K] - np.rint(k[K])).round(5).tolist(),
+                      'from': int(files[0]['val_v'][v]) - top, 'to': int(files[0]['con_c'][c]) - top - 1}})
+        n = m
+    return {{'list': found, 'edge': gap['direct_gap'] + (SCISSOR or 0), 'layer': not all(atoms.pbc)}}
+
+
+if world.rank == 0:
+    out['excitons'] = one_by_one([np.load(f'excitons_{{axis}}.npz') for axis in AXES])
+out = broadcast(out, 0)
+save(tddft=out)
+'''
 
 
 STATES = """
@@ -270,6 +294,14 @@ def response_size(s, o, eta, top, mol):
     return ecut, omega2, gigabytes(ecut)
 
 
+def attraction_cutoff(s):
+    """Cutoff (eV) for the waves of the screened attraction between electron and hole: 100 eV, less in large cells, where about 120 waves are kept.
+
+    Binding energy in LiF at 50, 100, 150 and 200 eV: 2.33, 2.28, 2.17 and 2.13 eV."""
+    volume = abs(np.linalg.det(np.array(s['cell'], float)))
+    return round(min(100.0, max(40.0, PLANE * (120 * 6 * math.pi**2 / volume) ** (2 / 3))), -1)
+
+
 def tddft(p, s, o, f, c):
     from .gpaw import _cubic, gap_shift
 
@@ -277,7 +309,7 @@ def tddft(p, s, o, f, c):
     kernels = [
         k for k in o.get('kernels') or ['RPA', 'ALDA'] if not (mol and k in ('LR', 'Bootstrap', 'BSE'))
     ]
-    if 'LR' in kernels and 'RPA' not in kernels:
+    if ('LR' in kernels or 'BSE' in kernels) and 'RPA' not in kernels:
         kernels.insert(0, 'RPA')
     full, bse = bool(o.get('momenta')), 'BSE' in kernels
     states = int(o.get('states') or 0) if mol else 0
@@ -286,7 +318,13 @@ def tddft(p, s, o, f, c):
     axes = ['x', 'y', 'z'] if mol or not _cubic(s) else ['x']
     q = math.sqrt(ecut / PLANE)
     steps = f'2 + {"len(calc.get_ibz_k_points())" if full else 0} + {int(bse) + (states > 0)}'
-    text = c['ground']('1', forces=False) + f'\n\nNBANDS, STEPS = {c["nbands"]}, {steps}\n'
+    flat = S.vacuum_axis(S.from_dict(s)) if bse else None
+    text = (
+        ''
+        if flat is None
+        else f'atoms.pbc = {[i != flat for i in range(3)]}   # one layer: the electron-hole attraction must not reach the copies of it above and below\n'
+    )
+    text += c['ground']('1', forces=False) + f'\n\nNBANDS, STEPS = {c["nbands"]}, {steps}\n'
     text += RESPONSE.format(
         kernels=kernels,
         scissor=gap_shift({k: v for k, v in o.items() if not (mol and k == 'gap_target')}),
@@ -310,12 +348,13 @@ def tddft(p, s, o, f, c):
         )
     if bse:
         text += BSE.format(
-            top=float(o.get('bse_max') or 15),
+            top=float(o.get('bse_max') or max(15.0, float(o.get('gap_target') or 0) + 8)),
             points=601,
             axes=axes,
-            ecut=min(ecut, 50.0),
+            ecut=float(o.get('bse_ecut') or attraction_cutoff(s)),
             nv=int(o.get('bse_valence') or 4),
             nc=int(o.get('bse_conduction') or 4),
+            truncation="truncation='2D', q0_correction=True, " if flat is not None else '',
         )
     return text
 

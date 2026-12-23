@@ -431,6 +431,17 @@ The dielectric function ε(q, ω) says how the electrons rearrange when a field 
 - **Long-range kernels (LR, bootstrap)**: add the term −α/q² that ALDA lacks. They repair the first absorption peak of semiconductors at almost no cost.
 - **Bethe-Salpeter equation (BSE)**: treats the bound electron-hole pair explicitly. The best answer for excitons in insulators and organic crystals, and by far the slowest.
 
+## Excitons
+
+An electron that light has lifted across the gap leaves a hole behind, and the two attract each other. If they hold on, the pair has less energy than the gap, and light is absorbed below it. The difference is the **binding energy**: 0.015 eV in silicon, 0.5 eV in a single layer of MoS2, 1.5 to 2 eV in LiF.
+
+There are two ways to it:
+
+- **Tools, Excitons and dopants**: from the masses of electron and hole and the dielectric constant, in a second. Right when the pair is much larger than the distance between atoms: silicon, GaAs, single layers.
+- **Excitations with the kernel BSE**: solves for the pairs in the real crystal. It lists every pair with its energy, size, the bands it is made of, and whether light can make it (**bright**) or not (**dark**). Needed for small, strongly bound pairs: LiF, NaCl, organic crystals.
+
+The k-points are a box for the pair. A strongly bound pair is small and fits into 6 × 6 × 6 points; one of GaAs is 100 Å wide and does not fit into anything you can afford. Studio compares both sizes and warns. Set the measured gap as the target gap: the pairs move with it.
+
 ## Molecules and organic crystals
 
 For a single molecule TDDFT gives a list of **excited states** with their strengths. A bright state shows up in the absorption spectrum, a dark one does not. Local functionals put charge-transfer states too low, sometimes by more than 1 eV; states with large overlap between hole and electron are good to 0.2 to 0.4 eV.
@@ -465,6 +476,46 @@ In a polar crystal such as GaAs or BN the longitudinal vibration carries an elec
 - The **slope** at Γ is the sound speed. Compare it with the one from the elastic constants: two independent routes to the same number.
 
 You can watch each vibration in 3D on the run page.
+`,
+  },
+  {
+    id: 'motion',
+    group: 'Properties',
+    title: 'Atoms in motion',
+    text: `
+Phonons describe small swings around fixed places. When it gets hot, atoms swing so far that the springs between them are no longer straight lines, some start to wander, and in the end the crystal melts. Molecular dynamics makes no assumption about any of this: it follows every atom, step by step, along the force that DFT computes for it.
+
+## What you get
+
+- **A film** of the atoms.
+- **How far they swing**: the B factor that X-ray and neutron diffraction measure.
+- **Diffusion**: in a solid the distance from the start levels off, in a liquid or an ion conductor it keeps growing. The slope gives the diffusion coefficient.
+- **Distances between neighbours**: sharp peaks in a crystal, waves in a liquid.
+- **Vibrations at this temperature**, from the speeds of the atoms. Compare them with the phonons at rest.
+
+## Why it does not take weeks
+
+A step lasts one or two femtoseconds, so a few picoseconds take thousands of them. Most arrangements along the way resemble each other. Studio therefore learns the forces while the run goes on:
+
+1. Each atom is described by its neighbours, their distances and the angles between them. The description does not change when the crystal is turned.
+2. DFT computes the first arrangements, and the energy of every atom is fitted as a smooth function of its description.
+3. When an atom meets surroundings that the known ones cannot explain, the run stops, asks DFT and learns the answer.
+4. At the end DFT computes five arrangements that the learned forces were never compared with. **The error found there stands on the result page.**
+
+Typically 1 to 3 % of the steps need DFT. You can switch the learning off, and DFT does every step.
+
+## Choosing the options
+
+- **Length**: 2 ps show swings and vibrations. Diffusion needs 10 ps and more, and a temperature at which something happens within that time.
+- **Cell**: waves longer than the cell are missing, so atoms swing a little too little. A liquid needs 60 atoms and more.
+- **Time step**: leave it empty. Light atoms move fast and get a short step.
+- **Heat bath**: keeps the average temperature. Without it the total energy must stay constant, which tests the time step.
+
+## How far to trust it
+
+- The atoms are classical particles. Real ones also swing at absolute zero. Below about half the Debye temperature (silicon: 320 K, lead: 50 K) the computed swing is too small, for hydrogen even at room temperature.
+- A crystal without a surface or a gap in it can be heated far above its melting point before it gives way. A run does not tell the melting temperature.
+- The cell keeps the size you give it. Relax it first, or use the measured one for the temperature in question.
 `,
   },
   {

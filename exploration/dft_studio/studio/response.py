@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 
+from . import excitons
 from . import structures as S
 from .files import read_json
 
@@ -17,13 +18,9 @@ H2_AMU = 4.18015929e-3  # hbar^2 / (1 amu), eV^2 A^2 / eV: turns e^2/(amu A^3) i
 HBARC = 1973.269804  # eV A
 BOHR, HARTREE = 0.529177210903, 27.211386246
 F_SUM = 2 / (math.pi * COULOMB * H2_M)  # oscillator strength per eV = F_SUM w alpha2(w), alpha2 in A^3
-SPLIT = {
-    'BSE': 4,
-    'LR': 3,
-    'Bootstrap': 2,
-    'ALDA': 1,
-    'RPA': 0,
-}  # which kernel is shown first: the most complete one
+# Which kernel stands for the material: the most complete one. The Bethe-Salpeter equation comes last although it is the best at the absorption
+# edge: it holds a few bands around the gap only, so its dielectric constant and its energy loss are far too small.
+RANK = {'LR': 3, 'Bootstrap': 2, 'ALDA': 1, 'RPA': 0, 'BSE': -1}
 KERNEL = {
     'RPA': 'RPA (no exchange-correlation kernel)',
     'ALDA': 'TDDFT, adiabatic local kernel (ALDA)',
@@ -52,8 +49,8 @@ def optics_of(r, kernel=None):
 
 
 def main_kernel(K):
-    """ALDA for finite momentum and collective peaks, unless a kernel with excitons was computed."""
-    return max(K, key=lambda k: SPLIT.get(k, 0))
+    """ALDA for finite momentum and collective peaks, unless a long-range kernel was computed."""
+    return max(K, key=lambda k: RANK.get(k, 0))
 
 
 def _peaks(w, y, least=0.03):
@@ -502,6 +499,8 @@ def sections(job, r, folder, extra):
                     None if k == 'BSE' else round(float(ww[np.argmax(L)]), 2),
                 )
             )
+        if t.get('excitons'):
+            out += excitons.sections(job, at, t['excitons'], extra)
         extra['kernels'] = [k for k in K if any(a in K[k] for a in 'xyz')]
         out.append(
             {
@@ -730,6 +729,7 @@ def trust(job, r, st, extra, add):
             'Kernels with electron-hole attraction are made for a corrected gap. With the plain DFT gap the two errors add up and the spectrum lies too low.',
         )
     if 'BSE' in K:
+        excitons.trust(job, S.from_dict(job['structure']), extra.get('excitons'), add)
         add(
             'info',
             'Converging the BSE',
@@ -839,6 +839,16 @@ def tables(job, r, extra, row, T):
                             for x in zip(v.get('w') or t['w'], v[a]['eps1'], v[a]['eps2'], v[a]['elf'])
                         ]
                     )
+    if extra.get('excitons'):
+        T['excitons'] = '\n'.join(
+            [
+                'energy_eV,binding_eV,pairs_of_equal_energy,oscillator_strength,radius_A,k1,k2,k3,filled_band_below_highest,empty_band_above_lowest'
+            ]
+            + [
+                row(*[q[k] for k in ('E', 'binding', 'count', 'f', 'radius')], *q['k'], -q['from'], q['to'])
+                for q in extra['excitons']
+            ]
+        )
     q = extra.get('momentum')
     if q:
         T['loss_momentum'] = '\n'.join(

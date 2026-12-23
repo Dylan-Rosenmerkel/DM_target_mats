@@ -14,6 +14,7 @@ from . import (
     barrier,
     cluster,
     config,
+    dynamics,
     library,
     magnetic_order,
     migdal,
@@ -746,6 +747,8 @@ def _summary(d, j, r):
         elif g == 'barrier' and r.get('barrier'):
             s = analysis.sections(j, r, d)
             t = barrier.headline(r)
+        elif g == 'dynamics' and r.get('md'):
+            t = dynamics.headline(r)
         elif r.get('own'):
             t = own_calculations.headline(r)
         elif g == 'topology' and r.get('topology'):
@@ -774,7 +777,10 @@ def _summary(d, j, r):
         elif g == 'tddft' and r:
             s = analysis.sections(j, r, d)
             x = s['extra']
-            if x.get('molecule', {}).get('kernels'):
+            pair = next(iter(x.get('excitons') or []), None)
+            if pair and pair['binding'] > 0:
+                t = f'lowest exciton {pair["E"]:.2f} eV, bound by {pair["binding"]:.2f} eV'
+            elif x.get('molecule', {}).get('kernels'):
                 q = x['molecule']['kernels'][x['molecule']['main']]
                 e = next((v['E'] for v in q['peaks'] if v['f'] > 0.01), None)
                 t = f'first bright line {e:.2f} eV' if e else None
@@ -1047,8 +1053,9 @@ def workload(job, at, npw, nb, nk, ne):
         t = scf + states(nk, b=many, m=6 if many < 0.2 * npw else 3)
         t += response_time(npw, nv, many, k / 3, p['ecut'], cut, 400, nq)
         if 'BSE' in (o.get('kernels') or []):
-            n = k * int(o.get('bse_valence') or 4) * int(o.get('bse_conduction') or 4)
-            t += 3e-9 * n**3 + 4e-6 * n**2 * 3
+            v, c = int(o.get('bse_valence') or 4), int(o.get('bse_conduction') or 4)
+            # every k-point attracts every other one (measured on LiF and GaN), then the matrix is diagonalised
+            t += 3.7e-5 * k**2 * (v**2 + c**2) * at.get_volume() + 3e-9 * (k * v * c) ** 3
         return t
     if g == 'tddft':
         runs = len(o.get('q_list') or [1, 2, 3]) * len(o.get('kernels') or ['ALDA'])
@@ -1085,6 +1092,18 @@ def workload(job, at, npw, nb, nk, ne):
             + 2 * 8 * again
             + pictures * 25 * again * (alone if aside else 1)
             + (14 * again * alone if swing else 0)
+        )
+    if g == 'dynamics':
+        from .engines import gpaw_dynamics
+
+        x = gpaw_dynamics.settings(p, job['structure'])
+        n = int(np.prod(x['repeat']))
+        steps_ = 1000 * (x['picoseconds'] + x['settle']) / x['step']
+        points = math.ceil(np.prod(gpaw_dynamics.grid(p, x['repeat'])) / 2)
+        one = solve(points, n * npw, n * nb)
+        # the forces are learned after 20 to 60 calls; each starts from the density of the last one
+        return one * (1 + 0.6 * (40 if x['learn'] else steps_)) + (
+            0.0004 * n * na * steps_ if x['learn'] else 0
         )
     if g == 'magnetic':
         from .engines import gpaw_magnetic

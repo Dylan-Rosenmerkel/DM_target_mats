@@ -17,6 +17,8 @@ const ALSO = {
   defect: 'doping, doped, dopant, defect, vacancy, donor, acceptor',
   barrier:
     'barrier, barriers, hop, hops, diffusion, migration, neb, nudged elastic band, activation energy, reaction, transition state, ion conductor, battery',
+  dynamics:
+    'molecular dynamics, md, dynamics, motion, melting, melt, liquid, temperature, diffusion, trajectory, debye-waller, b factor, simulation',
   dfpt: 'dfpt, born charges, infrared, dielectric constant',
   tc: 'tc, superconductivity, superconductor, superconducting, eliashberg, electron-phonon, coupling',
   tddft: 'tddft, bse, exciton, excitons, excitations, casida',
@@ -37,7 +39,7 @@ const TOOLS = [
   ['junction', 'Band diagram of a junction', 'pn bending depletion width built-in'],
   ['model', 'Bands without DFT', 'empirical pseudopotential'],
   ['solar', 'Solar-cell limit', 'shockley queisser efficiency'],
-  ['hydrogen', 'Hydrogen model of a dopant or exciton', 'binding energy bohr radius'],
+  ['hydrogen', 'Excitons and dopants', 'binding energy bohr radius hydrogen model monolayer keldysh'],
 ];
 
 /* how well a text answers: 0 not at all, 100 the same */

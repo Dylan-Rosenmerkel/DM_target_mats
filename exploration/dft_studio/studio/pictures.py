@@ -264,6 +264,8 @@ def run(j, r, extra):
     b = extra.get('barrier')
     if b:
         return _curve(np.array(b['curve']['s']), np.array(b['curve']['E']), area=True)
+    if extra.get('dynamics'):
+        return _curve(np.array(extra['dynamics']['w']), np.array(extra['dynamics']['dos']), area=True)
     if extra.get('stability'):
         return _hull(extra['stability'])
     m = extra.get('magnetic')

@@ -9,6 +9,7 @@ from .. import structures as S
 from ..files import read_json
 from . import (
     gpaw_barrier,
+    gpaw_dynamics,
     gpaw_excited,
     gpaw_fixed,
     gpaw_full,
@@ -284,6 +285,8 @@ def script(job):
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect', 'barrier'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
+    if g == 'dynamics':  # the learned forces are allowed larger errors than this
+        conv = {'density': 1e-4, 'forces': 5e-3}
     conv.update(response)  # empty bands enter the response, so they must be converged too
     imp = [
         'import json',
@@ -330,6 +333,10 @@ def script(job):
             gpaw_barrier.IMPORTS
         )
         imp.append('from gpaw.new.symmetry import create_symmetries_object')
+    if g == 'dynamics':
+        at = imp.index('from ase import Atoms') + 1
+        imp[at:at] = gpaw_dynamics.IMPORTS
+        imp += ['from learned_forces import Model, OnTheFly']
     if g == 'relax' and p.get('relax_cell'):
         at = imp.index('from ase import Atoms') + 1
         imp[at:at] = [
@@ -359,8 +366,15 @@ def script(job):
     note = '  # the libxc spelling' if '+' in xc else ''
     # a tenth of the electrons, as GPAW does where it can
     empty = round(max(0.5, 0.1 * sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) / len(s['atoms'])), 2)
+    kpts = (
+        coarse(p['kpts'])
+        if hyb and g == 'dos'
+        else gpaw_dynamics.grid(p, gpaw_dynamics.repeat(s, opts))  # the same spacing in the larger cell
+        if g == 'dynamics'
+        else p['kpts']
+    )
     H.append(
-        f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in (coarse(p['kpts']) if hyb and g == 'dos' else p['kpts']))})              # k-points along each reciprocal vector\n"
+        f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in kpts)})              # k-points along each reciprocal vector\n"
         f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEMPTY = {empty:g}                     # empty bands for each atom, besides four\nEXTRA = {extra!r}'
         + (
             '       # symmorphic: False also uses screw axes and glide planes: fewer k-points, and a grid that fits them'
@@ -1113,6 +1127,7 @@ BODY = {
     'interface': _interface,
     'defect': _defect,
     'barrier': gpaw_barrier.barrier,
+    'dynamics': gpaw_dynamics.dynamics,
     'tddft': gpaw_excited.tddft,
     'wannier': gpaw_excited.wannier,
     'gw': gpaw_gw.gw,
@@ -1131,6 +1146,8 @@ def build(job):
     files = {'calc.py': text}
     if job['goal'].startswith('own_'):
         files['calculation.py'] = job['extra']['source']
+    if job['goal'] == 'dynamics':
+        files.update(gpaw_dynamics.files())
     steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
     if "'band': 1" in text:  # the processes share out the k-points and nothing else
         steps[0]['each_k'] = True

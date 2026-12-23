@@ -50,17 +50,19 @@ def write_nu(nu, layer):
     return str(nu[0]) if layer else f'{nu[0]};({"".join(map(str, nu[1:]))})'
 
 
+def equivalent(at):
+    """A test for two momenta (fractions of the reciprocal cell): does a symmetry of the crystal turn one into the other?"""
+    ops = S.rotations(at)
+    return lambda a, b: any(np.allclose((a @ R - b + 0.5) % 1, 0.5, atol=1e-4) for R in ops)
+
+
 def _group(structure, points):
     """Momenta that a symmetry of the crystal turns into each other get the same number `kind`, and all get the usual letter (Gamma, X ...).
 
     The run itself does not use symmetries that contain a shift, so it lists some equal momenta apart (the four L points of diamond)."""
     at = S.from_dict(structure)
-    ops = S.rotations(at)
     special = at.cell.bandpath(npoints=0).special_points
-
-    def same(a, b):
-        return any(np.allclose((a @ R - b + 0.5) % 1, 0.5, atol=1e-4) for R in ops)
-
+    same = equivalent(at)
     out, first = [], []
     for p in points:
         k = np.array(p['k'], float)

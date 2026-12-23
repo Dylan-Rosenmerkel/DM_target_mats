@@ -58,6 +58,7 @@ SPECIAL = {
     'defect': {'kpts': [1, 1, 1]},
     'interface': {'kpts': [2, 2, 1]},
     'barrier': {'options': {'pictures': 1, 'swing': False}},
+    'dynamics': {'options': {'supercell': [1, 1, 1], 'picoseconds': 0.06, 'settle': 0.02}},
 }
 
 
@@ -129,19 +130,32 @@ def trial(functional, engine, goal, timeout):
     }
     if 'kpts' in more:
         params['kpts'] = more.pop('kpts')
+    if goal == 'barrier':
+        params['ecut'] = max(
+            ecut, 500
+        )  # nitrogen: at 300 eV the hill of ammonia comes out three times as high
+    if f.get('hybrid') and goal == 'relax':
+        params['kpts'] = [
+            2,
+            2,
+            2,
+        ]  # exact exchange over 64 points without symmetry takes the better part of an hour
     if hubbard and engine == 'qe':
         params['ecut'] = 1290  # the d electrons of copper: at 900 eV the stress is off by 30 GPa
     name = f'{functional}-{goal}'
     request = {'name': name, 'goal': goal, 'structure': S.to_dict(at), 'params': params, 'cores': 1, **more}
     try:
         folder = runner.folder(runner.create(*workflow.prepare(dict(request, expert=True)), start=False))
-        subprocess.run(
-            [sys.executable, '-m', 'studio.runner', folder], cwd=ROOT, timeout=timeout, check=False
+        run = subprocess.Popen(
+            [sys.executable, '-m', 'studio.runner', folder], cwd=ROOT, start_new_session=True
         )
+        run.wait(timeout)
         state = read_json(os.path.join(folder, 'state.json'))
         result = workflow.results(os.path.basename(folder))
         text = workflow.headline(folder, read_json(os.path.join(folder, 'job.json')))
     except subprocess.TimeoutExpired:
+        runner.stop(os.path.basename(folder))  # with the program that it started
+        run.wait()
         return {'ok': False, 'error': f'not finished after {timeout:.0f} s'}
     except Exception as e:  # noqa: BLE001 (one failure must not end the others)
         return {'ok': False, 'error': f'{type(e).__name__}: {e}'[:300]}

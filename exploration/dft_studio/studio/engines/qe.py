@@ -183,6 +183,11 @@ def kp_list(K):
     )
 
 
+def mixing(functional, atoms):
+    """How much of the new density goes into the next step. A meta-GGA swings: relaxing silicon with TPSS fails at 0.4 and settles in 16 steps at 0.2."""
+    return 0.2 if functional.get('group') == 'Meta-GGA' else 0.4 if atoms > 12 else 0.7
+
+
 class Deck:
     """Shared settings of a job; .pw(...) writes one pw.x input."""
 
@@ -303,11 +308,7 @@ class Deck:
         Y.update(system or {})
         E = {
             'conv_thr': conv * max(1, len(s['atoms'])) * (0.01 if calc in ('relax', 'vc-relax') else 1),
-            'mixing_beta': float(
-                (p.get('options') or {}).get(
-                    'mixing_beta', 0.4 if (len(s['atoms']) > 12 or f.get('group') == 'Meta-GGA') else 0.7
-                )
-            ),
+            'mixing_beta': float((p.get('options') or {}).get('mixing_beta') or mixing(f, len(s['atoms']))),
             'electron_maxstep': 200,
         }
         if len(s['atoms']) > 20:

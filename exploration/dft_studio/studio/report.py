@@ -5,6 +5,7 @@ methods() holds references as [@key]; collect() numbers them in order of appeara
 """
 
 import glob
+import math
 import os
 import re
 
@@ -241,6 +242,33 @@ WORKS = {
         1957,
         '10.1016/0022-3697(57)90059-8',
     ),
+    'bath': (
+        'G. Bussi, D. Donadio and M. Parrinello',
+        'Canonical sampling through velocity rescaling',
+        'J. Chem. Phys.',
+        '126',
+        '014101',
+        2007,
+        '10.1063/1.2408420',
+    ),
+    'similar': (
+        'A. P. Bartók, M. C. Payne, R. Kondor and G. Csányi',
+        'Gaussian approximation potentials: The accuracy of quantum mechanics, without the electrons',
+        'Phys. Rev. Lett.',
+        '104',
+        '136403',
+        2010,
+        '10.1103/PhysRevLett.104.136403',
+    ),
+    'onthefly': (
+        'R. Jinnouchi, F. Karsai and G. Kresse',
+        'On-the-fly machine learning force field generation: Application to melting points',
+        'Phys. Rev. B',
+        '100',
+        '014105',
+        2019,
+        '10.1103/PhysRevB.100.014105',
+    ),
 }
 PROGRAM = {
     'gpaw': ('GPAW', r'\|___\|_\|[^\n]*\n[^\n]*?- (\d[\w.]+)|- (\d+\.\d+\.\w+)\n', '[@gpaw,ase]'),
@@ -341,6 +369,11 @@ def _sampling(job, metal=True):
         return ''
     centred = 'Γ-centred ' if job['engine'] in ('gpaw', 'qe', 'builtin', 'abinit') else ''
     out = f'The Brillouin zone was sampled on a {centred}grid of {_grid(p["kpts"])} k-points [@mp]'
+    if job['goal'] == 'dynamics':
+        from .engines import gpaw_dynamics
+
+        k = gpaw_dynamics.grid(p, gpaw_dynamics.repeat(job['structure'], p.get('options') or {}))
+        out = f'The Brillouin zone of the repeated cell was sampled on a grid of {_grid(k)} k-points [@mp]'
     if job['engine'] == 'qe' and p.get('smearing', 0) > 0.03 or job['engine'] == 'builtin':
         kind = 'cold (Marzari-Vanderbilt)'
     else:
@@ -528,6 +561,17 @@ def _tddft(p, o, r, x, job):
         )
         out += ' the random-phase approximation' + (' for comparison' if kernels else '')
         out += f', {t["nbands"]} bands and {t["ecut"]:g} eV for local fields.' if t.get('nbands') else '.'
+    if t.get('excitons'):
+        out += (
+            f' Excitons are solutions of the Bethe-Salpeter equation in the Tamm-Dancoff approximation with {o.get("bse_valence") or 4} filled and '
+            f'{o.get("bse_conduction") or 4} empty bands'
+            + (
+                '; the Coulomb interaction was cut off between periodic copies of the layer'
+                if t['excitons'].get('layer')
+                else ''
+            )
+            + '.'
+        )
     if r.get('casida'):
         out += ' Excitation energies and oscillator strengths of the molecule are solutions of the Casida equation.'
     return out.strip()
@@ -608,6 +652,36 @@ def _barrier(p, o, r, x, job):
     return out
 
 
+def _dynamics(p, o, r, x, job):
+    m = r.get('md') or {}
+    if not m:
+        return 'The motion of the atoms was followed with molecular dynamics.'
+    time_ = max(0, m['done'] - m['settle']) * m['step_fs'] / 1000
+    out = (
+        f'Molecular dynamics of {m["atoms"]} atoms ({_grid(m["repeat"])} cells) with a time step of {m["step_fs"]:g} fs. '
+        f'After {m["settle"] * m["step_fs"] / 1000:g} ps of warm-up, averages were taken over {time_:.1f} ps '
+        + (
+            f'at {m["temperature"]:g} K with a stochastic velocity-rescaling thermostat [@bath].'
+            if m['thermostat']
+            else 'at constant energy.'
+        )
+    )
+    if m['learned']:
+        out += (
+            f' The forces were learned during the run with a sparse Gaussian process on rotation-invariant descriptions of the surroundings of each atom [@similar,onthefly]; '
+            f'DFT was called for {m["calls"]} of {m["done"]} steps, whenever an atom met unfamiliar surroundings.'
+        )
+        c = m.get('confirmed')
+        if c:
+            error = math.sqrt(sum(q[2] ** 2 for q in c) / len(c))
+            size = math.sqrt(sum(q[3] ** 2 for q in c) / len(c))
+            out += (
+                f' On {len(c)} arrangements computed with DFT afterwards, the learned forces have a root-mean-square error of {error:.3f} eV/Å, '
+                f'{100 * error / size:.1f} % of the size of the forces.'
+            )
+    return out
+
+
 def _topology(p, o, r, x, job):
     t = r.get('topology') or {}
     ways = []
@@ -676,6 +750,7 @@ SAY = {
     'topology': _topology,
     'transport': _transport,
     'barrier': _barrier,
+    'dynamics': _dynamics,
     'magnetic': _magnetic,
     'stability': _stability,
     'migdal': _migdal,

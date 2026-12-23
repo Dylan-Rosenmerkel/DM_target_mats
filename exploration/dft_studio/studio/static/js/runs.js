@@ -494,6 +494,7 @@ const DRAW = {
       box,
     );
   },
+  excitons: (r, d) => pairLevels(d.extra.excitons, d.job.id),
   kernels(r, d) {
     const t = r.tddft;
     const box = h('div');
@@ -1137,6 +1138,7 @@ const DRAW = {
     );
   },
   barrier: (r, d) => barrierView(d),
+  dynamics: (r, d) => motionView(d),
   energy: () => null,
 };
 DRAW.gap = DRAW.bands;
@@ -2039,7 +2041,7 @@ const FIRST = {
   interface: ['interface'],
   defect: ['defect'],
   converge: ['converge'],
-  tddft: ['excitations', 'states', 'kernels', 'momentum', 'loss_line'],
+  tddft: ['excitations', 'states', 'excitons', 'kernels', 'momentum', 'loss_line'],
   dfpt: ['dfpt', 'phonons'],
   wannier: ['wannier', 'gap'],
   gw: ['gap', 'gw'],
@@ -2050,6 +2052,7 @@ const FIRST = {
   migdal: ['migdal'],
   transport: ['transport'],
   barrier: ['barrier'],
+  dynamics: ['dynamics'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */

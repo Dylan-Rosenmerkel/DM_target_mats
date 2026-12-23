@@ -616,8 +616,6 @@
     "seconds": 186.1
    }
   },
-  "PBE+U": {},
-  "PBEsol+U": {},
   "PBE+MBD": {
    "qe": {
     "ok": true,
@@ -968,7 +966,6 @@
     "seconds": 15.5
    }
   },
-  "M06-L": {},
   "HSE06": {
    "qe": {
     "ok": true,
@@ -1426,6 +1423,11 @@
     "ok": true,
     "result": "atoms moved by 0.042 A",
     "seconds": 41.0
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 95.1
    }
   },
   "rev-vdW-DF2": {
@@ -1447,6 +1449,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 26.1
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 161.2
    }
   },
   "optB86b-vdW": {
@@ -1482,6 +1489,26 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 17.0
+   }
+  },
+  "TPSS": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 50.1
+   }
+  },
+  "M06-L": {
+   "qe": {
+    "ok": false,
+    "error": "The highest bands did not converge: Error in routine c_bands (1):\n     too many bands are not converged"
+   }
+  },
+  "PBEsol+U": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 143.1
    }
   }
  },

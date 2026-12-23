@@ -12,6 +12,8 @@ Every run is a folder that can be read, moved or repeated without Studio.
 | `grids.json` | density and orbitals on a coarse grid, for the 3D view |
 | `loss_q.npz` | loss function at finite momentum (TDDFT only) |
 | `planewave.json`, `planewave/` | built-in engine: its results in eV and Å as they come, and the engine itself, so that `python calc.py` works anywhere with numpy and scipy |
+| `trajectory.npz` | atoms in motion: `x` and `v` [picture, atom, direction] in Å and Å/ps, `cell`, `numbers`, `dt` (fs between two pictures), `first` (picture where the averages start) |
+| `learned_forces.npz`, `learned_forces.py` | the forces learned during that run, and the code that uses them: `Model.load('learned_forces.npz')` |
 | `phonopy.yaml`, `phonons.json` | phonon runs; readable by phonopy |
 | `structure.cif` | the structure that was calculated |
 | `results.tgz` | written by `run.sh`: the outputs, to be opened in Studio on another computer |
@@ -44,7 +46,7 @@ Only the parts that belong to the calculation are present.
 | `eos` | `V, E, V0, E0, B_GPa` |
 | `elastic_raw` | `patterns, delta, stress`: the strains applied and the stresses found |
 | `optics` | `w`, `eta`, `scissor`, `directions` {x: `eps1, eps2, elf`} |
-| `tddft` | `w`, `nbands`, `ecut`, `kernels` {name: {direction: `eps1, eps2, elf, f_sum`}}, `momenta` |
+| `tddft` | `w`, `nbands`, `ecut`, `kernels` {name: {direction: `eps1, eps2, elf, f_sum`}}, `momenta`; from the Bethe-Salpeter equation also `excitons`: `edge` (smallest direct gap on the grid), `layer` (Coulomb interaction cut off), `list` of `E`, `count` (of equal energy), `f` (electrons that take part, for each direction of light), `points` (k-points it is spread over), `valleys`, `k`, `from` and `to` (strongest transition, bands counted from the gap) |
 | `casida` | molecules: `E`, oscillator strength `f`, and the orbitals involved |
 | `loss_line` | Quantum ESPRESSO: `q_invA, w, elf, eps1, eps2` for each momentum |
 | `dfpt` | `eps_inf[3][3]`, `born[atom][3][3]`, `born_sum` (before the sum rule is imposed), `qgrid` |
@@ -53,6 +55,7 @@ Only the parts that belong to the calculation are present.
 | `topology` | `nu` (four invariants, one for a layer), `points` [k, `odd`: filled pairs of odd parity, `levels`: energy and parity around the gap], `planes` [Wannier centres against momentum, `odd`], `layer` |
 | `coupling` | electron–phonon: `width_eV` (ten widths of the Fermi surface) and for each `dos` (states per eV and spin), `direct` (coupling and mean energy, summed over the computed momenta), `spectra` (`w` in meV, `a2f`); `modes` [q, weight, energies, coupling of each mode at each width]; `qgrid`, `fine`, `pressure_GPa`; `phase`: factors that correct the number of electron pairs (`point`, `cell`: [q][width]) the `dos` summed with straight and with curved interpolation between the momenta (`dense`: the value shown) |
 | `fermi` | metals: `grid`, `k` (irreducible), `e[spin][k][band]` in eV from the Fermi level for the bands within 0.4 eV of it, `first` (number of the first one, from 0), `electrons_per_band`, `electrons` of the cell. The surface itself is computed when it is asked for: `GET /api/fermi?id=…`, or `/api/bxsf?id=…` for XCrySDen and FermiSurfer |
+| `md` | atoms in motion: `step_fs`, `steps`, `settle` (steps of warm-up), `done`, `temperature`, `thermostat`, `repeat`, `atoms`, `series` [time in ps, temperature, potential and total energy from the start], `learned`, `target`, `calls` (of DFT), `references`, `log` [step, novelty, error and size of the forces when DFT was asked], `confirmed` [time in ps, error of the energy per atom, error of the forces, their size] |
 | `magnetic` | `runs` [name, cell and atoms, `start` (moments at the start), `moments`, `total`, `energy` or `failed`, `kpts`, `gap`]: every arrangement and, in the same cell, the ferromagnet; `axis` [direction in words, unit vector, energy with spin-orbit coupling] |
 | `stability` | `phases` [`name`, `formula`, `role` (material, element, competitor), `symbols`, `energy` of the cell, `fmax`, `volume`, `kpts`, `moment`, `gas`, `failed`], `left`: names of the competitors that were too large or too many. Formation energies and the hull are computed from these when the page is opened (`studio/stability.py`) |
 | `converge` | `ecut` and `kpts` series: setting, energy, gap, time |

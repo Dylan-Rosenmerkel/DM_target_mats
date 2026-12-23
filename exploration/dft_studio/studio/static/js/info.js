@@ -163,9 +163,9 @@ page('toolbox', (box, r) => {
       ),
       more('Solar-cell limit', 'best possible efficiency for a gap', solarBox, at === 'solar'),
       more(
-        'Hydrogen model of a dopant or exciton',
-        'binding energy and size from mass and dielectric constant',
-        hydrogenBox,
+        'Excitons and dopants',
+        'binding energy and size from masses and screening, crystal or single layer',
+        pairBox,
         at === 'hydrogen',
       ),
     ),
@@ -310,47 +310,6 @@ function solarBox() {
     out,
   );
 }
-function hydrogenBox() {
-  const d = { me: 0.067, mh: 0.5, eps: 12.9 };
-  const out = h('div');
-  const draw = () => {
-    const mu = (d.me * d.mh) / (d.me + d.mh);
-    const E = m => (13605.693 * m) / d.eps ** 2;
-    const a = m => (0.529177 * d.eps) / m;
-    clear(
-      out,
-      items([
-        { label: 'Donor depth', value: E(d.me), unit: 'meV', note: `radius ${fmt(a(d.me), 3)} Å` },
-        { label: 'Acceptor depth', value: E(d.mh), unit: 'meV', note: `radius ${fmt(a(d.mh), 3)} Å` },
-        { label: 'Exciton binding', value: E(mu), unit: 'meV', note: `radius ${fmt(a(mu), 3)} Å` },
-      ]),
-      h(
-        'p.muted.small',
-        { style: { marginTop: '10px' } },
-        'Valid when the radius is much larger than the distance between atoms. In organic crystals and wide-gap insulators it is not: use the Bethe-Salpeter equation.',
-      ),
-    );
-  };
-  draw();
-  const n = (k, l) =>
-    numField(
-      l,
-      d[k],
-      v => {
-        if (v > 0) {
-          d[k] = v;
-          draw();
-        }
-      },
-      { step: 0.01 },
-    );
-  return h(
-    'div.gap',
-    h('div.fields', n('me', 'Electron mass'), n('mh', 'Hole mass'), n('eps', 'Dielectric constant')),
-    out,
-  );
-}
-
 /* ---- settings */
 page('settings', box => {
   const c = { ...S.boot.settings };

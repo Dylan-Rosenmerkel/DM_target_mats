@@ -55,7 +55,7 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 | **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
 | **Add your own** | functionals (another share of exact exchange, a weighted sum of library parts, or exchange typed as a formula), dark-matter interactions typed as a potential V(q), and calculations as one small Python file; each is a file in `own/` in the data folder |
 | **Methods** | all functionals, programs and how they were tested |
-| **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, hydrogen model |
+| **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, excitons and dopants (crystal or single layer) |
 | **Speed** | what makes a run slow and what helps, measured |
 | **Guide** | DFT from the beginning, one topic per page |
 | **Find** (Ctrl or Cmd K) | materials, runs, calculations, guide pages and tools from one box |
@@ -63,11 +63,12 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 Calculations: ground state and gap, relaxation (atoms or cell), band structure with orbital character and effective
 masses, convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
 density-functional perturbation theory (dielectric constant, Born charges, infrared strengths, phonons at any
-momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter, Casida for molecules, the
+momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter with a list of excitons and a cut-off for single layers, Casida for molecules, the
 loss function at finite momentum), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon coupling with the
 Eliashberg function and the superconducting critical temperature, magnetic order (which arrangement of the moments is lowest, exchange
 constants, ordering temperature, spin waves, preferred axis), stability (formation energy, convex hull, and what the material could fall
-apart into), Wannier functions, surfaces, interfaces and defects. Metals also get their
+apart into), transport (masses, conductivity, mobility, Seebeck coefficient), hops and barriers of atoms, molecular dynamics with forces learned
+on the way, the Migdal effect, Wannier functions, surfaces, interfaces and defects. Metals also get their
 Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
 Spin–orbit coupling: without, with, or both side by side.
 
@@ -105,8 +106,11 @@ studio/
   propose.py      structures for a formula    pseudofiles.py the PseudoDojo set
   dm.py           event rates
   planewave/      the built-in engine: ground state, forces, and bands at any momentum or strain from a reduced basis
+  excitons.py     electron-hole pairs from a run or from masses        transport.py    carriers, conductivity, masses
+  barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
+  cluster.py      runs on a cluster over ssh
   squeeze.py      what its bands of the squeezed crystal say in numbers
-  engines/        one file per program: job -> input files, and output -> results.json
+  engines/        one file per program: job -> input files, and output -> results.json; learned.py: forces learned from DFT during a run
   static/         the page
 data/             material and functional tables, with the scripts that made them
 examples/         finished runs that open without any DFT program

@@ -95,7 +95,7 @@ def spacing_factor(kind, metal, goal):
     spacing of a metal, so metals get no such discount (speed/force_grid.py).
     """
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
-    if goal in ('phonons', 'defect', 'barrier') and not metal:
+    if goal in ('phonons', 'defect', 'barrier', 'dynamics') and not metal:
         x *= 1.4
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75}.get(goal, 1)
 
@@ -232,7 +232,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'functional',
                 'PBE for the first look and for band shapes. Then repeat the ground state with TB09 or HSE06 for the size of the gap.',
             )
-    elif goal in ('relax', 'eos', 'phonons', 'elastic'):
+    elif goal in ('relax', 'eos', 'phonons', 'elastic', 'dynamics'):
         if vdw:
             f = 'vdW-DF-cx' if kind == 'layered' else 'PBE+D3'
             say('functional', vdw)
@@ -813,6 +813,12 @@ def validate(at, p, goal):
         )
     if not 0 < float(p.get('smearing', 0)) <= 1:
         E('The smearing width must be between 0 and 1 eV.')
+    if goal == 'dynamics':
+        from .engines import gpaw_dynamics
+
+        big = len(at) * int(np.prod(gpaw_dynamics.settings(p, S.to_dict(at))['repeat']))
+        if big > 200:
+            W(f'{big} atoms after repeating the cell: every call of DFT takes long. Repeat it less often.')
     if len(at) > 150:
         W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster (use "Download bundle").')
     prim = S.primitive(at)

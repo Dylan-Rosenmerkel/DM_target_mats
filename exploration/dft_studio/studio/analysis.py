@@ -13,6 +13,7 @@ from ase import Atoms
 from . import (
     advisor,
     barrier,
+    dynamics,
     fermi_surface,
     magnetic_order,
     manybody,
@@ -845,6 +846,7 @@ def sections(job, r, folder):
     ):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, X.sections, job, r, folder, extra)
+    out += part(extra, dynamics.sections, job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -1399,7 +1401,7 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
-    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier):
+    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier, dynamics):
         part(extra, topic.trust, job, r, extra, add)
     for topic in (fermi_surface, stability):
         part(extra, topic.trust, extra, add)
@@ -1543,6 +1545,7 @@ def tables(job, r, extra):
     migdal.tables(row, T, extra)
     transport.tables(r, row, T, extra)
     barrier.tables(r, row, T, extra)
+    dynamics.tables(r, row, T, extra)
     own_calculations.tables(r, row, T)
     X.tables(job, r, extra, row, T)
     return T

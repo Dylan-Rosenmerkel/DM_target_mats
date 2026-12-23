@@ -2,15 +2,15 @@
 'use strict';
 
 /* The crystal with a slider that leads the atoms along a way. film: {view, off, movers} from the server, with one list of displacements per picture;
-   at: where each picture lies on the way, 0 to 1. say(x): the line under the slider. */
-function wayView({ view: d, off, movers }, { at, say, height = 380, first = 0 }) {
+   at: where each picture lies on the way, 0 to 1. say(x): the line under the slider. seconds: length of the film. loop: start again at its end. */
+function wayView({ view: d, off, movers }, { at, say, height = 380, first = 0, seconds = 3, loop = false }) {
   const moving = new Set(movers);
   /* an atom that travels far leaves its bonds behind; in a molecule they come along */
   const crystal = !d.nocell;
   const held = b => !moving.has(b[0]) && !moving.has(b[1]);
   const v = viewer(crystal ? { ...d, bonds: d.bonds.filter(held) } : d, { height });
   if (crystal) v.mark = moving;
-  v.faded = crystal;
+  v.faded = crystal && moving.size > 0;
   const where = at || off.map((_, i) => i / (off.length - 1));
   const line = h('span.muted.small', { 'aria-live': 'polite' });
   const place = x => {
@@ -42,14 +42,15 @@ function wayView({ view: d, off, movers }, { at, say, height = 380, first = 0 })
     button.textContent = 'Play';
   };
   const play = () => {
-    const from = performance.now() - (+slide.value % 1) * 3000;
+    const from = performance.now() - (+slide.value % 1) * 1000 * seconds;
     button.textContent = 'Stop';
     const step = now => {
       if (!v.el.isConnected) return stop();
-      const x = Math.min(1, (now - from) / 3000);
+      const t = (now - from) / (1000 * seconds);
+      const x = loop ? t % 1 : Math.min(1, t);
       slide.value = x;
       place(x);
-      if (x === 1) return stop();
+      if (!loop && x === 1) return stop();
       timer = requestAnimationFrame(step);
     };
     timer = requestAnimationFrame(step);

@@ -137,6 +137,44 @@ const GOAL_OPTIONS = {
       ],
     ],
   ],
+  dynamics: [
+    ['temperature', 'Temperature (K)', 300, ''],
+    [
+      'picoseconds',
+      'Length (ps)',
+      2,
+      'After the warm-up. 2 ps show how the atoms swing; diffusion needs 10 and more.',
+    ],
+    [
+      'supercell',
+      'Repeats of the cell',
+      '',
+      'Leave empty for about 9 Å in every direction. Larger cells hold longer waves.',
+      'list',
+    ],
+    [
+      'ensemble',
+      'Contact with a heat bath',
+      'bath',
+      '',
+      'choice',
+      [
+        ['bath', 'Yes', 'Keeps the average temperature. The usual choice.'],
+        ['alone', 'No', 'The energy stays the same instead, which also tests the time step.'],
+      ],
+    ],
+    [
+      'learn',
+      'Learn the forces on the way',
+      true,
+      'DFT is asked only where the atoms do something new, and checks the result at the end. Without it, DFT does every step.',
+      'check',
+    ],
+    ['target', 'Allowed error of the learned forces (%)', 10, 'DFT is asked earlier when this is small.'],
+    ['step', 'Time step (fs)', '', 'Leave empty: 2 fs for silicon, 0.5 fs with hydrogen.'],
+    ['settle', 'Warm-up (ps)', 0.5, 'Left out of all averages.'],
+    ['seed', 'Start number', 1, 'Another number gives another random start, for a second opinion.'],
+  ],
   tddft: [
     [
       'kernels',
@@ -201,6 +239,12 @@ const GOAL_OPTIONS = {
     ['alpha', 'Strength of the long-range kernel', '', 'Empty: from the dielectric constant.'],
     ['bse_valence', 'BSE: filled bands', 4, ''],
     ['bse_conduction', 'BSE: empty bands', 4, ''],
+    [
+      'bse_ecut',
+      'BSE: cutoff of the attraction (eV)',
+      '',
+      'Leave empty: 100 eV, less in large cells. In LiF the binding falls by 0.15 eV from 100 to 200 eV.',
+    ],
     ['q_list', 'Quantum ESPRESSO: momenta (1/Å)', '0.1 0.3 0.6', 'One run each.', 'list'],
     ['q_dir', 'Quantum ESPRESSO: direction', '1 0 0', '', 'list'],
     ['lanczos', 'Quantum ESPRESSO: Lanczos steps', 600, 'More steps resolve sharper lines.'],
@@ -456,6 +500,7 @@ const APPLIES = {
     alpha: withKernel('LR'),
     bse_valence: withKernel('BSE'),
     bse_conduction: withKernel('BSE'),
+    bse_ecut: withKernel('BSE'),
     q_list: inQE,
     q_dir: inQE,
     lanczos: inQE,
@@ -466,7 +511,7 @@ const KERNEL_APPLIES = (id, p, m) => ['RPA', 'ALDA'].includes(id) || (inGPAW(p) 
 const FINE = {
   bands: ['empty', 'path'],
   optics: ['scissor', 'eta', 'omegamax', 'nbands', 'all_bands', 'q_steps'],
-  tddft: ['eta', 'omegamax', 'ecut_resp', 'empty_energy', 'alpha', 'q_dir', 'lanczos'],
+  tddft: ['eta', 'omegamax', 'ecut_resp', 'empty_energy', 'alpha', 'q_dir', 'lanczos', 'bse_ecut'],
   dfpt: ['tr2_ph', 'mixing'],
   tc: ['tr2_ph', 'mixing'],
   wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],
@@ -474,12 +519,14 @@ const FINE = {
   topology: ['spacing'],
   migdal: ['nbands', 'k_screen', 'eta'],
   transport: ['window', 'nbands'],
+  dynamics: ['target', 'step', 'settle', 'seed'],
   magnetic: ['atoms'],
   stability: ['most', 'atoms'],
 };
 /* Options that are grids or sizes: they stand with the k-points, not with the other settings. */
 const GRIDS = {
   phonons: ['supercell'],
+  dynamics: ['supercell'],
   dfpt: ['qgrid'],
   tc: ['qgrid', 'fermi_factor'],
   wannier: ['wkpts'],
@@ -739,7 +786,7 @@ const formulaOr = name => (/[a-z]{4}/.test(name) ? name : chem(name));
 const PHRASE = { relax: 'Relax', converge: 'Convergence test for', scf: 'Ground state of' };
 const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + ' ', formulaOr(m.name)];
 /* what a functional gets wrong in the quantity that is asked for */
-const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc'];
+const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc', 'dynamics'];
 const weakness = (f, g) =>
   f.id === 'libxc' || f.own
     ? ''

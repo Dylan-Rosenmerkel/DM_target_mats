@@ -1,5 +1,6 @@
 """Every goal, in every program that offers it, must give input files that are at least well formed."""
 
+import ast
 import json
 import re
 
@@ -55,6 +56,37 @@ def test_inputs_are_well_formed(si, engine, goal):
             # every namelist that opens is closed
             assert len(re.findall(r'(?m)^\s*&\w+', text)) == len(re.findall(r'(?m)^\s*/\s*$', text)), name
     json.dumps(job)
+
+
+def _alone(tree):
+    """The parts of a script that only the first process runs, with the functions of the script that they call."""
+    functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    todo = [
+        x
+        for n in ast.walk(tree)
+        if isinstance(n, ast.If) and ast.unparse(n.test) == 'world.rank == 0'
+        for x in n.body
+    ]
+    seen = set()
+    while todo:
+        part = todo.pop()
+        yield part
+        for n in ast.walk(part):
+            if isinstance(n, ast.Name) and n.id in functions and n.id not in seen:
+                seen.add(n.id)
+                todo.append(functions[n.id])
+
+
+@pytest.mark.parametrize('goal', next(e['goals'] for e in M.ENGINES if e['id'] == 'gpaw'))
+def test_no_process_is_left_waiting(si, goal):
+    """GPAW objects need all processes for almost every answer. One process that asks alone waits forever."""
+    q = request(si, goal, 'gpaw')
+    if goal == 'tddft':
+        q['params']['options'] = {'kernels': ['RPA', 'BSE'], 'momenta': True}
+    text = workflow.prepare(q)[1]['files']['calc.py']
+    for part in _alone(ast.parse(text)):
+        names = {n.id for n in ast.walk(part) if isinstance(n, ast.Name)}
+        assert not names & {'calc', 'df', 'gw', 'bse', 'chi0'}, ast.unparse(part)[:300]
 
 
 def test_cutoff_follows_the_elements(si):

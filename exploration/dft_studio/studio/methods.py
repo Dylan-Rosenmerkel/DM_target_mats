@@ -221,6 +221,7 @@ ENGINES = [
             'migdal',
             'transport',
             'barrier',
+            'dynamics',
         ],
     },
     {
@@ -382,6 +383,15 @@ GOALS = [
         'needs_energy': True,
     },
     {
+        'id': 'dynamics',
+        'group': 'property',
+        'name': 'Atoms in motion',
+        'icon': 'dynamics',
+        'q': 'What do the atoms do when it is hot: swing, wander or melt?',
+        'what': 'Molecular dynamics: every atom follows its forces in a crystal at the temperature you choose. Gives a film, how far the atoms swing, diffusion, distances between neighbours, and the vibrations at that temperature. The run learns the forces while it goes, so only a small part of the steps needs DFT, and DFT checks the result at the end.',
+        'needs_energy': True,
+    },
+    {
         'id': 'elastic',
         'group': 'property',
         'name': 'Elastic constants',
@@ -448,7 +458,7 @@ GOALS = [
         'name': 'Excitations (TDDFT, BSE)',
         'icon': 'tddft',
         'q': 'Which energies can it absorb once electrons and holes feel each other?',
-        'what': 'Time-dependent DFT adds the interaction between excited electrons that the simple dielectric function leaves out. For crystals: spectra with several kernels and excitons. For organic molecules: excitation energies and strengths. Optionally the full loss function at every momentum, for scattering rates with direction.',
+        'what': 'Time-dependent DFT adds the interaction between excited electrons that the simple dielectric function leaves out. For crystals: spectra with several kernels, and the excitons (electron-hole pairs that hold on to each other) one by one: energy, binding, bright or dark, size. For organic molecules: excitation energies and strengths. Optionally the full loss function at every momentum, for scattering rates with direction.',
     },
     {
         'id': 'wannier',
@@ -543,6 +553,7 @@ NEEDS_ENERGY = (
     'magnetic',
     'stability',
     'barrier',
+    'dynamics',
 )
 
 SMEARING_HELP = (

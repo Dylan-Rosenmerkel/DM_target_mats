@@ -34,6 +34,8 @@ from . import (
     cluster,
     config,
     dm,
+    dynamics,
+    excitons,
     fermi_surface,
     importer,
     interactions,
@@ -174,6 +176,11 @@ def tool(name, q):
             return {k: float(s[k]) for k in ('gap', 'chi', 'me', 'mh', 'eps', 'doping')}
 
         return T.junction(f(q['A']), f(q['B']), float(q.get('T', 300)))
+    if name == 'pair':
+        return excitons.estimate(
+            **{k: float(q[k]) for k in ('me', 'mh', 'eps', 'plane', 'thick', 'around')},
+            layer=bool(q.get('layer')),
+        )
     if name == 'solar':
         g = np.linspace(0.4, 3.0, 105)
         return {
@@ -570,6 +577,7 @@ GET = {
     'job': lambda q: workflow.results(q['id']),
     'sheet': lambda q: workflow.sheet(q['group']),
     'fermi': lambda q: fermi_surface.view(runner.folder(q['id'])),
+    'motion': lambda q: dynamics.film(runner.folder(q['id']), q.get('whole') == '1'),
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
     'speed': lambda q: speed(),
