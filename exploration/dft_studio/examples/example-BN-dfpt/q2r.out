@@ -1,5 +1,5 @@
 
-     Program Q2R v.7.6 starts on 22Dec2026 at 19:17:10 
+     Program Q2R v.7.6 starts on 23Dec2026 at  6:27:18 
 
      This program is part of the open-source Quantum ESPRESSO suite
      for quantum simulation of materials; please cite
@@ -15,7 +15,7 @@
      Threads/MPI process:                     1
 
      MPI processes distributed on     1 nodes
-     14280 MiB available memory on the printing compute node when the environment starts
+     9809 MiB available memory on the printing compute node when the environment starts
 
 
   reading grid info from file plain.dyn0    
@@ -40,10 +40,10 @@
 
       fft-check success (sum of imaginary terms < 10^-12)
 
-     Q2R          :      0.02s CPU      0.02s WALL
+     Q2R          :      0.02s CPU      0.03s WALL
 
 
-   This run was terminated on:  19:17:10  22Dec2026            
+   This run was terminated on:   6:27:18  23Dec2026            
 
 =------------------------------------------------------------------------------=
    JOB DONE.

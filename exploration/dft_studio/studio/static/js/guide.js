@@ -151,6 +151,8 @@ There are two kinds of error. The **functional** gives an error you must live wi
 
 The states are sums of plane waves up to a kinetic energy, the cutoff. Doubling it makes the calculation about three times slower. The element with the hardest pseudopotential decides: oxygen, nitrogen, fluorine and the 3d metals need more than silicon.
 
+Studio suggests a cutoff for each compound, from a table of what the pseudopotential of each element needs. The forces on the cell converge last: copper misses 17 GPa at a cutoff where its energy is right to 0.1 eV. When a cell is relaxed, Studio therefore measures the missing stress once with a much higher cutoff and adds it.
+
 Too low a cutoff does not only shift energies. For cubic boron nitride with 680 eV we found the top of the valence band in the wrong place, 16 meV away from Γ; with 1220 eV it sat at Γ as it should.
 
 ## k-points
@@ -281,11 +283,11 @@ A result can never be better than the structure it started from.
 
 Choose *Add a material* and type the formula. Studio looks through every structure type it knows with the same ratio of elements, puts in your elements where the most similar ones sat, and scales the cell to the room the atoms need. **Relax and compare** then ranks them by energy.
 
-We tested this by hiding known compounds from it, 326 in all: the true structure type came first for 79 % and was among the first three for 93 %.
+We tested this by hiding known compounds from it, 304 in all: the true structure type came first for 84 % and was among the first three for 96 %.
 
 - The lowest energy wins **among the types that were tried**. A type nobody has listed cannot be found this way.
 - Differences below about 20 meV per atom are smaller than the error of the functional.
-- Lowest among the candidates does not mean stable: the compound may still fall apart into others. Look it up in an online database.
+- Lowest among the candidates does not mean stable: the compound may still fall apart into others. The calculation *Stability* tests that for the winner.
 
 If you know the space group and the positions from a paper, enter those instead. The other data, such as the gap, are optional: Studio works them out or asks.
 

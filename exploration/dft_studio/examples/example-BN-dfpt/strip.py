@@ -1,7 +1,6 @@
 """Takes the dielectric constant and the Born charges out of the dynamical matrix at Gamma, so that q2r.x writes plain force constants.
 The long-range electric part is put back by phonopy when the vibrations are interpolated. Written by DFT Studio."""
 import glob
-import re
 
 for name in glob.glob('studio.dyn*'):
     with open(name) as f:

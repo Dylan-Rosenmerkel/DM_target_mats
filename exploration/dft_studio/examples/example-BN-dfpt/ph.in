@@ -1,4 +1,4 @@
-BN dfpt
+Boron nitride vibrations and electric response
 &INPUTPH
   prefix = 'studio'
   outdir = './tmp'

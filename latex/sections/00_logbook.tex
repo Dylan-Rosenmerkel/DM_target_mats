@@ -2,6 +2,27 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-23 -- Exploration: superconductors, magnets and stability in DFT Studio, and a stress that is easy to miss}
+\textbf{A low cutoff bends layered crystals.} The stress of GPAW counts a fixed set of plane waves. With a finite cutoff it therefore misses a
+part, 34~GPa for hexagonal BN at 450~eV. This part is a tensor: 33.0~GPa along the layers and 34.8~GPa across them. Correcting only its
+average puts the layers 3.5\,\% too far apart ($c = 6.89$~\AA); with the full tensor, taken from one calculation at a much higher cutoff,
+$c = 6.66$~\AA\ (measured 6.66~\AA). For Cu in Quantum ESPRESSO the stress is still wrong by 17~GPa at 76~Ry, where the energy is right to
+0.1~eV per atom. Studio now takes the cutoff of each element from the kinetic energy that its pseudo-orbitals carry above it; the predicted errors
+for Cu (0.1~eV at 76~Ry, 0.01~eV at 84~Ry) agree with the computed ones (0.09 and 0.006~eV).\\
+\textbf{Is SrSn$_2$As$_2$ stable?} Yes, against everything we could compare it with: it lies 0.50~eV per atom below Sr + 2\,SnAs (PBE with D3
+dispersion, quick settings, formation energy $-0.59$~eV per atom). Strontium arsenides are not on the shelf and were not tested. Formation
+energies of eight known compounds come out too weak by 0.07 to 0.28~eV per atom, oxides by up to 0.4, as expected for PBE.\\
+\textbf{Electron--phonon coupling.} Aluminium: $\lambda = 0.39$, $T_c = 1.2$~K (measured 1.2~K). The isotropic average fails for MgB$_2$ (18~K,
+measured 39~K), as is well known. On coarse grids the finite width of the Fermi surface biases $\lambda$; we correct for it and quote the
+remaining uncertainty.\\
+\textbf{Resonant antishielding.} Kempa and Naughton (arXiv:2408.03288) divide the Eliashberg function by $|\epsilon(\omega)|^2$ of a
+neighbouring medium. For MgB$_2$ that formula gives up to 890~K. In our reading the medium enters as $\epsilon^2$, not $|\epsilon|^2$. The
+product is then fixed by its values at imaginary frequencies, where a passive medium has $\epsilon(i\nu)\ge 1$, so the attraction can only
+become weaker. This is our own derivation and nobody has reviewed it.\\
+\textbf{Magnetic order.} The known order comes out lowest for all six compounds tried (Fe, MnO, MnF$_2$, KMnF$_3$, MnTe, EuO). The ordering
+temperature is too high for four of them, most of all for EuO (130--160~K, measured 69~K).\\
+Files: \texttt{exploration/dft\_studio} (validation numbers in its README), \texttt{exploration/physics/README.md}.
+
 \subsection*{2026-12-22 -- Exploration: the limit any target must obey, spin-orbit gaps in GPAW, and a page for running DFT}
 \textbf{How far from the best possible target?} At every momentum the loss function obeys two sum rules, from causality and from the number of
 electrons. The largest scattering rate they allow is a linear program with two constraints (the approach of Lasenby and Prabhu, arXiv:2110.01587). Our

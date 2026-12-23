@@ -127,8 +127,12 @@ What was checked, and against what:
 - Topological class with PBE: Si, GaAs and CdTe ordinary; α-Sn, HgTe (strained) and Bi₂Se₃ strong; Sb 1;(111); a stanene layer
   topological by both routes. All as in the literature. Rhombohedral Sb₂Se₃ comes out topological; published calculations disagree
   about it, because it sits at the transition.
-- Structures from a formula: with each of 326 known compounds hidden in turn, the true structure type came first for 79 % and
-  among the first three for 93 %.
+- Structures from a formula: with each of 304 known compounds hidden in turn (those whose structure type another compound on the shelf
+  has too), the true type came first for 84 % and among the first three for 96 % (`data/check_propose.py`).
+- Relaxed cells at quick accuracy (GPAW, 450 eV, PBE+D3): cubic BN 3.608 Å (measured 3.615), hexagonal BN 2.507 and 6.658 Å (2.504 and 6.661).
+  At this cutoff the program's own stress is wrong by 30 to 50 GPa; Studio measures the missing part once, as a full tensor, and adds it.
+- Suggested cutoffs for Quantum ESPRESSO and ABINIT follow the hardest element (`data/cutoffs.json`). Predicted and computed error of copper:
+  0.1 and 0.09 eV at 76 Ry, 0.01 and 0.006 eV at 84 Ry.
 - Formation energies at quick accuracy, with PBE, against measured ones: MgO, CaO, LiF, NaCl, ZnS, SiC, GaAs and InSb all come out too weakly
   bound, by 0.07 to 0.28 eV per atom (oxides by 0.4, and by 0.03 to 0.12 with the usual correction for O₂). That is the known error of the functional:
   for SiC a cutoff of 500 or 700 instead of 350 eV changes the result by 0.01 eV.
