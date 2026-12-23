@@ -97,6 +97,9 @@ def summary(c):
     out['tc'] = {f'{mu:.2f}': E.tc(w, a, mu) for mu in MU}
     t = out['tc']['0.10']
     out['best'] = t['eliashberg'] or t['allen_dynes']
+    # the same shape of the spectrum with the coupling at either end of its uncertainty
+    ends = [E.allen_dynes(max(m['lam'] + k * out['error'], 0), m['w_log'], m['w_2'], 0.10) for k in (1, -1)]
+    out['tc_error'] = (ends[0] - ends[1]) / 2
     out['gap'], out['ratio'], out['jump'] = E.gap(out['best'], m['w_log'] or 1.0)
     out['curve'] = {
         'w': x.round(4).tolist(),
@@ -185,6 +188,7 @@ def sections(job, r, extra):
             'K',
             f'Phonon-mediated, for a Coulomb pseudopotential of 0.10. With 0.13: {kelvin(best[0])} K',
             'tc',
+            float(f'{s["tc_error"]:.1g}' if s['tc_error'] < 1 else f'{s["tc_error"]:.2g}'),
         ),
         item(
             'Electron-phonon coupling',

@@ -1,8 +1,12 @@
 """Eliashberg theory against limits that are known exactly, and the response of a polarisable neighbour against a solvable model."""
 
+import json
+import os
+
 import numpy as np
 import pytest
 
+from studio import config
 from studio import eliashberg as E
 from studio import phase_space as P
 from studio import superconductivity as SC
@@ -148,6 +152,16 @@ def test_the_correction_reaches_the_spectrum():
     a = np.array(new['spectra'][0]['a2f'])
     assert E.moments(w, a)['lam'] == pytest.approx(0.4, rel=0.01)
     assert E.moments(w[w < 20], a[w < 20])['lam'] == pytest.approx(0.2, rel=0.03)
+
+
+def test_the_error_of_the_coupling_reaches_the_temperature():
+    """Lead with spin-orbit coupling, an example with a coarse grid of momenta."""
+    with open(os.path.join(config.EXAMPLES, 'example-Pb-tc-soc', 'results.json')) as f:
+        s = SC.summary(json.load(f)['coupling'])
+    assert s['error'] >= abs(s['lam'] - s['direct']) > 0.1
+    assert s['tc_error'] > 0.5  # K
+    assert abs(s['best'] - 7.2) < 2 * s['tc_error']  # measured: 7.2 K
+    assert s['dos'] == pytest.approx(0.26, abs=0.02)  # per eV, spin and cell, as without spin-orbit coupling
 
 
 def test_sound_waves_keep_their_law_at_low_energy():

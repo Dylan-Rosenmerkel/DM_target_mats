@@ -1929,6 +1929,11 @@ function settingsTable(job) {
     '_cubic',
     'ecut_nc',
   ]);
+  const moves = (GOAL_OPTIONS[job.goal] || []).find(o => o[0] === 'relax');
+  if (job.goal !== 'relax') {
+    skip.add('relax_cell');
+    if (!((p.options || {}).relax ?? (moves && moves[2]))) skip.add('fmax');
+  }
   const NAME = {
     ecut: 'Cutoff (eV)',
     kpts: 'k-points',
@@ -1940,6 +1945,7 @@ function settingsTable(job) {
     U: 'Hubbard U',
     relax_cell: 'Relax the cell',
     xc: 'libxc parts',
+    unpaired: 'Unpaired electrons',
   };
   const show = v =>
     v === true
@@ -1959,7 +1965,12 @@ function settingsTable(job) {
     ...Object.entries(p)
       .filter(([k, v]) => !skip.has(k) && v != null)
       .map(([k, v]) => [NAME[k] || k, show(v)]),
-    ...Object.entries(p.options || {}).map(([k, v]) => [k.replace(/_/g, ' '), show(v)]),
+    ...Object.entries(p.options || {}).map(([k, v]) => {
+      /* the words of the form in which it was chosen */
+      const [, label, , , , choices] = (GOAL_OPTIONS[job.goal] || []).find(o => o[0] === k) || [];
+      const word = x => (choices.find(c => c[0] === x) || [x, x])[1];
+      return [label || k.replace(/_/g, ' '), choices ? [v].flat().map(word).join(', ') : show(v)];
+    }),
   ]);
 }
 
@@ -2475,10 +2486,10 @@ page('sheet', async (box, r) => {
     const busy = d.jobs.filter(j => active(j.status));
     const text = () =>
       [
-        'quantity,value,unit,functional and settings,run',
+        'quantity,value,uncertainty,unit,functional and settings,run',
         ...d.sections.flatMap(s =>
           s.items.map(i =>
-            [i.label, i.value, i.unit, s.by, s.job]
+            [i.label, i.value, i.error, i.unit, s.by, s.job]
               .map(x => `"${String(x ?? '').replace(/"/g, '""')}"`)
               .join(),
           ),

@@ -103,6 +103,7 @@ const UNIT = {
   'cm^-3': 'cm⁻³',
   muB: 'μB',
   '10^6 m/s': '× 10⁶ m/s',
+  'gamma Tc': 'γ Tc',
   'hartree bohr^6': 'Ha bohr⁶',
 };
 const unit = u => UNIT[u] || u || '';

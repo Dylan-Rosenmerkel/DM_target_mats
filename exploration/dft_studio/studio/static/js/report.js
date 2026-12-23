@@ -100,6 +100,14 @@ function reportRun(d, text, alone) {
   );
 }
 
+/* prints the page once everything on it is drawn */
+async function printed(box) {
+  const pending = () => box.querySelector('.report .wait');
+  if (pending()) toast('Finishing the pictures first');
+  for (let i = 0; i < 300 && pending(); i++) await new Promise(r => setTimeout(r, 100));
+  window.print();
+}
+
 /* #/report/ID or #/report/sheet/GROUP */
 page('report', async (box, r) => {
   let ids = r.args;
@@ -133,7 +141,7 @@ page('report', async (box, r) => {
     head(
       title,
       alone ? 'Everything this run found, ready to print.' : `${runs.length} calculations, ready to print.`,
-      h('button.primary', { onclick: () => window.print() }, 'Print or save as PDF'),
+      h('button.primary', { onclick: guard(() => printed(box)) }, 'Print or save as PDF'),
       h(
         'button',
         {
