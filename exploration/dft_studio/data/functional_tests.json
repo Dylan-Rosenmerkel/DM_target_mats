@@ -104,6 +104,11 @@
    "ok": true,
    "gap": 0.627,
    "seconds": 13.5
+  },
+  "qe": {
+   "ok": true,
+   "gap": 0.769,
+   "seconds": 3.0
   }
  },
  "WC": {
@@ -265,10 +270,6 @@
    "ok": true,
    "gap": 0.882,
    "seconds": 5.5
-  },
-  "qe": {
-   "ok": false,
-   "error": "Self-consistent ground state failed: NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.\nYou may or may not see output from other processes, depending on\nexactly when Open MPI kills them.\n--------------------------------------------------------------------------"
   }
  },
  "SCAN": {
@@ -276,10 +277,6 @@
    "ok": true,
    "gap": 0.906,
    "seconds": 5.0
-  },
-  "qe": {
-   "ok": false,
-   "error": "Self-consistent ground state failed: NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.\nYou may or may not see output from other processes, depending on\nexactly when Open MPI kills them.\n--------------------------------------------------------------------------"
   }
  },
  "TPSS": {
@@ -296,8 +293,9 @@
  },
  "M06-L": {
   "gpaw": {
-   "ok": false,
-   "error": "GPAW failed: AssertionError"
+   "ok": true,
+   "gap": 1.082,
+   "seconds": 12.0
   },
   "qe": {
    "ok": true,
@@ -331,10 +329,6 @@
    "ok": true,
    "gap": 1.503,
    "seconds": 11.0
-  },
-  "qe": {
-   "ok": false,
-   "error": "Self-consistent ground state failed: NOTE: invoking MPI_ABORT causes Open MPI to kill all MPI processes.\nYou may or may not see output from other processes, depending on\nexactly when Open MPI kills them.\n--------------------------------------------------------------------------"
   }
  },
  "HSE03": {
@@ -352,8 +346,8 @@
   },
   "qe": {
    "ok": true,
-   "gap": 2.811,
-   "seconds": 6.0
+   "gap": 1.436,
+   "seconds": 44.0
   }
  },
  "B3LYP": {
@@ -364,8 +358,8 @@
   },
   "qe": {
    "ok": true,
-   "gap": 3.36,
-   "seconds": 5.0
+   "gap": 2.115,
+   "seconds": 32.0
   }
  },
  "PBE0": {
@@ -376,8 +370,8 @@
   },
   "qe": {
    "ok": true,
-   "gap": 3.703,
-   "seconds": 5.5
+   "gap": 2.198,
+   "seconds": 56.0
   }
  },
  "PBE+D2": {
@@ -409,8 +403,8 @@
   },
   "qe": {
    "ok": true,
-   "gap": 13.44,
-   "seconds": 9.5
+   "gap": 7.369,
+   "seconds": 98.1
   }
  },
  "rev-vdW-DF2": {
@@ -444,8 +438,22 @@
  "Gau-PBE": {
   "qe": {
    "ok": true,
-   "gap": 3.108,
-   "seconds": 6.0
+   "gap": 1.447,
+   "seconds": 47.0
+  }
+ },
+ "PBE+U": {
+  "qe": {
+   "ok": true,
+   "gap": 1.665,
+   "seconds": 7.0
+  }
+ },
+ "PBEsol+U": {
+  "qe": {
+   "ok": true,
+   "gap": 1.476,
+   "seconds": 6.5
   }
  }
 }

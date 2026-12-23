@@ -3,7 +3,8 @@
 Both ends are relaxed first. Then a chain of pictures of the crystal leads from one to the other (nudged elastic band, Henkelman and Jonsson 2000):
 every picture slides down, but only at right angles to the chain. When the chain has nearly settled, its highest picture climbs up along it to the
 top of the pass (Henkelman, Uberuaga and Jonsson 2000). At the end the moving atom is shaken at the start and on the pass, which gives the rate at
-which it tries and shows whether the pass leads down on two sides only.
+which it tries and shows whether the pass leads down on two sides only. In metals the energies of the start and the pass are computed once more on a
+denser k-point grid, which changes the height of the pass but hardly the way.
 
 barrier() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
@@ -22,12 +23,12 @@ for i, step in MOVES.items():
 way = np.linalg.norm(final.positions - atoms.positions, axis=1).max()
 for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
     progress(5 * n, 100, f'Relaxing the {name}')
-    attach(at, txt=f'{name}.txt', charge=CHARGE)
+    calc = attach(at, txt=f'{name}.txt', charge=CHARGE)
     if not downhill(at, FMAX, 80, f'{name}.log', at=(5 * n, 100, f'Relaxing the {name}')):
         save(ends_moving=True)
-    still(at)
     if n == 0:
-        save(energy_eV=float(at.get_potential_energy()))
+        save(energy_eV=float(at.get_potential_energy()), metal=is_metal(calc))
+    still(at)
 if MOLECULE:                                                  # turned and shifted onto the start: that is no part of the way
     E, F = final.get_potential_energy(), final.get_forces()
     minimize_rotation_and_translation(atoms, final)
@@ -55,6 +56,16 @@ for n, at in enumerate(images[1:-1], 1):
     attach(at, txt=f'picture_{n}.txt', charge=CHARGE, symmetry=common)
 
 
+class Chain(NEB):
+    """ASE leaves the climbing picture out of the largest force. That is the one that decides the barrier, so here it counts."""
+
+    def get_residual(self):
+        worst = max(self.residuals, default=0.0)
+        if self.climb:
+            worst = max(worst, np.linalg.norm(self.images[self.imax].get_forces(), axis=1).max())
+        return worst
+
+
 def record(chain, climbed=None):
     """The chain as it is now: length along it (Angstrom), energies, and the slope of the energy along it."""
     X = np.array([at.positions for at in images])
@@ -71,7 +82,7 @@ def record(chain, climbed=None):
 
 settled = True
 for climb, limit, steps, first, last in ((False, max(3 * FMAX, 0.15), 60, 10, 50), (True, max(FMAX, 0.03), 60, 50, 80 if SHAKE else 98)):
-    chain = NEB(images, method='improvedtangent', climb=climb, k=0.1)
+    chain = Chain(images, method='improvedtangent', climb=climb, k=0.1)
     mover_ = NEBOptimizer(chain, logfile='path.log')
     worst = []
 
@@ -114,6 +125,21 @@ vibrations = {'start': frequencies(images[0], 80, 'at the start'), 'pass': frequ
 save(barrier=dict(RESULTS['barrier'], vibrations=vibrations))
 '''
 
+DENSER = """
+
+# ---- the heights once more on a denser grid. The way hardly depends on the k-points, but in a metal its height does
+if DENSE != KPTS and (RESULTS['metal'] or not METALS_ONLY):
+    E, dense = RESULTS['barrier']['E'], []
+    ends = [('start', images[0]), ('pass', images[top])] + ([] if SETTINGS['equal'] else [('end', images[-1])])
+    for n, (name, at) in enumerate(ends):
+        progress(98 + 0.6 * n, 100, f'Energy at the {name} with {DENSE[0]} x {DENSE[1]} x {DENSE[2]} k-points')
+        at = at.copy()
+        attach(at, txt=f'dense_{name}.txt', charge=CHARGE, kpts={'size': DENSE, 'gamma': True})
+        dense.append(at.get_potential_energy())
+    save(barrier=dict(RESULTS['barrier'], dense={'kpts': list(DENSE), 'pass': float(dense[1] - dense[0] - E[top]),
+                                                 'end': 0.0 if SETTINGS['equal'] else float(dense[2] - dense[0] - E[-1])}))
+"""
+
 IMPORTS = [
     'from ase.build import minimize_rotation_and_translation',
     'from ase.calculators.singlepoint import SinglePointCalculator',
@@ -131,6 +157,19 @@ def defaults(job):
         bool(o.get('aside', x.get('kind') != 'vacancy')),
         bool(o.get('swing', True)) and crystal,
     )
+
+
+def dense_grid(job):
+    """The k-points for the last look at the heights: as dense as metals need. A molecule has none."""
+    from .. import advisor
+    from .. import structures as S
+
+    p = job['params']
+    if (job.get('extra') or {}).get('molecule'):
+        return list(p['kpts'])
+    at = S.from_dict(job['structure'])
+    grid = advisor.kgrid(at.cell[:], advisor.spacing('standard', 'solid', True, 'barrier'), S.vacuum_axis(at))
+    return [max(a, b) for a, b in zip(grid, p['kpts'])]
 
 
 def barrier(p, s, o, f, c):
@@ -153,8 +192,10 @@ FMAX = {float(p['fmax']):g}                                                   # 
 SPIN = {bool(p.get('spin'))}
 MOLECULE = {bool(x.get('molecule'))}                                              # turning or shifting all of it costs nothing
 SHAKE = {swing}
+DENSE = {tuple(dense_grid(c['job']))}                                             # k-points for the last look at the heights
+METALS_ONLY = {o.get('dense') != 'always'}
 SETTINGS = {keep!r}
 """
         + BODY
     )
-    return text + (SHAKE if swing else '')
+    return text + (SHAKE if swing else '') + (DENSER if o.get('dense') != 'never' else '')

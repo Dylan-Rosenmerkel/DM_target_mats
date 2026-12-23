@@ -120,6 +120,22 @@ const GOAL_OPTIONS = {
       'For the number of attempts per second, and to test the pass.',
       'check',
     ],
+    [
+      'dense',
+      'Heights again with more k-points',
+      'metals',
+      '',
+      'choice',
+      [
+        [
+          'metals',
+          'For metals',
+          'Two or three energies more at the end. Without them the barrier in a metal can be off by 0.1 eV.',
+        ],
+        ['always', 'Always', 'Also shows how much the k-points matter in an insulator.'],
+        ['never', 'Never', 'The barrier belongs to the k-points of the search.'],
+      ],
+    ],
   ],
   tddft: [
     [

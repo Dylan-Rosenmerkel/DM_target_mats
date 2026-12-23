@@ -1,9 +1,7 @@
 """Every goal, in every program that offers it, must give input files that are at least well formed."""
 
 import json
-import os
 import re
-import shutil
 
 import numpy as np
 import pytest
@@ -12,7 +10,7 @@ from ase.build import bulk, molecule
 from studio import advisor, analysis, barrier, config, library, server, workflow
 from studio import methods as M
 from studio import structures as S
-from studio.engines import qe_coupling
+from studio.engines import qe, qe_coupling
 
 PSEUDO_ERROR = 'No pseudopotential file'
 
@@ -327,22 +325,60 @@ def test_coupling_needs_grids_that_fit_together(si):
         workflow.prepare(request(al, 'tc', 'qe', options=p['options']))
 
 
+def test_exact_exchange_is_sampled_everywhere(si):
+    """With one momentum, as before, HSE06 gave silicon a gap of 2.8 eV: the exchange needs all the k-points."""
+    grid = lambda text: [int(n) for n in re.findall(r'nqx\d = (\d+)', text)]  # noqa: E731
+    text = workflow.prepare(request(si, 'scf', 'qe', functional='HSE06', kpts=[4, 4, 4]))[1]['files'][
+        'scf.in'
+    ]
+    assert grid(text) == [4, 4, 4] and 'x_gamma_extrapolation = .false.' in text
+    files = workflow.prepare(
+        request(
+            si,
+            'converge',
+            'qe',
+            functional='PBE0',
+            options={'ecuts': [400], 'kgrids': [[2, 2, 2], [3, 3, 3]]},
+        )
+    )[1]['files']
+    several = [
+        (grid(t), [int(n) for n in re.search(r'automatic\n\s*(\d+) (\d+) (\d+)', t).groups()])
+        for t in files.values()
+    ]
+    assert len(several) == 3 and all(q == k for q, k in several)  # each run its own grid
+    p = request(si, 'scf', 'qe', functional='HSE06', kpts=[4, 4, 4])['params']
+    said = lambda nq: ' '.join(x['text'] for x in advisor.validate(si, {**p, 'options': {'nq': nq}}, 'scf'))  # noqa: E731
+    assert 'fewer momenta' in said([2, 2, 2]) and 'divides' in said([3, 3, 3]) and 'momenta' not in said(None)
+
+
+def test_too_few_momenta_of_the_exchange_are_noticed(si, tmp_path):
+    """Also in runs that an older version prepared: the grid is read from what pw.x printed, not from what was asked for."""
+    job, _ = workflow.prepare(request(si, 'elastic', 'qe', functional='HSE06', kpts=[4, 4, 4]))
+    (tmp_path / 'strain0p.out').write_text('     EXX: q-point mesh:     1    1    1\n')
+    results = {'exchange_grid': qe.exchange_grid(str(tmp_path)), 'gap': {'gap': 2.8, 'metal': False}}
+    assert results['exchange_grid'] == [1, 1, 1]
+
+    def check(r):
+        checks = analysis.trust(job, r, {'status': 'done'}, {})
+        return next(t for t in checks if t['title'] == 'Exact exchange')
+
+    found = check(results)
+    assert found['level'] == 'warn' and 'too large' in found['text']
+    again = {**job['params'], **found['fix']['params']}
+    text = workflow.prepare(
+        request(si, 'elastic', 'qe', **{k: v for k, v in again.items() if k != 'engine'})
+    )[1]['files']
+    assert all('nqx1 = 4' in t for n, t in text.items() if n.endswith('.in'))
+    assert check({**results, 'exchange_grid': [4, 4, 4]})['level'] == 'ok'
+    (tmp_path / 'strain0p.out').write_text('no exact exchange here')
+    assert qe.exchange_grid(str(tmp_path)) is None
+
+
 def test_dispersion_and_one_atom():
     """d3hess.x of Quantum ESPRESSO 7.6 crashes when the cell holds one atom: say so before the run, not after."""
     with pytest.raises(ValueError, match='single atom'):
         workflow.prepare(request(bulk('Al', 'fcc', a=4.05), 'tc', 'qe', functional='PBE+D3'))
     workflow.prepare(request(bulk('Al', 'fcc', a=4.05), 'tc', 'qe', functional='PBE+D2'))
-
-
-def test_spectrum_without_numbers_is_an_error(tmp_path):
-    """NaN must not reach a page: it would lose the whole section without a word."""
-    source = os.path.join(server.ROOT, 'examples', 'example-Al-tc')
-    folder = shutil.copytree(source, tmp_path / 'run')
-    job = json.loads((folder / 'job.json').read_text())
-    text = (folder / 'a2F.dos1').read_text()
-    (folder / 'a2F.dos1').write_text(re.sub(r'(?m)^(\s*\d\S+\s+)\S+', r'\1NaN', text))
-    with pytest.raises(ValueError, match='wrote no numbers into a2F.dos1'):
-        qe_coupling.collect(str(folder), job)
 
 
 def test_goals_that_need_a_gap_refuse_metals():

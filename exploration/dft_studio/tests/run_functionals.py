@@ -17,11 +17,11 @@ import tempfile
 import time
 
 from ase import Atoms
-from ase.build import bulk
+from ase.build import bulk, molecule
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from studio import config, runner, support, workflow
+from studio import barrier, config, runner, support, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.files import data, read_json, write_json
@@ -47,7 +47,7 @@ SPECIAL = {
     },
     'phonons': {'options': {'supercell': [1, 1, 1]}},
     'dfpt': {'options': {'qgrid': [1, 1, 1]}},
-    'tc': {'kpts': [4, 4, 4], 'smearing': 0.27, 'options': {'qgrid': [2, 2, 2], 'fermi_factor': 2}},
+    'tc': {'kpts': [8, 8, 8], 'smearing': 0.27, 'options': {'qgrid': [2, 2, 2], 'fermi_factor': 2}},
     'wannier': {'options': {'grid': [2, 2, 2], 'npoints': 12, 'orbitals': False}},
     'gw': {'options': {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 12}},
     'migdal': {'options': {'gap_target': 1.17, 'w_max': 12}},
@@ -57,6 +57,7 @@ SPECIAL = {
     'stability': {'options': {'most': 1}},
     'defect': {'kpts': [1, 1, 1]},
     'interface': {'kpts': [2, 2, 1]},
+    'barrier': {'options': {'pictures': 1, 'swing': False}},
 }
 
 
@@ -80,6 +81,15 @@ def subject(goal, functional):
             two = [(0, 0, 0), (0.5, 0.5, 0.5)]
             return Atoms('Al2', scaled_positions=two, cell=[a, a, 4.05], pbc=True), {}
         return bulk('Al', 'fcc', a=4.05), {}
+    if (
+        goal == 'barrier'
+    ):  # ammonia turns inside out; with a Hubbard U a copper atom hops into a hole beside it
+        if functional.get('needs_U'):
+            hole = {'kind': 'vacancy', 'index': 0, 'n': [1, 1, 1]}
+            at, extra, kpts, _ = barrier.hop(bulk('Cu', cubic=True), hole)
+        else:
+            at, extra, kpts, _ = barrier.inside_out(molecule('NH3', vacuum=3, pbc=True))
+        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
     if goal == 'slab':
         at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
@@ -120,7 +130,7 @@ def trial(functional, engine, goal, timeout):
     if 'kpts' in more:
         params['kpts'] = more.pop('kpts')
     if hubbard and engine == 'qe':
-        params['ecut'] = 900  # the d electrons of copper
+        params['ecut'] = 1290  # the d electrons of copper: at 900 eV the stress is off by 30 GPa
     name = f'{functional}-{goal}'
     request = {'name': name, 'goal': goal, 'structure': S.to_dict(at), 'params': params, 'cores': 1, **more}
     try:
@@ -145,6 +155,14 @@ def trial(functional, engine, goal, timeout):
     return {'ok': True, **({'gap': round(gap, 3)} if goal == 'scf' else {'result': text}), 'seconds': seconds}
 
 
+def record(functional, engine, goal, result):
+    """Adds one result to the tables, which are read again each time: several of these scripts may run at once."""
+    path = GAPS if goal == 'scf' else GOALS
+    whole = read_json(path, {})
+    (whole if goal == 'scf' else whole.setdefault(goal, {})).setdefault(functional, {})[engine] = result
+    write_json(path, whole)
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     a.add_argument('--goal', default='scf', help='questions, or "all"')
@@ -161,8 +179,9 @@ def main():
     wanted = set(filter(None, a.only.split(',')))
     gaps, goals = read_json(GAPS, {}), read_json(GOALS, {})
 
-    def table(goal, functional):
-        return (gaps if goal == 'scf' else goals.setdefault(goal, {})).setdefault(functional, {})
+    def passed(goal, functional, engine):
+        table = gaps if goal == 'scf' else goals.get(goal, {})
+        return table.get(functional, {}).get(engine, {}).get('ok')
 
     todo = [
         (f['id'], e, g)
@@ -174,19 +193,18 @@ def main():
         and status[e]['ok']
         and not (e == 'qe' and f['id'] in M.NEEDS_LIBXC and not config.qe_has_libxc(config.qe_bin()))
         and (not wanted or f['id'] in wanted)
-        and not (a.missing and table(g, f['id']).get(e, {}).get('ok'))
+        and not (a.missing and passed(g, f['id'], e))
     ]
     failed, start = [], time.time()
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
         futures = {pool.submit(trial, f, e, g, a.timeout): (f, e, g) for f, e, g in todo}
         for n, future in enumerate(concurrent.futures.as_completed(futures), 1):
             f, e, g = futures[future]
-            table(g, f)[e] = r = future.result()
+            r = future.result()
+            record(f, e, g, r)
             if not r['ok']:
                 failed.append((f, e, g))
             print(f'{time.time() - start:6.0f} s {n:4d}/{len(todo)} {g:10s} {f:14s} {e:7s}', r, flush=True)
-            write_json(GAPS, gaps)
-            write_json(GOALS, goals)
     if not a.keep:
         shutil.rmtree(jobs)
     print(len(todo) - len(failed), 'passed,', len(failed), 'failed', failed)

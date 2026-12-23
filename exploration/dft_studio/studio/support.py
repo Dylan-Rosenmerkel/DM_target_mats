@@ -79,6 +79,10 @@ def refusal(functional, engine, goal, p=None):
                 'The program that computes these vibrations (ph.x) has no second derivatives of this functional. '
                 'The goal "Phonons" moves the atoms instead and works with it.'
             )
+        if f['id'] == 'M06-L' and goal in ('phonons', 'relax'):
+            return 'With M06-L the electrons do not settle in Quantum ESPRESSO once the atoms leave their symmetric places. GPAW can use it.'
+        if goal == 'tddft' and f.get('needs_U'):
+            return 'The program that computes this response (turbo_eels.x) has no Hubbard U. GPAW has.'
         if goal == 'tddft' and not (f['group'].startswith('Local') or f.get('disp')):
             return f'The program that computes this response (turbo_eels.x) knows LDA and GGA functionals only. GPAW can use {name}.'
     if engine == 'builtin':

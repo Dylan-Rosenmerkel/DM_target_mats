@@ -269,8 +269,16 @@ class Path:
     def __init__(self, x):
         from scipy.interpolate import CubicHermiteSpline
 
-        self.x, self.s, self.E = x, np.array(x['s']), np.array(x['E'])
-        self.curve = CubicHermiteSpline(self.s, self.E, np.array(x['slope']))
+        self.x, self.s, self.E = x, np.array(x['s']), np.array(x['E'], float)
+        slope = np.array(x['slope'], float)
+        better = x.get('dense')
+        if (
+            better
+        ):  # exact at the start, the pass and the end; a smooth step between them leaves the pass where it is
+            at = [0, x['climbed'], len(self.s) - 1]
+            step = CubicHermiteSpline(self.s[at], [0, better['pass'], better['end']], [0, 0, 0])
+            self.E, slope = self.E + step(self.s), slope + step(self.s, 1)
+        self.curve = CubicHermiteSpline(self.s, self.E, slope)
         fine = np.linspace(0, self.s[-1], 2001)
         y = self.curve(fine)
         climbed = x.get('climbed')
@@ -370,7 +378,7 @@ def sections(job, r, extra):
     D = p.spread(ROOM)
     out = extra['barrier'] = {
         'curve': {'s': s.round(4).tolist(), 'E': E.round(5).tolist()},
-        'pictures': {'s': x['s'], 'E': x['E'], 'pass': x.get('climbed')},
+        'pictures': {'s': x['s'], 'E': p.E.tolist(), 'pass': x.get('climbed')},
         'film': film(
             Atoms(x['symbols'], cell=x['cell'], pbc=True), x['positions'], x['movers'], x.get('molecule')
         ),
@@ -497,6 +505,19 @@ def trust(job, r, extra, add):
                 else ' One of them found a deeper place nearby: use the lower one as the start.'
             ),
         )
+    if x.get('dense'):
+        change = x['dense']['pass']
+        add(
+            'ok' if abs(change) < 0.1 else 'warn',
+            'Heights on a denser grid',
+            f'With {" × ".join(map(str, x["dense"]["kpts"]))} k-points for the start and the pass the barrier {"rises" if change > 0 else "falls"} by {abs(change):.3f} eV. '
+            'The numbers here include that.'
+            + (
+                ''
+                if abs(change) < 0.1
+                else ' It is a large step: repeat the whole search with more k-points.'
+            ),
+        )
     v = x.get('vibrations')
     if v:
         down = sum(f < 0 for f in v['pass'])
@@ -535,6 +556,16 @@ def trust(job, r, extra, add):
                 if n <= 60
                 else 'That is usually enough.'
             ),
+        )
+    moving = (
+        x['symbols'] if x.get('molecule') else [x['symbols'][i] for i in x['movers']]
+    )  # a molecule is free to turn: all of it moves
+    if 'H' in moving:
+        add(
+            'info',
+            'Hydrogen can tunnel',
+            'It is light enough to pass through the barrier instead of over it. At room temperature and below the true rate can be many times the one '
+            'shown here, which counts only atoms that climb.',
         )
     f = M.functional_of(job['params'])
     if x.get('molecule') and not f.get('hybrid'):

@@ -4,9 +4,11 @@ import os
 
 import numpy as np
 import pytest
+from ase.build import bulk
 
 from studio import REPO, analysis, config, workflow
-from studio.files import read_json
+from studio import structures as S
+from studio.files import read_json, write_json
 
 EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
 
@@ -39,6 +41,18 @@ def test_silicon_numbers():
 def test_density_of_states_holds_every_electron():
     r = workflow.results('example-Si-dos')['results']
     check_dos(r, 8)
+
+
+def test_unstable_crystal_has_a_headline(tmp_path):
+    """C11 < C12: there is no bulk modulus to show, but something to say."""
+    stress = {'0+': [0.2, 0.3, 0.3, 0, 0, 0], '0-': [-0.2, -0.3, -0.3, 0, 0, 0], '3+': [0, 0, 0, 0.1, 0, 0]}
+    stress['3-'] = [-x for x in stress['3+']]
+    raw = {'patterns': [0, 3], 'delta': 0.006, 'cubic': True, 'stress': stress}
+    at = bulk('CuCl', 'zincblende', a=5.41)
+    params = {'functional': 'PBE', 'engine': 'gpaw', 'ecut': 350, 'kpts': [4, 4, 4], 'options': {}}
+    job = {'goal': 'elastic', 'engine': 'gpaw', 'params': params, 'structure': S.to_dict(at)}
+    write_json(tmp_path / 'results.json', {'elastic_raw': raw, 'finished': True})
+    assert workflow.headline(str(tmp_path), job).startswith('not stable')
 
 
 def check_dos(r, electrons):

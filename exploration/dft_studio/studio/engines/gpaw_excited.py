@@ -158,18 +158,57 @@ out['momenta'] = {{'qmax': float(Q.max()), 'n': len(Q), 'f_sum': check, 'done': 
 save(tddft=out)
 """
 
-BSE = """
+EXCITONS = """
+
+# ---- the bound pairs one by one: energy, brightness, and the states they are made of
+def excitons(files):
+    E, A = files[0]['omega_T'].real, abs(files[0]['A_TKvc']) ** 2                 # A[exciton, k-point, filled band, empty band]
+    A = A / A.sum(axis=(1, 2, 3), keepdims=True)
+    # electrons that take part in the absorption: of all valence electrons in the cell, along each direction
+    share = np.array([2 * E * abs(x['weight_T']) for x in files]) / (4 * np.pi * nel / (atoms.get_volume() / Bohr**3) * Hartree**2) * nel
+    top, k = int(files[0]['val_v'].max()), files[0]['k_Kc']
+    found, n = [], 0
+    while n < len(A):
+        m = n + 1
+        while m < len(A) and E[m] - E[m - 1] < 0.002:                               # equal energies belong together
+            m += 1
+        if m == len(A) and len(E) > m and E[m] - E[m - 1] < 0.002 and found:        # the last group is cut off
+            break
+        a = A[n:m].mean(axis=0)
+        p = a.sum(axis=(1, 2))                                                      # share of each k-point
+        K, v, c = np.unravel_index(np.argmax(a), a.shape)
+        found.append({{'E': float(E[n:m].mean()), 'count': m - n, 'strength': share[:, n:m].sum(axis=1).tolist(), 'points': float(1 / (p**2).sum()),
+                      'k': (k[K] - np.rint(k[K])).round(5).tolist(), 'alike': int(np.sum(np.abs(p - p.max()) < 0.02 * p.max())), 'main': float(a[K, v, c] * np.sum(np.abs(a[:, v, c] - a[K, v, c]) < 0.02 * a[K, v, c])),
+                      'from': int(files[0]['val_v'][v]) - top, 'to': int(files[0]['con_c'][c]) - top - 1}})
+        n = m
+    return {{'list': found, 'edge': gap['direct_gap'] + (SCISSOR or 0), 'grid': len(k), 'volume': atoms.get_volume()}}
+
+
+if world.rank == 0:
+    out['excitons'] = excitons([np.load(f'excitons_{{axis}}.npz') for axis in {axes}])
+out = broadcast(out, 0)
+save(tddft=out)
+"""
+
+BSE = (
+    """
 # ---- electrons and holes that attract each other: the Bethe-Salpeter equation with a statically screened interaction
+from ase.parallel import broadcast
+from ase.units import Bohr, Hartree
 from gpaw.response.bse import BSE
 progress(STEPS - 1, STEPS, 'Bethe-Salpeter equation')
 wb = np.linspace(0, {top:g}, {points})
+LOOK = 80                                      # look at this many of the lowest pairs one by one
 out['kernels']['BSE'] = {{'w': wb.tolist()}}
 for n, axis in enumerate({axes}):
     bse = BSE('gs.gpw', ecut={ecut:g}, valence_bands={nv}, conduction_bands={nc}, nbands=NBANDS, eshift=SCISSOR, direction='xyz'.index(axis), mode='BSE', txt='bse.txt')
     eps = np.asarray(bse.get_dielectric_function(w_w=wb, eta=ETA, filename=None)[1])
     out['kernels']['BSE'][axis] = {{'eps1': eps.real.tolist(), 'eps2': eps.imag.tolist(), 'elf': (-1 / eps).imag.tolist()}}
     save(tddft=out)
+    bse.write_excitons(f'excitons_{{axis}}.npz', neigenvectors=LOOK)
 """
+    + EXCITONS
+)
 
 
 STATES = """

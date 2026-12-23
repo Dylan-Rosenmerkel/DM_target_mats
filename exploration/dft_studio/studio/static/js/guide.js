@@ -675,6 +675,7 @@ Because of the exponential, small differences matter. At room temperature 0.06 e
 2. Both ends are relaxed.
 3. A chain of pictures is stretched between them. Every picture slides downhill, but only sideways, until the chain lies in the valley that leads over the pass. The highest picture climbs to the top. This is the climbing nudged elastic band method ([Henkelman, Uberuaga and Jónsson, 2000](https://doi.org/10.1063/1.1329672)).
 4. The atom is shaken at the start and on the pass. The frequencies give the attempts per second ([Vineyard, 1957](https://doi.org/10.1016/0022-3697(57)90059-8)).
+5. In a metal the energies of the start and the pass are computed once more with many more k-points. The way hardly depends on them, but the height does.
 
 Start on the page [Hops and barriers](#/hops).
 

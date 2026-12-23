@@ -17,6 +17,11 @@
     "ok": true,
     "result": "gap 0.394 eV",
     "seconds": 12.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.578 eV",
+    "seconds": 3.5
    }
   },
   "PBEsol": {
@@ -38,6 +43,69 @@
     "ok": true,
     "result": "gap 0.613 eV",
     "seconds": 16.0
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.691 eV",
+    "seconds": 3.5
+   }
+  },
+  "optB88-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.790 eV",
+    "seconds": 8.0
+   }
+  },
+  "BEEF-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.883 eV",
+    "seconds": 10.0
+   }
+  },
+  "SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.932 eV",
+    "seconds": 8.5
+   }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.404 eV",
+    "seconds": 74.1
+   }
+  },
+  "GLLB-SC": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.850 eV",
+    "seconds": 7.0
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.324 eV",
+    "seconds": 5.5
+   }
+  },
+  "HSE06": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.737 eV",
+    "seconds": 26.1
+   }
+  },
+  "EXX": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 7.871 eV",
+    "seconds": 29.1
    }
   }
  },
@@ -78,6 +146,11 @@
     "ok": true,
     "result": "gap 0.227 eV",
     "seconds": 9.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.404 eV",
+    "seconds": 5.5
    }
   },
   "PBEsol": {
@@ -142,6 +215,11 @@
     "ok": true,
     "result": "gap 0.590 eV",
     "seconds": 8.0
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.596 eV",
+    "seconds": 7.0
    }
   },
   "PBE+D3zero": {
@@ -198,6 +276,11 @@
     "ok": true,
     "result": "gap 0.700 eV",
     "seconds": 319.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.649 eV",
+    "seconds": 11.0
    }
   },
   "optB86b-vdW": {
@@ -251,8 +334,14 @@
   },
   "PBE+U": {
    "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+    "ok": true,
+    "result": "gap 1.684 eV",
+    "seconds": 11.6
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.380 eV",
+    "seconds": 9.5
    }
   },
   "BEEF-vdW": {
@@ -260,12 +349,53 @@
     "ok": true,
     "result": "gap 0.820 eV",
     "seconds": 292.3
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.783 eV",
+    "seconds": 12.0
    }
   },
   "PBEsol+U": {
    "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+    "ok": true,
+    "result": "gap 1.496 eV",
+    "seconds": 13.1
+   }
+  },
+  "SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.772 eV",
+    "seconds": 23.0
+   }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.844 eV",
+    "seconds": 44.1
+   }
+  },
+  "GLLB-SC": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.883 eV",
+    "seconds": 9.0
+   }
+  },
+  "HSE06": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.737 eV",
+    "seconds": 86.1
+   }
+  },
+  "EXX": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 7.870 eV",
+    "seconds": 104.1
    }
   }
  },
@@ -293,8 +423,9 @@
   },
   "PBE+U": {
    "gpaw": {
-    "ok": false,
-    "error": "KeyError: 'Zn'"
+    "ok": true,
+    "result": "gap 2.254 eV",
+    "seconds": 11.1
    }
   },
   "r2SCAN": {
@@ -345,8 +476,9 @@
   },
   "r2SCAN": {
    "gpaw": {
-    "ok": false,
-    "error": "GPAW failed: NotImplementedError"
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 179.0
    }
   },
   "PBE+D3": {
@@ -358,8 +490,9 @@
   },
   "PBE+U": {
    "gpaw": {
-    "ok": false,
-    "error": "KeyError: 'Zn'"
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 104.1
    }
   },
   "vdW-DF2": {
@@ -483,18 +616,8 @@
     "seconds": 186.1
    }
   },
-  "PBE+U": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
-   }
-  },
-  "PBEsol+U": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
-   }
-  },
+  "PBE+U": {},
+  "PBEsol+U": {},
   "PBE+MBD": {
    "qe": {
     "ok": true,
@@ -819,8 +942,9 @@
   },
   "TPSS": {
    "qe": {
-    "ok": false,
-    "error": "The highest bands did not converge: Error in routine c_bands (1):\n     too many bands are not converged"
+    "ok": true,
+    "result": "highest frequency 73.3 meV",
+    "seconds": 7.5
    }
   },
   "BEEF-vdW": {
@@ -832,55 +956,52 @@
   },
   "PBE+U": {
    "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+    "ok": true,
+    "result": "highest frequency 22 meV",
+    "seconds": 15.0
    }
   },
   "PBEsol+U": {
    "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+    "ok": true,
+    "result": "highest frequency 20.5 meV",
+    "seconds": 15.5
    }
   },
+  "M06-L": {},
   "HSE06": {
    "qe": {
     "ok": true,
-    "result": "highest frequency 72.5 meV",
-    "seconds": 5.5
+    "result": "highest frequency 74.4 meV",
+    "seconds": 11.0
    }
   },
   "PBE0": {
    "qe": {
     "ok": true,
-    "result": "highest frequency 72.5 meV",
-    "seconds": 9.0
+    "result": "highest frequency 74.4 meV",
+    "seconds": 13.0
    }
   },
   "B3LYP": {
    "qe": {
     "ok": true,
-    "result": "highest frequency 72.7 meV",
-    "seconds": 5.5
+    "result": "highest frequency 74.4 meV",
+    "seconds": 10.5
    }
   },
   "Gau-PBE": {
    "qe": {
     "ok": true,
-    "result": "highest frequency 72.8 meV",
-    "seconds": 6.5
+    "result": "highest frequency 75.1 meV",
+    "seconds": 12.0
    }
   },
   "EXX": {
    "qe": {
     "ok": true,
-    "result": "highest frequency 72.4 meV",
-    "seconds": 11.5
-   }
-  },
-  "M06-L": {
-   "qe": {
-    "ok": false,
-    "error": "The self-consistent cycle did not settle: \n=------------------------------------------------------------------------------=\n   JOB DONE.\n=------------------------------------------------------------------------------="
+    "result": "highest frequency 79.8 meV",
+    "seconds": 23.0
    }
   }
  },
@@ -1055,14 +1176,16 @@
   },
   "PBE+U": {
    "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+    "ok": true,
+    "result": "bulk modulus 57.5 GPa",
+    "seconds": 102.7
    }
   },
   "PBEsol+U": {
    "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+    "ok": true,
+    "result": "bulk modulus 50.4 GPa",
+    "seconds": 94.7
    }
   },
   "M06-L": {
@@ -1075,36 +1198,36 @@
   "HSE06": {
    "qe": {
     "ok": true,
-    "result": "bulk modulus 23.6 GPa",
-    "seconds": 41.7
+    "result": "bulk modulus 120 GPa",
+    "seconds": 83.6
    }
   },
   "PBE0": {
    "qe": {
     "ok": true,
-    "result": "bulk modulus 104 GPa",
-    "seconds": 45.7
+    "result": "bulk modulus 118 GPa",
+    "seconds": 91.1
    }
   },
   "B3LYP": {
    "qe": {
     "ok": true,
-    "result": "bulk modulus 108 GPa",
-    "seconds": 44.1
+    "result": "bulk modulus 122 GPa",
+    "seconds": 95.6
    }
   },
   "Gau-PBE": {
    "qe": {
     "ok": true,
-    "result": "bulk modulus 96.1 GPa",
-    "seconds": 45.2
+    "result": "bulk modulus 116 GPa",
+    "seconds": 105.6
    }
   },
   "EXX": {
    "qe": {
     "ok": true,
-    "result": "bulk modulus 63.4 GPa",
-    "seconds": 80.7
+    "result": "bulk modulus 124 GPa",
+    "seconds": 212.1
    }
   }
  },
@@ -1151,6 +1274,16 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 15.5
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 8.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 26.0
    }
   },
   "PBE": {
@@ -1158,6 +1291,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 23.0
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 8.5
    }
   },
   "PBEsol": {
@@ -1165,6 +1303,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 16.0
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 10.5
    }
   },
   "RPBE": {
@@ -1172,6 +1315,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 19.0
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 10.0
    }
   },
   "revPBE": {
@@ -1179,6 +1327,161 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 23.0
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 8.0
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 11.0
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 9.1
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 14.6
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 13.6
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 23.0
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 10.5
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 14.0
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 10.5
+   }
+  },
+  "PBE+TS": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.044 A",
+    "seconds": 12.6
+   }
+  },
+  "PBE+MBD": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 10.0
+   }
+  },
+  "vdW-DF-cx": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 107.1
+   }
+  },
+  "optB88-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 38.1
+   },
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 119.2
+   }
+  },
+  "BEEF-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.042 A",
+    "seconds": 41.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 101.1
+   }
+  },
+  "SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.042 A",
+    "seconds": 179.2
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 26.1
+   }
+  },
+  "optB86b-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 101.1
+   }
+  },
+  "vdW-DF": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 89.1
+   }
+  },
+  "vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 116.1
+   }
+  },
+  "vdW-DF3-opt1": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 113.1
+   }
+  },
+  "rVV10": {
+   "qe": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 17.0
    }
   }
  },

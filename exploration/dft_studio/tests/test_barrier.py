@@ -123,8 +123,8 @@ def search(at, moves, model, **settings):
     """Runs the script of the job with a fast model of the forces in place of GPAW."""
     out = {}
 
-    def attach(x, **_):
-        x.calc = model()
+    def attach(x, kpts=None, **_):
+        x.calc = model(kpts=kpts) if kpts else model()
 
     def downhill(x, fmax, steps, log, at=None):
         return BFGS(x, logfile=None).run(fmax=fmax, steps=steps)
@@ -135,6 +135,7 @@ def search(at, moves, model, **settings):
         'attach': attach,
         'downhill': downhill,
         'progress': lambda *a: None,
+        'is_metal': lambda calc: True,
         'save': lambda **k: out.update(k),
         'RESULTS': out,
         'SinglePointCalculator': SinglePointCalculator,
@@ -149,11 +150,41 @@ def search(at, moves, model, **settings):
         'SPIN': False,
         'MOLECULE': False,
         'SHAKE': True,
+        'KPTS': (3, 3, 3),
+        'DENSE': (3, 3, 3),
+        'METALS_ONLY': True,
         'SETTINGS': {'kind': 'vacancy', 'equal': True},
         **settings,
     }
-    exec(gpaw_barrier.BODY + (gpaw_barrier.SHAKE if space['SHAKE'] else ''), space)
+    exec(gpaw_barrier.BODY + (gpaw_barrier.SHAKE if space['SHAKE'] else '') + gpaw_barrier.DENSER, space)
     return out
+
+
+class Valley(Calculator):
+    """One atom in a bent valley with uneven ends at x = -1 and 1. The pass lies exactly at x = 0.3, 0.98865 eV above the start."""
+
+    implemented_properties = ['energy', 'forces']
+
+    def calculate(self, atoms=None, properties=('energy',), system_changes=('positions',)):
+        super().calculate(atoms, properties, system_changes)
+        x, y, z = atoms.positions[0]
+        off = y - 0.4 * (1 - x**2)  # from the bottom of the valley
+        energy = 0.5 * (x**2 - 1) ** 2 + 0.6 * (x - x**3 / 3) + 2 * (off**2 + z**2)
+        force = [-(x**2 - 1) * (2 * x - 0.6) - 4 * off * 0.8 * x, -4 * off, -4 * z]
+        self.results = {'energy': energy, 'forces': np.array([force])}
+
+
+@pytest.mark.parametrize('pictures', [1, 3, 5])
+def test_an_uneven_pass_is_reached(pictures, tmp_path, monkeypatch):
+    """No picture starts near the pass, so the highest one must climb there. ASE does not look at its force when it decides to stop."""
+    monkeypatch.chdir(tmp_path)
+    at = Atoms('Cu', positions=[[-1, 0, 0]], cell=[8, 8, 8], pbc=True)
+    r = search(at, {0: [2, 0, 0]}, Valley, PICTURES=pictures)
+    x = r['barrier']
+    top = np.array(x['positions'][x['climbed']])
+    assert r['settled'] and np.linalg.norm(top[0] - [0.3, 0.364, 0]) < 0.02
+    assert max(x['E']) == pytest.approx(0.98865, abs=5e-4) and x['E'][-1] == pytest.approx(0.8, abs=5e-4)
+    assert b.Path(x).saddle_ok()
 
 
 def test_pass_of_a_copper_vacancy(tmp_path, monkeypatch):
@@ -275,3 +306,82 @@ def test_units_of_the_vibrations():
     )  # units.s: one second in the units of time of ASE
     assert 15.633304 * math.sqrt(5 / 28.085) == pytest.approx(w, rel=1e-5)
     assert '15.633304' in gpaw_barrier.SHAKE
+
+
+def test_heights_from_a_denser_grid():
+    """They replace the energies at the start, the pass and the end, and the pass stays a pass."""
+    x = record([0, 0.3, 0.68, 0.4, 0.1], equal=False, slope=[0, 0.7, 0, -0.6, 0])
+    p = b.Path({**x, 'dense': {'kpts': [6, 6, 6], 'pass': -0.1, 'end': 0.02}})
+    assert p.forward == pytest.approx(0.58) and p.backward == pytest.approx(0.46)
+    s, E = p.sampled(2001)
+    assert E.max() == pytest.approx(0.58, abs=1e-4) and s[np.argmax(E)] == pytest.approx(p.where, abs=2e-3)
+    slope = p.curve(s, 1)
+    assert slope[0] == pytest.approx(0, abs=1e-9) and abs(np.diff(slope)).max() < 0.01  # no kinks
+
+
+def test_only_metals_get_a_denser_grid(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    at = Atoms('Cu', positions=[[-1, 0, 0]], cell=[8, 8, 8], pbc=True)
+    used = []
+
+    class Grid(Valley):
+        """With the dense grid the pass is 0.1 eV lower and the end 0.02 eV higher."""
+
+        def __init__(self, kpts=None, **_):
+            super().__init__()
+            self.kpts = kpts
+
+        def calculate(self, atoms=None, properties=('energy',), system_changes=('positions',)):
+            super().calculate(atoms, properties, system_changes)
+            if self.kpts:
+                used.append(self.kpts)
+                x = atoms.positions[0, 0]
+                self.results['energy'] += 0.02 if x > 0.9 else -0.1 if x > 0 else 0
+
+    def run(metal, only=True):
+        return search(
+            at,
+            {0: [2, 0, 0]},
+            Grid,
+            KPTS=(3, 3, 3),
+            DENSE=(6, 6, 6),
+            METALS_ONLY=only,
+            is_metal=lambda calc: metal,
+            SETTINGS={'kind': 'own', 'equal': False},
+        )['barrier']
+
+    assert 'dense' not in run(False) and not used
+    x = run(True)
+    assert used == [{'size': (6, 6, 6), 'gamma': True}] * 3
+    assert x['dense'] == {'kpts': [6, 6, 6], 'pass': pytest.approx(-0.1), 'end': pytest.approx(0.02)}
+    assert b.Path(x).forward == pytest.approx(0.88865, abs=1e-3)
+    assert 'dense' in run(False, only=False)
+
+
+def notes(symbols, movers, **more):
+    """What the box "Can I trust it?" says about a finished search: {label: (level, text)}."""
+    at = np.zeros((3, len(symbols), 3))
+    x = record(
+        [0, 0.6796, 0],
+        movers=movers,
+        symbols=symbols,
+        cell=np.eye(3).tolist(),
+        positions=at.tolist(),
+        residual=0.02,
+        **more,
+    )
+    r, extra, said = {'barrier': x, 'finished': True, 'settled': True}, {}, {}
+    job = {'params': {'functional': 'PBE', 'fmax': 0.05, 'options': {}}}
+    numbers = {i['label']: i['value'] for part in b.sections(job, r, extra) for i in part['items']}
+    b.trust(job, r, extra, lambda level, label, text, *_: said.update({label: (level, text)}))
+    return numbers, said
+
+
+def test_page_does_not_promise_too_much():
+    numbers, said = notes(['Al'] * 31, [3])
+    assert numbers['Height of the barrier'] == 0.68  # not 0.6796
+    assert said['Room for the atoms around it'][0] == 'warn' and 'Hydrogen can tunnel' not in said
+    assert notes(['Al'] * 107, [3])[1]['Room for the atoms around it'][0] == 'ok'
+    # hydrogen in a metal, and a molecule in which everything is free to move
+    assert 'Hydrogen can tunnel' in notes(['Pd'] * 63 + ['H'], [63], kind='interstitial')[1]
+    assert 'Hydrogen can tunnel' in notes(['N', 'H', 'H', 'H'], [0], kind='mirror', molecule='pyramid')[1]

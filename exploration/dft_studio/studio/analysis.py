@@ -1070,6 +1070,16 @@ def recommend(c, de=1e-3, dg=0.01):
 
 
 # ---------------------------------------------------------------- trust
+def is_metal(job, r):
+    """Whether the crystal of a run is a metal: as computed or, where a run does not say, as known. An interface counts when one side is."""
+    if job['goal'] == 'interface':
+        return any((r.get(side) or {}).get('metal') for side in ('bulk_a', 'bulk_b'))
+    for found in (r.get('gap'), r.get('host'), r):
+        if found and found.get('metal') is not None:
+            return bool(found['metal'])
+    return bool(r.get('coupling')) or job.get('gap_exp') == 0
+
+
 def trust(job, r, st, extra):
     """Checks that a careful referee would make: [{level: ok|warn|bad|info, title, text, fix}].
 
@@ -1110,10 +1120,11 @@ def trust(job, r, st, extra):
         )
     elif not mol and g != 'converge':
         b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
-        dk = [x / k for x, k in zip(b, p['kpts'])]
+        used = ((r.get('barrier') or {}).get('dense') or p)['kpts']
+        dk = [x / k for x, k in zip(b, used)]
         flat = 2 if g == 'slab' else S.vacuum_axis(at)
         dk = max(x for i, x in enumerate(dk) if i != flat)
-        metal = bool((r.get('gap') or {}).get('metal'))
+        metal = is_metal(job, r)
         kind = advisor.character(at, g == 'slab')[0]
         lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
@@ -1135,6 +1146,22 @@ def trust(job, r, st, extra):
             None
             if fine
             else {'label': f'Repeat with {" × ".join(map(str, better["kpts"]))}', 'params': better},
+        )
+    if r.get('exchange_grid') and p.get('kpts'):
+        q, all_ = r['exchange_grid'], list(p['kpts'])
+        add(
+            'ok' if q == all_ else 'warn',
+            'Exact exchange',
+            'Every k-point exchanges with every other one, as it should.'
+            if q == all_
+            else f'It was sampled at {" × ".join(map(str, q))} momenta, for {" × ".join(map(str, all_))} k-points. Gaps are then too large, often by more than 1 eV, '
+            'and pressures wrong. Do not use these numbers.',
+            None
+            if q == all_
+            else {
+                'label': 'Repeat with all momenta',
+                'params': {'options': {**(p.get('options') or {}), 'nq': None}},
+            },
         )
     if r.get('reduced_basis'):
         b = r['reduced_basis']
@@ -1321,8 +1348,7 @@ def trust(job, r, st, extra):
             'Momentum grid of the vibrations' if direct else 'Supercell size',
             text,
         )
-        metal = r.get('coupling') or (r.get('gap') or {}).get('metal')  # free electrons screen the field
-        if len(els) > 1 and not metal and not (r.get('dfpt') or {}).get('born'):
+        if len(els) > 1 and not is_metal(job, r) and not (r.get('dfpt') or {}).get('born'):
             add(
                 'info',
                 'Polar crystal',

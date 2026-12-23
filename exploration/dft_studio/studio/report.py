@@ -353,6 +353,11 @@ def _sampling(job, metal=True):
     )
 
 
+def _exchange(r):
+    q = r.get('exchange_grid')
+    return f'The exact exchange was sampled at {_grid(q)} momenta.' if q else ''
+
+
 def _spin(job):
     p, out = job['params'], []
     if p.get('spin') and job['goal'] != 'magnetic':
@@ -593,6 +598,8 @@ def _barrier(p, o, r, x, job):
     if e.get('charge'):
         out += f' with the charge {e["charge"]:+d} e'
     out += '.'
+    if b.get('dense'):
+        out += f' The energies of the start, the pass and the end were then computed again on a grid of {_grid(b["dense"]["kpts"])} k-points.'
     v = x.get('barrier') or {}
     if v.get('how') == 'computed':
         out += ' The attempt frequency follows from the vibrations of the moving atom at the start and on the pass, with all other atoms held still [@vineyard].'
@@ -711,6 +718,7 @@ def methods(job, r, extra, folder):
         _method(job, folder),
         _functional(job),
         _sampling(job, (r.get('gap') or {}).get('metal')),
+        _exchange(r),
         _spin(job),
         _structure(job),
         say(p, p.get('options') or {}, r, extra, job) if say else '',

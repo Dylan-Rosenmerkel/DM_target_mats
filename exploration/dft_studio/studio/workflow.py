@@ -821,6 +821,8 @@ def _summary(d, j, r):
                         and isinstance(i['value'], (int, float))
                     ):
                         t = f'{i["label"].lower()} {i["value"]:.3g} {i["unit"]}'
+            if t is None and not (s['extra'].get('elastic') or {'stable': True})['stable']:
+                t = 'not stable: a strain lowers the energy'
             if g == 'converge' and s['extra'].get('recommend', {}).get('ecut'):
                 v = s['extra']['recommend']['ecut']
                 t = f'cutoff {v["value"]:g} eV' + ('' if v['converged'] else ' or more')
@@ -905,8 +907,7 @@ def transport_time(at, p, npw, nk):
     """Seconds for transport after the ground state: all states at every k-point, then the points of the refined mesh."""
     from .engines import gpaw_transport
 
-    states, points = gpaw_transport.sizes(at, p, nk)
-    return 3e-9 * nk * npw**3 + points * gpaw_transport.point_time(states, len(at), bool(p.get('soc')))
+    return 3e-9 * nk * npw**3 + gpaw_transport.seconds(at, p, nk)
 
 
 def gw_time(at, p, npw, nv, nk):
@@ -978,6 +979,10 @@ def functional_cost(p):
     slower = (
         4 if f['id'] == 'TB09' and p['engine'] == 'gpaw' else 1
     )  # the older code inside GPAW, and more steps
+    if (
+        f.get('hybrid') and p['engine'] == 'qe'
+    ):  # every k-point with every momentum of the exchange; the table is for 4 x 4 x 4
+        slower = max(0.05, np.prod((p.get('options') or {}).get('nq') or p['kpts']) / 64)
     return float(f.get('cost') or 1) * slower
 
 

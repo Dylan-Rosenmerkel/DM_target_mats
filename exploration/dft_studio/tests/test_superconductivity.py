@@ -10,6 +10,7 @@ from studio import config
 from studio import eliashberg as E
 from studio import phase_space as P
 from studio import superconductivity as SC
+from studio.engines import qe_coupling
 
 
 def one_mode(energy, coupling):
@@ -182,3 +183,52 @@ def test_sound_waves_keep_their_law_at_low_energy():
     assert (
         SC.grounded(w, bad, modes, [4, 4, 1]) == bad
     ).all()  # a single layer has bending waves with another law
+
+
+def written(rows):
+    """Numbers per momentum in the way of matdyn.x: a line for the momentum, then six numbers in a line, ten characters each."""
+    out = [f' &plot nbnd={len(rows[0]):4d}, nks={len(rows):4d} /']
+    for r in rows:
+        out.append(' ' * 10 + '  0.000000' * 3)
+        out += [''.join(f'{v:10.4f}' for v in r[i : i + 6]) for i in range(0, len(r), 6)]
+    return '\n'.join(out) + '\n'
+
+
+@pytest.mark.parametrize('qgrid', [[4, 4, 3], [2, 1, 3], [6, 6, 1]])
+def test_spectrum_from_the_files_of_matdyn(qgrid, tmp_path):
+    """Eight modes with known frequencies and widths. The coupling is the sum of gamma / (pi N w^2) over all momenta."""
+    mesh = qe_coupling.interpolated(qgrid)
+    points = qe_coupling.half(mesh)
+    assert 2 * len(points) == np.prod(mesh) and all(n % q == 0 for n, q in zip(mesh, qgrid))
+    # every momentum or its opposite is there once, and none is zero
+    whole = np.concatenate([points, 1 - points])[:, np.array(mesh) > 1]
+    assert len(np.unique(whole.round(6), axis=0)) == len(whole) and np.linalg.norm(whole, axis=1).min() > 0.01
+
+    def model(q):  # the same at q and -q, but not at any other pair of momenta
+        x = 2 * np.pi * (q @ [1, 2, 3])[..., None]
+        band = np.arange(8)
+        return 100 + 20 * band + 5 * np.cos(x), 30 + band + 4 * np.cos(x) * (
+            1 + np.cos(2 * np.pi * q[..., :1])
+        )
+
+    w, g = model(points)
+    (tmp_path / 'studio.freq').write_text(written(w))
+    for i in range(2):
+        (tmp_path / f'elph.gamma.{i + 1}').write_text(written(g * (i + 1)))
+    axes = [(np.arange(n) + 0.5) / n if n > 1 else [0.0] for n in mesh]
+    every = np.stack(np.meshgrid(*axes, indexing='ij'), axis=-1)
+    assert np.allclose(qe_coupling.read_grid(tmp_path / 'studio.freq', mesh), model(every)[0], atol=1e-3)
+
+    dos = [2.5, 4.0]  # states per Ry and spin
+    found = qe_coupling.spectra(tmp_path, mesh, dos)
+    w, g = model(every)
+    for i, n in enumerate(dos):
+        rydberg = 13.605693 * 8065.544, 13.605693 / 4.135667696e-6  # in 1/cm and GHz
+        want = ((i + 1) * g / rydberg[1] / (np.pi * n * (w / rydberg[0]) ** 2)).sum(-1).mean()
+        assert E.moments(np.array(found[i]['w']), np.array(found[i]['a2f']))['lam'] == pytest.approx(
+            want, rel=0.01
+        )
+    # a file that is still being written gives no spectrum instead of a wrong one
+    text = (tmp_path / 'elph.gamma.2').read_text()
+    (tmp_path / 'elph.gamma.2').write_text(text[: len(text) // 2])
+    assert qe_coupling.spectra(tmp_path, mesh, dos) is None

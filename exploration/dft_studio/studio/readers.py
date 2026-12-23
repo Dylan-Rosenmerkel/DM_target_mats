@@ -609,6 +609,17 @@ def _qe_xml(path):
     else:
         r['path'] = kind == 'bands' or is_path(x['kfrac'], x['weights'])
         r['kgrid'] = None if r['path'] else grid_of(x['kfrac'], r['at'], x['weights'])
+    q = out.find('dft/hybrid/qpoint_grid')
+    q = q is not None and [int(q.get(f'nqx{i}') or 1) for i in (1, 2, 3)]
+    if q and r['kgrid'] and q != r['kgrid']:
+        r['notes'].append(
+            {
+                'level': 'warn',
+                'title': 'Exact exchange',
+                'text': f'It was sampled at {" × ".join(map(str, q))} momenta (nqx1, nqx2, nqx3), for {" × ".join(map(str, r["kgrid"]))} k-points. '
+                'Gaps are then too large, often by more than 1 eV.',
+            }
+        )
     if kind not in ('bands', 'nscf'):
         r['energy'] = x['energy']
         r['forces'] = x['forces'].tolist() if 'forces' in x else None

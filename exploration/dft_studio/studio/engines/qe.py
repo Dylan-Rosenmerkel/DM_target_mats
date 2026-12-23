@@ -289,15 +289,16 @@ class Deck:
             if f.get('own') and f.get('hybrid'):
                 Y['exx_fraction'] = f['definition']['fraction']
             if f.get('hybrid'):
-                nq = (p.get('options') or {}).get('nq') or [1, 1, 1]
+                # The exchange couples every k-point to every other one. Sampled at fewer momenta it leaves out most of them: with one momentum the
+                # gap of silicon with HSE06 is 2.8 eV instead of 1.3 on 4 x 4 x 4 points, and the pressure is wrong by 45 GPa.
+                k = [int(v) for v in kpts or p['kpts']]
+                nq = [int(v) for v in (p.get('options') or {}).get('nq') or k]
                 Y.update(
-                    nqx1=int(nq[0]),
-                    nqx2=int(nq[1]),
-                    nqx3=int(nq[2]),
+                    nqx1=nq[0],
+                    nqx2=nq[1],
+                    nqx3=nq[2],
                     exxdiv_treatment='gygi-baldereschi',
-                    x_gamma_extrapolation=bool(
-                        all(int(k) % 2 == 0 for k in (kpts or p['kpts'])) and max(nq) > 1
-                    ),
+                    x_gamma_extrapolation=nq != k and all(v % 2 == 0 for v in k) and max(nq) > 1,
                 )
         Y.update(system or {})
         E = {
@@ -777,8 +778,33 @@ def _xml(folder, prefix):
     return None
 
 
+def exchange_grid(folder):
+    """The momenta at which the exact exchange was sampled, as pw.x printed them, or None."""
+    for path in sorted(glob.glob(os.path.join(folder, '*.out'))):
+        found = re.search(r'EXX: q-point mesh:\s+(\d+)\s+(\d+)\s+(\d+)', read_text(path))
+        if found:
+            return [int(n) for n in found.groups()]
+    return None
+
+
 def collect(folder, job):
     """Everything readable so far, in the common results format."""
+    R = _collect(folder, job)
+    if not R.get('gap') and job['goal'] != 'converge':  # the first step of each goal
+        x = next(filter(None, (_xml(folder, name) for name in ('studio', 'v0', 's0p', 'd0'))), None)
+        metal = x and edges(x)['metal']
+        if metal is not None:
+            R['metal'] = metal
+    if (
+        M.functional_of(job['params']).get('hybrid') and job['goal'] != 'converge'
+    ):  # there every step has its own grid
+        grid = exchange_grid(folder)
+        if grid:
+            R['exchange_grid'] = grid
+    return R
+
+
+def _collect(folder, job):
     g = job['goal']
     m = job.get('meta', {})
     R = {}

@@ -534,26 +534,13 @@ if world.rank == 0:
 '''
 
 
-def sizes(at, p, nk):
-    """(states kept, points of the mesh that are computed). nk: irreducible k-points of the electron cycle."""
-    import numpy as np
+def seconds(at, p, nk):
+    """Time on one core for the bands on the fine mesh. nk: irreducible k-points of the electron cycle.
 
-    from .. import structures as S
-
-    o, flat = p.get('options') or {}, S.vacuum_axis(at)
-    b = 2 * math.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0) * 0.529177
-    step = float(o.get('spacing') or SPACING)
-    fine = np.prod(
-        [n * max(1, math.ceil(x / n / step)) for i, (n, x) in enumerate(zip(p['kpts'], b)) if i != flat]
-    )
-    first = fine * nk / max(1, np.prod(p['kpts']))  # what symmetry leaves of the first mesh
-    return bands(p, at.get_volume(), len(at)), 11 * first
-
-
-def point_time(states, atoms, soc):
-    """Seconds for the bands at one point of the mesh."""
-    n = 0.7 * states * (2 if soc else 1)
-    return 3e-4 + 9e-9 * n**3 + 4e-8 * atoms * n**2
+    Around each of them lie about eight regions with states near the gap. The work in one goes with the square of the states kept, measured on Al, Si,
+    ZnO and Bi2Te3."""
+    n = 0.7 * bands(p, at.get_volume(), len(at)) * (2 if p.get('soc') else 1)
+    return 8 * nk * 1.5e-4 * n**2
 
 
 def bands(p, volume, atoms):

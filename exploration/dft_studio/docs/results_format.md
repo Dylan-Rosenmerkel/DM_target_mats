@@ -33,6 +33,8 @@ Only the parts that belong to the calculation are present.
 | `gap`, `gap_path` | `gap, direct_gap, vbm, cbm, k_vbm, k_cbm, direct, metal, fermi`, from the self-consistent grid and from the band path |
 | `bands` | `x` along the path, `ticks` [position, label], `kpts`, `e[spin][k][band]`, `electrons_per_band` |
 | `gap.whole_zone` | built-in engine: the gap is the smallest in the whole zone, not only on the grid or the path |
+| `metal` | whether the crystal is a metal, for goals that give no gap (volumes, strains, vibrations, hops) |
+| `exchange_grid` | hybrids in Quantum ESPRESSO: the momenta at which the exact exchange was sampled |
 | `reduced_basis` | built-in engine: `momenta` solved exactly, `functions` made from them, `error_meV` (largest residual error of a band), `mesh` of the density of states and its irreducible `mesh_momenta` |
 | `film` | built-in engine, the crystal under strain: `pattern` (the cell becomes cell·(1 + s·pattern)), `s`, and for every `s`: `bands[k][band]` from the top of the filled bands, `gap`, `direct`, `top` (energy of that top), `k_top`, `k_bottom`; `energies` [s, total energy] of the full calculations; `test` {`strain`, `error_meV`, `shift_meV`}: one more full calculation against the interpolated bands |
 | `bands_soc`, `gap_path_scalar` | bands with spin-orbit coupling added; the gap without it |

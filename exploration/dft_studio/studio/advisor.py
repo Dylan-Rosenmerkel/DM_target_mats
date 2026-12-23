@@ -648,6 +648,13 @@ def validate(at, p, goal):
         )
     o = p.get('options') or {}
     kernels = o.get('kernels') or []
+    if f.get('hybrid') and en['id'] == 'qe' and o.get('nq'):
+        if any(k % q for k, q in zip(p['kpts'], o['nq'])):
+            E('The momenta of the exact exchange must fit into the k-points: use a grid that divides them.')
+        elif list(o['nq']) != list(p['kpts']):
+            W(
+                'The exact exchange is sampled at fewer momenta than there are k-points. Gaps come out up to 1 eV and more too large. Leave out the option "nq" to use all.'
+            )
     kind = character(at, goal == 'slab')[0]
     if goal == 'tddft':
         if (

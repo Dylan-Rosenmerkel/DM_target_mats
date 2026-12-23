@@ -1,6 +1,7 @@
 """Short calculations with the real programs, checked against numbers that no setting can change. Skipped where a program is missing."""
 
 import os
+import re
 import subprocess
 import sys
 
@@ -131,6 +132,22 @@ def test_a_fermi_surface_does_not_depend_on_the_program(work):
     a, b = found
     assert a['plasma_eV'] == pytest.approx(b['plasma_eV'], rel=0.05)
     assert a['speed'] == pytest.approx(b['speed'], rel=0.05) and a['dos'] == pytest.approx(b['dos'], rel=0.1)
+
+
+@pytest.mark.parametrize('engine', ['gpaw', 'qe'])
+@pytest.mark.parametrize(
+    ('goal', 'options'), [('eos', {'npoints': 5}), ('elastic', {}), ('phonons', {'supercell': [1, 1, 1]})]
+)
+def test_every_goal_asks_more_k_points_of_a_metal(work, si, goal, options, engine):
+    """These goals show no gap, and their k-points were once judged as if every crystal were an insulator."""
+    settings = {'engine': engine, 'ecut': {'gpaw': 200, 'qe': 420}[engine], 'options': options}
+    limit = {}
+    for name, at in (('Sr', bulk('Sr', 'bcc', a=4.84)), ('Si', si)):
+        r = run(at, goal, kpts=[4, 4, 4], smearing=0.1, fmax=0.05, **settings)
+        assert r['results']['metal'] is (name == 'Sr')
+        text = next(t['text'] for t in r['trust'] if t['title'] == 'k-point spacing')
+        limit[name] = float(re.search(r'; ([\d.]+) or less', text)[1])
+    assert limit['Sr'] < 0.75 * limit['Si']
 
 
 def test_iron_is_a_ferromagnet(work):

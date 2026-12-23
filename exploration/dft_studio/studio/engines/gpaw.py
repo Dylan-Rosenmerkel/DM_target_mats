@@ -129,6 +129,11 @@ def edges(e, k, nel, ef, per_band):
     direct = float((c.min(axis=2).min(axis=0) - v.max(axis=2).max(axis=0)).min())
     return {'metal': bool(c[ic] - v[iv] < 1e-3), 'gap': float(c[ic] - v[iv]), 'direct_gap': direct, 'vbm': float(v[iv]), 'cbm': float(c[ic]), 'k_vbm': np.round(k[iv[1]], 5).tolist(),
             'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef.max())}
+
+
+def is_metal(calc):
+    """Whether a finished calculation found a metal. Metals need more k-points, and the results page checks that."""
+    return edges(*eigenvalues(calc), calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())['metal']
 '''
 SOC = '''
 
@@ -775,10 +780,10 @@ for i, x in enumerate(SCALES):
     progress(i, len(SCALES), f'Lattice scaled by {{x:.3f}}')
     atoms = start.copy()
     atoms.set_cell(start.cell * x, scale_atoms=True)
-    attach(atoms)
+    calc = attach(atoms)
     E.append(float(atoms.get_potential_energy()))
     V.append(float(atoms.get_volume()))
-    save(eos={{'V': V, 'E': E}})
+    save(eos={{'V': V, 'E': E}}, metal=is_metal(calc))
 v0, e0, b0 = EquationOfState(V, E, eos='birchmurnaghan').fit()
 x0 = (v0 / start.get_volume()) ** (1 / 3)
 save(eos={{'V': V, 'E': E, 'V0': float(v0), 'E0': float(e0), 'B_GPa': float(b0 * 160.21766), 'scale': float(x0), 'cellpar': (np.array(start.cell.cellpar()) * [x0, x0, x0, 1, 1, 1]).tolist(),
@@ -847,10 +852,10 @@ forces = []
 for i, sc in enumerate(cells):
     progress(i, len(cells), f'Displacement {{i + 1}} of {{len(cells)}} ({{len(sc)}} atoms)')
     at = Atoms(sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, pbc=True)
-    attach(at, kpts={{'size': size, 'gamma': True}})
+    calc = attach(at, kpts={{'size': size, 'gamma': True}})
     f_ = at.get_forces()
     forces.append(f_ - f_.mean(axis=0))                       # remove the tiny net force left by the real-space grid
-    save(phonon_forces={{'done': i + 1, 'total': len(cells), 'max_net_force': float(np.abs(f_.mean(axis=0)).max() * len(sc))}})
+    save(phonon_forces={{'done': i + 1, 'total': len(cells), 'max_net_force': float(np.abs(f_.mean(axis=0)).max() * len(sc))}}, metal=is_metal(calc))
 ph.forces = np.array(forces)
 ph.produce_force_constants()
 ph.symmetrize_force_constants()
@@ -883,11 +888,11 @@ for j in PATTERNS:
         e[b, a] += sign * DELTA / 2                           # xx: DELTA; shear: engineering strain DELTA
         atoms = start.copy()
         atoms.set_cell(start.cell[:] @ (np.eye(3) + e), scale_atoms=True)
-        attach(atoms)
+        calc = attach(atoms)
         {'BFGS(atoms, logfile=None).run(fmax=' + format(min(0.003, float(p['fmax'])), 'g') + ', steps=20)       # let the atoms follow the strain' if free else 'atoms.get_potential_energy()'}
         out['stress'][f'{{j}}{{"+" if sign > 0 else "-"}}'] = (atoms.get_stress() * 160.21766).tolist()   # GPa, Voigt order
         n += 1
-        save(elastic_raw=out)
+        save(elastic_raw=out, metal=is_metal(calc))
 """
 
 

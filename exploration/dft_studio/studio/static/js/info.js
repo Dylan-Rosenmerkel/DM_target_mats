@@ -91,7 +91,7 @@ function testTable() {
     'div.gap',
     h(
       'p.small',
-      'Each functional was run on silicon with a small grid. The number is the gap in eV on that grid, not a converged result: it only shows that program and functional work together and agree.',
+      'Each functional was run on silicon with a small grid. The number is the gap in eV on that grid, not a converged result: it shows that program and functional work together and agree. The built-in engine gives the smallest gap in the whole zone instead, which lies 0.1 to 0.2 eV below the one on this grid. A dash: not run here, because the program does not know the functional or was built without the library it needs.',
     ),
     table(
       ['Functional', 'GPAW', 'Quantum ESPRESSO', 'Built-in', 'ABINIT'],
