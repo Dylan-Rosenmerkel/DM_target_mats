@@ -100,9 +100,6 @@ function testTable() {
     ),
   );
 }
-async function loadLibxc() {
-  if (!S.libxc) S.libxc = Object.values((await api('libxc')).items);
-}
 function libxcTable() {
   const out = h('div');
   const draw = q => {

@@ -261,9 +261,9 @@ function chart(o) {
         g.append(T(at, m.t + hh + 18, t));
         continue;
       }
-      if (x - last < 24) continue;
+      if (x - last < (X.name ? 58 : 24)) continue;
       last = x;
-      g.append(T(x, m.t + hh + 18, X.log ? tl(Math.log10(v)) : fmt(v, 4)));
+      g.append(T(x, m.t + hh + 18, X.name ? X.name(v) : X.log ? tl(Math.log10(v)) : fmt(v, 4)));
     }
     g.append(h('line', { x1: m.l, x2: m.l + w, y1: m.t + hh, y2: m.t + hh, stroke: 'var(--axis)' }));
     if (X.label) g.append(T(m.l + w / 2, H - 4, X.label));

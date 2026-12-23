@@ -39,6 +39,7 @@ QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (
     },
 }
 NARROW = 0.5  # eV
+PAW = ('gpaw', 'vasp')  # these need a lower cutoff than the norm-conserving pseudopotentials of the others
 PERTURBABLE = (
     'LDA',
     'PBE',
@@ -58,6 +59,18 @@ def kgrid(cell, dk, flat=None):
     if flat is not None:
         n[flat] = 1
     return n
+
+
+def spacing_factor(kind, metal, goal):
+    """How much wider than for a plain ground state of a semiconductor the k-point spacing may be, or how much narrower it must be.
+
+    Forces on displaced atoms: 1.4 times the spacing keeps them within 0.1 % in Si and GaAs. In Al the error is 3 % already at the usual
+    spacing of a metal, so metals get no such discount (speed/force_grid.py).
+    """
+    x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
+    if goal in ('phonons', 'defect') and not metal:
+        x *= 1.4
+    return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75}.get(goal, 1)
 
 
 NONMETAL = {
@@ -107,7 +120,7 @@ POROUS_FILL = 1.25  # sum of van der Waals spheres / cell volume (overlaps count
 
 
 def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=False):
-    """-> {params, reasons: [{key, text}], functionals: [{id, fit, why}], engine}."""
+    """-> {params, cutoffs: {engine: eV}, reasons: [{key, text}], functionals: {id: {fit, why}}, ...}."""
     els = sorted(set(at.get_chemical_symbols()))
     Z = max(atomic_numbers[e] for e in els)
     q = QUALITY[quality]
@@ -203,11 +216,10 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'Converge cutoff and k-points with PBE. The same settings then carry over to the more expensive functionals (check meta-GGAs once more).',
         )
-    dk = q['dk']
+    dk = q['dk'] * spacing_factor(kind, metal, goal)
     if kind == 'molecule':
         say('kpts', 'One molecule in a box: a single k-point is exact, because nothing repeats.')
     elif metal:
-        dk *= 0.7
         say('kpts', 'Metal or semimetal: the Fermi surface needs a denser k-point grid.')
     elif narrow:
         dk *= 0.8
@@ -216,22 +228,16 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             f'Narrow gap ({gap:g} eV): bands curve sharply near the edges, so the grid is denser than usual.',
         )
     elif kind in ('molecular', 'porous'):
-        dk *= 1.6
         say(
             'kpts', 'Molecules or a large framework: the bands are nearly flat, so fewer k-points are enough.'
         )
     else:
         say(
             'kpts',
-            f'Spacing of at most {dk:g} per Angstrom between k-points, along every direction of the reciprocal cell.',
+            f'Spacing of at most {dk:.2g} per Angstrom between k-points, along every direction of the reciprocal cell.',
         )
     if goal == 'dos':
-        dk *= 0.6
         say('kpts', 'Densities of states need more k-points than energies do.')
-    if goal in ('optics', 'tddft'):
-        dk *= 0.75
-    if goal in ('phonons', 'defect'):
-        dk *= 1.4
     k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, 2 if slab else None)
     if goal in ('optics', 'tddft') and kind != 'molecule':
         k = [n + n % 2 for n in k]
@@ -340,12 +346,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'No van der Waals attraction: the distance between layers or molecules will be wrong, or right by accident.',
             )
         ratio[r['id']] = {'fit': fit, 'why': why}
+    cutoffs = {x: e if x in PAW else q['nc'] for x in ('gpaw', 'vasp', 'qe', 'abinit')}
     p = {
         'functional': f,
         'engine': engine,
         'quality': quality,
-        'ecut': e,
-        'ecut_nc': q['nc'],
+        'ecut': cutoffs[engine],
         'kpts': k,
         'smearing': w,
         'conv': q['conv'],
@@ -357,6 +363,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     }
     return {
         'params': p,
+        'cutoffs': cutoffs,
         'reasons': R,
         'functionals': ratio,
         'layer_gap': layer,
@@ -398,9 +405,12 @@ def validate(at, p, goal):
         E(f'{f["name"]} is not available with {en["name"]} in Studio.')
     if goal not in en['goals']:
         E(f'{en["name"]} does not support this goal in Studio.')
-    adv = advise(at, goal if goal != 'interface' else 'interface', slab=goal == 'slab')['functionals'][
-        f['id']
-    ]
+    if f['id'] == 'libxc':
+        try:
+            M.custom_check(p.get('xc'))
+        except ValueError as e:
+            E(f'{e}'[:1].upper() + f'{e}'[1:] + '.')
+    adv = advise(at, goal, slab=goal == 'slab')['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
     if adv['fit'] == 'no':
         E(f'{f["name"]}: {adv["why"]}')
     elif adv['fit'] == 'avoid':

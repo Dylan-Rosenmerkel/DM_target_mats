@@ -299,7 +299,13 @@ class Draft {
     this.advice = await api('advise', { structure, goal: this.goal, quality: this.quality, gap, computed });
     const options = (this.params && this.params.options) || {};
     this.params = { ...this.advice.params, ...this.fixed(), options: { ...this.defaults(), ...options } };
+    this.suitCutoff();
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
+  }
+
+  /* the cutoff belongs to the program: its atomic data decide how fine the waves must be */
+  suitCutoff() {
+    if (!('ecut' in this.touched)) this.params.ecut = this.advice.cutoffs[this.params.engine];
   }
 
   /* what no suggestion may change */
@@ -423,9 +429,11 @@ const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + 
 /* what a functional gets wrong in the quantity that is asked for */
 const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt'];
 const weakness = (f, g) =>
-  GEOMETRY.includes(g)
-    ? f.lattice && `Lattice constants: ${f.lattice}.`
-    : f.gap && f.gap !== '-' && `Band gaps: ${f.gap}.`;
+  f.id === 'libxc'
+    ? ''
+    : GEOMETRY.includes(g)
+      ? f.lattice && `Lattice constants: ${f.lattice}.`
+      : f.gap && f.gap !== '-' && `Band gaps: ${f.gap}.`;
 
 class CalcPage {
   constructor(box, draft) {
@@ -671,12 +679,12 @@ class CalcPage {
   }
 
   /* ---- functional */
-  drawFunctional() {
+  drawFunctional(typing) {
     const d = this.d;
     const f = fn(d.params.functional);
     const fit = d.advice.functionals[f.id] || {};
     const text = [fit.why || f.short, weakness(f, d.goal)].filter(Boolean).join(' ');
-    this.functional.show(f.name, text, {
+    this.functional[typing ? 'say' : 'show'](xcName(d.params), text, {
       note: FIT[fit.fit] && h('span.tag.' + fit.fit, FIT[fit.fit]),
     });
   }
@@ -712,7 +720,7 @@ class CalcPage {
         'div.stack',
         more(
           'All functionals',
-          `${S.boot.functionals.length} selected ones, or any of the ${libxcCount()} in libxc`,
+          `${S.boot.functionals.length} selected ones, or your own choice from ${S.boot.libxc_usable} in libxc`,
           () => functionalList(all, fits, current.id, choose),
         ),
       ),
@@ -766,6 +774,8 @@ class CalcPage {
         onclick: () => {
           if (!can) return toast(`${e.name} cannot do this combination in Studio.`);
           d.set('engine', e.id);
+          delete d.touched.ecut;
+          d.suitCutoff();
           this.program.close();
           return this.changed();
         },
@@ -782,6 +792,7 @@ class CalcPage {
       parts.unshift(
         libxcPicker(d.xc, () => {
           d.params.xc = d.xc;
+          this.drawFunctional(true);
           this.preview();
         }),
       );
@@ -1301,7 +1312,6 @@ class CalcPage {
 }
 
 /* ---- functionals, also used on the Methods page */
-const libxcCount = () => (S.libxc ? S.libxc.length : 700);
 
 function functionalPick(f, fit, pressed, on) {
   const tag = fit && FIT[fit.fit];
@@ -1420,6 +1430,9 @@ function functionalList(all, fits, current, choose) {
 }
 
 /* choose one XC, or one X and one C, from the full libxc list */
+const PART = { X: 'exchange', C: 'correlation', XC: 'both' };
+const words = q => (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+const about = x => `${x.id} ${x.name} ${PART[x.kind]} ${x.refs.map(r => r[0]).join(' ')}`.toLowerCase();
 function libxcPicker(chosen, changed) {
   const out = h('div');
   const list = h('div');
@@ -1447,18 +1460,16 @@ function libxcPicker(chosen, changed) {
         : h('span.muted.small', 'Nothing chosen yet.'),
     );
   const draw = later(q => {
-    const hits = S.libxc
-      .filter(x => x.usable && (!q || `${x.name} ${x.text || ''}`.toLowerCase().includes(q.toLowerCase())))
-      .slice(0, 40);
+    const hits = S.libxc.filter(x => x.usable && words(q).every(w => about(x).includes(w))).slice(0, 40);
     clear(
       out,
       table(
-        ['Name', 'Family', 'Part', 'Description', ''],
+        ['Name', 'Kind', 'Part', 'Description', ''],
         hits.map(x => [
-          h('code', x.name),
-          x.family,
-          { X: 'exchange', C: 'correlation', XC: 'both', K: 'kinetic' }[x.kind] || x.kind,
-          x.text || '',
+          h('code', x.id),
+          x.family.replace('MGGA', 'meta-GGA'),
+          PART[x.kind],
+          x.name,
           h(
             'button.sm',
             {
@@ -1469,7 +1480,7 @@ function libxcPicker(chosen, changed) {
                 );
                 if (x.kind === 'XC') chosen.length = 0;
                 else if (same >= 0) chosen.splice(same, 1);
-                chosen.push(x.name);
+                chosen.push(x.id);
                 show_();
                 changed();
               },
@@ -1491,7 +1502,8 @@ function libxcPicker(chosen, changed) {
     h('div.row', list),
     h('input', {
       type: 'search',
-      placeholder: 'Search 700 functionals by name, author or year',
+      placeholder: `Search ${S.boot.libxc_usable} functionals by name, author or year`,
+      'aria-label': 'Search libxc',
       oninput: e => draw(e.target.value),
     }),
     out,
@@ -1500,7 +1512,7 @@ function libxcPicker(chosen, changed) {
   into(
     out,
     async () => {
-      if (!S.libxc) S.libxc = (await api('libxc')).items;
+      await loadLibxc();
       draw('');
       return null;
     },

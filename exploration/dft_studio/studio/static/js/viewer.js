@@ -403,6 +403,7 @@ class Viewer {
       'Keep turning',
     );
     this.bar.append(
+      h('span', 'Along'),
       axis('a', 0),
       axis('b', 1),
       axis('c', 2),

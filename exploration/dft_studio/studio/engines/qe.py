@@ -181,7 +181,7 @@ class Deck:
     def __init__(self, job):
         p, s = job['params'], job['structure']
         self.job, self.p, self.s = job, p, s
-        self.f = M.functional(p['functional'])
+        self.f = M.functional_of(p)
         self.els = list(dict.fromkeys(a[0] for a in s['atoms']))
         x = job.get('extra', {})
         for k in ('refA', 'refB', 'bulk_reference'):

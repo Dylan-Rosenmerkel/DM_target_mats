@@ -1,16 +1,5 @@
 /* Rate Lab: from a Lagrangian and a material response to event rates, spectra, electron-hole pairs, reach and daily modulation. */
 'use strict';
-const MASS = m =>
-  m == null
-    ? '–'
-    : m >= 1e9
-      ? `${fmt(m / 1e9, 3)} GeV`
-      : m >= 1e6
-        ? `${fmt(m / 1e6, 3)} MeV`
-        : m >= 1e3
-          ? `${fmt(m / 1e3, 3)} keV`
-          : `${fmt(m, 3)} eV`;
-
 const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm²)', g_ae: 'gₐₑ' };
 
 /* which responses can this model use: electron models need a loss function, the nucleon model a phonon run */
@@ -123,10 +112,14 @@ page('rates', async (box, r) => {
       h(
         'div.fields',
         m.params.map(p =>
-          sciField(math(p.name), P[p.id], v => {
-            P[p.id] = v;
-            run();
-          }),
+          (p.name.endsWith(' (eV)') ? energyField : sciField)(
+            math(p.name.replace(' (eV)', '')),
+            P[p.id],
+            v => {
+              P[p.id] = v;
+              run();
+            },
+          ),
         ),
       ),
       h(
@@ -354,7 +347,7 @@ function rateResults(q, m, R, rerun) {
           h(
             'div',
             { style: { width: '210px' } },
-            sciField('Dark-matter mass (eV)', q.mass, v => {
+            energyField('Dark-matter mass', q.mass, v => {
               q.mass = v;
               rerun();
             }),
@@ -363,19 +356,19 @@ function rateResults(q, m, R, rerun) {
         many
           ? table(
               ['Material', 'Events per kg year', 'Lightest mass seen', 'Gap (eV)'],
-              good.map(x => [label(x), x.d.rate_at_mass, MASS(x.d.m_min), x.d.gap]),
+              good.map(x => [label(x), x.d.rate_at_mass, energy(x.d.m_min), x.d.gap]),
               { num: [1, 2, 3], d: 3 },
             )
           : items([
               {
                 label: 'Events per kg and year',
                 value: one.rate_at_mass ?? interpolate(one.masses, one.rate, q.mass),
-                note: `mass ${MASS(one.mass || q.mass)}`,
+                note: `mass ${energy(one.mass || q.mass)}`,
               },
               { label: 'Cross section here', value: one.sigma_at_mass, unit: 'cm²' },
               {
                 label: 'Lightest mass it can see',
-                value: MASS(one.m_min),
+                value: energy(one.m_min),
                 note: one.gap != null ? `gap ${fmt(one.gap, 3)} eV` : null,
               },
             ]),
@@ -399,17 +392,17 @@ function rateResults(q, m, R, rerun) {
       h('h2', absorb ? 'Reach' : 'Sensitivity'),
       chart({
         series: good.map((x, i) => ({ name: many ? label(x) : '', x: x.d.masses, y: x.d.reach, slot: i })),
-        x: { label: 'Dark-matter mass (eV)', log: true },
+        x: { label: 'Dark-matter mass', log: true, name: energy },
         y: {
           label: `Smallest ${SHORT[one.reach_label] || one.reach_label} seen`,
           log: true,
           low: true,
           span: 6,
         },
-        vlines: absorb ? [] : [{ x: q.mass, label: MASS(q.mass) }],
+        vlines: absorb ? [] : [{ x: q.mass, label: energy(q.mass) }],
         file: 'reach',
         height: 350,
-        tipx: MASS,
+        tipx: energy,
       }),
       h(
         'p.muted.small',
@@ -425,11 +418,11 @@ function rateResults(q, m, R, rerun) {
               y: x.d.rate.map(v => (v > 0 ? v : null)),
               slot: i,
             })),
-            x: { label: 'Dark-matter mass (eV)', log: true },
+            x: { label: 'Dark-matter mass', log: true, name: energy },
             y: { label: 'Events per kg year', log: true, span: 9 },
             file: 'rate',
             height: 300,
-            tipx: MASS,
+            tipx: energy,
           }),
         ),
       ),
@@ -567,11 +560,11 @@ function dailyCard(L, label) {
             points: true,
             line: true,
           })),
-          x: { label: 'Dark-matter mass (eV)', log: true },
+          x: { label: 'Dark-matter mass', log: true, name: energy },
           y: { label: 'Size of the change (%)', zero: true },
           file: 'daily-mass',
           height: 260,
-          tipx: MASS,
+          tipx: energy,
         }),
       ),
     ),
@@ -583,7 +576,7 @@ function accuracyOf(m) {
   if (!c || m.channel !== 'electron') return null;
   const kind = 'light';
   const names = Object.keys(c.materials);
-  const col = c.masses_eV.map(MASS);
+  const col = c.masses_eV.map(energy);
   const rows = (est, k) => names.map(n => [chem(n), ...c.materials[n][est][k]]);
   const box = h('div');
   const draw = v =>

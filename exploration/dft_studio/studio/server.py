@@ -209,6 +209,7 @@ def boot():
         'materials': library.brief(),
         'functionals': fn,
         'custom': M.CUSTOM,
+        'libxc_usable': sum(r['usable'] for r in M.libxc().values()),
         'unknown': M.UNKNOWN,
         'engines': M.ENGINES,
         'status': config.engines(),
@@ -372,15 +373,16 @@ POST = {
 
 def times(q):
     """About how long the calculation takes at each accuracy (s). fixed: parameters that no suggestion may change."""
-    at, out = S.from_dict(q['structure']), {}
+    at, fixed, out = S.from_dict(q['structure']), q.get('fixed') or {}, {}
     for name in advisor.QUALITY:
-        p = advisor.advise(at, q['goal'], name, q.get('gap'), q['goal'] == 'slab', bool(q.get('computed')))[
-            'params'
-        ]
+        a = advisor.advise(at, q['goal'], name, q.get('gap'), q['goal'] == 'slab', bool(q.get('computed')))
+        p = {**a['params'], **fixed}
+        if 'ecut' not in fixed:
+            p['ecut'] = a['cutoffs'][p['engine']]
         job = {
             'goal': q['goal'],
             'structure': q['structure'],
-            'params': {**p, **(q.get('fixed') or {}), 'options': q.get('options') or {}},
+            'params': {**p, 'options': q.get('options') or {}},
             'extra': q.get('extra') or {},
         }
         out[name] = float(workflow.estimate(job, q.get('cores') or config.cores())['seconds'])

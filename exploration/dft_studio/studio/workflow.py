@@ -459,7 +459,8 @@ def files(d):
 
 def settings(p):
     """The main settings of a run in a few words; results from elsewhere may not name them all."""
-    out = [M.functional(p['functional'])['name'] if p['functional'] == 'unknown' else p['functional']]
+    own = p['functional'] in ('unknown', 'libxc')
+    out = [M.functional_of(p)['name'] if own else p['functional']]
     if p.get('ecut'):
         out.append(f'{p["ecut"]:g} eV')
     if p.get('kpts'):
@@ -532,6 +533,7 @@ def listing(examples=False):
             started=s.get('started'),
             finished=s.get('finished'),
             functional=j['params']['functional'],
+            xc=j['params'].get('xc'),
             cores=j.get('cores'),
         )
         if j.get('imported'):
@@ -752,7 +754,7 @@ def workload(job, at, npw, nb, nk, ne):
 def estimate(job, cores=None):
     """Rough wall time (s) and memory (GB): good to a factor of about 3, see speed/calibrate.py."""
     at, p = S.from_dict(job['structure']), job['params']
-    F = M.functional(p['functional'])
+    F = M.functional_of(p)
     npw, nb, nk, ne = size(at, p)
     if p['engine'] == 'qe' and qe.real_waves(job):
         npw /= 2

@@ -22,7 +22,7 @@ CUSTOM = {
     'qe': 'libxc',
     'abinit': None,
     'vasp': None,
-    'short': 'Pick any exchange and correlation from the 700 functionals of the libxc library.',
+    'short': 'Choose the exchange and the correlation part yourself from the libxc library.',
     'use': [
         'Reproducing a paper that used an unusual functional',
         'Testing how sensitive a result is to the functional',
@@ -74,6 +74,10 @@ def libxc():
                 why = 'needs the Laplacian of the density, which the engines do not provide'
             elif not why and r['family'] not in ('LDA', 'GGA', 'MGGA'):
                 why = 'not a semilocal functional'
+            elif not why and not r['energy']:
+                why = 'a potential with no energy, at which the engines stop (TB09 is in the main list)'
+            elif not why and 'electron-proton' in r['name']:
+                why = 'made for the attraction between electrons and quantum protons'
             _LIBXC[n] = dict(r, usable=not why, why=why)
     return _LIBXC
 
@@ -109,6 +113,15 @@ def qe_libxc(xc):
 
 def functional(i):
     return {'libxc': CUSTOM, 'unknown': UNKNOWN}.get(i) or get(FUNCTIONALS, i)
+
+
+def functional_of(p):
+    """The functional of a set of parameters. A choice from libxc carries the names of its parts and the cost of its family."""
+    f = functional(p['functional'])
+    if f is not CUSTOM or not p.get('xc'):
+        return f
+    meta = any(x.startswith('MGGA') for x in p['xc'])
+    return dict(f, name=' + '.join(p['xc']), cost=functional('r2SCAN')['cost'] if meta else 1)
 
 
 # elements for which GPAW has PBE and LDA datasets only

@@ -43,6 +43,28 @@ const { chromium } = require('playwright');
     suggested,
   );
 
+  /* a functional put together from the parts in libxc */
+  await line('Functional').locator('summary').first().click();
+  await page.click('summary:has-text("All functionals")');
+  await page.click('summary:has-text("Expert")');
+  await page.click('.pick:has-text("Any libxc functional")');
+  await page.waitForSelector('.msg:has-text("Choose one combined functional")');
+  for (const part of ['GGA_X_B88', 'GGA_C_LYP']) {
+    await page.fill('input[aria-label="Search libxc"]', part);
+    await page.click(`tr:has(code:text-is("${part}")) button`);
+  }
+  await page.waitForFunction(() =>
+    /GGA_X_B88 \+ GGA_C_LYP/.test(document.querySelector('.choices').innerText),
+  );
+  await page.waitForSelector('.cost');
+  assert(await page.isEnabled('button:text-is("Start")'));
+  await line('Functional').locator('.pick:has-text("PBE")').first().click();
+
+  /* another program brings its own cutoff */
+  await line('Program').locator('summary').click();
+  await page.click('.pick:has-text("Quantum ESPRESSO")');
+  await page.waitForFunction(() => /cutoff 1088 eV/.test(document.querySelector('.choices').innerText));
+
   /* a whole set, with one step left out */
   await line('Question').locator('summary').click();
   await page.click('.pick:has-text("Characterise everything")');
@@ -67,6 +89,44 @@ const { chromium } = require('playwright');
     for (let i = 0; i < d.length; i += 4) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
     return seen.size > 50;
   });
+  /* a check that names a remedy offers it: one press changes that setting and keeps the others */
+  await page.goto(base + '/#/run/example-Si-bands');
+  await page.click('.trust button:has-text("Repeat with 10 × 10 × 10")');
+  await title('Band structure of Si');
+  await page.waitForFunction(() =>
+    /10 × 10 × 10 k-points, cutoff 350 eV/.test(document.querySelector('.choices')?.innerText),
+  );
+  await page.goto(base + '/#/run/example-Si-converge');
+  await page.click('button:text-is("Run with the settings found")');
+  await title('Ground state of Si');
+
+  /* masses are read and written with their unit; "mev" could mean two things and is not guessed */
+  await page.goto(base + '/#/rates');
+  const mass = page.locator('label:has-text("Dark-matter mass") input');
+  await mass.waitFor();
+  assert.equal(await mass.inputValue(), '10 MeV');
+  await mass.fill('5 mev');
+  assert.equal(await mass.getAttribute('aria-invalid'), 'true');
+  await mass.fill('500 keV');
+  await page.waitForFunction(() => /mass 500 keV/.test(document.querySelector('.lead')?.innerText));
+
+  /* on a phone nothing is squeezed to zero width or sticks out sideways */
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [hash, part] of [
+    ['rates', '.law .eq'],
+    ['new?m=cur-Si-diamond&goal=bands', '.choice .now'],
+    ['interfaces', '.grid.tight'],
+    ['material/cur-Si-diamond', '.viewer'],
+  ]) {
+    await page.goto(`${base}/#/${hash}`);
+    await page.waitForSelector(part);
+    const [width, over] = await page.$eval(part, e => [
+      e.getBoundingClientRect().width,
+      document.documentElement.scrollWidth - window.innerWidth,
+    ]);
+    assert(width > 250, `${hash}: ${part} is ${width} wide`);
+    assert(over <= 0, `${hash}: ${over} too wide`);
+  }
   assert.deepStrictEqual(errors, []);
   await browser.close();
 })().catch(e => {

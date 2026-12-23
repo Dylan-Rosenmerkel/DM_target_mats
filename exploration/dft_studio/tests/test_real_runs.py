@@ -56,3 +56,10 @@ def test_gpaw_finds_every_symmetry_of_the_written_cell(work, quartz):
     d = runner.folder(workflow.listing()[0]['id'])
     with open(os.path.join(d, 'gpaw.txt')) as f:
         assert re.search(r'Number of symmetries: 6\n', f.read())
+
+
+def test_pbe_from_its_parts_in_libxc_is_pbe(work, si):
+    parts = {'functional': 'libxc', 'xc': ['GGA_X_PBE', 'GGA_C_PBE']}
+    a, b = calculate(si, 'scf', 'gpaw'), calculate(si, 'scf', 'gpaw', **parts)
+    assert abs(a['energy_eV'] - b['energy_eV']) < 1e-4
+    assert abs(a['gap']['gap'] - b['gap']['gap']) < 1e-3

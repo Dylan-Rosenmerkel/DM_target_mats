@@ -117,6 +117,7 @@ page('home', async box => {
   let m = materialOf(S.mem.home) || materialOf(shown[0]) || S.boot.materials[0];
   const view = viewer(null, { bare: true });
   const cap = h('div.cap');
+  const about = h('div.row.between.about');
   const asks = h('div.asks');
   const pick = guard(async x => {
     m = x;
@@ -167,6 +168,11 @@ page('home', async box => {
         go('new?goal=' + g.id);
       });
     clear(
+      about,
+      h('b', 'About ', /[a-z]{4}/.test(m.name) ? m.name : chem(m.name)),
+      h('span.muted.small', 'Pictures from finished examples'),
+    );
+    clear(
       asks,
       ASKED_FIRST.map(goal).map(g => askButton(g, ask(g))),
     );
@@ -185,11 +191,7 @@ page('home', async box => {
         'div.ask-side',
         h('h1', 'Choose a material, then ask it a question'),
         findMaterial(pick),
-        h(
-          'p.muted.small',
-          { style: { margin: '26px 0 0' } },
-          'Each picture is the answer a finished example gave.',
-        ),
+        about,
         asks,
         h(
           'div.row',

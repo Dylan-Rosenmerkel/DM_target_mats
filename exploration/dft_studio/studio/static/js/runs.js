@@ -62,7 +62,7 @@ page('runs', async box => {
               ],
         j.warnings > 0 && h('div.tag.warn', 'Needs a look'),
       ),
-      h('div.method', h('small', fn(j.functional).name), h('small', program(j))),
+      h('div.method', h('small', xcName(j)), h('small', program(j))),
       h('div.when', time && h('small', time), h('small', ago(j.created))),
     );
   };
@@ -81,7 +81,8 @@ page('runs', async box => {
     const L = jobs.filter(
       j =>
         FILTER[filter](j) &&
-        (!text || `${j.name} ${j.formula} ${j.functional} ${j.goal}`.toLowerCase().includes(text)),
+        (!text ||
+          `${j.name} ${j.formula} ${j.functional} ${xcName(j)} ${j.goal}`.toLowerCase().includes(text)),
     );
     if (!jobs.length)
       return clear(
@@ -1135,17 +1136,34 @@ function massBox(d) {
 
 /* ---- checks */
 const LEVEL = { ok: ['Fine', 'ok'], warn: ['Look', 'warn'], bad: ['Problem', 'bad'], info: ['Note', ''] };
-const trustList = T =>
+/* run: the page of the run, whose settings are repeated with one thing changed */
+const trustList = (T, run) =>
   h(
     'div.trust',
     T.map(t =>
       h(
         'div',
         tag(LEVEL[t.level][1], LEVEL[t.level][0]),
-        h('div', h('b', t.title), h('div.small.muted', ang(t.text))),
+        h(
+          'div',
+          h('b', t.title),
+          h('div.small.muted', ang(t.text)),
+          t.fix && h('button.sm', { onclick: () => repeat(run.job, t.fix) }, t.fix.label),
+        ),
       ),
     ),
   );
+/* the page of a new calculation with the structure and settings of a run; fix: {params, goal} to change */
+const repeat = guard(async (job, { params, goal: other } = {}) => {
+  await structureFromRun(job.id);
+  const g = other || job.goal;
+  const old = repeatable(job).params;
+  S.mem.reuse =
+    g === job.goal
+      ? { goal: g, params: { ...old, ...params }, extra: job.extra, cores: job.cores }
+      : { goal: g, params: { ...old, options: {}, ...params }, cores: job.cores };
+  go('new?goal=' + g);
+});
 
 /* ---- what to do with a finished run */
 function nextSteps(d) {
@@ -1179,7 +1197,23 @@ function nextSteps(d) {
     use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
   if (g === 'phonons' || g === 'dfpt') use('Elastic constants', 'elastic', 'Checks the sound speeds.');
-  if (g === 'converge') use('Run with the settings found', 'scf', 'Copy the recommended cutoff and grid.');
+  if (g === 'converge') {
+    const found = Object.entries(d.extra.recommend || {}).filter(([, v]) => v.converged);
+    if (found.length)
+      L.push([
+        h(
+          'button',
+          {
+            onclick: () =>
+              repeat(job, { goal: 'scf', params: Object.fromEntries(found.map(([k, v]) => [k, v.value])) }),
+          },
+          'Run with the settings found',
+        ),
+        found
+          .map(([k, v]) => (k === 'ecut' ? `Cutoff ${v.value} eV` : `${v.value.join(' × ')} k-points`))
+          .join(', ') + '.',
+      ]);
+  }
   if (d.extra.optics || d.extra.momentum || d.extra.phonons || (d.extra.molecule && d.extra.momentum))
     L.unshift([
       h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
@@ -1429,11 +1463,7 @@ class RunPage {
       h(
         'button',
         {
-          onclick: guard(async () => {
-            await structureFromRun(job.id);
-            S.mem.reuse = { goal: job.goal, ...repeatable(job), extra: job.extra, cores: job.cores };
-            go('new?goal=' + job.goal);
-          }),
+          onclick: () => repeat(job),
         },
         'Repeat with changes',
       ),
@@ -1466,7 +1496,7 @@ class RunPage {
     const { job, state } = d;
     const sum = [
       goal(job.goal).name,
-      fn(job.params.functional).name,
+      xcName(job.params),
       program(job),
       job.params.ecut && `${fmt(job.params.ecut, 5)} eV`,
       job.params.kpts && `${job.params.kpts.join(' × ')} k-points`,
@@ -1655,14 +1685,13 @@ class RunPage {
                   .map(([k, x]) => `${k} ${x}`)
                   .join(', ') || 'none'
               : fmt(v);
-    const f = fn(p.functional);
     return h(
       'div.card.stack',
       more('Settings used', 'to repeat or cite this run', () =>
         h(
           'div.gap',
           kv([
-            ['Functional', f.name],
+            ['Functional', xcName(p)],
             ['Program', program(d.job, true)],
             ...Object.entries(p)
               .filter(([k, v]) => !skip.has(k) && v != null)
@@ -1757,8 +1786,9 @@ class RunPage {
             [...T]
               .sort((a, b) => 'bad warn info ok'.indexOf(a.level) - 'bad warn info ok'.indexOf(b.level))
               .slice(0, 4),
+            d,
           ),
-          T.length > 4 && more('All checks', String(T.length), () => trustList(T)),
+          T.length > 4 && more('All checks', String(T.length), () => trustList(T, d)),
         ),
       d.state.status === 'done' && nextSteps(d) && h('div.panel', nextSteps(d)),
       isExample(d.job.id)

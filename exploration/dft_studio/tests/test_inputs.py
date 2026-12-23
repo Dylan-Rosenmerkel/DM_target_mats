@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from studio import advisor, config, workflow
+from studio import advisor, analysis, config, library, server, workflow
 from studio import methods as M
 from studio import structures as S
 
@@ -101,6 +101,12 @@ def test_real_wave_functions_at_gamma(si):
     assert 'K_POINTS gamma' not in text('bands', [1, 1, 1])
 
 
+def test_each_program_gets_the_cutoff_of_its_pseudopotentials(si):
+    a = advisor.advise(si, 'dfpt', 'standard', 1.1)
+    assert a['params']['engine'] == 'qe' and a['params']['ecut'] == a['cutoffs']['qe'] == 1088
+    assert a['cutoffs']['gpaw'] == advisor.advise(si, 'scf', 'standard', 1.1)['params']['ecut'] == 500
+
+
 def test_no_step_gets_more_pools_than_it_has_k_points(si):
     """Displaced supercells use a coarser grid than the job, here a single k-point: with more pools, processes would idle."""
     from studio import runner
@@ -173,3 +179,43 @@ def test_screw_axes_are_used_only_where_gpaw_can(quartz, si):
     )  # the shifts are no longer simple fractions: GPAW would need a huge grid
     assert not used(moved, 'relax')
     assert not used(quartz * (2, 1, 1), 'relax')
+
+
+@pytest.mark.parametrize(
+    'mid', ['cur-Si-diamond', 'cur-GaAs-zincblende', 'cur-MoS2-2H', 'cur-NiAl-cscl', 'cur-Sn-diamond']
+)
+def test_standard_settings_pass_studios_own_checks(mid):
+    """Nobody should follow the suggestion and then read that the grid or the cutoff was too coarse."""
+    rec = library.get(mid)
+    at = S.from_dict(rec)
+    for g in M.GOALS:
+        if g['id'] in ('surface', 'slab', 'interface', 'defect'):
+            continue
+        p = advisor.advise(at, g['id'], 'standard', rec.get('gap_exp'))['params']
+        job = {'goal': g['id'], 'engine': p['engine'], 'params': p, 'structure': S.to_dict(at)}
+        result = {'gap': {'metal': rec.get('gap_exp') == 0, 'gap': rec.get('gap_exp')}}
+        checks = {t['title']: t for t in analysis.trust(job, result, {'status': 'done'}, {})}
+        for title in ('k-point spacing', 'Plane-wave cutoff'):
+            if g['id'] != 'converge':
+                assert checks[title]['level'] == 'ok', (g['id'], checks[title])
+
+
+def test_parts_from_libxc(si):
+    p = advisor.advise(si, 'scf', 'quick', 1.1)['params']
+    q = {
+        'goal': 'scf',
+        'structure': S.to_dict(si),
+        'params': {**p, 'functional': 'libxc', 'xc': []},
+        'cores': 1,
+    }
+    d = server.preview(q)
+    assert [x['level'] for x in d['problems']] == ['error'] and 'one exchange' in d['problems'][0]['text']
+    q['params']['xc'] = ['GGA_C_LYP', 'GGA_X_B88']
+    d = server.preview(q)
+    assert not d['problems'] and "XC = 'GGA_X_B88+GGA_C_LYP'" in d['files']['calc.py']
+    assert workflow.settings(q['params']).startswith('GGA_C_LYP + GGA_X_B88')
+    q['params']['xc'] = [
+        'GGA_X_LB',
+        'GGA_C_PBE',
+    ]  # a potential without an energy: libxc would end the program
+    assert 'no energy' in server.preview(q)['problems'][0]['text']

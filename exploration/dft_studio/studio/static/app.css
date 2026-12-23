@@ -1168,6 +1168,9 @@ th.num {
   top: 0;
   background: var(--surface);
 }
+.note .scroll thead th {
+  background: var(--stage);
+}
 .wide {
   overflow-x: auto;
 }
@@ -1301,6 +1304,11 @@ div:has(> .chart) + p {
 }
 .viewer .bar > * {
   pointer-events: auto;
+}
+.viewer .bar span {
+  font-size: 0.87rem;
+  color: var(--ink2);
+  padding-right: 3px;
 }
 .viewer .bar button,
 .viewer .bar select {
@@ -1563,6 +1571,10 @@ dialog::backdrop {
   line-height: 1.45;
   margin-top: 2px;
 }
+.trust button {
+  margin-top: 8px;
+  background: var(--surface);
+}
 .ico {
   font-weight: 700;
   text-align: center;
@@ -1680,6 +1692,14 @@ dialog::backdrop {
   min-height: 600px;
   border-radius: 0;
 }
+.about {
+  margin-top: 26px;
+  align-items: baseline;
+}
+.about b {
+  font-weight: 600;
+  font-size: 1.12rem;
+}
 .open .plate {
   position: relative;
 }
@@ -1794,7 +1814,28 @@ dialog::backdrop {
 }
 @media (max-width: 900px) {
   .manual,
-  .law,
+  .law {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .viewer .leg {
+    flex-direction: column;
+  }
+  .open .plate .cap {
+    position: static;
+    padding: 14px 0 0;
+    align-items: center;
+  }
+  .open .plate .cap .row {
+    flex-wrap: nowrap;
+  }
+  .open .plate .cap .btn,
+  .open .plate .cap button {
+    border-color: var(--line2);
+    white-space: nowrap;
+  }
+  .grid.tight {
+    gap: 12px;
+  }
   .choice > summary,
   .choice > .line,
   .choice.plain > .line {

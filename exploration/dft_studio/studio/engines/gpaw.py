@@ -157,7 +157,7 @@ SHIFTED = ('scf', 'bands', 'dos', 'relax', 'eos', 'converge')
 
 def script(job):
     g, p, s = job['goal'], job['params'], job['structure']
-    f = M.functional(p['functional'])
+    f = M.functional_of(p)
     hyb, noE = bool(f.get('hybrid')), bool(f.get('no_energy'))
     els = sorted({a[0] for a in s['atoms']})
     soc = bool(p.get('soc')) and g in ('scf', 'bands')

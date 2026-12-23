@@ -255,7 +255,7 @@ function seg(opts, val, on, label) {
   return e;
 }
 function field(label, input, hint) {
-  return h('label.f', h('span', label), input, hint && h('span.hint', hint));
+  return h('label.f', h('span', label), input, hint && (hint instanceof Node ? hint : h('span.hint', hint)));
 }
 function numField(label, v, on, a = {}, hint) {
   const i = h('input', {
@@ -268,6 +268,50 @@ function numField(label, v, on, a = {}, hint) {
   const f = field(label, i, hint);
   f.input = i;
   return f;
+}
+/* an energy or a mass as people write it: 1e7 -> "10 MeV" */
+const EV = [
+  ['GeV', 1e9],
+  ['MeV', 1e6],
+  ['keV', 1e3],
+  ['eV', 1],
+  ['meV', 1e-3],
+];
+function energy(v) {
+  if (v == null || !isFinite(v)) return '–';
+  const [unit, size] = EV.find(([, s]) => Math.abs(v) >= s * 0.99999) || (v ? EV[4] : EV[3]);
+  return `${fmt(v / size, 3)} ${unit}`;
+}
+/* and back, in eV; a bare number is in eV; "mev" could be either and gives NaN */
+function readEnergy(text) {
+  const m = text.trim().match(/^(\d*\.?\d+(?:e[+-]?\d+)?|\d+\.)\s*([a-z]*)$/i);
+  if (!m) return NaN;
+  const unit =
+    EV.find(([u]) => u === m[2]) ||
+    EV.find(([u]) => !/^mev$/i.test(u) && u.toLowerCase() === m[2].toLowerCase());
+  return m[2] ? (unit ? +m[1] * unit[1] : NaN) : +m[1];
+}
+function energyField(label, v, on) {
+  const [unit, size] = EV.find(([, s]) => v >= s * 0.99999) || EV[4];
+  const help = h('span.hint', { hidden: true });
+  const i = h('input', {
+    value: `${+(v / size).toPrecision(12)} ${unit}`,
+    spellcheck: 'false',
+    title: 'A number with its unit: meV, eV, keV, MeV or GeV',
+    oninput: () => {
+      const x = readEnergy(i.value);
+      help.hidden = x > 0;
+      help.textContent = /mev\s*$/i.test(i.value) ? 'meV or MeV?' : 'Such as 500 keV or 10 MeV';
+      i.setAttribute('aria-invalid', String(!(x > 0)));
+      if (x > 0) on(x);
+    },
+  });
+  return field(label, i, help);
+}
+/* every functional of libxc: [{id, name, kind, family, usable, why, refs}] */
+async function loadLibxc() {
+  if (!S.libxc) S.libxc = Object.values((await api('libxc')).items);
+  return S.libxc;
 }
 /* scientific input: accepts 1e-8 */
 function sciField(label, v, on, hint) {
@@ -440,6 +484,8 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const fn = id =>
   ({ libxc: S.boot.custom, unknown: S.boot.unknown })[id] ||
   S.boot.functionals.find(f => f.id === id) || { id, name: id };
+/* the name of the functional in a set of parameters; a choice from libxc is named by its parts */
+const xcName = p => (p.functional === 'libxc' && p.xc?.length ? p.xc.join(' + ') : fn(p.functional).name);
 /* the user's own runs, then the finished ones that come with Studio */
 const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
 const isExample = id => id.startsWith('example-');

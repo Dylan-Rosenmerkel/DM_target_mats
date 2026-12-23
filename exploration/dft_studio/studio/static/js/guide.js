@@ -70,15 +70,15 @@ const ARTICLES = [
     group: 'First steps',
     title: 'Your first calculation',
     text: `
-Four choices make a calculation: a **material**, a **question**, a **method** and a **quality**. Studio fills in the last two for you.
+You choose a **material** and a **question**. Studio suggests everything else and says why.
 
-1. Open [Materials](#/materials), click a crystal, for example silicon, and look at it in 3D.
-2. Press **Calculate**. Choose the question "Ground state and gap".
-3. Leave the suggested functional and settings. Each suggestion says why it was made.
+1. On the [first page](#/) type a material, for example silicon, and look at it in 3D.
+2. Click a question below it, for example "Ground state and gap".
+3. The next page is a summary: accuracy, functional, program and settings, one line each. **Change** opens a line. The side shows how long it will take.
 4. Press **Start**. The run page shows the progress, then the results.
 5. Read the box **Can I trust it?** next to the results. It lists what was checked and what needs a second look.
 
-Silicon takes a few seconds. After that try "Band structure" for the same crystal, then a whole set such as "Characterise everything".
+Silicon takes a few seconds. After that try "Band structure" for the same crystal, then a whole set such as "Characterise everything", at the end of the list of questions.
 
 ## What to do with a new material
 

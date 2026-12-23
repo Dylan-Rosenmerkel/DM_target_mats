@@ -9,6 +9,7 @@ import os
 
 import numpy as np
 
+from . import advisor
 from . import methods as M
 from . import response as X
 from . import structures as S
@@ -558,7 +559,7 @@ def sections(job, r, folder):
     out = []
     extra = {}
     gp = best_gap(r)
-    f = M.functional(job['params']['functional'])
+    f = M.functional_of(job['params'])
     if (
         gp
         and gp.get('gap') is not None
@@ -954,16 +955,22 @@ def recommend(c, de=1e-3, dg=0.01):
 
 # ---------------------------------------------------------------- trust
 def trust(job, r, st, extra):
-    """Checks that a careful referee would make: [{level: ok|warn|bad|info, title, text}]."""
+    """Checks that a careful referee would make: [{level: ok|warn|bad|info, title, text, fix}].
+
+    fix, where one clear step answers the point: {label, params to change, goal if it is another calculation}.
+    """
 
     g, p = job['goal'], job['params']
     at = S.from_dict(job['structure'])
     out = []
 
-    def add(l, t, x):
-        return out.append({'level': l, 'title': t, 'text': x})
+    def add(level, title, text, fix=None):
+        out.append({'level': level, 'title': title, 'text': text, **({'fix': fix} if fix else {})})
 
-    f = M.functional(p['functional'])
+    def relax(cell):
+        return {'label': 'Relax it first', 'goal': 'relax', 'params': {'relax_cell': cell}}
+
+    f = M.functional_of(p)
     els = set(at.get_chemical_symbols())
     fin = st.get('status') == 'done'
     away = job.get('imported')
@@ -985,22 +992,38 @@ def trust(job, r, st, extra):
             'k-points not known',
             'The file does not say which grid was used. Look it up before you quote numbers.',
         )
-    elif not mol:
+    elif not mol and g != 'converge':
         b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
         dk = [x / k for x, k in zip(b, p['kpts'])]
         dk = max(dk[:2] if g == 'slab' else dk)
-        lim = 0.22 if not (r.get('gap') or {}).get('metal') else 0.15
+        metal = bool((r.get('gap') or {}).get('metal'))
+        kind = advisor.character(at, g == 'slab')[0]
+        lim = round(1.1 * advisor.QUALITY['standard']['dk'] * advisor.spacing_factor(kind, metal, g), 2)
+        fine = dk <= 1.05 * lim
+        k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, 2 if g == 'slab' else None))]
         add(
-            'ok' if dk <= 1.05 * lim else 'warn',
+            'ok' if fine else 'warn',
             'k-point spacing',
             f'{dk:.2f} per Angstrom; {lim:g} or less is usual here.'
-            + ('' if dk <= 1.05 * lim else ' Repeat with a denser grid before quoting numbers.'),
+            + ('' if fine else ' Repeat with a denser grid before quoting numbers.'),
+            None if fine else {'label': f'Repeat with {" × ".join(map(str, k))}', 'params': {'kpts': k}},
+        )
+    for k, v in (extra.get('recommend') or {}).items():
+        name = {'ecut': 'cutoff', 'kpts': 'k-points'}[k]
+        found = ' × '.join(map(str, v['value'])) if k == 'kpts' else f'{v["value"]:g} eV'
+        add(
+            'ok' if v['converged'] else 'warn',
+            f'The {name} settled' if v['converged'] else f'The {name} did not settle',
+            f'From {found} on, energy and gap stay within 1 meV per atom and 10 meV.'
+            if v['converged']
+            else 'Energy or gap still changed at the last point. Extend the range.',
         )
     pw = job['engine'] == 'gpaw'
     lo = (
         400 if job['engine'] in ('gpaw', 'vasp') else 800
     )  # PAW datasets need less than norm-conserving pseudopotentials
-    if p['ecut']:
+    if p['ecut'] and g != 'converge':
+        usual = advisor.QUALITY['standard']['paw' if job['engine'] in advisor.PAW else 'nc']
         add(
             'ok' if p['ecut'] >= lo else 'warn',
             'Plane-wave cutoff',
@@ -1010,6 +1033,7 @@ def trust(job, r, st, extra):
                 if p['ecut'] >= lo
                 else 'Low: fine for a first look, not for final numbers.'
             ),
+            None if p['ecut'] >= lo else {'label': f'Repeat with {usual} eV', 'params': {'ecut': usual}},
         )
     if (
         g in ('scf', 'bands', 'optics', 'dos', 'interface')
@@ -1032,7 +1056,12 @@ def trust(job, r, st, extra):
 
     hv = sorted(e for e in els if atomic_numbers[e] >= 49)
     if hv and g in ('scf', 'bands') and not p.get('soc'):
-        add('warn', 'Spin-orbit coupling is off', f'{", ".join(hv)}: it can move the gap by 0.1 to 1 eV.')
+        add(
+            'warn',
+            'Spin-orbit coupling is off',
+            f'{", ".join(hv)}: it can move the gap by 0.1 to 1 eV.',
+            {'label': 'Repeat with spin-orbit', 'params': {'soc': True}},
+        )
     if p.get('soc') and pw and els & {'Pb', 'Bi', 'Tl', 'Hg'}:
         add(
             'info',
@@ -1078,6 +1107,7 @@ def trust(job, r, st, extra):
             'ok' if r['converged'] else 'warn',
             'Relaxation target reached' if r['converged'] else 'Relaxation stopped early',
             ' '.join(L),
+            None if r['converged'] else {'label': 'Go on from here', 'params': {}},
         )
     elif r.get('forces') and g in ('scf', 'bands', 'dos') and len(at) > 1 and not f.get('no_energy'):
         x = float(np.linalg.norm(np.array(r['forces']), axis=1).max())
@@ -1090,6 +1120,7 @@ def trust(job, r, st, extra):
                 if x < 0.05
                 else ' The structure is not at rest for this functional: relax it, or keep it if it is the measured one.'
             ),
+            None if x < 0.05 else relax(False),
         )
     e = r.get('eos') or {}
     if e.get('V0'):
@@ -1112,6 +1143,7 @@ def trust(job, r, st, extra):
                 if q < 1
                 else ' The cell is not relaxed for this functional, which changes the constants by a few times this pressure. Relax the cell first.'
             ),
+            None if q < 1 else relax(True),
         )
         if not job['params'].get('_cubic') and x['asymmetry'] > 3:
             add(
