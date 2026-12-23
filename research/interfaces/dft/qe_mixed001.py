@@ -130,6 +130,6 @@ def transfer(goal=1.39e-5):
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='GaP'); q.add_argument('--side', choices=['III', 'V']); q.add_argument('--np', type=int, default=4)
-    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--summary', action='store_true')
-    a = q.parse_args()
+    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--min-gap', type=float, default=C.MINGAP, help='eV, smallest gap of the start structure that is still relaxed'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--summary', action='store_true')
+    a = q.parse_args(); C.MINGAP = a.min_gap
     (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub, a.rows)

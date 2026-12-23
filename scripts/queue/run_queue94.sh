@@ -61,7 +61,7 @@ thick mixed001/GaAs_BP_III
 job mixed001 GaP_AlP_III $M --X GaP --side III --wet AlP; states mixed001/GaP_AlP_III
 # 2026-12-23 14:3x UTC: boron works under GaAs too. (Squeezed InAs on it is out: 11.6 % closes its PBE gap instead of opening it.) What about real boron layers?
 # 2x1: boron in rows as reported for Si(100), instead of the checkerboard. sub: boron one plane deeper, as on a bare surface. Same atoms in all three: compare energies.
-job mixed001 GaP_BP_III_2x1 $M --X GaP --side III --wet BP --rows; states mixed001/GaP_BP_III_2x1
+job mixed001 GaP_BP_III_2x1 $M --X GaP --side III --wet BP --rows --min-gap 0.01; states mixed001/GaP_BP_III_2x1
 job mixed001 GaP_BP_III_sub $M --X GaP --side III --wet BP --sub; states mixed001/GaP_BP_III_sub
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
