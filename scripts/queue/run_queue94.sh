@@ -17,7 +17,7 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
@@ -89,6 +89,12 @@ fi
 # 2026-12-23 21:4x UTC: moving boron one plane deeper adds -0.52 (GaP) and -0.50 eV (GaAs): a property of the silicon side. InP (squeezed by 8 %, gap safe) tests that with a larger film atom.
 # Squeezing lifts the top valence band of AlSb by 0.58 eV over the mean, so its stack starts inverted by 0.06 eV: relaxed with smearing, usable if the gap opens.
 # Dropped: GaP_InAs_V (second try stopped before a result). A group-V contact moves the film's bands up, the wrong way for InAs and GaInSb.
+# 2026-12-23 22:4x UTC: from GaP, GaAs and AlSb on buried boron, Ev(GaInSb) - Ev(Si) comes out at -0.01 to +0.06 eV, but with the HSE shift of InAs. The real shifts, same settings as Si:
+for X in AlSb GaAs InAs InSb; do
+  python -c "import json,sys;sys.exit(0 if '$X' in json.load(open('research/interfaces/results/dft_hse_edges_sr.json')) else 1)" 2>/dev/null && continue
+  log "HSE shift of $X"; nice -n 5 python $D/hybrid_edge_shift.py --mat $X --sr --smear --k 6 --nq 3 --np 4 --results research/interfaces/results/dft_hse_edges_sr.json --work $DMT_WORK/interfaces/hse_sr \
+    > $DMT_WORK/queue94_hse_$X.log 2>&1 && log "HSE shift of $X done: $(python -c "import json;r=json.load(open('research/interfaces/results/dft_hse_edges_sr.json'));print('dEv %+.3f, Si %+.3f, gap %.2f'%(r['$X']['dEv'],r['Si']['dEv'],r['$X']['hse_gap']))")" || log "HSE shift of $X FAILED (see queue94_hse_$X.log)"
+done
 job mixed001 InP_BP_III_sub $M --X InP --side III --wet BP --sub --min-gap 0.01; states mixed001/InP_BP_III_sub
 job mixed001 InP_BP_III $M --X InP --side III --wet BP --min-gap 0.01; states mixed001/InP_BP_III
 if [ ! -f $M/refs3.done ]; then

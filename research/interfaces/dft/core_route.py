@@ -20,7 +20,11 @@ OFF = os.path.join(HERE, '..', 'results', 'dft_offsets.json')
 
 
 def a_eq(X):
-    return next(o['a_' + s] for o in json.load(open(OFF)) for s in 'AB' if o[s] == X)
+    for o in json.load(open(OFF)):
+        for s in 'AB':
+            if o[s] == X:
+                return o['a_' + s]
+    return json.load(open(os.path.join(W, 'contact001', X, 'bulk.json')))['a']           # films without a (110) run (AlSb)
 
 
 def sites(wd, tag):
