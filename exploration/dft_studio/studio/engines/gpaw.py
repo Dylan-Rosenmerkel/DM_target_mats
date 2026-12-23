@@ -3,7 +3,7 @@ copied to any machine. What the interface previews is exactly what runs."""
 
 import os
 
-from .. import fermi_surface, own_calculations
+from .. import advisor, fermi_surface, own_calculations
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
@@ -930,9 +930,9 @@ def potential(at, calc):
     return np.arange(len(v)) * at.cell[2, 2] / len(v), v
 
 
-def bulk_reference(at, txt):
+def bulk_reference(at, kpts, txt):
     """Valence and conduction band edges of a bulk cell measured from its own average potential."""
-    calc = attach(at, txt=txt)
+    calc = attach(at, txt=txt, kpts={'size': kpts, 'gamma': True})
     at.get_potential_energy()
     e, k = eigenvalues(calc)
     g = edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins())
@@ -942,11 +942,11 @@ def bulk_reference(at, txt):
 
 
 def _slab(p, s, o, f, c):
-    r = c['job'].get('extra', {}).get('bulk_reference')
-    k = c['job'].get('extra', {}).get('kpts_bulk') or p['kpts']
+    x = c['job'].get('extra') or {}
     rel = o.get('relax')
-    if not r:
+    if not x.get('bulk_reference'):
         raise ValueError('a surface calculation needs the bulk reference cell (use the slab builder)')
+    grid = advisor.reference_grid(c['job'], x['bulk_reference']['cell'])
     return (
         (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
         + AVERAGE.strip('\n')
@@ -955,15 +955,13 @@ def _slab(p, s, o, f, c):
 
 # ---- bulk crystal cut the same way: where its band edges are relative to its average potential
 progress(0, 2, 'Bulk reference')
-{_atoms('bulk', r, c['mom'])}ref = bulk_reference(bulk, 'bulk.txt') if True else None
+{_atoms('bulk', x['bulk_reference'], c['mom'])}ref = bulk_reference(bulk, {grid}, 'bulk.txt')
 save(bulk=ref)
 
 # ---- the slab with empty space on both sides
 progress(1, 2, 'Slab')
 calc = attach(atoms)
-""".replace(' if True else None', '').replace(
-            "bulk_reference(bulk, 'bulk.txt')", "bulk_reference(bulk, 'bulk.txt')"
-        )
+"""
         + (
             f"save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, 'relax.log', at=(1, 2, 'Slab')))\n"
             if rel
@@ -974,30 +972,26 @@ e, k = eigenvalues(calc)
 g = edges(e, k, calc.get_number_of_electrons(), calc.get_fermi_level(), 3 - calc.get_number_of_spins())
 z, v = potential(atoms, calc)
 save(energy_eV=float(energy), gap=g, profile={'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'period': PERIOD}, symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
-""".replace('PERIOD', repr(float(c['job']['extra']['period']))).replace('KB', repr(tuple(k)))
+""".replace('PERIOD', repr(float(x['period'])))
     )
 
 
 def _interface(p, s, o, f, c):
     x = c['job']['extra']
     i = x['info']
-    kb = x.get('kpts_bulk') or p['kpts']
     rel = o.get('relax')
     return (
         (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
-        + AVERAGE.strip('\n').replace(
-            'calc = attach(at, txt=txt)',
-            f"calc = attach(at, txt=txt, kpts={{'size': {tuple(int(v) for v in kb)}, 'gamma': True}})",
-        )
+        + AVERAGE.strip('\n')
         + f"""
 
 
 # ---- the two strained bulk crystals: band edges relative to their own average potential
 progress(0, 3, 'Bulk {x['nameA']}')
-{_atoms('bulk_a', x['refA'], c['mom'])}ref_a = bulk_reference(bulk_a, 'bulk_a.txt')
+{_atoms('bulk_a', x['refA'], c['mom'])}ref_a = bulk_reference(bulk_a, {advisor.reference_grid(c['job'], x['refA']['cell'])}, 'bulk_a.txt')
 save(bulk_a=ref_a)
 progress(1, 3, 'Bulk {x['nameB']} (strained to match)')
-{_atoms('bulk_b', x['refB'], c['mom'])}ref_b = bulk_reference(bulk_b, 'bulk_b.txt')
+{_atoms('bulk_b', x['refB'], c['mom'])}ref_b = bulk_reference(bulk_b, {advisor.reference_grid(c['job'], x['refB']['cell'])}, 'bulk_b.txt')
 save(bulk_b=ref_b)
 
 # ---- both materials in one periodic cell: how their average potentials line up

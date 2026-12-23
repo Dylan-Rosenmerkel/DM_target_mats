@@ -10,8 +10,10 @@ import pytest
 from ase import Atoms
 from ase.build import bulk, graphene
 
+from studio import advisor, runner, workflow
 from studio import structures as S
 from studio.engines import wannier as W
+from studio.files import read_json, write_json
 
 
 def script(text, **names):
@@ -34,6 +36,25 @@ def test_atoms_move_next_to_the_origin():
     at = Atoms('MoS2', cell=[3, 3, 20], positions=[[0, 0, 0], [1.5, 1.5, 1.6], [1.5, 1.5, 18.4]], pbc=True)
     z = W.around_origin(at).get_scaled_positions(wrap=False)[:, 2] * 20
     assert sorted(z) == pytest.approx([-1.6, 0, 1.6])
+
+
+def test_a_layer_relaxed_by_another_run_moves_there_too(work):
+    """Orbitals of a run that waits for a relaxation: the relaxed layer sits in the middle of its cell, where their places would come out wrong."""
+    at = graphene(vacuum=7.5)
+    at.pbc = True
+    q = {'structure': S.to_dict(at), 'cores': 1, 'expert': True}
+    p = {
+        g: dict(advisor.advise(at, g, 'quick', 0.0)['params'], engine='gpaw', functional='PBE')
+        for g in ('relax', 'edges')
+    }
+    first = workflow.launch(dict(q, goal='relax', params=p['relax']), start=False)
+    then = workflow.launch(dict(q, goal='edges', params=p['edges'], after=first, inherit=True), start=False)
+    frame = {'cell': at.cell[:].tolist(), 'pos': at.get_scaled_positions().tolist()}
+    write_json(os.path.join(runner.folder(first), 'results.json'), {'relax': {'frames': [frame]}})
+    workflow.inherit(then, first)
+    job = read_json(os.path.join(runner.folder(then), 'job.json'))
+    assert job['structure_from'] == first
+    assert max(abs(a[3]) for a in job['structure']['atoms']) < 1e-9
 
 
 def test_two_points_where_one_cannot_tell_plus_from_minus():

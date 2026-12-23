@@ -730,7 +730,7 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False):
     h = np.ptp(s.positions[:, 2])
     s.info['bulk_period'] = L
     if passivate:
-        s = _cap(s, u, n)
+        s = _cap(s)
     p = s.positions
     lo = p[:, 2].min()
     H = np.ptp(p[:, 2])
@@ -744,7 +744,7 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False):
     return s
 
 
-def _cap(s, u, n):
+def _cap(s):
     """Hydrogen on every bond cut by the surface: along the missing bulk bond, at the sum of covalent radii."""
     i, _, D = neighbours(s)
     add = []
@@ -774,8 +774,6 @@ def _reduce2(a, b):
     if a[0] * b[1] - a[1] * b[0] < 0:
         b = -b
         M = np.array([M[0], -M[1]])
-    elif np.dot(a, b) < -1e-9 and False:
-        pass
     return a, b, M
 
 

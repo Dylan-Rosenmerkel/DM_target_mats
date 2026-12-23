@@ -88,6 +88,15 @@ def kgrid(cell, dk, flat=None):
     return n
 
 
+def reference_grid(job, cell, flat=None):
+    """k-points for the crystal that a surface, an interface or a ribbon is compared with: as close together as those of the run itself, so that both
+    are equally accurate. cell: of that crystal; for surfaces and interfaces its first two vectors are those of the run."""
+    k, b = job['params']['kpts'], reciprocal_lengths(job['structure']['cell'])
+    along = [0] if job['goal'] == 'ribbon' else [0, 1]
+    n = kgrid(cell, max(b[i] / k[i] for i in along), flat)
+    return tuple(n) if job['goal'] == 'ribbon' else (int(k[0]), int(k[1]), n[2])
+
+
 REACH = {'quick': 7.5, 'standard': 10.0, 'tight': 13.0}  # A: see repeats()
 MOVED = {'quick': 64, 'standard': 130, 'tight': 200}  # atoms in a cell with one displaced atom
 

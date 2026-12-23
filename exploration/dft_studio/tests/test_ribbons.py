@@ -94,7 +94,7 @@ def test_the_moments_start_on_the_two_edges():
         m[np.flatnonzero(carbon)[y[carbon].argmin()]] == 1
         and m[np.flatnonzero(carbon)[y[carbon].argmax()]] == -1
     )
-    assert k[1:] == [1, 1] and k[0] > 10 and x['kpts_layer'][2] == 1
+    assert k[1:] == [1, 1] and k[0] > 10
 
 
 def job(at, name, rows=4, **options):

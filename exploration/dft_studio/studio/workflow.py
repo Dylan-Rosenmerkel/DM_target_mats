@@ -48,7 +48,6 @@ def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25):
         {
             'bulk_reference': S.to_dict(u),
             'period': float(s.info['period']),
-            'kpts_bulk': k,
             'hkl': [int(x) for x in hkl],
             'info': g,
         },
@@ -66,7 +65,6 @@ def junction(A, B, hklA, hklB, nameA, nameB, dk=0.25, index=0, **kw):
         )
     s, ra, rb, info = S.interface(A, B, hklA, hklB, m=C[min(index, len(C) - 1)], **kw)
     k = advisor.kgrid(s.cell[:], dk)
-    kb = advisor.kgrid(ra.cell[:], dk)
     info = json.loads(json.dumps(info, default=lambda x: x.tolist() if hasattr(x, 'tolist') else float(x)))
     return (
         s,
@@ -78,7 +76,6 @@ def junction(A, B, hklA, hklB, nameA, nameB, dk=0.25, index=0, **kw):
             'nameB': nameB,
             'hklA': list(hklA),
             'hklB': list(hklB),
-            'kpts_bulk': [k[0], k[1], max(kb[2], 1)],
         },
         [k[0], k[1], max(1, k[2])],
         json.loads(json.dumps(C, default=lambda x: x.tolist() if hasattr(x, 'tolist') else float(x))),
@@ -177,6 +174,11 @@ def defect(at, kind, a, length=10.0, dk=0.35):
 
 
 # ---------------------------------------------------------------- one job
+def placed(at, goal):
+    """The crystal with its atoms where the calculation needs them in the cell."""
+    return wannier.around_origin(at) if goal in M.WANNIER else at
+
+
 def prepare(q):
     """Request {name, goal, structure, params, extra, cores, ...} -> (job, build). Raises ValueError with a readable text on errors."""
     at = S.from_dict(q['structure'])
@@ -193,8 +195,7 @@ def prepare(q):
         p['_cubic'] = bool(at_cubic(at))
     molecule = advisor.character(at)[0] == 'molecule'
     f = S.formula(at)
-    if g in M.WANNIER:
-        at = wannier.around_origin(at)
+    at = placed(at, g)
     extra = dict(q.get('extra') or {})
     title = None
     if g.startswith('own_'):  # the run keeps the file it was started with
@@ -271,7 +272,7 @@ def inherit(jid, dep):
     F = (r.get('relax') or {}).get('frames') or []
     if not F:
         raise ValueError('the previous step has no relaxed structure')
-    s = relaxed(a, r)
+    s = S.to_dict(placed(S.from_dict(relaxed(a, r)), j['goal']))
     j['structure'] = s
     j['inherit'] = False
     j['structure_from'] = dep

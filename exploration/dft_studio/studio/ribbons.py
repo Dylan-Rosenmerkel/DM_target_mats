@@ -166,10 +166,9 @@ def rim_atoms(symbols, positions):
 def ribbon(at, plane, rows, where=0, vacuum=10.0, cap=True, dk=0.15):
     """-> (ribbon, extra of the job, k-points): everything a run of the goal 'ribbon' needs. dk: distance between k-points along the edge, 1/A."""
     r = build(at, plane, rows, where, vacuum, cap)
-    flat = S.vacuum_axis(at)
     return (
         r,
-        {'layer': S.to_dict(at), 'kpts_layer': advisor.kgrid(at.cell[:], dk, flat), 'info': dict(r.info)},
+        {'layer': S.to_dict(at), 'info': dict(r.info)},
         advisor.kgrid(r.cell[:], dk, (1, 2)),
     )
 

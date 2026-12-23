@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from ase.data import atomic_masses, atomic_numbers
 
-from .. import config, fermi_surface
+from .. import advisor, config, fermi_surface
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
@@ -30,7 +30,7 @@ DISP = {
 
 # ---------------------------------------------------------------- pseudopotentials
 def read_upf_header(path):
-    """{element, z_valence, rel (no|scalar|full), type (NC|US|PAW), xc, l_max, orbitals, mesh cutoff hints} from a UPF 1 or 2 file."""
+    """{element, z_valence, rel (no|scalar|full), type (NC|US|PAW), xc, cutoff hint, number of orbitals} from a UPF 1 or 2 file."""
     with open(path, errors='replace') as f:
         t = f.read(400000)
     h = {}
@@ -43,7 +43,6 @@ def read_upf_header(path):
             'rel': a.get('relativistic', 'scalar'),
             'type': a.get('pseudo_type', 'NC'),
             'xc': a.get('functional', ''),
-            'l_max': int(a.get('l_max', 0) or 0),
             'so': a.get('has_so', 'F').strip().upper()[:1] == 'T' or a.get('has_so', '').lower() == '.true.',
             'nlcc': a.get('core_correction', 'F').upper().strip('.')[:1] == 'T',
             'ecut': float((a.get('wfc_cutoff') or '0').replace('D', 'E')),
@@ -62,15 +61,11 @@ def read_upf_header(path):
             'rel': 'full' if so else 'scalar',
             'type': L[2].split()[0],
             'xc': ' '.join(L[4].split()[:4]) if len(L) > 4 else '',
-            'l_max': 2,
             'so': so,
             'nlcc': 'T' in L[3].split()[0],
             'ecut': 0.0,
             'nwfc': t.count('<PP_CHI') or 1,
         }
-    h['orbitals'] = sorted(
-        {x.lower() for x in re.findall(r'\blabel\s*=\s*"\d([SPDFspdf])"', t)}, key='spdf'.index
-    )
     h['file'], h['path'] = os.path.basename(path), os.path.abspath(path)
     return h if h['element'] in atomic_numbers else None
 
@@ -97,9 +92,7 @@ def pseudos():
     """Every readable pseudopotential in the search folders: [{element, rel, type, path, ...}]."""
     out = []
     for d in config.pseudo_dirs():
-        for p in sorted(
-            glob.glob(os.path.join(d, '*.[uU][pP][fF]')) + glob.glob(os.path.join(d, '*.upf.gz'))[:0]
-        ):
+        for p in sorted(glob.glob(os.path.join(d, '*.[uU][pP][fF]'))):
             k = (p, os.path.getmtime(p))
             if k not in _PP:
                 try:
@@ -255,7 +248,7 @@ class Deck:
             'outdir': './tmp',
             'pseudo_dir': './pseudo',
             'verbosity': 'high',
-            'disk_io': 'low' if calc in ('scf', 'nscf', 'bands') else 'low',
+            'disk_io': 'low',
             'etot_conv_thr': None,
             'forc_conv_thr': None,
         }
@@ -573,13 +566,12 @@ def build(job):
                 ('bulk_b', x['refB'], f'Bulk {x["nameB"]} (strained to match)'),
             ]
         )
-        kb = x.get('kpts_bulk') or p['kpts']
         for n, r, lab in refs:
             D.pw(
                 n,
                 lab,
                 s=r,
-                kpts=kb,
+                kpts=advisor.reference_grid(job, r['cell']),
                 prefix=n,
                 system={
                     'nbnd': int((D.nel(r['atoms']) if D.soc else math.ceil(D.nel(r['atoms']) / 2)) + 4 * dbl)

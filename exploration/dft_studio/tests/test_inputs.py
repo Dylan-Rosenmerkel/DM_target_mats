@@ -432,3 +432,32 @@ def test_grid_tells_how_dense_the_points_are():
     length = 2 * np.pi * np.sqrt(3) / 5.431  # of the reciprocal vectors of an fcc cell, 1/A
     assert grid['lengths'] == pytest.approx([length] * 3, rel=1e-3)
     assert not grid['even'] and advisor.advise(si, 'optics', 'standard', 1.1)['grid']['even']
+
+
+@pytest.mark.parametrize('engine', ['gpaw', 'qe'])
+@pytest.mark.parametrize('goal', ['slab', 'interface'])
+@pytest.mark.parametrize('grid', [[4, 4, 1], [8, 8, 1]])
+def test_the_crystal_behind_a_surface_has_k_points_of_its_own(si, engine, goal, grid):
+    """Its band edges are compared with those of the slab: the same points along the surface, and as many across it as its height needs. One point
+    across it, as for the slab, would be wrong. A denser grid of the run makes this one denser too."""
+    q = request(si, goal, engine)
+    q['params']['kpts'] = grid
+    job, build = workflow.prepare(q)
+    x = job['extra']
+    refs = {'slab': ['bulk_reference'], 'interface': ['refA', 'refB']}[goal]
+    names = {'slab': ['bulk'], 'interface': ['bulk_a', 'bulk_b']}[goal]
+    step = max(advisor.reciprocal_lengths(job['structure']['cell'])[:2]) / grid[0]
+    for ref, name in zip(refs, names):
+        height = advisor.reciprocal_lengths(x[ref]['cell'])[2]
+        if engine == 'gpaw':
+            text = re.search(rf'bulk_reference\({name}, \(([\d, ]+)\)', build['files']['calc.py'])[1]
+            found = [int(v) for v in text.split(',')]
+        else:
+            found = [
+                int(v)
+                for v in re.search(r'K_POINTS automatic\s+(\d+ \d+ \d+)', build['files'][name + '.in'])[
+                    1
+                ].split()
+            ]
+        assert found[:2] == grid[:2] and found[2] > 1
+        assert height / found[2] <= step * 1.01 and height / (found[2] - 1) > 0.8 * step

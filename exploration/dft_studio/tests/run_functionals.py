@@ -100,7 +100,7 @@ def subject(goal, functional):
         at = mx2('MoS2', a=3.18, vacuum=5) if functional.get('needs_U') else graphene(vacuum=5)
         at.pbc = True
         at, extra, kpts = ribbons.ribbon(at, (1, 0, 0), 2, vacuum=7, cap=not functional.get('needs_U'))
-        return at, {'extra': {**extra, 'kpts_layer': [4, 4, 1]}, 'kpts': [min(k, 4) for k in kpts]}
+        return at, {'extra': extra, 'kpts': [min(k, 4) for k in kpts]}
     if goal == 'slab':
         at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
