@@ -1058,12 +1058,13 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   'checkerboard lower by 0.9 eV' both came from the coarse relaxation meshes, whose error between the two cell shapes is about 3 eV per cell.
 - **The Al-P half layers hold no trap (state maps of `Si_AlP1_pn`, `Ge_AlP1_pn`).** In silicon the top filled states are ordinary silicon states (-0.06 eV, 82 % silicon). In germanium they sit at +0.11/+0.12 eV and spread over silicon (54 %) and film (28 %), the
   contact has no more than its share of the cell (18 %): the top of the squeezed Ge film, not a contact level. A dipole of two half planes a distance apart avoids the level that III-V contacts have.
-- **Gallium and aluminium stay next to the phosphorus (relaxation-mesh energies, same cell shape and mesh; the dense mesh gives the same +0.66 eV for gallium, aluminium is running):**
+- **Gallium and aluminium stay next to the phosphorus (relaxation-mesh energies, same cell shape and mesh; the dense meshes confirm all of them: B -0.24, Ga +0.66, Al +0.97 eV under GaP):**
   | atom | one plane deeper against direct contact, per atom | shift of GaP when deeper | levels when deeper (thin silicon) |
   |---|---|---|---|
   | B | **-0.27 eV** (dense, strain removed: -0.24) | -1.06 eV | empty -0.01 / +0.05 |
   | Ga | **+0.66 eV** | -1.10 eV | empty +0.16 / +0.26 |
   | Al | **+0.97 eV** | -1.14 eV | empty +0.10 / +0.23 |
+  Under a GaAs film boron gains 0.26 eV per atom (dense), so its preference does not depend on the film.
   Only boron, the small atom, wants to go deeper. The buried Ga and Al start structures had no PBE gap, so they were relaxed with 5 mRy smearing; relaxed, both have a gap again (0.21 / 0.17 eV) and no filled level above silicon's valence band. Correction: the
   earlier note that buried gallium is as unusable as buried boron held for the unrelaxed structure only. It does not matter for InAs, since gallium will not go there. This is a comparison of two ordered end states, not of the barrier or of partial mixing.
 - **Buried boron under GaAs (`GaAs_BP_III_sub`): Ev(GaAs) - Ev(Si) = -0.64 eV (film squeezed onto silicon), -0.72 eV (relaxed film).** Contact term -0.78 to -0.80 eV, not smaller than on GaP (-0.75), although 1/(eps a) predicts a smaller one. No filled level above
