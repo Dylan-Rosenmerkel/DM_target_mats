@@ -44,21 +44,25 @@ K.BOND.update({('B', 'Si'): 2.12, ('B', 'P'): 2.18, ('Al', 'Si'): 2.44, ('Al', '
 EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9)   # static, experiment
 
 
-def planes(X, side, na, nb, wet=None):
+def planes(X, side, na, nb, wet=None, sub=False):
+    """sub: the foreign atoms of the mixed plane sit one plane deeper in the silicon (Si | Si/B | Si | P ...)."""
     pick = (lambda m: Q.SPECIES[m]) if side == 'III' else (lambda m: Q.SPECIES[m][::-1])          # noqa: E731
     (second, first), (mix, touch) = pick(X), pick(wet or X)
     film = [(first, first) if i % 2 == 0 else (second, second) for i in range(nb)]; film[0] = film[-1] = (touch, touch)
-    return [('Si', 'Si')] * na + [('Si', mix)] + film + [('Si', mix)]
+    pl = [('Si', 'Si')] * na + [('Si', mix)] + film + [('Si', mix)]
+    if sub:
+        pl[na - 1], pl[na], pl[-1], pl[0] = pl[na], pl[na - 1], pl[0], pl[-1]
+    return pl
 
 
-def cell(X, side, c_x, na=9, nb=9, wet=None):
+def cell(X, side, c_x, na=9, nb=9, wet=None, sub=False):
     """a x a, two atoms per plane; na and nb odd, na + nb + 2 a multiple of 4. Both interfaces are the same."""
-    pl = planes(X, side, na, nb, wet)
+    pl = planes(X, side, na, nb, wet, sub)
     assert na % 2 and nb % 2 and len(pl) % 4 == 0
     d = [D_SI] * na + [0.5 * (D_SI + c_x / 4)] + [c_x / 4] * (nb - 1) + [0.5 * (D_SI + c_x / 4), D_SI]
     if wet:                                                  # contact spacings from bond lengths, averaged over the bonds between two planes
         h = lambda i: float(np.mean([K.spacing(p, q) for p in pl[i] for q in pl[(i + 1) % len(pl)]]))          # noqa: E731
-        for i in (na - 1, na, na + 1, na + nb - 1, na + nb, na + nb + 1):
+        for i in (na - 1, na, na + 1, na + nb - 1, na + nb, na + nb + 1) + (na - 2, 0) * sub:
             d[i] = h(i)
     z, H = np.concatenate([[0], np.cumsum(d)[:-1]]), float(np.sum(d))
     sym, frac = [], []
@@ -83,13 +87,13 @@ def step(v, Lz, frac, na, nb, c_x):
     return dict(step=m['X'] - m['Si'], flat_Si=m['flat_Si'], flat_X=m['flat_X'])
 
 
-def run(X, side, np_, na=9, nb=9, wet=None):
-    tag = '_'.join([X] + [wet] * bool(wet) + [side]); wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
-    b = K.bulk(X, np_); c, sym, frac = cell(X, side, b['c'], na, nb, wet); s, r = C.reference('Si', ECUT, np_), []
+def run(X, side, np_, na=9, nb=9, wet=None, sub=False):
+    tag = '_'.join([X] + [wet] * bool(wet) + [side] + ['sub'] * sub); wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
+    b = K.bulk(X, np_); c, sym, frac = cell(X, side, b['c'], na, nb, wet, sub); s, r = C.reference('Si', ECUT, np_), []
     for f, v, H, g in C.slab(tag, wd, c, sym, frac, ECUT, sum(C.ZV[x] for x in sym) // 2, np_):
         q = step(v, H, f, na, nb, b['c']); r.append(dict(gap=g, dEv_av=q['step'] + b['Ev_av'] - s['av'], **q))
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, side=side, wet=wet, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
+    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
@@ -101,7 +105,7 @@ def summary():
     a = json.load(open(RES))
     print('| film | contact | Ev(X) - Ev(Si) before spin-orbit (eV), rigid / relaxed / corrected for leftover strain (strain_refs.py) | point-charge shift against (110) | stack gap |\n|---|---|---|---|---|')
     for r in a.values():
-        print('| %s | group-%s | %+.2f / %+.2f / %s | %+.2f | %.2f |' % (r['X'] + (' (%s at the contact)' % r['wet'] if r.get('wet') else ''), r['side'], r['rigid']['dEv_av'], r['relaxed']['dEv_av'], '%+.2f' % r['strain']['dEv_av'] if 'strain' in r else 'to do', r['ideal'], r['relaxed']['gap']))
+        print('| %s | group-%s | %+.2f / %+.2f / %s | %+.2f | %.2f |' % (r['X'] + (' (%s at the contact%s)' % (r['wet'], ', buried' * bool(r.get('sub'))) if r.get('wet') else ''), r['side'], r['rigid']['dEv_av'], r['relaxed']['dEv_av'], '%+.2f' % r['strain']['dEv_av'] if 'strain' in r else 'to do', r['ideal'], r['relaxed']['gap']))
     for X in sorted({k.rsplit('_', 1)[0] for k in a}):
         if X + '_III' in a and X + '_V' in a:
             v = [[best(a[X + '_' + s]) if k == 'relaxed' else a[X + '_' + s][k]['dEv_av'] for s in ('III', 'V')] for k in ('rigid', 'relaxed')]
@@ -126,6 +130,6 @@ def transfer(goal=1.39e-5):
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='GaP'); q.add_argument('--side', choices=['III', 'V']); q.add_argument('--np', type=int, default=4)
-    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--summary', action='store_true')
+    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--summary', action='store_true')
     a = q.parse_args()
-    (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet)
+    (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub)

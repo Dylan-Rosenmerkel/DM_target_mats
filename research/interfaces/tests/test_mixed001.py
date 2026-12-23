@@ -77,3 +77,12 @@ def test_boron_and_aluminium_contacts():
         pl = [tuple(sym[i:i + 2]) for i in range(0, 40, 2)]; assert pl[9] == pl[19] == ('Si', mix) and pl[10] == pl[18] == ('P', 'P') and pl[11] == ('Ga', 'Ga')
         L = np.diag(c); r = np.array(frac) * L; i = sym.index(mix); d = r - r[i]; d -= L * np.round(d / L)
         q = np.sort(np.linalg.norm(d, axis=1))[1:6]; assert 2.0 < q[0] and q[3] < 2.5 < q[4]
+
+
+def test_buried_boron_same_atoms_one_plane_deeper():
+    c, sym, frac = M.cell('GaP', 'III', 5.54, wet='BP', sub=True); c0, s0, _ = M.cell('GaP', 'III', 5.54, wet='BP')
+    pl = [tuple(sym[i:i + 2]) for i in range(0, 40, 2)]; assert sorted(sym) == sorted(s0) and abs(c[2][2] - c0[2][2]) < 0.6
+    assert pl[8] == pl[0] == ('Si', 'B') and pl[9] == pl[19] == ('Si', 'Si') and pl[10] == pl[18] == ('P', 'P')
+    L = np.diag(c); r = np.array(frac) * L
+    for i in range(40):                                                       # every atom keeps four sensible bonds
+        d = r - r[i]; d -= L * np.round(d / L); q = np.sort(np.linalg.norm(d, axis=1))[1:6]; assert 2.0 < q[0] and q[3] < 2.6 < q[4]

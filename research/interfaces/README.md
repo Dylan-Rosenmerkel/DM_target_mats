@@ -1020,6 +1020,17 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   -0.24 to -0.27 instead of -0.31 eV; for InAs that gives a shift of about -0.18 to -0.28 eV and Ec(InAs) - Ev(Si) = 0.20-0.30 eV. Bonds: B-Si and B-P 2.09 A, the silicon beside boron is stretched (Si-P 2.41, against 2.32 with gallium).
   **Thick silicon (17 planes) confirms it:** the top filled states move to -0.06 eV and are ordinary silicon states (73 % silicon, contact at its share of the cell); the empty level sits at +0.20/+0.23 eV, 45 % on the contact.
   Limits: PBE places empty states too low, a GaAs film on the same contact is next, perfect order assumed.
+- **The boron contact also works under a GaAs film (`GaAs_BP_III`, relaxed; stack gap 0.24 eV).** Thick silicon: top filled states at +0.03 eV, spread over silicon (52 %), film (28 %) and contact (20 %): the merged band edges (the squeezed GaAs
+  layer has its own top at about +0.04 eV), which cannot hold a hole at 40 K. The empty level rises to +0.29/+0.31 eV (+0.20/+0.23 under GaP). Relaxed GaAs film: -0.22 eV by both routes, so the shift against (110) is -0.28 to -0.31 eV
+  (gallium -0.33 to -0.36). For InAs: shift -0.18 to -0.28 eV, Ec(InAs) - Ev(Si) = 0.20-0.30 eV, and if the level keeps rising with the film's valence band it leaves the step: **37-54 K**.
+  | contact | film | Ev(film) - Ev(Si), relaxed film | filled level (thick Si) | empty level (thick Si) |
+  |---|---|---|---|---|
+  | Ga - P | GaP | -0.62 | +0.12 | - |
+  | Ga - P | GaAs | -0.27 | +0.15 | - |
+  | B - P | GaP | -0.57 | none | +0.20 |
+  | B - P | GaAs | -0.22 | none (+0.03) | +0.29 |
+- **Boron must touch the phosphorus.** On the bare surface boron sits one plane below the top silicon atoms. If it stays there, the charge count triples the shift (mean film potential -0.75 instead of -0.25 of a full Al-P unit, about -0.9 eV): InAs would
+  end up far too low. `--sub` runs this case with the same atoms, so the total energies also tell which place boron prefers. Queued after InAs itself on the boron contact.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |
