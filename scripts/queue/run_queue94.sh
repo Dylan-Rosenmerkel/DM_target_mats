@@ -61,6 +61,7 @@ thick mixed001/GaAs_BP_III
 job mixed001 GaP_AlP_III $M --X GaP --side III --wet AlP; states mixed001/GaP_AlP_III
 # 2026-12-23 14:0x UTC: boron works under GaAs too. Now InAs itself on it (squeezed 11.6 %, the squeeze and the 1.2 nm film may open a PBE gap; exit 3 if not), and
 # boron one plane deeper, where it sits on a bare Si(100) surface: same atoms, so the total energies tell which place it prefers next to phosphorus
+while pgrep -f 'M.K.bulk' >/dev/null; do sleep 10; done          # squeezed-InAs reference started by hand (same folder)
 job mixed001 InAs_BP_III $M --X InAs --side III --wet BP; states mixed001/InAs_BP_III
 job mixed001 GaP_BP_III_sub $M --X GaP --side III --wet BP --sub; states mixed001/GaP_BP_III_sub
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
