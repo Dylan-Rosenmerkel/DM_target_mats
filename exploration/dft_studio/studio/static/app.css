@@ -596,6 +596,46 @@ label.c input {
   background: var(--ink);
   color: var(--surface);
 }
+/* the sheets of a Fermi surface: press one to hide it */
+.sheets {
+  display: grid;
+  gap: 4px;
+}
+.sheets button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 0;
+  padding: 8px 10px;
+  background: none;
+}
+.sheets button:hover {
+  background: var(--sunk);
+}
+.sheets i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.sheets button[aria-pressed='false'] {
+  opacity: 0.45;
+}
+.sheets .muted {
+  margin-left: auto;
+}
+.scale {
+  height: 10px;
+  border-radius: 5px;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--ink2);
+  margin-top: 4px;
+}
 .seg {
   display: inline-flex;
   border: 1px solid var(--line2);
@@ -938,6 +978,12 @@ dl.kv dd {
   font-size: clamp(2.5rem, 2rem + 1.4vw, 3.3rem);
   line-height: 1.08;
   letter-spacing: -0.035em;
+}
+/* a word, such as Ferromagnet, is wider than a number */
+.lead > .items > .it:first-child .v.w:not(.t) {
+  font-size: 1.95rem;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
 }
 .lead > .items > .it:first-child .v {
   white-space: nowrap;
@@ -1895,6 +1941,9 @@ dialog.seek .keys kbd {
 }
 .article a {
   color: var(--accent);
+}
+.article .wide {
+  margin: 14px 0 18px;
 }
 .toc {
   display: grid;

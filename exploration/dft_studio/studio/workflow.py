@@ -8,14 +8,12 @@ import time
 
 import numpy as np
 
-from . import ROOT, advisor, config, library, magnetic_order, propose, runner, superconductivity
+from . import ROOT, advisor, config, library, magnetic_order, propose, runner, summaries, superconductivity
 from . import methods as M
 from . import structures as S
 from . import tools as T
 from .engines import ENGINES, qe
 from .files import data, read_json, read_text, write_json
-
-HEADLINE = {}
 
 
 # ---------------------------------------------------------------- builders that need more than one structure
@@ -639,6 +637,7 @@ def listing(examples=False):
         elif s['status'] in ('done', 'failed'):
             o.update(summary(d, j))
         out.append(o)
+    summaries.save()
     return sorted(out, key=lambda x: -(x['created'] or 0))
 
 
@@ -650,112 +649,107 @@ def headline(d, j):
 def summary(d, j):
     """What a list shows of a finished run: one number (`headline`) and its main curve (`picture`, see pictures.run)."""
     p = os.path.join(d, 'results.json')
-    try:
-        k = (p, os.path.getmtime(p))
-    except OSError:
-        return {'headline': None, 'picture': None}
-    if k not in HEADLINE:
-        from . import analysis, pictures
+    return summaries.get(p, lambda: _summary(d, j, read_json(p, {}))) or {'headline': None, 'picture': None}
 
-        r = read_json(p, {})
-        g = j['goal']
-        t = picture = s = None
-        gp = analysis.best_gap(r)
-        try:
-            if g in ('scf', 'bands', 'dos', 'gw') and gp:
-                t = f'gap {gp["gap"]:.3f} eV'
-                if gp.get('metal'):
-                    alone = advisor.character(S.from_dict(j['structure']))[0] == 'molecule'
-                    t = 'highest level partly filled' if alone else 'metal'
-            elif g == 'eos' and r.get('eos', {}).get('B_GPa'):
-                at = S.from_dict(
-                    j['structure']
-                )  # quote the lattice constant of the usual (conventional) cell
-                a = S.conventional(at).cell.lengths()[0] * (r['eos']['V0'] / at.get_volume()) ** (1 / 3)
-                t = f'a {a:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
-            elif g == 'relax' and r.get('relax', {}).get('frames'):
-                x = analysis.relaxation(r['relax'])
-                if x['usual']:
-                    t = ', '.join(f'{n} {v:.3f}' for n, v in x['usual']) + f' A, volume {x["volume"]:+.1f} %'
-                elif x['moved'] is not None:
-                    t = f'atoms moved by {x["moved"]:.3f} A' if x['moved'] > 5e-4 else 'already at rest'
-                else:
-                    t = f'{len(r["relax"]["frames"])} steps'
-                if r.get('converged') is False:
-                    t += ', not finished'
-            elif g == 'topology' and r.get('topology'):
-                s = analysis.sections(j, r, d)
-                x = s['extra'].get('topology')
-                t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
-            elif g == 'magnetic' and r.get('magnetic'):
-                s = analysis.sections(j, r, d)
-                x = s['extra'].get('magnetic')
-                t = x and magnetic_order.headline(x)
-            elif g == 'tc' and r.get('coupling'):
-                s = analysis.sections(j, r, d)
-                x = s['extra']['coupling']
-                t = f'coupling {x["lam"]:.2f}, Tc {superconductivity.kelvin(x["best"])} K'
-            elif g == 'tddft' and r:
-                s = analysis.sections(j, r, d)
-                x = s['extra']
-                if x.get('molecule', {}).get('kernels'):
-                    q = x['molecule']['kernels'][x['molecule']['main']]
-                    e = next((v['E'] for v in q['peaks'] if v['f'] > 0.01), None)
-                    t = f'first bright line {e:.2f} eV' if e else None
-                elif x.get('optics'):
-                    q = next(iter(x['optics']['dirs'].values()))
-                    t = f'dielectric constant {q["eps_inf"]:.3g}, loss peak {q["plasmon_eV"]:.1f} eV'
-                elif r.get('loss_line'):
-                    q = r['loss_line'][0]
-                    t = f'loss peak {q["w"][int(np.argmax(q["elf"]))]:.1f} eV at {q["q_invA"]:g} 1/A'
-            elif (
-                g
-                in (
-                    'interface',
-                    'slab',
-                    'elastic',
-                    'phonons',
-                    'defect',
-                    'optics',
-                    'converge',
-                    'dfpt',
-                    'wannier',
-                )
-                and r
-            ):
-                s = analysis.sections(j, r, d)
-                want = {
-                    'interface': 'Valence band offset',
-                    'slab': 'Ionisation potential',
-                    'elastic': 'Bulk modulus',
-                    'phonons': 'Highest frequency',
-                    'optics': 'Dielectric constant (electronic)',
-                    'dfpt': 'Static dielectric constant',
-                    'wannier': 'Average spread',
-                }.get(g)
-                for q in s['sections']:
-                    for i in q['items']:
-                        if (
-                            (
-                                i['label'] == want
-                                or (g == 'defect' and i['label'].startswith('Level'))
-                                or (g == 'slab' and i['label'] == 'Work function')
-                            )
-                            and t is None
-                            and isinstance(i['value'], (int, float))
-                        ):
-                            t = f'{i["label"].lower()} {i["value"]:.3g} {i["unit"]}'
-                if g == 'converge' and s['extra'].get('recommend', {}).get('ecut'):
-                    v = s['extra']['recommend']['ecut']
-                    t = f'cutoff {v["value"]:g} eV' + ('' if v['converged'] else ' or more')
-        except Exception:  # noqa: BLE001
-            t = None
-        try:
-            picture = pictures.run(j, r, s['extra'] if s else {})
-        except Exception:  # noqa: BLE001
-            picture = None
-        HEADLINE[k] = {'headline': t, 'picture': picture}
-    return HEADLINE[k]
+
+def _summary(d, j, r):
+    from . import analysis, pictures
+
+    g = j['goal']
+    t = picture = s = None
+    gp = analysis.best_gap(r)
+    try:
+        if g in ('scf', 'bands', 'dos', 'gw') and gp:
+            t = f'gap {gp["gap"]:.3f} eV'
+            if gp.get('metal'):
+                alone = advisor.character(S.from_dict(j['structure']))[0] == 'molecule'
+                t = 'highest level partly filled' if alone else 'metal'
+        elif g == 'eos' and r.get('eos', {}).get('B_GPa'):
+            at = S.from_dict(j['structure'])  # quote the lattice constant of the usual (conventional) cell
+            a = S.conventional(at).cell.lengths()[0] * (r['eos']['V0'] / at.get_volume()) ** (1 / 3)
+            t = f'a {a:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
+        elif g == 'relax' and r.get('relax', {}).get('frames'):
+            x = analysis.relaxation(r['relax'])
+            if x['usual']:
+                t = ', '.join(f'{n} {v:.3f}' for n, v in x['usual']) + f' A, volume {x["volume"]:+.1f} %'
+            elif x['moved'] is not None:
+                t = f'atoms moved by {x["moved"]:.3f} A' if x['moved'] > 5e-4 else 'already at rest'
+            else:
+                t = f'{len(r["relax"]["frames"])} steps'
+            if r.get('converged') is False:
+                t += ', not finished'
+        elif g == 'topology' and r.get('topology'):
+            s = analysis.sections(j, r, d)
+            x = s['extra'].get('topology')
+            t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
+        elif g == 'magnetic' and r.get('magnetic'):
+            s = analysis.sections(j, r, d)
+            x = s['extra'].get('magnetic')
+            t = x and magnetic_order.headline(x)
+        elif g == 'tc' and r.get('coupling'):
+            s = analysis.sections(j, r, d)
+            x = s['extra']['coupling']
+            t = f'coupling {x["lam"]:.2f}, Tc {superconductivity.kelvin(x["best"])} K'
+        elif g == 'tddft' and r:
+            s = analysis.sections(j, r, d)
+            x = s['extra']
+            if x.get('molecule', {}).get('kernels'):
+                q = x['molecule']['kernels'][x['molecule']['main']]
+                e = next((v['E'] for v in q['peaks'] if v['f'] > 0.01), None)
+                t = f'first bright line {e:.2f} eV' if e else None
+            elif x.get('optics'):
+                q = next(iter(x['optics']['dirs'].values()))
+                t = f'dielectric constant {q["eps_inf"]:.3g}, loss peak {q["plasmon_eV"]:.1f} eV'
+            elif r.get('loss_line'):
+                q = r['loss_line'][0]
+                t = f'loss peak {q["w"][int(np.argmax(q["elf"]))]:.1f} eV at {q["q_invA"]:g} 1/A'
+        elif (
+            g
+            in (
+                'interface',
+                'slab',
+                'elastic',
+                'phonons',
+                'defect',
+                'optics',
+                'converge',
+                'dfpt',
+                'wannier',
+            )
+            and r
+        ):
+            s = analysis.sections(j, r, d)
+            want = {
+                'interface': 'Valence band offset',
+                'slab': 'Ionisation potential',
+                'elastic': 'Bulk modulus',
+                'phonons': 'Highest frequency',
+                'optics': 'Dielectric constant (electronic)',
+                'dfpt': 'Static dielectric constant',
+                'wannier': 'Average spread',
+            }.get(g)
+            for q in s['sections']:
+                for i in q['items']:
+                    if (
+                        (
+                            i['label'] == want
+                            or (g == 'defect' and i['label'].startswith('Level'))
+                            or (g == 'slab' and i['label'] == 'Work function')
+                        )
+                        and t is None
+                        and isinstance(i['value'], (int, float))
+                    ):
+                        t = f'{i["label"].lower()} {i["value"]:.3g} {i["unit"]}'
+            if g == 'converge' and s['extra'].get('recommend', {}).get('ecut'):
+                v = s['extra']['recommend']['ecut']
+                t = f'cutoff {v["value"]:g} eV' + ('' if v['converged'] else ' or more')
+    except Exception:  # noqa: BLE001
+        t = None
+    try:
+        picture = pictures.run(j, r, s['extra'] if s else {})
+    except Exception:  # noqa: BLE001
+        picture = None
+    return {'headline': t, 'picture': picture}
 
 
 # ---------------------------------------------------------------- time and memory estimate

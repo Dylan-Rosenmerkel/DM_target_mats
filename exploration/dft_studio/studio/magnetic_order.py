@@ -22,13 +22,13 @@ def _atoms(run):
 
 
 def found(m):
-    """The arrangement that came out lowest, as Atoms that carry its moments, or None."""
+    """The arrangement that came out lowest, in its smallest cell, as Atoms that carry its moments, or None."""
     x = summary(m)
     if not x or x['kind'] == 'none':
         return None
     run = m['runs'][x['runs'][x['lowest']]]
-    at = _atoms(run)
-    at.set_initial_magnetic_moments(run['start'])
+    at, moments = M.smallest(_atoms(run), run['start'])
+    at.set_initial_magnetic_moments(moments)
     return at
 
 
@@ -69,6 +69,10 @@ def _picture(at, spins):
         d = x - f
         v['spins'].append(float(big.arrays['spin'][np.abs(d - np.round(d)).sum(axis=1).argmin()]))
     return v
+
+
+# eV. Below it spin-orbit coupling can close the gap, and the axis found from the bands of the run without coupling means little
+SMALL_GAP = 0.2
 
 
 def _axis(m, run, moments):
@@ -197,7 +201,14 @@ def summary(m):
         size = {k: max(1.0, float(round(v))) for k, v in size.items()}
     moments = [float(np.sign(s)) * size.get(a[0], 0) for a, s in zip(g['atoms'], g['start'])]
     if m.get('axis'):
-        out['axis'] = _axis(m, g, moments)
+        a = out['axis'] = _axis(m, g, moments)
+        a['settled'] = (
+            a['most'] > 1
+            and (a['error'] or 0) < 0.3 * a['most']
+            and (out['metal'] or g['gap']['gap'] > SMALL_GAP)
+        )
+        if not a['settled']:
+            a['pull_ueV'] = [0.0, 0.0]
     if len(good) < 2 or low not in good:
         return out
     L = [
@@ -215,12 +226,12 @@ def summary(m):
     spread = max(e[i] for i in good) - min(e[i] for i in good)
     out['misfit'] = x['misfit'] / spread if x['misfit'] is not None and spread > 0 else None
     pull = 1e-6 * np.array(out.get('axis', {}).get('pull_ueV', [0.0, 0.0]))
-    H = M.Heisenberg(_atoms(g), x['J'], moments, pull)
+    H = M.Heisenberg(*M.smallest(_atoms(g), moments), x['J'], pull)
     out['soft_meV'] = 1e3 * H.soft()
     out['dimensions'] = H.dimensions()
     out['T'] = H.temperatures(quantum=out['quantum'])
     if out['soft_meV'] > -0.05 * 1e3 * spread:
-        out['magnons'] = _spin_waves(H, S.primitive(_atoms(g)))
+        out['magnons'] = _spin_waves(H, M.smallest(_atoms(g), np.zeros(len(moments)))[0])
     return out
 
 
@@ -257,7 +268,7 @@ KIND = {
 
 
 def _wide(v):
-    return f'{v:.3g}'
+    return f'{v:.0f}' if v >= 100 else f'{v:.2g}'
 
 
 def sections(job, r, extra):
@@ -299,10 +310,14 @@ def sections(job, r, extra):
         I.append(
             item(
                 'The moments lie',
-                where if a['most'] > 1 else 'along no axis that this accuracy can tell',
+                where if a['settled'] else 'along an axis this run cannot tell',
                 '',
-                f'Turning them costs up to {_wide(a["most"])} micro-eV per magnetic atom'
-                + (f', uncertain by {_wide(a["error"])}' if a['error'] and a['error'] > 0.5 else ''),
+                (
+                    f'Turning them costs up to {_wide(a["most"])} micro-eV per magnetic atom'
+                    + (f', uncertain by {_wide(a["error"])}' if a['error'] and a['error'] > 0.5 else '')
+                    if a['settled']
+                    else 'The differences are smaller than the error, or the gap is too small for a reliable answer'
+                ),
                 'axis',
             )
         )
@@ -485,7 +500,7 @@ def trust(job, r, extra, add):
             'It hangs on a few states at the Fermi level. Differences of some micro-eV need a k-point grid several times denser than the energies above: take the axis as a first guess.',
         )
     gap = _gap(r, x)
-    if gap is not None and gap < 0.2:
+    if gap is not None and gap < SMALL_GAP:
         add(
             'warn',
             'Almost a metal',
@@ -495,7 +510,7 @@ def trust(job, r, extra, add):
         add(
             'warn',
             'Another order may be lower still',
-            'According to the couplings, some arrangement that was not calculated, perhaps a spiral, has a lower energy. Compare more arrangements, or allow a larger cell.',
+            'According to the couplings, some arrangement that was not calculated, perhaps a spiral, has a lower energy. Or a coupling to farther neighbours is hidden in the ones above, because these arrangements cannot tell the two apart. Compare more arrangements, or allow a larger cell.',
         )
     if p.get('U'):
         u = ', '.join(f'{k} {float(v):g} eV' for k, v in p['U'].items())

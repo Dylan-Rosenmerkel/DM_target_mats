@@ -25,14 +25,15 @@ const GLOSSARY = {
     'How heavy an electron seems when it moves in the crystal: from the curvature of its band. Light means mobile.',
 };
 
-/* Tiny markup for the articles: '## heading', '- item', '1. item', '$ equation', '> remark', **bold**, `code`, [text](address) */
+/* Tiny markup for the articles: '## heading', '- item', '1. item', '$ equation', '> remark', '| table |', **bold**, *name on a page*, `code`, [text](address) */
 function inline(t) {
   const out = [];
   let last = 0;
-  for (const m of t.matchAll(/\*\*(.+?)\*\*|`(.+?)`|\[(.+?)\]\((.+?)\)/g)) {
+  for (const m of t.matchAll(/\*\*(.+?)\*\*|`(.+?)`|\[(.+?)\]\((.+?)\)|\*(\S.*?)\*/g)) {
     out.push(t.slice(last, m.index));
     if (m[1]) out.push(h('b', m[1]));
     else if (m[2]) out.push(h('code', m[2]));
+    else if (m[5]) out.push(h('em', m[5]));
     else
       out.push(
         m[4].startsWith('#')
@@ -47,8 +48,25 @@ function inline(t) {
 function article(text) {
   const out = [];
   let list = null;
-  for (const raw of text.trim().split('\n')) {
+  let rows = null;
+  const lines = text.trim().split('\n');
+  for (const [n, raw] of lines.entries()) {
     const t = raw.trim();
+    if (t.startsWith('|')) {
+      rows = rows || [];
+      if (!/^\|[-|]+$/.test(t))
+        rows.push(
+          t
+            .slice(1, -1)
+            .split('|')
+            .map(c => inline(c.trim())),
+        );
+      if (!(lines[n + 1] || '').trim().startsWith('|')) {
+        out.push(table(rows[0], rows.slice(1)));
+        rows = null;
+      }
+      continue;
+    }
     const li = t.match(/^(?:-|\d+\.) (.*)/);
     if (!li) list = null;
     if (!t) continue;
@@ -465,9 +483,49 @@ $ E = E₀ − Σ J e₁·e₂,     J > 0: parallel, J < 0: antiparallel
 - In metals the moments change their size when they turn. Read the couplings as a guide only.
 - Only moments along one line are tried. Triangular and spiral orders need another program.
 
+## How close it gets
+
+Six runs with the quick settings. The arrangement is the measured one in every case. Studio's advice to use a U for MnTe was added after the first run, which had none; the other five ran as suggested.
+
+| Crystal | Computed, K | Measured, K | Also |
+|---|---|---|---|
+| Fe | 1140 to 1610 | 1043 | easy axis [0 0 1], as measured; moments change by 27 % |
+| MnO | 82 to 190 | 118 | moments in the plane across [1 1 1], as measured |
+| KMnF3 | 100 to 150 | 88 | |
+| MnF2 | 75 to 100 | 67 | smallest magnon 1.26 meV, measured [1.1 meV](https://arxiv.org/abs/cond-mat/0606814) |
+| MnTe | 210 to 570 | 307 | with U; 390 to 950 without |
+| EuO | 130 to 160 | 69 | computed gap 0.04 eV instead of 1.1 eV |
+
+EuO shows the usual way to fail: when the gap is too small, the couplings are too large. The page warns about it.
+
 ## Magnets as dark-matter detectors
 
 A particle that couples to the spin of the electron can create a single magnon. The threshold is the energy of the magnon, a few meV, far below any band gap: [Trickle, Zhang and Zurek (2020)](https://arxiv.org/abs/1905.13744).
+`,
+  },
+  {
+    id: 'metals',
+    group: 'Properties',
+    title: 'Metals and the Fermi surface',
+    text: `
+In a metal at least one band is filled only in part. The momenta where it crosses the Fermi level form a surface, the **Fermi surface**. Electrons deep below it have no free states nearby and stay put. Those at the surface carry the current, screen charges and pair up in a superconductor.
+
+## Where to find it
+
+Run a **density of states** for a metal, or a **superconductivity** calculation. Open *Fermi surface* on the page of the run. No extra calculation is needed.
+
+## Reading it
+
+- **Electrons**: the surface encloses filled states. **Holes**: it encloses empty ones. **Open**: it runs through the whole space of momenta. Copper has the famous case, a ball with necks.
+- **Flat, parallel parts** let one vibration connect many electrons at once. They favour charge and spin density waves.
+- **Cylinders** mean motion within layers only, as for two of the four sheets of MgB2.
+- **Plasma frequency**: the weight of the free carriers, from their speeds. Copper 9.1 eV, aluminium 12.2 eV; other calculations give [8.8 and 12.5 eV](https://arxiv.org/abs/1906.06942).
+
+## How far to trust it
+
+- The shape comes from the k-point grid by interpolation. Small pockets need a dense one. The page checks that the surface encloses the right number of electrons.
+- Where two bands cross, the picture can show small kinks.
+- Compare with photoemission or quantum oscillations: they measure the same surface.
 `,
   },
   {

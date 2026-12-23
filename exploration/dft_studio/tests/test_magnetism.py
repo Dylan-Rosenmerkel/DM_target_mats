@@ -78,7 +78,7 @@ def test_ordering_temperature_brackets_the_exact_one(kind, n, exact):
     fcc: high-temperature series."""
     at = lattice(kind)
     d = M.shells(at)[0][0][2]
-    T = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': d, 'value': 0.01}], [2.0]).temperatures()
+    T = M.Heisenberg(at, [2.0], [{'pair': ['Mn', 'Mn'], 'd': d, 'value': 0.01}]).temperatures()
     t = {k: v * M.KB / 0.01 for k, v in T.items()}
     assert t['mean_field'] == pytest.approx(n / 3, rel=1e-3)
     assert 0.88 * exact < t['spherical'] < exact < t['mean_field']
@@ -87,21 +87,21 @@ def test_ordering_temperature_brackets_the_exact_one(kind, n, exact):
 def test_spherical_value_of_the_simple_cubic_lattice():
     """Watson's integral: k T / J = 6 / (3 x 1.516386)."""
     at = lattice('sc')
-    T = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}], [2.0]).temperatures(20)
+    T = M.Heisenberg(at, [2.0], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}]).temperatures(20)
     assert T['spherical'] * M.KB / 0.01 == pytest.approx(6 / (3 * 1.516386), rel=0.01)
 
 
 def test_a_single_layer_does_not_order():
     at = lattice('sc')
     at.set_cell([4, 4, 20.0])
-    T = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}], [2.0]).temperatures()
+    T = M.Heisenberg(at, [2.0], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}]).temperatures()
     assert T['spherical'] == 0 and T['mean_field'] > 0
 
 
 def test_spin_waves_of_a_ferromagnet():
     """E(q) = (2 / m) sum_j J (1 - cos q.R), with m in Bohr magnetons."""
     at = lattice('sc')
-    H = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}], [5.0])
+    H = M.Heisenberg(at, [5.0], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}])
     q = np.array([[0.3, 0, 0], [0.2, 0.5, 0.1]])
     E, grow = H.magnons(q)
     want = 2 / 5 * 0.01 * 2 * (1 - np.cos(q * 4)).sum(1)
@@ -116,7 +116,7 @@ def test_spin_waves_of_an_antiferromagnet():
     jq = 2 * J * np.cos(q * 4).sum(1)
     for k in (0, K):
         H = M.Heisenberg(
-            o['atoms'], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': J}], [m * s for s in o['spins']], (k, k)
+            o['atoms'], [m * s for s in o['spins']], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': J}], (k, k)
         )
         E, grow = H.magnons(q)
         want = 2 / m * np.sqrt((6 * abs(J) + 2 * k) ** 2 - jq**2)
@@ -126,7 +126,7 @@ def test_spin_waves_of_an_antiferromagnet():
 
 def test_the_wrong_arrangement_is_noticed():
     at = lattice('sc')
-    H = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': -0.01}], [5.0])
+    H = M.Heisenberg(at, [5.0], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': -0.01}])
     assert H.soft() < -0.01
 
 
@@ -156,7 +156,7 @@ def test_dipoles_of_the_simple_cubic_lattice():
 
 def test_a_quantum_spin_orders_at_a_higher_temperature():
     at = bulk('Mn', 'sc', a=3.0)
-    H = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': 3.0, 'n': 6, 'value': 0.01}], [5.0])
+    H = M.Heisenberg(at, [5.0], [{'pair': ['Mn', 'Mn'], 'd': 3.0, 'n': 6, 'value': 0.01}])
     a, b = H.temperatures(), H.temperatures(quantum=True)
     assert b['spherical'] / a['spherical'] == pytest.approx(1.4) and b['mean_field'] / a[
         'mean_field'
@@ -169,8 +169,8 @@ def test_a_plane_leaves_one_spin_wave_without_a_gap():
     J, S, K = 0.004, 2.5, 0.0003
     H = M.Heisenberg(
         at['atoms'],
-        [{'pair': ['Mn', 'Mn'], 'd': 3.0, 'n': 6, 'value': -J}],
         [5 * s for s in at['spins']],
+        [{'pair': ['Mn', 'Mn'], 'd': 3.0, 'n': 6, 'value': -J}],
         (0.0, K),
     )
     w, grow = H.magnons([[0, 0, 0]])
@@ -292,3 +292,18 @@ def test_the_symmetry_of_the_crystal_not_of_the_cell():
     )
     # with the moments alternating along [0 0 1] this direction is special
     assert len(M.rotations(twice['atoms'], twice['spins'])) == 16
+
+
+def test_an_arrangement_is_described_in_its_smallest_cell():
+    """A ferromagnet found in a doubled cell has one spin wave per atom of the crystal, not two that are folded back."""
+    at = bulk('MnO', 'rocksalt', a=4.445)
+    twice = next(k for k in M.orders(at) if k['name'].endswith('[0 0 1] \u2191\u2193'))
+    small, m = M.smallest(twice['atoms'], np.abs(twice['spins']) * 5)
+    assert len(small) == 2 and sorted(m) == [0, 5] and small.get_volume() == pytest.approx(at.get_volume())
+    J = [{'pair': ['Mn', 'Mn'], 'd': 4.445 / np.sqrt(2), 'value': 0.001}]
+    q = [[0.2, 0.1, 0.4]]
+    one = M.Heisenberg(small, m, J).magnons(q)[0]
+    two = M.Heisenberg(twice['atoms'], np.abs(twice['spins']) * 5, J).magnons(q)[0]
+    assert one.shape == (1, 1) and np.abs(two - one[0, 0]).min() < 1e-9
+    same, m = M.smallest(twice['atoms'], twice['spins'])
+    assert len(same) == 4 and sorted(m) == [-1, 0, 0, 1]

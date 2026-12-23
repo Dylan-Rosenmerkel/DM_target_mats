@@ -258,17 +258,31 @@ def _supercell(prim, M):
     return c
 
 
+def smallest(at, moments):
+    """The smallest cell that holds an arrangement, not turned in space: (atoms, moments). With zero moments: that of the crystal."""
+    kinds = {}
+    labels = [
+        kinds.setdefault((int(z), round(float(m), 3)), len(kinds) + 1) for z, m in zip(at.numbers, moments)
+    ]
+    r = S.spglib.standardize_cell(
+        (at.cell[:], at.get_scaled_positions(), labels), to_primitive=True, no_idealize=True, symprec=1e-3
+    )
+    if r is None:
+        return at, np.array(moments, float)
+    kinds = list(kinds)
+    return (
+        Atoms(numbers=[kinds[k - 1][0] for k in r[2]], cell=r[0], scaled_positions=r[1], pbc=True),
+        np.array([kinds[k - 1][1] for k in r[2]]),
+    )
+
+
 def rotations(at, spins, crystal=True):
     """The rotations (Cartesian) that map an arrangement onto itself, or onto the one with every moment turned round.
 
     crystal: all of them, also when `at` is a larger cell than the arrangement needs. Otherwise only those that keep this cell, which are the
     ones that a calculation in it with its grid of k-points respects."""
     if crystal:
-        kinds = 3 * at.numbers + np.sign(spins).astype(int) + 1
-        cell, x, kinds = S.spglib.standardize_cell(
-            (at.cell[:], at.get_scaled_positions(), kinds), to_primitive=True, no_idealize=True, symprec=1e-3
-        )
-        at, spins = Atoms(numbers=kinds // 3, cell=cell, scaled_positions=x, pbc=True), kinds % 3 - 1
+        at, spins = smallest(at, np.sign(spins))
     ops = S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
     f, s = at.get_scaled_positions(), np.sign(spins)
     C = at.cell[:].T
@@ -397,7 +411,7 @@ def exchange(runs, most=3, kinds=None):
 class Heisenberg:
     """The model on the magnetic atoms of a cell. J: as returned by exchange(). moments: Bohr magnetons, signed."""
 
-    def __init__(self, at, J, moments, pull=(0.0, 0.0)):
+    def __init__(self, at, moments, J, pull=(0.0, 0.0)):
         idx = [i for i, m in enumerate(moments) if m]
         self.m = np.array([moments[i] for i in idx], float)
         self.up = np.sign(self.m)

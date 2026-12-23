@@ -816,8 +816,11 @@ class Viewer {
         this.attr(this.pm, 'p', m.pos, 3, 0);
         this.attr(this.pm, 'n', m.nor, 3, 0);
         const lk = gl.getAttribLocation(this.pm, 'k');
-        gl.disableVertexAttribArray(lk);
-        gl.vertexAttrib3f(lk, ...m.color);
+        if (m.colors) this.attr(this.pm, 'k', m.colors, 3, 0);
+        else {
+          gl.disableVertexAttribArray(lk);
+          gl.vertexAttrib3f(lk, ...m.color);
+        }
         gl.uniform1f(u('alpha'), m.alpha || 0.55);
         gl.colorMask(false, false, false, false);
         gl.drawArrays(gl.TRIANGLES, 0, m.pos.length / 3);
@@ -835,7 +838,7 @@ const viewer = (d, o) => {
   if (d) v.set(d);
   return v;
 };
-/* Brillouin zone: faces as polygons, path and special points */
+/* Brillouin zone: faces as polygons, path and special points. o.meshes: surfaces inside it instead of the faces */
 function bzView(b, o = {}) {
   const v = new Viewer({ bare: true, height: o.height || 330 });
   const F = b.faces;
@@ -872,7 +875,9 @@ function bzView(b, o = {}) {
       nor.push(...n, ...n, ...n);
     }
   }
-  v.meshes = [{ pos: new Float32Array(pos), nor: new Float32Array(nor), color: rgb('#257de0'), alpha: 0.16 }];
+  v.meshes = o.meshes || [
+    { pos: new Float32Array(pos), nor: new Float32Array(nor), color: rgb('#257de0'), alpha: 0.16 },
+  ];
   const lab = Object.entries(b.points).map(([k, p]) => [
     h(
       'span',
@@ -883,6 +888,7 @@ function bzView(b, o = {}) {
           fontWeight: 650,
           pointerEvents: 'none',
           transform: 'translate(5px,-15px)',
+          textShadow: '0 0 3px var(--stage), 0 0 3px var(--stage), 0 0 2px var(--stage)',
         },
       },
       k === 'G' ? 'Γ' : k,

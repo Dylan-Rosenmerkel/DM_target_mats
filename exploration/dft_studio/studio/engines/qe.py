@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from ase.data import atomic_masses, atomic_numbers
 
-from .. import config
+from .. import config, fermi_surface
 from .. import methods as M
 from ..files import read_text
 from . import qe_coupling, qe_response
@@ -796,6 +796,11 @@ def collect(folder, job):
             if g == 'scf':
                 R['gap'] = edges(x)
                 R['nk_ibz'] = len(x['kfrac'])
+        if g in ('scf', 'dos') and x and x['fermi'] is not None and not (x['noncolin'] and x.get('moment')):
+            per = 1 if x['noncolin'] or x['lsda'] else 2
+            ef = x['fermi'] if x['fermi_by_spin'] is None else x['fermi_by_spin']
+            if edges(x).get('metal'):
+                R['fermi'] = fermi_surface.keep(x['kfrac'], x['e'], ef, job['params']['kpts'], per, x['nel'])
         if g == 'bands' and x and len(x['kfrac']) == len(m['x']):
             per = 1 if x['noncolin'] or x['lsda'] else 2
             R['gap_path'] = edges(x)

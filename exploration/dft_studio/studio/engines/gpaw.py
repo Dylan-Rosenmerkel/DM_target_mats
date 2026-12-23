@@ -3,6 +3,7 @@ copied to any machine. What the interface previews is exactly what runs."""
 
 import os
 
+from .. import fermi_surface
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
@@ -60,9 +61,13 @@ def progress(done, total, label):
         print(f'[{time.time() - T0:7.0f} s] {done}/{total} {label}', flush=True)
 
 
+LOGS = []
+
+
 def calculator(**kw):
-    """A GPAW calculator with the settings above; keyword arguments override them."""
-    p = dict(mode=PW(ECUT), xc=XC, kpts={'size': KPTS, 'gamma': True}, occupations=FermiDirac(SMEARING), convergence=dict(CONVERGENCE), txt='gpaw.txt')
+    """A GPAW calculator with the settings above; keyword arguments override them. Each writes its own text file."""
+    LOGS.append(f'gpaw_{len(LOGS) + 1}.txt' if LOGS else 'gpaw.txt')
+    p = dict(mode=PW(ECUT), xc=XC, kpts={'size': KPTS, 'gamma': True}, occupations=FermiDirac(SMEARING), convergence=dict(CONVERGENCE), txt=LOGS[-1])
     p.update(EXTRA)
     p.update(kw)
     return GPAW(**p)
@@ -70,6 +75,8 @@ def calculator(**kw):
 
 def attach(at, **kw):
     """Give `at` a calculator and return the plain GPAW object."""
+    if 'nbands' not in EXTRA:                                # by itself GPAW stops at the orbitals bound in its atoms. In Ca, Sr, Ba and
+        kw.setdefault('nbands', -4 - int(EMPTY * len(at)))   # solid noble gases all of those are filled: no metal, and no gap to see
     calc = calculator(**kw)
     at.calc = DISPERSION(calc)
     return calc
@@ -119,6 +126,17 @@ def spin_orbit(calc):
     return np.asarray(soc_eigenstates(calc, **kw).eigenvalues())[None]
 '''
 
+FERMI = '''
+
+def near_fermi(e, k, ef, nel, per_band, near=0.4):
+    """The bands around the Fermi level (eV, measured from it): what a picture of the Fermi surface needs. None if no band crosses it."""
+    e = e - np.atleast_1d(ef)[:, None, None]
+    low, high = e.min(axis=1), e.max(axis=1)
+    if not ((low < 0) & (high > 0)).any():
+        return None
+    n = np.flatnonzero(((low < near) & (high > -near)).any(axis=0))
+    return {'grid': KPTS, 'k': np.round(k, 6).tolist(), 'e': np.round(e[:, :, n[0]:n[-1] + 1], 5).tolist(), 'first': int(n[0]), 'electrons_per_band': per_band, 'electrons': float(nel)}
+'''
 GROUND = """
 # ---- ground state
 progress(0, {total}, 'Self-consistent ground state')
@@ -240,7 +258,7 @@ def script(job):
         imp.append('from scipy.ndimage import map_coordinates')
     H = [
         f'"""{job["name"]}: {M.get(M.GOALS, g)["name"].lower()} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
-        f'Text output goes to gpaw.txt, numbers to results.json.\n"""',
+        f'Text output goes to gpaw.txt (further calculations: gpaw_2.txt, ...), numbers to results.json.\n"""',
         '\n'.join(imp),
     ]
     if p.get('_disp') or f.get('disp'):
@@ -249,9 +267,11 @@ def script(job):
     else:
         disp = 'def DISPERSION(calc):\n    return calc                                              # no van der Waals correction in this job\n'
     note = '  # the libxc spelling' if '+' in xc else ''
+    # a tenth of the electrons, as GPAW does where it can
+    empty = round(max(0.5, 0.1 * sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) / len(s['atoms'])), 2)
     H.append(
         f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in p['kpts'])})              # k-points along each reciprocal vector\n"
-        f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEXTRA = {extra!r}'
+        f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEMPTY = {empty:g}                     # empty bands for each atom, besides four\nEXTRA = {extra!r}'
         + (
             '       # symmorphic: False also uses screw axes and glide planes: fewer k-points, and a grid that fits them'
             if shifted
@@ -278,7 +298,8 @@ def script(job):
     if g in ('optics', 'tddft', 'wannier') and all(int(k) == 1 for k in p['kpts']):
         # with one k-point GPAW keeps real wavefunctions, which its response code silently truncates
         common = common.replace('PW(ECUT)', 'PW(ECUT, force_complex_dtype=True)')
-    H.append(common.strip('\n') + (SOC.rstrip('\n') if soc else ''))
+    fermi = g in fermi_surface.GOALS and max(p['kpts']) > 1
+    H.append(common.strip('\n') + (FERMI.rstrip('\n') if fermi else '') + (SOC.rstrip('\n') if soc else ''))
     en = 'atoms.get_potential_energy()' + (
         '                          # this functional defines no energy; the number only tracks convergence'
         if noE
@@ -293,7 +314,11 @@ def script(job):
             moments='save(magnetic_moments=[float(m) for m in calc.get_magnetic_moments()], total_moment=float(calc.get_magnetic_moment()))\n'
             if spin
             else '',
-        ).strip('\n')
+        ).strip('\n') + (
+            "\nif gap['metal']:\n    save(fermi=near_fermi(e, k, fermi_level(calc), nel, 3 - nspin))"
+            if fermi
+            else ''
+        )
 
     plan = {}
     B = BODY[g](

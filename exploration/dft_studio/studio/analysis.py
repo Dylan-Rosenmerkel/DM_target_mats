@@ -10,7 +10,7 @@ import os
 import numpy as np
 from ase import Atoms
 
-from . import advisor, magnetic_order, manybody
+from . import advisor, fermi_surface, magnetic_order, manybody
 from . import methods as M
 from . import response as X
 from . import structures as S
@@ -764,7 +764,8 @@ def sections(job, r, folder):
     if r.get('converge'):
         extra['recommend'] = recommend(r['converge'])
     out += manybody.sections(job, r, extra) + magnetic_order.sections(job, r, extra)
-    out += SC.sections(job, r, extra) + X.sections(job, r, folder, extra)
+    out += SC.sections(job, r, extra) + fermi_surface.sections(job, r, extra)
+    out += X.sections(job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -1277,6 +1278,7 @@ def trust(job, r, st, extra):
     manybody.trust(job, r, extra, add)
     magnetic_order.trust(job, r, extra, add)
     SC.trust(job, r, extra, add)
+    fermi_surface.trust(extra, add)
     X.trust(job, r, st, extra, add)
     for d in (extra.get('optics') or {}).get('dirs', {}).values():
         if not d['kk_expected']:
@@ -1406,5 +1408,6 @@ def tables(job, r, extra):
     manybody.tables(r, row, T)
     magnetic_order.tables(r, row, T, extra)
     SC.tables(r, extra, row, T)
+    fermi_surface.tables(row, T, extra)
     X.tables(job, r, extra, row, T)
     return T

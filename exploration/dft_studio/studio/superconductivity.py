@@ -62,13 +62,14 @@ def summary(c):
     m = E.moments(w, a)
     x, y = E.clean(w, a)
     out = {'index': i, 'width_eV': c['width_eV'][i], 'spread': spread(c['width_eV'], new['lam'], i), **m}
-    out['dos'] = c['phase']['dos'] if new['cells'] else c['dos'][i]
+    raw = c['phase']['dos'] if new['cells'] else c['dos'][i]
     out['corrected'] = bool(new['cells'])
     out['by_width'] = new['lam']
     out['direct'], out['cells'] = new['lam'][i], new['cells'] and new['cells'][i]
     # the three things that can still be wrong: the width, the momenta of the vibrations, and the k-points that resolve the Fermi surface
     dense = c['phase'].get('dense') if new['cells'] else None
-    out['by_k'] = abs(dense / out['dos'] - 1) if dense else 0.0
+    out['dos'] = dense or raw
+    out['by_k'] = abs(dense / raw - 1) if dense else 0.0
     out['error'] = max(
         out['spread'],
         abs(out['cells'] - out['direct']) if out['cells'] else 0.0,

@@ -557,6 +557,13 @@ def _structure(job):
     )
 
 
+def _fermi(r):
+    return (
+        f'The Fermi surface was cut from the energies on the {_grid(r["fermi"]["grid"])} grid after cubic spline interpolation to a denser one, '
+        'with the Fermi level placed so that it encloses all electrons; Fermi velocities and plasma frequencies are integrals over it.'
+    )
+
+
 def methods(job, r, extra, folder):
     """The paragraph, with references as [@key]. A functional that WORKS does not list has the key 'xc:' + its id."""
     p = job['params']
@@ -568,6 +575,7 @@ def methods(job, r, extra, folder):
         _spin(job),
         _structure(job),
         say(p, p.get('options') or {}, r, extra, job) if say else '',
+        _fermi(r) if extra.get('fermi') else '',
     ]
     return ' '.join(x for x in parts if x)
 

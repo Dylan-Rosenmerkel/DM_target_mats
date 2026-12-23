@@ -32,6 +32,7 @@ from . import (
     analysis,
     config,
     dm,
+    fermi_surface,
     importer,
     library,
     magnetic_order,
@@ -529,6 +530,7 @@ GET = {
     'jobs': lambda q: {'jobs': workflow.listing(), 'time': time.time()},
     'job': lambda q: workflow.results(q['id']),
     'sheet': lambda q: workflow.sheet(q['group']),
+    'fermi': lambda q: fermi_surface.view(runner.folder(q['id'])),
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
     'speed': lambda q: speed(),
@@ -549,6 +551,13 @@ def csv(q):
     r = read_json(os.path.join(d, 'results.json'), {})
     text = analysis.tables(job, r, analysis.sections(job, r, d)['extra'])[q['table']]
     return text.encode(), 'text/csv; charset=utf-8', f'{q["id"]}-{q["table"]}.csv'
+
+
+def bxsf(q):
+    """The bands around the Fermi level for programs that draw Fermi surfaces."""
+    d = runner.folder(q['id'])
+    text = fermi_surface.bxsf(*(read_json(os.path.join(d, f)) for f in ('job.json', 'results.json')))
+    return text.encode(), 'text/plain; charset=utf-8', f'{q["id"]}.bxsf'
 
 
 def run_file(q):
@@ -574,7 +583,7 @@ def bundle(q):
             return h.read(), 'application/zip', f'{q["id"]}.zip'
 
 
-DOWNLOAD = {'grids': grids, 'csv': csv, 'file': run_file, 'bundle': bundle}
+DOWNLOAD = {'grids': grids, 'csv': csv, 'bxsf': bxsf, 'file': run_file, 'bundle': bundle}
 
 
 # ---------------------------------------------------------------- HTTP
@@ -708,6 +717,12 @@ def ticker(stop):
             traceback.print_exc()
 
 
+def warm():
+    """Reads the tables and the runs once, so that the first page opens at once."""
+    boot()
+    workflow.listing()
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(prog='python -m studio', description='DFT Studio')
     a.add_argument('--port', type=int, default=8765)
@@ -728,9 +743,7 @@ def main(argv=None):
     url = f'http://127.0.0.1:{s.server_address[1]}/'
     stop = threading.Event()
     threading.Thread(target=ticker, args=(stop,), daemon=True).start()
-    threading.Thread(
-        target=boot, daemon=True
-    ).start()  # reads the tables once, so that the first page opens at once
+    threading.Thread(target=warm, daemon=True).start()
     e = config.engines()
     print(
         f'DFT Studio is running at {url}\nRuns are kept in {config.WORK}\nEngines: '

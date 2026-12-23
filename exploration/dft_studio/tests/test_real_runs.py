@@ -12,7 +12,8 @@ from studio import config, runner, superconductivity, workflow
 from studio import structures as S
 
 
-def calculate(at, goal, engine, **params):
+def run(at, goal, engine, **params):
+    """Everything the page of a finished run gets."""
     if not config.engines().get(engine, {}).get('ok'):
         pytest.skip(f'{engine} is not installed')
     p = {
@@ -33,7 +34,11 @@ def calculate(at, goal, engine, **params):
     )
     r = workflow.results(jid)
     assert r['state']['status'] == 'done', r['state']
-    return r['results']
+    return r
+
+
+def calculate(*args, **params):
+    return run(*args, **params)['results']
 
 
 def test_dos_of_a_crystal(work, gaas):
@@ -96,3 +101,27 @@ def test_coupling_of_a_metal(work):
     s = superconductivity.summary(c)
     assert 0 < s['lam'] < 2 and s['lam'] == pytest.approx(s['direct'], rel=0.4)
     assert r['phonons_ready'] and c['pressure_GPa'] is not None  # not small: the cutoff is low
+
+
+def test_a_fermi_surface_does_not_depend_on_the_program(work):
+    """Body-centred cubic strontium: two electrons, as many holes in the first band as electrons in the second."""
+    at = bulk('Sr', 'bcc', a=4.84)
+    found = []
+    for engine, ecut in (('gpaw', 300), ('qe', 420)):
+        x = run(at, 'scf', engine, kpts=[10, 10, 10], ecut=ecut, smearing=0.1)['extra']['fermi']
+        a, b = x['sheets'][:2]
+        assert (b['band'] - a['band'], a['kind']) == (1, 'holes')
+        assert 1 - a['filled'] == pytest.approx(sum(s['filled'] for s in x['sheets'][1:]), abs=1e-3)
+        found.append(x)
+    a, b = found
+    assert a['plasma_eV'] == pytest.approx(b['plasma_eV'], rel=0.05)
+    assert a['speed'] == pytest.approx(b['speed'], rel=0.05) and a['dos'] == pytest.approx(b['dos'], rel=0.1)
+
+
+def test_iron_is_a_ferromagnet(work):
+    p = {'kpts': [8, 8, 8], 'smearing': 0.1, 'spin': True, 'options': {'most': 2}}
+    d = run(bulk('Fe', a=2.866), 'magnetic', 'gpaw', **p)
+    x = d['extra']['magnetic']
+    assert x['kind'] == 'ferromagnet' and x['moment']['Fe'] == pytest.approx(2.2, abs=0.25)
+    assert x['T']['spherical'] > 300
+    assert {'gpaw.txt', 'gpaw_2.txt'} <= {f['name'] for f in d['files']}

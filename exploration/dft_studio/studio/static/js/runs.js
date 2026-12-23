@@ -863,9 +863,14 @@ const DRAW = {
     show(parts[0][0]);
     return h('div', parts.length > 1 && seg(parts, parts[0][0], show, 'Route'), box);
   },
+  fermi(r, d) {
+    const box = h('div');
+    into(box, async () => fermiView(await api('fermi?id=' + encodeURIComponent(d.job.id)), d));
+    return box;
+  },
   magnetic(r, d) {
     const x = d.extra.magnetic;
-    const axis = x.axis && x.axis.most > 1 ? x.axis.vector : null;
+    const axis = x.axis && x.axis.settled ? x.axis.vector : null;
     const v = viewer(null, { height: 400 });
     const show = i => v.set({ ...x.views[i], axis });
     const most = Math.max(1e-9, ...x.meV.filter(e => e != null));

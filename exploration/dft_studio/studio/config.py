@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 
 from . import REPO
 
@@ -153,77 +154,84 @@ def pseudo_dirs():
 
 
 _ENG = None
+_ASK = threading.Lock()
 
 
 def engines(refresh=False):
     """{engine: {ok, version, where, why}}; asking a program for its version takes a second, so the answer is remembered."""
     global _ENG
-    if _ENG is None or refresh:
-        _ENG = {}
-        py = python_gpaw()
+    with _ASK:  # one request asks, the others wait for its answer
+        if _ENG is None or refresh:
+            _ENG = _find_engines()
+        return _ENG
+
+
+def _find_engines():
+    out = {}
+    py = python_gpaw()
+    try:
+        r = subprocess.run(
+            [py, '-c', 'import gpaw, ase, json; print("VERSION", gpaw.__version__, ase.__version__)'],
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        v = [x.split()[1] for x in r.stdout.splitlines() if x.startswith('VERSION')]
+        out['gpaw'] = {
+            'ok': bool(v),
+            'version': v[0] if v else '',
+            'where': py,
+            'why': ''
+            if v
+            else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see Guide, Install).',
+        }
+    except (OSError, subprocess.SubprocessError) as e:
+        out['gpaw'] = {'ok': False, 'version': '', 'where': py, 'why': str(e)}
+    q = qe_bin()
+    out['qe'] = {
+        'ok': bool(q),
+        'version': '',
+        'where': q,
+        'why': ''
+        if q
+        else 'pw.x was not found. Set the folder in Settings, or run: bash scripts/install.sh dft',
+    }
+    if q:
         try:
             r = subprocess.run(
-                [py, '-c', 'import gpaw, ase, json; print("VERSION", gpaw.__version__, ase.__version__)'],
+                [os.path.join(q, 'pw.x'), '-inp', '/dev/null'],
                 capture_output=True,
-                text=True,
-                timeout=90,
+                timeout=30,
+                cwd='/tmp',
             )
-            v = [x.split()[1] for x in r.stdout.splitlines() if x.startswith('VERSION')]
-            _ENG['gpaw'] = {
-                'ok': bool(v),
-                'version': v[0] if v else '',
-                'where': py,
-                'why': ''
-                if v
-                else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see Guide, Install).',
-            }
-        except (OSError, subprocess.SubprocessError) as e:
-            _ENG['gpaw'] = {'ok': False, 'version': '', 'where': py, 'why': str(e)}
-        q = qe_bin()
-        _ENG['qe'] = {
-            'ok': bool(q),
-            'version': '',
-            'where': q,
-            'why': ''
-            if q
-            else 'pw.x was not found. Set the folder in Settings, or run: bash scripts/install.sh dft',
-        }
-        if q:
-            try:
-                r = subprocess.run(
-                    [os.path.join(q, 'pw.x'), '-inp', '/dev/null'],
-                    capture_output=True,
-                    timeout=30,
-                    cwd='/tmp',
-                )
-                t = r.stdout.decode(errors='replace')
-                i = t.find('PWSCF v.')
-                _ENG['qe']['version'] = t[i + 8 :].split()[0] if i > 0 else ''
-            except (OSError, subprocess.SubprocessError):
-                pass
-        a = abinit()
-        _ENG['abinit'] = {
-            'ok': bool(a),
-            'version': '',
-            'where': a,
-            'why': '' if a else 'abinit was not found. Install: conda install -c conda-forge abinit',
-        }
-        if a:
-            with contextlib.suppress(OSError, subprocess.SubprocessError, IndexError):
-                _ENG['abinit']['version'] = subprocess.run(
-                    [a, '--version'], capture_output=True, text=True, timeout=30
-                ).stdout.split()[0]
-        _ENG['vasp'] = {
-            'ok': False,
-            'version': '',
-            'where': '',
-            'why': 'Studio writes VASP inputs; it does not run them.',
-            'export': True,
-        }
-        m = mpirun(q or os.path.dirname(py))
-        _ENG['_mpi'] = {
-            'ok': bool(m),
-            'where': ' '.join(m),
-            'why': '' if m else 'No mpirun found: runs use one core.',
-        }
-    return _ENG
+            t = r.stdout.decode(errors='replace')
+            i = t.find('PWSCF v.')
+            out['qe']['version'] = t[i + 8 :].split()[0] if i > 0 else ''
+        except (OSError, subprocess.SubprocessError):
+            pass
+    a = abinit()
+    out['abinit'] = {
+        'ok': bool(a),
+        'version': '',
+        'where': a,
+        'why': '' if a else 'abinit was not found. Install: conda install -c conda-forge abinit',
+    }
+    if a:
+        with contextlib.suppress(OSError, subprocess.SubprocessError, IndexError):
+            out['abinit']['version'] = subprocess.run(
+                [a, '--version'], capture_output=True, text=True, timeout=30
+            ).stdout.split()[0]
+    out['vasp'] = {
+        'ok': False,
+        'version': '',
+        'where': '',
+        'why': 'Studio writes VASP inputs; it does not run them.',
+        'export': True,
+    }
+    m = mpirun(q or os.path.dirname(py))
+    out['_mpi'] = {
+        'ok': bool(m),
+        'where': ' '.join(m),
+        'why': '' if m else 'No mpirun found: runs use one core.',
+    }
+    return out

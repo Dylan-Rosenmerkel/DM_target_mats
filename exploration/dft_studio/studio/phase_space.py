@@ -24,17 +24,25 @@ def delta(x, w):
     return np.exp(-((x / w) ** 2)) / (w * np.pi**0.5)
 
 
-def unfold(cell, atoms, k, e, grid):
-    """Band energies on the whole grid, e[n1, n2, n3, band], from those at symmetry-distinct k-points (fractional). None if some are missing."""
+def unfold(cell, atoms, k, e, grid, moments=None):
+    """Band energies on the whole grid, e[n1, n2, n3, band], from those at symmetry-distinct k-points (fractional). None if some are missing.
+    moments: of the atoms, for a magnet; only rotations between atoms with equal moments are then used."""
     import spglib
     from ase.data import atomic_numbers
 
     n = np.array(grid)
+    kinds = [atomic_numbers[a[0]] for a in atoms]
+    if moments is not None:
+        seen = []
+        for i, (z, m) in enumerate(zip(list(kinds), moments)):
+            same = (j for j, (y, o) in enumerate(seen) if y == z and abs(m - o) < 0.05)
+            kinds[i] = next(same, len(seen))
+            if kinds[i] == len(seen):
+                seen.append((z, m))
+        kinds = [v + 1 for v in kinds]
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
-        s = spglib.get_symmetry_dataset(
-            (np.array(cell), [a[1:4] for a in atoms], [atomic_numbers[a[0]] for a in atoms]), symprec=1e-4
-        )
+        s = spglib.get_symmetry_dataset((np.array(cell), [a[1:4] for a in atoms], kinds), symprec=1e-4)
     out = np.full((*n, e.shape[1]), np.nan)
     for r in np.unique(s.rotations, axis=0):
         for sign in (1, -1):  # time reversal: e(k) = e(-k)

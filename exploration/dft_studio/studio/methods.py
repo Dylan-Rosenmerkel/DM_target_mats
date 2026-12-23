@@ -274,7 +274,7 @@ GOALS = [
         'name': 'Density of states',
         'icon': 'dos',
         'q': 'How many states are there at each energy?',
-        'what': 'Counts states per energy interval on a dense k-point grid. Shows semicore levels and how fast states open up at the band edges.',
+        'what': 'Counts states per energy interval on a dense k-point grid. Shows semicore levels and how fast states open up at the band edges. For a metal it also draws the Fermi surface in 3D.',
     },
     {
         'id': 'converge',

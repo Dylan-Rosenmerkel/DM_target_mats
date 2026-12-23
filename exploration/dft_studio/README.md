@@ -46,23 +46,26 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 
 | Page | Content |
 |---|---|
-| **Materials** | 471 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 436 structure types, with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
-| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 18 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
+| **Materials** | 615 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 279 further structure types, each entry a structure of its own (a test compares them all), with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
+| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 19 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
-| **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere |
+| **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere; stars and notes; a report page to print, with a methods paragraph and references |
 | **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
 | **Methods** | all functionals, programs and how they were tested |
 | **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, hydrogen model |
 | **Speed** | what makes a run slow and what helps, measured |
 | **Guide** | DFT from the beginning, one topic per page |
+| **Find** (Ctrl or Cmd K) | materials, runs, calculations, guide pages and tools from one box |
 
 Calculations: ground state and gap, relaxation (atoms or cell), band structure with orbital character and effective
 masses, convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
 density-functional perturbation theory (dielectric constant, Born charges, infrared strengths, phonons at any
 momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter, Casida for molecules, the
 loss function at finite momentum), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon coupling with the
-Eliashberg function and the superconducting critical temperature, Wannier functions, surfaces, interfaces and defects.
+Eliashberg function and the superconducting critical temperature, magnetic order (which arrangement of the moments is lowest, exchange
+constants, ordering temperature, spin waves, preferred axis), Wannier functions, surfaces, interfaces and defects. Metals also get their
+Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
 Spin–orbit coupling: without, with, or both side by side.
 
 | | GPAW | Quantum ESPRESSO | ABINIT | VASP |
@@ -87,6 +90,11 @@ studio/
   structures.py   cells, surfaces, interfaces tools.py       toolbox
   analysis.py     charts, tables, trust       response.py    the same for TDDFT, DFPT and Wannier functions
   manybody.py     the same for GW and topology
+  fermi_surface.py  the surface, its sheets and the integrals over it
+  magnetism.py    arrangements of moments, exchange, ordering temperature, spin waves; magnetic_order.py shows them
+  phase_space.py  corrects the electron-phonon coupling for the width of the Fermi surface
+  summaries.py    remembers the one number of every finished run, so that lists open at once
+  report.py       printable report, methods text, references
   eliashberg.py   superconductivity from an Eliashberg function; superconductivity.py shows it
   propose.py      structures for a formula    pseudofiles.py the PseudoDojo set
   dm.py           event rates
@@ -119,6 +127,14 @@ What was checked, and against what:
   about it, because it sits at the transition.
 - Structures from a formula: with each of 326 known compounds hidden in turn, the true structure type came first for 79 % and
   among the first three for 93 %.
+- Superconductivity (coarse settings): aluminium λ = 0.39 and 1.2 K (measured 1.2 K). MgB₂ λ = 0.62 ± 0.09 and 18 K (measured 39 K): Studio averages over
+  the Fermi surface, and MgB₂ is the textbook case where that fails, because two of its sheets couple far more strongly than the others. Lead without
+  spin–orbit coupling 4.4 K (measured 7.2 K).
+- Magnetic order (coarse settings, GPAW): the known order came out lowest for all six compounds tried, Fe, MnO, MnF₂, KMnF₃, MnTe and EuO. The range given
+  for the ordering temperature contains the measured one for MnO (82–190 K, measured 118 K) and MnTe (210–570 K, 307 K). It is too high for Fe (1140–1610 K,
+  measured 1043 K), KMnF₃ (100–150 K, 88 K), MnF₂ (75–100 K, 67 K) and EuO (130–160 K, measured 69 K, with a gap that is far too small). MnF₂ spin waves: gap 1.3 meV and top 8.2 meV (measured 1.1 and 6.3 to 7).
+- Fermi surfaces: free electrons to 1 %; strontium in GPAW and Quantum ESPRESSO to 5 %; plasma frequencies Al 12.2, Cu 9.1 and MgB₂ 7.2 eV
+  (published calculations 11.8 to 12.5, 8.8 and about 7 eV).
 - The Eliashberg solver reproduces the exact strong-coupling limit to 0.5 % and the Allen–Dynes formula to 6 %.
 - Event rates agree with `src/dmtargets/rates.py` to better than 0.5 %; X-ray patterns with pymatgen to 6·10⁻⁴; sum
   rules, detailed balance and the Lyddane–Sachs–Teller relation are part of the tests.

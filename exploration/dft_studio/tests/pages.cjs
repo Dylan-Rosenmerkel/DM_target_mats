@@ -15,6 +15,8 @@ const PAGES = [
   'sheet/example-silicon',
   'compare/example-Si-bands/example-Si-wannier',
   'compare/example-Si-phonons/example-BN-dfpt',
+  'report/example-MnF2-magnetic',
+  'report/sheet/example-silicon',
   'interfaces',
   'interfaces?one=cur-Si-diamond',
   'defects',
@@ -40,7 +42,7 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
   ];
   const problems = [];
   /* opens the drop-downs, then those inside them; each must hold something in the end */
-  const LISTS = /^(guide|materials|runs)$/; // as long as what they list
+  const LISTS = /^(guide|materials|runs|report\/.*)$/; // as long as what they list
   const FIRST_LOOK = 1500; // characters
   const unfold = async (page, where) => {
     for (let depth = 0; depth < 4; depth++) {

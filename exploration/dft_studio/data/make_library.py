@@ -17,6 +17,8 @@ import os
 import re
 import sys
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -483,6 +485,50 @@ def project():
     return out
 
 
+# The collection of prototypes has mistakes. Found by comparing every bond with the sizes of its atoms and every volume with the other
+# crystals of the shelf. Repaired where the measured lattice constants settle it, left out where the positions of the atoms are wrong.
+def _cell(*cellpar):
+    return lambda at: at.set_cell(cellpar, scale_atoms=True)
+
+
+def _bct(a, c):
+    return lambda at: at.set_cell(np.array([[-a, a, c], [a, -a, c], [a, a, -c]]) / 2, scale_atoms=True)
+
+
+def _volume(per_atom):
+    return lambda at: at.set_cell(
+        at.cell[:] * (per_atom * len(at) / at.get_volume()) ** (1 / 3), scale_atoms=True
+    )
+
+
+def _swap(a, b):
+    def f(at):
+        at.symbols = [{a: b, b: a}.get(e, e) for e in at.symbols]
+
+    return f
+
+
+REPAIR = {
+    'A2B_oP24_61_2c_c': _cell(5.449, 5.138, 9.174, 90, 90, 90),  # brookite: 3.449 was a slip of the pen
+    'A_cI16_206_c': _bct(6.636, 6.636),  # Si III
+    'A_tI2_139_a-287': _bct(3.2523, 4.9461),  # In: axes of the face-centred cell in a body-centred one
+    'AB_tP4_131_c_e': _cell(3.47, 3.47, 6.11, 90, 90, 90),  # PtS: the same
+    'AB_hR2_166_a_b': _volume(3.79**3 / 4),  # CuPt: bonds of 3.1 A instead of 2.7
+    'ABC_oP6_59_a_a_a': _swap('C', 'Cl'),  # ClCN: chlorine sat in the middle
+}
+WRONG = {
+    'ABC_cP12_198_a_a_a': 'Ni-Sb 1.03 A',
+    'sigma_tP30_136_bf2ij': 'a made-up composition, with atoms 1.26 A apart',
+    'AB_mP4_11_e_e': 'Ti-Ni 1.45 A',
+    'AB2_hP24_194_ef_fgh': 'Mg-Mg 1.46 A',
+    'AB2_oF72_43_ab_3b': 'S-S 1.28 A',
+    'A5B2_hR7_166_a2c_c': 'Mo-B 1.57 A',
+    'A2B_hP18_180_fi_bd': 'Mg-Mg 2.05 A',
+    'AB_oP8_62_c_c-73': 'Fe-B 1.67 A',
+    'A2B_oP12_19_2a_a': 'Ag-Se 2.07 A',
+}
+
+
 def prototypes():
     import pymatgen.analysis.prototypes as pr
     from pymatgen.core import Structure
@@ -512,6 +558,11 @@ def prototypes():
         if i in seen:
             i += f'-{len(seen)}'
         seen.add(i)
+        key = i.removeprefix('aflow-')
+        if key in WRONG:
+            continue
+        if key in REPAIR:
+            REPAIR[key](at)
         name = tag.get('mineral') or st.composition.reduced_formula
         out.append(
             dict(

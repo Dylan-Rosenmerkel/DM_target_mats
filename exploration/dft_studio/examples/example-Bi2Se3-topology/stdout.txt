@@ -1,0 +1,3 @@
+[      0 s] 0/2 Self-consistent ground state
+[    606 s] 1/2 Parities of the filled states
+[    636 s] 1/1 Finished

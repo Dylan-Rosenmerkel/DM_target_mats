@@ -1,0 +1,12 @@
+&INPUT
+  asr = 'simple'
+  flfrc = 'studio.fc'
+  flfrq = 'studio.freq'
+  fldos = 'studio.phdos'
+  la2F = .true.
+  dos = .true.
+  nk1 = 16
+  nk2 = 16
+  nk3 = 12
+  ndos = 300
+/

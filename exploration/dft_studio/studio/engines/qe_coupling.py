@@ -10,7 +10,7 @@ import re
 
 import numpy as np
 
-from .. import phase_space
+from .. import fermi_surface, phase_space
 from ..files import read_text
 from .qe_response import RY, _namelist, _write_phonopy
 
@@ -213,6 +213,13 @@ def collect(folder, job):
             'pressure_GPa': float(p[-1]) / 10 if p else None,
             'phase': phase(folder, job, modes),
         }
+        got = read_bands(folder)
+        n = re.search(r'number of electrons\s+=\s+([\d.]+)', t)
+        if got and n:
+            k, bands, ef = got
+            R['fermi'] = fermi_surface.keep(
+                k, bands[None], ef, m['fine'], 1 if m.get('soc') else 2, float(n[1])
+            )
     fc = os.path.join(folder, 'studio.fc')
     if os.path.exists(fc) and 'JOB DONE' in read_text(os.path.join(folder, 'q2r.out')):
         y = os.path.join(folder, 'phonopy.yaml')

@@ -99,6 +99,7 @@ const UNIT = {
   'A^3/atom': 'Å³/atom',
   'cm^-3': 'cm⁻³',
   muB: 'μB',
+  '10^6 m/s': '× 10⁶ m/s',
   'hartree bohr^6': 'Ha bohr⁶',
 };
 const unit = u => UNIT[u] || u || '';
@@ -107,6 +108,7 @@ const ang = t =>
     .replace(/(\d) A\b/g, '$1 Å')
     .replace(/\bA\^?([23²³])/g, (_, n) => 'Å' + ({ 2: '²', 3: '³' }[n] || n))
     .replace(/\^2\b/g, '²')
+    .replace(/10\^6\b/g, '10⁶')
     .replace(/\bmuB\b/g, 'μB')
     .replace(/\bmicro-eV\b/g, 'μeV')
     .replace(/per Angstrom/g, 'per Å')
@@ -412,7 +414,7 @@ function item(i) {
     h('div.l', i.label),
     h(
       'div',
-      { class: 'v' + (num || String(v).length < 13 ? '' : ' t') },
+      { class: 'v' + (num || String(v).length < 13 ? '' : ' t') + (/^[A-Za-z ]{7,}$/.test(v) ? ' w' : '') },
       v,
       i.unit && i.value != null ? [' ', h('small', unit(i.unit))] : '',
     ),
@@ -441,7 +443,7 @@ function gist(sections) {
   const { id, title } = sections[0];
   const name =
     id === 'dm' ? 'from' : label === title ? '' : label.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
-  if (typeof value !== 'number') return `${name}: ${value ?? '–'}`;
+  if (typeof value !== 'number') return (name && name + ': ') + (value ?? '–');
   const V = L.map(i => i.value).filter(v => typeof v === 'number');
   const [lo, hi] = [Math.min(...V), Math.max(...V)].map(v => fmt(v, 3));
   return `${name} ${lo === hi ? lo : `${lo} to ${hi}`} ${unit(u) || ''}`.trim();

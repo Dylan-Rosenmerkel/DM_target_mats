@@ -1,0 +1,6 @@
+&INPUT
+  fildyn = 'studio.dyn'
+  zasr = 'simple'
+  flfrc = 'studio.fc'
+  la2F = .true.
+/

@@ -66,6 +66,18 @@ def test_files_stay_inside_the_run(base):
     assert call(base, '/api/file?id=example-Si-gap&name=calc.py')[0] == 200
 
 
+def test_reports_and_fermi_surfaces(base):
+    code, body = call(base, '/api/report?id=example-Si-bands,example-MnF2-magnetic')
+    d = json.loads(body)
+    assert code == 200 and len(d['runs']) == 2 and d['references'] and '@article' in d['bibtex']
+    code, body = call(base, '/api/fermi?id=example-MgB2-tc')
+    d = json.loads(body)
+    assert code == 200 and len(d['sheets']) == 3 and len(d['zone']['faces']) == 8
+    assert len(body) < 4e6  # small enough for a page
+    assert call(base, '/api/bxsf?id=example-MgB2-tc')[1].startswith(b' BEGIN_INFO')
+    assert call(base, '/api/fermi?id=example-Si-bands')[1] == b'null'  # an insulator
+
+
 def test_examples_are_read_only(base):
     code, body = call(base, '/api/job', {'action': 'delete', 'id': 'example-Si-gap'})
     assert code == 400 and b'cannot be changed' in body

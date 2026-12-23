@@ -1,0 +1,39 @@
+! MgB2: tc: Dense grid for the Fermi surface. Written by DFT Studio.
+&CONTROL
+  calculation = 'scf'
+  prefix = 'studio'
+  outdir = './tmp'
+  pseudo_dir = './pseudo'
+  verbosity = 'high'
+  disk_io = 'low'
+  tprnfor = .true.
+/
+&SYSTEM
+  ibrav = 0
+  nat = 3
+  ntyp = 2
+  ecutwfc = 49.9791
+  ecutrho = 199.9163
+  occupations = 'smearing'
+  smearing = 'mv'
+  degauss = 0.01984463
+  la2F = .true.
+/
+&ELECTRONS
+  conv_thr = 1d-10
+  mixing_beta = 0.7
+  electron_maxstep = 200
+/
+ATOMIC_SPECIES
+  Mg    24.3050  Mg_dojo_SR.upf
+  B     10.8100  B_dojo_SR.upf
+CELL_PARAMETERS angstrom
+     3.086000000    0.000000000    0.000000000
+    -1.543000000    2.672554396    0.000000000
+     0.000000000    0.000000000    3.524000000
+ATOMIC_POSITIONS crystal
+  Mg     0.000000000   0.000000000   0.000000000
+  B      0.333333333   0.666666667   0.500000000
+  B      0.666666667   0.333333333   0.500000000
+K_POINTS automatic
+  24 24 18 0 0 0

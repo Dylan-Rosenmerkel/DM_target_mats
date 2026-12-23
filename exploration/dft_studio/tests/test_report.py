@@ -27,6 +27,11 @@ def test_every_example_has_a_paragraph(name):
     assert d['bibtex'].count('@') == len(d['references']) and d['bibtex'].count('{') == d['bibtex'].count('}')
 
 
+def test_only_metals_have_a_fermi_surface():
+    said = {n: 'The Fermi surface was cut' in report.collect([n])['runs'][0]['methods'] for n in EXAMPLES}
+    assert said['example-Cu-dos'] and said['example-MgB2-tc'] and not said['example-Si-bands']
+
+
 def test_numbers_run_over_several_runs():
     d = report.collect(['example-Si-bands', 'example-BN-dfpt'])
     first, second = (r['methods'] for r in d['runs'])
