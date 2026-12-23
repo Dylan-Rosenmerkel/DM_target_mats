@@ -94,10 +94,11 @@ nshow = nocc + {empty}
 bands = calc.fixed_density(kpts=path, symmetry='off', nbands=nshow + 6, convergence={{'bands': nshow}}, txt='bands.txt')
 FIRST = max(0, int(nel / 2) - {below})                                   # deeper bands are left out
 wfs = bands.wfs
-owner = np.repeat(np.arange(len(atoms)), [setup.ni for setup in wfs.setups])
-dO = np.zeros((len(owner), len(owner)))                       # what the smooth waves miss near each nucleus
-for a, setup in enumerate(wfs.setups):
-    dO[np.ix_(owner == a, owner == a)] = setup.dO_ii
+near = np.zeros((nspin, len(path), wfs.bd.nbands, len(atoms)))   # the part of every state that the smooth waves miss, by atom
+for q in wfs.kpt_u:                                           # each process has some of the k-points
+    for a, P in q.projections.items():
+        near[q.s, q.k, wfs.bd.get_slice(), a] = np.einsum('ni,ij,nj->n', P.conj(), wfs.setups[a].dO_ii, P).real
+world.sum(near)
 y = atoms.positions[:, 1]
 own = [i for i, s in enumerate(atoms.get_chemical_symbols()) if s != 'H'] or list(range(len(atoms)))
 bottom, top = y[own].min(), y[own].max()
@@ -107,19 +108,15 @@ for s in range(nspin):
     E, L, H = [], [], []
     for i in range(len(path)):
         E.append(bands.get_eigenvalues(kpt=i, spin=s)[FIRST:nshow].tolist())
-        P = wfs.collect_projections(i, s)
         rows = []
         for n in range(FIRST, nshow):
             rho = np.abs(bands.get_pseudo_wave_function(band=n, kpt=i, spin=s, periodic=True)) ** 2
             across = rho.sum(axis=(0, 2)) * atoms.get_volume() / rho.size
             grid = np.arange(len(across)) * atoms.cell[1, 1] / len(across)
-            near = np.zeros(len(atoms))                       # by atom
-            if world.rank == 0:
-                np.add.at(near, owner, (P[n].conj() * (dO @ P[n])).real)
-            world.broadcast(near, 0)
-            whole = across.sum() + near.sum()
-            rows.append([(across[grid < bottom + rim].sum() + near[y < bottom + rim].sum()) / whole,
-                         (across[grid > top - rim].sum() + near[y > top - rim].sum()) / whole])
+            rest = near[s, i, n]
+            whole = across.sum() + rest.sum()
+            rows.append([(across[grid < bottom + rim].sum() + rest[y < bottom + rim].sum()) / whole,
+                         (across[grid > top - rim].sum() + rest[y > top - rim].sum()) / whole])
         L.append([round(float(v[0]), 3) for v in rows])
         H.append([round(float(v[1]), 3) for v in rows])
     e.append(E)

@@ -58,6 +58,8 @@ def test_inputs_are_well_formed(si, engine, goal):
     for name, text in build['files'].items():
         if name.endswith('.py'):
             compile(text, name, 'exec')
+            # GPAW refuses these when the processes share the k-points; overlaps.py runs as one process
+            assert name != 'calc.py' or 'collect_projections' not in text
         elif engine == 'qe' and name.endswith('.in') and '&control' in text.lower():
             # every namelist that opens is closed
             assert len(re.findall(r'(?m)^\s*&\w+', text)) == len(re.findall(r'(?m)^\s*/\s*$', text)), name

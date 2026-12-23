@@ -420,7 +420,13 @@ def succeeded(step, rc, output):
     return rc == 0
 
 
+def load():
+    """Load all that a run needs until its end. Studio may be updated while it lasts, and old and new parts do not fit together."""
+    from . import analysis, edges, engines, track  # noqa: F401
+
+
 def main(d):
+    load()
     d = os.path.abspath(d)
     sp = os.path.join(d, 'state.json')
     job = read_json(os.path.join(d, 'job.json'))

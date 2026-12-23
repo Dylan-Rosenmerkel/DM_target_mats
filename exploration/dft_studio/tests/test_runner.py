@@ -1,6 +1,8 @@
 """The life of a job, with a small Python script in place of a DFT program."""
 
 import os
+import subprocess
+import sys
 import time
 
 import pytest
@@ -8,6 +10,45 @@ import pytest
 from studio import runner
 from studio import structures as S
 from studio.files import read_json
+
+
+def test_a_run_loads_all_it_needs_when_it_starts():
+    """Studio may be updated during a run. Whatever is loaded only at the end would then be a new part next to old ones."""
+    script = """
+import ast, importlib.util, sys
+from studio import runner
+runner.load()
+late = set()
+for name, module in list(sys.modules.items()):
+    if name.split('.')[0] != 'studio' or not getattr(module, '__file__', None):
+        continue
+    package = name if hasattr(module, '__path__') else name.rpartition('.')[0]
+    with open(module.__file__) as f:
+        tree = ast.parse(f.read())
+    for part in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
+        for n in ast.walk(part):
+            if isinstance(n, ast.ImportFrom) and n.level:
+                base = importlib.util.resolve_name('.' * n.level + (n.module or ''), package)
+                for x in [base, *(f'{base}.{a.name}' for a in n.names)]:
+                    try:
+                        found = x not in sys.modules and importlib.util.find_spec(x) is not None
+                    except ModuleNotFoundError:
+                        found = False
+                    if found:
+                        late.add(f'{name}.{part.name}')
+print(*sorted(late))
+"""
+    out = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, check=True)
+    others = {  # preparing a run, or the work of the server
+        'studio.engines.gpaw_excited.wannier',
+        'studio.engines.gpaw_migdal.migdal',
+        'studio.migdal.two_pairs',
+        'studio.own._kinds',
+        'studio.own.menus',
+        'studio.runner.stop',
+        'studio.runner.tick',
+    }
+    assert set(out.stdout.split()) <= others
 
 
 def make(at, script, **job):
