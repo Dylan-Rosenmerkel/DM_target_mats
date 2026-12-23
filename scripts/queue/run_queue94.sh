@@ -24,19 +24,35 @@ job mixed001 GaP_V $M --X GaP --side V
 job dipole001 Ge_AlP1_pn $W --X Ge --p Al --n P --cov 1
 # 2026-12-23: both GaP contacts done (0.61 eV apart). Next: the same with In and As at the contact, and GaP|Si(110) as the reference between them
 job mixed001 GaP_InAs_III $M --X GaP --side III --wet InAs
+# where the top filled states sit: a filled state above Ev(Si) on the contact planes traps holes
+states(){ local r=$1
+  python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && return
+  [ -f $DMT_WORK/interfaces/$r/relax.done ] || return
+  log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
+}
+# 2026-12-23 08:1x UTC: the In-As map decides whether that contact can work, so it goes first. The (110) relaxation crawls along a soft shear mode
+# (0.01 A and 0.5 mRy per 22-min step, on Si|AlAs such a mode changed the line-up by only ~0.01 eV): one more SCF at the last positions instead of up to 14 steps.
+states mixed001/GaP_InAs_III
 R=$DMT_WORK/interfaces/SiGaP110; mkdir -p $R
 if [ ! -f $R/offset.json ]; then
   log "GaP(110) reference"
-  nice -n 5 python $D/qe_offset.py --A Si --B GaP --orientation 110 --apar mean --nA 4 --nB 4 --ecut 60 --np 4 --nk 2 --work $R >> $DMT_WORK/queue94_GaP110.log 2>&1 \
+  nice -n 5 python $D/qe_offset.py --A Si --B GaP --orientation 110 --apar mean --nA 4 --nB 4 --ecut 60 --np 4 --nk 2 --max-steps 7 --work $R >> $DMT_WORK/queue94_GaP110.log 2>&1 \
     && log "GaP(110) done: $(grep dEv $DMT_WORK/queue94_GaP110.log | tail -n1)" || log "GaP(110) FAILED (see queue94_GaP110.log)"
 fi
+# 2026-12-23 08:3x UTC: the levels found so far are those of two contacts coupled through 1.2 nm of silicon. 8 more silicon planes separate them.
+thick(){ local r=$1
+  python -c "import json,sys;sys.exit(0 if '${r}_si17' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && return
+  log "states of $r, thick silicon"; nice -n 5 python $D/interface_states.py --run $r --thick 8 --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of ${r}_si17 done" || log "states of ${r}_si17 FAILED (see queue94_states.log)"
+}
+thick mixed001/GaP_III
+thick mixed001/GaP_InAs_III
+# one Ga-P layer between silicon and a film whose valence band is higher (GaAs here, InAs in the device): does the contact level stay shallow?
+job mixed001 GaAs_GaP_III $M --X GaAs --side III --wet GaP
+states mixed001/GaAs_GaP_III
+job mixed001 GaP_GaAs_III $M --X GaP --side III --wet GaAs         # the In-As contact holds a level 0.38 eV deep, Ga-P 0.1: is it indium or arsenic?
+states mixed001/GaP_GaAs_III
+for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
-# where the top filled states sit: a filled state above Ev(Si) on the contact planes traps holes
-for r in mixed001/GaP_V mixed001/GaP_InAs_III mixed001/GaP_InAs_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do
-  python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && continue
-  [ -f $DMT_WORK/interfaces/$r/relax.done ] || continue
-  log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
-done
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
