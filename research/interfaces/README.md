@@ -1075,7 +1075,7 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   |---|---|---|
   | boron one plane deeper instead of at the contact | -0.52 eV (GaP), -0.50 eV (GaAs) | -0.50 to -0.52: charges inside silicon, so no dependence on the film |
   | boron-phosphorus contact | -0.25 (GaP), -0.28 to -0.31 eV (GaAs) | -0.18 to -0.31, lower end if it scales with 1/(eps a) |
-  Sum -0.68 to -0.83 eV, so Ev(film) - Ev(Si) = -0.20 to -0.02 eV, +-0.1 eV from the start value (earlier, with everything scaled: -0.16 to +0.15). **The window needs a value below 0: likely, but not shown.** Highest temperature for the dark goal, from `scripts/contact_capture.py`, with the level at +0.07 eV
+  Sum -0.68 to -0.83 eV, so Ev(film) - Ev(Si) = -0.20 to -0.02 eV, +-0.1 eV from the start value (earlier, with everything scaled: -0.16 to +0.15). **The window needs a value below 0: likely, but not shown.** *Corrected on 2026-12-23, see the next item: more likely 0.00 +- 0.1 eV.* Highest temperature for the dark goal, from `scripts/contact_capture.py`, with the level at +0.07 eV
   (extrapolated from GaP and GaAs):
   | x (Ga) | gap (eV) | Ev(film) = 0 | -0.08 | -0.15 eV |
   |---|---|---|---|---|
@@ -1088,6 +1088,18 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   the thin silicon; buried boron fails for InAs because its shift is too large, not because of that level. With the same +0.04 eV, expect +0.09 to +0.11 eV under GaInSb: 43-46 K instead of 50 K for x = 0.5 at Ev = -0.08 eV. Open: (1) the shift under an antimonide. First try without result: squeezed by 12 %, GaSb has no PBE gap, and
   the AlSb stack starts inverted by 0.06 eV because squeezing lifts the top of AlSb's valence band 0.58 eV above the mean (GaAs 0.19). AlSb is relaxed with smearing now; InP on boron, both positions, tests whether the -0.5 eV holds for another film, (2) the level's
   position beyond PBE, (3) lattice mismatch 12-19 %: defects at the contact are not in these cells.
+- **First antimonide on buried boron (`AlSb_BP_III_sub`): Ev(AlSb) - Ev(Si) = -0.45 eV (relaxed film, atom route; PBE, no spin-orbit).** The gap of the stack stays closed by 0.03 eV (squeezed film), but at Gamma filled and empty levels are still separated and the potential at
+  the antimony planes is flat to 4 meV, so little charge has moved. Error from that estimated below 0.05 eV. **The shift does not depend on the film:** GaAs -> AlSb is +0.27 eV on buried boron and +0.28 eV in the literature ladder (Vurgaftman et al. 2001, spin-orbit removed); GaP -> GaAs +0.35
+  against +0.38. So no 1/(eps a) scaling for this contact.
+- **Correction of the Ga(x)In(1-x)Sb estimate: Ev(film) - Ev(Si) = 0.00 +- 0.1 eV, at the edge of the window, not safely inside.** All values with spin-orbit and the HSE shift of InAs (-0.157 eV against Si):
+  | measured film on buried boron | Ev against Si (eV) | carried to GaSb / InSb (eV) |
+  |---|---|---|
+  | GaP | -1.21 | +0.03 / +0.06 |
+  | GaAs | -0.78 | -0.01 / +0.02 |
+  | AlSb | -0.39 | -0.01 / +0.02 |
+  The earlier -0.02 to -0.20 eV started from InAs (+0.07 eV). The two differ because our InAs - GaAs step is 0.05 eV and the literature ladder says 0.21 eV; AlSb is closest to GaInSb, so its value counts most. Real HSE shifts of AlSb, GaAs, InAs, InSb: queued.
+  **Remedy: add arsenic.** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
+  +0.09 to +0.11 eV the limit is 41-57 K. The contact gives a fixed shift, the composition is tuned to it, so an error of 0.1-0.2 eV in the line-up can be corrected in growth. GaInAsSb is an established mid-infrared detector alloy.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |
