@@ -9,7 +9,7 @@ Everything here stands beside the existing code: it reads `src/`, `dft/` and `re
 | [`physics/`](physics/README.md) | Which target is the best that nature allows? | Causality and the electron count cap every electron-scattering rate; today's targets, SrSn₂As₂ included, reach less than 1 % of the cap |
 | | Can spin-orbit gaps come from a cheap calculation? | Yes: with the relativistic correction that GPAW leaves out, the error against Quantum ESPRESSO falls from 71 to 16 meV |
 | | Do the thin Ge wells follow a simple rule? | Yes: one square well fitted to four of them gives the fifth, Ge8, to 0.007 eV |
-| [`speed/`](speed/README.md) | Can long calculations be made shorter? | Yes: measured in Quantum ESPRESSO, in relaxations, in composite schemes and in a test solver |
+| [`speed/`](speed/README.md) | Can long calculations be made shorter? | Yes: every symmetry of the crystal in GPAW, better steps in relaxations, a coarser grid for forces in semiconductors; most solver settings of Quantum ESPRESSO change little. All measured |
 
 ```bash
 python -m studio                 # in dft_studio/: opens the page

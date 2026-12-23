@@ -66,6 +66,19 @@ async function visit(page, hash, act = openAll) {
   await act(page);
 }
 
+/* a new calculation: everything opened, at each accuracy */
+async function calculation(page) {
+  for (const name of ['Quick look', 'Tight', 'Standard']) {
+    await page
+      .locator('.picks.three .pick', { hasText: name })
+      .click({ timeout: 2000 })
+      .catch(() => {}); // builders have none
+    await page.waitForTimeout(400); // the page itself waits a moment before it asks
+    await settle(page);
+  }
+  await openAll(page);
+}
+
 /* the crystals that the first page offers one after the other */
 async function firstPage(page) {
   for (let i = 0; i < 9; i++) {
@@ -144,9 +157,9 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   for (const g of new Set(boot.examples.map(j => j.group).filter(Boolean))) await visit(page, 'sheet/' + g);
   for (const m of ['cur-Si-diamond', 'cur-GaAs-zincblende', 'por-irmof-1', 'mol-naphthalene'])
     await visit(page, 'material/' + m);
-  for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`);
+  for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`, calculation);
   for (const g of ['bands', 'optics', 'phonons', 'dos', 'relax', 'eos'])
-    await visit(page, `new?m=prj-SrSn2As2&goal=${g}`);
+    await visit(page, `new?m=prj-SrSn2As2&goal=${g}`, calculation);
   for (const p of ['interfaces', 'interfaces?one=cur-Si-diamond', 'defects']) await visit(page, p);
   await visit(page, 'rates', p => rates(p, boot));
   await browser.close();
