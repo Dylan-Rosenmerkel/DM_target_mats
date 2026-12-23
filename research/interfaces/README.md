@@ -1031,6 +1031,14 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | B - P | GaAs | -0.22 | none (+0.03) | +0.29 |
 - **Boron must touch the phosphorus.** On the bare surface boron sits one plane below the top silicon atoms. If it stays there, the charge count triples the shift (mean film potential -0.75 instead of -0.25 of a full Al-P unit, about -0.9 eV): InAs would
   end up far too low. `--sub` runs this case with the same atoms, so the total energies also tell which place boron prefers. Queued.
+- **Aluminium contact (`GaP_AlP_III`, relaxed; stack gap 0.61 eV): the largest shift, and a shallow level.** Ev(GaP) - Ev(Si) = -0.76 eV (strain route) / -0.75 eV (atom route), level at +0.05/+0.06 eV in the thin cell. The group-III atom is a knob
+  for the shift (contact term = distance from the (110) value -0.31 eV), all with the same film and thin cell, phosphorus next to the mixed plane:
+  | mixed plane | contact term | filled level | empty level |
+  |---|---|---|---|
+  | Si/B | -0.25 | none (-0.11) | +0.17 |
+  | Si/Ga | -0.31 | +0.09 | - |
+  | Si/Al | -0.45 | +0.05 | - |
+  For InAs, aluminium moves the bands too far: scaled, the shift is about -0.34 to -0.47 eV and Ec(InAs) - Ev(Si) only 0.02-0.14 eV. **Boron stays the choice for InAs;** aluminium suits a film that starts higher above silicon and still has a gap well above 0.3 eV.
 - **Squeezed InAs is no test of InAs.** On silicon's lattice (-11.6 % in the plane, PBE height 6.93 A) the split p states cross the conduction band: the PBE gap is closed, and the film's upper valence levels are far above those of relaxed InAs. The
   GaAs film is the better stand-in: relaxed GaAs and relaxed InAs both sit about 0.1-0.2 eV below silicon on this contact.
 - **Boron in rows (`--rows`, 2x1).** The runs so far use a checkerboard of silicon and boron, where every phosphorus atom has one boron and one silicon neighbour. Boron on Si(100) is reported in a 2x1 order, i.e. in rows: at one of the two contacts of the cell each
