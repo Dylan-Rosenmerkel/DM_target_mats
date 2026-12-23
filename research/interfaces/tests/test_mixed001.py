@@ -47,3 +47,18 @@ def test_indium_arsenic_contact():
             assert len(nn) == 4
             for j in nn:
                 assert abs(q[j] - bond.get(tuple(sorted((sym[i], sym[j]))), 2.37)) < 0.16          # start bonds sensible
+
+
+def test_thicker_silicon_keeps_contacts_and_bonds():
+    import interface_states as I
+    c, sym, frac = M.cell('GaP', 'III', 5.55); H = c[2][2]; zp = np.array([p[2] for p in frac]).reshape(-1, 2).mean(1) * H
+    z2, H2, s2, f2 = I.thicker(zp, H, sym, frac, 9, 8)
+    assert len(s2) == 56 and s2.count('Si') == sym.count('Si') + 16 and len(z2) == 28
+    d = np.diff(np.r_[z2, H2]); assert abs(d[:16] - d[3]).max() < 1e-9 and np.allclose(np.diff(np.r_[zp, H])[8:], d[16:])
+    L = np.array([5.469, 5.469, H2]); q = np.array(f2)                       # every atom keeps four neighbours
+    r = q[:, None] - q[None]; r = (r - np.round(r)) * L; n = ((np.linalg.norm(r, axis=2) < 2.7).sum(1) - 1); assert (n == 4).all()
+
+
+def test_gallium_phosphide_start_layer_under_gaas():
+    c, sym, frac = M.cell('GaAs', 'III', 5.9, wet='GaP'); pl = [tuple(sym[i:i + 2]) for i in range(0, 40, 2)]
+    assert pl[9] == ('Si', 'Ga') and pl[10] == ('P', 'P') and pl[11] == ('Ga', 'Ga') and pl[12] == ('As', 'As') and pl[18] == ('P', 'P')
