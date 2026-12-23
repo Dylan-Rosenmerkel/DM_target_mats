@@ -33,3 +33,17 @@ def test_quarter_dipole_and_sign():
         s = M.step(V, L, frac, 9, 9, 5.6)
         assert abs(abs(s['step']) - 0.25 * 2 * 1.4) < 0.05 and s['flat_X'] < 0.05          # 2 atoms per plane, 1.4 A
         assert np.sign(s['step']) == np.sign(M.ideal('GaP', side)) == (-1 if side == 'III' else 1)
+
+
+def test_indium_arsenic_contact():
+    bond = M.K.BOND
+    for side, mix, touch in (('III', 'In', 'As'), ('V', 'As', 'In')):
+        pl = M.planes('GaP', side, 9, 9, 'InAs'); assert pl[9] == pl[-1] == ('Si', mix) and pl[10] == pl[18] == (touch, touch)
+        assert pl[:9] == M.planes('GaP', side, 9, 9)[:9] and pl[11:18] == M.planes('GaP', side, 9, 9)[11:18]
+        c, sym, frac = M.cell('GaP', side, 5.54, wet='InAs'); assert sum(M.C.VAL[s] for s in sym) == 160
+        r = np.array(frac) * np.diag(c); L = np.diag(c)
+        for i in range(40):
+            d = r - r[i]; d -= L * np.round(d / L); q = np.linalg.norm(d, axis=1); nn = np.flatnonzero((q > .1) & (q < 3.0))
+            assert len(nn) == 4
+            for j in nn:
+                assert abs(q[j] - bond.get(tuple(sorted((sym[i], sym[j]))), 2.37)) < 0.16          # start bonds sensible
