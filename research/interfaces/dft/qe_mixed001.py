@@ -35,7 +35,7 @@ K.ZV.update(P=5, Al=3, In=13, Sb=15)
 
 RES = os.path.join(HERE, '..', 'results', 'mixed001.json')
 A_SI, ECUT, D_SI = C.A_SI, 60, C.A_SI / 4
-K.BOND.update({('In', 'Si'): 2.58, ('As', 'In'): 2.68, ('As', 'Ga'): 2.50, ('In', 'P'): 2.58, ('Ga', 'P'): 2.39, ('P', 'Si'): 2.32})   # A, start values
+K.BOND.update({('In', 'Si'): 2.51, ('As', 'In'): 2.62, ('As', 'Ga'): 2.47, ('As', 'Si'): 2.41, ('In', 'P'): 2.55, ('Ga', 'P'): 2.39, ('P', 'Si'): 2.32})   # A, relaxed GaP_InAs_III
 EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9)   # static, experiment
 
 

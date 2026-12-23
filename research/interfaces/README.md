@@ -967,15 +967,26 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   value +0.07 is only good to +-0.1 eV; running colder widens the window (0.16 eV of barrier is enough at 30 K).
 - **With indium and arsenic as the contact atoms the shift stays: -0.68 eV** (gallium contact -0.62). Raw value -0.58; the cell had started too tall and left the layers stretched by 1.5 % (Si)
   and 2.4 % (film), so both bulk references were recomputed at the relaxed spacing (`dft/strain_refs.py`). For the plain GaP contacts this correction is only 6 to 12 meV.
-- Running next: the arsenic-first contact, and GaP|Si(110) as an independent check of the midpoint (-0.31 eV).
+- **New concern: bound states at the contact (`dft/interface_states.py`).** The highest filled level at Gamma lies above silicon's bulk valence band: +0.09 eV (gallium contact), +0.31 (phosphorus),
+  +0.37 (indium, with arsenic next). A filled state above Ev(Si) at the contact can catch a hole on its way into silicon. At 40 K a hole leaves a 0.09 eV trap within about a second, but stays in a 0.3 eV
+  one. What counts is then the chance of being caught in one pass, which is small for a layer this thin in a strong field, but not yet calculated. The indium-arsenic layer is squeezed 10 % onto silicon's
+  lattice here, which pushes hole levels up; in a relaxed InAs film it should lie lower. State maps of the other contacts are queued.
+- **How often is a hole caught there? About 2-12 % per hole (`scripts/contact_capture.py`, estimate).** One hole band, a well on the two contact planes fitted to the bound level, one-optical-phonon
+  emission (deformation potential 6.6-13e8 eV/cm). The layer is so thin that a passing hole is rarely caught, and the result hardly depends on the depth of the level (0.09-0.37 eV), the width of the
+  well (2-8 A), the hole energy or the field (1-7 kV/cm); the phonon coupling dominates the error. A caught hole is lost for good from levels deeper than about 0.1 eV at 40 K. So the levels cost signal, a few
+  per cent, and do not rule the contact out. Not included: polar phonons, patches, other capture routes.
+- **What the levels must satisfy instead:** they must lie below the film's conduction band, or electrons spill from the contact into the film and leave it charged. For InAs that is Ec(InAs) - Ev(Si) = 0.22-0.24 eV.
+  The gallium contact (0.09) passes; the In-As contact as computed on GaP (0.37, In-As planes squeezed 10 %) does not. Open: how far the level falls when the InAs film is relaxed.
+- Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
   Earlier DFT is said to find a contact with a mixed Si/Ga plane the most stable ([Vienna group](https://uscholar.univie.ac.at/detail/o:936698.pdf), not read yet). Two neutral, inequivalent contacts are also what explained Ge between GaAs and AlAs ([Biasiol et al., PRL 69, 1283](https://dx.doi.org/10.1103/physrevlett.69.1283)).
 - Open: whether growth gives one contact over the whole wafer (a patch of the wrong kind sits ~0.6 eV higher and traps holes), and whether the shift carries over to a relaxed, 11.5 % mismatched InAs film.
 
-**2026-12-23, germanium with half an Al-P layer (queue 94).** Relaxed, stack gap 0.33 eV. The layer lowers strained Ge on Si(100) by 0.57 to 0.62 eV (against the older Si|Ge stack; a
-baseline with the same settings is queued), from about +0.94 to +0.37 eV with spin-orbit coupling. In silicon alone the same layer gave 0.65 eV, so it acts almost the same under another film. A
-relaxed Ge film (+0.50 eV) would end near -0.1 eV, where holes flow into silicon. Measured layers of this kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
+**2026-12-23, germanium with half an Al-P layer (queue 94).** Relaxed, stack gap 0.33 eV, corrected for 0.5 % leftover strain in the film (`dft/strain_refs.py`, -0.08 eV). Mean valence level of the
+strained Ge film: -0.04 eV against silicon, and about +0.60 eV without the layer (older Si|Ge stack; a baseline with the same settings is queued). **The layer shifts germanium by about 0.65 eV, the same
+as in pure silicon.** So its shift can be added to a line-up without recalculating it for each film. A relaxed Ge film (+0.50 eV) would end near -0.15 eV, where holes flow into silicon. Measured layers of this
+kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
 
 ## 4. Next steps (in order)
 
