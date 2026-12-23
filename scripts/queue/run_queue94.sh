@@ -17,11 +17,20 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f kcheck.py >/dev/null; do sleep 10; done           # k-point check started by hand
+while pgrep -f "python .*qe_(dipole|mixed)001.py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
 job dipole001 Ge_AlP1_pn $W --X Ge --p Al --n P --cov 1
+# 2026-12-23: both GaP contacts done (0.61 eV apart). Next: the same with In and As at the contact, and GaP|Si(110) as the reference between them
+job mixed001 GaP_InAs_III $M --X GaP --side III --wet InAs
+job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs
+R=$DMT_WORK/interfaces/SiGaP110; mkdir -p $R
+if [ ! -f $R/offset.json ]; then
+  log "GaP(110) reference"
+  nice -n 5 python $D/qe_offset.py --A Si --B GaP --orientation 110 --apar mean --nA 4 --nB 4 --ecut 60 --np 4 --nk 2 --work $R >> $DMT_WORK/queue94_GaP110.log 2>&1 \
+    && log "GaP(110) done: $(grep dEv $DMT_WORK/queue94_GaP110.log | tail -n1)" || log "GaP(110) FAILED (see queue94_GaP110.log)"
+fi
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
