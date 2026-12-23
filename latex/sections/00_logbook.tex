@@ -2,6 +2,17 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-22 -- Atomic dipole layers can move the bands at a Si(100) contact}
+Most narrow-gap absorbers fail on silicon because their valence band lies above silicon's, so holes stay in the film. A sheet of acceptor atoms next to a sheet of donor atoms
+adds a sudden potential step: the electrons pair up in the bonds between them, no free charge remains, and the step is only 0.14~nm wide, so holes pass. With the acceptors on the silicon side the film's bands move down.
+\begin{itemize}
+\item DFT for half a layer of Al and half a layer of P in Si(100): $-0.68$~eV with the atoms on ideal sites, $-0.65$~eV relaxed. Point charges give $-0.69$~eV ($D\approx1.4$~eV per full layer).
+\item Measured steps of this kind in germanium are smaller, 0.35--0.45~eV. Relaxation does not explain that, so mixing during growth is the likely reason. We plan with at most 0.4~eV.
+\item What is needed: InAs $-0.10$, InAs$_{0.7}$Sb$_{0.3}$ $-0.28$, Ge $-0.53$, InSb $-0.69$~eV. InAs is the target: a 5~$\mu$m film would gain $\times3.2$ over today's limits at about 45~K.
+\item The contact may supply the step without foreign atoms. A flat III--V contact on Si(100) is charged; mixing half of one plane cures it in two ways, which point charges place 0.3~eV below and above the average. DFT for GaP on Si(100) is running.
+\end{itemize}
+Files: \texttt{research/interfaces/dft/qe\_dipole001.py}, \texttt{qe\_mixed001.py}, \texttt{results/dipole\_targets.md}.
+
 \subsection*{2026-12-22 -- Thin SiGe wells in Si(100): colder is better, warmer does not pay}
 We computed five thin germanium layers buried in Si(100) and, from each, the height $\varphi$ of the step that keeps a hole on the layer (PBE line-up, spin--orbit added; $\pm0.1$~eV).
 The step sets both the smallest energy that can be detected and the temperature at which heat no longer frees holes.
