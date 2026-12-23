@@ -16,6 +16,9 @@ Result 2026-12-23 (relaxed): -0.62 / 0.00 eV, difference 0.61 eV (point charges 
 --wet InAs: the same film, but the mixed plane and the film's first plane are In and As, as they would be under InAs. An InAs film itself cannot be
 done this way (11.5 % mismatch, no PBE gap); this tests whether the contact term survives the real contact atoms.
 
+--wet BP: boron in the mixed plane, then P. Half a layer of boron is what Si(100) takes up in order (2x1) and fully active, so it is the contact a silicon lab can make;
+boron is also silicon's shallowest group-III acceptor (45 meV; Al 69, Ga 73, In 155), so its contact level may be the shallowest.
+
     python qe_mixed001.py --X GaP --side III --np 4
     python qe_mixed001.py --X GaP --side III --wet InAs --np 4
     python qe_mixed001.py --summary
@@ -31,11 +34,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import qe_dipole001 as C                                     # noqa: E402
 import qe_contact001 as K                                    # noqa: E402  (strained bulk film)
 Q, paths = C.Q, C.paths
-K.ZV.update(P=5, Al=3, In=13, Sb=15)
+K.ZV.update(P=5, Al=3, In=13, Sb=15, B=3)
+Q.SPECIES.setdefault('BP', ('B', 'P')); Q.MASS.setdefault('B', 10.81)
 
 RES = os.path.join(HERE, '..', 'results', 'mixed001.json')
 A_SI, ECUT, D_SI = C.A_SI, 60, C.A_SI / 4
 K.BOND.update({('In', 'Si'): 2.51, ('As', 'In'): 2.62, ('As', 'Ga'): 2.47, ('As', 'Si'): 2.41, ('In', 'P'): 2.55, ('Ga', 'P'): 2.39, ('P', 'Si'): 2.32})   # A, relaxed GaP_InAs_III
+K.BOND.update({('B', 'Si'): 2.10, ('B', 'P'): 2.05, ('Al', 'Si'): 2.44, ('Al', 'P'): 2.38})     # start values; boron stretched on silicon's lattice
 EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9)   # static, experiment
 
 
