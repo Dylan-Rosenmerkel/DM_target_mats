@@ -109,7 +109,7 @@ drops the negative part that belongs to it.
 | Critical temperature (K), μ* = 0.10 | Alone | Formula with the modulus, highest value | Causal form, resonance of strength 1 |
 |---|---|---|---|
 | Aluminium | 1.18 | 242 (damping 1 meV), 17 (10 meV) | below 0.8 at every energy tried |
-| MgB2, isotropic | 18.4 | 889 (damping 1 meV), 179 (10 meV) | below 2.0 at every energy tried |
+| MgB2, isotropic | 18.7 | 842 (damping 1 meV), 179 (10 meV) | below 2.0 at every energy tried |
 
 - In a model of two oscillators that can be solved exactly, the attraction next to the resonance is 0.012 of the bare interaction; alone it is
   0.048. The causal form gives 0.0125. The formula with the modulus gives 0.030 to 0.29 and grows without limit as the damping shrinks.

@@ -1,0 +1,13 @@
+
+  Electron-phonon coupling constant, lambda 
+
+ Broadening   0.0050 lambda       0.9448 dos(Ef)  4.3965 omega_ln [K]    724.0465
+ Broadening   0.0100 lambda       0.7700 dos(Ef)  4.6976 omega_ln [K]    720.5591
+ Broadening   0.0150 lambda       0.7117 dos(Ef)  4.7669 omega_ln [K]    722.2869
+ Broadening   0.0200 lambda       0.6685 dos(Ef)  4.7465 omega_ln [K]    722.4941
+ Broadening   0.0250 lambda       0.6330 dos(Ef)  4.7007 omega_ln [K]    722.1047
+ Broadening   0.0300 lambda       0.6030 dos(Ef)  4.6445 omega_ln [K]    721.3923
+ Broadening   0.0350 lambda       0.5771 dos(Ef)  4.5840 omega_ln [K]    720.4800
+ Broadening   0.0400 lambda       0.5546 dos(Ef)  4.5224 omega_ln [K]    719.4546
+ Broadening   0.0450 lambda       0.5346 dos(Ef)  4.4618 omega_ln [K]    718.3756
+ Broadening   0.0500 lambda       0.5168 dos(Ef)  4.4034 omega_ln [K]    717.2785

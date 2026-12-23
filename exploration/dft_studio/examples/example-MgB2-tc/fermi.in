@@ -12,8 +12,8 @@
   ibrav = 0
   nat = 3
   ntyp = 2
-  ecutwfc = 49.9791
-  ecutrho = 199.9163
+  ecutwfc = 67.6188
+  ecutrho = 270.475
   occupations = 'smearing'
   smearing = 'mv'
   degauss = 0.01984463

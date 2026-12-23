@@ -157,7 +157,7 @@ def figure(spectra, S, energies, couplings, G):
     ax[1].text(
         s['energy_meV'][-1],
         low * 1.12,
-        f'causal: below {low:.2g} K at every energy',
+        f'causal: < {low:.2g} K',
         ha='right',
         color=ink,
         fontsize=8,
