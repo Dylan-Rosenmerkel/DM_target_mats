@@ -20,6 +20,10 @@ page('speed', async box => {
           () => composite(d.composite),
           true,
         ),
+      d.shifted_symmetry &&
+        more('Every symmetry of the crystal', 'fewer k-points, and better forces, in GPAW', () =>
+          shiftedSymmetry(d.shifted_symmetry),
+        ),
       d.relaxation &&
         more('Fewer steps in a relaxation', 'look along each direction before choosing the next', () =>
           relaxations(d.relaxation),
@@ -229,7 +233,7 @@ function lessons(d) {
       `On one small machine, k-point pools change little (here ${pct(pools - 1)}). They pay off on many cores, and each pool needs its own memory.`,
     mixing.every(r => r?.ok) &&
       `Local Thomas–Fermi mixing needed ${mixing[1].steps} steps where the default needed ${mixing[0].steps}.`,
-    'The standard Davidson solver is hard to beat. The other solvers were slower on both cells or gained a few percent.',
+    'The standard Davidson solver is hard to beat. The other solvers were slower or gained a few percent.',
   ].filter(Boolean);
 }
 const pct = x => `${x < 0 ? '−' : '+'}${Math.round(100 * Math.abs(x))} %`;
@@ -424,11 +428,41 @@ function mixedPrecision(M) {
   );
 }
 
+/* screw axes and glide planes, which GPAW leaves out unless it is asked */
+function shiftedSymmetry({ count, crystals, hybrid }) {
+  const NAME = { quartz: 'Quartz', wurtzite: 'Wurtzite ZnO', rutile: 'Rutile TiO₂', hcp: 'Magnesium' };
+  const pair = (L, digits) => (L ? L.map(v => fmt(v, digits)).join(' → ') : '–');
+  return h(
+    'div.gap',
+    h(
+      'p',
+      'Many crystals look the same only after a turn combined with a shift: screw axes and glide planes. GPAW ignores these unless told otherwise, and then calculates k-points that symmetry already knows. Its real-space grid also misses them, which puts an error into the forces. Studio switches them on.',
+    ),
+    table(
+      ['Crystal', 'k-points', 'Time (s)', 'Error of the forces (meV/Å)'],
+      Object.entries(crystals).map(([k, r]) => [
+        NAME[k] || k,
+        pair(r.k, 3),
+        pair(r.seconds, 3),
+        pair(r.force_error_meV_A, 2),
+      ]),
+    ),
+    h(
+      'p.muted.small',
+      `Without → with. Of ${count.materials} crystals in the library, ${count.fewer} need fewer k-points, half of these at least ${fmt(count.median, 2)} times fewer, the best ${fmt(count.most, 2)} times. Crystals without such symmetries gain nothing.`,
+    ),
+    h(
+      'p',
+      h('b', 'Not for hybrids. '),
+      `There GPAW applies the turn but forgets the shift. For selenium with HSE06 the energy then comes out ${fmt(hybrid.on.energy - hybrid.off.energy, 2)} eV wrong, without any warning. Studio keeps them off for hybrids and response calculations.`,
+    ),
+  );
+}
 function automatic() {
   return h(
     'ul',
     [
-      'Reduces the k-points by symmetry and shares them over the cores before anything else.',
+      'Reduces the k-points by every symmetry of the crystal, screw axes and glide planes included, and shares the rest over the cores.',
       'Works with real wave functions when Γ is the only k-point (Quantum ESPRESSO): half the plane waves, same energy.',
       'Uses one thread per process. Threads were slower in every test here.',
       'Adds spin-orbit coupling after the electron cycle where the program allows it (GPAW).',

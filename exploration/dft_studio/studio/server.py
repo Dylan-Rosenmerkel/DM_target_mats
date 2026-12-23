@@ -435,7 +435,14 @@ def speed():
     """Constants of the cost law and the measurements of exploration/speed (whatever is there)."""
     d = {'cost': {'gpaw': {**workflow.STEP, 'runs': 0, **workflow.COST.get('gpaw', {})}}}
     folder = os.path.join(os.path.dirname(ROOT), 'speed', 'results')
-    for name in ('qe_scf_large', 'qe_scf_heavy', 'composite', 'relaxation', 'mixed_precision'):
+    for name in (
+        'qe_scf_large',
+        'qe_scf_heavy',
+        'composite',
+        'relaxation',
+        'mixed_precision',
+        'shifted_symmetry',
+    ):
         r = read_json(os.path.join(folder, name + '.json'))
         if r:
             d[name] = r

@@ -1,38 +1,110 @@
 # Making long DFT calculations shorter
 
-Five ways to spend less time on the same answer, each measured on this machine (4 cores, 15 GB) with the script named next to it.
-All results are in `results/*.json`; DFT Studio shows them on its **Speed** page.
+Ways to spend less time on the same answer, each measured on this machine (4 cores, 15 GB) with the script named next to it.
+The numbers are in `results/*.json`; DFT Studio shows them on its **Speed** page.
 
-@@TABLE@@
+| What | Gain | Same answer? | Script |
+|---|---|---|---|
+| Use screw axes and glide planes in GPAW | quartz 1.8 times faster; 229 of 806 library crystals need fewer k-points, up to 3.1 times | yes, and the forces get better; **not** with hybrids | `shifted_symmetry.py` |
+| Real wave functions when Γ is the only k-point (Quantum ESPRESSO) | Si64: 1.8 times faster, half the memory | yes | single run, see below |
+| Look along each direction in a relaxation (BFGS with line search) | half the force calls for a silicon vacancy with DFT (60 → 31) | yes, within 1 meV | `relaxation.py` |
+| Processes, not threads | one process with 4 threads is 2.6 times slower than 4 processes | yes | `qe_scf_bench.py` |
+| Local Thomas–Fermi mixing (SrSn₂As₂) | 10 % | yes | `qe_scf_bench.py` |
+| Other solvers than Davidson | none: 1.2 to 2.4 times slower | yes | `qe_scf_bench.py` |
+| Looser k-points for forces of semiconductors | spacing 1.4 times wider, about 2.7 times fewer points | within 0.1 %; **not** in metals | `force_grid.py` |
+| Single precision for the early solver steps | 1.3 times on a small test problem | yes, 10⁻¹¹ eV | `mixed_precision.py` |
 
-## 1. Which Quantum ESPRESSO settings matter?
+## 1. Symmetries with a shift
 
-`qe_scf_bench.py` runs the same self-consistent calculation with different solver, mixing and parallel settings, and checks that the energy
-is the same every time. It is: all finished runs agree within 10⁻⁹ Ry per atom.
+Many crystals repeat only after a turn combined with a shift along the axis. GPAW ignores these symmetries unless it is told
+`symmetry={'symmorphic': False}`. This costs k-points. It also costs accuracy, which was the surprise: the real-space grid GPAW then
+chooses does not fit the crystal, and the forces are wrong by an amount that stops relaxations from converging.
 
-@@QE@@
+| Crystal | k-points | Time (s) | Error of the forces (meV/Å) |
+|---|---|---|---|
+| Quartz | 24 → 13 | 56 → 31 | 82 → 14 |
+| Wurtzite ZnO | 24 → 21 | 10.6 → 11.4 | 54 → 7 |
+| Rutile TiO₂ | 28 → 24 | 40 → 31 | not measured |
+| Mg (hcp) | 95 → 95 | 22.7 → 25.7 | not measured |
 
-## 2. Mixed precision
+With the same grid, both ways give the same energy (2·10⁻⁷ eV with PBE; also checked with LDA, r2SCAN, TB09, GLLB-SC, vdW-DF2, +U,
+magnetic and with spin-orbit coupling).
 
-@@MIXED@@
+**With hybrids the result is wrong, without a warning.** Selenium with HSE06 gives −18.97 eV instead of −24.43 eV. In GPAW 26.11
+`new/pw/hybrids.py` turns the orbitals but does not apply the shift. DFT Studio therefore never uses these symmetries there.
+
+The cell must be written with enough digits: with 8 decimals GPAW finds 2 of the 6 symmetries of quartz, with 12 all of them.
+
+## 2. Which Quantum ESPRESSO settings matter?
+
+`qe_scf_bench.py` runs the same self-consistent calculation with one setting changed at a time. All finished runs agree within 10⁻⁹ Ry
+per atom, so only the time differs. SrSn₂As₂ with spin-orbit coupling, the better of two
+runs (\*: only one run):
+
+| Setting | Time (s) | Steps |
+|---|---|---|
+| 4 processes, no pools (baseline) | 82 | 13 |
+| 2 pools / 4 pools | 94 / 84 | 13 |
+| 2 processes with 2 threads | 119 | 13 |
+| 4 pools, local Thomas–Fermi mixing | **75** | 11 |
+| 4 pools, mixing 0.3 instead of 0.7 | 91 | 14 |
+| 4 pools, larger Davidson subspace | 86 \* | 13 |
+| 4 pools, RMM-DIIS | 102 \* | 14 |
+| 4 pools, density from a coarse k-grid first | 109 \* | 12 |
+| 4 pools, conjugate gradients | 153 | 15 |
+| 4 pools, ParO | 197 \* | 13 |
+| 1 process with 4 threads | stopped at 200 | – |
+
+Repeats of the same run differ by up to 8 % (with threads 23 %), so differences below 10 % mean nothing. On four cores of one machine
+pools do not help: the cores share the memory bandwidth whichever way the work is split.
+
+For 64 silicon atoms at Γ the baseline takes 96 s; 2 × 2 threads 157 s; one process with 4 threads 249 s. Real wave functions
+(`K_POINTS gamma`) took 54 s and 446 instead of 841 MB. That last one is a single run that is not in `results/`.
 
 ## 3. Relaxations
 
-@@RELAX@@
+Every step of a relaxation is a full calculation, so fewer steps is time saved one to one. Force calls until the largest force is below
+0.02 eV/Å:
 
-## 4. Adding up cheap calculations
+| Case | BFGS (ASE default) | With line search | FIRE | Preconditioned L-BFGS |
+|---|---|---|---|---|
+| Cu, 31 to 499 atoms, classical | 13 to 16 | **6 to 7** | 33 to 36 | 9 |
+| Si, 7 to 511 atoms, classical | 13 to 22 | **11 to 12** | 38 to 49 | 11 to 13 |
+| Si vacancy, 31 atoms, DFT | 60 (616 s) | **31** (285 s) | – | – |
+| Strained GaAs with its cell, DFT | 18 (104 s) | **16** (72 s) | – | – |
 
-@@COMPOSITE@@
+The classical cases average three random displacements. A preconditioner made for large metals is no better here, and it failed to finish
+the Si vacancy with DFT. DFT Studio uses the line search.
 
-## 5. Where the time goes
+## 4. How dense a grid do forces need?
 
-@@COST@@
+`force_grid.py` moves one atom by 0.02 Å. In Si and GaAs a k-point spacing of 0.28 per Å keeps all forces within 0.1 % of the converged
+restoring force. In Al the same spacing leaves more than 10 %, and even 0.16 per Å still 3 %. Vibrations and defects in semiconductors
+can therefore use a grid 1.4 times wider than energies need; metals cannot.
 
-## What DFT Studio does with this
+## 5. Mixed precision
 
-@@STUDIO@@
+`mixed_precision.py` solves the inner problem of a plane-wave code (lowest bands of kinetic energy plus local potential) with a block
+Davidson solver, starting in single and finishing in double precision. For 8 atoms this is 1.28 times faster with the same eigenvalues
+to 10⁻¹¹ eV; single precision alone stops at 3·10⁻⁵ eV. The gain should grow with the size, because large arrays no longer fit the
+cache, but **sizes above 8 atoms have not been measured**. None of the three programs offers this today.
 
-## What was not tested
+## 6. Where the time goes
 
-GPUs, more than four cores and more than one node. On a cluster the parallel settings behave differently: there k-point pools are the
-first thing to use, because groups of k-points hardly talk to each other. The solver ranking can change with the number of bands per core.
+`calibrate.py` fits the time of one self-consistency step to three terms, from the logs of finished runs:
+
+    t = a · bands · N · log₂N  +  b · bands² · N  +  c      (N plane waves, per k-point)
+
+| Program | a (ns) | b (ns) | c (ms) | Runs | 8 of 10 runs take |
+|---|---|---|---|---|---|
+| GPAW | 91 | 14 | 15 | 188 | 0.7 to 2.5 times the estimate |
+| Quantum ESPRESSO | 237 | 65 | 8 | 39 | 0.55 to 2.65 times |
+
+Per step, r2SCAN costs 2.6 times and HSE06 about 420 times as much as PBE. The constants are in `dft_studio/data/cost.json` and give the
+time estimates in DFT Studio. Many of these runs shared the machine with others, which is why the spread is wide.
+
+## What was not measured
+
+- `composite.py` (adding up cheap calculations instead of one expensive one) is written but **has not been run**.
+- GPUs, more than four cores and more than one node. On a cluster the parallel settings behave differently: there k-point pools are the
+  first thing to use, because groups of k-points hardly talk to each other. The solver ranking can change with the number of bands per core.

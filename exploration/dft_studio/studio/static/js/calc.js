@@ -1464,12 +1464,13 @@ function libxcPicker(chosen, changed) {
     clear(
       out,
       table(
-        ['Name', 'Kind', 'Part', 'Description', ''],
+        ['Name', 'Kind', 'Part', 'Description', 'Gap of Si (eV)', ''],
         hits.map(x => [
           h('code', x.id),
           x.family.replace('MGGA', 'meta-GGA'),
           PART[x.kind],
           x.name,
+          x.si_gap,
           h(
             'button.sm',
             {

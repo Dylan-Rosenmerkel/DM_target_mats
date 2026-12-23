@@ -59,7 +59,11 @@ def test_gpaw_finds_every_symmetry_of_the_written_cell(work, quartz):
 
 
 def test_pbe_from_its_parts_in_libxc_is_pbe(work, si):
+    """The totals differ by a constant 0.5 meV of the frozen cores; the energy of a stretch and the gap must not."""
+    stretched = si.copy()
+    stretched.set_cell(1.03 * si.cell, scale_atoms=True)
     parts = {'functional': 'libxc', 'xc': ['GGA_X_PBE', 'GGA_C_PBE']}
-    a, b = calculate(si, 'scf', 'gpaw'), calculate(si, 'scf', 'gpaw', **parts)
-    assert abs(a['energy_eV'] - b['energy_eV']) < 1e-4
-    assert abs(a['gap']['gap'] - b['gap']['gap']) < 1e-3
+    R = [[calculate(at, 'scf', 'gpaw', **p) for at in (si, stretched)] for p in ({}, parts)]
+    a, b = (x[1]['energy_eV'] - x[0]['energy_eV'] for x in R)
+    assert abs(a - b) < 2e-5
+    assert abs(R[0][0]['gap']['gap'] - R[1][0]['gap']['gap']) < 1e-3

@@ -46,10 +46,10 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 | Page | Content |
 |---|---|
 | **Materials** | 454 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 436 structure types, with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input); search 14 online databases |
-| **New calculation** | 15 kinds of calculation, functionals with advice on when to use each, settings explained one by one, warnings before you start, time and memory estimates, the input files (editable) |
+| **New calculation** | one screen: material, question, accuracy, functional, program and settings, each with the reason it was suggested and open to change; 15 kinds of calculation or whole sets; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
-| **Runs** | live progress, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; opens results computed elsewhere |
+| **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; opens results computed elsewhere |
 | **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
 | **Methods** | all functionals, programs and how they were tested |
 | **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, hydrogen model |
@@ -65,7 +65,7 @@ loss function at finite momentum), Wannier functions, surfaces, interfaces and d
 | | GPAW | Quantum ESPRESSO | ABINIT | VASP |
 |---|---|---|---|---|
 | Runs from Studio | yes | yes | yes | writes the inputs, reads the results |
-| Functionals | all of libxc, hybrids, TB09 | those built in; libxc if compiled with it | libxc | – |
+| Functionals (41 ready-made) | 32, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 34; three of them, and libxc, only if compiled with it | 7 | 34 in the inputs |
 
 ## How it is built
 
@@ -88,7 +88,7 @@ studio/
   static/         the page
 data/             material and functional tables, with the scripts that made them
 examples/         finished runs that open without any DFT program
-tests/            python -m pytest tests
+tests/            python -m pytest tests (test_real_runs.py runs GPAW; home.cjs, open.cjs and pages.cjs drive a browser)
 docs/results_format.md   what is in results.json
 ```
 
@@ -100,8 +100,11 @@ To add a program, write `engines/<name>.py` with `build(job)` returning the file
 
 What was checked, and against what:
 
-- Every functional on the list was run in every program that offers it (`data/functional_tests.json`); combinations that
-  fail are marked and explained on the Methods page.
+- 39 of the 41 ready-made functionals were run on silicon in every program that offers them except VASP
+  (`data/functional_tests.json`); combinations that fail are marked and explained on the Methods page. The two with a
+  Hubbard U have no silicon test, because silicon has no such electrons.
+- Every part that can be chosen from libxc was run once on silicon with GPAW (`data/libxc_tests.json`). That shows it runs
+  and converges. It does not show that it is accurate, or that every combination makes sense.
 - Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
 - Outputs of Quantum ESPRESSO opened from elsewhere: the 30 pw.x outputs of this project and all runs made by Studio give the energies,
   forces and band energies that ASE and Studio's own collector find.

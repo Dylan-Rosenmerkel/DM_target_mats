@@ -55,10 +55,14 @@ UNKNOWN = {
 
 
 def libxc():
-    """Every functional of libxc with a usability verdict for the "any libxc" option: {id: row + usable, why}."""
+    """Every functional of libxc with a usability verdict for the "any libxc" option: {id: row + usable, why, si_gap}.
+
+    si_gap: gap of silicon (eV) from data/make_libxc_tests.py, which ran each of them once in GPAW. A test of running, not of accuracy.
+    """
     global _LIBXC
     if _LIBXC is None:
-        _LIBXC = {}
+        rows = {}
+        tested = read_json(os.path.join(_D, 'libxc_tests.json'), {})
         for r in data('libxc')['functionals']:
             why = (
                 ''
@@ -78,7 +82,11 @@ def libxc():
                 why = 'a potential with no energy, at which the engines stop (TB09 is in the main list)'
             elif not why and 'electron-proton' in r['name']:
                 why = 'made for the attraction between electrons and quantum protons'
-            _LIBXC[n] = dict(r, usable=not why, why=why)
+            t = tested.get(n, {})
+            if not why and t and not t['ok']:
+                why = 'a functional that did not run on silicon: ' + t['error']
+            rows[n] = dict(r, usable=not why, why=why, si_gap=t.get('gap'))
+        _LIBXC = rows
     return _LIBXC
 
 

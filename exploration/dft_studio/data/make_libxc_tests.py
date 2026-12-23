@@ -70,7 +70,10 @@ def run(row):
 def main(cores, only):
     from studio import methods as M
 
-    rows = [r for r in M.libxc().values() if (r['id'] in only if only else r['kind'] in 'XC' and r['usable'])]
+    def offered(r):
+        return r['usable'] or r['why'].startswith('a functional that did not run')
+
+    rows = [r for r in M.libxc().values() if (r['id'] in only if only else offered(r))]
     out = {}
     if only and os.path.exists(OUT):
         with open(OUT) as f:

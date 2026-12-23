@@ -45,8 +45,8 @@ const { chromium } = require('playwright');
 
   /* a functional put together from the parts in libxc */
   await line('Functional').locator('summary').first().click();
-  await page.click('summary:has-text("All functionals")');
-  await page.click('summary:has-text("Expert")');
+  await line('Functional').locator('summary:has-text("All functionals")').click();
+  await line('Functional').locator('summary:has-text("Expert")').click();
   await page.click('.pick:has-text("Any libxc functional")');
   await page.waitForSelector('.msg:has-text("Choose one combined functional")');
   for (const part of ['GGA_X_B88', 'GGA_C_LYP']) {

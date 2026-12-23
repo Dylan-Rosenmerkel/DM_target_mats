@@ -111,8 +111,12 @@ function libxcTable() {
       out,
       h('p.muted.small', `${L.length} functionals`),
       table(
-        ['Name in libxc', 'Description'],
-        L.slice(0, 120).map(x => [h('span.mono', x.id), x.name || '']),
+        ['Name in libxc', 'Description', 'In Studio'],
+        L.slice(0, 120).map(x => [
+          h('span.mono', x.id),
+          x.name || '',
+          x.usable ? `yes; silicon gap ${fmt(x.si_gap, 3)} eV` : `no: ${x.why}`,
+        ]),
         { scroll: true },
       ),
       L.length > 120 && h('p.muted.small', 'First 120 shown. Search to narrow down.'),
