@@ -6,7 +6,7 @@ import os
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
-from . import gpaw_excited, wannier
+from . import gpaw_excited, gpaw_gw, gpaw_topology, wannier
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
@@ -185,6 +185,13 @@ def script(job):
             s, opts, sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms'])
         )
         extra['nbands'], response = n + spare, {'bands': n}
+    elif g == 'gw':
+        n = int(opts.get('nc') or 4)
+        extra['nbands'], extra['parallel'] = -(n + 8), {'domain': 1}
+        response = {'bands': -4}
+    elif g == 'topology':
+        extra['nbands'], response = -nsoc, {'bands': -6}
+        s = gpaw_topology.centred(s)
     elif soc and g == 'scf':
         extra['nbands'] = -nsoc
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 else 1e-6}
@@ -201,9 +208,15 @@ def script(job):
         'from gpaw import GPAW, PW, FermiDirac',
         'from gpaw.mpi import world',
     ]
-    if soc:
+    if soc or g == 'topology' or (g == 'gw' and p.get('soc')):
         imp.insert(0, 'import inspect')
         imp.append('from gpaw.spinorbit import soc_eigenstates')
+    if g == 'topology':
+        imp[imp.index('from gpaw.mpi import world')] = 'from gpaw.mpi import serial_comm, world'
+    if g == 'gw':
+        imp.insert(imp.index('import time'), 'import shutil')
+        imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0, EXXVXCCalculator')
+        imp.append('from scipy.ndimage import map_coordinates')
     H = [
         f'"""{job["name"]}: {M.get(M.GOALS, g)["name"].lower()} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
         f'Text output goes to gpaw.txt, numbers to results.json.\n"""',
@@ -231,6 +244,11 @@ def script(job):
     if g != 'interface':
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
+            + (
+                '# The atoms are moved together so that the origin is a centre of inversion.\n'
+                if g == 'topology' and S.inversion_centre(S.from_dict(s)) is not None
+                else ''
+            )
             + _atoms('atoms', s, mom)
         )
     common = COMMON
@@ -876,6 +894,8 @@ BODY = {
     'defect': _defect,
     'tddft': gpaw_excited.tddft,
     'wannier': gpaw_excited.wannier,
+    'gw': gpaw_gw.gw,
+    'topology': gpaw_topology.topology,
 }
 
 

@@ -146,6 +146,7 @@ def pseudo_dirs():
         + [os.path.join(WORK, 'pseudo')]
         + ([os.environ['ESPRESSO_PSEUDO']] if os.environ.get('ESPRESSO_PSEUDO') else [])
         + sorted(glob.glob(os.path.join(REPO, 'dft', '*', 'pseudo')))
+        + [os.path.join(WORK, 'pseudodojo')]  # studio/pseudofiles.py
     )
     return [d for d in dict.fromkeys(L) if os.path.isdir(d)]
 

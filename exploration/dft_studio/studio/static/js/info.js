@@ -444,6 +444,13 @@ page('settings', box => {
           }),
           'One per line. UPF or psp8 files, for Quantum ESPRESSO and ABINIT. The set of this repository is always included.',
         ),
+        S.boot.pseudo_set.files
+          ? h('p.small.muted', `PseudoDojo set: ${S.boot.pseudo_set.files} files, for 72 elements.`)
+          : h(
+              'div.row',
+              getPseudos(show),
+              h('span.small.muted', '72 elements, with and without spin-orbit coupling'),
+            ),
         h('p.small.muted', 'Runs are kept in ', h('span.mono', S.boot.work)),
       ),
     ),

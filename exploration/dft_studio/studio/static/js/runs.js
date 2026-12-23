@@ -293,24 +293,33 @@ const DRAW = {
     const win = bandWindow(r);
     const box = h('div');
     const options = [];
-    if (r.bands) options.push(['bands', r.bands_soc ? 'Without spin-orbit' : 'Bands']);
+    /* a GW run has the bands before the correction too: both are drawn from the top of their filled bands */
+    const from = r.bands_dft && r.bands && fn(d.job.params.functional).name;
+    if (r.bands)
+      options.push(['bands', from ? `GW and ${from}` : r.bands_soc ? 'Without spin-orbit' : 'Bands']);
     if (r.bands_soc) options.push(['bands_soc', 'With spin-orbit']);
+    const before = b => {
+      const up = (r.gap_path_scalar || r.gap_path).vbm - (r.gap_path_dft_scalar || r.gap_path_dft).vbm;
+      return { name: from, x: b.x, e: r.bands_dft.e.map(s => s.map(k => k.map(v => v + up))) };
+    };
     const base = r.bands || r.bands_soc;
     if (!base) return null;
     const w = r.wannier && r.wannier.bands;
     const draw = k => {
       const b = r[k];
+      const old = from && k === 'bands';
+      const own = r.gap_path_scalar && k === 'bands' ? bandWindow({ gap_path: r.gap_path_scalar }) : win;
       clear(
         box,
         bandChart({
-          ...win,
+          ...own,
           x: b.x || base.x,
           ticks: b.ticks || base.ticks,
           e: b.e,
           lim: w ? null : [-8, Math.max(8, (win.lines[1] ? win.lines[1].y : 0) + 5)],
           file: `${d.job.id}-${k}`,
-          names: w ? ['Direct calculation'] : null,
-          over: w && { name: 'From the Wannier functions', x: w.x, e: w.e },
+          names: w ? ['Direct calculation'] : old ? ['GW'] : null,
+          over: w ? { name: 'From the Wannier functions', x: w.x, e: w.e } : old && before(b),
         }),
       );
     };
@@ -770,6 +779,41 @@ const DRAW = {
     show(1);
     return box;
   },
+  gw(r, d) {
+    const P = d.extra.gw.points;
+    const dots = (name, color, pick) => {
+      const L = P.filter(pick);
+      return { name, x: L.map(p => p[0]), y: L.map(p => p[1]), color, points: true };
+    };
+    return h(
+      'div',
+      chart({
+        series: [
+          dots('Filled states', 'var(--filled)', p => p[3] && p[4]),
+          dots('Empty states', 'var(--empty)', p => !p[3] && p[4]),
+        ],
+        x: { label: 'Energy before (eV, from the highest filled state)' },
+        y: { label: 'Shift by GW (eV)' },
+        hlines: [{ y: 0, fit: true }],
+        file: d.job.id + '-gw-shifts',
+        height: 280,
+      }),
+      h('p.muted.small', 'One dot per state and k-point. The step at zero is what opens the gap.'),
+    );
+  },
+  coupling: (r, d) => couplingChart(r.coupling, d.extra.coupling, d.job.id),
+  topology(r, d) {
+    const t = r.topology;
+    const x = d.extra.topology;
+    const parts = [];
+    if (t.points) parts.push(['parities', 'Parities', () => parityChart(t, x, d.job.id)]);
+    if (t.planes && t.planes.length) parts.push(['flow', 'Wannier centres', () => flowChart(t, d.job.id)]);
+    if (!parts.length) return null;
+    const box = h('div');
+    const show = k => clear(box, parts.find(p => p[0] === k)[2]());
+    show(parts[0][0]);
+    return h('div', parts.length > 1 && seg(parts, parts[0][0], show, 'Route'), box);
+  },
   eos(r, d) {
     const e = r.eos;
     return chart({
@@ -1173,6 +1217,263 @@ const repeat = guard(async (job, { params, goal: other } = {}) => {
   go('new?goal=' + g);
 });
 
+/* ---- superconductivity: which vibrations pair the electrons */
+function couplingChart(c, x, id) {
+  const { w, a2f, lam } = x.curve;
+  return h(
+    'div.gap',
+    chart({
+      series: [{ x: w, y: a2f, area: true }],
+      x: { label: 'Energy of the vibration (meV)' },
+      y: { label: 'Eliashberg function α²F', zero: true },
+      file: id + '-a2f',
+      height: 260,
+    }),
+    h(
+      'p.muted.small',
+      'High where vibrations couple strongly to the electrons at the Fermi level. Low energies count more for the coupling, high energies more for the temperature.',
+    ),
+    h(
+      'div.stack',
+      more('Where the coupling comes from', 'added up from low to high energy', () =>
+        chart({
+          series: [{ x: w, y: lam }],
+          x: { label: 'Energy of the vibration (meV)' },
+          y: { label: 'Coupling λ up to this energy', zero: true },
+          file: id + '-lambda',
+          height: 240,
+        }),
+      ),
+      more('The Coulomb pseudopotential', 'how much the one unknown number matters', () =>
+        h(
+          'div',
+          chart({
+            series: [{ x: x.by_mu.map(p => p[0]), y: x.by_mu.map(p => p[1]) }],
+            x: { label: 'Coulomb pseudopotential μ*' },
+            y: { label: 'Critical temperature (K)', zero: true },
+            file: id + '-mu',
+            height: 240,
+          }),
+          h(
+            'p.muted.small',
+            'μ* stands for the repulsion between the electrons. It is not computed; 0.10 to 0.13 is usual. If Tc has been measured, read off the μ* that reproduces it.',
+          ),
+        ),
+      ),
+      more('The width of the Fermi surface', 'is the coupling converged?', () =>
+        h(
+          'div',
+          chart({
+            series: [{ x: c.width_eV, y: c.direct.map(v => v.lam), points: true, line: true }],
+            x: { label: 'Width (eV)' },
+            y: { label: 'Coupling λ', zero: true },
+            vlines: [{ x: x.width_eV, label: 'used' }],
+            file: id + '-width',
+            height: 240,
+          }),
+          h(
+            'p.muted.small',
+            'Too narrow a width sees single k-points, too wide a one washes out the Fermi surface. The plateau between them is the answer.',
+          ),
+          table(
+            ['Width (eV)', 'Coupling λ', 'Phonon energy (meV)', 'States per eV', 'Tc (K), μ* 0.10'],
+            x.widths,
+            { num: [0, 1, 2, 3, 4] },
+          ),
+        ),
+      ),
+      more('Put it next to a polarisable layer', 'resonant antishielding, a what-if', () =>
+        neighbourTool(c.spectra[x.index], x, id),
+      ),
+    ),
+  );
+}
+
+/* a layer with one resonance next to the superconductor: the published formula against a causal response */
+function neighbourTool(spectrum, x, id) {
+  const q = { energy: Math.round(x.w_log), strength: 1, damping: 5, high: 1, mu: 0.1, coulomb: 0 };
+  const out = h('div.gap');
+  const K = v => (v == null ? 'below what can be resolved' : v < 0.01 ? '0 K' : `${fmt(v, 3)} K`);
+  const draw = later(
+    guard(async () => {
+      const a = await api('tools/neighbour', { ...spectrum, ...q });
+      const cold = a.causal.eliashberg == null ? `below ${fmt(a.coldest, 2)} K` : K(a.causal.eliashberg);
+      clear(
+        out,
+        table(
+          ['', 'Coupling λ', 'Critical temperature'],
+          [
+            ['Alone', fmt(a.before.lam, 3), K(a.before.eliashberg ?? a.before.allen_dynes)],
+            ['Published formula: α²F / |ε(ω)|²', fmt(a.formula.lam, 3), K(a.formula.allen_dynes)],
+            ['Causal response: λ(iν) / ε(iν)²', fmt(a.causal.lam, 3), cold],
+          ],
+          { num: [1, 2] },
+        ),
+        chart({
+          series: [
+            { name: 'Alone', x: a.w, y: a.before.a2f, slot: 0 },
+            { name: 'Published formula', x: a.w, y: a.formula.a2f, slot: 1 },
+            { name: 'Causal response', x: a.w, y: a.causal.a2f, slot: 2 },
+          ],
+          x: { label: 'Energy (meV)' },
+          y: { label: 'α²F' },
+          hlines: [{ y: 0 }],
+          file: id + '-neighbour',
+          height: 260,
+        }),
+      );
+    }),
+    250,
+  );
+  const number = (label, key, options, hint) =>
+    numField(
+      label,
+      q[key],
+      v => {
+        q[key] = v;
+        draw();
+      },
+      options,
+      hint,
+    );
+  draw();
+  return h(
+    'div.gap',
+    h(
+      'p',
+      'Kempa and Naughton proposed that a superconductor pairs more strongly next to a material whose dielectric function passes through zero, for example a metal-organic framework. This is a hypothesis without experimental proof.',
+    ),
+    h(
+      'div.fields',
+      number('Resonance of the layer (meV)', 'energy', { min: 0.1 }),
+      number(
+        'Its strength',
+        'strength',
+        { min: 0, step: 0.1 },
+        'What it adds to the static dielectric constant.',
+      ),
+      number('Its damping (meV)', 'damping', { min: 0.01 }),
+      number('Coulomb pseudopotential μ*', 'mu', { min: 0, max: 0.3, step: 0.01 }),
+      number(
+        'Coulomb coupling through the layer',
+        'coulomb',
+        { min: 0, step: 0.05 },
+        'Lets the layer pair electrons by its own vibration. 0 leaves this out; 0.2 to 0.5 is a usual size.',
+      ),
+    ),
+    out,
+    more('Why the two results differ', 'the resonance cancels itself', () =>
+      h(
+        'div.gap',
+        h(
+          'p',
+          'Dividing by |ε|² keeps only the energies where the field is enhanced. Its gain grows without limit as the damping goes to zero, which no real response can do.',
+        ),
+        h(
+          'p',
+          'Pairing depends on the interaction at imaginary frequencies. There the dielectric function of a stable layer is a real number of at least 1, with no resonance. Seen at real energies, the enhancement is followed by an equally strong reversal of sign, and what is left is λ/ε(0)².',
+        ),
+        h(
+          'p',
+          'What can still help: the layer can pair the electrons through its own vibrations (last field above), and a dielectric function that is negative even for static fields of short wavelength is not excluded by causality. Neither follows from a resonance alone.',
+        ),
+        h('p.muted.small', 'This is our own derivation, in exploration/physics. It has not been reviewed.'),
+      ),
+    ),
+  );
+}
+
+/* ---- topology: the levels at the momenta with k = -k, coloured by parity; each column is centred on its own gap */
+function parityChart(t, x, id) {
+  const kinds = t.points.filter((_, i) => x.kinds.indexOf(x.kinds[i]) === i);
+  const bars = (name, sign, n) => {
+    const s = { name, x: [], y: [], slot: n, width: 3 };
+    kinds.forEach((p, i) =>
+      p.levels.forEach(([e, q]) => {
+        if (q !== sign) return;
+        s.x.push(i - 0.32, i + 0.32, i + 0.32);
+        s.y.push(e - p.gap / 2, e - p.gap / 2, null);
+      }),
+    );
+    return s;
+  };
+  const label = p => {
+    const i = t.points.indexOf(p);
+    const n = x.kinds.filter(k => k === x.kinds[i]).length;
+    const name = x.names[i] || p.k.join(' ');
+    return n > 1 ? `${n} × ${name}` : name;
+  };
+  return h(
+    'div',
+    chart({
+      series: [bars('Even', 1, 0), bars('Odd', -1, 1)],
+      x: { ticks: kinds.map((p, i) => [i, label(p)]), lim: [-0.5, kinds.length - 0.5], label: 'Momentum' },
+      y: { label: 'Energy (eV)', lim: [-6, 6] },
+      hlines: [{ y: 0 }],
+      file: id + '-parities',
+      height: 330,
+      tipx: () => '',
+    }),
+    h(
+      'p.muted.small',
+      'The dashed line is the middle of the gap at each momentum: levels below are filled, levels above are empty.',
+    ),
+  );
+}
+
+/* ---- topology: how the centres of the Wannier functions move across half a plane of the Brillouin zone */
+function flowChart(t, id) {
+  const box = h('div');
+  const name = p => {
+    const v = p.value ? '½' : '0';
+    return t.layer == null ? `k${'₁₂₃'[p.axis]} = ${v}` : 'Layer';
+  };
+  /* the middle of the widest space between the centres, on a circle */
+  const middle = c => {
+    const step = c.map((v, i) => (i + 1 < c.length ? c[i + 1] : c[0] + 1) - v);
+    const i = step.indexOf(Math.max(...step));
+    return (c[i] + step[i] / 2) % 1;
+  };
+  const draw = n => {
+    const p = t.planes[+n];
+    clear(
+      box,
+      chart({
+        series: [
+          {
+            name: 'Wannier centres',
+            x: p.k,
+            ys: p.centres[0].map((_, i) => p.centres.map(c => c[i])),
+            points: true,
+            slot: 0,
+          },
+          { name: 'Widest empty space', x: p.k, y: p.centres.map(middle), points: true, line: true, slot: 1 },
+        ],
+        x: { label: `Momentum k${'₁₂₃'[p.across]}, from 0 to ½` },
+        y: { label: 'Position in the cell', lim: [0, 1] },
+        file: `${id}-flow-${n}`,
+        height: 320,
+      }),
+      h(
+        'p.muted.small',
+        `Counting the centres that the second curve jumps over gives an ${p.odd ? 'odd' : 'even'} number: ${p.odd ? 1 : 0} for this plane.`,
+      ),
+    );
+  };
+  draw('0');
+  return h(
+    'div',
+    t.planes.length > 1 &&
+      seg(
+        t.planes.map((p, i) => [String(i), name(p)]),
+        '0',
+        draw,
+        'Plane',
+      ),
+    box,
+  );
+}
+
 /* ---- what to do with a finished run */
 function nextSteps(d) {
   const { job } = d;
@@ -1203,7 +1504,17 @@ function nextSteps(d) {
     use('Draw the bands', 'bands', 'Shows where in momentum the gap lies and how heavy the carriers are.');
   if (g === 'bands' || g === 'wannier')
     use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');
+  if (g === 'topology')
+    use('GW gap', 'gw', 'Shows whether the order of the levels at the gap survives a better theory.');
+  if (g === 'gw')
+    use(
+      'Loss function',
+      'optics',
+      'Give the GW gap as the true gap there, and the absorption starts at the right energy.',
+    );
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
+  if (g === 'tc')
+    use('Density of states', 'dos', 'Shows which orbitals carry the electrons at the Fermi level.');
   if (g === 'phonons' || g === 'dfpt') use('Elastic constants', 'elastic', 'Checks the sound speeds.');
   if (g === 'converge') {
     const found = Object.entries(d.extra.recommend || {}).filter(([, v]) => v.converged);
@@ -1222,7 +1533,7 @@ function nextSteps(d) {
           .join(', ') + '.',
       ]);
   }
-  if (d.extra.optics || d.extra.momentum || d.extra.phonons || (d.extra.molecule && d.extra.momentum))
+  if (d.extra.optics || d.extra.momentum || (d.extra.phonons && g !== 'tc'))
     L.unshift([
       h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
       'Uses this response in the Rate Lab.',
@@ -1634,6 +1945,9 @@ class RunPage {
         tddft: ['excitations', 'states', 'kernels', 'momentum', 'loss_line'],
         dfpt: ['dfpt', 'phonons'],
         wannier: ['wannier', 'gap'],
+        gw: ['gap', 'gw'],
+        topology: ['topology'],
+        tc: ['coupling', 'phonons'],
       }[d.job.goal] || [];
     const S_ = [...L];
     if (r.dos && !L.some(s => s.id === 'dos')) S_.push({ id: 'dos', title: 'Density of states', items: [] });
@@ -1889,6 +2203,41 @@ function compared(L) {
   return box;
 }
 
+/* ---- structures of one compound, lowest energy first */
+function rankingCard(R) {
+  const [a, b] = R;
+  const close = b.above < 20;
+  return h(
+    'div.card.gap',
+    h(
+      'h2',
+      b.same_as ? 'Two of them became the same structure' : close ? 'Too close to call' : 'Lowest energy',
+    ),
+    h(
+      'p',
+      link('#/run/' + a.job, a.name),
+      b.same_as
+        ? ' is lowest, and another one relaxed into it.'
+        : close
+          ? ` is lowest, but only by ${fmt(b.above, 2)} meV per atom. DFT cannot decide so small a difference.`
+          : ` is ${fmt(b.above, 3)} meV per atom below the next one.`,
+    ),
+    table(
+      ['Structure', 'Energy (meV per atom)', 'Space group now', 'Volume (Å³ per atom)'],
+      R.map(x => [
+        [link('#/run/' + x.job, x.name), x.same_as && h('div.small.muted', `The same as ${x.same_as}`)],
+        x.above ? '+' + fmt(x.above, 3) : '0',
+        x.sg_symbol,
+        fmt(x.volume, 3),
+      ]),
+    ),
+    h(
+      'p.muted.small',
+      'Only these structures were compared. For numbers to rely on, repeat the lowest two or three with Standard accuracy.',
+    ),
+  );
+}
+
 /* ---- property sheet: everything a recipe found out about one material */
 page('sheet', async (box, r) => {
   const group = r.args[0];
@@ -1952,6 +2301,7 @@ page('sheet', async (box, r) => {
             ),
           ),
         ),
+      d.ranking && rankingCard(d.ranking),
       by.size > 0 &&
         h(
           'div.card.stack',

@@ -168,6 +168,8 @@ ENGINES = [
             'defect',
             'tddft',
             'wannier',
+            'gw',
+            'topology',
         ],
     },
     {
@@ -202,6 +204,7 @@ ENGINES = [
             'dfpt',
             'tddft',
             'wannier',
+            'tc',
         ],
     },
     {
@@ -351,6 +354,15 @@ GOALS = [
         'needs_energy': True,
     },
     {
+        'id': 'tc',
+        'group': 'advanced',
+        'name': 'Superconductivity',
+        'icon': 'tc',
+        'q': 'Does it superconduct, and below which temperature?',
+        'what': 'Computes how strongly each vibration couples to the electrons at the Fermi level. Gives the Eliashberg function, the coupling strength, the critical temperature, the superconducting gap and the phonons. For metals whose electrons pair through vibrations; magnetic or electronic pairing is outside this theory.',
+        'needs_energy': True,
+    },
+    {
         'id': 'tddft',
         'group': 'advanced',
         'name': 'Excitations (TDDFT, BSE)',
@@ -366,9 +378,44 @@ GOALS = [
         'q': 'Which bonds and orbitals are the bands made of?',
         'what': 'Turns the spread-out Bloch states into orbitals that sit on one atom or bond each. Gives the orbitals in 3D, their centres and sizes, very fine band structures at almost no cost, and a tight-binding model to download.',
     },
+    {
+        'id': 'gw',
+        'group': 'advanced',
+        'name': 'Quasiparticle gap (GW)',
+        'icon': 'gw',
+        'q': 'How much energy does it take to add or remove an electron?',
+        'what': 'GW replaces the averaged exchange-correlation potential by the screened interaction of each electron with all the others. Gives the gap that photoemission measures, without a fitted parameter, and the corrected band structure. Much more expensive than a band structure.',
+    },
+    {
+        'id': 'topology',
+        'group': 'advanced',
+        'name': 'Topological class',
+        'icon': 'topology',
+        'q': 'Is it a topological insulator?',
+        'what': 'Computes the Z2 invariants of a non-magnetic insulator with spin-orbit coupling, from the parities of the filled states or from the flow of the Wannier centres. Also says how far the material is from changing class.',
+    },
 ]
 NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library
-NEEDS_ENERGY = ('relax', 'converge', 'eos', 'phonons', 'elastic', 'defect', 'slab', 'interface', 'dfpt')
+# Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
+# Quantum ESPRESSO includes it from the start, in the energy and the forces too.
+SPIN_ORBIT = {
+    'gpaw': ('scf', 'bands', 'gw', 'topology'),
+    'qe': (
+        'scf',
+        'bands',
+        'dos',
+        'relax',
+        'eos',
+        'elastic',
+        'phonons',
+        'dfpt',
+        'wannier',
+        'tc',
+        'slab',
+        'interface',
+    ),
+}
+NEEDS_ENERGY = ('relax', 'converge', 'eos', 'phonons', 'elastic', 'defect', 'slab', 'interface', 'dfpt', 'tc')
 
 SMEARING_HELP = (
     'Fractional filling near the Fermi level. Needed for metals and helps narrow-gap materials converge.'

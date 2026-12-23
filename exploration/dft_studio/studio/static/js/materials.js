@@ -239,8 +239,12 @@ function matPicker(on, o = {}) {
       !L.length &&
         h(
           'div.empty',
-          h('p', 'Nothing here matches. Search the online databases, or add the structure yourself.'),
-          h('button', { onclick: () => online(q) }, 'Search online'),
+          h('p', 'Nothing here matches. Search the online databases, or let Studio propose structures.'),
+          h(
+            'div.row.center',
+            h('button', { onclick: () => online(q) }, 'Search online'),
+            h('button', { onclick: () => addDialog(q) }, 'Start from the formula'),
+          ),
         ),
     );
   };
@@ -349,7 +353,7 @@ page('materials', (box, r) => {
       'Materials',
       'Blue and orange mark filled and empty states; the space between them is the band gap, drawn to scale.',
       h('button', { onclick: () => online('') }, 'Search online databases'),
-      h('button.primary', { onclick: addDialog }, 'Add a material'),
+      h('button.primary', { onclick: () => addDialog() }, 'Add a material'),
     ),
     matPicker(null, { q: S.mem.mq, filter: S.mem.mf, elements: S.mem.me, remember: true }),
     h(
@@ -485,8 +489,185 @@ const refresh = async () => {
   const b = await api('boot');
   S.boot = b;
 };
+/* the button that fetches a pseudopotential set; then() runs once it is there */
+const getPseudos = then => {
+  const b = h(
+    'button.sm',
+    {
+      onclick: guard(async () => {
+        b.disabled = true;
+        b.textContent = 'Downloading, about a minute…';
+        try {
+          const { files } = await api('get_pseudos', {});
+          await refresh();
+          toast(`${files} pseudopotential files are ready`);
+        } finally {
+          b.disabled = false;
+          b.textContent = label;
+        }
+        then();
+      }),
+    },
+    `Get the PseudoDojo set (${S.boot.pseudo_set.MB} MB)`,
+  );
+  const label = b.textContent;
+  return b;
+};
+/* ---- a compound of which only the formula is known */
+function fromFormula(formula, leave) {
+  const out = h('div');
+  const inp = h('input', {
+    type: 'search',
+    value: formula || '',
+    placeholder: 'SrSn2As2',
+    'aria-label': 'Formula',
+    onkeydown: e => e.key === 'Enter' && find(),
+  });
+  const find = () =>
+    into(out, async () => found(await api('propose', { formula: inp.value })), 'Comparing structure types…');
+  const found = d => {
+    const L = d.candidates;
+    const on = new Set(L.filter(c => !c.skip).slice(0, 4));
+    const start = h('button.primary', {
+      onclick: guard(async () => {
+        const r = await api('launch_proposals', { formula: d.formula, candidates: [...on].map(plain) });
+        leave();
+        go('sheet/' + encodeURIComponent(r.group));
+      }),
+    });
+    const plain = c => ({ name: `${d.formula} like ${c.like}, ${c.sg_symbol}`, structure: c.structure });
+    const keep = h(
+      'button',
+      {
+        onclick: guard(async () => {
+          let s;
+          for (const c of on)
+            s = await api('save_material', {
+              ...plain(c),
+              note: `Guessed structure: the type of ${c.name}, not relaxed.`,
+            });
+          await refresh();
+          leave();
+          go(on.size === 1 ? 'material/' + s.id : 'materials?f=user');
+        }),
+      },
+      'Add without computing',
+    );
+    const say = () => {
+      const t = [...on].reduce((s, c) => s + c.seconds, 0);
+      start.textContent = on.size > 1 ? `Relax these ${on.size} and compare energies` : 'Relax this one';
+      start.disabled = keep.disabled = !on.size;
+      clear(time, on.size > 0 && `About ${dur(t)} on ${CORES(S.boot.cores)}`);
+    };
+    const time = h('span.muted.small');
+    say();
+    return h(
+      'div.gap',
+      d.known.length > 0 &&
+        h(
+          'p',
+          'Already here: ',
+          d.known.map((r, i) => [
+            i > 0 && ', ',
+            h(
+              'a',
+              { href: '#/material/' + r.id, onclick: leave },
+              `${r.name}${r.proto_name ? ` (${r.proto_name})` : ''}`,
+            ),
+          ]),
+          '.',
+        ),
+      L.length
+        ? [
+            h(
+              'p.muted',
+              `Compounds with the same ratio of elements crystallise like this. Studio put the atoms of `,
+              chem(d.formula),
+              ' in their places. The most similar come first.',
+            ),
+            h(
+              'div.mats',
+              L.map((c, i) => {
+                const b = h(
+                  'button.mat',
+                  {
+                    type: 'button',
+                    disabled: !!c.skip,
+                    title: c.skip || c.name,
+                    'aria-pressed': String(on.has(c)),
+                    onclick: () => {
+                      if (!on.delete(c)) on.add(c);
+                      b.setAttribute('aria-pressed', String(on.has(c)));
+                      say();
+                    },
+                  },
+                  h('div.shot', crystal(`guess:${d.formula}:${i}`, `${d.formula} like ${c.like}`, c.picture)),
+                  h('b', 'Like ', chem(c.like)),
+                  h('small', `${c.sg_symbol}, ${c.natoms} atoms`),
+                );
+                return b;
+              }),
+            ),
+            h('div.row', start, keep, time),
+          ]
+        : h(
+            'div.empty',
+            h('p', 'No structure type on the shelf has this ratio of elements.'),
+            h('p.muted', 'Search the online databases, or paste a structure file.'),
+          ),
+      h(
+        'div.stack',
+        more('A measured structure is better', 'search the databases first', () =>
+          h(
+            'div.gap',
+            h(
+              'p',
+              'If the compound has been made, its structure is probably in the Crystallography Open Database. Computed databases hold many compounds that nobody has made yet.',
+            ),
+            h(
+              'button',
+              {
+                onclick: () => {
+                  leave();
+                  online(d.formula);
+                },
+              },
+              'Search for ',
+              chem(d.formula),
+            ),
+          ),
+        ),
+        L.length > 0 &&
+          more('How far to trust a guess', 'what is known and what is not', () =>
+            h(
+              'div.gap',
+              h(
+                'p',
+                'Each element replaces the one it resembles most in size, electronegativity and place in the periodic table. The cell is scaled to the room the atoms need. In a test on 326 known compounds, each hidden in turn, the true structure type was the first proposal for 79 % and among the first three for 93 %.',
+              ),
+              h(
+                'p',
+                'The energies then rank the types that were tried. They cannot tell you that a type nobody tried is lower still, nor that the compound can be made: it may fall apart into other compounds.',
+              ),
+              h('p', 'Differences below about 20 meV per atom are too small for DFT to decide.'),
+            ),
+          ),
+      ),
+    );
+  };
+  if (formula) find();
+  return h(
+    'div.gap',
+    h(
+      'div.row',
+      h('div', { style: { flex: 1 } }, inp),
+      h('button.primary', { onclick: find }, 'Propose structures'),
+    ),
+    out,
+  );
+}
 /* ---- add by hand */
-function addDialog() {
+function addDialog(formula) {
   const out = h('div');
   const nm = h('input', { placeholder: 'Name' });
   const ta = h('textarea', {
@@ -587,49 +768,57 @@ function addDialog() {
       ),
     ),
   );
-  const body = h('div', tab);
+  const own = h(
+    'div.gap',
+    { hidden: true },
+    out,
+    h(
+      'div.row',
+      h('div', { style: { flex: '0 1 280px' } }, nm),
+      h(
+        'button.primary',
+        {
+          onclick: guard(async () => {
+            if (!ready) throw new Error('First paste or build a structure that can be read.');
+            const s = await api('save_material', {
+              name: nm.value || ready.info.formula,
+              structure: ready.structure,
+            });
+            await refresh();
+            d.close();
+            go('material/' + s.id);
+          }),
+        },
+        'Add to my materials',
+      ),
+    ),
+  );
+  const byFormula = fromFormula(formula, () => d.close());
+  const body = h('div', byFormula);
   const d = dialog(
     'Add a material',
     h(
       'div.gap',
       seg(
         [
+          ['f', 'From its formula'],
           ['p', 'Paste or open a file'],
           ['g', 'From a space group'],
           ['o', 'Search online'],
         ],
-        'p',
+        'f',
         v => {
           if (v === 'o') {
             d.close();
             return online('');
           }
-          clear(body, v === 'p' ? tab : byGroup);
+          own.hidden = v === 'f';
+          clear(body, { f: byFormula, p: tab, g: byGroup }[v]);
         },
         'Way to add',
       ),
       body,
-      out,
-      h(
-        'div.row',
-        h('div', { style: { flex: '0 1 280px' } }, nm),
-        h(
-          'button.primary',
-          {
-            onclick: guard(async () => {
-              if (!ready) throw new Error('First paste or build a structure that can be read.');
-              const s = await api('save_material', {
-                name: nm.value || ready.info.formula,
-                structure: ready.structure,
-              });
-              await refresh();
-              d.close();
-              go('material/' + s.id);
-            }),
-          },
-          'Add to my materials',
-        ),
-      ),
+      own,
     ),
     true,
   );

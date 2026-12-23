@@ -157,6 +157,20 @@ def _curve(x, y, area=False, dots=False, zero=False):
     return {'line': [_box(x, y, (x[0], x[-1]), top, 140)], 'area': area, 'dots': dots}
 
 
+def _columns(points, kinds):
+    """Levels around the gap at each kind of special momentum, as short bars side by side."""
+    show = [p for i, p in enumerate(points) if kinds.index(kinds[i]) == i]
+    y, out = (-3.0, 3.0), {'filled': [], 'empty': []}
+    for i, p in enumerate(show):
+        for e, _ in p['levels']:
+            v = e - p['gap'] / 2
+            if y[0] < v < y[1]:
+                out['filled' if v < 0 else 'empty'].append(
+                    _box([i + 0.12, i + 0.88], [v, v], (0, len(show)), y)
+                )
+    return out
+
+
 def run(j, r, extra):
     """The main result of a finished run as a few curves, or None. extra: what analysis.sections derived from the results.
 
@@ -201,6 +215,12 @@ def run(j, r, extra):
     if r.get('loss_line'):
         q = r['loss_line'][0]
         return _curve(q['w'], q['elf'], area=True, zero=True)
+    c = extra.get('coupling')
+    if c:
+        return _curve(c['curve']['w'], c['curve']['a2f'], area=True, zero=True)
+    t = r.get('topology')
+    if t and t.get('points'):
+        return _columns(t['points'], extra['topology']['kinds'])
     p = extra.get('phonons')
     if p:
         f = np.array(p['freq_meV'])

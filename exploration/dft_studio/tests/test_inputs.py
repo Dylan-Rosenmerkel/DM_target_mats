@@ -4,10 +4,12 @@ import json
 import re
 
 import pytest
+from ase.build import bulk
 
 from studio import advisor, analysis, config, library, server, workflow
 from studio import methods as M
 from studio import structures as S
+from studio.engines import qe_coupling
 
 PSEUDO_ERROR = 'No pseudopotential file'
 
@@ -254,3 +256,34 @@ def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
     assert [r['step_label'] for r in sent] == ['my silicon, relaxation', 'my silicon', 'Al, relaxation', 'Al']
     assert [r.get('after') for r in sent] == [None, 'run1', None, 'run3'] and len(ids) == 4
     assert {r['group'] for r in sent} == {group} and sent[0]['group_name'] == 'Band structure of 2 materials'
+
+
+@pytest.mark.parametrize('goal', M.SPIN_ORBIT['qe'])
+def test_spin_orbit_coupling_reaches_every_step(goal):
+    """Quantum ESPRESSO: spinors in each pw.x input, and files made with the relativistic equation."""
+    at = bulk('Sn', 'diamond', a=6.489)
+    params = {'kpts': [4, 4, 4], 'options': {'qgrid': [2, 2, 2]}} if goal in ('tc', 'dfpt') else {}
+    for soc in (False, True):
+        _, build = workflow.prepare(request(at, goal, 'qe', soc=soc, **params))
+        texts = [t for t in build['files'].values() if '&control' in t.lower()]
+        assert texts
+        assert all(('lspinorb' in t.lower()) == soc and ('noncolin' in t.lower()) == soc for t in texts)
+
+
+def test_coupling_needs_grids_that_fit_together(si):
+    al = bulk('Al', 'fcc', a=4.05)
+    p = advisor.advise(al, 'tc', 'standard')['params']
+    k, fine, q = qe_coupling.plan(p)
+    assert all(a % b == 0 for a, b in zip(fine, q)) and k[0] == 2 * q[0]
+    assert not [x for x in advisor.validate(al, p, 'tc') if x['level'] == 'error']
+    p['kpts'], p['options'] = [5, 5, 5], {'qgrid': [4, 4, 4], 'fermi_factor': 2}
+    assert [x for x in advisor.validate(al, p, 'tc') if 'momentum' in x['text']]
+    p['spin'] = True
+    assert [x for x in advisor.validate(al, p, 'tc') if 'non-magnetic' in x['text']]
+
+
+def test_goals_that_need_a_gap_refuse_metals():
+    for goal in ('gw', 'topology'):
+        p = advisor.advise(bulk('Al', 'fcc', a=4.05), goal, 'quick')['params']
+        found = advisor.validate(bulk('Al', 'fcc', a=4.05), p, goal)
+        assert [x for x in found if x['level'] == 'error' and 'needs a gap' in x['text']]

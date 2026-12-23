@@ -193,7 +193,9 @@ All plane-wave programs solve the same equations. With the same functional and g
 
 ## Pseudopotentials
 
-They must match the functional (a PBE file for PBE and its relatives) and contain the electrons that matter. For Ga, In, Sn, Pb and similar elements the d shell should be included if it lies less than about 25 eV below the gap. For spin-orbit coupling in Quantum ESPRESSO they must be **fully relativistic**. Good free sets are PseudoDojo and SSSP. Put them in a folder and add it in [Settings](#/settings).
+They must match the functional (a PBE file for PBE and its relatives) and contain the electrons that matter. For Ga, In, Sn, Pb and similar elements the d shell should be included if it lies less than about 25 eV below the gap. For spin-orbit coupling in Quantum ESPRESSO they must be **fully relativistic**. 
+
+The button in [Settings](#/settings) fetches the PseudoDojo set for 72 elements, with both kinds of files. You can also add a folder with your own there.
 `,
   },
   {
@@ -210,6 +212,7 @@ The reason: the exact potential jumps by a constant when one electron is added, 
 - **TB09** (modified Becke-Johnson): a potential fitted to gaps. Costs little more than PBE. Typical error 0.1 to 0.2 eV. It has no energy, so it cannot relax structures, and it fails when the cell contains empty space.
 - **HSE06**: a quarter of exact exchange at short distance. Typical error 0.2 to 0.3 eV. Works for energies, structures and defects too.
 - **GLLB-SC**: estimates the jump explicitly. Quick, uneven quality.
+- **GW**: computes the energy it takes to add or remove one electron, instead of fitting it. Typical error 0.1 to 0.3 eV, no parameter. A hundred times the cost of PBE, so for small cells. It needs its own test of k-points, cutoff and empty bands; Studio extrapolates the last two.
 - **Scissor**: keep the PBE bands and shift the empty ones up to the measured gap. Fine for optical spectra and rates.
 
 ## Before comparing with experiment
@@ -228,7 +231,9 @@ The reason: the exact potential jumps by a constant when one electron is added, 
     text: `
 ## Spin-orbit coupling
 
-Near a heavy nucleus electrons move at a sizeable fraction of the speed of light. Their spin then couples to their motion and bands split: by 0.04 eV in silicon, 0.3 eV in germanium, 0.8 eV in tellurides and more than 1 eV in lead compounds. Turn it on for everything with Sb, Te, Hg, Tl, Pb or Bi. It can even swap the order of the bands and make a topological insulator.
+Near a heavy nucleus electrons move at a sizeable fraction of the speed of light. Their spin then couples to their motion and bands split: by 0.04 eV in silicon, 0.3 eV in germanium, 0.8 eV in tellurides and more than 1 eV in lead compounds. Turn it on for everything with Sb, Te, Hg, Tl, Pb or Bi. It can even swap the order of the bands and make a [topological insulator](#/guide/topology).
+
+You can compute without it, with it, or both. In GPAW one run of the band structure shows both. In Quantum ESPRESSO they are two runs, and **Both, to compare** under Method starts them together. For heavy elements it also changes lattice constants, vibrations and superconductivity, which only Quantum ESPRESSO includes here.
 
 GPAW adds the coupling after the self-consistent run; Studio uses its regular (ZORA) form. We compared this with fully relativistic Quantum ESPRESSO for nine compounds: the gaps agree to about 0.05 eV. The default form in GPAW is off by up to 0.5 eV for lead.
 
@@ -251,6 +256,18 @@ A result can never be better than the structure it started from.
 - **Library**: common semiconductors, insulators, metals, layered and organic crystals, zeolites and MOFs with measured structures.
 - **Online databases**: the button on the [Materials](#/materials) page searches many databases at once through the OPTIMADE standard. Computed databases hold relaxed structures, whose cell carries the error of their functional.
 - **Your own**: paste or drop a CIF, POSCAR, XYZ or Quantum ESPRESSO file.
+
+## Only the formula is known
+
+Choose *Add a material* and type the formula. Studio looks through every structure type it knows with the same ratio of elements, puts in your elements where the most similar ones sat, and scales the cell to the room the atoms need. **Relax and compare** then ranks them by energy.
+
+We tested this by hiding known compounds from it, 326 in all: the true structure type came first for 79 % and was among the first three for 93 %.
+
+- The lowest energy wins **among the types that were tried**. A type nobody has listed cannot be found this way.
+- Differences below about 20 meV per atom are smaller than the error of the functional.
+- Lowest among the candidates does not mean stable: the compound may still fall apart into others. Look it up in an online database.
+
+If you know the space group and the positions from a paper, enter those instead. The other data, such as the gap, are optional: Studio works them out or asks.
 
 ## Relax or not?
 
@@ -394,6 +411,57 @@ A good set has small, similar spreads, centres on bonds or atoms, and bands that
 `,
   },
   {
+    id: 'topology',
+    group: 'Properties',
+    title: 'Topological insulators',
+    text: `
+In some insulators the filled bands are knotted: they cannot be deformed into the levels of separate atoms without closing the gap. The knot has to come undone at every surface, so the surface conducts. It is protected as long as the material is not magnetic.
+
+Whether a band structure is knotted is a yes or no question. The answer is a set of numbers, 0 or 1, called the **Z2 invariants**: one for a layer, four for a crystal, written like 1;(000).
+
+- **Strong**, 1;(…): every surface conducts. Bi2Se3, strained α-Sn and HgTe.
+- **Weak**, 0;(001) and similar: only the side faces of a stack of layers.
+- **Ordinary**, 0;(000).
+
+## How Studio finds them
+
+- **With a centre of inversion**: every state at eight special momenta is even or odd. Multiplying the signs of the filled ones gives the answer.
+- **Without one**: it follows the centres of the Wannier functions while the momentum moves across the Brillouin zone and counts how often they change partners.
+
+Studio takes the first route when it can. You can ask for both, as a check.
+
+## How far to trust it
+
+The mathematics is exact, the band structure is not. PBE makes gaps too small and can report a knot that is not there. **Look at how far the levels are from swapping back**: Studio shows this number. If it is below a few tenths of an eV, repeat with HSE06 or TB09, or check the order with GW. Strain of 1 % can decide it too.
+`,
+  },
+  {
+    id: 'superconductors',
+    group: 'Properties',
+    title: 'Superconductors',
+    text: `
+In most superconductors the electrons are bound in pairs by vibrations: one electron pulls the atoms together, the next one is attracted by the dent. Three things decide the temperature: how strongly the electrons at the Fermi level couple to each vibration, how fast the vibrations are, and how much the electrons repel each other.
+
+- **Eliashberg function α²F(ω)**: the strength of the coupling at each vibration energy.
+- **Coupling λ**: its sum, weighted with 1/ω. Aluminium 0.4, lead 1.5.
+- **Critical temperature**: from the Eliashberg equations, and from the formula of Allen and Dynes as a check.
+- **Repulsion**, written μ*: not computed. 0.10 to 0.13 fits simple metals.
+
+## Before you start
+
+- **Relax the cell** with the same functional. Soft lattices give too much coupling.
+- Use the smallest cell. The cost grows with about the fourth power of the number of atoms: one to four atoms take minutes to hours, ten take days. Metal-organic frameworks need a cluster; Studio writes the files.
+- For heavy elements include spin-orbit coupling. In lead it raises the coupling noticeably.
+
+## Reading the result
+
+- The coupling must not depend on the **width of the Fermi surface**. Studio computes ten widths and takes the plateau; its size is the error bar.
+- **Imaginary vibrations** mean the crystal wants to distort. Then the critical temperature means nothing yet.
+- Cuprates, iron pnictides and heavy-fermion metals pair in other ways. A computed Tc far below the measured one is the sign.
+- A single λ for the whole Fermi surface is an average. MgB2, where one group of electrons couples much more strongly than the rest, comes out too low.
+`,
+  },
+  {
     id: 'dm',
     group: 'Properties',
     title: 'Dark-matter rates',
@@ -475,7 +543,7 @@ Studio translates the common error messages and says what to try. The original t
 ## It ends at once
 
 - *Not enough memory*: fewer cores, a lower cutoff or the primitive cell.
-- *No pseudopotential*: add a folder in [Settings](#/settings) or use GPAW.
+- *No pseudopotential*: get the PseudoDojo set with one click in [Settings](#/settings), or use GPAW.
 - *Atoms too close*: a structure file with disorder or in the wrong unit.
 
 ## The result looks odd

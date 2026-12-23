@@ -73,6 +73,22 @@ def spacing_factor(kind, metal, goal):
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75}.get(goal, 1)
 
 
+TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
+TC_WIDTH = 0.27  # eV: a wide smearing keeps the vibrations of a metal smooth on a coarse grid
+GW_SPACING = {'quick': 0.5, 'standard': 0.35, 'tight': 0.25}
+
+
+def spacing(quality, kind, metal, goal):
+    """Largest distance between k-points (1/A). GW with the interaction cut off at the edge of the k-point supercell needs few points: the
+    gap of silicon moves by 10 meV or less from 0.5 to 0.2 per Angstrom. Parities only need a sound density."""
+    if goal == 'gw':
+        return GW_SPACING[quality]
+    if goal == 'tc':
+        return TC_SPACING[quality] / 2
+    x = QUALITY[quality]['dk'] * spacing_factor(kind, metal, goal)
+    return max(x, 0.25) if goal == 'topology' else x
+
+
 NONMETAL = {
     'H',
     'He',
@@ -190,6 +206,18 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     elif goal == 'wannier':
         f = 'PBE'
         say('functional', 'The shape of the orbitals hardly depends on the functional, so PBE is enough.')
+    elif goal == 'gw':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE as the starting point, the usual choice. GW then replaces its exchange-correlation potential, so the result no longer carries the PBE gap error, only a weaker dependence on the PBE orbitals.',
+        )
+    elif goal == 'topology':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE first. It makes gaps too small and so finds too many topological insulators: when the result says that the margin is small, repeat with HSE06, or TB09 for a crystal with a centre of inversion.',
+        )
     elif goal == 'dfpt':
         f = 'PBE' if vdw else 'PBEsol'
         say(
@@ -210,13 +238,19 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE for the first map of the levels. Its gap is too small, so levels may sit too close to the band edges; confirm deep levels with HSE06.',
         )
+    elif goal == 'tc':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE, the usual choice for electron-phonon coupling. Relax the crystal with the same functional first: soft lattices give soft vibrations and too much coupling.',
+        )
     else:
         f = 'PBE'
         say(
             'functional',
             'Converge cutoff and k-points with PBE. The same settings then carry over to the more expensive functionals (check meta-GGAs once more).',
         )
-    dk = q['dk'] * spacing_factor(kind, metal, goal)
+    dk = spacing(quality, kind, metal, goal)
     if kind == 'molecule':
         say('kpts', 'One molecule in a box: a single k-point is exact, because nothing repeats.')
     elif metal:
@@ -238,9 +272,19 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         )
     if goal == 'dos':
         say('kpts', 'Densities of states need more k-points than energies do.')
-    k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, 2 if slab else None)
-    if goal in ('optics', 'tddft') and kind != 'molecule':
-        k = [n + n % 2 for n in k]
+    flat = 2 if slab else S.vacuum_axis(at) if goal == 'topology' else None
+    k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, flat)
+    if goal in ('optics', 'tddft', 'topology') and kind != 'molecule':
+        k = [n + n % 2 if n > 1 else n for n in k]
+    if goal == 'tc':
+        momenta = kgrid(at.cell[:], TC_SPACING[quality], flat)
+        k = [2 * n if n > 1 else 1 for n in momenta] if kind != 'molecule' else k
+        say('kpts', 'Twice the momentum grid: the k-points must contain every momentum of the vibrations.')
+    if goal == 'topology':
+        say(
+            'kpts',
+            'Even numbers, so that the grid holds the eight momenta with k = -k, where the parities are read.',
+        )
     e = q['paw']
     if goal in ('eos', 'elastic') or (goal == 'relax' and quality != 'quick'):
         e = max(e, 600 if quality != 'quick' else 450)
@@ -248,20 +292,23 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'ecut',
             'Stress and volumes need a higher cutoff than energies do (otherwise the cell shrinks artificially).',
         )
-    soc = Z >= 49 and goal in ('scf', 'bands')
-    if Z >= 49:
+    soc = Z >= 49 and goal in ('scf', 'bands', 'gw') or goal == 'topology'
+    centre = goal == 'topology' and S.inversion_centre(at) is not None
+    if goal == 'topology':
+        say('soc', 'Always included for this goal: it is what makes a topological insulator.')
+    elif Z >= 49:
         h = [x for x in els if atomic_numbers[x] >= 49]
         say(
             'soc',
             f'{", ".join(h)}: spin-orbit coupling shifts the band edges by roughly 0.1 eV or more.'
-            + ('' if soc else ' It is not included for this goal; add it to the final band edges.'),
+            + ('' if soc else ' It is not included here unless you switch it on.'),
         )
     engine = 'gpaw'
-    if goal == 'dfpt':
+    if goal in ('dfpt', 'tc'):
         engine = 'qe'
         say(
             'engine',
-            'Quantum ESPRESSO: its ph.x computes the response to fields and displacements directly. It needs one pseudopotential file per element.',
+            'Quantum ESPRESSO: its ph.x computes the response of the electrons to displaced atoms directly. It needs one pseudopotential file per element.',
         )
     elif soc and [x for x in els if x in HEAVY]:
         say(
@@ -275,7 +322,15 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'spin',
             f'{", ".join(mag)} can carry a magnetic moment. The run starts from a ferromagnetic guess; other orders need a larger cell.',
         )
-    w = 0.1 if metal else 0.01 if (gap or 0) > NARROW or kind in ('molecule', 'molecular') else 0.02
+    w = (
+        TC_WIDTH
+        if goal == 'tc'
+        else 0.1
+        if metal
+        else 0.01
+        if (gap or 0) > NARROW or kind in ('molecule', 'molecular')
+        else 0.02
+    )
     say(
         'smearing',
         M.SMEARING_HELP
@@ -309,7 +364,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'no',
                 'A band line at fixed density silently loses this potential. Use "Ground state and gap", which reads the gap from the SCF grid.',
             )
-        elif goal == 'dfpt' and r['id'] not in PERTURBABLE:
+        elif goal in ('dfpt', 'tc') and r['id'] not in PERTURBABLE:
             fit, why = 'no', 'Perturbation theory is only set up for plain LDA and GGA functionals.'
         elif goal in ('tddft', 'wannier') and (
             r.get('hybrid') or r['id'] in ('TB09', 'GLLB-SC') and goal == 'wannier'
@@ -318,10 +373,26 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'no',
                 'The later steps of this goal start from a fixed density, which this functional does not allow.',
             )
+        elif goal == 'gw' and not r['group'].startswith('Local'):
+            fit, why = (
+                'no',
+                'GW starts from a plain LDA or GGA calculation here: it subtracts that potential again.',
+            )
+        elif goal == 'topology' and (
+            r['id'] == 'GLLB-SC' or not centre and (r.get('hybrid') or r['id'] == 'TB09')
+        ):
+            fit, why = (
+                'no',
+                'Its gap needs a jump that is not part of the band energies used here.'
+                if r['id'] == 'GLLB-SC'
+                else 'Without a centre of inversion the bands are followed at fixed density, which this functional does not allow.',
+            )
         elif r['id'] == f:
             fit, why = 'best', next(x['text'] for x in R if x['key'] == 'functional')
         elif r['id'] in ('HSE06', 'TB09', 'GLLB-SC') and goal == 'scf':
             fit, why = 'good', 'Good choice for the size of the gap.'
+        elif r['id'] in ('HSE06', 'TB09') and goal == 'topology':
+            fit, why = 'good', 'Realistic gaps: use it to confirm a class that PBE finds with a small margin.'
         elif r['id'] == 'HSE06' and goal == 'defect':
             fit, why = 'good', 'The standard for final defect levels. Expect 50 to 100 times the PBE time.'
         elif (
@@ -361,6 +432,8 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'U': {x: M.HUBBARD_U[x] for x in localized} if f == 'PBE+U' else {},
         'relax_cell': bool(computed) and kind != 'molecule' if goal == 'relax' else False,
     }
+    if goal == 'tc':
+        p['options'] = {'qgrid': [max(1, n // 2) for n in k]}
     return {
         'params': p,
         'cutoffs': cutoffs,
@@ -460,6 +533,66 @@ def validate(at, p, goal):
             int(v) * n > 60 for v, n in zip(o.get('qgrid') or [1], p.get('kpts') or [1])
         ):
             W('Momentum grid times k-point grid is very dense: the run may take days.')
+    if goal == 'tc':
+        if p.get('spin'):
+            E(
+                'Superconductivity is set up for non-magnetic metals only. Switch spin polarisation off if there is no magnetic order.'
+            )
+        if kind == 'molecule':
+            E('A single molecule has no Fermi surface.')
+        from .engines import qe_coupling
+
+        _, fine, momenta = qe_coupling.plan(p)
+        if any(n % q for n, q in zip(fine, momenta)):
+            E(
+                'The dense k-point grid must contain every momentum of the vibrations: use a k-point grid that is a multiple of the momentum grid.'
+            )
+        n = len(S.primitive(at)) if len(at) < 400 else len(at)
+        if n > 12:
+            W(
+                f'{n} atoms per cell have {3 * n} vibrations at every momentum. A run like this takes days to weeks on one computer: download the input files for a cluster.'
+            )
+        if len(at) > n:
+            W(
+                f'This cell is not the smallest one: {len(at)} atoms instead of {n}. The time grows with about the fourth power.'
+            )
+    if goal in ('gw', 'topology'):
+        what = 'GW' if goal == 'gw' else 'This goal'
+        if p.get('spin'):
+            E(
+                f'{what} is set up for non-magnetic crystals only. Switch spin polarisation off if the material has no magnetic order.'
+            )
+        if sum(at.numbers) % 2:
+            E(
+                f'An odd number of electrons per cell: without magnetism this is a metal, and {what[0].lower() + what[1:] if goal != "gw" else what} needs a gap.'
+            )
+        if kind == 'molecule':
+            E(
+                'Made for crystals and layers. For one molecule use "Excitations", or compare total energies with one electron more or less.'
+            )
+    if goal == 'gw':
+        if any(x.startswith('MGGA') for x in p.get('xc') or []):
+            E('GW starts from an LDA or GGA functional here, not from a meta-GGA.')
+        if S.vacuum_axis(at) is not None:
+            W(
+                'A single layer: its periodic images screen each other, so the gap comes out too small and changes slowly with the empty space.'
+            )
+        if len(at) > 12:
+            W(f'The time for GW grows with the fourth power of the size: {len(at)} atoms may need days.')
+    if goal == 'topology' and kind != 'molecule':
+        route, centre = o.get('route'), S.inversion_centre(at) is not None
+        if (
+            centre
+            and route != 'flow'
+            and any(int(n) % 2 for i, n in enumerate(p.get('kpts') or []) if i != S.vacuum_axis(at))
+        ):
+            E(
+                'Use even numbers of k-points: only then does the grid hold all momenta with k = -k, where the parities are read.'
+            )
+        if centre and route in ('flow', 'both') and (f.get('hybrid') or f['id'] == 'TB09'):
+            E(
+                f'{f["name"]} works with the parities only. Following the Wannier centres needs a functional that allows a fixed density.'
+            )
     if goal == 'wannier':
         if p.get('spin'):
             E('Wannier functions of magnetic crystals are not set up in Studio.')
@@ -469,9 +602,11 @@ def validate(at, p, goal):
             W(
                 'wannier90.x was not found on this computer. Install it (conda install -c conda-forge wannier90) or download the inputs and run them elsewhere.'
             )
-    if p.get('soc') and goal not in ('scf', 'bands') and not (goal == 'wannier' and en['id'] == 'qe'):
+    if p.get('soc') and goal not in M.SPIN_ORBIT.get(en['id'], ()) and en['id'] in M.SPIN_ORBIT:
+        other = goal in M.SPIN_ORBIT['qe']
         W(
-            'Spin-orbit coupling is only applied to the band energies of "Ground state" and "Band structure" runs. This goal ignores it.'
+            f'{en["name"]} ignores spin-orbit coupling for this goal here.'
+            + (' Quantum ESPRESSO can include it.' if other else '')
         )
     if p.get('soc') and en['id'] == 'abinit':
         E('Spin-orbit coupling is not set up for ABINIT in Studio. Use GPAW or Quantum ESPRESSO.')

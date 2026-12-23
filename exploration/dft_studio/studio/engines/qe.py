@@ -15,7 +15,7 @@ from ase.data import atomic_masses, atomic_numbers
 from .. import config
 from .. import methods as M
 from ..files import read_text
-from . import qe_response
+from . import qe_coupling, qe_response
 
 RY, HA, BOHR = 13.605693123, 27.211386246, 0.529177210903
 DISP = {
@@ -96,9 +96,17 @@ def pseudos():
 
 
 def choose_pseudos(els, soc, chosen=None):
-    """{element: header}, and the list of elements without a usable file. With spin-orbit coupling fully relativistic files are needed."""
+    """{element: header}, and the list of elements without a usable file. With spin-orbit coupling fully relativistic files are needed.
+
+    All elements come from the first folder that has them all, since files of one set are made to be used together. When there is no such
+    folder, each element takes the first file found."""
     allp = pseudos()
     out, missing = {}, []
+    usable = [p for p in allp if p['so'] or not soc]
+    for d in dict.fromkeys(os.path.dirname(p['path']) for p in usable):
+        if {p['element'] for p in usable if os.path.dirname(p['path']) == d} >= set(els):
+            allp.sort(key=lambda p, d=d: os.path.dirname(p['path']) != d)
+            break
     for e in els:
         c = [p for p in allp if p['element'] == e]
         if chosen and chosen.get(e):
@@ -560,6 +568,8 @@ def build(job):
         meta.update(qe_response.build_dfpt(D, job, nel))
     elif g == 'tddft':
         meta.update(qe_response.build_tddft(D, job, nel))
+    elif g == 'tc':
+        meta.update(qe_coupling.build(D, job))
     else:
         raise ValueError(f'Quantum ESPRESSO does not support the goal {g} in Studio')
     meta.update(
@@ -753,6 +763,8 @@ def collect(folder, job):
 
     if g in ('wannier', 'dfpt', 'tddft'):
         return getattr(qe_response, 'collect_' + g)(folder, job)
+    if g == 'tc':
+        return qe_coupling.collect(folder, job)
 
     def rd(n):
         return read_text(os.path.join(folder, n))

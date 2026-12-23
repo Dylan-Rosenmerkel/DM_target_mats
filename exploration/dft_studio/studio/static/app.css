@@ -688,6 +688,16 @@ label.c input {
   text-decoration: none;
   color: var(--ink);
 }
+button.mat {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+}
+button.mat:disabled {
+  opacity: 0.45;
+}
 .mat .shot {
   height: 156px;
   margin-bottom: 11px;

@@ -252,6 +252,38 @@ def bonded_units(at):
     return [m['dim'] for m in molecules(at)]
 
 
+def rotations(at):
+    """Rotational parts of all symmetries of the crystal, with their negatives: integer matrices that act on fractional positions."""
+    if spglib is None:
+        return [np.eye(3), -np.eye(3)]
+    d = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    found = {tuple(np.rint(s * R).astype(int).ravel()) for R in d['rotations'] for s in (1, -1)}
+    return [np.array(R).reshape(3, 3) for R in sorted(found)]
+
+
+def inversion_centre(at):
+    """Fractional position of a centre of inversion of the crystal, or None."""
+    if spglib is None:
+        return None
+    d = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    for r, t in zip(d['rotations'], d['translations']):
+        if np.array_equal(r, -np.eye(3)):
+            return t / 2
+    return None
+
+
+def vacuum_axis(at, width=7.0):
+    """The cell direction along which a single layer is surrounded by empty space (A, measured between atoms), or None for a crystal.
+    A molecule in a box has it in more than one direction and gives None too."""
+    empty = []
+    for i, x in enumerate(at.get_scaled_positions(wrap=True).T):
+        x = np.sort(x)
+        height = at.get_volume() / np.linalg.norm(np.cross(at.cell[i - 1], at.cell[i - 2]))
+        if np.diff(np.r_[x, x[0] + 1]).max() * height > width:
+            empty.append(i)
+    return empty[0] if len(empty) == 1 else None
+
+
 def layered(at):
     """Empty distance between layers (A) when every bonded unit of the crystal is a two-dimensional layer, else None."""
     if len(at) > 400 or set(at.get_chemical_symbols()) <= {'Zn', 'Cd', 'Mg'} or set(bonded_units(at)) != {2}:

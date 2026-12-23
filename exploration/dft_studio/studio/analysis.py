@@ -9,10 +9,11 @@ import os
 
 import numpy as np
 
-from . import advisor
+from . import advisor, manybody
 from . import methods as M
 from . import response as X
 from . import structures as S
+from . import superconductivity as SC
 from .files import read_json
 
 H2M = 3.80998212  # hbar^2 / 2 m_e, eV A^2
@@ -563,7 +564,7 @@ def sections(job, r, folder):
     if (
         gp
         and gp.get('gap') is not None
-        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'wannier')
+        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'wannier', 'gw')
     ):
         I = []
         if gp.get('metal'):
@@ -624,7 +625,9 @@ def sections(job, r, folder):
                     'id': 'dm',
                     'title': 'As a dark-matter target',
                     'items': ph,
-                    'note': f'Uses the {f["name"]} gap as computed. {f["name"]} gaps: {f["gap"]}.',
+                    'note': 'Uses the GW gap.'
+                    if r.get('gw')
+                    else f'Uses the {f["name"]} gap as computed. {f["name"]} gaps: {f["gap"]}.',
                 }
             )
     if r.get('mass_stencil'):
@@ -728,7 +731,7 @@ def sections(job, r, folder):
         )
     if r.get('converge'):
         extra['recommend'] = recommend(r['converge'])
-    out += X.sections(job, r, folder, extra)
+    out += manybody.sections(job, r, extra) + SC.sections(job, r, extra) + X.sections(job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -995,18 +998,30 @@ def trust(job, r, st, extra):
     elif not mol and g != 'converge':
         b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
         dk = [x / k for x, k in zip(b, p['kpts'])]
-        dk = max(dk[:2] if g == 'slab' else dk)
+        flat = 2 if g == 'slab' else S.vacuum_axis(at) if g == 'topology' else None
+        dk = max(x for i, x in enumerate(dk) if i != flat)
         metal = bool((r.get('gap') or {}).get('metal'))
         kind = advisor.character(at, g == 'slab')[0]
-        lim = round(1.1 * advisor.QUALITY['standard']['dk'] * advisor.spacing_factor(kind, metal, g), 2)
+        lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
-        k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, 2 if g == 'slab' else None))]
+        k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, flat))]
+        if g == 'topology':
+            k = [n + n % 2 if n > 1 else n for n in k]
+        better = {'kpts': k}
+        if g == 'tc':  # the momentum grid grows with it, so that the two still fit together
+            q = advisor.kgrid(at.cell[:], 2 * lim)
+            better = {
+                'kpts': [2 * n if n > 1 else 1 for n in q],
+                'options': {**(p.get('options') or {}), 'qgrid': q},
+            }
         add(
             'ok' if fine else 'warn',
             'k-point spacing',
             f'{dk:.2f} per Angstrom; {lim:g} or less is usual here.'
             + ('' if fine else ' Repeat with a denser grid before quoting numbers.'),
-            None if fine else {'label': f'Repeat with {" × ".join(map(str, k))}', 'params': {'kpts': k}},
+            None
+            if fine
+            else {'label': f'Repeat with {" × ".join(map(str, better["kpts"]))}', 'params': better},
         )
     for k, v in (extra.get('recommend') or {}).items():
         name = {'ecut': 'cutoff', 'kpts': 'k-points'}[k]
@@ -1055,7 +1070,7 @@ def trust(job, r, st, extra):
     from ase.data import atomic_numbers
 
     hv = sorted(e for e in els if atomic_numbers[e] >= 49)
-    if hv and g in ('scf', 'bands') and not p.get('soc'):
+    if hv and g in ('scf', 'bands', 'gw') and not p.get('soc'):
         add(
             'warn',
             'Spin-orbit coupling is off',
@@ -1225,6 +1240,8 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
+    manybody.trust(job, r, extra, add)
+    SC.trust(job, r, extra, add)
     X.trust(job, r, st, extra, add)
     for d in (extra.get('optics') or {}).get('dirs', {}).values():
         if not d['kk_expected']:
@@ -1262,7 +1279,7 @@ def tables(job, r, extra):
             '' if x is None else (f'{x:.8g}' if isinstance(x, (float, np.floating)) else str(x)) for x in a
         )
 
-    for k in ('bands', 'bands_soc'):
+    for k in ('bands', 'bands_soc', 'bands_dft'):
         if r.get(k):
             b = r[k]
             K = b.get('kpts') or (r.get('bands') or {}).get('kpts') or [[None] * 3] * len(b['x'])
@@ -1351,5 +1368,7 @@ def tables(job, r, extra):
                     for v in r['converge'][k]
                 ]
             )
+    manybody.tables(r, row, T)
+    SC.tables(r, extra, row, T)
     X.tables(job, r, extra, row, T)
     return T

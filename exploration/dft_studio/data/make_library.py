@@ -146,6 +146,62 @@ P = {
         ],
         'Stibnite A2 B3, Pnma',
     ),
+    'taas': (109, tet, lambda p: [('A', 0, 0, 0), ('B', 0, 0, p)], 'TaAs (Weyl semimetals)'),
+    'kagome135': (
+        191,
+        hexa,
+        lambda p: [('A', 0, 0, 0), ('B', 0.5, 0, 0.5), ('C', 0, 0, 0.5), ('C', H, T, p)],
+        'CsV3Sb5 (kagome metals) A B3 C5',
+    ),
+    'elpasolite': (
+        225,
+        cub,
+        lambda p: [('A', 0.25, 0.25, 0.25), ('B', 0, 0, 0), ('C', 0.5, 0.5, 0.5), ('D', p, 0, 0)],
+        'Double perovskite (elpasolite) A2 B C D6',
+    ),
+    'h3s': (229, cub, lambda p: [('A', 0, 0.5, 0.5), ('B', 0, 0, 0)], 'H3S (superhydride) A3 B'),
+    'lah10': (
+        225,
+        cub,
+        lambda p: [('A', 0.5, 0.5, 0.5), ('B', 0.25, 0.25, 0.25), ('B', p, p, p)],
+        'LaH10 (superhydride) A B10',
+    ),
+    'max211': (
+        194,
+        hexa,
+        lambda p: [('A', H, T, p), ('B', H, T, 0.75), ('C', 0, 0, 0)],
+        'MAX phase A2 B C (Cr2AlC)',
+    ),
+    'zrcusias': (
+        129,
+        tet,
+        lambda p: [
+            ('A', 0.25, 0.25, p[0]),
+            ('B', 0.75, 0.25, 0.5),
+            ('C', 0.25, 0.25, p[1]),
+            ('D', 0.75, 0.25, 0),
+        ],
+        'ZrCuSiAs (1111 compounds) A B C D',
+    ),
+    'rp327': (
+        139,
+        tet,
+        lambda p: [
+            ('A', 0, 0, 0.5),
+            ('A', 0, 0, p[0]),
+            ('B', 0, 0, p[1]),
+            ('C', 0, 0, 0),
+            ('C', 0, 0, p[2]),
+            ('C', 0, 0.5, p[3]),
+        ],
+        'Ruddlesden-Popper A3 B2 C7',
+    ),
+    'mnbi2te4': (
+        166,
+        hexa,
+        lambda p: [('A', 0, 0, 0), ('B', 0, 0, p[0]), ('C', 0, 0, p[1]), ('C', 0, 0, p[2])],
+        'MnBi2Te4 (septuple layers) A B2 C4',
+    ),
 }
 # rows: prototype | entries "A-B-C a [b] [c]; ..."  optional /param  optional gap: g=value (eV, d|i|m) ; m = metal or semimetal
 D = """
@@ -185,6 +241,15 @@ betaSn | Sn 5.832 3.182 g=0m
 blackp | P 3.314 10.478 4.376 /0.1034,0.0806 g=0.33d
 ges | Sn-Se 11.501 4.153 4.445 /0.1180,0.1035,0.8548,0.4793 g=0.86i; Sn-S 11.200 3.987 4.334 /0.1194,0.1198,0.8508,0.4793 g=1.1i; Ge-S 10.470 3.641 4.299 /0.1218,0.1064,0.8507,0.5023 g=1.65i; Ge-Se 10.840 3.834 4.390 /0.1210,0.1060,0.8540,0.5000 g=1.1i
 stibnite | Sb-S 11.311 3.836 11.229 /0.0293,0.6741,0.3505,0.4642,0.0499,0.1234,0.3753,0.0614,0.2078,0.8083 g=1.7i
+taas | Ta-As 3.4348 11.641 /0.417 g=0m; Ta-P 3.318 11.363 /0.417 g=0m; Nb-As 3.452 11.679 /0.417 g=0m; Nb-P 3.334 11.376 /0.417 g=0m
+kagome135 | Cs-V-Sb 5.4949 9.3085 /0.7421 g=0m; K-V-Sb 5.4818 8.9477 /0.7532 g=0m; Rb-V-Sb 5.4715 9.0733 /0.7498 g=0m
+elpasolite | Cs-Ag-Bi-Br 11.25 /0.2510 g=2.2i; Cs-Ag-Bi-Cl 10.777 /0.2513 g=2.8i
+h3s | H-S 3.089 g=0m
+lah10 | La-H 5.102 /0.120 g=0m
+max211 | Cr-Al-C 2.857 12.81 /0.086 g=0m; Ti-Al-C 3.04 13.60 /0.084 g=0m
+zrcusias | La-Fe-As-O 4.0353 8.7409 /0.1415,0.6512 g=0m
+rp327 | Sr-Ti-O 3.900 20.37 /0.316,0.098,0.1945,0.0956 g=3.2i
+mnbi2te4 | Mn-Bi-Te 4.334 40.93 /0.4249,0.1333,0.2944 g=0.2d
 """
 STOICH = {
     'fluorite': (1, 2),
@@ -205,6 +270,17 @@ STOICH = {
     'chalcopyrite': (1, 1, 2),
     'thcr2si2': (1, 2, 2),
     'stibnite': (2, 3),
+    'kagome135': (1, 3, 5),
+    'elpasolite': (2, 1, 1, 6),
+    'h3s': (3, 1),
+    'lah10': (1, 10),
+    'max211': (2, 1, 1),
+    'rp327': (3, 2, 7),
+    'mnbi2te4': (1, 2, 4),
+}
+NOTE = {
+    'h3s': 'Lattice at about 150 GPa. It is stable only under pressure.',
+    'lah10': 'Lattice at about 150 GPa. It is stable only under pressure.',
 }
 MAG = {'Mn', 'Fe', 'Co', 'Ni', 'Cr', 'Eu', 'Gd', 'Er', 'U', 'V'}
 
@@ -221,7 +297,7 @@ def curated():
             lat = [float(x) for x in m[2].split()]
             par = [float(x) for x in m[3].split(',')] if m[3] else None
             par = par[0] if par and len(par) == 1 else par
-            role = dict(zip('ABC', els))
+            role = dict(zip('ABCD', els))
             sites = [[role[r], *[round(v, 6) for v in (x, y, z)]] for r, x, y, z in sitef(par)]
             st = STOICH.get(proto, (1,) * len(els))
             cnt = {}
@@ -249,6 +325,7 @@ def curated():
                         m[5] or ''
                     ],
                     'magnetic': bool(set(els) & MAG) or None,
+                    **({'note': NOTE[proto]} if proto in NOTE else {}),
                 }
             )
     return out

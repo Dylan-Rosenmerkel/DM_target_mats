@@ -8,7 +8,7 @@ import time
 
 import numpy as np
 
-from . import ROOT, advisor, config, library, runner
+from . import ROOT, advisor, config, library, propose, runner, superconductivity
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -425,7 +425,7 @@ def screen(q):
         r = library.get(m['id']) if 'structure' not in m else m
         at = S.primitive(S.from_dict(r)) if 'structure' not in m else S.from_dict(m['structure'])
         gap = r.get('gap', r.get('gap_exp'))
-        a = advisor.advise(at, goal, quality, gap, computed=bool(q.get('relax')))
+        a = advisor.advise(at, goal, quality, gap, computed=bool(q.get('relax') or q.get('computed')))
         p = {**a['params'], **fixed}
         if 'ecut' not in fixed:
             p['ecut'] = a['cutoffs'][p['engine']]
@@ -470,7 +470,7 @@ def launch_screen(q):
     grp = time.strftime('%m%d%H%M%S') + '-screen'
     common = {
         'group': grp,
-        'group_name': f'{title} of {len(P)} materials',
+        'group_name': q.get('title') or f'{title} of {len(P)} materials',
         'cores': q.get('cores'),
         'expert': True,
     }
@@ -554,8 +554,11 @@ def sheet(group):
         'sections': [],
         'warnings': [],
     }
+    found = []
     for j in sorted(J, key=lambda x: x['created']):
         r = results(j['id'])
+        if j['status'] == 'done':
+            found.append((r['job'], r['results']))
         for s in r.get('sections') or []:
             out['sections'].append(
                 dict(
@@ -570,6 +573,7 @@ def sheet(group):
             for t in r.get('trust') or []
             if t['level'] in ('warn', 'bad')
         ]
+    out['ranking'] = propose.ranking(found)
     return out
 
 
@@ -649,7 +653,7 @@ def summary(d, j):
         t = picture = s = None
         gp = analysis.best_gap(r)
         try:
-            if g in ('scf', 'bands', 'dos') and gp:
+            if g in ('scf', 'bands', 'dos', 'gw') and gp:
                 t = 'metal' if gp.get('metal') else f'gap {gp["gap"]:.3f} eV'
             elif g == 'eos' and r.get('eos', {}).get('B_GPa'):
                 at = S.from_dict(
@@ -660,6 +664,14 @@ def summary(d, j):
             elif g == 'relax' and r.get('relax', {}).get('frames'):
                 x = r['relax']['frames'][-1].get('fmax')
                 t = f'{len(r["relax"]["frames"])} steps' + ('' if x is None else f', force {x:.3f} eV/A')
+            elif g == 'topology' and r.get('topology'):
+                s = analysis.sections(j, r, d)
+                x = s['extra'].get('topology')
+                t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
+            elif g == 'tc' and r.get('coupling'):
+                s = analysis.sections(j, r, d)
+                x = s['extra']['coupling']
+                t = f'coupling {x["lam"]:.2f}, Tc {superconductivity.kelvin(x["best"])} K'
             elif g == 'tddft' and r:
                 s = analysis.sections(j, r, d)
                 x = s['extra']
@@ -763,6 +775,28 @@ def response_time(npw, nv, nb, nk, ecut, response_ecut, nw, nq=1):
     )
 
 
+def gw_size(at, p):
+    """Plane waves in the screened interaction of a GW run; it uses as many bands."""
+    from .engines import gpaw_gw
+
+    cut = gpaw_gw.plan(p, at.get_volume())[0]
+    return at.get_volume() * (cut / 3.80998212) ** 1.5 / (6 * math.pi**2)
+
+
+def gw_time(at, p, npw, nv, nk):
+    """Seconds for GW after the ground state: all bands, the screened interaction at every momentum, and the self-energy of the chosen
+    states, which sums over all k-points and bands. The constants (ns) come from runs on Si and GaAs."""
+    o, ng, K = p.get('options') or {}, gw_size(at, p), int(np.prod(p['kpts']))
+    pair = 35 * npw * math.log2(max(npw, 2))
+    states = int(o.get('nv') or 4) + int(o.get('nc') or 4)
+    points = min(nk, 3) if o.get('points') == 'edges' else nk
+    cutoffs = 2 if o.get('extrapolate', True) else 1
+    t = 3 * nk * npw**3  # diagonalisation
+    t += nk * K / 4 * nv * ng * (pair + 2 * ng**2)  # response, with symmetry
+    t += points * K * states * ng * (pair + 10 * cutoffs * ng**2)  # self-energy
+    return t * 1e-9 * (10 if o.get('frequencies') == 'full' else 1)
+
+
 def workload(job, at, npw, nb, nk, ne):
     """Seconds on one core, split into what the goal needs. The unit is one self-consistent run of the cell."""
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
@@ -822,8 +856,22 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'dfpt':
         nq = T.ibz(at, o.get('qgrid') or [2, 2, 2])
         return scf + nq * min(3 * na, 6) * solve(3 * nk, m=8)
+    if g == 'tc':
+        from .engines import qe_coupling
+
+        fine, q = qe_coupling.plan(p)[1:]
+        return scf + solve(T.ibz(at, fine)) + T.ibz(at, q) * min(3 * na, 9) * solve(4 * nk, m=8)
     if g == 'wannier':
         return scf + solve(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
+    if g == 'gw':
+        return scf + gw_time(at, p, npw, nv, nk) + solve(int(o.get('npoints') or 120), b=nb + 8)
+    if g == 'topology':
+        t = 1.5 * scf
+        if S.inversion_centre(at) is None or o.get('route') in ('flow', 'both'):
+            b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
+            line = max(8, b.min() / float(o.get('spacing') or 0.15))
+            t += (1 if S.vacuum_axis(at) is not None else 4) * 10 * solve(line, b=nb + 20, m=1.2 * steps)
+        return t
     return scf
 
 
@@ -842,6 +890,10 @@ def estimate(job, cores=None):
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
     spin = 2 if p.get('spin') else 1
     mem = (nk * spin * nb * npw * 16 * 2.5 / 1e9 + 0.35 * c) * (3 if F.get('hybrid') else 1)
+    if job['goal'] == 'gw':
+        ng = gw_size(at, p)
+        full = (p.get('options') or {}).get('frequencies') == 'full'
+        mem += (nk * ng * npw * 16 + (150 if full else 6) * ng**2 * 16 * c) / 1e9
     return {
         'seconds': sec,
         'memory_GB': mem,

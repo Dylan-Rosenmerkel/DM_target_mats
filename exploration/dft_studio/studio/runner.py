@@ -441,6 +441,12 @@ LARGE = (
     'gs.gpw',
     'wannier.mmn',
     'wannier.amn',
+    'ground.gpw',
+    'empty.gpw',
+    'qcache_gw',
+    'gw_results_GW.pckl',
+    'elph_dir',
+    'dyna2F',
 )  # working files nobody needs once the job is done
 
 
@@ -472,7 +478,7 @@ def tidy(d):
     shutil.rmtree(os.path.join(d, 'tmp'), ignore_errors=True)
     for pattern in LARGE:
         for f in glob.glob(os.path.join(d, pattern)):
-            os.remove(f)
+            shutil.rmtree(f) if os.path.isdir(f) else os.remove(f)
 
 
 config.HERE_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

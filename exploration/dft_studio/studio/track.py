@@ -183,7 +183,7 @@ def progress(d, job, st):
             )
         if job['goal'] == 'relax':
             frac = None
-        if job['goal'] == 'dfpt' and step['cmd'][0].endswith('ph.x') and st['status'] == 'running':
+        if job['goal'] in ('dfpt', 'tc') and step['cmd'][0].endswith('ph.x') and st['status'] == 'running':
             done, total = ph_progress(read_text(f))
             frac = ((st.get('step', 1) - 1) + done / total) / n
             out['label'] = f'Vibrations: momentum {min(total, int(done) + 1)} of {total}'

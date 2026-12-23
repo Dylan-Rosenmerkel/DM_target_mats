@@ -169,6 +169,23 @@ const GOAL_OPTIONS = {
     ['tr2_ph', 'Convergence limit', 1e-14, '', 'sci'],
     ['mixing', 'Mixing', 0.7, 'Lower it if the response does not converge.'],
   ],
+  tc: [
+    [
+      'qgrid',
+      'Momentum grid',
+      '2 2 2',
+      'Vibrations and their coupling are computed on this grid. The suggestion follows the size of the cell.',
+      'list',
+    ],
+    [
+      'fermi_factor',
+      'Fermi surface: how many times more k-points',
+      3,
+      'In each direction. Raise it if the coupling still depends on the width of the Fermi surface.',
+    ],
+    ['tr2_ph', 'Convergence limit', 1e-14, '', 'sci'],
+    ['mixing', 'Mixing', 0.7, 'Lower it if the response does not converge.'],
+  ],
   wannier: [
     [
       'bands',
@@ -219,6 +236,81 @@ const GOAL_OPTIONS = {
     ],
     ['npoints', 'Points along the path', 100, ''],
   ],
+  gw: [
+    [
+      'points',
+      'What to correct',
+      'all',
+      '',
+      'choice',
+      [
+        ['all', 'The whole band structure', 'Every k-point of the grid, with interpolation between them.'],
+        [
+          'edges',
+          'Only the gap',
+          'Band edges and Γ. Several times faster; the rest of the bands follows a straight line in energy.',
+        ],
+      ],
+    ],
+    [
+      'frequencies',
+      'Screening at each frequency',
+      'ppa',
+      '',
+      'choice',
+      [
+        [
+          'ppa',
+          'Plasmon-pole model',
+          'One pole stands for all plasmons. Good for semiconductors and insulators.',
+        ],
+        [
+          'full',
+          'Full frequency dependence',
+          'No model. Ten times slower or more; use it to check the model once.',
+        ],
+      ],
+    ],
+    ['ecut_gw', 'Cutoff of the screened interaction (eV)', '', 'Empty: 80, 150 or 250, by accuracy level.'],
+    [
+      'extrapolate',
+      'Extrapolate to infinite cutoff',
+      true,
+      'From three cutoffs, computed together.',
+      'check',
+    ],
+    ['nv', 'Filled bands to correct', 4, 'Counted down from the gap.'],
+    ['nc', 'Empty bands to correct', 4, 'Counted up from the gap.'],
+    ['npoints', 'Points along the path', 120, ''],
+    ['path', 'Path', '', 'Leave empty for the standard path. Example: GXWKGL', 'text'],
+  ],
+  topology: [
+    [
+      'route',
+      'How to find the class',
+      'auto',
+      '',
+      'choice',
+      [
+        [
+          'auto',
+          'The faster way that works',
+          'Parities if the crystal has a centre of inversion, otherwise Wannier centres.',
+        ],
+        [
+          'both',
+          'Both ways',
+          'Two independent answers that must agree. Crystals with a centre of inversion only.',
+        ],
+      ],
+    ],
+    [
+      'spacing',
+      'Wannier centres: step along each line (1/Å)',
+      0.15,
+      'Smaller steps are safer when the gap is small.',
+    ],
+  ],
   converge: [
     ['ecuts', 'Cutoffs to try (eV)', '', 'Empty: five values around the chosen cutoff.', 'list'],
     ['kgrids', 'k-point counts to try', '', 'Along the shortest direction, for example 4 6 8 10.', 'list'],
@@ -255,7 +347,10 @@ const FINE = {
   optics: ['scissor', 'eta', 'omegamax', 'nbands', 'all_bands', 'q_steps'],
   tddft: ['eta', 'omegamax', 'ecut_resp', 'empty_energy', 'alpha', 'q_dir', 'lanczos'],
   dfpt: ['tr2_ph', 'mixing'],
+  tc: ['tr2_ph', 'mixing'],
   wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],
+  gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
+  topology: ['spacing'],
 };
 const SECTIONS = [
   ['start', 'Start here'],
@@ -298,11 +393,19 @@ class Draft {
   /* ask for suggested settings; what the user has set by hand stays */
   async advise() {
     const { structure, gap, computed } = this.material;
+    const before = this.advice;
     this.advice = await api('advise', { structure, goal: this.goal, quality: this.quality, gap, computed });
-    const options = (this.params && this.params.options) || {};
-    this.params = { ...this.advice.params, ...this.fixed(), options: { ...this.defaults(), ...options } };
+    this.params = { ...this.advice.params, ...this.fixed(), options: this.suited(before) };
     this.suitCutoff();
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
+  }
+
+  /* options: the suggested ones, except where the user has changed the earlier suggestion */
+  suited(before) {
+    const now = (this.params && this.params.options) || {};
+    const old = (before && before.params.options) || {};
+    const own = Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(old[k]));
+    return { ...this.defaults(), ...this.advice.params.options, ...Object.fromEntries(own) };
   }
 
   /* the cutoff belongs to the program: its atomic data decide how fine the waves must be */
@@ -331,6 +434,14 @@ class Draft {
   }
 
   /* the same calculation for all materials: one functional and one program; grids are suggested for each */
+  /* spin-orbit coupling: does this program use it for this goal, and does it need a run of its own? */
+  canCouple() {
+    return this.goal !== 'topology' && (S.boot.spin_orbit[this.params.engine] || []).includes(this.goal);
+  }
+  canPair() {
+    return this.canCouple() && inQE(this.params);
+  }
+
   requestMany() {
     const { structure, name, id, gap } = this.material;
     const { functional, engine: program, xc } = this.params;
@@ -455,7 +566,7 @@ const formulaOr = name => (/[a-z]{4}/.test(name) ? name : chem(name));
 const PHRASE = { relax: 'Relax', converge: 'Convergence test for', scf: 'Ground state of' };
 const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + ' ', formulaOr(m.name)];
 /* what a functional gets wrong in the quantity that is asked for */
-const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt'];
+const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc'];
 const weakness = (f, g) =>
   f.id === 'libxc'
     ? ''
@@ -934,15 +1045,25 @@ class CalcPage {
     );
     const flags = h(
       'div.gap',
-      (['scf', 'bands'].includes(d.goal) || (d.goal === 'wannier' && inQE(p))) &&
-        check(
+      d.canCouple() &&
+        field(
           'Spin-orbit coupling',
-          p.soc,
-          v => {
-            changed('soc', v);
-            this.drawSettings();
-          },
-          ang(why.soc || 'Matters for elements from about silver onwards.'),
+          seg(
+            [['off', 'Without'], ['on', 'With'], ...(d.canPair() ? [['both', 'Both, to compare']] : [])],
+            d.pair && d.canPair() ? 'both' : p.soc ? 'on' : 'off',
+            v => {
+              d.pair = v === 'both';
+              changed('soc', v !== 'off');
+              this.drawSettings();
+            },
+            'Spin-orbit coupling',
+          ),
+          ang(
+            (why.soc || 'Matters for elements from about silver onwards.') +
+              (d.canPair()
+                ? ' "Both" starts two runs with otherwise equal settings.'
+                : ' With it, one run shows the bands both ways.'),
+          ),
         ),
       goal(d.goal).group !== 'advanced' &&
         check(
@@ -1211,13 +1332,14 @@ class CalcPage {
         {
           disabled: blocked || (startNow && !ready),
           onclick: guard(async () => {
+            if (startNow && d.pair && d.canPair()) return this.startPair();
             const { id } = await api('launch', {
               ...d.request(),
               start: startNow,
               files: d.files || undefined,
             });
             S.mem.draft = null;
-            go('run/' + id);
+            return go('run/' + id);
           }),
         },
         label,
@@ -1225,8 +1347,19 @@ class CalcPage {
     return clear(
       this.side,
       e ? h('div.cost', h('span.muted', 'Takes about'), h('b', dur(e.seconds))) : h('h2', 'Not ready yet'),
-      v.problems.map(x => h('div.msg.' + (x.level === 'error' ? 'bad' : 'warn'), ang(x.text))),
-      start(true, 'Start', '.primary.big'),
+      v.problems.map(x =>
+        h(
+          'div.msg.' + (x.level === 'error' ? 'bad' : 'warn'),
+          ang(x.text),
+          x.fix === 'pseudos' &&
+            h(
+              'div',
+              { style: { marginTop: '8px' } },
+              getPseudos(() => this.review()),
+            ),
+        ),
+      ),
+      start(true, d.pair && d.canPair() ? 'Start both' : 'Start', '.primary.big'),
       !ready &&
         !blocked &&
         h(
@@ -1275,6 +1408,25 @@ class CalcPage {
         ),
       open,
     );
+  }
+
+  /* the same calculation without and with spin-orbit coupling, as one set */
+  async startPair() {
+    const r = this.d.request();
+    const group = `${r.goal}-soc-${Date.now().toString(36)}`;
+    for (const soc of [false, true]) {
+      const label = soc ? 'With spin-orbit coupling' : 'Without spin-orbit coupling';
+      await api('launch', {
+        ...r,
+        name: `${r.name}, ${sentence(label)}`,
+        params: { ...r.params, soc },
+        group,
+        group_name: `${r.name}: spin-orbit coupling`,
+        step_label: label,
+      });
+    }
+    S.mem.draft = null;
+    go('sheet/' + group);
   }
 
   /* the same calculation for several materials */

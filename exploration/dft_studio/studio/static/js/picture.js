@@ -19,8 +19,10 @@ const CORNERS = [
 const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 const paint_ = c => `rgb(${c.map(x => Math.round(255 * x)).join()})`;
 
-/* crystal('cur-Si-diamond') or crystal('job:ID'): a canvas that is drawn once it comes into view */
-function crystal(id, name) {
+/* crystal('cur-Si-diamond') or crystal('job:ID'): a canvas that is drawn once it comes into view.
+   drawing: the instructions, when they are already here */
+function crystal(id, name, drawing) {
+  if (drawing) PICTURES[id] = drawing;
   const c = h('canvas.crystal', { role: 'img', 'aria-label': `Structure of ${name || 'the material'}` });
   c._id = id;
   SEEN.observe(c);

@@ -35,8 +35,11 @@ from . import (
     importer,
     library,
     pictures,
+    propose,
     providers,
+    pseudofiles,
     runner,
+    superconductivity,
     workflow,
 )
 from . import methods as M
@@ -195,6 +198,8 @@ def tool(name, q):
         return dict(describe(s), extra=x, kpts=k)
     if name == 'export':
         return {'text': S.write(at, q.get('format', 'cif'))}
+    if name == 'neighbour':
+        return superconductivity.neighbour(q)
     if name == 'mode':
         return analysis.mode(runner.folder(q['job']), q['q'], int(q['band']))
     raise Bad(f'unknown tool {name}')
@@ -226,10 +231,12 @@ def boot():
         'rate_check': dm.reference_error(),
         'hubbard': {'U': M.HUBBARD_U, 'L': M.HUBBARD_L},
         'work': config.WORK,
+        'pseudo_set': {'files': pseudofiles.have(), 'MB': pseudofiles.MB},
         'settings': config.load(),
         'cores': config.cores(),
         'cores_found': config.cores_found(),
         'epm': sorted(FORM_FACTORS),
+        'spin_orbit': M.SPIN_ORBIT,
     }
 
 
@@ -334,6 +341,31 @@ def job_action(q):
     raise Bad('unknown action')
 
 
+def proposals(q):
+    """Structures for a formula, each with a picture and the time its relaxation takes."""
+    want = propose.parse(q['formula'])
+    formula = S.write_formula([e for e, n in want.items() for _ in range(n)])
+    found = propose.propose(q['formula'], int(q.get('most', 8)))
+    have = [
+        {k: r.get(k) for k in ('id', 'name', 'proto_name', 'source')}
+        for r in library.brief()
+        if r.get('source') != 'prototype' and _composition(r.get('formula')) == want
+    ]
+    if found:
+        plan = workflow.screen(propose.request({'formula': formula, 'candidates': found}))
+        for c, s in zip(found, plan):
+            usual = S.conventional(S.from_dict(c['structure']))
+            c.update(seconds=s['seconds'], skip=s['skip'], picture=pictures.crystal(usual))
+    return {'formula': formula, 'known': have, 'candidates': found}
+
+
+def _composition(formula):
+    try:
+        return propose.parse(formula)
+    except ValueError:
+        return None
+
+
 POST = {
     'structure': structure,
     'pictures': lambda q: pictures.many([str(i) for i in q['ids']]),
@@ -354,6 +386,9 @@ POST = {
         'plan': [{k: v for k, v in s.items() if k != 'structure'} for s in workflow.screen(q)]
     },
     'launch_screen': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(q))),
+    'propose': proposals,
+    'get_pseudos': lambda q: {'files': pseudofiles.fetch()},
+    'launch_proposals': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(propose.request(q)))),
     'job': job_action,
     'open': open_results,
     'save_material': lambda q: {
@@ -416,7 +451,8 @@ def preview(q):
                     'level': 'error',
                     'text': 'No pseudopotential file for '
                     + ', '.join(b['missing'])
-                    + '. Add a folder with UPF files in Settings, or use GPAW.',
+                    + '. Get the PseudoDojo set, add a folder with UPF files in Settings, or use GPAW.',
+                    'fix': None if pseudofiles.have() else 'pseudos',
                 }
             )
         return {
