@@ -161,7 +161,7 @@ function miniature(p) {
     viewBox: '0 0 1000 1000',
     preserveAspectRatio: 'none',
     'aria-hidden': 'true',
-    class: 'mini',
+    class: p.dots ? 'mini dotted' : 'mini',
   });
   if (p.gap != null) {
     /* the gap is drawn to scale, 0.16 of the height for 1 eV; with levels inside it always takes 0.4 */

@@ -215,7 +215,7 @@ page('home', async box => {
       'div.card.stack',
       recent.length > 0 &&
         more(
-          (S.jobs || []).length ? 'Latest results' : 'Finished examples',
+          (S.jobs || []).length ? 'Latest runs' : 'Finished examples',
           recent
             .slice(0, 3)
             .map(j => j.name)

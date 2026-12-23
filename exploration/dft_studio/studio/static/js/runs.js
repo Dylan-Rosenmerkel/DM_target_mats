@@ -1730,13 +1730,13 @@ function relaxCharts({ frames: F, target, cell }, id) {
       ? h('p.muted.small', 'The forces on the atoms are zero by symmetry. Only the cell is adjusted.')
       : steps(f => f.fmax, 'forces', {
           y: { label: 'Largest force (eV/Å)', log: true },
-          hlines: target ? [{ y: target, label: 'target', fit: true }] : [],
+          hlines: target ? [{ y: target, label: 'target', at: 'left', fit: true }] : [],
         }),
     cell &&
       last.pressure_GPa != null &&
       steps(f => f.pressure_GPa, 'pressure', {
         y: { label: 'Pressure in the cell (GPa)' },
-        hlines: [{ y: 0, label: 'at rest', fit: true }],
+        hlines: [{ y: 0, label: 'at rest', at: 'left', fit: true }],
       }),
     steps(f => 1000 * (f.e - last.e), 'energy', { y: { label: 'Energy above the last (meV)' } }),
     cell &&

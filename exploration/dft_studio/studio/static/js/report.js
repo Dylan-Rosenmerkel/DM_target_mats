@@ -71,7 +71,7 @@ function reportRun(d, text, alone) {
           ['Calculation', goal(job.goal).name],
           ['Method', `${xcName(job.params)}, ${program(job, true)}`],
           ['Finished', d.state.finished && new Date(1000 * d.state.finished).toLocaleDateString()],
-          ['Result', d.headline],
+          ['Result', d.headline && ang(d.headline)],
         ]),
         job.note && h('p.lab', job.note),
       ),

@@ -109,6 +109,7 @@ const UNIT = {
 const unit = u => UNIT[u] || u || '';
 const ang = t =>
   String(t || '')
+    .replace(/(^|[\s(=])-(?=\d)/g, '$1−')
     .replace(/(\d) A\b/g, '$1 Å')
     .replace(/\bA\^?([23²³])/g, (_, n) => 'Å' + ({ 2: '²', 3: '³' }[n] || n))
     .replace(/\^2\b/g, '²')

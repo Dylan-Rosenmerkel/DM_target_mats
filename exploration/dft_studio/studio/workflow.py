@@ -183,7 +183,7 @@ def prepare(q):
     molecule = advisor.character(at)[0] == 'molecule'
     f = S.formula(at)
     job = {
-        'name': (q.get('name') or f'{f} {g}')[:100],
+        'name': (q.get('name') or f'{f}: {sentence(M.get(M.GOALS, g)["name"])}')[:100],
         'goal': g,
         'engine': eng,
         'params': p,
@@ -404,7 +404,7 @@ def launch_recipe(rid, q):
     ids, first = [], None
     for s in P:
         r = {
-            'name': f'{q.get("name", "")} {sentence(s["label"])}'.strip(),
+            'name': f'{q.get("name", "")}: {sentence(s["label"])}'.strip(' :'),
             'goal': s['goal'],
             'structure': q['structure'],
             'params': dict(s['params'], **(q.get('override') or {})),
@@ -495,10 +495,10 @@ def launch_screen(q):
         one = {'structure': s['structure'], 'material_id': s['id'], 'gap_exp': s['gap'], **common}
         first = {}
         if s['relax']:
-            r = {'name': f'{s["name"]} relaxation', 'goal': 'relax', 'params': s['relax']}
+            r = {'name': f'{s["name"]}: relaxation', 'goal': 'relax', 'params': s['relax']}
             ids.append(launch({**one, **r, 'step_label': f'{s["name"]}, relaxation'}))
             first = {'after': ids[-1], 'inherit': True}
-        r = {'name': f'{s["name"]} {sentence(title)}', 'goal': q['goal'], 'params': s['params']}
+        r = {'name': f'{s["name"]}: {sentence(title)}', 'goal': q['goal'], 'params': s['params']}
         ids.append(launch({**one, **r, **first, 'step_label': s['name']}))
     return grp, ids
 

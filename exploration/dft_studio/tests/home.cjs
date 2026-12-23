@@ -131,7 +131,7 @@ const { chromium } = require('playwright');
   await page.click('button:text-is("Compare")');
   assert(await page.isDisabled('dialog .primary'));
   await page.click('dialog summary');
-  await page.click('dialog label:has-text("Silicon band structure")');
+  await page.click('dialog label:has-text("Silicon: band structure")');
   await page.click('dialog button:text-is("Compare these 2")');
   await title('Compare runs');
   assert.match(await page.innerText('.lead'), /functional and k-points differ[^]*share no curve/);

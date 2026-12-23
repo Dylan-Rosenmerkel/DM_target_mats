@@ -674,6 +674,10 @@ label.c input {
   width: 100%;
   height: 100%;
 }
+/* the end points of a curve are whole dots, not halves */
+.mini.dotted {
+  overflow: visible;
+}
 .mini path {
   fill: none;
   stroke: var(--ink);
