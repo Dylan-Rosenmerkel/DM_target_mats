@@ -1030,7 +1030,9 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | B - P | GaP | -0.57 | none | +0.20 |
   | B - P | GaAs | -0.22 | none (+0.03) | +0.29 |
 - **Boron must touch the phosphorus.** On the bare surface boron sits one plane below the top silicon atoms. If it stays there, the charge count triples the shift (mean film potential -0.75 instead of -0.25 of a full Al-P unit, about -0.9 eV): InAs would
-  end up far too low. `--sub` runs this case with the same atoms, so the total energies also tell which place boron prefers. Queued.
+  end up far too low.
+  **Calculated (`GaP_BP_III_sub`, relaxed; stack gap 0.24 eV): Ev(GaP) - Ev(Si) = -1.06 eV,** contact term -0.75 eV, three times the -0.25 eV of boron next to phosphorus, as the charge count says. The empty level comes down to -0.01 eV, level with
+  silicon's valence band: electrons from silicon would fall into it and leave holes behind. Buried boron must be avoided. Energy comparison with the other two arrangements: `dft/order_energy.py`, running.
 - **Aluminium contact (`GaP_AlP_III`, relaxed; stack gap 0.61 eV): the largest shift, and a shallow level.** Ev(GaP) - Ev(Si) = -0.76 eV (strain route) / -0.75 eV (atom route), level at +0.05/+0.06 eV in the thin cell. The group-III atom is a knob
   for the shift (contact term = distance from the (110) value -0.31 eV), all with the same film and thin cell, phosphorus next to the mixed plane:
   | mixed plane | contact term | filled level | empty level |
