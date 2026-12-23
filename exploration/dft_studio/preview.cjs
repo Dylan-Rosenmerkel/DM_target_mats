@@ -154,8 +154,9 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   await visit(page, 'home', firstPage);
   for (const p of ['materials', 'runs', 'guide', 'methods', 'speed', 'settings', 'toolbox'])
     await visit(page, p);
-  for (const j of boot.examples) await visit(page, 'run/' + j.id);
-  for (const g of new Set(boot.examples.map(j => j.group).filter(Boolean))) await visit(page, 'sheet/' + g);
+  for (const j of boot.examples) for (const view of ['run/', 'report/']) await visit(page, view + j.id);
+  for (const g of new Set(boot.examples.map(j => j.group).filter(Boolean)))
+    for (const view of ['sheet/', 'report/sheet/']) await visit(page, view + g);
   for (const m of ['cur-Si-diamond', 'cur-GaAs-zincblende', 'por-irmof-1', 'mol-naphthalene'])
     await visit(page, 'material/' + m);
   for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`, calculation);
