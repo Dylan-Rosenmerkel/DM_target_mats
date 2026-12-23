@@ -35,22 +35,22 @@ def inverse(w, loss, broaden=0.0):
     """1/eps from Im(-1/eps) with the relation of Kramers and Kronig. loss: [..., energy], linear between the energies w and zero above the last.
     broaden (eV): evaluate this far above the real axis, which adds a Lorentzian of that half width to every line; one number, or one per energy."""
     w, loss = np.asarray(w, float), np.asarray(loss, float)
-    step = np.diff(w)
-    rise = np.diff(loss, axis=-1) / step
     broaden = np.broadcast_to(broaden, w.shape)
     any_ = bool(broaden.any())
-    broaden = np.maximum(broaden, 1e-9 if any_ else 0)[:, None]
-    total = np.zeros(loss.shape, complex)
-    for c in (
-        w[:, None] + 1j * broaden,
-        -w[:, None] - 1j * broaden,
-    ):  # the resonant and the anti-resonant half
-        d = w[None] - c
-        d = np.where(np.abs(d) < 1e-12, 1.0, d)  # the logarithms of the two sides of a point cancel
-        log = np.log(d) if any_ else np.log(np.abs(d))
-        value = loss[..., None, :-1] + rise[..., None, :] * (c - w[None, :-1])  # the straight line at c
-        total += (rise[..., None, :] * step + value * np.diff(log, axis=1)).sum(axis=-1)
-    return 1 - total / math.pi if any_ else 1 - total.real / math.pi - 1j * loss
+    above = np.maximum(broaden, 1e-9) if any_ else np.zeros(len(w))
+    step, out = np.diff(w), np.empty(loss.shape, complex)
+    for i in range(0, len(w), 256):  # in blocks: energies times energies would fill the memory on a fine grid
+        c = (w + 1j * above)[i : i + 256, None]
+        weight = np.zeros((len(c), len(w)), complex)  # the integral is a weighted sum over the loss
+        for z in (c, -c):  # the resonant and the anti-resonant half
+            d = w[None] - z
+            d = np.where(np.abs(d) < 1e-12, 1.0, d)  # the logarithms of the two sides of a point cancel
+            log = np.diff(np.log(d) if any_ else np.log(np.abs(d)), axis=1)
+            right = 1 + (z - w[None, :-1]) / step * log  # weight of the upper end of every interval
+            weight[:, 1:] += right
+            weight[:, :-1] += log - right
+        out[..., i : i + 256] = 1 - loss @ (weight if any_ else weight.real).T / math.pi
+    return out if any_ else out.real - 1j * loss
 
 
 def zeros(w, eps):

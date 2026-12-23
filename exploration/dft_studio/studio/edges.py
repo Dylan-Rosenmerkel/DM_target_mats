@@ -22,7 +22,7 @@ import numpy as np
 from scipy import linalg
 
 from . import structures as S
-from .files import read_json, write_json
+from .files import fingerprint, read_json, write_json
 
 SAME = 1e-2  # eV: functions further apart than some number of layers count as uncoupled if that moves no band by more
 CLOSED = 5e-3  # eV: a gap below this counts as none
@@ -537,6 +537,10 @@ def compute(job, r, folder, plane, where):
         maps = {a: np.concatenate([m, m[-2::-1]]) for a, m in maps.items()}
     symbols = [a[0] for a in job['structure']['atoms']]
     z = cut.at[:, 2]
+    top_colour = float(np.quantile(np.concatenate([m.ravel() for m in maps.values()]), 0.985))
+    digits = (
+        max(0, 2 - math.floor(math.log10(top_colour))) if top_colour > 0 else 3
+    )  # a thousandth of the darkest colour
     out = {
         'plane': [int(v) for v in plane],
         'where': where,
@@ -555,8 +559,8 @@ def compute(job, r, folder, plane, where):
         'x': np.round(x, 5).tolist(),
         'ticks': ticks,
         'E': np.round(E, 5).tolist(),
-        'maps': {a: np.round(m, 3).tolist() for a, m in maps.items()},
-        'max': float(np.quantile(np.concatenate([m.ravel() for m in maps.values()]), 0.985)),
+        'maps': {a: np.round(m, digits).tolist() for a, m in maps.items()},
+        'max': top_colour,
     }
     if gap > CLOSED:
         middle = (top + bottom) / 2
@@ -614,13 +618,13 @@ def strip(cut, x, k, filled, top, gap):
     out.update(
         x=np.round(d, 5).tolist(),
         e=np.round(e[:, keep] - top, 5).tolist(),
-        low=np.round(low[:, keep], 3).tolist(),
-        high=np.round(high[:, keep], 3).tolist(),
+        low=np.round(low[:, keep], 2).tolist(),
+        high=np.round(high[:, keep], 2).tolist(),
     )
     return out
 
 
-VERSION = 3
+VERSION = 4
 
 
 def view(job, r, folder, q):
@@ -631,15 +635,13 @@ def view(job, r, folder, q):
     plane = [int(x) for x in q.get('plane') or usual(at, S.vacuum_axis(at))[0][0]]
     where = int(q.get('where') or 0)
     path = os.path.join(folder, 'edge_' + '_'.join(map(str, plane)) + f'_{where}.json')
-    model = os.path.join(folder, 'wannier_hr.dat')
-    old = (
-        read_json(path) if os.path.exists(path) and os.path.getmtime(path) > os.path.getmtime(model) else None
-    )
-    if old and old.get('version') == VERSION:
+    version = [VERSION, fingerprint(os.path.join(folder, 'wannier_hr.dat'))]
+    old = read_json(path)
+    if old and old.get('version') == version:
         return old
-    out = dict(compute(job, r, folder, plane, where), version=VERSION)
+    out = dict(compute(job, r, folder, plane, where), version=version)
     with contextlib.suppress(OSError):  # the folder of an example may be read-only
-        write_json(path, out)
+        write_json(path, out, indent=None, separators=(',', ':'))
     return out
 
 

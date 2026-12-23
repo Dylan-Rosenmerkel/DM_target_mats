@@ -1,14 +1,15 @@
 """The finished runs that come with Studio must open, and must still give the numbers they are known for."""
 
+import json
 import os
 
 import numpy as np
 import pytest
 from ase.build import bulk
 
-from studio import REPO, analysis, config, workflow
+from studio import REPO, analysis, config, edges, runner, workflow
 from studio import structures as S
-from studio.files import read_json, write_json
+from studio.files import fingerprint, read_json, write_json
 
 EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
 
@@ -97,7 +98,7 @@ def test_progress_of_a_running_response_calculation(tmp_path):
     """Cut the finished output at several places: the reported fraction must rise from 0 to 1."""
     import json
 
-    from studio import runner, track
+    from studio import track
 
     d = runner.folder('example-BN-dfpt')
     job = read_json(os.path.join(d, 'job.json'))
@@ -158,3 +159,39 @@ def test_equation_of_state_gives_the_lattice_constant_of_the_usual_cell():
     assert fit['V'][lowest] == pytest.approx(e['V0'], abs=0.1)
     assert np.interp(e['V'], fit['V'], fit['E']) == pytest.approx(e['E'], abs=2e-3)
     assert 3 < fit['B1'] < 6 and fit['miss'] < 1
+
+
+def test_stored_answers_are_renewed_when_their_source_changes(tmp_path):
+    """phonons.json is trusted by the content of what it was made from, not by dates, which copying and version control change."""
+    source = runner.folder('example-Si-phonons')
+    with open(os.path.join(source, 'phonopy.yaml')) as f:
+        (tmp_path / 'phonopy.yaml').write_text(f.read())
+    kept = tmp_path / 'phonons.json'
+    P = analysis.phonons(str(tmp_path))
+    kept.write_text(json.dumps(dict(P, max_meV=1.0)))
+    os.utime(kept, (1, 1))  # looks older than its source
+    assert analysis.phonons(str(tmp_path))['max_meV'] == 1.0
+    kept.write_text(json.dumps(dict(P, max_meV=1.0, version=None)))
+    assert analysis.phonons(str(tmp_path))['max_meV'] == P['max_meV'] > 50
+    with open(tmp_path / 'phonopy.yaml', 'a') as f:
+        f.write('\n')
+    kept.write_text(json.dumps(dict(P, max_meV=1.0)))
+    assert analysis.phonons(str(tmp_path))['max_meV'] == P['max_meV']
+
+
+def test_examples_come_with_their_answers():
+    """No example is worked out again, or changed, when somebody looks at it."""
+    for d in sorted(os.listdir(config.EXAMPLES)):
+        folder = os.path.join(config.EXAMPLES, d)
+        if os.path.exists(os.path.join(folder, 'phonopy.yaml')):
+            P = read_json(os.path.join(folder, 'phonons.json'))
+            assert P['version'] == [analysis.PHONONS, fingerprint(os.path.join(folder, 'phonopy.yaml'))], d
+        if os.path.exists(os.path.join(folder, 'wannier_hr.dat')) and any(
+            f.startswith('edge_') for f in os.listdir(folder)
+        ):
+            version = [edges.VERSION, fingerprint(os.path.join(folder, 'wannier_hr.dat'))]
+            assert all(
+                read_json(os.path.join(folder, f))['version'] == version
+                for f in os.listdir(folder)
+                if f.startswith('edge_')
+            ), d

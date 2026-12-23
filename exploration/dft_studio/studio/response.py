@@ -507,14 +507,18 @@ def sections(job, r, folder, extra):
             {
                 'id': 'kernels',
                 'title': 'How much the electron-hole interaction changes',
-                'items': [
-                    item(
-                        'Gap correction added',
-                        t.get('scissor') or 0.0,
-                        'eV',
-                        'Moves every empty band up by this much before the response is computed',
-                    )
-                ]
+                'items': (
+                    []
+                    if metal
+                    else [
+                        item(
+                            'Gap correction added',
+                            t.get('scissor') or 0.0,
+                            'eV',
+                            'Moves every empty band up by this much before the response is computed',
+                        )
+                    ]
+                )
                 + (
                     [
                         item(

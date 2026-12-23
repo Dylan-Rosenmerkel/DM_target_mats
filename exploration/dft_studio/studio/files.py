@@ -2,6 +2,8 @@
 
 import json
 import os
+import threading
+import zlib
 
 
 def read_json(path, default=None):
@@ -15,11 +17,17 @@ def read_json(path, default=None):
 
 def write_json(path, value, **kw):
     """Write a JSON file in one step: other programs see the old or the new content, never a part of it."""
-    tmp = f'{path}.{os.getpid()}.tmp'
+    tmp = f'{path}.{os.getpid()}-{threading.get_ident()}.tmp'
     kw.setdefault('indent', 1)
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(value, f, **kw)
     os.replace(tmp, path)
+
+
+def fingerprint(path):
+    """A number that changes with the content of a file. Unlike its date it survives copying and version control."""
+    with open(path, 'rb') as f:
+        return zlib.crc32(f.read())
 
 
 def read_text(path):

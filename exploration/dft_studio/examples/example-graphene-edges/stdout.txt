@@ -1,0 +1,4 @@
+[      0 s] 0/3 Self-consistent ground state
+[     23 s] 1/3 Bands along the path
+[     98 s] 2/3 Bloch states on the full grid
+[    194 s] 3/6 Neighbours of every k-point

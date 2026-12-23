@@ -594,7 +594,7 @@ def _plasmon(p, o, r, x, job):
         out += f', with {t["nbands"]} bands and {t["ecut"]:g} eV for local fields'
     out += '.'
     if lines:
-        names = [f'[{a["name"]}]' for a in lines]
+        names = [f'⟨{a["name"]}⟩' for a in lines]  # square brackets would read like citations
         out += f' Momenta run along {_list(names)}, in steps of the k-point grid.'
     if (x.get('plasmon') or {}).get('layer'):
         return out + ' The Coulomb interaction was cut off between periodic copies of the layer.'

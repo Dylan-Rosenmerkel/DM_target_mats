@@ -3,7 +3,7 @@
 Every function takes plain lists/dicts (results.json) and returns plain lists/dicts. Units: eV, Angstrom, GPa, K unless the key says otherwise.
 Formulas are written out next to the code; tests/test_analysis.py checks them against closed-form cases and textbook values."""
 
-import json
+import contextlib
 import math
 import os
 
@@ -30,7 +30,7 @@ from . import methods as M
 from . import response as X
 from . import structures as S
 from . import superconductivity as SC
-from .files import read_json
+from .files import fingerprint, read_json, write_json
 
 H2M = 3.80998212  # hbar^2 / 2 m_e, eV A^2
 HC = 1.973269804e-5  # hbar c, eV cm
@@ -280,6 +280,7 @@ def _christoffel(C, n, rho):
 
 # ---------------------------------------------------------------- phonons (phonopy)
 _PH = {}
+PHONONS = 1  # to be raised when phonons() computes something new, so that no older answer is shown
 
 
 def _phonon(folder):
@@ -293,11 +294,13 @@ def _phonon(folder):
     return _PH[k]
 
 
-def phonons(folder, mesh=None, npoints=140):
-    """Dispersion, density of states and thermal functions; cached in phonons.json."""
+def phonons(folder, npoints=140):
+    """Dispersion, density of states and thermal functions; kept in phonons.json."""
     c = os.path.join(folder, 'phonons.json')
-    if os.path.exists(c) and os.path.getmtime(c) > os.path.getmtime(os.path.join(folder, 'phonopy.yaml')):
-        return read_json(c)
+    version = [PHONONS, fingerprint(os.path.join(folder, 'phonopy.yaml'))]
+    old = read_json(c)
+    if old and old.get('version') == version:
+        return old
     ph = _phonon(folder)
     u = ph.unitcell
     T2E = 4.135667696  # THz -> meV
@@ -314,7 +317,7 @@ def phonons(folder, mesh=None, npoints=140):
             F.append((np.array(ph.qpoints.frequencies)[0] * T2E).tolist())
         else:
             F.append((ph.get_frequencies(q) * T2E).tolist())
-    n = mesh or [
+    n = [
         max(4, int(math.ceil(2 * math.pi * np.linalg.norm(b) / 0.10)))
         for b in np.linalg.inv(np.array(u.cell)).T
     ]
@@ -375,9 +378,9 @@ def phonons(folder, mesh=None, npoints=140):
         'symbols': list(u.symbols),
         'swing': swing(ph, th['temperatures']),
     }
-    with open(c + '.tmp', 'w') as f:
-        json.dump(out, f)
-    os.replace(c + '.tmp', c)
+    out['version'] = version
+    with contextlib.suppress(OSError):  # the folder of an example may be read-only
+        write_json(c, out, indent=None, separators=(',', ':'))
     return out
 
 
@@ -769,7 +772,7 @@ def sections(job, r, folder):
                 'eV',
                 'Only differences between runs with the same settings and engine have meaning',
             ),
-            item('Per atom', r['energy_eV'] / len(at), 'eV/atom'),
+            item('Per atom', r['energy_eV'] / ((r.get('md') or {}).get('atoms') or len(at)), 'eV/atom'),
         ]
         if r.get('forces'):
             I.append(
