@@ -317,7 +317,7 @@ KNOWN = [
 def explain(d, job, step, rc):
     from .runner import _tail
 
-    f = [step['out'], 'stderr.txt', 'stdout.txt', 'CRASH']
+    f = ['wrapper.log', step['out'], 'stderr.txt', 'stdout.txt', 'CRASH']
     t = '\n'.join(_tail(os.path.join(d, x), 20000) for x in f)
     m = re.search(r'Error in routine.*?\n.*?\n', t)
     py = [

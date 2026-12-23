@@ -1,0 +1,194 @@
+"""Transport: the integrals against crystals whose answers are known on paper, the lifetimes against direct integration and textbook numbers."""
+
+import math
+
+import numpy as np
+import pytest
+
+from studio import transport as t
+from studio.engines import gpaw_transport
+
+CELL = 300.0  # bohr^3
+
+
+def parabolic(gap=1.0, electron=(0.2, 0.2, 0.2), hole=(0.5, 0.5, 0.5), valleys=1, height=None):
+    """The transport record of a crystal with one parabolic band on each side: masses along x, y, z."""
+    step = 0.0005
+    e = (np.arange(2001)) * step
+    # number of states up to every energy, so that the first bin holds what belongs to it
+    parts = []
+    for m, n in ((hole, 1), (electron, valleys)):
+        m = np.array(m)
+        x = e / t.HARTREE
+        if height:
+            area = CELL * t.BOHR**3 / height / t.BOHR**2
+            dos = n * area * math.sqrt(m[0] * m[1]) / math.pi * (x > -1)
+            dos[0] /= 2
+            v2 = [dos * x / m[i] if i < 2 else 0 * x for i in range(3)]
+        else:
+            dos = n * CELL * (2 * np.prod(m) ** (1 / 3)) ** 1.5 / (2 * math.pi**2) * np.sqrt(x)
+            v2 = [dos * 2 * x / 3 / m[i] for i in range(3)]
+        parts.append((dos, v2 + [0 * x] * 3))
+    (a, b), (c, d) = parts
+    side = {'valleys': 1, 'masses': None, 'k': [0, 0, 0], 'energy': 0}
+    return {
+        'metal': False,
+        'gap': gap,
+        'volume': CELL,
+        'electrons': 8.0,
+        'below': 0.0,
+        'step': step,
+        'height': height,
+        'valence': side,
+        'conduction': {**side, 'valleys': valleys},
+        'parts': [
+            {'start': -float(e[-1]), 'dos': a[::-1].tolist(), 'v2': [y[::-1].tolist() for y in b]},
+            {'start': 0.0, 'dos': c.tolist(), 'v2': [y.tolist() for y in d]},
+        ],
+    }
+
+
+def free_gas(step=0.0005, fermi=8.0):
+    """Free electrons: a metal with one parabolic band of mass 1."""
+    e = np.arange(-2000, 2001) * step
+    x = (e + fermi) / t.HARTREE
+    dos = CELL * 2**1.5 / (2 * math.pi**2) * np.sqrt(x)
+    total = CELL * (2 * fermi / t.HARTREE) ** 1.5 / (3 * math.pi**2)
+    below = CELL * (2 * (fermi - 1.0) / t.HARTREE) ** 1.5 / (3 * math.pi**2)
+    y = dos * 2 * x / 3
+    return {
+        'metal': True, 'volume': CELL, 'electrons': total, 'below': below, 'step': step, 'height': None,
+        'parts': [{'start': float(e[0]), 'dos': dos.tolist(), 'v2': [y.tolist()] * 3 + [(0 * y).tolist()] * 3}],
+    }  # fmt: skip
+
+
+def test_masses_come_back():
+    b = t.Bands(parabolic(electron=(0.2, 0.2, 0.9), valleys=6))
+    exact = 6 ** (2 / 3) * (0.2 * 0.2 * 0.9) ** (1 / 3)
+    for T in (100, 300, 600):
+        assert b.mass(1, T) == pytest.approx(exact, rel=0.01)
+        assert b.mass(0, T) == pytest.approx(0.5, rel=0.01)
+        r = t.numbers(b, T, 1e15, {'tau': 1.0})
+        assert r['mass']['n'] == pytest.approx(3 / (2 / 0.2 + 1 / 0.9), rel=0.01)
+        assert t.numbers(b, T, 1e15, {'tau': 1.0}, 2)['mass']['n'] == pytest.approx(0.9, rel=0.01)
+
+
+def test_drude_and_intrinsic_density():
+    x = parabolic(gap=1.12, electron=(0.33,) * 3, hole=(0.5,) * 3)
+    b = t.Bands(x)
+    r = t.numbers(b, 300, 1e17, {'tau': 50.0})
+    assert r['n'] == pytest.approx(1e17, rel=1e-6)
+    assert r['mobility']['n'] == pytest.approx(t.E * 50e-15 / (0.33 * t.ME) * 1e4, rel=0.01)
+    assert r['sigma'] == pytest.approx(t.E * 1e17 * r['mobility']['n'], rel=1e-3)
+    n = lambda m: 2 * (2 * math.pi * m * t.ME * t.KB * 300 / (2 * math.pi * t.HBAR) ** 2) ** 1.5 * 1e-6  # noqa: E731
+    exact = math.sqrt(n(0.33) * n(0.5)) * math.exp(-1.12 / (2 * t.K_EV * 300))
+    assert t.view(x, {})['intrinsic'] == pytest.approx(exact, rel=0.02)
+
+
+def test_seebeck_of_a_thin_electron_gas():
+    """Constant lifetime, no degeneracy: S = -(k/e) (5/2 - mu/kT)."""
+    b = t.Bands(parabolic())
+    r = t.numbers(b, 300, 1e15, {'tau': 1.0})
+    eta = (r['mu'] - b.gap) / (t.K_EV * 300)
+    assert r['seebeck'] == pytest.approx(-1e6 * t.K_EV * (2.5 - eta), rel=0.01)
+    assert t.numbers(b, 300, -1e15, {'tau': 1.0})['seebeck'] > 0
+
+
+def test_free_electrons_of_a_metal():
+    x = free_gas()
+    r = t.numbers(t.Bands(x), 300, 0.0, {'tau': 10.0})
+    n = x['electrons'] / CELL
+    assert r['mu'] == pytest.approx(0, abs=0.002)
+    assert r['plasma'] == pytest.approx(t.HARTREE * math.sqrt(4 * math.pi * n), rel=1e-3)
+    assert r['kappa'] / (r['sigma'] * 100 * 300) == pytest.approx(t.LORENZ, rel=0.01)
+    mott = -(math.pi**2) * t.K_EV**2 * 300 / (2 * 8.0) * 1e6  # sigma ~ E^(3/2)
+    assert r['seebeck'] == pytest.approx(mott, rel=0.02)
+
+
+def test_single_layer_counts_per_area():
+    x = parabolic(electron=(0.3, 0.3, 1), hole=(0.6, 0.6, 1), height=20.0)
+    b = t.Bands(x)
+    assert b.mass(1, 300) == pytest.approx(0.3, rel=0.01)
+    r = t.numbers(b, 300, 1e12, {'tau': 10.0}, 0)
+    assert r['mobility']['n'] == pytest.approx(t.E * 10e-15 / (0.3 * t.ME) * 1e4, rel=0.02)
+    assert r['sigma'] == pytest.approx(t.E * 1e12 * r['mobility']['n'], rel=1e-3)
+    assert r['plasma'] is None
+    with pytest.raises(ValueError, match='single layer'):
+        t.view(x, {'material': {'stiffness': 100}})
+
+
+def test_acoustic_limit_of_bardeen_and_shockley():
+    """mu = 2 sqrt(2 pi) e hbar^4 C / (3 m^(5/2) (kT)^(3/2) D^2) for a thin gas."""
+    m, D, C, T = 0.3, 9.0, 150.0, 300
+    x = parabolic(electron=(m,) * 3)
+    r = t.numbers(t.Bands(x), T, 1e14, {'stiffness': C, 'potential_n': D})
+    exact = 2 * math.sqrt(2 * math.pi) * t.E * t.HBAR**4 * C * 1e9
+    exact /= 3 * (m * t.ME) ** 2.5 * (t.KB * T) ** 1.5 * (D * t.E) ** 2
+    assert r['limits']['acoustic'] == pytest.approx(exact * 1e4, rel=0.02)
+
+
+def golden_rule(energy, T, mass, eps_inf, eps_0, phonon):
+    """1/tau for momentum from the Frohlich coupling, integrated over the final directions numerically."""
+    m, w = mass * t.ME, phonon * t.E / t.HBAR
+    k = math.sqrt(2 * m * energy * t.E) / t.HBAR
+    N = 1 / (math.exp(phonon / (t.K_EV * T)) - 1)
+    c, weight = np.polynomial.legendre.leggauss(400)
+    out = 0
+    for gain, number in ((phonon, N), (-phonon, N + 1)):
+        if energy + gain <= 0:
+            continue
+        p = math.sqrt(2 * m * (energy + gain) * t.E) / t.HBAR
+        q2 = k * k + p * p - 2 * k * p * c
+        coupling = t.E**2 * t.HBAR * w / (2 * t.EPS0) * (1 / eps_inf - 1 / eps_0) / q2
+        states = m * p / (4 * math.pi**2 * t.HBAR**2)
+        out += number * 2 * math.pi / t.HBAR * states * (weight * coupling * (1 - p / k * c)).sum()
+    return out
+
+
+def test_polar_scattering_follows_from_the_golden_rule():
+    for energy in (0.01, 0.03, 0.05, 0.2):
+        a = (energy, 300, 0.067, 10.9, 12.9, 0.036)
+        assert t.polar(np.array([a[0]]), *a[1:])[0] == pytest.approx(golden_rule(*a), rel=0.02)
+
+
+def test_impurities_follow_from_the_golden_rule():
+    m, eps, N, energy, screening = 0.3, 11.7, 1e17, 0.05, 4e18
+    k = math.sqrt(2 * m * t.ME * energy * t.E) / t.HBAR
+    q0 = t.E**2 * screening * 1e6 / t.E / (eps * t.EPS0)
+    c, weight = np.polynomial.legendre.leggauss(2000)
+    V = t.E**2 / (eps * t.EPS0) / (2 * k * k * (1 - c) + q0)
+    states = m * t.ME * k / (4 * math.pi**2 * t.HBAR**2)
+    exact = N * 1e6 * 2 * math.pi / t.HBAR * states * (weight * V**2 * (1 - c)).sum()
+    assert t.impurities(np.array([energy]), m, eps, N, screening)[0] == pytest.approx(exact, rel=1e-3)
+
+
+def test_electron_mobility_of_gallium_arsenide():
+    """Measured: 8500 to 9400 cm2/Vs in pure crystals at 300 K, limited by optical vibrations; about 200 000 at 77 K."""
+    x = parabolic(gap=1.42, electron=(0.067,) * 3)
+    how = {'eps_inf': 10.9, 'eps_0': 12.9, 'phonon': 36, 'stiffness': 140, 'potential_n': 8.6}
+    warm = t.view(x, {'T': 300, 'N': 1e14, 'material': how})['here']
+    assert 7000 < warm['mobility']['n'] < 13000
+    assert min(warm['limits'], key=warm['limits'].get) == 'polar'
+    cold = t.view(x, {'T': 77, 'N': 1e14, 'material': how})['here']
+    assert 1e5 < cold['mobility']['n'] < 6e5
+
+
+def test_questions_that_make_no_sense_are_refused():
+    x = parabolic()
+    for q, why in (
+        ({'T': 2}, 'temperature'),
+        ({'N': 1e30}, 'carrier density'),
+        ({'tau': -1}, 'positive'),
+        ({'direction': 'sideways'}, 'direction'),
+        ({'material': {}}, 'at least'),
+    ):
+        with pytest.raises(ValueError, match=why):
+            t.view(x, q)
+    with pytest.raises(ValueError, match='metal'):
+        t.view(free_gas(), {'material': {'stiffness': 100}})
+    assert t.view(x, {'N': 1e22})['here'] is None
+
+
+def test_script_measures_itself():
+    """The job refuses to go on when its bands miss a neighbour of the k-point grid by more than 0.3 eV."""
+    assert 'assert miss < 0.3' in gpaw_transport.BODY

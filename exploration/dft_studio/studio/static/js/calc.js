@@ -236,6 +236,26 @@ const GOAL_OPTIONS = {
     ],
     ['npoints', 'Points along the path', 100, ''],
   ],
+  transport: [
+    [
+      'spacing',
+      'First mesh (1/bohr)',
+      0.04,
+      'Distance between its points. It is refined by itself near the band edges, or the Fermi level of a metal.',
+    ],
+    [
+      'window',
+      'Energies beyond the band edges (eV)',
+      1,
+      'More is needed only for very high doping or temperature.',
+    ],
+    [
+      'nbands',
+      'States at every k-point',
+      '',
+      'The basis for the bands in between. Empty: enough for a few meV.',
+    ],
+  ],
   migdal: [
     [
       'gap_target',
@@ -396,6 +416,7 @@ const FINE = {
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
   migdal: ['nbands', 'k_screen', 'eta'],
+  transport: ['window', 'nbands'],
   magnetic: ['atoms'],
   stability: ['most', 'atoms'],
 };
@@ -406,6 +427,7 @@ const GRIDS = {
   tc: ['qgrid', 'fermi_factor'],
   wannier: ['wkpts'],
   converge: ['ecuts', 'kgrids'],
+  transport: ['spacing'],
 };
 const SECTIONS = [
   ['start', 'Start here'],
@@ -427,6 +449,7 @@ class Draft {
     this.advice = null;
     this.name = null;
     this.cores = null;
+    this.place = keep.get('cluster', ''); // name of a cluster, or empty: this computer
     this.files = null;
     this.xc = [];
     this.also = []; // more materials for the same calculation
@@ -443,6 +466,20 @@ class Draft {
     this.xc = xc || [];
     this.cores = cores;
     if (BUILT[g]) this.build = { goal: g, extra, kpts: rest.kpts };
+  }
+
+  /* the cluster it will run on; one that is no longer in Settings does not count */
+  cluster() {
+    return clusterList().find(c => c.name === this.place);
+  }
+  coreCount() {
+    const c = this.cluster();
+    return c ? c.cores : this.cores || S.boot.cores;
+  }
+  /* for the server: how many cores, and where */
+  target() {
+    const c = this.cluster();
+    return c ? { cores: c.cores, cluster: c.name } : { cores: this.cores || undefined };
   }
 
   /* ask for suggested settings; what the user has set by hand stays */
@@ -507,7 +544,7 @@ class Draft {
       materials: [{ structure, name, id, gap, unpaired }, ...this.also.map(m => ({ id: m.id }))],
       fixed: { ...this.touched, functional, engine: program, xc, options: this.options() },
       relax: this.relaxed,
-      cores: this.cores || undefined,
+      ...this.target(),
     };
   }
 
@@ -519,7 +556,7 @@ class Draft {
       structure: m.structure,
       params: { ...this.params, options: this.options() },
       extra: this.build ? this.build.extra : {},
-      cores: this.cores || undefined,
+      ...this.target(),
       material_id: m.id,
       gap_exp: m.gap,
     };
@@ -1426,7 +1463,7 @@ class CalcPage {
             this.preview();
           },
           { min: 1 },
-          `This computer has ${S.boot.cores} free for Studio.`,
+          `This computer has ${S.boot.cores} free for Studio. A cluster uses the number set in Settings.`,
         ),
       ),
       check(
@@ -1442,12 +1479,13 @@ class CalcPage {
   }
 
   /* ---- a set of calculations */
-  async makePlan() {
+  async makePlan(again) {
     const d = this.d;
     const { structure, gap, unpaired } = d.material;
-    const about = { structure, gap, unpaired, quality: d.quality };
+    const about = { structure, gap, unpaired, quality: d.quality, cores: d.coreCount() };
     const { steps } = await api('recipe', { ...about, recipe: d.recipe });
-    d.plan = steps.map(s => ({ ...s, on: !s.skip }));
+    const off = again ? d.plan.filter(s => !s.on).map(s => s.id) : [];
+    d.plan = steps.map(s => ({ ...s, on: !s.skip && !off.includes(s.id) }));
     this.plan.el.open = true;
     this.drawPlan();
   }
@@ -1488,6 +1526,22 @@ class CalcPage {
     );
   }
 
+  /* above the button: this computer or a cluster */
+  where() {
+    const d = this.d;
+    return whereToRun(d.place, v => {
+      d.place = v;
+      keep.set('cluster', v);
+      this.drawAccuracy().catch(() => null);
+      (d.mode === 'recipe' ? this.makePlan(true) : Promise.resolve()).then(() => this.review());
+    });
+  }
+  /* can the chosen program be started where the run will go? What a cluster has is not known here. */
+  startable() {
+    const { runs, id } = engine(this.d.params.engine);
+    return runs && (!!this.d.cluster() || !!(S.boot.status[id] || {}).ok);
+  }
+
   /* ---- right column: what will happen, problems, start */
   async review() {
     const d = this.d;
@@ -1512,7 +1566,7 @@ class CalcPage {
     const e = v.estimate;
     const blocked = v.problems.some(x => x.level === 'error');
     const engineInfo = engine(d.params.engine);
-    const ready = (S.boot.status[d.params.engine] || {}).ok && engineInfo.runs;
+    const ready = this.startable();
     const start = (startNow, label, cls) =>
       h(
         'button' + cls,
@@ -1549,6 +1603,7 @@ class CalcPage {
             ),
         ),
       ),
+      this.where(),
       start(true, pair ? 'Start both' : 'Start', '.primary.big'),
       !ready &&
         !blocked &&
@@ -1589,7 +1644,7 @@ class CalcPage {
           ),
           e &&
             kv([
-              ['Time', `${dur(e.low)} to ${dur(e.high)} on ${CORES(d.cores ?? S.boot.cores)}`],
+              ['Time', `${dur(e.low)} to ${dur(e.high)} on ${CORES(d.coreCount())}`],
               ['Memory', e.memory_GB < 0.1 ? 'under 0.1 GB' : `about ${fmt(e.memory_GB, 2)} GB`],
               ['Different k-points', e.k_points],
               ['Plane waves', Math.round(e.plane_waves).toLocaleString('en')],
@@ -1628,7 +1683,7 @@ class CalcPage {
     if (token !== this.token) return undefined;
     const on = plan.filter(s => !s.skip);
     const off = plan.filter(s => s.skip);
-    const ready = (S.boot.status[d.params.engine] || {}).ok && engine(d.params.engine).runs;
+    const ready = this.startable();
     return clear(
       this.side,
       h(
@@ -1642,6 +1697,7 @@ class CalcPage {
           h('b', 'Left out: '),
           off.map(s => `${s.name} (${s.skip.replace(/\.$/, '')})`).join('; '),
         ),
+      this.where(),
       h(
         'button.primary.big',
         {
@@ -1697,9 +1753,10 @@ class CalcPage {
         h('b', dur(on.reduce((t, s) => t + s.seconds, 0))),
         h(
           'span.muted.small',
-          `A rough estimate for ${CORES(S.boot.cores)}. They run one after the other; at the end one property sheet collects every number.`,
+          `A rough estimate for ${CORES(d.coreCount())}${d.cluster() ? '' : '. They run one after the other'}; at the end one property sheet collects every number.`,
         ),
       ),
+      this.where(),
       h(
         'button.primary.big',
         {
@@ -1716,6 +1773,7 @@ class CalcPage {
               gap_exp: m.gap,
               name: m.name,
               material_id: m.id,
+              ...d.target(),
             });
             S.mem.draft = null;
             go('sheet/' + encodeURIComponent(group));

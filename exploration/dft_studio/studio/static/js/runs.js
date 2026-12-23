@@ -964,6 +964,9 @@ const DRAW = {
       }),
     );
   },
+  transport(r, d) {
+    return transportView(d.extra.transport, d.job.id);
+  },
   stability(r, d) {
     return stabilityView(d.extra.stability, d.job.id);
   },
@@ -1800,6 +1803,12 @@ function liveFacts(d) {
     (p.elapsed_s > p.expected[1]
       ? { label: 'Time left', value: 'Unknown', note: `Longer than the first guess of ${guess}.` }
       : { label: 'Expected in all', value: guess, note: 'A rough guess from the size of the problem.' });
+  if (s.status === 'queued' && s.remote)
+    return [
+      h('h2', s.remote.job ? 'Waiting in the queue' : `Sending it to ${s.remote.cluster}`),
+      remoteFacts(d),
+      all && items([all]),
+    ];
   if (s.status === 'queued')
     return [
       h('h2', 'Waiting for its turn'),
@@ -1834,6 +1843,7 @@ function liveFacts(d) {
         parts > 1 && { label: 'Part', value: `${part} of ${parts}` },
       ].filter(Boolean),
     ),
+    remoteFacts(d),
     p.warnings.map(w => h('div.msg.warn', w)),
   ];
 }
@@ -2031,6 +2041,7 @@ const FIRST = {
   tc: ['coupling', 'phonons'],
   stability: ['stability'],
   migdal: ['migdal'],
+  transport: ['transport'],
 };
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */
 function sectionsOf(d) {

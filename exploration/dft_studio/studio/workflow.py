@@ -11,6 +11,7 @@ import numpy as np
 from . import (
     ROOT,
     advisor,
+    cluster,
     config,
     library,
     magnetic_order,
@@ -20,6 +21,7 @@ from . import (
     stability,
     summaries,
     superconductivity,
+    transport,
 )
 from . import methods as M
 from . import structures as S
@@ -195,6 +197,9 @@ def prepare(q):
         'nk_ibz': T.ibz(at, p['kpts']) if len(at) < 500 else 1,
         'molecule': molecule,
     }
+    if q.get('cluster'):
+        c = cluster.find(q['cluster'])
+        job.update(cluster=c['name'], cores=c['cores'])
     for k in ('group', 'group_name', 'after', 'inherit', 'material_id', 'gap_exp', 'step_label'):
         if q.get(k) is not None:
             job[k] = q[k]
@@ -413,6 +418,7 @@ def launch_recipe(rid, q):
             'group': grp,
             'group_name': f'{q.get("name", "")}: {R["name"]}',
             'cores': q.get('cores'),
+            'cluster': q.get('cluster'),
             'material_id': q.get('material_id'),
             'gap_exp': q.get('gap_exp'),
             'step_label': s['label'],
@@ -490,6 +496,7 @@ def launch_screen(q):
         'group': grp,
         'group_name': q.get('title') or f'{title} of {len(P)} materials',
         'cores': q.get('cores'),
+        'cluster': q.get('cluster'),
         'expert': True,
     }
     ids = []
@@ -529,6 +536,8 @@ def results(jid):
                 r.update({'relax': q} if q else {})
         a = analysis.sections(j, r, d) if r else {'sections': [], 'extra': {}}
         out.update(a)
+        if a['extra'].get('transport'):
+            a['extra']['transport']['known'] = constants(j)
         if r:
             out['trust'] = analysis.trust(j, r, st, a['extra'])
             out['tables'] = sorted(analysis.tables(j, r, a['extra']))
@@ -536,6 +545,27 @@ def results(jid):
         out.update(sections=[], extra={}, analysis_error=f'{type(e).__name__}: {e}')
     out['files'] = files(d)
     out['has_grids'] = os.path.exists(os.path.join(d, 'grids.json'))
+    return out
+
+
+def constants(job):
+    """Constants of the same material from other finished runs: {name: {value, run}}; the newest run wins."""
+    from . import analysis
+
+    out, found = {}, []
+    for base in (config.EXAMPLES, config.JOBS):
+        for i in sorted(os.listdir(base)) if os.path.isdir(base) and job.get('material_id') else ():
+            d = os.path.join(base, i)
+            j = read_json(os.path.join(d, 'job.json')) or {}
+            if j.get('material_id') == job['material_id'] and j.get('goal') in ('dfpt', 'elastic', 'optics'):
+                found.append((j['goal'] == 'dfpt', j.get('created', 0), i, d, j))
+    for _, _, i, d, j in sorted(found, key=lambda x: x[:3]):
+        try:
+            extra = analysis.sections(j, read_json(os.path.join(d, 'results.json'), {}) or {}, d)['extra']
+        except Exception:  # noqa: BLE001  (an unfinished run)
+            continue
+        for k, v in transport.constants(extra).items():
+            out[k] = {'value': float(f'{v:.4g}'), 'run': i}
     return out
 
 
@@ -704,6 +734,10 @@ def _summary(d, j, r):
             s = analysis.sections(j, r, d)
             x = s['extra'].get('migdal')
             t = x and migdal.headline(x)
+        elif g == 'transport' and r.get('transport'):
+            s = analysis.sections(j, r, d)
+            x = s['extra'].get('transport')
+            t = x and transport.headline(x)
         elif g == 'stability' and r.get('stability'):
             s = analysis.sections(j, r, d)
             t = s['extra'].get('stability') and stability.headline(s['extra']['stability'])
@@ -839,6 +873,14 @@ def migdal_time(at, p, npw, nv, nk):
     return t * 1e-9
 
 
+def transport_time(at, p, npw, nk):
+    """Seconds for transport after the ground state: all states at every k-point, then the points of the refined mesh."""
+    from .engines import gpaw_transport
+
+    states, points = gpaw_transport.sizes(at, p, nk)
+    return 3e-9 * nk * npw**3 + points * gpaw_transport.point_time(states, len(at), bool(p.get('soc')))
+
+
 def gw_time(at, p, npw, nv, nk):
     """Seconds for GW after the ground state: all bands, the screened interaction at every momentum, and the self-energy of the chosen
     states, which sums over all k-points and bands. The constants (ns) come from runs on Si and GaAs."""
@@ -955,6 +997,8 @@ def workload(job, at, npw, nb, nk, ne):
         return scf + gw_time(at, p, npw, nv, nk) + solve(int(o.get('npoints') or 120), b=nb + 8)
     if g == 'migdal':
         return scf + migdal_time(at, p, npw, nv, nk)
+    if g == 'transport':
+        return scf + transport_time(at, p, npw, nk)
     if g == 'magnetic':
         from .engines import gpaw_magnetic
 

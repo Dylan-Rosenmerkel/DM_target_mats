@@ -30,6 +30,7 @@ from . import (
     ROOT,
     advisor,
     analysis,
+    cluster,
     config,
     dm,
     fermi_surface,
@@ -43,6 +44,7 @@ from . import (
     report,
     runner,
     superconductivity,
+    transport,
     workflow,
 )
 from . import methods as M
@@ -204,6 +206,11 @@ def tool(name, q):
         return dict(describe(s), extra=x, kpts=k)
     if name == 'export':
         return {'text': S.write(at, q.get('format', 'cif'))}
+    if name == 'transport':
+        x = (read_json(os.path.join(runner.folder(q['id']), 'results.json'), {}) or {}).get('transport')
+        if not x:
+            raise ValueError('this run has no transport data yet')
+        return transport.view(x, q)
     if name == 'neighbour':
         return superconductivity.neighbour(q)
     if name == 'mode':
@@ -253,6 +260,8 @@ def settings(q):
             allowed[k] = max(0 if k == 'cores' else 1, int(allowed[k] or 0))
     if isinstance(allowed.get('pseudo_dirs'), str):
         allowed['pseudo_dirs'] = [x.strip() for x in allowed['pseudo_dirs'].splitlines() if x.strip()]
+    if 'clusters' in allowed:
+        allowed['clusters'] = cluster.save(allowed['clusters'])
     config.store(allowed)
     return {'settings': config.load(), 'status': config.engines(refresh=True), 'cores': config.cores()}
 
@@ -341,7 +350,8 @@ def job_action(q):
             runner.tick()
         return runner.state(d)
     if a == 'delete':
-        if runner.state(d)['status'] == 'running':
+        s = runner.state(d)
+        if s['status'] == 'running' or s['status'] == 'queued' and s.get('remote'):
             raise Bad('Stop the run first.')
         os.makedirs(config.TRASH, exist_ok=True)
         gone = os.path.join(config.TRASH, q['id'])
@@ -431,6 +441,7 @@ POST = {
     ),
     'rates': lambda q: dm.run(q),
     'settings': settings,
+    'cluster_test': cluster.test,
 }
 
 
@@ -719,6 +730,15 @@ def ticker(stop):
             traceback.print_exc()
 
 
+def follower(stop):
+    """Runs on clusters, apart from ticker(): a login can take a while."""
+    while not stop.wait(3.0):
+        try:
+            cluster.follow()
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+
+
 def warm():
     """Reads the tables and the runs once, so that the first page opens at once."""
     boot()
@@ -746,6 +766,7 @@ def main(argv=None):
     url = f'http://127.0.0.1:{s.server_address[1]}/'
     stop = threading.Event()
     threading.Thread(target=ticker, args=(stop,), daemon=True).start()
+    threading.Thread(target=follower, args=(stop,), daemon=True).start()
     threading.Thread(target=warm, daemon=True).start()
     e = config.engines()
     print(

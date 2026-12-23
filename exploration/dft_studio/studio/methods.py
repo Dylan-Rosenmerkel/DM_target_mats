@@ -173,6 +173,7 @@ ENGINES = [
             'magnetic',
             'stability',
             'migdal',
+            'transport',
         ],
     },
     {
@@ -416,6 +417,14 @@ GOALS = [
         'needs_energy': True,
     },
     {
+        'id': 'transport',
+        'group': 'property',
+        'name': 'Conductivity and mobility',
+        'icon': 'transport',
+        'q': 'How easily do charge and heat move through it?',
+        'what': 'Follows the bands on a very fine mesh of momenta. Gives the masses of electrons and holes, the number of carriers at any temperature and doping, conductivity, mobility and Seebeck coefficient, and for metals the plasma energy. The time between two collisions is yours to choose or to estimate.',
+    },
+    {
         'id': 'migdal',
         'group': 'advanced',
         'name': 'Migdal effect',
@@ -428,7 +437,7 @@ NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only 
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
 # Quantum ESPRESSO includes it from the start, in the energy and the forces too.
 SPIN_ORBIT = {
-    'gpaw': ('scf', 'bands', 'gw', 'topology'),
+    'gpaw': ('scf', 'bands', 'gw', 'topology', 'transport'),
     'qe': (
         'scf',
         'bands',

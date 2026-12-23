@@ -513,6 +513,23 @@ def _migdal(p, o, r, x, job):
     return out + '.'
 
 
+def _transport(p, o, r, x, job):
+    t = r.get('transport') or {}
+    out = 'Conductivity, Seebeck coefficient and masses follow from the linearised Boltzmann equation in the relaxation-time approximation'
+    if t:
+        out += (
+            f'. The energies and velocities between the k-points of the electron cycle were computed with the Hamiltonian in the basis of {t["bands"]} states of the nearest '
+            f'k-point (k.p method with the projectors of the PAW method at every momentum), on a mesh of {" x ".join(map(str, t["mesh"]))} points that was refined near the '
+            + ('Fermi level' if t['metal'] else 'band edges')
+        )
+        if t['soc']:
+            out += ', with spin-orbit coupling'
+        y = x.get('transport') or {}
+        if y.get('gap_origin') == 'measured':
+            out += f'. The number of carriers uses the measured gap of {y["gap"]:.2f} eV'
+    return out + '.'
+
+
 def _topology(p, o, r, x, job):
     t = r.get('topology') or {}
     ways = []
@@ -580,6 +597,7 @@ SAY = {
     'wannier': _wannier,
     'gw': _gw,
     'topology': _topology,
+    'transport': _transport,
     'magnetic': _magnetic,
     'stability': _stability,
     'migdal': _migdal,

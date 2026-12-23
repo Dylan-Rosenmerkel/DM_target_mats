@@ -5,6 +5,7 @@ gw() returns the part of calc.py that follows the shared header (see gpaw.py). S
 import math
 
 from .gpaw_excited import PLANE
+from .gpaw_full import FULL
 
 SPIN_ORBIT = '''
 
@@ -42,7 +43,7 @@ else:
 # ---- empty states: as many bands as there are plane waves below the cutoff of the response
 calc.write('ground.gpw', 'all')                               # few bands: enough for the exchange part
 progress(1, 100, f'Computing {BANDS} bands')
-calc.diagonalize_full_hamiltonian(nbands=BANDS)
+full_bands(calc, BANDS)
 calc.write('empty.gpw', 'all')
 
 # ---- G0W0:  E = e + Z <n| Sigma(e) - v_xc |n>,  Sigma = i G W
@@ -165,7 +166,7 @@ def gw(p, s, o, f, c):
         )
     )
     path = f"path='{o['path']}', " if o.get('path') else ''
-    text = c['ground']('100', forces=False) + settings + (SPIN_ORBIT if soc else '') + GW
+    text = c['ground']('100', forces=False) + settings + (SPIN_ORBIT if soc else '') + FULL + GW
     text += PATH.format(path=path, npoints=int(o.get('npoints') or 120), more=more, converged=converged)
     if soc:
         text += COUPLED.format(converged=converged)

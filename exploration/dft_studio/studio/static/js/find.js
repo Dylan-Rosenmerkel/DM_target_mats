@@ -25,6 +25,8 @@ const ALSO = {
   stability:
     'stability, stable, formation energy, heat of formation, enthalpy, convex hull, phase diagram, decomposition, polymorphs',
   migdal: 'migdal, migdal effect, nuclear recoil, shake-off, nucleon',
+  transport:
+    'transport, conductivity, mobility, seebeck, thermoelectric, effective mass, masses, resistivity, hall, plasma frequency, power factor',
   topology: 'topology, topological, topological insulator, z2, topological class',
 };
 const TOOLS = [

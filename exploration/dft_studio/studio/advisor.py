@@ -114,6 +114,18 @@ MIGDAL_SPACING = {
 GW_SPACING = {'quick': 0.5, 'standard': 0.35, 'tight': 0.25}
 
 
+def one_potential(functional, xc=None):
+    """Whether every state feels the same local potential, which the bands between the k-points need. xc: names of the parts in libxc."""
+    if functional['id'] == 'TB09':
+        return True
+    return not (
+        functional.get('hybrid')
+        or functional['id'] == 'GLLB-SC'
+        or functional['group'] == 'Meta-GGA'
+        or any(x.startswith(('MGGA', 'HYB')) for x in xc or [])
+    )
+
+
 def spacing(quality, kind, metal, goal):
     """Largest distance between k-points (1/A). GW with the interaction cut off at the edge of the k-point supercell needs few points: the
     gap of silicon moves by 10 meV or less from 0.5 to 0.2 per Angstrom. Parities only need a sound density."""
@@ -284,6 +296,18 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE orbitals. Its gap is too small, and the lowest energies count most here: the measured gap of the library, or one you give in the options, moves the empty bands up.',
         )
+    elif goal == 'transport':
+        # silicon has a small gap too, but its electrons and holes sit at different momenta, too far apart to repel each other
+        small = not metal and (gap is None or gap < (0.9 if len(els) == 1 else 1.6)) and not localized
+        f = 'PBE+U' if localized else 'TB09' if small else 'PBE'
+        say(
+            'functional',
+            f'{where}: localised d or f electrons, which plain PBE spreads out too far.'
+            if localized
+            else 'TB09 for semiconductors with a small gap. PBE closes such gaps, and bands on both sides of a small gap become too light. The masses of TB09 come out somewhat too heavy, by up to a third in GaAs.'
+            if small
+            else 'PBE: it describes the shape of the bands well when they do not depend on a small gap.',
+        )
     elif goal == 'topology':
         f = 'PBE'
         say(
@@ -411,10 +435,23 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'ecut',
             f'{" and ".join(hard)}: molecule and crystal hold these atoms differently, so their error does not cancel unless the cutoff is high enough.',
         )
-    soc = Z >= 49 and goal in ('scf', 'bands', 'gw') or goal == 'topology'
+    soc = (
+        Z >= 49
+        and goal in ('scf', 'bands', 'gw')
+        or goal == 'topology'
+        or goal == 'transport'
+        and Z > 30
+        and not mag
+    )
     centre = goal == 'topology' and S.inversion_centre(at) is not None
     if goal == 'topology':
         say('soc', 'Always included for this goal: it is what makes a topological insulator.')
+    elif goal == 'transport' and soc:
+        h = [x for x in els if atomic_numbers[x] > 30]
+        say(
+            'soc',
+            f'{", ".join(h)}: spin-orbit coupling splits the highest filled bands and changes the mass of the holes. It costs little here.',
+        )
     elif Z >= 49:
         h = [x for x in els if atomic_numbers[x] >= 49]
         say(
@@ -503,6 +540,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             fit, why = (
                 'no',
                 'The later steps of this goal start from a fixed density, which this functional does not allow.',
+            )
+        elif goal == 'transport' and not one_potential(r):
+            fit, why = (
+                'no',
+                'The bands between the k-points are computed from a potential that is the same for every state. This functional has none.',
             )
         elif goal == 'migdal' and not r['group'].startswith('Local'):
             fit, why = (
@@ -755,6 +797,17 @@ def validate(at, p, goal):
         if kind == 'molecule':
             E(
                 'Made for crystals and layers. For one molecule use "Excitations", or compare total energies with one electron more or less.'
+            )
+    if goal == 'transport':
+        if kind == 'molecule':
+            E('A single molecule carries no current. This goal needs a crystal, a chain or a layer.')
+        if not one_potential(f, p.get('xc')):
+            E(
+                'Choose an LDA or GGA functional, or TB09. The bands between the k-points need a potential that is the same for every state.'
+            )
+        if len(at) > 30:
+            W(
+                f'{len(at)} atoms: every point of the fine mesh needs the bands of the whole cell, so this may take many hours.'
             )
     if goal == 'gw':
         if any(x.startswith('MGGA') for x in p.get('xc') or []):

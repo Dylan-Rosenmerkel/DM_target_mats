@@ -412,7 +412,9 @@ page('settings', box => {
         'button.primary',
         {
           onclick: guard(async () => {
-            const r = await api('settings', c);
+            const rest = { ...c };
+            delete rest.clusters; // saved in their own window
+            const r = await api('settings', rest);
             Object.assign(S.boot, { settings: r.settings, status: r.status, cores: r.cores });
             status();
             toast('Saved');
@@ -477,6 +479,7 @@ page('settings', box => {
         ),
       ),
     ),
+    !S.snapshot && h('div', { style: { marginTop: '16px' } }, clusterCard()),
     h(
       'div.card.stack',
       { style: { marginTop: '16px' } },

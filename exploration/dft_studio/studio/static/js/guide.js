@@ -49,9 +49,19 @@ function article(text) {
   const out = [];
   let list = null;
   let rows = null;
+  let code = null; // between two lines of three backticks
   const lines = text.trim().split('\n');
   for (const [n, raw] of lines.entries()) {
     const t = raw.trim();
+    if (t === '```') {
+      if (code) out.push(h('pre.code', code.join('\n')));
+      code = code ? null : [];
+      continue;
+    }
+    if (code) {
+      code.push(raw);
+      continue;
+    }
     if (t.startsWith('|')) {
       rows = rows || [];
       if (!/^\|[-|]+$/.test(t))
@@ -651,11 +661,35 @@ v is the speed of the nucleus, and S(ω) measures how strongly its field, screen
     text: `
 A large calculation belongs on a cluster, and many results already exist. Both can end up on the same pages as your own runs.
 
-## Run it on a cluster
+## Let Studio run it on a cluster
+
+- In [Settings](#/settings), choose **Add a cluster**: its address, the queue it uses, and the lines you type there before gpaw or pw.x can be started. **Test the connection** says what it finds.
+- From then on every calculation has the choice **Run on**, above the Start button.
+- Studio copies the inputs, submits the job, and looks every minute or so how it goes. The page of the run shows the same curves as for a run on this computer. At the end it brings the results back and clears the large working files on the cluster.
+- You can close Studio in the meantime. The job goes on, and Studio catches up when it is started again.
+- **Stop** also takes the job out of the queue.
+
+Studio uses the ssh of your computer and never sees a password, so the login has to work without a question. Two ways:
+
+- A key: \`ssh-copy-id name@login.example.edu\` once, and \`ssh-add\` after you start your computer.
+- For clusters that ask for a code each time, let ssh share one open connection. Put this into \`~/.ssh/config\`, log in once in a terminal, and Studio uses that connection for the rest of the day:
+
+\`\`\`
+Host mycluster
+  HostName login.example.edu
+  User name
+  ControlMaster auto
+  ControlPath ~/.ssh/shared-%C
+  ControlPersist 12h
+\`\`\`
+
+The cluster needs GPAW or Quantum ESPRESSO of its own. Studio itself does not have to be there.
+
+## Do it by hand
 
 - Set up the calculation here and choose **Save as draft**, or take any run you have.
 - **Download bundle**, under "Settings, files and notes" on the page of the run, gives one folder with all inputs and the script \`run.sh\`.
-- Copy the folder to the cluster. Add the lines your cluster needs to \`run.sh\` (account, partition, modules) and submit it.
+- Copy the folder to the cluster. Add the lines your cluster needs to \`run.sh\` (account, partition, modules) and submit it from inside the folder.
 - The script ends by packing the outputs into \`results.tgz\`, also when a step fails. If the cluster cut the job off before that, pack the folder yourself: a .zip or .tgz of it works too.
 - Bring that file back and choose **Open results** on the [Runs](#/runs) page. The results appear in the run they came from.
 

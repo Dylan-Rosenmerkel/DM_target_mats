@@ -36,6 +36,7 @@ DEFAULTS = {
     'pseudo_dirs': [],
     'max_parallel_jobs': 1,
     'mp_api_key_env': 'MP_API_KEY',
+    'clusters': [],  # studio/cluster.py
 }
 
 

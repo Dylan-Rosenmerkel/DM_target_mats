@@ -37,7 +37,7 @@ def is_example(jid):
 
 def state(d):
     s = read_json(os.path.join(d, 'state.json'), {'status': 'unknown'})
-    if s.get('status') == 'running' and not _alive(s, d):
+    if s.get('status') == 'running' and not s.get('remote') and not _alive(s, d):
         s = dict(read_json(os.path.join(d, 'state.json'), s))  # it may have finished between the two reads
         if s.get('status') == 'running':
             s.update(
@@ -127,19 +127,25 @@ def create(job, build, start=True):
     return jid
 
 
-def shell(job):
-    """The job as a plain shell script, for a terminal or a cluster."""
+def shell(job, header=None, setup=(), cores=None):
+    """The job as a plain shell script, for a terminal or a cluster. header, setup, cores: for a cluster that Studio knows (cluster.py)."""
+    if header is None:
+        header = [
+            '#SBATCH --nodes=1',
+            '#SBATCH --ntasks-per-node=16',
+            '#SBATCH --time=24:00:00',
+            f'#SBATCH --job-name={re.sub("[^A-Za-z0-9]+", "-", job["name"])[:30]}',
+            '# Add the lines your cluster needs here (account, partition, module load ...).',
+        ]
     L = [
         '#!/bin/bash',
+        *header,
         f'# {job["name"]}. Written by DFT Studio. Runs the whole job without Studio.',
         '# At the end it packs the outputs into results.tgz: open that file on the Runs page to see the results there.',
-        '#SBATCH --nodes=1',
-        '#SBATCH --ntasks-per-node=16',
-        '#SBATCH --time=24:00:00',
-        f'#SBATCH --job-name={re.sub("[^A-Za-z0-9]+", "-", job["name"])[:30]}',
-        '# Add the lines your cluster needs here (account, partition, module load ...).',
+        *setup,
         'set -e',
-        'cd "$(dirname "$0")"',
+        '# a queue runs a copy of this script from somewhere else, but tells where it was submitted',
+        'cd "${SLURM_SUBMIT_DIR:-${PBS_O_WORKDIR:-$(dirname "$0")}}"',
         'export OMP_NUM_THREADS=1',
         'pack() {',
         "  find . -type f -size -50M ! -path './pseudo/*' ! -name 'results.*' ! -name '.results*' ! -name '*.gpw' ! -name '*wfc*' \\",
@@ -149,14 +155,17 @@ def shell(job):
         '  rm -f .results.list',
         '  echo "Outputs packed into $PWD/results.tgz"',
         '}',
-        "trap 'pack || true' EXIT",
-        'NP=${SLURM_NTASKS:-' + str(job.get('cores') or config.cores()) + '}',
+        "trap 'code=$?; pack || true; echo $code > .finished' EXIT",
+        f'NP={cores}' if cores else 'NP=${SLURM_NTASKS:-' + str(job.get('cores') or config.cores()) + '}',
         'MPIRUN=${MPIRUN:-mpirun}',
         '',
     ]
-    for s in job['steps']:
+    for n, s in enumerate(job['steps']):
         c = s['cmd']
         a = ' '.join(c[1:])
+        if cores and s.get('mpi') and s.get('pools'):
+            nk = int(job.get('nk_ibz') or 1) if s['pools'] is True else int(s['pools'])
+            a += f' -nk {pools(cores, nk)}' if pools(cores, nk) > 1 else ''
         prog = {
             '@python': 'gpaw python',
             '@abinit': 'abinit',
@@ -164,6 +173,9 @@ def shell(job):
             '@studio': 'python3',
         }.get(c[0], c[0].replace('@qe/', ''))
         log = '' if s['out'] == 'gpaw.txt' else f' > {s["out"]}'
+        if cores:  # Studio follows the run: the same files as here
+            log = f'{log or " > stdout.txt"} 2>> stderr.txt'
+            L.append(f'echo {n + 1} > .step')
         L += [f'echo "{s["label"]}"', (f'$MPIRUN -n $NP {prog} {a}' if s.get('mpi') else f'{prog} {a}') + log]
     return '\n'.join(L) + '\n'
 
@@ -222,6 +234,16 @@ def launch(jid):
 def stop(jid):
     d = folder(jid)
     s = state(d)
+    if s.get('remote') and s['status'] in LIVE:
+        from . import cluster
+
+        if s['remote'].get('job') and any(
+            c['name'] == s['remote']['cluster'] for c in config.load()['clusters']
+        ):
+            cluster.cancel(s)
+        s.update(status='stopped', finished=time.time())
+        write_json(os.path.join(d, 'state.json'), s)
+        return s
     if s['status'] == 'queued':
         s.update(status='stopped', finished=time.time())
         write_json(os.path.join(d, 'state.json'), s)
@@ -251,10 +273,12 @@ def tick():
         for j in sorted(os.listdir(config.JOBS))
         if os.path.exists(os.path.join(config.JOBS, j, 'job.json'))
     ]
-    run = sum(s['status'] == 'running' for _, s in J)
+    run = sum(s['status'] == 'running' and not s.get('remote') for _, s in J)
     for j, s in sorted(J, key=lambda x: x[1].get('created') or 0):
-        if s['status'] == 'queued' and run < int(config.load()['max_parallel_jobs']):
-            job = read_json(os.path.join(config.JOBS, j, 'job.json'), {})
+        if s['status'] != 'queued' or s.get('remote'):
+            continue
+        job = read_json(os.path.join(config.JOBS, j, 'job.json'), {})
+        if job.get('cluster') or run < int(config.load()['max_parallel_jobs']):
             dep = job.get('after')
             if dep:  # a step of a recipe waits for the one before it
                 q = state(folder(dep))['status']
@@ -289,6 +313,10 @@ def tick():
                         )
                         write_json(os.path.join(config.JOBS, j, 'state.json'), s)
                         continue
+            if job.get('cluster'):  # cluster.follow() sends it
+                s['remote'] = {'cluster': job['cluster'], 'queue': 'sending'}
+                write_json(os.path.join(config.JOBS, j, 'state.json'), s)
+                continue
             launch(j)
             run += 1
 
@@ -350,6 +378,17 @@ def _tail(p, n=6000):
             return f.read().decode(errors='replace')
     except OSError:
         return ''
+
+
+def succeeded(step, rc, output):
+    """Whether a program did its work. Some return 0 after an error, others something else after success."""
+    if step.get('kind') == 'pw':
+        return 'JOB DONE' in _tail(output, 3000) and 'convergence NOT achieved' not in _tail(output, 60000)
+    if step.get('kind') == 'tool':
+        return 'JOB DONE' in _tail(output, 3000)
+    if step.get('kind') == 'wannier90':
+        return rc == 0 and 'Error' not in _tail(output, 3000)
+    return rc == 0
 
 
 def main(d):
@@ -415,22 +454,15 @@ def main(d):
         cur = read_json(sp, s)
         if cur.get('status') == 'stopped':
             return 143
-        ok = rc == 0
-        if st.get('kind') == 'pw':
-            ok = 'JOB DONE' in _tail(outp, 3000) and 'convergence NOT achieved' not in _tail(outp, 60000)
-        elif st.get('kind') == 'tool':
-            ok = 'JOB DONE' in _tail(outp, 3000)
-        elif st.get('kind') == 'wannier90':  # it returns 0 even after an error
-            ok = ok and 'Error' not in _tail(outp, 3000)
-        if not ok:
+        if not succeeded(st, rc, outp):
             from .track import explain
 
             s.update(status='failed', finished=time.time(), rc=rc, error=explain(d, job, st, rc))
             write_json(sp, s)
-            _finish(d, job, s)
+            finish(d, job, s)
             return 1
     s.update(status='done', finished=time.time(), rc=0, progress=1.0)
-    _finish(d, job, s)
+    finish(d, job, s)
     write_json(sp, s)
     return 0
 
@@ -450,7 +482,7 @@ LARGE = (
 )  # working files nobody needs once the job is done
 
 
-def _finish(d, job, s):
+def finish(d, job, s):
     """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
     from .engines import ENGINES
 

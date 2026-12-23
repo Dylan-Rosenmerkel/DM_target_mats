@@ -254,6 +254,13 @@ def run(j, r, extra):
         y = np.sum(list(m['curves'].values()), axis=0)
         on = y > 0
         return _curve(np.array(m['w'])[on], np.log10(y[on]))
+    if (extra.get('transport') or {}).get('view'):
+        v = extra['transport']['view']
+        s = v['temperature'] if v['metal'] else v['density']
+        use = [(x, y) for x, y in zip(s['x'], s['seebeck']) if y is not None]
+        if len(use) > 3:
+            x, y = np.array(use).T
+            return _curve(x if v['metal'] else np.log10(x), y)
     if extra.get('stability'):
         return _hull(extra['stability'])
     m = extra.get('magnetic')
