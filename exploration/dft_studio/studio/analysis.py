@@ -14,6 +14,7 @@ from . import (
     advisor,
     barrier,
     dynamics,
+    edges,
     fermi_surface,
     magnetic_order,
     manybody,
@@ -298,10 +299,9 @@ def phonons(folder, mesh=None, npoints=140):
         return read_json(c)
     ph = _phonon(folder)
     u = ph.unitcell
-    from ase.cell import Cell
-
     T2E = 4.135667696  # THz -> meV
-    bp = Cell(np.array(u.cell)).bandpath(npoints=npoints)
+    at = Atoms(u.symbols, scaled_positions=u.scaled_positions, cell=u.cell, pbc=True)
+    bp = at.cell.bandpath(**S.path_options(at), npoints=npoints)
     x, X, L = bp.get_linear_kpoint_axis()
     F = []
     for i, q in enumerate(bp.kpts):
@@ -647,7 +647,7 @@ def sections(job, r, folder):
     if (
         gp
         and gp.get('gap') is not None
-        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'plasmon', 'wannier', 'gw')
+        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'plasmon', *M.WANNIER, 'gw')
     ):
         I = []
         alone = advisor.character(at)[0] == 'molecule'
@@ -848,6 +848,7 @@ def sections(job, r, folder):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, X.sections, job, r, folder, extra)
     out += part(extra, dynamics.sections, job, r, folder, extra)
+    out += part(extra, edges.sections, job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -1410,7 +1411,7 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
-    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier, dynamics, plasmons):
+    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier, dynamics, plasmons, edges):
         part(extra, topic.trust, job, r, extra, add)
     for topic in (fermi_surface, stability):
         part(extra, topic.trust, extra, add)
@@ -1556,6 +1557,7 @@ def tables(job, r, extra):
     barrier.tables(r, row, T, extra)
     dynamics.tables(r, row, T, extra)
     plasmons.tables(row, T, extra)
+    edges.tables(row, T, extra)
     own_calculations.tables(r, row, T)
     X.tables(job, r, extra, row, T)
     return T

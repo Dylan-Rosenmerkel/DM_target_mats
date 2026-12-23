@@ -6,6 +6,7 @@ A "structure" on the wire is {cell: 3x3 (A), atoms: [[El, x, y, z] fractional, .
 import io
 import itertools
 import math
+import re
 import warnings
 
 import numpy as np
@@ -310,6 +311,26 @@ def vacuum_axis(at, width=7.0):
         if np.diff(np.r_[x, x[0] + 1]).max() * height > width:
             empty.append(i)
     return empty[0] if len(empty) == 1 else None
+
+
+def path_options(at, path=None):
+    """What ase's Cell.bandpath() needs for the usual path through the Brillouin zone: for a single layer the one within its plane, as nothing changes
+    across it. path: own points such as 'GMKG'; if they lie outside that plane, the zone counts as three-dimensional."""
+    out = {'path': path} if path else {}
+    flat = vacuum_axis(at)
+    if flat is None:
+        return out
+    plane = tuple(i != flat for i in range(3))
+    if path:
+        points = at.cell.bandpath(npoints=0, pbc=plane).special_points
+        if not set(re.findall(r'[A-Z]\d*', path)) <= set(points):
+            return out
+    return {**out, 'pbc': plane}
+
+
+def path_arguments(at, path=None):
+    """path_options() as Python text to stand before further arguments."""
+    return ''.join(f'{k}={v!r}, ' for k, v in path_options(at, path).items())
 
 
 def layered(at):

@@ -19,6 +19,7 @@ import time
 import zipfile
 
 from . import ROOT, config
+from . import methods as M
 from .files import read_json, write_json
 
 LIVE = ('queued', 'running')
@@ -504,16 +505,25 @@ LARGE = (
 )  # working files nobody needs once the job is done
 
 
-def finish(d, job, s):
-    """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
+def collected(d, job):
+    """The results of a run, read from the files that its programs wrote."""
+    from . import edges
     from .engines import ENGINES
 
-    if job['engine'] != 'gpaw' or job['goal'] == 'wannier':  # GPAW scripts write results.json themselves
+    r = ENGINES[job['engine']].collect(d, job)
+    if job['goal'] == 'edges' and (r or {}).get('wannier'):
+        r['edges'] = edges.first(job, r, d)
+    return r
+
+
+def finish(d, job, s):
+    """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
+    if job['engine'] != 'gpaw' or job['goal'] in M.WANNIER:  # GPAW scripts write results.json themselves
         try:
             write_json(
                 os.path.join(d, 'results.json'),
                 dict(
-                    ENGINES[job['engine']].collect(d, job),
+                    collected(d, job),
                     finished=s['status'] == 'done',
                     wall_s=time.time() - s['started'],
                 ),

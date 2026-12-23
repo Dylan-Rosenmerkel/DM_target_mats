@@ -655,10 +655,7 @@ page('defects', async (box, r) => {
           ),
           h(
             'div.gap',
-            h(
-              'h2',
-              x.title.replace(/^\w/, c => c.toUpperCase()),
-            ),
+            h('h2', sentenceCase(x.title)),
             items([
               { label: 'Supercell', value: ATOMS(d.info.natoms) },
               { label: 'Charge states to calculate', value: eV },

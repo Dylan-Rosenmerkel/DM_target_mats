@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from ase.build import bulk, graphene
 
 from studio import advisor
 from studio import structures as S
@@ -121,3 +122,21 @@ def test_molecular_crystals_show_the_molecule():
     assert S.formula(S.from_dict(library.get('mol-naphthalene'))) == 'C10H8'
     assert S.formula(S.from_dict(library.get('mol-g2-h2'))) == 'H2'  # longer than twice the covalent radius
     assert S.formula(S.from_dict(library.get('cur-GaAs-zincblende'))) == 'GaAs'
+
+
+def test_the_path_of_a_layer_stays_in_its_plane():
+    """The usual path of a hexagonal crystal also climbs along z, where the bands of a layer do not change."""
+    at = graphene(vacuum=7.5)
+    at.pbc = True
+    points = {'G': [0, 0, 0], 'M': [0.5, 0, 0], 'K': [1 / 3, 1 / 3, 0]}
+    for turn in ([0, 1, 2], [2, 0, 1]):  # also when the empty direction is the first one
+        x = at.copy()
+        x.set_cell(at.cell[turn], scale_atoms=False)
+        p = x.cell.bandpath(npoints=40, **S.path_options(x))
+        assert p.path == 'GMKG'
+        assert np.abs(p.kpts[:, turn.index(2)]).max() == 0
+        for name, k in points.items():
+            assert np.allclose(p.special_points[name], np.array(k)[turn])
+    assert S.path_options(at, 'KGM') == {'path': 'KGM', 'pbc': (True, True, False)}
+    assert S.path_options(at, 'GAH') == {'path': 'GAH'}  # asked for on purpose
+    assert S.path_options(bulk('Si')) == {} and S.path_arguments(bulk('Si'), 'GX') == "path='GX', "

@@ -370,7 +370,7 @@ def bz(at, npoints=120, path=None):
             F.append(V.vertices[r].tolist())
     out = {'faces': F, 'b': B.tolist()}
     try:
-        p = at.cell.bandpath(**({'path': path} if path else {}), npoints=npoints)
+        p = at.cell.bandpath(**S.path_options(at, path), npoints=npoints)
         out.update(
             points={k: (np.array(v) @ B).tolist() for k, v in p.special_points.items()},
             path=p.path,

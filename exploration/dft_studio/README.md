@@ -69,7 +69,8 @@ layers), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon c
 Eliashberg function and the superconducting critical temperature, magnetic order (which arrangement of the moments is lowest, exchange
 constants, ordering temperature, spin waves, preferred axis), stability (formation energy, convex hull, and what the material could fall
 apart into), transport (masses, conductivity, mobility, Seebeck coefficient), hops and barriers of atoms, molecular dynamics with forces learned
-on the way, the Migdal effect, Wannier functions, surfaces, interfaces and defects. Metals also get their
+on the way, the Migdal effect, Wannier functions, states of edges and surfaces for any cut (their bands, reach, conductance, and whether they are
+protected), band edges of surfaces against vacuum, interfaces and defects. Metals also get their
 Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
 Spin–orbit coupling: without, with, or both side by side.
 
@@ -109,6 +110,7 @@ studio/
   planewave/      the built-in engine: ground state, forces, and bands at any momentum or strain from a reduced basis
   excitons.py     electron-hole pairs from a run or from masses        transport.py    carriers, conductivity, masses
   plasmons.py     collective swings of the electrons, from any loss function
+  edges.py        states of edges and surfaces from a Wannier model
   barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
   cluster.py      runs on a cluster over ssh
   squeeze.py      what its bands of the squeezed crystal say in numbers

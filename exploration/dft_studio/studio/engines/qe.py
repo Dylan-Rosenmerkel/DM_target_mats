@@ -14,6 +14,7 @@ from ase.data import atomic_masses, atomic_numbers
 
 from .. import config, fermi_surface
 from .. import methods as M
+from .. import structures as S
 from ..files import read_text
 from . import qe_coupling, qe_response
 
@@ -72,6 +73,21 @@ def read_upf_header(path):
     )
     h['file'], h['path'] = os.path.basename(path), os.path.abspath(path)
     return h if h['element'] in atomic_numbers else None
+
+
+def atomic_shells(path, spinors=False):
+    """The atomic orbitals in a UPF 2 file, in its order: [(energy in Ry, number of functions)]; spinors: counted with spin."""
+    with open(path, errors='replace') as f:
+        t = f.read()
+    j = [float(x) for x in re.findall(r'<PP_RELWFC\.\d+[^>]*?\bjchi\s*=\s*"\s*([\d.]+)', t)]
+    out = []
+    for i, tag in enumerate(re.findall(r'<PP_CHI\.\d+(.*?)>', t, re.S)):
+        a = {k: v.strip() for k, v in re.findall(r'(\w+)\s*=\s*"([^"]*)"', tag)}
+        n = 2 * int(a['l']) + 1
+        if spinors:
+            n = int(2 * j[i] + 1) if j else 2 * n
+        out.append((float(a.get('pseudo_energy', '0').replace('D', 'E')), n))
+    return out
 
 
 _PP = {}
@@ -153,12 +169,11 @@ def cell_text(cell, atoms, pos_flags=None):
 
 def count_kpoints(s, kpts=None, kcard=None):
     """How many k-points a step has at least. With more pools than that, Quantum ESPRESSO leaves processes idle."""
-    from ..structures import from_dict, spglib
     from ..tools import ibz
 
     if kcard:
         return int(kcard.split('\n')[1])
-    return ibz(from_dict(s), kpts) if spglib is not None and len(s['atoms']) < 500 else 1
+    return ibz(S.from_dict(s), kpts) if S.spglib is not None and len(s['atoms']) < 500 else 1
 
 
 # calculations whose every step may use real wave functions when the only k-point is Gamma
@@ -387,9 +402,8 @@ def _scaled(s, x):
 
 
 def bandpath(s, npoints=120, path=None):
-    from ase.cell import Cell
-
-    b = Cell(np.array(s['cell'])).bandpath(**({'path': path} if path else {}), npoints=int(npoints))
+    at = S.from_dict(s)
+    b = at.cell.bandpath(**S.path_options(at, path), npoints=int(npoints))
     x, X, lab = b.get_linear_kpoint_axis()
     return b.kpts, x, [[float(a), str(l)] for a, l in zip(X, lab)]
 
@@ -494,10 +508,9 @@ def build(job):
         for i, v in enumerate(xs):
             D.pw(f'vol{i}', f'Lattice scaled by {v:.3f}', s=_scaled(s, v), prefix=f'v{i}')
     elif g == 'elastic':
-        from ..structures import from_dict
         from .gpaw import _axes_cubic, _cubic
 
-        cub = _cubic(s) and _axes_cubic(from_dict(s))
+        cub = _cubic(s) and _axes_cubic(S.from_dict(s))
         pat = [0, 3] if cub else [0, 1, 2, 3, 4, 5]
         d = float(o.get('strain', 0.006))
         meta.update(patterns=pat, delta=d, cubic=bool(cub))
@@ -582,7 +595,7 @@ def build(job):
         )
         D.tool('pp.x', 'cell_v', 'Average potential', pp('cell', 'cell'))
         meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
-    elif g == 'wannier':
+    elif g in M.WANNIER:
         meta.update(qe_response.build_wannier(D, job, nel, bandpath(s, o.get('npoints', 100), o.get('path'))))
     elif g == 'dfpt':
         meta.update(qe_response.build_dfpt(D, job, nel))
@@ -812,8 +825,8 @@ def _collect(folder, job):
     s = job['structure']
     sy = [a[0] for a in s['atoms']]
 
-    if g in ('wannier', 'dfpt', 'tddft'):
-        return getattr(qe_response, 'collect_' + g)(folder, job)
+    if g in (*M.WANNIER, 'dfpt', 'tddft'):
+        return getattr(qe_response, 'collect_' + ('wannier' if g in M.WANNIER else g))(folder, job)
     if g == 'tc':
         return qe_coupling.collect(folder, job)
 

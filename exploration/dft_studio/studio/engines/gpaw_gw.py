@@ -7,6 +7,7 @@ gw() returns the part of calc.py that follows the shared header (see gpaw.py). S
 
 import math
 
+from .. import structures as S
 from .gpaw_excited import PLANE
 from .gpaw_full import FULL, HYBRID, LIGHT, LOCAL, nonlocal_potential
 
@@ -184,7 +185,7 @@ def gw(p, s, o, f, c):
             else "FREQUENCIES = {'ppa': True}                    # plasmon-pole model for the frequency dependence\n"
         )
     )
-    path = f"path='{o['path']}', " if o.get('path') else ''
+    path = S.path_arguments(S.from_dict(s), o.get('path'))
     text = (
         c['ground']('100', forces=False)
         + settings

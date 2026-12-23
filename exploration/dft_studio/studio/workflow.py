@@ -15,6 +15,7 @@ from . import (
     cluster,
     config,
     dynamics,
+    edges,
     library,
     magnetic_order,
     migdal,
@@ -31,7 +32,7 @@ from . import (
 from . import methods as M
 from . import structures as S
 from . import tools as T
-from .engines import ENGINES, qe
+from .engines import ENGINES, qe, wannier
 from .files import data, read_json, read_text, write_json
 
 
@@ -191,6 +192,8 @@ def prepare(q):
         p['_cubic'] = bool(at_cubic(at))
     molecule = advisor.character(at)[0] == 'molecule'
     f = S.formula(at)
+    if g in M.WANNIER:
+        at = wannier.around_origin(at)
     extra = dict(q.get('extra') or {})
     title = None
     if g.startswith('own_'):  # the run keeps the file it was started with
@@ -778,6 +781,8 @@ def _summary(d, j, r):
         elif g == 'plasmon' and r:
             x = analysis.sections(j, r, d)['extra'].get('plasmon')
             t = x and plasmons.headline(x)
+        elif g == 'edges' and r:
+            t = edges.headline(r)
         elif g == 'tddft' and r:
             s = analysis.sections(j, r, d)
             x = s['extra']
@@ -1084,7 +1089,7 @@ def workload(job, at, npw, nb, nk, ne):
             + solve(T.ibz(at, fine))
             + T.ibz(at, q) * min(3 * na, 9) * (solve(4 * nk, m=8) + kernel_response(p, npw))
         )
-    if g == 'wannier':
+    if g in M.WANNIER:
         return scf + states(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
     if g == 'gw':
         return scf + gw_time(at, p, npw, nv, nk) + states(int(o.get('npoints') or 120), b=nb + 8)

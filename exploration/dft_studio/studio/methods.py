@@ -215,6 +215,7 @@ ENGINES = [
             'tddft',
             'plasmon',
             'wannier',
+            'edges',
             'gw',
             'topology',
             'magnetic',
@@ -257,6 +258,7 @@ ENGINES = [
             'dfpt',
             'tddft',
             'wannier',
+            'edges',
             'tc',
         ],
     },
@@ -478,6 +480,14 @@ GOALS = [
         'what': 'Turns the spread-out Bloch states into orbitals that sit on one atom or bond each. Gives the orbitals in 3D, their centres and sizes, very fine band structures at almost no cost, and a tight-binding model to download.',
     },
     {
+        'id': 'edges',
+        'group': 'advanced',
+        'name': 'Edges and surfaces',
+        'icon': 'edges',
+        'q': 'Which states live where the crystal ends?',
+        'what': 'Cuts the crystal along any plane, or a single layer along any line, and shows the states that live only there: their bands, how deep they reach, how much current an edge or a ribbon carries, and whether they are protected as in a topological insulator. One run serves every cut.',
+    },
+    {
         'id': 'gw',
         'group': 'advanced',
         'name': 'Quasiparticle gap (GW)',
@@ -543,11 +553,13 @@ SPIN_ORBIT = {
         'phonons',
         'dfpt',
         'wannier',
+        'edges',
         'tc',
         'slab',
         'interface',
     ),
 }
+WANNIER = ('wannier', 'edges')  # goals that build Wannier functions
 NEEDS_ENERGY = (
     'relax',
     'converge',

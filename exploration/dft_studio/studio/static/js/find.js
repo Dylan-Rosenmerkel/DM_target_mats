@@ -25,6 +25,8 @@ const ALSO = {
   plasmon:
     'plasmon, plasmons, eels, electron energy loss, collective, surface plasmon, mie, nanoparticle, localized plasmon, plasma oscillation',
   wannier: 'wannier, wannier functions, tight binding',
+  edges:
+    'edge, edges, edge states, edgetronics, surface states, surface bands, ribbon, nanoribbon, zigzag, armchair, topological edge, helical, dirac cone, conductance, landauer, arpes',
   gw: 'gw, quasiparticle, quasiparticle gap',
   magnetic:
     'magnetic, magnetism, magnetic order, antiferromagnet, ferromagnet, spin waves, magnons, exchange, curie temperature, neel temperature',
@@ -180,7 +182,6 @@ function lookUp(text) {
     .filter(x => (seen[x.kind] = (seen[x.kind] || 0) + 1) <= 5)
     .slice(0, 12);
 }
-const sentenceCase = w => w.replace(/^\w/, c => c.toUpperCase());
 
 /* before anything is typed: what was open last, and what can be typed */
 function offers() {

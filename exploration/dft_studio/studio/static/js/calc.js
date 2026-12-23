@@ -336,10 +336,40 @@ const GOAL_OPTIONS = {
       'Empty: from the elements (s and p shells, d for transition metals).',
     ],
     [
-      'projections_text',
-      'Starting orbitals',
+      'start',
+      'Start from',
+      'atoms',
+      'For the bands around the gap. The filled bands alone always start from the states themselves.',
+      'choice',
+      [
+        ['atoms', 'Orbitals of the atoms', 'The valence orbitals of every atom. Works in almost every case.'],
+        [
+          'bands',
+          'The states themselves',
+          'Picks the points in space where the states differ most (SCDM). For bonds and electrons between the atoms.',
+        ],
+      ],
+    ],
+    [
+      'keep',
+      'Shape',
       '',
-      'Empty: found automatically. Otherwise in the notation of Wannier90, for example Si:sp3',
+      '',
+      'choice',
+      [
+        ['', 'As small as possible', 'Maximally localised orbitals, the usual choice.'],
+        [
+          'yes',
+          'Like the atoms',
+          'Stops early, so that every orbital stays on its atom with its symmetry. Bands between the k-points are a little less exact.',
+        ],
+      ],
+    ],
+    [
+      'projections_text',
+      'Own starting orbitals',
+      '',
+      'Empty: as chosen above. Otherwise in the notation of Wannier90, for example Si:sp3',
       'text',
     ],
     ['skip', 'Lowest bands to leave out', 0, 'For semicore states far below the others.'],
@@ -347,9 +377,25 @@ const GOAL_OPTIONS = {
       'froz_max',
       'Exact up to (eV)',
       '',
-      'Bands below this energy, on the scale of the run, are reproduced exactly. Empty: 2 eV above the gap.',
+      'Above the highest filled state. Bands below this energy are reproduced exactly. Empty: 3 eV above the gap, less where free waves of the vacuum begin.',
     ],
     ['npoints', 'Points along the path', 100, ''],
+  ],
+  edges: [
+    [
+      'wkpts',
+      'Grid for the orbitals',
+      '',
+      'Empty: from the k-points above. A finer grid gives better bands between its points; 10 or more for a layer, 6 or more for a crystal.',
+      'list',
+    ],
+    [
+      'froz_max',
+      'Exact up to (eV)',
+      '',
+      'Above the highest filled state. Bands below this energy are reproduced exactly. Empty: 3 eV above the gap, less where free waves of the vacuum begin.',
+    ],
+    ['skip', 'Lowest bands to leave out', 0, 'For semicore states far below the others.'],
   ],
   transport: [
     [
@@ -508,6 +554,7 @@ const isBuiltin = p => p.engine === 'builtin';
 const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
   dos: { emax: p => !isBuiltin(p) },
+  wannier: { projections_text: inQE },
   tddft: {
     momenta: inGPAW,
     states: (p, m) => inGPAW(p) && molecule(m),
@@ -532,7 +579,8 @@ const FINE = {
   plasmon: ['eta', 'omegamax', 'ecut_resp', 'empty_energy'],
   dfpt: ['tr2_ph', 'mixing'],
   tc: ['tr2_ph', 'mixing'],
-  wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],
+  wannier: ['num_wann', 'start', 'keep', 'projections_text', 'skip', 'froz_max', 'npoints'],
+  edges: ['skip', 'froz_max'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
   migdal: ['nbands', 'k_screen', 'eta'],
@@ -548,6 +596,7 @@ const GRIDS = {
   dfpt: ['qgrid'],
   tc: ['qgrid', 'fermi_factor'],
   wannier: ['wkpts'],
+  edges: ['wkpts'],
   converge: ['ecuts', 'kgrids'],
   transport: ['spacing'],
 };

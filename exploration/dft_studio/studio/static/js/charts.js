@@ -731,8 +731,20 @@ function heat(o) {
       e.textContent = t;
       return e;
     };
-    for (const v of niceTicks(x0, x1, Math.max(2, Math.round(w / 84))))
-      s.append(T(m.l + ((v - x0) / (x1 - x0)) * w, m.t + hh + 18, fmt(v, 4)));
+    const line = (a, b, c, e) =>
+      h('line', { x1: a, y1: b, x2: c, y2: e, stroke: 'var(--ink3)', 'stroke-width': 1 });
+    for (const [v, t] of o.xticks || niceTicks(x0, x1, Math.max(2, Math.round(w / 84))).map(v => [v, null])) {
+      const x = m.l + ((v - x0) / (x1 - x0)) * w;
+      if (t != null) s.append(line(x, m.t, x, m.t + hh));
+      s.append(T(x, m.t + hh + 18, t ?? fmt(v, 4)));
+    }
+    for (const l of o.hlines || []) {
+      const y = m.t + hh - ((l.y - y0) / (y1 - y0)) * hh;
+      if (y < m.t || y > m.t + hh) continue;
+      const e = line(m.l, y, m.l + w, y);
+      e.setAttribute('stroke-dasharray', '5 4');
+      s.append(e);
+    }
     for (const v of niceTicks(y0, y1, Math.round(hh / 44)))
       s.append(T(m.l - 7, m.t + hh - ((v - y0) / (y1 - y0)) * hh + 4, fmt(v, 4), { 'text-anchor': 'end' }));
     s.append(
@@ -755,7 +767,7 @@ function heat(o) {
     const y = y0 + v * (y1 - y0);
     clear(
       tip,
-      h('div', `${o.xlabel}: ${fmt(x, 3)}`),
+      !o.xticks && h('div', `${o.xlabel}: ${fmt(x, 3)}`),
       h('div', `${o.ylabel}: ${fmt(y, 3)}`),
       h('b', `${o.zlabel || 'Value'}: ${fmt(value(x, y), 3)}`),
     );

@@ -384,7 +384,7 @@ window = windows(E, NOCC, NUM_WANN, NUM_BANDS, FIRST, FROZ_MAX)
 g.write('grid.gpw', 'all')
 save(window=window)
 if world.rank == 0:
-    write_win('wannier.win', atoms.cell[:], atoms.get_chemical_symbols(), atoms.get_scaled_positions(), GRID, points, NUM_WANN, NUM_BANDS, window, ORBITALS)
+    write_win('wannier.win', atoms.cell[:], atoms.get_chemical_symbols(), atoms.get_scaled_positions(), GRID, points, NUM_WANN, NUM_BANDS, window, ORBITALS, keep=KEEP)
     with open('wannier.eig', 'w') as f:
         for i in range(len(points)):
             for n in range(NUM_BANDS):
@@ -394,22 +394,31 @@ if world.rank == 0:
 OVERLAPS = '''"""{title}: overlaps and starting orbitals for wannier90, from the Bloch states in grid.gpw. Written by DFT Studio.
 
 Run after calc.py and `wannier90.x -pp wannier` (which lists the neighbouring k-points in wannier.nnkp):   gpaw python overlaps.py"""
+import functools
+import glob
 import json
+import os
 import re
 
 import numpy as np
+from ase.units import Bohr, Ha
 from gpaw import GPAW
+from gpaw.sphere.spherical_harmonics import Y
+from scipy.integrate import simpson
+from scipy.interpolate import CubicSpline
 from scipy.linalg import qr
-from scipy.special import erfc
+from scipy.special import erfc, spherical_jn
 
 FIRST, NUM_BANDS, NUM_WANN = {first}, {num_bands}, {num_wann}       # the first band used, how many bands, how many Wannier functions
+ECUT = {ecut} / Ha                                # plane-wave cutoff
+START = {start!r}                                 # 'atoms': from the valence orbitals of the atoms; 'bands': from the states themselves (SCDM)
 ORBITALS = {orbitals}                                 # also write the wavefunctions, so that wannier90 can draw the orbitals
 
 with open('results.json') as f:
     window = json.load(f)['window']
 calc = GPAW('grid.gpw', txt=None)
 kpts, wfs, spos = calc.get_bz_k_points(), calc.wfs, calc.get_atoms().get_scaled_positions()
-nk, volume = len(kpts), calc.get_atoms().get_volume()
+nk, cell, volume = len(kpts), calc.get_atoms().cell[:], calc.get_atoms().get_volume()
 E = np.array([calc.get_eigenvalues(kpt=k)[FIRST:FIRST + NUM_BANDS] for k in range(nk)])
 
 # smooth wavefunctions u(r) = exp(-ikr) psi(r) on the grid, and the projections that carry the PAW correction near each atom
@@ -442,16 +451,89 @@ with open('wannier.mmn', 'w') as f:
         f.write('%d %d %d %d %d\\n' % (k1, k2, *G))
         f.write(''.join(f'{{v.real:.12f}} {{v.imag:.12f}}\\n' for v in M.T.ravel()))
 
-# ---- starting orbitals from the density matrix itself (SCDM): pick the grid points where the states at Gamma are most independent
-occupation = np.ones_like(E) if window['isolated'] else 0.5 * erfc((E - window['scdm_mu']) / window['scdm_sigma'])
-gamma = int(np.argmin(np.linalg.norm(kpts, axis=1)))
-psi = occupation[gamma][:, None] * u[gamma].reshape(NUM_BANDS, -1).conj()
-columns = qr(psi, mode='r', pivoting=True)[1][:NUM_WANN]
-where = frac.reshape(-1, 3)[columns]
+# ---- starting orbitals
+def atomic():
+    """The shells filled in the free atoms (and the 4f shell), without the deepest if there are too many: [(atom, number)]. None: the numbers do not fit."""
+    shells = sorted(
+        (e, a, j)
+        for a, setup in enumerate(wfs.setups)
+        for j, (n, l, f, e) in enumerate(zip(setup.n_j, setup.l_j, setup.data.f_j, setup.data.eps_j))
+        if n > 0 and (f > 0 or (n, l) == (4, 3))
+    )
+    size = [2 * wfs.setups[a].l_j[j] + 1 for e, a, j in shells]
+    while sum(size) > NUM_WANN:
+        shells.pop(0)
+        size.pop(0)
+    return sorted(s[1:] for s in shells) if sum(size) == NUM_WANN else None
+
+
+def bessel(r, f, l):
+    """The integral of r^2 j_l(q r) f(r) for every q up to the plane-wave cutoff, as a smooth function of q (atomic units)."""
+    q = np.linspace(0, np.sqrt(2 * ECUT) * 1.001, 800)
+    return CubicSpline(q, [simpson(r**2 * f * spherical_jn(l, x * r), x=r) for x in q])
+
+
+@functools.lru_cache(None)
+def radial(symbol, kind, j):
+    """The transform of an orbital of the free atom (its smooth part) or of a PAW projector, and the angular momentum."""
+    setup = next(s for s in wfs.setups if s.symbol == symbol)
+    if kind == 'orbital':
+        r, l = setup.data.rgd.r_g, setup.l_j[j]
+        return bessel(r, setup.data.phit_jg[j], l), l
+    p = setup.pt_j[j]
+    r, l = np.linspace(0, p.get_cutoff(), 2001), p.get_angular_momentum_number()
+    return bessel(r, np.array([p(x) for x in r[:-1]] + [0.0]) * r**l, l), l
+
+
+def waves(kind, functions, K):
+    """Functions on the atoms, [(atom, number)], as plane waves of momentum K[G, 3]: [function, G].
+
+    GPAW folds the atoms into the cell, and its projections refer to those places. The orbitals stay where the atoms are, next to the origin: a place
+    more than half a cell times the number of k-points away means another one to wannier90."""
+    place = calc.get_atoms().positions if kind == 'orbital' else spos @ cell
+    q = np.linalg.norm(K, axis=1)
+    n = K / np.where(q > 1e-9, q, 1)[:, None]
+    out = []
+    for a, j in functions:
+        f, l = radial(wfs.setups[a].symbol, kind, j)
+        x = 4 * np.pi / np.sqrt(volume / Bohr**3) * (-1j) ** l * f(q) * np.exp(-1j * K @ (place[a] / Bohr))
+        out += [x * Y(l * l + m, *n.T) for m in range(2 * l + 1)]
+    return np.array(out)
+
+
+def overlaps_with_atoms(k):
+    """<state | orbital> at one k-point for the orbitals of the free atoms, made orthogonal to each other in the most even way (Loewdin)."""
+    G = np.stack(np.meshgrid(*[np.fft.fftfreq(n, 1 / n) for n in shape], indexing='ij'), -1).reshape(-1, 3)
+    K = (G + kpts[k]) @ (2 * np.pi * np.linalg.inv(cell).T) * Bohr
+    use = (K**2).sum(axis=1) / 2 <= ECUT
+    c = np.fft.fftn(u[k], axes=(1, 2, 3)).reshape(NUM_BANDS, -1)[:, use] * np.sqrt(volume) / np.prod(shape)
+    phi = waves('orbital', chosen, K[use])
+    Q = waves('projector', [(a, j) for a, s in enumerate(wfs.setups) for j in range(len(s.pt_j))], K[use]).conj() @ phi.T
+    e, v = np.linalg.eigh(phi.conj() @ phi.T + Q.conj().T @ dO @ Q)
+    return (c.conj() @ phi.T + P[k].conj() @ dO @ Q) @ (v / np.sqrt(e)) @ v.conj().T
+
+
+chosen = atomic() if START == 'atoms' else None
+if chosen is None:
+    # from the density matrix itself (SCDM): pick the grid points where the states at Gamma are most independent
+    occupation = np.ones_like(E) if window['isolated'] else 0.5 * erfc((E - window['scdm_mu']) / window['scdm_sigma'])
+    gamma = int(np.argmin(np.linalg.norm(kpts, axis=1)))
+    psi = occupation[gamma][:, None] * u[gamma].reshape(NUM_BANDS, -1).conj()
+    columns = qr(psi, mode='r', pivoting=True)[1][:NUM_WANN]
+    where = frac.reshape(-1, 3)[columns]
+
+
+def start(k):
+    """<state | starting orbital> at one k-point: [band, orbital]."""
+    if chosen is not None:
+        return overlaps_with_atoms(k)
+    return occupation[k][:, None] * u[k].reshape(NUM_BANDS, -1)[:, columns].conj() * np.exp(-2j * np.pi * (where @ kpts[k])) * np.sqrt(dv)
+
+
 with open('wannier.amn', 'w') as f:
-    f.write(f'SCDM\\n{{NUM_BANDS}} {{nk}} {{NUM_WANN}}\\n')
+    f.write(f'Studio\\n{{NUM_BANDS}} {{nk}} {{NUM_WANN}}\\n')
     for k in range(nk):
-        A = occupation[k][:, None] * u[k].reshape(NUM_BANDS, -1)[:, columns].conj() * np.exp(-2j * np.pi * (where @ kpts[k])) * np.sqrt(dv)
+        A = start(k)
         for m in range(NUM_WANN):
             f.write(''.join(f'{{n + 1}} {{m + 1}} {{k + 1}} {{A[n, m].real:.12f}} {{A[n, m].imag:.12f}}\\n' for n in range(NUM_BANDS)))
 
@@ -468,7 +550,9 @@ if ORBITALS:
             record(f, np.array([*shape, k + 1, NUM_BANDS], np.int32))
             for n in range(NUM_BANDS):
                 record(f, u[k][n].astype(np.complex128).ravel(order='F'))
-print('overlaps written:', len(pairs), 'pairs of k-points,', NUM_BANDS, 'bands')
+print('overlaps written:', len(pairs), 'pairs of k-points,', NUM_BANDS, 'bands, start from the', 'bands' if chosen is None else 'atoms')
+
+{settle}
 '''
 
 
@@ -480,19 +564,37 @@ def wannier(p, s, o, f, c):
     c['plan'].update(n)
     head = (
         f'\n\n# ---- Wannier functions: what goes in\nNUM_WANN, NUM_BANDS = {n["num_wann"]}, {n["num_bands"]}\nFIRST, NOCC = {n["first"]}, {n["nocc"]}                      # lowest bands left out, filled bands\n'
-        f'GRID = {tuple(n["grid"])}                       # k-points for the Bloch states (no symmetry used)\nFROZ_MAX = {n["froz_max"]}                      # eV above the valence band top; None: chosen from the bands\nORBITALS = {n["orbitals"]}\n'
+        f'GRID = {tuple(n["grid"])}                       # k-points for the Bloch states (no symmetry used)\nFROZ_MAX = {n["froz_max"]}                      # eV above the valence band top; None: chosen from the bands\nORBITALS = {n["orbitals"]}\nKEEP = {n["keep"]}                      # leave the orbitals on their atoms instead of making them as small as possible\n'
     )
     return (
         c['ground']('3')
         + head
         + W.WINDOWS
         + WANNIER_BANDS.format(
-            path=f"path='{o['path']}', " if o.get('path') else '', npoints=int(o.get('npoints') or 100)
+            path=S.path_arguments(S.from_dict(s), o.get('path')), npoints=int(o.get('npoints') or 100)
         )
     )
 
 
+SETTLE = """
+
+# ---- the states that take part
+{settle}
+
+
+if chosen is not None:
+    with open('results.json') as f:
+        results = json.load(f)
+    results['window'] = settle(results['window'], fixed={fixed})
+    with open('results.json', 'w') as f:
+        json.dump(results, f)
+"""
+
+
 def overlaps(job, plan):
     return OVERLAPS.format(
-        title=job['name'], **{k: plan[k] for k in ('first', 'num_bands', 'num_wann', 'orbitals')}
+        title=job['name'],
+        ecut=float(job['params']['ecut']),
+        settle=SETTLE.format(settle=W.SETTLE.strip('\n'), fixed=plan['froz_max'] is not None),
+        **{k: plan[k] for k in ('first', 'num_bands', 'num_wann', 'orbitals', 'start')},
     )

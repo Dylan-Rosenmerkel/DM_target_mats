@@ -1,10 +1,12 @@
 """VASP input files (INCAR, KPOINTS, POSCAR). Export only: VASP is licensed software, so these inputs were not run here."""
 
 import math
+import re
 
 import numpy as np
 
 from .. import methods as M
+from .. import structures as S
 
 
 def _v(v):
@@ -14,11 +16,9 @@ def _v(v):
 
 
 def build(job):
-    from ..structures import from_dict, write
-
     p, g, s = job['params'], job['goal'], job['structure']
     f = M.functional_of(p)
-    at = from_dict(s)
+    at = S.from_dict(s)
     at.set_initial_magnetic_moments(M.initial_moments(s, p))
     at = at[np.argsort(at.numbers, kind='stable')]
     els = list(dict.fromkeys(at.get_chemical_symbols()))
@@ -70,7 +70,7 @@ def build(job):
     F = {
         'INCAR': ''.join(f'{a} = {_v(b)}\n' for a, b in I.items()),
         'KPOINTS': k,
-        'POSCAR': write(at, 'vasp'),
+        'POSCAR': S.write(at, 'vasp'),
         'README.txt': f"Written by DFT Studio; not run by us, so check them against your group's settings.\nAdd the POTCAR yourself, in this order of elements: {' '.join(els)}\n"
         + (
             'Step 1: run with KPOINTS. Step 2 (bands): copy CHGCAR, set ICHARG = 11, rename KPOINTS_path to KPOINTS and run again.\n'
@@ -79,10 +79,10 @@ def build(job):
         ),
     }
     if g == 'bands':
-        b = at.cell.bandpath()
+        b = at.cell.bandpath(**S.path_options(at, o.get('path')))
         L = ['Path between high-symmetry points', '40', 'Line-mode', 'reciprocal']
         for seg in b.path.split(','):
-            q = __import__('re').findall(r'[A-Z]\d*', seg)
+            q = re.findall(r'[A-Z]\d*', seg)
             for a, c in zip(q, q[1:]):
                 L += [
                     '{:.6f} {:.6f} {:.6f} {}'.format(*b.special_points[a], a),

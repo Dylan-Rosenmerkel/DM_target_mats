@@ -35,6 +35,7 @@ from . import (
     config,
     dm,
     dynamics,
+    edges,
     excitons,
     fermi_surface,
     importer,
@@ -228,6 +229,11 @@ def tool(name, q):
         d = runner.folder(q['id'])
         return plasmons.view(
             read_json(os.path.join(d, 'job.json')), read_json(os.path.join(d, 'results.json'), {}), q
+        )
+    if name == 'edges':
+        d = runner.folder(q['id'])
+        return edges.view(
+            read_json(os.path.join(d, 'job.json')), read_json(os.path.join(d, 'results.json'), {}), d, q
         )
     if name == 'doped':
         return plasmons.doped(**{k: float(v) for k, v in q.items() if v not in (None, '')})

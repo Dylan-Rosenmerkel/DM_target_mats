@@ -37,7 +37,9 @@ FIRST, NOCC = {first}, {nocc}                      # lowest bands left out, fill
 FROZ_MAX = {froz_max}                      # eV above the valence band top; None: chosen from the bands
 ORBITALS, SPINORS = {orbitals}, {spinors}
 GRID = {grid}
-PROJECTIONS = {projections!r}            # empty: found automatically (SCDM)
+PROJECTIONS = {projections!r}            # starting orbitals in the notation of wannier90; empty: found automatically
+ATOMS, LEAVE = {atoms}, {leave!r}            # start from the atomic orbitals of the pseudopotentials, without these; False: from the states themselves (SCDM)
+KEEP = {keep}                      # leave the orbitals on their atoms instead of making them as small as possible
 CELL = {cell}
 SYMBOLS = {symbols}
 POSITIONS = {positions}
@@ -47,7 +49,7 @@ points = [[i / GRID[0], j / GRID[1], k / GRID[2]] for i in range(GRID[0]) for j 
 root = ET.parse('tmp/studio.xml').getroot()
 E = np.array([np.array(e.text.split(), float) for e in root.iterfind('output/band_structure/ks_energies/eigenvalues')]) * 27.211386246
 window = windows(E, NOCC, NUM_WANN, NUM_BANDS, FIRST, FROZ_MAX)
-write_win('wannier.win', CELL, SYMBOLS, POSITIONS, GRID, points, NUM_WANN, NUM_BANDS, window, ORBITALS, SPINORS, PROJECTIONS)
+write_win('wannier.win', CELL, SYMBOLS, POSITIONS, GRID, points, NUM_WANN, NUM_BANDS, window, ORBITALS, SPINORS, PROJECTIONS, KEEP)
 extra = [f'exclude_bands = 1-{{FIRST}}'] if FIRST else []
 total = E.shape[1]
 if total > FIRST + NUM_BANDS:
@@ -58,11 +60,36 @@ with open('wannier.win', 'a') as f:
     f.write('\\n'.join(extra) + '\\n')
 with open('window.json', 'w') as f:
     json.dump(window, f)
-scdm = '' if PROJECTIONS else "  scdm_proj = .true.\\n  scdm_entanglement = 'isolated'\\n" if window['isolated'] else (
+atoms = "  atom_proj = .true.\\n" + (f"  atom_proj_exclude = {{LEAVE}}\\n" if LEAVE else '')
+start = '' if PROJECTIONS else atoms if ATOMS else "  scdm_proj = .true.\\n  scdm_entanglement = 'isolated'\\n" if window['isolated'] else (
     f"  scdm_proj = .true.\\n  scdm_entanglement = 'erfc'\\n  scdm_mu = {{window['scdm_mu']:.6f}}\\n  scdm_sigma = {{window['scdm_sigma']:.6f}}\\n")
+# the drawings of the orbitals need a point every 0.3 A at most: the full grid of the calculation would only make them slow
+n = root.find('output/basis_set/fft_smooth').attrib
+n = np.array([int(n[x]) for x in ('nr1', 'nr2', 'nr3')])
+step = max(f for f in (1, 2, 3, 4) if f == 1 or not (n % f).any() and (np.linalg.norm(CELL, axis=1) / n * f).max() < 0.3)
+thin = f"  reduce_unk = .true.\\n  reduce_unk_factor = {{step}}\\n" if ORBITALS and step > 1 else ''
 with open('overlaps.in', 'w') as f:
     f.write("&INPUTPP\\n  prefix = 'studio'\\n  outdir = './tmp'\\n  seedname = 'wannier'\\n  write_amn = .true.\\n  write_mmn = .true.\\n"
-            f"  write_unk = .{{str(ORBITALS).lower()}}.\\n{{scdm}}/\\n")
+            f"  write_unk = .{{str(ORBITALS).lower()}}.\\n{{thin}}{{start}}/\\n")
+print('window', window)
+'''
+
+
+WINDOW = '''"""{title}: settles which states take part, by how much of the atomic orbitals they hold. Written by DFT Studio.
+
+Run after pw2wannier90.x:   python3 window.py   (needs numpy)"""
+import glob
+import json
+import os
+
+import numpy as np
+
+{settle}
+
+with open('window.json') as f:
+    window = settle(json.load(f), fixed={fixed})
+with open('window.json', 'w') as f:
+    json.dump(window, f)
 print('window', window)
 '''
 
@@ -83,6 +110,17 @@ def build_wannier(D, job, nel, bands):
     s = job['structure']
     n = W.plan(job, nel, electrons, spinors=D.soc)
     total = max(n['first'] + n['num_bands'], n['nocc'] + 4)
+    leave = None
+    if n['start'] == 'atoms' and not n['projections']:
+        from .qe import atomic_shells
+
+        shells = [q for a in s['atoms'] for q in atomic_shells(D.pp[a[0]]['path'], D.soc)]
+        chosen = W.choose(shells, n['num_wann'])
+        if chosen is not None:
+            ends = np.cumsum([q[1] for q in shells])
+            leave = [
+                j + 1 for i, q in enumerate(shells) if i not in chosen for j in range(ends[i] - q[1], ends[i])
+            ]
     points = W.grid_points(n['grid'])
     card = f'K_POINTS crystal\n{len(points)}\n' + ''.join(
         '  ' + ' '.join(f'{v:12.8f}' for v in k) + f' {1 / len(points):.10f}\n' for k in points
@@ -96,12 +134,14 @@ def build_wannier(D, job, nel, bands):
         kcard=card,
         system=dict(fixed, nbnd=total, nosym=True, noinv=True),
     )
-    keep = ('first', 'nocc', 'num_wann', 'num_bands', 'orbitals', 'froz_max')
+    keep = ('first', 'nocc', 'num_wann', 'num_bands', 'orbitals', 'froz_max', 'keep')
     D.files['prepare.py'] = PREPARE.format(
         title=job['name'],
         grid=tuple(n['grid']),
         spinors=D.soc,
         projections=n['projections'],
+        atoms=leave is not None,
+        leave=', '.join(map(str, leave or [])),
         cell=np.round(s['cell'], 10).tolist(),
         symbols=[a[0] for a in s['atoms']],
         positions=[[round(float(v), 10) for v in a[1:4]] for a in s['atoms']],
@@ -120,6 +160,11 @@ def build_wannier(D, job, nel, bands):
             'kind': 'tool',
         }
     )
+    if leave is not None:
+        D.files['window.py'] = WINDOW.format(
+            title=job['name'], settle=W.SETTLE.strip('\n'), fixed=n['froz_max'] is not None
+        )
+        D.steps.append(_script('window', 'Choosing the states that take part'))
     D.steps.append(W.step('wannier', 'Localising the orbitals'))
     K, x, ticks = bands
     from .qe import kp_list

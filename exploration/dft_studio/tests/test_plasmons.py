@@ -87,6 +87,31 @@ def test_plasmon_of_a_metallic_layer_grows_with_the_root_of_the_momentum():
         assert 1000 * known == pytest.approx(P.doped(n * 1e16, mass, 1.0, sheet_q=q)['energy'], rel=1e-9)
 
 
+def test_a_low_plasmon_is_not_washed_out_by_a_high_peak():
+    """A metallic layer has both: free electrons below 1 eV and transitions near 12 eV, whose lines are broadened much more."""
+    w = np.linspace(0, 30, 3001)
+    x = w + 1e-9
+    n, mass, eta = 0.05, 0.5, 0.05
+    alpha = -n * P.COULOMB * P.H2_M / (mass * x * (x + 1j * eta)) + 40 / (12.0**2 - x**2 - 2j * x)
+    at = graphene(vacuum=7.5)
+    at.pbc = True
+    height = at.cell[2, 2]
+    eps = 1 + 4 * math.pi * alpha / height
+    o = {
+        'w': w.tolist(),
+        'directions': {a: {'eps1': eps.real.tolist(), 'eps2': eps.imag.tolist()} for a in 'xy'},
+    }
+    job = {'structure': S.to_dict(at), 'params': {}}
+    got = P.analyse(job, {'tddft': {'eta': eta}, 'gap': {'metal': True}}, '', o)
+    rows = got['lines'][0]['rows']
+    assert got['plasmon'] and rows[0]['plasmon']
+    thick = P.spread(rows[0]['q'] * got['thickness'])
+    screened = 1 + 2 * math.pi * rows[0]['q'] * thick * 40 / 144
+    known = math.sqrt(2 * math.pi * n * P.COULOMB * P.H2_M * rows[0]['q'] * thick / mass / screened)
+    assert rows[0]['E'] == pytest.approx(known, rel=0.02)
+    assert rows[0]['width'] < 0.05
+
+
 def test_a_thick_layer_answers_like_a_piece_of_crystal():
     assert P.spread(np.array([0.0, 1e-5, 1.01e-4])) == pytest.approx(
         [1, 1 - 1e-5 / 3, 1 - 1.01e-4 / 3], abs=1e-8

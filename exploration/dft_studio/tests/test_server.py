@@ -1,7 +1,9 @@
 """The web server and the connection to the online databases (the latter against a small stand-in on this computer)."""
 
+import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -191,3 +193,16 @@ def test_pages_do_not_fight_for_the_cores(chosen):
         [sys.executable, '-c', text], cwd=studio.ROOT, env=env, capture_output=True, text=True, check=True
     )
     assert r.stdout.strip() == (chosen or '1')
+
+
+def test_every_name_of_the_page_is_declared_once():
+    """All scripts share one global scope: a name declared in two files stops the second one from loading."""
+    where = {}
+    for path in sorted(glob.glob(os.path.join(server.STATIC, 'js', '*.js'))):
+        with open(path, encoding='utf-8') as f:
+            for name in re.findall(
+                r'^(?:const|let|var|class|(?:async )?function\*?) +([\w$]+)', f.read(), re.M
+            ):
+                where.setdefault(name, []).append(os.path.basename(path))
+    assert len(where) > 300
+    assert {n: files for n, files in where.items() if len(files) > 1} == {}

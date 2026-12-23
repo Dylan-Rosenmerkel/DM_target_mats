@@ -5,12 +5,14 @@ import re
 import subprocess
 import sys
 
+import numpy as np
 import pytest
-from ase.build import bulk, molecule
+from ase.build import bulk, graphene, molecule
 from test_results import check_dos
 
 from studio import config, runner, superconductivity, workflow
 from studio import structures as S
+from studio.engines.wannier import around_origin
 
 
 def run(at, goal, engine, **params):
@@ -182,14 +184,38 @@ def test_a_struck_nucleus_shakes_electrons_loose(work):
 def test_the_electrons_of_sodium_swing(work):
     """One nearly free electron per atom: 6.0 eV from the density alone, 5.7 eV measured. The surface swings slower by the root of two."""
     options = {'lines': 1, 'omegamax': 20, 'eta': 0.2, 'ecut_resp': 30, 'empty_energy': 30}
-    x = run(bulk('Na', 'bcc', a=4.23), 'plasmon', 'gpaw', kpts=[8, 8, 8], smearing=0.1, options=options)[
-        'extra'
-    ]['plasmon']
+    d = run(bulk('Na', 'bcc', a=4.23), 'plasmon', 'gpaw', kpts=[8, 8, 8], smearing=0.2, options=options)
+    x = d['extra']['plasmon']
     assert x['plasmon'] and x['E'] == pytest.approx(5.85, abs=0.25)
     line = x['lines'][0]
     assert line['name'] == '110' and len(line['rows']) > 4
-    alive = [v['E'] for v in line['rows'] if v['plasmon']]
+    alive = [v['E'] for v in line['rows'] if v['plasmon'] and v['q'] > 0]
     assert alive == sorted(alive) and line['end'][1] < 1.6
     peaks = {c['shape']: c['peak'] for c in x['shapes']['curves']}
-    assert peaks['surface'] == pytest.approx(x['E'] / 2**0.5, rel=0.05)
+    # the shapes follow from the response at exactly zero momentum, which lies higher on this coarse grid
+    assert peaks['surface'] == pytest.approx(x['at_rest'] / 2**0.5, rel=0.03)
     assert not x['halo']['possible'] and not x['halo']['estimate']
+
+
+def test_the_edge_of_graphene(work):
+    """The orbitals of a layer stay on their atoms although waves of the vacuum lie between its empty bands, and its zigzag edge has a state of its own."""
+    at = graphene(vacuum=5)
+    at.pbc = True
+    r = run(at, 'edges', 'gpaw', kpts=[6, 6, 1], smearing=0.1, options={'wkpts': [6, 6, 1]})['results']
+    w = r['wannier']
+    assert w['num_wann'] == 8 and w['window']['left_out'] > 0.1
+    assert max(f['spread'] for f in w['functions']) < 6
+    assert [x['name'] for x in r['edges']] == ['zigzag', 'armchair']
+
+
+@pytest.mark.parametrize('engine', ['gpaw', 'qe'])
+def test_orbitals_for_filled_and_empty_bands(work, si, engine):
+    options = {'bands': 'all', 'wkpts': [4, 4, 4], 'npoints': 30, 'keep': True}
+    w = run(si, 'wannier', engine, kpts=[4, 4, 4], options=options)['results']['wannier']
+    assert w['num_wann'] == 8 and w['orbitals'] == 8
+    # four on either atom, within a third of a bond and inside the box the atoms were moved to
+    atoms = around_origin(si).positions
+    d = np.linalg.norm(np.array(w['centres'])[:, None] - atoms, axis=2)
+    assert np.sort(d.argmin(axis=1)).tolist() == [0] * 4 + [1] * 4 and d.min(axis=1).max() < 0.85
+    assert max(w['spreads']) < 4
+    assert w['grid_error_meV'] < 1 and w['path_error_meV']['rms'] < 130

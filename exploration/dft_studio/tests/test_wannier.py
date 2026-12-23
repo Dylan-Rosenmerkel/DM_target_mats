@@ -1,0 +1,164 @@
+"""Wannier models: the choices made before wannier90 runs. What it returns is checked by the real runs."""
+
+import glob
+import json
+import math
+import os
+
+import numpy as np
+import pytest
+from ase import Atoms
+from ase.build import bulk, graphene
+
+from studio import structures as S
+from studio.engines import wannier as W
+
+
+def script(text, **names):
+    """The functions a job script gets from the text."""
+    space = dict(np=np, os=os, glob=glob, json=json, **names)
+    exec(text, space)
+    return space
+
+
+# ---------------------------------------------------------------- where the atoms are
+def test_atoms_move_next_to_the_origin():
+    at = graphene(vacuum=7.5)
+    at.pbc = True
+    new = W.around_origin(at)
+    x = new.get_scaled_positions(wrap=False)
+    assert np.abs(x[:, 2]).max() < 1e-9 and np.abs(x).max() <= 0.5 + 1e-9
+    d = at.get_all_distances(mic=True)
+    assert np.allclose(d, new.get_all_distances(mic=True))
+    # a layer cut by the border of its cell stays whole
+    at = Atoms('MoS2', cell=[3, 3, 20], positions=[[0, 0, 0], [1.5, 1.5, 1.6], [1.5, 1.5, 18.4]], pbc=True)
+    z = W.around_origin(at).get_scaled_positions(wrap=False)[:, 2] * 20
+    assert sorted(z) == pytest.approx([-1.6, 0, 1.6])
+
+
+def test_two_points_where_one_cannot_tell_plus_from_minus():
+    atoms = [['C', 0.0, 0.1, 0.0], ['C', 0.3, -0.2, 0.45]]
+    assert W.mesh({'atoms': atoms}, [6, 6, 1]) == [6, 6, 2]
+    assert W.mesh({'atoms': atoms[:1]}, [6, 6, 1]) == [6, 6, 1]
+
+
+# ---------------------------------------------------------------- how many functions
+def test_shells_are_dropped_from_the_deepest():
+    shells = [(-50.0, 1), (-5.0, 1), (-2.0, 3), (-51.0, 1), (-9.0, 1), (-4.0, 3)]
+    assert W.choose(shells, 10) == [0, 1, 2, 3, 4, 5]
+    assert W.choose(shells, 8) == [1, 2, 4, 5]
+    assert W.choose(shells, 5) is None  # does not come out even
+    assert W.choose(shells, 12) is None  # more functions than there are orbitals
+
+
+def test_free_bands_fill_a_sphere():
+    """The waves of an empty cell below 20 eV, averaged over the zone, counted one by one."""
+    cell = np.diag([4.0, 5.0, 6.0])
+    G = np.array(list(np.ndindex(15, 15, 15))) - 7
+    k = (np.array(list(np.ndindex(4, 4, 4))) + 0.5) / 4
+    q = 2 * math.pi * (G[None] + k[:, None]) / np.diag(cell)
+    count = (3.80998 * (q**2).sum(axis=2) < 20).sum() / len(k)
+    assert W.free_bands({'cell': cell.tolist()}) == pytest.approx(count, abs=1.5)
+
+
+def job(at, goal='wannier', kpts=(6, 6, 6), **options):
+    return {'goal': goal, 'structure': S.to_dict(at), 'params': {'kpts': list(kpts), 'options': options}}
+
+
+def test_an_edge_needs_empty_bands_and_orbitals_on_their_atoms():
+    p = W.plan(job(bulk('Si'), 'edges'), 8, {'Si': 4})
+    assert p['num_wann'] == 8 and p['num_bands'] > 8 and p['start'] == 'atoms' and p['keep']
+    p = W.plan(job(bulk('Si')), 8, {'Si': 4})
+    assert p['num_wann'] == p['num_bands'] == 4 and p['start'] == 'bands' and not p['keep']
+
+
+# ---------------------------------------------------------------- the input file
+def test_the_drawing_box_holds_a_whole_orbital(tmp_path):
+    write = script(W.WINDOWS)['write_win']
+    window = {'isolated': False, 'froz_max': 1.0}
+    path = str(tmp_path / 'wannier.win')
+    cell = np.diag([2.5, 9.0, 20.0])
+    write(path, cell, ['C'], [[0, 0, 0]], [2, 1, 1], W.grid_points([2, 1, 1]), 4, 8, window, True)
+    with open(path) as f:
+        t = dict(x.split(' = ') for x in f.read().splitlines() if ' = ' in x)
+    box = [int(v) for v in t['wannier_plot_supercell'].split()]
+    for n, length in zip(box, np.diag(cell)):
+        assert n % 2 == 1 and (n - 1) / 2 * length >= 4.0
+
+
+# ---------------------------------------------------------------- which states take part
+@pytest.fixture
+def kept(tmp_path, monkeypatch):
+    """Files of four states and two orbitals at two k-points. The share of the orbitals: 1, 0.9, then a free wave (0.001) below an orbital (0.7)."""
+    monkeypatch.chdir(tmp_path)
+    rng = np.random.default_rng(1)
+    E = np.array([[-5.0, 1.0, 2.0, 3.0], [-4.0, 0.5, 3.0, 4.0]])
+    share = np.array([[1.0, 0.9, 0.001, 0.7], [1.0, 0.9, 0.7, 0.001]])
+    turn = rng.uniform(0, math.pi / 2, (2, 4))
+    A = (
+        np.sqrt(share)[:, None]
+        * np.stack([np.cos(turn), np.sin(turn)], axis=1)
+        * np.exp(1j * rng.uniform(0, 6, (2, 2, 4)))
+    )
+    M = {(0, 1): rng.normal(size=(4, 4, 2)), (1, 0): rng.normal(size=(4, 4, 2))}
+    waves = rng.normal(size=(2, 4, 6)) + 0j
+    with open('wannier.win', 'w') as f:
+        f.write('num_wann  = 2\ndis_froz_max = 2.500000\nnum_bands = 4\n')
+    with open('wannier.eig', 'w') as f:
+        f.writelines(f'{n + 1} {k + 1} {E[k, n]}\n' for k in range(2) for n in range(4))
+    with open('wannier.amn', 'w') as f:
+        f.write('x\n4 2 2\n')
+        f.writelines(
+            f'{n + 1} {m + 1} {k + 1} {A[k, m, n].real} {A[k, m, n].imag}\n'
+            for k in range(2)
+            for m in range(2)
+            for n in range(4)
+        )
+    with open('wannier.mmn', 'w') as f:
+        f.write('x\n4 2 1\n')
+        for (i, j), m in M.items():
+            f.write(f'{i + 1} {j + 1} 0 0 0\n')
+            f.writelines(f'{m[a, b, 0]:.12f} {m[a, b, 1]:.12f}\n' for b in range(4) for a in range(4))
+    for k in range(2):
+        with open(f'UNK{k + 1:05d}.1', 'wb') as f:
+            for x in [np.array([1, 2, 3, k + 1, 4], np.int32), *waves[k]]:
+                size = np.array([x.nbytes], np.int32).tobytes()
+                f.write(size + x.tobytes() + size)
+    return E, A, M, waves
+
+
+def test_free_waves_are_left_out(kept):
+    E, A, M, waves = kept
+    settle = script(W.SETTLE)['settle']
+    window = {'isolated': False, 'vbm': -4.0, 'cbm': 0.5, 'froz_max': 2.5}
+    w = settle(window)
+    assert w['froz_max'] == pytest.approx(1.95) and w['left_out'] == 0.25  # just below the free wave at 2 eV
+    with open('wannier.win') as f:
+        t = dict(x.split(' = ') for x in f.read().splitlines())
+    top = float(t['dis_win_max'])
+    assert float(t['dis_froz_max']) == pytest.approx(1.95) and top > 4.0
+    order = [[0, 1, 3, 2], [0, 1, 2, 3]]
+    e = np.loadtxt('wannier.eig')[:, 2].reshape(2, 4)
+    assert (np.diff(e) > 0).all() and (e[:, 3] > top).all()
+    a = np.loadtxt('wannier.amn', skiprows=2)
+    assert (a[:, :3] == [[n, m, k] for k in (1, 2) for m in (1, 2) for n in (1, 2, 3, 4)]).all()
+    a = (a[:, 3] + 1j * a[:, 4]).reshape(2, 2, 4)
+    with open('wannier.mmn') as f:
+        lines = f.read().splitlines()[2:]
+    for k, o in enumerate(order):
+        assert np.allclose(e[k, :3], E[k][o][:3])
+        assert np.allclose(a[k], A[k][:, o])
+        head, block = lines[17 * k], np.array([x.split() for x in lines[17 * k + 1 : 17 * k + 17]], float)
+        assert head == f'{k + 1} {2 - k} 0 0 0'
+        assert np.allclose(block.reshape(4, 4, 2).transpose(1, 0, 2), M[k, 1 - k][o][:, order[1 - k]])
+        data = np.fromfile(f'UNK{k + 1:05d}.1', np.uint8)[28:].tobytes()
+        new = np.array([np.frombuffer(data, complex, 6, 104 * n + 4) for n in range(4)])
+        assert np.allclose(new, waves[k][o])
+
+
+def test_an_end_chosen_by_hand_stays(kept):
+    settle = script(W.SETTLE)['settle']
+    window = {'isolated': False, 'vbm': -4.0, 'cbm': 0.5, 'froz_max': 2.5}
+    w = settle(window, fixed=True)
+    assert w['froz_max'] == 2.5 and w['left_out'] == 0.125  # only the wave above it can go
+    assert settle({'isolated': True, 'vbm': 0.0}) == {'isolated': True, 'vbm': 0.0}

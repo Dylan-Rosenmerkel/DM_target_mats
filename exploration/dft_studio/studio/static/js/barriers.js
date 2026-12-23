@@ -346,10 +346,7 @@ function hopView(d, q, rec, choose) {
     }),
     h(
       'div.gap',
-      h(
-        'h2',
-        x.title.replace(/^\w/, c => c.toUpperCase()),
-      ),
+      h('h2', sentenceCase(x.title)),
       d.moves.length > 1 &&
         field(
           'Hop to',

@@ -33,10 +33,13 @@ SMOOTH = 0.3  # eV: total broadening of the lines, so that single transitions of
 # ---------------------------------------------------------------- the dielectric function behind a loss function
 def inverse(w, loss, broaden=0.0):
     """1/eps from Im(-1/eps) with the relation of Kramers and Kronig. loss: [..., energy], linear between the energies w and zero above the last.
-    broaden (eV): evaluate this far above the real axis, which adds a Lorentzian of that half width to every line."""
+    broaden (eV): evaluate this far above the real axis, which adds a Lorentzian of that half width to every line; one number, or one per energy."""
     w, loss = np.asarray(w, float), np.asarray(loss, float)
     step = np.diff(w)
     rise = np.diff(loss, axis=-1) / step
+    broaden = np.broadcast_to(broaden, w.shape)
+    any_ = bool(broaden.any())
+    broaden = np.maximum(broaden, 1e-9 if any_ else 0)[:, None]
     total = np.zeros(loss.shape, complex)
     for c in (
         w[:, None] + 1j * broaden,
@@ -44,10 +47,10 @@ def inverse(w, loss, broaden=0.0):
     ):  # the resonant and the anti-resonant half
         d = w[None] - c
         d = np.where(np.abs(d) < 1e-12, 1.0, d)  # the logarithms of the two sides of a point cancel
-        log = np.log(d) if broaden else np.log(np.abs(d))
+        log = np.log(d) if any_ else np.log(np.abs(d))
         value = loss[..., None, :-1] + rise[..., None, :] * (c - w[None, :-1])  # the straight line at c
         total += (rise[..., None, :] * step + value * np.diff(log, axis=1)).sum(axis=-1)
-    return 1 - total / math.pi if broaden else 1 - total.real / math.pi - 1j * loss
+    return 1 - total / math.pi if any_ else 1 - total.real / math.pi - 1j * loss
 
 
 def zeros(w, eps):
@@ -95,13 +98,15 @@ def peaks(w, y, least=0.05):
 
 
 def judge(w, inv, i, eta):
-    """The loss peak at grid point i: {E, height, width, zero, eps2, plasmon}. eta: broadening of the calculation, which adds twice itself to the width."""
+    """The loss peak at grid point i: {E, height, width, zero, eps2, plasmon}. eta: broadening of the lines (one number, or one per
+    energy), which adds twice itself to the width."""
     loss, eps = -np.imag(inv), 1 / np.asarray(inv)
     E, height = summit(w, loss, i)
+    eta = float(np.interp(E, w, np.broadcast_to(eta, len(w))))
     G = width(w, loss, i)
     G = None if G is None else max(G - 2 * eta, 0.0)
     near = zeros(w, eps)
-    near = near[np.abs(near - E) < max(G or 0.25 * E, 4 * eta)]
+    near = near[np.abs(near - E) < max(G or 0.25 * E, min(4 * eta, 0.5 * E))]
     zero = float(near[np.argmin(np.abs(near - E))]) if len(near) else None
     return {
         'E': E,
@@ -127,7 +132,10 @@ def follow(w, q, inv, eta, slope=0.0):
             i = max(found, key=lambda i: loss[i])
         else:
             room = max(
-                3.0 * H2_M * abs(x**2 - last['q'] ** 2), 0.1 * last['E'], 8 * eta, slope * (x - last['q'])
+                3.0 * H2_M * abs(x**2 - last['q'] ** 2),
+                0.1 * last['E'],
+                8 * float(np.mean(eta)),
+                slope * (x - last['q']),
             )
             near = [i for i in found if abs(w[i] - last['E']) < room]
             if not near:
@@ -377,8 +385,8 @@ def at_rest(at, X, step):
 
 
 def smoothing(E, eta):
-    """Broadening to add to a run (eV), for a peak at the energy E."""
-    return max(0.0, min(SMOOTH, 0.03 * E) - eta)
+    """Broadening to add to a run (eV) at the energies E: a low peak keeps its shape next to a high one."""
+    return np.maximum(0.0, np.minimum(SMOOTH, 0.03 * np.asarray(E)) - eta)
 
 
 def analyse(job, r, folder, o):
@@ -389,14 +397,13 @@ def analyse(job, r, folder, o):
     w, X = spectra(o)
     if flat is not None:
         return layer(job, r, folder, w, X, flat, eta)
+    more = smoothing(w, eta)
     out = {'directions': {}, 'lines': [], 'layer': False}
     for a, y in X.items():
         loss = np.maximum(-y.imag, 0)
-        found = peaks(w, loss)
-        if not found:
+        if not peaks(w, loss):
             continue
-        more = smoothing(w[max(found, key=lambda i: loss[i])], eta)
-        z = inverse(w, loss, more) if more else y
+        z = inverse(w, loss, more) if more.any() else y
         found = peaks(w, -z.imag, 0.03)
         i = max(found, key=lambda i: -z.imag[i])
         main = judge(w, z, i, eta + more)
@@ -406,8 +413,7 @@ def analyse(job, r, folder, o):
     if not out['directions']:
         return None
     main = max(out['directions'].values(), key=lambda x: x['height'])
-    more = smoothing(main['E'], eta)
-    out.update(E=main['E'], plasmon=main['plasmon'], broadening=eta + more)
+    out.update(E=main['E'], plasmon=main['plasmon'], broadening=eta + float(smoothing(main['E'], eta)))
     for x in lines(job, r, folder):
         k = theory(x['loss'])
         still = np.interp(x['w'], w, np.maximum(-at_rest(at, X, x['step']).imag, 0))
@@ -461,15 +467,14 @@ def layer(job, r, folder, w, X, flat, eta):
     z = np.sort(at.get_scaled_positions(wrap=True)[:, flat])
     d = float(height * (1 - np.diff(np.r_[z, z[0] + 1]).max())) + WALL  # the cell without its empty part
     small = sheet(q, alpha, d)
-    more = smoothing(w[int(np.argmax(-small[-1].imag))], eta)
-    small = inverse(w, np.maximum(-small.imag, 0), more) if more else small
+    more = smoothing(w, eta)
+    small = inverse(w, np.maximum(-small.imag, 0), more) if more.any() else small
     out = {
         'layer': True,
         'polarisability': float(alpha[0].real),
         'thickness': d,
         'lines': [],
         'directions': {},
-        'broadening': eta + more,
     }
     start = follow(w, q, small, eta + more, STEEP)
     if not start:
@@ -500,6 +505,7 @@ def layer(job, r, folder, w, X, flat, eta):
     ]
     out['directions'][''] = dict(main, others=others)
     out.update(E=main['E'], plasmon=main['plasmon'], small=float(q[-1]))
+    out['broadening'] = eta + float(smoothing(main['E'], eta))
     return out
 
 
@@ -558,7 +564,7 @@ def sections(job, r, folder, o, extra):
         return []
     extra['plasmon'] = x
     if x['layer']:
-        return _layer(job, x, item)
+        return _layer(job, r, x, item)
     main = max(x['directions'].values(), key=lambda v: v['height'])
     x['shapes'] = shapes(o)
     each = {a: v['E'] for a, v in x['directions'].items()}
@@ -663,7 +669,7 @@ def sections(job, r, folder, o, extra):
     return [out]
 
 
-def _layer(job, x, item):
+def _layer(job, r, x, item):
     line = max(x['lines'], key=lambda a: len(a['rows']))
     at = [v for v in line['rows'] if v['q'] <= x['small'] + 1e-6]
     first, last = at[0], at[-1]
@@ -681,16 +687,30 @@ def _layer(job, x, item):
             ),
             'plasmon',
         ),
-        item(
-            'Polarisability of the layer',
-            x['polarisability'],
-            'A',
-            'Per area. Up to about 0.1 per Angstrom it fixes the whole spectrum',
-        ),
     ]
+    if not (r.get('gap') or {}).get('metal'):  # that of free electrons has no limit at rest
+        I.append(
+            item(
+                'Polarisability of the layer',
+                x['polarisability'],
+                'A',
+                'Per area. Up to about 0.1 per Angstrom it fixes the whole spectrum',
+            )
+        )
     for a in x['lines']:
         if a['end'] and a['name']:
             low, high = a['end']
+            begins = min(v['q'] for v in a['rows'] if v['plasmon'])
+            if not x['plasmon']:  # weak on long waves, strong enough for a plasmon only on shorter ones
+                I.append(
+                    item(
+                        f'A plasmon along {_name(a)} from',
+                        begins,
+                        '1/A',
+                        f'Up to {low:.2f} per Angstrom: there the dielectric function does pass through zero',
+                    )
+                )
+                continue
             I.append(
                 item(f'Breaks up along {_name(a)}', (low + high) / 2, '1/A', '', error=(high - low) / 2)
                 if high

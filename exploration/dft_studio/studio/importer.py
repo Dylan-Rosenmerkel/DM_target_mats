@@ -445,8 +445,8 @@ def gather(d, job):
     old = read_json(os.path.join(d, 'results.json'), {}) or {}
     if old.get('wall_s'):
         s['started'] = now - float(old['wall_s'])
-    if job['engine'] != 'gpaw' or job['goal'] == 'wannier':
-        R = ENGINES[job['engine']].collect(d, job)
+    if job['engine'] != 'gpaw' or job['goal'] in M.WANNIER:
+        R = runner.collected(d, job)
         if not R:
             raise ImportProblem('No results were found in these files.')
         write_json(os.path.join(d, 'results.json'), dict(R, finished=ok))
@@ -466,7 +466,7 @@ def gather(d, job):
 
 def complete(d, job):
     """Did every step end normally? Judged by the files, as the exit codes stayed behind."""
-    if job['engine'] == 'gpaw' and job['goal'] != 'wannier':
+    if job['engine'] == 'gpaw' and job['goal'] not in M.WANNIER:
         return bool((read_json(os.path.join(d, 'results.json'), {}) or {}).get('finished'))
     for s in job.get('steps') or []:
         t = runner._tail(os.path.join(d, s['out']), 6000)

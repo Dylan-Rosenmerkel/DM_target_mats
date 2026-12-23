@@ -660,7 +660,7 @@ def sections(job, r, folder, extra):
                     'Interpolated bands, typical error',
                     x['path_error_meV']['rms'],
                     'meV',
-                    f'Against the direct calculation along the path; largest {x["path_error_meV"]["max"]:.0f} meV',
+                    f'Against the direct calculation along the path, up to 1 eV above the gap; largest {x["path_error_meV"]["max"]:.0f} meV',
                 )
             )
         out.append(
@@ -787,11 +787,12 @@ def trust(job, r, st, extra, add):
         )
     x = r.get('wannier')
     if x:
-        add(
-            'ok' if x['converged'] else 'warn',
-            'Localisation finished' if x['converged'] else 'Localisation still improving',
-            f'{x["cycles"]} cycles; total spread {x["omega"]["total"]:.2f} A^2.',
-        )
+        if not job.get('meta', {}).get('plan', {}).get('keep'):  # that one stops early on purpose
+            add(
+                'ok' if x['converged'] else 'warn',
+                'Localisation finished' if x['converged'] else 'Localisation still improving',
+                f'{x["cycles"]} cycles; total spread {x["omega"]["total"]:.2f} A^2.',
+            )
         if x.get('grid_error_meV') is not None and x['window']['isolated']:
             add(
                 'ok' if x['grid_error_meV'] < 1 else 'bad',

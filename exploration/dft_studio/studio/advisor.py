@@ -277,6 +277,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE. A plasmon depends on how many electrons take part, which every functional describes well. The size of the gap matters little, unless d electrons lie close below the plasmon, as in silver.',
         )
+    elif goal == 'edges':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE. Whether states run along an edge follows from the bands of the whole crystal, and PBE has their order right in most materials. If its gap is wrong in sign, as in InSb or HgTe, repeat with HSE06 and judge the protection from that.',
+        )
     elif goal == 'wannier':
         f = 'PBE'
         say('functional', 'The shape of the orbitals hardly depends on the functional, so PBE is enough.')
@@ -795,7 +801,7 @@ def validate(at, p, goal):
             E(
                 'Use even numbers of k-points: only then does the grid hold all momenta with k = -k, where the parities are read.'
             )
-    if goal == 'wannier':
+    if goal in M.WANNIER:
         if p.get('spin'):
             E('Wannier functions of magnetic crystals are not set up in Studio.')
         if p.get('soc') and en['id'] != 'qe':

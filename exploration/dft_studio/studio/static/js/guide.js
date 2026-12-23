@@ -510,6 +510,50 @@ When a nucleus is hit, the kick can also shake a plasmon loose: this is part of 
 `,
   },
   {
+    id: 'edges',
+    group: 'Properties',
+    title: 'Edges and surfaces',
+    text: `
+A crystal has to end somewhere, and there the rules change. An atom at the rim misses neighbours, so electrons can live there that have no place inside. Some of these **edge states** carry current along the rim. Making use of them is called edgetronics.
+
+The question "Edges and surfaces" computes the crystal once and then cuts it as you like: along any plane, or along any line for a single layer. Changing the cut takes seconds.
+
+## What you see
+
+- **The picture**: states on the outermost row by energy and momentum. Between the dashed lines the inside has no states. What crosses there lives only at the rim. This is what photoemission (ARPES) shows of a surface.
+- **Bands of a ribbon**: every state of a strip, marked where it sits on one of the two rims.
+- **How much current**: an ideal ribbon conducts in steps. Every band that crosses the Fermi level adds e²/h, or 2e²/h when both spins share it.
+- **Reach inwards**: a state at the rim fades over some distance. Two rims closer together than a few times this length feel each other.
+
+## Which cut
+
+The same layer behaves differently along different edges. In graphene and other honeycombs:
+
+| Edge | Shape | Graphene |
+|---|---|---|
+| Zigzag | every edge atom belongs to the same half of the lattice | a flat band at the Fermi level, on the edge only |
+| Armchair | pairs from both halves | no edge states; every third width has almost no gap |
+
+A surface is named by its Miller indices. If the planes of atoms are not evenly spaced, the crystal can open at more than one place: under **Another cut** you choose between which atoms. Crystals made of layers open between the layers.
+
+## Protected or not
+
+Ordinary edge states depend on what is attached to the edge: hydrogen can remove them. In a **topological insulator** they cannot be removed. There the states of a rim run from the filled to the empty bands and cross the gap an **odd** number of times, and electrons of opposite spin run in opposite directions. As long as nothing is magnetic, an electron that hits a defect cannot turn round.
+
+Studio counts the crossings and says yes, no or not decided. This needs spin-orbit coupling, so Quantum ESPRESSO, and a gap. The question "Topological class" gives the same answer from the inside of the crystal; the two should agree.
+
+## What is left out
+
+- Atoms at the rim stay where they are inside, and nothing is attached to them. Real edges relax and bind hydrogen or oxygen. To include that, build the ribbon or slab atom by atom (Build) and compute it in full.
+- A flat band at the Fermi level tends to become magnetic, as at zigzag edges of graphene. The cut does not know about this; a ribbon computed with spin does.
+- The conductance is the best case: no defects, no vibrations, ideal contacts.
+
+## How it works
+
+The bands are turned into a model of atomic orbitals with Wannier functions. Half a crystal is then built up from its layers by doubling them again and again until the end of the stack is out of reach ([López Sancho et al., 1985](https://doi.org/10.1088/0305-4608/15/4/009)). The page says how well the model repeats the DFT bands; if the error is above 50 meV, take a denser grid for the orbitals.
+`,
+  },
+  {
     id: 'phonons',
     group: 'Properties',
     title: 'Vibrations',
@@ -1063,13 +1107,7 @@ page('guide', (box, r) => {
         words
           ? [
               h('h1', 'Words explained'),
-              Object.entries(GLOSSARY).map(([k, t]) => [
-                h(
-                  'h3',
-                  k.replace(/^\w/, c => c.toUpperCase()),
-                ),
-                h('p', t),
-              ]),
+              Object.entries(GLOSSARY).map(([k, t]) => [h('h3', sentenceCase(k)), h('p', t)]),
             ]
           : [
               h('h1', { style: { marginBottom: '14px' } }, a.title),

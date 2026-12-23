@@ -175,6 +175,15 @@ WORKS = {
         '12847',
         1997,
     ),
+    'lopezsancho': (
+        'M. P. Lopez Sancho, J. M. Lopez Sancho, J. Rubio',
+        'Highly convergent schemes for the calculation of bulk and surface Green functions',
+        'J. Phys. F: Met. Phys.',
+        '15',
+        '851',
+        1985,
+        '10.1088/0305-4608/15/4/009',
+    ),
     'wannier90': (
         'G. Pizzi and others',
         'Wannier90 as a community code: new features and applications',
@@ -602,6 +611,19 @@ def _wannier(p, o, r, x, job):
     return out + (f': {_count(int(n), "function")} per cell.' if n else '.')
 
 
+def _edges(p, o, r, x, job):
+    w, e = r.get('wannier') or {}, (r.get('edges') or [{}])[0]
+    out = f'The bands were turned into a tight-binding model of {w.get("num_wann", 0)} atomic orbitals per cell with Wannier90 [@wannier90]'
+    if e.get('layer') is None:
+        return out + '.'
+    thing, piece = ('edge', 'ribbons') if e['layer'] else ('surface', 'slabs')
+    return out + (
+        f', projected and disentangled but not localised further. States at the {thing} of half a {"layer" if e["layer"] else "crystal"} follow from the Green function '
+        f'of its outermost layers, found by repeated doubling [@lopezsancho]; {piece} give their bands and the share of each state on the {thing}. Atoms at the '
+        f'{thing} keep their places in the crystal, and its open bonds are not saturated.'
+    )
+
+
 def _gw(p, o, r, x, job):
     g = r.get('gw') or {}
     out = (
@@ -765,6 +787,7 @@ SAY = {
     'tddft': _tddft,
     'plasmon': _plasmon,
     'wannier': _wannier,
+    'edges': _edges,
     'gw': _gw,
     'topology': _topology,
     'transport': _transport,

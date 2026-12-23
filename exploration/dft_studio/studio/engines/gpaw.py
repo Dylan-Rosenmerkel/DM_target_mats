@@ -404,7 +404,7 @@ def script(job):
     common = COMMON
     if spin and p.get('unpaired'):  # as many unpaired electrons as the molecule has
         common = common.replace('FermiDirac(SMEARING)', 'FermiDirac(SMEARING, fixmagmom=True)')
-    if g in ('optics', 'tddft', 'plasmon', 'wannier') and all(int(k) == 1 for k in p['kpts']):
+    if g in ('optics', 'tddft', 'plasmon', *M.WANNIER) and all(int(k) == 1 for k in p['kpts']):
         # with one k-point GPAW keeps real wavefunctions, which its response code silently truncates
         common = common.replace('PW(ECUT)', 'PW(ECUT, force_complex_dtype=True)')
     fermi = g in fermi_surface.GOALS and max(p['kpts']) > 1
@@ -457,7 +457,7 @@ def script(job):
     if helpers:
         H.append(helpers)
     text = '\n\n'.join(x.strip('\n') for x in H) + '\n\n\n' + B.strip('\n')
-    if g == 'wannier':  # two more programs follow
+    if g in M.WANNIER:  # two more programs follow
         return text + "\n\nprogress(3, 6, 'Neighbours of every k-point')\n", plan
     return text + "\n\nsave(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n", plan
 
@@ -635,7 +635,7 @@ def _bands(p, s, o, f, c):
 
 # ---- bands along the standard path between high-symmetry points, with the density kept fixed
 progress(1, {3 if soc else 2}, 'Bands along the path')
-path = atoms.cell.bandpath({"path='" + o['path'] + "', " if o.get('path') else ''}npoints={int(o.get('npoints') or (60 if c['hyb'] else 120))})
+path = atoms.cell.bandpath({S.path_arguments(S.from_dict(s), o.get('path'))}npoints={int(o.get('npoints') or (60 if c['hyb'] else 120))})
 x, ticks, labels = path.get_linear_kpoint_axis()
 nshow = int(np.ceil(nel / 2)) + {int(o.get('empty', 12))}                       # bands to converge and plot
 b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=nshow + {c['nsoc'] if soc else 6}, convergence={{'bands': nshow{' + ' + str(c['nsoc'] - 6) if soc else ''}}}, txt='bands.txt')
@@ -1137,6 +1137,7 @@ BODY = {
     'dynamics': gpaw_dynamics.dynamics,
     'tddft': gpaw_excited.tddft,
     'wannier': gpaw_excited.wannier,
+    'edges': gpaw_excited.wannier,
     'gw': gpaw_gw.gw,
     'topology': gpaw_topology.topology,
     'magnetic': gpaw_magnetic.magnetic,
@@ -1159,7 +1160,7 @@ def build(job):
     steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
     if "'band': 1" in text:  # the processes share out the k-points and nothing else
         steps[0]['each_k'] = True
-    if job['goal'] == 'wannier':
+    if job['goal'] in M.WANNIER:
         files['overlaps.py'] = gpaw_excited.overlaps(job, plan)
         steps += [
             wannier.step('neighbours', 'Neighbours of every k-point', ['-pp']),
@@ -1177,7 +1178,7 @@ def build(job):
 
 def collect(folder, job):
     r = read_json(os.path.join(folder, 'results.json'), {})
-    if job['goal'] == 'wannier' and r.get('bands'):
+    if job['goal'] in M.WANNIER and r.get('bands'):
         b = dict(r['bands'], e=r['bands']['e'][0])
         x = wannier.collect(folder, job['structure'], b, r.get('window'), job['meta']['plan']['first'])
         if x:

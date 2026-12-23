@@ -1,8 +1,10 @@
 """Wannier functions with wannier90, shared by the GPAW and Quantum ESPRESSO routes.
 
 Bloch states spread over the whole crystal. A unitary mixing of them gives orbitals that sit on one atom or bond each (maximally localised Wannier
-functions, Marzari and Vanderbilt, Phys. Rev. B 56, 12847 (1997)). The starting guess is found automatically with the SCDM method (Damle and Lin,
-Multiscale Model. Simul. 16, 1392 (2018)), so nobody has to guess orbitals by hand.
+functions, Marzari and Vanderbilt, Phys. Rev. B 56, 12847 (1997)). Nobody has to guess orbitals by hand: a model of the filled bands starts from the
+states themselves (SCDM, Damle and Lin, Multiscale Model. Simul. 16, 1392 (2018)), one that also holds empty bands from the valence orbitals of the
+atoms. SCDM fails there when empty states of the vacuum lie between the antibonding ones, as in every single layer; see settle() for what is done
+about those states.
 
 Files of a job: wannier.win (input), .mmn/.amn/.eig (overlaps, starting guess, energies), .wout (log), _hr.dat (tight-binding Hamiltonian)."""
 
@@ -26,28 +28,31 @@ WINDOWS = '''
 def windows(E, nocc, num_wann, num_bands, first, froz_max=None):
     """Energy windows from the band energies E[k, band] (eV). Bands below `first` are left out; `nocc` counts filled bands from the bottom.
 
-    Returns a dictionary: the frozen window ends just below the lowest energy of the first band that does not fit, and at most 2 eV above the
+    Returns a dictionary: the frozen window ends just below the lowest energy of the first band that does not fit, and at most 3 eV above the
     lowest empty state. Inside it the Wannier bands equal the DFT bands."""
     e = E[:, first:]
     n = nocc - first
     vbm, cbm = float(e[:, n - 1].max()), float(e[:, n].min())
     out = {'vbm': vbm, 'cbm': cbm, 'isolated': num_bands == num_wann, 'min_energy': float(e.min())}
     if not out['isolated']:
-        out['froz_max'] = float(froz_max) + vbm if froz_max is not None else min(float(e[:, num_wann].min()) - 0.1, max(vbm, cbm) + 2.0)
+        out['froz_max'] = float(froz_max) + vbm if froz_max is not None else min(float(e[:, num_wann].min()) - 0.1, max(vbm, cbm) + 3.0)
         out['scdm_mu'], out['scdm_sigma'] = out['froz_max'], 2.0
     return out
 
 
-def write_win(name, cell, symbols, positions, grid, kpoints, num_wann, num_bands, window, orbitals, spinors=False, projections=''):
-    """The wannier90 input file."""
-    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', 'num_iter  = 1000', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
+def write_win(name, cell, symbols, positions, grid, kpoints, num_wann, num_bands, window, orbitals, spinors=False, projections='', keep=False):
+    """The wannier90 input file. keep: stop after a few steps, which smooth the bands between the
+    k-points but leave the orbitals on their atoms, instead of making them as small as possible."""
+    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {50 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
          'write_hr  = .true.', 'write_xyz = .true.', 'use_ws_distance = .true.']
     if not window['isolated']:
         t += ['dis_num_iter = 500', f"dis_froz_max = {window['froz_max']:.6f}"]
     if spinors:
         t += ['spinors = .true.']
     if orbitals:
-        t += ['wannier_plot = .true.', 'wannier_plot_format = cube', 'wannier_plot_supercell = 3', 'wannier_plot_radius = 4.0', f'wannier_plot_list = 1-{min(num_wann, 12)}']
+        # an orbital is drawn 4 A to every side of its centre, which can lie anywhere in the middle one of these cells
+        box = ' '.join(str(2 * int(np.ceil(4.0 / np.linalg.norm(a))) + 1) for a in cell)
+        t += ['wannier_plot = .true.', 'wannier_plot_format = cube', f'wannier_plot_supercell = {box}', 'wannier_plot_radius = 4.0', f'wannier_plot_list = 1-{min(num_wann, 12)}']
     if projections:
         t += ['begin projections', projections, 'end projections']
     t += ['begin unit_cell_cart', 'ang'] + ['  '.join(f'{v:.10f}' for v in a) for a in cell] + ['end unit_cell_cart', 'begin atoms_frac']
@@ -55,6 +60,80 @@ def write_win(name, cell, symbols, positions, grid, kpoints, num_wann, num_bands
     t += ['  '.join(f'{v:.10f}' for v in k) for k in kpoints] + ['end kpoints']
     with open(name, 'w') as f:
         f.write('\\n'.join(t) + '\\n')
+'''
+
+# Used inside overlaps.py (GPAW) and window.py (Quantum ESPRESSO), once the overlaps with the orbitals of the atoms are known.
+SETTLE = '''
+def settle(window, fixed=False, least=0.02, clear=0.5):
+    """Looks at how much of every state the orbitals of the atoms hold (wannier.amn, for orthogonal orbitals), and settles which states take part.
+
+    A free wave in the vacuum next to a layer holds next to nothing of them. States above the gap with less than `least` are left out, or the choice of
+    the best subspace would trade antibonding orbitals for such waves: they move behind the others, to energies outside the window. The part that is
+    reproduced exactly ends below the first state with less than `clear`, unless its end was chosen by hand (fixed).
+    The same idea: Qiao, Pizzi and Marzari, npj Comput. Mater. 9, 208 (2023)."""
+    if window['isolated']:
+        return window
+    with open('wannier.amn') as f:
+        title = f.readline()
+        nb, nk, nw = (int(v) for v in f.readline().split())
+        a = np.loadtxt(f)
+    A = np.empty((nk, nw, nb, 2))
+    A[a[:, 2].astype(int) - 1, a[:, 1].astype(int) - 1, a[:, 0].astype(int) - 1] = a[:, 3:]
+    E = np.loadtxt('wannier.eig')[:, 2].reshape(nk, nb)
+    share = (A**2).sum(axis=(1, 3))
+    out = dict(window)
+    low = E[(share < clear) & (E > window['vbm'] + 1e-3)]
+    if len(low) and not fixed:
+        out['froz_max'] = max(min(window['froz_max'], float(low.min()) - 0.05), window['vbm'] + 1e-3)
+    drop = (share < least) & (E > out['froz_max'])
+    for k in range(nk):                                            # as many as there are orbitals must stay
+        best = np.argsort(-share[k], kind='stable')[:nw]
+        drop[k, best] = False
+    out['left_out'] = float(drop.mean())
+    top = float(E.max()) + 1
+    lines = []
+    with open('wannier.win') as f:
+        for x in f.read().splitlines():
+            if x.startswith('dis_froz_max'):
+                x = f"dis_froz_max = {out['froz_max']:.6f}\\ndis_win_max = {top:.6f}"
+            if not x.startswith('dis_win_max'):
+                lines.append(x)
+    with open('wannier.win', 'w') as f:
+        f.write('\\n'.join(lines) + '\\n')
+    if not drop.any():
+        return out
+
+    order = np.argsort(drop, axis=1, kind='stable')
+    E[drop] = top + 1000
+    with open('wannier.eig', 'w') as f:
+        f.writelines(f'{n + 1} {k + 1} {E[k, order[k, n]]:.12f}\\n' for k in range(nk) for n in range(nb))
+    with open('wannier.amn', 'w') as f:
+        f.write(title + f'{nb} {nk} {nw}\\n')
+        for k in range(nk):
+            f.writelines(f'{n + 1} {m + 1} {k + 1} {x:.12f} {y:.12f}\\n' for m in range(nw) for n, (x, y) in enumerate(A[k, m, order[k]]))
+    with open('wannier.mmn') as old, open('new.mmn', 'w') as f:    # lines run over the first state, then over the second one
+        f.write(old.readline() + old.readline())
+        for head in old:
+            i, j = (int(v) - 1 for v in head.split()[:2])
+            block = np.array([old.readline() for _ in range(nb * nb)], dtype=object).reshape(nb, nb)
+            f.write(head)
+            f.writelines(block[order[j]][:, order[i]].ravel())
+    os.replace('new.mmn', 'wannier.mmn')
+    for name in glob.glob('UNK*'):                                 # the wave functions for drawing: Fortran records
+        with open(name, 'rb') as f:
+            data = f.read()
+        records, at = [], 0
+        while at < len(data):
+            size = 8 + int(np.frombuffer(data, np.int32, 1, at)[0])
+            records.append(data[at:at + size])
+            at += size
+        each = (len(records) - 1) // nb                            # two per state with spin-orbit coupling
+        k = int(np.frombuffer(records[0], np.int32, 6)[4]) - 1
+        with open(name, 'wb') as f:
+            f.write(records[0])
+            for n in order[k]:
+                f.write(b''.join(records[1 + each * n:1 + each * (n + 1)]))
+    return out
 '''
 
 
@@ -102,6 +181,10 @@ def orbitals(symbols, electrons):
 def plan(job, nel, electrons, spinors=False):
     """Which bands go in: {first, num_wann, num_bands, grid, orbitals} from the options of a job."""
     o = job['params'].get('options') or {}
+    if (
+        job['goal'] == 'edges'
+    ):  # filled and empty bands, in orbitals that stay on their atoms: a cut must run between them
+        o = {**o, 'bands': 'all', 'keep': True, 'orbitals': False}
     if abs(nel / 2 - round(nel / 2)) > 1e-3 and not spinors:
         raise ValueError(
             'An odd number of electrons per cell: this material is a metal or magnetic, for which Wannier functions are not set up in Studio.'
@@ -112,12 +195,12 @@ def plan(job, nel, electrons, spinors=False):
     if not 0 <= first < nocc:
         raise ValueError(f'Bands to leave out must be between 0 and {nocc - 1}.')
     sy = [a[0] for a in job['structure']['atoms']]
-    if o.get('bands', 'valence') == 'valence':
+    if (o.get('bands') or 'valence') == 'valence':
         nw = nb = nocc - first
     else:
         nw = int(o.get('num_wann') or 0) or x * orbitals(sy, electrons) - first
         nw = max(nw, nocc - first + x)
-        nb = nw + max(4 * x, math.ceil(0.6 * nw))
+        nb = nw + max(4 * x, math.ceil(0.6 * nw), min(2 * nw, x * free_bands(job['structure'])))
     k = [
         int(v)
         for v in o.get('wkpts') or [max(2, math.ceil(0.6 * v)) if v > 1 else 1 for v in job['params']['kpts']]
@@ -127,11 +210,52 @@ def plan(job, nel, electrons, spinors=False):
         'nocc': nocc,
         'num_wann': nw,
         'num_bands': nb,
-        'grid': k,
+        'grid': mesh(job['structure'], k),
         'orbitals': bool(o.get('orbitals', True)),
         'froz_max': o.get('froz_max'),
         'projections': str(o.get('projections_text') or '').strip(),
+        'start': 'bands' if nb == nw else o.get('start') or 'atoms',
+        'keep': bool(o.get('keep')) and nb > nw,
     }
+
+
+def around_origin(at):
+    """The same crystal with its atoms as close to the origin as they can be; a layer or a molecule in its empty cell sits with its middle there.
+
+    wannier90 finds the place x of an orbital from the phase 2 pi x / (cell length times number of k-points), which has two meanings at pi. With one
+    k-point across a layer that is half the height of the cell, just where a layer in the middle of its cell would be."""
+    at = at.copy()
+    x = at.get_scaled_positions(wrap=True)
+    for i in range(3):
+        s = np.sort(x[:, i])
+        gaps = np.diff(np.r_[s, s[0] + 1])
+        k = int(np.argmax(gaps))
+        if gaps[k] > 0.4:
+            x[:, i] -= s[k] + gaps[k] / 2 - 0.5
+        x[:, i] -= np.ceil(x[:, i] - 0.5 - 1e-9)
+    at.set_scaled_positions(x)
+    return at
+
+
+def mesh(structure, grid):
+    """The k-points for the orbitals, with at least two where atoms lie more than a third of the cell from the origin: see around_origin()."""
+    far = np.abs(np.array([a[1:4] for a in structure['atoms']], float)).max(axis=0)
+    return [2 if n == 1 and x > 1 / 3 else int(n) for n, x in zip(grid, far)]
+
+
+def free_bands(structure, reach=20.0):
+    """Bands of free electrons up to `reach` eV in this cell. The antibonding bands lie as high, with those of the vacuum between them."""
+    volume = abs(np.linalg.det(np.array(structure['cell'], float)))
+    return math.ceil(volume * (reach / 3.80998) ** 1.5 / (6 * math.pi**2))
+
+
+def choose(shells, number):
+    """Which atomic shells start a model of `number` functions: all of them, without the deepest if there are too many. shells: [(energy, functions)].
+    None if that does not come out even."""
+    keep = sorted(range(len(shells)), key=lambda i: shells[i][0])
+    while keep and sum(shells[i][1] for i in keep) > number:
+        keep.pop(0)
+    return sorted(keep) if sum(shells[i][1] for i in keep) == number else None
 
 
 def grid_points(n):
@@ -299,6 +423,8 @@ def collect(folder, structure, dft=None, window=None, first=0):
         w['grid_error_meV'] = float(np.abs(i - e[:, : tb.n])[m].max() * 1e3)
     if dft:
         top = (window or {}).get('froz_max', math.inf)
+        if 'cbm' in (window or {}):  # what counts are the bands around the gap
+            top = min(top, max(window['vbm'], window['cbm']) + 1.0)
         i = tb.bands(dft['kpts'])
         d = np.array(dft['e'])[:, first : first + tb.n]
         w['bands'] = {'x': dft['x'], 'ticks': dft['ticks'], 'e': i.tolist()}
