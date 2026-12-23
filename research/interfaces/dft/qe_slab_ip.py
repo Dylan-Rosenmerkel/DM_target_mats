@@ -51,7 +51,7 @@ VAC = 16.0
 TETRADYMITE = {'Bi2Se3': ('Bi', 'Se', 4.143, 28.636, 0.4008, 0.2117, 0.30),
                'Bi2Te3': ('Bi', 'Te', 4.386, 30.497, 0.4001, 0.2095, 0.15),
                'Sb2Te3': ('Sb', 'Te', 4.264, 30.458, 0.3988, 0.2128, 0.21)}
-ZB = {'AlSb': 6.136, 'InSb': 6.479, 'GaAs': 5.653, 'AlAs': 5.661, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461,      # experimental lattice constants (A)
+ZB = {'GaP': 5.451, 'AlSb': 6.136, 'GaSb': 6.096, 'InP': 5.869, 'InSb': 6.479, 'GaAs': 5.653, 'AlAs': 5.661, 'ZnTe': 6.104, 'CdTe': 6.481, 'HgTe': 6.461,      # experimental lattice constants (A)
       'CdSe': 6.077, 'CdS': 5.818}   # zincblende polytypes (films are mostly wurtzite; ZB/WZ band edges differ by < ~0.1 eV)
 EG_EXP = {'Si': 1.17, 'Ge': 0.74, 'InAs': 0.415, 'SnTe': 0.19, 'SrSn2As2': 0.04,
           'GaAs': 1.519, 'AlAs': 2.23, 'ZnTe': 2.39, 'CdTe': 1.606, 'HgTe': -0.30,
