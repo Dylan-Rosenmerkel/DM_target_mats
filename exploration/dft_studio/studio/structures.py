@@ -206,6 +206,11 @@ def write(at, fmt):
     return s.getvalue()
 
 
+def kinds(at):
+    """A number for each atom: the same for atoms of one element that also carry the same magnetic moment."""
+    return 1000 * at.numbers + np.rint(10 * at.get_initial_magnetic_moments()).astype(int)
+
+
 def _std(at, primitive, symprec=1e-3):
     if (
         spglib is None or at.get_initial_magnetic_moments().any()
@@ -607,11 +612,27 @@ def recut(at, hkl):
     e3 = np.cross(C[0], C[1])
     e3 /= np.linalg.norm(e3)
     R = np.array([e1, np.cross(e3, e1), e3]).T
-    s = Atoms(numbers=at.numbers, scaled_positions=f % 1.0, cell=C @ R, pbc=True)
+    moments = at.get_initial_magnetic_moments()
+    s = Atoms(numbers=at.numbers, scaled_positions=f % 1.0, cell=C @ R, magmoms=moments, pbc=True)
     c = s.cell[:].copy()
     c[np.abs(c) < 1e-10] = 0
     s.set_cell(c, scale_atoms=True)
     return s
+
+
+def own_plane(at, hkl):
+    """Miller indices of the conventional cell, written for the cell of `at` itself."""
+    d = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    if d is None:
+        return hkl
+    h = np.array(hkl) @ d.transformation_matrix
+    m = next((m for m in range(1, 49) if np.allclose(m * h, np.round(m * h), atol=1e-3)), None)
+    if m is None:
+        raise StructureError(
+            'this cell does not fit the conventional one, so the plane cannot be found in it'
+        )
+    h = np.round(m * h).astype(int)
+    return tuple(int(x) for x in h // np.gcd.reduce(h))
 
 
 def oriented(at, hkl, max_layers=12, tilted=False):
@@ -621,7 +642,10 @@ def oriented(at, hkl, max_layers=12, tilted=False):
     hkl = tuple(int(x) for x in hkl)
     if hkl == (0, 0, 0):
         raise StructureError('Miller indices cannot all be zero')
-    u = recut(conventional(at), hkl)
+    if at.get_initial_magnetic_moments().any() and spglib is not None:
+        u = recut(at, own_plane(at, hkl))  # an order of the moments belongs to its own cell
+    else:
+        u = recut(conventional(at), hkl)
     c = u.cell[:]
     for n in range(1, max_layers + 1):
         f = np.linalg.solve(
@@ -631,7 +655,7 @@ def oriented(at, hkl, max_layers=12, tilted=False):
             s = u.repeat((1, 1, n))
             d = s.cell[:].copy()
             d[2] = [0, 0, d[2, 2]]
-            s = Atoms(numbers=s.numbers, positions=s.positions, cell=d, pbc=True)
+            s.set_cell(d)  # the atoms stay where they are
             s.wrap(eps=1e-6)
             s = _reduce_slab(s)
             i = np.lexsort((np.round(s.get_scaled_positions()[:, 0], 4), np.round(s.positions[:, 2], 3)))
@@ -646,7 +670,8 @@ def oriented(at, hkl, max_layers=12, tilted=False):
 def _reduce_slab(s):
     """Smallest cell with the same z axis: divide out pure translations (in the plane, then along z)."""
     f = s.get_scaled_positions()
-    num = s.numbers
+    moments = s.get_initial_magnetic_moments()
+    num = kinds(s)
     n0 = len(s)
     T = []
     k = np.where(num == num[0])[0]
@@ -701,7 +726,9 @@ def _reduce_slab(s):
         abs(len(keep) / n0 - abs(np.linalg.det(cell)) / s.get_volume()) > 1e-3
     ):  # reduction not clean: keep the larger cell
         return s
-    return Atoms(numbers=num[keep], scaled_positions=g[keep], cell=cell @ R, pbc=True)
+    return Atoms(
+        numbers=s.numbers[keep], scaled_positions=g[keep], cell=cell @ R, magmoms=moments[keep], pbc=True
+    )
 
 
 def _planes(z, L, tol=0.15):
@@ -856,7 +883,9 @@ def _layer(u, M, nz, inplane, cz):
     cell[:2, :2] = inplane
     cell[2, 2] = cz * nz
     f[np.abs(f - 1) < 1e-6] = 0
-    return Atoms(numbers=s.numbers, scaled_positions=f, cell=cell, pbc=True)
+    return Atoms(
+        numbers=s.numbers, scaled_positions=f, cell=cell, magmoms=s.get_initial_magnetic_moments(), pbc=True
+    )
 
 
 def interface(
@@ -928,7 +957,13 @@ def interface(
     cell = np.zeros((3, 3))
     cell[:2, :2] = Xr
     cell[2, 2] = H
-    S = Atoms(numbers=np.append(LA.numbers, LB.numbers), positions=np.vstack([pa, pb]), cell=cell, pbc=True)
+    S = Atoms(
+        numbers=np.append(LA.numbers, LB.numbers),
+        positions=np.vstack([pa, pb]),
+        cell=cell,
+        magmoms=np.append(LA.get_initial_magnetic_moments(), LB.get_initial_magnetic_moments()),
+        pbc=True,
+    )
     S.wrap(eps=1e-7)
     if len(S) > 600:
         raise StructureError(f'{len(S)} atoms: too large. Choose thinner layers or a smaller common cell')

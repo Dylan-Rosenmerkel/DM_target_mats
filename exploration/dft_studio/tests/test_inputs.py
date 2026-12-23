@@ -487,3 +487,25 @@ def test_any_name_will_do(si, engine, goal):
         assert '"""test' not in text and all('It’s a' in line and '%s /' in line for line in lines)
     assert seen
     assert not [line for line in runner.shell(dict(job, steps=[])).splitlines() if line.startswith(' of ')]
+
+
+def test_displaced_supercells_keep_the_moments():
+    """Vibrations of a magnet: every atom of the larger cell starts with the moment that it has in the small one."""
+    import phonopy
+    from phonopy.structure.atoms import PhonopyAtoms
+
+    at = bulk('NiO', 'rocksalt', a=4.17, cubic=True)
+    up = np.where(at.get_scaled_positions()[:, 2] < 0.1, 2.0, -2.0)  # planes across z in turn
+    at.set_initial_magnetic_moments(np.where(at.symbols == 'Ni', up, 0))
+    q = request(at, 'phonons', 'gpaw')
+    assert q['params']['spin']
+    q['params']['options'] = {'supercell': [2, 1, 1]}
+    text = workflow.prepare(q)[1]['files']['calc.py']
+    part = text[text.index('SUPERCELL =') : text.index('size = tuple')]
+    space = {'atoms': at, 'np': np, 'phonopy': phonopy, 'PhonopyAtoms': PhonopyAtoms}
+    exec(part, space)
+    for cell in space['cells']:
+        assert len(cell) == 16 and sum(cell.magnetic_moments) == 0
+        for symbol, x, m in zip(cell.symbols, cell.scaled_positions, cell.magnetic_moments):
+            assert m == (0 if symbol == 'O' else 2 if abs(x[2] - round(x[2])) < 0.1 else -2)
+    assert 'magmoms=sc.magnetic_moments' in text

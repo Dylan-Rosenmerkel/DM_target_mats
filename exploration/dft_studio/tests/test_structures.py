@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from ase import Atoms
 from ase.build import bulk, graphene
 
 from studio import advisor
@@ -140,3 +141,51 @@ def test_the_path_of_a_layer_stays_in_its_plane():
     assert S.path_options(at, 'KGM') == {'path': 'KGM', 'pbc': (True, True, False)}
     assert S.path_options(at, 'GAH') == {'path': 'GAH'}  # asked for on purpose
     assert S.path_options(bulk('Si')) == {} and S.path_arguments(bulk('Si'), 'GX') == "path='GX', "
+
+
+# ---------------------------------------------------------------- an order of the magnetic moments
+@pytest.fixture
+def nickel_oxide():
+    """The antiferromagnet NiO in its smallest cell: planes across (111) point up and down in turn."""
+    a = 4.17
+    cell = a * np.array([[1, 0.5, 0.5], [0.5, 1, 0.5], [0.5, 0.5, 1]])
+    place = [[0] * 3, [0.5] * 3, [0.25] * 3, [0.75] * 3]
+    return Atoms('Ni2O2', cell=cell, scaled_positions=place, magmoms=[2, -2, 0, 0], pbc=True)
+
+
+@pytest.mark.parametrize(
+    ('plane', 'spacing', 'each'),
+    [((1, 1, 1), 1 / 3**0.5, 1), ((0, 0, 1), 1 / 2, 2), ((1, 1, 0), 1 / 8**0.5, 2)],
+)
+def test_a_surface_keeps_the_order_of_the_moments(nickel_oxide, plane, spacing, each):
+    """The plane is meant in the cubic cell of the crystal, although the magnetic cell is another one."""
+    bulk_cell = S.oriented(nickel_oxide, plane, tilted=True)
+    for at in (bulk_cell, S.slab(nickel_oxide, plane, 8, 10)):
+        moments = at.get_initial_magnetic_moments()
+        z = np.round(at.positions[:, 2], 3)
+        planes = [moments[(z == h) & (at.symbols == 'Ni')] for h in np.unique(z[at.symbols == 'Ni'])]
+        heights = np.unique(z[at.symbols == 'Ni'])
+        assert np.allclose(np.diff(heights), 4.17 * spacing, atol=2e-3)
+        assert all(len(set(p)) == each for p in planes)  # one direction in a plane, or both
+        assert moments.sum() == 0
+        assert S.min_distance(at)['d'] == pytest.approx(4.17 / 2, abs=1e-3)
+        if each == 1:
+            assert all(a[0] == -b[0] for a, b in zip(planes, planes[1:]))
+
+
+def test_an_interface_keeps_the_order_of_the_moments(nickel_oxide):
+    whole, a, b, _ = S.interface(nickel_oxide, nickel_oxide, (0, 0, 1), (0, 0, 1), tA=6, tB=6)
+    for at in (whole, a, b):
+        m = at.get_initial_magnetic_moments()
+        assert m.sum() == 0 and (np.abs(m) == 2 * (at.symbols == 'Ni')).all()
+
+
+def test_moments_can_break_the_cubic_symmetry(nickel_oxide):
+    from studio.engines import gpaw
+
+    assert not gpaw._cubic(S.to_dict(nickel_oxide))
+    nickel_oxide.set_initial_magnetic_moments(None)
+    assert gpaw._cubic(S.to_dict(nickel_oxide))
+    nickel = bulk('Ni')
+    nickel.set_initial_magnetic_moments([0.8])
+    assert gpaw._cubic(S.to_dict(nickel))

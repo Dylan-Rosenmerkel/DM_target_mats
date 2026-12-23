@@ -879,14 +879,17 @@ def _phonons(p, s, o, f, c):
 import phonopy
 from phonopy.structure.atoms import PhonopyAtoms
 SUPERCELL = {n}
-ph = phonopy.Phonopy(PhonopyAtoms(symbols=atoms.get_chemical_symbols(), cell=atoms.cell[:], scaled_positions=atoms.get_scaled_positions()), np.diag(SUPERCELL), primitive_matrix='P')
+moments = atoms.get_initial_magnetic_moments()
+moments = moments if moments.any() else None                  # the supercells inherit them, and phonopy uses only symmetries that keep them
+cell = PhonopyAtoms(symbols=atoms.get_chemical_symbols(), cell=atoms.cell[:], scaled_positions=atoms.get_scaled_positions(), magnetic_moments=moments)
+ph = phonopy.Phonopy(cell, np.diag(SUPERCELL), primitive_matrix='P')
 ph.generate_displacements(distance={float(o.get('displacement', 0.02)):g})
 cells = ph.supercells_with_displacements
 size = tuple(max(1, int(np.ceil(k / n))) for k, n in zip(KPTS, SUPERCELL))   # the same k-point spacing in the larger cell
 forces = []
 for i, sc in enumerate(cells):
     progress(i, len(cells), f'Displacement {{i + 1}} of {{len(cells)}} ({{len(sc)}} atoms)')
-    at = Atoms(sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, pbc=True)
+    at = Atoms(sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, magmoms=sc.magnetic_moments, pbc=True)
     calc = attach(at, kpts={{'size': size, 'gamma': True}})
     f_ = at.get_forces()
     forces.append(f_ - f_.mean(axis=0))                       # remove the tiny net force left by the real-space grid
@@ -964,7 +967,7 @@ def _slab(p, s, o, f, c):
 
 # ---- bulk crystal cut the same way: where its band edges are relative to its average potential
 progress(0, 2, 'Bulk reference')
-{_atoms('bulk', x['bulk_reference'], c['mom'])}ref = bulk_reference(bulk, {grid}, 'bulk.txt')
+{_atoms('bulk', x['bulk_reference'], M.initial_moments(x['bulk_reference'], p))}ref = bulk_reference(bulk, {grid}, 'bulk.txt')
 save(bulk=ref)
 
 # ---- the slab with empty space on both sides
@@ -997,15 +1000,15 @@ def _interface(p, s, o, f, c):
 
 # ---- the two strained bulk crystals: band edges relative to their own average potential
 progress(0, 3, 'Bulk {x['nameA']}')
-{_atoms('bulk_a', x['refA'], c['mom'])}ref_a = bulk_reference(bulk_a, {advisor.reference_grid(c['job'], x['refA']['cell'])}, 'bulk_a.txt')
+{_atoms('bulk_a', x['refA'], M.initial_moments(x['refA'], p))}ref_a = bulk_reference(bulk_a, {advisor.reference_grid(c['job'], x['refA']['cell'])}, 'bulk_a.txt')
 save(bulk_a=ref_a)
 progress(1, 3, 'Bulk {x['nameB']} (strained to match)')
-{_atoms('bulk_b', x['refB'], c['mom'])}ref_b = bulk_reference(bulk_b, {advisor.reference_grid(c['job'], x['refB']['cell'])}, 'bulk_b.txt')
+{_atoms('bulk_b', x['refB'], M.initial_moments(x['refB'], p))}ref_b = bulk_reference(bulk_b, {advisor.reference_grid(c['job'], x['refB']['cell'])}, 'bulk_b.txt')
 save(bulk_b=ref_b)
 
 # ---- both materials in one periodic cell: how their average potentials line up
 progress(2, 3, 'Interface cell')
-{_atoms('atoms', s, c['mom'])}calc = attach(atoms)
+{_atoms('atoms', s, M.initial_moments(s, p))}calc = attach(atoms)
 {f"save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, 'relax.log', at=(2, 3, 'Interface cell')))" + chr(10) if rel else ''}energy = atoms.get_potential_energy()
 z, v = potential(atoms, calc)
 save(energy_eV=float(energy), forces=atoms.get_forces().tolist(), profile={{'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'periodA': {i['periodA']!r}, 'periodB': {i['periodB']!r}, 'zA': {i['zA']!r}, 'zB': {i['zB']!r}}},
@@ -1042,7 +1045,7 @@ def site_potentials(calc, at, width=0.45):
 
 # ---- the perfect crystal in the same supercell
 progress(0, {n}, 'Perfect crystal')
-{_atoms('host', x['host'], c['mom'])}calc = attach(host, txt='host.txt')
+{_atoms('host', x['host'], M.initial_moments(x['host'], p))}calc = attach(host, txt='host.txt')
 e0 = host.get_potential_energy()
 e, k = eigenvalues(calc)
 nel = calc.get_number_of_electrons()
@@ -1100,13 +1103,13 @@ save(mu=mu)"""
 
 
 def _cubic(s):
-    """True when the crystal has cubic symmetry (one direction is then enough)."""
-    from ..structures import from_dict, spglib
+    """True when the crystal has cubic symmetry (one direction is then enough). Moments that point both ways can lower it."""
+    from ..structures import from_dict, kinds, spglib
 
     if spglib is None:
         return False
     at = from_dict(s)
-    d = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    d = spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), kinds(at)), symprec=1e-3)
     return d is not None and d.number >= 195
 
 

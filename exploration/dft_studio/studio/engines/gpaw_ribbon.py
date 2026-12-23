@@ -158,7 +158,7 @@ def ribbon(p, s, o, f, c):
     gas = info['hydrogen'] > 0
     different = info['rims'][0] != info['rims'][1]
     text = (DOWNHILL.strip('\n') + '\n\n' if relax or gas else '') + CASES.format(
-        layer=_atoms('layer', x['layer'], c['mom']),
+        layer=_atoms('layer', x['layer'], M.initial_moments(x['layer'], p)),
         kpts=advisor.reference_grid(c['job'], x['layer']['cell'], S.vacuum_axis(S.from_dict(x['layer']))),
         gas=(
             "gas = Atoms(['H'] * 2, pbc=True, cell=[8.0, 8.5, 9.0], positions=[[4.0, 4.25, 4.125], [4.0, 4.25, 4.875]])\n"
