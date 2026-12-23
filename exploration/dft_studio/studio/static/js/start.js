@@ -121,7 +121,26 @@ async function start() {
   }
   window.addEventListener('hashchange', show);
   await show();
+  summaries();
   setInterval(() => (document.hidden && !notifies()) || S.snapshot || watch(), 9000);
+}
+
+/* right after an update of Studio the headlines of finished runs are worked out again: lists get them when they are ready */
+async function summaries() {
+  const wait = L => (L || []).some(j => j.pending);
+  if (S.snapshot || !(wait(S.jobs) || wait(S.boot.examples))) return;
+  while (wait(S.jobs) || wait(S.boot.examples)) {
+    await new Promise(r => setTimeout(r, 1500));
+    try {
+      S.jobs = (await api('jobs')).jobs;
+      S.boot.examples = (await api('examples')).examples;
+    } catch (e) {
+      console.warn(e);
+      return;
+    }
+  }
+  const busy = document.activeElement?.matches('input, textarea, select');
+  if (!busy && ['home', 'runs'].includes(route().name)) show();
 }
 
 /* messages of the browser when a run ends while the page is in the background: a choice of this browser */

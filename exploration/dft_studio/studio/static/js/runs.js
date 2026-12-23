@@ -928,6 +928,9 @@ const DRAW = {
       }),
     );
   },
+  stability(r, d) {
+    return stabilityView(d.extra.stability, d.job.id);
+  },
   eos(r, d) {
     const e = r.eos;
     return chart({
@@ -1651,6 +1654,12 @@ function nextSteps(d) {
       'bands',
       'Starts from the arrangement that came out lowest. The gap of a magnet depends on its order.',
     );
+  if (g === 'stability')
+    use(
+      'Phonons',
+      'phonons',
+      'Low energy is one half of stability; the crystal must not fall apart by vibrating either.',
+    );
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
   if (g === 'tc')
     use('Density of states', 'dos', 'Shows which orbitals carry the electrons at the Fermi level.');
@@ -1963,6 +1972,7 @@ const FIRST = {
   topology: ['topology'],
   magnetic: ['magnetic', 'exchange', 'axis', 'gap'],
   tc: ['coupling', 'phonons'],
+  stability: ['stability'],
 };
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */
 function sectionsOf(d) {

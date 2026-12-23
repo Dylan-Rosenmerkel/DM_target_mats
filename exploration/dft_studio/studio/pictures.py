@@ -169,6 +169,25 @@ def _arrows(name, n=6):
     return out
 
 
+def _hull(x):
+    """The convex hull of two elements with a dot at every stable phase, or the triangle of three with the lines inside it."""
+    L, els = x['phases'], x['elements']
+
+    def share(p, e):
+        return p['n'].get(e, 0) / sum(p['n'].values())
+
+    if len(els) == 2:
+        on = sorted({i for t in x['ties'] for i in t}, key=lambda i: share(L[i], els[1]))
+        return _curve([share(L[i], els[1]) for i in on], [L[i]['formation'] for i in on], dots=True)
+    if len(els) != 3:
+        return None
+
+    def at(p):
+        return [round(1000 * (share(p, els[2]) + share(p, els[0]) / 2)), round(1000 * (1 - share(p, els[0])))]
+
+    return {'line': [at(L[i]) + at(L[j]) for i, j in x['ties']]}
+
+
 def _columns(points, kinds):
     """Levels around the gap at each kind of special momentum, as short bars side by side."""
     show = [p for i, p in enumerate(points) if kinds.index(kinds[i]) == i]
@@ -230,6 +249,8 @@ def run(j, r, extra):
     c = extra.get('coupling')
     if c:
         return _curve(c['curve']['w'], c['curve']['a2f'], area=True, zero=True)
+    if extra.get('stability'):
+        return _hull(extra['stability'])
     m = extra.get('magnetic')
     if m and m['kind'] != 'none':
         return _arrows(m['names'][m['lowest']])

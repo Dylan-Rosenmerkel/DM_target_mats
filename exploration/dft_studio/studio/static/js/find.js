@@ -22,6 +22,8 @@ const ALSO = {
   gw: 'gw, quasiparticle, quasiparticle gap',
   magnetic:
     'magnetic, magnetism, magnetic order, antiferromagnet, ferromagnet, spin waves, magnons, exchange, curie temperature, neel temperature',
+  stability:
+    'stability, stable, formation energy, heat of formation, enthalpy, convex hull, phase diagram, decomposition, polymorphs',
   topology: 'topology, topological, topological insulator, z2, topological class',
 };
 const TOOLS = [

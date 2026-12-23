@@ -47,14 +47,14 @@ def everything():
 
 def brief():
     """The list for browsing: no coordinates."""
-    drop = ('atoms', 'cell', 'cellpar', 'sites')
+    drop = ('atoms', 'cell', 'cellpar', 'sites', 'also')
     return [{k: v for k, v in r.items() if k not in drop} for r in everything()]
 
 
 def get(i):
     i = ALIAS.get(i, i)
     for r in everything():
-        if r['id'] == i:
+        if r['id'] == i or i in r.get('also', ()):
             return r
     raise KeyError(f'no material {i}')
 

@@ -5,7 +5,7 @@ import math
 import numpy as np
 from ase.data import atomic_numbers
 
-from . import config, magnetism
+from . import config, magnetism, stability
 from . import methods as M
 from . import structures as S
 
@@ -259,6 +259,14 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             if localized
             else 'PBE describes the moments of most magnetic metals well.',
         )
+    elif goal == 'stability':
+        f = 'PBE+D3' if vdw else 'PBE'
+        say(
+            'functional',
+            'Atoms, layers or molecules held by weak forces: with the van der Waals term, for every crystal of the comparison.'
+            if vdw
+            else 'PBE: its errors are known best. It is off by about 0.1 eV per atom against the elements, and by a few hundredths between compounds. r2SCAN is the usual second opinion.',
+        )
     elif goal == 'dfpt':
         f = 'PBE' if vdw else 'PBEsol'
         say(
@@ -328,6 +336,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'kpts',
             'Every arrangement has its own cell; Studio gives each the same distance between k-points.',
         )
+    if goal == 'stability':
+        say(
+            'kpts',
+            'For the material. Every other crystal gets the same distance between k-points, metals a smaller one.',
+        )
     if goal == 'topology':
         say(
             'kpts',
@@ -345,6 +358,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'ecut',
             f'{" and ".join(sorted(HARD & set(els)))}: these atoms hold their electrons in sharp orbitals, so the cell needs a higher cutoff than usual.',
+        )
+    if goal == 'stability' and HARD & set(els):
+        e = max(e, 450)
+        say(
+            'ecut',
+            f'{" and ".join(sorted(HARD & set(els)))}: molecule and crystal hold these atoms differently, so their error does not cancel unless the cutoff is high enough.',
         )
     soc = Z >= 49 and goal in ('scf', 'bands', 'gw') or goal == 'topology'
     centre = goal == 'topology' and S.inversion_centre(at) is not None
@@ -439,6 +458,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'no',
                 'The later steps of this goal start from a fixed density, which this functional does not allow.',
             )
+        elif goal == 'stability' and r.get('needs_U'):
+            fit, why = (
+                'no',
+                'Energies with and without a Hubbard U do not compare, and the metals that the energy is counted from must not have one.',
+            )
         elif goal == 'gw' and not r['group'].startswith('Local'):
             fit, why = (
                 'no',
@@ -470,7 +494,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 )
             )
             or r['id'] == 'r2SCAN'
-            and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'elastic')
+            and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'elastic', 'stability')
         ):
             fit = 'good'
         elif r.get('needs_U') and not mag and not set(els) & set(M.HUBBARD_L):
@@ -636,6 +660,20 @@ def validate(at, p, goal):
             )
         if kind == 'molecule':
             E('Made for crystals and layers. For a single molecule compare spin states with "Ground state".')
+    if goal == 'stability':
+        try:
+            L, _ = stability.phases(S.to_dict(at), p)
+        except ValueError as err:
+            E(str(err))
+        else:
+            if len(L) < 2:
+                E('Studio knows no other form of this element, so there is nothing to compare with.')
+        if p.get('U'):
+            E(
+                'Leave out the Hubbard U here: energies with and without it do not compare, and the elements need none.'
+            )
+        if p.get('soc'):
+            W('Spin-orbit coupling is left out of these energies.')
     if goal in ('gw', 'topology'):
         what = 'GW' if goal == 'gw' else 'This goal'
         if p.get('spin'):

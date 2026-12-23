@@ -7,7 +7,7 @@ from .. import fermi_surface
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
-from . import gpaw_excited, gpaw_gw, gpaw_magnetic, gpaw_topology, wannier
+from . import gpaw_excited, gpaw_gw, gpaw_magnetic, gpaw_stability, gpaw_topology, wannier
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
@@ -238,9 +238,9 @@ def script(job):
     if soc or g == 'topology' or (g == 'gw' and p.get('soc')):
         imp.insert(0, 'import inspect')
         imp.append('from gpaw.spinorbit import soc_eigenstates')
-    if g == 'magnetic':
+    if g in ('magnetic', 'stability'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
-        if opts.get('axis', True) and not hyb:
+        if g == 'magnetic' and opts.get('axis', True) and not hyb:
             imp.append('from gpaw.spinorbit import soc_eigenstates')
     if g == 'topology':
         imp[imp.index('from gpaw.mpi import world')] = 'from gpaw.mpi import serial_comm, world'
@@ -282,7 +282,7 @@ def script(job):
     own = datasets(xc, set(els))
     if own:
         H.append(DATASETS.format(name=own).strip('\n'))
-    if g not in ('interface', 'magnetic'):
+    if g not in ('interface', 'magnetic', 'stability'):
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
             + (
@@ -992,6 +992,7 @@ BODY = {
     'gw': gpaw_gw.gw,
     'topology': gpaw_topology.topology,
     'magnetic': gpaw_magnetic.magnetic,
+    'stability': gpaw_stability.stability,
 }
 
 

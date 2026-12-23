@@ -89,3 +89,35 @@ def test_nobody_sees_half_a_list_of_programs(monkeypatch):
     monkeypatch.setattr(config, '_ENG', None)
     monkeypatch.setattr(config, '_find_engines', ask)
     assert {len(x) for x in together(config.engines)} == {5} and len(calls) == 1
+
+
+def test_a_list_does_not_wait_for_slow_headlines(run):
+    go = threading.Event()
+
+    def slow():
+        go.wait(10)
+        return 'gap 1 eV'
+
+    t = time.monotonic()
+    assert summaries.get(run, slow, t + 0.1) is summaries.PENDING and time.monotonic() - t < 1
+    assert summaries.get(run, slow, 0) is summaries.PENDING  # still the same work, not a second one
+    go.set()
+    assert summaries.get(run, lambda: 1 / 0) == 'gap 1 eV'
+    assert summaries.get(run, lambda: 1 / 0, 0) == 'gap 1 eV'
+
+
+def test_an_error_reaches_whoever_asked_and_is_not_remembered(run):
+    with pytest.raises(ZeroDivisionError):
+        summaries.get(run, lambda: 1 / 0)
+    assert summaries.get(run, lambda: 2) == 2
+
+
+def test_the_page_opens_while_the_examples_are_worked_out(work, monkeypatch):
+    monkeypatch.setattr(
+        workflow, '_summary', lambda *a: time.sleep(0.15) or {'headline': 'x', 'picture': None}
+    )
+    t = time.monotonic()
+    L = workflow.listing(True, 0.2)
+    assert time.monotonic() - t < 1.5 and any(j.get('pending') for j in L)
+    L = workflow.listing(True)
+    assert all(j['headline'] == 'x' and 'pending' not in j for j in L)

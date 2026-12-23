@@ -3,7 +3,6 @@
 import collections
 import itertools
 
-import numpy as np
 import pytest
 from ase.data import covalent_radii
 from ase.neighborlist import neighbor_list
@@ -11,26 +10,6 @@ from ase.neighborlist import neighbor_list
 from studio import advisor, library
 from studio import methods as M
 from studio import structures as S
-
-
-def shells(at, reach=6.0):
-    """Distances from every atom to its neighbours: the same for two descriptions of one crystal, whatever cell they use."""
-    i, d = neighbor_list('id', at, reach)
-    kinds = collections.Counter()
-    for e in set(at.symbols):
-        own = np.flatnonzero(at.symbols == e)
-        for x in d[np.isin(i, own)]:
-            kinds[e, round(float(x) / 0.25)] += 1 / len(own)
-    return kinds
-
-
-def difference(a, b):
-    """Share of the neighbours that two crystals do not have in common, with room for lattice constants that differ slightly."""
-    left = {e: 0.0 for e, _ in a}
-    for e in left:
-        x, y = (np.array([k.get((e, n), 0.0) for n in range(30)]).cumsum() for k in (a, b))
-        left[e] = np.abs(x - y).sum() / max(x.sum(), 1e-9)
-    return max(left.values())
 
 
 def doubles(records):
@@ -41,17 +20,14 @@ def doubles(records):
             continue
         small = S.primitive(at)
         key = (S.analyse(small)['spacegroup'], small.get_chemical_formula())
-        groups[key].append((r['id'], at.get_volume() / len(at), shells(at)))
+        groups[key].append((r['id'], small))
     return [
-        (a[0], b[0])
-        for g in groups.values()
-        for a, b in itertools.combinations(g, 2)
-        if abs(a[1] / b[1] - 1) < 0.04 and difference(a[2], b[2]) < 0.05
+        (a[0], b[0]) for g in groups.values() for a, b in itertools.combinations(g, 2) if S.same(a[1], b[1])
     ]
 
 
 def test_every_material_is_there_once():
-    records = [r for r in library.everything() if r['source'] not in ('prototype', 'user')]
+    records = [r for r in library.everything() if r['source'] != 'user']
     assert len({r['id'] for r in library.everything()}) == len(library.everything())
     assert doubles(records) == []
     # the check itself: the same crystal in a doubled cell is found
@@ -63,6 +39,9 @@ def test_every_material_is_there_once():
 def test_old_names_lead_to_the_one_that_stayed():
     for old, new in library.ALIAS.items():
         assert library.get(old)['id'] == new
+    assert (
+        library.get('aflow-A_cF8_227_a')['id'] == 'cur-C-diamond'
+    )  # a structure type that is on the shelf by itself
 
 
 def test_known_magnets():

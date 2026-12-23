@@ -1526,7 +1526,7 @@ div:has(> .chart) + p {
   display: grid;
   gap: 2px;
 }
-.ranks button {
+.ranks > * {
   position: relative;
   display: flex;
   justify-content: space-between;
@@ -1542,6 +1542,7 @@ div:has(> .chart) + p {
 .ranks button:hover {
   background: var(--stage);
 }
+.ranks > .on,
 .ranks button[aria-checked='true'] {
   background: var(--accent-soft);
 }
@@ -1558,6 +1559,15 @@ div:has(> .chart) + p {
   height: 3px;
   border-radius: 2px;
   background: var(--line2);
+}
+.triangle {
+  position: relative;
+  max-width: 560px;
+}
+.triangle .leg > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .orders {
   display: grid;

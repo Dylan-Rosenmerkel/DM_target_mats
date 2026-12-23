@@ -8,7 +8,18 @@ import time
 
 import numpy as np
 
-from . import ROOT, advisor, config, library, magnetic_order, propose, runner, summaries, superconductivity
+from . import (
+    ROOT,
+    advisor,
+    config,
+    library,
+    magnetic_order,
+    propose,
+    runner,
+    stability,
+    summaries,
+    superconductivity,
+)
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -582,10 +593,13 @@ def sheet(group):
     return out
 
 
-def listing(examples=False):
-    """Short record of every job, newest first; with `examples`, of the finished runs that come with Studio."""
+def listing(examples=False, seconds=None):
+    """Short record of every job, newest first; with `examples`, of the finished runs that come with Studio.
+
+    seconds: how long to wait for headlines and pictures. Runs without them are marked `pending`; they are worked out in the background."""
     from . import track
 
+    until = None if seconds is None else time.monotonic() + seconds
     base = config.EXAMPLES if examples else config.JOBS
     out = []
     if not os.path.isdir(base):
@@ -635,7 +649,7 @@ def listing(examples=False):
                 warnings=len(q['warnings']),
             )
         elif s['status'] in ('done', 'failed'):
-            o.update(summary(d, j))
+            o.update(summary(d, j, until))
         out.append(o)
     summaries.save()
     return sorted(out, key=lambda x: -(x['created'] or 0))
@@ -646,10 +660,12 @@ def headline(d, j):
     return summary(d, j)['headline']
 
 
-def summary(d, j):
+def summary(d, j, until=None):
     """What a list shows of a finished run: one number (`headline`) and its main curve (`picture`, see pictures.run)."""
     p = os.path.join(d, 'results.json')
-    return summaries.get(p, lambda: _summary(d, j, read_json(p, {}))) or {'headline': None, 'picture': None}
+    s = summaries.get(p, lambda: _summary(d, j, read_json(p, {})), until)
+    empty = {'headline': None, 'picture': None}
+    return {**empty, 'pending': True} if s is summaries.PENDING else s or empty
 
 
 def _summary(d, j, r):
@@ -682,6 +698,9 @@ def _summary(d, j, r):
             s = analysis.sections(j, r, d)
             x = s['extra'].get('topology')
             t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
+        elif g == 'stability' and r.get('stability'):
+            s = analysis.sections(j, r, d)
+            t = s['extra'].get('stability') and stability.headline(s['extra']['stability'])
         elif g == 'magnetic' and r.get('magnetic'):
             s = analysis.sections(j, r, d)
             x = s['extra'].get('magnetic')
@@ -815,9 +834,22 @@ def gw_time(at, p, npw, nv, nk):
 
 
 def orders(job):
-    """The arrangements of a run for magnetic order, for display. None for other goals."""
+    """What a run compares, for display: arrangements of moments, or crystals. None for goals that compute one thing."""
     from .engines import gpaw_magnetic
 
+    if job['goal'] == 'stability':
+        L, _ = stability.phases(job['structure'], job['params'], job.get('material_id'))
+        return [
+            {
+                'name': x['name'],
+                'note': {'element': 'Standard form of the element.', 'competitor': 'Competes.'}.get(
+                    x['role'], ''
+                ),
+                'atoms': len(x['structure']['atoms']),
+                'kpts': x['kpts'],
+            }
+            for x in L
+        ]
     if job['goal'] != 'magnetic' or job['params']['engine'] != 'gpaw':
         return None
     groups = gpaw_magnetic.cases(job['structure'], job['params'])
@@ -902,12 +934,19 @@ def workload(job, at, npw, nb, nk, ne):
         t = 0
         for crystal, k, L in gpaw_magnetic.cases(job['structure'], p):
             for x in L:
-                two = (
-                    crystal.copy()
-                )  # moments up and down count as different atoms: that is the symmetry that is left
+                # moments up and down count as different atoms: that is the symmetry that is left
+                two = crystal.copy()
                 two.numbers[np.array(x['spins']) < 0] += 1
                 m, b, q, _ = size(two, dict(p, kpts=k))
                 t += 1.5 * solve(q, m, b)
+        return t
+    if g == 'stability':
+        t = 0
+        for x in stability.phases(job['structure'], p, job.get('material_id'))[0]:
+            ways = 2 if x.get('moments') else 1
+            again = 6 if o.get('relax') else 2.5 if x['gas'] else 1  # while atoms move
+            m, b, q, _ = size(S.from_dict(x['structure']), dict(p, kpts=x['kpts'], spin=ways == 2))
+            t += 1 + again * ways / spin * solve(q, m, b)
         return t
     if g == 'topology':
         t = 1.5 * scf

@@ -125,3 +125,15 @@ def test_iron_is_a_ferromagnet(work):
     assert x['kind'] == 'ferromagnet' and x['moment']['Fe'] == pytest.approx(2.2, abs=0.25)
     assert x['T']['spherical'] > 300
     assert {'gpaw.txt', 'gpaw_2.txt'} <= {f['name'] for f in d['files']}
+
+
+def test_salt_is_stable(work):
+    """Rock salt against sodium and chlorine gas. PBE gives -1.85 eV per atom; measured: -2.13."""
+    at = bulk('NaCl', 'rocksalt', a=5.64)
+    d = run(at, 'stability', 'gpaw', kpts=[4, 4, 4], ecut=350, options={'most': 1})
+    x = d['extra']['stability']
+    assert [p['name'] for p in x['phases'][:3]] == ['This material', 'Na', 'Cl2 molecule']
+    assert x['phases'][0]['formation'] == pytest.approx(-1.855, abs=0.03)
+    assert x['reaction'] == 'NaCl → Na + 1/2 Cl2' and x['phases'][2]['fmax'] < 0.06
+    page = next(s for s in d['sections'] if s['id'] == 'stability')
+    assert page['items'][0]['value'] == 'Stable'

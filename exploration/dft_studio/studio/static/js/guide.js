@@ -556,6 +556,46 @@ In most superconductors the electrons are bound in pairs by vibrations: one elec
 `,
   },
   {
+    id: 'stability',
+    group: 'Properties',
+    title: 'Will it exist?',
+    text: `
+A crystal on a computer costs nothing, so the first question about a new one is whether nature would keep it. At low temperature the answer is a comparison of energies: **the material against everything else that the same atoms could form.**
+
+## Three numbers
+
+- **Formation energy**: the energy gained when the material is made from its elements, solid magnesium and O2 gas for MgO. Negative is good, but not enough.
+- **Distance to the hull**: the same against the *cheapest mixture of anything*, other compounds included. Mg2Si must beat Mg and Si; SrTiO3 must beat SrO and TiO2.
+- **The reaction**: which mixture that is.
+
+Studio computes all of them in one run with one functional and one cutoff. Energies from different runs or databases do not mix.
+
+## Reading the diagram
+
+With two elements the picture shows the formation energy against the composition. The line below all dots is the **convex hull**. What lies on it is stable. A dot above it can lower its energy by turning into its two neighbours on the line. With three elements the picture is a triangle seen from above, and lines join the phases that can exist side by side.
+
+## How far to trust it
+
+| | Computed with PBE | Measured |
+|---|---|---|
+| MgO | −513, with the O2 correction −579 | −602 |
+| CaO | −563, with the O2 correction −628 | −635 |
+| LiF | −565 | −616 |
+| NaCl | −358 | −411 |
+| ZnS | −160 | −206 |
+| SiC | −36 | −65 |
+| GaAs | −63 | −88 |
+| InSb | −18 | −34 |
+
+Kilojoules per mole, computed in Studio at quick accuracy (SiC with 500 eV). All errors have the same sign: PBE makes compounds too weakly bound against their elements. **"Stable" is a safe answer; "unstable by 0.1 eV per atom against the elements" is not.** Between two compounds the errors largely cancel.
+
+- **Only what Studio knows is compared.** A competitor that is not on the shelf is missing from the answer. Search the online databases for other phases of your elements and add them to your materials.
+- **Unstable is not impossible.** Diamond lies above graphite, and many crystals that are made every day lie a few hundredths of an eV per atom above the hull.
+- **Low energy is not everything.** The crystal must also withstand its own vibrations: compute the phonons.
+- **No temperature.** Entropy moves phases by some 10 meV per atom at room temperature, more when a gas is involved.
+`,
+  },
+  {
     id: 'dm',
     group: 'Properties',
     title: 'Dark-matter rates',

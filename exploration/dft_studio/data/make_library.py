@@ -210,7 +210,7 @@ D = """
 diamond | Si 5.431 g=1.17i; Ge 5.658 g=0.744i; C 3.567 g=5.48i; Sn 6.489 g=0m
 zincblende | Ga-As 5.653 g=1.519d; In-As 6.058 g=0.417d; In-Sb 6.479 g=0.235d; Ga-Sb 6.096 g=0.812d; In-P 5.869 g=1.424d; Ga-P 5.451 g=2.35i; Al-As 5.661 g=2.23i; Al-P 5.464 g=2.5i; Al-Sb 6.136 g=1.69i; B-N 3.616 g=6.2i; B-P 4.538 g=2.1i; B-As 4.777 g=1.8i; Zn-S 5.409 g=3.8d; Zn-Se 5.668 g=2.82d; Zn-Te 6.104 g=2.39d; Cd-S 5.818 g=2.5d; Cd-Se 6.077 g=1.74d; Cd-Te 6.481 g=1.606d; Hg-Te 6.461 g=0m; Hg-Se 6.085 g=0m; Cu-Cl 5.416 g=3.4d; Cu-Br 5.691 g=3.07d; Cu-I 6.054 g=3.1d; Ag-I 6.495 g=2.9d; Si-C 4.360 g=2.42i; Be-S 4.870 g=5.5i; Be-Se 5.139 g=4.0i; Be-Te 5.626 g=2.8i; Ga-N 4.50 g=3.3d; In-N 4.98 g=0.6d; Al-N 4.38 g=5.3i
 wurtzite | Ga-N 3.189 5.185 g=3.50d; Al-N 3.112 4.982 /0.382 g=6.2d; In-N 3.545 5.703 g=0.7d; Zn-O 3.250 5.207 /0.382 g=3.44d; Zn-S 3.823 6.261 g=3.9d; Cd-S 4.136 6.714 g=2.58d; Cd-Se 4.299 7.010 g=1.83d; Be-O 2.698 4.377 /0.378 g=10.6d; Ag-I 4.592 7.510 g=3.0d
-rocksalt | Pb-S 5.936 g=0.286d; Pb-Se 6.124 g=0.165d; Pb-Te 6.462 g=0.19d; Sn-Te 6.327 g=0.2d; Na-Cl 5.640 g=8.5d; Li-F 4.027 g=14.2d; Na-F 4.634 g=11.5d; K-Cl 6.293 g=8.7d; K-Br 6.600 g=7.4d; K-I 7.066 g=6.3d; Na-Br 5.977 g=7.1d; Na-I 6.473 g=5.9d; K-F 5.347 g=10.8d; Li-Cl 5.130 g=9.4d; Li-Br 5.501 g=7.6d; Rb-Cl 6.581 g=8.5d; Rb-I 7.342 g=6.3d; Rb-Br 6.854 g=7.2d; Li-H 4.083 g=5.0d; Mg-O 4.212 g=7.8d; Ca-O 4.811 g=7.0d; Sr-O 5.160 g=5.9d; Ba-O 5.539 g=4.2d; Cd-O 4.695 g=0.9i; Mn-O 4.445 g=3.9d; Ni-O 4.177 g=4.3d; Co-O 4.260 g=2.6d; Fe-O 4.31 g=2.4d; Mg-S 5.201 g=4.6i; Ca-S 5.695 g=4.4i; Ca-Se 5.924 g=3.9i; Sr-S 6.020 g=4.3i; Sr-Se 6.246 g=3.8i; Ba-S 6.389 g=3.9i; Ba-Se 6.595 g=3.6i; Ba-Te 7.007 g=3.1i; Eu-O 5.144 g=1.12d; Eu-S 5.968 g=1.65i; Ag-Cl 5.549 g=3.2i; Ag-Br 5.775 g=2.7i; Ti-C 4.328 g=0m; Ti-N 4.241 g=0m; V-N 4.139 g=0m; Zr-N 4.578 g=0m; Zr-C 4.698 g=0m; Hf-N 4.525 g=0m; Hf-C 4.638 g=0m; Nb-N 4.392 g=0m; Nb-C 4.470 g=0m; Ta-C 4.455 g=0m; Sc-N 4.501 g=0.9i; La-N 5.301; Y-N 4.894; La-Sb 6.488 g=0m; La-Bi 6.578 g=0m; La-As 6.137 g=0m; Sc-As 5.487 g=0m; Er-As 5.743 g=0m
+rocksalt | Pb-S 5.936 g=0.286d; Pb-Se 6.124 g=0.165d; Pb-Te 6.462 g=0.19d; Sn-Te 6.327 g=0.2d; Na-Cl 5.640 g=8.5d; Li-F 4.027 g=14.2d; Na-F 4.634 g=11.5d; K-Cl 6.293 g=8.7d; K-Br 6.600 g=7.4d; K-I 7.066 g=6.3d; Na-Br 5.977 g=7.1d; Na-I 6.473 g=5.9d; K-F 5.347 g=10.8d; Li-Cl 5.130 g=9.4d; Li-Br 5.501 g=7.6d; Rb-Cl 6.581 g=8.5d; Rb-I 7.342 g=6.3d; Rb-Br 6.854 g=7.2d; Li-H 4.083 g=5.0d; Mg-O 4.212 g=7.8d; Ca-O 4.811 g=7.0d; Sr-O 5.160 g=5.9d; Ba-O 5.539 g=4.2d; Cd-O 4.695 g=0.9i; Mn-O 4.445 g=3.9d; Ni-O 4.177 g=4.3d; Co-O 4.260 g=2.6d; Fe-O 4.31 g=2.4d; Mg-S 5.201 g=4.6i; Ca-S 5.695 g=4.4i; Ca-Se 5.924 g=3.9i; Sr-S 6.020 g=4.3i; Sr-Se 6.246 g=3.8i; Ba-S 6.389 g=3.9i; Ba-Se 6.595 g=3.6i; Ba-Te 7.007 g=3.1i; Eu-O 5.144 g=1.12d; Eu-S 5.968 g=1.65i; Ag-Cl 5.549 g=3.2i; Ag-Br 5.775 g=2.7i; Ti-C 4.328 g=0m; Ti-N 4.241 g=0m; V-N 4.139 g=0m; Zr-N 4.578 g=0m; Zr-C 4.698 g=0m; Hf-N 4.525 g=0m; Hf-C 4.638 g=0m; Nb-N 4.392 g=0m; Nb-C 4.470 g=0m; Ta-C 4.455 g=0m; Sc-N 4.501 g=0.9i; La-N 5.301; Y-N 4.894; La-Sb 6.488 g=0m; La-Bi 6.578 g=0m; La-As 6.137 g=0m; Sc-As 5.487 g=0m; Er-As 5.743 g=0m; Sn-As 5.7221 g=0m
 cscl | Cs-Cl 4.123 g=8.3d; Cs-Br 4.286 g=7.3d; Cs-I 4.567 g=6.2d; Tl-Cl 3.834 g=3.4i; Tl-Br 3.985 g=3.0i; Ni-Al 2.887 g=0m; Fe-Al 2.909 g=0m; Co-Al 2.862 g=0m; Cu-Zn 2.950 g=0m; Fe-Rh 2.987 g=0m; Ag-Mg 3.314 g=0m; Ni-Ti 3.015 g=0m; Au-Zn 3.149 g=0m
 fluorite | Ca-F 5.463 g=11.8i; Sr-F 5.800 g=11.2i; Ba-F 6.200 g=11.0i; Cd-F 5.388 g=8.4i; Ce-O 5.411 g=3.2d; Th-O 5.597 g=5.8d; U-O 5.471 g=2.1i; Pb-F 5.942 g=5.8i; Eu-F 5.843; Si-Mg 6.351 g=0.77i; Ge-Mg 6.388 g=0.74i; Sn-Mg 6.765 g=0.36i; Pb-Mg 6.836 g=0m; O-Li 4.619 g=8.0d; O-Na 5.55 g=4.8d; O-K 6.436 g=4.0d; S-Li 5.710; S-Na 6.526 g=2.4d; Si-Co 5.365 g=0m; Si-Ni 5.406 g=0m; Al-Au 5.997 g=0m
 perovskite | Sr-Ti-O 3.905 g=3.25i; Ba-Ti-O 4.000 g=3.2i; K-Ta-O 3.988 g=3.6i; Ba-Zr-O 4.193 g=5.3i; Ba-Sn-O 4.116 g=3.1i; Cs-Pb-I 6.289 g=1.73d; Cs-Pb-Br 5.874 g=2.3d; Cs-Pb-Cl 5.605 g=3.0d; Cs-Sn-I 6.219 g=1.3d; K-Mg-F 3.989 g=10.2; K-Mn-F 4.182; Cs-Ca-F 4.523; Ba-Li-F 3.995 g=9.5; Sr-V-O 3.843 g=0m; Pb-Ti-O 3.970 g=3.4i; Sr-Hf-O 4.114; Sr-Fe-O 3.850 g=0m
@@ -526,6 +526,8 @@ WRONG = {
     'A2B_hP18_180_fi_bd': 'Mg-Mg 2.05 A',
     'AB_oP8_62_c_c-73': 'Fe-B 1.67 A',
     'A2B_oP12_19_2a_a': 'Ag-Se 2.07 A',
+    'A2B_mC48_15_ae3f_2f': 'O-O 1.97 A in coesite, where 2.6 is usual',
+    'A2B_oC12_36_2a_a': 'Br-Br 2.49 A in HgBr2',
 }
 
 
@@ -580,8 +582,27 @@ def prototypes():
     return out
 
 
+def fold(own, types):
+    """Leaves out structure types that show a crystal which is there already, and notes their names under `also` of that entry."""
+
+    def key(r):
+        at = S.primitive(S.from_dict(r))
+        return (S.analyse(at)['spacegroup'], *sorted(at.get_chemical_symbols())), at.get_volume()
+
+    mine = [(*key(r), r) for r in own]
+    rest = []
+    for r in types:
+        k, v = key(r)
+        twin = next((x for q, w, x in mine if q == k and 1 / 1.3 < v / w < 1.3), None)
+        if twin:
+            twin.setdefault('also', []).append(r['id'])
+        else:
+            rest.append(r)
+    return own + rest
+
+
 if __name__ == '__main__':
-    lib = curated() + project() + prototypes()
+    lib = fold(curated() + project(), prototypes())
     ids = [x['id'] for x in lib]
     assert len(set(ids)) == len(ids), [i for i in ids if ids.count(i) > 1]
     with open(os.path.join(HERE, 'library.json'), 'w') as f:

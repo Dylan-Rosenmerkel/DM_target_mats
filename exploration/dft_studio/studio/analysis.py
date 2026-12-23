@@ -10,7 +10,7 @@ import os
 import numpy as np
 from ase import Atoms
 
-from . import advisor, fermi_surface, magnetic_order, manybody
+from . import advisor, fermi_surface, magnetic_order, manybody, stability
 from . import methods as M
 from . import response as X
 from . import structures as S
@@ -31,6 +31,22 @@ def item(label, value, unit='', note='', key=''):
         'note': note,
         'key': key,
     }
+
+
+STRICT = False  # raise the errors of one part of the evaluation instead of reporting them (for the tests)
+
+
+def part(extra, f, *a):
+    """f(*a), one part of the evaluation. If it fails, the page says so and keeps everything else."""
+    try:
+        return f(*a)
+    except Exception as e:  # noqa: BLE001  (partial results of a running job may be incomplete)
+        if STRICT:
+            raise
+        text = f'{f.__module__.rsplit(".", 1)[-1]}: {type(e).__name__}: {e}'
+        if text not in extra.setdefault('failed', []):
+            extra['failed'].append(text)
+        return []
 
 
 # ---------------------------------------------------------------- effective masses
@@ -763,9 +779,9 @@ def sections(job, r, folder):
         )
     if r.get('converge'):
         extra['recommend'] = recommend(r['converge'])
-    out += manybody.sections(job, r, extra) + magnetic_order.sections(job, r, extra)
-    out += SC.sections(job, r, extra) + fermi_surface.sections(job, r, extra)
-    out += X.sections(job, r, folder, extra)
+    for topic in (stability, manybody, magnetic_order, SC, fermi_surface):
+        out += part(extra, topic.sections, job, r, extra)
+    out += part(extra, X.sections, job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -1275,11 +1291,17 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
-    manybody.trust(job, r, extra, add)
-    magnetic_order.trust(job, r, extra, add)
-    SC.trust(job, r, extra, add)
-    fermi_surface.trust(extra, add)
-    X.trust(job, r, st, extra, add)
+    for topic in (manybody, magnetic_order, SC):
+        part(extra, topic.trust, job, r, extra, add)
+    for topic in (fermi_surface, stability):
+        part(extra, topic.trust, extra, add)
+    part(extra, X.trust, job, r, st, extra, add)
+    if extra.get('failed') and st.get('status') not in ('running', 'queued'):
+        add(
+            'warn',
+            'Part of the evaluation failed',
+            '; '.join(extra['failed']) + '. The numbers are in results.json, under Files.',
+        )
     for d in (extra.get('optics') or {}).get('dirs', {}).values():
         if not d['kk_expected']:
             continue
@@ -1409,5 +1431,6 @@ def tables(job, r, extra):
     magnetic_order.tables(r, row, T, extra)
     SC.tables(r, extra, row, T)
     fermi_surface.tables(row, T, extra)
+    stability.tables(row, T, extra)
     X.tables(job, r, extra, row, T)
     return T

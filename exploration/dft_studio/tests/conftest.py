@@ -13,6 +13,10 @@ sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', '..', '
 from ase import Atoms
 from ase.build import bulk, molecule  # noqa: E402
 
+from studio import analysis  # noqa: E402
+
+analysis.STRICT = True  # a part of the evaluation that fails is an error here, not a remark on the page
+
 
 @pytest.fixture
 def si():

@@ -171,6 +171,7 @@ ENGINES = [
             'gw',
             'topology',
             'magnetic',
+            'stability',
         ],
     },
     {
@@ -404,6 +405,15 @@ GOALS = [
         'what': 'Compares the ferromagnet with the most likely antiferromagnets, each in its own cell. Gives the order of lowest energy, the moments, the strength of the coupling between neighbours, an ordering temperature, the energies of the spin waves (magnons) and the axis the moments prefer.',
         'needs_energy': True,
     },
+    {
+        'id': 'stability',
+        'group': 'property',
+        'name': 'Stability',
+        'icon': 'stability',
+        'q': 'Is it stable, or would it fall apart into something else?',
+        'what': 'Computes the material, its elements in their standard forms, and every other compound of the same elements that Studio knows. Gives the formation energy, the cheapest way to break the material apart, and what that costs or releases.',
+        'needs_energy': True,
+    },
 ]
 NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
@@ -437,6 +447,7 @@ NEEDS_ENERGY = (
     'dfpt',
     'tc',
     'magnetic',
+    'stability',
 )
 
 SMEARING_HELP = (

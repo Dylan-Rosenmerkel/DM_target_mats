@@ -8,7 +8,7 @@ import glob
 import os
 import re
 
-from . import library, runner
+from . import library, runner, stability
 from . import methods as M
 from . import structures as S
 
@@ -173,6 +173,13 @@ WORKS = {
         '165902',
         2020,
         '10.1088/1361-648X/ab51ff',
+    ),
+    'o2': _aps(
+        'L. Wang, T. Maxisch and G. Ceder',
+        'Oxidation energies of transition metal oxides within the GGA+U framework',
+        '73',
+        '195107',
+        2006,
     ),
     'parity': _aps(
         'L. Fu and C. L. Kane', 'Topological insulators with inversion symmetry', '76', '045302', 2007
@@ -513,6 +520,24 @@ def _magnetic(p, o, r, x, job):
     return out
 
 
+def _stability(p, o, r, x, job):
+    s = x.get('stability') or {}
+    L = s.get('phases') or []
+    n = sum(y['role'] == 'competitor' for y in L)
+    out = 'The formation energy is the total energy against the elements in their standard forms'
+    if n:
+        out += f', and the energy above the convex hull includes {_count(n, "competing compound")}'
+    out += ', all with the same functional and cutoff and a comparable density of k-points. '
+    out += (
+        'The atoms were relaxed in cells of the measured size.'
+        if o.get('relax')
+        else 'Crystals were kept at their measured structures; free molecules were relaxed.'
+    )
+    if s.get('corrected'):
+        out += f' The corrected value raises the energy of O2 by {stability.O2_CORRECTION} eV [@o2].'
+    return out + ' Vibrations are not included.'
+
+
 SAY = {
     'relax': _relax,
     'bands': lambda *a: (
@@ -533,6 +558,7 @@ SAY = {
     'gw': _gw,
     'topology': _topology,
     'magnetic': _magnetic,
+    'stability': _stability,
     'converge': lambda *a: (
         'The cutoff and the k-point grid were varied one at a time until energy and gap no longer changed.'
     ),

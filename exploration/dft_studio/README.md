@@ -46,7 +46,7 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 
 | Page | Content |
 |---|---|
-| **Materials** | 615 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 279 further structure types, each entry a structure of its own (a test compares them all), with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
+| **Materials** | 615 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 244 further structure types, each entry a structure of its own (a test compares them all), with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
 | **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 19 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
@@ -64,7 +64,8 @@ density-functional perturbation theory (dielectric constant, Born charges, infra
 momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter, Casida for molecules, the
 loss function at finite momentum), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon coupling with the
 Eliashberg function and the superconducting critical temperature, magnetic order (which arrangement of the moments is lowest, exchange
-constants, ordering temperature, spin waves, preferred axis), Wannier functions, surfaces, interfaces and defects. Metals also get their
+constants, ordering temperature, spin waves, preferred axis), stability (formation energy, convex hull, and what the material could fall
+apart into), Wannier functions, surfaces, interfaces and defects. Metals also get their
 Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
 Spin–orbit coupling: without, with, or both side by side.
 
@@ -92,6 +93,7 @@ studio/
   manybody.py     the same for GW and topology
   fermi_surface.py  the surface, its sheets and the integrals over it
   magnetism.py    arrangements of moments, exchange, ordering temperature, spin waves; magnetic_order.py shows them
+  stability.py    formation energies, the convex hull, reactions
   phase_space.py  corrects the electron-phonon coupling for the width of the Fermi surface
   summaries.py    remembers the one number of every finished run, so that lists open at once
   report.py       printable report, methods text, references
@@ -127,6 +129,9 @@ What was checked, and against what:
   about it, because it sits at the transition.
 - Structures from a formula: with each of 326 known compounds hidden in turn, the true structure type came first for 79 % and
   among the first three for 93 %.
+- Formation energies at quick accuracy, with PBE, against measured ones: MgO, CaO, LiF, NaCl, ZnS, SiC, GaAs and InSb all come out too weakly
+  bound, by 0.07 to 0.28 eV per atom (oxides by 0.4, and by 0.03 to 0.12 with the usual correction for O₂). That is the known error of the functional:
+  for SiC a cutoff of 500 or 700 instead of 350 eV changes the result by 0.01 eV.
 - Superconductivity (coarse settings): aluminium λ = 0.39 and 1.2 K (measured 1.2 K). MgB₂ λ = 0.62 ± 0.09 and 18 K (measured 39 K): Studio averages over
   the Fermi surface, and MgB₂ is the textbook case where that fails, because two of its sheets couple far more strongly than the others. Lead without
   spin–orbit coupling 4.4 K (measured 7.2 K).

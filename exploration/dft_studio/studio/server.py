@@ -55,6 +55,7 @@ TOKEN = secrets.token_urlsafe(24)
 MAXBODY = 20_000_000  # bytes accepted in one request
 MAXUPLOAD = 2 << 30  # bytes accepted for one file of results
 MAXVIEW = 3_000_000  # bytes of a run file shown in the page
+PATIENCE = 0.7  # seconds a list waits for headlines that are still being worked out
 LOCAL = ('localhost', '127.0.0.1', '::1')
 
 
@@ -225,7 +226,7 @@ def boot():
         'status': config.engines(),
         'goals': M.GOALS,
         'recipes': workflow.RECIPES,
-        'examples': workflow.listing(examples=True),
+        'examples': workflow.listing(True, PATIENCE),
         'accuracy': M.accuracy_table(),
         'tests': read_json(tst, {}),
         'quality': {k: {'name': v['name'], 'note': v['note']} for k, v in advisor.QUALITY.items()},
@@ -527,7 +528,8 @@ def speed():
 
 GET = {
     'boot': lambda q: boot(),
-    'jobs': lambda q: {'jobs': workflow.listing(), 'time': time.time()},
+    'jobs': lambda q: {'jobs': workflow.listing(seconds=PATIENCE), 'time': time.time()},
+    'examples': lambda q: {'examples': workflow.listing(True, PATIENCE)},
     'job': lambda q: workflow.results(q['id']),
     'sheet': lambda q: workflow.sheet(q['group']),
     'fermi': lambda q: fermi_surface.view(runner.folder(q['id'])),
@@ -720,6 +722,7 @@ def ticker(stop):
 def warm():
     """Reads the tables and the runs once, so that the first page opens at once."""
     boot()
+    workflow.listing(examples=True)
     workflow.listing()
 
 

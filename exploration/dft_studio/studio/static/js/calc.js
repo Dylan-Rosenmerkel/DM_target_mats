@@ -327,6 +327,17 @@ const GOAL_OPTIONS = {
     ],
     ['atoms', 'Largest cell (atoms)', 16, 'Longer sequences need larger cells.'],
   ],
+  stability: [
+    [
+      'relax',
+      'Let the atoms move',
+      false,
+      'In every crystal, with its cell held at the measured size. Needed for structures that were never relaxed or measured.',
+      'check',
+    ],
+    ['most', 'Competing compounds, at most', 8, 'The nearest in composition come first.'],
+    ['atoms', 'Largest cell (atoms)', 20, 'Larger competitors are left out, and named in the results.'],
+  ],
   converge: [
     ['ecuts', 'Cutoffs to try (eV)', '', 'Empty: five values around the chosen cutoff.', 'list'],
     ['kgrids', 'k-point counts to try', '', 'Along the shortest direction, for example 4 6 8 10.', 'list'],
@@ -368,6 +379,7 @@ const FINE = {
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
   magnetic: ['atoms'],
+  stability: ['most', 'atoms'],
 };
 const SECTIONS = [
   ['start', 'Start here'],
@@ -589,9 +601,11 @@ const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc'];
 const weakness = (f, g) =>
   f.id === 'libxc'
     ? ''
-    : GEOMETRY.includes(g)
-      ? f.lattice && `Lattice constants: ${f.lattice}.`
-      : f.gap && f.gap !== '-' && `Band gaps: ${f.gap}.`;
+    : g === 'stability'
+      ? f.id === 'PBE' && 'Against the elements: compounds 0.1 to 0.3 eV per atom too weakly bound.'
+      : GEOMETRY.includes(g)
+        ? f.lattice && `Lattice constants: ${f.lattice}.`
+        : f.gap && f.gap !== '-' && `Band gaps: ${f.gap}.`;
 
 class CalcPage {
   constructor(box, draft) {
@@ -1159,7 +1173,7 @@ class CalcPage {
     return h(
       'div.gap',
       h('h3', goal(d.goal).name),
-      d.goal === 'magnetic' && (this.orders = h('div.orders')),
+      ['magnetic', 'stability'].includes(d.goal) && (this.orders = h('div.orders')),
       common.length > 0 && this.optionGroup(p, common),
       rest.length > 0 &&
         h(
@@ -1169,7 +1183,7 @@ class CalcPage {
     );
   }
 
-  /* the magnetic arrangements this run will compare */
+  /* what this run will compare: arrangements of moments, or crystals */
   showOrders(list) {
     if (!this.orders || !list) return;
     clear(

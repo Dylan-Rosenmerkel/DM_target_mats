@@ -330,6 +330,31 @@ def write_formula(symbols, reduce=False):
     return ''.join(e + (str(n[e] // g) if n[e] > g else '') for e in els)
 
 
+def _shells(at, reach=6.0):
+    """How many neighbours an atom of each element has at each distance: the same for two descriptions of one crystal."""
+    from ase.neighborlist import neighbor_list
+
+    i, d = neighbor_list('id', at, reach)
+    out = {}
+    for e in set(at.symbols):
+        own = np.flatnonzero(at.symbols == e)
+        near = d[np.isin(i, own)]
+        out[e] = np.histogram(near, np.arange(-0.125, reach + 0.5, 0.25))[0].cumsum() / len(own)
+    return out
+
+
+def same(a, b, volume=0.04, shells=0.05):
+    """Whether two crystals of one composition are the same: volume per atom and the neighbours of every element agree, whatever the cells.
+    volume, shells: the shares by which they may differ."""
+    if (
+        set(a.symbols) != set(b.symbols)
+        or abs(a.get_volume() / len(a) * len(b) / b.get_volume() - 1) > volume
+    ):
+        return False
+    x, y = _shells(a), _shells(b)
+    return all(np.abs(x[e] - y[e]).sum() < shells * max(x[e].sum(), 1e-9) for e in x)
+
+
 def formula(at):
     """The formula a chemist would write: that of one molecule for molecules and molecular crystals, else the reduced one."""
     from .tools import molecules
