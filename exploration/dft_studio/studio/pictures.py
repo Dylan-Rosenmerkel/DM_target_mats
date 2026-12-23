@@ -249,6 +249,11 @@ def run(j, r, extra):
     c = extra.get('coupling')
     if c:
         return _curve(c['curve']['w'], c['curve']['a2f'], area=True, zero=True)
+    m = extra.get('migdal')
+    if m:
+        y = np.sum(list(m['curves'].values()), axis=0)
+        on = y > 0
+        return _curve(np.array(m['w'])[on], np.log10(y[on]))
     if extra.get('stability'):
         return _hull(extra['stability'])
     m = extra.get('magnetic')

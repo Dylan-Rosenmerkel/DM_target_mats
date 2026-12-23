@@ -152,3 +152,11 @@ def test_salt_is_stable(work):
     assert x['reaction'] == 'NaCl → Na + 1/2 Cl2' and x['phases'][2]['fmax'] < 0.06
     page = next(s for s in d['sections'] if s['id'] == 'stability')
     assert page['items'][0]['value'] == 'Stable'
+
+
+def test_a_struck_nucleus_shakes_electrons_loose(work):
+    """Silicon on a tiny grid. The whole field gives a quarter of the published formula, as in exploration/physics (section 6)."""
+    d = run(bulk('Si', a=5.431), 'migdal', 'gpaw', kpts=[2, 2, 2], options={'gap_target': 1.17, 'w_max': 15})
+    x = d['extra']['migdal']
+    assert x['gap'] == pytest.approx(1.17, abs=1e-6)
+    assert x['factor']['Si'] == pytest.approx(4.2, abs=0.8)

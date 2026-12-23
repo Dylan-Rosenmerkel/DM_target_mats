@@ -33,21 +33,28 @@ const { chromium } = require('playwright');
   await line('Question').locator('summary').click();
   await page.click('.ask:has-text("Density of states")');
   await title('Density of states of MoS2');
-  await line('Method').locator('summary').first().click();
-  await line('Settings').locator('summary').first().click();
+  await line('Grid').locator('summary').first().click();
   const cutoff = page.locator('label:has-text("Plane-wave cutoff") input');
   const suggested = await cutoff.inputValue();
   await cutoff.fill('');
   await cutoff.pressSequentially('432');
   assert.equal(await cutoff.inputValue(), '432'); // the field was not replaced while typing
-  assert.match(await line('Settings').innerText(), /432 eV[^]*Changed by you/);
-  await page.click('button:text-is("Back to the suggested settings")');
+  assert.match(await line('Grid').innerText(), /432 eV[^]*Changed by you/);
+  /* coarser and finer: more points, the same distance between them in every direction */
+  const points = () => line('Grid').locator('.tri input').evaluateAll(L => L.map(x => +x.value));
+  const before = await points();
+  await page.click('button:text-is("Finer")');
+  const after = await points();
+  assert(after.every((n, i) => n >= before[i]) && after.some((n, i) => n > before[i]), `${before} -> ${after}`);
+  assert((await line('Grid').innerText()).includes(after.join(' × ') + ' k-points'));
+  await page.click('button:text-is("Back to the suggested grid")');
   await page.waitForFunction(
     x => document.querySelector('main').innerText.includes(`cutoff ${x} eV`),
     suggested,
   );
 
   /* a functional put together from the parts in libxc */
+  await line('Method').locator('summary').first().click();
   await line('Functional').locator('summary').first().click();
   await line('Functional').locator('summary:has-text("All functionals")').click();
   await line('Functional').locator('summary:has-text("Expert")').click();
@@ -103,8 +110,7 @@ const { chromium } = require('playwright');
   await page.click('.trust button:has-text("Repeat with 10 × 10 × 10")');
   await title('Band structure of Si');
   await page.waitForSelector('.cost');
-  await line('Method').locator('summary').first().click();
-  assert.match(await line('Settings').innerText(), /10 × 10 × 10 k-points, cutoff 350 eV/);
+  assert.match(await line('Grid').innerText(), /10 × 10 × 10 k-points, cutoff 350 eV/);
   await page.goto(base + '/#/run/example-Si-converge');
   await page.click('button:text-is("Run with the settings found")');
   await title('Ground state of Si');
@@ -139,6 +145,10 @@ const { chromium } = require('playwright');
 
   /* masses are read and written with their unit; "mev" could mean two things and is not guessed */
   await page.goto(base + '/#/rates');
+  /* settings to the left, results in the wide column */
+  await page.waitForSelector('.lab .lead');
+  const [settings, answer] = await page.locator('.lab > *').evaluateAll(L => L.map(e => e.offsetWidth));
+  assert(answer > 1.8 * settings, `Rate Lab: ${settings} and ${answer} pixels wide`);
   const mass = page.locator('label:has-text("Dark-matter mass") input');
   await mass.waitFor();
   assert.equal(await mass.inputValue(), '10 MeV');

@@ -24,7 +24,7 @@ import numpy as np
 from dmtargets import constants as C
 from dmtargets.halo import eta as _eta
 
-from . import REPO
+from . import REPO, migdal
 from . import response as X
 from .files import read_json
 
@@ -132,6 +132,19 @@ MODELS = [
         'sigma': 'σ̄_n at q = m_χ v₀; needs a finished phonon run',
         'screened': 'Nuclear couplings are not screened by electrons in this model.',
     },
+    {
+        'id': 'migdal',
+        'name': 'Scalar coupled to nucleons (Migdal effect)',
+        'channel': 'migdal',
+        'tex': 'L = g_χ φ χ̄χ + g_n φ n̄n',
+        'plain': 'The force acts on the nuclei. The nucleus that is struck jerks its electric field through the electrons and shakes some of them loose, which a detector can see even when the recoil itself is hidden.',
+        'params': [
+            {'id': 'sigma_n', 'name': 'Nucleon cross section σ̄_n (cm²)', 'default': 1e-38, 'log': True},
+            {'id': 'm_med', 'name': 'Mediator mass (eV)', 'default': 1e9, 'log': True},
+        ],
+        'sigma': 'σ̄_n at q = m_χ v₀, the same for protons and neutrons',
+        'screened': 'The force on the nucleus is not screened. The field that shakes the electrons is: they rearrange around the moving ion.',
+    },
 ]
 EXCLUDED = 'Magnetic dipole, anapole and pseudoscalar scattering are left out on purpose: they couple to electron currents and spins, which the loss function does not contain. A number from the formulas here would look fine and be wrong.'
 
@@ -236,6 +249,8 @@ def load(src):
         d = runner.folder(src[4:])
         j = read_json(os.path.join(d, 'job.json'))
         r = read_json(os.path.join(d, 'results.json'), {})
+        if r.get('migdal'):
+            return migdal.source(j, r)
         if (r.get('dfpt') or {}).get('born') and r.get('phonons_ready'):
             return X.polar(j, r, d)
         if ((r.get('tddft') or {}).get('momenta') or {}).get('done'):
@@ -567,6 +582,12 @@ def run(req):
         full=bool(r.get('full')),
         warning=r.get('warning'),
     )
+    if mid['channel'] == 'migdal':
+        return shaken(r, p, req, out)
+    if r.get('migdal'):
+        raise ValueError(
+            'This run holds the Migdal effect only. For dark matter that couples to electrons choose a loss function.'
+        )
     if mid['channel'] == 'absorption':
         m = np.geomspace(max(r['gap'], 0.02), r['w0'][-1], 260)
         k = p.get('kappa', p.get('gae', 1.0))
@@ -620,6 +641,38 @@ def run(req):
     return out
 
 
+def shaken(r, p, req, out):
+    """The rate through the Migdal effect. req: as for run(); out: what run() knows so far."""
+    if not r.get('migdal'):
+        raise ValueError(
+            'This model needs the run "Migdal effect" of the material. A loss function does not say how strongly the electrons feel the moving nucleus.'
+        )
+    sig, med = p['sigma_n'], p.get('m_med', INF)
+    emin = float(req.get('emin') or 0) or None
+    lo = 2 * r['gap'] / (C.vE + C.vesc) ** 2
+    M = np.geomspace(1.02 * lo, 1e9, 34)
+    unit = np.array([migdal.rate(r, m, med, 1.0, emin) for m in M])
+    ms = max(float(req.get('mass', 1e8)), M[0])
+    w, d = migdal.spectrum(r, ms, med, sig)
+    seen = w >= max(r['gap'], emin or 0)
+    w, d = w[seen], d[seen]
+    dw = w[1] - w[0]
+    n = pairs(w, r['gap'], float(req['eeh']) if req.get('eeh') else None)
+    out.update(
+        masses=M.tolist(),
+        rate=(unit * sig).tolist(),
+        reach=[float(out['events'] / (x * out['exposure'])) if x > 0 else None for x in unit],
+        reach_label='σ̄_n (cm²)',
+        mass=ms,
+        rate_at_mass=float(d.sum() * dw),
+        m_min=lo,
+        spectrum={'w': w.tolist(), 'dR': d.tolist()},
+        pairs=[{'n': k, 'rate': float((d * dw)[n == k].sum())} for k in range(1, 8)],
+        published=migdal.rate(r, ms, med, sig, emin, 'usual'),
+    )
+    return out
+
+
 def daily(r, F, delta, mass, masses, unit, req, emin):
     """How the rate changes as the Earth turns the crystal through the dark-matter wind: the curve at one mass and its size against mass."""
     axis = [float(x) for x in req.get('axis') or (0, 0, 1)]
@@ -657,17 +710,18 @@ VAL = {
 }
 
 
-def valence(at):
-    """Outer electrons per cell (s and p shells; group number for transition metals, 3 for rare earths): the electrons that respond below ~50 eV."""
+def outer_electrons(e):
     from ase.data import atomic_numbers
 
-    n = 0
-    for e in at.get_chemical_symbols():
-        z = atomic_numbers[e]
-        n += VAL.get(e) or (
-            3 if 57 <= z <= 71 or z >= 89 else z - 18 if z < 31 else z - 36 if z < 49 else z - 68
-        )
-    return n
+    z = atomic_numbers[e]
+    return VAL.get(e) or (
+        3 if 57 <= z <= 71 or z >= 89 else z - 18 if z < 31 else z - 36 if z < 49 else z - 68
+    )
+
+
+def valence(at):
+    """Outer electrons per cell (s and p shells; group number for transition metals, 3 for rare earths): the electrons that respond below ~50 eV."""
+    return sum(map(outer_electrons, at.get_chemical_symbols()))
 
 
 def from_structure(at, gap, eps_inf=None, name=''):

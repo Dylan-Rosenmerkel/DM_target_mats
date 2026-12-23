@@ -1,6 +1,8 @@
 """Tools with a known right answer."""
 
+import importlib.util
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -62,3 +64,13 @@ def test_empirical_pseudopotential_gap():
     m, (k, _, _) = T.epm('Si')
     e = np.asarray(m.bands(k))
     assert e[:, 4].min() - e[:, 3].max() == pytest.approx(0.8, abs=0.05)  # Cohen and Bergstresser, 1966
+
+
+def test_form_factors_against_computed_atoms():
+    """data/check_scattering_factors.py does this for every element; here those the project uses."""
+    pytest.importorskip('gpaw')
+    path = Path(__file__).parents[1] / 'data' / 'check_scattering_factors.py'
+    spec = importlib.util.spec_from_file_location('check_scattering_factors', path)
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+    assert {e: d for e in ('Si', 'As', 'Sr', 'Sn') if (d := check.difference(e)) > 0.02} == {}

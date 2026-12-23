@@ -852,6 +852,40 @@ const DRAW = {
       h('p.muted.small', 'One dot per state and k-point. The step at zero is what opens the gap.'),
     );
   },
+  migdal(r, d) {
+    const x = d.extra.migdal;
+    const many = Object.keys(x.curves).length > 1;
+    const lines = (from, more_) =>
+      Object.entries(from).map(([e, y], i) => ({
+        x: x.w,
+        y: y.map(v => (v > 0 ? v : null)),
+        slot: i,
+        ...more_(e),
+      }));
+    const box = h('div');
+    const show = compare =>
+      clear(
+        box,
+        chart({
+          series: [
+            ...lines(x.curves, e => ({ name: many || compare ? (many ? e : 'This run') : '' })),
+            ...(compare
+              ? lines(x.usual, e => ({
+                  name: many ? `${e}, published formula` : 'Published formula',
+                  dash: '5 4',
+                }))
+              : []),
+          ],
+          x: { label: 'Energy given to the electrons (eV)' },
+          y: { label: `Chance per eV, at a recoil of ${x.recoil} eV`, log: true, span: 5 },
+          vlines: [{ x: x.two, label: 'two electrons' }],
+          file: d.job.id + '-migdal',
+          height: 300,
+        }),
+      );
+    show(false);
+    return h('div', box, check('Compare with the published formula', false, show));
+  },
   coupling: (r, d) => couplingChart(r.coupling, d.extra.coupling, d.job.id),
   topology(r, d) {
     const t = r.topology;
@@ -1681,7 +1715,7 @@ function nextSteps(d) {
           .join(', ') + '.',
       ]);
   }
-  if (d.extra.optics || d.extra.momentum || (d.extra.phonons && g !== 'tc'))
+  if (d.extra.optics || d.extra.momentum || d.extra.migdal || (d.extra.phonons && g !== 'tc'))
     L.unshift([
       h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
       'Uses this response in the Rate Lab.',
@@ -1996,6 +2030,7 @@ const FIRST = {
   magnetic: ['magnetic', 'exchange', 'axis', 'gap'],
   tc: ['coupling', 'phonons'],
   stability: ['stability'],
+  migdal: ['migdal'],
 };
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */
 function sectionsOf(d) {
@@ -2162,7 +2197,7 @@ class RunPage {
       ),
       head(this.title(), h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
       h('div.row', { style: { margin: '-10px 0 30px' } }, this.buttons()),
-      job.note && h('p.lab', job.note),
+      job.note && h('p.remark', job.note),
       h('div.grid.side', main, this.side(live)),
     );
     if (live) live.look(d);

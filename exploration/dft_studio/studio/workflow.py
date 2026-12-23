@@ -14,6 +14,7 @@ from . import (
     config,
     library,
     magnetic_order,
+    migdal,
     propose,
     runner,
     stability,
@@ -390,8 +391,9 @@ def recipe(rid, q):
 
 
 def sentence(name):
-    """A title inside a sentence: 'Band structure' -> 'band structure', but 'TDDFT ...' stays."""
-    return name[:1].lower() + name[1:] if name[1:2].islower() else name
+    """A title inside a sentence: 'Band structure' -> 'band structure', but 'TDDFT ...' and names of people stay."""
+    keep = not name[1:2].islower() or name.startswith('Migdal')
+    return name if keep else name[:1].lower() + name[1:]
 
 
 def launch_recipe(rid, q):
@@ -698,6 +700,10 @@ def _summary(d, j, r):
             s = analysis.sections(j, r, d)
             x = s['extra'].get('topology')
             t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
+        elif g == 'migdal' and r.get('migdal'):
+            s = analysis.sections(j, r, d)
+            x = s['extra'].get('migdal')
+            t = x and migdal.headline(x)
         elif g == 'stability' and r.get('stability'):
             s = analysis.sections(j, r, d)
             t = s['extra'].get('stability') and stability.headline(s['extra']['stability'])
@@ -819,6 +825,20 @@ def gw_size(at, p):
     return at.get_volume() * (cut / 3.80998212) ** 1.5 / (6 * math.pi**2)
 
 
+def migdal_time(at, p, npw, nv, nk):
+    """Seconds for the Migdal effect after the ground state: the bands on the full grid, every pair of k-points, the screening at every energy."""
+    from .engines import gpaw_migdal
+
+    bands, n, bins = gpaw_migdal.sizes(p, at.get_volume(), 2 * nv, len(at))
+    K = int(np.prod(p['kpts']))
+    pairs = nk * K * nv * max(1, bands - nv)
+    t = 12 * 100 * K * bands * npw * math.log2(max(npw, 2))
+    t += pairs * (100 * 8 * npw * math.log2(max(npw, 2)) + 8 * n**2) + nk * bins * (
+        30 * n**3 + 60 * n**2 * bins
+    )
+    return t * 1e-9
+
+
 def gw_time(at, p, npw, nv, nk):
     """Seconds for GW after the ground state: all bands, the screened interaction at every momentum, and the self-energy of the chosen
     states, which sums over all k-points and bands. The constants (ns) come from runs on Si and GaAs."""
@@ -933,6 +953,8 @@ def workload(job, at, npw, nb, nk, ne):
         return scf + solve(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
     if g == 'gw':
         return scf + gw_time(at, p, npw, nv, nk) + solve(int(o.get('npoints') or 120), b=nb + 8)
+    if g == 'migdal':
+        return scf + migdal_time(at, p, npw, nv, nk)
     if g == 'magnetic':
         from .engines import gpaw_magnetic
 

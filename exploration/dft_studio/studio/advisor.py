@@ -77,9 +77,14 @@ def cutoff_nc(elements, quality='standard', stress=False):
     return (int(np.ceil(need / 10)) * 10, top) if need > usual else (usual, None)
 
 
+def reciprocal_lengths(cell):
+    """Lengths of the three reciprocal vectors, 1/A with 2 pi."""
+    return 2 * np.pi * np.linalg.norm(np.linalg.inv(np.asarray(cell)), axis=0)
+
+
 def kgrid(cell, dk, flat=None):
     """Points per direction so that the spacing along each reciprocal vector is at most dk (1/A, with 2 pi). flat: axis with vacuum."""
-    b = 2 * np.pi * np.linalg.norm(np.linalg.inv(np.asarray(cell)), axis=0)
+    b = reciprocal_lengths(cell)
     n = [max(1, int(math.ceil(x / dk - 1e-6))) for x in b]
     if flat is not None:
         n[flat] = 1
@@ -100,6 +105,12 @@ def spacing_factor(kind, metal, goal):
 
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
 TC_WIDTH = 0.27  # eV: a wide smearing keeps the vibrations of a metal smooth on a coarse grid
+EVEN = ('optics', 'tddft', 'topology')  # goals that need the momenta k = -k at the edge of the zone
+MIGDAL_SPACING = {
+    'quick': 0.7,
+    'standard': 0.5,
+    'tight': 0.35,
+}  # every pair of k-points contributes, so few are enough
 GW_SPACING = {'quick': 0.5, 'standard': 0.35, 'tight': 0.25}
 
 
@@ -108,6 +119,8 @@ def spacing(quality, kind, metal, goal):
     gap of silicon moves by 10 meV or less from 0.5 to 0.2 per Angstrom. Parities only need a sound density."""
     if goal == 'gw':
         return GW_SPACING[quality]
+    if goal == 'migdal':
+        return MIGDAL_SPACING[quality]
     if goal == 'tc':
         return TC_SPACING[quality] / 2
     x = QUALITY[quality]['dk'] * spacing_factor(kind, metal, goal)
@@ -265,6 +278,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE as the starting point, the usual choice. GW then replaces its exchange-correlation potential, so the result no longer carries the PBE gap error, only a weaker dependence on the PBE orbitals.',
         )
+    elif goal == 'migdal':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE orbitals. Its gap is too small, and the lowest energies count most here: the measured gap of the library, or one you give in the options, moves the empty bands up.',
+        )
     elif goal == 'topology':
         f = 'PBE'
         say(
@@ -345,7 +364,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     if flat is not None and not slab:
         say('kpts', 'A single layer: one k-point is enough across the empty space.')
     k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, flat)
-    if goal in ('optics', 'tddft', 'topology') and kind != 'molecule':
+    if goal in EVEN and kind != 'molecule':
         k = [n + n % 2 if n > 1 else n for n in k]
     if goal == 'tc':
         momenta = kgrid(at.cell[:], TC_SPACING[quality], flat)
@@ -485,6 +504,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'no',
                 'The later steps of this goal start from a fixed density, which this functional does not allow.',
             )
+        elif goal == 'migdal' and not r['group'].startswith('Local'):
+            fit, why = (
+                'no',
+                'The empty bands are computed at fixed density here, which needs a plain LDA or GGA functional. The size of the gap is corrected in the options.',
+            )
         elif goal == 'stability' and r.get('needs_U'):
             fit, why = (
                 'no',
@@ -559,11 +583,19 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     }
     if goal == 'tc':
         p['options'] = {'qgrid': [max(1, n // 2) for n in k]}
+    if goal == 'migdal' and gap:
+        p['options'] = {'gap_target': gap}
     return {
         'params': p,
         'cutoffs': cutoffs,
         'reasons': R,
         'functionals': ratio,
+        'grid': {  # what the page needs to make the k-point grid coarser or finer
+            'lengths': reciprocal_lengths(at.cell[:]).tolist(),
+            'flat': flat,
+            'even': goal in EVEN,
+            'one': kind == 'molecule',
+        },
         'layer_gap': layer,
         'character': kind,
         'quality': {k_: {'name': v['name'], 'note': v['note']} for k_, v in QUALITY.items()},
@@ -708,7 +740,9 @@ def validate(at, p, goal):
             )
         if p.get('soc'):
             W('Spin-orbit coupling is left out of these energies.')
-    if goal in ('gw', 'topology'):
+    if goal == 'migdal' and any(x.startswith('MGGA') for x in p.get('xc') or []):
+        E('Choose an LDA or GGA functional here, not a meta-GGA.')
+    if goal in ('gw', 'topology', 'migdal'):
         what = 'GW' if goal == 'gw' else 'This goal'
         if p.get('spin'):
             E(

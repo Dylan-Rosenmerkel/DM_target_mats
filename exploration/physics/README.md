@@ -1,6 +1,6 @@
 # Physics explorations
 
-Four questions the repository left open and one from the literature, worked through to a number, and a list of those that remain. Every result comes from a
+Five questions the repository left open and one from the literature, worked through to a number, and a list of those that remain. Every result comes from a
 script here; run it from this folder with the project environment (`source scripts/env.sh`).
 
 | Question | Answer | Script |
@@ -10,6 +10,7 @@ script here; run it from this folder with the project environment (`source scrip
 | Do thin Ge layers in Si follow one simple rule? | Yes. One square well of 0.88 eV, fitted to four DFT runs, gives 0.551 eV for Ge8; DFT gives 0.544 eV. | `thin_wells.py` |
 | Why does the GW answer for SrSn2As2 keep moving with the k-point grid? | The bands swap character closer to Γ than any grid can see. With that part integrated separately the drift stops. GW does not decide the band order: it lands on the transition, not far beyond it. | `gw_zero_momentum.py` |
 | Can a resonant neighbour raise the critical temperature of a superconductor? | Not if it responds causally: the attraction gets weaker. The published formula predicts hundreds of kelvin. Our derivation, unreviewed. | `antishielding.py` |
+| How many electrons does a struck nucleus shake loose in a crystal (Migdal effect)? | Fewer than the formula in use says: a quarter in silicon, 50 to 70 % in diamond and germanium. Two independent programs agree for silicon and diamond. Our analysis, unreviewed. | `migdal_coherence.py` |
 
 ## 1. Spin-orbit coupling of heavy elements
 
@@ -174,6 +175,56 @@ warns when the gap before the correction is below 0.3 eV.
 the dielectric constant and of the cutoff in momentum. The correction uses the static ε(Q), and only the part of the interaction without
 local fields. Yambo's treatment of ε at Q = 0 was inferred from its input files, not from its code. The uncertainty of ±0.03 eV is a
 judgement, not a standard deviation. Nobody has reviewed this section.
+
+## 6. The Migdal effect in a crystal: the waves of the field do not add up one by one
+
+**The question.** Dark matter that couples to nuclei gives an atom a push of a few eV to keV, too little to see. Now and then the push shakes
+an electron loose, and that a Skipper-CCD can count. How often? The project's Higgs-portal limits below 100 MeV rest on the answer.
+
+**The formula in use.** The moving ion drags its field along. [Knapen, Kozaczuk and Lin](https://arxiv.org/abs/2011.09496) write the field as
+a sum of waves K = q+G and add up what each wave does alone, which needs only the loss function:
+
+    dP/dω = (4α/ω⁴) ∫ d³K/(2π)³ Z² |v·K|²/K² Im[-1/ε(K, ω)]
+
+**What is missing.** The waves K and K+G have a fixed relation: they come from one ion, and the electrons it shakes are bound to that ion.
+Dropping the cross terms is exact only if the ion sat anywhere in the cell with equal probability. Close to the nucleus the field is strong,
+but the outer electrons oscillate there, and the contributions of large K cancel. This is the reason why pseudopotentials work.
+
+**The calculation.** We took the matrix elements of the whole field between Kohn-Sham states, screened by the electrons (random phase
+approximation), in two programs that share no code and no atomic data:
+
+- DFT Studio with GPAW: all-electron field inside the atoms, true nodes of the wave functions.
+- `migdal_coherence.py`: a small plane-wave program with norm-conserving pseudopotentials; the operator is the gradient of the pseudopotential.
+
+![Whole field divided by the published formula for three crystals](figures/migdal_coherence.png)
+
+| Whole field / published formula | 4 eV | 5 eV | 7 eV | 10 eV | 15 eV | 20 eV | 25 eV |
+|---|---|---|---|---|---|---|---|
+| Silicon | 0.23 | 0.23 | 0.24 | 0.25 | 0.29 | 0.40 | 0.35 |
+| Diamond | 0.62 | 0.62 | 0.66 | 0.68 | 0.64 | 0.53 | 0.50 |
+| Germanium | 0.65 | 0.59 | 0.55 | 0.56 | 0.57 | 0.63 | 0.70 |
+| GaAs, Ga atom | 0.64 | 0.62 | 0.54 | 0.52 | 0.57 | 0.67 | 0.69 |
+| GaAs, As atom | 0.90 | 0.78 | 0.63 | 0.60 | 0.64 | 0.65 | 0.85 |
+| Silicon, LDA: GPAW | 0.24 | 0.24 | 0.25 | 0.27 | 0.29 | 0.39 | 0.36 |
+| Silicon, LDA: independent | 0.22 | 0.22 | 0.23 | 0.25 | 0.29 | 0.40 | 0.36 |
+| Diamond, LDA: GPAW | 0.66 | 0.67 | 0.72 | 0.71 | 0.66 | 0.51 | 0.53 |
+| Diamond, LDA: independent | 0.66 | 0.68 | 0.72 | 0.69 | 0.64 | 0.51 | 0.52 |
+
+**What it says.**
+
+- Silicon is hit hardest: the whole field gives a quarter of the published chance from 4 to 15 eV, and 35 to 40 % at 20 to 25 eV.
+- There is no common factor. Diamond, germanium and gallium arsenide keep 50 to 70 %, the arsenic site up to 90 %.
+- The two programs differ by at most 20 % in the chance itself and by at most 10 % in the ratio. This was tested for silicon and diamond. Germanium and GaAs come from
+  GPAW alone: the small program did not reach a stable density for germanium with its 3d electrons.
+- The project's `research/ldm_models/ldm/higgs_portal.py` uses the published formula and lets the charge grow from 4 to 14 near the nucleus. For silicon it is
+  then 5 to 7 times above the whole field, so the Migdal limits there are too strong by about that factor. **They were not changed**: that should wait for
+  a second pair of eyes.
+
+**How sure is it?** The step from single waves to the whole field is textbook perturbation theory, and two programs agree. What they share: LDA
+or PBE states, no attraction between electron and hole, a nucleus that recoils freely (recoil far above the phonon energies), and no electrons from
+the core. Below about 4 eV the k-point grids are too coarse for a firm ratio. Nobody has reviewed this section. Two web searches (December 2026) found no
+paper that makes the point; work from this year still uses the formula ([Si and GaAs](https://arxiv.org/abs/2607.06005),
+[effective operators](https://arxiv.org/abs/2603.13052)). Only their summaries were read. Ask one of the authors before building on it.
 
 ## Open questions found while reading the repository
 

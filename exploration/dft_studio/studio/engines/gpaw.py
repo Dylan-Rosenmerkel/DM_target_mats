@@ -7,7 +7,7 @@ from .. import fermi_surface
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
-from . import gpaw_excited, gpaw_gw, gpaw_magnetic, gpaw_stability, gpaw_topology, wannier
+from . import gpaw_excited, gpaw_gw, gpaw_magnetic, gpaw_migdal, gpaw_stability, gpaw_topology, wannier
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
@@ -242,8 +242,16 @@ def script(job):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
             imp.append('from gpaw.spinorbit import soc_eigenstates')
-    if g == 'topology':
+    if g in ('topology', 'migdal'):
         imp[imp.index('from gpaw.mpi import world')] = 'from gpaw.mpi import serial_comm, world'
+    if g == 'migdal':
+        imp[imp.index('import numpy as np') + 1 : imp.index('import numpy as np') + 1] = ['import spglib']
+        imp += [
+            'from gpaw.response.groundstate import ResponseGroundStateAdapter',
+            'from gpaw.response.paw import calculate_pair_density_correction',
+            'from gpaw.sphere.gaunt import gaunt',
+            'from scipy.integrate import cumulative_trapezoid',
+        ]
     if g == 'relax' and p.get('relax_cell'):
         at = imp.index('from ase import Atoms') + 1
         imp[at:at] = [
@@ -257,7 +265,7 @@ def script(job):
         imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0, EXXVXCCalculator')
         imp.append('from scipy.ndimage import map_coordinates')
     H = [
-        f'"""{job["name"]}: {M.get(M.GOALS, g)["name"].lower()} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
+        f'"""{job["name"]}: {M.get(M.GOALS, g)["name"]} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
         f'Text output goes to gpaw.txt (further calculations: gpaw_2.txt, ...), numbers to results.json.\n"""',
         '\n'.join(imp),
     ]
@@ -992,6 +1000,7 @@ BODY = {
     'topology': gpaw_topology.topology,
     'magnetic': gpaw_magnetic.magnetic,
     'stability': gpaw_stability.stability,
+    'migdal': gpaw_migdal.migdal,
 }
 
 

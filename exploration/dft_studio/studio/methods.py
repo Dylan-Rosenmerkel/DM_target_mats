@@ -172,6 +172,7 @@ ENGINES = [
             'topology',
             'magnetic',
             'stability',
+            'migdal',
         ],
     },
     {
@@ -413,6 +414,14 @@ GOALS = [
         'q': 'Is it stable, or would it fall apart into something else?',
         'what': 'Computes the material, its elements in their standard forms, and every other compound of the same elements that Studio knows. Gives the formation energy, the cheapest way to break the material apart, and what that costs or releases.',
         'needs_energy': True,
+    },
+    {
+        'id': 'migdal',
+        'group': 'advanced',
+        'name': 'Migdal effect',
+        'icon': 'migdal',
+        'q': 'Which electrons come loose when a nucleus is struck?',
+        'what': 'A nucleus that is hit by a dark-matter particle or a neutron jerks its electric field through the electrons and shakes some of them across the gap, even when the recoil itself is far too small to see. Gives the chance of that for every element and every energy, and from it the event rate for dark matter that couples to nuclei.',
     },
 ]
 NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library

@@ -24,6 +24,7 @@ const ALSO = {
     'magnetic, magnetism, magnetic order, antiferromagnet, ferromagnet, spin waves, magnons, exchange, curie temperature, neel temperature',
   stability:
     'stability, stable, formation energy, heat of formation, enthalpy, convex hull, phase diagram, decomposition, polymorphs',
+  migdal: 'migdal, migdal effect, nuclear recoil, shake-off, nucleon',
   topology: 'topology, topological, topological insulator, z2, topological class',
 };
 const TOOLS = [

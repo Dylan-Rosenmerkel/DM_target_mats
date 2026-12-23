@@ -164,6 +164,8 @@ The density is an average over all electron momenta. Small cells need many point
 - **Metals** and materials with tiny gaps need two to four times as many.
 - **Optical spectra** need the most: each point contributes a sharp peak, and too few points give a comb.
 
+You set them on the page of a new calculation, line **Grid**: points along each direction, cutoff, and the grids that only some calculations have (momenta, supercell). **Finer** and **Coarser** change all three directions together, so that the points stay equally dense.
+
 ## Smearing
 
 Blurs the step between filled and empty states. For metals 0.05 to 0.2 eV; for insulators keep it at 0.01 eV. If the smearing is as large as the gap, the crystal looks like a metal.
@@ -626,6 +628,20 @@ This form, with screening included, holds for everything that couples to the ele
 - The **reach** shows the smallest cross section that would give the chosen number of events, without background.
 - **Pairs per event**: an event with energy ω frees one electron-hole pair at the gap and one more for each additional three gaps or so. Skipper-CCDs count single pairs; the one-pair bin has the highest background.
 - **Close to the lightest visible mass** the rate comes from the fastest particles and the first eV above the gap. It is then very sensitive to the gap, the broadening and the escape speed.
+
+## Dark matter that couples to nuclei
+
+A light particle that strikes a nucleus moves it too little to be seen. But the nucleus carries a charge. When it jumps, its field jumps with it, and now and then an electron of the crystal does not follow and is shaken across the gap: the **Migdal effect**. One nucleus in a few hundred to a few thousand does this at a recoil of 100 eV, and detectors that count single electrons see it.
+
+The goal [Migdal effect](#/new?goal=migdal) computes how often, for every element of a crystal. The chance grows in proportion to the recoil energy and falls with the fourth power of the energy ω that the electrons take:
+
+$ dP/dω = v² S(ω) / 3π ω⁴
+
+v is the speed of the nucleus, and S(ω) measures how strongly its field, screened by the other electrons, connects filled and empty states.
+
+- **Why not from the loss function?** The formula in general use ([Knapen, Kozaczuk and Lin 2021](https://arxiv.org/abs/2011.09496)) does that. It adds up the waves that make up the field one by one, as if they did not know of each other. Near the nucleus they largely cancel. Studio keeps them together. For events with two or more electrons it finds a quarter of the published value in silicon, half in diamond and two thirds in germanium. Every page shows both.
+- **Status of this result**: two independent programs agree on it for silicon and diamond. It has not been through peer review, so check it before you build a limit on it.
+- **Trust the numbers for two or more electrons most.** Right above the gap a finite grid catches few transitions, and the total for single electrons is uncertain by 10 to 30 %. The page of a run says by how much.
 `,
   },
   {

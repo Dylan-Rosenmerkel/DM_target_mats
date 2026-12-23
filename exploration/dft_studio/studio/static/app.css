@@ -1388,7 +1388,7 @@ tr.click:hover td {
   stroke-width: 1.6;
   stroke-linejoin: round;
 }
-.lab {
+.remark {
   border-left: 3px solid var(--empty);
   padding-left: 14px;
   margin: -12px 0 30px;

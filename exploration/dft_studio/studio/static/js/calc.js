@@ -236,6 +236,23 @@ const GOAL_OPTIONS = {
     ],
     ['npoints', 'Points along the path', 100, ''],
   ],
+  migdal: [
+    [
+      'gap_target',
+      'True gap (eV)',
+      '',
+      'Moves the empty bands up. The chance falls with the fourth power of the energy, so the gap matters.',
+    ],
+    ['w_max', 'Highest energy (eV)', 40, 'More needs more empty bands, and the time grows with them.'],
+    ['nbands', 'Number of bands', '', 'Empty: enough for the highest energy.'],
+    [
+      'k_screen',
+      'Screening up to (1/Å)',
+      4.5,
+      'Waves up to this momentum rearrange around the ion. The field itself is treated without a limit.',
+    ],
+    ['eta', 'Broadening of the screening (eV)', 0.3, ''],
+  ],
   gw: [
     [
       'points',
@@ -378,8 +395,17 @@ const FINE = {
   wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
+  migdal: ['nbands', 'k_screen', 'eta'],
   magnetic: ['atoms'],
   stability: ['most', 'atoms'],
+};
+/* Options that are grids or sizes: they stand with the k-points, not with the other settings. */
+const GRIDS = {
+  phonons: ['supercell'],
+  dfpt: ['qgrid'],
+  tc: ['qgrid', 'fermi_factor'],
+  wannier: ['wkpts'],
+  converge: ['ecuts', 'kgrids'],
 };
 const SECTIONS = [
   ['start', 'Start here'],
@@ -526,7 +552,7 @@ class Choice {
 
   draw() {
     this.hand.textContent = this.el.open ? 'Done' : 'Change';
-    if (this.el.open && this.ready) clear(this.body, this.build());
+    if (this.el.open) clear(this.body, this.ready ? this.build() : h('p.muted.small.wait', 'Working…'));
   }
 
   close() {
@@ -624,6 +650,7 @@ class CalcPage {
     this.question = new Choice('Question', () => this.questionBody(), !asked && !d.build && !d.params);
     this.accuracy = h('div');
     this.material = h('div');
+    this.grid = new Choice('Grid', () => this.gridBody());
     this.functional = new Choice('Functional', () => this.functionalBody());
     this.program = new Choice('Program', () => this.programBody());
     this.settings = new Choice('Settings', () => this.settingsBody());
@@ -634,7 +661,15 @@ class CalcPage {
       this.title,
       h(
         'div.grid.side',
-        h('div.choices', this.material, this.question.el, this.accuracy, this.method.el, this.plan.el),
+        h(
+          'div.choices',
+          this.material,
+          this.question.el,
+          this.accuracy,
+          this.grid.el,
+          this.method.el,
+          this.plan.el,
+        ),
         this.side,
       ),
     ]);
@@ -647,7 +682,7 @@ class CalcPage {
     const single = d.mode === 'single';
     d.files = null;
     this.token = (this.token || 0) + 1; // answers to earlier settings are no longer wanted
-    this.method.el.hidden = !single;
+    this.method.el.hidden = this.grid.el.hidden = !single;
     this.plan.el.hidden = single;
     if (!single) d.also = [];
     this.drawTitle();
@@ -665,6 +700,7 @@ class CalcPage {
   drawChosen() {
     this.drawFunctional();
     this.drawProgram();
+    this.drawGrid();
     this.drawSettings();
   }
 
@@ -672,7 +708,7 @@ class CalcPage {
   drawMethod() {
     const d = this.d;
     const p = d.params;
-    const mine = Object.keys(d.touched).length > 0;
+    const mine = Object.keys(d.touched).some(k => !['kpts', 'ecut'].includes(k));
     this.method[this.method.ready ? 'say' : 'show'](
       `${xcName(p)} in ${engine(p.engine).name}`,
       weakness(fn(p.functional), d.goal),
@@ -791,7 +827,8 @@ class CalcPage {
         d.touched = {};
         d.params = null;
         d.plan = null;
-        for (const c of [this.functional, this.program, this.settings, this.method, this.plan]) c.wait();
+        for (const c of [this.grid, this.functional, this.program, this.settings, this.method, this.plan])
+          c.wait();
         this.question.close();
         scrollTo({ top: 0, behavior: 'smooth' });
         await this.update();
@@ -1013,6 +1050,119 @@ class CalcPage {
     return Object.fromEntries(els.map(e => [e, S.boot.hubbard.U[e]]));
   }
 
+  /* ---- grid: how finely momentum and space are sampled */
+  drawGrid(typing) {
+    const d = this.d;
+    const p = d.params;
+    const mine = ['kpts', 'ecut'].some(k => k in d.touched);
+    this.grid[typing ? 'say' : 'show'](
+      `${p.kpts.join(' × ')} k-points, cutoff ${fmt(p.ecut, 5)} eV`,
+      d.also.length
+        ? 'For this material. The others get grids that fit their cells.'
+        : mine
+          ? 'Changed by you.'
+          : 'Suggested for this material, this question and this accuracy.',
+    );
+    this.drawMethod();
+  }
+
+  gridBody() {
+    const d = this.d;
+    const p = d.params;
+    const { lengths, flat, even, one } = d.advice.grid;
+    const why = Object.fromEntries(d.advice.reasons.map(x => [x.key, x.text]));
+    const distance = h('span.muted');
+    const changed = (key, value) => {
+      d.set(key, value);
+      this.preview();
+      this.drawGrid(true);
+      tell();
+    };
+    const widest = () => Math.max(...lengths.map((b, i) => (i === flat ? 0 : b / p.kpts[i])));
+    const tell = () => {
+      distance.textContent = p.kpts.every(n => n > 0)
+        ? `At most ${fmt(widest(), 2)} per Å between points.`
+        : 'Each direction needs at least one point.';
+    };
+    const boxes = [0, 1, 2].map(i =>
+      h('input', {
+        type: 'number',
+        min: 1,
+        max: 60,
+        value: p.kpts[i],
+        'aria-label': `k-points along vector ${i + 1}`,
+        oninput: e => {
+          const k = [...p.kpts];
+          k[i] = +e.target.value;
+          changed('kpts', k);
+        },
+      }),
+    );
+    /* another distance between the points, the same in every direction */
+    const step = factor => () => {
+      const apart = widest() * factor;
+      const k = lengths.map((b, i) => (i === flat ? 1 : Math.max(1, Math.ceil(b / apart - 1e-6))));
+      const all = even ? k.map(n => (n > 1 ? n + (n % 2) : n)) : k;
+      all.forEach((n, i) => (boxes[i].value = n));
+      changed('kpts', all);
+    };
+    const own = (GOAL_OPTIONS[d.goal] || []).filter(([key]) => (GRIDS[d.goal] || []).includes(key));
+    const reset = guard(async () => {
+      delete d.touched.kpts;
+      delete d.touched.ecut;
+      d.params = null;
+      await this.update();
+    });
+    tell();
+    return [
+      h(
+        'div.fields',
+        field('k-points along each direction', h('div.tri', boxes), ang(why.kpts)),
+        numField(
+          'Plane-wave cutoff (eV)',
+          p.ecut,
+          v => changed('ecut', v),
+          { min: 100, step: 50 },
+          ang(
+            why.ecut ||
+              (p.engine === 'gpaw'
+                ? 'A higher cutoff also makes the grid in space finer.'
+                : `${fmt(p.ecut / 13.6057, 3)} Ry. Norm-conserving pseudopotentials need more than PAW.`),
+          ),
+        ),
+      ),
+      !one &&
+        h(
+          'div.row',
+          h('button.sm', { type: 'button', onclick: step(1.25) }, 'Coarser'),
+          h('button.sm', { type: 'button', onclick: step(0.8) }, 'Finer'),
+          distance,
+        ),
+      own.length > 0 && this.optionGroup(p, own),
+      h(
+        'div.row',
+        h('button.sm', { type: 'button', onclick: reset }, 'Back to the suggested grid'),
+        d.goal !== 'converge' &&
+          !d.build &&
+          h(
+            'button.sm',
+            {
+              type: 'button',
+              title: 'Repeats the calculation with finer and finer grids until the answer stops moving',
+              onclick: guard(async () => {
+                d.goal = 'converge';
+                d.touched = {};
+                d.params = null;
+                this.grid.close();
+                await this.update();
+              }),
+            },
+            'Test which grid is enough',
+          ),
+      ),
+    ];
+  }
+
   /* typing: the fields must stay as they are while one of them has the cursor */
   drawSettings(typing) {
     const d = this.d;
@@ -1022,9 +1172,9 @@ class CalcPage {
       p.spin && 'magnetic',
       p.relax_cell && d.goal === 'relax' && 'cell relaxed too',
     ].filter(Boolean);
-    const mine = Object.keys(d.touched).filter(k => !['functional', 'engine'].includes(k));
+    const mine = Object.keys(d.touched).filter(k => !['functional', 'engine', 'kpts', 'ecut'].includes(k));
     this.settings[typing ? 'say' : 'show'](
-      [`${p.kpts.join(' × ')} k-points, cutoff ${fmt(p.ecut, 5)} eV`, ...extra].join(', '),
+      [`Smearing ${fmt(p.smearing, 3)} eV`, ...extra].join(', '),
       mine.length ? 'Changed by you.' : 'Suggested for this material, this question and this accuracy.',
     );
     this.drawMethod();
@@ -1039,36 +1189,9 @@ class CalcPage {
       this.preview();
       this.drawSettings(true);
     };
-    const kpts = [0, 1, 2].map(i =>
-      h('input', {
-        type: 'number',
-        min: 1,
-        max: 60,
-        value: p.kpts[i],
-        'aria-label': `k-points along vector ${i + 1}`,
-        oninput: e => {
-          const k = [...p.kpts];
-          k[i] = +e.target.value;
-          changed('kpts', k);
-        },
-      }),
-    );
     const f = fn(p.functional);
     const main = h(
       'div.fields',
-      field('k-points', h('div.tri', kpts), ang(why.kpts)),
-      numField(
-        'Plane-wave cutoff (eV)',
-        p.ecut,
-        v => changed('ecut', v),
-        { min: 100, step: 50 },
-        ang(
-          why.ecut ||
-            (p.engine === 'gpaw'
-              ? 'How fine the waves are resolved.'
-              : `${fmt(p.ecut / 13.6057, 3)} Ry. Norm-conserving pseudopotentials need more than PAW.`),
-        ),
-      ),
       numField(
         'Smearing (eV)',
         p.smearing,
@@ -1115,8 +1238,9 @@ class CalcPage {
         ),
     );
     const reset = guard(async () => {
-      const { functional, engine: program } = d.touched;
-      d.touched = { ...(functional && { functional }), ...(program && { engine: program }) };
+      d.touched = Object.fromEntries(
+        ['functional', 'engine', 'kpts', 'ecut'].filter(k => k in d.touched).map(k => [k, d.touched[k]]),
+      );
       d.params = null;
       await this.update();
     });
@@ -1166,7 +1290,10 @@ class CalcPage {
     const d = this.d;
     const rules = APPLIES[d.goal] || {};
     const fine = new Set(FINE[d.goal] || []);
-    const L = GOAL_OPTIONS[d.goal].filter(([key]) => !rules[key] || rules[key](p, d.material));
+    const grids = GRIDS[d.goal] || [];
+    const L = GOAL_OPTIONS[d.goal].filter(
+      ([key]) => !grids.includes(key) && (!rules[key] || rules[key](p, d.material)),
+    );
     if (!L.length) return null;
     const common = L.filter(([key]) => !fine.has(key));
     const rest = L.filter(([key]) => fine.has(key));

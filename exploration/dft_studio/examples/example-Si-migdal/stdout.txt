@@ -1,0 +1,19 @@
+[      0 s] 0/100 Self-consistent ground state
+[     15 s] 1/100 38 bands on the full grid
+[    110 s] 4.0/100 Momentum 1 of 16
+[    114 s] 9.875/100 Momentum 2 of 16
+[    119 s] 15.75/100 Momentum 3 of 16
+[    130 s] 21.625/100 Momentum 4 of 16
+[    141 s] 27.5/100 Momentum 5 of 16
+[    150 s] 33.375/100 Momentum 6 of 16
+[    157 s] 39.25/100 Momentum 7 of 16
+[    164 s] 45.125/100 Momentum 8 of 16
+[    169 s] 51.0/100 Momentum 9 of 16
+[    172 s] 56.875/100 Momentum 10 of 16
+[    176 s] 62.75/100 Momentum 11 of 16
+[    179 s] 68.625/100 Momentum 12 of 16
+[    182 s] 74.5/100 Momentum 13 of 16
+[    186 s] 80.375/100 Momentum 14 of 16
+[    189 s] 86.25/100 Momentum 15 of 16
+[    192 s] 92.125/100 Momentum 16 of 16
+[    195 s] 1/1 Finished

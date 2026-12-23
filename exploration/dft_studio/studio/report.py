@@ -158,6 +158,15 @@ WORKS = {
         '235132',
         2013,
     ),
+    'migdal': (
+        'S. Knapen and J. Kozaczuk and T. Lin',
+        'Migdal Effect in Semiconductors',
+        'Phys. Rev. Lett.',
+        '127',
+        '081805',
+        2021,
+        '10.1103/PhysRevLett.127.081805',
+    ),
     'mlwf': _aps(
         'N. Marzari and D. Vanderbilt',
         'Maximally localized generalized Wannier functions for composite energy bands',
@@ -490,6 +499,20 @@ def _gw(p, o, r, x, job):
     return out + '.'
 
 
+def _migdal(p, o, r, x, job):
+    m = r.get('migdal') or {}
+    out = (
+        'The probability of the Migdal effect was computed to first order in the velocity of the recoiling ion [@migdal], from the matrix '
+        'elements of the gradient of its potential, screened in the random-phase approximation and evaluated with the all-electron partial '
+        'waves of the PAW method, instead of the published sum over independent momenta'
+    )
+    if m.get('bands'):
+        out += f'. {m["bands"]} bands and plane waves up to {m["screen"]:g} 1/A entered the screening'
+        if m['scissor'] > 0:
+            out += f'; the empty bands were shifted by {m["scissor"]:.2f} eV'
+    return out + '.'
+
+
 def _topology(p, o, r, x, job):
     t = r.get('topology') or {}
     ways = []
@@ -559,6 +582,7 @@ SAY = {
     'topology': _topology,
     'magnetic': _magnetic,
     'stability': _stability,
+    'migdal': _migdal,
     'converge': lambda *a: (
         'The cutoff and the k-point grid were varied one at a time until energy and gap no longer changed.'
     ),

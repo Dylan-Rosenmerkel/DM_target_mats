@@ -3,6 +3,7 @@
 import json
 import re
 
+import numpy as np
 import pytest
 from ase.build import bulk
 
@@ -308,3 +309,11 @@ def test_goals_that_need_a_gap_refuse_metals():
         p = advisor.advise(bulk('Al', 'fcc', a=4.05), goal, 'quick')['params']
         found = advisor.validate(bulk('Al', 'fcc', a=4.05), p, goal)
         assert [x for x in found if x['level'] == 'error' and 'needs a gap' in x['text']]
+
+
+def test_grid_tells_how_dense_the_points_are():
+    si = bulk('Si', a=5.431)
+    grid = advisor.advise(si, 'scf', 'standard', 1.1)['grid']
+    length = 2 * np.pi * np.sqrt(3) / 5.431  # of the reciprocal vectors of an fcc cell, 1/A
+    assert grid['lengths'] == pytest.approx([length] * 3, rel=1e-3)
+    assert not grid['even'] and advisor.advise(si, 'optics', 'standard', 1.1)['grid']['even']

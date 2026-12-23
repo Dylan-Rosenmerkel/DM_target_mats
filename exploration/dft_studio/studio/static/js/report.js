@@ -73,7 +73,7 @@ function reportRun(d, text, alone) {
           ['Finished', d.state.finished && new Date(1000 * d.state.finished).toLocaleDateString()],
           ['Result', d.headline && ang(d.headline)],
         ]),
-        job.note && h('p.lab', job.note),
+        job.note && h('p.remark', job.note),
       ),
       view.el,
     ),

@@ -2,13 +2,18 @@
 'use strict';
 const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm²)', g_ae: 'gₐₑ' };
 
-/* which responses can this model use: electron models need a loss function, the nucleon model a phonon run */
+/* which responses can this model use: electron models need a loss function, the nucleon models a run of their own */
+const OWN = { phonon: ['phonons', 'dfpt'], migdal: ['migdal'] };
 function sourcesFor(channel) {
   const done = allRuns().filter(j => j.status === 'done');
   const pick = goals => done.filter(j => goals.includes(j.goal));
   const named = (L, f) =>
     L.map(j => ({ id: 'job:' + j.id, name: j.name + (isExample(j.id) ? ' (example)' : ''), sub: f(j) }));
-  if (channel === 'phonon') return { runs: named(pick(['phonons', 'dfpt']), () => 'phonons'), packages: [] };
+  if (OWN[channel])
+    return {
+      runs: named(pick(OWN[channel]), () => (channel === 'phonon' ? 'phonons' : 'Migdal effect')),
+      packages: [],
+    };
   return {
     runs: named(
       pick(['tddft', 'optics', 'dfpt']),
@@ -35,6 +40,7 @@ page('rates', async (box, r) => {
     if (r.q.m.startsWith('job:')) {
       const j = allRuns().find(x => 'job:' + x.id === r.q.m);
       if (j && j.goal === 'phonons') q.model = 'nucleon';
+      if (j && j.goal === 'migdal') q.model = 'migdal';
       q.sources = [{ id: r.q.m }];
     } else q.sources = [await estimateSource(r.q.m)];
   }
@@ -80,14 +86,14 @@ page('rates', async (box, r) => {
     const GROUP = {
       electron: 'Scattering off electrons',
       absorption: 'Absorption',
-      phonon: 'Scattering off nuclei',
+      nucleus: 'Scattering off nuclei',
     };
     const opts = Object.entries(GROUP).map(([k, t]) =>
       h(
         'optgroup',
         { label: t },
         S.boot.models
-          .filter(x => x.channel === k)
+          .filter(x => (OWN[x.channel] ? 'nucleus' : x.channel) === k)
           .map(x => h('option', { value: x.id, selected: x.id === q.model }, x.name)),
       ),
     );
@@ -142,7 +148,8 @@ page('rates', async (box, r) => {
     const m = model();
     const A = sourcesFor(m.channel);
     const known = new Set([...A.runs, ...A.packages].map(x => x.id));
-    if (m.channel === 'phonon' && !q.sources.some(s => known.has(s.id)))
+    const own = OWN[m.channel];
+    if (own && !q.sources.some(s => known.has(s.id)))
       q.sources = A.runs.length ? [{ id: A.runs[0].id }] : [{}];
     const pickSource = (s, i) => {
       const e = h(
@@ -180,7 +187,7 @@ page('rates', async (box, r) => {
               h('option', { value: x.id, selected: x.id === s.id }, x.name.replace(/_/g, ' ')),
             ),
           ),
-        m.channel !== 'phonon' &&
+        !own &&
           h(
             'optgroup',
             { label: 'Without a calculation' },
@@ -209,11 +216,13 @@ page('rates', async (box, r) => {
     clear(
       sourceCard,
       h('h2', 'Material'),
-      m.channel === 'phonon' && !A.runs.length
+      own && !A.runs.length
         ? h(
             'div.msg.warn',
-            'This model needs a finished phonon calculation. ',
-            link('#/new?goal=phonons', 'Start one'),
+            m.channel === 'phonon'
+              ? 'This model needs a finished phonon calculation. '
+              : 'This model needs the calculation "Migdal effect" for the material. ',
+            link('#/new?goal=' + own[0], 'Start one'),
           )
         : q.sources.map(pickSource),
       m.channel !== 'phonon' &&
@@ -447,6 +456,14 @@ function rateResults(q, m, R, rerun) {
           'div.gap',
           good.map(x => h('div', many && h('b', label(x) + ': '), h('span', ang(x.d.quality)))),
           !absorb && accuracyOf(m),
+          !many &&
+            one.published > 0 &&
+            one.rate_at_mass > 0 &&
+            h(
+              'p',
+              `The published formula gives ${fmt(one.published / one.rate_at_mass, 2)} times as many events here, because it adds up the waves of the field one by one, as if they could not cancel. `,
+              link('#/guide/dm', 'Why'),
+            ),
           h(
             'p.muted.small',
             `Counted: every event above ${q.emin ? `${fmt(q.emin, 3)} eV` : 'the gap'}${!many && one.gap != null ? ` (${fmt(one.gap, 3)} eV)` : ''}.${!many && one.sigma_at_mass != null ? ` Cross section at ${energy(one.mass || q.mass)}: ${fmt(one.sigma_at_mass, 3)} cm².` : ''}`,
