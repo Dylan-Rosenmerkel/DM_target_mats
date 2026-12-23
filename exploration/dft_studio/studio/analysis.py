@@ -3,7 +3,6 @@
 Every function takes plain lists/dicts (results.json) and returns plain lists/dicts. Units: eV, Angstrom, GPa, K unless the key says otherwise.
 Formulas are written out next to the code; tests/test_analysis.py checks them against closed-form cases and textbook values."""
 
-import contextlib
 import math
 import os
 
@@ -30,7 +29,7 @@ from . import methods as M
 from . import response as X
 from . import structures as S
 from . import superconductivity as SC
-from .files import fingerprint, read_json, write_json
+from .files import fingerprint, stored
 
 H2M = 3.80998212  # hbar^2 / 2 m_e, eV A^2
 HC = 1.973269804e-5  # hbar c, eV cm
@@ -296,11 +295,11 @@ def _phonon(folder):
 
 def phonons(folder, npoints=140):
     """Dispersion, density of states and thermal functions; kept in phonons.json."""
-    c = os.path.join(folder, 'phonons.json')
     version = [PHONONS, fingerprint(os.path.join(folder, 'phonopy.yaml'))]
-    old = read_json(c)
-    if old and old.get('version') == version:
-        return old
+    return stored(folder, 'phonons.json', version, lambda: _phonons(folder, npoints))
+
+
+def _phonons(folder, npoints):
     ph = _phonon(folder)
     u = ph.unitcell
     T2E = 4.135667696  # THz -> meV
@@ -352,7 +351,7 @@ def phonons(folder, npoints=140):
     mn = float(fr.min())
     near = np.array([np.linalg.norm((k - np.round(k)) @ rec) < 0.15 for k in K])
     hard = float(fr[~near].min()) if (~near).any() else 0.0
-    out = {
+    return {
         'x': x.tolist(),
         'ticks': [[float(a), str(b)] for a, b in zip(X, L)],
         'kpts': K.tolist(),
@@ -378,10 +377,6 @@ def phonons(folder, npoints=140):
         'symbols': list(u.symbols),
         'swing': swing(ph, th['temperatures']),
     }
-    out['version'] = version
-    with contextlib.suppress(OSError):  # the folder of an example may be read-only
-        write_json(c, out, indent=None, separators=(',', ':'))
-    return out
 
 
 def swing(ph, T):

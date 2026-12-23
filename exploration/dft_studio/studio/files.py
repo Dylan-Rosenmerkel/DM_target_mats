@@ -1,9 +1,12 @@
 """Small helpers for reading and writing JSON files."""
 
+import contextlib
 import json
 import os
 import threading
 import zlib
+
+from . import config
 
 
 def read_json(path, default=None):
@@ -28,6 +31,25 @@ def fingerprint(path):
     """A number that changes with the content of a file. Unlike its date it survives copying and version control."""
     with open(path, 'rb') as f:
         return zlib.crc32(f.read())
+
+
+def stored(folder, name, version, make):
+    """What make() returns, a dict, worked out once for each `version` of its source and then kept in the folder of the run.
+
+    The examples are a part of the program, which must not change itself (macOS no longer starts an app that did): what is not yet there is kept
+    in the work folder instead. data/refresh_examples.py brings the examples up to date."""
+    places = [os.path.join(folder, name)]
+    if os.path.dirname(os.path.abspath(folder)) == config.EXAMPLES:
+        places.append(os.path.join(config.WORK, 'examples', os.path.basename(folder), name))
+    for path in places:
+        old = read_json(path)
+        if isinstance(old, dict) and old.get('version') == version:
+            return old
+    out = dict(make(), version=version)
+    with contextlib.suppress(OSError):  # without a place to keep it, it is worked out again next time
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_json(path, out, indent=None, separators=(',', ':'))
+    return out
 
 
 def one_line(text):

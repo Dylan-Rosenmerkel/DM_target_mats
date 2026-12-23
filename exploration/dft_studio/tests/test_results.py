@@ -9,7 +9,7 @@ from ase.build import bulk
 
 from studio import REPO, analysis, config, edges, runner, workflow
 from studio import structures as S
-from studio.files import fingerprint, read_json, write_json
+from studio.files import fingerprint, read_json, stored, write_json
 
 EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
 
@@ -177,6 +177,27 @@ def test_stored_answers_are_renewed_when_their_source_changes(tmp_path):
         f.write('\n')
     kept.write_text(json.dumps(dict(P, max_meV=1.0)))
     assert analysis.phonons(str(tmp_path))['max_meV'] == P['max_meV']
+
+
+def test_the_program_does_not_change_itself(tmp_path, monkeypatch):
+    """What an example does not bring along goes to the work folder: an app on a Mac that changes its own files does not start again."""
+    monkeypatch.setattr(config, 'EXAMPLES', str(tmp_path / 'program'))
+    monkeypatch.setattr(config, 'WORK', str(tmp_path / 'work'))
+    calls = []
+
+    def make():
+        calls.append(1)
+        return {'x': len(calls)}
+
+    for place, kept in (
+        (tmp_path / 'program' / 'example-A', tmp_path / 'work' / 'examples' / 'example-A'),
+        (tmp_path / 'jobs' / 'B', tmp_path / 'jobs' / 'B'),
+    ):
+        place.mkdir(parents=True)
+        first = stored(str(place), 'x.json', 1, make)
+        assert stored(str(place), 'x.json', 1, make) == first == read_json(kept / 'x.json')
+        assert stored(str(place), 'x.json', 2, make)['x'] == first['x'] + 1
+        assert place == kept or not list(place.iterdir())
 
 
 def test_examples_come_with_their_answers():

@@ -12,7 +12,6 @@ bands they join is right, where exactly they lie depends on what the real edge d
 
 Along the third axis of the turned cell the crystal is a stack of layers; the first two (for a layer: the first one) run inside the plane of the cut."""
 
-import contextlib
 import math
 import os
 import time
@@ -22,7 +21,7 @@ import numpy as np
 from scipy import linalg
 
 from . import structures as S
-from .files import fingerprint, read_json, write_json
+from .files import fingerprint, stored
 
 SAME = 1e-2  # eV: functions further apart than some number of layers count as uncoupled if that moves no band by more
 CLOSED = 5e-3  # eV: a gap below this counts as none
@@ -634,15 +633,9 @@ def view(job, r, folder, q):
     at = S.from_dict(job['structure'])
     plane = [int(x) for x in q.get('plane') or usual(at, S.vacuum_axis(at))[0][0]]
     where = int(q.get('where') or 0)
-    path = os.path.join(folder, 'edge_' + '_'.join(map(str, plane)) + f'_{where}.json')
+    name = 'edge_' + '_'.join(map(str, plane)) + f'_{where}.json'
     version = [VERSION, fingerprint(os.path.join(folder, 'wannier_hr.dat'))]
-    old = read_json(path)
-    if old and old.get('version') == version:
-        return old
-    out = dict(compute(job, r, folder, plane, where), version=version)
-    with contextlib.suppress(OSError):  # the folder of an example may be read-only
-        write_json(path, out, indent=None, separators=(',', ':'))
-    return out
+    return stored(folder, name, version, lambda: compute(job, r, folder, plane, where))
 
 
 LARGE = ('x', 'E', 'maps', 'dos', 'strip', 'usual', 'cuts')
