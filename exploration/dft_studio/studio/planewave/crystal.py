@@ -1,0 +1,160 @@
+"""The crystal, its plane waves, its symmetry and the energy of its bare ions. Hartree atomic units."""
+
+import numpy as np
+import spglib
+from scipy.special import erfc
+
+BOHR = 0.529177210903  # Angstrom
+HARTREE = 27.211386245988  # eV
+
+
+def good_size(n, shifts=()):
+    """The next number that is fast to transform, only factors 2, 3 and 5, and that puts every shift of a symmetry (a fraction) on a grid point."""
+    while True:
+        if any(abs(n * t - round(n * t)) > 1e-4 for t in shifts):
+            n += 1
+            continue
+        m = n
+        for p in (2, 3, 5):
+            while m % p == 0:
+                m //= p
+        if m == 1:
+            return n
+        n += 1
+
+
+class Crystal:
+    """cell: rows in bohr; places: fractions of them; kinds: a Pseudo for every atom; cutoff: of the wave functions, Hartree."""
+
+    def __init__(self, cell, places, kinds, cutoff, symmetry=True):
+        self.cell, self.places, self.kinds, self.cutoff = (
+            np.array(cell, float),
+            np.array(places, float),
+            list(kinds),
+            cutoff,
+        )
+        self.volume = abs(np.linalg.det(self.cell))
+        self.reciprocal = 2 * np.pi * np.linalg.inv(self.cell).T
+        self.electrons = sum(p.z for p in self.kinds)
+        self.species = {id(p): p for p in self.kinds}
+        number = {k: n + 1 for n, k in enumerate(self.species)}
+        numbers = [number[id(p)] for p in self.kinds]
+        self.rotations, self.shifts = np.eye(3, dtype=int)[None], np.zeros((1, 3))
+        self.moved = np.zeros(3)
+        if symmetry:
+            found = spglib.get_symmetry((self.cell, self.places, numbers), symprec=1e-5)
+            self.rotations, self.shifts = found['rotations'], found['translations']
+            for R, t in zip(self.rotations, self.shifts):
+                if (-np.eye(3) == R).all():  # x -> t - x: the centre t/2 becomes the origin
+                    self.moved = -t / 2
+                    self.places = self.places + self.moved
+                    self.shifts = self.shifts + self.moved - self.rotations @ self.moved
+                    self.shifts -= np.rint(self.shifts)
+                    break
+        # plane waves of the density: |G|^2 / 2 < 4 cutoff
+        top = np.sqrt(8 * cutoff)
+        reach = (top * np.linalg.norm(self.cell, axis=1) / (2 * np.pi)).astype(int) + 1
+        m = np.stack(np.meshgrid(*[np.arange(-n, n + 1) for n in reach], indexing='ij'), -1).reshape(-1, 3)
+        g2 = ((m @ self.reciprocal) ** 2).sum(axis=1)
+        keep = np.flatnonzero(g2 <= top**2)
+        keep = keep[np.argsort(g2[keep], kind='stable')]
+        self.m, self.g2 = m[keep], g2[keep]
+        self.G = self.m @ self.reciprocal
+        self.reach = reach = np.abs(self.m).max(axis=0)
+        self.grid = tuple(good_size(2 * int(n) + 1, self.shifts[:, x]) for x, n in enumerate(reach))
+        self.at = tuple((self.m % self.grid).T)  # where each one sits on the grid of the transform
+        self.number = np.full(2 * reach + 1, -1)  # index of the plane wave m, or -1
+        self.number[tuple((self.m + reach).T)] = np.arange(len(self.m))
+        self._shells()
+        self.structure = {
+            k: np.exp(-2j * np.pi * self.m @ self.places[[id(p) == k for p in self.kinds]].T).sum(axis=1)
+            for k in self.species
+        }
+        # with an inversion centre at the origin V(G) and the whole Hamiltonian are real
+        self.real_matrix = any(
+            (-np.eye(3) == R).all() and np.abs(t - np.rint(t)).max() < 1e-6
+            for R, t in zip(self.rotations, self.shifts)
+        )
+        self.star = [
+            (self.number[tuple((self.m @ R + reach).T)], np.exp(2j * np.pi * self.m @ t))
+            for R, t in zip(self.rotations, self.shifts)
+        ]
+        self.ewald = self._ewald()
+
+    def _shells(self):
+        """Lengths of the plane waves, each once."""
+        q = np.sqrt(self.g2)
+        new = np.concatenate([[True], np.diff(q) > 1e-7])
+        self.lengths, self.shell = q[new], np.cumsum(new) - 1
+
+    def from_atoms(self, name):
+        """A sum over the atoms: 'local' potential, 'density' or 'core' charge [plane wave], per volume."""
+        out = np.zeros(len(self.m), complex)
+        for k, p in self.species.items():
+            if name == 'core' and p.core is None:
+                continue
+            f = {'local': p.local_at, 'density': p.density_at, 'core': p.core_at}[name]
+            out += f(self.lengths)[self.shell] * self.structure[k]
+        return out / self.volume
+
+    def symmetrise(self, f):
+        """The part of f(G) that every symmetry of the crystal leaves alone."""
+        if len(self.star) == 1:
+            return f
+        out = np.zeros_like(f)
+        for to, phase in self.star:
+            out[to] += f * phase
+        return out / len(self.star)
+
+    def real(self, f, grid=None):
+        """f(G) on the grid in real space (or on another grid that holds all of it)."""
+        x = np.zeros(grid or self.grid, complex)
+        x[self.at if grid is None else tuple((self.m % grid).T)] = f
+        return np.fft.ifftn(x).real * x.size
+
+    def waves(self, f):
+        """The plane waves of a function on the grid."""
+        return np.fft.fftn(f)[self.at] / f.size
+
+    def kpoints(self, size, shift=(0, 0, 0)):
+        """Momenta (fractions) that symmetry leaves of a regular grid, and their weights (sum 1)."""
+        size, shift = np.array(size), np.array(shift)
+        k = np.stack(np.meshgrid(*[np.arange(n) for n in size], indexing='ij'), -1).reshape(-1, 3)
+        label = -np.ones(len(k), int)
+        twice = 2 * k + shift
+        turns = {tuple((s * R).ravel()) for R in self.rotations for s in (1, -1)}
+        for i in range(len(k)):
+            if label[i] >= 0:
+                continue
+            for u in turns:
+                # k R in units of the grid: k_j R_ji size_i / size_j
+                x = (twice[i] / size) @ np.reshape(u, (3, 3)) * size
+                y = np.rint(x)
+                if np.abs(x - y).max() > 1e-6 or ((y - shift) % 2).any():
+                    continue
+                j = np.ravel_multi_index((((y - shift) / 2).astype(int) % size), size)
+                label[j] = i
+        chosen, count = np.unique(label, return_counts=True)
+        x = twice[chosen] / (2 * size)
+        return x - np.floor(x + 0.5 - 1e-9), count / len(k)
+
+    def _ewald(self):
+        """Energy of the ions in a uniform background of electrons."""
+        z = np.array([p.z for p in self.kinds])
+        eta = 2.8 / self.volume ** (1 / 3)
+        near = 7.0 / eta
+        n = np.ceil(near * np.linalg.norm(self.reciprocal, axis=1) / (2 * np.pi)).astype(int) + 1
+        T = np.stack(np.meshgrid(*[np.arange(-x, x + 1) for x in n], indexing='ij'), -1).reshape(-1, 3)
+        E = 0.0
+        for i in range(len(z)):
+            d = np.linalg.norm((self.places[i] - self.places)[:, None] @ self.cell + T @ self.cell, axis=2)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                y = np.where((d > 1e-8) & (d < near), erfc(eta * d) / d, 0)
+            E += z[i] * (z @ y.sum(axis=1)) / 2
+        n = np.ceil(14 * eta * np.linalg.norm(self.cell, axis=1) / (2 * np.pi)).astype(int) + 1
+        m = np.stack(np.meshgrid(*[np.arange(-x, x + 1) for x in n], indexing='ij'), -1).reshape(-1, 3)
+        g2 = ((m @ self.reciprocal) ** 2).sum(axis=1)
+        m, g2 = m[g2 > 1e-10], g2[g2 > 1e-10]
+        S = np.abs(np.exp(2j * np.pi * m @ self.places.T) @ z) ** 2
+        E += 2 * np.pi / self.volume * (S * np.exp(-g2 / (4 * eta**2)) / g2).sum()
+        return E - eta / np.sqrt(np.pi) * (z**2).sum() - np.pi * z.sum() ** 2 / (2 * self.volume * eta**2)

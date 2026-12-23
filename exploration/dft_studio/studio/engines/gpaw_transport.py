@@ -298,9 +298,14 @@ near = [ef] if METAL else [gap['vbm'] / HARTREE, gap['cbm'] / HARTREE]       # w
 LOW, HIGH = near[0] - WINDOW, near[-1] + WINDOW
 bins = int((HIGH - LOW) / BIN) + 1
 if SOC:
+    from gpaw.mpi import broadcast
     kw = {'zora': True} if 'zora' in inspect.signature(soc).parameters else {}
     inner = calc.hamiltonian.xc if calc.hamiltonian.xc.type in ('LDA', 'GGA') else functional('LDA')      # close to a nucleus it hardly matters
-    filling = [np.array([pack_density(np.asarray(x).real) for x in calc.dft.density.D_asii[a]]) if new else np.asarray(calc.density.D_asp[a]) for a in range(len(atoms))]
+    held = calc.dft.density.D_asii if new else calc.density.D_asp            # every process may hold some of the atoms only
+    held = {a: np.array([pack_density(np.asarray(x).real) for x in D]) if new else np.asarray(D) for a, D in held.items()}
+    parts = [broadcast(held if world.rank == rank else None, rank, comm=world) for rank in range(world.size)]
+    held = {a: D for part in parts for a, D in part.items()}
+    filling = [held[a] for a in range(len(atoms))]
     coupling = [soc(s, inner, D, **kw) for s, D in zip(wfs.setups, filling)]
 
 # ---- the mesh: MESH points along each vector, those that symmetry leaves, each one written as a point k of the electron cycle plus q. Around each of

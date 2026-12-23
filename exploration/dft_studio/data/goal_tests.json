@@ -672,6 +672,249 @@
     "result": "highest frequency 72.3 meV",
     "seconds": 191.3
    }
+  },
+  "vdW-DF": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.6 meV",
+    "seconds": 176.3
+   }
+  },
+  "vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.6 meV",
+    "seconds": 176.3
+   }
+  },
+  "rVV10": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.4 meV",
+    "seconds": 11.1
+   }
+  },
+  "vdW-DF3-opt1": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.2 meV",
+    "seconds": 131.2
+   }
+  },
+  "TPSS": {
+   "qe": {
+    "ok": false,
+    "error": "The highest bands did not converge: Error in routine c_bands (1):\n     too many bands are not converged"
+   }
+  },
+  "BEEF-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.1 meV",
+    "seconds": 134.2
+   }
+  },
+  "PBE+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "PBEsol+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "HSE06": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 5.5
+   }
+  },
+  "PBE0": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 9.0
+   }
+  },
+  "B3LYP": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.7 meV",
+    "seconds": 5.5
+   }
+  },
+  "Gau-PBE": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.8 meV",
+    "seconds": 6.5
+   }
+  },
+  "EXX": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.4 meV",
+    "seconds": 11.5
+   }
+  },
+  "M06-L": {
+   "qe": {
+    "ok": false,
+    "error": "The self-consistent cycle did not settle: \n=------------------------------------------------------------------------------=\n   JOB DONE.\n=------------------------------------------------------------------------------="
+   }
+  }
+ },
+ "elastic": {
+  "LDA": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 120 GPa",
+    "seconds": 14.1
+   }
+  },
+  "PBE": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 120 GPa",
+    "seconds": 14.1
+   }
+  },
+  "PBEsol": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 14.6
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 13.6
+   }
+  },
+  "RPBE": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 15.1
+   }
+  },
+  "revPBE": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 14.6
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 14.1
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 120 GPa",
+    "seconds": 14.1
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 113 GPa",
+    "seconds": 21.6
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 117 GPa",
+    "seconds": 22.1
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 116 GPa",
+    "seconds": 18.1
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 113 GPa",
+    "seconds": 24.7
+   }
+  },
+  "PBE+MBD": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 120 GPa",
+    "seconds": 15.1
+   }
+  },
+  "PBE+TS": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 117 GPa",
+    "seconds": 47.2
+   }
+  },
+  "vdW-DF-cx": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 118 GPa",
+    "seconds": 587.6
+   }
+  },
+  "rev-vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 578.6
+   }
+  },
+  "optB88-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 118 GPa",
+    "seconds": 389.4
+   }
+  },
+  "optB86b-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 392.4
+   }
+  },
+  "vdW-DF": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 118 GPa",
+    "seconds": 443.4
+   }
+  },
+  "vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 431.4
+   }
+  },
+  "rVV10": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 121 GPa",
+    "seconds": 33.6
+   }
   }
  }
 }

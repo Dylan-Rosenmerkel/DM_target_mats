@@ -1,0 +1,214 @@
+"""Our own plane-wave engine against Quantum ESPRESSO 7.6 (numbers in planewave_reference.json) and against itself."""
+
+import json
+import os
+
+import numpy as np
+import pytest
+
+from studio.planewave import functionals as F
+from studio.planewave.crystal import HARTREE, Crystal
+from studio.planewave.forces import forces
+from studio.planewave.pseudo import Pseudo, harmonics, simpson
+from studio.planewave.reduced import Reduced, Wedge, powers
+from studio.planewave.scf import Momentum, fill, ground_state, lowest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FILE = os.path.join(HERE, '..', '..', '..', 'dft', 'Si_epw', 'pseudo', 'Si_ONCV_PBE-1.0.upf')
+with open(os.path.join(HERE, 'planewave_reference.json')) as f:
+    REFERENCE = json.load(f)
+MEV = 1e-3 / HARTREE
+
+
+@pytest.fixture(scope='module')
+def silicon():
+    return Pseudo(FILE)
+
+
+def build(p, q, **more):
+    return Crystal(q['cell'], q['at'], [p] * len(q['at']), 12.0, **more)
+
+
+@pytest.fixture(scope='module')
+def solved(silicon):
+    """Every reference crystal, solved once."""
+    out = {}
+    for name, q in REFERENCE.items():
+        c = build(silicon, q, symmetry=name != 'without symmetry')
+        args = {
+            'shift': (q['shift'],) * 3,
+            'functional': q['xc'],
+            'width': q['width'] / 2,
+            'smearing': 'cold',
+            'bands': q['bands'],
+        }
+        out[name] = c, ground_state(c, (q['k'],) * 3, tol=1e-11, **args)
+    return out
+
+
+@pytest.mark.parametrize('name', REFERENCE)
+def test_agrees_with_quantum_espresso(solved, name):
+    q, (c, r) = REFERENCE[name], solved[name]
+    assert r['converged'] and len(r['k']) == q['points']
+    assert r['energy'] == pytest.approx(q['energy'], abs=0.002 * MEV * len(q['at']))
+    bands = np.sort(r['bands'].ravel())
+    assert np.allclose(bands[: 3 * len(bands) // 4][::3], q['lowest'], rtol=0, atol=0.02 * MEV)
+    assert np.allclose(forces(c, r), q['forces'], rtol=0, atol=2e-6)
+
+
+def test_the_centre_of_two_atoms(silicon, solved):
+    """Between two equal atoms there is always an inversion centre. With the origin there everything is real, and the atoms sit differently on the grid."""
+    q = REFERENCE['without symmetry']
+    c = build(silicon, q)
+    assert c.real_matrix and not solved['without symmetry'][0].real_matrix
+    r = ground_state(c, (2, 2, 2), functional='PBEsol', tol=1e-11)
+    assert r['states'][0].dtype.kind == 'f' and r['energy'] == pytest.approx(q['energy'], abs=0.03 * MEV)
+    assert np.allclose(forces(c, r), q['forces'], rtol=0, atol=1e-5)
+
+
+def test_forces_are_the_slope_of_the_energy(silicon):
+    """The energy of a crystal without any symmetry, some thousandths of a bohr to either side."""
+    q = REFERENCE['without symmetry']
+    direction, h = np.array([0.3, -0.5, 0.8]), 0.004
+
+    def at(step):
+        places = np.array(q['at']) + [[0, 0, 0], step * direction @ np.linalg.inv(np.array(q['cell']))]
+        c = Crystal(q['cell'], places, [silicon] * 2, 8.0)
+        return c, ground_state(c, (2, 1, 1), tol=1e-12)
+
+    slope = (at(h)[1]['energy'] - at(-h)[1]['energy']) / (2 * h)
+    assert forces(*at(0))[1] @ direction == pytest.approx(-slope, abs=2e-6)
+
+
+def test_symmetry_changes_nothing(silicon, solved):
+    """The same crystal with every momentum computed and no symmetry used."""
+    q = REFERENCE['diamond']
+    c = build(silicon, q, symmetry=False)
+    assert not c.real_matrix and build(silicon, q).real_matrix
+    r = ground_state(c, (4, 4, 4), tol=1e-11)
+    assert len(r['k']) == 36 and len(solved['diamond'][1]['k']) == 8
+    assert r['energy'] == pytest.approx(q['energy'], abs=0.02 * MEV)
+
+
+def test_iterative_and_full_diagonalisation(silicon, solved):
+    c, r = solved['diamond']
+    p = Momentum(c, [0.13, 0.2, -0.31])
+    p.set(r['V'])
+    e, x, products = lowest(p, 9, tol=1e-7)
+    assert products and np.allclose(x.conj().T @ x, np.eye(9), atol=1e-9)
+    assert np.allclose(e, np.linalg.eigvalsh(p.matrix())[:9], atol=1e-10)
+
+
+def test_all_states_of_a_degenerate_level(silicon, solved):
+    """At the zone centre silicon has levels of three. A solver that starts badly can lose one of them."""
+    c, r = solved['diamond']
+    p = Momentum(c, [0, 0, 0])
+    p.set(r['V'])
+    e = lowest(p, 8, tol=1e-6)[0]
+    assert np.ptp(e[1:4]) < 1e-9 and np.ptp(e[4:7]) < 1e-9 and e[4] - e[3] > 0.05
+
+
+@pytest.fixture(scope='module')
+def reduced(solved):
+    c, r = solved['diamond']
+    return Reduced(c, r['V'], 8)
+
+
+class TestReduced:
+    def test_bands_at_any_momentum(self, solved, reduced):
+        c, r = solved['diamond']
+        assert reduced.basis.shape[1] < 130 and reduced.error < reduced.tol
+        k = np.random.default_rng(3).random((12, 3)) * 2 - 1
+        for x, e in zip(k, reduced.solve(k)):
+            p = Momentum(c, x)
+            p.set(r['V'])
+            miss = np.abs(lowest(p, 10, tol=1e-6)[0][:8] - e)
+            assert miss.max() < 2.0 * MEV and miss[:4].max() < 0.2 * MEV
+
+    def test_the_zone_centre_keeps_its_symmetry(self, reduced):
+        """The common set of plane waves has a little less symmetry than the crystal. The correction for its rim restores it."""
+        plain, e = reduced.solve([[0, 0, 0]], common=True)[0], reduced.solve([[0, 0, 0]])[0]
+        assert np.ptp(e[1:4]) < 0.2 * MEV < 0.8 * MEV < np.ptp(plain[1:4])
+
+    def test_slopes(self, solved, reduced):
+        c, _ = solved['diamond']
+        k = reduced.wedge([[0.3, 0.17, 0.42]])[0]
+        E, v = reduced.solve([k], slopes=True, common=True)
+        for d in range(3):
+            h = 2e-5 * np.eye(3)[d] @ np.linalg.inv(c.reciprocal)
+            up, down = reduced.solve([k + h, k - h], common=True)
+            assert np.allclose(v[0, :, d], (up - down) / 4e-5, atol=2e-6)
+
+
+def test_wedge(silicon):
+    """Momenta that symmetry connects have one image, also on the rim of the zone, where several images are equally short."""
+    c = build(silicon, REFERENCE['diamond'])
+    w = Wedge(c)
+    for k in ([0.5, 0.25, 0.75], [0.5, 0.5, 0], [0.5, 0.5, 0.5], [0.11, 0.37, -0.23], [0.375, 0.375, 0.75]):
+        images = w(np.array(k) @ w.turns + np.array([1, -2, 1]))
+        assert np.ptp(images, axis=0).max() < 1e-9
+        assert np.linalg.norm(images[0] @ c.reciprocal) <= np.linalg.norm(np.array(k) @ c.reciprocal) + 1e-9
+
+
+def test_powers():
+    k = np.random.default_rng(1).random((5, 3))
+    x, slopes = powers(k, 4)
+    assert x.shape == (5, 35)
+    for d in range(3):
+        h = 1e-5 * np.eye(3)[d]
+        assert np.allclose(slopes[d], (powers(k + h, 4)[0] - powers(k - h, 4)[0]) / 2e-5, atol=1e-8)
+
+
+@pytest.mark.parametrize('l', range(4))
+def test_harmonics(l):
+    """Orthonormal on the sphere, and the sum of squares is (2l + 1) / 4 pi in every direction."""
+    x, w = np.polynomial.legendre.leggauss(8)
+    phi = np.arange(16) * np.pi / 8
+    s = np.sqrt(1 - x**2)
+    v = np.stack([np.outer(s, np.cos(phi)), np.outer(s, np.sin(phi)), np.outer(x, np.ones(16))], -1).reshape(
+        -1, 3
+    )
+    Y = harmonics(l, 3.7 * v)
+    assert np.allclose(Y * np.repeat(w, 16) * np.pi / 8 @ Y.T, np.eye(2 * l + 1), atol=1e-12)
+    assert np.allclose((Y**2).sum(axis=0), (2 * l + 1) / (4 * np.pi))
+
+
+@pytest.mark.parametrize('n', [201, 200])
+def test_simpson(n):
+    r = np.linspace(0, 2, n)
+    assert simpson(np.full(n, r[1])) @ np.exp(-r) == pytest.approx(1 - np.exp(-2), abs=1e-7)
+
+
+def test_uniform_gas():
+    """At a density of rs = 2 the correlation energy is -0.0448 Ha (Perdew and Wang 1992, table I: Ceperley and Alder's -0.0448)."""
+    n = 3 / (4 * np.pi * 2.0**3)
+    assert F.perdew_wang(n) == pytest.approx(-0.0448, abs=1e-4)
+    e, v, s = F.evaluate(F.lda, np.array([n]), np.array([0.0]))
+    assert e[0] / n == pytest.approx(-0.458165 / 2 + F.perdew_wang(n), abs=1e-6) and s[0] == 0
+
+
+@pytest.mark.parametrize('name', [x for x in F.FUNCTIONALS if x != 'LDA'])
+def test_derivatives_of_a_functional(name):
+    f, n, s = F.FUNCTIONALS[name], np.array([0.03, 0.2]), np.array([0.001, 0.1])
+    e, v, w = F.evaluate(f, n, s)
+    assert np.allclose(v, (f(n * (1 + 1e-5), s) - f(n * (1 - 1e-5), s)) / (2e-5 * n), rtol=1e-6)
+    assert np.allclose(w, (f(n, s * (1 + 1e-5)) - f(n, s * (1 - 1e-5))) / (2e-5 * s), rtol=1e-6)
+    assert F.evaluate(f, n, 0 * s)[0] == pytest.approx(F.lda(n, 0 * s), rel=1e-9)
+
+
+def test_filling():
+    e = np.array([[-1.0, 0.0, 0.3], [-0.9, 0.1, 0.2]])
+    f, mu, extra = fill(e, np.array([0.5, 0.5]), 3, 0.01)
+    assert np.array([0.5, 0.5]) @ f.sum(axis=1) == pytest.approx(3) and 0 < mu < 0.1 and extra <= 0
+    f, top, _ = fill(e, np.array([0.5, 0.5]), 4)
+    assert f[:, :2].min() == 2 and top == 0.1
+    with pytest.raises(ValueError, match='odd'):
+        fill(e, np.array([0.5, 0.5]), 3)
+
+
+def test_only_norm_conserving_files(tmp_path):
+    with open(FILE) as f:
+        text = f.read().replace('is_ultrasoft="F"', 'is_ultrasoft="T"')
+    (tmp_path / 'x.upf').write_text(text)
+    with pytest.raises(ValueError, match='norm-conserving'):
+        Pseudo(str(tmp_path / 'x.upf'))

@@ -1,0 +1,133 @@
+"""Norm-conserving pseudopotentials from UPF files, version 2, transformed to momentum space the way Quantum ESPRESSO does it.
+
+A pseudopotential replaces the nucleus and the inner electrons of an atom. It has a local part V(r) that every electron feels, and a few projectors
+beta_i(r) Y_lm that act on s, p, d and f electrons separately. Everything here is in Hartree and bohr; the files use Rydberg."""
+
+import re
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.special import erf, spherical_jn
+
+REACH = 10.0  # bohr: beyond this the local part is a pure Coulomb tail (the value of Quantum ESPRESSO)
+FINE = 0.02  # 1/bohr: spacing of the tables in momentum space
+
+
+def simpson(weights):
+    """Simpson weights on a mesh whose steps are `weights`. With an even number of points the last interval gets the rule of Quantum ESPRESSO 7.6."""
+    n = len(weights)
+    w = np.full(n, 2 / 3)
+    w[1::2] = 4 / 3
+    w[0] = 1 / 3
+    if n % 2:
+        w[-1] = 1 / 3
+    else:
+        w[-3:] = 5 / 4, 1, 5 / 12
+    return w * weights
+
+
+class Pseudo:
+    """One file: charge `z`, projectors with their angular momenta `l`, strengths `D`, and tables of all parts in momentum space."""
+
+    def __init__(self, path):
+        with open(path) as f:
+            text = f.read()
+        head = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', re.search(r'<PP_HEADER(.*?)>', text, re.S)[1]))
+        yes = lambda k: head.get(k, 'F').strip().lower().strip('.') in ('t', 'true')  # noqa: E731
+        if head.get('pseudo_type', '').strip() not in ('NC', 'SL') or yes('is_ultrasoft') or yes('is_paw'):
+            raise ValueError(f'{path} is not a norm-conserving pseudopotential')
+        self.path, self.element = path, head['element'].strip()
+        self.functional = ' '.join(head.get('functional', '').split()).upper()
+        self.z, self.spin_orbit = float(head['z_valence']), yes('has_so')
+        self.r, self.dr = self._numbers(text, 'PP_R'), self._numbers(text, 'PP_RAB')
+        self.local = self._numbers(text, 'PP_LOCAL') / 2
+        self.rho = self._numbers(text, 'PP_RHOATOM')
+        self.core = self._numbers(text, 'PP_NLCC') if yes('core_correction') else None
+        self.beta, self.l, cut = [], [], 0
+        for _, head_, body in re.findall(r'<PP_BETA\.(\d+)\s(.*?)>(.*?)</PP_BETA\.\1>', text, re.S):
+            a = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', head_))
+            self.beta.append(np.array(body.split(), float))
+            self.l.append(int(a['angular_momentum']))
+            cut = max(cut, int(a.get('cutoff_radius_index') or len(self.r)))
+        n = len(self.beta)
+        self.D = self._numbers(text, 'PP_DIJ').reshape(n, n) / 2 if n else np.zeros((0, 0))
+        self.cut = cut
+        far = np.flatnonzero(self.r > REACH)
+        self.mesh = far[0] + 1 if len(far) else len(self.r)
+        self.mesh -= (self.mesh + 1) % 2
+        self.tables = {}
+
+    @staticmethod
+    def _numbers(text, tag):
+        return np.array(re.search(rf'<{tag}[\s>][^>]*?>?([^<>]*)</{tag}>', text, re.S)[1].split(), float)
+
+    def _transform(self, f, l, q, n):
+        """int f(r) j_l(qr) dr over the first n points of the mesh."""
+        w = f[:n] * simpson(self.dr[:n])
+        out = np.empty(len(q))
+        for i in range(0, len(q), 512):
+            out[i : i + 512] = spherical_jn(l, q[i : i + 512, None] * self.r[:n]) @ w
+        return out
+
+    def _table(self, name, f, q):
+        """f(q) from a cubic spline through exact values, made once and extended when larger momenta are asked for."""
+        top = float(np.max(q, initial=0)) * 1.05 + 4 * FINE
+        if name not in self.tables or self.tables[name].x[-1] < top:
+            x = np.arange(0, top + FINE, FINE)
+            self.tables[name] = CubicSpline(x, f(x))
+        return self.tables[name](q)
+
+    def projector(self, i, q):
+        """int r^2 beta_i(r) j_l(qr) dr."""
+        return self._table(
+            f'beta{i}', lambda x: self._transform(self.beta[i] * self.r, self.l[i], x, self.cut), q
+        )
+
+    def local_at(self, q):
+        """4 pi int r^2 V(r) j_0(qr) dr for the momenta q (1/bohr). At q = 0 the part that the Coulomb tail -z/r leaves."""
+        n, r, z = self.mesh, self.r, self.z
+        zero = q < 1e-8
+        k = np.where(zero, 1.0, q)
+        short = (r * self.local + z * erf(r)) * r
+        out = self._transform(short, 0, k, n) - z * np.exp(-(k**2) / 4) / k**2
+        if zero.any():
+            out[zero] = ((r * self.local + z) * r)[:n] @ simpson(self.dr[:n])
+        return 4 * np.pi * out
+
+    def density_at(self, q):
+        """Charge of the free atom."""
+        return self._transform(self.rho, 0, q, self.mesh)
+
+    def core_at(self, q):
+        """Charge of the inner electrons that the exchange-correlation energy still sees."""
+        return 4 * np.pi * self._transform(self.core * self.r**2, 0, q, self.mesh)
+
+
+def harmonics(l, v):
+    """Real spherical harmonics [m, vector] of the vectors v (any length; the zero vector counts as pointing along z)."""
+    r = np.linalg.norm(v, axis=1)
+    x, y, z = np.divide(v, r[:, None], out=np.tile([0.0, 0.0, 1.0], (len(v), 1)), where=r[:, None] > 1e-10).T
+    c = 1 / np.sqrt(4 * np.pi)
+    if l == 0:
+        return np.full((1, len(v)), c)
+    if l == 1:
+        return np.sqrt(3) * c * np.array([z, x, y])
+    if l == 2:
+        s = np.sqrt(15) * c
+        return np.array(
+            [s / np.sqrt(12) * (3 * z * z - 1), s * z * x, s * z * y, s / 2 * (x * x - y * y), s * x * y]
+        )
+    if l == 3:
+        a, b, d, e = np.sqrt([7 / 4, 21 / 8, 105 / 4, 35 / 8]) * c
+        return np.array(
+            [
+                a * z * (5 * z * z - 3),
+                b * x * (5 * z * z - 1),
+                b * y * (5 * z * z - 1),
+                d * z * (x * x - y * y),
+                2 * d * x * y * z,
+                e * x * (x * x - 3 * y * y),
+                e * y * (3 * x * x - y * y),
+            ]
+        )
+    raise ValueError(f'angular momentum {l}')

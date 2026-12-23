@@ -1,0 +1,103 @@
+"""Forces on the atoms at the end of a self-consistent cycle, Hartree per bohr. By Hellmann and Feynman only the parts of the energy that contain the
+positions count: the local potential, the projectors, the charge of the inner electrons and the ions among themselves."""
+
+import numpy as np
+from scipy.special import erfc
+
+from .pseudo import harmonics
+
+
+def forces(crystal, result):
+    """[atom, direction]. result: of scf.ground_state."""
+    c, rho, parts_of = crystal, result['density'], result['energy_of']
+    out = _ions(c)
+    screening = (
+        result['V'] - parts_of.local
+    )  # potential of Hartree and exchange-correlation at the final density
+    potential_xc = screening - parts_of.coulomb * rho
+    # the density is not perfectly self-consistent: the free atoms carry the change of the potential with them
+    late = result['V'] - result['V_used']
+    for atom, (x, p) in enumerate(zip(c.places, c.kinds)):
+        phase = np.exp(-2j * np.pi * c.m @ x)
+        parts = [(rho, p.local_at), (late, p.density_at)]
+        if p.core is not None:
+            parts.append((potential_xc, p.core_at))
+        for f, shape in parts:
+            # dE/dx = sum f*(G) shape(G) (-iG) exp(-iGx)
+            y = np.conj(f) * shape(c.lengths)[c.shell] * phase
+            out[atom] -= ((y * -1j) @ c.G).real
+    out += _projectors(c, result)
+    if len(c.rotations) > 1:
+        out = _symmetrise(c, out)
+    return out - out.mean(axis=0)
+
+
+def _projectors(c, result):
+    """dE/dx of sum_n f_n <psi_n|B> D <B|psi_n>, with d<B|psi>/dx = <B| i(k+G) |psi>."""
+    out = np.zeros((len(c.kinds), 3))
+    for i, p in enumerate(result['points']):
+        f = result['weights'][i] * result['occupations'][i]
+        use = f > 1e-12
+        psi = result['states'][i][:, use] * np.sqrt(f[use])
+        q = (p.m + p.k) @ c.reciprocal
+        size = np.linalg.norm(q, axis=1)
+        for atom, (x, s) in enumerate(zip(c.places, c.kinds)):
+            phase = np.exp(-2j * np.pi * (p.m + p.k) @ x) * (4 * np.pi / np.sqrt(c.volume))
+            for l in sorted(set(s.l)):
+                mine = [j for j, l_ in enumerate(s.l) if l_ == l]
+                D = s.D[np.ix_(mine, mine)]
+                radial = np.array([s.projector(j, size) for j in mine])
+                for y in harmonics(l, q):
+                    B = radial * (y * phase)  # [projector, wave]; the factor (-i)^l cancels
+                    a = D @ (B.conj() @ psi)
+                    for d in range(3):
+                        out[atom, d] -= 2 * np.vdot(a, (B.conj() * (1j * q[:, d])) @ psi).real
+    return out
+
+
+def _symmetrise(c, F):
+    """The average over the symmetries, each of which carries the atoms into each other."""
+    out = np.zeros_like(F)
+    back = np.linalg.inv(c.cell)
+    for R, t in zip(c.rotations, c.shifts):
+        moved = c.places @ R.T + t
+        turn = (c.cell.T @ R @ back.T).T  # on row vectors in Cartesian coordinates
+        for i, x in enumerate(moved):
+            d = c.places - x
+            j = int(np.argmin(np.abs(d - np.rint(d)).sum(axis=1)))
+            out[j] += F[i] @ turn
+    return out / len(c.rotations)
+
+
+def _ions(c):
+    z = np.array([p.z for p in c.kinds])
+    eta = 2.8 / c.volume ** (1 / 3)
+    near = 7.0 / eta
+    n = np.ceil(near * np.linalg.norm(c.reciprocal, axis=1) / (2 * np.pi)).astype(int) + 1
+    T = np.stack(np.meshgrid(*[np.arange(-x, x + 1) for x in n], indexing='ij'), -1).reshape(-1, 3) @ c.cell
+    out = np.zeros((len(z), 3))
+    for i in range(len(z)):
+        r = ((c.places[i] - c.places) @ c.cell)[:, None] + T
+        d = np.linalg.norm(r, axis=2)
+        use = (d > 1e-8) & (d < near)
+        d = np.where(use, d, 1.0)
+        f = np.where(
+            use, (erfc(eta * d) / d + 2 * eta / np.sqrt(np.pi) * np.exp(-((eta * d) ** 2))) / d**2, 0
+        )
+        out[i] = z[i] * (z[:, None, None] * f[..., None] * r).sum(axis=(0, 1))
+    n = np.ceil(14 * eta * np.linalg.norm(c.cell, axis=1) / (2 * np.pi)).astype(int) + 1
+    m = np.stack(np.meshgrid(*[np.arange(-x, x + 1) for x in n], indexing='ij'), -1).reshape(-1, 3)
+    G = m @ c.reciprocal
+    g2 = (G**2).sum(axis=1)
+    m, G, g2 = m[g2 > 1e-10], G[g2 > 1e-10], g2[g2 > 1e-10]
+    waves = np.exp(2j * np.pi * m @ c.places.T)
+    S = waves @ z
+    for i in range(len(z)):
+        out[i] += (
+            4
+            * np.pi
+            / c.volume
+            * z[i]
+            * ((np.exp(-g2 / (4 * eta**2)) / g2 * (waves[:, i] * S.conj()).imag) @ G)
+        )
+    return out
