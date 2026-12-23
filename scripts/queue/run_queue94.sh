@@ -17,20 +17,26 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*qe_(dipole|mixed)001.py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*qe_(dipole001|mixed001|offset).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
 job dipole001 Ge_AlP1_pn $W --X Ge --p Al --n P --cov 1
 # 2026-12-23: both GaP contacts done (0.61 eV apart). Next: the same with In and As at the contact, and GaP|Si(110) as the reference between them
 job mixed001 GaP_InAs_III $M --X GaP --side III --wet InAs
-job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs
 R=$DMT_WORK/interfaces/SiGaP110; mkdir -p $R
 if [ ! -f $R/offset.json ]; then
   log "GaP(110) reference"
   nice -n 5 python $D/qe_offset.py --A Si --B GaP --orientation 110 --apar mean --nA 4 --nB 4 --ecut 60 --np 4 --nk 2 --work $R >> $DMT_WORK/queue94_GaP110.log 2>&1 \
     && log "GaP(110) done: $(grep dEv $DMT_WORK/queue94_GaP110.log | tail -n1)" || log "GaP(110) FAILED (see queue94_GaP110.log)"
 fi
+job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
+# where the top filled states sit: a filled state above Ev(Si) on the contact planes traps holes
+for r in mixed001/GaP_V mixed001/GaP_InAs_III mixed001/GaP_InAs_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do
+  python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && continue
+  [ -f $DMT_WORK/interfaces/$r/relax.done ] || continue
+  log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
+done
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1

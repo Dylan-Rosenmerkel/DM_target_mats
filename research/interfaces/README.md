@@ -967,7 +967,11 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   value +0.07 is only good to +-0.1 eV; running colder widens the window (0.16 eV of barrier is enough at 30 K).
 - **With indium and arsenic as the contact atoms the shift stays: -0.68 eV** (gallium contact -0.62). Raw value -0.58; the cell had started too tall and left the layers stretched by 1.5 % (Si)
   and 2.4 % (film), so both bulk references were recomputed at the relaxed spacing (`dft/strain_refs.py`). For the plain GaP contacts this correction is only 6 to 12 meV.
-- Running next: the arsenic-first contact, and GaP|Si(110) as an independent check of the midpoint (-0.31 eV).
+- **New concern: bound states at the contact (`dft/interface_states.py`).** The highest filled level at Gamma lies above silicon's bulk valence band: +0.09 eV (gallium contact), +0.31 (phosphorus),
+  +0.37 (indium, with arsenic next). A filled state above Ev(Si) at the contact can catch a hole on its way into silicon. At 40 K a hole leaves a 0.09 eV trap within about a second, but stays in a 0.3 eV
+  one. What counts is then the chance of being caught in one pass, which is small for a layer this thin in a strong field, but not yet calculated. The indium-arsenic layer is squeezed 10 % onto silicon's
+  lattice here, which pushes hole levels up; in a relaxed InAs film it should lie lower. State maps of the other contacts are queued.
+- Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
   Earlier DFT is said to find a contact with a mixed Si/Ga plane the most stable ([Vienna group](https://uscholar.univie.ac.at/detail/o:936698.pdf), not read yet). Two neutral, inequivalent contacts are also what explained Ge between GaAs and AlAs ([Biasiol et al., PRL 69, 1283](https://dx.doi.org/10.1103/physrevlett.69.1283)).
