@@ -40,6 +40,16 @@ RUN = '''
 runs, best = [], None
 
 
+def halves(calc, at):
+    """The moment (Bohr magnetons) on either side of the middle of the ribbon. The spheres around the atoms hold only a part of it."""
+    up, down = (calc.get_all_electron_density(spin=s, gridrefinement=2) for s in (0, 1))
+    across = (up - down).sum(axis=(0, 2)) * at.get_volume() / up.size
+    y, width = at.positions[:, 1], at.cell[1, 1]
+    place = np.arange(len(across)) / len(across) * width - (y.min() + y.max()) / 2
+    lower = (place + width / 2) % width < width / 2
+    return [float(across[lower].sum()), float(across[~lower].sum())]
+
+
 def order(name, start):
     """One self-consistent calculation of the ribbon that starts from these moments (None: electrons in pairs)."""
     global best
@@ -57,7 +67,7 @@ def order(name, start):
     e, k = eigenvalues(calc)
     run['gap'] = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - spins)
     if spins == 2:
-        run.update(moments=[float(m) for m in calc.get_magnetic_moments()], total=float(calc.get_magnetic_moment()))
+        run.update(moments=[float(m) for m in calc.get_magnetic_moments()], total=float(calc.get_magnetic_moment()), halves=halves(calc, at))
     runs.append(run)
     if best is None or run['energy'] < best[0]['energy'] - 1e-6:
         best = run, calc, at
@@ -91,7 +101,7 @@ path = np.zeros(({points}, 3))
 path[:, 0] = np.linspace(0, 0.5, len(path))
 nocc = int(np.ceil(nel / 2 + abs(ground.get('total', 0)) / 2))
 nshow = nocc + {empty}
-bands = calc.fixed_density(kpts=path, symmetry='off', nbands=nshow + 6, convergence={{'bands': nshow}}, txt='bands.txt')
+bands = calc.fixed_density(kpts=path, symmetry='off', nbands=nshow + max(6, 2 * nshow // 5), convergence={{'bands': nshow}}, txt='bands.txt')
 FIRST = max(0, int(nel / 2) - {below})                                   # deeper bands are left out
 wfs = bands.wfs
 near = np.zeros((nspin, len(path), wfs.bd.nbands, len(atoms)))   # the part of every state that the smooth waves miss, by atom

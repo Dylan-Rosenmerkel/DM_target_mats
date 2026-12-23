@@ -2311,7 +2311,7 @@ class RunPage {
     const answer = s => {
       const n = s.id === 'gap' ? 2 : 3;
       return [
-        s.items.length > 0 && headline(s.items, n),
+        s.items.length > 0 && s.id !== 'edges' && headline(s.items, n), // its picture comes with the numbers of the cut chosen there
         draw(s.id),
         s.table && !s.folded && sectionTable(s.table),
         h(

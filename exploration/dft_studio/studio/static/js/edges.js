@@ -26,7 +26,7 @@ function rimPicture(x) {
       heat({
         x: x.x,
         y: x.E,
-        z: x.maps[key],
+        z: x.maps[key].map(row => row.map(n => x.max * (n / 400) ** 2)), // SHADES in edges.py
         max: x.max,
         xticks: cornerTicks(x),
         hlines: gapLines(x),
@@ -65,27 +65,34 @@ function ribbonBands(x, id, axis = FROM_FILLED) {
   const names = rimNames(x);
   const bands = s.e[0].map((_, i) => s.e.map(row => row[i]));
   /* the same rule as on_rims() in edges.py */
-  const marks = side => {
+  const marks = on => {
     const X = [];
     const Y = [];
-    s[side].forEach((row, i) =>
-      row.forEach((v, j) => {
+    s.e.forEach((row, i) =>
+      row.forEach((e, j) => {
         const both = s.low[i][j] + s.high[i][j];
-        if (both > 0.6 && v > 0.3 * both) {
+        if (both > 0.6 && on(s.low[i][j] > 0.3 * both, s.high[i][j] > 0.3 * both)) {
           X.push(s.x[i]);
-          Y.push(s.e[i][j]);
+          Y.push(e);
         }
       }),
     );
-    return { x: X, y: Y };
+    return { x: X, y: Y, points: true, line: false };
   };
+  /* between two sides that are alike the states are shared: one colour, instead of one hidden under the other */
+  const all = marks((a, b) => a || b);
+  const alike = marks((a, b) => a && b).x.length > 0.8 * all.x.length;
   return h(
     'div',
     chart({
       series: [
         { name: 'All bands', x: s.x, ys: bands, color: 'var(--ink3)', width: 0.8 },
-        { name: names[0], ...marks('low'), points: true, line: false, slot: 0 },
-        { name: names[1], ...marks('high'), points: true, line: false, slot: 1 },
+        ...(alike
+          ? [{ name: x.layer ? 'On an edge' : 'On a surface', ...all, slot: 0 }]
+          : [
+              { name: names[0], ...marks(a => a), slot: 0 },
+              { name: names[1], ...marks((a, b) => b), slot: 1 },
+            ]),
       ],
       x: { ticks: cornerTicks(x), lim: [x.x[0], x.x[x.x.length - 1]] },
       y: { label: axis, lim: [Math.max(x.E[0], -1.5), Math.min(x.E[x.E.length - 1], x.gap + 1.5)] },

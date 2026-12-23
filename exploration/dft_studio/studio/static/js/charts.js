@@ -108,7 +108,8 @@ function chart(o) {
         if (v > y1) y1 = v;
       }
     };
-    for (const s of vis())
+    const L = vis().length ? vis() : series; // with every curve switched off the axes stay
+    for (const s of L)
       for (const v of s.x) {
         const q = lx(v);
         if (isFinite(q)) {
@@ -118,7 +119,7 @@ function chart(o) {
       }
     if (X.lim) [x0, x1] = [X.lim[0] == null ? x0 : lx(X.lim[0]), X.lim[1] == null ? x1 : lx(X.lim[1])];
     if (zoom) [x0, x1] = zoom.x;
-    for (const s of vis())
+    for (const s of L)
       for (const y of s.Y)
         for (let i = 0; i < y.length; i++) {
           const q = lx(s.x[i]);
@@ -140,7 +141,7 @@ function chart(o) {
     if (x1 === x0) {
       x0 -= 0.5;
       x1 += 0.5;
-    } else if (!zoom && !X.lim && !X.ticks && vis().some(s => s.points)) {
+    } else if (!zoom && !X.lim && !X.ticks && L.some(s => s.points)) {
       /* room for the first and the last marker */
       const d = 0.015 * (x1 - x0);
       x0 -= d;

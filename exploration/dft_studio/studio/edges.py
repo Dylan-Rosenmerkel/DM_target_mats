@@ -178,7 +178,7 @@ class Cut:
         atoms = np.array([a[1:4] for a in structure['atoms']], float) @ np.array(structure['cell']) @ back
         self.gaps = planes(atoms[:, 2])
         if not 0 <= where < len(self.gaps):
-            raise ValueError(f'There are {len(self.gaps)} different cuts, numbered from 0.')
+            raise ValueError(f'Different cuts along this plane: {len(self.gaps)}, numbered from 0.')
         cut = self.gaps[where][0]
         # every function stays with its atom; one that sits in a bond goes by its own place
         owner, place = [], []
@@ -238,21 +238,28 @@ class Cut:
 # ---------------------------------------------------------------- half a crystal
 def rim(inside, across, z, steps=40):
     """G of the outermost stack of half a crystal, for all energies z [e] (complex, eV) at once: (at its lower rim, at its upper rim, deep inside),
-    each [e, n, n]. inside, across: Cut.blocks()."""
-    one = np.eye(len(inside))
-    full = z[:, None, None] * one
+    each [e, n, n]. inside, across: Cut.blocks(). Each round doubles the thickness that is taken into account. In single precision, whose error is
+    far below what a colour shows and which takes half the time."""
+    inside, across = inside.astype(np.complex64), across.astype(np.complex64)
+    full = (z[:, None, None] * np.eye(len(inside))).astype(np.complex64)
+    small = 1e-2 * z.imag.min()  # what couplings of this size still change is 1e-4 of the broadening
     low = high = deep = np.broadcast_to(inside, full.shape)
     a = np.broadcast_to(across, full.shape)
     b = np.broadcast_to(across.conj().T, full.shape)
     for _ in range(steps):
-        g = np.linalg.inv(full - deep)
+        g = _inverse(full - deep)
         ag, bg = a @ g, b @ g
         up, down = ag @ b, bg @ a
         low, high, deep = low + up, high + down, deep + up + down
         a, b = ag @ a, bg @ b
-        if max(np.abs(a).max(), np.abs(b).max()) < 1e-6:
+        if max(np.abs(a).max(), np.abs(b).max()) < small:
             break
-    return tuple(np.linalg.inv(full - x) for x in (low, high, deep))
+    return tuple(_inverse(full - x) for x in (low, high, deep))
+
+
+def _inverse(matrices):
+    """np.linalg.inv would go through double precision."""
+    return np.stack([linalg.inv(m, overwrite_a=True, check_finite=False) for m in matrices])
 
 
 def threads():
@@ -276,6 +283,26 @@ def spectrum(cut, k, E, eta):
     with ThreadPoolExecutor(threads()) as pool:  # numpy lets go of the interpreter while it works on matrices
         list(pool.map(one, range(len(k))))
     return out
+
+
+def refined(cut, k, x, E, eta, more):
+    """spectrum() with `more` further momenta where it changes fastest, so that a steep band is a line and not a row of dots: (k, x, spectrum).
+    x: distance along the path, which has no jumps."""
+    maps = spectrum(cut, k, E, eta)
+    while more > 0:
+        change = sum(np.abs(np.diff(maps[a], axis=0)).sum(axis=1) for a in ('low', 'high'))
+        # a line that has moved by more than its width changes no more when it moves further: then the widest gap comes first
+        worst = np.argsort(-change * np.diff(x))[: min(more, max(8, len(k) // 3))]
+        worst = np.sort(worst[np.diff(x)[worst] > 0])
+        if not len(worst):
+            break
+        middle = (k[worst] + k[worst + 1]) / 2
+        new = spectrum(cut, middle, E, eta)
+        maps = {a: np.insert(m, worst + 1, new[a], axis=0) for a, m in maps.items()}
+        k = np.insert(k, worst + 1, middle, axis=0)
+        x = np.insert(x, worst + 1, (x[worst] + x[worst + 1]) / 2)
+        more -= len(worst)
+    return k, x, maps
 
 
 def depth(cut, k, E):
@@ -389,6 +416,7 @@ def protected(bands, low, high, bottom, top):
 # ---------------------------------------------------------------- one cut of a run
 BUDGET = 15.0  # s for the spectrum of one cut; decides how fine it is
 LARGEST = 420  # functions in a ribbon or slab
+SHADES = 400  # steps of the colour scale of a picture
 OWN = 0.6  # share of a state on the rims from which on it counts as living there
 
 
@@ -503,8 +531,13 @@ def describe_cuts(cut, structure):
     return out
 
 
-def compute(job, r, folder, plane, where):
-    """Everything about one cut of a finished Wannier run."""
+class Slow(ValueError):
+    """This cut takes longer than the caller wants to wait."""
+
+
+def compute(job, r, folder, plane, where, patience=math.inf):
+    """Everything about one cut of a finished Wannier run. Slow, if the spectrum would take more than `patience` seconds: when the layers lie much
+    closer together than functions reach, as on the side faces of a layered crystal."""
     at = S.from_dict(job['structure'])
     flat = S.vacuum_axis(at)
     spin = bool(job['params'].get('soc'))
@@ -518,28 +551,33 @@ def compute(job, r, folder, plane, where):
         )
     top, bottom = edge_of(model, filled)
     gap = bottom - top
-    k, x, ticks = way(cut)
 
-    # how fine: from the time one stack takes
-    trial = time.perf_counter()
-    rim(*cut.blocks(k[0]), top + np.linspace(-1, 1, 8) + 0.01j)
-    each = (time.perf_counter() - trial) / 8
+    # how fine: from the time one stack takes, the second time, when the libraries are awake
+    for _ in range(2):
+        trial = time.perf_counter()
+        rim(*cut.blocks((0.1, 0.2)), top + np.linspace(-1, 1, 8) + 0.01j)
+        each = (time.perf_counter() - trial) / 8
     room = min(1.5, max(0.6, 2 * gap))
     frozen = ((r['wannier'].get('window') or {}).get('froz_max') or math.inf) - top
     affordable = BUDGET * threads() / each  # energies times momenta
-    k, x, ticks = way(cut, int(np.clip(math.sqrt(affordable / 1.5), 61, 121)))
-    E = np.linspace(-room, min(max(gap, 0) + room, frozen), int(np.clip(affordable / len(k), 70, 240)))
+    momenta = int(np.clip(math.sqrt(affordable), 61, 181))
+    E = np.linspace(-room, min(max(gap, 0) + room, frozen), int(np.clip(affordable / momenta, 70, 240)))
     eta = max(1.2 * (E[1] - E[0]), 0.004)
-    half = k[:, 0] <= 1e-9 if flat is not None else np.ones(len(k), bool)  # an edge answers alike at k and -k
-    maps = spectrum(cut, k[half], E + top, eta)
-    if flat is not None:
+    seconds = each * len(E) * momenta / threads()
+    if seconds > patience:
+        raise Slow(f'This surface takes about {math.ceil(seconds / 60)} min.')
+    if flat is None:
+        k, x, ticks = way(cut, momenta // 2)
+        k, x, maps = refined(cut, k, x, E + top, eta, momenta - len(k))
+    else:  # an edge answers alike at k and -k
+        k, x, ticks = way(cut, momenta)
+        k, x = k[: len(k) // 2 + 1], x[: len(x) // 2 + 1]
+        k, x, maps = refined(cut, k, x, E + top, eta, momenta - len(k))
+        k, x = np.concatenate([k, -k[-2::-1]]), np.concatenate([x, 2 * x[-1] - x[-2::-1]])
         maps = {a: np.concatenate([m, m[-2::-1]]) for a, m in maps.items()}
     symbols = [a[0] for a in job['structure']['atoms']]
     z = cut.at[:, 2]
     top_colour = float(np.quantile(np.concatenate([m.ravel() for m in maps.values()]), 0.985))
-    digits = (
-        max(0, 2 - math.floor(math.log10(top_colour))) if top_colour > 0 else 3
-    )  # a thousandth of the darkest colour
     out = {
         'plane': [int(v) for v in plane],
         'where': where,
@@ -558,7 +596,11 @@ def compute(job, r, folder, plane, where):
         'x': np.round(x, 5).tolist(),
         'ticks': ticks,
         'E': np.round(E, 5).tolist(),
-        'maps': {a: np.round(m, digits).tolist() for a, m in maps.items()},
+        # n stands for max (n / SHADES)^2 states per eV: the colours follow the square root, and whole numbers make a short file
+        'maps': {
+            a: np.rint(SHADES * np.sqrt(np.maximum(m, 0) / (top_colour or 1))).astype(int).tolist()
+            for a, m in maps.items()
+        },
         'max': top_colour,
     }
     if gap > CLOSED:
@@ -566,7 +608,9 @@ def compute(job, r, folder, plane, where):
         reach = depth(cut, k[:: max(1, len(k) // 40)], middle)
         out['depth'] = float(reach) if math.isfinite(reach) else None
     if flat is not None:  # the momenta cover the whole zone: their mean is what a tunnelling tip sees
-        out['dos'] = {a: np.round(m[:-1].mean(axis=0), 4).tolist() for a, m in maps.items()}
+        out['dos'] = {
+            a: np.round(np.trapezoid(m, x, axis=0) / (x[-1] - x[0]), 4).tolist() for a, m in maps.items()
+        }
     out['strip'] = strip(cut, out, k, filled, top, gap)
     return out
 
@@ -598,7 +642,9 @@ def strip(cut, x, k, filled, top, gap):
             around = channels(e, top + gap * np.array([0.47, 0.5, 0.53]))
             out['carries'] = int(np.median(around)) * (1 if x['spin'] else 2)
     else:
-        some = np.unique(np.linspace(0, len(k) - 1, 61).round().astype(int))
+        # evenly along the path, and closer where the picture has more momenta
+        way_ = np.linspace(0, 1, len(k)) + np.array(x['x']) / x['x'][-1]
+        some = np.unique(np.abs(way_[:, None] - np.linspace(0, 2, 81)).argmin(axis=0))
         e, low, high = ribbon.bands(k[some])
         d = np.array(x['x'])[some]
         if insulator and x['spin'] and out['wide']:
@@ -610,9 +656,15 @@ def strip(cut, x, k, filled, top, gap):
             out['protected'] = [True if True in w else None if None in w else False for w in zip(*ways)]
     if insulator:
         free = (e > top + 0.05 * gap) & (e < top + 0.95 * gap)
+        # an odd number of crossings leaves no energy of the gap out, also where the momenta of this picture miss a steep band
+        through = [v is True for v in out.get('protected', (False, False))]
         out['in_gap'] = [
-            [float(e[m].min() - top), float(e[m].max() - top)] if (m := free & s).any() else None
-            for s in on_rims(low, high)
+            [0.0, gap]
+            if all_
+            else [float(e[m].min() - top), float(e[m].max() - top)]
+            if (m := free & s).any()
+            else None
+            for s, all_ in zip(on_rims(low, high), through)
         ]
     out.update(
         x=np.round(d, 5).tolist(),
@@ -623,10 +675,10 @@ def strip(cut, x, k, filled, top, gap):
     return out
 
 
-VERSION = 4
+VERSION = 7
 
 
-def view(job, r, folder, q):
+def view(job, r, folder, q, patience=math.inf):
     """One cut of a run; the answer is kept in its folder. q: {plane: Miller indices, where: which gap between the planes to open}."""
     if not r.get('wannier'):
         raise ValueError('This run has no Wannier model yet.')
@@ -635,18 +687,21 @@ def view(job, r, folder, q):
     where = int(q.get('where') or 0)
     name = 'edge_' + '_'.join(map(str, plane)) + f'_{where}.json'
     version = [VERSION, fingerprint(os.path.join(folder, 'wannier_hr.dat'))]
-    return stored(folder, name, version, lambda: compute(job, r, folder, plane, where))
+    return stored(folder, name, version, lambda: compute(job, r, folder, plane, where, patience))
 
 
 LARGE = ('x', 'E', 'maps', 'dos', 'strip', 'usual', 'cuts')
 
 
 def first(job, r, folder):
-    """The usual cuts in short, for the results of a run: [view() without its curves]."""
+    """The usual cuts in short, for the results of a run: [view() without its curves]. Later ones that take long wait until somebody asks for them."""
     at = S.from_dict(job['structure'])
     out = []
     for plane, _ in usual(at, S.vacuum_axis(at))[:2]:
-        v = view(job, r, folder, {'plane': list(plane)})
+        try:
+            v = view(job, r, folder, {'plane': list(plane)}, math.inf if not out else 60)
+        except Slow:
+            continue
         out.append(
             {k: a for k, a in v.items() if k not in LARGE}
             | {k: a for k, a in v['strip'].items() if k not in ('x', 'e', 'low', 'high', 'channels')}

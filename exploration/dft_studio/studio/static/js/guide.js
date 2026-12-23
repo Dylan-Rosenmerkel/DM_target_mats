@@ -553,7 +553,7 @@ Studio counts the crossings and says yes, no or not decided. This needs spin-orb
 The question "Ribbon of a layer" (page Interfaces, **A ribbon**) computes the strip itself. You choose the edge and the number of rows; Studio puts hydrogen on the cut bonds, lets the atoms move, and tells three things:
 
 - **The price of an edge**: the energy of the ribbon less that of the same amount of endless layer and hydrogen gas, for each Å of edge. The edge with the lower price is the one that grows or tears more easily.
-- **Whether the edges are magnetic**: a flat band full of electrons at one energy can save energy by lining up their spins. Studio tries both edges pointing the same way, opposite ways, and no moments at all, and keeps the lowest.
+- **Whether the edges are magnetic**: a flat band full of electrons at one energy can save energy by lining up their spins. Studio tries both edges pointing the same way, opposite ways, and no moments at all, and keeps the lowest. In zigzag graphene the flat band covers a third of all momenta with one electron each, so an edge of a wide ribbon holds up to 1/3 μB for every 2.46 Å; a narrow one holds less.
 - **The gap of this width**: narrow ribbons have wider gaps, and edges that move or turn magnetic change them.
 
 | Ribbon of graphene | Edges | What to expect with PBE |

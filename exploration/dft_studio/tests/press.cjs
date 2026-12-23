@@ -35,6 +35,8 @@ const PAGES = [
 const HELD =
   /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?|bring_back|keep_rate|forget_rate)/;
 const SKIP = /^(Start|Stop|Delete|Remove|Get the|Search$|Asking|Relax these|Undo|Close)/;
+/* right answers to a button that was pressed with nothing filled in, or where it makes no sense */
+const FAIR = /^(First paste or build|That did not work. Choose files first|None of these elements carries)/;
 const MOST = 70; // presses on one page
 
 (async () => {
@@ -55,12 +57,14 @@ const MOST = 70; // presses on one page
     const context = await browser.newContext({
       viewport: { width: 1360, height: 900 },
       acceptDownloads: true,
+      permissions: ['clipboard-read', 'clipboard-write', 'notifications'],
     });
     const page = await context.newPage();
     let where = p;
     page.on('pageerror', e => problems.add(`${where}: ${e.message}`));
     page.on('console', m => {
       /* errors that the page caught arrive as warnings */
+      if (HELD.test(m.location().url)) return;
       if (['error', 'warning'].includes(m.type()) && !/held back|GPU|WebGL|GL Driver/.test(m.text()))
         problems.add(`${where}: ${m.text().split('\n')[0]}`);
     });
@@ -89,7 +93,7 @@ const MOST = 70; // presses on one page
       await settle();
     };
     /* marks the next control that has not been used yet: one that the last press has brought up, before it is gone again, or else the first.
-       Returns its name and kind, and the names of all that wait */
+       Returns its name and the names of all that wait */
     const next = (used, seen) =>
       page.evaluate(
         ([used_, seen_, skip]) => {
@@ -112,7 +116,7 @@ const MOST = 70; // presses on one page
           const pick = waiting.find(([name]) => !seen_.includes(name)) || waiting[0];
           if (!pick) return null;
           pick[1].setAttribute('data-press', '');
-          return [pick[0], pick[1].tagName, waiting.map(w => w[0])];
+          return [pick[0], waiting.map(w => w[0])];
         },
         [[...used], [...seen], SKIP.source],
       );
@@ -120,6 +124,7 @@ const MOST = 70; // presses on one page
       await open();
       const used = new Set();
       const seen = new Set();
+      let again = 0;
       while (used.size < MOST) {
         await page.waitForTimeout(60);
         const found = await next(used, seen);
@@ -129,25 +134,27 @@ const MOST = 70; // presses on one page
           await page.evaluate(() => document.querySelector('dialog[open]').close());
           continue;
         }
-        const [name, kind, waiting] = found;
+        const [name, waiting] = found;
         for (const w of waiting) seen.add(w);
         used.add(name);
-        presses++;
         where = `${p}: ${name}`;
-        const e = page.locator('[data-press]');
-        if (kind === 'SELECT')
-          await e.evaluate(s => {
-            s.selectedIndex = (s.selectedIndex + 1) % s.length;
-            s.dispatchEvent(new Event('change', { bubbles: true }));
-          });
-        else await e.evaluate(b => b.click());
+        const pressed = await page.evaluate(() => {
+          const e = document.querySelector('[data-press]');
+          if (e?.tagName === 'SELECT') {
+            e.selectedIndex = (e.selectedIndex + 1) % e.length;
+            e.dispatchEvent(new Event('change', { bubbles: true }));
+          } else e?.click();
+          return !!e;
+        });
+        if (pressed) presses++;
+        else if (again++ < 20) used.delete(name); // the page was drawn anew in between: look for it again
         await settle();
         const bad = await page.evaluate(() =>
           [...document.querySelectorAll('main .msg.bad, dialog .msg.bad, #toast div')].map(
             m => m.innerText.split('\n')[0],
           ),
         );
-        for (const b of bad) if (!/held back/.test(b)) problems.add(`${where}: says "${b}"`);
+        for (const b of bad) if (!/held back/.test(b) && !FAIR.test(b)) problems.add(`${where}: says "${b}"`);
         await page.evaluate(() => document.getElementById('toast')?.replaceChildren());
         if (!(await page.evaluate(x => location.hash === '#/' + x, p))) await open();
       }

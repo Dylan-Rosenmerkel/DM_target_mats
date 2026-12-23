@@ -45,7 +45,7 @@ def build(at, plane, rows, where=0, vacuum=10.0, cap=True):
     x[:, 1] = _together(x[:, 1])
     gaps = edges.planes(x[:, 2])
     if not 0 <= where < len(gaps):
-        raise S.StructureError(f'There are {len(gaps)} different cuts, numbered from 0.')
+        raise S.StructureError(f'Different cuts along this line: {len(gaps)}, numbered from 0.')
     x[:, 2] = (x[:, 2] - gaps[where][0]) % 1.0
     # axes: along the edge, across the ribbon, normal to the layer
     along = cell[0] / np.linalg.norm(cell[0])
@@ -239,7 +239,10 @@ def _edge_moments(run, low, high):
     if not m:
         return {'lower': 0.0, 'upper': 0.0, 'size': 0.0}
     a, b = (float(np.mean([m[i] for i in side])) for side in (low, high))
-    return {'lower': a, 'upper': b, 'size': (abs(a) + abs(b)) / 2}
+    out = {'lower': a, 'upper': b, 'size': (abs(a) + abs(b)) / 2}
+    if run.get('halves'):
+        out['edge'] = float(np.mean(np.abs(run['halves'])))
+    return out
 
 
 def _bands_of(b, r):
@@ -315,10 +318,17 @@ def sections(job, r, extra):
         I.append(item('Magnetic edges', ORDERS[x['order']], '', 'The arrangement of lowest energy'))
         I.append(
             item(
+                'Moment of an edge',
+                ground['edge'],
+                'muB',
+                f'All spins of one half of the ribbon, for every {x["period"]:.2f} A of its length',
+            )
+            if 'edge' in ground
+            else item(
                 'Moment of an edge atom',
                 ground['size'],
                 'muB',
-                'Inside the atomic sphere; the mean over both edges',
+                'Inside a small sphere around the atom, which holds only a part of it',
             )
         )
         for v in others:

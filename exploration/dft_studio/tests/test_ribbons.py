@@ -149,7 +149,10 @@ def finished(at, name, energies, moments=None, gap=0.4):
         if order != 'none' and moments:
             m[low], m[high] = moments, moments * (1 if order == 'parallel' else -1)
         g = {'metal': order == 'none', 'gap': 0.0 if order == 'none' else gap}
-        runs.append({'order': order, 'energy': base + extra, 'gap': g, 'moments': m.tolist()})
+        run = {'order': order, 'energy': base + extra, 'gap': g, 'moments': m.tolist()}
+        if order != 'none' and moments:
+            run['halves'] = [3 * moments, 3 * moments * (1 if order == 'parallel' else -1)]
+        runs.append(run)
     k = np.linspace(0, 0.5, 31)
     x = 2 * np.pi / info['period'] * k
     c = 0.5 * np.cos(2 * np.pi * k)
@@ -194,6 +197,7 @@ def test_what_a_magnetic_ribbon_says(tmp_path):
     E, n = np.array(x['channels']['E']), np.array(x['channels']['n'])
     assert (n[(E > 0.05) & (E < 0.35)] == 0).all() and (n[(E > -0.9) & (E < -0.1)] == 2).all()
     said = {i['label']: i for s in out['sections'] for i in s['items']}
+    assert said['Moment of an edge']['value'] == pytest.approx(0.6)
     assert said['Without moments']['value'] == pytest.approx(20) and 'edges' in said['Gap']['note']
     assert ribbons.headline(x) == 'opposite edge moments, gap 0.40 eV'
     text = report.methods(j, r, out['extra'], str(tmp_path))
@@ -223,7 +227,7 @@ def test_electrons_in_pairs_start_without_moments():
 
     class Program:
         def __init__(self, at):
-            self.moments = at.get_initial_magnetic_moments()
+            self.at, self.moments = at.copy(), at.get_initial_magnetic_moments()
             asked.append(self.moments)
 
         def get_potential_energy(self, *_, **__):
@@ -240,6 +244,13 @@ def test_electrons_in_pairs_start_without_moments():
 
         def get_magnetic_moments(self):
             return self.moments
+
+        def get_all_electron_density(self, spin, gridrefinement):
+            """Every moment on the grid point next to its atom."""
+            n = np.zeros((4, 200, 4))
+            row = np.rint(self.at.get_scaled_positions()[:, 1] * 200).astype(int) % 200
+            np.add.at(n, (0, row, 0), np.maximum(self.moments * (1 - 2 * spin), 0))
+            return n * n.size / self.at.get_volume()
 
         def get_magnetic_moment(self):
             return self.moments.sum()
@@ -271,3 +282,8 @@ def test_electrons_in_pairs_start_without_moments():
     opposite, parallel, none = asked[-3:]
     assert opposite.any() and abs(opposite.sum()) < 1e-9 and parallel.sum() > 0.1 and not none.any()
     assert [r['order'] for r in space['runs']] == ['opposite', 'parallel', 'none']
+    # each half holds the moments of its own atoms
+    y = ribbon_.positions[:, 1]
+    lower = y < (y.min() + y.max()) / 2
+    for run, m in zip(space['runs'][:2], (opposite, parallel)):
+        assert run['halves'] == pytest.approx([m[lower].sum(), m[~lower].sum()]) and max(run['halves']) > 0.1

@@ -155,9 +155,10 @@ function ribbonBuilder(id) {
                   h(
                     'div.chips',
                     info.cuts.map((c, i) =>
-                      chip(`${c.below} and ${c.above}, ${fmt(c.width, 2)} Å apart`, i === info.where, () =>
-                        set('where', i),
-                      ),
+                      chip(`${c.below} and ${c.above}, ${fmt(c.width, 2)} Å apart`, i === info.where, () => {
+                        q.plane = info.plane; // these cuts belong to this edge, also if another one was just chosen
+                        set('where', i);
+                      }),
                     ),
                   ),
                 ),
@@ -207,7 +208,7 @@ const momentPicture = (x, id) =>
     }),
     h(
       'p.muted.small',
-      'One point per atom. Above the line the moment points up, below it down. Neighbours take opposite signs, and the edge carries the most.',
+      'One point per atom. Above the line the moment points up, below it down. Neighbours take opposite signs, and the edge carries the most. Counted is what lies inside a small sphere around each atom, for carbon about a third.',
     ),
   );
 
