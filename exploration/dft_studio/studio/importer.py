@@ -378,7 +378,11 @@ HEAVY = re.compile(r'(wfc|UNK|.*\.wfc|.*\.gpw$|charge-density|.*\.mix|.*\.hub|.*
 def returned(folder, into=None):
     """Take back a run folder that was computed elsewhere. Input files of an existing run are never replaced."""
     job = read_json(os.path.join(folder, 'job.json'))
-    if not isinstance(job, dict) or job.get('goal') not in {g['id'] for g in M.GOALS}:
+    if (
+        not isinstance(job, dict)
+        or job.get('goal') not in {g['id'] for g in M.GOALS}
+        and not str(job.get('goal')).startswith('own_')
+    ):
         raise ImportProblem('This job.json was not written by DFT Studio.')
     if job.get('engine') not in ENGINES or not isinstance(job.get('params'), dict):
         raise ImportProblem('This job.json was not written by DFT Studio.')

@@ -82,8 +82,15 @@ def source(job, r, width=SMOOTH):
     }
 
 
+def falloff(q, q0, m_med):
+    """|F(q)|^2 with F(q0) = 1. m_med: mass of the carrier of the force (eV), or the potential V(q) itself as a function."""
+    if callable(m_med):
+        return (m_med(q) / m_med(q0)) ** 2
+    return np.ones_like(q) if m_med == math.inf else ((q0**2 + m_med**2) / (q**2 + m_med**2)) ** 2
+
+
 def recoil_integral(m, M, w, m_med=math.inf, nq=240):
-    """int dq q^3 |F(q)|^2 eta(v_min) for every electronic energy w; F(q0) = 1 at q0 = m v0."""
+    """int dq q^3 |F(q)|^2 eta(v_min) for every electronic energy w; F(q0) = 1 at q0 = m v0. m_med: see falloff()."""
     u = m * M / (m + M)
     vm = C.vE + C.vesc
     w = np.asarray(w, float)
@@ -97,7 +104,7 @@ def recoil_integral(m, M, w, m_med=math.inf, nq=240):
     lo = 2 * u * w[ok] / hi  # the other root, without the loss of digits of 1 - root
     x = np.log(lo)[:, None] + np.linspace(0, 1, nq)[None] * np.log(hi / lo)[:, None]
     q = np.exp(x)
-    F2 = 1.0 if m_med == math.inf else (((m * C.v0) ** 2 + m_med**2) / (q**2 + m_med**2)) ** 2
+    F2 = falloff(q, m * C.v0, m_med)
     v = w[ok][:, None] / q + q / (2 * u)
     out[ok] = np.trapezoid(q**4 * F2 * eta(v.ravel()).reshape(q.shape), x, axis=1)
     return out

@@ -16,6 +16,8 @@ from . import (
     library,
     magnetic_order,
     migdal,
+    own_calculations,
+    own_functionals,
     propose,
     runner,
     stability,
@@ -178,6 +180,7 @@ def prepare(q):
     eng = p.get('engine', 'gpaw')
     if eng not in ENGINES:
         raise ValueError(f'unknown engine {eng}')
+    keep_definition(p)
     prob = advisor.validate(at, p, g) if not q.get('expert') else []
     if any(x['level'] == 'error' for x in prob):
         raise ValueError(' '.join(x['text'] for x in prob if x['level'] == 'error'))
@@ -185,18 +188,26 @@ def prepare(q):
         p['_cubic'] = bool(at_cubic(at))
     molecule = advisor.character(at)[0] == 'molecule'
     f = S.formula(at)
+    extra = dict(q.get('extra') or {})
+    title = None
+    if g.startswith('own_'):  # the run keeps the file it was started with
+        extra['source'] = own_calculations.current(g) or extra.get('source') or ''
+        about = own_calculations.read(extra['source'])
+        extra['options'], title = own_calculations.chosen(about['options'], p.get('options')), about['name']
     job = {
-        'name': (q.get('name') or f'{f}: {sentence(M.get(M.GOALS, g)["name"])}')[:100],
+        'name': (q.get('name') or f'{f}: {sentence(M.goal(g)["name"])}')[:100],
         'goal': g,
         'engine': eng,
         'params': p,
         'structure': S.to_dict(at),
-        'extra': q.get('extra') or {},
+        'extra': extra,
         'formula': f,
         'cores': int(q.get('cores') or config.cores()),
         'nk_ibz': T.ibz(at, p['kpts']) if len(at) < 500 else 1,
         'molecule': molecule,
     }
+    if title:
+        job['title'] = title
     if q.get('cluster'):
         c = cluster.find(q['cluster'])
         job.update(cluster=c['name'], cores=c['cores'])
@@ -204,6 +215,15 @@ def prepare(q):
         if q.get(k) is not None:
             job[k] = q[k]
     return job, ENGINES[eng].build(job)
+
+
+def keep_definition(p):
+    """A run with a functional that the user made keeps the definition: it can then be repeated after the functional was changed or deleted,
+    and on another computer."""
+    i, own = p['functional'], p.pop('own', None)
+    if i.startswith('own-'):
+        same = own and own.get('id') == i
+        p['own'] = dict(own_functionals.define(own if same else M.functional(i)['definition']), id=i)
 
 
 def at_cubic(at):
@@ -379,7 +399,7 @@ def recipe(rid, q):
             p['options'] = {**(p.get('options') or {}), **s['options']}
             if g == 'tddft' and gap and kind != 'molecule':
                 p['options']['gap_target'] = gap
-        name = M.get(M.GOALS, g)['name']
+        name = M.goal(g)['name']
         job = {'goal': g, 'structure': q['structure'], 'params': p}
         out.append(
             {
@@ -455,11 +475,7 @@ def screen(q):
             p['ecut'] = a['cutoffs'][p['engine']]
         p['options'] = {**(a['params'].get('options') or {}), **(fixed.get('options') or {})}
         f = M.functional_of(p)
-        p['U'] = (
-            {x: M.HUBBARD_U[x] for x in sorted(set(at.symbols) & set(M.HUBBARD_U))}
-            if f.get('needs_U')
-            else {}
-        )
+        p['U'] = M.default_U(at.symbols) if f.get('needs_U') else {}
         kind = advisor.character(at)[0]
         wrong = [x['text'] for x in advisor.validate(at, p, goal) if x['level'] == 'error']
         if kind == 'molecule' and goal not in ('relax', 'scf', 'tddft'):
@@ -490,7 +506,7 @@ def launch_screen(q):
     P = [s for s in screen(q) if not s['skip']]
     if not P:
         raise ValueError('None of these materials allows this calculation.')
-    title = M.get(M.GOALS, q['goal'])['name']
+    title = M.goal(q['goal'])['name']
     grp = time.strftime('%m%d%H%M%S') + '-screen'
     common = {
         'group': grp,
@@ -583,8 +599,8 @@ def files(d):
 
 def settings(p):
     """The main settings of a run in a few words; results from elsewhere may not name them all."""
-    own = p['functional'] in ('unknown', 'libxc')
-    out = [M.functional_of(p)['name'] if own else p['functional']]
+    named = p['functional'] not in ('unknown', 'libxc') and not p.get('own')
+    out = [p['functional'] if named else M.functional_of(p)['name']]
     if p.get('ecut'):
         out.append(f'{p["ecut"]:g} eV')
     if p.get('kpts'):
@@ -726,6 +742,8 @@ def _summary(d, j, r):
                 t = f'{len(r["relax"]["frames"])} steps'
             if r.get('converged') is False:
                 t += ', not finished'
+        elif r.get('own'):
+            t = own_calculations.headline(r)
         elif g == 'topology' and r.get('topology'):
             s = analysis.sections(j, r, d)
             x = s['extra'].get('topology')
@@ -817,6 +835,7 @@ COST = read_json(os.path.join(ROOT, 'data', 'cost.json'), {})
 # Time per k-point and step: a * bands * waves * log2(waves) + b * bands^2 * waves (both ns) + c (s); see speed/calibrate.py.
 STEP = {'a': 80.0, 'b': 15.0, 'c': 0.015, 'steps': 10}
 START = {'gpaw': 4.0, 'qe': 1.5, 'abinit': 1.5}  # loading the program and the datasets, s
+KERNEL = 0.055  # see kernel_response(): silicon with four van der Waals functionals
 
 
 def electrons(at):
@@ -873,6 +892,11 @@ def migdal_time(at, p, npw, nv, nk):
     return t * 1e-9
 
 
+def kernel_response(p, npw):
+    """Seconds in which ph.x follows the van der Waals kernel for one displacement. It does not depend on k-points or bands."""
+    return KERNEL * npw if str(M.functional_of(p).get('qe') or '').startswith('vdw') else 0
+
+
 def transport_time(at, p, npw, nk):
     """Seconds for transport after the ground state: all states at every k-point, then the points of the refined mesh."""
     from .engines import gpaw_transport
@@ -922,15 +946,28 @@ def orders(job):
     ]
 
 
+def functional_cost(p):
+    """How much longer one step of the electron cycle takes than with PBE."""
+    f = M.functional_of(p)
+    slower = (
+        4 if f['id'] == 'TB09' and p['engine'] == 'gpaw' else 1
+    )  # the older code inside GPAW, and more steps
+    return float(f.get('cost') or 1) * slower
+
+
 def workload(job, at, npw, nb, nk, ne):
     """Seconds on one core, split into what the goal needs. The unit is one self-consistent run of the cell."""
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
     en, na = p['engine'], len(at)
     steps = {**STEP, **COST.get(en if en in COST else 'gpaw', {})}['steps']
-    spin = 2 if p.get('spin') else 1
+    spin, cost = 2 if p.get('spin') else 1, functional_cost(p)
 
     def solve(k, n=npw, b=nb, m=steps):
-        return spin * k * m * step_time(en, n, b)
+        return cost * spin * k * m * step_time(en, n, b)
+
+    def states(k, n=npw, b=nb, m=steps):
+        """States in a potential that no longer changes. Only hybrids still pay for their functional."""
+        return solve(k, n, b, m) / (1 if M.functional_of(p).get('hybrid') else cost)
 
     scf = solve(nk)
     nv = max(1, ne // 2)
@@ -942,9 +979,9 @@ def workload(job, at, npw, nb, nk, ne):
             first = scf + solve(nk, npw * 3.3)
         return first + scf * (1 + min(40, 5 + na * 0.5) * 0.6)
     if g == 'bands':
-        return scf + solve(int(o.get('npoints') or 120), b=nb + 8) + 5 * solve(nk)
+        return scf + states(int(o.get('npoints') or 120), b=nb + 8) + 5 * states(nk)
     if g == 'dos':
-        return scf * (1.2 if en == 'gpaw' else 2)
+        return scf * 1.2 if en == 'gpaw' else 2 * scf
     if g == 'converge':
         return scf * 9
     if g == 'eos':
@@ -966,7 +1003,7 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'optics':
         many = 6 * na + 20
         k = int(np.prod(p['kpts']))
-        return scf + solve(nk, b=many, m=8) + response_time(npw, nv, many, k / 4, p['ecut'], 10, 450)
+        return scf + states(nk, b=many, m=8) + response_time(npw, nv, many, k / 4, p['ecut'], 10, 450)
     if g == 'tddft' and en == 'gpaw':
         mol = advisor.character(at)[0] == 'molecule'
         top = float(o.get('empty_energy') or (25 if mol else 60))
@@ -974,7 +1011,7 @@ def workload(job, at, npw, nb, nk, ne):
         k = int(np.prod(p['kpts']))
         nq = nk if o.get('momenta') else 1
         cut = float(o.get('ecut_resp') or 60)
-        t = scf + solve(nk, b=many, m=6 if many < 0.2 * npw else 3)
+        t = scf + states(nk, b=many, m=6 if many < 0.2 * npw else 3)
         t += response_time(npw, nv, many, k / 3, p['ecut'], cut, 400, nq)
         if 'BSE' in (o.get('kernels') or []):
             n = k * int(o.get('bse_valence') or 4) * int(o.get('bse_conduction') or 4)
@@ -985,16 +1022,20 @@ def workload(job, at, npw, nb, nk, ne):
         return scf + runs * solve(8 * nk, m=int(o.get('lanczos') or 600) / 30)
     if g == 'dfpt':
         nq = T.ibz(at, o.get('qgrid') or [2, 2, 2])
-        return scf + nq * min(3 * na, 6) * solve(3 * nk, m=8)
+        return scf + nq * min(3 * na, 6) * (solve(3 * nk, m=8) + kernel_response(p, npw))
     if g == 'tc':
         from .engines import qe_coupling
 
         fine, q = qe_coupling.plan(p)[1:]
-        return scf + solve(T.ibz(at, fine)) + T.ibz(at, q) * min(3 * na, 9) * solve(4 * nk, m=8)
+        return (
+            scf
+            + solve(T.ibz(at, fine))
+            + T.ibz(at, q) * min(3 * na, 9) * (solve(4 * nk, m=8) + kernel_response(p, npw))
+        )
     if g == 'wannier':
-        return scf + solve(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
+        return scf + states(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
     if g == 'gw':
-        return scf + gw_time(at, p, npw, nv, nk) + solve(int(o.get('npoints') or 120), b=nb + 8)
+        return scf + gw_time(at, p, npw, nv, nk) + states(int(o.get('npoints') or 120), b=nb + 8)
     if g == 'migdal':
         return scf + migdal_time(at, p, npw, nv, nk)
     if g == 'transport':
@@ -1024,8 +1065,10 @@ def workload(job, at, npw, nb, nk, ne):
         if S.inversion_centre(at) is None or o.get('route') in ('flow', 'both'):
             b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
             line = max(8, b.min() / float(o.get('spacing') or 0.15))
-            t += (1 if S.vacuum_axis(at) is not None else 4) * 10 * solve(line, b=nb + 20, m=1.2 * steps)
+            t += (1 if S.vacuum_axis(at) is not None else 4) * 10 * states(line, b=nb + 20, m=1.2 * steps)
         return t
+    if g.startswith('own_'):
+        return scf * M.goal(g).get('runs', 1)
     return scf
 
 
@@ -1037,7 +1080,7 @@ def estimate(job, cores=None):
     if p['engine'] == 'qe' and qe.real_waves(job):
         npw /= 2
     c = max(1, int(cores or job.get('cores') or 1))
-    t = workload(job, at, npw, nb, nk, ne) * float(F.get('cost') or 1)
+    t = workload(job, at, npw, nb, nk, ne)
     if p.get('soc'):
         t *= 8 if p['engine'] == 'qe' else 1.3  # QE solves for spinors, GPAW adds the coupling afterwards
     eff = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c

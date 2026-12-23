@@ -27,7 +27,7 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.cost');
   assert.match(await line('Method').innerText(), /PBE.*in GPAW[^]*Suggested/);
   assert(await line('Functional').isHidden()); // the first look is short
-  assert.match(await line('Accuracy').innerText(), /about \d+ (s|min|h)/);
+  await line('Accuracy').getByText(/about \d+ (s|min|h)/).first().waitFor(); // the estimates come a moment later
 
   /* another question, a setting typed by hand, and back to the suggested one */
   await line('Question').locator('summary').click();

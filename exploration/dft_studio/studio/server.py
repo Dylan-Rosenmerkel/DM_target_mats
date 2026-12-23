@@ -35,8 +35,10 @@ from . import (
     dm,
     fermi_surface,
     importer,
+    interactions,
     library,
     magnetic_order,
+    own,
     pictures,
     propose,
     providers,
@@ -219,30 +221,36 @@ def tool(name, q):
 
 
 def boot():
-    fn = [dict(r) for r in M.FUNCTIONALS]
+    menus = own.menus()
     tst = os.path.join(os.path.dirname(HERE), 'data', 'functional_tests.json')
     return {
         'token': TOKEN,
+        **menus,
         'live': True,
         'materials': library.brief(),
-        'functionals': fn,
         'custom': M.CUSTOM,
         'libxc_usable': sum(r['usable'] for r in M.libxc().values()),
         'unknown': M.UNKNOWN,
         'engines': M.ENGINES,
         'status': config.engines(),
-        'goals': M.GOALS,
         'recipes': workflow.RECIPES,
         'examples': workflow.listing(True, PATIENCE),
         'accuracy': M.accuracy_table(),
         'tests': read_json(tst, {}),
         'quality': {k: {'name': v['name'], 'note': v['note']} for k, v in advisor.QUALITY.items()},
         'databases': [{k: d[k] for k in ('id', 'name', 'kind', 'note')} for d in providers.DATABASES],
-        'models': dm.MODELS,
         'excluded': dm.EXCLUDED,
+        'own': {
+            'folder': os.path.join(config.WORK, 'own'),
+            'units': list(interactions.UNITS),
+            'constants': {k: v[2] for k, v in interactions.CONSTANTS.items()},
+            'variables': interactions.VARIABLES,
+            'acts': interactions.ACTS,
+            'refused': interactions.REFUSED,
+        },
         'packages': dm.packages(),
         'rate_check': dm.reference_error(),
-        'hubbard': {'U': M.HUBBARD_U, 'L': M.HUBBARD_L},
+        'hubbard': {'U': M.HUBBARD_START, 'L': M.HUBBARD_L, 'known': list(M.HUBBARD_U)},
         'work': config.WORK,
         'pseudo_set': {'files': pseudofiles.have(), 'MB': pseudofiles.MB},
         'settings': config.load(),
@@ -442,6 +450,9 @@ POST = {
     'rates': lambda q: dm.run(q),
     'settings': settings,
     'cluster_test': cluster.test,
+    'own_check': own.preview,
+    'own_save': own.save,
+    'own_delete': own.delete,
 }
 
 
@@ -547,6 +558,8 @@ GET = {
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
     'speed': lambda q: speed(),
+    'own_source': own.source,
+    'own_template': own.template,
 }
 
 

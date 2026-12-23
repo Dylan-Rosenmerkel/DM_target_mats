@@ -1,0 +1,366 @@
+{
+ "dos": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.691 eV",
+    "seconds": 3.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.682 eV",
+    "seconds": 9.6
+   }
+  },
+  "optB86b-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.704 eV",
+    "seconds": 9.0
+   }
+  },
+  "r2SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.895 eV",
+    "seconds": 14.6
+   }
+  },
+  "M06-L": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.991 eV",
+    "seconds": 29.0
+   }
+  },
+  "GLLB-SC": {
+   "gpaw": {
+    "ok": false,
+    "error": "GPAW failed: AttributeError: 'GPAW' object has no attribute 'comm'. Did you mean: 'comms'?"
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.324 eV",
+    "seconds": 7.0
+   }
+  },
+  "HSE06": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.737 eV",
+    "seconds": 35.1
+   }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": false,
+    "error": "GPAW failed: AttributeError: 'GPAW' object has no attribute 'comm'. Did you mean: 'comms'?"
+   }
+  },
+  "PBE0": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 2.293 eV",
+    "seconds": 32.1
+   }
+  },
+  "B3LYP": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 2.152 eV",
+    "seconds": 29.1
+   }
+  },
+  "EXX": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 7.871 eV",
+    "seconds": 35.1
+   }
+  }
+ },
+ "optics": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 22.4 ",
+    "seconds": 3.5
+   }
+  }
+ },
+ "bands": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.596 eV",
+    "seconds": 4.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.537 eV",
+    "seconds": 12.6
+   }
+  },
+  "optB86b-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.580 eV",
+    "seconds": 11.6
+   }
+  },
+  "r2SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.794 eV",
+    "seconds": 29.1
+   }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.844 eV",
+    "seconds": 41.1
+   }
+  },
+  "GLLB-SC": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.883 eV",
+    "seconds": 8.5
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.380 eV",
+    "seconds": 8.0
+   }
+  },
+  "M06-L": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.092 eV",
+    "seconds": 80.2
+   }
+  },
+  "HSE06": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.737 eV",
+    "seconds": 119.1
+   }
+  },
+  "PBE0": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 2.292 eV",
+    "seconds": 137.2
+   }
+  },
+  "B3LYP": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 2.151 eV",
+    "seconds": 125.2
+   }
+  },
+  "EXX": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 7.870 eV",
+    "seconds": 134.2
+   }
+  }
+ },
+ "gw": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.828 eV",
+    "seconds": 5.5
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.828 eV",
+    "seconds": 5.5
+   }
+  },
+  "vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.796 eV",
+    "seconds": 9.0
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 2.254 eV",
+    "seconds": 17.1
+   }
+  },
+  "r2SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.918 eV",
+    "seconds": 19.6
+   }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.201 eV",
+    "seconds": 38.1
+   }
+  },
+  "HSE06": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.072 eV",
+    "seconds": 119.3
+   }
+  },
+  "PBE0": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.178 eV",
+    "seconds": 158.2
+   }
+  },
+  "rev-vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.789 eV",
+    "seconds": 15.0
+   }
+  },
+  "optB86b-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.812 eV",
+    "seconds": 16.1
+   }
+  },
+  "M06-L": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.002 eV",
+    "seconds": 134.2
+   }
+  },
+  "B3LYP": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 1.102 eV",
+    "seconds": 164.3
+   }
+  },
+  "EXX": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 2.376 eV",
+    "seconds": 203.5
+   }
+  }
+ },
+ "migdal": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "electron shaken loose 1 time in 130 at a recoil of 100 eV",
+    "seconds": 4.0
+   }
+  }
+ },
+ "topology": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 77.0
+   }
+  },
+  "r2SCAN": {
+   "gpaw": {
+    "ok": false,
+    "error": "GPAW failed: NotImplementedError"
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 77.0
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": false,
+    "error": "KeyError: 'Zn'"
+   }
+  },
+  "vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 83.0
+   }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 158.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 290.6
+   }
+  },
+  "optB86b-vdW": {
+   "gpaw": {
+    "ok": true,
+    "result": "ordinary insulator, Z2 0;(000)",
+    "seconds": 248.3
+   }
+  }
+ },
+ "wannier": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "average spread 1.01 A^2",
+    "seconds": 5.8
+   }
+  }
+ },
+ "tddft": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "dielectric constant 56.5, loss peak 24.7 eV",
+    "seconds": 3.5
+   }
+  }
+ },
+ "transport": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "mass of electrons 0.29, of holes 0.32",
+    "seconds": 11.0
+   }
+  }
+ }
+}

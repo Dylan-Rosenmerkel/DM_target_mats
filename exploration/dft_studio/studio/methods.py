@@ -6,7 +6,7 @@ Accuracy numbers marked "this project" are read live from data/benchmarks (accur
 import glob
 import os
 
-from . import REPO, ROOT
+from . import REPO, ROOT, own_calculations, own_functionals
 from .files import data, read_json
 
 _D = os.path.join(ROOT, 'data')
@@ -107,6 +107,40 @@ def custom_check(xc):
     return sorted(xc, key=lambda x: '_C_' in x)
 
 
+def goals():
+    """The questions, followed by the calculations that the user added."""
+    return GOALS + own_calculations.goals()[0]
+
+
+def goal(i):
+    if i.startswith('own_'):
+        return next(
+            (g for g in goals() if g['id'] == i),
+            {'id': i, 'name': 'Your calculation', 'what': '', 'group': 'own', 'own': True},
+        )
+    return get(GOALS, i)
+
+
+def answers(engine, goal_id):
+    """Whether a program can be used for a question."""
+    return goal_id in engine['goals'] or (goal_id.startswith('own_') and engine['id'] == 'gpaw')
+
+
+def library_parts(p):
+    """The libxc parts of a set of parameters if the functional consists of just those, else None."""
+    if p['functional'] == 'libxc':
+        return custom_check(p.get('xc'))
+    f = functional_of(p)
+    return own_functionals.library_parts(f['definition']) if f.get('own') else None
+
+
+def knows(engine, functional):
+    """Whether a program has a functional."""
+    return functional['id'] in engine['functionals'] or bool(
+        functional.get('own') and functional[engine['id']]
+    )
+
+
 def qe_libxc(xc):
     """Quantum ESPRESSO spelling of a libxc combination: six slots LDA x, LDA c, GGA x, GGA c, meta x, meta c; L marks a libxc number."""
     s = ['000I'] * 6
@@ -119,12 +153,22 @@ def qe_libxc(xc):
     return 'XC-' + '-'.join(s)
 
 
+def functionals():
+    """The catalogue, followed by the functionals that the user made."""
+    return FUNCTIONALS + own_functionals.rows()
+
+
 def functional(i):
-    return {'libxc': CUSTOM, 'unknown': UNKNOWN}.get(i) or get(FUNCTIONALS, i)
+    return {'libxc': CUSTOM, 'unknown': UNKNOWN}.get(i) or get(
+        functionals() if i.startswith('own-') else FUNCTIONALS, i
+    )
 
 
 def functional_of(p):
-    """The functional of a set of parameters. A choice from libxc carries the names of its parts and the cost of its family."""
+    """The functional of a set of parameters. A choice from libxc carries the names of its parts and the cost of its family. A functional of
+    the user comes from the run itself, which keeps the definition it was started with."""
+    if p.get('own'):
+        return own_functionals.row(p['own'])
     f = functional(p['functional'])
     if f is not CUSTOM or not p.get('xc'):
         return f
@@ -486,15 +530,27 @@ HUBBARD_U = {
     'U': 4.0,
     'Ce': 4.5,
 }  # eV; common literature choices, starting values only
-HUBBARD_L = {
-    **dict.fromkeys(('Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu'), 'd'),
-    **dict.fromkeys(('Eu', 'Gd', 'Er', 'U', 'Ce'), 'f'),
+SHELLS = {  # (principal quantum number, angular momentum) of the open shell: every element with d or f electrons can have a U
+    (3, 'd'): 'Sc Ti V Cr Mn Fe Co Ni Cu Zn',
+    (4, 'd'): 'Y Zr Nb Mo Tc Ru Rh Pd Ag Cd',
+    (5, 'd'): 'Hf Ta W Re Os Ir Pt Au Hg',
+    (4, 'f'): 'La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu',
+    (5, 'f'): 'Ac Th Pa U Np Pu Am',
 }
-HUBBARD_N = {
-    **dict.fromkeys(('Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu'), 3),
-    **dict.fromkeys(('Eu', 'Gd', 'Er', 'Ce'), 4),
-    'U': 5,
+HUBBARD_N = {e: n for (n, _), names in SHELLS.items() for e in names.split()}
+HUBBARD_L = {e: l for (_, l), names in SHELLS.items() for e in names.split()}
+# what the field starts with where HUBBARD_U has no value from the literature: 4 eV for the narrow 3d and f shells, 2 eV for the wide ones
+HUBBARD_START = {
+    e: HUBBARD_U.get(e, 4.0 if HUBBARD_N[e] == 3 or HUBBARD_L[e] == 'f' else 2.0) for e in HUBBARD_L
 }
+
+
+def default_U(elements):
+    """{element: U in eV} to start with: the elements that usually need one, or else every element with d or f electrons."""
+    usual = sorted(set(elements) & set(HUBBARD_U)) or sorted(set(elements) & set(HUBBARD_START))
+    return {e: HUBBARD_START[e] for e in usual}
+
+
 MAGMOM = {
     'Cr': 3.0,
     'Mn': 4.0,

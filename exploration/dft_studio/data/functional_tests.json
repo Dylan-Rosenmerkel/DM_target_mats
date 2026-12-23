@@ -239,7 +239,7 @@
   "gpaw": {
    "ok": true,
    "gap": 0.882,
-   "seconds": 5.5
+   "seconds": 9.0
   },
   "qe": {
    "ok": false,
@@ -271,8 +271,9 @@
  },
  "M06-L": {
   "gpaw": {
-   "ok": false,
-   "error": "GPAW failed: AssertionError"
+   "ok": true,
+   "gap": 1.082,
+   "seconds": 16.6
   },
   "qe": {
    "ok": true,
@@ -298,14 +299,14 @@
   "gpaw": {
    "ok": true,
    "gap": 1.312,
-   "seconds": 3.5
+   "seconds": 5.0
   }
  },
  "TB09": {
   "gpaw": {
    "ok": true,
    "gap": 1.503,
-   "seconds": 11.0
+   "seconds": 41.1
   },
   "qe": {
    "ok": false,
@@ -323,7 +324,7 @@
   "gpaw": {
    "ok": true,
    "gap": 1.43,
-   "seconds": 41.0
+   "seconds": 56.1
   },
   "qe": {
    "ok": true,
@@ -335,7 +336,7 @@
   "gpaw": {
    "ok": true,
    "gap": 2.046,
-   "seconds": 47.0
+   "seconds": 62.1
   },
   "qe": {
    "ok": true,
@@ -347,7 +348,7 @@
   "gpaw": {
    "ok": true,
    "gap": 2.116,
-   "seconds": 56.0
+   "seconds": 74.1
   },
   "qe": {
    "ok": true,
@@ -380,7 +381,7 @@
   "gpaw": {
    "ok": true,
    "gap": 7.094,
-   "seconds": 68.0
+   "seconds": 80.1
   },
   "qe": {
    "ok": true,
@@ -393,6 +394,11 @@
    "ok": true,
    "gap": 0.699,
    "seconds": 92.0
+  },
+  "gpaw": {
+   "ok": true,
+   "gap": 0.675,
+   "seconds": 7.0
   }
  },
  "optB86b-vdW": {
@@ -400,6 +406,11 @@
    "ok": true,
    "gap": 0.719,
    "seconds": 83.0
+  },
+  "gpaw": {
+   "ok": true,
+   "gap": 0.698,
+   "seconds": 7.0
   }
  },
  "rVV10": {
@@ -421,6 +432,13 @@
    "ok": true,
    "gap": 3.108,
    "seconds": 6.0
+  }
+ },
+ "PBE+U": {
+  "gpaw": {
+   "ok": true,
+   "gap": 1.322,
+   "seconds": 4.0
   }
  }
 }

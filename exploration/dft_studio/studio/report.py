@@ -8,7 +8,7 @@ import glob
 import os
 import re
 
-from . import library, runner, stability
+from . import library, own_functionals, runner, stability
 from . import methods as M
 from . import structures as S
 
@@ -301,6 +301,8 @@ def _functional(job):
     p = job['params']
     f = M.functional_of(p)
     name = ' + '.join(M.custom_check(p.get('xc'))) + ' of libxc' if p['functional'] == 'libxc' else f['name']
+    if f.get('own'):
+        name = own_functionals.sentence(f['definition'])
     out = f'Exchange and correlation were described by {name}'
     keys = _functional_keys(p['functional'])
     if keys:

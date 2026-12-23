@@ -10,7 +10,7 @@ import os
 import numpy as np
 from ase import Atoms
 
-from . import advisor, fermi_surface, magnetic_order, manybody, migdal, stability, transport
+from . import advisor, fermi_surface, magnetic_order, manybody, migdal, own_calculations, stability, transport
 from . import methods as M
 from . import response as X
 from . import structures as S
@@ -818,7 +818,16 @@ def sections(job, r, folder):
         )
     if r.get('converge'):
         extra['recommend'] = recommend(r['converge'])
-    for topic in (stability, manybody, magnetic_order, SC, fermi_surface, migdal, transport):
+    for topic in (
+        stability,
+        manybody,
+        magnetic_order,
+        SC,
+        fermi_surface,
+        migdal,
+        transport,
+        own_calculations,
+    ):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, X.sections, job, r, folder, extra)
     o = X.optics_of(r)
@@ -1484,5 +1493,6 @@ def tables(job, r, extra):
     stability.tables(row, T, extra)
     migdal.tables(row, T, extra)
     transport.tables(r, row, T, extra)
+    own_calculations.tables(r, row, T)
     X.tables(job, r, extra, row, T)
     return T

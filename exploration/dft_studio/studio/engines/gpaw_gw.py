@@ -1,11 +1,14 @@
-"""GPAW job script for quasiparticle energies: one-shot GW (G0W0) on top of a semilocal calculation.
+"""GPAW job script for quasiparticle energies: one-shot GW (G0W0).
+
+The starting point can be any functional: what it used for exchange and correlation is found as the difference between the energy of a state and
+its energy without that part (LOCAL in gpaw_full.py; the same as GPAW's own numbers to 1e-6 eV for PBE, van der Waals functionals and PBE+U).
 
 gw() returns the part of calc.py that follows the shared header (see gpaw.py). SPIN_ORBIT is shared with gpaw_topology.py."""
 
 import math
 
 from .gpaw_excited import PLANE
-from .gpaw_full import FULL
+from .gpaw_full import FULL, HYBRID, LIGHT, LOCAL, nonlocal_potential
 
 SPIN_ORBIT = '''
 
@@ -40,11 +43,27 @@ else:
     direct = int(np.argmin(e[0, :, nocc] - e[0, :, nocc - 1]))
     points = sorted({int(np.argmax(e[0, :, nocc - 1])), int(np.argmin(e[0, :, nocc])), direct, int(np.argmin(np.linalg.norm(k, axis=1)))})
 
+# ---- GW takes out the exchange and correlation of the functional and puts its own in, state by state. Both parts for the bands to correct
+progress(1, 100, 'Exact exchange')
+bare = energies_in(calc, 'null')[:, points][:, :, FIRST:LAST]     # all energies but exchange and correlation, and the Hubbard U
+keep, calc.dft.pot_calc.xc = calc.dft.pot_calc.xc, create_functional('null', calc.dft.pot_calc.fine_grid)
+fock = NonSelfConsistentHybridXCCalculator.from_dft_calculation(calc.dft, 'EXX', log=None)._calculate(calc.dft.ibzwfs, FIRST, LAST, points)[2]
+calc.dft.pot_calc.xc = keep
+calc.write('ground.gpw', 'all')
+
 # ---- empty states: as many bands as there are plane waves below the cutoff of the response
-calc.write('ground.gpw', 'all')                               # few bands: enough for the exchange part
 progress(1, 100, f'Computing {BANDS} bands')
-full_bands(calc, BANDS)
+FULLBANDS(calc, BANDS)
 calc.write('empty.gpw', 'all')
+LIGHT
+
+class Exchange:
+    """What G0W0 asks for: the exchange and correlation of the functional, and the exact exchange, in Hartree [spin, k, band]."""
+
+    def calculate(self, n1, n2, kpt_indices):
+        assert (n1, n2, list(kpt_indices)) == (FIRST, LAST, points)
+        return (eigenvalues(calc)[0][:, points][:, :, FIRST:LAST] - bare) / 27.211386245988, fock / 27.211386245988
+
 
 # ---- G0W0:  E = e + Z <n| Sigma(e) - v_xc |n>,  Sigma = i G W
 # 'WS': the bare Coulomb interaction is cut off at the edge of the k-point supercell, as in the exchange part. In silicon this gives with
@@ -53,7 +72,7 @@ if world.rank == 0:                                           # left over from a
     shutil.rmtree('qcache_gw', ignore_errors=True)
 world.barrier()
 gw = G0W0('empty.gpw', filename='gw', bands=(FIRST, LAST), kpts=points, ecut=ECUT_GW, ecut_extrapolation=EXTRAPOLATE, integrate_gamma='WS', **FREQUENCIES)
-gw.exx_vxc_calculator = EXXVXCCalculator('ground.gpw', world=world, snapshotfile_prefix='gw')
+gw.exx_vxc_calculator = Exchange()
 for iq in range(gw.nqpts):                                    # one momentum at a time
     progress(2 + iq, gw.nqpts + 4, f'Screened interaction, momentum {iq + 1} of {gw.nqpts}')
     gw.calculate(qpoints=[iq])
@@ -166,7 +185,19 @@ def gw(p, s, o, f, c):
         )
     )
     path = f"path='{o['path']}', " if o.get('path') else ''
-    text = c['ground']('100', forces=False) + settings + (SPIN_ORBIT if soc else '') + FULL + GW
+    text = (
+        c['ground']('100', forces=False)
+        + settings
+        + (SPIN_ORBIT if soc else '')
+        + FULL
+        + (HYBRID if c['hyb'] else '')
+        + LOCAL
+    )
+    many = GW.replace('FULLBANDS', 'full_bands_of_hybrid' if c['hyb'] else 'full_bands')
+    if nonlocal_potential(f, p):
+        text += LIGHT
+        many = many.replace('LIGHT\n', "light(calc, energies_in(calc, 'PBE'))\n")
+    text += many.replace('LIGHT\n', '')
     text += PATH.format(path=path, npoints=int(o.get('npoints') or 120), more=more, converged=converged)
     if soc:
         text += COUPLED.format(converged=converged)

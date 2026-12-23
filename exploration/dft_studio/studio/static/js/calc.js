@@ -433,7 +433,19 @@ const SECTIONS = [
   ['start', 'Start here'],
   ['property', 'Properties'],
   ['advanced', 'Beyond the basics'],
+  ['own', 'Yours'],
 ];
+/* the fields of a goal; those of an added calculation come from its file */
+const optionsOf = id =>
+  GOAL_OPTIONS[id] ||
+  Object.entries(goal(id).options || {}).map(([key, o]) => [
+    key,
+    o.name,
+    o.value,
+    o.help,
+    o.choices ? 'menu' : { boolean: 'check', string: 'text' }[typeof o.value],
+    o.choices,
+  ]);
 
 /* ---- state of the page; survives visits to other pages */
 class Draft {
@@ -466,6 +478,7 @@ class Draft {
     this.xc = xc || [];
     this.cores = cores;
     if (BUILT[g]) this.build = { goal: g, extra, kpts: rest.kpts };
+    if (extra && extra.source) this.source = extra.source; // the file of an added calculation, should it be gone by now
   }
 
   /* the cluster it will run on; one that is no longer in Settings does not count */
@@ -555,7 +568,7 @@ class Draft {
       goal: this.goal,
       structure: m.structure,
       params: { ...this.params, options: this.options() },
-      extra: this.build ? this.build.extra : {},
+      extra: this.build ? this.build.extra : this.source ? { source: this.source } : {},
       ...this.target(),
       material_id: m.id,
       gap_exp: m.gap,
@@ -622,6 +635,10 @@ page('new', async (box, r) => {
     S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
   S.mem.reuse = null;
   if (r.q.goal) S.mem.draft.goal = r.q.goal;
+  if (r.q.functional) {
+    S.mem.draft.touched = { functional: r.q.functional, engine: 'gpaw' };
+    S.mem.draft.params = null;
+  }
   /* a surface, junction or defect has to be built from the crystal first */
   const { goal: asked, build, material } = S.mem.draft;
   if (BUILDER[asked] && !build) {
@@ -662,7 +679,7 @@ const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + 
 /* what a functional gets wrong in the quantity that is asked for */
 const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc'];
 const weakness = (f, g) =>
-  f.id === 'libxc'
+  f.id === 'libxc' || f.own
     ? ''
     : g === 'stability'
       ? f.id === 'PBE' && 'Against the elements: compounds 0.1 to 0.3 eV per atom too weakly bound.'
@@ -888,9 +905,9 @@ class CalcPage {
     const now = d.mode === 'recipe' ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
     return [
       h('p.muted', now.what),
-      ...SECTIONS.map(([group, title]) =>
-        h('div', h('h3', title), h('div.picks', S.boot.goals.filter(g => g.group === group).map(asked))),
-      ),
+      ...SECTIONS.map(([group, title]) => [title, S.boot.goals.filter(g => g.group === group)])
+        .filter(([, L]) => L.length)
+        .map(([title, L]) => h('div', h('h3', title), h('div.picks', L.map(asked)))),
       h(
         'div',
         h('h3', 'Several at once, with one property sheet'),
@@ -975,12 +992,14 @@ class CalcPage {
   functionalBody() {
     const d = this.d;
     const fits = d.advice.functionals;
-    const all = [...S.boot.functionals].sort((a, b) => FIT_ORDER[fits[a.id].fit] - FIT_ORDER[fits[b.id].fit]);
-    const short = all.filter(f => ['best', 'good'].includes(fits[f.id].fit)).slice(0, 6);
+    const fit = f => (fits[f.id] || {}).fit || 'ok';
+    const all = [...S.boot.functionals].sort((a, b) => FIT_ORDER[fit(a)] - FIT_ORDER[fit(b)]);
+    const short = all.filter(f => ['best', 'good'].includes(fit(f))).slice(0, 6);
     const current = fn(d.params.functional);
     if (!short.some(f => f.id === current.id)) short.push(current);
     const choose = f => {
       d.set('functional', f.id);
+      delete d.params.own; // the definition that a repeated run brought along
       if (f.needs_U && !Object.keys(d.params.U || {}).length) d.set('U', this.defaultU());
       if (f.id === 'libxc') d.params.xc = d.xc;
       if (!this.runsWith(f, d.params.engine)) {
@@ -1035,8 +1054,13 @@ class CalcPage {
     );
   }
 
+  /* whether a program can use a functional for the question at hand; why it cannot is in this.refusal() */
   runsWith(f, engineId) {
-    return !!f[engineId];
+    return !!f[engineId] && !this.refusal(f, engineId);
+  }
+
+  refusal(f, engineId) {
+    return ((this.d.advice.functionals[f.id] || {}).engines || {})[engineId];
   }
 
   enginePick(e, f) {
@@ -1044,7 +1068,7 @@ class CalcPage {
     const status = S.boot.status[e.id] || {};
     const can = this.runsWith(f, e.id) && e.goals.includes(d.goal);
     const state = !can
-      ? h('span.tag', this.runsWith(f, e.id) ? 'Not for this question' : `No ${f.name}`)
+      ? h('span.tag', f[e.id] ? 'Not for this question' : `No ${f.name}`)
       : status.ok
         ? h('span.tag.ok', e.runs ? 'Ready' : 'Writes input files')
         : h('span.tag.warn', 'Not installed here');
@@ -1055,7 +1079,7 @@ class CalcPage {
         'aria-pressed': String(d.params.engine === e.id),
         'aria-disabled': String(!can),
         onclick: () => {
-          if (!can) return toast(`${e.name} cannot do this combination in Studio.`);
+          if (!can) return toast(this.refusal(f, e.id) || `${e.name} cannot do this combination in Studio.`);
           d.set('engine', e.id);
           delete d.touched.ecut;
           d.suitCutoff();
@@ -1083,8 +1107,11 @@ class CalcPage {
   }
 
   defaultU() {
-    const els = this.d.material.info.elements.filter(e => S.boot.hubbard.U[e]);
-    return Object.fromEntries(els.map(e => [e, S.boot.hubbard.U[e]]));
+    const { U, known } = S.boot.hubbard;
+    const all = this.d.material.info.elements.filter(e => U[e]);
+    const usual = all.filter(e => known.includes(e));
+    const els = usual.length ? usual : all;
+    return Object.fromEntries(els.map(e => [e, U[e]]));
   }
 
   /* ---- grid: how finely momentum and space are sampled */
@@ -1143,7 +1170,7 @@ class CalcPage {
       all.forEach((n, i) => (boxes[i].value = n));
       changed('kpts', all);
     };
-    const own = (GOAL_OPTIONS[d.goal] || []).filter(([key]) => (GRIDS[d.goal] || []).includes(key));
+    const own = optionsOf(d.goal).filter(([key]) => (GRIDS[d.goal] || []).includes(key));
     const reset = guard(async () => {
       delete d.touched.kpts;
       delete d.touched.ecut;
@@ -1285,7 +1312,7 @@ class CalcPage {
       main,
       flags,
       f.needs_U && this.hubbardFields(p, changed),
-      GOAL_OPTIONS[d.goal] && this.optionFields(p),
+      this.optionFields(p),
       h(
         'div.stack',
         more('Expert settings', 'convergence limits, cores, extra files', () =>
@@ -1316,7 +1343,7 @@ class CalcPage {
                 changed('U', U);
               },
               { min: 0, step: 0.5 },
-              'Common value: ' + S.boot.hubbard.U[e] + ' eV',
+              `${S.boot.hubbard.known.includes(e) ? 'Common value' : 'A value to start from'}: ${S.boot.hubbard.U[e]} eV`,
             ),
           ),
       ),
@@ -1328,7 +1355,7 @@ class CalcPage {
     const rules = APPLIES[d.goal] || {};
     const fine = new Set(FINE[d.goal] || []);
     const grids = GRIDS[d.goal] || [];
-    const L = GOAL_OPTIONS[d.goal].filter(
+    const L = optionsOf(d.goal).filter(
       ([key]) => !grids.includes(key) && (!rules[key] || rules[key](p, d.material)),
     );
     if (!L.length) return null;
@@ -1380,6 +1407,7 @@ class CalcPage {
       const set = v => put(key, v);
       if (kind === 'check') checks.push(check(label, value, set, hint));
       else if (kind === 'choice') choices.push(this.optionChoice(label, value, picks, set));
+      else if (kind === 'menu') fields.push(field(label, select(picks, value, set), hint));
       else if (kind === 'pick') choices.push(this.optionPick(p, option, value, set));
       else if (kind === 'sci') fields.push(sciField(label, value, set, hint));
       else if (kind === 'text' || kind === 'list') {

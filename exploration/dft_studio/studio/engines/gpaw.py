@@ -3,15 +3,18 @@ copied to any machine. What the interface previews is exactly what runs."""
 
 import os
 
-from .. import fermi_surface
+from .. import fermi_surface, own_calculations
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
 from . import (
     gpaw_excited,
+    gpaw_fixed,
+    gpaw_full,
     gpaw_gw,
     gpaw_magnetic,
     gpaw_migdal,
+    gpaw_own,
     gpaw_stability,
     gpaw_topology,
     gpaw_transport,
@@ -135,6 +138,22 @@ def spin_orbit(calc):
     return np.asarray(soc_eigenstates(calc, **kw).eigenvalues())[None]
 '''
 
+# meta-GGAs and spin-orbit coupling. PbTe, InSb and Ge: LDA in place of PBE there moves the bands near the gap by 0.2 meV or less
+SPHERE = '''
+
+def spherical_potential():
+    """Spin-orbit coupling asks for the potential inside the sphere of each atom, and GPAW has no such form of a meta-GGA. PBE stands in:
+    so close to the nucleus its own field is all that counts."""
+    from gpaw import spinorbit
+    from gpaw.xc import XC as functional
+
+    own = spinorbit.get_radial_potential_derivative
+    spinorbit.get_radial_potential_derivative = lambda setup, xc, *more, **kw: own(setup, functional('PBE'), *more, **kw)
+
+
+spherical_potential()
+'''
+
 FERMI = '''
 
 def near_fermi(e, k, ef, nel, per_band, near=0.4):
@@ -178,6 +197,23 @@ use_datasets('{name}')
 """
 
 
+# van der Waals functionals that GPAW has no name for: (the one to start from, its exchange, the exchange to put there)
+EXCHANGES = {
+    'rev-vdW-DF2': ('vdW-DF2', 'GGA_X_RPW86', 'GGA_X_B86_R'),
+    'optB86b-vdW': ('vdW-DF', 'GGA_X_PBE_R', 'GGA_X_OPTB86B_VDW'),
+}
+EXCHANGE = """# GPAW has no name for this functional but knows all its parts: it is {base} with another exchange
+def use_exchange(old, new):
+    from gpaw.xc import vdw
+
+    make = vdw.LibXC
+    vdw.LibXC = lambda name: make(name.replace(old, new))
+
+
+use_exchange('{old}', '{new}')
+"""
+
+
 def datasets(xc, elements):
     """Name of the PAW datasets to use in place of the ones GPAW would look for, or None when those exist."""
     if xc.startswith('LDA_'):
@@ -201,6 +237,8 @@ def script(job):
     soc = bool(p.get('soc')) and g in ('scf', 'bands')
     spin = bool(p.get('spin'))
     xc = '+'.join(M.custom_check(p.get('xc'))) if p['functional'] == 'libxc' else f['gpaw']
+    swap = EXCHANGES.get(xc)
+    xc = swap[0] if swap else xc
     mom = M.starting_moments([a[0] for a in s['atoms']], p) or None
     extra = {}
     if p.get('U') and f.get('needs_U'):
@@ -211,19 +249,20 @@ def script(job):
         extra['symmetry'] = {'symmorphic': False}
     nsoc = 100 if set(els) & HEAVY else 30
     opts = dict(p.get('options') or {})
-    response = {}
+    response, many = {}, None  # bands to converge, bands that a response uses
     if g == 'optics':
         n = max(20, 6 * len(s['atoms']))
         extra['nbands'] = 'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -n
         response = {'bands': 'all' if opts.get('all_bands') else -max(2, n // 10)}
+        many = int(opts.get('nbands', 0)) or sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) // 2 + n
     elif g == 'tddft':
         n, spare = gpaw_excited.response_bands(
             s, opts, sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms'])
         )
-        extra['nbands'], response = n + spare, {'bands': n}
+        extra['nbands'], response, many = n + spare, {'bands': n}, n
     elif g == 'gw':
         n = int(opts.get('nc') or 4)
-        extra['nbands'], extra['parallel'] = -(n + 8), {'domain': 1}
+        extra['nbands'], extra['parallel'] = -(n + 8), {'domain': 1, 'band': 1}
         response = {'bands': -4}
     elif g == 'transport':
         extra['parallel'] = {'domain': 1, 'band': 1}
@@ -232,6 +271,10 @@ def script(job):
         s = gpaw_topology.centred(s)
     elif soc and g == 'scf':
         extra['nbands'] = -nsoc
+    if g in ('optics', 'tddft') and gpaw_full.nonlocal_potential(f, p):
+        extra['parallel'] = {'domain': 1, 'band': 1}
+        if hyb:  # a few bands for the electron cycle; the empty ones follow
+            del extra['nbands'], response['bands']
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
@@ -246,6 +289,8 @@ def script(job):
         'from gpaw import GPAW, PW, FermiDirac',
         'from gpaw.mpi import world',
     ]
+    if f.get('own'):
+        imp += gpaw_own.IMPORTS
     if soc or g == 'topology' or (g == 'gw' and p.get('soc')):
         imp.insert(0, 'import inspect')
         imp.append('from gpaw.spinorbit import soc_eigenstates')
@@ -284,10 +329,14 @@ def script(job):
         ]
     if g == 'gw':
         imp.insert(imp.index('import time'), 'import shutil')
-        imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0, EXXVXCCalculator')
-        imp.append('from scipy.ndimage import map_coordinates')
+        imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0')
+        imp += [
+            'from gpaw.new.pw.nschse import NonSelfConsistentHybridXCCalculator',
+            'from gpaw.new.xc import create_functional',
+            'from scipy.ndimage import map_coordinates',
+        ]
     H = [
-        f'"""{job["name"]}: {M.get(M.GOALS, g)["name"]} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
+        f'"""{job["name"]}: {M.goal(g)["name"]} with GPAW and {f["name"]}. Written by DFT Studio.\n\nRun it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py\n'
         f'Text output goes to gpaw.txt (further calculations: gpaw_2.txt, ...), numbers to results.json.\n"""',
         '\n'.join(imp),
     ]
@@ -300,7 +349,7 @@ def script(job):
     # a tenth of the electrons, as GPAW does where it can
     empty = round(max(0.5, 0.1 * sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) / len(s['atoms'])), 2)
     H.append(
-        f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in p['kpts'])})              # k-points along each reciprocal vector\n"
+        f"# ---- settings\nXC = '{xc}'{note}\nECUT = {float(p['ecut']):g}                    # plane-wave cutoff, eV\nKPTS = ({', '.join(str(int(x)) for x in (coarse(p['kpts']) if hyb and g == 'dos' else p['kpts']))})              # k-points along each reciprocal vector\n"
         f'SMEARING = {float(p["smearing"]):g}               # Fermi-Dirac width, eV\nCONVERGENCE = {conv!r}\nEMPTY = {empty:g}                     # empty bands for each atom, besides four\nEXTRA = {extra!r}'
         + (
             '       # symmorphic: False also uses screw axes and glide planes: fewer k-points, and a grid that fits them'
@@ -309,7 +358,11 @@ def script(job):
         )
     )
     H.append(disp)
-    own = datasets(xc, set(els))
+    own = f['datasets'] if f.get('own') else datasets(xc, set(els))
+    if f.get('own'):
+        H.append(gpaw_own.preamble(f).strip('\n'))
+    if swap:
+        H.append(EXCHANGE.format(base=swap[0], old=swap[1], new=swap[2]).strip('\n'))
     if own:
         H.append(DATASETS.format(name=own).strip('\n'))
     if g not in ('interface', 'magnetic', 'stability'):
@@ -351,14 +404,14 @@ def script(job):
         )
 
     plan = {}
-    B = BODY[g](
+    B = (_own if g.startswith('own_') else BODY[g])(
         p,
         s,
         opts,
         f,
         {
             'plan': plan,
-            'nbands': response.get('bands'),
+            'nbands': many,
             'soc': soc,
             'spin': spin,
             'nsoc': nsoc,
@@ -369,6 +422,14 @@ def script(job):
             'job': job,
         },
     )
+    helpers, B = gpaw_fixed.adapt(f, B)
+    if g in ('optics', 'tddft'):
+        light, B = gpaw_full.with_light(f, p, B, many)
+        helpers += light
+    if 'soc_eigenstates' in ''.join(H) + B and gpaw_full.meta_gga(f, p):
+        H.append(SPHERE.strip('\n'))
+    if helpers:
+        H.append(helpers)
     text = '\n\n'.join(x.strip('\n') for x in H) + '\n\n\n' + B.strip('\n')
     if g == 'wannier':  # two more programs follow
         return text + "\n\nprogress(3, 6, 'Neighbours of every k-point')\n", plan
@@ -548,7 +609,7 @@ def _bands(p, s, o, f, c):
 
 # ---- bands along the standard path between high-symmetry points, with the density kept fixed
 progress(1, {3 if soc else 2}, 'Bands along the path')
-path = atoms.cell.bandpath({"path='" + o['path'] + "', " if o.get('path') else ''}npoints={int(o.get('npoints', 120))})
+path = atoms.cell.bandpath({"path='" + o['path'] + "', " if o.get('path') else ''}npoints={int(o.get('npoints') or (60 if c['hyb'] else 120))})
 x, ticks, labels = path.get_linear_kpoint_axis()
 nshow = int(np.ceil(nel / 2)) + {int(o.get('empty', 12))}                       # bands to converge and plot
 b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=nshow + {c['nsoc'] if soc else 6}, convergence={{'bands': nshow{' + ' + str(c['nsoc'] - 6) if soc else ''}}}, txt='bands.txt')
@@ -594,9 +655,27 @@ if not gp['metal']:
     )
 
 
+DENSE = """
+
+# ---- the same potential on the grid for the density of states. The electron cycle above used every second point: exact exchange is
+# slow, and that part of it needs far fewer points
+progress(1, 3, 'States on the dense grid')
+KPTS = {grid}
+calc = calc.fixed_density(kpts={{'size': KPTS, 'gamma': True}}, update_fermi_level=True, txt='dense.txt')
+e, k = eigenvalues(calc)
+gap = edges(e, k, nel, fermi_level(calc), 3 - nspin)
+save(gap=gap, nk_ibz=len(k))"""
+
+
+def coarse(grid):
+    """The grid on which a hybrid finds its density before a run that needs a dense one."""
+    return [(int(n) + 1) // 2 for n in grid]
+
+
 def _dos(p, s, o, f, c):
     return (
         c['ground'](2)
+        + (DENSE.format(grid=tuple(int(n) for n in p['kpts'])) if c['hyb'] else '')
         + f"""
 
 # ---- density of states, total and by element and orbital
@@ -604,6 +683,8 @@ progress(1, 2, 'Projecting the states onto atoms')
 WIDTH = {float(o.get('width', 0.1)):g}                    # Gaussian broadening, eV
 ref = gap['vbm'] if not gap['metal'] else calc.get_fermi_level()
 E = np.linspace(e.min() - 1, ref + {float(o.get('emax', 10)):g}, 1500)
+if not hasattr(calc, 'comm'):                               # TB09 and GLLB-SC run in the older code inside GPAW, which lacks this name
+    calc.comm = calc.world
 d = calc.dos(shift_fermi_level=False)                       # energies on the same scale as E
 
 
@@ -1003,6 +1084,10 @@ def _axes_cubic(at):
     return any(np.allclose(np.abs(r), cyc, atol=1e-3) for r in cart)
 
 
+def _own(p, s, o, f, c):
+    return own_calculations.MAIN.replace('{options!r}', repr(c['job']['extra']['options']))
+
+
 BODY = {
     'scf': _scf,
     'relax': _relax,
@@ -1032,7 +1117,11 @@ def build(job):
 
     text, plan = script(job)
     files = {'calc.py': text}
+    if job['goal'].startswith('own_'):
+        files['calculation.py'] = job['extra']['source']
     steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
+    if "'band': 1" in text:  # the processes share out the k-points and nothing else
+        steps[0]['each_k'] = True
     if job['goal'] == 'wannier':
         files['overlaps.py'] = gpaw_excited.overlaps(job, plan)
         steps += [

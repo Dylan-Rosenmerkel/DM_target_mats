@@ -17,7 +17,7 @@ def build(job):
     from ..structures import from_dict, write
 
     p, g, s = job['params'], job['goal'], job['structure']
-    f = M.functional(p['functional'])
+    f = M.functional_of(p)
     at = from_dict(s)
     at.set_initial_magnetic_moments(M.initial_moments(s, p))
     at = at[np.argsort(at.numbers, kind='stable')]

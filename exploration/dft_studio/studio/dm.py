@@ -24,7 +24,7 @@ import numpy as np
 from dmtargets import constants as C
 from dmtargets.halo import eta as _eta
 
-from . import REPO, migdal
+from . import REPO, interactions, migdal
 from . import response as X
 from .files import read_json
 
@@ -153,8 +153,16 @@ def mu(m, M=C.m_e):
     return m * M / (m + M)
 
 
-def form(model, p):
-    """|F(q)| relative to q0 for a model."""
+def models():
+    """The menu, followed by the interactions that the user wrote."""
+    return MODELS + interactions.models()
+
+
+def form(model, p, m=None):
+    """|F(q)| relative to q0 for a model. m: mass of the dark matter, for formulas of the user that contain it."""
+    if isinstance(model, dict):
+        V = interactions.strength(model, p)
+        return lambda q: np.abs(V(q, m) / V(Q0, m))
     if model in ('millicharge',):
         return lambda q: (Q0 / q) ** 2
     if model == 'edm':
@@ -167,6 +175,8 @@ def sigma_e(model, p, m):
     """Reference cross section (cm^2) at q0 for the couplings of a model."""
     m = np.asarray(m, float)
     u = mu(m)
+    if isinstance(model, dict):
+        return u**2 * interactions.strength(model, p)(Q0, m) ** 2 / math.pi / CM2
     a = C.alpha
     if model in ('dark_photon', 'inelastic'):
         s = 16 * math.pi * a * p['alpha_D'] * p['eps'] ** 2 * u**2 / (Q0**2 + p['m_med'] ** 2) ** 2
@@ -430,6 +440,27 @@ def rate(r, m, F, sigma=1.0, delta=0.0, emin=None):
     return float(np.trapezoid(d, w))
 
 
+def sigma_n(model, p, m):
+    """Cross section of one proton or neutron (cm^2) at q0 = m v0."""
+    if not model.get('own'):
+        return np.full(np.shape(m), p['sigma_n'])
+    m = np.asarray(m, float)
+    return (
+        mu(m, interactions.CONSTANTS['m_n'][0]) ** 2
+        * interactions.strength(model, p)(m * C.v0, m) ** 2
+        / math.pi
+        / CM2
+    )
+
+
+def carrier(model, p, m):
+    """What migdal.falloff() needs: the mass of the carrier, or the potential itself."""
+    if not model.get('own'):
+        return p.get('m_med', INF)
+    V = interactions.strength(model, p)
+    return lambda q: V(q, m)
+
+
 def pairs(w, gap, eeh=None):
     """Number of electron-hole pairs for a deposit w: 1 + floor((w - gap)/eeh); eeh defaults to 3 x gap (Si: 3.6-3.8 eV)."""
     return np.where(w >= gap, 1 + np.floor((w - gap) / (eeh or 3 * gap)), 0).astype(int)
@@ -448,7 +479,14 @@ def absorption(r, m, model, coupling=1.0):
             * coupling**2
         )
     if r.get('eps2') is None:
-        raise ValueError('this response has no Im eps stored. Use an optics run, or the estimate')
+        raise ValueError('This response has no Im eps stored. Use an optics run, or the estimate.')
+    if model == 'unscreened':
+        return (
+            R.absorption_rate_per_kappa2(
+                np.interp(m, r['w0'], r['eps2'], left=0, right=0) * (m >= r['gap']), r['density']
+            )
+            * coupling**2
+        )
     return (
         R.alp_rate_per_gaee2(
             np.interp(m, r['w0'], r['eps2'], left=0, right=0) * (m >= r['gap']), m, r['density']
@@ -519,7 +557,7 @@ def phonon_rate(folder, masses, sigma_n=1.0, m_med=INF, emin=1e-3, nq=48, ndir=2
         V = abs(np.linalg.det(np.array(u.cell))) / HBARC_A**3
         rT = np.array(u.masses).sum() * C.gram * 1.66053907e-24 / (V * HBARC_A**3 * 1e-24) / C.cm**3
         q0 = m * C.v0
-        F2 = np.ones(len(q)) if m_med == INF else ((q0**2 + m_med**2) / (q**2 + m_med**2)) ** 2
+        F2 = migdal.falloff(q, q0, m_med)
         ok = w > emin
         vmin = np.where(ok, w, 1.0) / q[:, None, None] + q[:, None, None] / (2 * m)
         G = np.where(ok, s / np.where(ok, w, 1.0) * _eta(vmin.ravel()).reshape(vmin.shape), 0.0) / (
@@ -542,7 +580,10 @@ def phonon_rate(folder, masses, sigma_n=1.0, m_med=INF, emin=1e-3, nq=48, ndir=2
 # ---------------------------------------------------------------- what the interface asks for
 def run(req):
     """One Rate Lab request -> spectra, rates against mass and reach."""
-    mid = next(x for x in MODELS if x['id'] == req['model'])
+    mid = next((x for x in models() if x['id'] == req['model']), None)
+    if mid is None:
+        raise ValueError('This interaction does not exist any more.')
+    law = mid if mid.get('own') else mid['id']
     p = {x['id']: float(x['default']) for x in mid['params']}
     p.update({k: float(v) for k, v in (req.get('params') or {}).items() if v not in (None, '')})
     expo = float(req.get('exposure', 1.0))
@@ -559,15 +600,18 @@ def run(req):
         if not os.path.exists(os.path.join(d, 'phonopy.yaml')):
             raise ValueError('This run has no phonons. Choose a finished phonon run.')
         m = np.geomspace(3e3, 1e6, 16)
-        sig = p['sigma_n']
         emin = float(req.get('emin') or 1e-3)
-        R, _ = phonon_rate(d, m, sig, p.get('m_med', INF), emin)
-        ms = float(req.get('mass', 1e5))
-        _, sp = phonon_rate(d, [min(ms, 1e6)], sig, p.get('m_med', INF), emin)
+
+        def one(x, sigma):
+            return phonon_rate(d, [x], sigma, carrier(mid, p, x), emin)
+
+        unit = [one(x, 1.0)[0][0] for x in m]
+        ms = min(float(req.get('mass', 1e5)), 1e6)
+        _, sp = one(ms, float(sigma_n(mid, p, ms)))
         out.update(
             masses=m.tolist(),
-            rate=R,
-            reach=[None if not r else sig * nev / (r * expo) for r in R],
+            rate=[u * float(s) for u, s in zip(unit, sigma_n(mid, p, m))],
+            reach=[nev / (u * expo) if u else None for u in unit],
             reach_label='σ̄_n (cm²)',
             spectrum=sp,
             quality='Phonons from your finite-displacement run; one-phonon rate averaged over directions.',
@@ -583,35 +627,43 @@ def run(req):
         warning=r.get('warning'),
     )
     if mid['channel'] == 'migdal':
-        return shaken(r, p, req, out)
+        return shaken(r, mid, p, req, out)
     if r.get('migdal'):
         raise ValueError(
             'This run holds the Migdal effect only. For dark matter that couples to electrons choose a loss function.'
         )
     if mid['channel'] == 'absorption':
         m = np.geomspace(max(r['gap'], 0.02), r['w0'][-1], 260)
-        k = p.get('kappa', p.get('gae', 1.0))
-        R = absorption(r, m, req['model'], k)
-        u = absorption(r, m, req['model'], 1.0)
+        if mid.get('own'):  # the strength may depend on the energy; the reach is that of a constant one
+            u = absorption(r, m, 'unscreened' if mid['bare'] else 'absorb_vector', 1.0)
+            R = u * interactions.strength(mid, p)(m, m) ** 2
+        else:
+            R, u = (absorption(r, m, law, k) for k in (p.get('kappa', p.get('gae', 1.0)), 1.0))
         with np.errstate(divide='ignore'):
             out.update(
                 masses=m.tolist(),
                 rate=R.tolist(),
                 reach=[float(x) if np.isfinite(x) else None for x in np.sqrt(nev / (u * expo))],
-                reach_label='κ' if req['model'] == 'absorb_vector' else 'g_ae',
+                reach_label={'absorb_vector': 'κ', 'absorb_alp': 'g_ae'}.get(
+                    law if isinstance(law, str) else '', 'k'
+                ),
             )
         return out
-    F = form(req['model'], p)
-    de = p.get('delta', 0.0) if req['model'] == 'inelastic' else 0.0
+
+    def shape(m):
+        return form(law, p, m)
+
+    de = p.get('delta', 0.0) if law == 'inelastic' else 0.0
     emin = float(req.get('emin') or 0) or None
     ms = float(req.get('mass', 1e7))
     lo = 2 * max(r['gap'] + de, 1e-3) / (C.vE + C.vesc) ** 2 * 1.02
     M = np.geomspace(max(lo, 1e3), 1e6 if r.get('phonon') else 1e9, 34)
     if r.get('phonon'):
         ms = min(ms, 1e6)
-    u = np.array([rate(r, m, F, 1.0, de, emin) for m in M])
-    s = sigma_e(req['model'], p, M)
-    w, d = spectrum(r, ms, F, float(sigma_e(req['model'], p, ms)), de)
+    u = np.array([rate(r, m, shape(m), 1.0, de, emin) for m in M])
+    s = sigma_e(law, p, M)
+    F, at_mass = shape(ms), float(sigma_e(law, p, ms))
+    w, d = spectrum(r, ms, F, at_mass, de)
     eeh = req.get('eeh')
     out.update(
         masses=M.tolist(),
@@ -620,7 +672,7 @@ def run(req):
         reach=[float(nev / (x * expo)) if x > 0 else None for x in u],
         reach_label='σ̄_e (cm²)',
         mass=ms,
-        sigma_at_mass=float(sigma_e(req['model'], p, ms)),
+        sigma_at_mass=at_mass,
         rate_at_mass=float(np.trapezoid(d, w)),
         m_min=lo / 1.02,
         spectrum={'w': w.tolist(), 'dR': d.tolist()},
@@ -637,22 +689,22 @@ def run(req):
     dw = np.gradient(w)
     out['pairs'] = [{'n': int(k), 'rate': float((d * dw)[n == k].sum())} for k in range(1, 8)]
     if r.get('zone') and req.get('direction'):
-        out['daily'] = daily(r, F, de, ms, M, u, req, emin)
+        out['daily'] = daily(r, shape, de, ms, M, u, req, emin)
     return out
 
 
-def shaken(r, p, req, out):
+def shaken(r, model, p, req, out):
     """The rate through the Migdal effect. req: as for run(); out: what run() knows so far."""
     if not r.get('migdal'):
         raise ValueError(
             'This model needs the run "Migdal effect" of the material. A loss function does not say how strongly the electrons feel the moving nucleus.'
         )
-    sig, med = p['sigma_n'], p.get('m_med', INF)
     emin = float(req.get('emin') or 0) or None
     lo = 2 * r['gap'] / (C.vE + C.vesc) ** 2
     M = np.geomspace(1.02 * lo, 1e9, 34)
-    unit = np.array([migdal.rate(r, m, med, 1.0, emin) for m in M])
+    unit = np.array([migdal.rate(r, m, carrier(model, p, m), 1.0, emin) for m in M])
     ms = max(float(req.get('mass', 1e8)), M[0])
+    sig, med = float(sigma_n(model, p, ms)), carrier(model, p, ms)
     w, d = migdal.spectrum(r, ms, med, sig)
     seen = w >= max(r['gap'], emin or 0)
     w, d = w[seen], d[seen]
@@ -660,7 +712,7 @@ def shaken(r, p, req, out):
     n = pairs(w, r['gap'], float(req['eeh']) if req.get('eeh') else None)
     out.update(
         masses=M.tolist(),
-        rate=(unit * sig).tolist(),
+        rate=(unit * sigma_n(model, p, M)).tolist(),
         reach=[float(out['events'] / (x * out['exposure'])) if x > 0 else None for x in unit],
         reach_label='σ̄_n (cm²)',
         mass=ms,
@@ -673,16 +725,19 @@ def shaken(r, p, req, out):
     return out
 
 
-def daily(r, F, delta, mass, masses, unit, req, emin):
-    """How the rate changes as the Earth turns the crystal through the dark-matter wind: the curve at one mass and its size against mass."""
+def daily(r, shape, delta, mass, masses, unit, req, emin):
+    """How the rate changes as the Earth turns the crystal through the dark-matter wind: the curve at one mass and its size against mass.
+    shape: the form factor F(q) for a mass."""
     axis = [float(x) for x in req.get('axis') or (0, 0, 1)]
     if not any(axis):
         raise ValueError('The crystal axis needs at least one number that is not zero.')
-    t, y, _ = X.modulation(r, mass, F, delta, axis=axis, emin=emin)
+    t, y, _ = X.modulation(r, mass, shape(mass), delta, axis=axis, emin=emin)
     pick = [i for i in np.linspace(0, len(masses) - 1, 12).astype(int) if unit[i] > 0]
     A = []
     for i in pick:
-        q = X.modulation(r, masses[i], F, delta, hours=np.arange(0, 24, 3), axis=axis, emin=emin, nw=50)[1]
+        q = X.modulation(
+            r, masses[i], shape(masses[i]), delta, hours=np.arange(0, 24, 3), axis=axis, emin=emin, nw=50
+        )[1]
         A.append([float(masses[i]), float((q.max() - q.min()) / 2)])
     size = float((y.max() - y.min()) / 2)
     rms = float(np.sqrt(np.mean((y / y.mean() - 1) ** 2)))

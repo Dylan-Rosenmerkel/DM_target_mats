@@ -176,7 +176,15 @@ def shell(job, header=None, setup=(), cores=None):
         if cores:  # Studio follows the run: the same files as here
             log = f'{log or " > stdout.txt"} 2>> stderr.txt'
             L.append(f'echo {n + 1} > .step')
-        L += [f'echo "{s["label"]}"', (f'$MPIRUN -n $NP {prog} {a}' if s.get('mpi') else f'{prog} {a}') + log]
+        np = (
+            f'$((NP < {nk} ? NP : {nk}))'
+            if s.get('each_k') and (nk := int(job.get('nk_ibz') or 1))
+            else '$NP'
+        )
+        L += [
+            f'echo "{s["label"]}"',
+            (f'$MPIRUN -n {np} {prog} {a}' if s.get('mpi') else f'{prog} {a}') + log,
+        ]
     return '\n'.join(L) + '\n'
 
 
@@ -333,6 +341,8 @@ def pools(cores, nk):
 
 def _command(step, cores, nk, d):
     c = list(step['cmd'])
+    if step.get('each_k'):  # no more processes than k-points
+        cores = min(cores, nk)
     qe = config.qe_bin()
     if c[0] == '@python':
         prog = (

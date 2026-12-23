@@ -964,6 +964,7 @@ const DRAW = {
       }),
     );
   },
+  own: (r, d) => ownResults(d.extra.own, d.job.id),
   transport(r, d) {
     return transportView(d.extra.transport, d.job.id);
   },
@@ -1969,11 +1970,12 @@ function settingsTable(job) {
     'engine',
     'quality',
     '_disp',
+    'own',
     '_strain',
     '_cubic',
     'ecut_nc',
   ]);
-  const moves = (GOAL_OPTIONS[job.goal] || []).find(o => o[0] === 'relax');
+  const moves = optionsOf(job.goal).find(o => o[0] === 'relax');
   if (job.goal !== 'relax') {
     skip.add('relax_cell');
     if (!((p.options || {}).relax ?? (moves && moves[2]))) skip.add('fmax');
@@ -2011,7 +2013,7 @@ function settingsTable(job) {
       .map(([k, v]) => [NAME[k] || k, show(v)]),
     ...Object.entries(p.options || {}).map(([k, v]) => {
       /* the words of the form in which it was chosen */
-      const [, label, , , , choices] = (GOAL_OPTIONS[job.goal] || []).find(o => o[0] === k) || [];
+      const [, label, , , , choices] = optionsOf(job.goal).find(o => o[0] === k) || [];
       const word = x => (choices.find(c => c[0] === x) || [x, x])[1];
       return [label || k.replace(/_/g, ' '), choices ? [v].flat().map(word).join(', ') : show(v)];
     }),
@@ -2043,6 +2045,7 @@ const FIRST = {
   migdal: ['migdal'],
   transport: ['transport'],
 };
+const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */
 function sectionsOf(d) {
   const { results: r } = d;
@@ -2052,7 +2055,7 @@ function sectionsOf(d) {
     list.push({ id: 'dos', title: 'Density of states', items: [] });
   if (r.converge && !list.some(s => s.id === 'converge'))
     list.push({ id: 'converge', title: 'Convergence', items: [] });
-  const order = FIRST[d.job.goal] || [];
+  const order = firstOf(d.job.goal);
   const first = s => order.includes(s.id);
   const rank = s => (first(s) ? order.indexOf(s.id) : order.length);
   list.sort((a, b) => rank(a) - rank(b));

@@ -275,8 +275,8 @@ class Deck:
         if p.get('charge'):
             Y['tot_charge'] = float(p['charge'])
         if not plain:
-            if p['functional'] == 'libxc':
-                Y['input_dft'] = M.qe_libxc(p['xc'])
+            if f['qe'] == 'libxc':
+                Y['input_dft'] = M.qe_libxc(M.library_parts(p))
             elif f['qe'] not in ('pbe',):
                 Y['input_dft'] = f['qe']
             if f.get('disp'):
@@ -284,13 +284,17 @@ class Deck:
                 Y['vdw_corr'] = w
                 if v:
                     Y['dftd3_version'] = v
+                    if self.job['goal'] in ('dfpt', 'tc'):
+                        Y['dftd3_threebody'] = False  # ph.x has no second derivatives of this small term
+            if f.get('own') and f.get('hybrid'):
+                Y['exx_fraction'] = f['definition']['fraction']
             if f.get('hybrid'):
                 nq = (p.get('options') or {}).get('nq') or [1, 1, 1]
                 Y.update(
                     nqx1=int(nq[0]),
                     nqx2=int(nq[1]),
                     nqx3=int(nq[2]),
-                    exxdiv_treatment='gygi-baldereschi' if f['qe'] != 'hf' else 'gygi-baldereschi',
+                    exxdiv_treatment='gygi-baldereschi',
                     x_gamma_extrapolation=bool(
                         all(int(k) % 2 == 0 for k in (kpts or p['kpts'])) and max(nq) > 1
                     ),
@@ -350,6 +354,12 @@ class Deck:
                 'nat': len(s['atoms']),
             }
         )
+
+    def dispersion_hessian(self):
+        """With D3, ph.x reads the second derivatives of the van der Waals energy from a file that another program writes."""
+        if (M.functional_of(self.job['params']).get('disp') or '').startswith('d3'):
+            text = _nl('INPUT', {'prefix': 'studio', 'outdir': './tmp'})
+            self.tool('d3hess.x', 'd3hess', 'Second derivatives of the van der Waals energy', text)
 
     def tool(self, exe, name, label, text, mpi=False):
         self.files[name + '.in'] = text

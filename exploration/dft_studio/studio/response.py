@@ -8,7 +8,6 @@ import os
 
 import numpy as np
 
-from . import methods as M
 from . import structures as S
 from .files import read_json
 
@@ -777,7 +776,7 @@ def trust(job, r, st, extra, add):
                 else ' Relax the cell with this functional first: frequencies shift by about 1 % per 2 to 5 GPa.'
             ),
         )
-    if d.get('eps_inf') and M.functional(job['params']['functional'])['id'] in ('LDA', 'PBE', 'PBEsol'):
+    if d.get('eps_inf') and job['params']['functional'] in ('LDA', 'PBE', 'PBEsol'):
         add(
             'info',
             'Size of the dielectric constant',

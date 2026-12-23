@@ -207,7 +207,7 @@ Functionals form a ladder. Each step uses more information about the density, co
 - Comparison with the literature: whatever the literature used, usually **PBE**.
 - Transition-metal oxides: **PBE+U** or **HSE06**.
 
-The full list with references, costs and what each one is bad at is on the [Methods](#/methods) page. The expert option gives you all functionals of the libxc library.
+The full list with references, costs and what each one is bad at is on the [Methods](#/methods) page. The expert option gives you all functionals of the libxc library, and you can [make your own](#/own/functional).
 
 > Do not pick the functional that gives the answer you hoped for. Decide first, then compute. If the choice matters, use the "Gap ladder" set and quote the spread.
 `,
@@ -712,6 +712,74 @@ Add files that belong together in one go. A ground state and its band path becom
 - The checks under "Can I trust it?" work for these results too. That is a quick way to look over an old calculation.
 - Total energies of different programs or pseudopotentials cannot be compared. Gaps, lattice constants and energy differences can.
 - "Repeat with changes" takes the structure and the known settings and runs them here.
+`,
+  },
+  {
+    id: 'own',
+    group: 'Help',
+    title: 'Add your own',
+    text: `
+Functionals, dark-matter interactions and calculations can be added on the page [Add your own](#/own). Nothing in the code of Studio changes, nothing has to be restarted, and each entry is one file that you can give to somebody else.
+
+## A functional
+
+There are three ways, from easy to free.
+
+- **Share of exact exchange**: HSE06 and PBE0 mix in 25 %. Another share moves the gap. A common choice is one over the electronic dielectric constant; another is the share that gives the measured gap of a related crystal. Works with GPAW and Quantum ESPRESSO.
+- **Library parts**: a sum of parts of libxc, each with a weight.
+- **Formula**: the exchange itself. You write the enhancement factor F(s), and Studio works out the potential. While you type, it draws your curve next to those of PBE and PBEsol and checks the exact limits: 1 for a uniform electron gas, and at most 1.804 so that the Lieb-Oxford bound cannot break.
+
+Typing in the formula of PBE gives the energy and potential of PBE to 12 digits, with and without spin. Entering HSE06 with 25 % gives the same total energy as the built-in HSE06, in both programs.
+
+> A functional that gives one gap right is not a better functional. Compare lattice constants and gaps of a few known crystals before you use it for something unknown.
+
+## An interaction of dark matter
+
+Write the potential V(q) that dark matter feels when it hands over the momentum q. A force between two charges g1 and g2, carried by a particle of mass M, is
+
+\`\`\`
+g1*g2/(q^2 + M^2)
+\`\`\`
+
+in natural units, where everything is a power of eV. Studio finds the names in your formula, asks for a value and a unit for each, and refuses formulas whose units do not come out as 1/eV². The rest follows in the [Rate Lab](#/rates): cross section, spectrum, rate and reach, for every material with a loss function.
+
+- An electric dipole d: \`d*e/q\`
+- A form factor with the scale L: \`g/(q^2 + M^2)*(q/L)^2\`
+- For absorption the formula is the strength compared with light, a pure number that may depend on the energy w.
+
+**What cannot be added this way**: forces on spins and currents, such as a magnetic dipole or an axial vector. The loss function says how the *density* of the electrons answers. A rate for a spin force from it would look fine and be wrong, so Studio refuses.
+
+## A calculation
+
+One Python file with a name, a few options and a function. The page starts you off with a working example, the gap under strain.
+
+\`\`\`
+"""Work of stretching
+
+The energy that a stretch of 1 % costs.
+"""
+
+OPTIONS = {'strain': {'name': 'Strain (%)', 'value': 1.0}}
+
+
+def run(atoms, attach, options, progress):
+    attach(atoms)
+    before = atoms.get_potential_energy()
+    atoms.set_cell(atoms.cell * (1 + options['strain'] / 100), scale_atoms=True)
+    attach(atoms)
+    return {'numbers': [['Energy', atoms.get_potential_energy() - before, 'eV']]}
+\`\`\`
+
+- **attach(atoms)** gives a crystal a GPAW calculator with the functional, cutoff, k-points, spin and Hubbard U of the page. So your calculation works with every functional from the start.
+- The options become fields on the page of a new calculation, under "Yours".
+- What you return becomes the page of the run: numbers, curves, tables, notes. Curves and tables can be downloaded.
+- With several cores every process runs the same function. That is fine as long as you only use GPAW and ASE; write files in one process only.
+
+The run keeps a copy of the file. You can change or delete your calculation later and still see what an old run did.
+
+## Copy, share, delete
+
+Everything lies in the folder \`own\` next to your runs; the page shows where. Copy a file into the same folder on another computer and it appears there. **Read a calculation before you add it**: it runs as a program with your rights.
 `,
   },
   {

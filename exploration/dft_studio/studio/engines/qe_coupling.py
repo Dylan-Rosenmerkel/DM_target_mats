@@ -45,6 +45,8 @@ def build(D, job):
         control={'tstress': True},
         electrons={'conv_thr': 1e-11},
     )
+    k_points = D.steps[-1]['pools']
+    D.dispersion_hessian()
     ph = {
         'prefix': 'studio',
         'outdir': './tmp',
@@ -68,7 +70,7 @@ def build(D, job):
             'cmd': ['@qe/ph.x', '-in', 'ph.in'],
             'out': 'ph.out',
             'mpi': True,
-            'pools': D.steps[-1]['pools'],
+            'pools': k_points,
             'kind': 'tool',
         }
     )

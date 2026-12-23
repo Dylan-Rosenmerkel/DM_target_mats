@@ -16,7 +16,7 @@ BOHR = 0.529177210903
 
 def build(job):
     p, s, g = job['params'], job['structure'], job['goal']
-    f = M.functional(p['functional'])
+    f = M.functional_of(p)
     els = list(dict.fromkeys(a[0] for a in s['atoms']))
     pp, missing = choose_pseudos(els, False, p.get('pseudos'))
     o = p.get('options') or {}

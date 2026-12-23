@@ -33,6 +33,9 @@ position, reciprocal = atoms.positions / BOHR, 2 * np.pi * np.linalg.inv(atoms.c
 KPTS = np.array(KPTS)
 new = getattr(getattr(calc, 'dft', None), 'potential', None) is not None      # GPAW runs some functionals with its older code, which packs these matrices
 dH = {a: [np.asarray(x).real for x in calc.dft.potential.dH_asii[a]] if new else [unpack_hermitian(np.asarray(x)) for x in calc.hamiltonian.dH_asp[a]] for a in range(len(atoms))}
+tau = getattr(calc.dft.potential, 'dedtaut_sR', None) if new else None       # meta-GGA: the potential that acts on the kinetic-energy density
+tau = None if tau is None else np.asarray(tau.data)
+start = wfs.kd.ibzk_kc
 pauli = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]])
 
 
@@ -117,6 +120,14 @@ class Near:
         self.p = [np.tensordot(fit, x, axes=(1, 0)) for x in p]              # as polynomials in q
         self.e, self.overlap = np.diag(levels).astype(complex), u.conj() @ u.T
         self.slope, self.one = np.array([(u.conj() * K[:, v]) @ u.T for v in range(3)]), np.eye(BANDS, dtype=complex)
+        if tau is not None:                                                  # meta-GGA: an extra kinetic energy, tau in place of 1
+            G = np.rint((K - start[i] @ reciprocal) @ np.linalg.inv(reciprocal)).astype(int) % tau.shape[1:]
+            waves = np.zeros((4, BANDS, *tau.shape[1:]), complex)
+            waves[(slice(None), slice(None), *G.T)] = [u, *(u * x for x in K.T)]
+            waves = (np.fft.ifftn(waves, axes=(2, 3, 4)) * np.sqrt(tau[0].size)).reshape(4, BANDS, -1)
+            left = waves[0].conj() * tau[spin].ravel()
+            slope = np.array([left @ w.T for w in waves[1:]])
+            self.overlap, self.slope = self.overlap + left @ waves[0].T, self.slope + (slope + slope.conj().swapaxes(1, 2)) / 2
         self.dH, self.dO = [dH[a][spin].astype(complex) for a in range(len(atoms))], [s.dO_ii.astype(complex) for s in wfs.setups]
         self.shrink()
 
@@ -274,7 +285,7 @@ LOW, HIGH = near[0] - WINDOW, near[-1] + WINDOW
 bins = int((HIGH - LOW) / BIN) + 1
 if SOC:
     kw = {'zora': True} if 'zora' in inspect.signature(soc).parameters else {}
-    inner = functional('LDA') if XC == 'TB09' else calc.hamiltonian.xc       # TB09 has no form for a sphere; close to a nucleus it hardly matters
+    inner = calc.hamiltonian.xc if calc.hamiltonian.xc.type in ('LDA', 'GGA') else functional('LDA')      # close to a nucleus it hardly matters
     filling = [np.array([pack_density(np.asarray(x).real) for x in calc.dft.density.D_asii[a]]) if new else np.asarray(calc.density.D_asp[a]) for a in range(len(atoms))]
     coupling = [soc(s, inner, D, **kw) for s, D in zip(wfs.setups, filling)]
 
@@ -294,7 +305,6 @@ for u in turns:
         label = np.minimum(label, np.ravel_multi_index((np.rint(x).astype(int) % MESH).T, MESH))
 points, weights = np.unique(label, return_counts=True)
 points, weights = grid[points] / MESH, weights / len(grid)
-start = wfs.kd.ibzk_kc
 centre = np.rint(points * KPTS) / KPTS                                       # a corner of the skewed cell can be closer to a neighbour
 around = np.stack(np.meshgrid(*[[-1, 0, 1] if x != FLAT else [0] for x in range(3)], indexing='ij'), -1).reshape(-1, 3) / KPTS
 d = np.linalg.norm((points[:, None] - centre[:, None] - around[None]) @ reciprocal, axis=2)

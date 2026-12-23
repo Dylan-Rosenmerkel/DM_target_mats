@@ -1,10 +1,10 @@
-"""Runs every functional with every engine once, on silicon, and records what happened.
+"""Runs every functional with every program and every question once, on small crystals, and records what happened.
 
-    python tests/run_functionals.py [--engine gpaw] [--only PBEsol,TB09] [--jobs 3]
+    python tests/run_functionals.py [--goal scf,bands] [--engine gpaw] [--only PBEsol,TB09] [--jobs 3] [--missing]
 
-Small settings (3 x 3 x 3 k-points, 300 eV with GPAW, 400 eV otherwise): the purpose is to show that the
-combination works and that its gap is in the right place, not to give converged numbers. The result goes to
-data/functional_tests.json, which the interface shows next to each functional.
+Small settings: the purpose is to show that a combination works from the page to the result and that its number is in the right place, not to
+give converged numbers. The gaps of silicon go to data/functional_tests.json, which the interface shows next to each functional, and the
+other questions to data/goal_tests.json. tests/test_support.py compares both with what the interface offers.
 """
 
 import argparse
@@ -14,70 +14,170 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
+
+from ase.build import bulk
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from studio import config, runner, workflow
+from studio import config, runner, support, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.files import data, read_json, write_json
 
-TARGET = os.path.join(ROOT, 'data', 'functional_tests.json')
-SETTINGS = {'kpts': [3, 3, 3], 'smearing': 0.01, 'conv': 1e-6, 'fmax': 0.05, 'soc': False, 'spin': False}
+GAPS = os.path.join(ROOT, 'data', 'functional_tests.json')
+GOALS = os.path.join(ROOT, 'data', 'goal_tests.json')
+SETTINGS = {'kpts': [2, 2, 2], 'smearing': 0.01, 'conv': 1e-6, 'fmax': 0.1, 'soc': False, 'spin': False}
+# what differs from SETTINGS for a question
+SPECIAL = {
+    'scf': {'kpts': [3, 3, 3]},
+    'relax': {'relax_cell': False, 'fmax': 0.05},
+    'bands': {'options': {'npoints': 12, 'empty': 4}},
+    'dos': {'kpts': [4, 4, 4]},
+    'converge': {'options': {'ecuts': [250, 300], 'kgrids': [[1, 1, 1], [2, 2, 2]]}},
+    'eos': {'options': {'npoints': 5}},
+    'optics': {'kpts': [4, 4, 4], 'options': {'nbands': 16, 'omegamax': 30}},
+    'tddft': {
+        'options': {'kernels': ['RPA', 'ALDA'], 'nbands': 16, 'ecut_resp': 30, 'omegamax': 30, 'eta': 0.3}
+    },
+    'phonons': {'options': {'supercell': [1, 1, 1]}},
+    'dfpt': {'options': {'qgrid': [1, 1, 1]}},
+    'tc': {'kpts': [4, 4, 4], 'smearing': 0.27, 'options': {'qgrid': [1, 1, 1], 'fermi_factor': 2}},
+    'wannier': {'options': {'grid': [2, 2, 2], 'npoints': 12, 'orbitals': False}},
+    'gw': {'options': {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 12}},
+    'migdal': {'options': {'gap_target': 1.17, 'w_max': 12}},
+    'transport': {'kpts': [4, 4, 4], 'options': {'effort': 'quick'}},
+    'topology': {'options': {'route': 'both'}},
+    'magnetic': {'kpts': [4, 4, 4], 'smearing': 0.1, 'spin': True, 'options': {'most': 2}},
+    'stability': {'options': {'most': 1}},
+    'defect': {'kpts': [1, 1, 1]},
+    'interface': {'kpts': [2, 2, 1]},
+}
 
 
 def silicon():
     record = next(r for r in data('library') if r['id'] == 'cur-Si-diamond')
-    return S.to_dict(S.primitive(S.from_dict(record)))
+    return S.primitive(S.from_dict(record))
 
 
-def trial(functional, engine, structure, timeout=1500):
-    """One run through the same path as in the interface -> {ok, gap, seconds, error}."""
-    params = dict(SETTINGS, functional=functional, engine=engine, ecut=300 if engine == 'gpaw' else 400, U={})
-    request = {'name': functional, 'goal': 'scf', 'structure': structure, 'params': params, 'cores': 1}
+def subject(goal, functional):
+    """(structure, more for the job) of a test: silicon where that is possible. A Hubbard U needs d electrons: copper chloride."""
+    si = bulk('CuCl', 'zincblende', a=5.41) if functional.get('needs_U') else silicon()
+    if goal == 'relax':
+        si.positions[1] += [0.08, 0.03, 0]
+    if goal == 'magnetic':
+        return bulk('Fe', a=2.866), {}
+    if goal == 'stability':
+        return bulk('NaCl', 'rocksalt', a=5.64), {}
+    if goal == 'tc':
+        return bulk('Al', 'fcc', a=4.05), {}
+    if goal == 'slab':
+        at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
+        return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
+    if goal == 'interface':
+        at, extra, _, _ = workflow.junction(
+            bulk('Si', 'diamond', a=5.43),
+            bulk('Ge', 'diamond', a=5.6),
+            (0, 0, 1),
+            (0, 0, 1),
+            'Si',
+            'Ge',
+            thickness_a=4,
+            thickness_b=4,
+        )
+        return at, {'extra': extra}
+    if goal == 'defect':
+        at, extra, _ = workflow.defect(si, 'substitute', {'index': 0, 'element': 'Ge', 'n': [1, 1, 1]})
+        return at, {'extra': extra}
+    return si, {}
+
+
+def trial(functional, engine, goal, timeout):
+    """One run through the same path as in the interface -> {ok, gap or result, seconds, error}."""
+    f = M.functional(functional)
+    at, more = subject(goal, f)
+    ecut = 300 if engine == 'gpaw' else 400
+    hubbard = (
+        {e: 4.0 if e == 'Cu' else 2.0 for e in at.symbols if e in ('Cu', 'Fe')} if f.get('needs_U') else {}
+    )
+    params = {
+        **SETTINGS,
+        **SPECIAL.get(goal, {}),
+        'functional': functional,
+        'engine': engine,
+        'ecut': ecut,
+        'U': hubbard,
+    }
+    if 'kpts' in more:
+        params['kpts'] = more.pop('kpts')
+    if hubbard and engine == 'qe':
+        params['ecut'] = 900  # the d electrons of copper
+    name = f'{functional}-{goal}'
+    request = {'name': name, 'goal': goal, 'structure': S.to_dict(at), 'params': params, 'cores': 1, **more}
     try:
-        job, build = workflow.prepare(dict(request, expert=True))
-        folder = runner.folder(runner.create(job, build, start=False))
+        folder = runner.folder(runner.create(*workflow.prepare(dict(request, expert=True)), start=False))
         subprocess.run(
             [sys.executable, '-m', 'studio.runner', folder], cwd=ROOT, timeout=timeout, check=False
         )
-    except (ValueError, subprocess.TimeoutExpired) as e:
-        return {'ok': False, 'error': str(e)[:300]}
-    state = read_json(os.path.join(folder, 'state.json'))
-    result = read_json(os.path.join(folder, 'results.json'), {})
-    gap = (result.get('gap') or {}).get('gap')
-    if state['status'] != 'done' or gap is None:
+        state = read_json(os.path.join(folder, 'state.json'))
+        result = workflow.results(os.path.basename(folder))
+        text = workflow.headline(folder, read_json(os.path.join(folder, 'job.json')))
+    except subprocess.TimeoutExpired:
+        return {'ok': False, 'error': f'not finished after {timeout:.0f} s'}
+    except Exception as e:  # noqa: BLE001 (one failure must not end the others)
+        return {'ok': False, 'error': f'{type(e).__name__}: {e}'[:300]}
+    gap = (result['results'].get('gap') or {}).get('gap')
+    if state['status'] != 'done' or (goal == 'scf' and gap is None):
         error = state.get('error') or {'title': 'no gap in the results'}
         return {'ok': False, 'error': f'{error["title"]}: {error.get("raw", "")}'[:300]}
-    return {'ok': True, 'gap': round(gap, 3), 'seconds': round(state['finished'] - state['started'], 1)}
+    seconds = round(state['finished'] - state['started'], 1)
+    return {'ok': True, **({'gap': round(gap, 3)} if goal == 'scf' else {'result': text}), 'seconds': seconds}
 
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    a.add_argument('--goal', default='scf', help='questions, or "all"')
     a.add_argument('--engine', default='gpaw,qe,abinit')
-    a.add_argument('--only', default='')
+    a.add_argument('--only', default='', help='functionals')
     a.add_argument('--jobs', type=int, default=3)
+    a.add_argument('--timeout', type=float, default=1500, help='seconds for one run')
+    a.add_argument('--missing', action='store_true', help='leave out what has passed before')
+    a.add_argument('--keep', action='store_true', help='keep the folders of the runs')
     a = a.parse_args()
-    structure = silicon()
     status = config.engines()
     jobs = config.JOBS = tempfile.mkdtemp(prefix='functional-tests-')  # keep the user's list of runs clean
+    print('runs in', jobs, flush=True)
     wanted = set(filter(None, a.only.split(',')))
+    gaps, goals = read_json(GAPS, {}), read_json(GOALS, {})
+
+    def table(goal, functional):
+        return (gaps if goal == 'scf' else goals.setdefault(goal, {})).setdefault(functional, {})
+
     todo = [
-        (f['id'], e)
+        (f['id'], e, g)
+        for g in (M.GOALS if a.goal == 'all' else a.goal.split(','))
+        for g in [g['id'] if isinstance(g, dict) else g]
         for e in a.engine.split(',')
         for f in M.FUNCTIONALS
-        if f[e] and status[e]['ok'] and not f.get('needs_U') and (not wanted or f['id'] in wanted)
+        if e in support.possible(f, g)
+        and status[e]['ok']
+        and not (e == 'qe' and f['id'] in M.NEEDS_LIBXC and not config.qe_has_libxc(config.qe_bin()))
+        and (not wanted or f['id'] in wanted)
+        and not (a.missing and table(g, f['id']).get(e, {}).get('ok'))
     ]
-    out = read_json(TARGET, {})
+    failed, start = [], time.time()
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
-        futures = {pool.submit(trial, f, e, structure): (f, e) for f, e in todo}
-        for future in concurrent.futures.as_completed(futures):
-            f, e = futures[future]
-            out.setdefault(f, {})[e] = r = future.result()
-            print(f'{f:14s} {e:7s}', r, flush=True)
-            write_json(TARGET, out)
-    shutil.rmtree(jobs)
-    failed = [k for k in todo if out[k[0]][k[1]]['ok'] is False]
+        futures = {pool.submit(trial, f, e, g, a.timeout): (f, e, g) for f, e, g in todo}
+        for n, future in enumerate(concurrent.futures.as_completed(futures), 1):
+            f, e, g = futures[future]
+            table(g, f)[e] = r = future.result()
+            if not r['ok']:
+                failed.append((f, e, g))
+            print(f'{time.time() - start:6.0f} s {n:4d}/{len(todo)} {g:10s} {f:14s} {e:7s}', r, flush=True)
+            write_json(GAPS, gaps)
+            write_json(GOALS, goals)
+    if not a.keep:
+        shutil.rmtree(jobs)
     print(len(todo) - len(failed), 'passed,', len(failed), 'failed', failed)
 
 

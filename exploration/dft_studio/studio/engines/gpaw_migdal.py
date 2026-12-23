@@ -14,6 +14,7 @@ migdal() returns the part of calc.py that follows the shared header (see gpaw.py
 import math
 
 from .gpaw_excited import PLANE
+from .gpaw_full import FULL, HYBRID
 
 TOP, SCREEN, ETA = (
     40,
@@ -169,6 +170,12 @@ save(migdal={'w': (energy[1:last] * HARTREE).tolist(), 'S': {s: x[1:last].tolist
 '''
 
 
+ALL_BANDS = "nbands=BANDS + max(6, BANDS // 10), convergence={'bands': BANDS}, txt='bands.txt')\n"
+FILLED_FIRST = (
+    "nbands=nocc + 4, convergence={'bands': nocc}, txt='bands.txt')\nfull_bands_of_hybrid(full, BANDS)\n"
+)
+
+
 def sizes(p, volume, electrons, atoms):
     """(bands, size of the response matrix, energies). Bands: filled ones and free electrons up to the highest energy. volume: cubic Angstrom."""
     o = p.get('options') or {}
@@ -196,4 +203,8 @@ def migdal(p, s, o, f, c):
         f'CHARGE = {charge!r}                           # outer electrons of each element, for the comparison with the published formula\n'
         + gap_shift(o)
     )
-    return c['ground']('100', forces=False) + settings + BODY
+    body = BODY
+    if c['hyb']:  # the filled states on the full grid first: the exchange with them makes the empty ones
+        settings = FULL + HYBRID + settings
+        body = body.replace(ALL_BANDS, FILLED_FIRST)
+    return c['ground']('100', forces=False) + settings + body

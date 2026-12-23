@@ -5,7 +5,7 @@ import math
 import numpy as np
 from ase.data import atomic_numbers
 
-from . import config, magnetism, stability
+from . import config, magnetism, stability, support
 from . import methods as M
 from . import structures as S
 from .files import data
@@ -41,15 +41,6 @@ QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (
 }
 NARROW = 0.5  # eV
 PAW = ('gpaw', 'vasp')  # these need a lower cutoff than the norm-conserving pseudopotentials of the others
-PERTURBABLE = (
-    'LDA',
-    'PBE',
-    'PBEsol',
-    'WC',
-    'revPBE',
-    'PW91',
-    'BLYP',
-)  # functionals with second derivatives in ph.x
 HEAVY = ('Pb', 'Bi', 'Tl', 'Hg', 'Po')
 HARD = {
     'N',
@@ -112,18 +103,6 @@ MIGDAL_SPACING = {
     'tight': 0.35,
 }  # every pair of k-points contributes, so few are enough
 GW_SPACING = {'quick': 0.5, 'standard': 0.35, 'tight': 0.25}
-
-
-def one_potential(functional, xc=None):
-    """Whether every state feels the same local potential, which the bands between the k-points need. xc: names of the parts in libxc."""
-    if functional['id'] == 'TB09':
-        return True
-    return not (
-        functional.get('hybrid')
-        or functional['id'] == 'GLLB-SC'
-        or functional['group'] == 'Meta-GGA'
-        or any(x.startswith(('MGGA', 'HYB')) for x in xc or [])
-    )
 
 
 def spacing(quality, kind, metal, goal):
@@ -443,7 +422,6 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         and Z > 30
         and not mag
     )
-    centre = goal == 'topology' and S.inversion_centre(at) is not None
     if goal == 'topology':
         say('soc', 'Always included for this goal: it is what makes a topological insulator.')
     elif goal == 'transport' and soc:
@@ -505,70 +483,13 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         + (' Metal: 0.1 eV.' if metal else ' Kept small here so that it does not blur the gap.'),
     )
     ratio = {}
-    for r in M.FUNCTIONALS:
+    for r in M.functionals():
         fit, why = 'ok', r['short']
-        if r.get('no_energy') and goal in M.NEEDS_ENERGY:
+        no = support.refusals(r, goal)
+        if not support.possible(r, goal):
             fit, why = (
                 'no',
-                'Has no total energy or forces (or no meaning with vacuum), so it cannot be used for this goal.',
-            )
-        elif r.get('hybrid') and goal in (
-            'bands',
-            'dos',
-            'optics',
-            'interface',
-            'eos',
-            'relax',
-            'slab',
-            'phonons',
-            'elastic',
-        ):
-            fit, why = (
-                'no',
-                'Hybrids are offered for the "Ground state and gap" and "Defect" goals here. Band lines and slabs would need a separate, much more expensive route.',
-            )
-        elif r['id'] in ('TB09',) and goal in ('bands', 'dos'):
-            fit, why = (
-                'no',
-                'A band line at fixed density silently loses this potential. Use "Ground state and gap", which reads the gap from the SCF grid.',
-            )
-        elif goal in ('dfpt', 'tc') and r['id'] not in PERTURBABLE:
-            fit, why = 'no', 'Perturbation theory is only set up for plain LDA and GGA functionals.'
-        elif goal in ('tddft', 'wannier') and (
-            r.get('hybrid') or r['id'] in ('TB09', 'GLLB-SC') and goal == 'wannier'
-        ):
-            fit, why = (
-                'no',
-                'The later steps of this goal start from a fixed density, which this functional does not allow.',
-            )
-        elif goal == 'transport' and not one_potential(r):
-            fit, why = (
-                'no',
-                'The bands between the k-points are computed from a potential that is the same for every state. This functional has none.',
-            )
-        elif goal == 'migdal' and not r['group'].startswith('Local'):
-            fit, why = (
-                'no',
-                'The empty bands are computed at fixed density here, which needs a plain LDA or GGA functional. The size of the gap is corrected in the options.',
-            )
-        elif goal == 'stability' and r.get('needs_U'):
-            fit, why = (
-                'no',
-                'Energies with and without a Hubbard U do not compare, and the metals that the energy is counted from must not have one.',
-            )
-        elif goal == 'gw' and not r['group'].startswith('Local'):
-            fit, why = (
-                'no',
-                'GW starts from a plain LDA or GGA calculation here: it subtracts that potential again.',
-            )
-        elif goal == 'topology' and (
-            r['id'] == 'GLLB-SC' or not centre and (r.get('hybrid') or r['id'] == 'TB09')
-        ):
-            fit, why = (
-                'no',
-                'Its gap needs a jump that is not part of the band energies used here.'
-                if r['id'] == 'GLLB-SC'
-                else 'Without a centre of inversion the bands are followed at fixed density, which this functional does not allow.',
+                next(iter(no.values()), 'No program that Studio knows has this functional for this goal.'),
             )
         elif r['id'] == f:
             fit, why = 'best', next(x['text'] for x in R if x['key'] == 'functional')
@@ -599,7 +520,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'avoid',
                 'No van der Waals attraction: the distance between layers or molecules will be wrong, or right by accident.',
             )
-        ratio[r['id']] = {'fit': fit, 'why': why}
+        ratio[r['id']] = {'fit': fit, 'why': why, **({'engines': no} if no else {})}
     nc, top = cutoff_nc(els, quality, goal in STRESS and kind != 'molecule')
     if top and engine not in PAW:
         say(
@@ -620,7 +541,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'soc': bool(soc),
         'spin': bool(mag or unpaired),
         **({'unpaired': unpaired} if unpaired else {}),
-        'U': {x: M.HUBBARD_U[x] for x in localized} if f == 'PBE+U' else {},
+        'U': {x: M.HUBBARD_START[x] for x in localized} if f == 'PBE+U' else {},
         'relax_cell': bool(computed) and kind != 'molecule' if goal == 'relax' else False,
     }
     if goal == 'tc':
@@ -669,27 +590,28 @@ def validate(at, p, goal):
         return out.append({'level': 'warn', 'text': t})
 
     try:
-        f, en = M.functional(p['functional']), M.get(M.ENGINES, p['engine'])
+        f, en = M.functional_of(p), M.get(M.ENGINES, p['engine'])
     except KeyError as e:
         E(f'unknown functional or engine {e}')
         return out
-    if f['id'] not in en['functionals']:
+    if not M.knows(en, f):
         E(f'{f["name"]} is not available with {en["name"]} in Studio.')
-    if goal not in en['goals']:
+    if not M.answers(en, goal):
         E(f'{en["name"]} does not support this goal in Studio.')
     if f['id'] == 'libxc':
         try:
             M.custom_check(p.get('xc'))
         except ValueError as e:
             E(f'{e}'[:1].upper() + f'{e}'[1:] + '.')
+    why = support.refusal(f, en['id'], goal, p)
     adv = advise(at, goal, slab=goal == 'slab')['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
-    if adv['fit'] == 'no':
-        E(f'{f["name"]}: {adv["why"]}')
+    if why or adv['fit'] == 'no':
+        E(f'{f["name"]}: {why or adv["why"]}')
     elif adv['fit'] == 'avoid':
         W(f'{f["name"]}: {adv["why"]}')
     if (
         en['id'] == 'qe'
-        and f['id'] in M.NEEDS_LIBXC
+        and (f['id'] in M.NEEDS_LIBXC or f['qe'] == 'libxc')
         and config.qe_bin()
         and not config.qe_has_libxc(config.qe_bin())
     ):
@@ -776,14 +698,8 @@ def validate(at, p, goal):
         else:
             if len(L) < 2:
                 E('Studio knows no other form of this element, so there is nothing to compare with.')
-        if p.get('U'):
-            E(
-                'Leave out the Hubbard U here: energies with and without it do not compare, and the elements need none.'
-            )
         if p.get('soc'):
             W('Spin-orbit coupling is left out of these energies.')
-    if goal == 'migdal' and any(x.startswith('MGGA') for x in p.get('xc') or []):
-        E('Choose an LDA or GGA functional here, not a meta-GGA.')
     if goal in ('gw', 'topology', 'migdal'):
         what = 'GW' if goal == 'gw' else 'This goal'
         if p.get('spin'):
@@ -801,17 +717,11 @@ def validate(at, p, goal):
     if goal == 'transport':
         if kind == 'molecule':
             E('A single molecule carries no current. This goal needs a crystal, a chain or a layer.')
-        if not one_potential(f, p.get('xc')):
-            E(
-                'Choose an LDA or GGA functional, or TB09. The bands between the k-points need a potential that is the same for every state.'
-            )
         if len(at) > 30:
             W(
                 f'{len(at)} atoms: every point of the fine mesh needs the bands of the whole cell, so this may take many hours.'
             )
     if goal == 'gw':
-        if any(x.startswith('MGGA') for x in p.get('xc') or []):
-            E('GW starts from an LDA or GGA functional here, not from a meta-GGA.')
         if S.vacuum_axis(at) is not None:
             W(
                 'A single layer: its periodic images screen each other, so the gap comes out too small and changes slowly with the empty space.'
@@ -827,10 +737,6 @@ def validate(at, p, goal):
         ):
             E(
                 'Use even numbers of k-points: only then does the grid hold all momenta with k = -k, where the parities are read.'
-            )
-        if centre and route in ('flow', 'both') and (f.get('hybrid') or f['id'] == 'TB09'):
-            E(
-                f'{f["name"]} works with the parities only. Following the Wannier centres needs a functional that allows a fixed density.'
             )
     if goal == 'wannier':
         if p.get('spin'):

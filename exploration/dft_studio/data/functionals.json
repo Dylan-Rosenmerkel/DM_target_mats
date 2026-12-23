@@ -164,7 +164,7 @@
 ],
 "cost": 1,
 "gpaw": "RPBE",
-"qe": null,
+"qe": "rpbe",
 "abinit": 15,
 "vasp": {
 "GGA": "RP"
@@ -477,7 +477,7 @@
 "10.1103/PhysRevB.89.121103"
 ],
 "cost": 1.5,
-"gpaw": null,
+"gpaw": "rev-vdW-DF2",
 "qe": "vdw-df2-b86r",
 "abinit": null,
 "vasp": {
@@ -540,7 +540,7 @@
 "10.1103/PhysRevB.83.195131"
 ],
 "cost": 1.5,
-"gpaw": null,
+"gpaw": "optB86b-vdW",
 "qe": "vdw-df-ob86",
 "abinit": null,
 "vasp": {
@@ -842,7 +842,7 @@
 "10.1063/1.2370993"
 ],
 "cost": 4,
-"gpaw": null,
+"gpaw": "M06-L",
 "qe": "m06l",
 "abinit": null,
 "vasp": {

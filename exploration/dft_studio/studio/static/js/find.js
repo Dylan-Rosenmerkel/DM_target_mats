@@ -136,6 +136,18 @@ function lookUp(text) {
       sub: f.short,
       to: 'methods/' + encodeURIComponent(f.id),
     });
+  for (const m of S.boot.models)
+    put('Interaction', match(low, m.name, m.plain), {
+      title: m.name,
+      sub: m.plain,
+      to: 'rates?model=' + encodeURIComponent(m.id),
+    });
+  for (const [kind, a] of Object.entries(ADD))
+    put('Action', match(low, 'Add your own', `new, custom, create, ${a.name}`), {
+      title: 'Add ' + a.name[0].toLowerCase() + a.name.slice(1),
+      sub: a.what,
+      to: 'own/' + kind,
+    });
   for (const a of ARTICLES)
     put(
       'Guide',
@@ -267,6 +279,7 @@ function quickFind() {
 const SIGN = {
   Question: 'new',
   Functional: 'methods',
+  Interaction: 'rates',
   Guide: 'guide',
   Word: 'guide',
   Tool: 'toolbox',

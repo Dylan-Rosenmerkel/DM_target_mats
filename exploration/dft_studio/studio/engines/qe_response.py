@@ -186,6 +186,8 @@ def build_dfpt(D, job, nel):
         )
     system = {'occupations': 'fixed', 'smearing': None, 'degauss': None} if fields else {}
     D.pw('scf', 'Self-consistent ground state', system=system, electrons={'conv_thr': 1e-11})
+    k_points = D.steps[-1]['pools']
+    D.dispersion_hessian()
     ph = {
         'prefix': 'studio',
         'outdir': './tmp',
@@ -207,7 +209,7 @@ def build_dfpt(D, job, nel):
             'cmd': ['@qe/ph.x', '-in', 'ph.in'],
             'out': 'ph.out',
             'mpi': True,
-            'pools': D.steps[-1]['pools'],
+            'pools': k_points,
             'kind': 'tool',
         }
     )

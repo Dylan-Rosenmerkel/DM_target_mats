@@ -156,6 +156,7 @@ add(
     '1-2 % too large',
     ['Hammer, Hansen, Norskov, Phys. Rev. B 59, 7413 (1999)', '10.1103/PhysRevB.59.7413'],
     gpaw='RPBE',
+    qe='rpbe',
     abinit=15,
     vasp={'GGA': 'RP'},
     libxc=['GGA_X_RPBE', 'GGA_C_PBE'],
@@ -330,6 +331,7 @@ add(
     'good, also between layers',
     ['Hamada, Phys. Rev. B 89, 121103 (2014)', '10.1103/PhysRevB.89.121103'],
     cost=1.5,
+    gpaw='rev-vdW-DF2',
     qe='vdw-df2-b86r',
     vasp={
         'GGA': 'MK',
@@ -369,6 +371,7 @@ add(
     'good',
     ['Klimes, Bowler, Michaelides, Phys. Rev. B 83, 195131 (2011)', '10.1103/PhysRevB.83.195131'],
     cost=1.5,
+    gpaw='optB86b-vdW',
     qe='vdw-df-ob86',
     vasp={'GGA': 'MK', 'LUSE_VDW': True, 'PARAM1': 0.1234, 'PARAM2': 1.0, 'AGGAC': 0.0},
 )
@@ -534,6 +537,7 @@ add(
     'about 1 %',
     ['Zhao, Truhlar, J. Chem. Phys. 125, 194101 (2006)', '10.1063/1.2370993'],
     cost=4,
+    gpaw='M06-L',
     qe='m06l',
     vasp={'METAGGA': 'M06L'},
 )

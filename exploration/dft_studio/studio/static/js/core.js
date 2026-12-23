@@ -405,7 +405,9 @@ function sciField(label, v, on, hint) {
       if (isFinite(x) && i.value.trim()) on(x);
     },
   });
-  return field(label, i, hint);
+  const f = field(label, i, hint);
+  f.input = i;
+  return f;
 }
 function check(label, v, on, hint) {
   const i = h('input', { type: 'checkbox', checked: v, onchange: () => on(i.checked) });
@@ -591,9 +593,11 @@ const fn = id =>
   ({ libxc: S.boot.custom, unknown: S.boot.unknown })[id] ||
   S.boot.functionals.find(f => f.id === id) || { id, name: id };
 /* the name of the functional in a set of parameters; a choice from libxc is named by its parts */
-const xcName = p => (p.functional === 'libxc' && p.xc?.length ? p.xc.join(' + ') : fn(p.functional).name);
+const xcName = p =>
+  p.own ? p.own.name : p.functional === 'libxc' && p.xc?.length ? p.xc.join(' + ') : fn(p.functional).name;
 /* the user's own runs, then the finished ones that come with Studio */
 const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
 const isExample = id => id.startsWith('example-');
-const goal = id => S.boot.goals.find(g => g.id === id) || { id, name: id };
+const goal = id =>
+  S.boot.goals.find(g => g.id === id) || { id, name: id.startsWith('own_') ? 'Your calculation' : id };
 const engine = id => S.boot.engines.find(g => g.id === id) || { id, name: id };

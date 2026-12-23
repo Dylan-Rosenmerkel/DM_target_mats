@@ -35,6 +35,8 @@ page('rates', async (box, r) => {
     direction: false,
     axis: [0, 0, 1],
   });
+  if (r.q.model) q.model = r.q.model;
+  if (!S.boot.models.some(m => m.id === q.model)) q.model = 'dark_photon'; // it was deleted
   if (r.q.m && q.asked !== r.q.m) {
     q.asked = r.q.m;
     if (r.q.m.startsWith('job:')) {
@@ -87,16 +89,19 @@ page('rates', async (box, r) => {
       electron: 'Scattering off electrons',
       absorption: 'Absorption',
       nucleus: 'Scattering off nuclei',
+      own: 'Yours',
     };
-    const opts = Object.entries(GROUP).map(([k, t]) =>
-      h(
-        'optgroup',
-        { label: t },
-        S.boot.models
-          .filter(x => (OWN[x.channel] ? 'nucleus' : x.channel) === k)
-          .map(x => h('option', { value: x.id, selected: x.id === q.model }, x.name)),
-      ),
-    );
+    const opts = Object.entries(GROUP)
+      .filter(([k]) => k !== 'own' || S.boot.models.some(x => x.own))
+      .map(([k, t]) =>
+        h(
+          'optgroup',
+          { label: t },
+          S.boot.models
+            .filter(x => (x.own ? 'own' : OWN[x.channel] ? 'nucleus' : x.channel) === k)
+            .map(x => h('option', { value: x.id, selected: x.id === q.model }, x.name)),
+        ),
+      );
     const sel = h(
       'select',
       {
@@ -130,6 +135,13 @@ page('rates', async (box, r) => {
                 },
               ),
             ),
+          ),
+        ),
+        h(
+          'p.small',
+          link(
+            '#/own/model' + (m.own ? '/' + m.id : ''),
+            m.own ? 'Change this interaction' : 'Write your own interaction',
           ),
         ),
         more('The theory behind it', '', () =>

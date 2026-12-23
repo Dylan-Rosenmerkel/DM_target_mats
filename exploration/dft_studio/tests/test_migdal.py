@@ -127,7 +127,7 @@ def test_suggestions_and_checks():
     a = advisor.advise(at, 'migdal', 'quick', 1.17)
     assert a['params']['options']['gap_target'] == 1.17
     assert not [x for x in advisor.validate(at, a['params'], 'migdal') if x['level'] == 'error']
-    for bad in ({**a['params'], 'spin': True}, {**a['params'], 'functional': 'HSE06'}):
+    for bad in ({**a['params'], 'spin': True}, {**a['params'], 'functional': 'GLLB-SC'}):
         assert [x for x in advisor.validate(at, bad, 'migdal') if x['level'] == 'error']
     metal = bulk('Al', a=4.05)
     p = advisor.advise(metal, 'migdal', 'quick', 0.0)['params']
