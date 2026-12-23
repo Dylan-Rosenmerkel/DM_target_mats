@@ -100,6 +100,8 @@ def bulk(X, np_):
     Q.run_pw('ref', Q.pw_input('ref', *Q.tet_cell(X, A_SI, c), (8, 8, 6), ECUT, extra_sys=', nbnd=%d' % (nocc + 4)), np_, wd)
     t = gamma_top(wd, 'ref', nocc); V = float(Q.potential_cube('ref', wd)[0].mean())
     r = dict(a=a, c=c, tr_eps=2 * (A_SI / a - 1) + c / a - 1, Ev_av=float(t[:3].mean()) - V, Ev_levels=[float(v - V) for v in t[:3]], gap_PBE=float(t[3] - t[2]))
+    if r['gap_PBE'] < 0.01:                                  # squeezed InAs: the split p states cross the conduction band, the 'three top levels' are not the valence band
+        raise SystemExit('%s on silicon has no PBE gap: %s' % (X, r))
     json.dump(r, open(f, 'w'), indent=1)
     return r
 

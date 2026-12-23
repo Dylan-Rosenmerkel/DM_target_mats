@@ -1030,7 +1030,11 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | B - P | GaP | -0.57 | none | +0.20 |
   | B - P | GaAs | -0.22 | none (+0.03) | +0.29 |
 - **Boron must touch the phosphorus.** On the bare surface boron sits one plane below the top silicon atoms. If it stays there, the charge count triples the shift (mean film potential -0.75 instead of -0.25 of a full Al-P unit, about -0.9 eV): InAs would
-  end up far too low. `--sub` runs this case with the same atoms, so the total energies also tell which place boron prefers. Queued after InAs itself on the boron contact.
+  end up far too low. `--sub` runs this case with the same atoms, so the total energies also tell which place boron prefers. Queued.
+- **Squeezed InAs is no test of InAs.** On silicon's lattice (-11.6 % in the plane, PBE height 6.93 A) the split p states cross the conduction band: the PBE gap is closed, and the film's upper valence levels are far above those of relaxed InAs. The
+  GaAs film is the better stand-in: relaxed GaAs and relaxed InAs both sit about 0.1-0.2 eV below silicon on this contact.
+- **Boron in rows (`--rows`, 2x1).** The runs so far use a checkerboard of silicon and boron, where every phosphorus atom has one boron and one silicon neighbour. Boron on Si(100) is reported in a 2x1 order, i.e. in rows: at one of the two contacts of the cell each
+  phosphorus then has two boron neighbours or none, at the other one of each. Same number of atoms, so the run shows how much the level and the shift depend on the arrangement, and the energy which one is preferred. Queued after aluminium.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |

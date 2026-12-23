@@ -47,17 +47,19 @@ def thicker(zp, H, sym, frac, na, k):
 
 
 def main(run, np_, extra=2, thick=0):
+    if run.endswith('_2x1'):
+        C.use_2x1()
     kind, tag = run.split('/'); wd = os.path.join(S.W, kind, tag); r = json.load(open(S.RES(kind)))[tag]
     zp, H = S.spacings(wd); na = (9 if kind == 'mixed001' else {'Si_AlP1_pn': 11}.get(tag, 9)); txt = open(os.path.join(wd, 'relax.in')).read()
     sym = [q.split()[0] for q in txt.split('ATOMIC_POSITIONS')[1].split('\n')[1:1 + 2 * len(zp)]]; frac = Q.last_positions(open(os.path.join(wd, 'relax.out')).read(), len(sym))
     ec = M.ECUT if kind == 'mixed001' else C.ecut(sym)
     if thick:
         zp, H, sym, frac = thicker(zp, H, sym, frac, na, thick); na += thick; wd += '_si%d' % na; run += '_si%d' % na; os.makedirs(wd, exist_ok=True)
-        C.pw('relax', 'relax', wd, np_, [[C.A_SI, 0, 0], [0, C.A_SI, 0], [0, 0, H]], sym, frac, C.KRELAX, ec)
+        C.pw('relax', 'relax', wd, np_, C.lattice(H), sym, frac, C.KRELAX, ec)
     nocc = sum(C.ZV[s] for s in sym) // 2; sv = os.path.join(wd, 'tmp_loc', 'loc.save')
     if not os.path.exists(os.path.join(wd, 'states.npz')):
         os.makedirs(sv, exist_ok=True); [shutil.copy(os.path.join(wd, 'tmp_relax', 'relax.save', f), sv) for f in ('charge-density.dat', 'data-file-schema.xml')]
-        t = Q.pw_input('loc', [[C.A_SI, 0, 0], [0, C.A_SI, 0], [0, 0, H]], sym, frac, (1, 1, 1), ec, calc='nscf', extra_sys=', nbnd=%d' % (nocc + extra))
+        t = Q.pw_input('loc', C.lattice(H), sym, frac, (1, 1, 1), ec, calc='nscf', extra_sys=', nbnd=%d' % (nocc + extra))
         open(os.path.join(wd, 'loc.in'), 'w').write(t); qe, mpi, _ = Q.env()
         if os.system(f'cd {wd} && {mpi} -np {np_} {qe}/pw.x -nk 1 -in loc.in > loc.out 2>&1'):
             raise SystemExit('pw.x failed, see %s/loc.out' % wd)
