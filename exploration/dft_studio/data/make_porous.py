@@ -183,5 +183,40 @@ for kind, names in (('MOF', MOF), ('ZIF', ZIF), ('COF', COF), ('Zeolite', ZEO)):
             f'{nm:28s} {len(p):4d} atoms  sg {ds.number:3d} {ds.international:10s} tol {tol:g} min {md["ratio"]:.2f} {md["pair"]}  {out[-1]["ref"][:60]}',
             flush=True,
         )
+
+
+def thiolate_layer(metal, a, cc=1.43, cs=1.74, apart=15.0):
+    """One flat layer of M3(C6S6): benzene rings with six sulphur atoms, joined by metal atoms on a kagome lattice (space group 191).
+
+    Built from bond lengths, since no measured structure of a single layer exists. a: the computed lattice constant."""
+    ring = np.radians(30 + 60 * np.arange(6))
+    x = [[a / 2, 0], [a / 4, a * 3**0.5 / 4], [-a / 4, a * 3**0.5 / 4]]
+    x += [[r * np.cos(t), r * np.sin(t)] for r in (cc, cc + cs) for t in ring]
+    return Atoms(
+        [metal] * 3 + ['C'] * 6 + ['S'] * 6,
+        positions=[[*p, 0.0] for p in x],
+        cell=[a, a, apart, 90, 90, 120],
+        pbc=True,
+    )
+
+
+# metallic, and reported to superconduct at 0.25 K as a crystal
+layer = thiolate_layer('Cu', 8.80)
+layer.wrap()
+out.append(
+    dict(
+        id='por-cu-bht-layer',
+        name='Cu-BHT, single layer',
+        formula=S.formula(layer),
+        source='porous',
+        proto_name='MOF',
+        spacegroup=191,
+        natoms=len(layer),
+        ref='built from bond lengths; lattice constant 8.80 A computed by Zhang et al., Nano Lett. (2017), doi:10.1021/acs.nanolett.7b02795',
+        note='Relax the atoms before computing properties. The crystal is a stack of such layers, joined by Cu-S bonds.',
+        magnetic=None,
+        **S.to_dict(layer),
+    )
+)
 write_json(os.path.join(HERE, 'porous.json'), out, indent=None, separators=(',', ':'))
 print(len(out))

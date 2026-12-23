@@ -998,7 +998,7 @@ def trust(job, r, st, extra):
     elif not mol and g != 'converge':
         b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
         dk = [x / k for x, k in zip(b, p['kpts'])]
-        flat = 2 if g == 'slab' else S.vacuum_axis(at) if g == 'topology' else None
+        flat = 2 if g == 'slab' else S.vacuum_axis(at)
         dk = max(x for i, x in enumerate(dk) if i != flat)
         metal = bool((r.get('gap') or {}).get('metal'))
         kind = advisor.character(at, g == 'slab')[0]
@@ -1009,7 +1009,7 @@ def trust(job, r, st, extra):
             k = [n + n % 2 if n > 1 else n for n in k]
         better = {'kpts': k}
         if g == 'tc':  # the momentum grid grows with it, so that the two still fit together
-            q = advisor.kgrid(at.cell[:], 2 * lim)
+            q = advisor.kgrid(at.cell[:], 2 * lim, flat)
             better = {
                 'kpts': [2 * n if n > 1 else 1 for n in q],
                 'options': {**(p.get('options') or {}), 'qgrid': q},

@@ -18,6 +18,7 @@ if (!out) {
 const STATIC = path.join(__dirname, 'studio', 'static');
 const CHUNK = 600e3; // characters per data file
 const TARGETS = /\/(Si|Ge|GaAs|SrSn2As2)\//;
+const FORMULAS = ['SrSn2As2', 'EuCd2As2', 'BN', 'GaAs', 'CsPbI3', 'SrTiO3', 'MgB2', 'Bi2Se3'];
 const answers = new Map();
 
 /* what a request is known by; the page builds the same text (see SHIM) */
@@ -178,6 +179,12 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
       const text = body && (await post('structure', body));
       if (text) answers.set(key('structure', JSON.stringify(body)), text);
     }
+  /* structures proposed for a formula, for a few that a visitor may try */
+  for (const formula of FORMULAS) {
+    const body = { formula };
+    const text = await post('propose', body);
+    if (text) answers.set(key('propose', JSON.stringify(body)), text);
+  }
   /* the small drawings of all materials and examples, one answer each */
   const drawn = [...boot.materials.map(m => m.id), ...boot.examples.map(j => 'job:' + j.id)];
   for (let i = 0; i < drawn.length; i += 200)

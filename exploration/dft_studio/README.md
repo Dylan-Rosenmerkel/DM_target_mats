@@ -28,8 +28,9 @@ conda create -n abinit -c conda-forge abinit        # its own environment: it ne
 
 The project's own Quantum ESPRESSO build (`bash scripts/install.sh dft`, then `source scripts/env.sh`) is found through
 `$QE_BIN`. Studio looks for programs next to its own Python, on the `PATH` and in the folders given on the **Settings**
-page, which also shows what it found. Quantum ESPRESSO and ABINIT need pseudopotential files: the folders `dft/*/pseudo`
-of this repository are used, and you can add your own. GPAW brings its own data sets.
+page, which also shows what it found. Quantum ESPRESSO and ABINIT need pseudopotential files: **Settings** fetches the PseudoDojo set
+(72 elements, with and without spin–orbit coupling) with one click, the folders `dft/*/pseudo` of this repository are used, and you can
+add your own. GPAW brings its own data sets.
 
 Results that already exist, from a cluster or a colleague, open in the same pages: **Open results** on the Runs page, or
 
@@ -45,8 +46,8 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 
 | Page | Content |
 |---|---|
-| **Materials** | 454 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 436 structure types, with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input); search 14 online databases |
-| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 15 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
+| **Materials** | 471 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 436 structure types, with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
+| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 18 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
 | **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere |
@@ -60,7 +61,9 @@ Calculations: ground state and gap, relaxation (atoms or cell), band structure w
 masses, convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
 density-functional perturbation theory (dielectric constant, Born charges, infrared strengths, phonons at any
 momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter, Casida for molecules, the
-loss function at finite momentum), Wannier functions, surfaces, interfaces and defects.
+loss function at finite momentum), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon coupling with the
+Eliashberg function and the superconducting critical temperature, Wannier functions, surfaces, interfaces and defects.
+Spin–orbit coupling: without, with, or both side by side.
 
 | | GPAW | Quantum ESPRESSO | ABINIT | VASP |
 |---|---|---|---|---|
@@ -83,6 +86,9 @@ studio/
   library.py      built-in materials          providers.py   online databases (OPTIMADE)
   structures.py   cells, surfaces, interfaces tools.py       toolbox
   analysis.py     charts, tables, trust       response.py    the same for TDDFT, DFPT and Wannier functions
+  manybody.py     the same for GW and topology
+  eliashberg.py   superconductivity from an Eliashberg function; superconductivity.py shows it
+  propose.py      structures for a formula    pseudofiles.py the PseudoDojo set
   dm.py           event rates
   engines/        one file per program: job -> input files, and output -> results.json
   static/         the page
@@ -108,6 +114,12 @@ What was checked, and against what:
 - Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
 - Outputs of Quantum ESPRESSO opened from elsewhere: the 30 pw.x outputs of this project and all runs made by Studio give the energies,
   forces and band energies that ASE and Studio's own collector find.
+- Topological class with PBE: Si, GaAs and CdTe ordinary; α-Sn, HgTe (strained) and Bi₂Se₃ strong; Sb 1;(111); a stanene layer
+  topological by both routes. All as in the literature. Rhombohedral Sb₂Se₃ comes out topological; published calculations disagree
+  about it, because it sits at the transition.
+- Structures from a formula: with each of 326 known compounds hidden in turn, the true structure type came first for 79 % and
+  among the first three for 93 %.
+- The Eliashberg solver reproduces the exact strong-coupling limit to 0.5 % and the Allen–Dynes formula to 6 %.
 - Event rates agree with `src/dmtargets/rates.py` to better than 0.5 %; X-ray patterns with pymatgen to 6·10⁻⁴; sum
   rules, detailed balance and the Lyddane–Sachs–Teller relation are part of the tests.
 

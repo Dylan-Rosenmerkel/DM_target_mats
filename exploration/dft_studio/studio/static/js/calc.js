@@ -1315,9 +1315,15 @@ class CalcPage {
     if (d.also.length) return this.reviewMany();
     const request = d.request();
     const token = (this.token = (this.token || 0) + 1);
+    const pair = d.pair && d.canPair();
     let v;
+    let other = 0; // seconds of the second run of a pair
     try {
       v = await api('preview', request);
+      if (pair) {
+        const without = await api('preview', { ...request, params: { ...request.params, soc: false } });
+        other = without.estimate ? without.estimate.seconds : 0;
+      }
     } catch (e) {
       v = { problems: [{ level: 'error', text: e.message }], files: {}, steps: [] };
     }
@@ -1332,7 +1338,7 @@ class CalcPage {
         {
           disabled: blocked || (startNow && !ready),
           onclick: guard(async () => {
-            if (startNow && d.pair && d.canPair()) return this.startPair();
+            if (startNow && pair) return this.startPair();
             const { id } = await api('launch', {
               ...d.request(),
               start: startNow,
@@ -1346,7 +1352,9 @@ class CalcPage {
       );
     return clear(
       this.side,
-      e ? h('div.cost', h('span.muted', 'Takes about'), h('b', dur(e.seconds))) : h('h2', 'Not ready yet'),
+      e
+        ? h('div.cost', h('span.muted', 'Takes about'), h('b', dur(e.seconds + other)))
+        : h('h2', 'Not ready yet'),
       v.problems.map(x =>
         h(
           'div.msg.' + (x.level === 'error' ? 'bad' : 'warn'),
@@ -1359,7 +1367,7 @@ class CalcPage {
             ),
         ),
       ),
-      start(true, d.pair && d.canPair() ? 'Start both' : 'Start', '.primary.big'),
+      start(true, pair ? 'Start both' : 'Start', '.primary.big'),
       !ready &&
         !blocked &&
         h(

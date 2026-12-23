@@ -5,10 +5,10 @@ import subprocess
 import sys
 
 import pytest
-from ase.build import molecule
+from ase.build import bulk, molecule
 from test_results import check_dos
 
-from studio import config, runner, workflow
+from studio import config, runner, superconductivity, workflow
 from studio import structures as S
 
 
@@ -67,3 +67,32 @@ def test_pbe_from_its_parts_in_libxc_is_pbe(work, si):
     a, b = (x[1]['energy_eV'] - x[0]['energy_eV'] for x in R)
     assert abs(a - b) < 2e-5
     assert abs(R[0][0]['gap']['gap'] - R[1][0]['gap']['gap']) < 1e-3
+
+
+def test_grey_tin_is_topological(work):
+    """The one crystal with the diamond structure whose bands are inverted; silicon and germanium are ordinary."""
+    r = calculate(bulk('Sn', 'diamond', a=6.489), 'topology', 'gpaw', kpts=[4, 4, 4])
+    assert r['topology']['nu'] == [1, 0, 0, 0]
+
+
+def test_gw_opens_the_gap(work, si):
+    options = {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 20}
+    r = calculate(si, 'gw', 'gpaw', kpts=[2, 2, 2], options=options)
+    g = r['gw']['points'][0]
+    m = r['gw']['nocc'] - r['gw']['bands'][0]
+    assert (
+        0.4 < g['gw'][m] - g['gw'][m - 1] - (g['dft'][m] - g['dft'][m - 1]) < 1.2
+    )  # Gamma, measured shift 0.8 eV
+    assert all(0.6 < z < 0.95 for z in g['Z'])
+
+
+def test_coupling_of_a_metal(work):
+    """Coupling summed over the modes and integrated over the Eliashberg function: two programs, one number."""
+    sr = bulk('Sr', 'fcc', a=6.08)
+    options = {'qgrid': [2, 2, 2], 'fermi_factor': 2}
+    r = calculate(sr, 'tc', 'qe', ecut=420, kpts=[4, 4, 4], smearing=0.27, conv=1e-7, options=options)
+    c = r['coupling']
+    assert [m['weight'] for m in c['modes']] == [1, 4, 3]
+    s = superconductivity.summary(c)
+    assert 0 < s['lam'] < 2 and s['lam'] == pytest.approx(s['direct'], rel=0.4)
+    assert r['phonons_ready'] and c['pressure_GPa'] is not None  # not small: the cutoff is low

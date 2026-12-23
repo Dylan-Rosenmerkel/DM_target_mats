@@ -143,6 +143,12 @@ const CURVES = [
     y: 'Modes per meV and cell',
     get: d => d.extra.phonons && [{ name: '', x: d.extra.phonons.dos.e_meV, y: d.extra.phonons.dos.dos }],
   },
+  {
+    name: 'Eliashberg function',
+    x: { label: 'Energy of the vibration (meV)' },
+    y: 'α²F',
+    get: d => d.extra.coupling && [{ name: '', x: d.extra.coupling.curve.w, y: d.extra.coupling.curve.a2f }],
+  },
 ];
 
 /* {name, draw} for a kind of curve that at least two of the runs have, else null */

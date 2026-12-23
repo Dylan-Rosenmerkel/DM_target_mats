@@ -272,7 +272,9 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         )
     if goal == 'dos':
         say('kpts', 'Densities of states need more k-points than energies do.')
-    flat = 2 if slab else S.vacuum_axis(at) if goal == 'topology' else None
+    flat = 2 if slab else S.vacuum_axis(at)
+    if flat is not None and not slab:
+        say('kpts', 'A single layer: one k-point is enough across the empty space.')
     k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, flat)
     if goal in ('optics', 'tddft', 'topology') and kind != 'molecule':
         k = [n + n % 2 if n > 1 else n for n in k]
@@ -550,7 +552,7 @@ def validate(at, p, goal):
         n = len(S.primitive(at)) if len(at) < 400 else len(at)
         if n > 12:
             W(
-                f'{n} atoms per cell have {3 * n} vibrations at every momentum. A run like this takes days to weeks on one computer: download the input files for a cluster.'
+                f'{n} atoms per cell have {3 * n} vibrations at every momentum, so this is a long run. The input files can be downloaded for a cluster.'
             )
         if len(at) > n:
             W(
