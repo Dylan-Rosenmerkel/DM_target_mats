@@ -70,25 +70,11 @@ def step(v, Lz, frac, na, nb, c_x):
 
 def run(X, side, np_, na=9, nb=9):
     tag = X + '_' + side; wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
-    b = K.bulk(X, np_); c, sym, frac0 = cell(X, side, b['c'], na, nb); frac = frac0
-    nocc = sum(C.ZV[s] for s in sym) // 2; bands = ', nbnd=%d' % (nocc + 4)
-    Q.run_pw('first', Q.pw_input('first', c, sym, frac, C.KSCF, ECUT, extra_sys=bands), np_, wd)
-    vb, cb = Q.edges(wd, 'first', nocc); print('gap before relaxation: %.3f eV' % (cb - vb), flush=True)
-    if cb - vb < 0.03:
-        print('no gap: fixed occupations are not valid for %s' % tag); sys.exit(3)
-    out = os.path.join(wd, 'relax.out')
-    if not os.path.exists(os.path.join(wd, 'relax.done')) and os.path.exists(out):       # container reset: go on from the last step
-        frac = Q.last_positions(open(out).read(), len(sym)) or frac
-    Q.FTHR, Q.NK = '1d-3', 2
-    Q.run_pw('relax', Q.pw_input('relax', c, sym, frac, C.KRELAX, ECUT, calc='relax', ions=True), np_, wd)
-    Q.NK = None; frac = Q.last_positions(open(out).read(), len(sym))
-    Q.run_pw('scf', Q.pw_input('scf', c, sym, frac, C.KSCF, ECUT, extra_sys=bands), np_, wd)
-    s = C.reference('Si', ECUT, np_); r = {}
-    for t, f in (('first', frac0), ('scf', frac)):
-        vb, cb = Q.edges(wd, t, nocc); pot, L = Q.potential_cube(t, wd)
-        q = step(pot.mean(axis=(0, 1)), L[2], f, na, nb, b['c']); r[t] = dict(gap=float(cb - vb), dEv_av=q['step'] + b['Ev_av'] - s['av'], **q)
+    b = K.bulk(X, np_); c, sym, frac = cell(X, side, b['c'], na, nb); s, r = C.reference('Si', ECUT, np_), []
+    for f, v, H, g in C.slab(tag, wd, c, sym, frac, ECUT, sum(C.ZV[x] for x in sym) // 2, np_):
+        q = step(v, H, f, na, nb, b['c']); r.append(dict(gap=g, dEv_av=q['step'] + b['Ev_av'] - s['av'], **q))
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, side=side, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r['first'], relaxed=r['scf'])
+    a[tag] = dict(X=X, side=side, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
