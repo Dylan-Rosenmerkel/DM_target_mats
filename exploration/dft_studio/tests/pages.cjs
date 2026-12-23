@@ -13,6 +13,8 @@ const PAGES = [
   'new',
   'runs',
   'sheet/example-silicon',
+  'compare/example-Si-bands/example-Si-wannier',
+  'compare/example-Si-phonons/example-BN-dfpt',
   'interfaces',
   'interfaces?one=cur-Si-diamond',
   'defects',

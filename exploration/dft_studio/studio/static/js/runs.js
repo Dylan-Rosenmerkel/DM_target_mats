@@ -192,6 +192,17 @@ page('runs', async box => {
 
 /* ---- charts used in several places */
 const TICK = { G: 'Γ', GAMMA: 'Γ' };
+/* two corners at one position, where the path jumps, share a label */
+function joined(L) {
+  const ticks = [];
+  for (const [x, t] of L) {
+    const l = TICK[t] || String(t);
+    const last = ticks[ticks.length - 1];
+    if (last && Math.abs(last[0] - x) < 1e-6) last[1] = last[1] === l ? l : `${last[1]}|${l}`;
+    else ticks.push([x, l]);
+  }
+  return ticks;
+}
 /* where the path jumps to another line two k-points share one position: lift the pen between them */
 function lifted(x, e) {
   const gaps = x.flatMap((v, i) => (i > 0 && v - x[i - 1] < 1e-9 ? [i] : []));
@@ -241,16 +252,13 @@ function bandChart(b) {
     const at = inside.reduce((m, i) => (m == null || room(i) > room(m) ? i : m), null);
     if (at != null) texts.push({ x: b.x[at], y: b.gap, dy: -7, text: `gap ${fmt(b.gap, 4)} eV`, halo: true });
   }
-  const ticks = [];
-  for (const [x, t] of b.ticks) {
-    const l = TICK[t] || String(t).replace(/^G$/, 'Γ');
-    const last = ticks[ticks.length - 1];
-    if (last && Math.abs(last[0] - x) < 1e-6) last[1] = last[1] === l ? l : `${last[1]}|${l}`;
-    else ticks.push([x, l]);
-  }
   return chart({
     series,
-    x: { label: 'Path through the Brillouin zone', ticks, lim: [b.x[0], b.x[b.x.length - 1]] },
+    x: {
+      label: 'Path through the Brillouin zone',
+      ticks: joined(b.ticks),
+      lim: [b.x[0], b.x[b.x.length - 1]],
+    },
     y: { label: b.unit || 'Energy (eV)', lim: b.lim },
     hlines: b.lines || [],
     bands: b.shade || [],
@@ -1466,6 +1474,7 @@ class RunPage {
         },
         'Repeat with changes',
       ),
+      s === 'done' && h('button', { onclick: () => pickRuns({ ...job, status: s }) }, 'Compare'),
     );
     return B;
   }
@@ -1838,18 +1847,46 @@ function compared(L) {
   const labels = [...new Set(L.flatMap(s => s.items.map(i => i.label)))];
   const of = (s, l) => s.items.find(i => i.label === l);
   const unitOf = l => unit((L.map(s => of(s, l)).find(i => i && i.unit) || {}).unit);
-  return table(
-    ['Run', ...labels.map(l => l + (unitOf(l) ? ` (${unitOf(l)})` : '')), 'Method'],
-    L.map(s => [
-      link('#/run/' + s.job, s.step),
-      ...labels.map(l => {
-        const v = (of(s, l) || {}).value;
-        return typeof v === 'number' ? fmt(v, 4) : (v ?? '–');
-      }),
-      s.by,
-    ]),
-    { scroll: true },
-  );
+  const box = h('div');
+  /* a press on a column sorts by it, a second one turns the order round; runs without the number stay at the end */
+  const draw = (by, up) => {
+    const key = s => (of(s, by) || {}).value;
+    const order = (a, b) => {
+      const [x, y] = [key(a), key(b)];
+      if (x == null || y == null) return (x == null) - (y == null);
+      return (
+        (up ? 1 : -1) * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(y))
+      );
+    };
+    const header = l =>
+      h(
+        'button.sort',
+        { type: 'button', title: 'Sort by this column', onclick: () => draw(l, by === l ? !up : true) },
+        l + (unitOf(l) ? ` (${unitOf(l)})` : ''),
+        by === l && (up ? ' ↑' : ' ↓'),
+      );
+    clear(
+      box,
+      table(
+        [
+          'Run',
+          ...labels.map(L.length > 2 ? header : l => l + (unitOf(l) ? ` (${unitOf(l)})` : '')),
+          'Method',
+        ],
+        (by ? [...L].sort(order) : L).map(s => [
+          link('#/run/' + s.job, s.step),
+          ...labels.map(l => {
+            const v = (of(s, l) || {}).value;
+            return typeof v === 'number' ? fmt(v, 4) : (v ?? '–');
+          }),
+          s.by,
+        ]),
+        { scroll: true },
+      ),
+    );
+  };
+  draw(null, true);
+  return box;
 }
 
 /* ---- property sheet: everything a recipe found out about one material */
@@ -1873,6 +1910,14 @@ page('sheet', async (box, r) => {
           ),
         ),
       ].join('\n');
+    /* the finished runs of the kind that occurs most often, without the relaxations before them */
+    const kinds = Object.values(
+      Object.groupBy(
+        d.jobs.filter(j => j.status === 'done' && j.goal !== 'relax'),
+        j => j.goal,
+      ),
+    );
+    const curves = (kinds.sort((a, b) => b.length - a.length)[0] || []).slice(0, MOST);
     const by = new Map();
     for (const s of d.sections) {
       if (s.id === 'energy') continue;
@@ -1885,6 +1930,12 @@ page('sheet', async (box, r) => {
       head(
         d.name,
         'Everything these calculations found. Open a line for all numbers and the method behind each.',
+        curves.length > 1 &&
+          h(
+            'a.btn',
+            { href: '#/compare/' + curves.map(j => encodeURIComponent(j.id)).join('/') },
+            'Compare curves',
+          ),
         h('button', { onclick: () => save(`${group}.csv`, text(), 'text/csv') }, 'Download table'),
       ),
       busy.length > 0 &&
@@ -1901,22 +1952,23 @@ page('sheet', async (box, r) => {
             ),
           ),
         ),
-      h(
-        'div.card.stack',
-        [...by].map(([title, L]) =>
-          more(title, gist(L) + (L.length > 1 ? `, ${L.length} runs` : ''), () =>
-            h(
-              'div.gap',
-              L.length > 1
-                ? compared(L)
-                : [
-                    items(L[0].items),
-                    h('p.muted.small', L[0].by, '. ', link('#/run/' + L[0].job, 'Charts and details')),
-                  ],
+      by.size > 0 &&
+        h(
+          'div.card.stack',
+          [...by].map(([title, L]) =>
+            more(title, gist(L) + (L.length > 1 ? `, ${L.length} runs` : ''), () =>
+              h(
+                'div.gap',
+                L.length > 1
+                  ? compared(L)
+                  : [
+                      items(L[0].items),
+                      h('p.muted.small', L[0].by, '. ', link('#/run/' + L[0].job, 'Charts and details')),
+                    ],
+              ),
             ),
           ),
         ),
-      ),
       d.warnings.length > 0 &&
         h(
           'div.card.stack',

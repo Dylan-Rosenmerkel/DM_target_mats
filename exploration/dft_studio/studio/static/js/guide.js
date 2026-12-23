@@ -89,6 +89,11 @@ Silicon takes a minute or two. After that try a whole set such as "Characterise 
 3. **Relax**, if the structure was computed, guessed or strained.
 4. **Everything else**, starting from the relaxed structure.
 
+## Several materials, several runs
+
+- **Add materials**, on the page of a new calculation, asks the same question of many crystals at once. They all use one functional and one program; the grids follow each cell. The result is one table that you can sort by any column.
+- **Compare**, on the page of a finished run, lays the curves of up to eight runs over each other and says which settings differ. If more than one does, you cannot tell which caused the change.
+
 > Studio works on your own computer. Nothing is sent anywhere, except when you search the online databases.
 `,
   },

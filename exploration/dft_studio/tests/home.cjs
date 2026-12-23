@@ -109,6 +109,34 @@ const { chromium } = require('playwright');
   await page.click('button:text-is("Run with the settings found")');
   await title('Ground state of Si');
 
+  /* the same question for several materials; Ge finds what holds germanium, not every dichalcogenide */
+  await page.goto(base + '/#/new?m=cur-Si-diamond&goal=bands');
+  await page.waitForSelector('.cost');
+  await page.click('button:text-is("Add materials")');
+  await page.fill('dialog input[type=search]', 'Ge');
+  await page.waitForFunction(() => document.querySelector('dialog .mat b')?.innerText === 'Ge');
+  const found = await page.$$eval('dialog .mat b', L => L.map(e => e.innerText));
+  assert(
+    found.every(n => /Ge/.test(n)),
+    found.join(),
+  );
+  await page.click('dialog .mat >> nth=0');
+  await page.click('dialog button:text-is("Use these 1")');
+  await title('Band structure of 2 materials');
+  await page.waitForSelector('.cost:has-text("2 materials")');
+  assert(await page.isEnabled('button:text-is("Start all")'));
+
+  /* two runs over each other, with a word on what differs */
+  await page.goto(base + '/#/run/example-Si-optics');
+  await page.click('button:text-is("Compare")');
+  assert(await page.isDisabled('dialog .primary'));
+  await page.click('dialog summary');
+  await page.click('dialog label:has-text("Silicon band structure")');
+  await page.click('dialog button:text-is("Compare these 2")');
+  await title('Compare runs');
+  assert.match(await page.innerText('.lead'), /functional and k-points differ[^]*share no curve/);
+  assert.equal(await page.locator('main table tbody tr').count(), 2); // the gaps, already open
+
   /* masses are read and written with their unit; "mev" could mean two things and is not guessed */
   await page.goto(base + '/#/rates');
   const mass = page.locator('label:has-text("Dark-matter mass") input');

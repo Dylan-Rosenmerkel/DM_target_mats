@@ -350,6 +350,10 @@ POST = {
     'launch': lambda q: {'id': workflow.launch(q, q.get('start', True), q.get('files'))},
     'recipe': lambda q: {'steps': workflow.recipe(q['recipe'], q)},
     'launch_recipe': lambda q: dict(zip(('group', 'ids'), workflow.launch_recipe(q['recipe'], q))),
+    'screen': lambda q: {
+        'plan': [{k: v for k, v in s.items() if k != 'structure'} for s in workflow.screen(q)]
+    },
+    'launch_screen': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(q))),
     'job': job_action,
     'open': open_results,
     'save_material': lambda q: {

@@ -411,6 +411,82 @@ def launch_recipe(rid, q):
     return grp, ids
 
 
+def screen(q):
+    """Plan of one calculation for several materials: [{id, name, structure, params, skip, seconds}].
+
+    materials: [{id} for a library entry or {name, structure, gap}]; goal, quality; fixed: the parameters chosen by hand, with the
+    functional and the program. Those are the same for all, so that the results can be compared. The k-point grid belongs to
+    the cell, and spin and smearing to the electrons: they are suggested for each material on its own.
+    """
+    goal, quality = q['goal'], q.get('quality', 'standard')
+    fixed = {k: v for k, v in (q.get('fixed') or {}).items() if k not in ('kpts', 'U')}
+    out = []
+    for m in q['materials']:
+        r = library.get(m['id']) if 'structure' not in m else m
+        at = S.primitive(S.from_dict(r)) if 'structure' not in m else S.from_dict(m['structure'])
+        gap = r.get('gap', r.get('gap_exp'))
+        a = advisor.advise(at, goal, quality, gap, computed=bool(q.get('relax')))
+        p = {**a['params'], **fixed}
+        if 'ecut' not in fixed:
+            p['ecut'] = a['cutoffs'][p['engine']]
+        p['options'] = {**(a['params'].get('options') or {}), **(fixed.get('options') or {})}
+        f = M.functional_of(p)
+        p['U'] = (
+            {x: M.HUBBARD_U[x] for x in sorted(set(at.symbols) & set(M.HUBBARD_U))}
+            if f.get('needs_U')
+            else {}
+        )
+        kind = advisor.character(at)[0]
+        wrong = [x['text'] for x in advisor.validate(at, p, goal) if x['level'] == 'error']
+        if kind == 'molecule' and goal not in ('relax', 'scf', 'tddft'):
+            wrong.insert(0, 'Not meaningful for a single molecule.')
+        structure = S.to_dict(at)
+        jobs = [{'goal': goal, 'structure': structure, 'params': p}]
+        if q.get('relax'):
+            r_ = advisor.advise(at, 'relax', quality, gap, computed=True)['params']
+            jobs.insert(0, {'goal': 'relax', 'structure': structure, 'params': r_})
+        cores = q.get('cores') or config.cores()
+        out.append(
+            {
+                'id': m.get('id'),
+                'name': r.get('name') or S.formula(at),
+                'structure': structure,
+                'gap': gap,
+                'params': p,
+                'relax': jobs[0]['params'] if q.get('relax') else None,
+                'skip': wrong[0] if wrong else None,
+                'seconds': float(sum(estimate(j, cores)['seconds'] for j in jobs)),
+            }
+        )
+    return out
+
+
+def launch_screen(q):
+    """Start the plan of `screen` as one group; with relax, every crystal is relaxed first."""
+    P = [s for s in screen(q) if not s['skip']]
+    if not P:
+        raise ValueError('None of these materials allows this calculation.')
+    title = M.get(M.GOALS, q['goal'])['name']
+    grp = time.strftime('%m%d%H%M%S') + '-screen'
+    common = {
+        'group': grp,
+        'group_name': f'{title} of {len(P)} materials',
+        'cores': q.get('cores'),
+        'expert': True,
+    }
+    ids = []
+    for s in P:
+        one = {'structure': s['structure'], 'material_id': s['id'], 'gap_exp': s['gap'], **common}
+        first = {}
+        if s['relax']:
+            r = {'name': f'{s["name"]} relaxation', 'goal': 'relax', 'params': s['relax']}
+            ids.append(launch({**one, **r, 'step_label': f'{s["name"]}, relaxation'}))
+            first = {'after': ids[-1], 'inherit': True}
+        r = {'name': f'{s["name"]} {sentence(title)}', 'goal': q['goal'], 'params': s['params']}
+        ids.append(launch({**one, **r, **first, 'step_label': s['name']}))
+    return grp, ids
+
+
 # ---------------------------------------------------------------- reading finished work
 def results(jid):
     """Everything the results page needs: job, state, progress, numbers, sections, checks."""

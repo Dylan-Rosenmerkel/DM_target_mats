@@ -60,6 +60,7 @@ function finder(q) {
       .map(m => m[1] + (m[2] || 1))
       .sort()
       .join(' ');
+  const symbol = PERIODIC.some(row => row.includes(q)); // then only what contains the element, not 'dichalcogenide' for Ge
   const same = /^([A-Z][a-z]?\d*)+$/.test(q) ? sorted(q) : null;
   return r => {
     if (elements) {
@@ -69,8 +70,8 @@ function finder(q) {
     const f = r.formula.toLowerCase();
     const n = (r.name || '').toLowerCase();
     if (f === low || n === low || (same && sorted(r.formula) === same)) return 4;
+    if (symbol) return set(r.formula).has(q) ? 2 + f.startsWith(low) : 0;
     if (n.startsWith(low) || f.startsWith(low)) return 3;
-    if (/^[A-Z][a-z]?$/.test(q) && set(r.formula).has(q)) return 2;
     return n.includes(low) ||
       (r.proto_name || '').toLowerCase().includes(low) ||
       (low.length > 2 && f.includes(low))
@@ -192,15 +193,36 @@ function matPicker(on, o = {}) {
       grid,
       L.slice(0, n).map(r => {
         const c = matCard(r, '#/material/' + r.id);
+        if (o.chosen) {
+          c.setAttribute('role', 'button');
+          c.setAttribute('aria-pressed', String(o.chosen.has(r.id)));
+        }
         if (on)
           c.addEventListener('click', e => {
             e.preventDefault();
             on(r);
+            if (o.chosen) c.setAttribute('aria-pressed', String(o.chosen.has(r.id)));
           });
         return c;
       }),
     );
-    count.textContent = `${L.length} ${L.length === 1 ? 'material' : 'materials'}`;
+    clear(
+      count,
+      `${L.length} ${L.length === 1 ? 'material' : 'materials'} `,
+      o.chosen &&
+        L.length < 60 &&
+        L.length > 1 &&
+        h(
+          'button.sm',
+          {
+            onclick: () => {
+              for (const x of L) if (!o.chosen.has(x.id)) on(x);
+              draw();
+            },
+          },
+          `Add all ${L.length}`,
+        ),
+    );
     clear(
       rest,
       L.length > n &&
@@ -278,6 +300,37 @@ function matPicker(on, o = {}) {
     rest,
   );
 }
+/* several materials at once; chosen: records to begin with */
+const pickMany = (title, chosen, on) => {
+  const all = new Map(chosen.map(r => [r.id, r]));
+  const use = h('button.primary', {
+    onclick: () => {
+      d.close();
+      on([...all.values()]);
+    },
+  });
+  const names = h('span.muted.small');
+  const say = () => {
+    use.textContent = all.size ? `Use these ${all.size}` : 'Use none';
+    names.textContent = [...all.values()].map(r => r.name).join(', ');
+  };
+  say();
+  const d = dialog(
+    title,
+    h(
+      'div.gap',
+      h('div.picked', use, names),
+      matPicker(
+        r => {
+          if (!all.delete(r.id)) all.set(r.id, r);
+          say();
+        },
+        { chosen: all },
+      ),
+    ),
+    true,
+  );
+};
 const pickDialog = (title, on) => {
   const d = dialog(
     title,

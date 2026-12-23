@@ -279,6 +279,8 @@ class Draft {
     this.cores = null;
     this.files = null;
     this.xc = [];
+    this.also = []; // more materials for the same calculation
+    this.relaxed = false; // relax each of them first
     if (reuse) this.adopt(reuse);
   }
 
@@ -322,16 +324,33 @@ class Draft {
     this.touched[key] = value;
   }
 
-  request() {
-    const m = this.material;
-    const options = Object.fromEntries(
+  options() {
+    return Object.fromEntries(
       Object.entries(this.params.options || {}).filter(([, v]) => v !== '' && v != null),
     );
+  }
+
+  /* the same calculation for all materials: one functional and one program; grids are suggested for each */
+  requestMany() {
+    const { structure, name, id, gap } = this.material;
+    const { functional, engine: program, xc } = this.params;
+    return {
+      goal: this.goal,
+      quality: this.quality,
+      materials: [{ structure, name, id, gap }, ...this.also.map(m => ({ id: m.id }))],
+      fixed: { ...this.touched, functional, engine: program, xc, options: this.options() },
+      relax: this.relaxed,
+      cores: this.cores || undefined,
+    };
+  }
+
+  request() {
+    const m = this.material;
     return {
       name: this.name || `${m.name}: ${sentence(goal(this.goal).name)}`,
       goal: this.goal,
       structure: m.structure,
-      params: { ...this.params, options },
+      params: { ...this.params, options: this.options() },
       extra: this.build ? this.build.extra : {},
       cores: this.cores || undefined,
       material_id: m.id,
@@ -460,6 +479,7 @@ class CalcPage {
     const d = this.d;
     this.question = new Choice('Question', () => this.questionBody(), !asked && !d.build && !d.params);
     this.accuracy = h('div');
+    this.material = h('div');
     this.functional = new Choice('Functional', () => this.functionalBody());
     this.program = new Choice('Program', () => this.programBody());
     this.settings = new Choice('Settings', () => this.settingsBody());
@@ -470,14 +490,7 @@ class CalcPage {
       this.title,
       h(
         'div.grid.side',
-        h(
-          'div.choices',
-          this.materialRow(d.material),
-          this.question.el,
-          this.accuracy,
-          this.method.el,
-          this.plan.el,
-        ),
+        h('div.choices', this.material, this.question.el, this.accuracy, this.method.el, this.plan.el),
         this.side,
       ),
     ]);
@@ -492,7 +505,9 @@ class CalcPage {
     this.token = (this.token || 0) + 1; // answers to earlier settings are no longer wanted
     this.method.el.hidden = !single;
     this.plan.el.hidden = single;
+    if (!single) d.also = [];
     this.drawTitle();
+    this.drawMaterial();
     this.drawQuestion();
     if (single) {
       await d.advise();
@@ -535,7 +550,12 @@ class CalcPage {
       return;
     }
     const g = goal(d.goal);
-    clear(this.title, head(phrase(g, m), null));
+    const many = d.also.length + 1;
+    clear(this.title, head(many > 1 ? `${g.name} of ${many} materials` : phrase(g, m), null));
+  }
+
+  drawMaterial() {
+    clear(this.material, this.materialRow(this.d.material));
   }
 
   materialRow(m) {
@@ -551,6 +571,15 @@ class CalcPage {
       show();
     });
     const built = this.d.build;
+    const { also } = this.d;
+    const several = () =>
+      pickMany('More materials for the same calculation', also, L => {
+        this.d.also = L.filter(x => x.id !== m.id);
+        this.drawTitle();
+        this.drawMaterial();
+        this.drawAccuracy();
+        this.review();
+      });
     return h(
       'div.choice',
       { class: m.id && !built ? 'pictured' : null },
@@ -562,14 +591,24 @@ class CalcPage {
           m.id && !built && h('div.shot', crystal(m.id, m.name)),
           h(
             'div',
-            h('b', formulaOr(m.name)),
+            h('b', formulaOr(m.name), also.length > 0 && ` and ${also.length} more`),
+            also.length > 0 && h('p', also.map(x => x.name).join(', ')),
             h(
               'p',
+              { hidden: also.length > 0 },
               m.name === m.info.formula ? '' : [chem(m.info.formula), ', '],
               `${ATOMS(m.info.natoms)}. `,
               built ? BUILT[built.goal] : KIND[m.character],
               '.',
             ),
+            !built &&
+              this.d.mode === 'single' &&
+              !S.snapshot &&
+              h(
+                'button.sm.add',
+                { type: 'button', onclick: several },
+                also.length ? 'Change the others' : 'Add materials',
+              ),
           ),
         ),
         h('button.hand', { onclick: change }, 'Change'),
@@ -671,7 +710,7 @@ class CalcPage {
           }),
         },
         h('b', v.name),
-        d.mode === 'single' && (time[k] = h('span.time', '\u00a0')),
+        d.mode === 'single' && !d.also.length && (time[k] = h('span.time', '\u00a0')),
       );
     const row = h(
       'div.choice.plain',
@@ -687,7 +726,7 @@ class CalcPage {
       ),
     );
     clear(this.accuracy, row);
-    if (d.mode !== 'single' || !d.params) return;
+    if (d.mode !== 'single' || !d.params || d.also.length) return;
     const { structure, goal: asked, params, extra, cores } = d.request();
     const { times } = await api('times', {
       structure,
@@ -1152,6 +1191,7 @@ class CalcPage {
     const d = this.d;
     if (d.mode === 'recipe') return this.reviewRecipe();
     if (!d.params) return undefined; // the advice is still on its way
+    if (d.also.length) return this.reviewMany();
     const request = d.request();
     const token = (this.token = (this.token || 0) + 1);
     let v;
@@ -1234,6 +1274,69 @@ class CalcPage {
             ]),
         ),
       open,
+    );
+  }
+
+  /* the same calculation for several materials */
+  async reviewMany() {
+    const d = this.d;
+    const token = (this.token = (this.token || 0) + 1);
+    const request = d.requestMany();
+    const { plan } = await api('screen', request);
+    if (token !== this.token) return undefined;
+    const on = plan.filter(s => !s.skip);
+    const off = plan.filter(s => s.skip);
+    const ready = (S.boot.status[d.params.engine] || {}).ok && engine(d.params.engine).runs;
+    return clear(
+      this.side,
+      h(
+        'div.cost',
+        h('span.muted', `${on.length} materials, together about`),
+        h('b', dur(on.reduce((t, s) => t + s.seconds, 0))),
+      ),
+      off.length > 0 &&
+        h(
+          'div.msg.warn',
+          h('b', 'Left out: '),
+          off.map(s => `${s.name} (${s.skip.replace(/\.$/, '')})`).join('; '),
+        ),
+      h(
+        'button.primary.big',
+        {
+          disabled: !on.length || !ready,
+          onclick: guard(async () => {
+            const { group } = await api('launch_screen', request);
+            S.mem.draft = null;
+            go('sheet/' + encodeURIComponent(group));
+          }),
+        },
+        'Start all',
+      ),
+      !ready &&
+        h(
+          'p.muted.small',
+          `${engine(d.params.engine).name} cannot be started here. Choose another program under Method.`,
+        ),
+      check('Relax each crystal first', d.relaxed, v => {
+        d.relaxed = v;
+        this.review();
+      }),
+      h(
+        'div.stack',
+        more('Each material', 'settings and time', () =>
+          h(
+            'div.gap',
+            h(
+              'p.muted.small',
+              'All use the same functional and program, so that the results can be compared. The k-point grid follows the size of each cell.',
+            ),
+            table(
+              ['Material', 'k-points', 'Time'],
+              on.map(s => [formulaOr(s.name), s.params.kpts.join('×'), dur(s.seconds)]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

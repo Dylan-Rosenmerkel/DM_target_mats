@@ -219,3 +219,38 @@ def test_parts_from_libxc(si):
         'GGA_C_PBE',
     ]  # a potential without an energy: libxc would end the program
     assert 'no energy' in server.preview(q)['problems'][0]['text']
+
+
+def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
+    """One method for all, a grid for each; what makes no sense is left out; with relaxations, each run waits for its own."""
+    from studio import workflow
+
+    mine = {'name': 'my silicon', 'structure': S.to_dict(si), 'gap': 1.17}
+    others = [
+        {'id': 'cur-Al-fcc'},
+        {'id': 'cur-NiO-rocksalt'},
+        {'name': 'benzene', 'structure': S.to_dict(benzene)},
+    ]
+    q = {
+        'goal': 'bands',
+        'materials': [mine, *others],
+        'fixed': {'functional': 'PBE+U', 'engine': 'gpaw', 'kpts': [1, 1, 1], 'ecut': 432},
+    }
+    plan = {s['name']: s for s in workflow.screen(q)}
+    assert 'molecule' in plan['benzene']['skip']
+    assert {(s['params']['functional'], s['params']['ecut']) for s in plan.values()} == {('PBE+U', 432)}
+    grids = [plan[n]['params']['kpts'] for n in ('my silicon', 'Al')]
+    assert grids[0] != grids[1] and [1, 1, 1] not in grids
+    assert set(plan['NiO']['params']['U']) == {'Ni'}
+
+    q['fixed'] = {'functional': 'PBE', 'engine': 'gpaw'}
+    q['materials'] = [mine, others[0], others[2]]
+    alone = sum(s['seconds'] for s in workflow.screen(q))
+    q['relax'] = True
+    assert sum(s['seconds'] for s in workflow.screen(q)) > alone
+    sent = []
+    monkeypatch.setattr(workflow, 'launch', lambda r: sent.append(r) or f'run{len(sent)}')
+    group, ids = workflow.launch_screen(q)
+    assert [r['step_label'] for r in sent] == ['my silicon, relaxation', 'my silicon', 'Al, relaxation', 'Al']
+    assert [r.get('after') for r in sent] == [None, 'run1', None, 'run3'] and len(ids) == 4
+    assert {r['group'] for r in sent} == {group} and sent[0]['group_name'] == 'Band structure of 2 materials'

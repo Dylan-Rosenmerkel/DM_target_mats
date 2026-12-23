@@ -32,7 +32,7 @@ const PAGES = [
   ['speed', 'Speed'],
   ['settings', 'Settings'],
 ];
-const PARENT = { material: 'materials', run: 'runs', sheet: 'runs' };
+const PARENT = { material: 'materials', run: 'runs', sheet: 'runs', compare: 'runs' };
 
 /* opens every section of the page; pressed again, closes them */
 function allSections(e) {
