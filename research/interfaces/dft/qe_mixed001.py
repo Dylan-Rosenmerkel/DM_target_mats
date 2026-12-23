@@ -69,7 +69,7 @@ def cell(X, side, c_x, na=9, nb=9, wet=None, sub=False):
     for i, q in enumerate(pl):
         for s, (x, y) in zip(q, C.SITES[i % 4]):
             sym.append(s); frac.append((x, y, z[i] / H))
-    return [[A_SI, 0, 0], [0, A_SI, 0], [0, 0, H]], sym, frac
+    return C.lattice(H), sym, frac
 
 
 def ideal(X, side):
@@ -87,13 +87,13 @@ def step(v, Lz, frac, na, nb, c_x):
     return dict(step=m['X'] - m['Si'], flat_Si=m['flat_Si'], flat_X=m['flat_X'])
 
 
-def run(X, side, np_, na=9, nb=9, wet=None, sub=False):
-    tag = '_'.join([X] + [wet] * bool(wet) + [side] + ['sub'] * sub); wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
+def run(X, side, np_, na=9, nb=9, wet=None, sub=False, rows=False):
+    tag = '_'.join([X] + [wet] * bool(wet) + [side] + ['sub'] * sub + ['2x1'] * rows); C.use_2x1() if rows else None; wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
     b = K.bulk(X, np_); c, sym, frac = cell(X, side, b['c'], na, nb, wet, sub); s, r = C.reference('Si', ECUT, np_), []
     for f, v, H, g in C.slab(tag, wd, c, sym, frac, ECUT, sum(C.ZV[x] for x in sym) // 2, np_):
         q = step(v, H, f, na, nb, b['c']); r.append(dict(gap=g, dEv_av=q['step'] + b['Ev_av'] - s['av'], **q))
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
+    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, rows=rows, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
@@ -105,7 +105,7 @@ def summary():
     a = json.load(open(RES))
     print('| film | contact | Ev(X) - Ev(Si) before spin-orbit (eV), rigid / relaxed / corrected for leftover strain (strain_refs.py) | point-charge shift against (110) | stack gap |\n|---|---|---|---|---|')
     for r in a.values():
-        print('| %s | group-%s | %+.2f / %+.2f / %s | %+.2f | %.2f |' % (r['X'] + (' (%s at the contact%s)' % (r['wet'], ', buried' * bool(r.get('sub'))) if r.get('wet') else ''), r['side'], r['rigid']['dEv_av'], r['relaxed']['dEv_av'], '%+.2f' % r['strain']['dEv_av'] if 'strain' in r else 'to do', r['ideal'], r['relaxed']['gap']))
+        print('| %s | group-%s | %+.2f / %+.2f / %s | %+.2f | %.2f |' % (r['X'] + (' (%s at the contact%s)' % (r['wet'], ', buried' * bool(r.get('sub')) + ', 2x1 rows' * bool(r.get('rows'))) if r.get('wet') else ''), r['side'], r['rigid']['dEv_av'], r['relaxed']['dEv_av'], '%+.2f' % r['strain']['dEv_av'] if 'strain' in r else 'to do', r['ideal'], r['relaxed']['gap']))
     for X in sorted({k.rsplit('_', 1)[0] for k in a}):
         if X + '_III' in a and X + '_V' in a:
             v = [[best(a[X + '_' + s]) if k == 'relaxed' else a[X + '_' + s][k]['dEv_av'] for s in ('III', 'V')] for k in ('rigid', 'relaxed')]
@@ -130,6 +130,6 @@ def transfer(goal=1.39e-5):
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='GaP'); q.add_argument('--side', choices=['III', 'V']); q.add_argument('--np', type=int, default=4)
-    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--summary', action='store_true')
+    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--summary', action='store_true')
     a = q.parse_args()
-    (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub)
+    (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub, a.rows)

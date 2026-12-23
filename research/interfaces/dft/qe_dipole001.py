@@ -38,6 +38,19 @@ VAL = dict(Si=4, Ge=4, Al=3, B=3, Ga=3, In=3, P=5, As=5, Sb=5)
 SITES = [((0, 0), (.5, .5)), ((.25, .25), (.75, .75)), ((0, .5), (.5, 0)), ((.25, .75), (.75, .25))]    # diamond (001) planes, a x a
 DSO = dict(Si=0.044, Ge=0.296)
 KSCF, KRELAX = (3, 3, 1), (2, 2, 1, 1, 1, 0)                 # bands / density. Two shifted points against 4x4x1 on Si|Al-P: step -0.675 / -0.684 eV, forces within 8e-4 Ry/bohr
+AB = None                                                    # in-plane cell edges; None: a x a. use_2x1() switches cell, sites and k-points together
+
+
+def use_2x1():
+    """Same area and atom count, atoms of a mixed plane in rows (2x1) instead of a checkerboard. Edges along [110]: 2 a/sqrt2 x a/sqrt2.
+    At one contact each film atom then has two equal neighbours in the mixed plane, at the other one of each kind; vice versa for the silicon below."""
+    global SITES, KSCF, KRELAX, AB
+    AB = (A_SI * 2**0.5, A_SI / 2**0.5); KSCF, KRELAX = (2, 4, 1), (2, 3, 1, 1, 1, 0)
+    SITES = [((x / 2, y), (x / 2 + .5, y)) for x, y in Q.TET]
+
+
+def lattice(H):
+    a, b = AB or (A_SI, A_SI); return [[a, 0, 0], [0, b, 0], [0, 0, H]]
 
 
 def ecut(sp):

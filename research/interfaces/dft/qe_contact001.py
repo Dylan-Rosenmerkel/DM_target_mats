@@ -92,11 +92,16 @@ def bulk(X, np_):
     xs = 0.5 * (c_lin + c_bond) * (1 + np.array([-0.04, -0.02, 0.0, 0.02, 0.04])); es = []
     for i, c in enumerate(xs):
         es.append(Q.energy(Q.run_pw(f'c{i}', Q.pw_input(f'c{i}', *Q.tet_cell(X, A_SI, c), (8, 8, 6), ECUT), np_, wd)))
-    c = Q.fit_min(list(xs), es)
+    xs, d = list(xs), xs[1] - xs[0]
+    while es[0] == min(es) or es[1] == min(es):              # large mismatch (InAs, 11.6 %): the linear estimate starts too high; go down until the minimum has two points on each side
+        t = 'c%.4f' % (xs[0] - d); xs.insert(0, xs[0] - d); es.insert(0, Q.energy(Q.run_pw(t, Q.pw_input(t, *Q.tet_cell(X, A_SI, xs[0]), (8, 8, 6), ECUT), np_, wd)))
+    i = int(np.argmin(es)); c = Q.fit_min(xs[max(0, i - 2):i + 3], es[max(0, i - 2):i + 3])
     nocc = sum(ZV[s] for s in Q.tet_cell(X, A_SI, c)[1]) // 2
     Q.run_pw('ref', Q.pw_input('ref', *Q.tet_cell(X, A_SI, c), (8, 8, 6), ECUT, extra_sys=', nbnd=%d' % (nocc + 4)), np_, wd)
     t = gamma_top(wd, 'ref', nocc); V = float(Q.potential_cube('ref', wd)[0].mean())
     r = dict(a=a, c=c, tr_eps=2 * (A_SI / a - 1) + c / a - 1, Ev_av=float(t[:3].mean()) - V, Ev_levels=[float(v - V) for v in t[:3]], gap_PBE=float(t[3] - t[2]))
+    if r['gap_PBE'] < 0.01:                                  # squeezed InAs: the split p states cross the conduction band, the 'three top levels' are not the valence band
+        raise SystemExit('%s on silicon has no PBE gap: %s' % (X, r))
     json.dump(r, open(f, 'w'), indent=1)
     return r
 

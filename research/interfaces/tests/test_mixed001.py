@@ -86,3 +86,20 @@ def test_buried_boron_same_atoms_one_plane_deeper():
     L = np.diag(c); r = np.array(frac) * L
     for i in range(40):                                                       # every atom keeps four sensible bonds
         d = r - r[i]; d -= L * np.round(d / L); q = np.sort(np.linalg.norm(d, axis=1))[1:6]; assert 2.0 < q[0] and q[3] < 2.6 < q[4]
+
+
+def test_boron_in_rows_2x1():
+    old = M.C.SITES, M.C.KSCF, M.C.KRELAX, M.C.AB; c0 = M.cell('GaP', 'III', 5.54, wet='BP')
+    M.C.use_2x1()
+    try:
+        c, sym, frac = M.cell('GaP', 'III', 5.54, wet='BP')
+    finally:
+        M.C.SITES, M.C.KSCF, M.C.KRELAX, M.C.AB = old
+    assert sym == c0[1] and abs(c[0][0] * c[1][1] - c0[0][0][0]**2) < 1e-9 and c[2] == c0[0][2]
+    L = np.diag(c); r = np.array(frac) * L; near = []
+    for i in range(40):
+        d = r[:, None] + np.array([[a, b, h] for a in (-1, 0, 1) for b in (-1, 0, 1) for h in (-1, 0, 1)]) * L - r[i]; q = np.linalg.norm(d, axis=2)
+        k = np.argwhere((q > .1) & (q < 2.6)); assert len(k) == 4; near.append(sorted(sym[j] for j, _ in k))
+    b = lambda i: near[i].count('B')                                         # noqa: E731
+    assert sorted(map(b, (20, 21))) == [0, 2] and [b(36), b(37)] == [1, 1]    # P: two boron or none at one contact, one each at the other
+    assert [b(16), b(17)] == [1, 1] and sorted(map(b, (0, 1))) == [0, 2]      # silicon below: the other way round
