@@ -1407,7 +1407,7 @@ function functionalList(all, fits, current, choose) {
       ),
       more(
         'Expert',
-        'any functional of the libxc library',
+        `combine any of ${S.boot.libxc_usable} parts from the libxc library`,
         () =>
           h(
             'div.picks',

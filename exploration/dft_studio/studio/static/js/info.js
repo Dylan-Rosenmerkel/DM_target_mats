@@ -15,7 +15,7 @@ page('methods', async box => {
   add(box, [
     head(
       'Methods',
-      'Every functional and program in Studio: what it is for, what it is bad at, and how it was tested.',
+      `${F.length} functionals ready to use, and ${S.boot.libxc_usable} parts from the libxc library to combine yourself. What each is for, what it is bad at, and how it was tested.`,
     ),
     h('div.grid.side', h('div.card', list), h('div.stick', detail)),
     h(
