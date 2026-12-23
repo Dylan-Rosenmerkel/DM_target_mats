@@ -1,18 +1,29 @@
 #!/bin/bash
 # Queue 94 (2026-12-22), before queue 90: atomic dipole layers at Si(001) interfaces (research/interfaces/dft/qe_dipole001.py). Neighbouring
 # acceptor and donor planes shift the film's bands by up to ~1 eV over 0.14 nm. Question: can they bring the valence band of an absorber that
-# sits too high (Ge here; InSb, FeSi2 later) level with silicon's? Si on both sides measures the dipole itself. 48 atoms each.
+# sits too high (Ge here; InSb, FeSi2 later) level with silicon's? Si on both sides measures the dipole itself. 40-48 atoms each.
+# Re-ordered 23:4x UTC: relaxations on two shifted k-points (~5x faster); neutral III-V contacts (qe_mixed001.py) added after the first dipole run.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/scripts/env.sh"
 export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue94.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 D=research/interfaces/dft; W=$DMT_WORK/interfaces/dipole001; mkdir -p $W
-has(){ python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/dipole001.json')) else 1)" 2>/dev/null; }
-for J in "Si Al P 1" "Ge Al P 1" "Ge Al P 0" "Si Ga As 1" "Ge Ga As 1" "Si Al P 2" "Ge Al P 2"; do
-  set -- $J; T=$1_$2$3$4_pn; [ $4 = 0 ] && T=$1
-  has $T || [ -f $W/$T.nogap ] && continue
-  log "$T: gap check, relax, line-up"
-  nice -n 5 python $D/qe_dipole001.py --X $1 --p $2 --n $3 --cov $4 --np 4 >> $DMT_WORK/queue94_$T.log 2>&1; rc=$?
-  if [ $rc = 0 ]; then log "$T done: $(tail -n1 $DMT_WORK/queue94_$T.log)"; elif [ $rc = 3 ]; then touch $W/$T.nogap; log "$T skipped: no PBE gap"; else log "$T FAILED (see queue94_$T.log)"; fi
-done
+M=$DMT_WORK/interfaces/mixed001; mkdir -p $M
+has(){ python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/$2.json')) else 1)" 2>/dev/null; }
+job(){ # driver, tag, work dir, arguments
+  local s=$1 t=$2 w=$3; shift 3
+  has $t $s || [ -f $w/$t.nogap ] && return
+  log "$t: gap check, relax, line-up"
+  nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
+  if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
+}
+while pgrep -f kcheck.py >/dev/null; do sleep 10; done           # k-point check started by hand
+job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
+job mixed001 GaP_III $M --X GaP --side III
+job mixed001 GaP_V $M --X GaP --side V
+job dipole001 Ge_AlP1_pn $W --X Ge --p Al --n P --cov 1
+job dipole001 Ge $W --X Ge --cov 0
+job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
+job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
+job dipole001 Ge_AlP2_pn $W --X Ge --p Al --n P --cov 2
 log "queue 94 finished"

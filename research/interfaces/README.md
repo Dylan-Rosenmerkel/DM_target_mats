@@ -946,9 +946,22 @@ Order acceptor-then-donor pushes the film down, the reverse order pushes it up.
 | InSb, 0.235 eV | +0.66 | -0.69 (more than measured so far) | 24-26 | x3.2 / x6.3 |
 | Ge, 0.74 eV | +0.50 | -0.53 | 71-77 | below the limits |
 
+- **First number (Al-P, half coverage, inside silicon, before relaxation): -0.68 eV**, equal to the point-charge estimate (0.69 eV), and the potential is flat to 1 meV on both sides.
+  **Relaxed: -0.65 eV** (7 steps, forces below 1e-3 Ry/bohr, flat to 5 meV, stack gap 0.04 eV). The atoms barely move (Al-P 2.42 A, against 2.37 A for Si-Si), so relaxation takes away only 5 %
+  and does not explain why experiments find 0.35-0.45 eV; mixing between the two planes during growth is the likely reason. In linear response InAs (-0.10 eV) needs ~8 % of a layer, Ge (-0.53) ~40 %.
 - **InAs is the one to aim for**: it needs only a weak dipole, equals the indium-doped wafer at twice the temperature, and the whole film absorbs, not just ~1 nm at the contact. A gallium wafer (x17, 8.5 K) still reaches further.
 - Risks: acceptors and donors must balance to well below 1 % of a layer (1e12 net charges per cm2 change the field by 1.5e5 V/cm); lateral fluctuations of the dipole; dislocations in a relaxed film (11.5 % mismatch for InAs).
 - Consequence for every polar film on Si(100): the composition of the contact planes alone can move the line-up by >1 eV, so offsets from (110) or from the vacuum level are only the zero-dipole value.
+
+**2026-12-22, the contact itself can supply the dipole (queue 94, `dft/qe_mixed001.py`).** A flat III-V|Si(001) contact is charged, because Si-P bonds hold 2.25 electrons
+and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to do so: half of the last silicon plane replaced by the group-III atom, then the group-V plane
+('group-III contact'), or the reverse ('group-V contact'). Both are neutral. Neither needs foreign atoms or a balance set by the grower.
+- Point charges say that the two contacts lie a quarter of a full Al-P dipole below and above the (110) value: -0.3 eV (group-III) and +0.3 eV (group-V).
+- **For InAs this is enough**: +0.07 eV through the (110) face, about -0.2 eV through an indium contact, and -0.10 is needed. InAs0.7Sb0.3 (needs -0.28) sits right at the edge.
+- Test in progress on GaP, which fits silicon's lattice and keeps a PBE gap: both contacts, 40 atoms, relaxed. Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
+  ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
+  Earlier DFT is said to find a contact with a mixed Si/Ga plane the most stable ([Vienna group](https://uscholar.univie.ac.at/detail/o:936698.pdf), not read yet). Two neutral, inequivalent contacts are also what explained Ge between GaAs and AlAs ([Biasiol et al., PRL 69, 1283](https://dx.doi.org/10.1103/physrevlett.69.1283)).
+- Open: whether growth gives one contact over the whole wafer (a patch of the wrong kind sits ~0.6 eV higher and traps holes), and whether the shift carries over to a relaxed, 11.5 % mismatched InAs film.
 
 ## 4. Next steps (in order)
 

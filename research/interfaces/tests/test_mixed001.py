@@ -1,0 +1,35 @@
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dft'))
+import qe_mixed001 as M                                      # noqa: E402
+
+
+def field_and_potential(side, n=4000):
+    """Point-charge planes, one charge unit per atom, eps = 1 units: electron potential energy, zero in silicon."""
+    c, sym, frac = M.cell('GaP', side, 5.6, 9, 9); L = c[2][2]
+    q = {'Si': 0, 'P': 1, 'Ga': -1}; z = np.arange(n) * L / n; E = np.zeros(n)
+    for s, f in zip(sym, frac):
+        E += q[s] * (z > f[2] * L)
+    return z, L, frac, E, np.cumsum(E) * L / n                # electron energy = +int E dz
+
+
+def test_neutral_fourfold_no_wrong_bonds():
+    for side in ('III', 'V'):
+        c, sym, frac = M.cell('GaP', side, 5.5)
+        assert len(sym) == 40 and sum(M.C.VAL[s] for s in sym) == 160
+        r = np.array(frac) * np.diag(c); L = np.diag(c)
+        for i in range(40):
+            d = r - r[i]; d -= L * np.round(d / L); q = np.linalg.norm(d, axis=1); nn = [sym[j] for j in np.flatnonzero((q > .1) & (q < 2.8))]
+            assert len(nn) == 4 and (sym[i] == 'Si' or sym[i] not in nn)          # no Ga-Ga or P-P bonds
+
+
+def test_quarter_dipole_and_sign():
+    for side in ('III', 'V'):
+        z, L, frac, E, V = field_and_potential(side)
+        assert abs(E[-1]) < 1e-9 and abs(V[-1]) < 0.05        # neutral, no net field across the cell
+        s = M.step(V, L, frac, 9, 9, 5.6)
+        assert abs(abs(s['step']) - 0.25 * 2 * 1.4) < 0.05 and s['flat_X'] < 0.05          # 2 atoms per plane, 1.4 A
+        assert np.sign(s['step']) == np.sign(M.ideal('GaP', side)) == (-1 if side == 'III' else 1)
