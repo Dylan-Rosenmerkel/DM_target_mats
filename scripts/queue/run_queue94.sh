@@ -24,19 +24,23 @@ job mixed001 GaP_V $M --X GaP --side V
 job dipole001 Ge_AlP1_pn $W --X Ge --p Al --n P --cov 1
 # 2026-12-23: both GaP contacts done (0.61 eV apart). Next: the same with In and As at the contact, and GaP|Si(110) as the reference between them
 job mixed001 GaP_InAs_III $M --X GaP --side III --wet InAs
+# where the top filled states sit: a filled state above Ev(Si) on the contact planes traps holes
+states(){ local r=$1
+  python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && return
+  [ -f $DMT_WORK/interfaces/$r/relax.done ] || return
+  log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
+}
+# 2026-12-23 08:1x UTC: the In-As map decides whether that contact can work, so it goes first. The (110) relaxation crawls along a soft shear mode
+# (0.01 A and 0.5 mRy per 22-min step, on Si|AlAs such a mode changed the line-up by only ~0.01 eV): one more SCF at the last positions instead of up to 14 steps.
+states mixed001/GaP_InAs_III
 R=$DMT_WORK/interfaces/SiGaP110; mkdir -p $R
 if [ ! -f $R/offset.json ]; then
   log "GaP(110) reference"
-  nice -n 5 python $D/qe_offset.py --A Si --B GaP --orientation 110 --apar mean --nA 4 --nB 4 --ecut 60 --np 4 --nk 2 --work $R >> $DMT_WORK/queue94_GaP110.log 2>&1 \
+  nice -n 5 python $D/qe_offset.py --A Si --B GaP --orientation 110 --apar mean --nA 4 --nB 4 --ecut 60 --np 4 --nk 2 --max-steps 7 --work $R >> $DMT_WORK/queue94_GaP110.log 2>&1 \
     && log "GaP(110) done: $(grep dEv $DMT_WORK/queue94_GaP110.log | tail -n1)" || log "GaP(110) FAILED (see queue94_GaP110.log)"
 fi
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
-# where the top filled states sit: a filled state above Ev(Si) on the contact planes traps holes
-for r in mixed001/GaP_V mixed001/GaP_InAs_III mixed001/GaP_InAs_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do
-  python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && continue
-  [ -f $DMT_WORK/interfaces/$r/relax.done ] || continue
-  log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
-done
+for r in mixed001/GaP_V mixed001/GaP_InAs_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
