@@ -257,10 +257,16 @@ KNOWN = [
         'Ask for a few more bands than you need, or fewer in total, and run again.',
     ),
     (
-        r'convergence NOT achieved|Did not converge|KohnShamConvergenceError|SCF did not converge|not converged',
+        r'convergence NOT achieved|Did not converge|KohnShamConvergenceError|SCF did not converge|not enough SCF cycles to converge|did not settle',
         'The self-consistent cycle did not settle',
         'The density kept changing after the maximum number of iterations.',
         'Lower the mixing (Advanced options, mixing 0.2), raise the smearing to 0.05-0.1 eV, or relax the geometry first. For metals use more k-points.',
+    ),
+    (
+        r'too few (spin up |spin down )?bands',
+        'Not enough bands for all the electrons',
+        'Every electron needs a place. A magnet fills more bands in one spin direction than in the other.',
+        'Raise the number of bands in the options, or leave it empty: Studio then counts them.',
     ),
     (
         r'charge is wrong',
@@ -269,13 +275,13 @@ KNOWN = [
         'Raise the smearing, add empty bands, and check whether the material is a metal.',
     ),
     (
-        r'Error in routine c?_?bands|too many bands are not converged|S matrix not positive|cdiaghg|rdiaghg',
+        r'Error in routine \w*(bands|diaghg|diaghg_gpu)\b|S matrix not positive|problems computing cholesky',
         'The band solver lost its footing',
         'Usually a cutoff that is too low, two atoms too close together, or a pseudopotential with a ghost state.',
         'Check the structure first, then raise the cutoff. Fewer cores per k-point group also helps.',
     ),
     (
-        r'some nodes have no k-?points|npool|too many pools',
+        r'some nodes have no k-?points|invalid number of pools|too many pools',
         'More k-point groups than k-points',
         'The cores could not be divided over the k-points.',
         'Use fewer cores.',
@@ -293,7 +299,7 @@ KNOWN = [
         'Use GPAW for this functional, or install a Quantum ESPRESSO build with libxc.',
     ),
     (
-        r'dataset|setup.*not found|Could not find required PAW|No.*setup',
+        r'(dataset|setup)\w* .*not found|Could not find required PAW',
         'A GPAW dataset is missing',
         'GPAW has no dataset for this element with this functional.',
         'Run: gpaw install-data, or use PBE, for which nearly all elements are included.',
@@ -317,13 +323,13 @@ KNOWN = [
         'Use fewer cores (each keeps its own copy of some arrays), a lower cutoff, or the primitive cell. The time and memory estimate on the New calculation page shows what to expect.',
     ),
     (
-        r'orte_init|opal_init|PMIX|MPI_ERR|mpirun.*(not|unable)|There are not enough slots',
+        r'orte_init|opal_init|PMIX ERROR|MPI_ERR_|mpirun.*\b(not found|unable)\b|There are not enough slots',
         'MPI could not start',
         'The mpirun that was used does not belong to this program, or more processes than cores were requested.',
         'In Settings, set mpirun to the one installed next to the program, or run on one core.',
     ),
     (
-        r'dftd3|No module named',
+        r'No module named',
         'A Python package is missing',
         'The job needs a package that is not installed in the GPAW Python.',
         'Install the package named in the message (dftd3-python for D3, phonopy for phonons).',

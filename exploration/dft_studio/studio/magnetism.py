@@ -28,6 +28,7 @@ MOMENT = {
 }
 # fmt: on
 REACH = 11.0  # Angstrom: arrangements that agree in every shell up to here count as the same
+MOST = 10  # moments in one cell: every one more doubles the number of patterns
 
 
 def elements(at):
@@ -172,7 +173,7 @@ def _orders(cell, positions, numbers, most, atoms, kinds):
     size = counts(prim, keys, kinds).sum((1, 2)) / len(mag)
     found, seen = [], set()
     for n in range(1, 5):
-        if n > 1 and n * len(prim) > atoms or n * len(mag) > 10:
+        if n > 1 and n * len(prim) > atoms or n * len(mag) > MOST:
             break
         m = n * len(mag)
         e = 1.0 - 2 * (
@@ -194,6 +195,10 @@ def _orders(cell, positions, numbers, most, atoms, kinds):
                     s = np.zeros(len(cell))
                     s[on] = v
                     found.append({'atoms': cell, 'spins': s, 'f': c, 'cells': n, 'net': float(v.sum()) / n})
+    if not found:  # too many moments to go through every pattern
+        spins = np.zeros(len(prim))
+        spins[mag] = 1
+        found = [{'atoms': prim, 'spins': spins, 'f': np.ones(len(keys)), 'cells': 1, 'net': float(len(mag))}]
     first = next(o for o in found if (o['f'] > 0.999).all())
     chosen = [first]
 

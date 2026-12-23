@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from studio import runner
+from studio import runner, track
 from studio import structures as S
 from studio.files import read_json
 
@@ -16,7 +16,7 @@ def test_a_run_loads_all_it_needs_when_it_starts():
     """Studio may be updated during a run. Whatever is loaded only at the end would then be a new part next to old ones."""
     script = """
 import ast, importlib.util, sys
-from studio import runner
+from studio import runner, track
 runner.load()
 late = set()
 for name, module in list(sys.modules.items()):
@@ -166,3 +166,30 @@ def test_the_cores_of_a_mac(monkeypatch):
     assert config.cores_found() == 8
     del known['hw.perflevel0.physicalcpu']  # Intel
     assert config.cores_found() == 10
+
+
+@pytest.mark.parametrize(
+    'said, title',
+    [
+        (
+            'Error in routine setup (1):\n     too few spin up bands\n',
+            'Not enough bands for all the electrons',
+        ),
+        (
+            'Error in routine cdiaghg (1):\n     problems computing cholesky\n',
+            'The band solver lost its footing',
+        ),
+        (
+            'Error in routine divide_et_impera (1):\n     some nodes have no k-points\n',
+            'More k-point groups than k-points',
+        ),
+        ('Error in routine davcio (10):\n     error writing file\n', 'Ground state failed'),
+        ('mpirun noticed that process rank 0 exited on signal 6 (Aborted).\n', 'Ground state failed'),
+    ],
+)
+def test_normal_output_is_not_taken_for_the_reason(tmp_path, said, title):
+    """Every output of pw.x names its pools, and its table of times lists the solvers."""
+    normal = '     K-points division:     npool     =       2\n     c_bands      :      0.05s\n     cdiaghg      :      0.01s\n'
+    (tmp_path / 'scf.out').write_text(normal + said + normal)
+    step = {'out': 'scf.out', 'label': 'Ground state'}
+    assert track.explain(str(tmp_path), {}, step, 1)['title'] == title

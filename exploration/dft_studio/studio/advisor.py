@@ -165,6 +165,7 @@ def spacing(quality, kind, metal, goal):
     return max(x, 0.25) if goal == 'topology' else x
 
 
+MAGNETIC = ('Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Eu', 'Gd', 'Er')  # elements whose crystals often carry moments
 NONMETAL = {
     'H',
     'He',
@@ -243,7 +244,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'molecular': 'Separate molecules held together by weak forces. Plain PBE lets such crystals fall apart, so a van der Waals term is needed.',
         'porous': 'Open framework: large parts of the walls only touch through weak forces, so include a van der Waals term.',
     }.get(kind)
-    mag = [e for e in els if e in ('Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Eu', 'Gd', 'Er')]
+    mag = [e for e in els if e in MAGNETIC]
     if goal == 'magnetic':
         mag = [e for e in els if e in magnetism.MOMENT]
     unpaired = unpaired_electrons(at, kind, unpaired)
@@ -500,9 +501,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'ecut',
             f'{" and ".join(hard)}: molecule and crystal hold these atoms differently, so their error does not cancel unless the cutoff is high enough.',
         )
+    # a goal without moments gets none, unless the crystal is known to have them: then the page says that the two do not go together
+    spin = bool(unpaired or given or mag and goal not in M.SPINLESS)
     soc = (
         Z >= 49
         and goal in ('scf', 'bands', 'gw')
+        and not spin
         or goal == 'topology'
         or goal == 'transport'
         and Z > 30
@@ -521,7 +525,13 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'soc',
             f'{", ".join(h)}: spin-orbit coupling shifts the band edges by roughly 0.1 eV or more.'
-            + ('' if soc else ' It is not included here unless you switch it on.'),
+            + (
+                ''
+                if soc
+                else ' Here it cannot be combined with magnetic moments. If these vanish in the run, switch magnetism off and the coupling on.'
+                if spin and goal in ('scf', 'bands')
+                else ' It is not included here unless you switch it on.'
+            ),
         )
     engine = 'gpaw'
     if goal in ('dfpt', 'tc'):
@@ -541,6 +551,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'spin',
             f'{unpaired} unpaired electron{"s" * (unpaired > 1)}: the two spin directions need their own orbitals. The number is kept during the run.',
+        )
+    elif mag and not spin:
+        say(
+            'spin',
+            f'{", ".join(mag)} can carry a magnetic moment, which this goal leaves out. Run "Ground state" first: the numbers here only hold if the moments vanish there.',
         )
     elif mag:
         say(
@@ -636,7 +651,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'conv': q['conv'],
         'fmax': q['fmax'],
         'soc': bool(soc),
-        'spin': bool(mag or unpaired),
+        'spin': spin,
         **({'unpaired': unpaired} if unpaired else {}),
         'U': {x: M.HUBBARD_START[x] for x in localized} if f == 'PBE+U' else {},
         'relax_cell': bool(computed) and kind != 'molecule' if goal == 'relax' else False,
@@ -798,10 +813,12 @@ def validate(at, p, goal):
         n = len(magnetism.orders(at, int(o.get('most') or 4), int(o.get('atoms') or 16)))
         if not magnetism.elements(at):
             E('None of these elements carries a magnetic moment in crystals, so there is no order to find.')
-        elif n < 2:
+        elif (many := len(magnetism.carriers(S.primitive(at)))) > magnetism.MOST:
             E(
-                'Too many atoms, or only one arrangement fits into the largest cell allowed: raise that limit in the options.'
+                f'{many} atoms of the cell can carry a moment. Studio goes through every arrangement of up to {magnetism.MOST}.'
             )
+        elif n < 2:
+            E('Only one arrangement fits into the largest cell allowed: raise that limit in the options.')
         if kind == 'molecule':
             E('Made for crystals and layers. For a single molecule compare spin states with "Ground state".')
     if goal == 'stability':
@@ -871,6 +888,11 @@ def validate(at, p, goal):
         E('Spin-orbit coupling is not set up for ABINIT in Studio. Use GPAW or Quantum ESPRESSO.')
     if p.get('soc') and p.get('spin'):
         E('Spin-orbit coupling together with magnetism is not supported in Studio yet. Run them separately.')
+    may = sorted(set(at.get_chemical_symbols()) & set(MAGNETIC))
+    if goal in M.SPINLESS and may and not p.get('spin'):
+        W(
+            f'{" and ".join(may)} can carry a magnetic moment, which this goal leaves out. Run "Ground state" first: the numbers here only hold if the moments vanish there.'
+        )
     rare = sorted(set(at.get_chemical_symbols()) & M.LANTHANIDES)
     if en['id'] == 'gpaw' and f['id'] == 'GLLB-SC' and rare:
         E(f'GPAW has no GLLB-SC dataset for {", ".join(rare)}. Use TB09 or HSE06 for the gap.')

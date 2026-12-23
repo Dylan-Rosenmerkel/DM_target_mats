@@ -307,3 +307,12 @@ def test_an_arrangement_is_described_in_its_smallest_cell():
     assert one.shape == (1, 1) and np.abs(two - one[0, 0]).min() < 1e-9
     same, m = M.smallest(twice['atoms'], twice['spins'])
     assert len(same) == 4 and sorted(m) == [-1, 0, 0, 1]
+
+
+def test_a_cell_with_many_moments_is_refused_kindly():
+    """Going through every pattern of 19 moments would take hours; before, nothing at all was found and the page failed."""
+    at = S.from_dict(library.get('aflow-AB18C8_cF108_225_a_eh_f'))
+    found = M.orders(at)
+    assert [o['name'] for o in found] == ['Ferromagnetic']
+    p = advisor.advise(at, 'magnetic')['params']
+    assert any('19 atoms' in x['text'] for x in advisor.validate(at, p, 'magnetic') if x['level'] == 'error')

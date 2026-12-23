@@ -4,9 +4,11 @@ import math
 
 import numpy as np
 import pytest
+from ase.build import bulk
 
 from dmtargets import constants as C
 from studio import dm
+from studio import structures as S
 
 
 def package(name):
@@ -70,3 +72,39 @@ def test_rate_stays_below_the_sum_rule_limit():
     for m in (1e6, 1e7):
         for F in B.MEDIATORS.values():
             assert 0 < dm.rate(r, m, F) < B.bound(m, F, r['density'], wp, r['gap'])
+
+
+def lindhard(q, w, wp):
+    """Loss function of an electron gas for energies far below q times the Fermi velocity, in closed form (hartree atomic units)."""
+    kF = (3 * math.pi / 4 * wp**2) ** (1 / 3)
+    z = q / (2 * kF)
+    static = 1 + 4 * kF / (math.pi * q**2) * (0.5 + (1 - z * z) / (4 * z) * math.log(abs((z + 1) / (z - 1))))
+    pairs = 2 * w / q**3
+    return pairs / (static**2 + pairs**2)
+
+
+@pytest.mark.parametrize('q', [0.002, 0.02, 0.3, 1.0])
+def test_an_electron_gas_takes_up_little_energy_as_theory_says(q):
+    """Dark matter is slower than the electrons of a metal, so this is the part that counts for light masses."""
+    w, wp = 0.05 * q, 15.8 / 27.211386
+    assert dm._mermin(q, np.array([w]), np.array([wp]))[0] == pytest.approx(lindhard(q, w, wp), rel=0.03)
+
+
+def test_rates_of_a_metal():
+    al = bulk('Al', 'fcc', a=4.05)
+    metal = {'structure': S.to_dict(al), 'gap': 0.0, 'name': 'aluminium'}
+    for model in ('dark_photon', 'millicharge', 'inelastic'):
+        x = dm.run({'model': model, 'source': metal, 'mass': 1e5})
+        assert np.isfinite(x['rate']).all() and min(x['rate']) > 0, model
+        assert np.isfinite(x['spectrum']['dR']).all() and 'pairs' not in x
+    x = dm.run({'model': 'absorb_vector', 'source': metal})
+    assert np.isfinite(x['rate']).all() and 'metal' in x['warning']
+    r = dm.load(metal)
+    q = 0.5 * 0.529177  # 0.5 per Angstrom in atomic units
+    there = float(np.ravel(r['W'](0.5 * dm.HBARC_A, 0.05))[0])
+    assert 0.8 < there / lindhard(q, 0.05 / 27.211386, r_plasma(al)) < 1.6
+
+
+def r_plasma(at):
+    """Plasma energy of the outer electrons (hartree)."""
+    return math.sqrt(4 * math.pi * dm.valence(at) / (at.get_volume() / 0.529177**3))

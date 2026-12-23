@@ -897,7 +897,7 @@ def sections(job, r, folder):
                 # the free electrons of a metal screen a steady field completely: a finite number would only tell the damping that was put in
                 *(
                     []
-                    if gp.get('metal')
+                    if (gp or {}).get('metal')
                     else [
                         item('Dielectric constant (electronic)', d['eps_inf'], '', 'Atoms held still'),
                         item('Refractive index', d['n0'], '', 'At low photon energy'),
@@ -1296,6 +1296,14 @@ def trust(job, r, st, extra):
             'Spin-orbit coupling is off',
             f'{", ".join(hv)}: it can move the gap by 0.1 to 1 eV.',
             {'label': 'Repeat with spin-orbit', 'params': {'soc': True}},
+        )
+    may = sorted(els & set(advisor.MAGNETIC))
+    if may and not p.get('spin') and g not in ('magnetic', 'stability'):
+        add(
+            'warn',
+            'Magnetic moments were left out',
+            f'{" and ".join(may)} can carry one. The numbers only hold if the moments vanish in a run that allows them.',
+            {'label': 'Check it', 'goal': 'scf', 'params': {'spin': True, 'soc': False}},
         )
     if p.get('soc') and pw and els & {'Pb', 'Bi', 'Tl', 'Hg'}:
         add(

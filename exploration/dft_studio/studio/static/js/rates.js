@@ -362,6 +362,9 @@ function rateResults(q, m, R, rerun) {
   const one = good[0].d;
   const many = good.length > 1;
   const absorb = m.channel === 'absorption';
+  const warnings = good
+    .filter(x => x.d.warning)
+    .map(x => h('div.msg.warn', (many ? `${label(x)}: ` : '') + x.d.warning));
 
   /* headline numbers at the chosen mass */
   if (!absorb)
@@ -394,9 +397,7 @@ function rateResults(q, m, R, rerun) {
               },
               { label: 'Lightest mass it can see', value: energy(one.m_min) },
             ]),
-        good
-          .filter(x => x.d.warning)
-          .map(x => h('div.msg.warn', (many ? `${label(x)}: ` : '') + x.d.warning)),
+        warnings,
         good.some(x => x.d.edge_share > 0.1) &&
           h(
             'div.msg.warn',
@@ -410,6 +411,7 @@ function rateResults(q, m, R, rerun) {
     h(
       'div.card.gap',
       h('h2', absorb ? 'Reach' : 'Sensitivity'),
+      absorb && warnings,
       chart({
         series: good.map((x, i) => ({ name: many ? label(x) : '', x: x.d.masses, y: x.d.reach, slot: i })),
         x: { label: 'Dark-matter mass', log: true, name: energy },
@@ -478,7 +480,7 @@ function rateResults(q, m, R, rerun) {
             ),
           h(
             'p.muted.small',
-            `Counted: every event above ${q.emin ? `${fmt(q.emin, 3)} eV` : 'the gap'}${!many && one.gap != null ? ` (${fmt(one.gap, 3)} eV)` : ''}.${!many && one.sigma_at_mass != null ? ` Cross section at ${energy(one.mass || q.mass)}: ${fmt(one.sigma_at_mass, 3)} cm².` : ''}`,
+            `Counted: every event above ${least(q, many ? null : one)}.${!many && one.sigma_at_mass != null ? ` Cross section at ${energy(one.mass || q.mass)}: ${fmt(one.sigma_at_mass, 3)} cm².` : ''}`,
           ),
           h(
             'p.muted.small',
@@ -536,6 +538,14 @@ function pairsOf(d) {
     ),
   );
 }
+/* the smallest energy that counts as an event, in words */
+function least(q, one) {
+  if (q.emin) return `${fmt(q.emin, 3)} eV`;
+  if (one && one.gap === 0)
+    return '1 meV, because a metal has no gap. Enter the threshold of your detector above';
+  return `the gap${one && one.gap != null ? ` (${fmt(one.gap, 3)} eV)` : ''}`;
+}
+
 /* the broadening of a computed loss function leaks below the gap; that matters when only the first eV above threshold is reached */
 function nearThreshold(good, q, m) {
   const run = good.filter(

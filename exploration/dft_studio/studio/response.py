@@ -279,7 +279,7 @@ def momentum(job, r, folder, kernel=None):
     g = r.get('gap') or {}
     out = {
         'W': None,
-        'gap': (g.get('gap') or 0.0) + ((r['tddft'].get('scissor')) or 0.0),
+        'gap': 0.0 if g.get('metal') else (g.get('gap') or 0.0) + (r['tddft'].get('scissor') or 0.0),
         'density': at.get_masses().sum() * 1.66053907 / at.get_volume(),
         'name': job['name'],
         'w0': t['w'],

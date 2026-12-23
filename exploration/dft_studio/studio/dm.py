@@ -33,6 +33,7 @@ Q0 = C.q0_ref
 E2 = 4 * math.pi * C.alpha
 CM2 = C.cm**2
 INF = float('inf')
+LEAST = 1e-3  # eV: the smallest energy that counts as an event where neither a gap nor the user sets one
 
 # ---------------------------------------------------------------- the Lagrangian menu
 MODELS = [
@@ -273,8 +274,12 @@ def load(src):
         w = np.array(O['w'])
         elf = np.mean([D[a]['elf'] for a in D], axis=0)
         e2 = np.mean([D[a]['eps2'] for a in D], axis=0)
-        gap = (r.get('gap') or {}).get('direct_gap') or (r.get('gap') or {}).get('gap') or 0.0
-        gap += O.get('scissor') or 0.0
+        g = r.get('gap') or {}
+        gap = (
+            0.0
+            if g.get('metal')
+            else (g.get('direct_gap') or g.get('gap') or 0.0) + (O.get('scissor') or 0.0)
+        )
         return dict(
             penn(w, elf, gap),
             density=at.get_masses().sum() * 1.66053907 / at.get_volume(),
@@ -304,11 +309,19 @@ def cut_off(O):
     )
 
 
+FREE_CARRIERS = (
+    'A metal absorbs little energy only while its free electrons are being scattered, by vibrations or impurities. The response used here assumes how often '
+    'that happens instead of computing it, so below about 1 eV this reach is no better than that assumption.'
+)
 PENN_NOTE = 'See "How good is this?" for its measured error.'
 
 
 def _mermin(q, w, wp, g=0.01):
-    """Im[-1/eps] of the uniform electron gas (Lindhard function with Mermin damping g), hartree atomic units; wp fixes the density."""
+    """Im[-1/eps] of the uniform electron gas (Lindhard function with Mermin damping), hartree atomic units; wp fixes the density. w > 0.
+
+    The damping g gives the plasmons a width. At low energies it is smaller, a fraction of the energy itself: there an electron gas loses energy
+    to pairs of electrons and holes, W = 2 w / q^3 / eps(q, 0)^2, and a fixed damping would hide that."""
+    g = np.minimum(g, 0.3 * w)
     kF = (3 * math.pi / 4 * wp**2) ** (1 / 3)
     z = q / (2 * kF)
     chi2 = 1 / (math.pi * kF)
@@ -346,12 +359,16 @@ def penn(w, elf, gap):
     )
     G = 2 * np.interp(x, w, elf) / (math.pi * x)
     dx = np.gradient(x)
-    Q = np.geomspace(0.02, 25, 64)
-    O = np.unique(np.concatenate([gap + np.geomspace(0.02, max(1.0, top - gap), 110), [gap, gap + 0.01]]))
+    if gap > 0:
+        Q = np.geomspace(0.02, 25, 64)
+        O = np.unique(np.concatenate([gap + np.geomspace(0.02, max(1.0, top - gap), 110), [gap, gap + 0.01]]))
+    else:  # a metal takes up any energy, so light dark matter with a small momentum counts as well
+        Q = np.geomspace(2e-4, 25, 110)
+        O = np.concatenate([[0.0], np.geomspace(1e-3, top, 140)])
     T = np.zeros((len(Q), len(O)))
-    keep = G * dx > 0
+    keep, some = G * dx > 0, O > 0  # nothing is lost at zero energy
     for i, qi in enumerate(Q):  # q in 1/A
-        T[i] = (_mermin(qi * a0, O[:, None] / Ha, x[keep][None] / Ha) * (G * dx)[keep][None]).sum(1)
+        T[i, some] = (_mermin(qi * a0, O[some, None] / Ha, x[keep][None] / Ha) * (G * dx)[keep][None]).sum(1)
     ip = RegularGridInterpolator((np.log(Q), O), T, bounds_error=False, fill_value=0.0)
     small = float(np.log(Q[0]))
 
@@ -365,14 +382,14 @@ def penn(w, elf, gap):
 
 def estimate(gap, density, electrons_per_cell=None, volume=None, eps_inf=None, name='estimate', **_):
     """No DFT at all: one oscillator fixed by the electron density (plasma frequency) and the refractive index. eps_inf defaults to Moss' rule
-    n^4 Eg = 95 eV. A first guess for ranking, nothing more."""
+    n^4 Eg = 95 eV. Without a gap the electrons are free. A first guess for ranking, nothing more."""
     n = electrons_per_cell / volume
     wp2 = 4 * math.pi * 14.3996448 * 7.61996424 * n
-    e8 = eps_inf or max(1.5, math.sqrt(95.0 / max(gap, 0.05)))
+    e8 = INF if gap <= 0 else eps_inf or max(1.5, math.sqrt(95.0 / max(gap, 0.05)))
     wg2 = wp2 / (e8 - 1)
     w = np.concatenate([np.linspace(1e-3, 1, 200), np.linspace(1.01, 4 * math.sqrt(wp2), 2500)])
     wl = math.sqrt(wg2 + wp2)
-    g = 0.25 * wl
+    g = (0.25 if gap > 0 else 0.1) * wl  # width of the plasmon
     eps = 1 + wp2 / (wg2 - w**2 - 1j * g * w)
     ed = np.where(w > gap, np.sqrt(np.maximum(1 - (gap / w) ** 2, 0)), 0.0)
     elf = (-1 / eps).imag * ed
@@ -431,9 +448,9 @@ def rate(r, m, F, sigma=1.0, delta=0.0, emin=None):
     """Total rate above emin (default: the gap), events/(kg year)."""
     lo = max(r['gap'], emin or 0.0)
     top = min(0.5 * m * (C.vE + C.vesc) ** 2 - delta, r['w0'][-1])
-    if top <= lo:
+    if top <= max(lo, LEAST):
         return 0.0
-    x = np.geomspace(lo, top, 180) if lo > 0 else np.linspace(1e-3, top, 180)
+    x = np.geomspace(max(lo, LEAST), top, 180)
     if r.get('grid') is not None:
         x = np.concatenate([[lo], r['grid'][(r['grid'] > lo) & (r['grid'] < top)], [top]])
     w, d = spectrum(r, m, F, sigma, delta, x)
@@ -462,7 +479,8 @@ def carrier(model, p, m):
 
 
 def pairs(w, gap, eeh=None):
-    """Number of electron-hole pairs for a deposit w: 1 + floor((w - gap)/eeh); eeh defaults to 3 x gap (Si: 3.6-3.8 eV)."""
+    """Number of electron-hole pairs for a deposit w: 1 + floor((w - gap)/eeh); eeh defaults to 3 x gap (Si: 3.6-3.8 eV) and must be given
+    for a material without a gap."""
     return np.where(w >= gap, 1 + np.floor((w - gap) / (eeh or 3 * gap)), 0).astype(int)
 
 
@@ -633,6 +651,8 @@ def run(req):
             'This run holds the Migdal effect only. For dark matter that couples to electrons choose a loss function.'
         )
     if mid['channel'] == 'absorption':
+        if r['gap'] <= 0:
+            out['warning'] = FREE_CARRIERS
         m = np.geomspace(max(r['gap'], 0.02), r['w0'][-1], 260)
         if mid.get('own'):  # the strength may depend on the energy; the reach is that of a constant one
             u = absorption(r, m, 'unscreened' if mid['bare'] else 'absorb_vector', 1.0)
@@ -656,7 +676,7 @@ def run(req):
     de = p.get('delta', 0.0) if law == 'inelastic' else 0.0
     emin = float(req.get('emin') or 0) or None
     ms = float(req.get('mass', 1e7))
-    lo = 2 * max(r['gap'] + de, 1e-3) / (C.vE + C.vesc) ** 2 * 1.02
+    lo = 2 * max(r['gap'] + de, LEAST) / (C.vE + C.vesc) ** 2 * 1.02
     M = np.geomspace(max(lo, 1e3), 1e6 if r.get('phonon') else 1e9, 34)
     if r.get('phonon'):
         ms = min(ms, 1e6)
@@ -685,9 +705,10 @@ def run(req):
         out['edge_share'] = 1 - b / a if a > 0 else 0.0
     if r.get('phonon'):
         return out
-    n = pairs(w, r['gap'], float(eeh) if eeh else None)
-    dw = np.gradient(w)
-    out['pairs'] = [{'n': int(k), 'rate': float((d * dw)[n == k].sum())} for k in range(1, 8)]
+    if r['gap'] > 0 or eeh:
+        n = pairs(w, r['gap'], float(eeh) if eeh else None)
+        dw = np.gradient(w)
+        out['pairs'] = [{'n': int(k), 'rate': float((d * dw)[n == k].sum())} for k in range(1, 8)]
     if r.get('zone') and req.get('direction'):
         out['daily'] = daily(r, shape, de, ms, M, u, req, emin)
     return out

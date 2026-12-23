@@ -571,6 +571,15 @@ SPIN_ORBIT = {
     ),
 }
 WANNIER = ('wannier', 'edges')  # goals that build Wannier functions
+SPINLESS = (
+    'tddft',
+    'dfpt',
+    'tc',
+    'gw',
+    'topology',
+    'migdal',
+    *WANNIER,
+)  # goals set up without magnetic moments
 NEEDS_ENERGY = (
     'relax',
     'converge',

@@ -541,3 +541,32 @@ def test_vasp_bands_for_every_kind_of_functional(si):
         files = workflow.prepare(request(si, 'bands', 'vasp', functional=name))[1]['files']
         assert ('KPOINTS_path' in files) == fixed and ('KPOINTS_OPT' in files) != fixed
         assert ('set ICHARG = 11, rename' in files['README.txt']) == fixed
+
+
+@pytest.mark.parametrize('mid', ['cur-TiCoSb-halfheusler', 'cur-NiTe2-1T', 'cur-MnTe-nias', 'cur-Fe-bcc'])
+def test_suggested_settings_are_never_refused_over_magnetism(mid):
+    """Goals without magnetic moments, and spin-orbit coupling, do not go together with them: the suggestion has to choose."""
+    rec = library.get(mid)
+    at = S.from_dict(rec)
+    for g in M.GOALS:
+        p = advisor.advise(at, g['id'], 'standard', rec.get('gap_exp'))['params']
+        assert not (p['spin'] and p['soc'])
+        problems = advisor.validate(at, p, g['id'])
+        errors = [x['text'] for x in problems if x['level'] == 'error']
+        assert not [t for t in errors if 'magnet' in t and 'without magnetism' not in t or 'Spin' in t], (
+            g['id'],
+            errors,
+        )
+        if g['id'] in M.SPINLESS:  # but the page says what was left out
+            assert any('can carry a magnetic moment' in x['text'] for x in problems), g['id']
+
+
+def test_a_crystal_known_to_be_magnetic_stays_magnetic():
+    at = S.from_dict(library.get('cur-NiO-rocksalt'))
+    at = at.repeat((1, 1, 2)) if len(at) == 2 else at
+    m = [2.0 * (-1) ** i if s == 'Ni' else 0 for i, s in enumerate(at.get_chemical_symbols())]
+    at.set_initial_magnetic_moments(m)
+    p = advisor.advise(at, 'wannier')['params']
+    assert p['spin'] and any(
+        'magnetic' in x['text'] and x['level'] == 'error' for x in advisor.validate(at, p, 'wannier')
+    )
