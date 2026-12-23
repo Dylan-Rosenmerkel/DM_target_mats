@@ -873,7 +873,12 @@ def workload(job, at, npw, nb, nk, ne):
     scf = solve(nk)
     nv = max(1, ne // 2)
     if g == 'relax':
-        return scf * (1 + min(40, 5 + na * 0.5) * 0.6 + (2 if p.get('relax_cell') and en == 'gpaw' else 0))
+        first = 0
+        if (
+            p.get('relax_cell') and en == 'gpaw'
+        ):  # the stress at this cutoff and at a much higher one, see gpaw.CELL
+            first = scf + solve(nk, npw * 3.3)
+        return first + scf * (1 + min(40, 5 + na * 0.5) * 0.6)
     if g == 'bands':
         return scf + solve(int(o.get('npoints') or 120), b=nb + 8) + 5 * solve(nk)
     if g == 'dos':
@@ -973,6 +978,8 @@ def estimate(job, cores=None):
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
     spin = 2 if p.get('spin') else 1
     mem = (nk * spin * nb * npw * 16 * 2.5 / 1e9 + 0.35 * c) * (3 if F.get('hybrid') else 1)
+    if job['goal'] == 'relax' and p.get('relax_cell') and p['engine'] == 'gpaw':
+        mem *= 3.3  # one calculation with a much higher cutoff
     if job['goal'] == 'gw':
         ng = gw_size(at, p)
         full = (p.get('options') or {}).get('frequencies') == 'full'

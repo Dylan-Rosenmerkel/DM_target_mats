@@ -63,6 +63,9 @@ function chem(f) {
   for (const m of String(f || '').matchAll(/([^0-9.]+)|([0-9.]+)/g)) o.append(m[1] ? m[1] : h('sub', m[2]));
   return o;
 }
+/* digits as subscripts, where only plain text can stand; P6_3/mmc -> P6₃/mmc */
+const lowered = t => t.replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]);
+const spaceGroup = t => (t || '').replace(/_(\d)/g, (_, n) => lowered(n));
 /* a title inside a sentence: "Band structure" -> "band structure", but "TDDFT ..." stays */
 const sentence = t => (/^.[a-z ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 const ATOMS = n => `${n} ${n === 1 ? 'atom' : 'atoms'}`;

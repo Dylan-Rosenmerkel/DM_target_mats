@@ -746,13 +746,19 @@ def sections(job, r, folder):
             ]
             if c['moved'] is not None:
                 I.append(item('Largest atom movement', _small(c['moved']), 'A', 'Relative to the cell'))
-        if r.get('basis_pressure_GPa') is not None:
+        if r.get('basis_stress_GPa'):
+            push = [-x for x in r['basis_stress_GPa'][:3]]
             I.append(
                 item(
                     'Pressure added for the cutoff',
-                    round(r['basis_pressure_GPa'], 2),
+                    round(sum(push) / 3, 2),
                     'GPa',
-                    'A larger cell holds more plane waves; the stress of the program leaves that out. Measured at the start and added.',
+                    'A larger cell holds more plane waves; the stress of the program leaves that out. Taken from one calculation with a much higher cutoff'
+                    + (
+                        f': {push[0]:.1f}, {push[1]:.1f} and {push[2]:.1f} GPa along x, y and z.'
+                        if max(push) - min(push) > 0.1
+                        else '.'
+                    ),
                 )
             )
         out.append({'id': 'relax', 'title': 'Relaxation', 'items': I})
@@ -1084,11 +1090,14 @@ def trust(job, r, st, extra):
             else 'Energy or gap still changed at the last point. Extend the range.',
         )
     pw = job['engine'] == 'gpaw'
-    lo = (
-        400 if job['engine'] in ('gpaw', 'vasp') else 800
-    )  # PAW datasets need less than norm-conserving pseudopotentials
     if p['ecut'] and g != 'converge':
-        usual = advisor.QUALITY['standard']['paw' if job['engine'] in advisor.PAW else 'nc']
+        if job['engine'] in advisor.PAW:
+            lo, usual = 400, advisor.QUALITY['standard']['paw']
+        else:  # norm-conserving pseudopotentials need more
+            els = {a[0] for a in job['structure']['atoms']}
+            stress = g in advisor.STRESS and (g != 'relax' or p.get('relax_cell'))
+            lo = max(800, advisor.cutoff_nc(els, 'quick', stress)[0])
+            usual = advisor.cutoff_nc(els, 'standard', stress)[0]
         add(
             'ok' if p['ecut'] >= lo else 'warn',
             'Plane-wave cutoff',
@@ -1198,6 +1207,14 @@ def trust(job, r, st, extra):
         )
     x = extra.get('elastic')
     if x:
+        hard = sorted(advisor.HARD & {a[0] for a in job['structure']['atoms']})
+        if hard and job['engine'] in advisor.PAW and p['ecut'] < 0.9 * advisor.STIFF:
+            add(
+                'warn',
+                'Cutoff for stresses',
+                f'{" and ".join(hard)} need about {advisor.STIFF} eV here. Below that the stress misses many GPa, and C11 and C12 with it.',
+                {'label': f'Repeat with {advisor.STIFF} eV', 'params': {'ecut': advisor.STIFF}},
+            )
         q = abs(x['pressure_GPa'])
         add(
             'ok' if q < 1 else 'warn',

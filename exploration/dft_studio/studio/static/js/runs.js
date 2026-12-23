@@ -1712,27 +1712,39 @@ async function structureFromRun(id) {
 }
 
 /* ---- relaxations: the forces and the energy step by step, and the atoms of one step */
-function relaxCharts({ frames: F, target }, id) {
-  const x = F.map((_, i) => i + 1);
+function relaxCharts({ frames: F, target, cell }, id) {
   if (F.length < 2) return [h('div.msg', 'The structure was at rest from the start: nothing had to move.')];
+  const last = F[F.length - 1];
+  const steps = (y, name, more) =>
+    chart({
+      series: [{ x: F.map((_, i) => i + 1), y: F.map(y), points: true, line: true }],
+      x: { label: 'Step', whole: true },
+      file: `${id}-${name}`,
+      height: 200,
+      ...more,
+    });
+  const still = F.every(f => f.fmax != null && f.fmax < 1e-5);
+  const climbs = F.some((f, i) => i && f.e > F[i - 1].e + 5e-4);
   return [
-    F.every(f => f.fmax != null && f.fmax < 1e-5)
-      ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell is adjusted.')
-      : chart({
-          series: [{ x, y: F.map(f => f.fmax), points: true, line: true }],
-          x: { label: 'Step', whole: true },
+    still
+      ? h('p.muted.small', 'The forces on the atoms are zero by symmetry. Only the cell is adjusted.')
+      : steps(f => f.fmax, 'forces', {
           y: { label: 'Largest force (eV/Å)', log: true },
           hlines: target ? [{ y: target, label: 'target', fit: true }] : [],
-          file: id + '-forces',
-          height: 200,
         }),
-    chart({
-      series: [{ x, y: F.map(f => 1000 * (f.e - F[F.length - 1].e)), points: true, line: true }],
-      x: { label: 'Step', whole: true },
-      y: { label: 'Energy above the last (meV)' },
-      file: id + '-energy',
-      height: 200,
-    }),
+    cell &&
+      last.pressure_GPa != null &&
+      steps(f => f.pressure_GPa, 'pressure', {
+        y: { label: 'Pressure in the cell (GPa)' },
+        hlines: [{ y: 0, label: 'at rest', fit: true }],
+      }),
+    steps(f => 1000 * (f.e - last.e), 'energy', { y: { label: 'Energy above the last (meV)' } }),
+    cell &&
+      climbs &&
+      h(
+        'p.muted.small',
+        'The energy may rise by some meV on the way. A cell that changes its size gains or loses plane waves, and the energy jumps with them. The forces and the pressure decide when the crystal is at rest.',
+      ),
   ];
 }
 const frameView = async ({ frames, symbols }, i) =>
@@ -2440,7 +2452,7 @@ function rankingCard(R) {
       R.map(x => [
         [link('#/run/' + x.job, x.name), x.same_as && h('div.small.muted', `The same as ${x.same_as}`)],
         x.above ? '+' + fmt(x.above, 3) : '0',
-        x.sg_symbol,
+        spaceGroup(x.sg_symbol),
         fmt(x.volume, 3),
       ]),
     ),

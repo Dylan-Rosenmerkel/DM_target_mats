@@ -8,6 +8,7 @@ from ase.data import atomic_numbers
 from . import config, magnetism, stability
 from . import methods as M
 from . import structures as S
+from .files import data
 
 QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (GPAW) and norm-conserving (QE, ABINIT)
     'quick': {
@@ -55,6 +56,25 @@ HARD = {
     'O',
     'F',
 }  # at 350 eV their energy still falls by more than 1 eV per atom when the cutoff grows by a factor e
+# Cutoff (eV) for elastic constants with HARD elements. MgO, C11 and C12 in GPa: 266 and 62 at 450 eV, 273 and 90 at 675, 276 and 92 at 1000
+STIFF = 700
+RYDBERG = 13.605693
+STRESS = ('relax', 'eos', 'elastic')  # goals that depend on the forces on the cell
+NEEDS = data(
+    'cutoffs'
+)  # element: [Ry for 0.1 eV per atom, Ry for 0.01 eV], of the PseudoDojo files (data/make_cutoffs.py)
+
+
+def cutoff_nc(elements, quality='standard', stress=False):
+    """(cutoff in eV for norm-conserving pseudopotentials, the element that decides or None when the usual value is enough).
+
+    stress: the forces on the cell matter. They converge last. Cu misses 17 GPa where its energy is within 0.1 eV, 1.8 GPa at 0.01 eV and
+    less than 0.1 GPa at 13 % more; hexagonal BN misses 0.04 GPa at 14 % more."""
+    usual = QUALITY[quality]['nc']
+    level = 0 if quality == 'quick' and not stress else 1
+    top = max(elements, key=lambda e: NEEDS.get(e, [0, 0])[level])
+    need = NEEDS.get(top, [0, 0])[level] * (1.12 if stress else 1) * RYDBERG
+    return (int(np.ceil(need / 10)) * 10, top) if need > usual else (usual, None)
 
 
 def kgrid(cell, dk, flat=None):
@@ -347,23 +367,30 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'Even numbers, so that the grid holds the eight momenta with k = -k, where the parities are read.',
         )
     e = q['paw']
-    if goal in ('eos', 'elastic') or (goal == 'relax' and quality != 'quick'):
+    hard = sorted(HARD & set(els))
+    if goal == 'elastic' and hard:
+        e = max(e, STIFF)
+        say(
+            'ecut',
+            f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals. At lower cutoffs the stress misses many GPa, and the constants with it.',
+        )
+    elif goal in ('eos', 'elastic') or (goal == 'relax' and quality != 'quick'):
         e = max(e, 600 if quality != 'quick' else 450)
         say(
             'ecut',
             'Stress and volumes need a higher cutoff than energies do (otherwise the cell shrinks artificially).',
         )
-    elif goal == 'relax' and kind != 'molecule' and HARD & set(els):
+    elif goal == 'relax' and kind != 'molecule' and hard:
         e = max(e, 450)
         say(
             'ecut',
-            f'{" and ".join(sorted(HARD & set(els)))}: these atoms hold their electrons in sharp orbitals, so the cell needs a higher cutoff than usual.',
+            f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals, so the cell needs a higher cutoff than usual.',
         )
-    if goal == 'stability' and HARD & set(els):
+    if goal == 'stability' and hard:
         e = max(e, 450)
         say(
             'ecut',
-            f'{" and ".join(sorted(HARD & set(els)))}: molecule and crystal hold these atoms differently, so their error does not cancel unless the cutoff is high enough.',
+            f'{" and ".join(hard)}: molecule and crystal hold these atoms differently, so their error does not cancel unless the cutoff is high enough.',
         )
     soc = Z >= 49 and goal in ('scf', 'bands', 'gw') or goal == 'topology'
     centre = goal == 'topology' and S.inversion_centre(at) is not None
@@ -507,7 +534,14 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'No van der Waals attraction: the distance between layers or molecules will be wrong, or right by accident.',
             )
         ratio[r['id']] = {'fit': fit, 'why': why}
-    cutoffs = {x: e if x in PAW else q['nc'] for x in ('gpaw', 'vasp', 'qe', 'abinit')}
+    nc, top = cutoff_nc(els, quality, goal in STRESS and kind != 'molecule')
+    if top and engine not in PAW:
+        say(
+            'ecut',
+            f'{top} needs {nc} eV with these pseudopotentials'
+            + (', because the stress on the cell converges last.' if goal in STRESS else '.'),
+        )
+    cutoffs = {x: e if x in PAW else nc for x in ('gpaw', 'vasp', 'qe', 'abinit')}
     p = {
         'functional': f,
         'engine': engine,

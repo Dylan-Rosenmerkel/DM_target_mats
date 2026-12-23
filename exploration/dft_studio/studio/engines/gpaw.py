@@ -401,32 +401,38 @@ def downhill(target, fmax, steps, log, each=None, at=None, search=True):
 CELL = '''
 
 class BasisStress(Calculator):
-    """The part of the stress that GPAW leaves out. With a fixed cutoff a larger cell holds more plane waves, and that lowers the
-    energy. Without this term the cell shrinks: by 7 % in length for cubic BN at 350 eV.
-    slope: change of the energy with the logarithm of the cutoff, eV."""
+    """The part of the stress that is lost with a finite cutoff. A larger cell holds more plane waves, which lowers the energy, but the
+    stress of GPAW counts a fixed set. Without this term cells shrink: cubic BN by 7 % in length at 350 eV.
+    missing: stress at a much higher cutoff minus the stress at this one, eV/A^3, in Voigt order, for a cell of this volume. It is a tensor:
+    in layered crystals the part across the layers differs, and an average would put the layers several per cent too far apart."""
 
     implemented_properties = ['energy', 'forces', 'stress']
 
-    def __init__(self, slope):
+    def __init__(self, missing, volume):
         super().__init__()
-        self.slope = slope
+        self.whole = np.array(missing) * volume
 
     def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
         super().calculate(atoms, properties, system_changes)
-        pull = 2 / 3 * self.slope / atoms.get_volume()
-        self.results = {'energy': 0.0, 'forces': np.zeros((len(atoms), 3)), 'stress': np.array([pull] * 3 + [0.0] * 3)}
+        self.results = {'energy': 0.0, 'forces': np.zeros((len(atoms), 3)), 'stress': self.whole / atoms.get_volume()}
 
 
-# ---- how the energy depends on the cutoff
-E = []
-for x in (0.95, 1.05):
-    progress(0, STEPS, f'Effect of the cutoff on the stress: {x * ECUT:.0f} eV')
-    trial = atoms.copy()
-    attach(trial, mode=PW(x * ECUT))
-    E.append(trial.get_potential_energy())
-SLOPE = (E[1] - E[0]) / 0.1
-save(basis_pressure_GPa=float(-2 / 3 * SLOPE / atoms.get_volume() * 160.21766))
+# ---- the stress that this cutoff misses, from one calculation with a much higher one
+MOST = max(1.5 * ECUT, min(2.2 * ECUT, 1000))
+progress(0, STEPS, f'Stress at {MOST:.0f} eV, to correct the one at {ECUT:.0f} eV')
+fine = atoms.copy()
+attach(fine, mode=PW(MOST))
+fine = fine.get_stress()
+progress(0, STEPS, f'Stress at {ECUT:.0f} eV')
+attach(atoms)
+MISSING = fine - atoms.get_stress()
+save(basis_stress_GPa=(MISSING * 160.21766).tolist())
 '''
+
+CORRECTED = """atoms.calc = SumCalculator([atoms.calc, BasisStress(MISSING, atoms.get_volume())])
+atoms.set_constraint(FixSymmetry(atoms, symprec=1e-3))        # rounding errors must not lower the symmetry on the way
+"""
+ATTACH = 'attach(atoms)\n'
 
 
 def _relax(p, s, o, f, c):
@@ -442,14 +448,7 @@ FMAX = {float(p['fmax']):g}                   # eV/Angstrom
         + f"""
 
 # ---- move the atoms{' and the cell' if cell else ''} downhill until the largest force is below FMAX
-calc = attach(atoms)
-{
-            '''atoms.calc = SumCalculator([atoms.calc, BasisStress(SLOPE)])
-atoms.set_constraint(FixSymmetry(atoms, symprec=1e-3))        # rounding errors must not lower the symmetry on the way
-'''
-            if cell
-            else ''
-        }frames = []
+{CORRECTED if cell else ATTACH}frames = []
 
 
 def record():

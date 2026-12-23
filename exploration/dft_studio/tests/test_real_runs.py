@@ -63,6 +63,21 @@ def test_gpaw_finds_every_symmetry_of_the_written_cell(work, quartz):
         assert re.search(r'Number of symmetries: 6\n', f.read())
 
 
+def test_layers_keep_their_distance_at_a_low_cutoff(work):
+    """Hexagonal BN: at 450 eV the stress misses 34 GPa, and 2 GPa more across the layers than along them. The layers must still end up
+    where a cutoff of 1000 eV puts them (c = 6.62 A; measured 6.66). Without the correction c shrinks, with an average one it is 6.89."""
+    from studio import library
+
+    at = S.primitive(S.from_dict(library.get('cur-BN-hbn')))
+    r = calculate(
+        at, 'relax', 'gpaw', functional='PBE+D3', ecut=450, kpts=[5, 5, 2], relax_cell=True, fmax=0.05
+    )
+    along, _, across = r['basis_stress_GPa'][:3]
+    assert -36 < across < along - 1 < -30
+    cell = r['relax']['frames'][-1]['cell']
+    assert cell[2][2] == pytest.approx(6.65, abs=0.05) and cell[0][0] == pytest.approx(2.508, abs=0.01)
+
+
 def test_pbe_from_its_parts_in_libxc_is_pbe(work, si):
     """The totals differ by a constant 0.5 meV of the frozen cores; the energy of a stretch and the gap must not."""
     stretched = si.copy()

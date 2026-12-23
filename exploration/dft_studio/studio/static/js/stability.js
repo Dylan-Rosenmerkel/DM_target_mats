@@ -75,8 +75,7 @@ function hullPlot(x, id) {
   });
 }
 /* lowers the numbers inside formulas, not those that count molecules: '1/2 O2' -> '1/2 O₂' */
-const subscripts = t =>
-  t.replace(/([A-Za-z)])(\d+)/g, (_, a, n) => a + [...n].map(k => '₀₁₂₃₄₅₆₇₈₉'[k]).join(''));
+const subscripts = t => t.replace(/([A-Za-z)])(\d+)/g, (_, a, n) => a + lowered(n));
 
 /* three elements: compositions in a triangle; lines join phases that can exist side by side */
 function hullTriangle(x) {

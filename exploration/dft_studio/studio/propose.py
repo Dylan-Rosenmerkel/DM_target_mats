@@ -7,6 +7,7 @@ the energies ranks them, but only among the types that were tried."""
 import itertools
 import json
 import math
+import re
 from collections import Counter
 from functools import lru_cache
 
@@ -95,12 +96,28 @@ def templates(want):
     return out
 
 
+def label(formula, record, symbol):
+    """What to call a candidate: after its type when that has a name of its own, else after the compound it is copied from."""
+    kind = record.get('proto_name') or ''
+    if kind and not kind.startswith(('AFLOW', 'Project')):
+        kind = re.split(r' \(|[,;]| A\d* B| A\d* \(', kind)[0].removesuffix(f' {formula}')
+        try:
+            parse(kind)
+        except ValueError:
+            return f'{formula}, {re.sub("^[A-Z][a-z]+(?![A-Za-z0-9])", lambda m: m[0].lower(), kind)}'
+        return f'{formula}, {kind} type'
+    symbol = re.sub(r'_(\d)', lambda m: '₀₁₂₃₄₅₆₇₈₉'[int(m[1])], symbol)
+    like = record['formula']
+    return f'{formula}, {symbol}' if like == formula else f'{formula} like {like}, {symbol}'
+
+
 def propose(text, most=8, hide=()):
     """The structure types that suit a formula best, most similar first.
 
-    One entry for each type, with the elements placed in the most similar way: {name, like, id, type, spacegroup, sg_symbol, unlike, natoms,
+    One entry for each type, with the elements placed in the most similar way: {label, name, like, id, type, spacegroup, sg_symbol, unlike, natoms,
     volume (A^3 per atom), structure}. hide: formulas that must not serve as a type, for testing."""
     want = parse(text)
+    formula = S.write_formula([e for e, n in want.items() for _ in range(n)])
     best = {}
     for r, kind, at, symbol in templates(want):
         if S.write_formula(at.get_chemical_symbols(), True) in hide:
@@ -124,6 +141,7 @@ def propose(text, most=8, hide=()):
         r = c['record']
         out.append(
             {
+                'label': label(formula, r, c['symbol']),
                 'name': r.get('proto_name') or r['name'],
                 'like': r['formula'],
                 'id': r['id'],
@@ -136,6 +154,10 @@ def propose(text, most=8, hide=()):
                 'structure': S.to_dict(at),
             }
         )
+    names = Counter(c['label'] for c in out)
+    for c in out:
+        if names[c['label']] > 1:
+            c['label'] += f', {c["natoms"]} atoms'
     return out
 
 
@@ -156,7 +178,7 @@ def request(q):
     return {
         'goal': 'relax',
         'quality': q.get('quality', 'quick'),
-        'materials': [{'name': c['name'], 'structure': c['structure']} for c in found],
+        'materials': [{'name': c.get('label') or c['name'], 'structure': c['structure']} for c in found],
         'fixed': method(found),
         'computed': True,
         'title': f'Structures of {q["formula"]}',

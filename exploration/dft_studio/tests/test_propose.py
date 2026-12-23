@@ -53,6 +53,17 @@ def finished(jid, energy, at, **params):
     return job, {'converged': True, 'energy_eV': energy * len(at), 'relax': {'frames': [frame]}}
 
 
+def test_names():
+    """Candidates are called after their type, or after the compound they are copied from."""
+    names = [c['label'] for f in ('BN', 'NiSe2', 'SrSn2As2', 'Bi2Te3') for c in propose.propose(f)]
+    assert len(set(names)) == len(names) and 'Bi2Te3, CaAl2Si2-type Zintl' in names
+    assert {'BN, zincblende', 'BN, wurtzite', 'BN, hexagonal', 'BN like SiC, R3m', 'BN, P6₃mc'} <= set(names)
+    assert {'NiSe2, 1T', 'NiSe2, pyrite', 'SrSn2As2, ThCr2Si2 type', 'SrSn2As2 like SrSn2Sb2, R-3m'} <= set(
+        names
+    )
+    assert not [n for n in names if 'AFLOW' in n or 'Project' in n]
+
+
 def test_ranking(si, gaas):
     small = si.copy()
     small.set_cell(0.9 * si.cell[:], scale_atoms=True)

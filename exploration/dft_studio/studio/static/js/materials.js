@@ -97,7 +97,7 @@ function kindOf(r) {
   if (a) {
     const system = a[1] === 'h' && a[2] === 'R' ? 'Rhombohedral' : SYSTEM[a[1]];
     return a[4]
-      ? `${system}, ${a[4].replace(/\\/g, '').replace(/_(\w+)/, (_, s) => s.replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]))} type`
+      ? `${system}, ${a[4].replace(/\\/g, '').replace(/_(\w+)/, (_, s) => lowered(s))} type`
       : `${system}, space group ${a[3]}`;
   }
   return p
@@ -543,7 +543,7 @@ function fromFormula(formula, leave) {
         go('sheet/' + encodeURIComponent(r.group));
       }),
     });
-    const plain = c => ({ name: `${d.formula} like ${c.like}, ${c.sg_symbol}`, structure: c.structure });
+    const plain = c => ({ name: c.label, structure: c.structure });
     const keep = h(
       'button',
       {
@@ -610,8 +610,11 @@ function fromFormula(formula, leave) {
                     },
                   },
                   h('div.shot', crystal(`guess:${d.formula}:${i}`, `${d.formula} like ${c.like}`, c.picture)),
-                  h('b', 'Like ', chem(c.like)),
-                  h('small', `${c.sg_symbol}, ${c.natoms} atoms`),
+                  h(
+                    'b',
+                    c.label.replace(`${d.formula}, `, '').replace(/^./, k => k.toUpperCase()),
+                  ),
+                  h('small', `${spaceGroup(c.sg_symbol)}, ${ATOMS(c.natoms)}`),
                 );
                 return b;
               }),
@@ -847,7 +850,7 @@ function facts(r, known) {
     'div.gap',
     kv([
       ['Formula', chem(i.formula)],
-      ['Space group', i.spacegroup ? [i.sg_symbol, ' (', i.spacegroup, ')'] : null],
+      ['Space group', i.spacegroup ? [spaceGroup(i.sg_symbol), ' (', i.spacegroup, ')'] : null],
       [
         'Cell',
         c.length &&

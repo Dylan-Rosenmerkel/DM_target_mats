@@ -103,10 +103,30 @@ def test_real_wave_functions_at_gamma(si):
     assert 'K_POINTS gamma' not in text('bands', [1, 1, 1])
 
 
+def test_elastic_constants_get_a_cutoff_for_stresses(si):
+    from ase.build import bulk
+
+    mgo = bulk('MgO', 'rocksalt', a=4.25)
+    assert advisor.advise(mgo, 'elastic', 'quick', 7.7)['params']['ecut'] == advisor.STIFF
+    assert advisor.advise(si, 'elastic', 'quick', 1.1)['params']['ecut'] < 500
+
+
 def test_each_program_gets_the_cutoff_of_its_pseudopotentials(si):
     a = advisor.advise(si, 'dfpt', 'standard', 1.1)
     assert a['params']['engine'] == 'qe' and a['params']['ecut'] == a['cutoffs']['qe'] == 1088
     assert a['cutoffs']['gpaw'] == advisor.advise(si, 'scf', 'standard', 1.1)['params']['ecut'] == 500
+
+
+def test_hard_atoms_raise_the_cutoff():
+    """Copper is within 0.1 eV of its converged energy at 76 Ry and within 0.01 eV at 84 Ry; its stress needs more."""
+    ry = {
+        (q, s): advisor.cutoff_nc(['Cu', 'Si'], q, s)[0] / advisor.RYDBERG
+        for q in ('quick', 'standard')
+        for s in (0, 1)
+    }
+    assert 76 <= ry['quick', 0] < 77 and 84 <= ry['standard', 0] < 85
+    assert ry['quick', 1] == ry['standard', 1] and 92 < ry['quick', 1] < 96
+    assert advisor.cutoff_nc(['Si'], 'quick') == (680, None) and advisor.cutoff_nc(['Cu', 'Si'])[1] == 'Cu'
 
 
 def test_no_step_gets_more_pools_than_it_has_k_points(si):
@@ -184,7 +204,8 @@ def test_screw_axes_are_used_only_where_gpaw_can(quartz, si):
 
 
 @pytest.mark.parametrize(
-    'mid', ['cur-Si-diamond', 'cur-GaAs-zincblende', 'cur-MoS2-2H', 'cur-NiAl-cscl', 'cur-Sn-diamond']
+    'mid',
+    ['cur-Si-diamond', 'cur-GaAs-zincblende', 'cur-MoS2-2H', 'cur-NiAl-cscl', 'cur-Sn-diamond', 'cur-Cu-fcc'],
 )
 def test_standard_settings_pass_studios_own_checks(mid):
     """Nobody should follow the suggestion and then read that the grid or the cutoff was too coarse."""
