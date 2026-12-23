@@ -1,6 +1,6 @@
 # Physics explorations
 
-Three questions the repository left open and one from the literature, worked through to a number, and a list of those that remain. Every result comes from a
+Four questions the repository left open and one from the literature, worked through to a number, and a list of those that remain. Every result comes from a
 script here; run it from this folder with the project environment (`source scripts/env.sh`).
 
 | Question | Answer | Script |
@@ -8,6 +8,7 @@ script here; run it from this folder with the project environment (`source scrip
 | Can GPAW's spin-orbit coupling be trusted for Pb and Bi? | Yes, with the ZORA operator and at least 100 empty bands. The mean disagreement with Quantum ESPRESSO falls from 71 to 16 meV. | `soc_zora.py`, `soc_zora_report.py` |
 | How good are our targets compared with the best material physics allows? | At best they reach 0.3 to 0.9 % of the limit set by causality and electron number. SrSn2As2 reaches 0.2 % at 100 keV, where Si, Ge and SrCd2Sb2 see nothing. | `sum_rule_bound.py` |
 | Do thin Ge layers in Si follow one simple rule? | Yes. One square well of 0.88 eV, fitted to four DFT runs, gives 0.551 eV for Ge8; DFT gives 0.544 eV. | `thin_wells.py` |
+| Why does the GW answer for SrSn2As2 keep moving with the k-point grid? | The bands swap character closer to Γ than any grid can see. With that part integrated separately the drift stops. GW does not decide the band order: it lands on the transition, not far beyond it. | `gw_zero_momentum.py` |
 | Can a resonant neighbour raise the critical temperature of a superconductor? | Not if it responds causally: the attraction gets weaker. The published formula predicts hundreds of kelvin. Our derivation, unreviewed. | `antishielding.py` |
 
 ## 1. Spin-orbit coupling of heavy elements
@@ -120,6 +121,56 @@ drops the negative part that belongs to it.
 momentum, and first order in the lattice response. It says nothing about surroundings that change the phonons, the charge density or the
 density of states. DFT Studio offers both forms on the results page of every superconductivity run, so the claim can be tried on any material.
 
+## 5. Is SrSn2As2 inverted? What GW really says
+
+**The question.** SrSn2As2 is a topological insulator if two bands at Γ, 23 and 24, are in inverted order. PBE says they are. GW moves band 24
+against band 23 by an energy d, and the order becomes normal once d is below -0.165 eV. The project computed d on three grids, saw it grow with
+every step and extrapolated to about -0.3 eV: "leans normal, not settled".
+
+**The cause of the drift.** In the plane of the layers the two bands exchange their character only 0.045 1/Å from Γ (left panel). A grid point
+stands for a cell of 0.2 to 0.4 1/Å, so each grid treats that whole cell as inverted. The Coulomb interaction, which goes as 1/Q², is strongest
+exactly there. Denser grids help slowly: halving the error takes eight times as many k-points.
+
+**The way out.** The missing piece is an integral over overlaps of ordinary DFT states, which are cheap. We computed them at 987 momenta, evaluated
+the integral once with the points and weights of each GW run and once accurately, and corrected the runs by the difference. Nothing is fitted to
+the GW results.
+
+![Overlaps near the zone centre, exchange, and GW shift before and after the correction](figures/gw_zero_momentum.png)
+
+**The test.** Pure exchange has nothing that could be adjusted. As computed it varies by 1.3 eV between the grids 3³ and 8³ in GPAW and by 0.9 eV
+between 4³ and 8³ in Yambo. Corrected, the values stay within 0.07 and 0.02 eV, and the two codes agree to 0.1 eV.
+
+| GW shift d (eV) | 4³ | 6³ | 8³ | Old 1/K fit |
+|---|---|---|---|---|
+| GPAW, full frequency, as computed | -0.120 | -0.172 | -0.209 | -0.29 |
+| corrected | **-0.096** | **-0.091** | **-0.102** | |
+| GPAW, plasmon pole, as computed | -0.070 | -0.150 | -0.194 | -0.31 |
+| corrected | -0.045 | -0.069 | -0.088 | |
+| Yambo, plasmon pole, as computed | -0.073 | -0.100 | -0.123 | -0.17 |
+| corrected | -0.138 | -0.154 | -0.168 | |
+
+**What it says.**
+
+- The extrapolation to -0.3 eV is wrong. The full-frequency runs no longer drift, and with the step to infinite cutoff (-0.049 eV, from the
+  project's 6³ run at 150 eV) GPAW gives **d = -0.145 ± 0.03 eV**. The transition is at -0.165 eV.
+- Yambo ends on the other side: -0.17 eV, and about -0.20 eV with the known steps to more bands (-0.02) and full frequency (-0.015).
+- **One-shot GW therefore does not decide the order.** It puts the material on the transition, within about 0.04 eV.
+- The starting point matters as much. GW took its filled states from PBE, inverted near Γ, and that alone favours the inverted order by 0.017 eV.
+  From a normal start the same estimate would be -0.18 eV instead of -0.145 eV, on the other side of the transition.
+
+**What would settle it.** A self-consistent calculation (QSGW), started once from each order, with this correction; or a measurement: ARPES
+on a cleaved surface, or how the gap responds to strain. Denser one-shot runs will not.
+
+**For other materials.** Every GW gap of a crystal with inverted bands has this problem. Give exchange and correlation the same treatment
+(`integrate_gamma='WS'` in GPAW). The default averages over a sphere instead of the flat cell of this lattice, and the sum over the 4³ grid then
+comes out 0.4 eV too large before screening. DFT Studio does, and
+warns when the gap before the correction is below 0.3 eV.
+
+**Not included.** The corrected plasmon-pole values still drift by 0.03 to 0.04 eV, more than their error bars, which contain only the choice of
+the dielectric constant and of the cutoff in momentum. The correction uses the static ε(Q), and only the part of the interaction without
+local fields. Yambo's treatment of ε at Q = 0 was inferred from its input files, not from its code. The uncertainty of ±0.03 eV is a
+judgement, not a standard deviation. Nobody has reviewed this section.
+
 ## Open questions found while reading the repository
 
 Ordered by what they would change. The first column says where the question comes from.
@@ -127,7 +178,7 @@ Ordered by what they would change. The first column says where the question come
 | Where | Question | What would answer it |
 |---|---|---|
 | `near_gap_plan_2026-12-02.md` | Phonon-assisted dark-matter scattering at finite momentum | Special-displacement supercells; the momentum-resolved response is now one click in DFT Studio |
-| `HANDOFF.md`, band order | Is SrSn2As2 inverted (r2SCAN) or trivial (TB09)? The reach changes by up to 2.5 times for a light mediator above 30 keV | A hybrid or GW run with ZORA coupling, now that the coupling itself is no longer the largest error |
+| `HANDOFF.md`, band order | Is SrSn2As2 inverted (r2SCAN) or trivial (TB09)? The reach changes by up to 2.5 times for a light mediator above 30 keV | Not one-shot GW (section 5). Self-consistent GW started from each order, or ARPES |
 | `tb09_code_check_notes.md` | TB09 is lost when bands are read at fixed density | Wannier interpolation of the electron cycle's own grid |
 | Section 2 above | Does a doped narrow-gap crystal combine a carrier plasmon with a usable gap? | Rate Lab with a two-component response; then the Auger lifetime |
 | `rate_validation_darkelf.md` | Directional rates: Si changes by less than 0.1 % through the day. Do organic crystals do better? | TDDFT with every momentum for one molecule (done for benzene), then the crystal |

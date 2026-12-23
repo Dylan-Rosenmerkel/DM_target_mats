@@ -119,3 +119,15 @@ def test_progress_of_a_relaxation(tmp_path):
         len(q['frames']) if (q := read(job, text[: int(x * len(text))])) else 0 for x in (0, 0.2, 0.6, 1)
     ]
     assert steps[0] == 0 and steps == sorted(steps) and steps[1] < steps[2] < steps[3] == 14
+
+
+def test_gw_warns_when_the_gap_is_small_enough_for_inverted_bands():
+    r = workflow.results('example-Si-gw')
+
+    def warned(gap):
+        results = {**r['results'], 'gap_dft': {**r['results']['gap_dft'], 'gap': gap}}
+        checks = analysis.trust(r['job'], results, {'status': 'done'}, r['extra'])
+        return any(t['title'] == 'Small gap: compare two grids' for t in checks)
+
+    assert warned(0.1) and not warned(0.6)
+    assert not any(t['title'].startswith('Small gap') for t in r['trust'])

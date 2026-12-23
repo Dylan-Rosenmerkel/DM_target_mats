@@ -455,7 +455,7 @@ Studio takes the first route when it can. You can ask for both, as a check.
 
 ## How far to trust it
 
-The mathematics is exact, the band structure is not. PBE makes gaps too small and can report a knot that is not there. **Look at how far the levels are from swapping back**: Studio shows this number. If it is below a few tenths of an eV, repeat with HSE06 or TB09, or check the order with GW. Strain of 1 % can decide it too.
+The mathematics is exact, the band structure is not. PBE makes gaps too small and can report a knot that is not there. **Look at how far the levels are from swapping back**: Studio shows this number. If it is below a few tenths of an eV, repeat with HSE06 or TB09, or check the order with GW. GW has a trap here: inverted bands swap their character so close to the edge that its k-points jump over it, and the result drifts with the grid. Compare two grids, and do not extrapolate the drift. Strain of 1 % can decide it too.
 `,
   },
   {

@@ -378,6 +378,9 @@ def _edge(g, side):
     return pick['gw'][m - 1 + side] - pick['dft'][m - 1 + side]
 
 
+SMALL_GAP = 0.3  # eV; SrSn2As2, where this was studied (exploration/physics, section 5), has 0.1 eV
+
+
 def _gw_trust(job, r, g, x, add):
     p = job['params']
     z = x['edge_Z']
@@ -417,6 +420,15 @@ def _gw_trust(job, r, g, x, add):
             'Cutoff of the screened interaction',
             f'{g["ecut"]:g} eV, not extrapolated. The gap can still move by 0.1 eV or more.',
             {'label': 'Repeat at the standard level', 'params': {'quality': 'standard'}},
+        )
+    small = (r.get('gap_dft') or {}).get('gap')
+    if small is not None and small < SMALL_GAP:
+        add(
+            'warn',
+            'Small gap: compare two grids',
+            f'The gap before the correction is only {small:.2f} eV. If the band edges are inverted, they change their character so close to their '
+            'maximum that the k-points of a GW run jump over it. The result then drifts with the grid, and extrapolating the drift gives a wrong '
+            'answer. Repeat with a denser grid before trusting the order of the bands.',
         )
     if not g['every_k']:
         add(

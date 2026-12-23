@@ -1,0 +1,271 @@
+{
+ "exchange": {
+  "GPAW": {
+   "0.45": {
+    "2": [
+     2.105,
+     -1.3129
+    ],
+    "3": [
+     1.2696,
+     -1.1738
+    ],
+    "4": [
+     0.7966,
+     -1.201
+    ],
+    "6": [
+     0.329,
+     -1.1753
+    ],
+    "8": [
+     -0.0521,
+     -1.1626
+    ]
+   },
+   "0.55": {
+    "2": [
+     2.105,
+     -1.3481
+    ],
+    "3": [
+     1.2696,
+     -1.2187
+    ],
+    "4": [
+     0.7966,
+     -1.228
+    ],
+    "6": [
+     0.329,
+     -1.1852
+    ],
+    "8": [
+     -0.0521,
+     -1.1623
+    ]
+   },
+   "0.65": {
+    "2": [
+     2.105,
+     -1.3682
+    ],
+    "3": [
+     1.2696,
+     -1.2246
+    ],
+    "4": [
+     0.7966,
+     -1.2324
+    ],
+    "6": [
+     0.329,
+     -1.1853
+    ],
+    "8": [
+     -0.0521,
+     -1.1591
+    ]
+   }
+  },
+  "Yambo": {
+   "0.45": {
+    "4": [
+     0.79,
+     -1.2443
+    ],
+    "6": [
+     0.27,
+     -1.2583
+    ],
+    "8": [
+     -0.12,
+     -1.2528
+    ]
+   },
+   "0.55": {
+    "4": [
+     0.79,
+     -1.2734
+    ],
+    "6": [
+     0.27,
+     -1.2662
+    ],
+    "8": [
+     -0.12,
+     -1.2516
+    ]
+   },
+   "0.65": {
+    "4": [
+     0.79,
+     -1.2776
+    ],
+    "6": [
+     0.27,
+     -1.2647
+    ],
+    "8": [
+     -0.12,
+     -1.248
+    ]
+   }
+  }
+ },
+ "critical_shift": -0.16517478021579726,
+ "gap_per_shift": 0.9082279972577544,
+ "shift": [
+  {
+   "run": "project, plasmon pole",
+   "treatment": "sphere",
+   "K": 4,
+   "cutoff": 100,
+   "raw": -0.0697,
+   "corrected": -0.0452,
+   "uncertainty": 0.007
+  },
+  {
+   "run": "project, plasmon pole",
+   "treatment": "sphere",
+   "K": 6,
+   "cutoff": 100,
+   "raw": -0.1498,
+   "corrected": -0.0692,
+   "uncertainty": 0.005
+  },
+  {
+   "run": "project, plasmon pole",
+   "treatment": "sphere",
+   "K": 8,
+   "cutoff": 100,
+   "raw": -0.1938,
+   "corrected": -0.0877,
+   "uncertainty": 0.0171
+  },
+  {
+   "run": "project, full frequency",
+   "treatment": "sphere",
+   "K": 4,
+   "cutoff": 100,
+   "raw": -0.1205,
+   "corrected": -0.096,
+   "uncertainty": 0.007
+  },
+  {
+   "run": "project, full frequency",
+   "treatment": "sphere",
+   "K": 6,
+   "cutoff": 100,
+   "raw": -0.1716,
+   "corrected": -0.091,
+   "uncertainty": 0.005
+  },
+  {
+   "run": "project, full frequency",
+   "treatment": "sphere",
+   "K": 8,
+   "cutoff": 100,
+   "raw": -0.2085,
+   "corrected": -0.1024,
+   "uncertainty": 0.0171
+  },
+  {
+   "run": "project, Yambo, plasmon pole",
+   "treatment": "cell",
+   "K": 4,
+   "cutoff": 109,
+   "raw": -0.0734,
+   "corrected": -0.1377,
+   "uncertainty": 0.007
+  },
+  {
+   "run": "project, Yambo, plasmon pole",
+   "treatment": "cell",
+   "K": 6,
+   "cutoff": 109,
+   "raw": -0.1,
+   "corrected": -0.1544,
+   "uncertainty": 0.0049
+  },
+  {
+   "run": "project, Yambo, plasmon pole",
+   "treatment": "cell",
+   "K": 8,
+   "cutoff": 109,
+   "raw": -0.1228,
+   "corrected": -0.1681,
+   "uncertainty": 0.0148
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "consistent",
+   "K": 2,
+   "cutoff": 50.0,
+   "raw": 0.2131,
+   "corrected": 0.0982,
+   "uncertainty": 0.0045
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "consistent",
+   "K": 3,
+   "cutoff": 50.0,
+   "raw": 0.1308,
+   "corrected": 0.0142,
+   "uncertainty": 0.0078
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "consistent",
+   "K": 4,
+   "cutoff": 50.0,
+   "raw": 0.1002,
+   "corrected": 0.0024,
+   "uncertainty": 0.0069
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "consistent",
+   "K": 2,
+   "cutoff": 100.0,
+   "raw": 0.1638,
+   "corrected": 0.0488,
+   "uncertainty": 0.0045
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "consistent",
+   "K": 4,
+   "cutoff": 100.0,
+   "raw": 0.0455,
+   "corrected": -0.0523,
+   "uncertainty": 0.0069
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "sphere",
+   "K": 2,
+   "cutoff": 100.0,
+   "raw": 0.0561,
+   "corrected": 0.1094,
+   "uncertainty": 0.0255
+  },
+  {
+   "run": "new, plasmon pole",
+   "treatment": "sphere",
+   "K": 4,
+   "cutoff": 100.0,
+   "raw": -0.0697,
+   "corrected": -0.0452,
+   "uncertainty": 0.007
+  }
+ ],
+ "result": {
+  "old_fit_in_1_over_K": -0.2916357142857142,
+  "converged_grid_100_eV": -0.09646666666666666,
+  "converged_grid_and_cutoff": -0.14546666666666666,
+  "uncertainty": 0.03,
+  "same_from_a_normal_start": -0.17882609722933626
+ }
+}

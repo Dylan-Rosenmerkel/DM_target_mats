@@ -7,6 +7,7 @@ Everything here stands beside the existing code: it reads `src/`, `dft/` and `re
 |---|---|---|
 | [`dft_studio/`](dft_studio/README.md) | Can DFT be used without first learning three input languages? | A local web page that goes from a material to checked results in GPAW, Quantum ESPRESSO and ABINIT, and on to dark-matter rates |
 | [`physics/`](physics/README.md) | Which target is the best that nature allows? | Causality and the electron count cap every electron-scattering rate; today's targets, SrSn₂As₂ included, reach less than 1 % of the cap |
+| | Is SrSn₂As₂ inverted? Why does its GW answer keep moving? | The k-point grids jump over the place where the two bands swap. With that repaired the drift stops, and one-shot GW puts the material on the transition: the order stays open |
 | | Can a resonant neighbour raise the critical temperature of a superconductor? | Not if it responds causally (our own derivation, not reviewed); the published formula promises hundreds of kelvin |
 | | Can spin-orbit gaps come from a cheap calculation? | Yes: with the relativistic correction that GPAW leaves out, the error against Quantum ESPRESSO falls from 71 to 16 meV |
 | | Do the thin Ge wells follow a simple rule? | Yes: one square well fitted to four of them gives the fifth, Ge8, to 0.007 eV |

@@ -2,6 +2,27 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-23 -- Why the $G_0W_0$ answer for SrSn$_2$As$_2$ kept moving: the grids jump over the band swap}
+\textbf{Question.} The band order at $\Gamma$ becomes normal once $G_0W_0$ shifts band 24 against band 23 by $\Delta < -0.165$~eV. On the grids $4^3$, $6^3$,
+$8^3$ GPAW gave $-0.120$, $-0.172$, $-0.209$~eV, and we extrapolated to about $-0.3$~eV in $1/K$ (entries of 2026-11-30 and 2026-12-01).\\
+\textbf{Cause.} In the plane of the layers the two bands exchange their character only $0.045$~\AA$^{-1}$ from $\Gamma$. A grid point stands for a cell of 0.2 to
+0.4~\AA$^{-1}$, so every grid treats that whole cell as inverted, exactly where the Coulomb interaction $\propto 1/Q^2$ is strongest.\\
+\textbf{Correction.} That part of the self-energy, $-\int \frac{d^3Q}{(2\pi)^3}\frac{4\pi e^2}{Q^2\epsilon(Q)}\sum_{m\,\mathrm{filled}}|\langle n\Gamma|e^{-iQr}|mQ\rangle|^2$, needs only
+overlaps of DFT states. We evaluated it once with the points and weights of each run and once accurately, and added the difference. Nothing is fitted
+to the $GW$ results. The test is bare exchange, which has no free input: it moved by 1.3~eV between $3^3$ and $8^3$ (GPAW) and by 0.9~eV between $4^3$ and $8^3$ (Yambo), and
+stays within 0.07 and 0.02~eV after the correction.
+\begin{center}\begin{tabular}{lccc}\hline
+corrected $\Delta$ (eV) & $4^3$ & $6^3$ & $8^3$ \\\hline
+GPAW, full frequency & $-0.096$ & $-0.091$ & $-0.102$ \\
+GPAW, plasmon pole & $-0.045$ & $-0.069$ & $-0.088$ \\
+Yambo, plasmon pole & $-0.138$ & $-0.154$ & $-0.168$ \\\hline
+\end{tabular}\end{center}
+\textbf{Verdict.} The extrapolation to $-0.3$~eV was wrong. With the step to infinite cutoff GPAW gives $-0.145\pm0.03$~eV, just inverted; Yambo about $-0.20$~eV with the known steps
+to more bands and full frequency, just normal. One-shot $GW$ puts \SSA{} on the transition and does not decide its order. The PBE starting point,
+inverted near $\Gamma$, alone favours the inverted order: from a normal start the GPAW estimate would be $-0.18$~eV. A self-consistent $GW$ started from each order, or ARPES,
+could decide; denser one-shot runs will not. Not reviewed by anyone else.\\
+Files: \texttt{exploration/physics/gw\_zero\_momentum.py} (analysis), \texttt{gw\_zero\_momentum\_runs.py} (calculations), \texttt{README.md} section 5.
+
 \subsection*{2026-12-23 -- Exploration: superconductors, magnets and stability in DFT Studio, and a stress that is easy to miss}
 \textbf{A low cutoff bends layered crystals.} The stress of GPAW counts a fixed set of plane waves. With a finite cutoff it therefore misses a
 part, 34~GPa for hexagonal BN at 450~eV. This part is a tensor: 33.0~GPa along the layers and 34.8~GPa across them. Correcting only its
