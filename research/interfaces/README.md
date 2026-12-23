@@ -973,9 +973,10 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   Earlier DFT is said to find a contact with a mixed Si/Ga plane the most stable ([Vienna group](https://uscholar.univie.ac.at/detail/o:936698.pdf), not read yet). Two neutral, inequivalent contacts are also what explained Ge between GaAs and AlAs ([Biasiol et al., PRL 69, 1283](https://dx.doi.org/10.1103/physrevlett.69.1283)).
 - Open: whether growth gives one contact over the whole wafer (a patch of the wrong kind sits ~0.6 eV higher and traps holes), and whether the shift carries over to a relaxed, 11.5 % mismatched InAs film.
 
-**2026-12-23, germanium with half an Al-P layer (queue 94).** Relaxed, stack gap 0.33 eV. The layer lowers strained Ge on Si(100) by 0.57 to 0.62 eV (against the older Si|Ge stack; a
-baseline with the same settings is queued), from about +0.94 to +0.37 eV with spin-orbit coupling. In silicon alone the same layer gave 0.65 eV, so it acts almost the same under another film. A
-relaxed Ge film (+0.50 eV) would end near -0.1 eV, where holes flow into silicon. Measured layers of this kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
+**2026-12-23, germanium with half an Al-P layer (queue 94).** Relaxed, stack gap 0.33 eV, corrected for 0.5 % leftover strain in the film (`dft/strain_refs.py`, -0.08 eV). Mean valence level of the
+strained Ge film: -0.04 eV against silicon, and about +0.60 eV without the layer (older Si|Ge stack; a baseline with the same settings is queued). **The layer shifts germanium by about 0.65 eV, the same
+as in pure silicon.** So its shift can be added to a line-up without recalculating it for each film. A relaxed Ge film (+0.50 eV) would end near -0.15 eV, where holes flow into silicon. Measured layers of this
+kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
 
 ## 4. Next steps (in order)
 
