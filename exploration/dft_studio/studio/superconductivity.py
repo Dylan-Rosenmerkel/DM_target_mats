@@ -9,14 +9,31 @@ from . import eliashberg as E
 MU = (0.10, 0.13)  # the usual range of the Coulomb pseudopotential
 
 
+def grounded(w, a2f, modes, qgrid):
+    """The spectrum with its low-energy end held to the law of sound waves, a2F ~ w^2 in three dimensions.
+
+    Well below the lowest vibration computed away from q = 0 the spectrum rests on interpolation alone. Vibrations that come out a little too soft
+    there count as 1/w^2 and can add tenths to the coupling (lead: 0.2 of 1.9). The spectrum is capped there, never raised."""
+    w, a = np.asarray(w, float), np.asarray(a2f, float)
+    away = [v for m in modes if np.linalg.norm(m['q']) > 1e-6 for v in m['w'] if v > 0.3]
+    if min(qgrid) < 2 or not away:
+        return a
+    edge = 0.7 * min(away)  # not closer, so that a flat band at the lowest energy stays whole
+    near = (w > 0.85 * edge) & (w < 1.15 * edge)
+    if not near.any():
+        return a
+    return np.where(w < edge, np.minimum(a, a[near].mean() * (w / edge) ** 2), a)
+
+
 def corrected(c):
     """{lam, cells, spectra}: coupling and Eliashberg function for every width, with the number of electron pairs corrected (phase_space.py).
 
     `cells` is the coupling when the pairs are averaged over the cell of every momentum; how far it is from `lam` tells how much the momentum
     grid matters. Runs without the correction give back what they have, and cells = None."""
     lam = [d['lam'] for d in c['direct']]
+    raw = [{'w': x['w'], 'a2f': grounded(x['w'], x['a2f'], c['modes'], c['qgrid'])} for x in c['spectra']]
     if not c.get('phase'):
-        return {'lam': lam, 'cells': None, 'spectra': c['spectra']}
+        return {'lam': lam, 'cells': None, 'spectra': raw}
     weight = np.array([m['weight'] for m in c['modes']], float)
     weight /= weight.sum()
     w = np.array([m['w'] for m in c['modes']])  # [q, mode]
@@ -25,7 +42,7 @@ def corrected(c):
     new, cells = (s * np.array(c['phase'][k])[:, :, None] for k in ('point', 'cell'))
     blur = 0.03 * w.max()
     out = []
-    for i, x in enumerate(c['spectra']):
+    for i, x in enumerate(raw):
         # the computed momenta say how much each vibration energy gains or loses; the spectrum itself keeps its finer detail
         e = np.array(x['w'])
         g = np.exp(-(((e[:, None] - w.ravel()) / blur) ** 2) / 2) * w.ravel()
@@ -66,13 +83,14 @@ def summary(c):
     out['corrected'] = bool(new['cells'])
     out['by_width'] = new['lam']
     out['direct'], out['cells'] = new['lam'][i], new['cells'] and new['cells'][i]
-    # the three things that can still be wrong: the width, the momenta of the vibrations, and the k-points that resolve the Fermi surface
+    # what can still be wrong: the width, the momenta of the vibrations (seen in two ways), and the k-points that resolve the Fermi surface
     dense = c['phase'].get('dense') if new['cells'] else None
     out['dos'] = dense or raw
     out['by_k'] = abs(dense / raw - 1) if dense else 0.0
     out['error'] = max(
         out['spread'],
         abs(out['cells'] - out['direct']) if out['cells'] else 0.0,
+        abs(m['lam'] - out['direct']),
         out['by_k'] * m['lam'],
     )
     out['spectrum'] = {'w': w, 'a2f': np.round(a, 6).tolist()}
@@ -172,12 +190,13 @@ def sections(job, r, extra):
             'Electron-phonon coupling',
             round(s['lam'], 2),
             '',
-            f'Uncertain by about {max(s["error"], 0.01):.2f} from the grids of k-points and momenta. Below 0.4 weak, above 1 strong',
+            'The uncertainty comes from the grids of k-points and momenta. Below 0.4 weak, above 1 strong',
             'lam',
+            max(round(s['error'], 2), 0.01),
         ),
         item(
             'Typical phonon energy',
-            s['w_log'],
+            digits(s['w_log']),
             'meV',
             f'Logarithmic mean, {s["w_log"] / E.KB:.0f} K',
             'w_log',

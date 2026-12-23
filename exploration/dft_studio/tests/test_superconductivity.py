@@ -134,10 +134,11 @@ def test_the_correction_reaches_the_spectrum():
     c = {
         'direct': [{'lam': 0.6, 'w_log': 15.0}] * 3,
         'modes': [
-            {'q': [0, 0, 0], 'weight': 1, 'w': [10.0], 'lam': [[0.8]] * 3},
+            {'q': [0.5, 0, 0], 'weight': 1, 'w': [10.0], 'lam': [[0.8]] * 3},
             {'q': [1, 0, 0], 'weight': 1, 'w': [30.0], 'lam': [[0.4]] * 3},
         ],
         'spectra': [{'w': w.tolist(), 'a2f': (line(10, 0.4) + line(30, 0.2)).tolist()}] * 3,
+        'qgrid': [2, 2, 2],
     }
     same = SC.corrected(c)
     assert same['lam'] == [0.6] * 3 and same['cells'] is None
@@ -147,3 +148,17 @@ def test_the_correction_reaches_the_spectrum():
     a = np.array(new['spectra'][0]['a2f'])
     assert E.moments(w, a)['lam'] == pytest.approx(0.4, rel=0.01)
     assert E.moments(w[w < 20], a[w < 20])['lam'] == pytest.approx(0.2, rel=0.03)
+
+
+def test_sound_waves_keep_their_law_at_low_energy():
+    """alpha2F = w^2 / 100 up to 10 meV gives lambda = 1. Soft vibrations near q = 0, an artefact of interpolation, must not add to it."""
+    w = np.linspace(0, 12, 1201)
+    good = np.where(w <= 10, w**2 / 100, 0)
+    bad = good + 0.05 * np.exp(-(((w - 0.6) / 0.2) ** 2))
+    modes = [{'q': [0, 0, 0], 'w': [0.1, 0.1, 0.1]}, {'q': [0.5, 0, 0], 'w': [4.0, 4.0, 9.0]}]
+    assert E.moments(w, bad)['lam'] > 1.05
+    assert E.moments(w, SC.grounded(w, bad, modes, [2, 2, 2]))['lam'] == pytest.approx(1, abs=0.01)
+    assert (SC.grounded(w, good, modes, [2, 2, 2]) <= good + 1e-12).all()
+    assert (
+        SC.grounded(w, bad, modes, [4, 4, 1]) == bad
+    ).all()  # a single layer has bending waves with another law

@@ -546,7 +546,7 @@ In most superconductors the electrons are bound in pairs by vibrations: one elec
 
 - **Relax the cell** with the same functional. Soft lattices give too much coupling.
 - Use the smallest cell. The cost grows with about the fourth power of the number of atoms. One atom takes minutes, three about an hour. The superconducting framework Cu-BHT (15 atoms, under *Materials*) takes most of a day on four cores; larger ones need a cluster, for which Studio writes the files.
-- For heavy elements include spin-orbit coupling. In lead it raises the coupling noticeably.
+- For heavy elements include spin-orbit coupling. In [lead](#/sheet/example-lead) it raises λ from 1.0 to 1.7 and the critical temperature from 4 to 7 K.
 
 ## Reading the result
 

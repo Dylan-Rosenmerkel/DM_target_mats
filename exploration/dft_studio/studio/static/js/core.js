@@ -403,6 +403,7 @@ function kv(rows) {
     rows.filter(r => r && r[1] != null && r[1] !== '').map(([a, b]) => [h('dt', a), h('dd', b)]),
   );
 }
+const plusMinus = i => (i.error ? [' ', h('small', `± ${fmt(i.error, 2)}`)] : '');
 function item(i) {
   const num = typeof i.value === 'number';
   const v = num
@@ -419,6 +420,7 @@ function item(i) {
       'div',
       { class: 'v' + (num || String(v).length < 13 ? '' : ' t') + (/^[A-Za-z ]{7,}$/.test(v) ? ' w' : '') },
       v,
+      plusMinus(i),
       i.unit && i.value != null ? [' ', h('small', unit(i.unit))] : '',
     ),
     i.note && h('div.n', ang(i.note)),

@@ -2415,8 +2415,8 @@ function compared(L) {
         (by ? [...L].sort(order) : L).map(s => [
           link('#/run/' + s.job, s.step),
           ...labels.map(l => {
-            const v = (of(s, l) || {}).value;
-            return typeof v === 'number' ? fmt(v, 4) : (v ?? '–');
+            const i = of(s, l) || {};
+            return typeof i.value === 'number' ? [fmt(i.value, 4), plusMinus(i)] : (i.value ?? '–');
           }),
           s.by,
         ]),

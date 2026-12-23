@@ -23,13 +23,15 @@ COULOMB = 14.3996448  # e^2 / (4 pi eps0), eV A
 KB, AMU, HBAR, NA = 8.617333262e-5, 1.66053906660e-27, 1.054571817e-34, 6.02214076e23
 
 
-def item(label, value, unit='', note='', key=''):
+def item(label, value, unit='', note='', key='', error=None):
+    """One number of the page. error: its uncertainty, in the same unit, shown behind it."""
     return {
         'label': label,
         'value': None if value is None else (value if isinstance(value, (str, bool)) else float(value)),
         'unit': unit,
         'note': note,
         'key': key,
+        **({'error': float(error)} if error else {}),
     }
 
 

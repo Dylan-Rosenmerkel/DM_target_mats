@@ -137,8 +137,9 @@ What was checked, and against what:
   bound, by 0.07 to 0.28 eV per atom (oxides by 0.4, and by 0.03 to 0.12 with the usual correction for O₂). That is the known error of the functional:
   for SiC a cutoff of 500 or 700 instead of 350 eV changes the result by 0.01 eV.
 - Superconductivity (coarse settings): aluminium λ = 0.39 and 1.2 K (measured 1.2 K). MgB₂ λ = 0.62 ± 0.09 and 18 K (measured 39 K): Studio averages over
-  the Fermi surface, and MgB₂ is the textbook case where that fails, because two of its sheets couple far more strongly than the others. Lead without
-  spin–orbit coupling 4.4 K (measured 7.2 K).
+  the Fermi surface, and MgB₂ is the textbook case where that fails, because two of its sheets couple far more strongly than the others. Lead: λ = 1.68 ± 0.24
+  and 7.1 K with spin–orbit coupling, 0.97 ± 0.11 and 4.3 K without (measured 1.55 and 7.2 K). Well below the lowest computed vibration the
+  spectrum is capped with the ω² law of sound waves; without that the interpolation adds 0.2 to λ of lead.
 - Magnetic order (coarse settings, GPAW): the known order came out lowest for all six compounds tried, Fe, MnO, MnF₂, KMnF₃, MnTe and EuO. The range given
   for the ordering temperature contains the measured one for MnO (82–190 K, measured 118 K) and MnTe (210–570 K, 307 K). It is too high for Fe (1140–1610 K,
   measured 1043 K), KMnF₃ (100–150 K, 88 K), MnF₂ (75–100 K, 67 K) and EuO (130–160 K, measured 69 K, with a gap that is far too small). MnF₂ spin waves: gap 1.3 meV and top 8.2 meV (measured 1.1 and 6.3 to 7).

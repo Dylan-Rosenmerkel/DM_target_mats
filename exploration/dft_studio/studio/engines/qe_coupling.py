@@ -174,7 +174,10 @@ def phase(folder, job, modes):
     if np.abs(q - np.rint(q)).max() > 0.02:
         return None
     widths = [x['width'] * RY for x in modes[0]['widths']]
-    return phase_space.correction(cell, e, ef, widths, np.rint(q).astype(int), m['qgrid'])
+    out = phase_space.correction(cell, e, ef, widths, np.rint(q).astype(int), m['qgrid'])
+    if m.get('soc'):  # a band with spin-orbit coupling holds one electron: these are the states of both spins
+        out['dos'], out['dense'] = out['dos'] / 2, out['dense'] / 2
+    return out
 
 
 def collect(folder, job):
