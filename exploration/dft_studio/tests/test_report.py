@@ -106,7 +106,8 @@ def test_version_comes_from_the_output(tmp_path):
 
 def test_physical_review_dois():
     """The DOI of a Physical Review paper is made of journal, volume and page."""
-    for key, (_, _, journal, volume, page, year, doi) in report.WORKS.items():
+    for key, (authors, _, journal, volume, page, year, doi) in report.WORKS.items():
+        assert ',' not in authors, key  # BibTeX wants 'and' between names
         assert doi.startswith('10.') and 1900 < year < 2030, key
         if journal.startswith('Phys. Rev.'):
             assert doi == f'10.1103/{journal.replace(". ", "").replace(".", "")}.{volume}.{page}', key

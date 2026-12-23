@@ -570,7 +570,7 @@ function dailyCard(L, label) {
     h('h2', 'Change over the day'),
     h(
       'p.small',
-      'The Earth turns the crystal through the dark-matter wind. If the crystal responds differently along different axes, the rate goes up and down once a day. No background does that.',
+      'The Earth turns the crystal through the dark-matter wind. If the crystal responds differently along different axes, the rate goes up and down once in every sidereal day, a rhythm that ordinary backgrounds have no reason to follow.',
     ),
     chart({
       series: L.map((x, i) => ({

@@ -282,6 +282,23 @@ def test_qe_functionals(text, extra, want):
     assert readers.qe_functional(text, extra)[0] == want
 
 
+def test_a_hybrid_with_other_settings_keeps_its_own_name():
+    """pw.x calls it HSE whatever its share of exact exchange is."""
+    for share, reach, want in (
+        (0.25, 0.106, 'HSE06'),
+        (0.25, None, 'HSE06'),
+        (0.35, 0.106, None),
+        (0.25, 0.2, None),
+    ):
+        r = readers.record('Quantum ESPRESSO', 'x', functional='HSE06', functional_text='HSE')
+        readers._usual_hybrid(r, share, reach)
+        assert r['functional'] == want
+        assert ('exact exchange' in r['functional_text']) == (want is None)
+    r = readers.record('Quantum ESPRESSO', 'x', functional='PBE', functional_text='PBE')
+    readers._usual_hybrid(r, None)
+    assert r['functional'] == 'PBE'
+
+
 # ---------------------------------------------------------------- k-points
 def test_grid_is_recognised_only_when_certain(si, gaas):
     from ase.dft.kpoints import monkhorst_pack
@@ -422,6 +439,20 @@ def pack(folder, out):
             if f.is_file():
                 t.add(f, './' + str(f.relative_to(folder)))
     return str(out)
+
+
+def test_several_runs_come_back_at_once(work, si, tmp_path):
+    ids = [draft(si), draft(si)]
+    folders = []
+    for n, jid in enumerate(ids):
+        (tmp_path / str(n)).mkdir()
+        away = elsewhere(jid, tmp_path / str(n))
+        (away / 'results.json').write_text(json.dumps({'energy_eV': -10.0 - n, 'finished': True}))
+        folders.append(str(away))
+    (tmp_path / 'notes.txt').write_text('not a result')
+    r = importer.add([*folders, str(tmp_path / 'notes.txt')])
+    assert r['ids'] == ids and [x.split(':')[0] for x in r['skipped']] == ['notes.txt']
+    assert [workflow.results(i)['results']['energy_eV'] for i in ids] == [-10.0, -11.0]
 
 
 def test_a_run_comes_back(work, si, tmp_path):

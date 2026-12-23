@@ -12,6 +12,7 @@ import re
 import numpy as np
 
 from ..files import read_text
+from ..structures import for_phonopy
 from . import wannier as W
 
 RY, BOHR = 13.605693123, 0.529177210903
@@ -225,7 +226,7 @@ def build_dfpt(D, job, nel):
     o = job['params'].get('options') or {}
     q = [max(1, int(v)) for v in o.get('qgrid') or [2, 2, 2]]
     fields = bool(o.get('fields', True))
-    if fields and abs(nel / 2 - round(nel / 2)) > 1e-3 and not D.soc:
+    if fields and abs(nel / 2 - round(nel / 2)) > 1e-3:
         raise ValueError(
             'An odd number of electrons cannot be an insulator, so there is no response to a static field.'
         )
@@ -326,18 +327,17 @@ def collect_dfpt(folder, job):
     y = os.path.join(folder, 'phonopy.yaml')
     if os.path.exists(fc) and 'JOB DONE' in read_text(os.path.join(folder, 'q2r.out')):
         if not os.path.exists(y):
-            _write_phonopy(fc, y, s, sy, R['dfpt'])
+            _write_phonopy(fc, y, s, R['dfpt'])
         R.update(phonons_ready=True, supercell=m['qgrid'])
     return R
 
 
-def _write_phonopy(fc, target, s, sy, d):
+def _write_phonopy(fc, target, s, d):
     """Force constants of q2r.x -> phonopy.yaml in eV/A^2, with dielectric constant and Born charges when they were computed."""
     import phonopy
     from phonopy.interface.qe import PH_Q2R
-    from phonopy.structure.atoms import PhonopyAtoms
 
-    cell = PhonopyAtoms(symbols=sy, cell=s['cell'], scaled_positions=[a[1:4] for a in s['atoms']])
+    cell = for_phonopy(s)
     q = PH_Q2R(fc)
     q.run(cell, is_full_fc=True)
     ph = phonopy.Phonopy(cell, np.diag(q.dimension), primitive_matrix='P')

@@ -675,7 +675,7 @@ function heat(o) {
   const tip = h('div.tip', { hidden: true });
   wrap.append(canvas, over, tip);
   box.append(wrap);
-  const top = o.max || Math.max(...o.z.flat());
+  const top = o.max || o.z.reduce((m, row) => Math.max(m, ...row), 0) || 1;
   const x0 = o.x[0];
   const x1 = o.x[o.x.length - 1];
   const y0 = o.y[0];
@@ -711,7 +711,9 @@ function heat(o) {
     for (let i = 0; i < canvas.width; i++)
       for (let j = 0; j < hh; j++) {
         const z = value(x0 + (i / (canvas.width - 1)) * (x1 - x0), y0 + (1 - j / (hh - 1)) * (y1 - y0));
-        const c = ramp(o.log ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / top) / 3) : Math.sqrt(z / top));
+        const c = ramp(
+          o.log ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / top) / 3) : Math.sqrt(Math.max(z, 0) / top),
+        );
         const p = 4 * (j * canvas.width + i);
         im.data[p] = c[0];
         im.data[p + 1] = c[1];

@@ -100,6 +100,7 @@ const LIFT = {
   Material: 0,
   Run: -1,
   Functional: -2,
+  Interaction: -2,
   Guide: -3,
   Word: -4,
   Tool: 0,
@@ -255,6 +256,10 @@ function quickFind() {
     onkeydown: e => {
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (e.key === 'Enter' && L[at]) take(L[at]);
+      if (e.key === 'Escape') {
+        e.preventDefault(); // a search field would first empty itself
+        box.close();
+      }
       if (d && L.length) {
         e.preventDefault();
         at = (at + d + L.length) % L.length;

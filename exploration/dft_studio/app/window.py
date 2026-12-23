@@ -67,7 +67,11 @@ def server(folder, version, patience):
         if s.get('version') == version:
             return s['url']
         os.kill(int(s['pid']), signal.SIGTERM)
-        while alive(s['pid']):
+        for n in range(150):
+            if not alive(s['pid']):
+                break
+            if n == 100:  # calculations are programs of their own and go on
+                os.kill(int(s['pid']), signal.SIGKILL)
             time.sleep(0.1)
     if os.path.exists(path):
         os.remove(path)

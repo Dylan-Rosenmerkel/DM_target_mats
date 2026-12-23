@@ -654,7 +654,7 @@ function fromFormula(formula, leave) {
               'div.gap',
               h(
                 'p',
-                'Each element replaces the one it resembles most in size, electronegativity and place in the periodic table. The cell is scaled to the room the atoms need. In a test on 326 known compounds, each hidden in turn, the true structure type was the first proposal for 79 % and among the first three for 93 %.',
+                'Each element replaces the one it resembles most in size, electronegativity and place in the periodic table. The cell is scaled to the room the atoms need. In a test on 304 known compounds, each hidden in turn, the true structure type was the first proposal for 84 % and among the first three for 96 %.',
               ),
               h(
                 'p',
@@ -843,7 +843,7 @@ const KIND = {
   solid: 'Three-dimensional solid',
 };
 /* the facts that identify a crystal, then the finer ones */
-function facts(r, known) {
+function facts(r, known = []) {
   const i = r.info;
   const c = i.cellpar || [];
   return h(

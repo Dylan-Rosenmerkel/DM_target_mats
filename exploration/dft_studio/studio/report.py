@@ -176,7 +176,7 @@ WORKS = {
         1997,
     ),
     'lopezsancho': (
-        'M. P. Lopez Sancho, J. M. Lopez Sancho, J. Rubio',
+        'M. P. Lopez Sancho and J. M. Lopez Sancho and J. Rubio',
         'Highly convergent schemes for the calculation of bulk and surface Green functions',
         'J. Phys. F: Met. Phys.',
         '15',
@@ -194,7 +194,7 @@ WORKS = {
         '10.1088/1361-648X/ab51ff',
     ),
     'o2': _aps(
-        'L. Wang, T. Maxisch and G. Ceder',
+        'L. Wang and T. Maxisch and G. Ceder',
         'Oxidation energies of transition metal oxides within the GGA+U framework',
         '73',
         '195107',
@@ -234,7 +234,7 @@ WORKS = {
         2008,
     ),
     'neb': (
-        'G. Henkelman, B. P. Uberuaga and H. Jónsson',
+        'G. Henkelman and B. P. Uberuaga and H. Jónsson',
         'A climbing image nudged elastic band method for finding saddle points and minimum energy paths',
         'J. Chem. Phys.',
         '113',
@@ -252,7 +252,7 @@ WORKS = {
         '10.1016/0022-3697(57)90059-8',
     ),
     'bath': (
-        'G. Bussi, D. Donadio and M. Parrinello',
+        'G. Bussi and D. Donadio and M. Parrinello',
         'Canonical sampling through velocity rescaling',
         'J. Chem. Phys.',
         '126',
@@ -261,7 +261,7 @@ WORKS = {
         '10.1063/1.2408420',
     ),
     'similar': (
-        'A. P. Bartók, M. C. Payne, R. Kondor and G. Csányi',
+        'A. P. Bartók and M. C. Payne and R. Kondor and G. Csányi',
         'Gaussian approximation potentials: The accuracy of quantum mechanics, without the electrons',
         'Phys. Rev. Lett.',
         '104',
@@ -270,7 +270,7 @@ WORKS = {
         '10.1103/PhysRevLett.104.136403',
     ),
     'onthefly': (
-        'R. Jinnouchi, F. Karsai and G. Kresse',
+        'R. Jinnouchi and F. Karsai and G. Kresse',
         'On-the-fly machine learning force field generation: Application to melting points',
         'Phys. Rev. B',
         '100',

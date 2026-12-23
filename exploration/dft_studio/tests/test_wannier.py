@@ -4,13 +4,14 @@ import glob
 import json
 import math
 import os
+import shutil
 
 import numpy as np
 import pytest
 from ase import Atoms
 from ase.build import bulk, graphene
 
-from studio import advisor, runner, workflow
+from studio import advisor, config, runner, workflow
 from studio import structures as S
 from studio.engines import wannier as W
 from studio.files import read_json, write_json
@@ -183,3 +184,45 @@ def test_an_end_chosen_by_hand_stays(kept):
     w = settle(window, fixed=True)
     assert w['froz_max'] == 2.5 and w['left_out'] == 0.125  # only the wave above it can go
     assert settle({'isolated': True, 'vbm': 0.0}) == {'isolated': True, 'vbm': 0.0}
+
+
+# ---------------------------------------------------------------- how many functions
+def test_every_filled_shell_gets_its_orbitals():
+    """At least one function per pair of electrons in the dataset, for every element, or filled bands would be missing in the model."""
+    for e, n in W.VALENCE.items():
+        chem, orbitals = W.chemical(e)
+        assert 0 <= chem <= 2 * orbitals, e
+        assert (n - chem) % 2 == 0, e
+        assert 2 * W.orbitals([e], W.VALENCE) >= n, e
+    assert W.orbitals(['Lu'], W.VALENCE) == 17  # 5s, 5p and the filled 4f; then 5d and 6s
+
+
+@pytest.mark.parametrize('spinors', [False, True])
+def test_an_odd_number_of_electrons_is_refused(spinors):
+    """With spin-orbit coupling a band holds one electron, but at k = 0 the bands still come in pairs: a metal in both cases."""
+    at = bulk('Al')
+    job = {'goal': 'wannier', 'structure': S.to_dict(at), 'params': {'kpts': [4, 4, 4], 'options': {}}}
+    with pytest.raises(ValueError, match='odd number'):
+        W.plan(job, 3, {'Al': 3}, spinors)
+    p = dict(advisor.advise(at, 'wannier')['params'], engine='qe', soc=spinors)
+    assert any('odd number' in x['text'] for x in advisor.validate(at, p, 'wannier') if x['level'] == 'error')
+
+
+def test_the_stored_model_follows_the_hamiltonian_not_its_date(tmp_path):
+    here = os.path.join(config.EXAMPLES, 'example-Si-wannier')
+    folder = tmp_path / 'run'
+    shutil.copytree(here, folder)
+    job = read_json(folder / 'job.json')
+    first = W.collect(str(folder), job['structure'])
+    os.utime(folder / 'wannier_hr.dat')  # as after a checkout
+    before = os.path.getmtime(folder / 'wannier.json')
+    assert (
+        W.collect(str(folder), job['structure']) == first
+        and os.path.getmtime(folder / 'wannier.json') == before
+    )
+    text = (folder / 'wannier_hr.dat').read_text().splitlines()
+    (folder / 'wannier_hr.dat').write_text(
+        '\n'.join([*text[:-1], text[-1].replace(text[-1].split()[-2], '0.123456')])
+    )
+    os.utime(folder / 'wannier_hr.dat', (1, 1))
+    assert W.collect(str(folder), job['structure'])['made'] != first['made']

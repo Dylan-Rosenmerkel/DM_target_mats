@@ -8,6 +8,7 @@ import time
 
 from . import ROOT, config
 from . import structures as S
+from .files import write_json
 
 _C = {}
 # entries that turned out to be the same crystal as another one: links and runs made with the old name still work
@@ -82,8 +83,7 @@ def add(name, at, note='', source='user', extra=None):
     )
     r.update(extra or {})
     os.makedirs(config.USER, exist_ok=True)
-    with open(os.path.join(config.USER, i + '.json'), 'w') as f:
-        json.dump(r, f)
+    write_json(os.path.join(config.USER, i + '.json'), r, indent=None)
     return r
 
 

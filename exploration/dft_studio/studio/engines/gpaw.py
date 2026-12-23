@@ -313,7 +313,7 @@ def script(job):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
             imp.append('from gpaw.spinorbit import soc_eigenstates')
-    if g in ('topology', 'migdal'):
+    if g == 'migdal':
         imp[imp.index('from gpaw.mpi import world')] = 'from gpaw.mpi import serial_comm, world'
     if g == 'migdal':
         imp[imp.index('import numpy as np') + 1 : imp.index('import numpy as np') + 1] = ['import spglib']
@@ -882,7 +882,7 @@ from phonopy.structure.atoms import PhonopyAtoms
 SUPERCELL = {n}
 moments = atoms.get_initial_magnetic_moments()
 moments = moments if moments.any() else None                  # the supercells inherit them, and phonopy uses only symmetries that keep them
-cell = PhonopyAtoms(symbols=atoms.get_chemical_symbols(), cell=atoms.cell[:], scaled_positions=atoms.get_scaled_positions(), magnetic_moments=moments)
+cell = PhonopyAtoms(symbols=atoms.get_chemical_symbols(), cell=atoms.cell[:], scaled_positions=atoms.get_scaled_positions(), masses=atoms.get_masses(), magnetic_moments=moments)
 ph = phonopy.Phonopy(cell, np.diag(SUPERCELL), primitive_matrix='P')
 ph.generate_displacements(distance={float(o.get('displacement', 0.02)):g})
 cells = ph.supercells_with_displacements
@@ -912,7 +912,7 @@ def _elastic(p, s, o, f, c):
     free = len(s['atoms']) > 1
     return f"""
 # ---- strain the cell a little in each independent way and read the stress (stiffness = slope of stress against strain)
-from ase.optimize import BFGS
+{'from ase.optimize import BFGS' if free else ''}
 DELTA = {float(o.get('strain', 0.006)):g}                    # strain amplitude
 PATTERNS = {pat}{' ' * 12}# Voigt numbers xx yy zz yz xz xy{' (cubic crystal: two are enough)' if cubic else ''}
 start = atoms.copy()

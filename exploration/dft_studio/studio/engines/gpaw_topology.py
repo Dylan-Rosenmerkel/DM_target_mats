@@ -109,6 +109,8 @@ save(topology=out)
 
 FLOW = '''
 # ---- route 2: centres of the Wannier functions along one direction, followed across half of a plane in the Brillouin zone
+from gpaw.mpi import serial_comm
+
 spos = atoms.get_scaled_positions()
 own_atom = np.repeat(np.arange(len(atoms)), [setup.ni for setup in calc.setups])
 dO = np.zeros((len(own_atom), len(own_atom)))                 # PAW part of the overlaps, one block per atom

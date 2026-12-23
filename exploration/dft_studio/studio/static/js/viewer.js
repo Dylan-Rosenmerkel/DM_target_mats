@@ -443,6 +443,9 @@ class Viewer {
         N[j * 3 + i] = M[i * 3] * R[j * 3] + M[i * 3 + 1] * R[j * 3 + 1] + M[i * 3 + 2] * R[j * 3 + 2];
     this.R = N;
   }
+  magnify(times) {
+    this.zoom = Math.max(0.2, Math.min(25, this.zoom * times));
+  }
   events() {
     const c = this.canvas;
     let p = null;
@@ -450,9 +453,9 @@ class Viewer {
     const pts = new Map();
     c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('pointerdown', e => {
+      moved = pts.size ? 4 : 0; // two fingers are never a click
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       p = [e.clientX, e.clientY];
-      moved = 0;
       c.setPointerCapture(e.pointerId);
     });
     c.addEventListener('pointermove', e => {
@@ -462,7 +465,7 @@ class Viewer {
         const a = pts.get(e.pointerId);
         const d0 = Math.hypot(a[0] - o[0], a[1] - o[1]);
         const d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
-        this.zoom *= Math.max(0.8, Math.min(1.25, d1 / (d0 || 1)));
+        this.magnify(Math.max(0.8, Math.min(1.25, d1 / (d0 || 1))));
         pts.set(e.pointerId, [e.clientX, e.clientY]);
         return this.draw();
       }
@@ -480,15 +483,16 @@ class Viewer {
     });
     c.addEventListener('pointerup', e => {
       pts.delete(e.pointerId);
-      if (moved < 4) this.click(e);
+      if (pts.size)
+        p = [...pts.values()][0]; // the finger that stays goes on turning from where it is
+      else if (moved < 4) this.click(e);
     });
     c.addEventListener('pointercancel', e => pts.delete(e.pointerId));
     c.addEventListener(
       'wheel',
       e => {
         e.preventDefault();
-        this.zoom *= Math.exp(-e.deltaY * 0.0012);
-        this.zoom = Math.max(0.2, Math.min(25, this.zoom));
+        this.magnify(Math.exp(-e.deltaY * 0.0012));
         this.draw();
       },
       { passive: false },
@@ -507,7 +511,7 @@ class Viewer {
         e.preventDefault();
       }
       if (e.key === '+' || e.key === '-') {
-        this.zoom *= e.key === '+' ? 1.15 : 0.87;
+        this.magnify(e.key === '+' ? 1.15 : 0.87);
         this.draw();
       }
     });

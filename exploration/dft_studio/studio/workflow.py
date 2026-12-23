@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import sys
 import time
 
 import numpy as np
@@ -739,6 +740,8 @@ def _summary(d, j, r):
     t = picture = s = None
     gp = analysis.best_gap(r)
     try:
+        if r and g not in ('scf', 'bands', 'dos', 'gw', 'eos', 'relax', 'edges'):
+            s = analysis.sections(j, r, d)
         if g in ('scf', 'bands', 'dos', 'gw') and gp:
             t = f'gap {gp["gap"]:.3f} eV'
             if gp.get('metal'):
@@ -759,45 +762,37 @@ def _summary(d, j, r):
             if r.get('converged') is False:
                 t += ', not finished'
         elif g == 'barrier' and r.get('barrier'):
-            s = analysis.sections(j, r, d)
             t = barrier.headline(r)
         elif g == 'dynamics' and r.get('md'):
             t = dynamics.headline(r)
         elif r.get('own'):
             t = own_calculations.headline(r)
         elif g == 'topology' and r.get('topology'):
-            s = analysis.sections(j, r, d)
             x = s['extra'].get('topology')
             t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
         elif g == 'migdal' and r.get('migdal'):
-            s = analysis.sections(j, r, d)
             x = s['extra'].get('migdal')
             t = x and migdal.headline(x)
         elif g == 'transport' and r.get('transport'):
-            s = analysis.sections(j, r, d)
             x = s['extra'].get('transport')
             t = x and transport.headline(x)
         elif g == 'stability' and r.get('stability'):
-            s = analysis.sections(j, r, d)
             t = s['extra'].get('stability') and stability.headline(s['extra']['stability'])
         elif g == 'magnetic' and r.get('magnetic'):
-            s = analysis.sections(j, r, d)
             x = s['extra'].get('magnetic')
             t = x and magnetic_order.headline(x)
         elif g == 'tc' and r.get('coupling'):
-            s = analysis.sections(j, r, d)
             x = s['extra']['coupling']
             t = f'coupling {x["lam"]:.2f}, Tc {superconductivity.kelvin(x["best"])} K'
         elif g == 'plasmon' and r:
-            x = analysis.sections(j, r, d)['extra'].get('plasmon')
+            x = s['extra'].get('plasmon')
             t = x and plasmons.headline(x)
         elif g == 'edges' and r:
             t = edges.headline(r)
         elif g == 'ribbon' and r.get('ribbon'):
-            x = analysis.sections(j, r, d)['extra'].get('ribbon')
+            x = s['extra'].get('ribbon')
             t = x and ribbons.headline(x)
         elif g == 'tddft' and r:
-            s = analysis.sections(j, r, d)
             x = s['extra']
             pair = next(iter(x.get('excitons') or []), None)
             if pair and pair['binding'] > 0:
@@ -829,7 +824,6 @@ def _summary(d, j, r):
             )
             and r
         ):
-            s = analysis.sections(j, r, d)
             want = {
                 'interface': 'Valence band offset',
                 'slab': 'Ionisation potential',
@@ -852,18 +846,20 @@ def _summary(d, j, r):
                         and t is None
                         and isinstance(i['value'], (int, float))
                     ):
-                        t = f'{i["label"].lower()} {i["value"]:.3g} {i["unit"]}'
+                        t = f'{i["label"].lower()} {i["value"]:.3g} {i["unit"]}'.rstrip()
             if t is None and not (s['extra'].get('elastic') or {'stable': True})['stable']:
                 t = 'not stable: a strain lowers the energy'
             if g == 'converge' and s['extra'].get('recommend', {}).get('ecut'):
                 v = s['extra']['recommend']['ecut']
                 t = f'cutoff {v["value"]:g} eV' + ('' if v['converged'] else ' or more')
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         t = None
+        print(f'{j["id"]}: no headline, {e!r}', file=sys.stderr)
     try:
         picture = pictures.run(j, r, s['extra'] if s else {})
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
         picture = None
+        print(f'{j["id"]}: no picture, {e!r}', file=sys.stderr)
     return {'headline': t, 'picture': picture}
 
 

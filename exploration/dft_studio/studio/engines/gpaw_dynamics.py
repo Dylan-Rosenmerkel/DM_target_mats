@@ -133,7 +133,7 @@ if world.rank == 0:
     except ImportError:
         print('phonopy is not installed, so the vibrations are not computed from the learned forces')
     else:
-        ph = phonopy.Phonopy(PhonopyAtoms(symbols=small.get_chemical_symbols(), cell=small.cell[:], scaled_positions=small.get_scaled_positions()),
+        ph = phonopy.Phonopy(PhonopyAtoms(symbols=small.get_chemical_symbols(), cell=small.cell[:], scaled_positions=small.get_scaled_positions(), masses=small.get_masses()),
                              np.diag(REPEAT), primitive_matrix='P')
         ph.generate_displacements(distance=0.02)
         found = []

@@ -60,6 +60,7 @@ STRESS = ('relax', 'eos', 'elastic')  # goals that depend on the forces on the c
 NEEDS = data(
     'cutoffs'
 )  # element: [Ry for 0.1 eV per atom, Ry for 0.01 eV], of the PseudoDojo files (data/make_cutoffs.py)
+VALENCE = data('valence')  # element: electrons in its GPAW dataset; the others have none
 
 
 def cutoff_nc(elements, quality='standard', stress=False):
@@ -415,6 +416,15 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'Converge cutoff and k-points with PBE. The same settings then carry over to the more expensive functionals (check meta-GGAs once more).',
         )
+    absent = [e for e in els if e not in VALENCE]
+    elsewhere = bool(absent) and M.answers(M.get(M.ENGINES, 'qe'), goal)
+    if elsewhere and support.refusal(M.functional(f), 'qe', goal, {}):
+        f = 'PBE'
+        R.pop()
+        say(
+            'functional',
+            f'PBE. The functional usually suggested here needs GPAW, which has no dataset for {" and ".join(absent)}.',
+        )
     dk = spacing(quality, kind, metal, goal)
     if kind == 'molecule':
         say('kpts', 'One molecule in a box: a single k-point is exact, because nothing repeats.')
@@ -540,13 +550,25 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'engine',
             'Quantum ESPRESSO: its ph.x computes the response of the electrons to displaced atoms directly. It needs one pseudopotential file per element.',
         )
+    elif elsewhere:
+        engine = 'qe'
+        own = [e for e in absent if e not in NEEDS]
+        say(
+            'engine',
+            f'Quantum ESPRESSO, because GPAW has no dataset for {" and ".join(absent)}.'
+            + (
+                f' The PseudoDojo set has none for {" and ".join(own)} either: put a pseudopotential file into a folder that is listed in Settings.'
+                if own
+                else ''
+            ),
+        )
     elif soc and [x for x in els if x in HEAVY]:
         say(
             'engine',
             'GPAW with the ZORA form of spin-orbit coupling. For an element this heavy, confirm the gap once with Quantum ESPRESSO, which treats it self-consistently.',
         )
     else:
-        say('engine', 'GPAW: every element is included, and it can answer every question here.')
+        say('engine', 'GPAW: it comes with data for these elements, and it can answer every question here.')
     if unpaired:
         say(
             'spin',
@@ -716,6 +738,17 @@ def validate(at, p, goal):
         E(f'{f["name"]} is not available with {en["name"]} in Studio.')
     if not M.answers(en, goal):
         E(f'{en["name"]} does not support this goal in Studio.')
+    absent = sorted(set(at.get_chemical_symbols()) - set(VALENCE))
+    if en['id'] == 'gpaw' and absent:
+        others = [e['name'] for e in M.ENGINES if e['id'] not in ('gpaw', 'builtin') and M.answers(e, goal)]
+        E(
+            f'GPAW has no dataset for {" and ".join(absent)}. '
+            + (
+                f'Use {", ".join(others[:-1])}{" or " * (len(others) > 1)}{others[-1]}.'
+                if others
+                else 'No other program does this in Studio.'
+            )
+        )
     if f['id'] == 'libxc':
         try:
             M.custom_check(p.get('xc'))
@@ -874,6 +907,10 @@ def validate(at, p, goal):
             E('Wannier functions of magnetic crystals are not set up in Studio.')
         if p.get('soc') and en['id'] != 'qe':
             E('Wannier functions with spin-orbit coupling need Quantum ESPRESSO here.')
+        if sum(at.numbers) % 2:
+            E(
+                'An odd number of electrons per cell: without magnetism this is a metal. Wannier functions are set up here for materials with the same number of filled bands at every momentum.'
+            )
         if not config.wannier90():
             W(
                 'wannier90.x was not found on this computer. Install it (conda install -c conda-forge wannier90) or download the inputs and run them elsewhere.'

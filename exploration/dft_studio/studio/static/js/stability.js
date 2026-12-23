@@ -157,7 +157,7 @@ function hullTriangle(x) {
           const o = box.getBoundingClientRect();
           const s = r.width / W;
           tip.style.left = `${Math.min(o.width - tip.offsetWidth, Math.max(0, r.left - o.left + px * s - tip.offsetWidth / 2))}px`;
-          tip.style.top = `${py * s + 16}px`;
+          tip.style.top = `${r.top - o.top + py * s + 16}px`;
         },
         onpointerleave: () => (tip.hidden = true),
       }),

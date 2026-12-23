@@ -11,7 +11,7 @@ import warnings
 
 import numpy as np
 from ase import Atoms
-from ase.data import atomic_masses, chemical_symbols, covalent_radii
+from ase.data import atomic_masses, atomic_numbers, chemical_symbols, covalent_radii
 from ase.geometry import cellpar_to_cell
 
 try:
@@ -62,6 +62,17 @@ def to_dict(at):
         ],
         **({'moments': np.round(moments, 4).tolist()} if moments.any() else {}),
     }
+
+
+def for_phonopy(d):
+    """The structure {cell, atoms} as phonopy wants it. With masses: phonopy has none for elements without stable isotopes."""
+    from phonopy.structure.atoms import PhonopyAtoms
+
+    symbols = [a[0] for a in d['atoms']]
+    masses = [atomic_masses[atomic_numbers[s]] for s in symbols]
+    return PhonopyAtoms(
+        symbols=symbols, cell=d['cell'], scaled_positions=[a[1:4] for a in d['atoms']], masses=masses
+    )
 
 
 def _symbols(syms):
@@ -291,6 +302,8 @@ def rotations(at):
     if spglib is None:
         return [np.eye(3), -np.eye(3)]
     d = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    if d is None:  # atoms on top of each other
+        return [np.eye(3), -np.eye(3)]
     found = {tuple(np.rint(s * R).astype(int).ravel()) for R in d['rotations'] for s in (1, -1)}
     return [np.array(R).reshape(3, 3) for R in sorted(found)]
 
@@ -300,7 +313,7 @@ def inversion_centre(at):
     if spglib is None:
         return None
     d = spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
-    for r, t in zip(d['rotations'], d['translations']):
+    for r, t in zip(d['rotations'], d['translations']) if d else ():
         if np.array_equal(r, -np.eye(3)):
             return t / 2
     return None

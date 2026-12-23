@@ -286,6 +286,9 @@ def stop(jid):
             os.killpg(pg, signal.SIGKILL)
     except (ProcessLookupError, PermissionError, KeyError):
         pass
+    # the run may have written its own state once more just before its end
+    if read_json(os.path.join(d, 'state.json'), {}).get('status') == 'running':
+        write_json(os.path.join(d, 'state.json'), s)
     return s
 
 

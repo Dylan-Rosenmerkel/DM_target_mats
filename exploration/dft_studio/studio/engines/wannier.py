@@ -17,11 +17,12 @@ import re
 import numpy as np
 from ase.data import atomic_numbers
 
-from ..files import data, read_json, read_text, write_json
+from ..files import data, fingerprint, read_json, read_text, write_json
 
 SEED = 'wannier'
 BOHR = 0.529177210903
 VALENCE = data('valence')
+READING = 1  # goes up when collect() reads the files differently
 
 # Used inside the scripts of a job (GPAW: calc.py, Quantum ESPRESSO: prepare.py), so that the choice is visible and can be edited there.
 WINDOWS = '''
@@ -163,8 +164,10 @@ def chemical(symbol):
     to_end = width - column  # 0 for a noble gas
     if to_end <= 5:
         return 8 - to_end, 4
-    if width == 32 and column <= 17:
-        return column, 13 if column <= 16 else 6
+    if (
+        width == 32 and column <= 16
+    ):  # lanthanides and actinides; from lutetium on the f shell is a filled one, like the semicore
+        return column, 13
     return (column if width == 18 else column - 14), 6
 
 
@@ -185,7 +188,9 @@ def plan(job, nel, electrons, spinors=False):
         job['goal'] == 'edges'
     ):  # filled and empty bands, in orbitals that stay on their atoms: a cut must run between them
         o = {**o, 'bands': 'all', 'keep': True, 'orbitals': False}
-    if abs(nel / 2 - round(nel / 2)) > 1e-3 and not spinors:
+    if (
+        abs(nel / 2 - round(nel / 2)) > 1e-3
+    ):  # with spin-orbit coupling too: at k = 0 the bands still come in pairs
         raise ValueError(
             'An odd number of electrons per cell: this material is a metal or magnetic, for which Wannier functions are not set up in Studio.'
         )
@@ -398,11 +403,11 @@ def collect(folder, structure, dft=None, window=None, first=0):
     hr = os.path.join(folder, SEED + '_hr.dat')
     if not w or not os.path.exists(hr):
         return None
-    cache = os.path.join(folder, 'wannier.json')
-    if os.path.exists(cache) and os.path.getmtime(cache) >= os.path.getmtime(hr):
-        old = read_json(cache)
-        if old and (old.get('bands') or not dft):
-            return old
+    cache, made = os.path.join(folder, 'wannier.json'), [READING, fingerprint(hr), window]
+    old = read_json(cache)
+    if old and old.get('made') == made and (old.get('bands') or not dft):
+        return old
+    w['made'] = made
     cell = structure['cell']
     sy, pos = [a[0] for a in structure['atoms']], [a[1:4] for a in structure['atoms']]
     inv = np.linalg.inv(np.array(cell))

@@ -134,6 +134,7 @@ page('home', async box => {
       n[0] * n[1] > 1
         ? await api('structure', { id: m.id, ops: [{ op: 'supercell', n }] }).catch(() => one)
         : one;
+    if (m !== x) return; // another one was chosen in the meantime
     view.set(all.view);
     view.spin = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     view.loop();

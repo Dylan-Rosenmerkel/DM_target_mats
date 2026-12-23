@@ -1,0 +1,169 @@
+// Presses every button, box and menu of a running Studio once, page by page, and reports script errors and error messages.
+// Nothing is started, deleted or fetched from elsewhere: those requests are stopped in the browser.
+//   node press.cjs http://127.0.0.1:8765              all pages
+//   node press.cjs http://127.0.0.1:8765 run/ new?    pages whose address begins like this
+const { chromium } = require('playwright');
+
+const PAGES = [
+  'home',
+  'materials',
+  'material/cur-Si-diamond',
+  'material/cur-MoS2-2H',
+  'material/por-irmof-1',
+  'material/mol-naphthalene',
+  'runs',
+  'sheet/example-silicon',
+  'compare/example-Si-bands/example-Si-wannier',
+  'report/example-MnF2-magnetic',
+  'interfaces',
+  'interfaces?one=cur-Si-diamond',
+  'interfaces?ribbon=cur-C-graphite',
+  'defects',
+  'hops',
+  'rates',
+  'toolbox',
+  'own',
+  'own/functional',
+  'own/model',
+  'own/calculation',
+  'guide',
+  'methods',
+  'speed',
+  'settings',
+];
+/* what changes something outside the page, or leaves the computer */
+const HELD = /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?)/;
+const SKIP = /^(Start|Stop|Delete|Remove|Get the|Search$|Asking|Relax these|Undo|Close)/;
+const MOST = 70; // presses on one page
+
+(async () => {
+  const [base, ...only] = process.argv.slice(2);
+  const browser = await chromium.launch({
+    args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+  });
+  const boot = await (await fetch(base + '/api/boot')).json();
+  const all = [
+    ...PAGES,
+    ...boot.examples.map(j => 'run/' + j.id),
+    ...boot.goals.map(g => 'new?m=cur-Si-diamond&goal=' + g.id),
+  ].filter(p => !only.length || only.some(o => p.startsWith(o)));
+  const problems = new Set();
+  let presses = 0;
+
+  const visit = async p => {
+    const context = await browser.newContext({
+      viewport: { width: 1360, height: 900 },
+      acceptDownloads: true,
+    });
+    const page = await context.newPage();
+    let where = p;
+    page.on('pageerror', e => problems.add(`${where}: ${e.message}`));
+    page.on('console', m => {
+      /* errors that the page caught arrive as warnings */
+      if (['error', 'warning'].includes(m.type()) && !/held back|GPU|WebGL|GL Driver/.test(m.text()))
+        problems.add(`${where}: ${m.text().split('\n')[0]}`);
+    });
+    page.on('dialog', d => d.dismiss());
+    await page.route(HELD, r =>
+      r.request().method() === 'POST'
+        ? r.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: '{"error":"held back by the test"}',
+          })
+        : r.continue(),
+    );
+    const settle = async () => {
+      await page.waitForTimeout(120);
+      await page
+        .waitForFunction(() => !document.querySelector('main .wait, dialog .wait'), null, { timeout: 60000 })
+        .catch(() => problems.add(`${where}: still working after a minute`));
+    };
+    const open = async () => {
+      await page.goto('about:blank');
+      await page.goto(`${base}/#/${p}`);
+      await page.waitForFunction(() => document.querySelector('main')?.innerText.length > 30, null, {
+        timeout: 30000,
+      });
+      await settle();
+    };
+    /* marks the next control that has not been used yet: one that the last press has brought up, before it is gone again, or else the first.
+       Returns its name and kind, and the names of all that wait */
+    const next = (used, seen) =>
+      page.evaluate(
+        ([used_, seen_, skip]) => {
+          const root = document.querySelector('dialog[open]') || document.querySelector('main');
+          for (const e of root.querySelectorAll('details:not([open])')) if (e.offsetParent) e.open = true;
+          document.querySelector('[data-press]')?.removeAttribute('data-press');
+          const waiting = [];
+          for (const e of root.querySelectorAll('button, select, input[type=checkbox]')) {
+            const title = e
+              .closest('dialog, .card, .panel, .choice, details')
+              ?.querySelector('h2, summary')?.innerText;
+            const text =
+              (e.tagName === 'SELECT' ? 'menu ' + e.length : e.closest('label')?.innerText || e.innerText) ||
+              '';
+            const name = `${text.split('\n')[0].trim() || e.title || e.getAttribute('aria-label')} [${(title || '').split('\n')[0]}]`;
+            if (used_.includes(name) || e.disabled || !e.offsetParent || new RegExp(skip).test(text.trim()))
+              continue;
+            waiting.push([name, e]);
+          }
+          const pick = waiting.find(([name]) => !seen_.includes(name)) || waiting[0];
+          if (!pick) return null;
+          pick[1].setAttribute('data-press', '');
+          return [pick[0], pick[1].tagName, waiting.map(w => w[0])];
+        },
+        [[...used], [...seen], SKIP.source],
+      );
+    try {
+      await open();
+      const used = new Set();
+      const seen = new Set();
+      while (used.size < MOST) {
+        await page.waitForTimeout(60);
+        const found = await next(used, seen);
+        if (!found) {
+          const box = await page.$('dialog[open]');
+          if (!box) break;
+          await page.evaluate(() => document.querySelector('dialog[open]').close());
+          continue;
+        }
+        const [name, kind, waiting] = found;
+        for (const w of waiting) seen.add(w);
+        used.add(name);
+        presses++;
+        where = `${p}: ${name}`;
+        const e = page.locator('[data-press]');
+        if (kind === 'SELECT')
+          await e.evaluate(s => {
+            s.selectedIndex = (s.selectedIndex + 1) % s.length;
+            s.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+        else await e.evaluate(b => b.click());
+        await settle();
+        const bad = await page.evaluate(() =>
+          [...document.querySelectorAll('main .msg.bad, dialog .msg.bad, #toast div')].map(
+            m => m.innerText.split('\n')[0],
+          ),
+        );
+        for (const b of bad) if (!/held back/.test(b)) problems.add(`${where}: says "${b}"`);
+        await page.evaluate(() => document.getElementById('toast')?.replaceChildren());
+        if (!(await page.evaluate(x => location.hash === '#/' + x, p))) await open();
+      }
+    } catch (e) {
+      problems.add(`${where}: ${e.message.split('\n')[0]}`);
+    }
+    await context.close();
+  };
+  const waiting = [...all];
+  const worker = async () => {
+    while (waiting.length) await visit(waiting.shift());
+  };
+  await Promise.all(Array.from({ length: +(process.env.PRESS_WORKERS || 2) }, worker));
+  await browser.close();
+  console.log(`${presses} presses on ${all.length} pages`);
+  if (problems.size) {
+    console.log([...problems].join('\n'));
+    process.exit(1);
+  }
+})();

@@ -190,6 +190,12 @@ def spectrum_by_response(w, a2f, near, coulomb=0.0, blur=0.2):
     negative where the resonance turns the attraction around. blur (meV) replaces the infinitesimal shift off the real axis."""
     x, a = clean(w, a2f)
     z = x + 1j * blur
-    D = 2 * np.trapezoid(a * x / (x**2 - z[:, None] ** 2), x, axis=1)
+    # a few energies at a time: the whole table of a long spectrum takes gigabytes
+    D = np.concatenate(
+        [
+            2 * np.trapezoid(a * x / (x**2 - part[:, None] ** 2), x, axis=1)
+            for part in np.split(z, range(200, len(z), 200))
+        ]
+    )
     e = near.real(x)
     return x, (D / e**2 - coulomb * near.high / e).imag / np.pi

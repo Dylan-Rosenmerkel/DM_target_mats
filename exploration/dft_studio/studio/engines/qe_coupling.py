@@ -259,7 +259,6 @@ def phase(folder, job, modes):
 
 def collect(folder, job):
     m, s = job['meta'], job['structure']
-    sy = [a[0] for a in s['atoms']]
     R = {}
     t = read_text(os.path.join(folder, 'scf.out'))
     e = re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', t)
@@ -296,6 +295,6 @@ def collect(folder, job):
     if os.path.exists(fc) and 'JOB DONE' in read_text(os.path.join(folder, 'q2r.out')):
         y = os.path.join(folder, 'phonopy.yaml')
         if not os.path.exists(y):
-            _write_phonopy(fc, y, s, sy, {})
+            _write_phonopy(fc, y, s, {})
         R.update(phonons_ready=True, supercell=m['qgrid'])
     return R

@@ -107,9 +107,8 @@ function fmt(x, d = 4) {
   if (x === 0) return '0';
   const a = Math.abs(x);
   if (a >= 1e5 || a < 1e-3) {
-    const e = Math.floor(Math.log10(a) + 1e-12);
-    const m = x / 10 ** e;
-    return `${+m.toPrecision(Math.min(d, 3))} × 10${sup(e)}`;
+    const [m, e] = x.toExponential(Math.min(d, 3) - 1).split('e');
+    return `${+m} × 10${sup(+e)}`.replace('-', '−');
   }
   return String(+x.toPrecision(Math.max(d, a >= 1000 ? 4 : 1))).replace('-', '−');
 }

@@ -231,7 +231,9 @@ function differences(runs) {
   const keys = Object.keys(all[0]).filter(k => new Set(all.map(s => String(s[k] ?? '–'))).size > 1);
   /* the grid follows the size of the cell: with other materials it is no difference in method */
   const method = keys.filter(k => k !== 'Material' && !(k === 'k-points' && keys.includes('Material')));
-  const names = method.map(k => k.replace(/ \(.*/, '').replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()));
+  const names = method.map(k =>
+    k.replace(/ \(.*/, '').replace(/^(?!Hubbard)[A-Z](?=[a-z])/, c => c.toLowerCase()),
+  );
   const listed = names.join(', ').replace(/, ([^,]*)$/, ' and $1');
   const text = keys.includes('Material')
     ? method.length
@@ -240,7 +242,7 @@ function differences(runs) {
     : !method.length
       ? 'The same material with the same settings.'
       : method.length === 1
-        ? `Only the ${listed} differs.`
+        ? `Only the ${listed} ${listed === 'k-points' ? 'differ' : 'differs'}.`
         : `The ${listed} differ. A change in the result has more than one possible cause.`;
   return {
     keys,

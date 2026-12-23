@@ -566,9 +566,8 @@ def add(paths, into=None, name=''):
         for p in paths:
             p = os.path.abspath(os.path.expanduser(p))
             if os.path.isdir(p):
-                if os.path.exists(os.path.join(p, 'job.json')):
-                    return {'ids': returned(p, into), 'skipped': []}
-                files += listing(p)
+                run = os.path.join(p, 'job.json')
+                files += [run] if os.path.exists(run) else listing(p)
             elif os.path.isfile(p):
                 files += unpack(p, tmp)
             else:
@@ -576,7 +575,10 @@ def add(paths, into=None, name=''):
         jobs = [p for p in files if os.path.basename(p) == 'job.json']
         if jobs:
             ids = [i for p in jobs for i in returned(os.path.dirname(p), into if len(jobs) == 1 else None)]
-            return {'ids': ids, 'skipped': []}
+            theirs = tuple(os.path.dirname(p) + os.sep for p in jobs)
+            others = [os.path.basename(p) for p in files if not p.startswith(theirs)]
+            skipped = [f'{x}: does not belong to a run of Studio, open it by itself' for x in others[:8]]
+            return {'ids': ids, 'skipped': skipped + [f'and {len(others) - 8} more'] * (len(others) > 8)}
         if len(files) > MAXFILES:
             raise ImportProblem(f'{len(files)} files are too many at once. Choose the output files.')
         records, skipped = read_all(files, strict=len(files) == 1)

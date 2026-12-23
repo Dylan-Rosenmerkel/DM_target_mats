@@ -189,3 +189,10 @@ def test_moments_can_break_the_cubic_symmetry(nickel_oxide):
     nickel = bulk('Ni')
     nickel.set_initial_magnetic_moments([0.8])
     assert gpaw._cubic(S.to_dict(nickel))
+
+
+def test_atoms_on_top_of_each_other_have_no_symmetry():
+    """The symmetry search gives up on such a file; the page then has to say what is wrong with it."""
+    at = Atoms('Si2', scaled_positions=[[0, 0, 0], [0, 0, 0]], cell=[3, 4, 5], pbc=True)
+    assert np.array_equal(S.rotations(at), [np.eye(3), -np.eye(3)])
+    assert S.inversion_centre(at) is None

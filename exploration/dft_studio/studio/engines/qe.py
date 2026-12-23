@@ -525,15 +525,10 @@ def build(job):
                 )
     elif g == 'phonons':
         import phonopy
-        from phonopy.structure.atoms import PhonopyAtoms
 
         n = [int(v) for v in (o.get('supercell') or [2, 2, 2])]
         ph = phonopy.Phonopy(
-            PhonopyAtoms(
-                symbols=[a[0] for a in s['atoms']],
-                cell=s['cell'],
-                scaled_positions=[a[1:4] for a in s['atoms']],
-            ),
+            S.for_phonopy(s),
             np.diag(n),
             primitive_matrix='P',
         )
@@ -588,7 +583,9 @@ def build(job):
         D.tool('pp.x', 'cell_v', 'Average potential', pp('cell', 'cell'))
         meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
     elif g in M.WANNIER:
-        meta.update(qe_response.build_wannier(D, job, nel, bandpath(s, o.get('npoints', 100), o.get('path'))))
+        if not D.missing:  # the numbers of bands and orbitals follow from the electrons of every element
+            path = bandpath(s, o.get('npoints', 100), o.get('path'))
+            meta.update(qe_response.build_wannier(D, job, nel, path))
     elif g == 'dfpt':
         meta.update(qe_response.build_dfpt(D, job, nel))
     elif g == 'tddft':
@@ -956,10 +953,9 @@ def _collect(folder, job):
             y = os.path.join(folder, 'phonopy.yaml')
             if not os.path.exists(y):
                 import phonopy
-                from phonopy.structure.atoms import PhonopyAtoms
 
                 ph = phonopy.Phonopy(
-                    PhonopyAtoms(symbols=sy, cell=s['cell'], scaled_positions=[a[1:4] for a in s['atoms']]),
+                    S.for_phonopy(s),
                     np.diag(m['supercell']),
                     primitive_matrix='P',
                 )

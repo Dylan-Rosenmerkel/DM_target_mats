@@ -557,6 +557,7 @@ QE_XC = {
     'VDW-DF3-OPT1': 'vdW-DF3-opt1',
     'RVV10': 'rVV10',
 }
+QE_HYBRID = {'HSE06': (0.25, 0.106), 'PBE0': (0.25, None)}  # share of exact exchange, screening (1/Bohr)
 LIBXC = {(-263, -267): 'SCAN', (-497, -498): 'r2SCAN', (-208, -231): 'TB09'}
 
 
@@ -569,6 +570,17 @@ def qe_functional(text, extra=''):
     return known(f'{base}+{extra}' if extra and base else base), (
         text.strip() + (' + ' + extra if extra else '')
     )
+
+
+def _usual_hybrid(r, fraction, screening=None):
+    """QE names a hybrid after its family. With another share of exact exchange or another range it is not the one Studio knows."""
+    share, reach = QE_HYBRID.get(r['functional'], (None, None))
+    changed = share and fraction is not None and abs(fraction - share) > 1e-4
+    if changed or reach and screening is not None and abs(screening - reach) > 1e-3:
+        r['functional'] = None
+        r['functional_text'] += f' with {100 * fraction:g} % exact exchange' + (
+            f' and a screening of {screening:g} per Bohr' if screening else ''
+        )
 
 
 def _qe_xml(path):
@@ -589,6 +601,8 @@ def _qe_xml(path):
     extra = {'grimme-d3': 'D3', 'dft-d3': 'D3', 'grimme-d2': 'D2', 'dft-d': 'D2', 'ts': 'TS', 'mbd': 'MBD'}
     extra = 'U' if out.find('dft/dftU') is not None else extra.get(vdw, vdw)
     r['functional'], r['functional_text'] = qe_functional(out.findtext('dft/functional') or '?', extra)
+    share, reach = (out.findtext('dft/hybrid/' + k) for k in ('exx_fraction', 'screening_parameter'))
+    _usual_hybrid(r, share and float(share), reach and float(reach))
     b = out.find('band_structure')
     r['soc'] = (out.findtext('magnetization/spinorbit') or b.findtext('spinorbit') or '').strip() == 'true'
     r['spin'] = x['lsda']
@@ -706,6 +720,7 @@ def qe_out(path):
     r['functional'], r['functional_text'] = qe_functional(
         last(r'Exchange-correlation= *(.+)', '?', str), extra
     )
+    _usual_hybrid(r, last(r'EXX-fraction\s*=\s*([\d.]+)'))
     r['soc'] = 'with spin-orbit' in t
     noncol = r['soc'] or 'Noncollinear calculation' in t or 'Non-collinear' in t
     r['spin'] = 'SPIN UP' in t or bool(re.search(r'Starting magnetic structure', t)) and not noncol

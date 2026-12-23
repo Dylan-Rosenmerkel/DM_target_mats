@@ -734,7 +734,6 @@ class Draft {
     );
   }
 
-  /* the same calculation for all materials: one functional and one program; grids are suggested for each */
   /* spin-orbit coupling: does this program use it for this goal, and does it need a run of its own? */
   canCouple() {
     return this.goal !== 'topology' && (S.boot.spin_orbit[this.params.engine] || []).includes(this.goal);
@@ -743,6 +742,7 @@ class Draft {
     return this.canCouple() && inQE(this.params);
   }
 
+  /* the same calculation for all materials: one functional and one program; grids are suggested for each */
   requestMany() {
     const { structure, name, id, gap, unpaired } = this.material;
     const { functional, engine: program, xc } = this.params;
@@ -1633,7 +1633,8 @@ class CalcPage {
 
   /* one of a few */
   optionChoice(label, value, picks, set) {
-    const why = h('span.hint', picks.find(q => q[0] === value)[2]);
+    const reason = v => (picks.find(q => q[0] === v) || [])[2];
+    const why = h('span.hint', reason(value));
     return h(
       'div.f',
       h('span', label),
@@ -1641,7 +1642,7 @@ class CalcPage {
         picks.map(q => [q[0], q[1]]),
         value,
         v => {
-          why.textContent = picks.find(q => q[0] === v)[2];
+          why.textContent = reason(v);
           set(v);
         },
         label,

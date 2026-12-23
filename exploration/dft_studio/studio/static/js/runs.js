@@ -2565,12 +2565,8 @@ page('sheet', async (box, r) => {
         ),
       ].join('\n');
     /* the finished runs of the kind that occurs most often, without the relaxations before them */
-    const kinds = Object.values(
-      Object.groupBy(
-        d.jobs.filter(j => j.status === 'done' && j.goal !== 'relax'),
-        j => j.goal,
-      ),
-    );
+    const ended = d.jobs.filter(j => j.status === 'done' && j.goal !== 'relax');
+    const kinds = [...new Set(ended.map(j => j.goal))].map(g => ended.filter(j => j.goal === g));
     const curves = (kinds.sort((a, b) => b.length - a.length)[0] || []).slice(0, MOST);
     const by = new Map();
     for (const s of d.sections) {

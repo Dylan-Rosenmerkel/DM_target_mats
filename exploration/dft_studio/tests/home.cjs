@@ -141,6 +141,19 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.cost:has-text("2 materials")');
   assert(await page.isEnabled('button:text-is("Start all")'));
 
+  /* quick find: the best answer comes first, also when interactions of dark matter are among them */
+  for (const [text, first] of [
+    ['dark', 'Dark photon'],
+    ['si bands', 'Si: band structure'],
+    ['zigzag', 'Ribbon of a layer'],
+  ]) {
+    await page.click('button.seek');
+    await page.fill('dialog.seek input', text);
+    const L = await page.$$eval('dialog.seek li b', L => L.map(e => e.innerText));
+    assert(L.slice(0, 2).some(x => x.startsWith(first)), `${text}: ${L.join(' | ')}`);
+    await page.keyboard.press('Escape');
+  }
+
   /* two runs over each other, with a word on what differs */
   await page.goto(base + '/#/run/example-Si-optics');
   await page.click('button:text-is("Compare")');

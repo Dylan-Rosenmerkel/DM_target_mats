@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from ase.build import bulk, graphene, molecule
 
-from studio import advisor, analysis, barrier, config, library, ribbons, runner, server, workflow
+from studio import advisor, analysis, barrier, config, library, ribbons, runner, server, support, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.engines import qe, qe_coupling
@@ -570,3 +570,36 @@ def test_a_crystal_known_to_be_magnetic_stays_magnetic():
     assert p['spin'] and any(
         'magnetic' in x['text'] and x['level'] == 'error' for x in advisor.validate(at, p, 'wannier')
     )
+
+
+def test_elements_that_gpaw_does_not_have():
+    """Technetium and the actinides: another program is suggested, or the page says at once that it cannot be done."""
+    tc = bulk('Tc', 'hcp', a=2.74, c=4.40)
+    for g in M.GOALS:
+        a = advisor.advise(tc, g['id'], 'standard', 0.0)
+        p = a['params']
+        refused = [x['text'] for x in advisor.validate(tc, p, g['id']) if 'no dataset for Tc' in x['text']]
+        assert bool(refused) == (p['engine'] == 'gpaw'), g['id']
+        if p['engine'] == 'qe':
+            assert not support.refusal(M.functional(p['functional']), 'qe', g['id'], p)
+        else:
+            assert not M.answers(M.get(M.ENGINES, 'qe'), g['id']), g['id']
+    reasons = advisor.advise(bulk('Th', 'fcc', a=5.08), 'scf')['reasons']
+    assert any('PseudoDojo set has none for Th' in x['text'] for x in reasons)
+
+
+def test_a_missing_pseudopotential_is_named_for_wannier_functions(monkeypatch):
+    monkeypatch.setattr(qe, 'pseudos', list)
+    at = bulk('Si')
+    p = dict(advisor.advise(at, 'wannier', 'quick', 1.1)['params'], engine='qe')
+    _, b = workflow.prepare({'goal': 'wannier', 'structure': S.to_dict(at), 'params': p, 'expert': True})
+    assert b['missing'] == ['Si']
+
+
+def test_vibrations_of_elements_without_a_standard_weight():
+    """phonopy has no mass for polonium, astatine, radium ... and refused to make the displaced cells."""
+    at = bulk('Po', 'sc', a=3.35)
+    p = dict(advisor.advise(at, 'phonons', 'quick', 0.0)['params'], engine='qe', functional='PBE')
+    _, b = workflow.prepare({'goal': 'phonons', 'structure': S.to_dict(at), 'params': p})
+    assert b['meta']['ndisp'] == 1
+    assert S.for_phonopy(S.to_dict(at)).masses == pytest.approx([208.98], abs=0.01)
