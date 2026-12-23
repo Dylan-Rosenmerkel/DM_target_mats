@@ -62,3 +62,10 @@ def test_thicker_silicon_keeps_contacts_and_bonds():
 def test_gallium_phosphide_start_layer_under_gaas():
     c, sym, frac = M.cell('GaAs', 'III', 5.9, wet='GaP'); pl = [tuple(sym[i:i + 2]) for i in range(0, 40, 2)]
     assert pl[9] == ('Si', 'Ga') and pl[10] == ('P', 'P') and pl[11] == ('Ga', 'Ga') and pl[12] == ('As', 'As') and pl[18] == ('P', 'P')
+
+
+def test_core_route_weights_both_sublattices_equally():
+    import core_route as R
+    v = [0.] * 10 + [-50., -70.] * 4 + [-50.] + [0.]                          # film planes 10..18, alternating species
+    assert abs(R.middle(v, 10, 9) + 60) < 1e-12
+    assert abs(R.a_eq('Si') - 5.469) < 1e-3 and abs(R.a_eq('GaAs') - 5.748) < 1e-3

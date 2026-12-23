@@ -997,6 +997,12 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   soft shear mode, largest force component about 5e-3 Ry/bohr.)
 - **Idea: start the InAs film with one Ga-P layer** (`Si | Si/Ga | P | Ga-or-In | As ...`). The shift comes from the charge count and stays (-0.62 against -0.68 eV with In-As), while the contact has the shallow gallium
   level. One layer (0.27 nm) is thin enough to tunnel through; a thick GaP layer would be a barrier (0.4 eV). First test: `GaAs_GaP_III`, a GaAs film (valence band higher than GaP) on one Ga-P layer.
+- **The idea holds for a GaAs film on one Ga-P layer (`GaAs_GaP_III`, relaxed, stack gap 0.60 eV).** Two routes agree on the relaxed film: -0.27 eV through the atom potentials (`dft/core_route.py`, new) and -0.28 eV
+  from the strain-corrected line-up (-0.21 for the squeezed film, -0.07 for removing the squeeze). GaAs starts at +0.06 to +0.085 eV through (110) (Si|AlAs + AlAs|GaAs), so **the shift is -0.33 to -0.36 eV**; scaling from GaP with
+  1/(eps a) gave -0.29. The contact level sits at +0.13/+0.14 eV in the thin cell (+0.09 under GaP), so it stays shallow. Thick-silicon map queued.
+- **Consequence for InAs: scaled from GaAs instead of GaP the shift is -0.27 to -0.33 eV**, Ec(InAs) - Ev(Si) = 0.16-0.21 eV, dark goal met up to 29-39 K (from GaP: 0.22-0.24 eV, 40-44 K). Use the full span, 29-44 K, until an
+  InAs-like film is computed. The room for the contact level shrinks as well: it must lie below 0.16-0.24 eV, and gallium's is at 0.08-0.14. A larger shift would help InAs0.7Sb0.3, which just missed with the GaP number.
+- Trap for the atom-potential route: bulk and stack need the same plane-wave cutoff. For GaAs the bulk reference changes by 0.45 eV between 60 and 80 Ry (the mean-potential route: 1 meV); mixing them gave a false -0.72 eV.
 - Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
