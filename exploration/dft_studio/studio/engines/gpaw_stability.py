@@ -75,5 +75,5 @@ def stability(p, s, o, f, c):
         (DOWNHILL.strip('\n') + '\n\n' if move else '')
         + CASES.format(cells='\n'.join(cells), rows='\n'.join(rows))
         + f'LEFT = {left!r}\n'
-        + RUN.format(relax=RELAX.format(fmax=float(p['fmax']), when=WHEN[relax]) if move else '')
+        + RUN.format(relax=RELAX.format(fmax=float(p.get('fmax') or 0.05), when=WHEN[relax]) if move else '')
     )
