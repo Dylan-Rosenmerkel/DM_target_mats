@@ -69,6 +69,16 @@ if [ ! -f $M/order.done ]; then
   nice -n 5 python $D/order_energy.py --np 4 GaP_BP_III GaP_BP_III_2x1 GaP_BP_III_sub >> $DMT_WORK/queue94_order.log 2>&1 && touch $M/order.done && log "boron order energies done" || log "boron order energies FAILED (see queue94_order.log)"
 fi
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
+# 2026-12-23 17:0x UTC: buried boron is 0.24 eV per atom lower than boron next to phosphorus. Do gallium and aluminium stay in the contact plane? And how do shift and empty level of
+# buried boron move under a film with a higher valence band (GaAs)? It shifts three times as far, which is what InSb would need.
+job mixed001 GaP_GaP_III_sub $M --X GaP --side III --wet GaP --sub --min-gap 0.01; states mixed001/GaP_GaP_III_sub
+job mixed001 GaP_AlP_III_sub $M --X GaP --side III --wet AlP --sub --min-gap 0.01; states mixed001/GaP_AlP_III_sub
+job mixed001 GaAs_BP_III_sub $M --X GaAs --side III --wet BP --sub --min-gap 0.01; states mixed001/GaAs_BP_III_sub
+if [ ! -f $M/order2.done ]; then
+  log "gallium, aluminium order energies"; nice -n 5 python $D/strain_refs.py --np 4 > $DMT_WORK/queue94_order2.log 2>&1
+  T=""; for t in GaP_III GaP_GaP_III_sub GaP_AlP_III GaP_AlP_III_sub GaAs_BP_III GaAs_BP_III_sub; do [ -f $M/$t/relax.done ] && T="$T $t"; done
+  nice -n 5 python $D/order_energy.py --np 4 $T >> $DMT_WORK/queue94_order2.log 2>&1 && touch $M/order2.done && log "gallium, aluminium order energies done" || log "gallium, aluminium order energies FAILED (see queue94_order2.log)"
+fi
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
