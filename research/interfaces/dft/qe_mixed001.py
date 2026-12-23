@@ -43,6 +43,8 @@ K.BOND.update({('In', 'Si'): 2.51, ('As', 'In'): 2.62, ('As', 'Ga'): 2.47, ('As'
 K.BOND.update({('B', 'Si'): 2.12, ('B', 'P'): 2.18, ('Al', 'Si'): 2.44, ('Al', 'P'): 2.38})     # start values; boron: they give the relaxed plane spacings of GaP_BP_III (true bonds 2.09)
 EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9)   # static, experiment
 
+SMEAR = ", occupations='smearing', smearing='mv', degauss=0.005"
+
 
 def planes(X, side, na, nb, wet=None, sub=False):
     """sub: the foreign atoms of the mixed plane sit one plane deeper in the silicon (Si | Si/B | Si | P ...)."""
@@ -93,7 +95,7 @@ def run(X, side, np_, na=9, nb=9, wet=None, sub=False, rows=False):
     for f, v, H, g in C.slab(tag, wd, c, sym, frac, ECUT, sum(C.ZV[x] for x in sym) // 2, np_):
         q = step(v, H, f, na, nb, b['c']); r.append(dict(gap=g, dEv_av=q['step'] + b['Ev_av'] - s['av'], **q))
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, rows=rows, nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
+    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, rows=rows, smear=bool(C.SMEAR), nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
@@ -130,6 +132,6 @@ def transfer(goal=1.39e-5):
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='GaP'); q.add_argument('--side', choices=['III', 'V']); q.add_argument('--np', type=int, default=4)
-    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--min-gap', type=float, default=C.MINGAP, help='eV, smallest gap of the start structure that is still relaxed'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--summary', action='store_true')
-    a = q.parse_args(); C.MINGAP = a.min_gap
+    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--min-gap', type=float, default=C.MINGAP, help='eV, smallest gap of the start structure that is still relaxed'); q.add_argument('--smear', action='store_true', help='no PBE gap: relax with 5 mRy smearing, for total energies'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--summary', action='store_true')
+    a = q.parse_args(); C.MINGAP = a.min_gap; C.SMEAR = SMEAR if a.smear else ''
     (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub, a.rows)
