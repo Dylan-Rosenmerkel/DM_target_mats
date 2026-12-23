@@ -246,6 +246,7 @@ PROGRAM = {
     'gpaw': ('GPAW', r'\|___\|_\|[^\n]*\n[^\n]*?- (\d[\w.]+)|- (\d+\.\d+\.\w+)\n', '[@gpaw,ase]'),
     'qe': ('Quantum ESPRESSO', r'Program \w+ v\.([\w.]+)', '[@qe2009,qe2017]'),
     'abinit': ('ABINIT', r'\.Version\s+([\w.]+)', '[@abinit]'),
+    'builtin': ('the plane-wave program that is part of DFT Studio', r'(?!)', ''),
     'vasp': ('VASP', r'vasp\.([\w.]+)', '[@vasp,vasp_paw]'),
 }
 DIGITS = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten')
@@ -292,7 +293,7 @@ def _method(job, folder):
     v = version(folder, eng)
     paw = eng in ('gpaw', 'vasp')
     how = 'the projector augmented-wave method [@paw]' if paw else 'plane waves and pseudopotentials'
-    out = f'Density functional theory calculations were done with {name}{" " + v if v else ""} {cite}, which uses {how}.'
+    out = f'Density functional theory calculations were done with {name}{" " + v if v else ""}{" " + cite if cite else ""}, which uses {how}.'
     if p.get('ecut'):
         ry = '' if paw else f' ({p["ecut"] / 13.605693:.0f} Ry)'
         out += f' The orbitals were expanded in plane waves up to {p["ecut"]:g} eV{ry}.'
@@ -332,18 +333,20 @@ def _functional(job):
     return out + '.'
 
 
-def _sampling(job):
+def _sampling(job, metal=True):
     p = job['params']
     if job.get('molecule'):
         return 'The molecule was placed in a periodic box and sampled at the Γ point.'
     if not p.get('kpts'):
         return ''
-    centred = 'Γ-centred ' if job['engine'] in ('gpaw', 'qe', 'abinit') else ''
+    centred = 'Γ-centred ' if job['engine'] in ('gpaw', 'qe', 'builtin', 'abinit') else ''
     out = f'The Brillouin zone was sampled on a {centred}grid of {_grid(p["kpts"])} k-points [@mp]'
-    if job['engine'] == 'qe' and p.get('smearing', 0) > 0.03:
+    if job['engine'] == 'qe' and p.get('smearing', 0) > 0.03 or job['engine'] == 'builtin':
         kind = 'cold (Marzari-Vanderbilt)'
     else:
         kind = 'Gaussian' if job['engine'] == 'vasp' else 'Fermi-Dirac'
+    if job['engine'] == 'builtin' and not metal:  # the filled bands are filled
+        return out + '.'
     fixed = job['goal'] == 'dfpt' and ((p.get('options') or {}).get('fields', True))
     return out + (
         '.' if fixed or not p.get('smearing') else f' with {kind} smearing of {p["smearing"]:g} eV.'
@@ -375,9 +378,39 @@ def _relax(p, o, r, x, job):
     return out + (', keeping the symmetry of the crystal.' if p.get('relax_cell') else '.')
 
 
+def _everywhere(r):
+    """How the built-in engine finds the bands at all momenta."""
+    b = r.get('reduced_basis')
+    if not b:
+        return ''
+    return (
+        f'The bands were computed from {b["functions"]} functions that span the exact states at {_count(b["momenta"], "momentum", "momenta")}; '
+        f'the residual of the full Hamiltonian bounds the error of this step to about {b["error_meV"]:.1g} meV.'
+    )
+
+
+def _bands(p, o, r, x, job):
+    if job['engine'] != 'builtin':
+        fixed = 'The bands along lines of high symmetry were computed with the converged density held fixed.'
+        return fixed if job['goal'] == 'bands' else ''
+    out, f = _everywhere(r), r.get('film')
+    if f:
+        n = len(f['energies'])
+        out += (
+            f' The bands of the strained crystal were interpolated between {_count(n, "full calculation")} with a polynomial of the '
+            f'Hamiltonian in a common basis of {f["functions"]} functions.'
+        )
+    return out
+
+
 def _dos(p, o, r, x, job):
     if job['engine'] == 'qe':
         return 'The density of states was integrated with the tetrahedron method [@tetrahedron].'
+    if job['engine'] == 'builtin':
+        return (
+            _everywhere(r)
+            + f' The density of states was broadened with a Gaussian of {float(o.get("width") or 0.05):g} eV.'
+        )
     return f'The density of states was broadened with a Gaussian of {float(o.get("width", 0.1)):g} eV.'
 
 
@@ -618,9 +651,8 @@ def _stability(p, o, r, x, job):
 
 SAY = {
     'relax': _relax,
-    'bands': lambda *a: (
-        'The bands along lines of high symmetry were computed with the converged density held fixed.'
-    ),
+    'scf': _bands,
+    'bands': _bands,
     'dos': _dos,
     'eos': _eos,
     'optics': _optics,
@@ -678,7 +710,7 @@ def methods(job, r, extra, folder):
     parts = [
         _method(job, folder),
         _functional(job),
-        _sampling(job),
+        _sampling(job, (r.get('gap') or {}).get('metal')),
         _spin(job),
         _structure(job),
         say(p, p.get('options') or {}, r, extra, job) if say else '',

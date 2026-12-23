@@ -1,9 +1,13 @@
 """Transport: the integrals against crystals whose answers are known on paper, the lifetimes against direct integration and textbook numbers."""
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from scipy.integrate import simpson
+from scipy.interpolate import CubicSpline
+from scipy.special import spherical_jn
 
 from studio import transport as t
 from studio.engines import gpaw_transport
@@ -200,3 +204,56 @@ def test_wide_gap_without_doping():
 def test_script_measures_itself():
     """The job refuses to go on when its bands miss a neighbour of the k-point grid by more than 0.3 eV."""
     assert 'assert miss < 0.3' in gpaw_transport.BODY
+
+
+# ---------------------------------------------------------------- the part of the script that carries states away from a k-point, without GPAW
+class Projector:
+    """One radial function r^l p(r), as GPAW hands them out."""
+
+    def __init__(self, l):
+        self.l = l
+
+    def get_angular_momentum_number(self):
+        return self.l
+
+    def get_cutoff(self):
+        return 2.4  # bohr
+
+    def map(self, r):
+        return 10 * (1 - (r / 2.4) ** 2) ** 3
+
+
+@pytest.fixture
+def long_cell(tmp_path, monkeypatch):
+    """The functions of the script for two atoms far apart along z, with made-up states."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'states').mkdir()
+    cell = np.diag([4.0, 4.0, 30.0]) / t.BOHR
+    random = np.random.default_rng(5)
+    reciprocal = 2 * np.pi * np.linalg.inv(cell).T
+    G = np.array([[x, y, z] for x in (-1, 0, 1) for y in (-1, 0, 1) for z in range(-8, 9)]) @ reciprocal
+    states = np.linalg.qr(random.normal(size=(len(G), 6)) + 1j * random.normal(size=(len(G), 6)))[0].T
+    np.savez('states/0-0.npz', u=states, K=G + 0.01, e=np.linspace(-0.2, 0.3, 6))
+    setup = SimpleNamespace(symbol='X', pt_j=[Projector(0), Projector(1)], dO_ii=0.1 * np.eye(4))
+    names = {
+        'np': np, 'simpson': simpson, 'spherical_jn': spherical_jn, 'CubicSpline': CubicSpline, 'ECUT': 200, 'HARTREE': t.HARTREE,
+        'wfs': SimpleNamespace(setups=[setup, setup]), 'position': np.array([[0, 0, 0], [1.0, 2.0, 45.0]]), 'reciprocal': reciprocal,
+        'volume': np.linalg.det(cell), 'atoms': [0, 1], 'dH': [[0.3 * np.eye(4)]] * 2, 'tau': None, 'BANDS': 6, 'SOC': False, 'HIGH': 9.0,
+        'KPTS': np.array([4, 4, 2]), 'FLAT': None,
+    }  # fmt: skip
+    text = gpaw_transport.BODY
+    exec(text[text.index('# ---- the projectors') : text.index('# ---- what is wanted')], names)
+    names['CELL'] = names['stencil'](2, names['KPTS'])[0] @ reciprocal
+    return SimpleNamespace(**names)
+
+
+def test_atoms_far_from_the_origin(long_cell):
+    """The bands around a k-point may not depend on where in a long cell an atom sits. They did: a phase that cancels was fitted with polynomials."""
+    s, worst = long_cell, 0
+    s.Near.shrink = lambda self: None
+    near = s.Near(0, 0)
+    for q in sorted(s.CELL, key=np.linalg.norm)[-3:]:
+        fitted, exact = near.matrices(q[None]), s.Near(0, 0, q).matrices(q[None])
+        for a, b in zip(fitted[:2], exact[:2]):
+            worst = max(worst, np.abs(a[0] - b[0]).max())
+    assert worst < 1e-7  # Hartree; 4e-4 with the phase

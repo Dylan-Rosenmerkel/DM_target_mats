@@ -27,7 +27,10 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.cost');
   assert.match(await line('Method').innerText(), /PBE.*in GPAW[^]*Suggested/);
   assert(await line('Functional').isHidden()); // the first look is short
-  await line('Accuracy').getByText(/about \d+ (s|min|h)/).first().waitFor(); // the estimates come a moment later
+  await line('Accuracy')
+    .getByText(/about \d+ (s|min|h)/)
+    .first()
+    .waitFor(); // the estimates come a moment later
 
   /* another question, a setting typed by hand, and back to the suggested one */
   await line('Question').locator('summary').click();
@@ -41,11 +44,17 @@ const { chromium } = require('playwright');
   assert.equal(await cutoff.inputValue(), '432'); // the field was not replaced while typing
   assert.match(await line('Grid').innerText(), /432 eV[^]*Changed by you/);
   /* coarser and finer: more points, the same distance between them in every direction */
-  const points = () => line('Grid').locator('.tri input').evaluateAll(L => L.map(x => +x.value));
+  const points = () =>
+    line('Grid')
+      .locator('.tri input')
+      .evaluateAll(L => L.map(x => +x.value));
   const before = await points();
   await page.click('button:text-is("Finer")');
   const after = await points();
-  assert(after.every((n, i) => n >= before[i]) && after.some((n, i) => n > before[i]), `${before} -> ${after}`);
+  assert(
+    after.every((n, i) => n >= before[i]) && after.some((n, i) => n > before[i]),
+    `${before} -> ${after}`,
+  );
   assert((await line('Grid').innerText()).includes(after.join(' × ') + ' k-points'));
   await page.click('button:text-is("Back to the suggested grid")');
   await page.waitForFunction(

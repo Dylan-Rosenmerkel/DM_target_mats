@@ -552,7 +552,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             f'{top} needs {nc} eV with these pseudopotentials'
             + (', because the stress on the cell converges last.' if goal in STRESS else '.'),
         )
-    cutoffs = {x: e if x in PAW else nc for x in ('gpaw', 'vasp', 'qe', 'abinit')}
+    cutoffs = {x: e if x in PAW else nc for x in ('gpaw', 'vasp', 'qe', 'builtin', 'abinit')}
     p = {
         'functional': f,
         'engine': engine,
@@ -688,6 +688,10 @@ def validate(at, p, goal):
         from .engines import qe_coupling
 
         _, fine, momenta = qe_coupling.plan(p)
+        if max(momenta) < 2:
+            E(
+                'With the momentum zero alone the sound waves have no energy anywhere and the coupling is not defined. Use at least 2 × 2 × 2 momenta for the vibrations.'
+            )
         if any(n % q for n, q in zip(fine, momenta)):
             E(
                 'The dense k-point grid must contain every momentum of the vibrations: use a k-point grid that is a multiple of the momentum grid.'
@@ -796,7 +800,7 @@ def validate(at, p, goal):
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:
         E('The cutoff must be between 100 and 3000 eV.')
-    elif en['id'] in ('qe', 'abinit') and p['ecut'] < 540:
+    elif en['id'] in ('qe', 'builtin', 'abinit') and p['ecut'] < 540:
         W(
             f'A cutoff of {p["ecut"]:g} eV ({p["ecut"] / 13.6057:.0f} Ry) is too low for most norm-conserving pseudopotentials. 60-90 Ry is typical.'
         )

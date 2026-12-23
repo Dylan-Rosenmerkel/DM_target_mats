@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+from ase import Atoms
 from ase.build import bulk
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,7 +32,11 @@ SETTINGS = {'kpts': [2, 2, 2], 'smearing': 0.01, 'conv': 1e-6, 'fmax': 0.1, 'soc
 # what differs from SETTINGS for a question
 SPECIAL = {
     'scf': {'kpts': [3, 3, 3]},
-    'relax': {'relax_cell': False, 'fmax': 0.05},
+    'relax': {
+        'relax_cell': False,
+        'fmax': 0.05,
+        'kpts': [4, 4, 4],
+    },  # on 2 x 2 x 2 points LDA finds a false resting place
     'bands': {'options': {'npoints': 12, 'empty': 4}},
     'dos': {'kpts': [4, 4, 4]},
     'converge': {'options': {'ecuts': [250, 300], 'kgrids': [[1, 1, 1], [2, 2, 2]]}},
@@ -42,7 +47,7 @@ SPECIAL = {
     },
     'phonons': {'options': {'supercell': [1, 1, 1]}},
     'dfpt': {'options': {'qgrid': [1, 1, 1]}},
-    'tc': {'kpts': [4, 4, 4], 'smearing': 0.27, 'options': {'qgrid': [1, 1, 1], 'fermi_factor': 2}},
+    'tc': {'kpts': [4, 4, 4], 'smearing': 0.27, 'options': {'qgrid': [2, 2, 2], 'fermi_factor': 2}},
     'wannier': {'options': {'grid': [2, 2, 2], 'npoints': 12, 'orbitals': False}},
     'gw': {'options': {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 12}},
     'migdal': {'options': {'gap_target': 1.17, 'w_max': 12}},
@@ -70,6 +75,10 @@ def subject(goal, functional):
     if goal == 'stability':
         return bulk('NaCl', 'rocksalt', a=5.64), {}
     if goal == 'tc':
+        if (functional.get('disp') or '').startswith('d3'):  # d3hess.x crashes with one atom
+            a = 4.05 / 2**0.5
+            two = [(0, 0, 0), (0.5, 0.5, 0.5)]
+            return Atoms('Al2', scaled_positions=two, cell=[a, a, 4.05], pbc=True), {}
         return bulk('Al', 'fcc', a=4.05), {}
     if goal == 'slab':
         at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
@@ -130,6 +139,8 @@ def trial(functional, engine, goal, timeout):
     if state['status'] != 'done' or (goal == 'scf' and gap is None):
         error = state.get('error') or {'title': 'no gap in the results'}
         return {'ok': False, 'error': f'{error["title"]}: {error.get("raw", "")}'[:300]}
+    if text is None:
+        return {'ok': False, 'error': f'finished without a result. {state.get("collect_error", "")}'[:300]}
     seconds = round(state['finished'] - state['started'], 1)
     return {'ok': True, **({'gap': round(gap, 3)} if goal == 'scf' else {'result': text}), 'seconds': seconds}
 
@@ -137,7 +148,7 @@ def trial(functional, engine, goal, timeout):
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     a.add_argument('--goal', default='scf', help='questions, or "all"')
-    a.add_argument('--engine', default='gpaw,qe,abinit')
+    a.add_argument('--engine', default='gpaw,qe,builtin,abinit')
     a.add_argument('--only', default='', help='functionals')
     a.add_argument('--jobs', type=int, default=3)
     a.add_argument('--timeout', type=float, default=1500, help='seconds for one run')

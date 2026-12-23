@@ -26,7 +26,8 @@
 "abinit": 7,
 "vasp": {
 "GGA": "CA"
-}
+},
+"builtin": "LDA"
 },
 {
 "id": "PBE",
@@ -57,7 +58,8 @@
 "abinit": 11,
 "vasp": {
 "GGA": "PE"
-}
+},
+"builtin": "PBE"
 },
 {
 "id": "PBEsol",
@@ -85,7 +87,8 @@
 "abinit": -116133,
 "vasp": {
 "GGA": "PS"
-}
+},
+"builtin": "PBEsol"
 },
 {
 "id": "AM05",
@@ -113,6 +116,7 @@
 "vasp": {
 "GGA": "AM"
 },
+"builtin": null,
 "libxc": [
 "GGA_X_AM05",
 "GGA_C_AM05"
@@ -141,7 +145,8 @@
 "gpaw": "GGA_X_WC+GGA_C_PBE",
 "qe": "wc",
 "abinit": 23,
-"vasp": null
+"vasp": null,
+"builtin": null
 },
 {
 "id": "RPBE",
@@ -169,6 +174,7 @@
 "vasp": {
 "GGA": "RP"
 },
+"builtin": "RPBE",
 "libxc": [
 "GGA_X_RPBE",
 "GGA_C_PBE"
@@ -199,7 +205,8 @@
 "abinit": 14,
 "vasp": {
 "GGA": "RE"
-}
+},
+"builtin": "revPBE"
 },
 {
 "id": "PW91",
@@ -225,7 +232,8 @@
 "abinit": null,
 "vasp": {
 "GGA": "91"
-}
+},
+"builtin": null
 },
 {
 "id": "BLYP",
@@ -252,7 +260,8 @@
 "abinit": -106131,
 "vasp": {
 "GGA": "BL"
-}
+},
+"builtin": null
 },
 {
 "id": "PBE+D3",
@@ -282,6 +291,7 @@
 "GGA": "PE",
 "IVDW": 12
 },
+"builtin": null,
 "disp": "d3bj"
 },
 {
@@ -312,6 +322,7 @@
 "GGA": "PE",
 "IVDW": 11
 },
+"builtin": null,
 "disp": "d3zero"
 },
 {
@@ -340,6 +351,7 @@
 "GGA": "PS",
 "IVDW": 12
 },
+"builtin": null,
 "disp": "d3bj"
 },
 {
@@ -369,6 +381,7 @@
 "GGA": "PE",
 "IVDW": 10
 },
+"builtin": null,
 "disp": "d2"
 },
 {
@@ -397,6 +410,7 @@
 "GGA": "PE",
 "IVDW": 20
 },
+"builtin": null,
 "disp": "ts"
 },
 {
@@ -425,6 +439,7 @@
 "GGA": "PE",
 "IVDW": 202
 },
+"builtin": null,
 "disp": "mbd"
 },
 {
@@ -455,7 +470,8 @@
 "GGA": "CX",
 "LUSE_VDW": true,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "rev-vdW-DF2",
@@ -487,7 +503,8 @@
 "PARAM2": 0.711357,
 "Zab_vdW": -1.8867,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "optB88-vdW",
@@ -518,7 +535,8 @@
 "PARAM1": 0.1833333333,
 "PARAM2": 0.22,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "optB86b-vdW",
@@ -549,7 +567,8 @@
 "PARAM1": 0.1234,
 "PARAM2": 1.0,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "optPBE-vdW",
@@ -578,7 +597,8 @@
 "GGA": "OR",
 "LUSE_VDW": true,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "vdW-DF",
@@ -607,7 +627,8 @@
 "GGA": "RE",
 "LUSE_VDW": true,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "vdW-DF2",
@@ -637,7 +658,8 @@
 "LUSE_VDW": true,
 "Zab_vdW": -1.8867,
 "AGGAC": 0.0
-}
+},
+"builtin": null
 },
 {
 "id": "vdW-DF3-opt1",
@@ -662,7 +684,8 @@
 "gpaw": null,
 "qe": "vdw-df3-opt1",
 "abinit": null,
-"vasp": null
+"vasp": null,
+"builtin": null
 },
 {
 "id": "rVV10",
@@ -687,7 +710,8 @@
 "gpaw": null,
 "qe": "rvv10",
 "abinit": null,
-"vasp": null
+"vasp": null,
+"builtin": null
 },
 {
 "id": "BEEF-vdW",
@@ -712,7 +736,8 @@
 "gpaw": "BEEF-vdW",
 "qe": "beef-vdw",
 "abinit": null,
-"vasp": null
+"vasp": null,
+"builtin": null
 },
 {
 "id": "r2SCAN",
@@ -741,7 +766,8 @@
 "abinit": null,
 "vasp": {
 "METAGGA": "R2SCAN"
-}
+},
+"builtin": null
 },
 {
 "id": "SCAN",
@@ -768,7 +794,8 @@
 "abinit": null,
 "vasp": {
 "METAGGA": "SCAN"
-}
+},
+"builtin": null
 },
 {
 "id": "TPSS",
@@ -794,7 +821,8 @@
 "abinit": null,
 "vasp": {
 "METAGGA": "TPSS"
-}
+},
+"builtin": null
 },
 {
 "id": "revTPSS",
@@ -820,7 +848,8 @@
 "abinit": null,
 "vasp": {
 "METAGGA": "RTPSS"
-}
+},
+"builtin": null
 },
 {
 "id": "M06-L",
@@ -847,7 +876,8 @@
 "abinit": null,
 "vasp": {
 "METAGGA": "M06L"
-}
+},
+"builtin": null
 },
 {
 "id": "mBEEF",
@@ -871,7 +901,8 @@
 "gpaw": "mBEEF",
 "qe": null,
 "abinit": null,
-"vasp": null
+"vasp": null,
+"builtin": null
 },
 {
 "id": "TB09",
@@ -901,6 +932,7 @@
 "vasp": {
 "METAGGA": "MBJ"
 },
+"builtin": null,
 "no_energy": true
 },
 {
@@ -928,6 +960,7 @@
 "qe": null,
 "abinit": null,
 "vasp": null,
+"builtin": null,
 "no_energy": true
 },
 {
@@ -957,6 +990,7 @@
 "GGA": "PE",
 "LDAU": true
 },
+"builtin": null,
 "needs_U": true
 },
 {
@@ -986,6 +1020,7 @@
 "GGA": "PS",
 "LDAU": true
 },
+"builtin": null,
 "needs_U": true
 },
 {
@@ -1021,6 +1056,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
+"builtin": null,
 "hybrid": true
 },
 {
@@ -1052,6 +1088,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
+"builtin": null,
 "hybrid": true
 },
 {
@@ -1085,6 +1122,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
+"builtin": null,
 "hybrid": true
 },
 {
@@ -1119,6 +1157,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
+"builtin": null,
 "hybrid": true
 },
 {
@@ -1144,6 +1183,7 @@
 "qe": "gaupbe",
 "abinit": null,
 "vasp": null,
+"builtin": null,
 "hybrid": true
 },
 {
@@ -1177,6 +1217,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
+"builtin": null,
 "hybrid": true
 }
 ]

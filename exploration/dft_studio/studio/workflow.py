@@ -838,7 +838,7 @@ VALENCE = data('valence')  # electrons per atom in the GPAW datasets
 COST = read_json(os.path.join(ROOT, 'data', 'cost.json'), {})
 # Time per k-point and step: a * bands * waves * log2(waves) + b * bands^2 * waves (both ns) + c (s); see speed/calibrate.py.
 STEP = {'a': 80.0, 'b': 15.0, 'c': 0.015, 'steps': 10}
-START = {'gpaw': 4.0, 'qe': 1.5, 'abinit': 1.5}  # loading the program and the datasets, s
+START = {'gpaw': 4.0, 'qe': 1.5, 'abinit': 1.5, 'builtin': 1.0}  # loading the program and the datasets, s
 KERNEL = 0.055  # see kernel_response(): silicon with four van der Waals functionals
 
 
@@ -923,6 +923,28 @@ def gw_time(at, p, npw, nv, nk):
     return t * 1e-9 * (10 if o.get('frequencies') == 'full' else 1)
 
 
+def builtin_time(at, p, goal, npw, nk, ne):
+    """Seconds of the built-in engine on one core. The constants (ns) come from Si, C, GaAs, NaCl, MgO, Al, Cu and GaN."""
+    o, filled = p.get('options') or {}, math.ceil(ne / 2)
+    each = (
+        (20 if S.inversion_centre(at) is not None else 37) * npw**2 * 1e-9
+    )  # H as a matrix, real or complex
+    scf = 7 * nk * (0.003 + each)
+    if goal == 'relax':
+        return scf * (1 + 0.8 * min(40, 5 + 0.5 * len(at)))
+    if goal in ('eos', 'converge'):
+        return scf * (int(o.get('npoints') or 7) if goal == 'eos' else 12)
+    exact = 1 + 2500e-9 * npw**2  # the states that make the reduced basis
+    small = (
+        3.5e-9 * (9.3 * (filled + 8)) ** 3
+    )  # one momentum in this basis, which has about nine functions for each band
+    mesh = np.ceil(2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1) / 0.06).astype(int)
+    t = scf + exact + small * (T.ibz(at, mesh.tolist()) + 120)
+    if goal == 'bands' and o.get('film'):
+        t += 6 * (scf + exact) + 41 * 80 * 2 * small
+    return t
+
+
 def orders(job):
     """What a run compares, for display: arrangements of moments, or crystals. None for goals that compute one thing."""
     from .engines import gpaw_magnetic
@@ -963,6 +985,8 @@ def workload(job, at, npw, nb, nk, ne):
     """Seconds on one core, split into what the goal needs. The unit is one self-consistent run of the cell."""
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
     en, na = p['engine'], len(at)
+    if en == 'builtin':
+        return builtin_time(at, p, g, npw, nk, ne)
     steps = {**STEP, **COST.get(en if en in COST else 'gpaw', {})}['steps']
     spin, cost = 2 if p.get('spin') else 1, functional_cost(p)
 
@@ -1104,6 +1128,8 @@ def estimate(job, cores=None):
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
     spin = 2 if p.get('spin') else 1
     mem = (nk * spin * nb * npw * 16 * 2.5 / 1e9 + 0.35 * c) * (3 if F.get('hybrid') else 1)
+    if p['engine'] == 'builtin':
+        mem = 0.2 + (nk * nb * npw * 16 * 2.5 + c * 24 * npw**2) / 1e9
     if job['goal'] == 'relax' and p.get('relax_cell') and p['engine'] == 'gpaw':
         mem *= 3.3  # one calculation with a much higher cutoff
     if job['goal'] == 'gw':

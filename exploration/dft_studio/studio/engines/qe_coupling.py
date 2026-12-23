@@ -31,6 +31,8 @@ def plan(p):
 def build(D, job):
     o = job['params'].get('options') or {}
     k, fine, q = plan(job['params'])
+    if max(q) < 2:
+        raise ValueError('The coupling needs more than one momentum of the vibrations')
     D.pw(
         'fermi',
         'Dense grid for the Fermi surface',
@@ -200,6 +202,8 @@ def collect(folder, job):
         ]
         if rows:
             x = np.array(rows, float)
+            if not np.isfinite(x).all():
+                raise ValueError(f'matdyn.x wrote no numbers into a2F.dos{i + 1}')
             spectra.append({'w': (x[:, 0] * RY * 1000).round(5).tolist(), 'a2f': x[:, 1].round(6).tolist()})
     if modes and len(spectra) == WIDTHS and 'JOB DONE' in read_text(os.path.join(folder, 'matdyn.out')):
         p = re.findall(r'P=\s*(-?[\d.]+)', t)

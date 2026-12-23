@@ -358,6 +358,11 @@ class Deck:
     def dispersion_hessian(self):
         """With D3, ph.x reads the second derivatives of the van der Waals energy from a file that another program writes."""
         if (M.functional_of(self.job['params']).get('disp') or '').startswith('d3'):
+            if len(self.job['structure']['atoms']) == 1:
+                raise ValueError(
+                    'With D3 the vibrations need d3hess.x, and the one of Quantum ESPRESSO 7.6 crashes when the cell holds a single atom. '
+                    'Use PBE+D2, or a cell with two atoms'
+                )
             text = _nl('INPUT', {'prefix': 'studio', 'outdir': './tmp'})
             self.tool('d3hess.x', 'd3hess', 'Second derivatives of the van der Waals energy', text)
 

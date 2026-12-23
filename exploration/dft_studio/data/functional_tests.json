@@ -21,6 +21,11 @@
    "ok": true,
    "gap": 0.537,
    "seconds": 2.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.387,
+   "seconds": 15.0
   }
  },
  "BLYP": {
@@ -55,6 +60,11 @@
    "ok": true,
    "gap": 0.683,
    "seconds": 2.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.532,
+   "seconds": 16.0
   }
  },
  "LDA": {
@@ -72,6 +82,11 @@
    "ok": true,
    "gap": 0.511,
    "seconds": 2.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.353,
+   "seconds": 14.5
   }
  },
  "RPBE": {
@@ -84,6 +99,11 @@
    "ok": true,
    "gap": 0.771,
    "seconds": 1.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.627,
+   "seconds": 13.5
   }
  },
  "WC": {
@@ -118,6 +138,11 @@
    "ok": true,
    "gap": 0.747,
    "seconds": 1.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.6,
+   "seconds": 12.5
   }
  },
  "PW91": {

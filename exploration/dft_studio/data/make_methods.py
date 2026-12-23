@@ -25,6 +25,7 @@ def add(
     qe=None,
     abinit=None,
     vasp=None,
+    builtin=None,
     **k,
 ):
     R.append(
@@ -44,6 +45,7 @@ def add(
             qe=qe,
             abinit=abinit,
             vasp=vasp,
+            builtin=builtin,
             **k,
         )
     )
@@ -71,6 +73,7 @@ add(
     ['Perdew, Wang, Phys. Rev. B 45, 13244 (1992)', '10.1103/PhysRevB.45.13244'],
     gpaw='LDA',
     qe='pz',
+    builtin='LDA',
     abinit=7,
     vasp={'GGA': 'CA'},
 )
@@ -95,6 +98,7 @@ add(
     ['Perdew, Burke, Ernzerhof, Phys. Rev. Lett. 77, 3865 (1996)', '10.1103/PhysRevLett.77.3865'],
     gpaw='PBE',
     qe='pbe',
+    builtin='PBE',
     abinit=11,
     vasp={'GGA': 'PE'},
 )
@@ -113,6 +117,7 @@ add(
     ['Perdew et al., Phys. Rev. Lett. 100, 136406 (2008)', '10.1103/PhysRevLett.100.136406'],
     gpaw='GGA_X_PBE_SOL+GGA_C_PBE_SOL',
     qe='pbesol',
+    builtin='PBEsol',
     abinit=-116133,
     vasp={'GGA': 'PS'},
 )
@@ -157,6 +162,7 @@ add(
     ['Hammer, Hansen, Norskov, Phys. Rev. B 59, 7413 (1999)', '10.1103/PhysRevB.59.7413'],
     gpaw='RPBE',
     qe='rpbe',
+    builtin='RPBE',
     abinit=15,
     vasp={'GGA': 'RP'},
     libxc=['GGA_X_RPBE', 'GGA_C_PBE'],
@@ -173,6 +179,7 @@ add(
     ['Zhang, Yang, Phys. Rev. Lett. 80, 890 (1998)', '10.1103/PhysRevLett.80.890'],
     gpaw='revPBE',
     qe='revpbe',
+    builtin='revPBE',
     abinit=14,
     vasp={'GGA': 'RE'},
 )
@@ -747,4 +754,4 @@ add(
 )
 with open(os.path.join(HERE, 'functionals.json'), 'w', encoding='utf-8') as f:
     json.dump(R, f, indent=0, ensure_ascii=False)
-print(len(R), 'functionals;', {e: sum(1 for r in R if r[e]) for e in ('gpaw', 'qe', 'abinit', 'vasp')})
+print(len(R), 'functionals;', {e: sum(1 for r in R if r[e]) for e in ('gpaw', 'qe', 'builtin', 'abinit', 'vasp')})

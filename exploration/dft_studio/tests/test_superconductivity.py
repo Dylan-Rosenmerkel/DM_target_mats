@@ -152,6 +152,12 @@ def test_the_correction_reaches_the_spectrum():
     a = np.array(new['spectra'][0]['a2f'])
     assert E.moments(w, a)['lam'] == pytest.approx(0.4, rel=0.01)
     assert E.moments(w[w < 20], a[w < 20])['lam'] == pytest.approx(0.2, rel=0.03)
+    for m in c['modes']:  # no coupling at all, as on a grid that holds only the momentum zero
+        m['lam'] = [[0.0]] * 3
+    c['spectra'] = [{'w': w.tolist(), 'a2f': (0 * w).tolist()}] * 3
+    with np.errstate(all='raise'):
+        none = SC.corrected({**c, 'phase': {'dos': 1.0, 'point': half, 'cell': half}})
+    assert none['lam'] == [0.0] * 3 and not np.any(none['spectra'][0]['a2f'])
 
 
 def test_the_error_of_the_coupling_reaches_the_temperature():

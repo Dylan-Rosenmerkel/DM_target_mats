@@ -206,6 +206,16 @@ def test_filling():
         fill(e, np.array([0.5, 0.5]), 3)
 
 
+def test_fermi_level_lies_in_the_gap():
+    """Cold smearing counts the right number of electrons 0.93 widths above the highest filled band as well. Relaxations did not settle there."""
+    e, w = np.array([[-1.0, -0.0003, 0.3], [-0.9, 0.0, 0.2]]), np.array([0.5, 0.5])
+    f, mu, extra = fill(e, w, 4, 0.01, 'cold')
+    assert np.array_equal(f, [[2, 2, 0], [2, 2, 0]]) and mu == pytest.approx(0.1) and extra == 0
+    e[:, 2] = 0.01  # a gap of one width: the smearing stays
+    f, mu, extra = fill(e, w, 4, 0.01, 'cold')
+    assert w @ f.sum(axis=1) == pytest.approx(4) and f[0, 2] > 0
+
+
 def test_only_norm_conserving_files(tmp_path):
     with open(FILE) as f:
         text = f.read().replace('is_ultrasoft="F"', 'is_ultrasoft="T"')

@@ -352,6 +352,11 @@ def _easy(per_second):
     return ''
 
 
+def _digits(e):
+    """An energy (eV) without the digits that no calculation of this kind can stand for. The tables keep them all."""
+    return round(e, 2 if abs(e) >= 0.1 else 3)
+
+
 def sections(job, r, extra):
     from .analysis import item
 
@@ -385,14 +390,20 @@ def sections(job, r, extra):
     rate, n = p.rate(ROOM), len(x.get('vectors') or [])
     alike = f', over this pass. {n} alike lead away from every place' if n > 1 else ''
     I = [
-        item('Height of the barrier', p.forward, 'eV', 'From the start to the top of the pass', 'barrier'),
+        item(
+            'Height of the barrier',
+            _digits(p.forward),
+            'eV',
+            'From the start to the top of the pass',
+            'barrier',
+        ),
         item('Hops at 300 K', float(f'{rate:.2g}'), '1/s', _easy(rate) + alike, 'barrier'),
     ]
     if not x.get('equal') and abs(p.forward - p.backward) > 5e-4:
         I.append(
             item(
                 'The way back',
-                p.backward,
+                _digits(p.backward),
                 'eV',
                 f'The end lies {abs(p.forward - p.backward):.2f} eV {"above" if p.backward < p.forward else "below"} the start',
                 'barrier',
@@ -443,7 +454,7 @@ def sections(job, r, extra):
         I.append(
             item(
                 'Barrier with zero-point motion',
-                p.forward + z,
+                _digits(p.forward + z),
                 'eV',
                 'The atom is never quite at rest, which matters for light ones',
                 'barrier',
@@ -514,9 +525,16 @@ def trust(job, r, extra, add):
     n = len(x['symbols'])
     if x['kind'] in ('vacancy', 'interstitial'):
         add(
-            'ok' if n > 60 else 'info',
+            'ok' if n > 60 else 'info' if n > 40 else 'warn',
             'Room for the atoms around it',
-            f'The cell holds {n} atoms. Atoms make way when one squeezes past, and a small cell keeps them from doing so. Repeat in a larger cell before you quote the barrier.',
+            f'The cell holds {n} atoms. Atoms make way when one squeezes past, and a small cell keeps them from doing so. '
+            + (
+                'The barrier can be off by about 0.1 eV. Repeat with a longer edge of the cell before you quote it.'
+                if n <= 40
+                else 'Repeat in a larger cell before you quote the barrier.'
+                if n <= 60
+                else 'That is usually enough.'
+            ),
         )
     f = M.functional_of(job['params'])
     if x.get('molecule') and not f.get('hybrid'):

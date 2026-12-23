@@ -18,6 +18,21 @@ const GOAL_OPTIONS = {
     ['npoints', 'Points along the path', 120, 'More points give smoother lines.'],
     ['empty', 'Empty bands', 12, 'How many bands above the gap are computed.'],
     ['path', 'Path', '', 'Leave empty for the standard path. Example: GXWKGL', 'text'],
+    [
+      'film',
+      'Squeeze and stretch the crystal',
+      'none',
+      'A slider on the result page shows how the bands and the gap follow.',
+      'menu',
+      [
+        ['none', 'No'],
+        ['volume', 'In all directions'],
+        ['c', 'Along z only'],
+        ['plane', 'Along x and y only'],
+        ['shape', 'Along z at fixed volume'],
+      ],
+    ],
+    ['film_reach', 'Largest change of length (%)', 4, 'In both directions.'],
   ],
   dos: [
     ['width', 'Broadening (eV)', 0.1, 'Each state becomes a Gaussian of this width.'],
@@ -412,7 +427,10 @@ const withKernel =
     p.engine === 'gpaw' && !molecule(m) && ((p.options || {}).kernels || []).some(k => names.includes(k));
 const inGPAW = p => p.engine === 'gpaw';
 const inQE = p => p.engine === 'qe';
+const isBuiltin = p => p.engine === 'builtin';
 const APPLIES = {
+  bands: { film: isBuiltin, film_reach: isBuiltin },
+  dos: { emax: p => !isBuiltin(p) },
   tddft: {
     momenta: inGPAW,
     states: (p, m) => inGPAW(p) && molecule(m),

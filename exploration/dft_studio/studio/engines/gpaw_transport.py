@@ -129,7 +129,8 @@ class Near:
         if target is not None:
             q = np.array([0 * target, target])                               # through these two points the polynomials are exact
         fit = np.linalg.pinv(monomials(q)[0])
-        p = [np.array([u.conj() @ projectors(a, K + x) for x in q]) / np.sqrt(volume) for a in range(len(atoms))]     # [q, state, projector]
+        # exp(-iq R) of an atom at R cancels in H and S. Left in, it would be the hardest part to fit: in a long cell it turns several times
+        p = [np.array([u.conj() @ projectors(a, K + x) * np.exp(1j * x @ position[a]) for x in q]) / np.sqrt(volume) for a in range(len(atoms))]     # [q, state, projector]
         self.p = [np.tensordot(fit, x, axes=(1, 0)) for x in p]              # as polynomials in q
         self.e, self.overlap = np.diag(levels).astype(complex), u.conj() @ u.T
         self.slope, self.one = np.array([(u.conj() * K[:, v]) @ u.T for v in range(3)]), np.eye(BANDS, dtype=complex)
@@ -350,12 +351,12 @@ def merged(q, w, own):
 # ---- two tests of the bands between the k-points, from the first point along each direction
 def tested():
     """Largest errors of a band (eV). First: a whole step of the k-point grid away, at a neighbour whose energies the electron cycle knows. The
-    mesh never goes farther than half a step, where too few states do about ten times less harm. Second: of the fitted projectors, half a step away."""
+    mesh never goes farther than half a step, where too few states do about ten times less harm. Second: of the fitted projectors, as far away as the mesh
+    goes from a k-point."""
     global SOC
     SOC, wanted, far, fitted = False, SOC, 0.0, 0.0
     off = lambda e, right: np.abs(e - right)[(right > LOW) & (right < HIGH)].max(initial=0) * HARTREE
     for s in range(nspin):
-        near = Near(0, s)
         for x in [x for i, x in enumerate(np.eye(3) / KPTS) if i != FLAT]:
             q = x @ reciprocal
             for u in turns:
@@ -364,7 +365,9 @@ def tested():
                     known = np.load(f'states/{int(np.argmin(d))}-{s}.npz')['e']
                     far = max(far, off(Near(0, s, q).solve([q], vectors=True)[0][0], known))
                     break
-            right, e = Near(0, s, q / 2).solve([q / 2], vectors=True)[0][0], near.solve([q / 2], vectors=True)[0][0]
+        q = max(CELL, key=np.linalg.norm)
+        for i in {0, len(start) - 1}:
+            right, e = Near(i, s, q).solve([q], vectors=True)[0][0], Near(i, s).solve([q], vectors=True)[0][0]
             fitted = max(fitted, off(e, right[:len(e)]))
     SOC = wanted
     return far, fitted

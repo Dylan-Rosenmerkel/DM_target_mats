@@ -81,6 +81,10 @@ def refusal(functional, engine, goal, p=None):
             )
         if goal == 'tddft' and not (f['group'].startswith('Local') or f.get('disp')):
             return f'The program that computes this response (turbo_eels.x) knows LDA and GGA functionals only. GPAW can use {name}.'
+    if engine == 'builtin':
+        from .engines import builtin
+
+        return builtin.refusal(p or {})
     if engine in ('qe', 'vasp') and goal in FIXED_POTENTIAL and (hybrid or f['id'] == 'TB09'):
         program = M.get(M.ENGINES, engine)['name']
         return f'{program} cannot compute further states for {name} once the ground state is found. GPAW can.'

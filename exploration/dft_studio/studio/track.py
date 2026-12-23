@@ -25,7 +25,7 @@ def scf(path, engine):
         return CACHE[path][1]
     with open(path, errors='replace') as f:
         t = f.read()
-    out = {'qe': _qe, 'gpaw': _gpaw, 'abinit': _abinit}[engine](t)
+    out = {'qe': _qe, 'gpaw': _gpaw, 'abinit': _abinit, 'builtin': _builtin}[engine](t)
     CACHE[path] = (k, out)
     if len(CACHE) > 400:
         CACHE.pop(next(iter(CACHE)))
@@ -120,6 +120,23 @@ def _abinit(t):
     return out
 
 
+def _builtin(t):
+    out = []
+    for m in re.finditer(
+        r'^\[\s*([\d.]+) s\] (?:cycle \d+, goal (\S+) eV|step\s+(\d+)\s+energy (\S+) eV\s+change (\S+) eV|converged)',
+        t,
+        re.M,
+    ):
+        if m[2]:
+            out.append({'iters': [], 'done': False, 'target': math.log10(float(m[2]))})
+        elif out and m[3]:
+            v = float(m[5])
+            out[-1]['iters'].append([int(m[3]), float(m[1]), float(m[4]), math.log10(v) if v > 0 else None])
+        elif out:
+            out[-1]['done'] = True
+    return [c for c in out if c['iters']]
+
+
 def remaining(c):
     """Iterations left in an SCF cycle, from a straight-line fit of log10(residual) over its last points. None when it is not converging yet."""
     p = [(i[0], i[3]) for i in c['iters'] if i[3] is not None]
@@ -148,8 +165,8 @@ def progress(d, job, st):
     if step is None:
         return out
     f = os.path.join(d, step['out'])
-    C = scf(f, eng) if eng in ('qe', 'gpaw', 'abinit') else []
-    if eng == 'gpaw':
+    C = scf(f, eng) if eng in ('qe', 'gpaw', 'abinit', 'builtin') else []
+    if eng in ('gpaw', 'builtin'):
         try:
             with open(os.path.join(d, 'progress.json')) as h:
                 q = json.load(h)

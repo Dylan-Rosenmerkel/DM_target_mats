@@ -15,6 +15,8 @@ from .crystal import good_size
 from .pseudo import harmonics
 
 FULL = 400  # plane waves: smaller matrices are diagonalised outright
+INSULATOR = 5  # a gap of this many smearing widths: the bands are filled or empty
+EXACT = 1200  # plane waves: up to here the local potential is also kept as a matrix in double precision, which beats Fourier transforms
 CARE = 0.05  # residual of the states over the root of the error of the density
 ROUGH = 1e-4  # Hartree: residual that single precision reaches safely
 
@@ -32,15 +34,22 @@ def smear(x, kind='gauss'):
 
 
 def fill(energies, weights, electrons, width=0.0, kind='gauss'):
-    """(occupations 0 to 2 [k, band], Fermi level, energy correction). energies: [k, band]."""
+    """(occupations 0 to 2 [k, band], Fermi level, energy correction). energies: [k, band].
+
+    Cold smearing fills states a little below the Fermi level with more than one electron per spin. The number of electrons therefore also comes out
+    right with the Fermi level 0.93 widths above the highest filled band, although there is a gap. Such a filling changes with every meV and the
+    cycle never settles, so across a gap the bands are filled as they are without smearing."""
     n = electrons / 2
-    if not width:
-        filled = int(round(n))
-        if abs(filled - n) > 1e-8:
-            raise ValueError('an odd number of electrons needs a smearing')
+    filled = int(round(n))
+    whole = abs(filled - n) < 1e-8
+    if not width and not whole:
+        raise ValueError('an odd number of electrons needs a smearing')
+    top = float(energies[:, filled - 1].max())
+    bottom = float(energies[:, filled].min()) if energies.shape[1] > filled else None
+    if not width or (kind == 'cold' and whole and bottom is not None and bottom - top > INSULATOR * width):
         f = np.zeros_like(energies)
         f[:, :filled] = 2
-        return f, float(energies[:, filled - 1].max()), 0.0
+        return f, (top + bottom) / 2 if width else top, 0.0
     a, b = energies.min() - 10 * width, energies.max() + 10 * width
     for _ in range(100):
         mu = (a + b) / 2
@@ -53,7 +62,8 @@ def fill(energies, weights, electrons, width=0.0, kind='gauss'):
 class Momentum:
     """The Hamiltonian at one momentum: H = kinetic + V(G - G') + B D B^+.
 
-    The local part is kept as a matrix in single precision, which is enough to find the states; double() gives the exact product for the last digits.
+    The local part is kept as a matrix in single precision, which is enough to find the states; double() gives the exact product for the last digits,
+    from a second matrix as long as that is small, else by Fourier transforms.
     With an inversion centre at the origin all of it is real."""
 
     def __init__(self, crystal, k, m=None):
@@ -80,23 +90,35 @@ class Momentum:
             for x in (self.B, self.BD)
         ]
         self.spread = np.einsum('ij,ij->i', self.BD, self.B.conj()).real
-        self.local = None
+        self.local = self.exact = None
 
-    def set(self, V):
-        """Takes over the potential V(G)."""
+    def set(self, V, matrix=True):
+        """Takes over the potential V(G). matrix: also as the matrix that single() needs."""
         c = self.crystal
         self.diagonal = self.kinetic + V[0].real + self.spread
         self.grid = c.real(V, self.size)
+        self.local = self.exact = None
+        if not matrix:
+            return
         # V(G) on a box that holds every difference of two waves; it is 0 beyond the cutoff. label(G) - label(G') + zero = label(G - G')
         reach = np.maximum(c.reach, 2 * np.abs(self.m).max(axis=0))
         step = np.array([(2 * reach[1] + 1) * (2 * reach[2] + 1), 2 * reach[2] + 1, 1])
-        table = np.zeros(np.prod(2 * reach + 1), np.float32 if c.real_matrix else np.complex64)
+        exact = len(self.m) <= EXACT
+        kind = np.dtype(float if c.real_matrix else complex)
+        thin = np.dtype(np.float32 if c.real_matrix else np.complex64)
+        table = np.zeros(np.prod(2 * reach + 1), kind if exact else thin)
         zero, label = reach @ step, self.m @ step
         table[c.m @ step + zero] = V.real if c.real_matrix else V
         self.local = np.empty((len(label), len(label)), table.dtype)
         for i in range(0, len(label), 256):
             np.take(table, np.subtract.outer(label[i : i + 256], label) + zero, out=self.local[i : i + 256])
-        self.local.flat[:: len(label) + 1] += self.kinetic.astype(np.float32)
+        self.local.flat[:: len(label) + 1] += self.kinetic.astype(table.real.dtype)
+        if exact:
+            self.exact, self.local = self.local, self.local.astype(thin)
+
+    def forget(self):
+        """Gives back the memory of the matrices: hundreds of megabytes over all momenta."""
+        self.local = self.exact = None
 
     def single(self, x):
         """H x in single precision."""
@@ -118,12 +140,16 @@ class Momentum:
 
     def double(self, x):
         """H x in double precision."""
+        if self.exact is not None:
+            return self.exact @ x + self.BD @ (self.B.conj().T @ x)
         return self.kinetic[:, None] * x + self.BD @ (self.B.conj().T @ x) + self.potential(x)
 
     def matrix(self, V=None):
         """The whole Hamiltonian in double precision."""
         if V is not None:
             self.set(V)
+        if self.exact is not None:
+            return self.exact + self.BD @ self.B.conj().T
         return self.double(np.eye(len(self.m), dtype=float if self.crystal.real_matrix else complex))
 
 
@@ -204,13 +230,16 @@ def lowest(point, n, start=None, tol=1e-6, rounds=60):
 
 
 class Mixer:
-    """Pulay mixing of the density, with the error measured by its electrostatic energy."""
+    """Pulay mixing of the density, with the error measured by its electrostatic energy.
 
-    def __init__(self, crystal, share=0.7, screening=0.0, memory=8):
+    forget: steps whose error is this many times that of the best one are left out. With smeared occupations they belong to another filling of the
+    levels, and the mixing assumes that all steps answer to the density in the same way."""
+
+    def __init__(self, crystal, share=0.7, screening=0.0, memory=8, forget=None):
         g2 = crystal.g2
         self.weight = np.where(g2 > 1e-10, 1 / np.maximum(g2, 1e-10), 0)
         self.step = share * (g2 / (g2 + screening**2) if screening else np.where(g2 > 1e-10, 1.0, 0))
-        self.memory, self.old, self.change = memory, [], []
+        self.memory, self.forget, self.old, self.change = memory, forget, [], []
 
     def error(self, d):
         return float((self.weight * np.abs(d) ** 2).sum())
@@ -219,6 +248,10 @@ class Mixer:
         self.old.append(rho)
         self.change.append(new - rho)
         self.old, self.change = self.old[-self.memory :], self.change[-self.memory :]
+        if self.forget:
+            errors = [self.error(d) for d in self.change]
+            keep = [i for i, x in enumerate(errors) if x <= self.forget * min(errors) or i == len(errors) - 1]
+            self.old, self.change = [self.old[i] for i in keep], [self.change[i] for i in keep]
         n = len(self.old)
         A = np.array([[np.vdot(a * self.weight, b).real for b in self.change] for a in self.change])
         scale = np.sqrt(np.maximum(A.diagonal(), 1e-300))
@@ -287,43 +320,52 @@ def ground_state(
     tol=5e-10,
     rounds=60,
     log=None,
+    density=None,
+    each=map,
 ):
     """The self-consistent ground state on a grid of momenta.
 
-    tol: electrostatic energy of the last change of the density (Hartree). Returns a dictionary with the total energy and its parts, the bands
-    [k, band], the momenta, the potential V(G) and the density."""
+    tol: electrostatic energy of the last change of the density (Hartree). log(step, energy, change of the density, products with H): called after
+    every step. density: rho(G) to start from; without it the free atoms. each: works like map; one that runs in several threads makes use of
+    several processors. Returns a dictionary with the total energy and its parts, the bands [k, band], the momenta, the potential V(G) and the
+    density."""
     c = crystal
     k, w = c.kpoints(size, shift)
     points = [Momentum(c, x) for x in k]
     filled = int(math.ceil(c.electrons / 2 - 1e-9))
     bands = bands or (max(filled + 4, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional)
-    rho = c.symmetrise(c.from_atoms('density'))
+    rho = c.symmetrise(c.from_atoms('density') if density is None else density)
     rho *= c.electrons / (rho[0].real * c.volume)
-    mix = Mixer(c, 0.7, 0.8 if width else 0.0)
+    mix = Mixer(c, 0.7, 0.8, memory=6, forget=300) if width else Mixer(c, 0.7)
     states = [None] * len(k)
     parts, V = energy(rho)
     error = 1e-2
     for step in range(rounds):
         limit = max(1e-8, min(1e-3, CARE * math.sqrt(error)))
-        e = np.empty((len(k), bands))
-        products = 0
-        for i, p in enumerate(points):
+
+        def states_at(p, start, V=V, limit=limit):
             p.set(V)
-            e[i], states[i], n = lowest(p, bands, states[i], limit)
-            p.local = None  # hundreds of megabytes over all momenta
-            products += n
+            found = lowest(p, bands, start, limit)
+            p.forget()
+            return found
+
+        e, states, products = zip(*each(states_at, points, states))
+        e = np.array(e)
         f, level, extra = fill(e, w, c.electrons, width, smearing)
-        box = np.zeros(c.grid)
-        for i, p in enumerate(points):
-            use = f[i] > 1e-12
-            add_density(box, p, states[i][:, use], w[i] * f[i][use])
+
+        def density_at(p, x, weights):
+            box = np.zeros(c.grid)
+            add_density(box, p, x[:, weights > 1e-12], weights[weights > 1e-12])
+            return box
+
+        box = sum(each(density_at, points, states, w[:, None] * f))
         new = c.symmetrise(c.waves(box))
         error = mix.error(new - rho) * 2 * np.pi * c.volume
         single = float((w[:, None] * f * e).sum())
         if log:  # energy functional of Harris and Foulkes: needs only the old density
             total = single - c.volume * np.vdot(V, rho).real + sum(parts.values()) + c.ewald + extra
-            log(f'{step + 1:3d}  {total:.9f} Ha   change of the density {error:.1e}   products {products}')
+            log(step + 1, total, error, sum(products))
         if error < tol and limit < 4 * CARE * math.sqrt(tol):
             break
         rho = mix(rho, new)

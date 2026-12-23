@@ -47,8 +47,8 @@ def corrected(c):
         e = np.array(x['w'])
         g = np.exp(-(((e[:, None] - w.ravel()) / blur) ** 2) / 2) * w.ravel()
         before, after = g @ s[:, i].ravel(), g @ new[:, i].ravel()
-        gain = after / np.maximum(before, 1e-9 * before.max())
-        a = np.clip(x['a2f'], 0, None) * np.where(before > 1e-6 * before.max(), gain, 1.0)
+        gain = np.divide(after, before, out=np.ones_like(before), where=before > 1e-6 * before.max())
+        a = np.clip(x['a2f'], 0, None) * gain
         size = E.moments(e, a)['lam']
         want = E.moments(e, x['a2f'])['lam'] * new[:, i].sum() / max(s[:, i].sum(), 1e-12)
         out.append({'w': x['w'], 'a2f': (a * want / max(size, 1e-12)).tolist()})

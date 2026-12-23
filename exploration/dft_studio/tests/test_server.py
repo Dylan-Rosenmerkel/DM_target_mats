@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -11,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+import studio
 from studio import advisor, config, providers, server
 from studio import structures as S
 
@@ -175,3 +178,16 @@ def test_database_out_of_reach():
 def test_queries():
     assert 'Sr' in providers.query('SrSn2As2')
     assert 'HAS ALL' in providers.query('Sr Sn As')
+
+
+@pytest.mark.parametrize('chosen', [None, '3'])
+def test_pages_do_not_fight_for_the_cores(chosen):
+    """One thread, unless the user has chosen another number. With several, a page took over a minute while a calculation was running."""
+    env = {k: v for k, v in os.environ.items() if not k.endswith('_NUM_THREADS')}
+    if chosen:
+        env['OMP_NUM_THREADS'] = chosen
+    text = 'import sys, studio, os; assert "numpy" not in sys.modules; print(os.environ["OMP_NUM_THREADS"])'
+    r = subprocess.run(
+        [sys.executable, '-c', text], cwd=studio.ROOT, env=env, capture_output=True, text=True, check=True
+    )
+    assert r.stdout.strip() == (chosen or '1')

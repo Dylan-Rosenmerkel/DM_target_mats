@@ -378,7 +378,10 @@ const DRAW = {
       'div',
       options.length > 1 && seg(options, first, draw, 'Bands shown'),
       box,
-      h('p.muted.small', 'Zero is the top of the filled bands. Drag to zoom, double-click to reset.'),
+      h(
+        'p.muted.small',
+        `Zero is the ${(r.gap_path || r.gap || {}).metal ? 'Fermi level' : 'top of the filled bands'}. Drag to zoom, double-click to reset.`,
+      ),
     );
   },
   dos(r, d) {
@@ -971,6 +974,7 @@ const DRAW = {
   stability(r, d) {
     return stabilityView(d.extra.stability, d.job.id);
   },
+  film: squeezeView,
   eos(r, d) {
     const e = r.eos;
     const fit = d.extra.eos;
@@ -1675,7 +1679,7 @@ function nextSteps(d) {
       'bands',
       'Bands, optics and phonons should start from the relaxed crystal.',
     );
-  if (g === 'scf')
+  if (g === 'scf' && !(d.results || {}).bands)
     use('Draw the bands', 'bands', 'Shows where in momentum the gap lies and how heavy the carriers are.');
   if (g === 'bands' || g === 'wannier')
     use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');

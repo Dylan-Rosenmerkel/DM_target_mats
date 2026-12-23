@@ -18,7 +18,7 @@ import sys
 import time
 import zipfile
 
-from . import config
+from . import ROOT, config
 from .files import read_json, write_json
 
 LIVE = ('queued', 'running')
@@ -105,6 +105,13 @@ def create(job, build, start=True):
     for p in (job['meta'].get('pseudos') or {}).values():
         os.makedirs(os.path.join(d, 'pseudo'), exist_ok=True)
         shutil.copy(p, os.path.join(d, 'pseudo', os.path.basename(p)))
+    for name in job['meta'].get('packages') or []:  # programs of Studio that the run needs next to its script
+        shutil.copytree(
+            os.path.join(ROOT, 'studio', name),
+            os.path.join(d, name),
+            ignore=shutil.ignore_patterns('__pycache__'),
+            dirs_exist_ok=True,
+        )
     from . import structures as S
 
     at = S.from_dict(job['structure'])
@@ -171,6 +178,7 @@ def shell(job, header=None, setup=(), cores=None):
             '@abinit': 'abinit',
             '@wannier90': 'wannier90.x',
             '@studio': 'python3',
+            '@builtin': 'python3',
         }.get(c[0], c[0].replace('@qe/', ''))
         log = '' if s['out'] == 'gpaw.txt' else f' > {s["out"]}'
         if cores:  # Studio follows the run: the same files as here
@@ -183,7 +191,9 @@ def shell(job, header=None, setup=(), cores=None):
         )
         L += [
             f'echo "{s["label"]}"',
-            (f'$MPIRUN -n {np} {prog} {a}' if s.get('mpi') else f'{prog} {a}') + log,
+            (f'$MPIRUN -n {np} {prog} {a}' if s.get('mpi') else f'{prog} {a}')
+            + (' $NP' if s.get('threads') else '')
+            + log,
         ]
     return '\n'.join(L) + '\n'
 
@@ -360,11 +370,13 @@ def _command(step, cores, nk, d):
     elif c[0] == '@wannier90':
         prog = [config.wannier90()] + c[1:]
         near = os.path.dirname(config.wannier90())
-    elif c[0] == '@studio':  # a small helper script; needs numpy only
+    elif c[0] in ('@studio', '@builtin'):  # a small helper script, or the engine that comes with Studio
         prog = [sys.executable] + c[1:]
         near = ''
     else:
         raise ValueError(f'unknown program {c[0]}')
+    if step.get('threads'):  # one process that shares its work among threads
+        return prog + [str(cores)]
     if not step.get('mpi') or cores < 2:
         return prog
     m = config.mpirun(near)
@@ -426,7 +438,7 @@ def main(d):
     for i, st in enumerate(job['steps']):
         s.update(step=i + 1, step_name=st['label'], step_started=time.time(), heartbeat=time.time())
         try:
-            cmd = _command(st, cores if st.get('mpi') else 1, nk, d)
+            cmd = _command(st, cores if st.get('mpi') or st.get('threads') else 1, nk, d)
         except ValueError as e:
             s.update(
                 status='failed',

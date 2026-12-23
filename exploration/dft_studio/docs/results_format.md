@@ -11,6 +11,7 @@ Every run is a folder that can be read, moved or repeated without Studio.
 | `results.json` | everything the charts are made of, described below |
 | `grids.json` | density and orbitals on a coarse grid, for the 3D view |
 | `loss_q.npz` | loss function at finite momentum (TDDFT only) |
+| `planewave.json`, `planewave/` | built-in engine: its results in eV and Å as they come, and the engine itself, so that `python calc.py` works anywhere with numpy and scipy |
 | `phonopy.yaml`, `phonons.json` | phonon runs; readable by phonopy |
 | `structure.cif` | the structure that was calculated |
 | `results.tgz` | written by `run.sh`: the outputs, to be opened in Studio on another computer |
@@ -31,6 +32,9 @@ Only the parts that belong to the calculation are present.
 | `energy_eV`, `nelectrons`, `nk_ibz`, `forces` | total energy, valence electrons, k-points used, forces |
 | `gap`, `gap_path` | `gap, direct_gap, vbm, cbm, k_vbm, k_cbm, direct, metal, fermi`, from the self-consistent grid and from the band path |
 | `bands` | `x` along the path, `ticks` [position, label], `kpts`, `e[spin][k][band]`, `electrons_per_band` |
+| `gap.whole_zone` | built-in engine: the gap is the smallest in the whole zone, not only on the grid or the path |
+| `reduced_basis` | built-in engine: `momenta` solved exactly, `functions` made from them, `error_meV` (largest residual error of a band), `mesh` of the density of states and its irreducible `mesh_momenta` |
+| `film` | built-in engine, the crystal under strain: `pattern` (the cell becomes cell·(1 + s·pattern)), `s`, and for every `s`: `bands[k][band]` from the top of the filled bands, `gap`, `direct`, `top` (energy of that top), `k_top`, `k_bottom`; `energies` [s, total energy] of the full calculations; `test` {`strain`, `error_meV`, `shift_meV`}: one more full calculation against the interpolated bands |
 | `bands_soc`, `gap_path_scalar` | bands with spin-orbit coupling added; the gap without it |
 | `mass_stencil` | energies around the band edges for the effective-mass tensors |
 | `dos` | `e` (zero at the top of the filled bands, or at the Fermi level of a metal), `total[spin]`, `parts` {element and orbital: values}, `how` (`spheres`: charge inside a sphere around each atom, adds up to less than the total; `orbitals`: projection on atomic orbitals), `ref` (the zero on the program's own energy scale) |

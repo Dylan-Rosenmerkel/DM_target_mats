@@ -19,7 +19,8 @@ On a remote machine, forward the port: `ssh -L 8765:127.0.0.1:8765 you@machine`.
 **Needed for the page itself**: Python ≥ 3.10 with `numpy scipy ase spglib`. Browsing materials, building surfaces and
 interfaces, the toolbox, the Rate Lab and the finished example runs work with only that.
 
-**Needed to run calculations**: at least one program. One conda environment holds everything:
+**Needed to run calculations**: nothing more for simple crystals: the built-in engine (`studio/planewave`) is part of Studio and needs only a
+pseudopotential file per element, which **Settings** fetches. For everything else at least one program. One conda environment holds everything:
 
 ```bash
 conda create -n studio -c conda-forge python=3.12 numpy scipy ase spglib phonopy h5py gpaw qe wannier90 dftd3-python
@@ -70,10 +71,10 @@ apart into), Wannier functions, surfaces, interfaces and defects. Metals also ge
 Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
 Spin–orbit coupling: without, with, or both side by side.
 
-| | GPAW | Quantum ESPRESSO | ABINIT | VASP |
-|---|---|---|---|---|
-| Runs from Studio | yes | yes | yes | writes the inputs, reads the results |
-| Functionals (41 ready-made) | 32, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 34; three of them, and libxc, only if compiled with it | 7 | 34 in the inputs |
+| | GPAW | Quantum ESPRESSO | Built-in engine | ABINIT | VASP |
+|---|---|---|---|---|---|
+| Runs from Studio | yes | yes | yes | yes | writes the inputs, reads the results |
+| Functionals (41 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 5 | 7 | 34 in the inputs |
 
 ## How it is built
 
@@ -103,6 +104,8 @@ studio/
   eliashberg.py   superconductivity from an Eliashberg function; superconductivity.py shows it
   propose.py      structures for a formula    pseudofiles.py the PseudoDojo set
   dm.py           event rates
+  planewave/      the built-in engine: ground state, forces, and bands at any momentum or strain from a reduced basis
+  squeeze.py      what its bands of the squeezed crystal say in numbers
   engines/        one file per program: job -> input files, and output -> results.json
   static/         the page
 data/             material and functional tables, with the scripts that made them
@@ -127,6 +130,9 @@ What was checked, and against what:
   Hubbard U have no silicon test, because silicon has no such electrons.
 - Every part that can be chosen from libxc was run once on silicon with GPAW (`data/libxc_tests.json`). That shows it runs
   and converges. It does not show that it is accurate, or that every combination makes sense.
+- The built-in engine against pw.x 7.6 with the same files and settings: total energies of Si, GaAs, NaCl, MgO, Al, Cu and GaN agree within
+  0.001 meV per cell, filled bands within 0.005 meV, forces within 3e-5 eV/Å. Its bands between the exactly solved momenta were checked against
+  direct solutions: 0.1 to 0.6 meV (1.2 meV for the 2p levels of Na).
 - Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
 - Outputs of Quantum ESPRESSO opened from elsewhere: the 30 pw.x outputs of this project and all runs made by Studio give the energies,
   forces and band energies that ASE and Studio's own collector find.

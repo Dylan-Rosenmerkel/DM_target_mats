@@ -210,6 +210,7 @@ def _find_engines():
             out['qe']['version'] = t[i + 8 :].split()[0] if i > 0 else ''
         except (OSError, subprocess.SubprocessError):
             pass
+    out['builtin'] = {'ok': True, 'version': '', 'where': 'part of Studio', 'why': ''}
     a = abinit()
     out['abinit'] = {
         'ok': bool(a),

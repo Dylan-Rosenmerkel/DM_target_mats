@@ -221,6 +221,7 @@ All plane-wave programs solve the same equations. With the same functional and g
 
 - **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09.
 - **Quantum ESPRESSO**: fast and parallel. Best for large cells, self-consistent spin-orbit coupling and DFPT vibrations. You need one pseudopotential file per element.
+- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses. For crystals with up to about ten atoms, without magnetism or spin-orbit coupling. [How it works](#/guide/builtin).
 - **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
 - **VASP**: needs a licence. Studio writes the input files; you run them on your cluster and open the results here.
 
@@ -229,6 +230,51 @@ All plane-wave programs solve the same equations. With the same functional and g
 They must match the functional (a PBE file for PBE and its relatives) and contain the electrons that matter. For Ga, In, Sn, Pb and similar elements the d shell should be included if it lies less than about 25 eV below the gap. For spin-orbit coupling in Quantum ESPRESSO they must be **fully relativistic**. 
 
 The button in [Settings](#/settings) fetches the PseudoDojo set for 72 elements, with both kinds of files. You can also add a folder with your own there.
+`,
+  },
+  {
+    id: 'builtin',
+    group: 'Choosing methods',
+    title: 'The built-in engine',
+    text: `
+A band structure needs the electron states at hundreds of momenta, a density of states at thousands. The usual programs solve a large problem again for each of them. But the states change smoothly from one momentum to the next, so most of that work repeats itself.
+
+The built-in engine uses this:
+
+1. It finds the ground state like every plane-wave program: same equations, same pseudopotential files.
+2. It solves the crystal exactly at one momentum, then at the one where the answer is still worst, and so on.
+3. After about ten, these exact states can be mixed to give the states everywhere else. A problem with thousands of unknowns has become one with about a hundred.
+
+The error is not guessed. The engine puts each approximate state back into the full equations and measures what is left over. It adds momenta until less than about 0.5 meV remains, and the result page shows the number.
+
+## What that gives you
+
+- Gap, bands, density of states, masses and, for metals, the Fermi surface from **one** run.
+- The gap is the smallest in the whole zone. A path along the usual lines can miss it.
+- **Squeeze and stretch**: under *Band structure*, choose a direction. The result page gets a slider that shows how bands and gap follow. The crystal is solved at five sizes; between them the small problem is interpolated. One more full calculation, between two of the five, tells you how large the error is.
+
+## Same numbers as Quantum ESPRESSO
+
+Both programs were given the same files and settings, with PBE (MgO with PBEsol). The largest differences:
+
+| Crystal | Total energy (meV) | Filled bands (meV) |
+|---|---|---|
+| Si | 0.0004 | 0.002 |
+| GaAs | 0.0007 | 0.001 |
+| NaCl | 0.0002 | 0.004 |
+| MgO | 0.0001 | 0.002 |
+| Al | 0.0007 | 0.001 |
+| Cu | 0.0002 | 0.002 |
+| GaN | 0.0001 | 0.001 |
+
+Forces agree within 0.00003 eV/Å. In aluminium the empty bands far above the Fermi level differ more: at 20 eV, pw.x left out one of three equal states. Solving the full problem directly shows all three.
+
+## What it cannot do
+
+- No magnetism and no spin-orbit coupling. For heavy elements use GPAW or Quantum ESPRESSO.
+- LDA, PBE, PBEsol, revPBE and RPBE only.
+- It moves atoms, not the cell. For the size of the cell use *Equation of state*.
+- It uses the cores of one computer. For large cells the other programs are faster.
 `,
   },
   {

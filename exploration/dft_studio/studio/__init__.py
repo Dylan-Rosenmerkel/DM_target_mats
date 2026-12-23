@@ -13,3 +13,8 @@ REPO = os.path.abspath(os.path.join(ROOT, '..', '..'))
 _SRC = os.path.join(REPO, 'src')
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
+
+# The linear algebra of the pages is many small matrices. Shared out over several threads they wait for each other as soon as a calculation keeps the
+# cores busy: a page then took more than a minute instead of seven seconds. It has to be set before numpy is loaded.
+for _name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ.setdefault(_name, '1')

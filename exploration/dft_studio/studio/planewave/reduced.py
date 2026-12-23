@@ -33,10 +33,11 @@ class Wedge:
         x = np.array([1.0, 0.61803, 0.27202])
         self.axis = x / np.linalg.norm(x)
 
-    def __call__(self, k):
-        """The image of every momentum (fractions, [n, 3]) in the wedge. On the rim of the zone several images are equally short: all of them count."""
+    def __call__(self, k, turns=False):
+        """The image of every momentum (fractions, [n, 3]) in the wedge. On the rim of the zone several images are equally short: all of them count.
+        turns: also the matrices that lead there, image = k @ turn + whole numbers."""
         k = np.atleast_2d(k)
-        out = np.empty_like(k, dtype=float)
+        out, how = np.empty_like(k, dtype=float), np.empty((len(k), 3, 3), int)
         for i in range(0, len(k), 128):
             image = np.einsum('nj,rji->nri', k[i : i + 128], self.turns)
             image = (image - np.rint(image))[:, :, None] + self.near
@@ -44,8 +45,10 @@ class Wedge:
             x = image @ self.reciprocal
             size = (x**2).sum(axis=-1)
             along = np.where(size < size.min(axis=1)[:, None] + 1e-7, np.round(x @ self.axis, 8), -np.inf)
-            out[i : i + 128] = image[np.arange(len(image)), np.argmax(along, axis=1)]
-        return out
+            best = np.argmax(along, axis=1)
+            out[i : i + 128] = image[np.arange(len(image)), best]
+            how[i : i + 128] = self.turns[best // len(self.near)]
+        return (out, how) if turns else out
 
 
 def powers(k, n):
@@ -63,50 +66,87 @@ def powers(k, n):
     return each[0] * each[1] * each[2], np.array(slopes)
 
 
+def rim(waves, kinetic, cutoff, e, y):
+    """Energies without the plane waves beyond the cutoff, as every plane-wave program defines them: what those waves contribute in second order is
+    taken away. waves: [plane wave, function] of the basis for the waves that may be beyond it, kinetic: their energies at this momentum. e, y:
+    energies and coefficients of some states."""
+    out = kinetic > cutoff
+    u = waves[out] @ y
+    M = u.conj().T @ (kinetic[out, None] * u)
+    S = u.conj().T @ u
+    M -= S * (e[:, None] + e) / 2
+    M.flat[:: len(e) + 1] += e
+    return np.linalg.eigvalsh(M)
+
+
 class Reduced:
     """The Hamiltonian of a crystal with the potential V(G), in a basis of its own states.
 
-    bands: how many are wanted. tol: the largest error of an energy that is accepted (Hartree), as
-    estimate() measures it."""
+    bands: how many are wanted. tol: the largest error of an energy that is accepted (Hartree), as estimate() measures it. points: the momenta at
+    which it is measured, else a mesh of `mesh` along each direction. most: momenta to solve exactly. log: gets a line of text after each. each:
+    works like map, cores: how many calls of it run at the same time.
 
-    def __init__(self, crystal, V, bands, tol=2e-5, mesh=8, most=80, log=None):
+    For a crystal that is one of several shapes of the same cell: waves, the plane waves of all shapes, and start, a basis that is already good for
+    another shape. solve() is not available then, but matrices() is."""
+
+    def __init__(
+        self,
+        crystal,
+        V,
+        bands,
+        tol=2e-5,
+        mesh=8,
+        most=80,
+        log=None,
+        points=None,
+        waves=None,
+        start=None,
+        each=map,
+        cores=1,
+    ):
         self.crystal, self.V, self.bands, self.tol = crystal, V, bands, tol
         self.wedge = Wedge(crystal)
-        grid = np.stack(np.meshgrid(*[np.arange(mesh) / mesh] * 3, indexing='ij'), -1).reshape(-1, 3)
-        points = np.unique(np.round(self.wedge(grid), 9), axis=0)
+        if points is None:
+            grid = np.stack(np.meshgrid(*[np.arange(mesh) / mesh] * 3, indexing='ij'), -1).reshape(-1, 3)
+            points = np.unique(np.round(self.wedge(grid), 9), axis=0)
         size = np.linalg.norm(points @ crystal.reciprocal, axis=1)
         self.radius = size.max() * 1.02
         c = crystal
         # one set of plane waves for all momenta, so that everything is smooth in k; rim() deals with those that single momenta do not have
-        inside = np.zeros((2, len(c.m)), bool)
+        m = c.m if waves is None else waves
+        inside = np.zeros((2, len(m)), bool)
         inside[1] = True
         for k in points:
-            mine = (((c.m + k) @ c.reciprocal) ** 2).sum(axis=1) <= 2 * c.cutoff
+            mine = (((m + k) @ c.reciprocal) ** 2).sum(axis=1) <= 2 * c.cutoff
             inside[0] |= mine
             inside[1] &= mine
-        self.home = Momentum(c, np.zeros(3), c.m[inside[0]])
-        self.home.set(V)
-        self.home.local = None
+        self.home = Momentum(c, np.zeros(3), m[inside[0]] if waves is None else m)
+        self.home.set(V, matrix=False)
         self.m = self.home.m
         self.G = self.m @ c.reciprocal
-        common = {tuple(x) for x in c.m[inside[1]]}
+        common = {tuple(x) for x in m[inside[1]]}
         self.outer = np.array([tuple(x) not in common for x in self.m])
         self.real = c.real_matrix
         self.basis = np.zeros((len(self.m), 0), float if self.real else complex)
         self.chosen = []
         self._projector_setup()
         # the centre and the farthest corner are certain to be needed; then always the one with the largest error
-        self.add(points[np.argmin(size)])
-        self.add(points[np.argmax(size)])
+        if start is None:
+            self.add(points[np.argmin(size)])
+            self.add(points[np.argmax(size)])
+        else:
+            self.grow(start)
         error = np.full(len(points), np.inf)
         while True:
             self.local = self.home.potential(self.basis)
             fresh = np.zeros(len(points), bool)
             while True:  # errors only shrink as the basis grows: an old value that is below the best new one need not be looked at again
-                i = int(np.argmax(error))
+                order = np.argsort(-error, kind='stable')
+                i = int(order[0])
                 if fresh[i]:
                     break
-                error[i], fresh[i] = self.estimate(points[i]), True
+                next_ = [j for j in order[: 2 * cores] if not fresh[j]][:cores]
+                error[next_], fresh[next_] = list(each(self.estimate, points[next_])), True
             if log:
                 log(
                     f'{len(self.chosen):3d} momenta, {self.basis.shape[1]:4d} functions, largest error {error[i] * HARTREE * 1e3:.2f} meV'
@@ -115,7 +155,8 @@ class Reduced:
                 break
             self.add(points[i])
         self.error = float(error[i])
-        self.finish()
+        if waves is None:
+            self.finish()
 
     # ---- building
     def add(self, k):
@@ -129,8 +170,11 @@ class Reduced:
         for _ in range(2):
             full -= self.basis @ (self.basis.conj().T @ full)
         u, s, _ = scipy.linalg.svd(full, full_matrices=False)
-        new = u[:, s > LOSS * 10]
         self.chosen.append(np.array(k))
+        self.grow(u[:, s > LOSS * 10])
+
+    def grow(self, new):
+        """Takes functions into the basis that are orthogonal to it."""
         old = self.basis.shape[1]
         self.basis = np.hstack([self.basis, new])
         w = self.home.potential(new)
@@ -177,10 +221,9 @@ class Reduced:
             B, D = np.hstack([B.real, B.imag]), scipy.linalg.block_diag(D, D)
         return B, D
 
-    def small(self, k, n=None):
-        """The n lowest (energies, coefficients) at k in the basis, with exact projectors."""
-        c = self.crystal
-        x = np.asarray(k) @ c.reciprocal
+    def matrix(self, k):
+        """The Hamiltonian at k in the basis, with exact projectors."""
+        x = np.asarray(k) @ self.crystal.reciprocal
         B, D = self.projectors(k)
         b = self.basis.conj().T @ B
         H = (
@@ -190,6 +233,17 @@ class Reduced:
             + (b @ D) @ b.conj().T
         )
         H.flat[:: len(H) + 1] += x @ x / 2
+        return H
+
+    def matrices(self, k, basis, each=map):
+        """matrix() at all momenta k in another basis for the same plane waves."""
+        self.basis = np.zeros((len(self.m), 0), basis.dtype)
+        self.grow(basis)
+        return np.array(list(each(self.matrix, k)))
+
+    def small(self, k, n=None):
+        """The n lowest (energies, coefficients) at k in the basis."""
+        H = self.matrix(k)
         n = min(n or self.bands, len(H))
         return scipy.linalg.eigh(H, subset_by_index=(0, n - 1), driver='evr')
 
@@ -235,25 +289,14 @@ class Reduced:
         self.basis_outer, self.G_outer = self.basis[self.outer], self.G[self.outer]
         self.shape = (self.basis.shape[1], self.D_small.shape[0])
 
-    def rim(self, q, e, y):
-        """Energies without the plane waves beyond the cutoff at the momentum q (1/bohr), as every plane-wave program defines them: what those waves
-        contribute in second order is taken away. e, y: energies and coefficients of some states."""
-        kinetic = ((self.G_outer + q) ** 2).sum(axis=1) / 2
-        out = kinetic > self.crystal.cutoff
-        u = self.basis_outer[out] @ y
-        M = u.conj().T @ (kinetic[out, None] * u)
-        S = u.conj().T @ u
-        M -= S * (e[:, None] + e) / 2
-        M.flat[:: len(e) + 1] += e
-        return np.linalg.eigvalsh(M)
-
-    def solve(self, k, slopes=False, common=False):
+    def solve(self, k, slopes=False, common=False, fold=True):
         """Bands [momentum, band] (Hartree) at the momenta k (fractions, anywhere).
 
         slopes: also dE/dk [momentum, band, direction] at the image of k in the wedge. common: with the same plane waves for every momentum. That is
-        smooth in k, for derivatives; without it the energies are those of a calculation at each momentum."""
+        smooth in k, for derivatives; without it the energies are those of a calculation at each momentum. fold: False if the momenta are already in
+        the wedge, or so close to it that they need not be moved there."""
         c = self.crystal
-        k = self.wedge(k) @ c.reciprocal
+        k = (self.wedge(k) if fold else np.atleast_2d(k)) @ c.reciprocal
         n, more = self.bands, min(self.bands + 2, self.basis.shape[1])
         E = np.empty((len(k), n))
         v = np.empty((len(k), n, 3)) if slopes else None
@@ -269,7 +312,9 @@ class Reduced:
                 e, y = scipy.linalg.eigh(
                     h, subset_by_index=(0, more - 1), driver='evr', check_finite=False, overwrite_a=True
                 )
-                E[i + j] = e[:n] if common else self.rim(q[j], e, y)[:n]
+                if not common:
+                    e_ = rim(self.basis_outer, ((self.G_outer + q[j]) ** 2).sum(axis=1) / 2, c.cutoff, e, y)
+                E[i + j] = e[:n] if common else e_[:n]
                 if slopes:
                     y = y[:, :n]
                     left = self.D_small @ (b[j].conj().T @ y)

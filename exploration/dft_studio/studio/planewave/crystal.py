@@ -24,7 +24,8 @@ def good_size(n, shifts=()):
 
 
 class Crystal:
-    """cell: rows in bohr; places: fractions of them; kinds: a Pseudo for every atom; cutoff: of the wave functions, Hartree."""
+    """cell: rows in bohr; places: fractions of them; kinds: a Pseudo for every atom; cutoff: of the wave functions, Hartree.
+    symmetry: whether to look for symmetry operations. A Crystal here lends its own, and its origin."""
 
     def __init__(self, cell, places, kinds, cutoff, symmetry=True):
         self.cell, self.places, self.kinds, self.cutoff = (
@@ -41,7 +42,10 @@ class Crystal:
         numbers = [number[id(p)] for p in self.kinds]
         self.rotations, self.shifts = np.eye(3, dtype=int)[None], np.zeros((1, 3))
         self.moved = np.zeros(3)
-        if symmetry:
+        if isinstance(symmetry, Crystal):
+            self.rotations, self.shifts, self.moved = symmetry.rotations, symmetry.shifts, symmetry.moved
+            self.places = self.places + self.moved
+        elif symmetry:
             found = spglib.get_symmetry((self.cell, self.places, numbers), symprec=1e-5)
             self.rotations, self.shifts = found['rotations'], found['translations']
             for R, t in zip(self.rotations, self.shifts):

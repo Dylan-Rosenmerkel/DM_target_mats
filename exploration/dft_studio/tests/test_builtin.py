@@ -1,0 +1,224 @@
+"""The built-in engine as Studio uses it: scripts, results in the common format, and the squeezed crystal. Silicon at a low cutoff."""
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from studio import analysis, config, report, runner, track, workflow
+from studio.engines import builtin
+from studio.files import read_json, read_text
+from studio.planewave.calculation import Calculation
+from studio.planewave.crystal import HARTREE
+from studio.planewave.reduced import Reduced
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FOLDER = os.path.join(HERE, '..', '..', '..', 'dft', 'Si_epw', 'pseudo')
+CELL = 5.43 / 2 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]], float)
+LOW = {'functional': 'PBE', 'cutoff': 220, 'kpts': (3, 3, 3), 'smearing': 0.05, 'accuracy': 1e-8}
+
+
+def silicon(at=(0.25, 0.25, 0.25), **more):
+    files = {'Si': os.path.join(FOLDER, 'Si_ONCV_PBE-1.0.upf')}
+    return Calculation(CELL, [('Si', 0, 0, 0), ('Si', *at)], files, **{**LOW, **more})
+
+
+@pytest.fixture(scope='module')
+def folder(tmp_path_factory):
+    return tmp_path_factory.mktemp('builtin')
+
+
+@pytest.fixture(scope='module')
+def ran(folder):
+    """The numbers of one run with bands, density of states, masses and the squeezed crystal."""
+    here = os.getcwd()
+    os.chdir(folder)
+    try:
+        run = silicon()
+        path = np.linspace([0, 0, 0], [0, 0.5, 0.5], 11)
+        run.bands(path, empty=6, spacing=0.12)
+        run.film(np.eye(3), 0.04, path, empty=4, frames=5)
+        with open('planewave.json') as f:
+            return run, json.load(f)
+    finally:
+        os.chdir(here)
+
+
+def test_the_edges_are_the_extremes_of_the_whole_zone(ran):
+    run, q = ran
+    c, r = run.crystal(), None
+    r = run.solve(c)
+    b = Reduced(c, r['V'], run.filled + 2)
+    e = b.solve(np.random.default_rng(3).random((400, 3))) * HARTREE
+    edges = q['edges']
+    assert e[:, 3].max() <= edges['vbm'] + 1e-5 and e[:, 4].min() >= edges['cbm'] - 1e-5
+    assert (e[:, 4] - e[:, 3]).min() >= edges['direct_gap'] - 1e-5
+    assert np.allclose(edges['k_vbm'], 0, atol=1e-3)
+    near = np.sort(np.abs(edges['k_cbm']))  # on the way from the centre to X
+    assert near[0] == pytest.approx(0, abs=1e-3) and near[1] == pytest.approx(near[2], abs=1e-3)
+    assert 0.40 < near[2] < 0.44
+
+
+def test_the_density_of_states_holds_all_electrons(ran):
+    q = ran[1]
+    e, y = np.array(q['dos']['e']), np.array(q['dos']['total'])
+    assert y[e < q['edges']['vbm'] + 0.01].sum() * (e[1] - e[0]) == pytest.approx(8, abs=0.01)
+    assert y[(e > q['edges']['vbm'] + 0.02) & (e < q['edges']['cbm'] - 0.02)].max() == 0
+
+
+def test_masses_of_silicon(ran):
+    """0.95 along and 0.19 across the way to X: PBE, published many times."""
+    m = analysis.masses(ran[1]['mass_stencil'])
+    assert m['vbm']['degeneracy'] == 3
+    a, b, c = m['cbm']['principal']
+    assert a == pytest.approx(b, rel=0.03) and 0.18 < a < 0.21 and 0.90 < c < 1.0
+
+
+def test_the_squeezed_crystal_agrees_with_full_calculations(ran):
+    run, q = ran
+    f = q['film']
+    assert (
+        f['test']['error_meV'] < 5
+    )  # 0.1 meV at a usual cutoff; here the plane waves at the edge of the sphere still matter
+    assert f['gap'] == sorted(f['gap'])  # the gap of silicon grows with the lattice
+    middle = f['s'].index(0)
+    direct = np.array(q['path'])[:, :6] - q['edges']['vbm']
+    assert np.allclose(direct, np.array(f['bands'][middle])[:, :6], atol=5e-3)
+
+
+def test_atoms_move_back(folder, monkeypatch):
+    monkeypatch.chdir(folder)
+    run = silicon(at=(0.255, 0.25, 0.25), kpts=(2, 2, 2), accuracy=1e-6)
+    run.relax(0.02)
+    frames = run.results['frames']
+    assert run.results['relaxed'] and frames[-1]['fmax'] < 0.02 and frames[-1]['e'] < frames[0]['e']
+    a, b = np.array(frames[-1]['pos'])
+    assert np.allclose(b - a, 0.25, atol=1e-3)
+
+
+def test_metals_are_noticed_and_filled_to_the_right_level(folder, monkeypatch):
+    """Silicon squeezed into the simple cubic structure has no gap. The level of the density of states holds all electrons."""
+    monkeypatch.chdir(folder)
+    files = {'Si': os.path.join(FOLDER, 'Si_ONCV_PBE-1.0.upf')}
+    run = Calculation(
+        2.53 * np.eye(3), [('Si', 0, 0, 0)], files, **{**LOW, 'kpts': (6, 6, 6), 'smearing': 0.2}
+    )
+    run.bands(np.zeros((1, 3)), spacing=0.15, empty=6)
+    q = run.results
+    assert run.metal and 'edges' not in q
+    e, y = np.array(q['dos']['e']), np.array(q['dos']['total'])
+    assert y[e < q['dos']['fermi']].sum() * (e[1] - e[0]) == pytest.approx(4, abs=0.05)
+    assert abs(q['dos']['fermi'] - q['fermi']) < 0.5
+    with pytest.raises(ValueError, match='needs a smearing'):
+        Calculation(2.53 * np.eye(3), [('Si', 0, 0, 0)], files, **{**LOW, 'smearing': 0.0}).ground_state()
+
+
+# ---------------------------------------------------------------- as a run of Studio
+def job(goal='bands', **options):
+    s = {'cell': CELL.tolist(), 'atoms': [['Si', 0, 0, 0], ['Si', 0.25, 0.25, 0.25]]}
+    p = {
+        'functional': 'PBE',
+        'engine': 'builtin',
+        'ecut': 220,
+        'kpts': [3, 3, 3],
+        'smearing': 0.05,
+        'conv': 1e-7,
+        'fmax': 0.05,
+        'options': options,
+    }
+    return {
+        'name': 'a "quoted" \\ name',
+        'goal': goal,
+        'engine': 'builtin',
+        'params': p,
+        'structure': s,
+        'cores': 2,
+    }
+
+
+@pytest.fixture
+def files(monkeypatch):
+    monkeypatch.setattr(config, 'pseudo_dirs', lambda: [FOLDER])
+
+
+@pytest.mark.parametrize('goal', builtin.GOALS)
+def test_scripts(files, goal):
+    """Every script is valid, names the file of each element and ends with what it computes."""
+    b = builtin.build(job(goal, **({'film': 'shape'} if goal == 'bands' else {})))
+    text = b['files']['calc.py']
+    compile(text, 'calc.py', 'exec')
+    assert "'Si': 'pseudo/Si_ONCV_PBE-1.0.upf'" in text and b['meta']['packages'] == ['planewave']
+    want = {
+        'relax': 'relax',
+        'eos': 'equation_of_state',
+        'converge': 'converge',
+        'bands': 'film',
+    }.get(goal, 'bands')
+    assert re.findall(r'^run\.(\w+)', text, re.M)[-1] == want
+
+
+def test_what_it_cannot_do(files):
+    for more in ({'spin': True}, {'soc': True}):
+        j = job()
+        j['params'].update(more)
+        with pytest.raises(ValueError, match='has no'):
+            builtin.build(j)
+    with pytest.raises(ValueError, match='goal phonons'):
+        builtin.build(job('phonons'))
+
+
+def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):
+    """The folder of a run holds the program itself, so that python3 calc.py works there without Studio."""
+    monkeypatch.setattr(config, 'JOBS', str(tmp_path))
+    j = job('bands', film='volume', film_reach=3, npoints=40)
+    b = builtin.build(j)
+    jid = runner.create(j, b, start=False)
+    d = runner.folder(jid)
+    j = read_json(os.path.join(d, 'job.json'))
+    assert 'python3 calc.py $NP > calc.out' in read_text(os.path.join(d, 'run.sh'))
+    command = runner._command(j['steps'][0], 2, 1, d)
+    assert command == [sys.executable, 'calc.py', '2']
+    env = {k: v for k, v in os.environ.items() if k != 'PYTHONPATH'}
+    with open(os.path.join(d, 'calc.out'), 'w') as f:
+        subprocess.run(command, cwd=d, env=env, stdout=f, check=True)
+    cycles = track.scf(os.path.join(d, 'calc.out'), 'builtin')
+    assert len(cycles) == 7 and all(c['done'] and c['target'] == pytest.approx(-8) for c in cycles)
+    r = builtin.collect(d, j)
+    assert (
+        r['gap']['gap'] == pytest.approx(0.57, abs=0.1) and not r['gap']['direct'] and r['gap']['whole_zone']
+    )
+    assert len(r['bands']['e'][0]) == len(r['bands']['x']) == 40
+    zero = np.abs(r['dos']['e']).argmin()
+    assert r['dos']['total'][0][zero] < 0.3
+    f = r['film']
+    assert len(f['x']) == len(f['bands'][0]) and f['x'][-1] == r['bands']['x'][-1]
+    page = analysis.sections(j, r, d)
+    by = {s['id']: s for s in page['sections']}
+    found = {i['label']: i['value'] for i in by['film']['items']}
+    assert found['Gap without strain'] == pytest.approx(r['gap']['gap'], abs=2e-3)
+    assert 1.0 < found['Gap against ln(volume)'] < 3.0  # published for silicon: 1.7 eV or so
+    assert -25 < found['Gap for each GPa of pressure'] < -10  # measured: -14 meV/GPa
+    text = report.methods(j, r, page['extra'], d)
+    assert 'part of DFT Studio, which' in text and 'bounds the error' in text and 'smearing' not in text
+    assert workflow.estimate(j)['seconds'] > 0
+
+
+def test_relaxation_through_a_shape_without_gap(folder, monkeypatch):
+    """The gap closes and opens again on the way. The narrow smearing makes the levels at the edge flip; the cycle has to settle all the same."""
+    monkeypatch.chdir(folder)
+    run = silicon(at=(0.24079, 0.25921, 0.27025), cutoff=300, kpts=(2, 2, 2), smearing=0.01, accuracy=1e-7)
+    said = []
+    monkeypatch.setattr(run, 'say', said.append)
+    run.relax(0.05, steps=20)
+    assert run.results['relaxed'] and not run.results['metal']
+    assert (
+        any('need a smearing' in x for x in said)
+        and 'an insulator' in [x for x in said if 'gap on the grid' in x][-1]
+    )
+    away = np.array(run.results['frames'][-1]['pos'])
+    away = away[1] - away[0] - 0.25
+    assert np.linalg.norm(away @ CELL) < 0.03  # Angstrom: back in the diamond structure

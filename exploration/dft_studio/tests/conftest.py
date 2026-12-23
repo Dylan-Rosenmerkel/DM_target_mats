@@ -10,7 +10,10 @@ os.environ['DFT_STUDIO_DIR'] = tempfile.mkdtemp(prefix='dft_studio_test_')
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', '..', 'src')]
 
-from ase import Atoms
+import studio  # noqa: E402, F401  (limits the threads, which has to happen before numpy is loaded)
+
+# isort: split
+from ase import Atoms  # noqa: E402
 from ase.build import bulk, molecule  # noqa: E402
 
 from studio import analysis  # noqa: E402

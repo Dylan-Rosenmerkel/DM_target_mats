@@ -58,7 +58,7 @@ page('methods', async (box, r) => {
                 'p.small',
                 e.license,
                 '. ',
-                h('a', { href: e.site, target: '_blank', rel: 'noopener' }, 'Website'),
+                e.site && h('a', { href: e.site, target: '_blank', rel: 'noopener' }, 'Website'),
               ),
             );
           }),
@@ -78,7 +78,7 @@ page('methods', async (box, r) => {
 });
 function testTable() {
   const T = S.boot.tests;
-  const E = ['gpaw', 'qe', 'abinit'];
+  const E = ['gpaw', 'qe', 'builtin', 'abinit'];
   const cell = t =>
     !t
       ? h('span.muted', '–')
@@ -94,9 +94,9 @@ function testTable() {
       'Each functional was run on silicon with a small grid. The number is the gap in eV on that grid, not a converged result: it only shows that program and functional work together and agree.',
     ),
     table(
-      ['Functional', 'GPAW', 'Quantum ESPRESSO', 'ABINIT'],
+      ['Functional', 'GPAW', 'Quantum ESPRESSO', 'Built-in', 'ABINIT'],
       S.boot.functionals.filter(f => T[f.id]).map(f => [f.name, ...E.map(e => cell(T[f.id][e]))]),
-      { num: [1, 2, 3], scroll: true },
+      { num: [1, 2, 3, 4], scroll: true },
     ),
   );
 }

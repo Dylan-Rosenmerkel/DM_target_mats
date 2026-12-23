@@ -18,6 +18,7 @@ from . import (
     manybody,
     migdal,
     own_calculations,
+    squeeze,
     stability,
     transport,
 )
@@ -670,6 +671,8 @@ def sections(job, r, folder):
                     + (
                         ', along the path'
                         if gp is r.get('gap_path')
+                        else ', the smallest in the whole zone'
+                        if gp.get('whole_zone')
                         else ', on the k-point grid; the true band edges may lie between grid points'
                     ),
                     'gap',
@@ -837,6 +840,7 @@ def sections(job, r, folder):
         migdal,
         transport,
         barrier,
+        squeeze,
         own_calculations,
     ):
         out += part(extra, topic.sections, job, r, extra)
@@ -1131,6 +1135,14 @@ def trust(job, r, st, extra):
             None
             if fine
             else {'label': f'Repeat with {" × ".join(map(str, better["kpts"]))}', 'params': better},
+        )
+    if r.get('reduced_basis'):
+        b = r['reduced_basis']
+        error = float(f'{b["error_meV"]:.1g}')
+        add(
+            'ok' if b['error_meV'] < 5 else 'warn',
+            'Bands between the exact momenta',
+            f'Solved exactly at {b["momenta"]} momenta; everywhere else the error is below about {error:g} meV.',
         )
     for k, v in (extra.get('recommend') or {}).items():
         name = {'ecut': 'cutoff', 'kpts': 'k-points'}[k]

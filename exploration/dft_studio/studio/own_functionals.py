@@ -204,6 +204,7 @@ def row(r):
         'gpaw': 'OWN',
         'datasets': 'PBE',  # PAW datasets of GPAW; None: its own choice
         'qe': None,
+        'builtin': None,
         'abinit': None,
         'vasp': None,
         'use': [],

@@ -5,6 +5,39 @@
     "ok": true,
     "result": "gap 0.691 eV",
     "seconds": 3.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.554 eV",
+    "seconds": 13.5
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.394 eV",
+    "seconds": 12.5
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.419 eV",
+    "seconds": 14.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.637 eV",
+    "seconds": 13.0
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.613 eV",
+    "seconds": 16.0
    }
   }
  },
@@ -23,6 +56,216 @@
     "ok": true,
     "result": "gap 0.596 eV",
     "seconds": 4.0
+   },
+   "qe": {
+    "ok": true,
+    "result": "gap 0.590 eV",
+    "seconds": 9.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.462 eV",
+    "seconds": 8.5
+   }
+  },
+  "LDA": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.333 eV",
+    "seconds": 7.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.227 eV",
+    "seconds": 9.5
+   }
+  },
+  "PBEsol": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.402 eV",
+    "seconds": 8.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.295 eV",
+    "seconds": 8.5
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.420 eV",
+    "seconds": 8.5
+   }
+  },
+  "RPBE": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.732 eV",
+    "seconds": 6.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.595 eV",
+    "seconds": 8.0
+   }
+  },
+  "revPBE": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.695 eV",
+    "seconds": 7.6
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.560 eV",
+    "seconds": 8.5
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.606 eV",
+    "seconds": 7.1
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.854 eV",
+    "seconds": 6.5
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.590 eV",
+    "seconds": 8.0
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.590 eV",
+    "seconds": 7.0
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.402 eV",
+    "seconds": 7.5
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.590 eV",
+    "seconds": 6.5
+   }
+  },
+  "PBE+TS": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.530 eV",
+    "seconds": 6.5
+   }
+  },
+  "PBE+MBD": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.590 eV",
+    "seconds": 7.0
+   }
+  },
+  "vdW-DF-cx": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.551 eV",
+    "seconds": 379.5
+   }
+  },
+  "rev-vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.565 eV",
+    "seconds": 391.6
+   }
+  },
+  "optB88-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.700 eV",
+    "seconds": 319.5
+   }
+  },
+  "optB86b-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.605 eV",
+    "seconds": 307.4
+   }
+  },
+  "vdW-DF": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.899 eV",
+    "seconds": 259.3
+   }
+  },
+  "vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.907 eV",
+    "seconds": 259.3
+   }
+  },
+  "rVV10": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.566 eV",
+    "seconds": 22.0
+   }
+  },
+  "vdW-DF3-opt1": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.529 eV",
+    "seconds": 283.3
+   }
+  },
+  "TPSS": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.921 eV",
+    "seconds": 13.6
+   }
+  },
+  "M06-L": {
+   "qe": {
+    "ok": true,
+    "result": "gap 1.223 eV",
+    "seconds": 18.0
+   }
+  },
+  "PBE+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "BEEF-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "gap 0.820 eV",
+    "seconds": 292.3
+   }
+  },
+  "PBEsol+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
    }
   }
  },
@@ -418,134 +661,7 @@
    }
   }
  },
- "tc": {
-  "LDA": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PBE": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PBEsol": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "WC": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "RPBE": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "revPBE": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PW91": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "BLYP": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PBE+D3": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PBE+D3zero": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PBEsol+D3": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "PBE+D2": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "vdW-DF-cx": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "rev-vdW-DF2": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "optB88-vdW": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "optB86b-vdW": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "vdW-DF": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "vdW-DF2": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "vdW-DF3-opt1": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "rVV10": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  },
-  "BEEF-vdW": {
-   "qe": {
-    "ok": false,
-    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
-   }
-  }
- },
+ "tc": {},
  "phonons": {
   "LDA": {
    "qe": {
@@ -914,6 +1030,192 @@
     "ok": true,
     "result": "bulk modulus 121 GPa",
     "seconds": 33.6
+   }
+  },
+  "vdW-DF3-opt1": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 539.6
+   }
+  },
+  "TPSS": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 41.7
+   }
+  },
+  "BEEF-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 116 GPa",
+    "seconds": 563.8
+   }
+  },
+  "PBE+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "PBEsol+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "M06-L": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 123 GPa",
+    "seconds": 45.7
+   }
+  },
+  "HSE06": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 23.6 GPa",
+    "seconds": 41.7
+   }
+  },
+  "PBE0": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 104 GPa",
+    "seconds": 45.7
+   }
+  },
+  "B3LYP": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 108 GPa",
+    "seconds": 44.1
+   }
+  },
+  "Gau-PBE": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 96.1 GPa",
+    "seconds": 45.2
+   }
+  },
+  "EXX": {
+   "qe": {
+    "ok": true,
+    "result": "bulk modulus 63.4 GPa",
+    "seconds": 80.7
+   }
+  }
+ },
+ "eos": {
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5885 A, B 83 GPa",
+    "seconds": 3.0
+   }
+  },
+  "PBE": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6153 A, B 79 GPa",
+    "seconds": 3.5
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5923 A, B 82 GPa",
+    "seconds": 3.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6335 A, B 76 GPa",
+    "seconds": 3.5
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6288 A, B 77 GPa",
+    "seconds": 3.5
+   }
+  }
+ },
+ "relax": {
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 15.5
+   }
+  },
+  "PBE": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 23.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 16.0
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 19.0
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 23.0
+   }
+  }
+ },
+ "converge": {
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 2.5
+   }
+  },
+  "PBE": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 3.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 2.5
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 2.5
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 2.0
    }
   }
  }

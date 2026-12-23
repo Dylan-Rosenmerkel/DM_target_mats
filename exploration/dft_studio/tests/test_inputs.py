@@ -1,7 +1,9 @@
 """Every goal, in every program that offers it, must give input files that are at least well formed."""
 
 import json
+import os
 import re
+import shutil
 
 import numpy as np
 import pytest
@@ -316,6 +318,31 @@ def test_coupling_needs_grids_that_fit_together(si):
     assert [x for x in advisor.validate(al, p, 'tc') if 'momentum' in x['text']]
     p['spin'] = True
     assert [x for x in advisor.validate(al, p, 'tc') if 'non-magnetic' in x['text']]
+    p['spin'], p['options'] = (
+        False,
+        {'qgrid': [1, 1, 1], 'fermi_factor': 2},
+    )  # the sound waves have no energy there: matdyn.x writes NaN
+    assert [x for x in advisor.validate(al, p, 'tc') if 'not defined' in x['text']]
+    with pytest.raises(ValueError, match='more than one momentum'):
+        workflow.prepare(request(al, 'tc', 'qe', options=p['options']))
+
+
+def test_dispersion_and_one_atom():
+    """d3hess.x of Quantum ESPRESSO 7.6 crashes when the cell holds one atom: say so before the run, not after."""
+    with pytest.raises(ValueError, match='single atom'):
+        workflow.prepare(request(bulk('Al', 'fcc', a=4.05), 'tc', 'qe', functional='PBE+D3'))
+    workflow.prepare(request(bulk('Al', 'fcc', a=4.05), 'tc', 'qe', functional='PBE+D2'))
+
+
+def test_spectrum_without_numbers_is_an_error(tmp_path):
+    """NaN must not reach a page: it would lose the whole section without a word."""
+    source = os.path.join(server.ROOT, 'examples', 'example-Al-tc')
+    folder = shutil.copytree(source, tmp_path / 'run')
+    job = json.loads((folder / 'job.json').read_text())
+    text = (folder / 'a2F.dos1').read_text()
+    (folder / 'a2F.dos1').write_text(re.sub(r'(?m)^(\s*\d\S+\s+)\S+', r'\1NaN', text))
+    with pytest.raises(ValueError, match='wrote no numbers into a2F.dos1'):
+        qe_coupling.collect(str(folder), job)
 
 
 def test_goals_that_need_a_gap_refuse_metals():
