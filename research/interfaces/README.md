@@ -985,6 +985,13 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | gallium | +0.09 | 0.00-0.02 | 0.04-0.09 |
   | indium | +0.36 | 0.17-0.27 | 0.25-0.37 |
   A gallium contact would then hold a hole for 0.2 s at most at 40 K, and stay well below Ec(InAs) (0.22-0.24). DFT test running: the same contacts with 8 more silicon planes (`interface_states.py --thick 8`).
+- **Thick-silicon test of the gallium contact (17 silicon planes, 2.4 nm): the model above was wrong for it.** The level does not sink, it sits at +0.115 eV (+0.09 in the thin cell), while the out-of-phase partner
+  comes up from -0.65 to -0.26 eV as it should. Its weight falls by a factor 3 from the contact to the middle of the silicon, so it is a true bound state, spread over ~1 nm. Removing the coupling that is left gives
+  0.08 eV; so **0.08-0.12 eV for one contact on a GaP film, and roughly 0.12-0.17 under an InAs-like film** (its band edge is closer). That still lies below Ec(InAs) (0.22-0.24), but a caught hole stays: at 40 K
+  0.2 s for 0.09 eV, 20 min for 0.12, months for 0.15. The line-up itself is converged: the potential step changes by 5 meV between 9 and 17 silicon planes.
+- **GaP|Si(110), the face without charged planes: -0.306 eV (at the materials' own lattice constants; -0.325 at the common one). The midpoint of the two Si(100) contacts is -0.308.** Independent geometry, same
+  value: the contact term is +-0.31 eV around the non-polar value, as the charge count says, and the rule 'non-polar value -+ contact term' used for InAs and InAsSb holds for GaP. (Relaxation stopped after 7 steps on a
+  soft shear mode, largest force component about 5e-3 Ry/bohr.)
 - **Idea: start the InAs film with one Ga-P layer** (`Si | Si/Ga | P | Ga-or-In | As ...`). The shift comes from the charge count and stays (-0.62 against -0.68 eV with In-As), while the contact has the shallow gallium
   level. One layer (0.27 nm) is thin enough to tunnel through; a thick GaP layer would be a barrier (0.4 eV). First test: `GaAs_GaP_III`, a GaAs film (valence band higher than GaP) on one Ga-P layer.
 - Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
