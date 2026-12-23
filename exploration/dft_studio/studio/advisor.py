@@ -147,6 +147,18 @@ def unpaired_electrons(at, kind, known=None):
     return int(known or sum(at.numbers) % 2) or None
 
 
+def partners(e, els):
+    """The elements of a crystal that leave the d electrons of `e` on their atom, as in an insulator, and so call for a Hubbard U.
+    Oxides, halides, nitrides and sulfides usually do. Manganese keeps its half-filled shell next to Se and Te as well (MnTe has a gap
+    above 1 eV); the sulfides of cobalt are metals."""
+    hold = {'O', 'F', 'Cl', 'Br', 'I', 'N', 'S'}
+    if e == 'Mn':
+        hold |= {'Se', 'Te'}
+    elif e == 'Co':
+        hold -= {'S'}
+    return hold & set(els)
+
+
 def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=False, unpaired=None):
     """-> {params, cutoffs: {engine: eV}, reasons: [{key, text}], functionals: {id: {fit, why}}, ...}."""
     els = sorted(set(at.get_chemical_symbols()))
@@ -164,10 +176,10 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     if goal == 'magnetic':
         mag = [e for e in els if e in magnetism.MOMENT]
     unpaired = unpaired_electrons(at, kind, unpaired)
-    held = {'O', 'F', 'Cl', 'S', 'N'} & set(
-        els
-    )  # partners that leave the d electrons on their atom; f electrons stay there anyway
-    localized = [e for e in mag if e in M.HUBBARD_U and (held or e in M.LANTHANIDES)]
+    given = at.get_initial_magnetic_moments().any()
+    holders = {e: partners(e, els) for e in mag if e in M.HUBBARD_U and not metal or e in M.LANTHANIDES}
+    localized = [e for e, near in holders.items() if near or e in M.LANTHANIDES]
+    held = set().union(*(holders[e] for e in localized))
     if goal == 'magnetic' and gap is None and not localized:
         metal = True  # most magnets without localised electrons are
     where = ', '.join(localized) + (f' with {"/".join(sorted(held))}' if held else '')
@@ -371,6 +383,8 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             + (
                 'Every arrangement starts from large moments, which then settle.'
                 if goal == 'magnetic'
+                else 'The run starts from the order of the moments in this structure.'
+                if given
                 else 'The run starts from a ferromagnetic guess; the goal "Magnetic order" compares it with other arrangements.'
             ),
         )
@@ -609,6 +623,9 @@ def validate(at, p, goal):
             W(
                 f'This cell is not the smallest one: {len(at)} atoms instead of {n}. The time grows with about the fourth power.'
             )
+    moments = at.get_initial_magnetic_moments()
+    if p.get('spin') and en['id'] == 'qe' and moments.min() < 0 < moments.max():
+        E('Moments that point both ways are set up for GPAW, VASP and ABINIT here, not for Quantum ESPRESSO.')
     if goal == 'magnetic':
         n = len(magnetism.orders(at, int(o.get('most') or 4), int(o.get('atoms') or 16)))
         if not magnetism.elements(at):

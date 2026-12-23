@@ -45,7 +45,8 @@ Only the parts that belong to the calculation are present.
 | `wannier` | `functions` [centre, spread], `omega`, `grid_error_meV`, `path_error_meV`, `bands`, `window` |
 | `gw` | `points` [k, and for each band: `dft`, `gw` (energies), `Z`, `exx`, `sigma`, `vxc`], `bands` (first and last), `bad` (states whose Z lies outside 0.4 to 1.05: not used), settings. `gap` and `gap_path` hold the corrected gap |
 | `topology` | `nu` (four invariants, one for a layer), `points` [k, `odd`: filled pairs of odd parity, `levels`: energy and parity around the gap], `planes` [Wannier centres against momentum, `odd`], `layer` |
-| `coupling` | electron–phonon: `width_eV` (ten widths of the Fermi surface) and for each `dos` (states per eV and spin), `direct` (coupling and mean energy, summed over the computed momenta), `spectra` (`w` in meV, `a2f`); `modes` [q, weight, energies, coupling of each mode at each width]; `qgrid`, `fine`, `pressure_GPa` |
+| `coupling` | electron–phonon: `width_eV` (ten widths of the Fermi surface) and for each `dos` (states per eV and spin), `direct` (coupling and mean energy, summed over the computed momenta), `spectra` (`w` in meV, `a2f`); `modes` [q, weight, energies, coupling of each mode at each width]; `qgrid`, `fine`, `pressure_GPa`; `phase`: factors that correct the number of electron pairs (`point`, `cell`: [q][width]) and the tetrahedron `dos` |
+| `magnetic` | `runs` [name, cell and atoms, `start` (moments at the start), `moments`, `total`, `energy` or `failed`, `kpts`, `gap`]: every arrangement and, in the same cell, the ferromagnet; `axis` [direction in words, unit vector, energy with spin-orbit coupling] |
 | `converge` | `ecut` and `kpts` series: setting, energy, gap, time |
 | `bulk`, `bulk_a`, `bulk_b`, `profile` | surfaces and interfaces: reference crystals and the averaged potential |
 | `host`, `charges`, `mu`, `nshell` | defects: host crystal, energy of each charge state, chemical potentials |

@@ -5,7 +5,10 @@ import pytest
 from ase.build import bulk
 from ase.spacegroup import crystal
 
+from studio import advisor, library, magnetic_order
 from studio import magnetism as M
+from studio import structures as S
+from studio.engines import gpaw, vasp
 
 
 def lattice(kind, a=4.0):
@@ -129,9 +132,6 @@ def test_the_wrong_arrangement_is_noticed():
 
 def test_magnetic_layers_far_apart_are_seen():
     """MnBi2Te4: the layers of Mn are 13.6 Angstrom apart, and it orders ferromagnetic in them, antiferromagnetic between them."""
-    from studio import library
-    from studio import structures as S
-
     at = S.from_dict(library.get('cur-MnBi2Te4-mnbi2te4'))
     O = M.orders(at)
     assert any(o['planes'] == ('[0 0 1]', '↑↓') and signature(o) == [(6, 6), (6, 6)] for o in O)
@@ -183,10 +183,112 @@ def test_the_cost_of_an_axis_is_recovered_from_a_few_directions():
     n = np.ones(3) / np.sqrt(3)
     true = 0.3 * (np.outer(n, n) - np.eye(3) / 3)
     ways = [v for _, v in M.directions(o['atoms'], o['spins'])]
-    T, error = M.tensor(o['atoms'], o['spins'], ways, [7 + v @ true @ v for v in ways])
-    assert np.allclose(T, true, atol=1e-8) and error < 1e-8
+    T = M.tensor(o['atoms'], o['spins'], ways, [7 + v @ true @ v for v in ways])
+    assert np.allclose(T, true, atol=1e-8)
     cost, v = np.linalg.eigh(M.dipole_tensor(o['atoms'], [5 * s for s in o['spins']]))
     assert (
         M.name_axis(v[:, 2], 4.445 * np.eye(3)) == '[1 1 1]'
     )  # MnO: the dipoles keep the moments in the plane across [1 1 1]
     assert cost[1] - cost[0] < 1e-3 * (cost[2] - cost[0])
+
+
+def antiferromagnet():
+    """MnO with alternating (111) layers, and the arrangement as orders() gives it."""
+    at = bulk('MnO', 'rocksalt', a=4.445)
+    kind = M.orders(at)[1]
+    both = kind['atoms'].copy()
+    both.set_initial_magnetic_moments(4.0 * np.array(kind['spins']))
+    return at, both
+
+
+def test_a_structure_carries_its_order():
+    """The order that was found goes into later runs: through the page, into the input files, and into the picture."""
+    at, both = antiferromagnet()
+    s = S.to_dict(both)
+    assert np.allclose(S.from_dict(s).get_initial_magnetic_moments(), s['moments'])
+    assert len(S.primitive(both)) == len(both) == 4  # the smaller cell cannot hold the order
+    assert min(S.view(both)['spins']) == -4 and 'moments' not in S.to_dict(at)
+    p = {**advisor.advise(both, 'bands')['params'], 'options': {}}
+    assert p['spin'] and not [x for x in advisor.validate(both, p, 'bands') if x['level'] == 'error']
+    assert any(
+        'Quantum ESPRESSO' in x['text'] for x in advisor.validate(both, {**p, 'engine': 'qe'}, 'bands')
+    )
+    job = {'name': 'MnO', 'goal': 'scf', 'structure': s, 'params': p, 'extra': {}}
+    want = [f'{m:g}' for m in s['moments']]
+    assert f'set_initial_magnetic_moments([{", ".join(want)}])' in gpaw.script(job)[0]
+    incar = vasp.build(job)['files']['INCAR']
+    assert sorted(incar.split('MAGMOM')[1].split('=')[1].split('\n')[0].split()) == sorted(want)
+
+
+def test_results_of_a_model_magnet():
+    """Energies made from known couplings, with a different error in every cell as a small cutoff gives: the couplings come back."""
+    at = bulk('MnO', 'rocksalt', a=4.445)
+    keys, joint = M.shells(at)
+    J, moment = np.array([-0.008, -0.006]), 4.5
+    runs = []
+    for i, k in enumerate(M.orders(at)):
+        n = sum(1 for s in k['spins'] if s)
+        for ferro in (True, False):
+            spins = np.abs(k['spins']) if ferro else np.array(k['spins'])
+            if not ferro and i == 0:
+                continue
+            pairs = M.alignment(k['atoms'], spins, keys)[: len(J)]
+            runs.append(
+                {
+                    'name': 'Ferromagnetic' if ferro else k['name'],
+                    'kpts': [4, 4, 4],
+                    'start': (4.0 * spins).tolist(),
+                    'cell': k['atoms'].cell[:].tolist(),
+                    'atoms': S.to_dict(k['atoms'])['atoms'],
+                    'energy': n * (-20.0 + 0.1 * i - float(pairs @ J) / 2),
+                    'moments': (moment * spins).tolist(),
+                    'total': moment * float(spins.sum()),
+                    'gap': {'metal': False, 'gap': 2.0},
+                }
+            )
+    x = magnetic_order.summary({'runs': runs})
+    assert x['kind'] == 'antiferromagnet' and x['names'][x['lowest']].endswith('[1 1 1] \u2191\u2193')
+    assert x['names'].count('Ferromagnetic') == 1 and x['between_cells_meV'] == pytest.approx(300, rel=0.01)
+    assert [v['value'] for v in x['exchange']['J']] == pytest.approx(J.tolist())
+    assert magnetic_order.found({'runs': runs}).get_initial_magnetic_moments().sum() == 0
+    assert '118 K' in magnetic_order.describe(library.get('cur-MnO-rocksalt')['magnet'])
+
+
+@pytest.mark.parametrize(
+    'name, U',
+    [
+        ('MnTe', {'Mn'}),  # semiconductors: d electrons stay on their atom
+        ('MnBi2Te4', {'Mn'}),
+        ('NiO', {'Ni'}),
+        ('NiS2', {'Ni'}),
+        ('CoS2', set()),  # metals
+        ('LaFeAsO', set()),
+        ('MnAs', set()),
+        ('Fe', set()),
+        ('EuCd2As2', {'Eu'}),  # f electrons stay anyway
+    ],
+)
+def test_a_hubbard_u_where_electrons_are_localised(name, U):
+    r = next(x for x in library.everything() if x['formula'] == name and x['id'].startswith('cur-'))
+    for goal in ('scf', 'magnetic'):
+        p = advisor.advise(S.from_dict(r), goal, gap=r.get('gap_exp'))['params']
+        assert set(p['U']) == U and (p['functional'] == 'PBE+U') == bool(U)
+
+
+def test_the_symmetry_of_the_crystal_not_of_the_cell():
+    """A ferromagnet in a doubled cell is still cubic: its three edges are equal, and nothing of second order is left."""
+    at = bulk('MnO', 'rocksalt', a=4.445)
+    twice = next(k for k in M.orders(at) if k['name'].endswith('[0 0 1] \u2191\u2193'))
+    ferro = np.abs(twice['spins'])
+    assert (
+        len(M.rotations(twice['atoms'], ferro)) == 48 > len(M.rotations(twice['atoms'], ferro, crystal=False))
+    )
+    names, ways = zip(*M.directions(twice['atoms'], ferro))
+    groups = M.equal_ways(twice['atoms'], ferro, np.array(ways))
+    assert [names[i] for i in groups[0]] == ['[0 0 1]', '[1 0 0]'] and len(groups) == 3
+    assert (
+        np.abs(M.tensor(twice['atoms'], ferro, np.array(ways), np.arange(len(ways), dtype=float))).max()
+        < 1e-9
+    )
+    # with the moments alternating along [0 0 1] this direction is special
+    assert len(M.rotations(twice['atoms'], twice['spins'])) == 16

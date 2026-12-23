@@ -258,8 +258,17 @@ def _supercell(prim, M):
     return c
 
 
-def _rotations(at, spins):
-    """The rotations (Cartesian) that map an arrangement onto itself, or onto the one with every moment turned round."""
+def rotations(at, spins, crystal=True):
+    """The rotations (Cartesian) that map an arrangement onto itself, or onto the one with every moment turned round.
+
+    crystal: all of them, also when `at` is a larger cell than the arrangement needs. Otherwise only those that keep this cell, which are the
+    ones that a calculation in it with its grid of k-points respects."""
+    if crystal:
+        kinds = 3 * at.numbers + np.sign(spins).astype(int) + 1
+        cell, x, kinds = S.spglib.standardize_cell(
+            (at.cell[:], at.get_scaled_positions(), kinds), to_primitive=True, no_idealize=True, symprec=1e-3
+        )
+        at, spins = Atoms(numbers=kinds // 3, cell=cell, scaled_positions=x, pbc=True), kinds % 3 - 1
     ops = S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
     f, s = at.get_scaled_positions(), np.sign(spins)
     C = at.cell[:].T
@@ -269,11 +278,12 @@ def _rotations(at, spins):
         image = np.linalg.norm((d - np.round(d)) @ at.cell[:], axis=2).argmin(axis=1)
         if np.array_equal(s[image], s) or np.array_equal(s[image], -s):
             out.append(C @ r @ np.linalg.inv(C))
-    return out
+    return list({np.round(r, 6).tobytes(): r for r in out}.values())
 
 
 def directions(at, spins):
-    """Axes to try for the moments of an arrangement: [(name, Cartesian unit vector)], one of each kind that its symmetry makes equal."""
+    """Axes to try for the moments of an arrangement: [(name, Cartesian unit vector)], one of each kind that is equal in this cell. Some may
+    be equal in the crystal but not in the cell; how far their energies differ then shows the numerical error."""
     usual = S.conventional(at).cell[:]
     n = S.analyse(at)['spacegroup'] or 1
     faces = [(1, 1, 0), (1, 0, 1), (0, 1, 1), (1, -1, 0), (1, 0, -1), (0, 1, -1)]
@@ -284,7 +294,7 @@ def directions(at, spins):
         ways += [(1, 1, 0), (1, 2, 0), (2, 1, 0), (1, -1, 0)]
     elif n >= 75:
         ways += [(1, 1, 0), (1, -1, 0)]
-    turns, out = _rotations(at, spins), []
+    turns, out = rotations(at, spins, crystal=False), []
     for w in ways:
         v = np.array(w) @ usual
         v /= np.linalg.norm(v)
@@ -305,11 +315,12 @@ def dipole_tensor(at, moments, reach=45.0):
 
 
 def tensor(at, spins, ways, energies):
-    """The symmetric T for which n.T.n + constant comes closest to the energies found for some directions n. Directions that the
-    symmetry of the arrangement makes equal are added first. -> (T without its average, largest error)."""
+    """The symmetric T, without its average, for which n.T.n + constant comes closest to the energies found for some directions n. Directions
+    that the symmetry of the arrangement makes equal are added first; in a cubic ferromagnet nothing is then left of T."""
     N, E = [], []
+    turns = rotations(at, spins)
     for v, e in zip(ways, energies):
-        for r in _rotations(at, spins):
+        for r in turns:
             N.append(r @ np.array(v))
             E.append(e)
     N, E = np.array(N), np.array(E)
@@ -319,7 +330,20 @@ def tensor(at, spins, ways, energies):
     T = np.zeros((3, 3))
     for (a, b), v in zip(pairs, x):
         T[a, b] = T[b, a] = v
-    return T - np.eye(3) * np.trace(T) / 3, float(np.abs(X @ x + E.mean() - E).max())
+    return T - np.eye(3) * np.trace(T) / 3
+
+
+def equal_ways(at, spins, ways):
+    """Groups of directions (lists of indices) that the symmetry of the arrangement makes equal."""
+    turns, groups = rotations(at, spins), []
+    for i, v in enumerate(ways):
+        for g in groups:
+            if any(abs(abs(v @ r @ ways[g[0]]) - 1) < 1e-4 for r in turns):
+                g.append(i)
+                break
+        else:
+            groups.append([i])
+    return groups
 
 
 def name_axis(v, usual):

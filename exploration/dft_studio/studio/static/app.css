@@ -2151,6 +2151,42 @@ dialog.seek .keys kbd {
     gap: 10px;
   }
 }
+/* ---- report: one column, made for paper */
+.report {
+  display: grid;
+  gap: 56px;
+  max-width: 780px;
+}
+.report article,
+.report section {
+  min-width: 0;
+}
+.report article > * + * {
+  margin-top: 40px;
+}
+.report .masthead {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.prose {
+  max-width: 68ch;
+  line-height: 1.65;
+}
+.refs {
+  margin: 0;
+  padding-left: 26px;
+  font-size: 0.87rem;
+  line-height: 1.7;
+}
+.report .fine {
+  font-size: 0.87rem;
+}
+.report section > .kv,
+.report section > .refs {
+  margin-top: 12px;
+}
+.report .masthead dd {
+  text-wrap: balance;
+}
 @media (max-width: 760px) {
   body {
     grid-template-columns: minmax(0, 1fr);
@@ -2203,7 +2239,8 @@ dialog.seek .keys kbd {
     padding: 24px 18px 64px;
   }
   .g2,
-  .asks {
+  .asks,
+  .report .masthead {
     grid-template-columns: minmax(0, 1fr);
   }
   .grid {
@@ -2261,7 +2298,7 @@ dialog.seek .keys kbd {
 @media print {
   #nav,
   .tools,
-  button,
+  button:not(.ranks button),
   .viewer .bar {
     display: none !important;
   }
@@ -2269,7 +2306,39 @@ dialog.seek .keys kbd {
     display: block;
     background: #fff;
   }
-  .card {
+  main {
+    padding: 0;
+    max-width: none;
+  }
+  .card,
+  .report figure,
+  .report .chart,
+  .report .viewer,
+  .report tr,
+  .report .it,
+  .report .fine,
+  .report .trust > div {
     break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  .report {
+    max-width: none;
+  }
+  .report article + article {
+    break-before: page;
+  }
+  .report a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .crumb,
+  .report details:not([open]) {
+    display: none;
+  }
+  .report .masthead {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }

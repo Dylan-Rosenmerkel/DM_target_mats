@@ -80,7 +80,8 @@ def cell_mean(x, points):
 def correction(cell, e, ef, widths, q, qgrid):
     """Factors for lambda_q(w). e: band energies on the whole k-point grid (eV); q: momenta in units of the steps of that grid.
 
-    -> {dos: states at the Fermi level (per eV, spin and cell; tetrahedron method), point: [q][width], cell: [q][width]}. `point` takes X_q at
+    -> {dos: states at the Fermi level (per eV, spin and cell; tetrahedron method), dense: the same from the interpolated bands, point:
+    [q][width], cell: [q][width]}. The two densities of states agree when the k-point grid is dense enough. `point` takes X_q at
     the momentum itself (its cell for q = 0) and gives the answer; `cell` takes the mean over the cell of every momentum. The two agree when
     the momentum grid is dense enough."""
     from ase.dft.dos import linear_tetrahedron_integration
@@ -107,6 +108,7 @@ def correction(cell, e, ef, widths, q, qgrid):
     dos = linear_tetrahedron_integration(np.array(cell), e, np.array([ef - 0.02, ef, ef + 0.02])).mean()
     return {
         'dos': float(dos),
+        'dense': dense,
         'point': (best[:, None] / now).round(5).tolist(),
         'cell': (mean[:, None] / now).round(5).tolist(),
     }

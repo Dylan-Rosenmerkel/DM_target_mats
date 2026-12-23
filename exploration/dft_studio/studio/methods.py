@@ -495,6 +495,17 @@ def starting_moments(symbols, p):
     return {e: MAGMOM[e] for e in els if e in MAGMOM} or dict.fromkeys(els, 1.0)
 
 
+def initial_moments(s, p):
+    """The moment every atom of a structure starts with, None without spin: the structure's own, or starting_moments()."""
+    if not p.get('spin'):
+        return None
+    symbols = [a[0] for a in s['atoms']]
+    if any(s.get('moments') or []):
+        return [float(m) for m in s['moments']]
+    start = starting_moments(symbols, p)
+    return [start.get(e, 0.0) for e in symbols]
+
+
 def get(table, i):
     for r in table:
         if r['id'] == i:

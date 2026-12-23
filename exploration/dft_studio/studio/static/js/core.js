@@ -405,7 +405,7 @@ function item(i) {
     : i.value == null
       ? '–'
       : typeof i.value === 'string'
-        ? i.value.replace(/^\w/, c => c.toUpperCase())
+        ? ang(i.value).replace(/^\w/, c => c.toUpperCase())
         : i.value;
   return h(
     'div.it',

@@ -19,6 +19,7 @@ def build(job):
     p, g, s = job['params'], job['goal'], job['structure']
     f = M.functional(p['functional'])
     at = from_dict(s)
+    at.set_initial_magnetic_moments(M.initial_moments(s, p))
     at = at[np.argsort(at.numbers, kind='stable')]
     els = list(dict.fromkeys(at.get_chemical_symbols()))
     o = p.get('options') or {}
@@ -37,8 +38,7 @@ def build(job):
     if p.get('soc'):
         I.update(LSORBIT=True, GGA_COMPAT=False)
     elif p.get('spin'):
-        start = M.starting_moments(at.get_chemical_symbols(), p)
-        I.update(ISPIN=2, MAGMOM=' '.join(f'{start.get(e, 0.0):g}' for e in at.get_chemical_symbols()))
+        I.update(ISPIN=2, MAGMOM=' '.join(f'{m:g}' for m in at.get_initial_magnetic_moments()))
         if p.get('unpaired'):
             I['NUPDOWN'] = int(p['unpaired'])
     if p.get('U') and f.get('needs_U'):

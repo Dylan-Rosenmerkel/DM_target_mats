@@ -247,7 +247,9 @@ def relaxed(job, r):
     """Last geometry of a relaxation as a structure record (symmetry restored to 0.01 A so that later runs stay cheap)."""
     f = r['relax']['frames'][-1]
     sy = [a[0] for a in job['structure']['atoms']]
-    return {'cell': f['cell'], 'atoms': [[e, *map(float, x)] for e, x in zip(sy, f['pos'])]}
+    out = {'cell': f['cell'], 'atoms': [[e, *map(float, x)] for e, x in zip(sy, f['pos'])]}
+    moments = job['structure'].get('moments')
+    return {**out, 'moments': moments} if moments else out
 
 
 # ---------------------------------------------------------------- recipes

@@ -64,8 +64,7 @@ def build(job):
         f'nsppol {2 if spin else 1}',
     ]
     if spin:
-        start = M.starting_moments([a[0] for a in s['atoms']], p)
-        L += ['spinat'] + [f'  0 0 {start.get(a[0], 0.0):g}' for a in s['atoms']]
+        L += ['spinat'] + [f'  0 0 {m:g}' for m in M.initial_moments(s, p)]
         if p.get('unpaired'):
             L.append(f'spinmagntarget {int(p["unpaired"])}')
     tol = f'{min(1e-8, float(p["conv"]) ** 1.5):.1e}'

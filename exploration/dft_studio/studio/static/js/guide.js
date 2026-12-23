@@ -239,7 +239,9 @@ GPAW adds the coupling after the self-consistent run; Studio uses its regular (Z
 
 ## Magnetism
 
-Tick "magnetic" for Fe, Co, Ni, Mn, Cr and rare earths, and for anything with an odd number of electrons per cell. The calculation starts from a guess of the moments and can get stuck in a wrong pattern. Try more than one: ferromagnetic and antiferromagnetic have different energies and the lower one wins.
+Tick "magnetic" for Fe, Co, Ni, Mn, Cr and rare earths, and for anything with an odd number of electrons per cell. The calculation starts from moments that all point the same way. Many materials prefer another pattern: the goal [Magnetic order](#/guide/magnets) compares several.
+
+Molecules such as O2, NO and radicals have unpaired electrons. Studio knows their number for the molecules it ships, and assumes one for any other molecule with an odd number of electrons.
 
 ## Crowded d and f shells
 
@@ -436,6 +438,39 @@ The mathematics is exact, the band structure is not. PBE makes gaps too small an
 `,
   },
   {
+    id: 'magnets',
+    group: 'Properties',
+    title: 'Magnetic order',
+    text: `
+An atom with an unfilled d or f shell is a small magnet. In a crystal these moments point in the same direction (**ferromagnet**, iron), alternate and cancel (**antiferromagnet**, MnO), or alternate without cancelling (**ferrimagnet**, magnetite). Which one wins is decided by a few thousandths of an eV per atom, so it has to be computed, and with care.
+
+## What Studio does
+
+It writes down the simplest arrangements of the moments, layer by layer: \`[1 1 1] ↑↓\` means that the layers perpendicular to the direction [1 1 1] alternate. Every arrangement is computed, and next to it the ferromagnet **in the same cell with the same k-points**. Only that difference counts. Between two cells even the same ferromagnet can differ by more than the answer: in KMnF3 by 113 meV with a small cutoff, where the arrangements lie 11 meV apart.
+
+## From energies to a temperature
+
+The energies are translated into couplings J between neighbouring moments.
+
+$ E = E₀ − Σ J e₁·e₂,     J > 0: parallel, J < 0: antiparallel
+
+- **Ordering temperature**: two estimates from the same couplings. Mean field ignores that neighbours fluctuate together and lies too high. The spherical model includes it and is usually closer.
+- **Spin waves** (magnons): ripples in the order. Neutron scattering measures them directly, which makes them the best test of the couplings.
+- **Preferred axis**: spin-orbit coupling and the field of the other moments pin the moments to an axis or a plane. It costs micro-eV, a thousand times less than the order itself.
+
+## How far to trust it
+
+- Couplings depend on **U**, roughly as 1/U in insulators. Without a U they come out too large.
+- One arrangement more than there are couplings shows whether the model fits. The page gives the misfit.
+- In metals the moments change their size when they turn. Read the couplings as a guide only.
+- Only moments along one line are tried. Triangular and spiral orders need another program.
+
+## Magnets as dark-matter detectors
+
+A particle that couples to the spin of the electron can create a single magnon. The threshold is the energy of the magnon, a few meV, far below any band gap: [Trickle, Zhang and Zurek (2020)](https://arxiv.org/abs/1905.13744).
+`,
+  },
+  {
     id: 'superconductors',
     group: 'Properties',
     title: 'Superconductors',
@@ -455,7 +490,8 @@ In most superconductors the electrons are bound in pairs by vibrations: one elec
 
 ## Reading the result
 
-- The coupling must not depend on the **width of the Fermi surface**. Studio computes ten widths and takes the plateau; its size is the error bar.
+- The coupling must not depend on the **width of the Fermi surface**. Studio computes ten widths and then counts the electron pairs at the Fermi level again on a much denser grid, which removes most of the dependence ([Koretsune and Arita 2017](https://arxiv.org/abs/1610.09441)). What is left goes into the error.
+- The **momentum grid** has the same kind of test. In MgB2 a grid of 4 × 4 × 3 is still 15 % off.
 - **Imaginary vibrations** mean the crystal wants to distort. Then the critical temperature means nothing yet.
 - Cuprates, iron pnictides and heavy-fermion metals pair in other ways. A computed Tc far below the measured one is the sign.
 - A single λ for the whole Fermi surface is an average. MgB2, where one group of electrons couples much more strongly than the rest, comes out too low.

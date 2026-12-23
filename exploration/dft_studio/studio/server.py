@@ -34,10 +34,12 @@ from . import (
     dm,
     importer,
     library,
+    magnetic_order,
     pictures,
     propose,
     providers,
     pseudofiles,
+    report,
     runner,
     superconductivity,
     workflow,
@@ -117,6 +119,8 @@ def structure(q):
         x = read_json(os.path.join(runner.folder(q['job']), 'results.json'), {})
         r = {}
         at = S.from_dict(workflow.relaxed(j, x) if (x.get('relax') or {}).get('frames') else j['structure'])
+        if x.get('magnetic'):
+            at = magnetic_order.found(x['magnetic']) or at
     else:
         at = S.from_dict(q['structure'])
         r = {}
@@ -525,6 +529,7 @@ GET = {
     'jobs': lambda q: {'jobs': workflow.listing(), 'time': time.time()},
     'job': lambda q: workflow.results(q['id']),
     'sheet': lambda q: workflow.sheet(q['group']),
+    'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
     'speed': lambda q: speed(),
 }

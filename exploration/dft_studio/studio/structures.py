@@ -51,12 +51,14 @@ class StructureError(ValueError):
 
 def to_dict(at):
     # 12 decimals: with 8, the angle of a hexagonal cell is off by enough for GPAW to miss most of its symmetries
+    moments = at.get_initial_magnetic_moments()
     return {
         'cell': np.round(at.cell[:], 12).tolist(),
         'atoms': [
             [s, *np.round(p, 12).tolist()]
             for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions(wrap=False))
         ],
+        **({'moments': np.round(moments, 4).tolist()} if moments.any() else {}),
     }
 
 
@@ -68,7 +70,8 @@ def _symbols(syms):
 
 
 def from_dict(d):
-    """Atoms from {cell|cellpar, atoms} (every atom listed) or {cellpar, spacegroup, sites} (asymmetric unit, expanded by symmetry)."""
+    """Atoms from {cell|cellpar, atoms} (every atom listed) or {cellpar, spacegroup, sites} (asymmetric unit, expanded by symmetry).
+    `moments`, one for each listed atom, are the magnetic moments a calculation starts from."""
     try:
         if d.get('spacegroup') not in (None, '') and not d.get(
             'cell'
@@ -115,7 +118,16 @@ def from_dict(d):
         xyz = np.array([[float(v) for v in r[1:4]] for r in rows])
         if not np.isfinite(xyz).all():
             raise StructureError('atomic positions must be numbers')
-        return Atoms(els, scaled_positions=xyz, cell=cell, pbc=True)
+        moments = d.get('moments')
+        if moments and len(moments) != len(els):
+            raise StructureError('one magnetic moment for every atom is needed')
+        return Atoms(
+            els,
+            scaled_positions=xyz,
+            cell=cell,
+            pbc=True,
+            magmoms=[float(v) for v in moments] if moments else None,
+        )
     except StructureError:
         raise
     except Exception as e:  # noqa: BLE001
@@ -193,7 +205,9 @@ def write(at, fmt):
 
 
 def _std(at, primitive, symprec=1e-3):
-    if spglib is None:
+    if (
+        spglib is None or at.get_initial_magnetic_moments().any()
+    ):  # an order of the moments belongs to its cell
         return at
     r = spglib.standardize_cell(
         (at.cell[:], at.get_scaled_positions(), at.numbers), to_primitive=primitive, symprec=symprec
@@ -432,22 +446,25 @@ def _bonds(X, num):
 def view(at, max_atoms=700):
     """Cartesian atoms, bonds and cell for the 3D viewer (atoms on the cell boundary are repeated so that the cell looks complete)."""
     f = at.get_scaled_positions()
-    pts, num = [], []
-    for p, n in zip(f, at.numbers):
+    pts, num, spins = [], [], []
+    moments = at.get_initial_magnetic_moments()
+    for p, n, m in zip(f, at.numbers, moments):
         rng = [[0, 1] if abs(x) < 1e-3 else ([0, -1] if abs(x - 1) < 1e-3 else [0]) for x in p]
         for a in rng[0]:
             for b in rng[1]:
                 for c in rng[2]:
                     pts.append(p + [a, b, c])
                     num.append(n)
+                    spins.append(round(float(m), 3))
     if len(pts) > max_atoms:
-        pts, num = f, at.numbers
+        pts, num, spins = f, at.numbers, moments.tolist()
     X = np.array(pts) @ at.cell[:]
     num = np.array(num)
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
         'bonds': _bonds(X, num) if len(X) <= 1500 else [],
+        **({'spins': spins} if moments.any() else {}),
     }
 
 

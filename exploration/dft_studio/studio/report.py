@@ -1,0 +1,634 @@
+"""What a paper needs to say about a run: a methods paragraph, the references behind it, and BibTeX.
+
+Every sentence is made from the settings and results of the run itself, so it states what was done and nothing else. The text of
+methods() holds references as [@key]; collect() numbers them in order of appearance, over one run or several.
+"""
+
+import glob
+import os
+import re
+
+from . import library, runner
+from . import methods as M
+from . import structures as S
+
+
+def _aps(authors, title, volume, page, year, journal='Phys. Rev. B'):
+    """Physical Review: the DOI follows from volume and page."""
+    code = re.sub(r'[ .]', '', journal)
+    return authors, title, journal, volume, page, year, f'10.1103/{code}.{volume}.{page}'
+
+
+# key: authors ('others' for et al.), title, journal, volume, page or article number, year, DOI
+WORKS = {
+    'gpaw': (
+        'J. J. Mortensen and others',
+        'GPAW: An open Python package for electronic structure calculations',
+        'J. Chem. Phys.',
+        '160',
+        '092503',
+        2024,
+        '10.1063/5.0182685',
+    ),
+    'ase': (
+        'A. H. Larsen and others',
+        'The atomic simulation environment - a Python library for working with atoms',
+        'J. Phys.: Condens. Matter',
+        '29',
+        '273002',
+        2017,
+        '10.1088/1361-648X/aa680e',
+    ),
+    'paw': _aps('P. E. Blöchl', 'Projector augmented-wave method', '50', '17953', 1994),
+    'qe2009': (
+        'P. Giannozzi and others',
+        'QUANTUM ESPRESSO: a modular and open-source software project for quantum simulations of materials',
+        'J. Phys.: Condens. Matter',
+        '21',
+        '395502',
+        2009,
+        '10.1088/0953-8984/21/39/395502',
+    ),
+    'qe2017': (
+        'P. Giannozzi and others',
+        'Advanced capabilities for materials modelling with Quantum ESPRESSO',
+        'J. Phys.: Condens. Matter',
+        '29',
+        '465901',
+        2017,
+        '10.1088/1361-648X/aa8f79',
+    ),
+    'abinit': (
+        'X. Gonze and others',
+        'The Abinit project: Impact, environment and recent developments',
+        'Comput. Phys. Commun.',
+        '248',
+        '107042',
+        2020,
+        '10.1016/j.cpc.2019.107042',
+    ),
+    'vasp': _aps(
+        'G. Kresse and J. Furthmüller',
+        'Efficient iterative schemes for ab initio total-energy calculations using a plane-wave basis set',
+        '54',
+        '11169',
+        1996,
+    ),
+    'vasp_paw': _aps(
+        'G. Kresse and D. Joubert',
+        'From ultrasoft pseudopotentials to the projector augmented-wave method',
+        '59',
+        '1758',
+        1999,
+    ),
+    'oncv': _aps(
+        'D. R. Hamann', 'Optimized norm-conserving Vanderbilt pseudopotentials', '88', '085117', 2013
+    ),
+    'dojo': (
+        'M. J. van Setten and M. Giantomassi and E. Bousquet and M. J. Verstraete and D. R. Hamann and X. Gonze and G.-M. Rignanese',
+        'The PseudoDojo: Training and grading a 85 element optimized norm-conserving pseudopotential table',
+        'Comput. Phys. Commun.',
+        '226',
+        '39',
+        2018,
+        '10.1016/j.cpc.2018.01.012',
+    ),
+    'mp': _aps(
+        'H. J. Monkhorst and J. D. Pack',
+        'Special points for Brillouin-zone integrations',
+        '13',
+        '5188',
+        1976,
+    ),
+    'tetrahedron': _aps(
+        'P. E. Blöchl and O. Jepsen and O. K. Andersen',
+        'Improved tetrahedron method for Brillouin-zone integrations',
+        '49',
+        '16223',
+        1994,
+    ),
+    'dudarev': _aps(
+        'S. L. Dudarev and G. A. Botton and S. Y. Savrasov and C. J. Humphreys and A. P. Sutton',
+        'Electron-energy-loss spectra and the structural stability of nickel oxide: An LSDA+U study',
+        '57',
+        '1505',
+        1998,
+    ),
+    'spglib': (
+        'A. Togo and K. Shinohara and I. Tanaka',
+        'Spglib: a software library for crystal symmetry search',
+        'Sci. Technol. Adv. Mater. Methods',
+        '4',
+        '2384822',
+        2024,
+        '10.1080/27660400.2024.2384822',
+    ),
+    'phonopy': (
+        'A. Togo and I. Tanaka',
+        'First principles phonon calculations in materials science',
+        'Scr. Mater.',
+        '108',
+        '1',
+        2015,
+        '10.1016/j.scriptamat.2015.07.021',
+    ),
+    'dfpt': (
+        'S. Baroni and S. de Gironcoli and A. Dal Corso and P. Giannozzi',
+        'Phonons and related crystal properties from density-functional perturbation theory',
+        'Rev. Mod. Phys.',
+        '73',
+        '515',
+        2001,
+        '10.1103/RevModPhys.73.515',
+    ),
+    'birch': _aps(
+        'F. Birch', 'Finite Elastic Strain of Cubic Crystals', '71', '809', 1947, journal='Phys. Rev.'
+    ),
+    'response': _aps(
+        'J. Yan and J. J. Mortensen and K. W. Jacobsen and K. S. Thygesen',
+        'Linear density response function in the projector augmented wave method: Applications to solids, surfaces, and interfaces',
+        '83',
+        '245122',
+        2011,
+    ),
+    'gw': _aps(
+        'F. Hüser and T. Olsen and K. S. Thygesen',
+        'Quasiparticle GW calculations for solids, molecules, and two-dimensional materials',
+        '87',
+        '235132',
+        2013,
+    ),
+    'mlwf': _aps(
+        'N. Marzari and D. Vanderbilt',
+        'Maximally localized generalized Wannier functions for composite energy bands',
+        '56',
+        '12847',
+        1997,
+    ),
+    'wannier90': (
+        'G. Pizzi and others',
+        'Wannier90 as a community code: new features and applications',
+        'J. Phys.: Condens. Matter',
+        '32',
+        '165902',
+        2020,
+        '10.1088/1361-648X/ab51ff',
+    ),
+    'parity': _aps(
+        'L. Fu and C. L. Kane', 'Topological insulators with inversion symmetry', '76', '045302', 2007
+    ),
+    'flow': _aps(
+        'A. A. Soluyanov and D. Vanderbilt',
+        'Computing topological invariants without inversion symmetry',
+        '83',
+        '235401',
+        2011,
+    ),
+    'allen': _aps(
+        'P. B. Allen and R. C. Dynes',
+        'Transition temperature of strong-coupled superconductors reanalyzed',
+        '12',
+        '905',
+        1975,
+    ),
+    'phase': (
+        'T. Koretsune and R. Arita',
+        'Efficient method to calculate the electron-phonon coupling constant and superconducting transition temperature',
+        'Comput. Phys. Commun.',
+        '220',
+        '239',
+        2017,
+        '10.48550/arXiv.1610.09441',
+    ),
+    'defects': _aps(
+        'S. Lany and A. Zunger',
+        'Assessment of correction methods for the band-gap problem and for finite-size effects in supercell defect calculations: Case studies for ZnO and GaAs',
+        '78',
+        '235104',
+        2008,
+    ),
+}
+PROGRAM = {
+    'gpaw': ('GPAW', r'\|___\|_\|[^\n]*\n[^\n]*?- (\d[\w.]+)|- (\d+\.\d+\.\w+)\n', '[@gpaw,ase]'),
+    'qe': ('Quantum ESPRESSO', r'Program \w+ v\.([\w.]+)', '[@qe2009,qe2017]'),
+    'abinit': ('ABINIT', r'\.Version\s+([\w.]+)', '[@abinit]'),
+    'vasp': ('VASP', r'vasp\.([\w.]+)', '[@vasp,vasp_paw]'),
+}
+DIGITS = ('no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten')
+
+
+def version(folder, engine):
+    """The version of the program as its own output states it, or ''."""
+    if engine not in PROGRAM:
+        return ''
+    for f in (
+        'gpaw.txt',
+        'scf.out',
+        'log',
+        'OUTCAR',
+        *sorted(os.path.basename(x) for x in glob.glob(folder + '/*.out')),
+    ):
+        path = os.path.join(folder, f)
+        if not os.path.isfile(path):
+            continue
+        with open(path, errors='replace') as h:
+            m = re.search(PROGRAM[engine][1], h.read(4000))
+        if m:
+            return next(g for g in m.groups() if g)
+    return ''
+
+
+def _grid(n):
+    return ' × '.join(str(int(v)) for v in n)
+
+
+def _list(words):
+    words = [str(w) for w in words]
+    return words[0] if len(words) == 1 else ', '.join(words[:-1]) + ' and ' + words[-1]
+
+
+def _count(n, noun, plural=None):
+    return f'{DIGITS[n] if n <= 10 else n} {noun if n == 1 else plural or noun + "s"}'
+
+
+def _method(job, folder):
+    """Program, basis, cores."""
+    p, eng = job['params'], job['engine']
+    name, _, cite = PROGRAM.get(eng, (eng or 'an external program', '', ''))
+    v = version(folder, eng)
+    paw = eng in ('gpaw', 'vasp')
+    how = 'the projector augmented-wave method [@paw]' if paw else 'plane waves and pseudopotentials'
+    out = f'Density functional theory calculations were done with {name}{" " + v if v else ""} {cite}, which uses {how}.'
+    if p.get('ecut'):
+        ry = '' if paw else f' ({p["ecut"] / 13.605693:.0f} Ry)'
+        out += f' The orbitals were expanded in plane waves up to {p["ecut"]:g} eV{ry}.'
+    pseudo = (job.get('meta') or {}).get('pseudo_info') or {}
+    if pseudo:
+        files = sorted({x['file'] for x in pseudo.values() if x.get('file')})
+        paths = ' '.join(str(x) for x in ((job.get('meta') or {}).get('pseudos') or {}).values()).lower()
+        cite = ' [@dojo]' if 'dojo' in paths else ' [@oncv]' if 'oncv' in paths else ''
+        out += f' {"Pseudopotential" if len(files) == 1 else "Pseudopotentials"}{cite}: {_list(files)}.'
+    return out
+
+
+def _functional_keys(i):
+    """References of a functional: 'PBE+U' stands for PBE and for the +U."""
+    keys = []
+    for one in dict.fromkeys([i.split('+')[0], i]):
+        f = M.CUSTOM if one == 'libxc' else next((x for x in M.FUNCTIONALS if x['id'] == one), None)
+        if f and f.get('ref'):
+            keys.append(next((k for k, w in WORKS.items() if w[-1] == f['ref'][1]), 'xc:' + one))
+    return keys
+
+
+def _functional(job):
+    p = job['params']
+    f = M.functional_of(p)
+    name = ' + '.join(M.custom_check(p.get('xc'))) + ' of libxc' if p['functional'] == 'libxc' else f['name']
+    out = f'Exchange and correlation were described by {name}'
+    keys = _functional_keys(p['functional'])
+    if keys:
+        out += f' [@{",".join(keys)}]'
+    U = {e: u for e, u in (p.get('U') or {}).items() if u}
+    if U and f.get('needs_U'):
+        shells = [f'{u:g} eV on the {M.HUBBARD_L.get(e, "d")} shell of {e}' for e, u in U.items()]
+        out += f' with an effective Hubbard U of {_list(shells)}'
+    return out + '.'
+
+
+def _sampling(job):
+    p = job['params']
+    if job.get('molecule'):
+        return 'The molecule was placed in a periodic box and sampled at the Γ point.'
+    if not p.get('kpts'):
+        return ''
+    centred = 'Γ-centred ' if job['engine'] in ('gpaw', 'qe', 'abinit') else ''
+    out = f'The Brillouin zone was sampled on a {centred}grid of {_grid(p["kpts"])} k-points [@mp]'
+    if job['engine'] == 'qe' and p.get('smearing', 0) > 0.03:
+        kind = 'cold (Marzari-Vanderbilt)'
+    else:
+        kind = 'Gaussian' if job['engine'] == 'vasp' else 'Fermi-Dirac'
+    fixed = job['goal'] == 'dfpt' and ((p.get('options') or {}).get('fields', True))
+    return out + (
+        '.' if fixed or not p.get('smearing') else f' with {kind} smearing of {p["smearing"]:g} eV.'
+    )
+
+
+def _spin(job):
+    p, out = job['params'], []
+    if p.get('spin') and job['goal'] != 'magnetic':
+        start = job['structure'].get('moments') or []
+        kind = 'antiparallel' if start and min(start) < 0 < max(start) else 'parallel'
+        out.append(
+            f'The total spin was fixed at {_count(int(p["unpaired"]), "unpaired electron")}.'
+            if p.get('unpaired')
+            else f'The calculation was spin-polarised and started from {kind} moments.'
+        )
+    if p.get('soc'):
+        out.append(
+            'Spin-orbit coupling was added to the converged bands without further self-consistency.'
+            if job['engine'] == 'gpaw'
+            else 'Spin-orbit coupling was included self-consistently.'
+        )
+    return ' '.join(out)
+
+
+def _relax(p, o, r, x, job):
+    what = 'The cell and the atoms were' if p.get('relax_cell') else 'The atoms were'
+    out = f'{what} relaxed until no force exceeded {p["fmax"]:g} eV/Å'
+    return out + (', keeping the symmetry of the crystal.' if p.get('relax_cell') else '.')
+
+
+def _dos(p, o, r, x, job):
+    if job['engine'] == 'qe':
+        return 'The density of states was integrated with the tetrahedron method [@tetrahedron].'
+    return f'The density of states was broadened with a Gaussian of {float(o.get("width", 0.1)):g} eV.'
+
+
+def _eos(p, o, r, x, job):
+    e = r.get('eos') or {}
+    n = len(e.get('V') or []) or int(o.get('npoints', 7))
+    return (
+        f'The total energy was computed at {_count(n, "volume")}, the lattice constant varying by '
+        f'±{100 * float(o.get("range", 0.04)):g} %, and fitted with the Birch-Murnaghan equation of state [@birch].'
+    )
+
+
+def _optics(p, o, r, x, job):
+    q = r.get('optics') or {}
+    out = 'The dielectric function was computed in the random-phase approximation with local fields'
+    out += ' [@response]' if job['engine'] == 'gpaw' else ''
+    out += f' and a broadening of {q["eta"]:g} eV' if q.get('eta') else ''
+    if q.get('scissor'):
+        out += f'. Empty bands were shifted up by {q["scissor"]:.2f} eV to reproduce the gap'
+    return out + '.'
+
+
+def _phonons(p, o, r, x, job):
+    n = r.get('supercell') or o.get('supercell') or [2, 2, 2]
+    d = float(o.get('displacement', 0.02))
+    return (
+        f'Force constants were obtained by displacing atoms by {d:g} Å in a {_grid(n)} supercell and processed with '
+        'phonopy [@phonopy].'
+    )
+
+
+def _elastic(p, o, r, x, job):
+    d = float(o.get('strain', 0.006))
+    return (
+        f'The elastic constants are the slopes of the stress against strains of ±{100 * d:g} %, with the atoms relaxed '
+        'at each strain. The bulk and shear moduli are averages of the Voigt and Reuss bounds.'
+    )
+
+
+def _slab(p, o, r, x, job):
+    face = ''.join(str(v) for v in (job.get('extra') or {}).get('hkl') or [])
+    return (
+        f'The {"(" + face + ") " if face else ""}surface was modelled by a periodic slab with vacuum. Energies are measured from the '
+        'vacuum level, the band edges of the bulk placed by the average electrostatic potential.'
+    )
+
+
+def _interface(p, o, r, x, job):
+    e = job.get('extra') or {}
+    names = f'{e["nameA"]} and {e["nameB"]}' if e.get('nameA') else 'the two materials'
+    return (
+        f'The interface was modelled by a periodic superlattice of {names}. Band offsets follow from the averaged '
+        'electrostatic potential on both sides and the band edges of the separate bulk crystals.'
+    )
+
+
+def _defect(p, o, r, x, job):
+    n = len(job['structure']['atoms'])
+    out = f'The defect was placed in a periodic cell of {n} atoms{", which were then relaxed" if o.get("relax") else ""}.'
+    if not any(q['q'] if isinstance(q, dict) else q for q in (job.get('extra') or {}).get('charges') or []):
+        return out
+    return out + (
+        ' Charged states were corrected for their periodic images '
+        'with the screened Makov-Payne term in the form of Lany and Zunger [@defects].'
+    )
+
+
+def _dfpt(p, o, r, x, job):
+    d = r.get('dfpt') or {}
+    out = 'Vibrations were computed with density-functional perturbation theory [@dfpt]'
+    out += f' on a {_grid(d["qgrid"])} grid of momenta' if d.get('qgrid') else ''
+    if d.get('born'):
+        out += ', with the Born charges and the electronic dielectric tensor for the splitting of longitudinal and transverse modes'
+    return out + '.'
+
+
+def _tc(p, o, r, x, job):
+    c = r.get('coupling') or {}
+    out = 'Phonons and their coupling to the electrons at the Fermi level were computed with density-functional perturbation theory [@dfpt]'
+    if c.get('qgrid'):
+        out += f' on a {_grid(c["qgrid"])} grid of phonon momenta and a {_grid(c["fine"])} grid for the electrons'
+    out += '.'
+    if c.get('phase'):
+        out += (
+            ' The average over the Fermi surface was corrected for the finite smearing with the number of electron pairs on a dense '
+            'grid [@phase].'
+        )
+    return out + (
+        ' The transition temperature follows from the isotropic Eliashberg equations and, for comparison, from the formula of Allen '
+        'and Dynes [@allen].'
+    )
+
+
+def _tddft(p, o, r, x, job):
+    if job['engine'] == 'qe':
+        return 'The loss function at finite momentum was computed with time-dependent density-functional perturbation theory.'
+    t = r.get('tddft') or {}
+    kernels = [k for k in t.get('kernels') or {} if k != 'RPA']
+    out = ''
+    if t:
+        out = (
+            'The density response was computed within time-dependent density functional theory [@response], '
+        )
+        out += (
+            f'with the kernels {_list(kernels)} and'
+            if len(kernels) > 1
+            else f'with the {kernels[0]} kernel and'
+            if kernels
+            else 'in'
+        )
+        out += ' the random-phase approximation' + (' for comparison' if kernels else '')
+        out += f', {t["nbands"]} bands and {t["ecut"]:g} eV for local fields.' if t.get('nbands') else '.'
+    if r.get('casida'):
+        out += ' Excitation energies and oscillator strengths of the molecule are solutions of the Casida equation.'
+    return out.strip()
+
+
+def _wannier(p, o, r, x, job):
+    w = r.get('wannier') or {}
+    n = w.get('num_wann')
+    out = 'Maximally localised Wannier functions [@mlwf] were constructed with Wannier90 [@wannier90]'
+    return out + (f': {_count(int(n), "function")} per cell.' if n else '.')
+
+
+def _gw(p, o, r, x, job):
+    g = r.get('gw') or {}
+    out = (
+        'Quasiparticle energies were computed in one-shot GW (G0W0) on top of these orbitals [@gw], with '
+        + (
+            'the full frequency dependence of the screening'
+            if o.get('frequencies') == 'full'
+            else 'a plasmon-pole model'
+        )
+    )
+    if g.get('ecut'):
+        out += f' and plane waves up to {g["ecut"]:g} eV for the screening'
+        if g.get('extrapolated'):
+            out += ', extrapolated to infinite cutoff from three cutoffs'
+    return out + '.'
+
+
+def _topology(p, o, r, x, job):
+    t = r.get('topology') or {}
+    ways = []
+    if t.get('points'):
+        ways.append('the parities of the filled bands at the time-reversal invariant momenta [@parity]')
+    if t.get('planes'):
+        ways.append('the flow of the Wannier charge centres [@flow]')
+    return f'The Z2 invariants were determined from {_list(ways) if ways else "the filled bands"}, with spin-orbit coupling.'
+
+
+def _magnetic(p, o, r, x, job):
+    m = x.get('magnetic') or {}
+    n = len(m.get('names') or [])
+    out = (
+        f'{_count(n, "collinear arrangement").capitalize()} of the moments {"was" if n == 1 else "were"} compared'
+        if n
+        else 'Collinear arrangements of the moments were compared'
+    )
+    out += ', each with the ferromagnet in the same cell and with the same k-points.'
+    J = (m.get('exchange') or {}).get('J') or []
+    if J:
+        out += (
+            f' The energies were mapped onto a Heisenberg model with couplings to {_count(len(J), "shell")} of neighbours, solved in the mean-field '
+            'and the spherical approximation for the ordering temperature and in linear spin-wave theory for the magnons.'
+        )
+    if m.get('axis'):
+        out += ' The preferred axis includes spin-orbit coupling, added to the converged bands, and the dipole field of the moments.'
+    return out
+
+
+SAY = {
+    'relax': _relax,
+    'bands': lambda *a: (
+        'The bands along lines of high symmetry were computed with the converged density held fixed.'
+    ),
+    'dos': _dos,
+    'eos': _eos,
+    'optics': _optics,
+    'phonons': _phonons,
+    'elastic': _elastic,
+    'slab': _slab,
+    'interface': _interface,
+    'defect': _defect,
+    'dfpt': _dfpt,
+    'tc': _tc,
+    'tddft': _tddft,
+    'wannier': _wannier,
+    'gw': _gw,
+    'topology': _topology,
+    'magnetic': _magnetic,
+    'converge': lambda *a: (
+        'The cutoff and the k-point grid were varied one at a time until energy and gap no longer changed.'
+    ),
+}
+
+
+def _structure(job):
+    """Where the structure came from, as far as the run knows."""
+    try:
+        m = library.get(job.get('material_id') or '')
+    except (KeyError, ValueError):
+        m = {}
+    at = S.from_dict(job['structure'])
+    if job.get('molecule'):
+        return ''
+    info = S.analyse(at) if len(at) < 300 else {}
+    out = f'The cell holds {_count(len(at), "atom")}'
+    if info.get('sg_symbol'):
+        out += f' (space group {info["sg_symbol"]}, determined with spglib [@spglib])'
+    return out + (
+        f'. Structure: {m["ref"].rstrip(".")}.' if isinstance(m.get('ref'), str) and m['ref'] else '.'
+    )
+
+
+def methods(job, r, extra, folder):
+    """The paragraph, with references as [@key]. A functional that WORKS does not list has the key 'xc:' + its id."""
+    p = job['params']
+    say = SAY.get(job['goal'])
+    parts = [
+        _method(job, folder),
+        _functional(job),
+        _sampling(job),
+        _spin(job),
+        _structure(job),
+        say(p, p.get('options') or {}, r, extra, job) if say else '',
+    ]
+    return ' '.join(x for x in parts if x)
+
+
+def _work(key):
+    """{text, doi, bib} of one reference."""
+    if key.startswith('xc:'):
+        text, doi = (M.get(M.FUNCTIONALS, key[3:]) if key[3:] != 'libxc' else M.CUSTOM)['ref']
+        label = 'functional-' + re.sub(r'[^A-Za-z0-9]+', '-', key[3:]).strip('-').lower()
+        return {
+            'text': text,
+            'doi': doi or '',
+            'bib': f'@misc{{{label},\n  note = {{{text}}},\n  doi = {{{doi or ""}}}\n}}',
+        }
+    authors, title, journal, volume, page, year, doi = WORKS[key]
+    names = [a.strip() for a in authors.split(' and ')]
+    if names[-1] == 'others':
+        who = names[0] + ' et al.'
+    else:
+        who = names[0] + ' et al.' if len(names) > 3 else _list(names)
+    bib = '\n'.join(
+        [
+            f'@article{{{key},',
+            f'  author = {{{authors}}},',
+            f'  title = {{{{{title}}}}},',
+            f'  journal = {{{journal}}},',
+            f'  volume = {{{volume}}},',
+            f'  pages = {{{page}}},',
+            f'  year = {{{year}}},',
+            f'  doi = {{{doi}}}',
+            '}',
+        ]
+    )
+    return {'text': f'{who}, {journal} {volume}, {page} ({year})', 'doi': doi, 'bib': bib}
+
+
+def number(texts):
+    """Replace [@a,b] by [1, 2], counting over all texts. -> (texts, keys in order)"""
+    keys = []
+
+    def one(m):
+        for k in m[1].split(','):
+            if k not in keys:
+                keys.append(k)
+        return '[' + ', '.join(str(n) for n in sorted(keys.index(k) + 1 for k in m[1].split(','))) + ']'
+
+    return [re.sub(r'\[@([^\]]+)\]', one, t) for t in texts], keys
+
+
+def collect(ids):
+    """The report of one run or several: {runs: [{id, methods}], references: [{text, doi}], bibtex}."""
+    from . import workflow
+
+    found = [workflow.results(i) for i in ids]
+    texts = [
+        methods(d['job'], d['results'], d.get('extra') or {}, runner.folder(d['job']['id'])) for d in found
+    ]
+    texts, keys = number(texts)
+    works = [_work(k) for k in keys]
+    return {
+        'runs': [{'id': d['job']['id'], 'methods': t} for d, t in zip(found, texts)],
+        'references': [{'text': w['text'], 'doi': w['doi']} for w in works],
+        'bibtex': '\n\n'.join(w['bib'] for w in works) + '\n',
+    }

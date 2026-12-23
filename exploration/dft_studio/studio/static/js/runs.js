@@ -901,7 +901,7 @@ const DRAW = {
         list,
         h(
           'p.muted.small',
-          'Arrows are the moments; atoms without one are pale. Click to see each arrangement.',
+          'Arrows are the moments; atoms without one are pale. Choose an arrangement to see it.',
         ),
       ),
     );
@@ -1640,6 +1640,12 @@ function nextSteps(d) {
       'optics',
       'Give the GW gap as the true gap there, and the absorption starts at the right energy.',
     );
+  if (g === 'magnetic' && d.extra.magnetic && d.extra.magnetic.kind !== 'none')
+    use(
+      'Bands in this order',
+      'bands',
+      'Starts from the arrangement that came out lowest. The gap of a magnet depends on its order.',
+    );
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
   if (g === 'tc')
     use('Density of states', 'dos', 'Shows which orbitals carry the electrons at the Fermi level.');
@@ -1884,6 +1890,105 @@ function repeatable(job) {
   return { params: p };
 }
 
+/* every setting of a run, for the table of its page and of a report */
+function settingsTable(job) {
+  const p = job.params;
+  const skip = new Set([
+    'options',
+    'functional',
+    'engine',
+    'quality',
+    '_disp',
+    '_strain',
+    '_cubic',
+    'ecut_nc',
+  ]);
+  const NAME = {
+    ecut: 'Cutoff (eV)',
+    kpts: 'k-points',
+    smearing: 'Smearing (eV)',
+    conv: 'Convergence',
+    fmax: 'Force target (eV/Å)',
+    soc: 'Spin-orbit',
+    spin: 'Magnetic',
+    U: 'Hubbard U',
+    relax_cell: 'Relax the cell',
+    xc: 'libxc parts',
+  };
+  const show = v =>
+    v === true
+      ? 'yes'
+      : v === false
+        ? 'no'
+        : Array.isArray(v)
+          ? v.join(' × ')
+          : v && typeof v === 'object'
+            ? Object.entries(v)
+                .map(([k, x]) => `${k} ${x}`)
+                .join(', ') || 'none'
+            : fmt(v);
+  return kv([
+    ['Functional', xcName(p)],
+    ['Program', program(job, true)],
+    ...Object.entries(p)
+      .filter(([k, v]) => !skip.has(k) && v != null)
+      .map(([k, v]) => [NAME[k] || k, show(v)]),
+    ...Object.entries(p.options || {}).map(([k, v]) => [k.replace(/_/g, ' '), show(v)]),
+  ]);
+}
+
+/* what a run is asked for; it stands first on its page */
+const FIRST = {
+  scf: ['gap', 'dm'],
+  bands: ['gap', 'dm'],
+  dos: ['dos'],
+  relax: ['relax'],
+  eos: ['eos'],
+  optics: ['optics-x'],
+  phonons: ['phonons'],
+  elastic: ['elastic'],
+  slab: ['slab'],
+  interface: ['interface'],
+  defect: ['defect'],
+  converge: ['converge'],
+  tddft: ['excitations', 'states', 'kernels', 'momentum', 'loss_line'],
+  dfpt: ['dfpt', 'phonons'],
+  wannier: ['wannier', 'gap'],
+  gw: ['gap', 'gw'],
+  topology: ['topology'],
+  magnetic: ['magnetic', 'exchange', 'axis', 'gap'],
+  tc: ['coupling', 'phonons'],
+};
+/* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */
+function sectionsOf(d) {
+  const { results: r } = d;
+  /* the live panel shows a relaxation while it runs */
+  const list = (d.sections || []).filter(s => !(active(d.state.status) && s.id === 'relax'));
+  if (r.dos && !list.some(s => s.id === 'dos'))
+    list.push({ id: 'dos', title: 'Density of states', items: [] });
+  if (r.converge && !list.some(s => s.id === 'converge'))
+    list.push({ id: 'converge', title: 'Convergence', items: [] });
+  const order = FIRST[d.job.goal] || [];
+  const first = s => order.includes(s.id);
+  const rank = s => (first(s) ? order.indexOf(s.id) : order.length);
+  list.sort((a, b) => rank(a) - rank(b));
+  const drawn = new Set();
+  const draw = id => {
+    const key = id.startsWith('optics') ? 'optics' : id;
+    const f = DRAW[key];
+    const name = f === DRAW.bands ? 'bands' : key;
+    if (!f || drawn.has(name)) return null;
+    drawn.add(name);
+    try {
+      return f(r, d);
+    } catch (e) {
+      console.error(e);
+      return errorBox(e);
+    }
+  };
+  return { list, first, draw };
+}
+
 class RunPage {
   constructor(box, d, reload) {
     this.box = box;
@@ -1924,6 +2029,7 @@ class RunPage {
         'Repeat with changes',
       ),
       s === 'done' && h('button', { onclick: () => pickRuns({ ...job, status: s }) }, 'Compare'),
+      s === 'done' && h('a.btn', { href: '#/report/' + encodeURIComponent(job.id) }, 'Report'),
     );
     return B;
   }
@@ -2087,52 +2193,8 @@ class RunPage {
     const { d } = this;
     const { results: r } = d;
     const running = active(d.state.status);
-    /* the live panel shows a relaxation while it runs */
-    const L = (d.sections || []).filter(s => !(running && s.id === 'relax'));
-    if (!L.length && !r.converge) return !running && !d.state.error ? this.empty() : null;
-    const drawn = new Set();
-    const draw = id => {
-      const key = id.startsWith('optics') ? 'optics' : id;
-      const f = DRAW[key];
-      const fn_ = f === DRAW.bands ? 'bands' : key;
-      if (!f || drawn.has(fn_)) return null;
-      drawn.add(fn_);
-      try {
-        return f(r, d);
-      } catch (e) {
-        console.error(e);
-        return errorBox(e);
-      }
-    };
-    /* the answer to the question first, side products folded */
-    const FIRST =
-      {
-        scf: ['gap', 'dm'],
-        bands: ['gap', 'dm'],
-        dos: ['dos'],
-        relax: ['relax'],
-        eos: ['eos'],
-        optics: ['optics-x'],
-        phonons: ['phonons'],
-        elastic: ['elastic'],
-        slab: ['slab'],
-        interface: ['interface'],
-        defect: ['defect'],
-        converge: ['converge'],
-        tddft: ['excitations', 'states', 'kernels', 'momentum', 'loss_line'],
-        dfpt: ['dfpt', 'phonons'],
-        wannier: ['wannier', 'gap'],
-        gw: ['gap', 'gw'],
-        topology: ['topology'],
-        magnetic: ['magnetic', 'exchange', 'axis', 'gap'],
-        tc: ['coupling', 'phonons'],
-      }[d.job.goal] || [];
-    const S_ = [...L];
-    if (r.dos && !L.some(s => s.id === 'dos')) S_.push({ id: 'dos', title: 'Density of states', items: [] });
-    if (r.converge && !L.some(s => s.id === 'converge'))
-      S_.push({ id: 'converge', title: 'Convergence', items: [] });
-    const rank = s => (FIRST.indexOf(s.id) < 0 ? 99 : FIRST.indexOf(s.id));
-    S_.sort((a, b) => rank(a) - rank(b));
+    const { list, first, draw } = sectionsOf(d);
+    if (!list.length) return !running && !d.state.error ? this.empty() : null;
     const inside = s => [
       s.items.length > 0 && items(s.items),
       draw(s.id),
@@ -2152,8 +2214,8 @@ class RunPage {
         ),
       ];
     };
-    const rest = [...S_];
-    const open = rest.length && (!running || rank(rest[0]) < 99) ? [rest.shift()] : [];
+    const rest = [...list];
+    const open = !running || first(rest[0]) ? [rest.shift()] : [];
     const extra = [];
     const mass = (d.extra.masses || d.extra.path_masses) && massBox(d);
     if (mass) extra.push(more('Effective masses', 'how electrons and holes respond to a push', mass));
@@ -2173,58 +2235,12 @@ class RunPage {
 
   settings() {
     const { d } = this;
-    const p = d.job.params;
-    const cited = fn(p.functional);
-    const skip = new Set([
-      'options',
-      'functional',
-      'engine',
-      'quality',
-      '_disp',
-      '_strain',
-      '_cubic',
-      'ecut_nc',
-    ]);
-    const NAME = {
-      ecut: 'Cutoff (eV)',
-      kpts: 'k-points',
-      smearing: 'Smearing (eV)',
-      conv: 'Convergence',
-      fmax: 'Force target (eV/Å)',
-      soc: 'Spin-orbit',
-      spin: 'Magnetic',
-      U: 'Hubbard U',
-      relax_cell: 'Relax the cell',
-      xc: 'libxc parts',
-    };
-    const show = v =>
-      v === true
-        ? 'yes'
-        : v === false
-          ? 'no'
-          : Array.isArray(v)
-            ? v.join(' × ')
-            : v && typeof v === 'object'
-              ? Object.entries(v)
-                  .map(([k, x]) => `${k} ${x}`)
-                  .join(', ') || 'none'
-              : fmt(v);
     return h(
       'div.stack.inner',
-      more('Settings used', 'to repeat or cite this run', () =>
-        h(
-          'div.gap',
-          kv([
-            ['Functional', xcName(p)],
-            ['Program', program(d.job, true)],
-            ...Object.entries(p)
-              .filter(([k, v]) => !skip.has(k) && v != null)
-              .map(([k, v]) => [NAME[k] || k, show(v)]),
-            ...Object.entries(p.options || {}).map(([k, v]) => [k.replace(/_/g, ' '), show(v)]),
-          ]),
-          cited.ref && h('p.small', 'Cite: ', doi(cited.ref)),
-        ),
+      more('Methods and references', 'a paragraph for your paper', async () =>
+        methodsBox(await api('report?id=' + encodeURIComponent(d.job.id))),
       ),
+      more('Settings used', 'every number, to repeat this run', () => settingsTable(d.job)),
       more('Files', `${d.files.length} files, or all in one`, () => this.files()),
       more('Tables', (d.tables || []).length ? 'CSV files for your own plots' : 'none', () =>
         d.tables && d.tables.length
@@ -2468,6 +2484,8 @@ page('sheet', async (box, r) => {
             'Compare curves',
           ),
         h('button', { onclick: () => save(`${group}.csv`, text(), 'text/csv') }, 'Download table'),
+        d.jobs.some(j => j.status === 'done') &&
+          h('a.btn', { href: '#/report/sheet/' + encodeURIComponent(group) }, 'Report'),
       ),
       busy.length > 0 &&
         h(

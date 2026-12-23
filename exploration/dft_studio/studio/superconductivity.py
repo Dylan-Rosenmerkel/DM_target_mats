@@ -66,7 +66,14 @@ def summary(c):
     out['corrected'] = bool(new['cells'])
     out['by_width'] = new['lam']
     out['direct'], out['cells'] = new['lam'][i], new['cells'] and new['cells'][i]
-    out['error'] = max(out['spread'], abs(out['cells'] - out['direct']) if out['cells'] else 0.0)
+    # the three things that can still be wrong: the width, the momenta of the vibrations, and the k-points that resolve the Fermi surface
+    dense = c['phase'].get('dense') if new['cells'] else None
+    out['by_k'] = abs(dense / out['dos'] - 1) if dense else 0.0
+    out['error'] = max(
+        out['spread'],
+        abs(out['cells'] - out['direct']) if out['cells'] else 0.0,
+        out['by_k'] * m['lam'],
+    )
     out['spectrum'] = {'w': w, 'a2f': np.round(a, 6).tolist()}
     out['tc'] = {f'{mu:.2f}': E.tc(w, a, mu) for mu in MU}
     t = out['tc']['0.10']
@@ -214,6 +221,14 @@ def trust(job, r, extra, add):
         f'The coupling changes by {100 * q:.0f} % when the width of the Fermi surface is halved or raised by half.'
         + ('' if q < 0.05 else ' Use more k-points for the Fermi surface.'),
     )
+    q = s['by_k']
+    if q:
+        add(
+            'ok' if q < 0.08 else 'warn' if q < 0.25 else 'bad',
+            'Enough k-points at the Fermi level',
+            f'Two ways to interpolate the same bands give densities of states that differ by {100 * q:.0f} %. The coupling is proportional to it.'
+            + ('' if q < 0.08 else ' Use a denser grid for the Fermi surface.'),
+        )
     parts = [('the interpolated spectrum', s['lam'])]
     if s['cells']:
         parts.append(('an average of the electron pairs over the cell of each momentum', s['cells']))

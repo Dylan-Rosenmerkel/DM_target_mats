@@ -22,6 +22,7 @@ def _lit(rows, ind='         '):
 
 
 def _atoms(name, s, moments=None):
+    """Lines that build the structure. moments: one for each atom, or {element: moment}."""
     sy = [a[0] for a in s['atoms']]
     runs = []
     for e in sy:  # ['Si', 'Si', 'O'] -> ['Si'] * 2 + ['O']
@@ -32,7 +33,8 @@ def _atoms(name, s, moments=None):
     t = ' + '.join(f"['{e}'] * {n}" if n > 1 else f"['{e}']" for e, n in runs)
     out = f'{name} = Atoms({t}, pbc=True,\n    cell={_lit(s["cell"])},\n    scaled_positions={_lit([a[1:4] for a in s["atoms"]])})\n'
     if moments:
-        out += f'{name}.set_initial_magnetic_moments([{", ".join(f"{moments.get(e, 0.0):g}" for e in sy)}])   # starting guess, all in one direction (Bohr magnetons)\n'
+        each = [moments.get(e, 0.0) for e in sy] if isinstance(moments, dict) else moments
+        out += f'{name}.set_initial_magnetic_moments([{", ".join(f"{m:g}" for m in each)}])   # starting guess (Bohr magnetons)\n'
     return out
 
 
@@ -268,7 +270,7 @@ def script(job):
                 if g == 'topology' and S.inversion_centre(S.from_dict(s)) is not None
                 else ''
             )
-            + _atoms('atoms', s, mom)
+            + _atoms('atoms', s, M.initial_moments(s, p))
         )
     common = COMMON
     if spin and p.get('unpaired'):  # as many unpaired electrons as the molecule has

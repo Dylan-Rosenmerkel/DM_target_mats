@@ -21,6 +21,17 @@ def _atoms(run):
     )
 
 
+def found(m):
+    """The arrangement that came out lowest, as Atoms that carry its moments, or None."""
+    x = summary(m)
+    if not x or x['kind'] == 'none':
+        return None
+    run = m['runs'][x['runs'][x['lowest']]]
+    at = _atoms(run)
+    at.set_initial_magnetic_moments(run['start'])
+    return at
+
+
 def _state(run):
     """'kept', 'lost' (no moments left), 'changed' (some moments vanished or turned round) or 'failed'."""
     if 'energy' not in run:
@@ -62,21 +73,26 @@ def _picture(at, spins):
 
 def _axis(m, run, moments):
     """What the axis of the moments costs, in micro-eV per magnetic atom above the best one: from spin-orbit coupling, from the dipoles,
-    and together. Second-order terms only, which is all there is except in cubic crystals, where they cancel."""
+    and together. Second-order terms only, which is all there is except in cubic crystals, where they cancel. `error`: how much directions
+    differ that ought to be equal, None when there is no such pair."""
     n = sum(1 for s in run['start'] if s)
     at, ways = _atoms(run), np.array([a[1] for a in m['axis']])
     soc = 1e6 / n * np.array([a[2] for a in m['axis']])
+    groups = M.equal_ways(at, run['start'], ways)
+    names, ways = [m['axis'][g[0]][0] for g in groups], ways[[g[0] for g in groups]]
+    scatter = [np.ptp(soc[g]) for g in groups if len(g) > 1]
+    soc = np.array([soc[g].mean() for g in groups])
     D = 1e6 / n * M.dipole_tensor(at, moments)
     dip = np.einsum('na,ab,nb->n', ways, D, ways)
     A = [x - x.min() for x in (soc, dip, soc + dip)]
-    T, error = M.tensor(at, run['start'], ways, soc)
+    T = M.tensor(at, run['start'], ways, soc)
     cost, v = np.linalg.eigh(T + D)
     a, b = cost[1] - cost[0], cost[2] - cost[0]
     usual = S.conventional(at).cell[:]
     out = {
-        'rows': [[a[0], *(float(x[i]) for x in A)] for i, a in enumerate(m['axis'])],
+        'rows': [[name, *(float(x[i]) for x in A)] for i, name in enumerate(names)],
         'most': float(A[2].max()),
-        'error': error,
+        'error': float(max(scatter)) if scatter else None,
         'pull_ueV': [float(a), float(b)],
     }
     if b < 1 or A[2].max() > 3 * b:  # the second-order terms vanish or do not decide
@@ -85,7 +101,7 @@ def _axis(m, run, moments):
             **out,
             'pull_ueV': [0.0, 0.0],
             'shape': 'cubic',
-            'easy': m['axis'][best][0],
+            'easy': names[best],
             'vector': ways[best].tolist(),
         }
     if a < max(1.0, 0.03 * b):
@@ -285,7 +301,8 @@ def sections(job, r, extra):
                 'The moments lie',
                 where if a['most'] > 1 else 'along no axis that this accuracy can tell',
                 '',
-                f'Turning them costs up to {_wide(a["most"])} micro-eV per magnetic atom',
+                f'Turning them costs up to {_wide(a["most"])} micro-eV per magnetic atom'
+                + (f', uncertain by {_wide(a["error"])}' if a['error'] and a['error'] > 0.5 else ''),
                 'axis',
             )
         )
@@ -388,6 +405,12 @@ def describe(k):
     return t + (f', {k["moment"]:g} muB' if k.get('moment') else '')
 
 
+def _gap(r, x):
+    """The gap (eV) of the lowest arrangement, or None for a metal."""
+    g = r['magnetic']['runs'][x['runs'][x['lowest']]].get('gap') or {}
+    return None if g.get('metal', True) else g['gap']
+
+
 def trust(job, r, extra, add):
     x = extra.get('magnetic')
     if not x:
@@ -447,6 +470,26 @@ def trust(job, r, extra, add):
             'info',
             'The model is not tested',
             'There are as many couplings as energy differences. One more arrangement would show whether the model fits.',
+        )
+    a = x.get('axis') or {}
+    if a.get('error') and a['error'] > 0.3 * a['most'] > 0.3:
+        add(
+            'warn',
+            'The preferred axis is not resolved',
+            f'Directions that the symmetry of the crystal makes equal differ by {a["error"]:.2g} micro-eV, the best and the worst direction by {a["most"]:.2g}. A denser k-point grid helps.',
+        )
+    elif a and x['metal']:
+        add(
+            'info',
+            'The axis of a metal',
+            'It hangs on a few states at the Fermi level. Differences of some micro-eV need a k-point grid several times denser than the energies above: take the axis as a first guess.',
+        )
+    gap = _gap(r, x)
+    if gap is not None and gap < 0.2:
+        add(
+            'warn',
+            'Almost a metal',
+            f'The gap of the lowest arrangement is only {gap:.2f} eV. The couplings grow as the gap shrinks, and spin-orbit coupling can close it, which spoils the preferred axis. If the real gap is larger, raise U until the computed one comes close, or use a hybrid functional.',
         )
     if x.get('soft_meV') is not None and 'magnons' not in x:
         add(
