@@ -1003,6 +1003,17 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
 - **Consequence for InAs: scaled from GaAs instead of GaP the shift is -0.27 to -0.33 eV**, Ec(InAs) - Ev(Si) = 0.16-0.21 eV, dark goal met up to 29-39 K (from GaP: 0.22-0.24 eV, 40-44 K). Use the full span, 29-44 K, until an
   InAs-like film is computed. The room for the contact level shrinks as well: it must lie below 0.16-0.24 eV, and gallium's is at 0.08-0.14. A larger shift would help InAs0.7Sb0.3, which just missed with the GaP number.
 - Trap for the atom-potential route: bulk and stack need the same plane-wave cutoff. For GaAs the bulk reference changes by 0.45 eV between 60 and 80 Ry (the mean-potential route: 1 meV); mixing them gave a false -0.72 eV.
+- **Indium or arsenic? Both, indium more.** Gallium in the mixed plane with arsenic next to it (`GaP_GaAs_III`, relaxed): shift as before (-0.65 eV, atom route -0.64), level at +0.17/+0.18 eV in the thin cell. Same cell, same film:
+  | mixed plane - next plane | Ev(film) - Ev(Si) | contact level, thin cell | one contact, thick silicon |
+  |---|---|---|---|
+  | Ga - P | -0.62 | +0.09 | +0.08 to +0.12 |
+  | Ga - As | -0.65 | +0.18 | not run |
+  | In - As | -0.68 | +0.36 | +0.38 |
+  Arsenic instead of phosphorus costs 0.09 eV, indium instead of gallium another 0.18 eV. The shift hardly depends on the atoms (0.06 eV in all), the level does. So phosphorus first, and a light group-III atom.
+- **Next: a boron contact (`--wet BP`: Si/B plane, then P).** Single acceptors in silicon follow the same order (B 45 meV, Al 69, Ga 73, In 155), so boron could give the shallowest level. It is also the contact a silicon lab knows how to make:
+  [boron on Si(100) orders 2x1 and is fully active up to exactly half a layer](https://vufind.lboro.ac.uk/PrimoRecord/cdi_crossref_primary_10_1063_1_103785), the amount needed here, and the layer
+  [survives under crystalline silicon](https://vufind-test.katalog.k.utb.cz/SummonRecord/FETCH-LOGICAL-c2941-9fdd4ce94f5cf7b5565b7fd0990e803d0ae8e1647a4e0d64f9cae348050484653). (Search summaries, papers not read. In the
+  [surface structure](https://scilit.com/publications/a41d553e711914a27b3db6f5dd530bae) the boron sits one plane below the silicon dimers; with silicon left between B and P the dipole would be larger.) Aluminium (`--wet AlP`) runs after it.
 - Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).

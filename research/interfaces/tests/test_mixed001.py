@@ -69,3 +69,11 @@ def test_core_route_weights_both_sublattices_equally():
     v = [0.] * 10 + [-50., -70.] * 4 + [-50.] + [0.]                          # film planes 10..18, alternating species
     assert abs(R.middle(v, 10, 9) + 60) < 1e-12
     assert abs(R.a_eq('Si') - 5.469) < 1e-3 and abs(R.a_eq('GaAs') - 5.748) < 1e-3
+
+
+def test_boron_and_aluminium_contacts():
+    for wet, mix in (('BP', 'B'), ('AlP', 'Al')):
+        c, sym, frac = M.cell('GaP', 'III', 5.54, wet=wet); assert sum(M.C.VAL[s] for s in sym) == 160 and sym.count(mix) == 2
+        pl = [tuple(sym[i:i + 2]) for i in range(0, 40, 2)]; assert pl[9] == pl[19] == ('Si', mix) and pl[10] == pl[18] == ('P', 'P') and pl[11] == ('Ga', 'Ga')
+        L = np.diag(c); r = np.array(frac) * L; i = sym.index(mix); d = r - r[i]; d -= L * np.round(d / L)
+        q = np.sort(np.linalg.norm(d, axis=1))[1:6]; assert 2.0 < q[0] and q[3] < 2.5 < q[4]

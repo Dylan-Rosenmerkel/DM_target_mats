@@ -17,7 +17,7 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*qe_(dipole001|mixed001|offset).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
@@ -52,6 +52,8 @@ states mixed001/GaAs_GaP_III
 job mixed001 GaP_GaAs_III $M --X GaP --side III --wet GaAs         # the In-As contact holds a level 0.38 eV deep, Ga-P 0.1: is it indium or arsenic?
 states mixed001/GaP_GaAs_III
 thick mixed001/GaAs_GaP_III                                 # one contact alone under the GaAs film: the level (+0.14 in the thin cell) must stay below Ec(InAs) - Ev(Si) = 0.16-0.24 eV
+# thin-cell levels so far: Ga-P 0.09, Ga-As 0.18, In-As 0.36 eV. Shallower ones? Boron (half a layer grows ordered and active on Si(100)) and aluminium
+for w in BP AlP; do job mixed001 GaP_${w}_III $M --X GaP --side III --wet $w; states mixed001/GaP_${w}_III; done
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
 job dipole001 Ge $W --X Ge --cov 0
