@@ -131,3 +131,16 @@ def test_gw_warns_when_the_gap_is_small_enough_for_inverted_bands():
 
     assert warned(0.1) and not warned(0.6)
     assert not any(t['title'].startswith('Small gap') for t in r['trust'])
+
+
+def test_equation_of_state_gives_the_lattice_constant_of_the_usual_cell():
+    r = workflow.results('example-GaAs-eos')
+    assert item(r, 'Lattice constant a') == pytest.approx(
+        5.69, abs=0.01
+    )  # the cell that was computed has 4.02
+    assert not [i for s in r['sections'] for i in s['items'] if i['label'] == 'Lattice constant b']
+    e, fit = r['results']['eos'], r['extra']['eos']
+    lowest = np.argmin(fit['E'])
+    assert fit['V'][lowest] == pytest.approx(e['V0'], abs=0.1)
+    assert np.interp(e['V'], fit['V'], fit['E']) == pytest.approx(e['E'], abs=2e-3)
+    assert 3 < fit['B1'] < 6 and fit['miss'] < 1

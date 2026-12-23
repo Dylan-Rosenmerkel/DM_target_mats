@@ -228,7 +228,7 @@ page('home', async box => {
                   'a.tile',
                   { href: '#/run/' + j.id },
                   runPicture(j),
-                  h('b', j.name),
+                  h('b', formulas(j.name)),
                   h(
                     'small',
                     j.status === 'running'

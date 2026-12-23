@@ -659,7 +659,7 @@ for i, x in enumerate(SCALES):
     atoms = start.copy()
     atoms.set_cell(start.cell * x, scale_atoms=True)
     attach(atoms)
-    {'if len(atoms) > 1:' if False else ''}E.append(float(atoms.get_potential_energy()))
+    E.append(float(atoms.get_potential_energy()))
     V.append(float(atoms.get_volume()))
     save(eos={{'V': V, 'E': E}})
 v0, e0, b0 = EquationOfState(V, E, eos='birchmurnaghan').fit()

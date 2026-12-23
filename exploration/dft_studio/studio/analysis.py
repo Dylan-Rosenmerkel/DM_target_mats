@@ -572,6 +572,36 @@ def best_gap(r):
     return grid if (grid or {}).get('gap') is not None and grid['gap'] < path['gap'] - 0.002 else path
 
 
+def usual_constants(at):
+    """Lattice constants of the usual cell of a crystal, [(name, Angstrom)], each different length once."""
+    out = []
+    for n, x in zip('abc', S.conventional(at).cell.lengths(), strict=False):
+        if not any(abs(x - y) < 2e-3 for _, y in out):
+            out.append((n, float(x)))
+    return out
+
+
+def equation_of_state(e, at):
+    """What the energies at several volumes say: the fitted curve (third-order Birch-Murnaghan), the pressure derivative of the bulk modulus,
+    how far the points lie from the curve (meV per atom), and the lattice constants at the minimum."""
+    from ase.eos import EquationOfState, birchmurnaghan
+
+    fit = EquationOfState(e['V'], e['E'], eos='birchmurnaghan')
+    fit.fit()
+    E0, B, B1, V0 = fit.eos_parameters
+    V = np.linspace(min(e['V']), max(e['V']), 121)
+    miss = np.array(e['E']) - birchmurnaghan(np.array(e['V']), E0, B, B1, V0)
+    best = at.copy()
+    best.set_cell(at.cell * e['scale'], scale_atoms=True)
+    return {
+        'V': V.tolist(),
+        'E': birchmurnaghan(V, E0, B, B1, V0).tolist(),
+        'B1': float(B1),
+        'miss': float(1000 * np.sqrt(np.mean(miss**2)) / e['natoms']),
+        'usual': usual_constants(best),
+    }
+
+
 def relaxation(relax):
     """What a relaxation changed: lengths of the lattice vectors before and after (Angstrom), the lattice constants of the usual cell,
     the volume (per cent) and the largest movement of an atom (Angstrom)."""
@@ -583,10 +613,7 @@ def relaxation(relax):
         moved = float(np.linalg.norm((d - np.round(d)) @ q, axis=1).max())
     usual = []
     if relax.get('cell') and b.get('pos'):
-        at = Atoms(relax['symbols'], cell=q, scaled_positions=b['pos'], pbc=True)
-        for n, x in zip('abc', S.conventional(at).cell.lengths(), strict=False):
-            if not any(abs(x - y) < 2e-3 for _, y in usual):
-                usual.append((n, float(x)))
+        usual = usual_constants(Atoms(relax['symbols'], cell=q, scaled_positions=b['pos'], pbc=True))
     return {
         'before': np.linalg.norm(p, axis=1).tolist(),
         'after': np.linalg.norm(q, axis=1).tolist(),
@@ -766,22 +793,26 @@ def sections(job, r, folder):
         out.append({'id': 'relax', 'title': 'Relaxation', 'items': I})
     if (r.get('eos') or {}).get('V0'):
         e = r['eos']
+        x = extra['eos'] = equation_of_state(e, at)
+        note = f'Of the usual cell. {100 * (e["scale"] - 1):+.2f} % from the starting structure'
         out.append(
             {
                 'id': 'eos',
                 'title': 'Equation of state',
                 'items': [
-                    item(
-                        f'Lattice vector {n}',
-                        e['cellpar'][i],
-                        'A',
-                        f'{100 * (e["scale"] - 1):+.2f} % from the starting structure' if i == 0 else '',
-                    )
-                    for i, n in enumerate('abc')
+                    item(f'Lattice constant {n}', v, 'A', '' if i else note)
+                    for i, (n, v) in enumerate(x['usual'])
                 ]
                 + [
-                    item('Bulk modulus', e['B_GPa'], 'GPa'),
+                    item('Bulk modulus', e['B_GPa'], 'GPa', 'Resistance against compression'),
                     item('Volume', e['V0'] / e['natoms'], 'A^3/atom'),
+                    item(
+                        'Pressure derivative of the bulk modulus',
+                        round(x['B1'], 2),
+                        '',
+                        'Between 3 and 6 for most crystals',
+                    ),
+                    item('Points off the fitted curve', _small(x['miss']), 'meV/atom', 'Typical distance'),
                 ],
             }
         )

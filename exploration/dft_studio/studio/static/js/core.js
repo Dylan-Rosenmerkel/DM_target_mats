@@ -63,6 +63,24 @@ function chem(f) {
   for (const m of String(f || '').matchAll(/([^0-9.]+)|([0-9.]+)/g)) o.append(m[1] ? m[1] : h('sub', m[2]));
   return o;
 }
+const ELEMENTS = new Set(
+  (
+    'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb ' +
+    'Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm'
+  ).split(' '),
+);
+/* text with its formulas set as formulas: "SrSn2As2: is it stable?". PW91 and BP86 are functionals, not compounds */
+const formulas = t =>
+  String(t || '')
+    .split(/\b((?:[A-Z][a-z]?\d*){2,})\b/)
+    .map((s, i) =>
+      i % 2 &&
+      /\d/.test(s) &&
+      !/^(PW9\d|BP86)$/.test(s) &&
+      [...s.matchAll(/([A-Z][a-z]?)\d*/g)].every(m => ELEMENTS.has(m[1]))
+        ? chem(s)
+        : s,
+    );
 /* digits as subscripts, where only plain text can stand; P6_3/mmc -> P6₃/mmc */
 const lowered = t => t.replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]);
 const spaceGroup = t => (t || '').replace(/_(\d)/g, (_, n) => lowered(n));
@@ -425,7 +443,7 @@ function item(i) {
       plusMinus(i),
       i.unit && i.value != null ? [' ', h('small', unit(i.unit))] : '',
     ),
-    i.note && h('div.n', ang(i.note)),
+    i.note && h('div.n', formulas(ang(i.note))),
   );
 }
 /* small coloured label: ok, warn, bad, acc or nothing */
@@ -439,7 +457,7 @@ function meaning(L, note, n = 3) {
   return more(
     rest.length ? 'All numbers' : 'What these numbers mean',
     rest.map(i => i.label).join(', '),
-    () => h('div.gap', items(L), note && h('p.note', ang(note))),
+    () => h('div.gap', items(L), note && h('p.note', formulas(ang(note)))),
   );
 }
 /* one line for a closed section: its first number, or the range over several runs */

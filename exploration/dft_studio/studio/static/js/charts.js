@@ -221,10 +221,10 @@ function chart(o) {
       if (b.label)
         g.append(
           T(
-            b.x0 != null ? sx((b.x0 + b.x1) / 2) : m.l + w - 6,
+            b.x0 != null ? sx((b.x0 + b.x1) / 2) : m.l + (b.at === 'left' ? 6 : w - 6),
             b.x0 != null ? m.t + 13 : a.y + a.height / 2 + 4,
             b.label,
-            { 'text-anchor': b.x0 != null ? 'middle' : 'end' },
+            { 'text-anchor': b.x0 != null ? 'middle' : b.at === 'left' ? 'start' : 'end' },
           ),
         );
     }

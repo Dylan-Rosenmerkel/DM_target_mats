@@ -61,7 +61,7 @@ function reportRun(d, text, alone) {
   const passed = (d.trust || []).filter(t => t.level === 'ok').map(t => t.title.toLowerCase());
   return h(
     'article.gap',
-    !alone && h('h2', job.step_label || job.name),
+    !alone && h('h2', formulas(job.step_label || job.name)),
     h(
       'div.grid.masthead',
       h(
@@ -137,9 +137,9 @@ page('report', async (box, r) => {
   const title = name || runs[0].job.name;
   const back = r.args[0] === 'sheet' ? '#/sheet/' + encodeURIComponent(r.args[1]) : '#/run/' + ids[0];
   add(box, [
-    h('p.crumb', link(back, title)),
+    h('p.crumb', link(back, formulas(title))),
     head(
-      title,
+      formulas(title),
       alone ? 'Everything this run found, ready to print.' : `${runs.length} calculations, ready to print.`,
       h('button.primary', { onclick: guard(() => printed(box)) }, 'Print or save as PDF'),
       h(

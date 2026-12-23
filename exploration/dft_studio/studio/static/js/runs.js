@@ -58,7 +58,7 @@ page('runs', async box => {
       runPicture(j),
       h(
         'div',
-        h('b', j.star && h('span.star', { title: 'Starred' }, '★ '), j.step_label || j.name),
+        h('b', j.star && h('span.star', { title: 'Starred' }, '★ '), formulas(j.step_label || j.name)),
         h('small', goal(j.goal).name, ', ', chem(j.formula)),
         j.note && h('small.note', j.note.split('\n')[0]),
       ),
@@ -159,7 +159,7 @@ page('runs', async box => {
           h(
             'div.row.between',
             { style: { marginBottom: '10px' } },
-            h('h2', g[0].group_name || k),
+            h('h2', formulas(g[0].group_name || k)),
             h(
               'div.row',
               h('span.muted.small', `${done} of ${g.length} done`),
@@ -383,7 +383,9 @@ const DRAW = {
   },
   dos(r, d) {
     const x = r.dos;
-    const parts = Object.entries(x.parts || {});
+    /* a fixed order, so that an orbital has the same colour in every run of a material */
+    const place = n => n.replace(/ (\w)$/, (_, l) => ' ' + 'spdf'.indexOf(l));
+    const parts = Object.entries(x.parts || {}).sort(([a], [b]) => (place(a) < place(b) ? -1 : 1));
     const g = r.gap || {};
     const spin = i => (x.total.length > 1 ? [', spin up', ', spin down'][i] : '');
     const line = i => ({ x: x.e, area: i === 0, dash: i ? '5 3' : null });
@@ -933,19 +935,17 @@ const DRAW = {
   },
   eos(r, d) {
     const e = r.eos;
+    const fit = d.extra.eos;
+    const low = fit ? e.E0 : Math.min(...e.E);
+    const mev = E => E.map(x => 1000 * (x - low));
     return chart({
       series: [
-        {
-          name: 'Computed',
-          x: e.V,
-          y: e.E.map(x => 1000 * (x - Math.min(...e.E))),
-          points: true,
-          line: true,
-        },
-      ],
+        fit && { name: 'Fitted equation of state', x: fit.V, y: mev(fit.E), slot: 0 },
+        { name: 'Computed', x: e.V, y: mev(e.E), points: true, line: !fit, slot: fit ? 1 : 0 },
+      ].filter(Boolean),
       x: { label: 'Volume of the cell (Å³)' },
       y: { label: 'Energy above the lowest (meV)' },
-      vlines: e.V0 ? [{ x: e.V0, label: 'Fitted minimum' }] : [],
+      vlines: e.V0 ? [{ x: e.V0, label: 'Lowest energy' }] : [],
       file: d.job.id + '-eos',
       height: 280,
     });
@@ -987,7 +987,7 @@ const DRAW = {
           series: [{ x: P.map(X), y: P.map(p => 1000 * (p[1] - last[1])), points: true, line: true }],
           x: { label },
           y: { label: 'Energy change (meV/atom)' },
-          bands: [{ y0: -1, y1: 1, label: '±1 meV' }],
+          bands: [{ y0: -1, y1: 1, label: '±1 meV', at: 'left' }],
           file: `${d.job.id}-${k}`,
           height: 230,
         }),
@@ -2103,10 +2103,10 @@ class RunPage {
   /* the name, with a star and a pen */
   title() {
     const { job } = this.d;
-    if (isExample(job.id) || S.snapshot) return job.name;
+    if (isExample(job.id) || S.snapshot) return formulas(job.name);
     const starred = !!job.star;
     return [
-      job.name,
+      ...formulas(job.name),
       h(
         'span.marks',
         h(
@@ -2157,7 +2157,7 @@ class RunPage {
         link('#/runs', 'Runs'),
         job.group && [
           ' / ',
-          link('#/sheet/' + encodeURIComponent(job.group), job.group_name || 'Property sheet'),
+          link('#/sheet/' + encodeURIComponent(job.group), formulas(job.group_name || 'Property sheet')),
         ],
       ),
       head(this.title(), h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),

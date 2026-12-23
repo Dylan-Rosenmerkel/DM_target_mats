@@ -33,7 +33,7 @@ function pickRuns(first) {
       }),
       h(
         'span',
-        h('b', j.name),
+        h('b', formulas(j.name)),
         h('span.hint', [xcName(j), program(j), ang(j.headline || '')].filter(Boolean).join(', ')),
       ),
       h('span.time', ago(j.created)),

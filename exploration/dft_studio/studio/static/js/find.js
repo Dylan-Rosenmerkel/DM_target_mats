@@ -115,7 +115,7 @@ function lookUp(text) {
       'Run',
       Math.max(match(low, j.name, `${j.id} ${goal(j.goal).name}`), j.formula?.toLowerCase() === low ? 58 : 0),
       {
-        title: j.name,
+        title: formulas(j.name),
         sub: ang(j.headline || goal(j.goal).name),
         picture: () => runPicture(j),
         to: 'run/' + j.id,
@@ -164,7 +164,7 @@ const sentenceCase = w => w.replace(/^\w/, c => c.toUpperCase());
 function offers() {
   const recent = (S.jobs || []).slice(0, 3).map(j => ({
     kind: 'Run',
-    title: j.name,
+    title: formulas(j.name),
     sub: ang(j.headline || goal(j.goal).name),
     picture: () => runPicture(j),
     to: 'run/' + j.id,
