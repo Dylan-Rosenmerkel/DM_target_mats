@@ -98,6 +98,7 @@ const UNIT = {
   'A^3': 'Å³',
   'A^3/atom': 'Å³/atom',
   'cm^-3': 'cm⁻³',
+  muB: 'μB',
   'hartree bohr^6': 'Ha bohr⁶',
 };
 const unit = u => UNIT[u] || u || '';
@@ -106,6 +107,8 @@ const ang = t =>
     .replace(/(\d) A\b/g, '$1 Å')
     .replace(/\bA\^?([23²³])/g, (_, n) => 'Å' + ({ 2: '²', 3: '³' }[n] || n))
     .replace(/\^2\b/g, '²')
+    .replace(/\bmuB\b/g, 'μB')
+    .replace(/\bmicro-eV\b/g, 'μeV')
     .replace(/per Angstrom/g, 'per Å')
     .replace(/eV\/A\b/g, 'eV/Å')
     .replace(/cm\^-1/g, 'cm⁻¹');

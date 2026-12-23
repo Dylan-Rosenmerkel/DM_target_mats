@@ -113,7 +113,7 @@ def test_spin_waves_of_an_antiferromagnet():
     jq = 2 * J * np.cos(q * 4).sum(1)
     for k in (0, K):
         H = M.Heisenberg(
-            o['atoms'], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': J}], [m * s for s in o['spins']], k
+            o['atoms'], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': J}], [m * s for s in o['spins']], (k, k)
         )
         E, grow = H.magnons(q)
         want = 2 / m * np.sqrt((6 * abs(J) + 2 * k) ** 2 - jq**2)
@@ -140,3 +140,53 @@ def test_magnetic_layers_far_apart_are_seen():
 def test_only_the_large_moments_are_arranged():
     at = bulk('Mn', 'fcc', a=5.9) + bulk('Ni', 'fcc', a=5.9)
     assert M.elements(at) == ['Mn'] and M.elements(bulk('Ni')) == ['Ni'] and M.elements(bulk('Si')) == []
+
+
+def test_dipoles_of_the_simple_cubic_lattice():
+    """Luttinger and Tisza (1946): the best order is chains along the moments that alternate like a chessboard, -2.676 m^2/a^3 for each."""
+    a = 3.0
+    at = bulk('Mn', 'sc', a=a).repeat((2, 2, 1))
+    s = [(-1) ** round((x + y) / a) for x, y, _ in at.positions]
+    T = M.dipole_tensor(at, s)
+    along, across = T[2, 2], T[0, 0]
+    assert along / 4 / M.DIPOLE * a**3 == pytest.approx(-2.676, abs=0.003)
+    assert across == pytest.approx(-along / 2, rel=1e-3)
+    assert np.abs(M.dipole_tensor(bulk('Mn', 'fcc', a=a), [1])).max() < 1e-4 * M.DIPOLE
+
+
+def test_a_quantum_spin_orders_at_a_higher_temperature():
+    at = bulk('Mn', 'sc', a=3.0)
+    H = M.Heisenberg(at, [{'pair': ['Mn', 'Mn'], 'd': 3.0, 'n': 6, 'value': 0.01}], [5.0])
+    a, b = H.temperatures(), H.temperatures(quantum=True)
+    assert b['spherical'] / a['spherical'] == pytest.approx(1.4) and b['mean_field'] / a[
+        'mean_field'
+    ] == pytest.approx(1.4)
+
+
+def test_a_plane_leaves_one_spin_wave_without_a_gap():
+    """Two sublattices, z neighbours each: w^2 = 2 Kx (2 Ky + 2 z J) / S^2 and the same with x and y exchanged."""
+    at = next(o for o in M.orders(bulk('Mn', 'sc', a=3.0)) if o['cells'] == 2)
+    J, S, K = 0.004, 2.5, 0.0003
+    H = M.Heisenberg(
+        at['atoms'],
+        [{'pair': ['Mn', 'Mn'], 'd': 3.0, 'n': 6, 'value': -J}],
+        [5 * s for s in at['spins']],
+        (0.0, K),
+    )
+    w, grow = H.magnons([[0, 0, 0]])
+    assert w[0] == pytest.approx([0, np.sqrt(2 * K * 2 * 6 * J) / S], abs=1e-6) and grow < 1e-6
+
+
+def test_the_cost_of_an_axis_is_recovered_from_a_few_directions():
+    at = bulk('MnO', 'rocksalt', a=4.445)
+    o = next(o for o in M.orders(at) if o['planes'] == ('[1 1 1]', '↑↓'))
+    n = np.ones(3) / np.sqrt(3)
+    true = 0.3 * (np.outer(n, n) - np.eye(3) / 3)
+    ways = [v for _, v in M.directions(o['atoms'], o['spins'])]
+    T, error = M.tensor(o['atoms'], o['spins'], ways, [7 + v @ true @ v for v in ways])
+    assert np.allclose(T, true, atol=1e-8) and error < 1e-8
+    cost, v = np.linalg.eigh(M.dipole_tensor(o['atoms'], [5 * s for s in o['spins']]))
+    assert (
+        M.name_axis(v[:, 2], 4.445 * np.eye(3)) == '[1 1 1]'
+    )  # MnO: the dipoles keep the moments in the plane across [1 1 1]
+    assert cost[1] - cost[0] < 1e-3 * (cost[2] - cost[0])

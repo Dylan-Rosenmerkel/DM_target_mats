@@ -381,7 +381,7 @@ for n in g2.names:
         'Molecule',
         'G2 test set geometry, MP2/6-31G(d): Curtiss et al., J. Chem. Phys. 106, 1063 (1997); from ASE',
         note='One molecule in a box with 5 A of empty space on each side. Use a single k-point.',
-        magnetic=mom > 0 or None,
+        **({'unpaired': round(abs(mom))} if mom else {}),
     )
 write_json(os.path.join(HERE, 'molecular.json'), OUT, indent=None, separators=(',', ':'))
 print(len(OUT), os.path.getsize(os.path.join(HERE, 'molecular.json')))

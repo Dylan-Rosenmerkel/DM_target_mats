@@ -10,7 +10,7 @@ import os
 import numpy as np
 from ase import Atoms
 
-from . import advisor, manybody
+from . import advisor, magnetic_order, manybody
 from . import methods as M
 from . import response as X
 from . import structures as S
@@ -592,13 +592,16 @@ def sections(job, r, folder):
         and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'wannier', 'gw')
     ):
         I = []
+        alone = advisor.character(at)[0] == 'molecule'
         if gp.get('metal'):
             I.append(
                 item(
                     'Band gap',
-                    'none (metal or overlapping bands)',
+                    'none (the highest level is partly filled)'
+                    if alone
+                    else 'none (metal or overlapping bands)',
                     '',
-                    f'Overlap {-gp["gap"]:.3f} eV' if gp['gap'] < 0 else '',
+                    f'Overlap {-gp["gap"]:.3f} eV' if gp['gap'] < -1e-3 else '',
                     'gap',
                 )
             )
@@ -684,7 +687,7 @@ def sections(job, r, folder):
                 )
             )
         out.append({'id': 'energy', 'title': 'Energy and forces', 'items': I})
-    if r.get('total_moment') is not None:
+    if r.get('total_moment') is not None and not r.get('magnetic'):
         sy = at.get_chemical_symbols()
         mm = r.get('magnetic_moments') or []
         out.append(
@@ -760,7 +763,8 @@ def sections(job, r, folder):
         )
     if r.get('converge'):
         extra['recommend'] = recommend(r['converge'])
-    out += manybody.sections(job, r, extra) + SC.sections(job, r, extra) + X.sections(job, r, folder, extra)
+    out += manybody.sections(job, r, extra) + magnetic_order.sections(job, r, extra)
+    out += SC.sections(job, r, extra) + X.sections(job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -1206,7 +1210,7 @@ def trust(job, r, st, extra):
         )
         sc = np.array(r.get('supercell') or [1, 1, 1])[:, None] * at.cell[:]
         L = min(np.linalg.norm(v) for v in sc)
-        direct = bool(r.get('dfpt'))
+        direct = bool(r.get('dfpt') or r.get('coupling'))
         text = f'Forces are followed out to {L:.1f} A.' if direct else f'Shortest repeat {L:.1f} A.'
         if L < 9.5:
             text += (
@@ -1218,7 +1222,8 @@ def trust(job, r, st, extra):
             'Momentum grid of the vibrations' if direct else 'Supercell size',
             text,
         )
-        if len(els) > 1 and not (r.get('dfpt') or {}).get('born'):
+        metal = r.get('coupling') or (r.get('gap') or {}).get('metal')  # free electrons screen the field
+        if len(els) > 1 and not metal and not (r.get('dfpt') or {}).get('born'):
             add(
                 'info',
                 'Polar crystal',
@@ -1270,6 +1275,7 @@ def trust(job, r, st, extra):
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
     manybody.trust(job, r, extra, add)
+    magnetic_order.trust(job, r, extra, add)
     SC.trust(job, r, extra, add)
     X.trust(job, r, st, extra, add)
     for d in (extra.get('optics') or {}).get('dirs', {}).values():
@@ -1398,6 +1404,7 @@ def tables(job, r, extra):
                 ]
             )
     manybody.tables(r, row, T)
+    magnetic_order.tables(r, row, T, extra)
     SC.tables(r, extra, row, T)
     X.tables(job, r, extra, row, T)
     return T

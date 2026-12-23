@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from studio import eliashberg as E
+from studio import phase_space as P
 from studio import superconductivity as SC
 
 
@@ -74,7 +75,75 @@ def test_a_neighbour_can_pair_electrons_by_its_own_vibration():
 
 
 def test_the_width_is_taken_from_the_plateau():
-    lam = [0.1, 0.3, 0.45, 0.41, 0.40, 0.40, 0.39, 0.33, 0.30, 0.2]
-    c = {'direct': [{'lam': v} for v in lam], 'width_eV': [0.068 * (i + 1) for i in range(10)]}
-    assert SC.choose(c) == 4
-    assert SC.spread(c, 4) == pytest.approx(0.07)  # at 0.54 eV
+    lam = [0.1, 0.3, 0.45, 0.41, 0.402, 0.40, 0.399, 0.33, 0.30, 0.2]
+    width = [0.068 * (i + 1) for i in range(10)]
+    assert SC.choose(lam) == 5
+    assert SC.choose([0.9, 0.5, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4]) == 3  # the narrowest one of a long plateau
+    assert SC.spread(width, lam, 5) == pytest.approx(0.10)  # at 0.61 eV
+
+
+def cosine_band(n, t=2.0):
+    """A simple cubic metal with one band, e = -t (cos x + cos y + cos z)."""
+    x = 2 * np.pi * np.arange(n) / n
+    X, Y, Z = np.meshgrid(x, x, x, indexing='ij')
+    return -t * (np.cos(X) + np.cos(Y) + np.cos(Z))[..., None]
+
+
+def test_electron_pairs_of_a_model_metal():
+    """With the same matrix element g2 everywhere, the coupling is g2 N(E_F) for every width and every momentum grid: the sum over all
+    momenta of the electron pairs is N^2."""
+    n, ef, widths = 24, -1.0, [0.2, 0.3, 0.5, 0.7]
+    e = cosine_band(n)
+    steps = np.array([[a, b, c] for a in range(0, 24, 6) for b in range(0, 24, 6) for c in range(0, 24, 6)])
+    f = P.correction(np.eye(3) * 3.0, e, ef, widths, steps, [4, 4, 4])
+    fine = P.densify(e, [5, 5, 5])
+    n_true = P.pairs(fine, ef, 0.08)[1]
+    assert f['dos'] == pytest.approx(n_true, rel=0.02)
+    raw = []
+    for w in widths:
+        x, states = P.pairs(e, ef, w)
+        raw.append(x[tuple(steps.T)] / states)
+    raw = np.array(raw).T
+    before = raw.mean(0)
+    after = (raw * np.array(f['cell'])).mean(0)
+    assert after == pytest.approx(np.full(4, n_true), rel=0.03)
+    assert np.ptp(before) > 5 * np.ptp(after)
+    point = (raw * np.array(f['point'])).mean(0)
+    assert np.ptp(point) < 1e-3 and point[0] == pytest.approx(n_true, rel=0.15)
+
+
+def test_bands_are_unfolded_and_interpolated():
+    e = cosine_band(6)
+    cell, atoms = np.eye(3) * 3.0, [['Po', 0, 0, 0]]
+    keep = [
+        (i, j, k) for i in range(4) for j in range(i + 1) for k in range(j + 1)
+    ]  # the symmetry-distinct corner
+    k = np.array(keep) / 6
+    got = P.unfold(cell, atoms, k, np.array([e[i] for i in keep]), [6, 6, 6])
+    assert got == pytest.approx(e)
+    assert P.unfold(cell, atoms, k[1:], np.array([e[i] for i in keep[1:]]), [6, 6, 6]) is None
+    assert np.abs(P.densify(cosine_band(12), [2, 2, 2]) - cosine_band(24)).max() < 0.02
+    flat = P.densify(cosine_band(12)[:, :, :1], [2, 2, 1])
+    assert flat.shape == (24, 24, 1, 1) and np.abs(flat - cosine_band(24)[:, :, :1]).max() < 0.02
+
+
+def test_the_correction_reaches_the_spectrum():
+    """Two vibrations, of which the correction halves the soft one."""
+    w = np.linspace(0, 40, 801)
+    line = lambda at, lam: lam * at / 2 * np.exp(-(((w - at) / 0.5) ** 2) / 2) / (0.5 * (2 * np.pi) ** 0.5)  # noqa: E731
+    c = {
+        'direct': [{'lam': 0.6, 'w_log': 15.0}] * 3,
+        'modes': [
+            {'q': [0, 0, 0], 'weight': 1, 'w': [10.0], 'lam': [[0.8]] * 3},
+            {'q': [1, 0, 0], 'weight': 1, 'w': [30.0], 'lam': [[0.4]] * 3},
+        ],
+        'spectra': [{'w': w.tolist(), 'a2f': (line(10, 0.4) + line(30, 0.2)).tolist()}] * 3,
+    }
+    same = SC.corrected(c)
+    assert same['lam'] == [0.6] * 3 and same['cells'] is None
+    half = [[0.5] * 3, [1.0] * 3]
+    new = SC.corrected({**c, 'phase': {'dos': 1.0, 'point': half, 'cell': half}})
+    assert new['lam'] == pytest.approx([0.4] * 3)
+    a = np.array(new['spectra'][0]['a2f'])
+    assert E.moments(w, a)['lam'] == pytest.approx(0.4, rel=0.01)
+    assert E.moments(w[w < 20], a[w < 20])['lam'] == pytest.approx(0.2, rel=0.03)

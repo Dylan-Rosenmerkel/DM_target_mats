@@ -365,7 +365,7 @@ def test_any_program_that_ase_reads(work, si, tmp_path):
     assert p['kpts'] is None and p['ecut'] is None and p['functional'] == 'unknown'
     titles = {t['title'] for t in d['trust']}
     assert {'k-points not known', 'Functional not recognised', 'Computed elsewhere'} <= titles
-    assert workflow.listing()[0]['headline'] == '3 steps, force 0.000 eV/A'
+    assert workflow.listing()[0]['headline'] == 'atoms moved by 0.040 A'
     workflow.sheet(None)
 
 

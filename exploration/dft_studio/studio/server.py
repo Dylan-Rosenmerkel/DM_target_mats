@@ -394,14 +394,7 @@ def _composition(formula):
 POST = {
     'structure': structure,
     'pictures': lambda q: pictures.many([str(i) for i in q['ids']]),
-    'advise': lambda q: advisor.advise(
-        S.from_dict(q['structure']),
-        q['goal'],
-        q.get('quality', 'standard'),
-        q.get('gap'),
-        q['goal'] == 'slab',
-        bool(q.get('computed')),
-    ),
+    'advise': lambda q: advise(q, S.from_dict(q['structure']), q.get('quality', 'standard')),
     'times': lambda q: times(q),
     'preview': lambda q: preview(q),
     'launch': lambda q: {'id': workflow.launch(q, q.get('start', True), q.get('files'))},
@@ -435,11 +428,23 @@ POST = {
 }
 
 
+def advise(q, at, quality):
+    return advisor.advise(
+        at,
+        q['goal'],
+        quality,
+        q.get('gap'),
+        slab=q['goal'] == 'slab',
+        computed=bool(q.get('computed')),
+        unpaired=q.get('unpaired'),
+    )
+
+
 def times(q):
     """About how long the calculation takes at each accuracy (s). fixed: parameters that no suggestion may change."""
     at, fixed, out = S.from_dict(q['structure']), q.get('fixed') or {}, {}
     for name in advisor.QUALITY:
-        a = advisor.advise(at, q['goal'], name, q.get('gap'), q['goal'] == 'slab', bool(q.get('computed')))
+        a = advise(q, at, name)
         p = {**a['params'], **fixed}
         if 'ecut' not in fixed:
             p['ecut'] = a['cutoffs'][p['engine']]
@@ -485,6 +490,7 @@ def preview(q):
             'problems': prob,
             'estimate': e,
             'steps': [s['label'] for s in b['steps']],
+            'orders': workflow.orders(job),
             'script': runner.shell(dict(job, steps=b['steps'])),
         }
     except (ValueError, KeyError, S.StructureError) as e:

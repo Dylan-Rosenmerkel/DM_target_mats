@@ -2,13 +2,15 @@
 
 Three k-point grids work together. A dense one resolves the Fermi surface, a coarser one is enough for the vibrations, and the momentum grid says
 at which vibrations the coupling is computed. The width that replaces the sharp Fermi surface is not chosen beforehand: ten widths are computed
-in one run, and the result is good where the coupling no longer depends on it."""
+in one run. Afterwards the number of electron pairs behind each of them is corrected with the band energies (phase_space.py), which removes most
+of the dependence on the width."""
 
 import os
 import re
 
 import numpy as np
 
+from .. import phase_space
 from ..files import read_text
 from .qe_response import RY, _namelist, _write_phonopy
 
@@ -138,6 +140,43 @@ def direct(modes, i):
     return lam, float(np.exp((s[use] * np.log(w[use])).sum() / lam)) if lam > 0 else 0.0
 
 
+def read_bands(folder):
+    """(k-points as fractions, energies e[k, band] in eV, Fermi level) of the dense grid, or None."""
+    t = read_text(os.path.join(folder, 'fermi.out'))
+    ef = re.findall(r'the Fermi energy is\s+(-?[\d.]+)', t)
+    if not ef or 'cryst. coord.' not in t:
+        return None
+    k = re.findall(
+        r'k\(\s*\d+\) = \(\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\), wk', t[t.rindex('cryst. coord.') :]
+    )
+    e = [
+        [float(v) for v in re.findall(r'-?\d+\.\d{4}', m[1])]
+        for m in re.finditer(
+            r'bands \(ev\):\s*\n\n(.*?)\n\s*\n', t[t.rfind('End of self-consistent') :], re.S
+        )
+    ]
+    if not e or len(k) < len(e) or len({len(v) for v in e}) > 1:
+        return None
+    return np.array(k[: len(e)], float), np.array(e), float(ef[-1])
+
+
+def phase(folder, job, modes):
+    """phase_space.correction() for this run, or None when the band energies cannot be used."""
+    s, m, got = job['structure'], job['meta'], read_bands(folder)
+    if not got:
+        return None
+    k, e, ef = got
+    e = phase_space.unfold(s['cell'], s['atoms'], k, e, m['fine'])
+    if e is None:
+        return None
+    cell = np.array(s['cell'], float)
+    q = np.array([x['q'] for x in modes]) @ cell.T / np.linalg.norm(cell[0]) * np.array(m['fine'])
+    if np.abs(q - np.rint(q)).max() > 0.02:
+        return None
+    widths = [x['width'] * RY for x in modes[0]['widths']]
+    return phase_space.correction(cell, e, ef, widths, np.rint(q).astype(int), m['qgrid'])
+
+
 def collect(folder, job):
     m, s = job['meta'], job['structure']
     sy = [a[0] for a in s['atoms']]
@@ -172,6 +211,7 @@ def collect(folder, job):
                 for x in modes
             ],
             'pressure_GPa': float(p[-1]) / 10 if p else None,
+            'phase': phase(folder, job, modes),
         }
     fc = os.path.join(folder, 'studio.fc')
     if os.path.exists(fc) and 'JOB DONE' in read_text(os.path.join(folder, 'q2r.out')):

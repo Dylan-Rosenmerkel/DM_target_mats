@@ -10,6 +10,13 @@ from . import ROOT, config
 from . import structures as S
 
 _C = {}
+# entries that turned out to be the same crystal as another one: links and runs made with the old name still work
+ALIAS = {
+    'cur-Mg2Si-fluorite': 'prj-Mg2Si',
+    'cur-FeS2-pyrite': 'prj-FeS2pyrite',
+    'cur-MoTe2-2H': 'prj-2HMoTe2',
+    'por-itq-7': 'por-isv',
+}
 
 
 def _load(name):
@@ -45,6 +52,7 @@ def brief():
 
 
 def get(i):
+    i = ALIAS.get(i, i)
     for r in everything():
         if r['id'] == i:
             return r

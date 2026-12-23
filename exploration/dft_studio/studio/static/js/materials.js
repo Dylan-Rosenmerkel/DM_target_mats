@@ -6,6 +6,7 @@ const FILTERS = [
   ['metal', 'Metals'],
   ['narrow', 'Gap below 1.2 eV'],
   ['layer', 'Layered'],
+  ['magnet', 'Magnets'],
   ['mof', 'MOFs, COFs, ZIFs'],
   ['zeo', 'Zeolites'],
   ['org', 'Organic crystals'],
@@ -27,6 +28,8 @@ function matches(r, f) {
       return g != null && g > 0 && g < 1.2;
     case 'layer':
       return LAYERWORD.test(p) || /^prj/.test(r.id);
+    case 'magnet':
+      return !!r.magnet;
     case 'mof':
       return /MOF|COF|ZIF/.test(p);
     case 'zeo':
@@ -104,19 +107,24 @@ function kindOf(r) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-function matCard(r, href) {
+/* 'antiferromagnet below 118 K, 4.6 μB' */
+const orderOf = m =>
+  m.order + (m.T ? ` below ${fmt(m.T, 4)} K` : '') + (m.moment ? `, ${fmt(m.moment, 2)} μB` : '');
+function matCard(r, href, shelf) {
   const g = r.gap_exp;
   const big = r.source === 'porous' || r.source === 'molecular';
   const fact =
-    big && r.natoms
-      ? `${r.natoms} atoms per cell`
-      : g != null
-        ? g === 0
-          ? 'Metal or semimetal'
-          : `Gap ${fmt(g, 3)} eV${r.gap_type ? ', ' + r.gap_type : ''}`
-        : r.gap_calc != null
-          ? `Computed gap ${fmt(r.gap_calc, 3)} eV`
-          : '';
+    shelf === 'magnet'
+      ? r.magnet.order[0].toUpperCase() + orderOf({ ...r.magnet, moment: null }).slice(1)
+      : big && r.natoms
+        ? `${r.natoms} atoms per cell`
+        : g != null
+          ? g === 0
+            ? 'Metal or semimetal'
+            : `Gap ${fmt(g, 3)} eV${r.gap_type ? ', ' + r.gap_type : ''}`
+          : r.gap_calc != null
+            ? `Computed gap ${fmt(r.gap_calc, 3)} eV`
+            : '';
   return h(
     'a.mat',
     { href },
@@ -124,7 +132,7 @@ function matCard(r, href) {
     h('b', big || /[a-z]{4}/.test(r.name) ? r.name : chem(r.name)),
     h('small', big ? chem(r.formula) : kindOf(r)),
     fact && h('small', fact),
-    g != null && gapLine(g),
+    g != null && shelf !== 'magnet' && gapLine(g),
   );
 }
 const PERIODIC = [
@@ -192,7 +200,7 @@ function matPicker(on, o = {}) {
     clear(
       grid,
       L.slice(0, n).map(r => {
-        const c = matCard(r, '#/material/' + r.id);
+        const c = matCard(r, '#/material/' + r.id, f);
         if (o.chosen) {
           c.setAttribute('role', 'button');
           c.setAttribute('aria-pressed', String(o.chosen.has(r.id)));
@@ -986,7 +994,7 @@ page('material', async (box, r) => {
         }[rec.source];
     clear(
       side,
-      facts(cur, [gap]),
+      facts(cur, rec.magnet ? [gap, ['Magnetic order', orderOf(rec.magnet)]] : [gap]),
       h(
         'div.stack',
         more('More facts', 'density, distances, source', () =>

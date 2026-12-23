@@ -8,7 +8,7 @@ import time
 
 import numpy as np
 
-from . import ROOT, advisor, config, library, propose, runner, superconductivity
+from . import ROOT, advisor, config, library, magnetic_order, propose, runner, superconductivity
 from . import methods as M
 from . import structures as S
 from . import tools as T
@@ -344,7 +344,9 @@ def recipe(rid, q):
     for step in R['steps']:
         s = step if isinstance(step, dict) else {'id': step, 'goal': step}
         g, f = s['goal'], s.get('functional')
-        a = advisor.advise(at, g, q.get('quality', 'standard'), gap, computed=True)
+        a = advisor.advise(
+            at, g, q.get('quality', 'standard'), gap, computed=True, unpaired=q.get('unpaired')
+        )
         p = a['params']
         if f:
             p.update(functional=f, U={})
@@ -425,7 +427,10 @@ def screen(q):
         r = library.get(m['id']) if 'structure' not in m else m
         at = S.primitive(S.from_dict(r)) if 'structure' not in m else S.from_dict(m['structure'])
         gap = r.get('gap', r.get('gap_exp'))
-        a = advisor.advise(at, goal, quality, gap, computed=bool(q.get('relax') or q.get('computed')))
+        odd = r.get('unpaired')
+        a = advisor.advise(
+            at, goal, quality, gap, computed=bool(q.get('relax') or q.get('computed')), unpaired=odd
+        )
         p = {**a['params'], **fixed}
         if 'ecut' not in fixed:
             p['ecut'] = a['cutoffs'][p['engine']]
@@ -443,7 +448,7 @@ def screen(q):
         structure = S.to_dict(at)
         jobs = [{'goal': goal, 'structure': structure, 'params': p}]
         if q.get('relax'):
-            r_ = advisor.advise(at, 'relax', quality, gap, computed=True)['params']
+            r_ = advisor.advise(at, 'relax', quality, gap, computed=True, unpaired=odd)['params']
             jobs.insert(0, {'goal': 'relax', 'structure': structure, 'params': r_})
         cores = q.get('cores') or config.cores()
         out.append(
@@ -656,7 +661,10 @@ def summary(d, j):
         gp = analysis.best_gap(r)
         try:
             if g in ('scf', 'bands', 'dos', 'gw') and gp:
-                t = 'metal' if gp.get('metal') else f'gap {gp["gap"]:.3f} eV'
+                t = f'gap {gp["gap"]:.3f} eV'
+                if gp.get('metal'):
+                    alone = advisor.character(S.from_dict(j['structure']))[0] == 'molecule'
+                    t = 'highest level partly filled' if alone else 'metal'
             elif g == 'eos' and r.get('eos', {}).get('B_GPa'):
                 at = S.from_dict(
                     j['structure']
@@ -677,6 +685,10 @@ def summary(d, j):
                 s = analysis.sections(j, r, d)
                 x = s['extra'].get('topology')
                 t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
+            elif g == 'magnetic' and r.get('magnetic'):
+                s = analysis.sections(j, r, d)
+                x = s['extra'].get('magnetic')
+                t = x and magnetic_order.headline(x)
             elif g == 'tc' and r.get('coupling'):
                 s = analysis.sections(j, r, d)
                 x = s['extra']['coupling']
@@ -806,6 +818,20 @@ def gw_time(at, p, npw, nv, nk):
     return t * 1e-9 * (10 if o.get('frequencies') == 'full' else 1)
 
 
+def orders(job):
+    """The arrangements of a run for magnetic order, for display. None for other goals."""
+    from .engines import gpaw_magnetic
+
+    if job['goal'] != 'magnetic' or job['params']['engine'] != 'gpaw':
+        return None
+    groups = gpaw_magnetic.cases(job['structure'], job['params'])
+    return [
+        {'name': x['name'], 'note': x['note'], 'atoms': len(at), 'kpts': k}
+        for i, (at, k, L) in enumerate(groups)
+        for x in (L[1:] if i else L)
+    ]
+
+
 def workload(job, at, npw, nb, nk, ne):
     """Seconds on one core, split into what the goal needs. The unit is one self-consistent run of the cell."""
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
@@ -874,6 +900,19 @@ def workload(job, at, npw, nb, nk, ne):
         return scf + solve(int(np.prod(p['kpts'])), b=2 * nb, m=8) * 1.5
     if g == 'gw':
         return scf + gw_time(at, p, npw, nv, nk) + solve(int(o.get('npoints') or 120), b=nb + 8)
+    if g == 'magnetic':
+        from .engines import gpaw_magnetic
+
+        t = 0
+        for crystal, k, L in gpaw_magnetic.cases(job['structure'], p):
+            for x in L:
+                two = (
+                    crystal.copy()
+                )  # moments up and down count as different atoms: that is the symmetry that is left
+                two.numbers[np.array(x['spins']) < 0] += 1
+                m, b, q, _ = size(two, dict(p, kpts=k))
+                t += 1.5 * solve(q, m, b)
+        return t
     if g == 'topology':
         t = 1.5 * scf
         if S.inversion_centre(at) is None or o.get('route') in ('flow', 'both'):

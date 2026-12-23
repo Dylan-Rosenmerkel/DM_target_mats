@@ -170,6 +170,7 @@ ENGINES = [
             'wannier',
             'gw',
             'topology',
+            'magnetic',
         ],
     },
     {
@@ -394,6 +395,15 @@ GOALS = [
         'q': 'Is it a topological insulator?',
         'what': 'Computes the Z2 invariants of a non-magnetic insulator with spin-orbit coupling, from the parities of the filled states or from the flow of the Wannier centres. Also says how far the material is from changing class.',
     },
+    {
+        'id': 'magnetic',
+        'group': 'advanced',
+        'name': 'Magnetic order',
+        'icon': 'magnetic',
+        'q': 'Which way do its magnetic moments point, and up to which temperature?',
+        'what': 'Compares the ferromagnet with the most likely antiferromagnets, each in its own cell. Gives the order of lowest energy, the moments, the strength of the coupling between neighbours, an ordering temperature, the energies of the spin waves (magnons) and the axis the moments prefer.',
+        'needs_energy': True,
+    },
 ]
 NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
@@ -415,7 +425,19 @@ SPIN_ORBIT = {
         'interface',
     ),
 }
-NEEDS_ENERGY = ('relax', 'converge', 'eos', 'phonons', 'elastic', 'defect', 'slab', 'interface', 'dfpt', 'tc')
+NEEDS_ENERGY = (
+    'relax',
+    'converge',
+    'eos',
+    'phonons',
+    'elastic',
+    'defect',
+    'slab',
+    'interface',
+    'dfpt',
+    'tc',
+    'magnetic',
+)
 
 SMEARING_HELP = (
     'Fractional filling near the Fermi level. Needed for metals and helps narrow-gap materials converge.'
@@ -456,6 +478,21 @@ MAGMOM = {
     'Er': 3.0,
     'U': 2.0,
 }
+
+
+def starting_moments(symbols, p):
+    """Magnetic moment that the atoms of each element start with (Bohr magnetons), {} without spin.
+
+    A molecule with a known number of unpaired electrons shares them among its atoms other than hydrogen; every program is told to
+    keep their total. Everything else starts as a ferromagnet and is free to change."""
+    if not p.get('spin'):
+        return {}
+    n, els = p.get('unpaired'), sorted(set(symbols))
+    if n:
+        heavy = [e for e in els if e != 'H'] or els
+        share = n / sum(symbols.count(e) for e in heavy)
+        return {e: round(share, 6) for e in heavy}
+    return {e: MAGMOM[e] for e in els if e in MAGMOM} or dict.fromkeys(els, 1.0)
 
 
 def get(table, i):

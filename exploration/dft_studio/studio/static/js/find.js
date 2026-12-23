@@ -20,6 +20,8 @@ const ALSO = {
   tddft: 'tddft, bse, exciton, excitons, excitations, casida',
   wannier: 'wannier, wannier functions, tight binding',
   gw: 'gw, quasiparticle, quasiparticle gap',
+  magnetic:
+    'magnetic, magnetism, magnetic order, antiferromagnet, ferromagnet, spin waves, magnons, exchange, curie temperature, neel temperature',
   topology: 'topology, topological, topological insulator, z2, topological class',
 };
 const TOOLS = [

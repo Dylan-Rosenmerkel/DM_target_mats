@@ -1358,6 +1358,9 @@ tr.click:hover td {
 .tiles.six {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
+.tiles.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .tiles.six .shot {
   height: 118px;
 }
@@ -1472,6 +1475,50 @@ div:has(> .chart) + p {
   margin-right: 6px;
   vertical-align: -1.5px;
   box-shadow: inset 0 0 0 1px #0000002b;
+}
+.ranks {
+  display: grid;
+  gap: 2px;
+}
+.ranks button {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 12px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.ranks button:hover {
+  background: var(--stage);
+}
+.ranks button[aria-checked='true'] {
+  background: var(--accent-soft);
+}
+.ranks b {
+  white-space: nowrap;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.ranks i {
+  position: absolute;
+  left: 12px;
+  bottom: 5px;
+  max-width: calc(100% - 24px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line2);
+}
+.orders {
+  display: grid;
+  gap: 9px;
+}
+.orders > div {
+  display: grid;
 }
 .viewer .pickinfo {
   position: absolute;
@@ -2176,7 +2223,8 @@ dialog.seek .keys kbd {
     height: 128px;
   }
   .tiles,
-  .tiles.six {
+  .tiles.six,
+  .tiles.four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tile .shot {

@@ -37,7 +37,10 @@ def build(job):
     if p.get('soc'):
         I.update(LSORBIT=True, GGA_COMPAT=False)
     elif p.get('spin'):
-        I.update(ISPIN=2, MAGMOM=' '.join(str(M.MAGMOM.get(e, 0.6)) for e in at.get_chemical_symbols()))
+        start = M.starting_moments(at.get_chemical_symbols(), p)
+        I.update(ISPIN=2, MAGMOM=' '.join(f'{start.get(e, 0.0):g}' for e in at.get_chemical_symbols()))
+        if p.get('unpaired'):
+            I['NUPDOWN'] = int(p['unpaired'])
     if p.get('U') and f.get('needs_U'):
         L = {'d': 2, 'f': 3}
         I.update(

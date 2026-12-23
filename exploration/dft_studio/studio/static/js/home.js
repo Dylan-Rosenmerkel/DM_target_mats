@@ -14,10 +14,12 @@ const SHOWPIECES = [
 const SHELVES = [
   ['semi', 'Semiconductors', 'cur-GaAs-zincblende'],
   ['layer', 'Layered crystals', 'cur-MoS2-2H'],
+  ['magnet', 'Magnets', 'cur-MnO-rocksalt'],
   ['mof', 'MOFs, COFs, ZIFs', 'por-irmof-1'],
   ['zeo', 'Zeolites', 'por-fau-si'],
   ['org', 'Organic crystals', 'mol-naphthalene'],
   ['molecule', 'Molecules', 'mol-g2-c6h6'],
+  ['metal', 'Metals', 'cur-Cu-fcc'],
 ];
 const materialOf = id => S.boot.materials.find(m => m.id === id);
 /* names that are words stay as they are, formulas get their subscripts */
@@ -241,10 +243,10 @@ page('home', async box => {
         ),
       more(
         'Browse the materials',
-        `${S.boot.materials.length} crystals and molecules, from semiconductors to MOFs`,
+        `${S.boot.materials.filter(x => x.source !== 'prototype').length} crystals and molecules, from semiconductors to MOFs`,
         () => [
           h(
-            'div.tiles.six',
+            'div.tiles.four',
             SHELVES.map(([f, name, cover]) => {
               const L = S.boot.materials.filter(x => matches(x, f));
               const first = L.find(x => x.id === cover) || L[0];

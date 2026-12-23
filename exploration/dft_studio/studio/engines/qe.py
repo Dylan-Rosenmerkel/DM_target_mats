@@ -264,9 +264,12 @@ class Deck:
             Y.update(noncolin=True, lspinorb=True)
         if spin_:
             Y['nspin'] = 2
+            start = M.starting_moments([a[0] for a in s['atoms']], p)
+            if p.get('unpaired'):
+                Y['tot_magnetization'] = float(p['unpaired'])
             zv = {e: self.pp[e]['z_valence'] if e in self.pp else 1.0 for e in els}
             for i, e in enumerate(els, 1):
-                m = M.MAGMOM.get(e, 0.0) or (0.5 if not any(x in M.MAGMOM for x in els) else 0.0)
+                m = start.get(e)
                 if m:
                     Y[f'starting_magnetization({i})'] = round(min(0.9, m / zv[e]), 3)
         if p.get('charge'):
@@ -610,6 +613,10 @@ def read_xml(path):
     ef = float(ef.text) * HA if ef is not None else None
     if ef is None and b.find('highestOccupiedLevel') is not None:
         ef = float(b.find('highestOccupiedLevel').text) * HA
+    two = b.find('two_fermi_energies')  # one for each spin direction, when the total moment is fixed
+    if two is not None:
+        two = vec(two.text) * HA
+        ef = float(two.max())
     if lsda:
         n = E.shape[1] // 2
         E = np.stack([E[:, :n], E[:, n:]])
@@ -623,6 +630,7 @@ def read_xml(path):
         'weights': w,
         'kfrac': K / alat @ cell.T,
         'fermi': ef,
+        'fermi_by_spin': two,
         'energy': float(o.find('total_energy/etot').text) * HA,
         'nel': float(b.find('nelec').text),
         'lsda': lsda,
@@ -651,10 +659,11 @@ def edges(x, nel=None):
             return {'metal': None, 'gap': None, 'vbm': float(e[:, :, n - 1].max()), 'fermi': ef}
         v, c = e[:, :, :n], e[:, :, n:]
     else:
-        n = (e < ef).sum(2)
+        level = ef if x.get('fermi_by_spin') is None else x['fermi_by_spin'][:, None, None]
+        n = (e < level).sum(2)
         if (n != n[:, :1]).any():
             return {'metal': True, 'gap': 0.0, 'fermi': ef}
-        v, c = np.where(e < ef, e, -np.inf), np.where(e >= ef, e, np.inf)
+        v, c = np.where(e < level, e, -np.inf), np.where(e >= level, e, np.inf)
     iv, ic = np.unravel_index(np.argmax(v), v.shape), np.unravel_index(np.argmin(c), c.shape)
     return {
         'metal': bool(c[ic] - v[iv] < 1e-3),

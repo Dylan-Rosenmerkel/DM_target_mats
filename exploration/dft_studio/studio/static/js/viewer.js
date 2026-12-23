@@ -133,8 +133,8 @@ const FS_S = `#version 300 es
 precision highp float;in vec2 u;in vec3 col;in vec3 vc;in float rr;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
 void main(){float d=dot(u,u);if(d>1.)discard;float z=sqrt(1.-d);vec3 n=vec3(u,z);float pz=vc.z+z*rr;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),1.);}`;
 const VS_M = `#version 300 es
-in vec3 p;in vec3 n;in vec3 a;in vec3 b;in float r;in vec3 k;uniform mat3 R;uniform vec3 o;uniform float s,asp;uniform int mode;out vec3 nn;out vec3 col;out float pz;
-void main(){vec3 w,m;if(mode==0){vec3 d=b-a;float L=length(d);vec3 z=d/max(L,1e-6);vec3 h=abs(z.x)<.9?vec3(1,0,0):vec3(0,1,0);vec3 x=normalize(cross(z,h));vec3 y=cross(z,x);w=a+x*p.x*r+y*p.y*r+d*p.z;m=x*n.x+y*n.y;}else{w=p;m=n;}vec3 v=R*(w-o);nn=R*m;pz=v.z;col=k;gl_Position=vec4(v.x*s/asp,v.y*s,-v.z*.002,1.);}`;
+in vec3 p;in vec3 n;in vec3 a;in vec3 b;in float r;in vec3 k;uniform mat3 R;uniform vec3 o;uniform float s,asp,tip;uniform int mode;out vec3 nn;out vec3 col;out float pz;
+void main(){vec3 w,m;if(mode==0){vec3 d=b-a;float L=length(d);vec3 z=d/max(L,1e-6);vec3 h=abs(z.x)<.9?vec3(1,0,0):vec3(0,1,0);vec3 x=normalize(cross(z,h));vec3 y=cross(z,x);float q=r*(1.-tip*p.z);w=a+x*p.x*q+y*p.y*q+d*p.z;m=x*n.x+y*n.y+z*tip*r/max(L,1e-6);}else{w=p;m=n;}vec3 v=R*(w-o);nn=R*m;pz=v.z;col=k;gl_Position=vec4(v.x*s/asp,v.y*s,-v.z*.002,1.);}`;
 const FS_M = `#version 300 es
 precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
 void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
@@ -239,7 +239,7 @@ const pale = c => {
   const bg = document.documentElement.dataset.theme === 'dark' ? 0.13 : 0.95;
   return rgb(c).map(x => 0.35 * x + 0.65 * bg);
 };
-/* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]]}); iso([{grid, level, color}]); vectors([[x,y,z]]) */
+/* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]], spins: moment of each atom, axis}); iso([{grid, level, color}]); vectors([[x,y,z]]) */
 class Viewer {
   constructor(o = {}) {
     this.o = o;
@@ -538,6 +538,9 @@ class Viewer {
     const C = d.cell;
     this.sph = [];
     this.sticks = [];
+    this.shafts = [];
+    this.heads = [];
+    const largest = Math.max(1e-9, ...(d.spins || []).map(Math.abs));
     const seen = new Set();
     for (let i = 0; i < na; i++)
       for (let j = 0; j < nb; j++)
@@ -554,7 +557,10 @@ class Viewer {
             const key = p.map(x => x.toFixed(2)).join();
             if (!seen.has(key)) {
               seen.add(key);
-              this.sph.push({ p, r, el: a[0], i: q });
+              const m = d.spins ? d.spins[q] / largest : null;
+              const plain = m !== null && Math.abs(m) < 0.08;
+              this.sph.push({ p, r: m === null ? r : plain ? 0.13 : 0.3, el: a[0], i: q, plain });
+              if (m && !plain) this.moment(p, m, d.axis);
             }
             return p;
           });
@@ -563,7 +569,9 @@ class Viewer {
               const A = m[a];
               const B = m[b];
               const M = V.mul(V.add(A, B), 0.5);
-              const r = this.style === 'stick' ? 0.16 : 0.095;
+              const r = d.spins ? 0.035 : this.style === 'stick' ? 0.16 : 0.095;
+              /* with moments: only the bonds between a magnetic atom and its other neighbours */
+              if (d.spins && Math.abs(d.spins[a]) > 0.3 === Math.abs(d.spins[b]) > 0.3) continue;
               const key = 'b' + M.map(x => x.toFixed(2)).join();
               if (seen.has(key)) continue;
               seen.add(key);
@@ -603,6 +611,15 @@ class Viewer {
     }
     this.up = null;
     this.draw();
+  }
+  /* a magnetic moment: an arrow through the atom, one colour for each sense */
+  moment(p, m, axis) {
+    const u = V.mul(V.norm(axis || [0, 0, 1]), Math.sign(m));
+    const color = rgb(m > 0 ? '#ee6c2b' : '#2f5be0');
+    const half = 0.75 + 0.55 * Math.abs(m);
+    const neck = V.add(p, V.mul(u, half - 0.62));
+    this.shafts.push([V.add(p, V.mul(u, -half)), neck, 0.13, color]);
+    this.heads.push([neck, V.add(p, V.mul(u, half)), 0.34, color]);
   }
   fit() {
     const P = this.sph.map(s => s.p).concat((this.edges || []).flat());
@@ -741,7 +758,7 @@ class Viewer {
         cc.set(mv(a.p, a.i), i * 3);
         const on = this.mark.has(a.i);
         rr[i] = a.r * (on ? 1.35 : this.faded ? 0.6 : 1);
-        kk.set(on ? rgb('#ff3fa4') : this.faded ? pale(elColor(a.el)) : rgb(elColor(a.el)), i * 3);
+        kk.set(on ? rgb('#ff3fa4') : this.faded || a.plain ? pale(elColor(a.el)) : rgb(elColor(a.el)), i * 3);
       });
       this.attr(this.ps, 'q', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, 0);
       this.attr(this.ps, 'c', cc, 3, 1);
@@ -755,8 +772,12 @@ class Viewer {
     const line = rgb(document.documentElement.dataset.theme === 'dark' ? '#7d8792' : '#8d97a3');
     const E = this.sticks
       .map(([a, b, r, k, i]) => [mv(a, i), mv(b, i), r, k])
-      .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]));
-    if (E.length) {
+      .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]))
+      .concat(this.shafts || []);
+    /* cylinders from a to b; tip 1 narrows them to a cone */
+    const tubes = (E, tip) => {
+      if (!E.length) return;
+      gl.uniform1f(u('tip'), tip);
       const m = E.length;
       const a = new Float32Array(m * 3);
       const b = new Float32Array(m * 3);
@@ -781,7 +802,9 @@ class Viewer {
       this.attr(this.pm, 'r', r, 1, 1);
       this.attr(this.pm, 'k', k, 3, 1);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, this.ncyl, m);
-    }
+    };
+    tubes(E, 0);
+    tubes(this.heads || [], 1);
     if (this.meshes.length) {
       for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
       u = uni(this.pm);

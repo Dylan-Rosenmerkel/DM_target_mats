@@ -2,20 +2,23 @@
 
 The energies of several collinear arrangements are mapped onto the Heisenberg model
 
-    H = - sum_{i<j} J_ij e_i . e_j - K sum_i (e_i . n)^2 ,      e_i: unit vectors along the moments,
+    H = - sum_{i<j} J_ij e_i . e_j + sum_i e_i . A . e_i ,      e_i: unit vectors along the moments,
 
-so J > 0 favours parallel moments. From J follow an ordering temperature and the energies of the spin waves (magnons).
+so J > 0 favours parallel moments, and the symmetric tensor A makes them prefer an axis or a plane. From J follow an ordering temperature and the energies of the spin waves (magnons).
 """
 
+import functools
 import itertools
 
 import numpy as np
+from ase import Atoms
 from ase.geometry import minkowski_reduce
 from ase.neighborlist import neighbor_list
 
 from . import structures as S
 
 KB = 8.617333262e-5  # eV/K
+DIPOLE = 5.3681e-5  # mu_0 mu_B^2 / (4 pi), eV Angstrom^3
 # Moments (Bohr magnetons) that a calculation starts from: high spin, since the iteration can lower a moment but hardly raise it.
 # fmt: off
 MOMENT = {
@@ -116,7 +119,7 @@ def alignment(at, spins, keys, kinds=None):
 
 def _stacking(at, spins, usual):
     """The simplest direction [hkl] of the usual cell (rows: its vectors) along which whole planes of equal spin follow each other, and
-    their sequence, as in ('[1 1 1]', '↑↓'); or None."""
+    their sequence, as in ((1, 1, 1), True, '↑↓'), where True stands for a cubic cell; or None."""
     idx = [i for i, s in enumerate(spins) if s]
     x, s = at.positions[idx], np.sign([spins[i] for i in idx])
     rec = np.linalg.inv(usual).T
@@ -138,8 +141,7 @@ def _stacking(at, spins, usual):
         n = next(n for n in range(1, N + 1) if N % n == 0 and turn[:n] * (N // n) == turn)
         k = next((k for k in range(n) if turn[k] > 0 and turn[k - 1 if k else n - 1] < 0), 0)
         square = np.allclose(usual @ usual.T, np.eye(3) * (usual[0] @ usual[0]), atol=1e-3)
-        w = sorted(map(abs, w)) if square else w  # in a cubic crystal these directions are all alike
-        return f'[{" ".join(map(str, w))}]', ''.join('↑' if turn[(k + i) % n] > 0 else '↓' for i in range(n))
+        return w, square, ''.join('↑' if turn[(k + i) % n] > 0 else '↓' for i in range(n))
     return None
 
 
@@ -147,12 +149,25 @@ def orders(at, most=4, atoms=16, kinds=None):
     """Distinct collinear arrangements of the moments: the ferromagnet first, then those that differ most from each other.
 
     at: the crystal; its primitive cell is used. most: how many. atoms: largest cell to consider. kinds: the elements whose moments
-    are arranged. -> [{name, note, atoms, spins, planes, net, cells}]"""
+    are arranged. -> ({name, note, atoms, spins, planes, net, cells}, ...); the result is remembered, so do not change it."""
+    return _orders(
+        at.cell[:].tobytes(), at.positions.tobytes(), tuple(at.numbers), most, atoms, kinds and tuple(kinds)
+    )
+
+
+@functools.lru_cache(maxsize=64)
+def _orders(cell, positions, numbers, most, atoms, kinds):
+    at = Atoms(
+        numbers=numbers,
+        cell=np.frombuffer(cell).reshape(3, 3),
+        positions=np.frombuffer(positions).reshape(-1, 3),
+        pbc=True,
+    )
     prim = S.primitive(at)
     kinds = elements(prim) if kinds is None else kinds
     mag = carriers(prim, kinds)
     if not mag:
-        return []
+        return ()
     keys, joint = shells(prim, kinds)
     size = counts(prim, keys, kinds).sum((1, 2)) / len(mag)
     found, seen = [], set()
@@ -199,6 +214,14 @@ def orders(at, most=4, atoms=16, kinds=None):
     out = []
     for o in chosen:
         w = _stacking(o['atoms'], o['spins'], usual) if o is not first else None
+        if w:
+            (*way,), cubic, sequence = w
+            if cubic:  # directions like [1 1 1] and [1 1 -1] are alike: turn the crystal so that the usual one is meant
+                order = np.argsort(np.abs(way), kind='stable')
+                turn = np.eye(3)[order] * np.where(np.array(way)[order] < 0, -1, 1)[:, None]
+                o['atoms'].set_cell(o['atoms'].cell[:] @ turn.T, scale_atoms=True)
+                way = np.abs(np.array(way)[order])
+            w = f'[{" ".join(map(str, way))}]', sequence
         kind = 'Antiferromagnetic' if abs(o['net']) < 0.5 else 'Ferrimagnetic'
         against = [
             f'{(1 - f) / 2 * m:.3g} of {m:.3g} {t} neighbours'
@@ -217,7 +240,7 @@ def orders(at, most=4, atoms=16, kinds=None):
                 'cells': o['cells'],
             }
         )
-    return out
+    return tuple(out)
 
 
 def _supercell(prim, M):
@@ -233,6 +256,85 @@ def _supercell(prim, M):
     c = make_supercell(prim, P)
     c.wrap()
     return c
+
+
+def _rotations(at, spins):
+    """The rotations (Cartesian) that map an arrangement onto itself, or onto the one with every moment turned round."""
+    ops = S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    f, s = at.get_scaled_positions(), np.sign(spins)
+    C = at.cell[:].T
+    out = []
+    for r, t in zip(ops['rotations'], ops['translations']):
+        d = (f @ r.T + t)[:, None] - f[None]
+        image = np.linalg.norm((d - np.round(d)) @ at.cell[:], axis=2).argmin(axis=1)
+        if np.array_equal(s[image], s) or np.array_equal(s[image], -s):
+            out.append(C @ r @ np.linalg.inv(C))
+    return out
+
+
+def directions(at, spins):
+    """Axes to try for the moments of an arrangement: [(name, Cartesian unit vector)], one of each kind that its symmetry makes equal."""
+    usual = S.conventional(at).cell[:]
+    n = S.analyse(at)['spacegroup'] or 1
+    faces = [(1, 1, 0), (1, 0, 1), (0, 1, 1), (1, -1, 0), (1, 0, -1), (0, 1, -1)]
+    ways = [(0, 0, 1), (1, 0, 0), (0, 1, 0)]
+    if n >= 195:
+        ways += [(1, 1, 1), (1, 1, -1), (1, -1, 1), (-1, 1, 1), *faces]
+    elif n >= 143:
+        ways += [(1, 1, 0), (1, 2, 0), (2, 1, 0), (1, -1, 0)]
+    elif n >= 75:
+        ways += [(1, 1, 0), (1, -1, 0)]
+    turns, out = _rotations(at, spins), []
+    for w in ways:
+        v = np.array(w) @ usual
+        v /= np.linalg.norm(v)
+        if not any(abs(abs(v @ r @ u) - 1) < 1e-4 for _, u in out for r in turns):
+            out.append((f'[{" ".join(map(str, w))}]', v))
+    return out
+
+
+def dipole_tensor(at, moments, reach=45.0):
+    """T (eV per cell): the energy of the magnetic dipoles in each other's field is n.T.n when the moments (Bohr magnetons, signed) lie
+    along the unit vector n. The sum runs over a sphere with a soft edge, which leaves out the field of the surface of a ferromagnet."""
+    idx = [i for i, m in enumerate(moments) if abs(m) > 1e-3]
+    m = np.array(moments, float)[idx]
+    i, j, d, D = neighbor_list('ijdD', at[idx], reach)
+    edge = np.where(d < 0.6 * reach, 1.0, np.cos(np.pi / 2 * (d / reach - 0.6) / 0.4) ** 2)
+    w = m[i] * m[j] * edge / d**3
+    return DIPOLE / 2 * (w.sum() * np.eye(3) - 3 * np.einsum('n,na,nb->ab', w / d**2, D, D))
+
+
+def tensor(at, spins, ways, energies):
+    """The symmetric T for which n.T.n + constant comes closest to the energies found for some directions n. Directions that the
+    symmetry of the arrangement makes equal are added first. -> (T without its average, largest error)."""
+    N, E = [], []
+    for v, e in zip(ways, energies):
+        for r in _rotations(at, spins):
+            N.append(r @ np.array(v))
+            E.append(e)
+    N, E = np.array(N), np.array(E)
+    pairs = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)]
+    X = np.column_stack([N[:, a] * N[:, b] * (1 if a == b else 2) for a, b in pairs])
+    x = np.linalg.lstsq(X, E - E.mean(), rcond=None)[0]
+    T = np.zeros((3, 3))
+    for (a, b), v in zip(pairs, x):
+        T[a, b] = T[b, a] = v
+    return T - np.eye(3) * np.trace(T) / 3, float(np.abs(X @ x + E.mean() - E).max())
+
+
+def name_axis(v, usual):
+    """'[1 1 0]' for a direction, in multiples of the edges of the usual cell; with 'about' when no small numbers fit."""
+    best = None
+    for w in itertools.product(range(-3, 4), repeat=3):
+        if next((x for x in w if x), 0) <= 0 or np.gcd.reduce(w) != 1:
+            continue
+        u = np.array(w) @ usual
+        a = float(np.degrees(np.arccos(min(1.0, abs(u @ v) / np.linalg.norm(u) / np.linalg.norm(v)))))
+        if (
+            best is None or a + sum(map(abs, w)) < best[0] - 1e-6
+        ):  # one degree weighs as much as one step in the numbers
+            best = (a + sum(map(abs, w)), a, w)
+    return ('' if best[1] < 1.5 else 'about ') + f'[{" ".join(map(str, best[2]))}]'
 
 
 # ---- from energies to exchange constants
@@ -271,12 +373,14 @@ def exchange(runs, most=3, kinds=None):
 class Heisenberg:
     """The model on the magnetic atoms of a cell. J: as returned by exchange(). moments: Bohr magnetons, signed."""
 
-    def __init__(self, at, J, moments, pull=0.0):
+    def __init__(self, at, J, moments, pull=(0.0, 0.0)):
         idx = [i for i, m in enumerate(moments) if m]
         self.m = np.array([moments[i] for i in idx], float)
         self.up = np.sign(self.m)
         self.S = np.abs(self.m) / 2  # spin of a moment with g = 2
-        self.pull = pull  # K, eV: energy that turning a moment by 90 degrees costs
+        self.pull = (
+            pull  # eV: what it costs to turn a moment by 90 degrees, for the two directions across its axis
+        )
         self.at = at[idx]
         sy = np.array(self.at.get_chemical_symbols())
         far = max(j['d'] for j in J) + 0.1
@@ -289,13 +393,15 @@ class Heisenberg:
             )
             v[hit] = x['value']
         self.i, self.j, self.v, self.D = i[v != 0], j[v != 0], v[v != 0], D[v != 0]
+        self.pick = np.eye(len(self.m) ** 2)[
+            self.i * len(self.m) + self.j
+        ]  # which pair of atoms a bond belongs to
 
     def field(self, q):
-        """J_ab(q) for a Cartesian q in 1/Angstrom (with the 2 pi)."""
-        n = len(self.m)
-        out = np.zeros((n, n), complex)
-        np.add.at(out, (self.i, self.j), self.v * np.exp(1j * self.D @ q))
-        return out
+        """J_ab(q) for Cartesian momenta q[..., 3] in 1/Angstrom (with the 2 pi) -> [..., a, b]."""
+        n, q = len(self.m), np.asarray(q, float)
+        phase = self.v * np.exp(1j * q.reshape(-1, 3) @ self.D.T)
+        return (phase @ self.pick).reshape(*q.shape[:-1], n, n)
 
     def _grid(self, n):
         rec = 2 * np.pi * np.linalg.inv(self.at.cell[:]).T
@@ -306,27 +412,27 @@ class Heisenberg:
         """In how many directions the couplings join the moments: 3 for a crystal, 2 for separate layers."""
         return _connected(len(self.m), self.i, self.j, self.D)
 
-    def temperatures(self, n=14):
+    def temperatures(self, n=14, quantum=False):
         """Ordering temperature in K, twice: mean field, which is too high because it ignores that neighbours fluctuate together, and
         the spherical model, which includes that and usually ends up slightly too low (simple cubic lattice, in units of J/k: mean field
-        2.00, spherical 1.32, exact 1.44)."""
+        2.00, spherical 1.32, exact 1.44).
+        quantum: the moments are spins S on their atoms. Fluctuating, such a spin counts as S(S + 1), not S^2, and all temperatures rise
+        by 1 + 1/S."""
+        f = np.sqrt(1 + 1 / self.S) if quantum else np.ones(len(self.S))
+        f = np.outer(f, f)
         small = [max(4, round(n * 4 / x)) for x in self.at.cell.lengths()]
-        top = -np.inf
-        for q in np.concatenate([self._grid(small), self._special()]):
-            top = max(top, np.linalg.eigvalsh(self.field(q))[-1])
+        q = np.concatenate([self._grid(small), self._special()])
+        top = np.linalg.eigvalsh(f * self.field(q)).max()
         if top <= 0:
             return {'mean_field': 0.0, 'spherical': 0.0}
         out = {'mean_field': float(top / 3 / KB), 'spherical': 0.0}
         if self.dimensions() == 3:
             W = []
             for k in (1, 2):  # the error of the grid falls like its spacing: extrapolate
-                g = self._grid([x * k for x in small])
+                w = np.linalg.eigvalsh(f * self.field(self._grid([x * k for x in small])))
                 W.append(
-                    np.mean(
-                        [np.trace(np.linalg.inv(top * np.eye(len(self.m)) - self.field(q))).real for q in g]
-                    )
-                    / len(self.m)
-                )
+                    np.mean(1 / np.maximum(top - w, 1e-6 * top))
+                )  # huge when many orders have the same energy
             out['spherical'] = float(1 / (3 * KB * max(2 * W[1] - W[0], W[1])))
         return out
 
@@ -338,21 +444,14 @@ class Heisenberg:
     def magnons(self, q):
         """Energies of the spin waves (eV) at Cartesian momenta q: classical moments that precess in each other's field.
         The second value is the largest growth rate: above zero, the arrangement is not the ground state of these couplings."""
-        near = self.field(np.zeros(3)).real @ self.up
-        E, grow = [], 0.0
-        for x in q:
-            D = (np.diag(near + 2 * self.pull * self.up) - self.up[:, None] * self.field(x)) / self.S[:, None]
-            w = np.linalg.eigvals(D)
-            grow = max(grow, float(np.abs(w.imag).max()))
-            E.append(np.sort(np.abs(w.real)))
-        return np.array(E), grow
+        base = np.diag(self.field(np.zeros(3)).real @ self.up * self.up) - self.field(q)
+        turn = np.diag(self.up / self.S)
+        x, y = (turn @ (base + 2 * k * np.eye(len(self.m))) for k in self.pull)
+        w = np.sqrt(np.linalg.eigvals(x @ y).astype(complex))
+        return np.sort(w.real, axis=-1), float(np.abs(w.imag).max())
 
     def soft(self, n=8):
         """Whether some spiral or other arrangement has a lower energy in the model: smallest eigenvalue of the stability matrix, eV."""
         near = self.field(np.zeros(3)).real @ self.up
-        low = np.inf
-        for q in np.concatenate(
-            [self._grid([max(3, round(n * 4 / x)) for x in self.at.cell.lengths()]), self._special()]
-        ):
-            low = min(low, np.linalg.eigvalsh(np.diag(near * self.up) - self.field(q))[0])
-        return float(low)
+        q = [self._grid([max(3, round(n * 4 / x)) for x in self.at.cell.lengths()]), self._special()]
+        return float(np.linalg.eigvalsh(np.diag(near * self.up) - self.field(np.concatenate(q))).min())

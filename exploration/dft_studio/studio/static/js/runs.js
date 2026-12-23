@@ -333,6 +333,9 @@ function bandWindow(r) {
       };
 }
 
+/* 'Antiferromagnetic [1 1 1] ↑↓' without a line break inside the brackets */
+const arrows = t => t.replace(/\[.*\]/, x => x.replace(/ /g, '\u00a0'));
+
 /* ---- one section per kind of result: drawn from the same dictionary the numbers come from */
 const DRAW = {
   bands(r, d) {
@@ -860,6 +863,66 @@ const DRAW = {
     show(parts[0][0]);
     return h('div', parts.length > 1 && seg(parts, parts[0][0], show, 'Route'), box);
   },
+  magnetic(r, d) {
+    const x = d.extra.magnetic;
+    const axis = x.axis && x.axis.most > 1 ? x.axis.vector : null;
+    const v = viewer(null, { height: 400 });
+    const show = i => v.set({ ...x.views[i], axis });
+    const most = Math.max(1e-9, ...x.meV.filter(e => e != null));
+    const order = x.names.map((_, i) => i).sort((a, b) => (x.meV[a] ?? 1e9) - (x.meV[b] ?? 1e9));
+    const list = h(
+      'div.ranks',
+      { role: 'radiogroup', 'aria-label': 'Arrangement' },
+      order.map((i, n) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'radio',
+            'aria-checked': String(n === 0),
+            onclick: e => {
+              for (const b of list.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
+              show(i);
+            },
+          },
+          h('span', arrows(x.names[i])),
+          h('b', x.meV[i] == null ? 'not found' : x.meV[i] ? `+${fmt(x.meV[i], 3)} meV` : 'lowest'),
+          h('i', { style: { width: `${(100 * (x.meV[i] || 0)) / most}%` } }),
+        ),
+      ),
+    );
+    show(order[0]);
+    return h(
+      'div.grid.view',
+      v.el,
+      h(
+        'div.gap',
+        h('div', h('h3', 'Arrangements compared'), h('p.muted.small', 'Energy per magnetic atom')),
+        list,
+        h(
+          'p.muted.small',
+          'Arrows are the moments; atoms without one are pale. Click to see each arrangement.',
+        ),
+      ),
+    );
+  },
+  exchange(r, d) {
+    const w = d.extra.magnetic.magnons;
+    if (!w) return null;
+    return h(
+      'div',
+      h('h3', 'Spin waves'),
+      bandChart({
+        x: w.x,
+        ticks: w.ticks,
+        e: [w.E],
+        unit: 'Energy (meV)',
+        lim: [0, 1.08 * w.top],
+        file: d.job.id + '-spin-waves',
+        height: 300,
+      }),
+    );
+  },
   eos(r, d) {
     const e = r.eos;
     return chart({
@@ -1310,7 +1373,16 @@ function couplingChart(c, x, id) {
         h(
           'div',
           chart({
-            series: [{ x: c.width_eV, y: c.direct.map(v => v.lam), points: true, line: true }],
+            series: [
+              { name: 'Used', x: c.width_eV, y: x.by_width, points: true, line: true },
+              x.corrected && {
+                name: 'Before the correction',
+                x: c.width_eV,
+                y: c.direct.map(v => v.lam),
+                points: true,
+                line: true,
+              },
+            ].filter(Boolean),
             x: { label: 'Width (eV)' },
             y: { label: 'Coupling λ', zero: true },
             vlines: [{ x: x.width_eV, label: 'used' }],
@@ -1319,17 +1391,27 @@ function couplingChart(c, x, id) {
           }),
           h(
             'p.muted.small',
-            'Too narrow a width sees single k-points, too wide a one washes out the Fermi surface. The plateau between them is the answer.',
+            'Too narrow a width sees single k-points, too wide a one washes out the Fermi surface. The plateau between them is the answer.' +
+              (x.corrected
+                ? ' The correction counts the pairs of electrons at the Fermi level again on a much denser grid, following Koretsune and Arita (2017).'
+                : ''),
           ),
           table(
-            ['Width (eV)', 'Coupling λ', 'Phonon energy (meV)', 'States per eV', 'Tc (K), μ* 0.10'],
+            [
+              'Width (eV)',
+              'Coupling λ',
+              'Before the correction',
+              'Phonon energy (meV)',
+              'States per eV',
+              'Tc (K), μ* 0.10',
+            ],
             x.widths,
-            { num: [0, 1, 2, 3, 4] },
+            { num: [0, 1, 2, 3, 4, 5] },
           ),
         ),
       ),
       more('Put it next to a polarisable layer', 'resonant antishielding, a what-if', () =>
-        neighbourTool(c.spectra[x.index], x, id),
+        neighbourTool(x.spectrum, x, id),
       ),
     ),
   );
@@ -1953,6 +2035,17 @@ class RunPage {
 
   empty() {
     const { job, state } = this.d;
+    if (this.d.analysis_error)
+      return h(
+        'div.card.gap',
+        h('h2', 'The results could not be read'),
+        h(
+          'p',
+          'The run ended and its files are complete, but Studio failed to evaluate them: ',
+          h('code', this.d.analysis_error),
+        ),
+        h('p.muted.small', 'The numbers are in results.json, under Files.'),
+      );
     if (!['draft', 'exported'].includes(state.status))
       return h('div.card', h('p.muted', 'No results were written.'));
     return h(
@@ -2031,6 +2124,7 @@ class RunPage {
         wannier: ['wannier', 'gap'],
         gw: ['gap', 'gw'],
         topology: ['topology'],
+        magnetic: ['magnetic', 'exchange', 'axis', 'gap'],
         tc: ['coupling', 'phonons'],
       }[d.job.goal] || [];
     const S_ = [...L];
@@ -2050,8 +2144,12 @@ class RunPage {
       return [
         s.items.length > 0 && headline(s.items, n),
         draw(s.id),
-        s.table && sectionTable(s.table),
-        h('div.stack', meaning(s.items, s.note, n)),
+        s.table && !s.folded && sectionTable(s.table),
+        h(
+          'div.stack',
+          s.folded && more('Table', s.folded, () => sectionTable(s.table)),
+          meaning(s.items, s.note, n),
+        ),
       ];
     };
     const rest = [...S_];

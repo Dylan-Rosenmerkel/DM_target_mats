@@ -9,31 +9,65 @@ from . import eliashberg as E
 MU = (0.10, 0.13)  # the usual range of the Coulomb pseudopotential
 
 
-def choose(c):
-    """Index of the width (of the Gaussian that replaces the Fermi surface) where the coupling changes least from one width to the next.
+def corrected(c):
+    """{lam, cells, spectra}: coupling and Eliashberg function for every width, with the number of electron pairs corrected (phase_space.py).
 
-    Too narrow a width sees single k-points, too wide a one washes out the Fermi surface; between them lies a plateau."""
-    lam = np.array([d['lam'] for d in c['direct']])
-    turn = [np.ptp(lam[i - 1 : i + 2]) / max(lam[i], 1e-9) for i in range(1, len(lam) - 1)]
-    return 1 + int(np.argmin(turn))
+    `cells` is the coupling when the pairs are averaged over the cell of every momentum; how far it is from `lam` tells how much the momentum
+    grid matters. Runs without the correction give back what they have, and cells = None."""
+    lam = [d['lam'] for d in c['direct']]
+    if not c.get('phase'):
+        return {'lam': lam, 'cells': None, 'spectra': c['spectra']}
+    weight = np.array([m['weight'] for m in c['modes']], float)
+    weight /= weight.sum()
+    w = np.array([m['w'] for m in c['modes']])  # [q, mode]
+    s = np.array([m['lam'] for m in c['modes']]) * weight[:, None, None]  # [q, width, mode]
+    s = np.where((w > 0.3)[:, None, :], np.clip(s, 0, None), 0)
+    new, cells = (s * np.array(c['phase'][k])[:, :, None] for k in ('point', 'cell'))
+    blur = 0.03 * w.max()
+    out = []
+    for i, x in enumerate(c['spectra']):
+        # the computed momenta say how much each vibration energy gains or loses; the spectrum itself keeps its finer detail
+        e = np.array(x['w'])
+        g = np.exp(-(((e[:, None] - w.ravel()) / blur) ** 2) / 2) * w.ravel()
+        before, after = g @ s[:, i].ravel(), g @ new[:, i].ravel()
+        gain = after / np.maximum(before, 1e-9 * before.max())
+        a = np.clip(x['a2f'], 0, None) * np.where(before > 1e-6 * before.max(), gain, 1.0)
+        size = E.moments(e, a)['lam']
+        want = E.moments(e, x['a2f'])['lam'] * new[:, i].sum() / max(s[:, i].sum(), 1e-12)
+        out.append({'w': x['w'], 'a2f': (a * want / max(size, 1e-12)).tolist()})
+    return {'lam': new.sum((0, 2)).tolist(), 'cells': cells.sum((0, 2)).tolist(), 'spectra': out}
 
 
-def spread(c, i):
+def choose(lam):
+    """Index of the width (of the Gaussian that replaces the Fermi surface) to use, from the coupling at every width.
+
+    Too narrow a width sees single k-points, too wide a one washes out the Fermi surface; between them lies a plateau. Its narrowest width is
+    taken: there the coupling changes by less than 1 % to both neighbours, or least of all."""
+    turn = np.array([np.ptp(lam[i - 1 : i + 2]) / max(lam[i], 1e-9) for i in range(1, len(lam) - 1)])
+    return 1 + int(np.argmax(turn <= max(0.01, turn.min())))
+
+
+def spread(width, lam, i):
     """Largest change of the coupling between 0.6 and 1.6 times the chosen width."""
-    w = np.array(c['width_eV'])
-    lam = np.array([d['lam'] for d in c['direct']])
+    w, lam = np.array(width), np.array(lam)
     near = (w > 0.55 * w[i]) & (w < 1.65 * w[i])
     return float(np.abs(lam[near] - lam[i]).max())
 
 
-def summary(c, i=None):
-    """Everything that follows from the spectrum of one width."""
-    i = choose(c) if i is None else int(i)
-    w, a = c['spectra'][i]['w'], c['spectra'][i]['a2f']
+def summary(c):
+    """Everything that follows from the spectra of a run, for the width that choose() takes."""
+    new = corrected(c)
+    i = choose(new['lam'])
+    w, a = new['spectra'][i]['w'], new['spectra'][i]['a2f']
     m = E.moments(w, a)
     x, y = E.clean(w, a)
-    out = {'index': i, 'width_eV': c['width_eV'][i], 'dos': c['dos'][i], 'spread': spread(c, i), **m}
-    out['direct'] = c['direct'][i]['lam']
+    out = {'index': i, 'width_eV': c['width_eV'][i], 'spread': spread(c['width_eV'], new['lam'], i), **m}
+    out['dos'] = c['phase']['dos'] if new['cells'] else c['dos'][i]
+    out['corrected'] = bool(new['cells'])
+    out['by_width'] = new['lam']
+    out['direct'], out['cells'] = new['lam'][i], new['cells'] and new['cells'][i]
+    out['error'] = max(out['spread'], abs(out['cells'] - out['direct']) if out['cells'] else 0.0)
+    out['spectrum'] = {'w': w, 'a2f': np.round(a, 6).tolist()}
     out['tc'] = {f'{mu:.2f}': E.tc(w, a, mu) for mu in MU}
     t = out['tc']['0.10']
     out['best'] = t['eliashberg'] or t['allen_dynes']
@@ -50,12 +84,13 @@ def summary(c, i=None):
     out['widths'] = [
         [
             round(v, 3),
+            round(new['lam'][k], 3),
             round(d['lam'], 3),
             round(d['w_log'], 1),
             round(2 * n, 3),
             round(E.tc_of(*E.clean(q['w'], q['a2f']), 0.10), 2),
         ]
-        for v, d, n, q in zip(c['width_eV'], c['direct'], c['dos'], c['spectra'])
+        for k, (v, d, n, q) in enumerate(zip(c['width_eV'], c['direct'], c['dos'], new['spectra']))
     ]
     return out
 
@@ -129,7 +164,7 @@ def sections(job, r, extra):
             'Electron-phonon coupling',
             round(s['lam'], 2),
             '',
-            f'Uncertain by about {s["spread"]:.2f} from the width of the Fermi surface. Below 0.4 weak, above 1 strong',
+            f'Uncertain by about {max(s["error"], 0.01):.2f} from the grids of k-points and momenta. Below 0.4 weak, above 1 strong',
             'lam',
         ),
         item(
@@ -143,7 +178,9 @@ def sections(job, r, extra):
             'States at the Fermi level',
             2 * s['dos'],
             'per eV and cell',
-            'Both spins. Measured from the specific heat, it is larger by 1 + coupling',
+            'Both spins'
+            + (', by the tetrahedron method' if s['corrected'] else '')
+            + '. Measured from the specific heat, it is larger by 1 + coupling',
         ),
     ]
     if s['best']:
@@ -177,11 +214,15 @@ def trust(job, r, extra, add):
         f'The coupling changes by {100 * q:.0f} % when the width of the Fermi surface is halved or raised by half.'
         + ('' if q < 0.05 else ' Use more k-points for the Fermi surface.'),
     )
-    q = abs(s['direct'] / max(s['lam'], 1e-9) - 1)
+    parts = [('the interpolated spectrum', s['lam'])]
+    if s['cells']:
+        parts.append(('an average of the electron pairs over the cell of each momentum', s['cells']))
+    name, other = max(parts, key=lambda v: abs(v[1] - s['direct']))
+    q = abs(other / max(s['direct'], 1e-9) - 1)
     add(
         'ok' if q < 0.06 else 'warn' if q < 0.2 else 'bad',
         'Enough momenta',
-        f'The sum over the computed momenta gives {s["direct"]:.3f}, the interpolated spectrum {s["lam"]:.3f}.'
+        f'The sum over the computed momenta gives {s["direct"]:.3f}, {name} {other:.3f}.'
         + ('' if q < 0.06 else ' Use a denser momentum grid.'),
     )
     if s['lowest_meV'] < -0.5:
@@ -197,16 +238,16 @@ def trust(job, r, extra, add):
             'Above about 2 the crystal often distorts instead of superconducting, and the theory behind Tc becomes uncertain.',
         )
     if c.get('pressure_GPa') is not None:
-        p = c['pressure_GPa']
+        p, rough = c['pressure_GPa'], job['params']['ecut'] < 800
+        advice = (
+            ' A low plane-wave cutoff alone makes the pressure look far too negative: raise the cutoff before judging the cell.'
+            if p < 0 and rough
+            else ' Relax the cell with this functional first, unless the pressure is intended.'
+        )
         add(
             'ok' if abs(p) < 3 else 'warn',
             'Pressure in the cell',
-            f'{p:.1f} GPa.'
-            + (
-                ''
-                if abs(p) < 3
-                else ' Relax the cell with this functional first, unless the pressure is intended.'
-            ),
+            f'{p:.1f} GPa.' + ('' if abs(p) < 3 else advice),
         )
     add(
         'info',
@@ -221,7 +262,7 @@ def tables(r, extra, row, T):
         return
     T['eliashberg_function'] = '\n'.join(
         [row('energy_meV', *[f'width_{w:.3f}_eV' for w in c['width_eV']])]
-        + [row(*v) for v in zip(c['spectra'][0]['w'], *[s['a2f'] for s in c['spectra']])]
+        + [row(*v) for v in zip(c['spectra'][0]['w'], *[s['a2f'] for s in corrected(c)['spectra']])]
     )
     T['coupling_by_mode'] = '\n'.join(
         [

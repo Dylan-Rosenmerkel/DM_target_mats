@@ -157,6 +157,18 @@ def _curve(x, y, area=False, dots=False, zero=False):
     return {'line': [_box(x, y, (x[0], x[-1]), top, 140)], 'area': area, 'dots': dots}
 
 
+def _arrows(name, n=6):
+    """The order of the moments, layer after layer, from the name of an arrangement such as 'Antiferromagnetic [1 1 1] ↑↓'."""
+    pattern = [c for c in name if c in '↑↓'] or ['↑']
+    out = {'filled': [], 'empty': []}
+    for i in range(n):
+        x, up = round(1000 * (i + 0.5) / n), pattern[i % len(pattern)] == '↑'
+        foot, tip = (760, 240) if up else (240, 760)
+        wing = tip + (110 if up else -110)
+        out['empty' if up else 'filled'].append([x, foot, x, tip, x - 32, wing, x, tip, x + 32, wing])
+    return out
+
+
 def _columns(points, kinds):
     """Levels around the gap at each kind of special momentum, as short bars side by side."""
     show = [p for i, p in enumerate(points) if kinds.index(kinds[i]) == i]
@@ -218,6 +230,9 @@ def run(j, r, extra):
     c = extra.get('coupling')
     if c:
         return _curve(c['curve']['w'], c['curve']['a2f'], area=True, zero=True)
+    m = extra.get('magnetic')
+    if m and m['kind'] != 'none':
+        return _arrows(m['names'][m['lowest']])
     t = r.get('topology')
     if t and t.get('points'):
         return _columns(t['points'], extra['topology']['kinds'])

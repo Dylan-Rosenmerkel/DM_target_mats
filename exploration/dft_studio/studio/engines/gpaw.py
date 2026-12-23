@@ -6,7 +6,7 @@ import os
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
-from . import gpaw_excited, gpaw_gw, gpaw_topology, wannier
+from . import gpaw_excited, gpaw_gw, gpaw_magnetic, gpaw_topology, wannier
 
 HEAVY = {'Tl', 'Pb', 'Bi', 'Hg', 'Po', 'Au', 'Pt', 'Ir', 'Os', 'Re', 'W', 'Ta', 'Hf', 'Th', 'U'}
 
@@ -32,7 +32,7 @@ def _atoms(name, s, moments=None):
     t = ' + '.join(f"['{e}'] * {n}" if n > 1 else f"['{e}']" for e, n in runs)
     out = f'{name} = Atoms({t}, pbc=True,\n    cell={_lit(s["cell"])},\n    scaled_positions={_lit([a[1:4] for a in s["atoms"]])})\n'
     if moments:
-        out += f'{name}.set_initial_magnetic_moments([{", ".join(f"{moments.get(e, 0.0):g}" for e in sy)}])   # ferromagnetic starting guess (Bohr magnetons)\n'
+        out += f'{name}.set_initial_magnetic_moments([{", ".join(f"{moments.get(e, 0.0):g}" for e in sy)}])   # starting guess, all in one direction (Bohr magnetons)\n'
     return out
 
 
@@ -81,23 +81,32 @@ def eigenvalues(calc):
     return np.array([[x[:n] for x in r] for r in e]), np.array(k)
 
 
+def fermi_level(calc):
+    """The Fermi level (eV); one for each spin direction when the total moment is fixed."""
+    try:
+        return calc.get_fermi_level()
+    except ValueError:
+        return calc.get_fermi_levels()
+
+
 def edges(e, k, nel, ef, per_band):
     """Band edges. per_band: electrons a band can hold (2, or 1 for one spin channel or with spin-orbit).
     Without spin polarisation bands are counted, so overlapping bands give a negative gap. With it, states below the Fermi level are."""
+    ef = np.atleast_1d(ef)[:, None, None]
     if e.shape[0] == 1 and abs(nel / per_band - round(nel / per_band)) < 1e-3:
         n = int(round(nel / per_band))
         v, c = e[:, :, :n], e[:, :, n:]
     else:
         count = (e < ef).sum(axis=2)
         if (count != count[:, :1]).any():
-            return {'metal': True, 'gap': 0.0, 'fermi': float(ef)}
+            return {'metal': True, 'gap': 0.0, 'fermi': float(ef.max())}
         v = np.where(e < ef, e, -np.inf)
         c = np.where(e >= ef, e, np.inf)
     iv = np.unravel_index(np.argmax(v), v.shape)
     ic = np.unravel_index(np.argmin(c), c.shape)
     direct = float((c.min(axis=2).min(axis=0) - v.max(axis=2).max(axis=0)).min())
     return {'metal': bool(c[ic] - v[iv] < 1e-3), 'gap': float(c[ic] - v[iv]), 'direct_gap': direct, 'vbm': float(v[iv]), 'cbm': float(c[ic]), 'k_vbm': np.round(k[iv[1]], 5).tolist(),
-            'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef)}
+            'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef.max())}
 '''
 SOC = '''
 
@@ -116,7 +125,7 @@ energy = {energy}
 nel = calc.get_number_of_electrons()
 nspin = calc.get_number_of_spins()
 e, k = eigenvalues(calc)
-gap = edges(e, k, nel, calc.get_fermi_level(), 3 - nspin)
+gap = edges(e, k, nel, fermi_level(calc), 3 - nspin)
 save(energy_eV=float(energy), nelectrons=float(nel), gap=gap, nk_ibz=len(k){forces})
 {moments}"""
 
@@ -163,9 +172,7 @@ def script(job):
     soc = bool(p.get('soc')) and g in ('scf', 'bands')
     spin = bool(p.get('spin'))
     xc = '+'.join(M.custom_check(p.get('xc'))) if p['functional'] == 'libxc' else f['gpaw']
-    mom = {e: M.MAGMOM[e] for e in els if e in M.MAGMOM} if spin else None
-    if spin and not mom:
-        mom = dict.fromkeys(els, 1.0)
+    mom = M.starting_moments([a[0] for a in s['atoms']], p) or None
     extra = {}
     if p.get('U') and f.get('needs_U'):
         extra['setups'] = {e: f':{M.HUBBARD_L[e]},{float(u):g}' for e, u in p['U'].items() if e in els}
@@ -194,7 +201,7 @@ def script(job):
         s = gpaw_topology.centred(s)
     elif soc and g == 'scf':
         extra['nbands'] = -nsoc
-    conv = {'density': 1e-5 if p['conv'] >= 1e-6 else 1e-6}
+    conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
     conv.update(response)  # empty bands enter the response, so they must be converged too
@@ -211,6 +218,10 @@ def script(job):
     if soc or g == 'topology' or (g == 'gw' and p.get('soc')):
         imp.insert(0, 'import inspect')
         imp.append('from gpaw.spinorbit import soc_eigenstates')
+    if g == 'magnetic':
+        imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
+        if opts.get('axis', True) and not hyb:
+            imp.append('from gpaw.spinorbit import soc_eigenstates')
     if g == 'topology':
         imp[imp.index('from gpaw.mpi import world')] = 'from gpaw.mpi import serial_comm, world'
     if g == 'relax' and p.get('relax_cell'):
@@ -249,7 +260,7 @@ def script(job):
     own = datasets(xc, set(els))
     if own:
         H.append(DATASETS.format(name=own).strip('\n'))
-    if g != 'interface':
+    if g not in ('interface', 'magnetic'):
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
             + (
@@ -260,6 +271,8 @@ def script(job):
             + _atoms('atoms', s, mom)
         )
     common = COMMON
+    if spin and p.get('unpaired'):  # as many unpaired electrons as the molecule has
+        common = common.replace('FermiDirac(SMEARING)', 'FermiDirac(SMEARING, fixmagmom=True)')
     if g in ('optics', 'tddft', 'wannier') and all(int(k) == 1 for k in p['kpts']):
         # with one k-point GPAW keeps real wavefunctions, which its response code silently truncates
         common = common.replace('PW(ECUT)', 'PW(ECUT, force_complex_dtype=True)')
@@ -951,6 +964,7 @@ BODY = {
     'wannier': gpaw_excited.wannier,
     'gw': gpaw_gw.gw,
     'topology': gpaw_topology.topology,
+    'magnetic': gpaw_magnetic.magnetic,
 }
 
 

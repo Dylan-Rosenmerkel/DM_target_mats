@@ -311,6 +311,22 @@ const GOAL_OPTIONS = {
       'Smaller steps are safer when the gap is small.',
     ],
   ],
+  magnetic: [
+    [
+      'most',
+      'Arrangements to compare',
+      4,
+      'The ferromagnet and the antiferromagnets that differ most from it and from each other. With four or more, one tests the model.',
+    ],
+    [
+      'axis',
+      'Find the axis the moments prefer',
+      true,
+      'Adds spin-orbit coupling at the end. Cheap.',
+      'check',
+    ],
+    ['atoms', 'Largest cell (atoms)', 16, 'Longer sequences need larger cells.'],
+  ],
   converge: [
     ['ecuts', 'Cutoffs to try (eV)', '', 'Empty: five values around the chosen cutoff.', 'list'],
     ['kgrids', 'k-point counts to try', '', 'Along the shortest direction, for example 4 6 8 10.', 'list'],
@@ -351,6 +367,7 @@ const FINE = {
   wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
+  magnetic: ['atoms'],
 };
 const SECTIONS = [
   ['start', 'Start here'],
@@ -392,9 +409,10 @@ class Draft {
 
   /* ask for suggested settings; what the user has set by hand stays */
   async advise() {
-    const { structure, gap, computed } = this.material;
+    const { structure, gap, computed, unpaired } = this.material;
     const before = this.advice;
-    this.advice = await api('advise', { structure, goal: this.goal, quality: this.quality, gap, computed });
+    const about = { structure, gap, computed, unpaired };
+    this.advice = await api('advise', { ...about, goal: this.goal, quality: this.quality });
     this.params = { ...this.advice.params, ...this.fixed(), options: this.suited(before) };
     this.suitCutoff();
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
@@ -443,12 +461,12 @@ class Draft {
   }
 
   requestMany() {
-    const { structure, name, id, gap } = this.material;
+    const { structure, name, id, gap, unpaired } = this.material;
     const { functional, engine: program, xc } = this.params;
     return {
       goal: this.goal,
       quality: this.quality,
-      materials: [{ structure, name, id, gap }, ...this.also.map(m => ({ id: m.id }))],
+      materials: [{ structure, name, id, gap, unpaired }, ...this.also.map(m => ({ id: m.id }))],
       fixed: { ...this.touched, functional, engine: program, xc, options: this.options() },
       relax: this.relaxed,
       cores: this.cores || undefined,
@@ -551,6 +569,7 @@ async function chooseMaterial(id) {
     name: m.name || d.info.formula,
     id,
     gap: m.gap_exp,
+    unpaired: m.unpaired,
   };
   S.mem.draft = null;
   return S.mem.structure;
@@ -848,6 +867,7 @@ class CalcPage {
       fixed: d.fixed(),
       gap: d.material.gap,
       computed: d.material.computed,
+      unpaired: d.material.unpaired,
     });
     for (const [k, t] of Object.entries(times)) if (time[k]) time[k].textContent = `about ${dur(t)}`;
   }
@@ -1139,12 +1159,31 @@ class CalcPage {
     return h(
       'div.gap',
       h('h3', goal(d.goal).name),
+      d.goal === 'magnetic' && (this.orders = h('div.orders')),
       common.length > 0 && this.optionGroup(p, common),
       rest.length > 0 &&
         h(
           'div.stack',
           more('More options', '', () => this.optionGroup(p, rest)),
         ),
+    );
+  }
+
+  /* the magnetic arrangements this run will compare */
+  showOrders(list) {
+    if (!this.orders || !list) return;
+    clear(
+      this.orders,
+      list.map(o =>
+        h(
+          'div',
+          h('b', o.name),
+          h(
+            'span.muted.small',
+            `${o.note} ${o.atoms} atom${o.atoms > 1 ? 's' : ''}, k-points ${o.kpts.join(' × ')}`,
+          ),
+        ),
+      ),
     );
   }
 
@@ -1264,8 +1303,9 @@ class CalcPage {
   /* ---- a set of calculations */
   async makePlan() {
     const d = this.d;
-    const { structure, gap } = d.material;
-    const { steps } = await api('recipe', { recipe: d.recipe, structure, quality: d.quality, gap });
+    const { structure, gap, unpaired } = d.material;
+    const about = { structure, gap, unpaired, quality: d.quality };
+    const { steps } = await api('recipe', { ...about, recipe: d.recipe });
     d.plan = steps.map(s => ({ ...s, on: !s.skip }));
     this.plan.el.open = true;
     this.drawPlan();
@@ -1350,6 +1390,7 @@ class CalcPage {
         },
         label,
       );
+    this.showOrders(v.orders);
     return clear(
       this.side,
       e
@@ -1530,6 +1571,7 @@ class CalcPage {
               structure: m.structure,
               quality: d.quality,
               gap: m.gap,
+              unpaired: m.unpaired,
               gap_exp: m.gap,
               name: m.name,
               material_id: m.id,

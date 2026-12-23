@@ -5,7 +5,7 @@ import math
 import numpy as np
 from ase.data import atomic_numbers
 
-from . import config
+from . import config, magnetism
 from . import methods as M
 from . import structures as S
 
@@ -140,7 +140,14 @@ def character(at, slab=False):
 POROUS_FILL = 1.25  # sum of van der Waals spheres / cell volume (overlaps counted twice): frameworks lie below, dense solids at 1.5 to 3
 
 
-def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=False):
+def unpaired_electrons(at, kind, known=None):
+    """Unpaired electrons of a molecule: the stored number, or 1 for an odd number of electrons. None for everything else."""
+    if kind != 'molecule':
+        return None
+    return int(known or sum(at.numbers) % 2) or None
+
+
+def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=False, unpaired=None):
     """-> {params, cutoffs: {engine: eV}, reasons: [{key, text}], functionals: {id: {fit, why}}, ...}."""
     els = sorted(set(at.get_chemical_symbols()))
     Z = max(atomic_numbers[e] for e in els)
@@ -154,7 +161,16 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'porous': 'Open framework: large parts of the walls only touch through weak forces, so include a van der Waals term.',
     }.get(kind)
     mag = [e for e in els if e in ('Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Eu', 'Gd', 'Er')]
-    localized = [e for e in mag if set(els) & {'O', 'F', 'Cl', 'S', 'N'}]
+    if goal == 'magnetic':
+        mag = [e for e in els if e in magnetism.MOMENT]
+    unpaired = unpaired_electrons(at, kind, unpaired)
+    held = {'O', 'F', 'Cl', 'S', 'N'} & set(
+        els
+    )  # partners that leave the d electrons on their atom; f electrons stay there anyway
+    localized = [e for e in mag if e in M.HUBBARD_U and (held or e in M.LANTHANIDES)]
+    if goal == 'magnetic' and gap is None and not localized:
+        metal = True  # most magnets without localised electrons are
+    where = ', '.join(localized) + (f' with {"/".join(sorted(held))}' if held else '')
     R = []
 
     def say(k, t):
@@ -166,7 +182,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             f = 'PBE+U'
             say(
                 'functional',
-                f'{", ".join(localized)} with {"/".join(sorted(set(els) & {"O", "F", "Cl", "S", "N"}))}: localised d or f electrons. Plain PBE often makes these metallic, so PBE+U is the usual first step.',
+                f'{where}: localised d or f electrons. Plain PBE often makes these metallic, so PBE+U is the usual first step.',
             )
         else:
             f = 'PBE'
@@ -222,6 +238,14 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'functional',
             'PBE first. It makes gaps too small and so finds too many topological insulators: when the result says that the margin is small, repeat with HSE06, or TB09 for a crystal with a centre of inversion.',
+        )
+    elif goal == 'magnetic':
+        f = 'PBE+U' if localized else 'PBE'
+        say(
+            'functional',
+            f'{where}: localised d or f electrons. PBE lets them hop too easily and so overestimates their coupling; PBE+U corrects this. The coupling falls roughly as 1/U, so compare two values of U before you trust the temperature.'
+            if localized
+            else 'PBE describes the moments of most magnetic metals well.',
         )
     elif goal == 'dfpt':
         f = 'PBE' if vdw else 'PBEsol'
@@ -287,6 +311,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         momenta = kgrid(at.cell[:], TC_SPACING[quality], flat)
         k = [2 * n if n > 1 else 1 for n in momenta] if kind != 'molecule' else k
         say('kpts', 'Twice the momentum grid: the k-points must contain every momentum of the vibrations.')
+    if goal == 'magnetic':
+        say(
+            'kpts',
+            'Every arrangement has its own cell; Studio gives each the same distance between k-points.',
+        )
     if goal == 'topology':
         say(
             'kpts',
@@ -330,10 +359,20 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         )
     else:
         say('engine', 'GPAW: every element is included, and it can answer every question here.')
-    if mag:
+    if unpaired:
         say(
             'spin',
-            f'{", ".join(mag)} can carry a magnetic moment. The run starts from a ferromagnetic guess; other orders need a larger cell.',
+            f'{unpaired} unpaired electron{"s" * (unpaired > 1)}: the two spin directions need their own orbitals. The number is kept during the run.',
+        )
+    elif mag:
+        say(
+            'spin',
+            f'{", ".join(mag)} can carry a magnetic moment. '
+            + (
+                'Every arrangement starts from large moments, which then settle.'
+                if goal == 'magnetic'
+                else 'The run starts from a ferromagnetic guess; the goal "Magnetic order" compares it with other arrangements.'
+            ),
         )
     w = (
         TC_WIDTH
@@ -441,7 +480,8 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'conv': q['conv'],
         'fmax': q['fmax'],
         'soc': bool(soc),
-        'spin': bool(mag),
+        'spin': bool(mag or unpaired),
+        **({'unpaired': unpaired} if unpaired else {}),
         'U': {x: M.HUBBARD_U[x] for x in localized} if f == 'PBE+U' else {},
         'relax_cell': bool(computed) and kind != 'molecule' if goal == 'relax' else False,
     }
@@ -569,6 +609,16 @@ def validate(at, p, goal):
             W(
                 f'This cell is not the smallest one: {len(at)} atoms instead of {n}. The time grows with about the fourth power.'
             )
+    if goal == 'magnetic':
+        n = len(magnetism.orders(at, int(o.get('most') or 4), int(o.get('atoms') or 16)))
+        if not magnetism.elements(at):
+            E('None of these elements carries a magnetic moment in crystals, so there is no order to find.')
+        elif n < 2:
+            E(
+                'Too many atoms, or only one arrangement fits into the largest cell allowed: raise that limit in the options.'
+            )
+        if kind == 'molecule':
+            E('Made for crystals and layers. For a single molecule compare spin states with "Ground state".')
     if goal in ('gw', 'topology'):
         what = 'GW' if goal == 'gw' else 'This goal'
         if p.get('spin'):

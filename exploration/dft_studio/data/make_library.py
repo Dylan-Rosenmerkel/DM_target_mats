@@ -282,7 +282,50 @@ NOTE = {
     'h3s': 'Lattice at about 150 GPa. It is stable only under pressure.',
     'lah10': 'Lattice at about 150 GPa. It is stable only under pressure.',
 }
-MAG = {'Mn', 'Fe', 'Co', 'Ni', 'Cr', 'Eu', 'Gd', 'Er', 'U', 'V'}
+# Measured magnetic order: kind, ordering temperature (K), ordered moment (Bohr magnetons per magnetic atom) and, where it is simple, the
+# pattern as magnetism.orders() writes it. Literature values, rounded; sources differ by a few kelvin.
+FERRO, ANTI = 'ferromagnet', 'antiferromagnet'
+MAGNET = {
+    'Fe-bcc': (FERRO, 1043, 2.2),
+    'Co-hcp': (FERRO, 1388, 1.7),
+    'Ni-fcc': (FERRO, 627, 0.6),
+    'EuO-rocksalt': (FERRO, 69, 7),
+    'EuS-rocksalt': (FERRO, 16.5, 7),
+    'MnAs-nias': (FERRO, 318, 3.4),
+    'CoS2-pyrite': (FERRO, 120, 0.9),
+    'CdCr2Se4-spinel': (FERRO, 130, 3),
+    'MnNiSb-halfheusler': (FERRO, 730, 4),
+    'Co2MnSi-heusler': (FERRO, 985, None),
+    'Co2TiSn-heusler': (FERRO, 355, None),
+    'Ni2MnGa-heusler': (FERRO, 376, None),
+    'Cu2MnAl-heusler': (FERRO, 630, None),
+    'MnO-rocksalt': (ANTI, 118, 4.6, '[1 1 1] ↑↓'),
+    'FeO-rocksalt': (ANTI, 198, None, '[1 1 1] ↑↓'),
+    'CoO-rocksalt': (ANTI, 291, 3.8, '[1 1 1] ↑↓'),
+    'NiO-rocksalt': (ANTI, 525, 1.9, '[1 1 1] ↑↓'),
+    'KMnF3-perovskite': (ANTI, 88, None, '[1 1 1] ↑↓'),
+    'MnF2-rutile': (ANTI, 67, 5, '[1 0 0] ↑↓'),
+    'FeF2-rutile': (ANTI, 78, 3.8, '[1 0 0] ↑↓'),
+    'MnTe-nias': (ANTI, 307, None, '[0 0 1] ↑↓'),
+    'CrSb-nias': (ANTI, 705, 3, '[0 0 1] ↑↓'),
+    'Cr2O3-corundum': (ANTI, 307, None),
+    'Fe2O3-corundum': (ANTI, 955, None),
+    'CuFeS2-chalcopyrite': (ANTI, 823, 3.9),
+    'BaMn2As2-thcr2si2': (ANTI, 625, 3.9),
+    'BaFe2As2-thcr2si2': (ANTI, 140, 0.9),
+    'EuCd2As2-caal2si2': (ANTI, 9.5, None, '[0 0 1] ↑↓'),
+    'EuCd2Sb2-caal2si2': (ANTI, 7.4, None, '[0 0 1] ↑↓'),
+    'MnBi2Te4-mnbi2te4': (ANTI, 24, None, '[0 0 1] ↑↓'),
+    'UO2-fluorite': (ANTI, 30.8, 1.7),
+    'Cr-bcc': ('antiferromagnet (spin-density wave)', 311, None),
+}
+# Crystals of the table D that the project has with a measured structure file, or that were typed twice. Old links lead to the other one.
+DOUBLES = {'cur-Mg2Si-fluorite', 'cur-FeS2-pyrite', 'cur-MoTe2-2H'}
+
+
+def magnet(key):
+    m = MAGNET.get(key)
+    return {'magnet': {k: v for k, v in zip(('order', 'T', 'moment', 'pattern'), m) if v}} if m else {}
 
 
 def curated():
@@ -324,11 +367,13 @@ def curated():
                     'gap_type': {'d': 'direct', 'i': 'indirect', 'm': 'metal or semimetal', '': None}[
                         m[5] or ''
                     ],
-                    'magnetic': bool(set(els) & MAG) or None,
+                    **magnet(f'{f}-{proto}'),
                     **({'note': NOTE[proto]} if proto in NOTE else {}),
                 }
             )
-    return out
+    missing = set(MAGNET) - {r['id'][4:] for r in out}
+    assert not missing, missing
+    return [r for r in out if r['id'] not in DOUBLES]
 
 
 def full_cell(at):

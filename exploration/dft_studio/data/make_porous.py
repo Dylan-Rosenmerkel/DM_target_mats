@@ -43,7 +43,6 @@ ZEO = [
     'ITQ-12',
     'ITQ-29',
     'ITQ-3',
-    'ITQ-7',
     'KFI',
     'LEV',
     'LTL_SI',
@@ -111,7 +110,6 @@ ZIF = [
     'ZIF-90',
 ]
 COF = ['COF-1', 'COF-5', 'COF-102', 'COF-103', 'COF-108', 'COF-300']
-OPEN = {'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu'}
 
 
 def cite(t):
@@ -159,6 +157,7 @@ for kind, names in (('MOF', MOF), ('ZIF', ZIF), ('COF', COF), ('Zeolite', ZEO)):
             else n.replace('_SI', '')
             + ('' if kind != 'Zeolite' else (' zeolite' if 'PO' not in n and n != 'VFI' else ''))
         )
+        nm = {'ISV': 'ISV zeolite (ITQ-7)'}.get(n, nm)  # the file ITQ-7 holds the same crystal
         if md['ratio'] < 0.72 or len(p) > 440:
             print('skip', n, len(p), md)
             continue
@@ -175,7 +174,6 @@ for kind, names in (('MOF', MOF), ('ZIF', ZIF), ('COF', COF), ('Zeolite', ZEO)):
                 spacegroup=int(ds.number),
                 natoms=len(p),
                 ref=cite(t) or 'reference not given in the RASPA file',
-                magnetic=bool(set(p.get_chemical_symbols()) & OPEN) or None,
                 **d,
             )
         )
@@ -214,7 +212,6 @@ out.append(
         natoms=len(layer),
         ref='built from bond lengths; lattice constant 8.80 A computed by Zhang et al., Nano Lett. (2017), doi:10.1021/acs.nanolett.7b02795',
         note='Relax the atoms before computing properties. The crystal is a stack of such layers, joined by Cu-S bonds.',
-        magnetic=None,
         **S.to_dict(layer),
     )
 )
