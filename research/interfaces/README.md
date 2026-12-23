@@ -1078,8 +1078,10 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | 0.4 | 0.37 | 55 K | 40 K | 28 K |
   | 0.5 | 0.42 (as InAs) | 64 K | 50 K | 37 K |
   | 0.6 | 0.48 | 75 K | 61 K | 49 K |
-  At the gap of InAs this is warmer than InAs on gallium (29-39 K), without a hole trap, and boron sits where it wants to. Open: (1) the shift under an antimonide (`AlSb_BP_III_sub`, queued; Ev(GaInSb) = Ev(AlSb) + 0.38 to 0.41 eV), (2) whether the level stays above
-  silicon's valence band in thick silicon (`GaAs_BP_III_sub_si17`, queued; below it, electrons fall in and leave holes), (3) lattice mismatch 12-19 %: defects at the contact are not in these cells.
+  At the gap of InAs this is warmer than InAs on gallium (29-39 K), without a hole trap, and boron sits where it wants to. **Thick silicon (17 planes, `GaAs_BP_III_sub_si17`): the empty level is at +0.06 / +0.12 eV, above silicon's
+  valence band** (+0.02 / +0.08 with 9 planes), and the top filled state is an ordinary silicon state (-0.09 eV, 90 % silicon). So electrons from silicon do not fall in at low temperature. It also means that the level next to silicon's valence band under GaP came mostly from
+  the thin silicon; buried boron fails for InAs because its shift is too large, not because of that level. With the same +0.04 eV, expect +0.09 to +0.11 eV under GaInSb: 43-46 K instead of 50 K for x = 0.5 at Ev = -0.08 eV. Open: (1) the shift under an antimonide (`AlSb_BP_III_sub`, queued; Ev(GaInSb) = Ev(AlSb) + 0.38 to 0.41 eV), (2) the level's
+  position beyond PBE, (3) lattice mismatch 12-19 %: defects at the contact are not in these cells.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |
