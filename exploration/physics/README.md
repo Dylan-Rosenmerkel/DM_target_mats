@@ -149,6 +149,10 @@ between 4³ and 8³ in Yambo. Corrected, the values stay within 0.07 and 0.02 eV
 | Yambo, plasmon pole, as computed | -0.073 | -0.100 | -0.123 | -0.17 |
 | corrected | -0.138 | -0.154 | -0.168 | |
 
+**A second check.** New GPAW runs that treat exchange and correlation alike, with a small cutoff of 50 eV, give +0.131, +0.100 and +0.049 eV on the
+grids 3³, 4³ and 6³; corrected +0.014, +0.002 and -0.010 eV. The 6³ value was predicted before that run had finished, +0.04 to +0.06 eV. This is weaker
+evidence than it sounds: carrying on the trend of the coarser grids would have given 0.06 to 0.07 eV.
+
 **What it says.**
 
 - The extrapolation to -0.3 eV is wrong. The full-frequency runs no longer drift, and with the step to infinite cutoff (-0.049 eV, from the
