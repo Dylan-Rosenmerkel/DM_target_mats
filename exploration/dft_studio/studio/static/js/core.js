@@ -171,7 +171,11 @@ async function api(path, body) {
           },
     );
   } catch (e) {
-    throw new Error('Studio is not answering. Is the program still running in its terminal?');
+    throw new Error(
+      S.boot?.app
+        ? 'DFT Studio has stopped, as it does when nobody has used it for a while. Open the app again: all runs are kept.'
+        : 'Studio is not answering. Is the program still running in its terminal?',
+    );
   }
   const t = await r.text();
   let d;

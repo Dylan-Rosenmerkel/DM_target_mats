@@ -64,11 +64,17 @@ def _alive(s, d):
         return False
     except PermissionError:
         return True
+    # the number may have passed to another program since: its command line must name the folder of the run
     try:
         with open(f'/proc/{pid}/cmdline', 'rb') as f:
             return os.path.basename(d).encode() in f.read()
     except OSError:
-        return True  # no /proc (macOS): trust kill(0)
+        pass
+    try:  # no /proc on a Mac
+        out = subprocess.run(['ps', '-ww', '-o', 'command=', '-p', str(pid)], capture_output=True, timeout=5)
+        return os.path.basename(d).encode() in out.stdout
+    except (OSError, subprocess.SubprocessError):
+        return True
 
 
 # ---------------------------------------------------------------- creating

@@ -6,9 +6,9 @@ import re
 
 import numpy as np
 import pytest
-from ase.build import bulk, molecule
+from ase.build import bulk, graphene, molecule
 
-from studio import advisor, analysis, barrier, config, library, server, workflow
+from studio import advisor, analysis, barrier, config, library, ribbons, server, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.engines import qe, qe_coupling
@@ -36,6 +36,12 @@ def request(at, goal, engine, **params):
         p['kpts'] = k
     if goal == 'barrier':
         s, extra, k, _ = barrier.hop(at, {'kind': 'vacancy', 'index': 0})
+        q.update(structure=S.to_dict(s), extra=extra)
+        p['kpts'] = k
+    if goal == 'ribbon':
+        layer = graphene(vacuum=7)
+        layer.pbc = True
+        s, extra, k = ribbons.ribbon(layer, (1, 0, 0), 3)
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
     return q

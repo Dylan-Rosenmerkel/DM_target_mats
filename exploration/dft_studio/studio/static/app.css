@@ -312,6 +312,17 @@ sup {
 #nav .foot p {
   color: var(--rail-ink2);
 }
+#nav .setup {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding-bottom: 10px;
+}
+#nav .setup progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #6b8ffa;
+}
 #nav button {
   background: none;
   border-color: #ffffff3d;

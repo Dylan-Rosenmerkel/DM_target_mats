@@ -80,12 +80,20 @@ def reciprocal_lengths(cell):
 
 
 def kgrid(cell, dk, flat=None):
-    """Points per direction so that the spacing along each reciprocal vector is at most dk (1/A, with 2 pi). flat: axis with vacuum."""
+    """Points per direction so that the spacing along each reciprocal vector is at most dk (1/A, with 2 pi). flat: axis with vacuum, or several."""
     b = reciprocal_lengths(cell)
     n = [max(1, int(math.ceil(x / dk - 1e-6))) for x in b]
-    if flat is not None:
-        n[flat] = 1
+    for i in [] if flat is None else np.atleast_1d(flat):
+        n[int(i)] = 1
     return n
+
+
+def flat_axes(at, goal):
+    """The axes along which one k-point is enough: across the empty space of a slab, a single layer or a ribbon."""
+    if goal == 'slab':
+        return [2]
+    empty = S.empty_axes(at)
+    return empty if len(empty) < 3 else []
 
 
 def spacing_factor(kind, metal, goal):
@@ -97,7 +105,7 @@ def spacing_factor(kind, metal, goal):
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
     if goal in ('phonons', 'defect', 'barrier', 'dynamics') and not metal:
         x *= 1.4
-    return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75}.get(goal, 1)
+    return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}.get(goal, 1)
 
 
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
@@ -201,7 +209,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     q = QUALITY[quality]
     metal = gap is not None and gap < 1e-3
     narrow = gap is not None and 1e-3 <= gap < NARROW
-    kind, layer = character(at, slab)
+    kind, layer = character(at, slab or goal == 'ribbon')
     vdw = {
         'layered': f'Layered crystal (empty gap of {layer} A between layers): PBE misses the attraction between the layers, so use a van der Waals functional.',
         'molecular': 'Separate molecules held together by weak forces. Plain PBE lets such crystals fall apart, so a van der Waals term is needed.',
@@ -340,6 +348,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             if vdw
             else 'PBEsol gives the best lattice constants for its cost, and vibrations follow the lattice.',
         )
+    elif goal == 'ribbon':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE, as in most published work on ribbons, so the numbers compare. Its gaps are too small, those of magnetic edges by a factor of about two: use HSE06 for the gap once the ribbon is relaxed.',
+        )
     elif goal in ('slab', 'interface'):
         f = 'PBE'
         say(
@@ -394,9 +408,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         )
     if goal == 'dos':
         say('kpts', 'Densities of states need more k-points than energies do.')
-    flat = 2 if slab else S.vacuum_axis(at)
-    if flat is not None and not slab:
-        say('kpts', 'A single layer: one k-point is enough across the empty space.')
+    flat = flat_axes(at, 'slab' if slab else goal)
+    if flat and not slab:
+        say(
+            'kpts',
+            f'{"A single layer" if len(flat) == 1 else "A ribbon"}: one k-point is enough across the empty space.',
+        )
     k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, flat)
     if goal in EVEN and kind != 'molecule':
         k = [n + n % 2 if n > 1 else n for n in k]
@@ -683,7 +700,7 @@ def validate(at, p, goal):
             W(
                 'The exact exchange is sampled at fewer momenta than there are k-points. Gaps come out up to 1 eV and more too large. Leave out the option "nq" to use all.'
             )
-    kind = character(at, goal == 'slab')[0]
+    kind = character(at, goal in ('slab', 'ribbon'))[0]
     if goal == 'tddft':
         if (
             en['id'] == 'gpaw'
@@ -831,6 +848,10 @@ def validate(at, p, goal):
     k = p.get('kpts') or []
     if len(k) != 3 or any(int(x) < 1 or int(x) > 60 for x in k):
         E('The k-point grid needs three whole numbers between 1 and 60.')
+    if goal == 'ribbon' and len(k) == 3 and (int(k[1]) != 1 or int(k[2]) != 1):
+        W(
+            'A ribbon needs only one k-point across it and one across the empty space (the second and third number).'
+        )
     if goal == 'slab' and len(k) == 3 and int(k[2]) != 1:
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:
@@ -850,7 +871,7 @@ def validate(at, p, goal):
     if len(at) > 150:
         W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster (use "Download bundle").')
     prim = S.primitive(at)
-    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect', 'barrier'):
+    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect', 'barrier', 'ribbon'):
         W(
             f'This cell is {len(at) // len(prim)} times larger than the primitive cell. The primitive cell gives the same physics much faster.'
         )

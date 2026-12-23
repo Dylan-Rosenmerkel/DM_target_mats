@@ -23,6 +23,7 @@ from . import (
     own_functionals,
     plasmons,
     propose,
+    ribbons,
     runner,
     stability,
     summaries,
@@ -783,6 +784,9 @@ def _summary(d, j, r):
             t = x and plasmons.headline(x)
         elif g == 'edges' and r:
             t = edges.headline(r)
+        elif g == 'ribbon' and r.get('ribbon'):
+            x = analysis.sections(j, r, d)['extra'].get('ribbon')
+            t = x and ribbons.headline(x)
         elif g == 'tddft' and r:
             s = analysis.sections(j, r, d)
             x = s['extra']
@@ -1049,6 +1053,12 @@ def workload(job, at, npw, nb, nk, ne):
         return scf * 2
     if g == 'interface':
         return scf * 1.4
+    if g == 'ribbon':
+        three = bool(o.get('edge_moments')) and not p.get('spin')
+        one = scf * (2 if three else 1)  # both spins
+        moves = 12 * 0.6 if o.get('relax', True) else 0  # each step starts from the density of the last one
+        line = states(int(o.get('npoints') or 61), b=nb + 10, m=8) * (2 if three else 1)
+        return 1.2 * scf + moves * one + (2 * one + scf if three else one) + line
     if g == 'defect':
         charges = len((job.get('extra') or {}).get('charges') or [0, 1])
         return scf * 1.8 * (1 + charges * (4 if o.get('relax') else 1))

@@ -60,7 +60,7 @@ function rimPicture(x) {
 }
 
 /* bands of a ribbon or slab: thin lines, with a mark on every state that sits on a rim */
-function ribbonBands(x, id) {
+function ribbonBands(x, id, axis = FROM_FILLED) {
   const s = x.strip;
   const names = rimNames(x);
   const bands = s.e[0].map((_, i) => s.e.map(row => row[i]));
@@ -88,7 +88,7 @@ function ribbonBands(x, id) {
         { name: names[1], ...marks('high'), points: true, line: false, slot: 1 },
       ],
       x: { ticks: cornerTicks(x), lim: [x.x[0], x.x[x.x.length - 1]] },
-      y: { label: FROM_FILLED, lim: [Math.max(x.E[0], -1.5), Math.min(x.E[x.E.length - 1], x.gap + 1.5)] },
+      y: { label: axis, lim: [Math.max(x.E[0], -1.5), Math.min(x.E[x.E.length - 1], x.gap + 1.5)] },
       hlines: gapLines(x),
       file: id + '-ribbon',
       height: 380,

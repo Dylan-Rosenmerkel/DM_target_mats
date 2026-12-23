@@ -6,6 +6,11 @@ start, watch it run, and get charts, a table of numbers and a list of reasons to
 
 It runs on your own computer. Nothing is sent anywhere, except when you search the online databases.
 
+## As an app
+
+`app/` makes a download out of all this for Mac, Windows and Linux, with its own Python and the DFT programs, so that nothing has to be
+installed first: see [app/README.md](app/README.md).
+
 ## Start
 
 ```bash
@@ -70,7 +75,8 @@ Eliashberg function and the superconducting critical temperature, magnetic order
 constants, ordering temperature, spin waves, preferred axis), stability (formation energy, convex hull, and what the material could fall
 apart into), transport (masses, conductivity, mobility, Seebeck coefficient), hops and barriers of atoms, molecular dynamics with forces learned
 on the way, the Migdal effect, Wannier functions, states of edges and surfaces for any cut (their bands, reach, conductance, and whether they are
-protected), band edges of surfaces against vacuum, interfaces and defects. Metals also get their
+protected), ribbons of single layers (energy of an edge, its hydrogen, its magnetic order, the gap), band edges of surfaces against vacuum, interfaces and
+defects. Metals also get their
 Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
 Spin–orbit coupling: without, with, or both side by side.
 
@@ -110,12 +116,14 @@ studio/
   planewave/      the built-in engine: ground state, forces, and bands at any momentum or strain from a reduced basis
   excitons.py     electron-hole pairs from a run or from masses        transport.py    carriers, conductivity, masses
   plasmons.py     collective swings of the electrons, from any loss function
-  edges.py        states of edges and surfaces from a Wannier model
+  edges.py        states of edges and surfaces from a Wannier model    ribbons.py     strips cut out of a layer
   barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
   cluster.py      runs on a cluster over ssh
   squeeze.py      what its bands of the squeezed crystal say in numbers
   engines/        one file per program: job -> input files, and output -> results.json; learned.py: forces learned from DFT during a run
   static/         the page
+  app.py          what is different inside the app
+app/              the app: start scripts, installer, exact package lists, and build.py, which puts it together
 data/             material and functional tables, with the scripts that made them
 examples/         finished runs that open without any DFT program
 tests/            python -m pytest tests (test_real_runs.py runs GPAW; home.cjs, open.cjs and pages.cjs drive a browser)

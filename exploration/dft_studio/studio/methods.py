@@ -216,6 +216,7 @@ ENGINES = [
             'plasmon',
             'wannier',
             'edges',
+            'ribbon',
             'gw',
             'topology',
             'magnetic',
@@ -412,6 +413,15 @@ GOALS = [
         'what': 'A slab with empty space on both sides gives the work function, or the ionisation potential and electron affinity. Use it to line up two materials quickly.',
     },
     {
+        'id': 'ribbon',
+        'group': 'built',
+        'name': 'Ribbon of a layer',
+        'icon': 'ribbon',
+        'q': 'What does an edge cost, and is it magnetic?',
+        'what': 'Cuts a strip out of a single layer, puts hydrogen on the open bonds and lets the atoms move. Gives the energy of the edges, their magnetic order, the gap, and bands that show which states run along an edge. Made in the Interfaces page.',
+        'needs_energy': True,
+    },
+    {
         'id': 'interface',
         'group': 'built',
         'name': 'Interface: band offset',
@@ -575,6 +585,7 @@ NEEDS_ENERGY = (
     'stability',
     'barrier',
     'dynamics',
+    'ribbon',
 )
 
 SMEARING_HELP = (

@@ -7,6 +7,7 @@ request that changes something must carry the token that the page received at st
 
 import argparse
 import json
+import math
 import mimetypes
 import os
 import re
@@ -30,6 +31,7 @@ from . import (
     ROOT,
     advisor,
     analysis,
+    app,
     barrier,
     cluster,
     config,
@@ -49,6 +51,7 @@ from . import (
     providers,
     pseudofiles,
     report,
+    ribbons,
     runner,
     superconductivity,
     transport,
@@ -195,6 +198,26 @@ def tool(name, q):
             at, q['hkl'], float(q.get('thickness', 12)), float(q.get('vacuum', 14)), bool(q.get('passivate'))
         )
         return dict(describe(s), extra=x, kpts=k)
+    if name == 'ribbon':
+        layer = at if S.vacuum_axis(at) is not None else T.monolayer(at)
+        s, x, k = ribbons.ribbon(
+            layer,
+            [int(v) for v in q['plane']]
+            if q.get('plane')
+            else edges.usual(layer, S.vacuum_axis(layer))[0][0],
+            int(q.get('rows', 8)),
+            int(q.get('where') or 0),
+            float(q.get('vacuum', 10)),
+            bool(q.get('cap', True)),
+        )
+        usual = [
+            {'plane': p, 'name': n, 'step': ribbons.row_width(layer, p)}
+            for p, n in edges.usual(layer, S.vacuum_axis(layer))
+        ]
+        # one period of a ribbon is a thin slice: the picture shows a piece that is longer than wide
+        n = min(12, math.ceil(1.6 * x['info']['width'] / x['info']['period']))
+        view = dict(S.view(s.repeat((n, 1, 1))), cell=s.cell[:].tolist())
+        return dict(describe(s), view=view, extra=x, kpts=k, usual=usual)
     if name == 'interface':
         B = S.from_dict(q['structureB'])
         kw = {k: float(q[k]) for k in ('tA', 'tB', 'max_area', 'max_strain') if q.get(k) not in (None, '')}
@@ -268,7 +291,8 @@ def boot():
         'libxc_usable': sum(r['usable'] for r in M.libxc().values()),
         'unknown': M.UNKNOWN,
         'engines': M.ENGINES,
-        'status': config.engines(),
+        'status': app.explain(config.engines()),
+        'setup': app.setup(),
         'recipes': workflow.RECIPES,
         'examples': workflow.listing(True, PATIENCE),
         'accuracy': M.accuracy_table(),
@@ -277,7 +301,7 @@ def boot():
         'databases': [{k: d[k] for k in ('id', 'name', 'kind', 'note')} for d in providers.DATABASES],
         'excluded': dm.EXCLUDED,
         'own': {
-            'folder': os.path.join(config.WORK, 'own'),
+            'folder': app.visible(os.path.join(config.WORK, 'own')),
             'units': list(interactions.UNITS),
             'constants': {k: v[2] for k, v in interactions.CONSTANTS.items()},
             'variables': interactions.VARIABLES,
@@ -287,8 +311,9 @@ def boot():
         'packages': dm.packages(),
         'rate_check': dm.reference_error(),
         'hubbard': {'U': M.HUBBARD_START, 'L': M.HUBBARD_L, 'known': list(M.HUBBARD_U)},
-        'work': config.WORK,
-        'pseudo_set': {'files': pseudofiles.have(), 'MB': pseudofiles.MB},
+        'work': app.visible(config.WORK),
+        'app': bool(app.FOLDER),
+        'pseudo_set': pseudo_set(),
         'settings': config.load(),
         'cores': config.cores(),
         'cores_found': config.cores_found(),
@@ -307,7 +332,16 @@ def settings(q):
     if 'clusters' in allowed:
         allowed['clusters'] = cluster.save(allowed['clusters'])
     config.store(allowed)
-    return {'settings': config.load(), 'status': config.engines(refresh=True), 'cores': config.cores()}
+    return {
+        'settings': config.load(),
+        'status': app.explain(config.engines(refresh=True)),
+        'cores': config.cores(),
+        'pseudo_set': pseudo_set(),
+    }
+
+
+def pseudo_set():
+    return {'files': pseudofiles.have(), 'MB': pseudofiles.MB}
 
 
 # ---------------------------------------------------------------- results computed elsewhere
@@ -465,6 +499,7 @@ POST = {
     },
     'launch_screen': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(q))),
     'propose': proposals,
+    'install_again': lambda q: app.install_again(),
     'get_pseudos': lambda q: {'files': pseudofiles.fetch()},
     'launch_proposals': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(propose.request(q)))),
     'job': job_action,
@@ -595,6 +630,7 @@ GET = {
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
     'speed': lambda q: speed(),
+    'setup': lambda q: app.setup(),
     'own_source': own.source,
     'own_template': own.template,
 }
@@ -677,6 +713,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(clean(o), ensure_ascii=False, separators=(',', ':')).encode())
 
     def _local(self):
+        app.seen()
         h = (self.headers.get('Host') or '').rsplit(':', 1)[0].strip('[]')
         if h in LOCAL:
             return True
@@ -800,7 +837,16 @@ def main(argv=None):
     a = argparse.ArgumentParser(prog='python -m studio', description='DFT Studio')
     a.add_argument('--port', type=int, default=8765)
     a.add_argument('--no-browser', action='store_true')
+    a.add_argument('--app', metavar='FOLDER', help='started by the app, whose files are in this folder')
+    a.add_argument('--version-of-app', default='', help=argparse.SUPPRESS)
+    a.add_argument(
+        '--patience',
+        type=float,
+        default=7200,
+        help='with --app: stop this many seconds after the last page was closed',
+    )
     a = a.parse_args(argv)
+    app.FOLDER = os.path.abspath(a.app) if a.app else ''
     os.makedirs(config.JOBS, exist_ok=True)
     sweep()
     empty_trash()
@@ -818,6 +864,8 @@ def main(argv=None):
     threading.Thread(target=ticker, args=(stop,), daemon=True).start()
     threading.Thread(target=follower, args=(stop,), daemon=True).start()
     threading.Thread(target=warm, daemon=True).start()
+    if app.FOLDER:
+        app.follow(s, url, a.version_of_app, a.patience)
     e = config.engines()
     print(
         f'DFT Studio is running at {url}\nRuns are kept in {config.WORK}\nEngines: '

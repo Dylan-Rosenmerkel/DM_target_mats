@@ -18,6 +18,7 @@ from . import (
     gpaw_migdal,
     gpaw_own,
     gpaw_plasmon,
+    gpaw_ribbon,
     gpaw_stability,
     gpaw_topology,
     gpaw_transport,
@@ -286,6 +287,10 @@ def script(job):
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect', 'barrier'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
+    if (
+        g == 'ribbon'
+    ):  # arrangements of the moments differ by a few meV in all; the energy counts per electron
+        conv = {'density': 1e-5, 'energy': 1e-6, 'forces': 2e-3}
     if g == 'dynamics':  # the learned forces are allowed larger errors than this
         conv = {'density': 1e-3, 'eigenstates': 1e-6, 'forces': 5e-3}
     conv.update(response)  # empty bands enter the response, so they must be converged too
@@ -304,7 +309,7 @@ def script(job):
     if soc or g == 'topology' or (g == 'gw' and p.get('soc')):
         imp.insert(0, 'import inspect')
         imp.append('from gpaw.spinorbit import soc_eigenstates')
-    if g in ('magnetic', 'stability'):
+    if g in ('magnetic', 'stability', 'ribbon'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
             imp.append('from gpaw.spinorbit import soc_eigenstates')
@@ -1145,6 +1150,7 @@ BODY = {
     'migdal': gpaw_migdal.migdal,
     'transport': gpaw_transport.transport,
     'plasmon': gpaw_plasmon.plasmon,
+    'ribbon': gpaw_ribbon.ribbon,
 }
 
 

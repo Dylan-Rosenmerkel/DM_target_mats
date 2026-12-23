@@ -343,13 +343,13 @@ const pickMany = (title, chosen, on) => {
     true,
   );
 };
-const pickDialog = (title, on) => {
+const pickDialog = (title, on, o) => {
   const d = dialog(
     title,
     matPicker(r => {
       d.close();
       on(r);
-    }),
+    }, o),
     true,
   );
 };
@@ -1123,6 +1123,7 @@ page('material', async (box, r) => {
         line(
           'Single layer',
           h('button.sm', { onclick: G({ op: 'monolayer', vacuum: 15 }) }, 'Peel off one layer'),
+          h('button.sm', { onclick: () => go('interfaces?ribbon=' + rec.id) }, 'Cut a ribbon'),
         ),
       line(
         'Strain along a, b, c (%)',

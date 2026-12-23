@@ -301,26 +301,33 @@ def inversion_centre(at):
     return None
 
 
-def vacuum_axis(at, width=7.0):
-    """The cell direction along which a single layer is surrounded by empty space (A, measured between atoms), or None for a crystal.
-    A molecule in a box has it in more than one direction and gives None too."""
+def empty_axes(at, width=7.0):
+    """The cell directions along which there is empty space wider than this (A, measured between atoms): one for a single layer, two for a
+    ribbon or a chain, three for a molecule in a box."""
     empty = []
     for i, x in enumerate(at.get_scaled_positions(wrap=True).T):
         x = np.sort(x)
         height = at.get_volume() / np.linalg.norm(np.cross(at.cell[i - 1], at.cell[i - 2]))
         if np.diff(np.r_[x, x[0] + 1]).max() * height > width:
             empty.append(i)
+    return empty
+
+
+def vacuum_axis(at, width=7.0):
+    """The cell direction along which a single layer is surrounded by empty space, or None for a crystal, a ribbon and a molecule."""
+    empty = empty_axes(at, width)
     return empty[0] if len(empty) == 1 else None
 
 
 def path_options(at, path=None):
-    """What ase's Cell.bandpath() needs for the usual path through the Brillouin zone: for a single layer the one within its plane, as nothing changes
-    across it. path: own points such as 'GMKG'; if they lie outside that plane, the zone counts as three-dimensional."""
+    """What ase's Cell.bandpath() needs for the usual path through the Brillouin zone: for a single layer the one within its plane, for a ribbon the
+    one along it, as nothing changes across empty space. path: own points such as 'GMKG'; if they lie elsewhere, the zone counts as
+    three-dimensional."""
     out = {'path': path} if path else {}
-    flat = vacuum_axis(at)
-    if flat is None:
+    empty = empty_axes(at)
+    if len(empty) not in (1, 2):
         return out
-    plane = tuple(i != flat for i in range(3))
+    plane = tuple(i not in empty for i in range(3))
     if path:
         points = at.cell.bandpath(npoints=0, pbc=plane).special_points
         if not set(re.findall(r'[A-Z]\d*', path)) <= set(points):

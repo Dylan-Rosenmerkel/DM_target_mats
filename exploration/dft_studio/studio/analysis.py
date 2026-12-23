@@ -21,6 +21,7 @@ from . import (
     migdal,
     own_calculations,
     plasmons,
+    ribbons,
     squeeze,
     stability,
     transport,
@@ -844,6 +845,7 @@ def sections(job, r, folder):
         barrier,
         squeeze,
         own_calculations,
+        ribbons,
     ):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, X.sections, job, r, folder, extra)
@@ -1134,10 +1136,10 @@ def trust(job, r, st, extra):
         b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
         used = ((r.get('barrier') or {}).get('dense') or p)['kpts']
         dk = [x / k for x, k in zip(b, used)]
-        flat = 2 if g == 'slab' else S.vacuum_axis(at)
-        dk = max(x for i, x in enumerate(dk) if i != flat)
+        flat = advisor.flat_axes(at, g)
+        dk = max(x for i, x in enumerate(dk) if i not in flat)
         metal = is_metal(job, r)
-        kind = advisor.character(at, g == 'slab')[0]
+        kind = advisor.character(at, g in ('slab', 'ribbon'))[0]
         lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
         k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, flat))]
@@ -1411,7 +1413,18 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
-    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier, dynamics, plasmons, edges):
+    for topic in (
+        manybody,
+        magnetic_order,
+        SC,
+        migdal,
+        transport,
+        barrier,
+        dynamics,
+        plasmons,
+        edges,
+        ribbons,
+    ):
         part(extra, topic.trust, job, r, extra, add)
     for topic in (fermi_surface, stability):
         part(extra, topic.trust, extra, add)
@@ -1558,6 +1571,7 @@ def tables(job, r, extra):
     dynamics.tables(r, row, T, extra)
     plasmons.tables(row, T, extra)
     edges.tables(row, T, extra)
+    ribbons.tables(row, T, extra)
     own_calculations.tables(r, row, T)
     X.tables(job, r, extra, row, T)
     return T

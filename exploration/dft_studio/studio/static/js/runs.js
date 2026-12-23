@@ -1141,6 +1141,7 @@ const DRAW = {
   dynamics: (r, d) => motionView(d),
   plasmon: (r, d) => plasmonView(d),
   edges: (r, d) => edgeView(d, d.extra.edges.cut),
+  ribbon: (r, d) => ribbonView(d),
   energy: () => null,
 };
 DRAW.gap = DRAW.bands;
@@ -2057,6 +2058,7 @@ const FIRST = {
   dynamics: ['dynamics'],
   plasmon: ['plasmon'],
   edges: ['edges', 'gap', 'wannier'],
+  ribbon: ['ribbon'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */

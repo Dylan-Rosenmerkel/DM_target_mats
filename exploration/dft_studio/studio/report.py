@@ -624,6 +624,29 @@ def _edges(p, o, r, x, job):
     )
 
 
+def _ribbon(p, o, r, x, job):
+    i = (job.get('extra') or {}).get('info') or {}
+    name = i.get('name') or f'({"".join(map(str, i.get("plane") or []))})'
+    size = S.from_dict(job['structure']).cell.lengths()
+    out = (
+        f'A ribbon with {name} edges, {i.get("rows")} rows or {i.get("width", 0):.1f} \u00c5 wide, was cut out of a single layer and repeated with '
+        f'periods of {size[1]:.1f} and {size[2]:.1f} \u00c5 across it and across the layer.'
+    )
+    if i.get('hydrogen'):
+        out += ' Hydrogen saturates the cut bonds.'
+    if o.get('relax', True):
+        out += f' All atoms were relaxed until the largest force was below {p["fmax"]:g} eV/\u00c5, at the period of the layer.'
+    if o.get('edge_moments'):
+        out += ' Three arrangements were compared for these positions: moments at the two edges parallel, opposite, and none.'
+    out += ' The energy of an edge is that of the ribbon less that of as much of the layer' + (
+        ' and of hydrogen molecules' if i.get('hydrogen') else ''
+    )
+    out += ', divided by twice the period.'
+    if i.get('rims') and i['rims'][0] != i['rims'][1]:
+        out += ' A dipole layer in the empty space cancels the field between periodic copies.'
+    return out
+
+
 def _gw(p, o, r, x, job):
     g = r.get('gw') or {}
     out = (
@@ -788,6 +811,7 @@ SAY = {
     'plasmon': _plasmon,
     'wannier': _wannier,
     'edges': _edges,
+    'ribbon': _ribbon,
     'gw': _gw,
     'topology': _topology,
     'transport': _transport,

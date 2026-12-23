@@ -17,11 +17,11 @@ import tempfile
 import time
 
 from ase import Atoms
-from ase.build import bulk, molecule
+from ase.build import bulk, graphene, molecule, mx2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from studio import barrier, config, runner, support, workflow
+from studio import barrier, config, ribbons, runner, support, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.files import data, read_json, write_json
@@ -62,6 +62,7 @@ SPECIAL = {
     'defect': {'kpts': [1, 1, 1]},
     'interface': {'kpts': [2, 2, 1]},
     'barrier': {'options': {'pictures': 1, 'swing': False}},
+    'ribbon': {'options': {'edge_moments': True, 'npoints': 7}},
     'dynamics': {'options': {'supercell': [1, 1, 1], 'picoseconds': 0.06, 'settle': 0.02}},
 }
 
@@ -95,6 +96,11 @@ def subject(goal, functional):
         else:
             at, extra, kpts, _ = barrier.inside_out(molecule('NH3', vacuum=3, pbc=True))
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
+    if goal == 'ribbon':
+        at = mx2('MoS2', a=3.18, vacuum=5) if functional.get('needs_U') else graphene(vacuum=5)
+        at.pbc = True
+        at, extra, kpts = ribbons.ribbon(at, (1, 0, 0), 2, vacuum=7, cap=not functional.get('needs_U'))
+        return at, {'extra': {**extra, 'kpts_layer': [4, 4, 1]}, 'kpts': [min(k, 4) for k in kpts]}
     if goal == 'slab':
         at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}
@@ -122,7 +128,9 @@ def trial(functional, engine, goal, timeout):
     at, more = subject(goal, f)
     ecut = 300 if engine == 'gpaw' else 400
     hubbard = (
-        {e: 4.0 if e == 'Cu' else 2.0 for e in at.symbols if e in ('Cu', 'Fe')} if f.get('needs_U') else {}
+        {e: 4.0 if e == 'Cu' else 2.0 for e in at.symbols if e in ('Cu', 'Fe', 'Mo')}
+        if f.get('needs_U')
+        else {}
     )
     params = {
         **SETTINGS,

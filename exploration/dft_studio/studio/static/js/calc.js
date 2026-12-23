@@ -10,6 +10,7 @@ const BUILT = {
   interface: 'Junction of two crystals',
   defect: 'Crystal with a defect',
   barrier: 'Start of the hop',
+  ribbon: 'Ribbon of a layer',
 };
 
 /* Options that only some goals have: [key, label, default, hint, kind]. An empty field means "use the default". */
@@ -75,6 +76,24 @@ const GOAL_OPTIONS = {
   ],
   elastic: [['strain', 'Strain amplitude', 0.006, 'Small enough to stay in the linear range.']],
   slab: [['relax', 'Relax the atoms first', false, 'Surfaces with cut bonds rebuild. Slower.', 'check']],
+  ribbon: [
+    [
+      'relax',
+      'Relax the atoms',
+      true,
+      'Bonds at an edge shrink by a few per cent, which changes the gap.',
+      'check',
+    ],
+    [
+      'edge_moments',
+      'Magnetic edges',
+      false,
+      'Tries both edges pointing the same way, opposite ways, and no moments, and keeps the lowest. Three runs instead of one.',
+      'check',
+    ],
+    ['max_steps', 'Most relaxation steps', 60, ''],
+    ['npoints', 'Points along the bands', 61, 'More points give smoother lines.'],
+  ],
   interface: [
     [
       'relax',
@@ -581,6 +600,7 @@ const FINE = {
   tc: ['tr2_ph', 'mixing'],
   wannier: ['num_wann', 'start', 'keep', 'projections_text', 'skip', 'froz_max', 'npoints'],
   edges: ['skip', 'froz_max'],
+  ribbon: ['max_steps', 'npoints'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
   migdal: ['nbands', 'k_screen', 'eta'],
@@ -696,7 +716,11 @@ class Draft {
   }
 
   defaults() {
-    return this.goal === 'defect' ? { relax: true } : {};
+    if (this.goal === 'defect') return { relax: true };
+    /* a zigzag edge has a flat band, which splits up into moments */
+    if (this.goal === 'ribbon' && this.build)
+      return { relax: true, edge_moments: this.build.extra.info.name === 'zigzag' };
+    return {};
   }
 
   set(key, value) {
@@ -792,6 +816,7 @@ const BUILDER = {
   interface: 'interfaces?a=',
   defect: 'defects?m=',
   barrier: 'hops?m=',
+  ribbon: 'interfaces?ribbon=',
 };
 
 page('new', async (box, r) => {
@@ -1097,6 +1122,8 @@ class CalcPage {
             'div.picks',
             builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
             builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
+            d.material.character === 'layered' &&
+              builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
             builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
             builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
           ),

@@ -79,22 +79,24 @@ page('interfaces', (box, r) => {
         id: m.id,
       };
   }
-  const start = r.q.one ? 'one' : 'two';
+  const start = r.q.ribbon ? 'ribbon' : r.q.one ? 'one' : 'two';
   const body = h('div', { style: { marginTop: '14px' } });
   const draw = v => {
     clear(body);
     if (v === 'one') add(body, surfaceBuilder());
+    else if (v === 'ribbon') add(body, ribbonBuilder(r.q.ribbon));
     else junctionBuilder(body, r);
   };
   add(box, [
     head(
       'Interfaces',
-      'Join two materials and find out whether electrons and holes roll across or get stuck. Or cut one open and measure its levels against vacuum.',
+      'Join two materials and find out whether electrons and holes roll across or get stuck. Or cut one open: a surface against vacuum, or a ribbon of a single layer.',
     ),
     seg(
       [
         ['two', 'Two crystals'],
         ['one', 'One surface'],
+        ['ribbon', 'A ribbon'],
       ],
       start,
       draw,

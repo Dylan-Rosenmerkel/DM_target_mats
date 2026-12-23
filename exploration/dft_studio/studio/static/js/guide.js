@@ -512,7 +512,7 @@ When a nucleus is hit, the kick can also shake a plasmon loose: this is part of 
   {
     id: 'edges',
     group: 'Properties',
-    title: 'Edges and surfaces',
+    title: 'Edges, surfaces and ribbons',
     text: `
 A crystal has to end somewhere, and there the rules change. An atom at the rim misses neighbours, so electrons can live there that have no place inside. Some of these **edge states** carry current along the rim. Making use of them is called edgetronics.
 
@@ -544,9 +544,26 @@ Studio counts the crossings and says yes, no or not decided. This needs spin-orb
 
 ## What is left out
 
-- Atoms at the rim stay where they are inside, and nothing is attached to them. Real edges relax and bind hydrogen or oxygen. To include that, build the ribbon or slab atom by atom (Build) and compute it in full.
-- A flat band at the Fermi level tends to become magnetic, as at zigzag edges of graphene. The cut does not know about this; a ribbon computed with spin does.
+- Atoms at the rim stay where they are inside, and nothing is attached to them. Real edges relax and bind hydrogen or oxygen. A real ribbon, below, includes that.
+- A flat band at the Fermi level tends to become magnetic, as at zigzag edges of graphene. The cut does not know about this; a real ribbon does.
 - The conductance is the best case: no defects, no vibrations, ideal contacts.
+
+## A real ribbon
+
+The question "Ribbon of a layer" (page Interfaces, **A ribbon**) computes the strip itself. You choose the edge and the number of rows; Studio puts hydrogen on the cut bonds, lets the atoms move, and tells three things:
+
+- **The price of an edge**: the energy of the ribbon less that of the same amount of endless layer and hydrogen gas, for each Å of edge. The edge with the lower price is the one that grows or tears more easily.
+- **Whether the edges are magnetic**: a flat band full of electrons at one energy can save energy by lining up their spins. Studio tries both edges pointing the same way, opposite ways, and no moments at all, and keeps the lowest.
+- **The gap of this width**: narrow ribbons have wider gaps, and edges that move or turn magnetic change them.
+
+| Ribbon of graphene | Edges | What to expect with PBE |
+|---|---|---|
+| Zigzag, 8 rows | magnetic, opposite to each other | a gap of a few tenths of an eV that would be zero without the moments |
+| Armchair | not magnetic | gaps in three families: with 3p or 3p+1 rows wide, with 3p+2 rows small |
+
+Compare several widths before you draw a conclusion: the two edges of a narrow ribbon feel each other. If they end in different elements, charge can flow from one to the other, and the gap keeps shrinking as the ribbon grows.
+
+Moments along an edge keep their order only over a short stretch at room temperature, because a single line of them has too few neighbours to hold it.
 
 ## How it works
 

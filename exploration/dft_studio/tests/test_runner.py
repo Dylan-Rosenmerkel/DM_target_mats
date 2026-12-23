@@ -81,3 +81,47 @@ def test_job_names_cannot_leave_the_folder(bad):
 def test_jobs_created_together_stay_apart(work, si):
     ids = [make(si, 'pass') for _ in range(4)]
     assert len(set(ids)) == 4
+
+
+def test_a_run_is_recognised_without_proc(monkeypatch, tmp_path):
+    """A Mac has no /proc: the command line then comes from ps. A number that now belongs to another program is not the run."""
+    import builtins
+    import subprocess
+    import sys
+
+    real = builtins.open
+
+    def none(path, *a, **k):
+        if str(path).startswith('/proc'):
+            raise FileNotFoundError(path)
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(builtins, 'open', none)
+    folder = str(tmp_path / '1224-101010-Si-scf')
+    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)', folder])
+    try:
+        assert runner._alive({'pid': p.pid}, folder)
+        assert not runner._alive({'pid': p.pid}, str(tmp_path / '1224-111111-Ge-scf'))
+    finally:
+        p.kill()
+        p.wait()
+    assert not runner._alive({'pid': p.pid}, folder)
+
+
+def test_the_cores_of_a_mac(monkeypatch):
+    """Only the fast ones count where there are two kinds: all processes of a run wait for the slowest."""
+    from types import SimpleNamespace
+
+    from studio import config
+
+    known = {'hw.perflevel0.physicalcpu': '8\n', 'hw.physicalcpu': '10\n'}
+
+    def run(cmd, **_):
+        if cmd[0] != 'sysctl':
+            raise FileNotFoundError(cmd[0])
+        return SimpleNamespace(stdout=known.get(cmd[-1], ''))
+
+    monkeypatch.setattr(config.subprocess, 'run', run)
+    assert config.cores_found() == 8
+    del known['hw.perflevel0.physicalcpu']  # Intel
+    assert config.cores_found() == 10

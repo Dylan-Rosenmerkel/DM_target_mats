@@ -3,9 +3,11 @@
 import contextlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 
 from . import REPO
@@ -59,7 +61,7 @@ def store(new):
 
 
 def cores():
-    """Cores per calculation: the setting, or all physical cores."""
+    """Cores per calculation: the setting, or all physical cores (the fast ones of a Mac)."""
     return int(load()['cores'] or 0) or cores_found()
 
 
@@ -71,6 +73,14 @@ def cores_found():
             return min(k, len(os.sched_getaffinity(0)))
     except (OSError, subprocess.SubprocessError, AttributeError):
         pass
+    # a Mac: the fast cores alone, where it has two kinds. All processes of a run wait for the slowest one.
+    for name in ('hw.perflevel0.physicalcpu', 'hw.physicalcpu'):
+        try:
+            out = subprocess.run(['sysctl', '-n', name], capture_output=True, text=True, timeout=5).stdout
+        except (OSError, subprocess.SubprocessError):
+            break
+        if out.strip().isdigit() and int(out) > 0:
+            return int(out)
     return os.cpu_count() or 1
 
 
@@ -184,7 +194,7 @@ def _find_engines():
             'where': py,
             'why': ''
             if v
-            else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see Guide, Install).',
+            else 'GPAW is not installed in this Python. Install: conda install -c conda-forge gpaw, or pip install gpaw (see README.md).',
         }
     except (OSError, subprocess.SubprocessError) as e:
         out['gpaw'] = {'ok': False, 'version': '', 'where': py, 'why': str(e)}
@@ -203,7 +213,7 @@ def _find_engines():
                 [os.path.join(q, 'pw.x'), '-inp', '/dev/null'],
                 capture_output=True,
                 timeout=30,
-                cwd='/tmp',
+                cwd=tempfile.gettempdir(),
             )
             t = r.stdout.decode(errors='replace')
             i = t.find('PWSCF v.')
@@ -219,10 +229,11 @@ def _find_engines():
         'why': '' if a else 'abinit was not found. Install: conda install -c conda-forge abinit',
     }
     if a:
-        with contextlib.suppress(OSError, subprocess.SubprocessError, IndexError):
-            out['abinit']['version'] = subprocess.run(
-                [a, '--version'], capture_output=True, text=True, timeout=30
-            ).stdout.split()[0]
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            said = subprocess.run([a, '--version'], capture_output=True, text=True, timeout=30).stdout
+            # MPI may have something to say before it
+            found = re.search(r'^(\d+\.\d+[\w.-]*)\s*$', said, re.MULTILINE)
+            out['abinit']['version'] = found[1] if found else ''
     out['vasp'] = {
         'ok': False,
         'version': '',

@@ -93,6 +93,7 @@ function nav(name) {
       'div.foot',
       S.snapshot &&
         h('p.small.muted', 'Preview with recorded answers. New calculations need the program itself.'),
+      programsLine(),
       h('button.sm', { onclick: allSections }, 'Open all sections'),
       h(
         'button.sm',
@@ -101,6 +102,56 @@ function nav(name) {
       ),
     ),
   );
+}
+
+/* in the app the window opens before the DFT programs are there: how far they are, at the foot of the navigation */
+function programsLine() {
+  const s = S.boot && S.boot.setup;
+  if (!s || s.state === 'done') return null;
+  if (s.state === 'failed')
+    return h(
+      'div.setup',
+      { role: 'alert' },
+      h('p.small', s.text),
+      h(
+        'button.sm',
+        {
+          onclick: guard(async () => {
+            S.boot.setup = await api('install_again', {});
+            followSetup();
+          }),
+        },
+        'Try again',
+      ),
+    );
+  return h(
+    'div.setup',
+    h('p.small', 'Setting up the DFT programs'),
+    h('progress', { max: 1, value: s.part || 0, 'aria-label': 'Setting up the DFT programs' }),
+    h('p.small.muted', s.text),
+  );
+}
+async function followSetup() {
+  if (S.boot.setup?.state !== 'running') return;
+  const root = document.getElementById('nav');
+  while (S.boot.setup?.state === 'running') {
+    const old = root.querySelector('.setup');
+    if (old) old.replaceWith(programsLine());
+    else nav(route().name);
+    await new Promise(r => setTimeout(r, 2000));
+    try {
+      S.boot.setup = await api('setup');
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+  if (S.boot.setup?.state === 'done') {
+    const r = await api('settings', {}); // asks the programs for their versions again
+    S.boot.status = r.status;
+    S.boot.pseudo_set = r.pseudo_set;
+    toast('All DFT programs are ready.');
+  }
+  nav(route().name);
 }
 
 function setTheme(t) {
@@ -126,6 +177,9 @@ async function start() {
   window.addEventListener('hashchange', show);
   await show();
   summaries();
+  followSetup();
+  // the app ends itself when no page asks for anything any more: a window in the background still counts as open
+  if (S.boot.app) setInterval(() => api('setup').catch(() => {}), 240000);
   setInterval(() => (document.hidden && !notifies()) || S.snapshot || watch(), 9000);
 }
 
