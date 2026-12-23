@@ -259,6 +259,19 @@ def min_distance(at):
     return {'ratio': float(ratio[k]), 'd': float(d[k]), 'pair': [at.symbols[i[k]], at.symbols[j[k]]]}
 
 
+def odd_contacts(at):
+    """(symbols, distance) of the closest pair of N, O or F atoms that is neither bonded (up to 1.6 A) nor merely packed (from 2.05 A), or None."""
+    from ase.neighborlist import neighbor_list
+
+    i, j, d = neighbor_list('ijd', at, 2.05)
+    small = np.isin(at.numbers, (7, 8, 9))
+    k = np.flatnonzero(small[i] & small[j] & (d > 1.6))
+    if not len(k):
+        return None
+    k = k[np.argmin(d[k])]
+    return sorted((at.symbols[i[k]], at.symbols[j[k]])), float(d[k])
+
+
 def bonded_units(at):
     """Dimension (0 molecule, 1 chain, 2 layer, 3 network) of every bonded unit of the crystal."""
     from .tools import molecules
@@ -406,6 +419,12 @@ def analyse(at):
             out['warnings'].append(
                 f'{md["pair"][0]} and {md["pair"][1]} are only {md["d"]:.2f} A apart, far below a chemical bond. The structure is probably wrong '
                 '(units, duplicated atoms, or a wrong origin choice for the space group).'
+            )
+        elif odd := odd_contacts(at):
+            (a, b), d = odd
+            out['warnings'].append(
+                f'{a} and {b} are {d:.2f} A apart: too far for a bond, too close for atoms that only touch. '
+                'The published positions are probably inaccurate. Relax the atoms before computing anything else.'
             )
     g = layered(at)
     if g and len(at) > 1:

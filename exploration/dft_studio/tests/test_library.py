@@ -116,3 +116,10 @@ def test_repaired_structures_have_the_measured_bonds(name, pair, shortest):
     s = at.get_chemical_symbols()
     mine = [x for a, b, x in zip(i, j, d) if ''.join(sorted((s[a], s[b]))) == pair]
     assert min(mine) == pytest.approx(shortest, abs=0.02)
+
+
+def test_one_refinement_with_impossible_contacts_is_flagged():
+    """Of all entries only CFI has O atoms at a distance that is neither a bond nor a contact; its page says so."""
+    odd = [r['id'] for r in library.everything() if S.odd_contacts(S.from_dict(r))]
+    assert odd == ['por-cfi']
+    assert any('1.73' in w for w in S.analyse(S.from_dict(library.get('por-cfi')))['warnings'])
