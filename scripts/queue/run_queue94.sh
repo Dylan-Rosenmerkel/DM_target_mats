@@ -82,11 +82,18 @@ fi
 # 2026-12-23 20:1x UTC: buried boron moves GaAs as far as GaP, and its empty level hardly follows the film. Fits Ga(x)In(1-x)Sb (needs ~-0.7 eV; valence band fixed, gap tunable).
 # Is the level still above silicon's valence band in thick silicon? Does the shift hold for an antimonide? AlSb keeps a PBE gap when squeezed; GaSb only if its bulk still has one.
 thick mixed001/GaAs_BP_III_sub
-job mixed001 AlSb_BP_III_sub $M --X AlSb --side III --wet BP --sub --min-gap 0.01; states mixed001/AlSb_BP_III_sub
+job mixed001 AlSb_BP_III_sub $M --X AlSb --side III --wet BP --sub --smear; states mixed001/AlSb_BP_III_sub
 if [ ! -f $M/gasb.done ]; then
   log "GaSb bulk on silicon's lattice"; (cd $D && nice -n 5 python -c "import qe_mixed001 as M; print(M.K.bulk('GaSb', 4))") > $DMT_WORK/queue94_gasb.log 2>&1; touch $M/gasb.done; log "GaSb bulk: $(tail -n1 $DMT_WORK/queue94_gasb.log)"
 fi
-job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
+# 2026-12-23 21:4x UTC: moving boron one plane deeper adds -0.52 (GaP) and -0.50 eV (GaAs): a property of the silicon side. InP (squeezed by 8 %, gap safe) tests that with a larger film atom.
+# Squeezing lifts the top valence band of AlSb by 0.58 eV over the mean, so its stack starts inverted by 0.06 eV: relaxed with smearing, usable if the gap opens.
+# Dropped: GaP_InAs_V (second try stopped before a result). A group-V contact moves the film's bands up, the wrong way for InAs and GaInSb.
+job mixed001 InP_BP_III_sub $M --X InP --side III --wet BP --sub --min-gap 0.01; states mixed001/InP_BP_III_sub
+job mixed001 InP_BP_III $M --X InP --side III --wet BP --min-gap 0.01; states mixed001/InP_BP_III
+if [ ! -f $M/refs3.done ]; then
+  log "strain corrections"; nice -n 5 python $D/strain_refs.py --np 4 > $DMT_WORK/queue94_refs3.log 2>&1 && touch $M/refs3.done && log "strain corrections done" || log "strain corrections FAILED (see queue94_refs3.log)"
+fi
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
