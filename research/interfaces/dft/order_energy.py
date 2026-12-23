@@ -25,6 +25,8 @@ def strain_energy(r, V):
 def main(tags, np_):
     base = C.SITES, C.KSCF, C.KRELAX, C.AB; d = json.load(open(RES)) if os.path.exists(RES) else {}
     for tag in tags:
+        if tag in d:
+            continue
         C.SITES, C.KSCF, C.KRELAX, C.AB = base; rows = tag.endswith('_2x1'); r = json.load(open(S.RES('mixed001')))[tag]
         if rows:
             C.use_2x1()
@@ -36,10 +38,12 @@ def main(tags, np_):
 
 
 def show(d):
-    a = next(iter(d.values()))
+    """Structures with the same atoms, each group against its first member."""
+    first = {}
     for t, r in d.items():
-        if r['atoms'] == a['atoms']:
-            print('%-16s E - E(%s) %+.2f eV per cell, without the leftover strain %+.2f eV (%d boron atoms)' % (t, next(iter(d)), r['E'] - a['E'], r['E'] - r['strain'] - a['E'] + a['strain'], r['atoms'].get('B', 0)))
+        f = first.setdefault(json.dumps(r['atoms'], sort_keys=True), t); a = d[f]
+        if t != f:
+            print('%-16s E - E(%s) %+.2f eV per cell, without the leftover strain %+.2f eV; the moved plane holds 2 foreign atoms' % (t, f, r['E'] - a['E'], r['E'] - r['strain'] - a['E'] + a['strain']))
 
 
 if __name__ == '__main__':

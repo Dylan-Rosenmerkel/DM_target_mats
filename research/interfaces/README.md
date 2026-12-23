@@ -1030,7 +1030,9 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | B - P | GaP | -0.57 | none | +0.20 |
   | B - P | GaAs | -0.22 | none (+0.03) | +0.29 |
 - **Boron must touch the phosphorus.** On the bare surface boron sits one plane below the top silicon atoms. If it stays there, the charge count triples the shift (mean film potential -0.75 instead of -0.25 of a full Al-P unit, about -0.9 eV): InAs would
-  end up far too low. `--sub` runs this case with the same atoms, so the total energies also tell which place boron prefers. Queued.
+  end up far too low.
+  **Calculated (`GaP_BP_III_sub`, relaxed; stack gap 0.24 eV): Ev(GaP) - Ev(Si) = -1.06 eV,** contact term -0.75 eV, three times the -0.25 eV of boron next to phosphorus, as the charge count says. The empty level comes down to -0.01 eV, level with
+  silicon's valence band: electrons from silicon would fall into it and leave holes behind. Buried boron must be avoided.
 - **Aluminium contact (`GaP_AlP_III`, relaxed; stack gap 0.61 eV): the largest shift, and a shallow level.** Ev(GaP) - Ev(Si) = -0.76 eV (strain route) / -0.75 eV (atom route), level at +0.05/+0.06 eV in the thin cell. The group-III atom is a knob
   for the shift (contact term = distance from the (110) value -0.31 eV), all with the same film and thin cell, phosphorus next to the mixed plane:
   | mixed plane | contact term | filled level | empty level |
@@ -1045,9 +1047,17 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   one contact of the cell each phosphorus then has two boron neighbours or none, at the other one of each. Top filled states at -0.16/-0.18 eV; empty level at +0.16 eV on the second contact and +0.27 eV on the first (thin silicon). Ev(GaP) - Ev(Si) =
   -0.66 (strain route) / -0.68 eV (atom route), against -0.54/-0.57 for the checkerboard; the two contacts of the cell differ by less than 0.03 eV (no field in the silicon). Contact term -0.35 to -0.37 eV; scaled to InAs a shift of -0.27 to -0.39 eV,
   Ec(InAs) - Ev(Si) = 0.10-0.22 eV and **19-40 K** (checkerboard 37-54 K). **The order of the boron matters for the temperature, not for the hole trap.**
-- **Which order is lower in energy is open. Correction:** the relaxation meshes put the rows 2.25 eV per cell below the checkerboard, and an earlier note called them strongly preferred. That is a sampling error: the same two meshes give bulk silicon and GaP a
-  false difference of 0.08 eV per atom, 3.1 eV per cell in favour of the rows. Taken off, the checkerboard is lower by roughly 0.9 eV. One dense SCF per structure (`dft/order_energy.py`, 4x4 and 3x6 shifted, 3 meV per atom apart in the bulk)
-  is queued. Line-ups and levels are not affected (step 9 meV between these meshes on Si|Al-P).
+- **Energies of the three boron arrangements (dense meshes, `dft/order_energy.py`; same atoms, two boron atoms in the cell, leftover strain removed):**
+  | arrangement | energy against the checkerboard | contact term on GaP | levels in the gap (thin silicon) |
+  |---|---|---|---|
+  | checkerboard, boron next to phosphorus | 0 | -0.25 eV | empty +0.17 |
+  | rows (2x1), boron next to phosphorus | +0.21 +- 0.12 eV | -0.36 eV | empty +0.16 / +0.27 |
+  | checkerboard, boron one plane deeper | **-0.47 eV** | -0.75 eV | empty -0.01 |
+  Checkerboard and rows are nearly equal (0.1 eV per boron atom), so expect both. **Boron prefers to sit one plane deeper, by 0.24 eV per atom, where the contact does not work.** A boron contact therefore needs growth so cold that boron cannot swap places with
+  silicon, and a start surface without silicon on top of the boron. For now gallium is the safer contact for InAs if it stays in its plane (queued: `GaP_GaP_III_sub`, same for aluminium). Correction of two earlier notes: 'rows strongly preferred' and
+  'checkerboard lower by 0.9 eV' both came from the coarse relaxation meshes, whose error between the two cell shapes is about 3 eV per cell.
+- **Idea: use the large shift of buried boron for InSb.** InSb starts at +0.66 +- 0.1 eV and no other contact comes near what it needs. Scaled with 1/(eps a), buried boron gives -0.51 to -0.74 eV: Ev(InSb) - Ev(Si) = -0.08 to +0.15 eV, just at the edge. Boron
+  would sit where it wants to. Open: the empty level, at silicon's valence band under GaP; it rises with the film's valence band (`GaAs_BP_III_sub`, queued, measures how fast).
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |

@@ -80,6 +80,7 @@ def test_boron_and_aluminium_contacts():
 
 
 def test_buried_boron_same_atoms_one_plane_deeper():
+    assert sorted(M.cell('GaP', 'III', 5.54, wet='GaP', sub=True)[1]) == sorted(M.cell('GaP', 'III', 5.54)[1])       # gallium: comparable with GaP_III
     c, sym, frac = M.cell('GaP', 'III', 5.54, wet='BP', sub=True); c0, s0, _ = M.cell('GaP', 'III', 5.54, wet='BP')
     pl = [tuple(sym[i:i + 2]) for i in range(0, 40, 2)]; assert sorted(sym) == sorted(s0) and abs(c[2][2] - c0[2][2]) < 0.6
     assert pl[8] == pl[0] == ('Si', 'B') and pl[9] == pl[19] == ('Si', 'Si') and pl[10] == pl[18] == ('P', 'P')
