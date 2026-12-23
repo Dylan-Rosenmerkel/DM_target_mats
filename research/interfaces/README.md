@@ -971,6 +971,12 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   +0.37 (indium, with arsenic next). A filled state above Ev(Si) at the contact can catch a hole on its way into silicon. At 40 K a hole leaves a 0.09 eV trap within about a second, but stays in a 0.3 eV
   one. What counts is then the chance of being caught in one pass, which is small for a layer this thin in a strong field, but not yet calculated. The indium-arsenic layer is squeezed 10 % onto silicon's
   lattice here, which pushes hole levels up; in a relaxed InAs film it should lie lower. State maps of the other contacts are queued.
+- **How often is a hole caught there? About 2-12 % per hole (`scripts/contact_capture.py`, estimate).** One hole band, a well on the two contact planes fitted to the bound level, one-optical-phonon
+  emission (deformation potential 6.6-13e8 eV/cm). The layer is so thin that a passing hole is rarely caught, and the result hardly depends on the depth of the level (0.09-0.37 eV), the width of the
+  well (2-8 A), the hole energy or the field (1-7 kV/cm); the phonon coupling dominates the error. A caught hole is lost for good from levels deeper than about 0.1 eV at 40 K. So the levels cost signal, a few
+  per cent, and do not rule the contact out. Not included: polar phonons, patches, other capture routes.
+- **What the levels must satisfy instead:** they must lie below the film's conduction band, or electrons spill from the contact into the film and leave it charged. For InAs that is Ec(InAs) - Ev(Si) = 0.22-0.24 eV.
+  The gallium contact (0.09) passes; the In-As contact as computed on GaP (0.37, In-As planes squeezed 10 %) does not. Open: how far the level falls when the InAs film is relaxed.
 - Arsenic-first contact: the first try had no gap (4 meV) because of such a state; it runs again with better start bonds. GaP|Si(110) is running as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
