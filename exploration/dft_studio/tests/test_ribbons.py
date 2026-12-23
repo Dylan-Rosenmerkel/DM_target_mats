@@ -213,3 +213,61 @@ def test_a_start_that_ends_in_the_other_order():
     r['ribbon']['runs'][1]['moments'] = r['ribbon']['runs'][0]['moments']
     x = ribbons.view(j, r)
     assert x['order'] == 'opposite'
+
+
+def test_electrons_in_pairs_start_without_moments():
+    """The three arrangements as the script asks for them, with a program in the place of GPAW that writes down how it was started."""
+    text = workflow.prepare(job(GRAPHENE, 'zigzag', edge_moments=True))[1]['files']['calc.py']
+    text = text[text.index('# ---- the ribbon itself') : text.index('# ---- bands along the ribbon')]
+    asked = []
+
+    class Program:
+        def __init__(self, at):
+            self.moments = at.get_initial_magnetic_moments()
+            asked.append(self.moments)
+
+        def get_potential_energy(self, *_, **__):
+            return -1.0
+
+        def get_property(self, name, *_, **__):
+            return -1.0 if name == 'energy' else np.zeros((len(self.moments), 3))
+
+        def get_forces(self, *_):
+            return np.zeros((len(self.moments), 3))
+
+        def get_number_of_spins(self):
+            return 2 if self.moments.any() else 1
+
+        def get_magnetic_moments(self):
+            return self.moments
+
+        def get_magnetic_moment(self):
+            return self.moments.sum()
+
+        def get_number_of_electrons(self):
+            return 4
+
+        def get_ibz_k_points(self):
+            return [0]
+
+    def attach(at, **_):
+        at.calc = Program(at)
+        return at.calc
+
+    ribbon_, *_ = ribbons.ribbon(GRAPHENE, plane(GRAPHENE, 'zigzag'), 4)
+    space = {
+        'np': np,
+        'atoms': ribbon_,
+        'attach': attach,
+        'reference': {},
+        'STEPS': 7,
+        'KohnShamConvergenceError': ZeroDivisionError,
+        'downhill': lambda *a, **k: True,
+        **dict.fromkeys(('save', 'progress'), lambda *a, **k: None),
+        **dict.fromkeys(('eigenvalues',), lambda c: (0, 0)),
+        **dict.fromkeys(('edges', 'fermi_level'), lambda *a: {}),
+    }
+    exec(text, space)
+    opposite, parallel, none = asked[-3:]
+    assert opposite.any() and abs(opposite.sum()) < 1e-9 and parallel.sum() > 0.1 and not none.any()
+    assert [r['order'] for r in space['runs']] == ['opposite', 'parallel', 'none']

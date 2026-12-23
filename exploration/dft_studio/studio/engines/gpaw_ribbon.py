@@ -44,8 +44,7 @@ def order(name, start):
     """One self-consistent calculation of the ribbon that starts from these moments (None: electrons in pairs)."""
     global best
     at = atoms.copy()
-    if start is not None:
-        at.set_initial_magnetic_moments(start)
+    at.set_initial_magnetic_moments(start)                   # None takes away the moments that the relaxation started from
     calc = attach(at)
     run = {{'order': name}}
     try:
