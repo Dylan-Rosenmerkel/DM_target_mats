@@ -223,6 +223,24 @@ WORKS = {
         '235104',
         2008,
     ),
+    'neb': (
+        'G. Henkelman, B. P. Uberuaga and H. Jónsson',
+        'A climbing image nudged elastic band method for finding saddle points and minimum energy paths',
+        'J. Chem. Phys.',
+        '113',
+        '9901',
+        2000,
+        '10.1063/1.1329672',
+    ),
+    'vineyard': (
+        'G. H. Vineyard',
+        'Frequency factors and isotope effects in solid state rate processes',
+        'J. Phys. Chem. Solids',
+        '3',
+        '121',
+        1957,
+        '10.1016/0022-3697(57)90059-8',
+    ),
 }
 PROGRAM = {
     'gpaw': ('GPAW', r'\|___\|_\|[^\n]*\n[^\n]*?- (\d[\w.]+)|- (\d+\.\d+\.\w+)\n', '[@gpaw,ase]'),
@@ -532,6 +550,24 @@ def _transport(p, o, r, x, job):
     return out + '.'
 
 
+def _barrier(p, o, r, x, job):
+    b, e = r.get('barrier') or {}, job.get('extra') or {}
+    n = len(b['s']) - 2 if b.get('s') else 5
+    out = (
+        f'The lowest path between the two relaxed ends was found with the climbing-image nudged elastic band method [@neb] with {_count(n, "picture")} between them, '
+        f'in a cell of {len(job["structure"]["atoms"])} atoms'
+    )
+    if e.get('charge'):
+        out += f' with the charge {e["charge"]:+d} e'
+    out += '.'
+    v = x.get('barrier') or {}
+    if v.get('how') == 'computed':
+        out += ' The attempt frequency follows from the vibrations of the moving atom at the start and on the pass, with all other atoms held still [@vineyard].'
+    elif v:
+        out += f' The rate assumes {v["tries"]:.1g} attempts per second.'
+    return out
+
+
 def _topology(p, o, r, x, job):
     t = r.get('topology') or {}
     ways = []
@@ -600,6 +636,7 @@ SAY = {
     'gw': _gw,
     'topology': _topology,
     'transport': _transport,
+    'barrier': _barrier,
     'magnetic': _magnetic,
     'stability': _stability,
     'migdal': _migdal,

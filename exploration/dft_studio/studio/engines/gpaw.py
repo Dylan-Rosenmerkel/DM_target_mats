@@ -8,6 +8,7 @@ from .. import methods as M
 from .. import structures as S
 from ..files import read_json
 from . import (
+    gpaw_barrier,
     gpaw_excited,
     gpaw_fixed,
     gpaw_full,
@@ -276,7 +277,7 @@ def script(job):
         if hyb:  # a few bands for the electron cycle; the empty ones follow
             del extra['nbands'], response['bands']
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
-    if g in ('relax', 'eos', 'phonons', 'elastic', 'defect'):
+    if g in ('relax', 'eos', 'phonons', 'elastic', 'defect', 'barrier'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
     conv.update(response)  # empty bands enter the response, so they must be converged too
     imp = [
@@ -319,6 +320,11 @@ def script(job):
             'from scipy.interpolate import CubicSpline',
             'from scipy.special import spherical_jn',
         ]
+    if g == 'barrier':
+        imp[imp.index('from ase import Atoms') + 1 : imp.index('from ase import Atoms') + 1] = (
+            gpaw_barrier.IMPORTS
+        )
+        imp.append('from gpaw.new.symmetry import create_symmetries_object')
     if g == 'relax' and p.get('relax_cell'):
         at = imp.index('from ase import Atoms') + 1
         imp[at:at] = [
@@ -1101,6 +1107,7 @@ BODY = {
     'slab': _slab,
     'interface': _interface,
     'defect': _defect,
+    'barrier': gpaw_barrier.barrier,
     'tddft': gpaw_excited.tddft,
     'wannier': gpaw_excited.wannier,
     'gw': gpaw_gw.gw,

@@ -274,6 +274,7 @@ page('home', async box => {
             [
               ['interfaces', 'Interfaces', 'Join two crystals, or cut one open.'],
               ['defects', 'Defects and doping', 'Exchange, remove or add an atom.'],
+              ['hops', 'Hops and barriers', 'How easily an atom gets to its next place.'],
               ['rates', 'Rate Lab', 'From a Lagrangian to events per kilogram and year.'],
               ['toolbox', 'Toolbox', 'Units, carriers, junctions, solar cells.'],
               ['runs', 'Open results', 'Read the output of a calculation done elsewhere.'],

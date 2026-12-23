@@ -218,6 +218,7 @@ ENGINES = [
             'stability',
             'migdal',
             'transport',
+            'barrier',
         ],
     },
     {
@@ -393,6 +394,15 @@ GOALS = [
         'needs_energy': True,
     },
     {
+        'id': 'barrier',
+        'group': 'built',
+        'name': 'Barrier of a hop',
+        'icon': 'barrier',
+        'q': 'How high is the hill between two places of an atom, and how often does it get over?',
+        'what': 'Leads a chain of pictures from one resting place of an atom to the next and finds the lowest pass (climbing nudged elastic band). Gives the barrier, the hops per second at any temperature, and the diffusion coefficient. Made in the Hops page.',
+        'needs_energy': True,
+    },
+    {
         'id': 'dfpt',
         'group': 'advanced',
         'name': 'Vibrations and electric response (DFPT)',
@@ -510,6 +520,7 @@ NEEDS_ENERGY = (
     'tc',
     'magnetic',
     'stability',
+    'barrier',
 )
 
 SMEARING_HELP = (

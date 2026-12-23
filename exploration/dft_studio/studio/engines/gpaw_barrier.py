@@ -1,0 +1,160 @@
+"""GPAW job script for the goal "Barrier of a hop": the lowest pass between two places of an atom.
+
+Both ends are relaxed first. Then a chain of pictures of the crystal leads from one to the other (nudged elastic band, Henkelman and Jonsson 2000):
+every picture slides down, but only at right angles to the chain. When the chain has nearly settled, its highest picture climbs up along it to the
+top of the pass (Henkelman, Uberuaga and Jonsson 2000). At the end the moving atom is shaken at the start and on the pass, which gives the rate at
+which it tries and shows whether the pass leads down on two sides only.
+
+barrier() returns the part of calc.py that follows the shared header (see gpaw.py)."""
+
+BODY = '''
+
+# ---- both ends, each at rest
+def still(at):
+    """The same atoms with their energy and forces written down, so that GPAW's memory is free again."""
+    at.calc = SinglePointCalculator(at, energy=at.get_potential_energy(), forces=at.get_forces())
+    return at
+
+
+final = atoms.copy()                                          # the same atoms in the same order
+for i, step in MOVES.items():
+    final.positions[i] += step
+way = np.linalg.norm(final.positions - atoms.positions, axis=1).max()
+for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
+    progress(5 * n, 100, f'Relaxing the {name}')
+    attach(at, txt=f'{name}.txt', charge=CHARGE)
+    if not downhill(at, FMAX, 80, f'{name}.log', at=(5 * n, 100, f'Relaxing the {name}')):
+        save(ends_moving=True)
+    still(at)
+    if n == 0:
+        save(energy_eV=float(at.get_potential_energy()))
+if MOLECULE:                                                  # turned and shifted onto the start: that is no part of the way
+    E, F = final.get_potential_energy(), final.get_forces()
+    minimize_rotation_and_translation(atoms, final)
+    final.calc = SinglePointCalculator(final, energy=E, forces=F)
+moved = np.linalg.norm(final.positions - atoms.positions, axis=1)
+assert moved.max() > 0.4 * way, 'Both ends relaxed into the same place: one of them is not a resting place for the atom.'
+
+# ---- the chain between them. "idpp" spaces the pictures so that no two atoms come too close
+images = [atoms] + [atoms.copy() for _ in range(PICTURES)] + [final]
+NEB(images, method='improvedtangent').interpolate('idpp')
+mover = int(np.argmax(moved))
+if ASIDE:                                                     # a small step to the side: on a straight line between equal places the
+    line = final.positions[mover] - atoms.positions[mover]    # sideways forces can cancel although the line is not the easiest way
+    side = np.cross(line, [0.36, 0.48, 0.8])
+    for n, at in enumerate(images[1:-1], 1):
+        at.positions[mover] += 0.15 * side / np.linalg.norm(side) * np.sin(np.pi * n / (PICTURES + 1))
+    common = {'point_group': False}
+else:                                                         # the symmetries that all pictures share
+    found = [create_symmetries_object(at, magmoms=at.get_initial_magnetic_moments() if SPIN else None) for at in images]
+    sets = [{tuple(np.ravel(u)): m for u, m, t in zip(x.rotation_scc, x.atommap_sa, x.translation_sc)} for x in found]
+    shared = [u for u in sets[0] if all(u in x and np.array_equal(x[u], sets[0][u]) for x in sets)]
+    common = {'rotations': [np.reshape(u, (3, 3)).tolist() for u in shared], 'translations': np.zeros((len(shared), 3)).tolist(),
+              'atommaps': [np.asarray(sets[0][u]).tolist() for u in shared]}
+for n, at in enumerate(images[1:-1], 1):
+    attach(at, txt=f'picture_{n}.txt', charge=CHARGE, symmetry=common)
+
+
+def record(chain, climbed=None):
+    """The chain as it is now: length along it (Angstrom), energies, and the slope of the energy along it."""
+    X = np.array([at.positions for at in images])
+    E = np.array([at.get_potential_energy() for at in images])
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=(1, 2)))])
+    slope = np.zeros(len(images))
+    for n in range(1, len(images) - 1):                       # the direction of the chain: mean of the unit steps before and after
+        a, b = [x / np.linalg.norm(x) for x in (X[n] - X[n - 1], X[n + 1] - X[n])]
+        slope[n] = -np.vdot(images[n].get_forces(), (a + b) / np.linalg.norm(a + b))
+    save(barrier=dict(SETTINGS, s=s.tolist(), E=(E - E[0]).tolist(), slope=slope.tolist(), positions=X.round(5).tolist(), residual=float(chain.get_residual()),
+                      climbed=climbed, symbols=atoms.get_chemical_symbols(), cell=atoms.cell[:].tolist(), movers=np.flatnonzero(moved > 0.5 * moved.max()).tolist()))
+    return E - E[0]
+
+
+settled = True
+for climb, limit, steps, first, last in ((False, max(3 * FMAX, 0.15), 60, 10, 50), (True, max(FMAX, 0.03), 60, 50, 80 if SHAKE else 98)):
+    chain = NEB(images, method='improvedtangent', climb=climb, k=0.1)
+    mover_ = NEBOptimizer(chain, logfile='path.log')
+    worst = []
+
+    def show(chain=chain, limit=limit, first=first, last=last, climb=climb):
+        now = chain.get_residual()
+        worst.append(now)
+        E = record(chain)
+        done = 0 if now >= worst[0] else min(1, np.log(worst[0] / now) / np.log(max(worst[0] / limit, 1.001)))
+        progress(round(first + (last - first) * done), 100, f"{'The highest picture climbs' if climb else 'The path settles'}: {E.max():.3f} eV above the start, largest force {now:.2f} eV/A")
+
+    mover_.attach(show)
+    ok = mover_.run(fmax=limit, steps=steps)
+    settled = settled and bool(ok)
+E = record(chain, int(1 + np.argmax([at.get_potential_energy() for at in images[1:-1]])))
+top = RESULTS['barrier']['climbed']
+save(settled=settled)
+'''
+
+SHAKE = '''
+
+# ---- how the moving atom swings at the start and on the pass, everything else held still
+def frequencies(at, first, name):
+    """THz, lowest first; negative numbers stand for directions in which the energy falls."""
+    H = np.zeros((3, 3))
+    at = at.copy()
+    attach(at, txt=f'swing_{name}.txt', charge=CHARGE, symmetry={'point_group': False})
+    for i in range(3):
+        for sign in (1, -1):
+            progress(first + (2 * i + (sign < 0)) * 1.5, 100, f'Swinging of the atom {name}: {2 * i + (sign < 0) + 1} of 6')
+            x = at.positions.copy()
+            at.positions[mover, i] += sign * SWING
+            H[i] -= sign * at.get_forces()[mover] / (2 * SWING)
+            at.positions = x
+    w2 = np.linalg.eigvalsh((H + H.T) / 2) / at.get_masses()[mover]                             # eV / (Angstrom^2 u)
+    return (np.sign(w2) * np.sqrt(np.abs(w2)) * 15.633304).tolist()           # sqrt(eV / (Angstrom^2 u)) / 2 pi in THz
+
+
+SWING = 0.03                                                  # Angstrom
+vibrations = {'start': frequencies(images[0], 80, 'at the start'), 'pass': frequencies(images[top], 90, 'on the pass')}
+save(barrier=dict(RESULTS['barrier'], vibrations=vibrations))
+'''
+
+IMPORTS = [
+    'from ase.build import minimize_rotation_and_translation',
+    'from ase.calculators.singlepoint import SinglePointCalculator',
+    'from ase.mep import NEB',
+    'from ase.mep.neb import NEBOptimizer',
+]
+
+
+def defaults(job):
+    """The options with their values: (pictures between the ends, step aside, swing)."""
+    o, x = (job['params'].get('options') or {}), job.get('extra') or {}
+    crystal = x.get('kind') in ('vacancy', 'interstitial')
+    return (
+        int(o.get('pictures') or 5),
+        bool(o.get('aside', x.get('kind') != 'vacancy')),
+        bool(o.get('swing', True)) and crystal,
+    )
+
+
+def barrier(p, s, o, f, c):
+    from .gpaw import DOWNHILL
+
+    x = c['job'].get('extra') or {}
+    if not x.get('moves'):
+        raise ValueError('a barrier needs a start and an end (use the page for hops of atoms)')
+    pictures, aside, swing = defaults(c['job'])
+    keep = {k: x.get(k) for k in ('kind', 'element', 'equal', 'vectors', 'charge', 'molecule')}
+    text = (
+        DOWNHILL
+        + f"""
+
+MOVES = {{{', '.join(f'{int(i)}: {[round(float(v), 6) for v in d]}' for i, d in x['moves'].items())}}}          # atom: its way from the start to the end, Angstrom
+CHARGE = {int(x.get('charge') or 0)}
+PICTURES = {pictures}                                                  # between the two ends
+ASIDE = {aside}                                               # let the atom leave the straight line
+FMAX = {float(p['fmax']):g}                                                   # eV/Angstrom
+SPIN = {bool(p.get('spin'))}
+MOLECULE = {bool(x.get('molecule'))}                                              # turning or shifting all of it costs nothing
+SHAKE = {swing}
+SETTINGS = {keep!r}
+"""
+        + BODY
+    )
+    return text + (SHAKE if swing else '')

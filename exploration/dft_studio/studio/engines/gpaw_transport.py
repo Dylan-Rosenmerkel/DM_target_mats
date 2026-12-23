@@ -21,14 +21,24 @@ WINDOW = 1.0  # eV: energies kept beyond an edge
 
 BODY = '''
 BOHR, HARTREE = 0.529177210903, 27.211386245988
-progress(1, 100, f'{BANDS} states at every k-point')
-full_bands(calc, BANDS)
-wfs, volume = calc.wfs, atoms.get_volume() / BOHR**3
-for kpt in wfs.kpt_u:                                                        # every process needs every state: they meet in the folder states
+volume = atoms.get_volume() / BOHR**3
+
+
+def keep_states(n):
+    """The lowest n states at every k-point. Every process needs all of them: they meet in the folder states."""
+    global BANDS, wfs
+    BANDS = n
+    progress(1, 100, f'{n} states at every k-point')
+    full_bands(calc, n)
+    wfs = calc.wfs
     os.makedirs('states', exist_ok=True)
-    waves = np.asarray(kpt.psit_nG[:BANDS]) * np.sqrt(volume) / np.prod(wfs.gd.N_c)            # plane-wave coefficients
-    np.savez(f'states/{kpt.k}-{kpt.s}.npz', u=waves, K=wfs.pd.get_reciprocal_vectors(q=kpt.q, add_q=True), e=np.asarray(kpt.eps_n[:BANDS]))
-world.barrier()
+    for kpt in wfs.kpt_u:
+        waves = np.asarray(kpt.psit_nG[:n]) * np.sqrt(volume) / np.prod(wfs.gd.N_c)            # plane-wave coefficients
+        np.savez(f'states/{kpt.k}-{kpt.s}.npz', u=waves, K=wfs.pd.get_reciprocal_vectors(q=kpt.q, add_q=True), e=np.asarray(kpt.eps_n[:n]))
+    world.barrier()
+
+
+keep_states(BANDS)
 position, reciprocal = atoms.positions / BOHR, 2 * np.pi * np.linalg.inv(atoms.cell / BOHR).T
 KPTS = np.array(KPTS)
 new = getattr(getattr(calc, 'dft', None), 'potential', None) is not None      # GPAW runs some functionals with its older code, which packs these matrices
@@ -110,11 +120,14 @@ def dagger(x):
 class Near:
     """Energies and velocities around one k-point of the electron cycle, for one spin direction (or both, with spin-orbit coupling)."""
 
-    def __init__(self, i, spin):
+    def __init__(self, i, spin, target=None):
+        """target: a single step, for which nothing is approximated but the number of states."""
         with np.load(f'states/{i}-{spin}.npz') as state:
             u, K, levels = state['u'], state['K'], state['e']
         corner = np.abs(CELL).max(axis=0) * 1.01
         q = np.array(np.meshgrid(*[np.linspace(-1, 1, 5) if x > 0 else [0] for x in corner])).reshape(3, -1).T * corner
+        if target is not None:
+            q = np.array([0 * target, target])                               # through these two points the polynomials are exact
         fit = np.linalg.pinv(monomials(q)[0])
         p = [np.array([u.conj() @ projectors(a, K + x) for x in q]) / np.sqrt(volume) for a in range(len(atoms))]     # [q, state, projector]
         self.p = [np.tensordot(fit, x, axes=(1, 0)) for x in p]              # as polynomials in q
@@ -129,7 +142,8 @@ class Near:
             slope = np.array([left @ w.T for w in waves[1:]])
             self.overlap, self.slope = self.overlap + left @ waves[0].T, self.slope + (slope + slope.conj().swapaxes(1, 2)) / 2
         self.dH, self.dO = [dH[a][spin].astype(complex) for a in range(len(atoms))], [s.dO_ii.astype(complex) for s in wfs.setups]
-        self.shrink()
+        if target is None:
+            self.shrink()
 
     def shrink(self):
         """Fewer basis states: those that the bands up to HIGH use at the corners, faces and the centre of the cell."""
@@ -328,20 +342,35 @@ def merged(q, w, own):
     return q[first], np.bincount(back.ravel(), w)
 
 
-# ---- the test: go a whole step of the k-point grid from the first point, to a neighbour whose energies the electron cycle knows
-SOC, wanted = False, SOC
-steps = np.array([x for i, x in enumerate(np.eye(3) / KPTS) if i != FLAT])
-miss = 0.0
-for s in range(nspin):
-    for x, e in zip(steps, Near(0, s).solve(steps @ reciprocal, vectors=True)[0]):
-        for u in turns:
-            d = np.abs(((start[0] + x) @ u.T - start + 0.5) % 1 - 0.5).max(axis=1)
-            if d.min() < 1e-6:
-                known = np.load(f'states/{int(np.argmin(d))}-{s}.npz')['e']
-                use = np.flatnonzero((known > LOW) & (known < HIGH))
-                miss = max(miss, np.abs(e[use] - known[use]).max(initial=0) * HARTREE)
-                break
-SOC = wanted
+# ---- two tests of the bands between the k-points, from the first point along each direction
+def tested():
+    """Largest errors of a band (eV). First: a whole step of the k-point grid away, at a neighbour whose energies the electron cycle knows. The
+    mesh never goes farther than half a step, where too few states do about ten times less harm. Second: of the fitted projectors, half a step away."""
+    global SOC
+    SOC, wanted, far, fitted = False, SOC, 0.0, 0.0
+    off = lambda e, right: np.abs(e - right)[(right > LOW) & (right < HIGH)].max(initial=0) * HARTREE
+    for s in range(nspin):
+        near = Near(0, s)
+        for x in [x for i, x in enumerate(np.eye(3) / KPTS) if i != FLAT]:
+            q = x @ reciprocal
+            for u in turns:
+                d = np.abs(((start[0] + x) @ u.T - start + 0.5) % 1 - 0.5).max(axis=1)
+                if d.min() < 1e-6:
+                    known = np.load(f'states/{int(np.argmin(d))}-{s}.npz')['e']
+                    far = max(far, off(Near(0, s, q).solve([q], vectors=True)[0][0], known))
+                    break
+            right, e = Near(0, s, q / 2).solve([q / 2], vectors=True)[0][0], near.solve([q / 2], vectors=True)[0][0]
+            fitted = max(fitted, off(e, right[:len(e)]))
+    SOC = wanted
+    return far, fitted
+
+
+miss, fitted = tested()
+most = int(0.9 * volume * (2 * ECUT / HARTREE)**1.5 / (6 * np.pi**2))         # nearly as many states as plane waves
+for more in (1.7, 1.7):                                                      # tight orbitals can need more states
+    if miss > 0.15 and BANDS < most:
+        keep_states(min(most, int(more * BANDS)))
+        miss, fitted = tested()
 assert miss < 0.3, f'the bands between the k-points are wrong by {miss:.2f} eV: use more bands or a denser grid of k-points'
 
 # ---- density of states and of velocity squared, by energy. Channel 0: filled bands (or a metal), 1: empty bands
@@ -434,7 +463,7 @@ for channel in range(2):
         m[a, b] = m[b, a] = total[channel, 1 + n]
     m = sum(np.einsum('ca,db,cde->abe', u, u, m) for u in turn) / len(turn)
     total[channel, 1:] = [m[a, b] for a, b in PAIRS]
-out = {'metal': METAL, 'electrons': float(nel), 'volume': volume, 'below': below, 'step': BIN * HARTREE, 'mesh': MESH.tolist(), 'points': int(evaluated), 'bands': BANDS, 'soc': SOC, 'miss': float(f'{miss:.3g}'), 'height': None if FLAT is None else atoms.get_volume() / float(np.linalg.norm(np.cross(*np.delete(atoms.cell[:], FLAT, axis=0))))}
+out = {'metal': METAL, 'electrons': float(nel), 'volume': volume, 'below': below, 'step': BIN * HARTREE, 'mesh': MESH.tolist(), 'points': int(evaluated), 'bands': BANDS, 'soc': SOC, 'fitted': float(fitted), 'miss': float(f'{miss:.3g}'), 'height': None if FLAT is None else atoms.get_volume() / float(np.linalg.norm(np.cross(*np.delete(atoms.cell[:], FLAT, axis=0))))}
 
 
 def part(channel, zero):

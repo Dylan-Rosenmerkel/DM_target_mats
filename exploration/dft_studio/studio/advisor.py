@@ -47,6 +47,12 @@ HARD = {
     'O',
     'F',
 }  # at 350 eV their energy still falls by more than 1 eV per atom when the cutoff grows by a factor e
+# Least cutoff (eV) with HARD elements. Gaps with PBE at 350, 450 and 800 eV: ZnO 0.38, 0.75, 0.79; BN 4.25, 4.59, 4.72; MgO 4.44, 4.70, 4.77
+FIRM = 450
+# The same where the place of single atoms decides. NH3 at 350, 450, 550, 700 eV: bond 1.055, 1.031, 1.023, 1.022 A; barrier to turn inside out
+# 0.427, 0.282, 0.238, 0.226 eV
+FIRM_FORCES = 550
+FIRM_BARRIER = 600
 # Cutoff (eV) for elastic constants with HARD elements. MgO, C11 and C12 in GPa: 266 and 62 at 450 eV, 273 and 90 at 675, 276 and 92 at 1000
 STIFF = 700
 RYDBERG = 13.605693
@@ -89,7 +95,7 @@ def spacing_factor(kind, metal, goal):
     spacing of a metal, so metals get no such discount (speed/force_grid.py).
     """
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
-    if goal in ('phonons', 'defect') and not metal:
+    if goal in ('phonons', 'defect', 'barrier') and not metal:
         x *= 1.4
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75}.get(goal, 1)
 
@@ -329,6 +335,14 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE for the first map of the levels. Its gap is too small, so levels may sit too close to the band edges; confirm deep levels with HSE06.',
         )
+    elif goal == 'barrier':
+        f = 'PBE+D3' if vdw else 'PBE'
+        say(
+            'functional',
+            'PBE'
+            + (' with the attraction between layers or molecules (D3)' if vdw else '')
+            + ' is the usual choice for hops in solids, good to about 0.1 eV. Reactions of molecules come out 0.2 to 0.3 eV too low: confirm those with a hybrid.',
+        )
     elif goal == 'tc':
         f = 'PBE'
         say(
@@ -390,11 +404,21 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         )
     e = q['paw']
     hard = sorted(HARD & set(els))
-    if goal == 'elastic' and hard:
+    sharp = f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals'
+    if hard and e < FIRM and goal not in ('eos', 'elastic', 'relax', 'stability', 'barrier'):
+        e = FIRM
+        say('ecut', f'{sharp}. With less, the gap can be wrong by half an eV.')
+    if goal == 'barrier' and hard:
+        e = max(e, FIRM_BARRIER)
+        say(
+            'ecut',
+            f'{sharp}, and the height of a barrier depends on it: at 350 eV that of ammonia comes out twice as high.',
+        )
+    elif goal == 'elastic' and hard:
         e = max(e, STIFF)
         say(
             'ecut',
-            f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals. At lower cutoffs the stress misses many GPa, and the constants with it.',
+            f'{sharp}. At lower cutoffs the stress misses many GPa, and the constants with it.',
         )
     elif goal in ('eos', 'elastic') or (goal == 'relax' and quality != 'quick'):
         e = max(e, 600 if quality != 'quick' else 450)
@@ -402,14 +426,14 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'ecut',
             'Stress and volumes need a higher cutoff than energies do (otherwise the cell shrinks artificially).',
         )
-    elif goal == 'relax' and kind != 'molecule' and hard:
-        e = max(e, 450)
+    elif goal == 'relax' and hard:
+        e = max(e, FIRM_FORCES if kind == 'molecule' else FIRM)
         say(
             'ecut',
-            f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals, so the cell needs a higher cutoff than usual.',
+            f'{sharp}, so {"bonds need" if kind == "molecule" else "the cell needs"} a higher cutoff than usual.',
         )
     if goal == 'stability' and hard:
-        e = max(e, 450)
+        e = max(e, FIRM)
         say(
             'ecut',
             f'{" and ".join(hard)}: molecule and crystal hold these atoms differently, so their error does not cancel unless the cutoff is high enough.',
@@ -781,7 +805,7 @@ def validate(at, p, goal):
     if len(at) > 150:
         W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster (use "Download bundle").')
     prim = S.primitive(at)
-    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect'):
+    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect', 'barrier'):
         W(
             f'This cell is {len(at) // len(prim)} times larger than the primitive cell. The primitive cell gives the same physics much faster.'
         )

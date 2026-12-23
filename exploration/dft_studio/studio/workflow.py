@@ -11,6 +11,7 @@ import numpy as np
 from . import (
     ROOT,
     advisor,
+    barrier,
     cluster,
     config,
     library,
@@ -742,6 +743,9 @@ def _summary(d, j, r):
                 t = f'{len(r["relax"]["frames"])} steps'
             if r.get('converged') is False:
                 t += ', not finished'
+        elif g == 'barrier' and r.get('barrier'):
+            s = analysis.sections(j, r, d)
+            t = barrier.headline(r)
         elif r.get('own'):
             t = own_calculations.headline(r)
         elif g == 'topology' and r.get('topology'):
@@ -1040,6 +1044,19 @@ def workload(job, at, npw, nb, nk, ne):
         return scf + migdal_time(at, p, npw, nv, nk)
     if g == 'transport':
         return scf + transport_time(at, p, npw, nk)
+    if g == 'barrier':
+        from .engines import gpaw_barrier
+
+        pictures, aside, swing = gpaw_barrier.defaults(job)
+        again = 0.6 * scf  # each step starts from the density of the last one
+        points = int(np.prod(p['kpts']))
+        alone = max(1, points // 2) / nk  # k-points without symmetry
+        return (
+            2 * scf
+            + 2 * 8 * again
+            + pictures * 25 * again * (alone if aside else 1)
+            + (14 * again * alone if swing else 0)
+        )
     if g == 'magnetic':
         from .engines import gpaw_magnetic
 

@@ -261,6 +261,9 @@ def run(j, r, extra):
         if len(use) > 3:
             x, y = np.array(use).T
             return _curve(x if v['metal'] else np.log10(x), y)
+    b = extra.get('barrier')
+    if b:
+        return _curve(np.array(b['curve']['s']), np.array(b['curve']['E']), area=True)
     if extra.get('stability'):
         return _hull(extra['stability'])
     m = extra.get('magnetic')

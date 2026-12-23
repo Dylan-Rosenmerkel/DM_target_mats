@@ -9,6 +9,7 @@ const BUILT = {
   slab: 'Surface slab',
   interface: 'Junction of two crystals',
   defect: 'Crystal with a defect',
+  barrier: 'Start of the hop',
 };
 
 /* Options that only some goals have: [key, label, default, hint, kind]. An empty field means "use the default". */
@@ -80,6 +81,28 @@ const GOAL_OPTIONS = {
       'Relax the atoms around the defect',
       true,
       'Needed for real levels: neighbours move by 0.1 Å or more.',
+      'check',
+    ],
+  ],
+  barrier: [
+    [
+      'pictures',
+      'Pictures between start and end',
+      5,
+      'Odd numbers put one near the middle. More for winding ways.',
+    ],
+    [
+      'aside',
+      'Let the atom leave the straight line',
+      false,
+      'Finds detours. Slower, because the symmetry is given up. Already on where the straight line is seldom the best.',
+      'check',
+    ],
+    [
+      'swing',
+      'Vibrations at the start and on the pass',
+      true,
+      'For the number of attempts per second, and to test the pass.',
       'check',
     ],
   ],
@@ -616,7 +639,12 @@ class Choice {
   }
 }
 
-const BUILDER = { slab: 'interfaces?one=', interface: 'interfaces?a=', defect: 'defects?m=' };
+const BUILDER = {
+  slab: 'interfaces?one=',
+  interface: 'interfaces?a=',
+  defect: 'defects?m=',
+  barrier: 'hops?m=',
+};
 
 page('new', async (box, r) => {
   const chosen = S.mem.structure;
@@ -922,6 +950,7 @@ class CalcPage {
             builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
             builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
             builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
+            builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
           ),
         ),
     ];

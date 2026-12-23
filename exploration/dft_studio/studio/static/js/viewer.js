@@ -251,6 +251,7 @@ class Viewer {
     this.showCell = true;
     this.meshes = [];
     this.arrows = null;
+    this.off = null; // how far each atom is drawn from its place: [x, y, z] in Å
     this.phase = null;
     this.spin = false;
     this.mark = new Set();
@@ -576,8 +577,8 @@ class Viewer {
               if (seen.has(key)) continue;
               seen.add(key);
               this.sticks.push(
-                [A, M, r, rgb(elColor(d.atoms[a][0])), a],
-                [M, B, r, rgb(elColor(d.atoms[b][0])), b],
+                [A, M, r, rgb(elColor(d.atoms[a][0])), a, b],
+                [B, M, r, rgb(elColor(d.atoms[b][0])), b, a],
               );
             }
         }
@@ -739,7 +740,7 @@ class Viewer {
       return u;
     };
     for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
-    let off = null;
+    let off = this.off;
     if (this.vec) {
       const t = ((performance.now() - this.t0) / 1000) * 2 * Math.PI * 0.8;
       const C = Math.cos(t);
@@ -747,6 +748,8 @@ class Viewer {
       off = this.vec.map(v => v.map(z => this.amp * (z[0] * C + z[1] * Sn)));
     }
     const mv = (p, i) => (off && off[i] ? V.add(p, off[i]) : p);
+    /* half a bond ends in the middle between two atoms that both move */
+    const middle = (p, i, j) => (off && off[i] && off[j] ? V.add(p, V.mul(V.add(off[i], off[j]), 0.5)) : p);
     const A = this.sph;
     const n = A.length;
     if (n) {
@@ -771,7 +774,7 @@ class Viewer {
     gl.uniform1i(u('mode'), 0);
     const line = rgb(document.documentElement.dataset.theme === 'dark' ? '#7d8792' : '#8d97a3');
     const E = this.sticks
-      .map(([a, b, r, k, i]) => [mv(a, i), mv(b, i), r, k])
+      .map(([a, b, r, k, i, j]) => [mv(a, i), middle(b, i, j), r, k])
       .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]))
       .concat(this.shafts || []);
     /* cylinders from a to b; tip 1 narrows them to a cone */

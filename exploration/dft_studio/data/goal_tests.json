@@ -6,81 +6,6 @@
     "result": "gap 0.691 eV",
     "seconds": 3.0
    }
-  },
-  "rev-vdW-DF2": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.682 eV",
-    "seconds": 9.6
-   }
-  },
-  "optB86b-vdW": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.704 eV",
-    "seconds": 9.0
-   }
-  },
-  "r2SCAN": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.895 eV",
-    "seconds": 14.6
-   }
-  },
-  "M06-L": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.991 eV",
-    "seconds": 29.0
-   }
-  },
-  "GLLB-SC": {
-   "gpaw": {
-    "ok": false,
-    "error": "GPAW failed: AttributeError: 'GPAW' object has no attribute 'comm'. Did you mean: 'comms'?"
-   }
-  },
-  "PBE+U": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.324 eV",
-    "seconds": 7.0
-   }
-  },
-  "HSE06": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.737 eV",
-    "seconds": 35.1
-   }
-  },
-  "TB09": {
-   "gpaw": {
-    "ok": false,
-    "error": "GPAW failed: AttributeError: 'GPAW' object has no attribute 'comm'. Did you mean: 'comms'?"
-   }
-  },
-  "PBE0": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 2.293 eV",
-    "seconds": 32.1
-   }
-  },
-  "B3LYP": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 2.152 eV",
-    "seconds": 29.1
-   }
-  },
-  "EXX": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 7.871 eV",
-    "seconds": 35.1
-   }
   }
  },
  "optics": {
@@ -98,83 +23,6 @@
     "ok": true,
     "result": "gap 0.596 eV",
     "seconds": 4.0
-   }
-  },
-  "rev-vdW-DF2": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.537 eV",
-    "seconds": 12.6
-   }
-  },
-  "optB86b-vdW": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.580 eV",
-    "seconds": 11.6
-   }
-  },
-  "r2SCAN": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.794 eV",
-    "seconds": 29.1
-   }
-  },
-  "TB09": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.844 eV",
-    "seconds": 41.1
-   }
-  },
-  "GLLB-SC": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.883 eV",
-    "seconds": 8.5
-   }
-  },
-  "PBE+U": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.380 eV",
-    "seconds": 8.0
-   }
-  },
-  "M06-L": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.092 eV",
-    "seconds": 80.2
-   }
-  },
-  "HSE06": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.737 eV",
-    "seconds": 119.1
-   }
-  },
-  "PBE0": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 2.292 eV",
-    "seconds": 137.2
-   }
-  },
-  "B3LYP": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 2.151 eV",
-    "seconds": 125.2
-   }
-  },
-  "EXX": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 7.870 eV",
-    "seconds": 134.2
    }
   }
  },
@@ -202,72 +50,36 @@
   },
   "PBE+U": {
    "gpaw": {
-    "ok": true,
-    "result": "gap 2.254 eV",
-    "seconds": 17.1
+    "ok": false,
+    "error": "KeyError: 'Zn'"
    }
   },
   "r2SCAN": {
    "gpaw": {
     "ok": true,
     "result": "gap 0.918 eV",
-    "seconds": 19.6
+    "seconds": 11.5
    }
   },
   "TB09": {
    "gpaw": {
     "ok": true,
     "result": "gap 1.201 eV",
-    "seconds": 38.1
+    "seconds": 18.0
    }
   },
   "HSE06": {
    "gpaw": {
     "ok": true,
     "result": "gap 1.072 eV",
-    "seconds": 119.3
+    "seconds": 53.0
    }
   },
   "PBE0": {
    "gpaw": {
     "ok": true,
     "result": "gap 1.178 eV",
-    "seconds": 158.2
-   }
-  },
-  "rev-vdW-DF2": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.789 eV",
-    "seconds": 15.0
-   }
-  },
-  "optB86b-vdW": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 0.812 eV",
-    "seconds": 16.1
-   }
-  },
-  "M06-L": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.002 eV",
-    "seconds": 134.2
-   }
-  },
-  "B3LYP": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 1.102 eV",
-    "seconds": 164.3
-   }
-  },
-  "EXX": {
-   "gpaw": {
-    "ok": true,
-    "result": "gap 2.376 eV",
-    "seconds": 203.5
+    "seconds": 62.0
    }
   }
  },
@@ -320,20 +132,6 @@
     "result": "ordinary insulator, Z2 0;(000)",
     "seconds": 158.0
    }
-  },
-  "rev-vdW-DF2": {
-   "gpaw": {
-    "ok": true,
-    "result": "ordinary insulator, Z2 0;(000)",
-    "seconds": 290.6
-   }
-  },
-  "optB86b-vdW": {
-   "gpaw": {
-    "ok": true,
-    "result": "ordinary insulator, Z2 0;(000)",
-    "seconds": 248.3
-   }
   }
  },
  "wannier": {
@@ -351,6 +149,114 @@
     "ok": true,
     "result": "dielectric constant 56.5, loss peak 24.7 eV",
     "seconds": 3.5
+   },
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 134.6
+   }
+  },
+  "LDA": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 24.5 eV at 0.1 1/A",
+    "seconds": 126.4
+   }
+  },
+  "PBEsol": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 24.1 eV at 0.1 1/A",
+    "seconds": 151.2
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 24.1 eV at 0.1 1/A",
+    "seconds": 150.0
+   }
+  },
+  "RPBE": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.8 eV at 0.1 1/A",
+    "seconds": 135.6
+   }
+  },
+  "revPBE": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.8 eV at 0.1 1/A",
+    "seconds": 140.1
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 161.1
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.6 eV at 0.1 1/A",
+    "seconds": 159.2
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 169.1
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 180.6
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 24.1 eV at 0.1 1/A",
+    "seconds": 174.1
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 176.6
+   }
+  },
+  "PBE+TS": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 186.1
+   }
+  },
+  "PBE+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "PBEsol+U": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Cu.upf not found"
+   }
+  },
+  "PBE+MBD": {
+   "qe": {
+    "ok": true,
+    "result": "loss peak 23.9 eV at 0.1 1/A",
+    "seconds": 188.6
    }
   }
  },
@@ -360,6 +266,411 @@
     "ok": true,
     "result": "mass of electrons 0.29, of holes 0.32",
     "seconds": 11.0
+   }
+  }
+ },
+ "dfpt": {
+  "PBE": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 58 ",
+    "seconds": 17.1
+   }
+  },
+  "LDA": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 64.7 ",
+    "seconds": 16.2
+   }
+  },
+  "PBEsol": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 63.1 ",
+    "seconds": 16.1
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 62.4 ",
+    "seconds": 17.6
+   }
+  },
+  "RPBE": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 54.9 ",
+    "seconds": 18.6
+   }
+  },
+  "revPBE": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 55.7 ",
+    "seconds": 17.6
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 57.2 ",
+    "seconds": 17.1
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 50.3 ",
+    "seconds": 15.1
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 58 ",
+    "seconds": 22.1
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 58 ",
+    "seconds": 22.6
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 58 ",
+    "seconds": 16.6
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 63.1 ",
+    "seconds": 19.1
+   }
+  },
+  "vdW-DF-cx": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 58.9 ",
+    "seconds": 264.9
+   }
+  },
+  "rev-vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 58 ",
+    "seconds": 264.9
+   }
+  },
+  "optB88-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 54.2 ",
+    "seconds": 324.8
+   }
+  },
+  "optB86b-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 57.2 ",
+    "seconds": 329.0
+   }
+  },
+  "vdW-DF": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 49.9 ",
+    "seconds": 536.0
+   }
+  },
+  "vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 49 ",
+    "seconds": 544.4
+   }
+  },
+  "rVV10": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 57.9 ",
+    "seconds": 88.3
+   }
+  },
+  "vdW-DF3-opt1": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 59 ",
+    "seconds": 424.3
+   }
+  },
+  "BEEF-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "static dielectric constant 52.3 ",
+    "seconds": 367.0
+   }
+  }
+ },
+ "tc": {
+  "LDA": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PBE": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PBEsol": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "RPBE": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "revPBE": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "vdW-DF-cx": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "rev-vdW-DF2": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "optB88-vdW": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "optB86b-vdW": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "vdW-DF": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "vdW-DF2": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "vdW-DF3-opt1": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "rVV10": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  },
+  "BEEF-vdW": {
+   "qe": {
+    "ok": false,
+    "error": "A pseudopotential file is missing or unreadable: Error in routine readpp (1):\n     file ./pseudo/Al.upf not found"
+   }
+  }
+ },
+ "phonons": {
+  "LDA": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 2.5
+   }
+  },
+  "PBE": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 2.5
+   }
+  },
+  "PBEsol": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 2.5
+   }
+  },
+  "WC": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 2.5
+   }
+  },
+  "RPBE": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.7 meV",
+    "seconds": 2.5
+   }
+  },
+  "revPBE": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.6 meV",
+    "seconds": 2.5
+   }
+  },
+  "PW91": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 2.5
+   }
+  },
+  "BLYP": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.7 meV",
+    "seconds": 2.5
+   }
+  },
+  "PBE+D3": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 3.0
+   }
+  },
+  "PBE+D3zero": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 3.0
+   }
+  },
+  "PBEsol+D3": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.1 meV",
+    "seconds": 3.0
+   }
+  },
+  "PBE+D2": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.4 meV",
+    "seconds": 2.5
+   }
+  },
+  "PBE+MBD": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 2.5
+   }
+  },
+  "PBE+TS": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 68.4 meV",
+    "seconds": 3.0
+   }
+  },
+  "rev-vdW-DF2": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 149.1
+   }
+  },
+  "vdW-DF-cx": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.4 meV",
+    "seconds": 152.2
+   }
+  },
+  "optB86b-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 182.3
+   }
+  },
+  "optB88-vdW": {
+   "qe": {
+    "ok": true,
+    "result": "highest frequency 72.3 meV",
+    "seconds": 191.3
    }
   }
  }

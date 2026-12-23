@@ -4,6 +4,7 @@ A "structure" on the wire is {cell: 3x3 (A), atoms: [[El, x, y, z] fractional, .
 """
 
 import io
+import itertools
 import math
 import warnings
 
@@ -487,23 +488,25 @@ def _bonds(X, num):
     return np.argwhere(np.triu(near, 1)).tolist()
 
 
-def view(at, max_atoms=700):
-    """Cartesian atoms, bonds and cell for the 3D viewer (atoms on the cell boundary are repeated so that the cell looks complete)."""
+def drawn(at, max_atoms=700):
+    """Positions (Angstrom) of the atoms to draw and which atom each one is. Atoms on the cell boundary are repeated so that the cell looks complete."""
     f = at.get_scaled_positions()
-    pts, num, spins = [], [], []
-    moments = at.get_initial_magnetic_moments()
-    for p, n, m in zip(f, at.numbers, moments):
+    pts, owner = [], []
+    for i, p in enumerate(f):
         rng = [[0, 1] if abs(x) < 1e-3 else ([0, -1] if abs(x - 1) < 1e-3 else [0]) for x in p]
-        for a in rng[0]:
-            for b in rng[1]:
-                for c in rng[2]:
-                    pts.append(p + [a, b, c])
-                    num.append(n)
-                    spins.append(round(float(m), 3))
+        for shift in itertools.product(*rng):
+            pts.append(p + shift)
+            owner.append(i)
     if len(pts) > max_atoms:
-        pts, num, spins = f, at.numbers, moments.tolist()
-    X = np.array(pts) @ at.cell[:]
-    num = np.array(num)
+        pts, owner = f, range(len(f))
+    return np.array(pts) @ at.cell[:], np.array(owner)
+
+
+def view(at, max_atoms=700):
+    """Cartesian atoms, bonds and cell for the 3D viewer."""
+    X, owner = drawn(at, max_atoms)
+    moments = at.get_initial_magnetic_moments()
+    num, spins = at.numbers[owner], [round(float(m), 3) for m in moments[owner]]
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],

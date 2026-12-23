@@ -5,9 +5,9 @@ import re
 
 import numpy as np
 import pytest
-from ase.build import bulk
+from ase.build import bulk, molecule
 
-from studio import advisor, analysis, config, library, server, workflow
+from studio import advisor, analysis, barrier, config, library, server, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.engines import qe_coupling
@@ -33,6 +33,10 @@ def request(at, goal, engine, **params):
         s, extra, k = workflow.defect(at, 'substitute', {'index': 0, 'element': 'P'}, 8)[:3]
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
+    if goal == 'barrier':
+        s, extra, k, _ = barrier.hop(at, {'kind': 'vacancy', 'index': 0})
+        q.update(structure=S.to_dict(s), extra=extra)
+        p['kpts'] = k
     return q
 
 
@@ -51,6 +55,16 @@ def test_inputs_are_well_formed(si, engine, goal):
             # every namelist that opens is closed
             assert len(re.findall(r'(?m)^\s*&\w+', text)) == len(re.findall(r'(?m)^\s*/\s*$', text)), name
     json.dumps(job)
+
+
+def test_cutoff_follows_the_elements(si):
+    """Oxygen and nitrogen need 450 eV even for a quick look (the gap of ZnO halves at 350 eV), and more where the place of an atom decides."""
+    ecut = lambda at, goal: advisor.advise(at, goal, 'quick')['params']['ecut']  # noqa: E731
+    zno = bulk('ZnO', 'wurtzite', a=3.25, c=5.2)
+    ammonia = molecule('NH3', vacuum=4, pbc=True)
+    assert ecut(si, 'scf') == 350 and ecut(si, 'barrier') == 350
+    assert ecut(zno, 'scf') == ecut(zno, 'transport') == ecut(zno, 'defect') == 450
+    assert ecut(ammonia, 'relax') >= 550 and ecut(ammonia, 'barrier') >= 600
 
 
 @pytest.mark.parametrize('f', [f['id'] for f in M.FUNCTIONALS if f.get('gpaw') and f['id'] != 'libxc'])

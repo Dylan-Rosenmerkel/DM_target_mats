@@ -30,6 +30,7 @@ from . import (
     ROOT,
     advisor,
     analysis,
+    barrier,
     cluster,
     config,
     dm,
@@ -206,6 +207,8 @@ def tool(name, q):
     if name == 'defect':
         s, x, k = workflow.defect(at, q['kind'], q, float(q.get('length', 10)))
         return dict(describe(s), extra=x, kpts=k)
+    if name == 'hop':
+        return hop(at, q)
     if name == 'export':
         return {'text': S.write(at, q.get('format', 'cif'))}
     if name == 'transport':
@@ -218,6 +221,18 @@ def tool(name, q):
     if name == 'mode':
         return analysis.mode(runner.folder(q['job']), q['q'], int(q['band']))
     raise Bad(f'unknown tool {name}')
+
+
+def hop(at, q):
+    """One hop of an atom: the cell at the start, the straight way to look at, and every kind of hop from this place."""
+    if q['kind'] == 'mirror':
+        s, x, k, L = barrier.inside_out(at)
+    elif q['kind'] == 'ends':
+        s, x, k, L = barrier.ends(at, S.from_dict(q['end']))
+    else:
+        s, x, k, L = barrier.hop(at, q)
+    film = barrier.film(s, barrier.frames(s, x['moves']), [int(i) for i in x['moves']], x.get('molecule'))
+    return dict(describe(s), extra=x, kpts=k, moves=L, film=film)
 
 
 def boot():

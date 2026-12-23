@@ -8,6 +8,7 @@ const ICON = {
   interfaces: '<path d="M3 5h8v14H3zM13 5h8v14h-8z"/>',
   defects:
     '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>',
+  hops: '<circle cx="5" cy="17" r="2.4"/><circle cx="19" cy="17" r="2.4"/><path d="M5 11c2-8 12-8 14 0M19 11l-3-1M19 11l1-3"/>',
   rates: '<path d="M3 19c4 0 5-13 9-13s4 13 9 13"/><path d="M3 21h18"/>',
   toolbox: '<path d="M14 7a4 4 0 0 1 5-4l-2.5 2.5 2 2L21 5a4 4 0 0 1-5 5L8 18a2 2 0 0 1-3-3z"/>',
   own: '<path d="M4 4h7v7H4zM13 13h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 4v7M13 7.5h7"/>',
@@ -25,6 +26,7 @@ const PAGES = [
   null,
   ['interfaces', 'Interfaces'],
   ['defects', 'Defects and doping'],
+  ['hops', 'Hops and barriers'],
   ['rates', 'Rate Lab'],
   ['toolbox', 'Toolbox'],
   ['own', 'Add your own'],

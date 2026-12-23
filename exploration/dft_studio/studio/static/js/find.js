@@ -15,6 +15,8 @@ const ALSO = {
   slab: 'surface, slab, work function, electron affinity',
   interface: 'interface, band offset, heterojunction',
   defect: 'doping, doped, dopant, defect, vacancy, donor, acceptor',
+  barrier:
+    'barrier, barriers, hop, hops, diffusion, migration, neb, nudged elastic band, activation energy, reaction, transition state, ion conductor, battery',
   dfpt: 'dfpt, born charges, infrared, dielectric constant',
   tc: 'tc, superconductivity, superconductor, superconducting, eliashberg, electron-phonon, coupling',
   tddft: 'tddft, bse, exciton, excitons, excitations, casida',

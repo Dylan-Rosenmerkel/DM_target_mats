@@ -611,6 +611,78 @@ Kilojoules per mole, computed in Studio at quick accuracy (SiC with 500 eV). All
 `,
   },
   {
+    id: 'hops',
+    group: 'Properties',
+    title: 'How atoms move',
+    text: `
+Atoms in a solid sit in valleys of the energy landscape. To get to the next valley an atom must cross a pass, and the height of the lowest pass decides nearly everything: how fast a battery charges, how far a dopant spreads when a wafer is heated, how quickly radiation damage heals.
+
+The rate follows from the height E of the pass and from how often the atom tries:
+
+$ hops per second = attempts per second × exp(−E / kT)
+
+Because of the exponential, small differences matter. At room temperature 0.06 eV more make the hop ten times rarer.
+
+## What Studio does
+
+1. It lists the hops from a place in the crystal, by symmetry, and builds a cell that is large enough.
+2. Both ends are relaxed.
+3. A chain of pictures is stretched between them. Every picture slides downhill, but only sideways, until the chain lies in the valley that leads over the pass. The highest picture climbs to the top. This is the climbing nudged elastic band method ([Henkelman, Uberuaga and Jónsson, 2000](https://doi.org/10.1063/1.1329672)).
+4. The atom is shaken at the start and on the pass. The frequencies give the attempts per second ([Vineyard, 1957](https://doi.org/10.1016/0022-3697(57)90059-8)).
+
+Start on the page [Hops and barriers](#/hops).
+
+## Which kind of hop
+
+- **A gap moves**: a neighbour jumps into an empty place. This is how most metals and dense crystals mix.
+- **An extra atom moves**: a small atom goes from one hole to the next. Lithium in silicon, hydrogen in metals.
+- **My own start and end**: two structures with the same atoms, for example two relaxed runs or two files.
+- **Turns inside out**: for molecules shaped like an umbrella, such as ammonia.
+
+## How far to trust it
+
+- **The cell**: atoms make way for the one that squeezes past. In a small cell its copies next door are in the way. Repeat with a longer edge before you quote a number.
+- **The functional**: PBE and its relatives put the barriers of molecules 0.1 to 0.3 eV too low. In solids they are usually better.
+- **The charge**: in an insulator a missing ion leaves a charge behind. Set it under *Charge of the cell*; a neutral gap can have a very different barrier.
+- **Gaps must exist first**: a gap that hops quickly does not help when there are hardly any. The activation energy that diffusion experiments measure is often the sum of both, the energy to make a gap and the barrier.
+- **Light atoms**: hydrogen can tunnel through the pass at low temperature. Then the true rate is higher than the one shown.
+- **Only the moving atom is shaken.** The other atoms count as fixed. For vacancies in seven metals, tried with a fast model of the forces, this changed the attempts by a factor of 2.2 or less; the exponential matters far more.
+`,
+  },
+  {
+    id: 'transport',
+    group: 'Properties',
+    title: 'Conductivity and mobility',
+    text: `
+How well a crystal carries current depends on two things: **how the bands look** near the Fermi level, and **how long an electron flies before it is scattered**. The first comes straight from DFT. The second has to be estimated or measured.
+
+$ mobility = e τ / m
+
+- **From the bands, no assumption**: effective masses, the number of carriers at each doping, the Hall density, and the Seebeck coefficient when τ does not depend on energy. The plasma frequency of a metal.
+- **With a time τ**: conductivity, mobility, power factor. Enter τ if you know it (10 fs is a usual first guess), or let Studio estimate it.
+
+## The estimate of τ
+
+Three things scatter electrons in a clean semiconductor, and there is a textbook formula for each. Studio adds up their rates:
+
+- **sound waves**, from the stiffness and the shift of the band edge under strain,
+- **polar vibrations** in compounds, from the two dielectric constants and the energy of the highest longitudinal vibration,
+- **charged impurities**, from the doping.
+
+Studio takes these constants from your other runs where it can. The formulas assume simple bands, so expect the right order of magnitude, not the second digit.
+
+## How the fine mesh is made
+
+A Seebeck coefficient needs millions of momenta. Studio keeps many states at each computed k-point and solves the Hamiltonian again nearby in that small basis. Nothing is interpolated, crossings stay crossings, and spin-orbit coupling is included. The run tests itself at a neighbouring k-point and reports the error.
+
+## How far to trust it
+
+- **The gap** decides the number of thermally excited carriers. Enter the measured one on the page; the bands are shifted, not recomputed.
+- **Narrow bands and magnets**: when electrons hop from atom to atom instead of flying, the whole picture fails.
+- **Effective mass**: light masses follow the gap. With a gap that is half the true one, the mass of the electrons is too small as well.
+`,
+  },
+  {
     id: 'dm',
     group: 'Properties',
     title: 'Dark-matter rates',

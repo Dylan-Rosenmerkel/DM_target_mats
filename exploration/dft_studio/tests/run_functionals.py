@@ -46,7 +46,7 @@ SPECIAL = {
     'wannier': {'options': {'grid': [2, 2, 2], 'npoints': 12, 'orbitals': False}},
     'gw': {'options': {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 12}},
     'migdal': {'options': {'gap_target': 1.17, 'w_max': 12}},
-    'transport': {'kpts': [4, 4, 4], 'options': {'effort': 'quick'}},
+    'transport': {'kpts': [4, 4, 4]},
     'topology': {'options': {'route': 'both'}},
     'magnetic': {'kpts': [4, 4, 4], 'smearing': 0.1, 'spin': True, 'options': {'most': 2}},
     'stability': {'options': {'most': 1}},

@@ -14,6 +14,8 @@ import math
 
 import numpy as np
 
+from . import methods as M
+
 HARTREE, BOHR = 27.211386245988, 0.529177210903
 E, HBAR, KB, ME, EPS0 = 1.602176634e-19, 1.054571817e-34, 1.380649e-23, 9.1093837015e-31, 8.8541878128e-12
 K_EV = KB / E
@@ -47,11 +49,13 @@ class Bands:
 
     def count(self, mu, T):
         """(electrons above the gap, holes below it), 1/cm^3. For a metal: electrons in the window, and None."""
-        f = [fermi((e - mu) / (K_EV * T)) for e, _, _ in self.parts]
+        x = [(e - mu) / (K_EV * T) for e, _, _ in self.parts]
         if self.metal:
-            return float((self.parts[0][1] * f[0]).sum() * self.step), None
-        n = float((self.parts[1][1] * f[1]).sum() * self.step)
-        return n, float((self.parts[0][1] * (1 - f[0])).sum() * self.step)
+            return float((self.parts[0][1] * fermi(x[0])).sum() * self.step), None
+        n = float((self.parts[1][1] * fermi(x[1])).sum() * self.step)
+        return n, float(
+            (self.parts[0][1] * fermi(-x[0])).sum() * self.step
+        )  # 1 - fermi(x) would round to 0 in a wide gap
 
     def level(self, T, doping=0.0):
         """Chemical potential for `doping` = ionised donors minus acceptors (1/cm^3); None beyond the energies that were kept."""
@@ -451,12 +455,15 @@ def trust(job, r, extra, add):
     x, y = r.get('transport'), extra.get('transport')
     if not (x and y):
         return
-    miss = 1000 * x['miss']
+    miss, fitted = 1000 * x['miss'], 1000 * x.get('fitted', 0)
     add(
-        'ok' if miss < 30 else 'warn',
+        'ok' if miss < 150 and fitted < 10 else 'warn',
         'Bands between the k-points',
-        f'Computed from the states at the nearest k-point, not fitted. Carried a whole step further, to a k-point whose energies are known, they are off by {miss:.0f} meV at most; inside the cell of a point it is much less.',
+        f'Computed from the states at the nearest k-point, not interpolated. Carried a whole step further, to a k-point whose energies are known, they are off by {miss:.0f} meV at most. '
+        'The results never go farther than half a step, where the error is about ten times smaller.'
+        + (f' Another {fitted:.0f} meV come from a fit of the projectors.' if fitted >= 10 else ''),
     )
+    f = M.functional_of(job['params'])
     kept = sum(sum(p['dos']) for p in x['parts'][:1]) * x['step'] / HARTREE
     if not x['metal']:
         lost = x['electrons'] - x['below'] - kept
@@ -465,7 +472,7 @@ def trust(job, r, extra, add):
             'Number of electrons',
             f'The filled bands add up to {x["electrons"] - lost:.3f} electrons; the cell has {x["electrons"]:g}.',
         )
-        if x['gap'] < 0.4 and job['params']['functional'] not in ('TB09', 'HSE06'):
+        if x['gap'] < 0.4 and not (f.get('hybrid') or f['id'] == 'TB09'):
             add(
                 'warn',
                 'Small gap',

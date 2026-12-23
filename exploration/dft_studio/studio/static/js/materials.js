@@ -951,6 +951,7 @@ page('material', async (box, r) => {
       ),
     h('a.btn', { href: '#/interfaces?a=' + id }, 'Build a junction'),
     h('a.btn', { href: '#/defects?m=' + id }, 'Dope it'),
+    h('a.btn', { href: '#/hops?m=' + id }, 'Move an atom'),
     h('button.primary', { onclick: compute }, 'Calculate'),
   );
   const apply = async ops => {

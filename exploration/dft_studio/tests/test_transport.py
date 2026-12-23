@@ -189,6 +189,14 @@ def test_questions_that_make_no_sense_are_refused():
     assert t.view(x, {'N': 1e22})['here'] is None
 
 
+def test_wide_gap_without_doping():
+    """Hardly one carrier in the universe: the masses must still come out, equal to those of the bands."""
+    b = t.Bands(parabolic(gap=9.0))
+    r = t.numbers(b, 300, 0.0, {'tau': 10})
+    assert 0 < r['n'] < 1e-50 and r['p'] == pytest.approx(r['n'], rel=1e-6)
+    assert r['mass'] == {'n': pytest.approx(0.2, rel=0.01), 'p': pytest.approx(0.5, rel=0.01)}
+
+
 def test_script_measures_itself():
     """The job refuses to go on when its bands miss a neighbour of the k-point grid by more than 0.3 eV."""
     assert 'assert miss < 0.3' in gpaw_transport.BODY

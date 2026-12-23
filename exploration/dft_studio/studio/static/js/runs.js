@@ -1132,6 +1132,7 @@ const DRAW = {
       ),
     );
   },
+  barrier: (r, d) => barrierView(d),
   energy: () => null,
 };
 DRAW.gap = DRAW.bands;
@@ -2044,6 +2045,7 @@ const FIRST = {
   stability: ['stability'],
   migdal: ['migdal'],
   transport: ['transport'],
+  barrier: ['barrier'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */

@@ -15,6 +15,8 @@ def full_bands(calc, n):
     """The lowest n bands at every k-point, by exact diagonalisation."""
     from inspect import signature
     known = lambda f, *names: list(signature(f).parameters) == list(names)
+    if hasattr(calc, '_wfs_dft'):                             # calc.wfs would go on showing the states from before
+        calc._wfs_dft = None, None
 
     def potential(V, G):
         """The matrix V(G' - G) of a potential V on the grid, for the plane waves with the indices G[3, plane wave]."""
