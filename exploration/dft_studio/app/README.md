@@ -26,16 +26,17 @@ Closing the window does not stop calculations. Studio itself ends when nothing i
 
 ## Where things are
 
-| | Runs | Programs |
+| | Your work | Programs |
 |---|---|---|
 | Mac | `~/DFT-Studio` | `~/Library/DFTStudio` |
 | Linux | `~/DFT-Studio` | `~/.local/share/dft-studio` |
 | Windows | `\\wsl.localhost\DFTStudio\home\studio\DFT-Studio` | `%LOCALAPPDATA%\DFTStudio` |
 
-To remove the app, delete it and the folder of the programs. On Windows run `wsl --unregister DFTStudio`: **this deletes the runs too**, so copy
-them first.
+To remove the app, delete it and the folder of the programs. On Windows run `wsl --unregister DFTStudio`: **this deletes your work too**, so
+make a backup first (Settings, *Back up everything*).
 
-A new version replaces the old one by opening it. Runs stay, and the programs are only fetched again if they have changed.
+A new version replaces the old one by opening it. Your work stays: every run, the results of the Rate Lab, materials and entries of your own.
+*Back up everything* in the settings puts all of it into one file, which *Bring back a backup* reads on any computer. The programs are only fetched again if they have changed.
 
 If something does not work, `start.log`, `setup.log` and `server.log` in the folder of the programs say why.
 

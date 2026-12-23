@@ -32,3 +32,7 @@ def test_own_entries_come_and_go(base):
 
 def test_results_from_elsewhere(base):
     browse('open.cjs', base, *(os.path.join(RUNS, f) for f in ('scf_soc.in', 'scf_soc.out', 'fine_soc.out')))
+
+
+def test_work_is_kept(base):
+    browse('keep.cjs', base)

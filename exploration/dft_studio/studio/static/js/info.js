@@ -316,6 +316,111 @@ function solarBox() {
     out,
   );
 }
+/* everything that was made here: where it is, a copy of all of it, and the way back */
+const SIZE = n =>
+  n >= 1e9 ? `${fmt(n / 1e9, 2)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.ceil(n / 1e3)} kB`;
+const MANY = (n, one, more_ = one + 's') => (n ? `${n} ${n === 1 ? one : more_}` : '');
+function workCard() {
+  const what = h('p', 'Counting…');
+  const out = h('div');
+  const count = async () => {
+    const c = await api('contents');
+    const parts = [
+      MANY(c.runs, 'run'),
+      MANY(c.rates, 'result of the Rate Lab', 'results of the Rate Lab'),
+      MANY(c.materials, 'material of yours', 'materials of yours'),
+      MANY(c.own, 'entry of your own', 'entries of your own'),
+    ].filter(Boolean);
+    clear(what, parts.length ? `${parts.join(', ')}: ${SIZE(c.bytes)}.` : 'Nothing yet.');
+  };
+  if (!S.snapshot) guard(count)();
+  const bringBack = async file =>
+    into(
+      out,
+      async () => {
+        const session = await upload([{ file, name: file.name }], () => {});
+        const r = await api('bring_back', { session });
+        await refresh();
+        S.jobs = (await api('jobs')).jobs;
+        await count();
+        const added = [
+          MANY(r.runs, 'run'),
+          MANY(r.rates, 'result of the Rate Lab', 'results of the Rate Lab'),
+          MANY(r.materials, 'material'),
+          MANY(r.own, 'entry of your own', 'entries of your own'),
+          MANY(r.clusters, 'cluster'),
+        ].filter(Boolean);
+        return h(
+          'div.msg',
+          added.length ? `Added: ${added.join(', ')}. ` : 'Everything in this backup is already here. ',
+          added.length > 0 && r.kept > 0 && 'What was already here has not been changed. ',
+          r.runs > 0 && link('#/runs', 'Show the runs'),
+        );
+      },
+      `Reading ${file.name}…`,
+    );
+  return h(
+    'div.card.gap',
+    h('h2', 'Your work'),
+    what,
+    h(
+      'p.muted',
+      'Every calculation is kept until you delete it, also when you close Studio or install a newer version.',
+    ),
+    !S.snapshot &&
+      h(
+        'div.row',
+        h('a.btn', { href: '/api/backup', download: '' }, 'Back up everything'),
+        h(
+          'label.btn',
+          'Bring back a backup',
+          h('input', {
+            type: 'file',
+            accept: '.zip',
+            style: { display: 'none' },
+            onchange: e => {
+              if (e.target.files[0]) bringBack(e.target.files[0]);
+              e.target.value = '';
+            },
+          }),
+        ),
+      ),
+    out,
+    h(
+      'div.stack',
+      more('Where it is, and what a backup holds', 'also the way to another computer', () =>
+        h(
+          'div.gap',
+          h(
+            'p',
+            'Everything lies in the folder ',
+            h('span.mono', S.boot.work),
+            '. Deleted runs stay in its folder "deleted" for 30 days.',
+          ),
+          h(
+            'p',
+            'A backup is one .zip file with all runs, results of the Rate Lab, materials and entries of your own, and your clusters. Wave functions and files above 100 MB are left out: no page needs them.',
+          ),
+          h(
+            'p',
+            'To move to another computer, back up here and bring the file back there. That only adds: what is already there stays as it is. A run that was going on arrives as a stopped one.',
+          ),
+          h(
+            'p',
+            'Bring back only files that you made. Calculations of your own are programs, and they would run with your rights.',
+          ),
+          S.boot.app &&
+            /wsl/.test(S.boot.work) &&
+            h(
+              'div.msg.warn',
+              'On Windows, removing the Linux system of DFT Studio removes your work with it. Back it up first.',
+            ),
+        ),
+      ),
+    ),
+  );
+}
+
 /* ---- settings */
 page('settings', box => {
   const c = { ...S.boot.settings };
@@ -436,14 +541,9 @@ page('settings', box => {
           check('Tell me when a run ends, also while this page is in the background', notifies(), v =>
             guard(setNotify)(v).then(on => on || show()),
           ),
-        h(
-          'p.small.muted',
-          'Runs are kept in ',
-          h('span.mono', S.boot.work),
-          '. Deleted runs stay in the folder "deleted" for 30 days.',
-        ),
       ),
     ),
+    h('div', { style: { marginTop: '16px' } }, workCard()),
     !S.snapshot && h('div', { style: { marginTop: '16px' } }, clusterCard()),
     h(
       'div.card.stack',

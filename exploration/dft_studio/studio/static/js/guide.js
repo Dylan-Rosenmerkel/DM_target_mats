@@ -1007,6 +1007,14 @@ For VASP, add the POTCAR, run it, and open \`vasprun.xml\` on the page of the ru
 
 Add files that belong together in one go. A ground state and its band path become one run; a series of calculations becomes a group with one property sheet.
 
+## Your work is kept, and can move
+
+Every run stays until you delete it, with its inputs, its outputs, your stars and notes. Closing Studio or installing a newer version changes nothing. A deleted run can be brought back for 30 days. The Rate Lab keeps its last 200 results under "Earlier results".
+
+- **Back up everything**, in [Settings](#/settings), puts all of it into one .zip file: runs, results of the Rate Lab, materials and entries of your own, and your clusters.
+- **Bring back a backup** adds what is in such a file, on this computer or another one. It never changes what is already there.
+- What is left out: wave functions and files above 100 MB, which no page needs, and the DFT programs themselves.
+
 ## What to keep in mind
 
 - What a file does not say is shown as unknown. Studio does not guess k-points, cutoffs or functionals.

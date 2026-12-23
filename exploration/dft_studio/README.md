@@ -46,7 +46,8 @@ python -m studio open scf/vasprun.xml bands/vasprun.xml
 python -m studio open ~/old_project/silicon --name "Silicon, 2019"
 ```
 
-Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not set.
+Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not set. *Back up everything* in the settings puts them, with everything else you made, into
+one file that any other installation can read.
 
 ## What it does
 
@@ -96,6 +97,7 @@ studio/
   runner.py       queue, start, stop, restart; survives a restart of the server
   track.py        reads running outputs: iterations, progress, remaining time, errors explained
   importer.py     results computed elsewhere -> runs    readers.py   outputs of other calculations
+  archive.py      one file with all of a person's work  rate_book.py the kept results of the Rate Lab
   advisor.py      suggested settings with a reason for each, and warnings
   methods.py      functionals, programs, goals and the text about them
   support.py      which functional works for which question with which program, and why not

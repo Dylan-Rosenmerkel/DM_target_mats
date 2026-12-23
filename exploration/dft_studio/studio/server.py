@@ -6,6 +6,7 @@ It listens on this computer only. Every request must name localhost (stops other
 request that changes something must carry the token that the page received at start."""
 
 import argparse
+import io
 import json
 import math
 import mimetypes
@@ -32,6 +33,7 @@ from . import (
     advisor,
     analysis,
     app,
+    archive,
     barrier,
     cluster,
     config,
@@ -50,6 +52,7 @@ from . import (
     propose,
     providers,
     pseudofiles,
+    rate_book,
     report,
     ribbons,
     runner,
@@ -65,7 +68,7 @@ from .files import read_json, write_json
 STATIC = os.path.join(HERE, 'static')
 TOKEN = secrets.token_urlsafe(24)
 MAXBODY = 20_000_000  # bytes accepted in one request
-MAXUPLOAD = 2 << 30  # bytes accepted for one file of results
+MAXUPLOAD = 50 << 30  # bytes accepted for one file; it goes to the disk
 MAXVIEW = 3_000_000  # bytes of a run file shown in the page
 PATIENCE = 0.7  # seconds a list waits for headlines that are still being worked out
 LOCAL = ('localhost', '127.0.0.1', '::1')
@@ -400,6 +403,18 @@ def open_results(q):
         shutil.rmtree(d, ignore_errors=True)
 
 
+def bring_back(q):
+    """Add the contents of an uploaded backup."""
+    d = uploads(q['session'])
+    try:
+        found = [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs]
+        if len(found) != 1:
+            raise Bad('Choose one backup file.')
+        return archive.restore(found[0])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def job_action(q):
     a, d = q['action'], runner.folder(q['id'])
     if a == 'restore':
@@ -519,6 +534,9 @@ POST = {
         q['text'], q.get('databases'), int(q.get('limit', 12)), int(q.get('max_atoms', 60))
     ),
     'rates': lambda q: dm.run(q),
+    'keep_rate': lambda q: {'id': rate_book.keep(q['title'], q['result'], q['setup'])['id']},
+    'forget_rate': lambda q: (rate_book.forget(q['id']), {'ok': True})[1],
+    'bring_back': bring_back,
     'settings': settings,
     'cluster_test': cluster.test,
     'own_check': own.preview,
@@ -629,6 +647,8 @@ GET = {
     'motion': lambda q: dynamics.film(runner.folder(q['id']), q.get('whole') == '1'),
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
+    'kept_rates': lambda q: {'entries': rate_book.entries()},
+    'contents': lambda q: archive.contents(),
     'speed': lambda q: speed(),
     'setup': lambda q: app.setup(),
     'own_source': own.source,
@@ -686,6 +706,21 @@ DOWNLOAD = {'grids': grids, 'csv': csv, 'bxsf': bxsf, 'file': run_file, 'bundle'
 
 
 # ---------------------------------------------------------------- HTTP
+class Chunks(io.RawIOBase):
+    """A stream whose length is not known before its end, as the body of an answer."""
+
+    def __init__(self, out):
+        self.out = out
+
+    def writable(self):
+        return True
+
+    def write(self, b):
+        if len(b):
+            self.out.write(b'%x\r\n%b\r\n' % (len(b), b))
+        return len(b)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version, protocol_version = 'DFTStudio', 'HTTP/1.1'
 
@@ -762,7 +797,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({'error': 'This page is from an earlier start of Studio. Reload it.'}, 403)
         if n > MAXUPLOAD:
             return self._json(
-                {'error': 'Files larger than 2 GB: give the folder on this computer instead.'}, 413
+                {'error': 'Files larger than 50 GB: give the folder on this computer instead.'}, 413
             )
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
         return self._run(lambda: self._json(upload(q, self.rfile, n)))
@@ -783,11 +818,32 @@ class Handler(BaseHTTPRequestHandler):
         name = u.path[5:]
         if name in GET:
             return self._json(GET[name](q))
+        if name == 'backup':
+            return self._backup()
         if name in DOWNLOAD:
             body, kind, filename = DOWNLOAD[name](q)
             header = {'Content-Disposition': f'attachment; filename="{filename}"'} if filename else None
             return self._send(200, body, kind, header)
         return self._json({'error': 'not found'}, 404)
+
+    def _backup(self):
+        """A backup can be larger than the memory: it is sent while it is made."""
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/zip')
+        self.send_header('Transfer-Encoding', 'chunked')
+        self.send_header('Cache-Control', 'no-store')
+        name = time.strftime('DFT-Studio-backup-%Y-%m-%d.zip')
+        self.send_header('Content-Disposition', f'attachment; filename="{name}"')
+        self.end_headers()
+        if self.command == 'HEAD':
+            return
+        try:
+            with io.BufferedWriter(Chunks(self.wfile), 1 << 18) as out:
+                archive.write(out)
+            self.wfile.write(b'0\r\n\r\n')
+        except Exception:  # noqa: BLE001
+            self.close_connection = True  # without its last piece the browser reports the download as failed
+            traceback.print_exc()
 
     def _static(self, path):
         f = os.path.normpath(os.path.join(STATIC, path.lstrip('/') or 'index.html'))

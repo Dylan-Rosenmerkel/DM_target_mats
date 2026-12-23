@@ -32,7 +32,8 @@ const PAGES = [
   'settings',
 ];
 /* what changes something outside the page, or leaves the computer */
-const HELD = /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?)/;
+const HELD =
+  /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?|bring_back|keep_rate|forget_rate)/;
 const SKIP = /^(Start|Stop|Delete|Remove|Get the|Search$|Asking|Relax these|Undo|Close)/;
 const MOST = 70; // presses on one page
 

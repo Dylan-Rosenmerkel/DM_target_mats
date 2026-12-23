@@ -174,6 +174,15 @@ function lookUp(text) {
   for (const [id, name, words] of TOOLS)
     put('Tool', match(low, name, words), { title: name, to: 'toolbox/' + id });
   for (const p of PAGES.filter(Boolean)) put('Page', match(low, p[1]), { title: p[1], to: p[0] });
+  if (!S.snapshot)
+    put(
+      'Action',
+      match(low, 'Back up everything', 'backup, save, export all, move, another computer, restore, copy'),
+      {
+        title: 'Back up everything, or bring a backup back',
+        to: 'settings',
+      },
+    );
   put('Action', match(low, 'Dark background', 'light theme night colours'), {
     title: 'Switch between light and dark',
     act: () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),

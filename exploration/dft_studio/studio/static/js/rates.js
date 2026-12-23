@@ -24,17 +24,19 @@ function sourcesFor(channel) {
 }
 
 page('rates', async (box, r) => {
-  const q = (S.mem.rates = S.mem.rates || {
-    model: 'dark_photon',
-    params: {},
-    sources: [{ id: (S.boot.packages.find(p => p.id.includes('/Si/')) || S.boot.packages[0] || {}).id }],
-    mass: 1e7,
-    exposure: 1,
-    events: 3,
-    emin: null,
-    direction: false,
-    axis: [0, 0, 1],
-  });
+  const kept = S.snapshot ? [] : (await api('kept_rates')).entries;
+  const q = (S.mem.rates = S.mem.rates ||
+    (!r.q.m && !r.q.model && usable(kept[0])) || {
+      model: 'dark_photon',
+      params: {},
+      sources: [{ id: (S.boot.packages.find(p => p.id.includes('/Si/')) || S.boot.packages[0] || {}).id }],
+      mass: 1e7,
+      exposure: 1,
+      events: 3,
+      emin: null,
+      direction: false,
+      axis: [0, 0, 1],
+    });
   if (r.q.model) q.model = r.q.model;
   if (!S.boot.models.some(m => m.id === q.model)) q.model = 'dark_photon'; // it was deleted
   if (r.q.m && q.asked !== r.q.m) {
@@ -78,7 +80,31 @@ page('rates', async (box, r) => {
         }
       }),
     );
-    return rateResults(q, m, R, run);
+    if (!S.snapshot && !R.some(x => x.error)) pending = keptRate(q, m, R);
+    keepSoon();
+    return rateResults(q, m, R, run, kept, again);
+  };
+
+  /* what stood still for some seconds, or was there when the page was left, goes into the list of earlier results */
+  let pending = null;
+  const keepNow = async () => {
+    const e = pending;
+    pending = null;
+    if (!e) return;
+    try {
+      const { id } = await api('keep_rate', e);
+      const same = kept.findIndex(x => JSON.stringify(x.setup) === JSON.stringify(e.setup));
+      if (same >= 0) kept.splice(same, 1);
+      kept.unshift({ ...e, id, created: Date.now() / 1000 });
+    } catch (x) {
+      console.warn(x);
+    }
+  };
+  const keepSoon = later(keepNow, 6000);
+  S.cleanup.push(keepNow);
+  const again = e => {
+    S.mem.rates = structuredClone(e.setup);
+    show();
   };
 
   const drawModel = () => {
@@ -333,6 +359,66 @@ page('rates', async (box, r) => {
   run();
 });
 
+/* settings from the list of earlier results, if everything they name is still there */
+function usable(e) {
+  if (!e || !S.boot.models.some(m => m.id === e.setup.model)) return null;
+  const there = s =>
+    s.estimate ||
+    S.boot.packages.some(p => p.id === s.id) ||
+    allRuns().some(j => 'job:' + j.id === s.id && j.status === 'done');
+  return e.setup.sources.every(there) ? structuredClone(e.setup) : null;
+}
+/* a result as one entry of that list */
+function keptRate(q, m, R) {
+  const names = R.map(x => sourceName(x).replace(/_/g, ' ')).join(', ');
+  const absorb = m.channel === 'absorption';
+  const best = d => Math.min(...d.reach.filter(v => v > 0));
+  const number = d =>
+    absorb
+      ? `${SHORT[d.reach_label] || d.reach_label} down to ${fmt(best(d), 3)}`
+      : fmt(d.rate_at_mass ?? interpolate(d.masses, d.rate, q.mass), 3);
+  return {
+    title: `${m.name}, ${names}${absorb ? '' : `, ${energy(q.mass)}`}`.slice(0, 300),
+    result: (R.map(x => number(x.d)).join(', ') + (absorb ? '' : ' events per kg and year')).slice(0, 300),
+    setup: structuredClone(q),
+  };
+}
+function earlierRates(kept, again) {
+  const list = h('div.gap');
+  const draw = () =>
+    clear(
+      list,
+      kept.length
+        ? kept.map(e =>
+            h(
+              'div.row.between',
+              h('div', h('b', e.title), h('div.small.muted', `${e.result}, ${ago(e.created)}`)),
+              h(
+                'div.row',
+                usable(e)
+                  ? h('button.sm', { onclick: () => again(e) }, 'Open')
+                  : h('span.muted.small', 'Its run or interaction was deleted'),
+                h(
+                  'button.sm.quiet',
+                  {
+                    'aria-label': `Remove ${e.title}`,
+                    onclick: guard(async () => {
+                      await api('forget_rate', { id: e.id });
+                      kept.splice(kept.indexOf(e), 1);
+                      draw();
+                    }),
+                  },
+                  '✕',
+                ),
+              ),
+            ),
+          )
+        : h('p.muted.small', 'Every result that stays on the screen for some seconds is kept here.'),
+    );
+  draw();
+  return list;
+}
+
 async function estimateSource(id) {
   const d = await cellOf(id);
   const m = S.boot.materials.find(x => x.id === id) || {};
@@ -346,17 +432,17 @@ async function estimateSource(id) {
   };
 }
 
-function rateResults(q, m, R, rerun) {
+const sourceName = x =>
+  x.s.name ||
+  (S.boot.packages.find(p => p.id === x.s.id) || {}).name ||
+  x.d.name ||
+  (allRuns().find(j => 'job:' + j.id === x.s.id) || {}).name ||
+  '';
+function rateResults(q, m, R, rerun, kept, again) {
   const good = R.filter(x => x.d);
   const bad = R.filter(x => x.error);
   const L = [];
-  const name = x =>
-    x.s.name ||
-    (S.boot.packages.find(p => p.id === x.s.id) || {}).name ||
-    x.d.name ||
-    (allRuns().find(j => 'job:' + j.id === x.s.id) || {}).name ||
-    '';
-  const label = x => name(x).replace(/_/g, ' ');
+  const label = x => sourceName(x).replace(/_/g, ' ');
   for (const x of bad) L.push(errorBox(x.error));
   if (!good.length) return h('div.gap', L);
   const one = good[0].d;
@@ -465,6 +551,7 @@ function rateResults(q, m, R, rerun) {
   L.push(
     h(
       'div.card.stack',
+      !S.snapshot && more('Earlier results', 'the last 200 are kept', () => earlierRates(kept, again)),
       more('How good are these numbers?', '', () =>
         h(
           'div.gap',
