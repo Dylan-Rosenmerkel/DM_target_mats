@@ -1,0 +1,6 @@
+<python>/gpaw/new/builder.py:288: UserWarning: The angles between your unit-cell vectors are 26.3, 26.3 and 26.3 degrees.  Results may be wrong!  Please Niggli-reduce your unit-cell so that the angles are closer to 90 degrees:
+
+  from ase.build import niggli_reduce
+  niggli_reduce(atoms)
+
+  warnings.warn(

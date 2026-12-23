@@ -108,8 +108,9 @@ def slope(w, a, tc, n=24):
 
 
 # ---------------------------------------------------------------- part 3: the neighbour as a second glue
-def second_glue(w, a, energies, couplings, strength=0.1):
-    """Relative change of Tc per unit of strength, for a weak resonance. Rows: Coulomb coupling; columns: energy of the resonance."""
+def second_glue(w, a, energies, couplings, strength=0.05):
+    """Relative change of Tc per unit of strength, for a weak resonance. Rows: Coulomb coupling; columns: energy of the resonance.
+    None where Tc is too low for the direct solution (see eliashberg.coldest)."""
     top = E.top_of(w, a)
     out = []
     for c in couplings:
@@ -118,7 +119,8 @@ def second_glue(w, a, energies, couplings, strength=0.1):
             reach = max(top, 1.2 * x)
             alone = E.critical_temperature(E.attraction(w, a), top, MU, reach)
             pull = E.by_response(w, a, E.Neighbour(x, strength, 0.1 * x), c)
-            row.append((E.critical_temperature(pull, top, MU, reach) / alone - 1) / strength)
+            t = E.critical_temperature(pull, top, MU, reach)
+            row.append((t / alone - 1) / strength if t and alone else None)
         out.append(row)
     return out
 
@@ -149,30 +151,35 @@ def figure(spectra, S, energies, couplings, G):
     for (g, row), col in zip(s['formula'].items(), (blue, orange, green)):
         ax[1].plot(s['energy_meV'], row, color=col, lw=1.8, label=f'formula, damping {g} meV')
     ax[1].axhline(s['alone'], color=grey, lw=1.8, ls='--')
-    ax[1].text(s['energy_meV'][-1], s['alone'] * 1.1, 'alone', ha='right', color=ink, fontsize=8)
+    ax[1].text(s['energy_meV'][-1], s['alone'] * 1.12, 'alone', ha='right', color=ink, fontsize=8)
     low = max(s['causal_highest'], s['coldest'])
     ax[1].axhline(low, color=ink, lw=1.2, ls=':')
     ax[1].text(
         s['energy_meV'][-1],
-        low * 1.1,
+        low * 1.12,
         f'causal: below {low:.2g} K at every energy',
         ha='right',
         color=ink,
         fontsize=8,
     )
-    ax[1].set(xlabel='Energy of the resonance (meV)', ylabel='Critical temperature (K)', yscale='log')
+    ax[1].set(
+        xlabel='Energy of the resonance (meV)', ylabel='Critical temperature (K)', yscale='log', ylim=(1, 2e4)
+    )
+    ax[1].set_yticks([1, 10, 100, 1000], ['1', '10', '100', '1000'])
+    ax[1].minorticks_off()
     ax[1].set_title('MgB$_2$, resonance of strength 1')
-    ax[1].legend(frameon=False, fontsize=8)
+    ax[1].legend(frameon=False, fontsize=8, loc='upper right')
     for row, c, col in zip(G, couplings, (grey, green, orange, blue)):
         ax[2].plot(energies, row, color=col, lw=1.8, label=f'C = {c:g}')
     ax[2].axhline(0, color='#c9c8c2', lw=0.8, zorder=0)
     ax[2].set(
         xscale='log',
+        ylim=(-6, 0.4),
         xlabel='Energy of the resonance (meV)',
         ylabel='Relative change of T$_c$ per unit of strength',
     )
     ax[2].set_title('MgB$_2$, pairing by the neighbour included')
-    ax[2].legend(frameon=False, fontsize=8)
+    ax[2].legend(frameon=False, fontsize=8, loc='lower left', ncols=2)
     for kind in ('png', 'pdf'):
         fig.savefig(HERE / 'figures' / f'antishielding.{kind}', dpi=200)
 
@@ -190,7 +197,9 @@ def main():
     }
     out['scan'] = S
     out['slope_of_Tc'] = {k: slope(w, a, S[k]['alone']) for k, (w, a) in spectra.items()}
-    energies = np.geomspace(10, 1000, 21).tolist()
+    energies = np.geomspace(
+        10, 500, 18
+    ).tolist()  # higher ones need more frequencies than eliashberg.LARGEST at this Tc
     couplings = [0.0, 0.15, 0.3, 0.5]
     G = second_glue(*spectra['MgB2'], energies, couplings)
     out['second_glue'] = {

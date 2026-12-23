@@ -1,0 +1,13 @@
+[      0 s] 0/5 This material
+[     66 s] 0/5 This material, relaxation step 0: largest force 0.205 eV/A
+[    105 s] 0/5 This material, relaxation step 1: largest force 0.059 eV/A
+[    140 s] 0/5 This material, relaxation step 2: largest force 0.010 eV/A
+[    140 s] 1/5 Sr
+[    144 s] 2/5 Sn
+[    149 s] 2/5 Sn, relaxation step 0: largest force 0.000 eV/A
+[    149 s] 3/5 As
+[    159 s] 3/5 As, relaxation step 0: largest force 0.269 eV/A
+[    176 s] 3/5 As, relaxation step 1: largest force 0.025 eV/A
+[    176 s] 4/5 SnAs (Rock salt)
+[    181 s] 4/5 SnAs (Rock salt), relaxation step 0: largest force 0.000 eV/A
+[    181 s] 1/1 Finished

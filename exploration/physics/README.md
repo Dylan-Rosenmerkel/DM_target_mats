@@ -1,6 +1,6 @@
 # Physics explorations
 
-Three questions the repository left open, worked through to a number, and a list of those that remain. Every result comes from a
+Three questions the repository left open and one from the literature, worked through to a number, and a list of those that remain. Every result comes from a
 script here; run it from this folder with the project environment (`source scripts/env.sh`).
 
 | Question | Answer | Script |
@@ -8,6 +8,7 @@ script here; run it from this folder with the project environment (`source scrip
 | Can GPAW's spin-orbit coupling be trusted for Pb and Bi? | Yes, with the ZORA operator and at least 100 empty bands. The mean disagreement with Quantum ESPRESSO falls from 71 to 16 meV. | `soc_zora.py`, `soc_zora_report.py` |
 | How good are our targets compared with the best material physics allows? | At best they reach 0.3 to 0.9 % of the limit set by causality and electron number. SrSn2As2 reaches 0.2 % at 100 keV, where Si, Ge and SrCd2Sb2 see nothing. | `sum_rule_bound.py` |
 | Do thin Ge layers in Si follow one simple rule? | Yes. One square well of 0.88 eV, fitted to four DFT runs, gives 0.551 eV for Ge8; DFT gives 0.544 eV. | `thin_wells.py` |
+| Can a resonant neighbour raise the critical temperature of a superconductor? | Not if it responds causally: the attraction gets weaker. The published formula predicts hundreds of kelvin. Our derivation, unreviewed. | `antishielding.py` |
 
 ## 1. Spin-orbit coupling of heavy elements
 
@@ -89,6 +90,35 @@ An earlier version of this page said "before the runs finished". That was wrong.
 **Why it matters.** The barrier sets the threshold and the operating temperature (about T = barrier / 5.9 meV). The model turns
 hours of DFT into a design curve between 0.03 and 0.55 eV. It says nothing about the signal: according to `research/interfaces/README.md`, wells
 with a barrier of 0.3 eV or more stay below today's limits, so the useful end of the curve is the thin one.
+
+## 4. Resonant antishielding: can a neighbour raise the critical temperature?
+
+**Status: our own derivation, not reviewed by anyone.** Read it as an argument to be checked, not as a settled result.
+
+**The idea being tested.** [Kempa and Naughton](https://arxiv.org/abs/2408.03288) propose placing a superconductor next to a medium, for example a
+metal-organic framework, whose dielectric function ε(ω) passes through zero near the phonon energies. They divide the Eliashberg function
+α²F(ω) by |ε(ω)|², which is large near the zero, and find much higher critical temperatures. We know of no experiment that confirms it.
+
+**What we asked.** The lattice contributes to the interaction in proportion to φ/ε², a product of response functions. Such a product is fixed by
+its values at imaginary frequencies, the only ones that enter the Eliashberg equations. There every passive medium has ε(iν) ≥ 1. So the
+attraction λ(iν) becomes λ(iν)/ε(iν)², which is smaller at every frequency. Using |ε|² instead of ε² keeps the enhanced part of the spectrum and
+drops the negative part that belongs to it.
+
+![Spectrum, critical temperature and pairing by the neighbour](figures/antishielding.png)
+
+| Critical temperature (K), μ* = 0.10 | Alone | Formula with the modulus, highest value | Causal form, resonance of strength 1 |
+|---|---|---|---|
+| Aluminium | 1.18 | 242 (damping 1 meV), 17 (10 meV) | below 0.8 at every energy tried |
+| MgB2, isotropic | 18.4 | 889 (damping 1 meV), 179 (10 meV) | below 2.0 at every energy tried |
+
+- In a model of two oscillators that can be solved exactly, the attraction next to the resonance is 0.012 of the bare interaction; alone it is
+  0.048. The causal form gives 0.0125. The formula with the modulus gives 0.030 to 0.29 and grows without limit as the damping shrinks.
+- The neighbour can also pair the electrons through its own vibration. With this included, a weak resonance still lowers the critical
+  temperature of MgB2 at all energies from 10 to 500 meV and all Coulomb couplings up to 1/2 (right panel).
+
+**What could still rescue the effect.** The argument assumes a passive neighbour in equilibrium, one dielectric function without dependence on
+momentum, and first order in the lattice response. It says nothing about surroundings that change the phonons, the charge density or the
+density of states. DFT Studio offers both forms on the results page of every superconductivity run, so the claim can be tried on any material.
 
 ## Open questions found while reading the repository
 
