@@ -282,6 +282,26 @@ sup {
   font-weight: 600;
   line-height: 18px;
 }
+#nav button.seek {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 14px;
+  padding: 7px 9px;
+  border-color: #ffffff29;
+  color: var(--rail-ink2);
+  font-weight: 400;
+}
+#nav button.seek:hover {
+  color: var(--rail-ink);
+}
+#nav button.seek kbd {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
 #nav .foot {
   margin-top: auto;
   padding: 16px 9px 0;
@@ -1287,6 +1307,44 @@ tr.click:hover td {
   letter-spacing: -0.01em;
   line-height: 1.3;
 }
+.star {
+  color: var(--empty);
+}
+.run small.note {
+  color: var(--ink);
+  font-style: italic;
+}
+.marks {
+  margin-left: 12px;
+  white-space: nowrap;
+}
+.marks button {
+  color: var(--ink2);
+  padding: 5px;
+  vertical-align: middle;
+}
+.marks button:hover {
+  color: var(--ink);
+}
+.marks button[aria-pressed='true'] {
+  color: var(--empty);
+}
+.marks svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.lab {
+  border-left: 3px solid var(--empty);
+  padding-left: 14px;
+  margin: -12px 0 30px;
+  max-width: 72ch;
+  white-space: pre-line;
+}
 .run small {
   display: block;
   font-size: 0.87rem;
@@ -1572,6 +1630,101 @@ dialog {
 dialog::backdrop {
   background: #0b0c0e8c;
 }
+dialog form > div {
+  margin-top: 14px;
+}
+dialog.small {
+  width: min(460px, 94vw);
+}
+kbd {
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink2);
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  padding: 0 5px;
+}
+/* quick find */
+dialog.seek {
+  width: min(660px, 94vw);
+  margin-top: min(12vh, 110px);
+  padding: 14px;
+  overflow: hidden;
+}
+dialog.seek[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.seek input {
+  flex: none;
+  font-size: 1.12rem;
+  padding: 13px 14px;
+}
+dialog.seek ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow: auto;
+  max-height: min(56vh, 520px);
+}
+dialog.seek li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 5px 12px 5px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+dialog.seek li.none {
+  display: block;
+  padding: 20px 10px;
+  color: var(--ink2);
+  cursor: default;
+}
+dialog.seek li[aria-selected='true'] {
+  background: var(--stage);
+}
+dialog.seek li b,
+dialog.seek li small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+dialog.seek li b {
+  font-weight: 500;
+}
+dialog.seek li small {
+  color: var(--ink2);
+}
+dialog.seek li .shot,
+dialog.seek li > canvas,
+dialog.seek li > svg {
+  width: 52px;
+  height: 42px;
+}
+dialog.seek li .plain {
+  display: grid;
+  place-items: center;
+  color: var(--ink2);
+}
+dialog.seek .plain svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+dialog.seek .keys {
+  margin: 10px 4px 0;
+  font-size: 0.86rem;
+  color: var(--ink2);
+}
+dialog.seek .keys kbd {
+  margin-right: 3px;
+}
 /* where files are dropped */
 .dropzone {
   background: var(--stage);
@@ -1603,6 +1756,15 @@ dialog::backdrop {
   font-size: 0.94rem;
   max-width: 420px;
   box-shadow: 0 6px 24px #0003;
+}
+#toast button {
+  margin-left: 14px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
 }
 .code {
   background: var(--stage);
@@ -1966,6 +2128,18 @@ dialog::backdrop {
   #nav:not(.open) .sec,
   #nav:not(.open) .foot {
     display: none;
+  }
+  #nav button.seek {
+    margin: 0 10px 0 0;
+    padding: 6px 9px;
+  }
+  #nav button.seek span,
+  #nav button.seek kbd,
+  dialog.seek .keys {
+    display: none;
+  }
+  dialog.seek {
+    margin-top: 10px;
   }
   #nav.open {
     padding-bottom: 18px;

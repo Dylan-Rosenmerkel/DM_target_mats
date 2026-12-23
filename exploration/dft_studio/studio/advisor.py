@@ -50,6 +50,11 @@ PERTURBABLE = (
     'BLYP',
 )  # functionals with second derivatives in ph.x
 HEAVY = ('Pb', 'Bi', 'Tl', 'Hg', 'Po')
+HARD = {
+    'N',
+    'O',
+    'F',
+}  # at 350 eV their energy still falls by more than 1 eV per atom when the cutoff grows by a factor e
 
 
 def kgrid(cell, dk, flat=None):
@@ -293,6 +298,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'ecut',
             'Stress and volumes need a higher cutoff than energies do (otherwise the cell shrinks artificially).',
+        )
+    elif goal == 'relax' and kind != 'molecule' and HARD & set(els):
+        e = max(e, 450)
+        say(
+            'ecut',
+            f'{" and ".join(sorted(HARD & set(els)))}: these atoms hold their electrons in sharp orbitals, so the cell needs a higher cutoff than usual.',
         )
     soc = Z >= 49 and goal in ('scf', 'bands', 'gw') or goal == 'topology'
     centre = goal == 'topology' and S.inversion_centre(at) is not None

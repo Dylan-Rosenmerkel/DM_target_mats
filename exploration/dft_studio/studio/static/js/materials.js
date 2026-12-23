@@ -919,11 +919,21 @@ page('material', async (box, r) => {
         'button.danger',
         {
           onclick: guard(async () => {
-            if (confirm('Remove this material from your list? Its runs are kept.')) {
-              await api('delete_material', { id });
-              await refresh();
-              go('materials');
-            }
+            await api('delete_material', { id });
+            await refresh();
+            go('materials');
+            toast('Material removed. Its runs are kept.', {
+              label: 'Undo',
+              act: async () => {
+                const s = await api('save_material', {
+                  name: rec.name,
+                  structure: d.structure,
+                  note: rec.note || '',
+                });
+                await refresh();
+                go('material/' + s.id);
+              },
+            });
           }),
         },
         'Remove',
@@ -1070,7 +1080,7 @@ page('material', async (box, r) => {
             'button.sm',
             {
               onclick: guard(async () => {
-                const nme = prompt('Name for the new material', title + ' edited');
+                const nme = await ask('Name for the new material', title + ' edited');
                 if (nme) {
                   const s = await api('save_material', {
                     name: nme,

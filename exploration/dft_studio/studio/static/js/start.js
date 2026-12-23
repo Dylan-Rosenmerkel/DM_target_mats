@@ -66,6 +66,13 @@ function nav(name) {
       ),
       'DFT Studio',
     ),
+    h(
+      'button.seek',
+      { onclick: quickFind, title: 'Find anything' },
+      icon('<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>'),
+      h('span', 'Find'),
+      h('kbd', MAC ? '⌘ K' : 'Ctrl K'),
+    ),
     menu,
     PAGES.map(p =>
       p
@@ -114,7 +121,17 @@ async function start() {
   }
   window.addEventListener('hashchange', show);
   await show();
-  setInterval(() => document.hidden || S.snapshot || watch(), 9000);
+  setInterval(() => (document.hidden && !notifies()) || S.snapshot || watch(), 9000);
+}
+
+/* messages of the browser when a run ends while the page is in the background: a choice of this browser */
+const notifies = () => keep.get('notify', false) && window.Notification?.permission === 'granted';
+async function setNotify(on) {
+  if (on && (await Notification.requestPermission()) !== 'granted')
+    throw new Error('The browser does not allow messages from this page. Its site settings can change that.');
+  keep.set('notify', on);
+  if (on) toast('This browser will tell you when a run ends, also while the page is in the background.');
+  return on;
 }
 
 /* keeps the number of active runs up to date and says when one ends */
@@ -123,7 +140,18 @@ async function watch() {
     const old = new Map((S.jobs || []).map(j => [j.id, j.status]));
     S.jobs = (await api('jobs')).jobs;
     const ended = S.jobs.filter(j => old.get(j.id) === 'running' && j.status !== 'running');
-    for (const j of ended) toast(`${j.name}: ${j.status === 'done' ? 'done' : j.status}`);
+    for (const j of ended) {
+      const what = j.status === 'done' ? j.headline || 'done' : j.status;
+      toast(`${j.name}: ${what}`, { label: 'Open', act: () => go('run/' + j.id) });
+      if (document.hidden && notifies()) {
+        const n = new Notification(j.name, { body: what, tag: j.id });
+        n.onclick = () => {
+          window.focus();
+          go('run/' + j.id);
+          n.close();
+        };
+      }
+    }
     const now = S.jobs.filter(j => j.status === 'running').length;
     const badge = document.querySelector('#nav .badge');
     if (String(now || '') !== (badge ? badge.textContent : '')) nav(route().name);

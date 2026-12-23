@@ -149,11 +149,52 @@ async function api(path, body) {
   if (!r.ok) throw new Error((d && d.error) || r.statusText);
   return d;
 }
-function toast(t) {
-  const e = h('div', t);
+/* a short message; undo: {label, act} adds a button and leaves more time to press it */
+function toast(t, undo) {
+  const e = h(
+    'div',
+    t,
+    undo &&
+      h(
+        'button',
+        {
+          onclick: () => {
+            e.remove();
+            guard(undo.act)();
+          },
+        },
+        undo.label,
+      ),
+  );
   document.getElementById('toast').append(e);
-  setTimeout(() => e.remove(), 5200);
+  setTimeout(() => e.remove(), undo ? 12000 : 5200);
 }
+/* one line of text asked for in a window; resolves to null when it is closed */
+const ask = (title, value, does = 'Save') =>
+  new Promise(done => {
+    let answer = null;
+    const inp = h('input', { value, maxlength: 100, 'aria-label': title });
+    const box = dialog(
+      title,
+      h(
+        'form.gap',
+        {
+          onsubmit: e => {
+            e.preventDefault();
+            answer = inp.value.trim() || null;
+            box.close();
+          },
+        },
+        inp,
+        h('div', h('button.primary', { type: 'submit' }, does)),
+      ),
+      false,
+    );
+    box.classList.add('small');
+    box.addEventListener('close', () => done(answer));
+    inp.focus();
+    inp.select();
+  });
 const guard =
   f =>
   async (...a) => {

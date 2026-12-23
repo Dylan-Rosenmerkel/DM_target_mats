@@ -213,6 +213,14 @@ def script(job):
         imp.append('from gpaw.spinorbit import soc_eigenstates')
     if g == 'topology':
         imp[imp.index('from gpaw.mpi import world')] = 'from gpaw.mpi import serial_comm, world'
+    if g == 'relax' and p.get('relax_cell'):
+        at = imp.index('from ase import Atoms') + 1
+        imp[at:at] = [
+            'from ase.calculators.calculator import Calculator, all_changes',
+            'from ase.calculators.mixing import SumCalculator',
+            'from ase.constraints import FixSymmetry',
+            'from ase.filters import FrechetCellFilter',
+        ]
     if g == 'gw':
         imp.insert(imp.index('import time'), 'import shutil')
         imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0, EXXVXCCalculator')
@@ -325,18 +333,20 @@ if not gap['metal']:
 
 
 DOWNHILL = '''
-def downhill(target, fmax, steps, log, each=None, at=None):
+def downhill(target, fmax, steps, log, each=None, at=None, search=True):
     """Move the atoms until the largest force is below fmax; True when that worked.
     BFGS with a line search needs fewer force calculations than plain BFGS (half as many for a vacancy in silicon). If a
     search gives up, plain BFGS carries on from there.
-    each: called after every step. at: (done, total, label) for the progress display when there is no such function."""
+    each: called after every step. at: (done, total, label) for the progress display when there is no such function.
+    search: False when the cell moves. The number of plane waves then changes in jumps and the energy with it, which misleads a
+    line search; the forces and the stress stay smooth."""
     from ase.optimize import BFGS, BFGSLineSearch
 
     def show():
         f = np.linalg.norm(target.get_forces(), axis=1).max()
         progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
 
-    for method in (BFGSLineSearch, BFGS):
+    for method in (BFGSLineSearch, BFGS) if search else (BFGS,):
         mover = method(target, logfile=log)
         if each or at:
             mover.attach(each or show)
@@ -348,36 +358,81 @@ def downhill(target, fmax, steps, log, each=None, at=None):
 '''
 
 
+CELL = '''
+
+class BasisStress(Calculator):
+    """The part of the stress that GPAW leaves out. With a fixed cutoff a larger cell holds more plane waves, and that lowers the
+    energy. Without this term the cell shrinks: by 7 % in length for cubic BN at 350 eV.
+    slope: change of the energy with the logarithm of the cutoff, eV."""
+
+    implemented_properties = ['energy', 'forces', 'stress']
+
+    def __init__(self, slope):
+        super().__init__()
+        self.slope = slope
+
+    def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
+        super().calculate(atoms, properties, system_changes)
+        pull = 2 / 3 * self.slope / atoms.get_volume()
+        self.results = {'energy': 0.0, 'forces': np.zeros((len(atoms), 3)), 'stress': np.array([pull] * 3 + [0.0] * 3)}
+
+
+# ---- how the energy depends on the cutoff
+E = []
+for x in (0.95, 1.05):
+    progress(0, STEPS, f'Effect of the cutoff on the stress: {x * ECUT:.0f} eV')
+    trial = atoms.copy()
+    attach(trial, mode=PW(x * ECUT))
+    E.append(trial.get_potential_energy())
+SLOPE = (E[1] - E[0]) / 0.1
+save(basis_pressure_GPa=float(-2 / 3 * SLOPE / atoms.get_volume() * 160.21766))
+'''
+
+
 def _relax(p, s, o, f, c):
     cell = p.get('relax_cell')
     return (
         DOWNHILL
         + f"""
 
-# ---- move the atoms{' and the cell' if cell else ''} downhill until the largest force is below FMAX
-{'from ase.filters import FrechetCellFilter' if cell else ''}
+STEPS = {int(o.get('max_steps', 60))}                      # give up after this many
 FMAX = {float(p['fmax']):g}                   # eV/Angstrom
+"""
+        + (CELL if cell else '')
+        + f"""
+
+# ---- move the atoms{' and the cell' if cell else ''} downhill until the largest force is below FMAX
 calc = attach(atoms)
-frames = []
+{
+            '''atoms.calc = SumCalculator([atoms.calc, BasisStress(SLOPE)])
+atoms.set_constraint(FixSymmetry(atoms, symprec=1e-3))        # rounding errors must not lower the symmetry on the way
+'''
+            if cell
+            else ''
+        }frames = []
 
 
 def record():
     f = atoms.get_forces()
     frames.append({{'cell': atoms.cell[:].tolist(), 'pos': atoms.get_scaled_positions(wrap=False).tolist(), 'e': float(atoms.get_potential_energy()),
-                   'fmax': float(np.linalg.norm(f, axis=1).max()){", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)" if cell else ''}}})
-    save(relax={{'symbols': atoms.get_chemical_symbols(), 'frames': frames, 'target': FMAX, 'cell': {bool(cell)}}}, energy_eV=frames[-1]['e'])
-    progress(len(frames), {int(o.get('max_steps', 60))}, f"Relaxation step {{len(frames)}}: largest force {{frames[-1]['fmax']:.3f}} eV/A")
-
-
-save(converged=downhill({'FrechetCellFilter(atoms)' if cell else 'atoms'}, FMAX, {int(o.get('max_steps', 60))}, 'relax.log', record))
-""".replace('\n\nFMAX', '\nFMAX')
-        + (
-            """
-# ---- the plane-wave basis was chosen for the starting cell: one fresh calculation in the final cell removes that error
-"""
+                   'fmax': float(np.linalg.norm(f, axis=1).max()){
+            ", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)"
             if cell
-            else '\n# ---- final electronic structure\n'
-        )
+            else ''
+        }}})
+    save(relax={{'symbols': atoms.get_chemical_symbols(), 'frames': frames, 'target': FMAX, 'cell': {
+            bool(cell)
+        }}}, energy_eV=frames[-1]['e'])
+    progress(len(frames), STEPS, f"Relaxation step {{len(frames)}}: largest force {{frames[-1]['fmax']:.3f}} eV/A")
+
+
+save(converged=downhill({'FrechetCellFilter(atoms)' if cell else 'atoms'}, FMAX, STEPS, 'relax.log', record{
+            ', search=False' if cell else ''
+        }))
+
+# ---- final electronic structure
+"""
+        + ('atoms.set_constraint()\n' if cell else '')
         + """calc = attach(atoms)
 energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)

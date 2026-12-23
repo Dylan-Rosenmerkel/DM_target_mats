@@ -2,9 +2,9 @@
 'use strict';
 
 /* ---- methods */
-page('methods', async box => {
+page('methods', async (box, r) => {
   const F = S.boot.functionals;
-  const detail = h('div.card', functionalFacts(fn('PBE')));
+  const detail = h('div.card', functionalFacts(fn(r.args[0] || 'PBE')));
   const list = functionalList(F, null, null, f => {
     clear(detail, functionalFacts(f));
     detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -136,24 +136,37 @@ function libxcTable() {
 }
 
 /* ---- toolbox */
-page('toolbox', box => {
+page('toolbox', (box, r) => {
+  const at = r.args[0];
   add(box, [
     head('Toolbox', 'Quick answers that need no DFT run.'),
     h(
       'div.card.stack',
-      more('Convert units', 'energy, wavelength, momentum, dark-matter mass', unitsBox),
+      more('Convert units', 'energy, wavelength, momentum, dark-matter mass', unitsBox, at === 'units'),
       more(
         'Carriers and Fermi level',
         'how doping and temperature set the number of electrons and holes',
         () => carrierBox(),
+        at === 'carriers',
       ),
-      more('Band diagram of a junction', 'bending and depletion width', () => bandBending()),
-      more('Bands without DFT', 'empirical pseudopotentials for 14 semiconductors', modelBands),
-      more('Solar-cell limit', 'best possible efficiency for a gap', solarBox),
+      more(
+        'Band diagram of a junction',
+        'bending and depletion width',
+        () => bandBending(),
+        at === 'junction',
+      ),
+      more(
+        'Bands without DFT',
+        'empirical pseudopotentials for 14 semiconductors',
+        modelBands,
+        at === 'model',
+      ),
+      more('Solar-cell limit', 'best possible efficiency for a gap', solarBox, at === 'solar'),
       more(
         'Hydrogen model of a dopant or exciton',
         'binding energy and size from mass and dielectric constant',
         hydrogenBox,
+        at === 'hydrogen',
       ),
     ),
   ]);
@@ -451,7 +464,17 @@ page('settings', box => {
               getPseudos(show),
               h('span.small.muted', '72 elements, with and without spin-orbit coupling'),
             ),
-        h('p.small.muted', 'Runs are kept in ', h('span.mono', S.boot.work)),
+        !S.snapshot &&
+          'Notification' in window &&
+          check('Tell me when a run ends, also while this page is in the background', notifies(), v =>
+            guard(setNotify)(v).then(on => on || show()),
+          ),
+        h(
+          'p.small.muted',
+          'Runs are kept in ',
+          h('span.mono', S.boot.work),
+          '. Deleted runs stay in the folder "deleted" for 30 days.',
+        ),
       ),
     ),
     h(

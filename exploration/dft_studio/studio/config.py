@@ -23,6 +23,7 @@ def _work():
 
 WORK = _work()
 JOBS, USER = os.path.join(WORK, 'jobs'), os.path.join(WORK, 'user_materials')
+TRASH = os.path.join(WORK, 'deleted')
 CONFIG = os.path.join(WORK, 'config.json')
 EXAMPLES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'examples')
 DEFAULTS = {

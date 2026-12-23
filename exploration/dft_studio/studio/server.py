@@ -309,6 +309,12 @@ def open_results(q):
 
 def job_action(q):
     a, d = q['action'], runner.folder(q['id'])
+    if a == 'restore':
+        gone = os.path.join(config.TRASH, q['id'])
+        if os.path.exists(d) or not os.path.isdir(gone):
+            raise Bad('This run cannot be brought back.')
+        os.rename(gone, d)
+        return {'ok': True}
     if not os.path.exists(os.path.join(d, 'job.json')):
         raise Bad('no such run')
     if runner.is_example(q['id']):
@@ -331,14 +337,33 @@ def job_action(q):
     if a == 'delete':
         if runner.state(d)['status'] == 'running':
             raise Bad('Stop the run first.')
-        shutil.rmtree(d)
+        os.makedirs(config.TRASH, exist_ok=True)
+        gone = os.path.join(config.TRASH, q['id'])
+        shutil.rmtree(gone, ignore_errors=True)
+        os.rename(d, gone)
+        os.utime(gone)  # kept from today on
         return {'deleted': q['id']}
+    if a == 'star':
+        j = read_json(os.path.join(d, 'job.json'))
+        j['star'] = bool(q.get('text'))
+        write_json(os.path.join(d, 'job.json'), j)
+        return {'star': j['star']}
     if a in ('rename', 'note'):
         j = read_json(os.path.join(d, 'job.json'))
         j['name' if a == 'rename' else 'note'] = str(q['text'])[: 100 if a == 'rename' else 4000]
         write_json(os.path.join(d, 'job.json'), j)
         return {'ok': True}
     raise Bad('unknown action')
+
+
+def empty_trash(days=30):
+    """Removes for good what the user deleted more than `days` ago."""
+    if not os.path.isdir(config.TRASH):
+        return
+    for i in os.listdir(config.TRASH):
+        d = os.path.join(config.TRASH, i)
+        if time.time() - os.path.getmtime(d) > days * 86400:
+            shutil.rmtree(d, ignore_errors=True)
 
 
 def proposals(q):
@@ -679,6 +704,7 @@ def main(argv=None):
     a = a.parse_args(argv)
     os.makedirs(config.JOBS, exist_ok=True)
     sweep()
+    empty_trash()
     s = None
     for p in range(a.port, a.port + 20):
         try:

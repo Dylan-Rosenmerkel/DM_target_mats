@@ -605,6 +605,8 @@ def listing(examples=False):
                 'step_label',
                 'after',
                 'material_id',
+                'star',
+                'note',
             )
         }
         o.update(
@@ -662,8 +664,15 @@ def summary(d, j):
                 a = S.conventional(at).cell.lengths()[0] * (r['eos']['V0'] / at.get_volume()) ** (1 / 3)
                 t = f'a {a:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
             elif g == 'relax' and r.get('relax', {}).get('frames'):
-                x = r['relax']['frames'][-1].get('fmax')
-                t = f'{len(r["relax"]["frames"])} steps' + ('' if x is None else f', force {x:.3f} eV/A')
+                x = analysis.relaxation(r['relax'])
+                if x['usual']:
+                    t = ', '.join(f'{n} {v:.3f}' for n, v in x['usual']) + f' A, volume {x["volume"]:+.1f} %'
+                elif x['moved'] is not None:
+                    t = f'atoms moved by {x["moved"]:.3f} A' if x['moved'] > 5e-4 else 'already at rest'
+                else:
+                    t = f'{len(r["relax"]["frames"])} steps'
+                if r.get('converged') is False:
+                    t += ', not finished'
             elif g == 'topology' and r.get('topology'):
                 s = analysis.sections(j, r, d)
                 x = s['extra'].get('topology')
@@ -810,7 +819,7 @@ def workload(job, at, npw, nb, nk, ne):
     scf = solve(nk)
     nv = max(1, ne // 2)
     if g == 'relax':
-        return scf * (1 + min(40, 5 + na * 0.5) * 0.6)
+        return scf * (1 + min(40, 5 + na * 0.5) * 0.6 + (2 if p.get('relax_cell') and en == 'gpaw' else 0))
     if g == 'bands':
         return scf + solve(int(o.get('npoints') or 120), b=nb + 8) + 5 * solve(nk)
     if g == 'dos':

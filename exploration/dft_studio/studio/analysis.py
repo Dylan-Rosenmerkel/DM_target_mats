@@ -8,6 +8,7 @@ import math
 import os
 
 import numpy as np
+from ase import Atoms
 
 from . import advisor, manybody
 from . import methods as M
@@ -553,6 +554,30 @@ def best_gap(r):
     return grid if (grid or {}).get('gap') is not None and grid['gap'] < path['gap'] - 0.002 else path
 
 
+def relaxation(relax):
+    """What a relaxation changed: lengths of the lattice vectors before and after (Angstrom), the lattice constants of the usual cell,
+    the volume (per cent) and the largest movement of an atom (Angstrom)."""
+    a, b = relax['frames'][0], relax['frames'][-1]
+    p, q = np.array(a['cell']), np.array(b['cell'])
+    moved = None
+    if a.get('pos') and b.get('pos'):
+        d = np.array(b['pos']) - np.array(a['pos'])
+        moved = float(np.linalg.norm((d - np.round(d)) @ q, axis=1).max())
+    usual = []
+    if relax.get('cell') and b.get('pos'):
+        at = Atoms(relax['symbols'], cell=q, scaled_positions=b['pos'], pbc=True)
+        for n, x in zip('abc', S.conventional(at).cell.lengths(), strict=False):
+            if not any(abs(x - y) < 2e-3 for _, y in usual):
+                usual.append((n, float(x)))
+    return {
+        'before': np.linalg.norm(p, axis=1).tolist(),
+        'after': np.linalg.norm(q, axis=1).tolist(),
+        'usual': usual,
+        'volume': float(100 * (abs(np.linalg.det(q)) / abs(np.linalg.det(p)) - 1)),
+        'moved': moved,
+    }
+
+
 def sections(job, r, folder):
     """[{id, title, items, ...}]: the readable output of one run. Charts are drawn by the interface from the same dictionary."""
     g = job['goal']
@@ -675,12 +700,17 @@ def sections(job, r, folder):
             }
         )
     if r.get('relax', {}).get('frames'):
-        F = r['relax']['frames']
+        F, c = r['relax']['frames'], relaxation(r['relax'])
         a, b = F[0], F[-1]
-        from ase.geometry import cell_to_cellpar
-
-        I = [
-            item('Steps', len(F)),
+        I = []
+        if r['relax'].get('cell'):
+            I += [
+                item(f'Lattice constant {n}', x, 'A', 'Of the usual cell of this crystal')
+                for n, x in c['usual']
+            ] + [item('Volume change', round(c['volume'], 2), '%', 'From the start')]
+        elif c['moved'] is not None:
+            I.append(item('Largest atom movement', _small(c['moved']), 'A'))
+        I += [
             item('Energy gained', (a['e'] - b['e']) * 1000 / len(at), 'meV/atom'),
             item(
                 'Largest force now',
@@ -688,25 +718,24 @@ def sections(job, r, folder):
                 'eV/A',
                 f'Target {r["relax"]["target"]:.2g} eV/A' if r['relax'].get('target') else '',
             ),
+            item('Steps', len(F)),
         ]
-        if a.get('pos') and b.get('pos'):
-            d = np.array(b['pos']) - np.array(a['pos'])
-            d -= np.round(d)
-            far = np.linalg.norm(d @ np.array(b['cell']), axis=1).max()
-            I.append(item('Largest atom movement', _small(far), 'A'))
         if r['relax'].get('cell'):
-            p, q = cell_to_cellpar(np.array(a['cell'])), cell_to_cellpar(np.array(b['cell']))
             I += [
-                item(f'Lattice vector {n}', q[i], 'A', f'{100 * (q[i] / p[i] - 1):+.2f} % from the start')
-                for i, n in enumerate('abc')
-            ] + [
-                item(
-                    'Volume change',
-                    100
-                    * (abs(np.linalg.det(np.array(b['cell']))) / abs(np.linalg.det(np.array(a['cell']))) - 1),
-                    '%',
-                )
+                item(f'Lattice vector {n}', q, 'A', f'{100 * (q / p - 1):+.2f} % from the start')
+                for n, p, q in zip('abc', c['before'], c['after'])
             ]
+            if c['moved'] is not None:
+                I.append(item('Largest atom movement', _small(c['moved']), 'A', 'Relative to the cell'))
+        if r.get('basis_pressure_GPa') is not None:
+            I.append(
+                item(
+                    'Pressure added for the cutoff',
+                    round(r['basis_pressure_GPa'], 2),
+                    'GPa',
+                    'A larger cell holds more plane waves; the stress of the program leaves that out. Measured at the start and added.',
+                )
+            )
         out.append({'id': 'relax', 'title': 'Relaxation', 'items': I})
     if (r.get('eos') or {}).get('V0'):
         e = r['eos']

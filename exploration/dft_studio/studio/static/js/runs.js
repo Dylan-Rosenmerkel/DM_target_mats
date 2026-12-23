@@ -23,6 +23,18 @@ const progressBar = f =>
 const active = s => s === 'running' || s === 'queued';
 const jobFile = (id, name) => `/api/file?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}`;
 
+/* deletes runs; the message offers them back */
+const remove = guard(async L => {
+  for (const { id } of L) await api('job', { id, action: 'delete' });
+  toast(L.length === 1 ? 'Run deleted' : `${L.length} runs deleted`, {
+    label: 'Undo',
+    act: async () => {
+      for (const { id } of L) await api('job', { id, action: 'restore' });
+      show();
+    },
+  });
+});
+
 /* ---- list of runs */
 page('runs', async box => {
   let filter = 'all';
@@ -35,6 +47,7 @@ page('runs', async box => {
     done: j => j.status === 'done',
     problem: j => ['failed', 'stopped'].includes(j.status),
     draft: j => ['draft', 'exported'].includes(j.status),
+    star: j => j.star,
   };
   const row = j => {
     const time =
@@ -43,7 +56,12 @@ page('runs', async box => {
       'a.run',
       { href: '#/run/' + j.id },
       runPicture(j),
-      h('div', h('b', j.step_label || j.name), h('small', goal(j.goal).name, ', ', chem(j.formula))),
+      h(
+        'div',
+        h('b', j.star && h('span.star', { title: 'Starred' }, '★ '), j.step_label || j.name),
+        h('small', goal(j.goal).name, ', ', chem(j.formula)),
+        j.note && h('small.note', j.note.split('\n')[0]),
+      ),
       h(
         'div',
         j.status === 'running'
@@ -82,7 +100,9 @@ page('runs', async box => {
       j =>
         FILTER[filter](j) &&
         (!text ||
-          `${j.name} ${j.formula} ${j.functional} ${xcName(j)} ${j.goal}`.toLowerCase().includes(text)),
+          `${j.name} ${j.formula} ${j.functional} ${xcName(j)} ${j.goal} ${goal(j.goal).name} ${j.note || ''}`
+            .toLowerCase()
+            .includes(text)),
     );
     if (!jobs.length)
       return clear(
@@ -100,7 +120,19 @@ page('runs', async box => {
           ),
         ),
       );
-    if (!L.length) return clear(body, h('div.empty', h('p', 'Nothing matches this filter.')));
+    if (!L.length)
+      return clear(
+        body,
+        h(
+          'div.empty',
+          h(
+            'p',
+            filter === 'star' && !text
+              ? 'Open a run and press the star next to its name to keep it here.'
+              : 'Nothing matches this filter.',
+          ),
+        ),
+      );
     const groups = new Map();
     for (const j of L) {
       const k = j.group || j.id;
@@ -139,7 +171,20 @@ page('runs', async box => {
       );
     }
     flush();
-    return clear(body, blocks);
+    return clear(
+      body,
+      filter === 'problem' &&
+        !S.snapshot &&
+        h(
+          'div',
+          h(
+            'button',
+            { onclick: () => remove(L).then(load) },
+            L.length === 1 ? 'Delete this run' : `Delete these ${L.length} runs`,
+          ),
+        ),
+      blocks,
+    );
   };
   const load = async () => {
     jobs = (await api('jobs')).jobs;
@@ -164,6 +209,7 @@ page('runs', async box => {
           ['done', 'Done'],
           ['problem', 'Failed or stopped'],
           ['draft', 'Drafts'],
+          ['star', 'Starred'],
         ],
         filter,
         v => {
@@ -1566,6 +1612,7 @@ async function structureFromRun(id) {
 /* ---- relaxations: the forces and the energy step by step, and the atoms of one step */
 function relaxCharts({ frames: F, target }, id) {
   const x = F.map((_, i) => i + 1);
+  if (F.length < 2) return [h('div.msg', 'The structure was at rest from the start: nothing had to move.')];
   return [
     F.every(f => f.fmax != null && f.fmax < 1e-5)
       ? h('div.msg', 'The forces on the atoms are zero by symmetry. Only the cell is adjusted.')
@@ -1765,7 +1812,6 @@ class RunPage {
   act(action, text) {
     return guard(async () => {
       await api('job', { id: this.d.job.id, action, text });
-      if (action === 'delete') return go('runs');
       return this.reload();
     });
   }
@@ -1774,7 +1820,17 @@ class RunPage {
     const { job, state } = this.d;
     const s = state.status;
     const B = [];
-    if (active(s)) B.push(h('button.danger', { onclick: this.act('stop') }, 'Stop'));
+    if (active(s)) {
+      B.push(h('button.danger', { onclick: this.act('stop') }, 'Stop'));
+      if (!notifies() && 'Notification' in window)
+        B.push(
+          h(
+            'button',
+            { onclick: guard(async () => (await setNotify(true)) && this.reload()) },
+            'Tell me when it ends',
+          ),
+        );
+    }
     if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs && !job.imported)
       B.push(h('button.primary', { onclick: this.act('start') }, s === 'draft' ? 'Start' : 'Start again'));
     B.push(
@@ -1803,11 +1859,6 @@ class RunPage {
         'p',
         'This run came with Studio. "Repeat with changes" makes your own copy with any settings you like.',
       );
-    const rename = () => {
-      const t = prompt('New name', job.name);
-      if (t) this.act('rename', t)();
-    };
-    const remove = () => confirm('Delete this run and its files?') && this.act('delete')();
     return h(
       'div.gap',
       field(
@@ -1818,12 +1869,44 @@ class RunPage {
           onchange: e => this.act('note', e.target.value)(),
         }),
       ),
-      h(
-        'div.row',
-        h('button', { onclick: rename }, 'Rename'),
-        state.status !== 'running' && h('button.danger', { onclick: remove }, 'Delete'),
-      ),
+      state.status !== 'running' &&
+        h('div', h('button.danger', { onclick: () => remove([job]).then(() => go('runs')) }, 'Delete')),
     );
+  }
+
+  /* the name, with a star and a pen */
+  title() {
+    const { job } = this.d;
+    if (isExample(job.id) || S.snapshot) return job.name;
+    const starred = !!job.star;
+    return [
+      job.name,
+      h(
+        'span.marks',
+        h(
+          'button.quiet',
+          {
+            'aria-pressed': String(starred),
+            title: starred ? 'Remove the star' : 'Star: keep it at hand under Runs, Starred',
+            onclick: this.act('star', !starred),
+          },
+          icon(
+            `<path d="M12 4l2.5 5.2 5.5.8-4 4 1 5.7-5-2.7-5 2.7 1-5.7-4-4 5.5-.8z"${starred ? ' fill="currentColor"' : ''}/>`,
+          ),
+        ),
+        h(
+          'button.quiet',
+          {
+            title: 'Rename',
+            onclick: async () => {
+              const t = await ask('Name of this run', job.name);
+              if (t) this.act('rename', t)();
+            },
+          },
+          icon('<path d="M5 19l1-4L16 5l3 3L9 18z"/>'),
+        ),
+      ),
+    ];
   }
 
   draw() {
@@ -1851,8 +1934,9 @@ class RunPage {
           link('#/sheet/' + encodeURIComponent(job.group), job.group_name || 'Property sheet'),
         ],
       ),
-      head(job.name, h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
+      head(this.title(), h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
       h('div.row', { style: { margin: '-10px 0 30px' } }, this.buttons()),
+      job.note && h('p.lab', job.note),
       h('div.grid.side', main, this.side(live)),
     );
     if (live) live.look(d);
@@ -1984,9 +2068,7 @@ class RunPage {
         'div.card.stack',
         rest.map(s => more(s.title, gist([s]), () => h('div.gap', inside(s)))),
         extra,
-        more('Settings, files and notes', 'to repeat, cite, download or rename this run', () =>
-          this.settings(),
-        ),
+        more('Settings, files and notes', 'to repeat, cite or download this run', () => this.settings()),
       ),
     );
   }
@@ -2063,7 +2145,9 @@ class RunPage {
             )
           : h('p.muted', 'None yet.'),
       ),
-      more('About this run', isExample(d.job.id) ? 'an example' : 'notes, rename, delete', () => this.own()),
+      more('About this run', isExample(d.job.id) ? 'an example' : 'write a note, delete it', () =>
+        this.own(),
+      ),
     );
   }
 
