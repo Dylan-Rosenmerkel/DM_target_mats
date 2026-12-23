@@ -109,3 +109,9 @@ def test_boron_in_rows_2x1():
 def test_strain_energy_of_the_fixed_cell_height():
     import order_energy as O
     e = O.strain_energy(dict(eps_Si=-0.0152, eps_X=-0.0163), 5.469**2 * 26.2); assert 0.08 < e < 0.10 and O.strain_energy(dict(eps_Si=0, eps_X=0), 784) == 0
+
+
+def test_antimonide_film_on_buried_boron():
+    c, sym, frac = M.cell('AlSb', 'III', 7.0, wet='BP', sub=True)
+    assert {s: sym.count(s) for s in set(sym)} == {'Si': 20, 'B': 2, 'P': 4, 'Al': 8, 'Sb': 6}
+    assert 5 * (sym.count('P') + sym.count('Sb')) + 3 * (sym.count('B') + sym.count('Al')) + 4 * 20 == 160       # two electrons per bond, 80 bonds

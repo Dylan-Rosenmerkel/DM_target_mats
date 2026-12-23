@@ -91,6 +91,12 @@ def t_max(et, eint, goal=1.39e-5, **kw):
     return min(direct, brentq(lambda t: np.log(dark_steps(et, eint, t, **kw) / goal), 8, 300))
 
 
+
+def gap_gainsb(x):
+    """Gap of Ga(x)In(1-x)Sb in eV at low temperature, relaxed (Vurgaftman et al. 2001). Its valence band moves by only 0.03 eV from InSb to GaSb."""
+    return 0.235 * (1 - x) + 0.812 * x - 0.415 * x * (1 - x)
+
+
 if __name__ == '__main__':
     print('s = %.1e (DK 6.6e8 eV/cm) ... %.1e cm/s (13e8)' % (speed(6.6e8), speed(13e8)))
     print('| level (eV) | vf (eV) | T | first crossing | with repeats | slow return | share back | lost, DK 6.6e8 | lost, DK 13e8 | escape at 40 K (s) |')
@@ -104,3 +110,6 @@ if __name__ == '__main__':
     print('\nhighest temperature (K) for the dark goal, contact level as a stepping stone\n| Ec(film) - Ev(Si) (eV) | no level | ' + ' | '.join('level %.2f' % e for e in (.05, .10, .12, .15, .17, .20)) + ' |\n|---|---|---|---|---|---|---|---|')
     for ei in (0.16, 0.20, 0.24, 0.30):
         print('| %.2f | %.0f | ' % (ei, t_max(None, ei)) + ' | '.join('%.0f' % t_max(e, ei) for e in (.05, .10, .12, .15, .17, .20)) + ' |')
+    print('\nGa(x)In(1-x)Sb on buried boron: highest temperature (K) for contact levels at +0.02 / +0.07 / +0.12 eV\n| x | gap (eV) | Ev(film) = 0 | -0.08 | -0.15 |\n|---|---|---|---|---|')
+    for x in (0, 0.2, 0.4, 0.5, 0.6, 1):
+        print('| %.1f | %.2f | ' % (x, gap_gainsb(x)) + ' | '.join(' / '.join('%.0f' % t_max(e, gap_gainsb(x) + ev) for e in (.02, .07, .12)) for ev in (0, -.08, -.15)) + ' |')
