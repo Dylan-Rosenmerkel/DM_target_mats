@@ -88,26 +88,30 @@ def run(X, side, np_, na=9, nb=9, wet=None):
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
+def best(r):
+    return r.get('strain', r['relaxed'])['dEv_av']
+
+
 def summary():
     a = json.load(open(RES))
-    print('| film | contact | Ev(X) - Ev(Si) before spin-orbit (eV), rigid / relaxed | point-charge shift against (110) | stack gap |\n|---|---|---|---|---|')
+    print('| film | contact | Ev(X) - Ev(Si) before spin-orbit (eV), rigid / relaxed / corrected for leftover strain (strain_refs.py) | point-charge shift against (110) | stack gap |\n|---|---|---|---|---|')
     for r in a.values():
-        print('| %s | group-%s | %+.2f / %+.2f | %+.2f | %.2f |' % (r['X'] + (' (%s at the contact)' % r['wet'] if r.get('wet') else ''), r['side'], r['rigid']['dEv_av'], r['relaxed']['dEv_av'], r['ideal'], r['relaxed']['gap']))
+        print('| %s | group-%s | %+.2f / %+.2f / %s | %+.2f | %.2f |' % (r['X'] + (' (%s at the contact)' % r['wet'] if r.get('wet') else ''), r['side'], r['rigid']['dEv_av'], r['relaxed']['dEv_av'], '%+.2f' % r['strain']['dEv_av'] if 'strain' in r else 'to do', r['ideal'], r['relaxed']['gap']))
     for X in sorted({k.rsplit('_', 1)[0] for k in a}):
         if X + '_III' in a and X + '_V' in a:
-            v = [[a[X + '_' + s][k]['dEv_av'] for s in ('III', 'V')] for k in ('rigid', 'relaxed')]
+            v = [[best(a[X + '_' + s]) if k == 'relaxed' else a[X + '_' + s][k]['dEv_av'] for s in ('III', 'V')] for k in ('rigid', 'relaxed')]
             print('%s: V minus III %.2f / %.2f eV (point charges %.2f); mean = estimate of the (110) value %+.2f / %+.2f eV' % (X, *[q[1] - q[0] for q in v], 2 * a[X + '_V']['ideal'], *[sum(q) / 2 for q in v]))
 
 
 FILMS = {'InAs': (0.415, 0.07, 15.2, 6.058), 'InAs0.8Sb0.2': (0.30, 0.19, 15.5, 6.14), 'InAs0.7Sb0.3': (0.25, 0.25, 15.7, 6.18), 'InSb': (0.235, 0.66, 16.8, 6.479)}
 
 
-def transfer(key='relaxed', goal=1.39e-5):
+def transfer(goal=1.39e-5):
     """Contact term measured on GaP carried over to larger films with 1/(eps a); a between silicon's and the film's own lattice.
     FILMS: gap, Ev(X) - Ev(Si) through (110) (+-0.1), eps, a. T: where hole emission across Ec(X) - Ev(Si) meets the dark goal (holes/pixel/day)."""
     from scipy.optimize import brentq
     sys.path.insert(0, os.path.join(HERE, '..', 'ifx')); import lowT
-    a = json.load(open(RES)); half = 0.5 * (a['GaP_V'][key]['dEv_av'] - a['GaP_III'][key]['dEv_av'])
+    a = json.load(open(RES)); half = 0.5 * (best(a['GaP_V']) - best(a['GaP_III']))
     print('\nindium contact, contact term %.3f eV on GaP\n| film | gap | Ev through (110) | shift | Ev(X) - Ev(Si) | Ec(X) - Ev(Si) | T max of the contact (K) |\n|---|---|---|---|---|---|---|' % half)
     for X, (eg, dv, eps, al) in FILMS.items():
         s = half * (EPS['Si'] + EPS['GaP']) / (EPS['Si'] + eps); r = [-s, -s * A_SI / al]; e = [eg + dv + q for q in r]

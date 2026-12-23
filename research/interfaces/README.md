@@ -965,11 +965,17 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   Ec(InAs) - Ev(Si) = 0.23 to 0.25 eV, which meets the dark goal up to 41-46 K. InAs0.8Sb0.2 also fits (Ev -0.07 to -0.04), InAs0.7Sb0.3 just misses, InSb is far off.
   The allowed shift for InAs has two ends: at least -0.10 (holes must flow) and at most about -0.26 at 41-46 K (else silicon electrons hop into InAs). We sit near the second end, and the starting
   value +0.07 is only good to +-0.1 eV; running colder widens the window (0.16 eV of barrier is enough at 30 K).
-- Running next: the same film with In and As as the contact atoms, and GaP|Si(110) as an independent check of the midpoint (-0.31 eV).
+- **With indium and arsenic as the contact atoms the shift stays: -0.68 eV** (gallium contact -0.62). Raw value -0.58; the cell had started too tall and left the layers stretched by 1.5 % (Si)
+  and 2.4 % (film), so both bulk references were recomputed at the relaxed spacing (`dft/strain_refs.py`). For the plain GaP contacts this correction is only 6 to 12 meV.
+- Running next: the arsenic-first contact, and GaP|Si(110) as an independent check of the midpoint (-0.31 eV).
 - Measured GaP|Si offsets scatter between 0.3 and 1.1 eV
   ([Romanyuk et al.](https://pdf.arxiv.org/pdf/2206.08819), who also suspect the contact plane), about the spread expected for two contacts 0.6 eV apart; they themselves get 0.6 +- 0.1 eV on As-terminated Si(100).
   Earlier DFT is said to find a contact with a mixed Si/Ga plane the most stable ([Vienna group](https://uscholar.univie.ac.at/detail/o:936698.pdf), not read yet). Two neutral, inequivalent contacts are also what explained Ge between GaAs and AlAs ([Biasiol et al., PRL 69, 1283](https://dx.doi.org/10.1103/physrevlett.69.1283)).
 - Open: whether growth gives one contact over the whole wafer (a patch of the wrong kind sits ~0.6 eV higher and traps holes), and whether the shift carries over to a relaxed, 11.5 % mismatched InAs film.
+
+**2026-12-23, germanium with half an Al-P layer (queue 94).** Relaxed, stack gap 0.33 eV. The layer lowers strained Ge on Si(100) by 0.57 to 0.62 eV (against the older Si|Ge stack; a
+baseline with the same settings is queued), from about +0.94 to +0.37 eV with spin-orbit coupling. In silicon alone the same layer gave 0.65 eV, so it acts almost the same under another film. A
+relaxed Ge film (+0.50 eV) would end near -0.1 eV, where holes flow into silicon. Measured layers of this kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
 
 ## 4. Next steps (in order)
 
