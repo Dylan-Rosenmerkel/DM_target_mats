@@ -221,8 +221,6 @@ function junctionBuilder(box, r) {
         items([
           { label: 'Size', value: ATOMS(i.natoms) },
           { label: 'Strain put on the upper side', value: tidy(100 * i.strain), unit: '%' },
-          { label: 'Cell height', value: i.height, unit: 'A' },
-          { label: 'Area', value: i.match.area, unit: 'Å²' },
         ]),
         size === 'warn' &&
           h(
@@ -288,6 +286,7 @@ function junctionBuilder(box, r) {
                   h('tbody', rows),
                 ),
               ),
+              h('p.muted.small', `The cell on screen is ${fmt(i.height, 4)} Å high.`),
             ),
           ),
           more('Limits and contact distance', 'for difficult pairs', () =>
@@ -661,19 +660,9 @@ page('defects', async (box, r) => {
               x.title.replace(/^\w/, c => c.toUpperCase()),
             ),
             items([
-              { label: 'Supercell', value: x.n.join(' × '), note: ATOMS(d.info.natoms) },
-              {
-                label: 'Concentration',
-                value: x.concentration_cm3,
-                unit: 'cm^-3',
-                note: `${fmt(100 * x.fraction, 2)} % of the atoms`,
-              },
-              { label: 'Charge states', value: eV, note: 'each one is a calculation' },
+              { label: 'Supercell', value: ATOMS(d.info.natoms) },
+              { label: 'Charge states to calculate', value: eV },
             ]),
-            h(
-              'p.muted.small',
-              'Real doping is 10¹⁴ to 10²⁰ cm⁻³, far more dilute. The supercell must only be big enough that the defect does not feel its own copies. Compare two sizes before quoting a level.',
-            ),
             d.info.natoms > 130 &&
               h('div.msg.warn', 'A cell this big, in several charge states, takes many hours on a desktop.'),
             h(
@@ -691,6 +680,15 @@ page('defects', async (box, r) => {
             ),
             h(
               'div.stack',
+              more(
+                'Concentration',
+                `${fmt(x.concentration_cm3, 2)} ${unit('cm^-3')}, more than in a real sample`,
+                () =>
+                  h(
+                    'p',
+                    `One defect in ${x.n.join(' × ')} cells is ${fmt(100 * x.fraction, 2)} % of the atoms. Real doping is 10¹⁴ to 10²⁰ cm⁻³, far more dilute. The supercell must only be big enough that the defect does not feel its own copies. Compare two sizes before quoting a level.`,
+                  ),
+              ),
               more('What the calculation does', 'and how far to trust it', () =>
                 h(
                   'div',

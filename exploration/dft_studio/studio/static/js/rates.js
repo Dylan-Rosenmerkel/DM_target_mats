@@ -110,24 +110,30 @@ page('rates', async (box, r) => {
       h('h2', 'Interaction'),
       sel,
       h(
-        'div.fields',
-        m.params.map(p =>
-          (p.name.endsWith(' (eV)') ? energyField : sciField)(
-            math(p.name.replace(' (eV)', '')),
-            P[p.id],
-            v => {
-              P[p.id] = v;
-              run();
-            },
+        'div.stack',
+        more('Couplings and masses', '', () =>
+          h(
+            'div.fields',
+            m.params.map(p =>
+              (p.name.endsWith(' (eV)') ? energyField : sciField)(
+                math(p.name.replace(' (eV)', '')),
+                P[p.id],
+                v => {
+                  P[p.id] = v;
+                  run();
+                },
+              ),
+            ),
           ),
         ),
-      ),
-      h(
-        'div.stack',
-        more('Cross section and screening', '', () =>
-          h('div', h('div.eq', math(m.sigma)), h('p.small', m.screened)),
+        more('The theory behind it', '', () =>
+          h(
+            'div.gap',
+            h('div', h('h4', 'Cross section'), h('div.eq', math(m.sigma))),
+            h('div', h('h4', 'Screening in the crystal'), h('p.small', m.screened)),
+            h('div', h('h4', 'What is left out'), h('p.small', S.boot.excluded)),
+          ),
         ),
-        more('What is left out', '', () => h('p.small', S.boot.excluded)),
       ),
     );
   };
@@ -343,7 +349,7 @@ function rateResults(q, m, R, rerun) {
         'div.card.gap.lead',
         h(
           'div.row.between',
-          h('h2', 'At one mass'),
+          h('h2', 'How often would it show up?'),
           h(
             'div',
             { style: { width: '210px' } },
@@ -365,18 +371,11 @@ function rateResults(q, m, R, rerun) {
                 value: one.rate_at_mass ?? interpolate(one.masses, one.rate, q.mass),
                 note: `mass ${energy(one.mass || q.mass)}`,
               },
-              { label: 'Cross section here', value: one.sigma_at_mass, unit: 'cm²' },
-              {
-                label: 'Lightest mass it can see',
-                value: energy(one.m_min),
-                note: one.gap != null ? `gap ${fmt(one.gap, 3)} eV` : null,
-              },
+              { label: 'Lightest mass it can see', value: energy(one.m_min) },
             ]),
         good
           .filter(x => x.d.warning)
           .map(x => h('div.msg.warn', (many ? `${label(x)}: ` : '') + x.d.warning)),
-        !many && one.spectrum && spectrumOf(one, m),
-        !many && one.pairs && pairsOf(one),
         good.some(x => x.d.edge_share > 0.1) &&
           h(
             'div.msg.warn',
@@ -406,10 +405,15 @@ function rateResults(q, m, R, rerun) {
       }),
       h(
         'p.muted.small',
-        `Lower is better. The line is where ${fmt(q.events)} events appear in ${fmt(q.exposure)} kg year, with no background and every event above the threshold counted.`,
+        `Lower is better. The line is where ${fmt(q.events)} events appear in ${fmt(q.exposure)} kg year without background.`,
       ),
       h(
         'div.stack',
+        !many &&
+          !absorb &&
+          one.spectrum &&
+          more('Energy given to the crystal', 'the spectrum a detector would see', () => spectrumOf(one, m)),
+        !many && one.pairs && pairsOf(one),
         more('Rate against mass', 'for the couplings chosen', () =>
           chart({
             series: good.map((x, i) => ({
@@ -445,6 +449,10 @@ function rateResults(q, m, R, rerun) {
           !absorb && accuracyOf(m),
           h(
             'p.muted.small',
+            `Counted: every event above ${q.emin ? `${fmt(q.emin, 3)} eV` : 'the gap'}${!many && one.gap != null ? ` (${fmt(one.gap, 3)} eV)` : ''}.${!many && one.sigma_at_mass != null ? ` Cross section at ${energy(one.mass || q.mass)}: ${fmt(one.sigma_at_mass, 3)} cm².` : ''}`,
+          ),
+          h(
+            'p.muted.small',
             'Halo: Maxwell distribution (220 km/s) cut at the escape speed (544 km/s), Earth at 232 km/s, 0.3 GeV/cm³. Checked against the repository’s own rate code to 0.3 %.',
           ),
         ),
@@ -475,7 +483,6 @@ function spectrumOf(d, m) {
       lim: mev ? null : [0, Math.min(50, w[w.length - 1])],
     },
     y: { label: mev ? 'Events per kg year and meV' : 'Events per kg year and eV', zero: true },
-    title: 'Energy given to the crystal',
     file: 'spectrum',
     height: 260,
   });
@@ -484,16 +491,19 @@ function pairsOf(d) {
   const P = d.pairs.filter(p => p.rate > 0);
   if (!P.length) return null;
   const all = P.reduce((a, p) => a + p.rate, 0);
-  return h(
-    'div',
-    bars(
-      P.map(p => [`${p.n} ${p.n === 1 ? 'pair' : 'pairs'}`, (100 * p.rate) / all, 'var(--s1)']),
-      { title: 'Electron-hole pairs per event', unit: '%', max: 100 },
-    ),
+  const pairs = n => `${n} ${n === 1 ? 'pair' : 'pairs'}`;
+  const most = P.reduce((a, p) => (p.rate > a.rate ? p : a));
+  return more('Electron-hole pairs per event', `most often ${pairs(most.n)}`, () =>
     h(
-      'p.muted.small',
-      { style: { marginTop: '8px' } },
-      'One pair already needs a detector that counts single electrons, such as a Skipper-CCD. Backgrounds are lowest from two pairs up.',
+      'div.gap',
+      bars(
+        P.map(p => [pairs(p.n), (100 * p.rate) / all, 'var(--s1)']),
+        { unit: '%', max: 100 },
+      ),
+      h(
+        'p.muted.small',
+        'One pair already needs a detector that counts single electrons, such as a Skipper-CCD. Backgrounds are lowest from two pairs up.',
+      ),
     ),
   );
 }

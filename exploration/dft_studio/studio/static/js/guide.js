@@ -73,12 +73,14 @@ const ARTICLES = [
 You choose a **material** and a **question**. Studio suggests everything else and says why.
 
 1. On the [first page](#/) type a material, for example silicon, and look at it in 3D.
-2. Click a question below it, for example "Ground state and gap".
-3. The next page is a summary: accuracy, functional, program and settings, one line each. **Change** opens a line. The side shows how long it will take.
+2. Click a question below it, for example "Band structure". **More questions** shows all of them.
+3. The next page is a summary, with the time it will take. Nothing has to be changed. If you want to: **Method** opens the functional, the program and every setting, each with the reason for the suggestion.
 4. Press **Start**. The run page shows the progress, then the results.
-5. Read the box **Can I trust it?** next to the results. It lists what was checked and what needs a second look.
+5. Read the box **Can I trust it?** next to the results. It says what needs a second look, and offers to repeat the run with the remedy.
 
-Silicon takes a few seconds. After that try "Band structure" for the same crystal, then a whole set such as "Characterise everything", at the end of the list of questions.
+Pages start short. Every line with a **+** opens to more, and **Open all sections** in the menu opens them together.
+
+Silicon takes a minute or two. After that try a whole set such as "Characterise everything", at the end of the list of questions.
 
 ## What to do with a new material
 
@@ -426,7 +428,7 @@ A large calculation belongs on a cluster, and many results already exist. Both c
 ## Run it on a cluster
 
 - Set up the calculation here and choose **Save as draft**, or take any run you have.
-- **Download bundle** on the page of the run gives one folder with all inputs and the script \`run.sh\`.
+- **Download bundle**, under "Settings, files and notes" on the page of the run, gives one folder with all inputs and the script \`run.sh\`.
 - Copy the folder to the cluster. Add the lines your cluster needs to \`run.sh\` (account, partition, modules) and submit it.
 - The script ends by packing the outputs into \`results.tgz\`, also when a step fails. If the cluster cut the job off before that, pack the folder yourself: a .zip or .tgz of it works too.
 - Bring that file back and choose **Open results** on the [Runs](#/runs) page. The results appear in the run they came from.

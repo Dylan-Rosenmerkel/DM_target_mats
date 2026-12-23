@@ -169,10 +169,11 @@ function periodicTable(chosen, on) {
   return e;
 }
 /* reusable picker: search + chips + cards; on(record) */
+const FIRST_CARDS = 20;
 function matPicker(on, o = {}) {
   let q = o.q || '';
   let f = o.filter || 'all';
-  let n = 48;
+  let n = FIRST_CARDS;
   const els = o.elements || new Set();
   const grid = h('div.mats');
   const count = h('span.muted.small');
@@ -207,7 +208,7 @@ function matPicker(on, o = {}) {
           'button',
           {
             onclick: () => {
-              n += 96;
+              n += 60;
               draw();
             },
           },
@@ -228,13 +229,13 @@ function matPicker(on, o = {}) {
     'aria-label': 'Search materials',
     oninput: () => {
       q = inp.value;
-      n = 48;
+      n = FIRST_CARDS;
       draw();
       if (o.remember) S.mem.mq = q;
     },
   });
   const elements = periodicTable(els, () => {
-    n = 48;
+    n = FIRST_CARDS;
     draw();
   });
   const drawer = h('div.wide', { hidden: !els.size, id: 'elements' }, elements);
@@ -257,7 +258,7 @@ function matPicker(on, o = {}) {
           'aria-pressed': String(k === f),
           onclick: e => {
             f = k;
-            n = 48;
+            n = FIRST_CARDS;
             if (o.remember) S.mem.mf = k;
             [...chips.children].forEach(c => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
             draw();
@@ -588,7 +589,8 @@ const KIND = {
   porous: 'Open framework',
   solid: 'Three-dimensional solid',
 };
-function facts(r) {
+/* the facts that identify a crystal, then the finer ones */
+function facts(r, known) {
   const i = r.info;
   const c = i.cellpar || [];
   return h(
@@ -596,7 +598,6 @@ function facts(r) {
     kv([
       ['Formula', chem(i.formula)],
       ['Space group', i.spacegroup ? [i.sg_symbol, ' (', i.spacegroup, ')'] : null],
-      ['Kind', KIND[r.character]],
       [
         'Cell',
         c.length &&
@@ -605,28 +606,38 @@ function facts(r) {
             .map(v => fmt(v, 5))
             .join(' × ')} Å`,
       ],
-      [
-        'Angles',
-        c.length &&
-          c
-            .slice(3)
-            .map(v => fmt(v, 5) + '°')
-            .join('  '),
-      ],
-      [
-        'Atoms in this cell',
-        i.natoms + (i.natoms_primitive < i.natoms ? ` (${i.natoms_primitive} in the smallest cell)` : ''),
-      ],
-      ['Density', fmt(i.density_g_cm3, 4) + ' g/cm³'],
-      [
-        'Shortest distance',
-        i.min_distance && `${fmt(i.min_distance.d, 4)} Å (${i.min_distance.pair.join('–')})`,
-      ],
-      ['Gap between layers', i.layer_gap_A && fmt(i.layer_gap_A, 3) + ' Å'],
+      ...known,
     ]),
     i.warnings.map(w => h('div.msg.warn', ang(w))),
   );
 }
+function finerFacts(r) {
+  const i = r.info;
+  const c = i.cellpar || [];
+  return [
+    [
+      'Angles',
+      c.length &&
+        c
+          .slice(3)
+          .map(v => fmt(v, 5) + '°')
+          .join('  '),
+    ],
+    [
+      'Atoms in this cell',
+      i.natoms + (i.natoms_primitive < i.natoms ? ` (${i.natoms_primitive} in the smallest cell)` : ''),
+    ],
+    ['Density', fmt(i.density_g_cm3, 4) + ' g/cm³'],
+    [
+      'Shortest distance',
+      i.min_distance && `${fmt(i.min_distance.d, 4)} Å (${i.min_distance.pair.join('–')})`,
+    ],
+    ['Gap between layers', i.layer_gap_A && fmt(i.layer_gap_A, 3) + ' Å'],
+  ];
+}
+/* the lightest halo particle whose whole kinetic energy (at 776 km/s) reaches the gap; both in eV */
+const lightest = gap => (2 * gap) / (776 / 299792.458) ** 2;
+
 page('material', async (box, r) => {
   const id = r.args[0];
   const base = S.boot.materials.find(m => m.id === id);
@@ -636,15 +647,9 @@ page('material', async (box, r) => {
   const rec = { ...base, ...(d.record || {}) };
   const V0 = viewer(d.view, {
     height: 560,
-    onpick: a => {
-      sel = sites().indices[a.i % 1e9];
-      drawSel(a);
-    },
+    onpick: a => drawSel(a),
   });
-  let sel = null;
-  const fbox = h('div');
   const selBox = h('div.small.muted', { style: { marginTop: '8px' } });
-  const sites = () => ({ indices: cur.view.atoms.map((_, i) => i) });
   function drawSel(a) {
     clear(selBox, a ? `Selected: ${a.el}. Its editing tools are under "Change the structure".` : '');
   }
@@ -711,47 +716,41 @@ page('material', async (box, r) => {
   add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), low]);
   function draw() {
     const g = rec.gap_exp;
-    clear(fbox, facts(cur));
+    const gap = [
+      'Measured gap',
+      g == null
+        ? 'not stored'
+        : g === 0
+          ? 'none (metal or semimetal)'
+          : `${fmt(g, 4)} eV${rec.gap_type ? ', ' + rec.gap_type : ''}`,
+    ];
+    const source = rec.link
+      ? h('a', { href: rec.link, target: '_blank', rel: 'noopener' }, rec.note || 'entry')
+      : rec.ref ||
+        {
+          curated: 'Textbook lattice constants and gaps',
+          project: 'This repository',
+          prototype: 'AFLOW prototype library',
+        }[rec.source];
     clear(
       side,
-      h('div.card', fbox),
+      facts(cur, [gap]),
       h(
-        'div.card',
-        h('h3', 'What is known'),
-        g != null || rec.ref || rec.gap_note
-          ? kv([
-              [
-                'Measured gap',
-                g != null
-                  ? g === 0
-                    ? 'none (metal or semimetal)'
-                    : `${fmt(g, 4)} eV${rec.gap_type ? ', ' + rec.gap_type : ''}`
-                  : null,
-              ],
-              ['Remark', rec.gap_note],
-              [
-                'Source',
-                rec.link
-                  ? h('a', { href: rec.link, target: '_blank', rel: 'noopener' }, rec.note || 'entry')
-                  : rec.ref ||
-                    {
-                      curated: 'Textbook lattice constants and gaps',
-                      project: 'This repository',
-                      prototype: 'AFLOW prototype library',
-                    }[rec.source],
-              ],
-            ])
-          : h('p.muted.small', 'No measured gap is stored for this material.'),
-        g > 0
-          ? [
+        'div.stack',
+        more('More facts', 'density, distances, source', () =>
+          kv([...finerFacts(cur), ['Remark', rec.gap_note], ['Source', source]]),
+        ),
+        g > 0 &&
+          more('As a dark-matter target', `from ${fmt(lightest(g) / 1000, 3)} keV`, () =>
+            h(
+              'div',
               h(
-                'p.muted.small',
-                { style: { marginTop: '10px' } },
-                `As a dark-matter target it could see electron scattering for masses above ${fmt((2 * g) / (776 / 299792.458) ** 2 / 1000, 3)} keV, and absorption above ${fmt(g, 3)} eV. `,
-                link('#/rates?m=' + id, 'Estimate the event rate'),
+                'p',
+                `Dark matter heavier than ${fmt(lightest(g) / 1000, 3)} keV can lift an electron across the gap. Dark matter that is absorbed needs only ${fmt(g, 3)} eV.`,
               ),
-            ]
-          : null,
+              h('a.btn', { href: '#/rates?m=' + id }, 'Estimate the event rate'),
+            ),
+          ),
       ),
     );
     undo.hidden = hist.length < 2;

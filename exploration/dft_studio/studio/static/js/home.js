@@ -30,7 +30,7 @@ function askButton(g, on, pressed) {
     'button.pick.ask',
     { type: 'button', 'aria-pressed': pressed == null ? null : String(pressed), onclick: on },
     j ? runPicture(j) : h('div.shot'),
-    h('div', h('b', g.name), h('small', g.q)),
+    h('div', h('b', g.name), pressed != null && h('small', g.q)),
   );
 }
 
@@ -169,8 +169,7 @@ page('home', async box => {
       });
     clear(
       about,
-      h('b', 'About ', /[a-z]{4}/.test(m.name) ? m.name : chem(m.name)),
-      h('span.muted.small', 'Pictures from finished examples'),
+      h('b', 'What do you want to know about ', /[a-z]{4}/.test(m.name) ? m.name : chem(m.name), '?'),
     );
     clear(
       asks,
@@ -203,62 +202,82 @@ page('home', async box => {
                 go('new');
               }),
             },
-            `All ${S.boot.goals.length} calculations`,
+            'More questions',
           ),
           h('a.btn', { href: '#/guide' }, 'New to DFT? Start here'),
         ),
       ),
       h('div.plate', view.el, cap),
     ),
-    recent.length > 0 &&
-      h(
-        'section.card.gap',
-        h(
-          'div.row.between',
-          h('h2', (S.jobs || []).length ? 'Latest results' : 'Finished examples'),
-          link('#/runs', 'All runs'),
-        ),
-        h(
-          'div.tiles.six',
-          recent.map(j =>
+    h(
+      'div.card.stack',
+      recent.length > 0 &&
+        more(
+          (S.jobs || []).length ? 'Latest results' : 'Finished examples',
+          recent
+            .slice(0, 3)
+            .map(j => j.name)
+            .join(', '),
+          () => [
             h(
-              'a.tile',
-              { href: '#/run/' + j.id },
-              runPicture(j),
-              h('b', j.name),
-              h(
-                'small',
-                j.status === 'running'
-                  ? `Running, ${Math.round(100 * (j.fraction || 0))} %`
-                  : ang(j.headline),
+              'div.tiles.six',
+              recent.map(j =>
+                h(
+                  'a.tile',
+                  { href: '#/run/' + j.id },
+                  runPicture(j),
+                  h('b', j.name),
+                  h(
+                    'small',
+                    j.status === 'running'
+                      ? `Running, ${Math.round(100 * (j.fraction || 0))} %`
+                      : ang(j.headline),
+                  ),
+                ),
               ),
             ),
-          ),
+            h('p', link('#/runs', 'All runs')),
+          ],
         ),
+      more(
+        'Browse the materials',
+        `${S.boot.materials.length} crystals and molecules, from semiconductors to MOFs`,
+        () => [
+          h(
+            'div.tiles.six',
+            SHELVES.map(([f, name, cover]) => {
+              const L = S.boot.materials.filter(x => matches(x, f));
+              const first = L.find(x => x.id === cover) || L[0];
+              return (
+                first &&
+                h(
+                  'a.tile',
+                  { href: '#/materials?f=' + f },
+                  h('div.shot', crystal(first.id, first.name)),
+                  h('b', name),
+                  h('small', String(L.length)),
+                )
+              );
+            }),
+          ),
+          h('p', link('#/materials', 'All materials')),
+        ],
       ),
-    h(
-      'section.card.gap',
-      h(
-        'div.row.between',
-        h('h2', 'The shelf'),
-        link('#/materials', `All ${S.boot.materials.length} materials`),
-      ),
-      h(
-        'div.tiles.six',
-        SHELVES.map(([f, name, cover]) => {
-          const L = S.boot.materials.filter(x => matches(x, f));
-          const first = L.find(x => x.id === cover) || L[0];
-          return (
-            first &&
-            h(
-              'a.tile',
-              { href: '#/materials?f=' + f },
-              h('div.shot', crystal(first.id, first.name)),
-              h('b', name),
-              h('small', String(L.length)),
-            )
-          );
-        }),
+      more(
+        'More to do here',
+        'junctions, doping, dark-matter rates, quick answers without a calculation',
+        () =>
+          h(
+            'div.picks',
+            [
+              ['interfaces', 'Interfaces', 'Join two crystals, or cut one open.'],
+              ['defects', 'Defects and doping', 'Exchange, remove or add an atom.'],
+              ['rates', 'Rate Lab', 'From a Lagrangian to events per kilogram and year.'],
+              ['toolbox', 'Toolbox', 'Units, carriers, junctions, solar cells.'],
+              ['runs', 'Open results', 'Read the output of a calculation done elsewhere.'],
+              ['guide', 'Guide', 'What DFT does, and how far to trust it.'],
+            ].map(([to, name, text]) => h('a.pick', { href: '#/' + to }, h('b', name), h('small', text))),
+          ),
       ),
     ),
   ]);

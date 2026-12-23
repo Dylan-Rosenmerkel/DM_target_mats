@@ -9,16 +9,12 @@ page('speed', async box => {
       'What makes a calculation slow, and what helps. All timings were measured for this page, on four cores.',
     ),
     h('div.card.gap', h('h2', 'Where the time goes'), costExplorer(d.cost)),
-    d.qe_scf_large && h('div.card.gap', h('h2', 'Same answer, different settings'), solverTimes(d)),
     h(
       'div.card.stack',
       h('h2', 'Cheaper routes to the same number'),
       d.composite &&
-        more(
-          'Split one big run into small ones',
-          'errors add up, costs multiply',
-          () => composite(d.composite),
-          true,
+        more('Split one big run into small ones', 'errors add up, costs multiply', () =>
+          composite(d.composite),
         ),
       d.shifted_symmetry &&
         more('Every symmetry of the crystal', 'fewer k-points, and better forces, in GPAW', () =>
@@ -38,7 +34,15 @@ page('speed', async box => {
           mixedPrecision(d.mixed_precision),
         ),
     ),
-    h('div.card.stack', h('h2', 'What Studio does without being asked'), automatic()),
+    h(
+      'div.card.stack',
+      h('h2', 'Settings of the programs'),
+      d.qe_scf_large &&
+        more('Solvers, pools and threads', 'the same Quantum ESPRESSO run, one setting changed', () =>
+          solverTimes(d),
+        ),
+      more('What Studio does without being asked', 'seven savings you get for free', automatic),
+    ),
   ]);
 });
 
@@ -105,39 +109,43 @@ function costExplorer(cost) {
         share.map(([n, v, col]) => [n, (100 * v) / now.total, col]),
         { unit: '%', max: 100 },
       ),
-      h('h3', 'What one more step costs from here'),
-      table(
-        ['Change', 'Time', 'Why'],
-        [
-          times(
-            'Twice the atoms',
-            { atoms: 2 * q.atoms },
-            'Twice the bands, each with twice the plane waves. In practice half as many k-points then suffice.',
+      h(
+        'div.stack',
+        more('What makes it slower', 'more atoms, a higher cutoff, spin-orbit coupling, hybrids', () =>
+          table(
+            ['Change', 'Time', 'Why'],
+            [
+              times(
+                'Twice the atoms',
+                { atoms: 2 * q.atoms },
+                'Twice the bands, each with twice the plane waves. In practice half as many k-points then suffice.',
+              ),
+              times(
+                'Cutoff 50 % higher',
+                { ecut: 1.5 * q.ecut },
+                'Plane waves grow with the cutoff to the power 3/2.',
+              ),
+              times(
+                'Twice the k-points',
+                { k: 2 * q.k },
+                'They are independent of each other, and share well over cores.',
+              ),
+              !q.soc &&
+                times(
+                  'Spin-orbit coupling in every step',
+                  { soc: true },
+                  'Two components and twice the bands. GPAW adds it at the end instead, for almost nothing.',
+                ),
+              !q.hybrid &&
+                times(
+                  'A hybrid functional',
+                  { hybrid: true },
+                  'Every pair of bands and k-points needs its own transform.',
+                ),
+            ].filter(Boolean),
+            { num: [1] },
           ),
-          times(
-            'Cutoff 50 % higher',
-            { ecut: 1.5 * q.ecut },
-            'Plane waves grow with the cutoff to the power 3/2.',
-          ),
-          times(
-            'Twice the k-points',
-            { k: 2 * q.k },
-            'They are independent of each other, and share well over cores.',
-          ),
-          !q.soc &&
-            times(
-              'Spin-orbit coupling in every step',
-              { soc: true },
-              'Two components and twice the bands. GPAW adds it at the end instead, for almost nothing.',
-            ),
-          !q.hybrid &&
-            times(
-              'A hybrid functional',
-              { hybrid: true },
-              'Every pair of bands and k-points needs its own transform.',
-            ),
-        ].filter(Boolean),
-        { num: [1] },
+        ),
       ),
     );
   };

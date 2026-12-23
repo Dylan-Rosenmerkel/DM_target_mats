@@ -34,6 +34,14 @@ const PAGES = [
 ];
 const PARENT = { material: 'materials', run: 'runs', sheet: 'runs' };
 
+/* opens every section of the page; pressed again, closes them */
+function allSections(e) {
+  const L = [...document.querySelectorAll('main details.more')].filter(d => d.offsetParent);
+  const closed = L.filter(d => !d.open);
+  for (const d of closed.length ? closed : L) d.firstChild.click();
+  e.target.textContent = closed.length ? 'Close all sections' : 'Open all sections';
+}
+
 function nav(name) {
   const here = PARENT[name] || (S.pages[name] ? name : 'home');
   const busy = (S.jobs || []).filter(j => j.status === 'running').length;
@@ -74,6 +82,7 @@ function nav(name) {
       'div.foot',
       S.snapshot &&
         h('p.small.muted', 'Preview with recorded answers. New calculations need the program itself.'),
+      h('button.sm', { onclick: allSections }, 'Open all sections'),
       h(
         'button.sm',
         { onclick: () => setTheme(dark ? 'light' : 'dark') },

@@ -47,6 +47,19 @@ def partner(row):
     }[row['kind']]
 
 
+def plain(error):
+    """The reason in words, for the messages that need some."""
+    if error in ('AssertionError', 'gpaw.KohnShamConvergenceError'):
+        return 'the electron cycle does not settle'  # the first: energies so far off that no Fermi level is found
+    if 'VV10' in error:
+        return 'GPAW has no VV10 correlation'
+    if 'NeedsLaplacian' in error:
+        return 'GPAW does not provide the Laplacian of the density'
+    if 'implementation of Exc' in error:
+        return 'it is a potential without an energy'
+    return error
+
+
 def run(row):
     from studio.engines import gpaw as engine
 
@@ -61,7 +74,7 @@ def run(row):
             r = {'ok': True, **json.loads(found[0][7:])}
         else:
             said = [x for x in (p.stdout + p.stderr).splitlines() if x.strip()]
-            r = {'ok': False, 'error': said[-1][:160] if said else f'ended with code {p.returncode}'}
+            r = {'ok': False, 'error': plain(said[-1])[:160] if said else f'ended with code {p.returncode}'}
     except subprocess.TimeoutExpired:
         r = {'ok': False, 'error': f'not converged after {LIMIT} s'}
     return row['id'], dict(r, seconds=round(time.time() - t, 1))

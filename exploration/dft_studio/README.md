@@ -46,7 +46,7 @@ Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not s
 | Page | Content |
 |---|---|
 | **Materials** | 454 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 436 structure types, with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input); search 14 online databases |
-| **New calculation** | one screen: material, question, accuracy, functional, program and settings, each with the reason it was suggested and open to change; 15 kinds of calculation or whole sets; time and memory estimates, warnings before you start, the input files (editable) |
+| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 15 kinds of calculation or whole sets; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
 | **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; opens results computed elsewhere |

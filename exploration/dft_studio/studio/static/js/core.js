@@ -1,6 +1,6 @@
 /* DFT Studio interface: small helpers used by every page. Plain JavaScript, no libraries, no build step. */
 'use strict';
-const S = { boot: null, pages: {}, cleanup: [], mem: {} };
+const S = { boot: null, pages: {}, cleanup: [], mem: {}, opened: {}, at: '' };
 const SVGNS = 'http://www.w3.org/2000/svg';
 const SVGT = new Set([
   'svg',
@@ -170,7 +170,7 @@ function errorBox(e) {
 /* run async work into a box, with a waiting line and a readable error */
 async function into(box, f, wait = 'Working…') {
   const k = (box._k = (box._k || 0) + 1);
-  clear(box, h('p.muted.small', wait));
+  clear(box, h('p.muted.small.wait', wait));
   try {
     const r = await f();
     if (box._k === k) clear(box, r);
@@ -210,7 +210,11 @@ const keep = {
 };
 /* ---- building blocks */
 /* more('Title', 'short hint', content or () => content): click-down section; a function is only run when first opened */
+/* A section that opens on a click; its content is made only then. What the user opens stays open when the page is drawn again.
+   open: open from the start; 'always': even if the user had closed it */
 function more(title, hint, body, open) {
+  const known = (S.opened[S.at] = S.opened[S.at] || new Map());
+  if (open !== 'always') open = known.get(title) ?? open;
   const b = h('div.body');
   const d = h('details.more', { open }, h('summary', h('span', title), hint && h('span.muted', hint)), b);
   let done = false;
@@ -221,6 +225,7 @@ function more(title, hint, body, open) {
     if (r && r.then) into(b, () => r);
     else if (r) add(b, r);
   };
+  d.firstChild.addEventListener('click', () => known.set(title, !d.open));
   d.addEventListener('toggle', fill);
   fill();
   return d;
@@ -373,6 +378,30 @@ function item(i) {
 /* small coloured label: ok, warn, bad, acc or nothing */
 const tag = (kind, ...t) => h('span', { class: 'tag ' + (kind || '') }, t);
 const items = L => h('div.items', L.map(item));
+/* the first numbers answer the question; the others, and what each one means, are one click away */
+const headline = (L, n = 3) => items(L.slice(0, n).map((i, k) => (k ? { ...i, note: null } : i)));
+function meaning(L, note, n = 3) {
+  const rest = L.slice(n);
+  if (!rest.length && !note && !L.some((i, k) => k && i.note)) return null;
+  return more(
+    rest.length ? 'All numbers' : 'What these numbers mean',
+    rest.map(i => i.label).join(', '),
+    () => h('div.gap', items(L), note && h('p.note', ang(note))),
+  );
+}
+/* one line for a closed section: its first number, or the range over several runs */
+function gist(sections) {
+  const L = sections.map(s => s.items[0]).filter(Boolean);
+  if (!L.length) return '';
+  const { label, value, unit: u } = L[0];
+  const { id, title } = sections[0];
+  const name =
+    id === 'dm' ? 'from' : label === title ? '' : label.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
+  if (typeof value !== 'number') return `${name}: ${value ?? '–'}`;
+  const V = L.map(i => i.value).filter(v => typeof v === 'number');
+  const [lo, hi] = [Math.min(...V), Math.max(...V)].map(v => fmt(v, 3));
+  return `${name} ${lo === hi ? lo : `${lo} to ${hi}`} ${unit(u) || ''}`.trim();
+}
 function table(head, rows, a = {}) {
   return h(
     'div',
@@ -464,6 +493,7 @@ async function show() {
   const m = document.getElementById('main');
   S.cleanup.splice(0).forEach(x => x());
   document.querySelectorAll('dialog').forEach(d => d.close());
+  S.at = [r.name, ...r.args].join('/');
   nav(r.name);
   clear(m);
   window.scrollTo(0, 0);

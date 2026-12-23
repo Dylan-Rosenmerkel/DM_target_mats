@@ -1454,7 +1454,6 @@ class RunPage {
   buttons() {
     const { job, state } = this.d;
     const s = state.status;
-    const mine = !isExample(job.id);
     const B = [];
     if (active(s)) B.push(h('button.danger', { onclick: this.act('stop') }, 'Stop'));
     if (['failed', 'stopped', 'draft'].includes(s) && engine(job.engine).runs && !job.imported)
@@ -1467,28 +1466,44 @@ class RunPage {
         },
         'Repeat with changes',
       ),
-      h('a.btn', { href: '/api/bundle?id=' + encodeURIComponent(job.id), download: '' }, 'Download bundle'),
-      mine &&
-        h(
-          'button',
-          {
-            onclick: () => {
-              const t = prompt('New name', job.name);
-              if (t) this.act('rename', t)();
-            },
-          },
-          'Rename',
-        ),
     );
-    if (mine && s !== 'running')
-      B.push(
-        h(
-          'button.danger',
-          { onclick: () => confirm('Delete this run and its files?') && this.act('delete')() },
-          'Delete',
-        ),
-      );
     return B;
+  }
+
+  bundle() {
+    const id = encodeURIComponent(this.d.job.id);
+    return h('a.btn', { href: '/api/bundle?id=' + id, download: '' }, 'Download bundle');
+  }
+
+  /* notes, name, removal */
+  own() {
+    const { job, state } = this.d;
+    if (isExample(job.id))
+      return h(
+        'p',
+        'This run came with Studio. "Repeat with changes" makes your own copy with any settings you like.',
+      );
+    const rename = () => {
+      const t = prompt('New name', job.name);
+      if (t) this.act('rename', t)();
+    };
+    const remove = () => confirm('Delete this run and its files?') && this.act('delete')();
+    return h(
+      'div.gap',
+      field(
+        'Notes',
+        h('textarea', {
+          rows: 3,
+          value: job.note || '',
+          onchange: e => this.act('note', e.target.value)(),
+        }),
+      ),
+      h(
+        'div.row',
+        h('button', { onclick: rename }, 'Rename'),
+        state.status !== 'running' && h('button.danger', { onclick: remove }, 'Delete'),
+      ),
+    );
   }
 
   draw() {
@@ -1563,7 +1578,11 @@ class RunPage {
           ' and open it here.',
         ),
       ),
-      !S.snapshot && h('div.row', h('button', { onclick: () => openResults(job) }, 'Open its results')),
+      h(
+        'div.row',
+        this.bundle(),
+        !S.snapshot && h('button', { onclick: () => openResults(job) }, 'Open its results'),
+      ),
     );
   }
 
@@ -1617,11 +1636,19 @@ class RunPage {
       s.items.length > 0 && items(s.items),
       draw(s.id),
       s.table && sectionTable(s.table),
-      s.note && h('p.note', { style: { marginTop: '12px' } }, ang(s.note)),
+      s.note && h('p.note', ang(s.note)),
     ];
-    const open = S_.filter(s => rank(s) < 99);
-    const rest = S_.filter(s => rank(s) === 99);
-    if (!open.length && rest.length && !running) open.push(rest.shift());
+    const answer = s => {
+      const n = s.id === 'gap' ? 2 : 3;
+      return [
+        s.items.length > 0 && headline(s.items, n),
+        draw(s.id),
+        s.table && sectionTable(s.table),
+        h('div.stack', meaning(s.items, s.note, n)),
+      ];
+    };
+    const rest = [...S_];
+    const open = rest.length && (!running || rank(rest[0]) < 99) ? [rest.shift()] : [];
     const extra = [];
     const mass = (d.extra.masses || d.extra.path_masses) && massBox(d);
     if (mass) extra.push(more('Effective masses', 'how electrons and holes respond to a push', mass));
@@ -1629,28 +1656,22 @@ class RunPage {
       extra.push(more('Electron density in 3D', 'and the states at the band edges', () => densityBox(d)));
     return h(
       'div.gap',
-      open.map((s, i) => h('div.card.gap', { class: i ? null : 'lead' }, h('h2', s.title), inside(s))),
-      (rest.length > 0 || extra.length > 0) &&
-        h(
-          'div.card.stack',
-          extra,
-          rest.map(s =>
-            more(
-              s.title,
-              s.items[0] && typeof s.items[0].value === 'number'
-                ? `${s.items[0].label.toLowerCase()} ${fmt(s.items[0].value, 4)} ${unit(s.items[0].unit)}`
-                : '',
-              () => h('div.gap', inside(s)),
-            ),
-          ),
+      open.map(s => h('div.card.gap.lead', h('h2', s.title), answer(s))),
+      h(
+        'div.card.stack',
+        rest.map(s => more(s.title, gist([s]), () => h('div.gap', inside(s)))),
+        extra,
+        more('Settings, files and notes', 'to repeat, cite, download or rename this run', () =>
+          this.settings(),
         ),
-      this.settings(),
+      ),
     );
   }
 
   settings() {
     const { d } = this;
     const p = d.job.params;
+    const cited = fn(p.functional);
     const skip = new Set([
       'options',
       'functional',
@@ -1686,7 +1707,7 @@ class RunPage {
                   .join(', ') || 'none'
               : fmt(v);
     return h(
-      'div.card.stack',
+      'div.stack.inner',
       more('Settings used', 'to repeat or cite this run', () =>
         h(
           'div.gap',
@@ -1698,10 +1719,10 @@ class RunPage {
               .map(([k, v]) => [NAME[k] || k, show(v)]),
             ...Object.entries(p.options || {}).map(([k, v]) => [k.replace(/_/g, ' '), show(v)]),
           ]),
-          f.ref && h('p.small', 'Cite: ', doi(f.ref)),
+          cited.ref && h('p.small', 'Cite: ', doi(cited.ref)),
         ),
       ),
-      more('Files', `${d.files.length} files`, () => this.files()),
+      more('Files', `${d.files.length} files, or all in one`, () => this.files()),
       more('Tables', (d.tables || []).length ? 'CSV files for your own plots' : 'none', () =>
         d.tables && d.tables.length
           ? h(
@@ -1719,6 +1740,7 @@ class RunPage {
             )
           : h('p.muted', 'None yet.'),
       ),
+      more('About this run', isExample(d.job.id) ? 'an example' : 'notes, rename, delete', () => this.own()),
     );
   }
 
@@ -1738,6 +1760,11 @@ class RunPage {
     const readable = n => /\.(txt|out|in|py|json|cif|sh|win|wout|csv|xyz|yaml|nnkp|eig|dyn\d*|fc)$/.test(n);
     return h(
       'div.gap',
+      h(
+        'div.row',
+        this.bundle(),
+        h('span.muted.small', 'Everything in one file, with the script that runs it elsewhere.'),
+      ),
       table(
         ['File', 'Size', ''],
         d.files.map(f => [
@@ -1757,50 +1784,44 @@ class RunPage {
 
   side(live) {
     const { d } = this;
-    const T = d.trust || [];
-    const bad = T.filter(t => t.level === 'bad').length;
-    const warn = T.filter(t => t.level === 'warn').length;
-    const note = h('textarea', {
-      rows: 3,
-      value: d.job.note || '',
-      placeholder: 'Your notes on this run',
-      'aria-label': 'Notes',
-      onchange: e => this.act('note', e.target.value)(),
-    });
+    const next = d.state.status === 'done' && nextSteps(d);
     return h(
       'div.stick.gap',
       live && live.crystal,
-      T.length > 0 &&
-        h(
-          'div.panel.gap',
-          h('h2', 'Can I trust it?'),
-          h(
-            'p.muted.small',
-            bad
-              ? 'Something is wrong: read the first point below.'
-              : warn
-                ? `${warn} ${warn === 1 ? 'point deserves' : 'points deserve'} a look before you quote numbers.`
-                : 'All automatic checks passed.',
-          ),
-          trustList(
-            [...T]
-              .sort((a, b) => 'bad warn info ok'.indexOf(a.level) - 'bad warn info ok'.indexOf(b.level))
-              .slice(0, 4),
-            d,
-          ),
-          T.length > 4 && more('All checks', String(T.length), () => trustList(T, d)),
+      (d.trust || []).length > 0 && this.trust(d.trust),
+      next && h('div.panel', next),
+    );
+  }
+
+  /* the verdict in one line; each check and its remedy inside */
+  trust(T) {
+    const RANK = ['bad', 'warn', 'info', 'ok'];
+    const L = [...T].sort((a, b) => RANK.indexOf(a.level) - RANK.indexOf(b.level));
+    const bad = L.filter(t => t.level === 'bad');
+    const open = bad.length ? bad : L.filter(t => t.level === 'warn');
+    const names = open.map((t, i) =>
+      i ? t.title.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : t.title,
+    );
+    return h(
+      'div.panel.gap',
+      h('h2', 'Can I trust it?'),
+      h(
+        'div',
+        tag(
+          bad.length ? 'bad' : open.length ? 'warn' : 'ok',
+          bad.length ? 'Not yet' : open.length ? 'Look at this first' : 'All checks passed',
         ),
-      d.state.status === 'done' && nextSteps(d) && h('div.panel', nextSteps(d)),
-      isExample(d.job.id)
-        ? h(
-            'div.panel.gap',
-            h('h2', 'An example'),
-            h(
-              'p.small.muted',
-              'This run came with Studio. "Repeat with changes" makes your own copy with any settings you like.',
-            ),
-          )
-        : h('div.panel.gap', h('h2', 'Notes'), note),
+        open.length > 0 && h('p', names.join(', ')),
+      ),
+      h(
+        'div.stack',
+        more(
+          open.length ? 'Why, and what to do' : 'What was checked',
+          '',
+          () => trustList(L, this.d),
+          bad.length > 0,
+        ),
+      ),
     );
   }
 }
@@ -1863,7 +1884,7 @@ page('sheet', async (box, r) => {
       body,
       head(
         d.name,
-        'Everything this set of calculations found, each number with the method it came from.',
+        'Everything these calculations found. Open a line for all numbers and the method behind each.',
         h('button', { onclick: () => save(`${group}.csv`, text(), 'text/csv') }, 'Download table'),
       ),
       busy.length > 0 &&
@@ -1880,16 +1901,20 @@ page('sheet', async (box, r) => {
             ),
           ),
         ),
-      [...by].map(([title, L]) =>
-        h(
-          'div.card.gap',
-          h('h2', title),
-          L.length > 1
-            ? compared(L)
-            : [
-                items(L[0].items),
-                h('p.muted.small', L[0].by, '. ', link('#/run/' + L[0].job, 'Charts and details')),
-              ],
+      h(
+        'div.card.stack',
+        [...by].map(([title, L]) =>
+          more(title, gist(L) + (L.length > 1 ? `, ${L.length} runs` : ''), () =>
+            h(
+              'div.gap',
+              L.length > 1
+                ? compared(L)
+                : [
+                    items(L[0].items),
+                    h('p.muted.small', L[0].by, '. ', link('#/run/' + L[0].job, 'Charts and details')),
+                  ],
+            ),
+          ),
         ),
       ),
       d.warnings.length > 0 &&

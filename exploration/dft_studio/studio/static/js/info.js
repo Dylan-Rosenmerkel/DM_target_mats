@@ -141,7 +141,7 @@ page('toolbox', box => {
     head('Toolbox', 'Quick answers that need no DFT run.'),
     h(
       'div.card.stack',
-      more('Convert units', 'energy, wavelength, momentum, dark-matter mass', unitsBox, true),
+      more('Convert units', 'energy, wavelength, momentum, dark-matter mass', unitsBox),
       more(
         'Carriers and Fermi level',
         'how doping and temperature set the number of electrons and holes',

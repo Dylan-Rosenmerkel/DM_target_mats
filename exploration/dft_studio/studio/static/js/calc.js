@@ -380,6 +380,8 @@ class Choice {
   }
 }
 
+const BUILDER = { slab: 'interfaces?one=', interface: 'interfaces?a=', defect: 'defects?m=' };
+
 page('new', async (box, r) => {
   const chosen = S.mem.structure;
   if (r.q.m && (!chosen || chosen.id !== r.q.m)) await chooseMaterial(r.q.m);
@@ -397,6 +399,13 @@ page('new', async (box, r) => {
     S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
   S.mem.reuse = null;
   if (r.q.goal) S.mem.draft.goal = r.q.goal;
+  /* a surface, junction or defect has to be built from the crystal first */
+  const { goal: asked, build, material } = S.mem.draft;
+  if (BUILDER[asked] && !build) {
+    S.mem.draft = null;
+    go(BUILDER[asked] + (material.id || ''));
+    return;
+  }
   await new CalcPage(box, S.mem.draft).start(!!r.q.goal);
 });
 
@@ -454,6 +463,8 @@ class CalcPage {
     this.functional = new Choice('Functional', () => this.functionalBody());
     this.program = new Choice('Program', () => this.programBody());
     this.settings = new Choice('Settings', () => this.settingsBody());
+    this.method = new Choice('Method', () => [this.functional.el, this.program.el, this.settings.el]);
+    this.method.el.classList.add('outer');
     this.plan = new Choice('Steps', () => this.planBody());
     add(this.box, [
       this.title,
@@ -464,9 +475,7 @@ class CalcPage {
           this.materialRow(d.material),
           this.question.el,
           this.accuracy,
-          this.functional.el,
-          this.program.el,
-          this.settings.el,
+          this.method.el,
           this.plan.el,
         ),
         this.side,
@@ -481,7 +490,7 @@ class CalcPage {
     const single = d.mode === 'single';
     d.files = null;
     this.token = (this.token || 0) + 1; // answers to earlier settings are no longer wanted
-    for (const c of [this.functional, this.program, this.settings]) c.el.hidden = !single;
+    this.method.el.hidden = !single;
     this.plan.el.hidden = single;
     this.drawTitle();
     this.drawQuestion();
@@ -498,6 +507,18 @@ class CalcPage {
     this.drawFunctional();
     this.drawProgram();
     this.drawSettings();
+  }
+
+  /* the closed line above functional, program and settings: what they are, and the one thing to know about the result */
+  drawMethod() {
+    const d = this.d;
+    const p = d.params;
+    const mine = Object.keys(d.touched).length > 0;
+    this.method[this.method.ready ? 'say' : 'show'](
+      `${xcName(p)} in ${engine(p.engine).name}`,
+      weakness(fn(p.functional), d.goal),
+      { note: h('span.tag' + (mine ? '' : '.ok'), mine ? 'Changed by you' : 'Suggested') },
+    );
   }
 
   changed() {
@@ -569,12 +590,12 @@ class CalcPage {
     const d = this.d;
     if (d.mode === 'recipe') {
       const x = S.boot.recipes.find(q => q.id === d.recipe);
-      this.question.show(x.name, x.what);
+      this.question.show(x.name);
       return;
     }
     const g = goal(d.goal);
     const example = S.boot.examples.find(x => x.goal === g.id);
-    this.question.show(g.q, g.what, { picture: example && !d.build && runPicture(example) });
+    this.question.show(g.q, null, { picture: example && !d.build && runPicture(example) });
     this.question.el.classList.toggle('fixed', !!d.build);
   }
 
@@ -587,14 +608,15 @@ class CalcPage {
         d.touched = {};
         d.params = null;
         d.plan = null;
-        for (const c of [this.functional, this.program, this.settings, this.plan]) c.wait();
+        for (const c of [this.functional, this.program, this.settings, this.method, this.plan]) c.wait();
         this.question.close();
         scrollTo({ top: 0, behavior: 'smooth' });
         await this.update();
       });
     const asked = g => askButton(g, take('single', 'goal', g.id), d.mode === 'single' && g.id === d.goal);
     const id = d.material.id || '';
-    const builder = (hash, name, text) => h('a.pick', { href: hash + id }, h('b', name), h('small', text));
+    const builder = (g, name, text) =>
+      h('a.pick', { href: '#/' + BUILDER[g] + id }, h('b', name), h('small', text));
     const set = x =>
       h(
         'button.pick',
@@ -606,7 +628,9 @@ class CalcPage {
         h('b', x.name),
         h('small', x.what),
       );
+    const now = d.mode === 'recipe' ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
     return [
+      h('p.muted', now.what),
       ...SECTIONS.map(([group, title]) =>
         h('div', h('h3', title), h('div.picks', S.boot.goals.filter(g => g.group === group).map(asked))),
       ),
@@ -621,9 +645,9 @@ class CalcPage {
           h('h3', 'Build something from it first'),
           h(
             'div.picks',
-            builder('#/interfaces?one=', 'Surface', 'Cut it open and measure its bands against vacuum.'),
-            builder('#/interfaces?a=', 'Interface', 'Join it to another crystal and find the band offset.'),
-            builder('#/defects?m=', 'Defect or dopant', 'Exchange, remove or add an atom.'),
+            builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
+            builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
+            builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
           ),
         ),
     ];
@@ -648,7 +672,6 @@ class CalcPage {
         },
         h('b', v.name),
         d.mode === 'single' && (time[k] = h('span.time', '\u00a0')),
-        h('small', v.note),
       );
     const row = h(
       'div.choice.plain',
@@ -659,6 +682,7 @@ class CalcPage {
           'div.picks.three',
           { role: 'group', 'aria-label': 'Accuracy' },
           Object.entries(S.boot.quality).map(tile),
+          h('p.muted', S.boot.quality[d.quality].note),
         ),
       ),
     );
@@ -687,6 +711,7 @@ class CalcPage {
     this.functional[typing ? 'say' : 'show'](xcName(d.params), text, {
       note: FIT[fit.fit] && h('span.tag.' + fit.fit, FIT[fit.fit]),
     });
+    this.drawMethod();
   }
 
   functionalBody() {
@@ -787,7 +812,7 @@ class CalcPage {
 
   functionalDetail(f) {
     const d = this.d;
-    const parts = [functionalFacts(f)];
+    const parts = [functionalFacts(f, true)];
     if (f.id === 'libxc')
       parts.unshift(
         libxcPicker(d.xc, () => {
@@ -816,10 +841,9 @@ class CalcPage {
     const mine = Object.keys(d.touched).filter(k => !['functional', 'engine'].includes(k));
     this.settings[typing ? 'say' : 'show'](
       [`${p.kpts.join(' × ')} k-points, cutoff ${fmt(p.ecut, 5)} eV`, ...extra].join(', '),
-      mine.length
-        ? 'Changed by you.'
-        : 'Suggested for this material, this question and this accuracy. Every number can be changed.',
+      mine.length ? 'Changed by you.' : 'Suggested for this material, this question and this accuracy.',
     );
+    this.drawMethod();
   }
 
   settingsBody() {
@@ -1160,17 +1184,7 @@ class CalcPage {
       );
     return clear(
       this.side,
-      e
-        ? h(
-            'div.cost',
-            h('span.muted', 'Takes about'),
-            h('b', dur(e.seconds)),
-            h(
-              'span.muted.small',
-              `Between ${dur(e.low)} and ${dur(e.high)} on ${CORES(d.cores ?? S.boot.cores)}. Its page shows the measured remaining time.`,
-            ),
-          )
-        : h('h2', 'Not ready yet'),
+      e ? h('div.cost', h('span.muted', 'Takes about'), h('b', dur(e.seconds))) : h('h2', 'Not ready yet'),
       v.problems.map(x => h('div.msg.' + (x.level === 'error' ? 'bad' : 'warn'), ang(x.text))),
       start(true, 'Start', '.primary.big'),
       !ready &&
@@ -1183,26 +1197,43 @@ class CalcPage {
           link('#/settings', 'Settings'),
           '.',
         ),
-      h(
-        'div.row',
-        start(false, 'Save as draft', '.sm'),
-        Object.keys(v.files).length > 0 &&
-          h(
-            'button.sm',
-            { onclick: () => this.editFiles(v) },
-            d.files ? 'Input files (edited)' : 'See the input files',
+      h('div.stack', this.beforeStart(v, request, start(false, 'Save as draft', '.sm'), !ready)),
+    );
+  }
+
+  /* name, input files and size of the problem, for those who want to look before they start */
+  beforeStart({ estimate: e, files }, request, draft, open) {
+    const d = this.d;
+    return more(
+      'Name, input files, size',
+      '',
+      () =>
+        h(
+          'div.gap',
+          field(
+            'Name',
+            h('input', { value: d.name ?? request.name, oninput: x => (d.name = x.target.value) }),
           ),
-      ),
-      field('Name', h('input', { value: request.name, oninput: x => (d.name = x.target.value) })),
-      e &&
-        more('Size of the problem', '', () =>
-          kv([
-            ['Memory', e.memory_GB < 0.1 ? 'under 0.1 GB' : `about ${fmt(e.memory_GB, 2)} GB`],
-            ['Different k-points', e.k_points],
-            ['Plane waves', Math.round(e.plane_waves).toLocaleString('en')],
-            ['Bands', e.bands],
-          ]),
+          h(
+            'div.row',
+            Object.keys(files).length > 0 &&
+              h(
+                'button.sm',
+                { onclick: () => this.editFiles({ files }) },
+                d.files ? 'Input files (edited)' : 'See the input files',
+              ),
+            draft,
+          ),
+          e &&
+            kv([
+              ['Time', `${dur(e.low)} to ${dur(e.high)} on ${CORES(d.cores ?? S.boot.cores)}`],
+              ['Memory', e.memory_GB < 0.1 ? 'under 0.1 GB' : `about ${fmt(e.memory_GB, 2)} GB`],
+              ['Different k-points', e.k_points],
+              ['Plane waves', Math.round(e.plane_waves).toLocaleString('en')],
+              ['Bands', e.bands],
+            ]),
         ),
+      open,
     );
   }
 
@@ -1328,34 +1359,22 @@ function functionalPick(f, fit, pressed, on) {
   );
 }
 
-function functionalFacts(f) {
+/* brief: one sentence, the rest folded */
+function functionalFacts(f, brief) {
   const test = S.boot.tests[f.id] || {};
   const ran = Object.entries(test).filter(([, t]) => t.ok);
   const gaps = Object.entries(S.boot.accuracy).filter(([, a]) => a[f.id] != null);
-  return h(
-    'div.gap',
-    h('p', h('b', f.name + '. '), ang(f.short)),
+  const list = (title, L) =>
     h(
-      'div.grid.fit',
+      'div',
+      h('h4', title),
       h(
-        'div',
-        h('h4', 'Use it for'),
-        h(
-          'ul',
-          { style: { margin: '4px 0', paddingLeft: '18px' } },
-          f.use.map(t => h('li', t)),
-        ),
+        'ul.tight',
+        L.map(t => h('li', t)),
       ),
-      h(
-        'div',
-        h('h4', 'Avoid it for'),
-        h(
-          'ul',
-          { style: { margin: '4px 0', paddingLeft: '18px' } },
-          f.avoid.map(t => h('li', t)),
-        ),
-      ),
-    ),
+    );
+  const uses = h('div.grid.fit', list('Use it for', f.use), list('Avoid it for', f.avoid));
+  const data = [
     kv([
       ['Band gaps', f.gap],
       ['Lattice constants', f.lattice],
@@ -1379,6 +1398,17 @@ function functionalFacts(f) {
           { num: [1, 2, 3] },
         ),
       ),
+  ];
+  return h(
+    'div.gap',
+    h('p', h('b', f.name + '. '), ang(f.short)),
+    !brief && uses,
+    h(
+      'div.stack',
+      brief
+        ? more('When to use it', 'strengths, weaknesses, accuracy, reference', () => h('div.gap', uses, data))
+        : more('Accuracy, cost and reference', '', () => h('div.gap', data)),
+    ),
   );
 }
 
@@ -1393,7 +1423,7 @@ function functionalList(all, fits, current, choose) {
     }
     clear(
       out,
-      Object.entries(groups).map(([g, L], i) =>
+      Object.entries(groups).map(([g, L]) =>
         more(
           g,
           L.map(f => f.name).join(', '),
@@ -1402,7 +1432,7 @@ function functionalList(all, fits, current, choose) {
               'div.picks',
               L.map(f => functionalPick(f, fits && fits[f.id], f.id === current, () => choose(f))),
             ),
-          !!q || (current ? L.some(f => f.id === current) : i === 0),
+          q ? 'always' : L.some(f => f.id === current),
         ),
       ),
       more(

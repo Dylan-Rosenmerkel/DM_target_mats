@@ -1,4 +1,5 @@
-// Opens every page of a running Studio in Chromium and reports script errors, error boxes and sideways scrolling.
+// Opens every page of a running Studio in Chromium, and every drop-down on it. Reports script errors, error boxes, empty
+// drop-downs, sideways scrolling, and pages that say too much before anything is opened.
 //   node pages.cjs http://127.0.0.1:8765
 //   node pages.cjs ADDRESS_OF_A_PREVIEW http://127.0.0.1:8765     (a preview has no server that could list its pages)
 const { chromium } = require('playwright');
@@ -33,9 +34,36 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
   const pages = [
     ...PAGES,
     ...boot.examples.map(j => 'run/' + j.id),
-    ...boot.goals.map(g => 'new?goal=' + g.id),
+    ...boot.goals.map(g => 'new?m=cur-Si-diamond&goal=' + g.id),
   ];
   const problems = [];
+  /* opens the drop-downs, then those inside them; each must hold something in the end */
+  const LISTS = /^(guide|materials|runs)$/; // as long as what they list
+  const FIRST_LOOK = 1500; // characters
+  const unfold = async (page, where) => {
+    for (let depth = 0; depth < 4; depth++) {
+      const opened = await page.evaluate(() => {
+        const closed = [...document.querySelectorAll('main details:not([open])')].filter(e => e.offsetParent);
+        for (const e of closed) e.open = true;
+        return closed.length;
+      });
+      if (!opened) break;
+      await page.waitForTimeout(150);
+      await page
+        .waitForFunction(() => !document.querySelector('main .wait'), null, { timeout: 60000 })
+        .catch(() => problems.push(`${where}: a drop-down is still working after a minute`));
+    }
+    const bad = await page.evaluate(() =>
+      [...document.querySelectorAll('main details[open]')]
+        .filter(e => e.offsetParent)
+        .map(e => [e.querySelector('summary').innerText.split('\n')[0], e.lastElementChild])
+        .filter(([, body]) => !body.childElementCount || body.querySelector(':scope > .msg.bad'))
+        .map(([name, body]) => `"${name}" ${body.innerText || 'is empty'}`),
+    );
+    for (const b of bad) problems.push(`${where}: ${b}`);
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+      problems.push(`${where}: wider than the window with everything open`);
+  };
   const visit = async (size, list) => {
     const context = await browser.newContext({ viewport: SIZES[size] });
     const page = await context.newPage();
@@ -67,6 +95,15 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       ]);
       if (/That did not work/.test(text)) problems.push(`${where}: ${text.split('\n')[0]}`);
       if (wide) problems.push(`${where}: wider than the window`);
+      const said = await page.evaluate(() => {
+        const options = [...document.querySelectorAll('main option')].reduce(
+          (n, o) => n + o.innerText.length,
+          0,
+        );
+        return document.querySelector('main').innerText.length - options;
+      });
+      if (said > FIRST_LOOK && !LISTS.test(p)) problems.push(`${where}: ${said} characters at first sight`);
+      if (size === 'wide' || !/^(run|new\?)/.test(p)) await unfold(page, where);
     }
     await context.close();
   };

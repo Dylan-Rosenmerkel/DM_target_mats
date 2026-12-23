@@ -20,16 +20,20 @@ const { chromium } = require('playwright');
   await page.click('.ask:has-text("Band structure")');
   await page.waitForFunction(() => location.hash.startsWith('#/new'));
   const title = text => page.waitForFunction(x => document.querySelector('h1')?.innerText === x, text);
-  const line = name => page.locator('.choice', { has: page.locator(`h2:text-is("${name}")`) });
+  /* a line of the page, not one that only contains it */
+  const line = name =>
+    page.locator('.choice', { has: page.locator(`:scope > :is(summary, .line) > h2:text-is("${name}")`) });
   await title('Band structure of MoS2');
   await page.waitForSelector('.cost');
-  assert.match(await line('Functional').innerText(), /Suggested/);
+  assert.match(await line('Method').innerText(), /PBE.*in GPAW[^]*Suggested/);
+  assert(await line('Functional').isHidden()); // the first look is short
   assert.match(await line('Accuracy').innerText(), /about \d+ (s|min|h)/);
 
   /* another question, a setting typed by hand, and back to the suggested one */
   await line('Question').locator('summary').click();
   await page.click('.ask:has-text("Density of states")');
   await title('Density of states of MoS2');
+  await line('Method').locator('summary').first().click();
   await line('Settings').locator('summary').first().click();
   const cutoff = page.locator('label:has-text("Plane-wave cutoff") input');
   const suggested = await cutoff.inputValue();
@@ -73,6 +77,10 @@ const { chromium } = require('playwright');
   await line('Steps').locator('input[type=checkbox]').last().uncheck();
   await page.waitForSelector('.cost:has-text("6 calculations")');
 
+  /* a question that needs a built structure leads to the builder, with the crystal chosen */
+  await page.goto(base + '/#/new?m=cur-Ge-diamond&goal=defect');
+  await page.waitForFunction(() => /^P on a Ge site/m.test(document.querySelector('main').innerText));
+
   await page.goto(base + '/#/materials');
   await page.click('button[aria-controls=elements]');
   await page.click('.ptable button:text-is("Sr")');
@@ -91,11 +99,12 @@ const { chromium } = require('playwright');
   });
   /* a check that names a remedy offers it: one press changes that setting and keeps the others */
   await page.goto(base + '/#/run/example-Si-bands');
+  await page.click('summary:has-text("Why, and what to do")');
   await page.click('.trust button:has-text("Repeat with 10 × 10 × 10")');
   await title('Band structure of Si');
-  await page.waitForFunction(() =>
-    /10 × 10 × 10 k-points, cutoff 350 eV/.test(document.querySelector('.choices')?.innerText),
-  );
+  await page.waitForSelector('.cost');
+  await line('Method').locator('summary').first().click();
+  assert.match(await line('Settings').innerText(), /10 × 10 × 10 k-points, cutoff 350 eV/);
   await page.goto(base + '/#/run/example-Si-converge');
   await page.click('button:text-is("Run with the settings found")');
   await title('Ground state of Si');
@@ -109,6 +118,19 @@ const { chromium } = require('playwright');
   assert.equal(await mass.getAttribute('aria-invalid'), 'true');
   await mass.fill('500 keV');
   await page.waitForFunction(() => /mass 500 keV/.test(document.querySelector('.lead')?.innerText));
+
+  /* a section that was opened stays open when the numbers are computed again; one button opens and closes them all */
+  const spectrum = page.locator('details', {
+    has: page.locator('summary:has-text("Energy given to the crystal")'),
+  });
+  await spectrum.locator('summary').click();
+  await mass.fill('20 MeV');
+  await page.waitForFunction(() => /mass 20 MeV/.test(document.querySelector('.lead')?.innerText));
+  assert.notEqual(await spectrum.getAttribute('open'), null);
+  await page.click('button:text-is("Open all sections")');
+  assert.equal(await page.locator('main details:not([open])').count(), 0);
+  await page.click('button:text-is("Close all sections")');
+  assert.equal(await page.locator('main details[open]').count(), 0);
 
   /* on a phone nothing is squeezed to zero width or sticks out sideways */
   await page.setViewportSize({ width: 390, height: 844 });
