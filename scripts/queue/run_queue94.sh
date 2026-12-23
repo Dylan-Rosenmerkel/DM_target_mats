@@ -17,7 +17,7 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
@@ -63,6 +63,11 @@ job mixed001 GaP_AlP_III $M --X GaP --side III --wet AlP; states mixed001/GaP_Al
 # 2x1: boron in rows as reported for Si(100), instead of the checkerboard. sub: boron one plane deeper, as on a bare surface. Same atoms in all three: compare energies.
 job mixed001 GaP_BP_III_2x1 $M --X GaP --side III --wet BP --rows --min-gap 0.01; states mixed001/GaP_BP_III_2x1
 job mixed001 GaP_BP_III_sub $M --X GaP --side III --wet BP --sub; states mixed001/GaP_BP_III_sub
+# which arrangement is lowest? The relax meshes are too coarse for that (false 3 eV between the two cell shapes): one dense SCF each
+if [ ! -f $M/order.done ]; then
+  log "boron order energies"; nice -n 5 python $D/strain_refs.py --np 4 > $DMT_WORK/queue94_order.log 2>&1
+  nice -n 5 python $D/order_energy.py --np 4 GaP_BP_III GaP_BP_III_2x1 GaP_BP_III_sub >> $DMT_WORK/queue94_order.log 2>&1 && touch $M/order.done && log "boron order energies done" || log "boron order energies FAILED (see queue94_order.log)"
+fi
 for r in mixed001/GaP_V dipole001/Ge_AlP1_pn dipole001/Si_AlP1_pn; do states $r; done
 job mixed001 GaP_InAs_V $M --X GaP --side V --wet InAs          # second try with shorter start bonds; the first had a gap of 4 meV
 job dipole001 Ge $W --X Ge --cov 0

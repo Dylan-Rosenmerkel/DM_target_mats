@@ -1038,11 +1038,16 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | Si/B | -0.25 | none (-0.11) | +0.17 |
   | Si/Ga | -0.31 | +0.09 | - |
   | Si/Al | -0.45 | +0.05 | - |
-  For InAs, aluminium moves the bands too far: scaled, the shift is about -0.34 to -0.47 eV and Ec(InAs) - Ev(Si) only 0.02-0.14 eV. **Boron stays the choice for InAs;** aluminium suits a film that starts higher above silicon and still has a gap well above 0.3 eV.
+  For InAs, aluminium moves the bands too far: scaled, the shift is about -0.34 to -0.47 eV and Ec(InAs) - Ev(Si) only 0.02-0.14 eV. **Boron stays the choice for InAs (checkerboard order; rows see below);** aluminium suits a film that starts higher above silicon and still has a gap well above 0.3 eV.
 - **Squeezed InAs is no test of InAs.** On silicon's lattice (-11.6 % in the plane, PBE height 6.93 A) the split p states cross the conduction band: the PBE gap is closed, and the film's upper valence levels are far above those of relaxed InAs. The
   GaAs film is the better stand-in: relaxed GaAs and relaxed InAs both sit about 0.1-0.2 eV below silicon on this contact.
-- **Boron in rows (`--rows`, 2x1).** The runs so far use a checkerboard of silicon and boron, where every phosphorus atom has one boron and one silicon neighbour. Boron on Si(100) is reported in a 2x1 order, i.e. in rows: at one of the two contacts of the cell each
-  phosphorus then has two boron neighbours or none, at the other one of each. Same number of atoms, so the run shows how much the level and the shift depend on the arrangement, and the energy which one is preferred. Queued after aluminium.
+- **Boron in rows (`GaP_BP_III_2x1`, relaxed; stack gap 0.32 eV): still no hole trap, but a larger shift.** In the checkerboard every phosphorus atom has one boron and one silicon neighbour. Boron on Si(100) is reported in a 2x1 order, i.e. in rows: at
+  one contact of the cell each phosphorus then has two boron neighbours or none, at the other one of each. Top filled states at -0.16/-0.18 eV; empty level at +0.16 eV on the second contact and +0.27 eV on the first (thin silicon). Ev(GaP) - Ev(Si) =
+  -0.66 (strain route) / -0.68 eV (atom route), against -0.54/-0.57 for the checkerboard; the two contacts of the cell differ by less than 0.03 eV (no field in the silicon). Contact term -0.35 to -0.37 eV; scaled to InAs a shift of -0.27 to -0.39 eV,
+  Ec(InAs) - Ev(Si) = 0.10-0.22 eV and **19-40 K** (checkerboard 37-54 K). **The order of the boron matters for the temperature, not for the hole trap.**
+- **Which order is lower in energy is open. Correction:** the relaxation meshes put the rows 2.25 eV per cell below the checkerboard, and an earlier note called them strongly preferred. That is a sampling error: the same two meshes give bulk silicon and GaP a
+  false difference of 0.08 eV per atom, 3.1 eV per cell in favour of the rows. Taken off, the checkerboard is lower by roughly 0.9 eV. One dense SCF per structure (`dft/order_energy.py`, 4x4 and 3x6 shifted, 3 meV per atom apart in the bulk)
+  is queued. Line-ups and levels are not affected (step 9 meV between these meshes on Si|Al-P).
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:
   | Ec(film) - Ev(Si) | no level | level at 0.05 | 0.10 | 0.12 | 0.15 | 0.17 | 0.20 eV |
