@@ -118,10 +118,13 @@ function ownButtons(kind, old, get, next) {
             const entry = await api(`own_source?kind=${kind}&id=${old.id}`);
             takeMenus(await api('own_delete', { kind, id: old.id }));
             go('own');
-            toast('Deleted', async () => {
-              const again = kind === 'calculation' ? entry.text : JSON.parse(entry.text);
-              takeMenus(await api('own_save', { kind, entry: again }));
-              show();
+            toast(`${old.name} deleted`, {
+              label: 'Undo',
+              act: async () => {
+                const again = kind === 'calculation' ? entry.text : JSON.parse(entry.text);
+                takeMenus(await api('own_save', { kind, entry: again }));
+                show();
+              },
             });
           }),
         },

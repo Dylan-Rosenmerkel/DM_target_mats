@@ -66,10 +66,8 @@ function barrierView(d) {
   const total = x.pictures.s[x.pictures.s.length - 1];
   const energy = f => {
     const s = f * total;
-    const i = Math.max(
-      1,
-      x.curve.s.findIndex(y => y >= s - 1e-9),
-    );
+    const next = x.curve.s.findIndex(y => y >= s);
+    const i = next < 0 ? x.curve.s.length - 1 : Math.max(1, next); // rounding may put the end just beyond the curve
     const [a, b] = [i - 1, i];
     return (
       x.curve.E[a] + ((x.curve.E[b] - x.curve.E[a]) * (s - x.curve.s[a])) / (x.curve.s[b] - x.curve.s[a])
