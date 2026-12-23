@@ -22,6 +22,8 @@ const ALSO = {
   dfpt: 'dfpt, born charges, infrared, dielectric constant',
   tc: 'tc, superconductivity, superconductor, superconducting, eliashberg, electron-phonon, coupling',
   tddft: 'tddft, bse, exciton, excitons, excitations, casida',
+  plasmon:
+    'plasmon, plasmons, eels, electron energy loss, collective, surface plasmon, mie, nanoparticle, localized plasmon, plasma oscillation',
   wannier: 'wannier, wannier functions, tight binding',
   gw: 'gw, quasiparticle, quasiparticle gap',
   magnetic:
@@ -39,6 +41,7 @@ const TOOLS = [
   ['junction', 'Band diagram of a junction', 'pn bending depletion width built-in'],
   ['model', 'Bands without DFT', 'empirical pseudopotential'],
   ['solar', 'Solar-cell limit', 'shockley queisser efficiency'],
+  ['plasmon', 'Plasmon of a doped semiconductor', 'plasma frequency carriers meV infrared lo phonon coupled'],
   ['hydrogen', 'Excitons and dopants', 'binding energy bohr radius hydrogen model monolayer keldysh'],
 ];
 

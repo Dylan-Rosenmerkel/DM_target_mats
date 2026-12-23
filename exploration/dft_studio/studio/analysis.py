@@ -19,6 +19,7 @@ from . import (
     manybody,
     migdal,
     own_calculations,
+    plasmons,
     squeeze,
     stability,
     transport,
@@ -646,7 +647,7 @@ def sections(job, r, folder):
     if (
         gp
         and gp.get('gap') is not None
-        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'wannier', 'gw')
+        and g in ('scf', 'bands', 'dos', 'relax', 'optics', 'tddft', 'plasmon', 'wannier', 'gw')
     ):
         I = []
         alone = advisor.character(at)[0] == 'molecule'
@@ -854,9 +855,16 @@ def sections(job, r, folder):
         O['kernel'] = o.get('kernel')
         for a, d in O['dirs'].items():
             I = [
-                item('Dielectric constant (electronic)', d['eps_inf'], '', 'Atoms held still'),
-                item('Refractive index', d['n0'], '', 'At low photon energy'),
-                item('Loss peak (plasmon)', d['plasmon_eV'], 'eV', 'Where energy loss is largest'),
+                # the free electrons of a metal screen a steady field completely: a finite number would only tell the damping that was put in
+                *(
+                    []
+                    if gp.get('metal')
+                    else [
+                        item('Dielectric constant (electronic)', d['eps_inf'], '', 'Atoms held still'),
+                        item('Refractive index', d['n0'], '', 'At low photon energy'),
+                    ]
+                ),
+                item('Highest loss peak', d['plasmon_eV'], 'eV', 'Where energy loss is largest'),
                 item('Reflectivity at low energy', d['R'][0] * 100, '%'),
             ]
             I.append(
@@ -883,6 +891,7 @@ def sections(job, r, folder):
                     'items': I,
                 }
             )
+        out += part(extra, plasmons.sections, job, r, folder, o, extra)
     if r.get('elastic_raw'):
         E = extra['elastic'] = elastic(r['elastic_raw'], at)
         if E:
@@ -1401,7 +1410,7 @@ def trust(job, r, st, extra):
             f'The potential in the middle varies by {1000 * i["interior_flat"]:.0f} meV over one period.'
             + ('' if i['interior_flat'] < 0.05 else ' Use a thicker slab.'),
         )
-    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier, dynamics):
+    for topic in (manybody, magnetic_order, SC, migdal, transport, barrier, dynamics, plasmons):
         part(extra, topic.trust, job, r, extra, add)
     for topic in (fermi_surface, stability):
         part(extra, topic.trust, extra, add)
@@ -1546,6 +1555,7 @@ def tables(job, r, extra):
     transport.tables(r, row, T, extra)
     barrier.tables(r, row, T, extra)
     dynamics.tables(r, row, T, extra)
+    plasmons.tables(row, T, extra)
     own_calculations.tables(r, row, T)
     X.tables(job, r, extra, row, T)
     return T

@@ -168,6 +168,12 @@ page('toolbox', (box, r) => {
         pairBox,
         at === 'hydrogen',
       ),
+      more(
+        'Plasmon of a doped semiconductor',
+        'energy, width and reach for dark matter from the number of carriers',
+        dopedBox,
+        at === 'plasmon',
+      ),
     ),
   ]);
 });

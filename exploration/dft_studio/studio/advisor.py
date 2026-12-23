@@ -97,12 +97,17 @@ def spacing_factor(kind, metal, goal):
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
     if goal in ('phonons', 'defect', 'barrier', 'dynamics') and not metal:
         x *= 1.4
-    return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75}.get(goal, 1)
+    return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75}.get(goal, 1)
 
 
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
 TC_WIDTH = 0.27  # eV: a wide smearing keeps the vibrations of a metal smooth on a coarse grid
-EVEN = ('optics', 'tddft', 'topology')  # goals that need the momenta k = -k at the edge of the zone
+EVEN = (
+    'optics',
+    'tddft',
+    'plasmon',
+    'topology',
+)  # goals that need the momenta k = -k at the edge of the zone
 MIGDAL_SPACING = {
     'quick': 0.7,
     'standard': 0.5,
@@ -265,6 +270,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'PBE orbitals with the matching local kernel. The excitation energies of molecules then come out within a few tenths of an eV.'
             if kind == 'molecule'
             else 'PBE orbitals; give the true gap in the options and Studio shifts the empty bands to match it before the response is computed.',
+        )
+    elif goal == 'plasmon':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE. A plasmon depends on how many electrons take part, which every functional describes well. The size of the gap matters little, unless d electrons lie close below the plasmon, as in silver.',
         )
     elif goal == 'wannier':
         f = 'PBE'
@@ -495,6 +506,8 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     w = (
         TC_WIDTH
         if goal == 'tc'
+        else 0.2
+        if metal and goal in ('optics', 'tddft', 'plasmon')
         else 0.1
         if metal
         else 0.01
@@ -504,7 +517,16 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     say(
         'smearing',
         M.SMEARING_HELP
-        + (' Metal: 0.1 eV.' if metal else ' Kept small here so that it does not blur the gap.'),
+        + (
+            f' Metal: {w:g} eV.'
+            + (
+                ' The free electrons enter through an integral over the Fermi surface, which needs more of it.'
+                if w == 0.2
+                else ''
+            )
+            if metal
+            else ' Kept small here so that it does not blur the gap.'
+        ),
     )
     ratio = {}
     for r in M.functionals():

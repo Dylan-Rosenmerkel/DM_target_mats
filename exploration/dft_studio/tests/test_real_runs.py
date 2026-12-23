@@ -177,3 +177,19 @@ def test_a_struck_nucleus_shakes_electrons_loose(work):
     x = d['extra']['migdal']
     assert x['gap'] == pytest.approx(1.17, abs=1e-6)
     assert x['factor']['Si'] == pytest.approx(4.2, abs=0.8)
+
+
+def test_the_electrons_of_sodium_swing(work):
+    """One nearly free electron per atom: 6.0 eV from the density alone, 5.7 eV measured. The surface swings slower by the root of two."""
+    options = {'lines': 1, 'omegamax': 20, 'eta': 0.2, 'ecut_resp': 30, 'empty_energy': 30}
+    x = run(bulk('Na', 'bcc', a=4.23), 'plasmon', 'gpaw', kpts=[8, 8, 8], smearing=0.1, options=options)[
+        'extra'
+    ]['plasmon']
+    assert x['plasmon'] and x['E'] == pytest.approx(5.85, abs=0.25)
+    line = x['lines'][0]
+    assert line['name'] == '110' and len(line['rows']) > 4
+    alive = [v['E'] for v in line['rows'] if v['plasmon']]
+    assert alive == sorted(alive) and line['end'][1] < 1.6
+    peaks = {c['shape']: c['peak'] for c in x['shapes']['curves']}
+    assert peaks['surface'] == pytest.approx(x['E'] / 2**0.5, rel=0.05)
+    assert not x['halo']['possible'] and not x['halo']['estimate']

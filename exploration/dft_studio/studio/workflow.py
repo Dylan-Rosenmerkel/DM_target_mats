@@ -20,6 +20,7 @@ from . import (
     migdal,
     own_calculations,
     own_functionals,
+    plasmons,
     propose,
     runner,
     stability,
@@ -774,6 +775,9 @@ def _summary(d, j, r):
             s = analysis.sections(j, r, d)
             x = s['extra']['coupling']
             t = f'coupling {x["lam"]:.2f}, Tc {superconductivity.kelvin(x["best"])} K'
+        elif g == 'plasmon' and r:
+            x = analysis.sections(j, r, d)['extra'].get('plasmon')
+            t = x and plasmons.headline(x)
         elif g == 'tddft' and r:
             s = analysis.sections(j, r, d)
             x = s['extra']
@@ -786,7 +790,9 @@ def _summary(d, j, r):
                 t = f'first bright line {e:.2f} eV' if e else None
             elif x.get('optics'):
                 q = next(iter(x['optics']['dirs'].values()))
-                t = f'dielectric constant {q["eps_inf"]:.3g}, loss peak {q["plasmon_eV"]:.1f} eV'
+                t = f'loss peak {q["plasmon_eV"]:.1f} eV'
+                if not (r.get('gap') or {}).get('metal'):
+                    t = f'dielectric constant {q["eps_inf"]:.3g}, ' + t
             elif r.get('loss_line'):
                 q = r['loss_line'][0]
                 t = f'loss peak {q["w"][int(np.argmax(q["elf"]))]:.1f} eV at {q["q_invA"]:g} 1/A'
@@ -811,7 +817,9 @@ def _summary(d, j, r):
                 'slab': 'Ionisation potential',
                 'elastic': 'Bulk modulus',
                 'phonons': 'Highest frequency',
-                'optics': 'Dielectric constant (electronic)',
+                'optics': 'Highest loss peak'
+                if (r.get('gap') or {}).get('metal')
+                else 'Dielectric constant (electronic)',
                 'dfpt': 'Static dielectric constant',
                 'wannier': 'Average spread',
             }.get(g)
@@ -1043,12 +1051,16 @@ def workload(job, at, npw, nb, nk, ne):
         many = 6 * na + 20
         k = int(np.prod(p['kpts']))
         return scf + states(nk, b=many, m=8) + response_time(npw, nv, many, k / 4, p['ecut'], 10, 450)
-    if g == 'tddft' and en == 'gpaw':
+    if g in ('tddft', 'plasmon') and en == 'gpaw':
         mol = advisor.character(at)[0] == 'molecule'
         top = float(o.get('empty_energy') or (25 if mol else 60))
         many = nv + at.get_volume() * (top / 3.80998212) ** 1.5 / (6 * math.pi**2)
         k = int(np.prod(p['kpts']))
         nq = nk if o.get('momenta') else 1
+        if g == 'plasmon':
+            from .engines import gpaw_plasmon
+
+            nq = 1 + sum(n // 2 for _, _, n in gpaw_plasmon.plan(p, job['structure'], o))
         cut = float(o.get('ecut_resp') or 60)
         t = scf + states(nk, b=many, m=6 if many < 0.2 * npw else 3)
         t += response_time(npw, nv, many, k / 3, p['ecut'], cut, 400, nq)

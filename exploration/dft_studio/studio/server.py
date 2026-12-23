@@ -43,6 +43,7 @@ from . import (
     magnetic_order,
     own,
     pictures,
+    plasmons,
     propose,
     providers,
     pseudofiles,
@@ -223,6 +224,13 @@ def tool(name, q):
         if not x:
             raise ValueError('this run has no transport data yet')
         return transport.view(x, q)
+    if name == 'plasmon':
+        d = runner.folder(q['id'])
+        return plasmons.view(
+            read_json(os.path.join(d, 'job.json')), read_json(os.path.join(d, 'results.json'), {}), q
+        )
+    if name == 'doped':
+        return plasmons.doped(**{k: float(v) for k, v in q.items() if v not in (None, '')})
     if name == 'neighbour':
         return superconductivity.neighbour(q)
     if name == 'mode':

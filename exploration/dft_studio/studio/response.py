@@ -483,6 +483,7 @@ def sections(job, r, folder, extra):
     K = (t or {}).get('kernels') or {}
     if t and not t.get('molecule') and K:
         w = np.array(t['w'])
+        metal = (r.get('gap') or {}).get('metal')
         rows = []
         for k, v in K.items():
             ax = [a for a in 'xyz' if a in v]
@@ -494,7 +495,7 @@ def sections(job, r, folder, extra):
             rows.append(
                 _row(
                     KERNEL[k],
-                    round(float(np.mean([v[a]['eps1'][0] for a in ax])), 3),
+                    'infinite' if metal else round(float(np.mean([v[a]['eps1'][0] for a in ax])), 3),
                     round(float(ww[np.argmax(e2)]), 2),
                     None if k == 'BSE' else round(float(ww[np.argmax(L)]), 2),
                 )
@@ -713,12 +714,14 @@ def trust(job, r, st, extra, add):
             q = [np.mean([v['f_sum'] for v in K[x].values() if isinstance(v, dict)]) for x in ('RPA', 'ALDA')]
             d = abs(q[1] / q[0] - 1)
             add(
-                'ok' if d < 0.03 else 'bad',
+                'ok' if d < 0.03 else 'warn' if d < 0.1 else 'bad',
                 'The kernel keeps the sum rule',
                 f'RPA {q[0]:.2f}, ALDA {q[1]:.2f} electrons.'
                 + (
                     ''
                     if d < 0.03
+                    else ' They should agree. Trust the RPA result more here, or raise the response cutoff.'
+                    if d < 0.1
                     else ' They must agree. The local kernel fails here: use the RPA result, or raise the cutoff.'
                 ),
             )

@@ -17,6 +17,7 @@ from . import (
     gpaw_magnetic,
     gpaw_migdal,
     gpaw_own,
+    gpaw_plasmon,
     gpaw_stability,
     gpaw_topology,
     gpaw_transport,
@@ -262,7 +263,7 @@ def script(job):
         extra['nbands'] = 'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -n
         response = {'bands': 'all' if opts.get('all_bands') else -max(2, n // 10)}
         many = int(opts.get('nbands', 0)) or sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) // 2 + n
-    elif g == 'tddft':
+    elif g in ('tddft', 'plasmon'):
         n, spare = gpaw_excited.response_bands(
             s, opts, sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms'])
         )
@@ -278,7 +279,7 @@ def script(job):
         s = gpaw_topology.centred(s)
     elif soc and g == 'scf':
         extra['nbands'] = -nsoc
-    if g in ('optics', 'tddft') and gpaw_full.nonlocal_potential(f, p):
+    if g in ('optics', 'tddft', 'plasmon') and gpaw_full.nonlocal_potential(f, p):
         extra['parallel'] = {'domain': 1, 'band': 1}
         if hyb:  # a few bands for the electron cycle; the empty ones follow
             del extra['nbands'], response['bands']
@@ -286,7 +287,7 @@ def script(job):
     if g in ('relax', 'eos', 'phonons', 'elastic', 'defect', 'barrier'):
         conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
     if g == 'dynamics':  # the learned forces are allowed larger errors than this
-        conv = {'density': 1e-4, 'forces': 5e-3}
+        conv = {'density': 1e-3, 'eigenstates': 1e-6, 'forces': 5e-3}
     conv.update(response)  # empty bands enter the response, so they must be converged too
     imp = [
         'import json',
@@ -403,7 +404,7 @@ def script(job):
     common = COMMON
     if spin and p.get('unpaired'):  # as many unpaired electrons as the molecule has
         common = common.replace('FermiDirac(SMEARING)', 'FermiDirac(SMEARING, fixmagmom=True)')
-    if g in ('optics', 'tddft', 'wannier') and all(int(k) == 1 for k in p['kpts']):
+    if g in ('optics', 'tddft', 'plasmon', 'wannier') and all(int(k) == 1 for k in p['kpts']):
         # with one k-point GPAW keeps real wavefunctions, which its response code silently truncates
         common = common.replace('PW(ECUT)', 'PW(ECUT, force_complex_dtype=True)')
     fermi = g in fermi_surface.GOALS and max(p['kpts']) > 1
@@ -448,7 +449,7 @@ def script(job):
         },
     )
     helpers, B = gpaw_fixed.adapt(f, B)
-    if g in ('optics', 'tddft'):
+    if g in ('optics', 'tddft', 'plasmon'):
         light, B = gpaw_full.with_light(f, p, B, many)
         helpers += light
     if 'soc_eigenstates' in ''.join(H) + B and gpaw_full.meta_gga(f, p):
@@ -805,11 +806,17 @@ save(eos={{'V': V, 'E': E, 'V0': float(v0), 'E0': float(e0), 'B_GPa': float(b0 *
 """
 
 
+CLOSED = """
+if SCISSOR and gap['metal']:
+    raise ValueError('This functional closes the gap, so the empty bands cannot be moved up. Use one made for gaps (TB09, HSE06), or leave the true gap out.')"""
+
+
 def gap_shift(o):
-    """Line of the job script that sets how far the empty bands move: a number, or whatever brings the computed gap to the true one."""
+    """Lines of a job script that set how far the empty bands move: a number, or whatever brings the computed gap to the true one."""
     if o.get('scissor') in (None, '') and o.get('gap_target'):
-        return f"SCISSOR = max(0.0, {float(o['gap_target']):g} - max(0.0, gap['gap'] or 0.0))    # eV added to every empty band, so that the gap becomes {float(o['gap_target']):g} eV"
-    return f'SCISSOR = {float(o.get("scissor") or 0):g}                      # eV added to every empty band (to correct the gap)'
+        return f"SCISSOR = max(0.0, {float(o['gap_target']):g} - max(0.0, gap['gap'] or 0.0))    # eV added to every empty band, so that the gap becomes {float(o['gap_target']):g} eV{CLOSED}"
+    shift = float(o.get('scissor') or 0)
+    return f'SCISSOR = {shift:g}                      # eV added to every empty band (to correct the gap){CLOSED if shift else ""}'
 
 
 def _optics(p, s, o, f, c):
@@ -825,7 +832,7 @@ progress(1, {2 + (1 if q else 0)}, 'Dielectric function')
 ETA = {float(o.get('eta', 0.1)):g}                          # broadening, eV
 calc.write('gs.gpw', 'all')                                   # the response code reads the ground state from a file, one copy per process
 df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': {float(o.get('omegamax', 60)):g}}}, eta=ETA, ecut={float(o.get('ecut_resp', 50)):g},
-                        eshift=SCISSOR, txt='response.txt')
+                        eshift=SCISSOR, rate=ETA, txt='response.txt')     # rate: the free electrons of a metal fade like everything else
 w = np.asarray(df.get_frequencies())
 out = {{'w': w.tolist(), 'eta': ETA, 'scissor': SCISSOR, 'directions': {{}}}}
 for axis in {['x'] if _cubic(s) else ['x', 'y', 'z']}:
@@ -1136,6 +1143,7 @@ BODY = {
     'stability': gpaw_stability.stability,
     'migdal': gpaw_migdal.migdal,
     'transport': gpaw_transport.transport,
+    'plasmon': gpaw_plasmon.plasmon,
 }
 
 

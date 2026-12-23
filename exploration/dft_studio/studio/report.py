@@ -577,6 +577,24 @@ def _tddft(p, o, r, x, job):
     return out.strip()
 
 
+def _plasmon(p, o, r, x, job):
+    t = r.get('tddft') or {}
+    lines = (r.get('plasmon') or {}).get('lines') or []
+    out = 'The density response was computed in the random-phase approximation [@response] and with the adiabatic local kernel'
+    if t.get('nbands'):
+        out += f', with {t["nbands"]} bands and {t["ecut"]:g} eV for local fields'
+    out += '.'
+    if lines:
+        names = [f'[{a["name"]}]' for a in lines]
+        out += f' Momenta run along {_list(names)}, in steps of the k-point grid.'
+    if (x.get('plasmon') or {}).get('layer'):
+        return out + ' The Coulomb interaction was cut off between periodic copies of the layer.'
+    return out + (
+        ' The complex dielectric function was recovered from the loss with the Kramers-Kronig relation; a peak counts as a plasmon if the real '
+        'part of the dielectric function passes through zero next to it. Surface and sphere follow from the long-wavelength dielectric function.'
+    )
+
+
 def _wannier(p, o, r, x, job):
     w = r.get('wannier') or {}
     n = w.get('num_wann')
@@ -745,6 +763,7 @@ SAY = {
     'dfpt': _dfpt,
     'tc': _tc,
     'tddft': _tddft,
+    'plasmon': _plasmon,
     'wannier': _wannier,
     'gw': _gw,
     'topology': _topology,

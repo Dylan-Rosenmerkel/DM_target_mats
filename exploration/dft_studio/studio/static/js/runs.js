@@ -1139,6 +1139,7 @@ const DRAW = {
   },
   barrier: (r, d) => barrierView(d),
   dynamics: (r, d) => motionView(d),
+  plasmon: (r, d) => plasmonView(d),
   energy: () => null,
 };
 DRAW.gap = DRAW.bands;
@@ -2053,6 +2054,7 @@ const FIRST = {
   transport: ['transport'],
   barrier: ['barrier'],
   dynamics: ['dynamics'],
+  plasmon: ['plasmon'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
 /* the sections of a run in reading order: {list, first(section): is it the answer?, draw(id): its charts, each set only once} */

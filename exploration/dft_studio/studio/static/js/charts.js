@@ -269,7 +269,8 @@ function chart(o) {
     if (X.label) g.append(T(m.l + w / 2, H - 4, X.label));
     if (Y.label) g.append(T(0, 0, Y.label, { transform: `translate(12 ${m.t + hh / 2}) rotate(-90)` }));
     const P = h('g', { 'clip-path': `url(#${id})` });
-    g.append(P);
+    const marks = h('g'); // whole markers, also those that sit on an axis
+    g.append(P, marks);
     for (const l of o.hlines || []) {
       P.append(
         h('line', {
@@ -356,11 +357,12 @@ function chart(o) {
       if (s.points)
         for (const y of s.Y)
           y.forEach((v, i) => {
-            if (v != null && isFinite(sy(v)) && isFinite(sx(s.x[i])))
-              P.append(
+            const [x, at] = [sx(s.x[i]), sy(v)];
+            if (v != null && x > m.l - 0.5 && x < m.l + w + 0.5 && at > m.t - 0.5 && at < m.t + hh + 0.5)
+              marks.append(
                 h('circle', {
-                  cx: sx(s.x[i]),
-                  cy: sy(v),
+                  cx: x,
+                  cy: at,
                   r: s.r || 4.2,
                   fill: s.color,
                   stroke: 'var(--surface)',

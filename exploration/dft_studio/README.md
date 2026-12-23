@@ -64,7 +64,8 @@ Calculations: ground state and gap, relaxation (atoms or cell), band structure w
 masses, convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
 density-functional perturbation theory (dielectric constant, Born charges, infrared strengths, phonons at any
 momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter with a list of excitons and a cut-off for single layers, Casida for molecules, the
-loss function at finite momentum), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon coupling with the
+loss function at finite momentum), plasmons (which peak is one, how its energy grows with momentum, where it breaks up, surfaces, small spheres and
+layers), G0W0 quasiparticle gaps, Z2 topological invariants, electron–phonon coupling with the
 Eliashberg function and the superconducting critical temperature, magnetic order (which arrangement of the moments is lowest, exchange
 constants, ordering temperature, spin waves, preferred axis), stability (formation energy, convex hull, and what the material could fall
 apart into), transport (masses, conductivity, mobility, Seebeck coefficient), hops and barriers of atoms, molecular dynamics with forces learned
@@ -107,6 +108,7 @@ studio/
   dm.py           event rates
   planewave/      the built-in engine: ground state, forces, and bands at any momentum or strain from a reduced basis
   excitons.py     electron-hole pairs from a run or from masses        transport.py    carriers, conductivity, masses
+  plasmons.py     collective swings of the electrons, from any loss function
   barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
   cluster.py      runs on a cluster over ssh
   squeeze.py      what its bands of the squeezed crystal say in numbers

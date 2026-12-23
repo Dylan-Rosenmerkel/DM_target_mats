@@ -65,7 +65,8 @@ def with_floor(make):
 fxc_kernels.create_add_fxc = with_floor(fxc_kernels.create_add_fxc)
 calc.write('gs.gpw', 'all')           # the response code reads the ground state from a file, one copy per process
 df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': {omega2:g}, 'omegamax': OMEGA_MAX}}, eta=ETA, ecut=ECUT_RESPONSE,
-                        nbands=NBANDS, eshift=SCISSOR, nblocks={nblocks}, txt='response.txt')   # response matrix: about {memory:.1f} GB
+                        nbands=NBANDS, eshift=SCISSOR, rate=ETA, nblocks={nblocks}, txt='response.txt')   # response matrix: about {memory:.1f} GB. rate: the
+# free electrons of a metal fade like everything else
 w = np.asarray(df.get_frequencies())
 volume = atoms.get_volume()
 
@@ -91,11 +92,11 @@ def make_kernel(name):
 made = {{}}
 
 
-def respond(chi0, kernel, axis='x'):
+def respond(chi0, kernel, axis='x', truncation='0D' if MOLECULE else None):
     """Diagonal of sqrt(v) chi sqrt(v): [frequency, G]. Minus its imaginary part is the energy-loss function at the momentum q + G."""
     if kernel not in made:
         made[kernel] = make_kernel(kernel)
-    dyson = Chi0DysonEquations(chi0, CoulombKernel.from_gs(df.gs, truncation='0D' if MOLECULE else None), made[kernel], df.gs.cd)
+    dyson = Chi0DysonEquations(chi0, CoulombKernel.from_gs(df.gs, truncation=truncation), made[kernel], df.gs.cd)
     chi = dyson.calculate_vchi_symm(direction=axis, modified=MOLECULE)[1]
     return dyson.wblocks.all_gather(np.einsum('wGG->wG', chi))
 

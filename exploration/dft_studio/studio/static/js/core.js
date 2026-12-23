@@ -115,6 +115,7 @@ function fmt(x, d = 4) {
 }
 const UNIT = {
   'eV/A': 'eV/Å',
+  '1/A': '1/Å',
   A: 'Å',
   'A^2': 'Å²',
   'A^3': 'Å³',

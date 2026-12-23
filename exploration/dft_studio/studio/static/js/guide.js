@@ -456,6 +456,60 @@ In an organic crystal the molecules couple weakly, so the molecular states survi
 `,
   },
   {
+    id: 'plasmons',
+    group: 'Properties',
+    title: 'Plasmons',
+    text: `
+Push all outer electrons of a crystal to one side and they leave bare nuclei behind. The charge pulls them back, they overshoot, and the whole cloud swings. This is a **plasmon**. In most solids it needs 10 to 30 eV, far more than the gap, because every outer electron takes part:
+
+$ E² = 4π n e² ħ² / m
+
+n is the number of electrons per volume. Four per atom in silicon give 16.6 eV; measured are 16.7 eV.
+
+## Is the peak a plasmon?
+
+Not every peak of the loss function is one. A swing of its own needs no push, and that is possible where the dielectric function passes **through zero**. Studio looks for the zero next to each peak. A peak without one means that electrons are lifted one by one.
+
+## At growing momentum
+
+- The energy rises: E(q) = E(0) + A ħ²q²/m, with A near 0.4 in simple metals. In graphite or MoS2 it depends on the direction.
+- At some momentum, 2 to 4 keV in most solids, a single electron can take the same energy and momentum. The swing then **breaks up** into single electrons. On the page the points turn grey.
+
+The question "Plasmons" computes this along the two shortest directions that differ. It needs a dense k-point grid: the momenta are the steps of that grid.
+
+## Other shapes
+
+The same electrons swing more slowly where fields can leak out:
+
+| Shape | Condition | Free electrons | Aluminium |
+|---|---|---|---|
+| Inside the crystal | ε = 0 | E | 15 eV |
+| Flat surface | ε = −1 | E/√2 | 10.3 eV |
+| Small sphere | ε = −2 | E/√3 | 8.7 eV (theory) |
+
+These follow from the dielectric function of the crystal. The surroundings change them: a drop-down lets you put glass or water there. A **single layer** has no plasmon energy of its own at long wavelength; in a metallic layer the energy grows with the square root of the momentum.
+
+## Doped semiconductors
+
+A few added carriers swing too, at some tens of meV: E² = 4π n e² ħ² / (m ε∞). The Toolbox has a calculator. In polar crystals such as GaAs this swing mixes with the vibration of the ions.
+
+## Dark matter
+
+To excite a plasmon a particle has to hand over energy E and momentum q together, and it can only do so if its speed is at least E/q. The fastest dark matter of the halo moves at 0.0026 c. For 16 eV it must hand over more than 6 keV of momentum, and there the plasmon has long broken up. So halo dark matter does **not** make plasmons in ordinary solids at rest; it sees the single electrons, which the loss function at large momentum describes. Two exceptions:
+
+- Particles that move faster, for example those that the Sun has scattered.
+- Doped semiconductors, whose carriers are slower than the halo.
+
+When a nucleus is hit, the kick can also shake a plasmon loose: this is part of the Migdal effect in the Rate Lab.
+
+## Limits
+
+- RPA and ALDA miss the broadening by collisions between electrons. Computed lines are often narrower than measured ones.
+- Steps of a coarse k-point grid look like structure. Repeat with a denser grid.
+- The surface here is a sharp edge of the bulk. Real surfaces shift the energy by some tenths of an eV at larger momentum.
+`,
+  },
+  {
     id: 'phonons',
     group: 'Properties',
     title: 'Vibrations',

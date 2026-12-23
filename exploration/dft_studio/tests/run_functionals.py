@@ -45,6 +45,10 @@ SPECIAL = {
     'tddft': {
         'options': {'kernels': ['RPA', 'ALDA'], 'nbands': 16, 'ecut_resp': 30, 'omegamax': 30, 'eta': 0.3}
     },
+    'plasmon': {
+        'kpts': [2, 2, 2],
+        'options': {'lines': 1, 'omegamax': 30, 'ecut_resp': 30, 'empty_energy': 40},
+    },
     'phonons': {'options': {'supercell': [1, 1, 1]}},
     'dfpt': {'options': {'qgrid': [1, 1, 1]}},
     'tc': {'kpts': [8, 8, 8], 'smearing': 0.27, 'options': {'qgrid': [2, 2, 2], 'fermi_factor': 2}},

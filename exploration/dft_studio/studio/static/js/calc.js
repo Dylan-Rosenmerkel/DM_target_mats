@@ -249,6 +249,23 @@ const GOAL_OPTIONS = {
     ['q_dir', 'Quantum ESPRESSO: direction', '1 0 0', '', 'list'],
     ['lanczos', 'Quantum ESPRESSO: Lanczos steps', 600, 'More steps resolve sharper lines.'],
   ],
+  plasmon: [
+    [
+      'lines',
+      'Directions of momentum',
+      2,
+      '1 to 3: the shortest ones that differ. Each takes half as many response calculations as there are k-points along it.',
+    ],
+    [
+      'eta',
+      'Broadening (eV)',
+      0.2,
+      'Taken off again from the widths. Wider hides the steps of a coarse grid.',
+    ],
+    ['omegamax', 'Highest energy (eV)', 60, ''],
+    ['ecut_resp', 'Response cutoff (eV)', '', 'How finely the electrons can screen. Empty: 60.'],
+    ['empty_energy', 'Empty bands up to (eV)', '', 'Above the bottom of the potential. Empty: 60.'],
+  ],
   dfpt: [
     [
       'qgrid',
@@ -512,6 +529,7 @@ const FINE = {
   bands: ['empty', 'path'],
   optics: ['scissor', 'eta', 'omegamax', 'nbands', 'all_bands', 'q_steps'],
   tddft: ['eta', 'omegamax', 'ecut_resp', 'empty_energy', 'alpha', 'q_dir', 'lanczos', 'bse_ecut'],
+  plasmon: ['eta', 'omegamax', 'ecut_resp', 'empty_energy'],
   dfpt: ['tr2_ph', 'mixing'],
   tc: ['tr2_ph', 'mixing'],
   wannier: ['num_wann', 'projections_text', 'skip', 'froz_max', 'npoints'],

@@ -47,6 +47,7 @@ Only the parts that belong to the calculation are present.
 | `elastic_raw` | `patterns, delta, stress`: the strains applied and the stresses found |
 | `optics` | `w`, `eta`, `scissor`, `directions` {x: `eps1, eps2, elf`} |
 | `tddft` | `w`, `nbands`, `ecut`, `kernels` {name: {direction: `eps1, eps2, elf, f_sum`}}, `momenta`; from the Bethe-Salpeter equation also `excitons`: `edge` (smallest direct gap on the grid), `layer` (Coulomb interaction cut off), `list` of `E`, `count` (of equal energy), `f` (electrons that take part, for each direction of light), `points` (k-points it is spread over), `valleys`, `k`, `from` and `to` (strongest transition, bands counted from the gap) |
+| `plasmon` | `lines`, one for each direction of momentum: `name` (Miller indices), `step` (reciprocal cell vectors to add up), `q` (1/Å, unsorted) and `loss` {kernel: [momentum][energy]}, on the energies `w` of `tddft`. A single layer: loss per layer. What is a plasmon is decided when the page is opened (`studio/plasmons.py`) |
 | `casida` | molecules: `E`, oscillator strength `f`, and the orbitals involved |
 | `loss_line` | Quantum ESPRESSO: `q_invA, w, elf, eps1, eps2` for each momentum |
 | `dfpt` | `eps_inf[3][3]`, `born[atom][3][3]`, `born_sum` (before the sum rule is imposed), `qgrid` |

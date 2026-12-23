@@ -213,6 +213,7 @@ ENGINES = [
             'interface',
             'defect',
             'tddft',
+            'plasmon',
             'wannier',
             'gw',
             'topology',
@@ -459,6 +460,14 @@ GOALS = [
         'icon': 'tddft',
         'q': 'Which energies can it absorb once electrons and holes feel each other?',
         'what': 'Time-dependent DFT adds the interaction between excited electrons that the simple dielectric function leaves out. For crystals: spectra with several kernels, and the excitons (electron-hole pairs that hold on to each other) one by one: energy, binding, bright or dark, size. For organic molecules: excitation energies and strengths. Optionally the full loss function at every momentum, for scattering rates with direction.',
+    },
+    {
+        'id': 'plasmon',
+        'group': 'advanced',
+        'name': 'Plasmons',
+        'icon': 'plasmon',
+        'q': 'How do its electrons swing together?',
+        'what': 'A plasmon is a wave of all outer electrons at once. This finds its energy and how long it lives, follows it to larger momenta until it breaks up, and tells it apart from ordinary absorption. Also gives the plasmons of a surface and of a small sphere, and says whether dark matter of the halo can excite it. For crystals, metals and single layers.',
     },
     {
         'id': 'wannier',
