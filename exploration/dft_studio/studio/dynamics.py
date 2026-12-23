@@ -224,6 +224,19 @@ def film(folder, whole=False, most=120):
     }
 
 
+def harmonic(folder, r, T):
+    """<u^2> (A^2) of every element at the temperature T from the vibrations of the learned forces, or {}."""
+    from . import analysis
+
+    if not r.get('phonons_ready'):
+        return {}
+    try:
+        P = analysis.phonons(folder)
+    except ImportError:  # phonopy; the section "Vibrations" says so
+        return {}
+    return {e: float(np.interp(T, P['thermal']['T'], y)) for e, y in (P.get('swing') or {}).items()}
+
+
 def headline(r):
     m = r['md']
     s = np.array(m['series'])
@@ -254,6 +267,7 @@ def sections(job, r, folder, extra):
         *([item('State', text[0], '', text[1], 'dynamics')] if text else []),
         item('Temperature', round(d['T']), 'K', f'Mean over {d["length"]:.1f} ps', 'dynamics'),
     ]
+    quantum = harmonic(folder, r, d['T']) if d['state'] == 'solid' else {}
     for e, q in (
         d['elements'].items() if text else ()
     ):  # a free molecule turns and drifts: neither a swing nor diffusion
@@ -279,6 +293,16 @@ def sections(job, r, folder, extra):
                     'dynamics',
                 )
             )
+            if e in quantum:
+                items.append(
+                    item(
+                        f'Swing of {e} with zero-point motion',
+                        round(math.sqrt(quantum[e]), 3),
+                        'A',
+                        f'From the vibrations of the same forces, B factor {8 * math.pi**2 * quantum[e]:.2f} Å². Compare this one with diffraction',
+                        'dynamics',
+                    )
+                )
     if m['learned']:
         items.append(
             item(

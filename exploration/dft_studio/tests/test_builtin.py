@@ -9,7 +9,7 @@ import sys
 import numpy as np
 import pytest
 
-from studio import analysis, config, report, runner, track, workflow
+from studio import analysis, config, report, runner, squeeze, track, workflow
 from studio.engines import builtin
 from studio.files import read_json, read_text
 from studio.planewave.calculation import Calculation
@@ -222,3 +222,10 @@ def test_relaxation_through_a_shape_without_gap(folder, monkeypatch):
     away = np.array(run.results['frames'][-1]['pos'])
     away = away[1] - away[0] - 0.25
     assert np.linalg.norm(away @ CELL) < 0.03  # Angstrom: back in the diamond structure
+
+
+def test_only_the_first_change_on_each_side_counts():
+    s = np.linspace(-0.04, 0.04, 161)
+    assert squeeze.crossing(s, np.abs(s - 0.02) - 0.01) == pytest.approx([0.01])
+    assert squeeze.crossing(s, 0.015 - np.abs(s)) == pytest.approx([0.015, -0.015])
+    assert squeeze.crossing(s, 1 + s) == []

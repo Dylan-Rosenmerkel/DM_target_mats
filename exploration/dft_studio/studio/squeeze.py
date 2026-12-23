@@ -13,12 +13,14 @@ WAYS = {
 
 
 def crossing(x, y):
-    """The first place on either side of 0 where y changes its sign, as [x, ...] in the order of the distance from 0."""
+    """The first place on either side of 0 where y changes its sign, as [x, ...] in the order of the distance from 0. What comes after the
+    first one is left out: there the change goes the other way."""
     out = []
     for i in np.flatnonzero(np.sign(y[1:]) != np.sign(y[:-1])):
         if y[i] != y[i + 1]:
             out.append(float(x[i] - y[i] * (x[i + 1] - x[i]) / (y[i + 1] - y[i])))
-    return sorted(out, key=abs)
+    first = [min((v for v in out if side * v > 0), key=abs, default=None) for side in (1, -1)]
+    return sorted((v for v in first if v is not None), key=abs)
 
 
 def pressure(film, volume):
@@ -67,11 +69,11 @@ def sections(job, r, extra):
         note = '' if P is None else f'At about {np.interp(at, s, P):.1f} GPa'
         I.append(item(text, 100 * at, '%', note))
 
-    for at in crossing(s, gap - CLOSED)[:2]:
+    for at in crossing(s, gap - CLOSED):
         event(at, 'The gap closes' if gap[now] > CLOSED else 'A gap opens')
     same = np.where(gap > CLOSED, direct - gap - 2e-3, np.nan)
     if np.isfinite(same).all():
-        for at in crossing(s, same)[:2]:
+        for at in crossing(s, same):
             event(at, 'The gap becomes ' + ('indirect' if direct[now] - gap[now] < 2e-3 else 'direct'))
     t = f.get('test')
     if t:

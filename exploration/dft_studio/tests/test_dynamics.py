@@ -1,18 +1,21 @@
 """Atoms in motion: the learned forces against the model they learn from, the analysis against motions whose answer is known, and a whole run."""
 
 import json
+import math
 import os
 import sys
 import time
 from types import SimpleNamespace
 
 import numpy as np
+import phonopy
 import pytest
 from ase import Atoms
 from ase.build import bulk, molecule
 from ase.calculators.emt import EMT
+from phonopy.structure.atoms import PhonopyAtoms
 
-from studio import analysis, dynamics, workflow
+from studio import advisor, analysis, dynamics, workflow
 from studio import structures as S
 from studio.engines import gpaw, gpaw_dynamics, learned
 
@@ -161,6 +164,7 @@ def moved(at, folder, monkeypatch, **options):
 
     space = {
         'np': np,
+        'Atoms': Atoms,
         'os': os,
         'time': time,
         'json': json,
@@ -208,6 +212,55 @@ def test_a_hot_crystal(tmp_path, monkeypatch):
     dynamics.tables(r, lambda *v: ','.join(map(str, v)), T, {'dynamics': x})
     assert len(T) == 4 and all('\n' in t for t in T.values())
     assert workflow.dynamics.headline(r).startswith(f'{items["Temperature"]["value"]:.0f} K for 1.5 ps')
+    # its vibrations from the learned forces, against the forces they were learned from
+    ph = phonopy.load(tmp_path / 'phonopy.yaml', log_level=0)
+    learned_ = np.array([ph.get_frequencies(q) for q in ([0.5, 0.5, 0], [0.5, 0, 0], [0.25, 0.25, 0.5])])
+    F = []
+    ph.generate_displacements(distance=0.01)
+    for c in ph.supercells_with_displacements:
+        a = Atoms(c.symbols, cell=c.cell, scaled_positions=c.scaled_positions, pbc=True, calculator=EMT())
+        F.append(a.get_forces())
+    ph.forces = np.array(F)
+    ph.produce_force_constants()
+    right = np.array([ph.get_frequencies(q) for q in ([0.5, 0.5, 0], [0.5, 0, 0], [0.25, 0.25, 0.5])])
+    assert np.allclose(learned_, right, atol=0.05 * right.max())
+    swing = items['Swing of Cu with zero-point motion']['value']
+    assert swing == pytest.approx(items['Swing of Cu']['value'], rel=0.35)
+    p = advisor.advise(at, 'dynamics')['params']
+    job = {
+        'name': 'hot copper',
+        'goal': 'dynamics',
+        'structure': S.to_dict(at),
+        'params': p,
+        'engine': 'gpaw',
+    }
+    sections = {s['id']: s for s in analysis.sections(job, r, str(tmp_path))['sections']}
+    assert 'estimated' in sections['phonons']['title']
+
+
+def test_swing_of_independent_atoms():
+    """Every atom on its own spring: <u^2> = hbar / (2 m w) coth(hbar w / 2 k T)."""
+    at = bulk('NaCl', 'rocksalt', a=5.6)
+    ph = phonopy.Phonopy(
+        PhonopyAtoms(
+            symbols=at.get_chemical_symbols(), cell=at.cell[:], scaled_positions=at.get_scaled_positions()
+        ),
+        np.diag([2, 2, 2]),
+        primitive_matrix='P',
+    )
+    n, k = len(ph.supercell), 5.0  # eV/A^2
+    C = np.zeros((n, n, 3, 3))
+    C[range(n), range(n)] = k * np.eye(3)
+    ph.force_constants = C
+    T = [0, 50, 300, 2000]
+    out = analysis.swing(ph, T)
+    for m, e in zip(ph.unitcell.masses, ('Na', 'Cl')):
+        w = math.sqrt(k * 0.0041801592 / m)  # hbar w in eV
+        right = [w / (2 * k) / math.tanh(w / (2 * 8.617333e-5 * max(t, 1e-3))) for t in T]
+        assert out[e] == pytest.approx(right, rel=1e-4)
+    assert out['Na'][-1] == pytest.approx(
+        8.617333e-5 * 2000 / k, rel=5e-3
+    )  # hot: k T / spring constant, and 0.3 % from quantum motion
 
 
 def test_energy_without_a_bath(tmp_path, monkeypatch):
@@ -258,3 +311,28 @@ def test_the_job(tmp_path):
     assert (
         analysis.sections(job, {'md': {'series': []}}, str(tmp_path))['sections'] is not None
     )  # still warming up
+
+
+def test_supercells_reach_far_enough_and_keep_the_symmetry():
+    def suggested(at, goal='phonons', quality='standard'):
+        o = advisor.advise(at, goal, quality)['params']['options']
+        return o['supercell' if goal == 'phonons' else 'qgrid']
+
+    assert [suggested(bulk('Si'), quality=q) for q in ('quick', 'standard', 'tight')] == [
+        [n] * 3 for n in (2, 3, 4)
+    ]
+    assert suggested(bulk('Al')) == [4, 4, 4] and suggested(bulk('Si'), 'dfpt', 'tight') == [4, 4, 4]
+    assert suggested(molecule('H2O', vacuum=6, pbc=True)) == [1, 1, 1]
+    layer = bulk('Mg').copy()
+    layer.set_cell(layer.cell * [[1], [1], [4]])
+    n = suggested(layer)
+    assert n[2] == 1 and n[0] == n[1] > 2
+    # nine atoms: all that fits, equal along the two equal axes
+    quartz = Atoms(
+        'Si3O6',
+        cell=[4.91, 4.91, 5.4, 90, 90, 120],
+        pbc=True,
+        scaled_positions=np.random.default_rng(1).random((9, 3)),
+    )
+    n = advisor.repeats(quartz.cell.lengths(), 9, [], 13.0, 130)
+    assert n[0] == n[1] and 60 < 9 * np.prod(n) <= 130

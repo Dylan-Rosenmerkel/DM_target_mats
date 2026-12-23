@@ -1045,10 +1045,11 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'elastic':
         return scf * (2 * 6 if at.cell.angles().round(1).tolist().count(90.0) < 3 and na > 2 else 8)
     if g == 'phonons':
-        n = min(
-            6 * na, 6
-        )  # displacements left after symmetry, in a cell about 8 times larger with fewer k-points
-        return scf + n * solve(max(1, nk // 4), 8 * npw, 8 * nb)
+        moved = min(6 * na, 6)  # displacements left after symmetry
+        cell = [int(v) for v in o.get('supercell') or [2, 2, 2]]
+        k = math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], cell))
+        n = math.prod(cell)
+        return moved * solve(max(1, k // 4), n * npw, n * nb)
     if g == 'slab':
         return scf * 2
     if g == 'interface':

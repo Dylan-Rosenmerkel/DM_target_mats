@@ -88,6 +88,25 @@ def kgrid(cell, dk, flat=None):
     return n
 
 
+REACH = {'quick': 7.5, 'standard': 10.0, 'tight': 13.0}  # A: see repeats()
+MOVED = {'quick': 64, 'standard': 130, 'tight': 200}  # atoms in a cell with one displaced atom
+
+
+def repeats(sizes, atoms, flat, reach, most=math.inf):
+    """How often a cell is repeated until it reaches as far as `reach` (A) in every direction, or as far as `most` atoms allow.
+
+    sizes: how far one cell reaches along each axis. atoms: number in one cell. flat: axes across empty space, which are not repeated. Axes of
+    equal size get the same number, so the larger cell keeps the symmetry of the crystal.
+
+    Displaced atoms need this for sound: in silicon the forces that reach around a cell of 7.7 A make transverse sound half as fast as it is."""
+    sizes = np.round(sizes, 2)
+    while True:
+        n = [1 if i in flat else max(1, math.ceil(reach / x - 0.05)) for i, x in enumerate(sizes)]
+        if max(n) == 1 or atoms * math.prod(n) <= most:
+            return n
+        reach *= 0.97
+
+
 def flat_axes(at, goal):
     """The axes along which one k-point is enough: across the empty space of a slab, a single layer or a ribbon."""
     if goal == 'slab':
@@ -617,6 +636,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         p['options'] = {'qgrid': [max(1, n // 2) for n in k]}
     if goal == 'migdal' and gap:
         p['options'] = {'gap_target': gap}
+    if goal in ('phonons', 'dfpt'):
+        # perturbation theory computes every momentum in the small cell, so only displaced atoms have to mind their number
+        most = MOVED[quality] if goal == 'phonons' else math.inf
+        once = [0, 1, 2] if kind == 'molecule' else flat
+        n = repeats(at.cell.lengths(), len(at), once, REACH[quality], most)
+        p['options'] = {'supercell' if goal == 'phonons' else 'qgrid': n}
     return {
         'params': p,
         'cutoffs': cutoffs,

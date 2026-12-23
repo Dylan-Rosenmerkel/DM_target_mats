@@ -392,7 +392,7 @@ GOALS = [
         'name': 'Atoms in motion',
         'icon': 'dynamics',
         'q': 'What do the atoms do when it is hot: swing, wander or melt?',
-        'what': 'Molecular dynamics: every atom follows its forces in a crystal at the temperature you choose. Gives a film, how far the atoms swing, diffusion, distances between neighbours, and the vibrations at that temperature. The run learns the forces while it goes, so only a small part of the steps needs DFT, and DFT checks the result at the end.',
+        'what': 'Molecular dynamics: every atom follows its forces in a crystal at the temperature you choose. Gives a film, how far the atoms swing, diffusion, distances between neighbours, and the vibrations. The run learns the forces while it goes, so only a small part of the steps needs DFT, and DFT checks the result at the end.',
         'needs_energy': True,
     },
     {

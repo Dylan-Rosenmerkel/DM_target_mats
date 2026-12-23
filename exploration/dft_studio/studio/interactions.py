@@ -191,6 +191,13 @@ def check(r):
         )
     if not np.any(y):
         raise FormulaError('With these values the formula is zero.')
+    if r['channel'] == 'electron':
+        q0 = C.alpha * C.m_e
+        around = np.abs(strength(r, p)(q0 * np.array([0.9, 1.0, 1.1]), 1e7))
+        if around[1] < 1e-6 * around.max():
+            raise FormulaError(
+                'The formula is zero at q = 3.7 keV. The cross section is counted from the strength there, so it would be zero for every rate.'
+            )
 
 
 def strength(r, p):
@@ -212,7 +219,10 @@ def character(r, p=None):
         return ''
     V = strength(r, p or {x['id']: x['default'] for x in r['params']})
     q0 = C.alpha * C.m_e
-    a, b = np.abs(V(np.array([q0 * 0.9, q0 * 1.1]), 1e7))
+    a, b = V(np.array([q0 * 0.9, q0 * 1.1]), 1e7)
+    if a * b < 0:
+        return 'Around q = 3.7 keV the strength changes its sign.'
+    a, b = abs(a), abs(b)
     slope = float(np.log(b / a) / np.log(1.1 / 0.9)) if a > 0 and b > 0 else 0.0
     if abs(slope) < 0.1:
         return 'Around q = 3.7 keV the strength does not depend on the momentum: a force of short range, from a heavy carrier.'

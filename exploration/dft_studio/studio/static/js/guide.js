@@ -590,6 +590,18 @@ In a polar crystal such as GaAs or BN the longitudinal vibration carries an elec
 - Tiny negative values next to Γ are numerical noise of the acoustic branches.
 - The **slope** at Γ is the sound speed. Compare it with the one from the elastic constants: two independent routes to the same number.
 
+## How large the supercell must be
+
+The push of one atom must have died out where the repeated cell begins again. Highest frequencies come out right even in a small cell, sound does not. Silicon with PBEsol:
+
+| Repeats | Atoms | Slow sound (m/s) | Highest energy (meV) |
+| 2 × 2 × 2 | 16 | 2800 | 62 |
+| 3 × 3 × 3 | 54 | 5300 | 62 |
+| 4 × 4 × 4 | 128 | 5100 | 62 |
+| Measured | | 5840 | 64 |
+
+Studio therefore repeats the cell until it is 7.5, 10 or 13 Å long, for *Quick look*, *Standard* and *Tight*. The same holds for the momentum grid of perturbation theory. Trust a *Quick look* for the optical vibrations, not for sound or heat at low temperature.
+
 You can watch each vibration in 3D on the run page.
 `,
   },
@@ -606,7 +618,10 @@ Phonons describe small swings around fixed places. When it gets hot, atoms swing
 - **How far they swing**: the B factor that X-ray and neutron diffraction measure.
 - **Diffusion**: in a solid the distance from the start levels off, in a liquid or an ion conductor it keeps growing. The slope gives the diffusion coefficient.
 - **Distances between neighbours**: sharp peaks in a crystal, waves in a liquid.
-- **Vibrations at this temperature**, from the speeds of the atoms. Compare them with the phonons at rest.
+- **Vibrations at this temperature**, from the speeds of the atoms.
+- **Phonon bands at rest**, from the learned forces: an estimate that comes free with every run, with sound, heat capacity and the swing at any temperature. "Phonons" confirms them with DFT.
+
+Silicon as an example: 4 ps of 54 atoms at 300 K needed DFT for 22 of 2250 steps, and the learned forces were off by 2 %. The highest vibration came out at 62 meV (measured 64), the heat capacity at 19.9 J/(K mol) (measured 19.8).
 
 ## Why it does not take weeks
 
@@ -628,7 +643,8 @@ Typically 1 to 3 % of the steps need DFT. You can switch the learning off, and D
 
 ## How far to trust it
 
-- The atoms are classical particles. Real ones also swing at absolute zero. Below about half the Debye temperature (silicon: 320 K, lead: 50 K) the computed swing is too small, for hydrogen even at room temperature.
+- The atoms are classical particles. Real ones also swing at absolute zero. Below about half the Debye temperature (silicon: 320 K, lead: 50 K) the computed swing is too small, for hydrogen even at room temperature. The result page therefore also gives the swing **with zero-point motion**, from the vibrations of the same forces. Compare that one with diffraction.
+- A few picoseconds share the heat unevenly among the slow waves. The swing of a short run is good to about 15 %.
 - A crystal without a surface or a gap in it can be heated far above its melting point before it gives way. A run does not tell the melting temperature.
 - The cell keeps the size you give it. Relax it first, or use the measured one for the temperature in question.
 `,

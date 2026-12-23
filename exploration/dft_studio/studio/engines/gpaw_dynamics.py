@@ -19,6 +19,7 @@ CONFIRM = 5  # arrangements at the end
 
 BODY = '''
 # ---- the cell in which the atoms move
+small = atoms.copy()
 atoms = atoms.repeat(REPEAT)
 progress(0, 1000, f'First forces of {len(atoms)} atoms')
 real = atoms.copy()                                            # the atoms that DFT sees
@@ -122,6 +123,30 @@ if LEARN:
         model.save('learned_forces.npz')
 '''
 
+VIBRATIONS = """
+# ---- the vibrations around the places at rest, with the learned forces: a second here, a run of its own with DFT. In the same large cell,
+# because the forces were learned with its repeats
+if world.rank == 0:
+    try:
+        import phonopy
+        from phonopy.structure.atoms import PhonopyAtoms
+    except ImportError:
+        print('phonopy is not installed, so the vibrations are not computed from the learned forces')
+    else:
+        ph = phonopy.Phonopy(PhonopyAtoms(symbols=small.get_chemical_symbols(), cell=small.cell[:], scaled_positions=small.get_scaled_positions()),
+                             np.diag(REPEAT), primitive_matrix='P')
+        ph.generate_displacements(distance=0.02)
+        found = []
+        for sc in ph.supercells_with_displacements:
+            F = model.predict(model.look(Atoms(sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, pbc=True)))[1]
+            found.append(F - F.mean(axis=0))
+        ph.forces = np.array(found)
+        ph.produce_force_constants()
+        ph.symmetrize_force_constants()
+        ph.save('phonopy.yaml', settings={'force_constants': True})
+        save(phonons_ready=True, phonons_from='learned', supercell=list(REPEAT))
+"""
+
 IMPORTS = [
     'from ase import units',
     'from ase.calculators.calculator import Calculator, all_changes',
@@ -143,13 +168,7 @@ def repeat(s, o):
         return [1, 1, 1]
     flat = S.vacuum_axis(at)
     height = 1 / np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
-    n = [1 if i == flat else max(1, math.ceil(EDGE / h - 0.05)) for i, h in enumerate(height)]
-    while np.prod(n) * len(at) > MOST and max(n) > 1:
-        i = max(
-            (i for i in range(3) if n[i] > 1), key=lambda i: n[i] * height[i]
-        )  # the longest edge gives way
-        n[i] -= 1
-    return n
+    return advisor.repeats(height, len(at), [flat], EDGE, MOST)
 
 
 def step(s, o):
@@ -166,8 +185,11 @@ def settings(p, s):
     """Everything the run is told, also for the time estimate: a dictionary."""
     o = p.get('options') or {}
     dt = step(s, o)
+    from .. import advisor
+
     return {
         'repeat': repeat(s, o),
+        'molecule': advisor.character(S.from_dict(s))[0] == 'molecule',
         'step': dt,
         'temperature': float(o.get('temperature') or 300),
         'picoseconds': float(o.get('picoseconds') or 2),
@@ -199,6 +221,7 @@ def dynamics(p, s, o, f, c):
         f'CONFIRM = {CONFIRM}\n'
         f'SEED = {int(o.get("seed") or 1)}                                 # another number, another start\n'
         + BODY
+        + (VIBRATIONS if x['learn'] and not x['molecule'] else '')
     )
 
 

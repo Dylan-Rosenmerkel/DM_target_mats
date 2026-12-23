@@ -373,11 +373,44 @@ def phonons(folder, mesh=None, npoints=140):
         'max_meV': float(fr.max()),
         'sound_m_s': v,
         'symbols': list(u.symbols),
+        'swing': swing(ph, th['temperatures']),
     }
     with open(c + '.tmp', 'w') as f:
         json.dump(out, f)
     os.replace(c + '.tmp', c)
     return out
+
+
+def swing(ph, T):
+    """Mean square displacement of the atoms along one direction (A^2) at the temperatures T: {element: [...]}, with zero-point motion.
+
+    8 pi^2 times it is the B factor that diffraction measures. None where it has no value: with unstable modes, and in a single layer, whose slow
+    waves out of the plane swing farther the larger the layer is."""
+    at = Atoms(
+        ph.unitcell.symbols, scaled_positions=ph.unitcell.scaled_positions, cell=ph.unitcell.cell, pbc=True
+    )
+    if S.empty_axes(at):
+        return None
+    b, step = advisor.reciprocal_lengths(at.cell[:]), 0.08
+    while True:
+        n = [max(2, math.ceil(x / step)) for x in b]
+        if math.prod(n) * (3 * len(at)) ** 3 < 1e9:
+            break
+        step *= 1.1
+    # half a step away from zero momentum, where the energies vanish
+    q = np.stack(np.meshgrid(*[(np.arange(k) + 0.5) / k for k in n], indexing='ij'), -1).reshape(-1, 3)
+    ph.run_qpoints(q, with_eigenvectors=True)
+    w = np.array(ph.qpoints.frequencies) * 4.135667696e-3  # eV [momentum, band]
+    if w.min() <= 0:
+        return None
+    part = (np.abs(np.array(ph.qpoints.eigenvectors)) ** 2).reshape(len(w), len(at), 3, -1).mean(axis=2)
+    kT = np.maximum(np.asarray(T, float), 1e-3)[:, None, None] * 8.617333262e-5
+    height = 0.5 / np.tanh(w / (2 * kT)) / w  # (n + 1/2) / energy
+    u2 = (
+        np.einsum('tqb,qab->ta', height, part) / len(w) * 0.0041801592 / at.get_masses()
+    )  # hbar^2 / u in eV A^2
+    names = np.array(at.get_chemical_symbols())
+    return {e: u2[:, names == e].mean(axis=1).tolist() for e in dict.fromkeys(names.tolist())}
 
 
 def mode(folder, q, band):
@@ -946,7 +979,26 @@ def sections(job, r, folder):
                 item(f'Sound speeds along {a}', ' / '.join(f'{x:.0f}' for x in P['sound_m_s'][j]), 'm/s')
                 for j, a in enumerate('xyz')
             ]
-            out.append({'id': 'phonons', 'title': 'Vibrations', 'items': I})
+            for e, u2 in (P.get('swing') or {}).items():
+                I.append(
+                    item(
+                        f'B factor of {e} at 300 K',
+                        round(8 * math.pi**2 * u2[i], 3),
+                        'A^2',
+                        f'As diffraction measures it, zero-point motion included. The atoms swing by {math.sqrt(u2[i]):.3f} Å along each direction',
+                    )
+                )
+            learned = r.get('phonons_from') == 'learned'
+            out.append(
+                {
+                    'id': 'phonons',
+                    'title': 'Vibrations' + (', estimated' if learned else ''),
+                    'items': I,
+                    'note': 'From the learned forces of this run, not from DFT directly. Frequencies are good to a few percent; the goal "Phonons" confirms them.'
+                    if learned
+                    else None,
+                }
+            )
         except ImportError:
             out.append(
                 {

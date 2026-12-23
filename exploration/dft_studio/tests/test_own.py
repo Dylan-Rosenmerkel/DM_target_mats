@@ -131,6 +131,9 @@ def test_formula_with_the_dark_matter_mass():
         },  # zero
         {'formula': 'g/q^2', 'params': [{'id': 'g', 'default': 'x'}]},
         {'formula': 'g/q^2', 'channel': 'gravity'},
+        {
+            'formula': 'g*(q^2 - (alpha*m_e)^2)/m^4'
+        },  # nothing left at the momentum that the cross section refers to
     ],
 )
 def test_interactions_that_cannot_be_used_are_refused(entry):

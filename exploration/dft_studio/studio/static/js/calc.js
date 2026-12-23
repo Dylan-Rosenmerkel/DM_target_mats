@@ -68,8 +68,8 @@ const GOAL_OPTIONS = {
     [
       'supercell',
       'Supercell',
-      '2 2 2',
-      'Repeats of the cell. Forces should have died out at its edge, about 10 Å.',
+      '',
+      'Repeats of the cell. The push of one atom should have died out at its edge, about 10 Å away. Sound suffers first when it is too small.',
       'list',
     ],
     ['displacement', 'Displacement (Å)', 0.02, ''],
@@ -289,7 +289,7 @@ const GOAL_OPTIONS = {
     [
       'qgrid',
       'Momentum grid',
-      '2 2 2',
+      '',
       'Vibrations are computed on this grid and interpolated between. 1 1 1 gives only the long waves: infrared and dielectric constants.',
       'list',
     ],

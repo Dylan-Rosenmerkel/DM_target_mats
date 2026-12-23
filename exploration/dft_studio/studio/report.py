@@ -742,6 +742,11 @@ def _dynamics(p, o, r, x, job):
                 f' On {len(c)} arrangements computed with DFT afterwards, the learned forces have a root-mean-square error of {error:.3f} eV/Å, '
                 f'{100 * error / size:.1f} % of the size of the forces.'
             )
+    if r.get('phonons_from') == 'learned':
+        out += (
+            f' Phonons and the thermal motion with zero-point energy were estimated from the learned forces on displaced atoms in the same '
+            f'{_grid(m["repeat"])} cell with phonopy [@phonopy].'
+        )
     return out
 
 

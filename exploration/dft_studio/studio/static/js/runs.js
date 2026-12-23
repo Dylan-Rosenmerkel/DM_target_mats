@@ -1729,7 +1729,12 @@ function nextSteps(d) {
           .join(', ') + '.',
       ]);
   }
-  if (d.extra.optics || d.extra.momentum || d.extra.migdal || (d.extra.phonons && g !== 'tc'))
+  if (
+    d.extra.optics ||
+    d.extra.momentum ||
+    d.extra.migdal ||
+    (d.extra.phonons && g !== 'tc' && g !== 'dynamics')
+  )
     L.unshift([
       h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
       'Uses this response in the Rate Lab.',
