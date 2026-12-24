@@ -1,15 +1,17 @@
 """The life of a job, with a small Python script in place of a DFT program."""
 
+import contextlib
 import os
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
 
-from studio import runner, track
+from studio import config, runner, track
 from studio import structures as S
-from studio.files import read_json
+from studio.files import read_json, write_json
 
 
 def test_a_run_loads_all_it_needs_when_it_starts():
@@ -48,7 +50,7 @@ print(*sorted(late))
         'studio.own.menus',
         'studio.own_calculations.prepare',
         'studio.runner.stop',
-        'studio.runner.tick',
+        'studio.runner._start',
     }
     assert set(out.stdout.split()) <= others
 
@@ -96,6 +98,132 @@ def test_failure_is_explained(work, si):
     s = wait(jid, {'done', 'failed'})
     assert s['status'] == 'failed'
     assert s['error']['title'] and s['error']['fix']
+
+
+def test_an_earlier_attempt_does_not_speak_for_the_new_one(work, si):
+    jid = make(si, "raise MemoryError('out of memory')")
+    wait(jid, {'failed'})
+    d = runner.folder(jid)
+    write_json(os.path.join(d, 'results.json'), {'energy': 5.0})
+    write_json(os.path.join(d, 'progress.json'), {'done': 3, 'total': 4, 'label': 'x', 'time': 0})
+    with open(os.path.join(d, 'calc.py'), 'w') as f:
+        f.write("import sys; sys.exit('No space left on device')")
+    runner.launch(jid)
+    s = wait(jid, {'done', 'failed'})
+    assert s['error']['title'] == 'The disk is full', s
+    assert not os.path.exists(os.path.join(d, 'progress.json'))
+    assert not os.path.exists(os.path.join(d, 'results.json'))
+
+
+def test_the_end_of_a_run_that_disappeared(work, si):
+    """It ended when it last wrote something, not when its last step began."""
+    jid = make(si, 'pass')
+    d, now = runner.folder(jid), time.time()
+    state = {
+        'status': 'running',
+        'pid': 2**22 + 7,
+        'created': 1.0,
+        'started': now - 9000,
+        'step_started': now - 9000,
+    }
+    write_json(os.path.join(d, 'state.json'), state)
+    for name in os.listdir(d):
+        os.utime(os.path.join(d, name), (now - 9000,) * 2)
+    with open(os.path.join(d, 'test.out'), 'w') as f:
+        f.write('step 7')
+    os.utime(os.path.join(d, 'test.out'), (now - 600,) * 2)
+    write_json(os.path.join(d, 'notes.json'), {'star': True})  # a person looked at it later
+    s = runner.state(d)
+    assert s['status'] == 'failed' and s['finished'] == pytest.approx(now - 600, abs=1)
+
+
+def test_no_half_a_run_is_left(work, si):
+    job = {
+        'name': 'x',
+        'goal': 'scf',
+        'engine': 'qe',
+        'formula': 'Si',
+        'structure': S.to_dict(si),
+        'params': {},
+    }
+    for build in (
+        {'files': {}, 'steps': [], 'meta': {'pseudos': {'Si': '/not/there.upf'}}},
+        {'files': {'a/b': 'x'}, 'steps': []},
+    ):
+        with pytest.raises((ValueError, OSError)):
+            runner.create(job, build)
+    assert os.listdir(config.JOBS) == []
+
+
+def test_a_run_starts_once(work, si):
+    """The click of a person, the clock of the server and a second Studio may all want to start it at the same moment."""
+    jid = make(si, "import time; open('ran', 'a').write('x'); time.sleep(1)")
+    ready, started = threading.Barrier(8), []
+
+    def start():
+        ready.wait()
+        with contextlib.suppress(ValueError):  # another one was faster
+            started.append(runner.launch(jid))
+
+    crowd = [threading.Thread(target=start) for _ in range(8)]
+    for t in crowd:
+        t.start()
+    for t in crowd:
+        t.join()
+    assert len(started) == 1
+    assert wait(jid, {'done', 'failed'})['status'] in ('done', 'failed')
+    d = runner.folder(jid)
+    with open(os.path.join(d, 'ran')) as f:
+        assert f.read() == 'x'
+    assert not os.path.exists(os.path.join(d, '.starting'))
+
+
+def test_a_start_that_was_cut_off(work, si):
+    """The computer went down in the middle of a start: the mark it left holds for a minute only."""
+    jid = make(si, 'pass')
+    mark = os.path.join(runner.folder(jid), '.starting')
+    os.mkdir(mark)
+    with pytest.raises(ValueError, match='being started'):
+        runner.launch(jid)
+    os.utime(mark, (time.time() - 100,) * 2)
+    runner.launch(jid)
+    wait(jid, {'done', 'failed'})
+
+
+def test_a_broken_run_does_not_hold_up_the_others(work, si, capsys):
+    bad = make(si, 'pass', after='../nowhere')
+    good = make(si, 'pass')
+    s = wait(good, {'done', 'failed'})
+    assert s['status'] in ('done', 'failed') and runner.state(runner.folder(bad))['status'] == 'queued'
+    assert 'bad job id' in capsys.readouterr().err
+
+
+def test_stopped_before_it_began(work, si):
+    """A person can be faster than the start of the process."""
+    jid = make(si, "open('ran', 'w')")
+    d = runner.folder(jid)
+    write_json(os.path.join(d, 'state.json'), {'status': 'stopped', 'created': 1.0})
+    assert runner.main(d) == 143
+    assert not os.path.exists(os.path.join(d, 'ran')) and runner.state(d)['status'] == 'stopped'
+
+
+def test_settings_that_cannot_be_read(work):
+    """A slip in a file edited by hand must not take every page down, and what was in it is kept."""
+    p = work / 'config.json'
+    p.write_text('{"cores": 4, "clusters": [{"name": "Rack"},]}')
+    assert config.load() == config.DEFAULTS and p.exists()
+    assert config.store({'cores': 2})['cores'] == 2 and config.load()['cores'] == 2
+    assert 'Rack' in (work / 'config.json.unreadable').read_text()
+    p.write_text('[]')
+    assert config.load() == config.DEFAULTS
+
+
+def test_a_value_that_json_does_not_know(work):
+    p = str(work / 'x.json')
+    write_json(p, {'a': 1})
+    with pytest.raises(TypeError):
+        write_json(p, {'a': {1, 2}})
+    assert read_json(p) == {'a': 1} and os.listdir(work) == ['x.json']
 
 
 def test_stop(work, si):

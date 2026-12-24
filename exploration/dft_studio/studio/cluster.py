@@ -206,7 +206,7 @@ def submit(jid):
         f.write(script(job, c))
     os.chmod(os.path.join(d, 'run.sh'), 0o755)
     there = place(c, jid)
-    old = '.finished .step results.tgz results.json progress.json'
+    old = ' '.join(runner.EARLIER)
     ssh(c, f'mkdir -p {there} && cd {there} && rm -f {old} && tar xzf -', _pack(d), 600)
     answer = ssh(c, f'cd {there} && {SUBMIT[c["scheduler"]]}', login=True).decode(errors='replace')
     number = re.findall(r'^\s*(\d[\w.\[\]-]*)', answer, re.M)
@@ -244,19 +244,22 @@ ASK = {
 
 
 def look(c, jobs):
-    """How the runs {id: job number} of one cluster stand: {id: (queue, exit code or None, step)}. One login for all."""
+    """How the runs {id: job number} of one cluster stand: {id: (queue, exit code or None, step, start, end)}. One login for all.
+    start, end: seconds on the clock of the cluster, None while they are ahead."""
     before, each = ASK[c['scheduler']]
     lines = [before]
     for jid, number in jobs.items():
         lines += [
             f'J={shlex.quote(number)}; {each}',
-            f'if cd {place(c, jid)} 2>/dev/null; then echo "@@ {jid} $Q $(cat .step 2>/dev/null || echo 0) $(cat .finished 2>/dev/null)"; '
+            f'if cd {place(c, jid)} 2>/dev/null; then echo "@@ {jid} $Q $(cat .step 2>/dev/null || echo 0) $(cat .finished 2>/dev/null || echo -)" $(cat .times 2>/dev/null); '
             f'else echo "@@ {jid} lost 0"; fi',
         ]
     text = ssh(c, '\n'.join(lines), login=True).decode(errors='replace')
     out = {}
-    for jid, queue, step, code in re.findall(r'^@@ (\S+) (\w+) (\d+) ?(\d*)', text, re.M):
-        out[jid] = queue, int(code) if code else None, int(step)
+    for jid, queue, step, code, *times in re.findall(
+        r'^@@ (\S+) (\w+) (\d+)(?: (\d+))?(?: -)?(?: (\d+))?(?: (\d+))?', text, re.M
+    ):
+        out[jid] = queue, int(code) if code else None, int(step), *(int(t) if t else None for t in times)
     return out
 
 
@@ -364,27 +367,30 @@ def _update(name, jobs):
         return
     for j, s in jobs.items():
         try:
-            _one(c, j, s, *now.get(j, ('unknown', None, 0)))
+            _one(c, j, s, *now.get(j, ('unknown', None, 0, None, None)))
         except ValueError as e:
             _write(j, s, trouble=str(e))
 
 
-def _one(c, j, s, queue, code, step):
+def _one(c, j, s, queue, code, step, start, end):
     r = s['remote']
+    if start and queue != 'waiting':  # Studio may have been closed when it began
+        s['started'] = min(start, time.time())
     r.update(queue=queue, seen=time.time())
     if code is None and queue in ('gone', 'lost'):
         # the last files can show up later than the end of the job
         if time.time() - r.setdefault('missing', time.time()) >= PATIENCE:
-            _end(c, j, s, code)
+            _end(c, j, s, code, end)
             return
     else:
         r.pop('missing', None)
     if code is not None:
-        _end(c, j, s, code)
+        _end(c, j, s, code, end)
         return
     if queue == 'running':
         if s['status'] == 'queued':
-            s.update(status='running', started=time.time())
+            s['status'] = 'running'
+            s.setdefault('started', time.time())
         fetch(c, j)
         s['step'] = step
         steps = read_json(os.path.join(config.JOBS, j, 'job.json'))['steps']
@@ -400,7 +406,7 @@ def _write(j, s, trouble=None):
         write_json(p, s)
 
 
-def _end(c, j, s, code):
+def _end(c, j, s, code, end):
     """The run is over: bring back its files and read them as if it had run here."""
     d = os.path.join(config.JOBS, j)
     job = read_json(os.path.join(d, 'job.json'))
@@ -410,7 +416,11 @@ def _end(c, j, s, code):
     s.setdefault('started', s['remote']['sent'])
     steps = job['steps']
     bad = next((x for x in steps if not runner.succeeded(x, 0, os.path.join(d, x['out']))), None)
-    s.update(finished=time.time(), rc=code, status='done' if code == 0 and not bad else 'failed')
+    s.update(
+        finished=min(end or time.time(), time.time()),
+        rc=code,
+        status='done' if code == 0 and not bad else 'failed',
+    )
     runner.finish(d, job, s)
     log = runner._tail(os.path.join(d, 'wrapper.log'), 4000)
     if s['status'] == 'done':

@@ -7,6 +7,7 @@ folder is complete on its own: it can be copied to a cluster (run.sh) or watched
                                                 and the server)
 """
 
+import contextlib
 import glob
 import math
 import os
@@ -16,7 +17,9 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
+import traceback
 import zipfile
 
 from . import ROOT, config
@@ -24,6 +27,19 @@ from . import methods as M
 from .files import one_line, read_json, write_json
 
 LIVE = ('queued', 'running')
+# what an earlier attempt left: its messages would be taken for those of the new one
+EARLIER = (
+    'results.json',
+    'results.tgz',
+    'progress.json',
+    'stdout.txt',
+    'stderr.txt',
+    'wrapper.log',
+    'CRASH',
+    '.step',
+    '.finished',
+    '.times',
+)
 
 
 def folder(jid):
@@ -44,7 +60,7 @@ def state(d):
         if s.get('status') == 'running':
             s.update(
                 status='failed',
-                finished=s.get('heartbeat') or time.time(),
+                finished=_last_sign(d),
                 error={
                     'title': 'The run disappeared',
                     'text': 'Its process no longer exists: the computer was restarted, or the process was killed from outside.',
@@ -53,6 +69,18 @@ def state(d):
             )
             write_json(os.path.join(d, 'state.json'), s)
     return s
+
+
+def _last_sign(d):
+    """When a run last wrote anything."""
+    try:
+        return max(
+            x.stat().st_mtime
+            for x in os.scandir(d)
+            if x.name not in ('wrapper.log', 'job.json', 'notes.json')
+        )
+    except (OSError, ValueError):
+        return time.time()
 
 
 def _alive(s, d):
@@ -97,6 +125,14 @@ def create(job, build, start=True):
     """Write a job folder from the job description and the engine's build result."""
     name = re.sub(r'[^A-Za-z0-9]+', '-', f'{job.get("formula") or "job"}-{job["goal"]}').strip('-')[:40]
     jid, d = _new_folder(time.strftime('%m%d-%H%M%S') + '-' + name)
+    try:
+        return _write(jid, d, job, build, start)
+    except BaseException:  # a missing pseudopotential, a full disk: no half a run is left
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+
+
+def _write(jid, d, job, build, start):
     job = dict(
         job,
         id=jid,
@@ -108,7 +144,7 @@ def create(job, build, start=True):
     for f, t in build['files'].items():
         if os.path.basename(f) != f:
             raise ValueError('bad file name')
-        with open(os.path.join(d, f), 'w') as h:
+        with open(os.path.join(d, f), 'w', encoding='utf-8') as h:
             h.write(t)
     for p in (job['meta'].get('pseudos') or {}).values():
         os.makedirs(os.path.join(d, 'pseudo'), exist_ok=True)
@@ -126,11 +162,11 @@ def create(job, build, start=True):
     from . import structures as S
 
     at = S.from_dict(job['structure'])
-    with open(os.path.join(d, 'structure.cif'), 'w') as h:
+    with open(os.path.join(d, 'structure.cif'), 'w', encoding='utf-8') as h:
         h.write(S.write(at, 'cif'))
     write_json(os.path.join(d, 'job.json'), job)
     if job['steps']:
-        with open(os.path.join(d, 'run.sh'), 'w') as h:
+        with open(os.path.join(d, 'run.sh'), 'w', encoding='utf-8') as h:
             h.write(shell(job))
         os.chmod(os.path.join(d, 'run.sh'), 0o755)
     write_json(
@@ -173,7 +209,13 @@ def shell(job, header=None, setup=(), cores=None):
         '  rm -f .results.list',
         '  echo "Outputs packed into $PWD/results.tgz"',
         '}',
-        "trap 'code=$?; pack || true; echo $code > .finished' EXIT",
+        # Quantum ESPRESSO says at the end of its output whether it worked; the number it returns also tells other things
+        'finished() {',
+        '  if ! grep -q "JOB DONE" "$1" || grep -q "convergence NOT achieved" "$1"; then echo "$1: not finished" >&2; exit 1; fi',
+        '}',
+        "trap 'code=$?; pack || true; date +%s >> .times; echo $code > .finished' EXIT",
+        'rm -f .finished',
+        'date +%s > .times',
         f'NP={cores}' if cores else 'NP=${SLURM_NTASKS:-' + str(job.get('cores') or config.cores()) + '}',
         'MPIRUN=${MPIRUN:-mpirun}',
         '',
@@ -200,12 +242,13 @@ def shell(job, header=None, setup=(), cores=None):
             if s.get('each_k') and (nk := int(job.get('nk_ibz') or 1))
             else '$NP'
         )
-        L += [
-            f'echo "{s["label"]}"',
+        line = (
             (f'$MPIRUN -n {np} {prog} {a}' if s.get('mpi') else f'{prog} {a}')
             + (' $NP' if s.get('threads') else '')
-            + log,
-        ]
+            + log
+        )
+        L.append(f'echo "{s["label"]}"')
+        L += [f'{line} || true', f'finished {s["out"]}'] if s.get('kind') in ('pw', 'tool') else [line]
     return '\n'.join(L) + '\n'
 
 
@@ -217,18 +260,45 @@ def bundle(jid, out):
             ds[:] = [x for x in ds if x != 'tmp']
             for f in fs:
                 p = os.path.join(r, f)
-                if f not in skip and os.path.getsize(p) < 100e6:
-                    z.write(p, os.path.join(jid, os.path.relpath(p, d)))
+                with contextlib.suppress(FileNotFoundError):  # a run that is going on removes files
+                    if f not in skip and os.path.getsize(p) < 100e6:
+                        z.write(p, os.path.join(jid, os.path.relpath(p, d)))
 
 
 # ---------------------------------------------------------------- starting and stopping
+@contextlib.contextmanager
+def _claimed(d):
+    """One start at a time: a click, the clock of the server and a second Studio on the same work folder may all want to start a run at once."""
+    mark = os.path.join(d, '.starting')
+    with contextlib.suppress(OSError):
+        if time.time() - os.path.getmtime(mark) > 60:  # whoever left it is gone
+            os.rmdir(mark)
+    try:
+        os.mkdir(mark)
+    except FileExistsError:
+        raise ValueError('this job is being started') from None
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            os.rmdir(mark)
+
+
 def launch(jid):
     d = folder(jid)
+    with _claimed(d):
+        return _launch(d)
+
+
+def _launch(d):
     s = state(d)
     if s['status'] not in ('queued', 'draft', 'failed', 'stopped'):
         raise ValueError(f'this job is {s["status"]}')
     if (read_json(os.path.join(d, 'job.json'), {}) or {}).get('imported'):
         raise ValueError('These results were computed elsewhere: there is nothing to start.')
+    for name in EARLIER:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(os.path.join(d, name))
     s = {
         'status': 'running',
         'created': s.get('created'),
@@ -243,16 +313,21 @@ def launch(jid):
             [config.HERE_PARENT] + ([os.environ['PYTHONPATH']] if os.environ.get('PYTHONPATH') else [])
         ),
     )
-    with open(os.path.join(d, 'wrapper.log'), 'ab') as log:
-        p = subprocess.Popen(
-            [sys.executable, '-m', 'studio.runner', d],
-            cwd=d,
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=log,
-            start_new_session=True,
-        )
+    try:
+        with open(os.path.join(d, 'wrapper.log'), 'ab') as log:
+            p = subprocess.Popen(
+                [sys.executable, '-m', 'studio.runner', d],
+                cwd=d,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                start_new_session=True,
+            )
+    except OSError as e:
+        error = {'title': 'The run could not be started', 'text': str(e), 'fix': 'Start it again later.'}
+        write_json(os.path.join(d, 'state.json'), dict(s, status='failed', finished=time.time(), error=error))
+        raise
     s = read_json(os.path.join(d, 'state.json'), s)
     if s.get('status') == 'running' and not s.get('pid'):
         s['pid'] = p.pid
@@ -296,61 +371,72 @@ def stop(jid):
     return s
 
 
+_TICK = threading.Lock()
+
+
 def tick():
     """Start queued jobs, oldest first, while there is room. Called by the server every few seconds."""
     if not os.path.isdir(config.JOBS):
         return
-    J = [
-        (j, state(os.path.join(config.JOBS, j)))
-        for j in sorted(os.listdir(config.JOBS))
-        if os.path.exists(os.path.join(config.JOBS, j, 'job.json'))
-    ]
-    run = sum(s['status'] == 'running' and not s.get('remote') for _, s in J)
-    for j, s in sorted(J, key=lambda x: x[1].get('created') or 0):
-        if s['status'] != 'queued' or s.get('remote'):
-            continue
-        job = read_json(os.path.join(config.JOBS, j, 'job.json'), {})
-        if job.get('cluster') or run < int(config.load()['max_parallel_jobs']):
-            dep = job.get('after')
-            if dep:  # a step of a recipe waits for the one before it
-                q = state(folder(dep))['status']
-                if q in LIVE or q == 'draft':
-                    continue
-                if q != 'done':
-                    s.update(
-                        status='stopped',
-                        finished=time.time(),
-                        error={
-                            'title': 'Skipped',
-                            'text': f'The job it depends on ({dep}) did not finish.',
-                            'fix': 'Fix that job, then start this one again.',
-                        },
-                    )
-                    write_json(os.path.join(config.JOBS, j, 'state.json'), s)
-                    continue
-                if job.get('inherit'):
-                    try:
-                        from . import workflow
+    with _TICK:
+        J = [
+            (j, state(os.path.join(config.JOBS, j)))
+            for j in sorted(os.listdir(config.JOBS))
+            if os.path.exists(os.path.join(config.JOBS, j, 'job.json'))
+        ]
+        room = int(config.load()['max_parallel_jobs']) - sum(
+            s['status'] == 'running' and not s.get('remote') for _, s in J
+        )
+        for j, s in sorted(J, key=lambda x: x[1].get('created') or 0):
+            if s['status'] == 'queued' and not s.get('remote'):
+                try:
+                    room -= _start(j, room)
+                except Exception:  # noqa: BLE001  (one broken run must not hold up those behind it)
+                    traceback.print_exc()
 
-                        workflow.inherit(j, dep)
-                    except Exception as e:  # noqa: BLE001
-                        s.update(
-                            status='failed',
-                            finished=time.time(),
-                            error={
-                                'title': 'Could not use the previous result',
-                                'text': str(e),
-                                'fix': 'Create the job by hand from the relaxed structure.',
-                            },
-                        )
-                        write_json(os.path.join(config.JOBS, j, 'state.json'), s)
-                        continue
-            if job.get('cluster'):  # cluster.follow() sends it
-                s['remote'] = {'cluster': job['cluster'], 'queue': 'sending'}
-                write_json(os.path.join(config.JOBS, j, 'state.json'), s)
-                continue
-            launch(j)
-            run += 1
+
+def _start(j, room):
+    """Start the queued job j if it need not wait. Returns whether it takes up room on this computer."""
+    d = os.path.join(config.JOBS, j)
+    s, job = state(d), read_json(os.path.join(d, 'job.json'), {})
+    if s['status'] != 'queued' or (room < 1 and not job.get('cluster')):  # it may have been stopped since
+        return False
+
+    def end(status, title, text, fix):
+        error = {'title': title, 'text': text, 'fix': fix}
+        write_json(os.path.join(d, 'state.json'), dict(s, status=status, finished=time.time(), error=error))
+        return False
+
+    dep = job.get('after')
+    if dep:  # a step of a recipe waits for the one before it
+        q = state(folder(dep))['status']
+        if q in LIVE or q == 'draft':
+            return False
+        if q != 'done':
+            return end(
+                'stopped',
+                'Skipped',
+                f'The job it depends on ({dep}) did not finish.',
+                'Fix that job, then start this one again.',
+            )
+        if job.get('inherit'):
+            try:
+                from . import workflow
+
+                workflow.inherit(j, dep)
+            except Exception as e:  # noqa: BLE001
+                return end(
+                    'failed',
+                    'Could not use the previous result',
+                    str(e),
+                    'Create the job by hand from the relaxed structure.',
+                )
+    if job.get('cluster'):  # cluster.follow() sends it
+        s['remote'] = {'cluster': job['cluster'], 'queue': 'sending'}
+        write_json(os.path.join(d, 'state.json'), s)
+        return False
+    launch(j)
+    return True
 
 
 # ---------------------------------------------------------------- the wrapper process
@@ -438,6 +524,8 @@ def main(d):
     sp = os.path.join(d, 'state.json')
     job = read_json(os.path.join(d, 'job.json'))
     s = read_json(sp, {})
+    if s.get('status') == 'stopped':  # by a person, before this process was ready
+        return 143
     s.update(status='running', pid=os.getpid(), started=s.get('started') or time.time())
     cores = int(job.get('cores') or config.cores())
     nk = int(job.get('nk_ibz') or 1)
@@ -460,7 +548,7 @@ def main(d):
     if config.pseudo_dirs():
         env.setdefault('ESPRESSO_PSEUDO', os.path.join(d, 'pseudo'))
     for i, st in enumerate(job['steps']):
-        s.update(step=i + 1, step_name=st['label'], step_started=time.time(), heartbeat=time.time())
+        s.update(step=i + 1, step_name=st['label'], step_started=time.time())
         try:
             cmd = _command(st, cores if st.get('mpi') or st.get('threads') else 1, nk, d)
         except ValueError as e:
@@ -483,7 +571,6 @@ def main(d):
                 write_json(sp, s)
                 while p.poll() is None:
                     time.sleep(0.5 if time.time() - s['step_started'] < 20 else 3.0)
-                    s['heartbeat'] = time.time()
                 rc = p.returncode
         except OSError as e:
             s.update(
@@ -552,7 +639,7 @@ def finish(d, job, s):
                 dict(
                     collected(d, job),
                     finished=s['status'] == 'done',
-                    wall_s=time.time() - s['started'],
+                    wall_s=s['finished'] - s['started'],
                 ),
             )
         except Exception as e:  # noqa: BLE001  (a parsing problem must not lose the finished run)
@@ -563,13 +650,17 @@ def finish(d, job, s):
 
 def tidy(d):
     """Keep the XML results of Quantum ESPRESSO; remove wave functions, densities and other large working files."""
-    for f in glob.glob(os.path.join(d, 'tmp', '*.save', 'data-file-schema.xml')):
-        os.makedirs(os.path.join(d, 'xml'), exist_ok=True)
-        shutil.copy(f, os.path.join(d, 'xml', os.path.basename(os.path.dirname(f))[:-5] + '.xml'))
+    try:
+        for f in glob.glob(os.path.join(d, 'tmp', '*.save', 'data-file-schema.xml')):
+            os.makedirs(os.path.join(d, 'xml'), exist_ok=True)
+            shutil.copy(f, os.path.join(d, 'xml', os.path.basename(os.path.dirname(f))[:-5] + '.xml'))
+    except OSError:  # no room for the copies: then the originals stay
+        return
     shutil.rmtree(os.path.join(d, 'tmp'), ignore_errors=True)
     for pattern in LARGE:
         for f in glob.glob(os.path.join(d, pattern)):
-            shutil.rmtree(f) if os.path.isdir(f) else os.remove(f)
+            with contextlib.suppress(OSError):
+                shutil.rmtree(f) if os.path.isdir(f) else os.remove(f)
 
 
 config.HERE_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

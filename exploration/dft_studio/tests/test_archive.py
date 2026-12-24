@@ -55,6 +55,19 @@ def si():
     return bulk('Si')
 
 
+def test_a_functional_and_a_model_with_the_same_name(work, tmp_path, monkeypatch, si):
+    for kind in ('functionals', 'models'):
+        (work / 'own' / kind).mkdir(parents=True)
+        write_json(work / 'own' / kind / 'own-mine.json', {'name': kind})
+    assert archive.contents()['own'] == 2
+    with open(tmp_path / 'all.zip', 'wb') as f:
+        archive.write(f)
+    elsewhere(monkeypatch, tmp_path / 'elsewhere')
+    assert archive.restore(tmp_path / 'all.zip')['own'] == 2
+    for kind in ('functionals', 'models'):
+        assert read_json(tmp_path / 'elsewhere' / 'own' / kind / 'own-mine.json') == {'name': kind}
+
+
 def test_everything_reaches_another_computer(work, tmp_path, monkeypatch, si):
     fill(work, si)
     have = archive.contents()

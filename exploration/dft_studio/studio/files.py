@@ -22,9 +22,14 @@ def write_json(path, value, **kw):
     """Write a JSON file in one step: other programs see the old or the new content, never a part of it."""
     tmp = f'{path}.{os.getpid()}-{threading.get_ident()}.tmp'
     kw.setdefault('indent', 1)
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(value, f, **kw)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(value, f, **kw)
+        os.replace(tmp, path)
+    except BaseException:  # a full disk, a value that JSON does not know
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
+        raise
 
 
 def fingerprint(path):
@@ -60,7 +65,7 @@ def one_line(text):
 def read_text(path):
     """The content of a text file, or an empty string when it does not exist."""
     try:
-        with open(path, errors='replace') as f:
+        with open(path, encoding='utf-8', errors='replace') as f:
             return f.read()
     except OSError:
         return ''

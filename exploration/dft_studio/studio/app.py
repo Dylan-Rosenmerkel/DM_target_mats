@@ -4,6 +4,7 @@
 - It stops by itself once no page has asked for anything for a while and no calculation is running or waiting.
 - The DFT programs may still be on their way when the window opens: setup() tells the page how far they are."""
 
+import contextlib
 import os
 import subprocess
 import threading
@@ -96,15 +97,19 @@ def follow(server, url, version, patience):
     def watch():
         coming = False
         while True:
-            state = (setup() or {}).get('state')
-            if coming and state != 'running':
-                config.engines(refresh=True)  # the programs have arrived: look for them again
-            coming = state == 'running'
-            if time.monotonic() - _seen > patience and not busy():
-                break
+            try:
+                state = (setup() or {}).get('state')
+                if coming and state != 'running':
+                    config.engines(refresh=True)  # the programs have arrived: look for them again
+                coming = state == 'running'
+                if time.monotonic() - _seen > patience and not busy():
+                    break
+            except OSError:  # a run was deleted while its folder was read; look again next time
+                pass
             time.sleep(min(2.0 if coming else 10.0, patience / 5))
         if (read_json(path, {}) or {}).get('pid') == os.getpid():
-            os.remove(path)
+            with contextlib.suppress(OSError):
+                os.remove(path)
         server.shutdown()
 
     threading.Thread(target=watch, daemon=True).start()

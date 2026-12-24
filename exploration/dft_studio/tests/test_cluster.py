@@ -144,6 +144,68 @@ def test_a_run_goes_there_and_comes_back(there, si, scheduler):
         assert '--ntasks=3' in header and '--account=abc' in header and '--time=24:00:00' in header
 
 
+def test_the_clock_of_a_run(there, si):
+    """A run that began and ended while Studio was closed lasted as long as it did, not until Studio was opened again."""
+    settle()
+    (there / 'wait').touch()
+    jid = make(si, GOOD)
+    runner.tick()
+    cluster.follow(force=True)  # sent; from now on nobody asks
+    far, start = there / 'studio' / jid, time.time()
+    while not (far / 'progress.json').exists() and time.time() < start + 20:
+        time.sleep(0.05)
+    (there / 'wait').unlink()
+    while not (far / '.finished').exists() and time.time() < start + 20:
+        time.sleep(0.05)
+    begin, end = (int(x) for x in (far / '.times').read_text().split())
+    (far / '.times').write_text(f'{begin - 5000}\n{end - 1000}\n')
+    s = wait(jid, {'done', 'failed'})
+    assert s['status'] == 'done' and (s['started'], s['finished']) == (begin - 5000, end - 1000)
+    r = read_json(os.path.join(runner.folder(jid), 'results.json'))
+    assert r['energy'] == -1.0
+
+
+@pytest.mark.parametrize(
+    ('said', 'code', 'good'),
+    [
+        ('JOB DONE.', 0, True),
+        ('JOB DONE.', 3, True),
+        ('stopping', 0, False),
+        ('convergence NOT achieved\nJOB DONE.', 0, False),
+    ],
+)
+def test_quantum_espresso_is_judged_by_its_words(there, si, said, code, good):
+    """It returns 3 when a relaxation used up its steps and 0 after some errors: run.sh must see it as Studio does here."""
+    settle()
+    (there / 'bin' / 'pw.x').write_text(f'#!/bin/bash\nprintf "{said}\\n"; exit {code}\n')
+    (there / 'bin' / 'pw.x').chmod(stat.S_IRWXU)
+    j = {
+        'name': 'x',
+        'goal': 'scf',
+        'engine': 'qe',
+        'formula': 'Si',
+        'cores': 1,
+        'cluster': 'Test',
+        'structure': S.to_dict(si),
+    }
+    j['params'] = {'functional': 'PBE', 'ecut': 300, 'kpts': [1, 1, 1]}
+    step = {
+        'name': 'a',
+        'label': 'a',
+        'cmd': ['@qe/pw.x', '-in', 'a.in'],
+        'out': 'a.out',
+        'mpi': True,
+        'kind': 'pw',
+    }
+    last = {'name': 'b', 'label': 'b', 'cmd': ['@studio', 'b.py'], 'out': 'b.out'}
+    jid = runner.create(j, {'files': {'a.in': '', 'b.py': 'print("reached")'}, 'steps': [step, last]})
+    s = wait(jid, {'done', 'failed'})
+    d = runner.folder(jid)
+    assert (s['status'] == 'done') is good, s
+    assert ('reached' in runner._tail(os.path.join(d, 'b.out'))) is good
+    assert runner.succeeded(step, code, os.path.join(d, 'a.out')) is good
+
+
 def test_a_failure_is_explained(there, si):
     settle()
     s = wait(make(si, "raise MemoryError('out of memory')"), {'done', 'failed'})

@@ -291,7 +291,11 @@ def test_repeats():
     cubic = 4.0 * np.eye(3)
     assert S.repeats(cubic, 1, [], 10.0) == [3, 3, 3] and S.repeats(cubic, 1, [2], 10.0) == [3, 3, 1]
     # as far as the atoms allow, and equal edges stay equal
-    assert S.repeats(cubic, 10, [], 10.0, 100) == [2, 2, 2] and S.repeats(cubic, 10, [], 10.0, 60) == [1, 1, 1]
+    assert S.repeats(cubic, 10, [], 10.0, 100) == [2, 2, 2] and S.repeats(cubic, 10, [], 10.0, 60) == [
+        1,
+        1,
+        1,
+    ]
     # a long cell is repeated across its short edges only
     assert S.repeats(np.diag([3.0, 4.0, 21.0]), 5, [], 10.0) == [4, 3, 1]
     assert S.repeats(np.diag([12.0, 13.0, 14.0]), 500, [], 10.0, 100) == [1, 1, 1]

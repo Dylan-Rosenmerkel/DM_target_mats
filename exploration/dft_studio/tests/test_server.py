@@ -1,6 +1,7 @@
 """The web server and the connection to the online databases (the latter against a small stand-in on this computer)."""
 
 import glob
+import io
 import json
 import os
 import re
@@ -11,6 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -71,6 +73,81 @@ def test_files_stay_inside_the_run(base):
     name = urllib.parse.quote('../../studio/server.py')
     assert call(base, f'/api/file?id=example-Si-gap&name={name}')[0] in (400, 403, 404)
     assert call(base, '/api/file?id=example-Si-gap&name=calc.py')[0] == 200
+
+
+def test_downloads_of_any_size(base, si):
+    """A file and a bundle are sent piece by piece: what arrives is the same."""
+    from studio import runner
+
+    job = {
+        'name': 'x',
+        'goal': 'scf',
+        'engine': 'gpaw',
+        'formula': 'Si',
+        'params': {},
+        'structure': S.to_dict(si),
+    }
+    jid = runner.create(job, {'files': {'a.txt': ''}, 'steps': []}, start=False)
+    content = os.urandom(3_500_000)
+    path = os.path.join(runner.folder(jid), 'a.txt')
+    with open(path, 'wb') as f:
+        f.write(content)
+    assert call(base, f'/api/file?id={jid}&name=a.txt&download=1') == (200, content)
+    assert call(base, f'/api/file?id={jid}&name=a.txt&tail=100') == (200, content[-100:])
+    assert call(base, f'/api/file?id={jid}&name=a.txt')[1] == content[: server.MAXVIEW]
+    code, body = call(base, f'/api/bundle?id={jid}')
+    assert code == 200
+    with zipfile.ZipFile(io.BytesIO(body)) as z:
+        assert z.read(f'{jid}/a.txt') == content
+    os.truncate(path, 0)
+    assert call(base, f'/api/file?id={jid}&name=a.txt&download=1') == (200, b'')
+
+
+def test_a_star_and_a_note_at_once(base, si):
+    from studio import runner
+
+    job = {
+        'name': 'x',
+        'goal': 'scf',
+        'engine': 'gpaw',
+        'formula': 'Si',
+        'params': {},
+        'structure': S.to_dict(si),
+    }
+    jid = runner.create(job, {'files': {}, 'steps': []}, start=False)
+    for n in range(12):
+        jobs = [('note', f'note {n}'), ('star', n % 2 == 0), ('rename', f'name {n}')]
+        both = [
+            threading.Thread(target=call, args=(base, '/api/job', {'id': jid, 'action': a, 'text': t}))
+            for a, t in jobs
+        ]
+        for t in both:
+            t.start()
+        for t in both:
+            t.join()
+        with open(os.path.join(runner.folder(jid), 'job.json')) as f:
+            j = json.load(f)
+        assert (j['note'], j['star'], j['name']) == (f'note {n}', n % 2 == 0, f'name {n}')
+
+
+def test_settings_say_what_is_wrong(base):
+    code, body = call(base, '/api/settings', {'cores': 'four'})
+    assert code == 400 and 'whole numbers' in json.loads(body)['error']
+    assert config.load()['cores'] == 0
+
+
+def test_no_reason_is_swallowed(monkeypatch, si):
+    """A warning about the settings must not hide why the input files could not be written."""
+    p = advisor.advise(si, 'scf')['params']
+    q = {'structure': S.to_dict(si), 'goal': 'scf', 'params': dict(p, ecut=60)}
+    monkeypatch.setattr(advisor, 'validate', lambda *a: [{'level': 'warn', 'text': 'low cutoff'}])
+
+    def fail(*a, **k):
+        raise ValueError('this cannot be written')
+
+    monkeypatch.setattr(server.workflow, 'prepare', fail)
+    said = [x['text'] for x in server.preview(q)['problems']]
+    assert said == ['low cutoff', 'this cannot be written']
 
 
 def test_reports_and_fermi_surfaces(base):

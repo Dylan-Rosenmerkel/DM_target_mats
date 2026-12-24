@@ -40,14 +40,14 @@ def _files():
 
 
 def kind_of(name):
-    """(kind, id) of a file by its name in the backup, or None when it does not belong in one."""
+    """(kind, id) of a file by its name in the backup, or None when it does not belong in one. Files with the same id come back together."""
     parts = name.split('/')
     if '\\' in name or any(p in ('', '.', '..') for p in parts):
         return None
     for kind, pattern in PLACES:
         m = re.fullmatch(pattern, name)
         if m and not (kind == 'runs' and runner.is_example(m[1])):  # an example is a part of the program
-            return kind, m[1]
+            return kind, m[1] if kind == 'runs' else name  # a functional and a model may have the same id
     return None
 
 
@@ -109,7 +109,7 @@ def restore(path):
                 with z.open(m) as a, open(to, 'wb') as b:
                     shutil.copyfileobj(a, b, 1 << 20)
             here = os.path.join(t, 'jobs', i) if kind == 'runs' else to
-            if kind == 'runs' and not _settled(here):
+            if kind == 'runs' and not _settled(here, max(m.date_time for m in L)):
                 continue
             place = _place(kind, i, L[0].filename)
             _ready(os.path.dirname(place))
@@ -129,14 +129,16 @@ def _place(kind, i, name):
     return os.path.join(config.JOBS, i) if kind == 'runs' else os.path.join(config.WORK, *name.split('/'))
 
 
-def _settled(d):
-    """A run that was going on when the backup was made is a stopped one here. False: this is no run at all."""
+def _settled(d, last):
+    """A run that was going on when the backup was made is a stopped one here. False: this is no run at all. last: date of its newest file."""
     s = read_json(os.path.join(d, 'state.json'))
     if not isinstance(read_json(os.path.join(d, 'job.json')), dict) or not isinstance(s, dict):
         return False
     if s.get('status') in runner.LIVE:
         s = {k: v for k, v in s.items() if k not in ('pid', 'child', 'remote')}
-        write_json(os.path.join(d, 'state.json'), dict(s, status='stopped', finished=s.get('heartbeat')))
+        write_json(
+            os.path.join(d, 'state.json'), dict(s, status='stopped', finished=time.mktime((*last, 0, 0, -1)))
+        )
     return True
 
 

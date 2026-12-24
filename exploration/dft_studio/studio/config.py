@@ -42,22 +42,37 @@ DEFAULTS = {
 }
 
 
+_CHANGE = threading.Lock()
+
+
+def _kept():
+    """The settings in the file, or None if a person has edited it so that it cannot be read."""
+    try:
+        with open(CONFIG, encoding='utf-8') as f:
+            c = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError):
+        return None
+    return c if isinstance(c, dict) else None
+
+
 def load():
-    c = dict(DEFAULTS)
-    if os.path.exists(CONFIG):
-        with open(CONFIG) as f:
-            c.update({k: v for k, v in json.load(f).items() if k in DEFAULTS})
-    return c
+    return {**DEFAULTS, **{k: v for k, v in (_kept() or {}).items() if k in DEFAULTS}}
 
 
 def store(new):
-    c = load()
-    c.update({k: v for k, v in new.items() if k in DEFAULTS})
-    os.makedirs(WORK, exist_ok=True)
-    with open(CONFIG + '.tmp', 'w') as f:
-        json.dump(c, f, indent=1)
-    os.replace(CONFIG + '.tmp', CONFIG)
-    return c
+    """Change some settings. A file that cannot be read is set aside, not written over: it may hold clusters that took time to enter."""
+    with _CHANGE:
+        if _kept() is None:
+            os.replace(CONFIG, CONFIG + '.unreadable')
+        c = load()
+        c.update({k: v for k, v in new.items() if k in DEFAULTS})
+        os.makedirs(WORK, exist_ok=True)
+        with open(CONFIG + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(c, f, indent=1)
+        os.replace(CONFIG + '.tmp', CONFIG)
+        return c
 
 
 def cores():

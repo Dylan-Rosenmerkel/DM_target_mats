@@ -6,6 +6,7 @@ It listens on this computer only. Every request must name localhost (stops other
 request that changes something must carry the token that the page received at start."""
 
 import argparse
+import contextlib
 import io
 import json
 import math
@@ -83,6 +84,7 @@ MAXUPLOAD = 50 << 30  # bytes accepted for one file; it goes to the disk
 MAXVIEW = 3_000_000  # bytes of a run file shown in the page
 PATIENCE = 0.7  # seconds a list waits for headlines that are still being worked out
 LOCAL = ('localhost', '127.0.0.1', '::1')
+EDIT = threading.Lock()  # a star and a note on the same run may arrive together
 
 
 class Bad(ValueError):
@@ -367,6 +369,8 @@ def settings(q):
     allowed = {k: q[k] for k in config.DEFAULTS if k in q}
     for k in ('cores', 'max_parallel_jobs'):
         if k in allowed:
+            if not re.fullmatch(r'\s*\d*\s*', str(allowed[k] or 0)):
+                raise Bad('The number of cores and of runs at the same time must be whole numbers.')
             allowed[k] = max(0 if k == 'cores' else 1, int(allowed[k] or 0))
     if isinstance(allowed.get('pseudo_dirs'), str):
         allowed['pseudo_dirs'] = [x.strip() for x in allowed['pseudo_dirs'].splitlines() if x.strip()]
@@ -490,16 +494,15 @@ def job_action(q):
         os.rename(d, gone)
         os.utime(gone)  # kept from today on
         return {'deleted': q['id']}
-    if a == 'star':
-        j = read_json(os.path.join(d, 'job.json'))
-        j['star'] = bool(q.get('text'))
-        write_json(os.path.join(d, 'job.json'), j)
-        return {'star': j['star']}
-    if a in ('rename', 'note'):
-        j = read_json(os.path.join(d, 'job.json'))
-        j['name' if a == 'rename' else 'note'] = str(q['text'])[: 100 if a == 'rename' else 4000]
-        write_json(os.path.join(d, 'job.json'), j)
-        return {'ok': True}
+    if a in ('star', 'rename', 'note'):
+        with EDIT:
+            j = read_json(os.path.join(d, 'job.json'))
+            if a == 'star':
+                j['star'] = bool(q.get('text'))
+            else:
+                j['name' if a == 'rename' else 'note'] = str(q['text'])[: 100 if a == 'rename' else 4000]
+            write_json(os.path.join(d, 'job.json'), j)
+        return {'star': j['star']} if a == 'star' else {'ok': True}
     raise Bad('unknown action')
 
 
@@ -659,9 +662,11 @@ def preview(q):
             'script': runner.shell(dict(job, steps=b['steps'])),
         }
     except (ValueError, KeyError, S.StructureError) as e:
+        if not any(p['level'] == 'error' for p in prob):
+            prob.append({'level': 'error', 'text': f'missing: {e}' if isinstance(e, KeyError) else str(e)})
         return {
             'files': {},
-            'problems': prob or [{'level': 'error', 'text': str(e)}],
+            'problems': prob,
             'estimate': None,
             'steps': [],
         }
@@ -725,7 +730,7 @@ GET = {
 }
 
 
-# ---------------------------------------------------------------- downloads: (bytes, content type, file name or None)
+# ---------------------------------------------------------------- downloads: (bytes or open file, content type, file name or None)
 def grids(q):
     """Density and orbital grids of a run, as written by the engine."""
     with open(os.path.join(runner.folder(q['id']), 'grids.json'), 'rb') as h:
@@ -765,20 +770,20 @@ def run_file(q):
     if not f.startswith(d + os.sep) or not os.path.isfile(f):
         raise Bad('no such file')
     tail = int(q.get('tail') or 0)
+    if q.get('download'):
+        return open(f, 'rb'), 'application/octet-stream', os.path.basename(f)
     with open(f, 'rb') as h:
         if tail:
             h.seek(max(0, os.path.getsize(f) - tail))
-        body = h.read(None if q.get('download') else MAXVIEW)
-    return body, 'text/plain; charset=utf-8', os.path.basename(f) if q.get('download') else None
+        return h.read(MAXVIEW), 'text/plain; charset=utf-8', None
 
 
 def bundle(q):
     """All input files of a run with a shell script, to run it elsewhere."""
-    with tempfile.TemporaryDirectory() as t:
-        f = os.path.join(t, 'bundle.zip')
-        runner.bundle(q['id'], f)
-        with open(f, 'rb') as h:
-            return h.read(), 'application/zip', f'{q["id"]}.zip'
+    f = tempfile.TemporaryFile()  # noqa: SIM115 (closed once it has been sent)
+    runner.bundle(q['id'], f)
+    f.seek(0)
+    return f, 'application/zip', f'{q["id"]}.zip'
 
 
 DOWNLOAD = {'grids': grids, 'csv': csv, 'bxsf': bxsf, 'cube': cube, 'file': run_file, 'bundle': bundle}
@@ -807,9 +812,11 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def _send(self, code, body, kind='application/json', extra=None):
+        """body: bytes, or an open file, which is sent piece by piece: it may be larger than the memory."""
+        size = len(body) if isinstance(body, bytes) else os.fstat(body.fileno()).st_size
         self.send_response(code)
         self.send_header('Content-Type', kind)
-        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Content-Length', str(size))
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Referrer-Policy', 'no-referrer')
@@ -820,8 +827,18 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
-        if self.command != 'HEAD':
+        if self.command == 'HEAD':
+            return
+        if isinstance(body, bytes):
             self.wfile.write(body)
+            return
+        while size > 0:  # the file of a run that is going on may have grown since
+            piece = body.read(min(size, 1 << 20))
+            if not piece:  # or have been started anew: the browser reports a download that broke off
+                self.close_connection = True
+                return
+            self.wfile.write(piece)
+            size -= len(piece)
 
     def _json(self, o, code=200):
         self._send(code, json.dumps(clean(o), ensure_ascii=False, separators=(',', ':')).encode())
@@ -902,7 +919,8 @@ class Handler(BaseHTTPRequestHandler):
         if name in DOWNLOAD:
             body, kind, filename = DOWNLOAD[name](q)
             header = {'Content-Disposition': f'attachment; filename="{filename}"'} if filename else None
-            return self._send(200, body, kind, header)
+            with contextlib.nullcontext() if isinstance(body, bytes) else body:
+                return self._send(200, body, kind, header)
         return self._json({'error': 'not found'}, 404)
 
     def _backup(self):
