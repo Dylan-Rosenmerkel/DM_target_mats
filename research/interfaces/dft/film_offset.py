@@ -22,6 +22,7 @@ import core_route as R
 Q, M, W = R.Q, R.M, R.W
 RES = os.path.join(R.HERE, '..', 'results', 'film_offset.json')
 Q.SPECIES.setdefault('InSb', ('In', 'Sb')); Q.A_EXP.setdefault('InSb', 6.479)
+Q.C12_C11.update(AlSb=0.5, InSb=0.5)                          # start value of the E(c) scan only
 SMEAR = ", occupations='smearing', smearing='mv', degauss=0.002"
 GAPLESS = ('InAs', 'InSb', 'GaSb')                            # no or hardly any PBE gap
 
@@ -33,9 +34,13 @@ def shared(A, B):
     return (x, a, b) if x == y else (a, x, y)
 
 
-def height(a, apar):
-    """Cubic cell height of a film squeezed to apar: mean of constant bond length and linear elasticity (C12/C11 = 0.5)."""
-    bond = 4 * float(np.sqrt((a * np.sqrt(3) / 4)**2 - (apar / np.sqrt(8))**2)); return 0.5 * (bond + a * (1 - (apar / a - 1)))
+def height(X, apar, a_own, np_):
+    """Cubic cell height of film X squeezed or stretched to apar: contact001's value on silicon's lattice, else an E(c) scan (a guess from elasticity left the
+    AlSb and InSb halves 1.6 % off, which cost 15 relaxation steps)."""
+    if apar == M.A_SI:
+        return json.load(open(os.path.join(W, 'contact001', X, 'bulk.json')))['c']
+    wd = os.path.join(W, 'film_offset', 'heights', '%s_%d' % (X, round(1e4 * apar))); os.makedirs(wd, exist_ok=True)
+    return Q.scan_c(X, apar, wd, M.ECUT, np_, a_own)
 
 
 def cell(A, B, apar, cA, cB, n=8):
@@ -76,7 +81,7 @@ def top(e):
 def run(A, B, apar, np_):
     aA, aB = a_eq(A, np_), a_eq(B, np_); ap = M.A_SI if apar == 'si' else 0.5 * (aA + aB)
     tag = '%s_%s_%s' % (A, B, apar); wd = os.path.join(W, 'film_offset', tag); os.makedirs(wd, exist_ok=True)
-    h = [json.load(open(os.path.join(W, 'contact001', X, 'bulk.json')))['c'] if apar == 'si' else height(a, ap) for X, a in ((A, aA), (B, aB))]
+    h = [height(X, ap, a, np_) for X, a in ((A, aA), (B, aB))]
     extra = SMEAR if {A, B} & set(GAPLESS) else ''
     Q.run_pw('sl', Q.pw_input('sl', *cell(A, B, ap, *h), (8, 8, 1), M.ECUT, calc='relax', ions=True, extra_sys=extra), np_, wd); Q.potential_cube('sl', wd)
     v, _ = R.sites(wd, 'sl'); mid = lambda m: float(0.5 * v[m] + 0.25 * (v[m - 1] + v[m + 1]))          # noqa: E731

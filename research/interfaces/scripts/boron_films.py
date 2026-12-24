@@ -33,4 +33,5 @@ if __name__ == '__main__':
         a, b = r['A'], r['B']; m = json.load(open(os.path.join(R, 'mixed001.json')))
         d = [m.get(X + '_BP_III_sub', {}).get('dEv_relaxed_film') for X in (a, b)]
         s = (DSO[b] - DSO[a]) / 3 + (h[b]['dEv'] - h[a]['dEv'] if a in h and b in h else float('nan'))
-        print('%s | %s without silicon: PBE %+.3f%s; with spin-orbit and HSE %+.3f, literature %+.3f' % (a, b, r['dEv_relaxed_film'], '' if None in d else ' (on boron %+.3f)' % (d[1] - d[0]), r['dEv_relaxed_film'] + s, VBO[b] - VBO[a]))
+        print('%s | %s without silicon: PBE %+.3f%s; with spin-orbit and HSE %+.3f, literature %+.3f%s' % (a, b, r['dEv_relaxed_film'], '' if None in d else ' (on boron %+.3f)' % (d[1] - d[0]), r['dEv_relaxed_film'] + s, VBO[b] - VBO[a],
+              '; so %s on buried boron %+.3f' % (b, t[a][1] + r['dEv_relaxed_film'] + s) if a in t and b not in t else ''))

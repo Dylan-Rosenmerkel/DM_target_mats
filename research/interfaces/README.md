@@ -1104,8 +1104,11 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | InP | -1.01 | -0.10 / -0.07 |
   | GaAs | -0.83 | -0.06 / -0.03 |
   | AlSb | -0.40 | -0.02 / +0.02 |
-  So -0.10 to +0.15 eV, AlSb (closest in chemistry, shortest step on the ladder) about 0.00 +- 0.1 eV: at the edge of the window, not safely inside. The spread comes from the ladder; AlSb|InSb and AlSb|GaSb, calculated directly, replace it next.
+  So -0.10 to +0.15 eV, AlSb (closest in chemistry, shortest step on the ladder) about 0.00 +- 0.1 eV: at the edge of the window, not safely inside. The spread comes mostly from the ladder.
   The earlier -0.02 to -0.20 eV started from InAs (+0.07 eV) and was too optimistic.
+  **Steps calculated directly (2026-12-24, `film_offset.py`, mean lattice): AlSb -> GaSb +0.383 eV (literature +0.38), AlSb -> InSb +0.405 eV (+0.41); PBE +0.351 / +0.313 before spin-orbit and HSE.** On buried boron that puts GaSb at -0.012 and InSb at +0.010 eV:
+  the valence band moves by only 0.02 eV over all gallium contents, so the assumption behind this film holds, and it lands at 0.00 eV without the ladder. What is left is the AlSb stack on silicon (its gap is closed by 0.03 eV, error estimated below 0.05 eV) and the error of PBE + HSE.
+  **At 0.00 +- 0.05 eV pure Ga(x)In(1-x)Sb is not a safe choice** (above 0, holes stay in the film). Next in queue 94: InAs|InSb, GaAs|InAs, GaAs|GaSb. They give the arsenic content from calculated steps, and a way from the clean GaAs stack to the antimonides that avoids AlSb.
   **Remedy: add arsenic.** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
   +0.09 to +0.11 eV the limit is 41-57 K. The contact gives a fixed shift, the composition is tuned to it, so an error of 0.1-0.2 eV in the line-up can be corrected in growth. GaInAsSb is an established mid-infrared detector alloy.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height

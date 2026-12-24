@@ -1,5 +1,4 @@
 import os, sys
-import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dft'))
 import film_offset as F
 
@@ -15,4 +14,3 @@ def test_shared_atom_and_neutral_stack():
 
 def test_top_finds_the_threefold_level_with_an_s_level_on_either_side():
     assert abs(F.top([-3.0, -3.0, 0.0, 0.0, 0.0, 0.5, 2.0])) < 1e-9 and abs(F.top([-3.0, -3.0, -0.2, 0.0, 0.0, 0.0, 2.0])) < 1e-9
-    assert np.isclose(F.height(5.5, 5.5), 5.5)
