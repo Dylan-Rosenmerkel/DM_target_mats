@@ -18,7 +18,7 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs|film_offset|site_deform).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs|film_offset|site_deform|ge_line_up).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
@@ -126,7 +126,15 @@ fi
 thick mixed001/InP_GaP_III
 job mixed001 InP_GaAs_III $M --X InP --side III --wet GaAs --min-gap 0.01; states mixed001/InP_GaAs_III
 job dipole001 Ge $W --X Ge --cov 0
+# 2026-12-24 20:3x UTC: half an Al-P layer moves germanium by -0.63 eV (squeezed film, strain corrected). A thick film relaxes: where does its valence band end up?
+deform Ge --X Ge
+geline(){ log "relaxed germanium line-up"; nice -n 5 python $D/ge_line_up.py --np 4 > $DMT_WORK/queue94_geline.log 2>&1 && log "relaxed germanium line-up done" || log "relaxed germanium line-up FAILED (see queue94_geline.log)"; }
+if ! python -c "import json,sys;sys.exit(0 if 'Ge' in json.load(open('research/interfaces/results/dft_hse_edges_sr.json')) else 1)" 2>/dev/null; then
+  space; log "HSE shift of Ge"; nice -n 5 python $D/hybrid_edge_shift.py --mat Ge --sr --smear --k 6 --nq 3 --np 4 --results research/interfaces/results/dft_hse_edges_sr.json --work $DMT_WORK/interfaces/hse_sr > $DMT_WORK/queue94_hse_Ge.log 2>&1 && log "HSE shift of Ge done" || log "HSE shift of Ge FAILED (see queue94_hse_Ge.log)"
+fi
+[ -f research/interfaces/results/ge_line_up.json ] || geline
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
 job dipole001 Ge_AlP2_pn $W --X Ge --p Al --n P --cov 2
+geline
 log "queue 94 finished"
