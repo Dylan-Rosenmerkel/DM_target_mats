@@ -1176,7 +1176,10 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 - **Germanium without a layer (same settings, strain corrected): Ev(Ge) - Ev(Si) = +0.583 eV, with half an Al-P layer -0.043 eV: the layer moves germanium by -0.63 eV** (silicon against silicon -0.65). Mean of the three top bands of the squeezed film, no spin-orbit.
   The squeeze splits these bands; the top one lies 0.25 eV higher, so a thin squeezed film would still keep its holes. A thick film relaxes: from the usual +0.50 eV it would end near -0.13 eV, on the right side. `dft/ge_line_up.py` calculates the relaxed film (queued). A full Al-P layer would then be too much
   for germanium: about twice the shift puts its conduction band below silicon's valence band.
-- Open: the contact without phosphorus (`InP_GaAs_III`), running; mismatch defects (11.6 %) are not in any of these numbers.
+- **Without phosphorus (`InP_GaAs_III`): same line-up (InAs at -0.115 eV), but the filled level rises to +0.39 eV.** That is above the conduction band of InAs (Ec - Ev(Si) = 0.30 eV). Such a level empties into the film and leaves a positive sheet at the contact, which holes from the film have to cross.
+  4e10 charges per cm2 already cancel the 5 kV/cm field. So there is an upper limit as well: **the contact level must lie below Ec(film).** With phosphorus it is at +0.26 to +0.28 eV under InP; arsenic further inside the film adds about +0.04 (GaP to GaAs film on the same contact), so for InAs it is at the limit, not safely below.
+- Consequences: the plane that touches silicon should be phosphorus, not arsenic (a short phosphorus exposure before the InAs). And the thin GaP start is back as an option, against what is said above: a level near +0.1 eV costs temperature (34-41 K instead of 51-55 K) but keeps the contact neutral. `--start GaP` puts one gallium plane before the first indium plane (`InP_GaP_III_onGaP`, queued).
+- Open: mismatch defects (11.6 %) are not in any of these numbers.
 
 ## 4. Next steps (in order)
 
