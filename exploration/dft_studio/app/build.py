@@ -63,13 +63,13 @@ def fetch(url, size, sha256, cache):
 
 def lines(name):
     """[(kind, bytes, checksum, address)] of a file in locks/."""
-    with open(os.path.join(HERE, 'locks', name + '.txt')) as f:
+    with open(os.path.join(HERE, 'locks', name + '.txt'), encoding='utf-8') as f:
         return [(kind, int(size), digest, url) for kind, size, digest, url in map(str.split, f)]
 
 
 def text(path, content):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', newline='\n') as f:
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(content)
 
 

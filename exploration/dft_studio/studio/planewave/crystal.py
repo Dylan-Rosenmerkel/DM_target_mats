@@ -9,18 +9,27 @@ HARTREE = 27.211386245988  # eV
 
 
 def good_size(n, shifts=()):
-    """The next number that is fast to transform, only factors 2, 3 and 5, and that puts every shift of a symmetry (a fraction) on a grid point."""
+    """The next number that is fast to transform, with factors 2, 3 and 5, and that puts every shift of a symmetry (a fraction) on a grid point. A cell
+    that repeats a smaller one seven times needs a factor 7 as well."""
+    t = np.asarray(shifts, float)
+    step = next((s for s in range(1, 49) if (np.abs(s * t - np.rint(s * t)) < 1e-4).all()), 1)
+    n = -(-n // step)
     while True:
-        if any(abs(n * t - round(n * t)) > 1e-4 for t in shifts):
-            n += 1
-            continue
         m = n
         for p in (2, 3, 5):
             while m % p == 0:
                 m //= p
         if m == 1:
-            return n
+            return n * step
         n += 1
+
+
+def usual_origin(cell, places, numbers):
+    """The origin of the space group in the international tables, as a fraction of this cell. From there all shifts of the symmetries are simple
+    fractions, wherever the atoms of the crystal were put."""
+    d = spglib.get_symmetry_dataset((cell, places, numbers), symprec=1e-5)
+    d = d if isinstance(d, dict) else vars(d)
+    return -np.linalg.solve(d['transformation_matrix'], d['origin_shift'])
 
 
 class Crystal:
@@ -51,10 +60,12 @@ class Crystal:
             for R, t in zip(self.rotations, self.shifts):
                 if (-np.eye(3) == R).all():  # x -> t - x: the centre t/2 becomes the origin
                     self.moved = -t / 2
-                    self.places = self.places + self.moved
-                    self.shifts = self.shifts + self.moved - self.rotations @ self.moved
-                    self.shifts -= np.rint(self.shifts)
                     break
+            else:
+                self.moved = -usual_origin(self.cell, self.places, numbers)
+            self.places = self.places + self.moved
+            self.shifts = self.shifts + self.moved - self.rotations @ self.moved
+            self.shifts -= np.rint(self.shifts)
         # plane waves of the density: |G|^2 / 2 < 4 cutoff
         top = np.sqrt(8 * cutoff)
         reach = (top * np.linalg.norm(self.cell, axis=1) / (2 * np.pi)).astype(int) + 1
@@ -151,7 +162,9 @@ class Crystal:
         T = np.stack(np.meshgrid(*[np.arange(-x, x + 1) for x in n], indexing='ij'), -1).reshape(-1, 3)
         E = 0.0
         for i in range(len(z)):
-            d = np.linalg.norm((self.places[i] - self.places)[:, None] @ self.cell + T @ self.cell, axis=2)
+            apart = self.places[i] - self.places
+            apart -= np.rint(apart)  # atoms may be given outside of the cell
+            d = np.linalg.norm(apart[:, None] @ self.cell + T @ self.cell, axis=2)
             with np.errstate(divide='ignore', invalid='ignore'):
                 y = np.where((d > 1e-8) & (d < near), erfc(eta * d) / d, 0)
             E += z[i] * (z @ y.sum(axis=1)) / 2

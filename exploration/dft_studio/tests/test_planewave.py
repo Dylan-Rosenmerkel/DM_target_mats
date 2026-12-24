@@ -91,6 +91,37 @@ def test_symmetry_changes_nothing(silicon, solved):
     assert r['energy'] == pytest.approx(q['energy'], abs=0.02 * MEV)
 
 
+def test_it_does_not_matter_where_the_atoms_were_put(silicon):
+    """A crystal without an inversion centre (silicon on the places of selenium), moved by odd fractions and with atoms listed in other cells. The
+    grid once became 25 times finer along each side for it, and the ions got the energy of another arrangement."""
+    cell = np.array([[8.0, 0, 0], [-4.0, 48**0.5, 0], [0, 0, 9.5]])
+    at = np.array([[0.25, 0, 1 / 3], [0, 0.25, 2 / 3], [-0.25, -0.25, 0]])
+    far = at + [0.137, 0.211, 0.0494] + np.array([[5, -4, 3], [0, 0, 0], [0, -2, 1]])
+    found = []
+    for x in (at, far):
+        c = Crystal(cell, x, [silicon] * 3, 5.0)
+        assert len(c.rotations) == 6 and not c.real_matrix and max(c.grid) <= 27
+        r = ground_state(c, (2, 2, 2), width=0.01, smearing='cold', tol=1e-11)
+        found.append((r['energy'], forces(c, r)))
+    (e, F), (e_, F_) = found
+    assert (
+        e == pytest.approx(e_, abs=1e-3 * MEV)
+        and np.allclose(F, F_, rtol=0, atol=2e-6)
+        and np.abs(F).max() > 1e-3
+    )
+
+
+def test_a_cell_that_repeats_a_smaller_one_seven_times(silicon):
+    """No product of 2, 3 and 5 has room for sevenths: the search for a grid once went on forever."""
+    a = 5.0
+    c = Crystal(np.diag([7 * a, a, a]), [[i / 7, 0, 0] for i in range(7)], [silicon] * 7, 3.0)
+    assert (
+        c.grid[0] % 7 == 0
+        and len(c.rotations) == 7 * 16
+        and c.ewald == pytest.approx(7 * Crystal(np.eye(3) * a, [[0, 0, 0]], [silicon], 3.0).ewald)
+    )
+
+
 def test_iterative_and_full_diagonalisation(silicon, solved):
     c, r = solved['diamond']
     p = Momentum(c, [0.13, 0.2, -0.31])

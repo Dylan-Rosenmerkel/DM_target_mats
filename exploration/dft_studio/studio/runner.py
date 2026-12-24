@@ -144,7 +144,7 @@ def _write(jid, d, job, build, start):
     for f, t in build['files'].items():
         if os.path.basename(f) != f:
             raise ValueError('bad file name')
-        with open(os.path.join(d, f), 'w', encoding='utf-8') as h:
+        with open(os.path.join(d, f), 'w', encoding='utf-8', newline='\n') as h:
             h.write(t)
     for p in (job['meta'].get('pseudos') or {}).values():
         os.makedirs(os.path.join(d, 'pseudo'), exist_ok=True)
@@ -166,7 +166,7 @@ def _write(jid, d, job, build, start):
         h.write(S.write(at, 'cif'))
     write_json(os.path.join(d, 'job.json'), job)
     if job['steps']:
-        with open(os.path.join(d, 'run.sh'), 'w', encoding='utf-8') as h:
+        with open(os.path.join(d, 'run.sh'), 'w', encoding='utf-8', newline='\n') as h:
             h.write(shell(job))
         os.chmod(os.path.join(d, 'run.sh'), 0o755)
     write_json(
@@ -449,7 +449,18 @@ def pools(cores, nk):
     return n if n > 0 and cores % n == 0 else 1
 
 
+def _missing(c):
+    """The name of the program that a step needs and that is not here, or None."""
+    if c[0].startswith('@qe/') and not config.qe_bin():
+        return 'Quantum ESPRESSO'
+    if c[0] == '@abinit' and not config.abinit():
+        return 'ABINIT'
+    return 'Wannier90' if '@wannier90' in c and not config.wannier90() else None
+
+
 def _command(step, cores, nk, d):
+    if name := _missing(step['cmd']):
+        raise ValueError(f'{name} was not found on this computer.')
     c = step['cmd'][:1] + [config.wannier90() if x == '@wannier90' else x for x in step['cmd'][1:]]
     if step.get('each_k'):  # no more processes than k-points
         cores = min(cores, nk)
@@ -555,7 +566,11 @@ def main(d):
             s.update(
                 status='failed',
                 finished=time.time(),
-                error={'title': 'Cannot start', 'text': str(e), 'fix': ''},
+                error={
+                    'title': 'Cannot start',
+                    'text': str(e),
+                    'fix': 'Open Settings to see which programs were found and where.',
+                },
             )
             write_json(sp, s)
             return 1

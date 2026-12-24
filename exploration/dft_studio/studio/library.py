@@ -24,7 +24,7 @@ def _load(name):
     p = os.path.join(ROOT, 'data', name + '.json')
     k = os.path.getmtime(p)
     if _C.get(name, (0,))[0] != k:
-        with open(p) as f:
+        with open(p, encoding='utf-8') as f:
             _C[name] = (k, json.load(f))
     return _C[name][1]
 
@@ -35,7 +35,7 @@ def users():
         for f in sorted(os.listdir(config.USER)):
             if f.endswith('.json'):
                 try:
-                    with open(os.path.join(config.USER, f)) as h:
+                    with open(os.path.join(config.USER, f), encoding='utf-8') as h:
                         out.append(json.load(h))
                 except ValueError:
                     pass

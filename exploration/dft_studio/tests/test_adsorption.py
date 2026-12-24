@@ -387,6 +387,25 @@ def test_when_a_guest_leaves(energy):
     assert A.leaves(energy) == pytest.approx(peak, rel=0.02)
 
 
+def test_atoms_of_a_gas_leave_in_pairs(oxygen):
+    """Two atoms that leave as one molecule pay twice what each holds against half of it; an atom without a gas leaves alone."""
+    assert A.exit_(2.7, 0.45) == (0.9, True)  # as hydrogen on platinum
+    assert A.leaves(0.9) == pytest.approx(330, abs=25) and A.leaves(2.7) > 900
+    assert A.exit_(1.0, 0.8) == (1.0, False)  # an atom of a molecule that hardly holds together
+    assert A.exit_(1.0, None) == (1.0, False)
+    job, r = oxygen
+    for shift, leaves in ((0.0, None), (8.0, 'when two meet')):  # a gas in which the atoms hold more firmly
+        q = {**r['adsorb'], 'pair': {'energy': r['adsorb']['pair']['energy'] - shift}}
+        x = A.summary(job, {'adsorb': q})
+        best = x['places'][x['best']]
+        assert x['holds'] == pytest.approx(min(-best['energy'], -2 * best['against_pair']))
+        life = {i['label']: i['value'] for i in A.sections(job, {'adsorb': q}, {})[1]['items']}
+        if leaves:
+            assert life['Leaves'] == leaves and x['leaves'] is None and x['stays'] is None
+        else:
+            assert life['Leaves at about'] == pytest.approx(A.leaves(x['holds']))
+
+
 def test_how_long_a_guest_stays():
     assert A.stays(0.0) == pytest.approx(1e-13) and A.leaves(-0.1) is None
     assert [A.duration(t) for t in (2e-12, 3e-3, 90, 7200, 1e6, 1e15)] == [

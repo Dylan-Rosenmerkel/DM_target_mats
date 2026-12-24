@@ -566,6 +566,12 @@ def leaves(energy, rate=1.0):
     return float(t)
 
 
+def exit_(alone, half):
+    """How a guest leaves most easily: (energy in eV that keeps it, whether two leave together). alone, half: what it holds by, against itself in empty
+    space and against half a molecule of its gas (None: it has none). Two atoms that meet pay twice `half` and are gone as one molecule."""
+    return (2 * half, True) if half is not None and 2 * half < alone else (alone, False)
+
+
 def stays(energy, temperature=300.0):
     """How long a guest stays on the surface on average, s."""
     return float(math.exp(min(700.0, energy / (BOLTZMANN * temperature))) / TRIES)
@@ -633,6 +639,7 @@ def summary(job, r):
         return None
     best = min(done, key=lambda y: y['energy'])
     stay = [y['energy'] for y in done if y['slid'] < 0.3]
+    holds, together = exit_(-best['energy'], None if best['against_pair'] is None else -best['against_pair'])
     return {
         'guest': x['formula'],
         'places': out,
@@ -653,8 +660,10 @@ def summary(job, r):
         'whole': len(x['places'][0]['positions']) > 1,
         'unpaired': x['unpaired'],
         'pair': bool(q.get('pair')),
-        'leaves': leaves(-best['energy']),
-        'stays': stays(-best['energy']) if best['energy'] < 0 else None,
+        'together': together,
+        'holds': holds,
+        'leaves': leaves(holds),
+        'stays': stays(holds) if holds > 0 else None,
     }
 
 
@@ -774,17 +783,34 @@ def sections(job, r, extra):
         }
     ]
     if sticks:
-        J = [
-            item(
-                'Leaves at about',
-                x['leaves'],
-                'K',
-                'When the surface is heated by 1 K per second (Redhead). A barrier on the way in keeps it longer',
-            ),
-            item(
-                'Stays at 300 K for', duration(x['stays']), '', 'On average, if it shakes 10¹³ times a second'
-            ),
-        ]
+        gas, J = f'{x["guest"]}2', []
+        if x['holds'] <= 0:
+            J.append(
+                item(
+                    'Leaves',
+                    'when two meet',
+                    '',
+                    f'Two of these atoms gain {-x["holds"]:.2f} eV by leaving as {gas}. Only the barrier to form the molecule keeps them',
+                )
+            )
+        else:
+            J += [
+                item(
+                    'Leaves at about',
+                    x['leaves'],
+                    'K',
+                    'When the surface is heated by 1 K per second (Redhead). '
+                    + (f'Two atoms leave together as {gas}. ' if x['together'] else '')
+                    + 'A barrier on the way in keeps it longer',
+                ),
+                item(
+                    'Stays at 300 K for',
+                    duration(x['stays']),
+                    '',
+                    'On average, if it shakes 10¹³ times a second'
+                    + (' and another atom is always near' if x['together'] else ''),
+                ),
+            ]
         if x['step'] is not None:
             J.append(
                 item(

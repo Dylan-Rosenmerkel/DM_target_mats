@@ -65,7 +65,7 @@ def collect(folder, job):
         if 'forces' in slab:
             x['fmax'] = float(np.linalg.norm(slab['forces'], axis=1).max())
         if m.get('relax'):
-            with open(os.path.join(folder, f'slab_{i}.out'), errors='replace') as f:
+            with open(os.path.join(folder, f'slab_{i}.out'), encoding='utf-8', errors='replace') as f:
                 first = re.search(r'^!\s+total energy\s+=\s+(\S+) Ry', f.read(), re.M)
             if first:
                 x['unrelaxed'] = float(first.group(1)) * RY

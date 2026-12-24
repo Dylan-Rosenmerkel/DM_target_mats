@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from ase import Atoms
 from ase.build import bulk
 from ase.spacegroup import crystal
 
@@ -106,6 +107,19 @@ def test_spin_waves_of_a_ferromagnet():
     E, grow = H.magnons(q)
     want = 2 / 5 * 0.01 * 2 * (1 - np.cos(q * 4)).sum(1)
     assert E[:, 0] == pytest.approx(want) and grow < 1e-12
+
+
+def test_spin_waves_of_a_layer_run_within_its_plane():
+    """A square lattice with four neighbours, along the points of the square, not of the box around it: M lies 8 neighbour steps up, X 4."""
+    layer = Atoms('Mn', cell=[4, 4, 20.0], pbc=True)
+    H = M.Heisenberg(layer, [5.0], [{'pair': ['Mn', 'Mn'], 'd': 4.0, 'value': 0.01}])
+    w = magnetic_order._spin_waves(H, layer)
+    assert [n for _, n in w['ticks']] == ['M', 'G', 'X', 'M']
+    E = dict(zip(np.round(w['x'], 4), np.array(w['E'])[:, 0]))
+    at = {n: E[min(E, key=lambda x, v=v: abs(x - v))] for v, n in w['ticks']}
+    assert at['G'] == pytest.approx(0, abs=1e-6)
+    assert at['X'] == pytest.approx(1e3 * 2 / 5 * 0.01 * 4, rel=1e-6)
+    assert at['M'] == pytest.approx(2 * at['X'], rel=1e-6) and w['top'] == pytest.approx(at['M'], rel=1e-6)
 
 
 def test_spin_waves_of_an_antiferromagnet():
@@ -316,3 +330,32 @@ def test_a_cell_with_many_moments_is_refused_kindly():
     assert [o['name'] for o in found] == ['Ferromagnetic']
     p = advisor.advise(at, 'magnetic')['params']
     assert any('19 atoms' in x['text'] for x in advisor.validate(at, p, 'magnetic') if x['level'] == 'error')
+
+
+@pytest.mark.parametrize('name', ['cur-Fe2O3-corundum', 'aflow-A2B_oP12_62_2c_c', 'cur-CuFeS2-chalcopyrite'])
+def test_every_neighbour_belongs_to_one_shell(name):
+    """Shells may lie less than 0.05 A apart."""
+    from ase.neighborlist import neighbor_list
+
+    at = S.primitive(S.from_dict(library.get(name)))
+    keys, _ = M.shells(at)
+    assert any(b[2] - a[2] < 0.05 for a, b in zip(keys, keys[1:]) if a[:2] == b[:2])
+    d = neighbor_list('d', at[M.carriers(at)], max(k[4] for k in keys) + 1e-3)
+    N = M.counts(at, keys)
+    assert N.sum() == len(d)
+    # and the model gives back the energies that its couplings were made from
+    m = [M.MOMENT[e] if i in M.carriers(at) else 0 for i, e in enumerate(at.get_chemical_symbols())]
+    J = [
+        {'pair': list(k[:2]), 'd': k[2], 'within': list(k[3:]), 'value': 0.001 * (i + 1)}
+        for i, k in enumerate(keys[:4])
+    ]
+    H = M.Heisenberg(at, m, J)
+    whole = sum(j['value'] * n for j, n in zip(J, N.sum((1, 2))))
+    assert H.field(np.zeros(3)).real.sum() == pytest.approx(whole)
+
+
+def test_moments_of_two_elements_do_not_cancel():
+    """Iron up and nickel down in equal numbers: a ferrimagnet."""
+    at = Atoms('FeNi', cell=[2.9] * 3, scaled_positions=[[0] * 3, [0.5] * 3], pbc=True)
+    first = M.orders(at, most=2, atoms=2, kinds=['Fe', 'Ni'])
+    assert [o['name'].split()[0] for o in first] == ['Ferromagnetic', 'Ferrimagnetic']

@@ -276,8 +276,14 @@ def test_plans():
     gan = S.primitive(S.from_dict(library.get('cur-GaN-wurtzite')))
     n = conduct.snapshots(gan, [3, 3, 2], 4.0)
     assert 3 * 72 * (n - 1) < 4 * conduct.unknowns(gan, [3, 3, 2], 4.0) <= 3 * 72 * n
-    x = gpaw_conduct.plan({}, S.to_dict(gan), {'snapshots': '5', 'reach': '3.5', 'supercell': [3, 3, 2]})
+    x = gpaw_conduct.plan(
+        {'kpts': [6, 6, 4]}, S.to_dict(gan), {'snapshots': '5', 'reach': '3.5', 'supercell': [3, 3, 2]}
+    )
     assert (x['snapshots'], x['reach'], x['inner'], x['atoms']) == (5, 3.5, True, [72, 72])
+    # 2 x 2 x 2 momenta: a mesh without the one at zero would favour some directions of these cells, and not of a cube
+    assert x['zero'] and x['points'] == 8
+    cube = gpaw_conduct.plan({'kpts': [4, 4, 4]}, S.to_dict(bulk('Si', cubic=True)), {})
+    assert not cube['zero'] and cube['points'] == 4
 
 
 def test_what_is_refused():

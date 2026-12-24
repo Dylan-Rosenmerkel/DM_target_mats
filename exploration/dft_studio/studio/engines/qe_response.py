@@ -441,7 +441,7 @@ def collect_tddft(folder, job):
         p = os.path.join(folder, f'eps_q{i}.dat')
         if not os.path.exists(p):
             continue
-        with open(p) as f:
+        with open(p, encoding='utf-8') as f:
             rows = [
                 [float(re.sub(r'(\d)([+-]\d{3})$', r'\1E\2', v.replace('D', 'E'))) for v in l.split()]
                 for l in f

@@ -1373,7 +1373,7 @@ def modules(text):
     out = {}
     for name, own in MODULES.items():
         if f'from {name} import' in text:
-            with open(os.path.join(os.path.dirname(__file__), *own.split('/'))) as f:
+            with open(os.path.join(os.path.dirname(__file__), *own.split('/')), encoding='utf-8') as f:
                 t = f.read()
             for other, path in MODULES.items():
                 module = path.split('/')[-1][:-3]

@@ -29,7 +29,7 @@ def parse(text):
     for a, b in zip('₀₁₂₃₄₅₆₇₈₉', '0123456789'):
         text = text.replace(a, b)
     try:
-        n = Formula(text).count()
+        n = {e: k for e, k in Formula(text).count().items() if k}
     except (ValueError, KeyError) as e:
         raise ValueError(f'"{text}" is not a formula. Write it like SrSn2As2 or Ba2YCu3O7.') from e
     strange = [e for e in n if e not in ELEMENTS or e not in atomic_numbers]
@@ -219,7 +219,9 @@ def ranking(jobs):
         at = S.from_dict(
             {'cell': f['cell'], 'atoms': [[a[0], *x] for a, x in zip(j['structure']['atoms'], f['pos'])]}
         )
-        d = S.spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=0.05)
+        d = S.spglib and S.spglib.get_symmetry_dataset(
+            (at.cell[:], at.get_scaled_positions(), at.numbers), symprec=0.05
+        )
         out.append(
             {
                 'job': j['id'],

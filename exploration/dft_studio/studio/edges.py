@@ -425,6 +425,20 @@ def protected(bands, low, high, bottom, top):
     return [True if v > 0.7 else False if v < 0.3 else None for v in odd.tolist()]
 
 
+def surface(ribbon, bottom, top, points=41):
+    """Whether the states on each face of a slab are protected, and whether only as in a weak topological insulator: ([lower, upper] as protected(),
+    [lower, upper] True or False). Of the ways from zero momentum to the three others that equal their own negative, a strong topological insulator
+    has an odd number with an odd number of crossings, a weak one two."""
+    q = np.linspace(0, 1, points)[:, None]
+    ways = [
+        protected(*ribbon.bands(q * np.array(end)), bottom, top) for end in ((0.5, 0), (0, 0.5), (0.5, 0.5))
+    ]
+    sides = list(zip(*ways))
+    return [True if True in w else None if None in w else False for w in sides], [
+        None not in w and sum(w) == 2 for w in sides
+    ]
+
+
 # ---------------------------------------------------------------- one cut of a run
 BUDGET = 15.0  # s for the spectrum of one cut; decides how fine it is
 LARGEST = 420  # functions in a ribbon or slab
@@ -687,12 +701,7 @@ def strip(cut, x, k, filled, top, gap):
         e, low, high = ribbon.bands(k[some])
         d = np.array(x['x'])[some]
         if insulator and x['spin'] and x['mirror'] and out['wide']:
-            # a strong topological insulator has an odd number of crossings between any two of the momenta that equal their own negative, for some pair
-            ways = []
-            for end in ((0.5, 0), (0, 0.5), (0.5, 0.5)):
-                q = np.linspace(0, 1, 41)[:, None] * np.array(end)
-                ways.append(protected(*ribbon.bands(q), top, top + gap))
-            out['protected'] = [True if True in w else None if None in w else False for w in zip(*ways)]
+            out['protected'], out['weak'] = surface(ribbon, top, top + gap)
     if insulator:
         free = (e > top + 0.05 * gap) & (e < top + 0.95 * gap)
         # an odd number of crossings leaves no energy of the gap out, also where the momenta of this picture miss a steep band
@@ -716,7 +725,7 @@ def strip(cut, x, k, filled, top, gap):
     return out
 
 
-VERSION = 8
+VERSION = 9
 
 
 def view(job, r, folder, q, patience=math.inf):
@@ -769,6 +778,12 @@ def _range(v):
     return f'{v[0]:.2f} to {v[1]:.2f} eV'
 
 
+WEAK = (
+    'They cross the gap an odd number of times on two of three ways through the momenta: a weak topological insulator. A regular surface keeps them, '
+    'one whose atoms pair up in a longer pattern can lose them'
+)
+
+
 def sections(job, r, folder, extra):
     from .analysis import item
 
@@ -798,13 +813,21 @@ def sections(job, r, folder, extra):
                     )
                 )
         if x.get('protected'):
-            p = x['protected']
+            p, weak = x['protected'], any(x.get('weak') or [])
             I.append(
                 item(
                     f'Protected on {_place(x)}',
-                    'yes' if True in p else 'not decided' if None in p else 'no',
+                    'on a clean surface'
+                    if weak
+                    else 'yes'
+                    if True in p
+                    else 'not decided'
+                    if None in p
+                    else 'no',
                     '',
-                    'They cross the gap an odd number of times: dirt and roughness cannot remove them as long as nothing magnetic is there'
+                    WEAK
+                    if weak
+                    else 'They cross the gap an odd number of times: dirt and roughness cannot remove them as long as nothing magnetic is there'
                     if True in p
                     else 'The ribbon is too narrow to tell its two rims apart'
                     if None in p
@@ -867,6 +890,8 @@ def headline(r):
     if not L:
         return None
     if any(True in (x.get('protected') or []) for x in L):
+        if any(True in (x.get('weak') or []) for x in L):
+            return 'surface states of a weak topological insulator'
         return 'protected edge states' if L[0]['layer'] else 'protected surface states'
     found = [x for x in L if any(x.get('in_gap') or [])]
     noun = 'edge' if L[0]['layer'] else 'surface'

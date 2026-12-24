@@ -24,7 +24,7 @@ def scf(path, engine):
         return []
     if CACHE.get(path, (None,))[0] == k:
         return CACHE[path][1]
-    with open(path, errors='replace') as f:
+    with open(path, encoding='utf-8', errors='replace') as f:
         t = f.read()
     out = {'qe': _qe, 'gpaw': _gpaw, 'abinit': _abinit, 'builtin': _builtin}[engine](t)
     CACHE[path] = (k, out)
@@ -169,7 +169,7 @@ def progress(d, job, st):
     C = scf(f, eng) if eng in ('qe', 'gpaw', 'abinit', 'builtin') else []
     if eng in ('gpaw', 'builtin', 'hamiltonian', 'own'):
         try:
-            with open(os.path.join(d, 'progress.json')) as h:
+            with open(os.path.join(d, 'progress.json'), encoding='utf-8') as h:
                 q = json.load(h)
             i, m = q['done'], max(1, q['total'])
             out['label'] = q['label']

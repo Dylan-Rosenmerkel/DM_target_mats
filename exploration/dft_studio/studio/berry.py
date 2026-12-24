@@ -172,7 +172,8 @@ def compute(job, r, folder):
     x = m.states(k, sea)
     e, W = x['e'], C.levels(x['e'], x['W'])
     s = None if x['s'] is None else C.levels(e, x['s'])
-    light = m.states(k, n, only=('p',))['p'] if run.flat is not None and not metal else None
+    lies = run.flat is not None and abs(run.normal[2]) > 0.999  # light along z falls on the layer
+    light = m.states(k, n, only=('p',))['p'] if lies and not metal else None
     zero = level if metal else None
     if not metal:
         spots = {'top': run.edge(n - 1, 1), 'bottom': run.edge(n, -1)}
@@ -427,6 +428,11 @@ def _way(s, normal=None):
     return 'along (' + ', '.join(f'{x:.2f}' for x in u) + ')'
 
 
+def _case(x, h):
+    """Which of the three pairs of axes to name: of a layer the one within it, of a crystal the largest."""
+    return int(np.abs(x['normal'] if x['layer'] else h['at']).argmax())
+
+
 def _length(W):
     return float(np.linalg.norm(np.atleast_1d(W)))
 
@@ -470,7 +476,7 @@ def sections(job, r, folder, extra):
     I += [i for side in ('top', 'bottom') for i in _edge_items(x, side, item)]
     if x.get('hall'):
         h = x['hall']
-        i = 2 if x['layer'] else int(np.abs(h['at']).argmax())
+        i = _case(x, h)
         I.append(
             item(
                 'Hall conductivity without a magnetic field',
@@ -482,7 +488,7 @@ def sections(job, r, folder, extra):
         )
     if x.get('spin_hall'):
         h = x['spin_hall']
-        c = 2 if x['layer'] else int(np.abs(h['at']).argmax())
+        c = _case(x, h)
         unit = '(hbar/e) ' + h['unit']
         I.append(
             item(
@@ -590,7 +596,7 @@ def headline(r):
     if not x:
         return None
     if x.get('hall'):
-        i = 2 if x['layer'] else int(np.abs(x['hall']['at']).argmax())
+        i = _case(x, x['hall'])
         return f'Hall conductivity {x["hall"]["at"][i]:.3g} {x["hall"]["unit"]}'
     if x['none']:
         if x.get('spin_hall') and x['metal']:

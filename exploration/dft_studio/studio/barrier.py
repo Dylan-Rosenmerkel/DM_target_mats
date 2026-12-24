@@ -329,6 +329,15 @@ class Path:
         v = np.array(L) * 1e-8
         return 0.5 * self.rate(T) * v.T @ v
 
+    def directions(self):
+        """In how many directions the crystal goes on: three, or two for a single layer, because nothing moves on across it."""
+        at = Atoms(self.x['symbols'], positions=self.x['positions'][0], cell=self.x['cell'], pbc=True)
+        return max(1, 3 - len(S.empty_axes(at)))
+
+    def mean_spread(self, T):
+        """The mean of spread() over these directions."""
+        return float(np.trace(self.spread(T)) / self.directions())
+
     def temperature(self, per_second=1.0):
         """Temperature (K) at which the atom hops this often, or None when it always does."""
         a, b = 1.0, 5000.0
@@ -397,7 +406,7 @@ def sections(job, r, extra):
         'finished': x.get('climbed') is not None,
     }
     if D is not None:
-        out['diffusion'] = [float(np.trace(p.spread(t)) / 3) for t in T]
+        out['diffusion'] = [p.mean_spread(t) for t in T]
     rate, n = p.rate(ROOM), len(x.get('vectors') or [])
     alike = f', over this pass. {n} alike lead away from every place' if n > 1 else ''
     I = [
@@ -431,17 +440,20 @@ def sections(job, r, extra):
             )
         )
     if D is not None:
-        d = np.diag(D)
+        axes = sorted(
+            np.argsort(np.diag(D), kind='stable')[-p.directions() :]
+        )  # without the one across a layer
+        d = np.diag(D)[axes]
         where = (
             ''
             if np.ptp(d) < 0.02 * d.max()
-            else 'Mean of the directions; ' + ', '.join(f'{v:.2g} along {a}' for a, v in zip('xyz', d))
+            else 'Mean of the directions; ' + ', '.join(f'{v:.2g} along {"xyz"[i]}' for i, v in zip(axes, d))
         )
         what = 'the gap' if x['kind'] == 'vacancy' else 'the extra atom'
         I.append(
             item(
                 'Diffusion coefficient at 300 K',
-                float(f'{np.trace(D) / 3:.2g}'),
+                float(f'{p.mean_spread(ROOM):.2g}'),
                 'cm^2/s',
                 where or f'Of {what}, by hops of this kind alone',
                 'barrier',

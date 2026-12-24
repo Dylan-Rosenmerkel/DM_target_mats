@@ -6,7 +6,9 @@ target-version = "py310"
 extend-exclude = ["*.ipynb", "dft_studio/examples"]  # the examples are a record of what was run
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RET", "PIE", "BLE"]
+preview = true
+explicit-preview-rules = true
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RET", "PIE", "BLE", "PLW1514"]  # the last: open() says its encoding, for Windows
 ignore = [
     "E501",   # the formatter wraps code; long sentences meant for the user stay in one string
     "E741",   # l is the standard name of the angular momentum
@@ -17,10 +19,10 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # stand-alone scripts first put the package on the path, then import it
-"dft_studio/data/*.py" = ["E402"]
-"dft_studio/tests/*.py" = ["E402"]
-"speed/*.py" = ["E402"]
-"physics/*.py" = ["E402"]
+"dft_studio/data/*.py" = ["E402", "PLW1514"]
+"dft_studio/tests/*.py" = ["E402", "PLW1514"]
+"speed/*.py" = ["E402", "PLW1514"]
+"physics/*.py" = ["E402", "PLW1514"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["studio", "dmtargets"]

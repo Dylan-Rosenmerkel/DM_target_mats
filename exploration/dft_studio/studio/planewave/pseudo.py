@@ -30,7 +30,7 @@ class Pseudo:
     """One file: charge `z`, projectors with their angular momenta `l`, strengths `D`, and tables of all parts in momentum space."""
 
     def __init__(self, path):
-        with open(path) as f:
+        with open(path, encoding='utf-8', errors='replace') as f:
             text = f.read()
         head = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', re.search(r'<PP_HEADER(.*?)>', text, re.S)[1]))
         yes = lambda k: head.get(k, 'F').strip().lower().strip('.') in ('t', 'true')  # noqa: E731

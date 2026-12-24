@@ -42,7 +42,13 @@ def build(job):
         **f['vasp'],
     )
     if p.get('soc'):
-        I.update(LSORBIT=True, GGA_COMPAT=False)
+        # three components for every atom; without them VASP would start each atom with a moment of 1 along x, y and z
+        moments = at.get_initial_magnetic_moments() if p.get('spin') else [0.0] * len(at)
+        I.update(
+            LSORBIT=True,
+            GGA_COMPAT=False,
+            MAGMOM='  '.join(f'0 0 {m:g}' for m in moments) if any(moments) else f'{3 * len(at)}*0',
+        )
     elif p.get('spin'):
         I.update(ISPIN=2, MAGMOM=' '.join(f'{m:g}' for m in at.get_initial_magnetic_moments()))
         if p.get('unpaired'):
@@ -83,7 +89,12 @@ def build(job):
         'KPOINTS': k,
         'POSCAR': S.write(at, 'vasp'),
         'README.txt': f"Written by DFT Studio; not run by us, so check them against your group's settings.\nAdd the POTCAR yourself, in this order of elements: {' '.join(els)}\n"
-        + (HOW[whole] if g == 'bands' else ''),
+        + (HOW[whole] if g == 'bands' else '')
+        + (
+            'LATTICE_CONSTRAINTS keeps the height of the empty space above the layer. It needs VASP 6.4.3 or newer.\n'
+            if 'LATTICE_CONSTRAINTS' in I
+            else ''
+        ),
     }
     if g == 'bands':
         b = at.cell.bandpath(**S.path_options(at, o.get('path')))

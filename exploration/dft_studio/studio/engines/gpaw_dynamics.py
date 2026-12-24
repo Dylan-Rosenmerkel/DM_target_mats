@@ -22,8 +22,7 @@ small = atoms.copy()
 atoms = atoms.repeat(REPEAT)
 progress(0, 1000, f'First forces of {len(atoms)} atoms')
 real = atoms.copy()                                            # the atoms that DFT sees
-# no symmetry is left. An even grid that avoids zero momentum then needs half as many points, because k and -k are still equal
-calc = attach(real, kpts={'size': KPTS, 'gamma': False}, symmetry={'point_group': False})
+calc = attach(real, kpts={'size': KPTS, 'gamma': ZERO}, symmetry={'point_group': False})
 CALLS = [0]
 
 
@@ -57,14 +56,15 @@ else:
 
     atoms.calc = helper = Direct(dft, None)
 
-# At rest the atoms hold no energy of position. Half of the heat goes there, so they start twice as fast
+# At rest the atoms hold no energy of position. Half of the heat goes there, so they start with twice as much
 atoms.set_momenta(random.normal(size=(len(atoms), 3)) * np.sqrt(2 * units.kB * TEMPERATURE * atoms.get_masses())[:, None])
 Stationary(atoms)
+atoms.set_constraint(FixCom())                                 # the crystal as a whole stays where it is, and the heat bath does not count that motion
 if THERMOSTAT:
     motion = Bussi(atoms, STEP * units.fs, TEMPERATURE, taut=100 * units.fs, rng=random)
 else:
     motion = VelocityVerlet(atoms, STEP * units.fs)
-free = 3 * len(atoms) - 3                                      # the crystal as a whole stays where it is
+free = atoms.get_number_of_degrees_of_freedom()
 E0, rows, path, speeds = atoms.get_potential_energy(), [], [], []
 save(energy_eV=float(E0), metal=is_metal(calc))
 KEEP = max(1, int(FRAME / STEP))                               # steps between two stored pictures
@@ -149,6 +149,7 @@ if world.rank == 0:
 IMPORTS = [
     'from ase import units',
     'from ase.calculators.calculator import Calculator, all_changes',
+    'from ase.constraints import FixCom',
     'from ase.md.bussi import Bussi',
     'from ase.md.velocitydistribution import Stationary',
     'from ase.md.verlet import VelocityVerlet',
@@ -208,9 +209,16 @@ def grid(p, n):
 def dynamics(p, s, o, f, c):
     x = settings(p, s)
     n = x['repeat']
+    zero = S.zero_needed(S.from_dict(s), n, grid(p, n))
     return (
         f'REPEAT = {tuple(n)}\n'
-        f'TEMPERATURE = {x["temperature"]:g}                       # K\n'
+        f'ZERO = {zero}                            # '
+        + (
+            'the k-points include zero momentum: without it they would favour some directions\n'
+            if zero
+            else 'an even number of k-points leaves out zero momentum: half the work, as no symmetry is left\n'
+        )
+        + f'TEMPERATURE = {x["temperature"]:g}                       # K\n'
         f'STEP = {x["step"]:g}                                  # fs\n'
         f'SETTLE, PICOSECONDS = {x["settle"]:g}, {x["picoseconds"]:g}                # the first part is left out of all averages\n'
         f'FRAME = {x["frame"]:g}                                 # fs between two stored pictures\n'

@@ -151,6 +151,25 @@ def test_edge_states_of_kane_and_mele():
     assert E.channels(bands, [0.1, 0.4]).tolist() == [2, 2]  # one pair of channels at each edge: 2 e^2 / h
 
 
+def test_strong_and_weak_topological_insulators():
+    """Topological layers stacked with little contact: every side face has states, but as a weak topological insulator. Against a strong one, the
+    model of four bands on a cube with one inverted momentum (Zhang et al. 2009, simplified)."""
+    layer = honeycomb(so=0.3)
+    H = {tuple(R): h for R, h in zip(layer.R.tolist(), layer.h)}
+    H[0, 0, 1] = 0.05 * np.eye(4)
+    stack = E.Cut(E.Model(HONEYCOMB, layer.at, H), SHEET, (1, 0, 0))
+    inside = 3 * math.sqrt(3) * 0.3 - 0.1
+    assert E.surface(E.Ribbon(stack, 14), -inside, inside) == ([True, True], [True, True])
+    # sin k . alpha + (M - 2 sum cos k) beta: M between 2 and 6 inverts the momentum zero alone
+    s = [np.array(m, complex) for m in ([[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]])]
+    beta, cube = np.kron(s[2], np.eye(2)), {'cell': (3 * np.eye(3)).tolist(), 'atoms': [['X', 0, 0, 0]]}
+    H = {(0, 0, 0): 4.0 * beta}
+    for i, R in enumerate(np.eye(3, dtype=int)):
+        H[tuple(R)] = 2 * (np.kron(s[0], s[i]) / 2j - beta)
+    strong = E.Cut(E.Model(cube['cell'], np.zeros((4, 3)), H), cube, (0, 0, 1))
+    assert E.surface(E.Ribbon(strong, 14), -0.9, 0.9) == ([True, True], [False, False])
+
+
 def test_depth_of_edge_states():
     """A chain with one state per cell: outside its band the amplitude falls by exp(-arccosh(|E| / 2 t)) per cell. And near a Dirac point: hbar v / gap."""
 

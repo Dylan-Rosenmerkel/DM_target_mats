@@ -86,7 +86,7 @@ def write(platform):
         parts['start' if p['name'] in first else 'programs'].append(p)
     if platform in HAS_ABINIT:
         parts['abinit'] = solve(platform, ABINIT)
-    with open(os.path.join(HERE, 'locks', platform + '.txt'), 'w') as f:
+    with open(os.path.join(HERE, 'locks', platform + '.txt'), 'w', encoding='utf-8') as f:
         for part, L in parts.items():
             f.writelines(f'{part} {p["size"]} {p["sha256"]} {p["url"]}\n' for p in L)
     print(
@@ -126,7 +126,7 @@ def write_tools():
     ask = urllib.request.Request(UBUNTU_BASE + file, method='HEAD')
     with urllib.request.urlopen(ask, timeout=60) as r:
         rows.append(f'linux-system {r.headers["Content-Length"]} {digest} {UBUNTU_BASE + file}')
-    with open(os.path.join(HERE, 'locks', 'tools.txt'), 'w') as f:
+    with open(os.path.join(HERE, 'locks', 'tools.txt'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(rows) + '\n')
     print('tools:', len(rows), 'files')
 

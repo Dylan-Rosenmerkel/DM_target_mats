@@ -82,14 +82,14 @@ def build(D, job, bands, cloud):
     D.tool('pp.x', 'n', 'Density', cloud('n', 0))
     D.files['tip.py'] = SCRIPT.format(title=job['name'], settings=stm.settings(x), ry=RY, bohr=BOHR)
     for name in ('tunnel', 'qe_waves'):
-        with open(os.path.join(os.path.dirname(__file__), name + '.py')) as f:
+        with open(os.path.join(os.path.dirname(__file__), name + '.py'), encoding='utf-8') as f:
             D.files[name + '.py'] = f.read()
     D.steps.append(_script('tip', 'The states at the tip'))
     return {'relax': relax}
 
 
 def collect(folder, job):
-    from .qe import _xml, edges
+    from .qe import _xml, edges, last_forces
 
     x, tip = _xml(folder, 'studio'), read_json(os.path.join(folder, 'tip.json'), None)
     if x is None or not tip:
@@ -105,12 +105,10 @@ def collect(folder, job):
     # the states on the dense grid came last and left no energy and no forces, so those are read from the text of the first step
     text = read_text(os.path.join(folder, 'scf.out'))
     energy = re.findall(r'^!\s+total energy\s+=\s+(\S+) Ry', text, re.M)
-    force = re.findall(r'^\s+atom\s+\d+ type\s+\d+\s+force =' + 3 * r'\s+(\S+)', text, re.M)
+    force = last_forces(text, len(x['symbols']))
     if energy:
         out['energy_eV'] = float(energy[-1]) * RY
-    if force:
-        out['fmax'] = float(
-            np.linalg.norm(np.array(force[-len(x['symbols']) :], float), axis=1).max() * RY / BOHR
-        )
+    if force is not None:
+        out['fmax'] = float(np.linalg.norm(force, axis=1).max())
     out['pictures'] = stm.summary(out, folder)
     return out

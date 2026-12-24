@@ -263,6 +263,21 @@ def test_swing_of_independent_atoms():
     )  # hot: k T / spring constant, and 0.3 % from quantum motion
 
 
+def test_the_bath_keeps_the_temperature_of_a_small_cell(tmp_path, monkeypatch):
+    """The crystal as a whole stands still, so 4 atoms have 9 motions, not 12. A bath that counts 12 heats them to 400 K instead of 300 K."""
+    at = bulk('Cu', cubic=True)
+    at.numbers[1] = (
+        79  # two masses: holding the crystal must not disturb the motion of the atoms against each other
+    )
+    options = {'learn': False, 'supercell': [1, 1, 1], 'settle': 0.5}
+    r, *_ = moved(at, tmp_path, monkeypatch, temperature=300, picoseconds=24, **options)
+    s = np.array(r['md']['series'])
+    assert s[s[:, 0] > 0.5, 1].mean() == pytest.approx(300, rel=0.08)
+    r, *_ = moved(at, tmp_path, monkeypatch, temperature=300, picoseconds=2, ensemble='alone', **options)
+    total, inner = np.array(r['md']['series'])[:, [3, 2]].T
+    assert np.ptp(total) < 0.02 * np.ptp(inner)
+
+
 def test_energy_without_a_bath(tmp_path, monkeypatch):
     at = bulk('Al', cubic=True)
     r, x, _, checks = moved(

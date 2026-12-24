@@ -357,8 +357,8 @@ def _summary(x, files):
 
     if d == 3:
         names = [name for name, _ in usual_constants(crystal(X['x'][0]))]
-        each = [dict(usual_constants(crystal(s))) for s in (rest.best(), *X['x'])]
-        lengths = {k: [e.get(k, e['a']) for e in each] for k in names}
+        each = [S.conventional(crystal(s)).cell.lengths() for s in (rest.best(), *X['x'])]
+        lengths = {k: [float(e['abc'.index(k)]) for e in each] for k in names}
     else:
         i = x['along'].index(1)
         lengths = {'a': [crystal(s).cell.lengths()[i] for s in (rest.best(), *X['x'])]}

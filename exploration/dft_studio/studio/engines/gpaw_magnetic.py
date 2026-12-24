@@ -44,7 +44,8 @@ for i, (name, atoms, start, kpts) in enumerate(CASES):
                    gap=edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 1))
         if min(start) >= 0:
             reference[str(run['cell'])] = run['energy']
-        above = (run['energy'] - reference.get(str(run['cell']), run['energy'])) / len(atoms)
+        # without the ferromagnet of its cell an energy cannot be compared
+        above = (run['energy'] - reference.get(str(run['cell']), -np.inf)) / len(atoms)
         if best is None or above < best[0] - 1e-7:
             best = (above, i, calc)
     runs.append(run)

@@ -54,7 +54,7 @@ def run(earlier, options, progress):
         places='\n'.join(f'{e} {row(p)}' for e, p in zip(symbols, atoms.positions)),
         grid=' '.join(str(max(1, int(np.ceil(x / options['spacing'])))) for x in lengths),
     )
-    with open('own.in', 'w') as f:
+    with open('own.in', 'w', encoding='utf-8') as f:
         f.write(text)
     progress(0.1, 'pw.x')
     out = program(['pw.x', '-in', 'own.in'], parallel=True, output='own.out')

@@ -401,6 +401,57 @@ def layer_height(at):
     return float(abs(c[2, 2])) if flat and vacuum_axis(at) == 2 else None
 
 
+def laid_flat(at):
+    """A single layer turned so that it lies in the x-y plane with the empty space along the third vector, upright on it; everything else as it is.
+    Many files hold a layer another way, and some programs treat z alone as empty."""
+    i = vacuum_axis(at)
+    if i is None or layer_height(at) is not None:
+        return at
+    order = [(i + 1) % 3, (i + 2) % 3, i]
+    x, cell = at.get_scaled_positions(wrap=True)[:, order], at.cell[order]
+    z = np.sort(x[:, 2])
+    first = (np.diff(np.r_[z, z[0] + 1]).argmax() + 1) % len(z)
+    x[:, 2] = (x[:, 2] - z[first] + 1e-9) % 1  # in one piece, also where the cell cut through the layer
+    a, up = cell[0] / np.linalg.norm(cell[0]), np.cross(cell[0], cell[1])
+    up /= np.linalg.norm(up)
+    frame = np.array([a, np.cross(up, a), up]).T
+    places, height = x @ cell @ frame, abs(cell[2] @ up)
+    places[:, 2] += height / 2 - (places[:, 2].min() + places[:, 2].max()) / 2
+    out = at.copy()
+    out.set_cell([*(cell[:2] @ frame), [0, 0, height]])
+    out.set_positions(places)
+    return out
+
+
+def zero_needed(at, repeats, size):
+    """Whether the k-points `size` of a crystal of `repeats` cells must include the one at zero momentum. An even mesh that leaves it out needs half the
+    work once no symmetry is left, but in a skewed cell it favours some directions: the atoms of silicon at rest then feel a force along one diagonal."""
+    if all(q % 2 for q in size):
+        return False  # an odd mesh holds zero momentum in any case
+    lines = [(2 * np.arange(q) + 1 - q) / (2 * q) for q in size]  # the mesh of Monkhorst and Pack
+    mesh = np.stack(np.meshgrid(*lines, indexing='ij'), axis=-1).reshape(-1, 3)
+    whole = 2 * int(np.lcm.reduce(size))  # in these units all momenta are whole numbers
+    points = {tuple(k) for k in np.rint(mesh * whole).astype(int) % whole}
+    found = spglib and spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), kinds(at)), symprec=1e-3)
+    if not found:
+        return True
+    for R in found['rotations']:
+        turn = R * np.array(repeats) / np.array(repeats)[:, None]
+        if np.abs(turn - np.rint(turn)).max() > 1e-6:
+            continue  # the shape of the larger crystal has lost this symmetry already
+        if {tuple(k) for k in np.rint(mesh @ turn * whole).astype(int) % whole} != points:
+            return True
+    return False
+
+
+def distinct(size, zero):
+    """Number of k-points of a mesh when nothing but the reversal of time makes two of them alike."""
+    own = (
+        np.prod([2 - q % 2 for q in size]) if zero or all(q % 2 for q in size) else 0
+    )  # those that are their own reverse
+    return int(np.prod(size) + own) // 2
+
+
 def path_options(at, path=None):
     """What ase's Cell.bandpath() needs for the usual path through the Brillouin zone: for a single layer the one within its plane, for a ribbon the
     one along it, as nothing changes across empty space. path: own points such as 'GMKG'; if they lie elsewhere, the zone counts as

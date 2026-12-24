@@ -89,9 +89,8 @@ def refusal(functional, engine, goal, p=None):
         from .engines import builtin
 
         return builtin.refusal(p or {})
-    if engine in ('qe', 'vasp') and goal in FIXED_POTENTIAL and (hybrid or f['id'] == 'TB09'):
-        program = M.get(M.ENGINES, engine)['name']
-        return f'{program} cannot compute further states for {name} once the ground state is found. GPAW can.'
+    if engine == 'qe' and goal in FIXED_POTENTIAL and (hybrid or f['id'] == 'TB09'):
+        return f'Quantum ESPRESSO cannot compute further states for {name} once the ground state is found. GPAW can.'
     return ''
 
 

@@ -77,7 +77,8 @@ def _ions(c):
     T = np.stack(np.meshgrid(*[np.arange(-x, x + 1) for x in n], indexing='ij'), -1).reshape(-1, 3) @ c.cell
     out = np.zeros((len(z), 3))
     for i in range(len(z)):
-        r = ((c.places[i] - c.places) @ c.cell)[:, None] + T
+        apart = c.places[i] - c.places
+        r = ((apart - np.rint(apart)) @ c.cell)[:, None] + T
         d = np.linalg.norm(r, axis=2)
         use = (d > 1e-8) & (d < near)
         d = np.where(use, d, 1.0)

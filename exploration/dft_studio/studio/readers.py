@@ -244,32 +244,42 @@ def vasp_functional(p, titles):
         gga = 'PE' if 'PAW_PBE' in t else '91' if 'PAW_GGA' in t else 'CA' if 'PAW' in t else '--'
     base = VASP_GGA.get(gga)
     meta = str(p.get('METAGGA') or '--').strip().upper()
+    meta = '' if meta in ('--', 'NONE', 'F') else meta
+    added, said = (
+        [],
+        '',
+    )  # what comes on top; Studio knows few of the combinations, the others keep their name in the text only
+    if p.get('LDAU') is True:
+        added, said = ['U'], ', LDAU'
+    if ivdw := int(f('IVDW')):
+        added, said = [*added, VASP_D.get(ivdw, '?')], said + f', IVDW = {ivdw}'
+    if meta and p.get('LUSE_VDW') is True:
+        added, said = [*added, 'rVV10'], said + ', LUSE_VDW'
+
+    def answer(name, text):
+        return known('+'.join([name, *added])) if name else None, text + said
+
     text = f'GGA = {gga}'
     if p.get('LHFCALC') is True:
         x, s = f('AEXX', 0.25), f('HFSCREEN')
         text = f'hybrid, {100 * x:g} % exact exchange, screening {s:g} per A, GGA = {gga}'
         if x > 0.999:
-            return known('EXX'), text
+            return answer('EXX', text)
         if gga == 'B3':
-            return known('B3LYP'), text
+            return answer('B3LYP', text)
         if gga == 'PE' and abs(x - 0.25) < 1e-3:
             for screen, name in ((0.0, 'PBE0'), (0.2, 'HSE06'), (0.207, 'HSE06'), (0.3, 'HSE03')):
                 if abs(s - screen) < 2e-3:
-                    return known(name), text
-        return None, text
-    if meta not in ('--', '', 'NONE', 'F'):
-        return known(VASP_META.get(meta)), f'METAGGA = {meta}'
+                    return answer(name, text)
+        return answer(None, text)
+    if meta:
+        return answer(VASP_META.get(meta), f'METAGGA = {meta}')
     if p.get('LUSE_VDW') is True:
         name = VASP_VDW.get(gga)
         if gga == 'MK':
             name = 'optB86b-vdW' if abs(f('PARAM2') - 1) < 1e-3 else 'rev-vdW-DF2'
-        return known(name), f'van der Waals functional, GGA = {gga}'
-    if p.get('LDAU') is True:
-        return known(f'{base}+U'), text + ', LDAU'
-    ivdw = int(f('IVDW'))
-    if ivdw:
-        return known(f'{base}+{VASP_D.get(ivdw)}'), text + f', IVDW = {ivdw}'
-    return known(base), text
+        return answer(name, f'van der Waals functional, GGA = {gga}')
+    return answer(base, text)
 
 
 def _value(e):
@@ -337,9 +347,9 @@ def vasprun(path):
         'parameters',
         'incar',
     ):  # what was used, then what was asked for (it has the untruncated strings)
-        for e in root.findall(tag) and root.find(tag).iter('i') or []:
-            if e.get('name') and (tag == 'parameters' or e.get('name') not in p):
-                p.setdefault(e.get('name'), _value(e))
+        for e in root.find(tag).iter() if root.find(tag) is not None else ():
+            if e.tag in ('i', 'v') and e.get('name') and e.get('name') not in p:  # <v>: a list, such as LDAUU
+                p[e.get('name')] = _value(e)
     info = root.find('atominfo')
     first = root.find("structure[@name='initialpos']")
     if info is None or first is None:
@@ -422,10 +432,13 @@ def vasprun(path):
     r['smearing'] = float(p.get('SIGMA') or 0) if int(p.get('ISMEAR') or 0) > -4 else 0.0
     r['functional'], r['functional_text'] = vasp_functional(p, titles)
     if p.get('LDAU') is True:
-        L, U = p.get('LDAUL') or [], p.get('LDAUU') or []
-        types = list(dict.fromkeys(symbols))
-        if isinstance(U, list):
-            r['U'] = {e: u for e, ell, u in zip(types, L, U) if ell >= 0 and u}
+        L, U = (np.atleast_1d(p.get(k) or []).tolist() for k in ('LDAUL', 'LDAUU'))
+        J = np.atleast_1d(p.get('LDAUJ') or 0.0).tolist()
+        if int(p.get('LDAUTYPE') or 2) == 2:  # here only the difference U - J counts
+            U = [u - j for u, j in itertools.zip_longest(U, J[: len(U)], fillvalue=0.0)]
+        # one number for each type of atom, and an element can have two
+        types = [c.findall('c')[1].text.strip() for c in info.findall("array[@name='atomtypes']/set/rc")]
+        r['U'] = {e: u for e, ell, u in zip(types, L, U) if ell >= 0 and u}
 
     def states(k, w, eig, fermi):
         t = _table(eig.find('array/set'))
@@ -492,7 +505,10 @@ def _vasp_dos(dos, symbols, spin):
             for s in list(ion)[: 2 if spin else 1]:
                 v = _rows(s)
                 for j, name in enumerate(names):
-                    key = f'{symbols[i]} {name[0]}'  # px, py, pz -> p
+                    orbital = (
+                        'd' if name.startswith('x2') else name[0]
+                    )  # px, py, pz -> p; x2-y2 is the fifth d
+                    key = f'{symbols[i]} {orbital}'
                     parts[key] = parts.get(key, 0) + v[:, 1 + j]
     if not parts and len(total[0]) < 1000:
         return None
@@ -557,6 +573,19 @@ QE_XC = {
     'VDW-DF3-OPT1': 'vdW-DF3-opt1',
     'RVV10': 'rVV10',
 }
+QE_D3 = ('grimme-d3', 'dft-d3')
+D3_KIND = {'3': 'D3zero', '4': 'D3'}  # dftd3_version; without it pw.x takes 3, the older damping
+QE_VDW = {
+    'grimme-d2': 'D2',
+    'dft-d': 'D2',
+    'ts': 'TS',
+    'ts-vdw': 'TS',
+    'tkatchenko-scheffler': 'TS',
+    'mbd': 'MBD',
+    'mbd_vdw': 'MBD',
+    'many-body-dispersion': 'MBD',
+    'xdm': 'XDM',
+}
 QE_HYBRID = {'HSE06': (0.25, 0.106), 'PBE0': (0.25, None)}  # share of exact exchange, screening (1/Bohr)
 LIBXC = {(-263, -267): 'SCAN', (-497, -498): 'r2SCAN', (-208, -231): 'TB09'}
 
@@ -570,6 +599,35 @@ def qe_functional(text, extra=''):
     return known(f'{base}+{extra}' if extra and base else base), (
         text.strip() + (' + ' + extra if extra else '')
     )
+
+
+def _added_xml(out):
+    """What comes on top of the functional, from the output part of the XML file: (such as 'U' or 'D3', {element: Hubbard U in eV})."""
+    added, U = ['U'] if out.find('dft/dftU') is not None else [], {}
+    if vdw := (out.findtext('dft/vdW/vdw_corr') or '').strip().lower():
+        version = (out.findtext('dft/vdW/dftd3_version') or '3').strip()
+        added.append(
+            D3_KIND.get(version, 'D3 of version ' + version) if vdw in QE_D3 else QE_VDW.get(vdw, vdw)
+        )
+    for u in out.findall('dft/dftU/Hubbard_U'):
+        if value := float(u.text) * qe.HA:
+            U[_element(u.get('specie', ''))] = round(value, 6)
+    return '+'.join(added), U
+
+
+def _added_text(t):
+    """The same from the text output."""
+    added = ['U'] if re.search(r'Hubbard (?:projectors|\w+ parameters)|Simplified (?:LDA|DFT)\+U', t) else []
+    if 'DFT-D3 Dispersion' in t:
+        added.append('D3 (the text output does not say which damping, data-file-schema.xml does)')
+    elif 'mbdlib' in t:  # MBD starts from the quantities of TS and prints their names too
+        added.append('MBD')
+    elif 'TS-vdW initialization' in t:
+        added.append('TS')
+    elif 'Dispersion Correction' in t:
+        added.append('D2')
+    U = re.findall(r'^\s+U\((\w+)-\w+\)\s*=\s*([\d.]+)', t, re.M)
+    return '+'.join(added), {_element(a): float(u) for a, u in U}
 
 
 def _usual_hybrid(r, fraction, screening=None):
@@ -597,9 +655,7 @@ def _qe_xml(path):
     symbols = [_element(s) for s in x['symbols']]
     r['at'] = Atoms(symbols, cell=x['cell'], positions=x['positions'], pbc=True)
     r['ecut'] = float(out.findtext('basis_set/ecutwfc')) * qe.HA
-    vdw = (out.findtext('dft/vdW/vdw_corr') or '').strip().lower()
-    extra = {'grimme-d3': 'D3', 'dft-d3': 'D3', 'grimme-d2': 'D2', 'dft-d': 'D2', 'ts': 'TS', 'mbd': 'MBD'}
-    extra = 'U' if out.find('dft/dftU') is not None else extra.get(vdw, vdw)
+    extra, r['U'] = _added_xml(out)
     r['functional'], r['functional_text'] = qe_functional(out.findtext('dft/functional') or '?', extra)
     share, reach = (out.findtext('dft/hybrid/' + k) for k in ('exx_fraction', 'screening_parameter'))
     _usual_hybrid(r, share and float(share), reach and float(reach))
@@ -682,7 +738,7 @@ def _element(name):
 
 def qe_out(path):
     """Text output of pw.x: scf, nscf, bands, relax or vc-relax."""
-    with open(path, errors='replace') as f:
+    with open(path, encoding='utf-8', errors='replace') as f:
         t = f.read()
     r = record('Quantum ESPRESSO', path, engine='qe', finished='JOB DONE' in t)
 
@@ -708,15 +764,7 @@ def qe_out(path):
         last(r'kinetic-energy cutoff\s*=\s*([\d.]+)', None)
         and last(r'kinetic-energy cutoff\s*=\s*([\d.]+)') * qe.RY
     )
-    extra = (
-        'U'
-        if re.search(r'Hubbard (?:projectors|\w+ parameters)|Simplified (?:LDA|DFT)\+U', t)
-        else 'D3'
-        if 'DFT-D3 Dispersion' in t
-        else 'D2'
-        if 'DFT-D Dispersion' in t or 'Dispersion Correction' in t
-        else ''
-    )
+    extra, r['U'] = _added_text(t)
     r['functional'], r['functional_text'] = qe_functional(
         last(r'Exchange-correlation= *(.+)', '?', str), extra
     )
@@ -737,12 +785,9 @@ def qe_out(path):
         r['converged'] = 'bfgs converged' in t if r['finished'] else False
         v = last(r'force convergence thresh\.\s*=\s*([\d.E+-]+)')
         r['fmax'] = v * qe.RY / qe.BOHR if v else None
-    f = re.findall(
-        r'atom\s+\d+ type\s+\d+\s+force =\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)',
-        t.split('Forces acting on atoms')[-1],
-    )
-    if len(f) >= len(at) and not fixed:
-        r['forces'] = (np.array(f[: len(at)], float) * qe.RY / qe.BOHR).tolist()
+    f = qe.last_forces(t, len(at))
+    if f is not None and not fixed:
+        r['forces'] = f.tolist()
     if r['spin']:
         r['moment'] = last(r'total magnetization\s+=\s+(-?[\d.]+)')
     r['at'] = at
@@ -903,6 +948,10 @@ def gpw(path):
         (g['id'] for g in M.FUNCTIONALS if g.get('gpaw') == xc or g['id'] == xc),
         known({'MGGA_X_TB09+MGGA_C_TPSS': 'TB09', 'GGA_X_PBE_SOL+GGA_C_PBE_SOL': 'PBEsol'}.get(xc)),
     )
+    r['U'] = _gpaw_u(p.get('setups'))
+    if r['U']:
+        r['functional'] = known(f'{r["functional"]}+U')
+        r['functional_text'] += ' + U'
     o = p.get('occupations') or {}
     r['smearing'] = float(o['width']) if isinstance(o, dict) and o.get('width') is not None else None
     r['soc'] = bool(p.get('soc'))
@@ -927,6 +976,15 @@ def gpw(path):
     else:
         r['kgrid'] = grid_of(bz, r['at'])
     return r
+
+
+def _gpaw_u(setups):
+    """Hubbard U (eV) by element or number of the atom, from the setups of GPAW: {'Ni': ':d,6.0'} or 'paw:d,6.0,0;p,2.0'."""
+    out = {}
+    for who, text in (setups if isinstance(setups, dict) else {'all': setups}).items():
+        for part in str(text).split(':', 1)[1].split(';') if ':' in str(text) else []:
+            out[str(who)] = max(out.get(str(who), 0.0), float(part.split(',')[1]))
+    return out
 
 
 ASE_FORMATS = {

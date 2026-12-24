@@ -40,18 +40,18 @@ MEV = 4.135667696  # meV of 1 THz
 def progress(label, left=1):
     """Shown by Studio. calc.py counted this program as the last of its steps."""
     try:
-        with open('progress.json') as f:
+        with open('progress.json', encoding='utf-8') as f:
             last = json.load(f)
     except (OSError, ValueError):
         last = {'total': 1}
-    with open('progress.tmp', 'w') as f:
+    with open('progress.tmp', 'w', encoding='utf-8') as f:
         json.dump(dict(last, done=last['total'] - left, label=label, time=time.time()), f)
     os.replace('progress.tmp', 'progress.json')
     print(label, flush=True)
 
 
 def write(out):
-    with open('conduct.tmp', 'w') as f:
+    with open('conduct.tmp', 'w', encoding='utf-8') as f:
         json.dump(out, f)
     os.replace('conduct.tmp', 'conduct.json')
 

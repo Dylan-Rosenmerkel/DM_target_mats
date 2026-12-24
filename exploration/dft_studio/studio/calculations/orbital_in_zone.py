@@ -20,7 +20,7 @@ OPTIONS = {
     'kz': {
         'name': 'Height in the zone',
         'value': 0.0,
-        'help': 'Share of the third reciprocal vector; 0 for a layer.',
+        'help': 'Share of the height of the third reciprocal vector; 0 for a layer.',
     },
     'points': {'name': 'Points along each side', 'value': 121},
 }
@@ -30,13 +30,7 @@ def run(earlier, options, progress):
     h = earlier.hamiltonian()
     if len(h.axes) < 2:
         raise ValueError('This needs a layer or a crystal.')
-    chosen = [
-        i for i, name in enumerate(h.names) if all(part in name for part in options['orbitals'].split())
-    ]
-    if not chosen:
-        raise ValueError(
-            f'No orbital has "{options["orbitals"]}" in its name. There are: {", ".join(h.names[:30])}'
-        )
+    chosen = list(h.index(options['orbitals']))  # says which names there are if none fits
     band = round(h.filled) - 1 + options['band']
     if not 0 <= band < h.n:
         raise ValueError(f'The model has {h.n} bands; {round(h.filled)} of them are filled.')
@@ -46,9 +40,8 @@ def run(earlier, options, progress):
     corner = 0.62 * max(np.linalg.norm(reciprocal[a]), np.linalg.norm(reciprocal[b]))
     side = np.linspace(-corner, corner, options['points'])
     x, y = np.meshgrid(side, side)
-    k = np.stack([x, y, np.zeros_like(x)], -1).reshape(-1, 3) @ np.linalg.inv(reciprocal)
-    if len(h.axes) == 3:
-        k[:, h.axes[2]] += options['kz']
+    height = options['kz'] * reciprocal[h.axes[2], 2] if len(h.axes) == 3 else 0.0
+    k = np.stack([x, y, np.full_like(x, height)], -1).reshape(-1, 3) @ np.linalg.inv(reciprocal)
     share, energy = np.zeros(len(k)), np.zeros(len(k))
     parts = np.array_split(np.arange(len(k)), max(1, len(k) // 500))
     for i, part in enumerate(parts):

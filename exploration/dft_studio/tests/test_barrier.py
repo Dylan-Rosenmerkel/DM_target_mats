@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from ase import Atoms
-from ase.build import bulk, minimize_rotation_and_translation, molecule
+from ase.build import bulk, graphene, minimize_rotation_and_translation, molecule
 from ase.calculators.calculator import Calculator
 from ase.calculators.emt import EMT
 from ase.calculators.singlepoint import SinglePointCalculator
@@ -329,6 +329,23 @@ def test_rate_and_diffusion():
     D = 12 * (L[0]['length'] * 1e-8) ** 2 * rate / 6
     assert np.allclose(p.spread(500) / D, np.eye(3), atol=1e-6)
     assert p.rate(p.temperature(1.0)) == pytest.approx(1, rel=1e-6)
+
+
+def test_diffusion_within_a_layer():
+    """A gap in graphene with six equal hops: D = length^2 rate 6 / 4 within the plane. The empty space above is no direction to diffuse in."""
+    layer = graphene(vacuum=7.5).repeat((4, 4, 1))
+    layer.pbc = True
+    far = 2.46 * np.array([[math.cos(a), math.sin(a), 0] for a in np.arange(6) * math.pi / 3])
+    x = record(
+        [0, 0.6, 0], vectors=far.tolist(), symbols=layer.get_chemical_symbols(), cell=layer.cell[:].tolist()
+    )
+    x.update(positions=[layer.positions.tolist()] * 3, movers=[0], residual=0.02)
+    p = b.Path(x)
+    right = 6 * (2.46e-8) ** 2 * p.rate(300) / 4
+    assert p.mean_spread(300) == pytest.approx(right)
+    items = {i['label']: i for i in b.sections({}, {'barrier': x}, {})[0]['items']}
+    D = items['Diffusion coefficient at 300 K']
+    assert D['value'] == pytest.approx(right, rel=0.06) and 'Of the gap' in D['note']
 
 
 def test_frequency_and_zero_point():

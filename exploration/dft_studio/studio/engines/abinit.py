@@ -13,6 +13,14 @@ from ..files import read_text
 from .qe import HA, _f, bandpath, choose_pseudos, edges  # noqa: F401
 
 BOHR = 0.529177210903
+GPA = 29421.02648438959  # of one hartree / bohr^3
+
+
+def screening(s, p):
+    """How strongly the electrons screen a disturbance over long distances, as a guess: self-consistency takes fewer steps. ABINIT expects a metal."""
+    if S.empty_axes(S.from_dict(s)):
+        return ['diemac 2.0']
+    return ['diemac 12.0'] if p['smearing'] < 0.05 else []
 
 
 def build(job):
@@ -63,6 +71,9 @@ def build(job):
         'occopt 3',
         f'tsmear {p["smearing"] / HA:.8f}',
         'nstep 100',
+        # mix the density: the potential of a functional with gradients is noise where nothing is, and never settles above a layer
+        'iscf 17',
+        *screening(s, p),
         f'nsppol {2 if spin else 1}',
     ]
     if spin:
@@ -78,8 +89,12 @@ def build(job):
             f'optcell {(9 if S.layer_height(S.from_dict(s)) else 2) if p.get("relax_cell") else 0}',
             f'ntime {int(o.get("max_steps", 60))}',
             f'tolmxf {p["fmax"] / HA * BOHR:.3e}',
-            f'toldff {p["fmax"] / HA * BOHR / 20:.3e}',
-        ] + (['ecutsm 0.5', 'dilatmx 1.08'] if p.get('relax_cell') else [])
+            # not toldff: where symmetry makes all forces zero it would stop after three steps, with a wrong pressure
+            'tolvrs 1.0d-10',
+        ]
+        if p.get('relax_cell'):
+            # the pressure counts as gone below 0.05 GPa: by itself ABINIT is content with 100 times the number for the forces, 0.3 GPa
+            L += ['ecutsm 0.5', 'dilatmx 1.08', f'strfact {p["fmax"] / HA * BOHR / (0.05 / GPA):.0f}']
     elif g == 'bands':
         K, x, ticks = bandpath(s, o.get('npoints', 120), o.get('path'))
         ne = nocc + int(o.get('empty', 8))
@@ -121,7 +136,7 @@ def build(job):
 
 
 def _eig(path, nspin):
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         t = f.read()
     u = HA if 'hartree' in t.lower().split('\n')[0] else 1.0
     K, E = [], []

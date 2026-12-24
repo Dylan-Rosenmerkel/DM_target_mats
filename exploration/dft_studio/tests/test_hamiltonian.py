@@ -478,3 +478,21 @@ def test_a_file_of_ones_own(tmp_path, monkeypatch):
     assert own.source({'kind': 'hamiltonian', 'id': 'chain'})['text'] == own_hamiltonians.text('chain')
     own.delete({'kind': 'hamiltonian', 'id': mine['id']})
     assert own.menus()['hamiltonians'] == []
+
+
+def test_neighbours_of_an_orbital_written_outside_the_cell():
+    """The same crystal, however many cells away the place of an orbital was written."""
+    k = [[0, 0, 0], [0.1, 0.2, 0], [0.3, 0.4, 0]]
+
+    def bands(shift):
+        h = Hamiltonian(CELL, [('A', (1 / 3, 1 / 3)), ('B', (2 / 3 + shift, 2 / 3 - shift))])
+        return h.pairs(lambda d, a, b: -2.7 if a != b else 0, 1.5).bands(k)
+
+    for shift in (3, -1):
+        assert bands(shift) == pytest.approx(bands(0))
+    assert bands(0)[0] == pytest.approx([-8.1, 8.1])
+
+
+def test_the_name_of_a_run_cannot_break_its_script():
+    text = own_hamiltonians.files('', {}, None, 'C:\\new "try" \\N')['model.py']
+    compile(text, 'model.py', 'exec')

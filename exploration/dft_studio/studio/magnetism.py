@@ -28,6 +28,7 @@ MOMENT = {
 }
 # fmt: on
 REACH = 11.0  # Angstrom: arrangements that agree in every shell up to here count as the same
+EDGE = 0.005  # Angstrom: rounding of the distances within a shell; shells are at least 0.03 apart
 MOST = 10  # moments in one cell: every one more doubles the number of patterns
 
 
@@ -77,7 +78,7 @@ def _connected(n, i, j, D):
 
 def shells(at, kinds=None):
     """The shells of neighbours among the atoms that carry a moment, nearest first, and the first one with which they form a net in
-    three dimensions: ([(element, element, distance)], index or None)."""
+    three dimensions: ([(element, element, average distance, shortest, longest)], index or None)."""
     m = at[carriers(at, kinds)]
     sy = np.array(m.get_chemical_symbols())
     for reach in (REACH, 1.5 * REACH, 2 * REACH):
@@ -91,10 +92,13 @@ def shells(at, kinds=None):
     out = []
     for a, b in sorted(set(zip(*pairs))):
         x = np.sort(d[(pairs[0] == a) & (pairs[1] == b)])
-        out += [(str(a), str(b), float(np.mean(g))) for g in np.split(x, np.where(np.diff(x) > 0.03)[0] + 1)]
+        out += [
+            (str(a), str(b), float(np.mean(g)), float(g[0]), float(g[-1]))
+            for g in np.split(x, np.where(np.diff(x) > 0.03)[0] + 1)
+        ]
     out.sort(key=lambda k: k[2])
     joint = next(
-        (s for s, k in enumerate(out) if _connected(len(m), *(x[d < k[2] + 0.02] for x in (i, j, D))) == 3),
+        (s for s, k in enumerate(out) if _connected(len(m), *(x[d < k[4] + EDGE] for x in (i, j, D))) == 3),
         None,
     )
     return out, joint
@@ -104,10 +108,11 @@ def counts(at, keys, kinds=None):
     """N[s, i, j]: how many neighbours of kind j the magnetic atom i has in shell s of `keys`."""
     m = at[carriers(at, kinds)]
     sy = np.array(m.get_chemical_symbols())
-    i, j, d = neighbor_list('ijd', m, max(k[2] for k in keys) + 0.05)
+    i, j, d = neighbor_list('ijd', m, max(k[4] for k in keys) + EDGE)
     N = np.zeros((len(keys), len(m), len(m)))
-    for s, (a, b, x) in enumerate(keys):
-        hit = (np.abs(d - x) < 0.05) & (((sy[i] == a) & (sy[j] == b)) | ((sy[i] == b) & (sy[j] == a)))
+    for s, (a, b, _, low, high) in enumerate(keys):
+        there = (d > low - EDGE) & (d < high + EDGE)
+        hit = there & (((sy[i] == a) & (sy[j] == b)) | ((sy[i] == b) & (sy[j] == a)))
         np.add.at(N[s], (i[hit], j[hit]), 1)
     return N
 
@@ -194,11 +199,30 @@ def _orders(cell, positions, numbers, most, atoms, kinds):
                     seen.add(k)
                     s = np.zeros(len(cell))
                     s[on] = v
-                    found.append({'atoms': cell, 'spins': s, 'f': c, 'cells': n, 'net': float(v.sum()) / n})
+                    # moments of different elements differ in size and do not cancel
+                    found.append(
+                        {
+                            'atoms': cell,
+                            'spins': s,
+                            'f': c,
+                            'cells': n,
+                            'net': float(v.sum()) / n,
+                            'cancel': all(abs(v[sy == e].sum()) < 0.5 for e in kinds),
+                        }
+                    )
     if not found:  # too many moments to go through every pattern
         spins = np.zeros(len(prim))
         spins[mag] = 1
-        found = [{'atoms': prim, 'spins': spins, 'f': np.ones(len(keys)), 'cells': 1, 'net': float(len(mag))}]
+        found = [
+            {
+                'atoms': prim,
+                'spins': spins,
+                'f': np.ones(len(keys)),
+                'cells': 1,
+                'net': float(len(mag)),
+                'cancel': False,
+            }
+        ]
     first = next(o for o in found if (o['f'] > 0.999).all())
     chosen = [first]
 
@@ -227,7 +251,7 @@ def _orders(cell, positions, numbers, most, atoms, kinds):
                 o['atoms'].set_cell(o['atoms'].cell[:] @ turn.T, scale_atoms=True)
                 way = np.abs(np.array(way)[order])
             w = f'[{" ".join(map(str, way))}]', sequence
-        kind = 'Antiferromagnetic' if abs(o['net']) < 0.5 else 'Ferrimagnetic'
+        kind = 'Antiferromagnetic' if o['cancel'] else 'Ferrimagnetic'
         against = [
             f'{(1 - f) / 2 * m:.3g} of {m:.3g} {t} neighbours'
             for f, m, t in zip(o['f'], size, ('nearest', 'second'))
@@ -404,7 +428,13 @@ def exchange(runs, most=3, kinds=None):
     left = X @ sol - e
     return {
         'J': [
-            {'pair': list(keys[j][:2]), 'd': keys[j][2], 'n': round(float(size[j]), 2), 'value': float(v)}
+            {
+                'pair': list(keys[j][:2]),
+                'd': keys[j][2],
+                'within': list(keys[j][3:]),
+                'n': round(float(size[j]), 2),
+                'value': float(v),
+            }
             for j, v in zip(use, sol[1:])
         ],
         'base': float(sol[0]),
@@ -414,7 +444,7 @@ def exchange(runs, most=3, kinds=None):
 
 
 class Heisenberg:
-    """The model on the magnetic atoms of a cell. J: as returned by exchange(). moments: Bohr magnetons, signed."""
+    """The model on the magnetic atoms of a cell. J: as returned by exchange(), where `within` may be missing. moments: Bohr magnetons, signed."""
 
     def __init__(self, at, moments, J, pull=(0.0, 0.0)):
         idx = [i for i, m in enumerate(moments) if m]
@@ -426,14 +456,14 @@ class Heisenberg:
         )
         self.at = at[idx]
         sy = np.array(self.at.get_chemical_symbols())
-        far = max(j['d'] for j in J) + 0.1
+        shell = [x.get('within') or (x['d'] - 0.02, x['d'] + 0.02) for x in J]
+        far = max(high for _, high in shell) + EDGE
         i, j, d, D = neighbor_list('ijdD', self.at, far)
         v = np.zeros(len(i))
-        for x in J:
+        for x, (low, high) in zip(J, shell):
             a, b = x['pair']
-            hit = (np.abs(d - x['d']) < 0.04) & (
-                ((sy[i] == a) & (sy[j] == b)) | ((sy[i] == b) & (sy[j] == a))
-            )
+            there = (d > low - EDGE) & (d < high + EDGE)
+            hit = there & (((sy[i] == a) & (sy[j] == b)) | ((sy[i] == b) & (sy[j] == a)))
             v[hit] = x['value']
         self.i, self.j, self.v, self.D = i[v != 0], j[v != 0], v[v != 0], D[v != 0]
         self.pick = np.eye(len(self.m) ** 2)[

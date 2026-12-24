@@ -117,7 +117,7 @@ def _axis(m, run, moments):
 
 def _spin_waves(H, crystal):
     """Magnon energies (meV) along the usual path through the Brillouin zone of the crystal without magnetism."""
-    path = crystal.cell.bandpath(npoints=SPIN_WAVE_POINTS)
+    path = crystal.cell.bandpath(**S.path_options(crystal), npoints=SPIN_WAVE_POINTS)
     x, X, labels = path.get_linear_kpoint_axis()
     E, grow = H.magnons(2 * np.pi * path.cartesian_kpts())
     return {

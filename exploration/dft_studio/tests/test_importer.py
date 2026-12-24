@@ -264,10 +264,75 @@ def test_magnetic_edges(si):
         ({'GGA': 'PE', 'LDAU': True}, [], 'PBE+U'),
         ({'GGA': 'MK', 'LUSE_VDW': True, 'PARAM2': 1.0}, [], 'optB86b-vdW'),
         ({'GGA': 'ZZ'}, [], None),
+        # Studio must not drop what it does not know in this combination
+        ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True}, [], None),
+        ({'GGA': 'PE', 'METAGGA': 'R2SCAN', 'IVDW': 13}, [], None),
+        ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LDAU': True}, [], None),
+        ({'GGA': 'PE', 'LDAU': True, 'IVDW': 12}, [], None),
+        ({'GGA': 'PE', 'LHFCALC': True, 'HFSCREEN': 0.2, 'IVDW': 12}, [], None),
     ],
 )
 def test_vasp_functionals(incar, titles, want):
     assert readers.vasp_functional(incar, titles)[0] == want
+
+
+def test_vasp_names_what_it_added():
+    text = readers.vasp_functional({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'IVDW': 12}, [])[1]
+    assert 'SCAN' in text and 'LUSE_VDW' in text and 'IVDW = 12' in text
+
+
+def test_vasp_hubbard_and_the_fifth_d_orbital(si, tmp_path):
+    """U counts less J; the last d orbital is called x2-y2 in some versions and dx2 in others."""
+    k = [[0, 0, 0], [0.25, 0, 0]]
+    E = np.linspace(-5, 5, 11)
+    names = ['s', 'py', 'pz', 'px', 'dxy', 'dyz', 'dz2', 'dxz', 'x2-y2']
+    one = rows(np.c_[E, np.ones((len(E), 9))], 'r')
+    dos = f'<total><array><set><set comment="spin 1">{rows(np.c_[E, E * 0 + 18, E + 5], "r")}</set></set></array></total>'
+    dos += '<partial><array>' + ''.join(f'<field> {n}</field>' for n in ['energy', *names])
+    dos += '<set>' + f'<set><set comment="spin 1">{one}</set></set>' * 2 + '</set></array></partial>'
+    U = '<i type="logical" name="LDAU"> T  </i><i type="int" name="LDAUTYPE">2</i><v type="int" name="LDAUL">1</v><v name="LDAUU">4.0</v><v name="LDAUJ">0.5</v>'
+    p = tmp_path / 'vasprun.xml'
+    p.write_text(vasprun(si, k, *bands(k), 0.3, U, MESH, dos))
+    r = readers.vasprun(str(p))
+    assert r['U'] == {'Si': 3.5} and r['functional'] == 'PBE+U'
+    assert {o: v[0] for o, v in r['dos']['parts'].items()} == {'Si s': 2, 'Si p': 6, 'Si d': 10}
+
+
+def test_which_dispersion_and_which_u_in_espresso():
+    """Outputs of pw.x 7.6. Its D3 has the older damping (version 3) unless the input asks for version 4; only the XML file says so."""
+    from xml.etree import ElementTree as ET
+
+    def xml(inside):
+        return readers._added_xml(ET.fromstring(f'<output><dft>{inside}</dft></output>'))
+
+    d3 = '<vdW><vdw_corr>dft-d3</vdw_corr><dftd3_version>{}</dftd3_version></vdW>'
+    assert xml('') == ('', {})
+    assert [xml(d3.format(v))[0] for v in (3, 4)] == ['D3zero', 'D3']
+    assert [xml(f'<vdW><vdw_corr>{v}</vdw_corr></vdW>')[0] for v in ('ts-vdw', 'mbd_vdw', 'grimme-d2')] == [
+        'TS',
+        'MBD',
+        'D2',
+    ]
+    u = '<dftU><Hubbard_U specie="Si" label="3p">3.674932217565494E-002</Hubbard_U></dftU>'
+    assert xml(u + d3.format(4)) == ('U+D3', {'Si': 1.0})
+
+    text = readers._added_text
+    known = readers.qe_functional
+    assert text('     DFT-D3 Dispersion         =      -0.04430392 Ry')[0].startswith('D3 (')
+    assert known('PBE', text('     DFT-D3 Dispersion         =      -0.04430392 Ry')[0])[0] is None
+    assert text('   TS-vdW initialization\n     Dispersion Correction     =      -0.02 Ry')[0] == 'TS'
+    assert (
+        text('   TS-vdW initialization\n mbdlib: K-point grid\n     Dispersion Correction  = -0.03 Ry')[0]
+        == 'MBD'
+    )
+    assert text('     Dispersion Correction     =      -0.03338435 Ry')[0] == 'D2'
+    u = '     Hubbard projectors: ortho-atomic\n     Hubbard parameters of DFT+U (Dudarev formulation) in eV:\n     U(Si-3p) =  1.0000\n'
+    assert text(u) == ('U', {'Si': 1.0})
+
+
+def test_hubbard_in_a_gpaw_file():
+    assert readers._gpaw_u({'Ni': ':d,6.0'}) == {'Ni': 6.0} and readers._gpaw_u('paw') == {}
+    assert readers._gpaw_u({'default': 'paw', 0: '1:d,3.5,0'}) == {'0': 3.5} and readers._gpaw_u(None) == {}
 
 
 @pytest.mark.parametrize(

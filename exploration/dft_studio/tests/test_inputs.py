@@ -638,6 +638,21 @@ def test_vasp_bands_for_every_kind_of_functional(si):
         assert ('set ICHARG = 11, rename' in files['README.txt']) == fixed
 
 
+def test_vasp_moments_with_spin_orbit_coupling(si):
+    """With spin-orbit coupling VASP wants three numbers for each atom, and takes 1 1 1 for every atom that has none."""
+
+    def incar(s, **p):
+        files = workflow.prepare(request(s, 'scf', 'vasp', soc=True, **p))[1]['files']
+        return dict(x.split(' = ', 1) for x in files['INCAR'].splitlines())
+
+    x = incar(si)
+    assert x['LSORBIT'] == '.TRUE.' and x['MAGMOM'] == f'{3 * len(si)}*0'
+    iron = S.primitive(S.from_dict(library.get('cur-Fe-bcc')))
+    x = incar(iron, spin=True)
+    m = [float(v) for v in x['MAGMOM'].split()]
+    assert len(m) == 3 * len(iron) and m[:2] == [0, 0] and m[2] > 1
+
+
 @pytest.mark.parametrize('mid', ['cur-TiCoSb-halfheusler', 'cur-NiTe2-1T', 'cur-MnTe-nias', 'cur-Fe-bcc'])
 def test_suggested_settings_are_never_refused_over_magnetism(mid):
     """Goals without magnetic moments, and spin-orbit coupling, do not go together with them: the suggestion has to choose."""
@@ -786,3 +801,127 @@ def test_no_momenta_across_empty_space():
     grid = advisor.advise(layer, 'scf')['grid']
     assert len(grid['flat']) == 1 and grid['tied'] == [0, 1] and grid['flat'][0] == 2
     assert advisor.kgrid(layer, 0.2, grid['flat'])[2] == 1
+
+
+def flat_layer():
+    at = graphene('BN', a=2.51, vacuum=7.5)
+    at.pbc = True
+    return at
+
+
+def test_the_empty_space_above_a_layer_keeps_its_height(si):
+    """No force holds it, so every program must be told, and only for a layer."""
+
+    def text(at, engine, **more):
+        files = workflow.prepare(request(at, 'relax', engine, relax_cell=True, **more))[1]['files']
+        return '\n'.join(v for k, v in files.items() if not k.endswith('.py') or k == 'calc.py')
+
+    layer = flat_layer()
+    for engine, line in (
+        ('qe', "cell_dofree = '2Dxy'"),
+        ('abinit', 'optcell 9'),
+        ('vasp', 'LATTICE_CONSTRAINTS = .TRUE. .TRUE. .FALSE.'),
+        ('gpaw', 'KeepEmpty(atoms.cell[[0, 1]])'),
+    ):
+        assert line in text(layer, engine), engine
+        assert line.split()[0] not in text(si, engine) or engine == 'abinit', engine
+    assert 'optcell 2' in text(si, 'abinit')
+    # forces that symmetry makes zero say nothing about the electrons: ABINIT must watch the potential instead
+    assert 'tolvrs ' in text(si, 'abinit') and 'toldff' not in text(si, 'abinit')
+    # ABINIT compares stress times strfact with the limit of the forces: 0.05 GPa
+    said = {
+        x.split()[0]: float(x.split()[1])
+        for x in text(si, 'abinit').split('\n')
+        if x.startswith(('tolmxf', 'strfact'))
+    }
+    assert said['tolmxf'] / said['strfact'] * 29421 == pytest.approx(0.05, rel=0.01)
+    # a layer that stands upright: only GPAW can hold it
+    upright = layer.copy()
+    upright.rotate(90, 'x', rotate_cell=True)
+    p = advisor.advise(upright, 'relax', 'quick', 4.5)['params'] | {'relax_cell': True}
+    assert not [x for x in advisor.validate(upright, p, 'relax') if x['level'] == 'error']
+    bad = advisor.validate(upright, p | {'engine': 'qe', 'ecut': 900}, 'relax')
+    assert any('lies flat' in x['text'] for x in bad if x['level'] == 'error')
+
+
+@pytest.mark.parametrize('turn', [0, 35])
+def test_a_relaxed_layer_ignores_a_pull_across_it(turn):
+    """The constraint of the GPAW script, on a layer of copper atoms in any orientation: a false stress across the layer moves nothing, and the
+    layer finds the same size as from its energies alone."""
+    from ase.build import fcc111
+    from ase.calculators.emt import EMT
+    from ase.constraints import FixConstraint
+    from ase.filters import FrechetCellFilter
+    from ase.optimize import BFGS
+    from ase.stress import full_3x3_to_voigt_6_stress, voigt_6_to_full_3x3_stress
+
+    from studio.engines import gpaw
+
+    way = np.array([0.3, 1, 0.2])
+
+    class Pulled(EMT):
+        """EMT with a false stress across the layer, as empty space with a finite cutoff gives."""
+
+        def calculate(self, atoms=None, properties=('energy',), system_changes=()):
+            super().calculate(atoms, ['energy', 'stress'], system_changes)
+            n = np.cross(atoms.cell[0], atoms.cell[1])
+            n /= np.linalg.norm(n)
+            side = atoms.cell[0] / np.linalg.norm(atoms.cell[0])
+            false = 0.02 * np.outer(n, n) + 0.01 * (np.outer(n, side) + np.outer(side, n))
+            self.results['stress'] = self.results['stress'] + full_3x3_to_voigt_6_stress(false)
+
+    def layer(a):
+        at = fcc111('Cu', (1, 1, 1), a=a * 2**0.5, vacuum=6)
+        at.pbc = True
+        at.rotate(turn, way, rotate_cell=True)
+        return at
+
+    sizes = np.linspace(2.35, 2.55, 41)
+    energies = []
+    for a in sizes:
+        at = layer(a)
+        at.calc = EMT()
+        energies.append(at.get_potential_energy())
+    i = int(np.argmin(energies))
+    fit = np.polyfit(sizes[i - 2 : i + 3], energies[i - 2 : i + 3], 2)
+    best = -fit[1] / 2 / fit[0]
+
+    atoms = layer(1.02 * best)
+    before = atoms.cell[:].copy()
+    atoms.calc = Pulled()
+    names = {
+        'np': np,
+        'FixConstraint': FixConstraint,
+        'full_3x3_to_voigt_6_stress': full_3x3_to_voigt_6_stress,
+        'voigt_6_to_full_3x3_stress': voigt_6_to_full_3x3_stress,
+        'atoms': atoms,
+    }
+    exec(gpaw.EMPTY.replace('REPEATS', '[0, 1]'), names)  # noqa: S102
+    BFGS(FrechetCellFilter(atoms), logfile=None).run(fmax=1e-4, steps=100)
+    assert np.allclose(atoms.cell[2], before[2], atol=1e-9)
+    assert np.linalg.norm(atoms.cell[0]) == pytest.approx(best, abs=1e-3)
+    assert atoms.cell.angles()[2] == pytest.approx(before_angle(before), abs=1e-3)
+
+
+def before_angle(cell):
+    a, b = cell[0], cell[1]
+    return np.degrees(np.arccos(a @ b / np.linalg.norm(a) / np.linalg.norm(b)))
+
+
+def test_elastic_constants_of_a_layer_are_those_of_its_plane():
+    layer = flat_layer()
+    text = workflow.prepare(request(layer, 'elastic', 'gpaw'))[1]['files']['calc.py']
+    assert re.findall(r'(?m)^PATTERNS = (\[.*?\])', text) == ['[0, 1, 5]']
+    upright = layer.copy()
+    upright.rotate(90, 'x', rotate_cell=True)
+    p = advisor.advise(upright, 'elastic', 'quick', 4.5)['params']
+    assert any(
+        'lie flat' in x['text'] for x in advisor.validate(upright, p, 'elastic') if x['level'] == 'error'
+    )
+    chain = layer.repeat((1, 1, 1))
+    chain.cell[1] = [0, 20, 0]
+    p = advisor.advise(chain, 'eos', 'quick', 4.5)['params']
+    for goal in ('eos', 'elastic'):
+        assert any(
+            'empty space' in x['text'] for x in advisor.validate(chain, p, goal) if x['level'] == 'error'
+        )

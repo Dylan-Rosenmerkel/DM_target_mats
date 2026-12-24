@@ -372,10 +372,10 @@ def inherit(jid, dep):
     j['structure_from'] = dep
     b = build(j)
     for f, t in b['files'].items():
-        with open(os.path.join(d, f), 'w') as h:
+        with open(os.path.join(d, f), 'w', encoding='utf-8', newline='\n') as h:
             h.write(t)
     j.update(steps=b['steps'], meta=b.get('meta', {}))
-    with open(os.path.join(d, 'structure.cif'), 'w') as h:
+    with open(os.path.join(d, 'structure.cif'), 'w', encoding='utf-8') as h:
         h.write(S.write(S.from_dict(s), 'cif'))
     write_json(os.path.join(d, 'job.json'), j)
 
@@ -1224,10 +1224,9 @@ def workload(job, at, npw, nb, nk, ne):
         x = gpaw_conduct.plan(p, job['structure'], o)
         rest = scf * (1 + 0.6 * 6) if x['inner'] else 0
         n, m = math.prod(x['supercell']), math.prod(x['shaken'])
-        k, q = (math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], x[c])) for c in ('supercell', 'shaken'))
+        k = math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], x['supercell']))
         pushed = displaced(at, x['supercell']) * solve(max(1, k // 4), n * npw, n * nb)
-        # a shaken crystal has no symmetry left but the reversal of time
-        return rest + pushed + x['snapshots'] * solve(max(1, math.ceil(q / 2)), m * npw, m * nb)
+        return rest + pushed + x['snapshots'] * solve(x['points'], m * npw, m * nb)
     if g == 'slab':
         return scf * 2
     if g == 'interface':
@@ -1322,8 +1321,8 @@ def workload(job, at, npw, nb, nk, ne):
         x = gpaw_dynamics.settings(p, job['structure'])
         n = int(np.prod(x['repeat']))
         steps_ = 1000 * (x['picoseconds'] + x['settle']) / x['step']
-        points = math.ceil(np.prod(gpaw_dynamics.grid(p, x['repeat'])) / 2)
-        one = solve(points, n * npw, n * nb)
+        k = gpaw_dynamics.grid(p, x['repeat'])
+        one = solve(S.distinct(k, S.zero_needed(at, x['repeat'], k)), n * npw, n * nb)
         # the forces are learned after 20 to 60 calls; each starts from the density of the last one
         return one * (1 + 0.6 * (40 if x['learn'] else steps_)) + (
             0.0004 * n * na * steps_ if x['learn'] else 0

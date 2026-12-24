@@ -144,7 +144,7 @@ def structure(q):
                 at
             )  # frameworks are stored in their smallest cell, but known by the usual one
     elif q.get('text'):
-        at = S.parse(q['text'], q.get('format', 'auto'))
+        at = S.laid_flat(S.parse(q['text'], q.get('format', 'auto')))
         r = {}
     elif q.get('job'):
         r = {}
@@ -573,7 +573,7 @@ POST = {
         k: v
         for k, v in library.add(
             q['name'],
-            S.from_dict(q['structure']),
+            S.laid_flat(S.from_dict(q['structure'])),
             q.get('note', ''),
             extra={k: q[k] for k in ('gap_exp', 'link') if q.get(k) is not None},
         ).items()

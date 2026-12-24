@@ -19,7 +19,7 @@ def records(path):
 
 def profile(path):
     """Average over the plane, at every height, of what pp.x wrote as a cube file (in the units of that file)."""
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         lines = f.read().split('\n')
     atoms = abs(int(lines[2].split()[0]))
     shape = [int(q.split()[0]) for q in lines[3:6]]

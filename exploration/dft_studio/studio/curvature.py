@@ -152,7 +152,7 @@ class Bloch:
 # ---------------------------------------------------------------- the model of a run
 def read_positions(path):
     """R [m, 3], how many equal vectors share each, r [m, 3, n, n] (A) from wannier_tb.dat."""
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         for _ in range(4):
             f.readline()
         n, m = int(f.readline()), int(f.readline())
@@ -232,7 +232,7 @@ def shared_of(folder):
     """How many equally far copies each lattice vector of wannier_hr.dat has."""
     from .engines.wannier import SEED
 
-    with open(os.path.join(folder, SEED + '_hr.dat')) as f:
+    with open(os.path.join(folder, SEED + '_hr.dat'), encoding='utf-8') as f:
         f.readline()
         f.readline()
         m, out = int(f.readline()), []

@@ -6,7 +6,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from ase import Atoms
 
+from studio import library
+from studio import structures as S
 from studio import tools as T
 
 
@@ -64,6 +67,30 @@ def test_empirical_pseudopotential_gap():
     m, (k, _, _) = T.epm('Si')
     e = np.asarray(m.bands(k))
     assert e[:, 4].min() - e[:, 3].max() == pytest.approx(0.8, abs=0.05)  # Cohen and Bergstresser, 1966
+
+
+def test_pores_between_spheres():
+    """One atom at the corners of a cube: the largest sphere sits in the middle, the narrowest place on the way is the middle of a face."""
+    a, r = 9.0, T.VDW['O']
+    at = Atoms('O', positions=[[0.4, 0, 0]], cell=[a, a, a], pbc=True)
+    x = T.pores(at, 0.25)
+    assert x['lcd'] == pytest.approx(3**0.5 * a - 2 * r, abs=0.01)
+    assert x['pld'] == pytest.approx(2**0.5 * a - 2 * r, abs=0.1) and x['channels'] == [True] * 3
+    assert x['void'] == pytest.approx(1 - 4 / 3 * np.pi * r**3 / a**3, abs=0.01)
+    probe = r + 1.86  # spheres of this radius do not touch each other here
+    assert x['area_m2_cm3'] == pytest.approx(4 * np.pi * probe**2 * 1e4 / a**3, rel=1e-6)
+    wall = Atoms(
+        'O' * 16, positions=[[0, i * 2.25, j * 2.25] for i in range(4) for j in range(4)], cell=[a] * 3
+    )
+    wall.pbc = True
+    assert T.pores(wall, 0.3)['channels'] == [False, True, True]
+
+
+def test_a_channel_that_winds_through_several_cells():
+    """In ZIF-1 a path along the first axis goes back and forth over more than one cell before it arrives."""
+    at = S.from_dict(library.get('por-zif-1'))
+    x = T.pores(at, 0.5)
+    assert x['channels'] == [True] * 3 and x['pld'] == pytest.approx(1.57, abs=0.1)
 
 
 def test_form_factors_against_computed_atoms():

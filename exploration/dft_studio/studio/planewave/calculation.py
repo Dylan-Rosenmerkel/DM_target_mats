@@ -63,7 +63,7 @@ class Calculation:
 
     @staticmethod
     def _write(name, content):
-        with open(name + '.tmp', 'w') as f:
+        with open(name + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(content, f)
         os.replace(name + '.tmp', name)
 

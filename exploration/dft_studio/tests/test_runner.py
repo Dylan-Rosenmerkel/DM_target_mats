@@ -323,3 +323,17 @@ def test_normal_output_is_not_taken_for_the_reason(tmp_path, said, title):
     (tmp_path / 'scf.out').write_text(normal + said + normal)
     step = {'out': 'scf.out', 'label': 'Ground state'}
     assert track.explain(str(tmp_path), {}, step, 1)['title'] == title
+
+
+@pytest.mark.parametrize(
+    ('command', 'place', 'name'),
+    [
+        (['@abinit', 'run.abi'], 'abinit', 'ABINIT'),
+        (['@qe/pw.x', '-in', 'scf.in'], 'qe_bin', 'Quantum ESPRESSO'),
+        (['@python', 'model.py', '@wannier90'], 'wannier90', 'Wannier90'),
+    ],
+)
+def test_a_program_that_is_not_there_is_named(monkeypatch, command, place, name):
+    monkeypatch.setattr(config, place, lambda: '')
+    with pytest.raises(ValueError, match=f'{name} was not found'):
+        runner._command({'cmd': command}, 1, 1, '.')

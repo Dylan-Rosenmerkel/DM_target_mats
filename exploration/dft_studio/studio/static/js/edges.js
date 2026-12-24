@@ -171,10 +171,18 @@ function cutAnswer(x, id) {
   if (s.protected)
     L.push({
       label: 'Protected',
-      value: s.protected.includes(true) ? 'yes' : s.protected.includes(null) ? 'not decided' : 'no',
-      note: s.protected.includes(true)
-        ? 'An odd number of crossings: only magnetism can remove them'
-        : 'An even number of crossings can be removed',
+      value: (s.weak || []).includes(true)
+        ? 'on a clean surface'
+        : s.protected.includes(true)
+          ? 'yes'
+          : s.protected.includes(null)
+            ? 'not decided'
+            : 'no',
+      note: (s.weak || []).includes(true)
+        ? 'A weak topological insulator: a surface whose atoms pair up can lose them'
+        : s.protected.includes(true)
+          ? 'An odd number of crossings: only magnetism can remove them'
+          : 'An even number of crossings can be removed',
     });
   if (x.depth)
     L.push({ label: 'Reach inwards', value: x.depth, unit: 'A', note: 'In the middle of the gap' });

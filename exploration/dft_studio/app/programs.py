@@ -23,9 +23,9 @@ WAIT = 20.0  # seconds before the next try
 
 def lock(path):
     """[(address, bytes)] of a lock file for the installer, whose sizes stand in a file beside it."""
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         names = [line.split('#')[0].strip() for line in f if line.startswith('http')]
-    with open(path[: -len('lock')] + 'sizes') as f:
+    with open(path[: -len('lock')] + 'sizes', encoding='utf-8') as f:
         sizes = [int(x) for x in f.read().split()]
     return list(zip(names, sizes, strict=True))
 
@@ -145,7 +145,7 @@ class Installation:
             return 1
         done.set()
         t.join()
-        open(os.path.join(self.programs, 'complete'), 'w').close()
+        open(os.path.join(self.programs, 'complete'), 'w', encoding='utf-8').close()
         for folder in (self.packages, os.path.join(self.folder, 'mamba')):  # half of the space
             shutil.rmtree(folder, ignore_errors=True)
         self.tell('done', '', 1.0)

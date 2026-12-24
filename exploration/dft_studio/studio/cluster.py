@@ -202,7 +202,7 @@ def submit(jid):
     d = runner.folder(jid)
     job = read_json(os.path.join(d, 'job.json'))
     c = find(job['cluster'])
-    with open(os.path.join(d, 'run.sh'), 'w') as f:
+    with open(os.path.join(d, 'run.sh'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(script(job, c))
     os.chmod(os.path.join(d, 'run.sh'), 0o755)
     there = place(c, jid)

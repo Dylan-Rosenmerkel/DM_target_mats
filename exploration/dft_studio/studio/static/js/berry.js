@@ -238,10 +238,12 @@ function hallLine(x, h_, spin, id) {
     ? ['Spin x, current y, field z', 'Spin y, current z, field x', 'Spin z, current x, field y']
     : ['Current y, field z', 'Current z, field x', 'Current x, field y'];
   const top = Math.max(...h_.y.flat().map(Math.abs), 1e-9);
+  const size = (x.normal || [0, 0, 1]).map(Math.abs);
+  const within = size.indexOf(Math.max(...size)); // the pair of axes within a layer
   /* directions that are equal by symmetry, or none at all, need no line of their own */
   const own = [2, 1, 0].filter((c, m, all) => {
     const line = h_.y.map(y => y[c]);
-    if (x.layer) return c === 2;
+    if (x.layer) return c === within;
     if (Math.max(...line.map(Math.abs)) < 0.01 * top) return c === 2;
     return !all.slice(0, m).some(o => Math.max(...h_.y.map((y, i) => Math.abs(y[o] - line[i]))) < 0.05 * top);
   });

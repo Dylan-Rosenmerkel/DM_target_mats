@@ -62,7 +62,7 @@ BOX = 5.0  # Angstrom of empty space on every side of a molecule
 O2_CORRECTION, CORRECTED = 1.36, ('PBE',)  # eV per molecule
 CLOSE = 0.03  # eV per atom: PBE errs by about this much between solids of similar bonding
 # Measured enthalpies of formation at room temperature, kJ/mol for one formula unit, and the space group of the form they belong to.
-# III-V compounds: tin solution calorimetry, Mater. Trans. JIM 35, 596 (1994); the rest: tables after the CRC Handbook of Chemistry and Physics.
+# III-V compounds: tin solution calorimetry, Mater. Trans. JIM 35, 596 (1994), phosphides against red phosphorus; the rest: tables after the CRC Handbook of Chemistry and Physics.
 MEASURED = {
     ('MgO', 225): -601.6,
     ('CaO', 225): -635.1,
@@ -478,7 +478,14 @@ def sections(job, r, extra):
             )
     if known := None if alone else measured(job['structure']):
         I.append(
-            item('Measured', known, 'eV/atom', f'{known * N * KJ:.0f} kJ/mol at room temperature', 'measured')
+            item(
+                'Measured',
+                known,
+                'eV/atom',
+                f'{known * N * KJ:.0f} kJ/mol at room temperature'
+                + ('. Against red phosphorus; the black form used here lies lower' if 'P' in me['n'] else ''),
+                'measured',
+            )
         )
     if me['above'] is not None:
         up = me['above'] > 0

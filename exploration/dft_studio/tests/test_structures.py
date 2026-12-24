@@ -7,7 +7,7 @@ import os
 import numpy as np
 import pytest
 from ase import Atoms
-from ase.build import bulk, graphene
+from ase.build import bulk, graphene, mx2
 from ase.io import read
 
 from studio import REPO, advisor, library, workflow
@@ -324,3 +324,80 @@ def test_a_left_handed_cell_gives_the_same_surface(nickel_oxide, plane):
     a, b = S.slab(nickel_oxide, plane), S.slab(turned, plane)
     assert len(a) == len(b)
     assert a.info['thickness'] == pytest.approx(b.info['thickness'])
+
+
+# ---------------------------------------------------------------- k-points without zero momentum
+def favours(at, repeats, size):
+    """Whether the mesh without zero momentum treats equal directions differently, from the definition: waves along vectors R of the larger crystal
+    that symmetry turns into each other must have the same sum over the mesh."""
+    from ase.dft.kpoints import monkhorst_pack
+
+    k, N = monkhorst_pack(size), np.diag(repeats)
+    R = np.array([[i, j, m] for i in range(-2, 3) for j in range(-2, 3) for m in range(-2, 3)])
+    total = np.cos(2 * np.pi * k @ R.T).sum(axis=0)
+    for turn in S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers))['rotations']:
+        big = np.linalg.inv(N) @ turn @ N
+        if np.allclose(big, np.rint(big)) and not np.allclose(
+            np.cos(2 * np.pi * k @ (R @ big.T).T).sum(axis=0), total
+        ):
+            return True
+    return False
+
+
+@pytest.mark.parametrize(
+    'at, repeats, size, needed',
+    [
+        (bulk('Si'), [3, 3, 3], [2, 2, 2], True),  # its atoms feel 7 meV/A at rest without zero momentum
+        (bulk('Si', cubic=True), [2, 2, 2], [2, 2, 2], False),
+        (bulk('Si'), [3, 3, 3], [3, 3, 3], False),
+        (bulk('Fe'), [2, 2, 2], [4, 4, 4], False),
+        (mx2('MoS2', vacuum=8), [4, 4, 1], [2, 2, 1], True),
+        (bulk('ZnO', 'wurtzite', a=3.25, c=5.2), [2, 2, 1], [3, 3, 4], False),
+        (
+            Atoms('NaCl', scaled_positions=[[0, 0, 0], [0.5] * 3], cell=[3, 3.5, 4], pbc=True),
+            [1, 1, 1],
+            [2, 4, 1],
+            False,
+        ),
+    ],
+)
+def test_when_a_mesh_must_hold_zero_momentum(at, repeats, size, needed):
+    at.pbc = True
+    assert S.zero_needed(at, repeats, size) == needed == favours(at, repeats, size)
+
+
+@pytest.mark.parametrize('size', [(1, 1, 1), (2, 2, 2), (2, 2, 1), (3, 3, 3), (4, 3, 2), (5, 5, 1)])
+def test_k_points_that_only_time_makes_alike(size):
+    """Against a count of the meshes themselves."""
+    from ase.dft.kpoints import monkhorst_pack
+
+    for zero in (True, False):
+        k = monkhorst_pack(size)
+        if zero:
+            k = k + [(1 - q % 2) / (2 * q) for q in size]
+        pairs = {frozenset((tuple(np.round(x % 1, 6) % 1), tuple(np.round(-x % 1, 6) % 1))) for x in k}
+        assert S.distinct(size, zero) == len(pairs), (size, zero)
+
+
+@pytest.mark.parametrize('order', [(0, 1, 2), (1, 2, 0), (2, 0, 1), (1, 0, 2)])
+def test_a_layer_from_a_file_is_laid_flat(order):
+    """The same single layer with its empty space along each vector, that vector leaning over, and the cell cutting through the layer."""
+    layer = mx2('MoS2', a=3.16, thickness=3.17, vacuum=8)
+    layer.pbc = True
+    at = layer.copy()
+    at.set_cell([layer.cell[0], layer.cell[1], layer.cell[2] + 0.4 * layer.cell[0]])
+    at.positions[:, 2] += 9.0
+    at.wrap()
+    x, cell = at.get_scaled_positions()[:, order], at.cell[list(order)]
+    turned = Atoms(
+        at.numbers,
+        scaled_positions=x,
+        cell=cell @ np.linalg.qr(np.random.default_rng(3).random((3, 3)))[0],
+        pbc=True,
+    )
+    flat = S.laid_flat(turned)
+    assert S.vacuum_axis(flat) == 2 and S.layer_height(flat) == pytest.approx(layer.cell[2, 2])
+    # every distance within the layer is as before
+    near = lambda a: np.sort(a.repeat((3, 3, 1)).get_all_distances(mic=True).ravel())  # noqa: E731
+    assert near(flat) == pytest.approx(near(layer), abs=1e-6)
+    assert S.laid_flat(flat) is flat and S.laid_flat(bulk('Si')).cell[:] == pytest.approx(bulk('Si').cell[:])

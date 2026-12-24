@@ -1226,7 +1226,7 @@ The cell repeats, and the guest with it. At a **distance between copies** of 5 Ã
 
 - **Bars:** the longer, the more firmly it holds. Click one to see that place, and press *Play* to watch the guest settle.
 - **Change of the work function:** a guest that pulls electrons outwards raises it, one that pushes them into the surface lowers it. This is how a layer of caesium makes a good photocathode.
-- **Leaves at about:** the temperature at which most guests are gone when the surface is heated slowly, as in a desorption experiment. It assumes that nothing but the bond holds the guest back. Where a guest has to climb a barrier to get in, as a hydrogen atom on graphene does, it has to climb the same barrier on top when it leaves, and stays to a higher temperature.
+- **Leaves at about:** the temperature at which most guests are gone when the surface is heated slowly, as in a desorption experiment. It assumes that nothing but the bond holds the guest back. Single atoms of a gas, such as hydrogen or oxygen, rarely leave alone: two meet and leave as H2 or O2, which costs much less, so Studio takes the cheaper of the two ways. Where a guest has to climb a barrier to get in, as a hydrogen atom on graphene does, it has to climb the same barrier on top when it leaves, and stays to a higher temperature.
 
 ## How far to trust it
 

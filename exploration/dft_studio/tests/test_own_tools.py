@@ -294,6 +294,34 @@ def test_the_valence_band_of_mos2_is_made_of_molybdenum_at_the_corner():
     assert numbers(sulfur)['Share at the edge of the band'] < 0.25
 
 
+def test_the_map_of_an_orbital_in_a_crystal(monkeypatch, tmp_path):
+    """A d is one orbital, not a letter in Cd; and the plane lies at one height, also where the third reciprocal vector leans over."""
+    monkeypatch.syspath_prepend(own_calculations.GALLERY)
+    from orbital_in_zone import run
+
+    from studio.hamiltonian import Hamiltonian
+
+    a = 6.48
+    cell = [[0, a / 2, a / 2], [a / 2, 0, a / 2], [a / 2, a / 2, 0]]
+    h = Hamiltonian(cell, [('Cd1 s', (0, 0, 0)), ('Cd1 dz2', (0, 0, 0)), ('Te2 pz', (0.25,) * 3)], filled=2)
+    h.onsite(3, 'Cd1 s').onsite(-9, 'd').onsite(0, 'Te2 pz')
+    h.pairs(lambda d, p, q: -0.5 if p == q == 'Cd1 s' else 0, a)
+
+    class Earlier:
+        hamiltonian = staticmethod(lambda: h)
+
+    ask = lambda **o: run(Earlier, {'orbitals': 'd', 'band': 1, 'kz': 0.5, 'points': 9, **o}, lambda *_: None)  # noqa: E731
+    assert ask()['tables'][0]['rows'] == [['Cd1 dz2']]
+    with pytest.raises(ValueError, match='no orbital "f"'):
+        ask(orbitals='f')
+    m = ask()['maps'][1]
+    x = np.array(m['x']) * a / 2
+    X, Y, z = *np.meshgrid(x, x), 2 * np.pi / a / 2 * a / 2  # half of the height of the third vector
+    s = -2 * (np.cos(X) * np.cos(Y) + np.cos(Y) * np.cos(z) + np.cos(z) * np.cos(X)) + 3
+    second = -(np.cos(2 * X) + np.cos(2 * Y) + np.cos(2 * z))
+    assert np.array(m['z']) == pytest.approx(s + second, abs=1e-9)
+
+
 def test_layers_are_told_apart(monkeypatch):
     monkeypatch.syspath_prepend(own_calculations.GALLERY)
     from sliding_layers import layers

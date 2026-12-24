@@ -23,6 +23,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,7 +34,7 @@ from scipy import linalg
 
 from . import ROOT, config, models, own, own_calculations, runner
 from . import structures as S
-from .files import fingerprint, read_json, read_text
+from .files import fingerprint, one_line, read_json, read_text
 from .hamiltonian import LAYOUT, Hamiltonian
 
 GOAL = 'hamiltonian'
@@ -469,7 +470,7 @@ _kept = {}
 def files(source, options, vary=None, title='Your Hamiltonian'):
     """The files of a run besides the model it starts from."""
     return {
-        'model.py': MAIN.format(title=title.replace('"', "'"), options=options, vary=vary or []),
+        'model.py': MAIN.format(title=one_line(title), options=options, vary=vary or []),
         'own_model.py': source,
         **own_calculations.helpers(True),
     }
@@ -506,9 +507,7 @@ def run(source, options, base=None):
                 with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
                     f.write(t)
             if start:
-                os.link(start, os.path.join(d, 'base.npz')) if _same_disk(start, d) else _copy(
-                    start, os.path.join(d, 'base.npz')
-                )
+                shutil.copyfile(start, os.path.join(d, 'base.npz'))
             try:
                 p = subprocess.run(
                     [sys.executable, 'model.py', '--look'],
@@ -532,15 +531,6 @@ def run(source, options, base=None):
             _kept.pop(next(iter(_kept)))
         _kept[key] = out
     return out
-
-
-def _same_disk(a, b):
-    return os.name != 'nt' and os.stat(a).st_dev == os.stat(b).st_dev
-
-
-def _copy(a, b):
-    with open(a, 'rb') as f, open(b, 'wb') as g:
-        g.write(f.read())
 
 
 def problem(folder):

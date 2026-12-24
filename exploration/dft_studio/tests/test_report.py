@@ -101,6 +101,38 @@ def test_sentences(tmp_path, j, r, has, lacks):
     assert all(x in text for x in has) and not any(x in text for x in lacks), text
 
 
+def test_what_is_said_about_a_file_from_elsewhere(tmp_path):
+    """Only what the file says: no kind of smearing, no centre of the grid, no way of working of an unknown program."""
+
+    def text(engine, program, said, **params):
+        j = job('scf', engine, **{'functional': 'unknown', 'smearing': 0.2, **params})
+        j['imported'] = {'program': program, 'version': '6.4', 'functional': said, 'notes': []}
+        return report.methods(j, {}, {}, str(tmp_path))
+
+    t = text('qe', 'Quantum ESPRESSO', 'PBE + something')
+    assert 'Quantum ESPRESSO 6.4' in t and 'as read from the file: PBE + something.' in t
+    assert 'a smearing of 0.2 eV' in t and not any(
+        x in t for x in ('Fermi-Dirac', 'cold', 'centred', 'recognised')
+    )
+    t = text('other', 'ORCA', '', kpts=None, ecut=None)
+    assert t.startswith('The calculation was done with ORCA.') and 'plane waves' not in t
+    assert 'done with another program' in text('other', 'ASE trajectory', '', kpts=None, ecut=None)
+
+
+def test_a_relaxed_layer_keeps_its_empty_space(tmp_path):
+    from ase.build import graphene
+
+    from studio import structures as S
+
+    j = job('relax', relax_cell=True)
+    assert 'empty space' not in report.methods(j, {}, {}, str(tmp_path))
+    layer = graphene(vacuum=7)
+    layer.pbc = True
+    assert 'the height of the empty space' in report.methods(
+        dict(j, structure=S.to_dict(layer)), {}, {}, str(tmp_path)
+    )
+
+
 def test_version_comes_from_the_output(tmp_path):
     assert report.version(str(tmp_path), 'qe') == ''
     (tmp_path / 'scf.out').write_text('\n     Program PWSCF v.7.6 starts on 23Dec2026\n')

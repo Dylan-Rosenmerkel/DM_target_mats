@@ -461,7 +461,9 @@ def cube(folder, field):
 
 def cube_text(at, values, origin=None, comment='volume'):
     """An array over the cell of `at` as the text of a Gaussian cube file."""
-    with tempfile.TemporaryFile('w+') as f:  # ASE writes the numbers past Python, so it takes a real file
+    with tempfile.TemporaryFile(
+        'w+', encoding='utf-8'
+    ) as f:  # ASE writes the numbers past Python, so it takes a real file
         write_cube(f, at, values, origin=origin, comment=f'{comment}, written by DFT Studio')
         f.seek(0)
         return f.read()

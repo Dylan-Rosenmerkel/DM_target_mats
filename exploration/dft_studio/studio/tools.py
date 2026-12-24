@@ -459,32 +459,30 @@ def pores(at, spacing=0.3, probe=0.0):
         h /= 1.8
 
     def percolates(rad):
+        """Along which axes a sphere can travel without end. The free pieces of the cell are joined across its faces, and each remembers by
+        how many cells it is shifted against the piece it hangs on. A piece that meets itself with a shift goes on for ever."""
         lab, n = label(rad < D)
-        if n == 0:
-            return [False] * 3
-        out = []
-        par = {}
+        above, shift, out = list(range(n + 1)), np.zeros((n + 1, 3), int), [False] * 3
 
-        def find(a):
-            while par.setdefault(a, a) != a:
-                a = par[a]
-            return a
+        def root(a):
+            moved = np.zeros(3, int)
+            while above[a] != a:
+                moved, a = moved + shift[a], above[a]
+            return a, moved
 
-        # winding: doubled cell along each axis
         for ax in range(3):
-            E = np.concatenate([D, D], axis=ax) > rad
-            l2, _ = label(E)
-            par.clear()
-            for o in range(3):  # periodic faces of the two other axes
-                if o == ax:
-                    continue
-                a, b = np.take(l2, 0, o).ravel(), np.take(l2, -1, o).ravel()
-                m = (a > 0) & (b > 0)
-                for u, v in set(zip(a[m].tolist(), b[m].tolist())):
-                    par[find(u)] = find(v)
-            a, b = np.take(l2, 0, ax), np.take(l2, D.shape[ax], ax)
+            a, b = (
+                np.take(lab, -1, ax).ravel(),
+                np.take(lab, 0, ax).ravel(),
+            )  # the second lies in the next cell
             m = (a > 0) & (b > 0)
-            out.append(any(find(u) == find(v) for u, v in set(zip(a[m].tolist(), b[m].tolist()))))
+            for u, v in set(zip(a[m].tolist(), b[m].tolist())):
+                (ru, su), (rv, sv) = root(u), root(v)
+                way = su - sv - np.eye(3, dtype=int)[ax]
+                if ru == rv:
+                    out = [x or bool(w) for x, w in zip(out, way)]
+                else:
+                    above[rv], shift[rv] = ru, way
         return out
 
     lo, hi = 0.0, float(best)

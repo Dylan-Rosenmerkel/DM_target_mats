@@ -6,7 +6,7 @@ from studio import propose, workflow
 from studio import structures as S
 
 
-@pytest.mark.parametrize('text', ['', 'qq', 'Si(', 'Xx2O3', 'Uue'])
+@pytest.mark.parametrize('text', ['', 'qq', 'Si(', 'Xx2O3', 'Uue', 'H0'])
 def test_nonsense_is_refused_with_a_sentence(text):
     with pytest.raises(ValueError, match=r'formula|element'):
         propose.parse(text)
@@ -15,6 +15,7 @@ def test_nonsense_is_refused_with_a_sentence(text):
 def test_formulas_are_reduced():
     assert propose.parse('Sr2Sn4As4') == {'Sr': 1, 'Sn': 2, 'As': 2}
     assert propose.parse('H₂O') == {'H': 2, 'O': 1}
+    assert propose.parse('Sr0Sn2') == {'Sn': 1}
 
 
 @pytest.mark.parametrize(

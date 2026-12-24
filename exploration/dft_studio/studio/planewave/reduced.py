@@ -10,7 +10,6 @@ basis cannot describe stays hidden. By symmetry only one wedge of the Brillouin 
 import itertools
 
 import numpy as np
-import scipy.fft
 import scipy.linalg
 
 from .crystal import HARTREE

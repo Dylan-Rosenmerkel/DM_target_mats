@@ -117,19 +117,20 @@ if EVERY_K:                                                   # ... on the full 
 
 
 def corrected(x, kpts):
-    """GW energies from DFT energies x[spin, k, band]: the shift is a line in energy, plus what the line misses, interpolated in k."""
+    """GW energies of the DFT states with energies x[spin, k, band]: the shift is a line in energy, plus what the line misses, interpolated in k.
+    They keep the order of the states, so two of them may have changed places."""
     y = np.concatenate([x[..., :nocc] + filled(x[..., :nocc]), x[..., nocc:] + empty(x[..., nocc:])], axis=-1)
     at = (np.asarray(kpts) % 1).T * np.array(KPTS)[:, None]
     for n in range(LAST - FIRST):
         y[:, :, FIRST + n] += map_coordinates(table[..., n], at, order=1, mode='grid-wrap')
-    return np.sort(y, axis=-1)
+    return y
 
 
 exact = corrected(e, k)[:, :, :LAST]
 if not EVERY_K:                                               # where the correction itself was computed, use it
     for i, ik in enumerate(points):
         exact[0, ik, FIRST:LAST] = np.where(good[i], qp[i], exact[0, ik, FIRST:LAST])
-save(gw=out, gap_dft=gap, gap=edges(exact, k, nel, fermi_level(calc), 2))
+save(gw=out, gap_dft=gap, gap=edges(np.sort(exact, axis=-1), k, nel, fermi_level(calc), 2))
 '''
 
 PATH = """
@@ -140,7 +141,8 @@ path = atoms.cell.bandpath({path}npoints={npoints})
 x, ticks, labels = path.get_linear_kpoint_axis()
 b = fresh.fixed_density(kpts=path.kpts, symmetry='off', nbands=LAST + {more}, convergence={{'bands': LAST + {converged}}}, txt='bands.txt')
 ep = np.array([[b.get_eigenvalues(kpt=i)[:LAST + {converged}] for i in range(len(path.kpts))]])
-eg = corrected(ep, path.kpts)
+states = corrected(ep, path.kpts)
+eg = np.sort(states, axis=-1)
 axis = {{'x': x.tolist(), 'ticks': [[float(a), str(l)] for a, l in zip(ticks, labels)], 'kpts': path.kpts.tolist()}}
 save(bands_dft=dict(axis, e=ep[:, :, :LAST].tolist(), electrons_per_band=2), bands=dict(axis, e=eg[:, :, :LAST].tolist(), electrons_per_band=2),
      gap_path_dft=edges(ep, path.kpts, nel, fermi_level(calc), 2), gap_path=edges(eg, path.kpts, nel, fermi_level(calc), 2))
@@ -150,7 +152,7 @@ COUPLED = """
 # ---- spin-orbit coupling on top
 H = spin_orbit(b, LAST + {converged})
 two = lambda y: np.linalg.eigvalsh(H + np.array([np.diag(np.repeat(v, 2)) for v in y[0]]))[None]
-eg2, ep2 = two(eg), two(ep)
+eg2, ep2 = two(states), two(ep)                               # H is in the order of the states
 RESULTS['gap_scalar'] = RESULTS['gap']                         # the grid has no coupling, the path does
 save(gap=None, bands_soc=dict(axis, e=eg2[:, :, :2 * LAST].tolist(), electrons_per_band=1), gap_path_scalar=RESULTS['gap_path'], gap_path_dft_scalar=RESULTS['gap_path_dft'],
      gap_path=edges(eg2, path.kpts, nel, fermi_level(calc), 1), gap_path_dft=edges(ep2, path.kpts, nel, fermi_level(calc), 1))

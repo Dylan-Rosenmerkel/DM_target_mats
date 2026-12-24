@@ -29,7 +29,7 @@ WINDOW, BROWSER = (
 
 def read(path):
     try:
-        with open(path) as f:
+        with open(path, encoding='utf-8') as f:
             return json.load(f)
     except (OSError, ValueError):
         return {}
@@ -101,7 +101,7 @@ def install(folder, installer, programs):
         [sys.executable, os.path.join(HERE, 'programs.py'), folder, installer, programs],
         os.path.join(folder, 'setup.log'),
     )
-    with open(path, 'w') as f:  # until the installer reports, a moment later
+    with open(path, 'w', encoding='utf-8') as f:  # until the installer reports, a moment later
         json.dump({'state': 'running', 'pid': p.pid, 'part': 0, 'text': 'Starting'}, f)
 
 

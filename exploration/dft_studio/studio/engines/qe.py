@@ -33,7 +33,7 @@ DISP = {
 # ---------------------------------------------------------------- pseudopotentials
 def read_upf_header(path):
     """{element, z_valence, rel (no|scalar|full), type (NC|US|PAW), xc, cutoff hint, number of orbitals} from a UPF 1 or 2 file."""
-    with open(path, errors='replace') as f:
+    with open(path, encoding='utf-8', errors='replace') as f:
         t = f.read(400000)
     h = {}
     m = re.search(r'<PP_HEADER(.*?)(/>|>)', t, re.S)
@@ -74,7 +74,7 @@ def read_upf_header(path):
 
 def atomic_shells(path, spinors=False):
     """The atomic orbitals in a UPF 2 file, in its order: [(energy in Ry, number of functions)]; spinors: counted with spin."""
-    with open(path, errors='replace') as f:
+    with open(path, encoding='utf-8', errors='replace') as f:
         t = f.read()
     j = [float(x) for x in re.findall(r'<PP_RELWFC\.\d+[^>]*?\bjchi\s*=\s*"\s*([\d.]+)', t)]
     out = []
@@ -831,7 +831,7 @@ def edges(x, nel=None):
 
 def cube_profile(path):
     """Planar average along z of a cube file in eV: z (A), V(z). pp.x plot 11 is the local electrostatic energy of an electron in Ry."""
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         f.readline()
         f.readline()
         n = int(f.readline().split()[0])
@@ -843,6 +843,18 @@ def cube_profile(path):
     dz = float(np.linalg.norm([float(v) for v in g[2][1:]])) * BOHR
     v = d.reshape(N).mean((0, 1)) * RY
     return np.arange(N[2]) * dz, v
+
+
+def last_forces(text, n):
+    """The forces on the n atoms at the last geometry in an output of pw.x, eV/A, or None. The parts of which every force consists follow in lines of the
+    same shape, so only the first n lines count."""
+    if 'Forces acting on atoms' not in text:
+        return None
+    rows = re.findall(
+        r'atom\s+\d+ type\s+\d+\s+force =\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)',
+        text.rsplit('Forces acting on atoms', 1)[1],
+    )[:n]
+    return np.array(rows, float) * RY / BOHR if len(rows) == n else None
 
 
 def relax_frames(text, cell0, symbols):
@@ -969,7 +981,7 @@ def keep_density(folder, structure, turn=None):
 
 def cube(path):
     """The numbers of a cube file on its grid."""
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         f.readline()
         f.readline()
         atoms = abs(int(f.readline().split()[0]))
@@ -1038,11 +1050,9 @@ def _collect(folder, job):
         e = re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', t)
         if e:
             R['energy_eV'] = float(e[-1]) * RY
-        fr = re.findall(r'atom\s+\d+ type\s+\d+\s+force =\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)', t)[
-            : len(sy)
-        ]
-        if fr:
-            R['forces'] = (np.array(fr, float) * RY / BOHR).tolist()
+        fr = last_forces(t, len(sy))
+        if fr is not None:
+            R['forces'] = fr.tolist()
         if x:
             R['nelectrons'] = x['nel']
             if x.get('moment') is not None:

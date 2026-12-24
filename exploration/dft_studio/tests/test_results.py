@@ -283,3 +283,64 @@ def test_the_energy_of_a_hybrid_is_that_of_its_last_round():
     assert frame['e'] == pytest.approx(-15.71 * qe.RY) and frame['fmax'] == pytest.approx(
         0.001 * qe.RY / qe.BOHR
     )
+
+
+def test_stiffness_of_a_layer_does_not_depend_on_the_empty_space(tmp_path):
+    """Graphene with C11 = 350 and C12 = 60 N/m, once in a cell of 10 A and once of 20 A."""
+    from ase.build import graphene
+
+    seen = []
+    for height in (10.0, 20.0):
+        at = graphene(a=2.46, vacuum=height / 2)
+        at.pbc = True
+        a, b, d = 350 * 10 / height, 60 * 10 / height, 0.006
+        C = {0: [a, b, 0.3, 0, 0, 0], 1: [b, a, 0.3, 0, 0, 0], 5: [0, 0, 0, 0, 0, (a - b) / 2]}
+        stress = {f'{j}{s}': [k * d * x for x in C[j]] for j in C for s, k in (('+', 1), ('-', -1))}
+        x = analysis.elastic({'stress': stress, 'delta': d, 'patterns': [0, 1, 5]}, at)
+        assert x['layer'] and x['stable'] and np.shape(x['C']) == (3, 3)
+        assert x['area'] == pytest.approx(205) and x['shear'] == pytest.approx(145)
+        assert x['young'] == pytest.approx([350 - 60**2 / 350] * 2)
+        assert x['nu'] == pytest.approx([60 / 350] * 2)
+        density = at.get_masses().sum() * 1.66053906660e-27 / (2.46**2 * 3**0.5 / 2 * 1e-20)  # kg / m^2
+        for v in x['directions'].values():  # the same in every direction
+            assert v == pytest.approx([(145 / density) ** 0.5, (350 / density) ** 0.5])
+        seen.append({k: x[k] for k in ('C', 'directions')})
+    assert np.allclose(seen[0]['C'], seen[1]['C'])
+
+
+def test_the_two_ways_to_stretch_a_layer_agree(tmp_path):
+    """The area modulus from a scan of sizes is that of the energies, A E'' of the area, whatever the height of the cell."""
+    from ase.build import graphene
+    from ase.eos import EquationOfState
+
+    for height in (10.0, 20.0):
+        at = graphene(a=2.46, vacuum=height / 2)
+        at.pbc = True
+        k = 205 / 16.02176634  # eV / A^2
+        area = at.get_volume() / height
+        s = np.linspace(0.97, 1.03, 7)
+        E = [k * area * (np.log(x**2)) ** 2 / 2 for x in s]
+        V = [at.get_volume() * x**3 for x in s]
+        V0, E0, B = EquationOfState(V, E, eos='birchmurnaghan').fit()
+        eos = {
+            'V': V,
+            'E': E,
+            'V0': V0,
+            'E0': E0,
+            'B_GPa': B * 160.2176634,
+            'scale': (V0 / at.get_volume()) ** (1 / 3),
+            'natoms': 2,
+            'inside': True,
+        }
+        job = {
+            'id': 'x',
+            'goal': 'eos',
+            'engine': 'gpaw',
+            'params': {'functional': 'PBE', 'ecut': 450, 'kpts': [9, 9, 1], 'smearing': 0.1, 'options': {}},
+            'structure': S.to_dict(at),
+        }
+        write_json(tmp_path / 'results.json', {'eos': eos, 'finished': True})
+        r = analysis.sections(job, read_json(tmp_path / 'results.json'), str(tmp_path))
+        items = {i['label']: i['value'] for s_ in r['sections'] for i in s_['items']}
+        assert 'Bulk modulus' not in items and 'Lattice constant c' not in items
+        assert items['Area modulus'] == pytest.approx(205, rel=0.01)

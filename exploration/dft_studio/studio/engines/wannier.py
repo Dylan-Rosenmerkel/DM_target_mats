@@ -495,7 +495,7 @@ class TightBinding:
     """The Hamiltonian between Wannier functions, H_mn(R), and the bands it gives at any k-point."""
 
     def __init__(self, folder, seed=SEED):
-        with open(os.path.join(folder, seed + '_hr.dat')) as f:
+        with open(os.path.join(folder, seed + '_hr.dat'), encoding='utf-8') as f:
             f.readline()
             self.n, nr = int(f.readline()), int(f.readline())
             deg = []
@@ -514,7 +514,7 @@ class TightBinding:
             return None
         index = {tuple(r): i for i, r in enumerate(self.R)}
         rows = []
-        with open(path) as f:
+        with open(path, encoding='utf-8') as f:
             f.readline()
             for line in f:
                 a = [int(v) for v in line.split()]
@@ -569,7 +569,7 @@ def read_cube(path, points=44):
     """An orbital on a grid of at most `points` per edge: {shape, cell, origin (A), min, max, data (base64 of 32-bit floats)}."""
     import base64
 
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         f.readline()
         f.readline()
         a = f.readline().split()
@@ -643,7 +643,7 @@ def collect(folder, structure, dft=None, window=None, first=0):
         for c in cubes:
             n = int(re.search(r'_(\d+)\.cube$', c)[1])
             grids[f'wannier {n}'] = read_cube(c)
-        with open(os.path.join(folder, 'grids.json'), 'w') as f:
+        with open(os.path.join(folder, 'grids.json'), 'w', encoding='utf-8') as f:
             json.dump(grids, f)
         w['orbitals'] = len(cubes)
     write_json(cache, w)

@@ -390,7 +390,7 @@ def version(folder, engine):
         path = os.path.join(folder, f)
         if not os.path.isfile(path):
             continue
-        with open(path, errors='replace') as h:
+        with open(path, encoding='utf-8', errors='replace') as h:
             m = re.search(PROGRAM[engine][1], h.read(4000))
         if m:
             return next(g for g in m.groups() if g)
@@ -413,8 +413,13 @@ def _count(n, noun, plural=None):
 def _method(job, folder):
     """Program, basis, cores."""
     p, eng = job['params'], job['engine']
-    name, _, cite = PROGRAM.get(eng, (eng or 'an external program', '', ''))
-    v = version(folder, eng)
+    from_file = job.get('imported') or {}
+    if eng not in PROGRAM:  # nothing is known about how that program works
+        program = from_file.get('program')
+        known = program and not program.endswith((' file', ' trajectory'))
+        return f'The calculation was done with {program if known else "another program"}.'
+    name, _, cite = PROGRAM[eng]
+    v = version(folder, eng) or from_file.get('version')
     paw = eng in ('gpaw', 'vasp')
     how = 'the projector augmented-wave method [@paw]' if paw else 'plane waves and pseudopotentials'
     out = f'Density functional theory calculations were done with {name}{" " + v if v else ""}{" " + cite if cite else ""}, which uses {how}.'
@@ -446,6 +451,9 @@ def _functional_keys(i):
 
 def _functional(job):
     p = job['params']
+    if p['functional'] == 'unknown':
+        said = (job.get('imported') or {}).get('functional')
+        return f'Exchange and correlation, as read from the file: {said}.' if said else ''
     f = M.functional_of(p)
     name = ' + '.join(M.custom_check(p.get('xc'))) + ' of libxc' if p['functional'] == 'libxc' else f['name']
     if f.get('own'):
@@ -467,7 +475,12 @@ def _sampling(job, metal=True):
         return 'The molecule was placed in a periodic box and sampled at the Γ point.'
     if not p.get('kpts'):
         return ''
-    centred = 'Γ-centred ' if job['engine'] in ('gpaw', 'qe', 'builtin', 'abinit') else ''
+    # Studio puts every grid on zero momentum; a file from elsewhere may have a shifted one
+    centred = (
+        'Γ-centred '
+        if job['engine'] in ('gpaw', 'qe', 'builtin', 'abinit') and not job.get('imported')
+        else ''
+    )
     out = f'The Brillouin zone was sampled on a {centred}grid of {_grid(p["kpts"])} k-points [@mp]'
     if job['goal'] == 'dynamics':
         from .engines import gpaw_dynamics
@@ -480,6 +493,8 @@ def _sampling(job, metal=True):
         kind = 'Gaussian' if job['engine'] == 'vasp' else 'Fermi-Dirac'
     if job['engine'] == 'builtin' and not metal:  # the filled bands are filled
         return out + '.'
+    if job.get('imported'):  # the files say how wide, not which kind
+        return out + (f' with a smearing of {p["smearing"]:g} eV.' if p.get('smearing') else '.')
     fixed = job['goal'] == 'dfpt' and ((p.get('options') or {}).get('fields', True))
     return out + (
         '.' if fixed or not p.get('smearing') else f' with {kind} smearing of {p["smearing"]:g} eV.'
@@ -512,8 +527,15 @@ def _spin(job):
 
 def _relax(p, o, r, x, job):
     what = 'The cell and the atoms were' if p.get('relax_cell') else 'The atoms were'
-    out = f'{what} relaxed until no force exceeded {p["fmax"]:g} eV/Å'
-    return out + (', keeping the symmetry of the crystal.' if p.get('relax_cell') else '.')
+    out = f'{what} relaxed' + (f' until no force exceeded {p["fmax"]:g} eV/Å' if p.get('fmax') else '')
+    if not p.get('relax_cell') or job.get('imported'):
+        return out + '.'
+    held = S.layer_height(S.from_dict(job['structure']))
+    return (
+        out
+        + ', keeping the symmetry of the crystal'
+        + (' and the height of the empty space.' if held else '.')
+    )
 
 
 def _everywhere(r):
@@ -670,7 +692,8 @@ def _adsorb(p, o, r, x, job):
         + '. A dipole layer in the vacuum separates the periodic images. Vibrations are not included.'
     )
     if s.get('leaves'):
-        out += ' The desorption temperature follows from the formula of Redhead [@redhead] with an attempt frequency of 10^13 s^-1 and a heating rate of 1 K/s.'
+        out += ' The desorption temperature follows from the formula of Redhead [@redhead] with an attempt frequency of 10^13 s^-1 and a heating rate of 1 K/s'
+        out += f'; two atoms leave together, as {s["guest"]}2.' if s.get('together') else '.'
     return out
 
 

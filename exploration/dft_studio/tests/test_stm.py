@@ -461,3 +461,29 @@ def test_seen_from_below(folder):
     c = np.frombuffer(base64.b64decode(down['current']), '<f4').reshape(2, 29, *down['shape'])
     spot = np.array(np.unravel_index(c[0, 0].argmax(), down['shape'])) / down['shape']
     assert np.allclose(spot, [a[1:3] for a in down['atoms'] if a[0] == 'N'][0])
+
+
+def test_the_force_that_is_left_in_espresso():
+    """pw.x lists the parts of the forces below the forces themselves, in lines of the same shape, and does so at every step of a relaxation."""
+    from studio.engines import qe
+
+    def lines(rows):
+        return ''.join(
+            f'     atom {i:4d} type  1   force = {x:14.8f}{y:14.8f}{z:14.8f}\n'
+            for i, (x, y, z) in enumerate(rows, 1)
+        )
+
+    def step(rows):
+        return (
+            '!    total energy              =     -15.8 Ry\n     Forces acting on atoms (cartesian axes, Ry/au):\n\n'
+            + lines(rows)
+            + '     The non-local contrib.  to forces\n'
+            + lines([[9, 9, 9]] * len(rows))
+            + '     The SCF correction term to forces\n'
+            + lines([[0, 0, 0]] * len(rows))
+        )
+
+    text = step([[0.5, 0, 0], [-0.5, 0, 0]]) + step([[0, 0, -0.03], [0, 0.01, 0.03]])
+    found = qe.last_forces(text, 2)
+    assert np.allclose(found, np.array([[0, 0, -0.03], [0, 0.01, 0.03]]) * 25.711043, rtol=1e-6)
+    assert qe.last_forces('no forces here', 2) is None

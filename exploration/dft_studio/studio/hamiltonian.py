@@ -158,7 +158,10 @@ class Hamiltonian:
         step = 2 if self.pairs_of_spin else 1
         sites = np.arange(0, self.n, step)
         height = 1 / np.linalg.norm(np.linalg.inv(self.cell), axis=0)
-        reachable = [int(math.ceil(reach / h)) + 1 if i in self.axes else 0 for i, h in enumerate(height)]
+        spread = np.ptp(self.at, axis=0)  # in cells: more than one if somebody wrote a place outside the cell
+        reachable = [
+            math.ceil(reach / height[i] + spread[i] + 1e-6) if i in self.axes else 0 for i in range(3)
+        ]
         for R in itertools.product(*[range(-m, m + 1) for m in reachable]):
             d = (self.at[sites][None] + np.array(R) - self.at[sites][:, None]) @ self.cell
             for i, j in zip(*np.nonzero(np.linalg.norm(d, axis=2) <= reach + 1e-9)):

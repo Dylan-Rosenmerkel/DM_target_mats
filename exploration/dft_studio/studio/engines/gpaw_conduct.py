@@ -16,6 +16,7 @@ SUPERCELL = {supercell}                                      # repeats of the ce
 SHAKEN = {shaken}                                         # repeats for the crystals with all atoms shaken at once
 SNAPSHOTS = {snapshots}                                              # how many of those
 DISTANCE, KICK = {distance:g}, {kick:g}                             # how far one atom is pushed, and every atom of a shaken crystal, Angstrom
+ZERO = {zero}                                                  # {why}
 """
 
 REST = """
@@ -63,7 +64,7 @@ for n in range(SNAPSHOTS):
     push = rng.normal(size=(len(big), 3))
     push *= KICK / np.linalg.norm(push, axis=1)[:, None]
     pushes.append(push)
-    found.append(forces(big, SHAKEN, big.positions + push, zero=False)[0])   # no symmetry is left: even grids that avoid zero need half as many k-points
+    found.append(forces(big, SHAKEN, big.positions + push, zero=ZERO)[0])
     if world.rank == 0:
         np.savez('shaken.npz', displacements=np.array(pushes), forces=np.array(found), positions=big.positions, supercell=SHAKEN)
     save(conduct=dict(conduct, snapshots=n + 1))
@@ -76,11 +77,15 @@ def plan(p, s, o):
     supercell = [int(x) for x in o.get('supercell') or [2, 2, 2]]
     reach = float(o.get('reach') or C.reach(at))
     shaken = C.smallest(at, supercell, reach)
+    size = [max(1, math.ceil(k / n)) for k, n in zip(p['kpts'], shaken, strict=True)]
+    zero = S.zero_needed(at, shaken, size)
     return {
         'supercell': supercell,
         'shaken': shaken,
         'reach': reach,
         'snapshots': int(o.get('snapshots') or C.snapshots(at, shaken, reach)),
+        'zero': zero,
+        'points': S.distinct(size, zero),
         'inner': C.free(at),
         'atoms': [len(at) * math.prod(supercell), len(at) * math.prod(shaken)],
     }
@@ -112,6 +117,10 @@ def conduct(p, s, o, f, c):
         SET.format(
             distance=float(o.get('displacement') or 0.02),
             kick=float(o.get('kick') or C.KICK),
+            zero=x['zero'],
+            why='the k-points of a shaken crystal include zero momentum: without it they would favour some directions'
+            if x['zero']
+            else 'the k-points of a shaken crystal leave out zero momentum if their number is even: half the work, as no symmetry is left',
             **{k: x[k] for k in ('supercell', 'shaken', 'snapshots')},
         ).lstrip('\n')
         + '\n\n'
@@ -123,7 +132,7 @@ def conduct(p, s, o, f, c):
 
 def second(p, s, o):
     """The files and the step that follow calc.py."""
-    with open(os.path.join(os.path.dirname(__file__), 'heat_flow.py')) as f:
+    with open(os.path.join(os.path.dirname(__file__), 'heat_flow.py'), encoding='utf-8') as f:
         text = f.read()
     x = plan(p, s, o)
     step = {

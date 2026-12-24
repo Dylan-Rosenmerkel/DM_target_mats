@@ -26,6 +26,14 @@ def test_nothing_is_offered_that_failed():
     assert not offered
 
 
+def test_vasp_finds_bands_of_any_functional_in_one_run():
+    """Its inputs have the path in KPOINTS_OPT for hybrids and meta-GGAs; only pw.x cannot do it."""
+    for name in ('PBE', 'r2SCAN', 'HSE06', 'TB09'):
+        for goal in ('bands', 'dos'):
+            assert 'vasp' in support.possible(M.functional(name), goal), (name, goal)
+    assert 'qe' not in support.possible(M.functional('HSE06'), 'bands')
+
+
 def test_every_run_has_a_result():
     empty = [x[:3] for x in TRIED if x[3]['ok'] and not x[3].get('result') and x[3].get('gap') is None]
     assert not empty
