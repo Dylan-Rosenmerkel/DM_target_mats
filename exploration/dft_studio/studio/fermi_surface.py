@@ -30,9 +30,9 @@ CORNERS = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0
 TETRAHEDRA = np.array([[0, 5, 1, 6], [0, 1, 2, 6], [0, 2, 3, 6], [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6]])
 
 
-def keep(k, e, ef, grid, per_band, electrons):
+def keep(k, e, ef, grid, per_band, electrons, turns=None):
     """The part of the band energies e[spin, k, band] (eV) that a Fermi surface needs, for results.json: every band that comes within NEAR of
-    the Fermi level. electrons: of the cell. None for an insulator."""
+    the Fermi level. electrons: of the cell. turns: how the program left out k-points, if it says so. None for an insulator."""
     e = np.asarray(e, float) - np.atleast_1d(np.asarray(ef, float))[:, None, None]
     if not ((e.min(1) < 0) & (e.max(1) > 0)).any():
         return None
@@ -44,6 +44,7 @@ def keep(k, e, ef, grid, per_band, electrons):
         'first': int(first),
         'electrons_per_band': int(per_band),
         'electrons': float(electrons),
+        **({} if turns is None else {'turns': np.array(turns).tolist()}),
     }
 
 
@@ -181,7 +182,9 @@ def bands(cell, atoms, F, moments=None):
     times = [1 if n == 1 else max(1, round(DRAWN / n)) for n in grid]
     out = []
     for e in F['e']:
-        full = phase_space.unfold(cell, atoms, np.array(F['k']), np.array(e), grid, moments)
+        full = phase_space.unfold(
+            cell, atoms, np.array(F['k']), np.array(e), grid, moments, F.get('turns') and np.array(F['turns'])
+        )
         if full is None:
             return None
         out.append(phase_space.densify(full, times))

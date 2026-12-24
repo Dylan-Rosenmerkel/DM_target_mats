@@ -12,11 +12,13 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from ase.data import atomic_masses, atomic_numbers
 
-from .. import advisor, config, fermi_surface
+from .. import advisor, config, fermi_surface, phase_space, states
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
 from . import qe_coupling, qe_response
+
+WIDTH = 0.05  # eV: Gaussian broadening of densities of states
 
 RY, HA, BOHR = 13.605693123, 27.211386246, 0.529177210903
 DISP = {
@@ -455,7 +457,7 @@ def build(job):
             'Dense k-points',
             'nscf',
             system={
-                'nbnd': nb(int(o.get('empty', 12))),
+                'nbnd': nb(M.empty_bands(s, float(o.get('emax') or 10))),
                 'occupations': 'tetrahedra_opt',
                 'smearing': None,
                 'degauss': None,
@@ -467,7 +469,16 @@ def build(job):
                 'projwfc.x',
                 'proj',
                 'Projecting the states onto atoms',
-                _nl('PROJWFC', {'prefix': 'studio', 'outdir': './tmp', 'filpdos': 'studio', 'DeltaE': 0.02}),
+                _nl(
+                    'PROJWFC',
+                    {
+                        'prefix': 'studio',
+                        'outdir': './tmp',
+                        'filpdos': 'studio',
+                        'filproj': 'studio',
+                        'DeltaE': 0.02,
+                    },
+                ),
                 mpi=True,
             )
         else:  # some files carry no atomic orbitals: total density of states only
@@ -654,6 +665,8 @@ def read_xml(path):
         'lsda': lsda,
         'noncolin': b.find('noncolin').text.strip() == 'true',
     }
+    magnet = o.find('magnetization/do_magnetization')
+    out['turns'] = turns(o, magnetic=out['noncolin'] and magnet is not None and magnet.text.strip() == 'true')
     f = o.find('forces')
     s = o.find('stress')
     if f is not None:
@@ -664,6 +677,94 @@ def read_xml(path):
     if m is not None:
         out['moment'] = float(m.text)
     return out
+
+
+def turns(o, magnetic):
+    """Matrices M by which the program left out k-points: bands at k and at k @ M (fractional) are the same. magnetic: moments in any
+    direction, so that k and -k may differ."""
+    out = []
+    for q in o.findall('symmetries/symmetry')[: int(o.findtext('symmetries/nsym') or 0)]:
+        M = np.rint(np.array(q.findtext('rotation').split(), float)).astype(int).reshape(3, 3)
+        back = q.find('info').get('time_reversal') == 'true'  # turns the moments round as well
+        out += [-M if back else M] if magnetic else [M, -M]
+    return np.unique(np.array(out or [np.eye(3, dtype=int)]), axis=0)
+
+
+def shares(folder, x, symbols):
+    """{element and orbital: its part of every state, [spin, k, band]} from the projections, or None without them."""
+    out = {}
+    for s, name in enumerate(('up', 'down')[: len(x['e'])]):
+        text = read_text(os.path.join(folder, f'studio.projwfc_{name}'))
+        if not text:
+            return None
+        size = re.search(r'(?m)^ +\d+ +(\d+) +(\d+)\n +[FT] +[FT] *\n', text)
+        if tuple(int(v) for v in size.groups()) != x['e'].shape[1:]:
+            return None
+        # one line names an orbital: number, atom, element, shell, and n l m, or n l j m for spinors; its part of every state follows
+        blocks = re.split(r'(?m)^(.*[A-Za-z].*)\n', text[size.end() :])[1:]
+        for head, block in zip(blocks[::2], blocks[1::2]):
+            q = head.split()
+            name = f'{symbols[int(q[1]) - 1]} {"spdf"[int(q[-3 if x["noncolin"] else -2])]}'
+            part = np.array(block.split(), float).reshape(*x['e'].shape[1:], 3)[..., 2]
+            out.setdefault(name, np.zeros(x['e'].shape))[s] += part
+    return out
+
+
+def curve_of(E, ref, total, parts):
+    short = np.vectorize(lambda v: float(f'{v:.5g}'))
+    return {
+        'e': np.round(E - ref, 4).tolist(),
+        'total': [short(y).tolist() for y in total],
+        'parts': {name: short(y).tolist() for name, y in parts.items()},
+    }
+
+
+def counted(folder, job, x, ref):
+    """The density of states from the energies and orbitals of all bands, by counting. None if the k-points do not fill the grid."""
+    s, p = job['structure'], job['params']
+    o, projected = p.get('options') or {}, job['meta'].get('projected')
+    owned = shares(folder, x, [a[0] for a in s['atoms']]) if projected else {}
+    if owned is None:
+        return None
+
+    def whole(y):
+        return phase_space.unfold(s['cell'], s['atoms'], x['kfrac'], y, p['kpts'], turns=x['turns'])
+
+    spins = [whole(e) for e in x['e']]
+    if any(e is None for e in spins):
+        return None
+    each = 1 if x['noncolin'] or x['lsda'] else 2  # electrons in one state
+    # above the lowest point of the last band, some states would be missing
+    high = min(ref + float(o.get('emax') or 10), x['e'][..., -1].min())
+    width = float(o.get('width') or WIDTH)
+    found = [
+        states.density(e, {k: whole(v[i]) for k, v in owned.items()}, x['e'].min() - 1, high, width)
+        for i, e in enumerate(spins)
+    ]
+    parts = {k: each * sum(f[2][k] for f in found) for k in owned}
+    return curve_of(found[0][0], ref, [each * f[1] for f in found], parts)
+
+
+def sampled(folder, job, x, ref):
+    """The density of states as projwfc.x or dos.x wrote it, for runs without the projections of every state. The programs evaluate it at
+    single energies, so that levels narrower than the step come out too high or too low."""
+    total = os.path.join(folder, 'studio.pdos_tot' if job['meta'].get('projected') else 'studio.dos')
+    if not os.path.exists(total):
+        return None
+    d, n, parts = np.loadtxt(total), len(x['e']), {}
+    for p in glob.glob(os.path.join(folder, 'studio.pdos_atm#*')):
+        q = re.search(r'atm#(\d+)\((\w+)\)_wfc#\d+\((\w)', p)
+        name = f'{q[2]} {q[3].lower()}'
+        parts[name] = parts.get(name, 0) + np.loadtxt(p)[:, 1 : 1 + n].sum(1)
+    o = job['params'].get('options') or {}
+    step, width = float(np.diff(d[:, 0]).mean()), float(o.get('width') or WIDTH)
+    here = d[:, 0] <= min(ref + float(o.get('emax') or 10), x['e'][..., -1].min())
+    return curve_of(
+        d[here, 0],
+        ref,
+        [smooth(d[:, 1 + i], step, width)[here] for i in range(n)],
+        {k: smooth(v, step, width)[here] for k, v in parts.items()},
+    )
 
 
 def edges(x, nel=None):
@@ -789,6 +890,13 @@ def exchange_grid(folder):
     return None
 
 
+def smooth(y, step, width):
+    """A curve on an even grid, convolved with a Gaussian of standard deviation `width`."""
+    n = int(np.ceil(5 * width / step))
+    g = np.exp(-0.5 * (np.arange(-n, n + 1) * step / width) ** 2)
+    return np.convolve(y, g / g.sum(), mode='same')
+
+
 def collect(folder, job):
     """Everything readable so far, in the common results format."""
     R = _collect(folder, job)
@@ -843,7 +951,9 @@ def _collect(folder, job):
             per = 1 if x['noncolin'] or x['lsda'] else 2
             ef = x['fermi'] if x['fermi_by_spin'] is None else x['fermi_by_spin']
             if edges(x).get('metal'):
-                R['fermi'] = fermi_surface.keep(x['kfrac'], x['e'], ef, job['params']['kpts'], per, x['nel'])
+                R['fermi'] = fermi_surface.keep(
+                    x['kfrac'], x['e'], ef, job['params']['kpts'], per, x['nel'], x['turns']
+                )
         if g == 'bands' and x and len(x['kfrac']) == len(m['x']):
             per = 1 if x['noncolin'] or x['lsda'] else 2
             R['gap_path'] = edges(x)
@@ -854,32 +964,21 @@ def _collect(folder, job):
                 'kpts': m['kpts'],
                 'electrons_per_band': per,
             }
-        tot = os.path.join(folder, 'studio.pdos_tot' if m.get('projected') else 'studio.dos')
-        if g == 'dos' and os.path.exists(tot):
-            d = np.loadtxt(tot)
-            n = 2 if x and x['lsda'] else 1
-            parts = {}
-            for p in glob.glob(os.path.join(folder, 'studio.pdos_atm#*')):
-                q = re.search(r'atm#(\d+)\((\w+)\)_wfc#\d+\((\w)', p)
-                a = np.loadtxt(p)
-                k = f'{q[2]} {q[3]}'
-                parts[k] = parts.get(k, 0) + a[:, 1 : 1 + n].sum(1)
-            gp = edges(x) if x else {}
-            R['gap'] = gp
+        if g == 'dos' and x:
+            R['gap'] = edges(x)
             ref = (
-                gp['vbm']
-                if gp and not gp.get('metal') and gp.get('vbm') is not None
+                R['gap']['vbm']
+                if not R['gap'].get('metal') and R['gap'].get('vbm') is not None
                 else x['fermi']
-                if x
-                else 0.0
             )
-            R['dos'] = {
-                'e': (d[:, 0] - ref).tolist(),  # zero: top of the filled bands, or the Fermi level of a metal
-                'total': [d[:, 1 + i].tolist() for i in range(n)],
-                'parts': {k: v.tolist() for k, v in parts.items()},
-                'how': 'orbitals',  # projwfc.x: orthonormal atomic orbitals
-                'ref': float(ref),
-            }
+            found = counted(folder, job, x, ref) or sampled(folder, job, x, ref)
+            if found:
+                # zero: top of the filled bands, or the Fermi level of a metal
+                R['dos'] = {
+                    **found,
+                    'how': 'orbitals',
+                    'ref': float(ref),
+                }  # projwfc.x: orthonormal atomic orbitals
     elif g == 'relax':
         t = rd('relax.out')
         if t:

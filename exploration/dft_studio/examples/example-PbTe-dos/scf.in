@@ -1,4 +1,4 @@
-! PbTe: density of states, without spin-orbit coupling: Self-consistent ground state. Written by DFT Studio.
+! PbTe: density of states without spin-orbit coupling: Self-consistent ground state. Written by DFT Studio.
 &CONTROL
   calculation = 'scf'
   prefix = 'studio'

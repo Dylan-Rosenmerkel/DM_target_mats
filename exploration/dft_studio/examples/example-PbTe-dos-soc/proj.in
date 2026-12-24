@@ -2,5 +2,6 @@
   prefix = 'studio'
   outdir = './tmp'
   filpdos = 'studio'
+  filproj = 'studio'
   DeltaE = 0.02
 /

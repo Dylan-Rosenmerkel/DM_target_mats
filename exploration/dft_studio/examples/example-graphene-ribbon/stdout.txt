@@ -1,0 +1,16 @@
+[      0 s] 0/7 The endless layer
+[     16 s] 1/7 Hydrogen gas
+[     21 s] 1/7 Hydrogen gas, relaxation step 0: largest force 0.638 eV/A
+[     26 s] 1/7 Hydrogen gas, relaxation step 1: largest force 0.015 eV/A
+[     26 s] 2/7 Relaxing the ribbon
+[    312 s] 2/7 Ribbon, relaxation step 0: largest force 2.049 eV/A
+[    488 s] 2/7 Ribbon, relaxation step 1: largest force 1.155 eV/A
+[    611 s] 2/7 Ribbon, relaxation step 2: largest force 0.079 eV/A
+[    699 s] 2/7 Ribbon, relaxation step 3: largest force 0.025 eV/A
+[    760 s] 2/7 Ribbon, relaxation step 4: largest force 0.019 eV/A
+[    760 s] 3/7 Moments of the two edges opposite
+[    976 s] 4/7 Moments of the two edges parallel
+[   1221 s] 5/7 Electrons in pairs
+[   1304 s] 6/7 Bands along the ribbon
+[   3086 s] 7/7 Done
+[   3086 s] 1/1 Finished

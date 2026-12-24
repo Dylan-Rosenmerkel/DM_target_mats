@@ -1,4 +1,4 @@
-! PbTe: density of states, without spin-orbit coupling: Dense k-points. Written by DFT Studio.
+! PbTe: density of states without spin-orbit coupling: Dense k-points. Written by DFT Studio.
 &CONTROL
   calculation = 'nscf'
   prefix = 'studio'
@@ -14,7 +14,7 @@
   ecutwfc = 49.9791
   ecutrho = 199.9163
   occupations = 'tetrahedra_opt'
-  nbnd = 27
+  nbnd = 30
 /
 &ELECTRONS
   conv_thr = 1d-09

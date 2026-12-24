@@ -7,6 +7,9 @@ import glob
 import math
 import os
 
+import numpy as np
+from ase.data import atomic_numbers
+
 from . import REPO, ROOT, own_calculations, own_functionals
 from .files import data, read_json
 
@@ -275,7 +278,7 @@ ENGINES = [
             'Bands, gap, density of states and masses from one short run: it solves the crystal exactly at about ten momenta and finds all others from those',
             'The gap is searched in the whole zone, not only along the usual lines',
             'Bands of a crystal that is squeezed and stretched, to look at with a slider',
-            'Same energies as Quantum ESPRESSO with the same files: within 0.001 meV for seven test crystals',
+            'Same energies as Quantum ESPRESSO with the same files: within 0.001 meV for seven test crystals, in 1 to 2 times its time',
         ],
         'weak': [
             'No magnetism, no spin-orbit coupling, no vibrations: use the other programs for those',
@@ -681,6 +684,21 @@ def spare_bands(s, p):
     """Bands that a magnet needs besides those for half of its electrons: one spin direction holds more, by half of the total moment. With
     fewer the moment is held down: four iron atoms on 36 bands have 7.79 Bohr magnetons, on 42 they have 8.00."""
     return math.ceil(abs(sum(initial_moments(s, p) or [])) / 2)
+
+
+def empty_bands(s, above):
+    """Bands above the filled ones that hold every state up to `above` (eV) over the gap, for a cell of any size: those of free electrons whose filled
+    part is 12 eV wide, and the empty d and f shells, which come on top. Bands bend, so there is a fifth to spare."""
+
+    def free(energy):  # states below it, eV and Angstrom: k^3 / 6 pi^2 per spin and volume
+        return abs(np.linalg.det(np.array(s['cell'], float))) * (0.262468 * energy) ** 1.5 / (6 * np.pi**2)
+
+    shells = {'d': 0, 'f': 0}
+    for atom in s['atoms']:
+        z = atomic_numbers[atom[0]]
+        shells['d'] += any(a <= z <= b for a, b in ((19, 28), (37, 46), (55, 78), (87, 110)))
+        shells['f'] += 57 <= z <= 70 or 89 <= z <= 102
+    return math.ceil(1.2 * (free(12 + above) - free(12)) + 5 * shells['d'] + 7 * shells['f']) + 3
 
 
 def get(table, i):

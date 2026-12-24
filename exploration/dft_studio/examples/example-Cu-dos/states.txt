@@ -1,0 +1,72 @@
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+convergence criteria:
+- Maximum integral of absolute [eigenst]ate residual squared: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 00:27:27 |             | +1.79 |       |
+|iter:   2| 00:27:29 |             | -1.03 |       |
+|iter:   3| 00:27:31 |             | -3.31 |       |
+|iter:   4| 00:27:33 |             | -5.76 |       |
+|iter:   5| 00:27:34 |             | -7.37 |       |
+|iter:   6| 00:27:35 |             | -8.31c|       |
+SCF steps: 6
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.11.0
+
+
+Date:   Thu Dec 24 00:27:35 2026
+Arch:   x86_64
+Pid:    24120
+CWD:    bwork/jobs/1224-002657-Cu-dos
+units:  Angstrom and eV
+cores:  1
+OpenMP: True
+
+Versions:
+  Python: 3.12.16
+  ASE:    3.30.0
+  Numpy:  2.5.5
+  Scipy:  1.18.1
+  Libxc:  7.2.1
+
+Paths:
+  gpaw:  <python>/gpaw
+  _gpaw: <python>/
+        _gpaw.cpython-312-x86_64-linux-gnu.so
+  ase:   <python>/ase
+  numpy: <python>/numpy
+  scipy: <python>/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     <python>/gpaw_data/setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=350.0),
+  convergence={'bands': 11},
+  gpts=array([12, 12, 12]),
+  kpts=MonkhorstPack(size=(21, 21, 21), gamma=True),
+  nbands=17,
+  occupations=Occupations(name='fermi-dirac', width=0.1, fixmagmom=False),
+  xc=XC(name='PBE')
+
+timing:  # [seconds]
+  Total: 0.279  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

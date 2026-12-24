@@ -1,0 +1,115 @@
+Distributing density over all 2 cores
+
+Diagonalizing LCAO Hamiltonian
+Converting LCAO to pw mode
+convergence criteria:
+- Maximum integral of absolute [eigenst]ate residual squared: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 23:27:02 |             | +0.96 |       |
+|iter:   2| 23:27:02 |             | +0.18 |       |
+|iter:   3| 23:27:03 |             | -0.40 |       |
+|iter:   4| 23:27:04 |             | -1.97 |       |
+|iter:   5| 23:27:04 |             | -0.93 |       |
+|iter:   6| 23:27:05 |             | -2.32 |       |
+|iter:   7| 23:27:05 |             | -3.55 |       |
+|iter:   8| 23:27:06 |             | -4.88 |       |
+|iter:   9| 23:27:06 |             | -5.85 |       |
+|iter:  10| 23:27:06 |             | -7.06 |       |
+|iter:  11| 23:27:06 |             | -7.90c|       |
+SCF steps: 11
+  __  _  _
+ | _ |_)|_||  |
+ |__||  | ||/\| - 26.11.0
+
+
+Date:   Wed Dec 23 23:27:06 2026
+Arch:   x86_64
+Pid:    19993
+CWD:    bwork/jobs/1223-232647-C8H-ribbon
+units:  Angstrom and eV
+cores:  2
+OpenMP: True
+
+Versions:
+  Python: 3.12.16
+  ASE:    3.30.0
+  Numpy:  2.5.5
+  Scipy:  1.18.1
+  Libxc:  7.2.1
+
+Paths:
+  gpaw:  <python>/gpaw
+  _gpaw: <python>/
+        _gpaw.cpython-312-x86_64-linux-gnu.so
+  ase:   <python>/ase
+  numpy: <python>/numpy
+  scipy: <python>/scipy
+
+Git-hashes:
+
+OMP_NUM_THREADS: 1
+
+
+Environment variables:
+  GPAW_CPUPY:          False
+  GPAW_DEBUG:          False
+  GPAW_MPI_BACKEND:    cgpaw
+  GPAW_MPI_OPTIONS:    None
+  GPAW_NO_C_EXTENSION: False
+  GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     <python>/gpaw_data/setups
+  GPAW_TRACE:          False
+  GPAW_USE_GPUS:       False
+
+Input parameters:
+  mode=PW(ecut=400.0),
+  convergence={'bands': 6},
+  gpts=array([12, 12, 70]),
+  kpts=KPoints(kpts=array([[0.        , 0.        , 0.        ],
+         [0.03571429, 0.        , 0.        ],
+         [0.07142857, 0.        , 0.        ],
+         [0.10714286, 0.        , 0.        ],
+         [0.14285714, 0.        , 0.        ],
+         [0.17857143, 0.        , 0.        ],
+         [0.21428571, 0.        , 0.        ],
+         [0.25      , 0.        , 0.        ],
+         [0.28571429, 0.        , 0.        ],
+         [0.32142857, 0.        , 0.        ],
+         [0.35714286, 0.        , 0.        ],
+         [0.39285714, 0.        , 0.        ],
+         [0.42857143, 0.        , 0.        ],
+         [0.46428571, 0.        , 0.        ],
+         [0.5       , 0.        , 0.        ],
+         [0.47916667, 0.04166667, 0.        ],
+         [0.45833333, 0.08333333, 0.        ],
+         [0.4375    , 0.125     , 0.        ],
+         [0.41666667, 0.16666667, 0.        ],
+         [0.39583333, 0.20833333, 0.        ],
+         [0.375     , 0.25      , 0.        ],
+         [0.35416667, 0.29166667, 0.        ],
+         [0.33333333, 0.33333333, 0.        ],
+         [0.31372549, 0.31372549, 0.        ],
+         [0.29411765, 0.29411765, 0.        ],
+         [0.2745098 , 0.2745098 , 0.        ],
+         [0.25490196, 0.25490196, 0.        ],
+         [0.23529412, 0.23529412, 0.        ],
+         [0.21568627, 0.21568627, 0.        ],
+         [0.19607843, 0.19607843, 0.        ],
+         [0.17647059, 0.17647059, 0.        ],
+         [0.15686275, 0.15686275, 0.        ],
+         [0.1372549 , 0.1372549 , 0.        ],
+         [0.11764706, 0.11764706, 0.        ],
+         [0.09803922, 0.09803922, 0.        ],
+         [0.07843137, 0.07843137, 0.        ],
+         [0.05882353, 0.05882353, 0.        ],
+         [0.03921569, 0.03921569, 0.        ],
+         [0.01960784, 0.01960784, 0.        ],
+         [0.        , 0.        , 0.        ]])),
+  nbands=10,
+  occupations=Occupations(name='fermi-dirac', width=0.02, fixmagmom=False),
+  symmetry=Symmetry(point_group=False, time_reversal=False),
+  xc=XC(name='LDA')

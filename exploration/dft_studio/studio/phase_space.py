@@ -24,13 +24,27 @@ def delta(x, w):
     return np.exp(-((x / w) ** 2)) / (w * np.pi**0.5)
 
 
-def unfold(cell, atoms, k, e, grid, moments=None):
+def unfold(cell, atoms, k, e, grid, moments=None, turns=None):
     """Band energies on the whole grid, e[n1, n2, n3, band], from those at symmetry-distinct k-points (fractional). None if some are missing.
-    moments: of the atoms, for a magnet; only rotations between atoms with equal moments are then used."""
+    moments: of the atoms, for a magnet; only rotations between atoms with equal moments are then used. turns: the matrices M by which k-points
+    were left out (e(k) = e(k @ M)), where the program names them; otherwise they are found from the crystal."""
+    if turns is None:
+        turns = _turns(cell, atoms, moments)
+    n = np.array(grid)
+    out = np.full((*n, e.shape[1]), np.nan)
+    for M in turns:
+        q = (k @ M) * n
+        i = np.rint(q).astype(int)
+        if np.abs(q - i).max() < 1e-2:
+            out[tuple((i % n).T)] = e
+    return None if np.isnan(out).any() else out
+
+
+def _turns(cell, atoms, moments):
+    """Matrices M with e(k) = e(k @ M) from the symmetry of the crystal, with those of time reversal: e(k) = e(-k)."""
     import spglib
     from ase.data import atomic_numbers
 
-    n = np.array(grid)
     kinds = [atomic_numbers[a[0]] for a in atoms]
     if moments is not None:
         seen = []
@@ -43,15 +57,7 @@ def unfold(cell, atoms, k, e, grid, moments=None):
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
         s = spglib.get_symmetry_dataset((np.array(cell), [a[1:4] for a in atoms], kinds), symprec=1e-4)
-    out = np.full((*n, e.shape[1]), np.nan)
-    for r in np.unique(s.rotations, axis=0):
-        for sign in (1, -1):  # time reversal: e(k) = e(-k)
-            q = sign * (k @ np.linalg.inv(r)) * n
-            i = np.rint(q).astype(int)
-            if np.abs(q - i).max() > 1e-2:
-                continue
-            out[tuple((i % n).T)] = e
-    return None if np.isnan(out).any() else out
+    return [sign * np.linalg.inv(r) for r in np.unique(s.rotations, axis=0) for sign in (1, -1)]
 
 
 def densify(e, times):

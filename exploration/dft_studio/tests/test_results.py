@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from ase.build import bulk
 
-from studio import REPO, analysis, config, edges, runner, workflow
+from studio import REPO, analysis, config, edges, runner, states, workflow
 from studio import structures as S
 from studio.files import fingerprint, read_json, stored, write_json
 
@@ -39,9 +39,36 @@ def test_silicon_numbers():
     assert item(top, 'Highest frequency') == pytest.approx(63.5, abs=1.5)  # measured 64.4
 
 
-def test_density_of_states_holds_every_electron():
-    r = workflow.results('example-Si-dos')['results']
-    check_dos(r, 8)
+WITH_DOS = [n for n in sorted(os.listdir(config.EXAMPLES)) if n.endswith(('-dos', '-dos-soc'))]
+
+
+@pytest.mark.parametrize('name', WITH_DOS)
+def test_density_of_states_holds_every_electron(name):
+    r = workflow.results(name)['results']
+    check_dos(r, r['nelectrons'])
+
+
+def test_counting_states():
+    """A simple cubic crystal with one orbital per atom, e = -2 t (cos x + cos y + cos z), and a second one whose band is flat."""
+    n, t, width = 12, 0.7, 0.05
+    x = 2 * np.pi * np.arange(n) / n
+    band = -2 * t * (np.cos(x)[:, None, None] + np.cos(x)[:, None] + np.cos(x))
+    flat = 9 + 1e-5 * band
+    e = np.stack([band, flat], -1)
+    own = np.stack([np.full_like(band, 0.25), np.ones_like(band)], -1)
+    E, total, parts = states.density(e, {'a': own, 'b': 1 - own}, -6, 10, width)
+    low = E < 7
+    assert np.trapezoid(total[low], E[low]) == pytest.approx(1, abs=1e-6)
+    assert np.trapezoid(total[~low], E[~low]) == pytest.approx(1, abs=1e-6)  # however flat
+    assert total[~low].max() == pytest.approx(1 / (width * (2 * np.pi) ** 0.5), rel=0.02)
+    assert np.allclose(parts['a'] + parts['b'], total)
+    assert np.trapezoid(parts['a'][low], E[low]) == pytest.approx(0.25, abs=1e-6)
+    # second and fourth moments of the band are 6 t^2 and 90 t^4, those of the Gaussian w^2 and 3 w^4
+    for power, exact in ((2, 6 * t**2 + width**2), (4, 90 * t**4 + 36 * t**2 * width**2 + 3 * width**4)):
+        assert np.trapezoid(total[low] * E[low] ** power, E[low]) == pytest.approx(exact, rel=5e-3)
+    # a curve that ends inside the band does not fall there
+    E2, cut, _ = states.density(e, {}, -6, 1.0, width)
+    assert np.allclose(cut, np.interp(E2, E, total), atol=1e-3)
 
 
 def test_unstable_crystal_has_a_headline(tmp_path):
@@ -57,11 +84,12 @@ def test_unstable_crystal_has_a_headline(tmp_path):
 
 
 def check_dos(r, electrons):
-    x, gap = r['dos'], r['gap']['gap']
+    x, gap = r['dos'], r['gap']['gap'] or 0
     e, total, parts = np.array(x['e']), np.sum(x['total'], axis=0), sum(map(np.array, x['parts'].values()))
     filled = e < gap / 2
     assert np.trapezoid(total[filled], e[filled]) == pytest.approx(electrons, rel=5e-3)
-    assert np.interp(gap / 2, e, total) < 0.05 * total.max()  # zero is the top of the filled bands
+    if gap:
+        assert np.interp(gap / 2, e, total) < 0.05 * total.max()  # zero is the top of the filled bands
     assert (parts <= total + 1e-3).all()  # a share, never more than the whole
     assert np.trapezoid(parts[filled], e[filled]) > 0.3 * electrons
 

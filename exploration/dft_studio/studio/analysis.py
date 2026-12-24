@@ -279,7 +279,7 @@ def _christoffel(C, n, rho):
 
 # ---------------------------------------------------------------- phonons (phonopy)
 _PH = {}
-PHONONS = 1  # to be raised when phonons() computes something new, so that no older answer is shown
+PHONONS = 2  # to be raised when phonons() computes something new, so that no older answer is shown
 
 
 def _phonon(folder):
@@ -322,7 +322,14 @@ def _phonons(folder, npoints):
     ]
     n = [min(24, m + m % 2) for m in n]
     ph.run_mesh(n, with_eigenvectors=False, is_mesh_symmetry=True, is_gamma_center=True)
-    ph.run_total_dos(sigma=0.08)
+    # tetrahedra join the momenta of the mesh, so that its spacing does not show up as spikes
+    low, high = ph.mesh.frequencies.min(), ph.mesh.frequencies.max()
+    ph.run_total_dos(
+        use_tetrahedron_method=True,
+        freq_min=0 if low > -0.01 else 1.02 * low,
+        freq_max=1.02 * high,
+        freq_pitch=high / 400,
+    )
     D = (
         ph.get_total_dos_dict()
         if hasattr(ph, 'get_total_dos_dict')

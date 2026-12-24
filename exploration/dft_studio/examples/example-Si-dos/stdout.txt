@@ -1,3 +1,4 @@
-[      0 s] 0/2 Self-consistent ground state
-[      6 s] 1/2 Projecting the states onto atoms
-[      7 s] 1/1 Finished
+[      0 s] 0/3 Self-consistent ground state
+[      5 s] 1/3 Empty states
+[     10 s] 2/3 Projecting the states onto atoms
+[     10 s] 1/1 Finished

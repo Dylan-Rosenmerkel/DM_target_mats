@@ -309,6 +309,8 @@ def script(job):
     if soc or g == 'topology' or (g == 'gw' and p.get('soc')):
         imp.insert(0, 'import inspect')
         imp.append('from gpaw.spinorbit import soc_eigenstates')
+    if g == 'dos':
+        imp.insert(1, 'import math')
     if g in ('magnetic', 'stability', 'ribbon'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
@@ -698,11 +700,12 @@ if not gp['metal']:
 
 DENSE = """
 
-# ---- the same potential on the grid for the density of states. The electron cycle above used every second point: exact exchange is
-# slow, and that part of it needs far fewer points
-progress(1, 3, 'States on the dense grid')
+# ---- the empty states in the same potential. The electron cycle above only looked after the filled ones{why}
+progress(1, 3, 'Empty states')
 KPTS = {grid}
-calc = calc.fixed_density(kpts={{'size': KPTS, 'gamma': True}}, update_fermi_level=True, txt='dense.txt')
+most = nel + (abs(calc.get_magnetic_moment()) if nspin == 2 else 0)      # electrons if both spin directions held as many as the fuller one
+nshow = int(np.ceil(most / 2)) + {empty}                                 # bands that reach the end of the curve
+calc = calc.fixed_density(kpts={{'size': KPTS, 'gamma': True}}, nbands=nshow + 6, convergence={{'bands': nshow}}, update_fermi_level=True, txt='states.txt')
 e, k = eigenvalues(calc)
 gap = edges(e, k, nel, fermi_level(calc), 3 - nspin)
 save(gap=gap, nk_ibz=len(k))"""
@@ -714,19 +717,62 @@ def coarse(grid):
 
 
 def _dos(p, s, o, f, c):
+    above = float(o.get('emax') or 10)
     return (
-        c['ground'](2)
-        + (DENSE.format(grid=tuple(int(n) for n in p['kpts'])) if c['hyb'] else '')
+        c['ground'](3)
+        + DENSE.format(
+            grid=tuple(int(n) for n in p['kpts']),
+            empty=M.empty_bands(s, above),
+            why=', on every second\n# point of the grid: exact exchange is slow, and that part of it needs far fewer points'
+            if c['hyb']
+            else '',
+        )
         + f"""
 
 # ---- density of states, total and by element and orbital
-progress(1, 2, 'Projecting the states onto atoms')
-WIDTH = {float(o.get('width', 0.1)):g}                    # Gaussian broadening, eV
+progress(2, 3, 'Projecting the states onto atoms')
+WIDTH = {float(o.get('width', 0.05)):g}                    # Gaussian broadening, eV
 ref = gap['vbm'] if not gap['metal'] else np.max(fermi_level(calc))
-E = np.linspace(e.min() - 1, ref + {float(o.get('emax', 10)):g}, 1500)
 if not hasattr(calc, 'comm'):                               # TB09 and GLLB-SC run in the older code inside GPAW, which lacks this name
     calc.comm = calc.world
-d = calc.dos(shift_fermi_level=False)                       # energies on the same scale as E
+kd = calc.wfs.kd
+e_skn = calc.dos(shift_fermi_level=False).eig_skn[:, :, :nshow]
+# from the lowest band to where the first of the bands computed ends: above that, some states would be missing
+E = np.linspace(e.min() - 1, min(ref + {above:g}, e_skn[:, :, -1].min()), 1500)
+FINE = [math.ceil(60 / n) if n > 1 else 1 for n in kd.N_c]  # the bands are drawn on a mesh that much finer than the k-points
+
+
+def finer(y):
+    '''One band on the finer mesh: smooth curves through the k-points (cubic, from four neighbours along each direction).'''
+    y = y[kd.bz2ibz_k].reshape(kd.N_c)
+    for axis, m in enumerate(FINE):
+        if m > 1:
+            t = (np.arange(m) + 0.5) / m
+            c = np.array([-t + 2 * t**2 - t**3, 2 - 5 * t**2 + 3 * t**3, t + 4 * t**2 - 3 * t**3, t**3 - t**2]) / 2
+            y = np.stack([np.roll(y, -j, axis) for j in (-1, 0, 1, 2)], axis=-1) @ c
+            shape = list(y.shape[:3])
+            shape[axis] *= m
+            y = np.moveaxis(y, -1, axis + 1).reshape(shape)
+    return y.ravel()
+
+
+def density(s, weights):
+    '''States per eV of spin s at the energies E, once for every entry of weights[name][k-point, band]; the name None counts each state once.'''
+    step, points = E[1] - E[0], np.prod(np.multiply(kd.N_c, FINE))
+    rim = math.ceil(6 * WIDTH / step)                       # bins beyond both ends, whose states reach into the curve
+    bins = len(E) + 2 * rim
+    out = {{name: np.zeros(bins) for name in weights}}
+    for n in range(e_skn.shape[2]):
+        x = (finer(e_skn[s][:, n]) - E[0]) / step + rim
+        i = np.floor(x).astype(int)
+        ok = (i >= 0) & (i < bins - 1)
+        i, x = i[ok], (x - i)[ok]
+        for name, w in weights.items():
+            v = 1 if name is None else np.clip(finer(w[:, n]), 0, None)[ok]
+            out[name] += np.bincount(i, v * (1 - x), bins) + np.bincount(i + 1, v * x, bins)
+    bell = np.exp(-0.5 * (np.arange(-rim, rim + 1) * step / WIDTH) ** 2)
+    bell /= bell.sum() * step * points
+    return {{name: np.convolve(y, bell, 'valid') for name, y in out.items()}}
 
 
 def inside(a, l):
@@ -751,15 +797,15 @@ def inside(a, l):
     return w
 
 
-parts = {{}}
+share = {{}}
 for a, sym in enumerate(atoms.get_chemical_symbols()):
     for l in sorted(set(calc.setups[a].l_j)):
-        w = inside(a, l)
-        y = sum(d.calculate(E, d.eig_skn[s], w[:, :, s], width=WIDTH) for s in range(nspin)) * (2 / nspin)
-        if np.max(np.abs(y)) > 1e-6:
-            name = f"{{sym}} {{'spdf'[l]}}"
-            parts[name] = parts.get(name, 0) + y
-total = [d.raw_dos(E, spin=s if nspin == 2 else None, width=WIDTH) for s in range(nspin)]
+        name = f"{{sym}} {{'spdf'[l]}}"
+        share[name] = share.get(name, 0) + inside(a, l)
+found = [density(s, {{None: None, **{{name: w[:, :, s] for name, w in share.items()}}}}) for s in range(nspin)]
+total = [2 / nspin * f[None] for f in found]
+parts = {{name: 2 / nspin * sum(f[name] for f in found) for name in share}}
+parts = {{name: y for name, y in parts.items() if y.max() > 1e-6}}
 # saved with the zero at the top of the filled bands (metals: at the Fermi level)
 save(dos={{'e': (E - ref).tolist(), 'total': [t.tolist() for t in total], 'parts': {{k_: v.tolist() for k_, v in parts.items()}}, 'how': 'spheres', 'ref': float(ref)}})
 """

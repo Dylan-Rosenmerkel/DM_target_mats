@@ -48,6 +48,16 @@ def test_dos_of_a_crystal(work, gaas):
     check_dos(calculate(gaas, 'dos', 'gpaw'), 8)
 
 
+def test_narrow_levels_are_counted(work, gaas):
+    """The 3d electrons of gallium and arsenic lie in bands hundredths of an eV wide."""
+    r = calculate(gaas, 'dos', 'qe', ecut=900)
+    e, x = np.array(r['dos']['e']), r['dos']
+    deep = e < -10.5
+    for name in ('Ga d', 'As d'):
+        assert np.trapezoid(np.array(x['parts'][name])[deep], e[deep]) == pytest.approx(10, abs=0.05)
+    assert np.trapezoid(x['total'][0], e) > r['nelectrons']  # the empty states follow
+
+
 def test_dos_with_two_spins(work):
     at = molecule('O2')
     at.center(vacuum=3)

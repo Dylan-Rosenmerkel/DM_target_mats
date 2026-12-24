@@ -11,10 +11,9 @@ from .. import fermi_surface
 from .. import methods as M
 from ..files import read_json
 from .gpaw import _lit
-from .qe import bandpath, choose_pseudos, edges
+from .qe import WIDTH, bandpath, choose_pseudos, edges, smooth
 
 GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge')
-WIDTH = 0.05  # eV: Gaussian that smooths the density of states
 FILM = {  # how the cell changes its shape: the change of its x, y and z axes
     'volume': ((1, 1, 1), 0.04),
     'c': ((0, 0, 1), 0.04),
@@ -146,13 +145,6 @@ def _task(g, p, o, K, meta):
             f'run.film(pattern=[{rows}], reach={reach:g}, path=[path[i] for i in some], empty={max(6, round(0.3 * filled))})'
         )
     return out
-
-
-def smooth(y, step, width):
-    """A curve on an even grid, convolved with a Gaussian of standard deviation `width`."""
-    n = int(np.ceil(5 * width / step))
-    g = np.exp(-0.5 * (np.arange(-n, n + 1) * step / width) ** 2)
-    return np.convolve(y, g / g.sum(), mode='same')
 
 
 def collect(folder, job):

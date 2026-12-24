@@ -1,5 +1,5 @@
 
-     Program PWSCF v.7.6 starts on 23Dec2026 at  7:27:38 
+     Program PWSCF v.7.6 starts on 24Dec2026 at  0:49:26 
 
      This program is part of the open-source Quantum ESPRESSO suite
      for quantum simulation of materials; please cite
@@ -15,7 +15,7 @@
      Threads/MPI process:                     1
 
      MPI processes distributed on     1 nodes
-     11815 MiB available memory on the printing compute node when the environment starts
+     4954 MiB available memory on the printing compute node when the environment starts
 
      Reading input from scf.in
 
@@ -709,7 +709,7 @@
      starting charge      29.9972, renormalised to      30.0000
      Starting wfcs are   36 randomized atomic wfcs +    2 random wfcs
 
-     total cpu time spent up to now is        1.2 secs
+     total cpu time spent up to now is        1.0 secs
 
      per-process dynamical memory:    48.6 Mb
 
@@ -721,7 +721,7 @@
 ---- Real-time Memory Report at c_bands before calling an iterative solver
             85 MiB given to the printing process from OS
             52 MiB allocation reported by mallinfo(arena+hblkhd)
-         11740 MiB available memory on the node where the printing process lives
+          4911 MiB available memory on the node where the printing process lives
 ------------------
      ethr =  1.00E-02,  avg # of iterations =  3.8
 
@@ -733,11 +733,11 @@
 ---- Real-time Memory Report at c_bands before calling an iterative solver
            100 MiB given to the printing process from OS
             54 MiB allocation reported by mallinfo(arena+hblkhd)
-         11877 MiB available memory on the node where the printing process lives
+          4899 MiB available memory on the node where the printing process lives
 ------------------
      ethr =  1.08E-04,  avg # of iterations =  4.2
 
-     total cpu time spent up to now is        3.4 secs
+     total cpu time spent up to now is        2.9 secs
 
      total energy              =    -349.95939860 Ry
      estimated scf accuracy    <       0.03189477 Ry
@@ -748,11 +748,11 @@
 ---- Real-time Memory Report at c_bands before calling an iterative solver
            114 MiB given to the printing process from OS
             78 MiB allocation reported by mallinfo(arena+hblkhd)
-         11872 MiB available memory on the node where the printing process lives
+          4884 MiB available memory on the node where the printing process lives
 ------------------
      ethr =  1.06E-04,  avg # of iterations =  2.2
 
-     total cpu time spent up to now is        4.4 secs
+     total cpu time spent up to now is        3.8 secs
 
      total energy              =    -349.96597246 Ry
      estimated scf accuracy    <       0.01160788 Ry
@@ -763,11 +763,11 @@
 ---- Real-time Memory Report at c_bands before calling an iterative solver
            117 MiB given to the printing process from OS
             81 MiB allocation reported by mallinfo(arena+hblkhd)
-         11720 MiB available memory on the node where the printing process lives
+          4881 MiB available memory on the node where the printing process lives
 ------------------
      ethr =  3.87E-05,  avg # of iterations =  2.0
 
-     total cpu time spent up to now is        5.4 secs
+     total cpu time spent up to now is        4.6 secs
 
      total energy              =    -349.96899235 Ry
      estimated scf accuracy    <       0.00042865 Ry
@@ -778,11 +778,11 @@
 ---- Real-time Memory Report at c_bands before calling an iterative solver
            119 MiB given to the printing process from OS
             84 MiB allocation reported by mallinfo(arena+hblkhd)
-         11712 MiB available memory on the node where the printing process lives
+          4878 MiB available memory on the node where the printing process lives
 ------------------
      ethr =  1.43E-06,  avg # of iterations =  4.8
 
-     total cpu time spent up to now is        6.4 secs
+     total cpu time spent up to now is        5.6 secs
 
      total energy              =    -349.96906751 Ry
      estimated scf accuracy    <       0.00001230 Ry
@@ -793,11 +793,11 @@
 ---- Real-time Memory Report at c_bands before calling an iterative solver
            122 MiB given to the printing process from OS
             86 MiB allocation reported by mallinfo(arena+hblkhd)
-         12015 MiB available memory on the node where the printing process lives
+          4787 MiB available memory on the node where the printing process lives
 ------------------
      ethr =  4.10E-08,  avg # of iterations =  2.0
 
-     total cpu time spent up to now is        7.4 secs
+     total cpu time spent up to now is        6.5 secs
 
      End of self-consistent calculation
 
@@ -878,11 +878,11 @@
 
      Forces acting on atoms (cartesian axes, Ry/au):
 
-     atom    1 type  1   force =     0.00000000    0.00000000    0.00000000
-     atom    2 type  2   force =     0.00000000    0.00000000   -0.00000000
+     atom    1 type  1   force =    -0.00000000    0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
      The non-local contrib.  to forces
      atom    1 type  1   force =     0.00000000    0.00000000    0.00000000
-     atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
+     atom    2 type  2   force =     0.00000000    0.00000000   -0.00000000
      The ionic contribution  to forces
      atom    1 type  1   force =    -0.00000000   -0.00000000   -0.00000000
      atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
@@ -890,74 +890,74 @@
      atom    1 type  1   force =    -0.00000000   -0.00000000   -0.00000000
      atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
      The core correction contribution to forces
-     atom    1 type  1   force =    -0.00000000   -0.00000000    0.00000000
+     atom    1 type  1   force =     0.00000000    0.00000000   -0.00000000
      atom    2 type  2   force =     0.00000000    0.00000000   -0.00000000
      The Hubbard contrib.    to forces
      atom    1 type  1   force =     0.00000000    0.00000000    0.00000000
      atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
      The SCF correction term to forces
-     atom    1 type  1   force =    -0.00000000   -0.00000000   -0.00000000
-     atom    2 type  2   force =     0.00000000    0.00000000    0.00000000
+     atom    1 type  1   force =     0.00000000   -0.00000000   -0.00000000
+     atom    2 type  2   force =    -0.00000000    0.00000000    0.00000000
 
      Total force =     0.000000     Total SCF correction =     0.000000
 
      Writing all to output data dir ./tmp/studio.save/ :
      XML data file, charge density, pseudopotentials, collected wavefunctions
 
-     init_run     :      1.12s CPU      1.13s WALL (       1 calls)
-     electrons    :      6.06s CPU      6.22s WALL (       1 calls)
-     forces       :      0.07s CPU      0.07s WALL (       1 calls)
+     init_run     :      0.92s CPU      0.93s WALL (       1 calls)
+     electrons    :      5.47s CPU      5.52s WALL (       1 calls)
+     forces       :      0.08s CPU      0.08s WALL (       1 calls)
 
      Called by init_run:
-     wfcinit      :      0.55s CPU      0.56s WALL (       1 calls)
-     wfcinit:atom :      0.01s CPU      0.01s WALL (       4 calls)
-     wfcinit:wfcr :      0.53s CPU      0.54s WALL (       4 calls)
-     potinit      :      0.08s CPU      0.08s WALL (       1 calls)
-     hinit0       :      0.48s CPU      0.48s WALL (       1 calls)
+     wfcinit      :      0.42s CPU      0.43s WALL (       1 calls)
+     wfcinit:atom :      0.00s CPU      0.01s WALL (       4 calls)
+     wfcinit:wfcr :      0.41s CPU      0.42s WALL (       4 calls)
+     potinit      :      0.05s CPU      0.05s WALL (       1 calls)
+     hinit0       :      0.44s CPU      0.44s WALL (       1 calls)
 
      Called by electrons:
-     c_bands      :      5.06s CPU      5.16s WALL (       6 calls)
-     sum_band     :      0.86s CPU      0.90s WALL (       6 calls)
-     v_of_rho     :      0.11s CPU      0.11s WALL (       6 calls)
+     c_bands      :      4.55s CPU      4.59s WALL (       6 calls)
+     sum_band     :      0.78s CPU      0.79s WALL (       6 calls)
+     v_of_rho     :      0.10s CPU      0.10s WALL (       6 calls)
      v_h          :      0.00s CPU      0.00s WALL (       6 calls)
-     v_xc         :      0.12s CPU      0.12s WALL (       7 calls)
-     mix_rho      :      0.05s CPU      0.06s WALL (       6 calls)
+     v_xc         :      0.11s CPU      0.11s WALL (       7 calls)
+     mix_rho      :      0.05s CPU      0.05s WALL (       6 calls)
 
      Called by c_bands:
-     init_us_2    :      0.08s CPU      0.09s WALL (      56 calls)
-     cegterg      :      4.48s CPU      4.57s WALL (      24 calls)
+     init_us_2    :      0.07s CPU      0.08s WALL (      56 calls)
+     cegterg      :      4.03s CPU      4.07s WALL (      24 calls)
 
      Called by sum_band:
      sum_band:wei :      0.00s CPU      0.00s WALL (       6 calls)
-     sum_band:loo :      0.82s CPU      0.86s WALL (       6 calls)
+     sum_band:loo :      0.74s CPU      0.75s WALL (       6 calls)
      sum_band:buf :      0.01s CPU      0.01s WALL (      24 calls)
-     sum_band:ini :      0.04s CPU      0.04s WALL (      24 calls)
+     sum_band:ini :      0.03s CPU      0.03s WALL (      24 calls)
 
      Called by *egterg:
      cdiaghg      :      0.11s CPU      0.11s WALL (      96 calls)
-     cegterg:over :      0.23s CPU      0.23s WALL (      76 calls)
-     cegterg:upda :      0.14s CPU      0.14s WALL (      76 calls)
-     cegterg:last :      0.21s CPU      0.21s WALL (      48 calls)
-     h_psi        :      4.15s CPU      4.24s WALL (     104 calls)
+     cegterg:over :      0.21s CPU      0.21s WALL (      76 calls)
+     cegterg:upda :      0.13s CPU      0.13s WALL (      76 calls)
+     cegterg:last :      0.20s CPU      0.20s WALL (      48 calls)
+     h_psi        :      3.63s CPU      3.67s WALL (     104 calls)
      g_psi        :      0.03s CPU      0.03s WALL (      76 calls)
 
      Called by h_psi:
-     h_psi:calbec :      0.17s CPU      0.17s WALL (     104 calls)
-     vloc_psi     :      3.79s CPU      3.86s WALL (     104 calls)
-     add_vuspsi   :      0.15s CPU      0.16s WALL (     104 calls)
+     h_psi:calbec :      0.16s CPU      0.16s WALL (     104 calls)
+     vloc_psi     :      3.29s CPU      3.33s WALL (     104 calls)
+     add_vuspsi   :      0.14s CPU      0.14s WALL (     104 calls)
 
      General routines
-     calbec       :      0.20s CPU      0.20s WALL (     120 calls)
-     fft          :      0.29s CPU      0.29s WALL (     104 calls)
+     calbec       :      0.19s CPU      0.20s WALL (     120 calls)
+     fft          :      0.27s CPU      0.27s WALL (     104 calls)
      ffts         :      0.01s CPU      0.01s WALL (      24 calls)
-     fftw         :      3.66s CPU      3.73s WALL (   10996 calls)
+     fftw         :      3.17s CPU      3.21s WALL (   10996 calls)
 
      Parallel routines
 
-     PWSCF        :      7.33s CPU      7.53s WALL
+     PWSCF        :      6.54s CPU      6.62s WALL
 
 
-   This run was terminated on:   7:27:46  23Dec2026            
+   This run was terminated on:   0:49:33  24Dec2026            
 
 =------------------------------------------------------------------------------=
    JOB DONE.
