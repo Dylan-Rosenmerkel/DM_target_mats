@@ -102,6 +102,17 @@ def test_pbe_from_its_parts_in_libxc_is_pbe(work, si):
     assert abs(R[0][0]['gap']['gap'] - R[1][0]['gap']['gap']) < 1e-3
 
 
+@pytest.mark.parametrize('functional', ['PBE', 'TB09', 'GLLB-SC'])
+def test_spin_orbit_coupling_lifts_the_top_of_gallium_arsenide(work, gaas, functional):
+    """By a third of the splitting, which is 0.341 eV when measured. The empty states at the centre of the zone stay where they are."""
+    r = calculate(gaas, 'scf', 'gpaw', functional=functional, soc=True, ecut=300, options={'density': False})
+    less = r['gap_scalar']['gap'] - r['gap']['gap']
+    assert less == pytest.approx(0.341 / 3, abs=0.02)
+    assert less == pytest.approx(r['gap']['vbm'] - r['gap_scalar']['vbm'], abs=2e-4)
+    if functional == 'GLLB-SC':  # the jump of the potential belongs to both gaps
+        assert r['gap']['gap'] - r['gap']['cbm'] + r['gap']['vbm'] == pytest.approx(r['discontinuity_eV'])
+
+
 def test_grey_tin_is_topological(work):
     """The one crystal with the diamond structure whose bands are inverted; silicon and germanium are ordinary."""
     r = calculate(bulk('Sn', 'diamond', a=6.489), 'topology', 'gpaw', kpts=[4, 4, 4])

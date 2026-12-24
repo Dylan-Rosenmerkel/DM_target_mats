@@ -332,7 +332,8 @@ def at_cubic(at):
         return False
 
 
-def launch(q, start=True, files=None):
+def ready(q, files=None):
+    """(job, build) of a request, checked so far that nothing but writing its folder is left."""
     job, b = prepare(q)
     if b.get('missing'):
         raise ValueError(
@@ -347,7 +348,11 @@ def launch(q, start=True, files=None):
             if v != b['files'][k]:
                 b['files'][k] = v
                 job['edited'] = sorted(set(job.get('edited', [])) | {k})
-    return runner.create(job, b, start)
+    return job, b
+
+
+def launch(q, start=True, files=None):
+    return runner.create(*ready(q, files), start)
 
 
 def inherit(jid, dep):
@@ -376,7 +381,7 @@ def inherit(jid, dep):
 
 
 def relaxed(job, r):
-    """Last geometry of a relaxation as a structure record (symmetry restored to 0.01 A so that later runs stay cheap)."""
+    """Last geometry of a relaxation as a structure record."""
     f = r['relax']['frames'][-1]
     sy = [a[0] for a in job['structure']['atoms']]
     out = {'cell': f['cell'], 'atoms': [[e, *map(float, x)] for e, x in zip(sy, f['pos'])]}
@@ -534,7 +539,7 @@ def launch_recipe(rid, q):
         raise ValueError('nothing to run')
     grp = time.strftime('%m%d%H%M%S') + '-' + re.sub(r'[^A-Za-z0-9]+', '', q.get('name') or '')[:20]
     R = next(r for r in RECIPES if r['id'] == rid)
-    ids, first = [], None
+    plan = []
     for s in P:
         r = {
             'name': f'{q.get("name", "")}: {sentence(s["label"])}'.strip(' :'),
@@ -550,10 +555,15 @@ def launch_recipe(rid, q):
             'step_label': s['label'],
             'expert': True,
         }
+        plan.append(
+            (s['id'], *ready(r))
+        )  # all of them before the first one starts: a recipe runs whole or not at all
+    ids, first = [], None
+    for step, job, b in plan:
         if first:
-            r.update(after=first, inherit=True)
-        ids.append(launch(r))
-        if s['id'] == 'relax':
+            job.update(after=first, inherit=True)
+        ids.append(runner.create(job, b))
+        if step == 'relax':
             first = ids[-1]
     return grp, ids
 
@@ -621,16 +631,21 @@ def launch_screen(q):
         'cluster': q.get('cluster'),
         'expert': True,
     }
-    ids = []
+    plan = []  # everything is checked before the first run starts
     for s in P:
         one = {'structure': s['structure'], 'material_id': s['id'], 'gap_exp': s['gap'], **common}
-        first = {}
+        before = None
         if s['relax']:
             r = {'name': f'{s["name"]}: relaxation', 'goal': 'relax', 'params': s['relax']}
-            ids.append(launch({**one, **r, 'step_label': f'{s["name"]}, relaxation'}))
-            first = {'after': ids[-1], 'inherit': True}
+            before = ready({**one, **r, 'step_label': f'{s["name"]}, relaxation'})
         r = {'name': f'{s["name"]}: {sentence(title)}', 'goal': q['goal'], 'params': s['params']}
-        ids.append(launch({**one, **r, **first, 'step_label': s['name']}))
+        plan.append((before, ready({**one, **r, 'step_label': s['name']})))
+    ids = []
+    for before, (job, b) in plan:
+        if before:
+            ids.append(runner.create(*before))
+            job.update(after=ids[-1], inherit=True)
+        ids.append(runner.create(job, b))
     return grp, ids
 
 
@@ -844,11 +859,13 @@ def _summary(d, j, r):
         elif g == 'eos' and r.get('eos', {}).get('B_GPa'):
             at = S.from_dict(j['structure'])  # quote the lattice constant of the usual (conventional) cell
             a = S.conventional(at).cell.lengths()[0] * (r['eos']['V0'] / at.get_volume()) ** (1 / 3)
-            t = f'a {a:.4f} A, B {r["eos"]["B_GPa"]:.0f} GPa'
+            t = f'a {a:.4f} A'
+            if not S.empty_axes(at):
+                t += f', B {r["eos"]["B_GPa"]:.0f} GPa'
         elif g == 'relax' and r.get('relax', {}).get('frames'):
             x = analysis.relaxation(r['relax'])
             if x['usual']:
-                t = ', '.join(f'{n} {v:.3f}' for n, v in x['usual']) + f' A, volume {x["volume"]:+.1f} %'
+                t = ', '.join(f'{n} {v:.3f}' for n, v in x['usual']) + f' A, {x["size"]} {x["volume"]:+.1f} %'
             elif x['moved'] is not None:
                 t = f'atoms moved by {x["moved"]:.3f} A' if x['moved'] > 5e-4 else 'already at rest'
             else:
@@ -947,7 +964,7 @@ def _summary(d, j, r):
                 for i in q['items']:
                     if (
                         (
-                            i['label'] == want
+                            i['label'] in (want, g == 'elastic' and 'Area modulus')
                             or (g == 'defect' and i['label'].startswith('Level'))
                             or (g == 'slab' and i['label'] == 'Work function')
                         )

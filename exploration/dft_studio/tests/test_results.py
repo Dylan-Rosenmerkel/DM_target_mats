@@ -9,6 +9,7 @@ from ase.build import bulk
 
 from studio import REPO, analysis, config, edges, heat, runner, server, states, workflow
 from studio import structures as S
+from studio.engines import qe
 from studio.files import fingerprint, read_json, stored, write_json
 
 EXAMPLES = [j['id'] for j in workflow.listing(examples=True)]
@@ -255,3 +256,30 @@ def test_a_sheet_looks_at_its_own_runs_only(monkeypatch):
     monkeypatch.setattr(workflow, 'results', lambda i, *a, **k: seen.append(i) or real(i, *a, **k))
     x = workflow.sheet('example-silicon')
     assert len(x['jobs']) > 5 and set(seen) <= {j['id'] for j in x['jobs']}
+
+
+def test_what_quantum_espresso_says_at_the_end_of_a_relaxation():
+    start, done = '     BFGS Geometry Optimization\n', '   JOB DONE.\n'
+    assert qe.rested(start + '     bfgs converged in   7 scf cycles and   6 bfgs steps\n' + done) is True
+    assert qe.rested(start + '     The maximum number of steps has been reached.\n' + done) is False
+    assert qe.rested(start) is None  # still running
+    assert (
+        qe.rested('!    total energy              =     -15.8 Ry\n' + done) is None
+    )  # nothing was meant to move
+
+
+def test_the_energy_of_a_hybrid_is_that_of_its_last_round():
+    text = """
+     site n.     atom                  positions (cryst. coord.)
+         1           Si  tau(   1) = (  0.0000000  0.0000000  0.0000000  )
+
+!    total energy              =     -15.80000000 Ry
+!    total energy              =     -15.70000000 Ry
+!!   total energy              =     -15.71000000 Ry
+     Forces acting on atoms (cartesian axes, Ry/au):
+     atom    1 type  1   force =     0.00000000    0.00000000    0.00100000
+"""
+    frame = qe.relax_frames(text, np.eye(3), ['Si'])[0][-1]
+    assert frame['e'] == pytest.approx(-15.71 * qe.RY) and frame['fmax'] == pytest.approx(
+        0.001 * qe.RY / qe.BOHR
+    )

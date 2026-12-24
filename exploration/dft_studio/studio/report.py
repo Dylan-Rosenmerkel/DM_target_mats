@@ -616,7 +616,12 @@ def _elastic(p, o, r, x, job):
     d = float(o.get('strain', 0.006))
     return (
         f'The elastic constants are the slopes of the stress against strains of ±{100 * d:g} %, with the atoms relaxed '
-        'at each strain. The bulk and shear moduli are averages of the Voigt and Reuss bounds.'
+        'at each strain. '
+        + (
+            'They are given for each length of the edge of the layer (stress times the height of the cell).'
+            if (x.get('elastic') or {}).get('layer')
+            else 'The bulk and shear moduli are averages of the Voigt and Reuss bounds.'
+        )
     )
 
 

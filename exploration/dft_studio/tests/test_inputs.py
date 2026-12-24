@@ -6,6 +6,7 @@ import re
 
 import numpy as np
 import pytest
+from ase import Atoms
 from ase.build import bulk, graphene, molecule
 
 from studio import (
@@ -358,11 +359,74 @@ def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
     q['relax'] = True
     assert sum(s['seconds'] for s in workflow.screen(q)) > alone
     sent = []
-    monkeypatch.setattr(workflow, 'launch', lambda r: sent.append(r) or f'run{len(sent)}')
+    monkeypatch.setattr(workflow.runner, 'create', lambda job, build: sent.append(job) or f'run{len(sent)}')
     group, ids = workflow.launch_screen(q)
     assert [r['step_label'] for r in sent] == ['my silicon, relaxation', 'my silicon', 'Al, relaxation', 'Al']
     assert [r.get('after') for r in sent] == [None, 'run1', None, 'run3'] and len(ids) == 4
     assert {r['group'] for r in sent} == {group} and sent[0]['group_name'] == 'Band structure of 2 materials'
+
+
+def test_magnetic_elements_are_magnetic_as_references(si):
+    """Iron without its moments is 0.5 eV per atom too high, and so would be the energy to put it into a crystal."""
+    from studio import workflow
+
+    at, extra, k = workflow.defect(si, 'substitute', {'index': 0, 'element': 'Fe', 'n': [1, 1, 1]})
+    text = {}
+    for spin in (True, False):
+        q = {'goal': 'defect', 'structure': S.to_dict(at), 'extra': extra, 'expert': True}
+        q['params'] = {**advisor.advise(at, 'defect', 'quick', 1.1)['params'], 'spin': spin, 'kpts': k}
+        text[spin] = workflow.prepare(q)[1]['files']['calc.py']
+    assert text[True].count('ref.set_initial_magnetic_moments([2.5])') == 1  # iron, not silicon
+    assert text[False].count('ref = Atoms') == 2 and 'ref.set_initial' not in text[False]
+
+
+def test_moments_may_stretch_a_crystal():
+    """In BaFe2As2 the moments of iron form stripes: parallel along one edge of the square, opposite along the other. With them the square
+    becomes a rectangle. The rule that keeps the symmetry of a relaxation must allow that, and must still hold the square without moments."""
+    from ase.constraints import FixSymmetry
+
+    from studio.engines import gpaw
+
+    space = {'np': np, 'FixSymmetry': FixSymmetry, 'Calculator': object, 'all_changes': None}
+    exec(gpaw.CELL[: gpaw.CELL.index('# ---- the stress')], space)  # noqa: S102  (the functions of the script)
+    at = Atoms('Fe4', cell=[5.6, 5.6, 6.5], pbc=True)
+    at.set_scaled_positions([[0, 0, 0], [0.5, 0, 0], [0, 0.5, 0], [0.5, 0.5, 0]])
+    pull = np.diag([1.0, -1.0, 0.0])  # a stress that makes one edge longer and the other one shorter
+    for moments, free in ((None, 0.0), ([2, 2, -2, -2], 1.0)):
+        a = at.copy()
+        a.positions += 1e-5 * np.arange(12).reshape(4, 3)  # rounding errors
+        a.set_initial_magnetic_moments(moments)
+        space['keep_symmetry'](a)
+        assert set(a.symbols) == {'Fe'} and np.allclose(a.positions - a.positions[0], at.positions, atol=1e-9)
+        stress = np.array([pull[0, 0], pull[1, 1], 0, 0, 0, 0])
+        a.constraints[0].adjust_stress(a, stress)
+        assert np.allclose(stress[:3], free * np.diag(pull), atol=1e-9)
+
+
+def test_a_recipe_runs_whole_or_not_at_all(si, monkeypatch):
+    """Its last step needs pseudopotentials. Without them the first steps must not start either."""
+    from studio import workflow
+
+    sent = []
+    monkeypatch.setattr(workflow.runner, 'create', lambda job, build: sent.append(job) or f'run{len(sent)}')
+    q = {'name': 'silicon', 'structure': S.to_dict(si), 'quality': 'quick', 'gap': 1.1}
+    build = workflow.build
+    monkeypatch.setattr(workflow, 'build', lambda job: {**build(job), 'missing': []})
+    _, ids = workflow.launch_recipe('target_full', q)
+    assert [(j['goal'], j.get('after')) for j in sent] == [
+        ('relax', None),
+        ('scf', 'run1'),
+        ('tddft', 'run1'),
+        ('dfpt', 'run1'),
+    ]
+    assert len(ids) == 4 and all(j['inherit'] for j in sent[1:])
+    sent.clear()
+    monkeypatch.setattr(
+        workflow, 'build', lambda job: {**build(job), 'missing': ['Si'] if job['goal'] == 'dfpt' else []}
+    )
+    with pytest.raises(ValueError, match='No pseudopotential file for Si'):
+        workflow.launch_recipe('target_full', q)
+    assert not sent
 
 
 @pytest.mark.parametrize('goal', M.SPIN_ORBIT['qe'])

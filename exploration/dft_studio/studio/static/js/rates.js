@@ -472,7 +472,7 @@ function rateResults(q, m, R, rerun, kept, again) {
         many
           ? table(
               ['Material', 'Events per kg year', 'Lightest mass seen', 'Gap (eV)'],
-              good.map(x => [label(x), x.d.rate_at_mass, energy(x.d.m_min), x.d.gap]),
+              good.map(x => [label(x), x.d.rate_at_mass, energy(x.d.m_min), x.d.edge ?? x.d.gap]),
               { num: [1, 2, 3], d: 3 },
             )
           : items([
@@ -639,11 +639,20 @@ function least(q, one) {
   if (q.emin) return `${fmt(q.emin, 3)} eV`;
   if (one && one.gap === 0)
     return '1 meV, because a metal has no gap. Enter the threshold of your detector above';
-  return `the gap${one && one.gap != null ? ` (${fmt(one.gap, 3)} eV)` : ''}`;
+  return `the ${indirect(one) ? 'smallest direct ' : ''}gap${one && one.gap != null ? ` (${fmt(one.gap, 3)} eV)` : ''}`;
 }
+
+/* whether the loss function of a result starts above the true gap of its material */
+const indirect = d => d && d.edge != null && d.gap - d.edge > 0.05;
 
 /* the broadening of a computed loss function leaks below the gap; that matters when only the first eV above threshold is reached */
 function nearThreshold(good, q, m) {
+  const upright = good.find(x => indirect(x.d) && q.mass < 6 * x.d.m_min && !(q.emin >= x.d.gap));
+  if (upright)
+    return h(
+      'div.msg.warn',
+      `This response comes from light, which lifts electrons straight up: it starts at ${fmt(upright.d.gap, 3)} eV, the smallest direct gap. Dark matter can also use the indirect gap of ${fmt(upright.d.edge, 3)} eV. Those events are left out, so this close to the lightest mass the true rate is higher. The calculation "Excitations (TDDFT, BSE)" with all momenta includes them.`,
+    );
   const run = good.filter(
     x =>
       String(x.s.id || '').startsWith('job:') &&

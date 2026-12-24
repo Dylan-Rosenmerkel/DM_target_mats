@@ -1167,21 +1167,22 @@ const DRAW = {
   },
   elastic(r, d) {
     const E = d.extra.elastic;
-    const L = ['xx', 'yy', 'zz', 'yz', 'xz', 'xy'];
+    const L = E.layer ? ['xx', 'yy', 'xy'] : ['xx', 'yy', 'zz', 'yz', 'xz', 'xy'];
     const body = h('div');
-    if (E.stable)
+    if (E.stable && !E.layer)
       into(body, async () => stiffnessView(await api('stiffness?id=' + encodeURIComponent(d.job.id))));
     return h(
       'div.stack',
       body,
-      more('Stiffness matrix (GPa)', 'all 36 constants', () =>
+      more(`Stiffness matrix (${E.layer ? 'N/m' : 'GPa'})`, `all ${L.length ** 2} constants`, () =>
         table(
           ['', ...L],
           E.C.map((r_, i) => [h('b', L[i]), ...r_.map(x => (Math.abs(x) < 0.05 ? '0' : fmt(x, 4)))]),
-          { num: [1, 2, 3, 4, 5, 6] },
+          { num: L.map((_, i) => i + 1) },
         ),
       ),
       E.directions &&
+        !E.layer &&
         more('Sound along special directions', 'one compression and two shear waves', () =>
           table(
             ['Direction', 'Fast (m/s)', 'Shear (m/s)', 'Shear (m/s)'],

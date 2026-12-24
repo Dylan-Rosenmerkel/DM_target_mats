@@ -390,8 +390,9 @@ def script(job):
         imp[at:at] = [
             'from ase.calculators.calculator import Calculator, all_changes',
             'from ase.calculators.mixing import SumCalculator',
-            'from ase.constraints import FixSymmetry',
+            'from ase.constraints import FixConstraint, FixSymmetry',
             'from ase.filters import FrechetCellFilter',
+            'from ase.stress import full_3x3_to_voigt_6_stress, voigt_6_to_full_3x3_stress',
         ]
     if g == 'heat':
         gpaw_heat.imports(imp, job)
@@ -436,6 +437,8 @@ def script(job):
     )
     H.append(disp)
     own = f['datasets'] if f.get('own') else datasets(xc, set(els))
+    if soc and xc == 'GLLBSC':  # its potential moves to a calculation with another functional, see gpaw_fixed
+        own = xc
     if f.get('own'):
         H.append(gpaw_own.preamble(f).strip('\n'))
     if swap:
@@ -527,7 +530,7 @@ SOC_SCF = """
 progress(1, 2, 'Spin-orbit coupling')
 es = spin_orbit(calc)                                         # on every k-point of the full grid
 gap_soc = edges(es, calc.get_bz_k_points(), nel, fermi_level(calc), 1)
-save(gap_scalar=gap, gap=gap_soc)
+{jump}save(gap_scalar=gap, gap=gap_soc)
 """
 
 
@@ -541,11 +544,15 @@ if not gap['metal']:
     homo, lumo = calc.get_homo_lumo()
     response = calc.hamiltonian.xc.response
     ks_gap, jump = response.calculate_discontinuity(response.calculate_discontinuity_potential(homo, lumo))
-    save(gap_scalar=dict(gap), gap=dict(gap, gap=gap['gap'] + float(jump), direct_gap=gap['direct_gap'] + float(jump)), discontinuity_eV=float(jump))"""
+    gap.update(gap=gap['gap'] + float(jump), direct_gap=gap['direct_gap'] + float(jump))
+    save(gap=gap, discontinuity_eV=float(jump))"""
     if o.get('density', True):
         t += '\n\n' + DENSITY.strip('\n') + '\n\n\n' + gpaw_charges.SCRIPT.strip('\n')
     if c['soc']:
-        t += '\n\n' + SOC_SCF.strip('\n')
+        jump = """if not (gap['metal'] or gap_soc['metal']):                     # the jump belongs to this gap as well
+    gap_soc.update(gap=gap_soc['gap'] + float(jump), direct_gap=gap_soc['direct_gap'] + float(jump))
+"""
+        t += '\n\n' + SOC_SCF.replace('{jump}', jump if p['functional'] == 'GLLB-SC' else '').strip('\n')
     return t
 
 
@@ -612,6 +619,18 @@ class BasisStress(Calculator):
         self.results = {'energy': 0.0, 'forces': np.zeros((len(atoms), 3)), 'stress': self.whole / atoms.get_volume()}
 
 
+def keep_symmetry(at):
+    """Hold the symmetry of `at` while it moves: rounding errors must not lower it. Atoms with different moments count as different atoms,
+    since the order of the moments may stretch the crystal along a direction that the atoms alone do not single out."""
+    each = list(zip(at.numbers.tolist(), at.get_initial_magnetic_moments().round(3).tolist()))
+    marked = at.copy()
+    marked.numbers = [1 + sorted(set(each)).index(x) for x in each]
+    rule = FixSymmetry(marked, symprec=1e-3)                  # this also takes out the rounding errors that are there already
+    at.set_cell(marked.cell)
+    at.positions = marked.positions
+    at.set_constraint(rule)
+
+
 # ---- the stress that this cutoff misses, from one calculation with a much higher one
 MOST = max(1.5 * ECUT, min(2.2 * ECUT, 1000))
 progress(0, STEPS, f'Stress at {MOST:.0f} eV, to correct the one at {ECUT:.0f} eV')
@@ -625,8 +644,32 @@ save(basis_stress_GPa=(MISSING * 160.21766).tolist())
 '''
 
 CORRECTED = """atoms.calc = SumCalculator([atoms.calc, BasisStress(MISSING, atoms.get_volume())])
-atoms.set_constraint(FixSymmetry(atoms, symprec=1e-3))        # rounding errors must not lower the symmetry on the way
+keep_symmetry(atoms)
 """
+EMPTY = '''
+
+class KeepEmpty(FixConstraint):
+    """The empty space around a layer or a ribbon has no size of its own, so no force would hold it. Only the directions along which the
+    crystal repeats (rows of the cell) take part in the relaxation of the cell."""
+
+    def __init__(self, repeats):
+        own = np.linalg.svd(repeats, full_matrices=False)[2]
+        self.inside = own.T @ own
+
+    def adjust_stress(self, atoms, stress):
+        stress[:] = full_3x3_to_voigt_6_stress(self.inside @ voigt_6_to_full_3x3_stress(stress) @ self.inside)
+
+    def adjust_cell(self, atoms, cell):
+        now = atoms.cell[:]
+        strain = np.linalg.solve(now, cell[:]) - np.eye(3)
+        cell[:] = now @ (np.eye(3) + self.inside @ strain @ self.inside)
+
+    def todict(self):
+        return {'name': 'KeepEmpty', 'kwargs': {}}
+
+
+atoms.set_constraint([*atoms.constraints, KeepEmpty(atoms.cell[REPEATS])])
+'''
 ATTACH = 'calc = attach(atoms)\n'
 LEARNER = """real = atoms.copy()                                           # what DFT sees
 calc = attach(real)
@@ -647,7 +690,12 @@ def _relax(p, s, o, f, c):
     cell = p.get('relax_cell')
     values, pressure = 'atoms.get_potential_energy(), atoms.get_forces()', ''
     if cell:
-        start, way = CORRECTED, "downhill(FrechetCellFilter(atoms), FMAX, STEPS, 'relax.log', record)"
+        empty, start = S.empty_axes(S.from_dict(s)), CORRECTED
+        if empty:
+            start += (
+                EMPTY.replace('REPEATS', repr([i for i in range(3) if i not in empty])).strip('\n') + '\n'
+            )
+        way = "downhill(FrechetCellFilter(atoms), FMAX, STEPS, 'relax.log', record)"
         end = 'atoms.set_constraint()\ncalc = attach(atoms)\n'
         pressure = ", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)"
     elif learns(c['job']):
@@ -1034,20 +1082,25 @@ save(phonons_ready=True, supercell=SUPERCELL)
 """
 
 
+def patterns(at, cubic):
+    """The strains that elastic constants need, as Voigt numbers."""
+    return [0, 3] if cubic else [0, 1, 5] if S.layer_height(at) else [0, 1, 2, 3, 4, 5]
+
+
 def _elastic(p, s, o, f, c):
     from ..structures import from_dict
 
     cubic = _cubic(s) and _axes_cubic(from_dict(s))
-    pat = [0, 3] if cubic else [0, 1, 2, 3, 4, 5]
+    pat = patterns(from_dict(s), cubic)
     free = len(s['atoms']) > 1
     return f"""
 # ---- strain the cell a little in each independent way and read the stress (stiffness = slope of stress against strain)
 DELTA = {float(o.get('strain', 0.006)):g}                    # strain amplitude
-PATTERNS = {pat}{' ' * 12}# Voigt numbers xx yy zz yz xz xy{' (cubic crystal: two are enough)' if cubic else ''}
+PATTERNS = {pat}{' ' * 12}# Voigt numbers xx yy zz yz xz xy{' (cubic crystal: two are enough)' if cubic else ' (a layer: within its plane)' if len(pat) == 3 else ''}
 start = atoms.copy()
 out = {{'patterns': PATTERNS, 'delta': DELTA, 'stress': {{}}, 'cubic': {cubic}}}
 n = 0
-for j in PATTERNS:
+{'rested = True' + chr(10) if free else ''}for j in PATTERNS:
     for sign in (1, -1):
         progress(n, 2 * len(PATTERNS), f"Strain {{'xx yy zz yz xz xy'.split()[j]}} {{sign * DELTA:+.3f}}")
         e = np.zeros((3, 3))
@@ -1057,10 +1110,10 @@ for j in PATTERNS:
         atoms = start.copy()
         atoms.set_cell(start.cell[:] @ (np.eye(3) + e), scale_atoms=True)
         calc = attach(atoms)
-        {'Downhill(atoms, logfile=None).run(fmax=' + format(min(0.003, float(p['fmax'])), 'g') + ', steps=20)       # let the atoms follow the strain' if free else 'atoms.get_potential_energy()'}
+        {'rested &= bool(Downhill(atoms, logfile=None).run(fmax=' + format(min(0.003, float(p['fmax'])), 'g') + ', steps=20))       # let the atoms follow the strain' if free else 'atoms.get_potential_energy()'}
         out['stress'][f'{{j}}{{"+" if sign > 0 else "-"}}'] = (atoms.get_stress() * 160.21766).tolist()   # GPa, Voigt order
         n += 1
-        save(elastic_raw=out, metal=is_metal(calc))
+        save(elastic_raw=out, metal=is_metal(calc){', relaxed=rested' if free else ''})
 """
 
 
@@ -1213,8 +1266,9 @@ for i, q in enumerate(CHARGES):
     v = site_potentials(calc, atoms)
     e, k = eigenvalues(calc)
     ef = float(np.max(fermi_level(calc)))
-    mean = e.mean(axis=1)                                     # level positions averaged over k
-    near = [[float(x), float(o_)] for s_ in range(e.shape[0]) for x, o_ in zip(mean[s_], np.mean([calc.get_occupation_numbers(kpt=j, spin=s_, raw=True)[:e.shape[2]] for j in range(len(k))], axis=0)) if abs(x - ef) < 4]
+    share = calc.get_k_point_weights()                        # level positions averaged over the whole zone
+    near = [[float(x), float(o_)] for s_ in range(e.shape[0])
+            for x, o_ in zip(share @ e[s_], share @ [calc.get_occupation_numbers(kpt=j, spin=s_, raw=True)[:e.shape[2]] for j in range(len(k))]) if abs(x - ef) < 4]
     charges[str(q)] = {'energy': float(energy), 'dV': float((v[use] - v0[twin[use]]).mean()), 'dV_spread': float((v[use] - v0[twin[use]]).std()), 'fermi': ef, 'levels': near, 'fmax': float(np.linalg.norm(atoms.get_forces(), axis=1).max()),
                        'moment': float(calc.get_magnetic_moment()), 'positions': atoms.get_scaled_positions().tolist()}
     save(charges=charges, nshell=int(use.sum()))
@@ -1226,7 +1280,7 @@ mu = {}
 """
             + '\n'.join(
                 f"""progress({1 + len(q) + i}, {n}, 'Reference crystal {el}')
-{_atoms('ref', r['structure'], None)}attach(ref, txt='ref_{el}.txt', kpts={{'size': {tuple(int(v) for v in r['kpts'])}, 'gamma': True}}, occupations=FermiDirac({0.1 if r.get('metal') else float(p['smearing'])}))
+{_atoms('ref', r['structure'], M.MAGMOM if p.get('spin') and el in M.MAGMOM else None)}attach(ref, txt='ref_{el}.txt', kpts={{'size': {tuple(int(v) for v in r['kpts'])}, 'gamma': True}}, occupations=FermiDirac({0.1 if r.get('metal') else float(p['smearing'])}))
 mu['{el}'] = float(ref.get_potential_energy() / len(ref))
 save(mu=mu)"""
                 for i, (el, r) in enumerate(ref.items())

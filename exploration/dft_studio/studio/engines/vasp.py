@@ -65,6 +65,10 @@ def build(job):
             ISIF=3 if p.get('relax_cell') else 2,
             EDIFFG=-float(p['fmax']),
         )
+        if p.get('relax_cell') and S.layer_height(
+            at
+        ):  # VASP 6.4.3 or newer: the empty space above a layer keeps its height
+            I['LATTICE_CONSTRAINTS'] = '.TRUE. .TRUE. .FALSE.'
     if g == 'dos':
         I.update(ISMEAR=-5, LORBIT=11, NEDOS=2001)
         I.pop('SIGMA')

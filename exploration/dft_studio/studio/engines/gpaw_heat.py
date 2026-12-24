@@ -98,7 +98,7 @@ INNER = """    calc = attach(at)
     rested = downhill(at, FMAX, STEPS, f'relax_{x:.4f}.log', at=(done, TOTAL, label))"""
 SHAPE = """    calc = attach(at)
     at.calc = SumCalculator([at.calc, BasisStress(MISSING, at.get_volume())])
-    at.set_constraint(FixSymmetry(at, symprec=1e-3))          # rounding errors must not lower the symmetry on the way
+    keep_symmetry(at)
     rested = bool(BFGS(FrechetCellFilter(at, constant_volume=True), logfile=f'relax_{x:.4f}.log').run(fmax=FMAX, steps=STEPS))"""
 
 VIBRATIONS = '''

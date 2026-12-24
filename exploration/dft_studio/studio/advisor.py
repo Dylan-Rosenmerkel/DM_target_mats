@@ -787,7 +787,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     }
 
 
-def physics(gap_eV, density=None):
+def physics(gap_eV):
     """Dark-matter numbers that follow from the gap alone. Halo: v_E 232 + v_esc 544 km/s, as in src/dmtargets/constants.py."""
     if not gap_eV or gap_eV <= 0:
         return None
@@ -953,6 +953,23 @@ def validate(at, p, goal):
             W(
                 'A single layer: only its lengths in the plane follow the temperature. Waves across the layer make it shrink when it is warmed, and they need a large supercell.'
             )
+    empty = S.empty_axes(at)
+    if goal == 'relax' and p.get('relax_cell') and kind == 'molecule':
+        E('The box around a molecule is empty space: it has no size of its own. Relax the atoms only.')
+    elif (
+        goal == 'relax'
+        and p.get('relax_cell')
+        and empty
+        and en['id'] != 'gpaw'
+        and S.layer_height(at) is None
+    ):
+        E(
+            f'{en["name"]} can hold the empty space only for a layer that lies flat, with the empty space along z. Use GPAW, or relax the atoms only.'
+        )
+    if goal in ('elastic', 'eos') and (kind == 'molecule' or len(empty) > 1):
+        E('Made for crystals and single layers: the cell of anything else is empty space.')
+    elif goal == 'elastic' and empty and S.layer_height(at) is None:
+        E('Made for layers that lie flat: turn the structure so that the empty space is along z.')
     if goal == 'conduct':
         if S.empty_axes(at):
             E(

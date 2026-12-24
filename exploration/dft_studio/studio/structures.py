@@ -88,7 +88,7 @@ def from_dict(d):
         if d.get('spacegroup') not in (None, '') and not d.get(
             'cell'
         ):  # with a full cell every atom is already listed
-            from ase.spacegroup import crystal
+            from ase.spacegroup import Spacegroup, crystal
 
             sg = d['spacegroup']
             sg = int(sg) if str(sg).strip().isdigit() else str(sg).strip()
@@ -100,10 +100,9 @@ def from_dict(d):
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
                 # ase uses origin choice 1 by default; the International Tables / most papers list choice 2 for these groups
-                num = sg if isinstance(sg, int) else None
-                if num is not None and not 1 <= num <= 230:
+                if isinstance(sg, int) and not 1 <= sg <= 230:
                     raise StructureError('space-group number must be 1-230')
-                setting = int(d.get('setting') or (2 if num in ORIGIN2 else 1))
+                setting = int(d.get('setting') or (2 if Spacegroup(sg).no in ORIGIN2 else 1))
                 at = crystal(
                     els,
                     basis=xyz,
@@ -392,6 +391,14 @@ def vacuum_axis(at, width=7.0):
     """The cell direction along which a single layer is surrounded by empty space, or None for a crystal, a ribbon and a molecule."""
     empty = empty_axes(at, width)
     return empty[0] if len(empty) == 1 else None
+
+
+def layer_height(at):
+    """Height (A) of the cell of a single layer that lies flat, with the empty space along z; None for everything else. What a program gives for each
+    unit of volume times this height is the value for each unit of area."""
+    c = at.cell[:]
+    flat = np.abs(c[:2, 2]).max() < 1e-4 * abs(c[2, 2]) and np.abs(c[2, :2]).max() < 1e-4 * abs(c[2, 2])
+    return float(abs(c[2, 2])) if flat and vacuum_axis(at) == 2 else None
 
 
 def path_options(at, path=None):
@@ -799,9 +806,13 @@ def _basis(cell, hkl):
 
 def recut(at, hkl):
     """The same crystal described by a cell whose first two vectors lie in the (hkl) plane (in xy); the third is generally tilted."""
-    B = _basis(at.cell[:], hkl)
-    C = B @ at.cell[:]
-    f = at.get_scaled_positions() @ np.linalg.inv(B)
+    hand = (
+        1 if np.linalg.det(at.cell[:]) > 0 else -1
+    )  # with all three edges reversed, a left-handed cell is a right-handed one
+    cell = hand * at.cell[:]
+    B = _basis(cell, hand * np.array(hkl))
+    C = B @ cell
+    f = hand * at.get_scaled_positions() @ np.linalg.inv(B)
     e1 = C[0] / np.linalg.norm(C[0])
     e3 = np.cross(C[0], C[1])
     e3 /= np.linalg.norm(e3)

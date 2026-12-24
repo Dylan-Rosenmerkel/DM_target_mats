@@ -108,6 +108,10 @@ def view(folder):
         raise ValueError(
             'These elastic constants do not describe a stable crystal, so there is nothing to draw.'
         )
+    if E.get('layer'):
+        raise ValueError(
+            'These bodies are drawn for crystals. A layer has its stiffness within the plane only.'
+        )
     axes = plasmons.conventional(at) @ at.cell[:]
     n = directions()
     x = along(E['C'], E['density'], n)

@@ -21,7 +21,7 @@ python -m studio --port 9000 --no-browser
 
 On a remote machine, forward the port: `ssh -L 8765:127.0.0.1:8765 you@machine`.
 
-**Needed for the page itself**: Python ≥ 3.10 with `numpy scipy ase spglib`. Browsing materials, building surfaces and
+**Needed for the page itself**: Python ≥ 3.10 with `numpy scipy ase spglib` (NumPy 2 or newer). Browsing materials, building surfaces and
 interfaces, the toolbox, the Rate Lab and the finished example runs work with only that.
 
 **Needed to run calculations**: nothing more for simple crystals: the built-in engine (`studio/planewave`) is part of Studio and needs only a

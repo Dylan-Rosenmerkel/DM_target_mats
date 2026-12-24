@@ -35,7 +35,8 @@ def carried(calc, **kw):
 
     V, n = whole(ham.vt_sG), whole(old.density.nt_sG)
     H, D = matrices(ham.dH_asp, unpack_hermitian), matrices(old.density.D_asp, unpack_density)
-    new = calculator(xc=ham.xc.get_setup_name(), gpts=ham.gd.N_c, nbands=old.get_number_of_bands(), txt='carried.txt')
+    name = ham.xc.get_setup_name()                            # the newer code has no functional called GLLBSC, only its datasets
+    new = calculator(xc='PBE' if name == 'GLLBSC' else name, gpts=ham.gd.N_c, nbands=old.get_number_of_bands(), txt='carried.txt')
     new.create_new_calculation(atoms)
     dft = new.dft
     assert [s.ni for s in dft.setups] == [s.ni for s in old.setups], 'different datasets'
@@ -125,6 +126,10 @@ def adapt(functional, text):
         helpers = EXCHANGE + ('' if functional['id'].startswith('HSE') else LONG_RANGE)
         text = text.replace("calc.write('ground.gpw')", "calc.write('ground.gpw', 'all')")
         return helpers, re.sub(r'(\w+)\.fixed_density\(', r'fixed_density(\1, ', text)
+    if (
+        functional['id'] in ('TB09', 'GLLB-SC') and 'spin_orbit(calc)' in text
+    ):  # which GPAW has for the newer code only
+        return CARRIED, text.replace('spin_orbit(calc)', 'spin_orbit(carried(calc))')
     if functional['id'] == 'TB09' and ('.fixed_density(' in text or 'calc.dft' in text):
         start = 'nspin = calc.get_number_of_spins()\n'
         if start not in text:

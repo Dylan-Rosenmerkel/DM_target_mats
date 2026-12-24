@@ -40,6 +40,7 @@ from gpaw.response import fxc_kernels
 from gpaw.response.coulomb_kernels import CoulombKernel
 from gpaw.response.density_kernels import DensityXCKernel
 from gpaw.response.df import Chi0DysonEquations, DielectricFunction
+from scipy.integrate import trapezoid
 
 KERNELS = {kernels}
 {scissor}
@@ -104,7 +105,7 @@ def respond(chi0, kernel, axis='x', truncation='0D' if MOLECULE else None):
 
 def f_sum(loss):
     """Electrons counted by the f-sum rule: V / (2 pi^2 a) int w L(w) dw with e^2 = 14.3996 eV A, hbar^2/m = 7.61996 eV A^2."""
-    return volume * np.trapezoid(w * loss.T, w) / (2 * np.pi**2 * 14.3996448 * 7.61996424)
+    return volume * trapezoid(w * loss.T, w) / (2 * np.pi**2 * 14.3996448 * 7.61996424)
 
 
 progress(1, STEPS, 'Response at long wavelength')

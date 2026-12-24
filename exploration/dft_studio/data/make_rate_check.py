@@ -3,7 +3,8 @@
 Compares, for the materials with a full loss-function table in this repository,
 
   penn      the optical (q -> 0) loss function of the same table, extended to finite momentum with the Penn
-            algorithm: what the Rate Lab does with the result of an optics run
+            algorithm: what the Rate Lab does with the result of an optics run. Light lifts electrons straight up,
+            so this response starts at the smallest direct gap, taken here from where the loss sets in
   estimate  the one-oscillator model from gap, density and structure only: no DFT at all
 
 with the full table. Writes data/rate_estimate_check.json: {material: {method: {mediator: [ratio to the full
@@ -12,6 +13,8 @@ table, one per mass]}}}. Takes 1 to 2 minutes. Material names as arguments restr
 
 import os
 import sys
+
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -34,10 +37,16 @@ def structures():
     return out
 
 
+def onset(full):
+    """Where the optical loss function reaches 0.1 % of its maximum (eV), or the gap if that is larger."""
+    loss = full['elf0']
+    return max(full['gap'], float(full['w0'][np.argmax(loss > 1e-3 * loss.max())]))
+
+
 def compare(package, record):
     full = dm.load(package['id'])
     methods = {
-        'penn': dict(dm.penn(full['w0'], full['elf0'], full['gap']), density=full['density']),
+        'penn': dict(dm.penn(full['w0'], full['elf0'], onset(full)), density=full['density']),
     }
     if record:
         methods['estimate'] = dm.from_structure(S.from_dict(record), full['gap'])

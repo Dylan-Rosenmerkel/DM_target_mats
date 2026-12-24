@@ -205,6 +205,39 @@ def optics(o, volume=None, nval=None):
 
 
 # ---------------------------------------------------------------- elastic constants
+def layer_elastic(C, at, height, pressure):
+    """The same for a single layer, for each length of its edge instead of each area (N/m), so that the empty space in the cell drops out:
+    C for the strains xx, yy, xy. C: the 6 x 6 matrix of the cell, GPa; height: of the cell, A."""
+    plane = np.ix_([0, 1, 5], [0, 1, 5])
+    c = C[plane] * height / 10  # 1 GPa A = 0.1 N/m
+    out = {
+        'layer': True,
+        'C': np.round((c + c.T) / 2, 3).tolist(),
+        'asymmetry': float(np.abs(c - c.T).max()),
+        'stable': bool(np.linalg.eigvalsh(c + c.T).min() > 0),
+        'pressure_GPa': pressure,
+    }
+    if not out['stable']:
+        return out
+    q = np.linalg.inv((c + c.T) / 2)
+    rho = at.get_masses().sum() * 1660.53906660 / at.get_volume()
+    inside = np.zeros((6, 6))
+    inside[plane] = (C[plane] + C[plane].T) / 2
+    speeds = {'x': [1, 0, 0], 'y': [0, 1, 0], 'x+y': [1, 1, 0]}
+    return {
+        **out,
+        'area': float(1 / (q[0, 0] + q[1, 1] + 2 * q[0, 1])),
+        'young': [float(1 / q[0, 0]), float(1 / q[1, 1])],
+        'nu': [float(-q[0, 1] / q[0, 0]), float(-q[0, 1] / q[1, 1])],
+        'shear': float(1 / q[2, 2]),
+        # the empty space thins out the mass and the stiffness alike. The third speed is zero: nothing here resists bending
+        'directions': {k: _christoffel(inside, np.array(v, float), rho)[1:] for k, v in speeds.items()},
+        'longitudinal_GPa': float(
+            (C[0, 0] + C[1, 1]) / 2
+        ),  # of the cell with its empty space, as the density of states counts
+    }
+
+
 def elastic(raw, at):
     """Stiffness tensor C (GPa, Voigt order xx yy zz yz xz xy) and what follows from it."""
     st, d = raw['stress'], raw['delta']
@@ -220,9 +253,11 @@ def elastic(raw, at):
         C[:3, :3] = b
         C[[0, 1, 2], [0, 1, 2]] = a
         C[[3, 4, 5], [3, 4, 5]] = c
+    s0 = [np.mean([st[f'{j}+'][i] + st[f'{j}-'][i] for j in P]) / 2 for i in range(3)]
+    if height := S.layer_height(at):
+        return layer_elastic(C, at, height, float(-np.mean(s0[:2])))
     asym = float(np.abs(C - C.T).max())
     C = (C + C.T) / 2
-    s0 = [np.mean([st[f'{j}+'][i] + st[f'{j}-'][i] for j in P]) / 2 for i in range(3)]
     ev = np.linalg.eigvalsh(C)
     out = {
         'C': np.round(C, 3).tolist(),
@@ -641,11 +676,33 @@ def best_gap(r):
     return grid if (grid or {}).get('gap') is not None and grid['gap'] < path['gap'] - 0.002 else path
 
 
+def layer_items(E):
+    """What layer_elastic() found, for the page."""
+    a, b = E['young']
+    alike = abs(a - b) < 0.01 * max(a, b)
+    side = (('', a, E['nu'][0]),) if alike else ((' along x', a, E['nu'][0]), (' along y', b, E['nu'][1]))
+    out = [item('Area modulus', E['area'], 'N/m', 'Resistance against being stretched in both directions')]
+    for name, y, nu in side:
+        out += [
+            item(
+                "Young's modulus" + name, y, 'N/m', 'Force on each length of edge, for each part of stretch'
+            ),
+            item("Poisson's ratio" + name, nu, '', 'How much narrower the layer gets when it is pulled'),
+        ]
+    out.append(item('Shear modulus', E['shear'], 'N/m'))
+    for name, v in E['directions'].items():
+        out.append(
+            item(f'Sound speeds along {name}', ' / '.join(f'{x:.0f}' for x in v), 'm/s', 'Within the plane')
+        )
+    return out
+
+
 def usual_constants(at):
-    """Lattice constants of the usual cell of a crystal, [(name, Angstrom)], each different length once."""
-    out = []
-    for n, x in zip('abc', S.conventional(at).cell.lengths(), strict=False):
-        if not any(abs(x - y) < 2e-3 for _, y in out):
+    """Lattice constants of the usual cell of a crystal, [(name, Angstrom)], each different length once and none across empty space."""
+    out, usual = [], S.conventional(at)
+    empty = S.empty_axes(usual)
+    for i, (n, x) in enumerate(zip('abc', usual.cell.lengths(), strict=False)):
+        if i not in empty and not any(abs(x - y) < 2e-3 for _, y in out):
             out.append((n, float(x)))
     return out
 
@@ -680,15 +737,18 @@ def relaxation(relax):
     if a.get('pos') and b.get('pos'):
         d = np.array(b['pos']) - np.array(a['pos'])
         moved = float(np.linalg.norm((d - np.round(d)) @ q, axis=1).max())
-    usual = []
+    usual, size = [], 'volume'
     if relax.get('cell') and b.get('pos'):
-        usual = usual_constants(Atoms(relax['symbols'], cell=q, scaled_positions=b['pos'], pbc=True))
+        end = Atoms(relax['symbols'], cell=q, scaled_positions=b['pos'], pbc=True)
+        usual = usual_constants(end)
+        size = {0: 'volume', 1: 'area'}.get(len(S.empty_axes(end)), 'length')
     return {
         'before': np.linalg.norm(p, axis=1).tolist(),
         'after': np.linalg.norm(q, axis=1).tolist(),
         'usual': usual,
         'volume': float(100 * (abs(np.linalg.det(q)) / abs(np.linalg.det(p)) - 1)),
         'moved': moved,
+        'size': size,  # what 'volume' measures: the height of empty space does not change
     }
 
 
@@ -828,7 +888,7 @@ def sections(job, r, folder):
             I += [
                 item(f'Lattice constant {n}', x, 'A', 'Of the usual cell of this crystal')
                 for n, x in c['usual']
-            ] + [item('Volume change', round(c['volume'], 2), '%', 'From the start')]
+            ] + [item(f'{c["size"].capitalize()} change', round(c['volume'], 2), '%', 'From the start')]
         elif c['moved'] is not None:
             I.append(item('Largest atom movement', _small(c['moved']), 'A'))
         I += [
@@ -867,6 +927,7 @@ def sections(job, r, folder):
     if (r.get('eos') or {}).get('V0'):
         e = r['eos']
         x = extra['eos'] = equation_of_state(e, at)
+        height = S.layer_height(at)
         note = f'Of the usual cell. {100 * (e["scale"] - 1):+.2f} % from the starting structure'
         out.append(
             {
@@ -876,15 +937,29 @@ def sections(job, r, folder):
                     item(f'Lattice constant {n}', v, 'A', '' if i else note)
                     for i, (n, v) in enumerate(x['usual'])
                 ]
+                + (
+                    [
+                        # B counts volumes, which here are mostly empty: area = volume^(2/3) in this scan
+                        item(
+                            'Area modulus',
+                            9 / 4 * e['B_GPa'] * height * e['scale'] / 10,
+                            'N/m',
+                            'Resistance of the layer against being stretched in both directions',
+                        ),
+                    ]
+                    if height
+                    else [
+                        item('Bulk modulus', e['B_GPa'], 'GPa', 'Resistance against compression'),
+                        item('Volume', e['V0'] / e['natoms'], 'A^3/atom'),
+                        item(
+                            'Pressure derivative of the bulk modulus',
+                            round(x['B1'], 2),
+                            '',
+                            'Between 3 and 6 for most crystals',
+                        ),
+                    ]
+                )
                 + [
-                    item('Bulk modulus', e['B_GPa'], 'GPa', 'Resistance against compression'),
-                    item('Volume', e['V0'] / e['natoms'], 'A^3/atom'),
-                    item(
-                        'Pressure derivative of the bulk modulus',
-                        round(x['B1'], 2),
-                        '',
-                        'Between 3 and 6 for most crystals',
-                    ),
                     item('Points off the fitted curve', _small(x['miss']), 'meV/atom', 'Typical distance'),
                 ],
             }
@@ -968,6 +1043,8 @@ def sections(job, r, folder):
                     'yes' if E['stable'] else 'no: at least one strain lowers the energy',
                 )
             ]
+            if E.get('young'):
+                I += layer_items(E)
             if E.get('K'):
                 I += [
                     item('Bulk modulus', E['K'], 'GPa', f'Voigt {E["KV"]:.1f}, Reuss {E["KR"]:.1f}'),
@@ -1224,6 +1301,12 @@ def trust(job, r, st, extra):
         add(
             'info', 'Computed elsewhere', 'This kind of file does not say whether the program ended normally.'
         )
+    else:
+        add(
+            'ok' if fin else 'warn',
+            'Run finished' if fin else 'Not finished',
+            'Every step ended normally.' if fin else 'Numbers shown so far are partial.',
+        )
     model = r.get('wannier') or {}
     weakest = (model.get('window') or {}).get('weakest')
     if weakest is not None and weakest < 0.3:
@@ -1240,12 +1323,6 @@ def trust(job, r, st, extra):
             'The orbitals broke a symmetry',
             f'At momenta that the symmetry of the crystal makes alike, the energies of the model differ by up to {off:.0f} meV. Speeds, curvature and spins are off '
             'there as well. Repeat with a finer grid for the orbitals.',
-        )
-    else:
-        add(
-            'ok' if fin else 'warn',
-            'Run finished' if fin else 'Not finished',
-            'Every step ended normally.' if fin else 'Numbers shown so far are partial.',
         )
     out += (away or {}).get('notes') or []
     mol = job.get('molecule')
@@ -1417,6 +1494,8 @@ def trust(job, r, st, extra):
             'Atoms are at rest' if r['relaxed'] else 'Atoms were still moving',
             'The forces on the atoms reached the target.'
             if r['relaxed']
+            else 'The relaxation stopped before the forces reached the target. Relax the crystal first, or repeat the run with a higher cutoff.'
+            if g == 'elastic'
             else 'The relaxation stopped after 60 steps, before the forces reached the target. Relax the result once more.',
         )
     if r.get('converged') is not None:
@@ -1480,11 +1559,11 @@ def trust(job, r, st, extra):
             ),
             None if q < 1 else relax(True),
         )
-        if not job['params'].get('_cubic') and x['asymmetry'] > 3:
+        if x['asymmetry'] > 3:
             add(
                 'warn',
                 'Asymmetry of the stiffness matrix',
-                f'{x["asymmetry"]:.1f} GPa between C_ij and C_ji: the size of the numerical noise.',
+                f'{x["asymmetry"]:.1f} {"N/m" if x.get("layer") else "GPa"} between C_ij and C_ji: the size of the numerical noise.',
             )
     x = extra.get('phonons')
     if x:
@@ -1515,7 +1594,7 @@ def trust(job, r, st, extra):
                 'Polar crystal',
                 'The splitting between longitudinal and transverse optical modes at long wavelength is not included (it needs Born charges). The DFPT goal includes it.',
             )
-    if p.get('_strain') or g == 'interface':
+    if g == 'interface':
         i = extra.get('interface')
         if i:
             m = max(i['flatA'], i['flatB'])
@@ -1649,7 +1728,7 @@ def tables(job, r, extra):
         T['dos'] = '\n'.join(
             [
                 row(
-                    'energy_eV',
+                    'energy_from_band_top_or_fermi_eV',
                     *[f'total{i + 1}' if len(d['total']) > 1 else 'total' for i in range(len(d['total']))],
                     *P,
                 )
@@ -1688,7 +1767,12 @@ def tables(job, r, extra):
             + [row(*v) for v in zip(t['T'], t['Cv'], t['S'], t['F'])]
         )
     if (extra.get('elastic') or {}).get('C'):
-        T['elastic_GPa'] = '\n'.join(['xx,yy,zz,yz,xz,xy'] + [row(*v) for v in extra['elastic']['C']])
+        name, head = (
+            ('elastic_N_per_m', 'xx,yy,xy')
+            if extra['elastic'].get('layer')
+            else ('elastic_GPa', 'xx,yy,zz,yz,xz,xy')
+        )
+        T[name] = '\n'.join([head] + [row(*v) for v in extra['elastic']['C']])
     if r.get('eos'):
         T['eos'] = '\n'.join(['volume_A3,energy_eV'] + [row(*v) for v in zip(r['eos']['V'], r['eos']['E'])])
     if r.get('relax'):

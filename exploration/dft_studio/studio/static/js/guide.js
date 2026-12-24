@@ -1394,7 +1394,7 @@ This form, with screening included, holds for everything that couples to the ele
 ## Where the response comes from
 
 - **TDDFT with all momenta**: complete, with direction. The best choice, hours of computing.
-- **Optical loss function**: only q = 0 is computed, larger momenta follow from a model (Penn). Good to a factor of 1.5 to 3 for light mediators; less so for heavy ones, see the table in the Rate Lab.
+- **Optical loss function**: only q = 0 is computed, larger momenta follow from a model (Penn). For light mediators and masses from 10 MeV it agrees with the full response of silicon and lies 1.5 to 3.6 times too high for eight other crystals. Heavy mediators and masses close to the lightest one are less certain, see the table in the Rate Lab.
 - **Estimate**: from the gap and the density alone. For a first look.
 
 ## Reading the plots

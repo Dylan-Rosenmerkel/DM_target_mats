@@ -8,6 +8,7 @@ import numpy as np
 from ase.data import atomic_numbers
 
 from .. import methods as M
+from .. import structures as S
 from ..files import read_text
 from .qe import HA, _f, bandpath, choose_pseudos, edges  # noqa: F401
 
@@ -73,7 +74,8 @@ def build(job):
         L += [
             '# ---- relaxation',
             'ionmov 2',
-            f'optcell {2 if p.get("relax_cell") else 0}',
+            # 9: the third edge stays, it only spans the empty space above a layer
+            f'optcell {(9 if S.layer_height(S.from_dict(s)) else 2) if p.get("relax_cell") else 0}',
             f'ntime {int(o.get("max_steps", 60))}',
             f'tolmxf {p["fmax"] / HA * BOHR:.3e}',
             f'toldff {p["fmax"] / HA * BOHR / 20:.3e}',

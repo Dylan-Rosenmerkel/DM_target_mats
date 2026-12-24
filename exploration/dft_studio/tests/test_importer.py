@@ -198,8 +198,12 @@ def test_rates_from_a_vasp_dielectric_function(work, tmp_path, top):
     )
     jid = importer.add([str(p)])['ids'][0]
     here, there = (dm.run({'model': 'dark_photon', 'source': 'job:' + i}) for i in (jid, 'example-Si-optics'))
-    a, b = np.array(here['rate']), np.array(there['rate'])
-    assert (b > 0).sum() > 10 and there['warning'] is None
+    mass, F = (
+        np.geomspace(1e6, 1e9, 12),
+        dm.form('dark_photon', {}),
+    )  # the runs know different gaps, so their pages start at different masses
+    a, b = (np.array([dm.rate(dm.load('job:' + i), m, F) for m in mass]) for i in (jid, 'example-Si-optics'))
+    assert (b > 0).sum() > 9 and there['warning'] is None
     if top == 60:
         assert a == pytest.approx(b, rel=1e-2) and here['warning'] is None
     else:
@@ -382,6 +386,7 @@ def test_any_program_that_ase_reads(work, si, tmp_path):
     assert p['kpts'] is None and p['ecut'] is None and p['functional'] == 'unknown'
     titles = {t['title'] for t in d['trust']}
     assert {'k-points not known', 'Functional not recognised', 'Computed elsewhere'} <= titles
+    assert 'Run finished' not in titles  # nobody knows
     assert workflow.listing()[0]['headline'] == 'atoms moved by 0.040 A'
     workflow.sheet(None)
 

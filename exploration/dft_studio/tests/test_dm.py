@@ -108,3 +108,39 @@ def test_rates_of_a_metal():
 def r_plasma(at):
     """Plasma energy of the outer electrons (hartree)."""
     return math.sqrt(4 * math.pi * dm.valence(at) / (at.get_volume() / 0.529177**3))
+
+
+# ---------------------------------------------------------------- what counts as an event
+SILICON = {'model': 'dark_photon', 'source': 'job:example-Si-optics', 'mass': 1e7}
+
+
+def test_the_headline_counts_from_the_chosen_energy():
+    all_, some = dm.run(SILICON), dm.run({**SILICON, 'emin': 10})
+    w, d = (np.array(all_['spectrum'][k]) for k in ('w', 'dR'))
+    above = np.interp(np.linspace(10, w[-1], 4000), w, d)
+    assert some['rate_at_mass'] == pytest.approx(np.trapezoid(above, np.linspace(10, w[-1], 4000)), rel=0.01)
+    assert all_['rate_at_mass'] == pytest.approx(np.trapezoid(d, w), rel=0.01)
+    assert sum(p['rate'] for p in some['pairs']) < 1.02 * some['rate_at_mass'] < all_['rate_at_mass']
+    assert some['m_min'] == pytest.approx(2 * 10 / (C.vE + C.vesc) ** 2)
+    light = dm.run({'model': 'absorb_vector', 'source': SILICON['source'], 'emin': 5})
+    assert min(light['masses']) == pytest.approx(5)  # an absorbed particle gives up its whole mass
+    with pytest.raises(ValueError, match='ends at'):
+        dm.run({'model': 'absorb_vector', 'source': SILICON['source'], 'emin': 1e4})
+
+
+def test_an_indirect_gap_sets_the_lightest_mass_and_the_pairs():
+    """The response to light starts at the smallest direct gap; a particle that brings momentum needs the indirect one only."""
+    r, x = dm.load(SILICON['source']), dm.run(SILICON)
+    assert r['gap'] > r['edge'] + 1
+    assert x['m_min'] == pytest.approx(2 * r['edge'] / (C.vE + C.vesc) ** 2)
+    w, d = (np.array(x['spectrum'][k]) for k in ('w', 'dR'))
+    one = w < 4 * r['edge']  # the second pair costs three gaps more
+    assert x['pairs'][0]['rate'] == pytest.approx(float((d * np.gradient(w))[one].sum()))
+    assert (
+        dm.rate(r, 1.05 * x['m_min'], dm.form('dark_photon', {})) == 0
+    )  # what the page then says, in rates.js
+
+
+def test_a_large_energy_loss_needs_a_heavy_particle():
+    x = dm.run({**SILICON, 'model': 'inelastic', 'params': {'delta': 1e5}, 'mass': 1e11})
+    assert x['masses'][0] < x['masses'][-1] and x['m_min'] > 1e9

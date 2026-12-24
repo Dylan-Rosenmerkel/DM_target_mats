@@ -447,7 +447,10 @@ def build(job):
             'relax',
             'Relaxation',
             'vc-relax' if p.get('relax_cell') else 'relax',
-            cellnl={} if p.get('relax_cell') else None,
+            # empty space has no size of its own; advisor.validate() lets only flat layers through
+            cellnl={'cell_dofree': '2Dxy' if S.layer_height(S.from_dict(s)) else None}
+            if p.get('relax_cell')
+            else None,
         )
         if p.get('relax_cell'):
             meta['fresh'] = (
@@ -536,10 +539,10 @@ def build(job):
         for i, v in enumerate(xs):
             D.pw(f'vol{i}', f'Lattice scaled by {v:.3f}', s=_scaled(s, v), prefix=f'v{i}')
     elif g == 'elastic':
-        from .gpaw import _axes_cubic, _cubic
+        from .gpaw import _axes_cubic, _cubic, patterns
 
         cub = _cubic(s) and _axes_cubic(S.from_dict(s))
-        pat = [0, 3] if cub else [0, 1, 2, 3, 4, 5]
+        pat = patterns(S.from_dict(s), cub)
         d = float(o.get('strain', 0.006))
         meta.update(patterns=pat, delta=d, cubic=bool(cub))
         for j in pat:
@@ -856,7 +859,8 @@ def relax_frames(text, cell0, symbols):
             if 'tau(' in l
         ]
     for b in blk[1:]:
-        e = float(re.search(r'!\s+total energy\s+=\s+(-?[\d.]+)', b)[1]) * RY
+        # hybrids: an energy for each round of the exchange, the last one is that of all of them together
+        e = float(re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', b)[-1]) * RY
         fr = re.findall(r'atom\s+\d+ type\s+\d+\s+force =\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)', b)
         fr = fr[: len(symbols)]
         fm = max(np.linalg.norm(np.array(v, float)) for v in fr) * RY / BOHR if fr else None
@@ -880,6 +884,13 @@ def relax_frames(text, cell0, symbols):
         if a:
             pos = [[float(v) for v in l.split()[1:4]] for l in a[1].splitlines() if l.strip()][: len(symbols)]
     return F, cell.tolist(), pos
+
+
+def rested(text):
+    """Whether the search for the resting places of the atoms got there; None before its end, and for runs that moved none."""
+    if 'bfgs converged' in text:
+        return True
+    return False if 'JOB DONE' in text and 'BFGS Geometry Optimization' in text else None
 
 
 def relaxation(job, text):
@@ -1136,6 +1147,9 @@ def _collect(folder, job):
                         a[0, 1],
                     ]  # QE prints minus the stress, in kbar
         R['elastic_raw'] = {'patterns': m['patterns'], 'delta': m['delta'], 'cubic': m['cubic'], 'stress': S}
+        ends = [rested(rd(f'strain{j}{c}.out')) for j in m['patterns'] for c in 'pm']
+        if None not in ends and len(sy) > 1:
+            R['relaxed'] = all(ends)
     elif g == 'phonons':
         F = []
         for i in range(m['ndisp']):
@@ -1203,4 +1217,6 @@ def _collect(folder, job):
             )
             if 'forces' in x:
                 R['forces'] = x['forces'].tolist()
+            if rested(rd('cell.out')) is not None:
+                R['relaxed'] = rested(rd('cell.out'))
     return R

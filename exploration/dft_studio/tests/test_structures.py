@@ -299,3 +299,28 @@ def test_repeats():
     # a long cell is repeated across its short edges only
     assert S.repeats(np.diag([3.0, 4.0, 21.0]), 5, [], 10.0) == [4, 3, 1]
     assert S.repeats(np.diag([12.0, 13.0, 14.0]), 500, [], 10.0, 100) == [1, 1, 1]
+
+
+@pytest.mark.parametrize('group', [227, 'F d -3 m', 'Fd-3m'])
+def test_a_space_group_by_number_or_by_name(group):
+    """Both mean the origin that papers use (choice 2 of the International Tables), where diamond has its atoms at 1/8."""
+    diamond = S.from_dict(
+        {'cellpar': [5.431] * 3 + [90] * 3, 'spacegroup': group, 'sites': [['Si', 0.125, 0.125, 0.125]]}
+    )
+    assert len(diamond) == 8
+    assert S.min_distance(diamond)['d'] == pytest.approx(5.431 * 3**0.5 / 4)
+
+
+@pytest.mark.parametrize('plane', [(0, 0, 1), (1, 1, 0), (1, 1, 1)])
+def test_a_left_handed_cell_gives_the_same_surface(nickel_oxide, plane):
+    turned = Atoms(
+        nickel_oxide.symbols,
+        cell=nickel_oxide.cell[[1, 0, 2]],
+        scaled_positions=nickel_oxide.get_scaled_positions()[:, [1, 0, 2]],
+        magmoms=nickel_oxide.get_initial_magnetic_moments(),
+        pbc=True,
+    )
+    assert np.linalg.det(turned.cell[:]) * np.linalg.det(nickel_oxide.cell[:]) < 0
+    a, b = S.slab(nickel_oxide, plane), S.slab(turned, plane)
+    assert len(a) == len(b)
+    assert a.info['thickness'] == pytest.approx(b.info['thickness'])

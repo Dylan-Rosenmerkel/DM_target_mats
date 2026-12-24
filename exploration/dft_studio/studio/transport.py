@@ -561,4 +561,8 @@ def constants(extra):
         out['eps_inf'] = float(np.mean([d['eps_inf'] for d in o['dirs'].values()]))
     if el and el.get('K'):
         out['stiffness'] = float(el['K'] + 4 / 3 * el['G'])
+    elif el and el.get(
+        'longitudinal_GPa'
+    ):  # a layer: of its cell, empty space included, like the density of states
+        out['stiffness'] = el['longitudinal_GPa']
     return out

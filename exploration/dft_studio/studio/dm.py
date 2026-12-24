@@ -216,7 +216,8 @@ _CACHE = {}
 
 
 def load(src):
-    """{W(q, w), gap, density, name, w0, elf0, eps2} for a source id: 'pkg:<path>' or 'job:<id>' (optics run) or a dict of model parameters."""
+    """{W(q, w), gap, density, name, w0, elf0, eps2} for a source id: 'pkg:<path>' or 'job:<id>' (optics run) or a dict of model parameters.
+    gap: the smallest energy in W. edge, if it is there: the true gap, when W starts higher."""
     if isinstance(src, dict):  # {structure, gap, eps_inf}: the no-DFT estimate
         from . import structures as S
 
@@ -275,13 +276,13 @@ def load(src):
         elf = np.mean([D[a]['elf'] for a in D], axis=0)
         e2 = np.mean([D[a]['eps2'] for a in D], axis=0)
         g = r.get('gap') or {}
-        gap = (
-            0.0
-            if g.get('metal')
-            else (g.get('direct_gap') or g.get('gap') or 0.0) + (O.get('scissor') or 0.0)
-        )
+        # light lifts electrons straight up, so the loss function starts at the smallest direct gap: what lies below is line width, not strength.
+        # A particle may use the smaller indirect gap; the Penn algorithm knows nothing about those events
+        edge = 0.0 if g.get('metal') or not g.get('gap') else g['gap'] + (O.get('scissor') or 0.0)
+        gap = edge and max(edge, (g.get('direct_gap') or g['gap']) + (O.get('scissor') or 0.0))
         return dict(
             penn(w, elf, gap),
+            edge=edge,
             density=at.get_masses().sum() * 1.66053907 / at.get_volume(),
             name=j['name'],
             eps2=e2,
@@ -653,7 +654,12 @@ def run(req):
     if mid['channel'] == 'absorption':
         if r['gap'] <= 0:
             out['warning'] = FREE_CARRIERS
-        m = np.geomspace(max(r['gap'], 0.02), r['w0'][-1], 260)
+        least = max(r['gap'], 0.02, float(req.get('emin') or 0))
+        if least >= r['w0'][-1]:
+            raise ValueError(
+                f'The loss function ends at {r["w0"][-1]:.0f} eV, below the lowest energy counted.'
+            )
+        m = np.geomspace(least, r['w0'][-1], 260)
         if mid.get('own'):  # the strength may depend on the energy; the reach is that of a constant one
             u = absorption(r, m, 'unscreened' if mid['bare'] else 'absorb_vector', 1.0)
             R = u * interactions.strength(mid, p)(m, m) ** 2
@@ -676,8 +682,9 @@ def run(req):
     de = p.get('delta', 0.0) if law == 'inelastic' else 0.0
     emin = float(req.get('emin') or 0) or None
     ms = float(req.get('mass', 1e7))
-    lo = 2 * max(r['gap'] + de, LEAST) / (C.vE + C.vesc) ** 2 * 1.02
-    M = np.geomspace(max(lo, 1e3), 1e6 if r.get('phonon') else 1e9, 34)
+    edge = r.get('edge', r['gap'])
+    lo = 2 * max(edge + de, (emin or 0) + de, LEAST) / (C.vE + C.vesc) ** 2 * 1.02
+    M = np.geomspace(max(lo, 1e3), max(10 * lo, 1e6 if r.get('phonon') else 1e9), 34)
     if r.get('phonon'):
         ms = min(ms, 1e6)
     u = np.array([rate(r, m, shape(m), 1.0, de, emin) for m in M])
@@ -693,8 +700,9 @@ def run(req):
         reach_label='σ̄_e (cm²)',
         mass=ms,
         sigma_at_mass=at_mass,
-        rate_at_mass=float(np.trapezoid(d, w)),
+        rate_at_mass=rate(r, ms, F, at_mass, de, emin),
         m_min=lo / 1.02,
+        edge=edge,
         spectrum={'w': w.tolist(), 'dR': d.tolist()},
     )
     if r.get(
@@ -706,8 +714,8 @@ def run(req):
     if r.get('phonon'):
         return out
     if r['gap'] > 0 or eeh:
-        n = pairs(w, r['gap'], float(eeh) if eeh else None)
-        dw = np.gradient(w)
+        n = pairs(w, edge, float(eeh) if eeh else None)
+        dw = np.where(w >= (emin or 0), np.gradient(w), 0.0)
         out['pairs'] = [{'n': int(k), 'rate': float((d * dw)[n == k].sum())} for k in range(1, 8)]
     if r.get('zone') and req.get('direction'):
         out['daily'] = daily(r, shape, de, ms, M, u, req, emin)
@@ -721,8 +729,8 @@ def shaken(r, model, p, req, out):
             'This model needs the run "Migdal effect" of the material. A loss function does not say how strongly the electrons feel the moving nucleus.'
         )
     emin = float(req.get('emin') or 0) or None
-    lo = 2 * r['gap'] / (C.vE + C.vesc) ** 2
-    M = np.geomspace(1.02 * lo, 1e9, 34)
+    lo = 2 * max(r['gap'], emin or 0) / (C.vE + C.vesc) ** 2
+    M = np.geomspace(1.02 * lo, max(10 * lo, 1e9), 34)
     unit = np.array([migdal.rate(r, m, carrier(model, p, m), 1.0, emin) for m in M])
     ms = max(float(req.get('mass', 1e8)), M[0])
     sig, med = float(sigma_n(model, p, ms)), carrier(model, p, ms)

@@ -43,7 +43,7 @@ def along(at):
 
 def free(at):
     """What symmetry leaves open at a given size: (places of the atoms, shape of the cell)."""
-    d = spglib and spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    d = spglib and spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), S.kinds(at)), symprec=1e-3)
     if d is None:
         return True, True
     rng, cell = np.random.default_rng(1), at.cell[:].T
