@@ -10,10 +10,11 @@ cd $DMT_REPO || exit 1
 D=research/interfaces/dft; W=$DMT_WORK/interfaces/dipole001; mkdir -p $W
 M=$DMT_WORK/interfaces/mixed001; mkdir -p $M
 has(){ python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/$2.json')) else 1)" 2>/dev/null; }
+space(){ local m; while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done; }     # a full disk must hold the queue, not fail every step in turn (2026-12-24)
 job(){ # driver, tag, work dir, arguments
   local s=$1 t=$2 w=$3; shift 3
   has $t $s || [ -f $w/$t.nogap ] && return
-  log "$t: gap check, relax, line-up"
+  space; log "$t: gap check, relax, line-up"
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
@@ -28,7 +29,7 @@ job mixed001 GaP_InAs_III $M --X GaP --side III --wet InAs
 states(){ local r=$1
   python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && return
   [ -f $DMT_WORK/interfaces/$r/relax.done ] || return
-  log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
+  space; log "states of $r"; nice -n 5 python $D/interface_states.py --run $r --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of $r done" || log "states of $r FAILED (see queue94_states.log)"
 }
 # 2026-12-23 08:1x UTC: the In-As map decides whether that contact can work, so it goes first. The (110) relaxation crawls along a soft shear mode
 # (0.01 A and 0.5 mRy per 22-min step, on Si|AlAs such a mode changed the line-up by only ~0.01 eV): one more SCF at the last positions instead of up to 14 steps.
@@ -42,7 +43,7 @@ fi
 # 2026-12-23 08:3x UTC: the levels found so far are those of two contacts coupled through 1.2 nm of silicon. 8 more silicon planes separate them.
 thick(){ local r=$1
   python -c "import json,sys;sys.exit(0 if '${r}_si17' in json.load(open('research/interfaces/results/interface_states.json')) else 1)" 2>/dev/null && return
-  log "states of $r, thick silicon"; nice -n 5 python $D/interface_states.py --run $r --thick 8 --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of ${r}_si17 done" || log "states of ${r}_si17 FAILED (see queue94_states.log)"
+  space; log "states of $r, thick silicon"; nice -n 5 python $D/interface_states.py --run $r --thick 8 --np 4 >> $DMT_WORK/queue94_states.log 2>&1 && log "states of ${r}_si17 done" || log "states of ${r}_si17 FAILED (see queue94_states.log)"
 }
 thick mixed001/GaP_III
 thick mixed001/GaP_InAs_III
@@ -99,7 +100,7 @@ job mixed001 InP_BP_III_sub $M --X InP --side III --wet BP --sub --min-gap 0.01;
 # 2026-12-23 23:5x UTC: InP on buried boron lies 0.27 eV lower than the literature ladder predicts from GaP, GaAs, AlSb. The film (indium) or the contact? Two films without silicon tell.
 # AlSb|InSb and AlSb|GaSb replace the literature steps used for Ga(x)In(1-x)Sb.
 film(){ python -c "import json,sys;sys.exit(0 if '$1_$2_$3' in json.load(open('research/interfaces/results/film_offset.json')) else 1)" 2>/dev/null && return
-  log "film step $1|$2"; nice -n 5 python $D/film_offset.py --A $1 --B $2 --apar $3 --np 4 > $DMT_WORK/queue94_film_$1_$2.log 2>&1 && log "film step done: $(tail -n1 $DMT_WORK/queue94_film_$1_$2.log)" || log "film step $1|$2 FAILED (see queue94_film_$1_$2.log)"
+  space; log "film step $1|$2"; nice -n 5 python $D/film_offset.py --A $1 --B $2 --apar $3 --np 4 > $DMT_WORK/queue94_film_$1_$2.log 2>&1 && log "film step done: $(tail -n1 $DMT_WORK/queue94_film_$1_$2.log)" || log "film step $1|$2 FAILED (see queue94_film_$1_$2.log)"
 }
 film GaP InP si; film GaP GaAs si; film AlSb InSb mean; film AlSb GaSb mean
 job mixed001 InP_BP_III $M --X InP --side III --wet BP --min-gap 0.01; states mixed001/InP_BP_III
@@ -109,7 +110,7 @@ film InAs InSb mean; film GaAs InAs mean; film GaAs GaSb mean
 # 2026-12-24 12:3x UTC: the two ways to InSb disagree by 0.35 eV (GaAs -> InAs -> InSb: -0.35 eV on buried boron, AlSb -> InSb: +0.01). Suspect: the potential at the atoms, taken as
 # fixed when a film is squeezed, moves with the volume, and differently in each material (AlSb on silicon is squeezed by 14 % in volume). Measured here in stacks of one material each.
 deform(){ python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/site_deform.json')) else 1)" 2>/dev/null && return
-  local k=$1; shift; log "volume shift $k"; nice -n 5 python $D/site_deform.py "$@" --np 4 > $DMT_WORK/queue94_deform_$k.log 2>&1 && log "volume shift done: $(tail -n1 $DMT_WORK/queue94_deform_$k.log)" || log "volume shift $k FAILED (see queue94_deform_$k.log)"
+  space; local k=$1; shift; log "volume shift $k"; nice -n 5 python $D/site_deform.py "$@" --np 4 > $DMT_WORK/queue94_deform_$k.log 2>&1 && log "volume shift done: $(tail -n1 $DMT_WORK/queue94_deform_$k.log)" || log "volume shift $k FAILED (see queue94_deform_$k.log)"
 }
 for X in AlSb GaAs; do deform $X --X $X; deform ${X}_on_si --X $X --on-si; done
 for X in InSb InAs GaSb InP GaP; do deform $X --X $X; done; deform InP_on_si --X InP --on-si

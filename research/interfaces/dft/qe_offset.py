@@ -81,11 +81,17 @@ def env():
     return qe, mpi, pseudo
 
 
+def no_wavefunctions(text):
+    """Keep pw.x from writing wavefunctions (run_pw deletes them anyway): the 16-plane films need 2 GB for a moment, which filled the disk on 2026-12-24 and took 13 later steps with it."""
+    return text if 'disk_io' in text else text.replace('&control\n', "&control\n  disk_io='nowf',\n", 1)
+
+
 def run_pw(tag, text, np_, wd, prog='pw.x', nk=True):
     """Run a QE program in wd unless <tag>.done exists. Returns the output text."""
     qe, mpi, _ = env()
     inp, out, done = (os.path.join(wd, f'{tag}.{s}') for s in ('in', 'out', 'done'))
     if not os.path.exists(done):
+        text = no_wavefunctions(text) if prog == 'pw.x' else text
         with open(inp, 'w') as f:
             f.write(text)
         par = f'-nk {min(NK, np_) if NK else np_}' if (nk and np_ > 1) else ''
