@@ -1173,7 +1173,9 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
   3 % (optical-phonon coupling 6.6e8 eV/cm) to 8 % (12e8), nearly independent of depth, one-phonon capture only (`capture`). Those holes are lost, not delayed: escape at 40 K takes longer than any exposure.
 - So the thin GaP start layer planned for this case is dropped: a shallower level near 0.13 eV would lower the limit to about 34 K. By the same count InAs on the direct boron contact is not excluded by its level (+0.19 eV, 37 K), but by its line-up: -0.07 to -0.01 eV, too close to zero.
 - One contact alone (8 more silicon planes): the filled level stays, at +0.28 eV (30 % on the contact planes); limit 55 K. The lowest empty level, +0.69 eV, is silicon's own (98 % in silicon).
-- Germanium without a layer: Ev(Ge) - Ev(Si) = +0.625 eV (mean of the three top bands, no spin-orbit, before the strain correction). With half an Al-P layer it was +0.033, so the layer moves germanium by -0.59 eV; silicon against silicon gave -0.65.
+- **Germanium without a layer (same settings, strain corrected): Ev(Ge) - Ev(Si) = +0.583 eV, with half an Al-P layer -0.043 eV: the layer moves germanium by -0.63 eV** (silicon against silicon -0.65). Mean of the three top bands of the squeezed film, no spin-orbit.
+  The squeeze splits these bands; the top one lies 0.25 eV higher, so a thin squeezed film would still keep its holes. A thick film relaxes: from the usual +0.50 eV it would end near -0.13 eV, on the right side. `dft/ge_line_up.py` calculates the relaxed film (queued). A full Al-P layer would then be too much
+  for germanium: about twice the shift puts its conduction band below silicon's valence band.
 - Open: the contact without phosphorus (`InP_GaAs_III`), running; mismatch defects (11.6 %) are not in any of these numbers.
 
 ## 4. Next steps (in order)

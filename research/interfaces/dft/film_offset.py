@@ -25,7 +25,7 @@ RES = os.path.join(R.HERE, '..', 'results', 'film_offset.json')
 Q.SPECIES.setdefault('InSb', ('In', 'Sb')); Q.A_EXP.setdefault('InSb', 6.479)
 Q.C12_C11.update(AlSb=0.5, InSb=0.5)                          # start value of the E(c) scan only
 SMEAR = ", occupations='smearing', smearing='mv', degauss=0.002"
-GAPLESS = ('InAs', 'InSb', 'GaSb')                            # no or hardly any PBE gap
+GAPLESS = ('InAs', 'InSb', 'GaSb', 'Ge')                            # no or hardly any PBE gap
 
 
 def shared(A, B):

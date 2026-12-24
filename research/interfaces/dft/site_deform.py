@@ -42,7 +42,7 @@ def bulk_top(X, apar, c, wd, np_):
 
 
 def run(X, on_si, e, np_):
-    a = F.a_eq(X, np_); apar, c = (M.A_SI, F.height(X, M.A_SI, a, np_)) if on_si else (a, a)
+    a = R.a_eq(X) if X == 'Ge' else F.a_eq(X, np_); apar, c = (M.A_SI, F.height(X, M.A_SI, a, np_)) if on_si else (a, a)
     key = X + ('_on_si' if on_si else ''); wd = os.path.join(W, 'site_deform', key); os.makedirs(wd, exist_ok=True)
     Q.run_pw('sl', Q.pw_input('sl', *cell(X, apar, c, e), (8, 8, 1), M.ECUT, extra_sys=F.SMEAR if X in F.GAPLESS else ''), np_, wd); Q.potential_cube('sl', wd)
     v, _ = R.sites(wd, 'sl'); r = dict(X=X, apar=apar, c=c, e=e, a_site=(mid(v, 4) - mid(v, 12)) / (2 * e), flat=[float(v[2] - v[4]), float(v[10] - v[12])])
