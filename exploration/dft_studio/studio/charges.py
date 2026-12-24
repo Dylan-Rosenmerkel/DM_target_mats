@@ -456,8 +456,13 @@ def cube(folder, field):
     a = {'density': c.n, 'moved': c.moved, 'elf': c.elf, 'spin': c.spin}.get(field)
     if a is None:
         raise ValueError('This run has no such field.')
+    return cube_text(c.at, a if field == 'elf' else a * Bohr**3, comment=field)
+
+
+def cube_text(at, values, origin=None, comment='volume'):
+    """An array over the cell of `at` as the text of a Gaussian cube file."""
     with tempfile.TemporaryFile('w+') as f:  # ASE writes the numbers past Python, so it takes a real file
-        write_cube(f, c.at, a if field == 'elf' else a * Bohr**3, comment=f'{field}, written by DFT Studio')
+        write_cube(f, at, values, origin=origin, comment=f'{comment}, written by DFT Studio')
         f.seek(0)
         return f.read()
 

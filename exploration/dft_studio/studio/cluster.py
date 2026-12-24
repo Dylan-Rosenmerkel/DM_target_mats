@@ -183,10 +183,8 @@ def _pack(d):
             ds[:] = [x for x in ds if x not in ('tmp', 'states')]
             for f in fs:
                 p = os.path.join(r, f)
-                if (
-                    f not in ('state.json', 'wrapper.log', 'results.json', 'progress.json', 'results.tgz')
-                    and os.path.getsize(p) < 200e6
-                ):
+                ours = ('state.json', 'wrapper.log', 'results.json', 'progress.json', 'results.tgz')
+                if not (r == d and f in ours) and os.path.getsize(p) < 200e6:
                     t.add(p, os.path.relpath(p, d))
     return out.getvalue()
 

@@ -49,9 +49,10 @@ from . import (
     importer,
     interactions,
     library,
-    magnetic_order,
     own,
+    own_calculations,
     own_hamiltonians,
+    own_tools,
     pictures,
     plasmons,
     propose,
@@ -142,12 +143,8 @@ def structure(q):
         at = S.parse(q['text'], q.get('format', 'auto'))
         r = {}
     elif q.get('job'):
-        j = read_json(os.path.join(runner.folder(q['job']), 'job.json'))
-        x = read_json(os.path.join(runner.folder(q['job']), 'results.json'), {})
         r = {}
-        at = S.from_dict(workflow.relaxed(j, x) if (x.get('relax') or {}).get('frames') else j['structure'])
-        if x.get('magnetic'):
-            at = magnetic_order.found(x['magnetic']) or at
+        at = S.from_dict(workflow.last_structure(runner.folder(q['job'])))
     else:
         at = S.from_dict(q['structure'])
         r = {}
@@ -319,7 +316,10 @@ def boot():
         'engines': M.ENGINES,
         'others': {
             'goals': M.OTHERS,
-            'engines': [{'id': own_hamiltonians.GOAL, 'name': 'DFT Studio', 'runs': True, 'goals': []}],
+            'engines': [
+                {'id': i, 'name': 'DFT Studio', 'runs': True, 'goals': []}
+                for i in (own_hamiltonians.GOAL, own_calculations.ENGINE)
+            ],
         },
         'status': app.explain(config.engines()),
         'setup': app.setup(),
@@ -330,7 +330,10 @@ def boot():
         'quality': {k: {'name': v['name'], 'note': v['note']} for k, v in advisor.QUALITY.items()},
         'databases': [{k: d[k] for k in ('id', 'name', 'kind', 'note')} for d in providers.DATABASES],
         'excluded': dm.EXCLUDED,
+        'calculations': own_calculations.gallery(),
         'own': {
+            'holds': own_tools.HOLDS,
+            'shape': own_tools.SHAPE,
             'folder': app.visible(os.path.join(config.WORK, 'own')),
             'units': list(interactions.UNITS),
             'constants': {k: v[2] for k, v in interactions.CONSTANTS.items()},
@@ -691,6 +694,11 @@ GET = {
     'setup': lambda q: app.setup(),
     'own_source': own.source,
     'own_template': own.template,
+    'fitting': lambda q: {
+        'runs': own_calculations.fitting(q['needs'].split(',')),
+        'missing': own_calculations.missing([x for x in q.get('programs', '').split(',') if x]),
+    },
+    'own_part': lambda q: own_calculations.part(runner.folder(q['id']), q['kind'], q['n']),
     'hamiltonians': lambda q: {'gallery': own_hamiltonians.gallery(), 'bases': own_hamiltonians.bases()},
 }
 
@@ -715,8 +723,9 @@ def csv(q):
 
 
 def cube(q):
-    """One of the fields under Bonds and charges for other programs that draw densities."""
-    text = charges.cube(runner.folder(q['id']), q['field'])
+    """One of the fields under Bonds and charges, or a volume of an own calculation (own1, own2 ...), for other programs that draw densities."""
+    d, own_volume = runner.folder(q['id']), re.fullmatch(r'own(\d+)', q['field'])
+    text = own_calculations.cube(d, own_volume[1]) if own_volume else charges.cube(d, q['field'])
     return text.encode(), 'text/plain; charset=utf-8', f'{q["id"]}-{q["field"]}.cube'
 
 

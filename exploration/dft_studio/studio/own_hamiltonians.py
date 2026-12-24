@@ -56,6 +56,7 @@ import traceback
 import numpy as np
 
 from hamiltonian import Hamiltonian
+from own_tools import checked
 
 OPTIONS = {options!r}
 VARY = {vary!r}                 # options to go through, one or two: [{{'key', 'from', 'to', 'points'}}]
@@ -113,8 +114,6 @@ def vary():
         rows.append([gap, *(invariant(h) if gap is not None and gap > h.closed() else (None, None))])
     return {{'axes': [a.tolist() for a in axes], **{{k: [r[i] for r in rows] for i, k in enumerate(('gap', 'number', 'kind'))}}}}
 
-
-{plain}
 
 if __name__ == '__main__':
     try:
@@ -469,17 +468,14 @@ _kept = {}
 
 def files(source, options, vary=None, title='Your Hamiltonian'):
     """The files of a run besides the model it starts from."""
-    with open(os.path.join(ROOT, 'studio', 'hamiltonian.py'), encoding='utf-8') as f:
-        program = f.read()
-    plain = own_calculations.MAIN.split('# ---- the calculation itself')[0].strip()
     return {
-        'model.py': MAIN.format(title=title.replace('"', "'"), options=options, vary=vary or [], plain=plain),
+        'model.py': MAIN.format(title=title.replace('"', "'"), options=options, vary=vary or []),
         'own_model.py': source,
-        'hamiltonian.py': program,
+        **own_calculations.helpers(True),
     }
 
 
-def _base_file(i):
+def base_file(i):
     """The model of run i as a file, made once and kept in a folder of its own: finished runs stay as they are."""
     d = runner.folder(i)
     have = next(p for f in (FILE, 'wannier_hr.dat') if os.path.exists(p := os.path.join(d, f)))
@@ -500,7 +496,7 @@ def run(source, options, base=None):
     options = own_calculations.chosen(about['options'], options)
     if about['base'] and not base:
         raise ValueError('Choose the run whose model this file changes.')
-    start = _base_file(base) if about['base'] else None
+    start = base_file(base) if about['base'] else None
     key = hashlib.sha1(json.dumps([source, options, start], sort_keys=True).encode()).hexdigest()
     with _turn:
         if key in _kept:
@@ -781,7 +777,7 @@ def look(q):
         'structure': structure(h),
     }
     if base and about['base']:
-        b = Hamiltonian.load(_base_file(base))
+        b = Hamiltonian.load(base_file(base))
         if b.axes == h.axes and round(abs(np.linalg.det(h.cell) / np.linalg.det(b.cell)), 1) == 1:
             out['before'] = np.round(near(b.bands(k) - h.moved - zero), 4).tolist()
     if not h.axes:
@@ -809,7 +805,7 @@ def prepare(q):
     vary = _vary(about['options'], x.get('vary'))
     start = x.get('start')  # the model of the run as this job got it, when the job is made again
     if about['base'] and base and _exists(base):
-        start = _base_file(base)
+        start = base_file(base)
     h, _ = run(source, options, base) if not about['base'] or _exists(base or '') else (None, None)
     if h is None:
         raise ValueError('The run whose model this file changes does not exist any more.')
@@ -1111,7 +1107,7 @@ def _summary(job, r, x):
     if x['couplings']:
         out.update(
             table={
-                'cols': ['Between', 'and', 'Distance (Å)', 'Energy (eV)'],
+                'cols': ['Between', 'and', 'Distance (Å)', 'Strength (eV)'],
                 'rows': [[a, b, f'{d:.2f}', f'{v:.4g}'] for a, b, d, v in x['couplings'][:40]],
             },
             folded='the strongest energies between orbitals',

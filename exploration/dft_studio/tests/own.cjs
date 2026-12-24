@@ -25,10 +25,11 @@ const { chromium } = require('playwright');
         assert.notEqual(renamed, text);
         await area.fill(renamed);
       },
+      'calculation/new',
     ],
   ];
-  for (const [kind, name, fill] of cases) {
-    await page.goto(`${base}/#/own/${kind}`);
+  for (const [kind, name, fill, where] of cases) {
+    await page.goto(`${base}/#/own/${where || kind}`);
     await page.waitForSelector('button:text-is("Save")');
     await fill();
     await button('Save');

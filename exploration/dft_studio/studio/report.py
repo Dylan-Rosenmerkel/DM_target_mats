@@ -845,11 +845,30 @@ def _hamiltonian(job, r):
     return out
 
 
+def _program(job, on=''):
+    """What a calculation that the user added did."""
+    chosen = '; '.join(f'{v["name"]}: {v["chosen"]}' for v in _options_of(job).values() if v['chosen'] != '')
+    out = f'The calculation "{job["title"]}" is a program of our own{on}'
+    return out + (f', with these settings: {chosen}.' if chosen else '.')
+
+
+def _own(job):
+    """The paragraph of the finished run, and what was made of it."""
+    from . import analysis, own_calculations
+
+    j, r, d = own_calculations.parent(job)
+    if not j:
+        return _program(job, ' that works on the results of an earlier run')
+    first = methods(j, r, analysis.sections(j, r, d)['extra'], d)
+    return f'{first} {_program(job, " that works on these results")}'
+
+
 def _options_of(job):
     """The options of a file, each with the value of this run."""
-    from . import own_hamiltonians
+    from . import own_calculations, own_hamiltonians
 
-    about = own_hamiltonians.read(job['extra']['source'])['options']
+    kind = own_hamiltonians if job['goal'] == own_hamiltonians.GOAL else own_calculations
+    about = kind.read(job['extra']['source'])['options']
     return {k: {**v, 'chosen': job['extra']['options'].get(k, v['value'])} for k, v in about.items()}
 
 
@@ -1114,6 +1133,8 @@ def methods(job, r, extra, folder):
     p = job['params']
     if job['goal'] == 'hamiltonian':
         return _hamiltonian(job, r)
+    if job['engine'] == 'own':
+        return _own(job)
     say = SAY.get(job['goal'])
     parts = [
         _method(job, folder),
@@ -1125,6 +1146,7 @@ def methods(job, r, extra, folder):
         say(p, p.get('options') or {}, r, extra, job) if say else '',
         _fermi(r) if extra.get('fermi') else '',
         _charges(folder),
+        _program(job) if job['goal'].startswith('own_') else '',
     ]
     return ' '.join(x for x in parts if x)
 

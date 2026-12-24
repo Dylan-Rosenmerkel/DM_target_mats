@@ -108,6 +108,7 @@ const LIFT = {
   Run: -1,
   Functional: -2,
   Interaction: -2,
+  Calculation: -2,
   Guide: -3,
   Word: -4,
   Tool: 0,
@@ -166,6 +167,8 @@ function lookUp(text) {
       sub: a.what,
       to: 'own/' + kind,
     });
+  for (const x of S.boot.calculations)
+    put('Calculation', match(low, x.name, x.what), { title: x.name, sub: x.short, to: calcLink(x).slice(2) });
   for (const a of ARTICLES)
     put(
       'Guide',
@@ -310,6 +313,7 @@ const SIGN = {
   Question: 'new',
   Functional: 'methods',
   Interaction: 'rates',
+  Calculation: 'own',
   Guide: 'guide',
   Word: 'guide',
   Tool: 'toolbox',

@@ -203,24 +203,32 @@ def film(folder, whole=False, most=120):
         if whole
         else pick[-min(len(x), most, max(20, int(0.5 / run.dt))) :]
     )
-    at = Atoms(run.numbers, positions=x[0], cell=run.cell, pbc=not run.molecule)
-    if run.molecule:
+    return {
+        **pictures([chemical_symbols[z] for z in run.numbers], run.cell, x[pick], run.molecule, x[0]),
+        'ps': (pick * run.dt).round(4).tolist(),
+    }
+
+
+def pictures(symbols, cell, x, molecule=False, start=None):
+    """Positions x [picture, atom, 3] for the 3D view: {view, off, movers}, see film(). start: the drawn crystal, the first picture if not given."""
+    start = x[0] if start is None else start
+    at = Atoms(symbols, positions=start, cell=cell, pbc=not molecule)
+    if molecule:
         view = {
-            'cell': run.cell.tolist(),
+            'cell': np.asarray(cell).tolist(),
             'nocell': True,
-            'atoms': [[s, *p] for s, p in zip(at.symbols, x[0].round(4).tolist())],
+            'atoms': [[s, *p] for s, p in zip(at.symbols, start.round(4).tolist())],
         }
         view['bonds'] = S._bonds(at.positions, at.numbers)
         owner = np.arange(len(at))
     else:
         owner, view = S.drawn(at)[1], S.view(at)
-    off = x[pick] - x[0]
+    off = x - start
     gone = np.linalg.norm(off, axis=2).max(axis=0) > AWAY
     return {
         'view': view,
         'off': off[:, owner].round(3).tolist(),
-        'movers': [] if run.molecule else np.flatnonzero(gone[owner]).tolist(),
-        'ps': (pick * run.dt).round(4).tolist(),
+        'movers': [] if molecule else np.flatnonzero(gone[owner]).tolist(),
     }
 
 

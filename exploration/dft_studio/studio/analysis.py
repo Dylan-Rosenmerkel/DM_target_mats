@@ -1201,6 +1201,8 @@ def trust(job, r, st, extra):
     g, p = job['goal'], job['params']
     if g == own_hamiltonians.GOAL:
         return own_hamiltonians.trust(job, r, st, extra)
+    if job['engine'] == own_calculations.ENGINE:
+        return own_calculations.trust(job)
     at = S.from_dict(job['structure'])
     out = []
 

@@ -1329,7 +1329,30 @@ Orbitals and the energies between them, from nothing or on top of the bands of a
 
 ## A calculation
 
-One Python file with a name, a few options and a function. The page starts you off with a working example, the gap under strain.
+One Python file with a name, a few options and a function. [Own calculations](#/own/calculation) has ready ones that you can use, open and change. There are two kinds.
+
+**On a finished run.** The function gets everything an earlier run found: its bands, density of states, vibrations, loss function, electron density or Hamiltonian. No new DFT is needed, so most of these take seconds.
+
+\`\`\`
+"""Hardest vibration
+
+The highest energy a vibration has, and its temperature.
+"""
+
+NEEDS = 'phonons'
+OPTIONS = {}
+
+
+def run(earlier, options, progress):
+    vibrations = earlier.phonons()
+    vibrations.run_mesh([11, 11, 11])
+    top = vibrations.mesh.frequencies.max() * 4.13567
+    return {'numbers': [['Highest vibration', top, 'meV'], ['As a temperature', top / 0.0861733, 'K']]}
+\`\`\`
+
+**NEEDS** says what the finished run must have; the page then offers only runs that have it. The page of every finished run lists the calculations that fit it under "What next".
+
+**With DFT.** The function gets a crystal and a way to compute it, as often as it likes.
 
 \`\`\`
 """Work of stretching
@@ -1349,9 +1372,13 @@ def run(atoms, attach, options, progress):
 \`\`\`
 
 - **attach(atoms)** gives a crystal a GPAW calculator with the functional, cutoff, k-points, spin and Hubbard U of the page. So your calculation works with every functional from the start.
-- The options become fields on the page of a new calculation, under "Yours".
-- What you return becomes the page of the run: numbers, curves, tables, notes. Curves and tables can be downloaded.
+- The options become fields on the page of a new calculation, under "Your own".
+- With a fifth argument, \`earlier\`, it starts from a finished run and does DFT as well: the example "How a vibration moves the gap" pushes the atoms along a vibration.
 - With several cores every process runs the same function. That is fine as long as you only use GPAW and ASE; write files in one process only.
+
+What you return becomes the page of the run: numbers, curves, colour maps, volumes in three dimensions, crystal structures, films of moving atoms, tables and notes. All of it can be downloaded, and a structure can go straight into the next calculation.
+
+**Other programs.** \`from own_tools import program, number\` and then \`out = program(['my_program', 'input.txt'])\` starts any program on your computer, stops with its last lines if it fails, and gives back what it wrote. \`number(out, 'Total energy')\` reads the number after these words. The example "Your own input for Quantum ESPRESSO" shows the whole way, from the crystal of a run to a page with results. That is how anything Studio does not know can still have a place in it.
 
 The run keeps a copy of the file. You can change or delete your calculation later and still see what an old run did.
 
@@ -1440,7 +1467,7 @@ The button keeps a run, with the file inside, and works out what every finished 
 
 ## Your own results
 
-A function **results** in the same file adds numbers, curves and tables to the page of the run. This one counts how the lowest band bends:
+A function **results** in the same file adds numbers, curves and tables to the page of the run. This one works out the mass of an electron from how the lowest band bends:
 
 \`\`\`
 """A square lattice

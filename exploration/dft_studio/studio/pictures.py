@@ -226,10 +226,37 @@ def _landing(x):
     return out
 
 
+def own(x):
+    """The first map or the first curves of a calculation that a person added. A film or a structure is shown as the crystal itself."""
+    if x.get('movies') or x.get('volumes'):
+        return None
+    if x.get('maps'):
+        z = np.array(x['maps'][0]['z'], float)
+        z = z[tuple(np.ix_(*(np.unique(np.linspace(0, n - 1, 45).round().astype(int)) for n in z.shape)))]
+        lo, hi = np.nanmin(z), np.nanmax(z)
+        z = np.nan_to_num((z - lo) / ((hi - lo) or 1))
+        return {'map': np.rint(100 * z).astype(int).tolist()}
+    if not x.get('curves'):
+        return None
+    c = x['curves'][0]
+    u = np.array(c['x'], float)
+    lines = np.array(list(c['y'].values()) if isinstance(c['y'], dict) else [c['y']], float)
+    u, lines = np.log(u) if c.get('logx') else u, np.log(lines) if c.get('log') else lines
+    good = np.isfinite(u) & np.isfinite(lines).all(axis=0)
+    if good.sum() < 2:
+        return None
+    u, lines = u[good], lines[:, good]
+    room = 0.08 * np.ptp(lines) or 1
+    y = lines.min() - room, lines.max() + room
+    return {'line': [_box(u, q, (u.min(), u.max()), y) for q in lines[:4]], 'dots': len(u) < 25}
+
+
 def run(j, r, extra):
     """The main result of a finished run as a few curves, or None. extra: what analysis.sections derived from the results.
 
     filled / empty: electron bands or states below and above the gap; line: everything else; levels: heights of states in the gap."""
+    if r.get('own'):
+        return own(r['own'])
     path = (r.get('berry') or {}).get('path')
     if path:
         W = np.array(path['W'])

@@ -69,8 +69,11 @@ def test_every_example_has_a_result_picture():
     assert L
     for j in L:
         p = j['picture']
-        if p is None:  # nothing to plot, such as elastic constants: the list then shows the crystal
-            assert j['goal'] == 'elastic'
+        if p is None:  # nothing to plot, such as elastic constants or a film: the list then shows the crystal
+            assert j['goal'] in ('elastic', 'own_studio_crystal_at_temperature')
+            continue
+        if 'map' in p:
+            assert min(map(min, p['map'])) == 0 and max(map(max, p['map'])) == 100
             continue
         if 'gap' in p:
             assert p['gap'] > 0

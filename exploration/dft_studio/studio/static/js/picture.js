@@ -171,7 +171,19 @@ function paintRelief(c) {
     }
   g.putImageData(im, 0, 0);
 }
-window.addEventListener('themechange', () => document.querySelectorAll('.reliefshot').forEach(paintRelief));
+/* a map of numbers from 0 to 100, its first row at the bottom */
+function paintMap(c) {
+  const g = c.getContext('2d');
+  const im = g.createImageData(c.width, c.height);
+  c.map.forEach((row, j) =>
+    row.forEach((z, i) => im.data.set([...ramp(z / 100), 255], 4 * ((c.height - 1 - j) * c.width + i))),
+  );
+  g.putImageData(im, 0, 0);
+}
+window.addEventListener('themechange', () => {
+  document.querySelectorAll('.reliefshot').forEach(paintRelief);
+  document.querySelectorAll('.mapshot').forEach(paintMap);
+});
 
 let FADES = 0;
 /* the main curve of a finished run; coordinates run from 0 to 1000 */
@@ -180,6 +192,13 @@ function miniature(p) {
     const c = h('canvas.reliefshot', { width: 180, height: 120, 'aria-hidden': 'true' });
     c.relief = p.relief;
     paintRelief(c);
+    return c;
+  }
+  if (p.map) {
+    const [n, m] = [p.map[0].length, p.map.length];
+    const c = h('canvas.mapshot', { width: n, height: m, 'aria-hidden': 'true' });
+    c.map = p.map;
+    paintMap(c);
     return c;
   }
   const s = h('svg', {

@@ -1067,7 +1067,7 @@ const DRAW = {
       }),
     );
   },
-  own: (r, d) => ownResults(d.extra.own, d.job.id),
+  own: (r, d) => ownResults(d.extra.own, d),
   transport(r, d) {
     return transportView(d.extra.transport, d.job.id);
   },
@@ -1743,6 +1743,10 @@ const trustList = (T, run) =>
 /* the page of a new calculation with the structure and settings of a run; fix: {params, goal} to change */
 const repeat = guard(async (job, { params, goal: other } = {}) => {
   if (job.goal === 'hamiltonian') return go('own/hamiltonian/' + encodeURIComponent('run:' + job.id));
+  if (job.engine === 'own') {
+    S.mem.again = { goal: job.goal, options: job.extra.options };
+    return go(`own/start/${job.goal}?base=${encodeURIComponent(job.extra.base)}`);
+  }
   await structureFromRun(job.id);
   const g = other || job.goal;
   const old = repeatable(job).params;
@@ -2116,6 +2120,12 @@ function nextSteps(d) {
     L.unshift([
       h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
       'Uses this response in the Rate Lab.',
+    ]);
+  const fits = calcList().filter(x => suits(x, d.holds || []));
+  if (fits.length && !['own', 'hamiltonian'].includes(job.engine))
+    L.push([
+      h('a.btn', { href: '#/own/calculation?base=' + encodeURIComponent(id) }, 'Own calculation'),
+      `${fits.length > 1 ? `${fits.length} ready ones fit` : 'One ready one fits'} this run.`,
     ]);
   return L.length
     ? h(

@@ -749,6 +749,7 @@ class Draft {
     this.cores = cores;
     /* a single layer needs no cutting: its microscope pictures start from the layer itself */
     if (BUILT[g] && !(g === 'stm' && !(extra && extra.hkl))) this.build = { goal: g, extra, kpts: rest.kpts };
+    if (extra && extra.base) this.base = extra.base;
     if (extra && extra.source) this.source = extra.source; // the file of an added calculation, should it be gone by now
   }
 
@@ -843,7 +844,9 @@ class Draft {
       goal: this.goal,
       structure: m.structure,
       params: { ...this.params, options: this.options() },
-      extra: this.build ? this.build.extra : this.source ? { source: this.source } : {},
+      extra: this.build
+        ? this.build.extra
+        : { ...(this.source && { source: this.source }), ...(this.base && { base: this.base }) },
       ...this.target(),
       material_id: m.id,
       gap_exp: m.gap,
@@ -902,6 +905,14 @@ const BUILDER = {
 };
 
 page('new', async (box, r) => {
+  if (
+    r.q.goal &&
+    goal(r.q.goal).earlier &&
+    !S.mem.after &&
+    !S.mem.reuse &&
+    !(S.mem.draft && S.mem.draft.base)
+  )
+    return go('own/start/' + r.q.goal); // it needs a finished run first
   const chosen = S.mem.structure;
   if (r.q.m && (!chosen || chosen.id !== r.q.m)) await chooseMaterial(r.q.m);
   if (!S.mem.structure) {
@@ -918,6 +929,8 @@ page('new', async (box, r) => {
     S.mem.draft = new Draft(S.mem.structure, S.mem.reuse);
   S.mem.reuse = null;
   if (r.q.goal) S.mem.draft.goal = r.q.goal;
+  if (S.mem.after && S.mem.after.goal === r.q.goal) S.mem.draft.base = S.mem.after.base; // the finished run it builds on
+  S.mem.after = null;
   if (r.q.functional) {
     S.mem.draft.touched = { functional: r.q.functional, engine: 'gpaw' };
     S.mem.draft.params = null;
@@ -1004,6 +1017,8 @@ class CalcPage {
     this.method = new Choice('Method', () => [this.functional.el, this.program.el, this.settings.el]);
     this.method.el.classList.add('outer');
     this.plan = new Choice('Steps', () => this.planBody());
+    this.options = new Choice('Options', () => this.optionFields(this.d.params)); // of an added calculation
+    this.options.el.hidden = true;
     add(this.box, [
       this.title,
       h(
@@ -1012,6 +1027,7 @@ class CalcPage {
           'div.choices',
           this.material,
           this.question.el,
+          this.options.el,
           this.accuracy,
           this.grid.el,
           this.method.el,
@@ -1031,6 +1047,10 @@ class CalcPage {
     this.token = (this.token || 0) + 1; // answers to earlier settings are no longer wanted
     this.method.el.hidden = this.grid.el.hidden = !single;
     this.plan.el.hidden = single;
+    if (this.options.el.hidden === this.ownOptions()) {
+      this.options.el.hidden = !this.options.el.hidden;
+      this.options.el.open = !this.options.el.hidden;
+    }
     if (!single) d.also = [];
     this.drawTitle();
     this.drawMaterial();
@@ -1045,6 +1065,7 @@ class CalcPage {
 
   /* the lines that depend on the parameters */
   drawChosen() {
+    if (this.ownOptions()) this.options.show('What this calculation asks for');
     this.drawFunctional();
     this.drawProgram();
     this.drawGrid();
@@ -1161,7 +1182,10 @@ class CalcPage {
     }
     const g = goal(d.goal);
     const example = S.boot.examples.find(x => x.goal === g.id);
-    this.question.show(g.q, null, { picture: example && !d.build && runPicture(example) });
+    const from = g.earlier && d.base && allRuns().find(j => j.id === d.base);
+    this.question.show(g.q, from && `Starts from the finished run "${from.name}".`, {
+      picture: example && !d.build && runPicture(example),
+    });
     this.question.el.classList.toggle('fixed', !!d.build);
   }
 
@@ -1211,13 +1235,18 @@ class CalcPage {
       const open = !recipe && (group === 'start' || now.group === group);
       if (group === 'own')
         return part(title, [...L.map(g => g.name), 'Own Hamiltonian', 'Own calculation'], open, () => [
-          ...L.map(asked),
+          ...L.filter(g => !g.earlier).map(asked),
+          ...L.filter(g => g.earlier).map(g => elsewhere('own/start/' + g.id, g.name, g.short)),
           elsewhere(
             'own/hamiltonian',
             'Own Hamiltonian',
             'Write a lattice, or add terms to the bands of a run.',
           ),
-          elsewhere('own/calculation', 'Own calculation', 'Write a new one as a small Python file.'),
+          elsewhere(
+            'own/calculation',
+            'Own calculation',
+            'Use a ready one, on a finished run or with new DFT, or write one.',
+          ),
         ]);
       return (
         L.length > 0 &&
@@ -1663,7 +1692,7 @@ class CalcPage {
       main,
       flags,
       f.needs_U && this.hubbardFields(p, changed),
-      this.optionFields(p),
+      !this.ownOptions() && this.optionFields(p),
       h(
         'div.stack',
         more('Expert settings', 'convergence limits, cores, extra files', () =>
@@ -1701,6 +1730,12 @@ class CalcPage {
     );
   }
 
+  /* the options that the file of an added calculation declares have a line of their own */
+  ownOptions() {
+    const d = this.d;
+    return d.mode === 'single' && !GOAL_OPTIONS[d.goal] && optionsOf(d.goal).length > 0;
+  }
+
   optionFields(p) {
     const d = this.d;
     const rules = APPLIES[d.goal] || {};
@@ -1714,7 +1749,7 @@ class CalcPage {
     const rest = L.filter(([key]) => fine.has(key));
     return h(
       'div.gap',
-      h('h3', goal(d.goal).name),
+      !this.ownOptions() && h('h3', goal(d.goal).name),
       ['magnetic', 'stability', 'facets'].includes(d.goal) && (this.orders = h('div.orders')),
       common.length > 0 && this.optionGroup(p, common),
       rest.length > 0 &&

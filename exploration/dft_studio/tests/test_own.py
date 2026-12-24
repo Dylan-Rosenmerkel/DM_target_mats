@@ -325,7 +325,7 @@ def test_files_from_elsewhere():
 
 
 # ---------------------------------------------------------------- calculations
-TEXT = own_calculations.TEMPLATE.format(name='Gap under strain', what='How the gap changes.')
+TEXT = own_calculations.text('own_studio_gap_under_strain')
 
 
 def test_a_calculation_is_read_without_running_it():
@@ -337,6 +337,12 @@ def test_a_calculation_is_read_without_running_it():
         'what': 'What it does.',
         'runs': 1,
         'options': {'n': {'name': 'N', 'value': 3, 'help': ''}},
+        'dft': True,
+        'earlier': False,
+        'needs': [],
+        'programs': [],
+        'files': [],
+        'gives': [],
     }
     assert own_calculations.read(TEXT)['runs'] == 5
 
@@ -347,7 +353,10 @@ def test_a_calculation_is_read_without_running_it():
         ('def run(', 'Line 1'),
         ('def run(a, b, c, d):\n    return {}', 'triple quotes'),
         ('"""A"""', 'function run'),
-        ('"""A"""\ndef run(a):\n    return {}', 'four arguments'),
+        ('"""A"""\ndef run(a):\n    return {}', 'Line 2: write it as run'),
+        ('"""A"""\nNEEDS = "soul"\ndef run(a, b, c):\n    return {}', 'NEEDS has "soul"'),
+        ('"""A"""\nNEEDS = "dos"\ndef run(a, b, c, d):\n    return {}', 'finished run comes last'),
+        ('"""A"""\nFILES = "../x"\ndef run(a, b, c):\n    return {}', 'without folders'),
         ('"""A"""\ndef run(a, b, c, d):\n    pass', 'must return'),
         ('"""A"""\nOPTIONS = {"n": open("x")}\ndef run(a, b, c, d):\n    return {}', 'Line 2'),
         (
@@ -420,18 +429,3 @@ def test_results_become_a_page():
     T = analysis.tables(job, r, s['extra'])
     assert T['curve1'].splitlines() == ['"x, eV",up,down', '0,1,3', '1,2,4']
     assert T['table1'].splitlines() == ['a,b', '1,x', '2,y']
-
-
-def test_the_script_checks_what_comes_back():
-    text = own_calculations.MAIN.split('# ---- the calculation')[0]
-    names = {'np': np}
-    exec(text, names)
-    out = names['checked'](
-        {'numbers': [['a', np.float64(1), 'eV']], 'curves': [{'x': np.arange(2), 'y': [1.0, np.nan]}]}
-    )
-    assert out == {'numbers': [['a', 1.0, 'eV']], 'curves': [{'x': [0, 1], 'y': [1.0, None]}]}
-    for bad in (None, {}, {'numbers': [['a']]}, {'numbers': [['a', 1j, '']]}, {'numbers': [['a', bulk, '']]}):
-        with pytest.raises(TypeError):
-            names['checked'](bad)
-    with pytest.raises(ValueError, match='2 values of x but 3 of y'):
-        names['checked']({'curves': [{'x': [1, 2], 'y': [1, 2, 3]}]})

@@ -14,8 +14,9 @@ const ADD = {
   },
   calculation: {
     name: 'A calculation',
-    what: 'A short Python function. Studio gives it a page for its options, starts it, follows it and draws the results.',
-    done: 'It is on the page "New calculation" now, under "Yours".',
+    also: 'python, script, program, post-processing, analysis, workflow, plugin, extension, finished run, map, film',
+    what: 'A short Python function: with new DFT, on a finished run, or around another program. Studio starts it, follows it and draws what it returns.',
+    done: 'It is on the page of own calculations now, under "Yours".',
   },
   hamiltonian: {
     name: 'A Hamiltonian',
@@ -43,8 +44,19 @@ function takeMenus({ functionals, models, goals, hamiltonians, broken }) {
 
 page('own', async (box, r) => {
   const [kind, id] = r.args;
+  if (kind === 'start') return calcStart(box, id, r.q.base);
   if (!ADD[kind]) return drawOwn(box);
   if (kind === 'hamiltonian') return id ? modelBench(box, id, r.q.base) : modelShelf(box, r.q.base);
+  if (kind === 'calculation') {
+    if (!id) return calcShelf(box, r.q.base);
+    const known = calcList().find(x => x.id === id);
+    const fresh = { new: 'A calculation', after: 'A calculation on a finished run' }[id];
+    if (!known && !fresh) return add(box, [head('Not found'), h('p', 'This entry does not exist any more.')]);
+    return add(box, [
+      head(known ? known.name : fresh, ADD[kind].what),
+      await calculationEditor(known, id === 'after'),
+    ]);
+  }
   const entry = id && mine(kind).find(x => x.id === id);
   if (id && !entry) return add(box, [head('Not found'), h('p', 'This entry does not exist any more.')]);
   const title = entry ? entry.name : ADD[kind].name;
@@ -631,8 +643,11 @@ function modelEditor(old) {
 }
 
 /* ---- a calculation */
-async function calculationEditor(old) {
-  const first = await api(old ? `own_source?kind=calculation&id=${old.id}` : 'own_template');
+async function calculationEditor(known, after) {
+  const first = await api(
+    known ? `own_source?kind=calculation&id=${known.id}` : `own_template?earlier=${+!!after}`,
+  );
+  const old = known && !known.id.startsWith('own_studio_') ? known : null; // one that comes with Studio is saved as a copy
   let text = first.text;
   const out = h('div.gap', { 'aria-live': 'polite' });
   const look = watcher(
@@ -644,6 +659,15 @@ async function calculationEditor(old) {
       return clear(
         out,
         h('p', h('b', r.name), r.what && `: ${r.what}`),
+        h(
+          'p',
+          r.dft && r.earlier
+            ? `Starts from a finished run with ${needText({ ...r, dft: false })}, and runs DFT.`
+            : r.earlier
+              ? `Works on a finished run with ${needText(r)}. No DFT.`
+              : 'Runs DFT with GPAW.',
+        ),
+        r.programs.length > 0 && h('p', `Starts other programs: ${r.programs.join(', ')}.`),
         L.length > 0 &&
           table(
             ['Field on the page', 'Starts with'],
@@ -666,7 +690,7 @@ async function calculationEditor(old) {
         [
           'Save and use it',
           id => {
-            go('new?goal=' + id);
+            location.hash = calcLink(calcList().find(x => x.id === id));
           },
         ],
       ]),
@@ -679,12 +703,10 @@ async function calculationEditor(old) {
         h('h2', 'What run() can return'),
         h(
           'ul.small',
-          h('li', h('code', 'numbers'), ': [name, value, unit], shown at the top'),
-          h('li', h('code', 'curves'), ': title, x, y, xlabel, ylabel; y may hold several lines by name'),
-          h('li', h('code', 'tables'), ': title, columns, rows'),
-          h('li', h('code', 'notes'), ': sentences'),
+          Object.entries(S.boot.own.shape).map(([k, t]) =>
+            h('li', h('code', k), ': ' + t.replace(/^list of /, '')),
+          ),
         ),
-        h('p.small', 'Curves and tables can be downloaded from the page of the run.'),
       ),
       h(
         'div.msg.warn',
@@ -694,39 +716,4 @@ async function calculationEditor(old) {
   );
 }
 
-const EDITOR = { functional: functionalEditor, model: modelEditor, calculation: calculationEditor };
-
-/* the results of an added calculation */
-function ownResults(x, id) {
-  return h(
-    'div.gap',
-    (x.curves || []).map((c, i) => {
-      const lines = Array.isArray(c.y) ? { '': c.y } : c.y;
-      return chart({
-        series: Object.entries(lines).map(([name, y], k) => ({
-          name,
-          x: c.x,
-          y,
-          slot: k,
-          points: c.x.length < 25,
-          line: true,
-        })),
-        x: { label: c.xlabel || '' },
-        y: { label: c.ylabel || '' },
-        title: c.title || '',
-        read: c.read || '',
-        file: `${id}-curve${i + 1}`,
-      });
-    }),
-    (x.tables || []).map(t =>
-      more(t.title || 'Table', `${t.rows.length} rows`, () =>
-        table(
-          t.columns || [],
-          t.rows.map(row => row.map(v => (typeof v === 'number' ? fmt(v) : (v ?? '–')))),
-          { scroll: true },
-        ),
-      ),
-    ),
-    (x.notes || []).map(t => h('p.small.muted', t)),
-  );
-}
+const EDITOR = { functional: functionalEditor, model: modelEditor };

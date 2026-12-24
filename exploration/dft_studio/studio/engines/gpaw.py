@@ -1256,7 +1256,9 @@ def _axes_cubic(at):
 
 
 def _own(p, s, o, f, c):
-    return own_calculations.MAIN.replace('{options!r}', repr(c['job']['extra']['options']))
+    x = c['job']['extra']
+    more = ', earlier()' if own_calculations.read(x['source'])['earlier'] else ''
+    return own_calculations.MAIN.replace('{options!r}', repr(x['options'])).replace('{more}', more)
 
 
 BODY = {
@@ -1322,7 +1324,8 @@ def build(job):
     text, plan = script(job)
     files = {'calc.py': text}
     if job['goal'].startswith('own_'):
-        files['calculation.py'] = job['extra']['source']
+        about = own_calculations.read(job['extra']['source'])
+        files.update({'calculation.py': job['extra']['source'], **own_calculations.helpers(about['earlier'])})
     files.update(modules(text))
     steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
     if "'band': 1" in text:  # the processes share out the k-points and nothing else
@@ -1343,7 +1346,10 @@ def build(job):
         if plan['keep']:
             files['symmetry.py'], again = wannier.symmetry(job, plan['grid'])
             steps.append(again)
-    return {'files': files, 'steps': steps, 'meta': {'plan': plan} if plan else {}}
+    meta = {'plan': plan} if plan else {}
+    if job['goal'].startswith('own_') and about['earlier']:
+        meta['copies'] = own_calculations.copies(own_calculations.basis(job['extra']), about)
+    return {'files': files, 'steps': steps, 'meta': meta}
 
 
 def collect(folder, job):

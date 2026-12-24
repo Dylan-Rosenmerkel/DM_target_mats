@@ -11,6 +11,7 @@ import glob
 import math
 import os
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -113,6 +114,7 @@ def create(job, build, start=True):
         os.makedirs(os.path.join(d, 'pseudo'), exist_ok=True)
         shutil.copy(p, os.path.join(d, 'pseudo', os.path.basename(p)))
     for name, source in (job['meta'].get('copies') or {}).items():  # results of an earlier run
+        os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
         shutil.copy(source, os.path.join(d, name))
     for name in job['meta'].get('packages') or []:  # programs of Studio that the run needs next to its script
         shutil.copytree(
@@ -451,6 +453,10 @@ def main(d):
     env = dict(os.environ, OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
     env.pop('PYTHONPATH', None)
     rc = 0
+    if job['goal'].startswith('own_'):  # its file may start programs, see own_tools.program()
+        env['PATH'] = os.pathsep.join([env.get('PATH', ''), *config.program_folders()])
+        env['STUDIO_CORES'] = str(cores)
+        env['STUDIO_MPIRUN'] = shlex.join(config.mpirun(config.qe_bin()))
     if config.pseudo_dirs():
         env.setdefault('ESPRESSO_PSEUDO', os.path.join(d, 'pseudo'))
     for i, st in enumerate(job['steps']):

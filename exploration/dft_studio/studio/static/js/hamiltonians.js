@@ -184,7 +184,7 @@ async function modelBench(box, id, base) {
       r.couplings?.length > 0 &&
         more('Energies between the orbitals', 'the strongest ones', () =>
           table(
-            ['Between', 'and', 'Distance (Å)', 'Energy (eV)'],
+            ['Between', 'and', 'Distance (Å)', 'Strength (eV)'],
             r.couplings.map(([a, b, d, v]) => [formulas(a), formulas(b), fmt(d, 3), fmt(v, 4)]),
             { num: [2, 3], scroll: true },
           ),

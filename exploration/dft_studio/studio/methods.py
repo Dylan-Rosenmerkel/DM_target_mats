@@ -120,10 +120,8 @@ def goals():
 
 def goal(i):
     if i.startswith('own_'):
-        return next(
-            (g for g in goals() if g['id'] == i),
-            {'id': i, 'name': 'Your calculation', 'what': '', 'group': 'own', 'own': True},
-        )
+        gone = {'id': i, 'name': 'Your calculation', 'what': '', 'group': 'own', 'own': True}
+        return own_calculations.known(i) or gone
     return get(GOALS + OTHERS, i)
 
 

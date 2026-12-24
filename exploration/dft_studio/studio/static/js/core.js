@@ -617,7 +617,7 @@ const xcName = p =>
 const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
 const isExample = id => id.startsWith('example-');
 const goal = id =>
-  [...S.boot.goals, ...S.boot.others.goals].find(g => g.id === id) || {
+  [...S.boot.goals, ...S.boot.calculations, ...S.boot.others.goals].find(g => g.id === id) || {
     id,
     name: id.startsWith('own_') ? 'Your calculation' : id,
   };

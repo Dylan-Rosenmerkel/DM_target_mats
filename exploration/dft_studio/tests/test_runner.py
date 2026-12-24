@@ -46,6 +46,7 @@ print(*sorted(late))
         'studio.migdal.two_pairs',
         'studio.own._kinds',
         'studio.own.menus',
+        'studio.own_calculations.prepare',
         'studio.runner.stop',
         'studio.runner.tick',
     }

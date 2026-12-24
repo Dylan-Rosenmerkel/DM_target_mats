@@ -250,9 +250,19 @@ def prepare(q):
     """Request {name, goal, structure, params, extra, cores, ...} -> (job, build). Raises ValueError with a readable text on errors."""
     if q['goal'] == own_hamiltonians.GOAL:
         return own_hamiltonians.prepare(q)
-    at = S.from_dict(q['structure'])
+    if q['goal'].startswith('own_') and not own_calculations.with_dft(q):
+        return own_calculations.prepare(q)
     p = dict(q['params'])
     g = q['goal']
+    extra = dict(q.get('extra') or {})
+    title = None
+    if g.startswith('own_'):  # the run keeps the file it was started with
+        extra['source'] = own_calculations.current(g) or extra.get('source') or ''
+        about = own_calculations.read(extra['source'])
+        extra['options'], title = own_calculations.chosen(about['options'], p.get('options')), about['name']
+        if about['earlier']:  # the same atoms as in that run
+            q = {**q, 'structure': last_structure(runner.folder(own_calculations.basis(extra)))}
+    at = S.from_dict(q['structure'])
     eng = p.get('engine', 'gpaw')
     if eng not in ENGINES:
         raise ValueError(f'unknown engine {eng}')
@@ -265,14 +275,8 @@ def prepare(q):
     molecule = advisor.character(at)[0] == 'molecule'
     f = S.formula(at)
     at = placed(at, g)
-    extra = dict(q.get('extra') or {})
-    title = None
-    if g.startswith('own_'):  # the run keeps the file it was started with
-        extra['source'] = own_calculations.current(g) or extra.get('source') or ''
-        about = own_calculations.read(extra['source'])
-        extra['options'], title = own_calculations.chosen(about['options'], p.get('options')), about['name']
     job = {
-        'name': (q.get('name') or f'{f}: {sentence(M.goal(g)["name"])}')[:100],
+        'name': (q.get('name') or f'{f}: {sentence(title or M.goal(g)["name"])}')[:100],
         'goal': g,
         'engine': eng,
         'params': p,
@@ -372,6 +376,15 @@ def relaxed(job, r):
     out = {'cell': f['cell'], 'atoms': [[e, *map(float, x)] for e, x in zip(sy, f['pos'])]}
     moments = job['structure'].get('moments')
     return {**out, 'moments': moments} if moments else out
+
+
+def last_structure(folder):
+    """The crystal of a finished run as a record: relaxed, or in the magnetic order that was found, where the run did that."""
+    j = read_json(os.path.join(folder, 'job.json'))
+    x = read_json(os.path.join(folder, 'results.json'), {})
+    out = relaxed(j, x) if (x.get('relax') or {}).get('frames') else j['structure']
+    order = magnetic_order.found(x['magnetic']) if x.get('magnetic') else None
+    return S.to_dict(order) if order else out
 
 
 # ---------------------------------------------------------------- recipes
@@ -647,6 +660,7 @@ def results(jid):
     except Exception as e:  # noqa: BLE001  (partial results of a running job may be incomplete)
         out.update(sections=[], extra={}, analysis_error=f'{type(e).__name__}: {e}')
     out['files'] = files(d)
+    out['holds'] = own_calculations.held(d) if st['status'] == 'done' else []
     out['has_grids'] = os.path.exists(os.path.join(d, 'grids.json'))
     out['has_charges'] = os.path.exists(os.path.join(d, 'density.npz'))
     if out['has_charges']:
@@ -678,7 +692,7 @@ def constants(job):
 def files(d):
     out = []
     for r, ds, fs in os.walk(d):
-        ds[:] = [x for x in ds if x not in ('tmp',)]
+        ds[:] = [x for x in ds if x not in ('tmp', '__pycache__')]
         out += [
             {'name': os.path.relpath(os.path.join(r, f), d), 'size': os.path.getsize(os.path.join(r, f))}
             for f in fs
@@ -1298,6 +1312,8 @@ def estimate(job, cores=None):
     """Rough wall time (s) and memory (GB): good to a factor of about 3, see speed/calibrate.py."""
     if job['goal'] == own_hamiltonians.GOAL:
         return own_hamiltonians.estimate(job)
+    if job.get('engine') == own_calculations.ENGINE:
+        return own_calculations.estimate(job)
     at, p = S.from_dict(job['structure']), job['params']
     F = M.functional_of(p)
     npw, nb, nk, ne = size(at, p)

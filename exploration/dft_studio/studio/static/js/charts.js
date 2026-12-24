@@ -747,6 +747,7 @@ function heat(o) {
   const hh = H - m.t - m.b;
   function draw() {
     w = Math.max(40, (wrap.clientWidth || 600) - m.l - m.r);
+    if (o.equal) w = Math.min(w, (hh * (x1 - x0)) / (y1 - y0));
     canvas.width = Math.round(w);
     canvas.height = hh;
     const g = canvas.getContext('2d');
@@ -768,6 +769,7 @@ function heat(o) {
       height: H,
       role: 'img',
       'aria-label': o.title || 'Colour map',
+      ...(o.equal && { style: { width: W + 'px' } }), // narrower than its frame: not centred in it
     });
     const T = (x, y, t, a = {}) => {
       const e = h('text', { x, y, 'font-size': 13, fill: 'var(--ink2)', 'text-anchor': 'middle', ...a });

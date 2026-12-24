@@ -2,6 +2,18 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-24 -- Exploration: calculations of one's own in DFT Studio, and three small results}
+\textbf{What is new.} A Python file of a few lines can start from a finished run (bands, density of states, loss function, density, vibrations, Hamiltonian), compute new ground states, call any other program,
+and hand back numbers, curves, maps, volumes, crystals and films; DFT Studio starts it, follows it and draws the result. Nine files come ready to use and to change. Their physics was checked against exact
+or measured values: the swing of the atoms against \texttt{phonopy}, the isotope factor $\sqrt{m/m'}$, the electron count of copper.\\
+\textbf{Sliding h-BN} (PBE+D3, $6\times 6$ shifts at fixed distance, one layer between two neighbours, so both contacts count). The usual stacking, B over N, is best. B over B lies only 0.7~meV/\AA$^2$ higher,
+N over N 10.9~meV/\AA$^2$. Shifts that must agree by symmetry do so within 0.05~meV/\AA$^2$.\\
+\textbf{Gap of silicon and its hardest vibration} (PBE, $\Gamma$ mode, 63~meV). Pushing the atoms by one swing of absolute zero splits the three-fold valence edge (the empty valleys along $\Gamma X$ do not split in first order, by symmetry). The distance between the closest states then drops
+linearly, by 250~meV; this is the deformation potential of the valence edge, not a shift of the gap. The middle of the split edges falls quadratically, and its average over the zero-point motion is $-10$~meV. A calculation
+that only reports ``the gap'' of the displaced crystal mixes the two.\\
+\textbf{Limits.} One vibration at one momentum; the full zero-point shift of a gap adds up all of them.\\
+Files: \texttt{exploration/dft\_studio/studio/own\_tools.py}, \texttt{own\_calculations.py}, \texttt{calculations/}; tests \texttt{test\_own\_tools.py}.
+
 \subsection*{2026-12-24 -- Exploration: Wannier models that broke the symmetry of their crystal, and topological numbers that were wrong near a border}
 Two errors that a page of plausible curves does not show. Both were found by comparing with something that must hold exactly.\\
 \textbf{1. Bands at momenta that must agree.} A Wannier model gives $H(\mathbf k)$ anywhere, and with it edge states, Berry curvature and Hall effects. Momenta that a symmetry of the crystal
@@ -23,7 +35,7 @@ Chern numbers, also where bands touch like parabolas ($|C|=2$), and for chains.\
 \textbf{What is new for use.} DFT Studio has a workbench for Hamiltonians of one's own: a file of a few lines, from nothing or on top of the bands of a finished DFT run (field, strain, exchange, pairing, magnetic flux), sliders that
 move the bands at once, and one button for gap, states per energy, topological number, edges, curvature and a phase diagram over two parameters. Checked against known results: Haldane, Kane and Mele, Su--Schrieffer--Heeger, Kitaev,
 Hofstadter, a strong topological insulator, Landau levels of graphene, and the mean-field moment of the Hubbard model on a honeycomb.\\
-Files: \texttt{exploration/dft\_studio/studio/hamiltonian.py}, \texttt{own\_hamiltonians.py}, \texttt{engines/wannier.py}, \texttt{engines/symmetry.py}; tests \texttt{test\_hamiltonian.py}, \texttt{test\_wannier.py}.
+Files: \texttt{exploration/dft\_studio/studio/hamiltonian.py}, \texttt{own\_hamiltonians.py}, \texttt{engines/wannier.py}; tests \texttt{test\_hamiltonian.py}, \texttt{test\_wannier.py}.
 
 \subsection*{2026-12-23 -- The Migdal effect in a crystal is weaker than the formula in use says, by a factor of four in silicon}
 \textbf{Question.} A nucleus struck by dark matter sometimes shakes an electron loose. The formula of Knapen, Kozaczuk and Lin (PRL 127, 081805) writes the field of the moving

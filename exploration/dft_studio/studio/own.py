@@ -162,9 +162,11 @@ def delete(q):
 
 def source(q):
     """The file of an entry as text, to edit, copy or give away, and where it is."""
-    from . import own_hamiltonians
+    from . import own_calculations, own_hamiltonians
 
     kind = _kind(q)
+    if kind == 'calculation' and q['id'].startswith(own_calculations.STUDIO):
+        return {'text': own_calculations.text(q['id']), 'path': None}
     if kind == 'hamiltonian' and not q['id'].startswith('own_'):  # one that comes with Studio
         return {'text': own_hamiltonians.text(q['id']), 'path': None}
     p = path(kind, q['id'], ending(kind))
@@ -180,9 +182,5 @@ def template(q):
 
     if q.get('kind') == 'hamiltonian':
         return {'text': own_hamiltonians.TEMPLATE[int(q.get('base') == '1')]}
-    return {
-        'text': own_calculations.TEMPLATE.format(
-            name='Gap under strain',
-            what='How the band gap changes when the crystal is stretched the same amount in every direction.',
-        )
-    }
+    start = 'heat_of_electrons' if q.get('earlier') == '1' else 'gap_under_strain'
+    return {'text': own_calculations.text(own_calculations.STUDIO + start)}

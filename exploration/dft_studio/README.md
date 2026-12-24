@@ -59,7 +59,7 @@ one file that any other installation can read.
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
 | **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere; stars and notes; a report page to print, with a methods paragraph and references |
 | **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
-| **Add your own** | functionals (another share of exact exchange, a weighted sum of library parts, or exchange typed as a formula), dark-matter interactions typed as a potential V(q), Hamiltonians on a lattice of their own or on the bands of a finished run, with sliders, and calculations as one small Python file; each is a file in `own/` in the data folder |
+| **Add your own** | functionals (another share of exact exchange, a weighted sum of library parts, or exchange typed as a formula), dark-matter interactions typed as a potential V(q), Hamiltonians on a lattice of their own or on the bands of a finished run, with sliders, and calculations as one small Python file: with new DFT, on the results of a finished run, or around any other program, returning numbers, curves, maps, volumes, structures and films; nine come ready to use and to change; each is a file in `own/` in the data folder |
 | **Methods** | all functionals, programs and how they were tested |
 | **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, excitons and dopants (crystal or single layer) |
 | **Speed** | what makes a run slow and what helps, measured |
@@ -105,6 +105,7 @@ studio/
   methods.py      functionals, programs, goals and the text about them
   support.py      which functional works for which question with which program, and why not
   own.py          what people add themselves: own_functionals.py, interactions.py, own_calculations.py, own_hamiltonians.py; formula.py reads typed formulas
+  own_tools.py    what a person's calculation imports: the results of a finished run, other programs, the check of what it returns    calculations/   the ready ones
   hamiltonian.py  what a person's Hamiltonian file imports: orbitals, terms, bands, topological numbers    hamiltonians/   the gallery
   library.py      built-in materials          providers.py   online databases (OPTIMADE)
   structures.py   cells, surfaces, interfaces tools.py       toolbox

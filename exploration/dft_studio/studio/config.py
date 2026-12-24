@@ -116,6 +116,17 @@ def wannier90():
     return shutil.which('wannier90.x') or ''
 
 
+def program_folders():
+    """The folders of the programs that Studio knows, for calculations of a person that start them by name."""
+    found = [
+        qe_bin(),
+        os.path.dirname(wannier90()),
+        os.path.dirname(abinit()),
+        os.path.dirname(sys.executable),
+    ]
+    return [d for d in dict.fromkeys(found) if d]
+
+
 def qe_has_libxc(folder):
     """Whether pw.x was built with libxc (needed for SCAN, r2SCAN, TB09 and every functional chosen from the libxc list)."""
     try:
