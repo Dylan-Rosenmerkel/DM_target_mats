@@ -164,6 +164,20 @@ def clip(P, planes):
     return P
 
 
+def folded(K, B, planes):
+    """The triangles K[t, 3, 3] and all that the periods of the crystal make of them, cut at the first Brillouin zone."""
+    centre = K.mean(1)
+    size = np.linalg.norm(K - centre[:, None], axis=2).max() + 1e-6
+    parts = []
+    for t in np.array(list(itertools.product((-2, -1, 0, 1, 2), repeat=3))) @ B:
+        near = ((centre + t) @ planes[0].T <= planes[1] + size).all(1)
+        if near.any():
+            parts.append(clip(K[near] + t, planes))
+    Q = np.concatenate(parts)
+    area = np.linalg.norm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), axis=1)
+    return Q[area > 1e-12 * np.linalg.norm(B, axis=1).sum() ** 2]
+
+
 def _sample(field, x):
     """Linear interpolation of the periodic field[n1, n2, n3, ...] at points x, in grid steps."""
     n = np.array(field.shape[:3])
@@ -217,8 +231,6 @@ def compute(cell, atoms, F, moments=None, picture=True):
     volume = abs(np.linalg.det(cell))
     per = F['electrons_per_band']
     planes = zone(B)
-    longest = np.linalg.norm(B, axis=1).sum()
-    shifts = np.array(list(itertools.product((-2, -1, 0, 1, 2), repeat=3)))
     n = np.array(dense[0].shape[:3])
     toward = np.linalg.inv(B / n[:, None])  # d/dk (Cartesian) = toward @ d/d(grid step)
     sheets, tensor = [], np.zeros((3, 3))
@@ -249,18 +261,7 @@ def compute(cell, atoms, F, moments=None, picture=True):
                 slope = (
                     np.stack([(np.roll(e, -1, a) - np.roll(e, 1, a)) / 2 for a in range(3)], -1) @ toward.T
                 )
-                centre = K.mean(1)
-                size = np.linalg.norm(K - centre[:, None], axis=2).max() + 1e-6
-                parts = []
-                for t in shifts @ B:
-                    near = ((centre + t) @ planes[0].T <= planes[1] + size).all(1)
-                    if near.any():
-                        parts.append(clip(K[near] + t, planes))
-                Q = np.concatenate(parts)
-                Q = Q[
-                    np.linalg.norm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), axis=1)
-                    > 1e-12 * longest**2
-                ]
+                Q = folded(K, B, planes)
                 v = _sample(slope, Q @ np.linalg.inv(B / n[:, None]))
                 sheet['pos'], sheet['v'] = Q, v
             sheets.append(sheet)

@@ -110,6 +110,17 @@ Pages start short. Every line with a **+** opens to more, and **Open all section
 
 Silicon takes a minute or two. After that try a whole set such as "Characterise everything", at the end of the list of questions.
 
+## Pictures in 3D
+
+**Drag** turns a picture, **scrolling** zooms towards the pointer, **shift and drag** moves it. The two buttons in its corner lead back to the first view and fill the screen.
+
+- **Crystals**: click an atom for its place, a second one for the distance, a third for the angle. *Polyhedra* shows how the atoms around each metal atom share corners, edges and faces.
+- **Bands in 3D**, on the page of a ground state, a density of states or a run of the built-in engine: the energy above a plane of momenta, and the valleys where the first electrons and holes collect.
+- **Elastic constants**: how stiff the crystal is, and how fast sound runs, in every direction.
+- **Electron density**: a surface of one value, or a cut that you can move through the cell.
+
+Click a body to read its value there.
+
 ## What to do with a new material
 
 1. **Check the structure.** Is it a measured one? Are all atoms there? Studio warns about atoms that sit too close.

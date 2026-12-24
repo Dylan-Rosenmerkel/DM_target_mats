@@ -7,7 +7,7 @@ import os
 
 import numpy as np
 
-from .. import fermi_surface
+from .. import fermi_surface, valleys
 from .. import methods as M
 from ..files import read_json
 from .gpaw import _lit
@@ -202,9 +202,11 @@ def collect(folder, job):
             'ref': ref,
         }
     if q.get('mesh'):
-        R['fermi'] = fermi_surface.keep(
-            q['mesh']['k'], [q['mesh']['e']], fermi, q['mesh']['grid'], 2, q['electrons']
-        )
+        k, bands, grid = q['mesh']['k'], [q['mesh']['e']], q['mesh']['grid']
+        if q.get('metal'):
+            R['fermi'] = fermi_surface.keep(k, bands, fermi, grid, 2, q['electrons'])
+        if not R.get('fermi'):
+            R['zone'] = valleys.keep(k, bands, valleys.count(bands, q['electrons'], 0, 2), grid, 2)
     if q.get('film'):
         R['film'] = {**q['film'], 'x': [m['x'][i] for i in m['film_points']], 'ticks': m['ticks']}
     if g == 'relax' and q.get('frames'):

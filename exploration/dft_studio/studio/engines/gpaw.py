@@ -174,6 +174,20 @@ def near_fermi(e, k, ef, nel, per_band, near=0.4):
         return None
     n = np.flatnonzero(((low < near) & (high > -near)).any(axis=0))
     return {'grid': KPTS, 'k': np.round(k, 6).tolist(), 'e': np.round(e[:, :, n[0]:n[-1] + 1], 5).tolist(), 'first': int(n[0]), 'electrons_per_band': per_band, 'electrons': float(nel)}
+
+
+def near_gap(e, k, ef, nel, per_band, each=4):
+    """The filled and empty bands next to the gap (eV, measured from the highest filled state): what the bands in 3D need. None if there are none."""
+    if len(e) == 1:
+        filled = [int(round(nel / per_band))] if abs(nel / per_band - round(nel / per_band)) < 1e-3 else [0]
+    else:
+        n = (e < np.atleast_1d(ef)[:, None, None]).sum(axis=2)
+        filled = [int(x) for x in n[:, 0]] if (n == n[:, :1]).all() else [0]
+    first, last = max(0, min(filled) - each), min(e.shape[2] - 2, max(filled) + each)       # the highest bands are the least converged
+    if min(filled) < 1 or last <= max(filled):
+        return None
+    top = max(x[:, n - 1].max() for x, n in zip(e, filled))
+    return {'grid': KPTS, 'k': np.round(k, 6).tolist(), 'e': np.round(e[:, :, first:last] - top, 5).tolist(), 'first': first, 'filled': filled, 'electrons_per_band': per_band}
 '''
 GROUND = """
 # ---- ground state
@@ -442,7 +456,8 @@ def script(job):
             if spin
             else '',
         ).strip('\n') + (
-            "\nif gap['metal']:\n    save(fermi=near_fermi(e, k, fermi_level(calc), nel, 3 - nspin))"
+            '\nbands = near_fermi(e, k, fermi_level(calc), nel, 3 - nspin)\n'
+            'save(**({"fermi": bands} if bands else {"zone": near_gap(e, k, fermi_level(calc), nel, 3 - nspin)}))'
             if fermi
             else ''
         )

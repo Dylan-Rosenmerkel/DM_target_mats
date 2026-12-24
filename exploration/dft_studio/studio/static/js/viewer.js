@@ -1,5 +1,5 @@
 /* 3D crystal viewer. WebGL2: spheres are ray-cast (perfectly round at any zoom), bonds and cell edges are cylinders, isosurfaces are
-   meshes made by marching tetrahedra. Drag turns, wheel zooms, right-drag or shift-drag moves, click reads an atom. */
+   meshes made by marching tetrahedra. Drag turns, wheel zooms, right-drag or shift-drag moves, clicks read an atom, a distance, an angle. */
 'use strict';
 const CPK = {
   H: '#e8e8ea',
@@ -131,13 +131,13 @@ void main(){vec3 p=R*(c-o);vc=p;rr=r;u=q*1.02;col=k;vec2 x=(p.xy+u*r)*s;gl_Posit
 const LIGHT = `vec3 shade(vec3 col,vec3 n,float z){vec3 l=normalize(vec3(.35,.55,.85));float d=max(dot(n,l),0.);float a=.5+.5*n.y;float sp=pow(max(reflect(-l,n).z,0.),42.);float rim=pow(1.-max(n.z,0.),3.);vec3 c=col*(.34+.12*a+.66*d)+vec3(sp*.33);c=mix(c,col*.45,rim*.4);return mix(c,bg,clamp((zf-z)*fog,0.,.62));}`;
 const FS_S = `#version 300 es
 precision highp float;in vec2 u;in vec3 col;in vec3 vc;in float rr;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
-void main(){float d=dot(u,u);if(d>1.)discard;float z=sqrt(1.-d);vec3 n=vec3(u,z);float pz=vc.z+z*rr;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),1.);}`;
+void main(){float d=dot(u,u);float w=fwidth(d);if(d>1.)discard;float z=sqrt(1.-d);vec3 n=vec3(u,z);float pz=vc.z+z*rr;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),clamp((1.-d)/w+.25,0.,1.));}`;
 const VS_M = `#version 300 es
 in vec3 p;in vec3 n;in vec3 a;in vec3 b;in float r;in vec3 k;uniform mat3 R;uniform vec3 o;uniform float s,asp,tip;uniform int mode;out vec3 nn;out vec3 col;out float pz;
 void main(){vec3 w,m;if(mode==0){vec3 d=b-a;float L=length(d);vec3 z=d/max(L,1e-6);vec3 h=abs(z.x)<.9?vec3(1,0,0):vec3(0,1,0);vec3 x=normalize(cross(z,h));vec3 y=cross(z,x);float q=r*(1.-tip*p.z);w=a+x*p.x*q+y*p.y*q+d*p.z;m=x*n.x+y*n.y+z*tip*r/max(L,1e-6);}else{w=p;m=n;}vec3 v=R*(w-o);nn=R*m;pz=v.z;col=k;gl_Position=vec4(v.x*s/asp,v.y*s,-v.z*.002,1.);}`;
 const FS_M = `#version 300 es
-precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha;out vec4 f;${LIGHT}
-void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
+precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha,plain;out vec4 f;${LIGHT}
+void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=plain>1.5?vec4(col,alpha):plain>.5?vec4(col*(.42+.62*max(dot(n,normalize(vec3(.35,.55,.85))),0.)),alpha):vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
 /* isosurface of a periodic grid (fractional space) by marching tetrahedra -> {pos, nor} in Cartesian coordinates */
 /* surface where a 3D array crosses `level`. o.origin: corner of the array; o.periodic false: the array ends at its edges */
 function isosurface(D, sh, C, level, o = {}) {
@@ -239,7 +239,8 @@ const pale = c => {
   const bg = document.documentElement.dataset.theme === 'dark' ? 0.13 : 0.95;
   return rgb(c).map(x => 0.35 * x + 0.65 * bg);
 };
-/* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]], spins: moment of each atom, axis}); iso([{grid, level, color}]); vectors([[x,y,z]]) */
+/* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]], near: neighbours outside the cell, spins: moment of each atom,
+   axis}); iso([{grid, level, color}]); vectors([[x,y,z]]). Options: height, bare: without the row of controls, still: without the buttons in the corner */
 class Viewer {
   constructor(o = {}) {
     this.o = o;
@@ -257,7 +258,8 @@ class Viewer {
     this.mark = new Set();
     this.canvas = h('canvas', { tabindex: 0, 'aria-label': 'Crystal structure in 3D. Arrow keys turn it.' });
     this.leg = h('div.leg');
-    this.info = h('div.pickinfo');
+    this.info = h('div.pickinfo', { 'aria-live': 'polite' });
+    this.picked = [];
     this.bar = h('div.bar');
     this.el = h(
       'div.viewer',
@@ -267,6 +269,7 @@ class Viewer {
       this.info,
       this.bar,
     );
+    this.el.viewer = this; // for the tests
     const gl = (this.gl = this.canvas.getContext('webgl2', {
       antialias: true,
       alpha: false,
@@ -322,6 +325,7 @@ class Viewer {
       this.el.classList.add('barred');
       this.controls();
     }
+    if (gl && !o.still) this.corner();
     this.look([1, 0.55, 0.32]);
     const ro = new ResizeObserver(() => this.draw());
     ro.observe(this.el);
@@ -369,6 +373,7 @@ class Viewer {
         ['ball', 'Balls and sticks'],
         ['fill', 'Space filling'],
         ['stick', 'Sticks'],
+        ['poly', 'Polyhedra'],
       ],
       this.style,
       v => {
@@ -421,6 +426,42 @@ class Viewer {
       ),
     );
   }
+  /* full screen and back to the first view, on every 3D picture */
+  corner() {
+    const b = (path, title, f) =>
+      h('button', { type: 'button', title, 'aria-label': title, onclick: f }, icon(path));
+    const GROW = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+    const SHRINK = '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>';
+    const big = b(GROW, 'Full screen', () => size(!this.el.classList.contains('full')));
+    const escape = e => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      size(false);
+    };
+    const size = on => {
+      this.el.classList.toggle('full', on);
+      document.documentElement.classList.toggle('covered', on);
+      clear(big, icon(on ? SHRINK : GROW));
+      big.title = on ? 'Back to the page (Esc)' : 'Full screen';
+      big.setAttribute('aria-label', big.title);
+      window[on ? 'addEventListener' : 'removeEventListener']('keydown', escape, true);
+      this.draw();
+    };
+    S.cleanup.push(() => size(false));
+    this.el.append(
+      h(
+        'div.corner',
+        b('<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/>', 'Back to the first view', () => {
+          if (this.first) this.R = [...this.first];
+          this.home();
+          this.draw();
+        }),
+        big,
+      ),
+      (this.hint = h('div.hint', 'Drag to turn, scroll to zoom, shift-drag to move')),
+    );
+    if (keep.get('turned')) this.hint.remove();
+  }
   look(d, up) {
     const z = V.norm(d);
     let u = up || [0, 0, 1];
@@ -429,6 +470,7 @@ class Viewer {
     const x = V.norm(V.cross(u, z));
     const y = V.cross(z, x);
     this.R = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+    this.first = this.first || [...this.R];
   }
   turn(ax, ay) {
     const c = Math.cos(ax);
@@ -443,8 +485,19 @@ class Viewer {
         N[j * 3 + i] = M[i * 3] * R[j * 3] + M[i * 3 + 1] * R[j * 3 + 1] + M[i * 3 + 2] * R[j * 3 + 2];
     this.R = N;
   }
-  magnify(times) {
+  /* at: the place on the canvas (0 to 1 from the left and the top) that stays where it is */
+  magnify(times, at = [0.5, 0.5]) {
+    const old = this.scale();
     this.zoom = Math.max(0.2, Math.min(25, this.zoom * times));
+    const c = this.canvas;
+    const shift = 1 / this.scale() - 1 / old;
+    this.pan[0] += ((at[0] * 2 - 1) * c.clientWidth * shift) / Math.max(1, c.clientHeight);
+    this.pan[1] += (1 - at[1] * 2) * shift;
+  }
+  /* where an event lies on the canvas */
+  place(e) {
+    const r = this.canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
   }
   events() {
     const c = this.canvas;
@@ -465,7 +518,7 @@ class Viewer {
         const a = pts.get(e.pointerId);
         const d0 = Math.hypot(a[0] - o[0], a[1] - o[1]);
         const d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
-        this.magnify(Math.max(0.8, Math.min(1.25, d1 / (d0 || 1))));
+        this.magnify(Math.max(0.8, Math.min(1.25, d1 / (d0 || 1))), this.place(e));
         pts.set(e.pointerId, [e.clientX, e.clientY]);
         return this.draw();
       }
@@ -479,6 +532,10 @@ class Viewer {
         this.pan[0] += dx * s;
         this.pan[1] -= dy * s;
       } else this.turn(dy * 0.0085, dx * 0.0085);
+      if (moved > 60 && this.hint && this.hint.isConnected) {
+        keep.set('turned', true);
+        this.hint.remove();
+      }
       this.draw();
     });
     c.addEventListener('pointerup', e => {
@@ -492,7 +549,7 @@ class Viewer {
       'wheel',
       e => {
         e.preventDefault();
-        this.magnify(Math.exp(-e.deltaY * 0.0012));
+        this.magnify(Math.exp(-e.deltaY * 0.0012), this.place(e));
         this.draw();
       },
       { passive: false },
@@ -518,9 +575,11 @@ class Viewer {
   }
   set(d, keepView) {
     this.data = d;
+    this.unpick();
     if (!keepView) {
       this.meshes = [];
       this.arrows = null;
+      this.first = null;
     }
     const els = [...new Set(d.atoms.map(a => a[0]))];
     clear(
@@ -532,6 +591,7 @@ class Viewer {
       const f = V.norm(V.cross(d.cell[1], d.cell[2]));
       this.look(V.add(V.add(f, V.mul(n, 0.32)), V.mul(V.norm(d.cell[1]), 0.24)), n);
     }
+    this.first = this.first || [...this.R];
     this.build();
     if (!keepView) this.fit();
     return this;
@@ -545,20 +605,41 @@ class Viewer {
     this.sticks = [];
     this.shafts = [];
     this.heads = [];
+    this.hulls = [];
+    this.rims = [];
     const largest = Math.max(1e-9, ...(d.spins || []).map(Math.abs));
     const seen = new Set();
+    const solid = this.style === 'poly';
+    const thin = d.spins ? 0.035 : this.style === 'stick' ? 0.16 : solid ? 0.05 : 0.095;
+    const size = el =>
+      this.style === 'stick'
+        ? 0.16
+        : this.style === 'fill'
+          ? elRad(el) * 1.35
+          : solid
+            ? elRad(el) * 0.16 + 0.08
+            : elRad(el) * 0.33 + 0.13;
+    const join = (A, B, a, b) => {
+      const M = V.mul(V.add(A, B), 0.5);
+      const key = 'b' + M.map(x => x.toFixed(2)).join();
+      if (seen.has(key)) return;
+      seen.add(key);
+      this.sticks.push(
+        [A, M, thin, rgb(elColor(d.atoms[a][0])), a, b],
+        [B, M, thin, rgb(elColor(d.atoms[b][0])), b, a],
+      );
+    };
+    const around = solid ? neighbours(d) : null;
+    /* the atoms outside the cell that finish the surroundings of those inside; for polyhedra also of those on its border */
+    const outer = this.style === 'fill' || d.spins ? [] : (d.near || []).filter(q => solid || !q[5]);
+    const shifts = [];
     for (let i = 0; i < na; i++)
       for (let j = 0; j < nb; j++)
         for (let k = 0; k < nc; k++) {
           const T = C ? V.frac([i, j, k], C) : [0, 0, 0];
           const m = d.atoms.map((a, q) => {
             const p = V.add([a[1], a[2], a[3]], T);
-            const r =
-              this.style === 'stick'
-                ? 0.16
-                : this.style === 'fill'
-                  ? elRad(a[0]) * 1.35
-                  : elRad(a[0]) * 0.33 + 0.13;
+            const r = size(a[0]);
             const key = p.map(x => x.toFixed(2)).join();
             if (!seen.has(key)) {
               seen.add(key);
@@ -571,21 +652,34 @@ class Viewer {
           });
           if (this.style !== 'fill')
             for (const [a, b] of d.bonds || []) {
-              const A = m[a];
-              const B = m[b];
-              const M = V.mul(V.add(A, B), 0.5);
-              const r = d.spins ? 0.035 : this.style === 'stick' ? 0.16 : 0.095;
               /* with moments: only the bonds between a magnetic atom and its other neighbours */
               if (d.spins && Math.abs(d.spins[a]) > 0.3 === Math.abs(d.spins[b]) > 0.3) continue;
-              const key = 'b' + M.map(x => x.toFixed(2)).join();
-              if (seen.has(key)) continue;
-              seen.add(key);
-              this.sticks.push(
-                [A, M, r, rgb(elColor(d.atoms[a][0])), a, b],
-                [B, M, r, rgb(elColor(d.atoms[b][0])), b, a],
-              );
+              join(m[a], m[b], a, b);
             }
+          shifts.push([T, m]);
         }
+    for (const [T, m] of shifts) {
+      for (const [a, b, ...at] of outer) {
+        const p = V.add(at.slice(0, 3), T);
+        const key = p.map(x => x.toFixed(2)).join();
+        if (!seen.has(key)) {
+          seen.add(key);
+          this.sph.push({ p, r: size(d.atoms[b][0]), el: d.atoms[b][0], i: b });
+        }
+        join(m[a], p, a, b);
+      }
+      for (const [a, P] of around || []) {
+        const key = 'h' + m[a].map(x => x.toFixed(2)).join();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const body = hull(
+          P.map(p => V.add(p, T)),
+          rgb(elColor(d.atoms[a][0])),
+        );
+        this.hulls.push(body);
+        this.rims.push(...body.rims);
+      }
+    }
     this.edges = [];
     if (this.showCell && C && !d.nocell) {
       const F = [
@@ -638,8 +732,8 @@ class Viewer {
   }
   /* the whole crystal, a little above the middle so that the buttons do not cover it */
   home() {
-    this.zoom = 1;
-    this.pan = [0, 0.09 * this.radius];
+    this.zoom = this.start || 1;
+    this.pan = [0, this.o.bare ? 0 : 0.09 * this.radius]; // room for the row of controls
   }
   scale() {
     const asp = Math.min(1, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
@@ -666,32 +760,48 @@ class Viewer {
     };
     f();
   }
-  click(e) {
-    const r = this.canvas.getBoundingClientRect();
-    const s = this.scale();
-    const x = ((((e.clientX - r.left) / r.width) * 2 - 1) * r.width) / r.height / s;
-    const y = (1 - ((e.clientY - r.top) / r.height) * 2) / s;
-    let b = null;
+  /* where a point is on the picture, in pixels from its upper left corner, and how near to the reader */
+  project(p) {
     const R = this.R;
+    const d = V.sub(p, this.center);
+    const s = this.scale();
+    const W = this.canvas.clientWidth;
+    const H = this.canvas.clientHeight;
+    const x = R[0] * d[0] + R[3] * d[1] + R[6] * d[2] + this.pan[0];
+    const y = R[1] * d[0] + R[4] * d[1] + R[7] * d[2] + this.pan[1];
+    return [W / 2 + (x * s * H) / 2, H / 2 - (y * s * H) / 2, R[2] * d[0] + R[5] * d[1] + R[8] * d[2]];
+  }
+  click(e) {
+    const at = this.place(e);
+    const x = at[0] * this.canvas.clientWidth;
+    const y = at[1] * this.canvas.clientHeight;
+    const pixels = (this.scale() * this.canvas.clientHeight) / 2; // of one Å
+    let b = null;
     for (const a of this.sph || []) {
-      const d = V.sub(a.p, V.add(this.center, [0, 0, 0]));
-      const px = R[0] * d[0] + R[3] * d[1] + R[6] * d[2] + this.pan[0];
-      const py = R[1] * d[0] + R[4] * d[1] + R[7] * d[2] + this.pan[1];
-      const pz = R[2] * d[0] + R[5] * d[1] + R[8] * d[2];
-      if (Math.hypot(px - x, py - y) < Math.max(a.r, 0.18) && (!b || pz > b.z)) b = { a, z: pz };
+      const [px, py, z] = this.project(a.p);
+      if (Math.hypot(px - x, py - y) < Math.max(a.r, 0.18) * pixels && (!b || z > b.z)) b = { a, z };
     }
     if (!b) {
-      this.last = null;
-      this.info.textContent = '';
+      this.unpick();
+      this.draw();
       return;
     }
-    const p = b.a.p;
-    const prev = this.last;
-    this.info.textContent =
-      `${b.a.el}  (${p.map(v => v.toFixed(2)).join(', ')}) Å` +
-      (prev && prev !== b.a ? `  ·  ${V.len(V.sub(prev.p, p)).toFixed(3)} Å from the last ${prev.el}` : '');
-    this.last = b.a;
+    if (this.picked.length === 3 || this.picked.includes(b.a)) this.unpick();
+    this.picked.push(b.a);
+    const [p, q, r] = this.picked.map(a => a.p);
+    const names = this.picked.map(a => a.el).join('–');
+    const far = (x, y) => `${V.len(V.sub(x, y)).toFixed(3)} Å`;
+    this.info.textContent = r
+      ? `${names}: ${((180 / Math.PI) * Math.acos(Math.max(-1, Math.min(1, V.dot(V.norm(V.sub(p, q)), V.norm(V.sub(r, q))))))).toFixed(1)}°, ${far(p, q)} and ${far(q, r)}`
+      : q
+        ? `${names}: ${far(p, q)}. Click a third atom for the angle at ${this.picked[1].el}`
+        : `${names} at (${p.map(v => v.toFixed(2)).join(', ')}) Å. Click another for the distance`;
+    this.draw();
     if (this.o.onpick) this.o.onpick(b.a, this);
+  }
+  unpick() {
+    this.picked = [];
+    this.info.textContent = '';
   }
   attr(p, name, data, size, div) {
     const gl = this.gl;
@@ -763,15 +873,17 @@ class Viewer {
       const kk = new Float32Array(n * 3);
       A.forEach((a, i) => {
         cc.set(mv(a.p, a.i), i * 3);
-        const on = this.mark.has(a.i);
-        rr[i] = a.r * (on ? 1.35 : this.faded ? 0.6 : 1);
+        const on = this.mark.has(a.i) || this.picked.includes(a);
+        rr[i] = a.r * (this.mark.has(a.i) ? 1.35 : this.faded ? 0.6 : 1);
         kk.set(on ? rgb('#ff3fa4') : this.faded || a.plain ? pale(elColor(a.el)) : rgb(elColor(a.el)), i * 3);
       });
       this.attr(this.ps, 'q', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, 0);
       this.attr(this.ps, 'c', cc, 3, 1);
       this.attr(this.ps, 'r', rr, 1, 1);
       this.attr(this.ps, 'k', kk, 3, 1);
+      gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); // smooth rims
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+      gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     }
     for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
     let u = uni(this.pm);
@@ -780,7 +892,7 @@ class Viewer {
     const E = this.sticks
       .map(([a, b, r, k, i, j]) => [mv(a, i), middle(b, i, j), r, k])
       .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]))
-      .concat(this.shafts || []);
+      .concat(this.shafts || [], this.rims || []);
     /* cylinders from a to b; tip 1 narrows them to a cone */
     const tubes = (E, tip) => {
       if (!E.length) return;
@@ -812,13 +924,14 @@ class Viewer {
     };
     tubes(E, 0);
     tubes(this.heads || [], 1);
-    if (this.meshes.length) {
+    const meshes = [...this.meshes, ...(this.hulls || [])];
+    if (meshes.length) {
       for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
       u = uni(this.pm);
       gl.uniform1i(u('mode'), 1);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      for (const m of this.meshes) {
+      for (const m of meshes) {
         if (!m.pos.length) continue;
         this.attr(this.pm, 'p', m.pos, 3, 0);
         this.attr(this.pm, 'n', m.nor, 3, 0);
@@ -829,6 +942,8 @@ class Viewer {
           gl.vertexAttrib3f(lk, ...m.color);
         }
         gl.uniform1f(u('alpha'), m.alpha || 0.55);
+        /* colours that stand for values: no shine and no haze on a body, on a flat cut no light at all */
+        gl.uniform1f(u('plain'), m.plain ? 2 : m.colors ? 1 : 0);
         gl.colorMask(false, false, false, false);
         gl.drawArrays(gl.TRIANGLES, 0, m.pos.length / 3);
         gl.colorMask(true, true, true, true);
@@ -845,6 +960,85 @@ const viewer = (d, o) => {
   if (d) v.set(d);
   return v;
 };
+/* the neighbours of every atom that has at least four, for polyhedra: [[atom, their places]]. Bonds to more electronegative atoms, as the server says. */
+function neighbours(d) {
+  const centre = new Set((d.near || []).map(q => q[0]));
+  const kinds = new Set([...centre].map(i => d.atoms[i][0]));
+  const out = d.atoms.map(() => []);
+  const place = i => d.atoms[i].slice(1, 4);
+  for (const [a, b] of d.bonds || []) {
+    if (d.atoms[a][0] === d.atoms[b][0]) continue;
+    out[a].push(place(b));
+    out[b].push(place(a));
+  }
+  for (const [a, , x, y, z] of d.near || []) out[a].push([x, y, z]);
+  return out
+    .map((P, i) => [i, P])
+    .filter(([i, P]) => kinds.has(d.atoms[i][0]) && P.length >= 4 && P.length <= 14);
+}
+/* the convex body around a few points -> a mesh. Every three points whose plane has all others on one side make a triangle. */
+function hull(P, color) {
+  const pos = [];
+  const nor = [];
+  const sides = new Map();
+  const middle = V.mul(P.reduce(V.add), 1 / P.length);
+  const n = P.length;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++)
+      for (let k = j + 1; k < n; k++) {
+        const c = V.cross(V.sub(P[j], P[i]), V.sub(P[k], P[i]));
+        if (V.len(c) < 1e-3) continue;
+        let u = V.norm(c);
+        if (V.dot(u, V.sub(P[i], middle)) < 0) u = V.mul(u, -1);
+        if (P.some(p => V.dot(u, V.sub(p, P[i])) > 0.02)) continue;
+        pos.push(...P[i], ...P[j], ...P[k]);
+        nor.push(...u, ...u, ...u);
+        for (const [a, b] of [
+          [i, j],
+          [i, k],
+          [j, k],
+        ])
+          sides.set(a + '-' + b, [...(sides.get(a + '-' + b) || []), u]);
+      }
+  /* edges where two faces meet at an angle; the lines across a flat face are none */
+  const rims = [];
+  for (const [key, U] of sides)
+    if (U.some(u => V.dot(u, U[0]) < 0.99)) {
+      const [a, b] = key.split('-').map(Number);
+      rims.push([P[a], P[b], 0.018, color.map(x => 0.6 * x)]);
+    }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), color, alpha: 0.5, rims };
+}
+/* names that stay at their places while the picture turns: [[text, [x, y, z]]…]. With several places for one name it stands left of the leftmost.
+   Returns a function that replaces them */
+function pinned(v, first = []) {
+  let L = [];
+  const put = names => {
+    L.forEach(l => l[0].remove());
+    L = names.map(([t, p]) => [h(typeof p[0] === 'number' ? 'span.pin' : 'span.pin.left', t), p]);
+    L.forEach(l => v.el.append(l[0]));
+  };
+  put(first);
+  const draw = v.draw.bind(v);
+  v.draw = () => {
+    draw();
+    if (!v.gl) return;
+    const W = v.canvas.clientWidth;
+    const H = v.canvas.clientHeight;
+    for (const [e, p] of L) {
+      const [x, y] =
+        typeof p[0] === 'number' ? v.project(p) : p.map(q => v.project(q)).sort((a, b) => a[0] - b[0])[0];
+      e.style.left = `${typeof p[0] === 'number' ? x : Math.max(x, e.offsetWidth + 12)}px`;
+      e.style.top = `${y}px`;
+      e.hidden = x < 0 || y < 0 || x > W || y > H;
+    }
+  };
+  return names => {
+    put(names);
+    v.draw();
+  };
+}
+
 /* Brillouin zone: faces as polygons, path and special points. o.meshes: surfaces inside it instead of the faces */
 function bzView(b, o = {}) {
   const v = new Viewer({ bare: true, height: o.height || 330 });
@@ -885,38 +1079,11 @@ function bzView(b, o = {}) {
   v.meshes = o.meshes || [
     { pos: new Float32Array(pos), nor: new Float32Array(nor), color: rgb('#257de0'), alpha: 0.16 },
   ];
-  const lab = Object.entries(b.points).map(([k, p]) => [
-    h(
-      'span',
-      {
-        style: {
-          position: 'absolute',
-          fontSize: '.82rem',
-          fontWeight: 650,
-          pointerEvents: 'none',
-          transform: 'translate(5px,-15px)',
-          textShadow: '0 0 3px var(--stage), 0 0 3px var(--stage), 0 0 2px var(--stage)',
-        },
-      },
-      k === 'G' ? 'Γ' : k,
-    ),
-    p,
-  ]);
-  lab.forEach(l => v.el.append(l[0]));
-  const d0 = v.draw.bind(v);
-  v.draw = () => {
-    d0();
-    const s = v.scale();
-    const R = v.R;
-    const W = v.canvas.clientWidth;
-    const H = v.canvas.clientHeight;
-    for (const [e, p] of lab) {
-      const x = R[0] * p[0] + R[3] * p[1] + R[6] * p[2] + v.pan[0];
-      const y = R[1] * p[0] + R[4] * p[1] + R[7] * p[2] + v.pan[1];
-      e.style.left = W / 2 + (x * s * H) / 2 + 'px';
-      e.style.top = H / 2 - (y * s * H) / 2 + 'px';
-    }
-  };
+  pinned(
+    v,
+    Object.entries(b.points).map(([k, p]) => [k === 'G' ? 'Γ' : k, p]),
+  );
+  v.first = null;
   v.look([1, 0.5, 0.35]);
   requestAnimationFrame(() => v.draw());
   return v;

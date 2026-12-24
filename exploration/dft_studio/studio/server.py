@@ -56,8 +56,10 @@ from . import (
     report,
     ribbons,
     runner,
+    stiffness,
     superconductivity,
     transport,
+    valleys,
     workflow,
 )
 from . import methods as M
@@ -644,6 +646,9 @@ GET = {
     'job': lambda q: workflow.results(q['id']),
     'sheet': lambda q: workflow.sheet(q['group']),
     'fermi': lambda q: fermi_surface.view(runner.folder(q['id'])),
+    'landscape': lambda q: valleys.landscape(runner.folder(q['id']), q.get('axis'), float(q.get('at') or 0)),
+    'pockets': lambda q: valleys.pockets(runner.folder(q['id']), float(q.get('x') or 0.1)),
+    'stiffness': lambda q: stiffness.view(runner.folder(q['id'])),
     'motion': lambda q: dynamics.film(runner.folder(q['id']), q.get('whole') == '1'),
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},

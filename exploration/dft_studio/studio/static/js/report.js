@@ -55,7 +55,7 @@ function reportSection(s, draw) {
 function reportRun(d, text, alone) {
   const { job } = d;
   const { list, draw } = sectionsOf(d);
-  const view = viewer(d.view, { bare: true, height: 210 });
+  const view = viewer(d.view, { bare: true, still: true, height: 210 });
   view.spin = false;
   const problems = (d.trust || []).filter(t => t.level !== 'ok');
   const passed = (d.trust || []).filter(t => t.level === 'ok').map(t => t.title.toLowerCase());

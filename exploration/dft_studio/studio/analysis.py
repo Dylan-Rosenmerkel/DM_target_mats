@@ -24,6 +24,7 @@ from . import (
     squeeze,
     stability,
     transport,
+    valleys,
 )
 from . import methods as M
 from . import response as X
@@ -886,6 +887,7 @@ def sections(job, r, folder):
         ribbons,
     ):
         out += part(extra, topic.sections, job, r, extra)
+    out += part(extra, valleys.sections, job, r, extra)
     out += part(extra, X.sections, job, r, folder, extra)
     out += part(extra, dynamics.sections, job, r, folder, extra)
     out += part(extra, edges.sections, job, r, folder, extra)

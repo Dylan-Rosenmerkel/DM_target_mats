@@ -636,6 +636,39 @@ label.c input {
 .sheets .muted {
   margin-left: auto;
 }
+.spots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.spot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.spot i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.viewer .pin.left {
+  transform: translate(calc(-100% - 8px), -50%);
+}
+.viewer .pin:not(.left) {
+  transform: translate(5px, -15px);
+}
+.viewer .pin {
+  position: absolute;
+  font-size: 0.82rem;
+  font-weight: 650;
+  pointer-events: none;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--stage),
+    0 0 3px var(--stage),
+    0 0 2px var(--stage);
+}
 .scale {
   height: 10px;
   border-radius: 5px;
@@ -1591,10 +1624,72 @@ div:has(> .chart) + p {
 .orders > div {
   display: grid;
 }
+.viewer .corner {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: flex;
+  gap: 4px;
+  opacity: 0.75;
+}
+.viewer .corner button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--surface);
+  border-color: transparent;
+}
+.viewer .corner button:hover {
+  border-color: var(--line2);
+}
+.viewer .corner svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.viewer:hover .corner,
+.viewer .corner:focus-within {
+  opacity: 1;
+}
+/* what the mouse does; it goes away for good after the first turn */
+.viewer .hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 0.87rem;
+  color: var(--ink2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.viewer.barred .hint {
+  top: 48px;
+  bottom: auto;
+  left: 12px;
+  transform: none;
+}
+.viewer.full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: auto;
+  height: auto !important;
+  border-radius: 0;
+}
+html.covered {
+  overflow: hidden;
+}
 .viewer .pickinfo {
   position: absolute;
-  right: 12px;
-  top: 12px;
+  right: 86px;
+  top: 10px;
   font-size: 0.87rem;
   background: var(--surface);
   border-radius: 4px;

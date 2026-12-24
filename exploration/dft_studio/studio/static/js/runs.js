@@ -40,6 +40,7 @@ page('runs', async box => {
   let filter = 'all';
   let text = '';
   let jobs = [];
+  let room = 20; // the newest runs that are listed; the rest on request
   const body = h('div.gap');
   const FILTER = {
     all: () => true,
@@ -145,7 +146,10 @@ page('runs', async box => {
       if (singles.length) blocks.push(tableOf(singles));
       singles = [];
     };
+    let listed = 0;
     for (const [k, g] of groups) {
+      if (listed >= room) break;
+      listed += g.length;
       if (!g[0].group) {
         singles.push(g[0]);
         continue;
@@ -184,6 +188,21 @@ page('runs', async box => {
           ),
         ),
       blocks,
+      L.length > listed &&
+        h(
+          'div.row',
+          h(
+            'button',
+            {
+              onclick: () => {
+                room = listed + 40;
+                draw();
+              },
+            },
+            'Show earlier runs',
+          ),
+          h('span.muted.small', `${L.length - listed} more`),
+        ),
     );
   };
   const load = async () => {
@@ -952,6 +971,7 @@ const DRAW = {
     show(parts[0][0]);
     return h('div', parts.length > 1 && seg(parts, parts[0][0], show, 'Route'), box);
   },
+  zone: (r, d) => zoneBody(d),
   fermi(r, d) {
     const box = h('div');
     into(box, async () => fermiView(await api('fermi?id=' + encodeURIComponent(d.job.id)), d));
@@ -1114,8 +1134,12 @@ const DRAW = {
   elastic(r, d) {
     const E = d.extra.elastic;
     const L = ['xx', 'yy', 'zz', 'yz', 'xz', 'xy'];
+    const body = h('div');
+    if (E.stable)
+      into(body, async () => stiffnessView(await api('stiffness?id=' + encodeURIComponent(d.job.id))));
     return h(
       'div.stack',
+      body,
       more('Stiffness matrix (GPa)', 'all 36 constants', () =>
         table(
           ['', ...L],
@@ -1275,14 +1299,18 @@ function lineup(i, A, B) {
 }
 
 /* density or orbital from grids.json into a viewer; level as a fraction of the largest value */
-function drawGrid(v, G, d, fraction) {
-  const raw = atob(G.data);
-  const bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  const D = new Float32Array(bytes.buffer);
+/* cut: {along: 0, 1, 2, at: 0 to 1} for a coloured plane in place of the surface */
+function drawGrid(v, G, d, fraction, cut) {
+  const D = new Float32Array(bytes(G.data));
   const top = Math.max(Math.abs(G.min), Math.abs(G.max));
   const cell = G.cell || d.job.structure.cell;
   const o = { origin: G.origin, periodic: G.periodic };
+  if (cut) {
+    G.ceiling = G.ceiling || ceiling(D);
+    v.meshes = [painted(cutMesh(D, G, cell, cut.along, cut.at), G.ceiling, G.min < -0.05 * top)];
+    v.draw();
+    return;
+  }
   const L = [];
   if (G.max > fraction * top)
     L.push({ ...isosurface(D, G.shape, cell, fraction * top, o), color: '#257de0', alpha: 0.62 });
@@ -1298,10 +1326,24 @@ function densityBox(d) {
     const names = Object.keys(G).filter(k => !k.startsWith('wannier'));
     let name = names[0];
     let f = 0.35;
+    let cut = null;
     const info = h('p.muted.small');
+    const key = h('div');
     const draw = later(() => {
-      drawGrid(v, G[name], d, f);
-      info.textContent = `${ang(G[name].info)}. Surface at ${fmt(f * Math.max(Math.abs(G[name].min), Math.abs(G[name].max)), 3)}.`;
+      const g = G[name];
+      drawGrid(v, g, d, f, cut);
+      const most = Math.max(Math.abs(g.min), Math.abs(g.max));
+      const both = g.min < -0.05 * most;
+      info.textContent = ang(g.info) + (cut ? '.' : `. Surface at ${fmt(f * most, 3)}.`);
+      const top = cut && fmt(g.ceiling, 2);
+      const over = cut && g.ceiling < 0.98 * most;
+      clear(
+        key,
+        cut &&
+          (both
+            ? h('div.spots', spot(BELOW, `−${top} and below`), spot(ABOVE, `${top} and above`))
+            : rampKey('0', over ? `${top} and above` : top, 0)),
+      );
     }, 40);
     draw();
     const LABEL = {
@@ -1310,6 +1352,52 @@ function densityBox(d) {
       vbm: 'Highest filled state',
       cbm: 'Lowest empty state',
     };
+    const how = h('div');
+    const level = () =>
+      field(
+        'Surface level',
+        slider(
+          f,
+          x => {
+            f = x;
+            draw();
+          },
+          { min: 0.03, max: 0.92, step: 0.01, 'aria-label': 'Surface level' },
+        ),
+      );
+    const place = () =>
+      field(
+        'Move the cut',
+        slider(
+          cut.at,
+          x => {
+            cut.at = x;
+            draw();
+          },
+          { min: 0, max: 1, step: 0.005, 'aria-label': 'Place of the cut' },
+        ),
+      );
+    const way = select(
+      [
+        ['', 'Surface of one value'],
+        ['0', 'Cut across a'],
+        ['1', 'Cut across b'],
+        ['2', 'Cut across c'],
+      ],
+      '',
+      x => {
+        cut = x ? { along: +x, at: cut ? cut.at : 0.5 } : null;
+        clear(how, cut ? place() : level());
+        if (cut) {
+          /* look at the plane from above, a little from the side */
+          const C = (G[name].cell || d.job.structure.cell).map(V.norm);
+          const [p, q] = [0, 1, 2].filter(a => a !== cut.along).map(a => C[a]);
+          v.look(V.add(V.norm(V.cross(p, q)), V.add(V.mul(p, 0.45), V.mul(q, 0.3))), C[cut.along]);
+        }
+        draw();
+      },
+    );
+    clear(how, level());
     clear(
       side,
       h('h3', 'Where the electrons are'),
@@ -1325,20 +1413,9 @@ function densityBox(d) {
             },
           ),
         ),
-      field(
-        'Surface level',
-        h('input', {
-          type: 'range',
-          min: 0.03,
-          max: 0.92,
-          step: 0.01,
-          value: f,
-          oninput: e => {
-            f = +e.target.value;
-            draw();
-          },
-        }),
-      ),
+      field('As', way),
+      how,
+      key,
       info,
     );
   })();

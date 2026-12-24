@@ -247,15 +247,14 @@ class Calculation:
             self.metal = True
             self.say('the bands overlap between the momenta of the grid: a metal')
             self.save(metal=True)
-        if self.metal:
-            self.save(
-                mesh={
-                    'grid': size.tolist(),
-                    'k': np.round(k, 6).tolist(),
-                    'e': np.round(E * HARTREE, 5).tolist(),
-                }
-            )
-        else:
+        self.save(
+            mesh={
+                'grid': size.tolist(),
+                'k': np.round(k, 6).tolist(),
+                'e': np.round(E * HARTREE, 5).tolist(),
+            }
+        )
+        if not self.metal:
             self._edges(b, k, E, size, masses)
         if dos:
             self._density_of_states(c, size, w, E, v)

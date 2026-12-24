@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from ase.data import atomic_masses, atomic_numbers
 
-from .. import advisor, config, fermi_surface, phase_space, states
+from .. import advisor, config, fermi_surface, phase_space, states, valleys
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
@@ -954,6 +954,9 @@ def _collect(folder, job):
                 R['fermi'] = fermi_surface.keep(
                     x['kfrac'], x['e'], ef, job['params']['kpts'], per, x['nel'], x['turns']
                 )
+            if not R.get('fermi'):
+                filled = valleys.count(x['e'], x['nel'], ef, per)
+                R['zone'] = valleys.keep(x['kfrac'], x['e'], filled, job['params']['kpts'], per, x['turns'])
         if g == 'bands' and x and len(x['kfrac']) == len(m['x']):
             per = 1 if x['noncolin'] or x['lsda'] else 2
             R['gap_path'] = edges(x)

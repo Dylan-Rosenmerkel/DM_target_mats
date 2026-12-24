@@ -14,6 +14,8 @@ from ase import Atoms
 from ase.data import atomic_masses, atomic_numbers, chemical_symbols, covalent_radii
 from ase.geometry import cellpar_to_cell
 
+from .planewave.bonds import NONMETAL, close
+
 try:
     import spglib
 except ImportError:  # analysis then reports no space group; everything else works
@@ -516,22 +518,66 @@ TAKERS |= {
 }
 
 
-def _bonds(X, num):
-    """Pairs [i, j] to connect in a drawing: closer than 1.18 times the sum of the covalent radii.
+def _joined(d, a, b, present):
+    """Which atoms to connect in a drawing: closer than 1.18 times the sum of the covalent radii. d: distances between atoms of the kinds a (rows) and b
+    (columns); present: every kind in the structure.
 
     Electropositive atoms are large, so that distance alone would also join cations (Sr-Sr and Sr-Ti in SrTiO3). They are joined
     only to the elements that can take their electrons: within 1.3 of the highest electronegativity in the structure."""
-    r = covalent_radii[num]
-    d = np.linalg.norm(X[:, None] - X[None], axis=-1)
-    near = (d > 0.5) & (d < 1.18 * (r[:, None] + r[None]))
-    ion = np.isin(num, GIVERS)
-    takers = {z: TAKERS[z] for z in set(np.asarray(num).tolist()) & set(TAKERS)}
+    near = (d > 0.5) & (d < 1.18 * (covalent_radii[a][:, None] + covalent_radii[b][None]))
+    ion_a, ion_b = np.isin(a, GIVERS), np.isin(b, GIVERS)
+    takers = {z: TAKERS[z] for z in set(np.asarray(present).tolist()) & set(TAKERS)}
     if takers:
-        partner = np.isin(num, [z for z, x in takers.items() if x >= max(takers.values()) - 1.3])
-        near &= (~ion[:, None] | partner[None]) & (~ion[None] | partner[:, None])
-    elif not ion.all():
-        near &= ~(ion[:, None] & ion[None])
+        strong = [z for z, x in takers.items() if x >= max(takers.values()) - 1.3]
+        near &= (~ion_a[:, None] | np.isin(b, strong)[None]) & (~ion_b[None] | np.isin(a, strong)[:, None])
+    elif not np.isin(present, GIVERS).all():
+        near &= ~(ion_a[:, None] & ion_b[None])
+    return near
+
+
+def _bonds(X, num, ions=None):
+    """Pairs [i, j] to connect in a drawing. ions: see _around()."""
+    d = np.linalg.norm(X[:, None] - X[None], axis=-1)
+    near = _joined(d, num, num, num)
+    if ions is not None:
+        near &= ~(ions[:, None] & ions[None])
     return np.argwhere(np.triu(near, 1)).tolist()
+
+
+def _around(at):
+    """The bonds of the endless crystal: atom i, atom j, the vector between them, and which atoms are metal ions. A metal atom that three or more non-metal
+    atoms surround has given its electrons to them and forms no bonds with its like, however near they are, as Ti in TiO2."""
+    num = at.numbers
+    i, j, copy, _ = close(at.positions, at.cell[:], at.pbc, 2.36 * covalent_radii[num].max())
+    v = at.positions[j] + copy @ at.cell[:] - at.positions[i]
+    d = np.linalg.norm(v, axis=1)
+    use = np.zeros(len(i), bool)
+    for a, b in itertools.product(np.unique(num), repeat=2):
+        m = (num[i] == a) & (num[j] == b)
+        if m.any():
+            use[m] = _joined(d[m][None], np.array([a]), np.array([b]), num)[0]
+    metal = np.array([s not in NONMETAL for s in at.symbols])
+    ions = metal & (np.bincount(i, use & ~metal[j], len(at)) >= 3)
+    use &= ~(ions[i] & ions[j])
+    return i[use], j[use], v[use], ions
+
+
+def _surrounded(at, X, owner, bonds):
+    """The neighbours that atoms of a compound have outside the drawing: [atom of the drawing, atom it repeats, x, y, z, whether the first atom lies on
+    the border of the cell]. For the atoms that sit among more electronegative ones, such as Mo in MoS2: with only part of its bonds drawn, nobody sees
+    that six S atoms surround it."""
+    i, j, v, _ = bonds
+    pull = np.array([TAKERS.get(z, 1.5) for z in at.numbers])
+    use = pull[j] - pull[i] >= 0.3
+    copies = np.bincount(owner, minlength=len(at))
+    first = {int(o): n for n, o in reversed(list(enumerate(owner)))}
+    out = []
+    for n, (o, x) in enumerate(zip(owner, X)):
+        for m in np.flatnonzero(use & (i == o)):
+            y = x + v[m]
+            if np.linalg.norm(X - y, axis=1).min() > 0.05:
+                out.append([n, first[int(j[m])], *np.round(y, 4).tolist(), int(copies[o] > 1)])
+    return out
 
 
 def drawn(at, max_atoms=700):
@@ -553,10 +599,12 @@ def view(at, max_atoms=700):
     X, owner = drawn(at, max_atoms)
     moments = at.get_initial_magnetic_moments()
     num, spins = at.numbers[owner], [round(float(m), 3) for m in moments[owner]]
+    bonds = _around(at) if len(at) <= 200 and at.pbc.all() else None
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
-        'bonds': _bonds(X, num) if len(X) <= 1500 else [],
+        'bonds': _bonds(X, num, bonds and bonds[3][owner]) if len(X) <= 1500 else [],
+        'near': _surrounded(at, X, owner, bonds) if bonds else [],
         **({'spins': spins} if moments.any() else {}),
     }
 

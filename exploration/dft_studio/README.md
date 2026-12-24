@@ -78,7 +78,8 @@ apart into), transport (masses, conductivity, mobility, Seebeck coefficient), ho
 on the way, the Migdal effect, Wannier functions, states of edges and surfaces for any cut (their bands, reach, conductance, and whether they are
 protected), ribbons of single layers (energy of an edge, its hydrogen, its magnetic order, the gap), band edges of surfaces against vacuum, interfaces and
 defects. Metals also get their
-Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency.
+Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency. Every crystal shows its bands as a landscape over a plane of
+momenta and the valleys of its electrons and holes; elastic constants become bodies of stiffness and sound speed by direction; densities can be cut.
 Spin–orbit coupling: without, with, or both side by side.
 
 | | GPAW | Quantum ESPRESSO | Built-in engine | ABINIT | VASP |
@@ -106,7 +107,8 @@ studio/
   structures.py   cells, surfaces, interfaces tools.py       toolbox
   analysis.py     charts, tables, trust       response.py    the same for TDDFT, DFPT and Wannier functions
   manybody.py     the same for GW and topology
-  fermi_surface.py  the surface, its sheets and the integrals over it
+  fermi_surface.py  the surface, its sheets and the integrals over it   valleys.py    bands in 3D: landscapes and surfaces of one energy
+  stiffness.py    stiffness and sound in every direction
   magnetism.py    arrangements of moments, exchange, ordering temperature, spin waves; magnetic_order.py shows them
   stability.py    formation energies, the convex hull, reactions
   phase_space.py  corrects the electron-phonon coupling for the width of the Fermi surface

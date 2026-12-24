@@ -22,6 +22,10 @@ def test_every_page_opens(base):
     browse('pages.cjs', base)
 
 
+def test_bodies_under_the_mouse(base):
+    browse('bodies.cjs', base)
+
+
 def test_first_page_and_element_filter(base):
     browse('home.cjs', base)
 

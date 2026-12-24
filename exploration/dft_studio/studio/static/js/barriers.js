@@ -8,9 +8,11 @@ function wayView({ view: d, off, movers }, { at, say, height = 380, first = 0, s
   /* an atom that travels far leaves its bonds behind; in a molecule they come along */
   const crystal = !d.nocell;
   const held = b => !moving.has(b[0]) && !moving.has(b[1]);
-  const v = viewer(crystal ? { ...d, bonds: d.bonds.filter(held) } : d, { height });
+  const v = viewer(crystal ? { ...d, bonds: d.bonds.filter(held), near: (d.near || []).filter(held) } : d, {
+    height,
+  });
   if (crystal) v.mark = moving;
-  if (crystal) v.zoom *= 1.35; // the box of a crystal fills the picture better than a ball around it
+  if (crystal) v.zoom = v.start = 1.35; // the box of a crystal fills the picture better than a ball around it
   v.faded = crystal && moving.size > 0;
   const where = at || off.map((_, i) => i / (off.length - 1));
   const line = h('span.muted.small', { 'aria-live': 'polite' });
