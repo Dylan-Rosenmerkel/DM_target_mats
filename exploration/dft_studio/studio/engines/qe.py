@@ -16,7 +16,7 @@ from .. import advisor, config, fermi_surface, phase_space, states, valleys
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
-from . import qe_coupling, qe_response
+from . import qe_coupling, qe_facets, qe_response, qe_stm
 
 WIDTH = 0.05  # eV: Gaussian broadening of densities of states
 
@@ -600,6 +600,10 @@ def build(job):
         )
         D.tool('pp.x', 'cell_v', 'Average potential', cloud('cell', 11, 'cell'))
         meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
+    elif g == 'facets':
+        meta.update(qe_facets.build(D, job, nb, cloud))
+    elif g == 'stm':
+        meta.update(qe_stm.build(D, job, nb, cloud))
     elif g in M.WANNIER:
         if not D.missing:  # the numbers of bands and orbitals follow from the electrons of every element
             path = bandpath(s, o.get('npoints', 100), o.get('path'))
@@ -974,6 +978,10 @@ def _collect(folder, job):
     s = job['structure']
     sy = [a[0] for a in s['atoms']]
 
+    if g == 'facets':
+        return qe_facets.collect(folder, job)
+    if g == 'stm':
+        return qe_stm.collect(folder, job)
     if g in (*M.WANNIER, 'dfpt', 'tddft'):
         return getattr(qe_response, 'collect_' + ('wannier' if g in M.WANNIER else g))(folder, job)
     if g == 'tc':

@@ -67,19 +67,22 @@ function millerField(label, value, on) {
 
 /* ---- interfaces */
 page('interfaces', (box, r) => {
-  if (r.q.one) {
-    const m = S.boot.materials.find(x => x.id === r.q.one);
+  const one = r.q.one || r.q.tip;
+  if (one) {
+    const m = S.boot.materials.find(x => x.id === one);
     if (m)
       S.mem.surface = {
         hkl: [1, 1, 1],
         thickness: 14,
         vacuum: 14,
-        passivate: true,
+        passivate: 'auto',
+        cut: 0,
         ...S.mem.surface,
         id: m.id,
+        tip: !!r.q.tip,
       };
   }
-  const start = r.q.ribbon ? 'ribbon' : r.q.one ? 'one' : 'two';
+  const start = r.q.ribbon ? 'ribbon' : one ? 'one' : 'two';
   const body = h('div', { style: { marginTop: '14px' } });
   const draw = v => {
     clear(body);
@@ -384,17 +387,63 @@ function surfaceBuilder() {
     hkl: [1, 1, 1],
     thickness: 14,
     vacuum: 14,
-    passivate: true,
+    passivate: 'auto',
+    cut: 0,
+    tip: false,
   });
   const out = h('div');
   const top = h('div.panel.gap');
+  const where = h('div.gap');
   const name = () => nameOf(q.id);
   const build = later(
     () =>
       into(out, async () => {
         const a = await cellOf(q.id);
         const { id, ...request } = q;
+        const { tip } = q;
         const d = await api('tools/slab', { ...request, structure: a.structure });
+        const { cuts, capped, surplus } = d.extra;
+        clear(
+          where,
+          cuts.length > 1 &&
+            field(
+              'Where to cut',
+              select(
+                cuts.map((x, i) => [String(i), x]),
+                String(Math.min(q.cut, cuts.length - 1)),
+                k => {
+                  q.cut = +k;
+                  build();
+                },
+              ),
+              'The same plane can be cut at several heights. The first choice leaves two equal sides if there are any, and breaks the fewest bonds.',
+            ),
+          field(
+            'Hydrogen on the cut bonds',
+            seg(
+              [
+                ['no', 'None'],
+                ['below', 'Lower side'],
+                ['both', 'Both sides'],
+              ],
+              capped,
+              v => {
+                q.passivate = v === 'both' ? true : v === 'no' ? false : v;
+                build();
+              },
+              'Hydrogen on the cut bonds',
+            ),
+            'Ends the bonds that a cut leaves open in crystals such as silicon. On the lower side alone it leaves the upper surface bare, as a microscope sees it. None for metals, ionic and layered crystals.',
+          ),
+          capped !== 'no' &&
+            Math.max(...surplus.slice(capped === 'below' ? 1 : 0).map(Math.abs)) > 0.01 &&
+            h(
+              'div.msg.warn',
+              'Hydrogen does not settle this surface. Its open bonds hold more or less than one electron each (Ga 3/4, As 5/4), and a whole hydrogen atom leaves the difference behind, so the surface will conduct. A plane with both kinds of atoms, such as (110), has no such charge.',
+            ),
+        );
+        const run = (goalId, name_) => () => compute(goalId, d, name_, d.extra, m.gap_exp);
+        const plane = `${name()} (${q.hkl.join('')})`;
         const v = viewer(d.view, { height: 400 });
         v.look([0.35, 1, 0.12], [0, 0, 1]);
         const { info } = d.extra;
@@ -404,7 +453,7 @@ function surfaceBuilder() {
           h('div', v.el),
           h(
             'div.gap',
-            h('h2', `${name()} (${q.hkl.join('')})`),
+            h('h2', plane),
             items(
               [
                 { label: 'Size', value: ATOMS(d.info.natoms) },
@@ -425,12 +474,14 @@ function surfaceBuilder() {
             h(
               'div.row',
               h(
-                'button.primary',
-                {
-                  onclick: () =>
-                    compute('slab', d, `${name()} (${q.hkl.join('')}) surface`, d.extra, m.gap_exp),
-                },
+                tip ? 'button' : 'button.primary',
+                { onclick: run('slab', `${plane} surface`) },
                 'Calculate the levels',
+              ),
+              h(
+                tip ? 'button.primary' : 'button',
+                { onclick: run('stm', `${plane} under the microscope`) },
+                'See it with a microscope',
               ),
               h(
                 'button',
@@ -472,6 +523,7 @@ function surfaceBuilder() {
         'div.fields',
         millerField('Surface', q.hkl, v => {
           q.hkl = v;
+          q.cut = 0;
           build();
         }),
         numField(
@@ -497,15 +549,7 @@ function surfaceBuilder() {
           { min: 8, step: 1 },
         ),
       ),
-      check(
-        'Cap the cut bonds with hydrogen',
-        q.passivate,
-        v => {
-          q.passivate = v;
-          build();
-        },
-        'For semiconductors with directed bonds, such as Si or GaAs. Leave it off for metals, ionic and layered crystals.',
-      ),
+      where,
     );
     build();
   };

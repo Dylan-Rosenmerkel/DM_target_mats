@@ -7,6 +7,7 @@ const FIT_ORDER = { best: 0, good: 1, ok: 2, avoid: 3, no: 4 };
 const COST = ['', 'about as fast as PBE', '2 to 3 times PBE', '5 to 10 times PBE', '30 to 100 times PBE'];
 const BUILT = {
   slab: 'Surface slab',
+  stm: 'Surface slab',
   interface: 'Junction of two crystals',
   defect: 'Crystal with a defect',
   barrier: 'Start of the hop',
@@ -571,6 +572,47 @@ const GOAL_OPTIONS = {
     ['most', 'Competing compounds, at most', 8, 'The nearest in composition come first.'],
     ['atoms', 'Largest cell (atoms)', 20, 'Larger competitors are left out, and named in the results.'],
   ],
+  facets: [
+    [
+      'relax',
+      'Let the atoms move',
+      true,
+      'Atoms at a surface shift until they are at rest. This lowers the energy, in oxides by a lot.',
+      'check',
+    ],
+    ['most', 'Number of faces', 4, 'Those with the most widely spaced lattice planes come first.'],
+    [
+      'faces',
+      'Or name the faces',
+      '',
+      'Miller indices of the conventional cell, for example 111 100 1-10. For hexagonal crystals four numbers work too.',
+      'text',
+    ],
+    ['thickness', 'Thickness of the slabs (Å)', 12, 'Repeat with thicker ones before you quote a number.'],
+    ['vacuum', 'Empty space (Å)', 12, 'Between a slab and its periodic copy.'],
+  ],
+  stm: [
+    [
+      'relax',
+      'Let the atoms move',
+      true,
+      'Atoms at a surface buckle or pair up, and the picture shows it. Leave it off for a layer that is at rest already.',
+      'check',
+    ],
+    [
+      'voltages',
+      'Voltages (V)',
+      '',
+      'Empty: 0.5, 1 and 2, each with both signs. A number with a sign stands for that side alone, for example −1.5.',
+      'text',
+    ],
+    [
+      'dense',
+      'Finer k-points for the picture, times',
+      2,
+      'The states of the picture come from a grid this many times denser than that of the density.',
+    ],
+  ],
   converge: [
     ['ecuts', 'Cutoffs to try (eV)', '', 'Empty: five values around the chosen cutoff.', 'list'],
     ['kgrids', 'k-point counts to try', '', 'Along the shortest direction, for example 4 6 8 10.', 'list'],
@@ -625,6 +667,8 @@ const FINE = {
   dynamics: ['target', 'step', 'settle', 'seed'],
   magnetic: ['atoms'],
   stability: ['most', 'atoms'],
+  facets: ['faces', 'thickness', 'vacuum'],
+  stm: ['voltages'],
 };
 /* Options that are grids or sizes: they stand with the k-points, not with the other settings. */
 const GRIDS = {
@@ -636,6 +680,7 @@ const GRIDS = {
   edges: ['wkpts'],
   converge: ['ecuts', 'kgrids'],
   transport: ['spacing'],
+  stm: ['dense'],
 };
 const SECTIONS = [
   ['start', 'Start here'],
@@ -685,7 +730,8 @@ class Draft {
     this.params = { ...rest, options: { ...options } };
     this.xc = xc || [];
     this.cores = cores;
-    if (BUILT[g]) this.build = { goal: g, extra, kpts: rest.kpts };
+    /* a single layer needs no cutting: its microscope pictures start from the layer itself */
+    if (BUILT[g] && !(g === 'stm' && !(extra && extra.hkl))) this.build = { goal: g, extra, kpts: rest.kpts };
     if (extra && extra.source) this.source = extra.source; // the file of an added calculation, should it be gone by now
   }
 
@@ -830,6 +876,7 @@ class Choice {
 
 const BUILDER = {
   slab: 'interfaces?one=',
+  stm: 'interfaces?tip=',
   interface: 'interfaces?a=',
   defect: 'defects?m=',
   barrier: 'hops?m=',
@@ -1138,6 +1185,13 @@ class CalcPage {
           h(
             'div.picks',
             builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
+            d.material.info.flat
+              ? asked(goal('stm'))
+              : builder(
+                  'stm',
+                  'Microscope picture',
+                  'Cut it open and see what a tunnelling microscope shows.',
+                ),
             builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
             d.material.character === 'layered' &&
               builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
@@ -1585,7 +1639,7 @@ class CalcPage {
     return h(
       'div.gap',
       h('h3', goal(d.goal).name),
-      ['magnetic', 'stability'].includes(d.goal) && (this.orders = h('div.orders')),
+      ['magnetic', 'stability', 'facets'].includes(d.goal) && (this.orders = h('div.orders')),
       common.length > 0 && this.optionGroup(p, common),
       rest.length > 0 &&
         h(

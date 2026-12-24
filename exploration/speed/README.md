@@ -97,10 +97,10 @@ cache, but **sizes above 8 atoms have not been measured**. None of the three pro
 
 | Program | a (ns) | b (ns) | c (ms) | Runs | 8 of 10 runs take |
 |---|---|---|---|---|---|
-| GPAW | 91 | 14 | 15 | 188 | 0.7 to 2.5 times the estimate |
-| Quantum ESPRESSO | 237 | 65 | 8 | 39 | 0.55 to 2.65 times |
+| GPAW | 121 | 8 | 9 | 596 | 0.6 to 2.2 times the estimate |
+| Quantum ESPRESSO | 92 | 11 | 7 | 44 | 0.6 to 3.1 times |
 
-Per step, r2SCAN costs 2.6 times and HSE06 about 420 times as much as PBE. The constants are in `dft_studio/data/cost.json` and give the
+Per step, r2SCAN costs 2.5 times and HSE06 about 470 times as much as PBE. Spin-orbit coupling makes a step of Quantum ESPRESSO 8 times as long. The constants are in `dft_studio/data/cost.json` and give the
 time estimates in DFT Studio. Many of these runs shared the machine with others, which is why the spread is wide.
 
 ## What was not measured

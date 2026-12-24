@@ -26,6 +26,10 @@ def request(at, goal, engine, **params):
         s, extra, k = workflow.surface(at, (1, 1, 1), 8, 10, True)
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
+    if goal == 'stm':
+        s, extra, k = workflow.surface(at, (1, 1, 1), 8, 12, 'auto', tip=True)
+        q.update(structure=S.to_dict(s), extra=extra)
+        p['kpts'] = k
     if goal == 'interface':
         s, extra, k, _ = workflow.junction(at, at, (0, 0, 1), (0, 0, 1), 'A', 'B', tA=6, tB=6)
         q.update(structure=S.to_dict(s), extra=extra)

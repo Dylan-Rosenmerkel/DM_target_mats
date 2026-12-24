@@ -533,7 +533,8 @@ def collected(d, job):
 
 def finish(d, job, s):
     """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
-    if job['engine'] != 'gpaw' or job['goal'] in M.WANNIER:  # GPAW scripts write results.json themselves
+    # GPAW scripts write results.json themselves; for these goals something is added to it
+    if job['engine'] != 'gpaw' or job['goal'] in (*M.WANNIER, 'stm'):
         try:
             write_json(
                 os.path.join(d, 'results.json'),

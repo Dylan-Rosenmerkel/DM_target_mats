@@ -5,7 +5,7 @@ import math
 import numpy as np
 from ase.data import atomic_numbers
 
-from . import config, magnetism, stability, support
+from . import config, facets, magnetism, stability, stm, support
 from . import methods as M
 from . import structures as S
 from .files import data
@@ -119,7 +119,7 @@ def repeats(sizes, atoms, flat, reach, most=math.inf):
 
 def flat_axes(at, goal):
     """The axes along which one k-point is enough: across the empty space of a slab, a single layer or a ribbon."""
-    if goal == 'slab':
+    if goal in ('slab', 'stm'):
         return [2]
     empty = S.empty_axes(at)
     return empty if len(empty) < 3 else []
@@ -132,7 +132,7 @@ def spacing_factor(kind, metal, goal):
     spacing of a metal, so metals get no such discount (speed/force_grid.py).
     """
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
-    if goal in ('phonons', 'defect', 'barrier', 'dynamics') and not metal:
+    if goal in ('phonons', 'defect', 'barrier', 'dynamics', 'facets') and not metal:
         x *= 1.4
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}.get(goal, 1)
 
@@ -370,6 +370,14 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             if vdw
             else 'PBE: its errors are known best. It is off by about 0.1 eV per atom against the elements, and by a few hundredths between compounds. r2SCAN is the usual second opinion.',
         )
+    elif goal == 'facets':
+        f = 'PBE+D3' if vdw else 'PBEsol'
+        say(
+            'functional',
+            'Weak forces hold the layers or molecules together, so the cost of parting them needs the van der Waals term.'
+            if vdw
+            else 'PBEsol was made for solids and their surfaces. PBE makes surfaces too cheap, by about a fifth in metals; the order of the faces, and with it the shape, changes little.',
+        )
     elif goal == 'dfpt':
         f = 'PBE' if vdw else 'PBEsol'
         say(
@@ -383,6 +391,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'functional',
             'PBE, as in most published work on ribbons, so the numbers compare. Its gaps are too small, those of magnetic edges by a factor of about two: use HSE06 for the gap once the ribbon is relaxed.',
+        )
+    elif goal == 'stm':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE. A picture depends on where the states sit, which all functionals agree on; the voltage at which the empty ones appear does not, because the gap is too small.',
         )
     elif goal in ('slab', 'interface'):
         f = 'PBE'
@@ -469,6 +483,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'kpts',
             'For the material. Every other crystal gets the same distance between k-points, metals a smaller one.',
+        )
+    if goal == 'facets':
+        say(
+            'kpts',
+            'For the material. Every slab and its bulk cell get the same distance between k-points in the plane of the face.',
         )
     if goal == 'topology':
         say(
@@ -755,7 +774,7 @@ def validate(at, p, goal):
         except ValueError as e:
             E(f'{e}'[:1].upper() + f'{e}'[1:] + '.')
     why = support.refusal(f, en['id'], goal, p)
-    adv = advise(at, goal, slab=goal == 'slab')['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
+    adv = advise(at, goal, slab=goal in ('slab', 'stm'))['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
     if why or adv['fit'] == 'no':
         E(f'{f["name"]}: {why or adv["why"]}')
     elif adv['fit'] == 'avoid':
@@ -782,7 +801,7 @@ def validate(at, p, goal):
             W(
                 'The exact exchange is sampled at fewer momenta than there are k-points. Gaps come out up to 1 eV and more too large. Leave out the option "nq" to use all.'
             )
-    kind = character(at, goal in ('slab', 'ribbon'))[0]
+    kind = character(at, goal in ('slab', 'ribbon', 'stm'))[0]
     if goal == 'tddft':
         if (
             en['id'] == 'gpaw'
@@ -864,6 +883,27 @@ def validate(at, p, goal):
                 E('Studio knows no other form of this element, so there is nothing to compare with.')
         if p.get('soc'):
             W('Spin-orbit coupling is left out of these energies.')
+    if goal == 'facets':
+        flat = S.empty_axes(at)
+        if kind == 'molecule' or len(flat) == 3:
+            E('A molecule has no faces.')
+        elif flat:
+            E(
+                'A single layer has edges instead of faces: use "Ribbon of a layer". For its faces take the crystal made of many layers.'
+            )
+        else:
+            try:
+                facets.plan(S.to_dict(at), p)
+            except ValueError as err:
+                E(str(err))
+    if goal == 'stm':
+        if kind == 'molecule':
+            E('A molecule needs something to lie on. Put it on a surface or a layer first.')
+        else:
+            try:
+                stm.plan(S.to_dict(at), p)
+            except ValueError as err:
+                E(str(err))
     if goal in ('gw', 'topology', 'migdal'):
         what = 'GW' if goal == 'gw' else 'This goal'
         if p.get('spin'):
@@ -945,7 +985,7 @@ def validate(at, p, goal):
         W(
             'A ribbon needs only one k-point across it and one across the empty space (the second and third number).'
         )
-    if goal == 'slab' and len(k) == 3 and int(k[2]) != 1:
+    if goal in ('slab', 'stm') and len(k) == 3 and int(k[2]) != 1:
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:
         E('The cutoff must be between 100 and 3000 eV.')
@@ -964,7 +1004,7 @@ def validate(at, p, goal):
     if len(at) > 150:
         W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster (use "Download bundle").')
     prim = S.primitive(at)
-    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect', 'barrier', 'ribbon'):
+    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect', 'barrier', 'ribbon', 'stm'):
         W(
             f'This cell is {len(at) // len(prim)} times larger than the primitive cell. The primitive cell gives the same physics much faster.'
         )

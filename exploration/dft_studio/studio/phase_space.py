@@ -12,8 +12,6 @@ Koretsune and Arita, Comput. Phys. Commun. 220, 239 (2017), arXiv:1610.09441.
 One momentum needs more care: at q = 0 every band pairs with itself and X_0 grows without limit as the width shrinks. That peak can be
 integrated, so its mean over the cell of the momentum grid is used there."""
 
-import warnings
-
 import numpy as np
 
 NARROW = 0.12  # eV, width on the dense grid
@@ -42,8 +40,9 @@ def unfold(cell, atoms, k, e, grid, moments=None, turns=None):
 
 def _turns(cell, atoms, moments):
     """Matrices M with e(k) = e(k @ M) from the symmetry of the crystal, with those of time reversal: e(k) = e(-k)."""
-    import spglib
     from ase.data import atomic_numbers
+
+    from .symmetries import spglib
 
     kinds = [atomic_numbers[a[0]] for a in atoms]
     if moments is not None:
@@ -54,9 +53,7 @@ def _turns(cell, atoms, moments):
             if kinds[i] == len(seen):
                 seen.append((z, m))
         kinds = [v + 1 for v in kinds]
-    with warnings.catch_warnings():
-        warnings.simplefilter('ignore')
-        s = spglib.get_symmetry_dataset((np.array(cell), [a[1:4] for a in atoms], kinds), symprec=1e-4)
+    s = spglib.get_symmetry_dataset((np.array(cell), [a[1:4] for a in atoms], kinds), symprec=1e-4)
     return [sign * np.linalg.inv(r) for r in np.unique(s.rotations, axis=0) for sign in (1, -1)]
 
 

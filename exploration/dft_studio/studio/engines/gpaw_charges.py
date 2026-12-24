@@ -100,6 +100,9 @@ def localisation():
 
 
 def charges():
+    if not hasattr(calc.dft, 'density'):                               # GLLB-SC runs in the older code inside GPAW, which keeps its density in another form
+        save(no_charges=True)
+        return
     found, fine = {}, finer(calc.dft.density.nt_sR.to_pbc_grid().desc, 0.1, 1.5e6)
     size = {'grid_spacing': max(0.1, (atoms.get_volume() / 1.5e6) ** (1 / 3))} if fine else {}
     x = Densities.from_calculation(calc.dft).pseudo_densities(**size).gather()   # the smooth density plus a bump on every nucleus for the electrons it lacks

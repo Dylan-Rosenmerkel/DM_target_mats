@@ -33,6 +33,9 @@ const ALSO = {
     'magnetic, magnetism, magnetic order, antiferromagnet, ferromagnet, spin waves, magnons, exchange, curie temperature, neel temperature',
   stability:
     'stability, stable, formation energy, heat of formation, enthalpy, convex hull, phase diagram, decomposition, polymorphs',
+  facets:
+    'surface energy, faces, facets, wulff, crystal shape, equilibrium shape, morphology, cleavage, nanoparticle, miller, slab, work function of faces',
+  stm: 'stm, scanning tunnelling microscope, scanning tunneling microscope, tersoff hamann, didv, dI/dV, sts, tunnel current, surface image, topography, afm',
   migdal: 'migdal, migdal effect, nuclear recoil, shake-off, nucleon',
   transport:
     'transport, conductivity, mobility, seebeck, thermoelectric, effective mass, masses, resistivity, hall, plasma frequency, power factor',

@@ -203,6 +203,24 @@ WORKS = {
         2011,
         '10.1063/1.3553716',
     ),
+    'tersoff': (
+        'J. Tersoff and D. R. Hamann',
+        'Theory of the scanning tunneling microscope',
+        'Phys. Rev. B',
+        '31',
+        '805',
+        1985,
+        '10.1103/PhysRevB.31.805',
+    ),
+    'wulff': (
+        'G. Wulff',
+        'Zur Frage der Geschwindigkeit des Wachsthums und der Auflösung der Krystallflächen',
+        'Z. Kristallogr.',
+        '34',
+        '449',
+        1901,
+        '10.1524/zkri.1901.34.1.449',
+    ),
     'hirshfeld': (
         'F. L. Hirshfeld',
         'Bonded-atom fragments for describing molecular charge densities',
@@ -546,6 +564,40 @@ def _slab(p, o, r, x, job):
     )
 
 
+def _stm(p, o, r, x, job):
+    face = ''.join(str(v) for v in (job.get('extra') or {}).get('hkl') or [])
+    s = x.get('stm') or {}
+    return (
+        (f'The ({face}) surface was modelled by a periodic slab with vacuum. ' if face else '')
+        + ('The atoms were relaxed. ' if s.get('relaxed') else '')
+        + 'Images of a scanning tunnelling microscope were computed in the approximation of Tersoff and Hamann [@tersoff]: the current is proportional to the '
+        'density, at the position of the tip, of the states between the Fermi level and the bias voltage'
+        + ('.' if s.get('metal', True) else '; the voltage is measured from the band edges.')
+    )
+
+
+def _facets(p, o, r, x, job):
+    s = x.get('facets') or {}
+    L = s.get('faces') or []
+    if not L:
+        return ''
+    out = (
+        f'Each of the {_count(len(L), "surface")} was modelled by a periodic slab of whole crystal cells, {min(f["thickness"] for f in L):.0f} to '
+        f'{max(f["thickness"] for f in L):.0f} Å thick, with {float(o.get("vacuum") or 12):g} Å of vacuum. Surface energies are referred to a bulk cell with the same '
+        'orientation and the same k-points in the plane.'
+    )
+    out += (
+        ' All atoms of the slabs were relaxed.'
+        if s.get('relaxed')
+        else ' The atoms were kept at their bulk positions.'
+    )
+    if any(not f['even'] for f in L):
+        out += ' For slabs with two different sides the mean of both energies is given, and a dipole layer in the vacuum separates the periodic images.'
+    if s.get('body'):
+        out += ' The equilibrium shape follows from the Wulff construction [@wulff].'
+    return out
+
+
 def _interface(p, o, r, x, job):
     e = job.get('extra') or {}
     names = f'{e["nameA"]} and {e["nameB"]}' if e.get('nameA') else 'the two materials'
@@ -855,6 +907,8 @@ SAY = {
     'elastic': _elastic,
     'slab': _slab,
     'interface': _interface,
+    'facets': _facets,
+    'stm': _stm,
     'defect': _defect,
     'dfpt': _dfpt,
     'tc': _tc,

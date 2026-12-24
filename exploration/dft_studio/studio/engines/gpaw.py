@@ -4,7 +4,7 @@ copied to any machine. What the interface previews is exactly what runs."""
 import os
 import re
 
-from .. import advisor, fermi_surface, own_calculations
+from .. import advisor, fermi_surface, own_calculations, stm
 from .. import methods as M
 from .. import structures as S
 from ..files import read_json
@@ -13,6 +13,7 @@ from . import (
     gpaw_charges,
     gpaw_dynamics,
     gpaw_excited,
+    gpaw_facets,
     gpaw_fixed,
     gpaw_full,
     gpaw_gw,
@@ -23,6 +24,7 @@ from . import (
     gpaw_plasmon,
     gpaw_ribbon,
     gpaw_stability,
+    gpaw_stm,
     gpaw_topology,
     gpaw_transport,
     wannier,
@@ -337,7 +339,7 @@ def script(job):
     if g == 'scf' and opts.get('density', True):
         imp.insert(imp.index('from gpaw import GPAW, PW, FermiDirac'), 'from ase.units import Bohr')
         imp += gpaw_charges.IMPORTS
-    if g in ('magnetic', 'stability', 'ribbon'):
+    if g in ('magnetic', 'stability', 'ribbon', 'facets'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
             imp.append('from gpaw.spinorbit import soc_eigenstates')
@@ -433,7 +435,7 @@ def script(job):
         H.append(DATASETS.format(name=own).strip('\n'))
     if inner:
         H.append(gpaw_inner.script(inner).strip('\n'))
-    if g not in ('interface', 'magnetic', 'stability'):
+    if g not in ('interface', 'magnetic', 'stability', 'facets', 'stm'):
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
             + (
@@ -497,6 +499,8 @@ def script(job):
         helpers += light
     if 'Downhill(' in B:
         H[1] += '\nfrom downhill import Downhill'
+    if 'Microscope(' in B:
+        H[1] += '\nfrom tunnel import Microscope, average, kernel, spreads'
     if 'soc_eigenstates' in ''.join(H) + B and gpaw_full.meta_gga(f, p):
         H.append(SPHERE.strip('\n'))
     if helpers:
@@ -1268,6 +1272,8 @@ BODY = {
     'topology': gpaw_topology.topology,
     'magnetic': gpaw_magnetic.magnetic,
     'stability': gpaw_stability.stability,
+    'facets': gpaw_facets.facets,
+    'stm': gpaw_stm.stm,
     'migdal': gpaw_migdal.migdal,
     'transport': gpaw_transport.transport,
     'plasmon': gpaw_plasmon.plasmon,
@@ -1280,6 +1286,7 @@ MODULES = {  # name in the folder of a job: file of Studio
     'downhill': 'downhill.py',
     'learned_forces': 'learned.py',
     'learned_search': 'learned_search.py',
+    'tunnel': 'tunnel.py',
 }
 
 
@@ -1327,6 +1334,8 @@ def build(job):
 
 def collect(folder, job):
     r = read_json(os.path.join(folder, 'results.json'), {})
+    if job['goal'] == 'stm' and r.get('stm') and not r.get('pictures'):
+        r['pictures'] = stm.summary(r, folder)
     if job['goal'] in M.WANNIER and r.get('bands'):
         b = dict(r['bands'], e=r['bands']['e'][0])
         x = wannier.collect(folder, job['structure'], b, r.get('window'), job['meta']['plan']['first'])

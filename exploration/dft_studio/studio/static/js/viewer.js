@@ -137,7 +137,7 @@ in vec3 p;in vec3 n;in vec3 a;in vec3 b;in float r;in vec3 k;uniform mat3 R;unif
 void main(){vec3 w,m;if(mode==0){vec3 d=b-a;float L=length(d);vec3 z=d/max(L,1e-6);vec3 h=abs(z.x)<.9?vec3(1,0,0):vec3(0,1,0);vec3 x=normalize(cross(z,h));vec3 y=cross(z,x);float q=r*(1.-tip*p.z);w=a+x*p.x*q+y*p.y*q+d*p.z;m=x*n.x+y*n.y+z*tip*r/max(L,1e-6);}else{w=p;m=n;}vec3 v=R*(w-o);nn=R*m;pz=v.z;col=k;gl_Position=vec4(v.x*s/asp,v.y*s,-v.z*.002,1.);}`;
 const FS_M = `#version 300 es
 precision highp float;in vec3 nn;in vec3 col;in float pz;uniform vec3 bg;uniform float zf,fog,alpha,plain;out vec4 f;${LIGHT}
-void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=plain>1.5?vec4(col,alpha):plain>.5?vec4(col*(.42+.62*max(dot(n,normalize(vec3(.35,.55,.85))),0.)),alpha):vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
+void main(){vec3 n=normalize(nn);if(n.z<0.)n=-n;gl_FragDepth=.5-pz*.001;f=plain>1.5?vec4(col,alpha):plain>.5?vec4(col*(.5+.54*pow(.5+.5*dot(n,normalize(vec3(.35,.55,.85))),1.5)),alpha):vec4(shade(col,n,pz),alpha+(1.-alpha)*.5*pow(1.-n.z,2.));}`;
 /* isosurface of a periodic grid (fractional space) by marching tetrahedra -> {pos, nor} in Cartesian coordinates */
 /* surface where a 3D array crosses `level`. o.origin: corner of the array; o.periodic false: the array ends at its edges */
 function isosurface(D, sh, C, level, o = {}) {
@@ -247,7 +247,7 @@ class Viewer {
     this.R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
     this.zoom = 1;
     this.pan = [0, 0];
-    this.style = keep.get('style', 'ball');
+    this.style = o.style || keep.get('style', 'ball');
     this.rep = [1, 1, 1];
     this.showCell = true;
     this.meshes = [];
@@ -323,7 +323,7 @@ class Viewer {
     }
     if (!o.bare) {
       this.el.classList.add('barred');
-      this.controls();
+      this.controls(o);
     }
     if (gl && !o.still) this.corner();
     this.look([1, 0.55, 0.32]);
@@ -356,7 +356,7 @@ class Viewer {
     gl.linkProgram(p);
     return p;
   }
-  controls() {
+  controls(o) {
     const b = (t, f, title) => h('button', { type: 'button', title, onclick: f }, t);
     const axis = (t, i) =>
       b(
@@ -414,7 +414,7 @@ class Viewer {
       axis('b', 1),
       axis('c', 2),
       st,
-      rp,
+      ...(o.piece ? [] : [rp]),
       sp,
       b(
         'Image',

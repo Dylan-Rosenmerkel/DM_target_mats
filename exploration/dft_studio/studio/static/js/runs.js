@@ -1045,6 +1045,8 @@ const DRAW = {
   stability(r, d) {
     return stabilityView(d.extra.stability, d.job.id);
   },
+  facets: (r, d) => facetsView(d.extra.facets, d.job.id),
+  stm: (r, d) => stmView(d),
   film: squeezeView,
   eos(r, d) {
     const e = r.eos;
@@ -1403,7 +1405,7 @@ function densityBox(d) {
         cut &&
           (both
             ? h('div.spots', spot(BELOW, `−${top} and below`), spot(ABOVE, `${top} and above`))
-            : rampKey('0', over ? `${top} and above` : top, 0)),
+            : rampKey('0', over ? `${top} and above` : top, ramp)),
       );
     }, 40);
     const level = () =>
@@ -2033,6 +2035,14 @@ function nextSteps(d) {
       'phonons',
       'Low energy is one half of stability; the crystal must not fall apart by vibrating either.',
     );
+  if (g === 'facets')
+    use(
+      'Relax the cell first',
+      'relax',
+      'A crystal at the lattice constant of its own functional has no strain that a slab could release.',
+    );
+  if (g === 'stm')
+    use('Levels against vacuum', 'slab', 'The same surface: its work function, and where its bands lie.');
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
   if (g === 'tc')
     use('Density of states', 'dos', 'Shows which orbitals carry the electrons at the Fermi level.');
@@ -2387,6 +2397,8 @@ const FIRST = {
   magnetic: ['magnetic', 'exchange', 'axis', 'gap'],
   tc: ['coupling', 'phonons'],
   stability: ['stability'],
+  facets: ['facets'],
+  stm: ['stm'],
   migdal: ['migdal'],
   transport: ['transport'],
   barrier: ['barrier'],

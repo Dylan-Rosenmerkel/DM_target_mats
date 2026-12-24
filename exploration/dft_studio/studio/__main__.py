@@ -3,6 +3,7 @@ python -m studio open ...   turns results computed elsewhere into runs (see impo
 """
 
 import argparse
+import os
 import sys
 
 
@@ -35,3 +36,8 @@ else:
     from .server import main
 
     main()
+    # Threads in the background may still be inside a compiled library. Python would take it down under them, which ends in a crash now and then. Files
+    # are written whole or not at all, so nothing is lost by leaving at once.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)

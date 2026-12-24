@@ -41,12 +41,12 @@ function readable(v, parts) {
 }
 
 /* the key of a colour ramp */
-const rampKey = (low, high, from = 0.1) =>
+const rampKey = (low, high, colour = t => ramp(0.1 + 0.9 * t)) =>
   h(
     'div',
     h('div.scale', {
       style: {
-        background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(from + (1 - from) * t).map(Math.round)})`)})`,
+        background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${colour(t).map(Math.round)})`)})`,
       },
     }),
     h('div.ends', h('span', low), h('span', high)),

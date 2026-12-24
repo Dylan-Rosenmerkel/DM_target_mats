@@ -154,9 +154,34 @@ function paintCrystal(c) {
 }
 window.addEventListener('themechange', () => document.querySelectorAll('.crystal').forEach(paintCrystal));
 
+/* a small picture of a tunnelling microscope. q: cell in the plane (A), n x n points from 0 to 9 */
+function paintRelief(c) {
+  const q = c.relief;
+  const f = Float32Array.from(q.z, Number);
+  const [a, b] = q.cell;
+  const d = a[0] * b[1] - a[1] * b[0];
+  const g = c.getContext('2d');
+  const im = g.createImageData(c.width, c.height);
+  for (let j = 0; j < c.height; j++)
+    for (let i = 0; i < c.width; i++) {
+      const X = (15 * i) / c.width;
+      const Y = (15 * (c.height - j)) / c.width;
+      const z = periodic(f, [q.n, q.n], (X * b[1] - Y * b[0]) / d, (Y * a[0] - X * a[1]) / d);
+      im.data.set([...glow(z / 9), 255], 4 * (j * c.width + i));
+    }
+  g.putImageData(im, 0, 0);
+}
+window.addEventListener('themechange', () => document.querySelectorAll('.reliefshot').forEach(paintRelief));
+
 let FADES = 0;
 /* the main curve of a finished run; coordinates run from 0 to 1000 */
 function miniature(p) {
+  if (p.relief) {
+    const c = h('canvas.reliefshot', { width: 180, height: 120, 'aria-hidden': 'true' });
+    c.relief = p.relief;
+    paintRelief(c);
+    return c;
+  }
   const s = h('svg', {
     viewBox: '0 0 1000 1000',
     preserveAspectRatio: 'none',

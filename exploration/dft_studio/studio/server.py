@@ -42,6 +42,7 @@ from . import (
     dynamics,
     edges,
     excitons,
+    facets,
     fermi_surface,
     importer,
     interactions,
@@ -58,6 +59,7 @@ from . import (
     ribbons,
     runner,
     stiffness,
+    stm,
     superconductivity,
     transport,
     valleys,
@@ -104,6 +106,8 @@ def describe(at, full=True):
     if full:
         k, g = advisor.character(at)
         o['character'] = k
+        # a layer or slab with empty space above it: a microscope can look at it as it is
+        o['info']['flat'] = k != 'molecule' and S.vacuum_axis(at) == 2 and stm.upright(at.cell[:])
         o['sites'] = T.sites(at) if len(at) < 700 else []
         try:
             m = T.molecules(at) if len(at) < 500 else []
@@ -201,7 +205,13 @@ def tool(name, q):
         }
     if name == 'slab':
         s, x, k = workflow.surface(
-            at, q['hkl'], float(q.get('thickness', 12)), float(q.get('vacuum', 14)), bool(q.get('passivate'))
+            at,
+            q['hkl'],
+            float(q.get('thickness', 12)),
+            float(q.get('vacuum', 14)),
+            q.get('passivate', 'auto'),
+            cut=int(q.get('cut') or 0),
+            tip=bool(q.get('tip')),
         )
         return dict(describe(s), extra=x, kpts=k)
     if name == 'ribbon':
@@ -554,7 +564,7 @@ def advise(q, at, quality):
         q['goal'],
         quality,
         q.get('gap'),
-        slab=q['goal'] == 'slab',
+        slab=q['goal'] in ('slab', 'stm'),
         computed=bool(q.get('computed')),
         unpaired=q.get('unpaired'),
     )
@@ -650,6 +660,8 @@ GET = {
     'landscape': lambda q: valleys.landscape(runner.folder(q['id']), q.get('axis'), float(q.get('at') or 0)),
     'pockets': lambda q: valleys.pockets(runner.folder(q['id']), float(q.get('x') or 0.1)),
     'stiffness': lambda q: stiffness.view(runner.folder(q['id'])),
+    'face': lambda q: facets.face(runner.folder(q['id']), int(q['n'])),
+    'stm': lambda q: stm.view(runner.folder(q['id']), q.get('side') or 0),
     'charges': lambda q: charges.view(runner.folder(q['id'])),
     'territory': lambda q: charges.territory(runner.folder(q['id']), q['atom']),
     'motion': lambda q: dynamics.film(runner.folder(q['id']), q.get('whole') == '1'),

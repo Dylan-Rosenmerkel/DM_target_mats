@@ -5,7 +5,7 @@ import pytest
 from ase import Atoms
 from ase.build import bulk, graphene
 
-from studio import advisor
+from studio import advisor, workflow
 from studio import structures as S
 
 
@@ -191,8 +191,32 @@ def test_moments_can_break_the_cubic_symmetry(nickel_oxide):
     assert gpaw._cubic(S.to_dict(nickel))
 
 
-def test_atoms_on_top_of_each_other_have_no_symmetry():
-    """The symmetry search gives up on such a file; the page then has to say what is wrong with it."""
+@pytest.mark.parametrize('raises', [False, True])
+def test_atoms_on_top_of_each_other_have_no_symmetry(monkeypatch, raises):
+    """The symmetry search gives up on such a file; the page then has to say what is wrong with it. Loading phonopy makes spglib raise an exception."""
+    error = pytest.importorskip('spglib.error')
+    monkeypatch.setattr(error, 'OLD_ERROR_HANDLING', not raises, raising=False)
     at = Atoms('Si2', scaled_positions=[[0, 0, 0], [0, 0, 0]], cell=[3, 4, 5], pbc=True)
     assert np.array_equal(S.rotations(at), [np.eye(3), -np.eye(3)])
     assert S.inversion_centre(at) is None
+    assert S.analyse(at)['warnings']
+    assert workflow.surface(at, (0, 0, 1), 6, 10)[0]
+
+
+def test_where_hydrogen_ends_a_surface():
+    """Silicon gets it, metals and salts do not. On a face with one kind of ion alone whole hydrogen atoms leave charge behind."""
+    si, gaas = bulk('Si', 'diamond', a=5.43), bulk('GaAs', 'zincblende', a=5.65)
+    s, extra, _ = workflow.surface(si, (1, 1, 1), 10, 12, 'auto')
+    assert (
+        extra['capped'] == 'both' and extra['surplus'] == pytest.approx([0, 0]) and s.symbols.count('H') == 2
+    )
+    s, extra, _ = workflow.surface(si, (1, 1, 1), 10, 12, 'auto', tip=True)
+    assert extra['capped'] == 'below' and s.symbols.count('H') == 1
+    assert s.symbols[int(s.positions[:, 2].argmin())] == 'H'
+    for at in (bulk('Cu'), bulk('MgO', 'rocksalt', a=4.21)):
+        assert workflow.surface(at, (1, 0, 0), 10, 12, 'auto')[1]['capped'] == 'no'
+    assert workflow.surface(gaas, (1, 1, 0), 10, 12, 'auto')[1]['capped'] == 'both'
+    assert workflow.surface(gaas, (1, 1, 0), 10, 12, 'auto', tip=True)[1]['capped'] == 'no'
+    _, extra, _ = workflow.surface(gaas, (1, 1, 1), 10, 12, 'auto')
+    assert extra['capped'] == 'no' and sorted(extra['surplus']) == pytest.approx([-0.25, 0.25])
+    assert extra['cuts'][0] in ('Ga on top, As below', 'As on top, Ga below')

@@ -913,6 +913,81 @@ Kilojoules per mole, computed in Studio at quick accuracy (SiC with 500 eV). All
 `,
   },
   {
+    id: 'facets',
+    group: 'Properties',
+    title: 'Faces of a crystal',
+    text: `
+Table salt grows as cubes, gold as rounded grains, quartz as six-sided needles. A surface costs energy, because atoms there miss neighbours, and some faces cost less than others. The question **Which faces does the crystal show?** computes these costs and builds the cheapest shape from them.
+
+## The energy of a surface
+
+Studio cuts a slab out of the crystal and compares it with the same number of atoms inside. What the slab costs more, divided by the area of its two sides, is the **surface energy**. Typical values: a few hundredths of a J/m² between the layers of a layered crystal, 0.1 to 1 for salts and oxides, about 0.2 for sodium, 0.8 for aluminium and more than 3 for tungsten.
+
+Twice this value is the work it takes to split the crystal there. The face with the lowest energy is the plane along which it breaks.
+
+## From energies to a shape
+
+Draw a plane for every face, at a distance from the centre equal to its energy, and keep what lies inside all of them. This is **Wulff's construction**, and the body has the lowest surface energy for its volume. Cheap faces lie close to the centre and come out large. Expensive ones lie so far out that their neighbours cut them off.
+
+The slider gives the size. Below about 2 nanometres edges and corners matter as much as faces, and the picture loses its meaning.
+
+## Which way is the crystal cut?
+
+The three numbers are **Miller indices** of the conventional cell: (100) lies across the first edge, (111) across the diagonal of a cube. Studio takes the planes that lie farthest apart, because they hold the most atoms and break the fewest bonds. The option *Or name the faces* takes your own list.
+
+In a compound the same plane can be cut at several heights. Studio prefers a cut that leaves two equal sides, and among those the one that breaks the fewest bonds.
+
+## How far to trust it
+
+- **Real crystals grow, they do not wait.** The computed shape is the one of a small crystal at rest, in vacuum, at low temperature. A crystal grown fast shows the faces that grow slowest, and water or gas on a surface can turn the order of the faces round.
+- **Some faces are charged.** (111) of rock salt has a layer of one ion on top and of the other below. It exists only when something makes up for the charge, so Studio leaves such faces out of its own choice, and says so when you ask for one.
+- **Clean surfaces rebuild.** Silicon (100) pairs its outer atoms, (111) forms a pattern of 49 cells. A slab with one small cell cannot show that; the true energy is lower.
+- **The functional matters for the size, less for the order.** PBE makes metal surfaces too cheap; PBEsol comes closer.
+`,
+  },
+  {
+    id: 'stm',
+    group: 'Properties',
+    title: 'Pictures of a tunnelling microscope',
+    text: `
+A scanning tunnelling microscope holds a sharp metal tip a few Å above a surface. The two do not touch, but electrons leak across the empty space. The current is tiny, and it falls about tenfold for every Å that the tip rises. A machine that keeps the current constant while the tip moves along the surface therefore draws its shape, atom by atom.
+
+Or so it seems. The microscope does not see atoms, it sees electrons, and only some of them. The question **What does a tunnelling microscope see?** computes this picture, so that you can tell which bumps are atoms.
+
+## The voltage chooses the electrons
+
+With a voltage between tip and sample only the electrons between the Fermi level and that voltage take part:
+
+- **Negative voltage on the sample:** electrons leave the sample. The picture shows its highest filled states.
+- **Positive voltage:** electrons enter the sample. The picture shows its lowest empty states.
+
+In gallium arsenide the filled states sit on arsenic and the empty ones on gallium. The two pictures of the same place show different atoms.
+
+## What is computed
+
+Tersoff and Hamann showed in 1985 that for a small tip the current is proportional to a simple quantity: the density, at the place of the tip, of the electron states in the window of the voltage. Studio adds up these states one by one.
+
+A few Å above a surface the density has dropped to a millionth of what it is in the crystal, too little for the plane waves of the calculation. From 2 Å upwards Studio therefore solves the equation of an electron in the empty space itself, for each wave along the surface.
+
+## Reading the page
+
+- **Constant current** is how most microscopes work: colour and relief show the height of the tip. **Constant height** and the map of **one energy** are under *More*.
+- **Click a spot** to put the tip there. The curve dI/dV counts the states of every energy that reach the tip at this spot. In a gap there are none.
+- **Raise the tip**, and the fine details go first. This is general: short waves along a surface fade faster than long ones.
+
+## Which surface?
+
+A single layer can be looked at as it is. Other crystals must be cut first: *Interfaces*, *One surface*, then *See it with a microscope*. Hydrogen on the lower side alone keeps the cut bonds there from mixing into the picture of the upper one.
+
+## How far to trust it
+
+- **Where the bright spots are** is reliable once the atoms have been relaxed. Many surfaces buckle or pair their atoms, and the pattern may need a larger cell than the crystal inside.
+- **How high they are** depends on the tip. The computed tip is a point; a real one is blunt and shows less.
+- **Voltages of semiconductors** count from the edges of the gap here. In an experiment the Fermi level lies somewhere in the gap, and the voltage bends the bands of the sample. Add these before you compare numbers.
+- **The gap** is that of the functional: too small with PBE.
+`,
+  },
+  {
     id: 'hops',
     group: 'Properties',
     title: 'How atoms move',

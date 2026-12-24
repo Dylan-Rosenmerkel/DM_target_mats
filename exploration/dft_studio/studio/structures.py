@@ -15,11 +15,7 @@ from ase.data import atomic_masses, atomic_numbers, chemical_symbols, covalent_r
 from ase.geometry import cellpar_to_cell
 
 from .planewave.bonds import NONMETAL, close
-
-try:
-    import spglib
-except ImportError:  # analysis then reports no space group; everything else works
-    spglib = None
+from .symmetries import spglib
 
 ORIGIN2 = {
     48,
@@ -798,24 +794,78 @@ def _reduce_slab(s):
     )
 
 
-def _planes(z, L, tol=0.15):
-    """Atomic planes along z (periodic): list of index arrays from the bottom up, cut at the widest spacing."""
-    o = np.argsort(z)
+def _planes(z, L, k=None):
+    """The atoms from the bottom up, and their heights without a jump, when a crystal that repeats after L is cut above its k-th lowest atom.
+    None: at the widest spacing."""
+    o = np.argsort(z, kind='stable')
     zs = z[o]
     gaps = np.diff(np.append(zs, zs[0] + L))
-    k = int(np.argmax(np.round(gaps, 3)))
+    k = int(np.argmax(np.round(gaps, 3))) if k is None else k
     o = np.roll(o, -(k + 1))
     zz = z[o].copy()
     zz[zz < z[o[0]] - 1e-9] += L
     return o, zz
 
 
-def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False):
-    """Symmetric-as-cut slab of about `thickness` A with `vacuum` A of empty space, cut at the widest interplanar gap; optional H caps."""
+def cuts(u, tol=0.25):
+    """Every different way to cut a crystal from oriented() between two of its atomic planes, the best first.
+
+    atom: the cut runs above this atom, counted from the lowest; height: where (A); broken: strength of the bonds it cuts, in electrons per
+    square Angstrom with each bond counted as exp((R - d) / 0.37), R the sum of the covalent radii; even: both sides are the same surface;
+    ends: the elements next to the cut, (below, above).
+
+    Best means first of all even: a slab with two different sides carries a dipole, and only the mean of its two surface energies is defined.
+    Among those, the cut that breaks the least. The widest gap between two planes is not always it: rutile (110) then ends in bare titanium."""
+    L, z = u.cell[2, 2], u.positions[:, 2]
+    o = np.argsort(z, kind='stable')
+    zs = z[o]
+    gaps = np.diff(np.append(zs, zs[0] + L))
+    places = [k for k in range(len(o)) if gaps[k] > min(tol, 0.999 * gaps.max())]
+    i, j, D = neighbours(u)
+    d = np.linalg.norm(D, axis=1)
+    strength = np.exp((covalent_radii[u.numbers[i]] + covalent_radii[u.numbers[j]] - d) / 0.37)
+    turns = []
+    if spglib is not None:
+        found = spglib.get_symmetry((u.cell[:], u.get_scaled_positions(), kinds(u)), symprec=1e-3)
+        if found is not None:
+            turns = [
+                (r[2, 2], t[2])
+                for r, t in zip(found['rotations'], found['translations'])
+                if r[2, 0] == r[2, 1] == 0
+            ]
+    out = []
+    for k in places:
+        h = (zs[k] + gaps[k] / 2) / L
+        images = [s * h + t for s, t in turns]
+        if any(abs((x - c['height'] / L + 0.5) % 1 - 0.5) * L < 0.02 for x in images for c in out):
+            continue  # a symmetry of the crystal turns it into one that is listed already
+        up = D[:, 2] > 0
+        # how often each bond, repeated with the crystal, passes this height on its way up
+        passes = np.floor((z[i] + D[:, 2]) / L - h + 1e-9) - np.floor(z[i] / L - h + 1e-9)
+        out.append(
+            {
+                'atom': k,
+                'height': float(h * L),
+                'broken': float((strength * passes)[up].sum() / (u.get_volume() / L)),
+                'even': any(s < 0 and abs((s * h + t - h + 0.5) % 1 - 0.5) * L < 0.02 for s, t in turns),
+                'ends': [
+                    ''.join(sorted({u.symbols[a] for a in o if abs((z[a] - edge + L / 2) % L - L / 2) < tol}))
+                    for edge in (zs[k], zs[k] + gaps[k])
+                ],
+            }
+        )
+    return sorted(out, key=lambda c: (not c['even'], round(c['broken'], 4)))
+
+
+def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False, cut=0):
+    """Slab of about `thickness` A made of whole cells of the crystal, with `vacuum` A of empty space. cut: which of cuts(). passivate: hydrogen on the cut bonds,
+    True for both sides, 'below' for the lower one."""
     u = oriented(at, hkl, tilted=True)
     L = u.cell[2, 2]
     n = max(1, int(math.ceil(thickness / L - 0.25)))
-    o, zz = _planes(u.positions[:, 2], L)
+    ways = cuts(u)
+    way = ways[min(max(0, int(cut)), len(ways) - 1)]
+    o, zz = _planes(u.positions[:, 2], L, way['atom'])
     lift = np.round((zz - u.positions[o, 2]) / L)
     u = u[o]
     u.positions = u.positions + lift[:, None] * u.cell[2]
@@ -823,8 +873,10 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False):
     s = u.repeat((1, 1, n))
     h = np.ptp(s.positions[:, 2])
     s.info['bulk_period'] = L
+    bonds = _open_bonds(s)
+    ends = [[s.symbols[a] for a, _ in side] for side in bonds]
     if passivate:
-        s = _cap(s)
+        s = _cap(s, bonds[1] if passivate == 'below' else bonds[0] + bonds[1])
     p = s.positions
     lo = p[:, 2].min()
     H = np.ptp(p[:, 2])
@@ -832,24 +884,30 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False):
     c[2] = [0, 0, H + vacuum]
     s.set_cell(c)
     s.positions[:, 2] += vacuum / 2 - lo
-    s.info.update(thickness=float(h), period=float(L), nperiods=n)
+    s.info.update(thickness=float(h), period=float(L), nperiods=n, even=way['even'], open=ends)
     if len(s) > 400:
         raise StructureError(f'this slab has {len(s)} atoms; reduce the thickness')
     return s
 
 
-def _cap(s):
-    """Hydrogen on every bond cut by the surface: along the missing bulk bond, at the sum of covalent radii."""
+def _open_bonds(s):
+    """Bonds of a stack of cells that a cut above and below it opens: (atom, vector to the lost neighbour) for the upper and the lower side."""
     i, _, D = neighbours(s)
-    add = []
-    for a, d in zip(i, D):
-        z = s.positions[a, 2] + d[2]
-        if z < s.positions[:, 2].min() - 1e-3 or z > s.positions[:, 2].max() + 1e-3:
-            r = covalent_radii[s.numbers[a]] + covalent_radii[1]
-            add.append(s.positions[a] + d / np.linalg.norm(d) * r)
-    if add:
-        s = s + Atoms('H' * len(add), positions=add)
-    return s
+    z = s.positions[:, 2]
+    end = z[i] + D[:, 2]
+    return [
+        [(int(a), d) for a, d in zip(i[side], D[side])]
+        for side in (end > z.max() + 1e-3, end < z.min() - 1e-3)
+    ]
+
+
+def _cap(s, bonds):
+    """Hydrogen on open bonds: along the missing bulk bond, at the sum of covalent radii."""
+    add = [
+        s.positions[a] + d / np.linalg.norm(d) * (covalent_radii[s.numbers[a]] + covalent_radii[1])
+        for a, d in bonds
+    ]
+    return s + Atoms('H' * len(add), positions=add) if add else s
 
 
 def _reduce2(a, b):

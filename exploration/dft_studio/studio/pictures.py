@@ -188,6 +188,19 @@ def _hull(x):
     return {'line': [at(L[i]) + at(L[j]) for i, j in x['ties']]}
 
 
+def _solid(body, look=(0.5, 1.0, 0.45)):
+    """The edges of a body of polygons that face the reader."""
+    d = np.array(look) / np.linalg.norm(look)
+    right = np.array([-d[1], d[0], 0]) / math.hypot(d[0], d[1])
+    screen = np.c_[right, np.cross(d, right)]
+    out = []
+    for p in body['polygons']:
+        if np.dot(p['normal'], d) > 1e-6:
+            q = np.array(p['corners'] + p['corners'][:1]) @ screen
+            out.append(np.rint(500 + 480 * q * (1, -1)).astype(int).ravel().tolist())
+    return {'line': out}
+
+
 def _columns(points, kinds):
     """Levels around the gap at each kind of special momentum, as short bars side by side."""
     show = [p for i, p in enumerate(points) if kinds.index(kinds[i]) == i]
@@ -268,6 +281,10 @@ def run(j, r, extra):
         return _curve(np.array(extra['dynamics']['w']), np.array(extra['dynamics']['dos']), area=True)
     if extra.get('stability'):
         return _hull(extra['stability'])
+    if extra.get('facets') and extra['facets']['body']:
+        return _solid(extra['facets']['body'])
+    if extra.get('stm') and extra['stm'].get('small'):
+        return {'relief': extra['stm']['small']}
     m = extra.get('magnetic')
     if m and m['kind'] != 'none':
         return _arrows(m['names'][m['lowest']])

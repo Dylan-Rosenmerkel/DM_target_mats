@@ -14,6 +14,7 @@ from . import (
     barrier,
     dynamics,
     edges,
+    facets,
     fermi_surface,
     magnetic_order,
     manybody,
@@ -23,6 +24,7 @@ from . import (
     ribbons,
     squeeze,
     stability,
+    stm,
     transport,
     valleys,
 )
@@ -876,6 +878,8 @@ def sections(job, r, folder):
         extra['recommend'] = recommend(r['converge'])
     for topic in (
         stability,
+        facets,
+        stm,
         manybody,
         magnetic_order,
         SC,
@@ -1199,7 +1203,7 @@ def trust(job, r, st, extra):
         flat = advisor.flat_axes(at, g)
         dk = max(x for i, x in enumerate(dk) if i not in flat)
         metal = is_metal(job, r)
-        kind = advisor.character(at, g in ('slab', 'ribbon'))[0]
+        kind = advisor.character(at, g in ('slab', 'ribbon', 'stm'))[0]
         lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
         k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, flat))]
@@ -1479,6 +1483,12 @@ def trust(job, r, st, extra):
                     'Atoms at the junction were not relaxed',
                     'The spacing at the junction is a guess from atomic radii. Switch on relaxation for the final number.',
                 )
+    if r.get('no_charges'):
+        add(
+            'info',
+            'No bonds and charges',
+            'GPAW computes this functional with its older code, from which Studio cannot read the density. A run with PBE shows where the electrons sit; that hardly depends on the functional.',
+        )
     if g == 'slab' and extra.get('slab'):
         i = extra['slab']
         add(
@@ -1510,7 +1520,7 @@ def trust(job, r, st, extra):
         ribbons,
     ):
         part(extra, topic.trust, job, r, extra, add)
-    for topic in (fermi_surface, stability):
+    for topic in (fermi_surface, stability, facets, stm):
         part(extra, topic.trust, extra, add)
     part(extra, X.trust, job, r, st, extra, add)
     if extra.get('failed') and st.get('status') not in ('running', 'queued'):
@@ -1649,6 +1659,8 @@ def tables(job, r, extra):
     SC.tables(r, extra, row, T)
     fermi_surface.tables(row, T, extra)
     stability.tables(row, T, extra)
+    facets.tables(row, T, extra)
+    stm.tables(row, T, extra)
     migdal.tables(row, T, extra)
     transport.tables(r, row, T, extra)
     barrier.tables(r, row, T, extra)

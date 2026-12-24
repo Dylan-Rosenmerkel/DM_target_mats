@@ -59,6 +59,8 @@ SPECIAL = {
     'topology': {'options': {'route': 'both'}},
     'magnetic': {'kpts': [4, 4, 4], 'smearing': 0.1, 'spin': True, 'options': {'most': 2}},
     'stability': {'options': {'most': 1}},
+    'facets': {'options': {'most': 1, 'thickness': 5, 'vacuum': 8}},
+    'stm': {'options': {'voltages': '1', 'dense': 1}},
     'defect': {'kpts': [1, 1, 1]},
     'interface': {'kpts': [2, 2, 1]},
     'barrier': {'options': {'pictures': 1, 'swing': False}},
@@ -101,6 +103,10 @@ def subject(goal, functional):
         at.pbc = True
         at, extra, kpts = ribbons.ribbon(at, (1, 0, 0), 2, vacuum=7, cap=not functional.get('needs_U'))
         return at, {'extra': extra, 'kpts': [min(k, 4) for k in kpts]}
+    if goal == 'stm':
+        at = mx2('MoS2', a=3.18, vacuum=5) if functional.get('needs_U') else graphene(vacuum=5)
+        at.pbc = True
+        return at, {'kpts': [4, 4, 1]}
     if goal == 'slab':
         at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}

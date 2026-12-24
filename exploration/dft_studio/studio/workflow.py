@@ -18,6 +18,7 @@ from . import (
     config,
     dynamics,
     edges,
+    facets,
     library,
     magnetic_order,
     migdal,
@@ -28,6 +29,7 @@ from . import (
     ribbons,
     runner,
     stability,
+    stm,
     summaries,
     superconductivity,
     transport,
@@ -40,8 +42,48 @@ from .files import data, one_line, read_json, read_text, write_json
 
 
 # ---------------------------------------------------------------- builders that need more than one structure
-def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25):
-    s = S.slab(at, hkl, thickness, vacuum, passivate)
+def endings(cuts):
+    """The results of structures.cuts() in words."""
+    out = []
+    for c in cuts:
+        low, high = c['ends']
+        if c['even']:
+            t = f'{low} on both sides'
+        else:
+            t = f'{low} on top, {high} below' if low != high else f'{low} on two different sides'
+        n = sum(x.startswith(t) for x in out)
+        out.append(t if not n else f'{t} ({n + 1})')
+    return out
+
+
+def directed(at):
+    """Do the atoms hold on to each other by single bonds, as in silicon or gallium arsenide? Then hydrogen can end the ones that a cut leaves open."""
+    i = S.neighbours(at)[0]
+    return len(i) > 0 and np.bincount(i, minlength=len(at)).max() <= 4 and set(at.symbols) <= set(GROUP)
+
+
+def surplus(at, ends):
+    """Electrons too many on the (upper, lower) side of a slab when every open bond gets a whole hydrogen atom, per surface cell. ends: the elements at the
+    open bonds of both sides. An atom with four neighbours puts a quarter of its outer electrons into each bond: As 5/4, Ga 3/4, Si 1, and hydrogen adds
+    1 where 2 are needed."""
+    i = S.neighbours(at)[0]
+    count = np.bincount(i, minlength=len(at))
+    each = {e: GROUP.get(e, 4) / 4 - 1 if n == 4 else 0.0 for e, n in zip(at.symbols, count)}
+    return [float(sum(each[e] for e in side)) for side in ends]
+
+
+def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25, cut=0, tip=False):
+    """-> slab, extra, k-points. passivate: hydrogen on the cut bonds, True, False, 'below', or 'auto': where it helps. cut: which of
+    structures.cuts(). tip: a microscope will look at the upper side, which therefore stays bare."""
+    charge = (
+        surplus(at, S.slab(at, hkl, thickness, vacuum, False, cut).info['open'])
+        if directed(at)
+        else [0.0, 0.0]
+    )
+    if passivate == 'auto':
+        single = len(set(at.symbols)) == 1
+        passivate = directed(at) and max(map(abs, charge)) < 0.01 and ((single and 'below') if tip else True)
+    s = S.slab(at, hkl, thickness, vacuum, passivate, cut)
     u = S.oriented(at, hkl, tilted=True)
     k = advisor.kgrid(u.cell[:], dk)
     g = {k_: v for k_, v in s.info.items() if isinstance(v, (int, float))}
@@ -51,6 +93,9 @@ def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25):
             'bulk_reference': S.to_dict(u),
             'period': float(s.info['period']),
             'hkl': [int(x) for x in hkl],
+            'cuts': endings(S.cuts(u)),
+            'capped': {True: 'both', False: 'no'}.get(passivate, passivate),
+            'surplus': charge,
             'info': g,
         },
         [k[0], k[1], 1],
@@ -782,6 +827,10 @@ def _summary(d, j, r):
             t = x and transport.headline(x)
         elif g == 'stability' and r.get('stability'):
             t = s['extra'].get('stability') and stability.headline(s['extra']['stability'])
+        elif g == 'facets' and r.get('faces'):
+            t = s['extra'].get('facets') and facets.headline(s['extra']['facets'])
+        elif g == 'stm' and r.get('pictures'):
+            t = s['extra'].get('stm') and stm.headline(s['extra']['stm'])
         elif g == 'magnetic' and r.get('magnetic'):
             x = s['extra'].get('magnetic')
             t = x and magnetic_order.headline(x)
@@ -993,6 +1042,16 @@ def orders(job):
             }
             for x in L
         ]
+    if job['goal'] == 'facets':
+        return [
+            {
+                'name': x['name'],
+                'note': 'Slab with two different sides.' if not x['even'] else '',
+                'atoms': len(x['slab']['atoms']),
+                'kpts': x['kslab'],
+            }
+            for x in facets.plan(job['structure'], job['params'])
+        ]
     if job['goal'] != 'magnetic' or job['params']['engine'] != 'gpaw':
         return None
     groups = gpaw_magnetic.cases(job['structure'], job['params'])
@@ -1067,6 +1126,11 @@ def workload(job, at, npw, nb, nk, ne):
         return scf * 2
     if g == 'interface':
         return scf * 1.4
+    if g == 'stm':
+        x = stm.plan(job['structure'], p)
+        moves = 1 + 0.6 * 10 if o.get('relax', True) else 1
+        m, b, q, _ = size(S.from_dict(x['slab']), dict(p, kpts=x['dense']))
+        return moves * scf + states(q, m, b + x['empty'])
     if g == 'ribbon':
         three = bool(o.get('edge_moments')) and not p.get('spin')
         one = scf * (2 if three else 1)  # both spins
@@ -1174,6 +1238,14 @@ def workload(job, at, npw, nb, nk, ne):
             m, b, q, _ = size(S.from_dict(x['structure']), dict(p, kpts=x['kpts'], spin=ways == 2))
             t += 1 + again * ways / spin * solve(q, m, b)
         return t
+    if g == 'facets':
+        t = 0
+        for x in facets.plan(job['structure'], p):
+            for part, k in (('bulk', x['kbulk']), ('slab', x['kslab'])):
+                m, b, q, _ = size(S.from_dict(x[part]), dict(p, kpts=k))
+                moves = 1 + 0.6 * 8 if part == 'slab' and o.get('relax', True) else 1
+                t += moves * solve(q, m, b)
+        return t
     if g == 'topology':
         t = 1.5 * scf
         if S.inversion_centre(at) is None or o.get('route') in ('flow', 'both'):
@@ -1196,7 +1268,8 @@ def estimate(job, cores=None):
     c = max(1, int(cores or job.get('cores') or 1))
     t = workload(job, at, npw, nb, nk, ne)
     if p.get('soc'):
-        t *= 8 if p['engine'] == 'qe' else 1.3  # QE solves for spinors, GPAW adds the coupling afterwards
+        # Quantum ESPRESSO solves for states of two components, GPAW adds the coupling afterwards
+        t *= COST.get('qe', {}).get('spinor', [8])[0] if p['engine'] == 'qe' else 1.3
     eff = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
     spin = 2 if p.get('spin') else 1

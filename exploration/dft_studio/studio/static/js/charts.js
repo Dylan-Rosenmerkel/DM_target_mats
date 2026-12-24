@@ -691,6 +691,8 @@ function ramp(t) {
   const i = Math.min(L.length - 2, Math.floor(u));
   return L[i].map((a, k) => a + (u - i) * (L[i + 1][k] - a));
 }
+/* the same colours for a picture of a surface, where high always means bright, on any background */
+const glow = t => ramp(isDark() ? t : 1 - t);
 function heat(o) {
   const H = o.height || 320;
   const m = { l: 58, r: 14, t: 10, b: 40 };

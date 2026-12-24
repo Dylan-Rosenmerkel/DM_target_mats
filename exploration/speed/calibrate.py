@@ -8,9 +8,10 @@ Every plane-wave code does the same three things per k-point and step:
     b * bands^2 * npw               overlaps between bands (orthogonalise, rotate)
     c                               book-keeping that does not depend on the size
 
-npw is the number of plane waves: times two with spin-orbit coupling, half with real wave functions at Gamma. The three constants are fitted with
-non-negative least squares on the relative error, so that a 1 s and a 1000 s step count equally. With --write the
-constants go to dft_studio/data/cost.json, which DFT Studio uses for its time estimates.
+npw is the number of plane waves, half of it with real wave functions at Gamma. The three constants are fitted with non-negative least squares on the
+relative error, so that a 1 s and a 1000 s step count equally. Runs with spin-orbit coupling (states of two components, twice as many bands) are kept
+out of the fit; what they take longer than the same crystal without it is measured afterwards. With --write the constants go to
+dft_studio/data/cost.json, which DFT Studio uses for its time estimates.
 """
 
 import argparse
@@ -96,7 +97,7 @@ def read_qe(path):
     )
     if not (v and steps and wall) or 'EXX' in t or wall < 1:
         return []
-    soc = 'Non-colinear magnetic system' in t or 'Noncollinear calculation' in t
+    soc = 'calculation with spin-orbit' in t or 'Noncollinear calculation' in t
     nk = first(r'number of k points= +(\d+)', t, int)
     return [
         {
@@ -104,8 +105,9 @@ def read_qe(path):
             'file': str(path),
             'xc': first(r'Exchange-correlation= *(.+)', t, str, '?').strip(),
             'npw': plane_waves(v * BOHR**3, first(r'kinetic-energy cutoff += +([\d.]+)', t) * RYDBERG)
-            * (2 if soc else 0.5 if 'gamma-point specific' in t else 1),
-            'bands': first(r'number of Kohn-Sham states= +(\d+)', t, int),
+            * (0.5 if 'gamma-point specific' in t else 1),
+            'bands': first(r'number of Kohn-Sham states= +(\d+)', t, int) / (2 if soc else 1),
+            'spinor': soc,
             'k': nk,
             'cores': first(r'running on +(\d+) processors', t, int) or 1,
             'steps': steps,
@@ -125,22 +127,30 @@ def terms(r):
     return [b * n * math.log2(max(n, 2)) * 1e-9, b * b * n * 1e-9, 1.0]
 
 
-def fit(rows, rounds=30):
-    """Constants (a, b, c) and the measured/predicted ratio of each row.
+def fit(rows, rounds=30, least=0.0):
+    """Constants (a, b, c) and the measured/predicted ratio of each row. least: b is not allowed below this.
 
     Some logs were written while other programs used the same processor. Rows are therefore re-weighted towards
     the median (least absolute deviation of the ratio), so that a few slow outliers do not pull the constants up.
     """
     A = np.array([terms(r) for r in rows])
     y = np.array([r['per_step'] * parallel(r['cores']) / r['k'] for r in rows])
-    w = np.ones(len(y))
+    w, base = np.ones(len(y)), np.array([0.0, least, 0.0])
+
+    def solve(w):
+        return base + nnls(A * (w / y)[:, None], w * np.maximum(1 - A @ base / y, 0))[0]
+
     for _ in range(rounds):
-        pred = np.maximum(A @ nnls(A * (w / y)[:, None], w)[0], 1e-12)
-        w = 1 / np.sqrt(np.maximum(np.abs(np.log(y / pred)), 0.05))
-    x, _ = nnls(A * (w / y)[:, None], w)
+        w = 1 / np.sqrt(np.maximum(np.abs(np.log(y / np.maximum(A @ solve(w), 1e-12))), 0.05))
+    x = solve(w)
     ratio = y / (A @ x)
     x = x * np.median(ratio)
     return x, y / (A @ x)
+
+
+def longer(rows, x):
+    """How much longer the steps of these runs took than the constants x predict."""
+    return [r['per_step'] * parallel(r['cores']) / r['k'] / (np.array(terms(r)) @ x) for r in rows]
 
 
 def main():
@@ -164,11 +174,12 @@ def main():
     )
     out = {}
     for engine in ('gpaw', 'qe'):
-        R = [r for r in rows if r['engine'] == engine and r['xc'] in SEMILOCAL]
+        R = [r for r in rows if r['engine'] == engine and r['xc'] in SEMILOCAL and not r.get('spinor')]
         if len(R) < 5:
             print(f'{engine}: only {len(R)} usable logs')
             continue
-        x, ratio = fit(R)
+        # the overlaps are the same multiplication of matrices in both programs; few runs of Quantum ESPRESSO are large enough to show them
+        x, ratio = fit(R, least=out.get('gpaw', {}).get('b', 0.0) if engine == 'qe' else 0.0)
         steps = sorted(r['steps'] for r in R)
         lo, mid, hi = np.percentile(ratio, [10, 50, 90])
         out[engine] = {
@@ -186,12 +197,22 @@ def main():
         if a.list:
             for r, q in sorted(zip(R, ratio), key=lambda z: z[0]['npw'] * z[0]['bands']):
                 print(
-                    f'  {q:5.2f}  {r["npw"]:8.0f} waves {r["bands"]:4d} bands {r["k"]:4d} k {r["cores"]} cores '
+                    f'  {q:5.2f}  {r["npw"]:8.0f} waves {r["bands"]:4.0f} bands {r["k"]:4d} k {r["cores"]} cores '
                     f'{r["per_step"]:8.2f} s/step x {r["steps"]:3d}  {pathlib.Path(r["file"]).name}'
                 )
+
+        L = [r for r in rows if r['engine'] == engine and r['xc'] in SEMILOCAL and r.get('spinor')]
+        if len(L) > 4:
+            f = longer(L, x)
+            print(
+                f'  with spin-orbit coupling: {len(L)} runs, {np.median(f):.1f} times the cost ({min(f):.1f} to {max(f):.1f})'
+            )
+            out[engine]['spinor'] = [round(float(np.median(f)), 1), len(L)]
         for xc in sorted({r['xc'] for r in rows if r['engine'] == engine} - SEMILOCAL):
-            L = [r for r in rows if r['engine'] == engine and r['xc'] == xc]
-            f = [r['per_step'] * parallel(r['cores']) / r['k'] / (np.array(terms(r)) @ x) for r in L]
+            L = [r for r in rows if r['engine'] == engine and r['xc'] == xc and not r.get('spinor')]
+            if not L:
+                continue
+            f = longer(L, x)
             print(f'  {xc:24s} {len(L):3d} runs, {np.median(f):5.1f} times the cost of PBE per step')
             out[engine].setdefault('functionals', {})[xc] = [round(float(np.median(f)), 2), len(L)]
     if a.write:
