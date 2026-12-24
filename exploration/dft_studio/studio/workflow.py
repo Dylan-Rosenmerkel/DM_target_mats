@@ -1040,7 +1040,8 @@ def workload(job, at, npw, nb, nk, ne):
             first = scf + solve(nk, npw * 3.3)
         if en == 'gpaw' and gpaw.learns(job):
             return first + scf * (1 + min(12, 3 + na * 0.1) * 0.6)
-        return first + scf * (1 + min(40, 5 + na * 0.5) * 0.6)
+        steps = min(20, 6 + 0.1 * na) if en in ('gpaw', 'builtin') else min(30, 5 + 0.5 * na)
+        return first + scf * (1 + 0.6 * steps)
     if g == 'bands':
         return scf + states(int(o.get('npoints') or 120), b=nb + 8) + 5 * states(nk)
     if g == 'dos':
@@ -1123,14 +1124,19 @@ def workload(job, at, npw, nb, nk, ne):
         again = 0.6 * scf  # each step starts from the density of the last one
         points = int(np.prod(p['kpts']))
         alone = max(1, points // 2) / nk  # k-points without symmetry
+        grid, last = gpaw_barrier.dense_grid(job), 0
+        if o.get('dense') != 'never' and grid != list(p['kpts']) and p.get('smearing', 0) >= 0.05:
+            # a metal: bands on a denser grid at the start (all symmetries) and on the pass (few), which take a third of the steps of a whole run
+            last = 2 * scf + states(T.ibz(at, grid) + int(np.prod(grid)) // (2 if aside else 6), m=steps / 3)
         if learn:  # some three questions at each end, a dozen along the way, one for each swing
             path = (1 + 11 * 0.6) * scf * (alone if aside else 1)
-            return 2 * scf + 2 * 2 * again + path + (2 * 1.6 * scf * alone if swing else 0)
+            return 2 * scf + 2 * 2 * again + path + (2 * 1.6 * scf * alone if swing else 0) + last
         return (
             2 * scf
             + 2 * 8 * again
             + pictures * 25 * again * (alone if aside else 1)
             + (14 * again * alone if swing else 0)
+            + last
         )
     if g == 'dynamics':
         from .engines import gpaw_dynamics

@@ -12,6 +12,7 @@ from ase.spacegroup.symmetrize import check_symmetry
 
 from studio import structures as S
 from studio.engines import gpaw, learned_search
+from studio.engines.downhill import Downhill
 from studio.engines.learned_search import Correction, Search, even, largest
 
 
@@ -126,8 +127,12 @@ def test_value_tells_answers_from_guesses(crowded):
 
 
 def test_files_of_a_job_find_each_other():
-    files = gpaw.learning()
-    assert set(files) == {'learned_forces.py', 'learned_search.py'}
+    files = gpaw.modules('from learned_search import Search, even')
+    assert set(files) == {'bonds.py', 'downhill.py', 'learned_forces.py', 'learned_search.py'}
+    assert set(gpaw.modules('from downhill import Downhill')) == {
+        'bonds.py',
+        'downhill.py',
+    } and not gpaw.modules('import os')
     assert (
         'from learned_forces import Model' in files['learned_search.py']
         and 'from .' not in files['learned_search.py']
@@ -175,6 +180,7 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
         'np': np,
         'atoms': crowded,
         'attach': attach,
+        'Downhill': Downhill,
         'progress': lambda *a: None,
         'save': lambda **k: out.update(k),
         'broadcast': lambda x, _: x,
@@ -188,9 +194,10 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
     exec(text, space)
     frames = out['relax']['frames']
     assert out['converged'] is True and frames[-1]['fmax'] < 0.05 and frames[0]['fmax'] > 1
-    assert out['energy_eV'] == pytest.approx(frames[-1]['e']) and out['energy_eV'] == pytest.approx(
-        1.647, abs=0.005
-    )
+    assert out['energy_eV'] == pytest.approx(frames[-1]['e'])
+    assert (
+        1.643 < out['energy_eV'] < 1.643 + 0.02
+    )  # the lowest place, and how far from it this target may leave the atoms
     assert not learn or len(calcs) == len(frames)  # nothing is computed twice
 
 

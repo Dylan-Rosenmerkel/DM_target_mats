@@ -91,7 +91,7 @@ if START is not None:
     atoms.set_initial_magnetic_moments(START)
 attach(atoms)
 # without a line search: light atoms on stiff bonds, where it takes nearly twice as long
-save(relaxed=downhill(atoms, {fmax:g}, {most}, 'relax.log', at=(2, STEPS, 'Ribbon'), search=False))
+save(relaxed=downhill(atoms, {fmax:g}, {most}, 'relax.log', at=(2, STEPS, 'Ribbon')))
 """
 
 BANDS = """

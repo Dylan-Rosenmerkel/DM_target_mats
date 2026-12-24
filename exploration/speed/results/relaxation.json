@@ -20,6 +20,14 @@
   {
    "crystal": "Cu",
    "atoms": 31,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 3.7,
+   "converged": true,
+   "energy_eV": 1.0690865026999727
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 31,
    "method": "FIRE",
    "force_calls": 34.0,
    "converged": true,
@@ -48,6 +56,14 @@
    "force_calls": 6.3,
    "converged": true,
    "energy_eV": 0.6352919441722893
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 107,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 4.0,
+   "converged": true,
+   "energy_eV": 0.6348476222587163
   },
   {
    "crystal": "Cu",
@@ -84,6 +100,14 @@
   {
    "crystal": "Cu",
    "atoms": 255,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 4.0,
+   "converged": true,
+   "energy_eV": -0.20588878210169526
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 255,
    "method": "FIRE",
    "force_calls": 33.0,
    "converged": true,
@@ -112,6 +136,14 @@
    "force_calls": 7.0,
    "converged": true,
    "energy_eV": -1.5891020043581303
+  },
+  {
+   "crystal": "Cu",
+   "atoms": 499,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 4.0,
+   "converged": true,
+   "energy_eV": -1.591746640752028
   },
   {
    "crystal": "Cu",
@@ -148,6 +180,14 @@
   {
    "crystal": "Si",
    "atoms": 7,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 5.0,
+   "converged": true,
+   "energy_eV": -28.524741345739827
+  },
+  {
+   "crystal": "Si",
+   "atoms": 7,
    "method": "FIRE",
    "force_calls": 38.3,
    "converged": true,
@@ -176,6 +216,14 @@
    "force_calls": 11.0,
    "converged": true,
    "energy_eV": -287.94148527910966
+  },
+  {
+   "crystal": "Si",
+   "atoms": 63,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 5.0,
+   "converged": true,
+   "energy_eV": -287.9414382685289
   },
   {
    "crystal": "Si",
@@ -212,6 +260,14 @@
   {
    "crystal": "Si",
    "atoms": 215,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 5.0,
+   "converged": true,
+   "energy_eV": -991.6484714097119
+  },
+  {
+   "crystal": "Si",
+   "atoms": 215,
    "method": "FIRE",
    "force_calls": 45.0,
    "converged": true,
@@ -244,6 +300,14 @@
   {
    "crystal": "Si",
    "atoms": 511,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 5.0,
+   "converged": true,
+   "energy_eV": -2362.007718900723
+  },
+  {
+   "crystal": "Si",
+   "atoms": 511,
    "method": "FIRE",
    "force_calls": 49.0,
    "converged": true,
@@ -269,15 +333,6 @@
    "seconds": 616.2
   },
   {
-   "case": "Strained GaAs, atoms and cell",
-   "atoms": 8,
-   "method": "BFGS",
-   "force_calls": 18,
-   "converged": true,
-   "energy_eV": -32.46157385691246,
-   "seconds": 104.3
-  },
-  {
    "case": "Silicon with a vacancy",
    "atoms": 31,
    "method": "BFGS with line search",
@@ -285,6 +340,15 @@
    "converged": true,
    "energy_eV": -162.24809996534586,
    "seconds": 284.6
+  },
+  {
+   "case": "Strained GaAs, atoms and cell",
+   "atoms": 8,
+   "method": "BFGS",
+   "force_calls": 18,
+   "converged": true,
+   "energy_eV": -32.46157385691246,
+   "seconds": 104.3
   },
   {
    "case": "Strained GaAs, atoms and cell",

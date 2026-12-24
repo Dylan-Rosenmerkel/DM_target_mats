@@ -14,6 +14,8 @@ from ase.constraints import FixAtoms
 from ase.mep import NEB
 from ase.mep.neb import NEBOptimizer
 from ase.optimize import BFGS
+from scipy.optimize import brentq
+from scipy.special import expit
 
 from studio import barrier as b
 from studio import structures as S
@@ -127,6 +129,14 @@ def symmetries(at, magmoms=None):
     )
 
 
+def functions(text, **known):
+    """What the text of a job defines, with the helpers that every job has."""
+    space = {'np': np, 'brentq': brentq, 'expit': expit, **known}
+    start = gpaw.COMMON.index('def eigenvalues(')
+    exec(gpaw.COMMON[start : gpaw.COMMON.index('def ', start + 4)] + text, space)
+    return space
+
+
 def search(at, moves, model, learn=False, **settings):
     """Runs the script of the job with a fast model of the forces in place of GPAW."""
     out = {}
@@ -165,6 +175,7 @@ def search(at, moves, model, learn=False, **settings):
         'ASIDE': True,
         'FMAX': 0.02,
         'SPIN': False,
+        'SMEARING': 0.1,
         'MOLECULE': False,
         'SHAKE': True,
         'KPTS': (3, 3, 3),
@@ -173,13 +184,14 @@ def search(at, moves, model, learn=False, **settings):
         'SETTINGS': {'kind': 'vacancy', 'equal': True},
         **settings,
     }
+    space |= functions('')
     g = gpaw_barrier
     parts = (
         [gpaw.QUESTIONS, g.START, g.LEARNED_ENDS, g.BETWEEN, g.LEARNED_WAY, g.LEARNED_SHAKE]
         if learn
         else [g.START, g.ENDS, g.BETWEEN, g.WAY, g.SHAKE]
     )
-    exec(''.join(parts if space['SHAKE'] else parts[:-1]) + g.DENSER, space)
+    exec(''.join(parts if space['SHAKE'] else parts[:-1]) + g.RISE + g.DENSER, space)
     return out
 
 
@@ -371,18 +383,31 @@ def test_only_metals_get_a_denser_grid(tmp_path, monkeypatch):
     used = []
 
     class Grid(Valley):
-        """With the dense grid the pass is 0.1 eV lower and the end 0.02 eV higher."""
+        """One filled band. With the dense grid it lies 0.05 eV lower on the pass and 0.01 eV higher at the end."""
 
-        def __init__(self, kpts=None, **_):
+        def __init__(self, band=0.0, **_):
             super().__init__()
-            self.kpts = kpts
+            self.band = band
 
-        def calculate(self, atoms=None, properties=('energy',), system_changes=('positions',)):
-            super().calculate(atoms, properties, system_changes)
-            if self.kpts:
-                used.append(self.kpts)
-                x = atoms.positions[0, 0]
-                self.results['energy'] += 0.02 if x > 0.9 else -0.1 if x > 0 else 0
+        def fixed_density(self, kpts, **_):
+            used.append(kpts)
+            x = self.atoms.positions[0, 0]
+            return Grid(0.01 if x > 0.9 else -0.05 if x > 0 else 0)
+
+        def get_number_of_spins(self):
+            return 1
+
+        def get_k_point_weights(self):
+            return [1.0]
+
+        def get_occupation_numbers(self, kpt, spin):
+            return np.array([2.0, 0])
+
+        def get_eigenvalues(self, kpt, spin):
+            return np.array([self.band, 5])
+
+        def get_ibz_k_points(self):
+            return np.zeros((1, 3))
 
     def run(metal, only=True):
         return search(
@@ -402,6 +427,32 @@ def test_only_metals_get_a_denser_grid(tmp_path, monkeypatch):
     assert x['dense'] == {'kpts': [6, 6, 6], 'pass': pytest.approx(-0.1), 'end': pytest.approx(0.02)}
     assert b.Path(x).forward == pytest.approx(0.88865, abs=1e-3)
     assert 'dense' in run(False, only=False)
+
+
+def test_energy_of_filled_bands():
+    space = functions(gpaw_barrier.RISE, SMEARING=0.1)
+    grid = np.linspace(0, 1, 400, endpoint=False)
+
+    class Chain:
+        """A chain of atoms with one orbital each: e = -cos k. Half full: 2 (-1 / pi) eV for each atom."""
+
+        def __init__(self, spins):
+            self.spins = spins
+
+        def get_number_of_spins(self):
+            return self.spins
+
+        def get_k_point_weights(self):
+            return np.full(len(grid), 1 / len(grid))
+
+        def get_eigenvalues(self, kpt, spin):
+            return np.array([-np.cos(2 * np.pi * grid[kpt])])
+
+        def get_ibz_k_points(self):
+            return grid[:, None]
+
+    for spins in (1, 2):
+        assert space['bands_part'](Chain(spins), 1) == pytest.approx(-2 / np.pi, abs=2e-3)
 
 
 def notes(symbols, movers, **more):

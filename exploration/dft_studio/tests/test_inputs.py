@@ -205,27 +205,17 @@ def test_no_step_gets_more_pools_than_it_has_k_points(si):
             assert 1 <= n <= nk and cores % n == 0
 
 
-@pytest.mark.parametrize('fails', [False, True])
-def test_relaxation_survives_a_failed_line_search(fails, tmp_path, monkeypatch):
-    """The optimiser that is written into GPAW scripts reaches the target, also when its line search gives up half way."""
+def test_relaxation_of_the_scripts(tmp_path):
+    """The optimiser that is written into GPAW scripts reaches the target and says how far it is."""
     import numpy as np
-    from ase import optimize
     from ase.build import bulk
     from ase.calculators.emt import EMT
 
+    from studio.engines.downhill import Downhill
     from studio.engines.gpaw import DOWNHILL
 
-    step = optimize.BFGSLineSearch.step
-
-    def broken(self, *a, **k):
-        if self.nsteps == 2:
-            raise RuntimeError('LineSearch failed!')
-        return step(self, *a, **k)
-
-    if fails:
-        monkeypatch.setattr(optimize.BFGSLineSearch, 'step', broken)
     labels = []
-    scope = {'np': np, 'progress': lambda *a: labels.append(a)}
+    scope = {'np': np, 'progress': lambda *a: labels.append(a), 'Downhill': Downhill}
     exec(DOWNHILL, scope)
     at = bulk('Cu', cubic=True) * (2, 2, 2)
     del at[0]
@@ -234,7 +224,7 @@ def test_relaxation_survives_a_failed_line_search(fails, tmp_path, monkeypatch):
     log = tmp_path / 'relax.log'
     assert scope['downhill'](at, 0.02, 60, str(log), at=(1, 2, 'Slab'))
     assert np.linalg.norm(at.get_forces(), axis=1).max() < 0.02
-    assert ('\nBFGS:' in log.read_text()) == fails
+    assert len(log.read_text().splitlines()) == len(labels) + 1 < 12  # a line of headings
     assert labels[-1][:2] == (1, 2) and 'largest force' in labels[-1][2]
 
 

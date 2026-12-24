@@ -202,19 +202,50 @@ vibrations = {'start': frequencies(images[0], 80, 'at the start'), 'pass': frequ
 save(barrier=dict(RESULTS['barrier'], vibrations=vibrations))
 '''
 
-DENSER = """
+RISE = '''
+
+# ---- the heights once more on a denser grid. The way hardly depends on the k-points, but in a metal its height does. The electron density of the first
+# grid is kept: an error in it changes the energy only in second order, so new bands in the old potential are enough (Harris 1985, Foulkes and Haydock 1989)
+def bands_part(calc, electrons):
+    """What the bands, filled with this many electrons, contribute to the energy (eV, for zero width of the filling)."""
+    e = eigenvalues(calc)[0]
+    w = np.array(calc.get_k_point_weights())[:, None] * 2 / len(e)
+    level = brentq(lambda mu: (w * expit((mu - e) / SMEARING)).sum() - electrons, e.min() - 60 * SMEARING, e.max() + 60 * SMEARING, xtol=1e-12)
+    energy = (w * expit((level - e) / SMEARING) * e).sum()
+    free = level * electrons - SMEARING * (w * np.logaddexp(0, (level - e) / SMEARING)).sum()
+    return (energy + free) / 2
+
+
+def rise(at, name, height):
+    """How much the energy changes from the first grid to the denser one, eV, up to a number that is the same for all pictures."""
+    at = at.copy()
+    first_grid = attach(at, txt=f'coarse_{name}.txt', charge=CHARGE)
+    at.get_potential_energy()
+    electrons = sum(first_grid.get_occupation_numbers(kpt=k, spin=s).sum() for k in range(len(first_grid.get_k_point_weights())) for s in range(first_grid.get_number_of_spins()))
+    denser = first_grid.fixed_density(kpts={'size': DENSE, 'gamma': True}, txt=f'dense_{name}.txt', convergence={'eigenstates': 4e-7})
+    return bands_part(denser, electrons) - bands_part(first_grid, electrons)
+'''
+
+# a hybrid functional needs the orbitals of the same k-points, so nothing can be kept
+RISE_AGAIN = '''
 
 # ---- the heights once more on a denser grid. The way hardly depends on the k-points, but in a metal its height does
+def rise(at, name, height):
+    """How much the energy changes from the first grid to the denser one, eV, up to a number that is the same for all pictures."""
+    at = at.copy()
+    attach(at, txt=f'dense_{name}.txt', charge=CHARGE, kpts={'size': DENSE, 'gamma': True})
+    return at.get_potential_energy() - height
+'''
+
+DENSER = """
+
 if DENSE != KPTS and (RESULTS['metal'] or not METALS_ONLY):
-    E, dense = RESULTS['barrier']['E'], []
-    ends = [('start', images[0]), ('pass', images[top])] + ([] if SETTINGS['equal'] else [('end', images[-1])])
-    for n, (name, at) in enumerate(ends):
+    ends, change = [('start', 0), ('pass', top)] + ([] if SETTINGS['equal'] else [('end', -1)]), []
+    for n, (name, which) in enumerate(ends):
         progress(98 + 0.6 * n, 100, f'Energy at the {name} with {DENSE[0]} x {DENSE[1]} x {DENSE[2]} k-points')
-        at = at.copy()
-        attach(at, txt=f'dense_{name}.txt', charge=CHARGE, kpts={'size': DENSE, 'gamma': True})
-        dense.append(at.get_potential_energy())
-    save(barrier=dict(RESULTS['barrier'], dense={'kpts': list(DENSE), 'pass': float(dense[1] - dense[0] - E[top]),
-                                                 'end': 0.0 if SETTINGS['equal'] else float(dense[2] - dense[0] - E[-1])}))
+        change.append(rise(images[which], name, RESULTS['barrier']['E'][which]))
+    save(barrier=dict(RESULTS['barrier'], dense={'kpts': list(DENSE), 'pass': float(change[1] - change[0]),
+                                                 'end': 0.0 if SETTINGS['equal'] else float(change[2] - change[0])}))
 """
 
 STEPS = """STEPS = 60                                                    # of the chain, before and after the highest picture climbs
@@ -285,4 +316,6 @@ SETTINGS = {keep!r}
         text += START + LEARNED_ENDS + BETWEEN + LEARNED_WAY + (LEARNED_SHAKE if swing else '')
     else:
         text += START + ENDS + BETWEEN + WAY + (SHAKE if swing else '')
-    return text + (DENSER if o.get('dense') != 'never' else '')
+    if o.get('dense') == 'never':
+        return text
+    return text + (RISE_AGAIN if c['hyb'] else RISE) + DENSER

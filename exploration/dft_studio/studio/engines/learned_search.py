@@ -16,6 +16,8 @@ from ase.mep import NEB
 from ase.optimize import BFGS, FIRE
 from scipy.linalg import cho_factor, cho_solve
 
+from ..planewave.bonds import Bonds, best_step
+from .downhill import Downhill
 from .learned import Model
 
 KNOWN = 0.02  # an atom that is new by less than this counts as known (see Model.novelty)
@@ -26,7 +28,7 @@ RIGHT = 0.02  # eV: how well the model must foresee the energy of a picture that
 
 
 def largest(forces):
-    """The largest force on an atom."""
+    """The largest force on an atom (or the longest step)."""
     return float(np.linalg.norm(forces, axis=1).max())
 
 
@@ -165,9 +167,12 @@ class Search:
     # ---- atoms at rest
     def rest(self, atoms, fmax, tidy=None, steps=60, each=None):
         """Move the atoms until the largest force of DFT is below fmax. (energy, forces, True when that worked)
-        A step goes as far as the model finds the bottom, but no atom moves by more than `reach`, which grows while the steps lead down. If that does
-        not end after PATIENCE questions, plain steps with DFT go on from the best place. each(energy, forces) is called after every question."""
-        best, reach = None, None
+        Two advisers forecast how the forces change along a step: the model, and the stiffness of the bonds, which is corrected after every answer (BFGS).
+        The one whose last forecast was closer to DFT proposes the next step, from the best place so far. No atom moves by more than `reach`, which grows
+        while the steps lead down. If that does not end after PATIENCE questions, plain steps with DFT go on from there. each(energy, forces) is called
+        after every question."""
+        bonds, reach = Bonds(atoms), 0.2
+        best = start = None
         for _ in range(min(steps, PATIENCE)):
             energy, forces = self.question(atoms, tidy)
             size = largest(forces)
@@ -176,15 +181,23 @@ class Search:
             self.report(f'largest force {size:.3f} eV/A')
             if size < fmax:
                 return energy, forces, True
-            if best is None:
-                reach = min(0.15, 0.02 + size / 15)
-            elif energy > best[1] + 1e-6 and size > 0.5 * best[2]:
-                reach /= 2
-            else:
-                reach = min(0.4, 1.5 * reach)
+            trust_bonds = True
+            if best is not None:
+                step = atoms.positions - best[0]
+                missed = bonds.learn(start, step.ravel(), -best[3].ravel(), -forces.ravel())
+                trust_bonds = largest(missed.reshape(-1, 3)) < self.errors[-1][1]
+                worse = energy > best[1] + 1e-6 and size > 0.5 * best[2]
+                reach = max(0.02, 0.5 * largest(step)) if worse else min(0.4, max(0.04, 2 * largest(step)))
             if best is None or energy < best[1]:
                 best = (atoms.positions.copy(), energy, size, forces)
-            atoms.positions = self.first(lambda: self._down(atoms, best[0], reach, 0.2 * fmax, tidy))  # noqa: B023
+            atoms.positions = best[0]
+            start, H = bonds.vectors(), bonds.stiffness()
+            if trust_bonds:
+                atoms.positions += best_step(H, -best[3].ravel(), reach).reshape(-1, 3)
+                bonds.straighten(start)
+                atoms.positions = self.first(lambda: atoms.positions)
+            else:
+                atoms.positions = self.first(lambda: self._down(atoms, best[0], reach, 0.2 * fmax, tidy))  # noqa: B023
         atoms.positions = best[0]
         return (
             self._plain(atoms, fmax, steps - PATIENCE, each)
@@ -208,7 +221,7 @@ class Search:
 
         at = atoms.copy()
         at.calc = Direct(ask)
-        mover = BFGS(at, logfile=None)
+        mover = Downhill(at, logfile=None)
         mover.attach(show)
         done = bool(mover.run(fmax=fmax, steps=steps))
         atoms.positions = at.positions

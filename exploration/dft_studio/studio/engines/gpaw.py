@@ -2,6 +2,7 @@
 copied to any machine. What the interface previews is exactly what runs."""
 
 import os
+import re
 
 from .. import advisor, fermi_surface, own_calculations
 from .. import methods as M
@@ -285,12 +286,15 @@ def script(job):
         if hyb:  # a few bands for the electron cycle; the empty ones follow
             del extra['nbands'], response['bands']
     conv = {'density': 1e-5 if p['conv'] >= 1e-6 and g != 'magnetic' else 1e-6}
-    if g in ('relax', 'eos', 'phonons', 'elastic', 'defect', 'barrier'):
-        conv = {'density': 1e-6, 'forces': 1e-3} if g != 'phonons' else {'density': 1e-7, 'forces': 1e-4}
+    # The error of the forces (eV/A) stays below 100 times this residual of the density: seen at every electron step of twelve solids, from Al to NiO + U
+    if g in ('relax', 'eos', 'defect', 'barrier'):
+        conv = {'density': min(1e-5, 1e-3 * float(p['fmax']))}
+    if g in ('phonons', 'elastic'):
+        conv = {'density': 3e-7 if g == 'phonons' else 1e-6}
     if (
         g == 'ribbon'
     ):  # arrangements of the moments differ by a few meV in all; the energy counts per electron
-        conv = {'density': 1e-5, 'energy': 1e-6, 'forces': 2e-3}
+        conv = {'density': 1e-5, 'energy': 1e-6}
     if g == 'dynamics':  # the learned forces are allowed larger errors than this
         conv = {'density': 1e-3, 'eigenstates': 1e-6, 'forces': 5e-3}
     conv.update(response)  # empty bands enter the response, so they must be converged too
@@ -341,6 +345,8 @@ def script(job):
             gpaw_barrier.imports(job)
         )
         imp.append('from gpaw.new.symmetry import create_symmetries_object')
+        if opts.get('dense') != 'never' and not hyb:
+            imp += ['from scipy.optimize import brentq', 'from scipy.special import expit']
         if gpaw_barrier.defaults(job)[3]:
             imp.append('from learned_search import Search, even, largest')
     if g == 'relax' and learns(job):
@@ -464,6 +470,8 @@ def script(job):
     if g in ('optics', 'tddft', 'plasmon'):
         light, B = gpaw_full.with_light(f, p, B, many)
         helpers += light
+    if 'Downhill(' in B:
+        H[1] += '\nfrom downhill import Downhill'
     if 'soc_eigenstates' in ''.join(H) + B and gpaw_full.meta_gga(f, p):
         H.append(SPHERE.strip('\n'))
     if helpers:
@@ -502,28 +510,19 @@ if not gap['metal']:
 
 
 DOWNHILL = '''
-def downhill(target, fmax, steps, log, each=None, at=None, search=True):
-    """Move the atoms until the largest force is below fmax; True when that worked.
-    BFGS with a line search needs fewer force calculations than plain BFGS (half as many for a vacancy in silicon). If a
-    search gives up, plain BFGS carries on from there.
-    each: called after every step. at: (done, total, label) for the progress display when there is no such function.
-    search: False when the cell moves. The number of plane waves then changes in jumps and the energy with it, which misleads a
-    line search; the forces and the stress stay smooth."""
-    from ase.optimize import BFGS, BFGSLineSearch
+def downhill(target, fmax, steps, log, each=None, at=None):
+    """Move the atoms, and the cell when target is a FrechetCellFilter, until the largest force is below fmax; True when that worked.
+    The search starts from the stiffness of the bonds (bonds.py), which takes a third to a half of the usual steps.
+    each: called after every step. at: (done, total, label) for the progress display when there is no such function."""
 
     def show():
         f = np.linalg.norm(target.get_forces(), axis=1).max()
         progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
 
-    for method in (BFGSLineSearch, BFGS) if search else (BFGS,):
-        mover = method(target, logfile=log)
-        if each or at:
-            mover.attach(each or show)
-        try:
-            return bool(mover.run(fmax=fmax, steps=steps))
-        except RuntimeError:                                  # 'LineSearch failed!'
-            if method is BFGS:
-                raise
+    mover = Downhill(target, logfile=log)
+    if each or at:
+        mover.attach(each or show)
+    return bool(mover.run(fmax=fmax, steps=steps))
 '''
 
 
@@ -608,10 +607,7 @@ def _relax(p, s, o, f, c):
     cell = p.get('relax_cell')
     values, pressure = 'atoms.get_potential_energy(), atoms.get_forces()', ''
     if cell:
-        start, way = (
-            CORRECTED,
-            "downhill(FrechetCellFilter(atoms), FMAX, STEPS, 'relax.log', record, search=False)",
-        )
+        start, way = CORRECTED, "downhill(FrechetCellFilter(atoms), FMAX, STEPS, 'relax.log', record)"
         end = 'atoms.set_constraint()\ncalc = attach(atoms)\n'
         pressure = ", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)"
     elif learns(c['job']):
@@ -1009,7 +1005,6 @@ def _elastic(p, s, o, f, c):
     free = len(s['atoms']) > 1
     return f"""
 # ---- strain the cell a little in each independent way and read the stress (stiffness = slope of stress against strain)
-{'from ase.optimize import BFGS' if free else ''}
 DELTA = {float(o.get('strain', 0.006)):g}                    # strain amplitude
 PATTERNS = {pat}{' ' * 12}# Voigt numbers xx yy zz yz xz xy{' (cubic crystal: two are enough)' if cubic else ''}
 start = atoms.copy()
@@ -1025,7 +1020,7 @@ for j in PATTERNS:
         atoms = start.copy()
         atoms.set_cell(start.cell[:] @ (np.eye(3) + e), scale_atoms=True)
         calc = attach(atoms)
-        {'BFGS(atoms, logfile=None).run(fmax=' + format(min(0.003, float(p['fmax'])), 'g') + ', steps=20)       # let the atoms follow the strain' if free else 'atoms.get_potential_energy()'}
+        {'Downhill(atoms, logfile=None).run(fmax=' + format(min(0.003, float(p['fmax'])), 'g') + ', steps=20)       # let the atoms follow the strain' if free else 'atoms.get_potential_energy()'}
         out['stress'][f'{{j}}{{"+" if sign > 0 else "-"}}'] = (atoms.get_stress() * 160.21766).tolist()   # GPa, Voigt order
         n += 1
         save(elastic_raw=out, metal=is_metal(calc))
@@ -1258,12 +1253,26 @@ BODY = {
 }
 
 
-def learning(search=True):
-    """The modules of a job that learns its forces, under the names its script imports them by."""
+MODULES = {  # name in the folder of a job: file of Studio
+    'bonds': '../planewave/bonds.py',
+    'downhill': 'downhill.py',
+    'learned_forces': 'learned.py',
+    'learned_search': 'learned_search.py',
+}
+
+
+def modules(text):
+    """The modules of Studio that a script imports, for the folder of the job: {file: text}. Each needs numpy, scipy and ASE only."""
     out = {}
-    for module, name in (('learned', 'learned_forces'), ('learned_search', 'learned_search'))[: 1 + search]:
-        with open(os.path.join(os.path.dirname(__file__), module + '.py')) as f:
-            out[name + '.py'] = f.read().replace('from .learned import', 'from learned_forces import')
+    for name, own in MODULES.items():
+        if f'from {name} import' in text:
+            with open(os.path.join(os.path.dirname(__file__), *own.split('/'))) as f:
+                t = f.read()
+            for other, path in MODULES.items():
+                module = path.split('/')[-1][:-3]
+                t = re.sub(rf'from \.+(planewave\.)?{module} import', f'from {other} import', t)
+            out[name + '.py'] = t
+            out.update(modules(t))
     return out
 
 
@@ -1274,12 +1283,7 @@ def build(job):
     files = {'calc.py': text}
     if job['goal'].startswith('own_'):
         files['calculation.py'] = job['extra']['source']
-    if job['goal'] == 'dynamics':
-        files.update(learning(search=False))
-    if (job['goal'] == 'barrier' and gpaw_barrier.defaults(job)[3]) or (
-        job['goal'] == 'relax' and learns(job)
-    ):
-        files.update(learning())
+    files.update(modules(text))
     steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
     if "'band': 1" in text:  # the processes share out the k-points and nothing else
         steps[0]['each_k'] = True

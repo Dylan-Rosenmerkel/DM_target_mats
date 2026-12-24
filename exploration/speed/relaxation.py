@@ -9,7 +9,8 @@ nothing. Each test removes one atom from a crystal and displaces the others by 0
 
 Methods:
 
-BFGS         ASE default, used by Studio: starts from the same stiffness (70 eV/A^2) for every motion
+BFGS         ASE default: starts from the same stiffness (70 eV/A^2) for every motion
+stiff bonds  BFGS that starts from a stiffness guessed for every bond (dft_studio/studio/planewave/bonds.py); used by Studio
 line search  BFGS with a line search
 FIRE         damped dynamics, no memory of the curvature
 preconditioned   L-BFGS that starts from a network of springs between neighbours (Packwood et al., J. Chem. Phys. 144,
@@ -21,6 +22,7 @@ Results: speed/results/relaxation.json
 import argparse
 import json
 import pathlib
+import sys
 import time
 import warnings
 
@@ -31,12 +33,17 @@ from ase.calculators.tersoff import Tersoff, TersoffParameters
 from ase.filters import FrechetCellFilter
 from ase.optimize import BFGS, FIRE, BFGSLineSearch
 from ase.optimize.precon import Exp, PreconLBFGS
+from ase.spacegroup import crystal
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / 'dft_studio'))
+from studio.engines.downhill import Downhill  # noqa: E402
+
 FMAX = 0.02
 METHODS = {
     'BFGS': lambda at: BFGS(at, logfile=None),
     'BFGS with line search': lambda at: BFGSLineSearch(at, logfile=None),
+    'BFGS from stiff bonds': lambda at: Downhill(at, logfile=None),
     'FIRE': lambda at: FIRE(at, logfile=None),
     'Preconditioned L-BFGS': lambda at: PreconLBFGS(at, precon=Exp(A=3), use_armijo=True, logfile=None),
 }
@@ -120,11 +127,11 @@ def relax(at, calc, method, steps=400, cell=False):
     }
 
 
-def classical():
+def classical(only=''):
     rows = []
     for name, (build, calc, sizes) in CASES.items():
         for n in sizes:
-            for method in METHODS:
+            for method in [only] if only else METHODS:
                 runs = [
                     relax(damaged(build().repeat(n), seed), calc(), method)
                     for seed in (range(3) if n < 4 else (0,))
@@ -150,6 +157,13 @@ def dft_cases():
     at.positions += np.random.default_rng(1).normal(scale=0.04, size=(8, 3))
     at.set_cell(at.cell[:] @ np.diag([1.02, 0.99, 1.01]), scale_atoms=True)
     yield 'Strained GaAs, atoms and cell', at, (2, 2, 2), True
+    at = crystal(
+        ['Si', 'O'],
+        [(0.47, 0, 1 / 3), (0.413, 0.266, 0.214)],
+        spacegroup=152,
+        cellpar=[4.91 * 1.02, 4.91 * 1.02, 5.40 * 0.98, 90, 90, 120],
+    )
+    yield 'Strained quartz, atoms and cell', at, (2, 2, 2), True
 
 
 def dft(only=''):
@@ -158,9 +172,9 @@ def dft(only=''):
     from gpaw.new.ase_interface import GPAW
 
     rows = []
-    for method in ('BFGS', 'BFGS with line search', 'Preconditioned L-BFGS'):
+    for method in ('BFGS', 'BFGS with line search', 'BFGS from stiff bonds', 'Preconditioned L-BFGS'):
         for name, at, k, cell in dft_cases():
-            if only not in method or (cell and method.startswith('Pre')):
+            if (only and only != method) or (cell and method.startswith('Pre')):
                 continue  # the preconditioned implementation keeps the cell fixed
             calc = GPAW(
                 mode={'name': 'pw', 'ecut': 400 if cell else 250},
@@ -183,7 +197,7 @@ def main():
     ap.add_argument(
         '--only',
         default='',
-        help='with --dft: only optimisers whose name contains this; other results are kept',
+        help='only the optimiser with this name; other results are kept',
     )
     a = ap.parse_args()
     path = HERE / 'results' / 'relaxation.json'
@@ -194,10 +208,17 @@ def main():
         new = {(r['case'], r['method']) for r in rows}
         data['dft'] = [r for r in data.get('dft', []) if (r['case'], r['method']) not in new] + rows
     else:
-        data['classical'] = classical()
+        rows = classical(a.only)
+        new = {r['method'] for r in rows}
+        data['classical'] = [r for r in data.get('classical', []) if r['method'] not in new] + rows
     from ase.parallel import world
 
     if world.rank == 0:
+        order = list(METHODS)
+        for part in ('classical', 'dft'):  # the first step on the page is the first in this list
+            data.get(part, []).sort(
+                key=lambda r: (r.get('crystal', r.get('case')), r['atoms'], order.index(r['method']))
+            )
         path.write_text(json.dumps(data, indent=1))
 
 

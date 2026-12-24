@@ -361,7 +361,7 @@ function relaxations(R) {
     'div.gap',
     h(
       'p',
-      'Nearly all the time of a relaxation goes into the forces, so the number of force calculations is the price. The usual optimiser (BFGS) takes one step in each direction and moves on. With a line search it first finds the lowest point along that direction, and learns the stiffness of the crystal from better data. Studio uses it for relaxations with GPAW.',
+      "Nearly all the time of a relaxation goes into the forces, so the number of force calculations is the price. The usual optimiser (BFGS) starts with the same stiffness in every direction and learns the true one step by step. Studio starts from a guess for every bond: a bond is as stiff as the electrons that its two atoms can give it. That is Pauling's rule, and it gives the bulk moduli of ten common crystals, from NaCl to diamond, within a quarter (tungsten and sodium: within a factor of three). The first step is then nearly right, and what is left to learn does not grow with the size of the crystal.",
     ),
     h('div.grid.g2', panel('Si'), panel('Cu')),
     R.dft &&

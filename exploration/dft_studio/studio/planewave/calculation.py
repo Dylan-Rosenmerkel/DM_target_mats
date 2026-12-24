@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import scipy.linalg
 
+from .bonds import Places, Walk
 from .crystal import BOHR, HARTREE, Crystal
 from .forces import forces
 from .pseudo import Pseudo
@@ -162,10 +163,11 @@ class Calculation:
         return c, r
 
     def relax(self, largest_force, steps=60):
-        """Moves the atoms until no force is larger than largest_force (eV/Angstrom), with the method of Broyden, Fletcher, Goldfarb and Shanno."""
-        frames, x = [], self.places @ self.cell
-        spring, old = np.eye(x.size) / 6.0, None  # inverse of 6 eV/Angstrom^2
+        """Moves the atoms until no force is larger than largest_force (eV/Angstrom). The steps start from the stiffness of the bonds (bonds.py)."""
+        frames, atoms = [], Places(self.symbols, self.places @ self.cell, self.cell)
+        walk = Walk(atoms)
         for step in range(steps + 1):
+            x = atoms.positions
             c = self.crystal(places=x @ np.linalg.inv(self.cell))
             r = self.solve(c)
             F = forces(c, r) * HARTREE / BOHR
@@ -191,16 +193,7 @@ class Calculation:
             self.progress(step, steps, f'relaxation step {step}: largest force {top:.3f} eV/A')
             if top < largest_force or step == steps:
                 return
-            if old is not None:
-                s, y = (x - old[0]).ravel(), (old[1] - F).ravel()
-                if s @ y > 1e-10:
-                    if step == 1:
-                        spring = np.eye(x.size) * (s @ y) / (y @ y)
-                    a = np.eye(x.size) - np.outer(s, y) / (s @ y)
-                    spring = a @ spring @ a.T + np.outer(s, s) / (s @ y)
-            old = x, F
-            move = (spring @ F.ravel()).reshape(-1, 3)
-            x = x + move * min(1.0, 0.3 / max(np.linalg.norm(move, axis=1).max(), 1e-12))
+            walk.next(x, F)
 
     def equation_of_state(self, scales):
         """Total energy against the volume. scales: factors on the lattice constants."""
