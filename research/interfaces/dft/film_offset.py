@@ -78,12 +78,28 @@ def top(e):
     e = np.sort(e); i = int(np.argmin(e[2:] - e[:-2])); return float(e[i:i + 3].mean())
 
 
+def start_positions(wd, frac):
+    """Positions to begin the relaxation from: those of the last step of a run that a container reset cut off (kept in sl_start.json), else the ideal ones."""
+    out, st = os.path.join(wd, 'sl.out'), os.path.join(wd, 'sl_start.json')
+    if not os.path.exists(os.path.join(wd, 'sl.done')):
+        old = Q.last_positions(open(out).read(), len(frac)) if os.path.exists(out) else None
+        if old and len(old) == len(frac) and all(len(q) == 3 for q in old):
+            frac = old
+        elif os.path.exists(st):
+            frac = json.load(open(st))
+        with open(st + '.new', 'w') as f:
+            json.dump(frac, f)
+        os.replace(st + '.new', st)
+    return frac
+
+
 def run(A, B, apar, np_):
     aA, aB = a_eq(A, np_), a_eq(B, np_); ap = M.A_SI if apar == 'si' else 0.5 * (aA + aB)
     tag = '%s_%s_%s' % (A, B, apar); wd = os.path.join(W, 'film_offset', tag); os.makedirs(wd, exist_ok=True)
     h = [height(X, ap, a, np_) for X, a in ((A, aA), (B, aB))]
     extra = SMEAR if {A, B} & set(GAPLESS) else ''
-    Q.run_pw('sl', Q.pw_input('sl', *cell(A, B, ap, *h), (8, 8, 1), M.ECUT, calc='relax', ions=True, extra_sys=extra), np_, wd); Q.potential_cube('sl', wd)
+    c, sym, frac = cell(A, B, ap, *h)
+    Q.run_pw('sl', Q.pw_input('sl', c, sym, start_positions(wd, frac), (8, 8, 1), M.ECUT, calc='relax', ions=True, extra_sys=extra), np_, wd); Q.potential_cube('sl', wd)
     v, _ = R.sites(wd, 'sl'); mid = lambda m: float(0.5 * v[m] + 0.25 * (v[m - 1] + v[m + 1]))          # noqa: E731
     e = ev_site(B, aB, np_) + mid(12) - ev_site(A, aA, np_) - mid(4)
     r = dict(A=A, B=B, apar=ap, a_A=aA, a_B=aB, dEv_relaxed_film=e, flat_A=float(v[2] - v[4]), flat_B=float(v[10] - v[12]))
