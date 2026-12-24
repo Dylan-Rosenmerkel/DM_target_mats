@@ -137,6 +137,10 @@ fi
 # charge the contact. With phosphorus it is at +0.26 to +0.28, close below. Does one plane of gallium before the first indium plane bring it back to the +0.09 of GaP?
 job mixed001 InP_GaP_III_onGaP $M --X InP --side III --wet GaP --start GaP --min-gap 0.01; states mixed001/InP_GaP_III_onGaP
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
+# 2026-12-24 22:0x UTC: one gallium plane before the indium lowers the level from +0.26 to +0.15 eV at the same line-up. That is halfway up the barrier, the worst place for the dark current (30 K).
+# Best is +0.20 to +0.27: does half a gallium plane give that? And the level of a single contact for both.
+job mixed001 InP_GaP_III_onGaP_half $M --X InP --side III --wet GaP --start GaP --half --min-gap 0.01; states mixed001/InP_GaP_III_onGaP_half
+thick mixed001/InP_GaP_III_onGaP_half; thick mixed001/InP_GaP_III_onGaP
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
 job dipole001 Ge_AlP2_pn $W --X Ge --p Al --n P --cov 2
 geline
