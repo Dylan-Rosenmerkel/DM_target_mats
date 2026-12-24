@@ -22,7 +22,7 @@ MATRIX = 700  # plane waves: up to here the local potential is applied as a matr
 SCALE = (
     0.5  # Hartree: energies closer than this to the one of a state are not told apart by the preconditioner
 )
-TOP = 1e-3  # Hartree: residual of the states in the first steps
+TOP = 3e-3  # Hartree: residual of the states in the first steps
 CARE = 0.05  # residual of the states over the root of the error of the density
 ROUGH = 1e-4  # Hartree: residual that single precision reaches safely
 
@@ -249,17 +249,13 @@ def search(product, point, n, start, limit, rounds):
         x, hx = V @ y[:, :n], W @ y[:, :n]
         r = hx - x * e[:n].astype(kind)
         size = np.linalg.norm(r, axis=0)
-        aim = limit
-        if exact:
-            if not grown:
-                first = size.max()
-            else:  # the rounding errors of the corrections allow some seven digits from one exact product to the next
-                aim = max(limit / 2, 1e-4 * first)
-        todo = np.flatnonzero(size > aim)
+        if not grown:  # an exact product: the rounding errors of the corrections that follow allow some seven digits from here
+            floor = 1e-4 * size.max() if exact else 0.0
+        todo = np.flatnonzero(size > max(limit, floor))
         if not len(todo):
-            if not (grown and exact):
+            if not grown or floor <= limit:
                 return e, x, products, True
-            start, V = x, None  # the last word has a product that is exact throughout
+            start, V = x, None
             continue
         if V.shape[1] + len(todo) > 5 * n:
             V, W, h = V @ y[:, : 2 * n], W @ y[:, : 2 * n], np.diag(e[: 2 * n]).astype(kind)
