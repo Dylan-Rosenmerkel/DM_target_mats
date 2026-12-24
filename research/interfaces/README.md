@@ -1091,13 +1091,21 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
 - **First antimonide on buried boron (`AlSb_BP_III_sub`): Ev(AlSb) - Ev(Si) = -0.45 eV (relaxed film, atom route; PBE, no spin-orbit).** The gap of the stack stays closed by 0.03 eV (squeezed film), but at Gamma filled and empty levels are still separated and the potential at
   the antimony planes is flat to 4 meV, so little charge has moved. Error from that estimated below 0.05 eV. **The shift does not depend on the film:** GaAs -> AlSb is +0.27 eV on buried boron and +0.28 eV in the literature ladder (Vurgaftman et al. 2001, spin-orbit removed); GaP -> GaAs +0.35
   against +0.38. So no 1/(eps a) scaling for this contact.
-- **Correction of the Ga(x)In(1-x)Sb estimate: Ev(film) - Ev(Si) = 0.00 +- 0.1 eV, at the edge of the window, not safely inside.** All values with spin-orbit and the HSE shift of InAs (-0.157 eV against Si):
-  | measured film on buried boron | Ev against Si (eV) | carried to GaSb / InSb (eV) |
+- **The shift of buried boron does not depend on the film: checked without silicon (`dft/film_offset.py`, 2026-12-24).** Two films that share an atom form a neutral contact without a dipole. Their step equals the difference of the same two films on buried boron:
+  | pair (PBE, relaxed films) | without silicon | on buried boron |
   |---|---|---|
-  | GaP | -1.21 | +0.03 / +0.06 |
-  | GaAs | -0.78 | -0.01 / +0.02 |
-  | AlSb | -0.39 | -0.01 / +0.02 |
-  The earlier -0.02 to -0.20 eV started from InAs (+0.07 eV). The two differ because our InAs - GaAs step is 0.05 eV and the literature ladder says 0.21 eV; AlSb is closest to GaInSb, so its value counts most. Real HSE shifts of AlSb, GaAs, InAs, InSb: queued.
+  | GaP -> GaAs | +0.338 eV | +0.348 eV |
+  | GaP -> InP | +0.010 eV | +0.051 eV |
+  InP first looked like an exception (0.27 eV below the literature ladder in PBE). It is not: the film-to-film step has the same value, so the deviation is one of PBE against the ladder, not of the contact.
+- **Ga(x)In(1-x)Sb estimate (`scripts/boron_films.py`): spin-orbit and the HSE shift calculated for each film (against Si: GaP -0.07, InP -0.02, AlSb -0.16, GaAs -0.21, InAs -0.14, InSb -0.11 eV).**
+  | film on buried boron | Ev against Si (eV) | carried to GaSb / InSb with the literature ladder (eV) |
+  |---|---|---|
+  | GaP | -1.13 | +0.12 / +0.15 |
+  | InP | -1.01 | -0.10 / -0.07 |
+  | GaAs | -0.83 | -0.06 / -0.03 |
+  | AlSb | -0.40 | -0.02 / +0.02 |
+  So -0.10 to +0.15 eV, AlSb (closest in chemistry, shortest step on the ladder) about 0.00 +- 0.1 eV: at the edge of the window, not safely inside. The spread comes from the ladder; AlSb|InSb and AlSb|GaSb, calculated directly, replace it next.
+  The earlier -0.02 to -0.20 eV started from InAs (+0.07 eV) and was too optimistic.
   **Remedy: add arsenic.** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
   +0.09 to +0.11 eV the limit is 41-57 K. The contact gives a fixed shift, the composition is tuned to it, so an error of 0.1-0.2 eV in the line-up can be corrected in growth. GaInAsSb is an established mid-infrared detector alloy.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
