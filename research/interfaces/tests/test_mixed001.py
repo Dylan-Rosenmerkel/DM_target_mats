@@ -128,3 +128,5 @@ def test_one_gallium_plane_between_the_contact_and_an_indium_film():
     assert [i for i in range(20) if a[i] != b[i]] == [11, 17] and b[11] == b[17] == ('Ga', 'Ga') and b[10] == ('P', 'P')
     (ca, _, _), (cb, sym, _) = M.cell('InP', 'III', 6.458, wet='GaP'), M.cell('InP', 'III', 6.458, wet='GaP', start='GaP')
     assert cb[2][2] < ca[2][2] and sym.count('Ga') == 2 + 4 and sym.count('In') == 4                     # shorter Ga-P bonds
+    h = M.planes('InP', 'III', 9, 9, 'GaP', start='GaP', half=True)
+    assert h[11] == h[17] == ('Ga', 'In') and [i for i in range(20) if h[i] != a[i]] == [11, 17]        # half of the plane
