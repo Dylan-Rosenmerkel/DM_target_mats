@@ -59,6 +59,7 @@ one file that any other installation can read.
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
 | **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere; stars and notes; a report page to print, with a methods paragraph and references |
 | **Rate Lab** | from an interaction Lagrangian to event rates and projected sensitivity |
+| **Neutrons** | from a finished run of phonons, DFPT, atoms in motion or magnetic order: what a spectrometer records of a single crystal along any path and of a powder, lattice waves and spin waves with their true intensities, and diffraction with nuclear and magnetic peaks; energy of the neutrons, detector angles, energy width, isotopes, domains; measured data drawn on top; the magnetic peaks that tell the computed arrangements apart |
 | **Add your own** | functionals (another share of exact exchange, a weighted sum of library parts, or exchange typed as a formula), dark-matter interactions typed as a potential V(q), Hamiltonians on a lattice of their own or on the bands of a finished run, with sliders, and calculations as one small Python file: with new DFT, on the results of a finished run, or around any other program, returning numbers, curves, maps, volumes, structures and films; nine come ready to use and to change; each is a file in `own/` in the data folder |
 | **Methods** | all functionals, programs and how they were tested |
 | **Toolbox** | units, carriers and Fermi level, junctions, solar-cell limit, empirical bands, excitons and dopants (crystal or single layer) |
@@ -114,6 +115,7 @@ studio/
   charges.py      charges of atoms and kinds of bonds from the density
   fermi_surface.py  the surface, its sheets and the integrals over it   valleys.py    bands in 3D: landscapes and surfaces of one energy
   stiffness.py    stiffness and sound in every direction
+  neutrons.py     scattering lengths and magnetic form factors (data/neutrons.json, from data/make_neutrons.py), S(Q, E) of vibrations and spin waves, diffraction
   magnetism.py    arrangements of moments, exchange, ordering temperature, spin waves; magnetic_order.py shows them
   stability.py    formation energies, the convex hull, reactions
   phase_space.py  corrects the electron-phonon coupling for the width of the Fermi surface

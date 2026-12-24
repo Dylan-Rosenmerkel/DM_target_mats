@@ -444,6 +444,10 @@ main {
 .muted {
   color: var(--ink2);
 }
+.busy {
+  opacity: 0.45;
+  transition: opacity 0.2s 0.3s;
+}
 .small {
   font-size: 0.9rem;
 }

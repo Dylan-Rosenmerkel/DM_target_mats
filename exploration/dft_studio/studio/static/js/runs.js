@@ -2121,6 +2121,14 @@ function nextSteps(d) {
       h('a.btn', { href: '#/rates?m=' + encodeURIComponent('job:' + id) }, 'Dark-matter rates'),
       'Uses this response in the Rate Lab.',
     ]);
+  if (
+    ['phonons', 'dfpt', 'dynamics'].includes(g) ||
+    (g === 'magnetic' && (d.extra.magnetic || {}).kind !== 'none')
+  )
+    L.push([
+      h('a.btn', { href: '#/neutrons?run=' + encodeURIComponent(id) }, 'Neutrons'),
+      'What a spectrometer or a diffractometer would record.',
+    ]);
   const fits = calcList().filter(x => suits(x, d.holds || []));
   if (fits.length && !['own', 'hamiltonian'].includes(job.engine))
     L.push([

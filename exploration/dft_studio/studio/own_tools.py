@@ -45,6 +45,7 @@ HOLDS = {
     'phonons': ('vibrations', ('phonons', 'dfpt', 'dynamics')),
     'hamiltonian': ('a Hamiltonian in atomic orbitals', ('wannier', 'edges', 'berry', 'hamiltonian')),
     'motion': ('atoms in motion', ('dynamics',)),
+    'magnetic': ('an order of moments', ('magnetic',)),
 }
 FILES = {
     'density': 'density.npz',

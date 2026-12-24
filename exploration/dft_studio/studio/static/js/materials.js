@@ -1204,9 +1204,10 @@ page('material', async (box, r) => {
   const xrd = () => {
     const out = h('div');
     let wl = 1.5406;
+    let probe = 'x';
     const run = () =>
       into(out, async () => {
-        const p = (await api('tools/xrd', { structure: cur.structure, wavelength: wl })).peaks;
+        const p = (await api('tools/xrd', { structure: cur.structure, wavelength: wl, probe })).peaks;
         const x = [];
         const y = [];
         for (let t = 5; t <= 90; t += 0.05) {
@@ -1223,8 +1224,8 @@ page('material', async (box, r) => {
           'div',
           chart({
             title: 'Powder pattern',
-            read: 'What an X-ray machine records from a powder of this crystal. Each peak belongs to one family of planes, named by the three numbers above it. Compare the positions with a measurement to see whether it is the same crystal.',
-            file: 'xrd',
+            read: `What ${probe === 'x' ? 'an X-ray machine' : 'a neutron diffractometer'} records from a powder of this crystal. Each peak belongs to one family of planes, named by the three numbers above it. Compare the positions with a measurement to see whether it is the same crystal.${probe === 'x' ? '' : ' Neutrons see the nuclei: light elements such as hydrogen and oxygen stand out as much as heavy ones.'}`,
+            file: probe === 'x' ? 'xrd' : 'neutron-pattern',
             height: 270,
             x: { label: 'Diffraction angle 2θ (degrees)', lim: [5, 90] },
             y: { label: 'Intensity (strongest = 100)', zero: true },
@@ -1260,10 +1261,13 @@ page('material', async (box, r) => {
             ['0.7093', 'Mo Kα₁ (0.7093 Å)'],
             ['1.7889', 'Co Kα₁ (1.7889 Å)'],
             ['1.0', 'Synchrotron, 1.0 Å'],
+            ['n1.5406', 'Neutrons, 1.54 Å'],
+            ['n2.4', 'Neutrons, 2.4 Å'],
           ],
           '1.5406',
           v => {
-            wl = +v;
+            probe = v[0] === 'n' ? 'neutrons' : 'x';
+            wl = +v.replace('n', '');
             run();
           },
           { style: 'width:auto' },
@@ -1272,7 +1276,7 @@ page('material', async (box, r) => {
       out,
       h(
         'p.muted.tiny',
-        'Kinematic theory, atoms at rest, neutral-atom form factors. Line positions depend only on the cell; heights are approximate.',
+        'Kinematic theory, atoms at rest; neutral-atom form factors for X-rays, scattering lengths of the natural elements for neutrons. Line positions depend only on the cell; heights are approximate.',
       ),
     );
   };

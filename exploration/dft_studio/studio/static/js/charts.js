@@ -790,6 +790,12 @@ function heat(o) {
       e.setAttribute('stroke-dasharray', '5 4');
       s.append(e);
     }
+    if (o.over)
+      o.over(
+        s,
+        x => m.l + ((x - x0) / (x1 - x0)) * w,
+        y => m.t + hh - ((y - y0) / (y1 - y0)) * hh,
+      );
     for (const v of niceTicks(y0, y1, Math.round(hh / 44)))
       s.append(T(m.l - 7, m.t + hh - ((v - y0) / (y1 - y0)) * hh + 4, fmt(v, 4), { 'text-anchor': 'end' }));
     s.append(
@@ -849,5 +855,6 @@ function heat(o) {
     ro.disconnect();
     window.removeEventListener('themechange', redraw);
   });
+  box.redraw = redraw;
   return box;
 }

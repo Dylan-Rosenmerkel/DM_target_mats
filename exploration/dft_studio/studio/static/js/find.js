@@ -52,6 +52,11 @@ const TOOLS = [
   ['model', 'Bands without DFT', 'empirical pseudopotential'],
   ['solar', 'Solar-cell limit', 'shockley queisser efficiency'],
   ['plasmon', 'Plasmon of a doped semiconductor', 'plasma frequency carriers meV infrared lo phonon coupled'],
+  [
+    '../neutrons',
+    'Neutron scattering',
+    'spectrometer inelastic diffraction dynamic structure factor s(q,w) phonon magnon spin wave powder isotope inelastic neutron ins ans bragg peak form factor scattering length',
+  ],
   ['hydrogen', 'Excitons and dopants', 'binding energy bohr radius hydrogen model monolayer keldysh'],
 ];
 
@@ -182,7 +187,10 @@ function lookUp(text) {
   for (const [w, d] of Object.entries(GLOSSARY))
     put('Word', match(low, w), { title: sentenceCase(w), sub: d, to: 'guide/words' });
   for (const [id, name, words] of TOOLS)
-    put('Tool', match(low, name, words), { title: name, to: 'toolbox/' + id });
+    put('Tool', match(low, name, words), {
+      title: name,
+      to: id === '../neutrons' ? 'neutrons' : 'toolbox/' + id,
+    });
   for (const p of PAGES.filter(Boolean)) put('Page', match(low, p[1]), { title: p[1], to: p[0] });
   if (!S.snapshot)
     put(

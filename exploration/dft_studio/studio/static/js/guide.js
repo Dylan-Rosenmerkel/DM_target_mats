@@ -836,7 +836,7 @@ The energies are translated into couplings J between neighbouring moments.
 $ E = E₀ − Σ J e₁·e₂,     J > 0: parallel, J < 0: antiparallel
 
 - **Ordering temperature**: two estimates from the same couplings. Mean field ignores that neighbours fluctuate together and lies too high. The spherical model includes it and is usually closer.
-- **Spin waves** (magnons): ripples in the order. Neutron scattering measures them directly, which makes them the best test of the couplings.
+- **Spin waves** (magnons): ripples in the order. Neutron scattering measures them directly, which makes them the best test of the couplings. [Neutrons](#/neutrons) shows what it would see.
 - **Preferred axis**: spin-orbit coupling and the field of the other moments pin the moments to an axis or a plane. It costs micro-eV, a thousand times less than the order itself.
 
 ## How far to trust it
@@ -864,6 +864,70 @@ EuO shows the usual way to fail: when the gap is too small, the couplings are to
 ## Magnets as dark-matter detectors
 
 A particle that couples to the spin of the electron can create a single magnon. The threshold is the energy of the magnon, a few meV, far below any band gap: [Trickle, Zhang and Zurek (2020)](https://arxiv.org/abs/1905.13744).
+`,
+  },
+  {
+    id: 'neutrons',
+    group: 'Properties',
+    title: 'Neutron scattering',
+    text: `
+A slow neutron has the wavelength of the distance between atoms and the energy of a vibration. It sees where the atoms are **and** how they move, and as a small magnet it sees moments too. A finished run of *Phonons*, *DFPT*, *Atoms in motion* or *Magnetic order* holds what such an experiment measures: press **Neutrons** on its page, or open [Neutrons](#/neutrons).
+
+## Three experiments
+
+- **Single crystal**: energy against momentum along a path. The usual path of the band structure is moved to a Bragg peak where waves are bright; type h k l points for any other path.
+- **Powder**: the average over all orientations, on a map of momentum and energy.
+- **Diffraction**: the peaks of the crystal at each angle, and for a magnet those of its moments.
+
+Click into a map for the spectrum at that place, which is what one scan of a spectrometer gives.
+
+## Why some lines are missing
+
+A vibration is seen only as far as its atoms move **along** the momentum handed over, and as far as the nuclei of the cell do not cancel each other. The same wave can be bright near one Bragg peak and dark near the next, so the map shows where to look before beam time.
+
+$ I(Q, E) = Σ_waves |Σ_atoms (b / √M) e^(−W) (Q·e) e^(iQ·r)|² (n + 1) / (2 E / ħ²)
+
+b is the scattering length of the nucleus, M its mass, e its swing in the wave, W the blur by heat, n the number of quanta that the temperature provides.
+
+Spin waves turn the moments sideways, and only what lies across the momentum counts. They fade with the momentum, where vibrations grow. That is how experiments tell the two apart.
+
+## Make it look like your instrument
+
+Under **Spectrometer**:
+
+- **Energy of the neutrons**: parts that no detector can reach turn grey, and slow outgoing neutrons count less (the factor k_f / k_i).
+- **Energy width**: lines are drawn as wide as this.
+- **Neutrons that gain energy too**: the side below zero, weaker by exp(−E / kT).
+- **Nuclei one by one**: the smooth background from isotopes and nuclear spins that differ by chance, and from several vibrations at once.
+
+Under **Isotopes** you can change what the sample is made of. Deuterium instead of hydrogen removes most of the background.
+
+## Put your measurement next to it
+
+Paste columns of numbers under **Compare with a measurement**, or choose a file. Energy and intensity go into the spectrum, points h k l E or Q E onto the map, angle and intensity into the pattern. Intensities are scaled and get a flat background, nothing else is fitted. **Save the numbers** gives you the map as text.
+
+After a run of *Magnetic order*, **Diffraction** also lists the magnetic peaks of every arrangement that was computed. A peak that only one of them has decides between them. In MnF2 that is 1 0 0: the nuclei cancel there, the moments add up.
+
+## How close it gets: spin waves of MnF2
+
+| Place in the zone | Computed, meV | Measured, meV |
+|---|---|---|
+| Γ, the smallest energy | 1.26 | 1.06 |
+| X | 8.2 | 6.2 |
+| Z | 7.4 | 6.7 |
+
+Measured: the couplings that [Okazaki and coworkers](https://scilit.com/publications/a49230a36e6b07f74b2ba88e32c11863) fitted to neutron data at 4.2 K in 1964, put into the same formula. PBE+U makes the strong coupling a third too large. It also gives the weak coupling along the short axis the wrong sign, which is why X lies above Z here and below it in the experiment.
+
+## How far to trust it
+
+- Energies are those of the run. Check them as you would for [vibrations](#/guide/phonons) or [magnets](#/guide/magnets); intensities are usually better than energies.
+- The line at zero energy, from atoms at rest, is not drawn.
+- Lines have the width of the instrument alone. The lifetime of waves is not included, nor the resolution in momentum, absorption, or scattering twice.
+- A polar crystal needs a DFPT run for its highest long waves.
+- Spin waves are those of low temperatures. Close to the ordering temperature real ones are lower and wider.
+- Moments are treated as pure spins at the position of the atom. In rare earths the orbit adds to them.
+
+The scattering lengths are the tables of Rauch and Waschkowski with later measurements, the magnetic form factors those of Brown in the *International Tables for Crystallography*.
 `,
   },
   {

@@ -103,11 +103,13 @@ def _axis(m, run, moments):
         best = int(np.argmin(A[2]))
         return {
             **out,
+            'frame': np.linalg.svd(ways[best][None])[2].tolist(),
             'pull_ueV': [0.0, 0.0],
             'shape': 'cubic',
             'easy': names[best],
             'vector': ways[best].tolist(),
         }
+    out['frame'] = v.T.tolist()
     if a < max(1.0, 0.03 * b):
         return {**out, 'shape': 'plane', 'easy': M.name_axis(v[:, 2], usual), 'vector': v[:, 0].tolist()}
     return {**out, 'shape': 'axis', 'easy': M.name_axis(v[:, 0], usual), 'vector': v[:, 0].tolist()}
@@ -143,6 +145,51 @@ def _against(runs, state):
         for i, r in enumerate(runs)
     ]
     return e, (max(ferro.values()) - min(ferro.values()) if len(ferro) > 1 else None)
+
+
+def _spins(x, run):
+    """Moments of an arrangement for the model of spins, in Bohr magnetons. In an insulator every atom has a whole number of them."""
+    size = x['moment']
+    if x['quantum']:
+        size = {k: max(1.0, float(round(v))) for k, v in size.items()}
+    return [float(np.sign(s)) * size.get(a[0], 0) for a, s in zip(run['atoms'], run['start'])]
+
+
+def _model(x, run):
+    pull = 1e-6 * np.array(x.get('axis', {}).get('pull_ueV', [0.0, 0.0]))
+    return M.Heisenberg(*M.smallest(_atoms(run), _spins(x, run)), x['exchange']['J'], pull)
+
+
+def arrangement(m):
+    """What a neutron meets in the arrangement that came out lowest, or None if nothing is magnetic: {atoms, moments (Bohr magnetons, signed)}
+    in its smallest cell, model (magnetism.Heisenberg, None without couplings or if they do not make this arrangement the best one), frame
+    (rows: the axis of the moments and the two directions across it, None if it is not known) and T, the ordering temperatures."""
+    x = summary(m)
+    if not x or x['kind'] == 'none':
+        return None
+    run = m['runs'][x['runs'][x['lowest']]]
+    at, moments = M.smallest(_atoms(run), _spins(x, run))
+    axis = x.get('axis') or {}
+    return {
+        'atoms': at,
+        'moments': [float(v) for v in moments],
+        'model': _model(x, run) if 'magnons' in x else None,
+        'frame': axis['frame'] if axis.get('settled') else None,
+        'T': x.get('T'),
+    }
+
+
+def arrangements(m):
+    """[(name, atoms, moments)] of all arrangements that kept their moments, each in its smallest cell."""
+    x = summary(m)
+    if not x or x['kind'] == 'none':
+        return []
+    out = []
+    for i, state, name in zip(x['runs'], x['state'], x['names']):
+        if state == 'kept':
+            at, moments = M.smallest(_atoms(m['runs'][i]), _spins(x, m['runs'][i]))
+            out.append((name, at, [float(v) for v in moments]))
+    return out
 
 
 def summary(m):
@@ -197,9 +244,7 @@ def summary(m):
         size[kinds[0]] = abs(fm['total']) / sum(1 for s in fm['start'] if s)
     out['moment'] = size
     out['quantum'] = not out['metal']
-    if out['quantum']:  # a whole number of electrons per atom
-        size = {k: max(1.0, float(round(v))) for k, v in size.items()}
-    moments = [float(np.sign(s)) * size.get(a[0], 0) for a, s in zip(g['atoms'], g['start'])]
+    moments = _spins(out, g)
     if m.get('axis'):
         a = out['axis'] = _axis(m, g, moments)
         a['settled'] = (
@@ -225,8 +270,7 @@ def summary(m):
     out['exchange'] = x
     spread = max(e[i] for i in good) - min(e[i] for i in good)
     out['misfit'] = x['misfit'] / spread if x['misfit'] is not None and spread > 0 else None
-    pull = 1e-6 * np.array(out.get('axis', {}).get('pull_ueV', [0.0, 0.0]))
-    H = M.Heisenberg(*M.smallest(_atoms(g), moments), x['J'], pull)
+    H = _model(out, g)
     out['soft_meV'] = 1e3 * H.soft()
     out['dimensions'] = H.dimensions()
     out['T'] = H.temperatures(quantum=out['quantum'])

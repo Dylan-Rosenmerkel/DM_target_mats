@@ -2,6 +2,17 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-24 -- Exploration: what neutrons see of a finished run, and what they say about MnF$_2$}
+\textbf{What is new.} DFT Studio turns a finished run of vibrations or of magnetic order into the maps of a neutron experiment: coherent scattering by one phonon along any path and for a powder, the incoherent part with any number of
+phonons, spin waves with the form factor of the ion, and nuclear and magnetic diffraction. Energy of the neutrons, detector angles, energy width, isotopes and domains can be set; measured data go on top.\\
+\textbf{Checks against exact statements.} First moment of the coherent one-phonon part, $\sum_\nu \omega_\nu S_\nu = \sum_a b_a^2 e^{-2W_a}\hbar^2Q^2/2M_a$, at random momenta to $10^{-5}$; weight and recoil energy of the incoherent part, detailed balance; a
+crystal written with a three times larger cell gives the same map; the ferromagnet and the $G$-type antiferromagnet on a cubic lattice follow the textbook energies and intensities; one-phonon lines equal those of \texttt{phonopy}.\\
+\textbf{MnF$_2$} (PBE+U, $S=5/2$). The magnetic peak 1\,0\,0, where the nuclei cancel, singles out the order that also has the lowest energy. Spin waves at $\Gamma$, $X$, $Z$: 1.26, 8.2, 7.4~meV. The couplings fitted to neutron data at 4.2~K by
+Okazaki et al.\ (1964: $J_1=0.32$~K, $J_2=-1.76$~K, anisotropy 1.06~K; read as $H=-2\sum J\,\mathbf S\cdot\mathbf S$, which returns the measured gap) give 1.06, 6.2, 6.7~meV. So the strong coupling comes out a third too large, and the weak one along $c$ has the wrong
+sign: that swaps the order of $X$ and $Z$.\\
+\textbf{Limits.} No lifetimes, no resolution in momentum, no multiple scattering or absorption, spin-only moments; polar crystals need a DFPT run for the longitudinal optical waves.\\
+Files: \texttt{exploration/dft\_studio/studio/neutrons.py}, \texttt{data/make\_neutrons.py}, \texttt{data/neutrons.json}; tests \texttt{test\_neutrons.py}.
+
 \subsection*{2026-12-24 -- Exploration: calculations of one's own in DFT Studio, and three small results}
 \textbf{What is new.} A Python file of a few lines can start from a finished run (bands, density of states, loss function, density, vibrations, Hamiltonian), compute new ground states, call any other program,
 and hand back numbers, curves, maps, volumes, crystals and films; DFT Studio starts it, follows it and draws the result. Nine files come ready to use and to change. Their physics was checked against exact

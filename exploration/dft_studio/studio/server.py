@@ -49,6 +49,7 @@ from . import (
     importer,
     interactions,
     library,
+    neutrons,
     own,
     own_calculations,
     own_hamiltonians,
@@ -159,7 +160,12 @@ def structure(q):
 def tool(name, q):
     at = S.from_dict(q['structure']) if q.get('structure') else None
     if name == 'xrd':
-        return {'peaks': T.xrd(at, float(q.get('wavelength', 1.5406)), float(q.get('tmax', 90)))}
+        how = float(q.get('wavelength', 1.5406)), float(q.get('tmax', 90))
+        if q.get('probe') == 'neutrons':
+            return {
+                'peaks': [{**p, 'I': p['nuclear']} for p in neutrons.pattern(at, *how) if p['nuclear'] > 0.1]
+            }
+        return {'peaks': T.xrd(at, *how)}
     if name == 'bz':
         return T.bz(S.primitive(at))
     if name == 'pores':
@@ -531,7 +537,14 @@ def _composition(formula):
         return None
 
 
+def _finished(i):
+    """(job, results, folder) of a finished run."""
+    d = runner.folder(i)
+    return read_json(os.path.join(d, 'job.json')) or {}, read_json(os.path.join(d, 'results.json')) or {}, d
+
+
 POST = {
+    'neutrons': lambda q: neutrons.ask(*_finished(q['id']), q),
     'structure': structure,
     'pictures': lambda q: pictures.many([str(i) for i in q['ids']]),
     'advise': lambda q: advise(q, S.from_dict(q['structure']), q.get('quality', 'standard')),
@@ -699,6 +712,8 @@ GET = {
         'missing': own_calculations.missing([x for x in q.get('programs', '').split(',') if x]),
     },
     'own_part': lambda q: own_calculations.part(runner.folder(q['id']), q['kind'], q['n']),
+    'neutrons': lambda q: neutrons.offer(*_finished(q['id'])),
+    'neutron_runs': lambda q: {'runs': neutrons.runs()},
     'hamiltonians': lambda q: {'gallery': own_hamiltonians.gallery(), 'bases': own_hamiltonians.bases()},
 }
 
