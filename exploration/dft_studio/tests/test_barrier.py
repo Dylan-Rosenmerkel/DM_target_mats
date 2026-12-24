@@ -133,6 +133,7 @@ def search(at, moves, model, learn=False, **settings):
 
     def attach(x, kpts=None, **_):
         x.calc = model(kpts=kpts) if kpts else model()
+        x.calc.dft = SimpleNamespace(ibzwfs=SimpleNamespace(ibz=SimpleNamespace(symmetries=symmetries(x))))
         return x.calc
 
     def downhill(x, fmax, steps, log, at=None):

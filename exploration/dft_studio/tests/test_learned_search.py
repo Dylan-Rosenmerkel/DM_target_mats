@@ -7,6 +7,7 @@ import pytest
 from ase.build import bulk, molecule
 from ase.calculators.emt import EMT
 from ase.optimize import BFGS
+from ase.spacegroup import crystal
 from ase.spacegroup.symmetrize import check_symmetry
 
 from studio import structures as S
@@ -14,11 +15,14 @@ from studio.engines import gpaw, learned_search
 from studio.engines.learned_search import Correction, Search, even, largest
 
 
-def identity(at, magmoms=None):
-    """GPAW's list of symmetries with nothing but the identity."""
-    return SimpleNamespace(
-        rotation_scc=[np.eye(3, dtype=int)], translation_sc=[np.zeros(3)], atommap_sa=[np.arange(len(at))]
-    )
+def with_symmetries(calc, found):
+    """A calculator that lists its symmetries where GPAW does."""
+    calc.dft = SimpleNamespace(ibzwfs=SimpleNamespace(ibz=SimpleNamespace(symmetries=found)))
+    return calc
+
+
+def identity(at):
+    return SimpleNamespace(rotation_scc=[np.eye(3, dtype=int)], atommap_sa=[np.arange(len(at))])
 
 
 def asker(count):
@@ -164,7 +168,7 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
             return 1
 
     def attach(at):
-        at.calc = Counted()
+        at.calc = with_symmetries(Counted(), identity(at))
         return at.calc
 
     space = {
@@ -173,7 +177,6 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
         'attach': attach,
         'progress': lambda *a: None,
         'save': lambda **k: out.update(k),
-        'create_symmetries_object': identity,
         'broadcast': lambda x, _: x,
         'world': SimpleNamespace(rank=0),
         'Search': learned_search.Search,
@@ -189,6 +192,30 @@ def test_the_script_of_a_relaxation(learn, crowded, tmp_path, monkeypatch):
         1.647, abs=0.005
     )
     assert not learn or len(calcs) == len(frames)  # nothing is computed twice
+
+
+def test_steps_keep_screw_axes():
+    """Quartz has a screw axis. GPAW stops when a step breaks a symmetry it found at the start."""
+    symmetry = pytest.importorskip('gpaw.new.symmetry')
+    quartz = crystal(
+        ['Si', 'O'],
+        [(0.47, 0, 0), (0.413, 0.266, 0.119)],
+        spacegroup=152,
+        cellpar=[4.91, 4.91, 5.40, 90, 90, 120],
+    )
+    found = symmetry.create_symmetries_object(quartz, symmorphic=False)
+    assert len(found) > len(symmetry.create_symmetries_object(quartz))  # some have a shift
+    quartz.calc = with_symmetries(EMT(), found)
+    quartz.calc.get_potential_energy = lambda at: 0.0
+    space = {'even': even}
+    exec(gpaw.QUESTIONS, space)
+    push = np.random.default_rng(1).normal(size=(len(quartz), 3))
+    to_cell = np.linalg.inv(quartz.cell[:])
+    with pytest.raises(symmetry.SymmetryBrokenError):
+        found.check_positions((quartz.positions + 0.05 * push) @ to_cell)
+    even_push = space['tidy'](quartz, quartz.calc)(push)
+    assert abs(even_push).max() > 0.01
+    found.check_positions((quartz.positions + 0.05 * even_push) @ to_cell)
 
 
 def test_who_learns():

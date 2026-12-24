@@ -345,10 +345,7 @@ def script(job):
             imp.append('from learned_search import Search, even, largest')
     if g == 'relax' and learns(job):
         imp.insert(imp.index('from ase import Atoms') + 1, 'from ase.parallel import broadcast')
-        imp += [
-            'from gpaw.new.symmetry import create_symmetries_object',
-            'from learned_search import Search, even',
-        ]
+        imp.append('from learned_search import Search, even')
     if g == 'dynamics':
         at = imp.index('from ase import Atoms') + 1
         imp[at:at] = gpaw_dynamics.IMPORTS
@@ -547,8 +544,11 @@ def from_dft(real):
     return ask
 
 
-def symmetries(at):
-    return create_symmetries_object(at, magmoms=at.get_initial_magnetic_moments())
+def tidy(at, calc):
+    """Averages forces over the symmetries that GPAW works with, screw axes included, so that no step breaks them."""
+    at.get_potential_energy()                                 # GPAW looks for them when it starts
+    found = calc.dft.ibzwfs.ibz.symmetries
+    return even(at.cell[:], found.rotation_scc, found.atommap_sa)
 
 
 '''
@@ -589,7 +589,7 @@ CORRECTED = """atoms.calc = SumCalculator([atoms.calc, BasisStress(MISSING, atom
 atoms.set_constraint(FixSymmetry(atoms, symprec=1e-3))        # rounding errors must not lower the symmetry on the way
 """
 ATTACH = 'calc = attach(atoms)\n'
-LEARNER = """real, own = atoms.copy(), symmetries(atoms)                      # `real` is what DFT sees
+LEARNER = """real = atoms.copy()                                           # what DFT sees
 calc = attach(real)
 search = Search(from_dft(real), sorted(set(atoms.get_chemical_symbols())), FMAX, first)
 """
@@ -617,7 +617,7 @@ def _relax(p, s, o, f, c):
     elif learns(c['job']):
         start, way = (
             LEARNER,
-            'search.rest(atoms, FMAX, even(atoms.cell[:], own.rotation_scc, own.atommap_sa), STEPS, record)[2]',
+            'search.rest(atoms, FMAX, tidy(real, calc), STEPS, record)[2]',
         )
         end = 'real.positions = atoms.positions\natoms = real\n'
         values = 'e, f'

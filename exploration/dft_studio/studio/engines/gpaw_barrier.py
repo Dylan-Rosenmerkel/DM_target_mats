@@ -42,10 +42,10 @@ LEARNED_ENDS = """
 search = Search(None, sorted(set(atoms.get_chemical_symbols())), FMAX, first)
 for n, (at, name) in enumerate([(atoms, 'start'), (final, 'end')]):
     progress(5 * n, 100, f'Relaxing the {name}')
-    real, own = at.copy(), symmetries(at)
+    real = at.copy()
     calc = attach(real, txt=f'{name}.txt', charge=CHARGE)
     search.ask, search.report = from_dft(real), lambda text, n=n, name=name: progress(5 * n, 100, f'Relaxing the {name}: {text}')
-    E, F, rests = search.rest(at, FMAX, even(at.cell[:], own.rotation_scc, own.atommap_sa))
+    E, F, rests = search.rest(at, FMAX, tidy(real, calc))
     if not rests:
         save(ends_moving=True)
     if n == 0:

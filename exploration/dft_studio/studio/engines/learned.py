@@ -209,14 +209,11 @@ class Space:
 class Model:
     """Energies and forces from a set of reference atoms. learn() adds one DFT calculation and fits all weights again."""
 
-    def __init__(
-        self, elements, cutoff=5.5, nmax=8, lmax=4, noise=0.02, energy_noise=0.002, most=600, slack=0.0
-    ):
-        """noise: eV/A, energy_noise: eV per atom; the accuracy asked of the fit. slack: the part by which a force may be off on top of that, so
-        that arrangements far from rest do not spoil the fit near it. most: references of each element."""
+    def __init__(self, elements, cutoff=5.5, nmax=8, lmax=4, noise=0.02, energy_noise=0.002, most=600):
+        """noise: eV/A, energy_noise: eV per atom; the accuracy asked of the fit. most: references of each element."""
         self.elements = list(elements)
         self.space = Space(len(self.elements), cutoff, nmax, lmax)
-        self.noise, self.energy_noise, self.most, self.slack = noise, energy_noise, most, slack
+        self.noise, self.energy_noise, self.most = noise, energy_noise, most
         self.x = [np.zeros((0, 0)) for _ in self.elements]  # references of each element
         self.weights, self.offset, self.data = None, 0.0, []
 
@@ -330,14 +327,11 @@ class Model:
             more = self.rows(self.look(old['atoms']), before)
             old['rows'] = [np.concatenate([a, b], axis=1) for a, b in zip(old['rows'], more)]
         target = np.concatenate([[energy], np.ravel(forces), np.zeros(6) if stress is None else stress])
-        N, size = (
-            len(atoms),
-            self.slack * np.linalg.norm(forces, axis=1),
-        )  # of the force on each atom, times slack
+        N = len(atoms)
         weight = np.concatenate(
             [
-                [1 / (self.energy_noise * N + 0.1 * size.sum())],
-                np.repeat(1 / (self.noise + size), 3),
+                [1 / (self.energy_noise * N)],
+                np.full(3 * N, 1 / self.noise),
                 np.full(6, 0 if stress is None else at.volume / (0.05 * N)),
             ]
         )
