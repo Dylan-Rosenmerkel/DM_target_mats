@@ -20,6 +20,28 @@ def table():
     return {X: (m[X + '_BP_III_sub']['dEv_relaxed_film'], full(X, m[X + '_BP_III_sub']['dEv_relaxed_film'], h)) for X in ('GaP', 'InP', 'GaAs', 'AlSb') if X in h and 'dEv_relaxed_film' in m.get(X + '_BP_III_sub', {})}
 
 
+def steps():
+    """Calculated film-to-film steps (spin-orbit and HSE included), both directions: {(A, B): Ev(B) - Ev(A)}."""
+    h = json.load(open(os.path.join(R, 'dft_hse_edges_sr.json'))); s = {}
+    for r in json.load(open(os.path.join(R, 'film_offset.json'))).values():
+        a, b = r['A'], r['B']
+        if a in h and b in h:
+            s[a, b] = full(b, r['dEv_relaxed_film'], h) - full(a, 0.0, h); s[b, a] = -s[a, b]
+    return s
+
+
+def routes(s, a, b, seen=()):
+    """Every way from film a to film b through the calculated steps, as (path, Ev(b) - Ev(a))."""
+    if a == b:
+        return [((b,), 0.0)]
+    return [((a,) + q, d + e) for (x, y), d in s.items() if x == a and y not in seen for q, e in routes(s, y, b, seen + (a,))]
+
+
+def quaternary(ev, x, y):
+    """Ev of Ga(x)In(1-x)As(y)Sb(1-y), linear between its four corners (no bowing)."""
+    return x * y * ev['GaAs'] + x * (1 - y) * ev['GaSb'] + (1 - x) * y * ev['InAs'] + (1 - x) * (1 - y) * ev['InSb']
+
+
 if __name__ == '__main__':
     t = table(); h = json.load(open(os.path.join(R, 'dft_hse_edges_sr.json')))
     print('| film on buried boron | PBE | with spin-orbit and HSE | carried to GaSb | to InSb |\n|---|---|---|---|---|')
@@ -35,3 +57,10 @@ if __name__ == '__main__':
         s = (DSO[b] - DSO[a]) / 3 + (h[b]['dEv'] - h[a]['dEv'] if a in h and b in h else float('nan'))
         print('%s | %s without silicon: PBE %+.3f%s; with spin-orbit and HSE %+.3f, literature %+.3f%s' % (a, b, r['dEv_relaxed_film'], '' if None in d else ' (on boron %+.3f)' % (d[1] - d[0]), r['dEv_relaxed_film'] + s, VBO[b] - VBO[a],
               '; so %s on buried boron %+.3f' % (b, t[a][1] + r['dEv_relaxed_film'] + s) if a in t and b not in t else ''))
+    s = steps()
+    for a in ('GaAs', 'AlSb'):
+        for b in ('GaSb', 'InSb', 'InAs'):
+            for q, d in routes(s, a, b):
+                print('%s: %+.3f eV; %s on buried boron %+.3f' % (' -> '.join(q), d, b, t[a][1] + d))
+    for q, d in routes(s, 'GaSb', 'InSb'):
+        print('loop, %s: %+.3f eV' % (' -> '.join(q), d))
