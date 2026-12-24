@@ -1126,7 +1126,22 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   GaAs by 5 %), the closed gap of the AlSb stack, or charge flowing between films without a PBE gap (InAs|InSb). `dft/site_deform.py` measures the first one in stacks of one material each; GaAs|GaSb gives a third way to the antimonides. Until then the arsenic numbers below are not to be used.
   Third way (12:36 UTC): GaAs -> GaSb +0.330 eV (PBE; +0.524 with spin-orbit and HSE, literature +0.77). Without silicon the loop closes: GaSb -> InSb is +0.022 eV by AlSb and -0.040 eV by GaAs and InAs. So the film steps, gapless films included, agree with each other to 0.06 eV,
   and the leg that does not fit is AlSb against GaAs on buried boron: +0.43 eV there, +0.08 to +0.14 eV by the films. GaSb on buried boron is -0.30 eV from the GaAs stack and -0.01 eV from the AlSb stack.
-  **Remedy: add arsenic.** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
+  **Cause found (2026-12-24 16:0x UTC, `dft/site_deform.py`): the potential at the atoms moves with the volume, differently in each material.** a_site in eV per unit volume strain: GaSb 1.84, GaAs 1.63 (1.82 on silicon's lattice), InSb 1.56, InAs 1.17, GaP 0.99, InP 0.77 (0.97), AlSb 0.61 (0.22).
+  Squeezed films came out too low, by up to 0.09 eV (GaAs on silicon), and steps between films of different size too small. Corrected, with spin-orbit and HSE (`scripts/boron_films.py`):
+  | step | before | corrected | literature |
+  |---|---|---|---|
+  | GaAs -> InAs | +0.05 | +0.18 | +0.21 |
+  | GaAs -> GaSb | +0.52 | +0.70 | +0.77 |
+  | InAs -> InSb | +0.43 | +0.52 | +0.59 |
+  | AlSb -> GaSb | +0.38 | +0.38 | +0.38 |
+  | AlSb -> InSb | +0.41 | +0.48 | +0.41 |
+  | GaP -> GaAs | +0.29 | +0.37 | +0.47 |
+  | GaP -> InP | +0.07 | +0.15 | +0.33 |
+
+  Six of seven are within 0.1 eV of the literature, as is the loop (GaSb -> InSb +0.09 by AlSb, 0.00 by the arsenides). On buried boron: GaP -1.11, InP -0.94, GaAs -0.74, AlSb -0.34 eV. **GaSb -0.04 to +0.04, InSb -0.04 to +0.14 eV**, lower ends from GaAs, upper ends from AlSb; the 0.35 eV gap between the two ways is now 0.08 (GaSb) to 0.17 eV (InSb).
+  Ga(x)In(1-x)Sb without arsenic therefore stays unsafe. For Ev = -0.10 eV it needs an arsenic share y = 0.12 to 0.29 (x = 0.5: 0.14 from GaAs, 0.26 from AlSb). Limits: a_site measured by stretching along z only and applied to the full volume strain; no bowing; AlSb stack on silicon without a gap.
+  All contact values in the tables above are without this correction: add +0.01 (GaP), +0.09 (GaAs), +0.07 (InP), +0.06 eV (AlSb). InAs on the gallium contact becomes -0.11 (from GaP) and -0.10 eV (from GaAs), the two now agree.
+  **Remedy: add arsenic (estimate from the literature ladder, 2026-12-23; calculated shares above).** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
   +0.09 to +0.11 eV the limit is 41-57 K. The contact gives a fixed shift, the composition is tuned to it, so an error of 0.1-0.2 eV in the line-up can be corrected in growth. GaInAsSb is an established mid-infrared detector alloy.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
   (`dark_steps`, `t_max` in `scripts/contact_capture.py`; capture probability 12 %, holes on the level limited by the charge that cancels a 5 kV/cm field). Highest temperature for the dark goal, in K:

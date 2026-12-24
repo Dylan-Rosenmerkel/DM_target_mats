@@ -15,9 +15,25 @@ def full(X, pbe, hse):
     return pbe + (DSO[X] - DSO['Si']) / 3 + hse[X]['dEv'] - hse['Si']['dEv']
 
 
+def shift(X, tr, on_si):
+    """How far a squeezed or stretched film's atom potential has moved (site_deform.py): a_site * tr(eps). On silicon: mean slope between the relaxed and the squeezed lattice."""
+    d = json.load(open(os.path.join(R, 'site_deform.json'))); v = [d[k]['a_site'] for k in ([X, X + '_on_si'] if on_si else [X]) if k in d]
+    return sum(v) / len(v) * tr
+
+
+def on_silicon(tag):
+    """PBE line-up of the relaxed film on a contact, corrected for the volume shift."""
+    r = json.load(open(os.path.join(R, 'mixed001.json')))[tag]; return r['dEv_relaxed_film'] - shift(r['X'], r['tr_eps'], True)
+
+
+def step(r):
+    """Corrected PBE step of one film pair (film_offset.json)."""
+    si = abs(r['apar'] - 5.469) < 1e-3; return r['dEv_relaxed_film'] - shift(r['B'], r['tr_B'], si) + shift(r['A'], r['tr_A'], si)
+
+
 def table():
     m, h = (json.load(open(os.path.join(R, f))) for f in ('mixed001.json', 'dft_hse_edges_sr.json'))
-    return {X: (m[X + '_BP_III_sub']['dEv_relaxed_film'], full(X, m[X + '_BP_III_sub']['dEv_relaxed_film'], h)) for X in ('GaP', 'InP', 'GaAs', 'AlSb') if X in h and 'dEv_relaxed_film' in m.get(X + '_BP_III_sub', {})}
+    return {X: (m[X + '_BP_III_sub']['dEv_relaxed_film'], full(X, on_silicon(X + '_BP_III_sub'), h)) for X in ('GaP', 'InP', 'GaAs', 'AlSb')}
 
 
 def steps():
@@ -26,7 +42,7 @@ def steps():
     for r in json.load(open(os.path.join(R, 'film_offset.json'))).values():
         a, b = r['A'], r['B']
         if a in h and b in h:
-            s[a, b] = full(b, r['dEv_relaxed_film'], h) - full(a, 0.0, h); s[b, a] = -s[a, b]
+            s[a, b] = full(b, step(r), h) - full(a, 0.0, h); s[b, a] = -s[a, b]
     return s
 
 
@@ -42,25 +58,30 @@ def quaternary(ev, x, y):
     return x * y * ev['GaAs'] + x * (1 - y) * ev['GaSb'] + (1 - x) * y * ev['InAs'] + (1 - x) * (1 - y) * ev['InSb']
 
 
+def arsenic(ev, x, target):
+    """Arsenic share y that puts Ga(x)In(1-x)As(y)Sb(1-y) at Ev = target."""
+    a, b = quaternary(ev, x, 0), quaternary(ev, x, 1); return (a - target) / (a - b)
+
+
 if __name__ == '__main__':
-    t = table(); h = json.load(open(os.path.join(R, 'dft_hse_edges_sr.json')))
-    print('| film on buried boron | PBE | with spin-orbit and HSE | carried to GaSb | to InSb |\n|---|---|---|---|---|')
+    t = table(); s = steps(); h = json.load(open(os.path.join(R, 'dft_hse_edges_sr.json')))
+    print('| film on buried boron | PBE, as calculated | volume shift, spin-orbit and HSE included |\n|---|---|---|')
     for X, (p, e) in t.items():
-        print('| %s | %+.3f | %+.3f | %+.3f | %+.3f |' % (X, p, e, e + VBO['GaSb'] - VBO[X], e + VBO['InSb'] - VBO[X]))
-    k = list(t)
-    for a, b in zip(k, k[1:]):
-        print('%s -> %s: %+.3f eV on boron, %+.3f in the literature' % (a, b, t[b][1] - t[a][1], VBO[b] - VBO[a]))
-    f = os.path.join(R, 'film_offset.json')
-    for r in (json.load(open(f)) if os.path.exists(f) else {}).values():
-        a, b = r['A'], r['B']; m = json.load(open(os.path.join(R, 'mixed001.json')))
-        d = [m.get(X + '_BP_III_sub', {}).get('dEv_relaxed_film') for X in (a, b)]
-        s = (DSO[b] - DSO[a]) / 3 + (h[b]['dEv'] - h[a]['dEv'] if a in h and b in h else float('nan'))
-        print('%s | %s without silicon: PBE %+.3f%s; with spin-orbit and HSE %+.3f, literature %+.3f%s' % (a, b, r['dEv_relaxed_film'], '' if None in d else ' (on boron %+.3f)' % (d[1] - d[0]), r['dEv_relaxed_film'] + s, VBO[b] - VBO[a],
-              '; so %s on buried boron %+.3f' % (b, t[a][1] + r['dEv_relaxed_film'] + s) if a in t and b not in t else ''))
-    s = steps()
-    for a in ('GaAs', 'AlSb'):
-        for b in ('GaSb', 'InSb', 'InAs'):
+        print('| %s | %+.3f | %+.3f |' % (X, p, e))
+    print('\n| step | PBE, as calculated | with spin-orbit and HSE | and volume shift | literature |\n|---|---|---|---|---|')
+    for r in json.load(open(os.path.join(R, 'film_offset.json'))).values():
+        a, b = r['A'], r['B']; p = r['dEv_relaxed_film']
+        print('| %s -> %s | %+.3f | %+.3f | %+.3f | %+.2f |' % (a, b, p, full(b, p, h) - full(a, 0.0, h), s[a, b], VBO[b] - VBO[a]))
+    ends = {}
+    for b in ('GaSb', 'InSb', 'InAs'):
+        print()
+        for a in ('GaAs', 'AlSb'):
             for q, d in routes(s, a, b):
-                print('%s: %+.3f eV; %s on buried boron %+.3f' % (' -> '.join(q), d, b, t[a][1] + d))
+                if len(q) < 5:
+                    print('%s on buried boron %+.3f eV  (%s: %+.3f)' % (b, t[a][1] + d, ' -> '.join(q), d)); ends.setdefault(b, {}).setdefault(a, []).append(t[a][1] + d)
+    print()
     for q, d in routes(s, 'GaSb', 'InSb'):
         print('loop, %s: %+.3f eV' % (' -> '.join(q), d))
+    print('\narsenic for Ev = -0.10 eV on buried boron, Ga(x)In(1-x)As(y)Sb(1-y), antimonides from the GaAs / from the AlSb stack:')
+    for x in (0.3, 0.5, 0.7):
+        print('  x = %.1f: y = %s' % (x, ' / '.join('%.2f' % arsenic(dict(GaAs=t['GaAs'][1], InAs=t['GaAs'][1] + s['GaAs', 'InAs'], **{b: sum(ends[b][a]) / len(ends[b][a]) for b in ('GaSb', 'InSb')}), x, -0.10) for a in ('GaAs', 'AlSb'))))
