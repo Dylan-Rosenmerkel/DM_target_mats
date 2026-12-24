@@ -107,6 +107,36 @@ const GOAL_OPTIONS = {
     ['displacement', 'Displacement (Å)', 0.02, 'How far one atom is pushed.'],
     ['max_steps', 'Most relaxation steps', 40, 'At each size, where symmetry leaves the atoms free to move.'],
   ],
+  conduct: [
+    [
+      'supercell',
+      'Supercell',
+      '',
+      'Repeats of the cell. The push of one atom should have died out at its edge, about 10 Å away.',
+      'list',
+    ],
+    [
+      'reach',
+      'Reach of a collision (Å)',
+      '',
+      'Atoms farther apart than this do not take part in the same collision. Empty: up to the third neighbours.',
+    ],
+    [
+      'snapshots',
+      'Shaken crystals',
+      '',
+      'Crystals in which every atom is moved at once. Empty: as many as the symmetry of the crystal asks for.',
+    ],
+    [
+      'minutes',
+      'Longest time for the collisions (min)',
+      60,
+      'After the forces are known, collisions are summed over finer and finer meshes. They stop earlier when the answer stays the same.',
+    ],
+    ['displacement', 'Displacement of one atom (Å)', 0.02, 'For the vibrations.'],
+    ['kick', 'Displacement of all atoms (Å)', 0.03, 'In the shaken crystals.'],
+    ['max_steps', 'Most relaxation steps', 40, 'Where symmetry leaves the atoms free to move.'],
+  ],
   elastic: [['strain', 'Strain amplitude', 0.006, 'Small enough to stay in the linear range.']],
   slab: [['relax', 'Relax the atoms first', false, 'Surfaces with cut bonds rebuild. Slower.', 'check']],
   ribbon: [
@@ -706,11 +736,13 @@ const FINE = {
   stm: ['voltages'],
   adsorb: ['max_steps'],
   heat: ['displacement', 'max_steps'],
+  conduct: ['reach', 'snapshots', 'displacement', 'kick', 'max_steps'],
 };
 /* Options that are grids or sizes: they stand with the k-points, not with the other settings. */
 const GRIDS = {
   phonons: ['supercell'],
   heat: ['supercell'],
+  conduct: ['supercell'],
   dynamics: ['supercell'],
   dfpt: ['qgrid'],
   tc: ['qgrid', 'fermi_factor'],
@@ -997,7 +1029,7 @@ const formulaOr = name => (/[a-z]{4}/.test(name) ? name : chem(name));
 const PHRASE = { relax: 'Relax', converge: 'Convergence test for', scf: 'Ground state of' };
 const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + ' ', formulaOr(m.name)];
 /* what a functional gets wrong in the quantity that is asked for */
-const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'heat', 'dfpt', 'tc', 'dynamics'];
+const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'heat', 'conduct', 'dfpt', 'tc', 'dynamics'];
 const FIRM = 'On transition metals: guests held about 0.4 eV too firmly.';
 const FAIR = 'On transition metals: energies of guests right to about 0.2 eV.';
 /* questions about differences of energies: band gaps say nothing about them */

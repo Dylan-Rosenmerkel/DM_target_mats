@@ -51,6 +51,7 @@ SPECIAL = {
     },
     'phonons': {'options': {'supercell': [1, 1, 1]}},
     'heat': {'options': {'supercell': [1, 1, 1]}},
+    'conduct': {'options': {'supercell': [1, 1, 1], 'snapshots': 1}},
     'dfpt': {'options': {'qgrid': [1, 1, 1]}},
     'tc': {'kpts': [8, 8, 8], 'smearing': 0.27, 'options': {'qgrid': [2, 2, 2], 'fermi_factor': 2}},
     'berry': {'options': {'wkpts': [2, 2, 2]}},

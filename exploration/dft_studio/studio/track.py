@@ -333,7 +333,7 @@ KNOWN = [
         r'No module named',
         'A Python package is missing',
         'The job needs a package that is not installed in the GPAW Python.',
-        'Install the package named in the message (dftd3-python for D3, phonopy for phonons).',
+        'Install the package named in the message (dftd3-python for D3, phonopy for phonons, phono3py for heat conduction).',
     ),
 ]
 

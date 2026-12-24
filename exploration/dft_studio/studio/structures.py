@@ -12,7 +12,7 @@ import warnings
 import numpy as np
 from ase import Atoms
 from ase.data import atomic_masses, atomic_numbers, chemical_symbols, covalent_radii
-from ase.geometry import cellpar_to_cell
+from ase.geometry import cellpar_to_cell, minkowski_reduce
 
 from .planewave.bonds import NONMETAL, close
 from .symmetries import spglib
@@ -719,6 +719,47 @@ def view_molecules(at, units, repeat=True):
             atoms += [[chemical_symbols[n], *np.round(y, 4).tolist()] for n, y in zip(num, Y)]
             bonds += [[n0 + a, n0 + b] for a, b in near]
     return {'cell': at.cell[:].tolist(), 'atoms': atoms, 'bonds': bonds}
+
+
+def repeats(cell, atoms, flat, reach, most=math.inf):
+    """How often a cell is repeated until every atom is at least `reach` (A) away from its copies, or as far as `most` atoms allow: the numbers
+    along the three edges, with as few atoms as possible.
+
+    atoms: number in one cell. flat: axes across empty space, which are not repeated. Edges of equal length get the same number, so the larger
+    cell keeps the symmetry of the crystal. The nearest copy need not lie along an edge: in Bi2Te3 the edges are 10.5 A long, and their
+    differences 4.4 A.
+
+    Displaced atoms need this for sound: in silicon the forces that reach around a cell of 7.7 A make transverse sound half as fast as it is."""
+    cell = np.array(cell, dtype=float)
+    lengths = np.round(np.linalg.norm(cell, axis=1), 2)
+    # as many as would do if the edges were at right angles to the faces: more never help
+    enough = [
+        1 if i in flat else max(1, math.ceil(reach * h))
+        for i, h in enumerate(np.linalg.norm(np.linalg.inv(cell), axis=0))
+    ]
+    best = (0.0, 0, [1, 1, 1])
+    for n in sorted(itertools.product(*(range(1, m + 1) for m in enough)), key=math.prod):
+        if atoms * math.prod(n) > most and max(n) > 1:
+            break
+        if any(
+            n[i] != n[j] and lengths[i] == lengths[j]
+            for i, j in ((0, 1), (0, 2), (1, 2))
+            if not {i, j} & set(flat)
+        ):
+            continue
+        far = apart(cell * np.array(n)[:, None], flat)
+        if far >= 0.98 * reach:
+            return list(n)
+        if far > best[0] + 0.01:
+            best = (far, math.prod(n), list(n))
+    return best[2]
+
+
+def apart(cell, flat=()):
+    """Distance (A) between an atom and its nearest copy in a crystal with this cell. flat: axes across empty space, which do not count."""
+    use = [i not in flat for i in range(3)]
+    small = minkowski_reduce(np.array(cell, dtype=float), pbc=use)[0][use]
+    return float(np.linalg.norm(small, axis=1).min()) if any(use) else math.inf
 
 
 def supercell(at, n):

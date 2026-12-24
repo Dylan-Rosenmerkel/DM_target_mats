@@ -9,7 +9,7 @@ import math
 import os
 import re
 
-from . import config, heat, library, own_functionals, runner, stability
+from . import conduct, config, heat, library, own_functionals, runner, stability
 from . import methods as M
 from . import structures as S
 from .files import read_json
@@ -133,6 +133,15 @@ WORKS = {
         '1',
         2015,
         '10.1016/j.scriptamat.2015.07.021',
+    ),
+    'phono3py': (
+        'A. Togo and L. Chaput and T. Tadano and I. Tanaka',
+        'Implementation strategies in phonopy and phono3py',
+        'J. Phys. Condens. Matter',
+        '35',
+        '353001',
+        2023,
+        '10.1088/1361-648X/acd831',
     ),
     'dfpt': (
         'S. Baroni and S. de Gironcoli and A. Dal Corso and P. Giannozzi',
@@ -581,6 +590,25 @@ def _heat(p, o, r, x, job):
         out
         + ' At every temperature the size with the lowest free energy was taken (quasi-harmonic approximation). '
         'Gr\u00fcneisen parameters follow from first-order perturbation theory of the dynamical matrix.'
+    )
+
+
+def _conduct(p, o, r, x, job):
+    q, y = r.get('conduct') or {}, x.get('conduct') or {}
+    out = _phonons(p, o, r, x, job)
+    out += (
+        f' Forces between three atoms up to {q.get("reach", 0):g} Å apart were fitted (symfc) to the forces in {_count(q.get("snapshots") or 0, _grid(q.get("shaken") or [1, 1, 1]) + " supercell")} '
+        f'with every atom displaced by {float(o.get("kick") or conduct.KICK):g} Å at random. '
+    )
+    if 'meshes' not in y:
+        return out
+    out += f'The linearised Boltzmann equation of the phonons with three-phonon and isotope scattering was solved with phono3py [@phono3py] on a {_grid(y["meshes"][-1])} mesh'
+    if not y['exact']:
+        return out + ' in the relaxation-time approximation.'
+    return out + (
+        f' in the relaxation-time approximation, and scaled with the ratio to the direct solution on a {_grid(y["meshes"][y["exact"] - 1])} mesh.'
+        if y['exact'] < len(y['meshes'])
+        else ' (direct solution).'
     )
 
 
@@ -1073,6 +1101,7 @@ SAY = {
     'optics': _optics,
     'phonons': _phonons,
     'heat': _heat,
+    'conduct': _conduct,
     'elastic': _elastic,
     'slab': _slab,
     'interface': _interface,

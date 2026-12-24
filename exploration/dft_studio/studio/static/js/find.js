@@ -12,6 +12,8 @@ const ALSO = {
   optics: 'optics, optical, absorption, dielectric function, loss function, loss, refractive index, elf',
   phonons: 'phonons, phonon, vibrations',
   heat: 'heat, thermal expansion, expansion, heat capacity, entropy, free energy, gibbs energy, grueneisen, grüneisen, lattice constant at room temperature, quasi-harmonic, invar, negative thermal expansion',
+  conduct:
+    'heat conduction, thermal conductivity, lattice thermal conductivity, kappa, phonon lifetime, phonon lifetimes, linewidth, raman width, mean free path, anharmonic, three-phonon, phono3py, thermoelectric, heat sink',
   elastic: 'elastic, elastic constants, stiffness, sound speed',
   slab: 'surface, slab, work function, electron affinity',
   interface: 'interface, band offset, heterojunction',

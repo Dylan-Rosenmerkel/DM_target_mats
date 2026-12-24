@@ -13,6 +13,7 @@ dependencies = ["numpy>=1.26", "scipy>=1.11", "matplotlib>=3.8", "h5py>=3.9", "p
 [project.optional-dependencies]
 # DFT / many-body side (dft/, src/dftkit, src/dmchain, large-q tail). GPAW needs libxc + BLAS + a C compiler (INSTALL.md).
 dft = ["ase>=3.23", "gpaw>=25", "gpaw-data", "spglib>=2", "seekpath>=2", "phonopy>=2.20", "pyscf>=2.5", "dftd4>=3.6"]
+heat = ["phono3py>=4"]  # heat conduction in DFT Studio
 docs = ["pdfplumber>=0.10", "jupyter", "nbformat", "nbconvert", "ipykernel"]
 all = ["dm-target-mats[dft,docs]"]
 

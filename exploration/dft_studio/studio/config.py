@@ -193,7 +193,11 @@ def _find_engines():
     py = python_gpaw()
     try:
         r = subprocess.run(
-            [py, '-c', 'import gpaw, ase, json; print("VERSION", gpaw.__version__, ase.__version__)'],
+            [
+                py,
+                '-c',
+                'import gpaw; from importlib.util import find_spec; print("VERSION", gpaw.__version__, bool(find_spec("phono3py")))',
+            ],
             capture_output=True,
             text=True,
             timeout=90,
@@ -202,6 +206,7 @@ def _find_engines():
         out['gpaw'] = {
             'ok': bool(v),
             'version': v[0] if v else '',
+            'phono3py': 'True' in r.stdout,
             'where': py,
             'why': ''
             if v

@@ -1,0 +1,316 @@
+"""Heat conduction: the whole way from the script of a job to the page, with a classical model of silicon (Tersoff) in place of DFT."""
+
+import json
+import math
+import os
+import runpy
+import sys
+
+import numpy as np
+import pytest
+from ase import Atoms
+from ase.build import bulk, mx2
+from ase.calculators.tersoff import Tersoff, TersoffParameters
+
+from studio import advisor, conduct, heat, library, workflow
+from studio import structures as S
+from studio.engines import gpaw_conduct, heat_flow
+
+pytest.importorskip('phono3py')
+SILICON = {
+    ('Si', 'Si', 'Si'): TersoffParameters(
+        A=1830.8,
+        B=471.18,
+        lambda1=2.4799,
+        lambda2=1.7322,
+        lambda3=0.0,
+        beta=1.1e-6,
+        gamma=1.0,
+        m=3.0,
+        n=0.78734,
+        c=1.0039e5,
+        d=16.217,
+        h=-0.59825,
+        R=2.85,
+        D=0.15,
+    )
+}  # J. Tersoff, Phys. Rev. B 39, 5566 (1989)
+
+
+@pytest.fixture(scope='module')
+def run(tmp_path_factory):
+    """Both steps of the job, with the model in place of GPAW."""
+    real = pytest.importorskip('gpaw')
+    from studio.engines import gpaw
+
+    class Stand(Tersoff):
+        def __init__(self, **kw):
+            super().__init__(SILICON)
+
+        def get_ibz_k_points(self):
+            return np.zeros((1, 3))
+
+        def get_eigenvalues(self, kpt=0, spin=0):
+            return np.array([-1.0, 1.0])
+
+        def get_number_of_spins(self):
+            return 1
+
+        def get_number_of_electrons(self):
+            return 2
+
+        def get_fermi_level(self):
+            return 0.0
+
+    d = tmp_path_factory.mktemp('conduct')
+    at = bulk('Si', a=5.432)
+    p = advisor.advise(at, 'conduct', 'quick')['params']
+    p['options'] = {'supercell': [3, 3, 3], 'minutes': 0.4}
+    job = {'id': 'x', 'name': 'x', 'goal': 'conduct', 'engine': 'gpaw', 'params': p}
+    job['structure'] = S.to_dict(at)
+    made = gpaw.build(job)
+    for name, text in made['files'].items():
+        (d / name).write_text(text)
+    old, kept, path, arguments = os.getcwd(), real.GPAW, list(sys.path), sys.argv
+    try:
+        os.chdir(d)
+        sys.path.insert(0, str(d))
+        real.GPAW = Stand
+        runpy.run_path('calc.py', run_name='__main__')
+        half_way = json.loads((d / 'progress.json').read_text())
+        sys.argv = [*made['steps'][1]['cmd'][1:], '1']
+        heat_flow.main(*map(float, sys.argv[1:3]))
+    finally:
+        real.GPAW = kept
+        sys.path[:], sys.argv = path, arguments
+        os.chdir(old)
+    r = gpaw.collect(str(d), job)
+    return job, r, half_way, str(d)
+
+
+@pytest.fixture(scope='module')
+def seen(run):
+    extra = {}
+    return conduct.sections(run[0], run[1], extra), extra
+
+
+def test_the_script_shakes_enough_crystals(run):
+    _, r, half_way, d = run
+    x = r['conduct']
+    assert x['displacements'] == 1 and x['snapshots'] == 8 and x['shaken'] == [3, 3, 3]
+    assert half_way == dict(half_way, done=9, total=10)  # heat_flow.py is the last tenth
+    with open(os.path.join(d, 'progress.json')) as f:
+        assert json.load(f)['done'] == 10
+    kicks = np.load(os.path.join(d, 'shaken.npz'))['displacements']
+    assert np.linalg.norm(kicks, axis=2) == pytest.approx(conduct.KICK)
+
+
+def test_forces_between_three_atoms_explain_what_springs_leave(run):
+    everything, springs, three = run[1]['conduct']['fit']
+    assert springs < 0.1 * everything and three < 0.05 * springs
+
+
+def test_the_conductivity_is_the_sum_over_all_vibrations(run):
+    """Heat capacity times speed times way, for each vibration: from the lists that the page shows, without phono3py."""
+    job, r, *_ = run
+    x, m = r['conduct'], {k: np.array(v) for k, v in r['conduct']['modes'].items()}
+    volume = S.from_dict(job['structure']).get_volume()  # A^3
+    c = heat.capacity(np.maximum(m['e_meV'], 1e-3) / 1000, 300.0)  # eV/K
+    live = m['time_ps'] > 0
+    flow = m['weight'][live] * c[live] * m['path_nm'][live] ** 2 / m['time_ps'][live]
+    # eV/K nm^2/ps/A^3 = 1.602e-19 J * 1e-18 m^2 / 1e-12 s / 1e-30 m^3
+    k = flow.sum() / 3 / np.prod(x['meshes'][-1]) / volume * 1.602176634e-19 * 1e24
+    simple = np.array(x['simple'][-1])[heat_flow.ROOM]
+    assert k == pytest.approx(simple[:3].mean(), rel=2e-3)
+    assert m['share'].sum(axis=0) == pytest.approx(1, abs=1e-6)
+
+
+def test_the_model_conducts_as_other_people_found(run):
+    """The coarse meshes of a test give less than a fine one, and the exact solution lies a little above the simple one."""
+    x = run[1]['conduct']
+    k = [np.array(a)[heat_flow.ROOM][0] for a in x['kappa']]
+    assert 170 < k[0] < 215 and k[0] < k[1] < 280
+    ratio = np.array(x['ratio'][0])
+    assert np.all((ratio > 1.02) & (ratio < 1.2))
+    a, b = np.array(x['halves'])[:, 0]
+    assert a == pytest.approx(b, rel=0.15)
+
+
+def test_the_page_of_a_run(run, seen):
+    job, r, *_ = run
+    sections, extra = seen
+    x = extra['conduct']
+    json.dumps(x, allow_nan=False)
+    assert [w['name'] for w in x['ways']] == ['']  # a cubic crystal conducts alike in every direction
+    w, room = x['ways'][0], x['T'].index(300)
+    I = {i['label']: i for i in sections[0]['items']}
+    assert I['Heat conduction at 300 K']['value'] == pytest.approx(w['kappa'][room])
+    assert I['Heat conduction at 300 K']['error'] > 0
+    # grains: none of the heat in the smallest, all of it in the largest, half of it lost where the ways are as long as the grain
+    grains = np.array(w['grains'])
+    assert np.all(np.diff(grains) > 0) and grains[0] < 0.05 * grains[-1]
+    assert grains[-1] == pytest.approx(w['kappa'][room], rel=0.01)
+    at_half = np.interp(math.log(w['half']), np.log(x['grains']), grains)
+    assert 0.25 < at_half / w['kappa'][room] < 0.65
+    e, share = np.array(w['spectrum']['e']), np.array(w['spectrum']['share'])
+    assert share.sum() * (e[1] - e[0]) == pytest.approx(w['kappa'][room], rel=0.01)
+    # three vibrations at zero momentum, alike in a cubic crystal, and they live longer in the cold
+    assert len(x['zero']) == 3 and x['zero'][0]['cold'] > x['zero'][0]['warm'] > 0
+    assert 'W/(m K)' in conduct.headline(x)
+
+
+def test_what_the_page_says_about_trust(run, seen):
+    job, r, *_ = run
+    said = {}
+    conduct.trust(job, r, seen[1], lambda level, title, text, fix=None: said.update({title: (level, fix)}))
+    assert said['Forces between three atoms'][0] == 'ok' and 'Perfect crystal' in said
+    # what a warning about the mesh leads to
+    x = seen[1]['conduct']
+    rough = dict(x, ways=[dict(w, missed=[0.3] * len(x['T'])) for w in x['ways']], known=None)
+    conduct.trust(job, r, {'conduct': rough}, lambda *a: said.update({a[1]: a}))
+    level, _, text, fix = said['Mesh of momenta']
+    assert level == 'warn' and 'about 30 % at 300 K' in text and 'at every temperature' in text
+    assert fix['params']['options'] == {'supercell': [3, 3, 3], 'minutes': 240}
+    assert 'Metal: electrons not included' not in said
+    conduct.trust(job, dict(r, metal=True), seen[1], lambda *a: said.update({a[1]: a[0]}))
+    assert said['Metal: electrons not included'] == 'warn'
+
+
+def test_tables_have_as_many_numbers_as_names(seen):
+    T = {}
+    conduct.tables(lambda *a: ','.join(map(str, a)), T, seen[1])
+    assert set(T) == {'heat_conduction', 'heat_conduction_grains', 'lifetimes'}
+    for text in T.values():
+        head, *rows = text.split('\n')
+        assert rows and all(row.count(',') == head.count(',') for row in rows)
+
+
+def test_a_crystal_that_falls_out_of_its_shape(run, tmp_path, monkeypatch):
+    """Springs with the wrong sign: the run ends with an answer instead of a conductivity."""
+    import phonopy
+
+    ph = phonopy.load(os.path.join(run[3], 'phonopy.yaml'), log_level=0, symmetrize_fc=False)
+    ph.force_constants = -np.array(ph.force_constants)
+    ph.save(tmp_path / 'phonopy.yaml', settings={'force_constants': True})
+    shaken = dict(np.load(os.path.join(run[3], 'shaken.npz')))
+    np.savez(tmp_path / 'shaken.npz', **shaken)
+    monkeypatch.chdir(tmp_path)
+    heat_flow.main(4.6, 1.0)
+    found = json.loads((tmp_path / 'conduct.json').read_text())
+    assert found['lost'] and found['slowest_meV'] < -10
+    job, r = run[0], {'conduct': dict(run[1]['conduct'], modes=None, **found)}
+    extra, said = {}, []
+    assert conduct.sections(job, r, extra) == []
+    conduct.trust(job, r, extra, lambda *a: said.append(a[1]))
+    assert said == ['No stable vibrations'] and conduct.headline(extra['conduct']) == 'falls out of its shape'
+
+
+# ---------------------------------------------------------------- parts
+def test_directions_follow_the_symmetry():
+    def crystal(name):
+        return S.primitive(S.from_dict(library.get(name)))
+
+    def ways(name, *voigt):
+        return {n: k[0] for n, k, _ in conduct.directions(crystal(name), [voigt])}
+
+    assert ways('cur-Si-diamond', 3, 3, 3, 0, 0, 0) == {'': pytest.approx(3)}
+    assert ways('cur-GaN-wurtzite', 2, 2, 5, 0, 0, 0) == {
+        'across c': pytest.approx(2),
+        'along c': pytest.approx(5),
+    }
+    assert ways('prj-SrSn2As2', 6, 6, 1, 0, 0, 0)['along c'] == pytest.approx(1)
+    assert ways('cur-TiO2-rutile', 6, 6, 9, 0, 0, 0)['along c'] == pytest.approx(9)
+    # the axis need not be z
+    turned = crystal('cur-GaN-wurtzite')
+    turned.rotate(90, 'x', rotate_cell=True)
+    out = conduct.directions(turned, [(2, 5, 2, 0, 0, 0)])
+    assert {n: k[0] for n, k, _ in out}['along c'] == pytest.approx(5)
+    # three unequal edges
+    low = conduct.directions(crystal('cur-P-blackp'), [(1, 2, 3, 0, 0, 0)])
+    assert sorted(round(k[0], 6) for _, k, _ in low) == [1, 2, 3]
+    assert all(sum(w) == pytest.approx(1) for *_, w in low)
+
+
+def test_the_limit_of_fine_meshes():
+    """The simple solution for the model of silicon at 100, 300 and 1000 K on n x n x n momenta; 24 and more take hours in a test."""
+    seen = {
+        9: (857.95, 223.82, 67.19),
+        13: (986.95, 240.6, 71.57),
+        18: (1107.16, 257.8, 75.74),
+    }
+    meshes, kappa = [[n] * 3 for n in seen], [[[v] for v in k] for k in seen.values()]
+    best, error = heat_flow.limit(meshes, kappa)
+    # a straight line in 1/n through 12 to 16 leads to 1427, 303.7 and 86.6
+    assert best[:, 0] == pytest.approx([1427, 303.7, 86.6], rel=0.03)
+    assert np.all(np.abs(best - kappa[-1]) < 2.01 * error)
+    # exact where the missing part falls with the step of the mesh
+    line = [[[5 - 3 / n]] for n in (8, 12)]
+    assert heat_flow.limit([[8] * 3, [12] * 3], line)[0][0, 0] == pytest.approx(5)
+    alone, unknown = heat_flow.limit([[8] * 3], line[:1])
+    assert alone[0, 0] == line[0][0][0] and unknown is None
+    # meshes that hardly differ would only add noise
+    assert heat_flow.limit([[4] * 3, [8] * 3, [9] * 3], [[[1.0]], [[2.0]], [[2.2]]])[0][
+        0, 0
+    ] == pytest.approx(2.2 + 1.2 / (9 / 4 - 1))
+
+
+def test_the_corrected_tensor_stays_a_tensor():
+    """Equal ratios scale the whole tensor, so it turns with the crystal."""
+    simple = np.array([[2.0, 3.0, 4.0, 0.5, -0.4, 0.3]])
+    assert heat_flow.corrected(simple, np.full((1, 3), 1.1)) == pytest.approx(1.1 * simple)
+    out = heat_flow.corrected(simple, np.array([[1.0, 1.21, 1.44]]))[0]
+    assert out == pytest.approx([2.0, 3.63, 5.76, 0.5 * 1.1 * 1.2, -0.4 * 1.2, 0.3 * 1.1])
+
+
+def test_plans():
+    si = bulk('Si')
+    assert conduct.reach(si) == pytest.approx(4.6, abs=0.02)  # the third neighbours are 4.50 A apart
+    assert conduct.smallest(si, [4, 4, 4], 4.6) == [3, 3, 3] and conduct.smallest(si, [2, 2, 2], 4.6) == [
+        2,
+        2,
+        2,
+    ]
+    wide = conduct.widths(si)
+    assert wide * np.linalg.norm(np.cross(si.cell[1], si.cell[2])) == pytest.approx(si.get_volume())
+    assert conduct.snapshots(si, [3, 3, 3], 4.6) == 8
+    gan = S.primitive(S.from_dict(library.get('cur-GaN-wurtzite')))
+    n = conduct.snapshots(gan, [3, 3, 2], 4.0)
+    assert 3 * 72 * (n - 1) < 4 * conduct.unknowns(gan, [3, 3, 2], 4.0) <= 3 * 72 * n
+    x = gpaw_conduct.plan({}, S.to_dict(gan), {'snapshots': '5', 'reach': '3.5', 'supercell': [3, 3, 2]})
+    assert (x['snapshots'], x['reach'], x['inner'], x['atoms']) == (5, 3.5, True, [72, 72])
+
+
+def test_what_is_refused():
+    def errors(at):
+        p = advisor.advise(at, 'conduct', 'quick')['params']
+        return [x['text'] for x in advisor.validate(at, p, 'conduct') if x['level'] == 'error']
+
+    layer = mx2('MoS2', vacuum=8)
+    layer.pbc = (True, True, False)
+    molecule = Atoms('N2', [(0, 0, 0), (0, 0, 1.1)])
+    molecule.center(5)
+    for at in (layer, molecule):
+        assert any('repeat in all three directions' in t for t in errors(at))
+    assert not errors(bulk('Si'))
+
+
+def test_atoms_come_to_rest_first():
+    """Where symmetry leaves them free, the script moves them before anything else, and the estimate of the time counts it."""
+    from studio.engines import gpaw
+
+    gan = S.primitive(S.from_dict(library.get('cur-GaN-wurtzite')))
+    p = advisor.advise(gan, 'conduct', 'quick')['params']
+    text, _ = gpaw.script({'name': 'x', 'goal': 'conduct', 'params': p, 'structure': S.to_dict(gan)})
+    assert text.index('rested = downhill(atoms') < text.index('generate_displacements')
+    assert (
+        'rested = True'
+        in gpaw.script(
+            {
+                'name': 'x',
+                'goal': 'conduct',
+                'params': advisor.advise(bulk('Si'), 'conduct', 'quick')['params'],
+                'structure': S.to_dict(bulk('Si')),
+            }
+        )[0]
+    )
+    assert workflow.displaced(bulk('Si'), [3, 3, 3]) == 1

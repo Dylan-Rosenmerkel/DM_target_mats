@@ -144,23 +144,12 @@ def reference_grid(job, cell, flat=None):
     return tuple(n) if job['goal'] == 'ribbon' else (int(k[0]), int(k[1]), n[2])
 
 
-REACH = {'quick': 7.5, 'standard': 10.0, 'tight': 13.0}  # A: see repeats()
-MOVED = {'quick': 64, 'standard': 130, 'tight': 200}  # atoms in a cell with one displaced atom
-
-
-def repeats(sizes, atoms, flat, reach, most=math.inf):
-    """How often a cell is repeated until it reaches as far as `reach` (A) in every direction, or as far as `most` atoms allow.
-
-    sizes: how far one cell reaches along each axis. atoms: number in one cell. flat: axes across empty space, which are not repeated. Axes of
-    equal size get the same number, so the larger cell keeps the symmetry of the crystal.
-
-    Displaced atoms need this for sound: in silicon the forces that reach around a cell of 7.7 A make transverse sound half as fast as it is."""
-    sizes = np.round(sizes, 2)
-    while True:
-        n = [1 if i in flat else max(1, math.ceil(reach / x - 0.05)) for i, x in enumerate(sizes)]
-        if max(n) == 1 or atoms * math.prod(n) <= most:
-            return n
-        reach *= 0.97
+REACH = {'quick': 7.5, 'standard': 10.0, 'tight': 13.0}  # A: see structures.repeats()
+MOVED = {
+    'quick': 64,
+    'standard': 135,
+    'tight': 200,
+}  # atoms in a cell with one displaced atom; 135: 3 x 3 x 3 cells of Bi2Te3
 
 
 def flat_axes(at, goal):
@@ -178,7 +167,7 @@ def spacing_factor(kind, metal, goal):
     spacing of a metal, so metals get no such discount (speed/force_grid.py).
     """
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
-    if goal in ('phonons', 'heat', 'defect', 'barrier', 'dynamics', 'facets') and not metal:
+    if goal in ('phonons', 'heat', 'conduct', 'defect', 'barrier', 'dynamics', 'facets') and not metal:
         x *= 1.4
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}.get(goal, 1)
 
@@ -321,7 +310,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'functional',
                 'PBE for the first look and for band shapes. Then repeat the ground state with TB09 or HSE06 for the size of the gap.',
             )
-    elif goal in ('relax', 'eos', 'phonons', 'heat', 'elastic', 'dynamics'):
+    elif goal in ('relax', 'eos', 'phonons', 'heat', 'conduct', 'elastic', 'dynamics'):
         if vdw:
             f = 'vdW-DF-cx' if kind == 'layered' else 'PBE+D3'
             say('functional', vdw)
@@ -724,13 +713,13 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         elif (
             (
                 vdw
-                and goal in ('relax', 'eos', 'phonons', 'heat', 'elastic')
+                and goal in ('relax', 'eos', 'phonons', 'heat', 'conduct', 'elastic')
                 and (
                     r.get('disp') or r['id'].startswith(('vdW', 'optB', 'rev-vdW', 'BEEF', 'SCAN+rVV', 'rVV'))
                 )
             )
             or r['id'] == 'r2SCAN'
-            and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'heat', 'elastic', 'stability')
+            and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'heat', 'conduct', 'elastic', 'stability')
         ):
             fit = 'good'
         elif r.get('needs_U') and not mag and not set(els) & set(M.HUBBARD_L):
@@ -739,7 +728,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             fit, why = 'avoid', 'Exact exchange is wrong for metals.'
         elif (
             vdw
-            and goal in ('relax', 'eos', 'phonons', 'heat', 'elastic')
+            and goal in ('relax', 'eos', 'phonons', 'heat', 'conduct', 'elastic')
             and r['id'] in ('PBE', 'LDA', 'PBEsol')
         ):
             fit, why = (
@@ -774,11 +763,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         p['options'] = {'qgrid': [max(1, n // 2) for n in k]}
     if goal == 'migdal' and gap:
         p['options'] = {'gap_target': gap}
-    if goal in ('phonons', 'heat', 'dfpt'):
+    if goal in ('phonons', 'heat', 'conduct', 'dfpt'):
         # perturbation theory computes every momentum in the small cell, so only displaced atoms have to mind their number
         most = math.inf if goal == 'dfpt' else MOVED[quality]
         once = [0, 1, 2] if kind == 'molecule' else flat
-        n = repeats(at.cell.lengths(), len(at), once, REACH[quality], most)
+        n = S.repeats(at.cell[:], len(at), once, REACH[quality], most)
         p['options'] = {'qgrid' if goal == 'dfpt' else 'supercell': n}
     return {
         'params': p,
@@ -963,6 +952,15 @@ def validate(at, p, goal):
         elif S.empty_axes(at) and len(at) > 1:
             W(
                 'A single layer: only its lengths in the plane follow the temperature. Waves across the layer make it shrink when it is warmed, and they need a large supercell.'
+            )
+    if goal == 'conduct':
+        if S.empty_axes(at):
+            E(
+                'Made for crystals that repeat in all three directions. In a single layer or a chain collisions stop heat so rarely that the answer depends on its size.'
+            )
+        if en['id'] == 'gpaw' and not config.engines()['gpaw'].get('phono3py', True):
+            E(
+                'Needs the package phono3py next to GPAW. Install it with: conda install -c conda-forge phono3py, or pip install phono3py. Then start Studio again.'
             )
     if goal == 'facets':
         flat = S.empty_axes(at)

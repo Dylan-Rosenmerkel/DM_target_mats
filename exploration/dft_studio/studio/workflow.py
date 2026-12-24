@@ -17,6 +17,7 @@ from . import (
     berry,
     charges,
     cluster,
+    conduct,
     config,
     dynamics,
     edges,
@@ -162,8 +163,12 @@ GROUP = {
 
 
 def cube_like(at, length):
-    """Repeat counts that make all three edges at least about `length` A."""
-    return [max(1, int(round(length / x + 0.2))) for x in at.cell.lengths()]
+    """Repeat counts that make all three edges at least about `length` A, and keep the copies of an atom as far apart in a skewed cell."""
+    n = [max(1, int(round(length / x + 0.2))) for x in at.cell.lengths()]
+    flat = S.empty_axes(at)
+    if S.apart(at.cell[:] * np.array(n)[:, None], flat) < 0.75 * length:
+        n = S.repeats(at.cell[:], len(at), flat, length)
+    return n
 
 
 def defect(at, kind, a, length=10.0, dk=0.35):
@@ -873,6 +878,8 @@ def _summary(d, j, r):
             t = s['extra'].get('facets') and facets.headline(s['extra']['facets'])
         elif g == 'heat' and r.get('heat'):
             t = s['extra'].get('heat') and heat.headline(s['extra']['heat'])
+        elif g == 'conduct' and r.get('conduct'):
+            t = s['extra'].get('conduct') and conduct.headline(s['extra']['conduct'])
         elif g == 'stm' and r.get('pictures'):
             t = s['extra'].get('stm') and stm.headline(s['extra']['stm'])
         elif g == 'adsorb' and r.get('adsorb'):
@@ -1194,6 +1201,16 @@ def workload(job, at, npw, nb, nk, ne):
         moves = 1 + 0.6 * (8 if x['shape'] else 4 if x['inner'] else 0)
         each = displaced(at, x['supercell']) * solve(max(1, k // 4), n * npw, n * nb)
         return scf * moves * (len(heat.SIZES) + len(x['shaken'])) + len(x['shaken']) * each
+    if g == 'conduct':
+        from .engines import gpaw_conduct
+
+        x = gpaw_conduct.plan(p, job['structure'], o)
+        rest = scf * (1 + 0.6 * 6) if x['inner'] else 0
+        n, m = math.prod(x['supercell']), math.prod(x['shaken'])
+        k, q = (math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], x[c])) for c in ('supercell', 'shaken'))
+        pushed = displaced(at, x['supercell']) * solve(max(1, k // 4), n * npw, n * nb)
+        # a shaken crystal has no symmetry left but the reversal of time
+        return rest + pushed + x['snapshots'] * solve(max(1, math.ceil(q / 2)), m * npw, m * nb)
     if g == 'slab':
         return scf * 2
     if g == 'interface':

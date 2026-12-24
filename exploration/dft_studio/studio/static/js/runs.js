@@ -1076,6 +1076,7 @@ const DRAW = {
   },
   facets: (r, d) => facetsView(d.extra.facets, d.job.id),
   heat: (r, d) => heatView(d.extra.heat, d.job.id),
+  conduct: (r, d) => conductView(d.extra.conduct, d.job.id),
   stm: (r, d) => stmView(d),
   adsorb: (r, d) => adsorbView(d),
   film: squeezeView,
@@ -2105,6 +2106,8 @@ function nextSteps(d) {
       'heat',
       'Vibrations at several sizes: the length at room temperature, and why it grows.',
     );
+  if (['phonons', 'heat'].includes(g))
+    use('Heat conduction', 'conduct', 'How vibrations collide, and how much heat they carry.');
   if (g === 'phonons' || g === 'dfpt') use('Elastic constants', 'elastic', 'Checks the sound speeds.');
   if (g === 'converge') {
     const found = Object.entries(d.extra.recommend || {}).filter(([, v]) => v.converged);
@@ -2134,7 +2137,7 @@ function nextSteps(d) {
       'Uses this response in the Rate Lab.',
     ]);
   if (
-    ['phonons', 'heat', 'dfpt', 'dynamics'].includes(g) ||
+    ['phonons', 'heat', 'conduct', 'dfpt', 'dynamics'].includes(g) ||
     (g === 'magnetic' && (d.extra.magnetic || {}).kind !== 'none')
   )
     L.push([
@@ -2462,6 +2465,7 @@ const FIRST = {
   optics: ['optics-x'],
   phonons: ['phonons'],
   heat: ['heat', 'phonons'],
+  conduct: ['conduct', 'widths', 'phonons'],
   elastic: ['elastic'],
   slab: ['slab'],
   interface: ['interface'],

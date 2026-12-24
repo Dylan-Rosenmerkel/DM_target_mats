@@ -12,6 +12,7 @@ from . import (
     gpaw_adsorb,
     gpaw_barrier,
     gpaw_charges,
+    gpaw_conduct,
     gpaw_dynamics,
     gpaw_excited,
     gpaw_facets,
@@ -312,7 +313,7 @@ def script(job):
     # The error of the forces (eV/A) stays below 100 times this residual of the density: seen at every electron step of twelve solids, from Al to NiO + U
     if g in ('relax', 'eos', 'defect', 'barrier'):
         conv = {'density': min(1e-5, 1e-3 * float(p['fmax']))}
-    if g in ('phonons', 'heat', 'elastic'):
+    if g in ('phonons', 'heat', 'conduct', 'elastic'):
         conv = {'density': 1e-6 if g == 'elastic' else 3e-7}
     if (
         g == 'ribbon'
@@ -394,6 +395,8 @@ def script(job):
         ]
     if g == 'heat':
         gpaw_heat.imports(imp, job)
+    if g == 'conduct':
+        gpaw_conduct.imports(imp)
     if g == 'gw':
         imp.insert(imp.index('import time'), 'import shutil')
         imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0')
@@ -514,6 +517,8 @@ def script(job):
     text = '\n\n'.join(x.strip('\n') for x in H) + '\n\n\n' + B.strip('\n')
     if g in M.WANNIER:  # two more programs follow
         return text + "\n\nprogress(3, 6, 'Neighbours of every k-point')\n", plan
+    if g == 'conduct':  # heat_flow.py follows
+        return text + "\n\nprogress(TOTAL - 1, TOTAL, 'Collisions of the vibrations')\n", plan
     return text + "\n\nsave(finished=True, wall_s=time.time() - T0)\nprogress(1, 1, 'Finished')\n", plan
 
 
@@ -1295,6 +1300,7 @@ BODY = {
     'plasmon': gpaw_plasmon.plasmon,
     'ribbon': gpaw_ribbon.ribbon,
     'heat': gpaw_heat.heat,
+    'conduct': gpaw_conduct.conduct,
 }
 
 
@@ -1351,6 +1357,10 @@ def build(job):
         if plan['keep']:
             files['symmetry.py'], again = wannier.symmetry(job, plan['grid'])
             steps.append(again)
+    if job['goal'] == 'conduct':
+        more, step = gpaw_conduct.second(job['params'], job['structure'], job['params'].get('options') or {})
+        files.update(more)
+        steps.append(step)
     meta = {'plan': plan} if plan else {}
     if job['goal'].startswith('own_') and about['earlier']:
         meta['copies'] = own_calculations.copies(own_calculations.basis(job['extra']), about)
@@ -1361,6 +1371,8 @@ def collect(folder, job):
     r = read_json(os.path.join(folder, 'results.json'), {})
     if job['goal'] == 'stm' and r.get('stm') and not r.get('pictures'):
         r['pictures'] = stm.summary(r, folder)
+    if r.get('conduct'):
+        r['conduct'].update(read_json(os.path.join(folder, 'conduct.json'), {}))
     if job['goal'] in M.WANNIER and r.get('bands'):
         b = dict(r['bands'], e=r['bands']['e'][0])
         x = wannier.collect(folder, job['structure'], b, r.get('window'), job['meta']['plan']['first'])

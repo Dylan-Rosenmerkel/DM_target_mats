@@ -1,5 +1,7 @@
 """Cells, surfaces and junctions: geometry that every calculation relies on."""
 
+import itertools
+import math
 import os
 
 import numpy as np
@@ -257,3 +259,39 @@ def test_small_errors_are_averaged_away(cells):
     assert S.nearly(perfect) is None
     with pytest.raises(S.StructureError):
         T.edit(perfect, 'symmetrise', {})
+
+
+def test_the_nearest_copy_of_an_atom():
+    """Against a search through all lattice vectors, for skewed cells with and without empty space."""
+    rng = np.random.default_rng(3)
+    for i in range(60):
+        cell, flat = 4 * rng.normal(size=(3, 3)) + 3 * np.eye(3), [[], [2], [0], [1, 2]][i % 4]
+        if abs(np.linalg.det(cell)) < 30:
+            continue
+        steps = [range(-6, 7) if k not in flat else (0,) for k in range(3)]
+        vectors = np.array([n for n in itertools.product(*steps) if any(n)]) @ cell
+        assert S.apart(cell, flat) == pytest.approx(np.linalg.norm(vectors, axis=1).min())
+    assert S.apart(np.eye(3), [0, 1, 2]) == math.inf
+
+
+@pytest.mark.parametrize('name', ['cur-Bi2Te3-tetradymite', 'prj-SrSn2As2', 'cur-TaAs-taas', 'cur-P-blackp'])
+def test_copies_are_far_apart_in_skewed_cells_too(name):
+    """The edges of these cells are long and their differences short: 10.5 and 4.4 A in Bi2Te3, which one cell alone once passed for enough."""
+    at = S.primitive(S.from_dict(library.get(name)))
+    n = S.repeats(at.cell[:], len(at), [], 10.0, 135)
+    assert S.apart(at.cell[:] * np.array(n)[:, None]) > 9.8
+    p = advisor.advise(at, 'phonons')['params']
+    assert p['options']['supercell'] == n
+    big = S.primitive(at)
+    defect = workflow.defect(big, 'vacancy', {'index': 0, 'conventional': False})[0]
+    assert S.apart(defect.cell[:]) > 7.5
+
+
+def test_repeats():
+    cubic = 4.0 * np.eye(3)
+    assert S.repeats(cubic, 1, [], 10.0) == [3, 3, 3] and S.repeats(cubic, 1, [2], 10.0) == [3, 3, 1]
+    # as far as the atoms allow, and equal edges stay equal
+    assert S.repeats(cubic, 10, [], 10.0, 100) == [2, 2, 2] and S.repeats(cubic, 10, [], 10.0, 60) == [1, 1, 1]
+    # a long cell is repeated across its short edges only
+    assert S.repeats(np.diag([3.0, 4.0, 21.0]), 5, [], 10.0) == [4, 3, 1]
+    assert S.repeats(np.diag([12.0, 13.0, 14.0]), 500, [], 10.0, 100) == [1, 1, 1]

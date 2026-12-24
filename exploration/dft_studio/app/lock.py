@@ -19,7 +19,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 START = ['python=3.12', 'numpy', 'scipy', 'ase', 'spglib', 'pip', 'ca-certificates']
-PROGRAMS = ['gpaw=26.11.*=*openmpi*', 'qe=7.6', 'wannier90', 'openmpi', 'phonopy', 'dftd3-python']
+PROGRAMS = ['gpaw=26.11.*=*openmpi*', 'qe=7.6', 'wannier90', 'openmpi', 'phonopy', 'phono3py', 'dftd3-python']
 ABINIT = ['abinit=10']
 HAS_ABINIT = ('linux-64', 'osx-64')  # conda-forge has none for Apple's own chips
 SYSTEM = {

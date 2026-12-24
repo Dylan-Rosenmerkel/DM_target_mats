@@ -338,6 +338,9 @@ def run(j, r, extra):
     x = extra.get('heat')
     if x and 'T' in x:
         return _curve(x['T'], x['x'])
+    x = extra.get('conduct')
+    if x and 'ways' in x:
+        return _curve(x['T'], np.log(x['ways'][0]['kappa']).tolist())
     p = extra.get('phonons')
     if p:
         f = np.array(p['freq_meV'])

@@ -334,5 +334,5 @@ def test_supercells_reach_far_enough_and_keep_the_symmetry():
         pbc=True,
         scaled_positions=np.random.default_rng(1).random((9, 3)),
     )
-    n = advisor.repeats(quartz.cell.lengths(), 9, [], 13.0, 130)
+    n = S.repeats(quartz.cell[:], 9, [], 13.0, 130)
     assert n[0] == n[1] and 60 < 9 * np.prod(n) <= 130

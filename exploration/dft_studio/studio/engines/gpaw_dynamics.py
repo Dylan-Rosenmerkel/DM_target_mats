@@ -167,7 +167,7 @@ def repeat(s, o):
         return [1, 1, 1]
     flat = S.vacuum_axis(at)
     height = 1 / np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
-    return advisor.repeats(height, len(at), [flat], EDGE, MOST)
+    return S.repeats(np.diag(height), len(at), [flat], EDGE, MOST)
 
 
 def step(s, o):

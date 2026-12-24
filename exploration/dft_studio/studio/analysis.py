@@ -14,6 +14,7 @@ from . import (
     advisor,
     barrier,
     berry,
+    conduct,
     dynamics,
     edges,
     facets,
@@ -909,6 +910,7 @@ def sections(job, r, folder):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, valleys.sections, job, r, extra)
     out += part(extra, heat.sections, job, r, folder, extra)
+    out += part(extra, conduct.sections, job, r, extra)
     out += part(extra, X.sections, job, r, folder, extra)
     out += part(extra, dynamics.sections, job, r, folder, extra)
     out += part(extra, edges.sections, job, r, folder, extra)
@@ -1493,8 +1495,8 @@ def trust(job, r, st, extra):
             if x['stable']
             else f'Down to {x["min_meV"]:.1f} meV. Either the atoms or cell are not relaxed for this functional, the supercell is too small, or the crystal really distorts.',
         )
-        sc = np.array(r.get('supercell') or [1, 1, 1])[:, None] * at.cell[:]
-        L = min(np.linalg.norm(v) for v in sc)
+        flat = S.empty_axes(at)
+        L = S.apart(at.cell[:] * np.array(r.get('supercell') or [1, 1, 1])[:, None], flat)
         direct = bool(r.get('dfpt') or r.get('coupling'))
         text = f'Forces are followed out to {L:.1f} A.' if direct else f'Shortest repeat {L:.1f} A.'
         if L < 9.5:
@@ -1584,6 +1586,7 @@ def trust(job, r, st, extra):
         berry,
         ribbons,
         heat,
+        conduct,
     ):
         part(extra, topic.trust, job, r, extra, add)
     for topic in (fermi_surface, stability, facets, stm, adsorption):
@@ -1737,6 +1740,7 @@ def tables(job, r, extra):
     berry.tables(row, T, extra)
     ribbons.tables(row, T, extra)
     heat.tables(row, T, extra)
+    conduct.tables(row, T, extra)
     own_calculations.tables(r, row, T)
     own_hamiltonians.tables(r, row, T)
     X.tables(job, r, extra, row, T)

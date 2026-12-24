@@ -101,13 +101,11 @@ def room(at, base, step):
 
 # ---------------------------------------------------------------- start and end
 def _enlarged(at, q):
-    n = q.get('n') or [
-        max(1, math.ceil(float(q.get('length') or LENGTH) / x - 0.05)) for x in at.cell.lengths()
-    ]
     flat = S.vacuum_axis(at)
-    if flat is not None:
-        n[flat] = 1
-    return [int(x) for x in n], S.supercell(at, [int(x) for x in n])
+    flat = [] if flat is None else [flat]
+    n = q.get('n') or S.repeats(at.cell[:], len(at), flat, float(q.get('length') or LENGTH))
+    n = [1 if i in flat else int(x) for i, x in enumerate(n)]
+    return n, S.supercell(at, n)
 
 
 def _find(at, x):

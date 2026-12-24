@@ -522,7 +522,7 @@ def plates(at, most=12, area=110.0, strain=0.04):
 
 
 # ---------------------------------------------------------------- everything known about one material
-GOALS = ('stability', 'phonons', 'heat', 'dfpt', 'facets', 'elastic')
+GOALS = ('stability', 'phonons', 'heat', 'conduct', 'dfpt', 'facets', 'elastic')
 
 
 def finished(goals):
@@ -593,7 +593,7 @@ class Case:
         self.runs, *others = relatives(crystals)
         self.holds, self.shaken, seen = None, None, {}
         for i, found in zip(place, [self.runs, *others], strict=True):
-            for g in ('heat', 'phonons', 'dfpt'):
+            for g in ('heat', 'phonons', 'conduct', 'dfpt'):
                 v = vibrations(found[g]) if g in found else None
                 if v:
                     if i == 0:

@@ -728,7 +728,7 @@ The push of one atom must have died out where the repeated cell begins again. Hi
 | 4 × 4 × 4 | 128 | 5100 | 62 |
 | Measured | | 5840 | 64 |
 
-Studio therefore repeats the cell until it is 7.5, 10 or 13 Å long, for *Quick look*, *Standard* and *Tight*. The same holds for the momentum grid of perturbation theory. Trust a *Quick look* for the optical vibrations, not for sound or heat at low temperature.
+Studio therefore repeats the cell until every atom is 7.5, 10 or 13 Å away from its copies, for *Quick look*, *Standard* and *Tight*. The same holds for the momentum grid of perturbation theory. Trust a *Quick look* for the optical vibrations, not for sound or heat at low temperature.
 
 You can watch each vibration in 3D on the run page.
 `,
@@ -774,6 +774,43 @@ Without the electrons the free energy at 900 K would be off by 6 instead of 2 me
 - The functional sets the size at rest, and that error stays: PBE starts about 1 % too large, PBEsol is the usual choice here.
 - Low temperatures and soft layers need a large supercell. The slow, long waves count most there.
 - A cell with several free shapes follows the lowest energy at each size, not the lowest free energy. For strongly uneven crystals the split between the axes is therefore less certain than their sum.
+`,
+  },
+  {
+    id: 'conduct',
+    group: 'Properties',
+    title: 'Heat conduction',
+    text: `
+In an insulator heat travels as vibrations. If the bonds were perfect springs, a vibration would run through a perfect crystal for ever and heat would flow without any resistance. Real bonds are not perfect: they push back harder than they pull. So vibrations feel each other. **Two merge into one, or one splits into two**, and each collision can turn the flow around.
+
+The goal *Heat conduction* computes how often that happens.
+
+## How it works
+
+1. **Vibrations**, as in *Phonons*: one atom is pushed at a time.
+2. **Shaken crystals**: all atoms are moved at once by 0.03 Å in random directions, and DFT reads the forces. What springs cannot explain of them comes from three atoms acting together. Symmetry leaves few unknown numbers, 120 in silicon, so eight crystals are enough there.
+3. **Collisions**: from these numbers follows how often each vibration collides, and from that the flow of heat, the sum over all vibrations:
+
+$ κ = 1/V · sum of (heat capacity) × (speed)² × (lifetime)
+
+The last formula treats every collision as a full stop. Many are not: they pass the heat on in the same direction. The page shows both the simple sum and the exact answer. In diamond the difference is large, in most crystals a few per cent.
+
+## What you get
+
+- **Heat conduction at every temperature** and along every direction, with an error.
+- **Films and grains**: a slider for the size. Vibrations that travel farther than the grain is wide are stopped at its border. This is how thermoelectric materials are made worse conductors on purpose.
+- **Lifetimes of all vibrations**, warm and near absolute zero. In a cold dark-matter detector this is how fast a fresh vibration breaks up into sound.
+- **Widths of the lines** that Raman and neutron instruments see.
+
+## How far to trust it
+
+- **Mesh**: the longest waves carry a good part of the heat and fall through any mesh. Studio sums finer and finer meshes and adds the rest from the trend. The error on the page contains this.
+- **Forces**: each half of the shaken crystals must give the same answer. If not, shake more.
+- **Not included**: collisions of four vibrations (they matter in hot crystals and in some very good conductors), defects, and grain borders except in the slider. All of them make real crystals worse, so a good calculation usually lies above the measurement.
+- **Metals**: electrons carry most of the heat there. The page shows the part of the vibrations.
+- **Glassy crystals**: when vibrations collide before they reach the next atom, heat also hops from atom to atom. That part is missing, and the page warns.
+
+Relax the crystal first, or take a measured structure: a cell that is too large has softer bonds and conducts less.
 `,
   },
   {

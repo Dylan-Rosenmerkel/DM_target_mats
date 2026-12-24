@@ -28,7 +28,7 @@ interfaces, the toolbox, the Rate Lab and the finished example runs work with on
 pseudopotential file per element, which **Settings** fetches. For everything else at least one program. One conda environment holds everything:
 
 ```bash
-conda create -n studio -c conda-forge python=3.12 numpy scipy ase spglib phonopy h5py gpaw qe wannier90 dftd3-python
+conda create -n studio -c conda-forge python=3.12 numpy scipy ase spglib phonopy phono3py h5py gpaw qe wannier90 dftd3-python
 conda create -n abinit -c conda-forge abinit        # its own environment: it needs other library versions
 ```
 
@@ -54,7 +54,7 @@ one file that any other installation can read.
 | Page | Content |
 |---|---|
 | **Materials** | 615 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 244 further structure types, each entry a structure of its own (a test compares them all), with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
-| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 32 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
+| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 33 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment, an atom or a molecule on a surface, ribbons |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
 | **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere; stars and notes; a report page to print, with a methods paragraph and references |
@@ -121,6 +121,8 @@ studio/
   stability.py    formation energies, the convex hull, reactions
   synthesis.py    the same with heat and gases (data/thermo.json, from data/make_thermo.py), reactions between powders, first small crystals, plates to grow on
   heat.py         the size of a crystal at every temperature, its heat capacity, free energy and stiffness; engines/gpaw_heat.py computes what it needs
+  conduct.py      how well vibrations carry heat, in large crystals and small grains, and how long they live; engines/gpaw_conduct.py computes the
+                  forces, engines/heat_flow.py the collisions (needs phono3py)
   phase_space.py  corrects the electron-phonon coupling for the width of the Fermi surface
   summaries.py    remembers the one number of every finished run, so that lists open at once
   report.py       printable report, methods text, references
