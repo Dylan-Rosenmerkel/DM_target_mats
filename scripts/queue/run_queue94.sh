@@ -17,7 +17,7 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs|film_offset).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs|film_offset|site_deform).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
@@ -106,6 +106,13 @@ job mixed001 InP_BP_III $M --X InP --side III --wet BP --min-gap 0.01; states mi
 # 2026-12-24 04:1x UTC: AlSb|GaSb and AlSb|InSb put Ga(x)In(1-x)Sb at -0.01 to +0.01 eV on buried boron. How much arsenic brings it to -0.10? Steps to the two arsenides, calculated;
 # GaAs -> InAs -> InSb and GaAs -> GaSb also lead from the clean GaAs stack to the antimonides without AlSb, whose stack on silicon had no gap.
 film InAs InSb mean; film GaAs InAs mean; film GaAs GaSb mean
+# 2026-12-24 12:3x UTC: the two ways to InSb disagree by 0.35 eV (GaAs -> InAs -> InSb: -0.35 eV on buried boron, AlSb -> InSb: +0.01). Suspect: the potential at the atoms, taken as
+# fixed when a film is squeezed, moves with the volume, and differently in each material (AlSb on silicon is squeezed by 14 % in volume). Measured here in stacks of one material each.
+deform(){ python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/site_deform.json')) else 1)" 2>/dev/null && return
+  local k=$1; shift; log "volume shift $k"; nice -n 5 python $D/site_deform.py "$@" --np 4 > $DMT_WORK/queue94_deform_$k.log 2>&1 && log "volume shift done: $(tail -n1 $DMT_WORK/queue94_deform_$k.log)" || log "volume shift $k FAILED (see queue94_deform_$k.log)"
+}
+for X in AlSb GaAs; do deform $X --X $X; deform ${X}_on_si --X $X --on-si; done
+for X in InSb InAs GaSb InP GaP; do deform $X --X $X; done; deform InP_on_si --X InP --on-si
 # 2026-12-24 05:3x UTC: with boron next to the phosphorus an indium film has a filled level at +0.19 eV above Ev(Si) (GaP -0.11, GaAs +0.02), a hole trap; buried boron has none (-0.14).
 # Does the gallium contact, the choice for InAs, also get a deep level under an indium film? With gallium films it is at +0.09 to +0.14. Second line: with smearing, if the stack has no gap.
 job mixed001 InP_GaP_III $M --X InP --side III --wet GaP --min-gap 0.01; rm -f $M/InP_GaP_III.nogap
