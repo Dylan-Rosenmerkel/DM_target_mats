@@ -86,7 +86,8 @@ const lowered = t => t.replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]);
 const spaceGroup = t => (t || '').replace(/_(\d)/g, (_, n) => lowered(n));
 /* a title inside a sentence: "Band structure" -> "band structure"; names of people and shorthands keep their capital */
 const sentenceCase = t => t.replace(/^\w/, c => c.toUpperCase());
-const sentence = t => (/^.[a-z ]/.test(t) && !/^Migdal/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+const sentence = t =>
+  /^.[a-z ]/.test(t) && !/^(Migdal|Wannier)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
 const ATOMS = n => `${n} ${n === 1 ? 'atom' : 'atoms'}`;
 /* formula written as text: a_b, a^b, a_{long} -> subscripts and superscripts */
 function math(t) {

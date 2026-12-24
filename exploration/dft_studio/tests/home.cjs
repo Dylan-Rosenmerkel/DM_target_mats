@@ -33,7 +33,11 @@ const { chromium } = require('playwright');
     .waitFor(); // the estimates come a moment later
 
   /* another question, a setting typed by hand, and back to the suggested one */
-  await line('Question').locator('summary').click();
+  await line('Question').locator('summary').first().click();
+  assert((await page.locator('.asks .pick:visible').count()) < 8); // one group at a time, the others say what is in them
+  const group = name => page.locator(`.asks summary:has-text("${name}")`);
+  assert.match(await group('Electrons and light').innerText(), /density of states, .*Migdal effect/);
+  await group('Electrons and light').click();
   await page.click('.ask:has-text("Density of states")');
   await title('Density of states of MoS2');
   await line('Grid').locator('summary').first().click();
@@ -86,7 +90,10 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => /cutoff 1088 eV/.test(document.querySelector('.choices').innerText));
 
   /* a whole set, with one step left out */
-  await line('Question').locator('summary').click();
+  await line('Question').locator('summary').first().click();
+  if (await line('Question').locator('.asks').isHidden())
+    await line('Question').locator('summary').first().click();
+  await group('Several at once').click();
   await page.click('.pick:has-text("Characterise everything")');
   await title('MoS2: characterise everything');
   await page.waitForSelector('.cost:has-text("7 calculations")');
@@ -150,7 +157,10 @@ const { chromium } = require('playwright');
     await page.click('button.seek');
     await page.fill('dialog.seek input', text);
     const L = await page.$$eval('dialog.seek li b', L => L.map(e => e.innerText));
-    assert(L.slice(0, 2).some(x => x.startsWith(first)), `${text}: ${L.join(' | ')}`);
+    assert(
+      L.slice(0, 2).some(x => x.startsWith(first)),
+      `${text}: ${L.join(' | ')}`,
+    );
     await page.keyboard.press('Escape');
   }
 

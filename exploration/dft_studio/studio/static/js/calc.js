@@ -684,8 +684,10 @@ const GRIDS = {
 };
 const SECTIONS = [
   ['start', 'Start here'],
-  ['property', 'Properties'],
-  ['advanced', 'Beyond the basics'],
+  ['electrons', 'Electrons and light'],
+  ['atoms', 'Atoms, heat and stability'],
+  ['orbitals', 'Orbitals and topology'],
+  ['order', 'Magnets and superconductors'],
   ['own', 'Yours'],
 ];
 /* the fields of a goal; those of an added calculation come from its file */
@@ -1167,38 +1169,63 @@ class CalcPage {
         h('b', x.name),
         h('small', x.what),
       );
-    const now = d.mode === 'recipe' ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
+    const recipe = d.mode === 'recipe';
+    const now = recipe ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
+    /* the group of the present question is open; the others say what is in them */
+    const part = (title, names, open, body) =>
+      more(
+        title,
+        [...new Set(names.map(n => sentence(n.replace(/( \(|, ).*/, ''))))].join(', '),
+        () => h('div.picks', body()),
+        open,
+      );
+    const groups = SECTIONS.map(([group, title]) => {
+      const L = S.boot.goals.filter(g => g.group === group);
+      const open = !recipe && (group === 'start' || now.group === group);
+      return (
+        L.length > 0 &&
+        part(
+          title,
+          L.map(g => g.name),
+          open,
+          () => L.map(asked),
+        )
+      );
+    });
+    const recipes = recipesFor(d.material);
     return [
       h('p.muted', now.what),
-      ...SECTIONS.map(([group, title]) => [title, S.boot.goals.filter(g => g.group === group)])
-        .filter(([, L]) => L.length)
-        .map(([title, L]) => h('div', h('h3', title), h('div.picks', L.map(asked)))),
       h(
-        'div',
-        h('h3', 'Several at once, with one property sheet'),
-        h('div.picks', recipesFor(d.material).map(set)),
-      ),
-      d.material.character !== 'molecule' &&
-        h(
-          'div',
-          h('h3', 'Build something from it first'),
-          h(
-            'div.picks',
-            builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
-            d.material.info.flat
-              ? asked(goal('stm'))
-              : builder(
-                  'stm',
-                  'Microscope picture',
-                  'Cut it open and see what a tunnelling microscope shows.',
-                ),
-            builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
-            d.material.character === 'layered' &&
-              builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
-            builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
-            builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
-          ),
+        'div.asks',
+        groups,
+        part(
+          'Several at once, with one property sheet',
+          recipes.map(x => x.name),
+          recipe,
+          () => recipes.map(set),
         ),
+        d.material.character !== 'molecule' &&
+          part(
+            'Build something from it first',
+            ['Surface', 'Microscope picture', 'Interface', 'Defect or dopant', 'Hop'],
+            now.group === 'built',
+            () => [
+              builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
+              d.material.info.flat
+                ? asked(goal('stm'))
+                : builder(
+                    'stm',
+                    'Microscope picture',
+                    'Cut it open and see what a tunnelling microscope shows.',
+                  ),
+              builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
+              d.material.character === 'layered' &&
+                builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
+              builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
+              builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
+            ],
+          ),
+      ),
     ];
   }
 
@@ -1561,7 +1588,7 @@ class CalcPage {
                 : ' With it, one run shows the bands both ways.'),
           ),
         ),
-      goal(d.goal).group !== 'advanced' &&
+      !goal(d.goal).spinless &&
         check(
           'Magnetic (spin-polarised)',
           p.spin,

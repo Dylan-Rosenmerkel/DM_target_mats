@@ -44,7 +44,7 @@ def test_pages(base):
 def test_boot_describes_everything(base):
     b = json.loads(call(base, '/api/boot')[1])
     assert len(b['materials']) > 300 and len(b['functionals']) >= 40
-    assert {g['group'] for g in b['goals']} == {'start', 'property', 'advanced', 'built'}
+    assert {g['group'] for g in b['goals']} == {'start', 'electrons', 'atoms', 'orbitals', 'order', 'built'}
     assert b['examples']
 
 

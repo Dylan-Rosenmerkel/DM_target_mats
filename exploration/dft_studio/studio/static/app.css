@@ -1280,6 +1280,10 @@ button.hand:hover {
   grid-column: 1 / -1;
   font-size: 0.94rem;
 }
+/* the groups of questions: a closed one says what is in it */
+.asks > details.more[open] > summary .muted {
+  display: none;
+}
 /* sections inside a section */
 .inner > details.more {
   margin-left: 22px;

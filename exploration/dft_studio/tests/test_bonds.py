@@ -315,3 +315,28 @@ def test_without_ase():
     at = shaken(bulk('NaCl', 'rocksalt', a=5.6) * (2, 1, 1), 0.1)
     plain = Places(at.symbols, at.positions, at.cell[:])
     assert np.allclose(Bonds(plain).stiffness(), Bonds(at).stiffness())
+
+
+def test_atoms_that_are_held_never_move():
+    """An oxygen atom beside its place on copper, whose lower half stands for the crystal below: the same end as with BFGS, in far fewer steps."""
+    from ase.build import add_adsorbate, fcc111
+    from ase.constraints import FixAtoms
+    from ase.optimize import BFGS
+
+    def go(method):
+        at = fcc111('Cu', (2, 2, 4), vacuum=7)
+        add_adsorbate(at, 'O', 1.3, 'bridge')
+        at.positions[-1] += [0.15, 0.1, 0]
+        at.pbc = True
+        held = np.flatnonzero(at.positions[:, 2] < 10)
+        at.set_constraint(FixAtoms(held))
+        first = at.positions.copy()
+        at.calc = EMT()
+        way = method(at, logfile=None)
+        assert way.run(fmax=0.01, steps=200)
+        assert len(held) == 8 and np.array_equal(at.positions[held], first[held])
+        assert np.abs(at.positions - first).max() > 0.1
+        return at.get_potential_energy(), way.nsteps
+
+    (e, n), (e_bfgs, n_bfgs) = go(Downhill), go(BFGS)
+    assert e == pytest.approx(e_bfgs, abs=1e-3) and n < n_bfgs / 2

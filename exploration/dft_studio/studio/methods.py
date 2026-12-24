@@ -353,7 +353,7 @@ GOALS = [
     },
     {
         'id': 'dos',
-        'group': 'property',
+        'group': 'electrons',
         'name': 'Density of states',
         'icon': 'dos',
         'q': 'How many states are there at each energy?',
@@ -370,7 +370,7 @@ GOALS = [
     },
     {
         'id': 'eos',
-        'group': 'property',
+        'group': 'atoms',
         'name': 'Equation of state',
         'icon': 'eos',
         'q': 'What are its lattice constant and stiffness?',
@@ -379,7 +379,7 @@ GOALS = [
     },
     {
         'id': 'optics',
-        'group': 'property',
+        'group': 'electrons',
         'name': 'Dielectric and loss function',
         'icon': 'optics',
         'q': 'How does it absorb energy?',
@@ -387,7 +387,7 @@ GOALS = [
     },
     {
         'id': 'phonons',
-        'group': 'property',
+        'group': 'atoms',
         'name': 'Phonons',
         'icon': 'phonons',
         'q': 'How do the atoms vibrate? Is the structure stable?',
@@ -396,7 +396,7 @@ GOALS = [
     },
     {
         'id': 'dynamics',
-        'group': 'property',
+        'group': 'atoms',
         'name': 'Atoms in motion',
         'icon': 'dynamics',
         'q': 'What do the atoms do when it is hot: swing, wander or melt?',
@@ -405,7 +405,7 @@ GOALS = [
     },
     {
         'id': 'elastic',
-        'group': 'property',
+        'group': 'atoms',
         'name': 'Elastic constants',
         'icon': 'elastic',
         'q': 'How stiff is it, and in which directions?',
@@ -465,7 +465,7 @@ GOALS = [
     },
     {
         'id': 'dfpt',
-        'group': 'advanced',
+        'group': 'atoms',
         'name': 'Vibrations and electric response (DFPT)',
         'icon': 'dfpt',
         'q': 'How do the atoms and the electrons answer a small push or an electric field?',
@@ -474,7 +474,7 @@ GOALS = [
     },
     {
         'id': 'tc',
-        'group': 'advanced',
+        'group': 'order',
         'name': 'Superconductivity',
         'icon': 'tc',
         'q': 'Does it superconduct, and below which temperature?',
@@ -483,7 +483,7 @@ GOALS = [
     },
     {
         'id': 'tddft',
-        'group': 'advanced',
+        'group': 'electrons',
         'name': 'Excitations (TDDFT, BSE)',
         'icon': 'tddft',
         'q': 'Which energies can it absorb once electrons and holes feel each other?',
@@ -491,7 +491,7 @@ GOALS = [
     },
     {
         'id': 'plasmon',
-        'group': 'advanced',
+        'group': 'electrons',
         'name': 'Plasmons',
         'icon': 'plasmon',
         'q': 'How do its electrons swing together?',
@@ -499,7 +499,7 @@ GOALS = [
     },
     {
         'id': 'wannier',
-        'group': 'advanced',
+        'group': 'orbitals',
         'name': 'Wannier functions',
         'icon': 'wannier',
         'q': 'Which bonds and orbitals are the bands made of?',
@@ -507,7 +507,7 @@ GOALS = [
     },
     {
         'id': 'edges',
-        'group': 'advanced',
+        'group': 'orbitals',
         'name': 'Edges and surfaces',
         'icon': 'edges',
         'q': 'Which states live where the crystal ends?',
@@ -515,7 +515,7 @@ GOALS = [
     },
     {
         'id': 'gw',
-        'group': 'advanced',
+        'group': 'electrons',
         'name': 'Quasiparticle gap (GW)',
         'icon': 'gw',
         'q': 'How much energy does it take to add or remove an electron?',
@@ -523,7 +523,7 @@ GOALS = [
     },
     {
         'id': 'topology',
-        'group': 'advanced',
+        'group': 'orbitals',
         'name': 'Topological class',
         'icon': 'topology',
         'q': 'Is it a topological insulator?',
@@ -531,7 +531,7 @@ GOALS = [
     },
     {
         'id': 'magnetic',
-        'group': 'advanced',
+        'group': 'order',
         'name': 'Magnetic order',
         'icon': 'magnetic',
         'q': 'Which way do its magnetic moments point, and up to which temperature?',
@@ -540,7 +540,7 @@ GOALS = [
     },
     {
         'id': 'stability',
-        'group': 'property',
+        'group': 'atoms',
         'name': 'Stability',
         'icon': 'stability',
         'q': 'Is it stable, or would it fall apart into something else?',
@@ -549,7 +549,7 @@ GOALS = [
     },
     {
         'id': 'facets',
-        'group': 'property',
+        'group': 'atoms',
         'name': 'Faces and shape of the crystal',
         'icon': 'facets',
         'q': 'Which faces does the crystal show?',
@@ -558,7 +558,7 @@ GOALS = [
     },
     {
         'id': 'transport',
-        'group': 'property',
+        'group': 'electrons',
         'name': 'Conductivity and mobility',
         'icon': 'transport',
         'q': 'How easily do charge and heat move through it?',
@@ -566,7 +566,7 @@ GOALS = [
     },
     {
         'id': 'migdal',
-        'group': 'advanced',
+        'group': 'electrons',
         'name': 'Migdal effect',
         'icon': 'migdal',
         'q': 'Which electrons come loose when a nucleus is struck?',
@@ -606,6 +606,12 @@ SPINLESS = (
     'migdal',
     *WANNIER,
 )  # goals set up without magnetic moments
+for _g in GOALS:
+    _g['spinless'] = _g['id'] in (
+        *SPINLESS,
+        'plasmon',
+        'magnetic',
+    )  # nothing to choose: without moments, or with them always
 NEEDS_ENERGY = (
     'relax',
     'converge',

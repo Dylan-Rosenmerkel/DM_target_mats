@@ -192,9 +192,9 @@ class Bonds:
         self.learned = H - springs
         return H
 
-    def straighten(self, start, turns=6):
+    def straighten(self, start, turns=6, held=()):
         """Move the atoms until every spring has the value that a step, which began with the vectors `start`, meant to first order. Straight steps along
-        a turn stretch the bonds; this takes the stretch out, by a fit that needs no DFT."""
+        a turn stretch the bonds; this takes the stretch out, by a fit that needs no DFT. held: atoms that stay where they are."""
         at = self.atoms
         meant = self.values(start) + self.slopes(start) @ (self.vectors() - start).ravel()
         goal = at.positions.copy()
@@ -203,7 +203,9 @@ class Bonds:
             off = meant - self.values(d)
             if not len(off) or abs(off).max() < 1e-4:
                 return
-            G = self.slopes(d) @ self.moves(d)[:, : at.positions.size]
+            G = (self.slopes(d) @ self.moves(d)[:, : at.positions.size]).tolil()
+            G[:, coordinates(held)] = 0
+            G = G.tocsr()
             force = G.T @ (self.k * off) + SLACK * self.free * (goal - at.positions).ravel()
             hold = (G.T @ sparse.diags(self.k) @ G).toarray() + SLACK * np.eye(force.size)
             at.set_positions(at.positions + np.linalg.solve(hold, force).reshape(-1, 3))
@@ -279,6 +281,11 @@ def corrected(H, move, change):
     return H + np.outer(off, off) / (off @ move)
 
 
+def coordinates(atoms):
+    """The places of these atoms in a list of all coordinates x1, y1, z1, x2, ..."""
+    return (3 * np.array(atoms, int)[:, None] + np.arange(3)).ravel()
+
+
 def longest(move):
     """The longest way of an atom, A."""
     return float(np.linalg.norm(np.reshape(move, (-1, 3)), axis=1).max())
@@ -335,16 +342,19 @@ class Walk:
     Humps: many crystals start where the energy curves down in some direction, such as an oxide in its most symmetric form. That is learned as it is.
     Smooth energies: they come from the forces along the step, because the energy itself jumps when a cell changes its number of plane waves."""
 
-    def __init__(self, atoms, put=None, cell=None):
-        """put(x) places the atoms, and the cell when x has three more rows."""
+    def __init__(self, atoms, put=None, cell=None, held=()):
+        """put(x) places the atoms, and the cell when x has three more rows. held: atoms that never move."""
+        self.held = held
         self.bonds, self.put = Bonds(atoms, cell), put or atoms.set_positions
         self.radius, self.last = START, None
         self.scale = np.ones(3 * len(atoms) + (0 if cell is None else 9))
         if cell is not None:
             self.scale[-9:] = ACROSS / cell
+        self.moving = np.setdiff1d(np.arange(len(self.scale)), coordinates(held))
 
     def next(self, x, forces):
-        """x: where the atoms are (and the strain), as put() takes it. forces: those of the calculation there, eV/A."""
+        """x: where the atoms are (and the strain), as put() takes it. forces: those of the calculation there, eV/A, on the
+        atoms that are held too: what happens to them tells about the springs."""
         uphill = -np.ravel(forces)
         if self.last is not None:
             before, uphill_before, start, hoped = self.last
@@ -360,7 +370,8 @@ class Walk:
                 x, uphill = before, uphill_before
                 self.put(x)
         H, start = self.bonds.stiffness(), self.bonds.vectors()
-        move = best_step(H, uphill, self.radius, self.scale)
+        move, way = np.zeros(len(H)), self.moving
+        move[way] = best_step(H[np.ix_(way, way)], uphill[way], self.radius, self.scale[way])
         self.last = x, uphill, start, -move @ uphill - move @ H @ move / 2
         self.put(x + move.reshape(-1, 3))
-        self.bonds.straighten(start)
+        self.bonds.straighten(start, held=self.held)
