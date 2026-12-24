@@ -117,7 +117,7 @@ def test_antimonide_film_on_buried_boron():
     assert 5 * (sym.count('P') + sym.count('Sb')) + 3 * (sym.count('B') + sym.count('Al')) + 4 * 20 == 160       # two electrons per bond, 80 bonds
 
 
-def test_deeper_contact_atom_adds_the_same_shift_under_both_films():
+def test_deeper_contact_atom_adds_the_same_shift_under_all_films():
     import json
-    d = json.load(open(M.RES)); x = [d[f + '_BP_III_sub']['strain']['dEv_av'] - d[f + '_BP_III']['strain']['dEv_av'] for f in ('GaP', 'GaAs')]
-    assert all(-0.54 < v < -0.47 for v in x) and abs(x[0] - x[1]) < 0.03
+    d = json.load(open(M.RES)); x = [d[f + '_BP_III_sub']['strain']['dEv_av'] - d[f + '_BP_III']['strain']['dEv_av'] for f in ('GaP', 'GaAs', 'InP')]
+    assert all(-0.54 < v < -0.47 for v in x) and max(x) - min(x) < 0.03

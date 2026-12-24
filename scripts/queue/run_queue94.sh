@@ -106,6 +106,10 @@ job mixed001 InP_BP_III $M --X InP --side III --wet BP --min-gap 0.01; states mi
 # 2026-12-24 04:1x UTC: AlSb|GaSb and AlSb|InSb put Ga(x)In(1-x)Sb at -0.01 to +0.01 eV on buried boron. How much arsenic brings it to -0.10? Steps to the two arsenides, calculated;
 # GaAs -> InAs -> InSb and GaAs -> GaSb also lead from the clean GaAs stack to the antimonides without AlSb, whose stack on silicon had no gap.
 film InAs InSb mean; film GaAs InAs mean; film GaAs GaSb mean
+# 2026-12-24 05:3x UTC: with boron next to the phosphorus an indium film has a filled level at +0.19 eV above Ev(Si) (GaP -0.11, GaAs +0.02), a hole trap; buried boron has none (-0.14).
+# Does the gallium contact, the choice for InAs, also get a deep level under an indium film? With gallium films it is at +0.09 to +0.14. Second line: with smearing, if the stack has no gap.
+job mixed001 InP_GaP_III $M --X InP --side III --wet GaP --min-gap 0.01; rm -f $M/InP_GaP_III.nogap
+job mixed001 InP_GaP_III $M --X InP --side III --wet GaP --smear; states mixed001/InP_GaP_III
 if [ ! -f $M/refs3.done ]; then
   log "strain corrections"; nice -n 5 python $D/strain_refs.py --np 4 > $DMT_WORK/queue94_refs3.log 2>&1 && touch $M/refs3.done && log "strain corrections done" || log "strain corrections FAILED (see queue94_refs3.log)"
 fi
