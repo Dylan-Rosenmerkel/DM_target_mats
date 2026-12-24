@@ -1341,7 +1341,7 @@ def build(job):
             wannier.step('wannier', 'Localising the orbitals'),
         ]
         if plan['keep']:
-            files['symmetry.py'], again = wannier.symmetry(job)
+            files['symmetry.py'], again = wannier.symmetry(job, plan['grid'])
             steps.append(again)
     return {'files': files, 'steps': steps, 'meta': {'plan': plan} if plan else {}}
 

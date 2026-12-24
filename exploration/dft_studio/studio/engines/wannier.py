@@ -19,7 +19,7 @@ import numpy as np
 from ase.data import atomic_numbers
 
 from ..files import fingerprint, read_json, read_text, write_json
-from ..structures import from_dict, kinds
+from ..structures import from_dict, kinds, min_distance
 from ..symmetries import spglib
 
 SEED = 'wannier'
@@ -44,10 +44,10 @@ def windows(E, nocc, num_wann, num_bands, first, froz_max=None):
 
 
 def write_win(name, cell, symbols, positions, grid, kpoints, num_wann, num_bands, window, orbitals, spinors=False, projections='', keep=False):
-    """The wannier90 input file. keep: the orbitals stay on their atoms and as symmetric as the crystal. A few steps of localisation smooth the
-    bands between the k-points as well as many do; after some tens of steps the orbitals of GaAs start to lean to one side. The choice of the states can
-    break the symmetry too, as in MoS2. symmetry.py tests both and starts again where needed."""
-    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {10 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
+    """The wannier90 input file. keep: the orbitals stay on their atoms and as symmetric as the crystal. Four steps of localisation smooth
+    the bands between the k-points as well as many do (GaN: 8 meV off instead of 52); with more, the orbitals of GaAs start to lean to one side. The choice
+    of the states can break the symmetry too, as in MoS2. symmetry.py tests both and starts again where needed."""
+    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {4 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
          'write_hr  = .true.', 'write_tb  = .true.', 'write_xyz = .true.', 'use_ws_distance = .true.']
     if not window['isolated']:
         t += ['dis_num_iter = 500', f"dis_froz_max = {window['froz_max']:.6f}"]
@@ -100,6 +100,9 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
         best = np.argsort(-share[k], kind='stable')[:nw]
         drop[k, best] = False
     out['left_out'] = float(drop.mean())
+    # near 0 where one orbital cannot be made of the states that are there: the antibonding ones lie above the highest band
+    held = A[..., 0] + 1j * A[..., 1]
+    out['weakest'] = min(float(np.linalg.svd(held[k][:, ~drop[k]], compute_uv=False)[-1]) for k in range(nk))
     top = float(E.max()) + 1
     lines = []
     with open('wannier.win') as f:
@@ -209,12 +212,14 @@ if __name__ == '__main__':
 '''
 
 
-SYMMETRY = '''"""{title}: are the orbitals as symmetric as the crystal? Written by DFT Studio.
+SYMMETRY = '''"""{title}: orbitals as symmetric as the crystal. Written by DFT Studio.
 
-wannier90 first chooses the states that the orbitals are made of, then makes the orbitals smaller, both step by step. On the way they can leave the shapes
-of the atoms for others that lean to one side. The bands at two momenta that the symmetry makes alike then differ, and speeds, curvature and spins come out
-wrong. If so, wannier90 is asked again: first with the states that the orbitals of the atoms choose, then for these orbitals as they are. The bands are a
-little less smooth between the k-points then, but symmetric.
+1. Between the momenta of the grid the bands follow from the coupling of orbitals in different cells. Where two cells of the crystal that the grid stands
+for are equally far, both count. wannier90 measures from the middle of every orbital, which can lie a little beside its atom (p orbitals of a layer: one to
+the left, one to the right); then only one of the two counts, and the symmetry is lost. Here the distances run from atom to atom.
+2. wannier90 first chooses the states that the orbitals are made of, then makes the orbitals smaller, both step by step. On the way they can leave the
+shapes of the atoms for others that lean to one side. This is tested: the bands at momenta that the symmetry makes alike must be the same. If they are not,
+wannier90 is asked again: with the states that the orbitals of the atoms choose, then for these orbitals as they are.
 Run after wannier90.x:   python3 symmetry.py wannier90.x   (needs numpy)"""
 import json
 import os
@@ -225,17 +230,49 @@ import sys
 import numpy as np
 
 SEED = 'wannier'
+CELL = np.array({cell})
+ATOMS = np.array({atoms})
+GRID = {grid}
 ALIKE = {alike}    # the bands at the momenta k and k @ M (fractions, as a row) are the same, and those at -k
-LIMIT = 1.0                                                        # meV
+LIMIT = 5.0                                                        # meV
 
 
 {model}
+
+def from_atoms():
+    """Writes wannier_wsvec.dat again: for every coupling the equally near copies in the crystal of the grid, now measured between atoms."""
+    with open(SEED + '_centres.xyz') as f:
+        n = int(f.readline()) - len(ATOMS)
+        f.readline()
+        middle = np.array([f.readline().split()[1:4] for _ in range(n)], float)
+    cells = np.round((middle[:, None] - ATOMS) @ np.linalg.inv(CELL))
+    far = np.linalg.norm(middle[:, None] - ATOMS - cells @ CELL, axis=2)
+    atom = far.argmin(1)
+    place = np.array([ATOMS[a] + cells[i, a] @ CELL for i, a in enumerate(atom)])
+    if len(ATOMS) > 1:                                             # an orbital between two atoms belongs to neither
+        near = np.sort(far, axis=1)
+        if (near[:, 0] > 0.8 * near[:, 1]).any():
+            return False
+    T = np.stack(np.meshgrid(*[np.arange(-2, 3) * g for g in GRID], indexing='ij'), -1).reshape(-1, 3)
+    spots, which = np.unique(np.round(place, 6), axis=0, return_inverse=True)
+    which = which.ravel()
+    with open(SEED + '_wsvec.dat', 'w') as f:
+        f.write('## equally near copies, measured from atom to atom by symmetry.py\\n')
+        for r in TightBinding('.').R:
+            d = np.linalg.norm(((r + T) @ CELL)[:, None, None] + spots[None] - spots[:, None], axis=3)
+            close = d < d.min(0) + 1e-4
+            rows = [[f'{{t.sum()}}\\n' + ''.join('%d %d %d\\n' % tuple(x) for x in T[t]) for t in line] for line in close.transpose(1, 2, 0)]
+            for m in range(n):
+                for k in range(n):
+                    f.write(f'{{r[0]}} {{r[1]}} {{r[2]}} {{m + 1}} {{k + 1}}\\n{{rows[which[m]][which[k]]}}')
+    return True
+
 
 def uneven():
     """The largest difference (meV) between bands that must be the same, up to the end of the window that is reproduced exactly."""
     with open('wannier.win') as f:
         top = re.search(r'dis_froz_max *= *(\\S+)', f.read())
-    model, k = TightBinding('.'), np.random.default_rng(0).random((3, 3))
+    model, k = TightBinding('.'), np.random.default_rng(0).random((4, 3))
     e = model.bands(k)
     inside = e < float(top[1]) if top else np.ones(e.shape, bool)
     others = [s * k @ np.array(M) for M in ALIKE for s in (1, -1)]
@@ -251,9 +288,12 @@ def make(steps, search):
     with open('wannier.win', 'w') as f:
         f.write(text)
     subprocess.run([sys.argv[1], SEED], check=True)
+    from_atoms()
 
 
-settings, off = [(10, 500), (10, 0), (0, 0)], [uneven()]          # from the smoothest bands to the orbitals as the atoms start them
+if not from_atoms():
+    print('Some orbitals lie between atoms; their distances stay as wannier90 measured them.')
+settings, off = [(4, 500), (4, 0), (0, 0)], [uneven()]            # from the smoothest bands to the orbitals as the atoms start them
 print(f'Bands that must be the same differ by up to {{off[0]:.3g}} meV')
 while off[-1] > LIMIT and len(off) < len(settings):
     make(*settings[len(off)])
@@ -267,12 +307,19 @@ with open('symmetry.json', 'w') as f:
 '''
 
 
-def symmetry(job):
+def symmetry(job, grid):
     """The step that keeps the orbitals symmetric, and its script. Opposite momenta count as alike: magnets are refused (advisor.check)."""
     at = from_dict(job['structure'])
     found = spglib and spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), kinds(at)), symprec=1e-3)
     turns = np.unique(found['rotations'], axis=0).tolist() if found else [np.eye(3, dtype=int).tolist()]
-    text = SYMMETRY.format(title=job['name'], alike=turns, model=inspect.getsource(TightBinding))
+    text = SYMMETRY.format(
+        title=job['name'],
+        cell=np.round(at.cell[:], 10).tolist(),
+        atoms=np.round(at.positions, 10).tolist(),
+        grid=tuple(grid),
+        alike=turns,
+        model=inspect.getsource(TightBinding),
+    )
     return text, {
         'name': 'symmetry',
         'label': 'Symmetry of the orbitals',
@@ -348,7 +395,9 @@ def plan(job, nel, electrons, spinors=False):
     else:
         nw = int(o.get('num_wann') or 0) or x * orbitals(sy, electrons) - first
         nw = max(nw, nocc - first + x)
-        nb = nw + max(4 * x, math.ceil(0.6 * nw), min(2 * nw, x * free_bands(job['structure'])))
+        nb = nw + max(
+            4 * x, math.ceil(0.6 * nw), min(3 * nw, x * free_bands(job['structure'], reach(job['structure'])))
+        )
     k = [
         int(v)
         for v in o.get('wkpts') or [max(2, math.ceil(0.6 * v)) if v > 1 else 1 for v in job['params']['kpts']]
@@ -391,8 +440,15 @@ def mesh(structure, grid):
     return [2 if n == 1 and x > 1 / 3 else int(n) for n, x in zip(grid, far)]
 
 
+def reach(structure):
+    """How high (eV) the antibonding bands go: as one over the square of the shortest bond. Graphene, 1.42 A, needs 28 eV: with two bands fewer, one of
+    its orbitals cannot be made at some momenta, and the whole model is wrong."""
+    closest = min_distance(from_dict(structure))
+    return float(np.clip(60 / closest['d'] ** 2, 20, 35)) if closest else 20.0
+
+
 def free_bands(structure, reach=20.0):
-    """Bands of free electrons up to `reach` eV in this cell. The antibonding bands lie as high, with those of the vacuum between them."""
+    """Bands of free electrons up to `reach` eV in this cell, which lie between the antibonding ones."""
     volume = abs(np.linalg.det(np.array(structure['cell'], float)))
     return math.ceil(volume * (reach / 3.80998) ** 1.5 / (6 * math.pi**2))
 

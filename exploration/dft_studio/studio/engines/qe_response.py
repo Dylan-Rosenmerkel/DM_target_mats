@@ -169,7 +169,7 @@ def build_wannier(D, job, nel, bands):
         D.steps.append(_script('window', 'Choosing the states that take part'))
     D.steps.append(W.step('wannier', 'Localising the orbitals'))
     if n['keep']:
-        D.files['symmetry.py'], again = W.symmetry(job)
+        D.files['symmetry.py'], again = W.symmetry(job, n['grid'])
         D.steps.append(again)
     if D.soc:
         D.files['spin.py'] = W.SPIN.replace('{title}', job['name'])

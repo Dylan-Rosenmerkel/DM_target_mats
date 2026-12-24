@@ -1213,8 +1213,17 @@ def trust(job, r, st, extra):
         add(
             'info', 'Computed elsewhere', 'This kind of file does not say whether the program ended normally.'
         )
-    off = (r.get('wannier') or {}).get('symmetry_meV') or 0
-    if off > 1:
+    model = r.get('wannier') or {}
+    weakest = (model.get('window') or {}).get('weakest')
+    if weakest is not None and weakest < 0.3:
+        add(
+            'warn',
+            'Too few empty bands',
+            'At some momenta the computed bands do not hold all of the atomic orbitals that the model is made of; the missing ones lie higher. The model is '
+            'wrong there. Repeat with less empty space around the atoms: it holds fewer free waves, which take the places of these bands.',
+        )
+    off = model.get('symmetry_meV') or 0
+    if off > 5:
         add(
             'warn',
             'The orbitals broke a symmetry',

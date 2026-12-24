@@ -292,15 +292,16 @@ def test_orbitals_that_lean_to_one_side_are_made_again(tmp_path):
         return 'test\n1\n5\n1 1 1 1 1\n' + ''.join(f'{a} {b} {c} 1 1 {t} 0.0\n' for a, b, c, t in rows)
 
     square = {'cell': [[3, 0, 0], [0, 3, 0], [0, 0, 9]], 'atoms': [['Si', 0, 0, 0.0]], 'pbc': [True] * 3}
-    text, step = W.symmetry({'name': 'test', 'structure': square})
+    text, step = W.symmetry({'name': 'test', 'structure': square}, [3, 3, 1])
+    (tmp_path / 'wannier_centres.xyz').write_text('2\n\nX 0.1 0.0 0.0\nSi 0.0 0.0 0.0\n')
     assert step['cmd'] == ['@studio', 'symmetry.py', '@wannier90']
     (tmp_path / 'symmetry.py').write_text(text)
     program = tmp_path / 'program'  # what wannier90 would give after so many steps for (size, states)
     for given, tried, used in (
-        ({(10, 500): 0.5}, 1, [10, 500]),
-        ({(10, 500): 0.6, (10, 0): 0.5}, 2, [10, 0]),
-        ({(10, 500): 0.6, (10, 0): 0.7, (0, 0): 0.5}, 3, [0, 0]),
-        ({(10, 500): 0.7, (10, 0): 0.6, (0, 0): 0.8}, 3, [10, 0]),  # none is right: the best one
+        ({(4, 500): 0.5}, 1, [4, 500]),
+        ({(4, 500): 0.6, (4, 0): 0.5}, 2, [4, 0]),
+        ({(4, 500): 0.6, (4, 0): 0.7, (0, 0): 0.5}, 3, [0, 0]),
+        ({(4, 500): 0.7, (4, 0): 0.6, (0, 0): 0.8}, 3, [4, 0]),  # none is right: the best one
     ):
         program.write_text(
             f"""#!{sys.executable}
@@ -311,8 +312,8 @@ open('wannier_hr.dat', 'w').write({ {k: model(x, 0.5) for k, x in given.items()}
 """
         )
         program.chmod(0o755)
-        (tmp_path / 'wannier.win').write_text('num_iter  = 10\ndis_num_iter = 500\ndis_froz_max = 9.0\n')
-        (tmp_path / 'wannier_hr.dat').write_text(model(given[10, 500], 0.5))
+        (tmp_path / 'wannier.win').write_text('num_iter  = 4\ndis_num_iter = 500\ndis_froz_max = 9.0\n')
+        (tmp_path / 'wannier_hr.dat').write_text(model(given[4, 500], 0.5))
         subprocess.run([sys.executable, 'symmetry.py', str(program)], cwd=tmp_path, check=True)
         out = json.loads((tmp_path / 'symmetry.json').read_text())
         assert len(out['tried_meV']) == tried and out['steps'] == used and out['meV'] == min(out['tried_meV'])
@@ -320,3 +321,49 @@ open('wannier_hr.dat', 'w').write({ {k: model(x, 0.5) for k, x in given.items()}
         assert (tmp_path / 'wannier_hr.dat').read_text() == model(
             given[tuple(used)], 0.5
         )  # the files belong to it
+
+
+def test_distances_run_from_atom_to_atom(tmp_path, monkeypatch):
+    """Two p orbitals of one atom, a little to its left and to its right. In a crystal of two by two cells the neighbours on both sides are equally near,
+    and both must count for every pair; measured between the middles of the orbitals only one would."""
+    monkeypatch.chdir(tmp_path)
+    square = {'cell': [[3, 0, 0], [0, 3, 0], [0, 0, 9]], 'atoms': [['Si', 0, 0, 0.0]], 'pbc': [True] * 3}
+    R = [(0, 0, 0), (1, 0, 0), (1, 1, 0)]
+    with open('wannier_hr.dat', 'w') as f:
+        f.write('test\n2\n3\n1 1 1\n')
+        f.writelines(f'{a} {b} {c} {m} {n} 0.1 0.0\n' for a, b, c in R for n in (1, 2) for m in (1, 2))
+    with open('wannier_centres.xyz', 'w') as f:
+        f.write('3\n\nX 0.2 0.0 0.0\nX -0.2 3.0 0.0\nSi 0.0 0.0 0.0\n')  # the second one in the next cell
+    text = W.symmetry({'name': 'test', 'structure': square}, [2, 2, 1])[0]
+    space = script(text[: text.index('def make(')])
+    assert space['from_atoms']() is True
+    s = W.TightBinding('.').shifts
+    many = {(int(i), int(m), int(n)): int(k) for i, m, n, k in s[:, :4]}
+    assert [many[1, m, m] for m in (0, 1)] == [2, 2] and [many[2, m, m] for m in (0, 1)] == [4, 4]
+    assert [many[0, m, m] for m in (0, 1)] == [1, 1]
+    ends = sorted(tuple(int(x) for x in np.array(R[1]) + row[4:]) for row in s if tuple(row[:3]) == (1, 0, 0))
+    assert ends == [(-1, 0, 0), (1, 0, 0)]
+    # an orbital in a bond has no atom of its own
+    square['atoms'].append(['Si', 0.5, 0, 0])
+    with open('wannier_centres.xyz', 'w') as f:
+        f.write('4\n\nX 0.75 0.0 0.0\nX 0.0 0.0 0.0\nSi 0.0 0.0 0.0\nSi 1.5 0.0 0.0\n')
+    text = W.symmetry({'name': 'test', 'structure': square}, [2, 2, 1])[0]
+    assert script(text[: text.index('def make(')])['from_atoms']() is False
+
+
+def test_a_missing_orbital_is_noticed(tmp_path, monkeypatch):
+    """Graphene with 24 bands: at some momenta one antibonding orbital lies above all of them."""
+    monkeypatch.chdir(tmp_path)
+    E = np.array([[-1.0, 1.0, 5.0, 9.0]] * 2)
+    share = np.zeros((2, 4, 2))
+    share[:, 0, 0] = share[0, 1, 1] = 0.8
+    share[1, 1, 1] = 0.01
+    states(tmp_path, E, share)
+    out = script(W.SETTLE)['settle']({'isolated': False, 'vbm': -1.0, 'cbm': 1.0, 'froz_max': 2.0})
+    assert out['weakest'] == pytest.approx(0.1)
+    layer = S.to_dict(graphene(vacuum=7.5))
+    plan = W.plan({'goal': 'edges', 'structure': layer, 'params': {'kpts': [6, 6, 1]}}, 8, {'C': 4})
+    assert plan['num_bands'] >= 32  # with 30 bands the smallest share is 0.0, with 32 it is 0.96
+    assert W.reach(layer) == pytest.approx(60 / 1.42**2, abs=0.5)
+    wide = {**layer, 'cell': [[2 * x for x in row] for row in layer['cell']]}
+    assert W.reach(wide) == 20
