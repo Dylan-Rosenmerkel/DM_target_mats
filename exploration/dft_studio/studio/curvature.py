@@ -70,18 +70,20 @@ class Bloch:
         k = np.atleast_2d(np.asarray(k, float))
         return [k[i : i + CHUNK] for i in range(0, len(k), CHUNK)]
 
-    def states(self, k, filled=None, more=()):
+    def states(self, k, filled=None, more=(), only=None):
         """What the bands do at the momenta k: a dictionary of arrays
 
         e [k, band] (eV), v [k, band, 3]: slope (eV A), W [k, band, 3]: curvature (A^2), s [k, band, 3]: spin, from -1 to 1 (None without
         spin-orbit coupling), and with a number of filled bands, or a Fermi energy as a float, sea [k, 3]: curvature of all filled states together.
 
-        more: 'current' adds J [k, band, 3, 3] (A^2), the same as W for a current along a of spin c with the field along b, J[..., c, ab];
-        'light' adds the chance p [k, empty, filled, 2] that light turning counter-clockwise or clockwise in the x-y plane lifts an electron."""
-        parts = [self._states(q, filled, more) for q in self._parts(k)]
+        more: 'J' [k, band, 3] (A^2) is the same as W for a current of the spin along x, y or z, with current and field along the other two;
+        'p' [k, empty, filled, 2] is the chance that light turning counter-clockwise or clockwise in the x-y plane lifts an electron.
+        only: these alone besides the energies, which saves time."""
+        want = {*(('v', 'W', 's') if only is None else only), *more, *(() if filled is None else ('sea',))}
+        parts = [self._states(q, filled, want) for q in self._parts(k)]
         return {x: None if parts[0][x] is None else np.concatenate([p[x] for p in parts]) for x in parts[0]}
 
-    def _states(self, k, filled, more=()):
+    def _states(self, k, filled, want):
         phase = np.exp(2j * np.pi * (k @ self.T.T))
         h = self._sum(phase, self.H)[:, 0]
         e, U = np.linalg.eigh((h + h.conj().swapaxes(1, 2)) / 2)
@@ -92,7 +94,9 @@ class Bloch:
             x = (x + x.conj().swapaxes(2, 3)) / 2
             return u.conj().swapaxes(2, 3) @ x @ u
 
-        dH, A, W = bar(self.dH), bar(self.r), bar(self.curl)
+        spin = self.S is not None and want & {'s', 'J'}
+        dH, A, S = bar(self.dH), bar(self.r), bar(self.S) if spin else None
+        W = bar(self.curl) if want & {'W', 'sea'} else None
         gap = e[:, None, :] - e[:, :, None]  # E_m - E_n at [n, m]
         apart = np.abs(gap) > SAME
         D = dH * np.where(apart, 1 / np.where(apart, gap, 1), 0)[:, None]
@@ -100,21 +104,20 @@ class Bloch:
         out = {
             'e': e,
             'v': diagonal(dH).swapaxes(1, 2),
-            'W': self._loop(D, A, W).swapaxes(1, 2),
-            's': None if self.S is None else diagonal(bar(self.S)).swapaxes(1, 2),
+            'W': self._loop(D, A, W).swapaxes(1, 2) if 'W' in want else None,
+            's': None if S is None else diagonal(S).swapaxes(1, 2),
             'sea': None,
         }
-        if more:
+        if want & {'J', 'p'}:
             v = dH - 1j * gap[:, None] * A  # the whole velocity, i [H, r]
-        if 'current' in more:
-            S, over = bar(self.S), np.where(apart, 1 / np.where(apart, gap, 1) ** 2, 0)
-            J = np.empty((*e.shape, 3, 3), np.float32)
-            for c in range(3):
-                for i, (a, b) in enumerate(PAIRS):
-                    j = (S[:, c] @ v[:, a] + v[:, a] @ S[:, c]) / 2
-                    J[:, :, c, i] = -2 * np.einsum('knm,kmn,knm->kn', j, v[:, b], over).imag
-            out['J'] = J
-        if 'light' in more:
+        if 'J' in want:
+            over = np.where(apart, 1 / np.where(apart, gap, 1) ** 2, 0)
+            out['J'] = np.empty((*e.shape, 3), np.float32)
+            for c, (a, b) in enumerate(PAIRS):
+                j = S[:, c] @ v[:, a]
+                j = (j + j.conj().swapaxes(1, 2)) / 2  # both are Hermitian
+                out['J'][:, :, c] = -2 * (j * v[:, b].conj() * over).imag.sum(2)
+        if 'p' in want:
             up, low = slice(filled, None), slice(0, filled)
             out['p'] = np.stack([np.abs(v[:, 0, up, low] + x * v[:, 1, up, low]) ** 2 for x in (1j, -1j)], -1)
         if filled is not None:
@@ -246,7 +249,7 @@ def chern(model, filled, n=60, flat=2):
     grid = [1 if i == flat else n for i in range(3)]
     k = even(grid) * [i != flat for i in range(3)]
     B = 2 * np.pi * np.linalg.inv(model.cell).T
-    return float(model.states(k, filled)['sea'].mean(0) @ np.cross(B[a], B[b]) / (2 * np.pi))
+    return float(model.states(k, filled, only=())['sea'].mean(0) @ np.cross(B[a], B[b]) / (2 * np.pi))
 
 
 def fermi_level(model, filled, grid):
@@ -256,26 +259,42 @@ def fermi_level(model, filled, grid):
     return float((e[n - 1] + e[n]) / 2)
 
 
-def hall(model, fermi, grid, spin=False):
-    """Hall conductivity at the Fermi energies [m] (eV) from an even grid of momenta, and its uncertainty: half the difference of the two interleaved
+def one_of_two(grid):
+    """Which momenta k of an even grid to visit where -k has the same to say (True), and how many each one then stands for."""
+    n = np.prod(grid)
+    first = (
+        np.arange(n) <= np.arange(n)[::-1]
+    )  # the grid is its own mirror image: -k has the opposite place in the list
+    return first, np.where(np.arange(n) == n - 1 - np.arange(n), 1, 2)[first]
+
+
+def hall(model, fermi, grid, spin=False, reversal=False):
+    """Hall conductivity at the Fermi energies [m] (eV) from an even grid of momenta, and its uncertainty: half the difference of two interleaved
     halves of the grid.
 
-    -> two arrays [m, 3] (S/cm): the anomalous part for (yz, zx, xy), current along the first axis and field along the second. spin: [m, 3, 3] in
-    (hbar / e) S/cm, the current of the spin along x, y, z instead of charge."""
+    -> two arrays [m, 3] (S/cm): the anomalous part for (yz, zx, xy), current along the first axis and field along the second. spin: in
+    (hbar / e) S/cm, the current of the spin along (x, y, z) instead of charge, for the same pairs of axes. reversal: a crystal without magnetism,
+    where -k gives the same current of spin as k."""
     fermi = np.atleast_1d(np.asarray(fermi, float))
-    name, more = ('J', ('current',)) if spin else ('W', ())
-    half = (np.indices(grid).sum(0) % 2).ravel()
+    name = 'J' if spin else 'W'
+    # neighbours belong to different halves, k and its mirror images to the same one: else the halves would agree by symmetry, however coarse the grid
+    half = sum(np.abs(2 * i + 1 - g) // 2 for i, g in zip(np.indices(grid), grid)).ravel() % 2
+    k, weight = even(grid), np.ones(np.prod(grid))
+    if spin and reversal:
+        some, weight = one_of_two(grid)
+        k, half = k[some], half[some]
     sums, start = [0, 0], 0
-    for q in model._parts(even(grid)):
-        x = model.states(q, more=more)
-        filled = (x['e'][:, None] < fermi[:, None]).astype(float)
+    for q in model._parts(k):
+        x = model.states(q, only=(name,))
+        here = slice(start, start + len(q))
+        filled = (x['e'][:, None] < fermi[:, None]) * weight[here, None, None]
         for i in (0, 1):
-            m = half[start : start + len(q)] == i
-            sums[i] = sums[i] + np.einsum('kmn,kn...->m...', filled[m], x[name][m], optimize=True)
+            m = half[here] == i
+            sums[i] = sums[i] + np.einsum('kmn,knc->mc', filled[m], x[name][m], optimize=True)
         start += len(q)
     scale = -CONDUCTANCE * 1e8 / abs(np.linalg.det(model.cell)) / (2 if spin else 1)
-    halves = [scale * s / max(1, (half == i).sum()) for i, s in enumerate(sums)]
-    return scale * (sums[0] + sums[1]) / len(half), np.abs(halves[0] - halves[1]) / 2
+    halves = [scale * s / max(1, weight[half == i].sum()) for i, s in enumerate(sums)]
+    return scale * (sums[0] + sums[1]) / weight.sum(), np.abs(halves[0] - halves[1]) / 2
 
 
 def drift(curvature, field=1e6):

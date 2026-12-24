@@ -188,7 +188,7 @@ def test_spin_hall_conductivity():
     """The spin carried across the field by the two spins of a two-dimensional topological insulator is e / 2 pi, or e^2 / h in units of hbar / e."""
     m = kane_mele()
     s = C.hall(m, 0.0, (60, 60, 1), spin=True)[0][0]
-    assert abs(s[2, 2]) == pytest.approx(C.CONDUCTANCE / (2 * np.pi) / 20e-8, rel=5e-3)
+    assert abs(s[2]) == pytest.approx(C.CONDUCTANCE / (2 * np.pi) / 20e-8, rel=5e-3)
     assert np.abs(s[:2]).max() < 1e-3 and np.abs(C.hall(m, 0.0, (30, 30, 1))[0]).max() < 1e-3
 
 
@@ -203,14 +203,26 @@ def test_uncertainty_of_the_hall_conductivity():
         assert 0.3 * wrong < np.sqrt((error**2).mean()) < 10 * wrong
 
 
+@pytest.mark.parametrize('grid', [(20, 20, 1), (20, 21, 1), (21, 21, 1)])
+def test_uncertainty_of_a_current_of_spin(grid):
+    """Without magnetism k and -k say the same. On a grid with one even side they are an odd number of steps apart: two halves that take turns from one
+    momentum to the next would then agree perfectly, and the uncertainty would be nothing. One of each pair is enough."""
+    m = kane_mele(0.05, 0.1)
+    levels = np.linspace(-1.5, 1.5, 13)
+    exact = C.hall(m, levels, (300, 300, 1), spin=True, reversal=True)[0][:, 2]
+    y, error = C.hall(m, levels, grid, spin=True)
+    wrong = np.sqrt(((y[:, 2] - exact) ** 2).mean())
+    assert 0.2 * wrong < np.sqrt((error[:, 2] ** 2).mean()) < 10 * wrong
+    for a, b in zip((y, error), C.hall(m, levels, grid, spin=True, reversal=True)):
+        assert b == pytest.approx(a, rel=1e-4, abs=1e-4 * np.abs(y).max())
+
+
 def test_velocity_between_bands():
     """The curvature is also a sum over the other bands, with the whole velocity between them; that holds for a model that is complete."""
     m = honeycomb(0.8, 0.12, 0.7)
     m.S = C.Bloch._flat(np.tile(np.eye(2), (len(m.T), 3, 1, 1)) * (m.T == 0).all(1)[:, None, None, None])
-    x = m.states([(0.31, 0.3, 0), (0.1, 0.4, 0)], more=('current',))
-    assert x['J'][:, :, 0] == pytest.approx(
-        x['W'], rel=1e-4, abs=1e-4
-    )  # a spin of one everywhere: charge itself
+    x = m.states([(0.31, 0.3, 0), (0.1, 0.4, 0)], more=('J',))
+    assert x['J'] == pytest.approx(x['W'], rel=1e-4, abs=1e-4)  # a spin of one everywhere: charge itself
 
 
 def test_light_that_turns():
@@ -218,7 +230,7 @@ def test_light_that_turns():
     m = honeycomb(1.0)
     K = [(1 / 3, 1 / 3, 0), (2 / 3, 2 / 3, 0), (1 / 3, 2 / 3, 0), (2 / 3, 1 / 3, 0)]
     K = [k for k, e in zip(K, m.energies(K)) if e[1] - e[0] < 1.001]
-    p = m.states(K, 1, ('light',))['p'][:, 0, 0]
+    p = m.states(K, 1, ('p',))['p'][:, 0, 0]
     share = (p[:, 0] - p[:, 1]) / p.sum(1)
     assert sorted(share) == pytest.approx([-1, 1], abs=1e-6)
     W = m.states(K)['W'][:, 0, 2]

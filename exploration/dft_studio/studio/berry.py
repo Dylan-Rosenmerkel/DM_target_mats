@@ -16,7 +16,7 @@ from . import valleys as V
 from .files import fingerprint, stored
 from .symmetries import spglib
 
-VERSION = 1
+VERSION = 2
 BUDGET = 25.0  # s for the momenta of one evaluation; decides how many there are
 NEAR = 4  # bands shown on either side of the gap or the Fermi level
 SMALL = 0.05  # A^2: less curvature than this is none
@@ -142,7 +142,7 @@ def compute(job, r, folder):
     zone = m.energies(C.even(even_grid(m.cell, run.flat, 2500 if run.flat is not None else 5000)))
     gap = float(zone[:, n].min() - zone[:, n - 1].max())
     metal = gap < 5e-3
-    grid = run.grid(lambda k: m.states(k, n), 20000)
+    grid = run.grid(lambda k: m.states(k, n, only=()), 20000)
     level = C.fermi_level(m, n, grid) if metal else None
     out = {
         'layer': run.flat is not None,
@@ -161,7 +161,7 @@ def compute(job, r, folder):
     x = m.states(k, sea)
     e, W = x['e'], C.levels(x['e'], x['W'])
     s = None if x['s'] is None else C.levels(e, x['s'])
-    light = m.states(k, n, ('light',))['p'] if run.flat is not None and not metal else None
+    light = m.states(k, n, only=('p',))['p'] if run.flat is not None and not metal else None
     zero = level if metal else None
     if not metal:
         spots = {'top': run.edge(n - 1, 1), 'bottom': run.edge(n, -1)}
@@ -184,8 +184,11 @@ def compute(job, r, folder):
         for i, (a, q) in enumerate(zip(names, k))
     ]
     if not run.none:
-        q = np.concatenate([run._still(C.even(grid) - 0.5), k])
-        f = run.along(m.states(q, sea)['sea'])
+        q = C.even(grid) - 0.5
+        if not run.magnetic:
+            q = q[C.one_of_two(grid)[0]]  # at -k the opposite
+        q = np.concatenate([run._still(q), k])
+        f = run.along(m.states(q, sea, only=())['sea'])
         size = np.abs(f) if f.ndim == 1 else np.linalg.norm(f, axis=1)
         i = int(size.argmax())
         most, value = q[i], f[i]
@@ -205,10 +208,16 @@ def compute(job, r, folder):
     return out
 
 
+def _speed(v):
+    """Three digits, written out: 11,000 m/s."""
+    v = float(f'{v:.3g}')
+    return f'{v:,.0f} m/s' if v >= 100 else f'{v:g} m/s'
+
+
 def _uneven(run, k, W, sea):
     """How far the model is from what holds at -k in a crystal without magnetism: the opposite curvature. As a share of the largest curvature there."""
     some = np.argsort(np.abs(W) if W.ndim == 1 else np.linalg.norm(W, axis=1))[:: -max(1, len(W) // 200)]
-    back = run.along(run.model.states(-k[some], sea)['sea'])
+    back = run.along(run.model.states(-k[some], sea, only=())['sea'])
     return float(np.abs(W[some] + back).max() / max(np.abs(W[some]).max(), 1e-9))
 
 
@@ -275,11 +284,8 @@ def _sweep(run, x, spin):
     middle = 0.0 if x['metal'] else x['gap'] / 2
     room = 1.0 if x['metal'] else x['gap'] / 2 + 0.6
     E = np.linspace(middle - room, middle + room, 81)
-    more = ('current',) if spin else ()
-    grid = run.grid(lambda k: m.states(k, more=more), 30000)
-    y, error = C.hall(m, E + zero, grid, spin)
-    if spin:
-        y, error = (np.stack([v[:, c, c] for c in range(3)], 1) for v in (y, error))
+    grid = run.grid(lambda k: m.states(k, only=('J' if spin else 'W',)), 30000)
+    y, error = C.hall(m, E + zero, grid, spin, reversal=not run.magnetic)
     unit = 'S/cm'
     if run.flat is not None:
         height = abs(np.linalg.det(m.cell)) / np.linalg.norm(
@@ -439,7 +445,7 @@ def sections(job, r, folder, extra):
                 'Largest curvature of the filled states',
                 _value(W['W']),
                 'A^2',
-                f'At {W["name"]}. In a field of 1 V per micrometre these electrons drift sideways with {C.drift(_length(W["W"])):.3g} m/s',
+                f'At {W["name"]}. In a field of 1 V per micrometre these electrons drift sideways with {_speed(C.drift(_length(W["W"])))}',
             )
         )
     I += [i for side in ('top', 'bottom') for i in _edge_items(x, side, item)]

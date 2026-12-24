@@ -152,7 +152,7 @@ def test_two_spins(run):
         and np.abs(np.array(h['y'])[:, :2]).max() < 1e-3
     )
     exact = (
-        C.hall(kane_mele(0.05, 0.6), 0.0, (90, 90, 1), spin=True)[0][0, 2, 2]
+        C.hall(kane_mele(0.05, 0.6), 0.0, (90, 90, 1), spin=True)[0][0, 2]
         * 20e-8
         / (C.CONDUCTANCE / (2 * np.pi))
     )
@@ -249,3 +249,12 @@ def test_every_field_of_the_report(run):
     text = report._berry(job['params'], {}, r, {}, job)
     assert '[@wannierhall]' in text and '[@spinhall]' in text
     assert {'wannierhall', 'spinhall'} <= set(report.WORKS)
+
+
+def test_speeds_are_written_out():
+    assert [B._speed(v) for v in (11043.0, 1500.4, 14.27, 0.0)] == [
+        '11,000 m/s',
+        '1,500 m/s',
+        '14.3 m/s',
+        '0 m/s',
+    ]
