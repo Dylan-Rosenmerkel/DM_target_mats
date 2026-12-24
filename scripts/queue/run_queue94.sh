@@ -121,6 +121,10 @@ job mixed001 InP_GaP_III $M --X InP --side III --wet GaP --smear; states mixed00
 if [ ! -f $M/refs3.done ]; then
   log "strain corrections"; nice -n 5 python $D/strain_refs.py --np 4 > $DMT_WORK/queue94_refs3.log 2>&1 && touch $M/refs3.done && log "strain corrections done" || log "strain corrections FAILED (see queue94_refs3.log)"
 fi
+# 2026-12-24 17:1x UTC: three films put InAs on the gallium contact at -0.10 to -0.11 eV. The level under the indium film is deep (+0.26 eV), which costs 3-10 % of the holes but no temperature
+# (worst is a level at half of Ec(film) - Ev(Si)). Two checks: the level of one contact alone, and the contact without phosphorus (Ga-As), as InAs would really start on it.
+thick mixed001/InP_GaP_III
+job mixed001 InP_GaAs_III $M --X InP --side III --wet GaAs --min-gap 0.01; states mixed001/InP_GaAs_III
 job dipole001 Ge $W --X Ge --cov 0
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1

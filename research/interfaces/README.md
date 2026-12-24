@@ -1165,6 +1165,15 @@ strained Ge film: -0.04 eV against silicon, and about +0.60 eV without the layer
 as in pure silicon.** So its shift can be added to a line-up without recalculating it for each film. A relaxed Ge film (+0.50 eV) would end near -0.15 eV, where holes flow into silicon. Measured layers of this
 kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so this is a test of the method.
 
+**2026-12-24, the gallium contact under an indium film (`InP_GaP_III`), and what a deep level really costs.**
+- Line-up of InP: -0.548 eV (strain route), -0.592 (atom route, before the volume correction). Carried to InAs with the corrected steps, **three films now give the same InAs|Si(100) line-up on the gallium contact: -0.112 (from GaP), -0.104 (GaAs), -0.103 eV (InP).**
+  With the InAs gap of 0.42 eV, Ec(InAs) - Ev(Si) = 0.31 eV. The spread says nothing about errors all three share (PBE + HSE, the unstrained-film step), still of the order of 0.1 eV.
+- The filled contact level sits at +0.26 eV (thin silicon; GaP +0.09, GaAs +0.13): indium makes it deep on the gallium contact too.
+- **A deep level is not a dark-current problem.** The slower of the two steps Ev(Si) -> level -> Ec(film) sets the rate, so the worst level is the one halfway up. At 0.31 eV: 56 K without a level, 51 K for a level at 0.26, 30 K at 0.15, 41 K at 0.09 eV (`t_max`). The price is the holes it catches on the way to silicon:
+  3 % (optical-phonon coupling 6.6e8 eV/cm) to 8 % (12e8), nearly independent of depth, one-phonon capture only (`capture`). Those holes are lost, not delayed: escape at 40 K takes longer than any exposure.
+- So the thin GaP start layer planned for this case is dropped: a shallower level near 0.13 eV would lower the limit to about 34 K. By the same count InAs on the direct boron contact is not excluded by its level (+0.19 eV, 37 K), but by its line-up: -0.07 to -0.01 eV, too close to zero.
+- Open: the level of one contact alone (`InP_GaP_III`, thick silicon), and the contact without phosphorus (`InP_GaAs_III`), both queued; mismatch defects (11.6 %) are not in any of these numbers.
+
 ## 4. Next steps (in order)
 
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
