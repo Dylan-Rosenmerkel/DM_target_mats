@@ -133,7 +133,8 @@ def _task(g, p, o, K, meta):
     path = ',\n    '.join('(' + ', '.join(f'{v:.9g}' for v in k) + ')' for k in K)
     filled = math.ceil(meta['nel'] / 2)
     empty = int(o.get('empty') or max(8, round(0.6 * filled)))
-    out = f'path = [\n    {path},\n]\nrun.bands(path, empty={empty}, masses={o.get("masses") is not False})'
+    more = ', density=True' if g == 'scf' and o.get('density', True) else ''
+    out = f'path = [\n    {path},\n]\nrun.bands(path, empty={empty}, masses={o.get("masses") is not False}{more})'
     if g == 'bands' and o.get('film') in FILM:
         way, reach = FILM[o['film']]
         reach = float(o.get('film_reach') or 100 * reach) / 100

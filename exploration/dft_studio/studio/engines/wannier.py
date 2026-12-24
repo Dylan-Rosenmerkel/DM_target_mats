@@ -17,11 +17,10 @@ import re
 import numpy as np
 from ase.data import atomic_numbers
 
-from ..files import data, fingerprint, read_json, read_text, write_json
+from ..files import fingerprint, read_json, read_text, write_json
 
 SEED = 'wannier'
 BOHR = 0.529177210903
-VALENCE = data('valence')
 READING = 1  # goes up when collect() reads the files differently
 
 # Used inside the scripts of a job (GPAW: calc.py, Quantum ESPRESSO: prepare.py), so that the choice is visible and can be edited there.

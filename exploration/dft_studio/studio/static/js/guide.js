@@ -117,7 +117,7 @@ Silicon takes a minute or two. After that try a whole set such as "Characterise 
 - **Crystals**: click an atom for its place, a second one for the distance, a third for the angle. *Polyhedra* shows how the atoms around each metal atom share corners, edges and faces.
 - **Bands in 3D**, on the page of a ground state, a density of states or a run of the built-in engine: the energy above a plane of momenta, and the valleys where the first electrons and holes collect.
 - **Elastic constants**: how stiff the crystal is, and how fast sound runs, in every direction.
-- **Electron density**: a surface of one value, or a cut that you can move through the cell.
+- **Bonds and charges**, on the page of a ground state: where electrons gathered when the atoms bonded, electron pairs, and the space that belongs to each atom; as a surface or as a cut that you can move through the cell.
 
 Click a body to read its value there.
 
@@ -230,7 +230,7 @@ The full list with references, costs and what each one is bad at is on the [Meth
     text: `
 All plane-wave programs solve the same equations. With the same functional and good settings they agree: for silicon with PBE on the same grid, GPAW, Quantum ESPRESSO and ABINIT gave gaps of 0.688, 0.682 and 0.683 eV here. Choose by features and convenience.
 
-- **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09.
+- **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09. The files for Li, Be and Ga leave out a shell that matters, which made GaN 1.4 % too large; Studio makes better ones at the start of a run.
 - **Quantum ESPRESSO**: fast and parallel. Best for large cells, self-consistent spin-orbit coupling and DFPT vibrations. You need one pseudopotential file per element.
 - **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses. For crystals with up to about ten atoms, without magnetism or spin-orbit coupling. [How it works](#/guide/builtin).
 - **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
@@ -439,6 +439,56 @@ Where two lines cross, the defect changes its charge. That crossing is its level
 - **Formation energy** depends on how the crystal was grown (the chemical potentials μ). The levels do not.
 
 The number of free carriers at a given temperature follows from the level depths, the masses and the doping: see the calculator at the bottom of the Defects page.
+`,
+  },
+  {
+    id: 'bonds',
+    group: 'Properties',
+    title: 'Bonds and charges',
+    text: `
+Any ground state from GPAW, Quantum ESPRESSO or the built-in engine shows this under **Bonds and charges**. No extra calculation is needed.
+
+## Where electrons went
+
+The picture is the density of the crystal minus that of the same atoms standing side by side without bonding. Electrons gather in the blue places and leave the orange ones. Blue between two atoms is a covalent bond. Blue around one atom and orange around its neighbour means that one took electrons from the other.
+
+## What is the charge of an atom?
+
+There is no single answer, because electrons of a crystal do not carry the name of an atom. Studio gives two common ones:
+
+- **Bader**: space is cut along the valleys of the density, so each atom gets a body of its own. *The space of one atom* shows it.
+- **Hirshfeld**: every point is shared among the atoms in the ratio of their free densities. These charges are several times smaller.
+
+| | Bader | Hirshfeld |
+| --- | --- | --- |
+| Mg in MgO | +1.71 | +0.34 |
+| Li in LiF | +0.90 | +0.18 |
+| Ga in GaN | +1.58 | +0.36 |
+| Mo in MoS2 | +1.18 | +0.22 |
+| Si in silicon | 0 | 0 |
+
+(PBE. GPAW and Quantum ESPRESSO agree within 0.02 in both columns.)
+
+Neither is the oxidation number: magnesium in MgO counts as +2, and no way of dividing electrons gives exactly that. Compare charges of one kind only. A trend between two materials says more than a single number.
+
+## What kind of bond?
+
+*Electron pairs* draws the electron localisation function. It asks how strongly an electron keeps others of the same spin away. **1** is a perfect pair, **0.5** the even electron gas of a simple metal, and near **0** there is hardly an electron to share. *Along a bond* reads it where two atoms meet:
+
+| Where the atoms meet | What it means | Example |
+| --- | --- | --- |
+| above 0.7 | covalent: a shared pair | Si 0.95 |
+| 0.2 to 0.7, one atom charged | polar covalent | GaAs 0.55 |
+| below 0.2, atoms charged | ionic | MgO 0.05 |
+| around 0.5 in a metal | metallic | Al 0.6 |
+
+The limits are a convention, and real bonds pass smoothly from one kind into the next.
+
+## Settings that matter
+
+- Charges settle quickly: the *quick* settings are good to about 0.02 electrons.
+- They depend little on the functional, but a gap that is wrongly closed changes them.
+- The inner shells are frozen or left out. Studio adds those of free atoms when it looks for the borders, as is usual.
 `,
   },
   {

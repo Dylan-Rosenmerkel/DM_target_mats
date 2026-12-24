@@ -562,6 +562,11 @@ def _around(at):
     return i[use], j[use], v[use], ions
 
 
+def bonds_of(at):
+    """The bonds of the endless crystal, each in both directions: (atoms i, atoms j, vectors from i to j), or None for a crystal too large to look at."""
+    return _around(at)[:3] if len(at) * (1 + at.pbc.sum()) > 1 and len(at) <= 200 else None
+
+
 def _surrounded(at, X, owner, bonds):
     """The neighbours that atoms of a compound have outside the drawing: [atom of the drawing, atom it repeats, x, y, z, whether the first atom lies on
     the border of the cell]. For the atoms that sit among more electronegative ones, such as Mo in MoS2: with only part of its bonds drawn, nobody sees
@@ -605,6 +610,7 @@ def view(at, max_atoms=700):
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
         'bonds': _bonds(X, num, bonds and bonds[3][owner]) if len(X) <= 1500 else [],
         'near': _surrounded(at, X, owner, bonds) if bonds else [],
+        'owner': owner.tolist(),
         **({'spins': spins} if moments.any() else {}),
     }
 

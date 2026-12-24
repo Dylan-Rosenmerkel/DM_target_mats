@@ -14,7 +14,7 @@ from .crystal import BOHR, HARTREE, Crystal
 from .forces import forces
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
-from .scf import FULL, INSULATOR, Momentum, ground_state, guess, lowest
+from .scf import FULL, INSULATOR, Momentum, ground_state, guess, localisation, lowest
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
@@ -162,6 +162,19 @@ class Calculation:
             self.save(forces=(forces(c, r) * HARTREE / BOHR).tolist())
         return c, r
 
+    def density(self, c, r):
+        """density.npz: valence density n, electron localisation, and the densities r_X, n_X of the free atoms that the pseudopotentials describe."""
+        back = np.exp(
+            2j * np.pi * c.m @ c.moved
+        )  # the crystal had been moved to have its inversion centre in the origin
+        n, elf = c.real(r['density'] * back), c.real(c.waves(localisation(r)) * back)
+        found = {'n': n / BOHR**3, 'elf': np.clip(elf, 0, 1)}
+        for e, p in zip(self.symbols, self.kinds):
+            use = p.r > 1e-3
+            found['r_' + e] = p.r[use] * BOHR
+            found['n_' + e] = p.rho[use] / (4 * np.pi * found['r_' + e] ** 2 * BOHR)
+        np.savez_compressed('density.npz', **{k: v.astype(np.float32) for k, v in found.items()})
+
     def relax(self, largest_force, steps=60):
         """Moves the atoms until no force is larger than largest_force (eV/Angstrom). The steps start from the stiffness of the bonds (bonds.py)."""
         frames, atoms = [], Places(self.symbols, self.places @ self.cell, self.cell)
@@ -220,11 +233,14 @@ class Calculation:
                 self.save(converge=out)
 
     # ---- the bands everywhere, from the reduced basis
-    def bands(self, path, empty=8, spacing=0.06, dos=True, masses=True):
-        """The ground state, then energies on the path (fractions), on a mesh through the whole zone (spacing: 1/Angstrom) and around the edges."""
+    def bands(self, path, empty=8, spacing=0.06, dos=True, masses=True, density=False):
+        """The ground state, then energies on the path (fractions), on a mesh through the whole zone (spacing: 1/Angstrom) and around the edges.
+        density: also keep where the electrons are."""
         n = 4
         self.progress(0, n, 'Self-consistent ground state')
         c, r = self.ground_state(with_forces=False)
+        if density:
+            self.density(c, r)
         self.progress(1, n, 'Exact solutions for the reduced basis')
         b = Reduced(c, r['V'], self.filled + empty, log=self.say, each=self.each, cores=self.cores)
         self.save(

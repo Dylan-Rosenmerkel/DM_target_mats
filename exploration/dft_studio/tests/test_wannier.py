@@ -14,7 +14,7 @@ from ase.build import bulk, graphene
 from studio import advisor, config, runner, workflow
 from studio import structures as S
 from studio.engines import wannier as W
-from studio.files import read_json, write_json
+from studio.files import data, read_json, write_json
 
 
 def script(text, **names):
@@ -189,12 +189,13 @@ def test_an_end_chosen_by_hand_stays(kept):
 # ---------------------------------------------------------------- how many functions
 def test_every_filled_shell_gets_its_orbitals():
     """At least one function per pair of electrons in the dataset, for every element, or filled bands would be missing in the model."""
-    for e, n in W.VALENCE.items():
+    valence = data('valence')
+    for e, n in valence.items():
         chem, orbitals = W.chemical(e)
         assert 0 <= chem <= 2 * orbitals, e
         assert (n - chem) % 2 == 0, e
-        assert 2 * W.orbitals([e], W.VALENCE) >= n, e
-    assert W.orbitals(['Lu'], W.VALENCE) == 17  # 5s, 5p and the filled 4f; then 5d and 6s
+        assert 2 * W.orbitals([e], valence) >= n, e
+    assert W.orbitals(['Lu'], valence) == 17  # 5s, 5p and the filled 4f; then 5d and 6s
 
 
 @pytest.mark.parametrize('spinors', [False, True])

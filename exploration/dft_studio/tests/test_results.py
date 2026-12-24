@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from ase.build import bulk
 
-from studio import REPO, analysis, config, edges, runner, states, workflow
+from studio import REPO, analysis, config, edges, runner, server, states, workflow
 from studio import structures as S
 from studio.files import fingerprint, read_json, stored, write_json
 
@@ -26,8 +26,8 @@ def test_example_opens(jid):
     assert r['trust']
     assert not [t for t in r['trust'] if t['level'] == 'bad']
     for name in r['tables']:
-        rows = analysis.tables(r['job'], r['results'], r['extra'])[name]
-        assert len(rows) > 0
+        text, kind, file = server.csv({'id': jid, 'table': name})
+        assert text.count(b'\n') > 0 and kind.startswith('text/csv') and file == f'{jid}-{name}.csv'
 
 
 def test_silicon_numbers():

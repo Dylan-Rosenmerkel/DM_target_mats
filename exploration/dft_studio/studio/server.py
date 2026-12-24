@@ -35,6 +35,7 @@ from . import (
     app,
     archive,
     barrier,
+    charges,
     cluster,
     config,
     dm,
@@ -649,6 +650,8 @@ GET = {
     'landscape': lambda q: valleys.landscape(runner.folder(q['id']), q.get('axis'), float(q.get('at') or 0)),
     'pockets': lambda q: valleys.pockets(runner.folder(q['id']), float(q.get('x') or 0.1)),
     'stiffness': lambda q: stiffness.view(runner.folder(q['id'])),
+    'charges': lambda q: charges.view(runner.folder(q['id'])),
+    'territory': lambda q: charges.territory(runner.folder(q['id']), q['atom']),
     'motion': lambda q: dynamics.film(runner.folder(q['id']), q.get('whole') == '1'),
     'report': lambda q: report.collect(q['id'].split(',')[:40]),
     'libxc': lambda q: {'items': M.libxc()},
@@ -673,8 +676,17 @@ def csv(q):
     d = runner.folder(q['id'])
     job = read_json(os.path.join(d, 'job.json'))
     r = read_json(os.path.join(d, 'results.json'), {})
-    text = analysis.tables(job, r, analysis.sections(job, r, d)['extra'])[q['table']]
+    if q['table'] in charges.TABLES:
+        text = charges.TABLES[q['table']](d)
+    else:
+        text = analysis.tables(job, r, analysis.sections(job, r, d)['extra'])[q['table']]
     return text.encode(), 'text/csv; charset=utf-8', f'{q["id"]}-{q["table"]}.csv'
+
+
+def cube(q):
+    """One of the fields under Bonds and charges for other programs that draw densities."""
+    text = charges.cube(runner.folder(q['id']), q['field'])
+    return text.encode(), 'text/plain; charset=utf-8', f'{q["id"]}-{q["field"]}.cube'
 
 
 def bxsf(q):
@@ -707,7 +719,7 @@ def bundle(q):
             return h.read(), 'application/zip', f'{q["id"]}.zip'
 
 
-DOWNLOAD = {'grids': grids, 'csv': csv, 'bxsf': bxsf, 'file': run_file, 'bundle': bundle}
+DOWNLOAD = {'grids': grids, 'csv': csv, 'bxsf': bxsf, 'cube': cube, 'file': run_file, 'bundle': bundle}
 
 
 # ---------------------------------------------------------------- HTTP

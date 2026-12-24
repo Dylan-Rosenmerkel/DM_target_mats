@@ -458,9 +458,11 @@ class Viewer {
         }),
         big,
       ),
-      (this.hint = h('div.hint', 'Drag to turn, scroll to zoom, shift-drag to move')),
     );
-    if (keep.get('turned')) this.hint.remove();
+    if (keep.get('turned')) return;
+    this.hint = h('div.hint', 'Drag to turn, scroll to zoom, shift-drag to move');
+    if (this.el.classList.contains('barred')) this.bar.prepend(this.hint);
+    else this.el.append(this.hint);
   }
   look(d, up) {
     const z = V.norm(d);
@@ -532,9 +534,10 @@ class Viewer {
         this.pan[0] += dx * s;
         this.pan[1] -= dy * s;
       } else this.turn(dy * 0.0085, dx * 0.0085);
-      if (moved > 60 && this.hint && this.hint.isConnected) {
+      if (moved > 60 && this.hint) {
         keep.set('turned', true);
-        this.hint.remove();
+        this.hint.style.visibility = 'hidden'; // its line stays: the drawing must not jump under the mouse
+        this.hint = null;
       }
       this.draw();
     });

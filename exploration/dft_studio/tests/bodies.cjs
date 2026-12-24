@@ -142,6 +142,25 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(400);
   check((await pixels(x.viewer)) !== cut, `${where}: the cut does not move`);
 
+  x = await open('run/example-GaN-bonds', 'Bonds and charges');
+  await x.box.getByText('Polar covalent.').waitFor();
+  await handled(x.viewer);
+  const pins = await x.viewer.locator('.pin').allTextContents();
+  check(pins.join() === '+1.58,+1.58,−1.58,−1.58', `${where}: charges at the atoms: ${pins}`);
+  let shown = await pixels(x.viewer);
+  for (const field of ['density', 'elf', 'atom']) {
+    await x.box.locator('label', { hasText: /^Show/ }).locator('select').selectOption(field);
+    if (field === 'atom') await x.box.getByText(/Its volume is/).waitFor();
+    await page.waitForTimeout(400);
+    const next = await pixels(x.viewer);
+    check(next !== shown, `${where}: ${field} looks like the one before`);
+    check(!(await x.viewer.locator('.pin').count()), `${where}: charges stay on the picture of ${field}`);
+    shown = next;
+  }
+  await x.box.getByText('Why two numbers?').click();
+  await x.box.getByRole('link', { name: 'More in the guide' }).click();
+  await page.getByRole('heading', { name: 'Bonds and charges' }).waitFor();
+
   await browser.close();
   console.log(problems.length ? problems.join('\n') : 'every body turns, zooms and speaks');
   process.exit(problems.length ? 1 : 0);

@@ -593,3 +593,26 @@ def test_vibrations_of_elements_without_a_standard_weight():
     _, b = workflow.prepare({'goal': 'phonons', 'structure': S.to_dict(at), 'params': p})
     assert b['meta']['ndisp'] == 1
     assert S.for_phonopy(S.to_dict(at)).masses == pytest.approx([208.98], abs=0.01)
+
+
+INNER_GOALS = [g for e, g in CASES if e == 'gpaw' and g != 'ribbon']
+
+
+@pytest.mark.parametrize('goal', INNER_GOALS)
+def test_gallium_keeps_its_outermost_inner_shell(goal):
+    """The datasets that come with GPAW freeze Ga 3d. Every script makes the better one before it starts, and the second script of a job finds it."""
+    at = bulk('GaN', 'wurtzite', a=3.19, c=5.19)
+    job, build = workflow.prepare(request(at, goal, 'gpaw'))
+    text = build['files']['calc.py']
+    assert text.count('\ninner_shells()') == 1 and "INNER = {'Ga': 13}" in text
+    assert text.index('\ninner_shells()') < text.index('GPAW(')
+    assert re.search(r"'setups': \{[^}]*'Ga': '13'", text)
+    if 'overlaps.py' in build['files']:
+        assert "abspath('datasets')" in build['files']['overlaps.py']
+
+
+def test_only_these_elements_get_other_datasets(si):
+    at = bulk('GaN', 'wurtzite', a=3.19, c=5.19)
+    text = lambda at, **p: workflow.prepare(request(at, 'scf', 'gpaw', **p))[1]['files']['calc.py']  # noqa: E731
+    assert 'inner_shells' not in text(at, functional='GLLB-SC')
+    assert 'inner_shells' not in text(si)

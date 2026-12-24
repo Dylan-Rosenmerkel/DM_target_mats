@@ -67,7 +67,7 @@ one file that any other installation can read.
 | **Find** (Ctrl or Cmd K) | materials, runs, calculations, guide pages and tools from one box |
 
 Calculations: ground state and gap, relaxation (atoms or cell), band structure with orbital character and effective
-masses, convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
+masses, bonds and charges (where electrons went, Bader and Hirshfeld charges, moments of the atoms, electron localisation), convergence test, density of states, equation of state, optical and loss functions, phonons, elastic constants,
 density-functional perturbation theory (dielectric constant, Born charges, infrared strengths, phonons at any
 momentum), time-dependent DFT (RPA, ALDA, long-range and bootstrap kernels, Bethe–Salpeter with a list of excitons and a cut-off for single layers, Casida for molecules, the
 loss function at finite momentum), plasmons (which peak is one, how its energy grows with momentum, where it breaks up, surfaces, small spheres and
@@ -107,6 +107,7 @@ studio/
   structures.py   cells, surfaces, interfaces tools.py       toolbox
   analysis.py     charts, tables, trust       response.py    the same for TDDFT, DFPT and Wannier functions
   manybody.py     the same for GW and topology
+  charges.py      charges of atoms and kinds of bonds from the density
   fermi_surface.py  the surface, its sheets and the integrals over it   valleys.py    bands in 3D: landscapes and surfaces of one energy
   stiffness.py    stiffness and sound in every direction
   magnetism.py    arrangements of moments, exchange, ordering temperature, spin waves; magnetic_order.py shows them

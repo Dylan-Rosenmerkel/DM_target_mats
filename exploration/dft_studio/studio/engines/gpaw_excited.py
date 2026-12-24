@@ -6,6 +6,7 @@ import math
 import numpy as np
 
 from .. import structures as S
+from . import gpaw_inner
 from . import wannier as W
 
 PLANE = 3.80998212  # hbar^2 / 2m, eV A^2
@@ -414,7 +415,7 @@ ECUT = {ecut} / Ha                                # plane-wave cutoff
 START = {start!r}                                 # 'atoms': from the valence orbitals of the atoms; 'bands': from the states themselves (SCDM)
 ORBITALS = {orbitals}                                 # also write the wavefunctions, so that wannier90 can draw the orbitals
 
-with open('results.json') as f:
+{found}with open('results.json') as f:
     window = json.load(f)['window']
 calc = GPAW('grid.gpw', txt=None)
 kpts, wfs, spos = calc.get_bz_k_points(), calc.wfs, calc.get_atoms().get_scaled_positions()
@@ -557,10 +558,8 @@ print('overlaps written:', len(pairs), 'pairs of k-points,', NUM_BANDS, 'bands, 
 
 
 def wannier(p, s, o, f, c):
-    from .. import workflow
-
-    nel = sum(workflow.VALENCE[a[0]] for a in s['atoms'])
-    n = W.plan(c['job'], nel, W.VALENCE)
+    valence = gpaw_inner.valence(f)
+    n = W.plan(c['job'], sum(valence[a[0]] for a in s['atoms']), valence)
     c['plan'].update(n)
     head = (
         f'\n\n# ---- Wannier functions: what goes in\nNUM_WANN, NUM_BANDS = {n["num_wann"]}, {n["num_bands"]}\nFIRST, NOCC = {n["first"]}, {n["nocc"]}                      # lowest bands left out, filled bands\n'
@@ -591,9 +590,11 @@ if chosen is not None:
 """
 
 
-def overlaps(job, plan):
+def overlaps(job, plan, inner=False):
+    """inner: calc.py made PAW datasets of its own."""
     return OVERLAPS.format(
         title=job['name'],
+        found=gpaw_inner.FOUND if inner else '',
         ecut=float(job['params']['ecut']),
         settle=SETTLE.format(settle=W.SETTLE.strip('\n'), fixed=plan['froz_max'] is not None),
         **{k: plan[k] for k in ('first', 'num_bands', 'num_wann', 'orbitals', 'start')},

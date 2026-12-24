@@ -13,6 +13,7 @@ from . import (
     ROOT,
     advisor,
     barrier,
+    charges,
     cluster,
     config,
     dynamics,
@@ -578,6 +579,9 @@ def results(jid):
         out.update(sections=[], extra={}, analysis_error=f'{type(e).__name__}: {e}')
     out['files'] = files(d)
     out['has_grids'] = os.path.exists(os.path.join(d, 'grids.json'))
+    out['has_charges'] = os.path.exists(os.path.join(d, 'density.npz'))
+    if out['has_charges']:
+        out['tables'] = sorted([*out.get('tables', []), *charges.TABLES])
     return out
 
 

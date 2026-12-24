@@ -1,15 +1,20 @@
-"""Valence electrons per element in the GPAW PBE datasets -> data/valence.json (for time and memory estimates).
+"""Valence electrons per element in the PAW datasets of a GPAW run -> data/valence.json: those that come with GPAW, and the ones that Studio has made
+with more electrons (engines/gpaw_inner.py). For estimates of time and memory and for the number of bands.
 
 Needs GPAW with its datasets installed.
 """
 
 import json
 import os
+import sys
 
 from ase.data import chemical_symbols
 from gpaw.setup_data import SetupData
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from studio.engines.gpaw_inner import INNER  # noqa: E402
 
 
 def valence(element):
@@ -23,7 +28,7 @@ def valence(element):
 
 if __name__ == '__main__':
     table = {e: valence(e) for e in chemical_symbols[1:104]}
-    table = {e: n for e, n in table.items() if n is not None}
+    table = {e: INNER.get(e, n) for e, n in table.items() if n is not None}
     with open(os.path.join(HERE, 'valence.json'), 'w') as f:
         json.dump(table, f)
     print(len(table), 'elements')

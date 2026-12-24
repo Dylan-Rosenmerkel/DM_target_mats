@@ -13,6 +13,7 @@ migdal() returns the part of calc.py that follows the shared header (see gpaw.py
 
 import math
 
+from . import gpaw_inner
 from .gpaw_excited import PLANE
 from .gpaw_full import FULL, HYBRID
 
@@ -189,12 +190,11 @@ def migdal(p, s, o, f, c):
     import numpy as np
 
     from .. import dm
-    from . import wannier
     from .gpaw import gap_shift
 
     charge = {e: dm.outer_electrons(e) for e in dict.fromkeys(a[0] for a in s['atoms'])}
     volume = abs(np.linalg.det(np.array(s['cell'], float)))
-    n = sizes(p, volume, sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']), len(s['atoms']))[0]
+    n = sizes(p, volume, sum(gpaw_inner.valence(f).get(a[0], 10) for a in s['atoms']), len(s['atoms']))[0]
     settings = (
         f'\n\n# ---- settings of the shake-off\nBANDS = {n}                                  # empty states included\n'
         f'WMAX = {float(o.get("w_max") or TOP):g}                                    # largest energy given to the electrons, eV\n'

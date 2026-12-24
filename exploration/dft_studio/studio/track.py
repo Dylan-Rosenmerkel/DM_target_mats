@@ -8,6 +8,7 @@ import time
 
 import numpy as np
 
+from . import methods as M
 from .engines.qe_response import ph_progress
 from .files import read_text
 
@@ -361,7 +362,14 @@ def explain(d, job, step, rc):
     for src in (raw, t):
         for k in KNOWN:
             if re.search(k[0], src, re.I):
-                return {'title': k[1], 'text': k[2], 'fix': k[3], 'raw': raw}
+                fix = k[3]
+                if (
+                    job.get('engine') == 'qe'
+                    and 'Meta' in M.functional_of(job['params']).get('group', '')
+                    and 'converge' in k[1]
+                ):
+                    fix = f'Quantum ESPRESSO often fails to converge {job["params"]["functional"]}, above all with d electrons. Run it with GPAW.'
+                return {'title': k[1], 'text': k[2], 'fix': fix, 'raw': raw}
     if rc in (139, -11):
         return {
             'title': 'The program crashed',

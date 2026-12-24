@@ -347,6 +347,22 @@ def density_of(point, states, weights):
     return out.transpose(1, 2, 0) / point.crystal.volume
 
 
+def localisation(result):
+    """The electron localisation function of Becke and Edgecombe (J. Chem. Phys. 92, 5397 (1990)) of a ground state, on the grid of the density: 1 where
+    electrons keep to themselves in pairs, 1/2 where they are as spread out as in an even electron gas."""
+    c, boxes = result['crystal'], {}
+    for p, x, w, f in zip(result['points'], result['states'], result['weights'], result['occupations']):
+        for q in (
+            (p.m + p.k) @ c.reciprocal
+        ).T:  # half the squared slopes of all states: their kinetic energy
+            boxes[p.size] = boxes.get(p.size, 0.0) + density_of(p, x * q[:, None], w * f).astype(float) / 2
+    kinetic = c.real(c.symmetrise(sum(c.waves(box) for box in boxes.values())))
+    n = np.maximum(c.real(result['density']), 1e-10)
+    slopes = sum(c.real(1j * g * result['density']) ** 2 for g in c.G.T)
+    even = 0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3)
+    return 1 / (1 + ((kinetic - slopes / (8 * n)) / even) ** 2)
+
+
 def carried(crystal, points, before):
     """(density, states at every momentum) to start from, out of the ground state of the same atoms at slightly other places, in a slightly other cell
     or with another cutoff. before: its crystal, density, momenta k, plane waves and states. The free atoms go with their nuclei; what the crystal has changed about them is taken over."""

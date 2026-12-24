@@ -12,6 +12,7 @@ import re
 from . import library, own_functionals, runner, stability
 from . import methods as M
 from . import structures as S
+from .files import read_json
 
 
 def _aps(authors, title, volume, page, year, journal='Phys. Rev. B'):
@@ -193,6 +194,33 @@ WORKS = {
         2020,
         '10.1088/1361-648X/ab51ff',
     ),
+    'bader': (
+        'M. Yu and D. R. Trinkle',
+        'Accurate and efficient algorithm for Bader charge integration',
+        'J. Chem. Phys.',
+        '134',
+        '064111',
+        2011,
+        '10.1063/1.3553716',
+    ),
+    'hirshfeld': (
+        'F. L. Hirshfeld',
+        'Bonded-atom fragments for describing molecular charge densities',
+        'Theor. Chim. Acta',
+        '44',
+        '129',
+        1977,
+        '10.1007/BF00549096',
+    ),
+    'elf': (
+        'A. D. Becke and K. E. Edgecombe',
+        'A simple measure of electron localization in atomic and molecular systems',
+        'J. Chem. Phys.',
+        '92',
+        '5397',
+        1990,
+        '10.1063/1.458517',
+    ),
     'o2': _aps(
         'L. Wang and T. Maxisch and G. Ceder',
         'Oxidation energies of transition metal oxides within the GGA+U framework',
@@ -343,6 +371,10 @@ def _method(job, folder):
     if p.get('ecut'):
         ry = '' if paw else f' ({p["ecut"] / 13.605693:.0f} Ry)'
         out += f' The orbitals were expanded in plane waves up to {p["ecut"]:g} eV{ry}.'
+    inner = (read_json(os.path.join(folder, 'results.json')) or {}).get('datasets') if eng == 'gpaw' else None
+    if inner:
+        kept = _list([f'{n} electrons of {e}' for e, n in inner.items()])
+        out += f' The datasets of GPAW were used, except that {kept} were treated as valence electrons, with datasets generated from the recipes of GPAW.'
     pseudo = (job.get('meta') or {}).get('pseudo_info') or {}
     if pseudo:
         files = sorted({x['file'] for x in pseudo.values() if x.get('file')})
@@ -870,6 +902,21 @@ def _fermi(r):
     )
 
 
+def _charges(folder):
+    """Only for a run whose bonds and charges somebody has looked at."""
+    C = read_json(os.path.join(folder, 'charges.json')) if folder else None
+    if not C:
+        return ''
+    out = (
+        'Charges of the atoms are the electrons of the free atom minus those in its Bader volume; the borders were found from the valence density '
+        'plus the inner shells of free atoms and integrated with the method of Yu and Trinkle [@bader]. '
+        'Hirshfeld charges share the density in the ratio of the free atoms [@hirshfeld].'
+    )
+    if any('elf' in b for b in C['bonds']):
+        out += ' Bonds were judged by the electron localisation function where two atoms meet [@elf].'
+    return out
+
+
 def methods(job, r, extra, folder):
     """The paragraph, with references as [@key]. A functional that WORKS does not list has the key 'xc:' + its id."""
     p = job['params']
@@ -883,6 +930,7 @@ def methods(job, r, extra, folder):
         _structure(job),
         say(p, p.get('options') or {}, r, extra, job) if say else '',
         _fermi(r) if extra.get('fermi') else '',
+        _charges(folder),
     ]
     return ' '.join(x for x in parts if x)
 

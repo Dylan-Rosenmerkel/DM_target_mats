@@ -15,6 +15,7 @@ from . import (
     gpaw_fixed,
     gpaw_full,
     gpaw_gw,
+    gpaw_inner,
     gpaw_magnetic,
     gpaw_migdal,
     gpaw_own,
@@ -267,22 +268,25 @@ def script(job):
     extra = {}
     if p.get('U') and f.get('needs_U'):
         extra['setups'] = {e: f':{M.HUBBARD_L[e]},{float(u):g}' for e, u in p['U'].items() if e in els}
+    others = (job.get('extra') or {}).get('references') or {}  # elements that a defect took out or put in
+    inner = gpaw_inner.chosen({*els, *others}, f)
+    for e, n in inner.items():
+        extra.setdefault('setups', {})[e] = f'{n}{extra.get("setups", {}).get(e, "")}'
     # Off by default in GPAW. Its hybrid and response codes apply the rotation without the shift, so they must not see these.
     shifted = g in SHIFTED and not hyb and S.shifted_symmetry(S.from_dict(s))
     if shifted:
         extra['symmetry'] = {'symmorphic': False}
     nsoc = 100 if set(els) & HEAVY else 30
     opts = dict(p.get('options') or {})
+    valence = gpaw_inner.valence(f)
     response, many = {}, None  # bands to converge, bands that a response uses
     if g == 'optics':
         n = max(20, 6 * len(s['atoms']))
         extra['nbands'] = 'nao' if opts.get('all_bands') else int(opts.get('nbands', 0)) or -n
         response = {'bands': 'all' if opts.get('all_bands') else -max(2, n // 10)}
-        many = int(opts.get('nbands', 0)) or sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) // 2 + n
+        many = int(opts.get('nbands', 0)) or sum(valence.get(a[0], 10) for a in s['atoms']) // 2 + n
     elif g in ('tddft', 'plasmon'):
-        n, spare = gpaw_excited.response_bands(
-            s, opts, sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms'])
-        )
+        n, spare = gpaw_excited.response_bands(s, opts, sum(valence.get(a[0], 10) for a in s['atoms']))
         extra['nbands'], response, many = n + spare, {'bands': n}, n
     elif g == 'gw':
         n = int(opts.get('nc') or 4)
@@ -329,6 +333,9 @@ def script(job):
         imp.append('from gpaw.spinorbit import soc_eigenstates')
     if g == 'dos':
         imp.insert(1, 'import math')
+    if g == 'scf' and opts.get('density', True):
+        imp.insert(imp.index('from gpaw import GPAW, PW, FermiDirac'), 'from ase.units import Bohr')
+        imp += ['from gpaw.densities import Densities', 'from gpaw.elf import elf_from_dft_calculation']
     if g in ('magnetic', 'stability', 'ribbon'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
@@ -398,7 +405,7 @@ def script(job):
         disp = 'def DISPERSION(calc):\n    return calc                                              # no van der Waals correction in this job\n'
     note = '  # the libxc spelling' if '+' in xc else ''
     # a tenth of the electrons, as GPAW does where it can
-    empty = round(max(0.5, 0.1 * sum(wannier.VALENCE.get(a[0], 10) for a in s['atoms']) / len(s['atoms'])), 2)
+    empty = round(max(0.5, 0.1 * sum(valence.get(a[0], 10) for a in s['atoms']) / len(s['atoms'])), 2)
     kpts = (
         coarse(p['kpts'])
         if hyb and g == 'dos'
@@ -423,6 +430,8 @@ def script(job):
         H.append(EXCHANGE.format(base=swap[0], old=swap[1], new=swap[2]).strip('\n'))
     if own:
         H.append(DATASETS.format(name=own).strip('\n'))
+    if inner:
+        H.append(gpaw_inner.script(inner).strip('\n'))
     if g not in ('interface', 'magnetic', 'stability'):
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
@@ -433,7 +442,7 @@ def script(job):
             )
             + _atoms('atoms', s, M.initial_moments(s, p))
         )
-    common = COMMON
+    common = COMMON.replace('RESULTS = {}', "RESULTS = {'datasets': INNER}") if inner else COMMON
     if spin and p.get('unpaired'):  # as many unpaired electrons as the molecule has
         common = common.replace('FermiDirac(SMEARING)', 'FermiDirac(SMEARING, fixmagmom=True)')
     if g in ('optics', 'tddft', 'plasmon', *M.WANNIER) and all(int(k) == 1 for k in p['kpts']):
@@ -518,7 +527,7 @@ if not gap['metal']:
     ks_gap, jump = response.calculate_discontinuity(response.calculate_discontinuity_potential(homo, lumo))
     save(gap_scalar=dict(gap), gap=dict(gap, gap=gap['gap'] + float(jump), direct_gap=gap['direct_gap'] + float(jump)), discontinuity_eV=float(jump))"""
     if o.get('density', True):
-        t += '\n\n' + DENSITY.strip('\n')
+        t += '\n\n' + DENSITY.strip('\n') + '\n\n\n' + CHARGES.strip('\n')
     if c['soc']:
         t += '\n\n' + SOC_SCF.strip('\n')
     return t
@@ -539,6 +548,42 @@ def downhill(target, fmax, steps, log, each=None, at=None):
         mover.attach(each or show)
     return bool(mover.run(fmax=fmax, steps=steps))
 '''
+
+
+CHARGES = """
+# ---- density.npz, for bonds and charges: what the interface makes its pictures and the charge of every atom from
+def free_atom(setup):
+    \"\"\"The valence density of the free atom (Angstrom, 1/Angstrom^3), with the bump near the nucleus that calc.dft adds too.\"\"\"
+    data = setup.data
+    r = data.rgd.r_g
+    n = sum(f * phi**2 for f, phi in zip(data.f_j, data.phit_jg)) / (4 * np.pi) + data.nct_g / (4 * np.pi) ** 0.5
+    bump = data.create_compensation_charge_functions(0)[0]
+    missing = sum(data.f_j) - data.rgd.integrate(n)
+    return r * Bohr, (n + missing * bump / data.rgd.integrate(bump)) / Bohr**3
+
+
+def charges():
+    grids, found = Densities.from_calculation(calc.dft), {}
+    spacing = max(0.1, (atoms.get_volume() / 1.5e6) ** (1 / 3))
+    x = grids.pseudo_densities(grid_spacing=spacing).gather()          # the smooth density plus a bump on every nucleus for the electrons it lacks
+    if x is not None:
+        found['n'] = x.data[: x.dims[0] % 3].sum(axis=0)
+        if x.dims[0] == 2:
+            found['spin'] = x.data[0] - x.data[1]
+    try:
+        x = elf_from_dft_calculation(calc.dft).gather()
+        found['elf'] = x.data if x is not None else None
+    except (AssertionError, NotImplementedError) as problem:           # no kinetic energy density for this kind of calculation
+        print('No electron localisation function:', problem)
+    datasets = list(calc.dft.setups)
+    if world.rank == 0:
+        for setup in datasets:
+            found['r_' + setup.symbol], found['n_' + setup.symbol] = free_atom(setup)
+        np.savez_compressed('density.npz', **{k: np.asarray(v, 'f4') for k, v in found.items()})
+
+
+charges()
+"""
 
 
 QUESTIONS = '''
@@ -683,11 +728,8 @@ def grid(a, name, info=''):
             json.dump(GRIDS, h)
 
 
-# ---- densities for the 3D viewer
+# ---- the states at the gap for the 3D viewer
 GRIDS = {}
-grid(calc.get_pseudo_density(), 'density', 'Valence electron density (smooth part), electrons per cubic Angstrom')
-if nspin == 2:
-    grid(calc.get_pseudo_density(spin=0) - calc.get_pseudo_density(spin=1), 'spin', 'Spin density, up minus down')
 if not gap['metal'] and nspin == 1:
     n = int(round(nel / 2))
     for name, band in (('vbm', n - 1), ('cbm', n)):
@@ -1303,7 +1345,7 @@ def build(job):
     if "'band': 1" in text:  # the processes share out the k-points and nothing else
         steps[0]['each_k'] = True
     if job['goal'] in M.WANNIER:
-        files['overlaps.py'] = gpaw_excited.overlaps(job, plan)
+        files['overlaps.py'] = gpaw_excited.overlaps(job, plan, 'inner_shells()' in text)
         steps += [
             wannier.step('neighbours', 'Neighbours of every k-point', ['-pp']),
             {

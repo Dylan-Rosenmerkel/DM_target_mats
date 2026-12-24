@@ -30,6 +30,7 @@ from . import methods as M
 from . import response as X
 from . import structures as S
 from . import superconductivity as SC
+from .engines import gpaw_inner
 from .files import fingerprint, stored
 
 H2M = 3.80998212  # hbar^2 / 2 m_e, eV A^2
@@ -1219,6 +1220,22 @@ def trust(job, r, st, extra):
             None
             if fine
             else {'label': f'Repeat with {" × ".join(map(str, better["kpts"]))}', 'params': better},
+        )
+    frozen = sorted(els & set(gpaw_inner.INNER))
+    if (
+        job['engine'] == 'gpaw'
+        and frozen
+        and not away
+        and not r.get('datasets')
+        and f.get('gpaw') != 'GLLBSC'
+        and fin
+    ):
+        add(
+            'warn',
+            f'Too few electrons for {" and ".join(frozen)}',
+            f'This run is from before Studio kept the outermost inner shell of {" and ".join(frozen)} in GPAW. Its lattice constants come out up to 1.6 % too '
+            'large, and pressures and gaps shift with them. New runs keep the shell: repeat it before you quote numbers.',
+            {'label': 'Repeat with the shell', 'params': {}},
         )
     if r.get('exchange_grid') and p.get('kpts'):
         q, all_ = r['exchange_grid'], list(p['kpts'])

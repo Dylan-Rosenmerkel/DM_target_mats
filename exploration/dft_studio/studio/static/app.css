@@ -1504,18 +1504,22 @@ div:has(> .chart) + p {
   touch-action: none;
   cursor: grab;
 }
-/* the drawing stays above the row of controls */
+/* the drawing takes the room that the rows of controls leave */
+.viewer.barred {
+  display: flex;
+  flex-direction: column;
+}
 .viewer.barred canvas {
-  height: calc(100% - 44px);
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
 }
 .viewer canvas:active {
   cursor: grabbing;
 }
 .viewer .bar {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  right: 12px;
+  flex: none;
+  margin: 6px 12px 12px;
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
@@ -1525,6 +1529,9 @@ div:has(> .chart) + p {
   background: none;
   overflow: visible;
   border-radius: 0;
+}
+.viewer .bar:empty {
+  display: none;
 }
 .viewer .bar > * {
   pointer-events: auto;
@@ -1669,11 +1676,15 @@ div:has(> .chart) + p {
   white-space: nowrap;
   pointer-events: none;
 }
-.viewer.barred .hint {
-  top: 48px;
-  bottom: auto;
-  left: 12px;
+/* with controls: a line of its own above them, never over the drawing */
+.viewer .bar .hint {
+  position: static;
   transform: none;
+  flex: 0 0 100%;
+  padding: 0;
+  margin: 0 0 3px;
+  background: none;
+  white-space: normal;
 }
 .viewer.full {
   position: fixed;
@@ -2444,9 +2455,6 @@ dialog.seek .keys kbd {
   }
   .viewer {
     height: 340px;
-  }
-  .viewer.barred canvas {
-    height: calc(100% - 82px);
   }
   .mats {
     grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));

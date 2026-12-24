@@ -395,6 +395,13 @@ class Deck:
         )
 
 
+def cloud(name, plot, prefix='studio'):
+    """Input of pp.x for one of its three-dimensional quantities, written to name.cube."""
+    return _nl(
+        'INPUTPP', {'prefix': prefix, 'outdir': './tmp', 'plot_num': plot, 'filplot': name + '.dat'}
+    ) + _nl('PLOT', {'iflag': 3, 'output_format': 6, 'fileout': name + '.cube'})
+
+
 def _scaled(s, x):
     return {'cell': (np.array(s['cell']) * x).tolist(), 'atoms': s['atoms']}
 
@@ -420,6 +427,12 @@ def build(job):
 
     if g == 'scf':
         D.pw('scf', 'Self-consistent ground state', system={'nbnd': nb(8)})
+        if o.get('density', True):
+            D.tool('pp.x', 'n', 'Electron density', cloud('n', 0))
+            if not D.soc:
+                D.tool('pp.x', 'elf', 'Electron localisation', cloud('elf', 8))
+                if p.get('spin'):
+                    D.tool('pp.x', 'spin', 'Spin density', cloud('spin', 6))
     elif g == 'relax':
         D.pw(
             'relax',
@@ -560,12 +573,6 @@ def build(job):
                 electrons={'conv_thr': 1e-10 * len(c)},
             )
     elif g in ('slab', 'interface'):
-
-        def pp(pre, n):
-            return _nl(
-                'INPUTPP', {'prefix': pre, 'outdir': './tmp', 'plot_num': 11, 'filplot': n + '.dat'}
-            ) + _nl('PLOT', {'iflag': 3, 'output_format': 6, 'fileout': n + '.cube'})
-
         refs = (
             [('bulk', x['bulk_reference'], 'Bulk reference')]
             if g == 'slab'
@@ -583,7 +590,7 @@ def build(job):
                 prefix=n,
                 system={'nbnd': nb(4, r)},
             )
-            D.tool('pp.x', n + '_v', f'Average potential of {lab}', pp(n, n))
+            D.tool('pp.x', n + '_v', f'Average potential of {lab}', cloud(n, 11, n))
         D.pw(
             'cell',
             'Slab' if g == 'slab' else 'Interface cell',
@@ -591,7 +598,7 @@ def build(job):
             prefix='cell',
             system={'nbnd': nb(8)},
         )
-        D.tool('pp.x', 'cell_v', 'Average potential', pp('cell', 'cell'))
+        D.tool('pp.x', 'cell_v', 'Average potential', cloud('cell', 11, 'cell'))
         meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
     elif g in M.WANNIER:
         if not D.missing:  # the numbers of bands and orbitals follow from the electrons of every element
@@ -897,6 +904,52 @@ def smooth(y, step, width):
     return np.convolve(y, g / g.sum(), mode='same')
 
 
+def keep_density(folder, structure):
+    """density.npz for charges.py from the cube files of pp.x and the pseudopotentials: valence density, spin density, electron localisation, free atoms."""
+    path = lambda n: os.path.join(folder, n)  # noqa: E731
+    if not os.path.exists(path('n.cube')):
+        return
+    out = {'n': cube(path('n.cube')) / BOHR**3}
+    if os.path.exists(path('elf.cube')):
+        out['elf'] = cube(path('elf.cube'))
+    if os.path.exists(path('spin.cube')):
+        out['spin'] = cube(path('spin.cube')) / BOHR**3
+    for e in dict.fromkeys(a[0] for a in structure['atoms']):
+        for f in glob.glob(path('pseudo/*')) + glob.glob(path('*.[uU][pP][fF]')):
+            if re.match(rf'{e}[^a-z]', os.path.basename(f)):
+                r, n = free_atom(f)
+                out['r_' + e], out['n_' + e] = r * BOHR, n / BOHR**3
+    np.savez_compressed(path('density.npz'), **{k: np.asarray(v, 'f4') for k, v in out.items()})
+    for f in glob.glob(path('*.cube')) + [path(n + '.dat') for n in ('n', 'elf', 'spin')]:
+        if os.path.exists(f):
+            os.remove(f)
+
+
+def cube(path):
+    """The numbers of a cube file on its grid."""
+    with open(path) as f:
+        f.readline()
+        f.readline()
+        atoms = abs(int(f.readline().split()[0]))
+        shape = [int(f.readline().split()[0]) for _ in range(3)]
+        for _ in range(atoms):
+            f.readline()
+        return np.array(f.read().split(), np.float32).reshape(shape)
+
+
+def free_atom(path):
+    """Valence density n(r) of the free atom in a UPF file, in atomic units: (r, n)."""
+    text = read_text(path)
+    r, n = (
+        np.array(re.search(rf'<{tag}(?:\s[^>]*)?>([^<]*)</{tag}>', text, re.S)[1].split(), float)
+        for tag in ('PP_R', 'PP_RHOATOM')
+    )
+    k = min(len(r), len(n))
+    r, n = r[:k], n[:k]
+    use = r > 1e-3
+    return r[use], n[use] / (4 * np.pi * r[use] ** 2)
+
+
 def collect(folder, job):
     """Everything readable so far, in the common results format."""
     R = _collect(folder, job)
@@ -945,6 +998,7 @@ def _collect(folder, job):
             if x.get('moment') is not None:
                 R['total_moment'] = x['moment']
             if g == 'scf':
+                keep_density(folder, job['structure'])
                 R['gap'] = edges(x)
                 R['nk_ibz'] = len(x['kfrac'])
         if g in ('scf', 'dos') and x and x['fermi'] is not None and not (x['noncolin'] and x.get('moment')):
