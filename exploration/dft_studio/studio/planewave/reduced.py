@@ -121,7 +121,7 @@ class Reduced:
             inside[0] |= mine
             inside[1] &= mine
         self.home = Momentum(c, np.zeros(3), m[inside[0]] if waves is None else m)
-        self.home.set(V, matrix=False)
+        self.home.set(V)
         self.m = self.home.m
         self.G = self.m @ c.reciprocal
         common = {tuple(x) for x in m[inside[1]]}

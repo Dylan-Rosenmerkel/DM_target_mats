@@ -953,24 +953,22 @@ def gw_time(at, p, npw, nv, nk):
 
 
 def builtin_time(at, p, goal, npw, nk, ne):
-    """Seconds of the built-in engine on one core. The constants (ns) come from Si, C, GaAs, NaCl, MgO, Al, Cu and GaN."""
+    """Seconds of the built-in engine on one core. The constants come from Si, GaAs, NaCl, MgO, Al, Cu and GaN at two cutoffs each."""
     o, filled = p.get('options') or {}, math.ceil(ne / 2)
-    each = (
-        (20 if S.inversion_centre(at) is not None else 37) * npw**2 * 1e-9
-    )  # H as a matrix, real or complex
-    scf = 7 * nk * (0.003 + each)
-    if goal == 'relax':
-        return scf * (1 + 0.8 * min(40, 5 + 0.5 * len(at)))
+    real = S.inversion_centre(at) is not None  # real states: half the arithmetic
+    wave = (1.3e-6 if real else 2.1e-6) + 1.3e-8 * filled  # one plane wave of one state in one step
+    scf = 8 * nk * (filled + 2) * npw * wave
+    if goal == 'relax':  # from the second step on it starts close to the answer
+        return scf * (1 + 0.7 * min(40, 5 + 0.5 * len(at)))
     if goal in ('eos', 'converge'):
-        return scf * (int(o.get('npoints') or 7) if goal == 'eos' else 12)
-    exact = 1 + 2500e-9 * npw**2  # the states that make the reduced basis
-    small = (
-        3.5e-9 * (9.3 * (filled + 8)) ** 3
-    )  # one momentum in this basis, which has about nine functions for each band
+        return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
+    exact = 0.5 + npw * (filled + 8) * (7.5e-5 if real else 12e-5)  # the states that make the reduced basis
+    # one momentum in this basis, which has about nine functions for each band
+    small = 0.001 + 1e-9 * (9.3 * (filled + 8)) ** 3
     mesh = np.ceil(2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1) / 0.06).astype(int)
-    t = scf + exact + small * (T.ibz(at, mesh.tolist()) + 120)
+    t = scf + exact + small * (T.ibz(at, mesh.tolist()) + 250)
     if goal == 'bands' and o.get('film'):
-        t += 6 * (scf + exact) + 41 * 80 * 2 * small
+        t += 6 * (0.8 * scf + exact) + 41 * 80 * 2 * small
     return t
 
 
@@ -1042,7 +1040,8 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'bands':
         return scf + states(int(o.get('npoints') or 120), b=nb + 8) + 5 * states(nk)
     if g == 'dos':
-        return scf * 1.2 if en == 'gpaw' else 2 * scf
+        full = states(nk, b=nb + M.empty_bands(job['structure'], float(o.get('emax') or 10)))
+        return (scf if en == 'gpaw' else 0.3 * scf) + full
     if g == 'converge':
         return scf * 9
     if g == 'eos':

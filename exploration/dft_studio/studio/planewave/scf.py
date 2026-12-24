@@ -1,22 +1,28 @@
 """The ground state: Hamiltonian at each momentum, its lowest states, and the density that agrees with them.
 
-For a small crystal the Hamiltonian between plane waves is set up as a matrix, <G|V|G'> = V(G - G'). Multiplying by it uses the processor far better
-than the two Fourier transforms per state of the usual programs, up to some thousand plane waves. The energies are the same."""
+Two things make it fast, and neither changes the answer:
+- Up to some hundred plane waves the Hamiltonian is a matrix, <G|V|G'> = V(G - G'), because multiplying by it uses the processor best. Beyond that the
+  local potential is applied on a grid, by the matrix products of transform.py.
+- Most of the work is done in single precision. Only the states themselves are multiplied in double precision; the corrections to them are small, so
+  that their rounding errors do not count."""
 
 import math
 
 import numpy as np
 import scipy.linalg
-from scipy import fft
 from scipy.special import erfc
 
 from . import functionals
-from .crystal import good_size
 from .pseudo import harmonics
+from .transform import Transform, pairs, turned
 
 FULL = 400  # plane waves: smaller matrices are diagonalised outright
 INSULATOR = 5  # a gap of this many smearing widths: the bands are filled or empty
-EXACT = 1200  # plane waves: up to here the local potential is also kept as a matrix in double precision, which beats Fourier transforms
+MATRIX = 700  # plane waves: up to here the local potential is applied as a matrix
+SCALE = (
+    0.5  # Hartree: energies closer than this to the one of a state are not told apart by the preconditioner
+)
+TOP = 1e-3  # Hartree: residual of the states in the first steps
 CARE = 0.05  # residual of the states over the root of the error of the density
 ROUGH = 1e-4  # Hartree: residual that single precision reaches safely
 
@@ -60,11 +66,10 @@ def fill(energies, weights, electrons, width=0.0, kind='gauss'):
 
 
 class Momentum:
-    """The Hamiltonian at one momentum: H = kinetic + V(G - G') + B D B^+.
+    """The Hamiltonian at one momentum: H = kinetic + V(r) + B D B^+.
 
-    The local part is kept as a matrix in single precision, which is enough to find the states; double() gives the exact product for the last digits,
-    from a second matrix as long as that is small, else by Fourier transforms.
-    With an inversion centre at the origin all of it is real."""
+    single() multiplies states by it in single precision, which is enough to find them; double() gives the last digits. With an inversion centre at
+    the origin all of it is real."""
 
     def __init__(self, crystal, k, m=None):
         """m: the plane waves. If they are not given, all below the cutoff at this momentum."""
@@ -72,85 +77,91 @@ class Momentum:
         self.crystal, self.k = c, np.array(k, float)
         if m is None:
             m = c.m[(((c.m + self.k) @ c.reciprocal) ** 2).sum(axis=1) <= 2 * c.cutoff]
-            self.size = c.grid
-        else:  # a grid on which the product with V has room
-            self.size = tuple(
-                max(n, good_size(int(2 * x + y + 1)))
-                for n, x, y in zip(c.grid, np.abs(m).max(axis=0), c.reach)
-            )
         self.m = m = m[np.lexsort(m.T[::-1])]  # neighbours in memory are neighbours in the matrix
+        # the grid on which the product with V has room
+        self.size = tuple(int(max(2 * r, w + r) + 1) for r, w in zip(c.reach, m.max(axis=0) - m.min(axis=0)))
         self.kinetic = (((m + self.k) @ c.reciprocal) ** 2).sum(axis=1) / 2
-        self.at = tuple((m % self.size).T)
         self.B, self.D = projectors(c, m, self.k)
         if c.real_matrix:
             self.B, self.D = np.hstack([self.B.real, self.B.imag]), scipy.linalg.block_diag(self.D, self.D)
         self.BD = self.B @ self.D
-        self.thin = [
-            np.asfortranarray(x.astype(np.float32 if c.real_matrix else np.complex64))
-            for x in (self.B, self.BD)
-        ]
+        self.kind = np.dtype(float if c.real_matrix else complex)
+        self.thin_kind = np.dtype(np.float32 if c.real_matrix else np.complex64)
+        self.thin = [np.asfortranarray(x.astype(self.thin_kind)) for x in (self.B, self.BD)]
+        self.thin_kinetic = self.kinetic.astype(np.float32)[:, None]
         self.spread = np.einsum('ij,ij->i', self.BD, self.B.conj()).real
+        self.transforms = {}
         self.local = self.exact = None
 
-    def set(self, V, matrix=True):
-        """Takes over the potential V(G). matrix: also as the matrix that single() needs."""
-        c = self.crystal
+    def set(self, V):
+        """Takes over the potential V(G)."""
+        self.V = V
         self.diagonal = self.kinetic + V[0].real + self.spread
-        self.grid = c.real(V, self.size)
+        self.grid = turned(self.crystal.real(V, self.size))
+        self.thin_grid = self.grid.astype(np.float32)
         self.local = self.exact = None
-        if not matrix:
-            return
-        # V(G) on a box that holds every difference of two waves; it is 0 beyond the cutoff. label(G) - label(G') + zero = label(G - G')
-        reach = np.maximum(c.reach, 2 * np.abs(self.m).max(axis=0))
-        step = np.array([(2 * reach[1] + 1) * (2 * reach[2] + 1), 2 * reach[2] + 1, 1])
-        exact = len(self.m) <= EXACT
-        kind = np.dtype(float if c.real_matrix else complex)
-        thin = np.dtype(np.float32 if c.real_matrix else np.complex64)
-        table = np.zeros(np.prod(2 * reach + 1), kind if exact else thin)
-        zero, label = reach @ step, self.m @ step
-        table[c.m @ step + zero] = V.real if c.real_matrix else V
-        self.local = np.empty((len(label), len(label)), table.dtype)
-        for i in range(0, len(label), 256):
-            np.take(table, np.subtract.outer(label[i : i + 256], label) + zero, out=self.local[i : i + 256])
-        self.local.flat[:: len(label) + 1] += self.kinetic.astype(table.real.dtype)
-        if exact:
-            self.exact, self.local = self.local, self.local.astype(thin)
+        if len(self.m) <= MATRIX:
+            self.exact = self.between(np.arange(len(self.m)))
+            self.local = self.exact.astype(self.thin_kind)
 
     def forget(self):
         """Gives back the memory of the matrices: hundreds of megabytes over all momenta."""
-        self.local = self.exact = None
+        self.local = self.exact = self.grid = self.thin_grid = None
+
+    def between(self, some):
+        """The kinetic energy and the local potential as a matrix between some of the plane waves, <G|V|G'> = V(G - G')."""
+        c, m = self.crystal, self.m[some]
+        # V(G) on a box that holds every difference of two waves; it is 0 beyond the cutoff. label(G) - label(G') + zero = label(G - G')
+        reach = np.maximum(c.reach, m.max(axis=0) - m.min(axis=0))
+        step = np.array([(2 * reach[1] + 1) * (2 * reach[2] + 1), 2 * reach[2] + 1, 1])
+        table = np.zeros(np.prod(2 * reach + 1), self.kind)
+        zero, label = reach @ step, m @ step
+        table[c.m @ step + zero] = self.V.real if c.real_matrix else self.V
+        out = table[np.subtract.outer(label, label) + zero]
+        out.flat[:: len(label) + 1] += self.kinetic[some]
+        return out
+
+    def transform(self, single):
+        if single not in self.transforms:
+            self.transforms[single] = Transform(self.m, self.size, single)
+        return self.transforms[single]
+
+    def _on_grid(self, x, grid, single):
+        """V x, state by state on the grid."""
+        out, change = np.empty(x.shape, x.dtype, order='F'), self.transform(single)
+        for i, j, one in pairs(x):
+            y = change.grid(one)
+            y *= grid
+            y = change.waves(y)
+            if np.iscomplexobj(x):
+                out[:, i] = y
+            else:
+                out[:, i:j].T[:] = (y.real, y.imag)[: j - i]
+        return out
 
     def single(self, x):
         """H x in single precision."""
         B, BD = self.thin
-        return self.local @ x + BD @ (B.conj().T @ x)
+        if self.local is not None:
+            return self.local @ x + BD @ (B.conj().T @ x)
+        return self.thin_kinetic * x + self._on_grid(x, self.thin_grid, True) + BD @ (B.conj().T @ x)
 
     def potential(self, x):
-        """V x in double precision, by Fourier transforms."""
-        out = np.empty_like(x)
-        for i in range(0, x.shape[1], 8):
-            y = x[:, i : i + 8]
-            box = np.zeros((y.shape[1], *self.size), complex)
-            box[(slice(None), *self.at)] = y.T
-            box = fft.fftn(
-                fft.ifftn(box, axes=(1, 2, 3), overwrite_x=True) * self.grid, axes=(1, 2, 3), overwrite_x=True
-            )[(slice(None), *self.at)].T
-            out[:, i : i + 8] = box.real if self.crystal.real_matrix else box
-        return out
+        """V x in double precision."""
+        return self._on_grid(x, self.grid, False)
 
     def double(self, x):
         """H x in double precision."""
         if self.exact is not None:
             return self.exact @ x + self.BD @ (self.B.conj().T @ x)
-        return self.kinetic[:, None] * x + self.BD @ (self.B.conj().T @ x) + self.potential(x)
+        return self.kinetic[:, None] * x + self.potential(x) + self.BD @ (self.B.conj().T @ x)
 
-    def matrix(self, V=None):
-        """The whole Hamiltonian in double precision."""
-        if V is not None:
-            self.set(V)
-        if self.exact is not None:
-            return self.exact + self.BD @ self.B.conj().T
-        return self.double(np.eye(len(self.m), dtype=float if self.crystal.real_matrix else complex))
+    def matrix(self, some=None):
+        """The Hamiltonian between some of the plane waves, or all of them, in double precision."""
+        if some is None:
+            some = slice(None)
+        local = self.between(some) if self.exact is None else self.exact[some][:, some]
+        return local + self.BD[some] @ self.B[some].conj().T
 
 
 def projectors(c, m, k):
@@ -178,55 +189,93 @@ def projectors(c, m, k):
     return np.array(columns).T, scipy.linalg.block_diag(*blocks)
 
 
-def lowest(point, n, start=None, tol=1e-6, rounds=60):
-    """The n lowest states at a Momentum: (energies, states [wave, state], number of products with H).
+def orthonormal(x):
+    """The same space from vectors of length 1 at right angles, by a Cholesky factorisation: many times faster than the usual QR."""
+    try:
+        c = np.linalg.cholesky(x.conj().T @ x)
+        return scipy.linalg.solve_triangular(c, x.conj().T, lower=True, check_finite=False).conj().T
+    except np.linalg.LinAlgError:  # some of them nearly depend on each other
+        return np.linalg.qr(x)[0]
 
-    Block Davidson: the space grows by the preconditioned residuals of the states that are not finished. It runs in single precision as far as that
-    carries, then once more in double precision from there."""
+
+def guess(point, n):
+    """n states to start from: the lowest ones between the FULL slowest plane waves."""
+    part = np.sort(np.argsort(point.diagonal, kind='stable')[:FULL])
+    out = np.zeros((len(point.m), n), point.thin_kind)
+    out[part] = scipy.linalg.eigh(point.matrix(part), subset_by_index=(0, n - 1), driver='evr')[1]
+    return out
+
+
+def lowest(point, n, start=None, tol=1e-6, rounds=40):
+    """The n lowest states at a Momentum: (energies, states [wave, state], number of products with H). No residual |H x - e x| is above tol.
+
+    Block Davidson: the space grows by the preconditioned residuals of the states that are not finished. Single precision carries it as far as ROUGH.
+    From there on the states are multiplied in double precision, and the corrections, whose share of a state is then below a thousandth, still in
+    single precision. A search that is not finished after this many rounds gives way to the diagonalisation of the whole matrix."""
     size = len(point.m)
-    if size <= FULL or n > size // 4:
-        e, c = scipy.linalg.eigh(point.matrix(), subset_by_index=(0, n - 1), driver='evr')
-        return e, c, 0
-    real = point.crystal.real_matrix
-    if start is None or start.shape[1] < n:
-        part = np.argsort(point.diagonal, kind='stable')[: min(FULL, size)]
-        H = point.local[np.ix_(part, part)] + point.thin[1][part] @ point.thin[0][part].conj().T
-        start = np.zeros((size, n), np.float32 if real else np.complex64)
-        start[part] = scipy.linalg.eigh(H, subset_by_index=(0, n - 1))[1]
-    products = 0
-    if tol >= ROUGH:
-        stages = [(point.single, np.float32 if real else np.complex64, tol)]
-    else:
-        stages = [
-            (point.single, np.float32 if real else np.complex64, ROUGH),
-            (point.double, float if real else complex, tol),
-        ]
-    if start.dtype.itemsize > 8 and tol < ROUGH / 3:
-        stages = stages[1:]  # already better than single precision can tell
-    for apply, kind, limit in stages:
-        V = np.linalg.qr(start.astype(kind))[0]
-        W = apply(V)
-        products += V.shape[1]
-        for _ in range(rounds):
-            e, y = np.linalg.eigh(V.conj().T @ W)
-            x, hx = V @ y[:, :n], W @ y[:, :n]
-            r = hx - x * e[:n]
-            todo = np.flatnonzero(np.linalg.norm(r, axis=0) > limit)
-            if not len(todo):
-                break
-            if V.shape[1] + len(todo) > 5 * n:
-                keep = min(2 * n, V.shape[1])
-                V, W = V @ y[:, :keep], W @ y[:, :keep]
-            z = point.diagonal[:, None] - e[todo]
-            t = (r[:, todo] / (0.5 * (1 + z + np.sqrt(1 + (z - 1) ** 2)))).astype(kind)
-            t /= np.linalg.norm(t, axis=0)
-            for _ in range(2):
-                t -= V @ (V.conj().T @ t)
-                t = np.linalg.qr(t)[0]
-            V, W = np.hstack([V, t]), np.hstack([W, apply(t)])
-            products += len(todo)
-        start = x
-    return e[:n].astype(float), x, products
+    if size > FULL and n <= size // 4:
+        if start is None or start.shape[1] < n:
+            # some to spare: between the slowest waves alone, close levels can come in another order
+            start = guess(point, n + max(3, n // 4))
+        products = done = 0
+        # a start in double precision is already better than single precision can tell
+        if not (start.dtype == point.kind and tol < ROUGH / 3):
+            e, start, products, done = search(
+                point.single, point, n, start.astype(point.thin_kind), max(tol, ROUGH), rounds
+            )
+        if tol < ROUGH:
+            e, start, more, done = search(point.double, point, n, start.astype(point.kind), tol, rounds)
+            products += more
+        if done:
+            return e[:n].astype(float), start, products
+    e, x = scipy.linalg.eigh(point.matrix(), subset_by_index=(0, n - 1), driver='evr')
+    return e, x, 0
+
+
+def search(product, point, n, start, limit, rounds):
+    """One stage of lowest(): (energies, states, products, whether every residual is below the limit). product: H x for the states to start from; the
+    corrections always get the one in single precision."""
+    kind, products = start.dtype, 0
+    exact = kind == point.kind
+    V, W = None, None
+    for _ in range(rounds):
+        if V is None:
+            V = orthonormal(start)
+            W, grown = product(V), False
+            products += V.shape[1]
+            h = V.conj().T @ W
+        e, y = np.linalg.eigh(h)
+        y = y.astype(kind)
+        x, hx = V @ y[:, :n], W @ y[:, :n]
+        r = hx - x * e[:n].astype(kind)
+        size = np.linalg.norm(r, axis=0)
+        aim = limit
+        if exact:
+            if not grown:
+                first = size.max()
+            else:  # the rounding errors of the corrections allow some seven digits from one exact product to the next
+                aim = max(limit / 2, 1e-4 * first)
+        todo = np.flatnonzero(size > aim)
+        if not len(todo):
+            if not (grown and exact):
+                return e, x, products, True
+            start, V = x, None  # the last word has a product that is exact throughout
+            continue
+        if V.shape[1] + len(todo) > 5 * n:
+            V, W, h = V @ y[:, : 2 * n], W @ y[:, : 2 * n], np.diag(e[: 2 * n]).astype(kind)
+        z = (point.diagonal[:, None] - e[todo]) / SCALE
+        t = (r[:, todo] / (0.5 * (1 + z + np.sqrt(1 + (z - 1) ** 2)))).astype(kind)
+        t /= np.linalg.norm(t, axis=0)
+        for _ in range(2):
+            t -= V @ (V.conj().T @ t)
+            t = orthonormal(t)
+        w = point.single(t.astype(point.thin_kind)).astype(kind)
+        products += len(todo)
+        # from the product of the older states, not from that of the corrections: its rounding error would stay in the residual for good
+        side = W.conj().T @ t
+        h = np.block([[h, side], [side.conj().T, t.conj().T @ w]])
+        V, W, grown = np.hstack([V, t]), np.hstack([W, w]), True
+    return e, x, products, False
 
 
 class Mixer:
@@ -291,22 +340,47 @@ class Energy:
         return energies, self.local + hartree + xc
 
 
-def add_density(out, point, states, weights):
-    """Adds sum w |psi|^2 to `out` on the grid."""
-    c = point.crystal
-    for i in range(0, states.shape[1], 8):
-        y = states[:, i : i + 8]
-        box = np.zeros(
-            (y.shape[1], *c.grid), np.complex64 if y.dtype.itemsize <= 8 and y.dtype != float else complex
-        )
-        box[(slice(None), *point.at)] = y.T
-        box = fft.ifftn(box, axes=(1, 2, 3), norm='forward', overwrite_x=True)
-        out += (
-            np.tensordot(
-                weights[i : i + 8], box.real.astype(float) ** 2 + box.imag.astype(float) ** 2, axes=1
-            )
-            / c.volume
-        )
+def density_of(point, states, weights):
+    """sum w |psi|^2 on the grid of the momentum. With an inversion centre only the even part of it is right: the symmetries take care of the rest."""
+    out = np.zeros([point.size[i] for i in (2, 0, 1)], np.float32)
+    use = weights > 1e-12
+    change = point.transform(True)
+    for _, _, x in pairs((states[:, use] * np.sqrt(weights[use])).astype(point.thin_kind)):
+        y = change.grid(x)
+        out += y.real**2 + y.imag**2
+    return out.transpose(1, 2, 0) / point.crystal.volume
+
+
+def carried(crystal, points, before):
+    """(density, states at every momentum) to start from, out of the ground state of the same atoms at slightly other places, in a slightly other cell
+    or with another cutoff. before: its crystal, density, momenta k, plane waves and states. The free atoms go with their nuclei; what the crystal has changed about them is taken over."""
+    c, b = crystal, before['crystal']
+    shift = c.moved - b.moved  # of the origin
+
+    def index(m):
+        """Where the plane waves m stand in the list of the crystal, or -1."""
+        out, inside = np.full(len(m), -1), (np.abs(m) <= c.reach).all(axis=1)
+        out[inside] = c.number[tuple((m[inside] + c.reach).T)]
+        return out
+
+    rho, to = c.from_atoms('density'), index(b.m)
+    change = (before['density'] - b.from_atoms('density')) * np.exp(-2j * np.pi * b.m @ shift)
+    rho[to[to >= 0]] += change[to >= 0] * b.volume / c.volume
+    states = [None] * len(points)
+    if len(points) == len(before['k']) and np.allclose([p.k for p in points], before['k'], rtol=0, atol=1e-9):
+        where = np.full(len(c.m), -1)
+        for i, (p, m, x) in enumerate(zip(points, before['waves'], before['states'])):
+            if p.kind.kind == 'f' and (np.iscomplexobj(x) or np.abs(shift).max() > 1e-9):
+                continue
+            where[:] = -1
+            where[index(p.m)] = np.arange(len(p.m))
+            to = index(m)
+            to = np.where(to >= 0, where[to], -1)
+            y = np.zeros((len(p.m), x.shape[1]), p.thin_kind, order='F')
+            phase = np.exp(-2j * np.pi * m @ shift)[:, None] if p.kind.kind == 'c' else 1.0
+            y[to[to >= 0]] = (x * phase)[to >= 0]
+            states[i] = y
+    return rho, states
 
 
 def ground_state(
@@ -320,13 +394,13 @@ def ground_state(
     tol=5e-10,
     rounds=60,
     log=None,
-    density=None,
+    before=None,
     each=map,
 ):
     """The self-consistent ground state on a grid of momenta.
 
     tol: electrostatic energy of the last change of the density (Hartree). log(step, energy, change of the density, products with H): called after
-    every step. density: rho(G) to start from; without it the free atoms. each: works like map; one that runs in several threads makes use of
+    every step. before: the result for a similar crystal to start from (see carried); without it the free atoms. each: works like map; one that runs in several threads makes use of
     several processors. Returns a dictionary with the total energy and its parts, the bands [k, band], the momenta, the potential V(G) and the
     density."""
     c = crystal
@@ -335,17 +409,23 @@ def ground_state(
     filled = int(math.ceil(c.electrons / 2 - 1e-9))
     bands = bands or (max(filled + 4, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional)
-    rho = c.symmetrise(c.from_atoms('density') if density is None else density)
+    states, error = [None] * len(k), 1e-2
+    if before is None:
+        rho = c.from_atoms('density')
+    else:
+        rho, states = carried(c, points, before)
+    rho = c.symmetrise(rho)
     rho *= c.electrons / (rho[0].real * c.volume)
     mix = Mixer(c, 0.7, 0.8, memory=6, forget=300) if width else Mixer(c, 0.7)
-    states = [None] * len(k)
     parts, V = energy(rho)
-    error = 1e-2
     for step in range(rounds):
-        limit = max(1e-8, min(1e-3, CARE * math.sqrt(error)))
+        limit = max(1e-8, min(TOP, CARE * math.sqrt(error)))
 
-        def states_at(p, start, V=V, limit=limit):
+        def states_at(p, start, V=V, limit=limit, first=step == 0):
             p.set(V)
+            if first and start is not None and len(p.m) > FULL:
+                # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
+                start = np.hstack([start, guess(p, bands)])
             found = lowest(p, bands, start, limit)
             p.forget()
             return found
@@ -354,13 +434,11 @@ def ground_state(
         e = np.array(e)
         f, level, extra = fill(e, w, c.electrons, width, smearing)
 
-        def density_at(p, x, weights):
-            box = np.zeros(c.grid)
-            add_density(box, p, x[:, weights > 1e-12], weights[weights > 1e-12])
-            return box
-
-        box = sum(each(density_at, points, states, w[:, None] * f))
-        new = c.symmetrise(c.waves(box))
+        boxes = {}  # one for each size of grid
+        for p, box in zip(points, each(density_of, points, states, w[:, None] * f)):
+            boxes[p.size] = boxes.get(p.size, 0.0) + box.astype(float)
+        new = c.symmetrise(sum(c.waves(box) for box in boxes.values()))
+        new *= c.electrons / (new[0].real * c.volume)  # the rounding of single precision
         error = mix.error(new - rho) * 2 * np.pi * c.volume
         single = float((w[:, None] * f * e).sum())
         if log:  # energy functional of Harris and Foulkes: needs only the old density
@@ -390,4 +468,6 @@ def ground_state(
         'converged': error < tol,
         'states': states,
         'points': points,
+        'waves': [p.m for p in points],
+        'crystal': c,
     }

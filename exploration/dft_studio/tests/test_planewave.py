@@ -11,7 +11,8 @@ from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo, harmonics, simpson
 from studio.planewave.reduced import Reduced, Wedge, powers
-from studio.planewave.scf import Momentum, fill, ground_state, lowest
+from studio.planewave.scf import FULL, Momentum, fill, ground_state, lowest
+from studio.planewave.transform import Transform, pairs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.join(HERE, '..', '..', '..', 'dft', 'Si_epw', 'pseudo', 'Si_ONCV_PBE-1.0.upf')
@@ -97,6 +98,68 @@ def test_iterative_and_full_diagonalisation(silicon, solved):
     e, x, products = lowest(p, 9, tol=1e-7)
     assert products and np.allclose(x.conj().T @ x, np.eye(9), atol=1e-9)
     assert np.allclose(e, np.linalg.eigvalsh(p.matrix())[:9], atol=1e-10)
+
+
+@pytest.mark.parametrize('tol', [1e-3, 1e-6, 1e-9])
+@pytest.mark.parametrize('kind', ['f4', 'f8'])
+def test_a_rough_start_and_a_strict_goal(silicon, solved, tol, kind):
+    """Corrections in single precision once left an error that the search tried to remove forever."""
+    c, r = solved['diamond']
+    p = Momentum(c, [0, 0, 0])
+    p.set(r['V'])
+    assert len(p.m) > FULL
+    e, x = np.linalg.eigh(p.matrix())
+    rough = x[:, :9] + 0.1 * np.random.default_rng(1).normal(size=(len(x), 9)) / np.sqrt(len(x))
+    found, y, products = lowest(p, 9, rough.astype(kind), tol)
+    assert 0 < products < 30 * 9  # 0 would be the way out: the whole matrix
+    y = y.astype(float)
+    assert np.linalg.norm(p.double(y) - y * found, axis=0).max() < 1.1 * tol
+    assert np.allclose(found, e[:9], rtol=0, atol=max(1e-10, 10 * tol**2))
+
+
+def test_products_on_the_grid(silicon, solved):
+    """The local potential applied on the grid against its matrix <G|V|G'> = V(G - G'), with real and with complex states."""
+    for name in ('diamond', 'without symmetry'):
+        c, r = solved[name]
+        p = Momentum(c, [0.13, 0.2, -0.31])
+        p.set(r['V'])
+        x = np.random.default_rng(2).normal(size=(len(p.m), 3)).astype(p.kind)
+        local = p.between(np.arange(len(p.m))) - np.diag(p.kinetic)
+        assert np.allclose(p.potential(x), local @ x, rtol=0, atol=1e-10)
+        both = p.double(x)
+        p.local = p.exact = None  # as if there were too many waves for the matrix
+        assert np.allclose(p.double(x), both, rtol=0, atol=1e-10)
+        assert np.allclose(p.single(x.astype(p.thin_kind)), both, rtol=0, atol=2e-3)
+
+
+def test_transform():
+    rng = np.random.default_rng(4)
+    m = np.unique(rng.integers((-3, -2, 0), (4, 6, 5), (60, 3)), axis=0)
+    size = (9, 10, 7)
+    change = Transform(m, size)
+    x = rng.normal(size=(len(m), 3)) + 1j * rng.normal(size=(len(m), 3))
+    r = np.stack(np.meshgrid(*[np.arange(n) / n for n in size], indexing='ij'), -1)
+    direct = np.exp(2j * np.pi * r @ m.T) @ x[:, 0]
+    assert np.allclose(change.grid(x[:, 0]), direct.transpose(2, 0, 1))
+    assert np.allclose(change.waves(change.grid(x[:, 1])), x[:, 1])
+    assert [(i, j) for i, j, _ in pairs(x)] == [(0, 1), (1, 2), (2, 3)]
+    assert [(i, j) for i, j, _ in pairs(x.real)] == [(0, 2), (2, 3)]
+
+
+@pytest.mark.parametrize('name', ['diamond', 'without symmetry'])
+def test_start_from_a_similar_crystal(silicon, name):
+    """Another cell, other places, another cutoff: fewer steps to the same answer."""
+    q = REFERENCE[name]
+    cell, at = np.array(q['cell']), np.array(q['at'])
+    old = ground_state(build(silicon, q, symmetry=name == 'diamond'), (2, 2, 2), tol=1e-10)
+    lender = old['crystal']
+    at[1] += [0.004, 0, 0] if name != 'diamond' else 0
+    c = Crystal(1.02 * cell, at, [silicon] * 2, 12.5, symmetry=lender)
+    fresh = ground_state(c, (2, 2, 2), tol=1e-10)
+    r = ground_state(c, (2, 2, 2), tol=1e-10, before=old)
+    assert r['converged'] and r['steps'] < fresh['steps']
+    assert r['energy'] == pytest.approx(fresh['energy'], abs=1e-8)
+    assert np.allclose(r['bands'], fresh['bands'], rtol=0, atol=1e-6)
 
 
 def test_all_states_of_a_degenerate_level(silicon, solved):

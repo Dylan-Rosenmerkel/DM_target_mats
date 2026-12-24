@@ -13,7 +13,7 @@ from .crystal import BOHR, HARTREE, Crystal
 from .forces import forces
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
-from .scf import INSULATOR, Momentum, ground_state, lowest
+from .scf import FULL, INSULATOR, Momentum, ground_state, guess, lowest
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
@@ -45,7 +45,7 @@ class Calculation:
         self.metal = self.odd  # what the last cycle found; a gap is what is tried first
         self.cores = cores
         self.each = ThreadPoolExecutor(cores).map if cores > 1 else map
-        self.started, self.results, self.cycles = time.time(), {}, 0
+        self.started, self.results, self.cycles, self.before = time.time(), {}, 0, None
         self.save(electrons=self.electrons)
 
     # ---- files that Studio reads while the program runs
@@ -76,23 +76,24 @@ class Calculation:
             symmetry=like,
         )
 
-    def solve(self, crystal, density=None, kpts=None):
+    def solve(self, crystal, kpts=None):
         """The self-consistent cycle. Without a gap the occupations are smeared; with one, only the filled bands are computed. Which of the two it is
-        is decided anew every time, because a gap can open or close when atoms move or the cell changes; the last answer is what is tried first."""
+        is decided anew every time, because a gap can open or close when atoms move or the cell changes; the last answer is what is tried first. Every
+        cycle starts from the density and the states of the one before."""
         self.cycles += 1
         self.say(f'cycle {self.cycles}, goal {self.accuracy * HARTREE:.2e} eV')
 
         def log(step, energy, change, products):
             self.say(f'step {step:3d}  energy {energy * HARTREE:.6f} eV  change {change * HARTREE:.2e} eV')
 
-        def cycle(density, last, **more):
+        def cycle(before, last, **more):
             r = ground_state(
                 crystal,
                 kpts or self.kpts,
                 functional=self.functional,
                 tol=self.accuracy,
                 log=log,
-                density=density,
+                before=before,
                 each=self.each,
                 **more,
             )
@@ -103,38 +104,43 @@ class Calculation:
 
         least = max(INSULATOR * self.smearing, 1e-3)
         if not self.metal:
-            r = cycle(density, last=not self.smearing)
+            r = cycle(self.before, last=not self.smearing)
             if r['converged']:
-                gap = self._gap(r)
+                gap = self._gap(r, 5e-3)
                 self.metal = gap < least
                 self.say(
                     f'gap on the grid {gap * HARTREE:.3f} eV: '
                     + ('the occupations need a smearing' if self.metal else 'an insulator')
                 )
+                self._keep(r)
                 if not self.metal:
                     return r
-                density = r['density']
             if not self.smearing:
                 raise ValueError('This material has no gap. It needs a smearing.')
         n = self.filled
         more = {'smearing': 'cold', 'bands': max(n + 4, int(1.2 * n))}
-        r = cycle(density, last=False, width=self.smearing, **more)
+        r = cycle(self.before, last=False, width=self.smearing, **more)
         if not r[
             'converged'
         ]:  # a level that flips between full and empty. A wide smearing holds it still; from there it is a small step back
             self.say(f'once more by way of a smearing of {10 * self.smearing * HARTREE:g} eV')
             r = cycle(None, last=True, width=10 * self.smearing, **more)
-            r = cycle(r['density'], last=True, width=self.smearing, **more)
+            r = cycle(r, last=True, width=self.smearing, **more)
+        self._keep(r)
         self.metal = self.odd or r['bands'][:, n].min() - r['bands'][:, n - 1].max() < least
         return r
 
-    def _gap(self, r):
-        """From the highest filled to the lowest empty state on the grid (Hartree)."""
+    def _keep(self, r):
+        """What the next cycle starts from. The projectors in r take ten times as much memory."""
+        self.before = {name: r[name] for name in ('crystal', 'density', 'k', 'waves', 'states')}
+
+    def _gap(self, r, tol=1e-3):
+        """From the highest filled to the lowest empty state on the grid (Hartree). tol: residual of the empty states."""
 
         def empty(p, x):
             p.set(r['V'])
-            start = np.hstack([x, np.random.default_rng(0).normal(size=(len(x), 1))])
-            e = lowest(p, self.filled + 1, start, 1e-3)[0]
+            start = np.hstack([x, guess(p, self.filled + 1)]) if len(p.m) > FULL else None
+            e = lowest(p, self.filled + 1, start, tol)[0]
             p.forget()
             return e[-1]
 
@@ -157,14 +163,11 @@ class Calculation:
 
     def relax(self, largest_force, steps=60):
         """Moves the atoms until no force is larger than largest_force (eV/Angstrom), with the method of Broyden, Fletcher, Goldfarb and Shanno."""
-        frames, x, moved = [], self.places @ self.cell, None
+        frames, x = [], self.places @ self.cell
         spring, old = np.eye(x.size) / 6.0, None  # inverse of 6 eV/Angstrom^2
         for step in range(steps + 1):
             c = self.crystal(places=x @ np.linalg.inv(self.cell))
-            free = c.from_atoms('density')
-            # the free atoms go with their nuclei; what the crystal has changed about them is taken over from the step before
-            r = self.solve(c, None if moved is None else free + moved * np.exp(-2j * np.pi * c.m @ c.moved))
-            moved = (r['density'] - free) * np.exp(2j * np.pi * c.m @ c.moved)
+            r = self.solve(c)
             F = forces(c, r) * HARTREE / BOHR
             top = float(np.linalg.norm(F, axis=1).max())
             frames.append(
@@ -310,13 +313,22 @@ class Calculation:
             'direct': lambda e: e[:, n] - e[:, n - 1],
         }
         steps = np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(-1, 3)
-        out = {}
+        out, known = {}, {}
+
+        def bands_at(q):
+            """Each momentum once: symmetry makes most of the 27 around a corner of the zone equal, and the searches cross each other."""
+            names = [tuple(x) for x in np.round(b.wedge(q), 9) + 0.0]
+            new = [x for x in dict.fromkeys(names) if x not in known]
+            if new:
+                known.update(zip(new, b.solve(np.array(new), fold=False)))
+            return np.array([known[x] for x in names])
+
         for name, height in look.items():
             best = (np.inf, None)
             for i in np.argsort(height(E), kind='stable')[:3]:
                 x, h, step = k[i], height(E[i : i + 1])[0], 0.5 / size
                 while step.max() > 2e-5:
-                    y = height(b.solve(x + steps * step))
+                    y = height(bands_at(x + steps * step))
                     j = int(y.argmin())
                     if y[j] < h - 1e-9:
                         x, h = x + steps[j] * step, y[j]

@@ -151,6 +151,9 @@ What was checked, and against what:
 - The built-in engine against pw.x 7.6 with the same files and settings: total energies of Si, GaAs, NaCl, MgO, Al, Cu and GaN agree within
   0.001 meV per cell, filled bands within 0.005 meV, forces within 3e-5 eV/Å. Its bands between the exactly solved momenta were checked against
   direct solutions: 0.1 to 0.6 meV (1.2 meV for the 2p levels of Na).
+- Its speed on one core (Xeon, 2.1 GHz), processor time of the ground state against pw.x: Si 5.9 / 5.6 s, MgO 2.2 / 1.9, NaCl 3.2 / 2.7,
+  Al 4.7 / 3.4, Cu 8.9 / 7.9, GaAs 17.5 / 8.7, GaN 28.7 / 26.3. With bands on a path and on a mesh of 1,000 to 2,300 momenta: Si 14 s, GaAs 39 s,
+  MgO 13 s, Al 12 s, where pw.x would need 510, 640, 255 and 215 s (its ground state plus the time of 100 momenta, scaled).
 - Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
 - Outputs of Quantum ESPRESSO opened from elsewhere: the 30 pw.x outputs of this project and all runs made by Studio give the energies,
   forces and band energies that ASE and Studio's own collector find.

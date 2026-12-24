@@ -117,8 +117,8 @@ class Crystal:
         return np.fft.ifftn(x).real * x.size
 
     def waves(self, f):
-        """The plane waves of a function on the grid."""
-        return np.fft.fftn(f)[self.at] / f.size
+        """The plane waves of a function on the grid, or on another one that holds all of them."""
+        return np.fft.fftn(f)[self.at if f.shape == self.grid else tuple((self.m % f.shape).T)] / f.size
 
     def kpoints(self, size, shift=(0, 0, 0)):
         """Momenta (fractions) that symmetry leaves of a regular grid, and their weights (sum 1)."""
