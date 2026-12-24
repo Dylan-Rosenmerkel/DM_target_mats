@@ -133,6 +133,9 @@ if ! python -c "import json,sys;sys.exit(0 if 'Ge' in json.load(open('research/i
   space; log "HSE shift of Ge"; nice -n 5 python $D/hybrid_edge_shift.py --mat Ge --sr --smear --k 6 --nq 3 --np 4 --results research/interfaces/results/dft_hse_edges_sr.json --work $DMT_WORK/interfaces/hse_sr > $DMT_WORK/queue94_hse_Ge.log 2>&1 && log "HSE shift of Ge done" || log "HSE shift of Ge FAILED (see queue94_hse_Ge.log)"
 fi
 [ -f research/interfaces/results/ge_line_up.json ] || geline
+# 2026-12-24 20:5x UTC: with arsenic instead of phosphorus at the gallium contact the level under InP rises to +0.39 eV, above the conduction band of InAs (+0.30): it would empty into the film and
+# charge the contact. With phosphorus it is at +0.26 to +0.28, close below. Does one plane of gallium before the first indium plane bring it back to the +0.09 of GaP?
+job mixed001 InP_GaP_III_onGaP $M --X InP --side III --wet GaP --start GaP --min-gap 0.01; states mixed001/InP_GaP_III_onGaP
 job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
 job dipole001 Ge_AlP2_pn $W --X Ge --p Al --n P --cov 2

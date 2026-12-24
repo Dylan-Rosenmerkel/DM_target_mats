@@ -121,3 +121,10 @@ def test_deeper_contact_atom_adds_the_same_shift_under_all_films():
     import json
     d = json.load(open(M.RES)); x = [d[f + '_BP_III_sub']['strain']['dEv_av'] - d[f + '_BP_III']['strain']['dEv_av'] for f in ('GaP', 'GaAs', 'InP')]
     assert all(-0.54 < v < -0.47 for v in x) and max(x) - min(x) < 0.03
+
+
+def test_one_gallium_plane_between_the_contact_and_an_indium_film():
+    a, b = M.planes('InP', 'III', 9, 9, 'GaP'), M.planes('InP', 'III', 9, 9, 'GaP', start='GaP')
+    assert [i for i in range(20) if a[i] != b[i]] == [11, 17] and b[11] == b[17] == ('Ga', 'Ga') and b[10] == ('P', 'P')
+    (ca, _, _), (cb, sym, _) = M.cell('InP', 'III', 6.458, wet='GaP'), M.cell('InP', 'III', 6.458, wet='GaP', start='GaP')
+    assert cb[2][2] < ca[2][2] and sym.count('Ga') == 2 + 4 and sym.count('In') == 4                     # shorter Ga-P bonds
