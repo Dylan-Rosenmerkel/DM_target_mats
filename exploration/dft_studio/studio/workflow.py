@@ -838,8 +838,10 @@ def _summary(d, j, r):
             t = barrier.headline(r)
         elif g == 'dynamics' and r.get('md'):
             t = dynamics.headline(r)
+        elif g == own_hamiltonians.GOAL:
+            t = own_hamiltonians.headline(r)
         elif r.get('own'):
-            t = own_hamiltonians.headline(r) or own_calculations.headline(r)
+            t = own_calculations.headline(r)
         elif g == 'topology' and r.get('topology'):
             x = s['extra'].get('topology')
             t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'

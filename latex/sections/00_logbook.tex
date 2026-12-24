@@ -2,6 +2,29 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-24 -- Exploration: Wannier models that broke the symmetry of their crystal, and topological numbers that were wrong near a border}
+Two errors that a page of plausible curves does not show. Both were found by comparing with something that must hold exactly.\\
+\textbf{1. Bands at momenta that must agree.} A Wannier model gives $H(\mathbf k)$ anywhere, and with it edge states, Berry curvature and Hall effects. Momenta that a symmetry of the crystal
+maps onto each other must have the same energies; in our models they did not, by 102~meV on average for a MoS$_2$ layer (1.6~eV at worst). The curvature at $K$ then came out as $+11.8$ and $-10.8$~\AA$^2$ for the
+two spin-split bands instead of two values of one sign. Three causes: (a) \texttt{wannier90}'s search for the subspace (\texttt{dis\_num\_iter}) settles in a state of lower symmetry; (b)
+\texttt{use\_ws\_distance} measures from the centre of each orbital, so of two equally distant copies of an orbital beside its atom only one counts; (c) empty bands taken too high.
+After the changes (four steps of the search, distances between atoms, a limit $60/d^2$~eV on the bands):
+\begin{center}\begin{tabular}{lccccc}\hline
+& MoS$_2$ & GaN & GaAs & graphene & Te \\\hline
+broken symmetry left (meV) & 0.01 & 1.9 & 0.005 & 0.6 & 3.5 \\
+error of the filled bands, rms (meV) & 11 & 8 & 38 & 13 & 31 \\\hline
+\end{tabular}\end{center}
+Every run now measures the first line and repeats the step by itself above 5~meV. MoS$_2$ layer (PBE, spin--orbit coupling): spin splitting at $K$ 146~meV, curvature 9.9 and 9.2~\AA$^2$.\\
+\textbf{2. The number that sorts insulators.} The Chern and $Z_2$ numbers follow from the way the centres of the filled electrons move while the momentum crosses the zone. On a fixed grid of $41\times 40$ momenta
+the $Z_2$ number of the Kane--Mele model was wrong at 12 of 1604 points of its phase diagram, up to gaps of 70~meV, although the gap itself was right to $10^{-7}$~eV: near the border the states turn within a
+stretch of momentum $\sim E_g/\hbar v$ that the grid steps over. The momenta are now placed where the states turn: for a step $\delta$ we ask $\delta\,\max_{cv}|\partial_k H|_{cv}/(E_c-E_v)<0.7$, where $|\partial_k H|_{cv}$ is the
+derivative of the two-level problem of an empty and a filled state. All 1680 points are then right, also 0.1~meV from the border, exactly on it the answer is ``the bands touch'', and away from the border it takes fewer momenta than before. The same holds for
+Chern numbers, also where bands touch like parabolas ($|C|=2$), and for chains.\\
+\textbf{What is new for use.} DFT Studio has a workbench for Hamiltonians of one's own: a file of a few lines, from nothing or on top of the bands of a finished DFT run (field, strain, exchange, pairing, magnetic flux), sliders that
+move the bands at once, and one button for gap, states per energy, topological number, edges, curvature and a phase diagram over two parameters. Checked against known results: Haldane, Kane and Mele, Su--Schrieffer--Heeger, Kitaev,
+Hofstadter, a strong topological insulator, Landau levels of graphene, and the mean-field moment of the Hubbard model on a honeycomb.\\
+Files: \texttt{exploration/dft\_studio/studio/hamiltonian.py}, \texttt{own\_hamiltonians.py}, \texttt{engines/wannier.py}, \texttt{engines/symmetry.py}; tests \texttt{test\_hamiltonian.py}, \texttt{test\_wannier.py}.
+
 \subsection*{2026-12-23 -- The Migdal effect in a crystal is weaker than the formula in use says, by a factor of four in silicon}
 \textbf{Question.} A nucleus struck by dark matter sometimes shakes an electron loose. The formula of Knapen, Kozaczuk and Lin (PRL 127, 081805) writes the field of the moving
 ion as a sum of waves $\mathbf K=\mathbf q+\mathbf G$ and adds the squares, $\frac{dP}{d\omega}=\frac{4\alpha}{\omega^4}\int\!\frac{d^3K}{(2\pi)^3}\,Z^2\,\frac{|\mathbf v\cdot\mathbf K|^2}{K^2}\,\mathrm{Im}\frac{-1}{\epsilon(K,\omega)}$. Our Higgs-portal limits use it.

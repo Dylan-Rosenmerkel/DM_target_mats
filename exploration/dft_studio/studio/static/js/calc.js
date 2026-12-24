@@ -703,7 +703,7 @@ const SECTIONS = [
   ['atoms', 'Atoms, heat and stability'],
   ['orbitals', 'Orbitals and topology'],
   ['order', 'Magnets and superconductors'],
-  ['own', 'Yours'],
+  ['own', 'Your own'],
 ];
 /* the fields of a goal; those of an added calculation come from its file */
 const optionsOf = id =>
@@ -1182,8 +1182,9 @@ class CalcPage {
       });
     const asked = g => askButton(g, take('single', 'goal', g.id), d.mode === 'single' && g.id === d.goal);
     const id = d.material.id || '';
-    const builder = (g, name, text) =>
-      h('a.pick', { href: '#/' + BUILDER[g] + id }, h('b', name), h('small', text));
+    const elsewhere = (path, name, text) =>
+      h('a.pick', { href: '#/' + path }, h('b', name), h('small', text));
+    const builder = (g, name, text) => elsewhere(BUILDER[g] + id, name, text);
     const set = x =>
       h(
         'button.pick',
@@ -1208,6 +1209,16 @@ class CalcPage {
     const groups = SECTIONS.map(([group, title]) => {
       const L = S.boot.goals.filter(g => g.group === group);
       const open = !recipe && (group === 'start' || now.group === group);
+      if (group === 'own')
+        return part(title, [...L.map(g => g.name), 'Own Hamiltonian', 'Own calculation'], open, () => [
+          ...L.map(asked),
+          elsewhere(
+            'own/hamiltonian',
+            'Own Hamiltonian',
+            'Write a lattice, or add terms to the bands of a run.',
+          ),
+          elsewhere('own/calculation', 'Own calculation', 'Write a new one as a small Python file.'),
+        ]);
       return (
         L.length > 0 &&
         part(

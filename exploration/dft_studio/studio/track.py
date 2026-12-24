@@ -167,7 +167,7 @@ def progress(d, job, st):
         return out
     f = os.path.join(d, step['out'])
     C = scf(f, eng) if eng in ('qe', 'gpaw', 'abinit', 'builtin') else []
-    if eng in ('gpaw', 'builtin'):
+    if eng in ('gpaw', 'builtin', 'hamiltonian'):
         try:
             with open(os.path.join(d, 'progress.json')) as h:
                 q = json.load(h)

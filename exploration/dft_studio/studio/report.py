@@ -9,7 +9,7 @@ import math
 import os
 import re
 
-from . import library, own_functionals, runner, stability
+from . import config, library, own_functionals, runner, stability
 from . import methods as M
 from . import structures as S
 from .files import read_json
@@ -785,10 +785,72 @@ def _berry(p, o, r, x, job):
     h = b.get('spin_hall')
     if h:
         out += (
-            f' The spin Hall conductivity is the sum over the filled states with the spin current {{s, v}}/2 between the bands of the model [@spinhall], '
+            f' The spin Hall conductivity is the sum over the filled states with the spin current (s v + v s)/2 between the bands of the model [@spinhall], '
             f'on {_grid(h["grid"])} momenta.'
         )
     return out
+
+
+def _hamiltonian(job, r):
+    """The whole paragraph: nothing of the usual one applies to a model."""
+    x, e = r.get('hamiltonian') or {}, (r.get('edges') or [{}])[0]
+    orbitals = _count(x.get('number') or 0, 'orbital')
+    base = job['extra'].get('base')
+    if base:
+        parent = (
+            read_json(os.path.join(config.JOBS, base, 'job.json'))
+            or read_json(os.path.join(config.EXAMPLES, base, 'job.json'))
+            or {}
+        )
+        f = M.functional_of(parent['params'])['name'] if parent.get('params') else ''
+        out = (
+            f'The tight-binding Hamiltonian of {orbitals} per cell from an earlier run'
+            if parent.get('goal') == 'hamiltonian'
+            else f'The tight-binding model of {orbitals} per cell that Wannier90 [@wannier90] made from an earlier calculation'
+            + (f' with the functional {f}' if f else '')
+        )
+        out += (
+            f' ("{parent["name"]}")' if parent.get('name') else ''
+        ) + f' was changed as follows: {job["title"]}. The electrons did not respond to the change.'
+    else:
+        out = f'The electrons were described by a tight-binding Hamiltonian of {orbitals} per cell: {job["title"]}.'
+    chosen = [
+        f'{v["name"]} = {o:g}'
+        for k, v in _options_of(job).items()
+        if isinstance(o := v['chosen'], (int, float)) and not isinstance(o, bool)
+    ]
+    if chosen:
+        out += f' Parameters: {"; ".join(chosen)}.'
+    if x.get('paired'):
+        out += ' Pairing was treated in the mean field of Bogoliubov and de Gennes.'
+    names = {v['name'] for v in x.get('invariants') or []}
+    counted = [
+        n
+        for n in ('Chern number', 'Z2 number', 'Strong Z2 number')
+        if n in names and not (n == 'Chern number' and x.get('reversal'))
+    ]
+    if counted:
+        out += f' The {counted[0]} follows from the way the centres of the filled electrons move through the zone [@flow].'
+    if e.get('layer') is not None:
+        thing = 'edge' if e['layer'] else 'surface'
+        out += f' States at an {thing}' if thing == 'edge' else f' States at a {thing}'
+        out += ' come from the Green function of the outermost layers of half a crystal, found by repeated doubling [@lopezsancho].'
+    b = r.get('berry') or {}
+    if b and not b.get('none'):
+        out += ' The Berry curvature follows from the energies and positions of the orbitals [@wannierhall].'
+    if b.get('spin_hall'):
+        out += (
+            ' The spin Hall conductivity uses the spin current (s v + v s)/2 between the bands [@spinhall].'
+        )
+    return out
+
+
+def _options_of(job):
+    """The options of a file, each with the value of this run."""
+    from . import own_hamiltonians
+
+    about = own_hamiltonians.read(job['extra']['source'])['options']
+    return {k: {**v, 'chosen': job['extra']['options'].get(k, v['value'])} for k, v in about.items()}
 
 
 def _ribbon(p, o, r, x, job):
@@ -1050,6 +1112,8 @@ def _charges(folder):
 def methods(job, r, extra, folder):
     """The paragraph, with references as [@key]. A functional that WORKS does not list has the key 'xc:' + its id."""
     p = job['params']
+    if job['goal'] == 'hamiltonian':
+        return _hamiltonian(job, r)
     say = SAY.get(job['goal'])
     parts = [
         _method(job, folder),

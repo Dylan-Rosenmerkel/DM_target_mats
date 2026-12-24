@@ -59,7 +59,7 @@ def to_dict(at):
             for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions(wrap=False))
         ],
         **({'moments': np.round(moments, 4).tolist()} if moments.any() else {}),
-        **({'axes': list(at.info['axes'])} if 'axes' in at.info else {}),
+        **{k: list(at.info[k]) for k in ('axes', 'labels') if k in at.info},
     }
 
 
@@ -142,7 +142,9 @@ def from_dict(d):
             cell=cell,
             pbc=True,
             magmoms=[float(v) for v in moments] if moments else None,
-            info={'axes': [int(i) for i in d['axes']]} if 'axes' in d else None,
+            info={'axes': [int(i) for i in d['axes']], 'labels': [str(x) for x in d.get('labels') or els]}
+            if 'axes' in d
+            else None,
         )
     except StructureError:
         raise
@@ -604,6 +606,14 @@ def drawn(at, max_atoms=700):
 
 def view(at, max_atoms=700):
     """Cartesian atoms, bonds and cell for the 3D viewer."""
+    if 'axes' in at.info:  # a model: its layer or chain in the middle of the empty space around it
+        at = at.copy()
+        f = at.get_scaled_positions(wrap=False)
+        empty = [i for i in range(3) if i not in at.info['axes']]
+        f[:, empty] += 0.5 - f[:, empty].mean(0)
+        at.set_scaled_positions(f)
+    if len(at) and not at.numbers.any():
+        return _lattice(at)
     X, owner = drawn(at, max_atoms)
     moments = at.get_initial_magnetic_moments()
     num, spins = at.numbers[owner], [round(float(m), 3) for m in moments[owner]]
@@ -615,6 +625,34 @@ def view(at, max_atoms=700):
         'near': _surrounded(at, X, owner, bonds) if bonds else [],
         'owner': owner.tolist(),
         **({'spins': spins} if moments.any() else {}),
+    }
+
+
+def _lattice(at):
+    """view() for places without elements, as in models that people write themselves: named after their orbitals, each joined to the nearest others."""
+    names, axes = at.info.get('labels') or ['X'] * len(at), at.info.get('axes', [0, 1, 2])
+    X, owner = drawn(at)
+    first = {int(o): n for n, o in reversed(list(enumerate(owner)))}
+    repeats = [i in axes for i in range(3)]
+    reach = max(np.linalg.norm(at.cell[:], axis=1)) + 0.1  # a place reaches its own copy at least
+    i, j, copy, d = close(at.positions, at.cell[:], repeats, reach)
+    use = d < 1.03 * d.min() if len(d) else []
+    i, v, j = i[use], (at.positions[j] + copy @ at.cell[:] - at.positions[i])[use], j[use]
+    bonds, near = set(), []
+    for n, (o, x) in enumerate(zip(owner, X)):
+        for m in np.flatnonzero(i == o):
+            y = x + v[m]
+            apart = np.linalg.norm(X - y, axis=1)
+            if apart.min() < 0.05:
+                bonds.add(tuple(sorted((n, int(apart.argmin())))))
+            else:
+                near.append([n, first[int(j[m])], *np.round(y, 4).tolist(), 0])
+    return {
+        'cell': at.cell[:].tolist(),
+        'atoms': [[names[o], *np.round(x, 4).tolist()] for o, x in zip(owner, X)],
+        'bonds': sorted(bonds),
+        'near': near,
+        'owner': owner.tolist(),
     }
 
 

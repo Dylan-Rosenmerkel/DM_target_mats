@@ -1293,7 +1293,7 @@ Every run stays until you delete it, with its inputs, its outputs, your stars an
     group: 'Help',
     title: 'Add your own',
     text: `
-Functionals, dark-matter interactions and calculations can be added on the page [Add your own](#/own). Nothing in the code of Studio changes, nothing has to be restarted, and each entry is one file that you can give to somebody else.
+Functionals, dark-matter interactions, Hamiltonians and calculations can be added on the page [Add your own](#/own). Nothing in the code of Studio changes, nothing has to be restarted, and each entry is one file that you can give to somebody else.
 
 ## A functional
 
@@ -1322,6 +1322,10 @@ in natural units, where everything is a power of eV. Studio finds the names in y
 - For absorption the formula is the strength compared with light, a pure number that may depend on the energy w.
 
 **What cannot be added this way**: forces on spins and currents, such as a magnetic dipole or an axial vector. The loss function says how the *density* of the electrons answers. A rate for a spin force from it would look fine and be wrong, so Studio refuses.
+
+## A Hamiltonian
+
+Orbitals and the energies between them, from nothing or on top of the bands of a finished run, with sliders and a picture that follows them. It has [a page of its own](#/guide/hamiltonian).
 
 ## A calculation
 
@@ -1354,6 +1358,128 @@ The run keeps a copy of the file. You can change or delete your calculation late
 ## Copy, share, delete
 
 Everything lies in the folder \`own\` next to your runs; the page shows where. Copy a file into the same folder on another computer and it appears there. **Read a calculation before you add it**: it runs as a program with your rights.
+`,
+  },
+  {
+    id: 'hamiltonian',
+    group: 'Help',
+    title: 'Own Hamiltonians',
+    text: `
+A Hamiltonian is a table of energies: one for an electron that stays in an orbital, one for every step to another orbital. From this table follow the bands, the gap, the edges and the topology. On the page [Own Hamiltonians](#/own/hamiltonian) you write the table yourself, or you add your own terms to the one of a finished run. Moving a slider redraws the bands.
+
+## Start from nothing
+
+A chain with one orbital per cell, and the energy t for a step to the next cell, has the band
+
+$ E(k) = 2 t cos(k a)
+
+In Studio that is:
+
+\`\`\`
+"""A chain
+
+One orbital per cell.
+"""
+
+from hamiltonian import Hamiltonian
+
+OPTIONS = {'hop': {'name': 'To the next cell (eV)', 'value': -1.0, 'range': [-3, 0]}}
+
+
+def build(options):
+    h = Hamiltonian([[3.0]], [('s', 0.0)])
+    h.hop(options['hop'], 's', 's', (1,))
+    return h
+\`\`\`
+
+- The first text gives the name and one or two sentences.
+- **OPTIONS** become the sliders. Without a \`range\` an option is a plain field.
+- **Hamiltonian(cell, orbitals)**: one, two or three vectors in Å make a chain, a layer or a crystal. Each orbital has a name and a place, as fractions of the vectors.
+- **hop(t, a, b, cell)**: the energy between orbital a and orbital b that many cells away. The way back is added for you, so the table is always Hermitian.
+- Half of the bands are filled unless you say \`filled=\`. A band holds two electrons; with \`spin=True\` every orbital comes twice, up and down, and a band holds one.
+
+## Change the bands of a run
+
+Finished runs of "Wannier functions", "Edges and surfaces" and "Curvature, spin and Hall effects" hold such a table, made by DFT. A file with **change** instead of **build** receives it:
+
+\`\`\`
+"""A sheet of charge
+
+Lowers the orbitals of the upper half of a layer.
+"""
+
+OPTIONS = {'step': {'name': 'Step (eV)', 'value': 0.2, 'range': [0, 1]}}
+
+
+def change(h, options):
+    h.potential(lambda place: -options['step'] if place[2] > 0 else 0)
+\`\`\`
+
+The page then draws the bands before and after, on one scale of energies. Zero is the top of the filled bands of the run.
+
+> The electrons of the run do not answer to your change. In a crystal they move, and shield part of it. That is fine for a small field and wrong for a large one. Compare with a calculation that contains the change, where there is one.
+
+## What you can write
+
+- **Energies**: \`onsite(energy, orbital)\`, \`hop(t, a, b, cell)\`, and \`pairs(function, reach)\` for every pair of orbitals up to a distance: the function gets the vector between them and their names.
+- **From a formula in k**: \`momentum(function)\` takes any Hermitian matrix that depends on (kx, ky, kz), as papers write it. It must repeat with the lattice, so write sin(kx a)/a where a formula for small momenta has kx.
+- **Outside influence**: \`zeeman((x, y, z), orbital)\` for a magnetic field or a magnetic atom, \`potential(function)\` for a voltage or a defect, \`strain(change)\`, \`flux(p, q)\` for a strong magnetic field through a layer.
+- **Shape**: \`supercell(2, 2)\`, \`cut(axis, cells)\` for a strip or a slab with ends.
+- **Pairs of electrons**: \`superconductor(pairing, level)\`. The bands are then energies of excitations.
+- **Repulsion**: \`density()\` gives how full every orbital is. Work out new energies from it and repeat until nothing changes; "Electrons that repel each other" shows how.
+- **Numbers**: \`gap()\`, \`chern()\`, \`z2()\`, \`centre()\`, \`bands(k)\`, \`states(k)\`.
+- \`note(text)\` puts a sentence on the page.
+
+An orbital is found by part of its name: 'Mo' means all orbitals of molybdenum, 'pz' all pz orbitals.
+
+## Calculate everything
+
+The button keeps a run, with the file inside, and works out what every finished run of this kind shows: bands, states per energy, the topological number, the states at the edges, curvature, Hall and spin Hall conductivity. A chain is also cut into a piece with two ends.
+
+**Vary an option** goes through a range of values. One option gives a curve of the gap, coloured by phase; two give a map. A phase can only change where the gap closes.
+
+## Your own results
+
+A function **results** in the same file adds numbers, curves and tables to the page of the run. This one counts how the lowest band bends:
+
+\`\`\`
+"""A square lattice
+
+With the mass of its electrons.
+"""
+
+import numpy as np
+from hamiltonian import Hamiltonian
+
+OPTIONS = {'hop': {'name': 'Between neighbours (eV)', 'value': -1.0, 'range': [-3, -0.1]}}
+A = 4.0
+
+
+def build(options):
+    h = Hamiltonian([[A, 0], [0, A]], [('s', (0, 0))])
+    return h.pairs(lambda d, a, b: options['hop'], reach=A + 0.1)
+
+
+def results(h, options):
+    k = np.linspace(0, 0.5, 51)
+    e = h.bands([[x, 0, 0] for x in k])[:, 0]
+    step = 2 * np.pi * k[1] / A
+    bend = 2 * (e[1] - e[0]) / step**2
+    return {
+        'numbers': [['Effective mass at the bottom', 7.62 / bend, 'm_e']],
+        'curves': [{'title': 'Lowest band', 'x': 2 * np.pi * k / A, 'y': e, 'xlabel': 'k (1/A)', 'ylabel': 'Energy (eV)'}],
+    }
+\`\`\`
+
+The form of the results is the same as for [your own calculations](#/guide/own).
+
+## Can I trust it?
+
+A model answers for the terms that are in it. Three checks help:
+
+- **Known limits**: set your new term to zero and see that the old bands come back.
+- **Symmetry**: a model that should be the same with time reversed has pairs of bands at Γ. If Studio gives a Chern number where you expect a Z2 number, a term breaks that symmetry.
+- **Size**: energies of a fit or of a paper belong to the orbitals they were made for. Do not mix two sources.
 `,
   },
   {

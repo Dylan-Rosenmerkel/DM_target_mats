@@ -356,17 +356,25 @@ function chart(o) {
             pen = true;
           }
         }
-        if (s.area)
+        if (s.area) {
+          const floor = sy(Y.log ? 10 ** y0 : Math.max(0, y0));
           P.append(
             h('path', {
-              d:
-                d +
-                `L${sx(s.x[s.x.length - 1]).toFixed(1)} ${sy(Y.log ? 10 ** y0 : Math.max(0, y0))}L${sx(s.x[0]).toFixed(1)} ${sy(Y.log ? 10 ** y0 : Math.max(0, y0))}Z`,
+              /* every piece of the line comes down to the floor where it begins and where it ends */
+              d: d
+                .split('M')
+                .slice(1)
+                .map(part => {
+                  const [from, to] = [part, part.slice(part.lastIndexOf('L') + 1)].map(p => p.split(' ')[0]);
+                  return `M${from} ${floor}L${part}L${to} ${floor}Z`;
+                })
+                .join(''),
               fill: s.color,
               opacity: 0.14,
               stroke: 'none',
             }),
           );
+        }
         P.append(
           h('path', {
             d,
@@ -679,7 +687,8 @@ function bars(rows, o = {}) {
     howToRead(o.read),
   );
 }
-/* colour map z[ix][iy] over two axes; one hue, light to dark (the reverse on a dark page). o: {x, y, z, xlabel, ylabel, zlabel, title, max, log, height, on(ix)} */
+/* colour map z[ix][iy] over two axes; one hue, light to dark (the reverse on a dark page). o: {x, y, z, xlabel, ylabel, zlabel, title, max, log, height, on(ix)}.
+   Other colours: paint() gives, for the theme of the moment, a function (x, y) => [r, g, b]; tell(x, y) the last line of the tooltip, key the legend */
 const RAMP = {
   light: ['#f4f8fd', '#9ec5f4', '#3987e5', '#184f95', '#0a2747'],
   dark: ['#181b1f', '#184f95', '#3987e5', '#9ec5f4', '#e4f0fd'],
@@ -695,7 +704,7 @@ function ramp(t) {
 const glow = t => ramp(isDark() ? t : 1 - t);
 function heat(o) {
   const H = o.height || 320;
-  const m = { l: 58, r: 14, t: 10, b: 40 };
+  const m = { l: 66, r: 14, t: 10, b: 40 };
   const box = h('div.chart', o.title && h('div.ct', o.title));
   const wrap = h('div', { style: { position: 'relative', height: H + 'px' } });
   const canvas = h('canvas', { style: { position: 'absolute', left: m.l + 'px', top: m.t + 'px' } });
@@ -728,6 +737,12 @@ function heat(o) {
     const k = Math.min(j + 1, o.y.length - 1);
     return (1 - u) * ((1 - v) * A[j] + v * A[k]) + u * ((1 - v) * B[j] + v * B[k]);
   };
+  const shade = (x, y) => {
+    const z = value(x, y);
+    return ramp(
+      o.log ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / top) / 3) : Math.sqrt(Math.max(z, 0) / top),
+    );
+  };
   let w = 0;
   const hh = H - m.t - m.b;
   function draw() {
@@ -736,12 +751,10 @@ function heat(o) {
     canvas.height = hh;
     const g = canvas.getContext('2d');
     const im = g.createImageData(canvas.width, hh);
+    const color = o.paint ? o.paint() : shade;
     for (let i = 0; i < canvas.width; i++)
       for (let j = 0; j < hh; j++) {
-        const z = value(x0 + (i / (canvas.width - 1)) * (x1 - x0), y0 + (1 - j / (hh - 1)) * (y1 - y0));
-        const c = ramp(
-          o.log ? Math.max(0, 1 + Math.log10(Math.max(z, 1e-9) / top) / 3) : Math.sqrt(Math.max(z, 0) / top),
-        );
+        const c = color(x0 + (i / (canvas.width - 1)) * (x1 - x0), y0 + (1 - j / (hh - 1)) * (y1 - y0));
         const p = 4 * (j * canvas.width + i);
         im.data[p] = c[0];
         im.data[p + 1] = c[1];
@@ -799,7 +812,7 @@ function heat(o) {
       tip,
       !o.xticks && h('div', `${o.xlabel}: ${fmt(x, 3)}`),
       h('div', `${o.ylabel}: ${fmt(y, 3)}`),
-      h('b', `${o.zlabel || 'Value'}: ${fmt(value(x, y), 3)}`),
+      h('b', o.tell ? o.tell(x, y) : `${o.zlabel || 'Value'}: ${fmt(value(x, y), 3)}`),
     );
     tip.hidden = false;
     tip.style.left = Math.min(r.width - 190, e.clientX - r.left + 14) + 'px';
@@ -808,21 +821,22 @@ function heat(o) {
   over.addEventListener('pointerleave', () => (tip.hidden = true));
   if (o.on) over.addEventListener('click', e => o.on(x0 + at(e)[0] * (x1 - x0)));
   box.append(
-    h(
-      'div.row.tiny.muted',
-      { style: { marginTop: '4px' } },
-      '0',
-      h('span', {
-        style: {
-          width: '130px',
-          height: '9px',
-          borderRadius: '3px',
-          background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
-        },
-      }),
-      h('span', fmt(top, 3)),
-      o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
-    ),
+    o.key ||
+      h(
+        'div.row.tiny.muted',
+        { style: { marginTop: '4px' } },
+        '0',
+        h('span', {
+          style: {
+            width: '130px',
+            height: '9px',
+            borderRadius: '3px',
+            background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
+          },
+        }),
+        h('span', fmt(top, 3)),
+        o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
+      ),
     howToRead(o.read) || '',
   );
   const ro = new ResizeObserver(draw);

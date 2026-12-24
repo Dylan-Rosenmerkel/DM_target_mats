@@ -1,4 +1,4 @@
-/* Add your own: functionals, interactions of dark matter, and calculations. Each is one file in the user's folder; nothing in Studio changes. */
+/* Add your own: functionals, interactions of dark matter, Hamiltonians, and calculations. Each is one file in the user's folder; nothing in Studio changes. */
 'use strict';
 
 const ADD = {
@@ -17,16 +17,26 @@ const ADD = {
     what: 'A short Python function. Studio gives it a page for its options, starts it, follows it and draws the results.',
     done: 'It is on the page "New calculation" now, under "Yours".',
   },
+  hamiltonian: {
+    name: 'A Hamiltonian',
+    also: 'tight binding, hopping, model, lattice, Hubbard, Haldane, Kane-Mele, Zeeman, field, strain, superconductor, Majorana, Chern',
+    what: 'Your own orbitals and terms, or a change to the bands of a finished run. Sliders move the bands while you watch.',
+    done: 'It is on the page of Hamiltonians now, under "Yours".',
+  },
 };
+const PROGRAMS = ['calculation', 'hamiltonian']; // kinds that are Python files
 /* the entries of each kind, from the menus they appear in */
 const mine = kind =>
-  ({ functional: S.boot.functionals, model: S.boot.models, calculation: S.boot.goals })[kind].filter(
-    x => x.own,
-  );
+  ({
+    functional: S.boot.functionals,
+    model: S.boot.models,
+    calculation: S.boot.goals,
+    hamiltonian: S.boot.hamiltonians,
+  })[kind].filter(x => x.own);
 
 /* saving and deleting return the menus anew */
-function takeMenus({ functionals, models, goals, broken }) {
-  Object.assign(S.boot, { functionals, models, goals, broken });
+function takeMenus({ functionals, models, goals, hamiltonians, broken }) {
+  Object.assign(S.boot, { functionals, models, goals, hamiltonians, broken });
   if (S.mem.draft) S.mem.draft.params = null; // the advice does not know the new ones
   if (S.mem.rates) for (const m of models) if (m.own) delete S.mem.rates.params[m.id];
 }
@@ -34,6 +44,7 @@ function takeMenus({ functionals, models, goals, broken }) {
 page('own', async (box, r) => {
   const [kind, id] = r.args;
   if (!ADD[kind]) return drawOwn(box);
+  if (kind === 'hamiltonian') return id ? modelBench(box, id, r.q.base) : modelShelf(box, r.q.base);
   const entry = id && mine(kind).find(x => x.id === id);
   if (id && !entry) return add(box, [head('Not found'), h('p', 'This entry does not exist any more.')]);
   const title = entry ? entry.name : ADD[kind].name;
@@ -43,7 +54,10 @@ page('own', async (box, r) => {
 function drawOwn(box) {
   const broken = Object.entries(S.boot.broken || {});
   add(box, [
-    head('Add your own', 'New functionals, forces and calculations, without touching the code of Studio.'),
+    head(
+      'Add your own',
+      'New functionals, forces, Hamiltonians and calculations, without touching the code of Studio.',
+    ),
     h(
       'div.gap',
       Object.entries(ADD).map(([kind, a]) =>
@@ -105,7 +119,7 @@ function ownButtons(kind, old, get, next) {
         {
           onclick: guard(async () => {
             const { text } = await api(`own_source?kind=${kind}&id=${old.id}`);
-            save(old.id + (kind === 'calculation' ? '.py' : '.json'), text);
+            save(old.id + (PROGRAMS.includes(kind) ? '.py' : '.json'), text);
           }),
         },
         'Download the file',
@@ -121,7 +135,7 @@ function ownButtons(kind, old, get, next) {
             toast(`${old.name} deleted`, {
               label: 'Undo',
               act: async () => {
-                const again = kind === 'calculation' ? entry.text : JSON.parse(entry.text);
+                const again = PROGRAMS.includes(kind) ? entry.text : JSON.parse(entry.text);
                 takeMenus(await api('own_save', { kind, entry: again }));
                 show();
               },
@@ -638,21 +652,9 @@ async function calculationEditor(old) {
       );
     },
   );
-  const area = h('textarea.mono', {
-    rows: 34,
-    value: text,
-    spellcheck: 'false',
-    'aria-label': 'The file',
-    oninput: e => {
-      text = e.target.value;
-      look();
-    },
-    onkeydown: e => {
-      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey) return;
-      e.preventDefault();
-      area.setRangeText('    ', area.selectionStart, area.selectionEnd, 'end');
-      text = area.value;
-    },
+  const area = codeArea(text, t => {
+    text = t;
+    look();
   });
   look();
   return h(

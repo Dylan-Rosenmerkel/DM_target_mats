@@ -142,6 +142,9 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(400);
   check((await pixels(x.viewer)) !== cut, `${where}: the cut does not move`);
 
+  x = await open('own/hamiltonian/honeycomb', 'The lattice in 3D');
+  await handled(x.viewer);
+
   x = await open('run/example-GaN-bonds', 'Bonds and charges');
   await x.box.getByText('Polar covalent.').waitFor();
   await handled(x.viewer);

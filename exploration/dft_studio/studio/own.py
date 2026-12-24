@@ -162,7 +162,11 @@ def delete(q):
 
 def source(q):
     """The file of an entry as text, to edit, copy or give away, and where it is."""
+    from . import own_hamiltonians
+
     kind = _kind(q)
+    if kind == 'hamiltonian' and not q['id'].startswith('own_'):  # one that comes with Studio
+        return {'text': own_hamiltonians.text(q['id']), 'path': None}
     p = path(kind, q['id'], ending(kind))
     if not os.path.exists(p):
         raise ValueError('This entry does not exist any more.')
@@ -171,9 +175,11 @@ def source(q):
 
 
 def template(q):
-    """The file that a new calculation starts from."""
-    from . import own_calculations
+    """The file that a new calculation or Hamiltonian starts from."""
+    from . import own_calculations, own_hamiltonians
 
+    if q.get('kind') == 'hamiltonian':
+        return {'text': own_hamiltonians.TEMPLATE[int(q.get('base') == '1')]}
     return {
         'text': own_calculations.TEMPLATE.format(
             name='Gap under strain',

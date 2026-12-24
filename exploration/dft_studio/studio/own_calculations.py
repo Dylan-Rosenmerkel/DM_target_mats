@@ -102,7 +102,7 @@ def plain(x):
 def checked(out):
     """What run() returned, made plain and with its parts complete."""
     if not isinstance(out, dict) or not set(out) & {'numbers', 'curves', 'tables', 'notes'}:
-        raise TypeError("run() must return a dictionary with some of 'numbers', 'curves', 'tables', 'notes'")
+        raise TypeError("the function must return a dictionary with some of 'numbers', 'curves', 'tables', 'notes'")
     out = plain(out)
     for row in out.get('numbers', []):
         if len(row) not in (2, 3):

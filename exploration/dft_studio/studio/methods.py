@@ -124,7 +124,7 @@ def goal(i):
             (g for g in goals() if g['id'] == i),
             {'id': i, 'name': 'Your calculation', 'what': '', 'group': 'own', 'own': True},
         )
-    return get(GOALS, i)
+    return get(GOALS + OTHERS, i)
 
 
 def answers(engine, goal_id):
@@ -593,6 +593,17 @@ GOALS = [
         'q': 'Which electrons come loose when a nucleus is struck?',
         'what': 'A nucleus that is hit by a dark-matter particle or a neutron jerks its electric field through the electrons and shakes some of them across the gap, even when the recoil itself is far too small to see. Gives the chance of that for every element and every energy, and from it the event rate for dark matter that couples to nuclei.',
     },
+]
+# What a run can be besides an answer to one of the questions: it starts from a page of its own
+OTHERS = [
+    {
+        'id': 'hamiltonian',
+        'group': 'own',
+        'name': 'Own Hamiltonian',
+        'icon': 'wannier',
+        'q': 'What do my own terms do to the bands?',
+        'what': 'Orbitals and the energies between them, written by yourself or taken from a finished run and changed. Gives bands, gap, states per energy, topological numbers, edges and curvature.',
+    }
 ]
 NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;

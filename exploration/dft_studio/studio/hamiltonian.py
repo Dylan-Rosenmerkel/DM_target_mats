@@ -19,6 +19,7 @@ SIGMA = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]], com
 LAYOUT = 3  # of the files that save() writes
 EMPTY = 15.0  # A of empty space across a layer or a chain whose cell has fewer than three vectors
 SMALL = 1e-10  # eV
+TOUCH = 'The filled and the empty bands touch, so there is no number that belongs to the filled ones.'
 
 
 class Hamiltonian:
@@ -27,6 +28,8 @@ class Hamiltonian:
 
     Without spin, a band holds two electrons, one of each spin. double=False: only one, as in textbook models of electrons without spin.
     atoms: [(element, place)], for pictures; without them, every place that holds an orbital is drawn."""
+
+    moved = 0.0  # eV: where the zero of energy lies now, on the scale the model started with
 
     def __init__(self, cell, orbitals, filled=None, spin=False, double=True, atoms=None):
         cell = [list(map(float, np.atleast_1d(v))) for v in cell]
@@ -421,6 +424,7 @@ class Hamiltonian:
         self.at, self.r = np.concatenate([self.at, self.at]), None
         self.n, self.filled, self.pairs_of_spin, self.paired, self.double = 2 * n, n, False, True, False
         self.turn, self.least = None, 0.0  # the pairing is exact, whatever the bands are
+        self.moved += level
         return self
 
     def note(self, text):
@@ -462,8 +466,10 @@ class Hamiltonian:
             v = value(e)
             i = int(v.argmin())
             at, low, step = k[i], v[i], 1 / points
-            for _ in range(0 if not len(self.axes) else 24 if self.n <= 40 else 10):
+            for _ in range(0 if not len(self.axes) else 60 if self.n <= 40 else 30):
                 v = value(self.bands(at + near * step))
+                if v.max() - low < 1e-7:
+                    break  # flat all around: closer would change nothing. A tip, as of a cone, goes on
                 if v.min() < low - 1e-12:
                     at, low = at + near[v.argmin()] * step, v.min()
                 else:
@@ -502,53 +508,99 @@ class Hamiltonian:
         """The filled states [k, orbital, state] at the momenta k [n, 3]."""
         return np.linalg.eigh(self.matrix(k))[1][..., : self._whole()]
 
-    def chern(self, points=None):
-        """The Chern number of the filled bands of a layer: how many channels run around its rim. For a layer in x and y, seen from +z:
-        electrons run clockwise if it is positive. Fukui, Hatsugai and Suzuki, J. Phys. Soc. Jpn. 74, 1674 (2005): a whole number on every grid, and the right one once a finer grid gives
-        the same."""
+    def _turning(self, k):
+        """(filled states [k, orbital, state], how fast they turn [k, vector of the model]) at the momenta k [n, 3]. The speed is that of the two states
+        across the gap which turn fastest, |d H| / gap for these two alone: over a step shorter than 1 / speed they stay nearly the same."""
+        n = self._whole()
+        e, v = np.linalg.eigh(self.matrix(k))
+        gap = e[:, n:, None] - e[:, None, :n]
+        speed = np.zeros((len(k), len(self.axes)))
+        R, h = np.array(list(self.H)), np.array(list(self.H.values()))
+        phase = np.exp(2j * np.pi * (k @ R.T))
+        for x, i in enumerate(self.axes):
+            d = np.conj(np.swapaxes(v, -1, -2)) @ np.tensordot(2j * np.pi * R[:, i] * phase, h, 1) @ v
+            own = np.real(np.diagonal(d, axis1=1, axis2=2))
+            both = np.sqrt(4 * np.abs(d[:, n:, :n]) ** 2 + (own[:, n:, None] - own[:, None, :n]) ** 2)
+            speed[:, x] = (both / np.maximum(gap, 1e-300)).max((1, 2))
+        return v[..., :n], speed
+
+    def centres(self, axis, k, step=0.7):
+        """Where the filled electrons sit along vector `axis`, as fractions of it from 0 to 1, sorted: [line, state]. k [lines, 3]: the momentum of each
+        line, its component along `axis` does not matter. Eigenvalues of the Wilson loop, with momenta where the states turn quickly: from one
+        to the next they turn by at most `step`."""
+        return self._centres(axis, k, step)[0]
+
+    def _centres(self, axis, k, step):
+        """The centres, and how fast the states of each line turn at most when the line moves along the other vectors [line, vector]."""
+        k = np.atleast_2d(np.asarray(k, float)).copy()
+        k[:, axis] = 0
+        x = self.axes.index(axis)
+        line, at = np.repeat(np.arange(len(k)), 12), np.tile(np.arange(12) / 12, len(k))
+        new, u, speed = np.arange(len(line)), None, None
+        while True:
+            q = k[line[new]]
+            q[:, axis] = at[new]
+            found = [self._turning(part) for part in np.array_split(q, max(1, len(q) * self.n**2 // 500_000))]
+            found = [np.concatenate(z) for z in zip(*found)]
+            u, speed = found if u is None else (np.concatenate(z) for z in zip((u, speed), found))
+            order = np.lexsort((at, line))
+            line, at, u, speed = line[order], at[order], u[order], speed[order]
+            first = np.searchsorted(line, np.arange(len(k)))
+            after = np.arange(1, len(line) + 1)
+            after[np.r_[first[1:], len(line)] - 1] = first
+            long = (at[after] - at) % 1
+            wide = np.nonzero(long * np.maximum(speed[:, x], speed[after, x]) > step)[0]
+            if not len(wide):
+                break
+            if long[wide].min() < 1e-9 or len(line) > 4000 * len(k):
+                raise ValueError(TOUCH)
+            new = np.arange(len(line), len(line) + len(wide))
+            line = np.r_[line, line[wide]]
+            at = np.r_[at, (at[wide] + long[wide] / 2) % 1]
+        # the orbitals sit at their places, not at the corner of the cell
+        shift = np.exp(-2j * np.pi * long[:, None] * self.at[:, axis])
+        left, _, right = np.linalg.svd(np.conj(np.swapaxes(u, -1, -2)) @ (shift[..., None] * u[after]))
+        link, count = left @ right, np.diff(np.r_[first, len(line)])
+        W = np.broadcast_to(np.eye(u.shape[-1], dtype=complex), (len(k), *link.shape[1:])).copy()
+        for i in range(count.max()):
+            on = i < count
+            W[on] = W[on] @ link[first[on] + i]
+        x = np.sort(-np.angle(np.linalg.eigvals(W)) / (2 * np.pi) % 1, axis=1)
+        return x, np.maximum.reduceat(speed, first)
+
+    def _flow(self, i, j, end, plane=0.0):
+        """The centres along vector i while the momentum along vector j goes from 0 to `end`: (momenta, centres), close enough together to follow them."""
+        across = [a for a in self.axes if a not in (i, j)]
+        y, x, speed = np.zeros(0), None, None
+        new = np.linspace(0, end, 9)
+        while True:
+            k = np.zeros((len(new), 3))
+            k[:, j] = new
+            k[:, across] = plane
+            found = self._centres(i, k, 0.7)
+            found = found[0], found[1][:, self.axes.index(j)]
+            x, speed = found if x is None else (np.concatenate(z) for z in zip((x, speed), found))
+            y = np.r_[y, new]
+            order = np.argsort(y)
+            x, y, speed = x[order], y[order], speed[order]
+            long = np.diff(y)
+            wide = long * np.maximum(speed[1:], speed[:-1]) > 0.7
+            if not wide.any():
+                return y, x
+            if long[wide].min() < 1e-9 or len(y) > 4000:
+                raise ValueError(TOUCH)
+            new = (y[:-1] + long / 2)[wide]
+
+    def chern(self):
+        """The Chern number of the filled bands of a layer: how many channels run around its rim. For a layer in x and y, seen from +z: electrons run
+        clockwise if it is positive. It counts how often the centres of the electrons go around the cell while the momentum crosses the zone."""
         if len(self.axes) != 2:
             raise ValueError('The Chern number belongs to a model that repeats in two directions.')
-        if points:
-            return self._chern(points)
-        N, before = self.usual(), None
-        for _ in range(5):
-            found = self._chern(N)
-            if found == before:
-                return found
-            N, before = math.ceil(1.4 * N), found
-        raise ValueError(
-            'The Chern number still changes with the number of momenta: the gap is too small to tell.'
-        )
-
-    def _chern(self, N):
         i, j = self.axes
-        k = self.zone(N)
-        u = self.states(k).reshape(N, N, self.n, -1)  # the loops over i and j come in this order, as i < j
-        right, up = (np.linalg.det(np.conj(np.swapaxes(u, -1, -2)) @ np.roll(u, -1, axis)) for axis in (0, 1))
-        loop = right * np.roll(up, -1, 0) * np.conj(np.roll(right, -1, 1)) * np.conj(up)
-        turn = (
-            1
-            if np.cross(self.cell[i], self.cell[j])[np.abs(np.cross(self.cell[i], self.cell[j])).argmax()] > 0
-            else -1
-        )
-        return int(round(-turn * np.angle(loop).sum() / (2 * np.pi)))
-
-    def centres(self, axis, k):
-        """Where the filled electrons sit along vector `axis`, as fractions of it from 0 to 1, sorted: [line, state]. k [lines, 3]: the momentum of each
-        line, its component along `axis` does not matter. Eigenvalues of the Wilson loop."""
-        N = max(24, self.usual() // 4 if len(self.axes) == 1 else 40)
-        k = np.repeat(np.atleast_2d(np.asarray(k, float))[:, None], N, 1)
-        k[..., axis] = np.arange(N) / N
-        u = self.states(k.reshape(-1, 3)).reshape(len(k), N, self.n, -1)
-        shift = np.exp(
-            -2j * np.pi * self.at[:, axis] / N
-        )  # the orbitals sit at their places, not at the corner of the cell
-        W = np.eye(u.shape[-1])
-        for i in range(N):
-            m = np.conj(np.swapaxes(u[:, i], -1, -2)) @ (shift[:, None] * u[:, (i + 1) % N])
-            left, _, right = np.linalg.svd(m)
-            W = W @ (left @ right)
-        return np.sort(-np.angle(np.linalg.eigvals(W)) / (2 * np.pi) % 1, axis=1)
+        _, x = self._flow(i, j, 1.0)
+        moves = (np.diff(x.sum(1)) + 0.5) % 1 - 0.5
+        normal = np.cross(self.cell[i], self.cell[j])
+        return -int(round(moves.sum() * np.sign(normal[np.abs(normal).argmax()])))
 
     def centre(self):
         """Where the filled electrons of a chain sit, all together, along its cell from 0 to 1. Of a superconductor: 1/2 if it has a Majorana state at each
@@ -556,10 +608,12 @@ class Hamiltonian:
         if len(self.axes) != 1:
             raise ValueError('The centre of the electrons belongs to a chain.')
         i = self.axes[0]
-        x = self.centres(i, [[0, 0, 0]]).sum() - (self.at[: self._whole(), i].sum() if self.paired else 0)
-        return float(np.round(x, 9) % 1)
+        x = self.centres(i, [[0, 0, 0]], 0.02).sum() - (
+            self.at[: self._whole(), i].sum() if self.paired else 0
+        )
+        return float(np.round(x, 6) % 1)
 
-    def z2(self, plane=0.0, lines=41):
+    def z2(self, plane=0.0):
         """1 for a topological insulator, 0 for an ordinary one: a layer with spin that is the same with time reversed. For a crystal: of the momenta whose
         component along the third vector is `plane`, 0 or 0.5; it is a strong topological insulator if the two differ. From the way the centres
         of the electrons move over half the zone: Soluyanov and Vanderbilt, Phys. Rev. B 83, 235401 (2011)."""
@@ -567,16 +621,12 @@ class Hamiltonian:
             raise ValueError('This number belongs to models with spin that are the same with time reversed.')
         if len(self.axes) < 2:
             raise ValueError('This number belongs to layers and crystals.')
-        i, j = self.axes[:2]
-        k = np.zeros((lines, 3))
-        k[:, j] = np.linspace(0, 0.5, lines)
-        if len(self.axes) == 3:
-            k[:, self.axes[2]] = plane
-        x = self.centres(i, k)
+        _, x = self._flow(*self.axes[:2], 0.5, plane)
         # follow the middle of the widest free stretch and count the centres it jumps over
         free = np.diff(np.c_[x, x[:, :1] + 1], axis=1)
         w = free.argmax(1)
-        z = (x[np.arange(lines), w] + free[np.arange(lines), w] / 2) % 1
+        lines = np.arange(len(x))
+        z = (x[lines, w] + free[lines, w] / 2) % 1
         jumps = 0
         for a, b, c in zip(z[:-1], z[1:], x[1:]):
             lo, hi = min(a, b), max(a, b)
@@ -640,7 +690,16 @@ class Hamiltonian:
             places=np.array([x for _, x in self.atoms], float).reshape(-1, 3),
             axes=np.array(self.axes, int),
             about=np.array(
-                [self.filled, self.double, self.pairs_of_spin, self.paired, self.rough, self.least], float
+                [
+                    self.filled,
+                    self.double,
+                    self.pairs_of_spin,
+                    self.paired,
+                    self.rough,
+                    self.least,
+                    self.moved,
+                ],
+                float,
             ),
             notes=np.array(self.notes, dtype='U400'),
             **more,
@@ -668,6 +727,7 @@ class Hamiltonian:
             h.filled = float(f['about'][0])
             h.double, h.pairs_of_spin, h.paired = (bool(x) for x in f['about'][1:4])
             h.rough, h.least = float(f['about'][4]), float(f['about'][5])
+            h.moved = float(f['about'][6]) if len(f['about']) > 6 else 0.0
             h.turn = f.get('turn')
         return h
 

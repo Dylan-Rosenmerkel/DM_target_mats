@@ -593,8 +593,8 @@ def compute(job, r, folder, plane, where, patience=math.inf):
     room = min(1.5 * about.scale, max(0.6 * about.scale, 2 * gap))
     frozen = (((r.get('wannier') or {}).get('window') or {}).get('froz_max') or math.inf) - top
     affordable = BUDGET * models.threads() / each  # energies times momenta
-    momenta = int(np.clip(math.sqrt(affordable), 61, 181))
-    E = np.linspace(-room, min(max(gap, 0) + room, frozen), int(np.clip(affordable / momenta, 70, 240)))
+    momenta = int(np.clip(math.sqrt(affordable), 45, 181))
+    E = np.linspace(-room, min(max(gap, 0) + room, frozen), int(np.clip(affordable / momenta, 60, 240)))
     eta = max(1.2 * (E[1] - E[0]), 0.004 * about.scale)
     seconds = each * len(E) * momenta / models.threads()
     if seconds > patience:

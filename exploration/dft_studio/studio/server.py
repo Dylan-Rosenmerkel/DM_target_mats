@@ -51,6 +51,7 @@ from . import (
     library,
     magnetic_order,
     own,
+    own_hamiltonians,
     pictures,
     plasmons,
     propose,
@@ -316,6 +317,10 @@ def boot():
         'libxc_usable': sum(r['usable'] for r in M.libxc().values()),
         'unknown': M.UNKNOWN,
         'engines': M.ENGINES,
+        'others': {
+            'goals': M.OTHERS,
+            'engines': [{'id': own_hamiltonians.GOAL, 'name': 'DFT Studio', 'runs': True, 'goals': []}],
+        },
         'status': app.explain(config.engines()),
         'setup': app.setup(),
         'recipes': workflow.RECIPES,
@@ -565,6 +570,7 @@ POST = {
     'own_check': own.preview,
     'own_save': own.save,
     'own_delete': own.delete,
+    'hamiltonian': own_hamiltonians.look,
 }
 
 
@@ -685,6 +691,7 @@ GET = {
     'setup': lambda q: app.setup(),
     'own_source': own.source,
     'own_template': own.template,
+    'hamiltonians': lambda q: {'gallery': own_hamiltonians.gallery(), 'bases': own_hamiltonians.bases()},
 }
 
 

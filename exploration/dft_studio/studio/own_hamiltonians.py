@@ -90,13 +90,16 @@ def number(f):
 
 
 def invariant(h):
+    """The number that sorts the insulators of this kind, and its name. Which one it is can change on the way: a magnet has a Chern number."""
     if len(h.axes) == 2 and h.reversal() is not True:
-        return h.chern()
+        return number(h.chern), 'chern'
     if len(h.axes) == 2 and h.turn is not None:
-        return h.z2()
+        return number(h.z2), 'z2'
     if len(h.axes) == 1:
-        return h.centre()
-    return None
+        return number(h.centre), 'ends' if h.paired else 'centre'
+    if len(h.axes) == 3 and h.turn is not None and h.reversal():
+        return number(lambda: (h.z2(0) + h.z2(0.5)) % 2), 'strong'
+    return None, None
 
 
 def vary():
@@ -107,8 +110,8 @@ def vary():
         progress(i, size, 'Going through the values')
         h = make({{**OPTIONS, **{{v['key']: type(OPTIONS[v['key']])(x) for v, x in zip(VARY, values)}}}})
         gap = number(h.gap)
-        rows.append([gap, invariant(h) if gap is not None and gap > h.closed() else None])
-    return {{'axes': [a.tolist() for a in axes], 'gap': [r[0] for r in rows], 'number': [r[1] for r in rows]}}
+        rows.append([gap, *(invariant(h) if gap is not None and gap > h.closed() else (None, None))])
+    return {{'axes': [a.tolist() for a in axes], **{{k: [r[i] for r in rows] for i, k in enumerate(('gap', 'number', 'kind'))}}}}
 
 
 {plain}
@@ -180,9 +183,12 @@ def read(text):
 
 
 def _options(x):
-    """Like those of a calculation, with 'range': [least, most] for a slider."""
+    """Like those of a calculation, with 'range': [least, most] for a slider. 'whole' marks those that take whole numbers only."""
     out = own_calculations._options(x)
     for k, v in x.items():
+        start = out[k]['value']
+        if isinstance(start, int) and not isinstance(start, bool):
+            out[k]['whole'] = True
         limits = v.get('range') if isinstance(v, dict) else None
         if limits is None:
             continue
@@ -192,10 +198,61 @@ def _options(x):
             and all(isinstance(a, (int, float)) for a in limits)
         ):
             raise ValueError(f'the range of {k} is written as [least, most]')
-        if not limits[0] <= out[k]['value'] <= limits[1] or limits[0] == limits[1]:
+        if isinstance(start, (bool, str)):
+            raise ValueError(f'{k} has a range but its value is not a number')
+        if not limits[0] <= start <= limits[1] or limits[0] == limits[1]:
             raise ValueError(f'the value of {k} lies outside its range')
         out[k]['range'] = [float(a) for a in limits]
     return out
+
+
+# what an empty page starts from: [builds a model, changes a run]
+TEMPLATE = [
+    '''"""My lattice
+
+What it describes, in a sentence or two.
+"""
+
+from hamiltonian import Hamiltonian
+
+# one line per slider: the name on the page, the value it starts with and, if it should be a slider, its range
+OPTIONS = {
+    'hop': {'name': 'Between neighbours (eV)', 'value': -1.0, 'range': [-3, 0]},
+    'step': {'name': 'Energy of A above B (eV)', 'value': 0.5, 'range': [-3, 3]},
+}
+
+
+def build(options):
+    # two vectors: a layer. Lengths in angstrom, places as fractions of the vectors, energies in eV
+    h = Hamiltonian([[4.0, 0], [0, 4.0]], [('A', (0, 0)), ('B', (0.5, 0.5))])
+    h.onsite(options['step'] / 2, 'A').onsite(-options['step'] / 2, 'B')
+
+    # every pair of orbitals up to `reach` apart; d is the vector from a to b
+    h.pairs(lambda d, a, b: options['hop'], reach=3.0)
+    return h
+''',
+    '''"""My change
+
+What is added to the bands of a finished run, in a sentence or two.
+"""
+
+import numpy as np
+
+# one line per slider: the name on the page, the value it starts with and, if it should be a slider, its range
+OPTIONS = {
+    'strength': {'name': 'Strength (eV)', 'value': 0.1, 'range': [-1, 1]},
+}
+
+
+def change(h, options):
+    # h is the model of the run: h.names lists its orbitals, h.at where they are, h.H the energies between them
+    def step(place):
+        """An energy for every orbital from its place (x, y, z in angstrom)."""
+        return options['strength'] * np.tanh(place[2])
+
+    h.potential(step)
+''',
+]
 
 
 def path(i):
@@ -290,7 +347,7 @@ def model_of(folder):
     p = os.path.join(folder, FILE)
     job = read_json(os.path.join(folder, 'job.json')) or {}
     if os.path.exists(p):
-        return Hamiltonian.load(p)
+        return _to_zero(Hamiltonian.load(p))
     if not os.path.exists(os.path.join(folder, 'wannier_hr.dat')):
         raise ValueError(
             'This run kept no model of its bands. A run of "Wannier functions", "Edges and surfaces" or "Curvature, spin and Hall effects" has one.'
@@ -322,9 +379,15 @@ def _wannier(folder, job):
             'The model of this run holds the filled bands only. Repeat it with "valence and lowest empty bands".'
         )
     h.least = models.CLOSED
-    x = h.edges()
-    top = x['top'] if x['gap'] > h.closed() else h.density(warmth=0.02)[1]
-    h.H[0, 0, 0] = h.H[0, 0, 0] - top * np.eye(n)
+    return _to_zero(h)
+
+
+def _to_zero(h):
+    """The same model with its energies counted from the top of the filled bands, or from the Fermi level of a metal. Energies of electrons and holes
+    are counted from the Fermi level already."""
+    if not h.paired:
+        h.H[0, 0, 0] = h.H[0, 0, 0] - level_of(h)[1] * np.eye(h.n)
+    h.moved = 0.0
     return h
 
 
@@ -420,7 +483,7 @@ def _base_file(i):
     """The model of run i as a file, made once and kept in a folder of its own: finished runs stay as they are."""
     d = runner.folder(i)
     have = next(p for f in (FILE, 'wannier_hr.dat') if os.path.exists(p := os.path.join(d, f)))
-    stamp = hashlib.sha1(json.dumps([i, fingerprint(have), LAYOUT, 1]).encode()).hexdigest()[:16]
+    stamp = hashlib.sha1(json.dumps([i, fingerprint(have), LAYOUT, 2]).encode()).hexdigest()[:16]
     p = os.path.join(config.WORK, 'cache', f'base-{stamp}.npz')
     if not os.path.exists(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -545,7 +608,7 @@ def way(h, points=160, path=None):
 
 
 def level_of(h):
-    """(gap record in the common format, energy that counts as zero)."""
+    """(gap record in the common format, energy that counts as zero: the top of the filled bands, or the Fermi level of a metal or a superconductor)."""
     n = int(round(h.filled))
     whole = abs(n - h.filled) < 1e-6 and 0 < n < h.n
     x = h.edges() if whole else None
@@ -561,7 +624,7 @@ def level_of(h):
             'metal': False,
             'fermi': (x['top'] + x['bottom']) / 2,
             'whole_zone': True,
-        }, x['top']
+        }, 0.0 if h.paired else x['top']
     if 0 < h.filled < h.n:
         e = np.sort(h.bands(h.zone(3 * h.usual() if len(h.axes) == 2 else h.usual())), axis=None)
         i = min(len(e) - 1, max(1, round(h.filled * len(e) / h.n)))
@@ -617,17 +680,25 @@ def invariants(h, gap):
                 }
             )
     if len(h.axes) == 3 and h.reversal() and h.turn is not None:
-        z = [h.z2(0.0), h.z2(0.5)]
-        strong = z[0] != z[1]
-        out.append(
-            {
-                'name': 'Strong Z2 number',
-                'value': int(strong),
-                'note': 'A topological insulator: protected states on every surface'
-                if strong
+        planes = []
+
+        def strong():
+            planes.extend([h.z2(0.0), h.z2(0.5)])
+            return int(planes[0] != planes[1])
+
+        add(
+            'Strong Z2 number',
+            strong,
+            lambda v: (
+                'A topological insulator: protected states on every surface'
+                if v
                 else 'Not a strong topological insulator'
-                + (', but a weak one: its planes across the third vector are topological' if z[1] else ''),
-            }
+                + (
+                    ', but a weak one: its planes across the third vector are topological'
+                    if planes[1]
+                    else ''
+                )
+            ),
         )
     if len(h.axes) == 1:
         c = h.centre()
@@ -683,11 +754,12 @@ def look(q):
             'broken': f'{h.n} orbitals are too many to draw the bands at once. Press "Calculate everything".',
         }
     gap, zero = level_of(h)
+    middle = 0.0 if gap['metal'] else (gap['vbm'] + gap['cbm']) / 2 - zero
     points = 160 if h.n < 60 else 80 if h.n < 300 else 30
     w = way(h, points)
     k, x, ticks = w if w else (np.zeros((2, 3)), np.array([0.0, 1.0]), [])
     e = h.bands(k) - zero
-    near = np.argsort(np.abs(e - (gap['gap'] / 2)).min(0))[:120]
+    near = lambda x: x[:, np.sort(np.argsort(np.abs(x - middle).min(0))[:120])]  # noqa: E731
     out = {
         'about': about,
         'said': said,
@@ -702,22 +774,29 @@ def look(q):
         'bands': {
             'x': np.round(x, 5).tolist(),
             'ticks': ticks,
-            'e': np.round(e[:, np.sort(near)], 4).tolist(),
+            'e': np.round(near(e), 4).tolist(),
         },
+        'zero': zero,
+        'window': _window(e, gap['gap'], middle),
         'structure': structure(h),
     }
     if base and about['base']:
         b = Hamiltonian.load(_base_file(base))
         if b.axes == h.axes and round(abs(np.linalg.det(h.cell) / np.linalg.det(b.cell)), 1) == 1:
-            old = b.bands(k)
-            old = old - level_of(b)[1]
-            out['before'] = np.round(
-                old[:, np.argsort(np.abs(old - gap['gap'] / 2).min(0))[:120]], 4
-            ).tolist()
+            out['before'] = np.round(near(b.bands(k) - h.moved - zero), 4).tolist()
+    if not h.axes:
+        out['levels'] = ends(h, zero, h)
     if q.get('deep'):
         out['invariants'] = invariants(h, gap)
         out['couplings'] = couplings(h)
     return out
+
+
+def _window(e, gap, middle):
+    """The energies to show: enough of the bands on both sides of the gap to know them by."""
+    room = max(1.7 * gap, min(gap / 2 + 0.45 * float(np.ptp(e)), gap / 2 + 4))
+    edge = 0.08 * room
+    return [float(max(e.min(), middle - room) - edge), float(min(e.max(), middle + room) + edge)]
 
 
 # ---------------------------------------------------------------- a run
@@ -760,6 +839,7 @@ def prepare(q):
         'extra': {
             'source': source,
             'options': options,
+            'labels': {k: o['name'] for k, o in about['options'].items()},
             'base': base if about['base'] else None,
             'vary': vary,
         },
@@ -854,6 +934,7 @@ def collect(folder, job):
             'notes': h.notes,
             'invariants': invariants(h, gap),
             'couplings': couplings(h, 200),
+            'zero': zero,
         },
         **{k: said[k] for k in ('own', 'vary') if said.get(k)},
     }
@@ -868,13 +949,15 @@ def collect(folder, job):
             'electrons_per_band': 2 if h.double else 1,
         }
         out['gap_path'] = gap
+        middle = 0.0 if gap['metal'] else (gap['vbm'] + gap['cbm']) / 2 - zero
+        out['hamiltonian']['window'] = _window(np.array(out['bands']['e'][0]) - zero, gap['gap'], middle)
         base = os.path.join(folder, 'base.npz')
         if os.path.exists(base):
             b = Hamiltonian.load(base)
             if b.axes == h.axes and round(abs(np.linalg.det(h.cell) / np.linalg.det(b.cell)), 1) == 1:
                 out['hamiltonian']['before'] = {
                     'x': x.tolist(),
-                    'e': (b.bands(k) - level_of(b)[1] + zero).tolist(),
+                    'e': (b.bands(k) - h.moved).tolist(),
                 }
         out['dos'] = density_of_states(h, zero)
     else:
@@ -897,15 +980,18 @@ def density_of_states(h, zero, bins=600):
 
     d, n = len(h.axes), h.n
     per = 2 if h.double else 1
-    N = {1: 400, 2: 60, 3: 18}[d] if n < 80 else {1: 200, 2: 24, 3: 8}[d]
-    fine = {1: 40, 2: 12 if n <= 12 else 7, 3: 5}[d] if n < 80 else {1: 10, 2: 6, 3: 3}[d]
+    few = {1: 400, 2: 60, 3: 18}[d]
+    N = int(
+        few * np.clip((40 / n) ** (3 / d), 0.4, 1)
+    )  # as much work for a large model as for one of 40 orbitals
+    fine = {1: 40, 2: 12 if n <= 12 else 7, 3: 5}[d]
     k = h.zone(N)
     groups = {}
     for i, name in enumerate(h.names):
         w = name.split()
         key = w[0].rstrip('0123456789')
-        if len(w) > 1 and w[1][0] in 'spdf' and h.atoms:
-            key += ' ' + w[1][0]
+        if len(w) > 1 and h.atoms and (shell := re.match(r'([spdf])([xyz\d]|$)', w[1])):
+            key += ' ' + shell[1]
         groups.setdefault(key, []).append(i)
     if not 1 < len(groups) <= 8:
         groups = {}
@@ -974,6 +1060,8 @@ def page(job, r, folder):
     if not x:
         return {'sections': [], 'extra': extra}
     out = [_summary(job, r, x), _gap(r, x)]
+    if x.get('levels'):
+        out.append(_levels(r, x))
     parts = [
         (own_calculations.sections, (job, r, extra)),
         (edges.sections, (job, r, folder, extra)),
@@ -987,8 +1075,7 @@ def page(job, r, folder):
     if x['notes']:
         extra['notes'] = x['notes']
     if r.get('vary'):
-        kind = {1: 'centre', 2: 'z2' if x['reversal'] else 'chern'}.get(len(x['axes']))
-        extra['vary'] = {**r['vary'], 'names': [v['name'] for v in job['extra']['vary']], 'what': kind}
+        extra['vary'] = {**r['vary'], 'names': [v['name'] for v in job['extra']['vary']]}
         out.insert(1, {'id': 'vary', 'title': 'When the options change', 'items': []})
     return {'sections': out, 'extra': extra}
 
@@ -996,8 +1083,11 @@ def page(job, r, folder):
 def _summary(job, r, x):
     from .analysis import item
 
-    about = read(job['extra']['source'])['options']
-    I = [item(v['name'], v['value'], '', v['note']) for v in x['invariants']]
+    g = r['gap']
+    I = [item('Gap', 'none', '', 'Filled and empty bands touch or overlap')]
+    if not g['metal']:
+        I = [item('Gap', *_size(g['gap']), _kind(g, x))]
+    I += [item(v['name'], v['value'], '', v['note']) for v in x['invariants']]
     shape = {0: 'a single piece', 1: 'a chain', 2: 'a layer', 3: 'a crystal'}[len(x['axes'])]
     holds = (
         'Electrons and holes: the lower half is filled'
@@ -1015,18 +1105,57 @@ def _summary(job, r, x):
         )
     )
     for k, v in (job['extra'].get('options') or {}).items():
-        v = ('yes' if v else 'no') if isinstance(v, bool) else v
-        I.append(item(about[k]['name'] if k in about else k, v, '', 'Chosen for this run'))
+        v = ('yes' if v else 'no') if isinstance(v, bool) else f'"{v}"' if isinstance(v, str) else v
+        I.append(item((job['extra'].get('labels') or {}).get(k, k), v, '', 'Chosen for this run'))
     out = {'id': GOAL, 'title': job.get('title') or 'Your Hamiltonian', 'items': I}
     if x['couplings']:
         out.update(
             table={
-                'cols': ['Between', 'and', 'Distance (A)', 'Energy (eV)'],
+                'cols': ['Between', 'and', 'Distance (Å)', 'Energy (eV)'],
                 'rows': [[a, b, f'{d:.2f}', f'{v:.4g}'] for a, b, d, v in x['couplings'][:40]],
             },
             folded='the strongest energies between orbitals',
         )
     return out
+
+
+def _size(gap):
+    """A gap as (value, unit): small ones in meV."""
+    return (1000 * gap, 'meV') if gap < 0.01 else (gap, 'eV')
+
+
+def _kind(g, x):
+    if x['paired']:
+        return 'To break a pair takes twice the smallest energy'
+    return 'Direct' if g['direct'] else 'Indirect'
+
+
+def _levels(r, x):
+    """States in the gap of a chain that has ends, or the levels of a single piece."""
+    from .analysis import item
+
+    s, g = x['levels'], r['gap']
+    I = [item('Cells in the piece', s['cells'])] if s['cells'] else []
+    if s['cells'] and not g['metal']:
+        lo, hi = 0.02 * g['gap'], 0.98 * g['gap']
+        if x['paired']:
+            lo, hi = lo - g['gap'] / 2, hi - g['gap'] / 2
+        inside = [(e, a + b) for e, a, b in zip(s['e'], s['low'], s['high']) if lo < e < hi]
+        I.append(
+            item(
+                'States in the gap',
+                len(inside),
+                '',
+                f'On average {100 * np.mean([w for _, w in inside]):.0f} % of each lies in the outer tenths of the piece'
+                if inside
+                else 'The ends hold no states of their own',
+            )
+        )
+    return {
+        'id': 'levels',
+        'title': 'A piece with two ends' if s['cells'] else 'The levels',
+        'items': I,
+    }
 
 
 def _gap(r, x):
@@ -1036,16 +1165,9 @@ def _gap(r, x):
     if g['metal']:
         I = [item('Gap', 'none', '', 'Filled and empty bands touch or overlap')]
     else:
-        what = (
-            'To break a pair takes twice the smallest energy'
-            if x['paired']
-            else 'Direct'
-            if g['direct']
-            else 'Indirect'
-        )
-        I = [item('Gap', g['gap'], 'eV', what + ', the smallest in the whole zone', 'gap')]
+        I = [item('Gap', *_size(g['gap']), _kind(g, x) + ', the smallest in the whole zone', 'gap')]
         if not g['direct']:
-            I.append(item('Smallest direct gap', g['direct_gap'], 'eV', 'At one momentum'))
+            I.append(item('Smallest direct gap', *_size(g['direct_gap']), 'At one momentum'))
         if x['axes']:
             I += [
                 item(
@@ -1112,10 +1234,10 @@ def tables(r, row, T):
 
         head = [f'value{i + 1}' for i in range(len(x['axes']))]
         T['vary'] = '\n'.join(
-            [row(*head, 'gap_eV', 'invariant')]
+            [row(*head, 'gap_eV', 'invariant', 'kind')]
             + [
                 row(*v, *('' if a is None else a for a in pair))
-                for v, pair in zip(itertools.product(*x['axes']), zip(x['gap'], x['number']))
+                for v, pair in zip(itertools.product(*x['axes']), zip(x['gap'], x['number'], x['kind']))
             ]
         )
     s = (r.get('hamiltonian') or {}).get('levels')

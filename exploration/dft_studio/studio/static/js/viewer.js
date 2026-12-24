@@ -109,7 +109,9 @@ const RAD = {
   Pb: 1.46,
   Bi: 1.48,
 };
-const elColor = e => CPK[e] || '#b58ad6';
+/* places of a lattice have names of their own instead of elements */
+const PLACES = ['#5b82f5', '#f08a4b', '#2fb89a', '#e6b32e', '#e07aa8', '#7c6ae0'];
+const elColor = e => CPK[e] || PLACES[[...e].reduce((n, c) => n + c.charCodeAt(0), 1) % 6];
 const elRad = e => RAD[e] || 1.4;
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 const V = {
@@ -240,7 +242,8 @@ const pale = c => {
   return rgb(c).map(x => 0.35 * x + 0.65 * bg);
 };
 /* new Viewer(): .el is the DOM node; set({cell, atoms: [[el, x, y, z]], bonds: [[i, j]], near: neighbours outside the cell, spins: moment of each atom,
-   axis}); iso([{grid, level, color}]); vectors([[x,y,z]]). Options: height, bare: without the row of controls, still: without the buttons in the corner */
+   axis}); iso([{grid, level, color}]); vectors([[x,y,z]]). Options: height, cells: how many at first, a key of CELLS, bare: without the row of controls, still: without the buttons in the corner */
+const CELLS = { 1: [1, 1, 1], 2: [2, 2, 2], 3: [3, 3, 3], p: [2, 2, 1], l: [4, 4, 1], c: [6, 1, 1] };
 class Viewer {
   constructor(o = {}) {
     this.o = o;
@@ -248,7 +251,7 @@ class Viewer {
     this.zoom = 1;
     this.pan = [0, 0];
     this.style = o.style || keep.get('style', 'ball');
-    this.rep = [1, 1, 1];
+    this.rep = CELLS[o.cells || '1'];
     this.showCell = true;
     this.meshes = [];
     this.arrows = null;
@@ -390,10 +393,12 @@ class Viewer {
         ['2', '2 × 2 × 2'],
         ['3', '3 × 3 × 3'],
         ['p', '2 × 2 × 1'],
+        ['l', '4 × 4 × 1'],
+        ['c', '6 × 1 × 1'],
       ],
-      '1',
+      o.cells || '1',
       v => {
-        this.rep = v === 'p' ? [2, 2, 1] : [+v, +v, +v];
+        this.rep = CELLS[v];
         this.build();
         this.fit();
       },

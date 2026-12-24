@@ -221,7 +221,7 @@ function differences(runs) {
       Functional: xcName(p),
       Program: program(job),
       'Cutoff (eV)': p.ecut,
-      'k-points': p.kpts && p.kpts.join(' × '),
+      'k-points': grid(p),
       'Smearing (eV)': p.smearing,
       'Spin-orbit coupling': yes(p.soc),
       Magnetic: yes(p.spin),
@@ -292,7 +292,7 @@ page('compare', async (box, r) => {
       if (!s.items.length || (s.id === 'energy' && D.keys.includes('Material'))) continue; // no common zero
       if (!by.has(s.title)) by.set(s.title, []);
       const p = d.job.params;
-      const how = [xcName(p), p.ecut && `${p.ecut} eV`, p.kpts && `${p.kpts.join('×')} k`]
+      const how = [xcName(p), p.ecut && `${p.ecut} eV`, grid(p) && `${grid(p).replace(/ /g, '')} k`]
         .filter(Boolean)
         .join(', ');
       by.get(s.title).push({ ...s, job: d.job.id, step: label(d), by: how });

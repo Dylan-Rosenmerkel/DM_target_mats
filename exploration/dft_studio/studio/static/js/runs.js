@@ -261,7 +261,7 @@ const TICK = { G: 'Γ', GAMMA: 'Γ' };
 function joined(L) {
   const ticks = [];
   for (const [x, t] of L) {
-    const l = TICK[t] || String(t);
+    const l = TICK[t] || String(t).replace('-', '−');
     const last = ticks[ticks.length - 1];
     if (last && Math.abs(last[0] - x) < 1e-6) last[1] = last[1] === l ? l : `${last[1]}|${l}`;
     else ticks.push([x, l]);
@@ -284,16 +284,18 @@ const READ_VIBRATIONS =
   'Each line is a way the atoms can vibrate, from long waves at Γ to short ones at the corners. Lines that start at zero are sound, and their slope is its speed. A line below zero would mean that the crystal does not hold in this shape.';
 /* band lines: {x, ticks, e[spin][k][band], ref, lim, unit, title, file, over: {name, x, e[k][band]}} */
 function bandChart(b) {
+  /* a view of a small gap is drawn in meV */
+  const milli = b.gap && b.gap < 0.01 && b.lim && b.lim[1] - b.lim[0] < 0.1 ? 1000 : 1;
   b = { ...b, ...lifted(b.x, b.e) };
   const ref = b.ref || 0;
   const name = b.names || (b.e.length > 1 ? ['Spin up', 'Spin down'] : [null]);
-  const curves = b.e.map(e => e[0].map((_, n) => e.map(k => (k[n] == null ? null : k[n] - ref))));
+  const curves = b.e.map(e => e[0].map((_, n) => e.map(k => (k[n] == null ? null : milli * (k[n] - ref)))));
   /* with a known gap and one kind of electron, colour tells filled from empty bands */
   const split = b.split != null && !b.over && b.e.length === 1;
   const series = split
     ? [
-        ['Filled', y => y <= b.split, 'var(--filled)'],
-        ['Empty', y => y > b.split, 'var(--empty)'],
+        ['Filled', y => y <= milli * b.split, 'var(--filled)'],
+        ['Empty', y => y > milli * b.split, 'var(--empty)'],
       ].map(([t, side, color]) => ({
         name: t,
         x: b.x,
@@ -306,7 +308,7 @@ function bandChart(b) {
     series.push({
       name: b.over.name,
       x: b.over.x,
-      ys: b.over.e[0].map((_, n) => b.over.e.map(k => k[n] - ref)),
+      ys: b.over.e[0].map((_, n) => b.over.e.map(k => milli * (k[n] - ref))),
       slot: 1,
       width: 1.6,
       dash: '5 3',
@@ -315,13 +317,14 @@ function bandChart(b) {
   const texts = [];
   if (b.gap) {
     const low = b.x.map((_, i) =>
-      Math.min(...curves.flat().map(c => (c[i] != null && c[i] > b.gap / 2 ? c[i] : 1e9))),
+      Math.min(...curves.flat().map(c => (c[i] != null && c[i] > milli * b.split ? c[i] : 1e9))),
     );
     const end = b.x[b.x.length - 1];
     const room = i => Math.min(...low.filter((_, k) => Math.abs(b.x[k] - b.x[i]) < 0.09 * end));
     const inside = b.x.map((_, i) => i).filter(i => b.x[i] > 0.1 * end && b.x[i] < 0.9 * end);
     const at = inside.reduce((m, i) => (m == null || room(i) > room(m) ? i : m), null);
-    if (at != null) texts.push({ x: b.x[at], y: b.gap, dy: -7, text: `gap ${fmt(b.gap, 4)} eV`, halo: true });
+    if (at != null)
+      texts.push({ x: b.x[at], y: milli * b.shade[0].y1, dy: -7, text: `gap ${gapText(b.gap)}`, halo: true });
   }
   return chart({
     series,
@@ -330,9 +333,12 @@ function bandChart(b) {
       ticks: joined(b.ticks),
       lim: [b.x[0], b.x[b.x.length - 1]],
     },
-    y: { label: b.unit || 'Energy (eV)', lim: b.lim },
-    hlines: b.lines || [],
-    bands: b.shade || [],
+    y: {
+      label: (b.unit || 'Energy (eV)').replace('(eV)', milli > 1 ? '(meV)' : '(eV)'),
+      lim: b.lim && b.lim.map(y => milli * y),
+    },
+    hlines: (b.lines || []).map(l => ({ ...l, y: milli * l.y })),
+    bands: (b.shade || []).map(s => ({ ...s, y0: milli * s.y0, y1: milli * s.y1 })),
     texts,
     title: b.title,
     read: b.read || READ_BANDS,
@@ -342,22 +348,24 @@ function bandChart(b) {
   });
 }
 
+const gapText = g => (g < 0.01 ? fmt(1000 * g, 4) + ' meV' : fmt(g, 4) + ' eV');
 /* the most useful window around the gap */
 function bandWindow(r) {
   const g = r.gap_path || r.gap || {};
   return g.metal || g.vbm == null
     ? { ref: g.fermi || 0, lines: [{ y: 0, label: 'Fermi level' }] }
-    : {
-        ref: g.vbm,
-        lines: [
-          { y: 0, label: '', dash: '3 4' },
-          { y: g.cbm - g.vbm, label: '', dash: '3 4' },
-        ],
-        gap: g.cbm - g.vbm,
-        split: (g.cbm - g.vbm) / 2,
-        shade: [{ y0: 0, y1: g.cbm - g.vbm, color: 'var(--ink)', opacity: 0.05 }],
-      };
+    : gapWindow(g, r.hamiltonian ? r.hamiltonian.zero : g.vbm);
 }
+const gapWindow = (g, ref) => {
+  const [y0, y1] = [g.vbm - ref, g.cbm - ref];
+  return {
+    ref,
+    lines: [y0, y1].map(y => ({ y, label: '', dash: '3 4' })),
+    gap: g.cbm - g.vbm,
+    split: (y0 + y1) / 2,
+    shade: [{ y0, y1, color: 'var(--ink)', opacity: 0.05 }],
+  };
+};
 
 /* 'Antiferromagnetic [1 1 1] ↑↓' without a line break inside the brackets */
 const arrows = t => t.replace(/\[.*\]/, x => x.replace(/ /g, '\u00a0'));
@@ -372,10 +380,16 @@ const READ_OPTICS = {
   R: 'The share of light that a flat, clean surface sends back when it is hit straight on.',
 };
 const DRAW = {
+  levels: r => modelLevels(r.hamiltonian.levels, r.gap, r.hamiltonian.zero),
+  vary: (r, d) => modelPhases(d.extra.vary, d.job.id),
   bands(r, d) {
     const win = bandWindow(r);
+    const m = r.hamiltonian;
     const box = h('div');
     const options = [];
+    /* the gap of a model can be too small to see among its bands */
+    const lim = m && m.window;
+    const near = lim && win.gap && win.gap < 0.15 * (lim[1] - lim[0]);
     /* a GW run has the bands before the correction too: both are drawn from the top of their filled bands */
     const from = r.bands_dft && r.bands && fn(d.job.params.functional).name;
     if (r.bands)
@@ -389,7 +403,7 @@ const DRAW = {
     if (!base) return null;
     const w = r.wannier && r.wannier.bands;
     const draw = k => {
-      const b = r[k];
+      const b = r[k === 'near' ? 'bands' : k];
       const old = from && k === 'bands';
       const own = r.gap_path_scalar && k === 'bands' ? bandWindow({ gap_path: r.gap_path_scalar }) : win;
       clear(
@@ -399,18 +413,32 @@ const DRAW = {
           x: b.x || base.x,
           ticks: b.ticks || base.ticks,
           e: b.e,
-          lim: w ? null : [-8, Math.max(8, (win.lines[1] ? win.lines[1].y : 0) + 5)],
+          lim: w
+            ? null
+            : k === 'near'
+              ? win.lines.map((l, i) => l.y + (i ? 3 : -3) * win.gap)
+              : lim
+                ? lim
+                : [-8, Math.max(8, (win.lines[1] ? win.lines[1].y : 0) + 5)],
+          unit: m && m.paired ? 'Energy of an excitation (eV)' : null,
           file: `${d.job.id}-${k}`,
-          names: w ? ['Direct calculation'] : old ? ['GW'] : null,
-          over: w ? { name: 'From the Wannier functions', x: w.x, e: w.e } : old && before(b),
+          names: w ? ['Direct calculation'] : old ? ['GW'] : m && m.before ? ['With the change'] : null,
+          over: w
+            ? { name: 'From the Wannier functions', x: w.x, e: w.e }
+            : m && m.before
+              ? { name: 'Before', x: m.before.x, e: m.before.e }
+              : old && before(b),
           read: w
             ? `${READ_TWICE} Solid: the calculation. Dashed: what the Wannier functions make of it. Where the two lie on each other, the Wannier functions can stand in for the full calculation. They cover only the bands they were made for.`
             : old && before(b)
               ? `${READ_TWICE} Dashed: before. Solid: after GW, which counts how the other electrons shield each one. The space between filled and empty bands grows; that is usually closer to a measured gap.`
-              : null,
+              : m && m.before
+                ? READ_BEFORE
+                : null,
         }),
       );
     };
+    if (near) options.splice(0, 1, ['bands', 'All bands'], ['near', 'Around the gap']);
     const first = r.bands_soc ? 'bands_soc' : 'bands';
     draw(first);
     return h(
@@ -419,7 +447,7 @@ const DRAW = {
       box,
       h(
         'p.muted.small',
-        `Zero is the ${(r.gap_path || r.gap || {}).metal ? 'Fermi level' : 'top of the filled bands'}. Drag to zoom, double-click to reset.`,
+        `Zero is the ${(r.gap_path || r.gap || {}).metal || (m && m.paired) ? 'Fermi level' : 'top of the filled bands'}. Drag to zoom, double-click to reset.`,
       ),
     );
   },
@@ -431,13 +459,14 @@ const DRAW = {
     const g = r.gap || {};
     const spin = i => (x.total.length > 1 ? [', spin up', ', spin down'][i] : '');
     const line = i => ({ x: x.e, area: i === 0, dash: i ? '5 3' : null });
-    /* zero is the top of the filled bands: the total is split in the middle of the gap */
+    /* zero is the top of the filled bands: the total is split in the middle of the gap. Of electrons and holes, in the middle of the gap itself */
+    const middle = r.hamiltonian && r.hamiltonian.paired ? 0 : g.gap / 2;
     const total = x.total.flatMap((y, i) =>
       g.metal || g.gap == null
         ? [{ ...line(i), name: 'Total' + spin(i), y, color: 'var(--ink)' }]
         : [
-            { ...line(i), name: 'Filled' + spin(i), color: 'var(--filled)', side: e => e <= g.gap / 2 },
-            { ...line(i), name: 'Empty' + spin(i), color: 'var(--empty)', side: e => e > g.gap / 2 },
+            { ...line(i), name: 'Filled' + spin(i), color: 'var(--filled)', side: e => e <= middle },
+            { ...line(i), name: 'Empty' + spin(i), color: 'var(--empty)', side: e => e > middle },
           ].map(({ side, ...s }) => {
             const k = x.e.flatMap((e, n) => (side(e) ? [n] : []));
             return { ...s, x: k.map(n => x.e[n]), y: k.map(n => y[n]) };
@@ -1713,6 +1742,7 @@ const trustList = (T, run) =>
   );
 /* the page of a new calculation with the structure and settings of a run; fix: {params, goal} to change */
 const repeat = guard(async (job, { params, goal: other } = {}) => {
+  if (job.goal === 'hamiltonian') return go('own/hamiltonian/' + encodeURIComponent('run:' + job.id));
   await structureFromRun(job.id);
   const g = other || job.goal;
   const old = repeatable(job).params;
@@ -2017,6 +2047,11 @@ function nextSteps(d) {
     use('Draw the bands', 'bands', 'Shows where in momentum the gap lies and how heavy the carriers are.');
   if (['bands', 'wannier', 'edges', 'berry'].includes(g))
     use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');
+  if (['wannier', 'edges', 'berry', 'hamiltonian'].includes(g) && !S.snapshot)
+    L.push([
+      h('a.btn', { href: '#/own/hamiltonian?base=' + encodeURIComponent(id) }, 'Add terms to these bands'),
+      'A field, strain, magnetism, pairing or anything you write, and see at once what it does.',
+    ]);
   if (g === 'topology')
     use('GW gap', 'gw', 'Shows whether the order of the levels at the gap survives a better theory.');
   if (g === 'gw')
@@ -2337,6 +2372,7 @@ function settingsTable(job) {
     '_strain',
     '_cubic',
     'ecut_nc',
+    fromNothing(p) && 'kpts',
   ]);
   const moves = optionsOf(job.goal).find(o => o[0] === 'relax');
   if (job.goal !== 'relax') {
@@ -2378,7 +2414,10 @@ function settingsTable(job) {
       /* the words of the form in which it was chosen */
       const [, label, , , , choices] = optionsOf(job.goal).find(o => o[0] === k) || [];
       const word = x => (choices.find(c => c[0] === x) || [x, x])[1];
-      return [label || k.replace(/_/g, ' '), choices ? [v].flat().map(word).join(', ') : show(v)];
+      return [
+        label || ang((job.extra.labels || {})[k] || k.replace(/_/g, ' ')),
+        choices ? [v].flat().map(word).join(', ') : show(v),
+      ];
     }),
   ]);
 }
@@ -2415,6 +2454,7 @@ const FIRST = {
   plasmon: ['plasmon'],
   edges: ['edges', 'gap', 'wannier'],
   berry: ['berry', 'gap', 'wannier'],
+  hamiltonian: ['hamiltonian', 'vary', 'own', 'levels', 'gap'],
   ribbon: ['ribbon'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);
@@ -2433,7 +2473,13 @@ function sectionsOf(d) {
   list.sort((a, b) => rank(a) - rank(b));
   const drawn = new Set();
   const draw = id => {
-    const key = id.startsWith('optics') ? 'optics' : id;
+    const key = id.startsWith('optics')
+      ? 'optics'
+      : id === 'hamiltonian'
+        ? r.bands
+          ? 'bands'
+          : 'levels'
+        : id;
     const f = DRAW[key];
     const name = f === DRAW.bands ? 'bands' : key;
     if (!f || drawn.has(name)) return null;
@@ -2564,9 +2610,9 @@ class RunPage {
       xcName(job.params),
       program(job),
       job.params.ecut && `${fmt(job.params.ecut, 5)} eV`,
-      job.params.kpts && `${job.params.kpts.join(' × ')} k-points`,
+      grid(job.params) && `${grid(job.params)} k-points`,
     ].filter(Boolean);
-    if (job.params.soc) sum.push('spin-orbit');
+    if (job.params.soc && !fromNothing(job.params)) sum.push('spin-orbit');
     if (job.params.spin) sum.push('magnetic');
     const live = active(state.status) ? new Live() : null;
     this.box.live = live;
@@ -2668,7 +2714,7 @@ class RunPage {
         s.table && !s.folded && sectionTable(s.table),
         h(
           'div.stack',
-          s.folded && more('Table', s.folded, () => sectionTable(s.table)),
+          s.folded && more('Table', s.folded, () => sectionTable(s.table, true)),
           meaning(s.items, s.note, n),
         ),
       ];
@@ -2811,12 +2857,13 @@ class RunPage {
     );
   }
 }
-const sectionTable = t =>
-  t.rows.length > 12
+const sectionTable = (t, opened) =>
+  t.rows.length > 12 && !opened
     ? more('Full table', `${t.rows.length} rows`, () => table(t.cols.map(ang), t.rows, { scroll: true }))
     : table(
         t.cols.map(ang),
         t.rows.map(r => r.map(x => (x == null ? '–' : x))),
+        { scroll: t.rows.length > 12 },
       );
 
 /* the same quantities from several runs: one row per run */

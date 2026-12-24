@@ -161,7 +161,7 @@ function lookUp(text) {
       to: 'rates?model=' + encodeURIComponent(m.id),
     });
   for (const [kind, a] of Object.entries(ADD))
-    put('Action', match(low, 'Add your own', `new, custom, create, ${a.name}`), {
+    put('Action', match(low, 'Add your own', `new, custom, create, ${a.name}, ${a.also || ''}`), {
       title: 'Add ' + a.name[0].toLowerCase() + a.name.slice(1),
       sub: a.what,
       to: 'own/' + kind,

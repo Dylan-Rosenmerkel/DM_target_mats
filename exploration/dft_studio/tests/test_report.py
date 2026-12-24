@@ -17,7 +17,12 @@ def test_every_example_has_a_paragraph(name):
     text = d['runs'][0]['methods']
     with open(os.path.join(config.EXAMPLES, name, 'job.json')) as f:
         job = json.load(f)
-    assert f'{job["params"]["ecut"]:g} eV' in text and text.endswith('.')
+    if job['goal'] == 'hamiltonian':  # a model has no cutoff, but parameters
+        assert 'tight-binding Hamiltonian of' in text and 'Parameters: ' in text
+        assert 'density functional' not in text.lower()
+    else:
+        assert f'{job["params"]["ecut"]:g} eV' in text
+    assert text.endswith('.')
     assert not re.search(r'@|\bNone\b|\bnan\b|\{|\}|  |\.\.', text), text
     cited = {int(n) for m in re.findall(r'\[([\d, ]+)\]', text) for n in m.split(',')}
     assert cited == set(

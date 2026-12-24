@@ -602,11 +602,23 @@ const fn = id =>
   ({ libxc: S.boot.custom, unknown: S.boot.unknown })[id] ||
   S.boot.functionals.find(f => f.id === id) || { id, name: id };
 /* the name of the functional in a set of parameters; a choice from libxc is named by its parts */
+/* a model written from nothing has no functional and no grid */
+const fromNothing = p => p.engine === 'hamiltonian' && p.functional === 'unknown';
+const grid = p => (p.kpts && !fromNothing(p) ? p.kpts.join(' × ') : '');
 const xcName = p =>
-  p.own ? p.own.name : p.functional === 'libxc' && p.xc?.length ? p.xc.join(' + ') : fn(p.functional).name;
+  fromNothing(p)
+    ? 'Own model'
+    : p.own
+      ? p.own.name
+      : p.functional === 'libxc' && p.xc?.length
+        ? p.xc.join(' + ')
+        : fn(p.functional).name;
 /* the user's own runs, then the finished ones that come with Studio */
 const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
 const isExample = id => id.startsWith('example-');
 const goal = id =>
-  S.boot.goals.find(g => g.id === id) || { id, name: id.startsWith('own_') ? 'Your calculation' : id };
-const engine = id => S.boot.engines.find(g => g.id === id) || { id, name: id };
+  [...S.boot.goals, ...S.boot.others.goals].find(g => g.id === id) || {
+    id,
+    name: id.startsWith('own_') ? 'Your calculation' : id,
+  };
+const engine = id => [...S.boot.engines, ...S.boot.others.engines].find(g => g.id === id) || { id, name: id };
