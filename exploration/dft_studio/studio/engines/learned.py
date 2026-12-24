@@ -23,6 +23,8 @@ from scipy.linalg import cholesky, solve_triangular
 from scipy.sparse import csr_matrix
 
 POWER = 4  # of the similarity of two atoms
+SKIN = 0.6  # A: how much further than the cutoff a list of pairs reaches; it serves until an atom has moved by half of that
+LISTS = 12  # kept at a time: the pictures of a path take turns
 
 
 # ---------------------------------------------------------------- real spherical harmonics from polynomials
@@ -120,6 +122,7 @@ class Space:
         self.angular = Angular(lmax)
         self.where = [np.flatnonzero(self.angular.l == l) for l in range(lmax + 1)]
         self.scale = None  # typical length of the two parts of a description, for each element
+        self.lists = []  # pairs of the last arrangements, a little beyond the cutoff
 
     def radial(self, r):
         """g_n(r) and their slopes: standing waves that end smoothly at the cutoff."""
@@ -131,17 +134,46 @@ class Space:
         return wave * end, dwave * end + wave * dend
 
     def neighbours(self, cell, pbc, positions):
-        """All pairs closer than the cutoff, periodic copies included: (atom, neighbour, vector between them)."""
+        """All pairs closer than the cutoff, periodic copies included: (atom, neighbour, vector between them).
+        Between two questions atoms move little, so the pairs are looked up in a list that reaches further than needed."""
+        for old in self.lists:
+            if (
+                old['x'].shape == positions.shape
+                and np.array_equal(old['cell'], cell)
+                and np.array_equal(old['pbc'], pbc)
+                and ((positions - old['x']) ** 2).sum(axis=1).max() < (SKIN / 2) ** 2
+            ):
+                break
+        else:
+            old = self._list(np.array(cell), np.array(pbc), positions.copy())
+            self.lists = [old, *self.lists[: LISTS - 1]]
+        i, j = old['i'], old['j']
+        d = positions[j] - positions[i] + old['copy']
+        near = np.flatnonzero(np.einsum('pv,pv->p', d, d) < self.cutoff**2)
+        return i[near], j[near], d[near]
+
+    def _list(self, cell, pbc, positions):
+        """Pairs closer than the cutoff plus SKIN, with the vector to the copy of the neighbour that is meant."""
+        far = self.cutoff + SKIN
         reach = [
-            int(np.ceil(self.cutoff / h)) if p else 0
+            int(np.ceil(far / h)) if p else 0
             for h, p in zip(1 / np.linalg.norm(np.linalg.inv(cell), axis=0), pbc)
         ]
-        wrapped = positions - (np.floor(positions @ np.linalg.inv(cell)) * pbc) @ cell
+        shift = -(np.floor(positions @ np.linalg.inv(cell)) * pbc) @ cell
+        wrapped = positions + shift
         images = np.array(list(itertools.product(*[range(-k, k + 1) for k in reach]))) @ cell
         d = wrapped[None, :, None] + images[None, None] - wrapped[:, None, None]  # [atom, neighbour, copy]
         r2 = (d**2).sum(axis=3)
-        i, j, m = np.nonzero((r2 < self.cutoff**2) & (r2 > 1e-12))
-        return i, j, d[i, j, m]
+        own = (np.abs(images).max(axis=1) < 1e-9)[None, None] & np.eye(len(positions), dtype=bool)[:, :, None]
+        i, j, m = np.nonzero((r2 < far**2) & ~own)
+        return {
+            'cell': cell,
+            'pbc': pbc,
+            'x': positions,
+            'i': i,
+            'j': j,
+            'copy': images[m] + shift[j] - shift[i],
+        }
 
     def describe(self, c, kinds):
         """Unit vectors x [atom, component] and their lengths before that."""
@@ -177,11 +209,14 @@ class Space:
 class Model:
     """Energies and forces from a set of reference atoms. learn() adds one DFT calculation and fits all weights again."""
 
-    def __init__(self, elements, cutoff=5.5, nmax=8, lmax=4, noise=0.02, energy_noise=0.002, most=600):
-        """noise: eV/A, energy_noise: eV per atom; the accuracy asked of the fit. most: references of each element."""
+    def __init__(
+        self, elements, cutoff=5.5, nmax=8, lmax=4, noise=0.02, energy_noise=0.002, most=600, slack=0.0
+    ):
+        """noise: eV/A, energy_noise: eV per atom; the accuracy asked of the fit. slack: the part by which a force may be off on top of that, so
+        that arrangements far from rest do not spoil the fit near it. most: references of each element."""
         self.elements = list(elements)
         self.space = Space(len(self.elements), cutoff, nmax, lmax)
-        self.noise, self.energy_noise, self.most = noise, energy_noise, most
+        self.noise, self.energy_noise, self.most, self.slack = noise, energy_noise, most, slack
         self.x = [np.zeros((0, 0)) for _ in self.elements]  # references of each element
         self.weights, self.offset, self.data = None, 0.0, []
 
@@ -295,11 +330,14 @@ class Model:
             more = self.rows(self.look(old['atoms']), before)
             old['rows'] = [np.concatenate([a, b], axis=1) for a, b in zip(old['rows'], more)]
         target = np.concatenate([[energy], np.ravel(forces), np.zeros(6) if stress is None else stress])
-        N = len(atoms)
+        N, size = (
+            len(atoms),
+            self.slack * np.linalg.norm(forces, axis=1),
+        )  # of the force on each atom, times slack
         weight = np.concatenate(
             [
-                [1 / (self.energy_noise * N)],
-                np.full(3 * N, 1 / self.noise),
+                [1 / (self.energy_noise * N + 0.1 * size.sum())],
+                np.repeat(1 / (self.noise + size), 3),
                 np.full(6, 0 if stress is None else at.volume / (0.05 * N)),
             ]
         )

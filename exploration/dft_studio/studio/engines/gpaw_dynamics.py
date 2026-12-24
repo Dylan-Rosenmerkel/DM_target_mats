@@ -7,7 +7,6 @@ learned forces have never been compared with; that error goes into the results.
 dynamics() returns the part of calc.py that follows the shared header (see gpaw.py)."""
 
 import math
-import os
 
 import numpy as np
 
@@ -223,9 +222,3 @@ def dynamics(p, s, o, f, c):
         + BODY
         + (VIBRATIONS if x['learn'] and not x['molecule'] else '')
     )
-
-
-def files():
-    """What the job needs besides calc.py."""
-    with open(os.path.join(os.path.dirname(__file__), 'learned.py')) as f:
-        return {'learned_forces.py': f.read()}

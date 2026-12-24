@@ -874,6 +874,29 @@ Because of the exponential, small differences matter. At room temperature 0.06 e
 
 Start on the page [Hops and barriers](#/hops).
 
+## Why it does not take days
+
+Each step of such a search needs the forces of DFT on every picture, 60 to 100 calculations in all, and one hardly differs from the next. So the search learns while it goes on:
+
+1. DFT answers for one picture: the energy and the force on every atom.
+2. A model learns from the answer. It describes each atom by its neighbours, so an atom teaches it something about all its equals.
+3. The whole chain moves with the forces of the model, which takes seconds, until an atom meets surroundings the model does not know.
+4. DFT is asked about that picture, and so on.
+
+**DFT has the last word.** The ends are at rest and the pass is found only when the forces of DFT itself are small there. At the end DFT is asked about the picture that is farthest from everything it has seen; if the model had not foreseen that energy within 0.02 eV, the search goes on. In the chart full dots are answers of DFT, open dots come from the model.
+
+Tried on an aluminium vacancy with GPAW and 31 atoms, one of the easiest paths there are:
+
+| | DFT alone | Learned on the way |
+|---|---|---|
+| Calculations of the forces | 48 | 16 |
+| Barrier | 0.680 eV | 0.678 eV |
+| Vibration through the pass | 3.45i THz | 3.56i THz |
+
+Winding paths gain more, because DFT alone needs more steps there.
+
+*Learn the forces on the way* can be switched off among the settings. Then DFT computes every picture at every step.
+
 ## Which kind of hop
 
 - **A gap moves**: a neighbour jumps into an empty place. This is how most metals and dense crystals mix.

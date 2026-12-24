@@ -1,6 +1,7 @@
 """Hops of atoms: the moves a crystal offers, the search for the pass with fast models of the forces, and the rate against textbook formulas."""
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -16,7 +17,7 @@ from ase.optimize import BFGS
 
 from studio import barrier as b
 from studio import structures as S
-from studio.engines import gpaw_barrier
+from studio.engines import gpaw, gpaw_barrier, learned_search
 
 KB = 8.617333262e-5
 
@@ -119,12 +120,20 @@ def test_film_moves_the_right_atoms():
 
 
 # ---------------------------------------------------------------- the search, with the script that GPAW runs
-def search(at, moves, model, **settings):
+def symmetries(at, magmoms=None):
+    """The identity alone, in the form of GPAW's list of symmetries."""
+    return SimpleNamespace(
+        rotation_scc=[np.eye(3, dtype=int)], translation_sc=[np.zeros(3)], atommap_sa=[np.arange(len(at))]
+    )
+
+
+def search(at, moves, model, learn=False, **settings):
     """Runs the script of the job with a fast model of the forces in place of GPAW."""
     out = {}
 
     def attach(x, kpts=None, **_):
         x.calc = model(kpts=kpts) if kpts else model()
+        return x.calc
 
     def downhill(x, fmax, steps, log, at=None):
         return BFGS(x, logfile=None).run(fmax=fmax, steps=steps)
@@ -142,6 +151,12 @@ def search(at, moves, model, **settings):
         'minimize_rotation_and_translation': minimize_rotation_and_translation,
         'NEB': NEB,
         'NEBOptimizer': NEBOptimizer,
+        'create_symmetries_object': symmetries,
+        'broadcast': lambda x, _: x,
+        'world': SimpleNamespace(rank=0),
+        'Search': learned_search.Search,
+        'even': learned_search.even,
+        'largest': learned_search.largest,
         'MOVES': {int(i): v for i, v in moves.items()},
         'CHARGE': 0,
         'PICTURES': 5,
@@ -157,7 +172,13 @@ def search(at, moves, model, **settings):
         'SETTINGS': {'kind': 'vacancy', 'equal': True},
         **settings,
     }
-    exec(gpaw_barrier.BODY + (gpaw_barrier.SHAKE if space['SHAKE'] else '') + gpaw_barrier.DENSER, space)
+    g = gpaw_barrier
+    parts = (
+        [gpaw.QUESTIONS, g.START, g.LEARNED_ENDS, g.BETWEEN, g.LEARNED_WAY, g.LEARNED_SHAKE]
+        if learn
+        else [g.START, g.ENDS, g.BETWEEN, g.WAY, g.SHAKE]
+    )
+    exec(''.join(parts if space['SHAKE'] else parts[:-1]) + g.DENSER, space)
     return out
 
 
@@ -197,13 +218,27 @@ def test_an_uneven_pass_is_reached(pictures, tmp_path, monkeypatch):
     assert b.Path(x).saddle_ok()
 
 
-def test_pass_of_a_copper_vacancy(tmp_path, monkeypatch):
-    """By symmetry the pass lies halfway. There the barrier follows without any search: relax everything around the atom held in the middle."""
+@pytest.mark.parametrize('learn', [False, True])
+def test_pass_of_a_copper_vacancy(learn, tmp_path, monkeypatch):
+    """By symmetry the pass lies halfway. There the barrier follows without any search: relax everything around the atom held in the middle.
+    With learned forces the same pass must come out of far fewer questions."""
     monkeypatch.chdir(tmp_path)
     cell, x, _, _ = b.hop(bulk('Cu', cubic=True), {'kind': 'vacancy', 'index': 0, 'length': 7})
-    r = search(cell, x['moves'], EMT)
+    asked = []
+
+    class Counted(EMT):
+        def calculate(self, *a):
+            asked.append(1)
+            super().calculate(*a)
+
+    r = search(cell, x['moves'], Counted, learn, FMAX=0.03 if learn else 0.02)
     p = b.Path(r['barrier'])
     assert r['settled'] and r['barrier']['climbed'] == 3
+    if learn:
+        assert len(asked) < 30  # 80 without
+        assert {0, 3, 6} <= set(
+            r['barrier']['learned']['asked']
+        )  # DFT itself vouches for the ends and the pass
 
     E = []
     for f in (0, 0.5):

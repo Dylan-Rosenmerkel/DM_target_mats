@@ -1031,11 +1031,15 @@ def workload(job, at, npw, nb, nk, ne):
     scf = solve(nk)
     nv = max(1, ne // 2)
     if g == 'relax':
+        from .engines import gpaw
+
         first = 0
         if (
             p.get('relax_cell') and en == 'gpaw'
         ):  # the stress at this cutoff and at a much higher one, see gpaw.CELL
             first = scf + solve(nk, npw * 3.3)
+        if en == 'gpaw' and gpaw.learns(job):
+            return first + scf * (1 + min(12, 3 + na * 0.1) * 0.6)
         return first + scf * (1 + min(40, 5 + na * 0.5) * 0.6)
     if g == 'bands':
         return scf + states(int(o.get('npoints') or 120), b=nb + 8) + 5 * states(nk)
@@ -1115,10 +1119,13 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'barrier':
         from .engines import gpaw_barrier
 
-        pictures, aside, swing = gpaw_barrier.defaults(job)
+        pictures, aside, swing, learn = gpaw_barrier.defaults(job)
         again = 0.6 * scf  # each step starts from the density of the last one
         points = int(np.prod(p['kpts']))
         alone = max(1, points // 2) / nk  # k-points without symmetry
+        if learn:  # some three questions at each end, a dozen along the way, one for each swing
+            path = (1 + 11 * 0.6) * scf * (alone if aside else 1)
+            return 2 * scf + 2 * 2 * again + path + (2 * 1.6 * scf * alone if swing else 0)
         return (
             2 * scf
             + 2 * 8 * again

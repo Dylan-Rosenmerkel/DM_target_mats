@@ -39,7 +39,16 @@ const GOAL_OPTIONS = {
     ['width', 'Broadening (eV)', 0.05, 'Each state becomes a Gaussian of this width.'],
     ['emax', 'Highest energy above the gap (eV)', 10, ''],
   ],
-  relax: [['max_steps', 'Stop after this many steps', 60, '']],
+  relax: [
+    [
+      'learn',
+      'Learn the forces on the way',
+      true,
+      'A model learns from every answer of DFT and does the steps between them. DFT decides when the atoms are at rest. Two to four times faster for crystals with many free atoms.',
+      'check',
+    ],
+    ['max_steps', 'Stop after this many steps', 60, ''],
+  ],
   eos: [
     ['npoints', 'Number of volumes', 7, ''],
     ['range', 'Largest change of length', 0.04, '0.04 means from −4 % to +4 %.'],
@@ -119,6 +128,13 @@ const GOAL_OPTIONS = {
     ],
   ],
   barrier: [
+    [
+      'learn',
+      'Learn the forces on the way',
+      true,
+      'A model learns from every answer of DFT and does most of the steps. DFT still decides when the pass is found. Several times faster.',
+      'check',
+    ],
     [
       'pictures',
       'Pictures between start and end',
@@ -573,6 +589,7 @@ const isBuiltin = p => p.engine === 'builtin';
 const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
   dos: { emax: p => !isBuiltin(p) },
+  relax: { learn: (p, m) => inGPAW(p) && !p.relax_cell && !molecule(m) },
   wannier: { projections_text: inQE },
   tddft: {
     momenta: inGPAW,

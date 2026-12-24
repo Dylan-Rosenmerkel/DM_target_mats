@@ -1,0 +1,52 @@
+{
+ "Si": {
+  "energy": -115.135562,
+  "work": 2197,
+  "time": 17.7
+ },
+ "GaAs": {
+  "energy": -2483.9055875,
+  "work": 6472,
+  "time": 48.0
+ },
+ "NaCl": {
+  "energy": -846.9043,
+  "work": 1528,
+  "time": 9.7
+ },
+ "MgO": {
+  "energy": -1034.7254459,
+  "work": 3213,
+  "time": 6.9
+ },
+ "Al": {
+  "energy": -63.0725327,
+  "work": 8348,
+  "time": 13.9
+ },
+ "Cu": {
+  "energy": -5159.4771045,
+  "work": 25120,
+  "time": 22.4
+ },
+ "Al vacancy": {
+  "energy": 0.3825104,
+  "work": 15,
+  "time": 16.8
+ },
+ "Cu vacancy": {
+  "energy": 0.761153,
+  "work": 15,
+  "time": 23.4
+ },
+ "Cu-Au alloy": {
+  "energy": 0.0940222,
+  "work": 8,
+  "time": 8.0
+ },
+ "Cu squeezed into Al": {
+  "energy": 0.0498023,
+  "work": 15,
+  "time": 17.2
+ }
+}

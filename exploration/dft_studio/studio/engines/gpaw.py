@@ -338,9 +338,17 @@ def script(job):
         ]
     if g == 'barrier':
         imp[imp.index('from ase import Atoms') + 1 : imp.index('from ase import Atoms') + 1] = (
-            gpaw_barrier.IMPORTS
+            gpaw_barrier.imports(job)
         )
         imp.append('from gpaw.new.symmetry import create_symmetries_object')
+        if gpaw_barrier.defaults(job)[3]:
+            imp.append('from learned_search import Search, even, largest')
+    if g == 'relax' and learns(job):
+        imp.insert(imp.index('from ase import Atoms') + 1, 'from ase.parallel import broadcast')
+        imp += [
+            'from gpaw.new.symmetry import create_symmetries_object',
+            'from learned_search import Search, even',
+        ]
     if g == 'dynamics':
         at = imp.index('from ase import Atoms') + 1
         imp[at:at] = gpaw_dynamics.IMPORTS
@@ -522,6 +530,30 @@ def downhill(target, fmax, steps, log, each=None, at=None, search=True):
 '''
 
 
+QUESTIONS = '''
+# ---- DFT answers questions, a model learns from the answers and does the steps between them (learned_search.py)
+def first(f):
+    """The model lives in the first process, which tells all others what comes out."""
+    return broadcast(f() if world.rank == 0 else None, 0)
+
+
+def from_dft(real):
+    """Answers the questions of the search: energy and forces, starting from the electron density of the last answer."""
+
+    def ask(at):
+        real.positions = at.positions
+        return float(real.get_potential_energy()), real.get_forces()
+
+    return ask
+
+
+def symmetries(at):
+    return create_symmetries_object(at, magmoms=at.get_initial_magnetic_moments())
+
+
+'''
+
+
 CELL = '''
 
 class BasisStress(Calculator):
@@ -556,13 +588,43 @@ save(basis_stress_GPa=(MISSING * 160.21766).tolist())
 CORRECTED = """atoms.calc = SumCalculator([atoms.calc, BasisStress(MISSING, atoms.get_volume())])
 atoms.set_constraint(FixSymmetry(atoms, symprec=1e-3))        # rounding errors must not lower the symmetry on the way
 """
-ATTACH = 'attach(atoms)\n'
+ATTACH = 'calc = attach(atoms)\n'
+LEARNER = """real, own = atoms.copy(), symmetries(atoms)                      # `real` is what DFT sees
+calc = attach(real)
+search = Search(from_dft(real), sorted(set(atoms.get_chemical_symbols())), FMAX, first)
+"""
+
+
+def learns(job):
+    """Whether a relaxation learns the forces on the way. Not when the cell moves, and not for molecules unless asked."""
+    p = job['params']
+    if p.get('relax_cell'):
+        return False
+    wish = (p.get('options') or {}).get('learn')
+    return advisor.character(S.from_dict(job['structure']))[0] != 'molecule' if wish is None else bool(wish)
 
 
 def _relax(p, s, o, f, c):
     cell = p.get('relax_cell')
+    values, pressure = 'atoms.get_potential_energy(), atoms.get_forces()', ''
+    if cell:
+        start, way = (
+            CORRECTED,
+            "downhill(FrechetCellFilter(atoms), FMAX, STEPS, 'relax.log', record, search=False)",
+        )
+        end = 'atoms.set_constraint()\ncalc = attach(atoms)\n'
+        pressure = ", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)"
+    elif learns(c['job']):
+        start, way = (
+            LEARNER,
+            'search.rest(atoms, FMAX, even(atoms.cell[:], own.rotation_scc, own.atommap_sa), STEPS, record)[2]',
+        )
+        end = 'real.positions = atoms.positions\natoms = real\n'
+        values = 'e, f'
+    else:
+        start, way, end = ATTACH, "downhill(atoms, FMAX, STEPS, 'relax.log', record)", ''
     return (
-        DOWNHILL
+        (QUESTIONS if start is LEARNER else DOWNHILL)
         + f"""
 
 STEPS = {int(o.get('max_steps', 60))}                      # give up after this many
@@ -572,32 +634,21 @@ FMAX = {float(p['fmax']):g}                   # eV/Angstrom
         + f"""
 
 # ---- move the atoms{' and the cell' if cell else ''} downhill until the largest force is below FMAX
-{CORRECTED if cell else ATTACH}frames = []
+{start}frames = []
 
 
-def record():
-    f = atoms.get_forces()
-    frames.append({{'cell': atoms.cell[:].tolist(), 'pos': atoms.get_scaled_positions(wrap=False).tolist(), 'e': float(atoms.get_potential_energy()),
-                   'fmax': float(np.linalg.norm(f, axis=1).max()){
-            ", 'pressure_GPa': float(-np.trace(atoms.get_stress(voigt=False)) / 3 * 160.21766)"
-            if cell
-            else ''
-        }}})
-    save(relax={{'symbols': atoms.get_chemical_symbols(), 'frames': frames, 'target': FMAX, 'cell': {
-            bool(cell)
-        }}}, energy_eV=frames[-1]['e'])
+def record({'e, f' if values == 'e, f' else ''}):
+    energy, forces = {values}
+    frames.append({{'cell': atoms.cell[:].tolist(), 'pos': atoms.get_scaled_positions(wrap=False).tolist(), 'e': float(energy),
+                   'fmax': float(np.linalg.norm(forces, axis=1).max()){pressure}}})
+    save(relax={{'symbols': atoms.get_chemical_symbols(), 'frames': frames, 'target': FMAX, 'cell': {bool(cell)}}}, energy_eV=frames[-1]['e'])
     progress(len(frames), STEPS, f"Relaxation step {{len(frames)}}: largest force {{frames[-1]['fmax']:.3f}} eV/A")
 
 
-save(converged=downhill({'FrechetCellFilter(atoms)' if cell else 'atoms'}, FMAX, STEPS, 'relax.log', record{
-            ', search=False' if cell else ''
-        }))
+save(converged={way})
 
 # ---- final electronic structure
-"""
-        + ('atoms.set_constraint()\n' if cell else '')
-        + """calc = attach(atoms)
-energy = atoms.get_potential_energy()
+{end}energy = atoms.get_potential_energy()
 e, k = eigenvalues(calc)
 save(energy_eV=float(energy), gap=edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins()))
 """
@@ -1207,6 +1258,15 @@ BODY = {
 }
 
 
+def learning(search=True):
+    """The modules of a job that learns its forces, under the names its script imports them by."""
+    out = {}
+    for module, name in (('learned', 'learned_forces'), ('learned_search', 'learned_search'))[: 1 + search]:
+        with open(os.path.join(os.path.dirname(__file__), module + '.py')) as f:
+            out[name + '.py'] = f.read().replace('from .learned import', 'from learned_forces import')
+    return out
+
+
 def build(job):
     from .. import config
 
@@ -1215,7 +1275,11 @@ def build(job):
     if job['goal'].startswith('own_'):
         files['calculation.py'] = job['extra']['source']
     if job['goal'] == 'dynamics':
-        files.update(gpaw_dynamics.files())
+        files.update(learning(search=False))
+    if (job['goal'] == 'barrier' and gpaw_barrier.defaults(job)[3]) or (
+        job['goal'] == 'relax' and learns(job)
+    ):
+        files.update(learning())
     steps = [{'name': 'calc', 'label': 'GPAW', 'cmd': [config.PY, 'calc.py'], 'out': 'gpaw.txt', 'mpi': True}]
     if "'band': 1" in text:  # the processes share out the k-points and nothing else
         steps[0]['each_k'] = True

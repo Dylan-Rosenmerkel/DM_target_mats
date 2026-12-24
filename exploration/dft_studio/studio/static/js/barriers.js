@@ -73,6 +73,18 @@ function barrierView(d) {
       x.curve.E[a] + ((x.curve.E[b] - x.curve.E[a]) * (s - x.curve.s[a])) / (x.curve.s[b] - x.curve.s[a])
     );
   };
+  const asked = x.pictures.asked && new Set(x.pictures.asked);
+  const dots = (name, keep, more) => {
+    const n = x.pictures.s.map((_, i) => i).filter(keep);
+    return {
+      name,
+      x: n.map(i => x.pictures.s[i]),
+      y: n.map(i => x.pictures.E[i]),
+      slot: 0,
+      points: true,
+      ...more,
+    };
+  };
   const top = x.pictures.pass == null ? null : x.pictures.s[x.pictures.pass];
   const rate = (y, label, file, read) =>
     chart({
@@ -88,12 +100,19 @@ function barrierView(d) {
     chart({
       series: [
         { name: 'Along the path', x: x.curve.s, y: x.curve.E, slot: 0 },
-        { name: 'Computed', x: x.pictures.s, y: x.pictures.E, slot: 0, points: true },
-      ],
+        dots(asked ? 'DFT' : 'Computed', i => !asked || asked.has(i)),
+        asked &&
+          asked.size < x.pictures.s.length &&
+          dots('Learned from DFT', i => !asked.has(i), { ring: true }),
+      ].filter(Boolean),
       x: { label: 'Way of the atoms (Å)' },
       y: { label: 'Energy above the start (eV)' },
       vlines: top == null ? [] : [{ x: top, label: 'top of the way' }],
-      read: 'The energy while the atoms move from one resting place to the next. The top is the pass: its height decides how often the atoms get across. Each dot is one computed arrangement.',
+      read:
+        'The energy while the atoms move from one resting place to the next. The top is the pass: its height decides how often the atoms get across. ' +
+        (asked
+          ? 'Full dots are answers of DFT. Open dots come from forces that were learned from these answers.'
+          : 'Each dot is one computed arrangement.'),
       file: d.job.id + '-path',
       height: 300,
     }),

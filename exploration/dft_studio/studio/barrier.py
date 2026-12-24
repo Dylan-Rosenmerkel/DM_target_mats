@@ -378,7 +378,12 @@ def sections(job, r, extra):
     D = p.spread(ROOM)
     out = extra['barrier'] = {
         'curve': {'s': s.round(4).tolist(), 'E': E.round(5).tolist()},
-        'pictures': {'s': x['s'], 'E': p.E.tolist(), 'pass': x.get('climbed')},
+        'pictures': {
+            's': x['s'],
+            'E': p.E.tolist(),
+            'pass': x.get('climbed'),
+            'asked': (x.get('learned') or {}).get('asked'),  # None: DFT computed every picture
+        },
         'film': film(
             Atoms(x['symbols'], cell=x['cell'], pbc=True), x['positions'], x['movers'], x.get('molecule')
         ),
@@ -493,6 +498,22 @@ def trust(job, r, extra, add):
             else ' The barrier can still change. Look at the curve: a few hundredths of an eV are common.'
         ),
     )
+    learned = x.get('learned')
+    if learned and not good:
+        add(
+            'warn',
+            'Learned forces did not lead to the pass',
+            f'After {learned["calls"]} questions to DFT the search gave up. It can be repeated with DFT at every step, which is slower but takes nothing for granted.',
+            {'label': 'Repeat with DFT alone', 'params': {'options': {**o, 'learn': False}}},
+        )
+    elif learned and learned['errors'] and learned['errors'][-1]:
+        off = abs(learned['errors'][-1][0])
+        add(
+            'ok' if off < 0.02 else 'warn',
+            'Learned forces, checked by DFT',
+            f'DFT was asked {learned["calls"]} times, and the forces on the pass are its own. Its last question went to the picture that it had been farthest from: '
+            f'there the model had foreseen the energy to {1000 * off:.0f} meV.',
+        )
     if x.get('equal'):
         off = abs(x['E'][-1])
         add(

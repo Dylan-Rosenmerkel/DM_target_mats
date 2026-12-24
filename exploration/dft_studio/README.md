@@ -122,13 +122,15 @@ studio/
   barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
   cluster.py      runs on a cluster over ssh
   squeeze.py      what its bands of the squeezed crystal say in numbers
-  engines/        one file per program: job -> input files, and output -> results.json; learned.py: forces learned from DFT during a run
+  engines/        one file per program: job -> input files, and output -> results.json; learned.py: forces learned from DFT during a run;
+                  learned_search.py: relaxations and barriers with them
   static/         the page
   app.py          what is different inside the app
 app/              the app: start scripts, installer, exact package lists, and build.py, which puts it together
 data/             material and functional tables, with the scripts that made them
 examples/         finished runs that open without any DFT program
-tests/            python -m pytest tests (test_real_runs.py runs GPAW; home.cjs, open.cjs and pages.cjs drive a browser)
+tests/            python -m pytest tests (test_real_runs.py runs GPAW; home.cjs, open.cjs and pages.cjs drive a browser);
+                  python tests/speed.py compares speed and energies with stored ones
 docs/results_format.md   what is in results.json
 ```
 
@@ -154,6 +156,9 @@ What was checked, and against what:
 - Its speed on one core (Xeon, 2.1 GHz), processor time of the ground state against pw.x: Si 5.9 / 5.6 s, MgO 2.2 / 1.9, NaCl 3.2 / 2.7,
   Al 4.7 / 3.4, Cu 8.9 / 7.9, GaAs 17.5 / 8.7, GaN 28.7 / 26.3. With bands on a path and on a mesh of 1,000 to 2,300 momenta: Si 14 s, GaAs 39 s,
   MgO 13 s, Al 12 s, where pw.x would need 510, 640, 255 and 215 s (its ground state plus the time of 100 momenta, scaled).
+- Learned forces in searches: the barrier of an aluminium vacancy (GPAW, 31 atoms) came out at 0.678 eV from 16 calculations of the forces, and at
+  0.680 eV from 48 with DFT at every step. With fast models in the place of DFT, relaxations of crystals ended at the same energies with a half to a quarter of the
+  calculations. The ends and the pass always rest on forces of DFT.
 - Silicon in three programs: gaps 0.688 (GPAW), 0.682 (Quantum ESPRESSO), 0.683 eV (ABINIT) with the same functional.
 - Outputs of Quantum ESPRESSO opened from elsewhere: the 30 pw.x outputs of this project and all runs made by Studio give the energies,
   forces and band energies that ASE and Studio's own collector find.

@@ -79,7 +79,9 @@ function chart(o) {
             h(s.points && !s.line ? 'i.sq' : 'i', {
               style:
                 s.points && !s.line
-                  ? { background: s.color }
+                  ? s.ring
+                    ? { boxShadow: `inset 0 0 0 2px ${s.color}` }
+                    : { background: s.color }
                   : { borderColor: s.color, borderTopStyle: s.dash ? 'dashed' : 'solid' },
             }),
             s.name,
@@ -387,8 +389,8 @@ function chart(o) {
                   cx: x,
                   cy: at,
                   r: s.r || 4.2,
-                  fill: s.color,
-                  stroke: 'var(--surface)',
+                  fill: s.ring ? 'var(--surface)' : s.color,
+                  stroke: s.ring ? s.color : 'var(--surface)',
                   'stroke-width': 1.6,
                 }),
               );

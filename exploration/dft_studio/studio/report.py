@@ -233,6 +233,15 @@ WORKS = {
         '235104',
         2008,
     ),
+    'gpneb': (
+        'O.-P. Koistinen and F. B. Dagbjartsdóttir and V. Ásgeirsson and A. Vehtari and H. Jónsson',
+        'Nudged elastic band calculations accelerated with Gaussian process regression',
+        'J. Chem. Phys.',
+        '147',
+        '152720',
+        2017,
+        '10.48550/arXiv.1706.04606',
+    ),
     'neb': (
         'G. Henkelman and B. P. Uberuaga and H. Jónsson',
         'A climbing image nudged elastic band method for finding saddle points and minimum energy paths',
@@ -705,6 +714,11 @@ def _barrier(p, o, r, x, job):
     if e.get('charge'):
         out += f' with the charge {e["charge"]:+d} e'
     out += '.'
+    if b.get('learned'):
+        out += (
+            f' The forces of the search were learned on the way from {b["learned"]["calls"]} DFT calculations [@similar,gpneb]; '
+            'the ends and the pass were converged with the forces of DFT itself.'
+        )
     if b.get('dense'):
         out += f' The energies of the start, the pass and the end were then computed again on a grid of {_grid(b["dense"]["kpts"])} k-points.'
     v = x.get('barrier') or {}
