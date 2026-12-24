@@ -145,6 +145,7 @@ def search(at, moves, model, **settings):
         'MOVES': {int(i): v for i, v in moves.items()},
         'CHARGE': 0,
         'PICTURES': 5,
+        'STEPS': 60,
         'ASIDE': True,
         'FMAX': 0.02,
         'SPIN': False,
@@ -172,6 +173,15 @@ class Valley(Calculator):
         energy = 0.5 * (x**2 - 1) ** 2 + 0.6 * (x - x**3 / 3) + 2 * (off**2 + z**2)
         force = [-(x**2 - 1) * (2 * x - 0.6) - 4 * off * 0.8 * x, -4 * off, -4 * z]
         self.results = {'energy': energy, 'forces': np.array([force])}
+
+
+def test_a_search_that_runs_out_of_steps_says_so(tmp_path, monkeypatch):
+    """ASE's optimizer of the chain reports success when its steps are used up."""
+    monkeypatch.chdir(tmp_path)
+    at = Atoms('Cu', positions=[[-1, 0, 0]], cell=[8, 8, 8], pbc=True)
+    r = search(at, {0: [2, 0, 0]}, Valley, STEPS=1)
+    assert r['barrier']['residual'] > 0.03
+    assert r['settled'] is False
 
 
 @pytest.mark.parametrize('pictures', [1, 3, 5])

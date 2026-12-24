@@ -80,22 +80,25 @@ def record(chain, climbed=None):
     return E - E[0]
 
 
-settled = True
-for climb, limit, steps, first, last in ((False, max(3 * FMAX, 0.15), 60, 10, 50), (True, max(FMAX, 0.03), 60, 50, 80 if SHAKE else 98)):
+for climb, limit, first, last in ((False, max(3 * FMAX, 0.15), 10, 50), (True, max(FMAX, 0.03), 50, 80 if SHAKE else 98)):
     chain = Chain(images, method='improvedtangent', climb=climb, k=0.1)
     mover_ = NEBOptimizer(chain, logfile='path.log')
-    worst = []
+    worst, kept = [], []
 
-    def show(chain=chain, limit=limit, first=first, last=last, climb=climb):
+    def show(chain=chain, kept=kept, limit=limit, first=first, last=last, climb=climb):
         now = chain.get_residual()
         worst.append(now)
+        kept[:] = [chain.get_positions()]
         E = record(chain)
         done = 0 if now >= worst[0] else min(1, np.log(worst[0] / now) / np.log(max(worst[0] / limit, 1.001)))
         progress(round(first + (last - first) * done), 100, f"{'The highest picture climbs' if climb else 'The path settles'}: {E.max():.3f} eV above the start, largest force {now:.2f} eV/A")
 
     mover_.attach(show)
-    ok = mover_.run(fmax=limit, steps=steps)
-    settled = settled and bool(ok)
+    mover_.run(fmax=limit, steps=STEPS)                       # it reports success also when the steps run out, and leaves its last trial behind
+    if kept and chain.get_residual() > limit:
+        chain.set_positions(kept[0])
+        chain.get_forces()
+    settled = bool(chain.get_residual() <= limit)             # all pictures count, so the second round decides
 E = record(chain, int(1 + np.argmax([at.get_potential_energy() for at in images[1:-1]])))
 top = RESULTS['barrier']['climbed']
 save(settled=settled)
@@ -187,6 +190,7 @@ def barrier(p, s, o, f, c):
 MOVES = {{{', '.join(f'{int(i)}: {[round(float(v), 6) for v in d]}' for i, d in x['moves'].items())}}}          # atom: its way from the start to the end, Angstrom
 CHARGE = {int(x.get('charge') or 0)}
 PICTURES = {pictures}                                                  # between the two ends
+STEPS = 60                                                    # of the chain, before and after the highest picture climbs
 ASIDE = {aside}                                               # let the atom leave the straight line
 FMAX = {float(p['fmax']):g}                                                   # eV/Angstrom
 SPIN = {bool(p.get('spin'))}
