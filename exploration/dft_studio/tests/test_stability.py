@@ -95,6 +95,25 @@ def test_formation_energy_and_reaction():
     assert stability.summary({'phases': [phase('MgO', -6.0, 'material')]}) is None  # still running
 
 
+def test_the_oxygen_correction_moves_the_distance_to_the_hull():
+    """MgO2 -> MgO + 1/2 O2 sets half a molecule free per formula: the correction costs that side 0.68 eV, shared by three atoms."""
+    x = stability.summary(
+        {
+            'phases': [
+                phase('MgO2', -5.0, 'material'),
+                phase('Mg', -1.0, 'element'),
+                phase('O', -4.0, 'element', gas=True, name='O2 molecule', formula='O'),
+                phase('MgO', -5.7),
+            ]
+        },
+        'PBE',
+    )
+    me, new = x['phases'][0], x['corrected']
+    assert me['above'] == pytest.approx(-5.0 + (2 * 5.7 + 4.0) / 3) and me['above'] > 0
+    assert new['above'] == pytest.approx(me['above'] - 0.68 / 3)
+    assert stability.verdict(me) != 'stable' and stability.verdict(new) == 'stable'
+
+
 def test_what_falls_apart_into_other_compounds():
     """A2B between A and AB: above the line that joins them."""
     L = [

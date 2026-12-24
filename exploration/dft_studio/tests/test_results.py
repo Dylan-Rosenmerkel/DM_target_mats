@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from ase.build import bulk
 
-from studio import REPO, analysis, config, edges, runner, server, states, workflow
+from studio import REPO, analysis, config, edges, heat, runner, server, states, workflow
 from studio import structures as S
 from studio.files import fingerprint, read_json, stored, write_json
 
@@ -235,6 +235,10 @@ def test_examples_come_with_their_answers():
         if os.path.exists(os.path.join(folder, 'phonopy.yaml')):
             P = read_json(os.path.join(folder, 'phonons.json'))
             assert P['version'] == [analysis.PHONONS, fingerprint(os.path.join(folder, 'phonopy.yaml'))], d
+        files = (read_json(os.path.join(folder, 'results.json')).get('heat') or {}).get('files')
+        if files:
+            version = [heat.VERSION, len(files), *(fingerprint(os.path.join(folder, f)) for f in files)]
+            assert read_json(os.path.join(folder, 'heat.json'))['version'] == version, d
         if os.path.exists(os.path.join(folder, 'wannier_hr.dat')) and any(
             f.startswith('edge_') for f in os.listdir(folder)
         ):
@@ -244,3 +248,10 @@ def test_examples_come_with_their_answers():
                 for f in os.listdir(folder)
                 if f.startswith('edge_')
             ), d
+
+
+def test_a_sheet_looks_at_its_own_runs_only(monkeypatch):
+    seen, real = [], workflow.results
+    monkeypatch.setattr(workflow, 'results', lambda i, *a, **k: seen.append(i) or real(i, *a, **k))
+    x = workflow.sheet('example-silicon')
+    assert len(x['jobs']) > 5 and set(seen) <= {j['id'] for j in x['jobs']}

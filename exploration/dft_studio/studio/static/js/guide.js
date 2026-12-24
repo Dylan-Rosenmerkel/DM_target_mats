@@ -187,6 +187,8 @@ The density is an average over all electron momenta. Small cells need many point
 
 You set them on the page of a new calculation, line **Grid**: points along each direction, cutoff, and the grids that only some calculations have (momenta, supercell). **Finer** and **Coarser** change all three directions together, so that the points stay equally dense.
 
+Studio gives the grid the symmetry of the crystal wherever that costs nothing. A grid that breaks it is worse twice over: more points must be computed, and directions that are alike come out different. White tin takes 15 s on 9 × 9 × 9 points and is wrong by 5 meV per atom; 9 × 9 × 7 points take 31 s and are wrong by 9.
+
 ## Smearing
 
 Blurs the step between filled and empty states. For metals 0.05 to 0.2 eV; for insulators keep it at 0.01 eV. If the smearing is as large as the gap, the crystal looks like a metal.
@@ -383,6 +385,12 @@ If you know the space group and the positions from a paper, enter those instead.
 ## Which cell?
 
 The primitive cell is the smallest and fastest. The conventional cell is the familiar cube. Studio computes in the primitive cell unless you build a surface, an interface or a defect.
+
+Rhombohedral crystals such as Bi₂Se₃ have a primitive cell of three long vectors that almost point the same way. Studio hands Quantum ESPRESSO shorter vectors of the same lattice, which is three to four times faster, and turns the results back. The input files show the short vectors, everything on the pages the usual ones.
+
+## Almost symmetric
+
+Databases and relaxations often return a crystal that misses its real symmetry by a hundredth of an ångström. A run then takes longer, levels that belong together split, and a crystal with a centre can look polar. Studio points this out and offers the symmetric crystal: every atom moves to the average of its equivalents. Decline if the small difference is what you want to study, as in a ferroelectric.
 
 ## Organic crystals and MOFs
 
@@ -726,6 +734,49 @@ You can watch each vibration in 3D on the run page.
 `,
   },
   {
+    id: 'heat',
+    group: 'Properties',
+    title: 'Heat and expansion',
+    text: `
+A normal calculation describes a crystal whose atoms lie still. Real atoms swing, even at absolute zero, and the warmer it is the further. **Most crystals make this easier for themselves by growing**: with more room the springs between the atoms get softer. The goal *Heat and expansion* works out how far.
+
+## How it works
+
+1. The energy of the resting crystal at seven sizes.
+2. The vibrations at three of them, each like a run of *Phonons*. Every vibration gets slower or faster with the size.
+3. At every temperature the free energy decides, the energy of rest plus that of the vibrations:
+
+$ F(V, T) = E(V) + sum over all vibrations of [ħω/2 + kT ln(1 − exp(−ħω/kT))] + F_electrons(V, T)
+
+The last term counts in metals only: heat lifts electrons over the Fermi level. It comes from the density of states at each size.
+
+The crystal takes the size with the lowest F. On the result page a slider for the temperature moves the valley of F, and the crystal with it.
+
+## What you get
+
+- **Lattice constants at any temperature**, the ones to compare with a measurement at room temperature.
+- **Thermal expansion**, for an uneven crystal along every axis. It can be negative: some vibrations pull the crystal together. *Which vibrations do it* shows them on the phonon bands.
+- **Heat capacity, entropy, free energy**: they decide which of two forms wins when it gets warm, and feed [Can it be made?](#/synthesis)
+- **Stiffness at temperature.**
+
+## How far to trust it
+
+Aluminium at *Quick look* with PBEsol, five minutes on three cores:
+
+| | Computed | Measured |
+| Free energy from 300 to 600 K (meV per atom) | −118.6 | −119.0 |
+| Free energy from 300 to 900 K (meV per atom) | −281.5 | −283.2 |
+| Entropy at 298 K (J/(K mol)) | 28.2 | 28.3 |
+
+Without the electrons the free energy at 900 K would be off by 6 instead of 2 meV per atom.
+
+- Each vibration is treated as a perfect spring whose strength depends on the size only. That holds up to about two thirds of the melting point, less for crystals with soft or wandering atoms. *Atoms in motion* makes no such assumption.
+- The functional sets the size at rest, and that error stays: PBE starts about 1 % too large, PBEsol is the usual choice here.
+- Low temperatures and soft layers need a large supercell. The slow, long waves count most there.
+- A cell with several free shapes follows the lowest energy at each size, not the lowest free energy. For strongly uneven crystals the split between the axes is therefore less certain than their sum.
+`,
+  },
+  {
     id: 'motion',
     group: 'Properties',
     title: 'Atoms in motion',
@@ -1019,7 +1070,53 @@ Kilojoules per mole, computed in Studio at quick accuracy (SiC with 500 eV). All
 - **Only what Studio knows is compared.** A competitor that is not on the shelf is missing from the answer. Search the online databases for other phases of your elements and add them to your materials.
 - **Unstable is not impossible.** Diamond lies above graphite, and many crystals that are made every day lie a few hundredths of an eV per atom above the hull.
 - **Low energy is not everything.** The crystal must also withstand its own vibrations: compute the phonons.
-- **No temperature.** Entropy moves phases by some 10 meV per atom at room temperature, more when a gas is involved.
+- **No temperature.** Entropy moves phases by some 10 meV per atom at room temperature, more when a gas is involved. [Can it be made?](#/synthesis) adds heat and gases to a finished run.
+`,
+  },
+  {
+    id: 'synthesis',
+    group: 'Properties',
+    title: 'Can it be made?',
+    text: `
+*Will it exist?* compares crystals at rest. A furnace is hot, holds a gas, and starts from powders. [Can it be made?](#/synthesis) adds these to a finished run of *Is it stable?*, for a crystal that nobody has made as well. No new calculation is needed to begin with.
+
+## The answer
+
+It rests on three questions, and says which of them are still open:
+
+- **Is something else lower?** If other phases of the same atoms lie lower, the atoms gain by turning into them.
+- **Does it survive heat?** Entropy favours gases and loose structures, so most compounds fall apart when it is hot enough.
+- **Does it hold its shape?** A crystal can have a low energy and still slide into another arrangement. Its vibrations tell: run *Phonons*.
+
+"Worth trying" means that energies do not forbid it. "Unlikely" comes with the phases that win.
+
+## What is on the page
+
+- **Temperature and gas**: for oxides, nitrides, hydrides, fluorides and chlorides, what forms at every temperature and pressure of the gas. Thin gas pulls atoms out of the crystal. Press a place to use it for the rest of the page.
+- **Ways to make it**: reactions from phases of the run, with the energy that drives them. Powders react in pairs, where two grains touch. The page follows the pair with the strongest drive, then the next, and shows what the powder holds at every stage. If something else forms first, it can use up the drive.
+- **How rich in each element**: the range of chemical potentials in which it forms. The same range decides which defects and dopants a crystal takes up.
+- **The first small crystals**: how high the hill is that they climb, from a run on the *Faces and shape*. A layered crystal also gets the price for pulling off one layer.
+- **Something to grow it on**: common plates whose spacing fits.
+
+## Where the numbers come from
+
+| | |
+| Solids at rest | your run, one functional for all |
+| Heat in solids | a run of the vibrations if there is one, otherwise an estimate from volume and masses (Bartel et al., Nature Communications 9, 4168, 2018) |
+| Elements, water, ammonia and other gases | measured free energies, 300 to 2000 K |
+
+The free energy of a solid per atom is
+
+$ G(T) = H + g(T) − sum over elements of c · G_element(T)
+
+and a gas X₂ at pressure p instead of 1 bar moves each of its atoms by kT ln(p) / 2.
+
+## How far to trust it
+
+- **Only phases of the run are compared.** The page names pairs of elements of which it knows no compound. Add missing ones to your materials and repeat the run.
+- Between compounds a few hundredths of an eV per atom are typical errors; against pure elements 0.1 to 0.2 eV, and PBE errs on the side of "falls apart". The estimate for heat adds about 0.05 eV per atom at 1000 K. The dashed lines in the picture hold all of this.
+- Most crystals that were made although something else is lower lie less than 0.07 eV per atom above it (Sun et al., Science Advances 2, e1600225, 2016).
+- **Energies can rule a way out. They cannot promise that it works.** How fast atoms move, what melts, and what the crucible adds is not in them.
 `,
   },
   {

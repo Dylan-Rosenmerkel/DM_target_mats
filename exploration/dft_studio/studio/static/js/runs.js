@@ -1075,6 +1075,7 @@ const DRAW = {
     return stabilityView(d.extra.stability, d.job.id);
   },
   facets: (r, d) => facetsView(d.extra.facets, d.job.id),
+  heat: (r, d) => heatView(d.extra.heat, d.job.id),
   stm: (r, d) => stmView(d),
   adsorb: (r, d) => adsorbView(d),
   film: squeezeView,
@@ -2054,7 +2055,7 @@ function nextSteps(d) {
   if (['wannier', 'edges', 'berry', 'hamiltonian'].includes(g) && !S.snapshot)
     L.push([
       h('a.btn', { href: '#/own/hamiltonian?base=' + encodeURIComponent(id) }, 'Add terms to these bands'),
-      'A field, strain, magnetism, pairing or anything you write, and see at once what it does.',
+      'A field, strain, magnetism, pairing or your own: see at once what it does.',
     ]);
   if (g === 'topology')
     use('GW gap', 'gw', 'Shows whether the order of the levels at the gap survives a better theory.');
@@ -2070,6 +2071,11 @@ function nextSteps(d) {
       'bands',
       'Starts from the arrangement that came out lowest. The gap of a magnet depends on its order.',
     );
+  if (g === 'stability' && d.extra.stability && d.extra.stability.elements.length > 1)
+    L.push([
+      h('a.btn', { href: '#/synthesis?run=' + encodeURIComponent(id) }, 'Can it be made?'),
+      'Adds heat, gases, starting materials and the first small crystals to these energies.',
+    ]);
   if (g === 'stability')
     use(
       'Phonons',
@@ -2093,6 +2099,12 @@ function nextSteps(d) {
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
   if (g === 'tc')
     use('Density of states', 'dos', 'Shows which orbitals carry the electrons at the Fermi level.');
+  if (g === 'phonons')
+    use(
+      'Heat and expansion',
+      'heat',
+      'Vibrations at several sizes: the length at room temperature, and why it grows.',
+    );
   if (g === 'phonons' || g === 'dfpt') use('Elastic constants', 'elastic', 'Checks the sound speeds.');
   if (g === 'converge') {
     const found = Object.entries(d.extra.recommend || {}).filter(([, v]) => v.converged);
@@ -2122,7 +2134,7 @@ function nextSteps(d) {
       'Uses this response in the Rate Lab.',
     ]);
   if (
-    ['phonons', 'dfpt', 'dynamics'].includes(g) ||
+    ['phonons', 'heat', 'dfpt', 'dynamics'].includes(g) ||
     (g === 'magnetic' && (d.extra.magnetic || {}).kind !== 'none')
   )
     L.push([
@@ -2449,6 +2461,7 @@ const FIRST = {
   eos: ['eos'],
   optics: ['optics-x'],
   phonons: ['phonons'],
+  heat: ['heat', 'phonons'],
   elastic: ['elastic'],
   slab: ['slab'],
   interface: ['interface'],

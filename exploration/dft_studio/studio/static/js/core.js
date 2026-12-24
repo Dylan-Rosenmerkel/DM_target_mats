@@ -439,11 +439,23 @@ function kv(rows) {
     rows.filter(r => r && r[1] != null && r[1] !== '').map(([a, b]) => [h('dt', a), h('dd', b)]),
   );
 }
+/* a crystal that misses a higher symmetry by a hair, with a button that repairs it */
+const nearlySymmetric = (info, repair) =>
+  info.nearly &&
+  h(
+    'div.msg',
+    `Almost symmetric: moving the atoms by at most ${fmt(info.nearly.moved_A, 1)} Å turns `,
+    spaceGroup(info.sg_symbol),
+    ' into ',
+    spaceGroup(info.nearly.symbol),
+    '. Measured or rounded positions often hide the real symmetry; runs then take longer and levels that belong together split. ',
+    repair && h('button.sm', { onclick: repair }, 'Use ', spaceGroup(info.nearly.symbol)),
+  );
 const plusMinus = i => (i.error ? [' ', h('small', `± ${fmt(i.error, 2)}`)] : '');
 function item(i) {
   const num = typeof i.value === 'number';
   const v = num
-    ? fmt(i.value, 4)
+    ? fmt(i.value, i.unit === 'A' ? 5 : 4)
     : i.value == null
       ? '–'
       : typeof i.value === 'string'

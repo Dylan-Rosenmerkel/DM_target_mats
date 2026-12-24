@@ -3,12 +3,12 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Wed Dec 23 06:04:36 2026
+Date:   Thu Dec 24 16:56:35 2026
 Arch:   x86_64
-Pid:    26651
+Pid:    14052
 CWD:    .
 units:  Angstrom and eV
-cores:  1
+cores:  2
 OpenMP: True
 
 Versions:
@@ -34,10 +34,11 @@ OMP_NUM_THREADS: 1
 Environment variables:
   GPAW_CPUPY:          False
   GPAW_DEBUG:          False
-  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_BACKEND:    cgpaw
   GPAW_MPI_OPTIONS:    None
   GPAW_NO_C_EXTENSION: False
   GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     <python>/gpaw_data/setups
   GPAW_TRACE:          False
   GPAW_USE_GPUS:       False
 
@@ -48,6 +49,7 @@ Input parameters:
   nbands=-6,
   occupations=Occupations(name='fermi-dirac', width=0.1, fixmagmom=False),
   xc=XC(name='PBE')
+Distributing density over all 2 cores
 
 Diagonalizing LCAO Hamiltonian
 Converting LCAO to pw mode
@@ -133,11 +135,11 @@ Datatype:        complex128
 
 Memory:
   Storage: CPU
-  Wave functions: 9_768_880 bytes (9_768_880 per core)
-  Projectors: 14_209_280 bytes (14_209_280 per core)
+  Wave functions: 9_768_880 bytes (4_884_440 per core)
+  Projectors: 14_209_280 bytes (7_104_640 per core)
 
 Parallelization:
-  kpt/spin: 1
+  kpt/spin: 2
   domain:   1
   band:     1
 
@@ -207,7 +209,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 1.522 s
+Initialization done in: 2.491 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -218,23 +220,23 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 06:04:39 |   -9.321180 | -0.72 |       |
-|iter:   2| 06:04:40 |   -9.322030 | -3.02 | -1.17 |
-|iter:   3| 06:04:41 |   -9.316275 | -3.32 | -1.19 |
-|iter:   4| 06:04:43 |   -9.316188 | -4.09 | -1.74 |
-|iter:   5| 06:04:44 |   -9.316218c| -6.04 | -2.86 |
-|iter:   6| 06:04:45 |   -9.316222c| -7.13 | -3.34 |
-|iter:   7| 06:04:46 |   -9.316222c| -8.57c| -4.09 |
-|iter:   8| 06:04:46 |   -9.316222c| -9.06c| -5.13c|
+|iter:   1| 16:56:39 |   -9.321171 | -0.72 |       |
+|iter:   2| 16:56:40 |   -9.322030 | -3.02 | -1.17 |
+|iter:   3| 16:56:42 |   -9.316276 | -3.32 | -1.19 |
+|iter:   4| 16:56:43 |   -9.316188 | -4.09 | -1.74 |
+|iter:   5| 16:56:44 |   -9.316217c| -6.04 | -2.86 |
+|iter:   6| 16:56:45 |   -9.316222c| -7.13 | -3.34 |
+|iter:   7| 16:56:47 |   -9.316222c| -8.56c| -4.09 |
+|iter:   8| 16:56:48 |   -9.316222c| -9.06c| -5.13c|
 
 Converged in 8 steps
-SCF loop duration: 8.459 s (1.057 s/step)
+SCF loop duration: 10.227 s (1.278 s/step)
 Energy contributions relative to reference atoms: (reference = -123005.947200)
 
 Energy contributions:
-  Kinetic:           19.049976
-  Coulomb:          -18.429669
-  Zero:              -0.029484
+  Kinetic:           19.049970
+  Coulomb:          -18.429665
+  Zero:              -0.029483
   External:           0.000000
   Xc:                -9.903991
   Entropy:           -0.006108
@@ -273,7 +275,7 @@ Forces  # eV/Ang
 | 0.00000 |  0.00000 | -0.27039 |  # As   1
 
 
-Force computation time: 0.059  # s
+Force computation time: 0.089  # s
                 
                 
                 
@@ -293,8 +295,8 @@ Force computation time: 0.059  # s
 Atoms  # Å, Bohr magnetons
 |   | symbol |        x |         y |        z |    initial magnetic moments |
 |---|--------|----------|-----------|----------|-----------------------------|
-| 0 |     As | 0.000000 | -0.000000 | 2.422138 | ( 0.0000,  0.0000,  0.0000) |
-| 1 |     As | 0.000000 | -0.000000 | 8.124862 | ( 0.0000,  0.0000,  0.0000) |
+| 0 |     As | 0.000000 | -0.000000 | 2.405714 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     As | 0.000000 | -0.000000 | 8.141286 | ( 0.0000,  0.0000,  0.0000) |
 
 
 Unit cell  # Å
@@ -305,7 +307,7 @@ Unit cell  # Å
 |      yes |  0.000000 | -2.170837 | 3.515667 | 4.131882 | 54.129678 |
 
 
-Initialization done in: 0.267 s
+Initialization done in: 0.409 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -316,147 +318,48 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 06:04:47 |   -9.321392 | -3.07 |       |
-|iter:   2| 06:04:48 |   -9.320690 | -5.05 | -1.98 |
-|iter:   3| 06:04:49 |   -9.317493c| -4.21 | -2.02 |
-|iter:   4| 06:04:50 |   -9.317398c| -5.06 | -2.60 |
-|iter:   5| 06:04:52 |   -9.317391c| -6.34 | -3.09 |
-|iter:   6| 06:04:53 |   -9.317391c| -8.47c| -4.14 |
-|iter:   7| 06:04:54 |   -9.317391c| -8.09c| -4.61 |
-|iter:   8| 06:04:54 |   -9.317391c| -9.16c| -5.40c|
+|iter:   1| 16:56:49 |   -9.320315c| -3.89 |       |
+|iter:   2| 16:56:50 |   -9.320207c| -5.87 | -2.39 |
+|iter:   3| 16:56:52 |   -9.319710c| -5.03 | -2.43 |
+|iter:   4| 16:56:53 |   -9.319692c| -5.86 | -3.01 |
+|iter:   5| 16:56:54 |   -9.319691c| -7.15 | -3.50 |
+|iter:   6| 16:56:55 |   -9.319691c| -8.09c| -4.55 |
+|iter:   7| 16:56:56 |   -9.319691c| -8.65c| -5.03c|
 
-Converged in 8 steps
-SCF loop duration: 7.819 s (0.977 s/step)
+Converged in 7 steps
+SCF loop duration: 8.108 s (1.158 s/step)
 Energy contributions relative to reference atoms: (reference = -123005.947200)
 
 Energy contributions:
-  Kinetic:           16.990654
-  Coulomb:          -16.657057
-  Zero:              -0.027912
+  Kinetic:           18.239737
+  Coulomb:          -17.734818
+  Zero:              -0.028792
   External:           0.000000
-  Xc:                -9.619123
-  Entropy:           -0.007906
+  Xc:                -9.792514
+  Entropy:           -0.006610
   Spinorbit:          0.000000
   -----------------------------
-  Free energy:       -9.321344
-  Extrapolated:      -9.317391
+  Free energy:       -9.322996
+  Extrapolated:      -9.319691
 
 dipole moment: (0.000000, -0.000000, -0.000024)  # |e|*Ang
 
 
-Fermi level: 7.030
+Fermi level: 7.057
 Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
 | band index |      eig [eV] | occ [0-2] |
 |------------|---------------|-----------|
-|          0 |        -7.940 |     2.000 |
-|          1 |         1.121 |     2.000 |
-|          2 |         4.313 |     2.000 |
-|          3 |         5.145 |     2.000 |
-|          4 |         5.145 |     2.000 |
-|          5 |         9.021 |     0.000 |
-|          6 |        10.015 |     0.000 |
-|          7 |        10.015 |     0.000 |
-|          8 |        13.803 |     0.000 |
-|          9 |        13.803 |     0.000 |
-|         10 |        13.982 |     0.000 |
-
-
-No gap
-No difference between direct/indirect transitions
-
-Forces  # eV/Ang
-|        x |        y |        z |
-|----------|----------|----------|
-|  0.00000 |  0.00000 | -0.18158 |  # As   0
-| -0.00000 | -0.00000 |  0.18158 |  # As   1
-
-
-Force computation time: 0.079  # s
-                
-                
-                
-       As       
-                
-                
-                
-                
-                
-                
-                
-       As       
-                
-                
-                
-
-Atoms  # Å, Bohr magnetons
-|   | symbol |        x |         y |        z |    initial magnetic moments |
-|---|--------|----------|-----------|----------|-----------------------------|
-| 0 |     As | 0.000000 | -0.000000 | 2.409228 | ( 0.0000,  0.0000,  0.0000) |
-| 1 |     As | 0.000000 | -0.000000 | 8.137772 | ( 0.0000,  0.0000,  0.0000) |
-
-
-Unit cell  # Å
-| periodic |         x |         y |        z |  lengths |    angles |
-|----------|-----------|-----------|----------|----------|-----------|
-|      yes |  1.880000 |  1.085419 | 3.515667 | 4.131882 | 54.129678 |
-|      yes | -1.880000 |  1.085419 | 3.515667 | 4.131882 | 54.129678 |
-|      yes |  0.000000 | -2.170837 | 3.515667 | 4.131882 | 54.129678 |
-
-
-Initialization done in: 0.348 s
-
-convergence criteria:
-- Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
-- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
-- Maximum integral of absolute [eigenst]ate residual squared: 4e-08 eV^2 / valence electron
-maximum number of iterations: 333
-
-SCF iterations
-|iter     |     time |      energy | eigst |  dens |
-|---------|----------|-------------|-------|-------|
-|iter:   1| 06:04:56 |   -9.320827c| -3.72 |       |
-|iter:   2| 06:04:57 |   -9.320673c| -5.69 | -2.31 |
-|iter:   3| 06:04:59 |   -9.319984c| -4.86 | -2.35 |
-|iter:   4| 06:05:00 |   -9.319972c| -5.69 | -2.91 |
-|iter:   5| 06:05:01 |   -9.319968c| -7.01 | -3.43 |
-|iter:   6| 06:05:02 |   -9.319968c| -8.00c| -4.50 |
-|iter:   7| 06:05:03 |   -9.319968c| -8.56c| -4.96 |
-|iter:   8| 06:05:03 |   -9.319968c| -9.87c| -5.72c|
-
-Converged in 8 steps
-SCF loop duration: 8.573 s (1.072 s/step)
-Energy contributions relative to reference atoms: (reference = -123005.947200)
-
-Energy contributions:
-  Kinetic:           17.971156
-  Coulomb:          -17.503720
-  Zero:              -0.028664
-  External:           0.000000
-  Xc:                -9.755320
-  Entropy:           -0.006841
-  Spinorbit:          0.000000
-  -----------------------------
-  Free energy:       -9.323389
-  Extrapolated:      -9.319968
-
-dipole moment: (-0.000000, -0.000000, -0.000024)  # |e|*Ang
-
-
-Fermi level: 7.053
-Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
-| band index |      eig [eV] | occ [0-2] |
-|------------|---------------|-----------|
-|          0 |        -7.977 |     2.000 |
-|          1 |         1.157 |     2.000 |
-|          2 |         4.383 |     2.000 |
-|          3 |         5.090 |     2.000 |
-|          4 |         5.090 |     2.000 |
-|          5 |         8.881 |     0.000 |
-|          6 |         9.986 |     0.000 |
-|          7 |         9.986 |     0.000 |
-|          8 |        13.847 |     0.000 |
-|          9 |        13.847 |     0.000 |
-|         10 |        14.142 |     0.000 |
+|          0 |        -7.988 |     2.000 |
+|          1 |         1.167 |     2.000 |
+|          2 |         4.403 |     2.000 |
+|          3 |         5.074 |     2.000 |
+|          4 |         5.074 |     2.000 |
+|          5 |         8.843 |     0.000 |
+|          6 |         9.978 |     0.000 |
+|          7 |         9.978 |     0.000 |
+|          8 |        13.860 |     0.000 |
+|          9 |        13.860 |     0.000 |
+|         10 |        14.185 |     0.000 |
 
 
 No gap
@@ -465,15 +368,114 @@ No difference between direct/indirect transitions
 Forces  # eV/Ang
 |       x |        y |        z |
 |---------|----------|----------|
-| 0.00000 | -0.00000 |  0.02618 |  # As   0
-| 0.00000 |  0.00000 | -0.02618 |  # As   1
+| 0.00000 | -0.00000 |  0.08578 |  # As   0
+| 0.00000 |  0.00000 | -0.08578 |  # As   1
 
 
-Force computation time: 0.058  # s
+Force computation time: 0.088  # s
+                
+                
+                
+       As       
+                
+                
+                
+                
+                
+                
+                
+       As       
+                
+                
+                
+
+Atoms  # Å, Bohr magnetons
+|   | symbol |        x |         y |        z |    initial magnetic moments |
+|---|--------|----------|-----------|----------|-----------------------------|
+| 0 |     As | 0.000000 | -0.000000 | 2.410460 | ( 0.0000,  0.0000,  0.0000) |
+| 1 |     As | 0.000000 | -0.000000 | 8.136540 | ( 0.0000,  0.0000,  0.0000) |
+
+
+Unit cell  # Å
+| periodic |         x |         y |        z |  lengths |    angles |
+|----------|-----------|-----------|----------|----------|-----------|
+|      yes |  1.880000 |  1.085419 | 3.515667 | 4.131882 | 54.129678 |
+|      yes | -1.880000 |  1.085419 | 3.515667 | 4.131882 | 54.129678 |
+|      yes |  0.000000 | -2.170837 | 3.515667 | 4.131882 | 54.129678 |
+
+
+Initialization done in: 0.475 s
+
+convergence criteria:
+- Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
+- Maximum [total energy] change in last 3 cyles: 0.0005 eV / valence electron
+- Maximum integral of absolute [eigenst]ate residual squared: 4e-08 eV^2 / valence electron
+maximum number of iterations: 333
+
+SCF iterations
+|iter     |     time |      energy | eigst |  dens |
+|---------|----------|-------------|-------|-------|
+|iter:   1| 16:56:58 |   -9.320097c| -4.58 |       |
+|iter:   2| 16:57:00 |   -9.320074c| -6.56 | -2.74 |
+|iter:   3| 16:57:01 |   -9.319969c| -5.72 | -2.78 |
+|iter:   4| 16:57:02 |   -9.319963c| -6.56 | -3.35 |
+|iter:   5| 16:57:04 |   -9.319963c| -7.85c| -3.85 |
+|iter:   6| 16:57:04 |   -9.319963c| -8.82c| -4.91 |
+|iter:   7| 16:57:05 |   -9.319963c| -9.37c| -5.38c|
+
+Converged in 7 steps
+SCF loop duration: 7.912 s (1.130 s/step)
+Energy contributions relative to reference atoms: (reference = -123005.947200)
+
+Energy contributions:
+  Kinetic:           17.876989
+  Coulomb:          -17.422643
+  Zero:              -0.028558
+  External:           0.000000
+  Xc:                -9.742288
+  Entropy:           -0.006929
+  Spinorbit:          0.000000
+  -----------------------------
+  Free energy:       -9.323428
+  Extrapolated:      -9.319963
+
+dipole moment: (0.000000, -0.000000, -0.000024)  # |e|*Ang
+
+
+Fermi level: 7.051
+Eigenvalues  # (at kpt = [0.000, 0.000, 0.000])
+| band index |      eig [eV] | occ [0-2] |
+|------------|---------------|-----------|
+|          0 |        -7.974 |     2.000 |
+|          1 |         1.153 |     2.000 |
+|          2 |         4.376 |     2.000 |
+|          3 |         5.095 |     2.000 |
+|          4 |         5.095 |     2.000 |
+|          5 |         8.895 |     0.000 |
+|          6 |         9.989 |     0.000 |
+|          7 |         9.989 |     0.000 |
+|          8 |        13.843 |     0.000 |
+|          9 |        13.843 |     0.000 |
+|         10 |        14.127 |     0.000 |
+
+
+No gap
+No difference between direct/indirect transitions
+
+Forces  # eV/Ang
+|       x |        y |        z |
+|---------|----------|----------|
+| 0.00000 | -0.00000 |  0.00559 |  # As   0
+| 0.00000 |  0.00000 | -0.00559 |  # As   1
+
+
+Force computation time: 0.099  # s
 
 timing:  # [seconds]
-  Total:  32.575  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:    1.521  # ━━╸
-  SCF:    24.851  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
-  Forces:  0.196  # ╸
-  Move:    0.615  # ━
+  Total:  37.245  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    2.490  # ━━━━
+  SCF:    26.247  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Forces:  0.276  # ╸
+  Move:    0.880  # ━╸
+
+Max RSS: 347.785  # MiB

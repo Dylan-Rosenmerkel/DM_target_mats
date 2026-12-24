@@ -203,7 +203,7 @@ function curvedView(first, d) {
         field('Move the plane away from Γ', cut),
       ],
       more('Choose bands', 'press one to show or hide it', () => list),
-      h('p.muted.small', 'Turn it with the mouse. Click a sheet to read its values.'),
+      h('p.muted.small', 'Click a sheet to read its values.'),
     ),
   );
 }

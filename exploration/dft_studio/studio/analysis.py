@@ -18,6 +18,7 @@ from . import (
     edges,
     facets,
     fermi_surface,
+    heat,
     magnetic_order,
     manybody,
     migdal,
@@ -907,6 +908,7 @@ def sections(job, r, folder):
     ):
         out += part(extra, topic.sections, job, r, extra)
     out += part(extra, valleys.sections, job, r, extra)
+    out += part(extra, heat.sections, job, r, folder, extra)
     out += part(extra, X.sections, job, r, folder, extra)
     out += part(extra, dynamics.sections, job, r, folder, extra)
     out += part(extra, edges.sections, job, r, folder, extra)
@@ -1261,12 +1263,12 @@ def trust(job, r, st, extra):
         kind = advisor.character(at, g in (*M.SLABS, 'ribbon'))[0]
         lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
-        k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, flat))]
+        k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at, lim, flat))]
         if g == 'topology':
             k = [n + n % 2 if n > 1 else n for n in k]
         better = {'kpts': k}
         if g == 'tc':  # the momentum grid grows with it, so that the two still fit together
-            q = advisor.kgrid(at.cell[:], 2 * lim, flat)
+            q = advisor.kgrid(at, 2 * lim, flat)
             better = {
                 'kpts': [2 * n if n > 1 else 1 for n in q],
                 'options': {**(p.get('options') or {}), 'qgrid': q},
@@ -1581,6 +1583,7 @@ def trust(job, r, st, extra):
         edges,
         berry,
         ribbons,
+        heat,
     ):
         part(extra, topic.trust, job, r, extra, add)
     for topic in (fermi_surface, stability, facets, stm, adsorption):
@@ -1733,6 +1736,7 @@ def tables(job, r, extra):
     edges.tables(row, T, extra)
     berry.tables(row, T, extra)
     ribbons.tables(row, T, extra)
+    heat.tables(row, T, extra)
     own_calculations.tables(r, row, T)
     own_hamiltonians.tables(r, row, T)
     X.tables(job, r, extra, row, T)

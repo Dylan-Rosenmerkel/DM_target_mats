@@ -9,7 +9,7 @@ import math
 import os
 import re
 
-from . import config, library, own_functionals, runner, stability
+from . import config, heat, library, own_functionals, runner, stability
 from . import methods as M
 from . import structures as S
 from .files import read_json
@@ -571,6 +571,19 @@ def _phonons(p, o, r, x, job):
     )
 
 
+def _heat(p, o, r, x, job):
+    q = r.get('heat') or {}
+    out = f'The energy of the resting crystal was computed at {_count(len(q.get("sizes") or heat.SIZES), "size")}'
+    out += f' and its vibrations at {_count(len(q.get("files") or [0, 0, 0]), "size")}. ' + _phonons(
+        p, o, r, x, job
+    )
+    return (
+        out
+        + ' At every temperature the size with the lowest free energy was taken (quasi-harmonic approximation). '
+        'Gr\u00fcneisen parameters follow from first-order perturbation theory of the dynamical matrix.'
+    )
+
+
 def _elastic(p, o, r, x, job):
     d = float(o.get('strain', 0.006))
     return (
@@ -1059,6 +1072,7 @@ SAY = {
     'eos': _eos,
     'optics': _optics,
     'phonons': _phonons,
+    'heat': _heat,
     'elastic': _elastic,
     'slab': _slab,
     'interface': _interface,

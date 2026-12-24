@@ -397,7 +397,7 @@ def project():
             'SrSn2As2',
             0.039,
             'direct-ish (r2SCAN+SOC of this project; no measured value)',
-            'Measured structure, COD 1008468. The main target material of this project.',
+            'Measured structure, COD 1008468, with the inversion symmetry that the refinement left open: the atoms move by 0.01 Å, as much as the error of the measurement. The main target material of this project.',
             False,
         ),
         (
@@ -447,6 +447,8 @@ def project():
     out = []
     for f, name, g, gt, note, meas in F:
         at = read(os.path.join(REPO, f))
+        more = S.nearly(at)
+        at = more['atoms'] if more else at
         out.append(
             dict(
                 id='prj-' + re.sub(r'\W', '', name),

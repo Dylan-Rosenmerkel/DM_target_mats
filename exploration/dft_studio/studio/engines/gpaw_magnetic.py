@@ -94,7 +94,7 @@ def cases(s, p):
         )
         if same is None:
             ferro = dict(L[0], atoms=at, spins=np.abs(x['spins']).tolist())
-            same = (at, kgrid(at.cell[:], dk, S.vacuum_axis(at)), [ferro])
+            same = (at, kgrid(at, dk, S.vacuum_axis(at)), [ferro])
             groups.append(same)
         same[2].append(x)
     return groups

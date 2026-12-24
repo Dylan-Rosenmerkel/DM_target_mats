@@ -140,7 +140,7 @@ if world.rank == 0:
             F = model.predict(model.look(Atoms(sc.symbols, cell=sc.cell, scaled_positions=sc.scaled_positions, pbc=True)))[1]
             found.append(F - F.mean(axis=0))
         ph.forces = np.array(found)
-        ph.produce_force_constants()
+        ph.produce_force_constants(calculate_full_force_constants=False)
         ph.symmetrize_force_constants()
         ph.save('phonopy.yaml', settings={'force_constants': True})
         save(phonons_ready=True, phonons_from='learned', supercell=list(REPEAT))

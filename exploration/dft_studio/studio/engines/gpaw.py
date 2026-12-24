@@ -18,6 +18,7 @@ from . import (
     gpaw_fixed,
     gpaw_full,
     gpaw_gw,
+    gpaw_heat,
     gpaw_inner,
     gpaw_magnetic,
     gpaw_migdal,
@@ -311,8 +312,8 @@ def script(job):
     # The error of the forces (eV/A) stays below 100 times this residual of the density: seen at every electron step of twelve solids, from Al to NiO + U
     if g in ('relax', 'eos', 'defect', 'barrier'):
         conv = {'density': min(1e-5, 1e-3 * float(p['fmax']))}
-    if g in ('phonons', 'elastic'):
-        conv = {'density': 3e-7 if g == 'phonons' else 1e-6}
+    if g in ('phonons', 'heat', 'elastic'):
+        conv = {'density': 1e-6 if g == 'elastic' else 3e-7}
     if (
         g == 'ribbon'
     ):  # arrangements of the moments differ by a few meV in all; the energy counts per electron
@@ -391,6 +392,8 @@ def script(job):
             'from ase.constraints import FixSymmetry',
             'from ase.filters import FrechetCellFilter',
         ]
+    if g == 'heat':
+        gpaw_heat.imports(imp, job)
     if g == 'gw':
         imp.insert(imp.index('import time'), 'import shutil')
         imp.insert(-1 if p.get('soc') else len(imp), 'from gpaw.response.g0w0 import G0W0')
@@ -1018,7 +1021,7 @@ for i, sc in enumerate(cells):
     forces.append(f_ - f_.mean(axis=0))                       # remove the tiny net force left by the real-space grid
     save(phonon_forces={{'done': i + 1, 'total': len(cells), 'max_net_force': float(np.abs(f_.mean(axis=0)).max() * len(sc))}}, metal=is_metal(calc))
 ph.forces = np.array(forces)
-ph.produce_force_constants()
+ph.produce_force_constants(calculate_full_force_constants=False)
 ph.symmetrize_force_constants()
 if world.rank == 0:
     ph.save('phonopy.yaml', settings={{'force_constants': True}})
@@ -1291,6 +1294,7 @@ BODY = {
     'transport': gpaw_transport.transport,
     'plasmon': gpaw_plasmon.plasmon,
     'ribbon': gpaw_ribbon.ribbon,
+    'heat': gpaw_heat.heat,
 }
 
 
@@ -1299,6 +1303,7 @@ MODULES = {  # name in the folder of a job: file of Studio
     'downhill': 'downhill.py',
     'learned_forces': 'learned.py',
     'learned_search': 'learned_search.py',
+    'states': '../states.py',
     'tunnel': 'tunnel.py',
 }
 

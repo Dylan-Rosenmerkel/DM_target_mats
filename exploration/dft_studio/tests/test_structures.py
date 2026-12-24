@@ -1,12 +1,17 @@
 """Cells, surfaces and junctions: geometry that every calculation relies on."""
 
+import os
+
 import numpy as np
 import pytest
 from ase import Atoms
 from ase.build import bulk, graphene
+from ase.io import read
 
-from studio import advisor, workflow
+from studio import REPO, advisor, library, workflow
 from studio import structures as S
+from studio import tools as T
+from studio.files import read_json
 
 
 def test_round_trip(si):
@@ -220,3 +225,35 @@ def test_where_hydrogen_ends_a_surface():
     _, extra, _ = workflow.surface(gaas, (1, 1, 1), 10, 12, 'auto')
     assert extra['capped'] == 'no' and sorted(extra['surplus']) == pytest.approx([-0.25, 0.25])
     assert extra['cuts'][0] in ('Ga on top, As below', 'As on top, Ga below')
+
+
+def test_a_crystal_that_is_almost_symmetric():
+    """The measured SrSn2As2 was refined without inversion. The average of its two halves is what the project uses (dft/SrSn2As2/expt_z.json)."""
+    raw = os.path.join(REPO, 'dft', 'SrSn2As2')
+    more = S.nearly(read(os.path.join(raw, 'COD_1008468.cif')))
+    assert more['symbol'] == 'R-3m' and more['moved'] == pytest.approx(0.0123, abs=2e-4)
+    assert S.nearly(more['atoms']) is None  # and now it is exact
+    want = read_json(os.path.join(raw, 'expt_z.json'))
+    for at in (S.primitive(more['atoms']), S.primitive(S.from_dict(library.get('prj-SrSn2As2')))):
+        assert S.analyse(at)['sg_symbol'] == 'R-3m'
+        f = at.get_scaled_positions()
+        heights = np.array([(p - f[at.numbers == 38][0]).mean() % 1 for p in f])
+        for Z, name in ((50, 'zSn'), (33, 'zAs')):
+            z = np.sort(heights[at.numbers == Z])
+            assert z == pytest.approx([want[name], 1 - want[name]], abs=1e-5)
+
+
+@pytest.mark.parametrize('cells', [(1, 1, 1), (2, 2, 2), (2, 1, 1)])
+def test_small_errors_are_averaged_away(cells):
+    perfect = bulk('Si', 'diamond', 5.43, cubic=True).repeat(cells)
+    rng = np.random.default_rng(2)
+    at = perfect.copy()
+    at.positions += rng.normal(0, 0.006, (len(at), 3))
+    at.set_cell(at.cell[:] @ (np.eye(3) + rng.normal(0, 5e-4, (3, 3))), scale_atoms=True)
+    more = S.nearly(at)
+    assert more['symbol'] == 'Fd-3m' and len(more['atoms']) == 8 and more['moved'] < 0.03
+    assert more['atoms'].cell.cellpar()[:3] == pytest.approx([5.43] * 3, abs=0.005)
+    assert T.edit(at, 'symmetrise', {}).get_volume() == pytest.approx(more['atoms'].get_volume())
+    assert S.nearly(perfect) is None
+    with pytest.raises(S.StructureError):
+        T.edit(perfect, 'symmetrise', {})

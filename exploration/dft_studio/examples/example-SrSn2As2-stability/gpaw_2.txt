@@ -3,12 +3,12 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Wed Dec 23 06:04:27 2026
+Date:   Thu Dec 24 16:56:23 2026
 Arch:   x86_64
-Pid:    26651
+Pid:    14052
 CWD:    .
 units:  Angstrom and eV
-cores:  1
+cores:  2
 OpenMP: True
 
 Versions:
@@ -34,10 +34,11 @@ OMP_NUM_THREADS: 1
 Environment variables:
   GPAW_CPUPY:          False
   GPAW_DEBUG:          False
-  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_BACKEND:    cgpaw
   GPAW_MPI_OPTIONS:    None
   GPAW_NO_C_EXTENSION: False
   GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     <python>/gpaw_data/setups
   GPAW_TRACE:          False
   GPAW_USE_GPUS:       False
 
@@ -48,6 +49,7 @@ Input parameters:
   nbands=-5,
   occupations=Occupations(name='fermi-dirac', width=0.1, fixmagmom=False),
   xc=XC(name='PBE')
+Distributing density over all 2 cores
 
 Diagonalizing LCAO Hamiltonian
 Converting LCAO to pw mode
@@ -161,11 +163,11 @@ Datatype:        complex128
 
 Memory:
   Storage: CPU
-  Wave functions: 4_032_160 bytes (4_032_160 per core)
-  Projectors: 6_048_240 bytes (6_048_240 per core)
+  Wave functions: 4_032_160 bytes (2_016_080 per core)
+  Projectors: 6_048_240 bytes (3_024_120 per core)
 
 Parallelization:
-  kpt/spin: 1
+  kpt/spin: 2
   domain:   1
   band:     1
 
@@ -235,7 +237,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 1.475 s
+Initialization done in: 2.037 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -246,26 +248,26 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 06:04:29 |   -1.631732 | +0.11 |       |
-|iter:   2| 06:04:29 |   -1.696778 | -1.30 | -1.55 |
-|iter:   3| 06:04:30 |   -1.656656 | -2.26 | -1.55 |
-|iter:   4| 06:04:30 |   -1.656097 | -3.31 | -1.91 |
-|iter:   5| 06:04:31 |   -1.657040c| -3.97 | -1.99 |
-|iter:   6| 06:04:31 |   -1.657036c| -6.21 | -2.84 |
-|iter:   7| 06:04:32 |   -1.657032c| -7.05 | -3.63 |
-|iter:   8| 06:04:32 |   -1.657032c| -7.59c| -4.31 |
-|iter:   9| 06:04:32 |   -1.657032c| -8.86c| -5.22c|
+|iter:   1| 16:56:26 |   -1.629817 | +0.11 |       |
+|iter:   2| 16:56:26 |   -1.695947 | -1.24 | -1.55 |
+|iter:   3| 16:56:27 |   -1.655769 | -2.21 | -1.55 |
+|iter:   4| 16:56:27 |   -1.655944 | -3.36 | -1.85 |
+|iter:   5| 16:56:28 |   -1.657046c| -3.96 | -1.94 |
+|iter:   6| 16:56:28 |   -1.657037c| -6.14 | -2.84 |
+|iter:   7| 16:56:29 |   -1.657032c| -6.94 | -3.57 |
+|iter:   8| 16:56:29 |   -1.657032c| -7.66c| -4.35 |
+|iter:   9| 16:56:30 |   -1.657032c| -8.77c| -5.16c|
 
 Converged in 9 steps
-SCF loop duration: 3.161 s (0.351 s/step)
+SCF loop duration: 4.289 s (0.477 s/step)
 Energy contributions relative to reference atoms: (reference = -86496.770008)
 
 Energy contributions:
-  Kinetic:           -1.043006
-  Coulomb:            2.534247
-  Zero:              -0.156725
+  Kinetic:           -1.043032
+  Coulomb:            2.534283
+  Zero:              -0.156732
   External:           0.000000
-  Xc:                -2.971367
+  Xc:                -2.971369
   Entropy:           -0.040362
   Spinorbit:          0.000000
   -----------------------------
@@ -300,10 +302,12 @@ Forces  # eV/Ang
 | 0.00000 | 0.00000 | 0.00000 |  # Sr   0
 
 
-Force computation time: 0.012  # s
+Force computation time: 0.022  # s
 
 timing:  # [seconds]
-  Total:  41.587  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:    1.475  # ━━
-  SCF:     3.161  # ━━━━╸
-  Forces:  0.012  # 
+  Total:  48.845  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    2.036  # ━━╸
+  SCF:     4.289  # ━━━━━
+  Forces:  0.023  # 
+
+Max RSS: 347.785  # MiB

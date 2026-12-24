@@ -2681,3 +2681,61 @@ dialog.seek .keys kbd {
 .places > div {
   padding: 4px 0;
 }
+/* can it be made: the answer, and what is in the powder at every stage */
+.answer .word {
+  font-size: clamp(1.9rem, 1.6rem + 1vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.answer > * + * {
+  margin-top: 8px;
+}
+.asked > div {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.94rem;
+}
+.asked > div > div {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin-top: 2px;
+}
+.asked .tag {
+  flex: 0 0 5.6em;
+}
+.asked button {
+  margin-top: 8px;
+}
+button.link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  text-align: left;
+}
+button.link:hover {
+  text-decoration: underline;
+}
+.stage {
+  padding: 5px 0;
+}
+.shares {
+  display: flex;
+  gap: 2px;
+  margin-top: 5px;
+}
+.shares > div {
+  flex-basis: 0;
+  min-width: 3px;
+  overflow: hidden;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.shares i {
+  display: block;
+  height: 14px;
+  border-radius: 2px;
+}

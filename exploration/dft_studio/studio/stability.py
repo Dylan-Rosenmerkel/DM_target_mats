@@ -238,10 +238,10 @@ def phases(s, p, own=None):
             raise ValueError(f'No reference crystal for {", ".join(missing)}: this goal cannot be used here.')
     out += [dict(x, role='competitor') for x in others]
     for x in out[1:]:
-        cell = S.from_dict(x['structure']).cell[:]
-        x['kpts'] = [1, 1, 1] if x['gas'] else kgrid(cell, dk[bool(x['metal'])])
+        crystal = S.from_dict(x['structure'])
+        x['kpts'] = [1, 1, 1] if x['gas'] else kgrid(crystal, dk[bool(x['metal'])])
         if x['metal'] is None:  # to be repeated with this grid if it turns out to be a metal
-            x['finer'] = kgrid(cell, dk[True])
+            x['finer'] = kgrid(crystal, dk[True])
     for x in out:
         symbols = [a[0] for a in x['structure']['atoms']]
         given = x['structure'].get('moments')
@@ -308,7 +308,7 @@ def summary(R, functional='PBE'):
     if set(mu) != set(kinds[0]):
         return None
 
-    def level(mu):
+    def level(mu, each):
         f = [e - sum(k * mu[a] for a, k in n.items()) / sum(n.values()) for n, e in zip(kinds, each)]
         out = []
         for i, n in enumerate(kinds):
@@ -327,7 +327,7 @@ def summary(R, functional='PBE'):
         return out
 
     keep = ('name', 'role', 'formula', 'fmax', 'note', 'moment', 'id')
-    raw = level(mu)
+    raw = level(mu, each)
     out = {
         'phases': [
             {
@@ -347,7 +347,9 @@ def summary(R, functional='PBE'):
     out['elements'] = re.findall('[A-Z][a-z]?', formula(kinds[0]))
     out['ties'] = ties(out['phases']) if len(kinds[0]) in (2, 3) else []
     if functional in CORRECTED and 'O' in mu and source['O'].get('gas') and not alone:
-        out['corrected'] = level({**mu, 'O': mu['O'] + O2_CORRECTION / 2})[0]
+        up = O2_CORRECTION / 2  # the molecule itself moves, and with it every mixture that sets oxygen free
+        gas = [e + up * (x['role'] == 'element' and set(n) == {'O'}) for x, n, e in zip(L, kinds, each)]
+        out['corrected'] = level({**mu, 'O': mu['O'] + up}, gas)[0]
     return out
 
 

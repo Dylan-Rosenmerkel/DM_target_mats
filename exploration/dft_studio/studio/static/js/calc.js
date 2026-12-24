@@ -85,6 +85,28 @@ const GOAL_OPTIONS = {
     ],
     ['displacement', 'Displacement (Å)', 0.02, ''],
   ],
+  heat: [
+    [
+      'supercell',
+      'Supercell',
+      '',
+      'Repeats of the cell. The push of one atom should have died out at its edge, about 10 Å away.',
+      'list',
+    ],
+    [
+      'volumes',
+      'Sizes with vibrations',
+      3,
+      'Three are enough up to a few hundred degrees. Five take almost twice as long and follow the crystal to higher temperatures.',
+      'menu',
+      [
+        [3, 'Three'],
+        [5, 'Five'],
+      ],
+    ],
+    ['displacement', 'Displacement (Å)', 0.02, 'How far one atom is pushed.'],
+    ['max_steps', 'Most relaxation steps', 40, 'At each size, where symmetry leaves the atoms free to move.'],
+  ],
   elastic: [['strain', 'Strain amplitude', 0.006, 'Small enough to stay in the linear range.']],
   slab: [['relax', 'Relax the atoms first', false, 'Surfaces with cut bonds rebuild. Slower.', 'check']],
   ribbon: [
@@ -683,10 +705,12 @@ const FINE = {
   facets: ['faces', 'thickness', 'vacuum'],
   stm: ['voltages'],
   adsorb: ['max_steps'],
+  heat: ['displacement', 'max_steps'],
 };
 /* Options that are grids or sizes: they stand with the k-points, not with the other settings. */
 const GRIDS = {
   phonons: ['supercell'],
+  heat: ['supercell'],
   dynamics: ['supercell'],
   dfpt: ['qgrid'],
   tc: ['qgrid', 'fermi_factor'],
@@ -973,7 +997,7 @@ const formulaOr = name => (/[a-z]{4}/.test(name) ? name : chem(name));
 const PHRASE = { relax: 'Relax', converge: 'Convergence test for', scf: 'Ground state of' };
 const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + ' ', formulaOr(m.name)];
 /* what a functional gets wrong in the quantity that is asked for */
-const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc', 'dynamics'];
+const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'heat', 'dfpt', 'tc', 'dynamics'];
 const FIRM = 'On transition metals: guests held about 0.4 eV too firmly.';
 const FAIR = 'On transition metals: energies of guests right to about 0.2 eV.';
 /* questions about differences of energies: band gaps say nothing about them */
@@ -1112,12 +1136,12 @@ class CalcPage {
         await chooseMaterial(x.id);
         show();
       });
-    const smallest = guard(async () => {
-      const s = await api('structure', { structure: m.structure, ops: [{ op: 'primitive' }] });
+    const changed = op => async () => {
+      const s = await api('structure', { structure: m.structure, ops: [{ op }] });
       S.mem.structure = { ...m, structure: s.structure, info: s.info, view: s.view, character: s.character };
       S.mem.draft = null;
       show();
-    });
+    };
     const built = this.d.build;
     const { also } = this.d;
     const several = () =>
@@ -1166,8 +1190,9 @@ class CalcPage {
         h(
           'div.msg',
           'The same crystal can be described with fewer atoms, which is faster. ',
-          h('button.sm', { onclick: smallest }, `Use ${ATOMS(m.info.natoms_primitive)}`),
+          h('button.sm', { onclick: guard(changed('primitive')) }, `Use ${ATOMS(m.info.natoms_primitive)}`),
         ),
+      !built && nearlySymmetric(m.info, guard(changed('symmetrise'))),
       m.info.warnings.map(w => h('div.msg.warn', ang(w))),
     );
   }
@@ -1513,7 +1538,7 @@ class CalcPage {
   gridBody() {
     const d = this.d;
     const p = d.params;
-    const { lengths, flat, even, one } = d.advice.grid;
+    const { lengths, flat, tied, even, one } = d.advice.grid;
     const why = Object.fromEntries(d.advice.reasons.map(x => [x.key, x.text]));
     const distance = h('span.muted');
     const changed = (key, value) => {
@@ -1522,7 +1547,7 @@ class CalcPage {
       this.drawGrid(true);
       tell();
     };
-    const widest = () => Math.max(...lengths.map((b, i) => (i === flat ? 0 : b / p.kpts[i])));
+    const widest = () => Math.max(...lengths.map((b, i) => (flat.includes(i) ? 0 : b / p.kpts[i])));
     const tell = () => {
       distance.textContent = p.kpts.every(n => n > 0)
         ? `At most ${fmt(widest(), 2)} per Å between points.`
@@ -1545,8 +1570,10 @@ class CalcPage {
     /* another distance between the points, the same in every direction */
     const step = factor => () => {
       const apart = widest() * factor;
-      const k = lengths.map((b, i) => (i === flat ? 1 : Math.max(1, Math.ceil(b / apart - 1e-6))));
-      const all = even ? k.map(n => (n > 1 ? n + (n % 2) : n)) : k;
+      const k = lengths.map((b, i) => (flat.includes(i) ? 1 : Math.max(1, Math.ceil(b / apart - 1e-6))));
+      const most = Math.max(...tied.map(i => k[i])); // or the grid would have less symmetry than the crystal
+      const same = k.map((n, i) => (tied.includes(i) && !flat.includes(i) ? most : n));
+      const all = even ? same.map(n => (n > 1 ? n + (n % 2) : n)) : same;
       all.forEach((n, i) => (boxes[i].value = n));
       changed('kpts', all);
     };

@@ -843,7 +843,7 @@ const KIND = {
   solid: 'Three-dimensional solid',
 };
 /* the facts that identify a crystal, then the finer ones */
-function facts(r, known = []) {
+function facts(r, known = [], repair = null) {
   const i = r.info;
   const c = i.cellpar || [];
   return h(
@@ -861,6 +861,7 @@ function facts(r, known = []) {
       ],
       ...known,
     ]),
+    nearlySymmetric(i, repair),
     i.warnings.map(w => h('div.msg.warn', ang(w))),
   );
 }
@@ -998,7 +999,11 @@ page('material', async (box, r) => {
         }[rec.source];
     clear(
       side,
-      facts(cur, rec.magnet ? [gap, ['Magnetic order', orderOf(rec.magnet)]] : [gap]),
+      facts(
+        cur,
+        rec.magnet ? [gap, ['Magnetic order', orderOf(rec.magnet)]] : [gap],
+        guard(() => apply({ op: 'symmetrise' })),
+      ),
       h(
         'div.stack',
         more('More facts', 'density, distances, source', () =>

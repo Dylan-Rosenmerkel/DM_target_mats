@@ -19,6 +19,7 @@ from studio import (
     runner,
     server,
     support,
+    tools,
     workflow,
 )
 from studio import methods as M
@@ -673,3 +674,51 @@ def test_the_spin_of_the_orbitals_is_written(si):
     plain = workflow.prepare(request(si, 'berry', 'qe', soc=False))[1]
     assert 'spin' not in [x['name'] for x in plain['steps']]
     assert re.search(r'^ORBITALS, SPINORS = \w+, False', plain['files']['prepare.py'], re.M)
+
+
+# ---------------------------------------------------------------- grids of momenta
+def primitive(i):
+    return S.primitive(S.from_dict(library.get(i)))
+
+
+@pytest.mark.parametrize(
+    ('name', 'group'),
+    [
+        ('cur-Si-diamond', [0, 1, 2]),
+        ('cur-GaN-wurtzite', [0, 1]),
+        ('cur-TiO2-rutile', [0, 1]),
+        ('cur-Sn-betaSn', [0, 1, 2]),
+        ('cur-BaFe2As2-thcr2si2', [0, 1, 2]),
+    ],
+)
+def test_a_grid_has_the_symmetry_of_its_crystal(name, group):
+    """Asked of spglib, which knows nothing of the functions tested here: the momenta that differ, on a grid that keeps every rotation."""
+    import spglib
+
+    at = primitive(name)
+    assert advisor.tied(at) == group
+    k = advisor.kgrid(at, 0.25)
+    b = advisor.reciprocal_lengths(at.cell[:])
+    assert all(x / n <= 0.25 + 1e-6 for x, n in zip(b, k, strict=True))
+    R = advisor.turns(at)
+    assert advisor.keeping(k, R).all()
+    _, points = spglib.get_ir_reciprocal_mesh(k, (at.cell[:], at.get_scaled_positions(), at.numbers))
+    found = {tuple(np.round(p / np.array(k), 6) % 1) for p in points}
+    assert len(found) == np.prod(k)
+    which, _ = spglib.get_ir_reciprocal_mesh(k, (at.cell[:], at.get_scaled_positions(), at.numbers))
+    assert advisor.different(k, R) == len(set(which))
+
+
+def test_body_centred_crystals_need_fewer_momenta_on_a_denser_grid():
+    at = primitive('cur-Sn-betaSn')
+    loose, whole = advisor.kgrid(at.cell[:], 0.25), advisor.kgrid(at, 0.25)
+    R = advisor.turns(at)
+    assert not advisor.keeping(loose, R).all() and np.prod(whole) > np.prod(loose)
+    assert advisor.different(whole, R) < 0.6 * advisor.different(loose, R)
+
+
+def test_no_momenta_across_empty_space():
+    layer = tools.monolayer(S.from_dict(library.get('cur-MoS2-2H')))
+    grid = advisor.advise(layer, 'scf')['grid']
+    assert len(grid['flat']) == 1 and grid['tied'] == [0, 1] and grid['flat'][0] == 2
+    assert advisor.kgrid(layer, 0.2, grid['flat'])[2] == 1

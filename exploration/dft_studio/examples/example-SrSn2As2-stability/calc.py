@@ -1,4 +1,4 @@
-"""SrSn2As2: stability: stability with GPAW and PBE-D3(BJ). Written by DFT Studio.
+"""SrSn2As2: stability: Stability with GPAW and PBE-D3(BJ). Written by DFT Studio.
 
 Run it anywhere GPAW is installed:   mpirun -n 4 gpaw python calc.py
 Text output goes to gpaw.txt (further calculations: gpaw_2.txt, ...), numbers to results.json.
@@ -13,6 +13,7 @@ from ase import Atoms
 from gpaw import GPAW, PW, FermiDirac
 from gpaw import KohnShamConvergenceError
 from gpaw.mpi import world
+from downhill import Downhill
 
 # ---- settings
 XC = 'PBE'
@@ -106,28 +107,24 @@ def edges(e, k, nel, ef, per_band):
             'k_cbm': np.round(k[ic[1]], 5).tolist(), 'direct': bool(np.allclose(k[iv[1]], k[ic[1]], atol=1e-4)), 'fermi': float(ef.max())}
 
 
-def downhill(target, fmax, steps, log, each=None, at=None, search=True):
-    """Move the atoms until the largest force is below fmax; True when that worked.
-    BFGS with a line search needs fewer force calculations than plain BFGS (half as many for a vacancy in silicon). If a
-    search gives up, plain BFGS carries on from there.
-    each: called after every step. at: (done, total, label) for the progress display when there is no such function.
-    search: False when the cell moves. The number of plane waves then changes in jumps and the energy with it, which misleads a
-    line search; the forces and the stress stay smooth."""
-    from ase.optimize import BFGS, BFGSLineSearch
+def is_metal(calc):
+    """Whether a finished calculation found a metal. Metals need more k-points, and the results page checks that."""
+    return edges(*eigenvalues(calc), calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())['metal']
+
+
+def downhill(target, fmax, steps, log, each=None, at=None):
+    """Move the atoms, and the cell when target is a FrechetCellFilter, until the largest force is below fmax; True when that worked.
+    The search starts from the stiffness of the bonds (bonds.py), which takes a third to a half of the usual steps.
+    each: called after every step. at: (done, total, label) for the progress display when there is no such function."""
 
     def show():
         f = np.linalg.norm(target.get_forces(), axis=1).max()
         progress(*at[:2], f'{at[2]}, relaxation step {mover.nsteps}: largest force {f:.3f} eV/A')
 
-    for method in (BFGSLineSearch, BFGS) if search else (BFGS,):
-        mover = method(target, logfile=log)
-        if each or at:
-            mover.attach(each or show)
-        try:
-            return bool(mover.run(fmax=fmax, steps=steps))
-        except RuntimeError:                                  # 'LineSearch failed!'
-            if method is BFGS:
-                raise
+    mover = Downhill(target, logfile=log)
+    if each or at:
+        mover.attach(each or show)
+    return bool(mover.run(fmax=fmax, steps=steps))
 
 
 # ---- the crystals: name, formula, role, structure, k-points, width of the filling (eV), what else is known
@@ -137,11 +134,11 @@ crystal_1 = Atoms(['Sn'] * 2 + ['As'] * 2 + ['Sr'], pbc=True,
     cell=[[2.102000000539, 1.213590266148, 8.909333333333],
          [-2.102000000539, 1.213590266148, 8.909333333333],
          [0.0, -2.427180532296, 8.909333333333]],
-    scaled_positions=[[0.0, 0.0, 0.0],
-         [0.5831, 0.5831, 0.5831],
-         [0.3848, 0.3848, 0.3848],
-         [0.2, 0.2, 0.2],
-         [0.7918, 0.7918, 0.7918]])
+    scaled_positions=[[0.70845, 0.70845, 0.70845],
+         [0.29155, 0.29155, 0.29155],
+         [0.0924, 0.0924, 0.0924],
+         [0.9076, 0.9076, 0.9076],
+         [0.5, 0.5, 0.5]])
 crystal_2 = Atoms(['Sr'], pbc=True,
     cell=[[0.0, 3.0425, 3.0425],
          [3.0425, 0.0, 3.0425],

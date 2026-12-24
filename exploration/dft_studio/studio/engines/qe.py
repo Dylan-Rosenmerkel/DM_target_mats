@@ -16,7 +16,7 @@ from .. import advisor, config, fermi_surface, phase_space, states, stm, valleys
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
-from . import qe_adsorb, qe_coupling, qe_facets, qe_response, qe_stm
+from . import qe_adsorb, qe_cell, qe_coupling, qe_facets, qe_response, qe_stm
 
 WIDTH = 0.05  # eV: Gaussian broadening of densities of states
 
@@ -221,6 +221,7 @@ class Deck:
         self.dual = 4.0 if all(q['type'] in ('NC', 'SL') for q in self.pp.values()) else 8.0
         self.ecut = float(p['ecut']) / RY
         self.files, self.steps = {}, []
+        self.turn = qe_cell.choose(job)
 
     def nel(self, atoms):
         return sum(self.pp[a[0]]['z_valence'] for a in atoms if a[0] in self.pp) - float(
@@ -349,8 +350,11 @@ class Deck:
             f'  {e:3s} {atomic_masses[atomic_numbers[e]]:9.4f}  {self.pp[e]["file"] if e in self.pp else e + ".upf"}\n'
             for e in els
         )
-        t += cell_text(s['cell'], s['atoms'], s.get('held') or ())
         k = [int(v) for v in kpts or p['kpts']]
+        if self.turn is not None:
+            t += '! The same crystal in shorter vectors of its lattice, for a smaller box of grid points; Studio turns the results back.\n'
+            s = qe_cell.crystal(s, self.turn)
+        t += cell_text(s['cell'], s['atoms'], s.get('held') or ())
         if not kcard and real_waves(self.job, k):
             t += 'K_POINTS gamma\n'  # real wave functions: half the plane waves, about half the time and memory
         else:
@@ -457,7 +461,7 @@ def build(job):
             'bands',
             'Bands along the path',
             'bands',
-            kcard=kp_list(K),
+            kcard=kp_list(K if D.turn is None else qe_cell.momenta(K, D.turn)),
             system={'nbnd': nb(int(o.get('empty', 12)))},
         )
         if o.get('projections'):
@@ -628,6 +632,8 @@ def build(job):
         meta.update(qe_coupling.build(D, job))
     else:
         raise ValueError(f'Quantum ESPRESSO does not support the goal {g} in Studio')
+    if D.turn is not None:
+        meta['turn'] = D.turn.tolist()
     meta.update(
         nel=nel,
         soc=D.soc,
@@ -878,7 +884,10 @@ def relax_frames(text, cell0, symbols):
 
 def relaxation(job, text):
     """The relaxation part of results.json from an output that may still be growing; None before the first step is complete."""
-    F = relax_frames(text, job['structure']['cell'], [a[0] for a in job['structure']['atoms']])[0]
+    s, turn = job['structure'], (job.get('meta') or {}).get('turn')
+    F = relax_frames(text, (qe_cell.crystal(s, turn) if turn else s)['cell'], [a[0] for a in s['atoms']])[0]
+    if turn:
+        F = [qe_cell.frame(f, turn) for f in F]
     F = [f for f in F if f['fmax'] is not None and f['pos']]
     if not F:
         return None
@@ -890,7 +899,8 @@ def relaxation(job, text):
     }
 
 
-def _xml(folder, prefix):
+def _xml(folder, prefix, turn=None):
+    """What pw.x stored, in the cell of the job. turn: meta['turn'] of a job that was computed in a compact cell."""
     for p in (
         os.path.join(folder, 'tmp', prefix + '.save', 'data-file-schema.xml'),
         os.path.join(folder, 'xml', prefix + '.xml'),
@@ -898,7 +908,8 @@ def _xml(folder, prefix):
     ):
         if os.path.exists(p):
             try:
-                return read_xml(p)
+                x = read_xml(p)
+                return qe_cell.result(x, turn) if turn else x
             except (ET.ParseError, AttributeError, KeyError):
                 continue
     return None
@@ -920,7 +931,7 @@ def smooth(y, step, width):
     return np.convolve(y, g / g.sum(), mode='same')
 
 
-def keep_density(folder, structure):
+def keep_density(folder, structure, turn=None):
     """density.npz for charges.py from the cube files of pp.x and the pseudopotentials: valence density, spin density, electron localisation, free atoms."""
     path = lambda n: os.path.join(folder, n)  # noqa: E731
     if not os.path.exists(path('n.cube')):
@@ -935,6 +946,10 @@ def keep_density(folder, structure):
             if re.match(rf'{e}[^a-z]', os.path.basename(f)):
                 r, n = free_atom(f)
                 out['r_' + e], out['n_' + e] = r * BOHR, n / BOHR**3
+    if turn:
+        out.update({k: qe_cell.field(out[k], turn) for k in ('n', 'elf', 'spin') if k in out})
+        if 'elf' in out:  # the steep function swings a little between the points of the coarser grid
+            out['elf'] = np.clip(out['elf'], 0, 1)
     np.savez_compressed(path('density.npz'), **{k: np.asarray(v, 'f4') for k, v in out.items()})
     for f in glob.glob(path('*.cube')) + [path(n + '.dat') for n in ('n', 'elf', 'spin')]:
         if os.path.exists(f):
@@ -970,7 +985,8 @@ def collect(folder, job):
     """Everything readable so far, in the common results format."""
     R = _collect(folder, job)
     if not R.get('gap') and job['goal'] != 'converge':  # the first step of each goal
-        x = next(filter(None, (_xml(folder, name) for name in ('studio', 'v0', 's0p', 'd0'))), None)
+        turn = (job.get('meta') or {}).get('turn')
+        x = next(filter(None, (_xml(folder, name, turn) for name in ('studio', 'v0', 's0p', 'd0'))), None)
         metal = x and edges(x)['metal']
         if metal is not None:
             R['metal'] = metal
@@ -1004,8 +1020,9 @@ def _collect(folder, job):
     def rd(n):
         return read_text(os.path.join(folder, n))
 
+    turn = m.get('turn')
     if g in ('scf', 'bands', 'dos'):
-        x = _xml(folder, 'studio')
+        x = _xml(folder, 'studio', turn)
         t = rd('scf.out')
         e = re.findall(r'!\s+total energy\s+=\s+(-?[\d.]+)', t)
         if e:
@@ -1020,7 +1037,7 @@ def _collect(folder, job):
             if x.get('moment') is not None:
                 R['total_moment'] = x['moment']
             if g == 'scf':
-                keep_density(folder, job['structure'])
+                keep_density(folder, job['structure'], turn)
                 R['gap'] = edges(x)
                 R['nk_ibz'] = len(x['kfrac'])
         if g in ('scf', 'dos') and x and x['fermi'] is not None and not (x['noncolin'] and x.get('moment')):
@@ -1066,7 +1083,7 @@ def _collect(folder, job):
                 R.update(relax=q, energy_eV=q['frames'][-1]['e'])
             if 'bfgs converged' in t or 'End of BFGS' in t:
                 R['converged'] = 'bfgs converged' in t
-            x = _xml(folder, 'studio')
+            x = _xml(folder, 'studio', turn)
             if x and 'JOB DONE' in t:
                 R['gap'] = edges(x)
     elif g == 'converge':
@@ -1139,7 +1156,7 @@ def _collect(folder, job):
                 )
                 ph.generate_displacements(distance=m['displacement'])
                 ph.forces = np.array(F)
-                ph.produce_force_constants()
+                ph.produce_force_constants(calculate_full_force_constants=False)
                 ph.symmetrize_force_constants()
                 ph.save(y, settings={'force_constants': True})
             R.update(phonons_ready=True, supercell=m['supercell'])

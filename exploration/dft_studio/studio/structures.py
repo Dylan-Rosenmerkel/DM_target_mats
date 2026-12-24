@@ -258,6 +258,56 @@ def conventional(at):
     return _std(at, False)
 
 
+NEARLY = 0.05  # A; atoms that miss a symmetry by less may do so only because of rounded or measured numbers
+
+
+def nearly(at):
+    """The more symmetric crystal that `at` misses by less than NEARLY: {'atoms', 'symbol', 'moved' (A, of the atom that moves most)}, or None.
+
+    Every atom goes to the average of what the symmetries make of the atoms, which is the closest crystal with this symmetry."""
+    if spglib is None or at.get_initial_magnetic_moments().any() or len(at) > 200:
+        return None
+    x = at.get_scaled_positions()
+    now, loose = (spglib.get_symmetry_dataset((at.cell[:], x, at.numbers), symprec=p) for p in (1e-3, NEARLY))
+    if now is None or loose is None or loose.number == now.number:
+        return None
+    # the operations of the space group without rounding, turned from its standard cell into the cell of `at`
+    ops = spglib.get_symmetry_from_database(loose.hall_number)
+    P, origin = loose.transformation_matrix, loose.origin_shift
+    back = np.linalg.inv(P)
+    R = back @ ops['rotations'] @ P
+    t = (ops['rotations'] @ origin + ops['translations'] - origin) @ back.T
+    keep = np.abs(R - np.rint(R)).max((1, 2)) < 1e-3  # a long supercell does not have every rotation
+    R, t = np.rint(R[keep]), t[keep]
+    reach = [range(int(np.ceil(np.abs(row).sum() - 1e-6)) + 1) for row in P]
+    steps = {tuple(np.round((back @ n) % 1, 6) % 1) for n in np.ndindex(*map(len, reach))}
+    total = np.zeros_like(x)
+    for r, shift in zip(R, t):
+        for step in steps:
+            y = x @ r.T + shift + step
+            d = y[:, None] - x[None]
+            d -= np.rint(d)
+            far = ((d @ at.cell[:]) ** 2).sum(-1)
+            far[at.numbers[:, None] != at.numbers[None]] = np.inf
+            to = far.argmin(1)
+            total[to] += d[np.arange(len(x)), to]
+    move = total / (len(R) * len(steps))
+    # the cell with the average of all turned metrics, in the orientation closest to that of `at`
+    G = np.mean(R.transpose(0, 2, 1) @ (at.cell[:] @ at.cell[:].T) @ R, 0)
+    low = np.linalg.cholesky(G)
+    u, _, v = np.linalg.svd(low.T @ at.cell[:])
+    better = at.copy()
+    better.set_cell(low @ u @ v)
+    better.set_scaled_positions(x + move)
+    path = (move - move.mean(0)) @ at.cell[:]  # a shift of the whole crystal is no change
+    few = len(_std(at, True, NEARLY)) == len(at)
+    return {
+        'atoms': _std(better, few, NEARLY),
+        'symbol': loose.international,
+        'moved': float(np.linalg.norm(path, axis=1).max()),
+    }
+
+
 def neighbours(at, scale=1.18):
     """Bonded pairs (i, j, vector): distance below scale x the sum of covalent radii. H and F get a little more, because the
     molecules H2 and F2 are longer than twice the radius these atoms have in other compounds."""
@@ -458,14 +508,9 @@ def analyse(at):
                 nsym=len(ds.rotations),
                 pointgroup=ds.pointgroup,
             )
-            loose = spglib.get_symmetry_dataset(
-                (at.cell[:], at.get_scaled_positions(), at.numbers), symprec=5e-2
-            )
-            if loose is not None and loose.number != ds.number:
-                out['warnings'].append(
-                    f'Almost symmetric: with a looser tolerance (0.05 A) the space group is {loose.international} instead of {ds.international}. '
-                    'Rounded coordinates may be hiding the real symmetry, which makes runs slower.'
-                )
+            more = nearly(at)
+            if more:
+                out['nearly'] = {'symbol': more['symbol'], 'moved_A': more['moved']}
     md = min_distance(at)
     if md:
         out['min_distance'] = md

@@ -3,7 +3,7 @@
 const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm²)', g_ae: 'gₐₑ' };
 
 /* which responses can this model use: electron models need a loss function, the nucleon models a run of their own */
-const OWN = { phonon: ['phonons', 'dfpt'], migdal: ['migdal'] };
+const OWN = { phonon: ['phonons', 'dfpt', 'heat'], migdal: ['migdal'] };
 function sourcesFor(channel) {
   const done = allRuns().filter(j => j.status === 'done');
   const pick = goals => done.filter(j => goals.includes(j.goal));
@@ -43,7 +43,7 @@ page('rates', async (box, r) => {
     q.asked = r.q.m;
     if (r.q.m.startsWith('job:')) {
       const j = allRuns().find(x => 'job:' + x.id === r.q.m);
-      if (j && j.goal === 'phonons') q.model = 'nucleon';
+      if (j && ['phonons', 'heat'].includes(j.goal)) q.model = 'nucleon';
       if (j && j.goal === 'migdal') q.model = 'migdal';
       q.sources = [{ id: r.q.m }];
     } else q.sources = [await estimateSource(r.q.m)];

@@ -118,6 +118,11 @@ def edit(at, op, a):
         return S.primitive(at)
     if op == 'conventional':
         return S.conventional(at)
+    if op == 'symmetrise':
+        more = S.nearly(at)
+        if more is None:
+            raise S.StructureError(f'no higher symmetry within {S.NEARLY} A')
+        return more['atoms']
     if op == 'niggli':
         from ase.build import niggli_reduce
 

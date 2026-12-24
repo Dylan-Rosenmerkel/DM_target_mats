@@ -66,6 +66,7 @@ from . import (
     stiffness,
     stm,
     superconductivity,
+    synthesis,
     transport,
     valleys,
     workflow,
@@ -545,6 +546,8 @@ def _finished(i):
 
 POST = {
     'neutrons': lambda q: neutrons.ask(*_finished(q['id']), q),
+    'synthesis': lambda q: synthesis.report(*_finished(q['id'])[:2], q),
+    'synthesis_path': lambda q: synthesis.path(*_finished(q['id'])[:2], q),
     'structure': structure,
     'pictures': lambda q: pictures.many([str(i) for i in q['ids']]),
     'advise': lambda q: advise(q, S.from_dict(q['structure']), q.get('quality', 'standard')),
@@ -714,6 +717,10 @@ GET = {
     'own_part': lambda q: own_calculations.part(runner.folder(q['id']), q['kind'], q['n']),
     'neutrons': lambda q: neutrons.offer(*_finished(q['id'])),
     'neutron_runs': lambda q: {'runs': neutrons.runs()},
+    'synthesis_runs': lambda q: {'runs': synthesis.runs()},
+    'synthesis_plates': lambda q: {
+        'plates': synthesis.plates(S.from_dict(_finished(q['id'])[0]['structure']))
+    },
     'hamiltonians': lambda q: {'gallery': own_hamiltonians.gallery(), 'bases': own_hamiltonians.bases()},
 }
 

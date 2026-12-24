@@ -10,7 +10,8 @@ const ALSO = {
   converge: 'convergence, converge, cutoff test',
   eos: 'eos, equation of state, bulk modulus, lattice constant',
   optics: 'optics, optical, absorption, dielectric function, loss function, loss, refractive index, elf',
-  phonons: 'phonons, phonon, vibrations, heat capacity',
+  phonons: 'phonons, phonon, vibrations',
+  heat: 'heat, thermal expansion, expansion, heat capacity, entropy, free energy, gibbs energy, grueneisen, grüneisen, lattice constant at room temperature, quasi-harmonic, invar, negative thermal expansion',
   elastic: 'elastic, elastic constants, stiffness, sound speed',
   slab: 'surface, slab, work function, electron affinity',
   interface: 'interface, band offset, heterojunction',
@@ -56,6 +57,11 @@ const TOOLS = [
     '../neutrons',
     'Neutron scattering',
     'spectrometer inelastic diffraction dynamic structure factor s(q,w) phonon magnon spin wave powder isotope inelastic neutron ins ans bragg peak form factor scattering length',
+  ],
+  [
+    '../synthesis',
+    'Can it be made?',
+    'synthesis, synthesize, make, grow, growth, recipe, precursor, starting materials, reaction, furnace, oxygen pressure, ellingham, chemical potential, nucleation, substrate, epitaxy, exfoliation, metastable, crucible, powder',
   ],
   ['hydrogen', 'Excitons and dopants', 'binding energy bohr radius hydrogen model monolayer keldysh'],
 ];
@@ -189,7 +195,7 @@ function lookUp(text) {
   for (const [id, name, words] of TOOLS)
     put('Tool', match(low, name, words), {
       title: name,
-      to: id === '../neutrons' ? 'neutrons' : 'toolbox/' + id,
+      to: id.startsWith('../') ? id.slice(3) : 'toolbox/' + id,
     });
   for (const p of PAGES.filter(Boolean)) put('Page', match(low, p[1]), { title: p[1], to: p[0] });
   if (!S.snapshot)

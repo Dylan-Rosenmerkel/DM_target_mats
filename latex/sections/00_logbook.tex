@@ -2,6 +2,43 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-24 -- Exploration: grids and cells that keep the symmetry of the crystal}
+\textbf{Momenta.} The usual rule, as many points along $\mathbf b_i$ as $|\mathbf b_i|/\Delta k$ asks for, breaks the symmetry of body-centred tetragonal crystals: their three primitive vectors have different lengths but are mixed by the four-fold axis. 29 of 381 crystals of
+our library were affected ($\beta$-Sn, anatase, chalcopyrites, the TaAs family, iron pnictides). A grid $n_1n_2n_3$ is mapped onto itself by a rotation $R$ (integers in the reciprocal basis) (acting as $k_i'=\sum_jR_{ij}k_j$) if $n_iR_{ij}/n_j$ is an integer for all $i,j$. Asking for this makes the grid denser and still cheaper, because
+the rotations then remove more momenta. $\beta$-Sn (PBE): $9\times9\times7$ takes 31~s and is 9.3~meV per atom off, $9\times9\times9$ takes 15~s and is 4.8~meV off (reference $16^3$).\\
+\textbf{Cells.} The primitive cell of a rhombohedral crystal with a long axis has three long vectors with a small angle between them. The box of the Fourier transforms grows with $|\mathbf a_1||\mathbf a_2||\mathbf a_3|$ and is mostly wasted: for SrSn$_2$As$_2$ $72^3$ points, where a
+reduced cell $\mathbf A'=T\mathbf A$ ($T$ integer, $\det T=1$) needs $32\times32\times72$. Positions, momenta, forces and stress in space are the same; momenta in fractions follow $\mathbf k'=\mathbf kT^{\rm T}$, and a grid $n\times n\times n$ is the same set in both cells. Quantum ESPRESSO gives the same results in a third to a quarter of the time (two processes, before $\to$ after):
+\begin{center}\begin{tabular}{lcc}\hline
+& time (s) & largest difference \\\hline
+Bi$_2$Te$_3$, ground state (three processes) & $48\to16$ & energy $10^{-6}$~eV, density $2\cdot10^{-5}$ of its maximum \\
+Bi$_2$Te$_3$, bands with spin--orbit coupling & $433\to123$ & 0.4~meV, 102 bands at 40 momenta \\
+SrSn$_2$As$_2$, relaxation of cell and atoms & $162\to42$ & lattice vectors $10^{-3}$~\AA\ on the way, $2\cdot10^{-5}$~\AA\ at the end \\
+SrSn$_2$As$_2$, equation of state & $132\to39$ & volume $3\cdot10^{-4}$~\AA$^3$ \\\hline
+\end{tabular}\end{center}
+These tests used a cutoff of 300~eV, far below what the pseudopotentials need: they compare two ways to the same number, not the number with an experiment.
+The density comes back on the grid of the original cell without loss, because it has finitely many Fourier components. GPAW gains nothing: it asks for a grid in real space that every rotation maps onto itself.\\
+\textbf{The structure of SrSn$_2$As$_2$ in DFT Studio} was the raw entry COD 1008468, refined without inversion. It is now the average of its two halves, $z_{\rm Sn}=0.20845$, $z_{\rm As}=0.4076$, as in all DFT runs of this project; no atom moves by more than 0.012~\AA. The program now finds such
+near-symmetries in any crystal (the average over all operations of the group) and offers to repair them.\\
+Files: \texttt{exploration/dft\_studio/studio/advisor.py}, \texttt{engines/qe\_cell.py}, \texttt{structures.py}; tests \texttt{test\_inputs.py}, \texttt{test\_compact\_cell.py}, \texttt{test\_structures.py}.
+
+\subsection*{2026-12-24 -- Exploration: crystals at temperature, and whether a compound can be made}
+\textbf{Heat and expansion.} The crystal is computed at seven sizes and its vibrations at three; at every temperature the size with the lowest free energy $F(V,T)=E(V)+\sum_{\mathbf q\nu}[\hbar\omega/2+k_BT\ln(1-e^{-\hbar\omega/k_BT})]+F_{\rm el}(V,T)$ wins (quasi-harmonic
+approximation). On a copper crystal with model forces the results agree with the quasi-harmonic code of \texttt{phonopy}. $F_{\rm el}$ is the free energy of independent electrons with the density of states at that size (metals only). Aluminium (PBEsol, GPAW, 27 atoms, five minutes on three cores): $a=4.021$~\AA\ at rest, 4.050~\AA\ at 300~K. The free energy per atom, counted from the enthalpy at 298~K, against measured tables:
+\begin{center}\begin{tabular}{lccccc}\hline
+$T$ (K) & 300 & 400 & 600 & 800 & 900 \\\hline
+vibrations only (meV) & $-86.9$ & $-119.9$ & $-204.3$ & $-307.7$ & $-365.1$ \\
+with electrons (meV) & $-87.7$ & $-120.9$ & $-206.3$ & $-310.9$ & $-369.2$ \\
+measured (meV) & $-87.9$ & $-121.2$ & $-207.0$ & $-312.3$ & $-371.1$ \\\hline
+\end{tabular}\end{center}
+With vibrations alone the difference grew like $T^2$. That is how the electrons take up heat, and adding them removes two thirds of it at 900~K without any fitted number. What is left (2~meV) can come from springs that are not perfect or from the quick settings; the two were not separated.\\
+\textbf{Can it be made?} A finished run on stability, with heat and gases added, answers three questions: whether something else is lower, whether the crystal survives heat and thin gas, whether it holds its shape. Free energies of elements and gases are measured ones; the heat of solids comes from
+a run of the vibrations or from the descriptor of Bartel et al.\ (Nat.\ Commun.\ 9, 4168, 2018), which gave the entropies of 15 compounds to 5~J/(K~mol) per atom. Reactions, the steps of a powder that reacts in pairs, the window of chemical potentials, the hill of the first small crystals and matching substrates follow from the same energies.
+With measured heats of formation the oxides of iron appear in the right order of oxygen pressure.\\
+\textbf{SrSn$_2$As$_2$} (PBE+D3): Sr~+~2\,SnAs lie 503~meV per atom higher; from the bare elements SnAs forms first. No compound of only Sr and Sn or Sr and As was among the phases compared, so this is not yet a statement about the full phase diagram.\\
+\textbf{An error found on the way.} The usual correction for the O$_2$ molecule in PBE (1.36~eV) was added to the oxygen reference but not to the molecule itself. Formation energies were right, the distance to the convex hull was not corrected at all. Now both move together.\\
+\textbf{Limits.} Only phases known to the program are compared. Melts, speeds of reactions and vapours of compounds are not included.\\
+Files: \texttt{exploration/dft\_studio/studio/heat.py}, \texttt{synthesis.py}, \texttt{stability.py}, \texttt{data/make\_thermo.py}; tests \texttt{test\_heat.py}, \texttt{test\_synthesis.py}, \texttt{test\_stability.py}.
+
 \subsection*{2026-12-24 -- Exploration: what neutrons see of a finished run, and what they say about MnF$_2$}
 \textbf{What is new.} DFT Studio turns a finished run of vibrations or of magnetic order into the maps of a neutron experiment: coherent scattering by one phonon along any path and for a powder, the incoherent part with any number of
 phonons, spin waves with the form factor of the ion, and nuclear and magnetic diffraction. Energy of the neutrons, detector angles, energy width, isotopes and domains can be set; measured data go on top.\\

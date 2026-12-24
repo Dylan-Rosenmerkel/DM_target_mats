@@ -42,7 +42,7 @@ HOLDS = {
     'dos': ('a density of states', ('dos', 'hamiltonian')),
     'loss': ('a loss function', ('optics', 'tddft', 'plasmon')),
     'density': ('the electron density', None),
-    'phonons': ('vibrations', ('phonons', 'dfpt', 'dynamics')),
+    'phonons': ('vibrations', ('phonons', 'heat', 'dfpt', 'dynamics')),
     'hamiltonian': ('a Hamiltonian in atomic orbitals', ('wannier', 'edges', 'berry', 'hamiltonian')),
     'motion': ('atoms in motion', ('dynamics',)),
     'magnetic': ('an order of moments', ('magnetic',)),

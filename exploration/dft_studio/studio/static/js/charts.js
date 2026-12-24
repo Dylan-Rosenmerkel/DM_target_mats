@@ -396,7 +396,7 @@ function chart(o) {
                 h('circle', {
                   cx: x,
                   cy: at,
-                  r: s.r || 4.2,
+                  r: s.sizes ? s.sizes[i] : s.r || 4.2,
                   fill: s.ring ? 'var(--surface)' : s.color,
                   stroke: s.ring ? s.color : 'var(--surface)',
                   'stroke-width': 1.6,
@@ -827,7 +827,11 @@ function heat(o) {
     tip.style.top = e.clientY - r.top + 12 + 'px';
   });
   over.addEventListener('pointerleave', () => (tip.hidden = true));
-  if (o.on) over.addEventListener('click', e => o.on(x0 + at(e)[0] * (x1 - x0)));
+  if (o.on)
+    over.addEventListener('click', e => {
+      const [u, v] = at(e);
+      o.on(x0 + u * (x1 - x0), y0 + v * (y1 - y0));
+    });
   box.append(
     o.key ||
       h(

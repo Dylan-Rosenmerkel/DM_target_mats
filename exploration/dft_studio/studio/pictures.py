@@ -335,6 +335,9 @@ def run(j, r, extra):
     t = r.get('topology')
     if t and t.get('points'):
         return _columns(t['points'], extra['topology']['kinds'])
+    x = extra.get('heat')
+    if x and 'T' in x:
+        return _curve(x['T'], x['x'])
     p = extra.get('phonons')
     if p:
         f = np.array(p['freq_meV'])

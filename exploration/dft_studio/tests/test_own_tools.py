@@ -343,7 +343,8 @@ def test_the_push_along_a_vibration_carries_half_its_energy(monkeypatch):
 
     ph = own_tools.Run(os.path.join(config.EXAMPLES, 'example-Si-phonons')).phonons()
     energy, push = push_of(ph, 0)
-    assert energy == pytest.approx(63.3, abs=0.1) and np.allclose(push.sum(0), 0, atol=1e-8)
+    top = analysis.phonons(os.path.join(config.EXAMPLES, 'example-Si-phonons'))['max_meV']
+    assert energy == pytest.approx(top, abs=0.01) and np.allclose(push.sum(0), 0, atol=1e-8)
     ph.run_qpoints([[0, 0, 0]], with_dynamical_matrices=True)
     D = ph.qpoints.dynamical_matrices[0].real  # eV/(A^2 u)
     x = (push * np.sqrt(ph.masses)[:, None]).ravel()

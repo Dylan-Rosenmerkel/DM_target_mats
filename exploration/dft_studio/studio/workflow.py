@@ -21,6 +21,7 @@ from . import (
     dynamics,
     edges,
     facets,
+    heat,
     library,
     magnetic_order,
     migdal,
@@ -209,7 +210,7 @@ def defect(at, kind, a, length=10.0, dk=0.35):
             u = S.primitive(S.from_dict(r))
             ref[e] = {
                 'structure': S.to_dict(u),
-                'kpts': advisor.kgrid(u.cell[:], 0.2),
+                'kpts': advisor.kgrid(u, 0.2),
                 'metal': r.get('gap_exp') in (0, 0.0) or (GROUP.get(e, 9) < 4 and e not in ('B', 'H')),
                 'name': r['name'],
                 'change': sign,
@@ -714,7 +715,7 @@ def settings(p):
 
 def sheet(group):
     """One property sheet for all finished jobs of a recipe: sections in reading order, each tagged with its run and settings."""
-    J = [j for j in listing() + listing(examples=True) if j.get('group') == group]
+    J = listing(group=group) + listing(examples=True, group=group)
     out = {
         'group': group,
         'name': J[0].get('group_name', group) if J else group,
@@ -745,10 +746,11 @@ def sheet(group):
     return out
 
 
-def listing(examples=False, seconds=None):
+def listing(examples=False, seconds=None, group=None):
     """Short record of every job, newest first; with `examples`, of the finished runs that come with Studio.
 
-    seconds: how long to wait for headlines and pictures. Runs without them are marked `pending`; they are worked out in the background."""
+    seconds: how long to wait for headlines and pictures. Runs without them are marked `pending`; they are worked out in the background.
+    group: only the runs of this sheet."""
     from . import track
 
     until = None if seconds is None else time.monotonic() + seconds
@@ -759,7 +761,7 @@ def listing(examples=False, seconds=None):
     for i in os.listdir(base):
         d = os.path.join(base, i)
         j = read_json(os.path.join(d, 'job.json'))
-        if not j:
+        if not j or group and j.get('group') != group:
             continue
         s = runner.state(d)
         o = {
@@ -869,6 +871,8 @@ def _summary(d, j, r):
             t = s['extra'].get('stability') and stability.headline(s['extra']['stability'])
         elif g == 'facets' and r.get('faces'):
             t = s['extra'].get('facets') and facets.headline(s['extra']['facets'])
+        elif g == 'heat' and r.get('heat'):
+            t = s['extra'].get('heat') and heat.headline(s['extra']['heat'])
         elif g == 'stm' and r.get('pictures'):
             t = s['extra'].get('stm') and stm.headline(s['extra']['stm'])
         elif g == 'adsorb' and r.get('adsorb'):
@@ -1121,6 +1125,19 @@ def functional_cost(p):
     return float(f.get('cost') or 1) * slower
 
 
+def displaced(at, supercell):
+    """How many crystals with one displaced atom give all vibrations; symmetry spares the others. Up to six for each atom."""
+    try:
+        import phonopy
+        from phonopy.structure.atoms import PhonopyAtoms
+    except ImportError:
+        return min(6 * len(at), 2 * len(at) + 4)
+    cell = PhonopyAtoms(symbols=list(at.symbols), cell=at.cell[:], scaled_positions=at.get_scaled_positions())
+    ph = phonopy.Phonopy(cell, np.diag(supercell), primitive_matrix='P', log_level=0)
+    ph.generate_displacements(distance=0.01)
+    return len(ph.displacements)
+
+
 def workload(job, at, npw, nb, nk, ne):
     """Seconds on one core, split into what the goal needs. The unit is one self-consistent run of the cell."""
     p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
@@ -1163,11 +1180,20 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'elastic':
         return scf * (2 * 6 if at.cell.angles().round(1).tolist().count(90.0) < 3 and na > 2 else 8)
     if g == 'phonons':
-        moved = min(6 * na, 6)  # displacements left after symmetry
+        moved = displaced(at, o.get('supercell') or [2, 2, 2])
         cell = [int(v) for v in o.get('supercell') or [2, 2, 2]]
         k = math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], cell))
         n = math.prod(cell)
         return moved * solve(max(1, k // 4), n * npw, n * nb)
+    if g == 'heat':
+        from .engines import gpaw_heat
+
+        x = gpaw_heat.plan(p, job['structure'], o)
+        n = math.prod(x['supercell'])
+        k = math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], x['supercell']))
+        moves = 1 + 0.6 * (8 if x['shape'] else 4 if x['inner'] else 0)
+        each = displaced(at, x['supercell']) * solve(max(1, k // 4), n * npw, n * nb)
+        return scf * moves * (len(heat.SIZES) + len(x['shaken'])) + len(x['shaken']) * each
     if g == 'slab':
         return scf * 2
     if g == 'interface':

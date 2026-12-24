@@ -3,12 +3,12 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Wed Dec 23 06:04:32 2026
+Date:   Thu Dec 24 16:56:30 2026
 Arch:   x86_64
-Pid:    26651
+Pid:    14052
 CWD:    .
 units:  Angstrom and eV
-cores:  1
+cores:  2
 OpenMP: True
 
 Versions:
@@ -34,10 +34,11 @@ OMP_NUM_THREADS: 1
 Environment variables:
   GPAW_CPUPY:          False
   GPAW_DEBUG:          False
-  GPAW_MPI_BACKEND:    serial
+  GPAW_MPI_BACKEND:    cgpaw
   GPAW_MPI_OPTIONS:    None
   GPAW_NO_C_EXTENSION: False
   GPAW_NO_GPU_MPI:     False
+  GPAW_SETUP_PATH:     <python>/gpaw_data/setups
   GPAW_TRACE:          False
   GPAW_USE_GPUS:       False
 
@@ -48,6 +49,7 @@ Input parameters:
   nbands=-6,
   occupations=Occupations(name='fermi-dirac', width=0.1, fixmagmom=False),
   xc=XC(name='PBE')
+Distributing density over all 2 cores
 
 Diagonalizing LCAO Hamiltonian
 Converting LCAO to pw mode
@@ -141,11 +143,11 @@ Datatype:        complex128
 
 Memory:
   Storage: CPU
-  Wave functions: 6_176_000 bytes (6_176_000 per core)
-  Projectors: 5_249_600 bytes (5_249_600 per core)
+  Wave functions: 6_176_000 bytes (3_088_000 per core)
+  Projectors: 5_249_600 bytes (2_624_800 per core)
 
 Parallelization:
-  kpt/spin: 1
+  kpt/spin: 2
   domain:   1
   band:     1
 
@@ -216,7 +218,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 0.335 s
+Initialization done in: 0.768 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-05 electrons / valence electron
@@ -227,33 +229,33 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 06:04:33 |   -7.487913 | -0.32 |       |
-|iter:   2| 06:04:33 |   -7.489768 | -2.40 | -1.44 |
-|iter:   3| 06:04:34 |   -7.459194 | -2.77 | -1.46 |
-|iter:   4| 06:04:34 |   -7.462049 | -3.23 | -1.99 |
-|iter:   5| 06:04:35 |   -7.462872c| -4.26 | -2.65 |
-|iter:   6| 06:04:35 |   -7.462967c| -5.35 | -3.24 |
-|iter:   7| 06:04:35 |   -7.462969c| -6.92 | -4.37 |
-|iter:   8| 06:04:36 |   -7.462968c| -7.44c| -4.73 |
-|iter:   9| 06:04:36 |   -7.462969c| -7.96c| -5.35c|
+|iter:   1| 16:56:31 |   -7.487915 | -0.32 |       |
+|iter:   2| 16:56:31 |   -7.489768 | -2.40 | -1.44 |
+|iter:   3| 16:56:32 |   -7.459169 | -2.77 | -1.46 |
+|iter:   4| 16:56:32 |   -7.462046 | -3.23 | -1.99 |
+|iter:   5| 16:56:33 |   -7.462873c| -4.26 | -2.65 |
+|iter:   6| 16:56:33 |   -7.462967c| -5.35 | -3.24 |
+|iter:   7| 16:56:34 |   -7.462969c| -6.91 | -4.37 |
+|iter:   8| 16:56:35 |   -7.462969c| -7.58c| -4.73 |
+|iter:   9| 16:56:35 |   -7.462969c| -7.80c| -5.31c|
 
 Converged in 9 steps
-SCF loop duration: 3.974 s (0.442 s/step)
+SCF loop duration: 4.374 s (0.486 s/step)
 Energy contributions relative to reference atoms: (reference = -336021.386614)
 
 Energy contributions:
-  Kinetic:           20.757419
-  Coulomb:          -19.356926
-  Zero:               0.499190
+  Kinetic:           20.753940
+  Coulomb:          -19.353401
+  Zero:               0.499062
   External:           0.000000
-  Xc:                -9.358252
+  Xc:                -9.358170
   Entropy:           -0.008798
   Spinorbit:          0.000000
   -----------------------------
   Free energy:       -7.467368
   Extrapolated:      -7.462969
 
-dipole moment: (-25.934614, -25.934614, -25.934614)  # |e|*Ang
+dipole moment: (-25.934548, -25.934548, -25.934548)  # |e|*Ang
 
 
 Fermi level: 4.927
@@ -284,16 +286,18 @@ No gap
 No difference between direct/indirect transitions
 
 Forces  # eV/Ang
-|        x |       y |        z |
-|----------|---------|----------|
-| -0.00000 | 0.00000 | -0.00000 |  # Sn   0
-| -0.00000 | 0.00000 | -0.00000 |  # Sn   1
+|        x |       y |       z |
+|----------|---------|---------|
+| -0.00000 | 0.00000 | 0.00000 |  # Sn   0
+|  0.00000 | 0.00000 | 0.00000 |  # Sn   1
 
 
-Force computation time: 0.032  # s
+Force computation time: 0.045  # s
 
 timing:  # [seconds]
-  Total:  36.935  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:    0.335  # ╸
-  SCF:     3.974  # ━━━━━━
-  Forces:  0.032  # 
+  Total:  42.479  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:    0.767  # ━
+  SCF:     4.374  # ━━━━━━
+  Forces:  0.045  # 
+
+Max RSS: 347.785  # MiB

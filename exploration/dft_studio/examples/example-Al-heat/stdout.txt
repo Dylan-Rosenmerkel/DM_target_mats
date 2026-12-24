@@ -1,0 +1,14 @@
+[      0 s] 0/10 Energy at 1.000 times the size
+[      3 s] 1/10 Energy at 1.010 times the size
+[      4 s] 2/10 Energy at 1.020 times the size
+[      7 s] 3/10 Energy at 1.030 times the size
+[      8 s] 4/10 Energy at 0.990 times the size
+[     10 s] 5/10 Energy at 0.980 times the size
+[     12 s] 6/10 Energy at 0.970 times the size
+[     14 s] 7/10 The crystal at 0.993 times the size
+[     14 s] 7/10 Vibrations at 0.993 times the size: displacement 1 of 1 (27 atoms)
+[    116 s] 8/10 The crystal at 0.983 times the size
+[    116 s] 8/10 Vibrations at 0.983 times the size: displacement 1 of 1 (27 atoms)
+[    210 s] 9/10 The crystal at 1.008 times the size
+[    210 s] 9/10 Vibrations at 1.008 times the size: displacement 1 of 1 (27 atoms)
+[    312 s] 1/1 Finished

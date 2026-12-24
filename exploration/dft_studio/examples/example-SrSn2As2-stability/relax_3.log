@@ -1,2 +1,2 @@
-                Step[ FC]     Time          Energy          fmax
-BFGSLineSearch:    0[  0] 06:04:36       -8.077122       0.0000
+          Step     Time          Energy          fmax
+Downhill:    0 16:56:35       -8.077122        0.000000

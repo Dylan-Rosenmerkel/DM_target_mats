@@ -9,6 +9,7 @@ from . import config, facets, magnetism, stability, stm, support
 from . import methods as M
 from . import structures as S
 from .files import data
+from .symmetries import spglib
 
 QUALITY = {  # k spacing (1/A, including 2 pi), plane-wave cutoff (eV) for PAW (GPAW) and norm-conserving (QE, ABINIT)
     'quick': {
@@ -56,7 +57,7 @@ FIRM_BARRIER = 600
 # Cutoff (eV) for elastic constants with HARD elements. MgO, C11 and C12 in GPa: 266 and 62 at 450 eV, 273 and 90 at 675, 276 and 92 at 1000
 STIFF = 700
 RYDBERG = 13.605693
-STRESS = ('relax', 'eos', 'elastic')  # goals that depend on the forces on the cell
+STRESS = ('relax', 'eos', 'elastic', 'heat')  # goals that depend on the forces on the cell
 NEEDS = data(
     'cutoffs'
 )  # element: [Ry for 0.1 eV per atom, Ry for 0.01 eV], of the PseudoDojo files (data/make_cutoffs.py)
@@ -80,12 +81,57 @@ def reciprocal_lengths(cell):
     return 2 * np.pi * np.linalg.norm(np.linalg.inv(np.asarray(cell)), axis=0)
 
 
+def turns(at):
+    """The rotations of a crystal, and what time reversal makes of them, as integer matrices for momenta in fractions of the reciprocal vectors."""
+    d = spglib and spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    if d is None:
+        return np.stack([np.eye(3, dtype=int), -np.eye(3, dtype=int)])
+    R = np.rint(np.linalg.inv(d['rotations'])).astype(int).transpose(0, 2, 1)
+    return np.unique(np.concatenate([R, -R]), axis=0)
+
+
+def keeping(n, R):
+    """Which of the rotations R turn the grid of n[0] x n[1] x n[2] momenta into itself."""
+    n = np.asarray(n)
+    return ((n[:, None] * R) % n == 0).all(axis=(1, 2))
+
+
+def different(n, R):
+    """How many momenta of a grid have to be computed: those that no rotation turns into each other."""
+    n = np.asarray(n)
+    grid = np.stack(np.meshgrid(*map(np.arange, n), indexing='ij'), -1).reshape(-1, 3)
+    first = np.full(len(grid), len(grid))
+    for r in R[keeping(n, R)]:
+        x = np.rint((grid / n) @ r.T * n).astype(int) % n
+        first = np.minimum(first, (x[:, 0] * n[1] + x[:, 1]) * n[2] + x[:, 2])
+    return len(np.unique(first))
+
+
+def tied(at, flat=None):
+    """The axes that need the same number of k-points so that every rotation of the crystal turns the grid into itself. In a body-centred
+    tetragonal crystal these are all three, although its reciprocal vectors differ in length."""
+    R, empty = turns(at), [] if flat is None else np.atleast_1d(flat)
+    for group in ([], [0, 1], [0, 2], [1, 2], [0, 1, 2]):
+        n = [17 if i in group else x for i, x in enumerate((7, 11, 13))]
+        if keeping([1 if i in empty else x for i, x in enumerate(n)], R).all():
+            return group
+    return []
+
+
 def kgrid(cell, dk, flat=None):
-    """Points per direction so that the spacing along each reciprocal vector is at most dk (1/A, with 2 pi). flat: axis with vacuum, or several."""
-    b = reciprocal_lengths(cell)
+    """Points per direction so that the spacing along each reciprocal vector is at most dk (1/A, with 2 pi). flat: axis with vacuum, or several.
+
+    With the atoms instead of only the cell the grid also gets the symmetry of the crystal wherever that leaves no more momenta to compute."""
+    b = reciprocal_lengths(getattr(cell, 'cell', cell)[:])
     n = [max(1, int(math.ceil(x / dk - 1e-6))) for x in b]
-    for i in [] if flat is None else np.atleast_1d(flat):
-        n[int(i)] = 1
+    flat = [] if flat is None else [int(i) for i in np.atleast_1d(flat)]
+    for i in flat:
+        n[i] = 1
+    if hasattr(cell, 'cell') and len({x for i, x in enumerate(n) if i not in flat}) > 1:
+        group = tied(cell, flat)
+        same = [max(n[j] for j in group) if i in group and i not in flat else x for i, x in enumerate(n)]
+        if same != n and different(same, R := turns(cell)) <= different(n, R):
+            return same
     return n
 
 
@@ -132,7 +178,7 @@ def spacing_factor(kind, metal, goal):
     spacing of a metal, so metals get no such discount (speed/force_grid.py).
     """
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
-    if goal in ('phonons', 'defect', 'barrier', 'dynamics', 'facets') and not metal:
+    if goal in ('phonons', 'heat', 'defect', 'barrier', 'dynamics', 'facets') and not metal:
         x *= 1.4
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}.get(goal, 1)
 
@@ -275,7 +321,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 'functional',
                 'PBE for the first look and for band shapes. Then repeat the ground state with TB09 or HSE06 for the size of the gap.',
             )
-    elif goal in ('relax', 'eos', 'phonons', 'elastic', 'dynamics'):
+    elif goal in ('relax', 'eos', 'phonons', 'heat', 'elastic', 'dynamics'):
         if vdw:
             f = 'vdW-DF-cx' if kind == 'layered' else 'PBE+D3'
             say('functional', vdw)
@@ -479,11 +525,11 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'kpts',
             f'{"A single layer" if len(flat) == 1 else "A ribbon"}: one k-point is enough across the empty space.',
         )
-    k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:], dk, flat)
+    k = [1, 1, 1] if kind == 'molecule' else kgrid(at.cell[:] if slab else at, dk, flat)
     if goal in EVEN and kind != 'molecule':
         k = [n + n % 2 if n > 1 else n for n in k]
     if goal == 'tc':
-        momenta = kgrid(at.cell[:], TC_SPACING[quality], flat)
+        momenta = kgrid(at, TC_SPACING[quality], flat)
         k = [2 * n if n > 1 else 1 for n in momenta] if kind != 'molecule' else k
         say('kpts', 'Twice the momentum grid: the k-points must contain every momentum of the vibrations.')
     if goal == 'magnetic':
@@ -509,7 +555,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     e = q['paw']
     hard = sorted(HARD & set(els))
     sharp = f'{" and ".join(hard)}: these atoms hold their electrons in sharp orbitals'
-    if hard and e < FIRM and goal not in ('eos', 'elastic', 'relax', 'stability', 'barrier'):
+    if hard and e < FIRM and goal not in ('eos', 'heat', 'elastic', 'relax', 'stability', 'barrier'):
         e = FIRM
         say('ecut', f'{sharp}. With less, the gap can be wrong by half an eV.')
     if goal == 'barrier' and hard:
@@ -524,7 +570,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'ecut',
             f'{sharp}. At lower cutoffs the stress misses many GPa, and the constants with it.',
         )
-    elif goal in ('eos', 'elastic') or (goal == 'relax' and quality != 'quick'):
+    elif goal in ('eos', 'heat', 'elastic') or (goal == 'relax' and quality != 'quick'):
         e = max(e, 600 if quality != 'quick' else 450)
         say(
             'ecut',
@@ -678,20 +724,24 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         elif (
             (
                 vdw
-                and goal in ('relax', 'eos', 'phonons', 'elastic')
+                and goal in ('relax', 'eos', 'phonons', 'heat', 'elastic')
                 and (
                     r.get('disp') or r['id'].startswith(('vdW', 'optB', 'rev-vdW', 'BEEF', 'SCAN+rVV', 'rVV'))
                 )
             )
             or r['id'] == 'r2SCAN'
-            and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'elastic', 'stability')
+            and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'heat', 'elastic', 'stability')
         ):
             fit = 'good'
         elif r.get('needs_U') and not mag and not set(els) & set(M.HUBBARD_L):
             fit, why = 'no', 'No d- or f-element here that would need a Hubbard U.'
         elif r.get('hybrid') and metal:
             fit, why = 'avoid', 'Exact exchange is wrong for metals.'
-        elif vdw and goal in ('relax', 'eos', 'phonons', 'elastic') and r['id'] in ('PBE', 'LDA', 'PBEsol'):
+        elif (
+            vdw
+            and goal in ('relax', 'eos', 'phonons', 'heat', 'elastic')
+            and r['id'] in ('PBE', 'LDA', 'PBEsol')
+        ):
             fit, why = (
                 'avoid',
                 'No van der Waals attraction: the distance between layers or molecules will be wrong, or right by accident.',
@@ -724,12 +774,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         p['options'] = {'qgrid': [max(1, n // 2) for n in k]}
     if goal == 'migdal' and gap:
         p['options'] = {'gap_target': gap}
-    if goal in ('phonons', 'dfpt'):
+    if goal in ('phonons', 'heat', 'dfpt'):
         # perturbation theory computes every momentum in the small cell, so only displaced atoms have to mind their number
-        most = MOVED[quality] if goal == 'phonons' else math.inf
+        most = math.inf if goal == 'dfpt' else MOVED[quality]
         once = [0, 1, 2] if kind == 'molecule' else flat
         n = repeats(at.cell.lengths(), len(at), once, REACH[quality], most)
-        p['options'] = {'supercell' if goal == 'phonons' else 'qgrid': n}
+        p['options'] = {'qgrid' if goal == 'dfpt' else 'supercell': n}
     return {
         'params': p,
         'cutoffs': cutoffs,
@@ -738,6 +788,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'grid': {  # what the page needs to make the k-point grid coarser or finer
             'lengths': reciprocal_lengths(at.cell[:]).tolist(),
             'flat': flat,
+            'tied': [] if kind == 'molecule' or slab else tied(at, flat),
             'even': goal in EVEN,
             'one': kind == 'molecule',
         },
@@ -906,6 +957,13 @@ def validate(at, p, goal):
                 E('Studio knows no other form of this element, so there is nothing to compare with.')
         if p.get('soc'):
             W('Spin-orbit coupling is left out of these energies.')
+    if goal == 'heat':
+        if kind == 'molecule' or len(S.empty_axes(at)) > 1:
+            E('Made for crystals and single layers: nothing else has a size that heat could change.')
+        elif S.empty_axes(at) and len(at) > 1:
+            W(
+                'A single layer: only its lengths in the plane follow the temperature. Waves across the layer make it shrink when it is warmed, and they need a large supercell.'
+            )
     if goal == 'facets':
         flat = S.empty_axes(at)
         if kind == 'molecule' or len(flat) == 3:
