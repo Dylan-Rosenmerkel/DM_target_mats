@@ -11,6 +11,7 @@ D=research/deep_acceptors/dft; W=$DMT_WORK/deep_acceptors; mkdir -p $W
 has(){ python -c "import json,sys;sys.exit(0 if 'D' in json.load(open('research/deep_acceptors/results/dft_levels.json')).get('$1',{}) else 1)" 2>/dev/null; }
 for X in In Tl B Al Ga Zn Cd Cu Au Be Hg Mg Ag; do
   has $X && continue
+  while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
   log "acceptor $X: relax X0, vertical X-, relax X-"
   nice -n 5 python $D/acceptor_levels.py --el $X --np 4 >> $DMT_WORK/queue90_$X.log 2>&1 \
     && log "acceptor $X done: $(python $D/acceptor_levels.py --summary 2>/dev/null | grep "^| $X |")" || log "acceptor $X FAILED (see queue90_$X.log)"
