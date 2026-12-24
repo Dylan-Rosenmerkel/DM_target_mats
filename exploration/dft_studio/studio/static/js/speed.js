@@ -341,6 +341,7 @@ function relaxations(R) {
     chart({
       title: `${crystal === 'Si' ? 'Silicon' : 'Copper'} with a vacancy`,
       height: 240,
+      read: 'Each line is one way to find the resting place of the atoms. Lower is better: fewer force calculations for the same result.',
       file: 'relaxation-' + crystal,
       x: { label: 'Atoms', log: true },
       y: { label: 'Force calculations', min: 0 },

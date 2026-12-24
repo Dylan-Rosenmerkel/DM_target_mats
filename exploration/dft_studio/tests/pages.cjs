@@ -68,7 +68,7 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       [...document.querySelectorAll('main details[open]')]
         .filter(e => e.offsetParent)
         .map(e => [e.querySelector('summary').innerText.split('\n')[0], e.lastElementChild])
-        .filter(([, body]) => !body.childElementCount || body.querySelector(':scope > .msg.bad'))
+        .filter(([, body]) => !body.innerText.trim() || body.querySelector(':scope > .msg.bad'))
         .map(([name, body]) => `"${name}" ${body.innerText || 'is empty'}`),
     );
     for (const b of bad) problems.push(`${where}: ${b}`);

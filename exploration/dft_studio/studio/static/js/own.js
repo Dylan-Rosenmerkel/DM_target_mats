@@ -210,6 +210,7 @@ async function functionalEditor(old) {
           x: { label: 'Reduced gradient s' },
           y: { label: 'Enhancement F(s)' },
           title: 'Exchange compared with a uniform electron gas',
+          read: 'How much more exchange energy the electrons gain where their density changes quickly, compared with an even gas. At 1 the formula gives what LDA gives. PBE is drawn for comparison.',
           file: 'enhancement',
           height: 280,
         }),
@@ -480,6 +481,7 @@ function modelEditor(old) {
             x: { label: 'Momentum handed over (keV)', log: true },
             y: { label: 'Strength, 1 at 3.7 keV', log: true, lim: span(r.curve.F) },
             title: 'How the force depends on the momentum',
+            read: 'How the strength of the force changes with the momentum handed over. A flat line is a heavy mediator, a line that falls steeply a light one.',
             file: 'force',
             height: 260,
           }),
@@ -710,6 +712,7 @@ function ownResults(x, id) {
         x: { label: c.xlabel || '' },
         y: { label: c.ylabel || '' },
         title: c.title || '',
+        read: c.read || '',
         file: `${id}-curve${i + 1}`,
       });
     }),

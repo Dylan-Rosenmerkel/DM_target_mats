@@ -203,12 +203,13 @@ const momentPicture = (x, id) =>
       x: { label: 'Position across the ribbon (Å)' },
       y: { label: 'Moment of an atom (μB)' },
       hlines: [{ y: 0 }],
+      read: 'One dot for each atom. Above the line the moment points up, below it down. Neighbours take opposite signs, and the edge carries the most.',
       file: id + '-moments',
       height: 260,
     }),
     h(
       'p.muted.small',
-      'One point per atom. Above the line the moment points up, below it down. Neighbours take opposite signs, and the edge carries the most. Counted is what lies inside a small sphere around each atom, for carbon about a third.',
+      'Counted is what lies inside a small sphere around each atom, for carbon about a third.',
     ),
   );
 
@@ -269,13 +270,10 @@ function ribbonView(d) {
             x: { label: x.metal ? 'Energy above the Fermi level (eV)' : FROM_FILLED },
             y: { label: 'Conductance (e²/h)', zero: true },
             vlines: x.metal ? [{ x: 0 }] : [{ x: 0 }, { x: x.gap }],
+            read: 'How many lanes are open for electrons at each energy. Every band that crosses it carries one e²/h for each spin, as long as nothing scatters the electrons. Real ribbons carry less.',
             file: id + '-conductance',
             height: 280,
           }),
-          h(
-            'p.muted.small',
-            'Every band that crosses the energy carries one e²/h for each spin, as long as nothing scatters the electrons. Real ribbons carry less.',
-          ),
         ),
       ),
     ),

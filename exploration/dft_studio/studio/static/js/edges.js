@@ -33,6 +33,7 @@ function rimPicture(x) {
         xlabel: x.layer ? 'Momentum along the edge' : 'Momentum in the surface',
         ylabel: FROM_FILLED,
         zlabel: 'States per eV',
+        read: 'Dark lines are states that sit at the rim; the pale areas are the states of the inside, seen from its rim. Whatever is missing under “Deep inside” lives only at the rim.',
         height: 380,
       }),
     );
@@ -90,13 +91,15 @@ function ribbonBands(x, id, axis = FROM_FILLED) {
         ...(alike
           ? [{ name: x.layer ? 'On an edge' : 'On a surface', ...all, slot: 0 }]
           : [
-              { name: names[0], ...marks(a => a), slot: 0 },
-              { name: names[1], ...marks((a, b) => b), slot: 1 },
-            ]),
+              { name: names[0], ...marks((a, b) => a && !b), slot: 0 },
+              { name: names[1], ...marks((a, b) => b && !a), slot: 1 },
+              { name: 'Both', ...marks((a, b) => a && b), slot: 2 },
+            ].filter(q => q.x.length)),
       ],
       x: { ticks: cornerTicks(x), lim: [x.x[0], x.x[x.x.length - 1]] },
       y: { label: axis, lim: [Math.max(x.E[0], -1.5), Math.min(x.E[x.E.length - 1], x.gap + 1.5)] },
       hlines: gapLines(x),
+      read: 'The thin lines are all states of the ribbon. A coloured mark means that the state lives mostly at the rim. Marks that cross the gap carry current along the edge while the inside does not conduct.',
       file: id + '-ribbon',
       height: 380,
     }),
@@ -115,6 +118,7 @@ const ribbonCurrent = (x, id) =>
       x: { label: FROM_FILLED },
       y: { label: 'Conductance (e²/h)', zero: true },
       vlines: x.gap > 0.005 ? [{ x: 0 }, { x: x.gap }] : [{ x: 0 }],
+      read: 'How many lanes are open for electrons at each energy. Every band that crosses the energy is one lane, so the line goes up and down in steps.',
       file: id + '-conductance',
       height: 280,
     }),
@@ -131,18 +135,15 @@ function rimStates(x, id) {
     chart({
       series: [
         { name: names[0], x: x.E, y: x.dos.low, slot: 0 },
-        { name: names[1], x: x.E, y: x.dos.high, slot: 1 },
+        { name: names[1], x: x.E, y: x.dos.high, slot: 1, dash: '7 5' },
         { name: 'Deep inside', x: x.E, y: x.dos.inside, color: 'var(--ink3)', dash: '5 4' },
       ],
       x: { label: FROM_FILLED },
       y: { label: 'States per eV on one row', zero: true },
+      read: 'What the tip of a tunnelling microscope sees on the outermost row and in the middle. A peak that is missing deep inside belongs to the edge.',
       file: id + '-edge-states',
       height: 280,
     }),
-    h(
-      'p.muted.small',
-      'What the tip of a tunnelling microscope sees on the outermost row and in the middle.',
-    ),
   );
 }
 

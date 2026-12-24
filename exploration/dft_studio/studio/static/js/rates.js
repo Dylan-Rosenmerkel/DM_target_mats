@@ -502,12 +502,15 @@ function rateResults(q, m, R, rerun, kept, again) {
         series: good.map((x, i) => ({ name: many ? label(x) : '', x: x.d.masses, y: x.d.reach, slot: i })),
         x: { label: 'Dark-matter mass', log: true, name: energy },
         y: {
-          label: `Smallest ${SHORT[one.reach_label] || one.reach_label} seen`,
+          label: `${absorb ? 'Weakest coupling' : 'Smallest cross section'} seen, ${SHORT[one.reach_label] || one.reach_label}`,
           log: true,
           low: true,
           span: 6,
         },
         vlines: absorb ? [] : [{ x: q.mass, label: energy(q.mass) }],
+        read: absorb
+          ? 'How weak a coupling the detector could still see, for each mass. Lower is better.'
+          : 'How small a cross section the detector could still see, for each dark-matter mass. Lower is better. On the left the dark matter is too light to give enough energy; on the right it is heavy, so there are fewer particles.',
         file: 'reach',
         height: 350,
         tipx: energy,
@@ -533,6 +536,7 @@ function rateResults(q, m, R, rerun, kept, again) {
             })),
             x: { label: 'Dark-matter mass', log: true, name: energy },
             y: { label: 'Events per kg year', log: true, span: 9 },
+            read: 'How many events the chosen couplings would give. On the left the dark matter is too light to lift an electron across the gap; on the right it is heavy, so there are fewer particles.',
             file: 'rate',
             height: 300,
             tipx: energy,
@@ -601,6 +605,7 @@ function spectrumOf(d, m) {
       lim: mev ? null : [0, Math.min(50, w[w.length - 1])],
     },
     y: { label: mev ? 'Events per kg year and meV' : 'Events per kg year and eV', zero: true },
+    read: 'How often each energy is given to the crystal. The area under the curve is the whole rate.',
     file: 'spectrum',
     height: 260,
   });
@@ -616,7 +621,11 @@ function pairsOf(d) {
       'div.gap',
       bars(
         P.map(p => [pairs(p.n), (100 * p.rate) / all, 'var(--s1)']),
-        { unit: '%', max: 100 },
+        {
+          unit: '%',
+          max: 100,
+          read: 'Each bar is the share of all events that set free this many electron-hole pairs. Together the bars make 100 %.',
+        },
       ),
       h(
         'p.muted.small',
@@ -668,6 +677,7 @@ function dailyCard(L, label) {
       })),
       x: { label: 'Sidereal time (hours)', ticks: [0, 6, 12, 18, 24].map(t => [t, String(t)]) },
       y: { label: 'Rate relative to the average' },
+      read: 'The rate through one turn of the Earth. A background does not follow this rhythm, so a swing is a fingerprint of dark matter.',
       file: 'daily',
       height: 260,
     }),
@@ -698,6 +708,7 @@ function dailyCard(L, label) {
           })),
           x: { label: 'Dark-matter mass', log: true, name: energy },
           y: { label: 'Size of the change (%)', zero: true },
+          read: 'How large the daily swing is for each mass. It is usually largest close to the lowest mass that can still be seen.',
           file: 'daily-mass',
           height: 260,
           tipx: energy,

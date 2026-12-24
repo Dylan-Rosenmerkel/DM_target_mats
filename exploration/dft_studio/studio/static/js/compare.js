@@ -184,6 +184,10 @@ function overlay(curve, runs, label) {
             }
           : curve.x,
         y: { label: curve.y, lim: curve.lim, zero: !first },
+        read:
+          { 'Loss function': READ_OPTICS.elf, Absorption: READ_OPTICS.eps, Vibrations: READ_VIBRATIONS }[
+            curve.name
+          ] || (first ? READ_BANDS : 'The same quantity from each run, one colour for each.'),
         file: 'compare',
         height: 400,
         ...(first && { tipx: () => '' }),

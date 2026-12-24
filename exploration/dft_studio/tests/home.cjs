@@ -188,9 +188,9 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => /mass 20 MeV/.test(document.querySelector('.lead')?.innerText));
   assert.notEqual(await spectrum.getAttribute('open'), null);
   await page.click('button:text-is("Open all sections")');
-  assert.equal(await page.locator('main details:not([open])').count(), 0);
+  assert.equal(await page.locator('main details.more:not([open])').count(), 0);
   await page.click('button:text-is("Close all sections")');
-  assert.equal(await page.locator('main details[open]').count(), 0);
+  assert.equal(await page.locator('main details.more[open]').count(), 0);
 
   /* on a phone nothing is squeezed to zero width or sticks out sideways */
   await page.setViewportSize({ width: 390, height: 844 });

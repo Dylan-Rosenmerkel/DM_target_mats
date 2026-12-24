@@ -255,6 +255,7 @@ function modelBands() {
           e: [e.e],
           lim: [-13, 9],
           lines: [{ y: 0, dash: '3 4' }],
+          read: READ_BANDS,
           file: `${m}-model-bands`,
         }),
         items([
@@ -290,6 +291,7 @@ function solarBox() {
             x: { label: 'Gap (eV)' },
             y: { label: 'Efficiency limit (%)', zero: true },
             vlines: [{ x: g, label: `${fmt(g, 3)} eV` }],
+            read: 'The best a solar cell of one material can do. With a small gap most of the energy of the light turns into heat, with a large one most of the light goes through. The best place is between.',
             file: 'solar-limit',
             height: 260,
           }),

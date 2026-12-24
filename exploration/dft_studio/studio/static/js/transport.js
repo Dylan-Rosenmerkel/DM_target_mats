@@ -10,6 +10,18 @@ const QUANTITY = {
   kappa: ['Heat carried', () => 'Heat conducted by the electrons (W/m K)'],
   mass: ['Mass', () => 'Mass that sets the mobility (mₑ)'],
 };
+const READ_TRANSPORT = {
+  seebeck:
+    'The voltage that one degree of difference drives, read against the number of carriers or the temperature. Negative means that electrons carry the current, positive that holes do. It is large when there are few carriers.',
+  mobility:
+    'How fast a carrier drifts in a given field. It falls when more vibrations or impurities stand in the way.',
+  sigma: 'How well the crystal conducts: the number of carriers times their mobility.',
+  power:
+    'What counts for making electricity from heat: a large voltage and a good conductor at once. The top of the curve is the best doping.',
+  kappa:
+    'The heat that the electrons carry along with the current. The vibrations of the atoms carry more on top of it.',
+  mass: 'The mass a free particle would need to answer a field as quickly as these carriers do. 1 is a free electron.',
+};
 /* constants of the material for the estimate: [key, label, hint] */
 const CONSTANTS = [
   [
@@ -74,6 +86,7 @@ function transportView(x, id) {
             y: { label: label(x), log: !!log && s[shown].every(v => v == null || v > 0) },
             vlines: [{ x: along === 'temperature' ? last.T : last.N }],
             hlines: shown === 'seebeck' ? [{ y: 0 }] : [],
+            read: READ_TRANSPORT[shown],
             file: `${id}-${shown}`,
             height: 290,
           })

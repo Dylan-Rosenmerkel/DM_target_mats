@@ -33,6 +33,15 @@ function motionFilm(d) {
   return box;
 }
 
+/* running mean of y over a span of x; the steps in x are even */
+function smooth(x, y, span) {
+  const n = Math.max(1, Math.round(span / 2 / (x[1] - x[0] || span)));
+  return y.map((_, i) => {
+    const part = y.slice(Math.max(0, i - n), i + n + 1);
+    return part.reduce((a, v) => a + v, 0) / part.length;
+  });
+}
+
 function motionView(d) {
   const x = d.extra.dynamics;
   const { t, T, E, total } = x.series;
@@ -45,11 +54,22 @@ function motionView(d) {
     'div.gap',
     motionFilm(d),
     chart({
-      series: [{ x: t, y: T, slot: 0 }],
+      series: [
+        { name: 'Every step', x: t, y: T, slot: 0, width: 1, opacity: 0.45 },
+        { name: 'Average over 0.2 ps', x: t, y: smooth(t, T, 0.2), color: 'var(--ink)', width: 2.4 },
+        {
+          name: `Wanted: ${fmt(x.target)} K`,
+          x: [t[0], t[t.length - 1]],
+          y: [x.target, x.target],
+          color: 'var(--s2)',
+          width: 1.6,
+          dash: '5 4',
+        },
+      ],
       x: { label: 'Time (ps)' },
       y: { label: 'Temperature (K)' },
       vlines: settled,
-      hlines: [{ y: x.target, label: `${fmt(x.target)} K` }],
+      read: 'The temperature comes from the speeds of the atoms. In a small cell it swings a lot, and that is normal. The thick line should stay near the dashed one.',
       file: id + '-temperature',
       height: 240,
     }),
@@ -60,12 +80,9 @@ function motionView(d) {
           series: [{ name: 'All atoms', x: x.w, y: x.dos, slot: 0 }, ...lines(x.parts, x.w, 1)],
           x: { label: 'Energy (meV)' },
           y: { label: 'States per meV and atom', lim: [0, null] },
+          read: 'Which energies the atoms vibrate with, taken from their speeds. Compare with the phonons at rest: what has moved down has become softer with heat, what is broad lives for a short time only.',
           file: id + '-vibrations',
         }),
-        h(
-          'p.muted.small',
-          'From the speeds of the atoms. Compare with the phonons at rest: what moves down has become softer with heat, what gets broad lives for a short time.',
-        ),
       ]),
       x.state !== 'molecule' &&
         more('Distances between neighbours', 'sharp peaks in a crystal, waves in a liquid', () => [
@@ -73,6 +90,7 @@ function motionView(d) {
             series: top ? [{ x: x.r, y: Object.values(x.g)[0], slot: 0 }] : lines(x.g, x.r),
             x: { label: 'Distance (Å)' },
             y: { label: 'Density of neighbours', lim: [0, null] },
+            read: 'How often two atoms are found at a given distance, compared with a random gas. Sharp peaks with nothing between them mean a crystal. Waves that die out mean a liquid.',
             file: id + '-distances',
           }),
           table(['Neighbours', 'Usual distance (Å)', 'How many'], x.near),
@@ -83,18 +101,20 @@ function motionView(d) {
             series: lines(x.spread, x.time),
             x: { label: 'Waiting time (ps)' },
             y: { label: 'Mean square distance (Å²)', lim: [0, null] },
+            read: 'How far an atom has moved after a waiting time, squared. A line that stays flat means that the atoms swing about their places. A line that keeps rising means that they wander.',
             file: id + '-spreading',
           }),
         ]),
       more('Energy', '', () =>
         chart({
           series: [
-            { name: 'Of position', x: t, y: E, slot: 0 },
-            { name: 'Together with the motion', x: t, y: total, slot: 1 },
+            { name: 'Potential energy', x: t, y: E, slot: 0 },
+            { name: 'With the energy of the motion', x: t, y: total, slot: 1 },
           ],
           x: { label: 'Time (ps)' },
           y: { label: 'Energy above the start (eV)' },
           vlines: settled,
+          read: 'The energy stored in the bonds, and the same with the energy of the motion added. After the start both should swing about a steady value.',
           file: id + '-energy',
         }),
       ),
@@ -136,6 +156,7 @@ function learnedView(d) {
         ].filter(q => q.x.length),
         x: { label: 'Time in the run (ps)' },
         y: { label: 'Error of a force (eV/Å)', log: true },
+        read: 'Each dot is a moment when the run asked DFT, and how far off the learned forces were. The line should fall quickly and stay low. The orange dots are checks made after the run.',
         file: d.job.id + '-learning',
         height: 240,
       }),

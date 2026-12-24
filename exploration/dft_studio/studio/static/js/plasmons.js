@@ -24,7 +24,7 @@ function plasmonCurve(x, id) {
     };
   });
   series.push({
-    name: x.plasmon ? 'Broken up' : 'Loss peak, no plasmon',
+    name: x.plasmon ? 'No plasmon any more' : 'Loss peak, no plasmon',
     x: gone.map(v => keV(v.q)),
     y: gone.map(v => v.E),
     points: true,
@@ -42,6 +42,7 @@ function plasmonCurve(x, id) {
     series,
     x: { label: 'Momentum (keV)', lim: [0, null] },
     y: { label: 'Energy (eV)', lim: [0, 1.2 * top] },
+    read: 'The energy of the plasmon at each momentum. A coloured dot is a real plasmon. A grey dot is only the highest point of the loss: there the plasmon has broken up into single electrons. Dark matter from the halo can only reach what lies below the dashed line.',
     file: id + '-plasmon',
     height: 320,
   });
@@ -64,6 +65,7 @@ function plasmonShapes(x, id) {
         })),
         x: { label: 'Energy (eV)', lim: [0, Math.min(s.w[s.w.length - 1], Math.max(2, 2 * top))] },
         y: { label: 'Energy loss', zero: true },
+        read: 'The same electrons in three shapes. At a flat surface and in a small sphere they swing at a lower energy than inside the crystal.',
         file: id + '-shapes',
         height: 300,
       }),
@@ -136,7 +138,8 @@ function plasmonView(d) {
                 x: a.map.q.map(q => q * 1.973269804),
                 y: a.map.w,
                 z: a.map.z,
-                max: a.map.max,
+                max: Math.max(...x.lines.map(b => (b.map ? b.map.max : 0))), // one scale for all directions
+                read: 'Momentum handed over to the right, energy upwards. Dark means that the crystal takes that pair readily. The dark band is the plasmon; where it fades and widens, the plasmon falls apart into single electrons.',
                 xlabel: 'Momentum (keV)',
                 ylabel: 'Energy (eV)',
                 zlabel: x.layer ? 'Loss per layer' : 'Im(−1/ε)',

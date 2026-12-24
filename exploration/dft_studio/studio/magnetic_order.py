@@ -9,7 +9,7 @@ from . import magnetism as M
 from . import structures as S
 
 SMALL = 0.3  # Bohr magnetons: below this an atom counts as non-magnetic
-SPIN_WAVE_POINTS = 90
+SPIN_WAVE_POINTS = 300
 
 
 def _atoms(run):

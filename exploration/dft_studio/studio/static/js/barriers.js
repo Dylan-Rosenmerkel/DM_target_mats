@@ -74,8 +74,9 @@ function barrierView(d) {
     );
   };
   const top = x.pictures.pass == null ? null : x.pictures.s[x.pictures.pass];
-  const rate = (y, label, file) =>
+  const rate = (y, label, file, read) =>
     chart({
+      read,
       series: [{ x: x.T, y, slot: 0 }],
       x: { label: 'Temperature (K)' },
       y: { label, log: true, lim: [Math.max(1e-12, Math.min(...y.filter(v => v > 0))), Math.max(...y)] },
@@ -87,11 +88,12 @@ function barrierView(d) {
     chart({
       series: [
         { name: 'Along the path', x: x.curve.s, y: x.curve.E, slot: 0 },
-        { name: 'Computed pictures', x: x.pictures.s, y: x.pictures.E, slot: 0, points: true },
+        { name: 'Computed', x: x.pictures.s, y: x.pictures.E, slot: 0, points: true },
       ],
       x: { label: 'Way of the atoms (Å)' },
       y: { label: 'Energy above the start (eV)' },
-      vlines: top == null ? [] : [{ x: top, label: 'the pass' }],
+      vlines: top == null ? [] : [{ x: top, label: 'top of the way' }],
+      read: 'The energy while the atoms move from one resting place to the next. The top is the pass: its height decides how often the atoms get across. Each dot is one computed arrangement.',
       file: d.job.id + '-path',
       height: 300,
     }),
@@ -103,7 +105,12 @@ function barrierView(d) {
     h(
       'div.stack',
       more('Hops against temperature', x.once ? `one a second at ${fmt(x.once, 3)} K` : '', () =>
-        rate(x.rate, 'Hops per second', '-hops'),
+        rate(
+          x.rate,
+          'Hops per second',
+          '-hops',
+          'How often one atom gets across at each temperature. Every step on the axis is a large factor: a little warmth makes a great difference.',
+        ),
       ),
       x.diffusion &&
         more('Diffusion against temperature', 'by hops of this kind', () =>

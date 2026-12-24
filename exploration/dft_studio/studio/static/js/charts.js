@@ -1,13 +1,14 @@
-/* One line/scatter chart used everywhere: crosshair, legend that switches series, drag to zoom, table view, CSV/SVG/PNG export. */
+/* One line/scatter chart used everywhere: crosshair, legend that switches series, drag to zoom, table view, CSV/SVG/PNG export.
+   o.read says in a few plain words what is drawn and what to look for; every chart has it, closed at first. */
 'use strict';
 const slot = i => `var(--s${(i % 8) + 1})`;
 const NC = { l: 62, r: 14, t: 10, b: 44 };
-function niceTicks(a, b, n) {
+function niceTicks(a, b, n, whole = false) {
   const span = b - a;
   if (!(span > 0)) return [a];
-  const s0 = span / n;
+  const s0 = whole ? Math.max(1, span / n) : span / n;
   const p = 10 ** Math.floor(Math.log10(s0));
-  const s = [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= s0 * 0.999);
+  const s = (whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(m => m * p).find(v => v >= s0 * 0.999);
   const out = [];
   for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-9; v += s)
     out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
@@ -22,6 +23,23 @@ function logTicks(a, b, n) {
   if (out.length < 2) return niceTicks(a, b, 4);
   return out;
 }
+const howToRead = text => text && h('details.read', h('summary', 'How to read this'), h('p', text));
+/* two curves of the same shape hide each other: the later one is dashed, so that both colours are seen */
+function dashHidden(series, y) {
+  const plain = series.filter(s => s.y && !s.points && !s.dash && !s.area && s.on);
+  if (plain.length > 3) return;
+  plain.forEach((s, i) => {
+    for (const t of plain.slice(0, i)) {
+      if (s.x.length !== t.x.length || s.x.some((v, k) => v !== t.x[k])) continue;
+      let [low, high] = [Infinity, -Infinity];
+      for (const v of [...s.y, ...t.y].map(y))
+        if (isFinite(v)) [low, high] = [Math.min(low, v), Math.max(high, v)];
+      const near = 0.015 * (high - low);
+      const same = s.y.filter((v, k) => v === t.y[k] || Math.abs(y(v) - y(t.y[k])) <= near).length;
+      if (same > 0.88 * s.y.length) s.dash = '7 5';
+    }
+  });
+}
 function chart(o) {
   const box = h('div.chart');
   const series = o.series
@@ -33,6 +51,7 @@ function chart(o) {
   const ly = v => (Y.log ? Math.log10(v) : v);
   const fx = o.fmtx || (v => fmt(v, 4));
   const fy = o.fmty || (v => fmt(v, 4));
+  dashHidden(series, ly);
   let zoom = null;
   let W = 0;
   const H = o.height || 270;
@@ -93,7 +112,7 @@ function chart(o) {
       h('button', { title: 'Download as picture', onclick: png }, 'PNG'),
     ),
   );
-  box.append(wrap);
+  box.append(wrap, howToRead(o.read) || '');
   wrap.append(tip);
   let svg = null;
   const vis = () => series.filter(s => s.on);
@@ -135,13 +154,13 @@ function chart(o) {
     const p = (y1 - y0 || Math.abs(y1) * 0.1 || 1) * 0.06;
     const base = Y.zero && y0 >= 0 && !Y.log;
     y0 = base ? 0 : y0 - p;
-    y1 += p;
+    y1 += (o.vlines || []).some(l => l.label) ? 2.4 * p : p; // names of lines stand above the curves
     if (Y.lim) [y0, y1] = [Y.lim[0] == null ? y0 : ly(Y.lim[0]), Y.lim[1] == null ? y1 : ly(Y.lim[1])];
     if (zoom && zoom.y) [y0, y1] = zoom.y;
     if (x1 === x0) {
       x0 -= 0.5;
       x1 += 0.5;
-    } else if (!zoom && !X.lim && !X.ticks && L.some(s => s.points)) {
+    } else if (!zoom && !X.lim && (!X.ticks || X.plain) && L.some(s => s.points)) {
       /* room for the first and the last marker */
       const d = 0.015 * (x1 - x0);
       x0 -= d;
@@ -198,7 +217,7 @@ function chart(o) {
       ? X.ticks.filter(([v]) => lx(v) >= x0 - 1e-9 && lx(v) <= x1 + 1e-9)
       : (X.log
           ? logTicks(x0, x1, Math.max(3, Math.round(w / 74)))
-          : niceTicks(x0, x1, Math.max(2, Math.round(w / 84))).filter(v => !X.whole || Number.isInteger(v))
+          : niceTicks(x0, x1, Math.max(2, Math.round(w / 84)), X.whole)
         ).map(v => [X.log ? 10 ** v : v, null]);
     const tl = v => {
       if (Math.abs(v - Math.round(v)) < 1e-6) {
@@ -223,9 +242,9 @@ function chart(o) {
         g.append(
           T(
             b.x0 != null ? sx((b.x0 + b.x1) / 2) : m.l + (b.at === 'left' ? 6 : w - 6),
-            b.x0 != null ? m.t + 13 : a.y + a.height / 2 + 4,
+            b.x0 != null ? m.t + 13 : a.height > 22 ? a.y + 15 : a.y - 5,
             b.label,
-            { 'text-anchor': b.x0 != null ? 'middle' : b.at === 'left' ? 'start' : 'end' },
+            { 'text-anchor': b.x0 != null ? 'middle' : b.at === 'left' ? 'start' : 'end', ...HALO },
           ),
         );
     }
@@ -248,13 +267,14 @@ function chart(o) {
     for (const [v, t] of order) {
       const x = sx(v);
       if (X.ticks) {
-        g.append(
-          h(
-            'line',
-            { x1: x, x2: x, y1: m.t, y2: m.t + hh, stroke: 'var(--axis)', 'stroke-width': 0.8 },
-            h('title', String(t)),
-          ),
-        );
+        if (!X.plain)
+          g.append(
+            h(
+              'line',
+              { x1: x, x2: x, y1: m.t, y2: m.t + hh, stroke: 'var(--axis)', 'stroke-width': 0.8 },
+              h('title', String(t)),
+            ),
+          );
         const half = 3.6 * String(t).length + 2;
         const at = Math.max(half, Math.min(W - half, x));
         if (taken.some(([a, b]) => at + half > a && at - half < b)) continue;
@@ -264,7 +284,9 @@ function chart(o) {
       }
       if (x - last < (X.name ? 58 : 24)) continue;
       last = x;
-      g.append(T(x, m.t + hh + 18, X.name ? X.name(v) : X.log ? tl(Math.log10(v)) : fmt(v, 4)));
+      const text = X.name ? X.name(v) : X.log ? tl(Math.log10(v)) : fmt(v, 4);
+      const half = 3.8 * text.length;
+      g.append(T(Math.max(half, Math.min(W - half, x)), m.t + hh + 18, text));
     }
     g.append(h('line', { x1: m.l, x2: m.l + w, y1: m.t + hh, y2: m.t + hh, stroke: 'var(--axis)' }));
     if (X.label) g.append(T(m.l + w / 2, H - 4, X.label));
@@ -652,6 +674,7 @@ function bars(rows, o = {}) {
         h('span.num', v == null ? '–' : fmt(v, 3) + (o.unit ? ' ' + o.unit : '')),
       ]),
     ),
+    howToRead(o.read),
   );
 }
 /* colour map z[ix][iy] over two axes; one hue, light to dark (the reverse on a dark page). o: {x, y, z, xlabel, ylabel, zlabel, title, max, log, height, on(ix)} */
@@ -796,6 +819,7 @@ function heat(o) {
       h('span', fmt(top, 3)),
       o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
     ),
+    howToRead(o.read) || '',
   );
   const ro = new ResizeObserver(draw);
   ro.observe(wrap);

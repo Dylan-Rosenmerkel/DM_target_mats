@@ -36,7 +36,7 @@ const GOAL_OPTIONS = {
     ['film_reach', 'Largest change of length (%)', 4, 'In both directions.'],
   ],
   dos: [
-    ['width', 'Broadening (eV)', 0.1, 'Each state becomes a Gaussian of this width.'],
+    ['width', 'Broadening (eV)', 0.05, 'Each state becomes a Gaussian of this width.'],
     ['emax', 'Highest energy above the gap (eV)', 10, ''],
   ],
   relax: [['max_steps', 'Stop after this many steps', 60, '']],

@@ -70,6 +70,7 @@ function hullPlot(x, id) {
       .map(p => ({ x: at(p), y: p.formation, dy: 21, text: subscripts(p.text), halo: true })),
     fmtx: v => `${fmt(100 * v, 3)} % ${b}`,
     margin: { l: 62, r: 22, t: 14, b: 44 },
+    read: 'Each dot is a compound, placed by its share of the second element. The lower it lies, the more energy it gains from forming. Compounds on the line are stable; those above it can gain energy by falling apart into the ones on the line next to them.',
     file: id + '-hull',
     height: 340,
   });
@@ -181,6 +182,9 @@ function hullTriangle(x) {
           ),
       ),
       g,
+      howToRead(
+        `Each corner is a pure element, and each dot a compound: the closer to a corner, the more of that element it holds. Dots at the corners of the small triangles are stable. A crystal of any other composition gains energy by falling apart into the three stable phases at the corners of the triangle around it.`,
+      ),
     ),
     tip,
   );

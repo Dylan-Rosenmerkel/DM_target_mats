@@ -26,6 +26,7 @@ function pairLevels(L, id) {
     },
     y: { label: 'Energy of the pair (eV)', lim: [L[0].E - 0.15 * room, edge + 0.15 * room] },
     hlines: [{ y: edge, label: `${fmt(edge, 4)} eV: electron and hole apart` }],
+    read: 'Each bar is an electron and a hole bound to each other. The further a bar lies below the dashed line, the tighter the pair. Light makes only the bright ones directly.',
     file: id + '-pairs',
     height: 300,
     tipx: () => '',

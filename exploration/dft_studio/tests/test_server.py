@@ -206,3 +206,33 @@ def test_every_name_of_the_page_is_declared_once():
                 where.setdefault(name, []).append(os.path.basename(path))
     assert len(where) > 300
     assert {n: files for n, files in where.items() if len(files) > 1} == {}
+
+
+def calls(text, name):
+    """Every call name(...) of a script, from the name to its closing bracket."""
+    for m in re.finditer(rf'(?<!function )\b{name}\(', text):
+        depth, quote, i = 1, None, m.end()
+        while depth:
+            c = text[i]
+            if quote:
+                i += c == '\\'
+                quote = None if c == quote else quote
+            elif c in '\'"`':
+                quote = c
+            else:
+                depth += (c in '([{') - (c in ')]}')
+            i += 1
+        yield text[m.start() : i]
+
+
+def test_every_chart_says_how_to_read_it():
+    found, silent = 0, []
+    for path in sorted(glob.glob(os.path.join(server.STATIC, 'js', '*.js'))):
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        for name in ('chart', 'heat'):
+            for call in calls(text, name):
+                found += 1
+                if not re.search(r'\bread\b', call):
+                    silent.append((os.path.basename(path), call[:80]))
+    assert found > 60 and silent == []

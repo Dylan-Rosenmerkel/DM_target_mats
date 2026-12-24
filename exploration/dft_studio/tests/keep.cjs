@@ -25,7 +25,9 @@ const { chromium } = require('playwright');
   const mass = page => page.locator('label:has-text("Dark-matter mass") input');
   const earlier = async page => {
     await page.click('summary:has-text("Earlier results")');
-    return page.locator('details:has(summary:has-text("Earlier results")) button:text-is("Open")');
+    const list = page.locator('details:has(summary:has-text("Earlier results")) button:text-is("Open")');
+    await list.first().waitFor(); // the list is written when it is opened
+    return list;
   };
 
   let page = await open('rates');

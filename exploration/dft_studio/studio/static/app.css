@@ -1675,6 +1675,30 @@ div:has(> .chart) + p {
   border: 0;
   border-radius: 50%;
 }
+/* what a picture shows, in plain words: closed until someone asks */
+.read {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  color: var(--ink2);
+}
+.read > summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+  padding: 2px 0;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.read > summary::-webkit-details-marker {
+  display: none;
+}
+.read > summary:hover {
+  color: var(--ink);
+}
+.read > p {
+  margin: 4px 0 0;
+  max-width: 68ch;
+}
 .tip {
   position: absolute;
   pointer-events: none;
@@ -2375,6 +2399,7 @@ dialog.seek .keys kbd {
 @media print {
   #nav,
   .tools,
+  .read,
   button:not(.ranks button),
   .viewer .bar {
     display: none !important;

@@ -257,6 +257,12 @@ function lifted(x, e) {
   const cut = (L, fill) => L.flatMap((v, i) => (gaps.includes(i) ? [fill(i), v] : [v]));
   return { x: cut(x, i => x[i]), e: e.map(s => cut(s, () => none)) };
 }
+const READ_BANDS =
+  'Each line is a band: the energies an electron can have at each momentum. The letters are corners and centres of the Brillouin zone. Blue bands are filled and orange ones empty where the page can tell them apart; the space between them is the gap. A steep band means a light, fast electron, a flat one a heavy, slow electron.';
+const READ_TWICE =
+  'Each line is a band: the energies an electron can have at each momentum. The bands are drawn twice.';
+const READ_VIBRATIONS =
+  'Each line is a way the atoms can vibrate, from long waves at Γ to short ones at the corners. Lines that start at zero are sound, and their slope is its speed. A line below zero would mean that the crystal does not hold in this shape.';
 /* band lines: {x, ticks, e[spin][k][band], ref, lim, unit, title, file, over: {name, x, e[k][band]}} */
 function bandChart(b) {
   b = { ...b, ...lifted(b.x, b.e) };
@@ -310,6 +316,7 @@ function bandChart(b) {
     bands: b.shade || [],
     texts,
     title: b.title,
+    read: b.read || READ_BANDS,
     file: b.file || 'bands',
     height: b.height || 380,
     tipx: () => '',
@@ -337,6 +344,14 @@ function bandWindow(r) {
 const arrows = t => t.replace(/\[.*\]/, x => x.replace(/ /g, '\u00a0'));
 
 /* ---- one section per kind of result: drawn from the same dictionary the numbers come from */
+const READ_OPTICS = {
+  elf: 'How strongly the crystal takes energy from light or from a passing particle. The highest peak is usually the plasmon: all outer electrons swinging together.',
+  eps: 'How the electrons answer an electric field that swings at each photon energy. The imaginary part is what is absorbed. Where the real part goes through zero from below, the crystal can swing by itself: a plasmon.',
+  alpha:
+    'How quickly light dies out inside the crystal. At 10⁴ per cm it reaches about a thousandth of a millimetre deep. Below the gap there is nothing that could absorb it.',
+  n: 'n tells how much slower light travels in the crystal, and so how strongly it is bent. k tells how quickly it dies out.',
+  R: 'The share of light that a flat, clean surface sends back when it is hit straight on.',
+};
 const DRAW = {
   bands(r, d) {
     const win = bandWindow(r);
@@ -369,6 +384,11 @@ const DRAW = {
           file: `${d.job.id}-${k}`,
           names: w ? ['Direct calculation'] : old ? ['GW'] : null,
           over: w ? { name: 'From the Wannier functions', x: w.x, e: w.e } : old && before(b),
+          read: w
+            ? `${READ_TWICE} Solid: the calculation. Dashed: what the Wannier functions make of it. Where the two lie on each other, the Wannier functions can stand in for the full calculation. They cover only the bands they were made for.`
+            : old && before(b)
+              ? `${READ_TWICE} Dashed: before. Solid: after GW, which counts how the other electrons shield each one. The space between filled and empty bands grows; that is usually closer to a measured gap.`
+              : null,
         }),
       );
     };
@@ -409,26 +429,30 @@ const DRAW = {
         'The orbital curves count the charge inside a small sphere around each atom, so they add up to less than the total. The rest lies between the atoms.',
       orbitals: 'The orbital curves are the shares of atomic orbitals in each state.',
     };
+    const seen = [Math.max(x.e[0], -14), Math.min(x.e[x.e.length - 1], 10)];
+    const highest = y => y.reduce((m, v, i) => (x.e[i] >= seen[0] && x.e[i] <= seen[1] && v > m ? v : m), 0);
+    const whole = Math.max(...x.total.map(highest));
+    /* orbitals that hardly show are switched off at first: their names stay in the legend */
     const picture = chart({
       series: [
         ...total,
-        ...parts.map(([n, y], i) => ({ name: n, x: x.e, y, slot: (i % 6) + 2, width: 1.6, hidden: i > 5 })),
+        ...parts.map(([n, y], i) => ({
+          name: n,
+          x: x.e,
+          y,
+          slot: (i % 6) + 2,
+          width: 1.6,
+          hidden: i > 5 || highest(y) < 0.06 * whole,
+        })),
       ],
-      x: { label: 'Energy (eV)', lim: [Math.max(x.e[0], -14), Math.min(x.e[x.e.length - 1], 10)] },
+      x: { label: `Energy from the ${g.metal ? 'Fermi level' : 'top of the filled bands'} (eV)`, lim: seen },
       y: { label: 'States per eV and cell', zero: true },
       vlines: g.metal ? [{ x: 0, label: 'Fermi level' }] : [],
+      read: 'How many states the electrons can have at each energy. High means many states. Where the line is at zero there are none: that is a gap. The thin lines tell which orbitals the states belong to. Click a name to show or hide its line.',
       file: d.job.id + '-dos',
       height: 330,
     });
-    return h(
-      'div',
-      picture,
-      h(
-        'p.muted.small',
-        g.metal ? '' : 'Zero is the top of the filled bands. ',
-        parts.length > 0 && (HOW[x.how] || ''),
-      ),
-    );
+    return h('div', picture, h('p.muted.small', parts.length > 0 && (HOW[x.how] || '')));
   },
   optics(r, d) {
     const O = d.extra.optics;
@@ -477,6 +501,7 @@ const DRAW = {
             lim: [0, ['elf', 'eps'].includes(k) ? Math.min(40, O.w[O.w.length - 1]) : 12],
           },
           y: { label, log, span: 5 },
+          read: READ_OPTICS[k],
           file: `${d.job.id}-${k}`,
           height: 320,
         }),
@@ -498,6 +523,8 @@ const DRAW = {
   kernels(r, d) {
     const t = r.tddft;
     const box = h('div');
+    /* the free electrons of a metal answer to slow fields without limit; the curve may leave the picture there */
+    const free = (r.gap || {}).metal;
     const NAME = {
       RPA: 'RPA',
       ALDA: 'TDDFT local',
@@ -505,22 +532,35 @@ const DRAW = {
       Bootstrap: 'TDDFT bootstrap',
       BSE: 'Bethe-Salpeter',
     };
-    const draw = k =>
+    const draw = k => {
+      const series = d.extra.kernels.map((n, i) => ({
+        name: NAME[n],
+        x: t.kernels[n].w || t.w,
+        y: Object.values(t.kernels[n]).find(v => v && v[k])[k],
+        slot: i,
+      }));
+      const over = free && k === 'eps2';
+      const most = Math.max(...series.flatMap(s => s.y.filter((_, i) => s.x[i] > 1 && s.x[i] < 12)));
       clear(
         box,
         chart({
-          series: d.extra.kernels.map((n, i) => ({
-            name: NAME[n],
-            x: t.kernels[n].w || t.w,
-            y: Object.values(t.kernels[n]).find(v => v && v[k])[k],
-            slot: i,
-          })),
+          series,
           x: { label: 'Energy (eV)', lim: [0, k === 'elf' ? 40 : 12] },
-          y: { label: k === 'elf' ? 'Loss function Im(−1/ε)' : 'Absorption Im ε', zero: true },
+          y: {
+            label: k === 'elf' ? 'Loss function Im(−1/ε)' : 'Absorption Im ε',
+            zero: true,
+            lim: over ? [0, 1.1 * most] : null,
+          },
+          read:
+            'The same spectrum with and without the pull between the excited electron and the hole it leaves behind. RPA leaves it out. Where the curves differ, that pull matters.' +
+            (over
+              ? ' Close to zero energy the free electrons of the metal answer, far more strongly than fits into the picture.'
+              : ''),
           file: `${d.job.id}-kernels-${k}`,
           height: 320,
         }),
       );
+    };
     draw('eps2');
     return h(
       'div',
@@ -560,6 +600,7 @@ const DRAW = {
             label: k === 'sigma_Mb' ? 'Absorption cross section (Mb)' : 'Oscillator strength per eV',
             zero: true,
           },
+          read: 'Each peak is a colour of light that lifts an electron of the molecule to a higher level. The higher the peak, the more light it takes. Where two curves are drawn, the step between them shows how much the pull between electron and hole matters.',
           file: `${d.job.id}-spectrum`,
           height: 330,
         }),
@@ -594,6 +635,7 @@ const DRAW = {
           x: { label: 'Energy (eV)', lim: [0, 45] },
           y: { label: 'Loss function', zero: true },
           title: `At ${fmt(keV[i], 3)} keV (${fmt(M.q[i], 3)} per Å)`,
+          read: 'How strongly the material takes energy from a particle that hands over this momentum. It is one upright cut through the map above.',
           file: `${d.job.id}-loss-q`,
           height: 230,
         }),
@@ -609,6 +651,7 @@ const DRAW = {
         xlabel: 'Momentum (keV)',
         ylabel: 'Energy (eV)',
         zlabel: 'Im(−1/ε)',
+        read: 'A particle that hits the material hands over some momentum (across) and some energy (up). Dark means that the material takes that pair readily.',
         ymax: 50,
         on: at,
       }),
@@ -626,6 +669,7 @@ const DRAW = {
       })),
       x: { label: 'Energy (eV)' },
       y: { label: 'Loss function Im(−1/ε)', zero: true },
+      read: 'How strongly the crystal takes energy from a fast electron or another particle. The highest peak is usually the plasmon: all outer electrons swinging together.',
       file: d.job.id + '-loss',
       height: 320,
     });
@@ -691,6 +735,7 @@ const DRAW = {
         ticks: p.ticks,
         e: [p.freq_meV],
         unit: 'Energy (meV)',
+        read: READ_VIBRATIONS,
         file: d.job.id + '-phonons',
         height: 340,
         lines: zero ? [{ y: 0, label: 'below: unstable' }] : [],
@@ -713,8 +758,9 @@ const DRAW = {
         more('Density of vibrations', 'how many modes at each energy', () =>
           chart({
             series: [{ x: p.dos.e_meV, y: p.dos.dos, area: true }],
-            x: { label: 'Energy (meV)' },
+            x: { label: 'Energy (meV)', lim: zero ? null : [0, null] },
             y: { label: 'Modes per meV and cell', zero: true },
+            read: 'How many ways to vibrate there are at each energy. Low energies are sound, where neighbouring atoms move together. High energies are vibrations of neighbours against each other.',
             file: d.job.id + '-phonon-dos',
           }),
         ),
@@ -726,6 +772,7 @@ const DRAW = {
             ],
             x: { label: 'Temperature (K)' },
             y: { label: 'J per K and mol of cells', zero: true },
+            read: 'The heat capacity is the heat that warms the crystal by one degree. It starts at zero, because a cold crystal cannot take small portions of energy, and levels off when every vibration takes part. The entropy counts how many ways to vibrate are open.',
             file: d.job.id + '-thermal',
           }),
         ),
@@ -754,6 +801,7 @@ const DRAW = {
           })),
           x: { label: 'Energy (meV)' },
           y: { label: k === 'elf' ? 'Loss function Im(−1/ε)' : k === 'eps2' ? 'Absorption Im ε' : 'Re ε' },
+          read: 'The answer of the vibrating atoms to a slowly changing electric field. A peak is a vibration that light, or a passing particle, can set off.',
           file: `${d.job.id}-infrared-${k}`,
           height: 300,
         }),
@@ -850,10 +898,10 @@ const DRAW = {
         x: { label: 'Energy before (eV, from the highest filled state)' },
         y: { label: 'Shift by GW (eV)' },
         hlines: [{ y: 0, fit: true }],
+        read: 'One dot for each state: how far GW moves it, against its energy before. The step at zero is what opens the gap.',
         file: d.job.id + '-gw-shifts',
         height: 280,
       }),
-      h('p.muted.small', 'One dot per state and k-point. The step at zero is what opens the gap.'),
     );
   },
   migdal(r, d) {
@@ -883,6 +931,7 @@ const DRAW = {
           x: { label: 'Energy given to the electrons (eV)' },
           y: { label: `Chance per eV, at a recoil of ${x.recoil} eV`, log: true, span: 5 },
           vlines: [{ x: x.two, label: 'two electrons' }],
+          read: 'When a nucleus is hit, its electrons can be shaken loose. The curve is the chance that they take a given energy, for one recoil. It falls steeply, so most events carry one or two electrons.',
           file: d.job.id + '-migdal',
           height: 300,
         }),
@@ -963,6 +1012,7 @@ const DRAW = {
         e: [w.E],
         unit: 'Energy (meV)',
         lim: [0, 1.08 * w.top],
+        read: 'A spin wave is a ripple in the order of the moments. The line gives its energy for every wavelength. Where it starts above zero at Γ, the moments hold on to a direction in the crystal. The higher the line, the stronger the order.',
         file: d.job.id + '-spin-waves',
         height: 300,
       }),
@@ -989,6 +1039,7 @@ const DRAW = {
       x: { label: 'Volume of the cell (Å³)' },
       y: { label: 'Energy above the lowest (meV)' },
       vlines: e.V0 ? [{ x: e.V0, label: 'Lowest energy' }] : [],
+      read: 'The energy of the crystal when it is squeezed and stretched. The lowest point is the size it takes by itself. The narrower the valley, the harder the crystal.',
       file: d.job.id + '-eos',
       height: 280,
     });
@@ -1024,21 +1075,24 @@ const DRAW = {
       const P = c[k] || [];
       if (!P.length) return null;
       const last = P[P.length - 1];
+      const at = P.map(p => [X(p), fmt(X(p), 5)]);
       return h(
         'div',
         chart({
           series: [{ x: P.map(X), y: P.map(p => 1000 * (p[1] - last[1])), points: true, line: true }],
-          x: { label },
+          x: { label, ticks: at, plain: true },
           y: { label: 'Energy change (meV/atom)' },
           bands: [{ y0: -1, y1: 1, label: '±1 meV', at: 'left' }],
+          read: 'Each point is one calculation. When the points stop moving, a finer setting changes nothing any more. The shaded strip is one thousandth of an eV per atom, good enough for most purposes.',
           file: `${d.job.id}-${k}`,
           height: 230,
         }),
         P.some(p => p[2] != null) &&
           chart({
             series: [{ x: P.map(X), y: P.map(p => p[2]), points: true, line: true, slot: 1 }],
-            x: { label },
+            x: { label, ticks: at, plain: true },
             y: { label: 'Gap (eV)' },
+            read: 'The gap with the same settings. It often settles earlier or later than the energy, so look at both.',
             file: `${d.job.id}-${k}-gap`,
             height: 200,
           }),
@@ -1128,13 +1182,10 @@ const DRAW = {
         vlines: s.levels
           .filter(l => l.above_vbm > 0 && l.above_vbm < Eg)
           .map(l => ({ x: l.above_vbm, label: `(${l.from}/${l.to})` })),
+        read: 'Each dashed line is the defect with one charge; its slope is that charge. The defect takes the charge whose line is lowest, drawn bold. Where two lines cross the charge changes: that is a level in the gap. A level close to the left edge gives holes (an acceptor), one close to the right edge gives electrons (a donor), and one near the middle catches both.',
         file: d.job.id + '-defect',
         height: 320,
       }),
-      h(
-        'p.muted.small',
-        'The lowest line is the charge state the defect takes. It changes where lines cross: those are the levels.',
-      ),
     );
   },
   barrier: (r, d) => barrierView(d),
@@ -1155,6 +1206,7 @@ const potential = (r, d, x, marks) =>
     x: { label: 'Position across the layers (Å)' },
     y: { label: 'Potential (eV)' },
     vlines: marks.map(([z, t]) => ({ x: z, label: t })),
+    read: 'The potential an electron feels on its way across the layers. The thin line goes up and down with every layer of atoms. The thick one averages that away: its level tells how the two sides, or the crystal and the vacuum, lie to each other.',
     file: d.job.id + '-potential',
     height: 300,
   });
@@ -1391,13 +1443,10 @@ function couplingChart(c, x, id) {
       series: [{ x: w, y: a2f, area: true }],
       x: { label: 'Energy of the vibration (meV)' },
       y: { label: 'Eliashberg function α²F', zero: true },
+      read: 'High where vibrations couple strongly to the electrons at the Fermi level. Low energies count more for the coupling, high energies more for the temperature.',
       file: id + '-a2f',
       height: 260,
     }),
-    h(
-      'p.muted.small',
-      'High where vibrations couple strongly to the electrons at the Fermi level. Low energies count more for the coupling, high energies more for the temperature.',
-    ),
     h(
       'div.stack',
       more('Where the coupling comes from', 'added up from low to high energy', () =>
@@ -1405,6 +1454,7 @@ function couplingChart(c, x, id) {
           series: [{ x: w, y: lam }],
           x: { label: 'Energy of the vibration (meV)' },
           y: { label: 'Coupling λ up to this energy', zero: true },
+          read: 'The coupling added up from the left. A steep rise marks the vibrations that do most of the work. The value at the right end is the whole coupling.',
           file: id + '-lambda',
           height: 240,
         }),
@@ -1416,13 +1466,10 @@ function couplingChart(c, x, id) {
             series: [{ x: x.by_mu.map(p => p[0]), y: x.by_mu.map(p => p[1]) }],
             x: { label: 'Coulomb pseudopotential μ*' },
             y: { label: 'Critical temperature (K)', zero: true },
+            read: 'The Coulomb pseudopotential stands for the repulsion between the electrons. It is not computed; 0.10 to 0.13 is usual. If the critical temperature has been measured, read off the value that gives it.',
             file: id + '-mu',
             height: 240,
           }),
-          h(
-            'p.muted.small',
-            'μ* stands for the repulsion between the electrons. It is not computed; 0.10 to 0.13 is usual. If Tc has been measured, read off the μ* that reproduces it.',
-          ),
         ),
       ),
       more('The width of the Fermi surface', 'is the coupling converged?', () =>
@@ -1430,7 +1477,7 @@ function couplingChart(c, x, id) {
           'div',
           chart({
             series: [
-              { name: 'Used', x: c.width_eV, y: x.by_width, points: true, line: true },
+              { name: 'Corrected', x: c.width_eV, y: x.by_width, points: true, line: true },
               x.corrected && {
                 name: 'Before the correction',
                 x: c.width_eV,
@@ -1441,17 +1488,11 @@ function couplingChart(c, x, id) {
             ].filter(Boolean),
             x: { label: 'Width (eV)' },
             y: { label: 'Coupling λ', zero: true },
-            vlines: [{ x: x.width_eV, label: 'used' }],
+            vlines: [{ x: x.width_eV, label: 'used here' }],
+            read: `Too narrow a width sees single k-points, too wide a one washes out the Fermi surface. The flat part between them is the answer.${x.corrected ? ' The correction counts the pairs of electrons at the Fermi level again on a much denser grid, following Koretsune and Arita (2017).' : ''}`,
             file: id + '-width',
             height: 240,
           }),
-          h(
-            'p.muted.small',
-            'Too narrow a width sees single k-points, too wide a one washes out the Fermi surface. The plateau between them is the answer.' +
-              (x.corrected
-                ? ' The correction counts the pairs of electrons at the Fermi level again on a much denser grid, following Koretsune and Arita (2017).'
-                : ''),
-          ),
           table(
             [
               'Width (eV)',
@@ -1502,6 +1543,7 @@ function neighbourTool(spectrum, x, id) {
           x: { label: 'Energy (meV)' },
           y: { label: 'α²F' },
           hlines: [{ y: 0 }],
+          read: 'The same function as above, alone and with the neighbour next to it. Where a curve goes below zero, the neighbour makes the electrons push each other apart at that energy instead of pairing them.',
           file: id + '-neighbour',
           height: 260,
         }),
@@ -1594,14 +1636,11 @@ function parityChart(t, x, id) {
       x: { ticks: kinds.map((p, i) => [i, label(p)]), lim: [-0.5, kinds.length - 0.5], label: 'Momentum' },
       y: { label: 'Energy (eV)', lim: [-6, 6] },
       hlines: [{ y: 0 }],
+      read: 'Each bar is a level at one of the special momenta, coloured by how its wave behaves when the crystal is turned inside out: even stays the same, odd changes its sign. The dashed line is the middle of the gap: levels below it are filled. Counting the odd ones among them gives the topological class.',
       file: id + '-parities',
       height: 330,
       tipx: () => '',
     }),
-    h(
-      'p.muted.small',
-      'The dashed line is the middle of the gap at each momentum: levels below are filled, levels above are empty.',
-    ),
   );
 }
 
@@ -1635,6 +1674,7 @@ function flowChart(t, id) {
         ],
         x: { label: `Momentum k${'₁₂₃'[p.across]}, from 0 to ½` },
         y: { label: 'Position in the cell', lim: [0, 1] },
+        read: 'Each dot is the place in the cell where an electron sits on average, while the momentum goes from one side to the other. If the dots wind from one end of the cell to the other, the crystal is topological. The second curve marks the widest empty space and is used for counting.',
         file: `${id}-flow-${n}`,
         height: 320,
       }),
@@ -1765,6 +1805,13 @@ async function structureFromRun(id) {
 }
 
 /* ---- relaxations: the forces and the energy step by step, and the atoms of one step */
+const READ_STEPS = {
+  forces:
+    'The largest force on any atom, after each step. The run is done when it falls below the dashed line.',
+  pressure:
+    'The pressure the crystal exerts on its cell, after each step. At zero the cell has the size it takes by itself.',
+  energy: 'The energy after each step, compared with the end. It should fall and level off.',
+};
 function relaxCharts({ frames: F, target, cell }, id) {
   if (F.length < 2) return [h('div.msg', 'The structure was at rest from the start: nothing had to move.')];
   const last = F[F.length - 1];
@@ -1772,6 +1819,7 @@ function relaxCharts({ frames: F, target, cell }, id) {
     chart({
       series: [{ x: F.map((_, i) => i + 1), y: F.map(y), points: true, line: true }],
       x: { label: 'Step', whole: true },
+      read: READ_STEPS[name],
       file: `${id}-${name}`,
       height: 200,
       ...more,
@@ -1791,7 +1839,7 @@ function relaxCharts({ frames: F, target, cell }, id) {
         y: { label: 'Pressure in the cell (GPa)' },
         hlines: [{ y: 0, label: 'at rest', at: 'left', fit: true }],
       }),
-    steps(f => 1000 * (f.e - last.e), 'energy', { y: { label: 'Energy above the last (meV)' } }),
+    steps(f => 1000 * (f.e - last.e), 'energy', { y: { label: 'Energy above the end (meV)' } }),
     cell &&
       climbs &&
       h(
@@ -1891,12 +1939,9 @@ function liveCharts(d) {
           y: { label: 'Remaining error (power of ten)' },
           hlines: last.target != null ? [{ y: last.target, label: 'goal', fit: true }] : [],
           height: 230,
+          read: 'The electrons and the potential they create are adjusted to each other until nothing changes. A steady fall is healthy. Flat or zigzag means trouble.',
           file: job.id + '-convergence',
         }),
-        h(
-          'p.muted.small',
-          'The electrons and the potential they create are adjusted to each other until nothing changes. A steady fall is healthy. Flat or zigzag means trouble.',
-        ),
       ),
   ];
 }

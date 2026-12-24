@@ -269,6 +269,19 @@ Both programs were given the same files and settings, with PBE (MgO with PBEsol)
 
 Forces agree within 0.00003 eV/Å. In aluminium the empty bands far above the Fermi level differ more: at 20 eV, pw.x left out one of three equal states. Solving the full problem directly shows all three.
 
+## How fast it is
+
+Ground state, bands along a path and a mesh through the whole zone, on one core:
+
+| Crystal | Momenta | Built-in engine | Quantum ESPRESSO |
+|---|---|---|---|
+| Si | 1,160 | 14 s | 510 s |
+| GaAs | 1,070 | 39 s | 640 s |
+| MgO | 2,270 | 13 s | 255 s |
+| Al | 2,400 | 12 s | 215 s |
+
+The times of Quantum ESPRESSO follow from its ground state and 100 of these momenta. The ground state alone takes the two programs about equally long for most crystals; for GaAs the built-in engine needs twice as long.
+
 ## What it cannot do
 
 - No magnetism and no spin-orbit coupling. For heavy elements use GPAW or Quantum ESPRESSO.

@@ -1223,6 +1223,7 @@ page('material', async (box, r) => {
           'div',
           chart({
             title: 'Powder pattern',
+            read: 'What an X-ray machine records from a powder of this crystal. Each peak belongs to one family of planes, named by the three numbers above it. Compare the positions with a measurement to see whether it is the same crystal.',
             file: 'xrd',
             height: 270,
             x: { label: 'Diffraction angle 2θ (degrees)', lim: [5, 90] },
