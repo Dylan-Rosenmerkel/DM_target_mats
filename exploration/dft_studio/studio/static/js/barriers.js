@@ -2,16 +2,23 @@
 'use strict';
 
 /* The crystal with a slider that leads the atoms along a way. film: {view, off, movers} from the server, with one list of displacements per picture;
-   at: where each picture lies on the way, 0 to 1. say(x): the line under the slider. seconds: length of the film. loop: start again at its end. */
-function wayView({ view: d, off, movers }, { at, say, height = 380, first = 0, seconds = 3, loop = false }) {
+   at: where each picture lies on the way, 0 to 1. say(x): the line under the slider. seconds: length of the film. loop: start again at its end.
+   look: from where. each(viewer): last touches. */
+function wayView(
+  { view: d, off, movers },
+  { at, say, height = 380, first = 0, seconds = 3, loop = false, look, each },
+) {
   const moving = new Set(movers);
   /* an atom that travels far leaves its bonds behind; in a molecule they come along */
   const crystal = !d.nocell;
   const held = b => !moving.has(b[0]) && !moving.has(b[1]);
   const v = viewer(crystal ? { ...d, bonds: d.bonds.filter(held), near: (d.near || []).filter(held) } : d, {
     height,
+    piece: !crystal,
   });
   if (crystal) v.mark = moving;
+  if (look) v.look(...look);
+  if (each) each(v);
   if (crystal) v.zoom = v.start = 1.35; // the box of a crystal fills the picture better than a ball around it
   v.faded = crystal && moving.size > 0;
   const where = at || off.map((_, i) => i / (off.length - 1));

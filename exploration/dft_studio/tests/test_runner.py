@@ -40,6 +40,7 @@ print(*sorted(late))
 """
     out = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, check=True)
     others = {  # preparing a run, or the work of the server
+        'studio.adsorption.landing',
         'studio.engines.gpaw_excited.wannier',
         'studio.engines.gpaw_migdal.migdal',
         'studio.migdal.two_pairs',

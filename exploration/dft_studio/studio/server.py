@@ -30,6 +30,7 @@ from dmtargets.epm import FORM_FACTORS
 from . import (
     HERE,
     ROOT,
+    adsorption,
     advisor,
     analysis,
     app,
@@ -214,6 +215,13 @@ def tool(name, q):
             tip=bool(q.get('tip')),
         )
         return dict(describe(s), extra=x, kpts=k)
+    if name == 'face':
+        return {'hkl': workflow.first_face(at)}
+    if name == 'poses':
+        return {'poses': adsorption.poses(adsorption.guest(q['guest'])[0])}
+    if name == 'adsorb':
+        s, x, places = adsorption.landing(at, q)
+        return dict(describe(s), view=adsorption.piece(s, x['adsorb']['bare']), extra=x, places=places)
     if name == 'ribbon':
         layer = at if S.vacuum_axis(at) is not None else T.monolayer(at)
         s, x, k = ribbons.ribbon(
@@ -334,6 +342,7 @@ def boot():
         'cores': config.cores(),
         'cores_found': config.cores_found(),
         'epm': sorted(FORM_FACTORS),
+        'guests': adsorption.FIRST,
         'spin_orbit': M.SPIN_ORBIT,
     }
 
@@ -564,7 +573,7 @@ def advise(q, at, quality):
         q['goal'],
         quality,
         q.get('gap'),
-        slab=q['goal'] in ('slab', 'stm'),
+        slab=q['goal'] in M.SLABS,
         computed=bool(q.get('computed')),
         unpaired=q.get('unpaired'),
     )
@@ -662,6 +671,7 @@ GET = {
     'stiffness': lambda q: stiffness.view(runner.folder(q['id'])),
     'face': lambda q: facets.face(runner.folder(q['id']), int(q['n'])),
     'stm': lambda q: stm.view(runner.folder(q['id']), q.get('side') or 0),
+    'landed': lambda q: adsorption.view(runner.folder(q['id']), int(q['n'])),
     'charges': lambda q: charges.view(runner.folder(q['id'])),
     'territory': lambda q: charges.territory(runner.folder(q['id']), q['atom']),
     'motion': lambda q: dynamics.film(runner.folder(q['id']), q.get('whole') == '1'),

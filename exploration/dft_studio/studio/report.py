@@ -212,6 +212,15 @@ WORKS = {
         1985,
         '10.1103/PhysRevB.31.805',
     ),
+    'redhead': (
+        'P. A. Redhead',
+        'Thermal desorption of gases',
+        'Vacuum',
+        '12',
+        '203',
+        1962,
+        '10.1016/0042-207X(62)90978-8',
+    ),
     'wulff': (
         'G. Wulff',
         'Zur Frage der Geschwindigkeit des Wachsthums und der Auflösung der Krystallflächen',
@@ -576,6 +585,35 @@ def _stm(p, o, r, x, job):
     )
 
 
+def _adsorb(p, o, r, x, job):
+    s, q = x.get('adsorb') or {}, (job.get('extra') or {}).get('adsorb') or {}
+    if not s:
+        return ''
+    face = ''.join(str(v) for v in (job.get('extra') or {}).get('hkl') or [])
+    what = f'the ({face}) surface, modelled by a periodic slab' if face else 'a single layer'
+    n = ' × '.join(str(v) for v in q['repeat'])
+    one = len(q['places'][0]['positions']) == 1
+    out = (
+        f'The adsorption of {"atomic " if one else ""}{s["guest"]} was studied on {what} with a {n} surface cell, in which the copies are {s["apart"]:.1f} Å apart. '
+        f'{_count(len(s["places"]), "site").capitalize()} served as the start.'
+    )
+    if s.get('relaxed'):
+        out += ' All atoms were relaxed' + (
+            f' except {len(q["held"])} in the lower half of the slab, which kept their bulk positions.'
+            if q['held']
+            else '.'
+        )
+    out += (
+        f' Adsorption energies are referred to the clean surface and {"a free atom" if one else "a free molecule"} in a box'
+        + (', spin-polarised' if s.get('unpaired') else '')
+        + (f', and in addition to half a molecule of {s["guest"]}2' if s.get('pair') else '')
+        + '. A dipole layer in the vacuum separates the periodic images. Vibrations are not included.'
+    )
+    if s.get('leaves'):
+        out += ' The desorption temperature follows from the formula of Redhead [@redhead] with an attempt frequency of 10^13 s^-1 and a heating rate of 1 K/s.'
+    return out
+
+
 def _facets(p, o, r, x, job):
     s = x.get('facets') or {}
     L = s.get('faces') or []
@@ -909,6 +947,7 @@ SAY = {
     'interface': _interface,
     'facets': _facets,
     'stm': _stm,
+    'adsorb': _adsorb,
     'defect': _defect,
     'dfpt': _dfpt,
     'tc': _tc,

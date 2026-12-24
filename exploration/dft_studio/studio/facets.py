@@ -17,6 +17,7 @@ import itertools
 import math
 import os
 import re
+from collections import Counter
 
 import numpy as np
 
@@ -278,6 +279,21 @@ def summary(job, r):
         'atom_mass': float(at.get_masses().mean()),
         'hexagonal': bool(abs(S.conventional(at).cell.cellpar()[5] - 120) < 0.01),
     }
+
+
+def price(job, r):
+    """Energy of the surface of one slab (eV/A^2, mean of its two sides) from the slab and the bulk cell cut the same way. None when the slab does not
+    consist of whole cells, as with hydrogen on it."""
+    bulk = (job.get('extra') or {}).get('bulk_reference')
+    e = (r.get('bulk') or {}).get('energy')
+    if not bulk or e is None or r.get('energy_eV') is None:
+        return None
+    one, all_ = (Counter(a[0] for a in s['atoms']) for s in (bulk, job['structure']))
+    n = sum(all_.values()) // sum(one.values())
+    if all_ != Counter({k: n * v for k, v in one.items()}):
+        return None
+    a, b = np.array(job['structure']['cell'])[:2]
+    return float((r['energy_eV'] - n * e) / (2 * np.linalg.norm(np.cross(a, b))))
 
 
 def headline(x):

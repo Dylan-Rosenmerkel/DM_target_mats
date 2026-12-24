@@ -72,33 +72,35 @@ page('interfaces', (box, r) => {
     const m = S.boot.materials.find(x => x.id === one);
     if (m)
       S.mem.surface = {
-        hkl: [1, 1, 1],
+        hkl: null, // the server knows which face the crystal shows most readily
         thickness: 14,
         vacuum: 14,
         passivate: 'auto',
         cut: 0,
-        ...S.mem.surface,
+        ...(S.mem.surface && S.mem.surface.id === m.id && S.mem.surface),
         id: m.id,
         tip: !!r.q.tip,
       };
   }
-  const start = r.q.ribbon ? 'ribbon' : one ? 'one' : 'two';
+  const start = r.q.ribbon ? 'ribbon' : r.q.land ? 'land' : one ? 'one' : 'two';
   const body = h('div', { style: { marginTop: '14px' } });
   const draw = v => {
     clear(body);
     if (v === 'one') add(body, surfaceBuilder());
     else if (v === 'ribbon') add(body, ribbonBuilder(r.q.ribbon));
+    else if (v === 'land') add(body, landingBuilder(r.q.land));
     else junctionBuilder(body, r);
   };
   add(box, [
     head(
       'Interfaces',
-      'Join two materials and find out whether electrons and holes roll across or get stuck. Or cut one open: a surface against vacuum, or a ribbon of a single layer.',
+      'Join two materials and find out whether electrons and holes roll across or get stuck. Or cut one open: a surface against vacuum, a place for an atom or a molecule to land, or a ribbon of a single layer.',
     ),
     seg(
       [
         ['two', 'Two crystals'],
         ['one', 'One surface'],
+        ['land', 'A guest on it'],
         ['ribbon', 'A ribbon'],
       ],
       start,
@@ -384,7 +386,7 @@ function junctionBuilder(box, r) {
 function surfaceBuilder() {
   const q = (S.mem.surface = S.mem.surface || {
     id: S.boot.materials[0].id,
-    hkl: [1, 1, 1],
+    hkl: null,
     thickness: 14,
     vacuum: 14,
     passivate: 'auto',
@@ -501,7 +503,8 @@ function surfaceBuilder() {
       }),
     300,
   );
-  const draw = () => {
+  const draw = guard(async () => {
+    if (!q.hkl) q.hkl = (await api('tools/face', { structure: (await cellOf(q.id)).structure })).hkl;
     clear(
       top,
       h(
@@ -512,7 +515,7 @@ function surfaceBuilder() {
           {
             onclick: () =>
               pickDialog('Crystal', m => {
-                q.id = m.id;
+                Object.assign(q, { id: m.id, hkl: null, cut: 0 });
                 draw();
               }),
           },
@@ -552,7 +555,7 @@ function surfaceBuilder() {
       where,
     );
     build();
-  };
+  });
   draw();
   return h('div', top, h('div', { style: { marginTop: '28px' } }, out));
 }

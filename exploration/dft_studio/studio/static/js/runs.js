@@ -1047,6 +1047,7 @@ const DRAW = {
   },
   facets: (r, d) => facetsView(d.extra.facets, d.job.id),
   stm: (r, d) => stmView(d),
+  adsorb: (r, d) => adsorbView(d),
   film: squeezeView,
   eos(r, d) {
     const e = r.eos;
@@ -2041,6 +2042,12 @@ function nextSteps(d) {
       'relax',
       'A crystal at the lattice constant of its own functional has no strain that a slab could release.',
     );
+  if (g === 'adsorb')
+    use(
+      'Bonds and charges',
+      'scf',
+      'The guest at its best place: how much charge it takes or gives, and what holds it.',
+    );
   if (g === 'stm')
     use('Levels against vacuum', 'slab', 'The same surface: its work function, and where its bands lie.');
   if (g === 'eos') use('Relax the atoms', 'relax', 'The equation of state only scales the cell.');
@@ -2399,6 +2406,7 @@ const FIRST = {
   stability: ['stability'],
   facets: ['facets'],
   stm: ['stm'],
+  adsorb: ['adsorb'],
   migdal: ['migdal'],
   transport: ['transport'],
   barrier: ['barrier'],

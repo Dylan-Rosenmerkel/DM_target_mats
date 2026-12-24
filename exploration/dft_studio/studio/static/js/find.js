@@ -35,6 +35,8 @@ const ALSO = {
     'stability, stable, formation energy, heat of formation, enthalpy, convex hull, phase diagram, decomposition, polymorphs',
   facets:
     'surface energy, faces, facets, wulff, crystal shape, equilibrium shape, morphology, cleavage, nanoparticle, miller, slab, work function of faces',
+  adsorb:
+    'adsorption, adsorb, adsorbate, molecule on surface, atom on surface, binding, chemisorption, physisorption, catalysis, hydrogen evolution, sticking, coverage, desorption, dissociation, functionalize, hydrogenated graphene, tritium',
   stm: 'stm, scanning tunnelling microscope, scanning tunneling microscope, tersoff hamann, didv, dI/dV, sts, tunnel current, surface image, topography, afm',
   migdal: 'migdal, migdal effect, nuclear recoil, shake-off, nucleon',
   transport:

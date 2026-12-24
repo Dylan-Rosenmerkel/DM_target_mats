@@ -11,6 +11,7 @@ import numpy as np
 
 from . import (
     ROOT,
+    adsorption,
     advisor,
     barrier,
     charges,
@@ -72,6 +73,20 @@ def surplus(at, ends):
     return [float(sum(each[e] for e in side)) for side in ends]
 
 
+def first_face(at):
+    """The Miller indices of the face to start with: of the planes that lie farthest apart the one that breaks the fewest bonds for its area (the wider planes win when it is close), without
+    those that a cut leaves charged."""
+    best = None
+    for x in facets.planes(at, 4)[:6]:
+        s = S.slab(at, x['hkl'], 1, 12.0, False)
+        if directed(at) and max(map(abs, surplus(at, s.info['open']))) > 0.01:
+            continue
+        cost = s.info['broken'] / np.linalg.norm(np.cross(*s.cell[:2]))
+        if best is None or cost < 0.95 * best[0]:
+            best = cost, x['hkl']
+    return best[1] if best else facets.planes(at, 1)[0]['hkl']
+
+
 def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25, cut=0, tip=False):
     """-> slab, extra, k-points. passivate: hydrogen on the cut bonds, True, False, 'below', or 'auto': where it helps. cut: which of
     structures.cuts(). tip: a microscope will look at the upper side, which therefore stays bare."""
@@ -87,6 +102,9 @@ def surface(at, hkl, thickness=12.0, vacuum=14.0, passivate=False, dk=0.25, cut=
     u = S.oriented(at, hkl, tilted=True)
     k = advisor.kgrid(u.cell[:], dk)
     g = {k_: v for k_, v in s.info.items() if isinstance(v, (int, float))}
+    g['even'] = (
+        bool(s.info['even']) and passivate != 'below'
+    )  # hydrogen on one side alone makes the sides differ
     return (
         s,
         {
@@ -274,6 +292,8 @@ def prepare(q):
 
 def build(job):
     """The input files and steps of a run, as its program writes them. Names that a person typed stand in these files inside quotes."""
+    if job['goal'] == 'adsorb' and adsorption.check(job):
+        raise ValueError(adsorption.check(job))
     names = {k: one_line(v) for k, v in job['extra'].items() if k in ('nameA', 'nameB')}
     return ENGINES[job['engine']].build(
         {**job, 'name': one_line(job['name']), 'extra': {**job['extra'], **names}}
@@ -831,6 +851,8 @@ def _summary(d, j, r):
             t = s['extra'].get('facets') and facets.headline(s['extra']['facets'])
         elif g == 'stm' and r.get('pictures'):
             t = s['extra'].get('stm') and stm.headline(s['extra']['stm'])
+        elif g == 'adsorb' and r.get('adsorb'):
+            t = s['extra'].get('adsorb') and adsorption.headline(s['extra']['adsorb'])
         elif g == 'magnetic' and r.get('magnetic'):
             x = s['extra'].get('magnetic')
             t = x and magnetic_order.headline(x)
@@ -1052,6 +1074,8 @@ def orders(job):
             }
             for x in facets.plan(job['structure'], job['params'])
         ]
+    if job['goal'] == 'adsorb':
+        return adsorption.orders(job)
     if job['goal'] != 'magnetic' or job['params']['engine'] != 'gpaw':
         return None
     groups = gpaw_magnetic.cases(job['structure'], job['params'])
@@ -1131,6 +1155,10 @@ def workload(job, at, npw, nb, nk, ne):
         moves = 1 + 0.6 * 10 if o.get('relax', True) else 1
         m, b, q, _ = size(S.from_dict(x['slab']), dict(p, kpts=x['dense']))
         return moves * scf + states(q, m, b + x['empty'])
+    if g == 'adsorb':
+        # the guest pulls the first layers along, which takes more steps than a clean surface needs
+        places, moves = len(job['extra']['adsorb']['places']), 0.6 if o.get('relax', True) else 0
+        return scf * (places * (1 + 15 * moves) + 1 + 6 * moves)
     if g == 'ribbon':
         three = bool(o.get('edge_moments')) and not p.get('spin')
         one = scf * (2 if three else 1)  # both spins

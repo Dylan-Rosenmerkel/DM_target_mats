@@ -8,7 +8,7 @@ import pytest
 from ase import Atoms
 from ase.calculators.emt import EMT
 
-from studio import advisor, facets, library, pictures, support, workflow
+from studio import advisor, analysis, facets, library, pictures, support, workflow
 from studio import structures as S
 
 
@@ -303,3 +303,84 @@ def test_inputs(engine):
         polar, plain = b['files']['slab_1.in'], b['files']['slab_2.in']
         assert 'dipfield' in polar and 'dipfield' not in plain
         assert [s['name'] for s in b['steps']][:3] == ['bulk_1', 'slab_1', 'slab_1_v']
+
+
+# ---------------------------------------------------------------- the surface energy that a run of a single slab gives as well
+def energy(d):
+    at = S.from_dict(d)
+    at.calc = EMT()
+    return at.get_potential_energy()
+
+
+@pytest.mark.parametrize(('hkl', 'measure'), [((1, 1, 1), 3), ((1, 0, 0), 5), ((1, 1, 0), 7)])
+def test_price_of_one_slab(hkl, measure):
+    """The same energy as from the difference between a thick and a thin slab, which needs no crystal inside."""
+    at = S.primitive(S.from_dict(library.get('cur-Al-fcc')))
+
+    def run(thickness):
+        s, extra, _ = workflow.surface(at, hkl, thickness, 14)
+        job = {'structure': S.to_dict(s), 'extra': extra}
+        return job, {
+            'energy_eV': energy(job['structure']),
+            'bulk': {'energy': energy(extra['bulk_reference'])},
+        }
+
+    thin, thick = run(10), run(30)
+    n = [len(j['structure']['atoms']) for j, _ in (thin, thick)]
+    each = (thick[1]['energy_eV'] - thin[1]['energy_eV']) / (n[1] - n[0])
+    area = np.linalg.norm(np.cross(*np.array(thin[0]['structure']['cell'])[:2]))
+    assert n[0] >= measure
+    assert facets.price(*thin) == pytest.approx((thin[1]['energy_eV'] - n[0] * each) / (2 * area), abs=2e-4)
+
+
+def test_no_price_with_hydrogen_or_without_the_crystal():
+    at = S.primitive(S.from_dict(library.get('cur-Si-diamond')))
+    for cap in (True, 'below'):
+        s, extra, _ = workflow.surface(at, (1, 1, 1), 8, 12, cap)
+        assert extra['info']['even'] is (cap is True)
+        assert (
+            facets.price(
+                {'structure': S.to_dict(s), 'extra': extra}, {'energy_eV': -1.0, 'bulk': {'energy': -1.0}}
+            )
+            is None
+        )
+    s, extra, _ = workflow.surface(at, (1, 1, 1), 8, 12, False)
+    job = {'structure': S.to_dict(s), 'extra': extra}
+    assert (
+        facets.price(job, {'energy_eV': -1.0, 'bulk': {'gap': 0.6}}) is None
+    )  # a run from before the energy was kept
+    assert facets.price(job, {'energy_eV': -1.0, 'bulk': {'energy': -1.0}}) is not None
+
+
+@pytest.mark.parametrize('engine', ['gpaw', 'qe'])
+def test_two_different_sides_get_a_dipole_layer(engine):
+
+    at = S.primitive(S.from_dict(library.get('cur-Si-diamond')))
+    for cap, even in ((True, True), ('below', False)):
+        s, extra, k = workflow.surface(at, (1, 1, 1), 8, 12, cap)
+        p = advisor.advise(s, 'slab', 'quick')['params']
+        p.update(engine=engine, kpts=k, ecut=800 if engine == 'qe' else p['ecut'])
+        _, b = workflow.prepare({'goal': 'slab', 'structure': S.to_dict(s), 'extra': extra, 'params': p})
+        text = b['files']['calc.py' if engine == 'gpaw' else 'cell.in']
+        assert ("'dipolelayer': 'xy'" in text or 'dipfield = .true.' in text) is not even
+
+
+def test_levels_of_a_slab_with_two_sides():
+    """Two vacuum levels, 5 eV above the Fermi level on the upper side and 4 eV below: each side has its own work function."""
+    z = np.arange(0, 30, 0.1)
+    v = np.where(z < 10, 4.0, np.where(z > 20, 5.0, -8.0))
+    r = {
+        'profile': {
+            'z': z.tolist(),
+            'v': v.tolist(),
+            'atoms_z': [10.5, 15, 19.5],
+            'period': 2.0,
+            'even': False,
+        },
+        'gap': {'metal': True, 'fermi': 0.0},
+        'bulk': {'metal': True, 'fermi': 0.0, 'vbm_rel': 8.0, 'cbm_rel': 8.0},
+    }
+    x = analysis.slab(r)
+    assert (x['work_function'], x['below'], x['vacuum_flat']) == (5.0, 4.0, 1.0)
+    r['profile']['even'] = True
+    assert analysis.slab(r)['below'] is None

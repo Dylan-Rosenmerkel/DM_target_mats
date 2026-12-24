@@ -21,7 +21,7 @@ from ase.build import bulk, graphene, molecule, mx2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from studio import barrier, config, ribbons, runner, support, workflow
+from studio import adsorption, barrier, config, ribbons, runner, support, workflow
 from studio import methods as M
 from studio import structures as S
 from studio.files import data, read_json, write_json
@@ -61,6 +61,7 @@ SPECIAL = {
     'stability': {'options': {'most': 1}},
     'facets': {'options': {'most': 1, 'thickness': 5, 'vacuum': 8}},
     'stm': {'options': {'voltages': '1', 'dense': 1}},
+    'adsorb': {'options': {'relax': False}},
     'defect': {'kpts': [1, 1, 1]},
     'interface': {'kpts': [2, 2, 1]},
     'barrier': {'options': {'pictures': 1, 'swing': False}},
@@ -107,6 +108,18 @@ def subject(goal, functional):
         at = mx2('MoS2', a=3.18, vacuum=5) if functional.get('needs_U') else graphene(vacuum=5)
         at.pbc = True
         return at, {'kpts': [4, 4, 1]}
+    if goal == 'adsorb':
+        at = mx2('MoS2', a=3.18, vacuum=5) if functional.get('needs_U') else graphene(vacuum=5)
+        at.pbc = True
+        s, extra, _ = adsorption.landing(
+            at,
+            {
+                'guest': 'atom:H',
+                'apart': 2,
+                'chosen': ['On top of S' if functional.get('needs_U') else 'On top of C'],
+            },
+        )
+        return s, {'extra': extra, 'kpts': [2, 2, 1], 'spin': True}
     if goal == 'slab':
         at, extra, kpts = workflow.surface(si, (1, 1, 1), thickness=5, vacuum=8)
         return at, {'extra': extra, 'kpts': [min(k, 2) for k in kpts]}

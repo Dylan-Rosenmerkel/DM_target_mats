@@ -215,6 +215,17 @@ def _columns(points, kinds):
     return out
 
 
+def _landing(x):
+    """The energy of a guest at each of its places, a step below the line of the free guest (or above it)."""
+    e = [p['energy'] for p in x['places'] if 'energy' in p]
+    y = (min(0.0, *e) - 0.08 * np.ptp([0.0, *e]), max(0.0, *e) + 0.08 * np.ptp([0.0, *e]))
+    out = {'filled': [], 'empty': [], 'line': [_box([0, len(e)], [0, 0], (0, len(e)), y)]}
+    for i, v in enumerate(e):
+        a, b = i + 0.2, i + 0.8
+        out['filled' if v < 0 else 'empty'].append(_box([a, a, b, b], [0, v, v, 0], (0, len(e)), y))
+    return out
+
+
 def run(j, r, extra):
     """The main result of a finished run as a few curves, or None. extra: what analysis.sections derived from the results.
 
@@ -283,6 +294,8 @@ def run(j, r, extra):
         return _hull(extra['stability'])
     if extra.get('facets') and extra['facets']['body']:
         return _solid(extra['facets']['body'])
+    if extra.get('adsorb'):
+        return _landing(extra['adsorb'])
     if extra.get('stm') and extra['stm'].get('small'):
         return {'relief': extra['stm']['small']}
     m = extra.get('magnetic')

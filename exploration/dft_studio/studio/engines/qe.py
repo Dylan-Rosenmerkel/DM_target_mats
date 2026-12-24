@@ -12,11 +12,11 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from ase.data import atomic_masses, atomic_numbers
 
-from .. import advisor, config, fermi_surface, phase_space, states, valleys
+from .. import advisor, config, fermi_surface, phase_space, states, stm, valleys
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
-from . import qe_coupling, qe_facets, qe_response, qe_stm
+from . import qe_adsorb, qe_coupling, qe_facets, qe_response, qe_stm
 
 WIDTH = 0.05  # eV: Gaussian broadening of densities of states
 
@@ -154,10 +154,15 @@ def _nl(name, d):
     return f'&{name}\n' + ''.join(f'  {k} = {_f(v)}\n' for k, v in d.items() if v is not None) + '/\n'
 
 
-def cell_text(cell, atoms, pos_flags=None):
+def cell_text(cell, atoms, held=()):
+    """held: numbers of the atoms that a relaxation leaves where they are."""
     t = 'CELL_PARAMETERS angstrom\n' + ''.join('  ' + ' '.join(f'{v:14.9f}' for v in r) + '\n' for r in cell)
     t += 'ATOMIC_POSITIONS crystal\n' + ''.join(
-        f'  {a[0]:4s} ' + ' '.join(f'{float(v):13.9f}' for v in a[1:4]) + '\n' for a in atoms
+        f'  {a[0]:4s} '
+        + ' '.join(f'{float(v):13.9f}' for v in a[1:4])
+        + ('  0 0 0' if i in held else '')
+        + '\n'
+        for i, a in enumerate(atoms)
     )
     return t
 
@@ -172,7 +177,7 @@ def count_kpoints(s, kpts=None, kcard=None):
 
 
 # calculations whose every step may use real wave functions when the only k-point is Gamma
-REAL_GOALS = {'scf', 'relax', 'eos', 'elastic', 'converge', 'phonons'}
+REAL_GOALS = {'scf', 'relax', 'eos', 'elastic', 'converge', 'phonons', 'adsorb'}
 
 
 def real_waves(job, kpts=None):
@@ -344,7 +349,7 @@ class Deck:
             f'  {e:3s} {atomic_masses[atomic_numbers[e]]:9.4f}  {self.pp[e]["file"] if e in self.pp else e + ".upf"}\n'
             for e in els
         )
-        t += cell_text(s['cell'], s['atoms'])
+        t += cell_text(s['cell'], s['atoms'], s.get('held') or ())
         k = [int(v) for v in kpts or p['kpts']]
         if not kcard and real_waves(self.job, k):
             t += 'K_POINTS gamma\n'  # real wave functions: half the plane waves, about half the time and memory
@@ -591,12 +596,17 @@ def build(job):
                 system={'nbnd': nb(4, r)},
             )
             D.tool('pp.x', n + '_v', f'Average potential of {lab}', cloud(n, 11, n))
+        info = x.get('info') or {}
+        control, system = {}, {}
+        if g == 'slab' and not info.get('even', True):
+            control, system = stm.dipole({'slab': s, 'room': s['cell'][2][2] - info['thickness']})
         D.pw(
             'cell',
             'Slab' if g == 'slab' else 'Interface cell',
             'relax' if o.get('relax') else 'scf',
             prefix='cell',
-            system={'nbnd': nb(8)},
+            control=control,
+            system={'nbnd': nb(8), **system},
         )
         D.tool('pp.x', 'cell_v', 'Average potential', cloud('cell', 11, 'cell'))
         meta.update({k: x[k] for k in ('info', 'period', 'nameA', 'nameB') if k in x})
@@ -604,6 +614,8 @@ def build(job):
         meta.update(qe_facets.build(D, job, nb, cloud))
     elif g == 'stm':
         meta.update(qe_stm.build(D, job, nb, cloud))
+    elif g == 'adsorb':
+        meta.update(qe_adsorb.build(D, job, nb, cloud))
     elif g in M.WANNIER:
         if not D.missing:  # the numbers of bands and orbitals follow from the electrons of every element
             path = bandpath(s, o.get('npoints', 100), o.get('path'))
@@ -982,6 +994,8 @@ def _collect(folder, job):
         return qe_facets.collect(folder, job)
     if g == 'stm':
         return qe_stm.collect(folder, job)
+    if g == 'adsorb':
+        return qe_adsorb.collect(folder, job)
     if g in (*M.WANNIER, 'dfpt', 'tddft'):
         return getattr(qe_response, 'collect_' + ('wannier' if g in M.WANNIER else g))(folder, job)
     if g == 'tc':
@@ -1139,6 +1153,7 @@ def _collect(folder, job):
             v = float(cube_profile(c)[1].mean())
             return dict(
                 e,
+                energy=x['energy'],
                 v_mean=v,
                 vbm_rel=(e.get('vbm') if e.get('vbm') is not None else e['fermi']) - v,
                 cbm_rel=(e.get('cbm') if e.get('cbm') is not None else e['fermi']) - v,
@@ -1163,7 +1178,7 @@ def _collect(folder, job):
                     'v': v.tolist(),
                     'atoms_z': (x['positions'][:, 2] % H).tolist(),
                     **(
-                        {'period': m['period']}
+                        {'period': m['period'], 'even': i.get('even', True)}
                         if g == 'slab'
                         else {k: i[k] for k in ('periodA', 'periodB', 'zA', 'zB')}
                     ),

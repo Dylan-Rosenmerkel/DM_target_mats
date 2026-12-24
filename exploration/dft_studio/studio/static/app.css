@@ -2569,3 +2569,42 @@ dialog.seek .keys kbd {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
+
+/* how firmly a guest holds at each place of a surface */
+.holds {
+  display: grid;
+  gap: 2px;
+}
+.hold {
+  display: grid;
+  grid-template-columns: minmax(7.5em, 1.2fr) 2fr 5.2em;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+.hold b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hold .track {
+  display: block;
+  height: 10px;
+}
+.hold .track i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+.hold:hover,
+.hold[aria-pressed='true'] {
+  background: var(--stage);
+}
+.places > div {
+  padding: 4px 0;
+}

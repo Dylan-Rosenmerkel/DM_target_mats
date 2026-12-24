@@ -119,7 +119,7 @@ def repeats(sizes, atoms, flat, reach, most=math.inf):
 
 def flat_axes(at, goal):
     """The axes along which one k-point is enough: across the empty space of a slab, a single layer or a ribbon."""
-    if goal in ('slab', 'stm'):
+    if goal in M.SLABS:
         return [2]
     empty = S.empty_axes(at)
     return empty if len(empty) < 3 else []
@@ -397,6 +397,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'functional',
             'PBE. A picture depends on where the states sit, which all functionals agree on; the voltage at which the empty ones appear does not, because the gap is too small.',
+        )
+    elif goal == 'adsorb':
+        f = 'PBE+D3'
+        say(
+            'functional',
+            'PBE with a van der Waals term, without which molecules hardly stick at all. PBE alone holds atoms and small molecules on metals too firmly by a few tenths of an eV; RPBE or BEEF-vdW, which was made for this question, is the usual second opinion.',
         )
     elif goal in ('slab', 'interface'):
         f = 'PBE'
@@ -774,7 +780,7 @@ def validate(at, p, goal):
         except ValueError as e:
             E(f'{e}'[:1].upper() + f'{e}'[1:] + '.')
     why = support.refusal(f, en['id'], goal, p)
-    adv = advise(at, goal, slab=goal in ('slab', 'stm'))['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
+    adv = advise(at, goal, slab=goal in M.SLABS)['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
     if why or adv['fit'] == 'no':
         E(f'{f["name"]}: {why or adv["why"]}')
     elif adv['fit'] == 'avoid':
@@ -801,7 +807,7 @@ def validate(at, p, goal):
             W(
                 'The exact exchange is sampled at fewer momenta than there are k-points. Gaps come out up to 1 eV and more too large. Leave out the option "nq" to use all.'
             )
-    kind = character(at, goal in ('slab', 'ribbon', 'stm'))[0]
+    kind = character(at, goal in (*M.SLABS, 'ribbon'))[0]
     if goal == 'tddft':
         if (
             en['id'] == 'gpaw'
@@ -985,7 +991,7 @@ def validate(at, p, goal):
         W(
             'A ribbon needs only one k-point across it and one across the empty space (the second and third number).'
         )
-    if goal in ('slab', 'stm') and len(k) == 3 and int(k[2]) != 1:
+    if goal in M.SLABS and len(k) == 3 and int(k[2]) != 1:
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:
         E('The cutoff must be between 100 and 3000 eV.')
@@ -1004,7 +1010,7 @@ def validate(at, p, goal):
     if len(at) > 150:
         W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster (use "Download bundle").')
     prim = S.primitive(at)
-    if len(prim) < len(at) and goal not in ('slab', 'interface', 'defect', 'barrier', 'ribbon', 'stm'):
+    if len(prim) < len(at) and goal not in (*M.SLABS, 'interface', 'defect', 'barrier', 'ribbon'):
         W(
             f'This cell is {len(at) // len(prim)} times larger than the primitive cell. The primitive cell gives the same physics much faster.'
         )

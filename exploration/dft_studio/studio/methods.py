@@ -227,6 +227,7 @@ ENGINES = [
             'stability',
             'facets',
             'stm',
+            'adsorb',
             'migdal',
             'transport',
             'barrier',
@@ -263,6 +264,7 @@ ENGINES = [
             'facets',
             'slab',
             'stm',
+            'adsorb',
             'interface',
             'dfpt',
             'tddft',
@@ -429,6 +431,15 @@ GOALS = [
         'what': 'Computes the current between a sharp tip and a surface or a single layer. Gives the picture at every voltage, flat or as a landscape in 3D, and the spectrum dI/dV of any spot you click. Surfaces are cut in the Interfaces page.',
     },
     {
+        'id': 'adsorb',
+        'group': 'built',
+        'name': 'Atom or molecule on a surface',
+        'icon': 'adsorb',
+        'q': 'Where does it land, and does it stick?',
+        'what': 'Puts an atom or a molecule on every kind of place that a surface or a single layer offers and lets it settle. Gives the place it likes best, how firmly it holds, whether the surface can split a gas, and what the guest does to the work function. Made in the Interfaces page.',
+        'needs_energy': True,
+    },
+    {
         'id': 'ribbon',
         'group': 'built',
         'name': 'Ribbon of a layer',
@@ -593,9 +604,11 @@ SPIN_ORBIT = {
         'slab',
         'facets',
         'stm',
+        'adsorb',
         'interface',
     ),
 }
+SLABS = ('slab', 'stm', 'adsorb')  # goals whose cell has empty space along its third edge
 WANNIER = ('wannier', 'edges')  # goals that build Wannier functions
 SPINLESS = (
     'tddft',
@@ -629,6 +642,7 @@ NEEDS_ENERGY = (
     'barrier',
     'dynamics',
     'ribbon',
+    'adsorb',
 )
 
 SMEARING_HELP = (

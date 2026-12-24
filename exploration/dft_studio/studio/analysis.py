@@ -10,6 +10,7 @@ import numpy as np
 from ase import Atoms
 
 from . import (
+    adsorption,
     advisor,
     barrier,
     dynamics,
@@ -495,7 +496,8 @@ def kind(va, ca, vb, cb):
 
 
 def slab(r):
-    """Ionisation potential, electron affinity and work function of a slab with vacuum, with the bulk edges placed through the interior potential."""
+    """Ionisation potential, electron affinity and work function of a slab with vacuum, with the bulk edges placed through the interior potential.
+    A slab with two different sides has two vacuum levels, kept apart by a dipole layer at the border of the cell; the upper side counts."""
     p = r['profile']
     z, v = np.array(p['z']), np.array(p['v'])
     mv = macro(z, v, p['period'])
@@ -503,20 +505,24 @@ def slab(r):
     az = np.array(p['atoms_z'])
     mid = (az.min() + az.max()) / 2
     inn, fl = _at(z, mv, mid, p['period'] / 2)
-    vac = [
-        float(v[np.argmin(np.abs(z - x))])
-        for x in ((az.max() + (H - az.max() + az.min()) * f) % H for f in (0.45, 0.55))
-    ]
-    V = float(np.mean(vac))
+    even = p.get('even', True)
+    if even:
+        places = [(az.max() + (H - az.max() + az.min()) * f) % H for f in (0.45, 0.55)]
+    else:  # above and below the slab, clear of the dipole layer
+        places = [az.max() + 0.8 * (H - az.max()), 0.2 * az.min()]
+    vac = [float(v[np.argmin(np.abs(z - x))]) for x in places]
+    V = float(np.mean(vac)) if even else vac[0]
     b = r['bulk']
     ev = inn + b['vbm_rel']
     out = {
         'vacuum': V,
+        'even': even,
         'vacuum_flat': abs(vac[0] - vac[1]),
         'interior': inn,
         'interior_flat': fl,
         'macro': mv.tolist(),
         'work_function': V - r['gap']['fermi'],
+        'below': None if even else vac[1] - r['gap']['fermi'],
     }
     if not b.get('metal'):
         out.update(
@@ -880,6 +886,7 @@ def sections(job, r, folder):
         stability,
         facets,
         stm,
+        adsorption,
         manybody,
         magnetic_order,
         SC,
@@ -1023,6 +1030,11 @@ def sections(job, r, folder):
     if g == 'slab' and r.get('profile') and r.get('bulk'):
         s = extra['slab'] = slab(r)
         I = [item('Work function', s['work_function'], 'eV', 'Vacuum level minus Fermi level')]
+        if not s['even']:
+            I[0]['note'] += '. Upper side of the slab, as all levels here'
+            I.append(
+                item('Work function of the lower side', s['below'], 'eV', 'The slab has two different sides')
+            )
         if 'IP' in s:
             I = [
                 item(
@@ -1039,6 +1051,19 @@ def sections(job, r, folder):
                     f'Bulk {s["gap_bulk"]:.3f} eV. Thin slabs have wider gaps, and surface states can close them',
                 ),
             ] + I
+        cost = extra['slab']['price'] = facets.price(job, r)
+        if cost is not None:
+            rest = (job['params'].get('options') or {}).get('relax')
+            I.append(
+                item(
+                    'Surface energy',
+                    cost * facets.JOULE,
+                    'J/m^2',
+                    f'{1000 * cost:.0f} meV/Å². What it costs to cut the crystal open here, '
+                    + ('after the atoms found their rest' if rest else 'before the atoms move')
+                    + ('' if s['even'] else '; mean of the two sides'),
+                )
+            )
         out.append({'id': 'slab', 'title': 'Levels against vacuum', 'items': I})
     if g == 'interface' and r.get('profile') and r.get('bulk_a') and r.get('bulk_b'):
         i = job['extra']['info']
@@ -1203,7 +1228,7 @@ def trust(job, r, st, extra):
         flat = advisor.flat_axes(at, g)
         dk = max(x for i, x in enumerate(dk) if i not in flat)
         metal = is_metal(job, r)
-        kind = advisor.character(at, g in ('slab', 'ribbon', 'stm'))[0]
+        kind = advisor.character(at, g in (*M.SLABS, 'ribbon'))[0]
         lim = round(1.1 * advisor.spacing('standard', kind, metal, g), 2)
         fine = dk <= 1.05 * lim
         k = [max(x) for x in zip(p['kpts'], advisor.kgrid(at.cell[:], lim, flat))]
@@ -1491,16 +1516,23 @@ def trust(job, r, st, extra):
         )
     if g == 'slab' and extra.get('slab'):
         i = extra['slab']
-        add(
-            'ok' if i['vacuum_flat'] < 0.02 else 'warn',
-            'Flat vacuum level',
-            f'{1000 * i["vacuum_flat"]:.0f} meV across the vacuum.'
-            + (
-                ''
-                if i['vacuum_flat'] < 0.02
-                else ' The two faces differ (dipole). Use a symmetric slab or more vacuum.'
-            ),
-        )
+        if not i['even']:
+            add(
+                'info',
+                'Two different sides',
+                f'The vacuum level differs by {i["vacuum_flat"]:.2f} eV between them. A dipole layer in the empty space keeps them from feeling each other.',
+            )
+        else:
+            add(
+                'ok' if i['vacuum_flat'] < 0.02 else 'warn',
+                'Flat vacuum level',
+                f'{1000 * i["vacuum_flat"]:.0f} meV across the vacuum.'
+                + (
+                    ''
+                    if i['vacuum_flat'] < 0.02
+                    else ' The two faces differ (dipole). Use a symmetric slab or more vacuum.'
+                ),
+            )
         add(
             'ok' if i['interior_flat'] < 0.05 else 'warn',
             'Bulk-like interior',
@@ -1520,7 +1552,7 @@ def trust(job, r, st, extra):
         ribbons,
     ):
         part(extra, topic.trust, job, r, extra, add)
-    for topic in (fermi_surface, stability, facets, stm):
+    for topic in (fermi_surface, stability, facets, stm, adsorption):
         part(extra, topic.trust, extra, add)
     part(extra, X.trust, job, r, st, extra, add)
     if extra.get('failed') and st.get('status') not in ('running', 'queued'):
@@ -1661,6 +1693,7 @@ def tables(job, r, extra):
     stability.tables(row, T, extra)
     facets.tables(row, T, extra)
     stm.tables(row, T, extra)
+    adsorption.tables(row, T, extra)
     migdal.tables(row, T, extra)
     transport.tables(r, row, T, extra)
     barrier.tables(r, row, T, extra)

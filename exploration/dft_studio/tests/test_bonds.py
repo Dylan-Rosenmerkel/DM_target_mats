@@ -320,8 +320,6 @@ def test_without_ase():
 def test_atoms_that_are_held_never_move():
     """An oxygen atom beside its place on copper, whose lower half stands for the crystal below: the same end as with BFGS, in far fewer steps."""
     from ase.build import add_adsorbate, fcc111
-    from ase.constraints import FixAtoms
-    from ase.optimize import BFGS
 
     def go(method):
         at = fcc111('Cu', (2, 2, 4), vacuum=7)

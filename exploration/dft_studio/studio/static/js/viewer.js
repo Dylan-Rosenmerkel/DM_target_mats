@@ -256,6 +256,7 @@ class Viewer {
     this.phase = null;
     this.spin = false;
     this.mark = new Set();
+    this.guest = null; // a Set of atoms that keep their colour while the others go pale
     this.canvas = h('canvas', { tabindex: 0, 'aria-label': 'Crystal structure in 3D. Arrow keys turn it.' });
     this.leg = h('div.leg');
     this.info = h('div.pickinfo', { 'aria-live': 'polite' });
@@ -878,7 +879,14 @@ class Viewer {
         cc.set(mv(a.p, a.i), i * 3);
         const on = this.mark.has(a.i) || this.picked.includes(a);
         rr[i] = a.r * (this.mark.has(a.i) ? 1.35 : this.faded ? 0.6 : 1);
-        kk.set(on ? rgb('#ff3fa4') : this.faded || a.plain ? pale(elColor(a.el)) : rgb(elColor(a.el)), i * 3);
+        kk.set(
+          on
+            ? rgb('#ff3fa4')
+            : this.faded || a.plain || (this.guest && !this.guest.has(a.i))
+              ? pale(elColor(a.el))
+              : rgb(elColor(a.el)),
+          i * 3,
+        );
       });
       this.attr(this.ps, 'q', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, 0);
       this.attr(this.ps, 'c', cc, 3, 1);

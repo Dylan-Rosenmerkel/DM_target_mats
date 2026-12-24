@@ -532,7 +532,7 @@ def _joined(d, a, b, present):
 
 
 def _bonds(X, num, ions=None):
-    """Pairs [i, j] to connect in a drawing. ions: see _around()."""
+    """Pairs [i, j] to connect in a drawing. ions: see bonded()."""
     d = np.linalg.norm(X[:, None] - X[None], axis=-1)
     near = _joined(d, num, num, num)
     if ions is not None:
@@ -540,7 +540,7 @@ def _bonds(X, num, ions=None):
     return np.argwhere(np.triu(near, 1)).tolist()
 
 
-def _around(at):
+def bonded(at):
     """The bonds of the endless crystal: atom i, atom j, the vector between them, and which atoms are metal ions. A metal atom that three or more non-metal
     atoms surround has given its electrons to them and forms no bonds with its like, however near they are, as Ti in TiO2."""
     num = at.numbers
@@ -560,7 +560,7 @@ def _around(at):
 
 def bonds_of(at):
     """The bonds of the endless crystal, each in both directions: (atoms i, atoms j, vectors from i to j), or None for a crystal too large to look at."""
-    return _around(at)[:3] if len(at) * (1 + at.pbc.sum()) > 1 and len(at) <= 200 else None
+    return bonded(at)[:3] if len(at) * (1 + at.pbc.sum()) > 1 and len(at) <= 200 else None
 
 
 def _surrounded(at, X, owner, bonds):
@@ -600,7 +600,7 @@ def view(at, max_atoms=700):
     X, owner = drawn(at, max_atoms)
     moments = at.get_initial_magnetic_moments()
     num, spins = at.numbers[owner], [round(float(m), 3) for m in moments[owner]]
-    bonds = _around(at) if len(at) <= 200 and at.pbc.all() else None
+    bonds = bonded(at) if len(at) <= 200 and at.pbc.all() else None
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
@@ -874,7 +874,10 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False, cut=0):
     h = np.ptp(s.positions[:, 2])
     s.info['bulk_period'] = L
     bonds = _open_bonds(s)
-    ends = [[s.symbols[a] for a, _ in side] for side in bonds]
+    ends = [[s.symbols[a] for a, *_ in side] for side in bonds]
+    # a bond grows weaker by a factor e for every 0.37 A of its length (bond valence): the long ones of a large ion count for little
+    radius = covalent_radii[s.numbers]
+    broken = float(sum(math.exp((radius[a] + radius[b] - np.linalg.norm(d)) / 0.37) for a, d, b in bonds[0]))
     if passivate:
         s = _cap(s, bonds[1] if passivate == 'below' else bonds[0] + bonds[1])
     p = s.positions
@@ -884,19 +887,19 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False, cut=0):
     c[2] = [0, 0, H + vacuum]
     s.set_cell(c)
     s.positions[:, 2] += vacuum / 2 - lo
-    s.info.update(thickness=float(h), period=float(L), nperiods=n, even=way['even'], open=ends)
+    s.info.update(thickness=float(h), period=float(L), nperiods=n, even=way['even'], open=ends, broken=broken)
     if len(s) > 400:
         raise StructureError(f'this slab has {len(s)} atoms; reduce the thickness')
     return s
 
 
 def _open_bonds(s):
-    """Bonds of a stack of cells that a cut above and below it opens: (atom, vector to the lost neighbour) for the upper and the lower side."""
-    i, _, D = neighbours(s)
+    """Bonds of a stack of cells that a cut above and below it opens: (atom, vector to the lost neighbour, that neighbour) for the upper and the lower side."""
+    i, j, D = neighbours(s)
     z = s.positions[:, 2]
     end = z[i] + D[:, 2]
     return [
-        [(int(a), d) for a, d in zip(i[side], D[side])]
+        [(int(a), d, int(b)) for a, d, b in zip(i[side], D[side], j[side])]
         for side in (end > z.max() + 1e-3, end < z.min() - 1e-3)
     ]
 
@@ -905,7 +908,7 @@ def _cap(s, bonds):
     """Hydrogen on open bonds: along the missing bulk bond, at the sum of covalent radii."""
     add = [
         s.positions[a] + d / np.linalg.norm(d) * (covalent_radii[s.numbers[a]] + covalent_radii[1])
-        for a, d in bonds
+        for a, d, _ in bonds
     ]
     return s + Atoms('H' * len(add), positions=add) if add else s
 

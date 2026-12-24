@@ -9,6 +9,7 @@ from .. import methods as M
 from .. import structures as S
 from ..files import read_json
 from . import (
+    gpaw_adsorb,
     gpaw_barrier,
     gpaw_charges,
     gpaw_dynamics,
@@ -339,7 +340,9 @@ def script(job):
     if g == 'scf' and opts.get('density', True):
         imp.insert(imp.index('from gpaw import GPAW, PW, FermiDirac'), 'from ase.units import Bohr')
         imp += gpaw_charges.IMPORTS
-    if g in ('magnetic', 'stability', 'ribbon', 'facets'):
+    if g == 'adsorb':
+        imp.insert(imp.index('from ase import Atoms') + 1, 'from ase.constraints import FixAtoms')
+    if g in ('magnetic', 'stability', 'ribbon', 'facets', 'adsorb'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
             imp.append('from gpaw.spinorbit import soc_eigenstates')
@@ -435,7 +438,7 @@ def script(job):
         H.append(DATASETS.format(name=own).strip('\n'))
     if inner:
         H.append(gpaw_inner.script(inner).strip('\n'))
-    if g not in ('interface', 'magnetic', 'stability', 'facets', 'stm'):
+    if g not in ('interface', 'magnetic', 'stability', 'facets', 'stm', 'adsorb'):
         H.append(
             '# ---- structure: cell vectors in Angstrom, positions as fractions of them\n'
             + (
@@ -1068,7 +1071,7 @@ def bulk_reference(at, kpts, txt):
     e, k = eigenvalues(calc)
     g = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())
     v = float(calc.get_electrostatic_potential().mean())
-    return dict(g, v_mean=v, vbm_rel=g.get('vbm', g['fermi']) - v, cbm_rel=g.get('cbm', g['fermi']) - v)
+    return dict(g, energy=float(at.get_potential_energy()), v_mean=v, vbm_rel=g.get('vbm', g['fermi']) - v, cbm_rel=g.get('cbm', g['fermi']) - v)
 '''
 
 
@@ -1078,6 +1081,7 @@ def _slab(p, s, o, f, c):
     if not x.get('bulk_reference'):
         raise ValueError('a surface calculation needs the bulk reference cell (use the slab builder)')
     grid = advisor.reference_grid(c['job'], x['bulk_reference']['cell'])
+    even = (x.get('info') or {}).get('even', True)
     return (
         (DOWNHILL.strip('\n') + '\n\n\n' if rel else '')
         + AVERAGE.strip('\n')
@@ -1091,8 +1095,13 @@ save(bulk=ref)
 
 # ---- the slab with empty space on both sides
 progress(1, 2, 'Slab')
-calc = attach(atoms)
 """
+        + (
+            'calc = attach(atoms)\n'
+            if even
+            else 'atoms.pbc = (True, True, False)                               # two different sides: a dipole layer keeps them from feeling each other\n'
+            "calc = attach(atoms, poissonsolver={'dipolelayer': 'xy'})\n"
+        )
         + (
             f"save(relaxed=downhill(atoms, {float(p['fmax']):g}, 60, 'relax.log', at=(1, 2, 'Slab')))\n"
             if rel
@@ -1102,8 +1111,8 @@ calc = attach(atoms)
 e, k = eigenvalues(calc)
 g = edges(e, k, calc.get_number_of_electrons(), fermi_level(calc), 3 - calc.get_number_of_spins())
 z, v = potential(atoms, calc)
-save(energy_eV=float(energy), gap=g, profile={'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'period': PERIOD}, symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
-""".replace('PERIOD', repr(float(x['period'])))
+save(energy_eV=float(energy), gap=g, profile={'z': z.tolist(), 'v': v.tolist(), 'atoms_z': atoms.positions[:, 2].tolist(), 'period': PERIOD, 'even': EVEN}, symbols=atoms.get_chemical_symbols(), positions=atoms.get_positions().tolist())
+""".replace('PERIOD', repr(float(x['period']))).replace('EVEN', repr(even))
     )
 
 
@@ -1274,6 +1283,7 @@ BODY = {
     'stability': gpaw_stability.stability,
     'facets': gpaw_facets.facets,
     'stm': gpaw_stm.stm,
+    'adsorb': gpaw_adsorb.adsorb,
     'migdal': gpaw_migdal.migdal,
     'transport': gpaw_transport.transport,
     'plasmon': gpaw_plasmon.plasmon,

@@ -946,6 +946,53 @@ In a compound the same plane can be cut at several heights. Studio prefers a cut
 `,
   },
   {
+    id: 'adsorb',
+    group: 'Properties',
+    title: 'Atoms and molecules on a surface',
+    text: `
+Rust, catalysis, gas sensors, and the tritium that a graphene target is to carry for detecting relic neutrinos have one question in common: **does it stick, where, and how firmly?** The calculation **Where does it land, and does it stick?** answers it.
+
+## The energy that counts
+
+Three calculations are compared:
+
+$ E_ads = E(surface with the guest) − E(clean surface) − E(free guest)
+
+Below zero the guest gains energy by staying. Three sizes are worth knowing:
+
+- **A few tenths of an eV or less:** the guest is held by van der Waals forces alone (*physisorption*). It leaves far below room temperature.
+- **Around 1 eV:** a real bond (*chemisorption*). It stays at room temperature.
+- **Several eV:** the bond is as strong as in a molecule. Oxygen on many metals is of this kind.
+
+Hydrogen, nitrogen, oxygen and the halogens come as pairs. An atom of them can stick firmly, and the surface may still not be able to split the gas, because breaking the pair costs even more. For these atoms Studio also gives the energy **against half a molecule**: only when that is below zero does the surface gain by taking the gas apart.
+
+## The places
+
+A surface offers a handful of different places: on top of an atom, on the bridge between two, in the hollow between three or more. The guest can come to rest at any of them, so the calculation starts at each one. A guest that starts exactly on a bridge may stay there only because it is pulled to both sides alike. Such a place is a pass between two better ones, and its energy tells how easily the guest wanders.
+
+## What the run contains
+
+1. The free guest in an empty box, with its unpaired electrons, and a pair of its atoms if that is a gas.
+2. The clean surface at rest.
+3. The guest at every place. In a slab the lower half stays where it is: it stands for the crystal below.
+
+The cell repeats, and the guest with it. At a **distance between copies** of 5 Å they feel each other a little. For a single guest repeat the run with 8 or 10 Å; for a covered surface make the distance small on purpose.
+
+## Reading the page
+
+- **Bars:** the longer, the more firmly it holds. Click one to see that place, and press *Play* to watch the guest settle.
+- **Change of the work function:** a guest that pulls electrons outwards raises it, one that pushes them into the surface lowers it. This is how a layer of caesium makes a good photocathode.
+- **Leaves at about:** the temperature at which most guests are gone when the surface is heated slowly, as in a desorption experiment. It assumes that nothing but the bond holds the guest back. Where a guest has to climb a barrier to get in, as a hydrogen atom on graphene does, it has to climb the same barrier on top when it leaves, and stays to a higher temperature.
+
+## How far to trust it
+
+- **PBE holds atoms and small molecules on metals too firmly.** On transition metals its mean error is 0.44 eV, that of RPBE and BEEF-vdW 0.2 eV (Schmidt and Thygesen 2018). Repeat important numbers with one of these.
+- **The best place can come out wrong when two are close.** Carbon monoxide sits on top of a copper atom in (111); PBE puts it into the hollow, by 0.1 eV.
+- **Hydrogen is light.** Its vibrations are not in these numbers. They make the bond of a hydrogen atom weaker, by 0.1 to 0.3 eV.
+- **O₂ is a bad reference.** PBE binds the two atoms of the free molecule by about 1 eV too firmly, and half of such an error goes into every energy against half a molecule.
+`,
+  },
+  {
     id: 'stm',
     group: 'Properties',
     title: 'Pictures of a tunnelling microscope',

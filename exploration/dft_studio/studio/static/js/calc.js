@@ -8,6 +8,7 @@ const COST = ['', 'about as fast as PBE', '2 to 3 times PBE', '5 to 10 times PBE
 const BUILT = {
   slab: 'Surface slab',
   stm: 'Surface slab',
+  adsorb: 'Surface with a guest',
   interface: 'Junction of two crystals',
   defect: 'Crystal with a defect',
   barrier: 'Start of the hop',
@@ -591,6 +592,16 @@ const GOAL_OPTIONS = {
     ['thickness', 'Thickness of the slabs (Å)', 12, 'Repeat with thicker ones before you quote a number.'],
     ['vacuum', 'Empty space (Å)', 12, 'Between a slab and its periodic copy.'],
   ],
+  adsorb: [
+    [
+      'relax',
+      'Let the atoms move',
+      true,
+      'The guest finds its height, and the surface gives way. Without it the energies are far off.',
+      'check',
+    ],
+    ['max_steps', 'Most steps of a relaxation', 80, 'For each place.'],
+  ],
   stm: [
     [
       'relax',
@@ -669,6 +680,7 @@ const FINE = {
   stability: ['most', 'atoms'],
   facets: ['faces', 'thickness', 'vacuum'],
   stm: ['voltages'],
+  adsorb: ['max_steps'],
 };
 /* Options that are grids or sizes: they stand with the k-points, not with the other settings. */
 const GRIDS = {
@@ -879,6 +891,7 @@ class Choice {
 const BUILDER = {
   slab: 'interfaces?one=',
   stm: 'interfaces?tip=',
+  adsorb: 'interfaces?land=',
   interface: 'interfaces?a=',
   defect: 'defects?m=',
   barrier: 'hops?m=',
@@ -945,11 +958,21 @@ const PHRASE = { relax: 'Relax', converge: 'Convergence test for', scf: 'Ground 
 const phrase = (g, m) => [BUILT[g.id] ? '' : (PHRASE[g.id] || g.name + ' of') + ' ', formulaOr(m.name)];
 /* what a functional gets wrong in the quantity that is asked for */
 const GEOMETRY = ['relax', 'eos', 'elastic', 'phonons', 'dfpt', 'tc', 'dynamics'];
+const FIRM = 'On transition metals: guests held about 0.4 eV too firmly.';
+const FAIR = 'On transition metals: energies of guests right to about 0.2 eV.';
+/* questions about differences of energies: band gaps say nothing about them */
+const ENERGIES = {
+  stability: { PBE: 'Against the elements: compounds 0.1 to 0.3 eV per atom too weakly bound.' },
+  adsorb: { PBE: FIRM, 'PBE+D3': FIRM, RPBE: FAIR, 'BEEF-vdW': FAIR },
+  facets: { PBE: 'Surface energies of metals: about a quarter too low.' },
+  barrier: {},
+  magnetic: {},
+};
 const weakness = (f, g) =>
   f.id === 'libxc' || f.own
     ? ''
-    : g === 'stability'
-      ? f.id === 'PBE' && 'Against the elements: compounds 0.1 to 0.3 eV per atom too weakly bound.'
+    : ENERGIES[g]
+      ? ENERGIES[g][f.id]
       : GEOMETRY.includes(g)
         ? f.lattice && `Lattice constants: ${f.lattice}.`
         : f.gap && f.gap !== '-' && `Band gaps: ${f.gap}.`;
@@ -1207,7 +1230,14 @@ class CalcPage {
         d.material.character !== 'molecule' &&
           part(
             'Build something from it first',
-            ['Surface', 'Microscope picture', 'Interface', 'Defect or dopant', 'Hop'],
+            [
+              'Surface',
+              'Microscope picture',
+              'Atom or molecule on it',
+              'Interface',
+              'Defect or dopant',
+              'Hop',
+            ],
             now.group === 'built',
             () => [
               builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
@@ -1218,6 +1248,11 @@ class CalcPage {
                     'Microscope picture',
                     'Cut it open and see what a tunnelling microscope shows.',
                   ),
+              builder(
+                'adsorb',
+                'Atom or molecule on it',
+                'Let hydrogen, water or something else land on it and see whether it sticks.',
+              ),
               builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
               d.material.character === 'layered' &&
                 builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),

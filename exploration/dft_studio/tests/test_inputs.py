@@ -8,7 +8,19 @@ import numpy as np
 import pytest
 from ase.build import bulk, graphene, molecule
 
-from studio import advisor, analysis, barrier, config, library, ribbons, runner, server, support, workflow
+from studio import (
+    adsorption,
+    advisor,
+    analysis,
+    barrier,
+    config,
+    library,
+    ribbons,
+    runner,
+    server,
+    support,
+    workflow,
+)
 from studio import methods as M
 from studio import structures as S
 from studio.engines import qe, qe_coupling
@@ -30,6 +42,10 @@ def request(at, goal, engine, **params):
         s, extra, k = workflow.surface(at, (1, 1, 1), 8, 12, 'auto', tip=True)
         q.update(structure=S.to_dict(s), extra=extra)
         p['kpts'] = k
+    if goal == 'adsorb':
+        s, extra, _ = adsorption.landing(at, {'guest': 'atom:H', 'hkl': (1, 1, 1), 'thickness': 6})
+        q.update(structure=S.to_dict(s), extra=extra)
+        p.update(kpts=[2, 2, 1], spin=engine != 'gpaw' or not params.get('functional'))
     if goal == 'interface':
         s, extra, k, _ = workflow.junction(at, at, (0, 0, 1), (0, 0, 1), 'A', 'B', tA=6, tB=6)
         q.update(structure=S.to_dict(s), extra=extra)
