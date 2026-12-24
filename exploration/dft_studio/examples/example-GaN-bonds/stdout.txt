@@ -1,2 +1,2 @@
 [      0 s] 0/1 Self-consistent ground state
-[     38 s] 1/1 Finished
+[     37 s] 1/1 Finished

@@ -331,13 +331,15 @@ def bond_kind(x, metal, handed):
             'Ionic',
             'Hardly any electrons are shared here: one atom has taken them, and opposite charges attract.',
         )
-    if x < 0.2:
-        return 'Closed shells', 'The two shells only touch. No electrons are shared and none are handed over.'
-    if metal and x < 0.75:
+    if (
+        metal and 0.08 < x < 0.75
+    ):  # as low as 0.2 in copper, whose full d shells push the other electrons apart
         return (
             'Metallic',
             'The electrons here belong to the whole crystal. No pair is held between these two atoms.',
         )
+    if x < 0.2:
+        return 'Closed shells', 'The two shells only touch. No electrons are shared and none are handed over.'
     if handed > 0.5:
         return (
             'Polar covalent',

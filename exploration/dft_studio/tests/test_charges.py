@@ -16,7 +16,7 @@ from scipy.integrate import trapezoid
 from studio import charges as C
 from studio import report
 from studio import structures as S
-from studio.engines import gpaw_inner, qe
+from studio.engines import gpaw_charges, gpaw_inner, qe
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import Crystal
 from studio.planewave.pseudo import Pseudo
@@ -180,6 +180,8 @@ def test_equal_atoms_are_listed_once(tmp_path):
         (0.05, False, 1.7, 'Ionic'),
         (0.05, False, 0.0, 'Closed shells'),
         (0.6, True, 0.0, 'Metallic'),
+        (0.19, True, 0.0, 'Metallic'),
+        (0.03, True, 0.0, 'Closed shells'),
         (0.5, False, 0.0, 'Weakly covalent'),
         (None, False, 0.0, None),
     ],
@@ -320,3 +322,23 @@ def test_tables_and_the_methods_paragraph(tmp_path):
     assert len(rows) == 1 + C.LINE and rows[1].startswith('Na-Cl,2.8,6,Ionic,0.0,')
     text = report._charges(folder)
     assert all(f'[@{k}]' in text and k in report.WORKS for k in ('bader', 'hirshfeld', 'elf'))
+
+
+def test_true_orbitals_inside_the_spheres_of_gpaw(tmp_path, monkeypatch):
+    """Two electrons in one orbital are a perfect pair at every point, also inside the sphere of the atom. The smooth orbital alone passes this
+    too; the density of the true one, its slope and its kinetic energy do so only when all three are put back correctly."""
+    gpaw = pytest.importorskip('gpaw')
+    monkeypatch.chdir(tmp_path)
+    at = Atoms('He', cell=[4.0, 4.2, 4.4], pbc=True, scaled_positions=[(0.1, 0.5, 0.95)])
+    at.calc = gpaw.GPAW(mode=gpaw.PW(500), xc='PBE', txt=None)
+    at.get_potential_energy()
+    space = {'np': np, 'Bohr': Bohr, 'atoms': at, 'calc': at.calc, 'world': gpaw.mpi.world}
+    exec('\n'.join(gpaw_charges.IMPORTS) + gpaw_charges.SCRIPT, space)
+    with np.load('density.npz') as z:
+        n, elf = z['n'], z['elf']
+    assert n.sum() * at.get_volume() / n.size == pytest.approx(2, abs=1e-3)
+    points = np.linalg.norm(((grid(elf.shape) - (0.1, 0.5, 0.95) + 0.5) % 1 - 0.5) @ at.cell[:], axis=-1)
+    near = (points > 0.15) & (
+        points < 1.2
+    )  # the sphere ends at 0.8; closer than this the grid is too coarse for the cusp
+    assert elf[near].min() > 0.96  # 0.4 without the kinetic energy or the slope

@@ -478,9 +478,9 @@ Neither is the oxidation number: magnesium in MgO counts as +2, and no way of di
 | Where the atoms meet | What it means | Example |
 | --- | --- | --- |
 | above 0.7 | covalent: a shared pair | Si 0.95 |
-| 0.2 to 0.7, one atom charged | polar covalent | GaAs 0.55 |
-| below 0.2, atoms charged | ionic | MgO 0.05 |
-| around 0.5 in a metal | metallic | Al 0.6 |
+| 0.2 to 0.7, one atom charged | polar covalent | GaAs 0.57 |
+| below 0.2, atoms charged | ionic | MgO 0.06 |
+| 0.2 to 0.7 in a metal | metallic | Al 0.6, Cu 0.2 |
 
 The limits are a convention, and real bonds pass smoothly from one kind into the next.
 

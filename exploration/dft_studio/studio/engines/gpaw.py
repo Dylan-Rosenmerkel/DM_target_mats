@@ -10,6 +10,7 @@ from .. import structures as S
 from ..files import read_json
 from . import (
     gpaw_barrier,
+    gpaw_charges,
     gpaw_dynamics,
     gpaw_excited,
     gpaw_fixed,
@@ -335,7 +336,7 @@ def script(job):
         imp.insert(1, 'import math')
     if g == 'scf' and opts.get('density', True):
         imp.insert(imp.index('from gpaw import GPAW, PW, FermiDirac'), 'from ase.units import Bohr')
-        imp += ['from gpaw.densities import Densities', 'from gpaw.elf import elf_from_dft_calculation']
+        imp += gpaw_charges.IMPORTS
     if g in ('magnetic', 'stability', 'ribbon'):
         imp.insert(-1, 'from gpaw import KohnShamConvergenceError')
         if g == 'magnetic' and opts.get('axis', True) and not hyb:
@@ -527,7 +528,7 @@ if not gap['metal']:
     ks_gap, jump = response.calculate_discontinuity(response.calculate_discontinuity_potential(homo, lumo))
     save(gap_scalar=dict(gap), gap=dict(gap, gap=gap['gap'] + float(jump), direct_gap=gap['direct_gap'] + float(jump)), discontinuity_eV=float(jump))"""
     if o.get('density', True):
-        t += '\n\n' + DENSITY.strip('\n') + '\n\n\n' + CHARGES.strip('\n')
+        t += '\n\n' + DENSITY.strip('\n') + '\n\n\n' + gpaw_charges.SCRIPT.strip('\n')
     if c['soc']:
         t += '\n\n' + SOC_SCF.strip('\n')
     return t
@@ -548,42 +549,6 @@ def downhill(target, fmax, steps, log, each=None, at=None):
         mover.attach(each or show)
     return bool(mover.run(fmax=fmax, steps=steps))
 '''
-
-
-CHARGES = """
-# ---- density.npz, for bonds and charges: what the interface makes its pictures and the charge of every atom from
-def free_atom(setup):
-    \"\"\"The valence density of the free atom (Angstrom, 1/Angstrom^3), with the bump near the nucleus that calc.dft adds too.\"\"\"
-    data = setup.data
-    r = data.rgd.r_g
-    n = sum(f * phi**2 for f, phi in zip(data.f_j, data.phit_jg)) / (4 * np.pi) + data.nct_g / (4 * np.pi) ** 0.5
-    bump = data.create_compensation_charge_functions(0)[0]
-    missing = sum(data.f_j) - data.rgd.integrate(n)
-    return r * Bohr, (n + missing * bump / data.rgd.integrate(bump)) / Bohr**3
-
-
-def charges():
-    grids, found = Densities.from_calculation(calc.dft), {}
-    spacing = max(0.1, (atoms.get_volume() / 1.5e6) ** (1 / 3))
-    x = grids.pseudo_densities(grid_spacing=spacing).gather()          # the smooth density plus a bump on every nucleus for the electrons it lacks
-    if x is not None:
-        found['n'] = x.data[: x.dims[0] % 3].sum(axis=0)
-        if x.dims[0] == 2:
-            found['spin'] = x.data[0] - x.data[1]
-    try:
-        x = elf_from_dft_calculation(calc.dft).gather()
-        found['elf'] = x.data if x is not None else None
-    except (AssertionError, NotImplementedError) as problem:           # no kinetic energy density for this kind of calculation
-        print('No electron localisation function:', problem)
-    datasets = list(calc.dft.setups)
-    if world.rank == 0:
-        for setup in datasets:
-            found['r_' + setup.symbol], found['n_' + setup.symbol] = free_atom(setup)
-        np.savez_compressed('density.npz', **{k: np.asarray(v, 'f4') for k, v in found.items()})
-
-
-charges()
-"""
 
 
 QUESTIONS = '''
