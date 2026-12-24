@@ -1022,7 +1022,7 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   Limits: PBE places empty states too low, a GaAs film on the same contact is next, perfect order assumed.
 - **The boron contact also works under a GaAs film (`GaAs_BP_III`, relaxed; stack gap 0.24 eV).** Thick silicon: top filled states at +0.03 eV, spread over silicon (52 %), film (28 %) and contact (20 %): the merged band edges (the squeezed GaAs
   layer has its own top at about +0.04 eV), which cannot hold a hole at 40 K. The empty level rises to +0.29/+0.31 eV (+0.20/+0.23 under GaP). Relaxed GaAs film: -0.22 eV by both routes, so the shift against (110) is -0.28 to -0.31 eV
-  (gallium -0.33 to -0.36). For InAs: shift -0.18 to -0.28 eV, Ec(InAs) - Ev(Si) = 0.20-0.30 eV, and if the level keeps rising with the film's valence band it leaves the step: **37-54 K**.
+  (gallium -0.33 to -0.36). For InAs: shift -0.18 to -0.28 eV, Ec(InAs) - Ev(Si) = 0.20-0.30 eV, and if the level keeps rising with the film's valence band it leaves the step: **37-54 K**. *(Withdrawn 2026-12-24: an indium film puts a filled level on this contact, see `InP_BP_III`.)*
   | contact | film | Ev(film) - Ev(Si), relaxed film | filled level (thick Si) | empty level (thick Si) |
   |---|---|---|---|---|
   | Ga - P | GaP | -0.62 | +0.12 | - |
@@ -1046,7 +1046,7 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
 - **Boron in rows (`GaP_BP_III_2x1`, relaxed; stack gap 0.32 eV): still no hole trap, but a larger shift.** In the checkerboard every phosphorus atom has one boron and one silicon neighbour. Boron on Si(100) is reported in a 2x1 order, i.e. in rows: at
   one contact of the cell each phosphorus then has two boron neighbours or none, at the other one of each. Top filled states at -0.16/-0.18 eV; empty level at +0.16 eV on the second contact and +0.27 eV on the first (thin silicon). Ev(GaP) - Ev(Si) =
   -0.66 (strain route) / -0.68 eV (atom route), against -0.54/-0.57 for the checkerboard; the two contacts of the cell differ by less than 0.03 eV (no field in the silicon). Contact term -0.35 to -0.37 eV; scaled to InAs a shift of -0.27 to -0.39 eV,
-  Ec(InAs) - Ev(Si) = 0.10-0.22 eV and **19-40 K** (checkerboard 37-54 K). **The order of the boron matters for the temperature, not for the hole trap.**
+  Ec(InAs) - Ev(Si) = 0.10-0.22 eV and **19-40 K** (checkerboard 37-54 K). *(Withdrawn 2026-12-24: an indium film puts a filled level on this contact, see `InP_BP_III`.)* **The order of the boron matters for the temperature, not for the hole trap.**
 - **Energies of the three boron arrangements (dense meshes, `dft/order_energy.py`; same atoms, two boron atoms in the cell, leftover strain removed):**
   | arrangement | energy against the checkerboard | contact term on GaP | levels in the gap (thin silicon) |
   |---|---|---|---|
@@ -1097,6 +1097,16 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   | GaP -> GaAs | +0.338 eV | +0.348 eV |
   | GaP -> InP | +0.010 eV | +0.051 eV |
   InP first looked like an exception (0.27 eV below the literature ladder in PBE). It is not: the film-to-film step has the same value, so the deviation is one of PBE against the ladder, not of the contact.
+- **InP on both boron positions (`InP_BP_III`, 2026-12-24): burying the boron adds the same shift under a third film, and removes a hole trap.**
+  | film | boron next to P, Ev against Si (atom route) | boron one plane deeper | difference | top filled state, next to P / deeper (thin silicon) |
+  |---|---|---|---|---|
+  | GaP | -0.574 eV | -1.067 eV | -0.49 eV (strain route -0.52) | -0.11 / -0.25 eV |
+  | GaAs | -0.223 eV | -0.719 eV | -0.50 eV (-0.50) | +0.02 / -0.22 eV |
+  | InP | -0.502 eV | -1.016 eV | -0.51 eV (-0.51) | **+0.19** / -0.14 eV |
+  Under an indium film the direct boron contact has a filled level 0.19 eV above silicon's valence band (38 % of its weight on 18 % of the cell; stack gap 0.11 eV). It does not follow the film's valence band (GaAs is highest there), but the size of the film's group-III atom and
+  its squeeze. The same happened with an In-As layer under GaP (+0.37 against +0.09 eV). **Correction: "boron under InAs has no hole trap" was a conclusion from gallium films. It does not hold for an indium film, so the 37-54 K for InAs on the boron checkerboard are withdrawn.**
+  InP is squeezed by 8 % here; in a relaxed film with misfit dislocations the level may lie lower. Buried boron stays free of filled levels above Ev(Si) under all four films (GaP, GaAs, InP; AlSb -0.06 eV), so the Ga(x)In(1-x)(As)Sb route is not affected.
+  Open: the gallium contact under an indium film (`InP_GaP_III`, queued), which decides about InAs. If its level is deep as well: a thin GaP start layer between silicon and InAs, thin enough for holes to tunnel.
 - **Ga(x)In(1-x)Sb estimate (`scripts/boron_films.py`): spin-orbit and the HSE shift calculated for each film (against Si: GaP -0.07, InP -0.02, AlSb -0.16, GaAs -0.21, InAs -0.14, InSb -0.11 eV).**
   | film on buried boron | Ev against Si (eV) | carried to GaSb / InSb with the literature ladder (eV) |
   |---|---|---|
@@ -1109,6 +1119,8 @@ and Si-Ga bonds 1.75. One half-mixed plane repairs it, and there are two ways to
   **Steps calculated directly (2026-12-24, `film_offset.py`, mean lattice): AlSb -> GaSb +0.383 eV (literature +0.38), AlSb -> InSb +0.405 eV (+0.41); PBE +0.351 / +0.313 before spin-orbit and HSE.** On buried boron that puts GaSb at -0.012 and InSb at +0.010 eV:
   the valence band moves by only 0.02 eV over all gallium contents, so the assumption behind this film holds, and it lands at 0.00 eV without the ladder. What is left is the AlSb stack on silicon (its gap is closed by 0.03 eV, error estimated below 0.05 eV) and the error of PBE + HSE.
   **At 0.00 +- 0.05 eV pure Ga(x)In(1-x)Sb is not a safe choice** (above 0, holes stay in the film). Next in queue 94: InAs|InSb, GaAs|InAs, GaAs|GaSb. They give the arsenic content from calculated steps, and a way from the clean GaAs stack to the antimonides that avoids AlSb.
+  Accuracy: the AlSb|InSb cell was 0.4 % too short (E(c) scans afterwards: 25.79 instead of 25.68 A), which leaves 0.2 / 0.5 % vertical strain in the two films, estimated at 0.02 eV or less. The two films are also stretched and squeezed by 3 % in the plane; how well the atom route
+  removes that is tested by the loop: GaSb -> InSb through AlSb (-0.04 eV in PBE) against the way through GaAs and InAs.
   **Remedy: add arsenic.** Ga(x)In(1-x)As(y)Sb(1-y) with y = 0.2 lowers the valence band by about 0.13 eV (linear ladder; bowing not included) at a gap of about 0.48 eV for x = 0.5 (Glisson interpolation with the Vurgaftman bowings). With Ev = -0.08 to -0.15 eV and the level at
   +0.09 to +0.11 eV the limit is 41-57 K. The contact gives a fixed shift, the composition is tuned to it, so an error of 0.1-0.2 eV in the line-up can be corrected in growth. GaInAsSb is an established mid-infrared detector alloy.
 - **New dark-current path: a contact level can be a stepping stone.** An electron can climb Ev(Si) -> level -> Ec(film) in two steps, and the rate follows the larger step, not the full height
