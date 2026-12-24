@@ -8,6 +8,7 @@ Ev(B) - Ev(A) from here can be compared with the difference of the two films on 
 Relaxed-film value (atom route, core_route.py): [Ev - Vsite] of the unstrained crystals + Vsite in the middle of each half.
 In-plane lattice: silicon's (--apar si, as in the contact stacks) or the mean of both films (--apar mean, less strain).
 
+    python film_offset.py                 (adds the volume strains of finished stacks to the results)
     python film_offset.py --A GaP --B InP --np 4 ; python film_offset.py --A AlSb --B InSb --apar mean --np 4
 """
 import argparse
@@ -107,6 +108,20 @@ def run(A, B, apar, np_):
     d[tag] = r; json.dump(d, open(RES, 'w'), indent=1); print('Ev(%s) - Ev(%s) = %+.3f eV, relaxed films, no spin-orbit (potential flat to %.3f / %.3f eV)' % (B, A, e, r['flat_A'], r['flat_B']))
 
 
+def volume_strain(tag, r):
+    """tr(eps) (as ln V/V0) in the middle of both halves of a finished stack, from its relaxed planes."""
+    wd = os.path.join(W, 'film_offset', tag); t = open(os.path.join(wd, 'sl.in')).read().split('CELL_PARAMETERS')[1].splitlines(); H = float(t[3].split()[2])
+    z = np.array([q[2] for q in Q.last_positions(open(os.path.join(wd, 'sl.out')).read(), 16)]) * H
+    return [float(2 * np.log(r['apar'] / a) + np.log((z[m + 4] - z[m]) / a)) for a, m in ((r['a_A'], 2), (r['a_B'], 10))]
+
+
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('--A', required=True); p.add_argument('--B', required=True); p.add_argument('--apar', choices=['si', 'mean'], default='si'); p.add_argument('--np', type=int, default=4)
-    a = p.parse_args(); run(a.A, a.B, a.apar, a.np)
+    p = argparse.ArgumentParser(); p.add_argument('--A'); p.add_argument('--B'); p.add_argument('--apar', choices=['si', 'mean'], default='si'); p.add_argument('--np', type=int, default=4)
+    a = p.parse_args()
+    if a.A:
+        run(a.A, a.B, a.apar, a.np)
+    d = json.load(open(RES))
+    for k, r in d.items():                                    # volume strain of both films, for the correction in scripts/boron_films.py
+        if 'tr_A' not in r and os.path.exists(os.path.join(W, 'film_offset', k, 'sl.done')):
+            r['tr_A'], r['tr_B'] = volume_strain(k, r)
+    json.dump(d, open(RES, 'w'), indent=1)
