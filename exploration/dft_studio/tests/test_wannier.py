@@ -5,6 +5,8 @@ import json
 import math
 import os
 import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -111,39 +113,40 @@ def test_the_drawing_box_holds_a_whole_orbital(tmp_path):
 # ---------------------------------------------------------------- which states take part
 @pytest.fixture
 def kept(tmp_path, monkeypatch):
-    """Files of four states and two orbitals at two k-points. The share of the orbitals: 1, 0.9, then a free wave (0.001) below an orbital (0.7)."""
+    """Files of five states and two orbitals at two k-points. The share of the orbitals: 1, 0.9, then a free wave (0.001) below an orbital (0.7), and
+    one more state, which goes because it is the highest."""
     monkeypatch.chdir(tmp_path)
     rng = np.random.default_rng(1)
-    E = np.array([[-5.0, 1.0, 2.0, 3.0], [-4.0, 0.5, 3.0, 4.0]])
-    share = np.array([[1.0, 0.9, 0.001, 0.7], [1.0, 0.9, 0.7, 0.001]])
-    turn = rng.uniform(0, math.pi / 2, (2, 4))
+    E = np.array([[-5.0, 1.0, 2.0, 3.0, 9.0], [-4.0, 0.5, 3.0, 4.0, 9.0]])
+    share = np.array([[1.0, 0.9, 0.001, 0.7, 0.5], [1.0, 0.9, 0.7, 0.001, 0.5]])
+    turn = rng.uniform(0, math.pi / 2, (2, 5))
     A = (
         np.sqrt(share)[:, None]
         * np.stack([np.cos(turn), np.sin(turn)], axis=1)
-        * np.exp(1j * rng.uniform(0, 6, (2, 2, 4)))
+        * np.exp(1j * rng.uniform(0, 6, (2, 2, 5)))
     )
-    M = {(0, 1): rng.normal(size=(4, 4, 2)), (1, 0): rng.normal(size=(4, 4, 2))}
-    waves = rng.normal(size=(2, 4, 6)) + 0j
+    M = {(0, 1): rng.normal(size=(5, 5, 2)), (1, 0): rng.normal(size=(5, 5, 2))}
+    waves = rng.normal(size=(2, 5, 6)) + 0j
     with open('wannier.win', 'w') as f:
-        f.write('num_wann  = 2\ndis_froz_max = 2.500000\nnum_bands = 4\n')
+        f.write('num_wann  = 2\ndis_froz_max = 2.500000\nnum_bands = 5\n')
     with open('wannier.eig', 'w') as f:
-        f.writelines(f'{n + 1} {k + 1} {E[k, n]}\n' for k in range(2) for n in range(4))
+        f.writelines(f'{n + 1} {k + 1} {E[k, n]}\n' for k in range(2) for n in range(5))
     with open('wannier.amn', 'w') as f:
-        f.write('x\n4 2 2\n')
+        f.write('x\n5 2 2\n')
         f.writelines(
             f'{n + 1} {m + 1} {k + 1} {A[k, m, n].real} {A[k, m, n].imag}\n'
             for k in range(2)
             for m in range(2)
-            for n in range(4)
+            for n in range(5)
         )
     with open('wannier.mmn', 'w') as f:
-        f.write('x\n4 2 1\n')
+        f.write('x\n5 2 1\n')
         for (i, j), m in M.items():
             f.write(f'{i + 1} {j + 1} 0 0 0\n')
-            f.writelines(f'{m[a, b, 0]:.12f} {m[a, b, 1]:.12f}\n' for b in range(4) for a in range(4))
+            f.writelines(f'{m[a, b, 0]:.12f} {m[a, b, 1]:.12f}\n' for b in range(5) for a in range(5))
     for k in range(2):
         with open(f'UNK{k + 1:05d}.1', 'wb') as f:
-            for x in [np.array([1, 2, 3, k + 1, 4], np.int32), *waves[k]]:
+            for x in [np.array([1, 2, 3, k + 1, 5], np.int32), *waves[k]]:
                 size = np.array([x.nbytes], np.int32).tobytes()
                 f.write(size + x.tobytes() + size)
     return E, A, M, waves
@@ -154,27 +157,27 @@ def test_free_waves_are_left_out(kept):
     settle = script(W.SETTLE)['settle']
     window = {'isolated': False, 'vbm': -4.0, 'cbm': 0.5, 'froz_max': 2.5}
     w = settle(window)
-    assert w['froz_max'] == pytest.approx(1.95) and w['left_out'] == 0.25  # just below the free wave at 2 eV
+    assert w['froz_max'] == pytest.approx(1.95) and w['left_out'] == 0.4  # just below the free wave at 2 eV
     with open('wannier.win') as f:
         t = dict(x.split(' = ') for x in f.read().splitlines())
     top = float(t['dis_win_max'])
     assert float(t['dis_froz_max']) == pytest.approx(1.95) and top > 4.0
-    order = [[0, 1, 3, 2], [0, 1, 2, 3]]
-    e = np.loadtxt('wannier.eig')[:, 2].reshape(2, 4)
-    assert (np.diff(e) > 0).all() and (e[:, 3] > top).all()
+    order = [[0, 1, 3, 2, 4], [0, 1, 2, 3, 4]]
+    e = np.loadtxt('wannier.eig')[:, 2].reshape(2, 5)
+    assert (np.diff(e[:, :3]) > 0).all() and (e[:, 3:] > top).all()
     a = np.loadtxt('wannier.amn', skiprows=2)
-    assert (a[:, :3] == [[n, m, k] for k in (1, 2) for m in (1, 2) for n in (1, 2, 3, 4)]).all()
-    a = (a[:, 3] + 1j * a[:, 4]).reshape(2, 2, 4)
+    assert (a[:, :3] == [[n, m, k] for k in (1, 2) for m in (1, 2) for n in (1, 2, 3, 4, 5)]).all()
+    a = (a[:, 3] + 1j * a[:, 4]).reshape(2, 2, 5)
     with open('wannier.mmn') as f:
         lines = f.read().splitlines()[2:]
     for k, o in enumerate(order):
         assert np.allclose(e[k, :3], E[k][o][:3])
         assert np.allclose(a[k], A[k][:, o])
-        head, block = lines[17 * k], np.array([x.split() for x in lines[17 * k + 1 : 17 * k + 17]], float)
+        head, block = lines[26 * k], np.array([x.split() for x in lines[26 * k + 1 : 26 * k + 26]], float)
         assert head == f'{k + 1} {2 - k} 0 0 0'
-        assert np.allclose(block.reshape(4, 4, 2).transpose(1, 0, 2), M[k, 1 - k][o][:, order[1 - k]])
+        assert np.allclose(block.reshape(5, 5, 2).transpose(1, 0, 2), M[k, 1 - k][o][:, order[1 - k]])
         data = np.fromfile(f'UNK{k + 1:05d}.1', np.uint8)[28:].tobytes()
-        new = np.array([np.frombuffer(data, complex, 6, 104 * n + 4) for n in range(4)])
+        new = np.array([np.frombuffer(data, complex, 6, 104 * n + 4) for n in range(5)])
         assert np.allclose(new, waves[k][o])
 
 
@@ -182,7 +185,9 @@ def test_an_end_chosen_by_hand_stays(kept):
     settle = script(W.SETTLE)['settle']
     window = {'isolated': False, 'vbm': -4.0, 'cbm': 0.5, 'froz_max': 2.5}
     w = settle(window, fixed=True)
-    assert w['froz_max'] == 2.5 and w['left_out'] == 0.125  # only the wave above it can go
+    assert (
+        w['froz_max'] == 2.5 and w['left_out'] == 0.3
+    )  # only the wave above it can go, and the highest states
     assert settle({'isolated': True, 'vbm': 0.0}) == {'isolated': True, 'vbm': 0.0}
 
 
@@ -227,3 +232,91 @@ def test_the_stored_model_follows_the_hamiltonian_not_its_date(tmp_path):
     )
     os.utime(folder / 'wannier_hr.dat', (1, 1))
     assert W.collect(str(folder), job['structure'])['made'] != first['made']
+
+
+# ---------------------------------------------------------------- the symmetry of the orbitals
+def states(folder, E, share):
+    """The files that settle() reads: energies E [k, state], and how much of every state the only orbital of each kind holds."""
+    nk, nb = E.shape
+    nw = share.shape[2]
+    (folder / 'wannier.eig').write_text(
+        ''.join(f'{n + 1} {k + 1} {E[k, n]:.12f}\n' for k in range(nk) for n in range(nb))
+    )
+    (folder / 'wannier.amn').write_text(
+        f'title\n{nb} {nk} {nw}\n'
+        + ''.join(
+            f'{n + 1} {m + 1} {k + 1} {share[k, n, m] ** 0.5:.12f} 0.0\n'
+            for k in range(nk)
+            for m in range(nw)
+            for n in range(nb)
+        )
+    )
+    (folder / 'wannier.mmn').write_text(
+        f'title\n{nb} {nk} 1\n'
+        + ''.join(
+            f'{k + 1} {k + 1} 0 0 1\n' + ''.join(f'{m == n:d}.0 0.0\n' for n in range(nb) for m in range(nb))
+            for k in range(nk)
+        )
+    )
+    (folder / 'wannier.win').write_text('dis_num_iter = 500\ndis_froz_max = 2.0\n')
+
+
+def test_states_of_one_energy_stay_together(tmp_path, monkeypatch):
+    """Of two states with one energy, any mixture is as good: what one of them holds of an orbital says nothing. Taking one and not the other, or
+    ending the list in the middle of such a pair, costs the orbitals the symmetry of the crystal (silicon: 262 meV between equivalent momenta)."""
+    monkeypatch.chdir(tmp_path)
+    E = np.array([[-1.0, 1.0, 5.0, 5.0, 7.0, 9.0], [-1.0, 1.0, 5.0, 5.0, 9.0, 9.0]])
+    share = np.zeros((2, 6, 2))
+    share[:, 0, 0] = share[:, 1, 1] = 0.6
+    share[0, 2:4, 0] = 0.03, 0.03
+    share[1, 2:4, 0] = 0.005, 0.055  # the same pair, mixed otherwise
+    share[:, 4:, 1] = 0.1
+    states(tmp_path, E, share)
+    space = {}
+    exec('import glob, os\nimport numpy as np\n' + W.SETTLE, space)
+    out = space['settle']({'isolated': False, 'vbm': -1.0, 'cbm': 1.0, 'froz_max': 2.0})
+    after = np.loadtxt(tmp_path / 'wannier.eig')[:, 2].reshape(2, 6)
+    kept = [sorted(e[e < 100].tolist()) for e in after]
+    assert kept == [
+        [-1, 1, 5, 5, 7],
+        [-1, 1, 5, 5],
+    ]  # the highest ones may have partners that were not computed
+    assert out['left_out'] == pytest.approx(3 / 12)
+
+
+def test_orbitals_that_lean_to_one_side_are_made_again(tmp_path):
+    """symmetry.py: two orbitals on a square. In the first model one direction differs from the other; the stand-in for wannier90 writes a better one."""
+
+    def model(x, y):
+        rows = [(1, 0, 0, x), (-1, 0, 0, x), (0, 1, 0, y), (0, -1, 0, y), (0, 0, 0, 0.0)]
+        return 'test\n1\n5\n1 1 1 1 1\n' + ''.join(f'{a} {b} {c} 1 1 {t} 0.0\n' for a, b, c, t in rows)
+
+    square = {'cell': [[3, 0, 0], [0, 3, 0], [0, 0, 9]], 'atoms': [['Si', 0, 0, 0.0]], 'pbc': [True] * 3}
+    text, step = W.symmetry({'name': 'test', 'structure': square})
+    assert step['cmd'] == ['@studio', 'symmetry.py', '@wannier90']
+    (tmp_path / 'symmetry.py').write_text(text)
+    program = tmp_path / 'program'  # what wannier90 would give after so many steps for (size, states)
+    for given, tried, used in (
+        ({(10, 500): 0.5}, 1, [10, 500]),
+        ({(10, 500): 0.6, (10, 0): 0.5}, 2, [10, 0]),
+        ({(10, 500): 0.6, (10, 0): 0.7, (0, 0): 0.5}, 3, [0, 0]),
+        ({(10, 500): 0.7, (10, 0): 0.6, (0, 0): 0.8}, 3, [10, 0]),  # none is right: the best one
+    ):
+        program.write_text(
+            f"""#!{sys.executable}
+import re
+text = open('wannier.win').read()
+steps = tuple(int(re.search(rf'(?m)^{{x}} += (\\d+)$', text)[1]) for x in ('num_iter', 'dis_num_iter'))
+open('wannier_hr.dat', 'w').write({ {k: model(x, 0.5) for k, x in given.items()}!r}[steps])
+"""
+        )
+        program.chmod(0o755)
+        (tmp_path / 'wannier.win').write_text('num_iter  = 10\ndis_num_iter = 500\ndis_froz_max = 9.0\n')
+        (tmp_path / 'wannier_hr.dat').write_text(model(given[10, 500], 0.5))
+        subprocess.run([sys.executable, 'symmetry.py', str(program)], cwd=tmp_path, check=True)
+        out = json.loads((tmp_path / 'symmetry.json').read_text())
+        assert len(out['tried_meV']) == tried and out['steps'] == used and out['meV'] == min(out['tried_meV'])
+        assert (out['meV'] < 1e-6) == (0.5 in given.values())
+        assert (tmp_path / 'wannier_hr.dat').read_text() == model(
+            given[tuple(used)], 0.5
+        )  # the files belong to it

@@ -7,7 +7,7 @@ The numbers are in `results/*.json`; DFT Studio shows them on its **Speed** page
 |---|---|---|---|
 | Use screw axes and glide planes in GPAW | quartz 1.8 times faster; 229 of 806 library crystals need fewer k-points, up to 3.1 times | yes, and the forces get better; **not** with hybrids | `shifted_symmetry.py` |
 | Real wave functions when Γ is the only k-point (Quantum ESPRESSO) | Si64: 1.8 times faster, half the memory | yes | single run, see below |
-| Look along each direction in a relaxation (BFGS with line search) | half the force calls for a silicon vacancy with DFT (60 → 31) | yes, within 1 meV | `relaxation.py` |
+| Start a relaxation from a guess for the stiffness of every bond | nine DFT cases: 1.0 to 4.3 times faster, 2.6 in the middle | yes, within 2 meV | `relaxation.py` |
 | Processes, not threads | one process with 4 threads is 2.6 times slower than 4 processes | yes | `qe_scf_bench.py` |
 | Local Thomas–Fermi mixing (SrSn₂As₂) | 10 % | yes | `qe_scf_bench.py` |
 | Other solvers than Davidson | none: 1.2 to 2.4 times slower | yes | `qe_scf_bench.py` |
@@ -66,15 +66,27 @@ For 64 silicon atoms at Γ the baseline takes 96 s; 2 × 2 threads 157 s; one pr
 Every step of a relaxation is a full calculation, so fewer steps is time saved one to one. Force calls until the largest force is below
 0.02 eV/Å:
 
-| Case | BFGS (ASE default) | With line search | FIRE | Preconditioned L-BFGS |
-|---|---|---|---|---|
-| Cu, 31 to 499 atoms, classical | 13 to 16 | **6 to 7** | 33 to 36 | 9 |
-| Si, 7 to 511 atoms, classical | 13 to 22 | **11 to 12** | 38 to 49 | 11 to 13 |
-| Si vacancy, 31 atoms, DFT | 60 (616 s) | **31** (285 s) | – | – |
-| Strained GaAs with its cell, DFT | 18 (104 s) | **16** (72 s) | – | – |
+| Case | BFGS (ASE default) | With line search | From stiff bonds | FIRE | Preconditioned L-BFGS |
+|---|---|---|---|---|---|
+| Cu, 31 to 499 atoms, classical | 13 to 16 | 6 to 7 | **4** | 33 to 36 | 9 |
+| Si, 7 to 511 atoms, classical | 13 to 22 | 11 to 12 | **5** | 38 to 49 | 11 to 13 |
+| Si vacancy, 31 atoms, DFT | 60 (703 s) | 31 (373 s) | **23** (270 s) | – | – |
+| Strained GaAs with its cell, DFT | 19 (156 s) | 18 (112 s) | **5** (47 s) | – | – |
+| Strained quartz with its cell, DFT | 28 (679 s) | 52 (1194 s) | **6** (160 s) | – | – |
+| Quartz, DFT | 25 (136 s) | 27 (178 s) | **8** (50 s) | – | – |
+| MoS₂ layer without one S atom, DFT | 13 (472 s) | 13 (495 s) | **6** (218 s) | – | – |
+| Ethanol, DFT | 23 (142 s) | 30 (179 s) | **6** (33 s) | – | – |
+| Benzene, DFT | 15 (138 s) | 25 (209 s) | **8** (61 s) | – | – |
+| Graphene, DFT | 10 (71 s) | 15 (112 s) | **8** (53 s) | – | – |
+| Rutile, DFT | 29 (384 s) | **24** (351 s) | 27 (367 s) | – | – |
+
+BFGS starts with the same stiffness in every direction and learns the true one step by step. "From stiff bonds" starts from Pauling's rule: a
+bond is as stiff as the electrons its two atoms can give it. The first step is then nearly right. Rutile gains nothing: it is close to an
+instability, where one direction is much softer than any rule for bonds says. The line search helps where many atoms move together and costs
+time where light atoms sit on stiff bonds.
 
 The classical cases average three random displacements. A preconditioner made for large metals is no better here, and it failed to finish
-the Si vacancy with DFT. DFT Studio uses the line search.
+the Si vacancy with DFT. DFT Studio starts from stiff bonds in all GPAW relaxations.
 
 ## 4. How dense a grid do forces need?
 

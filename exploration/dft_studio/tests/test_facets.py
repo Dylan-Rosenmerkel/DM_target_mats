@@ -6,6 +6,7 @@ import math
 import numpy as np
 import pytest
 from ase import Atoms
+from ase.build import bulk
 from ase.calculators.emt import EMT
 
 from studio import advisor, analysis, facets, library, pictures, support, workflow
@@ -384,3 +385,46 @@ def test_levels_of_a_slab_with_two_sides():
     assert (x['work_function'], x['below'], x['vacuum_flat']) == (5.0, 4.0, 1.0)
     r['profile']['even'] = True
     assert analysis.slab(r)['below'] is None
+
+
+@pytest.mark.parametrize(
+    'symbols, structure, sizes, hkl, repeat',
+    [
+        ('Si', 'diamond', {'a': 5.43}, (1, 1, 1), 5.43 / 3**0.5),
+        ('Si', 'diamond', {'a': 5.43}, (1, 0, 0), 5.43 / 4),
+        ('GaAs', 'zincblende', {'a': 5.65}, (1, 1, 1), 5.65 / 3**0.5),
+        ('GaAs', 'zincblende', {'a': 5.65}, (1, 0, 0), 5.65 / 2),
+        ('NaCl', 'rocksalt', {'a': 5.64}, (1, 0, 0), 5.64 / 2),
+        ('ZnO', 'wurtzite', {'a': 3.25, 'c': 5.2}, (0, 0, 1), 2.6),
+    ],
+)
+def test_planes_repeat_sooner_than_the_cell(symbols, structure, sizes, hkl, repeat):
+    """Averages over planes do not see that the next plane is shifted or turned."""
+    u = S.oriented(bulk(symbols, structure, **sizes), hkl, tilted=True)
+    assert S.plane_repeat(u) == pytest.approx(repeat, abs=1e-3)
+    # atoms of each element per height: the same after this distance
+    z = u.get_scaled_positions()[:, 2] * u.cell[2, 2]
+    for e in set(u.symbols):
+        here = z[u.symbols == e]
+        off = (here[:, None] + repeat - here + u.cell[2, 2] / 2) % u.cell[2, 2] - u.cell[2, 2] / 2
+        assert np.abs(off).min(axis=1).max() < 1e-3
+
+
+def test_a_thin_slab_still_has_an_inside():
+    """Two double layers of silicon are thinner than the cell of the crystal along [111], over which the potential must not be averaged."""
+    crystal = S.oriented(bulk('Si', 'diamond', a=5.43), (1, 1, 1), tilted=True)
+    s = S.slab(bulk('Si', 'diamond', a=5.43), (1, 1, 1), 7, 15)
+    assert s.info['thickness'] < crystal.cell[2, 2]
+    z = np.arange(0, s.cell[2, 2], 0.05)
+    well = lambda x: -np.exp(-(x**2) / (2 * 0.4**2)) / (0.4 * np.sqrt(2 * np.pi))  # noqa: E731 (area 1 for every plane of atoms)
+    v = 10 * sum(well(z - a) for a in s.positions[:, 2])
+    r = {
+        'profile': {'z': z, 'v': v, 'atoms_z': s.positions[:, 2], 'period': crystal.cell[2, 2]},
+        'bulk': {'metal': False, 'gap': 1.0, 'vbm_rel': 2.0},
+        'gap': {'fermi': -3.0},
+    }
+    inside = -10 * 2 / (5.43 / 3**0.5)  # two atoms for each step of the planes
+    x = analysis.slab(r, S.to_dict(crystal))
+    assert x['interior'] == pytest.approx(inside, abs=0.02) and x['interior_flat'] < 0.05
+    assert x['IP'] == pytest.approx(-inside - 2.0, abs=0.02)
+    assert abs(analysis.slab(r)['interior'] - inside) > 1

@@ -13,6 +13,7 @@ from . import (
     adsorption,
     advisor,
     barrier,
+    berry,
     dynamics,
     edges,
     facets,
@@ -462,11 +463,12 @@ def _at(z, v, z0, half):
     return float(v[m].mean()), float(np.ptp(v[m]))
 
 
-def interface(r, info):
-    """Band offsets by the method of Van de Walle and Martin, Phys. Rev. B 35, 8154 (1987)."""
+def interface(r, info, bulk=(None, None)):
+    """Band offsets by the method of Van de Walle and Martin, Phys. Rev. B 35, 8154 (1987). bulk: as in slab(), for both sides."""
     p = r['profile']
     z, v = np.array(p['z']), np.array(p['v'])
-    mv = macro(z, v, p['periodA'], p['periodB'])
+    periods = [S.plane_repeat(S.from_dict(b)) if b else q for b, q in zip(bulk, (p['periodA'], p['periodB']))]
+    mv = macro(z, v, *periods)
     a, sa = _at(z, mv, p['zA'], max(0.5, info['tA'] / 8))
     b, sb = _at(z, mv, p['zB'], max(0.5, info['tB'] / 8))
     A, B = r['bulk_a'], r['bulk_b']
@@ -495,16 +497,18 @@ def kind(va, ca, vb, cb):
     return 'I (straddling)' if (va >= vb and ca <= cb) or (vb >= va and cb <= ca) else 'II (staggered)'
 
 
-def slab(r):
+def slab(r, bulk=None):
     """Ionisation potential, electron affinity and work function of a slab with vacuum, with the bulk edges placed through the interior potential.
-    A slab with two different sides has two vacuum levels, kept apart by a dipole layer at the border of the cell; the upper side counts."""
+    A slab with two different sides has two vacuum levels, kept apart by a dipole layer at the border of the cell; the upper side counts.
+    bulk: the cell of the crystal (a dictionary), whose planes tell over which length to average."""
     p = r['profile']
+    period = S.plane_repeat(S.from_dict(bulk)) if bulk else p['period']
     z, v = np.array(p['z']), np.array(p['v'])
-    mv = macro(z, v, p['period'])
+    mv = macro(z, v, period)
     H = z[1] * len(z)
     az = np.array(p['atoms_z'])
     mid = (az.min() + az.max()) / 2
-    inn, fl = _at(z, mv, mid, p['period'] / 2)
+    inn, fl = _at(z, mv, mid, period / 2)
     even = p.get('even', True)
     if even:
         places = [(az.max() + (H - az.max() + az.min()) * f) % H for f in (0.45, 0.55)]
@@ -903,6 +907,7 @@ def sections(job, r, folder):
     out += part(extra, X.sections, job, r, folder, extra)
     out += part(extra, dynamics.sections, job, r, folder, extra)
     out += part(extra, edges.sections, job, r, folder, extra)
+    out += part(extra, berry.sections, job, r, folder, extra)
     o = X.optics_of(r)
     if o:
         nv = r.get('nelectrons')
@@ -1028,7 +1033,7 @@ def sections(job, r, folder):
                 }
             )
     if g == 'slab' and r.get('profile') and r.get('bulk'):
-        s = extra['slab'] = slab(r)
+        s = extra['slab'] = slab(r, (job.get('extra') or {}).get('bulk_reference'))
         I = [item('Work function', s['work_function'], 'eV', 'Vacuum level minus Fermi level')]
         if not s['even']:
             I[0]['note'] += '. Upper side of the slab, as all levels here'
@@ -1067,7 +1072,8 @@ def sections(job, r, folder):
         out.append({'id': 'slab', 'title': 'Levels against vacuum', 'items': I})
     if g == 'interface' and r.get('profile') and r.get('bulk_a') and r.get('bulk_b'):
         i = job['extra']['info']
-        s = extra['interface'] = interface(r, i)
+        x = job.get('extra') or {}
+        s = extra['interface'] = interface(r, i, (x.get('refA'), x.get('refB')))
         a, b = job['extra']['nameA'], job['extra']['nameB']
         I = [
             item(
@@ -1206,6 +1212,14 @@ def trust(job, r, st, extra):
     if fin and away and away.get('finished', True) is None:
         add(
             'info', 'Computed elsewhere', 'This kind of file does not say whether the program ended normally.'
+        )
+    off = (r.get('wannier') or {}).get('symmetry_meV') or 0
+    if off > 1:
+        add(
+            'warn',
+            'The orbitals broke a symmetry',
+            f'At momenta that the symmetry of the crystal makes alike, the energies of the model differ by up to {off:.0f} meV. Speeds, curvature and spins are off '
+            'there as well. Repeat with a finer grid for the orbitals.',
         )
     else:
         add(
@@ -1549,6 +1563,7 @@ def trust(job, r, st, extra):
         dynamics,
         plasmons,
         edges,
+        berry,
         ribbons,
     ):
         part(extra, topic.trust, job, r, extra, add)
@@ -1700,6 +1715,7 @@ def tables(job, r, extra):
     dynamics.tables(r, row, T, extra)
     plasmons.tables(row, T, extra)
     edges.tables(row, T, extra)
+    berry.tables(row, T, extra)
     ribbons.tables(row, T, extra)
     own_calculations.tables(r, row, T)
     X.tables(job, r, extra, row, T)

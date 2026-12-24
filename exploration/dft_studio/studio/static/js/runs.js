@@ -1219,6 +1219,7 @@ const DRAW = {
   dynamics: (r, d) => motionView(d),
   plasmon: (r, d) => plasmonView(d),
   edges: (r, d) => edgeView(d, d.extra.edges.cut),
+  berry: (r, d) => berryView(d),
   ribbon: (r, d) => ribbonView(d),
   energy: () => null,
 };
@@ -2014,7 +2015,7 @@ function nextSteps(d) {
     );
   if (g === 'scf' && !(d.results || {}).bands)
     use('Draw the bands', 'bands', 'Shows where in momentum the gap lies and how heavy the carriers are.');
-  if (g === 'bands' || g === 'wannier' || g === 'edges')
+  if (['bands', 'wannier', 'edges', 'berry'].includes(g))
     use('Loss function', 'optics', 'What the crystal absorbs, and the start of a rate estimate.');
   if (g === 'topology')
     use('GW gap', 'gw', 'Shows whether the order of the levels at the gap survives a better theory.');
@@ -2413,6 +2414,7 @@ const FIRST = {
   dynamics: ['dynamics'],
   plasmon: ['plasmon'],
   edges: ['edges', 'gap', 'wannier'],
+  berry: ['berry', 'gap', 'wannier'],
   ribbon: ['ribbon'],
 };
 const firstOf = goal => (goal.startsWith('own_') ? ['own'] : FIRST[goal] || []);

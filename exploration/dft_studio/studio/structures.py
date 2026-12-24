@@ -857,6 +857,20 @@ def cuts(u, tol=0.25):
     return sorted(out, key=lambda c: (not c['even'], round(c['broken'], 4)))
 
 
+def plane_repeat(at):
+    """Along the normal of the first two edges: the distance (A) after which averages over planes repeat. Shorter than the cell where the planes follow
+    each other shifted or turned, as in silicon along [111]: three double layers per cell, all alike on average."""
+    n = np.cross(at.cell[0], at.cell[1])
+    height = abs(float(at.cell[2] @ n / np.linalg.norm(n)))
+    x = spglib and spglib.get_symmetry(
+        (at.cell[:], at.get_scaled_positions(), at.get_atomic_numbers()), symprec=1e-3
+    )
+    if not x:
+        return height
+    steps = [t[2] % 1.0 for r, t in zip(x['rotations'], x['translations']) if r[2].tolist() == [0, 0, 1]]
+    return height * min([s for s in steps if 1e-3 < s < 1 - 1e-3], default=1.0)
+
+
 def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False, cut=0):
     """Slab of about `thickness` A made of whole cells of the crystal, with `vacuum` A of empty space. cut: which of cuts(). passivate: hydrogen on the cut bonds,
     True for both sides, 'below' for the lower one."""

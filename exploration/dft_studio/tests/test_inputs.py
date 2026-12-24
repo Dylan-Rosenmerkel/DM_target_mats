@@ -27,6 +27,23 @@ from studio.engines import qe, qe_coupling
 
 PSEUDO_ERROR = 'No pseudopotential file'
 
+# what Studio reads of a fully relativistic file; this project ships none for silicon
+RELATIVISTIC = """<UPF version="2.0.1">
+<PP_HEADER element="Si" pseudo_type="NC" relativistic="full" has_so="T" core_correction="T" functional="PBE" z_valence="4.0" number_of_wfc="3"/>
+<PP_CHI.1 l="0" pseudo_energy="-0.8"></PP_CHI.1><PP_CHI.2 l="1" pseudo_energy="-0.3"></PP_CHI.2><PP_CHI.3 l="1" pseudo_energy="-0.3"></PP_CHI.3>
+<PP_RELWFC.1 lchi="0" jchi="0.5"/><PP_RELWFC.2 lchi="1" jchi="1.5"/><PP_RELWFC.3 lchi="1" jchi="0.5"/>
+</UPF>
+"""
+
+
+@pytest.fixture(autouse=True)
+def relativistic(tmp_path, monkeypatch):
+    folder = tmp_path / 'relativistic'
+    folder.mkdir()
+    (folder / 'Si_FR.upf').write_text(RELATIVISTIC)
+    before = config.pseudo_dirs
+    monkeypatch.setattr(config, 'pseudo_dirs', lambda: [*before(), str(folder)])
+
 
 def request(at, goal, engine, **params):
     p = advisor.advise(at, goal, 'quick', 1.0)['params']
@@ -169,12 +186,15 @@ def test_real_wave_functions_at_gamma(si):
 
     def text(goal, kpts, **p):
         q = request(si.repeat(2), goal, 'qe', kpts=kpts, **p)
-        return ''.join(v for k, v in workflow.prepare(q)[1]['files'].items() if k.endswith('.in'))
+        out = ''.join(v for k, v in workflow.prepare(q)[1]['files'].items() if k.endswith('.in'))
+        assert out.count('K_POINTS') > 0
+        return out
 
     assert 'K_POINTS gamma' in text('scf', [1, 1, 1])
     assert 'K_POINTS gamma' in text('relax', [1, 1, 1])
     assert 'K_POINTS gamma' not in text('scf', [2, 1, 1])
-    assert 'K_POINTS gamma' not in text('scf', [1, 1, 1], soc=True)
+    x = text('scf', [1, 1, 1], soc=True)
+    assert 'K_POINTS gamma' not in x and 'lspinorb = .true.' in x and 'Si_FR.upf' in x
     assert 'K_POINTS gamma' not in text('bands', [1, 1, 1])
 
 
@@ -636,3 +656,20 @@ def test_only_these_elements_get_other_datasets(si):
     text = lambda at, **p: workflow.prepare(request(at, 'scf', 'gpaw', **p))[1]['files']['calc.py']  # noqa: E731
     assert 'inner_shells' not in text(at, functional='GLLB-SC')
     assert 'inner_shells' not in text(si)
+
+
+def test_the_spin_of_the_orbitals_is_written(si):
+    """Curvature and spin: pw2wannier90 writes the Pauli matrices between the Bloch states, and a last step turns them to the orbitals."""
+    b = workflow.prepare(request(si, 'berry', 'qe'))[1]
+    names = [x['name'] for x in b['steps']]
+    # spins belong to the orbitals as symmetry.py left them; the last step gives exact bands to compare with
+    assert names[-4:] == ['wannier', 'symmetry', 'spin', 'bands']
+    text = b['files']['prepare.py']
+    assert (
+        re.search(r'^ORBITALS, SPINORS = \w+, True', text, re.M)
+        and 'write_spn' in text
+        and 'write_tb' in text
+    )
+    plain = workflow.prepare(request(si, 'berry', 'qe', soc=False))[1]
+    assert 'spin' not in [x['name'] for x in plain['steps']]
+    assert re.search(r'^ORBITALS, SPINORS = \w+, False', plain['files']['prepare.py'], re.M)

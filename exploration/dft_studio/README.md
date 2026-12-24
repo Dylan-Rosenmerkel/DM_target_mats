@@ -54,7 +54,7 @@ one file that any other installation can read.
 | Page | Content |
 |---|---|
 | **Materials** | 615 crystals, layered materials, molecules, organic crystals, zeolites and MOFs, and 244 further structure types, each entry a structure of its own (a test compares them all), with a 3D viewer, X-ray pattern, Brillouin zone, pores and voids; edit any structure; add your own (CIF, POSCAR, XSF, XYZ, PDB, pw.x input), or only a formula: Studio proposes structures, relaxes them and ranks them by energy; search 14 online databases |
-| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 30 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
+| **New calculation** | one screen: material, question, accuracy and method; the method opens to functional, program and settings, each with the reason it was suggested; 31 kinds of calculation or whole sets, for one material or many at once; time and memory estimates, warnings before you start, the input files (editable) |
 | **Interfaces** | lattice-matched junctions of two crystals, surfaces with hydrogen caps, band alignment, an atom or a molecule on a surface, ribbons |
 | **Defects and doping** | substitutions, vacancies and interstitials in supercells; carriers against temperature |
 | **Runs** | live progress, checks that say whether to trust the result, with a button that repeats the run with the remedy, self-consistency charts, error messages in plain words; results as charts, tables, CSV, CIF or one zip file; several runs laid over each other; opens results computed elsewhere; stars and notes; a report page to print, with a methods paragraph and references |
@@ -76,7 +76,8 @@ Eliashberg function and the superconducting critical temperature, magnetic order
 constants, ordering temperature, spin waves, preferred axis), stability (formation energy, convex hull, and what the material could fall
 apart into), transport (masses, conductivity, mobility, Seebeck coefficient), hops and barriers of atoms, molecular dynamics with forces learned
 on the way, the Migdal effect, Wannier functions, states of edges and surfaces for any cut (their bands, reach, conductance, and whether they are
-protected), ribbons of single layers (energy of an edge, its hydrogen, its magnetic order, the gap), band edges of surfaces against vacuum, the
+protected), which way the bands turn electrons and where their spins point (Berry curvature, splitting by spin, Rashba strength, light that turns,
+spin Hall conductivity), ribbons of single layers (energy of an edge, its hydrogen, its magnetic order, the gap), band edges of surfaces against vacuum, the
 energies of the faces of a crystal and the shape it grows into, pictures of a tunnelling microscope, atoms and molecules on surfaces (where they land,
 how firmly they hold, how long they stay), interfaces and defects. Metals also get their
 Fermi surface in 3D, with the speed of the electrons on it and the plasma frequency. Every crystal shows its bands as a landscape over a plane of
@@ -125,6 +126,7 @@ studio/
   facets.py       energies of faces, the shape of the crystal           stm.py         pictures of a tunnelling microscope
   adsorption.py   places on a surface, guests, how firmly they hold     symmetries.py   the one door to spglib
   edges.py        states of edges and surfaces from a Wannier model    ribbons.py     strips cut out of a layer
+  curvature.py    Berry curvature, spin and Hall conductivity of a Wannier model; berry.py: the page made of them
   barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
   cluster.py      runs on a cluster over ssh
   squeeze.py      what its bands of the squeezed crystal say in numbers

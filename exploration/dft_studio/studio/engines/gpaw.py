@@ -1277,6 +1277,7 @@ BODY = {
     'tddft': gpaw_excited.tddft,
     'wannier': gpaw_excited.wannier,
     'edges': gpaw_excited.wannier,
+    'berry': gpaw_excited.wannier,
     'gw': gpaw_gw.gw,
     'topology': gpaw_topology.topology,
     'magnetic': gpaw_magnetic.magnetic,
@@ -1339,6 +1340,9 @@ def build(job):
             },
             wannier.step('wannier', 'Localising the orbitals'),
         ]
+        if plan['keep']:
+            files['symmetry.py'], again = wannier.symmetry(job)
+            steps.append(again)
     return {'files': files, 'steps': steps, 'meta': {'plan': plan} if plan else {}}
 
 

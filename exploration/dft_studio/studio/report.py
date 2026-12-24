@@ -185,6 +185,20 @@ WORKS = {
         1985,
         '10.1088/0305-4608/15/4/009',
     ),
+    'wannierhall': _aps(
+        'X. Wang and J. R. Yates and I. Souza and D. Vanderbilt',
+        'Ab initio calculation of the anomalous Hall conductivity by Wannier interpolation',
+        '74',
+        '195118',
+        2006,
+    ),
+    'spinhall': _aps(
+        'J. H. Ryoo and C.-H. Park and I. Souza',
+        'Computation of intrinsic spin Hall conductivities from first principles using maximally localized Wannier functions',
+        '99',
+        '235113',
+        2019,
+    ),
     'wannier90': (
         'G. Pizzi and others',
         'Wannier90 as a community code: new features and applications',
@@ -749,10 +763,32 @@ def _edges(p, o, r, x, job):
         return out + '.'
     thing, piece = ('edge', 'ribbons') if e['layer'] else ('surface', 'slabs')
     return out + (
-        f', projected and disentangled but not localised further. States at the {thing} of half a {"layer" if e["layer"] else "crystal"} follow from the Green function '
+        f', kept on their atoms and as symmetric as the crystal. States at the {thing} of half a {"layer" if e["layer"] else "crystal"} follow from the Green function '
         f'of its outermost layers, found by repeated doubling [@lopezsancho]; {piece} give their bands and the share of each state on the {thing}. Atoms at the '
         f'{thing} keep their places in the crystal, and its open bonds are not saturated.'
     )
+
+
+def _berry(p, o, r, x, job):
+    w, b = r.get('wannier') or {}, r.get('berry') or {}
+    out = (
+        f'The bands were turned into a tight-binding model of {w.get("num_wann", 0)} atomic orbitals per cell with Wannier90 [@wannier90], kept on their '
+        'atoms and as symmetric as the crystal. The Berry curvature follows from the energies and positions between these orbitals [@wannierhall]'
+    )
+    if not b:
+        return out + '.'
+    if b.get('none'):
+        out += '; inversion and time reversal make it vanish at every momentum'
+    out += '.'
+    if b.get('spin'):
+        out += ' Spins are expectation values of the Pauli matrices, taken between the same orbitals.'
+    h = b.get('spin_hall')
+    if h:
+        out += (
+            f' The spin Hall conductivity is the sum over the filled states with the spin current {{s, v}}/2 between the bands of the model [@spinhall], '
+            f'on {_grid(h["grid"])} momenta.'
+        )
+    return out
 
 
 def _ribbon(p, o, r, x, job):
@@ -955,6 +991,7 @@ SAY = {
     'plasmon': _plasmon,
     'wannier': _wannier,
     'edges': _edges,
+    'berry': _berry,
     'ribbon': _ribbon,
     'gw': _gw,
     'topology': _topology,

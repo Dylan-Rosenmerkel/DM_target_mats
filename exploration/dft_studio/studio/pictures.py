@@ -230,6 +230,10 @@ def run(j, r, extra):
     """The main result of a finished run as a few curves, or None. extra: what analysis.sections derived from the results.
 
     filled / empty: electron bands or states below and above the gap; line: everything else; levels: heights of states in the gap."""
+    path = (r.get('berry') or {}).get('path')
+    if path:
+        W = np.array(path['W'])
+        return _curve(path['x'], W if W.ndim == 1 else np.linalg.norm(W, axis=1), area=True, zero=True)
     b = r.get('bands_soc') or r.get('bands')
     if b and b.get('e'):
         return _bands({**(r.get('bands') or {}), **b}, r.get('gap_path') or r.get('gap') or {})

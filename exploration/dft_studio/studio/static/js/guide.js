@@ -645,6 +645,52 @@ The bands are turned into a model of atomic orbitals with Wannier functions. Hal
 `,
   },
   {
+    id: 'berry',
+    group: 'Properties',
+    title: 'Curvature, spin and Hall effects',
+    text: `
+Push an electron with an electric field and it moves along the field. In some crystals it also drifts **sideways**, without any magnet nearby. What pushes it is the **Berry curvature** of its band.
+
+## Where it comes from
+
+The state of an electron changes shape as its momentum changes. Take it around a small loop of momenta and back: it may return slightly turned, like an arrow carried around on a globe. The turn per area of the loop is the curvature Ω. In a field E the electron then has a second velocity
+
+$ v = (e/ħ) E × Ω
+
+1 Å² gives about 15 m/s in a field of 1 V per micrometre.
+
+Large curvature needs a filled and an empty band close to each other: it grows roughly as one over the gap squared.
+
+## When there is none
+
+| Crystal | Curvature |
+|---|---|
+| looks the same through a point (inversion), not magnetic | zero everywhere: silicon, copper, bulk MoS₂ |
+| no inversion, not magnetic | opposite at k and −k: adds up to zero, but each valley has its own: a single layer of MoS₂, GaAs, tellurium |
+| magnetic | need not add up to zero: a Hall current without a magnetic field |
+
+Studio says so on the page if symmetry forbids it.
+
+## What you see
+
+- **The bands in 3D**, coloured by curvature: electrons of orange and blue regions drift to opposite sides.
+- **Spin**: with spin-orbit coupling and without inversion every band splits into two with opposite spins. The arrows show where they point. In the middle of a single layer they stand up or down; at a surface they lie flat and circle around the centre. That is the **Rashba effect**, and its strength is given in eV Å.
+- **Light that turns**: in a layer, light of one sense can lift electrons in one valley only. The table lists it for the corners of the zone.
+- **Spin Hall conductivity**: a field sends opposite spins to opposite sides. Spin flows across, charge does not. Heavy metals such as platinum are used for this.
+
+## What to choose
+
+- **Spin-orbit coupling on**, with Quantum ESPRESSO. GPAW gives the curvature without the spins.
+- The curvature is only as good as the gap. PBE gaps are too small, so curvature comes out too large.
+- The grid for the orbitals decides how well the bands are followed between its points. Repeat with a finer one before quoting numbers.
+
+## What is left out
+
+- Magnetic crystals are not set up yet, so the Hall effect of a ferromagnet is missing here.
+- Real Hall currents also have a part from electrons that scatter at impurities. Only the part of the perfect crystal is computed.
+`,
+  },
+  {
     id: 'phonons',
     group: 'Properties',
     title: 'Vibrations',

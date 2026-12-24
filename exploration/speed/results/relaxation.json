@@ -324,13 +324,194 @@
  ],
  "dft": [
   {
+   "case": "Benzene",
+   "atoms": 12,
+   "method": "BFGS",
+   "force_calls": 15,
+   "converged": true,
+   "energy_eV": -75.33334115553863,
+   "fmax_eV_per_A": 0.015329380556212364,
+   "seconds": 138.5
+  },
+  {
+   "case": "Benzene",
+   "atoms": 12,
+   "method": "BFGS with line search",
+   "force_calls": 25,
+   "converged": true,
+   "energy_eV": -75.33336318048924,
+   "fmax_eV_per_A": 0.01493779994419455,
+   "seconds": 208.6
+  },
+  {
+   "case": "Benzene",
+   "atoms": 12,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 8,
+   "converged": true,
+   "energy_eV": -75.33344695184614,
+   "fmax_eV_per_A": 0.012730049666809193,
+   "seconds": 60.9
+  },
+  {
+   "case": "Ethanol",
+   "atoms": 9,
+   "method": "BFGS",
+   "force_calls": 23,
+   "converged": true,
+   "energy_eV": -44.92282126346286,
+   "fmax_eV_per_A": 0.017884116115484017,
+   "seconds": 141.6
+  },
+  {
+   "case": "Ethanol",
+   "atoms": 9,
+   "method": "BFGS with line search",
+   "force_calls": 30,
+   "converged": true,
+   "energy_eV": -44.92339033897999,
+   "fmax_eV_per_A": 0.009599218597671537,
+   "seconds": 178.9
+  },
+  {
+   "case": "Ethanol",
+   "atoms": 9,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 6,
+   "converged": true,
+   "energy_eV": -44.92350171305227,
+   "fmax_eV_per_A": 0.013248388970194978,
+   "seconds": 32.6
+  },
+  {
+   "case": "Graphene",
+   "atoms": 8,
+   "method": "BFGS",
+   "force_calls": 10,
+   "converged": true,
+   "energy_eV": -72.90937282169337,
+   "fmax_eV_per_A": 0.012398753421813742,
+   "seconds": 71.4
+  },
+  {
+   "case": "Graphene",
+   "atoms": 8,
+   "method": "BFGS with line search",
+   "force_calls": 15,
+   "converged": true,
+   "energy_eV": -72.90938686304649,
+   "fmax_eV_per_A": 0.00528504720295305,
+   "seconds": 112.0
+  },
+  {
+   "case": "Graphene",
+   "atoms": 8,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 8,
+   "converged": true,
+   "energy_eV": -72.90949092484269,
+   "fmax_eV_per_A": 0.01156395933427365,
+   "seconds": 53.0
+  },
+  {
+   "case": "MoS2 layer without one S atom",
+   "atoms": 11,
+   "method": "BFGS",
+   "force_calls": 13,
+   "converged": true,
+   "energy_eV": -81.52908625050354,
+   "fmax_eV_per_A": 0.017717153562199706,
+   "seconds": 471.5
+  },
+  {
+   "case": "MoS2 layer without one S atom",
+   "atoms": 11,
+   "method": "BFGS with line search",
+   "force_calls": 13,
+   "converged": true,
+   "energy_eV": -81.52900265626548,
+   "fmax_eV_per_A": 0.0127390830409488,
+   "seconds": 495.1
+  },
+  {
+   "case": "MoS2 layer without one S atom",
+   "atoms": 11,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 6,
+   "converged": true,
+   "energy_eV": -81.52904304921007,
+   "fmax_eV_per_A": 0.009100501629293888,
+   "seconds": 218.4
+  },
+  {
+   "case": "Quartz",
+   "atoms": 9,
+   "method": "BFGS",
+   "force_calls": 25,
+   "converged": true,
+   "energy_eV": -60.46568544765892,
+   "fmax_eV_per_A": 0.015026000447616646,
+   "seconds": 135.9
+  },
+  {
+   "case": "Quartz",
+   "atoms": 9,
+   "method": "BFGS with line search",
+   "force_calls": 27,
+   "converged": true,
+   "energy_eV": -60.46560144737806,
+   "fmax_eV_per_A": 0.01794014836631369,
+   "seconds": 178.0
+  },
+  {
+   "case": "Quartz",
+   "atoms": 9,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 8,
+   "converged": true,
+   "energy_eV": -60.46662297339802,
+   "fmax_eV_per_A": 0.017992553601980852,
+   "seconds": 49.6
+  },
+  {
+   "case": "Rutile",
+   "atoms": 12,
+   "method": "BFGS",
+   "force_calls": 29,
+   "converged": true,
+   "energy_eV": -89.40314477239544,
+   "fmax_eV_per_A": 0.014064346766429817,
+   "seconds": 384.2
+  },
+  {
+   "case": "Rutile",
+   "atoms": 12,
+   "method": "BFGS with line search",
+   "force_calls": 24,
+   "converged": true,
+   "energy_eV": -89.40314035298549,
+   "fmax_eV_per_A": 0.018715448362041025,
+   "seconds": 351.4
+  },
+  {
+   "case": "Rutile",
+   "atoms": 12,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 27,
+   "converged": true,
+   "energy_eV": -89.40356905098311,
+   "fmax_eV_per_A": 0.014219214958827754,
+   "seconds": 366.8
+  },
+  {
    "case": "Silicon with a vacancy",
    "atoms": 31,
    "method": "BFGS",
    "force_calls": 60,
    "converged": true,
-   "energy_eV": -162.24727649471376,
-   "seconds": 616.2
+   "energy_eV": -162.2472366978827,
+   "fmax_eV_per_A": 0.018283655632817176,
+   "seconds": 703.0
   },
   {
    "case": "Silicon with a vacancy",
@@ -338,26 +519,79 @@
    "method": "BFGS with line search",
    "force_calls": 31,
    "converged": true,
-   "energy_eV": -162.24809996534586,
-   "seconds": 284.6
+   "energy_eV": -162.24819586894924,
+   "fmax_eV_per_A": 0.017976858827123344,
+   "seconds": 373.2
+  },
+  {
+   "case": "Silicon with a vacancy",
+   "atoms": 31,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 23,
+   "converged": true,
+   "energy_eV": -162.24640043907556,
+   "fmax_eV_per_A": 0.01998213897961422,
+   "seconds": 269.5
   },
   {
    "case": "Strained GaAs, atoms and cell",
    "atoms": 8,
    "method": "BFGS",
-   "force_calls": 18,
+   "force_calls": 19,
    "converged": true,
-   "energy_eV": -32.46157385691246,
-   "seconds": 104.3
+   "energy_eV": -32.313358262891484,
+   "fmax_eV_per_A": 0.014732134003345573,
+   "seconds": 155.8
   },
   {
    "case": "Strained GaAs, atoms and cell",
    "atoms": 8,
    "method": "BFGS with line search",
-   "force_calls": 16,
+   "force_calls": 18,
    "converged": true,
-   "energy_eV": -32.461614624528245,
-   "seconds": 72.0
+   "energy_eV": -32.31341591085897,
+   "fmax_eV_per_A": 0.01084979176902332,
+   "seconds": 112.5
+  },
+  {
+   "case": "Strained GaAs, atoms and cell",
+   "atoms": 8,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 5,
+   "converged": true,
+   "energy_eV": -32.313644957099726,
+   "fmax_eV_per_A": 0.014725501712343714,
+   "seconds": 46.7
+  },
+  {
+   "case": "Strained quartz, atoms and cell",
+   "atoms": 9,
+   "method": "BFGS",
+   "force_calls": 28,
+   "converged": true,
+   "energy_eV": -71.73028916360734,
+   "fmax_eV_per_A": 0.01792665101742767,
+   "seconds": 678.8
+  },
+  {
+   "case": "Strained quartz, atoms and cell",
+   "atoms": 9,
+   "method": "BFGS with line search",
+   "force_calls": 52,
+   "converged": true,
+   "energy_eV": -71.73037909516121,
+   "fmax_eV_per_A": 0.00927486395541344,
+   "seconds": 1193.8
+  },
+  {
+   "case": "Strained quartz, atoms and cell",
+   "atoms": 9,
+   "method": "BFGS from stiff bonds",
+   "force_calls": 6,
+   "converged": true,
+   "energy_eV": -71.73061544449627,
+   "fmax_eV_per_A": 0.003681139091791653,
+   "seconds": 159.8
   }
  ]
 }

@@ -176,7 +176,7 @@ def shell(job, header=None, setup=(), cores=None):
     ]
     for n, s in enumerate(job['steps']):
         c = s['cmd']
-        a = ' '.join(c[1:])
+        a = ' '.join(c[1:]).replace('@wannier90', 'wannier90.x')
         if cores and s.get('mpi') and s.get('pools'):
             nk = int(job.get('nk_ibz') or 1) if s['pools'] is True else int(s['pools'])
             a += f' -nk {pools(cores, nk)}' if pools(cores, nk) > 1 else ''
@@ -360,7 +360,7 @@ def pools(cores, nk):
 
 
 def _command(step, cores, nk, d):
-    c = list(step['cmd'])
+    c = step['cmd'][:1] + [config.wannier90() if x == '@wannier90' else x for x in step['cmd'][1:]]
     if step.get('each_k'):  # no more processes than k-points
         cores = min(cores, nk)
     qe = config.qe_bin()
@@ -511,6 +511,7 @@ LARGE = (
     'gs.gpw',
     'wannier.mmn',
     'wannier.amn',
+    'wannier.spn',
     'ground.gpw',
     'empty.gpw',
     'qcache_gw',
@@ -522,12 +523,14 @@ LARGE = (
 
 def collected(d, job):
     """The results of a run, read from the files that its programs wrote."""
-    from . import edges
+    from . import berry, edges
     from .engines import ENGINES
 
     r = ENGINES[job['engine']].collect(d, job)
     if job['goal'] == 'edges' and (r or {}).get('wannier'):
         r['edges'] = edges.first(job, r, d)
+    if job['goal'] == 'berry' and (r or {}).get('wannier'):
+        r['berry'] = berry.first(job, r, d)
     return r
 
 

@@ -21,7 +21,7 @@ page('speed', async box => {
           shiftedSymmetry(d.shifted_symmetry),
         ),
       d.relaxation &&
-        more('Fewer steps in a relaxation', 'look along each direction before choosing the next', () =>
+        more('Fewer steps in a relaxation', 'start from how stiff the bonds are', () =>
           relaxations(d.relaxation),
         ),
       more(
@@ -337,6 +337,9 @@ function composite(C) {
 /* relaxation.json: force calls against the size of the cell */
 function relaxations(R) {
   const kinds = [...new Set(R.classical.map(r => r.method))];
+  const BONDS = 'BFGS from stiff bonds';
+  const quicker = x => (x < 1.1 ? 'the same' : fmt(x, 2) + ' times faster');
+  const tried = ['BFGS', 'BFGS with line search', BONDS];
   const panel = crystal =>
     chart({
       title: `${crystal === 'Si' ? 'Silicon' : 'Copper'} with a vacancy`,
@@ -344,7 +347,7 @@ function relaxations(R) {
       read: 'Each line is one way to find the resting place of the atoms. Lower is better: fewer force calculations for the same result.',
       file: 'relaxation-' + crystal,
       x: { label: 'Atoms', log: true },
-      y: { label: 'Force calculations', min: 0 },
+      y: { label: 'Force calculations', zero: true },
       series: kinds.map((m, i) => {
         const L = R.classical.filter(r => r.crystal === crystal && r.method === m);
         return {
@@ -366,10 +369,21 @@ function relaxations(R) {
     h('div.grid.g2', panel('Si'), panel('Cu')),
     R.dft &&
       table(
-        ['With DFT', 'Optimiser', 'Force calculations', 'Final energy (eV)'],
-        R.dft.map(r => [r.case, r.method, r.force_calls, fmt(r.energy_eV, 7)]),
-        { num: [2, 3] },
+        ['With DFT', ...tried, 'Time against BFGS'],
+        [...new Set(R.dft.map(r => r.case))].map(c => {
+          const of = m => R.dft.find(r => r.case === c && r.method === m);
+          return [
+            c,
+            ...tried.map(m => (of(m) ? of(m).force_calls : '–')),
+            of(BONDS) ? quicker(of(tried[0]).seconds / of(BONDS).seconds) : '–',
+          ];
+        }),
+        { num: [1, 2, 3, 4] },
       ),
+    h(
+      'p.muted.small',
+      'Force calculations with each method. The last column compares the time of the first and the last method. Rutile gains nothing: one of its directions is much softer than its bonds suggest.',
+    ),
     h(
       'p.muted.small',
       'Charts: counted with classical potentials (Tersoff for silicon, effective medium for copper), where a force costs nothing. A real vacancy rearranges its bonds and needs more steps. All methods stop at 0.02 eV/Å. The preconditioned method starts from a network of springs between neighbours.',

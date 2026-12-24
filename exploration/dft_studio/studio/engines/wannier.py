@@ -9,6 +9,7 @@ about those states.
 Files of a job: wannier.win (input), .mmn/.amn/.eig (overlaps, starting guess, energies), .wout (log), _hr.dat (tight-binding Hamiltonian)."""
 
 import glob
+import inspect
 import json
 import math
 import os
@@ -18,10 +19,12 @@ import numpy as np
 from ase.data import atomic_numbers
 
 from ..files import fingerprint, read_json, read_text, write_json
+from ..structures import from_dict, kinds
+from ..symmetries import spglib
 
 SEED = 'wannier'
 BOHR = 0.529177210903
-READING = 1  # goes up when collect() reads the files differently
+READING = 2  # goes up when collect() reads the files differently
 
 # Used inside the scripts of a job (GPAW: calc.py, Quantum ESPRESSO: prepare.py), so that the choice is visible and can be edited there.
 WINDOWS = '''
@@ -41,10 +44,11 @@ def windows(E, nocc, num_wann, num_bands, first, froz_max=None):
 
 
 def write_win(name, cell, symbols, positions, grid, kpoints, num_wann, num_bands, window, orbitals, spinors=False, projections='', keep=False):
-    """The wannier90 input file. keep: stop after a few steps, which smooth the bands between the
-    k-points but leave the orbitals on their atoms, instead of making them as small as possible."""
-    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {50 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
-         'write_hr  = .true.', 'write_xyz = .true.', 'use_ws_distance = .true.']
+    """The wannier90 input file. keep: the orbitals stay on their atoms and as symmetric as the crystal. A few steps of localisation smooth the
+    bands between the k-points as well as many do; after some tens of steps the orbitals of GaAs start to lean to one side. The choice of the states can
+    break the symmetry too, as in MoS2. symmetry.py tests both and starts again where needed."""
+    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {10 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
+         'write_hr  = .true.', 'write_tb  = .true.', 'write_xyz = .true.', 'use_ws_distance = .true.']
     if not window['isolated']:
         t += ['dis_num_iter = 500', f"dis_froz_max = {window['froz_max']:.6f}"]
     if spinors:
@@ -69,7 +73,8 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
 
     A free wave in the vacuum next to a layer holds next to nothing of them. States above the gap with less than `least` are left out, or the choice of
     the best subspace would trade antibonding orbitals for such waves: they move behind the others, to energies outside the window. The part that is
-    reproduced exactly ends below the first state with less than `clear`, unless its end was chosen by hand (fixed).
+    reproduced exactly ends below the first state with less than `clear`, unless its end was chosen by hand (fixed). States of one energy stay together, or
+    the orbitals would lose the symmetry of the crystal; the highest ones at every k-point are left out, because their partners may be missing.
     The same idea: Qiao, Pizzi and Marzari, npj Comput. Mater. 9, 208 (2023)."""
     if window['isolated']:
         return window
@@ -81,11 +86,16 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
     A[a[:, 2].astype(int) - 1, a[:, 1].astype(int) - 1, a[:, 0].astype(int) - 1] = a[:, 3:]
     E = np.loadtxt('wannier.eig')[:, 2].reshape(nk, nb)
     share = (A**2).sum(axis=(1, 3))
+    highest = np.zeros(E.shape, bool)
+    for k in range(nk):
+        group = np.r_[0, np.cumsum(np.diff(E[k]) > 2e-3)]
+        share[k] = (np.bincount(group, share[k]) / np.bincount(group))[group]
+        highest[k] = group == group[-1]
     out = dict(window)
     low = E[(share < clear) & (E > window['vbm'] + 1e-3)]
     if len(low) and not fixed:
         out['froz_max'] = max(min(window['froz_max'], float(low.min()) - 0.05), window['vbm'] + 1e-3)
-    drop = (share < least) & (E > out['froz_max'])
+    drop = ((share < least) | highest) & (E > out['froz_max'])
     for k in range(nk):                                            # as many as there are orbitals must stay
         best = np.argsort(-share[k], kind='stable')[:nw]
         drop[k, best] = False
@@ -104,6 +114,7 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
         return out
 
     order = np.argsort(drop, axis=1, kind='stable')
+    np.save('order.npy', order)                                    # for spin.py
     E[drop] = top + 1000
     with open('wannier.eig', 'w') as f:
         f.writelines(f'{n + 1} {k + 1} {E[k, order[k, n]]:.12f}\\n' for k in range(nk) for n in range(nb))
@@ -135,6 +146,140 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
                 f.write(b''.join(records[1 + each * n:1 + each * (n + 1)]))
     return out
 '''
+
+
+SPIN = '''"""{title}: the spin of the orbitals and between them, on the grid of k-points. Written by DFT Studio.
+
+pw2wannier90.x wrote the spin between the Bloch states (wannier.spn), wannier90 how the orbitals are made of these states (wannier.chk).
+Run after wannier90.x:   python3 spin.py   (needs numpy and scipy)"""
+import os
+
+import numpy as np
+from scipy.io import FortranFile
+
+
+def mixing(path):
+    """k [k, 3] and V [k, state, orbital] with orbital_n = sum_m V_mn state_m, from the checkpoint of wannier90."""
+    with FortranFile(path) as f:
+        whole = lambda: f.read_ints(np.int32)
+        f.read_record('S1')                                        # date
+        bands = int(whole()[0])
+        f.read_record('S1'), f.read_record('S1'), f.read_reals(), f.read_reals()     # bands left out, the cell and its reciprocal
+        points = int(whole()[0])
+        whole()
+        k = f.read_reals().reshape(points, 3)
+        whole()
+        orbitals = int(whole()[0])
+        f.read_record('S1')
+        square = lambda rows: f.read_record('c16').reshape(points, orbitals, rows).swapaxes(1, 2)     # Fortran runs over the rows first
+        if whole()[0]:                                             # a subspace was chosen among more states
+            f.read_reals()
+            inside = whole().reshape(points, bands) != 0
+            many, best = whole(), square(bands)
+            U, V = square(orbitals), np.zeros((points, bands, orbitals), complex)
+            for i in range(points):
+                V[i, inside[i]] = best[i, :many[i]] @ U[i]
+            return k, V
+        return k, square(orbitals)
+
+
+def spins(path):
+    """<state m | sigma_x, sigma_y, sigma_z | state n>: [k, 3, m, n]."""
+    with open(path) as f:
+        f.readline()
+        bands, points = (int(x) for x in f.readline().split())
+        x = np.array(f.read().split(), float).reshape(points, -1, 3, 2)
+    x = x[..., 0] + 1j * x[..., 1]
+    S = np.zeros((points, 3, bands, bands), complex)
+    n, m = np.tril_indices(bands)                                  # the file runs over n, and over m <= n
+    S[:, :, n, m] = x.conj().swapaxes(1, 2)
+    S[:, :, m, n] = x.swapaxes(1, 2)
+    return S
+
+
+if __name__ == '__main__':
+    k, V = mixing('wannier.chk')
+    S = spins('wannier.spn')
+    if os.path.exists('order.npy'):                                # window.py moved states behind the others
+        order = np.load('order.npy')
+        S = np.stack([s[:, o][:, :, o] for s, o in zip(S, order)])
+    S = V.conj().swapaxes(1, 2)[:, None] @ S @ V[:, None]
+    np.savez_compressed('spin.npz', k=k, S=S.astype(np.complex64))
+    print('spin of the orbitals along z:', np.diagonal(S[:, 2].mean(0)).real.round(3))
+'''
+
+
+SYMMETRY = '''"""{title}: are the orbitals as symmetric as the crystal? Written by DFT Studio.
+
+wannier90 first chooses the states that the orbitals are made of, then makes the orbitals smaller, both step by step. On the way they can leave the shapes
+of the atoms for others that lean to one side. The bands at two momenta that the symmetry makes alike then differ, and speeds, curvature and spins come out
+wrong. If so, wannier90 is asked again: first with the states that the orbitals of the atoms choose, then for these orbitals as they are. The bands are a
+little less smooth between the k-points then, but symmetric.
+Run after wannier90.x:   python3 symmetry.py wannier90.x   (needs numpy)"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+import numpy as np
+
+SEED = 'wannier'
+ALIKE = {alike}    # the bands at the momenta k and k @ M (fractions, as a row) are the same, and those at -k
+LIMIT = 1.0                                                        # meV
+
+
+{model}
+
+def uneven():
+    """The largest difference (meV) between bands that must be the same, up to the end of the window that is reproduced exactly."""
+    with open('wannier.win') as f:
+        top = re.search(r'dis_froz_max *= *(\\S+)', f.read())
+    model, k = TightBinding('.'), np.random.default_rng(0).random((3, 3))
+    e = model.bands(k)
+    inside = e < float(top[1]) if top else np.ones(e.shape, bool)
+    others = [s * k @ np.array(M) for M in ALIKE for s in (1, -1)]
+    return 1e3 * max(float(np.abs(model.bands(q) - e)[inside].max(initial=0)) for q in others)
+
+
+def make(steps, search):
+    """wannier90 once more, with other numbers of steps for the size of the orbitals and for the choice of the states they are made of."""
+    with open('wannier.win') as f:
+        text = f.read()
+    text = re.sub(r'(?m)^num_iter .*', f'num_iter  = {{steps}}', text)
+    text = re.sub(r'(?m)^dis_num_iter .*', f'dis_num_iter = {{search}}', text)
+    with open('wannier.win', 'w') as f:
+        f.write(text)
+    subprocess.run([sys.argv[1], SEED], check=True)
+
+
+settings, off = [(10, 500), (10, 0), (0, 0)], [uneven()]          # from the smoothest bands to the orbitals as the atoms start them
+print(f'Bands that must be the same differ by up to {{off[0]:.3g}} meV')
+while off[-1] > LIMIT and len(off) < len(settings):
+    make(*settings[len(off)])
+    off.append(uneven())
+    print(f'After {{settings[len(off) - 1]}} steps for size and states: {{off[-1]:.3g}} meV')
+best = off.index(min(off))
+if best < len(off) - 1:                                            # none is good enough: the best one
+    make(*settings[best])
+with open('symmetry.json', 'w') as f:
+    json.dump({{'tried_meV': off, 'meV': off[best], 'steps': settings[best]}}, f)
+'''
+
+
+def symmetry(job):
+    """The step that keeps the orbitals symmetric, and its script. Opposite momenta count as alike: magnets are refused (advisor.check)."""
+    at = from_dict(job['structure'])
+    found = spglib and spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), kinds(at)), symprec=1e-3)
+    turns = np.unique(found['rotations'], axis=0).tolist() if found else [np.eye(3, dtype=int).tolist()]
+    text = SYMMETRY.format(title=job['name'], alike=turns, model=inspect.getsource(TightBinding))
+    return text, {
+        'name': 'symmetry',
+        'label': 'Symmetry of the orbitals',
+        'cmd': ['@studio', 'symmetry.py', '@wannier90'],
+        'out': 'symmetry.out',
+        'kind': 'script',
+    }
 
 
 def step(name, label, options=()):
@@ -183,9 +328,8 @@ def orbitals(symbols, electrons):
 def plan(job, nel, electrons, spinors=False):
     """Which bands go in: {first, num_wann, num_bands, grid, orbitals} from the options of a job."""
     o = job['params'].get('options') or {}
-    if (
-        job['goal'] == 'edges'
-    ):  # filled and empty bands, in orbitals that stay on their atoms: a cut must run between them
+    # filled and empty bands, in orbitals that stay on their atoms: a cut must run between them, and the symmetry of the crystal must survive
+    if job['goal'] in ('edges', 'berry'):
         o = {**o, 'bands': 'all', 'keep': True, 'orbitals': False}
     if (
         abs(nel / 2 - round(nel / 2)) > 1e-3
@@ -417,6 +561,7 @@ def collect(folder, structure, dft=None, window=None, first=0):
     tb = TightBinding(folder)
     w['num_wann'] = tb.n
     w['window'] = window
+    w['symmetry_meV'] = read_json(os.path.join(folder, 'symmetry.json'), {}).get('meV')
     e, k = _grid_energies(folder)
     if (
         e is not None and e.shape[1] >= tb.n

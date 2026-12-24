@@ -41,6 +41,8 @@ const ALSO = {
   migdal: 'migdal, migdal effect, nuclear recoil, shake-off, nucleon',
   transport:
     'transport, conductivity, mobility, seebeck, thermoelectric, effective mass, masses, resistivity, hall, plasma frequency, power factor',
+  berry:
+    'berry curvature, berry phase, spin texture, spin splitting, rashba, dresselhaus, valley, valleytronics, hall effect, anomalous hall, spin hall, spintronics, circular dichroism',
   topology: 'topology, topological, topological insulator, z2, topological class',
 };
 const TOOLS = [

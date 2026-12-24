@@ -52,6 +52,7 @@ SPECIAL = {
     'phonons': {'options': {'supercell': [1, 1, 1]}},
     'dfpt': {'options': {'qgrid': [1, 1, 1]}},
     'tc': {'kpts': [8, 8, 8], 'smearing': 0.27, 'options': {'qgrid': [2, 2, 2], 'fermi_factor': 2}},
+    'berry': {'options': {'wkpts': [2, 2, 2]}},
     'wannier': {'options': {'grid': [2, 2, 2], 'npoints': 12, 'orbitals': False}},
     'gw': {'options': {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 12}},
     'migdal': {'options': {'gap_target': 1.17, 'w_max': 12}},

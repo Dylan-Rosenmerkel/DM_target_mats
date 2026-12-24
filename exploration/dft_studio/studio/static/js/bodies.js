@@ -181,10 +181,34 @@ function contours(pos, e, step, lift) {
 
 const bandName = (b, spins) => `Band ${b.band + 1}${spins === 2 ? (b.spin ? ' ↓' : ' ↑') : ''}`;
 
+/* bands above a plane of momenta: the plane lies flat, the energy points up. This says which momenta run along x and y of the picture */
+const FLAT = { x: [1, 2], y: [2, 0], z: [0, 1] };
+
+/* the box around such bands. b: answer of valleys.landscape(); flat(k), up(E): places in the picture; zero: name of the energy 0
+   -> {shafts, names} */
+function zoneFrame(b, low, high, flat, up, zero) {
+  const frame = rgb(isDark() ? '#7d8792' : '#8d97a3');
+  const crosses = low < 0 && high > 0;
+  const floor = up(low) - 0.12;
+  const level = (z, r) =>
+    b.outline.map((p, a) => [[...flat(p), z], [...flat(b.outline[(a + 1) % b.outline.length]), z], r, frame]);
+  const corners = e => b.outline.map(p => [...flat(p), up(e)]);
+  return {
+    shafts: [
+      ...level(floor, 0.007),
+      ...(crosses ? level(up(0), 0.004) : []),
+      ...b.outline.map(p => [[...flat(p), floor], [...flat(p), up(high)], 0.003, frame]),
+    ],
+    names: [
+      ...Object.entries(b.points).map(([k, p]) => [k === 'G' ? 'Γ' : k, [...flat(p), floor]]),
+      ...[high, low].filter(e => e).map(e => [`${fmt(e, 3)} eV`, corners(e)]),
+      ...(crosses ? [[zero, corners(0)]] : []),
+    ],
+  };
+}
+
 function landscapeView(first, d) {
   const id = encodeURIComponent(d.job.id);
-  /* the plane lies flat, the energy points up: which momenta run along x and y of the picture */
-  const FLAT = { x: [1, 2], y: [2, 0], z: [0, 1] };
   const v = stage({ radius: 1.3, look: [1, -0.75, 0.42], up: [0, 0, 1] });
   const name = pinned(v);
   const side = h('div.gap');
@@ -244,26 +268,9 @@ function landscapeView(first, d) {
     v.meshes = parts;
     const ink = rgb(isDark() ? '#10151b' : '#17324f');
     v.rims = lines ? parts.flatMap(q => contours(q.pos, q.e, step, 0.0028).map(c => [...c, ink])) : [];
-    const frame = rgb(isDark() ? '#7d8792' : '#8d97a3');
-    const level = (z, r) =>
-      b.outline.map((p, a) => [
-        [...flat(p), z],
-        [...flat(b.outline[(a + 1) % b.outline.length]), z],
-        r,
-        frame,
-      ]);
-    const floor = up(low) - 0.12;
-    v.shafts = [
-      ...level(floor, 0.007),
-      ...(low < 0 && high > 0 ? level(up(0), 0.004) : []),
-      ...b.outline.map(p => [[...flat(p), floor], [...flat(p), up(high)], 0.003, frame]),
-    ];
-    const corners = e => b.outline.map(p => [...flat(p), up(e)]);
-    name([
-      ...Object.entries(b.points).map(([k, p]) => [k === 'G' ? 'Γ' : k, [...flat(p), floor]]),
-      ...[high, low].filter(e => e).map(e => [`${fmt(e, 3)} eV`, corners(e)]),
-      ...(low < 0 && high > 0 ? [[b.metal ? 'Fermi level' : '0', corners(0)]] : []),
-    ]);
+    const box = zoneFrame(b, low, high, flat, up, b.metal ? 'Fermi level' : '0');
+    v.shafts = box.shafts;
+    name(box.names);
     v.info.textContent = '';
     clear(
       list,

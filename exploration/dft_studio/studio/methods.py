@@ -220,6 +220,7 @@ ENGINES = [
             'plasmon',
             'wannier',
             'edges',
+            'berry',
             'ribbon',
             'gw',
             'topology',
@@ -270,6 +271,7 @@ ENGINES = [
             'tddft',
             'wannier',
             'edges',
+            'berry',
             'tc',
         ],
     },
@@ -525,6 +527,14 @@ GOALS = [
         'what': 'Cuts the crystal along any plane, or a single layer along any line, and shows the states that live only there: their bands, how deep they reach, how much current an edge or a ribbon carries, and whether they are protected as in a topological insulator. One run serves every cut.',
     },
     {
+        'id': 'berry',
+        'group': 'orbitals',
+        'name': 'Curvature, spin and Hall effects',
+        'icon': 'berry',
+        'q': 'Which way do its electrons turn, and where do their spins point?',
+        'what': 'In some crystals an electric field pushes electrons sideways without any magnet. The Berry curvature of the bands says how strongly and which way. Shows it on the bands in 3D, with the spin of every state as an arrow, how far the two spins are split, which valley absorbs light that turns left or right, and the spin Hall conductivity.',
+    },
+    {
         'id': 'gw',
         'group': 'electrons',
         'name': 'Quasiparticle gap (GW)',
@@ -600,6 +610,7 @@ SPIN_ORBIT = {
         'dfpt',
         'wannier',
         'edges',
+        'berry',
         'tc',
         'slab',
         'facets',
@@ -609,7 +620,7 @@ SPIN_ORBIT = {
     ),
 }
 SLABS = ('slab', 'stm', 'adsorb')  # goals whose cell has empty space along its third edge
-WANNIER = ('wannier', 'edges')  # goals that build Wannier functions
+WANNIER = ('wannier', 'edges', 'berry')  # goals that build Wannier functions
 SPINLESS = (
     'tddft',
     'dfpt',

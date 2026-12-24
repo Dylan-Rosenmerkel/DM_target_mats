@@ -71,6 +71,7 @@ step = max(f for f in (1, 2, 3, 4) if f == 1 or not (n % f).any() and (np.linalg
 thin = f"  reduce_unk = .true.\\n  reduce_unk_factor = {{step}}\\n" if ORBITALS and step > 1 else ''
 with open('overlaps.in', 'w') as f:
     f.write("&INPUTPP\\n  prefix = 'studio'\\n  outdir = './tmp'\\n  seedname = 'wannier'\\n  write_amn = .true.\\n  write_mmn = .true.\\n"
+            f"{{'  write_spn = .true.' + chr(10) + '  spn_formatted = .true.' + chr(10) if SPINORS else ''}}"
             f"  write_unk = .{{str(ORBITALS).lower()}}.\\n{{thin}}{{start}}/\\n")
 print('window', window)
 '''
@@ -167,6 +168,12 @@ def build_wannier(D, job, nel, bands):
         )
         D.steps.append(_script('window', 'Choosing the states that take part'))
     D.steps.append(W.step('wannier', 'Localising the orbitals'))
+    if n['keep']:
+        D.files['symmetry.py'], again = W.symmetry(job)
+        D.steps.append(again)
+    if D.soc:
+        D.files['spin.py'] = W.SPIN.replace('{title}', job['name'])
+        D.steps.append(_script('spin', 'Spin of the orbitals'))
     K, x, ticks = bands
     from .qe import kp_list
 

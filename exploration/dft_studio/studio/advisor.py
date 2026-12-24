@@ -321,6 +321,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             'functional',
             'PBE. Whether states run along an edge follows from the bands of the whole crystal, and PBE has their order right in most materials. If its gap is wrong in sign, as in InSb or HgTe, repeat with HSE06 and judge the protection from that.',
         )
+    elif goal == 'berry':
+        f = 'PBE'
+        say(
+            'functional',
+            'PBE. Which way electrons turn and where spins point follows from symmetry and the kind of orbitals, which PBE has right. The size grows as the gap gets smaller, and PBE gaps are too small: take curvatures as upper limits, or repeat with HSE06.',
+        )
     elif goal == 'wannier':
         f = 'PBE'
         say('functional', 'The shape of the orbitals hardly depends on the functional, so PBE is enough.')
@@ -542,13 +548,18 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         Z >= 49
         and goal in ('scf', 'bands', 'gw')
         and not spin
-        or goal == 'topology'
+        or goal in ('topology', 'berry')
         or goal == 'transport'
         and Z > 30
         and not mag
     )
     if goal == 'topology':
         say('soc', 'Always included for this goal: it is what makes a topological insulator.')
+    elif goal == 'berry':
+        say(
+            'soc',
+            'On, because without it both spins share the same bands and there is nothing to see of them.',
+        )
     elif goal == 'transport' and soc:
         h = [x for x in els if atomic_numbers[x] > 30]
         say(
@@ -574,6 +585,12 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         say(
             'engine',
             'Quantum ESPRESSO: its ph.x computes the response of the electrons to displaced atoms directly. It needs one pseudopotential file per element.',
+        )
+    elif goal == 'berry':
+        engine = 'qe'
+        say(
+            'engine',
+            'Quantum ESPRESSO, which puts the coupling of spin and orbit into the Wannier functions. GPAW gives the curvature too, without the spins.',
         )
     elif elsewhere:
         engine = 'qe'

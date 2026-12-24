@@ -1,7 +1,7 @@
 """How many force calculations does a relaxation need, and does a better first guess of the stiffness help?
 
     python speed/relaxation.py            classical potentials, 8 to 512 atoms (about 10 minutes)
-    python speed/relaxation.py --dft      one confirmation with GPAW (about 10 minutes on 4 cores)
+    python speed/relaxation.py --dft      nine crystals, layers and molecules with GPAW (about an hour on 4 cores)
 
 In DFT nearly all the time of a relaxation is spent in the forces, so the number of force calls is the cost. Counting
 them does not need DFT: classical potentials (EMT for copper, Tersoff for silicon) have realistic stiffness and cost
@@ -27,7 +27,7 @@ import time
 import warnings
 
 import numpy as np
-from ase.build import bulk
+from ase.build import bulk, graphene, molecule, mx2
 from ase.calculators.emt import EMT
 from ase.calculators.tersoff import Tersoff, TersoffParameters
 from ase.filters import FrechetCellFilter
@@ -150,76 +150,107 @@ def classical(only=''):
     return rows
 
 
+def shaken(at, d=0.05, vacuum=None):
+    """Every atom off its place by about d (A). `vacuum`: empty space on every side of what is not periodic."""
+    at = at.copy()
+    if vacuum:
+        at.center(vacuum=vacuum, axis=[a for a in range(3) if not at.pbc[a]])
+    at.pbc = True
+    at.positions += np.random.default_rng(1).normal(scale=d, size=at.positions.shape)
+    return at
+
+
+def quartz(a=4.91, c=5.40):
+    where = [(0.47, 0, 1 / 3), (0.413, 0.266, 0.214)]
+    return crystal(['Si', 'O'], where, spacegroup=152, cellpar=[a, a, c, 90, 90, 120])
+
+
 def dft_cases():
-    """Name, damaged crystal, k-grid, whether the cell relaxes too."""
-    yield 'Silicon with a vacancy', damaged(bulk('Si', cubic=True).repeat((2, 2, 1))), (1, 1, 1), False
-    at = bulk('GaAs', 'zincblende', a=5.653, cubic=True)
-    at.positions += np.random.default_rng(1).normal(scale=0.04, size=(8, 3))
+    """Name, damaged crystal, k-grid, cutoff (eV), whether the cell relaxes too. Then the stress must be right, and oxygen needs 900 eV for that: at 400 eV
+    tens of GPa are missing, and quartz collapses."""
+    yield 'Silicon with a vacancy', damaged(bulk('Si', cubic=True).repeat((2, 2, 1))), (1, 1, 1), 250, False
+    at = shaken(bulk('GaAs', 'zincblende', a=5.653, cubic=True), 0.04)
     at.set_cell(at.cell[:] @ np.diag([1.02, 0.99, 1.01]), scale_atoms=True)
-    yield 'Strained GaAs, atoms and cell', at, (2, 2, 2), True
-    at = crystal(
-        ['Si', 'O'],
-        [(0.47, 0, 1 / 3), (0.413, 0.266, 0.214)],
-        spacegroup=152,
-        cellpar=[4.91 * 1.02, 4.91 * 1.02, 5.40 * 0.98, 90, 90, 120],
+    yield 'Strained GaAs, atoms and cell', at, (2, 2, 2), 400, True
+    yield (
+        'Strained quartz, atoms and cell',
+        shaken(quartz(4.91 * 1.02, 5.40 * 0.98), 0.02),
+        (2, 2, 2),
+        900,
+        True,
     )
-    yield 'Strained quartz, atoms and cell', at, (2, 2, 2), True
+    yield 'Quartz', shaken(quartz()), (2, 2, 2), 400, False
+    rutile = crystal(
+        ['Ti', 'O'], [(0, 0, 0), (0.305, 0.305, 0)], spacegroup=136, cellpar=[4.59, 4.59, 2.96, 90, 90, 90]
+    )
+    yield 'Rutile', shaken(rutile.repeat((1, 1, 2))), (2, 2, 2), 400, False
+    yield 'Graphene', shaken(graphene(size=(2, 2, 1)), vacuum=4), (3, 3, 1), 400, False
+    layer = mx2('MoS2', size=(2, 2, 1))
+    del layer[1]
+    yield 'MoS2 layer without one S atom', shaken(layer, vacuum=5), (2, 2, 1), 400, False
+    yield 'Benzene', shaken(molecule('C6H6'), vacuum=3.5), (1, 1, 1), 400, False
+    yield 'Ethanol', shaken(molecule('CH3CH2OH'), vacuum=3.5), (1, 1, 1), 400, False
 
 
-def dft(only=''):
-    """GPAW with PBE: a check that the counts carry over to a calculator whose forces carry some noise."""
-    from ase.parallel import parprint
+def dft(only='', cases=''):
+    """GPAW with PBE: a check that the counts carry over to a calculator whose forces carry some noise. Gives one row after the other."""
     from gpaw.new.ase_interface import GPAW
 
-    rows = []
-    for method in ('BFGS', 'BFGS with line search', 'BFGS from stiff bonds', 'Preconditioned L-BFGS'):
-        for name, at, k, cell in dft_cases():
-            if (only and only != method) or (cell and method.startswith('Pre')):
-                continue  # the preconditioned implementation keeps the cell fixed
+    for name, at, k, ecut, cell in dft_cases():
+        for method in ('BFGS from stiff bonds', 'BFGS with line search', 'BFGS'):
+            if (only and only != method) or cases not in name:
+                continue
             calc = GPAW(
-                mode={'name': 'pw', 'ecut': 400 if cell else 250},
+                mode={'name': 'pw', 'ecut': ecut},
                 xc='PBE',
-                kpts=k,
+                kpts={'size': k, 'gamma': True},
                 symmetry='off',
-                convergence={'forces': 0.005},
+                convergence={'density': 1e-5},
                 txt=None,
             )
-            rows.append(
-                {'case': name, 'atoms': len(at), 'method': method, **relax(at, calc, method, 80, cell)}
-            )
-            parprint(rows[-1], flush=True)
-    return rows
+            yield {
+                'case': name,
+                'atoms': len(at),
+                'method': method,
+                **relax(at.copy(), calc, method, 80, cell),
+            }
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--dft', action='store_true', help='the check with DFT (about 20 minutes on 4 cores)')
+    ap.add_argument('--dft', action='store_true', help='the check with DFT (about an hour on 4 cores)')
     ap.add_argument(
         '--only',
         default='',
         help='only the optimiser with this name; other results are kept',
     )
+    ap.add_argument('--case', default='', help='only the DFT cases with this in their name')
     a = ap.parse_args()
+    if a.dft:
+        for row in dft(a.only, a.case):
+            keep('dft', [row])
+    else:
+        keep('classical', classical(a.only))
+
+
+def keep(part, rows):
+    """Put the rows into the file, in place of older ones of the same crystal and method."""
+    from ase.parallel import world
+
+    if world.rank:
+        return
     path = HERE / 'results' / 'relaxation.json'
     path.parent.mkdir(exist_ok=True)
     data = json.loads(path.read_text()) if path.exists() else {'fmax_eV_per_A': FMAX}
-    if a.dft:
-        rows = dft(a.only)
-        new = {(r['case'], r['method']) for r in rows}
-        data['dft'] = [r for r in data.get('dft', []) if (r['case'], r['method']) not in new] + rows
-    else:
-        rows = classical(a.only)
-        new = {r['method'] for r in rows}
-        data['classical'] = [r for r in data.get('classical', []) if r['method'] not in new] + rows
-    from ase.parallel import world
 
-    if world.rank == 0:
-        order = list(METHODS)
-        for part in ('classical', 'dft'):  # the first step on the page is the first in this list
-            data.get(part, []).sort(
-                key=lambda r: (r.get('crystal', r.get('case')), r['atoms'], order.index(r['method']))
-            )
-        path.write_text(json.dumps(data, indent=1))
+    def key(r):
+        return r.get('crystal', r.get('case')), r['atoms'], list(METHODS).index(r['method'])
+
+    rows_now = {key(r): r for r in data.get(part, [])} | {key(r): r for r in rows}
+    data[part] = [rows_now[k] for k in sorted(rows_now)]
+    path.write_text(json.dumps(data, indent=1))
+    for r in rows:
+        print(r, flush=True)
 
 
 if __name__ == '__main__':

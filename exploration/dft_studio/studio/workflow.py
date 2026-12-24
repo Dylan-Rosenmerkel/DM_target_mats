@@ -14,6 +14,7 @@ from . import (
     adsorption,
     advisor,
     barrier,
+    berry,
     charges,
     cluster,
     config,
@@ -809,7 +810,7 @@ def _summary(d, j, r):
     t = picture = s = None
     gp = analysis.best_gap(r)
     try:
-        if r and g not in ('scf', 'bands', 'dos', 'gw', 'eos', 'relax', 'edges'):
+        if r and g not in ('scf', 'bands', 'dos', 'gw', 'eos', 'relax', 'edges', 'berry'):
             s = analysis.sections(j, r, d)
         if g in ('scf', 'bands', 'dos', 'gw') and gp:
             t = f'gap {gp["gap"]:.3f} eV'
@@ -864,6 +865,8 @@ def _summary(d, j, r):
             t = x and plasmons.headline(x)
         elif g == 'edges' and r:
             t = edges.headline(r)
+        elif g == 'berry' and r:
+            t = berry.headline(r)
         elif g == 'ribbon' and r.get('ribbon'):
             x = s['extra'].get('ribbon')
             t = x and ribbons.headline(x)

@@ -130,6 +130,9 @@ const UNIT = {
   '10^6 m/s': '× 10⁶ m/s',
   'gamma Tc': 'γ Tc',
   'hartree bohr^6': 'Ha bohr⁶',
+  'eV A': 'eV Å',
+  '(hbar/e) S/cm': '(ħ/e) S/cm',
+  '(hbar/e) e²/h': '(ħ/e) e²/h',
 };
 const unit = u => UNIT[u] || u || '';
 const ang = t =>

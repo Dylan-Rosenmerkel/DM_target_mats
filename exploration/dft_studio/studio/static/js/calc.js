@@ -629,6 +629,7 @@ const GOAL_OPTIONS = {
     ['kgrids', 'k-point counts to try', '', 'Along the shortest direction, for example 4 6 8 10.', 'list'],
   ],
 };
+GOAL_OPTIONS.berry = GOAL_OPTIONS.edges; // the same model
 
 /* When an option applies: (params, material) -> yes or no. Options not listed always apply. */
 const molecule = m => m.character === 'molecule';
@@ -670,6 +671,7 @@ const FINE = {
   tc: ['tr2_ph', 'mixing'],
   wannier: ['num_wann', 'start', 'keep', 'projections_text', 'skip', 'froz_max', 'npoints'],
   edges: ['skip', 'froz_max'],
+  berry: ['skip', 'froz_max'],
   ribbon: ['max_steps', 'npoints'],
   gw: ['frequencies', 'ecut_gw', 'extrapolate', 'nv', 'nc', 'npoints', 'path'],
   topology: ['spacing'],
@@ -690,6 +692,7 @@ const GRIDS = {
   tc: ['qgrid', 'fermi_factor'],
   wannier: ['wkpts'],
   edges: ['wkpts'],
+  berry: ['wkpts'],
   converge: ['ecuts', 'kgrids'],
   transport: ['spacing'],
   stm: ['dense'],
