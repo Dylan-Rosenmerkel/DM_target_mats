@@ -16,7 +16,7 @@ from scipy.interpolate import CubicSpline
 from scipy.linalg import qr
 from scipy.special import erfc, spherical_jn
 
-FIRST, NUM_BANDS, NUM_WANN = 0, 24, 8       # the first band used, how many bands, how many Wannier functions
+FIRST, NUM_BANDS, NUM_WANN = 0, 32, 8       # the first band used, how many bands, how many Wannier functions
 ECUT = 500.0 / Ha                                # plane-wave cutoff
 START = 'atoms'                                 # 'atoms': from the valence orbitals of the atoms; 'bands': from the states themselves (SCDM)
 ORBITALS = False                                 # also write the wavefunctions, so that wannier90 can draw the orbitals
@@ -93,13 +93,17 @@ def radial(symbol, kind, j):
 
 
 def waves(kind, functions, K):
-    """Functions on the atoms, [(atom, number)], as plane waves of momentum K[G, 3]: [function, G]."""
+    """Functions on the atoms, [(atom, number)], as plane waves of momentum K[G, 3]: [function, G].
+
+    GPAW folds the atoms into the cell, and its projections refer to those places. The orbitals stay where the atoms are, next to the origin: a place
+    more than half a cell times the number of k-points away means another one to wannier90."""
+    place = calc.get_atoms().positions if kind == 'orbital' else spos @ cell
     q = np.linalg.norm(K, axis=1)
     n = K / np.where(q > 1e-9, q, 1)[:, None]
     out = []
     for a, j in functions:
         f, l = radial(wfs.setups[a].symbol, kind, j)
-        x = 4 * np.pi / np.sqrt(volume / Bohr**3) * (-1j) ** l * f(q) * np.exp(-1j * K @ (spos[a] @ cell / Bohr))
+        x = 4 * np.pi / np.sqrt(volume / Bohr**3) * (-1j) ** l * f(q) * np.exp(-1j * K @ (place[a] / Bohr))
         out += [x * Y(l * l + m, *n.T) for m in range(2 * l + 1)]
     return np.array(out)
 
@@ -163,7 +167,8 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
 
     A free wave in the vacuum next to a layer holds next to nothing of them. States above the gap with less than `least` are left out, or the choice of
     the best subspace would trade antibonding orbitals for such waves: they move behind the others, to energies outside the window. The part that is
-    reproduced exactly ends below the first state with less than `clear`, unless its end was chosen by hand (fixed).
+    reproduced exactly ends below the first state with less than `clear`, unless its end was chosen by hand (fixed). States of one energy stay together, or
+    the orbitals would lose the symmetry of the crystal; the highest ones at every k-point are left out, because their partners may be missing.
     The same idea: Qiao, Pizzi and Marzari, npj Comput. Mater. 9, 208 (2023)."""
     if window['isolated']:
         return window
@@ -175,15 +180,23 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
     A[a[:, 2].astype(int) - 1, a[:, 1].astype(int) - 1, a[:, 0].astype(int) - 1] = a[:, 3:]
     E = np.loadtxt('wannier.eig')[:, 2].reshape(nk, nb)
     share = (A**2).sum(axis=(1, 3))
+    highest = np.zeros(E.shape, bool)
+    for k in range(nk):
+        group = np.r_[0, np.cumsum(np.diff(E[k]) > 2e-3)]
+        share[k] = (np.bincount(group, share[k]) / np.bincount(group))[group]
+        highest[k] = group == group[-1]
     out = dict(window)
     low = E[(share < clear) & (E > window['vbm'] + 1e-3)]
     if len(low) and not fixed:
         out['froz_max'] = max(min(window['froz_max'], float(low.min()) - 0.05), window['vbm'] + 1e-3)
-    drop = (share < least) & (E > out['froz_max'])
+    drop = ((share < least) | highest) & (E > out['froz_max'])
     for k in range(nk):                                            # as many as there are orbitals must stay
         best = np.argsort(-share[k], kind='stable')[:nw]
         drop[k, best] = False
     out['left_out'] = float(drop.mean())
+    # near 0 where one orbital cannot be made of the states that are there: the antibonding ones lie above the highest band
+    held = A[..., 0] + 1j * A[..., 1]
+    out['weakest'] = min(float(np.linalg.svd(held[k][:, ~drop[k]], compute_uv=False)[-1]) for k in range(nk))
     top = float(E.max()) + 1
     lines = []
     with open('wannier.win') as f:
@@ -198,6 +211,7 @@ def settle(window, fixed=False, least=0.02, clear=0.5):
         return out
 
     order = np.argsort(drop, axis=1, kind='stable')
+    np.save('order.npy', order)                                    # for spin.py
     E[drop] = top + 1000
     with open('wannier.eig', 'w') as f:
         f.writelines(f'{n + 1} {k + 1} {E[k, order[k, n]]:.12f}\n' for k in range(nk) for n in range(nb))

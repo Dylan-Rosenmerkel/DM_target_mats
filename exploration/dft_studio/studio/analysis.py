@@ -22,6 +22,7 @@ from . import (
     manybody,
     migdal,
     own_calculations,
+    own_hamiltonians,
     plasmons,
     ribbons,
     squeeze,
@@ -692,6 +693,8 @@ def relaxation(relax):
 def sections(job, r, folder):
     """[{id, title, items, ...}]: the readable output of one run. Charts are drawn by the interface from the same dictionary."""
     g = job['goal']
+    if g == own_hamiltonians.GOAL:
+        return own_hamiltonians.page(job, r, folder)
     at = S.from_dict(job['structure'])
     out = []
     extra = {}
@@ -1196,6 +1199,8 @@ def trust(job, r, st, extra):
     """
 
     g, p = job['goal'], job['params']
+    if g == own_hamiltonians.GOAL:
+        return own_hamiltonians.trust(job, r, st, extra)
     at = S.from_dict(job['structure'])
     out = []
 
@@ -1727,5 +1732,6 @@ def tables(job, r, extra):
     berry.tables(row, T, extra)
     ribbons.tables(row, T, extra)
     own_calculations.tables(r, row, T)
+    own_hamiltonians.tables(r, row, T)
     X.tables(job, r, extra, row, T)
     return T

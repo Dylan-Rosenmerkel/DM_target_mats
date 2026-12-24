@@ -59,6 +59,7 @@ def to_dict(at):
             for s, p in zip(at.get_chemical_symbols(), at.get_scaled_positions(wrap=False))
         ],
         **({'moments': np.round(moments, 4).tolist()} if moments.any() else {}),
+        **({'axes': list(at.info['axes'])} if 'axes' in at.info else {}),
     }
 
 
@@ -125,7 +126,10 @@ def from_dict(d):
         rows = d.get('atoms') or d.get('sites')
         if not rows:
             raise StructureError('no atoms given')
-        els = _symbols([r[0] for r in rows])
+        names = [
+            r[0] for r in rows
+        ]  # X: a place in a lattice, not an atom, in models that people write themselves
+        els = names if 'axes' in d and set(names) == {'X'} else _symbols(names)
         xyz = np.array([[float(v) for v in r[1:4]] for r in rows])
         if not np.isfinite(xyz).all():
             raise StructureError('atomic positions must be numbers')
@@ -138,6 +142,7 @@ def from_dict(d):
             cell=cell,
             pbc=True,
             magmoms=[float(v) for v in moments] if moments else None,
+            info={'axes': [int(i) for i in d['axes']]} if 'axes' in d else None,
         )
     except StructureError:
         raise
@@ -319,7 +324,9 @@ def inversion_centre(at):
 
 def empty_axes(at, width=7.0):
     """The cell directions along which there is empty space wider than this (A, measured between atoms): one for a single layer, two for a
-    ribbon or a chain, three for a molecule in a box."""
+    ribbon or a chain, three for a molecule in a box. A lattice that says itself where it repeats is taken at its word."""
+    if 'axes' in at.info:
+        return [i for i in range(3) if i not in at.info['axes']]
     empty = []
     for i, x in enumerate(at.get_scaled_positions(wrap=True).T):
         x = np.sort(x)

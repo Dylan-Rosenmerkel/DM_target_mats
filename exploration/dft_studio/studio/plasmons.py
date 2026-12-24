@@ -306,8 +306,9 @@ def directions(at, most=2):
 
 
 def conventional(at):
-    """The vectors of the conventional cell over those of the given one: integers or simple fractions [3, 3]."""
-    if S.spglib is not None:
+    """The vectors of the conventional cell over those of the given one: integers or simple fractions [3, 3]. A Hamiltonian that a person wrote keeps
+    the cell it was written for."""
+    if S.spglib is not None and 'axes' not in at.info:
         x = S.spglib.get_symmetry_dataset((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
         if x is not None:
             return np.linalg.inv(x.transformation_matrix).T

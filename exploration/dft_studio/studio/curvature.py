@@ -23,9 +23,11 @@ import os
 
 import numpy as np
 
+from . import models
+
 SAME = 1e-5  # eV: states closer than this count as one level
 LEVEL = 1e-3  # eV: bands closer than this are shown as one, with their mean curvature and spin
-CHUNK = 256  # momenta at once
+CHUNK = 30_000  # elements of one matrix times momenta at once: small enough for the cache of the processor
 HBAR = 6.582119569e-16  # eV s
 CONDUCTANCE = 2.434134e-4  # e^2 / hbar, siemens
 PAIRS = ((1, 2), (2, 0), (0, 1))  # the two directions whose curl points along x, y, z
@@ -59,16 +61,17 @@ class Bloch:
 
     def energies(self, k):
         """[k, band] (eV) at momenta in fractions of the reciprocal vectors."""
-        out = []
-        for q in self._parts(k):
-            h = self._sum(np.exp(2j * np.pi * (q @ self.T.T)), self.H)[:, 0]
-            out.append(np.linalg.eigvalsh((h + h.conj().swapaxes(1, 2)) / 2))
-        return np.concatenate(out)
 
-    @staticmethod
-    def _parts(k):
+        def one(q):
+            h = self._sum(np.exp(2j * np.pi * (q @ self.T.T)), self.H)[:, 0]
+            return np.linalg.eigvalsh((h + h.conj().swapaxes(1, 2)) / 2)
+
+        return np.concatenate(models.together(one, self.parts(k)))
+
+    def parts(self, k):
         k = np.atleast_2d(np.asarray(k, float))
-        return [k[i : i + CHUNK] for i in range(0, len(k), CHUNK)]
+        step = min(256, max(1, CHUNK // self.n**2))
+        return [k[i : i + step] for i in range(0, len(k), step)]
 
     def states(self, k, filled=None, more=(), only=None):
         """What the bands do at the momenta k: a dictionary of arrays
@@ -80,7 +83,7 @@ class Bloch:
         'p' [k, empty, filled, 2] is the chance that light turning counter-clockwise or clockwise in the x-y plane lifts an electron.
         only: these alone besides the energies, which saves time."""
         want = {*(('v', 'W', 's') if only is None else only), *more, *(() if filled is None else ('sea',))}
-        parts = [self._states(q, filled, want) for q in self._parts(k)]
+        parts = models.together(lambda q: self._states(q, filled, want), self.parts(k))
         return {x: None if parts[0][x] is None else np.concatenate([p[x] for p in parts]) for x in parts[0]}
 
     def _states(self, k, filled, want):
@@ -170,10 +173,13 @@ def read_positions(path):
 
 
 def from_run(folder, structure):
-    """The Bloch model of a finished Wannier run and whether its positions are complete (older runs kept the centres of the functions alone)."""
+    """The Bloch model of a finished run and whether its positions are complete (older runs kept the centres of the functions alone)."""
     from .engines.wannier import SEED, TightBinding, read_wout
     from .files import read_text
 
+    h = models.compact(folder)
+    if h is not None:
+        return of(h), True
     tb = TightBinding(folder)
     n, index = tb.n, {tuple(R): i for i, R in enumerate(tb.R)}
     path = os.path.join(folder, SEED + '_tb.dat')
@@ -204,6 +210,22 @@ def from_run(folder, structure):
         )
         X = Y
     return Bloch(structure['cell'], T, X[:, 0], X[:, 1:4], X[:, 4:7] if X.shape[1] > 4 else None), whole
+
+
+def of(h):
+    """The Bloch model of a Hamiltonian."""
+    R = sorted({*h.H, *(h.S or {}), *(h.r or {}), (0, 0, 0)})
+    zero = np.zeros((3, h.n, h.n), complex)
+    r = h.r
+    if r is None:  # every orbital at its place, none of them overlapping
+        r = {(0, 0, 0): np.stack([np.diag(x) for x in (h.at @ h.cell).T]).astype(complex)}
+    return Bloch(
+        h.cell,
+        R,
+        np.array([h.H.get(x, zero[0]) for x in R]),
+        np.array([r.get(x, zero) for x in R]),
+        None if h.S is None else np.array([h.S.get(x, zero) for x in R]),
+    )
 
 
 def shared_of(folder):
@@ -283,15 +305,27 @@ def hall(model, fermi, grid, spin=False, reversal=False):
     if spin and reversal:
         some, weight = one_of_two(grid)
         k, half = k[some], half[some]
-    sums, start = [0, 0], 0
-    for q in model._parts(k):
-        x = model.states(q, only=(name,))
-        here = slice(start, start + len(q))
-        filled = (x['e'][:, None] < fermi[:, None]) * weight[here, None, None]
+
+    def one(part):
+        q, here = part
+        x = model._states(q, None, {name})
+        # what every state adds goes to the first energy above it, and what lies below an energy counts there
+        at = np.searchsorted(steps, x['e'], side='right')
+        value = x[name] * weight[here, None, None]
+        out = np.zeros((2, len(steps) + 1, 3))
         for i in (0, 1):
             m = half[here] == i
-            sums[i] = sums[i] + np.einsum('kmn,knc->mc', filled[m], x[name][m], optimize=True)
+            for c in range(3):
+                out[i, :, c] = np.bincount(at[m].ravel(), value[m][:, :, c].ravel(), len(steps) + 1)
+        return out
+
+    order = np.argsort(fermi)
+    steps, parts, start = fermi[order], [], 0
+    for q in model.parts(k):
+        parts.append((q, slice(start, start + len(q))))
         start += len(q)
+    sums = np.empty((2, len(fermi), 3))
+    sums[:, order] = np.cumsum(sum(models.together(one, parts)), axis=1)[:, :-1]
     scale = -CONDUCTANCE * 1e8 / abs(np.linalg.det(model.cell)) / (2 if spin else 1)
     halves = [scale * s / max(1, weight[half == i].sum()) for i, s in enumerate(sums)]
     return scale * (sums[0] + sums[1]) / weight.sum(), np.abs(halves[0] - halves[1]) / 2

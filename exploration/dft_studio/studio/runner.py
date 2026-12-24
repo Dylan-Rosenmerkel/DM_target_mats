@@ -112,6 +112,8 @@ def create(job, build, start=True):
     for p in (job['meta'].get('pseudos') or {}).values():
         os.makedirs(os.path.join(d, 'pseudo'), exist_ok=True)
         shutil.copy(p, os.path.join(d, 'pseudo', os.path.basename(p)))
+    for name, source in (job['meta'].get('copies') or {}).items():  # results of an earlier run
+        shutil.copy(source, os.path.join(d, name))
     for name in job['meta'].get('packages') or []:  # programs of Studio that the run needs next to its script
         shutil.copytree(
             os.path.join(ROOT, 'studio', name),

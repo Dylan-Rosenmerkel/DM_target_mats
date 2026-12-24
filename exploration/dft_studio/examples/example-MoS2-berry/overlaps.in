@@ -1,0 +1,11 @@
+&INPUTPP
+  prefix = 'studio'
+  outdir = './tmp'
+  seedname = 'wannier'
+  write_amn = .true.
+  write_mmn = .true.
+  write_spn = .true.
+  spn_formatted = .true.
+  write_unk = .false.
+  atom_proj = .true.
+/

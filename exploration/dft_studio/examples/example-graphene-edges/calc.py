@@ -31,7 +31,7 @@ atoms = Atoms(['C'] * 2, pbc=True,
          [-1.2305, 2.131288518714, 0.0],
          [0.0, 0.0, 15.0]],
     scaled_positions=[[0.166666666666, -0.166666666666, 0.0],
-         [-0.166666666666, 0.166666666667, 0.0]])
+         [-0.166666666666, 0.166666666666, 0.0]])
 
 T0 = time.time()
 RESULTS = {}
@@ -127,7 +127,7 @@ gap = edges(e, k, nel, fermi_level(calc), 3 - nspin)
 save(energy_eV=float(energy), nelectrons=float(nel), gap=gap, nk_ibz=len(k), forces=atoms.get_forces().tolist())
 
 # ---- Wannier functions: what goes in
-NUM_WANN, NUM_BANDS = 8, 24
+NUM_WANN, NUM_BANDS = 8, 32
 FIRST, NOCC = 0, 4                      # lowest bands left out, filled bands
 GRID = (12, 12, 1)                       # k-points for the Bloch states (no symmetry used)
 FROZ_MAX = None                      # eV above the valence band top; None: chosen from the bands
@@ -150,10 +150,11 @@ def windows(E, nocc, num_wann, num_bands, first, froz_max=None):
 
 
 def write_win(name, cell, symbols, positions, grid, kpoints, num_wann, num_bands, window, orbitals, spinors=False, projections='', keep=False):
-    """The wannier90 input file. keep: stop after a few steps, which smooth the bands between the
-    k-points but leave the orbitals on their atoms, instead of making them as small as possible."""
-    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {50 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
-         'write_hr  = .true.', 'write_xyz = .true.', 'use_ws_distance = .true.']
+    """The wannier90 input file. keep: the orbitals stay on their atoms and as symmetric as the crystal. Four steps of localisation smooth
+    the bands between the k-points as well as many do (GaN: 8 meV off instead of 52); with more, the orbitals of GaAs start to lean to one side. The choice
+    of the states can break the symmetry too, as in MoS2. symmetry.py tests both and starts again where needed."""
+    t = [f'num_wann  = {num_wann}', f'num_bands = {num_bands}', f'num_iter  = {4 if keep else 1000}', 'conv_window = 5', 'conv_tol  = 1.0e-8', 'num_print_cycles = 50',
+         'write_hr  = .true.', 'write_tb  = .true.', 'write_xyz = .true.', 'use_ws_distance = .true.']
     if not window['isolated']:
         t += ['dis_num_iter = 500', f"dis_froz_max = {window['froz_max']:.6f}"]
     if spinors:
@@ -180,7 +181,7 @@ x, ticks, labels = path.get_linear_kpoint_axis()
 SHOW = max(FIRST + NUM_BANDS, NOCC + 4)
 b = calc.fixed_density(kpts=path.kpts, symmetry='off', nbands=SHOW + 6, convergence={'bands': SHOW}, txt='bands.txt')
 ep = np.array([[b.get_eigenvalues(kpt=i)[:SHOW] for i in range(len(path.kpts))]])
-save(gap_path=edges(ep, path.kpts, nel, calc.get_fermi_level(), 2),
+save(gap_path=edges(ep, path.kpts, nel, fermi_level(calc), 2),
      bands={'x': x.tolist(), 'ticks': [[float(a), l] for a, l in zip(ticks, labels)], 'e': ep.tolist(), 'kpts': path.kpts.tolist(), 'electrons_per_band': 2})
 
 # ---- Bloch states on the full k-point grid

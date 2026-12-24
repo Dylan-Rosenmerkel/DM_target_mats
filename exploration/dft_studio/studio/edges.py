@@ -15,22 +15,23 @@ Along the third axis of the turned cell the crystal is a stack of layers; the fi
 import math
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-from scipy import linalg
 
+from . import models
 from . import structures as S
-from .files import fingerprint, stored
+from .files import stored
 
 SAME = 1e-2  # eV: functions further apart than some number of layers count as uncoupled if that moves no band by more
-CLOSED = 5e-3  # eV: a gap below this counts as none
 LEAN = 1e-5  # eV across a ribbon
 WIDE = 4.0  # width of a ribbon over the depth of its edge states: below it the two edges feel each other
 CONDUCTANCE = 7.748091729e-5 / 2  # e^2 / h, siemens
 
 
 # ---------------------------------------------------------------- the model
+KEPT = 500_000  # bytes of one stack of matrices
+
+
 class Model:
     """Functions in a cell and the energies between them. cell [3, 3] (A); at [n, 3]: place of every function, in fractions of the cell;
     H: {(R1, R2, R3): [n, n]}, <function m in the cell at 0 | H | function n in the cell at R>."""
@@ -72,10 +73,13 @@ class Model:
 
 
 def from_wannier(folder, structure):
-    """The model of a finished Wannier run."""
+    """The model of a finished run."""
     from .engines.wannier import TightBinding, read_wout
     from .files import read_text
 
+    h = models.compact(folder)
+    if h is not None:
+        return Model(h.cell, h.at, h.H)
     tb = TightBinding(folder)
     H = {}
 
@@ -238,51 +242,52 @@ class Cut:
 # ---------------------------------------------------------------- half a crystal
 def rim(inside, across, z, steps=40):
     """G of the outermost stack of half a crystal, for all energies z [e] (complex, eV) at once: (at its lower rim, at its upper rim, deep inside),
-    each [e, n, n]. inside, across: Cut.blocks(). Each round doubles the thickness that is taken into account. In single precision, whose error is
-    far below what a colour shows and which takes half the time."""
-    inside, across = inside.astype(np.complex64), across.astype(np.complex64)
-    full = (z[:, None, None] * np.eye(len(inside))).astype(np.complex64)
+    each [e, n, n]. inside, across: Cut.blocks(). Each round doubles the thickness that is taken into account. In single precision,
+    whose error is far below what a colour shows and whose products take half the time."""
+    kind = np.complex64
+    inside, across = inside.astype(kind), across.astype(kind)
+    full = (z[:, None, None] * np.eye(len(inside))).astype(kind)
     small = 1e-2 * z.imag.min()  # what couplings of this size still change is 1e-4 of the broadening
     low = high = deep = np.broadcast_to(inside, full.shape)
     a = np.broadcast_to(across, full.shape)
     b = np.broadcast_to(across.conj().T, full.shape)
     for _ in range(steps):
-        g = _inverse(full - deep)
+        g = np.linalg.inv(full - deep)
         ag, bg = a @ g, b @ g
         up, down = ag @ b, bg @ a
         low, high, deep = low + up, high + down, deep + up + down
         a, b = ag @ a, bg @ b
         if max(np.abs(a).max(), np.abs(b).max()) < small:
             break
-    return tuple(_inverse(full - x) for x in (low, high, deep))
-
-
-def _inverse(matrices):
-    """np.linalg.inv would go through double precision."""
-    return np.stack([linalg.inv(m, overwrite_a=True, check_finite=False) for m in matrices])
-
-
-def threads():
-    return max(1, min(8, (os.cpu_count() or 2) - 1))
+    return tuple(np.linalg.inv(full - x) for x in (low, high, deep))
 
 
 def spectrum(cut, k, E, eta):
     """States per eV on the outermost layer along the momenta k [k, 2]: {'low', 'high', 'inside'}: [k, energy]. inside: a layer far from any rim."""
     n, z = cut.model.n, np.asarray(E) + 1j * eta
     out = {x: np.empty((len(k), len(z))) for x in ('low', 'high', 'inside')}
+    blocks = [cut.blocks(q) for q in k]
+    # a few energies at a time: matrices that stay in the cache of the processor take a fifth of the time
+    step = _stack(len(blocks[0][0])) if blocks else 1
 
-    def one(i):
-        low, high, deep = rim(*cut.blocks(k[i]), z)
+    def one(part):
+        i, e = part
+        low, high, deep = rim(*blocks[i], z[e])
         for name, G, part in (
             ('low', low, slice(0, n)),
             ('high', high, slice(-n, None)),
             ('inside', deep, slice(0, n)),
         ):
-            out[name][i] = -np.diagonal(G, axis1=1, axis2=2)[:, part].imag.sum(axis=1) / math.pi
+            out[name][i, e] = -np.diagonal(G, axis1=1, axis2=2)[:, part].imag.sum(axis=1) / math.pi
 
-    with ThreadPoolExecutor(threads()) as pool:  # numpy lets go of the interpreter while it works on matrices
-        list(pool.map(one, range(len(k))))
+    parts = [(i, slice(s, s + step)) for i in range(len(k)) for s in range(0, len(z), step)]
+    models.together(one, parts)
     return out
+
+
+def _stack(n):
+    """How many energies at once for matrices of n orbitals."""
+    return max(1, KEPT // (8 * n**2))
 
 
 def refined(cut, k, x, E, eta, more):
@@ -308,18 +313,26 @@ def refined(cut, k, x, E, eta, more):
 def depth(cut, k, E):
     """How far (A) a state of energy E inside the gap reaches from a rim into the crystal: over this length its amplitude falls to 1/e. The largest
     value over the momenta k [k, 2]; infinite where the crystal has a state of its own at E."""
-    longest = 0.0
-    for q in k:
+
+    turn = np.exp(
+        1j
+    )  # no state inside a gap has a factor of size 1, so this one can be left out of the equation
+
+    def one(q):
         inside, across = cut.blocks(q)
-        n, one = len(inside), np.eye(len(inside))
-        # solutions that change by the factor x from one stack to the next: across x^2 + (inside - E) x + across^+ = 0
-        left = np.block([[E * one - inside, -across.conj().T], [one, 0 * one]])
-        right = np.block([[across, 0 * one], [0 * one, one]])
-        x = np.abs(linalg.eigvals(left, right, check_finite=False))
-        x = x[x < 1 + 1e-6]  # a pair x, 1/x for every solution, some of them infinite
+        n, unit = len(inside), np.eye(len(inside))
+        # states that change by the factor x from one stack to the next: across x^2 + (inside - E) x + across^+ = 0
+        left = np.block([[E * unit - inside, -across.conj().T], [unit, 0 * unit]])
+        right = np.block([[across, 0 * unit], [0 * unit, unit]])
+        y = np.linalg.eigvals(
+            np.linalg.solve(left - turn * right, right)
+        )  # 1 / (x - turn), zero for an infinite x
+        x = np.abs(turn + 1 / np.where(np.abs(y) < 1e-14, 1e-14, y))
+        x = x[x < 1 + 1e-6]  # a pair x, 1 / x* for every solution
         x = x.max() if len(x) >= n else 1.0
-        longest = max(longest, -cut.thickness * cut.reach / math.log(x) if x < 1 - 1e-6 else math.inf)
-    return longest
+        return -cut.thickness * cut.reach / math.log(x) if x < 1 - 1e-6 else math.inf
+
+    return max(models.together(one, k), default=0.0)
 
 
 # ---------------------------------------------------------------- ribbons and slabs
@@ -356,8 +369,7 @@ class Ribbon:
             w = np.abs(v) ** 2
             A[i], B[i] = w[low].sum(axis=0), w[high].sum(axis=0)
 
-        with ThreadPoolExecutor(threads()) as pool:
-            list(pool.map(one, range(len(k))))
+        models.together(one, range(len(k)))
         return E, A, B
 
 
@@ -420,6 +432,21 @@ SHADES = 400  # steps of the colour scale of a picture
 OWN = 0.6  # share of a state on the rims from which on it counts as living there
 
 
+def one_way(bands, low, high, bottom, top):
+    """How many more channels run forward than backward along the upper rim, over momenta that go once around the zone; along the lower rim it is the
+    opposite. The Chern number of the layer, seen at its edge. None where the ribbon does not tell."""
+    found = []
+    for x in bottom + (top - bottom) * np.linspace(0.2, 0.8, 7):
+        up = (bands[:-1] < x) & (bands[1:] >= x)
+        down = (bands[:-1] >= x) & (bands[1:] < x)
+        first = np.abs(bands[:-1] - x) < np.abs(bands[1:] - x)
+        a, b = np.where(first, low[:-1], low[1:]), np.where(first, high[:-1], high[1:])
+        n = [s[up].sum() - s[down].sum() for s in (a, b)]
+        if abs(n[0] + n[1]) < 0.3 and abs(n[1] - np.rint(n[1])) < 0.3:
+            found.append(int(np.rint(n[1])))
+    return found[0] if len(found) > 3 and len(set(found)) == 1 else None
+
+
 def on_rims(low, high):
     """Which states live on the lower and which on the upper rim, from their shares there. Where two rims are alike their states spread over both."""
     both = low + high
@@ -462,7 +489,9 @@ def usual(at, flat):
 
 def distinct(at, planes):
     """Miller indices of the conventional cell without those that a symmetry of the crystal turns into an earlier one."""
-    if S.spglib is None:
+    if (
+        S.spglib is None or 'axes' in at.info
+    ):  # a Hamiltonian need not have the symmetry of the atoms that are drawn
         return planes
     turns = S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)[
         'rotations'
@@ -478,6 +507,8 @@ def distinct(at, planes):
 
 def honeycomb_edge(at, flat, h):
     """'zigzag' or 'armchair' for the two simple edges of a hexagonal layer, else ''."""
+    if set(at.numbers) == {0}:  # a lattice without atoms may be hexagonal and no honeycomb
+        return ''
     cell = at.cell[:]
     a, b = [i for i in range(3) if i != flat]
     u, v = np.linalg.norm(cell[a]), np.linalg.norm(cell[b])
@@ -504,23 +535,24 @@ def way(cut, points=121):
     return path.kpts[:, :2], d, [[float(p), n] for p, n in zip(at, names)]
 
 
-def edge_of(model, filled, mesh=None):
-    """(top of the filled bands, bottom of the empty ones) of the model on a mesh of momenta."""
+def edge_of(model, filled, mesh=None, mirror=True):
+    """(top of the filled bands, bottom of the empty ones) of the model on a mesh of momenta. mirror: k and -k have the same energies, as without
+    magnetism."""
     axes = np.abs(model.R).max(axis=0) > 0
     n = mesh or (90 if sum(axes) < 3 else 18)
     k = np.array(list(np.ndindex(*[n if a else 1 for a in axes]))) / n
-    k = k[k[:, 0] <= 0.5]  # k and -k have the same energies unless the crystal is magnetic
+    if mirror:
+        k = k[k[:, 0] <= 0.5]
     e = np.concatenate(
         [np.linalg.eigvalsh(model.matrix(q)) for q in np.array_split(k, max(1, len(k) // 100))]
     )
     return float(e[:, filled - 1].max()), float(e[:, filled].min())
 
 
-def describe_cuts(cut, structure):
+def describe_cuts(cut, structure, names):
     """The gaps one can open, in words: which elements face each other and how far apart their planes are."""
     back = np.linalg.inv(cut.cell)
     z = (np.array([a[1:4] for a in structure['atoms']], float) @ np.array(structure['cell']) @ back)[:, 2]
-    names = [a[0] for a in structure['atoms']]
     out = []
     for place, width in cut.gaps:
         above, below = (z - place) % 1.0, (place - z) % 1.0
@@ -536,37 +568,38 @@ class Slow(ValueError):
 
 
 def compute(job, r, folder, plane, where, patience=math.inf):
-    """Everything about one cut of a finished Wannier run. Slow, if the spectrum would take more than `patience` seconds: when the layers lie much
+    """Everything about one cut of a finished run. Slow, if the spectrum would take more than `patience` seconds: when the layers lie much
     closer together than functions reach, as on the side faces of a layered crystal."""
-    at = S.from_dict(job['structure'])
+    at, symbols = models.atoms(job)
     flat = S.vacuum_axis(at)
-    spin = bool(job['params'].get('soc'))
+    about = models.facts(job, folder)
+    spin, filled, mirror = not about.double, about.filled, about.reversal
     model = from_wannier(folder, job['structure'])
     h = indices(at, plane, flat)
     cut = Cut(model, job['structure'], h, where, flat)
-    filled = job['meta']['plan']['nocc'] - job['meta']['plan']['first']
     if not 0 < filled < model.n:
         raise ValueError(
             'This model holds the filled bands only, so it cannot show what lies inside the gap. Repeat the run with "valence and lowest empty bands".'
         )
-    top, bottom = edge_of(model, filled)
+    top, bottom = edge_of(model, filled, mirror=mirror)
     gap = bottom - top
 
     # how fine: from the time one stack takes, the second time, when the libraries are awake
     for _ in range(2):
-        trial = time.perf_counter()
-        rim(*cut.blocks((0.1, 0.2)), top + np.linspace(-1, 1, 8) + 0.01j)
-        each = (time.perf_counter() - trial) / 8
-    room = min(1.5, max(0.6, 2 * gap))
-    frozen = ((r['wannier'].get('window') or {}).get('froz_max') or math.inf) - top
-    affordable = BUDGET * threads() / each  # energies times momenta
+        inside, across = cut.blocks((0.1, 0.2))
+        trial, some = time.perf_counter(), min(8, _stack(len(inside)))
+        rim(inside, across, top + np.linspace(-1, 1, some) + 0.01j)
+        each = (time.perf_counter() - trial) / some
+    room = min(1.5 * about.scale, max(0.6 * about.scale, 2 * gap))
+    frozen = (((r.get('wannier') or {}).get('window') or {}).get('froz_max') or math.inf) - top
+    affordable = BUDGET * models.threads() / each  # energies times momenta
     momenta = int(np.clip(math.sqrt(affordable), 61, 181))
     E = np.linspace(-room, min(max(gap, 0) + room, frozen), int(np.clip(affordable / momenta, 70, 240)))
-    eta = max(1.2 * (E[1] - E[0]), 0.004)
-    seconds = each * len(E) * momenta / threads()
+    eta = max(1.2 * (E[1] - E[0]), 0.004 * about.scale)
+    seconds = each * len(E) * momenta / models.threads()
     if seconds > patience:
         raise Slow(f'This surface takes about {math.ceil(seconds / 60)} min.')
-    if flat is None:
+    if flat is None or not mirror:
         k, x, ticks = way(cut, momenta // 2)
         k, x, maps = refined(cut, k, x, E + top, eta, momenta - len(k))
     else:  # an edge answers alike at k and -k
@@ -575,7 +608,6 @@ def compute(job, r, folder, plane, where, patience=math.inf):
         k, x, maps = refined(cut, k, x, E + top, eta, momenta - len(k))
         k, x = np.concatenate([k, -k[-2::-1]]), np.concatenate([x, 2 * x[-1] - x[-2::-1]])
         maps = {a: np.concatenate([m, m[-2::-1]]) for a, m in maps.items()}
-    symbols = [a[0] for a in job['structure']['atoms']]
     z = cut.at[:, 2]
     top_colour = float(np.quantile(np.concatenate([m.ravel() for m in maps.values()]), 0.985))
     out = {
@@ -584,13 +616,16 @@ def compute(job, r, folder, plane, where, patience=math.inf):
         'layer': flat is not None,
         'name': honeycomb_edge(at, flat, h) if flat is not None else '',
         'usual': [{'plane': list(p), 'name': n} for p, n in usual(at, flat)],
-        'cuts': describe_cuts(cut, job['structure']),
+        'cuts': describe_cuts(cut, job['structure'], symbols),
         'rims': [symbols[cut.owner[i]] for i in (np.argmin(z), np.argmax(z))],
         'period': float(np.linalg.norm(cut.cell[0])),
         'thickness': float(cut.thickness),
         'reach': cut.reach,
         'error_meV': 1000 * cut.error,
         'spin': spin,
+        'mirror': mirror,
+        'paired': about.paired,
+        'closed': about.closed,
         'gap': float(gap),
         'eta': float(eta),
         'x': np.round(x, 5).tolist(),
@@ -603,7 +638,7 @@ def compute(job, r, folder, plane, where, patience=math.inf):
         },
         'max': top_colour,
     }
-    if gap > CLOSED:
+    if gap > about.closed:
         middle = (top + bottom) / 2
         reach = depth(cut, k[:: max(1, len(k) // 40)], middle)
         out['depth'] = float(reach) if math.isfinite(reach) else None
@@ -626,13 +661,17 @@ def strip(cut, x, k, filled, top, gap):
     out['wide'] = bool(x.get('depth') and out['width'] >= WIDE * x['depth'])
     near = filled * layers
     keep = slice(max(0, near - 30), near + 30)
-    insulator = gap > CLOSED
+    insulator = gap > x['closed']
     if x['layer']:
-        half = np.linspace(-0.5, 0.0, 81)
-        e, low, high = ribbon.bands(np.c_[half, 0 * half])
-        if insulator and x['spin'] and out['wide']:
+        some = np.linspace(-0.5, 0.0, 81) if x['mirror'] else np.linspace(-0.5, 0.5, 161)
+        e, low, high = ribbon.bands(np.c_[some, 0 * some])
+        if not x['mirror']:
+            if insulator and out['wide']:
+                out['one_way'] = one_way(e, low, high, top, top + gap)
+        elif insulator and x['spin'] and out['wide']:
             out['protected'] = protected(e, low, high, top, top + gap)
-        e, low, high = (np.concatenate([a, a[-2::-1]]) for a in (e, low, high))
+        if x['mirror']:
+            e, low, high = (np.concatenate([a, a[-2::-1]]) for a in (e, low, high))
         d = np.linspace(0, x['x'][-1], len(e))
         E = np.linspace(x['E'][0], x['E'][-1], 400)
         n = channels(e, E + top) * (1 if x['spin'] else 2)
@@ -647,7 +686,7 @@ def strip(cut, x, k, filled, top, gap):
         some = np.unique(np.abs(way_[:, None] - np.linspace(0, 2, 81)).argmin(axis=0))
         e, low, high = ribbon.bands(k[some])
         d = np.array(x['x'])[some]
-        if insulator and x['spin'] and out['wide']:
+        if insulator and x['spin'] and x['mirror'] and out['wide']:
             # a strong topological insulator has an odd number of crossings between any two of the momenta that equal their own negative, for some pair
             ways = []
             for end in ((0.5, 0), (0, 0.5), (0.5, 0.5)):
@@ -658,6 +697,8 @@ def strip(cut, x, k, filled, top, gap):
         free = (e > top + 0.05 * gap) & (e < top + 0.95 * gap)
         # an odd number of crossings leaves no energy of the gap out, also where the momenta of this picture miss a steep band
         through = [v is True for v in out.get('protected', (False, False))]
+        if out.get('one_way'):
+            through = [True, True]
         out['in_gap'] = [
             [0.0, gap]
             if all_
@@ -675,18 +716,18 @@ def strip(cut, x, k, filled, top, gap):
     return out
 
 
-VERSION = 7
+VERSION = 8
 
 
 def view(job, r, folder, q, patience=math.inf):
     """One cut of a run; the answer is kept in its folder. q: {plane: Miller indices, where: which gap between the planes to open}."""
-    if not r.get('wannier'):
-        raise ValueError('This run has no Wannier model yet.')
+    if not models.exists(folder):
+        raise ValueError('This run has no model yet.')
     at = S.from_dict(job['structure'])
     plane = [int(x) for x in q.get('plane') or usual(at, S.vacuum_axis(at))[0][0]]
     where = int(q.get('where') or 0)
     name = 'edge_' + '_'.join(map(str, plane)) + f'_{where}.json'
-    version = [VERSION, fingerprint(os.path.join(folder, 'wannier_hr.dat'))]
+    version = [VERSION, models.stamp(folder)]
     return stored(folder, name, version, lambda: compute(job, r, folder, plane, where, patience))
 
 
@@ -731,7 +772,7 @@ def _range(v):
 def sections(job, r, folder, extra):
     from .analysis import item
 
-    if job['goal'] != 'edges' or not r.get('edges'):
+    if job['goal'] not in ('edges', 'hamiltonian') or not r.get('edges'):
         return []
     L = r['edges']
     extra['edges'] = {'cut': view(job, r, folder, {'plane': L[0]['plane'], 'where': L[0]['where']})}
@@ -770,7 +811,19 @@ def sections(job, r, folder, extra):
                     else 'They cross the gap an even number of times, so the right atoms on the rim can remove them',
                 )
             )
-        if x.get('carries') is not None:
+        if x.get('one_way') is not None:
+            n = x['one_way']
+            I.append(
+                item(
+                    f'Channels in one direction on {_place(x)}',
+                    abs(n),
+                    '',
+                    'No scattering can turn them back: there is no way back on this edge. On the opposite edge they run the other way'
+                    if n
+                    else 'As many run forward as backward, so roughness can stop them',
+                )
+            )
+        if x.get('carries') is not None and not x.get('paired'):
             I.append(
                 item(
                     f'A ribbon along {_place(x)} carries',
@@ -828,9 +881,13 @@ def headline(r):
 
 
 def trust(job, r, extra, add):
-    if job['goal'] != 'edges' or not r.get('edges'):
+    if job['goal'] not in ('edges', 'hamiltonian') or not r.get('edges'):
         return
     x = r['edges'][0]
+    if job['goal'] == 'hamiltonian':
+        if x['error_meV'] > 1000 * SAME:
+            add('warn', 'Far couplings left out', f'They move the bands by up to {x["error_meV"]:.0f} meV.')
+        return
     add(
         'info',
         'The rim keeps the places of the inside',

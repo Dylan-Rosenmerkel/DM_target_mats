@@ -1,15 +1,16 @@
 num_wann  = 8
-num_bands = 24
-num_iter  = 50
+num_bands = 32
+num_iter  = 4
 conv_window = 5
 conv_tol  = 1.0e-8
 num_print_cycles = 50
 write_hr  = .true.
+write_tb  = .true.
 write_xyz = .true.
 use_ws_distance = .true.
 dis_num_iter = 500
 dis_froz_max = 1.115191
-dis_win_max = 30.813575
+dis_win_max = 35.435275
 begin unit_cell_cart
 ang
 2.4610000000  0.0000000000  0.0000000000

@@ -26,6 +26,7 @@ from . import (
     migdal,
     own_calculations,
     own_functionals,
+    own_hamiltonians,
     plasmons,
     propose,
     ribbons,
@@ -247,6 +248,8 @@ def placed(at, goal):
 
 def prepare(q):
     """Request {name, goal, structure, params, extra, cores, ...} -> (job, build). Raises ValueError with a readable text on errors."""
+    if q['goal'] == own_hamiltonians.GOAL:
+        return own_hamiltonians.prepare(q)
     at = S.from_dict(q['structure'])
     p = dict(q['params'])
     g = q['goal']
@@ -836,7 +839,7 @@ def _summary(d, j, r):
         elif g == 'dynamics' and r.get('md'):
             t = dynamics.headline(r)
         elif r.get('own'):
-            t = own_calculations.headline(r)
+            t = own_hamiltonians.headline(r) or own_calculations.headline(r)
         elif g == 'topology' and r.get('topology'):
             x = s['extra'].get('topology')
             t = x and f'{x["name"].lower()}, Z2 {x["nu"]}'
@@ -1291,6 +1294,8 @@ def workload(job, at, npw, nb, nk, ne):
 
 def estimate(job, cores=None):
     """Rough wall time (s) and memory (GB): good to a factor of about 3, see speed/calibrate.py."""
+    if job['goal'] == own_hamiltonians.GOAL:
+        return own_hamiltonians.estimate(job)
     at, p = S.from_dict(job['structure']), job['params']
     F = M.functional_of(p)
     npw, nb, nk, ne = size(at, p)

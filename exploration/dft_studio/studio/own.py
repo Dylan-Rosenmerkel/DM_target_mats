@@ -1,4 +1,4 @@
-"""What people add themselves: functionals, interactions of dark matter, and calculations.
+"""What people add themselves: functionals, interactions of dark matter, Hamiltonians, and calculations.
 
 Each one is a single file in the folder `own` next to the runs, so it can be copied to a colleague, kept under version control or deleted by
 hand. Studio reads the folder every time it needs the list: nothing has to be restarted.
@@ -6,6 +6,7 @@ hand. Studio reads the folder every time it needs the list: nothing has to be re
     own/functionals/own-NAME.json       see functional() in own_functionals.py
     own/models/own-NAME.json            see model() in interactions.py
     own/calculations/own_NAME.py        see own_calculations.py
+    own/hamiltonians/own_NAME.py        see own_hamiltonians.py
 """
 
 import json
@@ -15,7 +16,17 @@ import re
 from . import config
 from .files import write_json
 
-FOLDERS = {'functional': 'functionals', 'model': 'models', 'calculation': 'calculations'}
+FOLDERS = {
+    'functional': 'functionals',
+    'model': 'models',
+    'calculation': 'calculations',
+    'hamiltonian': 'hamiltonians',
+}
+PROGRAMS = ('calculation', 'hamiltonian')  # kinds that are Python files, the others are numbers and text
+
+
+def ending(kind):
+    return '.py' if kind in PROGRAMS else '.json'
 
 
 def folder(kind):
@@ -90,12 +101,13 @@ def text(record):
 
 # ---------------------------------------------------------------- what the page asks for
 def _kinds():
-    from . import interactions, own_calculations, own_functionals
+    from . import interactions, own_calculations, own_functionals, own_hamiltonians
 
     return {
         'functional': (own_functionals.define, own_functionals.check),
         'model': (interactions.model, interactions.check_for_page),
         'calculation': (own_calculations.read, own_calculations.read),
+        'hamiltonian': (own_hamiltonians.read, own_hamiltonians.read),
     }
 
 
@@ -107,15 +119,18 @@ def _kind(q):
 
 def menus():
     """The lists that change when an entry is added or removed."""
-    from . import dm, methods, own_calculations
+    from . import dm, methods, own_calculations, own_hamiltonians
 
     good, bad = own_calculations.goals()
+    hamiltonians, unreadable = own_hamiltonians.entries()
+    bad.update(unreadable)
     for kind in ('functional', 'model'):
         bad.update(entries(kind)[1])
     return {
         'functionals': methods.functionals(),
         'models': dm.models(),
         'goals': methods.GOALS + good,
+        'hamiltonians': hamiltonians,
         'broken': bad,
     }
 
@@ -129,10 +144,11 @@ def preview(q):
 def save(q):
     """Store an entry; replaces: the one it was made from. Returns its id and the new menus."""
     kind, old = _kind(q), q.get('replaces')
-    if kind == 'calculation':
-        from . import own_calculations
+    if kind in PROGRAMS:
+        from . import own_calculations, own_hamiltonians
 
-        i = own_calculations.store(q['entry'], old)['id']
+        module = own_calculations if kind == 'calculation' else own_hamiltonians
+        i = module.store(q['entry'], old)['id']
     else:
         i = store(kind, _kinds()[kind][0](q['entry']), old)['id']
     return {'id': i, **menus()}
@@ -140,14 +156,14 @@ def save(q):
 
 def delete(q):
     kind = _kind(q)
-    remove(kind, q['id'], '.py' if kind == 'calculation' else '.json')
+    remove(kind, q['id'], ending(kind))
     return menus()
 
 
 def source(q):
     """The file of an entry as text, to edit, copy or give away, and where it is."""
     kind = _kind(q)
-    p = path(kind, q['id'], '.py' if kind == 'calculation' else '.json')
+    p = path(kind, q['id'], ending(kind))
     if not os.path.exists(p):
         raise ValueError('This entry does not exist any more.')
     with open(p, encoding='utf-8') as f:

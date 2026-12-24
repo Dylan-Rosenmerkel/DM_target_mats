@@ -3,10 +3,10 @@
  |__||  | ||/\| - 26.11.0
 
 
-Date:   Wed Dec 23 20:04:55 2026
+Date:   Thu Dec 24 13:14:08 2026
 Arch:   x86_64
-Pid:    4431
-CWD:    bwork/jobs/1223-200454-C-edges
+Pid:    24361
+CWD:    bwork/jobs/1224-131405-C-edges
 units:  Angstrom and eV
 cores:  1
 OpenMP: True
@@ -198,7 +198,7 @@ poisson solver:
 xc functional:
   name: PBE with 2 nearest neighbor stencil
 
-Initialization done in: 3.525 s
+Initialization done in: 3.555 s
 
 convergence criteria:
 - Maximum integral of absolute [dens]ity residual: 1e-06 electrons / valence electron
@@ -209,19 +209,19 @@ maximum number of iterations: 333
 SCF iterations
 |iter     |     time |      energy | eigst |  dens |
 |---------|----------|-------------|-------|-------|
-|iter:   1| 20:05:01 |  -19.437222 | +0.66 |       |
-|iter:   2| 20:05:03 |  -19.328292 | -0.90 | -0.75 |
-|iter:   3| 20:05:06 |  -18.420416 | -0.86 | -0.78 |
-|iter:   4| 20:05:08 |  -18.426822 | -2.28 | -1.58 |
-|iter:   5| 20:05:10 |  -18.430120 | -3.25 | -1.91 |
-|iter:   6| 20:05:11 |  -18.430142c| -4.53 | -3.06 |
-|iter:   7| 20:05:13 |  -18.430145c| -5.59 | -3.52 |
-|iter:   8| 20:05:15 |  -18.430145c| -6.65 | -4.32 |
-|iter:   9| 20:05:17 |  -18.430145c| -7.50c| -5.02 |
-|iter:  10| 20:05:18 |  -18.430145c| -8.12c| -6.04c|
+|iter:   1| 13:14:13 |  -19.437222 | +0.66 |       |
+|iter:   2| 13:14:15 |  -19.328292 | -0.90 | -0.75 |
+|iter:   3| 13:14:17 |  -18.420416 | -0.86 | -0.78 |
+|iter:   4| 13:14:19 |  -18.426822 | -2.28 | -1.58 |
+|iter:   5| 13:14:21 |  -18.430120 | -3.25 | -1.91 |
+|iter:   6| 13:14:23 |  -18.430142c| -4.53 | -3.06 |
+|iter:   7| 13:14:25 |  -18.430145c| -5.59 | -3.52 |
+|iter:   8| 13:14:27 |  -18.430145c| -6.65 | -4.32 |
+|iter:   9| 13:14:28 |  -18.430145c| -7.50c| -5.02 |
+|iter:  10| 13:14:29 |  -18.430145c| -8.12c| -6.04c|
 
 Converged in 10 steps
-SCF loop duration: 19.240 s (1.924 s/step)
+SCF loop duration: 17.903 s (1.790 s/step)
 Energy contributions relative to reference atoms: (reference = -2055.256231)
 
 Energy contributions:
@@ -264,10 +264,10 @@ Forces  # eV/Ang
 | -0.00002 |  0.00001 | 0.00000 |  # C    1
 
 
-Force computation time: 0.152  # s
+Force computation time: 0.135  # s
 
 timing:  # [seconds]
-  Total:  194.508  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Init:     3.525  # ━
-  SCF:     19.240  # ━━━━━╸
-  Forces:   0.152  # 
+  Total:  308.480  # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Init:     3.555  # ╸
+  SCF:     17.903  # ━━━╸
+  Forces:   0.135  # 

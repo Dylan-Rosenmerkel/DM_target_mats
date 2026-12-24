@@ -10,17 +10,19 @@ import time
 import numpy as np
 
 from . import curvature as C
+from . import models
 from . import structures as S
 from . import tools as T
 from . import valleys as V
 from .files import fingerprint, stored
 from .symmetries import spglib
 
-VERSION = 2
+VERSION = 3
 BUDGET = 25.0  # s for the momenta of one evaluation; decides how many there are
 NEAR = 4  # bands shown on either side of the gap or the Fermi level
 SMALL = 0.05  # A^2: less curvature than this is none
 SPLIT = 1e-3  # eV: a smaller distance between the two spins counts as none
+LEAST = 1e-3  # A^2: less curvature than this counts as none
 SHORT = 0.35  # 1/A: a band edge closer than this to a momentum with k = -k was moved there by the spin
 AXES = 'xyz'
 
@@ -56,17 +58,21 @@ class Run:
 
     def __init__(self, job, folder):
         self.structure, self.at = job['structure'], S.from_dict(job['structure'])
+        self.facts = models.facts(job, folder)
         self.flat = S.vacuum_axis(self.at)
         self.model, self.whole = C.from_run(folder, job['structure'])
-        plan = job['meta']['plan']
-        self.first = plan['first']
-        self.filled = plan['nocc'] - plan['first']
+        self.first = ((job.get('meta') or {}).get('plan') or {}).get('first', 0)
+        self.filled = self.facts.filled
         if not 0 < self.filled < self.model.n:
             raise ValueError('This model holds the filled bands only.')
-        self.per_band = 1 if job['params'].get('soc') else 2
-        self.magnetic = bool(job['params'].get('spin'))
-        self.inversion = has_inversion(self.at)
-        self.none = bool(self.inversion) and not self.magnetic  # neither curvature nor spin, by symmetry
+        self.per_band = 2 if self.facts.double else 1
+        self.magnetic = not self.facts.reversal
+        # neither curvature nor spin, by symmetry
+        if self.facts.own:  # the atoms do not tell the symmetry of what a person wrote
+            self.none = self.inversion = not self.magnetic and self._flat()
+        else:
+            self.inversion = has_inversion(self.at)
+            self.none = bool(self.inversion) and not self.magnetic
         self.B = 2 * np.pi * np.linalg.inv(np.array(self.structure['cell'], float)).T
         self.normal = None
         if self.flat is not None:
@@ -74,6 +80,11 @@ class Run:
             self.normal = (
                 n / np.linalg.norm(n) * (1 if n @ np.array(self.structure['cell'])[self.flat] > 0 else -1)
             )
+
+    def _flat(self):
+        """Whether all bands together have no curvature at a dozen momenta without any symmetry."""
+        k = self._still(np.random.default_rng(5).random((12, 3)))
+        return bool(np.abs(self.model.states(k, self.filled, only=())['sea']).max() < 1e-4)
 
     def grid(self, work, most):
         return even_grid(self.structure['cell'], self.flat, min(affordable(work), most))
@@ -132,7 +143,7 @@ class Run:
 
 
 def _round(x, n=4):
-    return None if x is None else np.round(np.asarray(x, float), n).tolist()
+    return None if x is None else (np.round(np.asarray(x, float), n) + 0.0).tolist()  # + 0.0 makes -0 a 0
 
 
 def compute(job, r, folder):
@@ -141,9 +152,9 @@ def compute(job, r, folder):
     m, n = run.model, run.filled
     zone = m.energies(C.even(even_grid(m.cell, run.flat, 2500 if run.flat is not None else 5000)))
     gap = float(zone[:, n].min() - zone[:, n - 1].max())
-    metal = gap < 5e-3
+    metal = gap < run.facts.closed or run.facts.level != n
     grid = run.grid(lambda k: m.states(k, n, only=()), 20000)
-    level = C.fermi_level(m, n, grid) if metal else None
+    level = C.fermi_level(m, run.facts.level, grid) if metal else None
     out = {
         'layer': run.flat is not None,
         'normal': _round(run.normal),
@@ -199,6 +210,8 @@ def compute(job, r, folder):
             out['uneven'] = _uneven(run, q, f, sea)
         b = (r.get('wannier') or {}).get('bands')
         path = job['meta'].get('kpts')
+        if run.facts.own:
+            b, path = r.get('bands'), (r.get('bands') or {}).get('kpts')
         if b and path and len(path) == len(b['x']):
             out['path'] = _along_path(run, np.array(path, float), b, sea, zero, n)
     if run.magnetic:
@@ -282,10 +295,12 @@ def _sweep(run, x, spin):
     m = run.model
     zero = x['zero']
     middle = 0.0 if x['metal'] else x['gap'] / 2
-    room = 1.0 if x['metal'] else x['gap'] / 2 + 0.6
+    room = run.facts.scale * (1.0 if x['metal'] else 0.6) + (0 if x['metal'] else x['gap'] / 2)
     E = np.linspace(middle - room, middle + room, 81)
     grid = run.grid(lambda k: m.states(k, only=('J' if spin else 'W',)), 30000)
     y, error = C.hall(m, E + zero, grid, spin, reversal=not run.magnetic)
+    if not spin:
+        y, error = y * run.per_band, error * run.per_band
     unit = 'S/cm'
     if run.flat is not None:
         height = abs(np.linalg.det(m.cell)) / np.linalg.norm(
@@ -305,9 +320,9 @@ def _sweep(run, x, spin):
 
 def first(job, r, folder):
     """The evaluation of a finished run, kept in its folder."""
-    version = [VERSION] + [
+    version = [VERSION, models.stamp(folder)] + [
         fingerprint(p) if os.path.exists(p) else None
-        for p in (os.path.join(folder, f) for f in ('wannier_hr.dat', 'wannier_tb.dat', 'spin.npz'))
+        for p in (os.path.join(folder, f) for f in ('wannier_tb.dat', 'spin.npz'))
     ]
     return stored(folder, 'berry.json', version, lambda: compute(job, r, folder))
 
@@ -319,7 +334,7 @@ def _run(folder, stamp):
 
 
 def run_of(folder):
-    return _run(folder, json.dumps(fingerprint(os.path.join(folder, 'wannier_hr.dat'))))
+    return _run(folder, json.dumps(models.stamp(folder)))
 
 
 def _axis(run, folder):
@@ -341,7 +356,7 @@ def landscape(folder, axis=None, at=0.0):
     run = run_of(folder)
     axis = axis if axis in V.AXES else _axis(run, folder)
     at = round(float(np.clip(at, 0, 0.98)), 2) if run.flat is None else 0.0
-    return _landscape(folder, json.dumps(fingerprint(os.path.join(folder, 'wannier_hr.dat'))), axis, at)
+    return _landscape(folder, json.dumps(models.stamp(folder)), axis, at)
 
 
 @functools.lru_cache(maxsize=8)
@@ -425,7 +440,7 @@ def sections(job, r, folder, extra):
     from .analysis import item
 
     x = r.get('berry')
-    if job['goal'] != 'berry' or not x:
+    if job['goal'] not in ('berry', 'hamiltonian') or not x:
         return []
     extra['berry'] = x
     I = []
@@ -435,7 +450,9 @@ def sections(job, r, folder, extra):
                 'Berry curvature',
                 'none',
                 '',
-                'The crystal is its own mirror image through a point and not magnetic. Together these two symmetries forbid any curvature and any splitting by spin',
+                'The model is the same with time reversed, and at every momentum k as at -k. Together these two symmetries forbid any curvature and any splitting by spin'
+                if job['goal'] == 'hamiltonian'
+                else 'The crystal is its own mirror image through a point and not magnetic. Together these two symmetries forbid any curvature and any splitting by spin',
             )
         )
     else:
@@ -447,11 +464,13 @@ def sections(job, r, folder, extra):
                 'A^2',
                 f'At {W["name"]}. In a field of 1 V per micrometre these electrons drift sideways with {_speed(C.drift(_length(W["W"])))}',
             )
+            if _length(W['W']) >= LEAST
+            else item('Curvature of the filled states', 'none', '', 'Zero at every momentum')
         )
     I += [i for side in ('top', 'bottom') for i in _edge_items(x, side, item)]
     if x.get('hall'):
         h = x['hall']
-        i = int(np.abs(h['at']).argmax())
+        i = 2 if x['layer'] else int(np.abs(h['at']).argmax())
         I.append(
             item(
                 'Hall conductivity without a magnetic field',
@@ -493,13 +512,20 @@ def _edge_items(x, side, item):
     if not q or 'split' not in q or x['none']:
         return []
     what = 'Highest filled band' if side == 'top' else 'Lowest empty band'
+    if q['split'] < SPLIT / 1000:
+        return [item(f'{what}, split by spin', 'no', '', f'At {q["name"]} both spins have the same energy')]
     out = [
         item(
             f'{what}, split by spin',
             1000 * q['split'],
             'meV',
             f'At {q["name"]}, where the band has its {"top" if side == "top" else "bottom"}'
-            + (f'; the spin points {_way(q["s"])} there and the other way at -k' if q.get('s') else ''),
+            + (
+                f'; the spin points {_way(q["s"])} there'
+                + ('' if x['magnetic'] else ' and the other way at -k')
+                if q.get('s')
+                else ''
+            ),
         )
     ]
     a = q.get('rashba')
@@ -521,9 +547,9 @@ def _table(x):
     layer = x['layer']
     normal = np.array(x['normal'] or [0, 0, 1])
     of = (
-        (lambda W: f'{float(np.dot(W, normal)):.2f}')
+        (lambda W: f'{round(float(np.dot(W, normal)), 2) + 0.0:.2f}')
         if layer
-        else (lambda W: ', '.join(f'{v:.2f}' for v in W))
+        else (lambda W: ', '.join(f'{round(v, 2) + 0.0:.2f}' for v in W))
     )
     where = '' if layer else ' along x, y, z'
     cols = ['Momentum', f'All filled states{where} (A^2)', 'Highest filled band', 'Lowest empty band']
@@ -564,20 +590,21 @@ def headline(r):
     if not x:
         return None
     if x.get('hall'):
-        i = int(np.abs(x['hall']['at']).argmax())
+        i = 2 if x['layer'] else int(np.abs(x['hall']['at']).argmax())
         return f'Hall conductivity {x["hall"]["at"][i]:.3g} {x["hall"]["unit"]}'
     if x['none']:
         if x.get('spin_hall') and x['metal']:
             return f'spin Hall conductivity {max(x["spin_hall"]["at"], key=abs):.3g} (hbar/e) S/cm'
         return 'no curvature, by symmetry'
-    out = f'curvature up to {_length(x["largest"]["W"]):.3g} A^2'
+    most = _length(x['largest']['W'])
+    out = f'curvature up to {most:.3g} A^2' if most >= LEAST else 'no curvature'
     split = ((x.get('edges') or {}).get('top') or {}).get('split') or 0
     return out + (f', spins split by {1000 * split:.0f} meV' if split > SPLIT else '')
 
 
 def trust(job, r, extra, add):
     x = r.get('berry')
-    if job['goal'] != 'berry' or not x:
+    if job['goal'] not in ('berry', 'hamiltonian') or not x:
         return
     if not x['whole']:
         add(
@@ -585,24 +612,25 @@ def trust(job, r, extra, add):
             'Positions between orbitals missing',
             'This run is from an older version of Studio and kept only where the orbitals sit, not how they overlap. The curvature can be off by some ten per cent. Repeat the run.',
         )
-    known = (r['wannier'].get('symmetry_meV') or 0) > 1  # analysis.trust() says so
-    if not known and x.get('uneven', 0) > 0.1 and np.linalg.norm(x['largest']['W']) > 0.1:
+    known = ((r.get('wannier') or {}).get('symmetry_meV') or 0) > 5  # analysis.trust() says so
+    own = job['goal'] == 'hamiltonian'
+    if not own and not known and x.get('uneven', 0) > 0.1 and np.linalg.norm(x['largest']['W']) > 0.1:
         add(
             'warn',
             'The orbitals broke a symmetry',
             f'Without magnetism the curvature at two opposite momenta must be opposite. Here it differs by up to {100 * x["uneven"]:.0f} %. Repeat with a finer grid for the orbitals.',
         )
-    if not x['spin']:
+    if not x['spin'] and not own:
         add(
             'info',
             'Without spin-orbit coupling',
             'Both spins have the same bands here, so nothing can be said about splitting by spin. For that, repeat the run with Quantum ESPRESSO and spin-orbit coupling.',
         )
-    if not x['none'] and not x['metal']:
+    if not own and not x['none'] and not x['metal']:
         add(
             'info',
             'The gap sets the size',
-            f'Curvature near the band edges goes roughly as one over the gap squared. This functional gives {x["gap"]:.2f} eV; with a larger, more correct gap the curvature is smaller.',
+            f'Curvature near the band edges goes roughly as one over the gap squared, which is {x["gap"]:.2f} eV here. A functional with a larger, more correct gap gives less curvature.',
         )
     for name, h in (('Hall conductivity', x.get('hall')), ('Spin Hall conductivity', x.get('spin_hall'))):
         if h and x['metal'] and max(h['error']) > 0.1 * max(np.abs(h['at']).max(), 1e-9):

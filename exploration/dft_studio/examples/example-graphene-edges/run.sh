@@ -30,3 +30,5 @@ echo "Overlaps between k-points"
 gpaw python overlaps.py > overlaps.out
 echo "Localising the orbitals"
 wannier90.x wannier > wannier.out
+echo "Symmetry of the orbitals"
+python3 symmetry.py wannier90.x > symmetry.out
