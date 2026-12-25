@@ -32,7 +32,13 @@ const { chromium } = require('playwright');
     .first()
     .waitFor(); // the estimates come a moment later
 
-  /* another question, a setting typed by hand, and back to the suggested one */
+  /* another question: from the list next to the page, or in a smaller window from the line of the page */
+  assert(await line('Question').isHidden());
+  await page.fill('#list input[type=search]', 'stiffness');
+  await page.click('#list .entry:has-text("Elastic constants")');
+  await title('Elastic constants of MoS2');
+  await page.fill('#list input[type=search]', '');
+  await page.setViewportSize({ width: 1100, height: 900 });
   await line('Question').locator('summary').first().click();
   assert((await page.locator('.asks .pick:visible').count()) < 8); // one group at a time, the others say what is in them
   const group = name => page.locator(`.asks summary:has-text("${name}")`);
@@ -40,6 +46,10 @@ const { chromium } = require('playwright');
   await group('Electrons and light').click();
   await page.click('.ask:has-text("Density of states")');
   await title('Density of states of MoS2');
+  await page.setViewportSize({ width: 1360, height: 900 });
+  assert.equal(await page.innerText('#list [aria-current="page"] b'), 'Density of states');
+
+  /* a setting typed by hand, and back to the suggested one */
   await line('Grid').locator('summary').first().click();
   const cutoff = page.locator('label:has-text("Plane-wave cutoff") input');
   const suggested = await cutoff.inputValue();
@@ -90,11 +100,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => /cutoff 1088 eV/.test(document.querySelector('.choices').innerText));
 
   /* a whole set, with one step left out */
-  await line('Question').locator('summary').first().click();
-  if (await line('Question').locator('.asks').isHidden())
-    await line('Question').locator('summary').first().click();
-  await group('Several at once').click();
-  await page.click('.pick:has-text("Characterise everything")');
+  await page.click('#list .entry:has-text("Characterise everything")');
   await title('MoS2: characterise everything');
   await page.waitForSelector('.cost:has-text("7 calculations")');
   await line('Steps').locator('input[type=checkbox]').last().uncheck();
@@ -122,7 +128,7 @@ const { chromium } = require('playwright');
   });
   /* a check that names a remedy offers it: one press changes that setting and keeps the others */
   await page.goto(base + '/#/run/example-Si-bands');
-  await page.click('summary:has-text("Why, and what to do")');
+  await page.click('button:text-is("Why, and what to do")');
   await page.click('.trust button:has-text("Repeat with 10 × 10 × 10")');
   await title('Band structure of Si');
   await page.waitForSelector('.cost');
@@ -166,6 +172,7 @@ const { chromium } = require('playwright');
 
   /* two runs over each other, with a word on what differs */
   await page.goto(base + '/#/run/example-Si-optics');
+  await page.setViewportSize({ width: 1100, height: 900 }); // without the list: see frame.cjs for the window with it
   await page.click('button:text-is("Compare")');
   assert(await page.isDisabled('dialog .primary'));
   await page.click('dialog summary');
@@ -173,7 +180,8 @@ const { chromium } = require('playwright');
   await page.click('dialog button:text-is("Compare these 2")');
   await title('Compare runs of Si');
   assert.match(await page.innerText('.lead'), /functional and k-points differ[^]*share no curve/);
-  assert.equal(await page.locator('main table tbody tr').count(), 2); // the gaps, already open
+  assert.equal(await page.locator('main table:visible tbody tr').count(), 4); // the gaps as bars and all their numbers
+  await page.setViewportSize({ width: 1360, height: 900 });
 
   /* masses are read and written with their unit; "mev" could mean two things and is not guessed */
   await page.goto(base + '/#/rates');

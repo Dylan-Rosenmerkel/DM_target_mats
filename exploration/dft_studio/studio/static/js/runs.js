@@ -1,4 +1,4 @@
-/* Runs: the list with live progress, the page of one run (tracking, results, checks, files) and the property sheet of a whole recipe. */
+/* The page of one run (progress, results, checks, settings and files) and the property sheet of a whole recipe. The list of runs is in frame.js. */
 'use strict';
 const STATUS = {
   queued: ['Waiting', ''],
@@ -35,224 +35,25 @@ const remove = guard(async L => {
   });
 });
 
-/* ---- list of runs */
-page('runs', async box => {
-  let filter = 'all';
-  let text = '';
-  let jobs = [];
-  let room = 20; // the newest runs that are listed; the rest on request
-  const body = h('div.gap');
-  const FILTER = {
-    all: () => true,
-    active: j => active(j.status),
-    done: j => j.status === 'done',
-    problem: j => ['failed', 'stopped'].includes(j.status),
-    draft: j => ['draft', 'exported'].includes(j.status),
-    star: j => j.star,
-  };
-  const row = j => {
-    const time =
-      j.finished && j.started ? dur(j.finished - j.started) : j.elapsed_s != null ? dur(j.elapsed_s) : null;
-    return h(
-      'a.run',
-      { href: '#/run/' + j.id },
-      runPicture(j),
+/* ---- the page of all runs: the list is the column (frame.js), next to it stands the newest run */
+page('runs', async (box, r) => {
+  if (!ROOM.matches) return null; // here the list is the page
+  if ((S.jobs || []).length) return S.pages.run(box, { ...r, args: [newestRun().id] });
+  add(
+    box,
+    h(
+      'div.empty',
+      h('h1', 'No calculations yet'),
+      h('p', 'Pick a material and a question; Studio suggests the settings and shows progress here.'),
+      h('p.muted', 'Results you already have, from a cluster or a colleague, can be opened here too.'),
       h(
-        'div',
-        h('b', j.star && h('span.star', { title: 'Starred' }, '★ '), formulas(j.step_label || j.name)),
-        h('small', goal(j.goal).name, ', ', chem(j.formula)),
-        j.note && h('small.note', j.note.split('\n')[0]),
+        'div.row.center',
+        h('a.btn.primary', { href: '#/new' }, 'New calculation'),
+        !S.snapshot && h('button', { onclick: () => openResults() }, 'Open results'),
       ),
-      h(
-        'div',
-        j.status === 'running'
-          ? [
-              progressBar(j.fraction),
-              h('small', [ang(j.label), j.eta_s != null && `, about ${dur(j.eta_s)} left`]),
-            ]
-          : j.status === 'done'
-            ? h('div.result', ang(j.headline || j.error || 'Finished'))
-            : [
-                statusTag(j.status),
-                h(
-                  'small',
-                  j.error || (j.after && j.status === 'queued' ? 'starts after the relaxation' : ''),
-                ),
-              ],
-        j.warnings > 0 && h('div.tag.warn', 'Needs a look'),
-      ),
-      h('div.method', h('small', xcName(j)), h('small', program(j))),
-      h('div.when', time && h('small', time), h('small', ago(j.created))),
-    );
-  };
-  const tableOf = L => h('div.runs', L.map(row));
-  const examples = h(
-    'div.card.stack',
-    { style: { marginTop: '40px' } },
-    more(
-      'Examples',
-      'finished runs that come with Studio, to see what each calculation gives',
-      () => tableOf(S.boot.examples),
-      !(S.jobs || []).length,
     ),
   );
-  const draw = () => {
-    const L = jobs.filter(
-      j =>
-        FILTER[filter](j) &&
-        (!text ||
-          `${j.name} ${j.formula} ${j.functional} ${xcName(j)} ${j.goal} ${goal(j.goal).name} ${j.note || ''}`
-            .toLowerCase()
-            .includes(text)),
-    );
-    if (!jobs.length)
-      return clear(
-        body,
-        h(
-          'div.empty',
-          h('h2', 'No calculations yet'),
-          h('p', 'Pick a material and a question; Studio suggests the settings and shows progress here.'),
-          h('p.muted', 'Results you already have, from a cluster or a colleague, can be opened here too.'),
-          h(
-            'div.row',
-            { style: { justifyContent: 'center' } },
-            h('a.btn.primary', { href: '#/new' }, 'New calculation'),
-            !S.snapshot && h('button', { onclick: () => openResults() }, 'Open results'),
-          ),
-        ),
-      );
-    if (!L.length)
-      return clear(
-        body,
-        h(
-          'div.empty',
-          h(
-            'p',
-            filter === 'star' && !text
-              ? 'Open a run and press the star next to its name to keep it here.'
-              : 'Nothing matches this filter.',
-          ),
-        ),
-      );
-    const groups = new Map();
-    for (const j of L) {
-      const k = j.group || j.id;
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(j);
-    }
-    const blocks = [];
-    let singles = [];
-    const flush = () => {
-      if (singles.length) blocks.push(tableOf(singles));
-      singles = [];
-    };
-    let listed = 0;
-    for (const [k, g] of groups) {
-      if (listed >= room) break;
-      listed += g.length;
-      if (!g[0].group) {
-        singles.push(g[0]);
-        continue;
-      }
-      flush();
-      const done = g.filter(j => j.status === 'done').length;
-      blocks.push(
-        h(
-          'section',
-          { style: { margin: '36px 0' } },
-          h(
-            'div.row.between',
-            { style: { marginBottom: '10px' } },
-            h('h2', formulas(g[0].group_name || k)),
-            h(
-              'div.row',
-              h('span.muted.small', `${done} of ${g.length} done`),
-              h('a.btn.sm', { href: '#/sheet/' + encodeURIComponent(k) }, 'Property sheet'),
-            ),
-          ),
-          tableOf([...g].reverse()),
-        ),
-      );
-    }
-    flush();
-    return clear(
-      body,
-      filter === 'problem' &&
-        !S.snapshot &&
-        h(
-          'div',
-          h(
-            'button',
-            { onclick: () => remove(L).then(load) },
-            L.length === 1 ? 'Delete this run' : `Delete these ${L.length} runs`,
-          ),
-        ),
-      blocks,
-      L.length > listed &&
-        h(
-          'div.row',
-          h(
-            'button',
-            {
-              onclick: () => {
-                room = listed + 40;
-                draw();
-              },
-            },
-            'Show earlier runs',
-          ),
-          h('span.muted.small', `${L.length - listed} more`),
-        ),
-    );
-  };
-  const load = async () => {
-    jobs = (await api('jobs')).jobs;
-    S.jobs = jobs;
-    draw();
-    nav('runs');
-  };
-  add(box, [
-    head(
-      'Runs',
-      'Every calculation, with live progress. Click one to follow it or read its results.',
-      !S.snapshot && h('button', { onclick: () => openResults() }, 'Open results'),
-      h('a.btn.primary', { href: '#/new' }, 'New calculation'),
-    ),
-    h(
-      'div.row',
-      { style: { marginBottom: '14px' } },
-      seg(
-        [
-          ['all', 'All'],
-          ['active', 'Active'],
-          ['done', 'Done'],
-          ['problem', 'Failed or stopped'],
-          ['draft', 'Drafts'],
-          ['star', 'Starred'],
-        ],
-        filter,
-        v => {
-          filter = v;
-          draw();
-        },
-        'Show',
-      ),
-      h('input', {
-        type: 'search',
-        placeholder: 'Search runs',
-        'aria-label': 'Search runs',
-        style: { width: '220px' },
-        oninput: e => {
-          text = e.target.value.toLowerCase();
-          draw();
-        },
-      }),
-    ),
-    body,
-    S.boot.examples.length > 0 && examples,
-  ]);
-  await load();
-  every(4000, () => jobs.some(j => active(j.status)) && load().catch(() => {}));
+  return null;
 });
 
 /* ---- charts used in several places */
@@ -1333,7 +1134,14 @@ function lineup(i, A, B) {
         stroke: 'var(--filled)',
         'stroke-width': 2.4,
       }),
-      h('rect', { x: x0, width: w, y: 14, height: y(Ec[k]) - 14, fill: 'var(--empty)', opacity: 0.18 }),
+      h('rect', {
+        x: x0,
+        width: w,
+        y: 14,
+        height: y(Ec[k]) - 14,
+        fill: shadeOf('var(--empty)'),
+        opacity: 0.18,
+      }),
       h('line', {
         x1: x0,
         x2: x0 + w,
@@ -2176,11 +1984,13 @@ function nextSteps(d) {
       `${fits.length > 1 ? `${fits.length} ready ones fit` : 'One ready one fits'} this run.`,
     ]);
   return L.length
-    ? h(
-        'div.gap',
+    ? [
         h('h2', 'What next'),
-        L.map(([b, t]) => h('div', b, h('div.muted.small', { style: { marginTop: '4px' } }, t))),
-      )
+        h(
+          'div.next',
+          L.map(([b, t]) => h('div', b, h('p.muted.small', t))),
+        ),
+      ]
     : null;
 }
 async function structureFromRun(id) {
@@ -2387,7 +2197,7 @@ page('run', async (box, r) => {
     if (key !== was || !active(d.state.status)) {
       was = key;
       if (!d.view) d.view = (await api('structure', { structure: d.job.structure })).view;
-      new RunPage(body, d, load).draw();
+      new RunPage(body, d, load, r.args[1]).draw();
     } else if (body.live) body.live.look(d);
     return d;
   };
@@ -2555,10 +2365,11 @@ function sectionsOf(d) {
 }
 
 class RunPage {
-  constructor(box, d, reload) {
+  constructor(box, d, reload, tab) {
     this.box = box;
     this.d = d;
     this.reload = reload;
+    this.tab = tab;
   }
 
   act(action, text) {
@@ -2593,7 +2404,7 @@ class RunPage {
         },
         'Repeat with changes',
       ),
-      s === 'done' && h('button', { onclick: () => pickRuns({ ...job, status: s }) }, 'Compare'),
+      s === 'done' && h('button', { onclick: () => compareWith({ ...job, status: s }) }, 'Compare'),
       s === 'done' && h('a.btn', { href: '#/report/' + encodeURIComponent(job.id) }, 'Report'),
     );
     return B;
@@ -2676,23 +2487,86 @@ class RunPage {
     if (job.params.spin) sum.push('magnetic');
     const live = active(state.status) ? new Live() : null;
     this.box.live = live;
-    const main = h('div.gap', live && live.el, state.error && this.error(state.error), this.results());
+    const T = d.trust || [];
+    const open = T.filter(x => ['bad', 'warn'].includes(x.level));
+    this.tabs = tabs(
+      [
+        ['results', 'Results', () => this.answers(live, open)],
+        T.length > 0 && [
+          'checks',
+          [
+            'Checks',
+            open.length > 0 &&
+              h('span.count', { class: open.some(x => x.level === 'bad') ? 'bad' : null }, open.length),
+          ],
+          () => this.checks(T),
+        ],
+        ['settings', 'Settings and files', () => this.settings()],
+      ].filter(Boolean),
+      this.tab,
+      id => {
+        this.tab = id;
+        const at = 'run/' + encodeURIComponent(job.id) + (id === 'results' ? '' : '/' + id);
+        history.replaceState(null, '', '#/' + at);
+      },
+    );
     clear(
       this.box,
       h(
         'p.crumb',
+        { class: job.group ? null : 'narrow' },
         link('#/runs', 'Runs'),
         job.group && [
           ' / ',
           link('#/sheet/' + encodeURIComponent(job.group), formulas(job.group_name || 'Property sheet')),
         ],
       ),
-      head(this.title(), h('span', chem(job.formula), ' · ', sum.join(' · ')), statusTag(state.status)),
-      h('div.row', { style: { margin: '-10px 0 30px' } }, this.buttons()),
+      head(
+        this.title(),
+        h(
+          'span',
+          this.material(),
+          sum.map(t => [' · ', h('span.whole', t)]),
+          ' ',
+          statusTag(state.status),
+        ),
+        this.buttons(),
+      ),
       job.note && h('p.remark', job.note),
-      h('div.grid.side', main, this.side(live)),
+      this.tabs,
     );
     if (live) live.look(d);
+  }
+
+  /* the formula, which leads to the page of the material where the library has it */
+  material() {
+    const { job } = this.d;
+    const known = S.boot.materials.some(m => m.id === job.material_id);
+    return known ? link('#/material/' + job.material_id, chem(job.formula)) : chem(job.formula);
+  }
+
+  answers(live, open) {
+    const { d } = this;
+    const next = d.state.status === 'done' && nextSteps(d);
+    const names = open.map((x, i) =>
+      i ? x.title.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : x.title,
+    );
+    return h(
+      'div.gap',
+      open.length > 0 &&
+        h(
+          'p.verdict',
+          open.some(x => x.level === 'bad')
+            ? tag('bad', 'Not to be trusted yet: ')
+            : tag('warn', 'Look at this first: '),
+          names.join(', '),
+          h('button.quiet', { onclick: () => this.tabs.open('checks') }, 'Why, and what to do'),
+        ),
+      live && h('div.grid.live', live.el, live.crystal),
+      d.state.error && this.error(d.state.error),
+      this.results(),
+      next && h('div.card.gap', next),
+    );
   }
 
   error(e) {
@@ -2814,7 +2688,6 @@ class RunPage {
         'div.card.stack',
         rest.map(s => more(s.title, gist([s]), () => h('div.gap', inside(s)))),
         extra,
-        more('Settings, files and notes', 'to repeat, cite or download this run', () => this.settings()),
       ),
     );
   }
@@ -2822,31 +2695,34 @@ class RunPage {
   settings() {
     const { d } = this;
     return h(
-      'div.stack.inner',
-      more('Methods and references', 'a paragraph for your paper', async () =>
-        methodsBox(await api('report?id=' + encodeURIComponent(d.job.id))),
-      ),
-      more('Settings used', 'every number, to repeat this run', () => settingsTable(d.job)),
-      more('Files', `${d.files.length} files, or all in one`, () => this.files()),
-      more('Tables', (d.tables || []).length ? 'CSV files for your own plots' : 'none', () =>
-        d.tables && d.tables.length
-          ? h(
-              'div.row',
-              d.tables.map(t =>
-                h(
-                  'a.btn.sm',
-                  {
-                    href: `/api/csv?id=${encodeURIComponent(d.job.id)}&table=${encodeURIComponent(t)}`,
-                    download: '',
-                  },
-                  t.replace(/_/g, ' '),
+      'div.gap',
+      settingsTable(d.job),
+      h(
+        'div.card.stack',
+        more('Methods and references', 'a paragraph for your paper', async () =>
+          methodsBox(await api('report?id=' + encodeURIComponent(d.job.id))),
+        ),
+        more('Files', `${d.files.length} files, or all in one`, () => this.files()),
+        more('Tables', (d.tables || []).length ? 'CSV files for your own plots' : 'none', () =>
+          d.tables && d.tables.length
+            ? h(
+                'div.row',
+                d.tables.map(t =>
+                  h(
+                    'a.btn.sm',
+                    {
+                      href: `/api/csv?id=${encodeURIComponent(d.job.id)}&table=${encodeURIComponent(t)}`,
+                      download: '',
+                    },
+                    t.replace(/_/g, ' '),
+                  ),
                 ),
-              ),
-            )
-          : h('p.muted', 'None yet.'),
-      ),
-      more('About this run', isExample(d.job.id) ? 'an example' : 'write a note, delete it', () =>
-        this.own(),
+              )
+            : h('p.muted', 'None yet.'),
+        ),
+        more('About this run', isExample(d.job.id) ? 'an example' : 'write a note, delete it', () =>
+          this.own(),
+        ),
       ),
     );
   }
@@ -2889,46 +2765,23 @@ class RunPage {
     );
   }
 
-  side(live) {
-    const { d } = this;
-    const next = d.state.status === 'done' && nextSteps(d);
-    return h(
-      'div.stick.gap',
-      live && live.crystal,
-      (d.trust || []).length > 0 && this.trust(d.trust),
-      next && h('div.panel', next),
-    );
-  }
-
-  /* the verdict in one line; each check and its remedy inside */
-  trust(T) {
+  /* the verdict in one line, then every check and its remedy */
+  checks(T) {
     const RANK = ['bad', 'warn', 'info', 'ok'];
     const L = [...T].sort((a, b) => RANK.indexOf(a.level) - RANK.indexOf(b.level));
-    const bad = L.filter(t => t.level === 'bad');
-    const open = bad.length ? bad : L.filter(t => t.level === 'warn');
-    const names = open.map((t, i) =>
-      i ? t.title.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : t.title,
-    );
+    const n = level => L.filter(x => x.level === level).length;
     return h(
-      'div.panel.gap',
+      'div.gap',
       h('h2', 'Can I trust it?'),
       h(
-        'div',
-        tag(
-          bad.length ? 'bad' : open.length ? 'warn' : 'ok',
-          bad.length ? 'Not yet' : open.length ? 'Look at this first' : 'All checks passed',
-        ),
-        open.length > 0 && h('p', names.join(', ')),
+        'p',
+        n('bad')
+          ? 'Not yet. The first points below change the result.'
+          : n('warn')
+            ? 'With care. The first points below can change the result.'
+            : 'All checks passed.',
       ),
-      h(
-        'div.stack',
-        more(
-          open.length ? 'Why, and what to do' : 'What was checked',
-          '',
-          () => trustList(L, this.d),
-          bad.length > 0,
-        ),
-      ),
+      trustList(L, this.d),
     );
   }
 }

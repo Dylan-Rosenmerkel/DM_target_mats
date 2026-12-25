@@ -10,6 +10,8 @@ const PAGES = [
   'material/cur-Si-diamond',
   'material/por-irmof-1',
   'material/mol-naphthalene',
+  'material/cur-MnF2-rutile',
+  'material/cur-C-graphite',
   'new',
   'runs',
   'sheet/example-silicon',
@@ -115,7 +117,8 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       try {
         await page.waitForFunction(
           () => {
-            const t = document.querySelector('main').innerText;
+            const page = document.querySelector('main');
+            const t = (page.offsetParent ? page : document.querySelector('#list')).innerText; // in a small window the list is a page
             return t.length > 30 && !/^Loading/.test(t);
           },
           null,
@@ -141,6 +144,11 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
       });
       if (said > FIRST_LOOK && !LISTS.test(p)) problems.push(`${where}: ${said} characters at first sight`);
       if (size === 'wide' || !/^(run|new\?)/.test(p)) await unfold(page, where);
+      if (size === 'wide' && p.startsWith('run/'))
+        for (const tab of (await page.locator('main [role=tab]').all()).slice(1)) {
+          await tab.click();
+          await unfold(page, `${where}, ${(await tab.innerText()).split('\n')[0]}`);
+        }
     }
     await context.close();
   };

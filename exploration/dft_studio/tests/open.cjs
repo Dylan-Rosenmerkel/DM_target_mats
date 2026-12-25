@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   const text = s => page.locator(s).innerText();
 
   await page.goto(`${base}/#/runs`);
-  await page.click('main button:has-text("Open results")');
+  await page.click('#list button:text-is("Open results")');
   await page.click('dialog button:text-is("Open")');
   await page.waitForSelector('dialog .msg.bad');
   expect(/Choose files first/.test(await text('dialog .msg.bad')), 'no hint when nothing was chosen');

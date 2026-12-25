@@ -179,6 +179,16 @@ function periodicTable(chosen, on) {
 }
 /* reusable picker: search + chips + cards; on(record) */
 const FIRST_CARDS = 20;
+/* the entries of the library that fit a search, a shelf and the chosen elements, best first */
+function foundMaterials(q, f, els) {
+  const t = finder(q);
+  return S.boot.materials
+    .map((r, i) => [r, q ? t(r) : 1, i])
+    .filter(([r, s]) => s && ((q || els.size) && f === 'all' ? true : matches(r, f)))
+    .filter(([r]) => [...els].every(x => elementsOf(r).has(x)))
+    .sort((a, b) => b[1] - a[1] || a[2] - b[2])
+    .map(x => x[0]);
+}
 function matPicker(on, o = {}) {
   let q = o.q || '';
   let f = o.filter || 'all';
@@ -188,13 +198,7 @@ function matPicker(on, o = {}) {
   const count = h('span.muted.small');
   const rest = h('div', { style: { marginTop: '32px', textAlign: 'center' } });
   const draw = () => {
-    const t = finder(q);
-    const L = S.boot.materials
-      .map((r, i) => [r, q ? t(r) : 1, i])
-      .filter(([r, s]) => s && ((q || els.size) && f === 'all' ? true : matches(r, f)))
-      .filter(([r]) => [...els].every(x => elementsOf(r).has(x)))
-      .sort((a, b) => b[1] - a[1] || a[2] - b[2])
-      .map(x => x[0]);
+    const L = foundMaterials(q, f, els);
     elements.limit(L);
     choose.textContent = els.size ? `Elements: ${[...els].join(', ')}` : 'Elements';
     clear(
@@ -903,7 +907,7 @@ page('material', async (box, r) => {
   const hist = [d];
   const rec = { ...base, ...(d.record || {}) };
   const V0 = viewer(d.view, {
-    height: 560,
+    height: 420,
     onpick: a => drawSel(a),
   });
   const selBox = h('div.small.muted', { style: { marginTop: '8px' } });
@@ -984,8 +988,13 @@ page('material', async (box, r) => {
     'Undo',
   );
   const side = h('div.gap');
-  const low = h('div.card.stack', { style: { marginTop: '40px' } });
-  add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), low]);
+  const low = h('div.card.stack');
+  const known = dataSheet(id, d);
+  const changed = h(
+    'p.muted',
+    'You changed the crystal. What was computed and measured belongs to the original; Undo brings both back.',
+  );
+  add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), h('div.known', known, changed), low]);
   function draw() {
     const g = cur.same ? rec.gap_exp : null;
     const gap = [
@@ -1032,6 +1041,8 @@ page('material', async (box, r) => {
       ),
     );
     undo.hidden = hist.length < 2;
+    known.hidden = !cur.same;
+    changed.hidden = cur.same;
     clear(
       low,
       more('Change the structure', 'supercell, single layer, strain, swap atoms, alloy', () => editor()),

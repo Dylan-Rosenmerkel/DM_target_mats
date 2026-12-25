@@ -104,9 +104,9 @@ You choose a **material** and a **question**. Studio suggests everything else an
 2. Click a question below it, for example "Band structure". **More questions** shows all of them.
 3. The next page is a summary, with the time it will take. Nothing has to be changed. If you want to: **Method** opens the functional, the program and every setting, each with the reason for the suggestion.
 4. Press **Start**. The run page shows the progress, then the results.
-5. Read the box **Can I trust it?** next to the results. It says what needs a second look, and offers to repeat the run with the remedy.
+5. Open **Checks** above the results. It says whether the numbers can be trusted, what needs a second look, and offers to repeat the run with the remedy.
 
-Pages start short. Every line with a **+** opens to more, and **Open all sections** in the menu opens them together.
+In a wide window a list stands next to the page: your runs, the materials, the questions or the articles of this guide. The arrow keys go from one to the next. Pages start short. Every line with a **+** opens to more, and **Open all sections** in the menu opens them together.
 
 Silicon takes a minute or two. After that try a whole set such as "Characterise everything", at the end of the list of questions.
 
@@ -131,7 +131,8 @@ Click a body to read its value there.
 ## Several materials, several runs
 
 - **Add materials**, on the page of a new calculation, asks the same question of many crystals at once. They all use one functional and one program; the grids follow each cell. The result is one table that you can sort by any column.
-- **Compare**, on the page of a finished run, lays the curves of up to eight runs over each other and says which settings differ. If more than one does, you cannot tell which caused the change.
+- **Compare**, on the page of a finished run, lays the curves of up to eight runs over each other: tick the runs in the list. It says which settings differ, and shows the gap of each against the measured one. If more than one setting differs, you cannot tell which caused the change.
+- **The page of a material** collects what all your finished runs on it found: every property with its value, its method and the measured value. A strained cell, a single layer or a surface made from it is another crystal, so its numbers stay out.
 - **Star** the runs you want to find again, and write a note on their page. A deleted run stays in a bin for 30 days: *Undo* brings it back at once, and until then its folder lies under *deleted* in the work folder.
 
 > Studio works on your own computer. Nothing is sent anywhere, except when you search the online databases.
@@ -1456,7 +1457,7 @@ The cluster needs GPAW or Quantum ESPRESSO of its own. Studio itself does not ha
 ## Do it by hand
 
 - Set up the calculation here and choose **Save as draft**, or take any run you have.
-- **Download bundle**, under "Settings, files and notes" on the page of the run, gives one folder with all inputs and the script \`run.sh\`.
+- **Download bundle**, under "Settings and files" on the page of the run, gives one folder with all inputs and the script \`run.sh\`.
 - Copy the folder to the cluster. Add the lines your cluster needs to \`run.sh\` (account, partition, modules) and submit it from inside the folder.
 - The script ends by packing the outputs into \`results.tgz\`, also when a step fails. If the cluster cut the job off before that, pack the folder yourself: a .zip or .tgz of it works too.
 - Bring that file back and choose **Open results** on the [Runs](#/runs) page. The results appear in the run they came from.
@@ -1485,7 +1486,7 @@ Every run stays until you delete it, with its inputs, its outputs, your stars an
 ## What to keep in mind
 
 - What a file does not say is shown as unknown. Studio does not guess k-points, cutoffs or functionals.
-- The checks under "Can I trust it?" work for these results too. That is a quick way to look over an old calculation.
+- The **Checks** of a run work for these results too. That is a quick way to look over an old calculation.
 - Total energies of different programs or pseudopotentials cannot be compared. Gaps, lattice constants and energy differences can.
 - "Repeat with changes" takes the structure and the known settings and runs them here.
 `,
@@ -1742,41 +1743,22 @@ Studio translates the common error messages and says what to try. The original t
 
 page('guide', (box, r) => {
   const id = r.args[0] || 'start';
-  const words = id === 'words';
   const a = ARTICLES.find(x => x.id === id) || ARTICLES[0];
-  const i = ARTICLES.indexOf(a);
-  const groups = [...new Set(ARTICLES.map(x => x.group))];
-  const next = ARTICLES[i + 1];
+  const next = ARTICLES[ARTICLES.indexOf(a) + 1];
   add(box, [
-    head('Guide', 'From the first run to the fine points. Every article stands on its own.'),
+    h('p.crumb.narrow', link('#/guide', 'Guide')),
     h(
-      'div.grid',
-      { class: 'manual' },
-      h(
-        'nav.toc.stick',
-        { 'aria-label': 'Articles' },
-        groups.map(g => [
-          h('div.muted.tiny', { style: { padding: '14px 0 2px' } }, g),
-          ARTICLES.filter(x => x.group === g).map(x =>
-            h('a', { href: '#/guide/' + x.id, 'aria-current': String(!words && x === a) }, x.title),
-          ),
-        ]),
-        h('a', { href: '#/guide/words', 'aria-current': String(words) }, 'Words explained'),
-      ),
-      h(
-        'article.card.article',
-        words
-          ? [
-              h('h1', 'Words explained'),
-              Object.entries(GLOSSARY).map(([k, t]) => [h('h3', sentenceCase(k)), h('p', t)]),
-            ]
-          : [
-              h('h1', { style: { marginBottom: '14px' } }, a.title),
-              article(a.text),
-              next &&
-                h('p', { style: { marginTop: '30px' } }, 'Next: ', link('#/guide/' + next.id, next.title)),
-            ],
-      ),
+      'article.article',
+      id === 'words'
+        ? [
+            h('h1', 'Words explained'),
+            Object.entries(GLOSSARY).map(([k, t]) => [h('h3', sentenceCase(k)), h('p', t)]),
+          ]
+        : [
+            h('h1', a.title),
+            article(a.text),
+            next && h('p.next_', 'Next: ', link('#/guide/' + next.id, next.title)),
+          ],
     ),
   ]);
 });

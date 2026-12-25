@@ -2,6 +2,9 @@
    o.read says in a few plain words what is drawn and what to look for; every chart has it, closed at first. */
 'use strict';
 const slot = i => `var(--s${(i % 8) + 1})`;
+/* the tint under a curve: that of orange, red and pink would be pink on white, so theirs is grey */
+const WARM = ['var(--empty)', 'var(--s2)', 'var(--s5)', 'var(--s8)', 'var(--bad)', '#f47230'];
+const shadeOf = color => (WARM.includes(color) ? 'var(--ink3)' : color);
 const NC = { l: 62, r: 14, t: 10, b: 44 };
 /* values that differ by rounding only: steps between them would be too small for a number to move by */
 const alike = (a, b) => !(b - a > 1e-12 * Math.max(Math.abs(a), Math.abs(b)));
@@ -382,7 +385,7 @@ function chart(o) {
                   return `M${from} ${floor}L${part}L${to} ${floor}Z`;
                 })
                 .join(''),
-              fill: s.color,
+              fill: shadeOf(s.color),
               opacity: 0.14,
               stroke: 'none',
             }),

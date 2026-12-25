@@ -241,6 +241,7 @@ page('home', async box => {
             ),
             h('p', link('#/runs', 'All runs')),
           ],
+          (S.jobs || []).length > 0,
         ),
       more(
         'Browse the materials',

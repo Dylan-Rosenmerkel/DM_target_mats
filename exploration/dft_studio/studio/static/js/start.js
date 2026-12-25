@@ -25,7 +25,7 @@ const PAGES = [
   ['materials', 'Materials'],
   ['new', 'New calculation'],
   ['runs', 'Runs'],
-  null,
+  'Tools',
   ['interfaces', 'Interfaces'],
   ['defects', 'Defects and doping'],
   ['hops', 'Hops and barriers'],
@@ -33,7 +33,7 @@ const PAGES = [
   ['rates', 'Rate Lab'],
   ['toolbox', 'Toolbox'],
   ['own', 'Add your own'],
-  null,
+  'Reference',
   ['guide', 'Guide'],
   ['methods', 'Methods'],
   ['speed', 'Speed'],
@@ -69,7 +69,7 @@ function nav(name) {
       'a.brand',
       { href: '#/home' },
       icon(
-        '<path d="M3 3c3.5 0 5 6 9 6s5.5-6 9-6" stroke="#f58248" stroke-width="2.6"/><path d="M3 21c3.5 0 5-6 9-6s5.5 6 9 6" stroke="#6b8ffa" stroke-width="2.6"/>',
+        '<path d="M3 3c3.5 0 5 6 9 6s5.5-6 9-6" stroke="var(--empty)" stroke-width="2.6"/><path d="M3 21c3.5 0 5-6 9-6s5.5 6 9 6" stroke="var(--filled)" stroke-width="2.6"/>',
       ),
       'DFT Studio',
     ),
@@ -82,7 +82,7 @@ function nav(name) {
     ),
     menu,
     PAGES.map(p =>
-      p
+      Array.isArray(p)
         ? h(
             'a.nl',
             { href: '#/' + p[0], 'aria-current': p[0] === here ? 'page' : null },
@@ -90,7 +90,7 @@ function nav(name) {
             p[1],
             p[0] === 'runs' && busy > 0 && h('span.badge', { title: `${busy} running` }, busy),
           )
-        : h('div.sec', { 'aria-hidden': 'true' }),
+        : h('div.sec', p),
     ),
     h(
       'div.foot',
@@ -195,13 +195,14 @@ async function summaries() {
     try {
       S.jobs = (await api('jobs')).jobs;
       S.boot.examples = (await api('examples')).examples;
+      S.list?.draw?.();
     } catch (e) {
       console.warn(e);
       return;
     }
   }
   const busy = document.activeElement?.matches('input, textarea, select');
-  if (!busy && ['home', 'runs'].includes(route().name)) show();
+  if (!busy && route().name === 'home') show();
 }
 
 /* messages of the browser when a run ends while the page is in the background: a choice of this browser */
@@ -235,6 +236,7 @@ async function watch() {
     const now = S.jobs.filter(j => j.status === 'running').length;
     const badge = document.querySelector('#nav .badge');
     if (String(now || '') !== (badge ? badge.textContent : '')) nav(route().name);
+    if (S.list?.name === 'runs' && S.jobs.some(j => old.get(j.id) !== j.status)) S.list.draw();
   } catch (e) {
     console.warn(e);
   }

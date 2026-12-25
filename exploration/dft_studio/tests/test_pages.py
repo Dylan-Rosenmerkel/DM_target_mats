@@ -34,6 +34,10 @@ def test_bodies_under_the_mouse(base):
     browse('bodies.cjs', base)
 
 
+def test_list_next_to_the_page(base):
+    browse('frame.cjs', base)
+
+
 def test_first_page_and_element_filter(base):
     browse('home.cjs', base)
 

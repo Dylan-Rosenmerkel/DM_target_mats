@@ -316,6 +316,39 @@ function more(title, hint, body, open) {
   fill();
   return d;
 }
+/* tabs: [[id, title, () => content]]; what was opened once is kept. on(id) after a change */
+function tabs(L, now, on) {
+  const made = {};
+  const body = h('div.tabbody', { role: 'tabpanel' });
+  const bar = h('div.tabs', { role: 'tablist' });
+  const open = id => {
+    for (const b of bar.children) b.setAttribute('aria-selected', String(b.dataset.id === id));
+    made[id] ??= h('div', L.find(t => t[0] === id)[2]());
+    clear(body, made[id]);
+  };
+  add(
+    bar,
+    L.map(([id, title]) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'tab',
+          'data-id': id,
+          onclick: () => {
+            open(id);
+            on?.(id);
+          },
+        },
+        title,
+      ),
+    ),
+  );
+  open(L.some(t => t[0] === now) ? now : L[0][0]);
+  const e = h('div', bar, body);
+  e.open = id => bar.querySelector(`[data-id="${id}"]`).click();
+  return e;
+}
 const icon = p => {
   const s = h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
   s.innerHTML = p;
@@ -323,10 +356,10 @@ const icon = p => {
 };
 function seg(opts, val, on, label) {
   const e = h('div.seg', { role: 'group', 'aria-label': label });
+  const pairs = opts.map(o => (Array.isArray(o) ? o : [o, o]));
   const set = v =>
-    [...e.children].forEach((b, i) => b.setAttribute('aria-pressed', String((opts[i][0] ?? opts[i]) === v)));
-  for (const o of opts) {
-    const [v, t] = Array.isArray(o) ? o : [o, o];
+    [...e.children].forEach((b, i) => b.setAttribute('aria-pressed', String(pairs[i][0] === v)));
+  for (const [v, t] of pairs) {
     e.append(
       h(
         'button',
@@ -491,15 +524,20 @@ const nearlySymmetric = (info, repair) =>
     repair && h('button.sm', { onclick: repair }, 'Use ', spaceGroup(info.nearly.symbol)),
   );
 const plusMinus = i => (i.error ? [' ', h('small', `± ${fmt(i.error, 2)}`)] : '');
-function item(i) {
-  const num = typeof i.value === 'number';
-  const v = num
+/* the value of an entry of a section, without its unit */
+const saidValue = i =>
+  typeof i.value === 'number'
     ? fmt(i.value, i.unit === 'A' ? 5 : 4)
     : i.value == null
       ? '–'
       : typeof i.value === 'string'
         ? ang(i.value).replace(/^\w/, c => c.toUpperCase())
         : i.value;
+/* the same with its uncertainty and unit, for a table */
+const amount = i => [saidValue(i), plusMinus(i), i.unit && i.value != null ? ' ' + unit(i.unit) : ''];
+function item(i) {
+  const num = typeof i.value === 'number';
+  const v = saidValue(i);
   return h(
     'div.it',
     h('div.l', i.label),
@@ -639,6 +677,7 @@ async function show() {
   document.querySelectorAll('dialog').forEach(d => d.close());
   S.at = [r.name, ...r.args].join('/');
   nav(r.name);
+  column(r);
   clear(m);
   window.scrollTo(0, 0);
   const box = h('div');
@@ -650,7 +689,7 @@ async function show() {
     clear(box, errorBox(e));
   }
   if (!box.isConnected) return; // someone has gone on to another page in the meantime
-  const t = box.querySelector('h1');
+  const t = box.querySelector('h1') || document.querySelector('.index #list h2');
   document.title = (t ? t.textContent + ' · ' : '') + 'DFT Studio';
 }
 const head = (t, sub, ...right) =>

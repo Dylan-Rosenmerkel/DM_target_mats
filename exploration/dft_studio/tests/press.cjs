@@ -105,7 +105,7 @@ const MOST = 70; // presses on one page
     const next = (used, seen) =>
       page.evaluate(
         ([used_, seen_, skip]) => {
-          const root = document.querySelector('dialog[open]') || document.querySelector('main');
+          const root = document.querySelector('dialog[open]') || document.body;
           for (const e of root.querySelectorAll('details:not([open])')) if (e.offsetParent) e.open = true;
           document.querySelector('[data-press]')?.removeAttribute('data-press');
           const waiting = [];
@@ -117,7 +117,13 @@ const MOST = 70; // presses on one page
               (e.tagName === 'SELECT' ? 'menu ' + e.length : e.closest('label')?.innerText || e.innerText) ||
               '';
             const name = `${text.split('\n')[0].trim() || e.title || e.getAttribute('aria-label')} [${(title || '').split('\n')[0]}]`;
-            if (used_.includes(name) || e.disabled || !e.offsetParent || new RegExp(skip).test(text.trim()))
+            if (
+              e.closest('#nav') ||
+              used_.includes(name) ||
+              e.disabled ||
+              !e.offsetParent ||
+              new RegExp(skip).test(text.trim())
+            )
               continue;
             waiting.push([name, e]);
           }
@@ -164,7 +170,9 @@ const MOST = 70; // presses on one page
         );
         for (const b of bad) if (!/held back/.test(b) && !FAIR.test(b)) problems.add(`${where}: says "${b}"`);
         await page.evaluate(() => document.getElementById('toast')?.replaceChildren());
-        if (!(await page.evaluate(x => location.hash === '#/' + x, p))) await open();
+        /* the parts of a run have addresses that begin like its own */
+        const here = await page.evaluate(() => location.hash.slice(2));
+        if (here !== p && !(p.startsWith('run/') && here.startsWith(p + '/'))) await open();
       }
     } catch (e) {
       problems.add(`${where}: ${e.message.split('\n')[0]}`);

@@ -2,6 +2,9 @@
 'use strict';
 const MOST = 8; // as many as there are colours
 
+/* compare a run with others: ticked in the list next to the page, or in a window where there is no room for the list */
+const compareWith = j => (ROOM.matches ? go('compare/' + encodeURIComponent(j.id)) : pickRuns(j));
+
 /* choose the runs; first: a run that is already chosen, whose kind is offered first */
 function pickRuns(first) {
   const done = allRuns().filter(j => j.status === 'done');
@@ -151,22 +154,48 @@ const CURVES = [
   },
 ];
 
-/* {name, draw} for a kind of curve that at least two of the runs have, else null */
-function overlay(curve, runs, label) {
+/* the shortest name that tells runs apart: run => text */
+function labelled(runs) {
+  const unique = f => new Set(runs.map(f)).size === runs.length;
+  const short = [
+    d => d.job.formula,
+    d => methodOf(d.job),
+    d => program(d.job),
+    d => `${methodOf(d.job)}, ${program(d.job)}`,
+    d => `${goal(d.job.goal).name}, ${methodOf(d.job)}`,
+    d => d.job.name,
+  ];
+  return (runs.length > 1 && short.find(unique)) || (d => `${methodOf(d.job)} (${runs.indexOf(d) + 1})`);
+}
+
+/* a finished run with its results, kept while the page is open: they do not change any more */
+const DONE = new Map();
+async function finished(id) {
+  if (!DONE.has(id)) {
+    const d = await api('job?id=' + encodeURIComponent(id));
+    if (d.state.status !== 'done') return d;
+    if (DONE.size > 24) DONE.delete(DONE.keys().next().value);
+    DONE.set(id, d);
+  }
+  return DONE.get(id);
+}
+
+/* {name, draw(near)} for a kind of curve that at least `least` of the runs have, else null. near: only the bands around the gap */
+function overlay(curve, runs, label, least = 2) {
   const own = runs.map(d => (curve.path ? curve.path(d) : null));
   const has = runs.filter((d, i) => (curve.path ? own[i] : curve.get(d)));
-  if (has.length < 2) return null;
+  if (has.length < least) return null;
   const first = own.find(Boolean);
   const other = curve.path ? has.filter(d => corners(own[runs.indexOf(d)]) !== corners(first)) : [];
   const shown = has.filter(d => !other.includes(d));
-  if (shown.length < 2) return null;
-  const draw = () => {
+  if (shown.length < least) return null;
+  const draw = near => {
     const series = shown.flatMap(d => {
       const i = runs.indexOf(d);
       return curve.get(d).map((s, k) => ({
         ...s,
         ...(first && { x: alongPath(own[i], first), dash: k ? '5 3' : null }),
-        name: [label(d), s.name].filter(Boolean).join(', '),
+        name: [runs.length > 1 && label(d), s.name].filter(Boolean).join(', '),
         slot: i,
         width: 1.7,
       }));
@@ -183,7 +212,7 @@ function overlay(curve, runs, label) {
               lim: [first.x[0], first.x[first.x.length - 1]],
             }
           : curve.x,
-        y: { label: curve.y, lim: curve.lim, zero: !first },
+        y: { label: curve.y, lim: near ? near : curve.lim, zero: !first },
         read:
           { 'Loss function': READ_OPTICS.elf, Absorption: READ_OPTICS.eps, Vibrations: READ_VIBRATIONS }[
             curve.name
@@ -256,34 +285,93 @@ function differences(runs) {
   };
 }
 
+const gapOf = (d, name = 'Band gap') =>
+  d.sections.find(s => s.id === 'gap')?.items.find(i => i.label === name);
+
+/* the gap of every run as a number and as a bar, with a line at the measured value */
+function gapTable(runs, label) {
+  const known = S.boot.materials.find(m => m.id === runs[0].job.material_id)?.gap_exp ?? runs[0].job.gap_exp;
+  const value = d => {
+    const v = gapOf(d)?.value;
+    return typeof v === 'number' ? v : gapOf(d) ? 0 : null;
+  };
+  const most = 1.08 * Math.max(known || 0, ...runs.map(value));
+  const share = v => `${(100 * v) / most}%`;
+  const time = d => {
+    const { started, finished: end } = d.state;
+    return started && end ? dur(end - started) : '–';
+  };
+  return h(
+    'div.card.gap',
+    h('h2', known > 0 ? 'Band gap against the measured value' : 'Band gap'),
+    table(
+      ['Method', 'Gap', '', 'Direct gap', 'k-points', 'Time'],
+      runs.map((d, i) => {
+        const v = value(d);
+        const direct = gapOf(d, 'Smallest direct gap')?.value;
+        return [
+          link('#/run/' + d.job.id, label(d)),
+          v == null ? '–' : v ? `${fmt(v, 3)} eV` : 'none',
+          v != null &&
+            most > 0 &&
+            h(
+              'div.gapbar',
+              h('i', { style: { width: share(v), background: slot(i) } }),
+              known > 0 && h('em', { style: { left: share(known) } }),
+            ),
+          typeof direct === 'number' ? `${fmt(direct, 3)} eV` : '–',
+          grid(d.job.params) || '–',
+          time(d),
+        ];
+      }),
+      { num: [1, 3] },
+    ),
+    known > 0 &&
+      h(
+        'p.muted.small',
+        `The line marks the measured gap, ${fmt(known, 4)} eV. LDA and PBE give gaps that are too small. Hybrids and GW correct that, at a far higher cost.`,
+      ),
+  );
+}
+
 page('compare', async (box, r) => {
   const ids = r.args.slice(0, MOST);
-  const again = h(
-    'button',
-    { onclick: () => pickRuns(allRuns().find(j => j.id === ids[0])) },
-    'Choose other runs',
-  );
+  /* where the list stands next to the page, the runs are ticked there */
+  const again =
+    !ROOM.matches &&
+    h('button', { onclick: () => pickRuns(allRuns().find(j => j.id === ids[0])) }, 'Choose other runs');
   if (ids.length < 2) {
-    add(box, [head('Compare runs', 'Lay the results of several runs over each other.', again)]);
+    const how = 'Lays the results of several runs over each other.';
+    add(box, [
+      head(
+        'Compare runs',
+        again ? how : `${how} Tick ${ids.length ? 'another one' : 'at least two'} in the list.`,
+        again,
+      ),
+    ]);
     return;
   }
-  const runs = await Promise.all(ids.map(id => api('job?id=' + encodeURIComponent(id))));
+  const runs = await Promise.all(ids.map(finished));
   const D = differences(runs);
-  /* the shortest name that tells the runs apart */
-  const unique = f => new Set(runs.map(f)).size === runs.length;
-  const short = [
-    d => d.job.formula,
-    d => xcName(d.job.params),
-    d => program(d.job),
-    d => d.job.step_label || d.job.name,
-  ];
-  const pick = short.find(unique) || (d => `${d.job.name} (${runs.indexOf(d) + 1})`);
-  const label = d => pick(d);
+  const label = labelled(runs);
   const same = runs.every(d => d.job.formula === runs[0].job.formula);
   const L = CURVES.map(c => overlay(c, runs, label)).filter(Boolean);
   const picture = h('div');
-  const draw = name => clear(picture, L.find(c => c.name === name).draw());
-  if (L.length) draw(L[0].name);
+  const gaps = runs.map(d => gapOf(d)?.value).filter(v => typeof v === 'number');
+  const view = { name: L[0]?.name, near: false };
+  const draw = change => {
+    Object.assign(view, change);
+    const near = view.near && [-1.5, Math.max(0, ...gaps) + 1.5];
+    range.hidden = view.name !== 'Bands' || !gaps.length;
+    clear(picture, L.find(c => c.name === view.name).draw(near));
+  };
+  const range = seg(
+    ['All bands', 'Around the gap'],
+    'All bands',
+    v => draw({ near: v === 'Around the gap' }),
+    'Range',
+  );
+  if (L.length) draw({});
 
   /* numbers: every section that at least two runs have */
   const by = new Map();
@@ -307,15 +395,21 @@ page('compare', async (box, r) => {
     h(
       'div.card.gap.lead',
       h('div', tag(D.clean ? 'ok long' : 'warn long', D.text)),
-      L.length > 1 &&
-        seg(
-          L.map(c => c.name),
-          L[0].name,
-          draw,
-          'Curve',
+      L.length > 0 &&
+        h(
+          'div.row.between',
+          L.length > 1 &&
+            seg(
+              L.map(c => c.name),
+              L[0].name,
+              name => draw({ name }),
+              'Curve',
+            ),
+          range,
         ),
       L.length ? picture : h('p.muted', 'These runs share no curve. Their numbers are below.'),
     ),
+    same && gaps.length > 1 && gapTable(runs, label),
     h(
       'div.card.stack',
       shared.map(([title, S_]) =>

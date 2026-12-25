@@ -951,7 +951,7 @@ class Choice {
 
   draw() {
     this.hand.textContent = this.el.open ? 'Done' : 'Change';
-    if (this.el.open) clear(this.body, this.ready ? this.build() : h('p.muted.small.wait', 'Working…'));
+    clear(this.body, this.el.open && (this.ready ? this.build() : h('p.muted.small.wait', 'Working…')));
   }
 
   close() {
@@ -975,6 +975,51 @@ const BUILDER = {
   ribbon: 'interfaces?ribbon=',
 };
 
+/* the questions next to the page of a new calculation */
+LISTS.questions = root => {
+  let page_ = null;
+  let text = '';
+  const body = byKeys(h('div.entries'));
+  const draw = () => {
+    if (!page_) return;
+    const fits = q => words(text).every(w => `${q.name} ${q.text} ${q.what || ''}`.toLowerCase().includes(w));
+    const row = q =>
+      h(
+        q.href ? 'a.entry' : 'button.entry',
+        q.href
+          ? { href: q.href }
+          : { type: 'button', 'aria-current': q.pressed ? 'page' : null, onclick: q.on },
+        h('span.what', h('b', q.name), h('small', q.text)),
+      );
+    const L = page_
+      .questions()
+      .map(g => [g.title, g.rows.filter(fits)])
+      .filter(g => g[1].length);
+    relist(
+      body,
+      L.map(([title, rows]) => [h('h3', title), rows.map(row)]),
+      !L.length && h('p.muted.small', 'No question matches.'),
+    );
+  };
+  add(root, [
+    listHead(
+      'What do you want to know?',
+      listSearch('Bands, heat, stiffness', '', v => {
+        text = v;
+        draw();
+      }),
+    ),
+    body,
+  ]);
+  return {
+    draw(p) {
+      page_ = p || page_;
+      draw();
+      reveal(root);
+    },
+  };
+};
+
 page('new', async (box, r) => {
   if (
     r.q.goal &&
@@ -988,6 +1033,7 @@ page('new', async (box, r) => {
   /* a link names a material as it is in the library, not one that was changed or relaxed since */
   if (r.q.m && (!chosen || chosen.link !== r.q.m)) (await chooseMaterial(r.q.m)).link = r.q.m;
   if (!S.mem.structure) {
+    document.body.classList.remove('listed'); // questions come after the material
     add(box, [
       head('New calculation', 'First pick the material. You can also start from the page of any material.'),
       matPicker(async m => {
@@ -1086,6 +1132,7 @@ class CalcPage {
   async start(asked) {
     const d = this.d;
     this.question = new Choice('Question', () => this.questionBody(), !asked && !d.build && !d.params);
+    this.question.el.classList.add('asked_');
     this.accuracy = h('div');
     this.material = h('div');
     this.grid = new Choice('Grid', () => this.gridBody());
@@ -1172,12 +1219,12 @@ class CalcPage {
     const m = d.material;
     if (d.mode === 'recipe') {
       const x = S.boot.recipes.find(q => q.id === d.recipe);
-      clear(this.title, head([formulaOr(m.name), ': ', sentence(x.name)], null));
+      clear(this.title, head([formulaOr(m.name), ': ', sentence(x.name)], x.what));
       return;
     }
     const g = goal(d.goal);
     const many = d.also.length + 1;
-    clear(this.title, head(many > 1 ? `${g.name} of ${many} materials` : phrase(g, m), null));
+    clear(this.title, head(many > 1 ? `${g.name} of ${many} materials` : phrase(g, m), g.what));
   }
 
   drawMaterial() {
@@ -1266,6 +1313,7 @@ class CalcPage {
   /* ---- the question */
   drawQuestion() {
     const d = this.d;
+    if (S.list?.name === 'questions') S.list.draw(this);
     if (d.mode === 'recipe') {
       const x = S.boot.recipes.find(q => q.id === d.recipe);
       this.question.show(x.name);
@@ -1280,8 +1328,12 @@ class CalcPage {
     this.question.el.classList.toggle('fixed', !!d.build);
   }
 
-  questionBody() {
+  /* every question there is, in groups: [{title, names, open, rows}]; a row: {name, text, goal, on, pressed, href} */
+  questions() {
     const d = this.d;
+    const recipe = d.mode === 'recipe';
+    const now = recipe ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
+    const id = d.material.id || '';
     const take = (mode, key, value) =>
       guard(async () => {
         d.mode = mode;
@@ -1295,39 +1347,21 @@ class CalcPage {
         scrollTo({ top: 0, behavior: 'smooth' });
         await this.update();
       });
-    const asked = g => askButton(g, take('single', 'goal', g.id), d.mode === 'single' && g.id === d.goal);
-    const id = d.material.id || '';
-    const elsewhere = (path, name, text) =>
-      h('a.pick', { href: '#/' + path }, h('b', name), h('small', text));
+    const asked = g => ({
+      goal: g,
+      name: g.name,
+      text: g.q,
+      what: g.what,
+      on: take('single', 'goal', g.id),
+      pressed: !recipe && g.id === d.goal,
+    });
+    const elsewhere = (path, name, text) => ({ href: '#/' + path, name, text });
     const builder = (g, name, text) => elsewhere(BUILDER[g] + id, name, text);
-    const set = x =>
-      h(
-        'button.pick',
-        {
-          type: 'button',
-          'aria-pressed': String(d.mode === 'recipe' && x.id === d.recipe),
-          onclick: take('recipe', 'recipe', x.id),
-        },
-        h('b', x.name),
-        h('small', x.what),
-      );
-    const recipe = d.mode === 'recipe';
-    const now = recipe ? S.boot.recipes.find(q => q.id === d.recipe) : goal(d.goal);
-    /* the group of the present question is open; the others say what is in them */
-    const part = (title, names, open, body) =>
-      more(
-        title,
-        [...new Set(names.map(n => sentence(n.replace(/( \(|, ).*/, ''))))].join(', '),
-        () => h('div.picks', body()),
-        open,
-      );
     const groups = SECTIONS.map(([group, title]) => {
       const L = S.boot.goals.filter(g => g.group === group);
-      const open = !recipe && (group === 'start' || now.group === group);
+      const rows = L.map(g => (g.earlier ? elsewhere('own/start/' + g.id, g.name, g.short) : asked(g)));
       if (group === 'own')
-        return part(title, [...L.map(g => g.name), 'Own Hamiltonian', 'Own calculation'], open, () => [
-          ...L.filter(g => !g.earlier).map(asked),
-          ...L.filter(g => g.earlier).map(g => elsewhere('own/start/' + g.id, g.name, g.short)),
+        rows.push(
           elsewhere(
             'own/hamiltonian',
             'Own Hamiltonian',
@@ -1338,64 +1372,60 @@ class CalcPage {
             'Own calculation',
             'Use a ready one, on a finished run or with new DFT, or write one.',
           ),
-        ]);
-      return (
-        L.length > 0 &&
-        part(
-          title,
-          L.map(g => g.name),
-          open,
-          () => L.map(asked),
-        )
-      );
+        );
+      return { title, rows, open: !recipe && (group === 'start' || now.group === group) };
     });
-    const recipes = recipesFor(d.material);
-    return [
-      h('p.muted', now.what),
-      h(
-        'div.asks',
-        groups,
-        part(
-          'Several at once, with one property sheet',
-          recipes.map(x => x.name),
-          recipe,
-          () => recipes.map(set),
-        ),
-        d.material.character !== 'molecule' &&
-          part(
-            'Build something from it first',
-            [
-              'Surface',
-              'Microscope picture',
-              'Atom or molecule on it',
-              'Interface',
-              'Defect or dopant',
-              'Hop',
-            ],
-            now.group === 'built',
-            () => [
-              builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
-              d.material.info.flat
-                ? asked(goal('stm'))
-                : builder(
-                    'stm',
-                    'Microscope picture',
-                    'Cut it open and see what a tunnelling microscope shows.',
-                  ),
-              builder(
-                'adsorb',
-                'Atom or molecule on it',
-                'Let hydrogen, water or something else land on it and see whether it sticks.',
-              ),
-              builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
-              d.material.character === 'layered' &&
-                builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
-              builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
-              builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
-            ],
+    const sets = recipesFor(d.material).map(x => ({
+      name: x.name,
+      text: x.what,
+      on: take('recipe', 'recipe', x.id),
+      pressed: recipe && x.id === d.recipe,
+    }));
+    groups.push({ title: 'Several at once, with one property sheet', rows: sets, open: recipe });
+    if (d.material.character !== 'molecule')
+      groups.push({
+        title: 'Build something from it first',
+        open: now.group === 'built',
+        rows: [
+          builder('slab', 'Surface', 'Cut it open and measure its bands against vacuum.'),
+          d.material.info.flat
+            ? asked(goal('stm'))
+            : builder('stm', 'Microscope picture', 'Cut it open and see what a tunnelling microscope shows.'),
+          builder(
+            'adsorb',
+            'Atom or molecule on it',
+            'Let hydrogen, water or something else land on it and see whether it sticks.',
           ),
+          builder('interface', 'Interface', 'Join it to another crystal and find the band offset.'),
+          d.material.character === 'layered' &&
+            builder('ribbon', 'Ribbon', 'Cut a strip out of one layer and look at its edges.'),
+          builder('defect', 'Defect or dopant', 'Exchange, remove or add an atom.'),
+          builder('barrier', 'Hop', 'Lead an atom to its next place and find the barrier.'),
+        ].filter(Boolean),
+      });
+    return groups.filter(g => g.rows.length);
+  }
+
+  /* the same without the list next to the page: the group of the present question is open, the others say what is in them */
+  questionBody() {
+    const pick = q => {
+      if (q.goal) return askButton(q.goal, q.on, q.pressed);
+      const inside = [h('b', q.name), h('small', q.text)];
+      return q.href
+        ? h('a.pick', { href: q.href }, inside)
+        : h('button.pick', { type: 'button', 'aria-pressed': String(q.pressed), onclick: q.on }, inside);
+    };
+    return h(
+      'div.asks',
+      this.questions().map(g =>
+        more(
+          g.title,
+          [...new Set(g.rows.map(q => sentence(q.name.replace(/( \(|, ).*/, ''))))].join(', '),
+          () => h('div.picks', g.rows.map(pick)),
+          g.open,
+        ),
       ),
-    ];
+    );
   }
 
   /* ---- accuracy: always open, because it decides between seconds and hours */
