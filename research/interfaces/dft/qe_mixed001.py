@@ -102,13 +102,13 @@ def step(v, Lz, frac, na, nb, c_x):
     return dict(step=m['X'] - m['Si'], flat_Si=m['flat_Si'], flat_X=m['flat_X'])
 
 
-def run(X, side, np_, na=9, nb=9, wet=None, sub=False, rows=False, start=None, half=False, after=None):
-    tag = '_'.join([X] + [wet] * bool(wet) + [side] + ['sub'] * sub + ['2x1'] * rows + ['on' + str(start)] * bool(start) + ['half'] * half + ['after' + str(after)] * bool(after)); C.use_2x1() if rows else None; wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
-    b = K.bulk(X, np_); c, sym, frac = cell(X, side, b['c'], na, nb, wet, sub, start, half, 1, after); s, r = C.reference('Si', ECUT, np_), []
+def run(X, side, np_, na=9, nb=9, wet=None, sub=False, rows=False, start=None, half=False, after=None, ns=1):
+    tag = '_'.join([X] + [wet] * bool(wet) + [side] + ['sub'] * sub + ['2x1'] * rows + ['on' + str(start) + str(ns) * (ns > 1)] * bool(start) + ['half'] * half + ['after' + str(after)] * bool(after) + ['nb%d' % nb] * (nb != 9)); C.use_2x1() if rows else None; wd = os.path.join(str(paths.WORK), 'interfaces', 'mixed001', tag); os.makedirs(wd, exist_ok=True)
+    b = K.bulk(X, np_); c, sym, frac = cell(X, side, b['c'], na, nb, wet, sub, start, half, ns, after); s, r = C.reference('Si', ECUT, np_), []
     for f, v, H, g in C.slab(tag, wd, c, sym, frac, ECUT, sum(C.ZV[x] for x in sym) // 2, np_):
         q = step(v, H, f, na, nb, b['c']); r.append(dict(gap=g, dEv_av=q['step'] + b['Ev_av'] - s['av'], **q))
     a = json.load(open(RES)) if os.path.exists(RES) else {}
-    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, rows=rows, start=start, half=half, after=after, smear=bool(C.SMEAR), nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
+    a[tag] = dict(X=X, side=side, wet=wet, sub=sub, rows=rows, start=start, half=half, after=after, ns=ns, nb=nb, smear=bool(C.SMEAR), nat=len(sym), tr_eps=b['tr_eps'], ideal=ideal(X, side), rigid=r[0], relaxed=r[1])
     json.dump(a, open(RES, 'w'), indent=1); print(a[tag])
 
 
@@ -145,6 +145,6 @@ def transfer(goal=1.39e-5):
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--X', default='GaP'); q.add_argument('--side', choices=['III', 'V']); q.add_argument('--np', type=int, default=4)
-    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--min-gap', type=float, default=C.MINGAP, help='eV, smallest gap of the start structure that is still relaxed'); q.add_argument('--smear', action='store_true', help='no PBE gap: relax with 5 mRy smearing, for total energies'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--start', help='material whose cation fills the first cation plane of the film'); q.add_argument('--half', action='store_true', help='only every second atom of that plane'); q.add_argument('--after', help='material whose anion fills the plane after that'); q.add_argument('--summary', action='store_true')
+    q.add_argument('--na', type=int, default=9); q.add_argument('--nb', type=int, default=9); q.add_argument('--wet'); q.add_argument('--sub', action='store_true', help='foreign atoms one plane deeper in the silicon'); q.add_argument('--min-gap', type=float, default=C.MINGAP, help='eV, smallest gap of the start structure that is still relaxed'); q.add_argument('--smear', action='store_true', help='no PBE gap: relax with 5 mRy smearing, for total energies'); q.add_argument('--rows', action='store_true', help='2x1 order in the mixed plane'); q.add_argument('--start', help='material whose cation fills the first cation plane of the film'); q.add_argument('--half', action='store_true', help='only every second atom of that plane'); q.add_argument('--ns', type=int, default=1, help='cation planes of the --start material'); q.add_argument('--after', help='material whose anion fills the plane after that'); q.add_argument('--summary', action='store_true')
     a = q.parse_args(); C.MINGAP = a.min_gap; C.SMEAR = SMEAR if a.smear else ''
-    (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub, a.rows, a.start, a.half, a.after)
+    (summary(), transfer()) if a.summary else run(a.X, a.side, a.np, a.na, a.nb, a.wet, a.sub, a.rows, a.start, a.half, a.after, a.ns)
