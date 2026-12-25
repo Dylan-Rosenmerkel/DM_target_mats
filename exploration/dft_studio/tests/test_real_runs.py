@@ -29,7 +29,7 @@ def run(at, goal, engine, **params):
     }
     p.update(params)
     job = {'name': 'test', 'goal': goal, 'structure': S.to_dict(at), 'params': p, 'cores': 1, 'expert': True}
-    jid = runner.create(*workflow.prepare(job), start=False)
+    jid = runner.create(*workflow.ready(job), start=False)
     subprocess.run(
         [sys.executable, '-m', 'studio.runner', runner.folder(jid)],
         cwd=os.path.dirname(config.EXAMPLES),

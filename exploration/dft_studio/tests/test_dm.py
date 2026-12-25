@@ -8,6 +8,7 @@ from ase.build import bulk
 
 from dmtargets import constants as C
 from studio import dm
+from studio import response as X
 from studio import structures as S
 
 
@@ -145,3 +146,146 @@ def test_an_indirect_gap_sets_the_lightest_mass_and_the_pairs():
 def test_a_large_energy_loss_needs_a_heavy_particle():
     x = dm.run({**SILICON, 'model': 'inelastic', 'params': {'delta': 1e5}, 'mass': 1e11})
     assert x['masses'][0] < x['masses'][-1] and x['m_min'] > 1e9
+
+
+# ---------------------------------------------------------------- the halo
+def halo(n, seed=1):
+    """Velocities of dark matter in the laboratory, which moves along x: a Maxwell distribution cut at the escape velocity."""
+    v = np.random.default_rng(seed).normal(0, C.v0 / math.sqrt(2), (n, 3))
+    return v[np.linalg.norm(v, axis=1) < C.vesc] - [C.vE, 0, 0]
+
+
+def test_the_halo_against_random_velocities():
+    from dmtargets.halo import eta
+
+    v = halo(2_000_000)
+    speed = np.linalg.norm(v, axis=1)
+    for x in (0.2, 0.8, 1.5, 2.4):
+        x *= C.v0
+        assert eta(x) == pytest.approx((1 / speed)[speed > x].sum() / len(v), rel=0.01)
+        for c in (
+            -0.9,
+            0.0,
+            0.6,
+        ):  # seen along one direction, at the angle c = cos to the motion of the Earth
+            along, step = v @ [c, math.sqrt(1 - c * c), 0], 0.02 * C.v0
+            density = (np.abs(along - x) < step / 2).mean() / step
+            assert X.h(x, c) == pytest.approx(density, abs=0.02 / C.v0)
+
+
+# ---------------------------------------------------------------- one phonon
+@pytest.fixture(scope='module')
+def salt(tmp_path_factory):
+    """A lattice of two kinds of nuclei on springs, and the same with springs a million times softer."""
+    phonopy = pytest.importorskip('phonopy')
+    from phonopy.structure.atoms import PhonopyAtoms
+    from test_neutrons import springs
+
+    out, force = [], springs(2, (2, 4, 4)).force_constants
+    cell = PhonopyAtoms(
+        symbols=['Na', 'Cl'], cell=np.diag([6.0, 3, 3]), scaled_positions=[[0] * 3, [0.5, 0, 0]]
+    )
+    for softer in (1, 1e-6):
+        ph = phonopy.Phonopy(cell, np.diag([2, 4, 4]), primitive_matrix=np.eye(3), log_level=0)
+        ph.force_constants = softer * force
+        d = tmp_path_factory.mktemp('salt')
+        ph.save(d / 'phonopy.yaml', settings={'force_constants': True})
+        out.append(str(d))
+    return out
+
+
+def test_one_phonon_takes_the_recoil_of_the_nuclei(salt):
+    """Sum over the branches of |sum_j A_j q.e_j / sqrt(m_j)|^2 = q^2 sum_j A_j^2 / m_j, whatever the direction and the springs."""
+    q = np.array([3.0, 700.0, 5000.0])
+    way = np.array([[1.0, 0, 0], [0.6, 0, 0.8], [0.48, 0.6, 0.64]])
+    _, s, u = dm.phonon_modes(salt[0], q, way)
+    nuclei = sum(A**2 / (A * 931.49410242e6) for A in u.masses)
+    assert s.sum(axis=2) == pytest.approx((q**2 * nuclei)[:, None] * np.ones(3), rel=1e-6)
+
+
+@pytest.mark.parametrize('carrier', [math.inf, 1.0])
+def test_soft_springs_give_the_recoil_of_free_nuclei(salt, carrier):
+    """With springs so soft that a phonon costs nothing, the energy that the crystal takes up is that of free nuclei: dR/dE of the textbook,
+    rho s_n A^2 / (2 m mu_n^2) F^2 eta(q / 2 mu_N), times E."""
+    from dmtargets.halo import eta
+
+    m, sigma, masses = 5e5, 1e-38, np.array([22.98976928, 35.453])
+    bins = np.geomspace(
+        1e-11, 1e-4, 1500
+    )  # with a force of long range most phonons are far softer than the rest
+    _, spectrum = dm.phonon_rate(salt[1], [m], sigma, carrier, emin=1e-11, nq=300, ndir=60, bins=bins)
+    e, rate = np.array(spectrum['e_meV']), np.array(spectrum['dR'])
+    taken = (e / 1000 * rate * np.diff(1000 * bins)).sum()  # eV per kg and year
+    q = np.geomspace(1e-3, 2 * m * (C.vE + C.vesc), 20001)
+    strength = 1.0 if math.isinf(carrier) else ((carrier**2 + (m * C.v0) ** 2) / (carrier**2 + q**2)) ** 2
+    free = 0.0
+    for A in masses:
+        M = A * 931.49410242e6
+        E = q**2 / (2 * M)
+        per_mass = (
+            C.rho_chi
+            * sigma
+            * C.cm**2
+            * A**2
+            / (2 * m * dm.mu(m, 938.918e6) ** 2)
+            * strength
+            * eta(q / (2 * dm.mu(m, M)))
+        )
+        free += A / masses.sum() * np.trapezoid(E * per_mass, E) * C.kg * C.year
+    assert taken == pytest.approx(free, rel=0.01)
+
+
+# ---------------------------------------------------------------- the rate through the day
+def test_the_daily_rate_of_a_material_with_an_axis(tmp_path):
+    """W(q, w) = f(q) g(w) (1 + 0.6 cos^2) around z, against an integral over random velocities instead of formulas."""
+    rng = np.random.default_rng(4)
+    w = np.linspace(0.5, 12, 60)
+    n = 24000
+    way = rng.normal(size=(n, 3))
+    way /= np.linalg.norm(way, axis=1)[:, None]
+    q = 6 * rng.random(n) ** (1 / 3)  # evenly in a sphere of 6 per Angstrom
+    f = lambda x: x**2 * np.exp(-((x / 1.5) ** 2))  # noqa: E731
+    g = lambda x: np.exp(-(((x - 5) / 2) ** 2))  # noqa: E731
+    lean = lambda c: 1 + 0.6 * c**2  # noqa: E731
+    for name, size in (('axis', 1), ('none', 0)):
+        d = tmp_path / name
+        d.mkdir()
+        W = (f(q) * (lean(way[:, 2]) if size else 1.2))[:, None] * g(w)
+        volume = 4 / 3 * math.pi * 6**3
+        np.savez(
+            d / 'loss_q.npz',
+            w=w,
+            q=way * q[:, None],
+            weight=np.full(n, volume / n),
+            RPA=W,
+            ops=np.eye(3)[None],
+        )
+    x = np.linspace(0, 6, 200)
+    source = {'gap': 0.5, 'kernel': 'RPA', 'zone': 1.0, 'qmax_eV': 6 * dm.HBARC_A}
+    source['W'] = X.bilinear(x * dm.HBARC_A, w, 1.2 * f(x)[:, None] * g(w))
+    m = 2e7
+    F = lambda x: np.ones(np.shape(x))  # noqa: E731
+    hours = np.array([0, 6, 12, 18])
+    _, flat, _ = X.modulation({**source, 'folder': str(tmp_path / 'none')}, m, F, hours=hours)
+    assert flat == pytest.approx(1, abs=0.01)
+    _, day, _ = X.modulation({**source, 'folder': str(tmp_path / 'axis')}, m, F, hours=hours)
+    # the same by counting: q.v = w + q^2/2m fixes the angle between q and v; the angle around v is free
+    v = halo(400_000)
+    speed = np.linalg.norm(v, axis=1)
+    expected = []
+    for u in X.wind(hours):
+        k, e = 6 * dm.HBARC_A * rng.random(len(v)), rng.uniform(0.5, 12, len(v))
+        c = (e / k + k / (2 * m)) / speed
+        ok = c < 1
+        # the crystal axis in the frame where the wind blows along x
+        axis = np.array([u[2], math.sqrt(1 - u[2] ** 2), 0])
+        z = v[ok] / speed[ok, None]
+        a = np.cross(z, [0, 0, 1.0])
+        a /= np.linalg.norm(a, axis=1)[:, None]
+        b, p = np.cross(z, a), 2 * math.pi * rng.random(ok.sum())
+        s = np.sqrt(1 - c[ok] ** 2)
+        d = c[ok, None] * z + s[:, None] * (np.cos(p)[:, None] * a + np.sin(p)[:, None] * b)
+        weight = k[ok] ** 3 * f(k[ok] / dm.HBARC_A) * g(e[ok]) / speed[ok]
+        expected.append((weight * lean(d @ axis)).sum() / (weight * 1.2).sum())
+    assert np.ptp(expected) > 0.05
+    assert day == pytest.approx(expected, abs=0.02)
