@@ -23,7 +23,7 @@ ALIAS = {
 def _load(name):
     p = os.path.join(ROOT, 'data', name + '.json')
     k = os.path.getmtime(p)
-    if _C.get(name, (0,))[0] != k:
+    if name not in _C or _C[name][0] != k:
         with open(p, encoding='utf-8') as f:
             _C[name] = (k, json.load(f))
     return _C[name][1]

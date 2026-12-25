@@ -85,7 +85,7 @@ if (-not $works) {
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 if (@(Wsl --list --quiet) -notcontains $name) {
     ShowProgress 'Setting up the Linux system of DFT Studio.'
-    $said = Wsl --import $name (Join-Path $folder 'system') (Join-Path $here 'system.tar.gz') --version 2
+    $said = Wsl --import $name (Join-Path $folder 'system') (Join-Path $here 'system.tar') --version 2
     if ($code -ne 0) {
         GiveUp ("The Linux system of DFT Studio could not be set up. Windows says:`n`n$($said -join "`n")`n`n" +
             'Often virtualization is switched off in the settings of the computer (BIOS or UEFI).')

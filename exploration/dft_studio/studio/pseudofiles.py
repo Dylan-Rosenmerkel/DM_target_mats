@@ -24,7 +24,7 @@ KINDS = {'SR': 'scalar', 'FR': 'full'}  # scalar-relativistic, and fully relativ
 
 
 def folder():
-    return os.path.join(config.WORK, 'pseudodojo')
+    return config.pseudodojo()
 
 
 def have():

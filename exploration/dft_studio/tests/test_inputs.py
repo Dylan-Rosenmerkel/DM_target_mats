@@ -233,7 +233,7 @@ def test_real_wave_functions_at_gamma(si):
     assert 'K_POINTS gamma' in text('relax', [1, 1, 1])
     assert 'K_POINTS gamma' not in text('scf', [2, 1, 1])
     x = text('scf', [1, 1, 1], soc=True)
-    assert 'K_POINTS gamma' not in x and 'lspinorb = .true.' in x and 'Si_FR.upf' in x
+    assert 'K_POINTS gamma' not in x and 'lspinorb = .true.' in x and re.search(r' Si\w*_FR\.upf\n', x)
     assert 'K_POINTS gamma' not in text('bands', [1, 1, 1])
 
 
@@ -966,6 +966,7 @@ def test_elastic_constants_of_a_layer_are_those_of_its_plane():
 
 def test_vibrations_are_read_from_quantum_espresso(tmp_path, monkeypatch):
     """From the displaced cells and the forces of pw.x to the energies of the vibrations. A fast model of aluminium takes the place of pw.x."""
+    pytest.importorskip('matplotlib')  # ASE, with which the result is compared, loads it for its vibrations
     at = bulk('Al', a=4.0)
     q = request(at, 'phonons', 'qe', kpts=[2, 2, 2], options={'supercell': [3, 3, 3]})
     job, build = workflow.prepare(q)

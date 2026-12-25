@@ -332,7 +332,6 @@ def boot():
             ],
         },
         'status': app.explain(config.engines()),
-        'setup': app.setup(),
         'recipes': workflow.RECIPES,
         'examples': workflow.listing(True, PATIENCE),
         'accuracy': M.accuracy_table(),
@@ -567,7 +566,6 @@ POST = {
     },
     'launch_screen': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(q))),
     'propose': proposals,
-    'install_again': lambda q: app.install_again(),
     'get_pseudos': lambda q: {'files': pseudofiles.fetch()},
     'launch_proposals': lambda q: dict(zip(('group', 'ids'), workflow.launch_screen(propose.request(q)))),
     'job': job_action,
@@ -716,7 +714,7 @@ GET = {
     'kept_rates': lambda q: {'entries': rate_book.entries()},
     'contents': lambda q: archive.contents(),
     'speed': lambda q: speed(),
-    'setup': lambda q: app.setup(),
+    'awake': lambda q: {},  # a page or the window of the app is still there
     'own_source': own.source,
     'own_template': own.template,
     'fitting': lambda q: {

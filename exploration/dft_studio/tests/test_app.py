@@ -1,197 +1,264 @@
-"""The app: its start script with a made-up installer, the installation of the programs, and a Studio that ends when nobody needs it."""
+"""The app: what goes into it, its start script with made-up programs, and a Studio that ends when nobody needs it."""
 
+import gzip
 import json
 import os
-import pathlib
 import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
-from types import SimpleNamespace
 
 import pytest
 
-from studio import app, config
-from studio.files import read_json
+from studio import app
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 import build  # noqa: E402
-import programs  # noqa: E402
+import lean  # noqa: E402
+import window  # noqa: E402
 
 pytestmark = pytest.mark.skipif(os.name != 'posix', reason='the start script is for a Mac and Linux')
 PLATFORMS = ('linux-64', 'osx-64', 'osx-arm64')
 
-# stands in for micromamba: "installs" by writing the file that a package leaves behind, and a python that tells how it was called
+# stands in for the programs: a python that tells how it was called
 FAKE = """#!/bin/sh
-echo "$@" >>"$CALLS"
-while [ $# -gt 0 ]; do
-    case "$1" in
-    -p) target=$2; shift ;;
-    -f) list=$2; shift ;;
-    esac
-    shift
-done
-[ -z "${FAIL:-}" ] || { echo "no route to host"; exit 1; }
-mkdir -p "$target/bin" "$target/conda-meta"
-for p in $(grep ^http "$list"); do
-    name=$(basename "${p%%#*}" .conda)
-    touch "$target/conda-meta/$name.json"
-done
-touch "$target/bin/pw.x" "$target/bin/ph.x" "$target/bin/wannier90.x" "$target/bin/mpirun"
-printf '#!/bin/sh\\necho "window: $*"\\necho "PATH=$PATH"\\necho "runs in $DFT_STUDIO_DIR"\\n' >"$target/bin/python"
-chmod +x "$target/bin/python"
+case "$1" in
+*repack.py) echo "packed $2" >>"$HOME/calls" ;;
+*)
+    echo "window: $*"
+    echo "PATH=$PATH"
+    echo "runs in $DFT_STUDIO_DIR, MPI of $OPAL_PREFIX, pseudopotentials of $DFT_STUDIO_PSEUDODOJO"
+    ;;
+esac
 """
+
+
+def packed(path, files):
+    """An archive like those of lean.py."""
+    tree = {
+        name: lean.File('test', 0o755 if '/bin/' in '/' + name else 0o644, '', text.encode())
+        for name, text in files.items()
+    }
+    lean.archive((str(path), tree, 1_800_000_000, False))
 
 
 @pytest.fixture
 def bundle(tmp_path):
-    """What build.py makes for this kind of computer, with the made-up installer and two packages."""
-    here = tmp_path / 'dft-studio'
-    platform = next(p for p in PLATFORMS if p.startswith('osx' if sys.platform == 'darwin' else 'linux'))
-    for p in PLATFORMS:
-        locks = here / 'locks' / p
-        (locks / 'pseudodojo').mkdir(parents=True)
-        (locks / 'pseudodojo' / 'Si_dojo_SR.upf').write_text('silicon')
-        (locks / 'id').write_text('0123456789\n')
-        for part, names in (('start', ['python-3']), ('programs', ['gpaw-26', 'qe-7'])):
-            urls = [f'https://example.org/noarch/{n}.conda' for n in names]
-            (locks / f'{part}.lock').write_text('@EXPLICIT\n' + ''.join(f'{u}#sha256:00\n' for u in urls))
-            (locks / f'{part}.sizes').write_text('100\n' * len(names))
-        tool = here / 'bin' / f'micromamba-{p}'
-        tool.parent.mkdir(exist_ok=True)
-        tool.write_text(FAKE)
-    (here / 'source' / 'exploration' / 'dft_studio').mkdir(parents=True)
+    """What build.py makes for this kind of computer, with made-up programs."""
+    here = tmp_path / 'the app'
+    (here / 'programs').mkdir(parents=True)
+    system, machine = os.uname().sysname, os.uname().machine
+    platform = 'linux-64' if system == 'Linux' else 'osx-arm64' if machine == 'arm64' else 'osx-64'
+    (here / 'platform').write_text(platform + '\n')
     (here / 'version').write_text('v1\n')
+    (here / 'programs' / 'id').write_text('0123456789\n')
+    packed(here / 'programs' / 'python.tar.xz', {'bin/python': FAKE})
+    packed(here / 'programs' / 'atoms.tar.xz', {'share/pseudodojo/Si_dojo_SR.upf': 'silicon'})
+    packed(here / 'studio.tar.xz', {'exploration/dft_studio/app/window.py': ''})
     shutil.copy(os.path.join(APP, 'start.sh'), here)
-    return here, platform
+    return here
 
 
-def start(bundle, home, **env):
+def start(here, home, *args):
     home.mkdir(exist_ok=True)
-    env = {'HOME': str(home), 'PATH': '/usr/bin:/bin', 'CALLS': str(home / 'calls'), **env}
-    r = subprocess.run(['sh', str(bundle / 'start.sh')], env=env, capture_output=True, text=True, timeout=60)
-    calls = (home / 'calls').read_text().splitlines() if (home / 'calls').exists() else []
-    return r, calls
+    env = {'HOME': str(home), 'PATH': '/usr/bin:/bin'}
+    return subprocess.run(
+        ['sh', str(here / 'start.sh'), *args], env=env, capture_output=True, text=True, timeout=60
+    )
 
 
 def folder_of(home):
     return home / ('Library/DFTStudio' if sys.platform == 'darwin' else '.local/share/dft-studio')
 
 
-def test_first_start_and_second_start(bundle, tmp_path):
-    here, _ = bundle
-    home = tmp_path / 'home'
-    r, calls = start(here, home)
+@pytest.mark.parametrize('name', ['home', 'a home'])
+def test_first_start_and_second_start(bundle, tmp_path, name):
+    home = tmp_path / name
+    r = start(bundle, home, '--server')
     assert r.returncode == 0, r.stdout + r.stderr
     folder = folder_of(home)
+    programs = f'{folder}/programs-0123456789'
     assert 'first time' in r.stdout
     assert f'window: {folder}/studio-v1/exploration/dft_studio/app/window.py --folder {folder}' in r.stdout
-    assert f'PATH={folder}/programs-0123456789/bin:/usr/bin:/bin' in r.stdout
-    assert f'runs in {home}/DFT-Studio' in r.stdout
-    assert len(calls) == 1 and calls[0].startswith('create') and '--offline' not in calls[0]
-    assert not (folder / 'starting').exists()
-    r, calls = start(here, home)
+    assert f'--programs {programs} --version v1 --server' in r.stdout
+    assert f'PATH={programs}/bin:/usr/bin:/bin' in r.stdout
+    assert f'runs in {home}/DFT-Studio, MPI of {programs}, pseudopotentials of {programs}/share' in r.stdout
+    assert (folder / 'programs-0123456789/share/pseudodojo/Si_dojo_SR.upf').read_text() == 'silicon'
+    assert sorted(p.name for p in folder.iterdir()) == ['programs-0123456789', 'start.log', 'studio-v1']
+    r = start(bundle, home)
     assert 'first time' not in r.stdout and 'window:' in r.stdout
-    assert len(calls) == 1  # nothing is installed twice
-    (here / 'version').write_text('v2\n')
-    r, calls = start(here, home)
-    assert 'studio-v2' in r.stdout and len(calls) == 1  # a new Studio keeps the programs
+    (bundle / 'version').write_text('v2\n')
+    r = start(bundle, home)
+    assert 'studio-v2' in r.stdout and 'first time' not in r.stdout  # a new Studio keeps the programs
+    assert len((home / 'calls').read_text().splitlines()) == 1
 
 
-def test_the_full_edition_never_asks_the_network(bundle, tmp_path):
-    here, _ = bundle
-    (here / 'packages').mkdir()
-    (here / 'packages' / 'python-3.conda').write_text('')
-    r, calls = start(here, tmp_path / 'home')
-    assert r.returncode == 0 and '--offline' in calls[0]
-    folder = folder_of(tmp_path / 'home')
-    assert (folder / 'packages' / 'python-3.conda').exists()
-    assert (folder / 'installer-0123456789' / 'pseudodojo' / 'Si_dojo_SR.upf').exists()
+def test_the_app_brings_its_own_unpacker(bundle, tmp_path):
+    """A bare Linux inside Windows has no xz, and the disk of Windows does not say which files are programs."""
+    own = bundle / 'xz' / 'bin' / 'xz'
+    own.parent.mkdir(parents=True)
+    own.write_text('#!/bin/sh\necho used >>"$HOME/unpacked"\nexec xz "$@"\n')
+    own.chmod(0o644)
+    home = tmp_path / 'home'
+    r = start(bundle, home)
+    assert r.returncode == 0 and 'window:' in r.stdout, r.stdout + r.stderr
+    assert (home / 'unpacked').read_text().split() == ['used'] * 3
+    assert not (folder_of(home) / 'xz').exists()
 
 
 def test_what_the_user_is_told_when_it_does_not_work(bundle, tmp_path):
-    here, platform = bundle
-    r, _ = start(here, tmp_path / 'home', FAIL='1')
-    assert r.returncode == 1 and 'Without the network only the full edition' in r.stdout
-    log = folder_of(tmp_path / 'home') / 'start.log'
-    assert str(log) in r.stdout and 'no route to host' in log.read_text()
-    r, _ = start(here, tmp_path / 'home')  # the next try begins from scratch
+    good = (bundle / 'programs' / 'python.tar.xz').read_bytes()
+    (bundle / 'programs' / 'python.tar.xz').write_bytes(good[:-40])  # a download that was cut off
+    home = tmp_path / 'home'
+    r = start(bundle, home)
+    log = folder_of(home) / 'start.log'
+    assert r.returncode == 1 and 'could not be unpacked' in r.stdout and str(log) in r.stdout
+    assert log.read_text() and not (folder_of(home) / 'programs-0123456789').exists()
+    (bundle / 'programs' / 'python.tar.xz').write_bytes(good)
+    r = start(bundle, home)  # the next try begins from scratch
     assert r.returncode == 0 and 'window:' in r.stdout
-    r, _ = start(here, tmp_path / 'a home')
-    assert r.returncode == 1 and 'contains a space' in r.stdout
-    shutil.rmtree(here / 'source')
-    r, _ = start(here, tmp_path / 'other')
+    (bundle / 'studio.tar.xz').unlink()
+    r = start(bundle, tmp_path / 'other')
     assert r.returncode == 1 and 'Setting up did not work' in r.stdout
-    shutil.rmtree(here / 'locks' / platform)
-    r, _ = start(here, tmp_path / 'third')
+    (bundle / 'platform').write_text('sun4u\n')
+    r = start(bundle, tmp_path / 'third')
     assert r.returncode == 1 and 'another kind of computer' in r.stdout
 
 
-@pytest.fixture
-def installation(bundle, tmp_path, monkeypatch):
-    here, platform = bundle
-    home = tmp_path / 'home'
-    assert start(here, home)[0].returncode == 0
-    folder = folder_of(home)
-    monkeypatch.setenv('CALLS', str(home / 'calls'))
-    monkeypatch.setattr(config, 'WORK', str(tmp_path / 'runs'))
-    monkeypatch.setattr(programs, 'WAIT', 0.01)
-    # start.sh has put a made-up python there; the rest is what it hands over
-    return programs.Installation(
-        str(folder), str(folder / 'installer-0123456789'), str(folder / 'programs-0123456789')
+def test_the_file_for_linux(bundle, tmp_path, monkeypatch):
+    """One file: a script, and behind it the app. It installs itself, and removes itself without touching the runs."""
+
+    def resources(folder, *_):
+        shutil.copytree(bundle, folder)
+
+    monkeypatch.setattr(build, 'resources', resources)
+    build.linux(str(tmp_path), '', False)
+    home = tmp_path / 'a home'
+    (home / 'DFT-Studio').mkdir(parents=True)
+    env = {'HOME': str(home), 'PATH': '/usr/bin:/bin'}
+
+    def run(*args):
+        cmd = ['sh', 'DFT-Studio-Linux.sh', *args]
+        return subprocess.run(cmd, cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60)
+
+    r = run()
+    assert r.returncode == 0 and 'window:' in r.stdout, r.stdout + r.stderr
+    folder, entry = home / '.local/share/dft-studio', home / '.local/share/applications/dft-studio.desktop'
+    assert f'Exec=sh "{folder}/app/start.sh"' in entry.read_text() and (folder / 'app/icon.png').exists()
+
+    def packed_programs():
+        return list((folder / 'app/programs').glob('*.tar.xz'))
+
+    assert not packed_programs()  # they would take their space twice
+    r = start(folder / 'app', home)  # from the menu
+    assert r.returncode == 0 and 'window:' in r.stdout
+    r = run()  # the same file again, or a newer Studio with the same programs
+    assert r.returncode == 0 and 'first time' not in r.stdout and not packed_programs()
+    shutil.rmtree(folder / 'programs-0123456789')
+    r = start(folder / 'app', home)
+    assert r.returncode == 1 and 'Install it again: your runs are kept' in r.stdout
+    assert run().returncode == 0
+    r = run('--remove')
+    assert r.returncode == 0 and not folder.exists() and not entry.exists() and (home / 'DFT-Studio').exists()
+
+
+def test_what_goes_into_the_app(tmp_path):
+    keep = (
+        'bin/pw.x lib/libxc.so.15 lib/libaws-c-s3.so.0unstable lib/libxc.15.dylib lib/openmpi/mca_btl_sm.so lib/python3.12/json/decoder.py '
+        'lib/python3.12/lib-dynload/_json.cpython-312-darwin.so share/openmpi/help-mpirun.txt ssl/cacert.pem'
     )
+    for path in keep.split():
+        assert lean.place(path) == path
+    assert lean.place('site-packages/ase/io/__init__.py') == 'lib/python3.12/site-packages/ase/io/__init__.py'
+    drop = (
+        'bin/epw.x include/mpi.h lib/libqe_pw.a lib/pkgconfig/x.pc lib/tcl8.6/init.tcl lib/python3.12/test/a.py share/doc/x '
+        'lib/python3.12/site-packages/numpy/linalg/tests/data.txt site-packages/ase/__pycache__/x.cpython-312.pyc '
+        'lib/openmpi/mca_accelerator_cuda.so etc/conda/activate.d/x.sh'
+    )
+    for path in drop.split():
+        assert lean.place(path) is None, path
+    names = [lean.name_of(row[3]) for row in build.lines('linux-64')]
+    out = {n for n in names if lean.LEFT_OUT.fullmatch(n)}
+    assert 'matplotlib-base' in out and not out & {
+        'gpaw',
+        'qe',
+        'phonopy',
+        'phono3py',
+        'python',
+        'numpy',
+        'openmpi',
+        'pip',
+        'xz-tools',
+    }
 
 
-def test_programs_arrive_and_the_downloads_go(installation):
-    i = installation
-    assert i.part() == 0  # Python was there before and is not on these lists
-    assert i.run() == 0
-    s = read_json(os.path.join(i.folder, 'setup.json'))
-    assert (s['state'], s['part']) == ('done', 1.0)
-    assert os.path.exists(os.path.join(i.programs, 'complete')) and not os.path.exists(i.packages)
-    assert os.listdir(os.path.join(config.WORK, 'pseudodojo')) == ['Si_dojo_SR.upf']
+def test_libraries_stay_when_something_needs_them(monkeypatch):
+    """Through links, also from one library to the next; what is needed and not there is named."""
+    wanted = {
+        b'\x7fELF pw': ['libmpi.so.40', 'libc.so.6'],
+        b'\x7fELF mpi': ['libhwloc.so.15'],
+        b'\x7fELF hwloc': ['libm.so.6'],
+    }
+    monkeypatch.setattr(lean, 'needs', lambda data: wanted[data])
+
+    def f(data=b'', link=''):
+        return lean.File('test', 0o755, link, data)
+
+    tree = {
+        'bin/pw.x': f(b'\x7fELF pw'),
+        'lib/libmpi.so.40': f(link='libmpi.so.40.1'),
+        'lib/libmpi.so.40.1': f(b'\x7fELF mpi'),
+        'lib/libhwloc.so.15': f(b'\x7fELF hwloc'),
+        'lib/libX11.so.6': f(b'\x7fELF x'),
+    }
+    assert lean.unused_libraries(tree) == ({'lib/libX11.so.6'}, {})
+    del tree['lib/libhwloc.so.15']
+    assert lean.unused_libraries(tree)[1] == {'libhwloc.so.15': 'lib/libmpi.so.40.1'}
+    tree['bin/python'] = f(link='python3.12')
+    assert lean.broken_links(tree) == {'bin/python'}
 
 
-def test_programs_that_do_not_arrive(installation, monkeypatch):
-    monkeypatch.setenv('FAIL', '1')
-    i = installation
-    calls = pathlib.Path(os.environ['CALLS'])
-    calls.write_text('')
-    assert i.run() == 1
-    assert len(calls.read_text().splitlines()) == programs.TRIES
-    monkeypatch.setattr(app, 'FOLDER', i.folder)
-    s = app.setup()
-    assert s['state'] == 'failed' and 'connection to the internet' in s['text']
-    assert not os.path.exists(os.path.join(i.programs, 'complete'))
+def test_a_program_that_points_to_one_that_was_left_out_stops_the_build(monkeypatch):
+    """bin/mpirun of ABINIT's MPI is a link. Without what it points to, the starter of the other MPI would run separate copies."""
+    files = {'bin/mpirun': lean.File('mpich', 0o755, 'mpiexec.new', b'')}
+    monkeypatch.setattr(lean, 'collect', lambda name, package: files)
+    with pytest.raises(SystemExit, match=r'mpiexec\.new, by bin/mpirun'):
+        lean.lean({'mpich': 'mpich.conda'})
 
 
-def test_the_share_that_is_done_counts_the_downloads(installation):
-    i = installation
-    d = os.path.join(i.packages, 'https', 'example.org', 'noarch')
-    os.makedirs(d)
-    with open(os.path.join(d, 'gpaw-26.conda'), 'wb') as f:
-        f.write(b'0' * 100)
-    with open(os.path.join(d, 'qe-7.conda.part'), 'wb') as f:
-        f.write(b'0' * 50)
-    assert i.part() == pytest.approx(0.85 * 0.75)
+def test_tables_of_the_atoms_arrive_as_they_left(tmp_path):
+    setups = 'lib/python3.12/site-packages/gpaw_data/setups/'
+    tree = {
+        setups + 'Si.PBE.gz': lean.File('gpaw-data', 0o644, '', gzip.compress(b'silicon')),
+        setups + 'phi.txt': lean.File('', 0o644, '', b''),
+    }
+    plain = lean.plain_setups(tree)
+    assert plain[setups + 'Si.PBE'].data == b'silicon' and len(plain) == 2
+    for path, f in plain.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_bytes(f.data)
+    subprocess.run([sys.executable, os.path.join(APP, 'repack.py'), str(tmp_path)], check=True)
+    assert sorted(os.listdir(tmp_path / setups)) == ['Si.PBE.gz', 'phi.txt']
+    assert gzip.decompress((tmp_path / setups / 'Si.PBE.gz').read_bytes()) == b'silicon'
 
 
-def test_an_interrupted_installation_is_noticed(tmp_path, monkeypatch):
-    assert app.setup() is None  # not an app
-    assert app.explain({'qe': {'ok': False, 'why': 'install it'}})['qe']['why'] == 'install it'
-    monkeypatch.setattr(app, 'FOLDER', str(tmp_path))
-    p = subprocess.Popen([sys.executable, '-c', 'pass'])
-    p.wait()
-    state = {'state': 'running', 'pid': os.getpid(), 'part': 0.4, 'text': 'ABINIT'}
-    (tmp_path / 'setup.json').write_text(json.dumps(state))
-    assert app.setup() == {'state': 'running', 'part': 0.4, 'text': 'ABINIT'}
-    assert 'On its way' in app.explain({'qe': {'ok': False, 'why': 'install it'}})['qe']['why']
-    (tmp_path / 'setup.json').write_text(json.dumps({**state, 'pid': p.pid}))
-    assert app.setup()['state'] == 'failed'
+def test_a_program_that_is_not_in_the_app(monkeypatch):
+    status = {
+        'abinit': {'ok': False, 'why': 'install it'},
+        'qe': {'ok': True},
+        'vasp': {'ok': False, 'export': True, 'why': 'licence'},
+    }
+    assert app.explain(status) == status  # not an app
+    monkeypatch.setattr(app, 'FOLDER', '/somewhere')
+    said = app.explain(status)
+    assert (
+        'Not inside the app' in said['abinit']['why']
+        and said['qe'] == {'ok': True}
+        and said['vasp']['why'] == 'licence'
+    )
 
 
 def serve(folder, runs, patience):
@@ -203,6 +270,19 @@ def serve(folder, runs, patience):
             break
         time.sleep(0.1)
     return p
+
+
+def test_the_start_program_notices_the_end_of_studio():
+    """On Windows it holds the Linux system: that would run on for ever."""
+    p = subprocess.Popen([sys.executable, '-c', 'input()'], stdin=subprocess.PIPE)
+    assert window.alive(p.pid)
+    p.stdin.close()
+    for _ in range(100):
+        if not window.alive(p.pid):
+            break
+        time.sleep(0.05)
+    assert not window.alive(p.pid) and window.alive(os.getpid())
+    assert not window.alive(None)
 
 
 def test_studio_ends_when_nobody_needs_it(tmp_path):
@@ -226,42 +306,41 @@ def test_studio_ends_when_nobody_needs_it(tmp_path):
         p.kill()
 
 
-def test_the_programs_are_looked_for_when_they_have_arrived(tmp_path, monkeypatch):
-    """Also when no page is open at that moment: otherwise Studio would go on saying that there are none."""
-    asked = []
-    monkeypatch.setattr(app, 'FOLDER', str(tmp_path))
-    monkeypatch.setattr(config, 'JOBS', str(tmp_path / 'jobs'))
-    monkeypatch.setattr(config, 'engines', lambda refresh=False: asked.append(refresh))
-    state = {'state': 'running', 'pid': os.getpid(), 'part': 0.4, 'text': ''}
-    (tmp_path / 'setup.json').write_text(json.dumps(state))
-    ended = threading.Event()
-    app.follow(SimpleNamespace(shutdown=ended.set), 'http://127.0.0.1:1/', '', 0.3)
-    assert not ended.wait(1) and asked == []
-    (tmp_path / 'setup.json').write_text(json.dumps({**state, 'state': 'done'}))
-    assert ended.wait(5) and asked == [True]
-
-
 def test_lock_files():
     for platform in PLATFORMS:
         rows = build.lines(platform)
         for kind, size, digest, url in rows:
-            assert kind in ('start', 'programs', 'abinit') and size > 0
+            assert kind in ('programs', 'abinit') and size > 0
             assert re.fullmatch('[0-9a-f]{64}', digest)
             assert re.fullmatch(
                 rf'https://conda\.anaconda\.org/conda-forge/({platform}|noarch)/\S+\.conda', url
             )
-        first = ' '.join(url for kind, _, _, url in rows if kind == 'start')
-        later = ' '.join(url for kind, _, _, url in rows if kind == 'programs')
-        assert all(f'/{n}-' in first for n in ('python', 'numpy', 'scipy', 'ase', 'spglib', 'pip'))
-        assert all(
-            f'/{n}-' in later for n in ('gpaw', 'qe', 'wannier90', 'openmpi', 'phonopy', 'dftd3-python')
+        names = {lean.name_of(url) for kind, _, _, url in rows if kind == 'programs'}
+        assert names >= {
+            'python',
+            'numpy',
+            'scipy',
+            'ase',
+            'spglib',
+            'pip',
+            'gpaw',
+            'qe',
+            'wannier90',
+            'openmpi',
+        }
+        assert (
+            names >= {'phonopy', 'phono3py', 'dftd3-python', 'xz-tools', 'ca-certificates'}
+            and 'icu' not in names
         )
-        assert ('abinit-' in ' '.join(r[3] for r in rows)) == (platform != 'osx-arm64')
+        assert ('abinit' in {lean.name_of(r[3]) for r in rows}) == (platform != 'osx-arm64')
 
 
 def test_the_copy_in_the_app_is_complete(tmp_path):
     """Studio starts from the files that go into the app, away from the repository."""
-    build.source(str(tmp_path / 'source'))
+    for path, f in build.source()[0].items():
+        (tmp_path / 'source' / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / 'source' / path).write_bytes(f.data)
+        os.utime(tmp_path / 'source' / path, (0, 0))  # archives may carry no dates
     code = (
         'import json, os; from studio import server; b = server.boot(); s = server.speed(); '
         'print(json.dumps([len(b["materials"]), len(b["examples"]), len(b["packages"]), len(s)]), flush=True); '

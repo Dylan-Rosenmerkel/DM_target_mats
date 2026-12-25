@@ -1,8 +1,8 @@
 #!/bin/sh
 # Starts DFT Studio as an app, on a Mac and on Linux.
 #
-# The first time, it puts Python and what the page needs into a folder of the user's own. The DFT programs follow in the background
-# (programs.py) while the window is already open. Two folders are used, nothing else on the computer is changed:
+# Everything it needs lies beside this script; nothing is downloaded. The first time, it unpacks the programs into a folder of the user's own,
+# which takes less than a minute. Two folders are used, nothing else on the computer is changed:
 #   Mac    ~/Library/DFTStudio          programs, a copy of Studio, logs
 #   Linux  ~/.local/share/dft-studio
 #   both   ~/DFT-Studio                 the runs
@@ -55,16 +55,12 @@ give_up() {
 }
 explained=
 
-if [ ! -f "$here/locks/$platform/id" ]; then
+if [ "$(cat "$here/platform")" != "$platform" ]; then
     give_up "This copy of DFT Studio is made for another kind of computer. This one needs the edition for $platform."
 fi
-case "$folder" in
-*[[:space:]]*) give_up "The programs cannot be installed in a folder whose name contains a space: $folder" ;;
-esac
-id=$(cat "$here/locks/$platform/id")
+id=$(cat "$here/programs/id")
 version=$(cat "$here/version")
 programs=$folder/programs-$id
-installer=$folder/installer-$id
 studio=$folder/studio-$version
 mkdir -p "$folder"
 
@@ -90,50 +86,54 @@ ended() {
 }
 trap ended EXIT
 
-# ---- downloads are checked against the certificates of the system. A bare Linux, as inside Windows, has none.
-found=
-for f in /etc/ssl/cert.pem /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/ca-bundle.pem \
-    /etc/pki/tls/cacert.pem /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; do
-    [ ! -s "$f" ] || found=$f
-done
-if [ -z "$found" ] && [ -z "${MAMBA_SSL_VERIFY:-}" ]; then
-    cat "$here/bin/cacert.pem" >"$folder/cacert.pem"
-    export MAMBA_SSL_VERIFY=$folder/cacert.pem
+# ---- a folder is filled under another name first: whatever interrupts this, a folder with its final name is complete
+if [ -e "$here/xz/bin/xz" ] && { [ ! -d "$studio" ] || [ ! -d "$programs" ]; }; then
+    rm -rf "$folder/xz" # a bare Linux has no xz of its own. A copy, because the disk of Windows does not know which files are programs
+    cp -R "$here/xz" "$folder/xz"
+    chmod 755 "$folder/xz/bin/xz"
 fi
+unpack() { # archive folder
+    if [ -d "$folder/xz" ]; then
+        "$folder/xz/bin/xz" -dc "$1" | tar -xf - -C "$2"
+    else
+        tar -xJf "$1" -C "$2"
+    fi
+}
 
 # ---- Studio itself. A copy, because runs go on when the app is closed, moved or replaced.
-if [ ! -f "$studio/complete" ]; then
-    rm -rf "$studio"
-    mkdir -p "$studio"
-    cp -R "$here/source/." "$studio/"
-    touch "$studio/complete"
+if [ ! -d "$studio" ]; then
+    rm -rf "$studio.part"
+    mkdir -p "$studio.part"
+    unpack "$here/studio.tar.xz" "$studio.part"
+    mv "$studio.part" "$studio"
 fi
 
-# ---- Python and what the page needs
-if [ ! -f "$programs/ready-to-start" ]; then
-    free=$(df -Pk "$folder" | awk 'NR == 2 { print int($4 / 1048576) }')
-    if [ "$free" -lt 5 ]; then
-        give_up "DFT Studio needs 5 GB of free space for the DFT programs. There are $free GB."
+# ---- Python and the DFT programs
+if [ ! -d "$programs" ]; then
+    if ! ls "$here"/programs/*.tar.xz >/dev/null; then
+        give_up "The programs of DFT Studio are gone from $programs. Install it again: your runs are kept."
     fi
-    say "Setting up for the first time. The window opens in about a minute."
-    rm -rf "$programs" "$installer"
-    mkdir -p "$installer" "$folder/packages"
-    cp -R "$here/locks/$platform/." "$installer/"
-    # written anew instead of copied: the copy then belongs to this folder and not to the download
-    cat "$here/bin/micromamba-$platform" >"$installer/micromamba"
-    chmod +x "$installer/micromamba"
-    if [ -d "$here/packages" ]; then
-        cp -R "$here/packages/." "$folder/packages/"
-        touch "$installer/offline"
+    free=$(df -Pk "$folder" | awk 'NR == 2 { print int($4 / 1024) }')
+    if [ "$free" -lt 1500 ]; then
+        give_up "DFT Studio needs 1.5 GB of free space to unpack its programs. There are $free MB."
     fi
-    MAMBA_ROOT_PREFIX=$folder/mamba CONDA_PKGS_DIRS=$folder/packages "$installer/micromamba" create -y --no-rc \
-        $([ ! -f "$installer/offline" ] || echo --offline) -p "$programs" -f "$installer/start.lock" ||
-        give_up "Setting up did not work. Without the network only the full edition can be installed. The details are in $folder/start.log"
-    if [ -d "$here/wheels" ]; then
-        "$programs/bin/python" -m pip install -q --no-index --no-deps --no-build-isolation "$here"/wheels/* ||
-            give_up "Setting up did not work. The details are in $folder/start.log"
-    fi
-    touch "$programs/ready-to-start"
+    say "Setting up for the first time. The window opens in less than a minute."
+    rm -rf "$programs.part"
+    mkdir -p "$programs.part"
+    waiting=
+    for archive in "$here"/programs/*.tar.xz; do # at the same time
+        unpack "$archive" "$programs.part" &
+        waiting="$waiting $!"
+    done
+    for one in $waiting; do
+        wait "$one" || give_up "The programs could not be unpacked. The details are in $folder/start.log"
+    done
+    "$programs.part/bin/python" "$studio/exploration/dft_studio/app/repack.py" "$programs.part"
+    mv "$programs.part" "$programs"
+fi
+rm -rf "$folder/xz"
+if [ "$here" = "$folder/app" ]; then # installed by linux.sh: the packed programs would only take space
+    rm -f "$here"/programs/*.tar.xz
 fi
 
 # ---- the surroundings of Studio and of every run
@@ -144,6 +144,10 @@ export PYTHONNOUSERSITE=1
 export PYTHONPYCACHEPREFIX=$folder/pycache
 export DFT_STUDIO_DIR=${DFT_STUDIO_DIR:-$HOME/DFT-Studio}
 unset PYTHONPATH PYTHONHOME GPAW_SETUP_PATH || true # GPAW brings its own data
+# Open MPI looks for its files where it was built, unless it is told
+export OPAL_PREFIX="$programs" PMIX_PREFIX="$programs" PRTE_PREFIX="$programs"
+export DFT_STUDIO_PSEUDODOJO="$programs/share/pseudodojo"
+export SSL_CERT_FILE=${SSL_CERT_FILE:-$programs/ssl/cacert.pem}
 if [ "$platform" != linux-64 ]; then
     # Open MPI makes sockets in the temporary folder, and the usual one on a Mac has a name too long for that
     TMPDIR=/tmp/dft-studio-$(id -u)
@@ -155,5 +159,5 @@ fi
 
 rm -rf "$starting"
 trap - EXIT
-exec "$programs/bin/python" "$studio/exploration/dft_studio/app/window.py" --folder "$folder" --installer "$installer" \
-    --programs "$programs" --version "$version" "$@" >&3 3>&-
+exec "$programs/bin/python" "$studio/exploration/dft_studio/app/window.py" --folder "$folder" --programs "$programs" \
+    --version "$version" "$@" >&3 3>&-

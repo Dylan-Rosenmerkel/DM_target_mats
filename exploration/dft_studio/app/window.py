@@ -1,10 +1,10 @@
 """The window of the app. start.sh calls it once Python is there.
 
-It makes sure that Studio is running, starts the installation of the DFT programs if they are not there yet, and shows the page: in a window
-of its own where pywebview is installed (Mac), otherwise in the browser. Closing the window does not stop calculations. Studio itself ends
-a few minutes later, once nothing is running or waiting (studio/app.py)."""
+It makes sure that Studio is running and shows the page: in a window of its own where pywebview is installed (Mac), otherwise in the browser.
+Closing the window does not stop calculations. Studio itself ends a few minutes later, once nothing is running or waiting (studio/app.py)."""
 
 import argparse
+import contextlib
 import glob
 import json
 import os
@@ -18,8 +18,7 @@ import urllib.error
 import urllib.request
 import webbrowser
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8765
 WINDOW, BROWSER = (
     300,
@@ -37,13 +36,16 @@ def read(path):
 
 def answers(url):
     try:
-        with urllib.request.urlopen(url + 'api/setup', timeout=5) as r:
+        with urllib.request.urlopen(url + 'api/awake', timeout=5) as r:
             return r.status == 200
     except (urllib.error.URLError, OSError, ValueError):
         return False
 
 
 def alive(pid):
+    """Whether a process runs. One that this program has started stays in the list of the system after its end, until somebody asks for its result."""
+    with contextlib.suppress(OSError, TypeError, ValueError):  # not started by this program
+        os.waitpid(int(pid), os.WNOHANG)
     try:
         os.kill(int(pid), 0)
     except (OSError, TypeError, ValueError):
@@ -89,28 +91,10 @@ def server(folder, version, patience):
     raise SystemExit(f'Studio did not start. The details are in {os.path.join(folder, "server.log")}')
 
 
-def install(folder, installer, programs):
-    """Starts the installation of the DFT programs, unless they are there or on their way."""
-    if os.path.exists(os.path.join(programs, 'complete')):
-        return
-    path = os.path.join(folder, 'setup.json')
-    s = read(path)
-    if s.get('state') == 'running' and alive(s.get('pid')):
-        return
-    p = detached(
-        [sys.executable, os.path.join(HERE, 'programs.py'), folder, installer, programs],
-        os.path.join(folder, 'setup.log'),
-    )
-    with open(path, 'w', encoding='utf-8') as f:  # until the installer reports, a moment later
-        json.dump({'state': 'running', 'pid': p.pid, 'part': 0, 'text': 'Starting'}, f)
-
-
-def tidy(folder, installer, programs):
-    """Removes the programs and copies of earlier versions once the present ones are complete."""
-    if not os.path.exists(os.path.join(programs, 'complete')):
-        return
-    keep = {programs, installer, os.path.dirname(os.path.dirname(ROOT))}
-    for kind in ('programs-*', 'installer-*', 'studio-*'):
+def tidy(folder, programs):
+    """Removes the programs and copies of earlier versions."""
+    keep = {programs, os.path.dirname(os.path.dirname(ROOT))}
+    for kind in ('programs-*', 'studio-*'):
         for old in set(glob.glob(os.path.join(folder, kind))) - keep:
             if not in_use(old):
                 shutil.rmtree(old, ignore_errors=True)
@@ -169,7 +153,7 @@ def name_the_app():
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    for name in ('folder', 'installer', 'programs', 'version'):
+    for name in ('folder', 'programs', 'version'):
         a.add_argument('--' + name, required=True)
     a.add_argument(
         '--server', action='store_true', help='no window: print the address and stay until Studio stops'
@@ -182,9 +166,8 @@ def main():
         own = not a.server
     except ImportError:
         own = False
-    install(a.folder, a.installer, a.programs)
     url = server(a.folder, a.version, WINDOW if own else BROWSER)
-    tidy(a.folder, a.installer, a.programs)
+    tidy(a.folder, a.programs)
     print(url, flush=True)
     if a.server:
         pid = read(os.path.join(a.folder, 'server.json')).get('pid')

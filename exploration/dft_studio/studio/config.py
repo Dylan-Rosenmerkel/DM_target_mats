@@ -177,6 +177,11 @@ def _root_ok(exe):
     return [exe]
 
 
+def pseudodojo():
+    """The folder of the complete set of pseudopotentials. The app brings it along and says where (app/start.sh)."""
+    return os.environ.get('DFT_STUDIO_PSEUDODOJO') or os.path.join(WORK, 'pseudodojo')
+
+
 def pseudo_dirs():
     import glob
 
@@ -185,7 +190,7 @@ def pseudo_dirs():
         + [os.path.join(WORK, 'pseudo')]
         + ([os.environ['ESPRESSO_PSEUDO']] if os.environ.get('ESPRESSO_PSEUDO') else [])
         + sorted(glob.glob(os.path.join(REPO, 'dft', '*', 'pseudo')))
-        + [os.path.join(WORK, 'pseudodojo')]  # studio/pseudofiles.py
+        + [pseudodojo()]
     )
     return [d for d in dict.fromkeys(L) if os.path.isdir(d)]
 

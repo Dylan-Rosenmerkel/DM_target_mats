@@ -1,13 +1,12 @@
-"""Chooses the exact programs that go into the app and writes them down, one file for each kind of computer (locks/).
+"""Chooses the exact packages that the app is made of and writes them down, one file for each kind of computer (locks/).
 
     python app/lock.py                 all of them
     python app/lock.py osx-arm64       one
-    python app/lock.py tools           the installer itself, what draws the window on a Mac, and the bare Linux for Windows
+    python app/lock.py tools           what draws the window on a Mac, and the bare Linux for Windows
 
-Every line is one package: when it is installed, its size, its checksum and its address. The first start of the app installs the packages
-marked "start", which is what the page needs, and opens the window; the "programs" follow while one looks around. Both come from one
-solution, so the second part never replaces anything of the first. ABINIT cannot live with the others (it needs an older HDF5 and another MPI) and gets a
-folder of its own. Needs micromamba on the PATH, or $MAMBA_EXE."""
+Every line is one package: the part of the app it belongs to, its size, its checksum and its address. ABINIT cannot live with the others
+(it needs an older HDF5 and another MPI) and is a part of its own. lean.py then takes out of the packages what Studio uses.
+Needs micromamba on the PATH, or $MAMBA_EXE."""
 
 import json
 import os
@@ -18,8 +17,16 @@ import tempfile
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-START = ['python=3.12', 'numpy', 'scipy', 'ase', 'spglib', 'pip', 'ca-certificates']
-PROGRAMS = ['gpaw=26.11.*=*openmpi*', 'qe=7.6', 'wannier90', 'openmpi', 'phonopy', 'phono3py', 'dftd3-python']
+PROGRAMS = ['python=3.12', 'numpy', 'scipy', 'ase', 'spglib', 'pip', 'ca-certificates', 'xz']
+PROGRAMS += [
+    'gpaw=26.11.*=*openmpi*',
+    'qe=7.6',
+    'wannier90',
+    'openmpi',
+    'phonopy',
+    'phono3py',
+    'dftd3-python',
+]
 ABINIT = ['abinit=10']
 HAS_ABINIT = ('linux-64', 'osx-64')  # conda-forge has none for Apple's own chips
 SYSTEM = {
@@ -27,7 +34,6 @@ SYSTEM = {
     'osx-64': {'CONDA_OVERRIDE_OSX': '13.0'},
     'osx-arm64': {'CONDA_OVERRIDE_OSX': '13.0'},
 }
-INSTALLER = '2.9.0'  # micromamba
 UBUNTU = '24.04.5'  # supported until 2029
 UBUNTU_BASE = 'https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/'
 # conda-forge has no pywebview for the Mac, PyPI has
@@ -42,7 +48,6 @@ WINDOW = {
     'pyobjc-framework-WebKit': '13.1',
     'pyobjc-framework-UniformTypeIdentifiers': '13.1',
 }
-CERTIFICATES = {'certifi': '2026.11.20'}  # Mozilla's list, for a system without one of its own
 
 
 def micromamba():
@@ -66,24 +71,33 @@ def solve(platform, specs):
     return found['actions']['FETCH']
 
 
-def needed(packages, names):
-    """The named packages with everything they depend on."""
-    by = {p['name']: p for p in packages}
-    out, todo = set(), [n.split('=')[0] for n in names]
-    while todo:
-        n = todo.pop()
-        if n in by and n not in out:
-            out.add(n)
-            todo += [d.split()[0] for d in by[n]['depends']]
-    return out
+def search(platform, name):
+    """Every package of that name, the newest version and build last."""
+    cmd = [micromamba(), 'search', name, '--platform', platform, '--json']
+    cmd += ['-c', 'conda-forge', '--override-channels', '--no-rc']
+    found = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
+    return sorted(found['result']['pkgs'], key=lambda p: p['timestamp'])
+
+
+def without_icu(platform, packages):
+    """libxml2 comes with or without ICU, 40 MB of tables of characters for a library that only reads the list of the processors here.
+    Returns what to ask for to get it without, or None if that is so already."""
+    if not any(p['name'] == 'icu' for p in packages):
+        return None
+    version = next(p['version'] for p in packages if p['name'] == 'libxml2-16')
+    p = next(
+        p
+        for p in reversed(search(platform, 'libxml2-16'))
+        if p['version'] == version and not any(d.startswith('icu ') for d in p['depends'])
+    )
+    return f'libxml2-16={version}={p["build"]}'
 
 
 def write(platform):
-    parts = {'start': [], 'programs': [], 'abinit': []}
-    packages = solve(platform, START + PROGRAMS)
-    first = needed(packages, START)
-    for p in packages:
-        parts['start' if p['name'] in first else 'programs'].append(p)
+    parts = {'programs': solve(platform, PROGRAMS)}
+    lighter = without_icu(platform, parts['programs'])
+    if lighter:
+        parts['programs'] = solve(platform, [*PROGRAMS, lighter])
     if platform in HAS_ABINIT:
         parts['abinit'] = solve(platform, ABINIT)
     with open(os.path.join(HERE, 'locks', platform + '.txt'), 'w', encoding='utf-8') as f:
@@ -91,23 +105,14 @@ def write(platform):
             f.writelines(f'{part} {p["size"]} {p["sha256"]} {p["url"]}\n' for p in L)
     print(
         platform,
-        *(f'{k}: {len(L)} packages, {sum(p["size"] for p in L) / 1e6:.0f} MB' for k, L in parts.items() if L),
+        *(f'{k}: {len(L)} packages, {sum(p["size"] for p in L) / 1e6:.0f} MB' for k, L in parts.items()),
         sep='\n  ',
     )
 
 
 def write_tools():
     rows = []
-    for platform in SYSTEM:
-        cmd = [micromamba(), 'search', f'micromamba={INSTALLER}', '--platform', platform, '--json']
-        cmd += ['-c', 'conda-forge', '--override-channels', '--no-rc']
-        found = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
-        p = max(
-            (p for p in found['result']['pkgs'] if p['url'].endswith('.tar.bz2')),
-            key=lambda p: p['build_number'],
-        )
-        rows.append(f'micromamba-{platform} {p["size"]} {p["sha256"]} {p["url"]}')
-    for name, version in {**WINDOW, **CERTIFICATES}.items():
+    for name, version in WINDOW.items():
         with urllib.request.urlopen(f'https://pypi.org/pypi/{name}/{version}/json', timeout=60) as r:
             files = json.load(r)['urls']
 
@@ -118,8 +123,7 @@ def write_tools():
         f = next((f for f in files if suits(f)), None) or next(
             f for f in files if f['packagetype'] == 'sdist'
         )
-        kind = 'certificates' if name in CERTIFICATES else 'window-mac'
-        rows.append(f'{kind} {f["size"]} {f["digests"]["sha256"]} {f["url"]}')
+        rows.append(f'window-mac {f["size"]} {f["digests"]["sha256"]} {f["url"]}')
     file = f'ubuntu-base-{UBUNTU}-base-amd64.tar.gz'
     with urllib.request.urlopen(UBUNTU_BASE + 'SHA256SUMS', timeout=60) as r:
         digest = next(x.split()[0] for x in r.read().decode().splitlines() if x.endswith(file))

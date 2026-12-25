@@ -143,7 +143,7 @@ studio/
                   learned_search.py: relaxations and barriers with them
   static/         the page
   app.py          what is different inside the app
-app/              the app: start scripts, installer, exact package lists, and build.py, which puts it together
+app/              the app: one file with all programs for each kind of computer; build.py makes it
 data/             material and functional tables, with the scripts that made them
 examples/         finished runs that open without any DFT program
 tests/            python -m pytest tests (test_real_runs.py runs GPAW; home.cjs, open.cjs and pages.cjs drive a browser);

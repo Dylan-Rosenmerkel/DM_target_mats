@@ -60,6 +60,7 @@ def test_dark_photon_cross_section():
 
 def test_rate_stays_below_the_sum_rule_limit():
     """Causality and electron number bound every rate (exploration/physics/sum_rule_bound.py)."""
+    pytest.importorskip('matplotlib')  # the script of the study makes a figure too
     import importlib.util
     import pathlib
 
