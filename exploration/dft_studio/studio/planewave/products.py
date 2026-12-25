@@ -88,7 +88,7 @@ class Grid:
         x = scf.halves(x, len(m))
         reach, numbers = self._numbers(m)
         out = np.zeros((x.shape[1], np.prod(2 * reach + 1)), np.float32 if self.half else np.complex64)
-        out[:, numbers] = x.T
+        out[:, numbers] = x.T.real if self.half else x.T
         return self.values(out, reach).reshape(-1, self.parts, *self.shape)
 
     def unboxed(self, y, m):

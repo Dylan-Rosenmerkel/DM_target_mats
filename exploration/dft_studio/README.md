@@ -91,7 +91,7 @@ Spin–orbit coupling: without, with, or both side by side.
 | | GPAW | Quantum ESPRESSO | Built-in engine | ABINIT | VASP |
 |---|---|---|---|---|---|
 | Runs from Studio | yes | yes | yes | yes | writes the inputs, reads the results |
-| Functionals (41 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 26 | 7 | 34 in the inputs |
+| Functionals (44 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 35, and combinations of parts from libxc | 7 | 38 in the inputs |
 
 ## How it is built
 
@@ -164,7 +164,7 @@ To add a program, write `engines/<name>.py` with `build(job)` returning the file
 
 What was checked, and against what:
 
-- 39 of the 41 ready-made functionals were run on silicon in every program that offers them except VASP
+- 42 of the 44 ready-made functionals were run on silicon in the programs that offer them, except in VASP and where Quantum ESPRESSO would need libxc
   (`data/functional_tests.json`); combinations that fail are marked and explained on the Methods page. The two with a
   Hubbard U have no silicon test, because silicon has no such electrons.
 - Every part that can be chosen from libxc was run once on silicon with GPAW (`data/libxc_tests.json`). That shows it runs
@@ -175,6 +175,10 @@ What was checked, and against what:
 - The same with spin-orbit coupling and fully relativistic files: Si, GaAs, InP, PbTe, Bi₂Te₃ and Sn agree within 0.002 meV per atom, bands within
   0.07 meV. Functionals, silicon: PBE and WC through libxc within 0.02 meV per atom, PW91 and BLYP 0.0001, TPSS 0.02, M06-L 0.12, vdW-DF2,
   vdW-DF-cx and optB88-vdW 0.15, rev-vdW-DF2 0.5; the D3 terms agree to six digits. BEEF-vdW differs by 3 meV per atom, and we do not know why.
+- rVV10 has its own implementation (`planewave/distant.py`), with the kernel in closed form instead of a table. It differs from pw.x by 0.25 meV per atom
+  in silicon and 0.17 in GaAs, bands by 0.2 meV. In silicon 0.17 meV of that come from the 20 values of q between which pw.x interpolates and 0.09 from its
+  table, which ends at 100 bohr: with the same choices the two agree within 0.02 meV. The partners PBE+rVV10L, SCAN+rVV10 and r2SCAN+rVV10 use the constants
+  of their papers; pw.x cannot run them as distributed here, so they are checked part by part.
 - Its stress against differences of its own energies, all six components in a crystal without symmetry, for PBE, TPSS, vdW-DF2, D3, a metal and
   spin-orbit coupling: within 0.0005 GPa. Against pw.x: AlP within 0.0004 GPa, BeO 0.0015 (at 45 Hartree). Relaxed cells: silicon 5.4688 Å in both,
   rutile TiO₂ 4.638 and 2.963 Å against 4.637 and 2.963. Silicon, bulk modulus 97.04 GPa against 97.06, shear 63.5 against 63.7, highest vibration

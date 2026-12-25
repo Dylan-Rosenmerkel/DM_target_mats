@@ -107,6 +107,34 @@
     "result": "gap 7.871 eV",
     "seconds": 29.1
    }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.618 eV",
+    "seconds": 14.0
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.503 eV",
+    "seconds": 11.5
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.660 eV",
+    "seconds": 14.5
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.684 eV",
+    "seconds": 16.6
+   }
   }
  },
  "optics": {
@@ -316,6 +344,11 @@
     "ok": true,
     "result": "gap 0.566 eV",
     "seconds": 22.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.434 eV",
+    "seconds": 10.0
    }
   },
   "vdW-DF3-opt1": {
@@ -403,6 +436,27 @@
     "ok": true,
     "result": "gap 7.870 eV",
     "seconds": 104.1
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.389 eV",
+    "seconds": 9.5
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.535 eV",
+    "seconds": 11.0
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 0.580 eV",
+    "seconds": 12.1
    }
   }
  },
@@ -978,6 +1032,11 @@
     "ok": true,
     "result": "highest frequency 72.4 meV",
     "seconds": 11.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 72.6 meV",
+    "seconds": 3.5
    }
   },
   "vdW-DF3-opt1": {
@@ -1048,6 +1107,27 @@
     "ok": true,
     "result": "highest frequency 79.8 meV",
     "seconds": 23.0
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 72.4 meV",
+    "seconds": 3.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 72.8 meV",
+    "seconds": 3.5
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 73.4 meV",
+    "seconds": 5.0
    }
   }
  },
@@ -1217,6 +1297,11 @@
     "ok": true,
     "result": "bulk modulus 121 GPa",
     "seconds": 33.6
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 122 GPa",
+    "seconds": 17.0
    }
   },
   "vdW-DF3-opt1": {
@@ -1295,6 +1380,27 @@
     "result": "bulk modulus 124 GPa",
     "seconds": 212.1
    }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 12.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 120 GPa",
+    "seconds": 35.1
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 120 GPa",
+    "seconds": 38.1
+   }
   }
  },
  "eos": {
@@ -1355,6 +1461,34 @@
     "ok": true,
     "result": "a 5.6014 A, B 84 GPa",
     "seconds": 5.5
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6197 A, B 80 GPa",
+    "seconds": 10.5
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6019 A, B 81 GPa",
+    "seconds": 9.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5801 A, B 86 GPa",
+    "seconds": 13.5
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5806 A, B 86 GPa",
+    "seconds": 20.1
    }
   }
  },
@@ -1597,6 +1731,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 17.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 12.5
    }
   },
   "TPSS": {
@@ -1617,6 +1756,27 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 143.1
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 12.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.042 A",
+    "seconds": 35.1
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 32.1
    }
   }
  },
@@ -1659,6 +1819,34 @@
     "ok": true,
     "result": "cutoff 300 eV or more",
     "seconds": 2.0
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 8.5
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 6.5
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 9.5
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 13.6
    }
   }
  },

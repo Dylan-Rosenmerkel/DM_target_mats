@@ -13,6 +13,8 @@ import sys
 
 import numpy as np
 
+from .distant import RVV10
+
 LDA, GGA, META = 1, 2, 4  # families
 HYBRID = {32: GGA, 64: META, 128: LDA}  # with exact exchange, and what the rest of them is
 HAS_ENERGY, HAS_POTENTIAL, NONLOCAL, NEEDS_LAPLACIAN = 1 << 0, 1 << 1, 1 << 10, 1 << 15  # flags
@@ -154,7 +156,8 @@ class Distant:
 
 class Library:
     """A weighted sum of functionals: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE' or 'GGA_X_RPW86+LDA_C_PW+VDW_DF2'. The constants of a part can
-    be changed: 'HYB_GGA_XC_HSE06(_beta=0.3)' has 30 % of exact exchange instead of 25 %."""
+    be changed: 'HYB_GGA_XC_HSE06(_beta=0.3)' has 30 % of exact exchange instead of 25 %, 'MGGA_X_R2SCAN+MGGA_C_R2SCAN+RVV10(b=11.95)' the partner
+    of r2SCAN for the attraction between distant electrons (distant.py)."""
 
     def __init__(self, name):
         self.parts = []
@@ -167,7 +170,12 @@ class Library:
             for given in (m[3] or '').split(',') if m[3] else ():
                 key, _, value = given.partition('=')
                 constants[key] = float(value)  # a ValueError if it is not a number
-            here = Distant(part) if part in Distant.KINDS else Part(part, constants)
+            if part in Distant.KINDS:
+                here = Distant(part)
+            elif part == 'RVV10':
+                here = RVV10(**constants)
+            else:
+                here = Part(part, constants)
             self.parts.append((float(m[1] or 1), here))
         self.tau = any(p.tau for _, p in self.parts)
         # exact exchange: (share of all of it, share of the part at short distance, omega) as in exchange.Coulomb, or None

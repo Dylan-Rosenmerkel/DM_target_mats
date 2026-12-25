@@ -9,7 +9,9 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pseudo_files
 import pytest
+from ase import Atoms
 
+from studio import tools
 from studio.planewave import exchange, library
 from studio.planewave import functionals as F
 from studio.planewave.calculation import GPA, Calculation
@@ -207,6 +209,9 @@ def test_pairs_of_momenta_that_are_equal_are_done_once(coupled, spinor):
     r = ground_state(c, (3, 3, 3), tol=1e-11)
     own, pairs = check_all_at_once(c, (3, 3, 3), r)
     assert min(len(x) for x in own) > 1 and len(pairs) < 27 * len(r['k']) / 4
+    if not spinor:  # the estimate of the time counts them without the engine
+        at = Atoms('Si2', cell=c.cell, scaled_positions=c.places, pbc=True)
+        assert len(pairs) == tools.ibz_pairs(at, (3, 3, 3))
     # what the pairs stand for is the whole sum of each momentum
     assert sum(here + there for *_, here, there in pairs) == 27 * len(r['k'])
     # not a crystal with an inversion centre at the origin, nor one with a rotation

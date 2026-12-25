@@ -151,9 +151,15 @@ def library_parts(p):
 def kinetic(p):
     """Whether the functional depends on the kinetic energy of the electrons at each point: a meta-GGA, or a sum or a choice from libxc with one."""
     f = functional_of(p)
-    return (
-        f.get('group') == 'Meta-GGA' or f['id'] == 'TB09' or any('MGGA_' in x for x in library_parts(p) or ())
-    )
+    names = (f.get('gpaw') or '', f.get('builtin') or '', *(library_parts(p) or ()))
+    return f.get('group') == 'Meta-GGA' or f['id'] == 'TB09' or any('MGGA_' in x for x in names)
+
+
+def distant(f):
+    """Whether a functional contains the attraction between distant electrons as a double integral over the density, as the family vdW-DF and rVV10 do."""
+    return any(x in (f.get('builtin') or '') for x in ('VDW_DF', 'RVV10')) or (
+        f.get('qe') or ''
+    ).lower().startswith(('vdw-df', 'rvv10', 'beef-vdw'))
 
 
 def knows(engine, functional):

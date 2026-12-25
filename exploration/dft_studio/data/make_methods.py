@@ -468,6 +468,54 @@ add(
     ['Sabatini, Gorni, de Gironcoli, Phys. Rev. B 87, 041108 (2013)', '10.1103/PhysRevB.87.041108'],
     cost=1.5,
     qe='rvv10',
+    vasp={'GGA': 'ML', 'LUSE_VDW': True, 'IVDW_NL': 2, 'BPARAM': 6.3},
+    builtin='GGA_X_RPW86+GGA_C_PBE+RVV10',
+)
+add(
+    'PBE+rVV10L',
+    V,
+    2017,
+    NLR
+    + 'PBE with the term of rVV10, with a constant fitted to layered crystals.',
+    NL,
+    ['Band gaps (same as PBE)', 'Molecules: the fit is one for layered crystals'],
+    SMALL,
+    'like PBE inside a layer; the layers of graphite and h-BN are 2-4 % too far apart',
+    ['Peng, Perdew, Phys. Rev. B 95, 081105 (2017)', '10.1103/PhysRevB.95.081105'],
+    cost=1.5,
+    vasp={'GGA': 'PE', 'LUSE_VDW': True, 'IVDW_NL': 2, 'BPARAM': 10.0},
+    builtin='GGA_X_PBE+GGA_C_PBE+RVV10(b=10)',
+)
+add(
+    'SCAN+rVV10',
+    V,
+    2016,
+    NLR + 'SCAN describes the neighbours, the term of rVV10 the distant electrons.',
+    [*NL, 'Strong bonds and layers in the same crystal'],
+    [
+        'Final band gaps: still too small',
+        'Too coarse cutoffs: SCAN needs fine settings. r2SCAN+rVV10 is easier',
+    ],
+    '25-35 % too small',
+    'within about 1 %; the layers of graphite and h-BN are 1-3 % too close',
+    ['Peng et al., Phys. Rev. X 6, 041005 (2016)', '10.1103/PhysRevX.6.041005'],
+    cost=5,
+    vasp={'METAGGA': 'SCAN', 'LUSE_VDW': True, 'BPARAM': 15.7},
+    builtin='MGGA_X_SCAN+MGGA_C_SCAN+RVV10(b=15.7)',
+)
+add(
+    'r2SCAN+rVV10',
+    V,
+    2022,
+    NLR + 'r2SCAN describes the neighbours, the term of rVV10 the distant electrons.',
+    [*NL, 'Strong bonds and layers in the same crystal', 'Vibrations of layered crystals'],
+    ['Final band gaps: still too small'],
+    '25-35 % too small',
+    'within about 1 %; the layers of graphite and h-BN are 1-3 % too close',
+    ['Ning et al., arXiv:2204.11717 (2022)', '10.48550/arXiv.2204.11717'],
+    cost=5,
+    vasp={'METAGGA': 'R2SCAN', 'LUSE_VDW': True, 'BPARAM': 11.95},
+    builtin='MGGA_X_R2SCAN+MGGA_C_R2SCAN+RVV10(b=11.95)',
 )
 add(
     'BEEF-vdW',
@@ -780,4 +828,8 @@ add(
 )
 with open(os.path.join(HERE, 'functionals.json'), 'w', encoding='utf-8') as f:
     json.dump(R, f, indent=0, ensure_ascii=False)
-print(len(R), 'functionals;', {e: sum(1 for r in R if r[e]) for e in ('gpaw', 'qe', 'builtin', 'abinit', 'vasp')})
+print(
+    len(R),
+    'functionals;',
+    {e: sum(1 for r in R if r[e]) for e in ('gpaw', 'qe', 'builtin', 'abinit', 'vasp')},
+)

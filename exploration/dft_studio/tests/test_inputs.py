@@ -500,6 +500,59 @@ def test_symmetry_is_off_for_functionals_of_the_kinetic_energy(si, functional, o
     assert workflow.momenta(si, q['params']) == (32 if off else 8)  # for the estimate of the time
 
 
+def test_functionals_of_the_kinetic_energy():
+    found = {f['id'] for f in M.FUNCTIONALS if M.kinetic({'functional': f['id']})}
+    assert found == {
+        'r2SCAN',
+        'SCAN',
+        'TPSS',
+        'revTPSS',
+        'M06-L',
+        'mBEEF',
+        'TB09',
+        'SCAN+rVV10',
+        'r2SCAN+rVV10',
+    }
+
+
+@pytest.mark.parametrize(
+    'functional, engine, said',
+    [
+        ('vdW-DF2', 'qe', 'GPAW and the built-in engine can'),
+        ('rVV10', 'qe', 'The built-in engine can'),
+        ('BEEF-vdW', 'qe', 'cannot combine'),
+        ('PBE+D3', 'qe', None),
+        ('rVV10', 'builtin', None),
+        ('vdW-DF2', 'gpaw', None),
+    ],
+)
+def test_attraction_of_distant_electrons_with_spin_orbit_coupling(si, functional, engine, said):
+    """pw.x 7.6 stops with 'vdW-DF not available for noncollinear spin case'."""
+    q = {
+        **advisor.advise(si, 'scf', 'quick')['params'],
+        'engine': engine,
+        'functional': functional,
+        'soc': True,
+    }
+    errors = [x['text'] for x in advisor.validate(si, q, 'scf') if 'spin-orbit coupling with' in x['text']]
+    assert len(errors) == (said is not None) and all(said in x for x in errors)
+    assert not any(
+        'spin-orbit coupling with' in x['text'] for x in advisor.validate(si, {**q, 'soc': False}, 'scf')
+    )
+
+
+def test_functionals_for_the_distance_of_layers():
+    """Those with an attraction between distant electrons are suited to it, all others are not."""
+    at = S.primitive(S.from_dict(library.get('cur-BN-hbn')))
+    advice = advisor.advise(at, 'relax', 'standard')['functionals']
+    for f in M.functionals():
+        fit = advice[f['id']]['fit']
+        if fit != 'no' and (f.get('disp') or M.distant(f)):
+            assert fit in ('best', 'good'), f['id']
+    assert {advice[x]['fit'] for x in ('PBE+rVV10L', 'r2SCAN+rVV10', 'optPBE-vdW')} == {'good'}
+    assert advice['PBE']['fit'] == 'avoid'
+
+
 @pytest.mark.parametrize('goal', ['scf', 'relax', 'dfpt'])
 def test_d3_is_a_sum_over_pairs_everywhere(si, goal):
     """pw.x adds triples of atoms unless told otherwise, 14 meV per atom in silicon; GPAW and VASP do not."""
@@ -1035,3 +1088,11 @@ def test_one_atom_has_no_vibrations(goal):
     for at, n, refused in ((bulk('Al'), 1, True), (bulk('Al'), 2, False), (bulk('Si'), 1, False)):
         p = {**advisor.advise(at, goal, 'quick')['params'], 'options': {'supercell': [n, n, n]}}
         assert any(x['text'].startswith(text) for x in advisor.validate(at, p, goal)) == refused
+
+
+def test_electrons_that_a_program_computes():
+    """All programs keep the 3d shell of gallium. That of arsenic is in the files of Quantum ESPRESSO and of the built-in engine, not in those of GPAW."""
+    gaas = bulk('GaAs', 'zincblende', 5.65)
+    assert [workflow.electrons(gaas, e) for e in ('gpaw', 'qe', 'builtin')] == [18, 28, 28]
+    si = bulk('Si')
+    assert {workflow.electrons(si, e) for e in ('gpaw', 'qe', 'builtin')} == {8}

@@ -1017,7 +1017,7 @@ def _summary(d, j, r):
 
 # ---------------------------------------------------------------- time and memory estimate
 VALENCE = data('valence')  # electrons per atom in the GPAW datasets
-VALENCE_PSEUDO = data('valence_pseudo')  # and in the pseudopotentials of PseudoDojo, which the other programs use
+VALENCE_PSEUDO = data('valence_pseudo')  # the same in the files of PseudoDojo, for the other programs
 COST = read_json(os.path.join(ROOT, 'data', 'cost.json'), {})
 # Time per k-point and step: a * bands * waves * log2(waves) + b * bands^2 * waves (both ns) + c (s); see speed/calibrate.py.
 STEP = {'a': 80.0, 'b': 15.0, 'c': 0.015, 'steps': 10}

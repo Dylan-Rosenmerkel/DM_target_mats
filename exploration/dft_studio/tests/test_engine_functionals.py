@@ -7,7 +7,9 @@ import os
 import numpy as np
 import pseudo_files
 import pytest
+from scipy.integrate import quad
 
+from studio.planewave import distant as distant_electrons
 from studio.planewave import functionals as F
 from studio.planewave import library
 from studio.planewave.crystal import HARTREE, Crystal
@@ -29,6 +31,7 @@ DIAMOND = 5.13 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
 MEV = 1e-3 / HARTREE
 R2SCAN, TPSS = 'MGGA_X_R2SCAN+MGGA_C_R2SCAN', 'MGGA_X_TPSS+MGGA_C_TPSS'
 DF2 = 'GGA_X_RPW86+LDA_C_PW+VDW_DF2'
+VV10 = 'GGA_X_RPW86+GGA_C_PBE+RVV10'
 
 
 @pytest.fixture(scope='module')
@@ -90,6 +93,7 @@ def test_derivatives(name):
         ('HYB_GGA_XC_LC_VV10', 'nonlocal'),
         ('GGA_XC_VV10', 'nonlocal'),
         ('GGA_X_NOBODY', 'not in this version'),
+        ('GGA_X_PBE+RVV10(d=3)', 'no constant d'),
         ('GGA_X_PBE-GGA_C_PBE', 'not the name'),
     ],
 )
@@ -108,9 +112,59 @@ def test_a_missing_library_is_named(monkeypatch):
     assert F.functional('PBE') is not None
 
 
+# ---------------------------------------------------------------- distant electrons
+@pytest.mark.parametrize('a, b', [(0.05, 0.05), (0.05, 0.07), (0.05, 2.0), (2.0, 2.0)])
+def test_the_kernel_of_rvv10(a, b):
+    """In reciprocal space, against its integral over all distances."""
+    G = np.array([0.0, 0.03, 0.7, 3.0])
+
+    def at(g):
+        def f(r):
+            return (
+                -6
+                * np.pi
+                * r
+                * r
+                * np.sinc(g * r / np.pi)
+                / ((a * r * r + 1) * (b * r * r + 1) * ((a + b) * r * r + 2))
+            )
+
+        far = 400 / np.sqrt(a)  # behind it the integrand falls with 1/r^4
+        return quad(f, 0, far, limit=4000, epsabs=1e-9, epsrel=1e-10)[0]
+
+    q = np.unique([a, b])
+    assert np.allclose(distant_electrons.kernel(G, q)[0, -1], [at(g) for g in G], rtol=1e-6, atol=1e-5)
+
+
+def test_derivatives_of_rvv10():
+    size, cell = (15, 16, 18), np.array([[0, 5.0, 5], [5, 0, 5], [5, 5.5, 0]])
+    x, y, z = np.meshgrid(*[2 * np.pi * np.arange(n) / n for n in size], indexing='ij')
+    n = 0.03 + 0.025 * np.cos(x) * np.cos(y + z) + 0.002 * np.sin(z)
+    rng = np.random.default_rng(0)
+    s = (0.05 * n) ** 2 * (1 + rng.random(size)) + 1e-4 * n
+    f, element = distant_electrons.RVV10(b=11.95), abs(np.linalg.det(cell)) / n.size
+    _, by_n, by_s = f(n, s, cell)
+    way, h = rng.normal(size=size), 1e-4
+    slope = (f(n * (1 + h * way), s, cell)[0] - f(n * (1 - h * way), s, cell)[0]) / (2 * h)
+    assert (by_n * way * n).sum() * element == pytest.approx(slope, rel=1e-6)
+    slope = (f(n, s * (1 + h * way), cell)[0] - f(n, s * (1 - h * way), cell)[0]) / (2 * h)
+    assert (by_s * way * s).sum() * element == pytest.approx(slope, rel=1e-6)
+
+
+def test_an_even_gas_has_no_correlation_of_distant_electrons():
+    """The constant part of rVV10 is there for this: without it the uniform gas would get a second correlation energy."""
+    cell = 6.0 * np.eye(3)
+    for b in (6.3, 11.95):
+        f = distant_electrons.RVV10(b=b)
+        for n in (0.003, 0.03):
+            e = f(np.full((8, 8, 8), n), np.zeros((8, 8, 8)), cell)[0] / (n * 216)
+            assert abs(e) < 1e-6
+
+
 # ---------------------------------------------------------------- in a crystal
 @pytest.mark.parametrize(
-    'name, parts, precision', [('TPSS', TPSS, 0.02), pytest.param('vdW-DF2', DF2, 0.2, marks=distant)]
+    'name, parts, precision',
+    [('TPSS', TPSS, 0.02), ('rVV10', VV10, 0.35), pytest.param('vdW-DF2', DF2, 0.2, marks=distant)],
 )
 def test_agrees_with_quantum_espresso(silicon, name, parts, precision):
     """precision: meV per atom. The kernel of the van der Waals term is tabulated differently in the two programs."""
@@ -123,7 +177,7 @@ def test_agrees_with_quantum_espresso(silicon, name, parts, precision):
     assert np.allclose(forces(c, r), want['forces'], rtol=0, atol=5e-5)
 
 
-@pytest.mark.parametrize('parts', [R2SCAN, pytest.param(DF2, marks=distant)])
+@pytest.mark.parametrize('parts', [R2SCAN, VV10, pytest.param(DF2, marks=distant)])
 def test_forces_are_the_slope_of_the_energy(cored, parts):
     """With inner electrons, whose kinetic energy counts as well. The cutoff is higher than elsewhere, because the points of the grid must not be felt."""
     direction, h = np.array([0.3, -0.5, 0.8]), 0.004

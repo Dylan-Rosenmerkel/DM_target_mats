@@ -213,6 +213,7 @@ VASP_META = {
     'MBJ': 'TB09',
 }
 VASP_VDW = {'CX': 'vdW-DF-cx', 'BO': 'optB88-vdW', 'OR': 'optPBE-vdW', 'RE': 'vdW-DF', 'ML': 'vdW-DF2'}
+VASP_RVV10 = {'SCAN': 15.7, 'R2SCAN': 11.95}  # BPARAM of rVV10 that was fitted to each
 VASP_D = {
     1: 'D2',
     10: 'D2',
@@ -273,8 +274,14 @@ def vasp_functional(p, titles):
         added, said = ['U'], ', LDAU'
     if ivdw := int(f('IVDW')):
         added, said = [*added, VASP_D.get(ivdw, '?')], said + f', IVDW = {ivdw}'
+    b = f('BPARAM', 6.3)
     if meta and p.get('LUSE_VDW') is True:
-        added, said = [*added, 'rVV10'], said + ', LUSE_VDW'
+        fits = (
+            f('IVDW_NL', 2) == 2
+            and abs(b - VASP_RVV10.get(meta, 0)) < 1e-3
+            and abs(f('CPARAM', 0.0093) - 0.0093) < 1e-6
+        )
+        added, said = [*added, 'rVV10' if fits else '?'], said + f', LUSE_VDW, BPARAM = {b:g}'
 
     def answer(name, text):
         return known('+'.join([name, *added])) if name else None, text + said
@@ -298,6 +305,9 @@ def vasp_functional(p, titles):
         name = VASP_VDW.get(gga)
         if gga == 'MK':
             name = 'optB86b-vdW' if abs(f('PARAM2') - 1) < 1e-3 else 'rev-vdW-DF2'
+        if f('IVDW_NL', 1) == 2:
+            name = {('ML', 6.3): 'rVV10', ('PE', 10.0): 'PBE+rVV10L'}.get((gga, b))
+            return answer(name, f'van der Waals functional rVV10, GGA = {gga}, BPARAM = {b:g}')
         return answer(name, f'van der Waals functional, GGA = {gga}')
     return answer(base, text)
 

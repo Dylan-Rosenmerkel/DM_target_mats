@@ -1,6 +1,7 @@
 """Tools with a known right answer."""
 
 import importlib.util
+import itertools
 import math
 from pathlib import Path
 
@@ -37,6 +38,31 @@ def test_diffraction_against_pymatgen(gaas):
 def test_k_points_left_by_symmetry(si):
     assert T.ibz(si, [8, 8, 8]) == 29
     assert T.ibz(si, [4, 4, 4]) == 8
+
+
+@pytest.mark.parametrize('name, size', [('si', (3, 3, 3)), ('gaas', (2, 2, 2)), ('layers', (3, 3, 2))])
+def test_pairs_of_k_points_left_by_symmetry(name, size, request):
+    """Against going through all pairs, with the turns of the lattice that leave the crystal as it is and with time running backwards."""
+    at = (
+        request.getfixturevalue(name)
+        if name != 'layers'
+        else S.primitive(S.from_dict(library.get('cur-BN-hbn')))
+    )
+    turns = {
+        tuple(R.ravel())
+        for R in S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers))['rotations']
+    }
+    turns = [s * np.reshape(R, (3, 3)) for R in turns for s in (1, -1)]
+    grid = list(itertools.product(*[range(n) for n in size]))
+    left = {(a, b) for a in grid for b in grid}
+    classes = 0
+    while left:
+        a, b = left.pop()
+        classes += 1
+        for R in turns:
+            x, y = (tuple(np.rint(np.array(q) / size @ R * size).astype(int) % size) for q in (a, b))
+            left -= {(x, y), (y, x)}
+    assert T.ibz_pairs(at, size) == classes
 
 
 def test_intrinsic_silicon():

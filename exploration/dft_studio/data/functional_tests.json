@@ -531,6 +531,11 @@
    "ok": true,
    "gap": 0.726,
    "seconds": 6.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.572,
+   "seconds": 11.5
   }
  },
  "vdW-DF3-opt1": {
@@ -564,6 +569,27 @@
    "ok": true,
    "gap": 1.476,
    "seconds": 6.5
+  }
+ },
+ "PBE+rVV10L": {
+  "builtin": {
+   "ok": true,
+   "gap": 0.475,
+   "seconds": 12.0
+  }
+ },
+ "SCAN+rVV10": {
+  "builtin": {
+   "ok": true,
+   "gap": 0.626,
+   "seconds": 11.5
+  }
+ },
+ "r2SCAN+rVV10": {
+  "builtin": {
+   "ok": true,
+   "gap": 0.657,
+   "seconds": 14.1
   }
  }
 }

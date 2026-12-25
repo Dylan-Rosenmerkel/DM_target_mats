@@ -216,7 +216,7 @@ Functionals form a ladder. Each step uses more information about the density, co
 ## In short
 
 - Structure and vibrations of a solid: **PBEsol**, or **r2SCAN** if you can afford it.
-- Layered crystals, molecular crystals, MOFs: **PBE+D3** or **rev-vdW-DF2**.
+- Layered crystals, molecular crystals, MOFs: **PBE+D3** or **rev-vdW-DF2**. **r2SCAN+rVV10** also improves the strong bonds inside the layers, at a few times the cost (built-in engine, VASP).
 - Gap of a semiconductor: **TB09** for a quick answer, **HSE06** for a better founded one.
 - Comparison with the literature: whatever the literature used, usually **PBE**.
 - Transition-metal oxides: **PBE+U** or **HSE06**.
@@ -317,7 +317,7 @@ A cell with a low cutoff gains plane waves when it grows. The engine adds the pr
 
 LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, the van der Waals functionals and hybrids such as HSE06 and PBE0, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE, RPBE and PBE0 comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
 
-For silicon the energies of this engine and Quantum ESPRESSO agree within 0.001 meV per atom with PBE0 and within 0.02 meV with TPSS. With vdW-DF2 they differ by 0.1 meV, because the two programs tabulate the van der Waals term differently.
+For silicon the energies of this engine and Quantum ESPRESSO agree within 0.001 meV per atom with PBE0 and within 0.02 meV with TPSS. With vdW-DF2 they differ by 0.1 meV and with rVV10 by 0.25 meV, because the programs compute the van der Waals term with different tables.
 
 GPAW treats the inner electrons differently, so a comparison with it tests the pseudopotentials as well. For Si, C, GaAs, MgO and LiF:
 

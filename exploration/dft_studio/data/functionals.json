@@ -712,8 +712,109 @@
 "gpaw": null,
 "qe": "rvv10",
 "abinit": null,
-"vasp": null,
-"builtin": null
+"vasp": {
+"GGA": "ML",
+"LUSE_VDW": true,
+"IVDW_NL": 2,
+"BPARAM": 6.3
+},
+"builtin": "GGA_X_RPW86+GGA_C_PBE+RVV10"
+},
+{
+"id": "PBE+rVV10L",
+"name": "PBE+rVV10L",
+"group": "Van der Waals",
+"year": 2017,
+"short": "Van der Waals attraction computed from the density itself, no empirical atom pairs. PBE with the term of rVV10, with a constant fitted to layered crystals.",
+"use": [
+"Layered and van der Waals crystals (tetradymites, dichalcogenides)",
+"Weakly bound interfaces"
+],
+"avoid": [
+"Band gaps (same as PBE)",
+"Molecules: the fit is one for layered crystals"
+],
+"gap": "40-50 % too small",
+"lattice": "like PBE inside a layer; the layers of graphite and h-BN are 2-4 % too far apart",
+"ref": [
+"Peng, Perdew, Phys. Rev. B 95, 081105 (2017)",
+"10.1103/PhysRevB.95.081105"
+],
+"cost": 1.5,
+"gpaw": null,
+"qe": null,
+"abinit": null,
+"vasp": {
+"GGA": "PE",
+"LUSE_VDW": true,
+"IVDW_NL": 2,
+"BPARAM": 10.0
+},
+"builtin": "GGA_X_PBE+GGA_C_PBE+RVV10(b=10)"
+},
+{
+"id": "SCAN+rVV10",
+"name": "SCAN+rVV10",
+"group": "Van der Waals",
+"year": 2016,
+"short": "Van der Waals attraction computed from the density itself, no empirical atom pairs. SCAN describes the neighbours, the term of rVV10 the distant electrons.",
+"use": [
+"Layered and van der Waals crystals (tetradymites, dichalcogenides)",
+"Weakly bound interfaces",
+"Strong bonds and layers in the same crystal"
+],
+"avoid": [
+"Final band gaps: still too small",
+"Too coarse cutoffs: SCAN needs fine settings. r2SCAN+rVV10 is easier"
+],
+"gap": "25-35 % too small",
+"lattice": "within about 1 %; the layers of graphite and h-BN are 1-3 % too close",
+"ref": [
+"Peng et al., Phys. Rev. X 6, 041005 (2016)",
+"10.1103/PhysRevX.6.041005"
+],
+"cost": 5,
+"gpaw": null,
+"qe": null,
+"abinit": null,
+"vasp": {
+"METAGGA": "SCAN",
+"LUSE_VDW": true,
+"BPARAM": 15.7
+},
+"builtin": "MGGA_X_SCAN+MGGA_C_SCAN+RVV10(b=15.7)"
+},
+{
+"id": "r2SCAN+rVV10",
+"name": "r2SCAN+rVV10",
+"group": "Van der Waals",
+"year": 2022,
+"short": "Van der Waals attraction computed from the density itself, no empirical atom pairs. r2SCAN describes the neighbours, the term of rVV10 the distant electrons.",
+"use": [
+"Layered and van der Waals crystals (tetradymites, dichalcogenides)",
+"Weakly bound interfaces",
+"Strong bonds and layers in the same crystal",
+"Vibrations of layered crystals"
+],
+"avoid": [
+"Final band gaps: still too small"
+],
+"gap": "25-35 % too small",
+"lattice": "within about 1 %; the layers of graphite and h-BN are 1-3 % too close",
+"ref": [
+"Ning et al., arXiv:2204.11717 (2022)",
+"10.48550/arXiv.2204.11717"
+],
+"cost": 5,
+"gpaw": null,
+"qe": null,
+"abinit": null,
+"vasp": {
+"METAGGA": "R2SCAN",
+"LUSE_VDW": true,
+"BPARAM": 11.95
+},
+"builtin": "MGGA_X_R2SCAN+MGGA_C_R2SCAN+RVV10(b=11.95)"
 },
 {
 "id": "BEEF-vdW",

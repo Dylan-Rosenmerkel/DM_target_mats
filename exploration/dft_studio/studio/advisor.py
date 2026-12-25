@@ -727,9 +727,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             (
                 vdw
                 and goal in ('relax', 'eos', 'phonons', 'heat', 'conduct', 'elastic')
-                and (
-                    r.get('disp') or r['id'].startswith(('vdW', 'optB', 'rev-vdW', 'BEEF', 'SCAN+rVV', 'rVV'))
-                )
+                and (r.get('disp') or M.distant(r))
             )
             or r['id'] == 'r2SCAN'
             and goal in ('relax', 'eos', 'bands', 'scf', 'phonons', 'heat', 'conduct', 'elastic', 'stability')
@@ -900,6 +898,14 @@ def validate(at, p, goal):
     if p.get('soc') and M.kinetic(p) and en['id'] == 'qe':
         E(
             'Quantum ESPRESSO cannot combine spin-orbit coupling with a meta-GGA. Use GPAW or the built-in engine, or switch spin-orbit off.'
+        )
+    if p.get('soc') and M.distant(f) and en['id'] == 'qe':
+        names = {'gpaw': 'GPAW', 'builtin': 'the built-in engine'}
+        can = ' and '.join(names[e['id']] for e in M.ENGINES if e['id'] in names and M.knows(e, f))
+        E(
+            f'Quantum ESPRESSO cannot combine spin-orbit coupling with {f["name"]}. '
+            + (f'{can[0].upper()}{can[1:]} can. ' if can else '')
+            + 'PBE+D3 also describes layers and works with it in every program that has it.'
         )
     if M.kinetic(p) and en['id'] in ('qe', 'builtin'):
         W(

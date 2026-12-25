@@ -268,7 +268,16 @@ def test_magnetic_edges(si):
         ({'GGA': 'LIBXC', 'LIBXC1': 106, 'LIBXC2': 131}, [], 'BLYP'),
         ({'GGA': 'LIBXC', 'LIBXC1': 'GGA_X_B88'}, [], None),
         # Studio must not drop what it does not know in this combination
-        ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True}, [], None),
+        (
+            {'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True},
+            [],
+            None,
+        ),  # the constant of rVV10 is not the one fitted to SCAN
+        ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'BPARAM': 15.7}, [], 'SCAN+rVV10'),
+        ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True, 'BPARAM': 15.7, 'IVDW_NL': 1}, [], None),
+        ({'GGA': 'ML', 'LUSE_VDW': True}, [], 'vdW-DF2'),
+        ({'GGA': 'ML', 'LUSE_VDW': True, 'IVDW_NL': 2}, [], 'rVV10'),
+        ({'GGA': 'PE', 'LUSE_VDW': True, 'IVDW_NL': 2}, [], None),
         ({'GGA': 'PE', 'METAGGA': 'R2SCAN', 'IVDW': 13}, [], None),
         ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LDAU': True}, [], None),
         ({'GGA': 'PE', 'LDAU': True, 'IVDW': 12}, [], None),
