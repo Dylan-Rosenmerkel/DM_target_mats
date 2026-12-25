@@ -11,8 +11,15 @@ import contact_hse as H                                         # noqa: E402
 def test_inputs_share_mesh_and_bands():
     t = H.inputs(['Si'] * 8, [(0, 0, i / 8) for i in range(8)], 11.0, 60, 16)
     for x in t.values():
-        assert '2 2 1 0 0 0' in x and 'nbnd=20' in x and "disk_io='low'" in x
+        assert '2 2 1 0 0 0' in x and 'nbnd=22' in x and "disk_io='low'" in x
     assert "input_dft='hse', nqx1=2, nqx2=2, nqx3=1" in t['hse'] and 'x_gamma_extrapolation=.false.' in t['hse'] and "startingpot='file'" in t['hse'] and 'hse' not in t['pbe']
+
+
+def test_film_without_pbe_gap_uses_smearing():
+    t = H.inputs(['Si'] * 8, [(0, 0, i / 8) for i in range(8)], 11.0, 60, 16, smear=True)
+    assert all("occupations='smearing'" in x and 'degauss=0.002' in x for x in t.values())
+    c, sym, frac = H.M.cell('InAs', 'III', 6.926, 9, 9, 'GaP', False, 'GaP', True)
+    assert len(sym) == 40 and sym[20:24] == ['P', 'P', 'Ga', 'In'] and sym[24:26] == ['As', 'As'] and sym[-2:] == ['Si', 'Ga'] and sum(H.C.ZV[x] for x in sym) % 2 == 0
 
 
 def test_pair_undoes_a_swap():
