@@ -263,8 +263,9 @@ def test_the_copy_in_the_app_is_complete(tmp_path):
     """Studio starts from the files that go into the app, away from the repository."""
     build.source(str(tmp_path / 'source'))
     code = (
-        'import json; from studio import server; b = server.boot(); s = server.speed(); '
-        'print(json.dumps([len(b["materials"]), len(b["examples"]), len(b["packages"]), len(s)]))'
+        'import json, os; from studio import server; b = server.boot(); s = server.speed(); '
+        'print(json.dumps([len(b["materials"]), len(b["examples"]), len(b["packages"]), len(s)]), flush=True); '
+        'os._exit(0)'  # as Studio ends: a thread in the background may still be inside a compiled library
     )
     env = dict(os.environ, DFT_STUDIO_DIR=str(tmp_path / 'runs'))
     env.pop('PYTHONPATH', None)

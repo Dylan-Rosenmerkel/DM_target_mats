@@ -119,20 +119,26 @@ def infrared(folder, d, gamma=None, n=1600):
         eps(w) = eps_inf + (4 pi e^2 / V) sum_m S_m / (w_m^2 - w^2 - i w g_m),   S_m = |sum_j Z*_j e_jm / sqrt(M_j)|^2
 
     gamma: line width as a fraction of the frequency (default 1 %). Longitudinal frequencies come from phonopy with the direction-dependent term."""
-    from .analysis import _phonon
+    from .analysis import vibrations
 
-    ph = _phonon(folder)
+    with vibrations(folder) as ph:
+        return _infrared(ph, d, gamma, n)
+
+
+def _infrared(ph, d, gamma, n):
     u = ph.unitcell
     mass = np.array(u.masses)
     Z, e8 = np.array(d['born']), np.array(d['eps_inf'])
     V = abs(np.linalg.det(np.array(u.cell)))
     nac, ph.nac_params = ph.nac_params, None  # transverse modes: without the long-range field
-    D = ph.dynamical_matrix
-    D.run([0, 0, 0])
-    lam, e = np.linalg.eigh(np.array(D.dynamical_matrix))
+    try:
+        D = ph.dynamical_matrix
+        D.run([0, 0, 0])
+        lam, e = np.linalg.eigh(np.array(D.dynamical_matrix))
+    finally:
+        ph.nac_params = nac
     unit = 15.633302 * 4.135667696e-3  # phonopy's THz conversion -> eV
     w = np.sign(lam) * np.sqrt(np.abs(lam)) * unit
-    ph.nac_params = nac
     e = e.T.reshape(len(w), len(mass), 3)
     p = np.einsum(
         'jab,mjb->ma', Z, e / np.sqrt(mass)[:, None]
@@ -225,17 +231,19 @@ def table(folder):
     """The stored W(q + G, w) of a TDDFT run: {w, q [n,3] 1/A, weight [n], kernels {name: [n, w]}, ops [m,3,3]}."""
     p = os.path.join(folder, 'loss_q.npz')
     k = (p, os.path.getmtime(p))
-    if k not in _Q:
-        _Q.clear()
+    t = _Q.get(k)
+    if t is None:
         with np.load(p) as z:
-            _Q[k] = {
+            t = {
                 'w': z['w'].astype(float),
                 'q': z['q'].astype(float),
                 'weight': z['weight'].astype(float),
                 'ops': z['ops'].astype(float) if 'ops' in z.files else np.eye(3)[None],
                 'kernels': {n: np.maximum(z[n].astype(float), 0) for n in z.files if n in KERNEL},
             }
-    return _Q[k]
+        _Q.clear()
+        _Q[k] = t
+    return t
 
 
 def radial(t, kernel, spacing):

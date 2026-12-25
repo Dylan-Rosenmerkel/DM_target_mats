@@ -3,8 +3,10 @@
 Every function takes plain lists/dicts (results.json) and returns plain lists/dicts. Units: eV, Angstrom, GPa, K unless the key says otherwise.
 Formulas are written out next to the code; tests/test_analysis.py checks them against closed-form cases and textbook values."""
 
+import contextlib
 import math
 import os
+import threading
 
 import numpy as np
 from ase import Atoms
@@ -322,29 +324,37 @@ def _christoffel(C, n, rho):
 
 
 # ---------------------------------------------------------------- phonons (phonopy)
-_PH = {}
-PHONONS = 2  # to be raised when phonons() computes something new, so that no older answer is shown
+_PH, _PH_LOCK = {}, threading.RLock()
+PHONONS = 3  # to be raised when phonons() computes something new, so that no older answer is shown
 
 
-def _phonon(folder):
+@contextlib.contextmanager
+def vibrations(folder):
+    """The phonopy object of a run, for one request at a time: it keeps its settings and its last answer inside, and two requests at the same
+    moment would read the answers of each other."""
     import phonopy
 
     p = os.path.join(folder, 'phonopy.yaml')
     k = (p, os.path.getmtime(p))
-    if k not in _PH:
-        _PH.clear()
-        _PH[k] = phonopy.load(p, log_level=0, primitive_matrix='P', symmetrize_fc=False)
-    return _PH[k]
+    with _PH_LOCK:
+        if k not in _PH:
+            _PH.clear()
+            _PH[k] = phonopy.load(p, log_level=0, primitive_matrix='P', symmetrize_fc=False)
+        yield _PH[k]
 
 
 def phonons(folder, npoints=140):
     """Dispersion, density of states and thermal functions; kept in phonons.json."""
     version = [PHONONS, fingerprint(os.path.join(folder, 'phonopy.yaml'))]
-    return stored(folder, 'phonons.json', version, lambda: _phonons(folder, npoints))
+
+    def make():
+        with vibrations(folder) as ph:
+            return _phonons(ph, npoints)
+
+    return stored(folder, 'phonons.json', version, make)
 
 
-def _phonons(folder, npoints):
-    ph = _phonon(folder)
+def _phonons(ph, npoints):
     u = ph.unitcell
     T2E = 4.135667696  # THz -> meV
     at = Atoms(u.symbols, scaled_positions=u.scaled_positions, cell=u.cell, pbc=True)
@@ -464,8 +474,9 @@ def swing(ph, T):
 
 def mode(folder, q, band):
     """One vibration for the 3D viewer: complex displacement of each atom (largest = 1), frequency in meV."""
-    ph = _phonon(folder)
-    f, e = ph.get_frequencies_with_eigenvectors(np.array(q, float))
+    with vibrations(folder) as ph:
+        ph.run_qpoints([np.array(q, float)], with_eigenvectors=True)
+        f, e = np.array(ph.qpoints.frequencies)[0], np.array(ph.qpoints.eigenvectors)[0]
     u = e[:, int(band)].reshape(-1, 3) / np.sqrt(np.array(ph.unitcell.masses))[:, None]
     u /= np.abs(u).max()
     return {

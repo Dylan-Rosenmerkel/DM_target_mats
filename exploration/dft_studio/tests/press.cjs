@@ -41,8 +41,9 @@ const PAGES = [
 const HELD =
   /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?|bring_back|keep_rate|forget_rate)/;
 const SKIP = /^(Start|Stop|Delete|Remove|Get the|Search$|Asking|Relax these|Undo|Close)/;
-/* right answers to a button that was pressed with nothing filled in, or where it makes no sense */
-const FAIR = /^(First paste or build|That did not work. Choose files first|None of these elements carries)/;
+/* right answers, also to a button that was pressed with nothing filled in, or where it makes no sense */
+const FAIR =
+  /^(Error: )?(Copied$|This browser will tell you|First paste or build|That did not work. Choose files first|None of these elements carries|supercell factors must be at least|"" is not a chemical element)/;
 const MOST = 70; // presses on one page
 
 (async () => {
@@ -71,6 +72,7 @@ const MOST = 70; // presses on one page
     page.on('console', m => {
       /* errors that the page caught arrive as warnings */
       if (HELD.test(m.location().url)) return;
+      if (FAIR.test(m.text()) || /status of 400/.test(m.text())) return; // the page shows the reason, which is judged below
       if (['error', 'warning'].includes(m.type()) && !/held back|GPU|WebGL|GL Driver/.test(m.text()))
         problems.add(`${where}: ${m.text().split('\n')[0]}`);
     });

@@ -517,9 +517,13 @@ def absorption(r, m, model, coupling=1.0):
 # ---------------------------------------------------------------- one-phonon rate from a DFT phonon calculation
 def phonon_modes(folder, qs, dirs):
     """Frequencies (eV) and |sum_j A_j q.e_j / sqrt(m_j)|^2 (natural units) at q = |q| * direction, for all |q| (eV) and directions."""
-    from .analysis import _phonon
+    from .analysis import vibrations
 
-    ph = _phonon(folder)
+    with vibrations(folder) as ph:
+        return _phonon_modes(ph, qs, dirs)
+
+
+def _phonon_modes(ph, qs, dirs):
     u = ph.unitcell
     A = np.array(u.masses)
     mj = A * 931.49410242e6

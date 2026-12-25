@@ -3,13 +3,14 @@
 import json
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
 from ase import units
 from ase.build import bulk
 
-from studio import REPO, analysis, config, edges, heat, runner, server, states, workflow
+from studio import REPO, analysis, config, edges, heat, response, runner, server, states, workflow
 from studio import structures as S
 from studio.engines import qe
 from studio.files import fingerprint, read_json, stored, write_json
@@ -353,8 +354,8 @@ def test_the_shown_vibrations_are_waves_that_the_forces_carry():
     from phonopy.harmonic.force_constants import compact_fc_to_full_fc
 
     folder = os.path.join(config.EXAMPLES, 'example-Si-phonons')
-    ph = analysis._phonon(folder)
-    fc = np.array(ph.force_constants)
+    with analysis.vibrations(folder) as ph:
+        fc = np.array(ph.force_constants)
     if fc.shape[0] != fc.shape[1]:
         fc = np.array(compact_fc_to_full_fc(ph.primitive, fc))
     x = ph.supercell.positions @ np.linalg.inv(ph.primitive.cell)
@@ -368,6 +369,27 @@ def test_the_shown_vibrations_are_waves_that_the_forces_carry():
             omega = m['freq_meV'] * 1e-3 * units._e / units._hbar  # 1/s
             spring = 28.085 * units._amu * omega**2 / units._e * 1e-20  # eV/A^2; 27 for the hardest vibration
             assert np.abs(force + spring * u).max() < 1e-3, (q, band)
+
+
+def test_two_requests_do_not_read_the_vibrations_of_each_other():
+    """The infrared response switches off the long-range field for a moment. Whoever asks at that moment must still get it."""
+    folder = os.path.join(config.EXAMPLES, 'example-BN-dfpt')
+    d = read_json(os.path.join(folder, 'results.json'))['dfpt']
+    momenta = [[0.02 * n, 0, 0] for n in range(1, 9)]
+    alone = [analysis.mode(folder, q, 5)['freq_meV'] for q in momenta]
+    light = response.infrared(folder, d)['LO_meV']
+    with analysis.vibrations(folder) as ph:
+        field, ph.nac_params = ph.nac_params, None
+        ph.run_qpoints([momenta[0]])
+        without = float(np.array(ph.qpoints.frequencies)[0, 5]) * 4.135667696
+        ph.nac_params = field
+    assert abs(alone[0] - without) > 5  # meV: the field matters here
+
+    with ThreadPoolExecutor(6) as pool:
+        lights = [pool.submit(response.infrared, folder, d) for _ in range(60)]
+        together = [pool.submit(analysis.mode, folder, q, 5) for _ in range(20) for q in momenta]
+        assert all(x.result()['LO_meV'] == light for x in lights)
+        assert [x.result()['freq_meV'] for x in together] == pytest.approx(alone * 20, abs=1e-6)
 
 
 @pytest.mark.parametrize('part', ['trust', 'tables'])

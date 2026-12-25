@@ -771,7 +771,7 @@ class Viewer {
     this.heads.push([neck, V.add(p, V.mul(u, half)), 0.34, color]);
   }
   fit() {
-    const P = this.sph.map(s => s.p).concat((this.edges || []).flat());
+    const P = (this.sph || []).map(s => s.p).concat((this.edges || []).flat());
     if (!P.length) return;
     const lo = [0, 1, 2].map(k => Math.min(...P.map(p => p[k])));
     const hi = [0, 1, 2].map(k => Math.max(...P.map(p => p[k])));
