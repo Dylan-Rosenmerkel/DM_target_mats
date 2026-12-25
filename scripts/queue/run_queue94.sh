@@ -161,6 +161,8 @@ hse hse_films/InAs_GaP_III_onGaP_half --film InAs --wet GaP --start GaP --half
 # so the rest runs with PBE alone. Full gallium plane first (expected +0.29), then a spacer: two gallium planes (GaP fits silicon) keep InAs away from the contact, with gallium and with boron in it.
 hse hse_films/InAs_GaP_III_onGaP --film InAs --wet GaP --start GaP --pbe-only
 hse hse_films/InAs_GaP_III_onGaP2 --film InAs --wet GaP --start GaP --ns 2 --nb 13 --pbe-only
-hse hse_films/InAs_BP_III_onGaP2 --film InAs --wet BP --start GaP --ns 2 --nb 13 --pbe-only
+# 2026-12-25 12:4x UTC: the squeezed InAs film has its own valence top 0.41 eV above Ev(Si) (relaxed InAs: 0.10 below), and it mixes into the "level" of the three InAs runs: upper limits only.
+# Squeezed InP has its top at -0.18 eV, close to relaxed InAs, so it is the better stand-in; what it lacks is the arsenic next to the gallium plane. That one plane is added here. (Boron spacer dropped: same problem.)
+job mixed001 InP_GaP_III_onGaP_afterInAs $M --X InP --side III --wet GaP --start GaP --after InAs --min-gap 0.01; states mixed001/InP_GaP_III_onGaP_afterInAs
 geline
 log "queue 94 finished"
