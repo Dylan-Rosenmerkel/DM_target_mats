@@ -235,7 +235,7 @@ All plane-wave programs solve the same equations. With the same functional and g
 
 - **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09. The files for Li, Be and Ga leave out a shell that matters, which made GaN 1.4 % too large; Studio makes better ones at the start of a run.
 - **Quantum ESPRESSO**: fast and parallel. Best for large cells, and for vibrations and superconductivity with spin-orbit coupling. You need one pseudopotential file per element.
-- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses. For crystals with up to about ten atoms, with or without spin-orbit coupling, but without magnetism. [How it works](#/guide/builtin).
+- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses, another the optical properties. For crystals with up to about ten atoms, with or without spin-orbit coupling, but without magnetism. [How it works](#/guide/builtin).
 - **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
 - **VASP**: needs a licence. Studio writes the input files; you run them on your cluster and open the results here.
 
@@ -313,6 +313,25 @@ With the same cutoff for the density, too, the stress of AlP agrees within 0.000
 
 A cell with a low cutoff gains plane waves when it grows. The engine adds the pressure that comes from these waves, and the result page shows how much it was.
 
+## Light
+
+The strength of a transition follows from how the Hamiltonian changes with momentum, which the reduced basis gives without further effort. The static dielectric constant in the random-phase approximation, with the same files, cutoffs and few momenta (so these are tests, not predictions):
+
+| Crystal | Built-in engine | Quantum ESPRESSO |
+|---|---|---|
+| Silicon | 22.03 | 22.03 |
+| AlP | 10.78 | 10.80 |
+| h-BN, in the layer | 4.484 | 4.487 |
+| h-BN, across the layers | 2.547 | 2.547 |
+| SiC (wurtzite), across c | 8.16 | 8.18 |
+| AlAs | 14.27 | 14.43 |
+
+For AlAs the two differ by 1 %, although both programs find the same energies and the same strengths of the transitions to six digits. The rest must come from the step in which Quantum ESPRESSO solves for the response; why is not known.
+
+For a spectrum the engine sums over a fine mesh of its own, 29 × 29 × 29 momenta for silicon, and spreads each transition over the energies that it takes between neighbouring momenta. Compared with a mesh twice as fine, the loss function is then right to 1 % and the absorption to 3 %; without the spread it would be 3 and 7 %.
+
+The static constant of silicon with PBE is 12.1. Bands above the highest energy of the spectrum are left out, which makes the constant about 1 % too small: with four times as many bands that of MgO rises from 2.99 to 3.02. The free electrons of a metal are counted by an integral over the Fermi surface: the plasma energy of aluminium is 12.5 eV, as in GPAW.
+
 ## Functionals
 
 LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, the van der Waals functionals, a Hubbard U on d and f shells, and hybrids such as HSE06 and PBE0, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE, RPBE and PBE0 comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
@@ -353,6 +372,7 @@ The times of Quantum ESPRESSO follow from its ground state and 100 of these mome
 ## What it cannot do
 
 - No magnetism. Use GPAW or Quantum ESPRESSO for magnets.
+- No excitons and no loss at finite momentum. Use GPAW for these.
 - It uses the cores of one computer. For large cells the other programs are faster.
 `,
   },
@@ -565,6 +585,13 @@ The dielectric function ε(q, ω) says how the electrons rearrange when a field 
 - **TDDFT with the local kernel (ALDA)**: adds exchange and correlation between the moving electrons. Improves loss at larger momentum. For crystals it does not create excitons.
 - **Long-range kernels (LR, bootstrap)**: add the term −α/q² that ALDA lacks. They repair the first absorption peak of semiconductors at almost no cost.
 - **Bethe-Salpeter equation (BSE)**: treats the bound electron-hole pair explicitly. The best answer for excitons in insulators and organic crystals, and by far the slowest.
+
+## Which program
+
+- **Built-in engine**: light in the RPA, with every functional it has, hybrids and spin-orbit coupling included. It sums over a much finer mesh of momenta than the ground state needs, so spectra come out smooth. Quickest for crystals with a few atoms. [How well it agrees with others](#/guide/builtin).
+- **GPAW**: everything else: TB09, loss at finite momentum, TDDFT, excitons, molecules.
+
+**Local fields**: light polarises the bonds more than the space between them, and this uneven answer weakens the whole. It has to be described with waves fine enough: at 50 eV the constant of silicon came out 3 % too large, at 100 eV it had settled. Studio takes 100 eV for this calculation. Runs from before 25 December 2026 took 50 eV.
 
 ## Excitons
 

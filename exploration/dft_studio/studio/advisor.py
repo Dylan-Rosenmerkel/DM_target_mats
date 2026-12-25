@@ -178,9 +178,11 @@ def spacing_factor(kind, metal, goal):
     x = 0.7 if metal else 1.6 if kind in ('molecular', 'porous') else 1.0
     if goal in ('phonons', 'heat', 'conduct', 'defect', 'barrier', 'dynamics', 'facets') and not metal:
         x *= 1.4
-    return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}.get(goal, 1)
+    return x * DENSER.get(goal, 1)
 
 
+# goals that sum over all momenta after the ground state: how much closer together these must be
+DENSER = {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}
 WIDE = 1.7  # how much wider the spacing may be for exact exchange in Studio's own engine
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
 TC_WIDTH = 0.27  # eV: a wide smearing keeps the vibrations of a metal smooth on a coarse grid
@@ -783,7 +785,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     return {
         'params': p,
         'cutoffs': cutoffs,
-        'exchange': exchange_grid(at, k, dk, flat, metal),
+        'own_grids': own_grids(at, k, dk, flat, metal, goal),
         'reasons': R,
         'functionals': ratio,
         'grid': {  # what the page needs to make the k-point grid coarser or finer
@@ -799,31 +801,35 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     }
 
 
-def exchange_grid(at, k, dk, flat, metal):
-    """The grid for exact exchange in Studio's own engine, {kpts, text}, if it differs from the usual grid k with the spacing dk.
+def own_grids(at, k, dk, flat, metal, goal):
+    """The grids for Studio's own engine where they differ from the usual grid k with the spacing dk: {'plain': None or {kpts, text}, 'exact': the same
+    for functionals with exact exchange}.
 
-    The time grows with the square of the number of momenta there. The gap of silicon is 13 meV larger with 4 x 4 x 4 of them than with 6 x 6 x 6 in
+    The grid is for the ground state only, because spectra are summed on a finer mesh that the engine makes itself.
+
+    With exact exchange the time grows with the square of the number of momenta there. The gap of silicon is 13 meV larger with 4 x 4 x 4 of them than with 6 x 6 x 6 in
     HSE06, and 53 meV in PBE0. If the difference falls like 1/n^2, the grid for "standard", 6 x 6 x 6, is right to about 10 and 40 meV."""
-    if metal or max(k) == 1:
-        return None
-    n = [min(a, b) for a, b in zip(k, kgrid(at, WIDE * dk, flat))]
-    text = 'Coarser than usual: with exact exchange the time grows with the square of the number of k-points, and the gap of silicon is already right to about 0.01 eV with HSE06 and 0.04 eV with PBE0.'
-    return {'kpts': n, 'text': text} if n != k else None
+    dk /= DENSER.get(goal, 1)
+
+    def grid(spacing, text):
+        n = [min(a, b) for a, b in zip(k, kgrid(at, spacing, flat))]
+        return {'kpts': n, 'text': text} if n != k else None
+
+    plain = 'For the ground state, which needs no more. The spectrum is then summed on a much finer mesh of its own.'
+    exact = 'Coarser than usual: with exact exchange the time grows with the square of the number of k-points, and the gap of silicon is already right to about 0.01 eV with HSE06 and 0.04 eV with PBE0.'
+    return {'plain': grid(dk, plain), 'exact': None if metal else grid(WIDE * dk, exact)}
 
 
 def suited(advice, p, fixed=()):
-    """The parameters p with what goes with their program and functional: the cutoff, and a coarser grid for exact exchange in Studio's own engine.
+    """The parameters p with what goes with their program and functional: the cutoff, and the grid of Studio's own engine.
     fixed: names of the parameters that stay as they are."""
     p = dict(p)
     if 'ecut' not in fixed:
         p['ecut'] = advice['cutoffs'][p['engine']]
-    if (
-        'kpts' not in fixed
-        and advice['exchange']
-        and p['engine'] == 'builtin'
-        and M.functional_of(p).get('hybrid')
-    ):
-        p['kpts'] = advice['exchange']['kpts']
+    if 'kpts' not in fixed and p['engine'] == 'builtin':
+        own = advice['own_grids']['exact' if M.functional_of(p).get('hybrid') else 'plain']
+        if own:
+            p['kpts'] = own['kpts']
     return p
 
 

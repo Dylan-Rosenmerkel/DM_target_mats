@@ -164,6 +164,7 @@ def test_scripts(files, goal):
         'bands': 'film',
         'elastic': 'elastic',
         'phonons': 'displacements',
+        'optics': 'optics',
     }.get(goal, 'bands')
     assert re.findall(r'^run\.(\w+)', text, re.M)[-1] == want
 
@@ -196,7 +197,11 @@ def test_exact_exchange_gets_a_grid_of_its_own():
     assert advisor.suited(a, chosen)['kpts'] == [6, 6, 6]
     # a metal needs its Fermi surface
     al = advisor.advise(bulk('Al', a=4.05), 'bands', 'standard', 0.0)
-    assert al['exchange'] is None
+    assert al['own_grids']['exact'] is None
+    # spectra are summed on a mesh that the engine makes itself: the ground state keeps its usual grid
+    light = advisor.advise(at, 'optics', 'standard', 1.17)
+    assert light['params']['kpts'] == [14, 14, 14]
+    assert advisor.suited(light, {**p, 'functional': 'PBE'})['kpts'] == [11, 11, 11]
 
     def seconds(q):
         job = {'goal': 'bands', 'engine': 'builtin', 'structure': S.to_dict(at), 'params': q, 'extra': {}}
@@ -215,8 +220,9 @@ def test_hybrids_of_libxc_run_here_only():
 
 
 def test_goals_it_does_not_have(files):
-    with pytest.raises(ValueError, match='goal optics'):
-        builtin.build(job('optics'))
+    assert 'gw' not in builtin.GOALS
+    with pytest.raises(ValueError, match='goal gw'):
+        builtin.build(job('gw'))
 
 
 def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):

@@ -711,6 +711,7 @@ const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
   dos: { emax: p => !isBuiltin(p) },
   relax: { learn: (p, m) => inGPAW(p) && !p.relax_cell && !molecule(m) },
+  optics: { all_bands: inGPAW, q_steps: inGPAW },
   wannier: { projections_text: inQE },
   tddft: {
     momenta: inGPAW,
@@ -857,18 +858,19 @@ class Draft {
     return { ...this.defaults(), ...this.advice.params.options, ...Object.fromEntries(own) };
   }
 
-  /* what goes with the program: its atomic data decide how fine the waves must be. Exact exchange in Studio's own engine takes a coarser grid */
+  /* what goes with the program: its atomic data decide how fine the waves must be. Studio's own engine takes a coarser grid for spectra and for exact exchange */
   suitProgram() {
     if (!('ecut' in this.touched)) this.params.ecut = this.advice.cutoffs[this.params.engine];
     if ('kpts' in this.fixed()) return;
-    this.params.kpts = this.exchangeGrid() ? this.advice.exchange.kpts : this.advice.params.kpts;
+    this.params.kpts = (this.ownGrid() || this.advice.params).kpts;
   }
 
-  exchangeGrid() {
+  /* the grid of Studio's own engine {kpts, text}, where it differs from the usual one */
+  ownGrid() {
     const { engine: program, functional, xc } = this.params;
     const exact =
       fn(functional).hybrid || (functional === 'libxc' && (xc || []).some(x => x.startsWith('HYB_')));
-    return program === 'builtin' && exact && !!this.advice.exchange;
+    return program === 'builtin' ? this.advice.own_grids[exact ? 'exact' : 'plain'] : null;
   }
 
   /* what no suggestion may change */
@@ -1705,7 +1707,7 @@ class CalcPage {
         field(
           'k-points along each direction',
           h('div.tri', boxes),
-          ang(d.exchangeGrid() ? d.advice.exchange.text : why.kpts),
+          ang((d.ownGrid() || { text: why.kpts }).text),
         ),
         numField(
           'Plane-wave cutoff (eV)',

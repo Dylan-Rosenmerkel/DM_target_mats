@@ -17,7 +17,7 @@ from . import supercells
 from .gpaw import _axes_cubic, _cubic, _lit, patterns
 from .qe import WIDTH, bandpath, choose_pseudos, edges, hubbard, smooth
 
-GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge', 'elastic', 'phonons')
+GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge', 'elastic', 'phonons', 'optics')
 FILM = {  # how the cell changes its shape: the change of its x, y and z axes
     'volume': ((1, 1, 1), 0.04),
     'c': ((0, 0, 1), 0.04),
@@ -184,6 +184,8 @@ def _task(g, p, o, K, meta, s):
         return (
             f'run.converge(cutoffs={[float(v) for v in ec]}, grids={[tuple(int(v) for v in k) for k in ks]})'
         )
+    if g == 'optics':
+        return _optics(p, o, meta, s)
     path = ',\n    '.join('(' + ', '.join(f'{v:.9g}' for v in k) + ')' for k in K)
     soc = bool(p.get('soc'))
     filled = math.ceil(meta['nel'] / (1 if soc else 2))  # with spin-orbit coupling a state holds one electron
@@ -204,6 +206,20 @@ def _task(g, p, o, K, meta, s):
     return out
 
 
+def _optics(p, o, meta, s):
+    """The line for the answer to light. What is left out there is chosen by the program."""
+    more = [f"directions='{'x' if _cubic(s) else 'xyz'}'"]  # in a cubic crystal all directions are equal
+    more += [f'highest={float(o.get("omegamax") or 60):g}', f'broadening={float(o.get("eta") or 0.1):g}']
+    if o.get('nbands'):  # counted like in the other programs, with two electrons in a band
+        holds = 1 if p.get('soc') else 2
+        more.append(f'empty={max(4, (2 * int(o["nbands"]) - math.ceil(meta["nel"])) // holds)}')
+    if o.get('scissor') not in (None, ''):
+        more.append(f'shift={float(o["scissor"]):g}')
+    elif o.get('gap_target'):
+        more.append(f'gap={float(o["gap_target"]):g}')
+    return f'run.optics({", ".join(more)})  # energies in eV'
+
+
 def collect(folder, job):
     q, m = read_json(os.path.join(folder, 'planewave.json'), {}), job.get('meta', {})
     g, o, R = job['goal'], job['params'].get('options') or {}, {}
@@ -222,7 +238,7 @@ def collect(folder, job):
         R['nk_ibz'] = len(q['kpts'])
     dos, e = q.get('dos'), q.get('edges')
     fermi = (dos or {}).get('fermi', q.get('fermi'))
-    if q.get('metal') and g in ('scf', 'bands', 'dos'):
+    if q.get('metal') and g in ('scf', 'bands', 'dos', 'optics'):
         R['gap'] = {'metal': True, 'gap': 0.0, 'fermi': fermi}
     elif e:
         R['gap'] = {
@@ -248,10 +264,11 @@ def collect(folder, job):
                 'electrons_per_band': n,
             }
     if q.get('basis'):
+        fine = dos or q.get('optics') or {}
         R['reduced_basis'] = {
             **q['basis'],
-            'mesh': (dos or {}).get('mesh'),
-            'mesh_momenta': (dos or {}).get('momenta'),
+            'mesh': fine.get('mesh'),
+            'mesh_momenta': fine.get('momenta'),
         }
     if q.get('mass_stencil'):
         R['mass_stencil'] = q['mass_stencil']
@@ -271,6 +288,8 @@ def collect(folder, job):
             R['fermi'] = fermi_surface.keep(k, bands, fermi, grid, holds, q['electrons'])
         if not R.get('fermi'):
             R['zone'] = valleys.keep(k, bands, valleys.count(bands, q['electrons'], 0, holds), grid, holds)
+    if q.get('optics'):
+        R['optics'] = q['optics']
     if q.get('film'):
         R['film'] = {**q['film'], 'x': [m['x'][i] for i in m['film_points']], 'ticks': m['ticks']}
     if g == 'relax' and q.get('frames'):

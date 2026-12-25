@@ -7,7 +7,7 @@ import os
 import numpy as np
 import pytest
 from ase import Atoms
-from ase.build import bulk, graphene, mx2
+from ase.build import bulk, graphene, molecule, mx2
 from ase.io import read
 
 from studio import REPO, advisor, library, workflow
@@ -401,3 +401,33 @@ def test_a_layer_from_a_file_is_laid_flat(order):
     near = lambda a: np.sort(a.repeat((3, 3, 1)).get_all_distances(mic=True).ravel())  # noqa: E731
     assert near(flat) == pytest.approx(near(layer), abs=1e-6)
     assert S.laid_flat(flat) is flat and S.laid_flat(bulk('Si')).cell[:] == pytest.approx(bulk('Si').cell[:])
+
+
+@pytest.mark.parametrize(
+    ('at', 'bonds', 'contacts'),
+    [
+        (bulk('PbS', 'rocksalt', a=5.936), [6, 6], [6, 6]),
+        (
+            bulk('LiH', 'rocksalt', a=4.083),
+            [6, 6],
+            [18, 6],
+        ),  # twelve Li are near each Li, but ions do not bond with their like
+        (bulk('TlBr', 'cesiumchloride', a=3.986), [8, 8], [8, 8]),
+        (bulk('TlCl', 'cesiumchloride', a=3.834), [8, 8], [8, 8]),  # in units of the radii Tl-Tl is shorter
+        (bulk('PbF2', 'fluorite', a=5.94), [8, 4, 4], [8, 4, 4]),
+        (bulk('Al', 'fcc', a=4.05), [12], [12]),
+        (bulk('Ar', 'fcc', a=5.31), [0], [0]),
+    ],
+    ids=['PbS', 'LiH', 'TlBr', 'TlCl', 'PbF2', 'Al', 'Ar'],
+)
+def test_long_bonds_are_bonds(at, bonds, contacts):
+    """Neighbours in contact count as bonded even where their distance is a little more than 1.18 covalent radii; atoms of a noble gas do not."""
+    assert np.bincount(S.bonded(at)[0], minlength=len(at)).tolist() == bonds
+    assert np.bincount(S.neighbours(at)[0], minlength=len(at)).tolist() == contacts
+    assert bool(S.view(S.conventional(at))['bonds']) == (max(bonds) > 0)
+
+
+def test_long_bonds_leave_others_alone():
+    """The longer reach is for the pair of elements that needs it: nothing changes for crystals and molecules whose atoms all have a neighbour."""
+    for at in (bulk('Si'), bulk('NaCl', 'rocksalt', a=5.64), molecule('CH3CH2OH')):
+        assert S.long_bonds(at) == {}

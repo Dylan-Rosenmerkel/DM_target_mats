@@ -208,7 +208,11 @@ def test_rates_from_a_vasp_dielectric_function(work, tmp_path, top):
     if top == 60:
         assert a == pytest.approx(b, rel=1e-2) and here['warning'] is None
     else:
-        assert a[-1] < 0.5 * b[-1] and 'stops at 15 eV and covers 34 %' in here['warning']
+        e, seen = np.array(x['eps1']) + 1j * np.array(x['eps2']), part & (w > 0)
+        loss = (-1 / e[seen]).imag / w[seen]
+        share = 2 / np.pi * np.trapezoid(loss, w[seen]) / (1 - 1 / e[0].real)
+        assert 0.3 < share < 0.4 and a[-1] < 0.5 * b[-1]
+        assert f'stops at 15 eV and covers {100 * share:.0f} %' in here['warning']
 
 
 def test_vasp_file_that_breaks_off(work, si, tmp_path):

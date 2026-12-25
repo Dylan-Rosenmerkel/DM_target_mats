@@ -957,6 +957,6 @@ def piece(at, bare, deep=7.5):
         'cell': cell.tolist(),
         'nocell': True,
         'atoms': [[at.symbols[int(a)], *np.round(x, 4).tolist()] for a, x in zip(owner, X)],
-        'bonds': S._bonds(X, at.numbers[owner], ions),
+        'bonds': S._bonds(X, at.numbers[owner], ions, S.long_bonds(at)),
         'owner': owner.tolist(),
     }

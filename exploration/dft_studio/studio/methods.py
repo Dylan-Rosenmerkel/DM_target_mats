@@ -316,6 +316,7 @@ ENGINES = [
             'Bands of a crystal that is squeezed and stretched, to look at with a slider',
             'Spin-orbit coupling from the start, and bands with and without it from one run',
             'Relaxes atoms and cell, and gives elastic constants and vibrations',
+            'Optical properties and the loss function on a very fine mesh of momenta, in a minute for small crystals',
             'Hybrid functionals such as HSE06, and a Hubbard U, for all of these, also with spin-orbit coupling',
             'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
@@ -323,7 +324,7 @@ ENGINES = [
             'No magnetism: use the other programs for magnets',
             'Meant for cells up to about ten atoms',
         ],
-        'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons'],
+        'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons', 'optics'],
     },
     {
         'id': 'abinit',

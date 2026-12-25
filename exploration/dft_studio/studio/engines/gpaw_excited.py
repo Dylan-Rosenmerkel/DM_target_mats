@@ -276,10 +276,10 @@ save(casida=sorted(rows, key=lambda x: x['E']), orbital_energies=(levels - level
 RESPONSE_GB = 2.5  # the largest response matrix used without asking; the peak is about three times this
 
 
-def response_size(s, o, eta, top, mol):
+def response_size(s, o, eta, top, mol, usual=60.0):
     """Cutoff of the response (eV), the energy where the frequency spacing has doubled (eV), and the size of chi0 (GB).
 
-    chi0 holds (plane waves)^2 x frequencies complex numbers. In a large box the default cutoff of 60 eV would not fit
+    chi0 holds (plane waves)^2 x frequencies complex numbers. In a large box the usual cutoff would not fit
     in memory, so it is lowered until the matrix fits, down to 25 eV. A cutoff chosen by the user is kept."""
     omega2 = 8.0 if mol else 15.0
     nw = top / (eta / 2 + (math.sqrt(2) - 1) * eta / 2 / omega2 * top)
@@ -291,7 +291,7 @@ def response_size(s, o, eta, top, mol):
     if o.get('ecut_resp'):
         ecut = float(o['ecut_resp'])
     else:
-        ecut = 60.0
+        ecut = usual
         while ecut > 25 and gigabytes(ecut) > RESPONSE_GB:
             ecut -= 5
     return ecut, omega2, gigabytes(ecut)

@@ -248,7 +248,7 @@ def film(at, pictures, movers, molecule=False):
             'nocell': True,
             'atoms': [[s, *p] for s, p in zip(at.symbols, at.positions.round(4).tolist())],
         }
-        v['bonds'] = S._bonds(at.positions, at.numbers)
+        v['bonds'] = S._bonds(at.positions, at.numbers, long=S.long_bonds(at))
     else:
         at.wrap()
         owner, v = S.drawn(at)[1], S.view(at)

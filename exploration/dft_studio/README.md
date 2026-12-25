@@ -175,6 +175,11 @@ What was checked, and against what:
 - The same with spin-orbit coupling and fully relativistic files: Si, GaAs, InP, PbTe, Bi₂Te₃ and Sn agree within 0.002 meV per atom, bands within
   0.07 meV. Functionals, silicon: PBE and WC through libxc within 0.02 meV per atom, PW91 and BLYP 0.0001, TPSS 0.02, M06-L 0.12, vdW-DF2,
   vdW-DF-cx and optB88-vdW 0.15, rev-vdW-DF2 0.5; the D3 terms agree to six digits. BEEF-vdW differs by 3 meV per atom, and we do not know why.
+- Optical properties of the built-in engine (`planewave/dielectric.py`): the static constant in the random-phase approximation agrees with ph.x 7.6
+  within 0.02 % (Si), 0.15 % (AlP), 0.07 % (h-BN), 0.3 % (SiC) and 1.1 % (AlAs) with the same files, cutoffs and momenta. For AlAs the energies and
+  all 837 squared matrix elements of the light operator at a momentum without symmetry agree with those of bands.x to 3e-7 atomic units, and in AlP a sum over
+  all plane-wave states gives the same constant as the reduced basis, so the rest arises in ph.x's iterative solution; we do not know why. ph.x's
+  constants without local fields are not converged in version 7.6 with `lnoloc` and were not used. Aluminium: plasma energy 12.5 eV and loss peak 15.3 eV (GPAW: 12.5 and 15.1).
 - rVV10 has its own implementation (`planewave/distant.py`), with the kernel in closed form instead of a table. It differs from pw.x by 0.25 meV per atom
   in silicon and 0.17 in GaAs, bands by 0.2 meV. In silicon 0.17 meV of that come from the 20 values of q between which pw.x interpolates and 0.09 from its
   table, which ends at 100 bohr: with the same choices the two agree within 0.02 meV. The partners PBE+rVV10L, SCAN+rVV10 and r2SCAN+rVV10 use the constants

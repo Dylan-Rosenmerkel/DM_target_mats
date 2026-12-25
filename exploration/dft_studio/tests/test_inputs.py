@@ -52,6 +52,10 @@ def relativistic(tmp_path, monkeypatch):
 
 def request(at, goal, engine, **params):
     p = advisor.advise(at, goal, 'quick', 1.0)['params']
+    if not M.knows(
+        M.get(M.ENGINES, engine), M.functional_of(p)
+    ):  # TB09, suggested for optics, is in GPAW only
+        p['functional'] = 'PBE'
     p.update(engine=engine, **params)
     if engine != 'gpaw':
         p['ecut'] = 700

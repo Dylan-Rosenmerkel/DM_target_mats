@@ -186,6 +186,11 @@
     "ok": true,
     "result": "dielectric constant (electronic) 22.4 ",
     "seconds": 3.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 12.1",
+    "seconds": 15.6
    }
   },
   "TB09": {
@@ -193,6 +198,132 @@
     "ok": true,
     "result": "dielectric constant (electronic) 14.3",
     "seconds": 7.0
+   }
+  },
+  "PBEsol": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 12.6",
+    "seconds": 15.5
+   }
+  },
+  "RPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11.8",
+    "seconds": 16.1
+   }
+  },
+  "revPBE": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11.9",
+    "seconds": 13.0
+   }
+  },
+  "LDA": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 12.7",
+    "seconds": 13.5
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 8.92",
+    "seconds": 44.1
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 9.07",
+    "seconds": 47.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 7.81",
+    "seconds": 62.0
+   }
+  },
+  "rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11.8",
+    "seconds": 18.0
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 7.71",
+    "seconds": 71.0
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 3.7",
+    "seconds": 71.0
+   }
+  },
+  "r2SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11.1",
+    "seconds": 19.5
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 3.69",
+    "seconds": 59.0
+   }
+  },
+  "r2SCAN": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11",
+    "seconds": 18.0
+   }
+  },
+  "SCAN+rVV10": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11.3",
+    "seconds": 18.5
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 3.88",
+    "seconds": 53.0
+   }
+  },
+  "TPSS": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 11.3",
+    "seconds": 18.5
+   }
+  },
+  "PBE+rVV10L": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 12.3",
+    "seconds": 17.5
+   }
+  },
+  "PBE+D3": {
+   "builtin": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 12.1",
+    "seconds": 15.5
    }
   }
  },

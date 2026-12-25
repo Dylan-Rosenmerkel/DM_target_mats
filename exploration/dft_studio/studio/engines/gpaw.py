@@ -1018,6 +1018,9 @@ def gap_shift(o):
 
 def _optics(p, s, o, f, c):
     q = [int(x) for x in (o.get('q_steps') or [])]
+    eta, top = float(o.get('eta', 0.1)), float(o.get('omegamax', 60))
+    # with 50 eV the dielectric constant comes out 3 % too large in Si and 2 % in AlP, with 100 eV it has settled within 0.1 %
+    ecut = gpaw_excited.response_size(s, o, eta, top, mol=False, usual=100.0)[0]
     return (
         c['ground'](2 + (1 if q else 0), forces=False)
         + f"""
@@ -1026,9 +1029,9 @@ def _optics(p, s, o, f, c):
 from gpaw.response.df import DielectricFunction
 progress(1, {2 + (1 if q else 0)}, 'Dielectric function')
 {gap_shift(o)}
-ETA = {float(o.get('eta', 0.1)):g}                          # broadening, eV
+ETA = {eta:g}                          # broadening, eV
 calc.write('gs.gpw', 'all')                                   # the response code reads the ground state from a file, one copy per process
-df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': {float(o.get('omegamax', 60)):g}}}, eta=ETA, ecut={float(o.get('ecut_resp', 50)):g},
+df = DielectricFunction('gs.gpw', frequencies={{'type': 'nonlinear', 'domega0': ETA / 2, 'omega2': 15.0, 'omegamax': {top:g}}}, eta=ETA, ecut={ecut:g},
                         eshift=SCISSOR, rate=ETA, txt='response.txt')     # rate: the free electrons of a metal fade like everything else
 w = np.asarray(df.get_frequencies())
 out = {{'w': w.tolist(), 'eta': ETA, 'scissor': SCISSOR, 'directions': {{}}}}

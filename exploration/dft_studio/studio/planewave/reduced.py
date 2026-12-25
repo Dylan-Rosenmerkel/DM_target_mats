@@ -8,6 +8,7 @@ The momenta are chosen one by one where the error is largest. It is estimated fr
 basis cannot describe stays hidden. By symmetry only one wedge of the Brillouin zone is needed."""
 
 import itertools
+from functools import partial
 
 import numpy as np
 import scipy.linalg
@@ -424,16 +425,10 @@ class Reduced:
             self.shells = Anywhere(c.shells, self.m, self.basis, self.radius, draw, self.each)
             self.shells_D = assembled(self.U, c.spinor)
 
-    def solve(self, k, slopes=False, common=False, fold=True):
-        """Bands [momentum, band] (Hartree) at the momenta k (fractions, anywhere).
-
-        slopes: also dE/dk [momentum, band, direction] at the image of k in the wedge. common: with the same plane waves for every momentum. That is
-        smooth in k, for derivatives; without it the energies are those of a calculation at each momentum. fold: False if the momenta are already in
-        the wedge, or so close to it that they need not be moved there."""
-        c, n = self.crystal, self.bands
-        k = (self.wedge(k) if fold else np.atleast_2d(k)) @ c.reciprocal
-        E = np.empty((len(k), n))
-        v = np.empty((len(k), n, 3)) if slopes else None
+    def _at(self, k, slopes):
+        """For every momentum k (Cartesian) the Hamiltonian, and with slopes a function that turns states y [function, state] into dH/dk y [direction,
+        function, state]."""
+        c = self.crystal
         H0 = self.potential_small + self.kinetic[3]
 
         def terms_at(some, degree):
@@ -464,23 +459,63 @@ class Reduced:
                 H += fock[0, j]
             if self.long is not None:
                 H += self.long.matrix(q)
+
+            more = {}
+            if slopes and c.shells:
+                more['shell'] = P[j], dP[:, j]
+            if slopes and fock is not None:
+                more['fock'] = fock[1:, j]
+            yield H, partial(self._push, q, b, db, **more)
+
+    def _push(self, q, b, db, y, shell=None, fock=None):
+        """dH/dk y [direction, function, state] at the momentum q. b, db: the projectors in the basis and their slopes; shell: the same of the orbitals
+        that have a Hubbard U; fock: the slopes of the exact exchange."""
+
+        def held(P, dP, D):
+            """The slope of P D P^+."""
+            return dP @ (D @ (P.conj().T @ y)) + P @ (D @ (dP.conj().T @ y))
+
+        out = np.array([a * y + K @ y for a, K in zip(q, self.kinetic)])
+        for d in range(3):
+            out[d] += held(b, db[d], np.diag(self.strength))
+            if shell:
+                f = held(shell[0], shell[1][d], self.shells_D)
+                out[d] += f.real if self.real else f
+            if fock is not None:
+                out[d] += fock[d] @ y
+        if self.long is not None:
+            out += self.long.slopes(q, y)
+        if self.W is not None:
+            out += 2 * q[:, None, None] * (self.kinetic[4] @ y)
+        return out
+
+    def _energies(self, e, y, k):
+        """Energies without the plane waves that a calculation at the momentum k (Cartesian) would not have."""
+        kinetic = ((self.G_outer + k) ** 2).sum(axis=1) / 2
+        return rim(self.basis_outer, kinetic, self.crystal.cutoff, e, y, self.stiff)
+
+    def solve(self, k, slopes=False, common=False, fold=True, n=None):
+        """Bands [momentum, band] (Hartree) at the momenta k (fractions, anywhere).
+
+        slopes: also dE/dk [momentum, band, direction] at the image of k in the wedge. common: with the same plane waves for every momentum. That is
+        smooth in k, for derivatives; without it the energies are those of a calculation at each momentum. fold: False if the momenta are already in
+        the wedge, or so close to it that they need not be moved there. n: number of bands, all by default."""
+        n = n or self.bands
+        k = (self.wedge(k) if fold else np.atleast_2d(k)) @ self.crystal.reciprocal
+        E = np.empty((len(k), n))
+        v = np.empty((len(k), n, 3)) if slopes else None
+        for i, (H, push) in enumerate(self._at(k, slopes)):
             e, y = lowest_eigenpairs(H, min(n + 2, len(H)))
-            if not common:
-                kinetic = ((self.G_outer + q) ** 2).sum(axis=1) / 2
-                e = rim(self.basis_outer, kinetic, c.cutoff, e, y, self.stiff)
-            E[i] = e[:n]
+            E[i] = (e if common else self._energies(e, y, k[i]))[:n]
             if slopes:
                 y = y[:, :n]
-                left = self.strength[:, None] * (b.conj().T @ y)
-                for d in range(3):
-                    v[i, :, d] = q[d] + _inner(y, self.kinetic[d] @ y) + 2 * _inner(db[d].conj().T @ y, left)
-                    if fock is not None:
-                        v[i, :, d] += _inner(y, fock[d + 1, j] @ y)
-                    if c.shells:
-                        felt = self.shells_D @ (P[j].conj().T @ y)
-                        v[i, :, d] += 2 * _inner(dP[d, j].conj().T @ y, felt)
-                if self.long is not None:
-                    v[i] += self.long.slopes(q, y)
-                if self.W is not None:
-                    v[i] += 2 * _inner(y, self.kinetic[4] @ y)[:, None] * q
+                v[i] = np.array([_inner(y, f) for f in push(y)]).T
         return (E, v) if slopes else E
+
+    def states(self, k, n=None):
+        """For every momentum k (fractions, in the wedge): the energies of the n lowest states as solve() gives them, those that belong to H and dH/dk
+        in the basis, the coefficients y [function, state], and dH/dk y [direction, function, state]."""
+        k = np.atleast_2d(k) @ self.crystal.reciprocal
+        for q, (H, push) in zip(k, self._at(k, True)):
+            e, y = lowest_eigenpairs(H, min(n or self.bands, len(H)))
+            yield self._energies(e, y, q), e, y, push(y)

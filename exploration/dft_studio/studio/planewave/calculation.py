@@ -11,6 +11,7 @@ import numpy as np
 from . import functionals
 from .bonds import Flexible, Places, Walk
 from .crystal import BOHR, HARTREE, Crystal
+from .dielectric import Sea, Transitions, symmetric
 from .dispersion import attraction
 from .exchange import ground_state_with_exchange, states_at
 from .forces import forces
@@ -18,13 +19,23 @@ from .lapack import lowest_eigenpairs
 from .products import GOAL
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
-from .scf import FULL, INSULATOR, START, Momentum, ground_state, guess, localisation, lowest
+from .scf import (
+    FULL,
+    INSULATOR,
+    START,
+    Momentum,
+    ground_state,
+    guess,
+    localisation,
+    lowest,
+)
 from .stress import VOIGT, missing, stress
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
 HEAD_START = 1e-5  # Hartree: how well the cycle without spin-orbit coupling is converged that the one with it starts from
 SLIT = 4e-4  # Hartree: a smaller gap on the mesh (10 meV) can close between its momenta
+LOCAL, WAVES = 8.0, 150  # Hartree: |G|^2 / 2 of the local fields; and the largest number of waves G
 STENCIL = 0.004  # 1/Angstrom: distance of the momenta that give the masses
 GPA = 160.2176634  # one eV/Angstrom^3
 REST = 0.05  # GPa: stress that may be left in a relaxed cell. In a small cell the limit on the forces alone allows more
@@ -408,25 +419,11 @@ class Calculation:
         b = self._basis(c, r, self.filled + empty)
         if self.hybrid:
             self._exchange(b, r)
-        self.save(
-            basis={
-                'momenta': len(b.chosen),
-                'functions': b.basis.shape[1],
-                'waves': len(b.m),
-                'error_meV': (b.error + b.fock_miss) * HARTREE * 1000,
-            }
-        )
+        self._describe(b)
         self.progress(2, n, 'Bands on the path')
         self.save(path=self._along(b, path))
         size, k, w, E, v = self._mesh(b, spacing, lambda text: self.progress(3, n, text))
-        if not self.metal and E[:, self.filled - 1].max() >= E[:, self.filled].min():
-            self.metal = True
-            self.say('the bands overlap between the momenta of the grid: a metal')
-            self.save(metal=True)
-        elif self.metal and not self.odd and E[:, self.filled].min() - E[:, self.filled - 1].max() > SLIT:
-            self.metal = False
-            self.say('the occupations were smeared, but there is a gap: a semiconductor')
-            self.save(metal=False)
+        self._gap_of_mesh(E)
         self.save(
             mesh={
                 'grid': size.tolist(),
@@ -467,14 +464,32 @@ class Calculation:
 
     def _mesh(self, b, spacing, tell):
         """Energies and slopes of the bands on an even mesh through the zone: (its size, momenta, weights, energies, slopes)."""
-        size = np.maximum(
-            np.ceil(np.linalg.norm(b.crystal.reciprocal, axis=1) / BOHR / spacing).astype(int), 1
-        )
+        size = self._size(b.crystal, spacing)
+        return size, *self._on_mesh(b, size, tell)
+
+    @staticmethod
+    def _size(c, spacing):
+        """The even mesh through the zone whose momenta are no farther apart than this (1/Angstrom)."""
+        return np.maximum(np.ceil(np.linalg.norm(c.reciprocal, axis=1) / BOHR / spacing).astype(int), 1)
+
+    def _on_mesh(self, b, size, tell):
+        """(momenta, weights, energies, slopes) of the bands on a mesh of this size."""
         k, w = b.crystal.kpoints(size)
         tell(f'Bands on a mesh of {" x ".join(map(str, size))}: {len(k)} momenta')
         parts = np.array_split(k, max(1, min(self.cores, len(k) // 64)))
         found = list(self.each(lambda q: b.solve(q, slopes=True), parts))
-        return size, k, w, *(np.concatenate([x[i] for x in found]) for i in (0, 1))
+        return k, w, *(np.concatenate([x[i] for x in found]) for i in (0, 1))
+
+    def _gap_of_mesh(self, E):
+        """Whether it is a metal, from the energies on a mesh that is finer than the grid of the ground state."""
+        if not self.metal and E[:, self.filled - 1].max() >= E[:, self.filled].min():
+            self.metal = True
+            self.say('the bands overlap between the momenta of the grid: a metal')
+            self.save(metal=True)
+        elif self.metal and not self.odd and E[:, self.filled].min() - E[:, self.filled - 1].max() > SLIT:
+            self.metal = False
+            self.say('the occupations were smeared, but there is a gap: a semiconductor')
+            self.save(metal=False)
 
     def _without(self, path, empty, spacing):
         """The bands and the gap without spin-orbit coupling, to compare with. The cycle with it starts from here."""
@@ -488,15 +503,19 @@ class Calculation:
         if not self.odd and E[:, filled - 1].max() < E[:, filled].min():
             self.save(edges_without=self._extremes(b, k, E, size, filled)[0])
 
-    def _density_of_states(self, c, size, w, E, v):
-        """Inside each cell of the mesh the bands go on linearly with their slopes, so the mesh can be coarse compared with the steps of the curve.
-        The cell is the one with the full symmetry (Wigner and Seitz), because the slopes belong to one of several equivalent momenta."""
-        cell = c.reciprocal / size[:, None]
+    @staticmethod
+    def _inside(c, size):
+        """Points spread evenly through one cell of the mesh, from its centre (1/bohr). The cell is the one with the full symmetry (Wigner and Seitz),
+        because the slopes of the bands belong to one of several equivalent momenta."""
         t = (np.arange(PARTS) + 0.5) / PARTS - 0.5
         inside = np.stack(np.meshgrid(t, t, t, indexing='ij'), -1).reshape(-1, 1, 3)
         near = np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(1, -1, 3)
-        images = (inside + near) @ cell
-        inside = images[np.arange(len(images)), (images**2).sum(axis=-1).argmin(axis=1)]
+        images = (inside + near) @ (c.reciprocal / size[:, None])
+        return images[np.arange(len(images)), (images**2).sum(axis=-1).argmin(axis=1)]
+
+    def _density_of_states(self, c, size, w, E, v):
+        """Inside each cell of the mesh the bands go on linearly with their slopes, so the mesh can be coarse compared with the steps of the curve."""
+        inside = self._inside(c, size)
         low, high = E.min() * HARTREE - 1, E[:, -1].min() * HARTREE  # above that, bands are missing
         edges, weights = np.arange(low, high, BIN), np.broadcast_to(w[:, None], E.shape)
         least, most = np.full(E.shape[1], -np.inf), np.full(E.shape[1], np.inf)
@@ -524,23 +543,45 @@ class Calculation:
             )
         self.save(dos=out)
 
+    def _describe(self, b):
+        self.save(
+            basis={
+                'momenta': len(b.chosen),
+                'functions': b.basis.shape[1],
+                'waves': len(b.m),
+                'error_meV': (b.error + b.fock_miss) * HARTREE * 1000,
+            }
+        )
+
     def _extremes(self, b, k, E, size, n):
         """The top of the n filled and the bottom of the empty bands in the whole zone, and the smallest direct gap: from the best momenta of the mesh
-        in ever smaller steps. ({name: eV or momentum}, {name: (height in Hartree, momentum)})"""
+        in ever smaller steps, with the help of a parabola through the momenta around the best one. ({name: eV or momentum}, {name: (height in Hartree, momentum)})"""
         look = {
             'vbm': lambda e: -e[:, n - 1],
             'cbm': lambda e: e[:, n],
             'direct': lambda e: e[:, n] - e[:, n - 1],
         }
         steps = np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(-1, 3)
+        i, j = np.triu_indices(3)
+        fit = np.linalg.pinv(np.hstack([np.ones((27, 1)), steps, steps[:, i] * steps[:, j]]))
         out, known = {}, {}
+
+        def bottom(y):
+            """Where the parabola through these 27 values has its lowest point, in steps, or the centre if there is none close by."""
+            _, *slope, xx, xy, xz, yy, yz, zz = fit @ y
+            bend = np.array([[2 * xx, xy, xz], [xy, 2 * yy, yz], [xz, yz, 2 * zz]])
+            if np.linalg.eigvalsh(bend)[0] <= 1e-9:
+                return np.zeros(3)
+            return np.clip(-np.linalg.solve(bend, slope), -1, 1)
 
         def bands_at(q):
             """Each momentum once: symmetry makes most of the 27 around a corner of the zone equal, and the searches cross each other."""
             names = [tuple(x) for x in np.round(b.wedge(q), 9) + 0.0]
             new = [x for x in dict.fromkeys(names) if x not in known]
             if new:
-                known.update(zip(new, b.solve(np.array(new), fold=False)))
+                parts = np.array_split(np.array(new), min(self.cores, len(new)))
+                found = self.each(lambda x: b.solve(x, fold=False, n=n + 1), parts)
+                known.update(zip(new, np.concatenate(list(found))))
             return np.array([known[x] for x in names])
 
         for name, height in look.items():
@@ -552,8 +593,12 @@ class Calculation:
                     j = int(y.argmin())
                     if y[j] < h - 1e-9:
                         x, h = x + steps[j] * step, y[j]
-                    else:
-                        step = step / 2
+                        continue
+                    there = x + bottom(y) * step
+                    low = height(bands_at(there[None]))[0]
+                    if low < h:
+                        x, h = there, low
+                    step = step / 8
                 if h < best[0] - 1e-8:
                     best = h, x
             out[name] = best
@@ -583,6 +628,95 @@ class Calculation:
             e = b.solve(around, common=True, fold=False) * HARTREE
             stencil[edge] = (e[:, max(0, n - 6) : n] if edge == 'vbm' else e[:, n : n + 4]).tolist()
         self.save(mass_stencil=stencil)
+
+    # ---- light
+    def optics(
+        self, directions='xyz', highest=60.0, broadening=0.1, empty=None, shift=None, gap=None, spacing=None
+    ):
+        """The dielectric function for light with its field along each of the directions, up to the energy `highest` (eV).
+
+        In the random-phase approximation with local fields, see dielectric.py. empty: number of empty bands, by default all that light of that energy
+        can reach. shift: of all empty bands (eV); without it, whatever makes the gap equal to `gap`. spacing: of the momenta, 1/Angstrom;
+        by default finer for a metal, whose Fermi surface needs it."""
+        steps, tenth = 13, -1  # ten of them for the transitions
+        self.progress(0, steps, 'Self-consistent ground state')
+        c, r = self.ground_state(with_forces=False)
+        if empty is None:  # as many as free electrons would have in this volume
+            empty = 2 / c.holds * c.volume * (2 * highest / HARTREE) ** 1.5 / (6 * np.pi**2)
+        self.progress(1, steps, 'Exact solutions for the reduced basis')
+        b = self._basis(c, r, self.filled + max(4, math.ceil(empty)))
+        if self.hybrid:
+            self._exchange(b, r)
+        self._describe(b)
+        size, E = self._size(c, spacing or (0.05 if self.metal else 0.07)), None
+        if self.metal:
+            k, w, E, v = self._on_mesh(b, size, lambda text: self.progress(2, steps, text))
+            self._gap_of_mesh(E)
+        eta, grid = broadening / HARTREE, [0.0]
+        some = b.solve(np.array(b.chosen)) if E is None else E
+        # finer than the broadening where the spectrum has its details
+        while grid[-1] < 1.1 * np.ptp(some):
+            grid.append(grid[-1] + eta / 2 * (1 + grid[-1] * HARTREE / 15))
+        near = np.sort(c.g2[c.g2 / 2 <= LOCAL])[:WAVES]  # the longest waves
+
+        def transitions(filled, drude=None):
+            text = f'Transitions on a mesh of {" x ".join(map(str, size))} into {b.bands - self.filled} empty bands'
+
+            def tell(share):
+                nonlocal tenth
+                if int(10 * share) > tenth:
+                    tenth = int(10 * share)
+                    self.progress(3 + tenth, steps, text)
+
+            return Transitions(b, filled, size, grid, near[-1] / 2 + 1e-9, drude, each=self.each, tell=tell)
+
+        drude, found = None, 0.0
+        if not self.metal:
+            T = transitions(self.filled)
+            self._gap_of_mesh(T.levels)
+        if self.metal:
+            if E is None:
+                k, w, E, v = self._on_mesh(b, size, self.say)
+            sea = Sea(E, v, w, self.electrons / c.holds, self._inside(c, size))
+            drude = 4 * np.pi * c.holds / c.volume * np.einsum('k,kn,kna,knb->ab', w, sea.edge(E, v), v, v)
+            drude = symmetric(c, drude)
+            T = transitions(sea.filled, drude)
+        else:
+            edges = self._extremes(b, T.k, T.levels, size, self.filled)[0]
+            self.save(edges=edges)
+            found = edges['cbm'] - edges['vbm']
+        if shift is None:
+            shift = max(0.0, gap - found) if gap and not self.metal else 0.0
+        grid = np.array(grid)
+        light = grid[(grid <= highest / HARTREE) & (grid > 0 if self.metal else True)]
+        full, head = T.dielectric(
+            light, eta, np.eye(3)[['xyz'.index(d) for d in directions]], shift / HARTREE
+        )
+        self.save(
+            optics={
+                'w': np.round(light * HARTREE, 5).tolist(),
+                'eta': broadening,
+                'scissor': shift,
+                'directions': {
+                    d: {
+                        'eps1': e.real.tolist(),
+                        'eps2': e.imag.tolist(),
+                        'elf': (-1 / e).imag.tolist(),
+                        'eps0_nolf': float(h[0].real),
+                    }
+                    for d, e, h in zip(directions, full, head)
+                },
+                'mesh': size.tolist(),
+                'momenta': len(T.k),
+                'bands': b.bands,
+                'waves': len(T.m),
+                **(
+                    {}
+                    if drude is None
+                    else {'free_electrons_eV': (np.sqrt(np.diag(drude)) * HARTREE).tolist()}
+                ),
+            }
+        )
 
     # ---- the bands while the crystal changes its shape
     def film(self, pattern, reach, path, empty=6, nodes=5, frames=41):

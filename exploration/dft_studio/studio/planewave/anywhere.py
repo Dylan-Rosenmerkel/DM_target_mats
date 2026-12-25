@@ -180,9 +180,13 @@ class Long:
         return -P.conj().T @ P
 
     def slopes(self, k, y):
-        """d<y|V|y>/dk [state, direction] for states y [function, state] in the basis."""
+        """dV/dk y [direction, function, state] for states y [function, state] in the basis."""
         K, P = self._near(k)
-        return -np.einsum('nsy,na->ya', np.abs(P @ y) ** 2, self.v.slopes(K)[1])
+        a = P @ y
+        left = P.reshape(-1, P.shape[2]).conj().T
+        return np.array(
+            [-left @ (a * v[:, None, None]).reshape(-1, y.shape[1]) for v in self.v.slopes(K)[1].T]
+        )
 
 
 def _places(degree, low):

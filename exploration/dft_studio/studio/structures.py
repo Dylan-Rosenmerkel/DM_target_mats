@@ -341,7 +341,42 @@ def neighbours(at, scale=1.18):
     r[at.numbers == 1] = max(0.385, covalent_radii[1] * scale)
     r[at.numbers == 9] = max(0.72, covalent_radii[9] * scale)
     i, j, D = neighbor_list('ijD', at, r)
+    if long := long_bonds(at, i):
+        a, b, V, d = neighbor_list('ijDd', at, max(long.values()))
+        z = np.sort(np.c_[at.numbers[a], at.numbers[b]], axis=1)
+        use = d < [long.get(tuple(p), 0) for p in z.tolist()]
+        i, j, D = np.r_[i, a[use]], np.r_[j, b[use]], np.vstack([D, V[use]])
+        first = np.unique(np.c_[i, j, np.round(D, 6)], axis=0, return_index=True)[1]
+        i, j, D = i[first], j[first], D[first]
     return i, j, D
+
+
+LONG = (
+    1.4  # sums of the covalent radii: atoms nearer than this may be bonded when they have no nearer neighbour
+)
+
+
+def long_bonds(at, i=None):
+    """Bonds a little longer than the usual rule allows, as in PbS, LiH, TlBr or aluminium, where it leaves whole kinds of atoms without a neighbour:
+    {(lighter, heavier element): distance up to which their atoms count as bonded}. i: the atoms with a bond by the usual rule. Atoms that only touch, as in
+    a crystal of argon, are farther apart than LONG. Each lone atom is bonded to its nearest neighbours in space: in TlCl that is chlorine, although two atoms
+    of thallium are closer when measured by their radii."""
+    from ase.neighborlist import neighbor_list
+
+    if i is None:
+        i = neighbor_list('i', at, 1.18 * covalent_radii[at.numbers])
+    alone = np.setdiff1d(np.arange(len(at)), i)
+    if not len(alone):
+        return {}
+    a, b, d = neighbor_list('ijd', at, LONG * covalent_radii[at.numbers])
+    out = {}
+    for n in alone:
+        mine = np.flatnonzero(a == n)
+        if len(mine):
+            k = mine[np.argmin(d[mine])]
+            pair = tuple(sorted((int(at.numbers[n]), int(at.numbers[b[k]]))))
+            out[pair] = max(out.get(pair, 0), 1.08 * float(d[k]))
+    return out
 
 
 def min_distance(at):
@@ -668,10 +703,13 @@ def _joined(d, a, b, present):
     return near
 
 
-def _bonds(X, num, ions=None):
-    """Pairs [i, j] to connect in a drawing. ions: see bonded()."""
+def _bonds(X, num, ions=None, long=None):
+    """Pairs [i, j] to connect in a drawing. ions: see bonded(); long: see long_bonds()."""
     d = np.linalg.norm(X[:, None] - X[None], axis=-1)
     near = _joined(d, num, num, num)
+    for (a, b), far in (long or {}).items():
+        kinds = (num[:, None] == a) & (num[None] == b)
+        near |= (d > 0.5) & (d < far) & (kinds | kinds.T)
     if ions is not None:
         near &= ~(ions[:, None] & ions[None])
     return np.argwhere(np.triu(near, 1)).tolist()
@@ -681,14 +719,17 @@ def bonded(at):
     """The bonds of the endless crystal: atom i, atom j, the vector between them, and which atoms are metal ions. A metal atom that three or more non-metal
     atoms surround has given its electrons to them and forms no bonds with its like, however near they are, as Ti in TiO2."""
     num = at.numbers
-    i, j, copy, _ = close(at.positions, at.cell[:], at.pbc, 2.36 * covalent_radii[num].max())
+    long = long_bonds(at)
+    reach = max([2.36 * covalent_radii[num].max(), *long.values()])
+    i, j, copy, _ = close(at.positions, at.cell[:], at.pbc, reach)
     v = at.positions[j] + copy @ at.cell[:] - at.positions[i]
     d = np.linalg.norm(v, axis=1)
     use = np.zeros(len(i), bool)
-    for a, b in itertools.product(np.unique(num), repeat=2):
+    for a, b in itertools.product(np.unique(num).tolist(), repeat=2):
         m = (num[i] == a) & (num[j] == b)
         if m.any():
             use[m] = _joined(d[m][None], np.array([a]), np.array([b]), num)[0]
+            use[m] |= d[m] < long.get((min(a, b), max(a, b)), 0)
     metal = np.array([s not in NONMETAL for s in at.symbols])
     ions = metal & (np.bincount(i, use & ~metal[j], len(at)) >= 3)
     use &= ~(ions[i] & ions[j])
@@ -753,7 +794,7 @@ def view(at, max_atoms=700):
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
-        'bonds': _bonds(X, num, bonds and bonds[3][owner]) if len(X) <= 1500 else [],
+        'bonds': _bonds(X, num, bonds and bonds[3][owner], long_bonds(at)) if len(X) <= 1500 else [],
         'near': near,
         'links': links,
         'owner': owner.tolist(),

@@ -2,6 +2,23 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-25 -- Exploration: the answer of a crystal to light from a few exact momenta}
+\textbf{What was built.} The plane-wave engine of DFT Studio (\texttt{studio/planewave}) solves a crystal exactly at about ten momenta. The states found there span a small basis in which the Hamiltonian $H(\mathbf k)$ is known at every other momentum. It now also gives the dielectric function $\varepsilon(\omega)$ in the random-phase approximation with local fields, for every functional of the engine, with or without spin--orbit coupling.\\
+\textbf{Strengths of the transitions.} For light the matrix element of the position is $\langle m|\mathbf r|n\rangle\propto\langle m|\partial H/\partial\mathbf k|n\rangle/(E_n-E_m)$. In the small basis $\partial H/\partial\mathbf k$ is as cheap as $H$ itself. It contains the nonlocal parts of the pseudopotential, the kinetic-energy potential of meta-GGAs, Hubbard $U$ and exact exchange without a separate formula for each. Check: the change of the filled states between $\mathbf k-\delta$ and $\mathbf k+\delta$ gives the same numbers to $10^{-6}$~bohr or better for PBE, r$^2$SCAN, $+U$ and spin--orbit coupling, and to $10^{-5}$ for PBE0, whose exchange is computed in single precision.\\
+\textbf{Against Quantum ESPRESSO} (\texttt{ph.x} 7.6, same files, cutoffs and coarse momenta, so tests and no predictions):
+\begin{center}\begin{tabular}{lcccccc}\hline
+$\varepsilon_\infty$ & Si & AlP & h-BN $\parallel$ & h-BN $\perp$ & SiC (wurtzite) $\perp c$ & AlAs \\\hline
+engine & 22.028 & 10.782 & 4.484 & 2.547 & 8.155 & 14.274 \\
+\texttt{ph.x} & 22.033 & 10.797 & 4.487 & 2.547 & 8.175 & 14.427 \\\hline
+\end{tabular}\end{center}
+\textbf{AlAs differs by 1.1\,\%, and we do not know why.} It is not the operator: energies at a momentum without symmetry agree to four decimals (eV), and all 837 squared matrix elements of $[H,\mathbf r]$ from \texttt{bands.x} agree to $3\times10^{-7}$ atomic units. The reduced basis is not the cause either: a sum over all plane-wave states of AlP gives 12.2761 against 12.2763. What remains is the step in which \texttt{ph.x} solves for the response iteratively.\\
+\textbf{Local fields need waves up to 100~eV.} Studio's optics runs with GPAW used 50~eV, as we did first. That makes $\varepsilon_\infty$ of silicon 3\,\% too large (12.470 at 50, 12.123 at 100, 12.120 at 150~eV) and that of AlP 2\,\% (7.656, 7.514, 7.504). The default is now 100~eV; earlier runs should be repeated where 3\,\% matters.\\
+\textbf{Metals.} The free electrons enter through an integral over the Fermi surface. With occupations taken only at the momenta of the mesh, the plasma energy of aluminium jumps between 10 and 15~eV from mesh to mesh. Continuing each band linearly inside its mesh cell gives 12.69, 12.54 and 12.46~eV on $20^3$, $39^3$ and $60^3$ momenta; GPAW finds 12.48. The loss peak lies at 15.3~eV (GPAW 15.1).\\
+\textbf{Smooth spectra from fewer momenta.} The slope of every transition energy is known, too. Each transition is spread evenly over the energies that it takes inside its mesh cell, with a weight that leaves the static constant as it was. For silicon on $29^3$ momenta (broadening 0.1~eV, 2--30~eV) the error of $\mathrm{Im}\,\varepsilon$ against $59^3$ momenta falls from 7.1 to 2.6\,\%, that of the loss function from 2.7 to 0.9\,\%, at no measurable cost.\\
+\textbf{Speed.} The symmetry of the crystal is applied to the finished spectrum in five short steps instead of 48 turns, and many momenta share one matrix product. Together these took that part from 47.8 to 3.3~s for silicon.\\
+\textbf{Limits.} No attraction between electron and hole, so no excitons; zero momentum only. Bands above the highest energy (60~eV) are left out, which makes $\varepsilon_\infty$ about 1\,\% too small (MgO: 2.987, and 3.018 with four times as many).\\
+Files: \texttt{exploration/dft\_studio/studio/planewave/dielectric.py}, \texttt{calculation.py}; tests \texttt{tests/test\_dielectric.py}.
+
 \subsection*{2026-12-25 -- Exploration: making TB09 settle, and where it should not be used}
 \textbf{The potential.} TB09 (Tran and Blaha's modification of the Becke--Johnson potential) gives gaps close to experiment at nearly the cost of PBE, and DFT Studio recommends it for the optics of semiconductors. It is a potential without an energy, and its strength follows a number taken over the whole
 cell, the average of $|\nabla n|/n$. So nothing falls from step to step that a program could follow, and every change of the density is felt everywhere at once.\\

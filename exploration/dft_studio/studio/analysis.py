@@ -1341,6 +1341,8 @@ def trust(job, r, st, extra):
     elif not mol and g != 'converge':
         b = 2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]), axis=0)
         used = ((r.get('barrier') or {}).get('dense') or p)['kpts']
+        if job['engine'] == 'builtin' and (r.get('optics') or {}).get('mesh'):
+            used = r['optics']['mesh']  # the spectrum; the grid is for the ground state only
         dk = [x / k for x, k in zip(b, used)]
         flat = advisor.flat_axes(at, g)
         dk = max(x for i, x in enumerate(dk) if i not in flat)

@@ -596,10 +596,12 @@ def _optics(p, o, r, x, job):
     q = r.get('optics') or {}
     out = 'The dielectric function was computed in the random-phase approximation with local fields'
     out += ' [@response]' if job['engine'] == 'gpaw' else ''
+    if q.get('mesh'):
+        out += f', summed over {_grid(q["mesh"])} momenta,'
     out += f' and a broadening of {q["eta"]:g} eV' if q.get('eta') else ''
     if q.get('scissor'):
         out += f'. Empty bands were shifted up by {q["scissor"]:.2f} eV to reproduce the gap'
-    return out + '.'
+    return ' '.join(x for x in (out + '.', _everywhere(r)) if x)
 
 
 def _phonons(p, o, r, x, job):

@@ -41,7 +41,7 @@ Only the parts that belong to the calculation are present.
 | `gap.whole_zone` | built-in engine: the gap is the smallest in the whole zone, not only on the grid or the path |
 | `metal` | whether the crystal is a metal, for goals that give no gap (volumes, strains, vibrations, hops) |
 | `exchange_grid` | hybrids in Quantum ESPRESSO: the momenta at which the exact exchange was sampled |
-| `reduced_basis` | built-in engine: `momenta` solved exactly, `functions` made from them, `error_meV` (largest residual error of a band), `mesh` of the density of states and its irreducible `mesh_momenta` |
+| `reduced_basis` | built-in engine: `momenta` solved exactly, `functions` made from them, `error_meV` (largest residual error of a band), `mesh` of the density of states or of the optical transitions and its irreducible `mesh_momenta` |
 | `film` | built-in engine, the crystal under strain: `pattern` (the cell becomes cell·(1 + s·pattern)), `s`, and for every `s`: `bands[k][band]` from the top of the filled bands, `gap`, `direct`, `top` (energy of that top), `k_top`, `k_bottom`; `energies` [s, total energy] of the full calculations; `test` {`strain`, `error_meV`, `shift_meV`}: one more full calculation against the interpolated bands |
 | `bands_soc`, `gap_path_scalar` | bands with spin-orbit coupling added; the gap without it |
 | `gap_scalar` | the gap on the grid without spin-orbit coupling, where `gap` includes it |
@@ -52,7 +52,7 @@ Only the parts that belong to the calculation are present.
 | `basis_stress_GPa` | relaxations with a moving cell in GPAW: the stress added for the finite cutoff (xx yy zz yz xz xy) |
 | `eos` | `V`, `E` (Å³ and eV per cell), `V0`, `E0`, `B_GPa` of the curve through them, `cellpar` (the cell at `V0`: three edges and three angles), `natoms` |
 | `elastic_raw` | `patterns` (the strains applied), `delta` (their size), `stress` {number of the pattern and its sign: xx yy zz yz xz xy}, `cubic` (whether the symmetry of a cubic crystal was used) |
-| `optics` | `w`, `eta`, `scissor`, `directions` {x: `eps1, eps2, elf`} |
+| `optics` | `w`, `eta`, `scissor`, `directions` {x: `eps1, eps2, elf`}. The built-in engine adds `eps0_nolf` for each direction (the constant without local fields) and `mesh` with its irreducible `momenta`, the number of `bands` and of `waves` of the local fields, and for metals `free_electrons_eV` (plasma energy of the free electrons along x, y, z). The spectrum of a metal does not contain the energy 0 there, where the constant has no limit |
 | `tddft` | `w`, `nbands`, `ecut`, `kernels` {name: {direction: `eps1, eps2, elf, f_sum`}} (`RPA`, `ALDA`, `BSE`), `molecule` (true in an empty box), `momenta` {`qmax` in 1/Å, their number `n`, `f_sum`} for the loss function in loss_q.npz; from the Bethe-Salpeter equation also `excitons`: `edge` (smallest direct gap on the grid), `layer` (Coulomb interaction cut off), `list` of `E`, `count` (of equal energy), `f` (electrons that take part, for each direction of light), `points` (k-points it is spread over), `valleys`, `k`, `from` and `to` (strongest transition, bands counted from the gap) |
 | `plasmon` | `lines`, one for each direction of momentum: `name` (Miller indices), `step` (reciprocal cell vectors to add up), `q` (1/Å, unsorted) and `loss` {kernel: [momentum][energy]}, on the energies `w` of `tddft`. A single layer: loss per layer. What is a plasmon is decided when the page is opened (`studio/plasmons.py`) |
 | `casida` | molecules: `E`, oscillator strength `f`, and the orbitals involved (`text`: the main ones in words) |

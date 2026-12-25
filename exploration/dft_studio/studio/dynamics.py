@@ -219,7 +219,7 @@ def pictures(symbols, cell, x, molecule=False, start=None):
             'nocell': True,
             'atoms': [[s, *p] for s, p in zip(at.symbols, start.round(4).tolist())],
         }
-        view['bonds'] = S._bonds(at.positions, at.numbers)
+        view['bonds'] = S._bonds(at.positions, at.numbers, long=S.long_bonds(at))
         owner = np.arange(len(at))
     else:
         owner, view = S.drawn(at)[1], S.view(at)

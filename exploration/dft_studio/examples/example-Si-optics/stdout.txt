@@ -1,3 +1,3 @@
 [      0 s] 0/2 Self-consistent ground state
-[     55 s] 1/2 Dielectric function
-[     57 s] 1/1 Finished
+[     35 s] 1/2 Dielectric function
+[     38 s] 1/1 Finished

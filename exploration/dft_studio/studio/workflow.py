@@ -1159,10 +1159,20 @@ def builtin_time(at, p, goal, npw, nk, ne):
         return one * (1 + near * (displaced(at, cell) - 1))
     if goal in ('eos', 'converge'):
         return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
+    if goal == 'optics':  # every empty band up to the highest energy
+        volume, top = at.get_volume(), float(o.get('omegamax') or 60)
+        spare = max(4, (2 if soc else 1) * volume * (top / 3.80998212) ** 1.5 / (6 * math.pi**2))
+        if o.get('nbands'):
+            spare = max(4, (2 if soc else 1) * int(o['nbands']) - filled)
     # the states that make the reduced basis
     exact = 0.5 + npw * (filled + spare) * (7.5e-5 if real else 20e-5 if soc else 12e-5)
     if hybrid:  # the exchange in that basis: first the products of all states from a few points, then the sums over the filled ones
         exact += 3 + points * (3e-5 * (filled + spare) + 2.5e-6 * sums) * (1.5 if soc else 1)
+    if goal == 'optics':  # from Si, GaAs with and without the coupling, GaN, MgO, BN, MoS2, Al and Cu
+        metal = ne % 2 or float(p.get('smearing') or 0) > 0.05
+        each = 0.009 + (6e-10 if real else 1.35e-9) * (6.7 * (filled + spare)) ** 3
+        size = np.ceil(np.linalg.norm(at.cell.reciprocal(), axis=1) * 2 * np.pi / (0.05 if metal else 0.07))
+        return scf + 20 + 1.4 * exact + (2 if metal else 1) * each * T.ibz(at, size.astype(int).tolist())
     # one momentum in this basis, which has about nine functions for each band, or eleven
     small = 0.001 + 1e-9 * ((11.5 if soc else 9.3) * (filled + spare)) ** 3 * (2 if hybrid and not soc else 1)
     mesh = np.ceil(2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1) / 0.06).astype(int)
