@@ -1,0 +1,163 @@
+"""Functionals of the library libxc (Marques, Oliveira and Burnus 2012; Lehtola and others 2018), and the correlation between distant electrons that
+the family vdW-DF adds (Dion and others 2004), from the library libvdwxc (Larsen and others 2017). GPAW brings both along.
+
+They are called through ctypes: nothing has to be compiled. They are looked for in the environment variables LIBXC and LIBVDWXC, next to this Python,
+and where the system keeps its libraries."""
+
+import ctypes
+import ctypes.util
+import glob
+import os
+import re
+import sys
+
+import numpy as np
+
+LDA, GGA, META = 1, 2, 4  # families
+HAS_ENERGY, HAS_POTENTIAL, NONLOCAL, NEEDS_LAPLACIAN = 1 << 0, 1 << 1, 1 << 10, 1 << 15  # flags
+FEW = 1e-10  # electrons per bohr^3: below that nothing is left to correlate
+_FOUND = {}
+
+
+def path(name):
+    """Where the library 'xc' or 'vdwxc' is, or None."""
+    here = [os.environ.get(f'LIB{name.upper()}', '')]
+    for folder in {sys.prefix, os.path.dirname(os.path.dirname(sys.executable))}:
+        for end in ('.so*', '*.dylib'):
+            here += sorted(glob.glob(os.path.join(folder, 'lib', f'lib{name}{end}')))
+    return next((x for x in here if x and os.path.exists(x)), None) or ctypes.util.find_library(name)
+
+
+def _open(name):
+    where = path(name)
+    if not where:
+        raise RuntimeError(
+            f'This functional comes from the library lib{name}, which was not found. Install it (conda install -c conda-forge lib{name}) or name its '
+            f'file in the variable LIB{name.upper()}.'
+        )
+    return ctypes.CDLL(where)
+
+
+def load():
+    """libxc, with the types of the functions that are used here."""
+    if 'xc' not in _FOUND:
+        L = _open('xc')
+        numbers, size = ctypes.c_void_p, ctypes.c_size_t
+        for name, back, takes in (
+            ('xc_functional_get_number', ctypes.c_int, [ctypes.c_char_p]),
+            ('xc_func_alloc', numbers, []),
+            ('xc_func_init', ctypes.c_int, [numbers, ctypes.c_int, ctypes.c_int]),
+            ('xc_func_get_info', numbers, [numbers]),
+            ('xc_func_info_get_family', ctypes.c_int, [numbers]),
+            ('xc_func_info_get_flags', ctypes.c_int, [numbers]),
+            ('xc_func_set_dens_threshold', None, [numbers, ctypes.c_double]),
+            ('xc_lda_exc_vxc', None, [numbers, size, *[numbers] * 3]),
+            ('xc_gga_exc_vxc', None, [numbers, size, *[numbers] * 5]),
+            ('xc_mgga_exc_vxc', None, [numbers, size, *[numbers] * 9]),
+        ):
+            f = getattr(L, name)
+            f.restype, f.argtypes = back, takes
+        _FOUND['xc'] = L
+    return _FOUND['xc']
+
+
+class Part:
+    """One functional of the library, for a density without spin."""
+
+    def __init__(self, name):
+        L = load()
+        number = L.xc_functional_get_number(name.encode())
+        if number < 0:
+            raise ValueError(f'{name} is not in this version of libxc')
+        self.name, self.p = name, L.xc_func_alloc()
+        if L.xc_func_init(self.p, number, 1):
+            raise ValueError(f'{name} cannot be used for a density without spin')
+        L.xc_func_set_dens_threshold(self.p, FEW)
+        info = L.xc_func_get_info(self.p)
+        self.family, flags = L.xc_func_info_get_family(info), L.xc_func_info_get_flags(info)
+        self.tau = self.family == META
+        if self.family not in (LDA, GGA, META) or name.startswith('HYB'):
+            raise ValueError(f'{name} contains exact exchange, which this program does not have')
+        if flags & NONLOCAL:
+            raise ValueError(f'{name} contains a nonlocal correlation, which this program does not have')
+        if flags & NEEDS_LAPLACIAN:
+            raise ValueError(
+                f'{name} needs the second derivatives of the density, which this program does not have'
+            )
+        if not (flags & HAS_ENERGY and flags & HAS_POTENTIAL):
+            raise ValueError(f'{name} does not give both an energy and its potential')
+
+    nonlocal_ = False
+
+    def __call__(self, n, sigma, tau):
+        """(energy per volume, derivatives by density, sigma and tau)."""
+        L = load()
+        e, vn, vs, vt, vl = (np.zeros(len(n)) for _ in range(5))
+        at = lambda *arrays: [x.ctypes.data_as(ctypes.c_void_p) for x in arrays]  # noqa: E731
+        if self.family == LDA:
+            L.xc_lda_exc_vxc(self.p, len(n), *at(n, e, vn))
+        elif self.family == GGA:
+            L.xc_gga_exc_vxc(self.p, len(n), *at(n, sigma, e, vn, vs))
+        else:
+            unused = np.zeros(len(n))  # the second derivatives of the density
+            L.xc_mgga_exc_vxc(self.p, len(n), *at(n, sigma, unused, tau, e, vn, vs, vl, vt))
+        return e * n, vn, vs, vt
+
+
+class Distant:
+    """The nonlocal correlation of vdW-DF1 or vdW-DF2: it couples all points of the crystal, so that it needs the whole grid."""
+
+    KINDS = {'VDW_DF1': 1, 'VDW_DF2': 2}
+    tau, nonlocal_ = False, True
+
+    def __init__(self, name):
+        self.kind, self.shape = self.KINDS[name], None
+        L = self.library = _FOUND.get('vdwxc') or _FOUND.setdefault('vdwxc', _open('vdwxc'))
+        L.vdwxc_new.restype, L.vdwxc_new.argtypes = ctypes.c_void_p, [ctypes.c_int]
+        L.vdwxc_set_unit_cell.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 3, *[ctypes.c_double] * 9]
+        L.vdwxc_init_serial.argtypes = [ctypes.c_void_p]
+        L.vdwxc_calculate.restype, L.vdwxc_calculate.argtypes = ctypes.c_double, [ctypes.c_void_p] * 5
+        L.vdwxc_finalize.argtypes = [ctypes.c_void_p]
+
+    def __call__(self, rho, sigma, cell):
+        """(energy of the cell, derivatives by density and sigma for one volume element) on a grid [n1, n2, n3]."""
+        L = self.library
+        p = ctypes.c_void_p(L.vdwxc_new(self.kind))
+        L.vdwxc_set_unit_cell(p, *rho.shape, *np.ravel(cell))
+        L.vdwxc_init_serial(p)
+        rho, sigma = np.ascontiguousarray(rho, float).copy(), np.ascontiguousarray(sigma, float).copy()
+        vn, vs = np.zeros(rho.shape), np.zeros(rho.shape)
+        e = L.vdwxc_calculate(p, *(x.ctypes.data_as(ctypes.c_void_p) for x in (rho, sigma, vn, vs)))
+        L.vdwxc_finalize(ctypes.byref(p))
+        return e, vn, vs
+
+
+class Library:
+    """A weighted sum of functionals: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE' or 'GGA_X_RPW86+LDA_C_PW+VDW_DF2'."""
+
+    def __init__(self, name):
+        self.parts = []
+        for x in name.replace(' ', '').split('+'):
+            m = re.fullmatch(r'(?:(-?[\d.]+(?:e-?\d+)?)\*)?(\w+)', x)
+            if not m:
+                raise ValueError(f'{x} is not the name of a functional')
+            part = m[2].upper()
+            self.parts.append((float(m[1] or 1), Distant(part) if part in Distant.KINDS else Part(part)))
+        self.tau = any(p.tau for _, p in self.parts)
+
+    def __call__(self, rho, sigma, tau=None, cell=None):
+        """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None without it), on arrays of any shape."""
+        out = np.zeros((4, *rho.shape))
+        use = rho > FEW
+        n, s = rho[use], np.maximum(sigma[use], 1e-20)
+        t = np.maximum(tau[use], 1e-20) if self.tau else np.zeros(len(n))
+        for weight, part in self.parts:
+            if part.nonlocal_:
+                e, *v = part(np.maximum(rho, FEW), np.maximum(sigma, 1e-20), cell)
+                out[0] += weight * e / abs(np.linalg.det(cell))
+                out[1] += weight * v[0]
+                out[2] += weight * v[1]
+                continue
+            for x, y in zip(out, part(n, s, t)):
+                x[use] += weight * y
+        return (*out[:3], out[3] if self.tau else None)

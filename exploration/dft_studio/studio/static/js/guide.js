@@ -234,14 +234,14 @@ The full list with references, costs and what each one is bad at is on the [Meth
 All plane-wave programs solve the same equations. With the same functional and good settings they agree: for silicon with PBE on the same grid, GPAW, Quantum ESPRESSO and ABINIT gave gaps of 0.688, 0.682 and 0.683 eV here. Choose by features and convenience.
 
 - **GPAW**: easiest. Its datasets cover almost every element, so there is nothing to look for. Best for optics, TDDFT, excitons and TB09. The files for Li, Be and Ga leave out a shell that matters, which made GaN 1.4 % too large; Studio makes better ones at the start of a run.
-- **Quantum ESPRESSO**: fast and parallel. Best for large cells, self-consistent spin-orbit coupling and DFPT vibrations. You need one pseudopotential file per element.
-- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses. For crystals with up to about ten atoms, without magnetism or spin-orbit coupling. [How it works](#/guide/builtin).
+- **Quantum ESPRESSO**: fast and parallel. Best for large cells, and for vibrations and superconductivity with spin-orbit coupling. You need one pseudopotential file per element.
+- **Built-in engine**: Studio's own. Nothing to install, and one short run gives gap, bands, density of states and masses. For crystals with up to about ten atoms, with or without spin-orbit coupling, but without magnetism. [How it works](#/guide/builtin).
 - **ABINIT**: a good independent check with the same pseudopotential files as Quantum ESPRESSO.
 - **VASP**: needs a licence. Studio writes the input files; you run them on your cluster and open the results here.
 
 ## Pseudopotentials
 
-They must match the functional (a PBE file for PBE and its relatives) and contain the electrons that matter. For Ga, In, Sn, Pb and similar elements the d shell should be included if it lies less than about 25 eV below the gap. For spin-orbit coupling in Quantum ESPRESSO they must be **fully relativistic**. 
+They must match the functional (a PBE file for PBE and its relatives) and contain the electrons that matter. For Ga, In, Sn, Pb and similar elements the d shell should be included if it lies less than about 25 eV below the gap. For spin-orbit coupling in Quantum ESPRESSO and the built-in engine they must be **fully relativistic**. 
 
 The button in [Settings](#/settings) fetches the PseudoDojo set for 72 elements, with both kinds of files. You can also add a folder with your own there.
 `,
@@ -281,7 +281,33 @@ Both programs were given the same files and settings, with PBE (MgO with PBEsol)
 | Cu | 0.0002 | 0.002 |
 | GaN | 0.0001 | 0.001 |
 
-Forces agree within 0.00003 eV/Å. In aluminium the empty bands far above the Fermi level differ more: at 20 eV, pw.x left out one of three equal states. Solving the full problem directly shows all three.
+Forces agree within 0.00003 eV/Å.
+
+With spin-orbit coupling the largest differences are:
+
+| Crystal | Total energy per atom (meV) | Bands (meV) |
+|---|---|---|
+| Si | 0.0001 | 0.05 |
+| GaAs | 0.0004 | 0.06 |
+| InP | 0.0003 | 0.06 |
+| PbTe | 0.0002 | 0.05 |
+| Bi₂Te₃ | 0.0001 | 0.06 |
+| Sn | 0.001 | 0.05 |
+
+In aluminium the empty bands far above the Fermi level differ more: at 20 eV, pw.x left out one of three equal states. Solving the full problem directly shows all three.
+
+## Functionals
+
+LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, and the van der Waals functionals, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE and RPBE comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
+
+For silicon the energies of this engine and Quantum ESPRESSO agree within 0.02 meV per atom with TPSS. With vdW-DF2 they differ by 0.1 meV, because the two programs tabulate the van der Waals term differently.
+
+GPAW treats the inner electrons differently, so a comparison with it tests the pseudopotentials as well. For Si, C, GaAs, MgO and LiF:
+
+- **Gradient functionals**: the change of the gap from PBE agrees within 0.09 eV, mostly within 0.05 eV.
+- **Van der Waals functionals**: within 0.1 eV, in GaAs within 0.17 eV.
+- **Meta-GGAs**: it differs by up to 0.25 eV, because the files were made with PBE and leave out the kinetic energy of the inner electrons. This holds for Quantum ESPRESSO too. Use GPAW for final gaps. Lattice constants with r2SCAN and TPSS agree within 0.2 %.
+- **TB09** is left out. It looks at the density close to the nucleus, which pseudopotentials smooth away: the gap of MgO came out 1.2 eV larger than in GPAW.
 
 ## How fast it is
 
@@ -298,8 +324,7 @@ The times of Quantum ESPRESSO follow from its ground state and 100 of these mome
 
 ## What it cannot do
 
-- No magnetism and no spin-orbit coupling. For heavy elements use GPAW or Quantum ESPRESSO.
-- LDA, PBE, PBEsol, revPBE and RPBE only.
+- No magnetism, no Hubbard U and no exact exchange (HSE06, PBE0). Use GPAW or Quantum ESPRESSO for these.
 - It moves atoms, not the cell. For the size of the cell use *Equation of state*.
 - It uses the cores of one computer. For large cells the other programs are faster.
 `,
@@ -339,7 +364,7 @@ The reason: the exact potential jumps by a constant when one electron is added, 
 
 Near a heavy nucleus electrons move at a sizeable fraction of the speed of light. Their spin then couples to their motion and bands split: by 0.04 eV in silicon, 0.3 eV in germanium, 0.8 eV in tellurides and more than 1 eV in lead compounds. In [lead telluride](#/sheet/example-pbte) it takes the gap from 0.74 eV to 0.10 eV. Turn it on for everything with Sb, Te, Hg, Tl, Pb or Bi. It can even swap the order of the bands and make a [topological insulator](#/guide/topology).
 
-You can compute without it, with it, or both. In GPAW one run of the band structure shows both. In Quantum ESPRESSO they are two runs, and **Both, to compare** under Method starts them together. For heavy elements it also changes lattice constants, vibrations and superconductivity, which only Quantum ESPRESSO includes here.
+You can compute without it, with it, or both. In GPAW and the built-in engine one run of the band structure shows both. In Quantum ESPRESSO they are two runs, and **Both, to compare** under Method starts them together. For heavy elements it also changes lattice constants, which Quantum ESPRESSO and the built-in engine include, and vibrations and superconductivity, which only Quantum ESPRESSO includes here.
 
 GPAW adds the coupling after the self-consistent run; Studio uses its regular (ZORA) form. We compared this with fully relativistic Quantum ESPRESSO for nine compounds: the gaps agree to about 0.05 eV. The default form in GPAW is off by up to 0.5 eV for lead.
 

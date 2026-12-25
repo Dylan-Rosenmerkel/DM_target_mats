@@ -7,11 +7,14 @@ import subprocess
 import sys
 
 import numpy as np
+import pseudo_files
 import pytest
 
 from studio import analysis, config, report, runner, squeeze, track, workflow
+from studio import methods as M
 from studio.engines import builtin
 from studio.files import read_json, read_text
+from studio.planewave import functionals
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import HARTREE
 from studio.planewave.reduced import Reduced
@@ -161,12 +164,23 @@ def test_scripts(files, goal):
     assert re.findall(r'^run\.(\w+)', text, re.M)[-1] == want
 
 
-def test_what_it_cannot_do(files):
-    for more in ({'spin': True}, {'soc': True}):
-        j = job()
-        j['params'].update(more)
-        with pytest.raises(ValueError, match='has no'):
-            builtin.build(j)
+@pytest.mark.parametrize(
+    'more, why',
+    [
+        ({'spin': True}, 'no spin polarisation'),
+        ({'relax_cell': True}, 'moves atoms only'),
+        ({'functional': 'HSE06'}, 'does not have HSE06'),
+        ({'functional': 'libxc', 'xc': ['HYB_GGA_XC_B3LYP']}, 'exact exchange'),
+    ],
+)
+def test_what_it_cannot_do(files, more, why):
+    j = job()
+    j['params'].update(more)
+    with pytest.raises(ValueError, match=why):
+        builtin.build(j)
+
+
+def test_goals_it_does_not_have(files):
     with pytest.raises(ValueError, match='goal phonons'):
         builtin.build(job('phonons'))
 
@@ -205,6 +219,82 @@ def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):
     text = report.methods(j, r, page['extra'], d)
     assert 'part of DFT Studio, which' in text and 'bounds the error' in text and 'smearing' not in text
     assert workflow.estimate(j)['seconds'] > 0
+
+
+def test_every_functional_of_the_catalogue(files):
+    """What the script names is what the program knows, and the van der Waals term goes along."""
+    names = [f['id'] for f in M.functionals() if f['builtin'] and f['id'] != 'libxc']
+    assert len(names) >= 26 and 'TB09' not in names
+    for name in names:
+        j = job()
+        j['params']['functional'] = name
+        text = builtin.build(j)['files']['calc.py']
+        kind = re.search(r"functional='([^']+)'", text)[1]
+        assert functionals.functional(kind) is not None
+        assert ('dispersion=' in text) == bool(M.functional(name).get('disp'))
+        assert functionals.functional(kind).tau == M.kinetic(j['params'])
+
+
+def test_libraries_next_to_gpaw(tmp_path, monkeypatch):
+    """The program runs with Studio's Python. The libraries may lie in the environment of GPAW instead."""
+    for name in ('bin/python', 'lib/libxc.so', 'lib/libvdwxc.dylib'):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).touch()
+    monkeypatch.setattr(config, 'python_gpaw', lambda: str(tmp_path / 'bin' / 'python'))
+    assert builtin.libraries() == {}  # found without help
+    monkeypatch.setattr(builtin.library, 'path', lambda name: None)
+    lib = tmp_path / 'lib'
+    assert builtin.libraries() == {
+        'LIBXC': str(lib / 'libxc.so'),
+        'LIBVDWXC': str(lib / 'libvdwxc.dylib'),
+    }
+
+
+def test_a_run_with_spin_orbit_coupling(tmp_path, monkeypatch):
+    """Bands with and without it from one run, and what it changes on the page."""
+    pseudo_files.write(tmp_path / 'Si_coupled.upf', coupling=-0.02)
+    monkeypatch.setattr(config, 'pseudo_dirs', lambda: [str(tmp_path)])
+    monkeypatch.setattr(config, 'JOBS', str(tmp_path))
+    j = job('bands', npoints=30, empty=4)
+    j['params']['soc'] = True
+    b = builtin.build(j)
+    assert 'spin_orbit=True' in b['files']['calc.py'] and not b['missing']
+    d = runner.folder(runner.create(j, b, start=False))
+    j = read_json(os.path.join(d, 'job.json'))
+    with open(os.path.join(d, 'calc.out'), 'w') as f:
+        subprocess.run([sys.executable, 'calc.py', '2'], cwd=d, stdout=f, check=True)
+    r = builtin.collect(d, j)
+    with_, without = (np.array(r[x]['e'][0]) for x in ('bands_soc', 'bands'))
+    assert r['bands_soc']['electrons_per_band'] == 1 and r['bands']['electrons_per_band'] == 2
+    assert with_.shape == (len(without), 2 * without.shape[1])
+    assert np.allclose(
+        with_[:, ::2], with_[:, 1::2], atol=1e-3
+    )  # two spins, one energy: the crystal has a centre
+    change = r['gap']['gap'] - r['gap_scalar']['gap']
+    assert change < -0.1 and r['gap']['gap'] > 0
+    page = analysis.sections(j, r, d)
+    found = {i['label']: i['value'] for s in page['sections'] for i in s.get('items', ())}
+    assert found['Change from spin-orbit coupling'] == pytest.approx(change, abs=2e-3)
+
+
+def test_the_squeezed_crystal_with_a_kinetic_potential(folder, monkeypatch):
+    monkeypatch.chdir(folder)
+    run = silicon(functional='MGGA_X_R2SCAN+MGGA_C_R2SCAN', kpts=(2, 2, 2), cutoff=300)
+    path = np.linspace([0, 0, 0], [0, 0.5, 0.5], 5)
+    run.bands(path, empty=4, spacing=0.3, masses=False)
+    run.film(np.eye(3), 0.02, path, empty=4, nodes=3, frames=3)
+    f = run.results['film']
+    assert f['test']['error_meV'] < 5 and f['gap'] == sorted(f['gap'])
+    assert f['gap'][1] == pytest.approx(run.results['edges']['cbm'] - run.results['edges']['vbm'], abs=5e-3)
+
+
+def test_relaxation_with_attraction_between_atoms(folder, monkeypatch):
+    """The term for distant atoms is in the energy of every step."""
+    pytest.importorskip('dftd3')
+    monkeypatch.chdir(folder)
+    runs = [silicon(kpts=(2, 2, 2), dispersion=d) for d in (None, ('d3bj', 'pbe'))]
+    e = [run.solve(run.crystal())['energy'] * HARTREE for run in runs]
+    assert e[1] - e[0] == pytest.approx(-0.6, abs=0.1)
 
 
 def test_relaxation_through_a_shape_without_gap(folder, monkeypatch):

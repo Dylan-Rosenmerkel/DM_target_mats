@@ -292,7 +292,7 @@ def prepare(q):
         'extra': extra,
         'formula': f,
         'cores': int(q.get('cores') or config.cores()),
-        'nk_ibz': T.ibz(at, p['kpts']) if len(at) < 500 else 1,
+        'nk_ibz': momenta(at, p),
         'molecule': molecule,
     }
     if title:
@@ -1031,6 +1031,13 @@ def electrons(at):
     return sum(VALENCE.get(e, 10) for e in at.get_chemical_symbols())
 
 
+def momenta(at, p):
+    """How many k-points a run treats. Quantum ESPRESSO uses no symmetry with functionals of the kinetic energy (engines/qe.py)."""
+    if len(at) >= 500 or (p.get('engine') == 'qe' and M.kinetic(p)):
+        return max(1, math.ceil(np.prod(p['kpts']) / 2))
+    return T.ibz(at, p['kpts'])
+
+
 def size(at, p):
     """Plane waves per k-point, bands, irreducible k-points of a plane-wave run."""
     npw = at.get_volume() * (float(p['ecut']) / 3.80998212) ** 1.5 / (6 * math.pi**2)
@@ -1038,7 +1045,7 @@ def size(at, p):
     return (
         npw,
         max(4, int(ne / 2 * 1.2) + 4),
-        T.ibz(at, p['kpts']) if len(at) < 500 else max(1, int(np.prod(p['kpts'])) // 2),
+        momenta(at, p),
         ne,
     )
 
@@ -1099,23 +1106,32 @@ def gw_time(at, p, npw, nv, nk):
 
 
 def builtin_time(at, p, goal, npw, nk, ne):
-    """Seconds of the built-in engine on one core. The constants come from Si, GaAs, NaCl, MgO, Al, Cu and GaN at two cutoffs each."""
-    o, filled = p.get('options') or {}, math.ceil(ne / 2)
-    real = S.inversion_centre(at) is not None  # real states: half the arithmetic
+    """Seconds of the built-in engine on one core. The constants come from Si, GaAs, NaCl, MgO, Al, Cu and GaN at two cutoffs each; those with spin-orbit
+    coupling from Si, GaAs, Al and PbTe."""
+    o, soc = p.get('options') or {}, bool(p.get('soc'))
+    if soc and goal == 'bands':  # one run gives the bands without the coupling as well
+        plain = builtin_time(at, {**p, 'soc': False, 'options': {**o, 'film': None}}, goal, npw, nk, ne)
+    real = S.inversion_centre(at) is not None and not soc  # real states: half the arithmetic
+    filled, spare = (ne, 16) if soc else (math.ceil(ne / 2), 8)
+    if soc:  # states of two components
+        npw = 2 * npw
     wave = (1.3e-6 if real else 2.1e-6) + 1.3e-8 * filled  # one plane wave of one state in one step
-    scf = 8 * nk * (filled + 2) * npw * wave
+    scf = (6 if soc else 8) * nk * (filled + 2) * npw * wave
+    if M.kinetic(p):
+        scf *= 2  # the product with the potential of the kinetic energy takes six more transforms
     if goal == 'relax':  # from the second step on it starts close to the answer
         return scf * (1 + 0.7 * min(40, 5 + 0.5 * len(at)))
     if goal in ('eos', 'converge'):
         return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
-    exact = 0.5 + npw * (filled + 8) * (7.5e-5 if real else 12e-5)  # the states that make the reduced basis
-    # one momentum in this basis, which has about nine functions for each band
-    small = 0.001 + 1e-9 * (9.3 * (filled + 8)) ** 3
+    # the states that make the reduced basis
+    exact = 0.5 + npw * (filled + spare) * (7.5e-5 if real else 20e-5 if soc else 12e-5)
+    # one momentum in this basis, which has about nine functions for each band, or eleven
+    small = 0.001 + 1e-9 * ((11.5 if soc else 9.3) * (filled + spare)) ** 3
     mesh = np.ceil(2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1) / 0.06).astype(int)
     t = scf + exact + small * (T.ibz(at, mesh.tolist()) + 250)
     if goal == 'bands' and o.get('film'):
         t += 6 * (0.8 * scf + exact) + 41 * 80 * 2 * small
-    return t
+    return t + (plain if soc and goal == 'bands' else 0)
 
 
 def orders(job):
@@ -1404,8 +1420,8 @@ def estimate(job, cores=None):
     c = max(1, int(cores or job.get('cores') or 1))
     t = workload(job, at, npw, nb, nk, ne)
     if p.get('soc'):
-        # Quantum ESPRESSO solves for states of two components, GPAW adds the coupling afterwards
-        t *= COST.get('qe', {}).get('spinor', [8])[0] if p['engine'] == 'qe' else 1.3
+        # Quantum ESPRESSO solves for states of two components, GPAW adds the coupling afterwards; builtin_time() knows about it
+        t *= {'qe': COST.get('qe', {}).get('spinor', [8])[0], 'builtin': 1.0}.get(p['engine'], 1.3)
     eff = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
     spin = 2 if p.get('spin') else 1

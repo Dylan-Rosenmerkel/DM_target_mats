@@ -116,7 +116,7 @@
 "vasp": {
 "GGA": "AM"
 },
-"builtin": null,
+"builtin": "GGA_X_AM05+GGA_C_AM05",
 "libxc": [
 "GGA_X_AM05",
 "GGA_C_AM05"
@@ -146,7 +146,7 @@
 "qe": "wc",
 "abinit": 23,
 "vasp": null,
-"builtin": null
+"builtin": "GGA_X_WC+GGA_C_PBE"
 },
 {
 "id": "RPBE",
@@ -233,7 +233,7 @@
 "vasp": {
 "GGA": "91"
 },
-"builtin": null
+"builtin": "GGA_X_PW91+GGA_C_PW91"
 },
 {
 "id": "BLYP",
@@ -263,7 +263,7 @@
 "LIBXC1": "GGA_X_B88",
 "LIBXC2": "GGA_C_LYP"
 },
-"builtin": null
+"builtin": "GGA_X_B88+GGA_C_LYP"
 },
 {
 "id": "PBE+D3",
@@ -293,7 +293,7 @@
 "GGA": "PE",
 "IVDW": 12
 },
-"builtin": null,
+"builtin": "PBE",
 "disp": "d3bj"
 },
 {
@@ -324,7 +324,7 @@
 "GGA": "PE",
 "IVDW": 11
 },
-"builtin": null,
+"builtin": "PBE",
 "disp": "d3zero"
 },
 {
@@ -353,7 +353,7 @@
 "GGA": "PS",
 "IVDW": 12
 },
-"builtin": null,
+"builtin": "PBEsol",
 "disp": "d3bj"
 },
 {
@@ -473,7 +473,7 @@
 "LUSE_VDW": true,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_LV_RPW86+LDA_C_PW+VDW_DF1"
 },
 {
 "id": "rev-vdW-DF2",
@@ -506,7 +506,7 @@
 "Zab_vdW": -1.8867,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_B86_R+LDA_C_PW+VDW_DF2"
 },
 {
 "id": "optB88-vdW",
@@ -538,7 +538,7 @@
 "PARAM2": 0.22,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_OPTB88_VDW+LDA_C_PW+VDW_DF1"
 },
 {
 "id": "optB86b-vdW",
@@ -570,7 +570,7 @@
 "PARAM2": 1.0,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_OPTB86B_VDW+LDA_C_PW+VDW_DF1"
 },
 {
 "id": "optPBE-vdW",
@@ -600,7 +600,7 @@
 "LUSE_VDW": true,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_OPTPBE_VDW+LDA_C_PW+VDW_DF1"
 },
 {
 "id": "vdW-DF",
@@ -630,7 +630,7 @@
 "LUSE_VDW": true,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_PBE_R+LDA_C_PW+VDW_DF1"
 },
 {
 "id": "vdW-DF2",
@@ -661,7 +661,7 @@
 "Zab_vdW": -1.8867,
 "AGGAC": 0.0
 },
-"builtin": null
+"builtin": "GGA_X_RPW86+LDA_C_PW+VDW_DF2"
 },
 {
 "id": "vdW-DF3-opt1",
@@ -739,7 +739,7 @@
 "qe": "beef-vdw",
 "abinit": null,
 "vasp": null,
-"builtin": null
+"builtin": "GGA_X_BEEFVDW+0.6001664769*LDA_C_PW+0.3998335231*GGA_C_PBE+VDW_DF2"
 },
 {
 "id": "r2SCAN",
@@ -769,7 +769,7 @@
 "vasp": {
 "METAGGA": "R2SCAN"
 },
-"builtin": null
+"builtin": "MGGA_X_R2SCAN+MGGA_C_R2SCAN"
 },
 {
 "id": "SCAN",
@@ -797,7 +797,7 @@
 "vasp": {
 "METAGGA": "SCAN"
 },
-"builtin": null
+"builtin": "MGGA_X_SCAN+MGGA_C_SCAN"
 },
 {
 "id": "TPSS",
@@ -824,7 +824,7 @@
 "vasp": {
 "METAGGA": "TPSS"
 },
-"builtin": null
+"builtin": "MGGA_X_TPSS+MGGA_C_TPSS"
 },
 {
 "id": "revTPSS",
@@ -851,7 +851,7 @@
 "vasp": {
 "METAGGA": "RTPSS"
 },
-"builtin": null
+"builtin": "MGGA_X_REVTPSS+MGGA_C_REVTPSS"
 },
 {
 "id": "M06-L",
@@ -879,7 +879,7 @@
 "vasp": {
 "METAGGA": "M06L"
 },
-"builtin": null
+"builtin": "MGGA_X_M06_L+MGGA_C_M06_L"
 },
 {
 "id": "mBEEF",
@@ -904,7 +904,7 @@
 "qe": null,
 "abinit": null,
 "vasp": null,
-"builtin": null
+"builtin": "MGGA_X_MBEEF+GGA_C_PBE_SOL"
 },
 {
 "id": "TB09",

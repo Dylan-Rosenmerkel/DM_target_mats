@@ -1,4 +1,5 @@
-"""The built-in engine: the plane-wave program in studio/planewave, which needs nothing but Python with numpy, scipy and spglib.
+"""The built-in engine: the plane-wave program in studio/planewave, which needs nothing but Python with numpy, scipy and spglib. Functionals beyond
+those written out in it come from the library libxc.
 
 A run folder gets a copy of the program, so that it can be repeated later or on another computer exactly as it was."""
 
@@ -7,9 +8,10 @@ import os
 
 import numpy as np
 
-from .. import fermi_surface, valleys
+from .. import config, fermi_surface, valleys
 from .. import methods as M
 from ..files import read_json
+from ..planewave import functionals, library
 from .gpaw import _lit
 from .qe import WIDTH, bandpath, choose_pseudos, edges, smooth
 
@@ -22,12 +24,40 @@ FILM = {  # how the cell changes its shape: the change of its x, y and z axes
 }
 
 
+def libraries():
+    """{variable: file} of the libraries with functionals that come with GPAW, if the program would not find them itself."""
+    out, near = {}, os.path.join(os.path.dirname(os.path.dirname(config.python_gpaw())), 'lib')
+    for name in ('xc', 'vdwxc'):
+        if library.path(name) is None:
+            where = [os.path.join(near, f'lib{name}{end}') for end in ('.so', '.dylib')]
+            out.update({f'LIB{name.upper()}': x for x in where if os.path.exists(x)})
+    return out
+
+
+def functional_name(p):
+    """What the program calls the functional: a name of its own, or parts of libxc."""
+    name = M.functional_of(p)['builtin']
+    return '+'.join(M.custom_check(p.get('xc'))) if name == 'libxc' else name
+
+
+def dispersion(p):
+    """(kind, functional) of the van der Waals term, or None."""
+    f = M.functional_of(p)
+    return (f['disp'], 'pbesol' if f['builtin'] == 'PBEsol' else 'pbe') if f.get('disp') else None
+
+
 def refusal(p):
     """Why the program cannot do a calculation with these parameters, or ''."""
     if p.get('spin'):
         return 'The built-in engine has no spin polarisation. Use GPAW or Quantum ESPRESSO.'
-    if p.get('soc'):
-        return 'The built-in engine has no spin-orbit coupling. Use GPAW or Quantum ESPRESSO.'
+    if p.get('functional'):
+        if not M.functional_of(p)['builtin']:
+            return f'The built-in engine does not have {M.functional_of(p)["name"]}.'
+        try:
+            os.environ.update(libraries())
+            functionals.functional(functional_name(p))
+        except (ValueError, RuntimeError) as e:
+            return f'{str(e).rstrip(".")}.'
     if p.get('relax_cell'):
         return 'The built-in engine moves atoms only. Fit the volume with the goal "Equation of state", or relax the cell with another program.'
     return ''
@@ -38,15 +68,14 @@ def build(job):
     o = p.get('options') or {}
     if g not in GOALS:
         raise ValueError(f'The built-in engine does not support the goal {g}')
-    if refusal(p):
-        raise ValueError(refusal(p))
-    els = list(dict.fromkeys(a[0] for a in s['atoms']))
-    pp, missing = choose_pseudos(els, False, p.get('pseudos'))
+    if why := refusal(p):
+        raise ValueError(why)
+    els, soc = list(dict.fromkeys(a[0] for a in s['atoms'])), bool(p.get('soc'))
+    pp, missing = choose_pseudos(els, soc, p.get('pseudos'))
     for e, q in pp.items():
-        if q['type'] not in ('NC', 'SL') or q['so']:
-            kind = 'made for spin-orbit coupling' if q['so'] else 'not norm-conserving'
+        if q['type'] not in ('NC', 'SL'):
             raise ValueError(
-                f'The built-in engine needs scalar-relativistic norm-conserving files; {q["file"]} for {e} is {kind}'
+                f'The built-in engine needs norm-conserving files, and {q["file"]} for {e} is not one'
             )
     K, x, ticks = bandpath(s, o.get('npoints', 120) if g == 'bands' else 120, o.get('path'))
     meta = {
@@ -65,6 +94,9 @@ def build(job):
     atoms = ',\n        '.join(
         f"('{a[0]}', " + ', '.join(f'{float(v) + 0.0:.12g}' for v in a[1:4]) + ')' for a in s['atoms']
     )
+    more = '\n    spin_orbit=True,' if soc else ''
+    if dispersion(p):
+        more += f'\n    dispersion={dispersion(p)},  # the attraction between distant atoms, and the functional that it corrects'
     return {
         'files': {
             'calc.py': f'''"""{job['name']}. Written by DFT Studio.
@@ -87,12 +119,12 @@ run = Calculation(
     pseudos={{
         {files},
     }},
-    functional='{M.functional_of(p)['builtin']}',
+    functional='{functional_name(p)}',
     cutoff={float(p['ecut']):g},  # plane waves, eV
     kpts=({', '.join(str(int(k)) for k in p['kpts'])}),
     smearing={float(p['smearing']):g},  # eV; used only when there is no gap
     accuracy={float(p['conv']) * 0.1:g},  # electrostatic energy of the last change of the density, eV
-    cores=int(sys.argv[1]) if len(sys.argv) > 1 else 1,
+    cores=int(sys.argv[1]) if len(sys.argv) > 1 else 1,{more}
 )
 {_task(g, p, o, K, meta)}
 '''
@@ -131,9 +163,11 @@ def _task(g, p, o, K, meta):
             f'run.converge(cutoffs={[float(v) for v in ec]}, grids={[tuple(int(v) for v in k) for k in ks]})'
         )
     path = ',\n    '.join('(' + ', '.join(f'{v:.9g}' for v in k) + ')' for k in K)
-    filled = math.ceil(meta['nel'] / 2)
-    empty = int(o.get('empty') or max(8, round(0.6 * filled)))
+    soc = bool(p.get('soc'))
+    filled = math.ceil(meta['nel'] / (1 if soc else 2))  # with spin-orbit coupling a state holds one electron
+    empty = int(o['empty']) * (1 + soc) if o.get('empty') else max(8 * (1 + soc), round(0.6 * filled))
     more = ', density=True' if g == 'scf' and o.get('density', True) else ''
+    more += ', compare=True' if g == 'bands' and soc else ''
     out = f'path = [\n    {path},\n]\nrun.bands(path, empty={empty}, masses={o.get("masses") is not False}{more})'
     if g == 'bands' and o.get('film') in FILM:
         way, reach = FILM[o['film']]
@@ -151,6 +185,7 @@ def _task(g, p, o, K, meta):
 def collect(folder, job):
     q, m = read_json(os.path.join(folder, 'planewave.json'), {}), job.get('meta', {})
     g, o, R = job['goal'], job['params'].get('options') or {}, {}
+    holds = 1 if job['params'].get('soc') else 2  # electrons in a state
     if not q:
         return R
     for a, b in (
@@ -176,14 +211,20 @@ def collect(folder, job):
             'fermi': e['vbm'],
             'whole_zone': True,
         }
-    if q.get('path') and fermi is not None:
-        R['bands'] = {
-            'x': m['x'],
-            'ticks': m['ticks'],
-            'e': [q['path']],
-            'kpts': m['kpts'],
-            'electrons_per_band': 2,
-        }
+    if x := q.get('edges_without'):
+        R['gap_scalar'] = {**{k: x[k] for k in ('vbm', 'cbm', 'direct_gap')}, 'gap': x['cbm'] - x['vbm']}
+    for name, e_, n in (
+        ('bands', q.get('path_without' if holds == 1 else 'path'), 2),
+        ('bands_soc', q.get('path') if holds == 1 else None, 1),
+    ):
+        if e_ and fermi is not None:
+            R[name] = {
+                'x': m['x'],
+                'ticks': m['ticks'],
+                'e': [e_],
+                'kpts': m['kpts'],
+                'electrons_per_band': n,
+            }
     if q.get('basis'):
         R['reduced_basis'] = {
             **q['basis'],
@@ -205,9 +246,9 @@ def collect(folder, job):
     if q.get('mesh'):
         k, bands, grid = q['mesh']['k'], [q['mesh']['e']], q['mesh']['grid']
         if q.get('metal'):
-            R['fermi'] = fermi_surface.keep(k, bands, fermi, grid, 2, q['electrons'])
+            R['fermi'] = fermi_surface.keep(k, bands, fermi, grid, holds, q['electrons'])
         if not R.get('fermi'):
-            R['zone'] = valleys.keep(k, bands, valleys.count(bands, q['electrons'], 0, 2), grid, 2)
+            R['zone'] = valleys.keep(k, bands, valleys.count(bands, q['electrons'], 0, holds), grid, holds)
     if q.get('film'):
         R['film'] = {**q['film'], 'x': [m['x'][i] for i in m['film_points']], 'ticks': m['ticks']}
     if g == 'relax' and q.get('frames'):

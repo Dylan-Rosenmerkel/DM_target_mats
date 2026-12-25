@@ -556,6 +556,10 @@ def main(d):
         env['PATH'] = os.pathsep.join([env.get('PATH', ''), *config.program_folders()])
         env['STUDIO_CORES'] = str(cores)
         env['STUDIO_MPIRUN'] = shlex.join(config.mpirun(config.qe_bin()))
+    if job['engine'] == 'builtin':
+        from .engines import builtin
+
+        env.update(builtin.libraries())
     if config.pseudo_dirs():
         env.setdefault('ESPRESSO_PSEUDO', os.path.join(d, 'pseudo'))
     for i, st in enumerate(job['steps']):

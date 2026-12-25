@@ -1,5 +1,7 @@
-"""Exchange-correlation energy of a density without spin. The derivatives come from a complex step: f'(x) = Im f(x + ih) / h has no rounding error,
-so every functional needs only its energy, written as in the paper."""
+"""Exchange and correlation of a density without spin.
+
+The functionals in FUNCTIONALS are written out here. Their derivatives come from a complex step: f'(x) = Im f(x + ih) / h has no rounding error, so
+that each needs only its energy, as it stands in the paper. All others come from the library libxc (library.py), by the names of their parts."""
 
 import numpy as np
 
@@ -53,13 +55,30 @@ FUNCTIONALS = {
 }
 
 
-def evaluate(energy, rho, sigma):
-    """Energy per volume and its derivatives by the density and by sigma, on arrays of any shape."""
-    out = np.zeros((3, *rho.shape))
-    use = rho > FEW
-    n, s = rho[use].astype(complex), np.maximum(sigma[use], FLAT).astype(complex)
-    e = energy(n + 1j * STEP, s)
-    out[0][use], out[1][use] = e.real, e.imag / STEP
-    if energy is not lda:
-        out[2][use] = energy(n, s + 1j * STEP).imag / STEP
-    return out
+class Written:
+    """A functional of the density and its slope that is given by its energy per volume."""
+
+    tau = False  # does not need the kinetic energy of the electrons
+
+    def __init__(self, energy):
+        self.energy = energy
+
+    def __call__(self, rho, sigma, tau=None, cell=None):
+        """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None), on arrays of any shape."""
+        out = np.zeros((3, *rho.shape))
+        use = rho > FEW
+        n, s = rho[use].astype(complex), np.maximum(sigma[use], FLAT).astype(complex)
+        e = self.energy(n + 1j * STEP, s)
+        out[0][use], out[1][use] = e.real, e.imag / STEP
+        if self.energy is not lda:
+            out[2][use] = self.energy(n, s + 1j * STEP).imag / STEP
+        return *out, None
+
+
+def functional(name):
+    """'PBE' or another one from this file, or parts of libxc with a plus between them: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE'."""
+    if name in FUNCTIONALS:
+        return Written(FUNCTIONALS[name])
+    from .library import Library
+
+    return Library(name)

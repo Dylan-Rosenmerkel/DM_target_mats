@@ -357,6 +357,7 @@ def test_parts_from_libxc(si):
     }
     d = server.preview(q)
     assert [x['level'] for x in d['problems']] == ['error'] and 'one exchange' in d['problems'][0]['text']
+    assert server.preview({**q, 'params': {**q['params'], 'soc': True}})['problems'] == d['problems']
     q['params']['xc'] = ['GGA_C_LYP', 'GGA_X_B88']
     d = server.preview(q)
     assert not d['problems'] and "XC = 'GGA_X_B88+GGA_C_LYP'" in d['files']['calc.py']
@@ -366,6 +367,14 @@ def test_parts_from_libxc(si):
         'GGA_C_PBE',
     ]  # a potential without an energy: libxc would end the program
     assert 'no energy' in server.preview(q)['problems'][0]['text']
+
+
+@pytest.mark.parametrize('engine', ['gpaw', 'qe', 'builtin'])
+def test_meta_ggas_with_pseudopotentials_come_with_a_warning(si, engine):
+    p = {**advisor.advise(si, 'scf', 'quick', 1.1)['params'], 'engine': engine}
+    for functional in ('PBE', 'TPSS'):
+        said = [x['text'] for x in advisor.validate(si, {**p, 'functional': functional}, 'scf')]
+        assert any('made with PBE' in x for x in said) == (functional == 'TPSS' and engine != 'gpaw')
 
 
 def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
@@ -476,6 +485,28 @@ def test_spin_orbit_coupling_reaches_every_step(goal):
         texts = [t for t in build['files'].values() if '&control' in t.lower()]
         assert texts
         assert all(('lspinorb' in t.lower()) == soc and ('noncolin' in t.lower()) == soc for t in texts)
+
+
+@pytest.mark.parametrize(
+    'functional, off', [('PBE', False), ('TPSS', True), ('M06-L', True), ('vdW-DF2', False)]
+)
+def test_symmetry_is_off_for_functionals_of_the_kinetic_energy(si, functional, off):
+    """pw.x 7.6 returns wrong energies for them when it uses the symmetry of the crystal (docs/audit.md)."""
+    for goal in ('scf', 'dos', 'eos'):
+        q = request(si, goal, 'qe', functional=functional, kpts=[4, 4, 4])
+        _, build = workflow.prepare(q)
+        texts = [t for t in build['files'].values() if '&control' in t.lower()]
+        assert texts and all(('nosym = .true.' in t) == off for t in texts)
+    assert workflow.momenta(si, q['params']) == (32 if off else 8)  # for the estimate of the time
+
+
+@pytest.mark.parametrize('goal', ['scf', 'relax', 'dfpt'])
+def test_d3_is_a_sum_over_pairs_everywhere(si, goal):
+    """pw.x adds triples of atoms unless told otherwise, 14 meV per atom in silicon; GPAW and VASP do not."""
+    for name, version in (('PBE+D3', 4), ('PBE+D3zero', 3)):
+        _, build = workflow.prepare(request(si, goal, 'qe', functional=name, kpts=[4, 4, 4]))
+        text = next(t for t in build['files'].values() if "'dft-d3'" in t.lower())
+        assert f'dftd3_version = {version}' in text and 'dftd3_threebody = .false.' in text
 
 
 def test_coupling_needs_grids_that_fit_together(si):

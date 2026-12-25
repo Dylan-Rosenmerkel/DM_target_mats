@@ -25,7 +25,8 @@ On a remote machine, forward the port: `ssh -L 8765:127.0.0.1:8765 you@machine`.
 interfaces, the toolbox, the Rate Lab and the finished example runs work with only that.
 
 **Needed to run calculations**: nothing more for simple crystals: the built-in engine (`studio/planewave`) is part of Studio and needs only a
-pseudopotential file per element, which **Settings** fetches. For everything else at least one program. One conda environment holds everything:
+pseudopotential file per element, which **Settings** fetches. Its functionals beyond LDA, PBE, PBEsol, revPBE and RPBE come from the libraries
+`libxc`, `libvdwxc` and `dftd3`, which GPAW brings along. For everything else at least one program. One conda environment holds everything:
 
 ```bash
 conda create -n studio -c conda-forge python=3.12 numpy scipy ase spglib phonopy phono3py h5py gpaw qe wannier90 dftd3-python
@@ -90,7 +91,7 @@ Spin–orbit coupling: without, with, or both side by side.
 | | GPAW | Quantum ESPRESSO | Built-in engine | ABINIT | VASP |
 |---|---|---|---|---|---|
 | Runs from Studio | yes | yes | yes | yes | writes the inputs, reads the results |
-| Functionals (41 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 5 | 7 | 34 in the inputs |
+| Functionals (41 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 26 | 7 | 34 in the inputs |
 
 ## How it is built
 
@@ -171,6 +172,15 @@ What was checked, and against what:
 - The built-in engine against pw.x 7.6 with the same files and settings: total energies of Si, GaAs, NaCl, MgO, Al, Cu and GaN agree within
   0.001 meV per cell, filled bands within 0.005 meV, forces within 3e-5 eV/Å. Its bands between the exactly solved momenta were checked against
   direct solutions: 0.1 to 0.6 meV (1.2 meV for the 2p levels of Na).
+- The same with spin-orbit coupling and fully relativistic files: Si, GaAs, InP, PbTe, Bi₂Te₃ and Sn agree within 0.002 meV per atom, bands within
+  0.07 meV. Functionals, silicon: PBE and WC through libxc within 0.02 meV per atom, PW91 and BLYP 0.0001, TPSS 0.02, M06-L 0.12, vdW-DF2,
+  vdW-DF-cx and optB88-vdW 0.15, rev-vdW-DF2 0.5; the D3 terms agree to six digits. BEEF-vdW differs by 3 meV per atom, and we do not know why.
+- Its functionals against GPAW, change of the gap from PBE for Si, C, GaAs, MgO and LiF on 2 × 2 × 2 momenta: gradient functionals within 0.09 eV,
+  van der Waals functionals within 0.1 (GaAs 0.17), meta-GGAs within 0.25. The last number is the price of pseudopotentials made with PBE: it changes
+  with the treatment of their inner electrons. Lattice constants of Si, C and MgO with r2SCAN and of Si and C with TPSS agree within 0.2 %. TB09 is
+  left out of the engine, because its potential needs the density close to the nuclei: gaps came out 0.3 eV (GaAs) to 1.9 eV (LiF) too large.
+- pw.x 7.6 returns wrong energies with TPSS when it uses the symmetry of the crystal: 100 meV per atom too high for silicon, 112 for SiC and 177
+  for MgO, on 3 × 3 × 3 momenta. Studio switches the symmetry off for every functional of the kinetic energy (`docs/audit.md`).
 - Its speed on one core (Xeon, 2.1 GHz), processor time of the ground state against pw.x: Si 5.9 / 5.6 s, MgO 2.2 / 1.9, NaCl 3.2 / 2.7,
   Al 4.7 / 3.4, Cu 8.9 / 7.9, GaAs 17.5 / 8.7, GaN 28.7 / 26.3. With bands on a path and on a mesh of 1,000 to 2,300 momenta: Si 14 s, GaAs 39 s,
   MgO 13 s, Al 12 s, where pw.x would need 510, 640, 255 and 215 s (its ground state plus the time of 100 momenta, scaled).

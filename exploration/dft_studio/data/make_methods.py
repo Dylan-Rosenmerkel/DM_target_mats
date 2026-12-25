@@ -132,6 +132,7 @@ add(
     'within about 0.5 %',
     ['Armiento, Mattsson, Phys. Rev. B 72, 085108 (2005)', '10.1103/PhysRevB.72.085108'],
     gpaw='GGA_X_AM05+GGA_C_AM05',
+    builtin='GGA_X_AM05+GGA_C_AM05',
     vasp={'GGA': 'AM'},
     libxc=['GGA_X_AM05', 'GGA_C_AM05'],
 )
@@ -148,6 +149,7 @@ add(
     name='Wu-Cohen',
     gpaw='GGA_X_WC+GGA_C_PBE',
     qe='wc',
+    builtin='GGA_X_WC+GGA_C_PBE',
     abinit=23,
 )
 add(
@@ -195,6 +197,7 @@ add(
     ['Perdew et al., Phys. Rev. B 46, 6671 (1992)', '10.1103/PhysRevB.46.6671'],
     gpaw='GGA_X_PW91+GGA_C_PW91',
     qe='pw91',
+    builtin='GGA_X_PW91+GGA_C_PW91',
     vasp={'GGA': '91'},
 )
 add(
@@ -212,6 +215,7 @@ add(
     ],
     gpaw='GGA_X_B88+GGA_C_LYP',
     qe='blyp',
+    builtin='GGA_X_B88+GGA_C_LYP',
     abinit=-106131,
     vasp={'GGA': 'LIBXC', 'LIBXC1': 'GGA_X_B88', 'LIBXC2': 'GGA_C_LYP'},
 )
@@ -230,6 +234,7 @@ add(
     name='PBE-D3(BJ)',
     gpaw='PBE',
     qe='pbe',
+    builtin='PBE',
     vasp={'GGA': 'PE', 'IVDW': 12},
     disp='d3bj',
 )
@@ -246,6 +251,7 @@ add(
     name='PBE-D3(zero)',
     gpaw='PBE',
     qe='pbe',
+    builtin='PBE',
     vasp={'GGA': 'PE', 'IVDW': 11},
     disp='d3zero',
 )
@@ -262,6 +268,7 @@ add(
     name='PBEsol-D3(BJ)',
     gpaw='GGA_X_PBE_SOL+GGA_C_PBE_SOL',
     qe='pbesol',
+    builtin='PBEsol',
     vasp={'GGA': 'PS', 'IVDW': 12},
     disp='d3bj',
 )
@@ -325,6 +332,7 @@ add(
     cost=1.5,
     gpaw='vdW-DF-cx',
     qe='vdw-df-cx',
+    builtin='GGA_X_LV_RPW86+LDA_C_PW+VDW_DF1',
     vasp={'GGA': 'CX', 'LUSE_VDW': True, 'AGGAC': 0.0},
 )
 add(
@@ -340,6 +348,7 @@ add(
     cost=1.5,
     gpaw='rev-vdW-DF2',
     qe='vdw-df2-b86r',
+    builtin='GGA_X_B86_R+LDA_C_PW+VDW_DF2',
     vasp={
         'GGA': 'MK',
         'LUSE_VDW': True,
@@ -365,6 +374,7 @@ add(
     cost=1.5,
     gpaw='optB88-vdW',
     qe='vdw-df-obk8',
+    builtin='GGA_X_OPTB88_VDW+LDA_C_PW+VDW_DF1',
     vasp={'GGA': 'BO', 'LUSE_VDW': True, 'PARAM1': 0.1833333333, 'PARAM2': 0.22, 'AGGAC': 0.0},
 )
 add(
@@ -380,6 +390,7 @@ add(
     cost=1.5,
     gpaw='optB86b-vdW',
     qe='vdw-df-ob86',
+    builtin='GGA_X_OPTB86B_VDW+LDA_C_PW+VDW_DF1',
     vasp={'GGA': 'MK', 'LUSE_VDW': True, 'PARAM1': 0.1234, 'PARAM2': 1.0, 'AGGAC': 0.0},
 )
 add(
@@ -397,6 +408,7 @@ add(
     ],
     cost=1.5,
     gpaw='optPBE-vdW',
+    builtin='GGA_X_OPTPBE_VDW+LDA_C_PW+VDW_DF1',
     vasp={'GGA': 'OR', 'LUSE_VDW': True, 'AGGAC': 0.0},
 )
 add(
@@ -412,6 +424,7 @@ add(
     cost=1.5,
     gpaw='vdW-DF',
     qe='vdw-df',
+    builtin='GGA_X_PBE_R+LDA_C_PW+VDW_DF1',
     vasp={'GGA': 'RE', 'LUSE_VDW': True, 'AGGAC': 0.0},
 )
 add(
@@ -427,6 +440,7 @@ add(
     cost=1.5,
     gpaw='vdW-DF2',
     qe='vdw-df2',
+    builtin='GGA_X_RPW86+LDA_C_PW+VDW_DF2',
     vasp={'GGA': 'ML', 'LUSE_VDW': True, 'Zab_vdW': -1.8867, 'AGGAC': 0.0},
 )
 add(
@@ -468,6 +482,7 @@ add(
     cost=1.5,
     gpaw='BEEF-vdW',
     qe='beef-vdw',
+    builtin='GGA_X_BEEFVDW+0.6001664769*LDA_C_PW+0.3998335231*GGA_C_PBE+VDW_DF2',
 )
 # ---- meta-GGA
 add(
@@ -487,6 +502,7 @@ add(
     cost=4,
     gpaw='MGGA_X_R2SCAN+MGGA_C_R2SCAN',
     qe='r2scan',
+    builtin='MGGA_X_R2SCAN+MGGA_C_R2SCAN',
     vasp={'METAGGA': 'R2SCAN'},
 )
 add(
@@ -502,6 +518,7 @@ add(
     cost=4,
     gpaw='MGGA_X_SCAN+MGGA_C_SCAN',
     qe='scan',
+    builtin='MGGA_X_SCAN+MGGA_C_SCAN',
     vasp={'METAGGA': 'SCAN'},
 )
 add(
@@ -517,6 +534,7 @@ add(
     cost=4,
     gpaw='MGGA_X_TPSS+MGGA_C_TPSS',
     qe='tpss',
+    builtin='MGGA_X_TPSS+MGGA_C_TPSS',
     vasp={'METAGGA': 'TPSS'},
 )
 add(
@@ -531,6 +549,7 @@ add(
     ['Perdew et al., Phys. Rev. Lett. 103, 026403 (2009)', '10.1103/PhysRevLett.103.026403'],
     cost=4,
     gpaw='MGGA_X_REVTPSS+MGGA_C_REVTPSS',
+    builtin='MGGA_X_REVTPSS+MGGA_C_REVTPSS',
     vasp={'METAGGA': 'RTPSS'},
 )
 add(
@@ -546,6 +565,7 @@ add(
     cost=4,
     gpaw='M06-L',
     qe='m06l',
+    builtin='MGGA_X_M06_L+MGGA_C_M06_L',
     vasp={'METAGGA': 'M06L'},
 )
 add(
@@ -560,6 +580,7 @@ add(
     ['Wellendorff et al., J. Chem. Phys. 140, 144107 (2014)', '10.1063/1.4870397'],
     cost=4,
     gpaw='mBEEF',
+    builtin='MGGA_X_MBEEF+GGA_C_PBE_SOL',
 )
 # ---- gaps
 add(

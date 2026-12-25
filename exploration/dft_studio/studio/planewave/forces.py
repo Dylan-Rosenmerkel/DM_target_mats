@@ -5,16 +5,14 @@ import numpy as np
 from scipy.special import erfc
 
 from .pseudo import harmonics
+from .scf import onto
 
 
 def forces(crystal, result):
     """[atom, direction]. result: of scf.ground_state."""
     c, rho, parts_of = crystal, result['density'], result['energy_of']
-    out = _ions(c)
-    screening = (
-        result['V'] - parts_of.local
-    )  # potential of Hartree and exchange-correlation at the final density
-    potential_xc = screening - parts_of.coulomb * rho
+    out = _ions(c) + result['pull']
+    potential_xc = result['V'] - parts_of.local - parts_of.coulomb * rho  # of exchange and correlation
     # the density is not perfectly self-consistent: the free atoms carry the change of the potential with them
     late = result['V'] - result['V_used']
     for atom, (x, p) in enumerate(zip(c.places, c.kinds)):
@@ -22,6 +20,8 @@ def forces(crystal, result):
         parts = [(rho, p.local_at), (late, p.density_at)]
         if p.core is not None:
             parts.append((potential_xc, p.core_at))
+            if result['W'] is not None:
+                parts.append((result['W'], p.core_kinetic_at))
         for f, shape in parts:
             # dE/dx = sum f*(G) shape(G) (-iG) exp(-iGx)
             y = np.conj(f) * shape(c.lengths)[c.shell] * phase
@@ -44,14 +44,11 @@ def _projectors(c, result):
         for atom, (x, s) in enumerate(zip(c.places, c.kinds)):
             phase = np.exp(-2j * np.pi * (p.m + p.k) @ x) * (4 * np.pi / np.sqrt(c.volume))
             for l in sorted(set(s.l)):
-                mine = [j for j, l_ in enumerate(s.l) if l_ == l]
-                D = s.D[np.ix_(mine, mine)]
-                radial = np.array([s.projector(j, size) for j in mine])
-                for y in harmonics(l, q):
-                    B = radial * (y * phase)  # [projector, wave]; the factor (-i)^l cancels
-                    a = D @ (B.conj() @ psi)
-                    for d in range(3):
-                        out[atom, d] -= 2 * np.vdot(a, (B.conj() * (1j * q[:, d])) @ psi).real
+                radial = np.array([s.projector(j, size) for j, l_ in enumerate(s.l) if l_ == l])
+                B = np.vstack([radial * (y * phase) for y in harmonics(l, q)]).T  # the factor (-i)^l cancels
+                a = s.strengths(l, c.spinor) @ onto(B, psi)
+                for d in range(3):
+                    out[atom, d] -= 2 * np.vdot(a, onto(B * (-1j * q[:, d, None]), psi)).real
     return out
 
 

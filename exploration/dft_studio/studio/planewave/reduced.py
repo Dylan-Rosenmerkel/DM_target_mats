@@ -13,10 +13,13 @@ import numpy as np
 import scipy.linalg
 
 from .crystal import HARTREE
+from .lapack import lowest_eigenpairs
 from .pseudo import harmonics
-from .scf import Momentum, lowest
+from .scf import Momentum, assembled, halves, joined, lowest, onto, out_of
 
 LOSS = 1e-5  # singular values below this share of a state are left out
+FIRST = 4  # momenta to start with
+FAR = 20  # as long as the error is this many times what is allowed, two momenta are added at a time
 PARTS = 1e-6  # error of the polynomials of the projectors (relative)
 SOFT = 0.2  # Hartree: smallest distance to the states outside the basis that the error estimate assumes
 
@@ -65,13 +68,23 @@ def powers(k, n):
     return each[0] * each[1] * each[2], np.array(slopes)
 
 
-def rim(waves, kinetic, cutoff, e, y):
+def _mixed(x, y):
+    """x y for a real matrix x, without turning it into a complex one."""
+    return (x @ y.view(float)).view(y.dtype) if np.iscomplexobj(y) else x @ y
+
+
+def _inner(x, y):
+    """The real part of <x|y> for every column."""
+    return np.einsum('aj,aj->j', x.conj(), y).real
+
+
+def rim(waves, kinetic, cutoff, e, y, stiff=1.0):
     """Energies without the plane waves beyond the cutoff, as every plane-wave program defines them: what those waves contribute in second order is
     taken away. waves: [plane wave, function] of the basis for the waves that may be beyond it, kinetic: their energies at this momentum. e, y:
-    energies and coefficients of some states."""
+    energies and coefficients of some states. stiff: 1 + the average of W."""
     out = kinetic > cutoff
     u = waves[out] @ y
-    M = u.conj().T @ (kinetic[out, None] * u)
+    M = u.conj().T @ (stiff * kinetic[out, None] * u)
     S = u.conj().T @ u
     M -= S * (e[:, None] + e) / 2
     M.flat[:: len(e) + 1] += e
@@ -79,7 +92,7 @@ def rim(waves, kinetic, cutoff, e, y):
 
 
 class Reduced:
-    """The Hamiltonian of a crystal with the potential V(G), in a basis of its own states.
+    """The Hamiltonian of a crystal with the potential V(G), and W(G) for the kinetic energy (see Momentum.set), in a basis of its own states.
 
     bands: how many are wanted. tol: the largest error of an energy that is accepted (Hartree), as estimate() measures it. points: the momenta at
     which it is measured, else a mesh of `mesh` along each direction. most: momenta to solve exactly. log: gets a line of text after each. each:
@@ -93,6 +106,7 @@ class Reduced:
         crystal,
         V,
         bands,
+        W=None,
         tol=2e-5,
         mesh=8,
         most=80,
@@ -103,7 +117,7 @@ class Reduced:
         each=map,
         cores=1,
     ):
-        self.crystal, self.V, self.bands, self.tol = crystal, V, bands, tol
+        self.crystal, self.V, self.W, self.bands, self.tol = crystal, V, W, bands, tol
         self.wedge = Wedge(crystal)
         if points is None:
             grid = np.stack(np.meshgrid(*[np.arange(mesh) / mesh] * 3, indexing='ij'), -1).reshape(-1, 3)
@@ -120,24 +134,25 @@ class Reduced:
             inside[0] |= mine
             inside[1] &= mine
         self.home = Momentum(c, np.zeros(3), m[inside[0]] if waves is None else m)
-        self.home.set(V)
+        self.home.set(V, W)
         self.m = self.home.m
+        self.parts, self.stiff = self.home.parts, 1.0 if W is None else 1 + W[0].real
         self.G = self.m @ c.reciprocal
+        # for every coefficient of a state, also those with spin down: the three directions and G^2 / 2
+        self.wide = np.tile(np.column_stack([self.G, (self.G**2).sum(axis=1) / 2]), (self.parts, 1))
         common = {tuple(x) for x in m[inside[1]]}
-        self.outer = np.array([tuple(x) not in common for x in self.m])
+        self.outer = np.tile([tuple(x) not in common for x in self.m], self.parts)
         self.real = c.real_matrix
-        self.basis = np.zeros((len(self.m), 0), float if self.real else complex)
-        self.chosen = []
+        self.each, self.cores, self.chosen = each, cores, []
+        self._empty(float if self.real else complex)
         self._projector_setup()
-        # the centre and the farthest corner are certain to be needed; then always the one with the largest error
+        # a few momenta far from each other are certain to be needed; then always the ones with the largest errors
         if start is None:
-            self.add(points[np.argmin(size)])
-            self.add(points[np.argmax(size)])
+            self.add(points[self.apart(points @ c.reciprocal, -size, FIRST)])
         else:
             self.grow(start)
         error = np.full(len(points), np.inf)
         while True:
-            self.local = self.home.potential(self.basis)
             fresh = np.zeros(len(points), bool)
             while True:  # errors only shrink as the basis grows: an old value that is below the best new one need not be looked at again
                 order = np.argsort(-error, kind='stable')
@@ -152,48 +167,89 @@ class Reduced:
                 )
             if error[i] < tol or len(self.chosen) >= min(most, len(points)):
                 break
-            self.add(points[i])
+            large = np.flatnonzero(error > max(FAR * tol, error[i] / 10)) if error[i] > FAR * tol else [i]
+            self.add(points[large][self.apart(points[large] @ c.reciprocal, error[large], 2)])
         self.error = float(error[i])
         if waves is None:
             self.finish()
 
     # ---- building
+    @staticmethod
+    def apart(q, value, n):
+        """Numbers of n of the points q: the one with the highest value, and then always the one farthest from those before."""
+        chosen = [int(np.argmax(value))]
+        while len(chosen) < min(n, len(q)):
+            far = np.linalg.norm(q[:, None] - q[chosen], axis=2).min(axis=1)
+            chosen.append(int(np.argmax(far)))
+        return chosen
+
     def add(self, k):
-        """Solves at k and takes the new directions into the basis."""
-        c = self.crystal
-        p = Momentum(c, k, self.m)
-        p.set(self.V)
+        """Solves at the momenta k, all at the same time, and takes the new directions into the basis."""
         n = self.bands + 2
-        start = np.linalg.qr(self.basis @ self.small(k, n)[1])[0] if self.basis.shape[1] >= n else None
-        full = lowest(p, n, start, tol=1e-5)[1]
-        for _ in range(2):
-            full -= self.basis @ (self.basis.conj().T @ full)
-        u, s, _ = scipy.linalg.svd(full, full_matrices=False)
-        self.chosen.append(np.array(k))
-        self.grow(u[:, s > LOSS * 10])
+
+        def solve(x):
+            p = Momentum(self.crystal, x, self.m)
+            p.set(self.V, self.W)
+            start = np.linalg.qr(self.basis @ self.small(x, n)[1])[0] if self.basis.shape[1] >= n else None
+            return lowest(p, n, start, tol=1e-5)[1]
+
+        for x, full in zip(k, list(self.each(solve, k))):
+            for _ in range(2):
+                full = full - self.basis @ (self.basis.conj().T @ full)
+            u, s, _ = np.linalg.svd(full, full_matrices=False)
+            self.chosen.append(np.array(x))
+            self.grow(u[:, s > LOSS * 10])
+
+    def _empty(self, kind):
+        """A basis without functions."""
+        self.basis = self.local = np.zeros((self.home.dimension, 0), kind)
+        self.flows = [self.basis] * 4
+        self.potential_small = np.zeros((0, 0), kind)
+        self.kinetic = [np.zeros((0, 0), kind)] * (4 if self.W is None else 5)
 
     def grow(self, new):
-        """Takes functions into the basis that are orthogonal to it."""
-        old = self.basis.shape[1]
-        self.basis = np.hstack([self.basis, new])
-        w = self.home.potential(new)
-        if old == 0:
-            self.potential_small = new.conj().T @ w
-        else:
-            side = self.basis[:, :old].conj().T @ w
-            self.potential_small = np.block([[self.potential_small, side], [side.conj().T, new.conj().T @ w]])
-        self.kinetic = [
-            (self.basis.conj().T * x) @ self.basis for x in (*self.G.T, (self.G**2).sum(axis=1) / 2)
-        ]
+        """Takes functions into the basis that are orthogonal to it.
+
+        kinetic holds the matrices that the Cartesian momentum k is multiplied with: k_x, k_y, k_z, 1 and, if the functional acts on the kinetic
+        energy, k^2 for the part that W adds to k^2 / 2. flows are the products of W with the slopes of the functions and with the functions."""
+        if not new.shape[1]:
+            return
+        old, home = self.basis, self.home
+
+        def times(grid, x):
+            """The product with a function on the grid."""
+            parts = np.array_split(x, max(1, min(self.cores, x.shape[1] // 2)), axis=1)
+            split = [halves(p, len(self.m)) for p in parts]
+            done = list(self.each(lambda y: home._on_grid(y, grid, False), split))
+            return np.hstack([joined(y, p.shape[1]) for y, p in zip(done, parts)])
+
+        w = times(home.grid, new)
+        self.basis, self.local = np.hstack([old, new]), np.hstack([self.local, w])
+        G = self.wide.T[:, :, None]
+        operators = [x * new for x in G]
+        if self.W is not None:
+            f = [times(home.flow, x) for x in (*operators[:3], new)]
+            self.flows = [np.hstack(x) for x in zip(self.flows, f)]
+            operators[3] = operators[3] + sum(g * x for g, x in zip(G, f[:3])) / 2
+            operators[:3] = [o + (g * f[3] + x) / 2 for o, g, x in zip(operators, G, f[:3])]
+            operators.append(f[3] / 2)
+
+        def bordered(small, x):
+            """The matrix <basis|x|basis> from the one of the old basis and x times the new functions."""
+            side = old.conj().T @ x
+            return np.block([[small, side], [side.conj().T, new.conj().T @ x]])
+
+        self.potential_small = bordered(self.potential_small, w)
+        self.kinetic = list(self.each(bordered, self.kinetic, operators))
 
     def _projector_setup(self):
         """The projectors of the atoms without the factor exp(-ikx), which cancels."""
         c = self.crystal
-        self.D, self.sets = [], []
+        self.sets = []
         for key, p in c.species.items():
             for l in sorted(set(p.l)):
                 mine = [i for i, l_ in enumerate(p.l) if l_ == l]
-                self.sets.append((key, l, mine, p.D[np.ix_(mine, mine)]))
+                self.sets.append((key, l, mine, p.strengths(l, c.spinor)))
         self.phase = {
             k: np.exp(-2j * np.pi * self.m @ c.places[[id(p) == k for p in c.kinds]].T) for k in c.species
         }
@@ -212,10 +268,10 @@ class Reduced:
                 shape = (-1j) ** l * self.phase[key][:, atom]
                 for y in Y:
                     columns.append((f * y * shape).T)
-                    blocks.append(D)
+                blocks.append(D)
         if not columns:
             return np.zeros((len(self.m), 0), self.basis.dtype), np.zeros((0, 0))
-        B, D = np.hstack(columns), scipy.linalg.block_diag(*blocks)
+        B, D = np.hstack(columns), assembled(blocks, c.spinor)
         if self.real:
             B, D = np.hstack([B.real, B.imag]), scipy.linalg.block_diag(D, D)
         return B, D
@@ -224,27 +280,28 @@ class Reduced:
         """The Hamiltonian at k in the basis, with exact projectors."""
         x = np.asarray(k) @ self.crystal.reciprocal
         B, D = self.projectors(k)
-        b = self.basis.conj().T @ B
+        b = onto(B, self.basis).conj().T
         H = (
             self.potential_small
             + self.kinetic[3]
             + sum(a * y for a, y in zip(x, self.kinetic))
             + (b @ D) @ b.conj().T
         )
+        if self.W is not None:
+            H = H + (x @ x) * self.kinetic[4]
         H.flat[:: len(H) + 1] += x @ x / 2
         return H
 
-    def matrices(self, k, basis, each=map):
-        """matrix() at all momenta k in another basis for the same plane waves."""
-        self.basis = np.zeros((len(self.m), 0), basis.dtype)
+    def express(self, basis):
+        """From now on matrix() is the one in another basis for the same plane waves."""
+        self._empty(basis.dtype)
         self.grow(basis)
-        return np.array(list(each(self.matrix, k)))
 
     def small(self, k, n=None):
         """The n lowest (energies, coefficients) at k in the basis."""
         H = self.matrix(k)
         n = min(n or self.bands, len(H))
-        return scipy.linalg.eigh(H, subset_by_index=(0, n - 1), driver='evr')
+        return lowest_eigenpairs(H, n)
 
     def estimate(self, k):
         """How far the wanted bands at k can still sink: sum |H u - e u|^2 / (H - e) with the full Hamiltonian, to second order (Hartree)."""
@@ -254,9 +311,14 @@ class Reduced:
         e, y = self.small(k)
         u = self.basis @ y
         B, D = self.projectors(k)
-        q2 = ((self.G + k @ c.reciprocal) ** 2).sum(axis=1) / 2
-        r = self.local @ y + q2[:, None] * u + B @ (D @ (B.conj().T @ u)) - u * e
-        return float((np.abs(r) ** 2 / np.maximum(q2[:, None] + self.V[0].real - e, SOFT)).sum(axis=0).max())
+        q = self.wide[:, :3] + k @ c.reciprocal
+        q2 = (q**2).sum(axis=1)[:, None] / 2
+        r = self.local @ y + q2 * u + out_of(B, D @ onto(B, u)) - u * e
+        if self.W is not None:
+            still = self.flows[3] @ y
+            for g, x, f in zip(q.T, k @ c.reciprocal, self.flows):
+                r += (g / 2)[:, None] * (f @ y + x * still)
+        return float((np.abs(r) ** 2 / np.maximum(q2 + self.V[0].real - e, SOFT)).sum(axis=0).max())
 
     # ---- using
     def finish(self):
@@ -266,17 +328,23 @@ class Reduced:
         k, y = [np.array(x) @ c.reciprocal for x in self.chosen], []
         test = len(k)
         back = np.linalg.inv(c.reciprocal)
+        # combinations of the projectors with one strength each. With spin-orbit coupling half of them have none and drop out
+        strength, turn = np.linalg.eigh(self.projectors(k[0] @ back)[1])
+        felt = np.abs(strength) > 1e-10 * np.abs(strength).max(initial=0)
+        self.strength, turn = strength[felt], turn[:, felt]
+
+        def exact(x):
+            return onto(self.projectors(x @ back)[0], self.basis).conj().T @ turn
+
         for degree in range(4, 12):
             count = (degree + 1) * (degree + 2) * (degree + 3) // 6
             new = self.wedge(random.random((int(1.4 * count) + 10 + test - len(k), 3))) @ c.reciprocal
             k += list(
                 new * random.uniform(0.95, 1.03, len(new))[:, None]
             )  # a little beyond the wedge, so that its rim is safe too
-            for x in k[len(y) :]:
-                B, self.D_small = self.projectors(x @ back)
-                y.append((self.basis.conj().T @ B).ravel())
+            y += [b.ravel() for b in self.each(exact, k[len(y) :])]
             x, values = powers(np.array(k) / self.radius, degree)[0], np.array(y)
-            fit = np.linalg.lstsq(x[test:], values[test:], rcond=1e-13)[0]
+            fit = np.linalg.pinv(x[test:], rcond=1e-13) @ values[test:]
             miss = (
                 np.abs(x[:test] @ fit - values[:test]).max() / max(np.abs(values).max(), 1e-12)
                 if values.size
@@ -285,8 +353,8 @@ class Reduced:
             if miss < PARTS:
                 break
         self.degree, self.miss, self.fit = degree, float(miss), fit
-        self.basis_outer, self.G_outer = self.basis[self.outer], self.G[self.outer]
-        self.shape = (self.basis.shape[1], self.D_small.shape[0])
+        self.basis_outer, self.G_outer = self.basis[self.outer], self.wide[self.outer, :3]
+        self.shape = (self.basis.shape[1], len(self.strength))
 
     def solve(self, k, slopes=False, common=False, fold=True):
         """Bands [momentum, band] (Hartree) at the momenta k (fractions, anywhere).
@@ -294,34 +362,32 @@ class Reduced:
         slopes: also dE/dk [momentum, band, direction] at the image of k in the wedge. common: with the same plane waves for every momentum. That is
         smooth in k, for derivatives; without it the energies are those of a calculation at each momentum. fold: False if the momenta are already in
         the wedge, or so close to it that they need not be moved there."""
-        c = self.crystal
+        c, n = self.crystal, self.bands
         k = (self.wedge(k) if fold else np.atleast_2d(k)) @ c.reciprocal
-        n, more = self.bands, min(self.bands + 2, self.basis.shape[1])
         E = np.empty((len(k), n))
         v = np.empty((len(k), n, 3)) if slopes else None
         H0 = self.potential_small + self.kinetic[3]
-        K = np.array(self.kinetic[:3])
-        for i in range(0, len(k), 64):
-            q = k[i : i + 64]
-            x, dx = powers(q / self.radius, self.degree)
-            b = (x @ self.fit).reshape(-1, *self.shape)
-            H = H0 + np.tensordot(q, K, axes=1) + (b @ self.D_small) @ b.conj().swapaxes(1, 2)
-            for j, h in enumerate(H):
-                h.flat[:: len(h) + 1] += q[j] @ q[j] / 2
-                e, y = scipy.linalg.eigh(
-                    h, subset_by_index=(0, more - 1), driver='evr', check_finite=False, overwrite_a=True
-                )
-                if not common:
-                    e_ = rim(self.basis_outer, ((self.G_outer + q[j]) ** 2).sum(axis=1) / 2, c.cutoff, e, y)
-                E[i + j] = e[:n] if common else e_[:n]
-                if slopes:
-                    y = y[:, :n]
-                    left = self.D_small @ (b[j].conj().T @ y)
-                    for d in range(3):
-                        db = (dx[d][j] @ self.fit).reshape(self.shape) / self.radius
-                        v[i + j, :, d] = (
-                            q[j, d]
-                            + np.einsum('aj,aj->j', y.conj(), K[d] @ y).real
-                            + 2 * np.einsum('pj,pj->j', (db.conj().T @ y).conj(), left).real
-                        )
+        for i, q in enumerate(k):
+            if i % 64 == 0:
+                x, dx = powers(k[i : i + 64] / self.radius, self.degree)
+                x = np.array([x, *dx / self.radius]) if slopes else x[None]
+            b, *db = _mixed(x[:, i % 64], self.fit).reshape(-1, *self.shape)
+            H = H0 + (b * self.strength) @ b.conj().T
+            for a, y in zip(q, self.kinetic):
+                H += a * y
+            H.flat[:: len(H) + 1] += q @ q / 2
+            if self.W is not None:
+                H += (q @ q) * self.kinetic[4]
+            e, y = lowest_eigenpairs(H, min(n + 2, len(H)))
+            if not common:
+                kinetic = ((self.G_outer + q) ** 2).sum(axis=1) / 2
+                e = rim(self.basis_outer, kinetic, c.cutoff, e, y, self.stiff)
+            E[i] = e[:n]
+            if slopes:
+                y = y[:, :n]
+                left = self.strength[:, None] * (b.conj().T @ y)
+                for d in range(3):
+                    v[i, :, d] = q[d] + _inner(y, self.kinetic[d] @ y) + 2 * _inner(db[d].conj().T @ y, left)
+                if self.W is not None:
+                    v[i] += 2 * _inner(y, self.kinetic[4] @ y)[:, None] * q
         return (E, v) if slopes else E

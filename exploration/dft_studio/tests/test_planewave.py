@@ -277,17 +277,17 @@ def test_uniform_gas():
     """At a density of rs = 2 the correlation energy is -0.0448 Ha (Perdew and Wang 1992, table I: Ceperley and Alder's -0.0448)."""
     n = 3 / (4 * np.pi * 2.0**3)
     assert F.perdew_wang(n) == pytest.approx(-0.0448, abs=1e-4)
-    e, v, s = F.evaluate(F.lda, np.array([n]), np.array([0.0]))
+    e, v, s, _ = F.functional('LDA')(np.array([n]), np.array([0.0]))
     assert e[0] / n == pytest.approx(-0.458165 / 2 + F.perdew_wang(n), abs=1e-6) and s[0] == 0
 
 
 @pytest.mark.parametrize('name', [x for x in F.FUNCTIONALS if x != 'LDA'])
 def test_derivatives_of_a_functional(name):
     f, n, s = F.FUNCTIONALS[name], np.array([0.03, 0.2]), np.array([0.001, 0.1])
-    e, v, w = F.evaluate(f, n, s)
+    e, v, w, _ = F.functional(name)(n, s)
     assert np.allclose(v, (f(n * (1 + 1e-5), s) - f(n * (1 - 1e-5), s)) / (2e-5 * n), rtol=1e-6)
     assert np.allclose(w, (f(n, s * (1 + 1e-5)) - f(n, s * (1 - 1e-5))) / (2e-5 * s), rtol=1e-6)
-    assert F.evaluate(f, n, 0 * s)[0] == pytest.approx(F.lda(n, 0 * s), rel=1e-9)
+    assert F.functional(name)(n, 0 * s)[0] == pytest.approx(F.lda(n, 0 * s), rel=1e-9)
 
 
 def test_filling():

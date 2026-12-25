@@ -851,6 +851,7 @@ def validate(at, p, goal):
             M.custom_check(p.get('xc'))
         except ValueError as e:
             E(f'{e}'[:1].upper() + f'{e}'[1:] + '.')
+            return out  # nothing below can be judged without a functional
     why = support.refusal(f, en['id'], goal, p)
     adv = advise(at, goal, slab=goal in M.SLABS)['functionals'].get(f['id'], {'fit': 'ok', 'why': ''})
     if why or adv['fit'] == 'no':
@@ -866,9 +867,13 @@ def validate(at, p, goal):
         E(
             f'{f["name"]} needs a Quantum ESPRESSO built with libxc; the one found here has none. Use GPAW, or point Settings to another build.'
         )
-    if p.get('soc') and f['id'] in ('r2SCAN', 'TB09') and en['id'] == 'qe':
+    if p.get('soc') and M.kinetic(p) and en['id'] == 'qe':
         E(
-            'Quantum ESPRESSO cannot combine spin-orbit coupling with a meta-GGA. Use GPAW, or switch spin-orbit off.'
+            'Quantum ESPRESSO cannot combine spin-orbit coupling with a meta-GGA. Use GPAW or the built-in engine, or switch spin-orbit off.'
+        )
+    if M.kinetic(p) and en['id'] in ('qe', 'builtin'):
+        W(
+            f'Pseudopotentials are made with PBE. With {f["name"]} they are less exact: gaps of Si, GaAs, MgO and LiF came out up to 0.25 eV away from those of GPAW. Use GPAW for final numbers.'
         )
     o = p.get('options') or {}
     kernels = o.get('kernels') or []
@@ -1073,7 +1078,9 @@ def validate(at, p, goal):
             + (' Quantum ESPRESSO can include it.' if other else '')
         )
     if p.get('soc') and en['id'] == 'abinit':
-        E('Spin-orbit coupling is not set up for ABINIT in Studio. Use GPAW or Quantum ESPRESSO.')
+        E(
+            'Spin-orbit coupling is not set up for ABINIT in Studio. Use GPAW, Quantum ESPRESSO or the built-in engine.'
+        )
     if p.get('soc') and p.get('spin'):
         E('Spin-orbit coupling together with magnetism is not supported in Studio yet. Run them separately.')
     may = sorted(set(at.get_chemical_symbols()) & set(MAGNETIC))

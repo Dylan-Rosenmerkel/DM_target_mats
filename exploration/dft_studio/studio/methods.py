@@ -24,7 +24,7 @@ CUSTOM = {
     'cost': 1,
     'gpaw': 'libxc',
     'qe': 'libxc',
-    'builtin': None,
+    'builtin': 'libxc',
     'abinit': None,
     'vasp': None,
     'short': 'Choose the exchange and the correlation part yourself from the libxc library.',
@@ -136,6 +136,16 @@ def library_parts(p):
         return custom_check(p.get('xc'))
     f = functional_of(p)
     return own_functionals.library_parts(f['definition']) if f.get('own') else None
+
+
+def kinetic(p):
+    """Whether the functional depends on the kinetic energy of the electrons at each point: a meta-GGA, or a sum or a choice from libxc with one."""
+    f = functional_of(p)
+    return (
+        f.get('group') == 'Meta-GGA'
+        or f['id'] == 'TB09'
+        or any(x.startswith('MGGA') for x in library_parts(p) or ())
+    )
 
 
 def knows(engine, functional):
@@ -250,7 +260,7 @@ ENGINES = [
         ],
         'weak': [
             'You must supply one pseudopotential file per element',
-            'No spin-orbit with meta-GGAs',
+            'Meta-GGAs run without symmetry and without spin-orbit coupling: with symmetry, version 7.6 gets their energies wrong by 0.1 to 0.2 eV per atom, so Studio switches it off, which takes several times longer',
             'Error messages are terse (Studio translates the common ones)',
         ],
         'goals': [
@@ -286,11 +296,12 @@ ENGINES = [
             'Bands, gap, density of states and masses from one short run: it solves the crystal exactly at about ten momenta and finds all others from those',
             'The gap is searched in the whole zone, not only along the usual lines',
             'Bands of a crystal that is squeezed and stretched, to look at with a slider',
-            'Same energies as Quantum ESPRESSO with the same files: within 0.001 meV for seven test crystals, in 1 to 2 times its time',
+            'Spin-orbit coupling from the start, and bands with and without it from one run',
+            'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
         'weak': [
-            'No magnetism, no spin-orbit coupling, no vibrations: use the other programs for those',
-            'LDA and four gradient functionals only',
+            'No magnetism, no Hubbard U, no exact exchange, no vibrations: use the other programs for those',
+            'It moves the atoms, not the cell',
             'Meant for cells up to about ten atoms',
         ],
         'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos'],
@@ -625,8 +636,9 @@ OTHERS = [
 ]
 NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only knows through that library
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
-# Quantum ESPRESSO includes it from the start, in the energy and the forces too.
+# Quantum ESPRESSO and the built-in engine include it from the start, in the energy and the forces too.
 SPIN_ORBIT = {
+    'builtin': ('scf', 'relax', 'bands', 'dos', 'converge', 'eos'),
     'gpaw': ('scf', 'bands', 'gw', 'topology', 'transport'),
     'qe': (
         'scf',

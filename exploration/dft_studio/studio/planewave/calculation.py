@@ -7,17 +7,20 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-import scipy.linalg
 
 from .bonds import Places, Walk
 from .crystal import BOHR, HARTREE, Crystal
+from .dispersion import attraction
 from .forces import forces
+from .lapack import lowest_eigenpairs
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
 from .scf import FULL, INSULATOR, Momentum, ground_state, guess, localisation, lowest
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
+HEAD_START = 1e-5  # Hartree: how well the cycle without spin-orbit coupling is converged that the one with it starts from
+SLIT = 4e-4  # Hartree: a smaller gap on the mesh (10 meV) can close between its momenta
 STENCIL = 0.004  # 1/Angstrom: distance of the momenta that give the masses
 SAME = 1e-4  # singular values below this are not a new direction of the basis
 
@@ -26,23 +29,40 @@ class Calculation:
     """One material with one set of settings.
 
     cell: rows, Angstrom. atoms: [(element, x, y, z)] in fractions of it. pseudos: {element: file}. cutoff, smearing: eV. kpts: grid of momenta.
-    accuracy: electrostatic energy of the last change of the density, eV per cell. cores: processors to use."""
+    functional: a name in functionals.FUNCTIONALS or parts of libxc, 'GGA_X_WC+GGA_C_PBE'. accuracy: electrostatic energy of the last change of the
+    density, eV per cell. cores: processors to use. spin_orbit: with spin-orbit coupling; the files of the heavy atoms must then be fully
+    relativistic. dispersion: ('d3bj' or 'd3zero', functional that it corrects) adds the attraction between distant atoms."""
 
-    def __init__(self, cell, atoms, pseudos, functional, cutoff, kpts, smearing=0.0, accuracy=1e-7, cores=1):
+    def __init__(
+        self,
+        cell,
+        atoms,
+        pseudos,
+        functional,
+        cutoff,
+        kpts,
+        smearing=0.0,
+        accuracy=1e-7,
+        cores=1,
+        spin_orbit=False,
+        dispersion=None,
+    ):
         self.cell, self.symbols = np.array(cell, float), [a[0] for a in atoms]
         self.places = np.array([a[1:4] for a in atoms], float)
         files = {e: Pseudo(f) for e, f in pseudos.items()}
-        for e, p in files.items():
-            if p.spin_orbit:
-                raise ValueError(
-                    f'The file of {e} is made for spin-orbit coupling, which this program does not have'
-                )
+        self.spin_orbit = spin_orbit
+        if spin_orbit and not any(p.spin_orbit for p in files.values()):
+            raise ValueError(
+                'Spin-orbit coupling needs fully relativistic pseudopotentials, and none of these is one.'
+            )
         self.kinds = [files[e] for e in self.symbols]
         self.functional, self.cutoff, self.kpts = functional, cutoff / HARTREE, tuple(kpts)
-        self.smearing, self.accuracy = smearing / HARTREE, accuracy / HARTREE
+        self.smearing, self.accuracy, self.dispersion = smearing / HARTREE, accuracy / HARTREE, dispersion
         self.electrons = sum(p.z for p in self.kinds)
-        self.filled = math.ceil(self.electrons / 2 - 1e-9)
-        self.odd = abs(self.electrons / 2 - self.filled) > 1e-9
+        self.holds = 1 if spin_orbit else 2  # electrons in a state
+        self.filled = math.ceil(self.electrons / self.holds - 1e-9)
+        # without a magnetic moment states come in pairs, so that an odd number of electrons always leaves one half full
+        self.odd = abs(self.electrons / 2 - round(self.electrons / 2)) > 1e-9
         self.metal = self.odd  # what the last cycle found; a gap is what is tried first
         self.cores = cores
         self.each = ThreadPoolExecutor(cores).map if cores > 1 else map
@@ -68,21 +88,37 @@ class Calculation:
         os.replace(name + '.tmp', name)
 
     # ---- the ground state
-    def crystal(self, cell=None, places=None, cutoff=None, like=True):
+    def crystal(self, cell=None, places=None, cutoff=None, like=True, spinor=None):
         return Crystal(
             np.array(self.cell if cell is None else cell) / BOHR,
             self.places if places is None else places,
             self.kinds,
             cutoff or self.cutoff,
             symmetry=like,
+            spinor=self.spin_orbit if spinor is None else spinor,
         )
 
     def solve(self, crystal, kpts=None):
         """The self-consistent cycle. Without a gap the occupations are smeared; with one, only the filled bands are computed. Which of the two it is
         is decided anew every time, because a gap can open or close when atoms move or the cell changes; the last answer is what is tried first. Every
-        cycle starts from the density and the states of the one before."""
+        cycle starts from the density and the states of the one before. The first one with spin-orbit coupling starts from one without it, which costs
+        a small part of the time and leaves little to do."""
+        if crystal.spinor and self.before is None:
+            c = crystal
+            plain = Crystal(c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c)
+            self.say('first without spin-orbit coupling')
+            self._solve(plain, kpts, max(self.accuracy, HEAD_START))
+        return self._solve(crystal, kpts, self.accuracy)
+
+    def _solve(self, crystal, kpts, accuracy):
         self.cycles += 1
-        self.say(f'cycle {self.cycles}, goal {self.accuracy * HARTREE:.2e} eV')
+        self.say(f'cycle {self.cycles}, goal {accuracy * HARTREE:.2e} eV')
+        n, spare = (
+            math.ceil(self.electrons / crystal.holds - 1e-9),
+            8 // crystal.holds,
+        )  # filled states, empty ones for a metal
+
+        pull = attraction(*self.dispersion, crystal, self.symbols) if self.dispersion else (0.0, 0.0)
 
         def log(step, energy, change, products):
             self.say(f'step {step:3d}  energy {energy * HARTREE:.6f} eV  change {change * HARTREE:.2e} eV')
@@ -92,10 +128,11 @@ class Calculation:
                 crystal,
                 kpts or self.kpts,
                 functional=self.functional,
-                tol=self.accuracy,
+                tol=accuracy,
                 log=log,
                 before=before,
                 each=self.each,
+                pull=pull,
                 **more,
             )
             self.say('converged' if r['converged'] else 'not converged')
@@ -118,8 +155,7 @@ class Calculation:
                     return r
             if not self.smearing:
                 raise ValueError('This material has no gap. It needs a smearing.')
-        n = self.filled
-        more = {'smearing': 'cold', 'bands': max(n + 4, int(1.2 * n))}
+        more = {'smearing': 'cold', 'bands': max(n + spare, int(1.2 * n))}
         r = cycle(self.before, last=False, width=self.smearing, **more)
         if not r[
             'converged'
@@ -133,19 +169,22 @@ class Calculation:
 
     def _keep(self, r):
         """What the next cycle starts from. The projectors in r take ten times as much memory."""
-        self.before = {name: r[name] for name in ('crystal', 'density', 'k', 'waves', 'states')}
+        self.before = {name: r[name] for name in ('crystal', 'density', 'kinetic', 'k', 'waves', 'states')}
 
     def _gap(self, r, tol=1e-3):
         """From the highest filled to the lowest empty state on the grid (Hartree). tol: residual of the empty states."""
+        holds = r['crystal'].holds
+        filled = math.ceil(self.electrons / holds - 1e-9)
+        pair = 2 // holds  # with spin-orbit coupling two states often have one energy
 
         def empty(p, x):
-            p.set(r['V'])
-            start = np.hstack([x, guess(p, self.filled + 1)]) if len(p.m) > FULL else None
-            e = lowest(p, self.filled + 1, start, tol)[0]
+            p.set(r['V'], r['W'])
+            start = np.hstack([x, guess(p, filled + pair)]) if p.dimension > FULL else None
+            e = lowest(p, filled + pair, start, tol)[0]
             p.forget()
-            return e[-1]
+            return e[filled]
 
-        return min(self.each(empty, r['points'], r['states'])) - r['bands'][:, self.filled - 1].max()
+        return min(self.each(empty, r['points'], r['states'])) - r['bands'][:, filled - 1].max()
 
     def ground_state(self, with_forces=True):
         """Total energy, energies of the states on the grid, and forces."""
@@ -233,16 +272,19 @@ class Calculation:
                 self.save(converge=out)
 
     # ---- the bands everywhere, from the reduced basis
-    def bands(self, path, empty=8, spacing=0.06, dos=True, masses=True, density=False):
+    def bands(self, path, empty=8, spacing=0.06, dos=True, masses=True, density=False, compare=False):
         """The ground state, then energies on the path (fractions), on a mesh through the whole zone (spacing: 1/Angstrom) and around the edges.
-        density: also keep where the electrons are."""
+        density: also keep where the electrons are. compare: with spin-orbit coupling, also the bands on the path without it."""
         n = 4
+        if compare and self.spin_orbit:
+            self.progress(0, n, 'Without spin-orbit coupling')
+            self._without(path, (empty + 1) // 2, spacing)
         self.progress(0, n, 'Self-consistent ground state')
         c, r = self.ground_state(with_forces=False)
         if density:
             self.density(c, r)
         self.progress(1, n, 'Exact solutions for the reduced basis')
-        b = Reduced(c, r['V'], self.filled + empty, log=self.say, each=self.each, cores=self.cores)
+        b = Reduced(c, r['V'], self.filled + empty, r['W'], log=self.say, each=self.each, cores=self.cores)
         self.save(
             basis={
                 'momenta': len(b.chosen),
@@ -252,17 +294,16 @@ class Calculation:
             }
         )
         self.progress(2, n, 'Bands on the path')
-        self.save(path=(b.solve(path) * HARTREE).tolist())
-        size = np.maximum(np.ceil(np.linalg.norm(c.reciprocal, axis=1) / BOHR / spacing).astype(int), 1)
-        k, w = c.kpoints(size)
-        self.progress(3, n, f'Bands on a mesh of {" x ".join(map(str, size))}: {len(k)} momenta')
-        parts = np.array_split(k, max(1, min(self.cores, len(k) // 64)))
-        found = list(self.each(lambda q: b.solve(q, slopes=True), parts))
-        E, v = (np.concatenate([x[i] for x in found]) for i in (0, 1))
+        self.save(path=self._along(b, path))
+        size, k, w, E, v = self._mesh(b, spacing, lambda text: self.progress(3, n, text))
         if not self.metal and E[:, self.filled - 1].max() >= E[:, self.filled].min():
             self.metal = True
             self.say('the bands overlap between the momenta of the grid: a metal')
             self.save(metal=True)
+        elif self.metal and not self.odd and E[:, self.filled].min() - E[:, self.filled - 1].max() > SLIT:
+            self.metal = False
+            self.say('the occupations were smeared, but there is a gap: a semiconductor')
+            self.save(metal=False)
         self.save(
             mesh={
                 'grid': size.tolist(),
@@ -274,6 +315,32 @@ class Calculation:
             self._edges(b, k, E, size, masses)
         if dos:
             self._density_of_states(c, size, w, E, v)
+
+    def _along(self, b, path):
+        """Bands on the path, eV."""
+        parts = np.array_split(np.array(path), max(1, min(self.cores, len(path) // 8)))
+        return (np.concatenate(list(self.each(b.solve, parts))) * HARTREE).tolist()
+
+    def _mesh(self, b, spacing, tell):
+        """Energies and slopes of the bands on an even mesh through the zone: (its size, momenta, weights, energies, slopes)."""
+        size = np.maximum(
+            np.ceil(np.linalg.norm(b.crystal.reciprocal, axis=1) / BOHR / spacing).astype(int), 1
+        )
+        k, w = b.crystal.kpoints(size)
+        tell(f'Bands on a mesh of {" x ".join(map(str, size))}: {len(k)} momenta')
+        parts = np.array_split(k, max(1, min(self.cores, len(k) // 64)))
+        found = list(self.each(lambda q: b.solve(q, slopes=True), parts))
+        return size, k, w, *(np.concatenate([x[i] for x in found]) for i in (0, 1))
+
+    def _without(self, path, empty, spacing):
+        """The bands and the gap without spin-orbit coupling, to compare with. The cycle with it starts from here."""
+        c, filled = self.crystal(spinor=False), math.ceil(self.electrons / 2 - 1e-9)
+        r = self._solve(c, None, self.accuracy)
+        b = Reduced(c, r['V'], filled + empty, r['W'], log=self.say, each=self.each, cores=self.cores)
+        self.save(path_without=self._along(b, path))
+        size, k, _, E, _ = self._mesh(b, spacing, self.say)
+        if not self.odd and E[:, filled - 1].max() < E[:, filled].min():
+            self.save(edges_without=self._extremes(b, k, E, size, filled)[0])
 
     def _density_of_states(self, c, size, w, E, v):
         """Inside each cell of the mesh the bands go on linearly with their slopes, so the mesh can be coarse compared with the steps of the curve.
@@ -297,7 +364,7 @@ class Calculation:
             return np.histogram(np.clip((E + v @ d) * HARTREE, least, most), bins=edges, weights=weights)[0]
 
         count = sum(self.each(states, inside))
-        count = count * 2 / len(inside) / BIN  # states per eV, both spins
+        count = count * self.holds / len(inside) / BIN  # states per eV, both spins
         out = {
             'e': np.round((edges[1:] + edges[:-1]) / 2, 5).tolist(),
             'total': np.round(count, 5).tolist(),
@@ -311,10 +378,9 @@ class Calculation:
             )
         self.save(dos=out)
 
-    def _edges(self, b, k, E, size, masses):
-        """The top of the filled and the bottom of the empty bands in the whole zone, and the smallest direct gap: from the best momenta of the mesh in
-        ever smaller steps."""
-        n = self.filled
+    def _extremes(self, b, k, E, size, n):
+        """The top of the n filled and the bottom of the empty bands in the whole zone, and the smallest direct gap: from the best momenta of the mesh
+        in ever smaller steps. ({name: eV or momentum}, {name: (height in Hartree, momentum)})"""
         look = {
             'vbm': lambda e: -e[:, n - 1],
             'cbm': lambda e: e[:, n],
@@ -352,6 +418,12 @@ class Calculation:
         }
         for x in out:
             gap['k_' + x] = np.round(out[x][1] - np.rint(out[x][1]), 5).tolist()
+        return gap, out
+
+    def _edges(self, b, k, E, size, masses):
+        """The gap, and the energies close to its edges, whose curvature gives the masses."""
+        n = self.filled
+        gap, out = self._extremes(b, k, E, size, n)
         self.save(edges=gap)
         if not masses:
             return
@@ -406,6 +478,7 @@ class Calculation:
                 crystals[i],
                 r['V'],
                 n,
+                r['W'],
                 points=points,
                 waves=waves,
                 start=basis,
@@ -421,33 +494,37 @@ class Calculation:
             total,
             f'The Hamiltonian at {len(points)} momenta and {nodes} strains: {basis.shape[1]} functions',
         )
-        small = np.array(
-            [b.matrices(points, basis, self.each) for _, b in parts]
-        )  # [node, momentum, function, function]
+        for _, b in parts:
+            b.express(basis)
         outer = parts[0][1].outer
         for _, b in parts:
             outer = outer | b.outer
-        thin, waves = basis[outer], parts[0][1].m[outer]
+        thin, waves = basis[outer], np.tile(parts[0][1].m, (c.spinor + 1, 1))[outer]
         more = min(n + 2, basis.shape[1])
+        stiff = np.mean([b.stiff for _, b in parts])
 
-        def bands(x, some):
-            """[momentum, band] at the strain x (eV)."""
-            weight = [np.prod([(x - q) / (p - q) for q in s if q != p]) for p in s]
-            back = 2 * np.pi * np.linalg.inv(self.cell @ (np.eye(3) + x * pattern) / BOHR).T
+        def bands(strains, some):
+            """[strain, momentum, band] (eV)."""
+            weights = [[np.prod([(x - q) / (p - q) for q in s if q != p]) for p in s] for x in strains]
+            back = [
+                2 * np.pi * np.linalg.inv(self.cell @ (np.eye(3) + x * pattern) / BOHR).T for x in strains
+            ]
 
-            def one(i):
-                H = sum(a * h for a, h in zip(weight, small[:, i]))
-                e, y = scipy.linalg.eigh(H, subset_by_index=(0, more - 1), driver='evr', check_finite=False)
-                kinetic = (((waves + points[i]) @ back) ** 2).sum(axis=1) / 2
-                return rim(thin, kinetic, self.cutoff, e, y)[:n]
+            def at(i):
+                small, out = [b.matrix(points[i]) for _, b in parts], []
+                for w, turn in zip(weights, back):
+                    e, y = lowest_eigenpairs(sum(a * h for a, h in zip(w, small)), more)
+                    kinetic = (((waves + points[i]) @ turn) ** 2).sum(axis=1) / 2
+                    out.append(rim(thin, kinetic, self.cutoff, e, y, stiff)[:n])
+                return out
 
-            return np.array(list(self.each(one, some))) * HARTREE
+            return np.array(list(self.each(at, some))).transpose(1, 0, 2) * HARTREE
 
-        every, v = np.arange(len(points)), self.filled
+        v = self.filled
         out = {x: [] for x in ('s', 'bands', 'gap', 'direct', 'top', 'k_top', 'k_bottom')}
         self.progress(nodes + 1, total, f'Bands at {frames} strains')
-        for x in np.linspace(-reach, reach, frames):
-            e = bands(x, every)
+        strains = np.linspace(-reach, reach, frames)
+        for x, e in zip(strains, bands(strains, np.arange(len(points)))):
             top, bottom = e[:, v - 1], e[:, v]
             out['s'].append(float(x))
             out['bands'].append(np.round(e[: len(path)] - top.max(), 4).tolist())
@@ -472,10 +549,10 @@ class Calculation:
 
         def exact(i):
             p = Momentum(c, points[i])
-            p.set(r['V'])
+            p.set(r['V'], r['W'])
             return lowest(p, n, None, 1e-5)[0] * HARTREE
 
-        true, mine = np.array(list(self.each(exact, some))), bands(x, some)
+        true, mine = np.array(list(self.each(exact, some))), bands([x], some)[0]
         keep = min(v + 4, n)
         shift = (true - mine)[:, :v].mean()
         out['test'] = {

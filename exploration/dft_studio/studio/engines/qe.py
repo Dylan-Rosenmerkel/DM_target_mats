@@ -167,12 +167,14 @@ def cell_text(cell, atoms, held=()):
     return t
 
 
-def count_kpoints(s, kpts=None, kcard=None):
+def count_kpoints(s, kpts=None, kcard=None, symmetry=True):
     """How many k-points a step has at least. With more pools than that, Quantum ESPRESSO leaves processes idle."""
     from ..tools import ibz
 
     if kcard:
         return int(kcard.split('\n')[1])
+    if not symmetry:
+        return math.ceil(np.prod(kpts) / 2)
     return ibz(S.from_dict(s), kpts) if S.spglib is not None and len(s['atoms']) < 500 else 1
 
 
@@ -198,9 +200,9 @@ def kp_list(K):
     )
 
 
-def mixing(functional, atoms):
+def mixing(p, atoms):
     """How much of the new density goes into the next step. A meta-GGA swings: relaxing silicon with TPSS fails at 0.4 and settles in 16 steps at 0.2."""
-    return 0.2 if functional.get('group') == 'Meta-GGA' else 0.4 if atoms > 12 else 0.7
+    return 0.2 if M.kinetic(p) else 0.4 if atoms > 12 else 0.7
 
 
 class Deck:
@@ -283,6 +285,10 @@ class Deck:
         )
         if soc:
             Y.update(noncolin=True, lspinorb=True)
+        if M.kinetic(p) and not plain:
+            # With symmetry, version 7.6 returns wrong energies for these functionals: Si -16.8863 Ry instead of -16.9011 with TPSS on 3 x 3 x 3
+            # momenta, SiC -20.4574 instead of -20.4740, MgO -152.0649 instead of -152.0908. With PBE both ways agree to all digits.
+            Y['nosym'] = True
         if spin_:
             n = (
                 self.nel(s['atoms']) / 2
@@ -308,8 +314,8 @@ class Deck:
                 Y['vdw_corr'] = w
                 if v:
                     Y['dftd3_version'] = v
-                    if self.job['goal'] in ('dfpt', 'tc'):
-                        Y['dftd3_threebody'] = False  # ph.x has no second derivatives of this small term
+                    # pw.x adds a small term for triples of atoms unless told otherwise. The other programs leave it out, and ph.x cannot treat it
+                    Y['dftd3_threebody'] = False
             if f.get('own') and f.get('hybrid'):
                 Y['exx_fraction'] = f['definition']['fraction']
             if f.get('hybrid'):
@@ -327,7 +333,7 @@ class Deck:
         Y.update(system or {})
         E = {
             'conv_thr': conv * max(1, len(s['atoms'])) * (0.01 if calc in ('relax', 'vc-relax') else 1),
-            'mixing_beta': float((p.get('options') or {}).get('mixing_beta') or mixing(f, len(s['atoms']))),
+            'mixing_beta': float((p.get('options') or {}).get('mixing_beta') or mixing(p, len(s['atoms']))),
             'electron_maxstep': 200,
         }
         if len(s['atoms']) > 20:
@@ -373,7 +379,7 @@ class Deck:
                 'cmd': ['@qe/pw.x', '-in', name + '.in'],
                 'out': name + '.out',
                 'mpi': True,
-                'pools': count_kpoints(s, k, kcard),
+                'pools': count_kpoints(s, k, kcard, symmetry=not M.kinetic(p)),
                 'kind': 'pw',
                 'nat': len(s['atoms']),
             }

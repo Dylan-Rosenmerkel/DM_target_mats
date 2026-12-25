@@ -238,6 +238,7 @@ def row(r):
     return {
         **base,
         'short': r['short'] or text + '.',
+        'builtin': '+'.join(f'{w!r}*{a}' for a, w in r['parts']),
         'cost': 1 + 0.2 * len(families) if 'MGGA' not in families else M.get(M.FUNCTIONALS, 'r2SCAN')['cost'],
         'qe': 'libxc' if library_parts(r) else None,
         'meta': 'MGGA' in families,

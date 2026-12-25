@@ -1,6 +1,6 @@
 """Which functional works for which question with which program, and why not where it does not.
 
-Every combination that is allowed here was run on a real material (tests/run_functionals.py). The page and the check before a launch both read
+The combinations that are allowed here were run on a real material (tests/run_functionals.py). The page and the check before a launch both read
 the answer from refusal()."""
 
 from . import methods as M

@@ -4,6 +4,11 @@
    "ok": true,
    "gap": 0.622,
    "seconds": 3.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.44,
+   "seconds": 9.0
   }
  },
  "PBEsol": {
@@ -43,6 +48,11 @@
    "ok": true,
    "gap": 0.957,
    "seconds": 2.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.756,
+   "seconds": 7.5
   }
  },
  "PBE": {
@@ -126,6 +136,11 @@
    "ok": true,
    "gap": 0.553,
    "seconds": 1.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.393,
+   "seconds": 11.0
   }
  },
  "revPBE": {
@@ -160,6 +175,11 @@
    "ok": true,
    "gap": 0.705,
    "seconds": 2.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.54,
+   "seconds": 9.5
   }
  },
  "PBE+D3": {
@@ -172,6 +192,11 @@
    "ok": true,
    "gap": 0.682,
    "seconds": 3.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.532,
+   "seconds": 7.0
   }
  },
  "PBE+D3zero": {
@@ -184,6 +209,11 @@
    "ok": true,
    "gap": 0.682,
    "seconds": 3.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.532,
+   "seconds": 7.5
   }
  },
  "PBEsol+D3": {
@@ -196,6 +226,11 @@
    "ok": true,
    "gap": 0.537,
    "seconds": 3.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.387,
+   "seconds": 8.5
   }
  },
  "vdW-DF-cx": {
@@ -208,6 +243,11 @@
    "ok": true,
    "gap": 0.659,
    "seconds": 92.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.477,
+   "seconds": 10.0
   }
  },
  "optB88-vdW": {
@@ -220,6 +260,11 @@
    "ok": true,
    "gap": 0.821,
    "seconds": 80.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.613,
+   "seconds": 9.5
   }
  },
  "optPBE-vdW": {
@@ -227,6 +272,11 @@
    "ok": true,
    "gap": 0.799,
    "seconds": 5.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.653,
+   "seconds": 11.0
   }
  },
  "vdW-DF": {
@@ -239,6 +289,11 @@
    "ok": true,
    "gap": 0.973,
    "seconds": 80.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.771,
+   "seconds": 11.6
   }
  },
  "vdW-DF2": {
@@ -251,6 +306,11 @@
    "ok": true,
    "gap": 1.036,
    "seconds": 83.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.839,
+   "seconds": 10.5
   }
  },
  "BEEF-vdW": {
@@ -263,6 +323,11 @@
    "ok": true,
    "gap": 0.883,
    "seconds": 83.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.716,
+   "seconds": 10.0
   }
  },
  "r2SCAN": {
@@ -270,6 +335,11 @@
    "ok": true,
    "gap": 0.882,
    "seconds": 5.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.7,
+   "seconds": 9.5
   }
  },
  "SCAN": {
@@ -277,6 +347,11 @@
    "ok": true,
    "gap": 0.906,
    "seconds": 5.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.654,
+   "seconds": 10.0
   }
  },
  "TPSS": {
@@ -288,6 +363,11 @@
   "qe": {
    "ok": true,
    "gap": 0.765,
+   "seconds": 9.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.64,
    "seconds": 9.5
   }
  },
@@ -301,6 +381,11 @@
    "ok": true,
    "gap": 1.223,
    "seconds": 7.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.854,
+   "seconds": 11.0
   }
  },
  "revTPSS": {
@@ -308,6 +393,11 @@
    "ok": true,
    "gap": 0.725,
    "seconds": 8.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.545,
+   "seconds": 10.0
   }
  },
  "mBEEF": {
@@ -315,6 +405,11 @@
    "ok": true,
    "gap": 1.079,
    "seconds": 5.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.913,
+   "seconds": 10.5
   }
  },
  "GLLB-SC": {
@@ -412,6 +507,11 @@
    "ok": true,
    "gap": 0.699,
    "seconds": 92.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.505,
+   "seconds": 10.5
   }
  },
  "optB86b-vdW": {
@@ -419,6 +519,11 @@
    "ok": true,
    "gap": 0.719,
    "seconds": 83.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 0.532,
+   "seconds": 8.5
   }
  },
  "rVV10": {

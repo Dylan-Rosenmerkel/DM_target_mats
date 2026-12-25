@@ -34,9 +34,11 @@ def usual_origin(cell, places, numbers):
 
 class Crystal:
     """cell: rows in bohr; places: fractions of them; kinds: a Pseudo for every atom; cutoff: of the wave functions, Hartree.
-    symmetry: whether to look for symmetry operations. A Crystal here lends its own, and its origin."""
+    symmetry: whether to look for symmetry operations. A Crystal here lends its own, and its origin.
+    spinor: with spin-orbit coupling. Every state then has a part with spin up and one with spin down and holds one electron, not two."""
 
-    def __init__(self, cell, places, kinds, cutoff, symmetry=True):
+    def __init__(self, cell, places, kinds, cutoff, symmetry=True, spinor=False):
+        self.spinor, self.holds = spinor, 1 if spinor else 2
         self.cell, self.places, self.kinds, self.cutoff = (
             np.array(cell, float),
             np.array(places, float),
@@ -85,8 +87,8 @@ class Crystal:
             k: np.exp(-2j * np.pi * self.m @ self.places[[id(p) == k for p in self.kinds]].T).sum(axis=1)
             for k in self.species
         }
-        # with an inversion centre at the origin V(G) and the whole Hamiltonian are real
-        self.real_matrix = any(
+        # with an inversion centre at the origin V(G) and the whole Hamiltonian are real, but for the spin-orbit coupling
+        self.real_matrix = not spinor and any(
             (-np.eye(3) == R).all() and np.abs(t - np.rint(t)).max() < 1e-6
             for R, t in zip(self.rotations, self.shifts)
         )
@@ -103,13 +105,18 @@ class Crystal:
         self.lengths, self.shell = q[new], np.cumsum(new) - 1
 
     def from_atoms(self, name):
-        """A sum over the atoms: 'local' potential, 'density' or 'core' charge [plane wave], per volume."""
+        """A sum over the atoms: 'local' potential, 'density', 'core' charge or its 'kinetic' energy [plane wave], per volume."""
         out = np.zeros(len(self.m), complex)
         for k, p in self.species.items():
-            if name == 'core' and p.core is None:
+            if name in ('core', 'kinetic') and p.core is None:
                 continue
-            f = {'local': p.local_at, 'density': p.density_at, 'core': p.core_at}[name]
-            out += f(self.lengths)[self.shell] * self.structure[k]
+            shapes = {
+                'local': p.local_at,
+                'density': p.density_at,
+                'core': p.core_at,
+                'kinetic': p.core_kinetic_at,
+            }
+            out += shapes[name](self.lengths)[self.shell] * self.structure[k]
         return out / self.volume
 
     def symmetrise(self, f):
@@ -135,20 +142,14 @@ class Crystal:
         """Momenta (fractions) that symmetry leaves of a regular grid, and their weights (sum 1)."""
         size, shift = np.array(size), np.array(shift)
         k = np.stack(np.meshgrid(*[np.arange(n) for n in size], indexing='ij'), -1).reshape(-1, 3)
-        label = -np.ones(len(k), int)
-        twice = 2 * k + shift
-        turns = {tuple((s * R).ravel()) for R in self.rotations for s in (1, -1)}
-        for i in range(len(k)):
-            if label[i] >= 0:
-                continue
-            for u in turns:
-                # k R in units of the grid: k_j R_ji size_i / size_j
-                x = (twice[i] / size) @ np.reshape(u, (3, 3)) * size
-                y = np.rint(x)
-                if np.abs(x - y).max() > 1e-6 or ((y - shift) % 2).any():
-                    continue
-                j = np.ravel_multi_index((((y - shift) / 2).astype(int) % size), size)
-                label[j] = i
+        twice, label = 2 * k + shift, np.arange(len(k))
+        for u in {tuple((s * R).ravel()) for R in self.rotations for s in (1, -1)}:
+            # k R in units of the grid: k_j R_ji size_i / size_j. Only the turns that carry the whole grid into itself count: they are a group
+            step = np.reshape(u, (3, 3)) * size / size[:, None]
+            whole = np.rint(step).astype(int)
+            if np.abs(step - whole).max() < 1e-6 and not ((shift @ whole - shift) % 2).any():
+                image = (twice @ whole - shift) // 2 % size
+                label = np.minimum(label, np.ravel_multi_index(tuple(image.T), size))
         chosen, count = np.unique(label, return_counts=True)
         x = twice[chosen] / (2 * size)
         return x - np.floor(x + 0.5 - 1e-9), count / len(k)
