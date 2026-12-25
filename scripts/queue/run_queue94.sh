@@ -18,7 +18,7 @@ job(){ # driver, tag, work dir, arguments
   nice -n 5 python $D/qe_$s.py "$@" --np 4 >> $DMT_WORK/queue94_$t.log 2>&1; local rc=$?
   if [ $rc = 0 ]; then log "$t done: $(tail -n1 $DMT_WORK/queue94_$t.log)"; elif [ $rc = 3 ]; then touch $w/$t.nogap; log "$t skipped: no PBE gap"; else log "$t FAILED (see queue94_$t.log)"; fi
 }
-while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs|film_offset|site_deform|ge_line_up).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
+while pgrep -f "python .*(qe_(dipole001|mixed001|offset)|interface_states|order_energy|hybrid_edge_shift|strain_refs|film_offset|site_deform|contact_hse|ge_line_up).py" >/dev/null; do sleep 10; done     # a run left over from a re-ordered queue
 job dipole001 Si_AlP1_pn $W --X Si --p Al --n P --cov 1 --na 11 --nb 9
 job mixed001 GaP_III $M --X GaP --side III
 job mixed001 GaP_V $M --X GaP --side V
@@ -128,6 +128,8 @@ job mixed001 InP_GaAs_III $M --X InP --side III --wet GaAs --min-gap 0.01; state
 job dipole001 Ge $W --X Ge --cov 0
 # 2026-12-24 20:3x UTC: half an Al-P layer moves germanium by -0.63 eV (squeezed film, strain corrected). A thick film relaxes: where does its valence band end up?
 deform Ge --X Ge
+hse(){ local t=${1##*/}; python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/contact_hse.json')) else 1)" 2>/dev/null && return
+  space; log "$t: contact level with HSE06"; nice -n 5 python $D/contact_hse.py --run $1 --np 4 >> $DMT_WORK/queue94_hse_$t.log 2>&1 && log "$t HSE done: $(tail -n1 $DMT_WORK/queue94_hse_$t.log)" || log "$t HSE FAILED (see queue94_hse_$t.log)"; }
 geline(){ log "relaxed germanium line-up"; nice -n 5 python $D/ge_line_up.py --np 4 > $DMT_WORK/queue94_geline.log 2>&1 && log "relaxed germanium line-up done" || log "relaxed germanium line-up FAILED (see queue94_geline.log)"; }
 if ! python -c "import json,sys;sys.exit(0 if 'Ge' in json.load(open('research/interfaces/results/dft_hse_edges_sr.json')) else 1)" 2>/dev/null; then
   space; log "HSE shift of Ge"; nice -n 5 python $D/hybrid_edge_shift.py --mat Ge --sr --smear --k 6 --nq 3 --np 4 --results research/interfaces/results/dft_hse_edges_sr.json --work $DMT_WORK/interfaces/hse_sr > $DMT_WORK/queue94_hse_Ge.log 2>&1 && log "HSE shift of Ge done" || log "HSE shift of Ge FAILED (see queue94_hse_Ge.log)"
@@ -148,6 +150,10 @@ job mixed001 InP_AlP_III $M --X InP --side III --wet AlP --min-gap 0.01; states 
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
 # 2026-12-25 03:24 UTC: aluminium in the contact and in the first plane: level +0.04 eV, but the line-up drops by 0.22 eV as well (InAs -0.33: barrier only 0.09 eV). So keep gallium in the contact and
 # put aluminium only into the first film plane: does the contact atom alone set the line-up and the first plane alone the level? (Ge_AlP2_pn dropped: a full Al-P layer overshoots by 0.5 eV.)
+# 2026-12-25 04:39 UTC: aluminium only in the contact: InAs -0.245 eV, level +0.19 eV, so the first metal plane also moves the line-up when it is aluminium. The recipe stays half gallium, half indium.
+# Its limit rests on a PBE level (+0.20 eV): check it with a hybrid functional.
+hse mixed001/InP_GaP_III_onGaP_half
 job mixed001 InP_GaP_III_onAlP $M --X InP --side III --wet GaP --start AlP --min-gap 0.01; states mixed001/InP_GaP_III_onAlP; thick mixed001/InP_GaP_III_onAlP
+hse mixed001/InP_GaP_III_onGaP_half_si17
 geline
 log "queue 94 finished"
