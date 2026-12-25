@@ -94,6 +94,9 @@ const { chromium } = require('playwright');
   const few = await lines();
   await row('Smallest direct gap').locator('button').click();
   assert((await lines()) > few);
+  assert.equal(await row('Bulk modulus').count(), 0); // a long sheet opens group by group
+  await page.click('.sheets_ summary:has-text("Stiffness")');
+  assert.match(await row('Bulk modulus').innerText(), /94\.01 GPa\s+PBEsol/);
   await page.waitForSelector('.of_ svg');
   assert.match(await open().innerText(), /^Si\s+Diamond/);
   await page.fill('#list input[type=search]', 'gallium');
@@ -110,7 +113,7 @@ const { chromium } = require('playwright');
   await page.click('summary:has-text("Change the structure")');
   await page.locator('main button:text-is("Apply")').first().click();
   await page.waitForFunction(() => /You changed the crystal/.test(document.querySelector('main').innerText));
-  assert(await page.locator('.sheet_').isHidden());
+  assert(await page.locator('.sheet_').first().isHidden());
   await page.click('main button:text-is("Undo")');
   await page.waitForSelector('.sheet_');
 

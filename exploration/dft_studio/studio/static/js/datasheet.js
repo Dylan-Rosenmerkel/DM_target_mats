@@ -19,6 +19,7 @@ function onePerMethod(runs) {
 }
 
 const atOnce = name => (name === 'Band gap' ? 3 : 1); // methods of one property before a click
+const SHORT_SHEET = 8; // properties: a longer table shows its first two groups, and the others fold out
 
 function propertyTable(d) {
   const method = (v, name) => {
@@ -67,24 +68,44 @@ function propertyTable(d) {
     all[atOnce(name) - 1].children[2].append(open);
     return all;
   };
-  return h(
-    'div.wide',
+  const table = (groups, first) =>
     h(
-      'table.sheet_',
+      'div.wide',
       h(
-        'thead',
-        h(
-          'tr',
-          ['Property', 'Value', 'Method', 'Measured'].map((t, i) =>
-            h('th', { class: i === 1 ? 'num' : null }, t),
+        'table.sheet_',
+        first &&
+          h(
+            'thead',
+            h(
+              'tr',
+              ['Property', 'Value', 'Method', 'Measured'].map((t, i) =>
+                h('th', { class: i === 1 ? 'num' : null }, t),
+              ),
+            ),
+          ),
+        groups.map(g =>
+          h(
+            'tbody',
+            first && h('tr', h('th.of', { colspan: 4, scope: 'rowgroup' }, g.title)),
+            g.rows.map(rows),
           ),
         ),
       ),
-      d.groups.map(g =>
-        h('tbody', h('tr', h('th.of', { colspan: 4, scope: 'rowgroup' }, g.title)), g.rows.map(rows)),
+    );
+  const long = d.groups.reduce((n, g) => n + g.rows.length, 0) > SHORT_SHEET;
+  const folded = long ? d.groups.slice(2) : [];
+  return [
+    table(long ? d.groups.slice(0, 2) : d.groups, true),
+    folded.length > 0 &&
+      h(
+        'div.card.stack.sheets_',
+        folded.map(g =>
+          more(g.title, g.rows.length === 1 ? sentence(g.rows[0].name) : `${g.rows.length} properties`, () =>
+            table([g]),
+          ),
+        ),
       ),
-    ),
-  );
+  ];
 }
 
 /* the same as a file */

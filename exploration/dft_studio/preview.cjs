@@ -48,14 +48,17 @@ async function settle(page) {
 }
 
 async function openAll(page) {
-  for (let i = 0; i < 6; i++) {
+  let done = false;
+  for (let i = 0; i < 8; i++) {
     const n = await page.evaluate(() => {
       const closed = [...document.querySelectorAll('main details:not([open]) > summary')];
       closed.forEach(s => s.click());
       return closed.length;
     });
+    if (!n && done) break; // twice nothing left to open
+    done = !n;
+    if (done) await page.waitForTimeout(400); // some pages wait a moment before they ask, and draw their rows after it
     await settle(page);
-    if (!n) break;
   }
 }
 const seen = new Set();

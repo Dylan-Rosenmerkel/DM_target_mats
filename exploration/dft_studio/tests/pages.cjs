@@ -77,6 +77,15 @@ const SIZES = { wide: { width: 1360, height: 900 }, phone: { width: 390, height:
         continue;
       }
       await page.waitForTimeout(400);
+      await page
+        .waitForFunction(
+          () => ![...document.querySelectorAll('main .wait')].some(e => e.offsetParent),
+          null,
+          {
+            timeout: 60000,
+          },
+        )
+        .catch(() => problems.push(`${where}: still working after a minute`));
       const [text, wide] = await page.evaluate(() => [
         document.querySelector('main').innerText.slice(0, 300),
         document.documentElement.scrollWidth > innerWidth,

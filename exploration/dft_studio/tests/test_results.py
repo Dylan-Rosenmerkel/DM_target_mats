@@ -1,7 +1,9 @@
 """The finished runs that come with Studio must open, and must still give the numbers they are known for."""
 
+import glob
 import json
 import os
+import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 
@@ -10,7 +12,7 @@ import pytest
 from ase import units
 from ase.build import bulk
 
-from studio import REPO, analysis, config, edges, heat, response, runner, server, states, workflow
+from studio import HERE, REPO, analysis, config, edges, heat, response, runner, server, states, workflow
 from studio import structures as S
 from studio.engines import qe
 from studio.files import fingerprint, read_json, stored, write_json
@@ -109,6 +111,25 @@ def test_polar_crystal_obeys_lyddane_sachs_teller():
 def test_property_sheet():
     s = workflow.sheet('example-silicon')
     assert len(s['jobs']) == 8 and len(s['sections']) >= 10
+
+
+def test_the_parts_of_a_result_are_described():
+    """docs/results_format.md names everything that a run may write: what the examples hold, and what the job scripts save."""
+    with open(os.path.join(HERE, '..', 'docs', 'results_format.md'), encoding='utf-8') as f:
+        rows = re.findall(r'^\| (`.*?) \|', f.read().split('## results.json')[1], re.M)
+    described = {
+        word for row in rows for name in re.findall(r'`([^`]+)`', row) for word in re.findall(r'\w+', name)
+    }
+    written = {}
+    for jid in EXAMPLES:
+        for key in read_json(os.path.join(config.EXAMPLES, jid, 'results.json')):
+            written.setdefault(key, jid)
+    for path in glob.glob(os.path.join(HERE, 'engines', '*.py')):
+        with open(path, encoding='utf-8') as f:
+            for key in re.findall(r'\bsave\((\w+)=', f.read()):
+                written.setdefault(key, os.path.basename(path))
+    assert len(written) > 50
+    assert {k: where for k, where in written.items() if k not in described} == {}
 
 
 def test_no_machine_paths_in_examples():

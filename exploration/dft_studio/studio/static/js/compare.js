@@ -95,7 +95,8 @@ const CURVES = [
       }));
     },
     lim: [-8, 8],
-    note: 'Zero is the top of the filled bands of each run, or its Fermi level.',
+    read: 'Each line is a band: the energies an electron can have at each momentum. One colour for each run. Where the lines lie on each other, the methods agree.',
+    zero: 'Zero is the top of the filled bands of each run, or its Fermi level.',
   },
   {
     name: 'Density of states',
@@ -109,13 +110,14 @@ const CURVES = [
           y: d.results.dos.total[0].map((_, i) => d.results.dos.total.reduce((a, s) => a + s[i], 0)),
         },
       ],
-    note: 'Zero is the top of the filled bands of each run, or its Fermi level.',
+    zero: 'Zero is the top of the filled bands of each run, or its Fermi level.',
   },
   ...[
-    ['Loss function', 'Im(−1/ε)', 'elf', 40],
-    ['Absorption', 'Imaginary part of ε', 'eps2', 12],
-  ].map(([name, y, key, end]) => ({
+    ['Loss function', 'Im(−1/ε)', 'elf', 40, READ_OPTICS.elf],
+    ['Absorption', 'Imaginary part of ε', 'eps2', 12, READ_OPTICS.eps],
+  ].map(([name, y, key, end, read]) => ({
     name,
+    read,
     x: { label: 'Photon energy (eV)', lim: [0, end] },
     y,
     get: d => {
@@ -133,6 +135,7 @@ const CURVES = [
   })),
   {
     name: 'Vibrations',
+    read: READ_VIBRATIONS,
     y: 'Energy (meV)',
     path: d => d.extra.phonons && { x: d.extra.phonons.x, ticks: d.extra.phonons.ticks },
     get: d => {
@@ -200,6 +203,13 @@ function overlay(curve, runs, label, least = 2) {
         width: 1.7,
       }));
     });
+    const said = [
+      first &&
+        shown.some(d => d.job.formula !== shown[0].job.formula) &&
+        'The paths are stretched so that their corners meet.',
+      other.length > 0 &&
+        `Not shown, because the path through the Brillouin zone is another one: ${other.map(label).join(', ')}.`,
+    ].filter(Boolean);
     return h(
       'div',
       chart({
@@ -213,27 +223,14 @@ function overlay(curve, runs, label, least = 2) {
             }
           : curve.x,
         y: { label: curve.y, lim: near ? near : curve.lim, zero: !first },
-        read:
-          { 'Loss function': READ_OPTICS.elf, Absorption: READ_OPTICS.eps, Vibrations: READ_VIBRATIONS }[
-            curve.name
-          ] || (first ? READ_BANDS : 'The same quantity from each run, one colour for each.'),
+        read: [curve.read || 'The same quantity from each run, one colour for each.', curve.zero]
+          .filter(Boolean)
+          .join(' '),
         file: 'compare',
         height: 400,
         ...(first && { tipx: () => '' }),
       }),
-      h(
-        'p.muted.small',
-        [
-          curve.note,
-          first &&
-            shown.some(d => d.job.formula !== shown[0].job.formula) &&
-            'The paths are stretched so that their corners meet.',
-          other.length > 0 &&
-            `Not shown, because the path through the Brillouin zone is another one: ${other.map(label).join(', ')}.`,
-        ]
-          .filter(Boolean)
-          .join(' '),
-      ),
+      said.length > 0 && h('p.muted.small', said.join(' ')),
     );
   };
   return { name: curve.name, draw };

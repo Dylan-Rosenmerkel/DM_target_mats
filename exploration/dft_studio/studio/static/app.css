@@ -2108,20 +2108,26 @@ html.covered {
 .known {
   margin: 34px 0;
 }
+.sheet_ {
+  table-layout: fixed; /* the columns of the groups that fold out stand below those of the first table */
+}
 .sheet_ td {
   padding-block: 7px;
+}
+.sheet_ :is(td, th):first-child {
+  width: 24%;
 }
 .sheet_ .num {
   width: 20%;
   padding-right: 28px;
   white-space: nowrap;
 }
-.sheet_ td:nth-child(3) {
-  width: 40%;
+.sheet_ :is(td, th):nth-child(3) {
+  width: 38%;
 }
 .sheet_ td small {
   color: var(--ink2);
-  margin-left: 8px;
+  margin: 0 10px 0 8px;
 }
 .sheet_ .of {
   padding: 18px 0 5px;
@@ -2130,10 +2136,12 @@ html.covered {
 }
 .sheet_ button {
   display: inline;
-  margin-left: 10px;
   padding: 0;
   font-size: 0.87rem;
   white-space: nowrap;
+}
+.sheets_ {
+  margin: 22px 0 34px;
 }
 .sheet_ tr:has(+ .also:not([hidden])) td {
   border-bottom-color: transparent;
@@ -2763,6 +2771,19 @@ dialog.seek .keys kbd {
   }
   .open .viewer {
     height: 380px;
+  }
+  .sheet_ .num {
+    width: 26%;
+    padding-right: 12px;
+    white-space: normal;
+  }
+  .sheet_ :is(td, th):nth-child(3) {
+    width: 30%;
+  }
+  .sheet_ td small,
+  .sheet_ button {
+    display: block;
+    margin-left: 0;
   }
   .ptable {
     gap: 2px;

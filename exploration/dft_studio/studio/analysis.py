@@ -354,6 +354,12 @@ def phonons(folder, npoints=140):
     return stored(folder, 'phonons.json', version, make)
 
 
+def frequencies(ph, q, **k):
+    """All frequencies at one momentum (fractions), THz."""
+    ph.run_qpoints([q], **k)
+    return np.array(ph.qpoints.frequencies)[0]
+
+
 def _phonons(ph, npoints):
     u = ph.unitcell
     T2E = 4.135667696  # THz -> meV
@@ -366,10 +372,9 @@ def _phonons(ph, npoints):
             q, np.round(q)
         ):  # at Gamma a polar crystal depends on the direction one comes from
             d = bp.kpts[i + 1] - q if i + 1 < len(bp.kpts) else bp.kpts[i - 1] - q
-            ph.run_qpoints([q - np.round(q)], nac_q_direction=d)
-            F.append((np.array(ph.qpoints.frequencies)[0] * T2E).tolist())
+            F.append((frequencies(ph, q - np.round(q), nac_q_direction=d) * T2E).tolist())
         else:
-            F.append((ph.get_frequencies(q) * T2E).tolist())
+            F.append((frequencies(ph, q) * T2E).tolist())
     n = [
         max(4, int(math.ceil(2 * math.pi * np.linalg.norm(b) / 0.10)))
         for b in np.linalg.inv(np.array(u.cell)).T
@@ -384,22 +389,10 @@ def _phonons(ph, npoints):
         freq_max=1.02 * high,
         freq_pitch=high / 400,
     )
-    D = (
-        ph.get_total_dos_dict()
-        if hasattr(ph, 'get_total_dos_dict')
-        else {'frequency_points': ph.total_dos.frequency_points, 'total_dos': ph.total_dos.dos}
-    )
     # modes below 0.01 THz are the three rigid shifts at Gamma: no thermal weight
     ph.run_thermal_properties(t_min=0, t_max=1000, t_step=10, cutoff_frequency=0.01)
-    th = (
-        ph.get_thermal_properties_dict()
-        if hasattr(ph, 'get_thermal_properties_dict')
-        else {
-            k: getattr(ph.thermal_properties, k)
-            for k in ('temperatures', 'heat_capacity', 'entropy', 'free_energy')
-        }
-    )
-    g = np.array(ph.get_frequencies([0, 0, 0])) * T2E
+    dos, heat = ph.total_dos, ph.thermal_properties
+    g = frequencies(ph, [0, 0, 0]) * T2E
     na = len(u.symbols)
     fr = np.array(F)
     K = np.array(bp.kpts)
@@ -407,7 +400,7 @@ def _phonons(ph, npoints):
     v = []
     for d in ([1, 0, 0], [0, 1, 0], [0, 0, 1]):  # sound speeds from the slope near Gamma, along x, y, z
         q = 0.02 * np.array(d, float)
-        f = np.sort(np.array(ph.get_frequencies(q @ np.linalg.inv(rec))))[:3]
+        f = np.sort(frequencies(ph, q @ np.linalg.inv(rec)))[:3]
         v.append((2 * math.pi * f * 1e12 / (0.02 * 1e10)).tolist())
     mn = float(fr.min())
     near = np.array([np.linalg.norm((k - np.round(k)) @ rec) < 0.15 for k in K])
@@ -419,14 +412,14 @@ def _phonons(ph, npoints):
         'freq_meV': F,
         'mesh': n,
         'dos': {
-            'e_meV': (np.array(D['frequency_points']) * T2E).tolist(),
-            'dos': (np.array(D['total_dos']) / T2E).tolist(),
+            'e_meV': (np.array(dos.frequency_points) * T2E).tolist(),
+            'dos': (np.array(dos.dos) / T2E).tolist(),
         },
         'thermal': {
-            'T': np.array(th['temperatures']).tolist(),
-            'Cv': np.array(th['heat_capacity']).tolist(),
-            'S': np.array(th['entropy']).tolist(),
-            'F': np.array(th['free_energy']).tolist(),
+            'T': np.array(heat.temperatures).tolist(),
+            'Cv': np.array(heat.heat_capacity).tolist(),
+            'S': np.array(heat.entropy).tolist(),
+            'F': np.array(heat.free_energy).tolist(),
         },
         'gamma_meV': g.tolist(),
         'natoms': na,
@@ -436,7 +429,7 @@ def _phonons(ph, npoints):
         'max_meV': float(fr.max()),
         'sound_m_s': v,
         'symbols': list(u.symbols),
-        'swing': swing(ph, th['temperatures']),
+        'swing': swing(ph, heat.temperatures),
     }
 
 

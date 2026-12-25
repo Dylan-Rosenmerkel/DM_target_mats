@@ -45,7 +45,7 @@ If something does not work, `start.log` and `server.log` in the folder of the pr
 
 ## More programs
 
-- **ABINIT** answers 3 of the 33 questions and would make the download half as large again, so it is not inside. If the computer has it, name its
+- **ABINIT** answers 3 of the 33 questions and would make the download a quarter larger (206 MB on Linux), so it is not inside. If the computer has it, name its
   place in the settings; or make an edition that brings it along (`--abinit`, below). conda-forge has none for Apple's own chips.
 - **Python packages** for calculations of your own, for example matplotlib: `PROGRAMS/bin/python -m pip install matplotlib`, where `PROGRAMS` is the
   folder `programs-...` in the folder of the programs. After an update that brings new programs this has to be repeated.
@@ -59,7 +59,7 @@ python app/build.py windows                    # needs mingw-w64 (start program)
 python app/build.py linux [--abinit]
 ```
 
-Works on any computer, for all kinds of computers; the results are in `dist/app/`. It takes about five minutes, most of it for packing.
+Works on any computer, for all kinds of computers; the results are in `dist/app/`. It takes about four minutes each, most of it for packing.
 
 - `locks/` names every package of conda-forge with its version and checksum, and only those get in: the same build a year later gives the same
   programs. `python app/lock.py` chooses newer ones.
