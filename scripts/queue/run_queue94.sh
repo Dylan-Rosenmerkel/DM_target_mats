@@ -141,6 +141,10 @@ job dipole001 Si_GaAs1_pn $W --X Si --p Ga --n As --cov 1
 # Best is +0.20 to +0.27: does half a gallium plane give that? And the level of a single contact for both.
 job mixed001 InP_GaP_III_onGaP_half $M --X InP --side III --wet GaP --start GaP --half --min-gap 0.01; states mixed001/InP_GaP_III_onGaP_half
 thick mixed001/InP_GaP_III_onGaP_half; thick mixed001/InP_GaP_III_onGaP
+# 2026-12-25 01:26 UTC: half a gallium plane gives +0.20/+0.22 eV (43 K, as planned). The other side of the barrier is safer against charging: aluminium lowers the level (GaP: +0.115 -> +0.06 eV),
+# so an Al-P contact, with an indium or an aluminium plane next, may land at +0.05..+0.15 eV under InP. At +0.05 eV the limit is 48 K and the level stays 0.25 eV below Ec(InAs).
+job mixed001 InP_AlP_III_onAlP $M --X InP --side III --wet AlP --start AlP --min-gap 0.01; states mixed001/InP_AlP_III_onAlP; thick mixed001/InP_AlP_III_onAlP
+job mixed001 InP_AlP_III $M --X InP --side III --wet AlP --min-gap 0.01; states mixed001/InP_AlP_III; thick mixed001/InP_AlP_III
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
 job dipole001 Ge_AlP2_pn $W --X Ge --p Al --n P --cov 2
 geline

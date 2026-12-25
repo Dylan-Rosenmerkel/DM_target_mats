@@ -7,6 +7,7 @@ export OMP_NUM_THREADS=1
 L=$DMT_WORK/queue91.log; log(){ echo "[$(date -u +%F' '%T)] $*" >> $L; }
 cd $DMT_REPO || exit 1
 until tail -n1 $DMT_WORK/queue90.log 2>/dev/null | grep -q "queue 90 finished"; do sleep 120; done
+while m=$(df -m --output=avail $DMT_WORK | tail -n1); [ $m -lt 700 ]; do log "waiting: $m MB free"; sleep 120; done
 D=research/interfaces/dft; R=research/interfaces/results; W=$DMT_WORK/interfaces/fesi2_si
 if [ -f $W/bulk.done ] && [ ! -f $W/stack_II.done ]; then
   log "stage 3: FeSi2/Si stack II: relax + final SCF + lineup (60 Ry)"
