@@ -156,6 +156,26 @@ def test_only_the_large_moments_are_arranged():
     assert M.elements(at) == ['Mn'] and M.elements(bulk('Ni')) == ['Ni'] and M.elements(bulk('Si')) == []
 
 
+def test_dipoles_wherever_the_atoms_and_the_cell_are():
+    """The sum over the lattice: the same for another choice of the cell, and for atoms written a few cells away; a layer has no neighbours above."""
+    at = S.from_dict(library.get('cur-MnF2-rutile'))
+    moments = [5.0, -5.0, 0, 0, 0, 0]
+    T = M.dipole_tensor(at, moments)
+    far = at.copy()
+    far.positions += at.cell[0] * 2 - at.cell[2]
+    far.positions[1] += at.cell[1] * 3
+    skewed = at.copy()
+    skewed.set_cell(at.cell[:] + np.outer([0, 1, 0], at.cell[0]))
+    assert np.allclose(M.dipole_tensor(far, moments), T, rtol=0, atol=1e-10)
+    assert np.allclose(M.dipole_tensor(skewed, moments), T, rtol=0, atol=1e-10)
+    assert T[2, 2] < T[0, 0] == pytest.approx(T[1, 1], abs=1e-12)  # the dipoles of MnF2 make c the easy axis
+    # a square layer of moments, distance a, in units of m^2/a^3: sum over the plane of 1/r^3 = 9.0336; across the plane +, in it -1/2 of that
+    a = 4.0
+    layer = Atoms('Mn', cell=[a, a, 60], pbc=[True, True, False])
+    T = M.dipole_tensor(layer, [1], reach=1600.0) * a**3 / (M.DIPOLE / 2)
+    assert np.diag(T) == pytest.approx([-9.0336 / 2, -9.0336 / 2, 9.0336], rel=0.01)
+
+
 def test_dipoles_of_the_simple_cubic_lattice():
     """Luttinger and Tisza (1946): the best order is chains along the moments that alternate like a chessboard, -2.676 m^2/a^3 for each."""
     a = 3.0

@@ -21,7 +21,7 @@ def test_round_trip(si):
     assert np.allclose(a.cell[:], si.cell[:]) and np.allclose(a.positions, si.positions)
 
 
-@pytest.mark.parametrize('fmt', ['cif', 'vasp', 'xsf'])
+@pytest.mark.parametrize('fmt', ['cif', 'vasp', 'xsf', 'xyz', 'espresso'])
 def test_formats(gaas, fmt):
     text = S.write(gaas, fmt)
     back = S.parse(text)

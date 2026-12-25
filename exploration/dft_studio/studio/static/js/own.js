@@ -107,6 +107,7 @@ function drawOwn(box) {
         '. Copy a file to that folder on another computer and it works there too. ',
         link('#/guide/own', 'How this works'),
       ),
+      !S.snapshot && h('div.row', folderButtons(S.boot.own.folder, { own: true })),
     ),
   ]);
 }

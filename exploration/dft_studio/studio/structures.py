@@ -205,20 +205,41 @@ def parse(text, fmt='auto'):
 
 
 def write(at, fmt):
+    """A structure as the text of a file: 'cif', 'vasp' (POSCAR), 'xyz' or 'espresso'. In an XYZ file the lattice stands in the comment line, where
+    programs that know extended XYZ find it and others ignore it."""
     from ase.io import write as w
 
     if fmt == 'cif':
         b = io.BytesIO()
         w(b, at, format='cif')
         return b.getvalue().decode()
+    if fmt == 'espresso':
+        return _pw_input(at)
     s = io.StringIO()
-    w(
-        s,
-        at[np.argsort(at.numbers, kind='stable')] if fmt == 'vasp' else at,
-        format=fmt,
-        **({'direct': True} if fmt == 'vasp' else {}),
-    )
+    if fmt == 'xyz' and at.pbc.any():
+        plain = Atoms(at.symbols, at.positions, cell=at.cell, pbc=at.pbc)
+        w(s, plain, format='extxyz', columns=['symbols', 'positions'])
+    elif fmt == 'vasp':
+        w(s, at[np.argsort(at.numbers, kind='stable')], format=fmt, direct=True)
+    else:
+        w(s, at, format=fmt)
     return s.getvalue()
+
+
+def _pw_input(at):
+    """The part of an input of pw.x that describes the crystal. The names of the pseudopotentials are to be filled in."""
+    if abs(at.cell.volume) < 1e-6:
+        raise StructureError('Quantum ESPRESSO needs a cell around the molecule.')
+    elements = list(dict.fromkeys(at.symbols))
+    out = ['&SYSTEM', '  ibrav = 0', f'  nat = {len(at)}', f'  ntyp = {len(elements)}', '/', 'ATOMIC_SPECIES']
+    out += [f'  {e:3s} {atomic_masses[atomic_numbers[e]]:9.4f}  {e}.upf' for e in elements]
+    out += ['CELL_PARAMETERS angstrom', *('  ' + ' '.join(f'{x:15.9f}' for x in v) for v in at.cell[:])]
+    out += ['ATOMIC_POSITIONS crystal']
+    out += [
+        f'  {e:3s} ' + ' '.join(f'{x:13.9f}' for x in p)
+        for e, p in zip(at.symbols, at.get_scaled_positions(wrap=False))
+    ]
+    return '\n'.join(out) + '\n'
 
 
 def kinds(at):

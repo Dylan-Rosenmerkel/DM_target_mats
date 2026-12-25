@@ -1113,7 +1113,7 @@ def validate(at, p, goal):
         if big > 200:
             W(f'{big} atoms after repeating the cell: every call of DFT takes long. Repeat it less often.')
     if len(at) > 150:
-        W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster (use "Download bundle").')
+        W(f'{len(at)} atoms: expect days on a workstation. Consider a cluster: "Export", then "Whole run".')
     prim = S.primitive(at)
     if len(prim) < len(at) and goal not in (*M.SLABS, 'interface', 'defect', 'barrier', 'ribbon'):
         W(

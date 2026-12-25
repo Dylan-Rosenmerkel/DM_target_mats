@@ -2,7 +2,7 @@
 
 Two kinds of input:
 
-1.  The folder of a Studio run that was computed elsewhere (`Download bundle`, then run.sh on a cluster), as a folder or as the
+1.  The folder of a Studio run that was computed elsewhere (`Export`, `Whole run`, then run.sh on a cluster), as a folder or as the
     results.tgz that run.sh packs. It goes back into the run it came from.
 2.  Outputs of calculations that Studio did not write; `readers` turns them into records.
 

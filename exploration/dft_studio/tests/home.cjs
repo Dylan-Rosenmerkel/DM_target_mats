@@ -40,7 +40,8 @@ const { chromium } = require('playwright');
   await page.fill('#list input[type=search]', '');
   await page.setViewportSize({ width: 1100, height: 900 });
   await line('Question').locator('summary').first().click();
-  assert((await page.locator('.asks .pick:visible').count()) < 8); // one group at a time, the others say what is in them
+  await page.waitForSelector('.asks .pick[aria-pressed="true"]:visible');
+  assert.equal(await page.locator('.asks details[open]').count(), 1); // one group at a time, the others say what is in them
   const group = name => page.locator(`.asks summary:has-text("${name}")`);
   assert.match(await group('Electrons and light').innerText(), /density of states, .*Migdal effect/);
   await group('Electrons and light').click();

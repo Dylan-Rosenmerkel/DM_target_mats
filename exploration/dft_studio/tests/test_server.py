@@ -15,10 +15,11 @@ import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import ase.io
 import pytest
 
 import studio
-from studio import advisor, config, providers, runner, server
+from studio import advisor, app, config, providers, runner, server, workflow
 from studio import structures as S
 from studio.files import read_json, write_json
 
@@ -100,6 +101,38 @@ def test_downloads_of_any_size(base, si):
         assert z.read(f'{jid}/a.txt') == content
     os.truncate(path, 0)
     assert call(base, f'/api/file?id={jid}&name=a.txt&download=1') == (200, b'')
+
+
+def test_everything_can_be_taken_away(base):
+    """All tables in one file, equal to the single ones; the crystal as other programs read it."""
+    run = 'example-Si-dos'
+    names = json.loads(call(base, f'/api/job?id={run}')[1])['tables']
+    z = zipfile.ZipFile(io.BytesIO(call(base, f'/api/tables?id={run}')[1]))
+    assert names and sorted(z.namelist()) == [f'{run}-tables/{n}.csv' for n in names]
+    for n in names:
+        assert z.read(f'{run}-tables/{n}.csv') == call(base, f'/api/csv?id={run}&table={n}')[1], n
+    relaxed = S.from_dict(workflow.last_structure(runner.folder('example-Si-relax')))
+    for form, reader in (('cif', 'cif'), ('vasp', 'vasp'), ('xyz', 'extxyz')):
+        code, text = call(base, f'/api/crystal?id=example-Si-relax&format={form}')
+        at = ase.io.read(io.StringIO(text.decode()), format=reader)
+        assert code == 200 and set(at.symbols) == {'Si'}
+        assert at.get_volume() / len(at) == pytest.approx(relaxed.get_volume() / len(relaxed), rel=1e-4)
+
+
+def test_the_folder_of_a_run_opens(base, si, monkeypatch):
+    """The program of the system gets the folder and nothing else; without one the answer names the folder."""
+    job = {'structure': S.to_dict(si), 'goal': 'scf', 'params': advisor.advise(si, 'scf')['params']}
+    run = runner.create(*workflow.prepare(job), start=False)
+    shown = []
+    monkeypatch.setattr(app, 'opener', lambda: 'files')
+    monkeypatch.setattr(app.subprocess, 'Popen', lambda cmd, **k: shown.append(cmd))
+    for what, folder in (({'id': run}, runner.folder(run)), ({}, config.WORK)):
+        assert call(base, '/api/show_folder', what)[0] == 200
+        assert shown.pop() == ['files', folder] and os.path.isdir(folder)
+    assert call(base, '/api/show_folder', {'id': '../..'})[0] == 400 and not shown
+    monkeypatch.setattr(app, 'opener', lambda: None)
+    code, answer = call(base, '/api/show_folder', {'id': run})
+    assert code == 400 and json.loads(answer)['error'].endswith(runner.folder(run))
 
 
 def test_a_star_and_a_note_at_once(base, si):

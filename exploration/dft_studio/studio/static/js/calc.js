@@ -1373,7 +1373,7 @@ class CalcPage {
             'Use a ready one, on a finished run or with new DFT, or write one.',
           ),
         );
-      return { title, rows, open: !recipe && (group === 'start' || now.group === group) };
+      return { title, rows, open: !recipe && now.group === group };
     });
     const sets = recipesFor(d.material).map(x => ({
       name: x.name,

@@ -39,12 +39,12 @@ const PAGES = [
 ];
 /* what changes something outside the page, or leaves the computer */
 const HELD =
-  /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?|bring_back|keep_rate|forget_rate)/;
+  /\/api\/(launch|job$|get_pseudos|search|settings|own|delete|save|open|upload|clusters?|bring_back|show_folder|keep_rate|forget_rate)/;
 const SKIP = /^(Start|Stop|Delete|Remove|Get the|Search$|Asking|Relax these|Undo|Close)/;
 /* right answers, also to a button that was pressed with nothing filled in, or where it makes no sense */
 const FAIR =
   /^(Error: )?(Copied$|This browser will tell you|First paste or build|That did not work. Choose files first|None of these elements carries|supercell factors must be at least|"" is not a chemical element)/;
-const MOST = 70; // presses on one page
+const MOST = 260; // presses on one page; a page that has more is reported
 
 (async () => {
   const [base, ...only] = process.argv.slice(2);
@@ -59,6 +59,7 @@ const MOST = 70; // presses on one page
   ].filter(p => !only.length || only.some(o => p.startsWith(o)));
   const problems = new Set();
   let presses = 0;
+  let downloads = 0;
 
   const visit = async p => {
     const context = await browser.newContext({
@@ -139,9 +140,13 @@ const MOST = 70; // presses on one page
       const used = new Set();
       const seen = new Set();
       let again = 0;
+      const files = new Set();
+      let left = [];
       while (used.size < MOST) {
         await page.waitForTimeout(60);
         const found = await next(used, seen);
+        for (const f of await page.$$eval('a[download]', L => L.map(a => a.href))) files.add(f);
+        left = found ? found[1] : [];
         if (!found) {
           const box = await page.$('dialog[open]');
           if (!box) break;
@@ -174,6 +179,20 @@ const MOST = 70; // presses on one page
         const here = await page.evaluate(() => location.hash.slice(2));
         if (here !== p && !(p.startsWith('run/') && here.startsWith(p + '/'))) await open();
       }
+      if (left.length && used.size >= MOST) problems.add(`${p}: ${left.length} controls were not pressed`);
+      /* every file that the page offers can be had; a backup of everything is tested elsewhere */
+      for (const f of files) {
+        where = f;
+        const status = /\/api\/backup/.test(f)
+          ? 200
+          : await page.evaluate(async u => {
+              const r = await fetch(u);
+              await r.body?.cancel();
+              return r.status;
+            }, f);
+        downloads++;
+        if (status !== 200) problems.add(`${p}: ${f} answers ${status}`);
+      }
     } catch (e) {
       problems.add(`${where}: ${e.message.split('\n')[0]}`);
     }
@@ -185,7 +204,7 @@ const MOST = 70; // presses on one page
   };
   await Promise.all(Array.from({ length: +(process.env.PRESS_WORKERS || 2) }, worker));
   await browser.close();
-  console.log(`${presses} presses on ${all.length} pages`);
+  console.log(`${presses} presses and ${downloads} downloads on ${all.length} pages`);
   if (problems.size) {
     console.log([...problems].join('\n'));
     process.exit(1);

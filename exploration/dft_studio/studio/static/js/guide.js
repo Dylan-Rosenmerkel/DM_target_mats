@@ -1457,7 +1457,7 @@ The cluster needs GPAW or Quantum ESPRESSO of its own. Studio itself does not ha
 ## Do it by hand
 
 - Set up the calculation here and choose **Save as draft**, or take any run you have.
-- **Download bundle**, under "Settings and files" on the page of the run, gives one folder with all inputs and the script \`run.sh\`.
+- **Export**, on the page of the run, then "Whole run", gives one folder with all inputs and the script \`run.sh\`.
 - Copy the folder to the cluster. Add the lines your cluster needs to \`run.sh\` (account, partition, modules) and submit it from inside the folder.
 - The script ends by packing the outputs into \`results.tgz\`, also when a step fails. If the cluster cut the job off before that, pack the folder yourself: a .zip or .tgz of it works too.
 - Bring that file back and choose **Open results** on the [Runs](#/runs) page. The results appear in the run they came from.

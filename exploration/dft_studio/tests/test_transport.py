@@ -9,6 +9,8 @@ from scipy.integrate import simpson
 from scipy.interpolate import CubicSpline
 from scipy.special import spherical_jn
 
+from studio import library
+from studio import structures as S
 from studio import transport as t
 from studio.engines import gpaw_transport
 
@@ -257,3 +259,81 @@ def test_atoms_far_from_the_origin(long_cell):
         for a, b in zip(fitted[:2], exact[:2]):
             worst = max(worst, np.abs(a[0] - b[0]).max())
     assert worst < 1e-7  # Hartree; 4e-4 with the phase
+
+
+# ---------------------------------------------------------------- the page of a run
+def page(x, params, **job):
+    extra, said, T = {}, [], {}
+    job = {'params': {'functional': 'PBE', **params}, **job}
+    x = {**x, 'miss': 0.002}
+    s = t.sections(job, {'transport': x}, extra)
+    t.trust(job, {'transport': x}, extra, lambda level, title, text: said.append((level, title, text)))
+    t.tables({'transport': x}, lambda *v: ','.join(map(str, v)), T, extra)
+    return s[0], extra['transport'], said, T
+
+
+def test_the_page_of_a_semiconductor():
+    x = parabolic(gap=0.8, electron=(0.2, 0.2, 0.2), hole=(0.5, 0.5, 0.5), valleys=2)
+    x['electrons'] = (
+        x['below'] + sum(x['parts'][0]['dos']) * x['step'] / t.HARTREE
+    )  # as many as the filled bands hold
+    s, e, said, T = page(x, {}, gap_exp=1.0)
+    items = {i['label']: i['value'] for i in s['items']}
+    assert items['Electrons: mass that sets the mobility'] == pytest.approx(0.2, abs=0.01)
+    assert items['Holes: mass that sets the mobility'] == pytest.approx(0.5, abs=0.01)
+    # n p = Nc Nv exp(-gap / kT), with the measured gap
+    kt = t.K_EV * 300
+    thermal = lambda m, n: 2 * n * (m * t.ME * t.KB * 300 / (2 * math.pi * t.HBAR**2)) ** 1.5 * 1e-6  # noqa: E731
+    pure = math.sqrt(thermal(0.2, 2) * thermal(0.5, 1)) * math.exp(-1.0 / 2 / kt)
+    assert e['intrinsic'] == pytest.approx(pure, rel=0.01)
+    # mobility = e tau / m: 10 fs
+    assert f'{10e-15 * t.E / (0.2 * t.ME) * 1e4:.0f} cm' in s['note']
+    assert t.headline(e) == 'mass of electrons 0.2, of holes 0.5'
+    levels = {title: level for level, title, _ in said}
+    assert levels['Number of electrons'] == 'ok' and levels['Corrected gap'] == 'info'
+    rows = [
+        dict(zip(T['transport'].split('\n')[0].split(','), r.split(',')))
+        for r in T['transport'].split('\n')[1:]
+    ]
+    one = next(r for r in rows if r['temperature_K'] == '300' and float(r['doping_cm3']) == 1e18)
+    assert float(one['electrons_cm3']) - float(one['holes_cm3']) == pytest.approx(1e18, rel=1e-6)
+    # sigma / tau = n e^2 / m
+    drude = 1e24 * t.E**2 / (0.2 * t.ME) * 1e-15 / 100
+    assert float(one['sigma_over_tau_S_cm_per_fs']) == pytest.approx(drude, rel=0.01)
+
+
+def test_the_page_of_a_metal():
+    x = free_gas()
+    s, e, said, T = page(x, {})
+    items = {i['label'].split(',')[0]: i['value'] for i in s['items']}
+    density = x['electrons'] / (CELL * t.BOHR**3)  # per cubic Angstrom
+    plasma = math.sqrt(4 * math.pi * 14.399645 * 7.6199642 * density)
+    assert items['Plasma energy of the free electrons'] == pytest.approx(plasma, rel=0.01)
+    drude = density * 1e30 * t.E**2 * 10e-15 / t.ME  # S/m for a collision every 10 fs
+    assert items['Resistivity'] == pytest.approx(1e8 / drude, rel=0.01)
+    assert items['Seebeck coefficient at 300 K'] == pytest.approx(
+        -(t.LORENZ * 300 * 1.5 / 8.0) * 1e6, rel=0.03
+    )
+    assert items['States at the Fermi level'] == pytest.approx(1.5 * x['electrons'] / 8.0, rel=0.01)
+    assert ('ok', 'Heat and charge (Wiedemann-Franz)') in [y[:2] for y in said]
+    assert t.headline(e) == f'plasma energy {plasma:.1f} eV'
+    assert len(T['transport'].split('\n')) == 7 and len(T['transport_spectrum'].split('\n')) > 100
+
+
+@pytest.mark.parametrize(
+    ('material', 'kpts', 'soc', 'waves', 'points', 'seconds'),
+    [
+        ('cur-Al-fcc', (20, 20, 20), False, 421, 256, 49),
+        ('cur-Cu-fcc', (16, 16, 16), False, 299, 145, 28),
+        ('cur-Si-diamond', (11, 11, 11), False, 1016, 56, 58),
+        ('cur-MgO-rocksalt', (13, 13, 13), False, 474, 84, 39),
+        ('cur-GaAs-zincblende', (10, 10, 10), False, 1146, 47, 73),
+        ('cur-GaAs-zincblende', (6, 6, 6), True, 1146, 16, 28),
+        ('cur-ZnO-wurtzite', (12, 12, 7), False, 1209, 112, 254),
+    ],
+)
+def test_the_estimated_time_is_that_of_real_runs(material, kpts, soc, waves, points, seconds):
+    """Measured on one core from the end of the ground state to the end of the run."""
+    at = S.primitive(S.from_dict(library.get(material)))
+    p = {'kpts': kpts, 'soc': soc, 'options': {}}
+    assert 0.7 < gpaw_transport.seconds(at, p, waves, points) / seconds < 1.4

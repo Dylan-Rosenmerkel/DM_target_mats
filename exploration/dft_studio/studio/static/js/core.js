@@ -715,6 +715,11 @@ const xcName = p =>
 /* the user's own runs, then the finished ones that come with Studio */
 const allRuns = () => [...(S.jobs || []), ...S.boot.examples];
 const isExample = id => id.startsWith('example-');
+/* what: {id} of a run, {own: true} for the user's entries, {} for the folder of everything */
+const folderButtons = (path, what) => [
+  S.boot.shows_folders && h('button', { onclick: guard(() => api('show_folder', what)) }, 'Open folder'),
+  h('button', { onclick: () => copy(path) }, 'Copy path'),
+];
 const goal = id =>
   [...S.boot.goals, ...S.boot.calculations, ...S.boot.others.goals].find(g => g.id === id) || {
     id,

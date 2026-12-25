@@ -47,7 +47,8 @@ python -m studio open ~/old_project/silicon --name "Silicon, 2019"
 ```
 
 Runs are kept in `$DFT_STUDIO_DIR`, or `$DMT_WORK/dft_studio` when that is not set. *Back up everything* in the settings puts them, with everything else you made, into
-one file that any other installation can read.
+one file that any other installation can read. **Export**, on the page of every run, gives all its tables as CSV, the crystal as CIF, POSCAR or XYZ, and the whole
+run with inputs and outputs; it also shows the folder of the run and opens it. Every chart and map has buttons of its own for CSV, SVG and PNG.
 
 ## What it does
 

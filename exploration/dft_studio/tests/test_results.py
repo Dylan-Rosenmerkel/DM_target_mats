@@ -5,6 +5,8 @@ import json
 import os
 import re
 import shutil
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -442,3 +444,32 @@ def test_a_run_that_could_not_be_read_says_so(tmp_path, monkeypatch):
     row = next(x for x in workflow.listing() if x['id'] == d.name)
     assert row['error'] == 'The results could not be read'
     assert workflow.results(d.name)['state']['collect_error'] == 'KeyError: 1'
+
+
+def test_evaluations_take_turns():
+    """Never two at once, but behind a very long one nobody waits for good."""
+    inside, most, seen = [0], [0], []
+
+    def work(seconds, patience):
+        with workflow.turn(patience):
+            inside[0] += 1
+            most[0] = max(most[0], inside[0])
+            seen.append(time.time())
+            time.sleep(seconds)
+            inside[0] -= 1
+
+    several = [threading.Thread(target=work, args=(0.05, 5)) for _ in range(5)]
+    for x in several:
+        x.start()
+    for x in several:
+        x.join()
+    assert most == [1] and len(seen) == 5
+    long = threading.Thread(target=work, args=(1.0, 5))
+    long.start()
+    time.sleep(0.1)
+    start = time.time()
+    work(0, 0.1)
+    assert 0.05 < seen[-1] - start < 0.6 and long.is_alive()
+    long.join()
+    work(0, 5)  # the place is free again
+    assert not workflow._TURN.locked()

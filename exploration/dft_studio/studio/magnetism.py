@@ -350,11 +350,23 @@ def dipole_tensor(at, moments, reach=45.0):
     """T (eV per cell): the energy of the magnetic dipoles in each other's field is n.T.n when the moments (Bohr magnetons, signed) lie
     along the unit vector n. The sum runs over a sphere with a soft edge, which leaves out the field of the surface of a ferromagnet."""
     idx = [i for i, m in enumerate(moments) if abs(m) > 1e-3]
-    m = np.array(moments, float)[idx]
-    i, j, d, D = neighbor_list('ijdD', at[idx], reach)
-    edge = np.where(d < 0.6 * reach, 1.0, np.cos(np.pi / 2 * (d / reach - 0.6) / 0.4) ** 2)
-    w = m[i] * m[j] * edge / d**3
-    return DIPOLE / 2 * (w.sum() * np.eye(3) - 3 * np.einsum('n,na,nb->ab', w / d**2, D, D))
+    m, x = np.array(moments, float)[idx], at.positions[idx]
+    apart = 1 / np.linalg.norm(np.linalg.inv(at.cell.complete()[:]), axis=0)  # distance of the lattice planes
+    far = np.where(
+        at.pbc, np.ceil(reach / apart) + np.ceil(np.ptp(at.get_scaled_positions(wrap=False), axis=0)), 0
+    )
+    steps = np.stack(np.meshgrid(*[np.arange(-n, n + 1) for n in far], indexing='ij'), -1).reshape(-1, 3)
+    cells = steps @ at.cell.complete()[:]
+    cells = cells[np.linalg.norm(cells, axis=1) < reach + np.linalg.norm(np.ptp(x, axis=0))]
+    T = np.zeros((3, 3))
+    for i, j in np.ndindex(len(x), len(x)):
+        D = cells + x[j] - x[i]
+        d = np.linalg.norm(D, axis=1)
+        D, d = D[(near := (d > 1e-6) & (d < reach))], d[near]
+        edge = np.where(d < 0.6 * reach, 1.0, np.cos(np.pi / 2 * (d / reach - 0.6) / 0.4) ** 2)
+        w = m[i] * m[j] * edge / d**3
+        T += w.sum() * np.eye(3) - 3 * (D * (w / d**2)[:, None]).T @ D
+    return DIPOLE / 2 * T
 
 
 def tensor(at, spins, ways, energies):

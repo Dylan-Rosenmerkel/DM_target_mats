@@ -2407,13 +2407,70 @@ class RunPage {
       ),
       s === 'done' && h('button', { onclick: () => compareWith({ ...job, status: s }) }, 'Compare'),
       s === 'done' && h('a.btn', { href: '#/report/' + encodeURIComponent(job.id) }, 'Report'),
+      s !== 'draft' && !S.snapshot && h('button', { onclick: () => this.exporting() }, 'Export'),
     );
     return B;
   }
 
+  link(what, text, more_ = '', style = '') {
+    const href = `/api/${what}?id=${encodeURIComponent(this.d.job.id)}${more_}`;
+    return h('a.btn' + style, { href, download: '' }, text);
+  }
+
   bundle() {
-    const id = encodeURIComponent(this.d.job.id);
-    return h('a.btn', { href: '/api/bundle?id=' + id, download: '' }, 'Download bundle');
+    return this.link('bundle', 'Download bundle');
+  }
+
+  /* everything that can leave the page, in one place */
+  exporting() {
+    const { d } = this;
+    const L = d.tables || [];
+    const line = (title, text, ...actions) =>
+      h('div.export', h('div', h('b', title), h('p.muted.small', text)), h('div.row', actions));
+    dialog(
+      'Export',
+      h(
+        'div',
+        L.length > 0 &&
+          line(
+            'Numbers',
+            `${L.length > 1 ? L.length + ' tables' : 'One table'} as CSV for Excel, Origin or Python`,
+            this.link('tables', 'Download'),
+          ),
+        line(
+          'Crystal structure',
+          'As it is at the end of the run',
+          [
+            ['cif', 'CIF'],
+            ['vasp', 'POSCAR'],
+            ['xyz', 'XYZ'],
+          ].map(([k, t]) => this.link('crystal', t, '&format=' + k)),
+        ),
+        line(
+          'Whole run',
+          'All inputs, outputs and results in one .zip, with the script that repeats it elsewhere',
+          this.link('bundle', 'Download'),
+        ),
+        !isExample(d.job.id) &&
+          line(
+            'Folder on this computer',
+            h('span.mono', d.folder),
+            folderButtons(d.folder, { id: d.job.id }),
+          ),
+        L.length > 1 &&
+          more('Single tables', L.length + ' files', () =>
+            h(
+              'div.row',
+              L.map(t => this.link('csv', t.replace(/_/g, ' '), '&table=' + encodeURIComponent(t), '.sm')),
+            ),
+          ),
+        h(
+          'p.muted.small',
+          { style: { marginTop: '14px' } },
+          'Every chart and map on the page has buttons of its own for CSV, SVG or PNG. "Report" gives a page to print or to save as PDF.',
+        ),
+      ),
+    );
   }
 
   /* notes, name, removal */
@@ -2704,23 +2761,6 @@ class RunPage {
           methodsBox(await api('report?id=' + encodeURIComponent(d.job.id))),
         ),
         more('Files', `${d.files.length} files, or all in one`, () => this.files()),
-        more('Tables', (d.tables || []).length ? 'CSV files for your own plots' : 'none', () =>
-          d.tables && d.tables.length
-            ? h(
-                'div.row',
-                d.tables.map(t =>
-                  h(
-                    'a.btn.sm',
-                    {
-                      href: `/api/csv?id=${encodeURIComponent(d.job.id)}&table=${encodeURIComponent(t)}`,
-                      download: '',
-                    },
-                    t.replace(/_/g, ' '),
-                  ),
-                ),
-              )
-            : h('p.muted', 'None yet.'),
-        ),
         more('About this run', isExample(d.job.id) ? 'an example' : 'write a note, delete it', () =>
           this.own(),
         ),

@@ -13,6 +13,7 @@ A single layer counts per area: densities in 1/cm^2, and the conductance of a sq
 import math
 
 import numpy as np
+from scipy.optimize import brentq
 
 from . import methods as M
 
@@ -67,17 +68,15 @@ class Bands:
         else:
 
             def excess(mu):
+                """The logarithm of negative over positive charge: nearly a straight line over all orders of magnitude, which takes few steps."""
                 n, p = self.count(mu, T)
-                return n - p - doping
+                return math.log(n + max(-doping, 0)) - math.log(p + max(doping, 0))
 
-        a, b = self.bottom, self.top
-        if excess(a) > 0 or excess(b) < 0:
+        if excess(self.bottom) > 0 or excess(self.top) < 0:
             return None
-        for _ in range(60):
-            m = (a + b) / 2
-            a, b = (m, b) if excess(m) < 0 else (a, m)
+        mu = brentq(excess, self.bottom, self.top, xtol=1e-13, rtol=1e-14)
         room = 6 * K_EV * T  # the states that carry the current must be inside the window
-        return (a + b) / 2 if self.bottom + room < a < self.top - room else None
+        return mu if self.bottom + room < mu < self.top - room else None
 
     def moments(self, mu, T, tau=None):
         """L_0, L_1, L_2 for each part and direction: [part, order, direction]; tau: list of lifetimes in s for each part, or None for 1 s."""

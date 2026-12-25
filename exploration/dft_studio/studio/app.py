@@ -6,6 +6,9 @@
 
 import contextlib
 import os
+import shutil
+import subprocess
+import sys
 import threading
 import time
 
@@ -34,6 +37,33 @@ def visible(path):
     """A path as the user can open it: on Windows the app lives in a Linux system, whose files the Explorer shows under an address of their own."""
     system = os.environ.get('WSL_DISTRO_NAME')
     return f'\\\\wsl.localhost\\{system}' + path.replace('/', '\\') if FOLDER and system else path
+
+
+def opener():
+    """The program that shows a folder in a window, or None where there is none, as on a cluster."""
+    if FOLDER and os.environ.get('WSL_DISTRO_NAME'):
+        windows = '/mnt/c/Windows/explorer.exe'
+        return windows if os.path.exists(windows) else None
+    if sys.platform == 'darwin':
+        return shutil.which('open')
+    screen = os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')
+    return shutil.which('xdg-open') if screen else None
+
+
+def show(path):
+    """Opens a folder in the file manager of the computer that Studio runs on."""
+    program = opener()
+    if program is None:
+        raise ValueError(
+            f'This computer has no file manager that Studio could open. The folder is {visible(path)}'
+        )
+    subprocess.Popen(
+        [program, visible(path)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
 
 
 def busy():

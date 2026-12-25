@@ -1,10 +1,12 @@
 """Builds jobs from what the interface asks for: single goals, surfaces, junctions, defects, recipes of several steps, and property sheets."""
 
+import contextlib
 import json
 import math
 import os
 import re
 import sys
+import threading
 import time
 
 import numpy as np
@@ -650,8 +652,28 @@ def launch_screen(q):
 
 
 # ---------------------------------------------------------------- reading finished work
+_TURN = threading.Lock()
+
+
+@contextlib.contextmanager
+def turn(patience=1.0):
+    """One evaluation after the other. An evaluation is a chain of many short numpy operations, and each of them hands Python's lock to a waiting
+    thread: three at once took 7 s where one takes 0.4 s. Behind a very long one nobody waits longer than `patience` seconds."""
+    mine = _TURN.acquire(timeout=patience)
+    try:
+        yield
+    finally:
+        if mine:
+            _TURN.release()
+
+
 def results(jid):
     """Everything the results page needs: job, state, progress, numbers, sections, checks."""
+    with turn():
+        return _results(jid)
+
+
+def _results(jid):
     from . import analysis, track
 
     d = runner.folder(jid)
@@ -1051,23 +1073,15 @@ def migdal_time(at, p, npw, nv, nk):
     bands, n, bins = gpaw_migdal.sizes(p, at.get_volume(), 2 * nv, len(at))
     K = int(np.prod(p['kpts']))
     pairs = nk * K * nv * max(1, bands - nv)
-    t = 12 * 100 * K * bands * npw * math.log2(max(npw, 2))
-    t += pairs * (100 * 8 * npw * math.log2(max(npw, 2)) + 8 * n**2) + nk * bins * (
-        30 * n**3 + 60 * n**2 * bins
-    )
+    wave = npw * math.log2(max(npw, 2))
+    t = 2100 * K * bands * wave
+    t += pairs * (35 * wave + 8 * n**2) + nk * bins * (3 * n**3 + 2.5 * n**2 * bins)
     return t * 1e-9
 
 
 def kernel_response(p, npw):
     """Seconds in which ph.x follows the van der Waals kernel for one displacement. It does not depend on k-points or bands."""
     return KERNEL * npw if str(M.functional_of(p).get('qe') or '').startswith('vdw') else 0
-
-
-def transport_time(at, p, npw, nk):
-    """Seconds for transport after the ground state: all states at every k-point, then the points of the refined mesh."""
-    from .engines import gpaw_transport
-
-    return 3e-9 * nk * npw**3 + gpaw_transport.seconds(at, p, nk)
 
 
 def gw_time(at, p, npw, nv, nk):
@@ -1300,7 +1314,9 @@ def workload(job, at, npw, nb, nk, ne):
     if g == 'migdal':
         return scf + migdal_time(at, p, npw, nv, nk)
     if g == 'transport':
-        return scf + transport_time(at, p, npw, nk)
+        from .engines import gpaw_transport
+
+        return scf + gpaw_transport.seconds(at, p, npw, nk)
     if g == 'barrier':
         from .engines import gpaw_barrier
 

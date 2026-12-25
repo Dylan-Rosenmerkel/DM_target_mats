@@ -13,11 +13,16 @@ transport() returns the part of calc.py that follows the shared header (see gpaw
 
 import math
 
+import numpy as np
+
+from .. import structures as S
 from .gpaw_full import FULL
 
 TOP = 80  # eV: highest state of the basis
 SPACING = 0.04  # 1/bohr: first mesh. Going to 0.02 changes the masses of silicon at 300 K by less than 0.2 %
+START = 0.1  # 1/bohr: so far a point of the mesh may speak for its surroundings
 WINDOW = 1.0  # eV: energies kept beyond an edge
+BOHR = 0.529177210903
 
 BODY = '''
 BOHR, HARTREE = 0.529177210903, 27.211386245988
@@ -311,7 +316,6 @@ if SOC:
 
 # ---- the mesh: MESH points along each vector, those that symmetry leaves, each one written as a point k of the electron cycle plus q. Around each of
 # them Around() gives the bands, on a mesh whose points are at most SPACING apart and which is refined where that matters
-START = 0.1                                                                  # 1/bohr: so far a point may speak for its surroundings
 CELL = stencil(2, KPTS)[0] @ reciprocal                                      # centre, corners and faces of what belongs to one k-point
 length = np.linalg.norm(reciprocal, axis=1)
 MESH = np.array([n * max(1, 2 * int(np.ceil((b / n / START - 1) / 2)) + 1) if x != FLAT else 1 for x, (n, b) in enumerate(zip(KPTS, length))])
@@ -534,13 +538,32 @@ if world.rank == 0:
 '''
 
 
-def seconds(at, p, nk):
-    """Time on one core for the bands on the fine mesh. nk: irreducible k-points of the electron cycle.
+def seconds(at, p, npw, nk):
+    """Time on one core after the ground state. nk: irreducible k-points of the electron cycle.
 
-    Around each of them lie about eight regions with states near the gap. The work in one goes with the square of the states kept, measured on Al, Si,
-    ZnO and Bi2Te3."""
-    n = 0.7 * bands(p, at.get_volume(), len(at)) * (2 if p.get('soc') else 1)
-    return 8 * nk * 1.5e-4 * n**2
+    First every state at those points (one full diagonalisation each); then the Hamiltonian around each of them, whose cost is that of the overlaps
+    between the kept states and the projectors; then the regions of the finer mesh. Fitted to runs on Al, Cu, Si, MgO, GaAs (with and without
+    spin-orbit coupling) and ZnO."""
+    length = 2 * math.pi * BOHR * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1)
+    flat = S.vacuum_axis(at)
+    denser = math.prod(finer(n, b) for x, (n, b) in enumerate(zip(p['kpts'], length)) if x != flat)
+    regions = 1 + 0.6 * (denser - 1)  # of those around one k-point, symmetry leaves about this many
+    overlaps = bands(p, at.get_volume(), len(at)) * npw * sum(projectors(z) for z in at.numbers)
+    return nk * (4.2e-10 * npw**3 + 0.11 + 2.7e-7 * overlaps + 0.009 * regions)
+
+
+def finer(n, length):
+    """How many times finer than n k-points the mesh starts in one direction. length: of the reciprocal vector, 1/bohr."""
+    return max(1, 2 * math.ceil((length / n / START - 1) / 2) + 1)
+
+
+def projectors(z):
+    """How many projectors the PAW files of GPAW have for an element: two for every orbital it treats, s, p, d and f."""
+    if z < 5:
+        return 5
+    if 57 <= z <= 71:
+        return 32
+    return 18 if 21 <= z <= 30 or 39 <= z <= 51 or z == 56 or z >= 72 else 13
 
 
 def bands(p, volume, atoms):
@@ -552,13 +575,12 @@ def bands(p, volume, atoms):
 
 
 def transport(p, s, o, f, c):
-    from .. import structures as S
-
     at = S.from_dict(s)
     volume = at.get_volume()
     settings = (
         f'\n\n# ---- settings of the transport calculation\nBANDS = {bands(p, volume, len(s["atoms"]))}                                   # states kept at every k-point\n'
         f'SPACING = {float(o.get("spacing") or SPACING):g}                               # largest distance of the points of the first mesh, 1/bohr\n'
+        f'START = {START:g}                               # so far a point may speak for its surroundings, 1/bohr\n'
         f'FINER = [0.25, 0.08]                          # eV: this close to a band edge (or the Fermi level) the mesh is refined 3 and 6 times\n'
         f'WINDOW = {float(o.get("window") or WINDOW):g}                                   # energies kept on each side, eV\n'
         f'FLAT = {S.vacuum_axis(at)!r}                                    # the axis with vacuum, for a single layer\n'

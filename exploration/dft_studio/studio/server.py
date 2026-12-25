@@ -22,6 +22,7 @@ import time
 import traceback
 import urllib.parse
 import webbrowser
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -355,6 +356,7 @@ def boot():
         'hubbard': {'U': M.HUBBARD_START, 'L': M.HUBBARD_L, 'known': list(M.HUBBARD_U)},
         'work': app.visible(config.WORK),
         'app': bool(app.FOLDER),
+        'shows_folders': app.opener() is not None,
         'pseudo_set': pseudo_set(),
         'settings': config.load(),
         'cores': config.cores(),
@@ -443,6 +445,13 @@ def open_results(q):
         return importer.add(sorted(found), into, name)
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def show_folder(q):
+    """Opens the folder of a run, of the user's own entries, or of everything, on the user's computer."""
+    own_entries = os.path.join(config.WORK, 'own')
+    app.show(runner.folder(q['id']) if q.get('id') else own_entries if q.get('own') else config.WORK)
+    return {'ok': True}
 
 
 def bring_back(q):
@@ -588,6 +597,7 @@ POST = {
     'keep_rate': lambda q: {'id': rate_book.keep(q['title'], q['result'], q['setup'])['id']},
     'forget_rate': lambda q: (rate_book.forget(q['id']), {'ok': True})[1],
     'bring_back': bring_back,
+    'show_folder': show_folder,
     'settings': settings,
     'cluster_test': cluster.test,
     'own_check': own.preview,
@@ -695,7 +705,7 @@ GET = {
     'boot': lambda q: boot(),
     'jobs': lambda q: {'jobs': workflow.listing(seconds=PATIENCE), 'time': time.time()},
     'examples': lambda q: {'examples': workflow.listing(True, PATIENCE)},
-    'job': lambda q: workflow.results(q['id']),
+    'job': lambda q: {**workflow.results(q['id']), 'folder': app.visible(runner.folder(q['id']))},
     'sheet': lambda q: workflow.sheet(q['group']),
     'datasheet': lambda q: datasheet.sheet(q['material']),
     'fermi': lambda q: fermi_surface.view(runner.folder(q['id'])),
@@ -739,16 +749,33 @@ def grids(q):
         return h.read(), 'application/json', None
 
 
-def csv(q):
-    """One table of a run."""
-    d = runner.folder(q['id'])
+def tables(d):
+    """{name: csv text} of a run, without those of its charges, which take longer and are made when they are asked for."""
     job = read_json(os.path.join(d, 'job.json'))
     r = read_json(os.path.join(d, 'results.json'), {})
-    if q['table'] in charges.TABLES:
-        text = charges.TABLES[q['table']](d)
-    else:
-        text = analysis.tables(job, r, analysis.sections(job, r, d)['extra'])[q['table']]
-    return text.encode(), 'text/csv; charset=utf-8', f'{q["id"]}-{q["table"]}.csv'
+    with workflow.turn():
+        return analysis.tables(job, r, analysis.sections(job, r, d)['extra'])
+
+
+def csv(q):
+    """One table of a run."""
+    d, name = runner.folder(q['id']), q['table']
+    text = charges.TABLES[name](d) if name in charges.TABLES else tables(d)[name]
+    return text.encode(), 'text/csv; charset=utf-8', f'{q["id"]}-{name}.csv'
+
+
+def all_tables(q):
+    """Every table of a run, one file each, in a .zip."""
+    d, out = runner.folder(q['id']), io.BytesIO()
+    found = tables(d)
+    if os.path.exists(os.path.join(d, 'density.npz')):
+        found.update({name: f(d) for name, f in charges.TABLES.items()})
+    if not found:
+        raise ValueError('This run has no tables.')
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name, text in sorted(found.items()):
+            z.writestr(f'{q["id"]}-tables/{name}.csv', text)
+    return out.getvalue(), 'application/zip', f'{q["id"]}-tables.zip'
 
 
 def cube(q):
@@ -788,7 +815,23 @@ def bundle(q):
     return f, 'application/zip', f'{q["id"]}.zip'
 
 
-DOWNLOAD = {'grids': grids, 'csv': csv, 'bxsf': bxsf, 'cube': cube, 'file': run_file, 'bundle': bundle}
+def structure(q):
+    """The crystal of a run as it is at its end, as a file for other programs."""
+    text = S.write(S.from_dict(workflow.last_structure(runner.folder(q['id']))), q['format'])
+    ending = {'vasp': 'vasp', 'espresso': 'in'}.get(q['format'], q['format'])
+    return text.encode(), 'text/plain; charset=utf-8', f'{q["id"]}.{ending}'
+
+
+DOWNLOAD = {
+    'grids': grids,
+    'csv': csv,
+    'tables': all_tables,
+    'crystal': structure,
+    'bxsf': bxsf,
+    'cube': cube,
+    'file': run_file,
+    'bundle': bundle,
+}
 
 
 # ---------------------------------------------------------------- HTTP

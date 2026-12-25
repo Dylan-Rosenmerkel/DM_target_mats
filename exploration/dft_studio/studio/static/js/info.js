@@ -367,7 +367,9 @@ function workCard() {
     what,
     h(
       'p.muted',
-      'Every calculation is kept until you delete it, also when you close Studio or install a newer version.',
+      'Every calculation is kept until you delete it, also when you close Studio or install a newer version. The folder is ',
+      h('span.mono', S.boot.work),
+      '.',
     ),
     !S.snapshot &&
       h(
@@ -386,6 +388,7 @@ function workCard() {
             },
           }),
         ),
+        folderButtons(S.boot.work, {}),
       ),
     out,
     h(
@@ -395,9 +398,7 @@ function workCard() {
           'div.gap',
           h(
             'p',
-            'Everything lies in the folder ',
-            h('span.mono', S.boot.work),
-            '. Deleted runs stay in its folder "deleted" for 30 days.',
+            'Every run has a folder of its own under "jobs". Deleted runs stay in "deleted" for 30 days.',
           ),
           h(
             'p',
