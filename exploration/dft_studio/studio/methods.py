@@ -316,11 +316,11 @@ ENGINES = [
             'Bands of a crystal that is squeezed and stretched, to look at with a slider',
             'Spin-orbit coupling from the start, and bands with and without it from one run',
             'Relaxes atoms and cell, and gives elastic constants and vibrations',
-            'Hybrid functionals such as HSE06 for all of these, also with spin-orbit coupling',
+            'Hybrid functionals such as HSE06, and a Hubbard U, for all of these, also with spin-orbit coupling',
             'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
         'weak': [
-            'No magnetism and no Hubbard U: use the other programs for those',
+            'No magnetism: use the other programs for magnets',
             'Meant for cells up to about ten atoms',
         ],
         'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons'],
@@ -414,10 +414,10 @@ GOALS = [
     {
         'id': 'optics',
         'group': 'electrons',
-        'name': 'Dielectric and loss function',
+        'name': 'Optical properties',
         'icon': 'optics',
-        'q': 'How does it absorb energy?',
-        'what': 'The response to a long-wavelength field (RPA): dielectric function and energy-loss function. This is the quantity dark-matter absorption and scattering rates are built from.',
+        'q': 'How does it absorb, bend and reflect light?',
+        'what': 'The response to light (RPA): dielectric function, absorption, refractive index, reflectivity and energy-loss function. Dark-matter absorption and scattering rates are built from the same quantity.',
     },
     {
         'id': 'phonons',
@@ -545,7 +545,7 @@ GOALS = [
     {
         'id': 'tddft',
         'group': 'electrons',
-        'name': 'Excitations (TDDFT, BSE)',
+        'name': 'Optical excitations (TDDFT, BSE)',
         'icon': 'tddft',
         'q': 'Which energies can it absorb once electrons and holes feel each other?',
         'what': 'Time-dependent DFT adds the interaction between excited electrons that the simple dielectric function leaves out. For crystals: spectra with several kernels, and the excitons (electron-hole pairs that hold on to each other) one by one: energy, binding, bright or dark, size. For organic molecules: excitation energies and strengths. Optionally the full loss function at every momentum, for scattering rates with direction.',

@@ -1093,7 +1093,7 @@
 "GGA": "PE",
 "LDAU": true
 },
-"builtin": null,
+"builtin": "PBE",
 "needs_U": true
 },
 {
@@ -1123,7 +1123,7 @@
 "GGA": "PS",
 "LDAU": true
 },
-"builtin": null,
+"builtin": "PBEsol",
 "needs_U": true
 },
 {

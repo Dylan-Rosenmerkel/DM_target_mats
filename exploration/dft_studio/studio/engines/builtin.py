@@ -15,7 +15,7 @@ from ..files import read_json
 from ..planewave import functionals, library
 from . import supercells
 from .gpaw import _axes_cubic, _cubic, _lit, patterns
-from .qe import WIDTH, bandpath, choose_pseudos, edges, smooth
+from .qe import WIDTH, bandpath, choose_pseudos, edges, hubbard, smooth
 
 GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge', 'elastic', 'phonons')
 FILM = {  # how the cell changes its shape: the change of its x, y and z axes
@@ -103,6 +103,8 @@ def build(job):
     more = '\n    spin_orbit=True,' if soc else ''
     if dispersion(p):
         more += f'\n    dispersion={dispersion(p)},  # the attraction between distant atoms, and the functional that it corrects'
+    if held := hubbard(p, els, pp):
+        more += f'\n    hubbard={held},  # the shell of an element, and its Hubbard U in eV'
     return {
         'files': {
             'calc.py': f'''"""{job['name']}. Written by DFT Studio.

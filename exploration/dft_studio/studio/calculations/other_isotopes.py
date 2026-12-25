@@ -22,7 +22,10 @@ def spectrum(vibrations, temperature):
     vibrations.run_mesh([20, 20, 20])
     low, high = vibrations.mesh.frequencies.min(), vibrations.mesh.frequencies.max()
     vibrations.run_total_dos(
-        freq_min=min(0, low), freq_max=1.05 * high, freq_pitch=high / 400, use_tetrahedron_method=True
+        freq_min=min(0, low),
+        freq_max=1.05 * high,
+        freq_pitch=max(high, -low) / 400,
+        use_tetrahedron_method=True,
     )
     vibrations.run_thermal_properties(t_min=temperature, t_max=temperature, t_step=1, cutoff_frequency=0.01)
     f, w = vibrations.mesh.frequencies * MEV, vibrations.mesh.weights

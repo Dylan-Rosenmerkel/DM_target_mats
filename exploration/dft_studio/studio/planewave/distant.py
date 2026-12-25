@@ -49,7 +49,7 @@ def _over(G, r):
 class RVV10:
     """The functional with the constants b and C. Like library.Distant it needs the whole grid."""
 
-    tau, nonlocal_, share = False, True, (0.0, 0.0, 0.0)
+    tau, nonlocal_, share, finer = False, True, (0.0, 0.0, 0.0), 1
 
     def __init__(self, **constants):
         known = {'b': 6.3, 'C': 0.0093}

@@ -4,6 +4,8 @@ import numpy as np
 import spglib
 from scipy.special import erfc
 
+from .hubbard import Shells
+
 BOHR = 0.529177210903  # Angstrom
 HARTREE = 27.211386245988  # eV
 
@@ -35,9 +37,10 @@ def usual_origin(cell, places, numbers):
 class Crystal:
     """cell: rows in bohr; places: fractions of them; kinds: a Pseudo for every atom; cutoff: of the wave functions, Hartree.
     symmetry: whether to look for symmetry operations. A Crystal here lends its own, and its origin.
-    spinor: with spin-orbit coupling. Every state then has a part with spin up and one with spin down and holds one electron, not two."""
+    spinor: with spin-orbit coupling. Every state then has a part with spin up and one with spin down and holds one electron, not two.
+    U: {element: (shell such as '3D', Hubbard U in Hartree)}, see hubbard.py."""
 
-    def __init__(self, cell, places, kinds, cutoff, symmetry=True, spinor=False):
+    def __init__(self, cell, places, kinds, cutoff, symmetry=True, spinor=False, U=None):
         self.spinor, self.holds = spinor, 1 if spinor else 2
         self.cell, self.places, self.kinds, self.cutoff = (
             np.array(cell, float),
@@ -97,6 +100,8 @@ class Crystal:
             for R, t in zip(self.rotations, self.shifts)
         ]
         self.ewald = self._ewald()
+        self.U = U
+        self.shells = Shells(self, U) if U else None
 
     def index(self, m):
         """Where the plane waves m stand in the list, or -1."""
@@ -133,6 +138,10 @@ class Crystal:
         for to, phase in self.star:
             out[to] += f * phase
         return out / len(self.star)
+
+    def finer(self, factor):
+        """A grid with more points along each direction that all symmetries leave alone."""
+        return tuple(good_size(2 * int(factor * n) + 1, self.shifts[:, x]) for x, n in enumerate(self.reach))
 
     def real(self, f, grid=None):
         """f(G) on the grid in real space (or on another grid that holds all of it)."""

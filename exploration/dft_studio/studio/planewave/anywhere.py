@@ -15,8 +15,8 @@ import math
 
 import numpy as np
 
+from .polynomials import powers, terms
 from .products import GOAL, Grid, Products
-from .reduced import powers, terms
 
 SMOOTH = 0.15  # omega of what is taken out of v, as a part of the largest momentum. HSE06 has 0.18 in silicon
 # what follows is in multiples of the largest momentum

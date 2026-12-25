@@ -17,12 +17,12 @@ import itertools
 import math
 
 import numpy as np
-from scipy.spatial.transform import Rotation
 
 from . import anywhere, scf
 from .crystal import good_size
 from .lapack import divide_right
 from .products import Grid, overlap
+from .pseudo import spin_turn
 
 FINE = 7  # odd: points along each direction of the cell over which v is averaged
 COARSE = 1e-6  # Hartree: how far a cycle in a fixed exchange goes at first
@@ -137,16 +137,6 @@ class Coulomb:
             2 * (first + second * spread + 2 * third * along)[:, None] * k + 4 * second[:, None] * turned
         )
         return value, slope
-
-
-def spin_turn(R):
-    """What a rotation or a rotation with inversion [3, 3] (Cartesian) does to a spinor: exp(-i angle axis.sigma / 2), [2, 2]."""
-    R = R * np.sign(np.linalg.det(R))
-    turn = Rotation.from_matrix(R).as_rotvec()
-    angle = np.linalg.norm(turn)
-    x, y, z = turn / angle if angle > 1e-9 else np.zeros(3)
-    sigma = np.array([[z, x - 1j * y], [x + 1j * y, -z]])
-    return np.cos(angle / 2) * np.eye(2) - 1j * np.sin(angle / 2) * sigma
 
 
 def whole_grid(crystal, size, k):

@@ -475,8 +475,7 @@ add(
     'PBE+rVV10L',
     V,
     2017,
-    NLR
-    + 'PBE with the term of rVV10, with a constant fitted to layered crystals.',
+    NLR + 'PBE with the term of rVV10, with a constant fitted to layered crystals.',
     NL,
     ['Band gaps (same as PBE)', 'Molecules: the fit is one for layered crystals'],
     SMALL,
@@ -687,6 +686,7 @@ add(
     cost=1.1,
     gpaw='PBE',
     qe='pbe',
+    builtin='PBE',
     vasp={'GGA': 'PE', 'LDAU': True},
     needs_U=True,
 )
@@ -703,6 +703,7 @@ add(
     cost=1.1,
     gpaw='GGA_X_PBE_SOL+GGA_C_PBE_SOL',
     qe='pbesol',
+    builtin='PBEsol',
     vasp={'GGA': 'PS', 'LDAU': True},
     needs_U=True,
 )

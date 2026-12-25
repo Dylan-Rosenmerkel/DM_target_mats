@@ -4,6 +4,7 @@ the family vdW-DF adds (Dion and others 2004), from the library libvdwxc (Larsen
 They are called through ctypes: nothing has to be compiled. They are looked for in the environment variables LIBXC and LIBVDWXC, next to this Python,
 and where the system keeps its libraries."""
 
+import copy
 import ctypes
 import ctypes.util
 import glob
@@ -69,6 +70,22 @@ def load():
     return _FOUND['xc']
 
 
+# Where all electrons stand still for reasons of symmetry, as at the middle of a bond, both the kinetic energy and the slope of the density vanish and
+# functionals of their ratio have no value; its derivatives there can be 1e17. At points with less than this part of the kinetic energy of free electrons
+# of the same density the functional is taken as that of an even density.
+STILL = 1e-3
+
+# Parts of libxc that change so quickly from point to point that the grid of the density is too coarse for them. With it their energy is off by more than
+# 0.15 meV per atom in h-BN (SCAN: 1.8), by an amount that jumps when the layers move; with twice the points along each direction by 0.04 (GX: 0.9).
+# All parts of libxc 7 with the kinetic energy were tried.
+ROUGH = set(
+    """MGGA_X_SCAN MGGA_C_SCAN MGGA_X_MSCAN MGGA_C_MSCAN MGGA_X_REVSCAN MGGA_X_R4SCAN MGGA_C_LAK MGGA_X_MVS MGGA_X_GX MGGA_X_PBE_GX
+    MGGA_X_MBEEF MGGA_X_MBEEFVDW MGGA_X_MCML MGGA_X_MS0 MGGA_X_MS1 MGGA_X_MS2 MGGA_X_MS2_REV MGGA_X_MSB86BL MGGA_X_RMSB86BL MGGA_X_MSPBEL
+    MGGA_X_RMSPBEL MGGA_X_MSRPBEL MGGA_X_RMSRPBEL MGGA_X_M11_L MGGA_C_PI_M06_2X HYB_MGGA_X_SCAN0 HYB_MGGA_X_REVSCAN0 HYB_MGGA_X_MVSH
+    HYB_MGGA_X_MS2H HYB_MGGA_X_M05_2X HYB_MGGA_X_M06_2X HYB_MGGA_X_PI_M06_2X HYB_MGGA_X_M06_HF HYB_MGGA_X_M08_HX HYB_MGGA_X_M08_SO""".split()
+)
+
+
 class Part:
     """One functional of the library, for a density without spin. constants: {name: value} of those that differ from the published ones."""
 
@@ -93,6 +110,7 @@ class Part:
         family, flags = L.xc_func_info_get_family(info), L.xc_func_info_get_flags(info)
         self.family = HYBRID.get(family, family)
         self.tau = self.family == META
+        self.finer = 2 if name in ROUGH else 1
         if self.family not in (LDA, GGA, META) or flags & YUKAWA:
             raise ValueError(f'{name} is of a kind that this program does not have')
         self.share = (0.0, 0.0, 0.0)
@@ -130,7 +148,7 @@ class Distant:
     """The nonlocal correlation of vdW-DF1 or vdW-DF2: it couples all points of the crystal, so that it needs the whole grid."""
 
     KINDS = {'VDW_DF1': 1, 'VDW_DF2': 2}
-    tau, nonlocal_, share = False, True, (0.0, 0.0, 0.0)
+    tau, nonlocal_, share, finer = False, True, (0.0, 0.0, 0.0), 1
 
     def __init__(self, name):
         self.kind, self.shape = self.KINDS[name], None
@@ -184,12 +202,27 @@ class Library:
             raise ValueError('Only one part of a functional may contain exact exchange.')
         self.share = mixed[0] if mixed else None
 
+    def by_grid(self):
+        """[(factor, functional)]: the parts that need a grid with this many times the points of the density along each direction."""
+        out = []
+        for factor in sorted({p.finer for _, p in self.parts}):
+            f = copy.copy(self)
+            f.parts = [x for x in self.parts if x[1].finer == factor]
+            f.tau = any(p.tau for _, p in f.parts)
+            out.append((factor, f))
+        return out
+
     def __call__(self, rho, sigma, tau=None, cell=None):
         """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None without it), on arrays of any shape."""
         out = np.zeros((4, *rho.shape))
         use = rho > FEW
         n, s = rho[use], np.maximum(sigma[use], 1e-20)
-        t = np.maximum(tau[use], 1e-20) if self.tau else np.zeros(len(n))
+        if self.tau:
+            least = STILL * 0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3)
+            still = tau[use] < least
+            t, s = np.maximum(tau[use], least), np.where(still, 1e-20, s)
+        else:
+            t = np.zeros(len(n))
         for weight, part in self.parts:
             if part.nonlocal_:
                 e, *v = part(np.maximum(rho, FEW), np.maximum(sigma, 1e-20), cell)
@@ -197,6 +230,9 @@ class Library:
                 out[1] += weight * v[0]
                 out[2] += weight * v[1]
                 continue
-            for x, y in zip(out, part(n, s, t)):
+            e, by_n, by_s, by_t = part(n, s, t)
+            if part.tau:
+                by_s, by_t = np.where(still, 0, by_s), np.where(still, 0, by_t)
+            for x, y in zip(out, (e, by_n, by_s, by_t)):
                 x[use] += weight * y
         return (*out[:3], out[3] if self.tau else None)

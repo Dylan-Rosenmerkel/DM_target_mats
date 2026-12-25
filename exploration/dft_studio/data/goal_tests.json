@@ -92,6 +92,11 @@
     "ok": true,
     "result": "gap 1.324 eV",
     "seconds": 5.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.657 eV",
+    "seconds": 62.1
    }
   },
   "HSE06": {
@@ -99,6 +104,11 @@
     "ok": true,
     "result": "gap 1.737 eV",
     "seconds": 26.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.177 eV",
+    "seconds": 53.1
    }
   },
   "EXX": {
@@ -106,6 +116,11 @@
     "ok": true,
     "result": "gap 7.871 eV",
     "seconds": 29.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 6.370 eV",
+    "seconds": 101.0
    }
   },
   "rVV10": {
@@ -134,6 +149,34 @@
     "ok": true,
     "result": "gap 0.684 eV",
     "seconds": 16.6
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.807 eV",
+    "seconds": 83.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.798 eV",
+    "seconds": 71.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.238 eV",
+    "seconds": 44.0
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.474 eV",
+    "seconds": 41.0
    }
   }
  },
@@ -382,6 +425,11 @@
     "ok": true,
     "result": "gap 1.380 eV",
     "seconds": 9.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.683 eV",
+    "seconds": 53.1
    }
   },
   "BEEF-vdW": {
@@ -401,6 +449,11 @@
     "ok": true,
     "result": "gap 1.496 eV",
     "seconds": 13.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.497 eV",
+    "seconds": 35.0
    }
   },
   "SCAN": {
@@ -429,6 +482,11 @@
     "ok": true,
     "result": "gap 1.737 eV",
     "seconds": 86.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.308 eV",
+    "seconds": 35.1
    }
   },
   "EXX": {
@@ -436,6 +494,11 @@
     "ok": true,
     "result": "gap 7.870 eV",
     "seconds": 104.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "gap 7.279 eV",
+    "seconds": 38.0
    }
   },
   "PBE+rVV10L": {
@@ -457,6 +520,27 @@
     "ok": true,
     "result": "gap 0.580 eV",
     "seconds": 12.1
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 2.075 eV",
+    "seconds": 26.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.956 eV",
+    "seconds": 32.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "gap 1.377 eV",
+    "seconds": 20.0
    }
   }
  },
@@ -1065,6 +1149,11 @@
     "ok": true,
     "result": "highest frequency 22 meV",
     "seconds": 15.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 22.1 meV",
+    "seconds": 23.0
    }
   },
   "PBEsol+U": {
@@ -1072,6 +1161,11 @@
     "ok": true,
     "result": "highest frequency 20.5 meV",
     "seconds": 15.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 20.5 meV",
+    "seconds": 17.5
    }
   },
   "HSE06": {
@@ -1079,6 +1173,11 @@
     "ok": true,
     "result": "highest frequency 74.4 meV",
     "seconds": 11.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 74.5 meV",
+    "seconds": 3.5
    }
   },
   "PBE0": {
@@ -1086,6 +1185,11 @@
     "ok": true,
     "result": "highest frequency 74.4 meV",
     "seconds": 13.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 74.5 meV",
+    "seconds": 4.5
    }
   },
   "B3LYP": {
@@ -1093,6 +1197,11 @@
     "ok": true,
     "result": "highest frequency 74.4 meV",
     "seconds": 10.5
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 74.5 meV",
+    "seconds": 5.0
    }
   },
   "Gau-PBE": {
@@ -1107,6 +1216,11 @@
     "ok": true,
     "result": "highest frequency 79.8 meV",
     "seconds": 23.0
+   },
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 80.2 meV",
+    "seconds": 8.5
    }
   },
   "PBE+rVV10L": {
@@ -1128,6 +1242,13 @@
     "ok": true,
     "result": "highest frequency 73.4 meV",
     "seconds": 5.0
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "highest frequency 74.6 meV",
+    "seconds": 4.0
    }
   }
  },
@@ -1330,6 +1451,11 @@
     "ok": true,
     "result": "bulk modulus 57.5 GPa",
     "seconds": 102.7
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 58.1 GPa",
+    "seconds": 50.0
    }
   },
   "PBEsol+U": {
@@ -1337,6 +1463,11 @@
     "ok": true,
     "result": "bulk modulus 50.4 GPa",
     "seconds": 94.7
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 51.2 GPa",
+    "seconds": 44.0
    }
   },
   "M06-L": {
@@ -1351,6 +1482,11 @@
     "ok": true,
     "result": "bulk modulus 120 GPa",
     "seconds": 83.6
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 126 GPa",
+    "seconds": 15.5
    }
   },
   "PBE0": {
@@ -1358,6 +1494,11 @@
     "ok": true,
     "result": "bulk modulus 118 GPa",
     "seconds": 91.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 125 GPa",
+    "seconds": 19.5
    }
   },
   "B3LYP": {
@@ -1365,6 +1506,11 @@
     "ok": true,
     "result": "bulk modulus 122 GPa",
     "seconds": 95.6
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 127 GPa",
+    "seconds": 16.0
    }
   },
   "Gau-PBE": {
@@ -1379,6 +1525,11 @@
     "ok": true,
     "result": "bulk modulus 124 GPa",
     "seconds": 212.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 151 GPa",
+    "seconds": 29.0
    }
   },
   "PBE+rVV10L": {
@@ -1400,6 +1551,13 @@
     "ok": true,
     "result": "bulk modulus 120 GPa",
     "seconds": 38.1
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "bulk modulus 125 GPa",
+    "seconds": 32.0
    }
   }
  },
@@ -1489,6 +1647,55 @@
     "ok": true,
     "result": "a 5.5806 A, B 86 GPa",
     "seconds": 20.1
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5986 A, B 87 GPa",
+    "seconds": 26.1
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5919 A, B 88 GPa",
+    "seconds": 16.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6450 A, B 80 GPa",
+    "seconds": 13.5
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.5913 A, B 88 GPa",
+    "seconds": 26.0
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6864 A, B 92 GPa",
+    "seconds": 20.0
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.6151 A, B 33 GPa",
+    "seconds": 18.5
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "a 5.4508 A, B 45 GPa",
+    "seconds": 26.1
    }
   }
  },
@@ -1696,6 +1903,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 161.2
+   },
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.042 A",
+    "seconds": 152.0
    }
   },
   "optB86b-vdW": {
@@ -1756,6 +1968,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 143.1
+   },
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.041 A",
+    "seconds": 125.0
    }
   },
   "PBE+rVV10L": {
@@ -1777,6 +1994,41 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 32.1
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 18.0
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 16.5
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 14.5
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 16.5
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 32.0
    }
   }
  },
@@ -1847,6 +2099,55 @@
     "ok": true,
     "result": "cutoff 300 eV or more",
     "seconds": 13.6
+   }
+  },
+  "HSE06": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 13.1
+   }
+  },
+  "PBE0": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 9.0
+   }
+  },
+  "B3LYP": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 10.5
+   }
+  },
+  "HSE03": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 12.0
+   }
+  },
+  "EXX": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 14.5
+   }
+  },
+  "PBE+U": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 18.5
+   }
+  },
+  "PBEsol+U": {
+   "builtin": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 19.5
    }
   }
  },

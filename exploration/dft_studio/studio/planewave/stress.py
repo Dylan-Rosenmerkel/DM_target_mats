@@ -10,7 +10,7 @@ import copy
 
 import numpy as np
 
-from .scf import Energy, Momentum, halves, onto, projectors
+from .scf import Energy, Momentum, assembled, halves, onto, projectors
 from .transform import turned
 
 VOIGT = (
@@ -35,6 +35,9 @@ def strained(crystal, strain):
     c.g2 = (c.G**2).sum(axis=1)
     c.lengths, c.shell = np.sqrt(c.g2), np.arange(len(c.g2))
     c.ewald = c._ewald()
+    if c.shells:
+        c.shells = copy.copy(c.shells)
+        c.shells.crystal = c
     return c
 
 
@@ -67,7 +70,10 @@ def stress(crystal, result, more=(), each=map):
     def of_states(point, states, weights):
         use = weights > 1e-12
         states = states[:, use] * np.sqrt(weights[use])
-        bound = [(_bound(a, point, states) - _bound(b, point, states)) / (2 * STEP) for a, b in cells]
+        bound = [
+            (_bound(a, point, states, result['U']) - _bound(b, point, states, result['U'])) / (2 * STEP)
+            for a, b in cells
+        ]
         return np.array(bound) + np.tensordot(ways, _moving(point, states, result['W']), 2)
 
     out = np.array([(of_density(a) - of_density(b)) / (2 * STEP) for a, b in cells])
@@ -76,9 +82,12 @@ def stress(crystal, result, more=(), each=map):
     return np.tensordot(out, ways, 1) / c.volume
 
 
-def _bound(c, point, states):
-    """The energy of the states in the projectors of the crystal c."""
+def _bound(c, point, states, U):
+    """The energy of the states in the projectors of the crystal c, with those of the shells that have a Hubbard U."""
     B, D = projectors(c, point.m, point.k)
+    if c.shells:
+        B = np.hstack([B, c.shells.projectors(point.m, (point.m + point.k) @ c.reciprocal)])
+        D = assembled([D, *U], c.spinor)
     a = onto(B, states)
     return np.vdot(a, D @ a).real
 
@@ -109,7 +118,7 @@ def missing(crystal, result, each=map):
         old = 2 * wide.kinetic <= 2 * c.cutoff  # both lists have the same order
         x = np.zeros((wide.dimension, use.sum()), wide.kind)
         x[np.tile(old, wide.parts)] = states[:, use]
-        wide.set(result['V'], result['W'])
+        wide.set(result['V'], result['W'], shells=result['U'])
         y = np.abs(wide.double(x)) ** 2 / (wide.diagonal[:, None] - energies[use]) @ weights[use]
         y = y.reshape(wide.parts, -1).sum(axis=0)[~old]
         beyond = (wide.kinetic[~old] - c.cutoff) / (top - c.cutoff)

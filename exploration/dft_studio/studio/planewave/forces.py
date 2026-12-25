@@ -5,7 +5,7 @@ import numpy as np
 from scipy.special import erfc
 
 from .pseudo import harmonics
-from .scf import onto
+from .scf import assembled, onto
 
 
 def forces(crystal, result):
@@ -27,6 +27,12 @@ def forces(crystal, result):
             y = np.conj(f) * shape(c.lengths)[c.shell] * phase
             out[atom] -= ((y * -1j) @ c.G).real
     out += _projectors(c, result)
+    if c.shells:
+        D = assembled(result['U'], c.spinor)
+        weights = result['weights'][:, None] * result['occupations']
+        for p, x, w in zip(result['points'], result['states'], weights):
+            use = w > 1e-12
+            out -= c.shells.slopes(p, x[:, use], w[use], D)
     if len(c.rotations) > 1:
         out = _symmetrise(c, out)
     return out - out.mean(axis=0)

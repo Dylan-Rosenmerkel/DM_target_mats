@@ -1,5 +1,6 @@
 """The finished runs that come with Studio must open, and must still give the numbers they are known for."""
 
+import copy
 import glob
 import json
 import os
@@ -232,6 +233,19 @@ def test_stored_answers_are_renewed_when_their_source_changes(tmp_path):
         f.write('\n')
     kept.write_text(json.dumps(dict(P, max_meV=1.0)))
     assert analysis.phonons(str(tmp_path))['max_meV'] == P['max_meV']
+
+
+def test_vibrations_of_a_crystal_with_no_stable_one():
+    """All forces of silicon turned round: every frequency is imaginary. phonopy stopped with a panic, and the page of the run with it."""
+    path = runner.folder('example-Si-phonons')
+    with analysis.vibrations(path) as stable:
+        ph = copy.deepcopy(stable)
+    ph.force_constants = -ph.force_constants
+    P = analysis._phonons(ph, 20)
+    assert P['min_meV'] < -50 and np.max(P['freq_meV']) < 1e-3
+    e, dos = (np.array(P['dos'][x]) for x in ('e_meV', 'dos'))
+    assert np.trapezoid(dos, e) == pytest.approx(6, rel=0.02)  # all modes of two atoms
+    assert e.max() <= 0
 
 
 def test_the_program_does_not_change_itself(tmp_path, monkeypatch):

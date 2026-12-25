@@ -91,7 +91,7 @@ Spin–orbit coupling: without, with, or both side by side.
 | | GPAW | Quantum ESPRESSO | Built-in engine | ABINIT | VASP |
 |---|---|---|---|---|---|
 | Runs from Studio | yes | yes | yes | yes | writes the inputs, reads the results |
-| Functionals (44 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 35, and combinations of parts from libxc | 7 | 38 in the inputs |
+| Functionals (44 ready-made) | 35, and your own combinations of parts from libxc (`data/libxc_tests.json`) | 35; three of them, and libxc, only if compiled with it | 37, and combinations of parts from libxc | 7 | 38 in the inputs |
 
 ## How it is built
 
@@ -166,7 +166,7 @@ What was checked, and against what:
 
 - 42 of the 44 ready-made functionals were run on silicon in the programs that offer them, except in VASP and where Quantum ESPRESSO would need libxc
   (`data/functional_tests.json`); combinations that fail are marked and explained on the Methods page. The two with a
-  Hubbard U have no silicon test, because silicon has no such electrons.
+  Hubbard U were run on copper chloride, because silicon has no such electrons.
 - Every part that can be chosen from libxc was run once on silicon with GPAW (`data/libxc_tests.json`). That shows it runs
   and converges. It does not show that it is accurate, or that every combination makes sense.
 - The built-in engine against pw.x 7.6 with the same files and settings: total energies of Si, GaAs, NaCl, MgO, Al, Cu and GaN agree within
@@ -179,6 +179,15 @@ What was checked, and against what:
   in silicon and 0.17 in GaAs, bands by 0.2 meV. In silicon 0.17 meV of that come from the 20 values of q between which pw.x interpolates and 0.09 from its
   table, which ends at 100 bohr: with the same choices the two agree within 0.02 meV. The partners PBE+rVV10L, SCAN+rVV10 and r2SCAN+rVV10 use the constants
   of their papers; pw.x cannot run them as distributed here, so they are checked part by part.
+- Its Hubbard U (on orthogonal atomic orbitals, `planewave/hubbard.py`) against pw.x with U = 4 eV on the 3d shell: GaAs, Cu and rutile TiO₂ agree
+  within 0.0002 meV per atom, bands within 0.06 meV, stress within 0.0006 GPa; TiO₂ with a displaced atom has the same forces to 3e-5 eV/Å, with spin-orbit
+  coupling to 1e-6. ZnO with U = 8 eV: energy within 0.0002 meV per atom, stress
+  within 0.001 GPa. The orbitals of free atoms do not become smooth functions of the momentum in the reduced basis, so their plane waves with small G are
+  summed exactly at every momentum: bands within 0.3 meV of direct solutions.
+- 35 parts of libxc, SCAN among them, change so quickly from point to point that the grid of the density is too coarse for them: 1.8 meV per atom in h-BN
+  with SCAN, and the error jumps when the layers move (PBE 0.001, r2SCAN 0.04). All 191 meta-GGA parts and 56 meta-GGA hybrids of libxc 7 were tried; those
+  that are off by more than 0.15 meV are summed on a grid with twice the points along each direction, which leaves 0.03 meV for SCAN. That moved the layer distance of h-BN with SCAN+rVV10 from
+  6.59 to 6.53 Å and that of graphite only from 6.640 to 6.635 (published: 6.48 and 6.54).
 - Its stress against differences of its own energies, all six components in a crystal without symmetry, for PBE, TPSS, vdW-DF2, D3, a metal and
   spin-orbit coupling: within 0.0005 GPa. Against pw.x: AlP within 0.0004 GPa, BeO 0.0015 (at 45 Hartree). Relaxed cells: silicon 5.4688 Å in both,
   rutile TiO₂ 4.638 and 2.963 Å against 4.637 and 2.963. Silicon, bulk modulus 97.04 GPa against 97.06, shear 63.5 against 63.7, highest vibration

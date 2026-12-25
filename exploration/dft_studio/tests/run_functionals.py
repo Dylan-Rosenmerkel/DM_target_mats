@@ -174,7 +174,7 @@ def trial(functional, engine, goal, timeout):
             2,
             2,
         ]  # exact exchange over 64 points without symmetry takes the better part of an hour
-    if hubbard and engine == 'qe':
+    if hubbard and engine in ('qe', 'builtin'):
         params['ecut'] = 1290  # the d electrons of copper: at 900 eV the stress is off by 30 GPa
     name = f'{functional}-{goal}'
     request = {'name': name, 'goal': goal, 'structure': S.to_dict(at), 'params': params, 'cores': 1, **more}

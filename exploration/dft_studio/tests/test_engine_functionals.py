@@ -17,7 +17,7 @@ from studio.planewave.dispersion import ELEMENTS, attraction
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo
 from studio.planewave.reduced import Reduced
-from studio.planewave.scf import START, Momentum, ground_state, lowest
+from studio.planewave.scf import START, Energy, Momentum, ground_state, lowest
 
 pytestmark = pytest.mark.skipif(library.path('xc') is None, reason='needs libxc')
 distant = pytest.mark.skipif(library.path('vdwxc') is None, reason='needs libvdwxc')
@@ -265,3 +265,49 @@ def test_attraction_is_part_of_energy_and_forces(silicon):
     assert with_['energy'] - without['energy'] == pytest.approx(pull[0], abs=1e-9)
     change = forces(c, with_) - forces(c, without)
     assert np.allclose(change, pull[1] - pull[1].mean(axis=0), atol=1e-8)
+
+
+def test_a_functional_that_needs_more_points(silicon):
+    """The energy of SCAN from the usual grid jumps by meV when atoms move. It needs a finer one, its partner for distant electrons does not."""
+    scan = 'MGGA_X_SCAN+MGGA_C_SCAN'
+    assert (
+        [x for x, _ in F.functional(R2SCAN).by_grid()] == [x for x, _ in F.functional('PBE').by_grid()] == [1]
+    )
+    pieces = F.functional(scan + '+RVV10(b=15.7)').by_grid()
+    assert [(x, f.tau, len(f.parts)) for x, f in pieces] == [(1, False, 1), (2, True, 2)]
+    c = shape(silicon)
+    q = ground_state(c, (1, 1, 1), functional=TPSS, tol=1e-7)
+    rho = np.array([q['density'], q['kinetic']])
+
+    def energy(name, factor):
+        e = Energy(c, name)
+        e.pieces = [(e.functional, c.finer(factor))]
+        return e(rho)[0]['xc']
+
+    exact = energy(scan, 3)
+    assert Energy(c, scan)(rho)[0]['xc'] == pytest.approx(energy(scan, 2), abs=1e-12)
+    errors = [abs(energy(scan, x) - exact) for x in (1, 2)]
+    assert errors[1] < errors[0] / 5
+    # the parts on their own grids add up to the whole
+    both = Energy(c, scan + '+RVV10(b=15.7)')(rho)
+    alone = [Energy(c, x)(rho) for x in (scan, 'RVV10(b=15.7)')]
+    assert both[0]['xc'] == pytest.approx(alone[0][0]['xc'] + alone[1][0]['xc'], abs=1e-10)
+    fixed = Energy(c, scan)
+    rest = fixed.local + fixed.coulomb * rho[0]
+    assert np.allclose(both[1] + rest, alone[0][1] + alone[1][1], atol=1e-10)
+
+
+@pytest.mark.parametrize('name', [TPSS, 'MGGA_X_M06_L+MGGA_C_M06_L'])
+def test_points_where_all_electrons_stand_still(silicon, name):
+    """With the momentum zero alone both the kinetic energy and the slope of the density vanish at some points of silicon, by symmetry. The derivatives of
+    these functionals there were 1e17, and no density settled."""
+    c = shape(silicon)
+    r = ground_state(c, (1, 1, 1), functional=name, tol=1e-7)
+    tau, n = c.real(r['kinetic']), c.real(r['density'])
+    assert tau.min() < 1e-6 < n.min()  # there are such points
+    _, _, W = Energy(c, name)(np.array([r['density'], r['kinetic']]))
+    assert np.abs(c.real(W)).max() < 100
+    f = F.functional(name)
+    still = f(np.full(1, 0.1), np.full(1, 1e-9), np.full(1, 1e-9))
+    even = f(np.full(1, 0.1), np.zeros(1), np.full(1, 1e-9))
+    assert np.allclose(still, even, rtol=1e-12) and still[2] == still[3] == 0

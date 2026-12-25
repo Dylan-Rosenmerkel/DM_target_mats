@@ -541,6 +541,34 @@ def test_attraction_of_distant_electrons_with_spin_orbit_coupling(si, functional
     )
 
 
+@pytest.mark.parametrize('engine', ['qe', 'builtin'])
+def test_hubbard_u_on_a_shell_of_the_file(tmp_path, monkeypatch, engine):
+    """Both programs take the orbitals from the pseudopotential. One without the shell is refused before the run."""
+    zno = bulk('ZnO', 'wurtzite', a=3.25, c=5.2)
+    for e, shells in (('Zn', ('3S', '3P', '3d', '4S')), ('O', ('2S', '2P'))):
+        states = ''.join(
+            f'<PP_CHI.{i} l="0" label="{x}" occupation="1.0"></PP_CHI.{i}>' for i, x in enumerate(shells, 1)
+        )
+        (tmp_path / f'{e}.upf').write_text(
+            f'<UPF version="2.0.1">\n<PP_HEADER element="{e}" pseudo_type="NC" relativistic="scalar" has_so="F" z_valence="6.0"/>\n{states}\n</UPF>'
+        )
+    monkeypatch.setattr(config, 'pseudo_dirs', lambda: [str(tmp_path)])
+
+    def text(**params):
+        q = request(zno, 'scf', engine, functional='PBE+U', **params)
+        return next(
+            x for n, x in workflow.prepare(q)[1]['files'].items() if n.endswith(('.in', '.py')) and 'Zn' in x
+        )
+
+    wanted = {'qe': 'HUBBARD (ortho-atomic)\n  U Zn-3d 6.5\n', 'builtin': "hubbard={'Zn': ('3d', 6.5)}"}
+    assert wanted[engine] in text(U={'Zn': 6.5})
+    assert 'hubbard' not in text(U={'Zn': 0}).lower()
+    file = tmp_path / 'Zn.upf'
+    file.write_text(file.read_text().replace('3d', '4D'))
+    with pytest.raises(ValueError, match=r'Zn.upf has no 3d orbital of Zn'):
+        text(U={'Zn': 6.5})
+
+
 def test_functionals_for_the_distance_of_layers():
     """Those with an attraction between distant electrons are suited to it, all others are not."""
     at = S.primitive(S.from_dict(library.get('cur-BN-hbn')))

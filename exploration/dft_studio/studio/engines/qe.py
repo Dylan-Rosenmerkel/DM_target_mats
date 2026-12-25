@@ -135,6 +135,34 @@ def choose_pseudos(els, soc, chosen=None):
     return out, missing
 
 
+def orbitals(path):
+    """Names such as '3D' of the states of the free atom in a UPF 2 file."""
+    with open(path, encoding='utf-8', errors='replace') as f:
+        return {
+            x.strip().upper()
+            for x in re.findall(r'<PP_CHI\.\d+\s[^>]*?label\s*=\s*"([^"]*)"', f.read(), re.S)
+        }
+
+
+def hubbard(p, els, pp):
+    """{element: (shell such as '3d', U in eV)} for the elements els of a run with the parameters p and the files pp, for programs that take the shell
+    from the file."""
+    if not M.functional_of(p).get('needs_U'):
+        return {}
+    out = {}
+    for e, U in (p.get('U') or {}).items():
+        if e in els and float(U):
+            shell = f'{M.HUBBARD_N[e]}{M.HUBBARD_L[e]}'
+            known = orbitals(pp[e]['path']) if e in pp else ()
+            if known and shell.upper() not in known:
+                raise ValueError(
+                    f'The pseudopotential {pp[e]["file"]} has no {shell} orbital of {e}, which its Hubbard U needs. '
+                    'Choose another file under Pseudopotentials, or use GPAW.'
+                )
+            out[e] = shell, float(U)
+    return out
+
+
 # ---------------------------------------------------------------- input files
 def _f(v):
     if isinstance(v, bool):
@@ -365,11 +393,10 @@ class Deck:
             t += 'K_POINTS gamma\n'  # real wave functions: half the plane waves, about half the time and memory
         else:
             t += kcard or kp_grid(k)
-        if p.get('U') and f.get('needs_U') and not plain:
+        held = {} if plain else hubbard(p, els, self.pp)
+        if held:
             t += 'HUBBARD (ortho-atomic)\n' + ''.join(
-                f'  U {e}-{M.HUBBARD_N[e]}{M.HUBBARD_L[e]} {float(u):g}\n'
-                for e, u in p['U'].items()
-                if e in els
+                f'  U {e}-{shell} {U:g}\n' for e, (shell, U) in held.items()
             )
         self.files[name + '.in'] = t
         self.steps.append(

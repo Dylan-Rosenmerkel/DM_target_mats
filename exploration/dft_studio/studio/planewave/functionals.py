@@ -69,6 +69,10 @@ class Written:
     def __init__(self, energy, share=None):
         self.energy, self.share = energy, share
 
+    def by_grid(self):
+        """As library.Library.by_grid: the grid of the density is enough."""
+        return [(1, self)]
+
     def __call__(self, rho, sigma, tau=None, cell=None):
         """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None), on arrays of any shape."""
         out = np.zeros((3, *rho.shape))

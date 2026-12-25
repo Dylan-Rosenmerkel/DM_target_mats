@@ -13,7 +13,9 @@ import numpy as np
 import scipy.linalg
 
 from .crystal import HARTREE
+from .hubbard import Anywhere
 from .lapack import lowest_eigenpairs
+from .polynomials import powers, terms
 from .pseudo import harmonics
 from .scf import Momentum, assembled, halves, joined, lowest, onto, out_of
 
@@ -53,25 +55,6 @@ class Wedge:
             out[i : i + 128] = image[np.arange(len(image)), best]
             how[i : i + 128] = self.turns[best // len(self.near)]
         return (out, how) if turns else out
-
-
-def terms(n):
-    """The exponents (a, b, c) of the products in powers()."""
-    return [(a, b, c) for a in range(n + 1) for b in range(n + 1 - a) for c in range(n + 1 - a - b)]
-
-
-def powers(k, n):
-    """All products kx^a ky^b kz^c with a + b + c <= n, [momentum, product], and their slopes [direction, momentum, product]."""
-    a = np.array(terms(n))
-    x = np.ones((n + 2, *k.shape))
-    for i in range(1, n + 1):
-        x[i] = x[i - 1] * k
-    each = [x[a[:, d], :, d].T for d in range(3)]
-    slopes = []
-    for d in range(3):
-        y = a[:, d] * x[np.maximum(a[:, d] - 1, 0), :, d].T
-        slopes.append(y * each[(d + 1) % 3] * each[(d + 2) % 3])
-    return each[0] * each[1] * each[2], np.array(slopes)
 
 
 class Hermitian:
@@ -116,7 +99,7 @@ def rim(waves, kinetic, cutoff, e, y, stiff=1.0):
 
 
 class Reduced:
-    """The Hamiltonian of a crystal with the potential V(G), and W(G) for the kinetic energy (see Momentum.set), in a basis of its own states.
+    """The Hamiltonian of a crystal with the potential V(G), W(G) for the kinetic energy and U for shells (see Momentum.set), in a basis of its own states.
 
     bands: how many are wanted. tol: the largest error of an energy that is accepted (Hartree), as estimate() measures it. points: the momenta at
     which it is measured, else a mesh of `mesh` along each direction. most: momenta to solve exactly. log: gets a line of text after each. seeds:
@@ -131,6 +114,7 @@ class Reduced:
         V,
         bands,
         W=None,
+        U=None,
         tol=2e-5,
         mesh=8,
         most=80,
@@ -142,7 +126,7 @@ class Reduced:
         each=map,
         cores=1,
     ):
-        self.crystal, self.V, self.W, self.bands, self.tol = crystal, V, W, bands, tol
+        self.crystal, self.V, self.W, self.U, self.bands, self.tol = crystal, V, W, U, bands, tol
         self.wedge = Wedge(crystal)
         if points is None:
             grid = np.stack(np.meshgrid(*[np.arange(mesh) / mesh] * 3, indexing='ij'), -1).reshape(-1, 3)
@@ -159,7 +143,7 @@ class Reduced:
             inside[0] |= mine
             inside[1] &= mine
         self.home = Momentum(c, np.zeros(3), m[inside[0]] if waves is None else m)
-        self.home.set(V, W)
+        self.home.set(V, W, shells=U)
         self.m = self.home.m
         self.parts, self.stiff = self.home.parts, 1.0 if W is None else 1 + W[0].real
         self.G = self.m @ c.reciprocal
@@ -218,7 +202,7 @@ class Reduced:
 
         def solve(x):
             p = Momentum(self.crystal, x, self.m)
-            p.set(self.V, self.W)
+            p.set(self.V, self.W, shells=self.U)
             start = np.linalg.qr(self.basis @ self.small(x, n)[1])[0] if self.basis.shape[1] >= n else None
             return lowest(p, n, start, tol=1e-5)[1][:, :n]
 
@@ -298,8 +282,8 @@ class Reduced:
             k: np.exp(-2j * np.pi * self.m @ c.places[[id(p) == k for p in c.kinds]].T) for k in c.species
         }
 
-    def projectors(self, k):
-        """[plane wave, projector] at the momentum k (fractions), and the strengths."""
+    def projectors(self, k, shells=True):
+        """[plane wave, projector] at the momentum k (fractions), and the strengths. shells: with the orbitals that have a Hubbard U."""
         c = self.crystal
         q = self.G + np.asarray(k) @ c.reciprocal
         size = np.linalg.norm(q, axis=1)
@@ -313,6 +297,9 @@ class Reduced:
                 for y in Y:
                     columns.append((f * y * shape).T)
                 blocks.append(D)
+        if c.shells and shells:
+            columns.append(c.shells.projectors(self.m, q, places=False))
+            blocks += self.U
         if not columns:
             return np.zeros((len(self.m), 0), self.basis.dtype), np.zeros((0, 0))
         B, D = np.hstack(columns), assembled(blocks, c.spinor)
@@ -403,12 +390,12 @@ class Reduced:
         test = len(k)
         back = np.linalg.inv(c.reciprocal)
         # combinations of the projectors with one strength each. With spin-orbit coupling half of them have none and drop out
-        strength, turn = np.linalg.eigh(self.projectors(k[0] @ back)[1])
+        strength, turn = np.linalg.eigh(self.projectors(k[0] @ back, shells=False)[1])
         felt = np.abs(strength) > 1e-10 * np.abs(strength).max(initial=0)
         self.strength, turn = strength[felt], turn[:, felt]
 
         def exact(x):
-            return onto(self.projectors(x @ back)[0], self.basis).conj().T @ turn
+            return onto(self.projectors(x @ back, shells=False)[0], self.basis).conj().T @ turn
 
         for degree in range(4, 12):
             count = (degree + 1) * (degree + 2) * (degree + 3) // 6
@@ -429,6 +416,13 @@ class Reduced:
         self.degree, self.miss, self.fit = degree, float(miss), fit
         self.basis_outer, self.G_outer = self.basis[self.outer], self.wide[self.outer, :3]
         self.shape = (self.basis.shape[1], len(self.strength))
+        if c.shells:
+
+            def draw(n):
+                return (self.wedge(random.random((n, 3))) @ c.reciprocal) * random.uniform(0.95, 1.03, (n, 1))
+
+            self.shells = Anywhere(c.shells, self.m, self.basis, self.radius, draw, self.each)
+            self.shells_D = assembled(self.U, c.spinor)
 
     def solve(self, k, slopes=False, common=False, fold=True):
         """Bands [momentum, band] (Hartree) at the momenta k (fractions, anywhere).
@@ -453,8 +447,14 @@ class Reduced:
                 some = k[i : i + TOGETHER]
                 x = terms_at(some, self.degree)
                 fock = None if self.fock is None else self.fock(terms_at(some, self.fock_degree))
+                if c.shells:
+                    P = self.shells(some)
+                    dP = self.shells.slopes(some) if slopes else None
             b, *db = _mixed(x[:, j], self.fit).reshape(-1, *self.shape)
             H = H0 + (b * self.strength) @ b.conj().T
+            if c.shells:
+                held = (P[j] @ self.shells_D) @ P[j].conj().T
+                H += held.real if self.real else held
             for a, y in zip(q, self.kinetic):
                 H += a * y
             H.flat[:: len(H) + 1] += q @ q / 2
@@ -476,6 +476,9 @@ class Reduced:
                     v[i, :, d] = q[d] + _inner(y, self.kinetic[d] @ y) + 2 * _inner(db[d].conj().T @ y, left)
                     if fock is not None:
                         v[i, :, d] += _inner(y, fock[d + 1, j] @ y)
+                    if c.shells:
+                        felt = self.shells_D @ (P[j].conj().T @ y)
+                        v[i, :, d] += 2 * _inner(dP[d, j].conj().T @ y, felt)
                 if self.long is not None:
                     v[i] += self.long.slopes(q, y)
                 if self.W is not None:

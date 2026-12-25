@@ -384,7 +384,7 @@ def _phonons(ph, npoints):
         use_tetrahedron_method=True,
         freq_min=0 if low > -0.01 else 1.02 * low,
         freq_max=1.02 * high,
-        freq_pitch=high / 400,
+        freq_pitch=max(high, -low) / 400,  # high alone would be negative where every mode is unstable
     )
     # modes below 0.01 THz are the three rigid shifts at Gamma: no thermal weight
     ph.run_thermal_properties(t_min=0, t_max=1000, t_step=10, cutoff_frequency=0.01)

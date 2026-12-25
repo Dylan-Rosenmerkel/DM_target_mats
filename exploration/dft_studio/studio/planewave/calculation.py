@@ -39,7 +39,8 @@ class Calculation:
     cell: rows, Angstrom. atoms: [(element, x, y, z)] in fractions of it. pseudos: {element: file}. cutoff, smearing: eV. kpts: grid of momenta.
     functional: a name in functionals.FUNCTIONALS or parts of libxc, 'GGA_X_WC+GGA_C_PBE'. accuracy: electrostatic energy of the last change of the
     density, eV per cell. cores: processors to use. spin_orbit: with spin-orbit coupling; the files of the heavy atoms must then be fully
-    relativistic. dispersion: ('d3bj' or 'd3zero', functional that it corrects) adds the attraction between distant atoms."""
+    relativistic. dispersion: ('d3bj' or 'd3zero', functional that it corrects) adds the attraction between distant atoms. hubbard: {element: (shell
+    such as '3d', U in eV)}, see hubbard.py."""
 
     def __init__(
         self,
@@ -54,6 +55,7 @@ class Calculation:
         cores=1,
         spin_orbit=False,
         dispersion=None,
+        hubbard=None,
     ):
         self.cell, self.symbols = np.array(cell, float), [a[0] for a in atoms]
         self.places = np.array([a[1:4] for a in atoms], float)
@@ -68,6 +70,7 @@ class Calculation:
         self.kpts = tuple(kpts)
         self.hybrid = self.functional.share is not None  # with exact exchange
         self.smearing, self.accuracy, self.dispersion = smearing / HARTREE, accuracy / HARTREE, dispersion
+        self.hubbard = {e: (shell, U / HARTREE) for e, (shell, U) in (hubbard or {}).items() if U}
         self.electrons = sum(p.z for p in self.kinds)
         self.holds = 1 if spin_orbit else 2  # electrons in a state
         self.filled = math.ceil(self.electrons / self.holds - 1e-9)
@@ -106,6 +109,7 @@ class Calculation:
             cutoff or self.cutoff,
             symmetry=like,
             spinor=self.spin_orbit if spinor is None else spinor,
+            U=self.hubbard,
         )
 
     def solve(self, crystal, kpts=None):
@@ -115,7 +119,7 @@ class Calculation:
         a small part of the time and leaves little to do."""
         if crystal.spinor and self.before is None:
             c = crystal
-            plain = Crystal(c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c)
+            plain = Crystal(c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c, U=c.U)
             self.say('first without spin-orbit coupling')
             self._solve(plain, kpts, max(self.accuracy, HEAD_START))
         return self._solve(crystal, kpts, self.accuracy)
@@ -198,7 +202,7 @@ class Calculation:
             return np.hstack([x, guess(p, count)]) if p.dimension > FULL else None
 
         def empty(p, x, F):
-            p.set(r['V'], r['W'], F)
+            p.set(r['V'], r['W'], F, r['U'])
             e = lowest(p, count, starts(p, x), tol)[0]
             p.forget()
             return e[filled]
@@ -213,7 +217,7 @@ class Calculation:
                 if metal or (shift is not None and level[i] - UNEVEN * shift > min(best, top + enough)):
                     break
                 p, F = r['points'][i], fock[i]
-                p.set(r['V'], r['W'], F)
+                p.set(r['V'], r['W'], F, r['U'])
                 known = r['states'][i][:, :filled], F
                 found = states_at(r['exchange'], p, count, starts(p, r['starts'][i]), tol, known=known)[0]
                 p.forget()
@@ -439,7 +443,9 @@ class Calculation:
         """The Hamiltonian of a ground state in a basis of its own states, for all momenta, but without the exact exchange."""
         if self.hybrid:
             more['seeds'] = r['exchange'].inside(Wedge(c), r['points'], r['states'])
-        return Reduced(c, r['V'], bands, r['W'], log=self.say, each=self.each, cores=self.cores, **more)
+        return Reduced(
+            c, r['V'], bands, r['W'], r['U'], log=self.say, each=self.each, cores=self.cores, **more
+        )
 
     def _exchange(self, b, r):
         """Adds the exact exchange to it. Its energies are known for the filled states at the momenta of the grid and show the error."""
@@ -680,7 +686,7 @@ class Calculation:
 
         def exact(i):
             p = Momentum(c, points[i])
-            p.set(r['V'], r['W'])
+            p.set(r['V'], r['W'], shells=r['U'])
             e, y, _ = lowest(p, n, None, 1e-5)
             if self.hybrid:
                 e = states_at(r['exchange'], p, n, y, 1e-5)[0]

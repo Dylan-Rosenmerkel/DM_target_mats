@@ -315,9 +315,9 @@ A cell with a low cutoff gains plane waves when it grows. The engine adds the pr
 
 ## Functionals
 
-LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, the van der Waals functionals and hybrids such as HSE06 and PBE0, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE, RPBE and PBE0 comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
+LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, the van der Waals functionals, a Hubbard U on d and f shells, and hybrids such as HSE06 and PBE0, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE, RPBE and PBE0 comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
 
-For silicon the energies of this engine and Quantum ESPRESSO agree within 0.001 meV per atom with PBE0 and within 0.02 meV with TPSS. With vdW-DF2 they differ by 0.1 meV and with rVV10 by 0.25 meV, because the programs compute the van der Waals term with different tables.
+For silicon the energies of this engine and Quantum ESPRESSO agree within 0.001 meV per atom with PBE0 and within 0.02 meV with TPSS. With a Hubbard U on the 3d shell they agree for GaAs, copper and TiO2 within 0.001 meV per atom, and the bands within 0.1 meV. With vdW-DF2 they differ by 0.1 meV and with rVV10 by 0.25 meV, because the programs compute the van der Waals term with different tables.
 
 GPAW treats the inner electrons differently, so a comparison with it tests the pseudopotentials as well. For Si, C, GaAs, MgO and LiF:
 
@@ -352,7 +352,7 @@ The times of Quantum ESPRESSO follow from its ground state and 100 of these mome
 
 ## What it cannot do
 
-- No magnetism and no Hubbard U. Use GPAW or Quantum ESPRESSO for these.
+- No magnetism. Use GPAW or Quantum ESPRESSO for magnets.
 - It uses the cores of one computer. For large cells the other programs are faster.
 `,
   },

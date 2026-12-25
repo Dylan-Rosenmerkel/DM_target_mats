@@ -113,27 +113,36 @@ class Momentum:
         self.kinetic = (((m + self.k) @ c.reciprocal) ** 2).sum(axis=1) / 2
         self.parts = 2 if c.spinor else 1
         self.dimension = self.parts * len(m)
-        self.B, self.D = projectors(c, m, self.k)
+        self.B, self.of_ions = projectors(c, m, self.k)
+        self.P = c.shells.projectors(m, (m + self.k) @ c.reciprocal) if c.shells else None
+        if c.shells:
+            self.B = np.hstack([self.B, self.P])
         if c.real_matrix:
-            self.B, self.D = np.hstack([self.B.real, self.B.imag]), scipy.linalg.block_diag(self.D, self.D)
+            self.B = np.hstack([self.B.real, self.B.imag])
         self.kind = np.dtype(float if c.real_matrix else complex)
         self.thin_kind = np.dtype(np.float32 if c.real_matrix else np.complex64)
-        self.thin_B, self.thin_D = (
-            np.asfortranarray(self.B.astype(self.thin_kind)),
-            self.D.astype(self.thin_kind),
-        )
+        self.thin_B = np.asfortranarray(self.B.astype(self.thin_kind))
+        self._strengths(c.shells.nothing() if c.shells else None)
         self.thin_kinetic = self.kinetic.astype(np.float32)[:, None]
-        self.spread = np.concatenate(
-            [np.einsum('ij,ij->i', self.B @ D, self.B.conj()).real for D in self._blocks(self.D)]
-        )
         self.transforms = {}
         self.local = self.exact = None
         self.fock = self.thin_fock = None
 
-    def set(self, V, W=None, fock=None):
+    def _strengths(self, shells):
+        """The strengths of all projectors, D, and what they add to the diagonal. shells: those of the orbitals with a Hubbard U, a matrix for each."""
+        D = assembled([self.of_ions, *shells], self.crystal.spinor) if shells else self.of_ions
+        self.D = scipy.linalg.block_diag(D, D) if self.crystal.real_matrix else D
+        self.thin_D = self.D.astype(self.thin_kind)
+        self.spread = np.concatenate(
+            [np.einsum('ij,ij->i', self.B @ D, self.B.conj()).real for D in self._blocks(self.D)]
+        )
+
+    def set(self, V, W=None, fock=None, shells=None):
         """Takes over the potential V(G), and W(G), the derivative of the energy by the kinetic energy of the electrons, if the functional has one:
-        the kinetic part of H is then -div (1 + W) grad / 2. fock: see feel()."""
+        the kinetic part of H is then -div (1 + W) grad / 2. fock: see feel(). shells: the potentials of the shells with a Hubbard U."""
         self.V, self.W = V, W
+        if shells is not None:
+            self._strengths(shells)
         kinetic = self.kinetic if W is None else self.kinetic * (1 + W[0].real)
         self.diagonal, self.fock = np.tile(kinetic, self.parts) + V[0].real + self.spread, None
         self.feel(fock)
@@ -387,13 +396,14 @@ def search(product, point, n, start, limit, rounds):
 
 class Mixer:
     """Pulay mixing of the density, with the error measured by its electrostatic energy. rho: [1, plane wave], or [2, plane wave] with the density of
-    the kinetic energy, whose error is that of the density it would have in an even gas, times the exchange energy between two such errors.
+    the kinetic energy, whose error is that of the density it would have in an even gas, times the exchange energy between two such errors. packed()
+    makes one row of numbers of it and the occupations of the shells with a Hubbard U.
 
     forget: steps whose error is this many times that of the best one are left out. With smeared occupations they belong to another filling of the
     levels, and the mixing assumes that all steps answer to the density in the same way."""
 
-    def __init__(self, crystal, share=0.7, screening=0.0, memory=8, forget=None):
-        g2 = crystal.g2
+    def __init__(self, crystal, share=0.7, screening=0.0, memory=8, forget=None, rows=1):
+        g2, self.rows, self.count = crystal.g2, rows, rows * len(crystal.g2)
         flat = (3 * np.pi**2 * crystal.electrons / crystal.volume) ** (
             2 / 3
         )  # Fermi momentum squared of an even gas
@@ -402,36 +412,53 @@ class Mixer:
                 np.where(g2 > 1e-10, 1 / np.maximum(g2, 1e-10), 0),
                 np.full(len(g2), 1 / (4 * flat * (0.3 * flat) ** 2)),
             ]
+        )[:rows].ravel()
+        self.step = (
+            share
+            * np.array(
+                [g2 / (g2 + screening**2) if screening else np.where(g2 > 1e-10, 1.0, 0), np.ones(len(g2))]
+            )[:rows].ravel()
         )
-        self.step = share * np.array(
-            [g2 / (g2 + screening**2) if screening else np.where(g2 > 1e-10, 1.0, 0), np.ones(len(g2))]
-        )
+        if crystal.shells:
+            cost = crystal.shells.weights() / (2 * np.pi * crystal.volume)
+            self.weight, self.step = (
+                np.append(self.weight, cost),
+                np.append(self.step, np.full(len(cost), share)),
+            )
         self.memory, self.forget, self.old, self.change = memory, forget, [], []
 
     def restart(self):
         """Forgets all steps: what they say about the answer of the electrons is no longer true."""
         self.old, self.change = [], []
 
-    def error(self, d):
-        return float((self.weight[: len(d)] * np.abs(d) ** 2).sum())
+    @staticmethod
+    def packed(rho, shells):
+        return np.append(rho.ravel(), shells)
 
-    def __call__(self, rho, new):
-        self.old.append(rho)
-        self.change.append(new - rho)
+    def unpacked(self, x):
+        """(rho, occupations of the shells)."""
+        return x[: self.count].reshape(self.rows, -1), x[self.count :].real
+
+    def error(self, d):
+        return float((self.weight * np.abs(d) ** 2).sum())
+
+    def __call__(self, x, change):
+        """The next one, from the last one and what the electrons made of it."""
+        self.old.append(x)
+        self.change.append(change)
         self.old, self.change = self.old[-self.memory :], self.change[-self.memory :]
         if self.forget:
             errors = [self.error(d) for d in self.change]
             keep = [i for i, x in enumerate(errors) if x <= self.forget * min(errors) or i == len(errors) - 1]
             self.old, self.change = [self.old[i] for i in keep], [self.change[i] for i in keep]
         n = len(self.old)
-        weight = self.weight[: len(rho)]
-        A = np.array([[np.vdot(a * weight, b).real for b in self.change] for a in self.change])
+        A = np.array([[np.vdot(a * self.weight, b).real for b in self.change] for a in self.change])
         scale = np.sqrt(np.maximum(A.diagonal(), 1e-300))
         M = np.ones((n + 1, n + 1))
         M[:n, :n], M[n, n] = A / scale[:, None] / scale, 0
         M[n, :n] = M[:n, n] = 1 / scale
         c = np.linalg.lstsq(M, np.eye(n + 1)[n], rcond=1e-14)[0][:n] / scale
-        step = self.step[: len(rho)] * (FIRST / SHARE if n == 1 else 1)
+        step = self.step * (FIRST / SHARE if n == 1 else 1)
         return sum(x * (r + step * d) for x, r, d in zip(c, self.old, self.change))
 
 
@@ -445,31 +472,38 @@ class Energy:
         self.core = c.from_atoms('core')
         self.coulomb = np.where(c.g2 > 1e-10, 4 * np.pi / np.maximum(c.g2, 1e-10), 0)
         self.core_kinetic = c.from_atoms('kinetic') if self.functional.tau else None
+        self.pieces = [(f, c.finer(x) if x > 1 else c.grid) for x, f in self.functional.by_grid()]
 
     def _exchange_correlation(self, rho):
-        """(energy per volume on the grid, potential on the density as V(G), potential on the density of the kinetic energy on the grid or None)."""
-        c, f = self.crystal, self.functional
+        """(energy of the cell, potential V(G) on the density, W(G) on the density of the kinetic energy or None). The density is known exactly at
+        the points of any grid. The integral over a functional of it is not, and some functionals need more points for it than others."""
+        c = self.crystal
         total = rho[0] + self.core
-        slope = np.array([c.real(1j * g * total) for g in c.G.T])
-        tau = c.real(rho[1] + self.core_kinetic) if f.tau else None
-        e, by_n, by_s, by_t = f(c.real(total), (slope**2).sum(axis=0), tau, c.cell)
-        V = c.waves(by_n)
-        for g, s in zip(c.G.T, slope):
-            V -= 1j * g * c.waves(2 * by_s * s)
-        return e, V, by_t
+        E, V, W = 0.0, np.zeros(len(total), complex), None
+        for f, grid in self.pieces:
+            slope = np.array([c.real(1j * g * total, grid) for g in c.G.T])
+            tau = c.real(rho[1] + self.core_kinetic, grid) if f.tau else None
+            e, by_n, by_s, by_t = f(c.real(total, grid), (slope**2).sum(axis=0), tau, c.cell)
+            E += c.volume * e.mean()
+            V += c.waves(by_n)
+            for g, s in zip(c.G.T, slope):
+                V -= 1j * g * c.waves(2 * by_s * s)
+            if by_t is not None:
+                W = c.waves(by_t) if W is None else W + c.waves(by_t)
+        return E, V, W
 
     def __call__(self, rho):
         """({local, hartree, xc} energies, potential V(G), its counterpart W(G) for the kinetic energy or None) for the density rho(G), a row, or two
         rows with the density of the kinetic energy."""
         c = self.crystal
         hartree = self.coulomb * rho[0]
-        e, xc, by_t = self._exchange_correlation(rho)
+        E, xc, W = self._exchange_correlation(rho)
         energies = {
             'local': c.volume * np.vdot(rho[0], self.local).real,
             'hartree': c.volume * np.vdot(rho[0], hartree).real / 2,
-            'xc': c.volume * e.mean(),
+            'xc': E,
         }
-        return energies, self.local + hartree + xc, None if by_t is None else c.waves(by_t)
+        return energies, self.local + hartree + xc, W
 
 
 def density_of(point, states, weights):
@@ -511,6 +545,7 @@ START = (
     'waves',
     'starts',
     'occupations',
+    'shells',
 )  # what carried() needs of a ground state
 
 
@@ -599,6 +634,10 @@ def ground_state(
     rho *= c.electrons / (rho[0].real * c.volume)
     kinetic = kinetic or energy.functional.tau
     rho = np.array([rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho])
+    shells = c.shells
+    held = np.zeros(0)  # the occupations of the shells with a Hubbard U
+    if shells:
+        held = shells.free() if before is None else shells.carried(before['shells'], before['crystal'])
 
     def on_grid(count, f):
         """Sum over all states, [plane wave]. count: density_of or kinetic_of."""
@@ -607,27 +646,44 @@ def ground_state(
             boxes[p.size] = boxes.get(p.size, 0.0) + box.astype(float)
         return c.symmetrise(sum(c.waves(box) for box in boxes.values()))
 
-    def inside(V, W, rho):
+    def in_shells(f):
+        """The occupations of the shells with a Hubbard U."""
+        found = list(each(shells.of_state, [p.P for p in points], states, w[:, None] * f))
+        return shells.symmetrised([sum(x) for x in zip(*found)])
+
+    def inside(V, W, U, rho, held):
         """The energy of the electrons in the potentials."""
-        return c.volume * (np.vdot(V, rho[0]).real + (0 if W is None else np.vdot(W, rho[1]).real))
+        return c.volume * (np.vdot(V, rho[0]).real + (0 if W is None else np.vdot(W, rho[1]).real)) + (
+            shells.inside(U, held) if shells else 0
+        )
+
+    def of_density(rho, held):
+        """(parts of the energy, V, W, potentials of the shells)."""
+        parts, V, W = energy(rho)
+        if not shells:
+            return parts, V, W, None
+        parts['hubbard'], U = shells.energy(held)
+        return parts, V, W, U
 
     care = CARE_SPIN if c.spinor else CARE
-    mix = Mixer(c, SHARE, 0.8, memory=6, forget=300) if width else Mixer(c, SHARE)
-    parts, V, W = energy(rho)
+    mix = Mixer(c, SHARE, 0.8, 6, 300, len(rho)) if width else Mixer(c, SHARE, rows=len(rho))
+    parts, V, W, U = of_density(rho, held)
     levels = drawn = None
 
-    def reach(V, W):
+    def reach(V, W, U):
         """No level can move further than the potential changes at the point where it changes most (Weyl)."""
         if drawn is None:
             return math.inf
         by = np.abs(c.real(V - drawn[0])).max()
+        if shells:
+            by += max(np.linalg.norm(x - y, 2) for x, y in zip(U, drawn[2]))
         return by if W is None else by + c.cutoff * np.abs(c.real(W - drawn[1])).max()
 
     for step in range(rounds):
         limit = max(1e-8, min(TOP, care * math.sqrt(error)))
 
-        def states_at(p, start, F, V=V, W=W, limit=limit, first=step == 0):
-            p.set(V, W, F)
+        def states_at(p, start, F, V=V, W=W, U=U, limit=limit, first=step == 0):
+            p.set(V, W, F, U)
             if first and start is not None and p.dimension > FULL:
                 # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
                 start = np.hstack([start, guess(p, bands)])
@@ -637,29 +693,33 @@ def ground_state(
 
         e, starts, products = zip(*each(states_at, points, starts, fock or [None] * len(k)))
         states = [x[:, :bands] for x in starts]
-        e, bound = np.array(e), 2 * limit + reach(V, W)
+        e, bound = np.array(e), 2 * limit + reach(V, W, U)
         if levels is not None and np.abs(e - levels).max() > bound:
             mix.restart()  # a state was found that had been missing until now
-        levels, drawn = e, (V, W)
+        levels, drawn = e, (V, W, U)
         f, level, extra = fill(e, w, c.electrons, width, smearing, c.holds)
         new = np.array(
             [on_grid(count, f) for count in ((density_of, kinetic_of) if kinetic else (density_of,))]
         )
         new[0] *= c.electrons / (new[0][0].real * c.volume)  # the rounding of single precision
-        error = mix.error(new - rho) * 2 * np.pi * c.volume
+        new_held = in_shells(f) if shells else held
+        change = mix.packed(new - rho, new_held - held)
+        error = mix.error(change) * 2 * np.pi * c.volume
         single = float((w[:, None] * f * e).sum())
         if log:  # energy functional of Harris and Foulkes: needs only the old density
-            total = single - inside(V, W, rho) + sum(parts.values()) + c.ewald + extra + pull[0] + add
+            total = (
+                single - inside(V, W, U, rho, held) + sum(parts.values()) + c.ewald + extra + pull[0] + add
+            )
             log(step + 1, total, error, sum(products))
         if error < tol and limit < 4 * care * math.sqrt(tol):
             break
         if limit > BLIND * care * math.sqrt(max(error, tol)):
             continue  # the states had hardly moved, so this change says nothing about the density: once more, and closer
-        rho = mix(rho, new)
-        parts, V, W = energy(rho)
+        rho, held = mix.unpacked(mix(mix.packed(rho, held), change))
+        parts, V, W, U = of_density(rho, held)
     # the energy functional of Kohn and Sham at the new density
-    single -= inside(V, W, new)
-    parts, V_new, W_new = energy(new)
+    single -= inside(V, W, U, new, new_held)
+    parts, V_new, W_new, U_new = of_density(new, new_held)
     total = single + sum(parts.values()) + c.ewald + extra + pull[0] + add
     return {
         'energy': total,
@@ -673,6 +733,8 @@ def ground_state(
         'V': V_new,
         'V_used': V,
         'W': W_new,
+        'U': U_new,
+        'shells': new_held,
         'fock': fock,
         'density': new[0],
         'kinetic': new[1] if kinetic else None,

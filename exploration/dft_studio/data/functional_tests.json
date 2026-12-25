@@ -431,6 +431,11 @@
    "ok": true,
    "gap": 1.494,
    "seconds": 35.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 1.273,
+   "seconds": 32.0
   }
  },
  "HSE06": {
@@ -443,6 +448,11 @@
    "ok": true,
    "gap": 1.436,
    "seconds": 44.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 1.211,
+   "seconds": 47.2
   }
  },
  "B3LYP": {
@@ -455,6 +465,11 @@
    "ok": true,
    "gap": 2.115,
    "seconds": 32.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 1.856,
+   "seconds": 59.1
   }
  },
  "PBE0": {
@@ -467,6 +482,11 @@
    "ok": true,
    "gap": 2.198,
    "seconds": 56.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 1.899,
+   "seconds": 44.0
   }
  },
  "PBE+D2": {
@@ -500,6 +520,11 @@
    "ok": true,
    "gap": 7.369,
    "seconds": 98.1
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 6.634,
+   "seconds": 47.0
   }
  },
  "rev-vdW-DF2": {
@@ -512,6 +537,11 @@
    "ok": true,
    "gap": 0.505,
    "seconds": 10.5
+  },
+  "gpaw": {
+   "ok": true,
+   "gap": 0.675,
+   "seconds": 8.5
   }
  },
  "optB86b-vdW": {
@@ -524,6 +554,11 @@
    "ok": true,
    "gap": 0.532,
    "seconds": 8.5
+  },
+  "gpaw": {
+   "ok": true,
+   "gap": 0.698,
+   "seconds": 7.5
   }
  },
  "rVV10": {
@@ -562,6 +597,11 @@
    "ok": true,
    "gap": 1.322,
    "seconds": 2.0
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 1.653,
+   "seconds": 68.1
   }
  },
  "PBEsol+U": {
@@ -569,6 +609,16 @@
    "ok": true,
    "gap": 1.476,
    "seconds": 6.5
+  },
+  "builtin": {
+   "ok": true,
+   "gap": 1.469,
+   "seconds": 50.0
+  },
+  "gpaw": {
+   "ok": true,
+   "gap": 1.183,
+   "seconds": 5.0
   }
  },
  "PBE+rVV10L": {

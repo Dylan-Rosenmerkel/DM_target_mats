@@ -8,6 +8,7 @@ import re
 
 import numpy as np
 from scipy.interpolate import CubicSpline
+from scipy.spatial.transform import Rotation
 from scipy.special import erf, spherical_jn
 
 REACH = 10.0  # bohr: beyond this the local part is a pure Coulomb tail (the value of Quantum ESPRESSO)
@@ -60,6 +61,28 @@ class Pseudo:
         self.mesh = far[0] + 1 if len(far) else len(self.r)
         self.mesh -= (self.mesh + 1) % 2
         self.tables = {}
+        self.orbitals = self._orbitals(text)
+
+    def _orbitals(self, text):
+        """[(name such as '3D', l, electrons, r R(r))] of the states of the free atom. Those with j = l + 1/2 and j = l - 1/2 become one, their average."""
+        found = {}
+        for number, head, body in re.findall(r'<PP_CHI\.(\d+)\s(.*?)>(.*?)</PP_CHI\.\1>', text, re.S):
+            a = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', head))
+            l, count, name = int(a['l']), float(a['occupation']), a['label'].strip().upper()
+            if count < 0:  # not a bound state
+                continue
+            share = 1.0
+            if self.spin_orbit:
+                j = float(re.search(rf'<PP_RELWFC\.{number}\s[^>]*?jchi="\s*([\d.]+)', text)[1])
+                share = (l + 1 if j > l else l) / (2 * l + 1)
+            _, _, n, f = found.get(name, (name, l, 0.0, 0.0))
+            found[name] = name, l, n + count, f + share * np.array(body.split(), float)
+        return list(found.values())
+
+    def orbital(self, i, q):
+        """int r^2 R(r) j_l(qr) dr of a state of the free atom."""
+        _, l, _, f = self.orbitals[i]
+        return self._table(f'orbital{i}', lambda x: self._transform(f * self.r, l, x, self.mesh), q)
 
     @staticmethod
     def _numbers(text, tag):
@@ -149,6 +172,16 @@ def spin_orbit(l):
         real[2 * n, [l + n, l - n]] = np.array([(-1) ** n, -1]) / (1j * np.sqrt(2))
     pauli = np.array([[[0, 1], [1, 0]], [[0, -1j], [1j, 0]], [[1, 0], [0, -1]]])
     return sum(np.kron(s, real.conj() @ x @ real.T) for s, x in zip(pauli, L))
+
+
+def spin_turn(R):
+    """What a rotation or a rotation with inversion [3, 3] (Cartesian) does to a spinor: exp(-i angle axis.sigma / 2), [2, 2]."""
+    R = R * np.sign(np.linalg.det(R))
+    turn = Rotation.from_matrix(R).as_rotvec()
+    angle = np.linalg.norm(turn)
+    x, y, z = turn / angle if angle > 1e-9 else np.zeros(3)
+    sigma = np.array([[z, x - 1j * y], [x + 1j * y, -z]])
+    return np.cos(angle / 2) * np.eye(2) - 1j * np.sin(angle / 2) * sigma
 
 
 def harmonics(l, v):
