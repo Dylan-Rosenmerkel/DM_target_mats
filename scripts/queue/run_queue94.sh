@@ -164,5 +164,8 @@ hse hse_films/InAs_GaP_III_onGaP2 --film InAs --wet GaP --start GaP --ns 2 --nb 
 # 2026-12-25 12:4x UTC: the squeezed InAs film has its own valence top 0.41 eV above Ev(Si) (relaxed InAs: 0.10 below), and it mixes into the "level" of the three InAs runs: upper limits only.
 # Squeezed InP has its top at -0.18 eV, close to relaxed InAs, so it is the better stand-in; what it lacks is the arsenic next to the gallium plane. That one plane is added here. (Boron spacer dropped: same problem.)
 job mixed001 InP_GaP_III_onGaP_afterInAs $M --X InP --side III --wet GaP --start GaP --after InAs --min-gap 0.01; states mixed001/InP_GaP_III_onGaP_afterInAs
-geline
+# 2026-12-25 13:3x UTC: one arsenic plane lifts the level under InP from +0.15 to +0.24 eV: the film matters more than its valence top alone says. These films hold 4 metal planes, so their own top is
+# quantum confined 0.5 eV deep. A film twice as thick (8 metal planes) with that arsenic plane is the closest stand-in for relaxed InAs: first on the spacer (the recipe), then on one gallium plane.
+job mixed001 InP_GaP_III_onGaP2_afterInAs_nb17 $M --X InP --side III --wet GaP --start GaP --ns 2 --after InAs --nb 17 --min-gap 0.01; states mixed001/InP_GaP_III_onGaP2_afterInAs_nb17
+job mixed001 InP_GaP_III_onGaP_afterInAs_nb17 $M --X InP --side III --wet GaP --start GaP --after InAs --nb 17 --min-gap 0.01; states mixed001/InP_GaP_III_onGaP_afterInAs_nb17
 log "queue 94 finished"
