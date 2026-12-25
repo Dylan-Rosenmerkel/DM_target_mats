@@ -315,7 +315,7 @@ The reason: the exact potential jumps by a constant when one electron is added, 
 
 ## What helps
 
-- **TB09** (modified Becke-Johnson): a potential fitted to gaps. Costs little more than PBE. Typical error 0.1 to 0.2 eV. It has no energy, so it cannot relax structures, and it fails when the cell contains empty space.
+- **TB09** (modified Becke-Johnson): a potential fitted to gaps. Costs little more than PBE. Typical error 0.1 to 0.2 eV. It has no energy, so it cannot relax structures, and it often fails to settle when the cell contains empty space, as for a single layer.
 - **HSE06**: a quarter of exact exchange at short distance. Typical error 0.2 to 0.3 eV. Works for energies, structures and defects too.
 - **GLLB-SC**: estimates the jump explicitly. Quick, uneven quality.
 - **GW**: computes the energy it takes to add or remove one electron, instead of fitting it. Typical error 0.1 to 0.3 eV, no parameter. A hundred times the cost of PBE, so for small cells. It needs its own test of k-points, cutoff and empty bands; Studio extrapolates the last two.

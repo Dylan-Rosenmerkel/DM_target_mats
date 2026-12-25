@@ -6,6 +6,7 @@ import os
 import runpy
 import shutil
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -336,3 +337,15 @@ def test_atoms_come_to_rest_first():
         )[0]
     )
     assert workflow.displaced(bulk('Si'), [3, 3, 3]) == 1
+
+
+def test_a_vibration_without_a_partner_does_not_conduct_forever():
+    """Two momenta, one vibration each. The second finds no collision on the mesh, and its rate is a rounding error instead of zero."""
+    k = SimpleNamespace(
+        gamma=[[[[0.01], [1e-47]]]],
+        gamma_isotope=[[[0.001], [1e-33]]],
+        mode_kappa=[[[[[8.0, 8, 8, 0, 0, 0]], [[1e33, 1e33, 1e33, 0, 0, 0]]]]],
+        mesh_numbers=[2, 2, 2],
+    )
+    assert heat_flow.simple_solution(k, False)[0] == pytest.approx([1, 1, 1, 0, 0, 0])
+    assert heat_flow.lifetimes(k, 0).ravel() == pytest.approx([1 / (4 * math.pi * 0.011), 0])

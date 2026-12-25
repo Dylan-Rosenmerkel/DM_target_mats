@@ -120,6 +120,20 @@ def test_grey_tin_is_topological(work):
     assert r['topology']['nu'] == [1, 0, 0, 0]
 
 
+@pytest.mark.parametrize('goal', ['optics', 'tddft'])
+def test_the_response_starts_from_the_potential_of_tb09(work, si, goal):
+    """GPAW cannot read a TB09 ground state of its older code, and with GPAW's own mixing this one never settles."""
+    more = (
+        {'options': {'kernels': ['RPA'], 'nbands': 16, 'ecut_resp': 30, 'omegamax': 30}}
+        if goal == 'tddft'
+        else {}
+    )
+    r = run(si, goal, 'gpaw', functional='TB09', ecut=300, kpts=[4, 4, 4], **more)
+    assert r['results']['gap']['gap'] == pytest.approx(1.40, abs=0.03)
+    if goal == 'optics':  # three ways of handing the ground state over gave 14.284
+        assert r['results']['optics']['directions']['x']['eps1'][0] == pytest.approx(14.3, abs=0.5)
+
+
 def test_gw_opens_the_gap(work, si):
     options = {'points': 'edges', 'ecut_gw': 40, 'extrapolate': False, 'npoints': 20}
     r = calculate(si, 'gw', 'gpaw', kpts=[2, 2, 2], options=options)

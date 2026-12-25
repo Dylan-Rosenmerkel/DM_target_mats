@@ -35,6 +35,7 @@ SAME = 0.01  # the ratio of the two solutions is known when a finer mesh changes
 MEMORY = 2e9  # bytes for the matrix of all collisions
 LOST = -0.1  # THz: a crystal with slower vibrations than this falls out of its shape
 MEV = 4.135667696  # meV of 1 THz
+NEVER = 1e-20  # THz: a smaller rate of collisions is a zero with rounding errors
 
 
 def progress(label, left=1):
@@ -107,7 +108,7 @@ def halves(ph, shaken, reach):
         some = dict(shaken, **{k: shaken[k][part] for k in ('displacements', 'forces')})
         p = with_springs(ph, three_atoms(ph, some, reach))
         p.mesh_numbers = float(LENGTHS[0])
-        out.append(np.array(solve(p, False, [T[ROOM]]).kappa)[0, 0, :3].tolist())
+        out.append(simple_solution(solve(p, False, [T[ROOM]]), False)[0, :3].tolist())
     return out
 
 
@@ -118,15 +119,29 @@ def solve(p, exact, temperatures=T):
     return p.thermal_conductivity
 
 
+def rates(k):
+    """How often every vibration collides, as half the width of its line, THz [temperature, momentum, band]. 0 for one that finds no partner on this mesh."""
+    rate = np.array(k.gamma)[0] + np.array(k.gamma_isotope)[0]
+    return np.where(rate > NEVER, rate, 0)
+
+
 def lifetimes(k, i):
     """Mean time between the collisions of every vibration at temperature number i, ps; 0 for one that never collides."""
-    rate = np.array(k.gamma)[0, i] + np.array(k.gamma_isotope)[0]  # half width, THz
+    rate = rates(k)[i]
     return np.where(rate > 0, 1 / (4 * np.pi * np.where(rate > 0, rate, 1)), 0)
+
+
+def simple_solution(k, exact):
+    """xx yy zz yz xz xy at every temperature, W/(m K). phono3py leaves out vibrations without any collision, but not those whose zero carries a
+    rounding error: a single one of them conducts 1e30 W/(m K)."""
+    parts = np.array(k.mode_kappa_RTA if exact else k.mode_kappa)[0]
+    return np.where(rates(k)[..., None] > 0, parts, 0).sum((1, 2)) / np.prod(k.mesh_numbers)
 
 
 def modes(k, cold):
     """Every vibration: energy, time between collisions at room temperature and at absolute zero, way between them, its share of the flow of heat."""
-    life, part = lifetimes(k, ROOM), np.array(k.mode_kappa)[0, ROOM][:, :, :3]
+    life = lifetimes(k, ROOM)
+    part = np.where(life[..., None] > 0, np.array(k.mode_kappa)[0, ROOM][:, :, :3], 0)
     way = np.linalg.norm(np.array(k.group_velocities), axis=2) * life / 10  # nm
     e = np.array(k.frequencies) * MEV
     return {
@@ -210,7 +225,7 @@ def main(reach, minutes):
         begun = time.time()
         k, whole = solve(p, exact), exact
         took[exact] = points, time.time() - begun
-        simple = np.array(k.kappa_RTA if exact else k.kappa)[0]  # xx yy zz yz xz xy, W/(m K)
+        simple = simple_solution(k, exact)
         if exact:
             last, ratio = ratio, np.array(k.kappa)[0][:, :3] / simple[:, :3]
             settled = bool(out['ratio']) and np.abs(ratio - last)[ROOM].max() < SAME

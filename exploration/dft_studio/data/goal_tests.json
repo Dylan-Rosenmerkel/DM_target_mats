@@ -116,6 +116,13 @@
     "result": "dielectric constant (electronic) 22.4 ",
     "seconds": 3.5
    }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "dielectric constant (electronic) 14.3",
+    "seconds": 7.0
+   }
   }
  },
  "bands": {
@@ -631,6 +638,20 @@
     "result": "mass of electrons 0.29, of holes 0.32",
     "seconds": 11.0
    }
+  },
+  "TB09": {
+   "gpaw": {
+    "ok": true,
+    "result": "mass of electrons 0.31, of holes 0.41",
+    "seconds": 11.0
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "mass of electrons 0.3, of holes 1.6",
+    "seconds": 12.5
+   }
   }
  },
  "dfpt": {
@@ -782,7 +803,15 @@
    }
   }
  },
- "tc": {},
+ "tc": {
+  "PBE": {
+   "qe": {
+    "ok": true,
+    "result": "coupling 0.38, Tc 0.89 K",
+    "seconds": 18.1
+   }
+  }
+ },
  "phonons": {
   "LDA": {
    "qe": {
@@ -796,12 +825,22 @@
     "ok": true,
     "result": "highest frequency 72.5 meV",
     "seconds": 2.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "highest frequency 72.8 meV",
+    "seconds": 2.0
    }
   },
   "PBEsol": {
    "qe": {
     "ok": true,
     "result": "highest frequency 72.3 meV",
+    "seconds": 2.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "highest frequency 72.4 meV",
     "seconds": 2.5
    }
   },
@@ -845,6 +884,11 @@
     "ok": true,
     "result": "highest frequency 72.3 meV",
     "seconds": 3.0
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "highest frequency 72.5 meV",
+    "seconds": 2.0
    }
   },
   "PBE+D3zero": {
@@ -894,6 +938,11 @@
     "ok": true,
     "result": "highest frequency 72.4 meV",
     "seconds": 152.2
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "highest frequency 72.7 meV",
+    "seconds": 2.5
    }
   },
   "optB86b-vdW": {
@@ -1015,6 +1064,11 @@
     "ok": true,
     "result": "bulk modulus 120 GPa",
     "seconds": 14.1
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "bulk modulus 122 GPa",
+    "seconds": 5.5
    }
   },
   "PBEsol": {
@@ -1022,6 +1076,11 @@
     "ok": true,
     "result": "bulk modulus 119 GPa",
     "seconds": 14.6
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "bulk modulus 119 GPa",
+    "seconds": 7.0
    }
   },
   "WC": {
@@ -1064,6 +1123,11 @@
     "ok": true,
     "result": "bulk modulus 113 GPa",
     "seconds": 21.6
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "bulk modulus 114 GPa",
+    "seconds": 5.5
    }
   },
   "PBE+D3zero": {
@@ -1106,6 +1170,11 @@
     "ok": true,
     "result": "bulk modulus 118 GPa",
     "seconds": 587.6
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "bulk modulus 122 GPa",
+    "seconds": 7.5
    }
   },
   "rev-vdW-DF2": {
@@ -1241,6 +1310,11 @@
     "ok": true,
     "result": "a 5.6153 A, B 79 GPa",
     "seconds": 3.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "a 5.6193 A, B 81 GPa",
+    "seconds": 4.5
    }
   },
   "PBEsol": {
@@ -1248,6 +1322,11 @@
     "ok": true,
     "result": "a 5.5923 A, B 82 GPa",
     "seconds": 3.0
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "a 5.5853 A, B 85 GPa",
+    "seconds": 5.5
    }
   },
   "RPBE": {
@@ -1262,6 +1341,20 @@
     "ok": true,
     "result": "a 5.6288 A, B 77 GPa",
     "seconds": 3.5
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "a 5.5866 A, B 74 GPa",
+    "seconds": 4.5
+   }
+  },
+  "vdW-DF-cx": {
+   "gpaw": {
+    "ok": true,
+    "result": "a 5.6014 A, B 84 GPa",
+    "seconds": 5.5
    }
   }
  },
@@ -1293,6 +1386,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 8.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 6.5
    }
   },
   "PBEsol": {
@@ -1305,6 +1403,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 10.5
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 9.0
    }
   },
   "RPBE": {
@@ -1404,6 +1507,11 @@
     "ok": true,
     "result": "atoms moved by 0.043 A",
     "seconds": 107.1
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "atoms moved by 0.043 A",
+    "seconds": 7.0
    }
   },
   "optB88-vdW": {
@@ -1525,6 +1633,11 @@
     "ok": true,
     "result": "cutoff 300 eV or more",
     "seconds": 3.0
+   },
+   "gpaw": {
+    "ok": true,
+    "result": "cutoff 300 eV or more",
+    "seconds": 3.5
    }
   },
   "PBEsol": {
@@ -1546,6 +1659,241 @@
     "ok": true,
     "result": "cutoff 300 eV or more",
     "seconds": 2.0
+   }
+  }
+ },
+ "adsorb": {
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "on top of C, -0.44 eV",
+    "seconds": 10.5
+   }
+  }
+ },
+ "facets": {
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "lowest face (111), 1.45 J/m\u00b2",
+    "seconds": 13.0
+   }
+  },
+  "PBEsol": {
+   "gpaw": {
+    "ok": true,
+    "result": "lowest face (111), 1.39 J/m\u00b2",
+    "seconds": 17.5
+   }
+  }
+ },
+ "barrier": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "barrier 0.26 eV",
+    "seconds": 15.5
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "barrier 0.26 eV",
+    "seconds": 16.0
+   }
+  }
+ },
+ "slab": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "ionisation potential 4.45 eV",
+    "seconds": 6.5
+   }
+  }
+ },
+ "dynamics": {
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "503 K for 0.1 ps, DFT asked 13 times",
+    "seconds": 7.5
+   }
+  },
+  "PBEsol": {
+   "gpaw": {
+    "ok": true,
+    "result": "516 K for 0.1 ps, DFT asked 13 times",
+    "seconds": 9.5
+   }
+  },
+  "vdW-DF-cx": {
+   "gpaw": {
+    "ok": true,
+    "result": "512 K for 0.1 ps, DFT asked 13 times",
+    "seconds": 10.5
+   }
+  },
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "507 K for 0.1 ps, DFT asked 13 times",
+    "seconds": 7.5
+   }
+  }
+ },
+ "stability": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "stable, formation energy -1.77 eV/atom",
+    "seconds": 9.0
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "stable, formation energy -1.91 eV/atom",
+    "seconds": 9.0
+   }
+  }
+ },
+ "stm": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "relief 45 pm at \u22121\u00a0V",
+    "seconds": 3.0
+   }
+  }
+ },
+ "berry": {
+  "PBE": {
+   "qe": {
+    "ok": true,
+    "result": "no curvature, by symmetry",
+    "seconds": 19.6
+   }
+  }
+ },
+ "heat": {
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "a = 5.620 A at 300 K, +12.2 ppm/K",
+    "seconds": 10.5
+   }
+  },
+  "PBEsol": {
+   "gpaw": {
+    "ok": true,
+    "result": "a = 5.599 A at 300 K, +5.1 ppm/K",
+    "seconds": 14.0
+   }
+  },
+  "vdW-DF-cx": {
+   "gpaw": {
+    "ok": true,
+    "result": "a = 5.616 A at 300 K, +5.1 ppm/K",
+    "seconds": 15.0
+   }
+  },
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "a = 5.634 A at 300 K, +5.2 ppm/K",
+    "seconds": 10.5
+   }
+  }
+ },
+ "defect": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "level (+1/0) 0.235 eV",
+    "seconds": 15.5
+   }
+  }
+ },
+ "edges": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "(110) surface: states in the gap",
+    "seconds": 13.5
+   }
+  }
+ },
+ "plasmon": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "plasmon at 25.0 eV",
+    "seconds": 3.0
+   }
+  }
+ },
+ "interface": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "valence band offset 0.741 eV",
+    "seconds": 8.5
+   }
+  }
+ },
+ "ribbon": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "opposite edge moments, gap 0.91 eV",
+    "seconds": 38.0
+   }
+  }
+ },
+ "magnetic": {
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "ferromagnet, orders at 1340 to 1840 K",
+    "seconds": 6.0
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "ferromagnet, orders at 2360 to 3250 K",
+    "seconds": 5.5
+   }
+  }
+ },
+ "conduct": {
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "44.9 W/(m K)",
+    "seconds": 44.0
+   }
+  },
+  "PBEsol": {
+   "gpaw": {
+    "ok": true,
+    "result": "44.8 W/(m K)",
+    "seconds": 44.5
+   }
+  },
+  "PBE": {
+   "gpaw": {
+    "ok": true,
+    "result": "46.6 W/(m K)",
+    "seconds": 44.0
+   }
+  },
+  "vdW-DF-cx": {
+   "gpaw": {
+    "ok": true,
+    "result": "45.6 W/(m K)",
+    "seconds": 44.5
    }
   }
  }

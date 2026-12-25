@@ -160,6 +160,15 @@ def flat_axes(at, goal):
     return empty if len(empty) < 3 else []
 
 
+EMPTY_CELL = 'TB09 is made for crystals that fill their cell. With empty space most runs never settle: of the two single layers tried, MoS2 worked in cells up to 13 A high (gap 1.80 eV in all of them), BN in none. Use PBE or HSE06 if it stops.'
+
+
+def hollow(at, goal, slab=False):
+    """Whether part of the cell is empty: a molecule, a ribbon, a single layer, a slab. TB09 averages |grad n|/n over the whole cell, and the few
+    electrons far from the atoms make that average, and with it the potential, jump from step to step (speed/README.md)."""
+    return slab or goal in M.SLABS or bool(S.empty_axes(at))
+
+
 def spacing_factor(kind, metal, goal):
     """How much wider than for a plain ground state of a semiconductor the k-point spacing may be, or how much narrower it must be.
 
@@ -275,6 +284,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     metal = gap is not None and gap < 1e-3
     narrow = gap is not None and 1e-3 <= gap < NARROW
     kind, layer = character(at, slab or goal == 'ribbon')
+    empty = hollow(at, goal, slab)
     vdw = {
         'layered': f'Layered crystal (empty gap of {layer} A between layers): PBE misses the attraction between the layers, so use a van der Waals functional.',
         'molecular': 'Separate molecules held together by weak forces. Plain PBE lets such crystals fall apart, so a van der Waals term is needed.',
@@ -308,7 +318,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             f = 'PBE'
             say(
                 'functional',
-                'PBE for the first look and for band shapes. Then repeat the ground state with TB09 or HSE06 for the size of the gap.',
+                f'PBE for the first look and for band shapes. Then repeat the ground state with {"" if empty else "TB09 or "}HSE06 for the size of the gap.',
             )
     elif goal in ('relax', 'eos', 'phonons', 'heat', 'conduct', 'elastic', 'dynamics'):
         if vdw:
@@ -324,18 +334,17 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
                 "PBEsol gives the best lattice constants per unit of computer time in this project's tests (Si +0.14 %, GaAs +0.13 %), and good lattices give good vibrations and stiffness.",
             )
     elif goal == 'optics':
-        f = 'TB09'
+        f = 'PBE' if metal or empty else 'TB09'
         say(
             'functional',
-            'TB09 opens the gap to a realistic value, so the absorption starts at the right energy.',
+            'PBE: a metal has no gap that needs correcting.'
+            if metal
+            else 'PBE. Its gap comes out too small. TB09, the usual choice for crystals, is not made for empty space around a molecule.'
+            if kind == 'molecule'
+            else 'PBE. Its gap comes out too small: give the true gap in the options and Studio shifts the empty bands to match it. TB09, the usual choice for crystals, often fails with empty space in the cell.'
+            if empty
+            else 'TB09 opens the gap to a realistic value, so the absorption starts at the right energy.',
         )
-        if kind == 'molecule':
-            f = 'PBE'
-            R.pop()
-            say(
-                'functional',
-                'TB09 has no meaning with empty space around the molecule, so PBE is used. The gap comes out too small.',
-            )
     elif goal == 'tddft':
         f = 'PBE'
         say(
@@ -379,7 +388,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         )
     elif goal == 'transport':
         # silicon has a small gap too, but its electrons and holes sit at different momenta, too far apart to repel each other
-        small = not metal and (gap is None or gap < (0.9 if len(els) == 1 else 1.6)) and not localized
+        small = not (metal or localized or empty) and (gap is None or gap < (0.9 if len(els) == 1 else 1.6))
         f = 'PBE+U' if localized else 'TB09' if small else 'PBE'
         say(
             'functional',
@@ -393,7 +402,8 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         f = 'PBE'
         say(
             'functional',
-            'PBE first. It makes gaps too small and so finds too many topological insulators: when the result says that the margin is small, repeat with HSE06, or TB09 for a crystal with a centre of inversion.',
+            'PBE first. It makes gaps too small and so finds too many topological insulators: when the result says that the margin is small, repeat with HSE06'
+            + ('.' if empty else ', or TB09 for a crystal with a centre of inversion.'),
         )
     elif goal == 'magnetic':
         f = 'PBE+U' if localized else 'PBE'
@@ -704,6 +714,8 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
             )
         elif r['id'] == f:
             fit, why = 'best', next(x['text'] for x in R if x['key'] == 'functional')
+        elif r['id'] == 'TB09' and empty:
+            fit, why = 'avoid', EMPTY_CELL
         elif r['id'] in ('HSE06', 'TB09', 'GLLB-SC') and goal == 'scf':
             fit, why = 'good', 'Good choice for the size of the gap.'
         elif r['id'] in ('HSE06', 'TB09') and goal == 'topology':

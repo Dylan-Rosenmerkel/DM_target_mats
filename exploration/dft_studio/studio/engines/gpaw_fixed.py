@@ -5,7 +5,7 @@ every point, and wrong for two groups:
 
 TB09    is computed by the older code inside GPAW, which sets up the potential again from the density. TB09 also depends on the kinetic-energy
         density, which it does not have then, and the bands move by up to 0.7 eV without a warning. CARRIED moves the finished potential into a
-        calculation of the newer code, which keeps it.
+        calculation of the newer code, which keeps it. The response needs it too: GPAW cannot read a file that the older code wrote with TB09.
 hybrids need the exchange with every occupied state on the grid. GPAW would take the states of the new momenta instead. EXCHANGE hands it those
         of the finished run. Hybrids whose exchange has an infinite range need LONG_RANGE too: the interaction between grid points.
 
@@ -130,14 +130,14 @@ def adapt(functional, text):
         functional['id'] in ('TB09', 'GLLB-SC') and 'spin_orbit(calc)' in text
     ):  # which GPAW has for the newer code only
         return CARRIED, text.replace('spin_orbit(calc)', 'spin_orbit(carried(calc))')
-    if functional['id'] == 'TB09' and ('.fixed_density(' in text or 'calc.dft' in text):
+    if functional['id'] == 'TB09' and any(x in text for x in ('.fixed_density(', 'calc.dft', "'gs.gpw'")):
         start = 'nspin = calc.get_number_of_spins()\n'
         if start not in text:
             raise ValueError('no ground state to take the potential from')
         return CARRIED, text.replace(
             start,
             start
-            + 'calc = carried(calc)                                          # to solve for other momenta in the same potential\n',
+            + 'calc = carried(calc)                                          # the same potential in the newer code of GPAW, for what follows\n',
             1,
         )
     return '', text

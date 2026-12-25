@@ -274,6 +274,10 @@ def script(job):
     extra = {}
     if p.get('U') and f.get('needs_U'):
         extra['setups'] = {e: f':{M.HUBBARD_L[e]},{float(u):g}' for e, u in p['U'].items() if e in els}
+    if f['id'] == 'TB09' and not p.get('spin'):
+        # GPAW's own mixing never settles for silicon at a third of the usual settings. This one does, and takes fewer steps in most crystals;
+        # with two spins it is the other way round
+        extra['mixer'] = {'backend': 'pulay', 'beta': 0.25, 'nmaxold': 3, 'weight': 1}
     others = (job.get('extra') or {}).get('references') or {}  # elements that a defect took out or put in
     inner = gpaw_inner.chosen({*els, *others}, f)
     for e, n in inner.items():

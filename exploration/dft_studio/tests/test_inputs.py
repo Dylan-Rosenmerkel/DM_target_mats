@@ -177,6 +177,31 @@ def test_impossible_requests_are_refused(si):
         workflow.prepare(q)
 
 
+@pytest.mark.parametrize('goal', ['bands', 'dos', 'optics', 'tddft', 'plasmon', 'transport', 'migdal'])
+def test_the_potential_of_tb09_is_carried_over_before_it_is_used(si, goal):
+    """GPAW reads neither the bands nor the file of a TB09 ground state correctly in its older code. It has to be handed to the newer code first."""
+    lines = workflow.prepare(request(si, goal, 'gpaw', functional='TB09'))[1]['files']['calc.py'].splitlines()
+    steps = [
+        x for x in lines if not x.startswith((' ', 'def ', '#'))
+    ]  # what the script does itself, without the functions it defines
+    handed = next(i for i, x in enumerate(steps) if x.startswith('calc = carried(calc)'))
+    uses = [
+        i for i, x in enumerate(steps) if any(k in x for k in ('.fixed_density(', 'calc.dft', "'gs.gpw'"))
+    ]
+    assert uses and min(uses) > handed
+
+
+def test_tb09_has_its_own_mixing(si):
+    """GPAW's own fails for silicon; with two spins it is the better one (speed/README.md)."""
+
+    def extra(**p):
+        text = workflow.prepare(request(si, 'scf', 'gpaw', **p))[1]['files']['calc.py']
+        return ast.literal_eval(re.search(r'^EXTRA = (.*)$', text, re.M)[1])
+
+    assert extra(functional='TB09')['mixer']['beta'] == 0.25
+    assert 'mixer' not in extra(functional='TB09', spin=True) and 'mixer' not in extra(functional='PBE')
+
+
 def test_recipes_fit_the_material(si, benzene):
     for r in workflow.RECIPES:
         at = benzene if 'molecule' in r.get('for', ()) else si

@@ -447,6 +447,11 @@
    "ok": true,
    "gap": 1.665,
    "seconds": 7.0
+  },
+  "gpaw": {
+   "ok": true,
+   "gap": 1.322,
+   "seconds": 2.0
   }
  },
  "PBEsol+U": {

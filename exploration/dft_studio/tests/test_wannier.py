@@ -303,14 +303,14 @@ def test_orbitals_that_lean_to_one_side_are_made_again(tmp_path):
         ({(4, 500): 0.6, (4, 0): 0.7, (0, 0): 0.5}, 3, [0, 0]),
         ({(4, 500): 0.7, (4, 0): 0.6, (0, 0): 0.8}, 3, [4, 0]),  # none is right: the best one
     ):
-        program.write_text(
-            f"""#!{sys.executable}
-import re
+        (tmp_path / 'instead.py').write_text(
+            f"""import re
 text = open('wannier.win').read()
 steps = tuple(int(re.search(rf'(?m)^{{x}} += (\\d+)$', text)[1]) for x in ('num_iter', 'dis_num_iter'))
 open('wannier_hr.dat', 'w').write({ {k: model(x, 0.5) for k, x in given.items()}!r}[steps])
 """
         )
+        program.write_text(f'#!/bin/sh\nexec "{sys.executable}" instead.py\n')  # the path may contain spaces
         program.chmod(0o755)
         (tmp_path / 'wannier.win').write_text('num_iter  = 4\ndis_num_iter = 500\ndis_froz_max = 9.0\n')
         (tmp_path / 'wannier_hr.dat').write_text(model(given[4, 500], 0.5))

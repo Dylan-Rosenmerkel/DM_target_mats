@@ -5,9 +5,11 @@ A run that ends is not yet a result: the numbers of different programs and funct
 import re
 
 import pytest
+from ase.build import molecule
 
+from studio import advisor, library, support, tools
 from studio import methods as M
-from studio import support
+from studio import structures as S
 from studio.files import data
 
 GAPS, GOALS = data('functional_tests'), data('goal_tests')
@@ -24,6 +26,55 @@ def test_nothing_is_offered_that_failed():
     failed = [x[:3] for x in TRIED if not x[3]['ok']]
     offered = [(f, g, e) for f, g, e in failed if e in support.possible(M.functional(f), g)]
     assert not offered
+
+
+def crystals():
+    """One of each kind that the advice tells apart: {name: (structure, what the page knows about its gap and unpaired electrons)}."""
+    ids = (
+        'cur-Si-diamond cur-GaAs-zincblende cur-NaCl-rocksalt cur-Al-fcc cur-Fe-bcc cur-NiO-rocksalt cur-Bi2Se3-tetradymite cur-Se-trigonalSe '
+        'cur-SrTiO3-perovskite prj-SrSn2As2 cur-MoS2-2H'
+    ).split()
+    out = {}
+    for i in ids:
+        r = library.get(i)
+        out[i] = S.primitive(S.from_dict(r)), {'gap': r.get('gap_exp'), 'unpaired': r.get('unpaired')}
+    out['one layer of MoS2'] = tools.monolayer(out['cur-MoS2-2H'][0], 12.0), {}
+    out['water'] = molecule('H2O', vacuum=5, pbc=True), {}
+    return out
+
+
+CRYSTALS = crystals()
+
+
+@pytest.mark.parametrize('goal', [g['id'] for g in M.GOALS])
+def test_all_that_is_recommended_was_tried(goal):
+    """TB09, the advice for the optics of semiconductors, stopped with an error for two days: nobody had recorded that it was never tried."""
+    never = {}
+    for name, (at, known) in CRYSTALS.items():
+        for quality in ('quick', 'standard', 'tight'):
+            p = advisor.advise(at, goal, quality, **known)['params']
+            if not any(x['ok'] for f, g, e, x in TRIED if (f, g, e) == (p['functional'], goal, p['engine'])):
+                never.setdefault((p['functional'], p['engine']), name)
+    assert not never
+
+
+def test_tb09_is_not_recommended_for_empty_space_and_metals():
+    layer, silicon, aluminium = (
+        CRYSTALS[x][0] for x in ('one layer of MoS2', 'cur-Si-diamond', 'cur-Al-fcc')
+    )
+
+    def said(at, p):
+        return [(x['level'], x['text']) for x in advisor.validate(at, p, 'optics')]
+
+    p = advisor.advise(silicon, 'optics', gap=1.17)['params']
+    assert p['functional'] == 'TB09' and not said(silicon, p)
+    assert advisor.advise(aluminium, 'optics', gap=0.0)['params']['functional'] == 'PBE'
+    for goal in ('optics', 'transport'):
+        assert advisor.advise(layer, goal, gap=1.4)['params']['functional'] == 'PBE'
+    assert advisor.advise(layer, 'scf')['functionals']['TB09']['fit'] == 'avoid'
+    assert [level for level, text in said(layer, dict(p, kpts=[8, 8, 1])) if 'With empty space' in text] == [
+        'warn'
+    ]
 
 
 def test_vasp_finds_bands_of_any_functional_in_one_run():
@@ -43,6 +94,8 @@ def test_programs_agree_on_the_gap_of_silicon():
     """On the same grid, with different treatments of the inner electrons. Hybrids of Quantum ESPRESSO once were off by more than 1 eV.
     The built-in engine gives the smallest gap in the whole zone, which lies up to 0.25 eV lower."""
     for f, v in GAPS.items():
+        if M.functional(f).get('needs_U'):
+            continue  # the same U acts on different shapes of the p orbital in GPAW and Quantum ESPRESSO
         same = {e: r['gap'] for e, r in v.items() if r['ok'] and e != 'builtin'}
         if len(same) < 2:
             continue

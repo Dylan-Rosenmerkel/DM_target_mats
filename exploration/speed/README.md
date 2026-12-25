@@ -115,6 +115,27 @@ cache, but **sizes above 8 atoms have not been measured**. None of the three pro
 Per step, r2SCAN costs 2.5 times and HSE06 about 470 times as much as PBE. Spin-orbit coupling makes a step of Quantum ESPRESSO 8 times as long. The constants are in `dft_studio/data/cost.json` and give the
 time estimates in DFT Studio. Many of these runs shared the machine with others, which is why the spread is wide.
 
+## 7. Mixing for TB09
+
+TB09 is a potential without an energy, and its strength follows the average of |∇n|/n over the whole cell. With GPAW's own mixing the
+density then often never settles: silicon failed at 6 of 14 combinations of cutoff, k-points and empty bands. The numbers are the steps
+until the density changes by less than 10⁻⁵, for primitive cells:
+
+| Crystal | GPAW's mixing | Pulay, 0.25, 3 steps of memory |
+|---|---|---|
+| Si, 300 / 450 / 500 eV | fails at some of them | 24 / 22 / 25 |
+| InP, PbTe, SrSn₂As₂ | 35, 29, 31 | 20, 28, 32 |
+| MoS₂, ZnO | 49, 58 | 44, 26 |
+| NaCl, LiF | 34, 40 | 51, 86 |
+| NiO with moments | 60 | fails |
+| Graphite | fails | fails |
+
+Where both settle the gaps agree to 0.001 eV. DFT Studio uses the second one, except with two spins.
+
+Empty space is a different trouble, and mixing does not cure it. A single layer of MoS₂ settles in cells 8 to 13 Å high, with the same gap of
+1.80 eV in all of them, and not in cells of 15 and 23 Å. A layer of BN did not settle at any of the four heights tried, 4 to 20 Å. Studio therefore recommends other
+functionals there.
+
 ## What was not measured
 
 - `composite.py` (adding up cheap calculations instead of one expensive one) is written but **has not been run**.
