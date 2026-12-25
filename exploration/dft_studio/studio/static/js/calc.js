@@ -2358,7 +2358,7 @@ class CalcPage {
             'button.primary',
             {
               onclick: () => {
-                d.files = files;
+                d.files = names.some(n => files[n] !== v.files[n]) ? files : null; // looked at is not changed
                 box.close();
                 this.review();
               },
