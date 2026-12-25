@@ -484,6 +484,8 @@ def job_action(q):
             write_json(os.path.join(d, 'state.json'), s)
             runner.tick()
         return runner.state(d)
+    if a == 'read':
+        return runner.read_again(d)
     if a == 'delete':
         s = runner.state(d)
         if s['status'] == 'running' or s['status'] == 'queued' and s.get('remote'):

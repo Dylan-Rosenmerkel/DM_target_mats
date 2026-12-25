@@ -425,7 +425,7 @@ def _end(c, j, s, code, end):
     log = runner._tail(os.path.join(d, 'wrapper.log'), 4000)
     if s['status'] == 'done':
         s['progress'] = 1.0
-        if not (job['params'].get('options') or {}).get('keep_files'):
+        if not (job['params'].get('options') or {}).get('keep_files') and not s.get('collect_error'):
             with contextlib.suppress(Trouble):  # the results are here; that is what counts
                 tidy(c, j)
     elif s['remote']['queue'] == 'lost':

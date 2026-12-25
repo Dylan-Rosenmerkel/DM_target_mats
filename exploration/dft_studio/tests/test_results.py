@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 
 import numpy as np
 import pytest
@@ -367,3 +368,34 @@ def test_the_shown_vibrations_are_waves_that_the_forces_carry():
             omega = m['freq_meV'] * 1e-3 * units._e / units._hbar  # 1/s
             spring = 28.085 * units._amu * omega**2 / units._e * 1e-20  # eV/A^2; 27 for the hardest vibration
             assert np.abs(force + spring * u).max() < 1e-3, (q, band)
+
+
+@pytest.mark.parametrize('part', ['trust', 'tables'])
+def test_an_error_in_the_checks_or_the_tables_leaves_the_results(monkeypatch, part):
+    whole = workflow.results('example-Si-phonons')
+    assert whole['sections'] and whole['trust'] and whole['tables']
+
+    def broken(*_):
+        raise ZeroDivisionError('no reason')
+
+    broken.__module__ = 'studio.analysis'
+    monkeypatch.setattr(analysis, 'STRICT', False)
+    monkeypatch.setattr(analysis, part, broken)
+    r = workflow.results('example-Si-phonons')
+    assert r['sections'] == whole['sections'] and 'analysis_error' not in r
+    assert 'analysis: ZeroDivisionError: no reason' in ' '.join(x['text'] for x in r['trust'])
+    assert r['tables'] == ([] if part == 'tables' else whole['tables'])
+
+
+def test_a_run_that_could_not_be_read_says_so(tmp_path, monkeypatch):
+    """In the list and on its page, instead of an empty page that looks finished."""
+    monkeypatch.setattr(config, 'JOBS', str(tmp_path))
+    d = tmp_path / '1224-000000-Si-scf'
+    shutil.copytree(runner.folder('example-Si-phonons'), d)
+    (d / 'results.json').unlink()
+    job = dict(read_json(str(d / 'job.json')), id=d.name)
+    write_json(str(d / 'job.json'), job)
+    write_json(str(d / 'state.json'), {'status': 'done', 'finished': 1.0, 'collect_error': 'KeyError: 1'})
+    row = next(x for x in workflow.listing() if x['id'] == d.name)
+    assert row['error'] == 'The results could not be read'
+    assert workflow.results(d.name)['state']['collect_error'] == 'KeyError: 1'

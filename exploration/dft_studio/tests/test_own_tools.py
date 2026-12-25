@@ -381,6 +381,43 @@ def test_the_push_along_a_vibration_carries_half_its_energy(monkeypatch):
         push_of(ph, 4)
 
 
+@pytest.mark.parametrize(('largest', 'points'), [(2.0, 5), (0.03, 14), (0.5, 1)])
+def test_the_gap_shifts_with_the_square_of_the_push(monkeypatch, largest, points):
+    """With a stand-in for GPAW: levels that move with the square of the push. For some steps np.linspace has no zero in the middle."""
+    monkeypatch.syspath_prepend(own_calculations.GALLERY)
+    from gap_and_vibration import push_of, run
+
+    earlier = own_tools.Run(os.path.join(config.EXAMPLES, 'example-Si-phonons'))
+    push = push_of(earlier.phonons(), 0)[1]
+    at = earlier.atoms
+
+    class Stand(EMT):
+        def get_ibz_k_points(self):
+            return np.zeros((1, 3))
+
+        def get_number_of_spins(self):
+            return 1
+
+        def get_eigenvalues(self, kpt=0, spin=0):
+            s = ((self.moved - at.positions) * push).sum() / (push**2).sum()
+            return np.array([-1.0, 0.0 + 0.02 * s**2, 1.0 - 0.03 * s**2, 2.0])
+
+        def get_homo_lumo(self):
+            return self.get_eigenvalues()[1:3]
+
+    def attach(moved, **_):
+        moved.calc = Stand()
+        moved.calc.moved = moved.positions.copy()
+        moved.get_potential_energy = lambda: 0.0
+        return moved.calc
+
+    out = run(at, attach, {'mode': 0, 'largest': largest, 'points': points}, lambda *_: None, earlier)
+    n, x = numbers(out), out['curves'][0]['x']
+    assert n['Move of the gap by this vibration at absolute zero'] == pytest.approx(-50, abs=1e-6)
+    assert n['Gap with the atoms in place'] == pytest.approx(1.0) and 0 in x
+    assert x[-1] == largest and len(x) == max(3, points // 2 * 2 + 1)
+
+
 def test_dft_can_start_from_a_finished_run():
     """The atoms are those of the finished run, whatever the page sent, and the file gets both."""
     base = 'example-Si-phonons'

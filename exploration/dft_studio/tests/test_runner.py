@@ -1,6 +1,8 @@
 """The life of a job, with a small Python script in place of a DFT program."""
 
+import ast
 import contextlib
+import glob
 import os
 import subprocess
 import sys
@@ -53,6 +55,60 @@ print(*sorted(late))
         'studio.runner._start',
     }
     assert set(out.stdout.split()) <= others
+
+
+def meanings(tree):
+    """Names that a module imports and that one of its functions, or a branch of it, uses for something else: {function: names}."""
+    imported = {
+        (a.asname or a.name).split('.')[0]
+        for n in tree.body
+        if isinstance(n, (ast.Import, ast.ImportFrom))
+        for a in n.names
+    }
+    out = {}
+    for part in (n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Lambda))):
+        names = [n for n in ast.walk(part) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
+        twice = {n.id for n in names} | {n.arg for n in ast.walk(part.args) if isinstance(n, ast.arg)}
+        if twice & imported:
+            out[getattr(part, 'name', 'lambda')] = twice & imported
+    return out
+
+
+def test_an_imported_name_has_one_meaning():
+    """Once, `S = {}` in the branch for elastic constants hid the module `S` in the branch for vibrations, which then lost its results."""
+    bad = 'import a as S\n\n\ndef f(x):\n    if x:\n        S = {}\n        return S\n    return S.b\n'
+    assert meanings(ast.parse(bad)) == {'f': {'S'}}
+    root = os.path.dirname(config.EXAMPLES)
+    files = [p for x in ('studio', 'app') for p in glob.glob(f'{root}/{x}/**/*.py', recursive=True)]
+    assert len(files) > 60
+    found = {}
+    for p in files:
+        with open(p, encoding='utf-8') as f:
+            found |= {f'{os.path.relpath(p, root)}: {k}': v for k, v in meanings(ast.parse(f.read())).items()}
+    assert found == {}
+
+
+def test_results_that_could_not_be_read_are_read_again(monkeypatch, tmp_path):
+    """The reason is shown, the working files stay, and a second attempt gives the results."""
+    d, job = str(tmp_path / 'run'), {'goal': 'scf', 'engine': 'qe', 'params': {'options': {}}, 'steps': []}
+    os.makedirs(d + '/tmp')
+    write_json(d + '/job.json', job)
+
+    def broken(*_):
+        raise KeyError('energy')
+
+    s = {'status': 'done', 'started': 1.0, 'finished': 3.0}
+    monkeypatch.setattr(runner, 'collected', broken)
+    runner.finish(d, job, s)
+    write_json(d + '/state.json', s)
+    assert s['collect_error'] == "KeyError: 'energy'" and os.path.isdir(d + '/tmp')
+    assert runner.read_again(d)['collect_error'] == "KeyError: 'energy'"
+
+    monkeypatch.setattr(runner, 'collected', lambda *_: {'energy_eV': -1.0})
+    assert 'collect_error' not in runner.read_again(d)
+    assert read_json(d + '/state.json') == {'status': 'done', 'started': 1.0, 'finished': 3.0}
+    assert read_json(d + '/results.json') == {'energy_eV': -1.0, 'finished': True, 'wall_s': 2.0}
+    assert not os.path.exists(d + '/tmp')
 
 
 def make(at, script, **job):

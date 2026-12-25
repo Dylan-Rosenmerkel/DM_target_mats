@@ -37,9 +37,8 @@ def push_of(vibrations, mode):
 
 def run(atoms, attach, options, progress, earlier):
     energy, push = push_of(earlier.phonons(), options['mode'])
-    steps = np.linspace(
-        -options['largest'], options['largest'], options['points'] // 2 * 2 + 1
-    )  # one of them is zero
+    half = max(1, options['points'] // 2)
+    steps = options['largest'] * np.arange(-half, half + 1) / half  # the one in the middle is zero
     bands = []
     for i, s in enumerate(steps):
         progress(i / len(steps), f'Push {s:+.2f}')
@@ -49,13 +48,13 @@ def run(atoms, attach, options, progress, earlier):
         moved.get_potential_energy()  # this is where the DFT runs
         k, spins = len(calc.get_ibz_k_points()), calc.get_number_of_spins()
         bands.append([[calc.get_eigenvalues(kpt=q, spin=x) for q in range(k)] for x in range(spins)])
-        if s == 0:
+        if i == half:
             homo, lumo = calc.get_homo_lumo()
     if lumo - homo < ALIKE:
         raise ValueError('This crystal has no gap.')
 
     e = np.array(bands)  # [step, spin, k, band]
-    rest = e[len(steps) // 2]
+    rest = e[half]
     top, bottom = np.abs(rest - homo) < ALIKE, np.abs(rest - lumo) < ALIKE
     mean = [x[bottom].mean() - x[top].mean() for x in e]
     split = [x[bottom].min() - x[top].max() for x in e]

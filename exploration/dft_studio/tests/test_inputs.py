@@ -8,6 +8,9 @@ import numpy as np
 import pytest
 from ase import Atoms
 from ase.build import bulk, graphene, molecule
+from ase.calculators.emt import EMT
+from ase.io.espresso import read_espresso_in
+from ase.phonons import Phonons
 
 from studio import (
     adsorption,
@@ -934,3 +937,44 @@ def test_elastic_constants_of_a_layer_are_those_of_its_plane():
         assert any(
             'empty space' in x['text'] for x in advisor.validate(chain, p, goal) if x['level'] == 'error'
         )
+
+
+def test_vibrations_are_read_from_quantum_espresso(tmp_path, monkeypatch):
+    """From the displaced cells and the forces of pw.x to the energies of the vibrations. A fast model of aluminium takes the place of pw.x."""
+    at = bulk('Al', a=4.0)
+    q = request(at, 'phonons', 'qe', kpts=[2, 2, 2], options={'supercell': [3, 3, 3]})
+    job, build = workflow.prepare(q)
+    job['meta'] = build['meta']
+    for name, text in build['files'].items():
+        if name.endswith('.in'):
+            (tmp_path / name).write_text(text)
+    inputs = sorted(tmp_path.glob('disp*.in'))
+    assert len(inputs) == job['meta']['ndisp'] == 1
+    forces = {}
+    for i, p in enumerate(inputs):
+        with open(p) as f:
+            x = read_espresso_in(f)
+        x.calc = EMT()
+        level = {'e': np.zeros((1, 1, 1)), 'kfrac': np.zeros((1, 3)), 'f': np.ones((1, 1, 1)), 'fermi': 0.0}
+        forces[f'd{i}'] = {'forces': x.get_forces(), 'noncolin': False, 'lsda': False, 'nel': 3, **level}
+        p.with_suffix('.out').write_text('JOB DONE')
+    monkeypatch.setattr(qe, '_xml', lambda folder, prefix, turn=None: forces.get(prefix))
+    r = runner.collected(str(tmp_path), job)
+    assert r['phonons_ready'] and r['supercell'] == [3, 3, 3]
+
+    top = analysis.phonons(str(tmp_path))['max_meV']
+    # the same from ASE: the fastest wave at X, by moving the atoms of a long cell along it
+    ph = Phonons(at, EMT(), supercell=(3, 3, 3), delta=0.02, name=str(tmp_path / 'ase'))
+    ph.run()
+    ph.read(acoustic=True)
+    path = at.cell.bandpath('GXWKGL', npoints=140)
+    assert top == pytest.approx(1000 * ph.band_structure(path.kpts).max(), rel=0.02)
+
+
+@pytest.mark.parametrize('goal', ['phonons', 'heat', 'conduct'])
+def test_one_atom_has_no_vibrations(goal):
+    """Its whole crystal moves with it. Two atoms in the cell, or a larger supercell, are enough."""
+    text = 'A supercell of one atom'
+    for at, n, refused in ((bulk('Al'), 1, True), (bulk('Al'), 2, False), (bulk('Si'), 1, False)):
+        p = {**advisor.advise(at, goal, 'quick')['params'], 'options': {'supercell': [n, n, n]}}
+        assert any(x['text'].startswith(text) for x in advisor.validate(at, p, goal)) == refused

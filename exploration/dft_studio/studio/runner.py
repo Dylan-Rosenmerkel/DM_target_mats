@@ -650,7 +650,9 @@ def writes_all(job):
 
 
 def finish(d, job, s):
-    """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
+    """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them. Where the results could not be read,
+    the reason stays in the state, the page shows it, and every file is kept so that read_again() finds them."""
+    s.pop('collect_error', None)
     if not writes_all(job):
         try:
             write_json(
@@ -663,8 +665,18 @@ def finish(d, job, s):
             )
         except Exception as e:  # noqa: BLE001  (a parsing problem must not lose the finished run)
             s['collect_error'] = f'{type(e).__name__}: {e}'
-    if not (job['params'].get('options') or {}).get('keep_files') and s['status'] == 'done':
+    keep = (job['params'].get('options') or {}).get('keep_files') or s.get('collect_error')
+    if not keep and s['status'] == 'done':
         tidy(d)
+
+
+def read_again(d):
+    """Reads the files of a finished run once more, after an earlier attempt failed. -> the state"""
+    s = state(d)
+    if s['status'] == 'done' and s.get('collect_error'):
+        finish(d, read_json(os.path.join(d, 'job.json')), s)
+        write_json(os.path.join(d, 'state.json'), s)
+    return s
 
 
 def tidy(d):

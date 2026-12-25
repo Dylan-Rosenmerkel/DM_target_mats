@@ -208,7 +208,7 @@ def main(reach, minutes):
             break
         progress(f'Collisions of the vibrations on {" x ".join(map(str, mesh))} momenta')
         begun = time.time()
-        k = solve(p, exact)
+        k, whole = solve(p, exact), exact
         took[exact] = points, time.time() - begun
         simple = np.array(k.kappa_RTA if exact else k.kappa)[0]  # xx yy zz yz xz xy, W/(m K)
         if exact:
@@ -227,7 +227,7 @@ def main(reach, minutes):
             if np.abs(new - old).max() < ENOUGH * np.abs(new).max():
                 break
     p.mesh_numbers = out['meshes'][-1]
-    if exact:
+    if whole:  # the vibrations are listed with the simple solution
         k = solve(p, False)
     progress('Lifetimes in the cold')
     out['modes'] = modes(k, solve(p, False, [0.0]))

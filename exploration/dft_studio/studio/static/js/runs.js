@@ -71,7 +71,7 @@ page('runs', async box => {
               h('small', [ang(j.label), j.eta_s != null && `, about ${dur(j.eta_s)} left`]),
             ]
           : j.status === 'done'
-            ? h('div.result', ang(j.headline) || 'Finished')
+            ? h('div.result', ang(j.headline || j.error || 'Finished'))
             : [
                 statusTag(j.status),
                 h(
@@ -2049,6 +2049,7 @@ function flowChart(t, id) {
 
 /* ---- what to do with a finished run */
 function nextSteps(d) {
+  if (d.state.collect_error) return null; // first its own results
   const { job } = d;
   const id = job.id;
   const L = [];
@@ -2705,6 +2706,21 @@ class RunPage {
 
   empty() {
     const { job, state } = this.d;
+    if (state.collect_error)
+      return h(
+        'div.card.gap',
+        h('h2', 'The results could not be read'),
+        h(
+          'p',
+          'The calculation ended normally, but Studio failed to read its output: ',
+          h('code', state.collect_error),
+        ),
+        h(
+          'p',
+          'This is an error in Studio, not in your calculation. Nothing is lost: all files of the run are kept. After an update of Studio, read them again.',
+        ),
+        h('div.row', h('button.primary', { onclick: this.act('read') }, 'Read again')),
+      );
     if (this.d.analysis_error)
       return h(
         'div.card.gap',

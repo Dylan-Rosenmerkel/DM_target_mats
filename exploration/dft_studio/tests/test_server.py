@@ -18,8 +18,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 import studio
-from studio import advisor, config, providers, server
+from studio import advisor, config, providers, runner, server
 from studio import structures as S
+from studio.files import read_json, write_json
 
 
 def call(base, path, data=None, headers=None):
@@ -77,8 +78,6 @@ def test_files_stay_inside_the_run(base):
 
 def test_downloads_of_any_size(base, si):
     """A file and a bundle are sent piece by piece: what arrives is the same."""
-    from studio import runner
-
     job = {
         'name': 'x',
         'goal': 'scf',
@@ -104,8 +103,6 @@ def test_downloads_of_any_size(base, si):
 
 
 def test_a_star_and_a_note_at_once(base, si):
-    from studio import runner
-
     job = {
         'name': 'x',
         'goal': 'scf',
@@ -165,6 +162,22 @@ def test_reports_and_fermi_surfaces(base):
 def test_examples_are_read_only(base):
     code, body = call(base, '/api/job', {'action': 'delete', 'id': 'example-Si-gap'})
     assert code == 400 and b'cannot be changed' in body
+
+
+def test_results_are_read_again_on_request(base, si, monkeypatch):
+    p = advisor.advise(si, 'scf', 'quick', 1.0)['params']
+    q = {'structure': S.to_dict(si), 'goal': 'scf', 'params': p, 'cores': 1, 'start': False}
+    jid = json.loads(call(base, '/api/launch', q)[1])['id']
+    d = runner.folder(jid)
+    job = read_json(os.path.join(d, 'job.json'))
+    write_json(os.path.join(d, 'job.json'), dict(job, engine='qe'))  # GPAW writes its results itself
+    s = {'status': 'done', 'started': 1.0, 'finished': 2.0, 'collect_error': 'KeyError: 1'}
+    write_json(os.path.join(d, 'state.json'), s)
+    monkeypatch.setattr(runner, 'collected', lambda *_: {'energy_eV': -10.0})
+    code, body = call(base, '/api/job', {'action': 'read', 'id': jid})
+    assert code == 200 and 'collect_error' not in json.loads(body)
+    r = json.loads(call(base, f'/api/job?id={jid}')[1])
+    assert r['results']['energy_eV'] == -10.0 and 'collect_error' not in r['state']
 
 
 def test_a_run_is_renamed_starred_deleted_and_brought_back(base, si):

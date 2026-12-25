@@ -31,7 +31,7 @@ def run(earlier, options, progress):
 
     x = np.linspace(-30, 30, 1201)  # energies in units of kT
     step = 1 / (4 * np.cosh(x / 2) ** 2)  # minus the slope of the Fermi function
-    temperatures = np.linspace(0, options['highest'], 101)[1:]
+    temperatures = np.linspace(0, max(1.0, options['highest']), 101)[1:]
     heat, level = [], 0.0
     for i, T in enumerate(temperatures):
         progress(i / len(temperatures), f'{T:.0f} K')

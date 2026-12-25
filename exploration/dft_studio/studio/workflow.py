@@ -675,9 +675,15 @@ def results(jid):
         out.update(a)
         if a['extra'].get('transport'):
             a['extra']['transport']['known'] = constants(j)
-        if r:
-            out['trust'] = analysis.trust(j, r, st, a['extra'])
-            out['tables'] = sorted(analysis.tables(j, r, a['extra']))
+        if r:  # an error in the checks or in a table leaves the results on the page
+            extra = a['extra']
+            out['tables'] = sorted(analysis.part(extra, analysis.tables, j, r, extra))
+            before = len(extra.get('failed', []))
+            out['trust'] = analysis.part(extra, analysis.trust, j, r, st, extra)
+            if broken := extra.get('failed', [])[before:]:
+                out['trust'] = [
+                    {'level': 'warn', 'title': 'The checks of this run failed', 'text': broken[0]}
+                ]
     except Exception as e:  # noqa: BLE001  (partial results of a running job may be incomplete)
         out.update(sections=[], extra={}, analysis_error=f'{type(e).__name__}: {e}')
     out['files'] = files(d)
@@ -804,7 +810,8 @@ def listing(examples=False, seconds=None, group=None):
         }
         o.update(
             status=s['status'],
-            error=(s.get('error') or {}).get('title'),
+            error=(s.get('error') or {}).get('title')
+            or ('The results could not be read' if s.get('collect_error') else None),
             started=s.get('started'),
             finished=s.get('finished'),
             functional=j['params']['functional'],
@@ -1247,8 +1254,8 @@ def workload(job, at, npw, nb, nk, ne):
         line = states(int(o.get('npoints') or 61), b=nb + 10, m=8) * (2 if three else 1)
         return 1.2 * scf + moves * one + (2 * one + scf if three else one) + line
     if g == 'defect':
-        charges = len((job.get('extra') or {}).get('charges') or [0, 1])
-        return scf * 1.8 * (1 + charges * (4 if o.get('relax') else 1))
+        states = len((job.get('extra') or {}).get('charges') or [0, 1])
+        return scf * 1.8 * (1 + states * (4 if o.get('relax') else 1))
     if g == 'optics':
         many = 6 * na + 20
         k = int(np.prod(p['kpts']))

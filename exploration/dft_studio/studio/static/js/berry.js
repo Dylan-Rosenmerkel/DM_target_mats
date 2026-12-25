@@ -156,7 +156,7 @@ function curvedView(first, d) {
     said.textContent =
       kind === 's'
         ? `Each arrow is the spin of the state it stands on. The colour repeats its part along ${b.axis}; grey bands have a spin that lies in the plane, or both spins at once.`
-        : 'In an electric field an electron of an orange region drifts to one side, one of a blue region to the other. Grey: it goes straight.';
+        : 'In an electric field, electrons of orange regions drift to one side, those of blue regions to the other. Grey: straight on.';
   };
   const load = follower(
     (axis, at) => api(`curved?id=${id}&axis=${axis}&at=${at}`),
@@ -206,8 +206,8 @@ function curvedView(first, d) {
         ),
         field('Move the plane away from Γ', cut),
       ],
-      more('Choose bands', 'press one to show or hide it', () => list),
-      h('p.muted.small', 'Click a sheet to read its values.'),
+      more('Choose bands', 'press to show or hide', () => list),
+      h('p.muted.small', 'Click a sheet to read it.'),
     ),
   );
 }

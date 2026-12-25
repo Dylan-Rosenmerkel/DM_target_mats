@@ -820,6 +820,9 @@ def validate(at, p, goal):
         E(f'{f["name"]} is not available with {en["name"]} in Studio.')
     if not M.answers(en, goal):
         E(f'{en["name"]} does not support this goal in Studio.')
+    size = (p.get('options') or {}).get('supercell') or [2, 2, 2]
+    if goal in ('phonons', 'heat', 'conduct') and len(at) * math.prod(int(n) for n in size) == 1:
+        E('A supercell of one atom moves as a whole, so it shows no forces. Choose 2 × 2 × 2 or more.')
     absent = sorted(set(at.get_chemical_symbols()) - set(VALENCE))
     if en['id'] == 'gpaw' and absent:
         others = [e['name'] for e in M.ENGINES if e['id'] not in ('gpaw', 'builtin') and M.answers(e, goal)]

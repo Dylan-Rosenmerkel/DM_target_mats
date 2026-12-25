@@ -10,9 +10,9 @@ solution at 300~K on $6^3,9^3,13^3,18^3,26^3$ momenta: 59.0, 93.3, 103.9, 114.7,
 \textbf{A trap: $\mathbf k$-points without zero momentum.} The first run gave 18.6~W/(m\,K). An even Monkhorst--Pack grid that leaves out $\mathbf k=0$ does not have the symmetry of a skewed (fcc-primitive or hexagonal) cell. Atoms of silicon at rest then feel a force along [111]: 20.8, 7.3 and 2.1~meV/\AA\ on $4^3$, $6^3$ and $8^3$ points, and exactly zero
 once the grid contains $\mathbf k=0$. Three-atom forces are of the same size, so they were spoiled. Runs of shaken or moving atoms now always use grids with zero momentum.\\
 \textbf{Sound needs large supercells, and does not improve steadily.} Slow (transverse) sound of silicon along [100], PBEsol, from springs that reach $N$ cells far (Quantum ESPRESSO, momentum grid $N^3$; the supercell method in GPAW gives the same 4810~m/s for $N=4$):
-\begin{center}\begin{tabular}{lccccc}\hline
-$N$ & 2 & 3 & 4 & no limit & measured \\\hline
-slow sound (m/s) & 3110 & 5340 & 4810 & $\approx$6000 & 5840 \\\hline
+\begin{center}\begin{tabular}{lcccccc}\hline
+$N$ & 2 & 3 & 4 & 5 & no limit & measured \\\hline
+slow sound (m/s) & 3110 & 5340 & 4810 & 5690 & $\approx$6000 & 5840 \\\hline
 \end{tabular}\end{center}
 ``No limit'' is density-functional perturbation theory at the small momenta themselves (5900~m/s at 0.1, 6110~m/s at 0.05 of $2\pi/a$). The highest vibration is 63.1~meV in every case. So a cell of 15~\AA\ is enough for optical phonons, and still wrong by a fifth for transverse sound. The numbers at momenta that fit into the cell are exact in all cases.\\
 \textbf{Second reading.} Every file of DFT Studio was read again line by line, only for errors; formulas were derived again and compared with independent calculations. What was read, how, and what was wrong is listed file by file in \texttt{docs/audit.md}. Errors that touched physics:

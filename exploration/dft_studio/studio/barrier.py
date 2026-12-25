@@ -14,10 +14,9 @@ import numpy as np
 from ase import Atoms
 from ase.data import covalent_radii
 
-from . import advisor
+from . import advisor, tools
 from . import methods as M
 from . import structures as S
-from . import tools as T
 
 KB = 8.617333262e-5  # eV/K
 H = 4.135667696e-15  # eV s
@@ -138,10 +137,10 @@ def hop(at, q):
         gap, mover = _find(big, start), _find(big, start + step)
         if gap == mover:
             raise S.StructureError('The cell is too small for this hop: the atom would jump to its own copy.')
-        cell = T.edit(big, 'vacancy', {'indices': [gap]})
+        cell = tools.edit(big, 'vacancy', {'indices': [gap]})
         mover, step = mover - (mover > gap), -step
     else:
-        cell = T.edit(big, 'add', {'element': element, 'pos': base / np.array(n)})
+        cell = tools.edit(big, 'add', {'element': element, 'pos': base / np.array(n)})
         mover = len(cell) - 1
         if _far(big, step) < 0.5:
             raise S.StructureError('The cell is too small for this hop: the atom would jump to its own copy.')

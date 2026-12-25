@@ -332,7 +332,7 @@ function landscapeView(first, d) {
       ),
       field('Move the plane away from Γ', cut),
     ],
-    more('Choose bands', 'press one to show or hide it', () => list),
+    more('Choose bands', 'press to show or hide', () => list),
     check('Lines of equal energy', lines, x => {
       lines = x;
       draw();

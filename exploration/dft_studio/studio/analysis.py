@@ -349,7 +349,7 @@ def _phonons(folder, npoints):
     T2E = 4.135667696  # THz -> meV
     at = Atoms(u.symbols, scaled_positions=u.scaled_positions, cell=u.cell, pbc=True)
     bp = at.cell.bandpath(**S.path_options(at), npoints=npoints)
-    x, X, L = bp.get_linear_kpoint_axis()
+    x, marks, names = bp.get_linear_kpoint_axis()
     F = []
     for i, q in enumerate(bp.kpts):
         if ph.nac_params and np.allclose(
@@ -404,7 +404,7 @@ def _phonons(folder, npoints):
     hard = float(fr[~near].min()) if (~near).any() else 0.0
     return {
         'x': x.tolist(),
-        'ticks': [[float(a), str(b)] for a, b in zip(X, L)],
+        'ticks': [[float(a), str(b)] for a, b in zip(marks, names)],
         'kpts': K.tolist(),
         'freq_meV': F,
         'mesh': n,

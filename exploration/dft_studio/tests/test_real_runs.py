@@ -45,7 +45,8 @@ def calculate(*args, **params):
 
 
 def test_dos_of_a_crystal(work, gaas):
-    check_dos(calculate(gaas, 'dos', 'gpaw'), 8)
+    """GPAW treats ten 3d electrons of gallium with its three outer ones, and five of arsenic."""
+    check_dos(calculate(gaas, 'dos', 'gpaw'), 18)
 
 
 def test_narrow_levels_are_counted(work, gaas):
@@ -78,17 +79,17 @@ def test_gpaw_finds_every_symmetry_of_the_written_cell(work, quartz):
 
 def test_layers_keep_their_distance_at_a_low_cutoff(work):
     """Hexagonal BN: at 450 eV the stress misses 34 GPa, and 2 GPa more across the layers than along them. The layers must still end up
-    where a cutoff of 1000 eV puts them (c = 6.62 A; measured 6.66). Without the correction c shrinks, with an average one it is 6.89."""
+    where a cutoff of 1000 eV puts them (c = 6.607 A; measured 6.66). Without the correction c shrinks, with an average one it is 6.89."""
     from studio import library
 
     at = S.primitive(S.from_dict(library.get('cur-BN-hbn')))
     r = calculate(
-        at, 'relax', 'gpaw', functional='PBE+D3', ecut=450, kpts=[5, 5, 2], relax_cell=True, fmax=0.05
+        at, 'relax', 'gpaw', functional='PBE+D3', ecut=450, kpts=[5, 5, 2], relax_cell=True, fmax=0.01
     )
     along, _, across = r['basis_stress_GPa'][:3]
     assert -36 < across < along - 1 < -30
     cell = r['relax']['frames'][-1]['cell']
-    assert cell[2][2] == pytest.approx(6.65, abs=0.05) and cell[0][0] == pytest.approx(2.508, abs=0.01)
+    assert cell[2][2] == pytest.approx(6.607, abs=0.04) and cell[0][0] == pytest.approx(2.507, abs=0.002)
 
 
 def test_pbe_from_its_parts_in_libxc_is_pbe(work, si):
@@ -159,7 +160,7 @@ def test_a_fermi_surface_does_not_depend_on_the_program(work):
 
 @pytest.mark.parametrize('engine', ['gpaw', 'qe'])
 @pytest.mark.parametrize(
-    ('goal', 'options'), [('eos', {'npoints': 5}), ('elastic', {}), ('phonons', {'supercell': [1, 1, 1]})]
+    ('goal', 'options'), [('eos', {'npoints': 5}), ('elastic', {}), ('phonons', {'supercell': [2, 2, 2]})]
 )
 def test_every_goal_asks_more_k_points_of_a_metal(work, si, goal, options, engine):
     """These goals show no gap, and their k-points were once judged as if every crystal were an insulator."""

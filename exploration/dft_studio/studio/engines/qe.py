@@ -716,9 +716,9 @@ def turns(o, magnetic):
     direction, so that k and -k may differ."""
     out = []
     for q in o.findall('symmetries/symmetry')[: int(o.findtext('symmetries/nsym') or 0)]:
-        M = np.rint(np.array(q.findtext('rotation').split(), float)).astype(int).reshape(3, 3)
+        turn = np.rint(np.array(q.findtext('rotation').split(), float)).astype(int).reshape(3, 3)
         back = q.find('info').get('time_reversal') == 'true'  # turns the moments round as well
-        out += [-M if back else M] if magnetic else [M, -M]
+        out += [-turn if back else turn] if magnetic else [turn, -turn]
     return np.unique(np.array(out or [np.eye(3, dtype=int)]), axis=0)
 
 
@@ -1141,14 +1141,14 @@ def _collect(folder, job):
             )
             R['energy_eV'] = float(e0)
     elif g == 'elastic':
-        S = {}
+        stress = {}
         for j in m['patterns']:
             for sg, c in (('+', 'p'), ('-', 'm')):
                 t = rd(f'strain{j}{c}.out')
                 b = re.findall(r'total\s+stress.*?P=.*?\n((?:\s*-?[\d.]+.*\n){3})', t)
                 if b and 'JOB DONE' in t:
                     a = -np.array([l.split()[3:6] for l in b[-1].strip().splitlines()], float) / 10
-                    S[f'{j}{sg}'] = [
+                    stress[f'{j}{sg}'] = [
                         a[0, 0],
                         a[1, 1],
                         a[2, 2],
@@ -1156,7 +1156,12 @@ def _collect(folder, job):
                         a[0, 2],
                         a[0, 1],
                     ]  # QE prints minus the stress, in kbar
-        R['elastic_raw'] = {'patterns': m['patterns'], 'delta': m['delta'], 'cubic': m['cubic'], 'stress': S}
+        R['elastic_raw'] = {
+            'patterns': m['patterns'],
+            'delta': m['delta'],
+            'cubic': m['cubic'],
+            'stress': stress,
+        }
         ends = [rested(rd(f'strain{j}{c}.out')) for j in m['patterns'] for c in 'pm']
         if None not in ends and len(sy) > 1:
             R['relaxed'] = all(ends)

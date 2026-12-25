@@ -726,6 +726,7 @@ The push of one atom must have died out where the repeated cell begins again. Hi
 | 2 × 2 × 2 | 16 | 3100 | 63 |
 | 3 × 3 × 3 | 54 | 5300 | 63 |
 | 4 × 4 × 4 | 128 | 4800 | 63 |
+| 5 × 5 × 5 | 250 | 5700 | 63 |
 | No limit | | about 6000 | 63 |
 | Measured | | 5840 | 64 |
 
