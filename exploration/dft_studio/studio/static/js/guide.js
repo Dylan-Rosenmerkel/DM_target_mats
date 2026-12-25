@@ -332,7 +332,8 @@ GPAW treats the inner electrons differently, so a comparison with it tests the p
 A hybrid replaces a part of the exchange by the exact one: every filled state meets every other one at every pair of momenta. That is why it costs so much, and why Studio suggests a coarser grid of k-points here.
 
 - The engine averages the interaction over the cell of each k-point. The gap then settles faster with the grid: for silicon with HSE06 it is 1.327 eV on 4 × 4 × 4 and 1.314 eV on 6 × 6 × 6 k-points.
-- The bands between these momenta come from the full exact exchange, not from an interpolation of energies. The result page shows the largest error found.
+- The bands between these momenta come from the full exact exchange, not from an interpolation of energies. Every run compares it with the exact values on the grid and shows the error, which is usually below 0.5 meV.
+- On one core, bands and density of states took 71 seconds for silicon with PBE0 on 4 × 4 × 4 k-points, and 50 seconds for MgO with HSE06 on 3 × 3 × 3.
 - HSE06 is not quite the same in all programs. Quantum ESPRESSO takes the exchange of PBE from its formula, this engine and GPAW take it from the exchange hole on which HSE06 is built. For silicon that shifts the total energy by 44 meV per atom.
 - B3LYP exists in two versions, which differ in the correlation of the electron gas. Studio uses that of the Gaussian program everywhere.
 

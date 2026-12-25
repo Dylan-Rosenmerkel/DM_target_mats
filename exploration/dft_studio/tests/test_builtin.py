@@ -202,7 +202,7 @@ def test_exact_exchange_gets_a_grid_of_its_own():
         job = {'goal': 'bands', 'engine': 'builtin', 'structure': S.to_dict(at), 'params': q, 'extra': {}}
         return workflow.estimate(job, 4)['seconds']
 
-    assert seconds(exact) > 20 * seconds(plain)
+    assert seconds(exact) > 5 * seconds(plain)
     assert seconds({**exact, 'kpts': [11, 11, 11]}) > 15 * seconds(exact)
 
 

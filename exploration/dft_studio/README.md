@@ -190,6 +190,11 @@ What was checked, and against what:
   differently and pw.x leaves the short-range part out wherever the density has no slope: one point at the gallium atom is worth 0.34 eV. With spin-orbit
   coupling the exchange of AlP is right to 0.005 meV. Against GPAW, HSE06 on 4 × 4 × 4 momenta: gaps 1.325 / 1.312 eV (Si), 5.70 / 5.75 (C), 6.49 / 6.55 (MgO)
   and 1.17 / 1.35 (GaAs).
+- What makes its hybrids fast: pairs of momenta that symmetry maps onto each other are done once (92 of 512 for silicon on 4 × 4 × 4 momenta), and for
+  bands at any momentum the products of states are interpolated from their values at 500 to 1,300 points (Lu and Ying 2015). Every run measures what
+  that costs: the exchange of the filled states is known exactly on the grid, and the interpolation misses it by 0.1 to 0.4 meV. Bands with a density
+  of states on one core: silicon with PBE0 (4 × 4 × 4) 71 s, MgO with HSE06 (3 × 3 × 3) 50 s, graphite with PBE0 (4 × 4 × 2) 203 s; gallium arsenide
+  with HSE06 (4 × 4 × 4) on three cores 269 s.
 - pw.x 7.6 returns wrong energies with TPSS when it uses the symmetry of the crystal: 100 meV per atom too high for silicon, 112 for SiC and 177
   for MgO, on 3 × 3 × 3 momenta. Studio switches the symmetry off for every functional of the kinetic energy (`docs/audit.md`).
 - Its speed on one core (Xeon, 2.1 GHz), processor time of the ground state against pw.x: Si 5.9 / 5.6 s, MgO 2.2 / 1.9, NaCl 3.2 / 2.7,

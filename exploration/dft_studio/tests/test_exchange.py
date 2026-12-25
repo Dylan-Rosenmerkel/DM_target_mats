@@ -1,6 +1,7 @@
 """Exact exchange in our own plane-wave engine, for hybrid functionals. The reference numbers were computed with Quantum ESPRESSO 7.6 and the same file,
 cutoff and momenta, with a plain sum over them."""
 
+import itertools
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -15,6 +16,7 @@ from studio.planewave.calculation import GPA, Calculation
 from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.exchange import Coulomb, Exchange, ground_state_with_exchange, spin_turn, states_at
 from studio.planewave.forces import forces
+from studio.planewave.products import Grid, Products, overlap
 from studio.planewave.pseudo import Pseudo
 from studio.planewave.reduced import Reduced, Wedge
 from studio.planewave.scf import START, Momentum, ground_state, lowest
@@ -134,6 +136,24 @@ def test_the_average_over_the_cell_of_a_grid(full, short):
         )
 
 
+@pytest.mark.parametrize('size', [(2, 2, 2), (3, 3, 3), (4, 4, 2)])
+def test_the_average_has_the_symmetry_of_the_grid(size):
+    """Rotations of a cube, for those that also map the grid onto itself: the third size has fewer."""
+    B = 2 * np.pi * np.linalg.inv(5 * CUBIC).T
+    v = Coulomb(B, size, Coulomb.shares(0.25, 0.3, 0.2))
+    K = np.array([0.3, -0.5, 0.8]) / np.sqrt(0.98)
+    turns = [
+        np.eye(3)[list(p)] * s
+        for p in itertools.permutations(range(3))
+        for s in itertools.product((1, -1), repeat=3)
+    ]
+    step = B / np.array(size)[:, None]
+    turns = [R for R in turns if np.allclose((x := step @ R @ np.linalg.inv(step)), np.rint(x), atol=1e-9)]
+    assert len(turns) == (48 if size[2] == size[0] else 8)
+    for length in (0.2, 0.7, 1.5, 4.0):
+        assert np.ptp(v(length * np.array([R @ K for R in turns]))) < 1e-12 * v(length * K[None])[0]
+
+
 def test_a_spinor_turns_with_the_crystal():
     x, y, z = np.array([[0, 1], [1, 0]]), np.array([[0, -1j], [1j, 0]]), np.array([[1, 0], [0, -1]])
     rng = np.random.default_rng(1)
@@ -169,6 +189,43 @@ def test_symmetry_gives_the_states_of_the_other_momenta(coupled, spinor):
         assert np.allclose(a, b, rtol=0, atol=0.03 * MEV) and a.max() < 0
 
 
+def check_all_at_once(c, size, r):
+    """Every pair of momenta once, against the whole sum for each momentum."""
+    X = Exchange(c, size, (0.25, 0.5, 0.2))
+    X.take(r['points'], r['states'], r['occupations'])
+    found = X.everywhere(r['points'], r['states'], r['occupations'])
+    for p, x, (W, e) in zip(r['points'], r['states'], found):
+        y = X(p.k, p.m, x)
+        assert np.allclose(-W @ (W.conj().T @ x), y, rtol=0, atol=3e-6 * np.abs(y).max())
+        assert np.allclose((x.conj() * y).sum(axis=0), e, rtol=0, atol=2e-3 * MEV)
+    return X._pairs(r['points'], r['states'])
+
+
+@pytest.mark.parametrize('spinor', [False, True])
+def test_pairs_of_momenta_that_are_equal_are_done_once(coupled, spinor):
+    c = diamond(coupled, spinor=spinor)
+    r = ground_state(c, (3, 3, 3), tol=1e-11)
+    own, pairs = check_all_at_once(c, (3, 3, 3), r)
+    assert min(len(x) for x in own) > 1 and len(pairs) < 27 * len(r['k']) / 4
+    # what the pairs stand for is the whole sum of each momentum
+    assert sum(here + there for *_, here, there in pairs) == 27 * len(r['k'])
+    # not a crystal with an inversion centre at the origin, nor one with a rotation
+    low = Crystal(c.cell, [[0.1, 0.2, 0.3], [0.33, 0.47, 0.52]], c.kinds, c.cutoff, spinor=spinor)
+    r = ground_state(low, (2, 2, 1), tol=1e-11)
+    check_all_at_once(low, (2, 2, 1), r)
+
+
+def test_a_level_that_is_cut_in_two(silicon):
+    """The lowest empty level of silicon at zero momentum has three states. With two of them symmetry cannot be used there."""
+    c = diamond(silicon)
+    for bands, symmetric in ((6, False), (7, True)):
+        r = ground_state(c, (2, 2, 2), tol=1e-11, bands=bands)
+        assert np.abs(r['occupations'][:, 4:]).max() == 0
+        zero = next(i for i, k in enumerate(r['k']) if not k.any())
+        own, _ = check_all_at_once(c, (2, 2, 2), r)
+        assert len(own[zero]) == (2 * len(c.rotations) if symmetric else 1)
+
+
 def test_the_vectors_stand_for_the_operator(silicon):
     c = diamond(silicon)
     r = ground_state(c, (2, 2, 2), tol=1e-8, bands=6)
@@ -184,6 +241,50 @@ def test_the_vectors_stand_for_the_operator(silicon):
 def test_a_grid_without_zero_momentum_is_refused(silicon):
     with pytest.raises(ValueError, match='zero momentum'):
         exchange.whole_grid(diamond(silicon), (2, 2, 2), [np.array([0.25, 0.25, 0.25])])
+
+
+# ---------------------------------------------------------------- products of states from a few points
+@pytest.mark.parametrize('parts, half', [(1, False), (2, False), (1, True)])
+def test_a_grid_and_its_waves(parts, half):
+    """Products and projections on the grid are sums over plane waves. half: functions with real coefficients, of which half of the points are enough."""
+    rng, box = np.random.default_rng(5), np.array([4, 3, 5])
+    m = np.array([x for x in itertools.product(range(-3, 4), repeat=3) if np.dot(x, x) < 10])
+    mesh = Grid((13, 14, 15), box, parts, half)
+    x, y = (
+        rng.normal(size=(parts * len(m), 3)) + (0 if half else 1j * rng.normal(size=(parts * len(m), 3)))
+        for _ in 'ab'
+    )
+    fx, fy = mesh.boxed(m, x), mesh.boxed(m, y)
+    assert fx.shape[1:3] == (parts, 7 if half else 13)
+    assert np.allclose(mesh.unboxed(fx, m), x, atol=2e-6)
+    found = mesh.waves(overlap(fx, fy))
+    numbers = np.stack(np.meshgrid(*[np.arange(-n, n + 1) for n in box], indexing='ij'), -1).reshape(-1, 3)
+    where = {tuple(a): i for i, a in enumerate(m)}
+    x, y = (z.reshape(parts, len(m), 3) for z in (x, y))
+    for i in rng.integers(len(numbers), size=12):  # sum_m x^*(m) y(m + G)
+        pairs = [(a, where[b]) for a, p in enumerate(m) if (b := tuple(p + numbers[i])) in where]
+        want = sum((x[:, a].conj() * y[:, b]).sum(axis=0) for a, b in pairs)
+        assert np.allclose(found[:, i], want, atol=1e-5)
+
+
+def test_products_from_a_few_points(coupled):
+    """Products of filled states with other functions are known from their values at some points, better the more there are."""
+    c = diamond(coupled, spinor=True)
+    r = ground_state(c, (2, 2, 2), tol=1e-7, bands=12)
+    X = Exchange(c, (2, 2, 2), PBE0.share)
+    X.take(r['points'], r['states'], r['occupations'])
+    mesh = Grid(X.grid, X.box, 2, half=False)
+    p, x = r['points'][1], r['states'][1]
+    f, (_, w) = mesh.boxed(p.m, x), (X.q[3], mesh.boxed(*X.states[3]))
+    want = np.array([mesh.waves(overlap(one, f)) for one in w])
+    miss = []
+    for goal in (1e-3, 1e-5, 1e-7):
+        P = Products(mesh, f, X.states, goal=goal)
+        a, b = (z.reshape(len(z), 2, -1)[..., P.points] for z in (w, f))
+        mine = np.array([(one.conj() * b).sum(axis=1) @ P.z.T for one in a])
+        miss.append((np.abs(mine - want) ** 2).sum() / (np.abs(want) ** 2).sum())
+        assert P.left < goal and len(P.points) < 0.2 * np.prod(mesh.size)
+    assert miss[0] < 1e-2 and miss[1] < 1e-4 and miss[2] < 1e-6
 
 
 # ---------------------------------------------------------------- all momenta, and derivatives of the energy
@@ -204,9 +305,12 @@ def test_bands_at_momenta_that_were_not_in_the_grid(silicon, coupled, name, spin
         b = Reduced(
             c, r['V'], n, seeds=r['exchange'].inside(Wedge(c), r['points'], r['states']), each=pool.map
         )
-        b.exchange(r['exchange'])
+        b.exchange(r['exchange'], goal=1e-7)
         near = 4 if name == 'EXX' else 1  # meV: four times the exchange, four times the error
-        assert b.fock_miss < 0.5 * near * MEV
+        images = r['exchange'].inside(b.wedge, r['points'], r['states'])
+        for p, x, fock, image in zip(r['points'], r['states'], r['fock'], images):
+            true = -(np.abs(fock.conj().T @ x) ** 2).sum(axis=0)
+            assert np.allclose(b.exchange_of(b.wedge(p.k)[0], *image), true, rtol=0, atol=0.3 * near * MEV)
         for k in b.wedge(np.array([[0.13, 0.31, 0.02], [0.5, 0.5, 0]])):
             p = Momentum(c, k)
             p.set(r['V'])
@@ -297,6 +401,37 @@ def test_bands_and_gap(crystal):
         assert not q['metal'] and q['basis']['error_meV'] < 1
         assert np.array(q['path'])[0, 1:4] == pytest.approx(q['path'][0][1], abs=2e-3)  # three equal states
     assert 0.8 < gaps['PBE0'] - gaps['PBE'] < 2.0
+
+
+def test_the_gap_on_the_grid(crystal):
+    """It is known without a look at every momentum, and earlier still if the question is only whether there is one."""
+    run = crystal(functional='HYB_GGA_XC_HSE06', kpts=(4, 4, 4), cutoff=150)
+    c = run.crystal()
+    r = run.solve(c)
+    filled, looked = r['states'][0].shape[1], []
+
+    def empty(p):
+        p.set(r['V'], r['W'])
+        return states_at(r['exchange'], p, filled + 1, lowest(p, filled + 1)[1], 1e-5)[0][filled]
+
+    levels = [empty(p) for p in r['points']]
+    true = min(levels) - r['bands'].max()
+    call = Exchange.__call__
+
+    def counted(self, k, *more):
+        looked.append(tuple(k))
+        return call(self, k, *more)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Exchange, '__call__', counted)
+        assert run._gap(r, 1e-4) == pytest.approx(true, abs=1e-4)
+        assert len(set(looked)) < len(levels) / 2
+        looked.clear()
+        assert true - 1e-4 < run._gap(r, 1e-4, 0.01) < 1
+        assert len(set(looked)) == 1
+        looked.clear()
+        r['bands'] = r['bands'] + 0.5  # as if filled and empty bands overlapped
+        assert run._gap(r, 1e-4, 0.01) < 0 and len(set(looked)) == 1
 
 
 def test_bands_of_a_strained_crystal(crystal):

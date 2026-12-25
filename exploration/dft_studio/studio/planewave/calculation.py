@@ -15,6 +15,7 @@ from .dispersion import attraction
 from .exchange import ground_state_with_exchange, states_at
 from .forces import forces
 from .lapack import lowest_eigenpairs
+from .products import GOAL
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
 from .scf import FULL, INSULATOR, START, Momentum, ground_state, guess, localisation, lowest
@@ -27,6 +28,8 @@ SLIT = 4e-4  # Hartree: a smaller gap on the mesh (10 meV) can close between its
 STENCIL = 0.004  # 1/Angstrom: distance of the momenta that give the masses
 GPA = 160.2176634  # one eV/Angstrom^3
 REST = 0.05  # GPa: stress that may be left in a relaxed cell. In a small cell the limit on the forces alone allows more
+UNEVEN = 1.5  # the exchange lowers no empty state by more than this multiple of what it does to others
+MISS = 1e-3 / HARTREE  # error of the bands by the exact exchange above which it is computed once more, better
 SAME = 1e-4  # singular values below this are not a new direction of the basis
 
 
@@ -153,10 +156,10 @@ class Calculation:
         if not self.metal:
             r = cycle(self.before, last=not self.smearing)
             if r['converged']:
-                gap = self._gap(r, 5e-3)
+                gap = self._gap(r, 5e-3, least)
                 self.metal = gap < least
                 self.say(
-                    f'gap on the grid {gap * HARTREE:.3f} eV: '
+                    f'gap on the grid {"at most " if self.hybrid else ""}{gap * HARTREE:.3f} eV: '
                     + ('the occupations need a smearing' if self.metal else 'an insulator')
                 )
                 self._keep(r)
@@ -184,24 +187,40 @@ class Calculation:
         """What the next cycle starts from. The projectors in r take ten times as much memory."""
         self.before = {name: r[name] for name in START}
 
-    def _gap(self, r, tol=1e-3):
-        """From the highest filled to the lowest empty state on the grid (Hartree). tol: residual of the empty states."""
-        holds = r['crystal'].holds
-        filled = math.ceil(self.electrons / holds - 1e-9)
-        pair = 2 // holds  # with spin-orbit coupling two states often have one energy
+    def _gap(self, r, tol=1e-3, enough=np.inf):
+        """From the highest filled to the lowest empty state on the grid (Hartree). tol: residual of the empty states. With exact exchange the search ends
+        when the gap is certain to be larger than `enough`, and the answer is only the gap to the empty states that were looked at."""
+        filled = math.ceil(self.electrons / r['crystal'].holds - 1e-9)
+        top = r['bands'][:, filled - 1].max()
+        count = filled + 2 // r['crystal'].holds  # with spin-orbit coupling two states often have one energy
 
-        def empty(p, x):
-            p.set(r['V'], r['W'])
-            if self.hybrid:
-                e = states_at(r['exchange'], p, filled + pair, x, tol)[0]
-                p.forget()
-                return e[filled]
-            start = np.hstack([x, guess(p, filled + pair)]) if p.dimension > FULL else None
-            e = lowest(p, filled + pair, start, tol)[0]
+        def starts(p, x):
+            return np.hstack([x, guess(p, count)]) if p.dimension > FULL else None
+
+        def empty(p, x, F):
+            p.set(r['V'], r['W'], F)
+            e = lowest(p, count, starts(p, x), tol)[0]
             p.forget()
             return e[filled]
 
-        return min(self._alone(empty, r['points'], r['starts'])) - r['bands'][:, filled - 1].max()
+        fock = r['fock'] or [None] * len(r['points'])
+        level = np.array(list(self.each(empty, r['points'], r['starts'], fock)))
+        if self.hybrid:
+            # That was in the exchange between the filled states alone. The rest of it lowers the empty ones, by about as much at every momentum
+            best, shift = np.inf, None
+            for i in np.argsort(level):
+                metal = best < top + enough < np.inf
+                if metal or (shift is not None and level[i] - UNEVEN * shift > min(best, top + enough)):
+                    break
+                p, F = r['points'][i], fock[i]
+                p.set(r['V'], r['W'], F)
+                known = r['states'][i][:, :filled], F
+                found = states_at(r['exchange'], p, count, starts(p, r['starts'][i]), tol, known=known)[0]
+                p.forget()
+                best = min(best, found[filled])
+                shift = max(shift or 0, level[i] - found[filled])
+            level = best
+        return np.min(level) - top
 
     def _alone(self, *work):
         """Like self.each, for work that may contain an exact exchange. That one shares itself out among the workers, and a worker that waited for
@@ -423,9 +442,17 @@ class Calculation:
         return Reduced(c, r['V'], bands, r['W'], log=self.say, each=self.each, cores=self.cores, **more)
 
     def _exchange(self, b, r):
-        """Adds the exact exchange to it."""
-        b.exchange(r['exchange'])
-        self.say(f'exact exchange for all momenta, largest error {b.fock_miss * HARTREE * 1e3:.2f} meV')
+        """Adds the exact exchange to it. Its energies are known for the filled states at the momenta of the grid and show the error."""
+        states = r['exchange'].inside(b.wedge, r['points'], r['states'])
+        true = [-(np.abs(F.conj().T @ x) ** 2).sum(axis=0) for F, x in zip(r['fock'], r['states'])]
+        filled = r['occupations'] > 0.01
+        for goal in (GOAL, GOAL / 10):
+            b.exchange(r['exchange'], goal=goal)
+            found = [b.exchange_of(b.wedge(p.k)[0], *x) for p, x in zip(r['points'], states)]
+            b.fock_miss = float(np.abs(np.array(found) - true)[filled].max())
+            if b.fock_miss < MISS:
+                break
+        self.say(f'exact exchange for all momenta, error {b.fock_miss * HARTREE * 1e3:.2f} meV')
 
     def _along(self, b, path):
         """Bands on the path, eV."""

@@ -17,22 +17,19 @@ import itertools
 import math
 
 import numpy as np
-import scipy.fft
 from scipy.spatial.transform import Rotation
 
-from . import scf
+from . import anywhere, scf
 from .crystal import good_size
 from .lapack import divide_right
-from .reduced import powers, terms
+from .products import Grid, overlap
 
 FINE = 7  # odd: points along each direction of the cell over which v is averaged
-DEGREES, SHELLS = (
-    (4, 2),
-    (2.5, 6.0),
-)  # of the polynomials for v beyond these multiples of the largest momentum
 COARSE = 1e-6  # Hartree: how far a cycle in a fixed exchange goes at first
+SAME = 1e-7  # the largest part (squared) of a state that a symmetry of its momentum may bring out of the space of the states
+EMPTY = 1e-9  # filling below which a state does not count
+TASK = 8  # pairs of momenta in one piece of work
 NOISE = 3e-8  # part of the exchange energy that is lost in single precision. Smaller changes mean nothing
-SMOOTH = 0.15  # omega of what is taken out of v, as a part of the largest momentum. HSE06 has 0.18 in silicon
 AHEAD = 3.0  # radii of that cell: farther from K = 0, the average follows from the curvature of v
 
 
@@ -53,8 +50,8 @@ class Coulomb:
         self.points, self.weights = images[near], (near / near.sum(axis=1)[:, None])[near] / len(images)
         self.radius = np.sqrt((self.points**2).sum(axis=1).max())
         self.spread = np.einsum('p,pa,pb->ab', self.weights, self.points, self.points)
-        # what the points at the middle of the parts leave out of the spread of the parts themselves
-        self.spread = self.spread + cell.T @ cell / (12 * FINE**2)
+        # the points leave out the spread of the small parts around them, which have the shape of the whole cell. It keeps the symmetry of the grid
+        self.spread = self.spread / (1 - 1 / FINE**2)
         self.ball = (3 * abs(np.linalg.det(cell)) / FINE**3 / (4 * np.pi)) ** (1 / 3)
 
     @staticmethod
@@ -104,22 +101,42 @@ class Coulomb:
         out, close = np.empty(square.shape), square < ((1 + AHEAD) * self.radius) ** 2
         out[close] = self.bare(((K[close][:, None] + self.points) ** 2).sum(axis=-1)) @ self.weights
         # v(K + d) on average: v + v' <d^2> + 2 v'' <(K d)^2>, derivatives by K^2
-        k2, k = square[~close], K[~close]
-        T = [sum(w * (-a) ** n * np.exp(-a * k2) for w, a in self.parts) for n in range(3)]
-        first = T[1] / k2 - T[0] / k2**2
-        second = T[2] / k2 - 2 * T[1] / k2**2 + 2 * T[0] / k2**3
-        along = ((k @ self.spread) * k).sum(axis=-1)
-        out[~close] = 4 * np.pi * (T[0] / k2 + first * np.trace(self.spread) + 2 * second * along)
+        v, first, second = self._derivatives(square[~close], 3)
+        along = ((K[~close] @ self.spread) * K[~close]).sum(axis=-1)
+        out[~close] = v + first * np.trace(self.spread) + 2 * second * along
         return out
+
+    def _derivatives(self, k2, count):
+        """v without the average and its derivatives by K^2, far from the pole."""
+        T = [4 * np.pi * sum(w * (-a) ** n * np.exp(-a * k2) for w, a in self.parts) for n in range(count)]
+        return [
+            sum(
+                math.comb(n, i) * T[i] * (-1) ** (n - i) * math.factorial(n - i) / k2 ** (n - i + 1)
+                for i in range(n + 1)
+            )
+            for n in range(count)
+        ]
 
     def slopes(self, K):
         """v at the vectors K [n, 3] and its gradient [n, 3]."""
         if not self.average:
             v, d = self.bare((K**2).sum(axis=-1), slope=True)
             return v, 2 * d[:, None] * K
-        x = K[:, None] + self.points
+        square = (K**2).sum(axis=-1)
+        close = square < ((1 + AHEAD) * self.radius) ** 2
+        value, slope, spread = np.empty(len(K)), np.empty_like(K), np.trace(self.spread)
+        x = K[close][:, None] + self.points
         v, d = self.bare((x**2).sum(axis=-1), slope=True)
-        return v @ self.weights, 2 * np.einsum('np,p,npa->na', d, self.weights, x)
+        value[close], slope[close] = v @ self.weights, 2 * np.einsum('np,p,npa->na', d, self.weights, x)
+        k = K[~close]
+        v, first, second, third = self._derivatives(square[~close], 4)
+        turned = k @ self.spread
+        along = (turned * k).sum(axis=-1)
+        value[~close] = v + first * spread + 2 * second * along
+        slope[~close] = (
+            2 * (first + second * spread + 2 * third * along)[:, None] * k + 4 * second[:, None] * turned
+        )
+        return value, slope
 
 
 def spin_turn(R):
@@ -170,48 +187,15 @@ class Exchange:
         self.G = np.stack(np.meshgrid(*[np.arange(-n, n + 1) for n in self.box], indexing='ij'), -1).reshape(
             -1, 3
         )
-        self.turns, self.q, self.states = {}, [], []
+        self.q, self.states = [], []
         self.parts = 2 if c.spinor else 1
-
-    def _turn(self, reach):
-        """exp(2 pi i m x / n) along each direction for the waves -reach ... reach."""
-        reach = tuple(int(x) for x in reach)
-        if reach not in self.turns:
-            self.turns[reach] = [
-                np.exp(2j * np.pi * np.outer(np.arange(n), np.arange(-r, r + 1)) / n).astype(np.complex64)
-                for n, r in zip(self.grid, reach)
-            ]
-        return self.turns[reach]
-
-    def on_grid(self, x, reach):
-        """sum_m x(m) exp(2 pi i m r) for functions x [function, wave], where the waves fill the box -reach ... reach: [function, x, y, z]."""
-        A, B, C = self._turn(reach)
-        n = len(x)
-        y = x.reshape(-1, C.shape[1]) @ C.T
-        y = B @ y.reshape(n, A.shape[1], B.shape[1], -1)
-        return (A @ y.reshape(n, A.shape[1], -1)).reshape(n, *self.grid)
-
-    def products(self, y):
-        """The way back, to the waves of the box of the products: [function, wave]."""
-        A, B, C = (x.conj().T / x.shape[0] for x in self._turn(self.box))
-        n = len(y)
-        y = A.astype(np.complex64) @ y.reshape(n, self.grid[0], -1)
-        y = B.astype(np.complex64) @ y.reshape(n, len(A), self.grid[1], -1)
-        return (y.reshape(-1, self.grid[2]) @ C.T.astype(np.complex64)).reshape(n, -1)
-
-    def boxed(self, m, x):
-        """Functions x [spin and wave, function] on the grid, [function, spin, x, y, z], in single precision."""
-        x = scf.halves(x, len(m))
-        reach = np.abs(m).max(axis=0)
-        step = np.array([(2 * reach[1] + 1) * (2 * reach[2] + 1), 2 * reach[2] + 1, 1])
-        out = np.zeros((x.shape[1], np.prod(2 * reach + 1)), np.complex64)
-        out[:, (m + reach) @ step] = x.T
-        return self.on_grid(out, reach).reshape(-1, self.parts, *self.grid)
+        self.mesh = Grid(self.grid, self.box, self.parts, half=c.real_matrix)
 
     def take(self, points, states, occupations):
         """The filled states of all momenta of the grid, from those that symmetry has left. occupations: electrons in each state."""
         self.q, self.states = [], []
-        for q, i, turn, s in whole_grid(self.crystal, self.size, [p.k for p in points]):
+        self.whole = whole_grid(self.crystal, self.size, [p.k for p in points])
+        for q, i, turn, s in self.whole:
             f = np.sqrt(occupations[i] / self.crystal.holds)
             use = f > 1e-6
             home = np.rint(q)
@@ -222,17 +206,34 @@ class Exchange:
     def _turned(self, m, x, turn, s):
         """States x [spin and wave, state] with the plane waves m after a symmetry of the crystal, for s = -1 also after a reversal of time."""
         c, count = self.crystal, x.shape[1]
-        x = scf.halves(x, len(m)) * np.exp(2j * np.pi * m @ c.shifts[turn])[:, None]
-        m = s * m @ c.rotations[turn]
+        x = scf.halves(x, len(m)) * self._phase(m, turn)
         if s < 0:
             x = x.conj()
-        if c.spinor:
-            U = spin_turn(c.cell.T @ c.rotations[turn] @ np.linalg.inv(c.cell.T)).conj().T
-            if s < 0:  # time reversal turns the spin around as well: (up, down) -> (-down*, up*)
-                U = np.array([[0, -1], [1, 0]]) @ U.conj()
-            x = x.reshape(len(m), 2, -1, order='F')
-            x = np.einsum('ab,mbn->man', U, x).reshape(len(m), -1, order='F')
-        return m, scf.joined(x, count)
+        return s * m @ c.rotations[turn], scf.joined(self._spun(x, turn, s), count)
+
+    def _back(self, m, x, turn, s):
+        """The reverse of _turned() for states whose rows are still in the order of the first plane waves, m."""
+        x = self._spun(scf.halves(x, len(m)), turn, s, back=True)
+        if s < 0:
+            x = x.conj()
+        return scf.joined(x * self._phase(m, turn).conj(), x.shape[1] // self.parts)
+
+    def _phase(self, m, turn):
+        """What the translation that belongs to a rotation does to the plane waves m. In a crystal with an inversion centre at the origin it is half a
+        lattice vector, or none."""
+        phase = np.exp(2j * np.pi * m @ self.crystal.shifts[turn])[:, None]
+        return np.rint(phase.real) if self.crystal.real_matrix else phase
+
+    def _spun(self, x, turn, s, back=False):
+        """The part of a symmetry that acts on the spin, for halves of states."""
+        c = self.crystal
+        if not c.spinor:
+            return x
+        U = spin_turn(c.cell.T @ c.rotations[turn] @ np.linalg.inv(c.cell.T)).conj().T
+        if s < 0:  # time reversal turns the spin around as well: (up, down) -> (-down*, up*)
+            U = np.array([[0, -1], [1, 0]]) @ U.conj()
+        U = U.conj().T if back else U
+        return np.einsum('ab,mbn->man', U, x.reshape(len(x), 2, -1, order='F')).reshape(len(x), -1, order='F')
 
     def inside(self, wedge, points, states):
         """The states at the images of the momenta in a reduced.Wedge: [(plane waves, states)]."""
@@ -244,9 +245,6 @@ class Exchange:
                 if np.abs(home - np.rint(home)).max() < 1e-6:
                     break
             m, y = self._turned(p.m, x, turn, s)
-            if c.real_matrix:  # then all coefficients have one phase
-                y = y * np.exp(-2j * np.pi * s * p.m[0] @ c.shifts[turn])
-                y = y.real
             out.append(((m - np.rint(home)).astype(int), y))
         return out
 
@@ -260,24 +258,130 @@ class Exchange:
 
     def __call__(self, k, m, x):
         """V x for states x [spin and wave, state] at the momentum k with the plane waves m."""
-        mine = self.boxed(m, x)
+        mesh = self.mesh
+        mine = mesh.boxed(m, x)
 
         def part(q, state):
-            v, out, waves = self.kernel(k - q), np.zeros_like(mine), self.boxed(*state)
+            v, out, waves = self.kernel(k - q), np.zeros_like(mine), mesh.boxed(*state)
             for y, z in zip(mine, out):
-                pair = self.on_grid(self.products((waves.conj() * y).sum(axis=1)) * v, self.box)
+                pair = mesh.values(mesh.waves(overlap(waves, y)) * v, mesh.box)
                 z -= (pair[:, None] * waves).sum(axis=0)
             return out
 
-        total = sum(self.each(part, self.q, self.states))
-        total = scipy.fft.fftn(total, axes=(2, 3, 4), norm='forward', overwrite_x=True)
-        return scf.joined(total[(..., *(m % self.grid).T)].reshape(-1, len(m)).T, x.shape[1])
+        return mesh.unboxed(sum(self.each(part, self.q, self.states)), m)
+
+    def everywhere(self, points, states, occupations):
+        """vectors() for the states and momenta that take() has got, all at once.
+
+        The products of the states at two momenta serve the sums at both, and symmetry gives those of all pairs that it maps onto each other. For cubic
+        crystals a fifth of the pairs is left. V x = sum over the symmetries h of the momentum, h A h^-1 x / their number, where A holds one momentum of
+        each set of equal ones. h^-1 x is a mixture of the states x, if all states of an energy are among them."""
+        own, pairs = self._pairs(points, states)
+        weights = [(f / self.crystal.holds).astype(np.float32) for f in occupations]
+
+        def part(some):
+            return self._some_pairs(points, states, weights, some)
+
+        parts = []
+        for a in range(len(points)):  # each task holds the states of one momentum in memory
+            mine = [x for x in pairs if x[0] == a]
+            parts += [mine[i : i + TASK] for i in range(0, len(mine), TASK)]
+        A = [np.zeros((p.dimension, x.shape[1]), complex) for p, x in zip(points, states)]
+        for found in self.each(part, parts):
+            for a, y in found:
+                A[a] += y
+        out = []
+        for p, x, y, turns in zip(points, states, A, own):
+            y = sum(self._at_home(p, y @ E, *h) for h, E in turns) / len(turns)
+            out.append(self.shaped(x, p.of_kind(y)))
+        return out
+
+    def _pairs(self, points, states):
+        """([the symmetries of each momentum, see _own], [pairs of momenta (a, j, here, there)]) with the numbers a of a Momentum and j of a momentum of
+        the whole grid, which is an image of another Momentum, b. here: how many momenta of the sum at a are equal to j. there: how many of the sum at
+        b are equal to the image of a, or 0 if that part is in another pair."""
+        size = np.array(self.size)
+
+        def number(q):
+            return np.rint(q * size).astype(int) % size @ [1, size[0], size[0] * size[1]]
+
+        q = np.array([x[0] for x in self.whole])
+        place = np.argsort(number(q))  # of a momentum in the list, from its number
+        images = {
+            (turn, s): place[number(s * q @ R)]
+            for turn, R in enumerate(self.crystal.rotations)
+            for s in (1, -1)
+        }
+        home = [place[number(p.k)] for p in points]
+        own = [
+            self._own(p, x, [h for h, to in images.items() if to[a] == a])
+            for p, x, a in zip(points, states, home)
+        ]
+        # for each Momentum: the first of the momenta that are equal to a momentum
+        first = [np.min([images[h] for h, _ in turns], axis=0) for turns in own]
+        many = [np.bincount(x, minlength=len(q)) for x in first]
+        done, pairs = set(), []
+        for a in range(len(points)):
+            for j in np.unique(first[a]):
+                if (a, j) in done:
+                    continue
+                done.add((a, j))
+                b, turn, s = self.whole[j][1:]
+                back = first[b][np.flatnonzero(images[turn, s] == home[a])[0]]
+                pairs.append((a, j, many[a][j], 0 if (b, back) in done else many[b][back]))
+                done.add((b, back))
+        return own, pairs
+
+    def _some_pairs(self, points, states, weights, pairs):
+        """What some pairs with the same a add to the sums: [(number of a Momentum, V x)]."""
+        a = pairs[0][0]
+        mesh = self.mesh
+        mine = mesh.boxed(points[a].m, states[a])
+        out, found = np.zeros_like(mine), []
+        for _, j, here, there in pairs:
+            q, b, turn, s = self.whole[j]
+            m, x = self._turned(points[b].m, states[b], turn, s)
+            m = m + np.rint(q).astype(int)
+            v, back = self.kernel(points[a].k - q + np.rint(q)), []
+            for w, f in zip(mesh.boxed(m, x), weights[b]):
+                if f < EMPTY and not there:
+                    continue
+                pair = mesh.values(mesh.waves(overlap(w, mine)) * v, mesh.box)
+                if f > EMPTY:
+                    out -= (here * f) * (pair[:, None] * w)
+                if there:
+                    total = sum(g * (z.conj() * y) for g, z, y in zip(weights[a], pair, mine) if g > EMPTY)
+                    back.append(-there * total)
+            if there:
+                y = mesh.unboxed(np.array(back), m)
+                found.append((b, self._back(points[b].m, y, turn, s)))
+        return [(a, mesh.unboxed(out, points[a].m)), *found]
+
+    def _at_home(self, point, x, turn, s):
+        """States after a symmetry that leaves their momentum where it is, on the plane waves of the Momentum."""
+        m, y = self._turned(point.m, x, turn, s)
+        m = m + np.rint(s * point.k @ self.crystal.rotations[turn] - point.k).astype(int)
+        order = np.lexsort(m.T[::-1])  # as in Momentum
+        return scf.joined(scf.halves(y, len(m))[order], x.shape[1])
+
+    def _own(self, point, x, group):
+        """The symmetries of a momentum, out of a group of them: [((rotation, 1 or -1 for time reversal), E)] with h^-1 x = x E. Only the first one, which
+        does nothing, if there is no such E: then the last states belong to a level that is not complete."""
+        out = []
+        for h in group:
+            U = x.conj().T @ self._at_home(point, x, *h)
+            if np.abs(U.conj().T @ U - np.eye(len(U))).max() > SAME:
+                return [((0, 1), np.eye(len(U)))]
+            out.append((h, U.conj().T if h[1] > 0 else U.T))
+        return out
 
     def vectors(self, point, x):
         """(F, <x|V|x>): V acts on the states x at the Momentum like - F F^+."""
-        y = self(point.k, point.m, x)
-        y = y.real if point.kind.kind == 'f' else y
-        y = y.astype(point.kind)
+        return self.shaped(x, point.of_kind(self(point.k, point.m, x)))
+
+    @staticmethod
+    def shaped(x, y):
+        """(F, <x|V|x>) from states x and y = V x."""
         M = x.conj().T @ y
         M = (M + M.conj().T) / 2
         return divide_right(y, np.linalg.cholesky(-M)), M.diagonal().real
@@ -289,11 +393,11 @@ class Exchange:
 
         def part(point, x, w):
             use, out = w > 1e-12, []
-            mine = self.boxed(point.m, x[:, use])
+            mine = self.mesh.boxed(point.m, x[:, use])
             for q, state in zip(self.q, self.states):
-                waves = self.boxed(*state).conj()
+                waves = self.mesh.boxed(*state)
                 S = sum(
-                    a * (np.abs(self.products((waves * y).sum(axis=1))) ** 2).sum(axis=0)
+                    a * (np.abs(self.mesh.waves(overlap(waves, y))) ** 2).sum(axis=0)
                     for a, y in zip(w[use], mine)
                 )
                 out.append((point.k - q, S))
@@ -315,111 +419,9 @@ class Exchange:
 
         return energy
 
-    def between(self, basis, m, k, radius, degree, test=()):
-        """V in a basis of functions [spin and wave, function], at any momentum: (matrices M, Long or None, exact matrices at the momenta `test`), with
-        V(k) = sum_p x_p(k) M_p + Long(k), x being reduced.powers(k / radius).
-
-        <i|V(k)|j> = - sum v(k - q + G) P_i^*(G) P_j(G) with products P of a function and a filled state that do not depend on k. Each v is fitted
-        by a polynomial in k, of high degree close to K = 0 and of a low one far from it, which needs one pass over all products for all momenta.
-        The peak that v has at K = 0 without a screening is too sharp for that. It is taken out, and the few products under it are kept (Long).
-        k: momenta to fit to (Cartesian), several more than there are terms."""
-        c, count = self.crystal, basis.shape[1]
-        functions = self.boxed(m, basis)
-        rows = [len(terms(d)) for d in (degree, *DEGREES)]
-        some = [min(len(k), 2 * n + 10) for n in rows]
-        fits = [
-            np.linalg.pinv(powers(k[:n] / radius, d)[0], rcond=1e-12)
-            for n, d in zip(some, (degree, *DEGREES))
-        ]
-        ends = [0.0, *(x * radius for x in SHELLS), np.inf]
-        smooth, peak = self.coulomb.split(SMOOTH * radius)
-        wide = 7 * SMOOTH * radius + self.coulomb.radius  # there the peak has come down to exp(-12)
-        places = [_places(degree, d) for d in (degree, *DEGREES)]
-        reals = c.real_matrix
-        kind = np.dtype(np.float32 if reals else np.complex64)
-
-        def gram(P, x=None):
-            """sum_G P_i^* x P_j over the plane waves G [function, plane wave]; only its real part if that is all there is."""
-            if reals:
-                P = P.view(np.float32)
-                return (P if x is None else P * np.repeat(x, 2)) @ P.T
-            return (P if x is None else P * x).conj() @ P.T
-
-        def part(q, state):
-            K = (self.G - q) @ c.reciprocal
-            size = np.linalg.norm(K, axis=1)
-            out = np.zeros((rows[0] + len(test), count, count), kind)
-            shells = []
-            for a, b, n, fit in zip(ends, ends[1:], some, fits):
-                here = np.flatnonzero((size >= a) & (size < min(b, self.top)))
-                v = [smooth(K[here] + x) for x in k[:n]] + [self.coulomb(K[here] + x) for x in test]
-                v = np.array(v) / (c.volume * len(self.q))
-                shells.append((here, np.concatenate([fit @ v[:n], v[n:]]).astype(np.float32)))
-            close, under = [], []
-            if peak:
-                mine = np.flatnonzero(size < wide + radius)
-                mine = mine[(np.linalg.norm(K[mine][:, None] + k, axis=2) < wide).any(axis=1)]
-            for w in self.boxed(*state):
-                pair = self.products((w.conj() * functions).sum(axis=1))
-                close.append(pair.take(shells[0][0], axis=1))
-                if peak:
-                    under.append(pair.take(mine, axis=1))
-                for (here, v), to in zip(shells[1:], places[1:]):
-                    P = pair.take(here, axis=1)
-                    for i, x in zip((*to, *range(rows[0], len(out))), v):
-                        out[i] -= gram(P, x)
-            P = np.array(close).transpose(2, 1, 0)  # [plane wave, function, state]
-            M = np.array([gram(np.ascontiguousarray(x)) for x in P]).reshape(len(P), -1)
-            out -= (shells[0][1] @ M.view(np.float32)).view(kind).reshape(out.shape)
-            return out, (K[mine], np.array(under).transpose(2, 0, 1)) if peak else None
-
-        total, long = 0, []
-        for x, under in self.each(part, self.q, self.states):
-            total = total + x.astype(float if reals else complex)
-            long.append(under)
-        total = (total + total.conj().transpose(0, 2, 1)) / 2
-        return total[: rows[0]], self._long(peak, wide, long, reals), total[rows[0] :]
-
-    def _long(self, peak, wide, found, reals):
-        """The products under the peak of v, from all momenta q."""
-        if not peak:
-            return None
-        most = max(P.shape[1] for _, P in found)  # filled states; in a metal some momenta have fewer
-        P = np.concatenate([np.pad(P, ((0, 0), (0, most - P.shape[1]), (0, 0))) for _, P in found])
-        P = P / np.sqrt(self.crystal.volume * len(self.q))
-        if reals:
-            P = np.concatenate([P.real, P.imag], axis=1)
-        return Long(peak, wide, np.concatenate([K for K, _ in found]), P)
-
-
-class Long:
-    """The part of the exchange that comes from the peak of v at K = 0, in a basis of functions: - sum v(k + K) P^+ P. K: q and G together, [n, 3].
-    P: products of the filled states and the functions [n, state, function]."""
-
-    def __init__(self, v, reach, K, P):
-        self.v, self.reach, self.K, self.P = v, reach, K, P.astype(complex if np.iscomplexobj(P) else float)
-
-    def _near(self, k):
-        K = self.K + k
-        use = (K**2).sum(axis=1) < self.reach**2
-        return K[use], self.P[use]
-
-    def matrix(self, k):
-        """[function, function] at the momentum k (Cartesian)."""
-        K, P = self._near(k)
-        P = (P * np.sqrt(np.maximum(self.v(K), 0))[:, None, None]).reshape(-1, P.shape[2])
-        return -P.conj().T @ P
-
-    def slopes(self, k, y):
-        """d<y|V|y>/dk [state, direction] for states y [function, state] in the basis."""
-        K, P = self._near(k)
-        return -np.einsum('nsy,na->ya', np.abs(P @ y) ** 2, self.v.slopes(K)[1])
-
-
-def _places(degree, low):
-    """Where the terms of powers(., low) stand in powers(., degree)."""
-    where = {x: i for i, x in enumerate(terms(degree))}
-    return [where[x] for x in terms(low)]
+    def between(self, *functions, **more):
+        """V between functions at any momentum, see anywhere.between()."""
+        return anywhere.between(self, *functions, **more)
 
 
 def ground_state_with_exchange(
@@ -462,7 +464,7 @@ def ground_state_with_exchange(
     fock, was = None, 0.0
     for step in range(rounds):
         X.take(r['points'], r['states'], r['occupations'])
-        found = [X.vectors(p, x) for p, x in zip(r['points'], r['states'])]
+        found = X.everywhere(r['points'], r['states'], r['occupations'])
         weights = r['weights'][:, None] * r['occupations']
         energy = float(sum(w @ e for w, (_, e) in zip(weights, found))) / 2
         goal = max(tol, COARSE)
@@ -476,7 +478,14 @@ def ground_state_with_exchange(
                 own = np.array(
                     [e - f for (_, e), f in zip(found, felt)]
                 )  # the bands in the exchange of their own states
-                return {**r, 'energy': r['energy'] + rest, 'bands': r['bands'] + own, 'exchange': X}
+                fock = [F for F, _ in found]
+                return {
+                    **r,
+                    'energy': r['energy'] + rest,
+                    'bands': r['bands'] + own,
+                    'exchange': X,
+                    'fock': fock,
+                }
             # steps in a fixed exchange cost little. Going far in them keeps the bands exact, whose error is of first order in that of the density
             goal = max(tol, min(COARSE, abs(rest) / 1000))
         fock, was = [F for F, _ in found], energy
@@ -485,12 +494,21 @@ def ground_state_with_exchange(
     return {**r, 'converged': False, 'exchange': X}
 
 
-def states_at(X, point, n, start, tol=1e-6, rounds=12):
+def states_at(X, point, n, start, tol=1e-6, rounds=12, known=None):
     """The n lowest states at a momentum with the exchange of X itself, from a guess of at least n: (energies, states). The potential of the Momentum
-    must have been set."""
-    x, old = start, None
+    must have been set. known: (states, F) if the lowest of them and what the exchange does to them are known already."""
+    x, old, count = start, None, 0
+    if known:
+        below, F = known
+        felt, count = -F @ (F.conj().T @ below), below.shape[1]
+        e, x, _ = scf.lowest(point, n, x, tol)
     for _ in range(rounds):
-        point.feel(X.vectors(point, x)[0])
+        if count:
+            new = x[:, count:]
+            y = np.hstack([felt, point.of_kind(X(point.k, point.m, new))])
+            point.feel(X.shaped(np.hstack([below, new]), y)[0])
+        else:
+            point.feel(X.vectors(point, x)[0])
         e, x, _ = scf.lowest(point, n, x, tol)
         if old is not None and np.abs(e - old).max() < 3 * tol:
             break

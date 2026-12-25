@@ -723,3 +723,22 @@ def ibz(at, k, spin=False):
         k, (at.cell[:], at.get_scaled_positions(), at.numbers), is_shift=[0, 0, 0], symprec=1e-3
     )
     return len(np.unique(m))
+
+
+def ibz_pairs(at, k):
+    """Number of symmetry-distinct pairs of k-points, whose order does not matter: the average number of pairs that a symmetry maps onto themselves
+    (lemma of Burnside)."""
+    size = np.array([int(x) for x in k])
+    count = int(np.prod(size))
+    if S.spglib is None:
+        return max(1, count**2 // 4)
+    found = S.spglib.get_symmetry((at.cell[:], at.get_scaled_positions(), at.numbers), symprec=1e-3)
+    turns = {tuple((s * R).ravel()) for R in found['rotations'] for s in (1, -1)}
+    q = np.stack(np.meshgrid(*[np.arange(n) / n for n in size], indexing='ij'), -1).reshape(-1, 3)
+
+    def still(R):
+        move = q @ R - q
+        return int((np.abs(move - np.rint(move)) < 1e-6).all(axis=1).sum())
+
+    turns = [np.reshape(x, (3, 3)) for x in turns]
+    return round(sum(still(R) ** 2 + still(R @ R) for R in turns) / (2 * len(turns)))

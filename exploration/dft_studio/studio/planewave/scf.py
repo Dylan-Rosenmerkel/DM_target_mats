@@ -146,6 +146,10 @@ class Momentum:
             self.exact = self.between(np.arange(len(self.m)))
             self.local = self.exact.astype(self.thin_kind)
 
+    def of_kind(self, x):
+        """States as the numbers in which this momentum has them: real ones in a crystal with an inversion centre."""
+        return (x.real if self.kind.kind == 'f' else x).astype(self.kind)
+
     def feel(self, fock):
         """From now on H contains the exact exchange - F F^+ with these vectors F (see exchange.py), or none."""
         if self.fock is not None:
