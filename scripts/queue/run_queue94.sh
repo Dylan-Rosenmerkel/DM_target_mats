@@ -146,6 +146,8 @@ thick mixed001/InP_GaP_III_onGaP_half; thick mixed001/InP_GaP_III_onGaP
 job mixed001 InP_AlP_III_onAlP $M --X InP --side III --wet AlP --start AlP --min-gap 0.01; states mixed001/InP_AlP_III_onAlP; thick mixed001/InP_AlP_III_onAlP
 job mixed001 InP_AlP_III $M --X InP --side III --wet AlP --min-gap 0.01; states mixed001/InP_AlP_III; thick mixed001/InP_AlP_III
 job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
-job dipole001 Ge_AlP2_pn $W --X Ge --p Al --n P --cov 2
+# 2026-12-25 03:24 UTC: aluminium in the contact and in the first plane: level +0.04 eV, but the line-up drops by 0.22 eV as well (InAs -0.33: barrier only 0.09 eV). So keep gallium in the contact and
+# put aluminium only into the first film plane: does the contact atom alone set the line-up and the first plane alone the level? (Ge_AlP2_pn dropped: a full Al-P layer overshoots by 0.5 eV.)
+job mixed001 InP_GaP_III_onAlP $M --X InP --side III --wet GaP --start AlP --min-gap 0.01; states mixed001/InP_GaP_III_onAlP; thick mixed001/InP_GaP_III_onAlP
 geline
 log "queue 94 finished"
