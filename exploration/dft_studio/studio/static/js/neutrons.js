@@ -67,6 +67,7 @@ class Spectrometer {
     this.views = h('div');
     this.main = h('div.gap');
     this.side = h('div.gap');
+    this.warm = h('p.muted.small');
     this.later = later(() => this.load(), 450);
   }
 
@@ -142,7 +143,16 @@ class Spectrometer {
       ),
       !x.waves && h('p.muted.small', x.why),
       (waves || !x.magnetic) &&
-        numField('Temperature (K)', q.T, v => this.set({ T: v }), { min: 0, step: 10 }, this.warmth()),
+        numField(
+          'Temperature (K)',
+          q.T,
+          v => {
+            this.set({ T: v });
+            clear(this.warm, this.warmth());
+          },
+          { min: 0, step: 10 },
+        ),
+      clear(this.warm, this.warmth()),
       q.kind === 'crystal' && this.pathFields(),
       !waves &&
         numField(
@@ -434,6 +444,7 @@ class Spectrometer {
       },
       on: x => {
         this.at = column(x);
+        this.handle.value = this.at;
         map.redraw();
         this.drawCut();
       },
@@ -475,6 +486,15 @@ class Spectrometer {
     });
     drawKey();
     this.cut = h('div');
+    this.handle = slider(
+      this.at,
+      v => {
+        this.at = v;
+        map.redraw();
+        this.drawCut();
+      },
+      { min: 0, max: X.length - 1, step: 1, 'aria-label': 'Place of the cut' },
+    );
     clear(
       this.main,
       map,
@@ -493,18 +513,7 @@ class Spectrometer {
           ),
           'To the left faint waves come out.',
         ),
-        field(
-          'Place of the cut',
-          slider(
-            this.at,
-            v => {
-              this.at = v;
-              map.redraw();
-              this.drawCut();
-            },
-            { min: 0, max: X.length - 1, step: 1, 'aria-label': 'Place of the cut' },
-          ),
-        ),
+        field('Place of the cut', this.handle),
       ),
       crystal &&
         d.lines &&
@@ -586,7 +595,7 @@ class Spectrometer {
               this.measured(
                 1,
                 e,
-                y.map(v => v ?? 0),
+                y.map(v => v ?? NaN), // where no detector looks, nothing is compared
               ),
             ],
           })

@@ -121,20 +121,25 @@ function transportView(x, id) {
         ),
     );
   };
-  const ask = later(
-    guard(async () => {
+  const answer = follower(
+    () => {
       const { constants, ...rest } = q;
       if (how === 'estimate') {
         const { potential, ...c } = constants;
         rest.material = { ...c, potential_n: potential, potential_p: potential };
         delete rest.tau;
       }
-      last = await api('tools/transport', { id, ...rest });
-      draw();
-    }),
-    300,
+      return api('tools/transport', { id, ...rest });
+    },
+    r => {
+      if (r.broken) return toast(r.broken);
+      last = r;
+      return draw();
+    },
   );
+  const ask = later(answer, 300);
   const set = k => v => {
+    if (v == null) return; // an emptied field: what was there still counts
     q[k] = v;
     ask();
   };

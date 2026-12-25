@@ -2,9 +2,9 @@
    The numbers come from berry.py. */
 'use strict';
 
-/* from -1 to 1: blue, grey, orange. The middle is no colour, because it means none */
+/* from -1 to 1: orange, grey, blue. The middle is no colour, because it means none */
 function twoWays(t) {
-  const [low, mid, high] = [BELOW, isDark() ? '#4a5159' : '#e3e5e8', ABOVE].map(rgb);
+  const [low, mid, high] = [LESS, isDark() ? '#4a5159' : '#e3e5e8', MORE].map(rgb);
   const u = Math.min(1, Math.abs(t));
   return mid.map((m, i) => m + u * ((t < 0 ? low : high)[i] - m));
 }
@@ -158,10 +158,14 @@ function curvedView(first, d) {
         ? `Each arrow is the spin of the state it stands on. The colour repeats its part along ${b.axis}; grey bands have a spin that lies in the plane, or both spins at once.`
         : 'In an electric field an electron of an orange region drifts to one side, one of a blue region to the other. Grey: it goes straight.';
   };
-  const load = guard(async (axis, at) => {
-    b = await api(`curved?id=${id}&axis=${axis}&at=${at}`);
-    draw();
-  });
+  const load = follower(
+    (axis, at) => api(`curved?id=${id}&axis=${axis}&at=${at}`),
+    x => {
+      if (x.broken) return toast(x.broken);
+      b = x;
+      return draw();
+    },
+  );
   const cut = slider(
     0,
     later(at => load(b.axis, at), 60),

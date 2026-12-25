@@ -334,7 +334,7 @@ function landingBuilder(id) {
             'Turned by (°)',
             q.turn,
             v => {
-              q.turn = v;
+              q.turn = v ?? 0;
               build();
             },
             { step: 15 },

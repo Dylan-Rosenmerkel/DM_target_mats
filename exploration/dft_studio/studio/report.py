@@ -143,6 +143,15 @@ WORKS = {
         2023,
         '10.1088/1361-648X/acd831',
     ),
+    'symfc': (
+        'A. Seko and A. Togo',
+        'Projector-based efficient estimation of force constants',
+        'Phys. Rev. B',
+        '110',
+        '214302',
+        2024,
+        '10.1103/PhysRevB.110.214302',
+    ),
     'dfpt': (
         'S. Baroni and S. de Gironcoli and A. Dal Corso and P. Giannozzi',
         'Phonons and related crystal properties from density-functional perturbation theory',
@@ -619,7 +628,7 @@ def _conduct(p, o, r, x, job):
     q, y = r.get('conduct') or {}, x.get('conduct') or {}
     out = _phonons(p, o, r, x, job)
     out += (
-        f' Forces between three atoms up to {q.get("reach", 0):g} Å apart were fitted (symfc) to the forces in {_count(q.get("snapshots") or 0, _grid(q.get("shaken") or [1, 1, 1]) + " supercell")} '
+        f' Forces between three atoms up to {q.get("reach", 0):g} Å apart were fitted with symfc [@symfc] to the forces in {_count(q.get("snapshots") or 0, _grid(q.get("shaken") or [1, 1, 1]) + " supercell")} '
         f'with every atom displaced by {float(o.get("kick") or conduct.KICK):g} Å at random. '
     )
     if 'meshes' not in y:

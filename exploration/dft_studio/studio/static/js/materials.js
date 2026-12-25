@@ -51,7 +51,7 @@ function matches(r, f) {
 function finder(q) {
   q = q.trim();
   if (!q) return () => 1;
-  const m = q.match(/^gap\s*([<>])\s*([\d.]+)$/i);
+  const m = q.match(/^gap\s*([<>])=?\s*([\d.]+)$/i);
   if (m) return r => (r.gap_exp != null && (m[1] === '<' ? r.gap_exp < +m[2] : r.gap_exp > +m[2]) ? 1 : 0);
   const low = q.toLowerCase();
   const els = q.split(/[\s,-]+/);
@@ -718,7 +718,7 @@ function addDialog(formula) {
     'div.gap',
     h(
       'p.muted.small',
-      'Give the space group, the cell and only the symmetry-distinct atoms. Studio makes the rest. Groups with two origin choices use choice 2 (centre of symmetry at the origin).',
+      'Give the space group, the cell and only the symmetry-distinct atoms. Studio makes the rest. An empty b or c is taken to be as long as a. Groups with two origin choices use choice 2 (centre of symmetry at the origin).',
     ),
     h(
       'div.fields',
@@ -896,8 +896,11 @@ page('material', async (box, r) => {
   const id = r.args[0];
   const base = S.boot.materials.find(m => m.id === id);
   const d = await api('structure', { id });
+  /* what was measured belongs to the crystal of the library: it stays only as long as the crystal is the same one */
+  const SAME = ['primitive', 'conventional', 'supercell', 'symmetrise'];
+  d.same = true;
   let cur = d;
-  let hist = [d];
+  const hist = [d];
   const rec = { ...base, ...(d.record || {}) };
   const V0 = viewer(d.view, {
     height: 560,
@@ -919,7 +922,7 @@ page('material', async (box, r) => {
         character: cur.character,
         name: title + ' (edited)',
         id,
-        gap: rec.gap_exp,
+        gap: cur.same ? rec.gap_exp : undefined,
       };
     go('new');
   });
@@ -941,6 +944,8 @@ page('material', async (box, r) => {
                   name: rec.name,
                   structure: d.structure,
                   note: rec.note || '',
+                  link: rec.link,
+                  gap_exp: rec.gap_exp,
                 });
                 await refresh();
                 go('material/' + s.id);
@@ -956,7 +961,9 @@ page('material', async (box, r) => {
     h('button.primary', { onclick: compute }, 'Calculate'),
   );
   const apply = async ops => {
-    const n = await api('structure', { structure: cur.structure, ops: [].concat(ops) });
+    const list = [].concat(ops);
+    const n = await api('structure', { structure: cur.structure, ops: list });
+    n.same = cur.same && list.every(o => SAME.includes(o.op));
     hist.push(n);
     cur = n;
     V0.set(n.view);
@@ -980,14 +987,16 @@ page('material', async (box, r) => {
   const low = h('div.card.stack', { style: { marginTop: '40px' } });
   add(box, [H, h('div.grid.view', h('div', V0.el, selBox), side), low]);
   function draw() {
-    const g = rec.gap_exp;
+    const g = cur.same ? rec.gap_exp : null;
     const gap = [
       'Measured gap',
-      g == null
-        ? 'not stored'
-        : g === 0
-          ? 'none (metal or semimetal)'
-          : `${fmt(g, 4)} eV${rec.gap_type ? ', ' + rec.gap_type : ''}`,
+      !cur.same
+        ? 'none for a changed crystal'
+        : g == null
+          ? 'not stored'
+          : g === 0
+            ? 'none (metal or semimetal)'
+            : `${fmt(g, 4)} eV${rec.gap_type ? ', ' + rec.gap_type : ''}`,
     ];
     const source = rec.link
       ? h('a', { href: rec.link, target: '_blank', rel: 'noopener' }, rec.note || 'entry')
@@ -1001,7 +1010,7 @@ page('material', async (box, r) => {
       side,
       facts(
         cur,
-        rec.magnet ? [gap, ['Magnetic order', orderOf(rec.magnet)]] : [gap],
+        rec.magnet && cur.same ? [gap, ['Magnetic order', orderOf(rec.magnet)]] : [gap],
         guard(() => apply({ op: 'symmetrise' })),
       ),
       h(
@@ -1031,7 +1040,8 @@ page('material', async (box, r) => {
       ),
       more('X-ray powder pattern', 'compare with a measurement', xrd),
       more('Brillouin zone and band path', 'where the special points are', bz),
-      S.boot.epm.includes(d.info.formula) &&
+      cur.same &&
+        S.boot.epm.includes(d.info.formula) &&
         more('Instant band structure', 'empirical pseudopotentials, no DFT run', bandsNow),
       more(
         'Pores and empty space',
@@ -1401,7 +1411,10 @@ page('material', async (box, r) => {
           {
             onclick: guard(async () => {
               const t_ = await api('tools/export', { structure: cur.structure, format: k });
-              save(d.info.formula + { cif: '.cif', vasp: '.vasp', xyz: '.xyz', espresso: '.in' }[k], t_.text);
+              save(
+                cur.info.formula + { cif: '.cif', vasp: '.vasp', xyz: '.xyz', espresso: '.in' }[k],
+                t_.text,
+              );
             }),
           },
           t,

@@ -58,7 +58,7 @@ function reportRun(d, text, alone) {
   const view = viewer(d.view, { bare: true, still: true, height: 210 });
   view.spin = false;
   const problems = (d.trust || []).filter(t => t.level !== 'ok');
-  const passed = (d.trust || []).filter(t => t.level === 'ok').map(t => t.title.toLowerCase());
+  const passed = (d.trust || []).filter(t => t.level === 'ok').map(t => sentence(t.title));
   return h(
     'article.gap',
     !alone && h('h2', formulas(job.step_label || job.name)),

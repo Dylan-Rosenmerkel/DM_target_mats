@@ -386,7 +386,7 @@ def settings(q):
 
 
 def pseudo_set():
-    return {'files': pseudofiles.have(), 'MB': pseudofiles.MB}
+    return {'files': pseudofiles.have(), 'complete': pseudofiles.complete(), 'MB': pseudofiles.MB}
 
 
 # ---------------------------------------------------------------- results computed elsewhere
@@ -650,7 +650,7 @@ def preview(q):
                     'text': 'No pseudopotential file for '
                     + ', '.join(b['missing'])
                     + '. Get the PseudoDojo set, add a folder with UPF files in Settings, or use GPAW.',
-                    'fix': None if pseudofiles.have() else 'pseudos',
+                    'fix': None if pseudofiles.complete() else 'pseudos',
                 }
             )
         return {

@@ -6,7 +6,7 @@ const nameOf = id => (S.boot.materials.find(m => m.id === id) || {}).name || id;
 /* rounding noise is zero */
 const tidy = x => (Math.abs(x) < 1e-6 ? 0 : x);
 
-/* hand a built cell over to the New calculation page */
+/* hand a built cell over to the New calculation page. Some cells answer one question only; the others are crystals like any other */
 function compute(goalId, d, name, extra, gap) {
   S.mem.structure = {
     structure: d.structure,
@@ -16,10 +16,10 @@ function compute(goalId, d, name, extra, gap) {
     name,
     gap,
     computed: true,
-    build: { goal: goalId, kpts: d.kpts, extra },
+    build: BUILT[goalId] ? { goal: goalId, kpts: d.kpts, extra } : null,
   };
   S.mem.draft = null;
-  go('new');
+  go(BUILT[goalId] ? 'new' : 'new?goal=' + goalId);
 }
 
 const MILLER = [
@@ -375,7 +375,7 @@ function junctionBuilder(box, r) {
       'div.card.stack',
       { style: { marginTop: '36px' } },
       more('Band diagram of a real junction', 'doping, depletion width, bending over many nanometres', () =>
-        bandBending(q),
+        bandBending(),
       ),
     ),
   ]);
@@ -721,8 +721,8 @@ page('defects', async (box, r) => {
               ),
               h(
                 'button',
-                { onclick: () => compute('scf', d, `${rec.name || id}: ${x.title}`, {}, rec.gap_exp) },
-                'Only the neutral cell',
+                { onclick: () => compute('scf', d, `${rec.name || id}: ${x.title}`) },
+                'Another question about this cell',
               ),
             ),
             h(
@@ -898,6 +898,10 @@ page('defects', async (box, r) => {
     if (q.kind === 'interstitial' && !voids)
       guard(async () => {
         voids = (await api('tools/voids', { structure: host.structure })).sites;
+        if (!voids.length) {
+          clear(out, h('div.msg.warn', 'This crystal has no hole that is large enough for an extra atom.'));
+          return;
+        }
         q.void = 0;
         q.pos = voids[0].pos;
         drawForm();
@@ -939,8 +943,9 @@ function nearest(d, site) {
   return m < 0.4 ? best : null;
 }
 function carrierBox(rec = {}) {
-  const d = (S.mem.carriers = S.mem.carriers || {
-    gap: rec.gap_exp || 1.17,
+  const old = S.mem.carriers;
+  const d = (S.mem.carriers = {
+    gap: 1.17,
     me: 0.32,
     valleys: 6,
     mh: 0.55,
@@ -951,6 +956,9 @@ function carrierBox(rec = {}) {
     Ea: 0.045,
     Tmin: 10,
     Tmax: 1000,
+    ...old,
+    of: rec.id,
+    ...(rec.gap_exp && (!old || old.of !== rec.id) && { gap: rec.gap_exp }), // another crystal brings its own gap
   });
   const out = h('div');
   const run = later(

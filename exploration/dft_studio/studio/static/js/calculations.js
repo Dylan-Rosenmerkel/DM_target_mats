@@ -242,8 +242,7 @@ function ownMap(m, file) {
   const unit = t => (/\(([^)]*)\)\s*$/.exec(t || '') || [])[1];
   const same = !!unit(m.xlabel) && unit(m.xlabel) === unit(m.ylabel); // lengths or momenta: drawn to scale
   const all = m.z.flat().filter(v => v != null);
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
+  const [lo, hi] = extent(all);
   const top = Math.max(-lo, hi) || 1;
   const signed = Math.min(-lo, hi) > 0.03 * top; // a little noise around zero is no second sign
   const size = v => fmt(Math.abs(v) < 1e-4 * top ? 0 : v, 3);

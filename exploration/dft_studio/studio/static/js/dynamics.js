@@ -7,7 +7,7 @@ function motionFilm(d) {
   const load = async whole => {
     box.replaceChildren(h('p.muted.small', { style: { height: '430px' } }, 'Loading the film…'));
     try {
-      const f = await api(`motion?id=${d.job.id}${whole ? '&whole=1' : ''}`);
+      const f = await api(`motion?id=${encodeURIComponent(d.job.id)}${whole ? '&whole=1' : ''}`);
       const [from, to] = [f.ps[0], f.ps[f.ps.length - 1]];
       const pick = seg(
         [

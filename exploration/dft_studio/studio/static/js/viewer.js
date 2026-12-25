@@ -236,6 +236,36 @@ function inv3(C) {
     [x[2], y[2], z[2]],
   ];
 }
+/* places that are taken, within a few hundredths of an Å */
+class Places {
+  constructor() {
+    this.taken = new Set();
+  }
+  has(p) {
+    const near = p.map(x => [...new Set([-0.03, 0.03].map(e => Math.floor((x + e) * 10)))]);
+    return near[0].some(i => near[1].some(j => near[2].some(k => this.taken.has(`${i},${j},${k}`))));
+  }
+  /* true if the place was free */
+  add(p) {
+    if (this.has(p)) return false;
+    this.taken.add(p.map(x => Math.floor(x * 10)).join());
+    return true;
+  }
+}
+/* Where the atoms of a vibration are: (place at rest, number in d.atoms, time in rad) -> place. The wave runs through the crystal as
+   exp(2πi q·x) with the whole position x, so a copy in the next cell swings later, and at the border of the zone the opposite way. */
+function swinging(d, vec, q, amp) {
+  const inv = inv3(d.cell);
+  const wave = [0, 1, 2].map(r => 2 * Math.PI * V.dot(inv[r], q));
+  return (p, i, time) => {
+    const v = vec[d.owner ? d.owner[i] : i];
+    const a = V.dot(wave, p) - time;
+    return V.add(
+      p,
+      v.map(z => amp * (z[0] * Math.cos(a) - z[1] * Math.sin(a))),
+    );
+  };
+}
 /* an atom colour moved towards the background, for atoms that are only context */
 const pale = c => {
   const bg = document.documentElement.dataset.theme === 'dark' ? 0.13 : 0.95;
@@ -466,7 +496,11 @@ class Viewer {
       ),
     );
     if (keep.get('turned')) return;
-    this.hint = h('div.hint', 'Drag to turn, scroll to zoom, shift-drag to move');
+    const finger = matchMedia('(pointer: coarse)').matches;
+    this.hint = h(
+      'div.hint',
+      finger ? 'Drag to turn, two fingers to zoom' : 'Drag to turn, scroll to zoom, shift-drag to move',
+    );
     if (this.el.classList.contains('barred')) this.bar.prepend(this.hint);
     else this.el.append(this.hint);
   }
@@ -618,6 +652,7 @@ class Viewer {
     this.rims = [];
     const largest = Math.max(1e-9, ...(d.spins || []).map(Math.abs));
     const seen = new Set();
+    const places = new Places();
     const solid = this.style === 'poly';
     const thin = d.spins ? 0.035 : this.style === 'stick' ? 0.16 : solid ? 0.05 : 0.095;
     const size = el =>
@@ -630,7 +665,10 @@ class Viewer {
             : elRad(el) * 0.33 + 0.13;
     const join = (A, B, a, b) => {
       const M = V.mul(V.add(A, B), 0.5);
-      const key = 'b' + M.map(x => x.toFixed(2)).join();
+      const key = [A, B]
+        .map(p => p.map(x => x.toFixed(2)).join())
+        .sort()
+        .join('b');
       if (seen.has(key)) return;
       seen.add(key);
       this.sticks.push(
@@ -649,9 +687,7 @@ class Viewer {
           const m = d.atoms.map((a, q) => {
             const p = V.add([a[1], a[2], a[3]], T);
             const r = size(a[0]);
-            const key = p.map(x => x.toFixed(2)).join();
-            if (!seen.has(key)) {
-              seen.add(key);
+            if (places.add(p)) {
               const m = d.spins ? d.spins[q] / largest : null;
               const plain = m !== null && Math.abs(m) < 0.08;
               this.sph.push({ p, r: m === null ? r : plain ? 0.13 : 0.3, el: a[0], i: q, plain });
@@ -670,13 +706,18 @@ class Viewer {
     for (const [T, m] of shifts) {
       for (const [a, b, ...at] of outer) {
         const p = V.add(at.slice(0, 3), T);
-        const key = p.map(x => x.toFixed(2)).join();
-        if (!seen.has(key)) {
-          seen.add(key);
+        if (places.add(p)) {
           this.sph.push({ p, r: size(d.atoms[b][0]), el: d.atoms[b][0], i: b });
         }
         join(m[a], p, a, b);
       }
+      /* bonds from one cell to the next, where both atoms are drawn */
+      if (shifts.length > 1 && this.style !== 'fill')
+        for (const [a, b, ...at] of d.links || []) {
+          if (d.spins && Math.abs(d.spins[a]) > 0.3 === Math.abs(d.spins[b]) > 0.3) continue;
+          const p = V.add(at.slice(0, 3), T);
+          if (places.has(p)) join(m[a], p, a, b);
+        }
       for (const [a, P] of around || []) {
         const key = 'h' + m[a].map(x => x.toFixed(2)).join();
         if (seen.has(key)) continue;
@@ -723,7 +764,7 @@ class Viewer {
   /* a magnetic moment: an arrow through the atom, one colour for each sense */
   moment(p, m, axis) {
     const u = V.mul(V.norm(axis || [0, 0, 1]), Math.sign(m));
-    const color = rgb(m > 0 ? '#ee6c2b' : '#2f5be0');
+    const color = rgb(m > 0 ? MORE : LESS);
     const half = 0.75 + 0.55 * Math.abs(m);
     const neck = V.add(p, V.mul(u, half - 0.62));
     this.shafts.push([V.add(p, V.mul(u, -half)), neck, 0.13, color]);
@@ -752,10 +793,9 @@ class Viewer {
     this.meshes = L.map(m => ({ ...m, color: rgb(m.color) }));
     this.draw();
   }
-  /* displacement vectors per atom of the original cell: [[re, im] x 3]; phases advance in time */
-  animate(vec, amp = 0.55) {
-    this.vec = vec;
-    this.amp = amp;
+  /* a vibration: vec holds [[re, im] x 3] for every atom of the cell, q the momentum as fractions of the reciprocal vectors */
+  animate(vec, q = [0, 0, 0], amp = 0.55) {
+    this.swing = swinging(this.data, vec, q, amp);
     this.t0 = performance.now();
     this.loop();
   }
@@ -765,7 +805,7 @@ class Viewer {
       if (this.dead || !this.el.isConnected) return;
       if (this.spin) this.turn(0, 0.006);
       this.draw();
-      if (this.spin || this.vec) this.raf = requestAnimationFrame(f);
+      if (this.spin || this.swing) this.raf = requestAnimationFrame(f);
     };
     f();
   }
@@ -863,16 +903,12 @@ class Viewer {
       return u;
     };
     for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
-    let off = this.off;
-    if (this.vec) {
-      const t = ((performance.now() - this.t0) / 1000) * 2 * Math.PI * 0.8;
-      const C = Math.cos(t);
-      const Sn = Math.sin(t);
-      off = this.vec.map(v => v.map(z => this.amp * (z[0] * C + z[1] * Sn)));
-    }
-    const mv = (p, i) => (off && off[i] ? V.add(p, off[i]) : p);
-    /* half a bond ends in the middle between two atoms that both move */
-    const middle = (p, i, j) => (off && off[i] && off[j] ? V.add(p, V.mul(V.add(off[i], off[j]), 0.5)) : p);
+    const time = ((performance.now() - this.t0) / 1000) * 2 * Math.PI * 0.8;
+    const off = this.off;
+    const mv = (p, i) => (this.swing ? this.swing(p, i, time) : off && off[i] ? V.add(p, off[i]) : p);
+    /* half a bond ends in the middle between two atoms that both move. M: the middle at rest, A: the atom at this end */
+    const middle = (A, M, i, j) =>
+      this.swing || off ? V.mul(V.add(mv(A, i), mv(V.sub(V.mul(M, 2), A), j)), 0.5) : M;
     const A = this.sph;
     const n = A.length;
     if (n) {
@@ -906,7 +942,7 @@ class Viewer {
     gl.uniform1i(u('mode'), 0);
     const line = rgb(document.documentElement.dataset.theme === 'dark' ? '#7d8792' : '#8d97a3');
     const E = this.sticks
-      .map(([a, b, r, k, i, j]) => [mv(a, i), middle(b, i, j), r, k])
+      .map(([a, b, r, k, i, j]) => [mv(a, i), middle(a, b, i, j), r, k])
       .concat((this.edges || []).map(([a, b]) => [a, b, 0.02 * Math.max(1, this.radius / 7), line]))
       .concat(this.shafts || [], this.rims || []);
     /* cylinders from a to b; tip 1 narrows them to a cone */

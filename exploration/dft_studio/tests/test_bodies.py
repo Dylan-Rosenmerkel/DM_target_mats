@@ -186,6 +186,17 @@ def test_every_metal_atom_shows_all_its_neighbours():
                 assert len(near) == number and {e for e, _ in near} == {partner}, (metal, i, near)
 
 
+@pytest.mark.parametrize(
+    'at, number',
+    [(bulk('Si'), 4), (bulk('Si', cubic=True), 4), (bulk('Cu'), 12), (bulk('NaCl', 'rocksalt', a=5.64), 6)],
+)
+def test_no_bond_to_the_next_cell_is_forgotten(at, number):
+    v = S.view(at)
+    for i in range(len(v['atoms'])):
+        inside = sum(i in b for b in v['bonds'])
+        assert inside + sum(q[0] == i for q in v['near'] + v['links']) == number
+
+
 def test_elements_and_molecules_get_no_extra_atoms():
     assert S.view(bulk('Si', cubic=True))['near'] == [] and S.view(bulk('Cu', cubic=True))['near'] == []
     water = Atoms('OH2', [(0, 0, 0), (0.76, 0.59, 0), (-0.76, 0.59, 0)], cell=[8] * 3)

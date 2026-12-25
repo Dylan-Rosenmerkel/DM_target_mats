@@ -5,6 +5,7 @@ import os
 
 import numpy as np
 import pytest
+from ase import units
 from ase.build import bulk
 
 from studio import REPO, analysis, config, edges, heat, runner, server, states, workflow
@@ -105,7 +106,7 @@ def test_polar_crystal_obeys_lyddane_sachs_teller():
 
 def test_property_sheet():
     s = workflow.sheet('example-silicon')
-    assert len(s['jobs']) == 7 and len(s['sections']) >= 10
+    assert len(s['jobs']) == 8 and len(s['sections']) >= 10
 
 
 def test_no_machine_paths_in_examples():
@@ -344,3 +345,25 @@ def test_the_two_ways_to_stretch_a_layer_agree(tmp_path):
         items = {i['label']: i['value'] for s_ in r['sections'] for i in s_['items']}
         assert 'Bulk modulus' not in items and 'Lattice constant c' not in items
         assert items['Area modulus'] == pytest.approx(205, rel=0.01)
+
+
+def test_the_shown_vibrations_are_waves_that_the_forces_carry():
+    """Every atom of a large cell is moved as the page moves it: exp(2 pi i q.x) with its whole position. The forces must then be -M w^2 u."""
+    from phonopy.harmonic.force_constants import compact_fc_to_full_fc
+
+    folder = os.path.join(config.EXAMPLES, 'example-Si-phonons')
+    ph = analysis._phonon(folder)
+    fc = np.array(ph.force_constants)
+    if fc.shape[0] != fc.shape[1]:
+        fc = np.array(compact_fc_to_full_fc(ph.primitive, fc))
+    x = ph.supercell.positions @ np.linalg.inv(ph.primitive.cell)
+    kind = [list(ph.primitive.p2s_map).index(n) for n in ph.primitive.s2p_map]
+    for q in ([0, 0, 0], [0.5, 0, 0.5], [0.5, 0.5, 0.5], [0.25, 0, 0.25]):
+        for band in range(6):
+            m = analysis.mode(folder, q, band)
+            v = np.array(m['re']) + 1j * np.array(m['im'])
+            u = (v[kind] * np.exp(2j * np.pi * x @ q)[:, None]).real
+            force = -np.einsum('ijab,jb->ia', fc, u)
+            omega = m['freq_meV'] * 1e-3 * units._e / units._hbar  # 1/s
+            spring = 28.085 * units._amu * omega**2 / units._e * 1e-20  # eV/A^2; 27 for the hardest vibration
+            assert np.abs(force + spring * u).max() < 1e-3, (q, band)

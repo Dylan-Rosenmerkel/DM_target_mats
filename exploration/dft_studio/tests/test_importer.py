@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from studio import dm, importer, readers, runner, workflow
+from studio import methods as M
 from studio import structures as S
 
 DFT = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'dft')
@@ -264,6 +265,8 @@ def test_magnetic_edges(si):
         ({'GGA': 'PE', 'LDAU': True}, [], 'PBE+U'),
         ({'GGA': 'MK', 'LUSE_VDW': True, 'PARAM2': 1.0}, [], 'optB86b-vdW'),
         ({'GGA': 'ZZ'}, [], None),
+        ({'GGA': 'LIBXC', 'LIBXC1': 106, 'LIBXC2': 131}, [], 'BLYP'),
+        ({'GGA': 'LIBXC', 'LIBXC1': 'GGA_X_B88'}, [], None),
         # Studio must not drop what it does not know in this combination
         ({'GGA': 'PE', 'METAGGA': 'SCAN', 'LUSE_VDW': True}, [], None),
         ({'GGA': 'PE', 'METAGGA': 'R2SCAN', 'IVDW': 13}, [], None),
@@ -274,6 +277,11 @@ def test_magnetic_edges(si):
 )
 def test_vasp_functionals(incar, titles, want):
     assert readers.vasp_functional(incar, titles)[0] == want
+
+
+@pytest.mark.parametrize('f', [f for f in M.FUNCTIONALS if f['vasp']], ids=lambda f: f['id'])
+def test_vasp_reads_what_studio_writes(f):
+    assert readers.vasp_functional(f['vasp'], [])[0] == f['id']
 
 
 def test_vasp_names_what_it_added():

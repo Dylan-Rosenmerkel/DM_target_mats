@@ -13,7 +13,7 @@ function conductView(x, id) {
   const many = x.ways.length > 1;
   const name = w => (many ? sentence(w.name) : null);
   const all = x.ways.flatMap(w => w.kappa);
-  const [low, high] = [Math.min(...all), Math.max(...all)];
+  const [low, high] = extent(all);
   const several = (y, X) => x.ways.map((w, i) => ({ name: name(w), x: X, y: y(w), slot: i }));
   const simple = x.ways.map((w, i) => ({
     name: i ? null : 'If every collision stopped the flow',

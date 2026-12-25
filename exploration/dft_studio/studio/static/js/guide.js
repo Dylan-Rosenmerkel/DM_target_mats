@@ -64,7 +64,7 @@ function article(text) {
     }
     if (t.startsWith('|')) {
       rows = rows || [];
-      if (!/^\|[-|]+$/.test(t))
+      if (!/^\|[-| ]*--[-| ]*$/.test(t))
         rows.push(
           t
             .slice(1, -1)
@@ -322,7 +322,7 @@ The reason: the exact potential jumps by a constant when one electron is added, 
 
 ## Before comparing with experiment
 
-- Include **spin-orbit coupling** for anything heavier than about Se. It lowers the gap of GaAs by 0.1 eV and that of PbTe by 0.8 eV.
+- Include **spin-orbit coupling** for anything heavier than about Se. It lowers the gap of GaAs by 0.1 eV and that of PbTe by 0.65 eV.
 - Use the **measured lattice constant**. An error of 1 % in the cell edge moves the gap by 0.05 eV in silicon and by about 0.25 eV in GaAs.
 - Compare with the gap at **low temperature**. At 300 K gaps are 0.05 to 0.1 eV smaller.
 - An optical gap is smaller than the fundamental gap by the exciton binding energy: millielectronvolts in GaAs, 0.5 eV and more in organic crystals.
@@ -569,7 +569,7 @@ The same electrons swing more slowly where fields can leak out:
 | Flat surface | ε = −1 | E/√2 | 10.3 eV |
 | Small sphere | ε = −2 | E/√3 | 8.7 eV (theory) |
 
-These follow from the dielectric function of the crystal. The surroundings change them: a drop-down lets you put glass or water there. A **single layer** has no plasmon energy of its own at long wavelength; in a metallic layer the energy grows with the square root of the momentum.
+These follow from the dielectric function of the crystal. The surroundings change them: enter the dielectric constant of glass or water on the page and see. A **single layer** has no plasmon energy of its own at long wavelength; in a metallic layer the energy grows with the square root of the momentum.
 
 ## Doped semiconductors
 
@@ -723,10 +723,13 @@ In a polar crystal such as GaAs or BN the longitudinal vibration carries an elec
 The push of one atom must have died out where the repeated cell begins again. Highest frequencies come out right even in a small cell, sound does not. Silicon with PBEsol:
 
 | Repeats | Atoms | Slow sound (m/s) | Highest energy (meV) |
-| 2 × 2 × 2 | 16 | 2800 | 62 |
-| 3 × 3 × 3 | 54 | 5300 | 62 |
-| 4 × 4 × 4 | 128 | 5100 | 62 |
+| 2 × 2 × 2 | 16 | 3100 | 63 |
+| 3 × 3 × 3 | 54 | 5300 | 63 |
+| 4 × 4 × 4 | 128 | 4800 | 63 |
+| No limit | | about 6000 | 63 |
 | Measured | | 5840 | 64 |
+
+The sound does not approach its final value steadily: it overshoots, falls back and only then settles. Two sizes that happen to agree prove little.
 
 Studio therefore repeats the cell until every atom is 7.5, 10 or 13 Å away from its copies, for *Quick look*, *Standard* and *Tight*. The same holds for the momentum grid of perturbation theory. Trust a *Quick look* for the optical vibrations, not for sound or heat at low temperature.
 

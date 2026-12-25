@@ -650,6 +650,7 @@ SPIN_ORBIT = {
 }
 SLABS = ('slab', 'stm', 'adsorb')  # goals whose cell has empty space along its third edge
 WANNIER = ('wannier', 'edges', 'berry')  # goals that build Wannier functions
+FOLLOWED = (*WANNIER, 'conduct')  # goals whose GPAW script is followed by other programs
 SPINLESS = (
     'tddft',
     'dfpt',

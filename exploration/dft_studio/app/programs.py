@@ -111,7 +111,7 @@ class Installation:
                 raise RuntimeError(f'{program} is missing after the installation.')
 
     def pseudopotentials(self):
-        if pseudofiles.have():
+        if pseudofiles.complete():
             return
         own = os.path.join(self.installer, 'pseudodojo')
         if os.path.isdir(own):

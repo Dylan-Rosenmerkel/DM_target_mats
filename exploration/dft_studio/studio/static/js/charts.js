@@ -3,9 +3,11 @@
 'use strict';
 const slot = i => `var(--s${(i % 8) + 1})`;
 const NC = { l: 62, r: 14, t: 10, b: 44 };
+/* values that differ by rounding only: steps between them would be too small for a number to move by */
+const alike = (a, b) => !(b - a > 1e-12 * Math.max(Math.abs(a), Math.abs(b)));
 function niceTicks(a, b, n, whole = false) {
   const span = b - a;
-  if (!(span > 0)) return [a];
+  if (alike(a, b)) return [a];
   const s0 = whole ? Math.max(1, span / n) : span / n;
   const p = 10 ** Math.floor(Math.log10(s0));
   const s = (whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map(m => m * p).find(v => v >= s0 * 0.999);
@@ -22,6 +24,12 @@ function logTicks(a, b, n) {
   for (let k = i; k <= j; k += st) out.push(k);
   if (out.length < 2) return niceTicks(a, b, 4);
   return out;
+}
+/* how many digits tell neighbouring ticks apart */
+function tickDigits(t) {
+  if (t.length < 2) return 6;
+  const size = v => Math.floor(Math.log10(Math.abs(v)));
+  return Math.min(14, Math.max(4, size(Math.max(...t.map(Math.abs))) - size(t[1] - t[0]) + 2));
 }
 const howToRead = text => text && h('details.read', h('summary', 'How to read this'), h('p', text));
 /* two curves of the same shape hide each other: the later one is dashed, so that both colours are seen */
@@ -49,8 +57,9 @@ function chart(o) {
   const Y = o.y || {};
   const lx = v => (X.log ? Math.log10(v) : v);
   const ly = v => (Y.log ? Math.log10(v) : v);
-  const fx = o.fmtx || (v => fmt(v, 4));
-  const fy = o.fmty || (v => fmt(v, 4));
+  const digits = { x: 4, y: 4 }; // follow the zoom
+  const fx = o.fmtx || (v => fmt(v, digits.x));
+  const fy = o.fmty || (v => fmt(v, digits.y));
   dashHidden(series, ly);
   let zoom = null;
   let W = 0;
@@ -153,13 +162,15 @@ function chart(o) {
       if (Y.low) y1 = y0 + Y.span;
       else y0 = y1 - (Y.span || 60);
     }
+    /* a curve that is flat but for rounding is drawn flat */
+    if (y1 - y0 <= (Y.log ? 1e-6 : 1e-9 * Math.max(Math.abs(y0), Math.abs(y1)))) y0 = y1;
     const p = (y1 - y0 || Math.abs(y1) * 0.1 || 1) * 0.06;
     const base = Y.zero && y0 >= 0 && !Y.log;
     y0 = base ? 0 : y0 - p;
     y1 += (o.vlines || []).some(l => l.label) ? 2.4 * p : p; // names of lines stand above the curves
     if (Y.lim) [y0, y1] = [Y.lim[0] == null ? y0 : ly(Y.lim[0]), Y.lim[1] == null ? y1 : ly(Y.lim[1])];
     if (zoom && zoom.y) [y0, y1] = zoom.y;
-    if (x1 === x0) {
+    if (alike(x0, x1)) {
       x0 -= 0.5;
       x1 += 0.5;
     } else if (!zoom && !X.lim && (!X.ticks || X.plain) && L.some(s => s.points)) {
@@ -221,6 +232,8 @@ function chart(o) {
           ? logTicks(x0, x1, Math.max(3, Math.round(w / 74)))
           : niceTicks(x0, x1, Math.max(2, Math.round(w / 84)), X.whole)
         ).map(v => [X.log ? 10 ** v : v, null]);
+    if (!Y.log && !Y.ticks) digits.y = tickDigits(yt);
+    if (!X.log && !X.ticks) digits.x = tickDigits(xt.map(t => t[0]));
     const tl = v => {
       if (Math.abs(v - Math.round(v)) < 1e-6) {
         const k = Math.round(v);
@@ -256,7 +269,7 @@ function chart(o) {
       if (y < m.t - 1 || y > m.t + hh + 1) continue;
       g.append(
         h('line', { x1: m.l, x2: m.l + w, y1: y, y2: y, stroke: 'var(--grid)', 'stroke-width': 1 }),
-        T(m.l - 7, y + 4, Y.log ? tl(v) : fmt(v, 4), {
+        T(m.l - 7, y + 4, Y.log ? tl(v) : fmt(v, digits.y), {
           'text-anchor': 'end',
           style: 'font-variant-numeric:tabular-nums',
         }),
@@ -286,7 +299,7 @@ function chart(o) {
       }
       if (x - last < (X.name ? 58 : 24)) continue;
       last = x;
-      const text = X.name ? X.name(v) : X.log ? tl(Math.log10(v)) : fmt(v, 4);
+      const text = X.name ? X.name(v) : X.log ? tl(Math.log10(v)) : fmt(v, digits.x);
       const half = 3.8 * text.length;
       g.append(T(Math.max(half, Math.min(W - half, x)), m.t + hh + 18, text));
     }
@@ -599,6 +612,7 @@ function chart(o) {
       h(
         'div',
         b.length > 600 && h('p.muted.small', `First 600 of ${b.length} rows; the CSV file has all of them.`),
+        a.length > 14 && h('p.muted.small', `First 14 of ${a.length} columns; the CSV file has all of them.`),
         table(
           a.slice(0, 14),
           b.slice(0, 600).map(r => r.slice(0, 14)),

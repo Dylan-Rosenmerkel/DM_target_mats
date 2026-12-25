@@ -22,6 +22,14 @@ def test_every_page_opens(base):
     browse('pages.cjs', base)
 
 
+def test_small_functions_of_the_pages(base):
+    browse('units.cjs', base)
+
+
+def test_what_was_chosen_is_what_is_calculated(base):
+    browse('choices.cjs', base)
+
+
 def test_bodies_under_the_mouse(base):
     browse('bodies.cjs', base)
 

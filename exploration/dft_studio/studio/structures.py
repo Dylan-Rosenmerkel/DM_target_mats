@@ -675,22 +675,25 @@ def bonds_of(at):
     return bonded(at)[:3] if len(at) * (1 + at.pbc.sum()) > 1 and len(at) <= 200 else None
 
 
-def _surrounded(at, X, owner, bonds):
-    """The neighbours that atoms of a compound have outside the drawing: [atom of the drawing, atom it repeats, x, y, z, whether the first atom lies on
-    the border of the cell]. For the atoms that sit among more electronegative ones, such as Mo in MoS2: with only part of its bonds drawn, nobody sees
-    that six S atoms surround it."""
+def _outside(at, X, owner, bonds):
+    """The bonds of the drawn atoms to neighbours outside the drawing, as two lists of [atom of the drawing, atom that the neighbour repeats, x, y, z
+    of the neighbour, whether the first atom lies on the border of the cell].
+
+    The first list is drawn in any case. It holds the atoms that sit among more electronegative ones, such as Mo in MoS2: with only part of its bonds
+    drawn, nobody sees that six S atoms surround it. The second is for several cells side by side, where the neighbour is there."""
     i, j, v, _ = bonds
     pull = np.array([TAKERS.get(z, 1.5) for z in at.numbers])
     use = pull[j] - pull[i] >= 0.3
     copies = np.bincount(owner, minlength=len(at))
     first = {int(o): n for n, o in reversed(list(enumerate(owner)))}
-    out = []
+    near, links = [], []
     for n, (o, x) in enumerate(zip(owner, X)):
-        for m in np.flatnonzero(use & (i == o)):
+        for m in np.flatnonzero(i == o):
             y = x + v[m]
             if np.linalg.norm(X - y, axis=1).min() > 0.05:
-                out.append([n, first[int(j[m])], *np.round(y, 4).tolist(), int(copies[o] > 1)])
-    return out
+                row = [n, first[int(j[m])], *np.round(y, 4).tolist(), int(copies[o] > 1)]
+                (near if use[m] else links).append(row)
+    return near, links
 
 
 def drawn(at, max_atoms=700):
@@ -721,11 +724,13 @@ def view(at, max_atoms=700):
     moments = at.get_initial_magnetic_moments()
     num, spins = at.numbers[owner], [round(float(m), 3) for m in moments[owner]]
     bonds = bonded(at) if len(at) <= 200 and at.pbc.all() else None
+    near, links = _outside(at, X, owner, bonds) if bonds else ([], [])
     return {
         'cell': at.cell[:].tolist(),
         'atoms': [[chemical_symbols[n], *np.round(x, 4).tolist()] for n, x in zip(num, X)],
         'bonds': _bonds(X, num, bonds and bonds[3][owner]) if len(X) <= 1500 else [],
-        'near': _surrounded(at, X, owner, bonds) if bonds else [],
+        'near': near,
+        'links': links,
         'owner': owner.tolist(),
         **({'spins': spins} if moments.any() else {}),
     }

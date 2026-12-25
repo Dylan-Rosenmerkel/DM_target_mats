@@ -12,10 +12,20 @@ function wayView(
   /* an atom that travels far leaves its bonds behind; in a molecule they come along */
   const crystal = !d.nocell;
   const held = b => !moving.has(b[0]) && !moving.has(b[1]);
-  const v = viewer(crystal ? { ...d, bonds: d.bonds.filter(held), near: (d.near || []).filter(held) } : d, {
-    height,
-    piece: !crystal,
-  });
+  const v = viewer(
+    crystal
+      ? {
+          ...d,
+          bonds: d.bonds.filter(held),
+          near: (d.near || []).filter(held),
+          links: (d.links || []).filter(held),
+        }
+      : d,
+    {
+      height,
+      piece: !crystal,
+    },
+  );
   if (crystal) v.mark = moving;
   if (look) v.look(...look);
   if (each) each(v);

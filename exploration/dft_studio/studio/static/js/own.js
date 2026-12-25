@@ -195,6 +195,14 @@ function watcher(kind, get, draw) {
 }
 
 /* ---- a functional */
+/* the names in a formula that stand for numbers: not s, not a function such as exp(…), not the e of 1e-5 */
+function namesIn(formula) {
+  const out = new Set();
+  for (const m of formula.matchAll(/[\p{L}_][\p{L}\p{N}_]*|\d*\.?\d+(?:[eE][+-]?\d+)?/gu))
+    if (!/^[\d.]/.test(m[0]) && m[0] !== 's' && !/^\s*\(/.test(formula.slice(m.index + m[0].length)))
+      out.add(m[0]);
+  return [...out];
+}
 const CORRELATIONS = ['GGA_C_PBE', 'GGA_C_PBE_SOL', 'GGA_C_LYP', 'GGA_C_PW91', 'LDA_C_PW'];
 
 async function functionalEditor(old) {
@@ -245,12 +253,7 @@ async function functionalEditor(old) {
   }
   /* one field for every name in the formula, apart from s */
   const readNames = () => {
-    const names = [
-      ...new Set(
-        (q.formula.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\(|[\p{L}\p{N}_])/gu) || []).filter(n => n !== 's'),
-      ),
-    ];
-    q.params = names.map(id => q.params.find(p => p.id === id) || { id, default: 1 });
+    q.params = namesIn(q.formula).map(id => q.params.find(p => p.id === id) || { id, default: 1 });
     clear(
       params,
       q.params.map(p =>

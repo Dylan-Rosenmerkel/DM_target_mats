@@ -2,6 +2,33 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-24 -- Exploration: heat conduction of silicon from first principles, sound in small supercells, and a second reading of DFT Studio}
+\textbf{Method.} The heat conductivity is $\kappa=\frac1{N V}\sum_{\mathbf q\nu}c_{\mathbf q\nu}\,v_{\mathbf q\nu}^2\,\tau_{\mathbf q\nu}$: heat capacity, speed squared and lifetime of every vibration. The lifetimes need the forces between three atoms at a time. They are fitted (\texttt{symfc}) to crystals in
+which every atom is shaken at once by 0.03~\AA. \texttt{phono3py} then gives the exact solution of the linearised Boltzmann equation on coarse meshes of momenta; finer meshes use the simple solution times the ratio of the two, and the longest waves come from the trend with $1/N$.\\
+\textbf{Silicon} (PBEsol, GPAW, 350~eV, \emph{quick} settings; springs from a $4\times4\times4$ cell, 8 shaken crystals of 54 atoms; 77 minutes on three cores): $\kappa=137\pm6$~W/(m\,K) at 300~K, without any fitted number; about 150 is measured (value quoted from memory). The error is that of the mesh and of the fit, not of the functional. Simple
+solution at 300~K on $6^3,9^3,13^3,18^3,26^3$ momenta: 59.0, 93.3, 103.9, 114.7, 120.0~W/(m\,K). Half of the heat travels farther than 0.6~$\mu$m. The vibration at zero momentum (63.5~meV) lives 2.8~ps in the cold and 1.4~ps at 300~K: a fresh optical phonon in a cold silicon detector decays into sound within a few picoseconds.\\
+\textbf{A trap: $\mathbf k$-points without zero momentum.} The first run gave 18.6~W/(m\,K). An even Monkhorst--Pack grid that leaves out $\mathbf k=0$ does not have the symmetry of a skewed (fcc-primitive or hexagonal) cell. Atoms of silicon at rest then feel a force along [111]: 20.8, 7.3 and 2.1~meV/\AA\ on $4^3$, $6^3$ and $8^3$ points, and exactly zero
+once the grid contains $\mathbf k=0$. Three-atom forces are of the same size, so they were spoiled. Runs of shaken or moving atoms now always use grids with zero momentum.\\
+\textbf{Sound needs large supercells, and does not improve steadily.} Slow (transverse) sound of silicon along [100], PBEsol, from springs that reach $N$ cells far (Quantum ESPRESSO, momentum grid $N^3$; the supercell method in GPAW gives the same 4810~m/s for $N=4$):
+\begin{center}\begin{tabular}{lccccc}\hline
+$N$ & 2 & 3 & 4 & no limit & measured \\\hline
+slow sound (m/s) & 3110 & 5340 & 4810 & $\approx$6000 & 5840 \\\hline
+\end{tabular}\end{center}
+``No limit'' is density-functional perturbation theory at the small momenta themselves (5900~m/s at 0.1, 6110~m/s at 0.05 of $2\pi/a$). The highest vibration is 63.1~meV in every case. So a cell of 15~\AA\ is enough for optical phonons, and still wrong by a fifth for transverse sound. The numbers at momenta that fit into the cell are exact in all cases.\\
+\textbf{Second reading.} Every file of DFT Studio was read again line by line, only for errors; formulas were derived again and compared with independent calculations. What was read, how, and what was wrong is listed file by file in \texttt{docs/audit.md}. Errors that touched physics:
+\begin{itemize}\itemsep0pt
+  \item relaxing the cell of a single layer let the empty space above it change its height, in all four programs; elastic constants of layers were divided by that empty space (now N/m);
+  \item the heat bath of molecular dynamics counted the motion of the crystal as a whole (4 atoms: 390 instead of 300~K);
+  \item in ABINIT, relaxations of crystals whose forces vanish by symmetry stopped after three electronic steps;
+  \item magnetic neighbours at nearly equal distances were counted in two shells (71 of 196 magnetic crystals of the library);
+  \item $GW$ with spin--orbit coupling: bands that change places through the correction got each other's coupling;
+  \item gas atoms were said to leave a surface one by one; they leave in pairs, at a much lower temperature;
+  \item files of other programs: Hubbard $U$ of VASP and GPAW was not noticed, and every D3 correction of Quantum ESPRESSO was called Becke--Johnson although its default is zero damping (Si: $-0.020$ against $-0.044$~Ry);
+  \item films of vibrations away from zero momentum showed all copies of an atom moving in step. The displacement is $\mathrm{Re}\,[\mathbf e\,e^{2\pi i\mathbf q\cdot\mathbf x}]$ with the whole position $\mathbf x$ of each atom, checked against the forces.
+\end{itemize}
+The dark-matter rates of this project were computed with \texttt{src/dmtargets}, not with DFT Studio, and are not affected.\\
+Files: \texttt{exploration/dft\_studio/studio/conduct.py}, \texttt{engines/gpaw\_conduct.py}, \texttt{engines/heat\_flow.py}, \texttt{docs/audit.md}; example \texttt{example-Si-conduct}; tests \texttt{test\_conduct.py}.
+
 \subsection*{2026-12-24 -- Exploration: grids and cells that keep the symmetry of the crystal}
 \textbf{Momenta.} The usual rule, as many points along $\mathbf b_i$ as $|\mathbf b_i|/\Delta k$ asks for, breaks the symmetry of body-centred tetragonal crystals: their three primitive vectors have different lengths but are mixed by the four-fold axis. 29 of 381 crystals of
 our library were affected ($\beta$-Sn, anatase, chalcopyrites, the TaAs family, iron pnictides). A grid $n_1n_2n_3$ is mapped onto itself by a rotation $R$ (integers in the reciprocal basis) (acting as $k_i'=\sum_jR_{ij}k_j$) if $n_iR_{ij}/n_j$ is an integer for all $i,j$. Asking for this makes the grid denser and still cheaper, because

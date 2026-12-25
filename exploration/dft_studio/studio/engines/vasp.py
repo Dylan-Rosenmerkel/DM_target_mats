@@ -90,6 +90,7 @@ def build(job):
         'POSCAR': S.write(at, 'vasp'),
         'README.txt': f"Written by DFT Studio; not run by us, so check them against your group's settings.\nAdd the POTCAR yourself, in this order of elements: {' '.join(els)}\n"
         + (HOW[whole] if g == 'bands' else '')
+        + ('GGA = LIBXC needs VASP 6.3 or newer, compiled with the library Libxc.\n' if 'LIBXC1' in I else '')
         + (
             'LATTICE_CONSTRAINTS keeps the height of the empty space above the layer. It needs VASP 6.4.3 or newer.\n'
             if 'LATTICE_CONSTRAINTS' in I

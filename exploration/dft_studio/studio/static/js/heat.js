@@ -151,7 +151,7 @@ function heatCauses(x, id) {
     return s;
   });
   const flat = p.g.flat();
-  const [least, most] = [Math.min(...flat), Math.max(...flat)];
+  const [least, most] = extent(flat);
   return [
     chart({
       series: [

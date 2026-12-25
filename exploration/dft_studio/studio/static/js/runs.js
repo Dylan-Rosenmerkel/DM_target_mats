@@ -728,22 +728,39 @@ const DRAW = {
     const pick = async q => {
       const k = p.ticks.find(t => t[1] === q);
       const i = p.x.findIndex(x => Math.abs(x - k[0]) < 1e-6);
-      const v = viewer(null, { height: 330 });
+      const v = viewer(null, { height: 400 });
       const f = p.freq_meV[i];
       const show = guard(async b => {
         const m = await api('tools/mode', { job: d.job.id, q: p.kpts[i], band: b });
         const s = await api('structure', { structure: m.structure });
-        v.rep = [2, 2, 2];
-        v.repSel.value = '2';
-        v.set(s.view);
-        v.animate(m.re.map((a, n) => a.map((x, c) => [x, m.im[n][c]])));
+        const C = s.view.cell;
+        const far = V.len(C[2]) > 9; // layers with empty space between them, or a cell that is long enough
+        if (v.data) {
+          v.set(s.view, true); // turned by hand: the next vibration is seen from the same side
+        } else {
+          v.repSel.value = far ? 'p' : '2';
+          v.rep = CELLS[v.repSel.value];
+          v.set(s.view);
+          /* from the side of the longest diagonal, so that the wave is seen to run */
+          const long = V.norm(V.add(V.add(C[0], C[1]), far ? [0, 0, 0] : C[2]));
+          const side = V.cross(long, C[2]);
+          v.look(
+            V.add(V.norm(V.len(side) > 0.1 ? side : V.cross(long, C[0])), V.mul(C[2], 0.25 / V.len(C[2]))),
+            C[2],
+          );
+          v.first = [...v.R];
+          v.fit();
+        }
+        v.animate(
+          m.re.map((a, n) => a.map((x, c) => [x, m.im[n][c]])),
+          m.q,
+        );
       });
       const first = f.length - 1;
       clear(
         modes,
         h(
-          'div.grid.g2',
-          v.el,
+          'div.gap',
           h(
             'div',
             h('b', `Vibrations at ${q === 'G' ? 'Γ' : q}`),
@@ -763,11 +780,17 @@ const DRAW = {
                       show(b);
                     },
                   },
-                  `${fmt(e, 3)} meV`,
+                  `${Math.abs(e) < 0.005 ? 0 : fmt(e, 3)} meV`,
                 ),
               ),
             ),
-            h('p.muted.small', 'Atoms move along their true pattern, enlarged so that you can see it.'),
+          ),
+          v.el,
+          h(
+            'p.muted.small',
+            q === 'G'
+              ? 'The true pattern, enlarged so that you can see it. At Γ every cell does the same.'
+              : 'The true pattern, enlarged so that you can see it. The wave runs from cell to cell: neighbouring cells swing one after the other, or against each other.',
           ),
         ),
       );
@@ -1355,9 +1378,9 @@ function drawGrid(v, G, d, fraction, cut) {
   }
   const L = [];
   if (G.max > fraction * top)
-    L.push({ ...isosurface(D, G.shape, cell, fraction * top, o), color: '#257de0', alpha: 0.62 });
+    L.push({ ...isosurface(D, G.shape, cell, fraction * top, o), color: MORE, alpha: 0.62 });
   if (G.min < -fraction * top)
-    L.push({ ...isosurface(D, G.shape, cell, -fraction * top, o), color: '#f47230', alpha: 0.62 });
+    L.push({ ...isosurface(D, G.shape, cell, -fraction * top, o), color: LESS, alpha: 0.62 });
   v.iso(L);
 }
 const FIELDS = {
@@ -1438,7 +1461,7 @@ function densityBox(d) {
         key,
         cut &&
           (both
-            ? h('div.spots', spot(BELOW, `−${top} and below`), spot(ABOVE, `${top} and above`))
+            ? h('div.spots', spot(LESS, `−${top} and below`), spot(MORE, `${top} and above`))
             : rampKey('0', over ? `${top} and above` : top, ramp)),
       );
     }, 40);

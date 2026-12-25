@@ -644,10 +644,14 @@ def collected(d, job):
     return r
 
 
+def writes_all(job):
+    """Whether the script of this run writes results.json itself and nothing has to be added."""
+    return job['engine'] == 'gpaw' and job['goal'] not in (*M.FOLLOWED, 'stm')
+
+
 def finish(d, job, s):
     """Collect results, then throw away the large scratch files (wavefunctions) unless asked to keep them."""
-    # GPAW scripts write results.json themselves; for these goals something is added to it
-    if job['engine'] != 'gpaw' or job['goal'] in (*M.WANNIER, 'stm'):
+    if not writes_all(job):
         try:
             write_json(
                 os.path.join(d, 'results.json'),

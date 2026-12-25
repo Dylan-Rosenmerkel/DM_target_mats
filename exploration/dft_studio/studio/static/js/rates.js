@@ -4,6 +4,7 @@ const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm
 
 /* which responses can this model use: electron models need a loss function, the nucleon models a run of their own */
 const OWN = { phonon: ['phonons', 'dfpt', 'heat'], migdal: ['migdal'] };
+const ELECTRONIC = { optics: 'optical loss function', tddft: 'TDDFT response', dfpt: 'polar phonons' };
 function sourcesFor(channel) {
   const done = allRuns().filter(j => j.status === 'done');
   const pick = goals => done.filter(j => goals.includes(j.goal));
@@ -15,13 +16,12 @@ function sourcesFor(channel) {
       packages: [],
     };
   return {
-    runs: named(
-      pick(['tddft', 'optics', 'dfpt']),
-      j => ({ optics: 'optical loss function', tddft: 'TDDFT response', dfpt: 'polar phonons' })[j.goal],
-    ),
+    runs: named(pick(Object.keys(ELECTRONIC)), j => ELECTRONIC[j.goal]),
     packages: S.boot.packages,
   };
 }
+
+const firstPackage = () => (S.boot.packages.find(p => p.id.includes('/Si/')) || S.boot.packages[0] || {}).id;
 
 page('rates', async (box, r) => {
   const kept = S.snapshot ? [] : (await api('kept_rates')).entries;
@@ -29,7 +29,7 @@ page('rates', async (box, r) => {
     (!r.q.m && !r.q.model && usable(kept[0])) || {
       model: 'dark_photon',
       params: {},
-      sources: [{ id: (S.boot.packages.find(p => p.id.includes('/Si/')) || S.boot.packages[0] || {}).id }],
+      sources: [{ id: firstPackage() }],
       mass: 1e7,
       exposure: 1,
       events: 3,
@@ -41,12 +41,13 @@ page('rates', async (box, r) => {
   if (!S.boot.models.some(m => m.id === q.model)) q.model = 'dark_photon'; // it was deleted
   if (r.q.m && q.asked !== r.q.m) {
     q.asked = r.q.m;
-    if (r.q.m.startsWith('job:')) {
-      const j = allRuns().find(x => 'job:' + x.id === r.q.m);
-      if (j && ['phonons', 'heat'].includes(j.goal)) q.model = 'nucleon';
-      if (j && j.goal === 'migdal') q.model = 'migdal';
-      q.sources = [{ id: r.q.m }];
-    } else q.sources = [await estimateSource(r.q.m)];
+    /* a force that this material's data can answer for */
+    const j = allRuns().find(x => 'job:' + x.id === r.q.m);
+    const { channel } = S.boot.models.find(m => m.id === q.model);
+    const fits = OWN[channel] ? j && OWN[channel].includes(j.goal) : !j || ELECTRONIC[j.goal];
+    if (!fits)
+      q.model = j && j.goal === 'migdal' ? 'migdal' : j && !ELECTRONIC[j.goal] ? 'nucleon' : 'dark_photon';
+    q.sources = [r.q.m.startsWith('job:') ? { id: r.q.m } : await estimateSource(r.q.m)];
   }
   const model = () => S.boot.models.find(m => m.id === q.model);
   const left = h('div.gap');
@@ -182,13 +183,24 @@ page('rates', async (box, r) => {
     );
   };
 
+  const earlier = {}; // the materials that were chosen for each kind of data
+  let kindBefore = '';
   const drawSources = () => {
     const m = model();
     const A = sourcesFor(m.channel);
     const known = new Set([...A.runs, ...A.packages].map(x => x.id));
     const own = OWN[m.channel];
-    if (own && !q.sources.some(s => known.has(s.id)))
-      q.sources = A.runs.length ? [{ id: A.runs[0].id }] : [{}];
+    /* a force on nuclei and one on electrons need different data: what does not fit leaves the list, and comes back with the other force */
+    const fits = s => (s.estimate ? !own : !s.id || known.has(s.id));
+    if (!q.sources.every(fits)) {
+      const old = q.sources;
+      q.sources = earlier[own ? m.channel : ''] || [];
+      earlier[kindBefore] = old;
+      q.sources = q.sources.filter(fits);
+    }
+    kindBefore = own ? m.channel : '';
+    if (!q.sources.length || (own && !q.sources.some(s => s.id)))
+      q.sources = own ? [A.runs.length ? { id: A.runs[0].id } : {}] : [{ id: firstPackage() }];
     const pickSource = (s, i) => {
       const e = h(
         'select',
@@ -690,19 +702,25 @@ function dailyCard(L, label) {
       file: 'daily',
       height: 260,
     }),
-    items([
-      {
-        label: 'Size of the change',
-        value: 100 * d.size,
-        unit: '%',
-        note: 'half the distance from lowest to highest',
-      },
-      {
-        label: 'Events needed to see it',
-        value: d.events_3sigma,
-        note: d.events_3sigma == null ? 'too small to matter' : 'at 3 sigma, without background',
-      },
-    ]),
+    L.length > 1
+      ? table(
+          ['Material', 'Size of the change (%)', 'Events needed to see it at 3 sigma'],
+          L.map(x => [label(x), 100 * x.d.daily.size, x.d.daily.events_3sigma ?? 'too small to matter']),
+          { num: [1, 2], d: 3 },
+        )
+      : items([
+          {
+            label: 'Size of the change',
+            value: 100 * d.size,
+            unit: '%',
+            note: 'half the distance from lowest to highest',
+          },
+          {
+            label: 'Events needed to see it',
+            value: d.events_3sigma,
+            note: d.events_3sigma == null ? 'too small to matter' : 'at 3 sigma, without background',
+          },
+        ]),
     h(
       'div.stack',
       more('Against mass', '', () =>

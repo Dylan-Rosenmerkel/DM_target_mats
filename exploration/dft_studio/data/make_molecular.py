@@ -69,8 +69,6 @@ def pack(name, mol, cellpar, ops, centres, nfree, ref, angle_ref=None):
     cell = cellpar_to_cell(cellpar)
     inv = np.linalg.inv(cell)
     el = mol.get_chemical_symbols()
-    len(el)
-    np.array(el)
     par = np.array([[W[tuple(sorted((a, b)))] for b in el] for a in el])
     T = np.array([[i, j, k] for i in range(-2, 3) for j in range(-2, 3) for k in range(-2, 3)]) @ cell
 
@@ -287,15 +285,7 @@ add(
 add(
     'polyethylene',
     'Polyethylene',
-    crystal(
-        ['C', 'H', 'H'],
-        [(0.044, 0.059, 0.25), (0.186, 0.060, 0.25), (0.011, 0.277, 0.25)],
-        spacegroup=62,
-        setting=1,
-        cellpar=[7.40, 4.93, 2.534, 90, 90, 90],
-    )
-    if False
-    else Atoms(
+    Atoms(
         'C4H8',
         scaled_positions=[
             (x, y, z)
@@ -334,39 +324,6 @@ add(
     note='All molecules in one orientation; real C60 molecules rotate at room temperature.',
     gap=2.3,
 )
-OPEN = {
-    'O2',
-    'NO',
-    'NO2',
-    'OH',
-    'CH',
-    'CN',
-    'NH',
-    'NH2',
-    'CH3',
-    'C2H',
-    'C2H3',
-    'C2H5',
-    'SH',
-    'ClO',
-    'SO',
-    'S2',
-    'Si2',
-    'CCH',
-    'HCO',
-    'CH3O',
-    'H2COH',
-    'CH3CO',
-    'CH3CH2O',
-    'CH3S',
-    'H3CNH2',
-    'SiH3',
-    'PH2',
-    'CH2_s3B1d',
-    'SiH2_s3B1d',
-    'isobutene',
-    'bicyclobutane',
-}
 for n in g2.names:
     m = molecule(n)
     if len(m) == 1:

@@ -229,6 +229,23 @@ def known(name):
     return name if any(f['id'] == name for f in M.FUNCTIONALS) else None
 
 
+def by_parts(parts):
+    """The functional that consists of these parts of libxc, names or numbers; None if Studio does not know it."""
+    names = {str(r['n']): name for name, r in M.libxc().items()}
+    parts = {
+        names.get(x, x.upper()) for x in (str(p or '').strip() for p in parts) if x not in ('', '0', '--')
+    }
+    for f in M.FUNCTIONALS:
+        if (
+            parts
+            and not f.get('disp')
+            and not f.get('needs_U')
+            and set((f['gpaw'] or '').split('+')) == parts
+        ):
+            return f['id']
+    return None
+
+
 def vasp_functional(p, titles):
     """(id or None, text) from the INCAR values and the names of the PAW datasets."""
 
@@ -243,6 +260,9 @@ def vasp_functional(p, titles):
         t = ' '.join(titles)
         gga = 'PE' if 'PAW_PBE' in t else '91' if 'PAW_GGA' in t else 'CA' if 'PAW' in t else '--'
     base = VASP_GGA.get(gga)
+    if gga == 'LIBXC':
+        parts = [p.get('LIBXC1'), p.get('LIBXC2')]
+        base, gga = by_parts(parts), 'LIBXC, ' + ' + '.join(str(x).strip() for x in parts if x)
     meta = str(p.get('METAGGA') or '--').strip().upper()
     meta = '' if meta in ('--', 'NONE', 'F') else meta
     added, said = (

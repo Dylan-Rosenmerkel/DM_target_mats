@@ -107,8 +107,9 @@ function fmt(x, d = 4) {
   if (typeof x !== 'number') return String(x);
   if (x === 0) return '0';
   const a = Math.abs(x);
+  if (a === Infinity) return x > 0 ? '∞' : '−∞';
   if (a >= 1e5 || a < 1e-3) {
-    const [m, e] = x.toExponential(Math.min(d, 3) - 1).split('e');
+    const [m, e] = x.toExponential((d > 4 ? d : Math.min(d, 3)) - 1).split('e');
     return `${+m} × 10${sup(+e)}`.replace('-', '−');
   }
   return String(+x.toPrecision(Math.max(d, a >= 1000 ? 4 : 1))).replace('-', '−');
@@ -247,6 +248,8 @@ const guard =
       console.warn(e);
     }
   };
+/* what fails without anyone waiting for it is said as well */
+window.addEventListener('unhandledrejection', e => toast((e.reason && e.reason.message) || String(e.reason)));
 function errorBox(e) {
   return h('div.msg.bad', h('b', 'That did not work. '), ang(e.message || e));
 }
@@ -401,6 +404,42 @@ async function loadLibxc() {
   if (!S.libxc) S.libxc = Object.values((await api('libxc')).items);
   return S.libxc;
 }
+/* asks one question at a time: while an answer is on its way only the newest of the next questions is kept */
+function follower(ask, draw) {
+  let busy = false;
+  let again = null;
+  return async function run(...a) {
+    if (busy) {
+      again = a;
+      return;
+    }
+    busy = true;
+    try {
+      do {
+        const now = again || a;
+        again = null;
+        let r;
+        try {
+          r = await ask(...now);
+        } catch (e) {
+          r = { broken: e.message };
+        }
+        if (!again) draw(r, ...now);
+      } while (again);
+    } finally {
+      busy = false;
+    }
+  };
+}
+/* the smallest and the largest number of a list of any length; a call with every value as an argument fails beyond 100,000 */
+function extent(L) {
+  let [lo, hi] = [Infinity, -Infinity];
+  for (const v of L) {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return [lo, hi];
+}
 /* scientific input: accepts 1e-8 */
 function sciField(label, v, on, hint) {
   const big = typeof v === 'number' && v && (Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3);
@@ -498,7 +537,7 @@ function gist(sections) {
     id === 'dm' ? 'from' : label === title ? '' : label.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
   if (typeof value !== 'number') return (name && name + ': ') + (value ?? '–');
   const V = L.map(i => i.value).filter(v => typeof v === 'number');
-  const [lo, hi] = [Math.min(...V), Math.max(...V)].map(v => fmt(v, 3));
+  const [lo, hi] = extent(V).map(v => fmt(v, 3));
   return `${name} ${lo === hi ? lo : `${lo} to ${hi}`} ${unit(u) || ''}`.trim();
 }
 function table(head, rows, a = {}) {
@@ -583,7 +622,13 @@ const go = p => {
 };
 function route() {
   const [p, q] = (location.hash.replace(/^#\/?/, '') || 'home').split('?');
-  const a = p.split('/').map(decodeURIComponent);
+  const a = p.split('/').map(part => {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part; // a lone % in an address typed by hand
+    }
+  });
   return { name: a[0], args: a.slice(1), q: Object.fromEntries(new URLSearchParams(q || '')) };
 }
 async function show() {
@@ -604,6 +649,7 @@ async function show() {
     console.error(e);
     clear(box, errorBox(e));
   }
+  if (!box.isConnected) return; // someone has gone on to another page in the meantime
   const t = box.querySelector('h1');
   document.title = (t ? t.textContent + ' · ' : '') + 'DFT Studio';
 }

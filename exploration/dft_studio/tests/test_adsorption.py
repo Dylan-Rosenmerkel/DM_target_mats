@@ -138,9 +138,8 @@ def test_a_layer_is_never_turned_over(n, turned):
     at.symbols[int(at.positions[:, 2].argmin() if turned else at.positions[:, 2].argmax())] = 'Se'
     small = A.smallest(at.repeat(n))
     assert len(small) == 3 and np.linalg.det(small.cell[:]) > 0 and abs(small.cell[0, 1]) < 1e-6
-    assert np.allclose(
-        sorted(small.get_all_distances(mic=True)[0]), sorted(at.get_all_distances(mic=True)[0]), atol=1e-4
-    ) or n != (1, 1, 1)
+    between = lambda x: np.sort(x.get_all_distances(mic=True), axis=None)  # noqa: E731
+    assert np.allclose(between(small), between(at), atol=1e-4)
     _, extra, _ = A.landing(at.repeat(n), {'guest': 'atom:H'})
     assert extra['adsorb']['all'][0]['name'] == ('On top of S' if turned else 'On top of Se')
 

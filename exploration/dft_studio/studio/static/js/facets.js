@@ -194,6 +194,14 @@ function shapeView(x) {
   );
 }
 
+/* 'Ti and O on both sides', 'Zn on one side and O on the other' */
+const endsOf = ({ ends: [a, b = a], even }) =>
+  even
+    ? `${a} on both sides`
+    : a === b
+      ? `${a} on both sides, in two different arrangements`
+      : `${a} on one side and ${b} on the other`;
+
 /* the atoms of one face, and how far its layers moved */
 function faceAtoms(x, id) {
   const box = h('div');
@@ -207,11 +215,7 @@ function faceAtoms(x, id) {
         h('div', v.el),
         h(
           'div.gap',
-          h(
-            'p',
-            h('b', x.faces[n].name),
-            ` ends with ${x.faces[n].ends.filter((e, i, L) => L.indexOf(e) === i).join(' on one side and ')}${x.faces[n].even ? ' on both sides' : ' on the other'}.`,
-          ),
+          h('p', h('b', x.faces[n].name), ` ends with ${endsOf(x.faces[n])}.`),
           d.moves
             ? table(
                 ['Distance between layers', 'Change (%)'],

@@ -77,7 +77,10 @@ function plasmonShapes(x, id) {
   };
   draw(x.shapes);
   const ask = later(
-    guard(async m => draw(await api('tools/plasmon', { id, medium: m }))),
+    follower(
+      medium => api('tools/plasmon', { id, medium }),
+      s => (s.broken ? toast(s.broken) : draw(s)),
+    ),
     300,
   );
   return h(

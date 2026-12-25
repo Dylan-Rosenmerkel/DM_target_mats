@@ -689,6 +689,21 @@ const withKernel =
   (...names) =>
   (p, m) =>
     p.engine === 'gpaw' && !molecule(m) && ((p.options || {}).kernels || []).some(k => names.includes(k));
+/* the next coarser (factor above 1) or finer grid with equal distances in all directions; the same grid if there is none.
+   lengths: of the reciprocal vectors; flat: directions with one point; tied: directions that symmetry makes equal; even: no odd numbers */
+function otherGrid({ lengths, flat, tied, even }, kpts, factor) {
+  const widest = Math.max(...lengths.map((b, i) => (flat.includes(i) ? 0 : b / kpts[i])));
+  let next = kpts;
+  /* one step may be too small to change a whole number */
+  for (let n = 1; n < 30 && next.join() === kpts.join(); n++) {
+    const apart = widest * factor ** n;
+    const k = lengths.map((b, i) => (flat.includes(i) ? 1 : Math.max(1, Math.ceil(b / apart - 1e-6))));
+    const most = Math.max(...tied.map(i => k[i])); // or the grid would have less symmetry than the crystal
+    const same = k.map((m, i) => (tied.includes(i) && !flat.includes(i) ? most : m));
+    next = even ? same.map(m => (m > 1 ? m + (m % 2) : m)) : same;
+  }
+  return next;
+}
 const inGPAW = p => p.engine === 'gpaw';
 const inQE = p => p.engine === 'qe';
 const isBuiltin = p => p.engine === 'builtin';
@@ -970,7 +985,8 @@ page('new', async (box, r) => {
   )
     return go('own/start/' + r.q.goal); // it needs a finished run first
   const chosen = S.mem.structure;
-  if (r.q.m && (!chosen || chosen.id !== r.q.m)) await chooseMaterial(r.q.m);
+  /* a link names a material as it is in the library, not one that was changed or relaxed since */
+  if (r.q.m && (!chosen || chosen.link !== r.q.m)) (await chooseMaterial(r.q.m)).link = r.q.m;
   if (!S.mem.structure) {
     add(box, [
       head('New calculation', 'First pick the material. You can also start from the page of any material.'),
@@ -1055,10 +1071,16 @@ class CalcPage {
     this.d = draft;
     this.title = h('div');
     this.side = h('div.panel.stick.gap');
-    this.preview = later(() => {
+    const soon = later(() => {
       this.review();
       this.drawAccuracy();
     }, 350);
+    /* after a change of any setting; files edited by hand do not know about it and are written again */
+    this.preview = () => {
+      if (this.d.files) toast('The input files are written again. Your own changes in them are gone.');
+      this.d.files = null;
+      soon();
+    };
   }
 
   async start(asked) {
@@ -1163,16 +1185,28 @@ class CalcPage {
   }
 
   materialRow(m) {
+    /* the same question for another crystal */
+    const again = () => {
+      const { goal: g, mode, recipe } = this.d;
+      S.mem.draft = new Draft(S.mem.structure);
+      if (mode === 'recipe' && recipesFor(S.mem.structure).some(x => x.id === recipe))
+        Object.assign(S.mem.draft, { mode, recipe });
+      else S.mem.draft.goal = g;
+      history.replaceState(null, '', '#/new'); // the old address may name the old material
+      return show();
+    };
     const change = () =>
-      pickDialog('Choose a material', async x => {
-        await chooseMaterial(x.id);
-        show();
-      });
+      pickDialog(
+        'Choose a material',
+        guard(async x => {
+          await chooseMaterial(x.id);
+          await again();
+        }),
+      );
     const changed = op => async () => {
       const s = await api('structure', { structure: m.structure, ops: [{ op }] });
       S.mem.structure = { ...m, structure: s.structure, info: s.info, view: s.view, character: s.character };
-      S.mem.draft = null;
-      show();
+      await again();
     };
     const built = this.d.build;
     const { also } = this.d;
@@ -1436,8 +1470,9 @@ class CalcPage {
     if (!short.some(f => f.id === current.id)) short.push(current);
     const choose = f => {
       d.set('functional', f.id);
-      delete d.params.own; // the definition that a repeated run brought along
-      if (f.needs_U && !Object.keys(d.params.U || {}).length) d.set('U', this.defaultU());
+      for (const kept of [d.params, d.touched]) delete kept.own; // the definition that a repeated run brought along
+      if (!f.needs_U) d.set('U', {});
+      else if (!Object.keys(d.params.U || {}).length) d.set('U', this.defaultU());
       if (f.id === 'libxc') d.params.xc = d.xc;
       if (!this.runsWith(f, d.params.engine)) {
         const e = S.boot.engines.find(x => this.runsWith(f, x.id) && x.goals.includes(d.goal));
@@ -1570,7 +1605,7 @@ class CalcPage {
   gridBody() {
     const d = this.d;
     const p = d.params;
-    const { lengths, flat, tied, even, one } = d.advice.grid;
+    const { lengths, flat, one } = d.advice.grid;
     const why = Object.fromEntries(d.advice.reasons.map(x => [x.key, x.text]));
     const distance = h('span.muted');
     const changed = (key, value) => {
@@ -1599,13 +1634,8 @@ class CalcPage {
         },
       }),
     );
-    /* another distance between the points, the same in every direction */
     const step = factor => () => {
-      const apart = widest() * factor;
-      const k = lengths.map((b, i) => (flat.includes(i) ? 1 : Math.max(1, Math.ceil(b / apart - 1e-6))));
-      const most = Math.max(...tied.map(i => k[i])); // or the grid would have less symmetry than the crystal
-      const same = k.map((n, i) => (tied.includes(i) && !flat.includes(i) ? most : n));
-      const all = even ? same.map(n => (n > 1 ? n + (n % 2) : n)) : same;
+      const all = otherGrid(d.advice.grid, p.kpts, factor);
       all.forEach((n, i) => (boxes[i].value = n));
       changed('kpts', all);
     };
@@ -2153,7 +2183,13 @@ class CalcPage {
     const d = this.d;
     const token = (this.token = (this.token || 0) + 1);
     const request = d.requestMany();
-    const { plan } = await api('screen', request);
+    let plan;
+    try {
+      ({ plan } = await api('screen', request));
+    } catch (e) {
+      if (token === this.token) clear(this.side, h('h2', 'Not ready yet'), errorBox(e));
+      return undefined;
+    }
     if (token !== this.token) return undefined;
     const on = plan.filter(s => !s.skip);
     const off = plan.filter(s => s.skip);

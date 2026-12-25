@@ -335,8 +335,7 @@ function tunnelView(t, d) {
         : mode === 'height'
           ? t.level(+voltage, mean)
           : t.states(energy);
-    const low = Math.min(...f);
-    const high = Math.max(...f);
+    const [low, high] = extent(f);
     picture = { f, low, high };
     clear(
       key,

@@ -531,7 +531,7 @@ page('settings', box => {
           }),
           'One per line. UPF or psp8 files, for Quantum ESPRESSO and ABINIT. The set of this repository is always included.',
         ),
-        S.boot.pseudo_set.files
+        S.boot.pseudo_set.complete
           ? h('p.small.muted', `PseudoDojo set: ${S.boot.pseudo_set.files} files, for 72 elements.`)
           : h(
               'div.row',

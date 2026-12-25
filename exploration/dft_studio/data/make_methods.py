@@ -213,7 +213,7 @@ add(
     gpaw='GGA_X_B88+GGA_C_LYP',
     qe='blyp',
     abinit=-106131,
-    vasp={'GGA': 'BL'},
+    vasp={'GGA': 'LIBXC', 'LIBXC1': 'GGA_X_B88', 'LIBXC2': 'GGA_C_LYP'},
 )
 # ---- van der Waals
 D3 = ['Layered crystals and stacked 2D materials', 'MOFs, molecular crystals, molecules on surfaces']
@@ -574,7 +574,7 @@ add(
     [
         'Relaxation, energies, equations of state: not defined',
         'Slabs and interfaces with vacuum: its averaged constant is meaningless there',
-        'Band lines from a fixed density in GPAW: the potential is silently lost (project finding). Use the SCF grid',
+        'Band lines from a fixed density in a GPAW script of your own: the potential is silently lost (project finding). Studio carries it over',
     ],
     'usually within 0.1-0.3 eV',
     'not available',

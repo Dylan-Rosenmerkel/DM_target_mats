@@ -4,6 +4,7 @@ import json
 import math
 import os
 import runpy
+import shutil
 import sys
 
 import numpy as np
@@ -12,7 +13,7 @@ from ase import Atoms
 from ase.build import bulk, mx2
 from ase.calculators.tersoff import Tersoff, TersoffParameters
 
-from studio import advisor, conduct, heat, library, workflow
+from studio import advisor, conduct, heat, importer, library, runner, workflow
 from studio import structures as S
 from studio.engines import gpaw_conduct, heat_flow
 
@@ -108,6 +109,21 @@ def test_the_script_shakes_enough_crystals(run):
 def test_forces_between_three_atoms_explain_what_springs_leave(run):
     everything, springs, three = run[1]['conduct']['fit']
     assert springs < 0.1 * everything and three < 0.05 * springs
+
+
+def test_the_end_of_a_run_keeps_the_collisions(run, tmp_path):
+    """heat_flow.py ends after the GPAW script that wrote results.json, here and in results that come back from a cluster."""
+    d = tmp_path / 'run'
+    shutil.copytree(run[3], d)
+    assert 'kappa' not in json.loads((d / 'results.json').read_text())['conduct']
+    kept = (d / 'conduct.json').read_text()
+    (d / 'conduct.json').unlink()
+    assert not importer.complete(str(d), run[0])
+    (d / 'conduct.json').write_text(kept)
+    assert importer.complete(str(d), run[0])
+    runner.finish(str(d), run[0], {'status': 'done', 'started': 10.0, 'finished': 20.0})
+    r = json.loads((d / 'results.json').read_text())
+    assert r['conduct']['kappa'] == run[1]['conduct']['kappa'] and r['wall_s'] == 10
 
 
 def test_the_conductivity_is_the_sum_over_all_vibrations(run):

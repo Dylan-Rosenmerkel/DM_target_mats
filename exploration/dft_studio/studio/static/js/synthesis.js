@@ -376,8 +376,9 @@ class Making {
     let x;
     try {
       x = await api('synthesis_path', { id: this.id, T: q.T, p: q.p, start });
+      if (q.start !== start) return null; // others were chosen in the meantime
     } catch (e) {
-      return clear(out, h('p.muted.small', e.message));
+      return q.start === start && clear(out, h('p.muted.small', e.message));
     }
     const names = [...new Set([x.start, ...x.steps.map(s => s.left)].flatMap(o => Object.keys(o)))];
     const mine = d.phases[0];

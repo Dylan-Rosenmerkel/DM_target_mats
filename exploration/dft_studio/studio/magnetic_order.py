@@ -7,6 +7,7 @@ from ase import Atoms
 
 from . import magnetism as M
 from . import structures as S
+from .methods import functional_of
 
 SMALL = 0.3  # Bohr magnetons: below this an atom counts as non-magnetic
 SPIN_WAVE_POINTS = 300
@@ -556,7 +557,7 @@ def trust(job, r, extra, add):
             'Another order may be lower still',
             'According to the couplings, some arrangement that was not calculated, perhaps a spiral, has a lower energy. Or a coupling to farther neighbours is hidden in the ones above, because these arrangements cannot tell the two apart. Compare more arrangements, or allow a larger cell.',
         )
-    if p.get('U'):
+    if p.get('U') and functional_of(p).get('needs_U'):
         u = ', '.join(f'{k} {float(v):g} eV' for k, v in p['U'].items())
         add(
             'info',

@@ -18,6 +18,7 @@ URL = (
 )
 SHA256 = 'c86c2aea700db4404887f297ce12daef9c7f04728d87191cecff1a5c7a8dadbb'
 MB = 76
+FILES = 142  # in the set: 72 elements, and all but two of them fully relativistic too
 INSIDE = 'koopmans/pseudopotentials/PseudoDojo/0.4/PBE/{}/standard/upf/'
 KINDS = {'SR': 'scalar', 'FR': 'full'}  # scalar-relativistic, and fully relativistic for spin-orbit coupling
 
@@ -30,6 +31,11 @@ def have():
     """Number of files on this computer."""
     d = folder()
     return sum(f.endswith('.upf') for f in os.listdir(d)) if os.path.isdir(d) else 0
+
+
+def complete():
+    """Whether the whole set is there. A download that was cut off while the files were written leaves a part of them."""
+    return have() >= FILES
 
 
 def unpack(blob, target):

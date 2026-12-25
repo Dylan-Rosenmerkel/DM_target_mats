@@ -1,34 +1,6 @@
 /* Own Hamiltonians: the models to start from, and the workbench where one is written, turned with sliders and looked at. */
 'use strict';
 
-/* asks one question at a time: while an answer is on its way only the newest of the next questions is kept */
-function follower(ask, draw) {
-  let busy = false;
-  let again = null;
-  return async function run(...a) {
-    if (busy) {
-      again = a;
-      return;
-    }
-    busy = true;
-    try {
-      do {
-        const now = again || a;
-        again = null;
-        let r;
-        try {
-          r = await ask(...now);
-        } catch (e) {
-          r = { broken: e.message };
-        }
-        if (!again) draw(r, ...now);
-      } while (again);
-    } finally {
-      busy = false;
-    }
-  };
-}
-
 const modelLink = (id, base) =>
   `#/own/hamiltonian/${encodeURIComponent(id)}${base ? '?base=' + encodeURIComponent(base) : ''}`;
 

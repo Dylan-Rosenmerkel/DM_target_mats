@@ -1,8 +1,10 @@
 /* Results as bodies to turn with the mouse: stiffness and sound by direction, the bands above a plane of momenta, surfaces of one energy, cuts through a
    density. Built on the crystal viewer; the numbers come from stiffness.py and valleys.py. */
 'use strict';
-const BELOW = '#257de0'; // filled, negative
-const ABOVE = '#f47230'; // empty, positive
+const BELOW = '#257de0'; // filled
+const ABOVE = '#f47230'; // empty
+const MORE = '#257de0'; // above zero, in every picture of a quantity with a sign: electrons gained, spin up
+const LESS = '#f47230'; // below zero
 
 /* numbers as valleys._short packs them */
 function shorts(q) {
@@ -296,11 +298,14 @@ function landscapeView(first, d) {
     );
     height.textContent = `Lines every ${fmt(step, 2)} eV.`;
   };
-  const load = guard(async (axis, at) => {
-    const x = await api(`landscape?id=${id}&axis=${axis}&at=${at}`);
-    b = x;
-    draw();
-  });
+  const load = follower(
+    (axis, at) => api(`landscape?id=${id}&axis=${axis}&at=${at}`),
+    x => {
+      if (x.broken) return toast(x.broken);
+      b = x;
+      return draw();
+    },
+  );
   const move = later(at => load(b.axis, at), 60);
   const cut = slider(0, move, { min: 0, max: 0.98, step: 0.02, 'aria-label': 'Height of the plane' });
   start();
@@ -362,10 +367,14 @@ function pocketsView(first, d) {
     said.textContent = `Within ${fmt(b.x, 3)} eV of the edge lie ${part(share(false))} % of the momenta for electrons and ${part(share(true))} % for holes (summed over the bands).`;
     v.draw();
   };
-  const load = guard(async x => {
-    b = await api(`pockets?id=${encodeURIComponent(d.job.id)}&x=${x}`);
-    draw();
-  });
+  const load = follower(
+    x => api(`pockets?id=${encodeURIComponent(d.job.id)}&x=${x}`),
+    r => {
+      if (r.broken) return toast(r.broken);
+      b = r;
+      return draw();
+    },
+  );
   const move = later(load, 60);
   draw();
   const toggle = (f, color, t) =>
@@ -487,10 +496,10 @@ function ceiling(D) {
   const x = Float32Array.from(D, Math.abs).sort();
   return x[Math.floor(0.985 * (x.length - 1))] || x[x.length - 1] || 1;
 }
-/* towards orange for positive, blue for negative values */
+/* towards blue for positive, orange for negative values */
 const signed = t => {
   const mid = isDark() ? [0.2, 0.22, 0.25] : [0.95, 0.95, 0.94];
-  const end = rgb(t < 0 ? BELOW : ABOVE);
+  const end = rgb(t < 0 ? LESS : MORE);
   const w = Math.min(1, Math.abs(t));
   return mid.map((m, k) => m + w * (end[k] - m));
 };

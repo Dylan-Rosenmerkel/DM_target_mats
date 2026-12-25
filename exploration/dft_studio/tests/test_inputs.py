@@ -136,6 +136,15 @@ def test_no_process_is_left_waiting(si, goal):
         assert not names & {'calc', 'df', 'gw', 'bse', 'chi0'}, ast.unparse(part)[:300]
 
 
+@pytest.mark.parametrize('goal', next(e['goals'] for e in M.ENGINES if e['id'] == 'gpaw'))
+def test_the_last_program_has_its_say(si, goal):
+    """Either the GPAW script closes results.json itself, or Studio gathers the results once more when the programs after it have ended."""
+    job, build = workflow.prepare(request(si, goal, 'gpaw'))[:2]
+    closes = 'save(finished=True' in build['files']['calc.py']
+    assert closes == (len(build['steps']) == 1)
+    assert closes or not runner.writes_all(job)
+
+
 def test_cutoff_follows_the_elements(si):
     """Oxygen and nitrogen need 450 eV even for a quick look (the gap of ZnO halves at 350 eV), and more where the place of an atom decides."""
     ecut = lambda at, goal: advisor.advise(at, goal, 'quick')['params']['ecut']  # noqa: E731
@@ -367,7 +376,7 @@ def test_one_question_for_many_materials(si, benzene, work, monkeypatch):
 
 
 def test_magnetic_elements_are_magnetic_as_references(si):
-    """Iron without its moments is 0.5 eV per atom too high, and so would be the energy to put it into a crystal."""
+    """Iron without its moments is 0.58 eV per atom too high, and so would be the energy to put it into a crystal."""
     from studio import workflow
 
     at, extra, k = workflow.defect(si, 'substitute', {'index': 0, 'element': 'Fe', 'n': [1, 1, 1]})

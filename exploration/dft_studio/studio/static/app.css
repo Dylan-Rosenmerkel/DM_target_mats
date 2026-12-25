@@ -1,5 +1,6 @@
 /* DFT Studio. The interface is ink on white; colour is kept for atoms, data and one accent. Everywhere in Studio, blue stands for
-   filled electron states and orange for empty ones. Sections are set off by rules, like the panels of a journal page. */
+   filled electron states and orange for empty ones; in pictures of a quantity with a sign, blue is above zero and orange below.
+   Sections are set off by rules, like the panels of a journal page. */
 @font-face {
   font-family: 'Plex';
   src: url(fonts/plex-sans.woff2) format('woff2');
@@ -402,9 +403,6 @@ main {
 }
 .g2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.g3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .side {
   grid-template-columns: minmax(0, 1fr) 312px;
@@ -1234,8 +1232,7 @@ a.pick:hover {
 .tag.no {
   color: var(--bad);
 }
-/* one step of the calculation form: its name on the left, the choices on the right */
-/* ---- new calculation: one line per choice */
+/* ---- new calculation: one line per choice, its name on the left and the choices on the right */
 .choices {
   border-bottom: 1px solid var(--line);
 }
@@ -1282,8 +1279,6 @@ a.pick:hover {
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
   gap: 16px;
-}
-.choice.pictured .now {
   align-items: center;
 }
 .choice .now .shot {
@@ -2139,22 +2134,6 @@ dialog.seek .keys kbd {
   margin-top: 8px;
   background: var(--surface);
 }
-.ico {
-  font-weight: 700;
-  text-align: center;
-}
-.ico.ok {
-  color: var(--good);
-}
-.ico.warn {
-  color: var(--warn);
-}
-.ico.bad {
-  color: var(--bad);
-}
-.ico.info {
-  color: var(--accent);
-}
 .article {
   max-width: 740px;
 }
@@ -2273,6 +2252,10 @@ dialog.seek .keys kbd {
 .open .plate {
   position: relative;
 }
+/* above the name and the buttons */
+.open .plate .viewer .hint {
+  bottom: 96px;
+}
 .open .plate .cap {
   position: absolute;
   left: 28px;
@@ -2363,8 +2346,7 @@ dialog.seek .keys kbd {
 @media (max-width: 1100px) {
   .side,
   .view,
-  .lab,
-  .g3 {
+  .lab {
     grid-template-columns: minmax(0, 1fr);
   }
   /* the sliders stay near the bands they move */
@@ -2408,6 +2390,9 @@ dialog.seek .keys kbd {
     position: static;
     padding: 14px 0 0;
     align-items: center;
+  }
+  .open .plate .viewer .hint {
+    bottom: 12px;
   }
   .open .plate .cap .row {
     flex-wrap: nowrap;
