@@ -70,7 +70,7 @@ def test_all_components_are_slopes_of_the_energy(silicon, held, functional, more
     def run(x):
         return ground_state(x, (2, 1, 1), functional=functional, tol=1e-12, pull=pull(x), **more)
 
-    S = stress(c, run(c), (lambda x: pull(x)[0]) if kind else None)
+    S = stress(c, run(c), [lambda x: pull(x)[0]] if kind else [])
     step = 1e-3
     for e in np.linalg.qr(np.random.default_rng(1).normal(size=(6, 6)))[0][
         :3

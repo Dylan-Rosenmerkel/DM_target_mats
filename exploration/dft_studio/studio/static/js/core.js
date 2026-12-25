@@ -434,7 +434,7 @@ function energyField(label, v, on) {
   });
   return field(label, i, help);
 }
-/* every functional of libxc: [{id, name, kind, family, usable, why, refs}] */
+/* every functional of libxc: [{id, name, kind, family, usable, why, only, refs}]. only: the one engine that has it, if not all do */
 async function loadLibxc() {
   if (!S.libxc) S.libxc = Object.values((await api('libxc')).items);
   return S.libxc;

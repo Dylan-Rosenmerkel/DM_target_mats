@@ -1058,7 +1058,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
-"builtin": null,
+"builtin": "HYB_GGA_XC_HSE06",
 "hybrid": true
 },
 {
@@ -1090,7 +1090,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
-"builtin": null,
+"builtin": "HYB_GGA_XC_HSE03",
 "hybrid": true
 },
 {
@@ -1124,7 +1124,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
-"builtin": null,
+"builtin": "PBE0",
 "hybrid": true
 },
 {
@@ -1147,7 +1147,7 @@
 ],
 "cost": 70,
 "gpaw": "B3LYP",
-"qe": "b3lyp",
+"qe": "b3lyp-v1r",
 "abinit": null,
 "vasp": {
 "LHFCALC": true,
@@ -1159,7 +1159,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
-"builtin": null,
+"builtin": "HYB_GGA_XC_B3LYP",
 "hybrid": true
 },
 {
@@ -1219,7 +1219,7 @@
 "ALGO": "Damped",
 "TIME": 0.4
 },
-"builtin": null,
+"builtin": "EXX",
 "hybrid": true
 }
 ]

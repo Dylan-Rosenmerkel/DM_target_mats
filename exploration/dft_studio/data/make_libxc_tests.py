@@ -1,22 +1,24 @@
-"""Run every functional that the "any libxc" option offers once, in GPAW on silicon: data/libxc_tests.json.
+"""Run every functional that the "any libxc" option offers once, on silicon: data/libxc_tests.json. In GPAW, and those with exact exchange in
+Studio's own engine, because GPAW does not take them from the library.
 
 Exchange parts are combined with PBE correlation, correlation parts with PBE exchange (LDA parts with LDA), combined functionals run alone. This shows that a
 functional runs and converges, not that it is accurate. Each gets its own process, because libxc ends the program when something is missing.
-Takes about ten minutes on four cores.
+Takes about half an hour on four cores. The own engine needs a pseudopotential of silicon (ESPRESSO_PSEUDO).
 
-    python data/make_libxc_tests.py [cores] [ID ...]
+    python data/make_libxc_tests.py [cores] [ID ... | hybrids]
 """
 
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'libxc_tests.json')
-LIMIT = 120  # seconds for one functional
+LIMIT = 300  # seconds for one functional
 
 SCRIPT = """
 import json
@@ -38,8 +40,25 @@ print('RESULT', json.dumps({{'gap': round(max(gap, 0.0), 3), 'energy': round(ene
 """
 
 
+OWN = """
+import json
+import os
+import sys
+
+os.chdir(sys.argv[1])
+from ase.build import bulk
+from studio.planewave.calculation import Calculation
+
+atoms = bulk('Si', 'diamond', 5.431)
+run = Calculation(atoms.cell[:], [('Si', *x) for x in atoms.get_scaled_positions()], {{'Si': '{pseudo}'}}, '{xc}', 350, (4, 4, 4), smearing=0.01)
+r = run.solve(run.crystal())
+gap = 0.0 if run.metal else run._gap(r) * 27.211386
+print('RESULT', json.dumps({{'gap': round(max(gap, 0.0), 3), 'energy': round(r['energy'] * 27.211386, 4)}}))
+"""
+
+
 def partner(row):
-    lda = row['family'] == 'LDA'
+    lda = row['family'].endswith('LDA')
     return {
         'X': [row['id'], 'LDA_C_PW' if lda else 'GGA_C_PBE'],
         'C': ['LDA_X' if lda else 'GGA_X_PBE', row['id']],
@@ -62,13 +81,20 @@ def plain(error):
 
 def run(row):
     from studio.engines import gpaw as engine
+    from studio.engines.qe import choose_pseudos
 
     xc = '+'.join(sorted(partner(row), key=lambda x: '_C_' in x))
-    own = engine.datasets(xc, {'Si'})  # as in every script that Studio writes
-    code = SCRIPT.format(xc=xc, datasets=engine.DATASETS.format(name=own) if own else '')
+    if row['only']:
+        code = OWN.format(xc=xc, pseudo=choose_pseudos(['Si'], False)[0]['Si']['path'])
+    else:
+        own = engine.datasets(xc, {'Si'})  # as in every script that Studio writes
+        code = SCRIPT.format(xc=xc, datasets=engine.DATASETS.format(name=own) if own else '')
     t = time.time()
     try:
-        p = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=LIMIT)
+        with tempfile.TemporaryDirectory() as folder:
+            p = subprocess.run(
+                [sys.executable, '-c', code, folder], capture_output=True, text=True, timeout=LIMIT
+            )
         found = [x for x in p.stdout.splitlines() if x.startswith('RESULT')]
         if found:
             r = {'ok': True, **json.loads(found[0][7:])}
@@ -86,7 +112,11 @@ def main(cores, only):
     def offered(r):
         return r['usable'] or r['why'].startswith('a functional that did not run')
 
-    rows = [r for r in M.libxc().values() if (r['id'] in only if only else offered(r))]
+    rows = [r for r in M.libxc().values() if offered(r)]
+    if only == ['hybrids']:
+        rows = [r for r in rows if r['only']]
+    elif only:
+        rows = [r for r in rows if r['id'] in only]
     out = {}
     if only and os.path.exists(OUT):
         with open(OUT) as f:
@@ -95,8 +125,9 @@ def main(cores, only):
         for i, (name, r) in enumerate(pool.map(run, rows)):
             out[name] = r
             print(i + 1, len(rows), name, r, flush=True)
-    with open(OUT, 'w') as f:
-        json.dump(dict(sorted(out.items())), f, indent=0)
+            with open(OUT + '.tmp', 'w') as f:
+                json.dump(dict(sorted(out.items())), f, indent=0)
+    os.replace(OUT + '.tmp', OUT)
 
 
 if __name__ == '__main__':

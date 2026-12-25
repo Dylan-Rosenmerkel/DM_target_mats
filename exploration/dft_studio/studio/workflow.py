@@ -588,9 +588,7 @@ def screen(q):
         a = advisor.advise(
             at, goal, quality, gap, computed=bool(q.get('relax') or q.get('computed')), unpaired=odd
         )
-        p = {**a['params'], **fixed}
-        if 'ecut' not in fixed:
-            p['ecut'] = a['cutoffs'][p['engine']]
+        p = advisor.suited(a, {**a['params'], **fixed}, fixed)
         p['options'] = {**(a['params'].get('options') or {}), **(fixed.get('options') or {})}
         f = M.functional_of(p)
         p['U'] = M.default_U(at.symbols) if f.get('needs_U') else {}
@@ -1134,6 +1132,12 @@ def builtin_time(at, p, goal, npw, nk, ne):
     scf = (6 if soc else 8) * nk * (filled + 2) * npw * wave
     if M.kinetic(p):
         scf *= 2  # the product with the potential of the kinetic energy takes six more transforms
+    exchange = 0.0
+    if M.functional_of(p).get('hybrid'):
+        # every filled state with every other at every pair of momenta, on a grid with about 19 points for each plane wave of one component. A cycle has
+        # four or five rounds, each with new exchange and a cycle of the electrons in it
+        exchange = 68e-9 * 19 * npw / (2 if soc else 1) * math.prod(p['kpts']) * filled
+        scf = 5 * scf + 5 * 0.7 * exchange * nk * filled
     near = 0.7  # part of the time for a cycle that starts close to the answer
     if goal == 'relax':
         return scf * (1 + near * min(40, 5 + 0.5 * len(at)))
@@ -1147,15 +1151,21 @@ def builtin_time(at, p, goal, npw, nk, ne):
         n, k = math.prod(cell), math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], cell))
         wave = 2.1e-6 + 1.3e-8 * n * filled
         one = (6 if soc else 8) * (k + 1) // 2 * n * filled * n * npw * wave * (2 if M.kinetic(p) else 1)
+        if exchange:
+            one = 5 * one + 5 * 0.7 * 68e-9 * 19 * n * npw * (k + 1) // 2 * k * (n * filled) ** 2
         return one * (1 + near * (displaced(at, cell) - 1))
     if goal in ('eos', 'converge'):
         return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
     # the states that make the reduced basis
     exact = 0.5 + npw * (filled + spare) * (7.5e-5 if real else 20e-5 if soc else 12e-5)
+    exact += exchange * 10 * (filled + spare)  # the exchange in that basis
     # one momentum in this basis, which has about nine functions for each band, or eleven
     small = 0.001 + 1e-9 * ((11.5 if soc else 9.3) * (filled + spare)) ** 3
     mesh = np.ceil(2 * np.pi * np.linalg.norm(np.linalg.inv(at.cell[:]).T, axis=1) / 0.06).astype(int)
     t = scf + exact + small * (T.ibz(at, mesh.tolist()) + 250)
+    t += (
+        3 * 0.7 * exchange * nk * (filled + 1)
+    )  # the lowest empty states on the grid, in the exchange of the filled ones
     if goal == 'bands' and o.get('film'):
         t += 6 * (0.8 * scf + exact) + 41 * 80 * 2 * small
     return t + (plain if soc and goal == 'bands' else 0)

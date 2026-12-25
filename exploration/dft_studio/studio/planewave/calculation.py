@@ -8,9 +8,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
+from . import functionals
 from .bonds import Flexible, Places, Walk
 from .crystal import BOHR, HARTREE, Crystal
 from .dispersion import attraction
+from .exchange import ground_state_with_exchange, states_at
 from .forces import forces
 from .lapack import lowest_eigenpairs
 from .pseudo import Pseudo
@@ -59,7 +61,9 @@ class Calculation:
                 'Spin-orbit coupling needs fully relativistic pseudopotentials, and none of these is one.'
             )
         self.kinds = [files[e] for e in self.symbols]
-        self.functional, self.cutoff, self.kpts = functional, cutoff / HARTREE, tuple(kpts)
+        self.functional, self.cutoff = functionals.functional(functional), cutoff / HARTREE
+        self.kpts = tuple(kpts)
+        self.hybrid = self.functional.share is not None  # with exact exchange
         self.smearing, self.accuracy, self.dispersion = smearing / HARTREE, accuracy / HARTREE, dispersion
         self.electrons = sum(p.z for p in self.kinds)
         self.holds = 1 if spin_orbit else 2  # electrons in a state
@@ -127,7 +131,9 @@ class Calculation:
             self.say(f'step {step:3d}  energy {energy * HARTREE:.6f} eV  change {change * HARTREE:.2e} eV')
 
         def cycle(before, last, **more):
-            r = ground_state(
+            if self.hybrid:
+                more['tell'] = self.say
+            r = (ground_state_with_exchange if self.hybrid else ground_state)(
                 crystal,
                 kpts or self.kpts,
                 functional=self.functional,
@@ -186,12 +192,21 @@ class Calculation:
 
         def empty(p, x):
             p.set(r['V'], r['W'])
+            if self.hybrid:
+                e = states_at(r['exchange'], p, filled + pair, x, tol)[0]
+                p.forget()
+                return e[filled]
             start = np.hstack([x, guess(p, filled + pair)]) if p.dimension > FULL else None
             e = lowest(p, filled + pair, start, tol)[0]
             p.forget()
             return e[filled]
 
-        return min(self.each(empty, r['points'], r['starts'])) - r['bands'][:, filled - 1].max()
+        return min(self._alone(empty, r['points'], r['starts'])) - r['bands'][:, filled - 1].max()
+
+    def _alone(self, *work):
+        """Like self.each, for work that may contain an exact exchange. That one shares itself out among the workers, and a worker that waited for
+        other workers would wait for ever."""
+        return (map if self.hybrid else self.each)(*work)
 
     def ground_state(self, with_forces=True):
         """Total energy, energies of the states on the grid, and forces."""
@@ -225,9 +240,12 @@ class Calculation:
         """(stress, the part of it that the finite cutoff would hide), eV/Angstrom^3, positive when the cell wants to shrink. With that part the cell is
         at rest where its energy at this cutoff is lowest."""
         more = missing(c, r, self.each)
-        distant = (lambda x: self.attraction(x)[0]) if self.dispersion else None
+        more_energies = [lambda x: self.attraction(x)[0]] if self.dispersion else []
+        if self.hybrid:
+            weights = r['weights'][:, None] * r['occupations']
+            more_energies.append(r['exchange'].held(r['points'], r['states'], weights))
         unit = HARTREE / BOHR**3
-        return (stress(c, r, distant, self.each) + more) * unit, more * unit
+        return (stress(c, r, more_energies, self.each) + more) * unit, more * unit
 
     def relax(self, largest_force, steps=60, cell=False, empty=()):
         """Moves the atoms until no force is larger than largest_force (eV/Angstrom). The steps start from the stiffness of the bonds (bonds.py).
@@ -364,13 +382,15 @@ class Calculation:
         if density:
             self.density(c, r)
         self.progress(1, n, 'Exact solutions for the reduced basis')
-        b = Reduced(c, r['V'], self.filled + empty, r['W'], log=self.say, each=self.each, cores=self.cores)
+        b = self._basis(c, r, self.filled + empty)
+        if self.hybrid:
+            self._exchange(b, r)
         self.save(
             basis={
                 'momenta': len(b.chosen),
                 'functions': b.basis.shape[1],
                 'waves': len(b.m),
-                'error_meV': b.error * HARTREE * 1000,
+                'error_meV': (b.error + b.fock_miss) * HARTREE * 1000,
             }
         )
         self.progress(2, n, 'Bands on the path')
@@ -396,6 +416,17 @@ class Calculation:
         if dos:
             self._density_of_states(c, size, w, E, v)
 
+    def _basis(self, c, r, bands, **more):
+        """The Hamiltonian of a ground state in a basis of its own states, for all momenta, but without the exact exchange."""
+        if self.hybrid:
+            more['seeds'] = r['exchange'].inside(Wedge(c), r['points'], r['states'])
+        return Reduced(c, r['V'], bands, r['W'], log=self.say, each=self.each, cores=self.cores, **more)
+
+    def _exchange(self, b, r):
+        """Adds the exact exchange to it."""
+        b.exchange(r['exchange'])
+        self.say(f'exact exchange for all momenta, largest error {b.fock_miss * HARTREE * 1e3:.2f} meV')
+
     def _along(self, b, path):
         """Bands on the path, eV."""
         parts = np.array_split(np.array(path), max(1, min(self.cores, len(path) // 8)))
@@ -416,7 +447,9 @@ class Calculation:
         """The bands and the gap without spin-orbit coupling, to compare with. The cycle with it starts from here."""
         c, filled = self.crystal(spinor=False), math.ceil(self.electrons / 2 - 1e-9)
         r = self._solve(c, None, self.accuracy)
-        b = Reduced(c, r['V'], filled + empty, r['W'], log=self.say, each=self.each, cores=self.cores)
+        b = self._basis(c, r, filled + empty)
+        if self.hybrid:
+            self._exchange(b, r)
         self.save(path_without=self._along(b, path))
         size, k, _, E, _ = self._mesh(b, spacing, self.say)
         if not self.odd and E[:, filled - 1].max() < E[:, filled].min():
@@ -539,7 +572,8 @@ class Calculation:
         grid = np.stack(np.meshgrid(*[np.arange(x) / x for x in size], indexing='ij'), -1).reshape(-1, 3)
         edges = self.results.get('edges') or {}  # where bands() found them
         edges = [edges[x] for x in ('k_vbm', 'k_cbm', 'k_direct') if x in edges]
-        points = np.vstack([path, *edges, np.unique(np.round(wedge(grid), 9), axis=0)])
+        # all of them in the wedge, because only there the exact exchange is known for all momenta
+        points = np.vstack([wedge(np.vstack([path, *edges])), np.unique(np.round(wedge(grid), 9), axis=0)])
         crystals = [self.crystal(x, like=lender) for x in cells]
         waves = set()
         for c in crystals:
@@ -554,34 +588,24 @@ class Calculation:
             self.progress(len(parts), total, f'Ground state and basis at {s[i] * 100:+.1f} %')
             r = self.solve(crystals[i])
             energies.append((float(s[i]), r['energy'] * HARTREE))
-            b = Reduced(
-                crystals[i],
-                r['V'],
-                n,
-                r['W'],
-                points=points,
-                waves=waves,
-                start=basis,
-                log=self.say,
-                each=self.each,
-                cores=self.cores,
-            )
+            b = self._basis(crystals[i], r, n, points=points, waves=waves, start=basis)
             basis = b.basis
-            parts.append((s[i], b))
+            parts.append((s[i], b, r.get('exchange')))
         parts.sort(key=lambda x: x[0])
         self.progress(
             nodes,
             total,
             f'The Hamiltonian at {len(points)} momenta and {nodes} strains: {basis.shape[1]} functions',
         )
-        for _, b in parts:
+        for _, b, exchange in parts:
             b.express(basis)
-        outer = parts[0][1].outer
-        for _, b in parts:
-            outer = outer | b.outer
-        thin, waves = basis[outer], np.tile(parts[0][1].m, (c.spinor + 1, 1))[outer]
+            if exchange:
+                b.exchange(exchange)
+        shapes = [b for _, b, _ in parts]
+        outer = np.any([b.outer for b in shapes], axis=0)
+        thin, waves = basis[outer], np.tile(shapes[0].m, (c.spinor + 1, 1))[outer]
         more = min(n + 2, basis.shape[1])
-        stiff = np.mean([b.stiff for _, b in parts])
+        stiff = np.mean([b.stiff for b in shapes])
 
         def bands(strains, some):
             """[strain, momentum, band] (eV)."""
@@ -591,7 +615,7 @@ class Calculation:
             ]
 
             def at(i):
-                small, out = [b.matrix(points[i]) for _, b in parts], []
+                small, out = [b.matrix(points[i]) for b in shapes], []
                 for w, turn in zip(weights, back):
                     e, y = lowest_eigenpairs(sum(a * h for a, h in zip(w, small)), more)
                     kinetic = (((waves + points[i]) @ turn) ** 2).sum(axis=1) / 2
@@ -630,9 +654,12 @@ class Calculation:
         def exact(i):
             p = Momentum(c, points[i])
             p.set(r['V'], r['W'])
-            return lowest(p, n, None, 1e-5)[0] * HARTREE
+            e, y, _ = lowest(p, n, None, 1e-5)
+            if self.hybrid:
+                e = states_at(r['exchange'], p, n, y, 1e-5)[0]
+            return e * HARTREE
 
-        true, mine = np.array(list(self.each(exact, some))), bands([x], some)[0]
+        true, mine = np.array(list(self._alone(exact, some))), bands([x], some)[0]
         keep = min(v + 4, n)
         shift = (true - mine)[:, :v].mean()
         out['test'] = {

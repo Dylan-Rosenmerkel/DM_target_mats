@@ -50,6 +50,8 @@ def _part(name, kinds):
         raise ValueError(f'{name} is not in the libxc library.')
     if not r['usable']:
         raise ValueError(f'{name} is {r["why"]}.')
+    if r['only']:
+        raise ValueError(f'{name} has exact exchange. Choose "Share of exact exchange" to make a hybrid.')
     if r['kind'] not in kinds:
         raise ValueError(f'{name} is not a correlation functional.')
     return r
@@ -223,6 +225,7 @@ def row(r):
             'gpaw': r['base'],
             'datasets': None,
             'qe': like['qe'],
+            'builtin': f'{HYBRIDS[r["base"]]["part"]}(_beta={r["fraction"]!r})',
             'hybrid': True,
             'use': [
                 'Setting the share so that the gap of a known crystal comes out right, then using it for alloys, defects or interfaces'

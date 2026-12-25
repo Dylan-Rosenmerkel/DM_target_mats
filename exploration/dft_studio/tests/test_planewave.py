@@ -326,7 +326,11 @@ def test_derivatives_of_a_functional(name):
     e, v, w, _ = F.functional(name)(n, s)
     assert np.allclose(v, (f(n * (1 + 1e-5), s) - f(n * (1 - 1e-5), s)) / (2e-5 * n), rtol=1e-6)
     assert np.allclose(w, (f(n, s * (1 + 1e-5)) - f(n, s * (1 - 1e-5))) / (2e-5 * s), rtol=1e-6)
-    assert F.functional(name)(n, 0 * s)[0] == pytest.approx(F.lda(n, 0 * s), rel=1e-9)
+    # without a slope the electron gas is left, less the share of its exchange that is computed exactly
+    even = F.lda(n, 0 * s) + F.SHARES.get(name, [0])[0] * 0.75 * (3 / np.pi) ** (1 / 3) * n ** (4 / 3)
+    if name == 'EXX':  # has no correlation
+        even = 0 * n
+    assert F.functional(name)(n, 0 * s)[0] == pytest.approx(even, rel=1e-9, abs=1e-15)
 
 
 def test_filling():

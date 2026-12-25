@@ -580,7 +580,8 @@ QE_XC = {
     'TB09': 'TB09',
     'HSE': 'HSE06',
     'PBE0': 'PBE0',
-    'B3LYP': 'B3LYP',
+    'B3LYP': 'B3LYP',  # with another fit of the uniform gas, which moves gaps by 0.003 eV and all levels by 0.1 eV
+    'B3LYP-V1R': 'B3LYP',
     'GAUPBE': 'Gau-PBE',
     'GAUP': 'Gau-PBE',
     'HF': 'EXX',

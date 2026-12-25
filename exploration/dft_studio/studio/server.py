@@ -624,9 +624,7 @@ def times(q):
     at, fixed, out = S.from_dict(q['structure']), q.get('fixed') or {}, {}
     for name in advisor.QUALITY:
         a = advise(q, at, name)
-        p = {**a['params'], **fixed}
-        if 'ecut' not in fixed:
-            p['ecut'] = a['cutoffs'][p['engine']]
+        p = advisor.suited(a, {**a['params'], **fixed}, fixed)
         job = {
             'goal': q['goal'],
             'structure': q['structure'],

@@ -53,15 +53,16 @@ def allowed(crystal):
     return rows[: (size > 1e-8).sum()].reshape(-1, 3, 3)
 
 
-def stress(crystal, result, attraction=None, each=map):
-    """[3, 3] for a fixed set of plane waves. result: of scf.ground_state. attraction(crystal): energy that comes on top, such as that of D3."""
+def stress(crystal, result, more=(), each=map):
+    """[3, 3] for a fixed set of plane waves. result: of scf.ground_state. more: functions of the crystal with energies that
+    come on top, such as that of D3 or of the exact exchange."""
     c, energy, ways = crystal, result['energy_of'], allowed(crystal)
     cells = [(strained(c, STEP * e), strained(c, -STEP * e)) for e in ways]
     density = np.array([x for x in (result['density'], result['kinetic']) if x is not None])
 
     def of_density(s):
         parts, _, _ = Energy(s, energy.functional)(density * (c.volume / s.volume))
-        return sum(parts.values()) + s.ewald + (attraction(s) if attraction else 0.0)
+        return sum(parts.values()) + s.ewald + sum(f(s) for f in more)
 
     def of_states(point, states, weights):
         use = weights > 1e-12

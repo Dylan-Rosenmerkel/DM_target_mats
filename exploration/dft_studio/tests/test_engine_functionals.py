@@ -86,7 +86,8 @@ def test_derivatives(name):
 @pytest.mark.parametrize(
     'name, why',
     [
-        ('HYB_GGA_XC_HSE06', 'exact exchange'),
+        ('HYB_GGA_XC_CAMY_B3LYP', 'does not have'),
+        ('HYB_GGA_XC_LC_VV10', 'nonlocal'),
         ('GGA_XC_VV10', 'nonlocal'),
         ('GGA_X_NOBODY', 'not in this version'),
         ('GGA_X_PBE-GGA_C_PBE', 'not the name'),

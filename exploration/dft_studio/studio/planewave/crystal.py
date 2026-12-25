@@ -98,6 +98,12 @@ class Crystal:
         ]
         self.ewald = self._ewald()
 
+    def index(self, m):
+        """Where the plane waves m stand in the list, or -1."""
+        out, inside = np.full(len(m), -1), (np.abs(m) <= self.reach).all(axis=1)
+        out[inside] = self.number[tuple((m[inside] + self.reach).T)]
+        return out
+
     def _shells(self):
         """Lengths of the plane waves, each once."""
         q = np.sqrt(self.g2)

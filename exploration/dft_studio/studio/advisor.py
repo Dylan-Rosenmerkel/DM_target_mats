@@ -181,6 +181,7 @@ def spacing_factor(kind, metal, goal):
     return x * {'dos': 0.6, 'optics': 0.75, 'tddft': 0.75, 'plasmon': 0.75, 'ribbon': 0.75}.get(goal, 1)
 
 
+WIDE = 1.7  # how much wider the spacing may be for exact exchange in Studio's own engine
 TC_SPACING = {'quick': 0.7, 'standard': 0.5, 'tight': 0.35}  # between the momenta of a coupling run, 1/A
 TC_WIDTH = 0.27  # eV: a wide smearing keeps the vibrations of a metal smooth on a coarse grid
 EVEN = (
@@ -784,6 +785,7 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
     return {
         'params': p,
         'cutoffs': cutoffs,
+        'exchange': exchange_grid(at, k, dk, flat, metal),
         'reasons': R,
         'functionals': ratio,
         'grid': {  # what the page needs to make the k-point grid coarser or finer
@@ -797,6 +799,34 @@ def advise(at, goal='scf', quality='standard', gap=None, slab=False, computed=Fa
         'character': kind,
         'quality': {k_: {'name': v['name'], 'note': v['note']} for k_, v in QUALITY.items()},
     }
+
+
+def exchange_grid(at, k, dk, flat, metal):
+    """The grid for exact exchange in Studio's own engine, {kpts, text}, if it differs from the usual grid k with the spacing dk.
+
+    The time grows with the square of the number of momenta there. The gap of silicon is 13 meV larger with 4 x 4 x 4 of them than with 6 x 6 x 6 in
+    HSE06, and 53 meV in PBE0. If the difference falls like 1/n^2, the grid for "standard", 6 x 6 x 6, is right to about 10 and 40 meV."""
+    if metal or max(k) == 1:
+        return None
+    n = [min(a, b) for a, b in zip(k, kgrid(at, WIDE * dk, flat))]
+    text = 'Coarser than usual: with exact exchange the time grows with the square of the number of k-points, and the gap of silicon is already right to about 0.01 eV with HSE06 and 0.04 eV with PBE0.'
+    return {'kpts': n, 'text': text} if n != k else None
+
+
+def suited(advice, p, fixed=()):
+    """The parameters p with what goes with their program and functional: the cutoff, and a coarser grid for exact exchange in Studio's own engine.
+    fixed: names of the parameters that stay as they are."""
+    p = dict(p)
+    if 'ecut' not in fixed:
+        p['ecut'] = advice['cutoffs'][p['engine']]
+    if (
+        'kpts' not in fixed
+        and advice['exchange']
+        and p['engine'] == 'builtin'
+        and M.functional_of(p).get('hybrid')
+    ):
+        p['kpts'] = advice['exchange']['kpts']
+    return p
 
 
 def physics(gap_eV):
@@ -874,6 +904,10 @@ def validate(at, p, goal):
     if M.kinetic(p) and en['id'] in ('qe', 'builtin'):
         W(
             f'Pseudopotentials are made with PBE. With {f["name"]} they are less exact: gaps of Si, GaAs, MgO and LiF came out up to 0.25 eV away from those of GPAW. Use GPAW for final numbers.'
+        )
+    elif f.get('hybrid') and en['id'] in ('qe', 'builtin'):
+        W(
+            'Pseudopotentials are made with PBE. With HSE06 the gaps of Si, C and MgO came out within 0.07 eV of those of GPAW, but that of GaAs 0.18 eV smaller.'
         )
     o = p.get('options') or {}
     kernels = o.get('kernels') or []

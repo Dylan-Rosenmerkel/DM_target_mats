@@ -115,7 +115,9 @@ function libxcTable() {
         L.slice(0, 120).map(x => [
           h('span.mono', x.id),
           x.name || '',
-          x.usable ? `yes; silicon gap ${fmt(x.si_gap, 3)} eV` : `no: ${x.why}`,
+          x.usable
+            ? `yes${x.only ? ', in the built-in engine' : ''}; silicon gap ${fmt(x.si_gap, 3)} eV`
+            : `no: ${x.why}`,
         ]),
         { scroll: true },
       ),

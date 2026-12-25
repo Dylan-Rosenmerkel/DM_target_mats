@@ -315,16 +315,26 @@ A cell with a low cutoff gains plane waves when it grows. The engine adds the pr
 
 ## Functionals
 
-LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, and the van der Waals functionals, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE and RPBE comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
+LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, the van der Waals functionals and hybrids such as HSE06 and PBE0, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE, RPBE and PBE0 comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
 
-For silicon the energies of this engine and Quantum ESPRESSO agree within 0.02 meV per atom with TPSS. With vdW-DF2 they differ by 0.1 meV, because the two programs tabulate the van der Waals term differently.
+For silicon the energies of this engine and Quantum ESPRESSO agree within 0.001 meV per atom with PBE0 and within 0.02 meV with TPSS. With vdW-DF2 they differ by 0.1 meV, because the two programs tabulate the van der Waals term differently.
 
 GPAW treats the inner electrons differently, so a comparison with it tests the pseudopotentials as well. For Si, C, GaAs, MgO and LiF:
 
 - **Gradient functionals**: the change of the gap from PBE agrees within 0.09 eV, mostly within 0.05 eV.
 - **Van der Waals functionals**: within 0.1 eV, in GaAs within 0.17 eV.
 - **Meta-GGAs**: it differs by up to 0.25 eV, because the files were made with PBE and leave out the kinetic energy of the inner electrons. This holds for Quantum ESPRESSO too. Use GPAW for final gaps. Lattice constants with r2SCAN and TPSS agree within 0.2 %.
+- **Hybrids**: with HSE06 the gaps of Si, C and MgO agree within 0.07 eV. That of GaAs comes out 0.18 eV smaller. This holds for Quantum ESPRESSO too, which finds the same gap from the same files.
 - **TB09** is left out. It looks at the density close to the nucleus, which pseudopotentials smooth away: the gap of MgO came out 1.2 eV larger than in GPAW.
+
+## Hybrids
+
+A hybrid replaces a part of the exchange by the exact one: every filled state meets every other one at every pair of momenta. That is why it costs so much, and why Studio suggests a coarser grid of k-points here.
+
+- The engine averages the interaction over the cell of each k-point. The gap then settles faster with the grid: for silicon with HSE06 it is 1.327 eV on 4 × 4 × 4 and 1.314 eV on 6 × 6 × 6 k-points.
+- The bands between these momenta come from the full exact exchange, not from an interpolation of energies. The result page shows the largest error found.
+- HSE06 is not quite the same in all programs. Quantum ESPRESSO takes the exchange of PBE from its formula, this engine and GPAW take it from the exchange hole on which HSE06 is built. For silicon that shifts the total energy by 44 meV per atom.
+- B3LYP exists in two versions, which differ in the correlation of the electron gas. Studio uses that of the Gaussian program everywhere.
 
 ## How fast it is
 
@@ -341,7 +351,7 @@ The times of Quantum ESPRESSO follow from its ground state and 100 of these mome
 
 ## What it cannot do
 
-- No magnetism, no Hubbard U and no exact exchange (HSE06, PBE0). Use GPAW or Quantum ESPRESSO for these.
+- No magnetism and no Hubbard U. Use GPAW or Quantum ESPRESSO for these.
 - It uses the cores of one computer. For large cells the other programs are faster.
 `,
   },

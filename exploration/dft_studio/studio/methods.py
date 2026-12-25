@@ -16,6 +16,7 @@ from .files import data, read_json
 _D = os.path.join(ROOT, 'data')
 FUNCTIONALS = data('functionals')  # source: data/make_methods.py
 _LIBXC = None
+YUKAWA, NONLOCAL = 512 | 4096, 1024  # libxc.h: exact exchange with exp(-r)/r, VV10 correlation
 CUSTOM = {
     'id': 'libxc',
     'name': 'Any libxc functional',
@@ -61,9 +62,10 @@ UNKNOWN = {
 
 
 def libxc():
-    """Every functional of libxc with a usability verdict for the "any libxc" option: {id: row + usable, why, si_gap}.
+    """Every functional of libxc with a usability verdict for the "any libxc" option: {id: row + usable, why, only, si_gap}.
 
-    si_gap: gap of silicon (eV) from data/make_libxc_tests.py, which ran each of them once in GPAW. A test of running, not of accuracy.
+    only: 'builtin' for those with exact exchange, which no other engine can take from the library. si_gap: gap of silicon (eV) from
+    data/make_libxc_tests.py, which ran each of them once, in GPAW or in that engine. A test of running, not of accuracy.
     """
     global _LIBXC
     if _LIBXC is None:
@@ -75,14 +77,16 @@ def libxc():
                 if r['kind'] in ('X', 'C', 'XC')
                 else 'a kinetic-energy functional, not exchange-correlation'
             )
-            n = r['id']
-            if not why and r['family'].startswith('HYB'):
-                why = 'a hybrid: use the named hybrids, which set up exact exchange properly'
+            n, hybrid = r['id'], r['family'].startswith('HYB')
+            if not why and hybrid and r['flags'] & YUKAWA:
+                why = 'a hybrid whose exchange has a range that the engines do not have'
+            elif not why and hybrid and r['flags'] & NONLOCAL:
+                why = 'a hybrid with a nonlocal correlation, which the engines do not combine'
             elif not why and ('_1D_' in n or '_2D_' in n):
                 why = 'made for one- or two-dimensional model systems'
-            elif not why and (r['lapl'] and n not in ('MGGA_X_TB09', 'MGGA_X_BJ06')):
+            elif not why and r['lapl'] and n not in ('MGGA_X_TB09', 'MGGA_X_BJ06'):
                 why = 'needs the Laplacian of the density, which the engines do not provide'
-            elif not why and r['family'] not in ('LDA', 'GGA', 'MGGA'):
+            elif not why and not hybrid and r['family'] not in ('LDA', 'GGA', 'MGGA'):
                 why = 'not a semilocal functional'
             elif not why and not r['energy']:
                 why = 'a potential with no energy, at which the engines stop (TB09 is in the main list)'
@@ -91,7 +95,8 @@ def libxc():
             t = tested.get(n, {})
             if not why and t and not t['ok']:
                 why = 'a functional that did not run on silicon: ' + t['error']
-            rows[n] = dict(r, usable=not why, why=why, si_gap=t.get('gap'))
+            only = 'builtin' if hybrid else None
+            rows[n] = dict(r, usable=not why, why=why, only=only, si_gap=t.get('gap'))
         _LIBXC = rows
     return _LIBXC
 
@@ -130,6 +135,11 @@ def answers(engine, goal_id):
     return goal_id in engine['goals'] or (goal_id.startswith('own_') and engine['id'] == 'gpaw')
 
 
+def exact_exchange(xc):
+    """The parts of a choice from libxc that contain exact exchange."""
+    return [x for x in xc or () if x and libxc()[x]['only']]
+
+
 def library_parts(p):
     """The libxc parts of a set of parameters if the functional consists of just those, else None."""
     if p['functional'] == 'libxc':
@@ -142,9 +152,7 @@ def kinetic(p):
     """Whether the functional depends on the kinetic energy of the electrons at each point: a meta-GGA, or a sum or a choice from libxc with one."""
     f = functional_of(p)
     return (
-        f.get('group') == 'Meta-GGA'
-        or f['id'] == 'TB09'
-        or any(x.startswith('MGGA') for x in library_parts(p) or ())
+        f.get('group') == 'Meta-GGA' or f['id'] == 'TB09' or any('MGGA_' in x for x in library_parts(p) or ())
     )
 
 
@@ -186,8 +194,12 @@ def functional_of(p):
     f = functional(p['functional'])
     if f is not CUSTOM or not p.get('xc'):
         return f
-    meta = any(x.startswith('MGGA') for x in p['xc'])
-    return dict(f, name=' + '.join(p['xc']), cost=functional('r2SCAN')['cost'] if meta else 1)
+    f = dict(f, name=' + '.join(p['xc']), cost=1)
+    if any('MGGA_' in x for x in p['xc']):
+        f['cost'] = functional('r2SCAN')['cost']
+    if any(x.startswith('HYB_') for x in p['xc']):
+        f.update(cost=functional('PBE0')['cost'], hybrid=True, gpaw=None, qe=None)
+    return f
 
 
 # elements for which GPAW has PBE and LDA datasets only
@@ -298,10 +310,11 @@ ENGINES = [
             'Bands of a crystal that is squeezed and stretched, to look at with a slider',
             'Spin-orbit coupling from the start, and bands with and without it from one run',
             'Relaxes atoms and cell, and gives elastic constants and vibrations',
+            'Hybrid functionals such as HSE06 for all of these, also with spin-orbit coupling',
             'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
         'weak': [
-            'No magnetism, no Hubbard U and no exact exchange: use the other programs for those',
+            'No magnetism and no Hubbard U: use the other programs for those',
             'Meant for cells up to about ten atoms',
         ],
         'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons'],

@@ -341,7 +341,7 @@ async function functionalEditor(old) {
           'Parts of the library with a weight for each. Quantum ESPRESSO can use it when all weights are 1.',
         ),
         rows,
-        more('Add a part', `${S.boot.libxc_usable} to choose from`, () =>
+        more('Add a part', 'from the libxc library', () =>
           partSearch(x => {
             if (q.parts.some(p => p[0] === x.id)) return;
             q.parts.push([x.id, 1]);
@@ -353,7 +353,9 @@ async function functionalEditor(old) {
     },
     formula: () => {
       readNames();
-      const known = S.libxc.filter(x => x.usable && x.kind === 'C' && x.family !== 'MGGA').map(x => x.id);
+      const known = S.libxc
+        .filter(x => x.usable && !x.only && x.kind === 'C' && x.family !== 'MGGA')
+        .map(x => x.id);
       return [
         h(
           'p.muted',
@@ -421,7 +423,9 @@ async function functionalEditor(old) {
 function partSearch(use) {
   const out = h('div');
   const draw = later(q => {
-    const hits = S.libxc.filter(x => x.usable && words(q).every(w => about(x).includes(w))).slice(0, 30);
+    const hits = S.libxc
+      .filter(x => x.usable && !x.only && words(q).every(w => about(x).includes(w)))
+      .slice(0, 30);
     clear(
       out,
       table(

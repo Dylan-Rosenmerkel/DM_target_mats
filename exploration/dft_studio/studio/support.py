@@ -42,6 +42,8 @@ def refusal(functional, engine, goal, p=None):
     """Why a program cannot answer a question with a functional, or '' when it can. p: the parameters, for what depends on the options."""
     f, name = functional, functional['name']
     hybrid, options = f.get('hybrid'), (p or {}).get('options') or {}
+    if f['id'] == 'libxc' and engine != 'builtin' and (exact := M.exact_exchange((p or {}).get('xc'))):
+        return f'{exact[0]} has exact exchange. From the libxc library only the built-in engine can take that; here the named hybrids work.'
     if f.get('no_energy') and goal in M.NEEDS_ENERGY:
         return (
             'Has no total energy or forces (or no meaning with vacuum), so it cannot be used for this goal.'

@@ -53,10 +53,14 @@ class Wedge:
         return (out, how) if turns else out
 
 
+def terms(n):
+    """The exponents (a, b, c) of the products in powers()."""
+    return [(a, b, c) for a in range(n + 1) for b in range(n + 1 - a) for c in range(n + 1 - a - b)]
+
+
 def powers(k, n):
     """All products kx^a ky^b kz^c with a + b + c <= n, [momentum, product], and their slopes [direction, momentum, product]."""
-    sets = [(a, b, c) for a in range(n + 1) for b in range(n + 1 - a) for c in range(n + 1 - a - b)]
-    a = np.array(sets)
+    a = np.array(terms(n))
     x = np.ones((n + 2, *k.shape))
     for i in range(1, n + 1):
         x[i] = x[i - 1] * k
@@ -95,8 +99,8 @@ class Reduced:
     """The Hamiltonian of a crystal with the potential V(G), and W(G) for the kinetic energy (see Momentum.set), in a basis of its own states.
 
     bands: how many are wanted. tol: the largest error of an energy that is accepted (Hartree), as estimate() measures it. points: the momenta at
-    which it is measured, else a mesh of `mesh` along each direction. most: momenta to solve exactly. log: gets a line of text after each. each:
-    works like map, cores: how many calls of it run at the same time.
+    which it is measured, else a mesh of `mesh` along each direction. most: momenta to solve exactly. log: gets a line of text after each. seeds:
+    states that are known already, [(plane waves, states)]. each: works like map, cores: how many calls of it run at the same time.
 
     For a crystal that is one of several shapes of the same cell: waves, the plane waves of all shapes, and start, a basis that is already good for
     another shape. solve() is not available then, but matrices() is."""
@@ -114,6 +118,7 @@ class Reduced:
         points=None,
         waves=None,
         start=None,
+        seeds=(),
         each=map,
         cores=1,
     ):
@@ -144,13 +149,16 @@ class Reduced:
         self.outer = np.tile([tuple(x) not in common for x in self.m], self.parts)
         self.real = c.real_matrix
         self.each, self.cores, self.chosen = each, cores, []
+        self.fock, self.long, self.fock_miss = None, None, 0.0
         self._empty(float if self.real else complex)
         self._projector_setup()
+        if start is not None:
+            self.grow(start)
+        for m, x in seeds:
+            self._take(m, x)
         # a few momenta far from each other are certain to be needed; then always the ones with the largest errors
         if start is None:
             self.add(points[self.apart(points @ c.reciprocal, -size, FIRST)])
-        else:
-            self.grow(start)
         error = np.full(len(points), np.inf)
         while True:
             fresh = np.zeros(len(points), bool)
@@ -194,11 +202,26 @@ class Reduced:
             return lowest(p, n, start, tol=1e-5)[1][:, :n]
 
         for x, full in zip(k, list(self.each(solve, k))):
-            for _ in range(2):
-                full = full - self.basis @ (self.basis.conj().T @ full)
-            u, s, _ = np.linalg.svd(full, full_matrices=False)
             self.chosen.append(np.array(x))
-            self.grow(u[:, s > LOSS * 10])
+            self._extend(full)
+
+    def _take(self, m, x):
+        """Takes states [spin and wave, state] with the plane waves m into the basis."""
+        c = self.crystal
+        mine, where = c.index(self.m), np.full(len(c.m), -1)
+        where[mine[mine >= 0]] = np.flatnonzero(mine >= 0)
+        to = where[c.index(m)]
+        count, x = x.shape[1], halves(x, len(m))
+        y = np.zeros((len(self.m), x.shape[1]), self.basis.dtype, order='F')
+        y[to[to >= 0]] = x[to >= 0]
+        self._extend(joined(y, count))
+
+    def _extend(self, x):
+        """Takes those directions of the states x into the basis that it does not have."""
+        for _ in range(2):
+            x = x - self.basis @ (self.basis.conj().T @ x)
+        u, s, _ = np.linalg.svd(x, full_matrices=False)
+        self.grow(u[:, s > LOSS * 10])
 
     def _empty(self, kind):
         """A basis without functions."""
@@ -289,6 +312,8 @@ class Reduced:
         )
         if self.W is not None:
             H = H + (x @ x) * self.kinetic[4]
+        if self.fock is not None:
+            H = H + self._exchanged(x)
         H.flat[:: len(H) + 1] += x @ x / 2
         return H
 
@@ -319,6 +344,31 @@ class Reduced:
             for g, x, f in zip(q.T, k @ c.reciprocal, self.flows):
                 r += (g / 2)[:, None] * (f @ y + x * still)
         return float((np.abs(r) ** 2 / np.maximum(q2 + self.V[0].real - e, SOFT)).sum(axis=0).max())
+
+    def exchange(self, fock, degree=8, tests=3):
+        """Adds the exact exchange of an exchange.Exchange for all momenta (see its between()). Its largest error for the wanted bands at some momenta
+        is in fock_miss (Hartree)."""
+        c, count = self.crystal, len(terms(degree))
+        random = np.random.default_rng(2)
+        # as many on an even mesh, with the corners and edges of the wedge, as anywhere inside
+        mesh = next(k for n in range(4, 100, 2) if len(k := c.kpoints((n, n, n))[0]) >= count)
+        k = np.concatenate([self.wedge(mesh), self.wedge(random.random((count, 3)))]) @ c.reciprocal
+        k = random.permutation(k * random.uniform(0.97, 1.03, len(k))[:, None])
+        test = self.wedge(random.random((tests, 3)))
+        self.fock_degree = degree
+        self.fock, self.long, exact = fock.between(
+            self.basis, self.m, k, self.radius, degree, test @ c.reciprocal
+        )
+        self.fock_miss = 0.0
+        for x, right in zip(test, exact):
+            y = self.small(x)[1]
+            wrong = self._exchanged(x @ c.reciprocal) - right
+            self.fock_miss = max(self.fock_miss, np.abs(np.linalg.eigvalsh(y.conj().T @ wrong @ y)).max())
+
+    def _exchanged(self, x):
+        """The exact exchange in the basis at the momentum x (Cartesian)."""
+        V = np.tensordot(powers(x[None] / self.radius, self.fock_degree)[0][0], self.fock, 1)
+        return V if self.long is None else V + self.long.matrix(x)
 
     # ---- using
     def finish(self):
@@ -378,6 +428,8 @@ class Reduced:
             H.flat[:: len(H) + 1] += q @ q / 2
             if self.W is not None:
                 H += (q @ q) * self.kinetic[4]
+            if self.fock is not None:
+                H += self._exchanged(q)
             e, y = lowest_eigenpairs(H, min(n + 2, len(H)))
             if not common:
                 kinetic = ((self.G_outer + q) ** 2).sum(axis=1) / 2
@@ -386,8 +438,15 @@ class Reduced:
             if slopes:
                 y = y[:, :n]
                 left = self.strength[:, None] * (b.conj().T @ y)
+                if self.fock is not None:
+                    dz = powers(q[None] / self.radius, self.fock_degree)[1][:, 0] / self.radius
+                    v[i] = np.array([_inner(y, np.tensordot(z, self.fock, 1) @ y) for z in dz]).T
+                    if self.long is not None:
+                        v[i] += self.long.slopes(q, y)
+                else:
+                    v[i] = 0.0
                 for d in range(3):
-                    v[i, :, d] = q[d] + _inner(y, self.kinetic[d] @ y) + 2 * _inner(db[d].conj().T @ y, left)
+                    v[i, :, d] += q[d] + _inner(y, self.kinetic[d] @ y) + 2 * _inner(db[d].conj().T @ y, left)
                 if self.W is not None:
                     v[i] += 2 * _inner(y, self.kinetic[4] @ y)[:, None] * q
         return (E, v) if slopes else E

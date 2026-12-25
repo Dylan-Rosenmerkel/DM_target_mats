@@ -683,6 +683,7 @@ add(
     cost=60,
     gpaw='HSE06',
     qe='hse',
+    builtin='HYB_GGA_XC_HSE06',
     vasp={'LHFCALC': True, 'HFSCREEN': 0.2, 'GGA': 'PE', 'ALGO': 'Damped', 'TIME': 0.4},
     hybrid=True,
 )
@@ -698,6 +699,7 @@ add(
     ['Heyd, Scuseria, Ernzerhof, J. Chem. Phys. 118, 8207 (2003)', '10.1063/1.1564060'],
     cost=60,
     gpaw='HSE03',
+    builtin='HYB_GGA_XC_HSE03',
     vasp={'LHFCALC': True, 'HFSCREEN': 0.3, 'GGA': 'PE', 'ALGO': 'Damped', 'TIME': 0.4},
     hybrid=True,
 )
@@ -714,6 +716,7 @@ add(
     cost=70,
     gpaw='PBE0',
     qe='pbe0',
+    builtin='PBE0',
     vasp={'LHFCALC': True, 'GGA': 'PE', 'AEXX': 0.25, 'ALGO': 'Damped', 'TIME': 0.4},
     hybrid=True,
 )
@@ -729,7 +732,8 @@ add(
     ['Stephens et al., J. Phys. Chem. 98, 11623 (1994)', '10.1021/j100096a001'],
     cost=70,
     gpaw='B3LYP',
-    qe='b3lyp',
+    qe='b3lyp-v1r',  # the one of GPAW and of most programs for molecules. 'b3lyp' takes another fit of the uniform gas
+    builtin='HYB_GGA_XC_B3LYP',
     vasp={
         'LHFCALC': True,
         'GGA': 'B3',
@@ -770,6 +774,7 @@ add(
     name='Exact exchange (Hartree-Fock)',
     gpaw='EXX',
     qe='hf',
+    builtin='EXX',
     vasp={'LHFCALC': True, 'AEXX': 1.0, 'ALDAC': 0.0, 'AGGAC': 0.0, 'ALGO': 'Damped', 'TIME': 0.4},
     hybrid=True,
 )

@@ -184,6 +184,12 @@ What was checked, and against what:
   van der Waals functionals within 0.1 (GaAs 0.17), meta-GGAs within 0.25. The last number is the price of pseudopotentials made with PBE: it changes
   with the treatment of their inner electrons. Lattice constants of Si, C and MgO with r2SCAN and of Si and C with TPSS agree within 0.2 %. TB09 is
   left out of the engine, because its potential needs the density close to the nuclei: gaps came out 0.3 eV (GaAs) to 1.9 eV (LiF) too large.
+- Its hybrids against pw.x with the same files and plain sums over the momenta: PBE0 0.0004 meV per atom and bands within 0.07 meV for silicon, Hartree-Fock
+  0.0007 and 0.06, B3LYP (`b3lyp-v1r` there) 0.0006 and 0.10; MgO with Hartree-Fock 4.9 meV per atom, because the products of states are cut at twice the
+  cutoff. HSE06 of GaAs: gap 1.7555 eV in both on 2 × 2 × 2 momenta, bands within 0.23 meV. The energies of HSE06 differ, because the programs define it
+  differently and pw.x leaves the short-range part out wherever the density has no slope: one point at the gallium atom is worth 0.34 eV. With spin-orbit
+  coupling the exchange of AlP is right to 0.005 meV. Against GPAW, HSE06 on 4 × 4 × 4 momenta: gaps 1.325 / 1.312 eV (Si), 5.70 / 5.75 (C), 6.49 / 6.55 (MgO)
+  and 1.17 / 1.35 (GaAs).
 - pw.x 7.6 returns wrong energies with TPSS when it uses the symmetry of the crystal: 100 meV per atom too high for silicon, 112 for SiC and 177
   for MgO, on 3 × 3 × 3 momenta. Studio switches the symmetry off for every functional of the kinetic energy (`docs/audit.md`).
 - Its speed on one core (Xeon, 2.1 GHz), processor time of the ground state against pw.x: Si 5.9 / 5.6 s, MgO 2.2 / 1.9, NaCl 3.2 / 2.7,

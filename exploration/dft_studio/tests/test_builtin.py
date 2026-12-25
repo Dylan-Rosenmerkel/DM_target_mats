@@ -9,11 +9,13 @@ import sys
 import numpy as np
 import pseudo_files
 import pytest
+from ase.build import bulk
 
-from studio import analysis, config, report, runner, squeeze, track, workflow
+from studio import advisor, analysis, config, report, runner, squeeze, support, track, workflow
 from studio import methods as M
+from studio import structures as S
 from studio.engines import builtin
-from studio.files import read_json, read_text
+from studio.files import one_line, read_json, read_text
 from studio.planewave import functionals
 from studio.planewave.calculation import Calculation
 from studio.planewave.crystal import HARTREE
@@ -134,7 +136,7 @@ def job(goal='bands', **options):
         'options': options,
     }
     return {
-        'name': 'a "quoted" \\ name',
+        'name': one_line('a "quoted" \\ name'),  # as workflow.build() hands it on
         'goal': goal,
         'engine': 'builtin',
         'params': p,
@@ -170,8 +172,8 @@ def test_scripts(files, goal):
     'more, why',
     [
         ({'spin': True}, 'no spin polarisation'),
-        ({'functional': 'HSE06'}, 'does not have HSE06'),
-        ({'functional': 'libxc', 'xc': ['HYB_GGA_XC_B3LYP']}, 'exact exchange'),
+        ({'functional': 'TB09'}, 'does not have'),
+        ({'functional': 'libxc', 'xc': ['HYB_GGA_XC_LC_VV10']}, 'VV10'),
     ],
 )
 def test_what_it_cannot_do(files, more, why):
@@ -179,6 +181,37 @@ def test_what_it_cannot_do(files, more, why):
     j['params'].update(more)
     with pytest.raises(ValueError, match=why):
         builtin.build(j)
+
+
+def test_exact_exchange_gets_a_grid_of_its_own():
+    """Its time grows with the square of the number of momenta."""
+    at = bulk('Si', a=5.43)
+    a = advisor.advise(at, 'bands', 'standard', 1.17)
+    p = {**a['params'], 'engine': 'builtin', 'soc': False}
+    plain, exact = (advisor.suited(a, {**p, 'functional': f}) for f in ('PBE', 'HSE06'))
+    assert plain['kpts'] == a['params']['kpts'] == [11, 11, 11] and exact['kpts'] == [6, 6, 6]
+    assert advisor.suited(a, {**p, 'functional': 'HSE06'}, ['kpts'])['kpts'] == [11, 11, 11]
+    assert advisor.suited(a, {**p, 'functional': 'HSE06', 'engine': 'gpaw'})['kpts'] == [11, 11, 11]
+    chosen = {**p, 'functional': 'libxc', 'xc': ['HYB_GGA_XC_PBEH']}
+    assert advisor.suited(a, chosen)['kpts'] == [6, 6, 6]
+    # a metal needs its Fermi surface
+    al = advisor.advise(bulk('Al', a=4.05), 'bands', 'standard', 0.0)
+    assert al['exchange'] is None
+
+    def seconds(q):
+        job = {'goal': 'bands', 'engine': 'builtin', 'structure': S.to_dict(at), 'params': q, 'extra': {}}
+        return workflow.estimate(job, 4)['seconds']
+
+    assert seconds(exact) > 20 * seconds(plain)
+    assert seconds({**exact, 'kpts': [11, 11, 11]}) > 15 * seconds(exact)
+
+
+def test_hybrids_of_libxc_run_here_only():
+    p = {'functional': 'libxc', 'xc': ['HYB_GGA_XC_PBEH']}
+    f = M.functional_of(p)
+    assert f['hybrid'] and not support.refusal(f, 'builtin', 'bands', p)
+    for engine in ('gpaw', 'qe', 'abinit'):
+        assert 'exact exchange' in support.refusal(f, engine, 'bands', p)
 
 
 def test_goals_it_does_not_have(files):

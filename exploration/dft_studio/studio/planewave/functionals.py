@@ -26,12 +26,14 @@ def enhancement(kind, mu=0.2195149727645171, kappa=0.804):
     return lambda s2: 1 + kappa - kappa / (1 + mu * s2 / kappa)
 
 
-def gga(F, beta):
+def gga(F, beta, part=1.0):
+    """part: how much of the exchange; the rest is for the exact one."""
+
     def energy(rho, sigma):
         """Energy per volume. sigma: |grad rho|^2."""
         kf = (3 * np.pi**2 * rho) ** (1 / 3)
         s2 = sigma / (2 * kf * rho) ** 2
-        exchange = CX * rho ** (4 / 3) * F(s2)
+        exchange = part * CX * rho ** (4 / 3) * F(s2)
         ec = perdew_wang(rho)
         t2 = sigma * np.pi / (16 * kf * rho**2)
         A = beta / GAMMA / (np.exp(-ec / GAMMA) - 1)
@@ -52,7 +54,11 @@ FUNCTIONALS = {
     'PBEsol': gga(enhancement('pbe', mu=10 / 81), 0.046),
     'revPBE': gga(enhancement('pbe', kappa=1.245), BETA),
     'RPBE': gga(enhancement('rpbe'), BETA),
+    'PBE0': gga(enhancement('pbe'), BETA, part=0.75),
+    'EXX': lambda rho, sigma: 0 * rho,
 }
+# exact exchange that belongs to them: of the full Coulomb repulsion, of its short range, and the inverse length that divides the two (1/bohr)
+SHARES = {'PBE0': (0.25, 0.0, 0.0), 'EXX': (1.0, 0.0, 0.0)}
 
 
 class Written:
@@ -60,8 +66,8 @@ class Written:
 
     tau = False  # does not need the kinetic energy of the electrons
 
-    def __init__(self, energy):
-        self.energy = energy
+    def __init__(self, energy, share=None):
+        self.energy, self.share = energy, share
 
     def __call__(self, rho, sigma, tau=None, cell=None):
         """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None), on arrays of any shape."""
@@ -78,7 +84,7 @@ class Written:
 def functional(name):
     """'PBE' or another one from this file, or parts of libxc with a plus between them: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE'."""
     if name in FUNCTIONALS:
-        return Written(FUNCTIONALS[name])
+        return Written(FUNCTIONALS[name], SHARES.get(name))
     from .library import Library
 
     return Library(name)

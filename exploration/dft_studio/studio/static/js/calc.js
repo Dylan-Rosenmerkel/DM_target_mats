@@ -845,8 +845,8 @@ class Draft {
     const about = { structure, gap, computed, unpaired };
     this.advice = await api('advise', { ...about, goal: this.goal, quality: this.quality });
     this.params = { ...this.advice.params, ...this.fixed(), options: this.suited(before) };
-    this.suitCutoff();
     if (this.params.functional === 'libxc') this.params.xc = this.xc;
+    this.suitProgram();
   }
 
   /* options: the suggested ones, except where the user has changed the earlier suggestion */
@@ -857,9 +857,18 @@ class Draft {
     return { ...this.defaults(), ...this.advice.params.options, ...Object.fromEntries(own) };
   }
 
-  /* the cutoff belongs to the program: its atomic data decide how fine the waves must be */
-  suitCutoff() {
+  /* what goes with the program: its atomic data decide how fine the waves must be. Exact exchange in Studio's own engine takes a coarser grid */
+  suitProgram() {
     if (!('ecut' in this.touched)) this.params.ecut = this.advice.cutoffs[this.params.engine];
+    if ('kpts' in this.fixed()) return;
+    this.params.kpts = this.exchangeGrid() ? this.advice.exchange.kpts : this.advice.params.kpts;
+  }
+
+  exchangeGrid() {
+    const { engine: program, functional, xc } = this.params;
+    const exact =
+      fn(functional).hybrid || (functional === 'libxc' && (xc || []).some(x => x.startsWith('HYB_')));
+    return program === 'builtin' && exact && !!this.advice.exchange;
   }
 
   /* what no suggestion may change */
@@ -1203,7 +1212,7 @@ class CalcPage {
     const p = d.params;
     const mine = Object.keys(d.touched).some(k => !['kpts', 'ecut'].includes(k));
     this.method[this.method.ready ? 'say' : 'show'](
-      `${xcName(p)} in ${engine(p.engine).name}`,
+      `${xcName(p)} in ${p.engine === 'builtin' ? 'the built-in engine' : engine(p.engine).name}`,
       weakness(fn(p.functional), d.goal),
       { note: h('span.tag' + (mine ? '' : '.ok'), mine ? 'Changed by you' : 'Suggested') },
     );
@@ -1508,6 +1517,7 @@ class CalcPage {
         const e = S.boot.engines.find(x => this.runsWith(f, x.id) && x.goals.includes(d.goal));
         if (e) d.set('engine', e.id);
       }
+      d.suitProgram();
       this.changed();
     };
     return [
@@ -1584,7 +1594,7 @@ class CalcPage {
           if (!can) return toast(this.refusal(f, e.id) || `${e.name} cannot do this combination in Studio.`);
           d.set('engine', e.id);
           delete d.touched.ecut;
-          d.suitCutoff();
+          d.suitProgram();
           this.program.close();
           return this.changed();
         },
@@ -1601,6 +1611,18 @@ class CalcPage {
       parts.unshift(
         libxcPicker(d.xc, () => {
           d.params.xc = d.xc;
+          const { only } = S.libxc.find(x => x.only && d.xc.includes(x.id)) || {};
+          if (
+            only &&
+            d.params.engine !== only &&
+            S.boot.engines.find(e => e.id === only).goals.includes(d.goal)
+          ) {
+            d.set('engine', only);
+            toast('Exact exchange from libxc needs the built-in engine. The program was changed to it.');
+            this.drawProgram();
+          }
+          d.suitProgram();
+          this.drawGrid();
           this.drawFunctional(true);
           this.preview();
         }),
@@ -1680,7 +1702,11 @@ class CalcPage {
     return [
       h(
         'div.fields',
-        field('k-points along each direction', h('div.tri', boxes), ang(why.kpts)),
+        field(
+          'k-points along each direction',
+          h('div.tri', boxes),
+          ang(d.exchangeGrid() ? d.advice.exchange.text : why.kpts),
+        ),
         numField(
           'Plane-wave cutoff (eV)',
           p.ecut,
@@ -2541,7 +2567,7 @@ function libxcPicker(chosen, changed) {
         ['Name', 'Kind', 'Part', 'Description', 'Gap of Si (eV)', ''],
         hits.map(x => [
           h('code', x.id),
-          x.family.replace('MGGA', 'meta-GGA'),
+          x.family.replace('HYB_', 'hybrid ').replace('MGGA', 'meta-GGA'),
           PART[x.kind],
           x.name,
           x.si_gap,
@@ -2572,7 +2598,7 @@ function libxcPicker(chosen, changed) {
     h(
       'p',
       h('b', 'Any libxc functional. '),
-      'Choose one combined functional, or one exchange and one correlation part.',
+      'Choose one combined functional, or one exchange and one correlation part. Hybrids (names with HYB) run in the built-in engine only.',
     ),
     h('div.row', list),
     h('input', {

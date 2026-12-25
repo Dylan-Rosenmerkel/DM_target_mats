@@ -14,7 +14,9 @@ import sys
 import numpy as np
 
 LDA, GGA, META = 1, 2, 4  # families
+HYBRID = {32: GGA, 64: META, 128: LDA}  # with exact exchange, and what the rest of them is
 HAS_ENERGY, HAS_POTENTIAL, NONLOCAL, NEEDS_LAPLACIAN = 1 << 0, 1 << 1, 1 << 10, 1 << 15  # flags
+YUKAWA = 1 << 9 | 1 << 12  # exact exchange whose range ends with exp(-omega r) and not with erfc(omega r)
 FEW = 1e-10  # electrons per bohr^3: below that nothing is left to correlate
 _FOUND = {}
 
@@ -50,7 +52,11 @@ def load():
             ('xc_func_get_info', numbers, [numbers]),
             ('xc_func_info_get_family', ctypes.c_int, [numbers]),
             ('xc_func_info_get_flags', ctypes.c_int, [numbers]),
+            ('xc_hyb_cam_coef', None, [numbers] * 4),
             ('xc_func_set_dens_threshold', None, [numbers, ctypes.c_double]),
+            ('xc_func_set_ext_params_name', None, [numbers, ctypes.c_char_p, ctypes.c_double]),
+            ('xc_func_info_get_n_ext_params', ctypes.c_int, [numbers]),
+            ('xc_func_info_get_ext_params_name', ctypes.c_char_p, [numbers, ctypes.c_int]),
             ('xc_lda_exc_vxc', None, [numbers, size, *[numbers] * 3]),
             ('xc_gga_exc_vxc', None, [numbers, size, *[numbers] * 5]),
             ('xc_mgga_exc_vxc', None, [numbers, size, *[numbers] * 9]),
@@ -62,9 +68,9 @@ def load():
 
 
 class Part:
-    """One functional of the library, for a density without spin."""
+    """One functional of the library, for a density without spin. constants: {name: value} of those that differ from the published ones."""
 
-    def __init__(self, name):
+    def __init__(self, name, constants=None):
         L = load()
         number = L.xc_functional_get_number(name.encode())
         if number < 0:
@@ -74,10 +80,24 @@ class Part:
             raise ValueError(f'{name} cannot be used for a density without spin')
         L.xc_func_set_dens_threshold(self.p, FEW)
         info = L.xc_func_get_info(self.p)
-        self.family, flags = L.xc_func_info_get_family(info), L.xc_func_info_get_flags(info)
+        known = [
+            L.xc_func_info_get_ext_params_name(info, i).decode()
+            for i in range(L.xc_func_info_get_n_ext_params(info))
+        ]
+        for constant, value in (constants or {}).items():
+            if constant not in known:
+                raise ValueError(f'{name} has no constant {constant}. It has: {", ".join(known) or "none"}')
+            L.xc_func_set_ext_params_name(self.p, constant.encode(), value)
+        family, flags = L.xc_func_info_get_family(info), L.xc_func_info_get_flags(info)
+        self.family = HYBRID.get(family, family)
         self.tau = self.family == META
-        if self.family not in (LDA, GGA, META) or name.startswith('HYB'):
-            raise ValueError(f'{name} contains exact exchange, which this program does not have')
+        if self.family not in (LDA, GGA, META) or flags & YUKAWA:
+            raise ValueError(f'{name} is of a kind that this program does not have')
+        self.share = (0.0, 0.0, 0.0)
+        if family in HYBRID:
+            omega, full, short = (np.zeros(1) for _ in range(3))
+            L.xc_hyb_cam_coef(self.p, *(x.ctypes.data_as(ctypes.c_void_p) for x in (omega, full, short)))
+            self.share = float(full[0]), float(short[0]), float(omega[0])
         if flags & NONLOCAL:
             raise ValueError(f'{name} contains a nonlocal correlation, which this program does not have')
         if flags & NEEDS_LAPLACIAN:
@@ -108,7 +128,7 @@ class Distant:
     """The nonlocal correlation of vdW-DF1 or vdW-DF2: it couples all points of the crystal, so that it needs the whole grid."""
 
     KINDS = {'VDW_DF1': 1, 'VDW_DF2': 2}
-    tau, nonlocal_ = False, True
+    tau, nonlocal_, share = False, True, (0.0, 0.0, 0.0)
 
     def __init__(self, name):
         self.kind, self.shape = self.KINDS[name], None
@@ -133,17 +153,28 @@ class Distant:
 
 
 class Library:
-    """A weighted sum of functionals: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE' or 'GGA_X_RPW86+LDA_C_PW+VDW_DF2'."""
+    """A weighted sum of functionals: 'GGA_X_WC+GGA_C_PBE', '0.5*GGA_X_PBE+GGA_C_PBE' or 'GGA_X_RPW86+LDA_C_PW+VDW_DF2'. The constants of a part can
+    be changed: 'HYB_GGA_XC_HSE06(_beta=0.3)' has 30 % of exact exchange instead of 25 %."""
 
     def __init__(self, name):
         self.parts = []
         for x in name.replace(' ', '').split('+'):
-            m = re.fullmatch(r'(?:(-?[\d.]+(?:e-?\d+)?)\*)?(\w+)', x)
+            m = re.fullmatch(r'(?:(-?[\d.]+(?:e-?\d+)?)\*)?(\w+)(?:\(([\w=.,-]+)\))?', x)
             if not m:
                 raise ValueError(f'{x} is not the name of a functional')
             part = m[2].upper()
-            self.parts.append((float(m[1] or 1), Distant(part) if part in Distant.KINDS else Part(part)))
+            constants = {}
+            for given in (m[3] or '').split(',') if m[3] else ():
+                key, _, value = given.partition('=')
+                constants[key] = float(value)  # a ValueError if it is not a number
+            here = Distant(part) if part in Distant.KINDS else Part(part, constants)
+            self.parts.append((float(m[1] or 1), here))
         self.tau = any(p.tau for _, p in self.parts)
+        # exact exchange: (share of all of it, share of the part at short distance, omega) as in exchange.Coulomb, or None
+        mixed = [(w * p.share[0], w * p.share[1], p.share[2]) for w, p in self.parts if any(p.share[:2])]
+        if len(mixed) > 1:
+            raise ValueError('Only one part of a functional may contain exact exchange.')
+        self.share = mixed[0] if mixed else None
 
     def __call__(self, rho, sigma, tau=None, cell=None):
         """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None without it), on arrays of any shape."""
