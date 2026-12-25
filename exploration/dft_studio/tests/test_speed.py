@@ -18,7 +18,8 @@ def test_every_case_has_a_reference(reference):
 
 
 @pytest.mark.parametrize('name', ['Si', 'MgO', 'Al vacancy', 'Cu-Au alloy'])
-def test_no_more_work_than_before(name, reference):
+def test_no_more_work_than_before(name, reference, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # the engine writes its results where it runs
     try:
         energy, work = speed.CASES[name]()
     except speed.Missing as e:
