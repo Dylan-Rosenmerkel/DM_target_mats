@@ -137,6 +137,22 @@ const { chromium } = require('playwright');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForSelector('main h1');
 
+  /* a phone: the menu unfolds below the header, which stays where it is, and closes on the next page */
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go('home');
+  const link = page.locator('#nav a.nl:text-is("Guide")');
+  assert(await link.isHidden());
+  const top = async () => (await page.locator('#nav .brand').boundingBox()).y;
+  const before = await top();
+  await page.click('#menu');
+  assert(await link.isVisible());
+  assert.equal(await top(), before);
+  await page.evaluate(() => nav('home', document.getElementById('nav').classList.contains('unfolded')));
+  assert(await link.isVisible(), 'the number of running calculations changed: no reason to close the menu');
+  await link.click();
+  await page.waitForSelector('#list .entry');
+  assert(await link.isHidden());
+
   assert.deepStrictEqual(errors, []);
   await browser.close();
 })().catch(e => {

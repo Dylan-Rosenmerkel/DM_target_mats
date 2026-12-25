@@ -2,6 +2,19 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-25 -- Exploration: making TB09 settle, and where it should not be used}
+\textbf{The potential.} TB09 (Tran and Blaha's modification of the Becke--Johnson potential) gives gaps close to experiment at nearly the cost of PBE, and DFT Studio recommends it for the optics of semiconductors. It is a potential without an energy, and its strength follows a number taken over the whole
+cell, the average of $|\nabla n|/n$. So nothing falls from step to step that a program could follow, and every change of the density is felt everywhere at once.\\
+\textbf{It often does not settle.} With the default mixing of GPAW, silicon never reached a fixed density at 6 of 14 combinations of cutoff (300--500~eV), $\mathbf k$-points and empty bands. A larger step with a shorter memory (Pulay mixing, 0.25 of the new density, three earlier steps) settled in all of them. Steps until the density
+changes by less than $10^{-5}$, primitive cells, default $\to$ new: InP $35\to20$, ZnO $58\to26$, MoS$_2$ $49\to44$, PbTe $29\to28$, SrSn$_2$As$_2$ $31\to32$, NaCl $34\to51$, LiF $40\to86$. Where both settle the gaps agree within 1~meV. With two spins it is the other way round: NiO settles with the default (60 steps) and not with the new
+mixing. Graphite, a semimetal, settles with neither.\\
+\textbf{Not for thin layers.} A single layer of MoS$_2$ gives 1.80~eV in cells 8, 10, 11 and 13~\AA\ high and does not settle at 15 and 23~\AA; a layer of BN settled at none of four heights. The average includes the empty space, where $n\to0$ and the ratio is set by the few electrons far from the atoms. PBE or HSE06 are the choice there.\\
+\textbf{A silent trap in GPAW.} TB09 runs in the older of its two codes. The response code cannot read such a ground state, and bands at new momenta come out wrong by up to 0.7~eV without a warning, because the potential is set up again without the kinetic-energy density. Moving the finished potential into the newer code cures both. Silicon,
+$4^3$ points, 300~eV: $\varepsilon_\infty=14.284$, the same as with the ground state handed over in memory (14.284).\\
+\textbf{Collisions that do not happen.} The simple solution of the Boltzmann equation divides by the rate of collisions. On a coarse mesh a vibration may find no partner at all; its rate is then a rounding error ($10^{-47}$~THz) and not zero, and that one vibration conducts $10^{30}$~W/(m\,K). Rates below $10^{-20}$~THz now count as zero. The
+137~W/(m\,K) of the entry below did not contain such a vibration.\\
+Files: \texttt{exploration/speed/README.md} section 7, \texttt{exploration/dft\_studio/studio/engines/gpaw\_fixed.py}, \texttt{heat\_flow.py}; tests \texttt{test\_support.py}, \texttt{test\_real\_runs.py}, \texttt{test\_conduct.py}.
+
 \subsection*{2026-12-24 -- Exploration: heat conduction of silicon from first principles, sound in small supercells, and a second reading of DFT Studio}
 \textbf{Method.} The heat conductivity is $\kappa=\frac1{N V}\sum_{\mathbf q\nu}c_{\mathbf q\nu}\,v_{\mathbf q\nu}^2\,\tau_{\mathbf q\nu}$: heat capacity, speed squared and lifetime of every vibration. The lifetimes need the forces between three atoms at a time. They are fitted (\texttt{symfc}) to crystals in
 which every atom is shaken at once by 0.03~\AA. \texttt{phono3py} then gives the exact solution of the linearised Boltzmann equation on coarse meshes of momenta; finer meshes use the simple solution times the ratio of the two, and the longest waves come from the trend with $1/N$.\\

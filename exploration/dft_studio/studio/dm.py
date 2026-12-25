@@ -14,6 +14,7 @@ Phonon channel. One phonon from a scalar that couples to nucleons (Griffin et al
 
 averaged over the direction of q."""
 
+import functools
 import glob
 import json
 import math
@@ -215,21 +216,24 @@ def packages():
 _CACHE = {}
 
 
+@functools.lru_cache(maxsize=32)  # one entry for each position of a slider
+def _estimate(text):
+    from . import structures as S
+
+    src = json.loads(text)
+    return from_structure(
+        S.from_dict(src['structure']),
+        float(src['gap']),
+        float(src['eps_inf']) if src.get('eps_inf') else None,
+        src.get('name', ''),
+    )
+
+
 def load(src):
     """{W(q, w), gap, density, name, w0, elf0, eps2} for a source id: 'pkg:<path>' or 'job:<id>' (optics run) or a dict of model parameters.
     gap: the smallest energy in W. edge, if it is there: the true gap, when W starts higher."""
     if isinstance(src, dict):  # {structure, gap, eps_inf}: the no-DFT estimate
-        from . import structures as S
-
-        k = json.dumps(src, sort_keys=True)
-        if k not in _CACHE:
-            _CACHE[k] = from_structure(
-                S.from_dict(src['structure']),
-                float(src['gap']),
-                float(src['eps_inf']) if src.get('eps_inf') else None,
-                src.get('name', ''),
-            )
-        return _CACHE[k]
+        return _estimate(json.dumps(src, sort_keys=True))
     if src in _CACHE:
         return _CACHE[src]
     if src.startswith('pkg:'):

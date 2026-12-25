@@ -49,17 +49,18 @@ function allSections(e) {
   e.target.textContent = closed.length ? 'Close all sections' : 'Open all sections';
 }
 
-function nav(name) {
+/* unfolded: whether the menu of a phone is open, which it is no more on another page */
+function nav(name, unfolded = false) {
   const here = PARENT[name] || (S.pages[name] ? name : 'home');
   const busy = (S.jobs || []).filter(j => j.status === 'running').length;
   const root = document.getElementById('nav');
-  root.classList.remove('open');
+  root.classList.toggle('unfolded', unfolded);
   const dark = document.documentElement.dataset.theme === 'dark';
   const menu = h(
     'button.sm#menu',
     {
-      'aria-expanded': 'false',
-      onclick: () => menu.setAttribute('aria-expanded', String(root.classList.toggle('open'))),
+      'aria-expanded': String(unfolded),
+      onclick: () => menu.setAttribute('aria-expanded', String(root.classList.toggle('unfolded'))),
     },
     'Menu',
   );
@@ -183,7 +184,8 @@ async function watch() {
     }
     const now = S.jobs.filter(j => j.status === 'running').length;
     const badge = document.querySelector('#nav .badge');
-    if (String(now || '') !== (badge ? badge.textContent : '')) nav(route().name);
+    if (String(now || '') !== (badge ? badge.textContent : ''))
+      nav(route().name, document.getElementById('nav').classList.contains('unfolded'));
     if (S.list?.name === 'runs' && S.jobs.some(j => old.get(j.id) !== j.status)) S.list.draw();
   } catch (e) {
     console.warn(e);

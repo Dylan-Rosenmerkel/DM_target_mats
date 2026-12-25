@@ -2694,9 +2694,9 @@ dialog.seek .keys kbd {
   #menu {
     display: inline-flex;
   }
-  #nav:not(.open) .nl,
-  #nav:not(.open) .sec,
-  #nav:not(.open) .foot {
+  #nav:not(.unfolded) .nl,
+  #nav:not(.unfolded) .sec,
+  #nav:not(.unfolded) .foot {
     display: none;
   }
   #nav button.seek {
@@ -2711,7 +2711,7 @@ dialog.seek .keys kbd {
   dialog.seek {
     margin-top: 10px;
   }
-  #nav.open {
+  #nav.unfolded {
     padding-bottom: 18px;
   }
   #nav .nl,

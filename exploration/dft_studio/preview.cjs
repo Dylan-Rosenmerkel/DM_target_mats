@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const PAGES = require('./tests/pages.json');
 
 const [base, out] = process.argv.slice(2);
 if (!out) {
@@ -57,7 +58,10 @@ async function openAll(page) {
     if (!n) break;
   }
 }
+const seen = new Set();
 async function visit(page, hash, act = openAll) {
+  if (seen.has(hash)) return;
+  seen.add(hash);
   console.log(`${answers.size} answers; opening ${hash}`);
   await page.goto(`${base}/#/${hash}`);
   await settle(page);
@@ -65,6 +69,16 @@ async function visit(page, hash, act = openAll) {
   await page.reload(); // choices of an earlier page must not leak into the requests
   await settle(page);
   await act(page);
+}
+
+/* a finished run: all its tabs */
+async function run(page) {
+  await openAll(page);
+  for (const tab of (await page.locator('main [role=tab]').all()).slice(1)) {
+    await tab.click();
+    await settle(page);
+    await openAll(page);
+  }
 }
 
 /* a new calculation: everything opened, at each accuracy */
@@ -152,18 +166,18 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
   const boot = await (await fetch(base + '/api/boot')).json();
 
   await visit(page, 'home', firstPage);
-  for (const p of ['materials', 'runs', 'guide', 'methods', 'speed', 'settings', 'toolbox'])
-    await visit(page, p);
-  for (const j of boot.examples) for (const view of ['run/', 'report/']) await visit(page, view + j.id);
+  await visit(page, 'rates', p => rates(p, boot));
+  for (const j of boot.examples) {
+    await visit(page, 'run/' + j.id, run);
+    await visit(page, 'report/' + j.id);
+  }
   for (const g of new Set(boot.examples.map(j => j.group).filter(Boolean)))
     for (const view of ['sheet/', 'report/sheet/']) await visit(page, view + g);
-  for (const m of ['cur-Si-diamond', 'cur-GaAs-zincblende', 'por-irmof-1', 'mol-naphthalene'])
-    await visit(page, 'material/' + m);
+  for (const p of PAGES) await visit(page, p);
+  for (const m of ['cur-GaAs-zincblende', 'prj-SrSn2As2']) await visit(page, 'material/' + m);
   for (const g of boot.goals) await visit(page, `new?m=cur-Si-diamond&goal=${g.id}`, calculation);
   for (const g of ['bands', 'optics', 'phonons', 'dos', 'relax', 'eos'])
     await visit(page, `new?m=prj-SrSn2As2&goal=${g}`, calculation);
-  for (const p of ['interfaces', 'interfaces?one=cur-Si-diamond', 'defects']) await visit(page, p);
-  await visit(page, 'rates', p => rates(p, boot));
   await browser.close();
 
   /* the structure of every material, as its page and as the calculation page ask for it */
@@ -180,6 +194,12 @@ const SHIM = `/* answers recorded from a running Studio, in place of its server 
       const text = body && (await post('structure', body));
       if (text) answers.set(key('structure', JSON.stringify(body)), text);
     }
+  /* the data sheet of every material */
+  for (const { id } of boot.materials) {
+    const url = `datasheet?material=${id}`;
+    const r = await fetch(`${base}/api/${url}`);
+    if (r.ok) answers.set(key(url), await r.text());
+  }
   /* structures proposed for a formula, for a few that a visitor may try */
   for (const formula of FORMULAS) {
     const body = { formula };
