@@ -980,7 +980,7 @@ def validate(at, p, goal):
         goal == 'relax'
         and p.get('relax_cell')
         and empty
-        and en['id'] != 'gpaw'
+        and en['id'] not in ('gpaw', 'builtin')
         and S.layer_height(at) is None
     ):
         E(

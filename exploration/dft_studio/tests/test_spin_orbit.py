@@ -13,7 +13,7 @@ from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo, harmonics, spin_orbit
 from studio.planewave.reduced import Reduced
-from studio.planewave.scf import Momentum, ground_state, lowest
+from studio.planewave.scf import START, Momentum, ground_state, lowest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, 'planewave_reference.json'), encoding='utf-8') as f:
@@ -113,8 +113,7 @@ def test_start_from_the_crystal_without_coupling(coupled):
     plain = diamond(coupled, spinor=False)
     first = ground_state(plain, (2, 2, 2), tol=1e-7)
     c = diamond(coupled, symmetry=plain)
-    names = ('crystal', 'density', 'kinetic', 'k', 'waves', 'states')
-    fast = ground_state(c, (2, 2, 2), tol=1e-10, before={x: first[x] for x in names})
+    fast = ground_state(c, (2, 2, 2), tol=1e-10, before={x: first[x] for x in START})
     slow = ground_state(c, (2, 2, 2), tol=1e-10)
     assert fast['energy'] == pytest.approx(slow['energy'], abs=1e-8)
     assert fast['steps'] < slow['steps']

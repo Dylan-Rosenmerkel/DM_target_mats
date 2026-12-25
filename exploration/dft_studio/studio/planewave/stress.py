@@ -1,0 +1,123 @@
+"""The stress of a ground state, Hartree per bohr^3: how the total energy changes when the cell is strained, divided by the volume. Positive: the cell
+wants to shrink. The atoms keep their places in fractions of the cell.
+
+The states are stationary, so their coefficients can be held (Hellmann and Feynman; Nielsen and Martin, Phys. Rev. B 32, 3780 (1985)): only the
+lengths of the plane waves and the volume change. The kinetic energy is differentiated by hand. All that depends on the density goes through the same
+program as the energy itself, in a cell that is a little larger and one that is a little smaller. What holds for the energy of a functional therefore
+holds for its stress, whichever functional it is."""
+
+import copy
+
+import numpy as np
+
+from .scf import Energy, Momentum, halves, onto, projectors
+from .transform import turned
+
+VOIGT = (
+    (0, 0),
+    (1, 1),
+    (2, 2),
+    (1, 2),
+    (0, 2),
+    (0, 1),
+)  # the usual order of the components: xx yy zz yz xz xy
+STEP = 3e-4  # strain of the two cells between which the energies are compared
+SHELL = 0.15  # width of the shell beyond the cutoff that missing() looks at, as a part of the cutoff
+
+
+def strained(crystal, strain):
+    """The crystal in a strained cell, with the same plane waves (the same integers m)."""
+    c = copy.copy(crystal)
+    c.cell = crystal.cell @ (np.eye(3) + strain)
+    c.volume = abs(np.linalg.det(c.cell))
+    c.reciprocal = 2 * np.pi * np.linalg.inv(c.cell).T
+    c.G = c.m @ c.reciprocal
+    c.g2 = (c.G**2).sum(axis=1)
+    c.lengths, c.shell = np.sqrt(c.g2), np.arange(len(c.g2))
+    c.ewald = c._ewald()
+    return c
+
+
+def allowed(crystal):
+    """The strains that keep every symmetry of the crystal, orthonormal, [strain, 3, 3]: one for a cubic crystal, six without symmetry. The stress is
+    a sum of them."""
+    change = np.linalg.inv(crystal.cell)
+    turns = [change @ R.T @ crystal.cell for R in crystal.rotations]
+    found = []
+    for a in range(3):
+        for b in range(a, 3):
+            e = np.zeros((3, 3))
+            e[a, b] = e[b, a] = 1
+            found.append(sum(R @ e @ R.T for R in turns).ravel() / len(turns))
+    _, size, rows = np.linalg.svd(found)
+    return rows[: (size > 1e-8).sum()].reshape(-1, 3, 3)
+
+
+def stress(crystal, result, attraction=None, each=map):
+    """[3, 3] for a fixed set of plane waves. result: of scf.ground_state. attraction(crystal): energy that comes on top, such as that of D3."""
+    c, energy, ways = crystal, result['energy_of'], allowed(crystal)
+    cells = [(strained(c, STEP * e), strained(c, -STEP * e)) for e in ways]
+    density = np.array([x for x in (result['density'], result['kinetic']) if x is not None])
+
+    def of_density(s):
+        parts, _, _ = Energy(s, energy.functional)(density * (c.volume / s.volume))
+        return sum(parts.values()) + s.ewald + (attraction(s) if attraction else 0.0)
+
+    def of_states(point, states, weights):
+        use = weights > 1e-12
+        states = states[:, use] * np.sqrt(weights[use])
+        bound = [(_bound(a, point, states) - _bound(b, point, states)) / (2 * STEP) for a, b in cells]
+        return np.array(bound) + np.tensordot(ways, _moving(point, states, result['W']), 2)
+
+    out = np.array([(of_density(a) - of_density(b)) / (2 * STEP) for a, b in cells])
+    weights = result['weights'][:, None] * result['occupations']
+    out += sum(each(of_states, result['points'], result['states'], weights))
+    return np.tensordot(out, ways, 1) / c.volume
+
+
+def _bound(c, point, states):
+    """The energy of the states in the projectors of the crystal c."""
+    B, D = projectors(c, point.m, point.k)
+    a = onto(B, states)
+    return np.vdot(a, D @ a).real
+
+
+def _moving(point, states, W):
+    """What the kinetic energy adds to the derivative by the strain, [3, 3]. W: the potential on its density, if the functional has one."""
+    c, x = point.crystal, halves(states, len(point.m))
+    q = (point.m + point.k) @ c.reciprocal
+    out = -(q.T * (np.abs(x) ** 2).sum(axis=1)) @ q
+    if W is not None:
+        grid = turned(c.real(W, point.size))
+        slopes = [x * q[:, a, None] for a in range(3)]
+        out -= [
+            [np.vdot(s, y).real for s in slopes] for y in (point._on_grid(s, grid, False) for s in slopes)
+        ]
+    return out
+
+
+def missing(crystal, result, each=map):
+    """What the stress lacks because it counts a fixed set of plane waves, [3, 3]. A larger cell has more of them below the same cutoff, and each one
+    lowers the energy. How much, follows in second order from the waves just beyond the cutoff."""
+    c, top = crystal, crystal.cutoff * (1 + SHELL)
+
+    def one(point, states, weights, energies):
+        use = weights > 1e-12
+        q2 = (((c.m + point.k) @ c.reciprocal) ** 2).sum(axis=1)
+        wide = Momentum(c, point.k, c.m[q2 <= 2 * top])
+        old = 2 * wide.kinetic <= 2 * c.cutoff  # both lists have the same order
+        x = np.zeros((wide.dimension, use.sum()), wide.kind)
+        x[np.tile(old, wide.parts)] = states[:, use]
+        wide.set(result['V'], result['W'])
+        y = np.abs(wide.double(x)) ** 2 / (wide.diagonal[:, None] - energies[use]) @ weights[use]
+        y = y.reshape(wide.parts, -1).sum(axis=0)[~old]
+        beyond = (wide.kinetic[~old] - c.cutoff) / (top - c.cutoff)
+        y *= (4 - 6 * beyond) / (
+            top - c.cutoff
+        )  # the value at the cutoff itself, from the straight line through the shell
+        q = ((wide.m + wide.k) @ c.reciprocal)[~old]
+        return -(q.T * y) @ q
+
+    weights = result['weights'][:, None] * result['occupations']
+    out, ways = sum(each(one, result['points'], result['states'], weights, result['bands'])), allowed(c)
+    return np.tensordot(np.tensordot(ways, out, 2), ways, 1) / c.volume

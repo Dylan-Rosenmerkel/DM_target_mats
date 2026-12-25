@@ -160,6 +160,8 @@ def test_scripts(files, goal):
         'eos': 'equation_of_state',
         'converge': 'converge',
         'bands': 'film',
+        'elastic': 'elastic',
+        'phonons': 'displacements',
     }.get(goal, 'bands')
     assert re.findall(r'^run\.(\w+)', text, re.M)[-1] == want
 
@@ -168,7 +170,6 @@ def test_scripts(files, goal):
     'more, why',
     [
         ({'spin': True}, 'no spin polarisation'),
-        ({'relax_cell': True}, 'moves atoms only'),
         ({'functional': 'HSE06'}, 'does not have HSE06'),
         ({'functional': 'libxc', 'xc': ['HYB_GGA_XC_B3LYP']}, 'exact exchange'),
     ],
@@ -181,8 +182,8 @@ def test_what_it_cannot_do(files, more, why):
 
 
 def test_goals_it_does_not_have(files):
-    with pytest.raises(ValueError, match='goal phonons'):
-        builtin.build(job('phonons'))
+    with pytest.raises(ValueError, match='goal optics'):
+        builtin.build(job('optics'))
 
 
 def test_a_run_from_start_to_page(files, tmp_path, monkeypatch):

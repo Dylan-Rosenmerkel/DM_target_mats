@@ -10,12 +10,14 @@ import numpy as np
 
 from .. import config, fermi_surface, valleys
 from .. import methods as M
+from .. import structures as S
 from ..files import read_json
 from ..planewave import functionals, library
-from .gpaw import _lit
+from . import supercells
+from .gpaw import _axes_cubic, _cubic, _lit, patterns
 from .qe import WIDTH, bandpath, choose_pseudos, edges, smooth
 
-GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge')
+GOALS = ('scf', 'relax', 'bands', 'dos', 'eos', 'converge', 'elastic', 'phonons')
 FILM = {  # how the cell changes its shape: the change of its x, y and z axes
     'volume': ((1, 1, 1), 0.04),
     'c': ((0, 0, 1), 0.04),
@@ -58,8 +60,6 @@ def refusal(p):
             functionals.functional(functional_name(p))
         except (ValueError, RuntimeError) as e:
             return f'{str(e).rstrip(".")}.'
-    if p.get('relax_cell'):
-        return 'The built-in engine moves atoms only. Fit the volume with the goal "Equation of state", or relax the cell with another program.'
     return ''
 
 
@@ -90,6 +90,12 @@ def build(job):
             e: {k: q[k] for k in ('file', 'z_valence', 'rel', 'type', 'xc', 'so')} for e, q in pp.items()
         },
     }
+    kpts = [int(k) for k in p['kpts']]
+    if g == 'phonons':  # the program sees the supercell only
+        n, by = [int(v) for v in (o.get('supercell') or [2, 2, 2])], float(o.get('displacement', 0.02))
+        s, moves = supercells.displaced(s, n, by)
+        kpts = [max(1, math.ceil(k / v)) for k, v in zip(kpts, n)]
+        meta.update(supercell=n, displacement=by, moves=moves)
     files = ',\n        '.join(f"'{e}': 'pseudo/{pp[e]['file'] if e in pp else e + '.upf'}'" for e in els)
     atoms = ',\n        '.join(
         f"('{a[0]}', " + ', '.join(f'{float(v) + 0.0:.12g}' for v in a[1:4]) + ')' for a in s['atoms']
@@ -121,12 +127,12 @@ run = Calculation(
     }},
     functional='{functional_name(p)}',
     cutoff={float(p['ecut']):g},  # plane waves, eV
-    kpts=({', '.join(str(int(k)) for k in p['kpts'])}),
+    kpts=({', '.join(map(str, kpts))}),
     smearing={float(p['smearing']):g},  # eV; used only when there is no gap
     accuracy={float(p['conv']) * 0.1:g},  # electrostatic energy of the last change of the density, eV
     cores=int(sys.argv[1]) if len(sys.argv) > 1 else 1,{more}
 )
-{_task(g, p, o, K, meta)}
+{_task(g, p, o, K, meta, s)}
 '''
         },
         'steps': [
@@ -143,10 +149,24 @@ run = Calculation(
     }
 
 
-def _task(g, p, o, K, meta):
+def _task(g, p, o, K, meta, s):
     """The last lines of the script: what to compute."""
     if g == 'relax':
-        return f'run.relax(largest_force={float(p["fmax"]):g}, steps={int(o.get("max_steps", 60))})  # eV/Angstrom'
+        more = ', cell=True' if p.get('relax_cell') else ''
+        if more and (empty := S.empty_axes(S.from_dict(s))):
+            more += f', empty={empty}'  # these rows of the cell stay as they are
+        return f'run.relax(largest_force={float(p["fmax"]):g}, steps={int(o.get("max_steps", 60))}{more})  # eV/Angstrom'
+    if g == 'elastic':
+        at = S.from_dict(s)
+        meta['cubic'] = bool(_cubic(s) and _axes_cubic(at))
+        meta['patterns'], meta['delta'] = patterns(at, meta['cubic']), float(o.get('strain', 0.006))
+        return (
+            f'run.elastic(strains={meta["patterns"]}, amplitude={meta["delta"]:g}, largest_force={min(0.001, float(p["fmax"])):g})'
+            '  # numbers of xx yy zz yz xz xy'
+        )
+    if g == 'phonons':
+        rows = ',\n    '.join(f'({int(a)}, ({x:.9g}, {y:.9g}, {z:.9g}))' for a, x, y, z in meta['moves'])
+        return f'# one atom at a time: its number and where it goes, Angstrom\nrun.displacements([\n    {rows},\n])'
     if g == 'eos':
         r = float(o.get('range', 0.04))
         meta['scales'] = np.linspace(1 - r, 1 + r, int(o.get('npoints', 7))).tolist()
@@ -256,9 +276,21 @@ def collect(folder, job):
             'symbols': [a[0] for a in job['structure']['atoms']],
             'frames': q['frames'],
             'target': job['params']['fmax'],
-            'cell': False,
+            'cell': bool(job['params'].get('relax_cell')),
         }
         R['converged'] = bool(q.get('relaxed'))
+        if q.get('basis_stress_GPa'):  # in the order xx, yy, zz, yz, xz, xy
+            R['basis_stress_GPa'] = [q['basis_stress_GPa'][i][j] for i, j in S.VOIGT]
+    if g == 'elastic' and q.get('elastic'):
+        R['elastic_raw'] = {**{k: m[k] for k in ('patterns', 'delta', 'cubic')}, 'stress': q['elastic']}
+        if len(job['structure']['atoms']) > 1:
+            R['relaxed'] = bool(q['relaxed'])
+    if g == 'phonons' and q.get('phonon_forces'):
+        F = np.array(q['phonon_forces'])
+        R['phonon_forces'] = {'done': len(F), 'total': len(m['moves'])}
+        if len(F) == len(m['moves']):
+            supercells.force_constants(folder, job['structure'], m['supercell'], m['displacement'], F)
+            R.update(phonons_ready=True, supercell=m['supercell'])
     if g == 'eos' and q.get('volumes'):
         from ase.eos import EquationOfState
         from ase.geometry import cell_to_cellpar

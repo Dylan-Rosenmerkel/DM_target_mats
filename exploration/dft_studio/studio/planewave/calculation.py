@@ -8,20 +8,23 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from .bonds import Places, Walk
+from .bonds import Flexible, Places, Walk
 from .crystal import BOHR, HARTREE, Crystal
 from .dispersion import attraction
 from .forces import forces
 from .lapack import lowest_eigenpairs
 from .pseudo import Pseudo
 from .reduced import Reduced, Wedge, rim
-from .scf import FULL, INSULATOR, Momentum, ground_state, guess, localisation, lowest
+from .scf import FULL, INSULATOR, START, Momentum, ground_state, guess, localisation, lowest
+from .stress import VOIGT, missing, stress
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
 HEAD_START = 1e-5  # Hartree: how well the cycle without spin-orbit coupling is converged that the one with it starts from
 SLIT = 4e-4  # Hartree: a smaller gap on the mesh (10 meV) can close between its momenta
 STENCIL = 0.004  # 1/Angstrom: distance of the momenta that give the masses
+GPA = 160.2176634  # one eV/Angstrom^3
+REST = 0.05  # GPa: stress that may be left in a relaxed cell. In a small cell the limit on the forces alone allows more
 SAME = 1e-4  # singular values below this are not a new direction of the basis
 
 
@@ -118,7 +121,7 @@ class Calculation:
             8 // crystal.holds,
         )  # filled states, empty ones for a metal
 
-        pull = attraction(*self.dispersion, crystal, self.symbols) if self.dispersion else (0.0, 0.0)
+        pull = self.attraction(crystal) if self.dispersion else (0.0, 0.0)
 
         def log(step, energy, change, products):
             self.say(f'step {step:3d}  energy {energy * HARTREE:.6f} eV  change {change * HARTREE:.2e} eV')
@@ -167,9 +170,13 @@ class Calculation:
         self.metal = self.odd or r['bands'][:, n].min() - r['bands'][:, n - 1].max() < least
         return r
 
+    def attraction(self, crystal):
+        """Energy and forces of the attraction between distant atoms."""
+        return attraction(*self.dispersion, crystal, self.symbols)
+
     def _keep(self, r):
         """What the next cycle starts from. The projectors in r take ten times as much memory."""
-        self.before = {name: r[name] for name in ('crystal', 'density', 'kinetic', 'k', 'waves', 'states')}
+        self.before = {name: r[name] for name in START}
 
     def _gap(self, r, tol=1e-3):
         """From the highest filled to the lowest empty state on the grid (Hartree). tol: residual of the empty states."""
@@ -184,7 +191,7 @@ class Calculation:
             p.forget()
             return e[filled]
 
-        return min(self.each(empty, r['points'], r['states'])) - r['bands'][:, filled - 1].max()
+        return min(self.each(empty, r['points'], r['starts'])) - r['bands'][:, filled - 1].max()
 
     def ground_state(self, with_forces=True):
         """Total energy, energies of the states on the grid, and forces."""
@@ -214,22 +221,43 @@ class Calculation:
             found['n_' + e] = p.rho[use] / (4 * np.pi * found['r_' + e] ** 2 * BOHR)
         np.savez_compressed('density.npz', **{k: v.astype(np.float32) for k, v in found.items()})
 
-    def relax(self, largest_force, steps=60):
-        """Moves the atoms until no force is larger than largest_force (eV/Angstrom). The steps start from the stiffness of the bonds (bonds.py)."""
-        frames, atoms = [], Places(self.symbols, self.places @ self.cell, self.cell)
-        walk = Walk(atoms)
+    def stress(self, c, r):
+        """(stress, the part of it that the finite cutoff would hide), eV/Angstrom^3, positive when the cell wants to shrink. With that part the cell is
+        at rest where its energy at this cutoff is lowest."""
+        more = missing(c, r, self.each)
+        distant = (lambda x: self.attraction(x)[0]) if self.dispersion else None
+        unit = HARTREE / BOHR**3
+        return (stress(c, r, distant, self.each) + more) * unit, more * unit
+
+    def relax(self, largest_force, steps=60, cell=False, empty=()):
+        """Moves the atoms until no force is larger than largest_force (eV/Angstrom). The steps start from the stiffness of the bonds (bonds.py).
+        cell: the cell moves too, until the stress is below REST as well, but not along its rows in `empty`, where empty space surrounds a layer or a chain."""
+        start = self.symbols, self.places @ self.cell, self.cell
+        atoms = Flexible(*start, empty) if cell else Places(*start)
+        walk = Walk(atoms, atoms.put, atoms.length) if cell else Walk(atoms)
+        frames = []
         for step in range(steps + 1):
-            x = atoms.positions
-            c = self.crystal(places=x @ np.linalg.inv(self.cell))
+            places = atoms.positions @ np.linalg.inv(atoms.cell)
+            c = self.crystal(atoms.cell, places)
             r = self.solve(c)
             F = forces(c, r) * HARTREE / BOHR
-            top = float(np.linalg.norm(F, axis=1).max())
+            x, all_forces, more = atoms.positions, F, {}
+            if cell:
+                S, hidden = self.stress(c, r)
+                x, all_forces = atoms.coordinates(), atoms.forces(F, S)
+                more = {'pressure_GPa': -np.trace(S) / 3 * GPA}
+                self.save(stress_GPa=(S * GPA).tolist(), basis_stress_GPa=(hidden * GPA).tolist())
+            top = float(np.linalg.norm(all_forces, axis=1).max())
+            rest = top < largest_force and (
+                not cell or np.abs(atoms.inside @ S @ atoms.inside).max() * GPA < REST
+            )
             frames.append(
                 {
-                    'cell': self.cell.tolist(),
-                    'pos': (x @ np.linalg.inv(self.cell)).tolist(),
+                    'cell': atoms.cell.tolist(),
+                    'pos': places.tolist(),
                     'e': r['energy'] * HARTREE,
                     'fmax': top,
+                    **more,
                 }
             )
             self.save(
@@ -240,12 +268,64 @@ class Calculation:
                 fermi=r['fermi'] * HARTREE,
                 kpts=r['k'].tolist(),
                 eigenvalues=(r['bands'] * HARTREE).tolist(),
-                relaxed=top < largest_force,
+                relaxed=bool(rest),
             )
             self.progress(step, steps, f'relaxation step {step}: largest force {top:.3f} eV/A')
-            if top < largest_force or step == steps:
+            if rest or step == steps:
                 return
-            walk.next(x, F)
+            walk.next(x, all_forces)
+
+    def _at_rest(self, cell, places, largest_force, steps=20):
+        """Moves the atoms in a cell that stays as it is: (crystal, its ground state, places, whether they are at rest)."""
+        atoms = Places(self.symbols, places @ cell, cell)
+        walk = Walk(atoms)
+        for step in range(steps + 1):
+            places = atoms.positions @ np.linalg.inv(cell)
+            c = self.crystal(cell, places)
+            r = self.solve(c)
+            F = forces(c, r) * HARTREE / BOHR
+            rest = bool(np.linalg.norm(F, axis=1).max() < largest_force)
+            if rest or step == steps:
+                break
+            walk.next(atoms.positions, F)
+        return c, r, places, rest
+
+    def elastic(self, strains, amplitude, largest_force):
+        """The stress in a cell that is strained a little up and down in each of the ways `strains`, numbers in the order xx yy zz yz xz xy. The atoms
+        follow the strain until no force is larger than largest_force (eV/Angstrom). The stiffness is the slope of the stress."""
+        found, relaxed = {}, True
+        for i, way in enumerate(strains):
+            a, b = VOIGT[way]
+            places = self.places
+            for j, sign in enumerate((1, -1)):
+                self.progress(
+                    2 * i + j, 2 * len(strains), f'strain {"xyz"[a]}{"xyz"[b]} {sign * amplitude:+.3f}'
+                )
+                e = np.zeros((3, 3))
+                e[a, b] += sign * amplitude / 2
+                e[b, a] += (
+                    sign * amplitude / 2
+                )  # a stretch by the amplitude, or a shear of the usual (engineering) size
+                # the second time the atoms start where they went before, seen in a mirror: they follow a small strain in proportion
+                c, r, places, rest = self._at_rest(
+                    self.cell @ (np.eye(3) + e), 2 * self.places - places, largest_force
+                )
+                relaxed &= rest
+                S = self.stress(c, r)[0] * GPA
+                found[f'{way}{"+" if sign > 0 else "-"}'] = [S[m, n] for m, n in VOIGT]
+                self.save(elastic=found, relaxed=relaxed, metal=bool(self.metal))
+
+    def displacements(self, moves):
+        """The forces (eV/Angstrom) on all atoms when one of them has moved. moves: [(number of the atom, (x, y, z) in Angstrom)]."""
+        found = []
+        for i, (atom, by) in enumerate(moves):
+            self.progress(i, len(moves), f'displacement {i + 1} of {len(moves)} ({len(self.symbols)} atoms)')
+            places = self.places.copy()
+            places[atom] += np.array(by) @ np.linalg.inv(self.cell)
+            c = self.crystal(places=places)
+            r = self.solve(c)
+            found.append((forces(c, r) * HARTREE / BOHR).tolist())
+            self.save(phonon_forces=found, metal=bool(self.metal))
 
     def equation_of_state(self, scales):
         """Total energy against the volume. scales: factors on the lattice constants."""

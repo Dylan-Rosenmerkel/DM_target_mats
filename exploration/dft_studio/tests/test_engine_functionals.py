@@ -15,7 +15,7 @@ from studio.planewave.dispersion import ELEMENTS, attraction
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo
 from studio.planewave.reduced import Reduced
-from studio.planewave.scf import Momentum, ground_state, lowest
+from studio.planewave.scf import START, Momentum, ground_state, lowest
 
 pytestmark = pytest.mark.skipif(library.path('xc') is None, reason='needs libxc')
 distant = pytest.mark.skipif(library.path('vdwxc') is None, reason='needs libvdwxc')
@@ -177,9 +177,8 @@ def test_start_from_a_crystal_that_was_moved(silicon):
     """The density of the kinetic energy goes with the atoms, so that a new start needs fewer steps."""
     first, moved = np.array(SHAPE['at']), np.array(SHAPE['at'])
     moved[1] += 0.004
-    names = ('crystal', 'density', 'kinetic', 'k', 'waves', 'states')
     before = ground_state(shape(silicon, first), (1, 1, 1), functional=R2SCAN, tol=1e-9)
-    near = {x: before[x] for x in names}
+    near = {x: before[x] for x in START}
     fast = ground_state(shape(silicon, moved), (1, 1, 1), functional=R2SCAN, tol=1e-9, before=near)
     slow = ground_state(shape(silicon, moved), (1, 1, 1), functional=R2SCAN, tol=1e-9)
     assert fast['energy'] == pytest.approx(slow['energy'], abs=1e-8) and fast['steps'] < slow['steps']

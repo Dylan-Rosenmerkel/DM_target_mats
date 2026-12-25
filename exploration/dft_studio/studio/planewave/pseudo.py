@@ -111,25 +111,28 @@ class Pseudo:
         zero = q < 1e-8
         k = np.where(zero, 1.0, q)
         short = (r * self.local + z * erf(r)) * r
-        out = self._transform(short, 0, k, n) - z * np.exp(-(k**2) / 4) / k**2
+        out = self._table('local', lambda x: self._transform(short, 0, x, n), k)
+        out -= z * np.exp(-(k**2) / 4) / k**2
         if zero.any():
             out[zero] = ((r * self.local + z) * r)[:n] @ simpson(self.dr[:n])
         return 4 * np.pi * out
 
     def density_at(self, q):
         """Charge of the free atom."""
-        return self._transform(self.rho, 0, q, self.mesh)
+        return self._table('density', lambda x: self._transform(self.rho, 0, x, self.mesh), q)
 
     def core_at(self, q):
         """Charge of the inner electrons that the exchange-correlation energy still sees."""
-        return 4 * np.pi * self._transform(self.core * self.r**2, 0, q, self.mesh)
+        f = 4 * np.pi * self.core * self.r**2
+        return self._table('core', lambda x: self._transform(f, 0, x, self.mesh), q)
 
     def core_kinetic_at(self, q):
         """Kinetic energy of the inner electrons at each point, for functionals that depend on it. The files do not hold it. Its lower bound
         |grad n|^2 / 8n takes the place: then the sum over all electrons obeys the same bound, on which these functionals rely."""
         n = np.maximum(self.core, 1e-30)
         bound = np.gradient(self.core, self.r) ** 2 / (8 * n)
-        return 4 * np.pi * self._transform(np.where(self.core > 1e-12, bound, 0) * self.r**2, 0, q, self.mesh)
+        f = 4 * np.pi * np.where(self.core > 1e-12, bound, 0) * self.r**2
+        return self._table('kinetic', lambda x: self._transform(f, 0, x, self.mesh), q)
 
 
 def spin_orbit(l):

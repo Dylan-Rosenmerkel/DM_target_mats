@@ -296,6 +296,23 @@ With spin-orbit coupling the largest differences are:
 
 In aluminium the empty bands far above the Fermi level differ more: at 20 eV, pw.x left out one of three equal states. Solving the full problem directly shows all three.
 
+## Cells, stiffness and vibrations
+
+The stress is the slope of the energy when the cell is strained. The engine computes it for every functional it has, with or without spin-orbit coupling. It is what relaxes the cell and what gives elastic constants. Vibrations come from the forces in a larger cell in which one atom at a time has moved.
+
+| Crystal and result | Built-in engine | Quantum ESPRESSO |
+|---|---|---|
+| Silicon, bulk modulus (GPa) | 97.04 | 97.06 |
+| Silicon, shear modulus (GPa) | 63.5 | 63.7 |
+| Silicon, highest vibration (meV) | 63.90 | 63.90 |
+| MgO, highest vibration (meV) | 70.30 | 70.30 |
+| Silicon, relaxed cell a (Å) | 5.4688 | 5.4688 |
+| TiO₂ (rutile), relaxed cell a, c (Å) | 4.638, 2.963 | 4.637, 2.963 |
+
+With the same cutoff for the density, too, the stress of AlP agrees within 0.0004 GPa.
+
+A cell with a low cutoff gains plane waves when it grows. The engine adds the pressure that comes from these waves, and the result page shows how much it was.
+
 ## Functionals
 
 LDA, the gradient functionals, meta-GGAs such as r2SCAN and TPSS, and the van der Waals functionals, with or without spin-orbit coupling. Everything beyond LDA, PBE, PBEsol, revPBE and RPBE comes from the libraries libxc, libvdwxc and dftd3, which the app contains.
@@ -325,7 +342,6 @@ The times of Quantum ESPRESSO follow from its ground state and 100 of these mome
 ## What it cannot do
 
 - No magnetism, no Hubbard U and no exact exchange (HSE06, PBE0). Use GPAW or Quantum ESPRESSO for these.
-- It moves atoms, not the cell. For the size of the cell use *Equation of state*.
 - It uses the cores of one computer. For large cells the other programs are faster.
 `,
   },

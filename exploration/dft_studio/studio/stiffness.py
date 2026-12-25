@@ -12,8 +12,8 @@ import os
 import numpy as np
 
 from .files import read_json
+from .structures import VOIGT
 
-VOIGT = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
 RINGS, STEPS = 46, 90  # directions from pole to pole and around
 
 

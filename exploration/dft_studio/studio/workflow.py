@@ -1105,6 +1105,21 @@ def gw_time(at, p, npw, nv, nk):
     return t * 1e-9 * (10 if o.get('frequencies') == 'full' else 1)
 
 
+def strained(at):
+    """The crystal in every strain that its elastic constants need, one direction each."""
+    from .engines import gpaw
+
+    out = []
+    for way in gpaw.patterns(at, gpaw._cubic(S.to_dict(at)) and gpaw._axes_cubic(at)):
+        a, b = S.VOIGT[way]
+        e = np.eye(3)
+        e[a, b] += 0.01
+        x = at.copy()
+        x.set_cell(at.cell[:] @ (e + e.T) / 2, scale_atoms=True)
+        out.append(x)
+    return out
+
+
 def builtin_time(at, p, goal, npw, nk, ne):
     """Seconds of the built-in engine on one core. The constants come from Si, GaAs, NaCl, MgO, Al, Cu and GaN at two cutoffs each; those with spin-orbit
     coupling from Si, GaAs, Al and PbTe."""
@@ -1119,8 +1134,20 @@ def builtin_time(at, p, goal, npw, nk, ne):
     scf = (6 if soc else 8) * nk * (filled + 2) * npw * wave
     if M.kinetic(p):
         scf *= 2  # the product with the potential of the kinetic energy takes six more transforms
-    if goal == 'relax':  # from the second step on it starts close to the answer
-        return scf * (1 + 0.7 * min(40, 5 + 0.5 * len(at)))
+    near = 0.7  # part of the time for a cycle that starts close to the answer
+    if goal == 'relax':
+        return scf * (1 + near * min(40, 5 + 0.5 * len(at)))
+    if goal == 'elastic':  # every strain up and down, and some steps of the atoms in each
+        moves = 1 + 2 * near if len(at) > 1 else 1
+        return sum(2 * moves * scf / nk * T.ibz(x, p['kpts']) for x in strained(at))
+    if (
+        goal == 'phonons'
+    ):  # a moved atom leaves no symmetry but that of k and -k, and states grow with the cell
+        cell = [int(v) for v in o.get('supercell') or [2, 2, 2]]
+        n, k = math.prod(cell), math.prod(math.ceil(a / b) for a, b in zip(p['kpts'], cell))
+        wave = 2.1e-6 + 1.3e-8 * n * filled
+        one = (6 if soc else 8) * (k + 1) // 2 * n * filled * n * npw * wave * (2 if M.kinetic(p) else 1)
+        return one * (1 + near * (displaced(at, cell) - 1))
     if goal in ('eos', 'converge'):
         return scf * (0.8 * int(o.get('npoints') or 7) if goal == 'eos' else 11)
     # the states that make the reduced basis

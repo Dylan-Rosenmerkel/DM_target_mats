@@ -63,6 +63,10 @@ def to_dict(at):
     }
 
 
+# the usual order of strains and stresses: xx yy zz yz xz xy
+VOIGT = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
+
+
 def for_phonopy(d):
     """The structure {cell, atoms} as phonopy wants it. With masses: phonopy has none for elements without stable isotopes."""
     from phonopy.structure.atoms import PhonopyAtoms

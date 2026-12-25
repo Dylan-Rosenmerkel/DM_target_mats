@@ -24,8 +24,13 @@ SCALE = (
     0.5  # Hartree: energies closer than this to the one of a state are not told apart by the preconditioner
 )
 TOP = 3e-3  # Hartree: residual of the states in the first steps
-CARE = 0.05  # residual of the states over the root of the error of the density
+CARE = 0.02  # residual of the states over the root of the error of the density
 CARE_SPIN = 0.01  # the same with spin-orbit coupling: PbTe needs 6 steps instead of 12, and fewer products with H in all
+SHARE = 0.7  # of the change of the density that a step of the cycle takes over
+FIRST = (
+    0.3  # the same as long as there are no earlier steps: with d electrons 0.7 can throw the density far off
+)
+NOISE = 0.1  # share of chance in the states a search starts from
 ROUGH = 1e-4  # Hartree: residual that single precision reaches safely
 
 
@@ -270,17 +275,27 @@ def orthonormal(x):
 
 
 def guess(point, n):
-    """n states to start from: the lowest ones between the FULL slowest plane waves."""
+    """n states to start from: the lowest ones between the FULL slowest plane waves, and a little of everything else. Without that, a state whose
+    symmetry none of them has would never be found, and an empty one would be taken for it."""
     size = len(point.m)
     part = np.sort(np.argsort(point.diagonal[:size], kind='stable')[: max(FULL, 4 * n) // point.parts])
     out = np.zeros((point.dimension, n), point.thin_kind, order='F')
     rows = np.concatenate([part + i * size for i in range(point.parts)])
-    out[rows] = lowest_eigenpairs(point.matrix(part), n)[1]
-    return out
+    x = lowest_eigenpairs(point.matrix(part), n)[1]
+    chance = np.random.default_rng(0).normal(size=(x.shape[0], x.shape[1], 2)) @ (1, 1j)
+    out[rows] = x + NOISE / math.sqrt(len(x)) * (chance if np.iscomplexobj(x) else chance.real)
+    return orthonormal(out)
+
+
+def spare(n):
+    """States beyond the n wanted ones that a search takes along without finishing them. When the potential changes, levels change their order, and a
+    state that comes down from above must be there to be found."""
+    return max(3, n // 4)
 
 
 def lowest(point, n, start=None, tol=1e-6, rounds=40):
     """The n lowest states at a Momentum: (energies, states [spin and wave, state], number of products with H). No residual |H x - e x| is above tol.
+    The states are followed by some spare ones, which are good for the start of the next search only.
 
     Block Davidson: the space grows by the preconditioned residuals of the states that are not finished. Single precision carries it as far as ROUGH.
     From there on the states are multiplied in double precision, and the corrections, whose share of a state is then below a thousandth, still in
@@ -288,8 +303,7 @@ def lowest(point, n, start=None, tol=1e-6, rounds=40):
     size = point.dimension
     if size > FULL and n <= size // 4:
         if start is None or start.shape[1] < n:
-            # some to spare: between the slowest waves alone, close levels can come in another order
-            start = guess(point, n + max(3, n // 4))
+            start = guess(point, n + spare(n))
         products = done = 0
         # a start in double precision is already better than single precision can tell
         if not (start.dtype == point.kind and tol < ROUGH / 3):
@@ -319,8 +333,8 @@ def search(product, point, n, start, limit, rounds):
             h = V.conj().T @ W
         e, y = np.linalg.eigh(h)
         y = y.astype(kind)
-        x, hx = V @ y[:, :n], W @ y[:, :n]
-        r = hx - x * e[:n].astype(kind)
+        x = V @ y[:, : n + spare(n)]
+        r = W @ y[:, :n] - x[:, :n] * e[:n].astype(kind)
         size = np.linalg.norm(r, axis=0)
         if not grown:  # an exact product: the rounding errors of the corrections that follow allow some seven digits from here
             floor = 1e-4 * size.max() if exact else 0.0
@@ -370,6 +384,10 @@ class Mixer:
         )
         self.memory, self.forget, self.old, self.change = memory, forget, [], []
 
+    def restart(self):
+        """Forgets all steps: what they say about the answer of the electrons is no longer true."""
+        self.old, self.change = [], []
+
     def error(self, d):
         return float((self.weight[: len(d)] * np.abs(d) ** 2).sum())
 
@@ -389,7 +407,8 @@ class Mixer:
         M[:n, :n], M[n, n] = A / scale[:, None] / scale, 0
         M[n, :n] = M[:n, n] = 1 / scale
         c = np.linalg.lstsq(M, np.eye(n + 1)[n], rcond=1e-14)[0][:n] / scale
-        return sum(x * (r + self.step[: len(rho)] * d) for x, r, d in zip(c, self.old, self.change))
+        step = self.step[: len(rho)] * (FIRST / SHARE if n == 1 else 1)
+        return sum(x * (r + step * d) for x, r, d in zip(c, self.old, self.change))
 
 
 class Energy:
@@ -460,10 +479,13 @@ def localisation(result):
     return 1 / (1 + ((kinetic - slopes / (8 * n)) / even) ** 2)
 
 
+START = ('crystal', 'density', 'kinetic', 'k', 'waves', 'starts')  # what carried() needs of a ground state
+
+
 def carried(crystal, points, before):
     """(density, density of the kinetic energy or None, states at every momentum) to start from, out of the ground state of the same atoms at slightly
     other places, in a slightly other cell, with another cutoff, or without the spin-orbit coupling that the crystal has. before: its crystal,
-    density, kinetic, momenta k, plane waves and states. The free atoms go with their nuclei; what the crystal has changed about them is taken over."""
+    density, kinetic, momenta k, plane waves and starts (states and spare ones). The free atoms go with their nuclei; what the crystal has changed about them is taken over."""
     c, b = crystal, before['crystal']
     shift = c.moved - b.moved  # of the origin
 
@@ -483,7 +505,7 @@ def carried(crystal, points, before):
     states = [None] * len(points)
     if len(points) == len(before['k']) and np.allclose([p.k for p in points], before['k'], rtol=0, atol=1e-9):
         where = np.full(len(c.m), -1)
-        for i, (p, m, x) in enumerate(zip(points, before['waves'], before['states'])):
+        for i, (p, m, x) in enumerate(zip(points, before['waves'], before['starts'])):
             if p.kind.kind == 'f' and (np.iscomplexobj(x) or np.abs(shift).max() > 1e-9):
                 continue
             where[:] = -1
@@ -539,11 +561,11 @@ def ground_state(
     filled = int(math.ceil(c.electrons / c.holds - 1e-9))
     bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional)
-    states, error = [None] * len(k), 1e-2
+    starts, error = [None] * len(k), 1e-2
     if before is None:
         rho, tau = c.from_atoms('density'), None
     else:
-        rho, tau, states = carried(c, points, before)
+        rho, tau, starts = carried(c, points, before)
     rho = c.symmetrise(rho)
     rho *= c.electrons / (rho[0].real * c.volume)
     kinetic = kinetic or energy.functional.tau
@@ -561,8 +583,17 @@ def ground_state(
         return c.volume * (np.vdot(V, rho[0]).real + (0 if W is None else np.vdot(W, rho[1]).real))
 
     care = CARE_SPIN if c.spinor else CARE
-    mix = Mixer(c, 0.7, 0.8, memory=6, forget=300) if width else Mixer(c, 0.7)
+    mix = Mixer(c, SHARE, 0.8, memory=6, forget=300) if width else Mixer(c, SHARE)
     parts, V, W = energy(rho)
+    levels = drawn = None
+
+    def reach(V, W):
+        """No level can move further than the potential changes at the point where it changes most (Weyl)."""
+        if drawn is None:
+            return math.inf
+        by = np.abs(c.real(V - drawn[0])).max()
+        return by if W is None else by + c.cutoff * np.abs(c.real(W - drawn[1])).max()
+
     for step in range(rounds):
         limit = max(1e-8, min(TOP, care * math.sqrt(error)))
 
@@ -575,8 +606,12 @@ def ground_state(
             p.forget()
             return found
 
-        e, states, products = zip(*each(states_at, points, states))
-        e = np.array(e)
+        e, starts, products = zip(*each(states_at, points, starts))
+        states = [x[:, :bands] for x in starts]
+        e, bound = np.array(e), 2 * limit + reach(V, W)
+        if levels is not None and np.abs(e - levels).max() > bound:
+            mix.restart()  # a state was found that had been missing until now
+        levels, drawn = e, (V, W)
         f, level, extra = fill(e, w, c.electrons, width, smearing, c.holds)
         new = np.array(
             [on_grid(count, f) for count in ((density_of, kinetic_of) if kinetic else (density_of,))]
@@ -613,6 +648,7 @@ def ground_state(
         'steps': step + 1,
         'converged': error < tol,
         'states': states,
+        'starts': starts,
         'points': points,
         'waves': [p.m for p in points],
         'crystal': c,

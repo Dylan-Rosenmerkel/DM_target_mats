@@ -175,6 +175,11 @@ What was checked, and against what:
 - The same with spin-orbit coupling and fully relativistic files: Si, GaAs, InP, PbTe, Bi₂Te₃ and Sn agree within 0.002 meV per atom, bands within
   0.07 meV. Functionals, silicon: PBE and WC through libxc within 0.02 meV per atom, PW91 and BLYP 0.0001, TPSS 0.02, M06-L 0.12, vdW-DF2,
   vdW-DF-cx and optB88-vdW 0.15, rev-vdW-DF2 0.5; the D3 terms agree to six digits. BEEF-vdW differs by 3 meV per atom, and we do not know why.
+- Its stress against differences of its own energies, all six components in a crystal without symmetry, for PBE, TPSS, vdW-DF2, D3, a metal and
+  spin-orbit coupling: within 0.0005 GPa. Against pw.x: AlP within 0.0004 GPa, BeO 0.0015 (at 45 Hartree). Relaxed cells: silicon 5.4688 Å in both,
+  rutile TiO₂ 4.638 and 2.963 Å against 4.637 and 2.963. Silicon, bulk modulus 97.04 GPa against 97.06, shear 63.5 against 63.7, highest vibration
+  63.899 meV in both; MgO 70.304 against 70.298 meV. The small differences for MgO come from pw.x's higher cutoff for the density: with the same one,
+  the forces agree in all six printed digits.
 - Its functionals against GPAW, change of the gap from PBE for Si, C, GaAs, MgO and LiF on 2 × 2 × 2 momenta: gradient functionals within 0.09 eV,
   van der Waals functionals within 0.1 (GaAs 0.17), meta-GGAs within 0.25. The last number is the price of pseudopotentials made with PBE: it changes
   with the treatment of their inner electrons. Lattice constants of Si, C and MgO with r2SCAN and of Si and C with TPSS agree within 0.2 %. TB09 is

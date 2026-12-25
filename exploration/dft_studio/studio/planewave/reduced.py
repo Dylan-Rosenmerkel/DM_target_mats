@@ -191,7 +191,7 @@ class Reduced:
             p = Momentum(self.crystal, x, self.m)
             p.set(self.V, self.W)
             start = np.linalg.qr(self.basis @ self.small(x, n)[1])[0] if self.basis.shape[1] >= n else None
-            return lowest(p, n, start, tol=1e-5)[1]
+            return lowest(p, n, start, tol=1e-5)[1][:, :n]
 
         for x, full in zip(k, list(self.each(solve, k))):
             for _ in range(2):

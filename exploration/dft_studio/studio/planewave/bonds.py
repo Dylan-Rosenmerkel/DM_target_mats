@@ -20,7 +20,7 @@ Needs numpy and scipy only. The built-in engine uses it directly, the jobs of GP
 
 import numpy as np
 from scipy import sparse
-from scipy.linalg import cho_factor, cho_solve
+from scipy.linalg import cho_factor, cho_solve, expm, expm_frechet
 
 STIFF, LENGTH, POWER = 28.0, 1.54, 2.5  # eV/A^2, A
 HYDROGEN = 0.45  # for every hydrogen atom of a bond
@@ -329,6 +329,34 @@ class Places:
 
     def set_positions(self, positions):
         self.positions = np.array(positions, float)
+
+
+class Flexible(Places):
+    """Places in a cell that moves as well. Both have coordinates of one kind, [atom + 3, 3] in A: where the atoms would be in the first cell, and the
+    logarithm of the strain of the cell times `length`. ASE's FrechetCellFilter uses the same ones.
+
+    empty: rows of the cell along which there is empty space. It has no size of its own, so these directions stay as they are."""
+
+    def __init__(self, symbols, positions, cell, empty=()):
+        super().__init__(symbols, positions, cell)
+        self.first, self.log, self.length = self.cell.copy(), np.zeros((3, 3)), float(len(symbols))
+        own = np.linalg.svd(self.cell[[i for i in range(3) if i not in empty]], full_matrices=False)[2]
+        self.inside = own.T @ own
+
+    def coordinates(self):
+        return np.vstack([np.linalg.solve(expm(self.log), self.positions.T).T, self.log * self.length])
+
+    def put(self, x):
+        self.log = self.inside @ (x[-3:] + x[-3:].T) @ self.inside / (2 * self.length)
+        strain = expm(self.log)
+        self.cell, self.positions = self.first @ strain, x[:-3] @ strain
+
+    def forces(self, on_atoms, stress):
+        """Minus the slope of the energy by the coordinates, eV/A. on_atoms: eV/A. stress: eV/A^3, positive when the cell wants to shrink."""
+        strain = expm(self.log)
+        slope = abs(np.linalg.det(self.cell)) * self.inside @ stress @ self.inside @ np.linalg.inv(strain)
+        slope = expm_frechet(self.log, slope, compute_expm=False)
+        return np.vstack([on_atoms @ strain, -self.inside @ slope @ self.inside / self.length])
 
 
 class Walk:

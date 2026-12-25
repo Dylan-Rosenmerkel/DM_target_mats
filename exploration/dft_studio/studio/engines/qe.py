@@ -16,7 +16,7 @@ from .. import advisor, config, fermi_surface, phase_space, states, stm, valleys
 from .. import methods as M
 from .. import structures as S
 from ..files import read_text
-from . import qe_adsorb, qe_cell, qe_coupling, qe_facets, qe_response, qe_stm
+from . import qe_adsorb, qe_cell, qe_coupling, qe_facets, qe_response, qe_stm, supercells
 
 WIDTH = 0.05  # eV: Gaussian broadening of densities of states
 
@@ -554,7 +554,7 @@ def build(job):
         for j in pat:
             for sg in (1, -1):
                 e = np.zeros((3, 3))
-                a, b = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)][j]
+                a, b = S.VOIGT[j]
                 e[a, b] += sg * d / 2
                 e[b, a] += sg * d / 2
                 D.pw(
@@ -566,29 +566,17 @@ def build(job):
                     control=dict(tstress=True, **({'forc_conv_thr': 1e-4} if len(s['atoms']) > 1 else {})),
                 )
     elif g == 'phonons':
-        import phonopy
-
-        n = [int(v) for v in (o.get('supercell') or [2, 2, 2])]
-        ph = phonopy.Phonopy(
-            S.for_phonopy(s),
-            np.diag(n),
-            primitive_matrix='P',
-        )
-        ph.generate_displacements(distance=float(o.get('displacement', 0.02)))
-        ks = [max(1, math.ceil(k / v)) for k, v in zip(p['kpts'], n)]
-        C = ph.supercells_with_displacements
-        meta.update(supercell=n, ndisp=len(C), displacement=float(o.get('displacement', 0.02)))
-        for i, c in enumerate(C):
+        n, by = [int(v) for v in (o.get('supercell') or [2, 2, 2])], float(o.get('displacement', 0.02))
+        cell, moves = supercells.displaced(s, n, by)
+        meta.update(supercell=n, ndisp=len(moves), displacement=by)
+        for i, move in enumerate(moves):
             D.pw(
                 f'disp{i}',
-                f'Displacement {i + 1} of {len(C)} ({len(c)} atoms)',
-                s={
-                    'cell': np.array(c.cell).tolist(),
-                    'atoms': [[e, *q] for e, q in zip(c.symbols, c.scaled_positions.tolist())],
-                },
-                kpts=ks,
+                f'Displacement {i + 1} of {len(moves)} ({len(cell["atoms"])} atoms)',
+                s=supercells.moved(cell, move),
+                kpts=[max(1, math.ceil(k / v)) for k, v in zip(p['kpts'], n)],
                 prefix=f'd{i}',
-                electrons={'conv_thr': 1e-10 * len(c)},
+                electrons={'conv_thr': 1e-10 * len(cell['atoms'])},
             )
     elif g in ('slab', 'interface'):
         refs = (
@@ -1180,20 +1168,7 @@ def _collect(folder, job):
             F.append(x['forces'] - x['forces'].mean(0))
         R['phonon_forces'] = {'done': len(F), 'total': m['ndisp']}
         if len(F) == m['ndisp']:
-            y = os.path.join(folder, 'phonopy.yaml')
-            if not os.path.exists(y):
-                import phonopy
-
-                ph = phonopy.Phonopy(
-                    S.for_phonopy(s),
-                    np.diag(m['supercell']),
-                    primitive_matrix='P',
-                )
-                ph.generate_displacements(distance=m['displacement'])
-                ph.forces = np.array(F)
-                ph.produce_force_constants(calculate_full_force_constants=False)
-                ph.symmetrize_force_constants()
-                ph.save(y, settings={'force_constants': True})
+            supercells.force_constants(folder, s, m['supercell'], m['displacement'], F)
             R.update(phonons_ready=True, supercell=m['supercell'])
     elif g in ('slab', 'interface'):
 

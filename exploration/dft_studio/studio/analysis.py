@@ -307,13 +307,10 @@ def elastic(raw, at):
     return out
 
 
-VO = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
-
-
 def _christoffel(C, n, rho):
     """Sound speeds (m/s) along n: eigenvalues of C_ijkl n_j n_l / rho."""
     n = n / np.linalg.norm(n)
-    V = {**{p: i for i, p in enumerate(VO)}, **{(b, a): i for i, (a, b) in enumerate(VO)}}
+    V = {**{p: i for i, p in enumerate(S.VOIGT)}, **{(b, a): i for i, (a, b) in enumerate(S.VOIGT)}}
     G = np.array(
         [
             [sum(C[V[i, j], V[k, l]] * n[j] * n[l] for j in range(3) for l in range(3)) for k in range(3)]
@@ -919,7 +916,12 @@ def sections(job, r, folder):
                     'Pressure added for the cutoff',
                     round(sum(push) / 3, 2),
                     'GPa',
-                    'A larger cell holds more plane waves; the stress of the program leaves that out. Taken from one calculation with a much higher cutoff'
+                    'A larger cell holds more plane waves; the stress of the program leaves that out. Taken from '
+                    + (
+                        'the waves just beyond the cutoff'
+                        if job['engine'] == 'builtin'
+                        else 'one calculation with a much higher cutoff'
+                    )
                     + (
                         f': {push[0]:.1f}, {push[1]:.1f} and {push[2]:.1f} GPa along x, y and z.'
                         if max(push) - min(push) > 0.1

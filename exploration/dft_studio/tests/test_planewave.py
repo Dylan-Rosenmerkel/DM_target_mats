@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from studio.planewave import functionals as F
+from studio.planewave import scf
 from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo, harmonics, simpson
@@ -127,6 +128,8 @@ def test_iterative_and_full_diagonalisation(silicon, solved):
     p = Momentum(c, [0.13, 0.2, -0.31])
     p.set(r['V'])
     e, x, products = lowest(p, 9, tol=1e-7)
+    assert x.shape[1] > 9  # the spare ones
+    x = x[:, :9]
     assert products and np.allclose(x.conj().T @ x, np.eye(9), atol=1e-9)
     assert np.allclose(e, np.linalg.eigvalsh(p.matrix())[:9], atol=1e-10)
 
@@ -143,9 +146,45 @@ def test_a_rough_start_and_a_strict_goal(silicon, solved, tol, kind):
     rough = x[:, :9] + 0.1 * np.random.default_rng(1).normal(size=(len(x), 9)) / np.sqrt(len(x))
     found, y, products = lowest(p, 9, rough.astype(kind), tol)
     assert 0 < products < 30 * 9  # 0 would be the way out: the whole matrix
-    y = y.astype(float)
+    y = y[:, :9].astype(float)
     assert np.linalg.norm(p.double(y) - y * found, axis=0).max() < 1.1 * tol
     assert np.allclose(found, e[:9], rtol=0, atol=max(1e-10, 10 * tol**2))
+
+
+def test_a_search_starts_from_every_symmetry(silicon, solved):
+    """At zero momentum of a symmetric crystal a start without a symmetry never leads to the states that have it."""
+    c, r = solved['diamond']
+    p = Momentum(c, [0, 0, 0])
+    p.set(r['V'])
+    x = np.linalg.eigh(p.matrix())[1]
+    start = scf.guess(p, 8)
+    assert np.allclose(start.T @ start, np.eye(8), atol=1e-5)
+    share = np.linalg.norm(x.T @ start, axis=1)
+    assert share[:8].min() > 0.9 and share[8:30].min() > 1e-4
+
+
+def test_a_level_that_was_missing_for_some_steps(silicon, monkeypatch):
+    """When the search finds a level that it had missed, what the mixing has learned from the steps before is no longer true."""
+    q, search, steps, restarts = REFERENCE['diamond'], scf.lowest, [], []
+
+    def blind(p, n, start=None, *more):
+        """Skips the highest filled level at zero momentum in the first four steps."""
+        if np.abs(p.k).max() > 0 or len(steps) >= 4:
+            return search(p, n, start, *more)
+        e, x, products = search(p, n + 1, None, *more)
+        rest = [i for i in range(x.shape[1]) if i != n - 1]
+        return np.delete(e, n - 1), x[:, rest], products
+
+    restart = scf.Mixer.restart
+    monkeypatch.setattr(scf, 'lowest', blind)
+    monkeypatch.setattr(scf.Mixer, 'restart', lambda self: (restarts.append(len(steps)), restart(self)))
+    c = build(silicon, q)
+    r = ground_state(c, (2, 2, 2), bands=4, tol=1e-10, log=lambda *a: steps.append(a))
+    monkeypatch.undo()
+    right = ground_state(c, (2, 2, 2), bands=4, tol=1e-10)
+    assert len(restarts) == 1 and restarts[0] >= 4 and r['converged']
+    assert r['steps'] <= restarts[0] + right['steps']
+    assert r['energy'] == pytest.approx(right['energy'], abs=1e-9)
 
 
 def test_products_on_the_grid(silicon, solved):

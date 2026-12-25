@@ -297,14 +297,14 @@ ENGINES = [
             'The gap is searched in the whole zone, not only along the usual lines',
             'Bands of a crystal that is squeezed and stretched, to look at with a slider',
             'Spin-orbit coupling from the start, and bands with and without it from one run',
+            'Relaxes atoms and cell, and gives elastic constants and vibrations',
             'Same energies as Quantum ESPRESSO with the same files: within 0.002 meV per atom for eleven test crystals',
         ],
         'weak': [
-            'No magnetism, no Hubbard U, no exact exchange, no vibrations: use the other programs for those',
-            'It moves the atoms, not the cell',
+            'No magnetism, no Hubbard U and no exact exchange: use the other programs for those',
             'Meant for cells up to about ten atoms',
         ],
-        'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos'],
+        'goals': ['scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons'],
     },
     {
         'id': 'abinit',
@@ -638,7 +638,7 @@ NEEDS_LIBXC = ('SCAN', 'r2SCAN', 'TB09', 'libxc')  # functionals that pw.x only 
 # Goals that take spin-orbit coupling into account. GPAW adds it to the finished ground state, so one run shows the bands with and without it;
 # Quantum ESPRESSO and the built-in engine include it from the start, in the energy and the forces too.
 SPIN_ORBIT = {
-    'builtin': ('scf', 'relax', 'bands', 'dos', 'converge', 'eos'),
+    'builtin': ('scf', 'relax', 'bands', 'dos', 'converge', 'eos', 'elastic', 'phonons'),
     'gpaw': ('scf', 'bands', 'gw', 'topology', 'transport'),
     'qe': (
         'scf',
