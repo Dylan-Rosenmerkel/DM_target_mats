@@ -1200,7 +1200,9 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 - **Half layers of Ga and As inside silicon shift the bands by -0.62 eV, Al and P by -0.65 eV (relaxed, PBE).** The step comes from the charge transfer between the two planes, not from the chosen elements, as the point-charge estimate (-0.69 eV) says. So the pair can be chosen for growth.
   Under a squeezed germanium film (`Ge_GaAs1_pn`, strain corrected) germanium ends at +0.087 eV with a Ga-As half layer, against -0.043 eV with Al-P and +0.583 eV without a layer: a shift of -0.50 against -0.63 eV. So in germanium Al-P is the stronger pair. Ga-As layers are also the ones measured in germanium (0.35-0.45 eV): the calculation is now 0.05-0.15 eV above the measurement. Stack gap 0.26 eV.
 - **Second route for the InP contacts (strain route against atom route):** `onGaP` -0.601 / -0.596 eV, `onGaP_half` -0.571 / -0.592 eV. They agree within 0.02 eV.
-- Open: mismatch defects (11.6 %) are not in any of these numbers.
+- **What can mismatch defects do to the dark current? A bound (`t_defects` in `scripts/contact_capture.py`): with the worst defects possible the InAs contact still meets the dark goal up to 29 K** (barrier 0.31 eV; 39 K with the spacer contact alone, 56 K with no level at all). Worst means a level at half height and every carrier that reaches the interface caught. The reason is detailed balance: a carrier climbs from Ev(Si) to Ec(film) through the defects with one step of at least half the barrier, whatever their number or energy. More defects do not lower it. A ladder of levels along a dislocation changes the prefactor only (about 28 K).
+  Not covered by this bound: emission helped by tunnelling at high field, holes lost at the defects, and the charge the defects hold (1 % of the misfit sites charged is ~1e12 cm-2, enough to block or flood the contact). So for InAs the open question is charge and hole loss, not heat.
+- Open: charge and hole loss at mismatch defects (11.6 %), not in any of these numbers.
 
 ## 4. Next steps (in order)
 
