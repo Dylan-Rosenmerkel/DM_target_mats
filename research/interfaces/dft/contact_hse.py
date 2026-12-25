@@ -7,6 +7,7 @@ same k mesh, with PBE and with the hybrid HSE06, and the states at Gamma are com
 
     python contact_hse.py --run mixed001/InP_GaP_III_onGaP_half --np 4        -> results/contact_hse.json
     python contact_hse.py --film InAs --wet GaP --start GaP --half --np 4
+    python contact_hse.py --film InAs --wet GaP --start GaP --ns 2 --nb 13 --pbe-only --np 4      (spacer of two gallium planes, PBE levels only)
 The second form first relaxes a stack whose film has no PBE gap (InAs squeezed onto silicon) with a small smearing; HSE06 then opens the gap, so the level and the
 film's conduction band can be compared directly. No line-up is derived from it.
 """
@@ -72,38 +73,44 @@ def compare(ep, eh, w_si, nocc, lo):
     return dict(silicon_states=si, above_silicon_pbe=float(a), above_silicon_hse=float(b), shift=float(b - a))
 
 
-def relax_film(X, wet, start, half, np_):
+def relax_film(X, wet, start, half, np_, ns=1, nb=9):
     """Relaxed stack of a film without a PBE gap; returns the run name."""
-    tag = '_'.join([X] + [wet] * bool(wet) + ['III'] + ['on' + str(start)] * bool(start) + ['half'] * half); wd = os.path.join(S.W, 'hse_films', tag); os.makedirs(wd, exist_ok=True)
+    tag = '_'.join([X] + [wet] * bool(wet) + ['III'] + ['on' + str(start) + str(ns) * (ns > 1)] * bool(start) + ['half'] * half); wd = os.path.join(S.W, 'hse_films', tag); os.makedirs(wd, exist_ok=True)
     if not (os.path.exists(os.path.join(wd, 'relax.done')) and os.path.exists(os.path.join(wd, 'relax.cube'))):
-        C.SMEAR = M.SMEAR; c, sym, frac = M.cell(X, 'III', M.K.bulk(X, np_, gapless=True)['c'], 9, 9, wet, False, start, half)
+        C.SMEAR = M.SMEAR; c, sym, frac = M.cell(X, 'III', M.K.bulk(X, np_, gapless=True)['c'], 9, nb, wet, False, start, half, ns)
         C.slab(tag, wd, c, sym, frac, M.ECUT, sum(C.ZV[x] for x in sym) // 2, np_); C.SMEAR = ''
     return 'hse_films/' + tag
 
 
-def main(run, np_, ecutfock, smear=False):
+def main(run, np_, ecutfock, smear=False, ns=1, pbe_only=False):
+    """ns: cation planes of the spacer, left out of the film share. pbe_only: levels with PBE (HSE06 moved them by +0.03 eV in both stacks tried, 2026-12-25)."""
     sym, frac, zp, H, na, ec = stack(run); nocc = sum(C.ZV[s] for s in sym) // 2
-    wd = os.path.join(S.W, 'contact_hse', run.split('/')[1]); os.makedirs(wd, exist_ok=True); t = inputs(sym, frac, H, ec, nocc, ecutfock, smear=smear); r = {}
-    for tag in ('pbe', 'hse'):
+    wd = os.path.join(S.W, 'contact_hse', run.split('/')[1]); os.makedirs(wd, exist_ok=True); t = inputs(sym, frac, H, ec, nocc, ecutfock, smear=smear); r = {}; tags = ('pbe',) if pbe_only else ('pbe', 'hse')
+    for tag in tags:
         if tag == 'hse' and not os.path.exists(os.path.join(wd, 'hse.npz')):
             d = os.path.join(wd, 'tmp_hse', 'hse.save'); os.makedirs(d, exist_ok=True); shutil.copy(os.path.join(wd, 'tmp_pbe', 'pbe.save', 'charge-density.dat'), d)
         e, rho = solve(tag, t[tag], wd, np_); V, _ = Q.potential_cube(tag, wd); v = V.mean(axis=(0, 1)); r[tag] = (e, rho, v)
     lo = nocc + EXTRA - KEEP; n = r['pbe'][1].shape[1]; z = np.arange(n) * H / n; a, b = 0.5 * (zp[na - 1] + zp[na]), 0.5 * (zp[-1] + H); si = (z < a) | (z >= b)
-    p = pair(r['pbe'][1][lo:], r['hse'][1][lo:]); eh = r['hse'][0].copy(); eh[lo:] = r['hse'][0][lo:][p]; w = r['pbe'][1][lo:][:, si].sum(1)
-    f = (z >= 0.5 * (zp[na + 1] + zp[na + 2])) & (z < 0.5 * (zp[-3] + zp[-2])); wh = r['hse'][1][lo:][p]                     # inner film planes, without the two contacts
+    r.setdefault('hse', r['pbe']); p = pair(r['pbe'][1][lo:], r['hse'][1][lo:]); eh = r['hse'][0].copy(); eh[lo:] = r['hse'][0][lo:][p]; w = r['pbe'][1][lo:][:, si].sum(1)
+    k = 2 * (ns - 1); f = (z >= 0.5 * (zp[na + 1 + k] + zp[na + 2 + k])) & (z < 0.5 * (zp[-3 - k] + zp[-2 - k])); wh = r['hse'][1][lo:][p]                     # inner film planes, without the two contacts
     out = compare(r['pbe'][0], eh, w, nocc, lo); hs = json.load(open(HSE))['Si']['dEv']; dx = M.D_SI
-    for tag in ('pbe', 'hse'):                                                                                 # bulk reference
+    for tag in tags:                                                                                 # bulk reference
         vm = Q.macro_average(r[tag][2], H, [M.D_SI]); zv = np.arange(len(vm)) * H / len(vm); mid = 0.5 * (zp[0] + zp[na - 1])
         ev = float(vm[np.abs(zv - mid) < dx].mean()) + S.bulk_ev('Si', S.middle(zp, 0, na), ec, np_) + (hs if tag == 'hse' else 0)
         e = r[tag][0] if tag == 'pbe' else eh; out['level_' + tag] = [float(e[i] - ev) for i in (nocc - 2, nocc - 1)]; out['empty_' + tag] = float(e[nocc] - ev)
         out['gap_gamma_' + tag] = float(r[tag][0][nocc] - r[tag][0][nocc - 1])
     out['states'] = [dict(pbe=float(r['pbe'][0][lo + i] - r['pbe'][0][nocc - 1]), hse=float(eh[lo + i] - eh[nocc - 1]), silicon=float(w[i]), silicon_hse=float(wh[i][si].sum()), film_hse=float(wh[i][f].sum())) for i in range(KEEP)]
+    if pbe_only:
+        out = {k: v for k, v in out.items() if 'hse' not in k and k != 'shift'}; out['states'] = [dict(pbe=q['pbe'], silicon=q['silicon'], film=q['film_hse']) for q in out['states']]
     d = json.load(open(RES)) if os.path.exists(RES) else {}; d[run] = out; json.dump(d, open(RES, 'w'), indent=1)
     [shutil.rmtree(os.path.join(wd, x)) for x in ('tmp_pbe', 'tmp_hse') if os.path.isdir(os.path.join(wd, x))]
+    if pbe_only:
+        return print('%s: level against bulk Ev(Si), PBE %+.3f eV; next empty state %+.3f eV' % (run, np.mean(out['level_pbe']), out['empty_pbe']))
     print('%s: level above the silicon states PBE %.3f, HSE %.3f, shift %+.3f eV; against bulk Ev(Si) PBE %+.3f, HSE %+.3f' % (
         run, out['above_silicon_pbe'], out['above_silicon_hse'], out['shift'], np.mean(out['level_pbe']), np.mean(out['level_hse'])))
 
 
 if __name__ == '__main__':
     q = argparse.ArgumentParser(); q.add_argument('--run'); q.add_argument('--film'); q.add_argument('--wet'); q.add_argument('--start'); q.add_argument('--half', action='store_true'); q.add_argument('--np', type=int, default=4); q.add_argument('--ecutfock', type=float, default=80)
-    a = q.parse_args(); main(relax_film(a.film, a.wet, a.start, a.half, a.np) if a.film else a.run, a.np, a.ecutfock, bool(a.film))
+    q.add_argument('--ns', type=int, default=1, help='cation planes of the --start material'); q.add_argument('--nb', type=int, default=9, help='film planes'); q.add_argument('--pbe-only', action='store_true')
+    a = q.parse_args(); main(relax_film(a.film, a.wet, a.start, a.half, a.np, a.ns, a.nb) if a.film else a.run, a.np, a.ecutfock, bool(a.film), a.ns, a.pbe_only)

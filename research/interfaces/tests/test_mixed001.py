@@ -130,3 +130,12 @@ def test_one_gallium_plane_between_the_contact_and_an_indium_film():
     assert cb[2][2] < ca[2][2] and sym.count('Ga') == 2 + 4 and sym.count('In') == 4                     # shorter Ga-P bonds
     h = M.planes('InP', 'III', 9, 9, 'GaP', start='GaP', half=True)
     assert h[11] == h[17] == ('Ga', 'In') and [i for i in range(20) if h[i] != a[i]] == [11, 17]        # half of the plane
+
+
+def test_spacer_of_two_gallium_planes():
+    p = M.planes('InAs', 'III', 9, 13, 'GaP', start='GaP', ns=2)
+    assert [q[0] for q in p[9:]] == ['Si', 'P', 'Ga', 'P', 'Ga', 'As', 'In', 'As', 'In', 'As', 'Ga', 'P', 'Ga', 'P', 'Si'] and p[9] == p[-1] == ('Si', 'Ga')
+    c, sym, frac = M.cell('InAs', 'III', 6.926, 9, 13, 'GaP', start='GaP', ns=2)
+    z = np.array([q[2] for q in frac]).reshape(-1, 2).mean(1) * c[2][2]; d = np.diff(z)
+    assert len(sym) == 48 and np.allclose(d[10:13], d[10]) and np.allclose(d[10:22], d[10:22][::-1]) and d[14] == max(d)       # both contacts alike, InAs planes furthest apart
+    b = M.planes('InAs', 'III', 9, 13, 'BP', start='GaP', ns=2); assert b[9] == ('Si', 'B') and b[10:13] == p[10:13]
