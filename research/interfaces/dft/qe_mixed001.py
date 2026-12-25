@@ -47,28 +47,34 @@ EPS = dict(Si=11.7, GaP=11.1, AlP=9.8, InAs=15.2, GaAs=12.9, AlSb=12.0, GaSb=15.
 SMEAR = ", occupations='smearing', smearing='mv', degauss=0.005"
 
 
-def planes(X, side, na, nb, wet=None, sub=False, start=None, half=False):
+def planes(X, side, na, nb, wet=None, sub=False, start=None, half=False, ns=1):
     """sub: the foreign atoms of the mixed plane sit one plane deeper in the silicon (Si | Si/B | Si | P ...).
-    start: the first cation plane of the film belongs to this material (GaP under InP: ... Si/Ga | P | Ga | P | In | P ...); half: only every second atom of it."""
+    start: the first cation plane of the film belongs to this material (GaP under InP: ... Si/Ga | P | Ga | P | In | P ...); half: only every second atom of it.
+    ns: so many cation planes of it, with its own anions between them (ns = 2, GaP under InAs: ... Si/Ga | P | Ga | P | Ga | As | In ...), a thin spacer that fits silicon."""
     pick = (lambda m: Q.SPECIES[m]) if side == 'III' else (lambda m: Q.SPECIES[m][::-1])          # noqa: E731
     (second, first), (mix, touch) = pick(X), pick(wet or X)
     film = [(first, first) if i % 2 == 0 else (second, second) for i in range(nb)]; film[0] = film[-1] = (touch, touch)
     if start:
-        film[1] = film[-2] = (pick(start)[0], second if half else pick(start)[0])
+        assert nb > 4 * ns and not (half and ns > 1)
+        for i in range(1, 2 * ns):
+            film[i] = film[-1 - i] = (pick(start)[i % 2 == 0],) * 2
+        if half:
+            film[1] = film[-2] = (pick(start)[0], second)
     pl = [('Si', 'Si')] * na + [('Si', mix)] + film + [('Si', mix)]
     if sub:
         pl[na - 1], pl[na], pl[-1], pl[0] = pl[na], pl[na - 1], pl[0], pl[-1]
     return pl
 
 
-def cell(X, side, c_x, na=9, nb=9, wet=None, sub=False, start=None, half=False):
+def cell(X, side, c_x, na=9, nb=9, wet=None, sub=False, start=None, half=False, ns=1):
     """a x a, two atoms per plane; na and nb odd, na + nb + 2 a multiple of 4. Both interfaces are the same."""
-    pl = planes(X, side, na, nb, wet, sub, start, half)
+    pl = planes(X, side, na, nb, wet, sub, start, half, ns)
     assert na % 2 and nb % 2 and len(pl) % 4 == 0
     d = [D_SI] * na + [0.5 * (D_SI + c_x / 4)] + [c_x / 4] * (nb - 1) + [0.5 * (D_SI + c_x / 4), D_SI]
     if wet:                                                  # contact spacings from bond lengths, averaged over the bonds between two planes
         h = lambda i: float(np.mean([K.spacing(p, q) for p in pl[i] for q in pl[(i + 1) % len(pl)]]))          # noqa: E731
-        for i in (na - 1, na, na + 1, na + nb - 1, na + nb, na + nb + 1) + (na - 2, 0) * sub + (na + 2, na + nb - 2) * bool(start):
+        sp = tuple(i for k in range(2, 2 * ns + 1) for i in (na + k, na + nb - k)) if start else ()
+        for i in (na - 1, na, na + 1, na + nb - 1, na + nb, na + nb + 1) + (na - 2, 0) * sub + sp:
             d[i] = h(i)
     z, H = np.concatenate([[0], np.cumsum(d)[:-1]]), float(np.sum(d))
     sym, frac = [], []

@@ -157,6 +157,10 @@ job mixed001 InP_GaP_III_onAlP $M --X InP --side III --wet GaP --start AlP --min
 # 2026-12-25 06:50 UTC: HSE06 moves the level of the half-gallium contact by +0.03 eV only (InP film). Next the same contact under a real InAs film: PBE gives squeezed InAs no gap, HSE06 should.
 # It shows directly how far the level lies below the conduction band of InAs. (Dropped: the InP stack with thick silicon in HSE06, 5 h for a number PBE already gives.)
 hse hse_films/InAs_GaP_III_onGaP_half --film InAs --wet GaP --start GaP --half
-hse hse_films/InAs_GaP_III_onGaP --film InAs --wet GaP --start GaP
+# 2026-12-25 10:1x UTC: under real (squeezed) InAs the level is at +0.37 eV (HSE06), 0.12 eV higher than under InP and above Ec(InAs) (+0.31): it would charge up. HSE06 again adds only +0.03 eV,
+# so the rest runs with PBE alone. Full gallium plane first (expected +0.29), then a spacer: two gallium planes (GaP fits silicon) keep InAs away from the contact, with gallium and with boron in it.
+hse hse_films/InAs_GaP_III_onGaP --film InAs --wet GaP --start GaP --pbe-only
+hse hse_films/InAs_GaP_III_onGaP2 --film InAs --wet GaP --start GaP --ns 2 --nb 13 --pbe-only
+hse hse_films/InAs_BP_III_onGaP2 --film InAs --wet BP --start GaP --ns 2 --nb 13 --pbe-only
 geline
 log "queue 94 finished"
