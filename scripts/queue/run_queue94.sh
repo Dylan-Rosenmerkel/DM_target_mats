@@ -128,8 +128,8 @@ job mixed001 InP_GaAs_III $M --X InP --side III --wet GaAs --min-gap 0.01; state
 job dipole001 Ge $W --X Ge --cov 0
 # 2026-12-24 20:3x UTC: half an Al-P layer moves germanium by -0.63 eV (squeezed film, strain corrected). A thick film relaxes: where does its valence band end up?
 deform Ge --X Ge
-hse(){ local t=${1##*/}; python -c "import json,sys;sys.exit(0 if '$1' in json.load(open('research/interfaces/results/contact_hse.json')) else 1)" 2>/dev/null && return
-  space; log "$t: contact level with HSE06"; nice -n 5 python $D/contact_hse.py --run $1 --np 4 >> $DMT_WORK/queue94_hse_$t.log 2>&1 && log "$t HSE done: $(tail -n1 $DMT_WORK/queue94_hse_$t.log)" || log "$t HSE FAILED (see queue94_hse_$t.log)"; }
+hse(){ local r=$1 t=${1##*/}; shift; [ $# = 0 ] && set -- --run $r; python -c "import json,sys;sys.exit(0 if '$r' in json.load(open('research/interfaces/results/contact_hse.json')) else 1)" 2>/dev/null && return
+  space; log "$t: contact level with HSE06"; nice -n 5 python $D/contact_hse.py "$@" --np 4 >> $DMT_WORK/queue94_hse_$t.log 2>&1 && log "$t HSE done: $(tail -n1 $DMT_WORK/queue94_hse_$t.log)" || log "$t HSE FAILED (see queue94_hse_$t.log)"; }
 geline(){ log "relaxed germanium line-up"; nice -n 5 python $D/ge_line_up.py --np 4 > $DMT_WORK/queue94_geline.log 2>&1 && log "relaxed germanium line-up done" || log "relaxed germanium line-up FAILED (see queue94_geline.log)"; }
 if ! python -c "import json,sys;sys.exit(0 if 'Ge' in json.load(open('research/interfaces/results/dft_hse_edges_sr.json')) else 1)" 2>/dev/null; then
   space; log "HSE shift of Ge"; nice -n 5 python $D/hybrid_edge_shift.py --mat Ge --sr --smear --k 6 --nq 3 --np 4 --results research/interfaces/results/dft_hse_edges_sr.json --work $DMT_WORK/interfaces/hse_sr > $DMT_WORK/queue94_hse_Ge.log 2>&1 && log "HSE shift of Ge done" || log "HSE shift of Ge FAILED (see queue94_hse_Ge.log)"
@@ -154,6 +154,9 @@ job dipole001 Ge_GaAs1_pn $W --X Ge --p Ga --n As --cov 1
 # Its limit rests on a PBE level (+0.20 eV): check it with a hybrid functional.
 hse mixed001/InP_GaP_III_onGaP_half
 job mixed001 InP_GaP_III_onAlP $M --X InP --side III --wet GaP --start AlP --min-gap 0.01; states mixed001/InP_GaP_III_onAlP; thick mixed001/InP_GaP_III_onAlP
-hse mixed001/InP_GaP_III_onGaP_half_si17
+# 2026-12-25 06:50 UTC: HSE06 moves the level of the half-gallium contact by +0.03 eV only (InP film). Next the same contact under a real InAs film: PBE gives squeezed InAs no gap, HSE06 should.
+# It shows directly how far the level lies below the conduction band of InAs. (Dropped: the InP stack with thick silicon in HSE06, 5 h for a number PBE already gives.)
+hse hse_films/InAs_GaP_III_onGaP_half --film InAs --wet GaP --start GaP --half
+hse hse_films/InAs_GaP_III_onGaP --film InAs --wet GaP --start GaP
 geline
 log "queue 94 finished"

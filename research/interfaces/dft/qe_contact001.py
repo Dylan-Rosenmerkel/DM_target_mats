@@ -81,8 +81,9 @@ def gamma_top(wd, tag, nocc):
     return np.array(ks.find('eigenvalues').text.split(), float)[nocc - 3:nocc + 1] * 2 * Q.RY
 
 
-def bulk(X, np_):
-    """Strained film material: height c on Si, [Ev_av - Vbar], splitting, tr(eps). Shared by both contacts of X."""
+def bulk(X, np_, gapless=False):
+    """Strained film material: height c on Si, [Ev_av - Vbar], splitting, tr(eps). Shared by both contacts of X.
+    gapless: return the lattice of a film without a PBE gap too (its valence levels are then not usable, nothing is stored)."""
     wd = os.path.join(str(paths.WORK), 'interfaces', 'contact001', X); os.makedirs(wd, exist_ok=True)
     f = os.path.join(wd, 'bulk.json')
     if os.path.exists(f):
@@ -100,6 +101,8 @@ def bulk(X, np_):
     Q.run_pw('ref', Q.pw_input('ref', *Q.tet_cell(X, A_SI, c), (8, 8, 6), ECUT, extra_sys=', nbnd=%d' % (nocc + 4)), np_, wd)
     t = gamma_top(wd, 'ref', nocc); V = float(Q.potential_cube('ref', wd)[0].mean())
     r = dict(a=a, c=c, tr_eps=2 * (A_SI / a - 1) + c / a - 1, Ev_av=float(t[:3].mean()) - V, Ev_levels=[float(v - V) for v in t[:3]], gap_PBE=float(t[3] - t[2]))
+    if r['gap_PBE'] < 0.01 and gapless:
+        return r
     if r['gap_PBE'] < 0.01:                                  # squeezed InAs: the split p states cross the conduction band, the 'three top levels' are not the valence band
         raise SystemExit('%s on silicon has no PBE gap: %s' % (X, r))
     json.dump(r, open(f, 'w'), indent=1)
