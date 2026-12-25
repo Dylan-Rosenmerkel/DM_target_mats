@@ -139,3 +139,10 @@ def test_spacer_of_two_gallium_planes():
     z = np.array([q[2] for q in frac]).reshape(-1, 2).mean(1) * c[2][2]; d = np.diff(z)
     assert len(sym) == 48 and np.allclose(d[10:13], d[10]) and np.allclose(d[10:22], d[10:22][::-1]) and d[14] == max(d)       # both contacts alike, InAs planes furthest apart
     b = M.planes('InAs', 'III', 9, 13, 'BP', start='GaP', ns=2); assert b[9] == ('Si', 'B') and b[10:13] == p[10:13]
+
+
+def test_one_arsenic_plane_after_the_gallium_plane():
+    a, b = (M.planes('InP', 'III', 9, 9, 'GaP', start='GaP', after=x) for x in (None, 'InAs'))
+    assert [i for i in range(20) if a[i] != b[i]] == [12, 16] and b[12] == b[16] == ('As', 'As') and b[10:12] == [('P', 'P'), ('Ga', 'Ga')] and b[14] == ('P', 'P')
+    c, sym, frac = M.cell('InP', 'III', 6.458, wet='GaP', start='GaP', after='InAs'); d = np.diff(np.array([q[2] for q in frac]).reshape(-1, 2).mean(1)) * c[2][2]
+    assert np.allclose(d[10:18], d[10:18][::-1]) and d[12] == max(d) and sym.count('As') == 4
