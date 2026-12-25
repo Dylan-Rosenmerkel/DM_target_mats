@@ -1184,7 +1184,8 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 - **Half a gallium plane (`InP_GaP_III_onGaP_half`) puts the level at +0.20 eV (single contact +0.22), line-up again unchanged (InAs -0.10 eV).** Levels, thin / single contact: indium +0.26 / +0.28, half gallium +0.20 / +0.22, gallium +0.15 / +0.17 eV: linear in the gallium share, 0.11 eV per plane.
   At +0.22 eV and a barrier of 0.31 eV the limit is 43 K, and the level is 0.09 eV below Ec(InAs), so the contact stays neutral. Under InAs itself the level may sit about 0.04 eV higher (about 50 K, but only 0.05 eV of margin). Queued: Al-P contacts, which should lower the level towards silicon's valence band; that side has the same limit with far more margin against charging.
 - **Half layers of Ga and As inside silicon shift the bands by -0.62 eV, Al and P by -0.65 eV (relaxed, PBE).** The step comes from the charge transfer between the two planes, not from the chosen elements, as the point-charge estimate (-0.69 eV) says. So the pair can be chosen for growth.
-  Under a squeezed germanium film the Ga-As half layer (`Ge_GaAs1_pn`) ends 0.07 eV higher than Al-P (+0.10 against +0.03 eV, before the strain correction), so it moves germanium by about -0.56 instead of -0.63 eV. Stack gap 0.26 eV.
+  Under a squeezed germanium film (`Ge_GaAs1_pn`, strain corrected) germanium ends at +0.087 eV with a Ga-As half layer, against -0.043 eV with Al-P and +0.583 eV without a layer: a shift of -0.50 against -0.63 eV. So in germanium Al-P is the stronger pair. Ga-As layers are also the ones measured in germanium (0.35-0.45 eV): the calculation is now 0.05-0.15 eV above the measurement. Stack gap 0.26 eV.
+- **Second route for the InP contacts (strain route against atom route):** `onGaP` -0.601 / -0.596 eV, `onGaP_half` -0.571 / -0.592 eV. They agree within 0.02 eV.
 - Open: mismatch defects (11.6 %) are not in any of these numbers.
 
 ## 4. Next steps (in order)
