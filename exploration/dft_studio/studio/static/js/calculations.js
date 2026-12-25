@@ -282,9 +282,10 @@ function ownMap(m, file) {
       const v = value(a, b);
       return v == null ? 'No value here' : `${m.zlabel || 'Value'}: ${fmt(v, 4)}`;
     },
-    key: rampKey(size(signed ? -top : lo), `${size(signed ? top : hi)} ${m.zlabel || ''}`, t =>
-      tint(signed ? (2 * t - 1) * top : lo + t * (hi - lo)),
-    ),
+    key: () =>
+      rampKey(size(signed ? -top : lo), `${size(signed ? top : hi)} ${m.zlabel || ''}`, t =>
+        tint(signed ? (2 * t - 1) * top : lo + t * (hi - lo)),
+      ),
     read: m.read || READ_OWN.map,
     file,
   });

@@ -391,7 +391,7 @@ def _phonons(ph, npoints):
     )
     # modes below 0.01 THz are the three rigid shifts at Gamma: no thermal weight
     ph.run_thermal_properties(t_min=0, t_max=1000, t_step=10, cutoff_frequency=0.01)
-    dos, heat = ph.total_dos, ph.thermal_properties
+    dos, warmth = ph.total_dos, ph.thermal_properties
     g = frequencies(ph, [0, 0, 0]) * T2E
     na = len(u.symbols)
     fr = np.array(F)
@@ -416,10 +416,10 @@ def _phonons(ph, npoints):
             'dos': (np.array(dos.dos) / T2E).tolist(),
         },
         'thermal': {
-            'T': np.array(heat.temperatures).tolist(),
-            'Cv': np.array(heat.heat_capacity).tolist(),
-            'S': np.array(heat.entropy).tolist(),
-            'F': np.array(heat.free_energy).tolist(),
+            'T': np.array(warmth.temperatures).tolist(),
+            'Cv': np.array(warmth.heat_capacity).tolist(),
+            'S': np.array(warmth.entropy).tolist(),
+            'F': np.array(warmth.free_energy).tolist(),
         },
         'gamma_meV': g.tolist(),
         'natoms': na,
@@ -429,7 +429,7 @@ def _phonons(ph, npoints):
         'max_meV': float(fr.max()),
         'sound_m_s': v,
         'symbols': list(u.symbols),
-        'swing': swing(ph, heat.temperatures),
+        'swing': swing(ph, warmth.temperatures),
     }
 
 

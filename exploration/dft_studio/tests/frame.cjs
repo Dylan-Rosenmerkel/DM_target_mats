@@ -2,6 +2,7 @@
 // own in a narrow window.
 //   node frame.cjs http://127.0.0.1:8765
 const assert = require('node:assert');
+const fs = require('node:fs');
 const { chromium } = require('playwright');
 
 (async () => {
@@ -125,6 +126,24 @@ const { chromium } = require('playwright');
   assert(articles.length > 0 && articles.length < 15, articles.join());
   await page.locator('#list .entry').first().click();
   await title(articles[0]);
+
+  /* a map can be saved as numbers and as a picture */
+  await go('run/example-BN-sliding');
+  await page.waitForSelector('.chart.map canvas');
+  const saved = async name => {
+    await page.hover('.chart.map');
+    const file = page.waitForEvent('download');
+    await page.click(`.chart.map .tools button:text-is("${name}")`);
+    return fs.readFileSync(await (await file).path());
+  };
+  const [names, ...rows] = (await saved('CSV')).toString().split('\n');
+  assert.equal(names.split(',').length, 3, names);
+  const places = k => new Set(rows.map(r => r.split(',')[k])).size;
+  assert.equal(rows.length, places(0) * places(1));
+  assert(rows.every(r => r.split(',').every(v => v !== '' && isFinite(v))));
+  const picture = await saved('PNG');
+  assert.equal(picture.toString('latin1', 1, 4), 'PNG');
+  assert(picture.readUInt32BE(16) > 1000, 'three times as fine as on the screen');
 
   /* a narrow window: the list is the page of the runs, and the page of a run has no list */
   await page.setViewportSize({ width: 1000, height: 800 });

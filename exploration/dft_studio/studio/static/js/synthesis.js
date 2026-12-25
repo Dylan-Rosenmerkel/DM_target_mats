@@ -214,6 +214,10 @@ class Making {
       y: Y,
       z: [[0], [0]],
       max: 1,
+      numbers: () => [
+        ['Temperature (K)', `Pressure of ${m.element}₂ (bar, power of ten)`, 'What forms'],
+        ...X.flatMap((x, i) => Y.map((y, j) => [x, y, m.names[m.which[j][i]]])),
+      ],
       xlabel: 'Temperature (K)',
       ylabel: `Pressure of ${m.element}₂ (bar, power of ten)`,
       paint: () => (x, y) => colour[there(x, y)],

@@ -142,10 +142,11 @@ function plasmonView(d) {
                 y: a.map.w,
                 z: a.map.z,
                 max: Math.max(...x.lines.map(b => (b.map ? b.map.max : 0))), // one scale for all directions
-                read: 'Momentum handed over to the right, energy upwards. Dark means that the crystal takes that pair readily. The dark band is the plasmon; where it fades and widens, the plasmon falls apart into single electrons.',
+                read: 'Momentum handed over to the right, energy upwards. A strong colour means that the crystal takes that pair readily. The strongest band is the plasmon; where it fades and widens, the plasmon falls apart into single electrons.',
                 xlabel: 'Momentum (keV)',
                 ylabel: 'Energy (eV)',
                 zlabel: x.layer ? 'Loss per layer' : 'Im(−1/ε)',
+                file: `${id}-loss-map-${a.name.replace(/\s/g, '')}`,
               }),
           ),
         ),

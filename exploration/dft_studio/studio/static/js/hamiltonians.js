@@ -614,15 +614,25 @@ function modelPhases(v, id) {
     ylabel: names[1],
     zlabel: `Gap (${unit})`,
     height: 420,
+    file,
   };
   if (!list.length)
     return heat({
       ...map,
-      read: 'Dark: a wide gap. Pale: a small one. The palest lines are where the gap closes.',
+      read: 'A strong colour means a wide gap, a faint one a small gap. The faintest lines are where the gap closes.',
     });
   return heat({
     ...map,
     paint,
+    numbers: () => [
+      [...names, `Gap (${unit})`, 'Phase'],
+      ...size.map((g, i) => [
+        x[Math.floor(i / y.length)],
+        y[i % y.length],
+        g,
+        by.get(at[i])?.name || (open[i] > 0 ? 'not known' : 'no gap'),
+      ]),
+    ],
     tell: (a, b) => {
       const i = cell(a, b);
       return `${by.get(at[i])?.name || (open[i] > 0 ? 'Not known' : 'No gap')}: ${fmt(size[i], 3)} ${unit}`;
@@ -631,7 +641,7 @@ function modelPhases(v, id) {
       'div.leg',
       list.map(p => h('span', h('i.sq', { style: { background: p.color } }), p.name)),
     ),
-    read: 'Each colour is a phase, and the stronger the colour, the wider the gap. The pale lines between two colours are where the gap closes: a model cannot change its phase without that.',
+    read: 'Each colour is a phase, and the stronger the colour, the wider the gap. The faint lines between two colours are where the gap closes: a model cannot change its phase without that.',
   });
 }
 

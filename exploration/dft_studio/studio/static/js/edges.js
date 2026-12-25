@@ -33,8 +33,9 @@ function rimPicture(x) {
         xlabel: x.layer ? 'Momentum along the edge' : 'Momentum in the surface',
         ylabel: FROM_FILLED,
         zlabel: 'States per eV',
-        read: 'Dark lines are states that sit at the rim; the pale areas are the states of the inside, seen from its rim. Whatever is missing under “Deep inside” lives only at the rim.',
+        read: 'The strong lines are states that sit at the rim; the faint areas are the states of the inside, seen from its rim. Whatever is missing under “Deep inside” lives only at the rim.',
         height: 380,
+        file: `rim-${key}`,
       }),
     );
   show('low');

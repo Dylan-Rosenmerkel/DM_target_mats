@@ -43,8 +43,8 @@ function readable(v, parts) {
 }
 
 /* the key of a colour ramp */
-const rampKey = (low, high, colour = t => ramp(0.1 + 0.9 * t)) =>
-  h(
+function rampKey(low, high, colour = t => ramp(0.1 + 0.9 * t)) {
+  const key = h(
     'div',
     h('div.scale', {
       style: {
@@ -53,6 +53,9 @@ const rampKey = (low, high, colour = t => ramp(0.1 + 0.9 * t)) =>
     }),
     h('div.ends', h('span', low), h('span', high)),
   );
+  key.ramp = [low, high, colour]; // for the picture that a map saves
+  return key;
+}
 
 const spot = (color, ...t) => h('span.spot', h('i', { style: { background: color } }), t);
 

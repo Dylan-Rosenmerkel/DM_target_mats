@@ -123,7 +123,7 @@ function chart(o) {
         },
         'SVG',
       ),
-      h('button', { title: 'Download as picture', onclick: png }, 'PNG'),
+      h('button', { title: 'Download as picture', onclick: guard(png) }, 'PNG'),
     ),
   );
   box.append(wrap, howToRead(o.read) || '');
@@ -603,10 +603,7 @@ function chart(o) {
   }
   function csv() {
     const [a, b] = rows();
-    return [
-      a.map(t => (/[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t)).join(','),
-      ...b.map(r => r.map(v => v ?? '').join(',')),
-    ].join('\n');
+    return [a, ...b].map(csvLine).join('\n');
   }
   function tableView() {
     const [a, b] = rows();
@@ -626,29 +623,12 @@ function chart(o) {
     );
   }
   function plain() {
-    const c = svg.cloneNode(true);
-    const cs = getComputedStyle(document.documentElement);
-    c.setAttribute('xmlns', SVGNS);
-    c.setAttribute('width', W);
-    let t = new XMLSerializer()
-      .serializeToString(c)
-      .replace(/var\((--[\w-]+)\)/g, (_, k) => cs.getPropertyValue(k).trim() || '#888');
-    const bg = cs.getPropertyValue('--surface').trim();
-    return t.replace(
-      /(<svg[^>]*>)/,
-      `$1<style>text{font-family:Helvetica,Arial,sans-serif}</style><rect width="100%" height="100%" fill="${bg}"/>`,
-    );
+    return svgText(svg, W);
   }
-  function png() {
-    const i = new Image();
-    const c = document.createElement('canvas');
-    c.width = W * 3;
-    c.height = H * 3;
-    i.onload = () => {
-      c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-      c.toBlob(b => save((o.file || 'chart') + '.png', b));
-    };
-    i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(plain());
+  async function png() {
+    const c = h('canvas', { width: W * 3, height: H * 3 });
+    c.getContext('2d').drawImage(await drawn(plain()), 0, 0, c.width, c.height);
+    c.toBlob(b => save((o.file || 'chart') + '.png', b));
   }
   const ro = new ResizeObserver(() => {
     if (wrap.clientWidth && Math.abs(wrap.clientWidth - W) > 1) draw();
@@ -662,6 +642,33 @@ function chart(o) {
   box.svgText = plain;
   return box;
 }
+/* a drawing of the page as the text of a file: with colours in place of the names of colours, and a background unless `bare` */
+function svgText(svg, width, bare = false) {
+  const c = svg.cloneNode(true);
+  const cs = getComputedStyle(document.documentElement);
+  c.setAttribute('xmlns', SVGNS);
+  c.setAttribute('width', width);
+  const t = new XMLSerializer()
+    .serializeToString(c)
+    .replace(/var\((--[\w-]+)\)/g, (_, k) => cs.getPropertyValue(k).trim() || '#888');
+  const ground = `<rect width="100%" height="100%" fill="${cs.getPropertyValue('--surface').trim()}"/>`;
+  return t.replace(
+    /(<svg[^>]*>)/,
+    `$1<style>text{font-family:Helvetica,Arial,sans-serif}</style>${bare ? '' : ground}`,
+  );
+}
+const drawn = text =>
+  new Promise((done, failed) => {
+    const i = new Image();
+    i.onload = () => done(i);
+    i.onerror = () => failed(Error('The browser could not draw the picture.'));
+    i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+  });
+const csvLine = row =>
+  row
+    .map(v => (typeof v === 'string' && /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : (v ?? '')))
+    .join(',');
+
 /* horizontal bars for comparing a few named numbers */
 function bars(rows, o = {}) {
   const max = o.max || Math.max(...rows.map(r => Math.abs(r[1]) || 0), 1e-9);
@@ -705,7 +712,8 @@ function bars(rows, o = {}) {
   );
 }
 /* colour map z[ix][iy] over two axes; one hue, light to dark (the reverse on a dark page). o: {x, y, z, xlabel, ylabel, zlabel, title, max, log, height, on(ix)}.
-   Other colours: paint() gives, for the theme of the moment, a function (x, y) => [r, g, b]; tell(x, y) the last line of the tooltip, key the legend */
+   Other colours: paint() gives, for the theme of the moment, a function (x, y) => [r, g, b]; tell(x, y) the last line of the tooltip, key the legend
+   (an element, or a function that makes it for the theme of the moment). numbers(): rows for the CSV file, where z is not all or not there */
 const RAMP = {
   light: ['#f4f8fd', '#9ec5f4', '#3987e5', '#184f95', '#0a2747'],
   dark: ['#181b1f', '#184f95', '#3987e5', '#9ec5f4', '#e4f0fd'],
@@ -719,10 +727,30 @@ function ramp(t) {
 }
 /* the same colours for a picture of a surface, where high always means bright, on any background */
 const glow = t => ramp(isDark() ? t : 1 - t);
+/* a colour map as columns: every pair of the axes with its value */
+const mapRows = o => [
+  [o.xlabel || 'x', o.ylabel || 'y', o.zlabel || 'value'],
+  ...o.x.flatMap((x, i) => o.y.map((y, j) => [x, y, o.z[i][j]])),
+];
 function heat(o) {
   const H = o.height || 320;
   const m = { l: 66, r: 14, t: 10, b: 40 };
-  const box = h('div.chart', o.title && h('div.ct', o.title));
+  const file = o.file || 'map';
+  const numbers = o.numbers || (o.z.length > 2 && (() => mapRows(o)));
+  const tools = h(
+    'div.tools',
+    numbers &&
+      h(
+        'button',
+        {
+          title: 'Download the numbers',
+          onclick: () => save(file + '.csv', numbers().map(csvLine).join('\n'), 'text/csv'),
+        },
+        'CSV',
+      ),
+    h('button', { title: 'Download as picture', onclick: guard(() => png()) }, 'PNG'),
+  );
+  const box = h('div.chart.map', o.title && h('div.ct', o.title), tools);
   const wrap = h('div', { style: { position: 'relative', height: H + 'px' } });
   const canvas = h('canvas', { style: { position: 'absolute', left: m.l + 'px', top: m.t + 'px' } });
   const over = h('div', { style: { position: 'absolute', inset: 0 } });
@@ -849,32 +877,98 @@ function heat(o) {
       const [u, v] = at(e);
       o.on(x0 + u * (x1 - x0), y0 + v * (y1 - y0));
     });
-  box.append(
-    o.key ||
-      h(
-        'div.row.tiny.muted',
-        { style: { marginTop: '4px' } },
-        '0',
-        h('span', {
-          style: {
-            width: '130px',
-            height: '9px',
-            borderRadius: '3px',
-            background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
-          },
-        }),
-        h('span', fmt(top, 3)),
-        o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
-      ),
-    howToRead(o.read) || '',
-  );
+  const key = h('div');
+  const usual = () => {
+    const e = h(
+      'div.row.tiny.muted',
+      { style: { marginTop: '4px' } },
+      '0',
+      h('span', {
+        style: {
+          width: '130px',
+          height: '9px',
+          borderRadius: '3px',
+          background: `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map(t => `rgb(${ramp(t).map(Math.round)})`).join()})`,
+        },
+      }),
+      h('span', fmt(top, 3)),
+      o.zlabel && h('span', o.zlabel, o.log ? ', three decades' : ', square-root scale'),
+    );
+    const scale = o.log ? 'three decades' : 'square-root scale';
+    e.ramp = ['0', [fmt(top, 3), [o.zlabel, scale].filter(Boolean).join(', ')].join(' '), ramp];
+    return e;
+  };
+  const drawKey = () => clear(key, typeof o.key === 'function' ? o.key() : o.key || usual());
+  drawKey();
+  box.append(key, howToRead(o.read) || '');
+  /* title, colours, axes and key on one canvas, three times as fine as on the screen */
+  async function png() {
+    const scale = [key, ...key.querySelectorAll('*')].find(e => e.ramp);
+    const names = [...key.querySelectorAll('i.sq')].map(s => [
+      getComputedStyle(s).backgroundColor,
+      s.parentNode.textContent,
+    ]);
+    const c = h('canvas');
+    const g = c.getContext('2d');
+    const plain = '13px Helvetica, Arial, sans-serif';
+    g.font = plain;
+    const long = t => g.measureText(t).width;
+    const keyWidth = scale
+      ? long(scale.ramp[0]) + long(scale.ramp[1]) + 150
+      : names.reduce((n, [, t]) => n + long(t) + 35, 0);
+    const head = o.title ? 28 : 0;
+    const size = [w + m.l + m.r, H];
+    const all = [Math.max(size[0], m.l + keyWidth) + 10, head + H + (keyWidth ? 40 : 8)];
+    [c.width, c.height] = all.map(v => Math.round(3 * v)); // this also forgets the font
+    const color = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    g.scale(3, 3);
+    g.fillStyle = color('--surface');
+    g.fillRect(0, 0, ...all);
+    g.drawImage(canvas, m.l, head + m.t, w, hh);
+    g.drawImage(await drawn(svgText(over.querySelector('svg'), size[0], true)), 0, head, ...size);
+    let x = m.l;
+    const word = (t, y, ink) => {
+      g.fillStyle = color(ink);
+      g.fillText(t, x, y);
+      x += long(t) + 10;
+    };
+    if (o.title) {
+      g.font = `600 15${plain.slice(2)}`;
+      word(o.title, 19, '--ink');
+      x = m.l;
+    }
+    g.font = plain;
+    const y = head + H + 22;
+    if (scale) {
+      const [low, high, colour] = scale.ramp;
+      word(low, y, '--ink2');
+      for (let i = 0; i < 130; i++) {
+        g.fillStyle = `rgb(${colour(i / 129).map(Math.round)})`;
+        g.fillRect(x + i, y - 10, 1.5, 11);
+      }
+      x += 140;
+      word(high, y, '--ink2');
+    }
+    for (const [ink, t] of names) {
+      g.fillStyle = ink;
+      g.fillRect(x, y - 10, 11, 11);
+      x += 17;
+      word(t, y, '--ink2');
+      x += 8;
+    }
+    c.toBlob(b => save(file + '.png', b));
+  }
   const ro = new ResizeObserver(draw);
   ro.observe(wrap);
   const redraw = () => draw();
-  window.addEventListener('themechange', redraw);
+  const recolour = () => {
+    draw();
+    drawKey();
+  };
+  window.addEventListener('themechange', recolour);
   S.cleanup.push(() => {
     ro.disconnect();
-    window.removeEventListener('themechange', redraw);
+    window.removeEventListener('themechange', recolour);
   });
   box.redraw = redraw;
   return box;

@@ -9,7 +9,7 @@ const NEUTRON_VIEWS = [
 ];
 const READ_NEUTRONS = {
   crystal:
-    'The path runs through momentum space, the height is the energy a neutron leaves behind in the crystal. Every dark line is a wave that neutrons excite. Waves that exist but stay invisible here move their atoms at right angles to the momentum, or the nuclei of the cell cancel each other. Click to see the spectrum at one place.',
+    'The path runs through momentum space, the height is the energy a neutron leaves behind in the crystal. Every strong line is a wave that neutrons excite. Waves that exist but stay invisible here move their atoms at right angles to the momentum, or the nuclei of the cell cancel each other. Click to see the spectrum at one place.',
   powder:
     'All orientations of the crystal at once. Up go the energies, to the right the size of the momentum a neutron hands over. Vibrations grow with the square of the momentum, spin waves fade with it. Click to see the spectrum at one momentum.',
   cut: 'A vertical cut through the picture above, at the dashed line: what a detector counts there against the energy. The width of the peaks is that of the instrument.',

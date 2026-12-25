@@ -1954,6 +1954,9 @@ html.covered {
 .chart .tools button:hover {
   color: var(--ink);
 }
+.chart.map:has(> .tools:first-child) {
+  padding-top: 20px; /* a map without a title: the buttons stand above it, not on it */
+}
 .chart .leg {
   display: flex;
   flex-wrap: wrap;
