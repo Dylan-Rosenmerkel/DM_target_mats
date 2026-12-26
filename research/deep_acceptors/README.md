@@ -203,7 +203,8 @@ Coulomb table is cut off in momentum, so do not use that corner).
    **Hg 0.464 eV (In marker, 90 Ry; 0.477 from Ga): second candidate next to Cd.** With the correction from the four tests ~0.50-0.52 eV. Heat and light thresholds differ by 0.037 eV (Cd 0.040). No measured value found yet.
    **Fifth test: Be 0.148 eV, measured 0.191 eV (0.043 too low).** All five tests are low by 0.03-0.08 eV; a line through them gives Cd 0.50 and Hg 0.52 eV.
    **Mg 0.430 eV (corrected ~0.48 eV): right depth on paper**, but magnesium in silicon is known mainly as an interstitial donor, so only its substitutional share would count; the solubility runs compare both sites.
-   Queue 95 then calculates how much of each acceptor silicon can hold (`dft/solubility.py`): a level at the right depth needs a high concentration too.
+   **Solubility (queue 95, `dft/solubility.py`, substitutional site, relative to In = 2.7e17 cm-3, at 1550 K, factor ~10 uncertain):** Zn 1.6e17, Cu 4.5e16, Be 2.9e16, Hg 5e15 (upper limit),
+   Cd 2e15, Mg 1e15 cm-3. The three levels near 0.46 eV come with ~100 times fewer atoms than In; **Zn (0.319 eV) is the best compromise so far.** The interstitial shares are running.
    A ~0.46 eV acceptor is no longer required; mid-depth levels would allow warmer, simpler cryogenics.
 3. 2D device model: pixel wells during warm-up, charge sharing, bias sequence through freeze-out.
 4. Proper novelty search (INSPIRE, patents) before any claim.
