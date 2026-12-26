@@ -1206,6 +1206,13 @@ kind reach only 0.35 to 0.45 eV, and Ge's gap keeps it below today's limits, so 
 
 ## 4. Next steps (in order)
 
+**0. (2026-12-26, idea, nothing calculated yet) Chalcopyrite CuFeS2, a narrow-gap absorber that almost fits silicon.** Its gap is 0.5-0.6 eV and its lattice constant
+about 5.29 A is only 2.6 % smaller than silicon's (InAs: 11.6 % larger), so far fewer mismatch defects, the open problem of the InAs recipe. It was in none of our screens.
+Copper sulfides of the same structure (CuInS2-based) grow in registry on GaP/Si(001), the contact we already use. Unknown: where its valence top lies. It must be at or below silicon's, and
+Ec(CuFeS2) - Ev(Si) must reach the dark-current limit. Plan: antiferromagnetic PBE+U (a published PBE+U gap is 0.53 eV) of the bulk, then a CuFeS2/GaP(110) superlattice (no charged planes), then the
+known GaP/Si(100) step. Iron and copper are lifetime killers in silicon, so a GaP barrier against diffusion is needed in any case.
+Sources: gap and PBE+U https://arxiv.org/abs/2208.08242 and https://arxiv.org/abs/1511.04753 (search extracts); epitaxy on GaP/Si(001) https://hal-ens.archives-ouvertes.fr/CESES/hal-04186997v1.
+
 1. **Validate the DFT lineup** on Si/Ge (queue 65), then GaAs/Ge (lattice-matched, well measured).
 2. **The real number:** DFT offset of Si(111)|SrSn2As2(0001) (77-atom cell from `build_interface.py`). Do the same for the first
    layer of the best stacks on SrSn2As2. Then, on the SrSn2As2 side, apply a GW gap correction (we have GW for SrSn2As2).

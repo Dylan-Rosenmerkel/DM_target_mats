@@ -30,4 +30,9 @@ if ! python -c "import json,sys;sys.exit(0 if 'S16' in json.load(open('$R/sige_w
   log "well S16 (16 layers of 50 % SiGe, moved here from queue 92)"
   nice -n 5 python $D/sige_well.py --well S16 --np 4 >> $DMT_WORK/queue92_S16.log 2>&1 && log "well S16 done" || log "well S16 FAILED (see queue92_S16.log)"
 fi
+for X in Tl Al B; do                                             # 90 Ry repeats from queue 90 (low value: every element so far moved by -37 meV)
+  python -c "import json,sys;sys.exit(0 if 'ecut90' in json.load(open('research/deep_acceptors/results/dft_levels.json'))['$X'] else 1)" && continue
+  log "acceptor $X at 90 Ry"
+  nice -n 5 python research/deep_acceptors/dft/acceptor_levels.py --el $X --np 4 --recut 90 --summary >> $DMT_WORK/queue90_$X.log 2>&1 && log "acceptor $X done" || log "acceptor $X FAILED (see queue90_$X.log)"
+done
 log "queue 91 finished"
