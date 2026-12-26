@@ -25,7 +25,7 @@ import numpy as np
 from dmtargets import constants as C
 from dmtargets.halo import eta as _eta
 
-from . import REPO, interactions, migdal
+from . import REPO, dot_response, interactions, migdal
 from . import response as X
 from .files import read_json
 
@@ -269,6 +269,8 @@ def load(src):
             return migdal.source(j, r)
         if (r.get('dfpt') or {}).get('born') and r.get('phonons_ready'):
             return X.polar(j, r, d)
+        if (r.get('dots') or {}).get('momentum'):
+            return dot_response.source(j, r, estimate, valence(S.from_dict(j['structure'])))
         if ((r.get('tddft') or {}).get('momenta') or {}).get('done'):
             return X.momentum(j, r, d)
         O = X.optics_of(r)
@@ -719,6 +721,12 @@ def run(req):
         inner = dict(r, W=lambda q, e: np.where(q < 0.8 * r['qmax_eV'], r['W'](q, e), 0.0))
         a, b = rate(r, ms, F, 1.0, de, emin), rate(inner, ms, F, 1.0, de, emin)
         out['edge_share'] = 1 - b / a if a > 0 else 0.0
+    if r.get(
+        'complete'
+    ):  # how much of the rate comes from the levels that a run of a dot computed, and not from the model above them
+        inner = dict(r, W=lambda q, e: np.where(e < r['complete'], r['W'](q, e), 0.0))
+        whole = rate(r, ms, F, 1.0, de, emin)
+        out['computed_share'] = rate(inner, ms, F, 1.0, de, emin) / whole if whole > 0 else 1.0
     if r.get('phonon'):
         return out
     if r['gap'] > 0 or eeh:

@@ -1965,6 +1965,7 @@ function nextSteps(d) {
     d.extra.optics ||
     d.extra.momentum ||
     d.extra.migdal ||
+    (d.extra.dots || {}).momentum ||
     (d.extra.phonons && g !== 'tc' && g !== 'dynamics')
   )
     L.unshift([

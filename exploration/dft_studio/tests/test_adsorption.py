@@ -95,9 +95,15 @@ def test_places_do_not_depend_on_the_cell():
         ('cur-SrTiO3-perovskite', [1, 0, 0]),
         ('cur-CaF2-fluorite', [1, 1, 1]),
         ('cur-ZnO-wurtzite', [1, 0, 0]),
+        ('cur-Li2O-fluorite', [1, 1, 1]),
+        ('cur-BaZrO3-perovskite', [1, 0, 0]),
+        ('cur-URu2Si2-thcr2si2', [0, 0, 1]),
+        ('cur-BaFe2As2-thcr2si2', [0, 0, 1]),
+        ('cur-CuFeS2-chalcopyrite', [1, 1, 2]),
     ],
 )
 def test_the_first_face_is_the_natural_one(name, hkl):
+    """The faces along which these crystals cleave or whose energy is the lowest."""
     assert workflow.first_face(crystal(name)) == hkl
 
 

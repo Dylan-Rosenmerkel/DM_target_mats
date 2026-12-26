@@ -2522,7 +2522,84 @@
    "gpaw": {
     "ok": true,
     "result": "gap 4.89 eV, bands 1.5e+02 meV wide",
-    "seconds": 56.1
+    "seconds": 53.0
+   }
+  },
+  "LDA": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.99 eV, bands 1.2e+02 meV wide",
+    "seconds": 50.0
+   }
+  },
+  "PBE+D3": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.89 eV, bands 1.5e+02 meV wide",
+    "seconds": 53.0
+   }
+  },
+  "r2SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 5.31 eV, bands 1.1e+02 meV wide",
+    "seconds": 167.2
+   }
+  },
+  "HSE06": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 5.74 eV, bands 4.3e+02 meV wide",
+    "seconds": 413.1
+   }
+  },
+  "TPSS": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 5.06 eV, bands 1.2e+02 meV wide",
+    "seconds": 173.0
+   }
+  },
+  "PBE+U": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 0.57 eV, -0.75 eV against the crystal",
+    "seconds": 344.1
+   }
+  },
+  "PBEsol": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.97 eV, bands 1.1e+02 meV wide",
+    "seconds": 53.0
+   }
+  },
+  "SCAN": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 5.33 eV, bands 90 meV wide",
+    "seconds": 185.1
+   }
+  },
+  "PBE0": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 6.45 eV, bands 5.1e+02 meV wide",
+    "seconds": 359.1
+   }
+  },
+  "vdW-DF-cx": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.56 eV, bands 4.8e+02 meV wide",
+    "seconds": 62.0
+   }
+  },
+  "vdW-DF2": {
+   "gpaw": {
+    "ok": true,
+    "result": "gap 4.59 eV, bands 3.4e+02 meV wide",
+    "seconds": 89.0
    }
   }
  }

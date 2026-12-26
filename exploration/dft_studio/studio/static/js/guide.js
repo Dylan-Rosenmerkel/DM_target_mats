@@ -775,7 +775,46 @@ An odd number of electrons leaves one without a partner, and flakes of graphene 
 | 65 (Si₂₉H₃₆, 1.1 nm) | about a quarter of an hour | plane waves |
 | 130 to 400 (1.5 to 2.6 nm) | hours | atomic orbitals |
 
-**Atomic orbitals** need a fraction of the time. In silicon dots of about 30 atoms they put the gap 0.2 eV too high, in smaller ones more: high levels reach far into the empty space, where no orbital is. The atoms are moved with orbitals in every case; the levels then come from plane waves for up to 130 atoms.
+**Atomic orbitals** need a fraction of the time. In silicon dots of about 30 atoms they put the gap 0.2 eV too high, in smaller ones more: high levels reach far into the empty space, where no orbital is. The atoms are moved with orbitals in every case; the levels then come from plane waves for up to 130 atoms. Hybrids and meta-GGAs work with plane waves only and take much longer.
+
+## What dark matter does to a dot
+
+Turn on **Steps at finite momentum** under **Options** before you start the run of a single dot. The run then works out how readily every filled level gives an electron to every empty one when a particle hands over the momentum q:
+
+$ W(q, E) = (4π² e² / (q² V)) Σ |<f| exp(iqr) |i>|² δ(E − ΔE) / ε(q)²
+
+V is the volume of the dot and ΔE the step from level i to level f. The result page shows this as a map, with the border of what dark matter can reach, and the **Rate Lab** takes the run like any crystal. Three things to know:
+
+- The other electrons weaken the push. This is the factor ε(q), a model with the dielectric constant of the crystal. A small dot screens less than that, so the rates come out too low rather than too high.
+- The levels end at some energy. Above it one oscillator stands for the dot, and the Rate Lab says how much of a rate rests on it. More empty levels move the border up.
+- Rates are per kilogram of dots. Ligands and empty space of a real film add weight, not events at low energy.
+
+Checked with Si₁₀H₁₆ against bulk silicon at the same cross section: the same rate per kilogram at 10 MeV within 6 %, and a seventh of it at 2 MeV, where the wider gap of the dot closes the door. Those numbers are for a heavy mediator, and plane waves and atomic orbitals then agree within 15 % from 5 MeV up.
+
+## Wider dots
+
+A silicon dot of 4 nm has about 1,700 atoms, too many for a calculation of this kind on a workstation. One small dot leads there all the same: open **Wider dots** on its result page.
+
+An electron locked up in a ball has a momentum that the width sets, and nothing else:
+
+$ k = 2π / (d + 2 s)
+
+Here d is the width of the dot, and s the distance by which electrons reach past the outer atoms. What this momentum costs is read from the bands of the crystal, averaged over 26 directions around both band edges. The run computes them along with everything else. One number is missing, s, and the gap of the computed dot gives it. For a flake of a layered crystal the ball is a disc, and 2π becomes 4.81.
+
+It is a model, so here is how it does. Silicon dots, each computed, and then predicted from the one with 29 atoms:
+
+| Dot | Width | Computed | Predicted |
+|---|---|---|---|
+| Si₂₉H₃₆ | 1.04 nm | 3.77 eV | start |
+| Si₃₅H₃₆ | 1.10 nm | 3.75 eV | 3.56 eV |
+| Si₅₉H₆₀ | 1.31 nm | 3.13 eV | 3.05 eV |
+| Si₈₇H₇₆ | 1.49 nm | 2.75 eV | 2.71 eV |
+
+All with PBE, atomic orbitals and the atoms where the cut left them; the gap of the crystal is then 0.65 eV. Small dots differ from the smooth curve by up to 0.2 eV because their shape changes with every shell of atoms. At 3 nm it no longer matters which of the four one starts from: they give 1.48 to 1.50 eV.
+
+- Start from a dot of 30 atoms or more, and from two different ones if the result matters.
+- The model knows levels inside the dot only. Traps on the surface do not follow it.
+- It follows the lowest valley of the bands. Where another one lies little higher, as in GaAs, a small dot can prefer that one, and the curve is then too high.
 
 ## What is left out
 
@@ -1458,7 +1497,7 @@ Tried on an aluminium vacancy with GPAW and 31 atoms, one of the easiest paths t
 
 Winding paths gain more, because DFT alone needs more steps there.
 
-*Learn the forces on the way* can be switched off among the settings. Then DFT computes every picture at every step.
+*Learn the forces on the way* can be switched off under **Options**. Then DFT computes every picture at every step.
 
 ## Which kind of hop
 

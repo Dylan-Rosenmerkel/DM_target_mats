@@ -139,6 +139,7 @@ studio/
   adsorption.py   places on a surface, guests, how firmly they hold     symmetries.py   the one door to spglib
   edges.py        states of edges and surfaces from a Wannier model    ribbons.py     strips cut out of a layer
   dots.py         quantum dots: shape, surface, film                    dot_levels.py  what their levels and bands say
+  dot_response.py what dark matter does to a dot, for the Rate Lab
   curvature.py    Berry curvature, spin and Hall conductivity of a Wannier model; berry.py: the page made of them
   barrier.py      hops of atoms and their rates                        dynamics.py     swing, diffusion and vibrations of moving atoms
   cluster.py      runs on a cluster over ssh

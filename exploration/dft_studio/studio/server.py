@@ -270,6 +270,8 @@ def tool(name, q):
         if q.get('layer'):
             at = T.monolayer(at)
         s, x, k = dots.dot(at, **{n: q[n] for n in keep if q.get(n) not in (None, '')})
+        if q.get('gap_exp'):
+            x['info']['gap_exp'] = float(q['gap_exp'])  # the measured gap of the crystal
         crystal = dots.body_of(at)
         out = dict(describe(s), extra=x, kpts=k, shapes=dots.shapes(crystal))
         out['centres'] = [c['name'] for c in dots.centres(crystal)]

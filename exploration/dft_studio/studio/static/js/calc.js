@@ -50,7 +50,7 @@ const GOAL_OPTIONS = {
       'A model learns from every answer of DFT and does the steps between them. DFT decides when the atoms are at rest. Two to four times faster for crystals with many free atoms.',
       'check',
     ],
-    ['max_steps', 'Stop after this many steps', 60, ''],
+    ['max_steps', 'Most steps', 60, ''],
   ],
   eos: [
     ['npoints', 'Number of volumes', 7, ''],
@@ -150,7 +150,7 @@ const GOAL_OPTIONS = {
     ],
     [
       'levels',
-      'Levels calculated with',
+      'Method for the levels',
       'auto',
       'Plane waves are accurate. Atomic orbitals take a fraction of the time and put the gap of silicon dots 0.2 eV too high.',
       'menu',
@@ -162,19 +162,26 @@ const GOAL_OPTIONS = {
     ],
     [
       'relax_in',
-      'Relaxation with',
+      'Method for the relaxation',
       'auto',
       'Atomic orbitals are several times faster. In Si₁₀H₁₆ the gap comes out 0.02 eV off with them.',
       'menu',
       [
-        ['auto', 'Suggested: orbitals, waves for hybrids'],
+        ['auto', 'Suggested: orbitals, waves for hybrids and meta-GGAs'],
         ['orbitals', 'Atomic orbitals'],
         ['waves', 'Plane waves'],
       ],
     ],
     ['empty', 'Empty levels', '', 'How many are calculated. Empty: a third of the atoms of the dot.'],
+    [
+      'scatter',
+      'Steps at finite momentum',
+      false,
+      'What a dark-matter particle or a fast electron can do to a single dot, for the Rate Lab. Needs as many empty levels as the dot has atoms.',
+      'check',
+    ],
     ['max_steps', 'Most relaxation steps', 60, 'A run that needs more stops and says so.'],
-    ['npoints', 'Points along the path', 60, 'For the bands of a film.'],
+    ['npoints', 'Points along the path', 30, 'For the bands of a film. They are smooth, so few will do.'],
   ],
   ribbon: [
     [
@@ -744,12 +751,14 @@ function otherGrid({ lengths, flat, tied, even }, kpts, factor) {
 const inGPAW = p => p.engine === 'gpaw';
 const inQE = p => p.engine === 'qe';
 const isBuiltin = p => p.engine === 'builtin';
+const isFilm = build => !!build && build.extra.info.film !== 'single';
 const APPLIES = {
   bands: { film: isBuiltin, film_reach: isBuiltin },
   dos: { emax: p => !isBuiltin(p) },
   relax: { learn: (p, m) => inGPAW(p) && !p.relax_cell && !molecule(m) },
   optics: { all_bands: inGPAW, q_steps: inGPAW },
   wannier: { projections_text: inQE },
+  dots: { scatter: (p, m, build) => !isFilm(build), npoints: (p, m, build) => isFilm(build) },
   tddft: {
     momenta: inGPAW,
     states: (p, m) => inGPAW(p) && molecule(m),
@@ -1071,6 +1080,10 @@ LISTS.questions = root => {
 };
 
 page('new', async (box, r) => {
+  if (r.q.goal && !knownGoal(r.q.goal)) {
+    toast('The calculation in this link does not exist here. Choose another question.'); // an added one that was removed
+    return go('new' + (r.q.m ? '?m=' + encodeURIComponent(r.q.m) : ''));
+  }
   if (
     r.q.goal &&
     goal(r.q.goal).earlier &&
@@ -1192,7 +1205,7 @@ class CalcPage {
     this.method = new Choice('Method', () => [this.functional.el, this.program.el, this.settings.el]);
     this.method.el.classList.add('outer');
     this.plan = new Choice('Steps', () => this.planBody());
-    this.options = new Choice('Options', () => this.optionFields(this.d.params)); // of an added calculation
+    this.options = new Choice('Options', () => this.optionFields(this.d.params));
     this.options.el.hidden = true;
     add(this.box, [
       this.title,
@@ -1222,10 +1235,7 @@ class CalcPage {
     this.token = (this.token || 0) + 1; // answers to earlier settings are no longer wanted
     this.method.el.hidden = this.grid.el.hidden = !single;
     this.plan.el.hidden = single;
-    if (this.options.el.hidden === this.ownOptions()) {
-      this.options.el.hidden = !this.options.el.hidden;
-      this.options.el.open = !this.options.el.hidden;
-    }
+    if (!single) this.options.el.hidden = true;
     if (!single) d.also = [];
     this.drawTitle();
     this.drawMaterial();
@@ -1240,7 +1250,7 @@ class CalcPage {
 
   /* the lines that depend on the parameters */
   drawChosen() {
-    if (this.ownOptions()) this.options.show('What this calculation asks for');
+    this.drawOptions();
     this.drawFunctional();
     this.drawProgram();
     this.drawGrid();
@@ -1883,7 +1893,6 @@ class CalcPage {
       main,
       flags,
       f.needs_U && this.hubbardFields(p, changed),
-      !this.ownOptions() && this.optionFields(p),
       h(
         'div.stack',
         more('Expert settings', 'convergence limits, cores, extra files', () =>
@@ -1921,38 +1930,88 @@ class CalcPage {
     );
   }
 
-  /* the options that the file of an added calculation declares have a line of their own */
-  ownOptions() {
-    const d = this.d;
-    return d.mode === 'single' && !GOAL_OPTIONS[d.goal] && optionsOf(d.goal).length > 0;
+  /* the options of this question that these settings allow: the common ones, and those for a closer look */
+  optionLists(p) {
+    const { goal: id, material, build } = this.d;
+    const rules = APPLIES[id] || {};
+    const fine = new Set(FINE[id] || []);
+    const grids = GRIDS[id] || [];
+    const list = optionsOf(id).filter(
+      ([key]) => !grids.includes(key) && (!rules[key] || rules[key](p, material, build)),
+    );
+    return { common: list.filter(([key]) => !fine.has(key)), rest: list.filter(([key]) => fine.has(key)) };
+  }
+
+  /* the closed line: what is switched on or changed, the numbers taken otherwise, and what else there is to choose */
+  optionWords(p) {
+    const { common, rest } = this.optionLists(p);
+    const chosen = [];
+    const numbers = [];
+    const others = [];
+    for (const [key, label, standard, , kind, picks] of [...common, ...rest]) {
+      const value = p.options[key] ?? standard;
+      const [, name, unit] = label.match(/^(.*?)(?: \(([^)]*)\))?$/);
+      const full = v => `${name} ${v}${unit ? ' ' + unit : ''}`;
+      const word = v => picks.find(q => q[0] === v)?.[1];
+      const same = String(value) === String(standard);
+      if (kind === 'check' && value) chosen.push(name);
+      else if (kind === 'pick' && value.length) chosen.push(`${name}: ${value.map(word).join(', ')}`);
+      else if (kind === 'check' || value === '' || (same && kind)) others.push(name);
+      else if (same) numbers.push(full(value));
+      else chosen.push(picks ? `${name}: ${sentence(word(value))}` : full(value));
+    }
+    const short = L => (L.length > 3 ? [...L.slice(0, 2), 'and more'] : L).map(sentence).join(', ');
+    const more_ = others.filter(x => !x.startsWith('Or'));
+    return [
+      chosen.length ? sentenceCase(chosen.map(sentence).join(', ')) : 'As suggested',
+      [
+        numbers.length && `${sentenceCase(short(numbers))}.`,
+        more_.length &&
+          `${chosen.length || numbers.length ? 'Also to choose' : 'To choose'}: ${short(more_)}.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    ];
+  }
+
+  /* an added calculation asks for things that nobody can suggest, so its options start open */
+  drawOptions(typing) {
+    const { goal: id, params } = this.d;
+    const { common, rest } = this.optionLists(params);
+    const some = common.length + rest.length > 0;
+    const own = some && !GOAL_OPTIONS[id];
+    if (this.optionsFor !== id) {
+      this.options.el.open = own;
+      this.compared = null;
+    }
+    this.optionsFor = id;
+    this.options.el.hidden = !some;
+    if (!some) return;
+    const words = own ? ['What this calculation asks for'] : this.optionWords(params);
+    this.options[typing ? 'say' : 'show'](...words);
   }
 
   optionFields(p) {
-    const d = this.d;
-    const rules = APPLIES[d.goal] || {};
-    const fine = new Set(FINE[d.goal] || []);
-    const grids = GRIDS[d.goal] || [];
-    const L = optionsOf(d.goal).filter(
-      ([key]) => !grids.includes(key) && (!rules[key] || rules[key](p, d.material)),
-    );
-    if (!L.length) return null;
-    const common = L.filter(([key]) => !fine.has(key));
-    const rest = L.filter(([key]) => fine.has(key));
+    const { common, rest } = this.optionLists(p);
+    this.orders = ['magnetic', 'stability', 'facets'].includes(this.d.goal) && h('div.orders');
+    this.showOrders(this.compared);
     return h(
       'div.gap',
-      !this.ownOptions() && h('h3', goal(d.goal).name),
-      ['magnetic', 'stability', 'facets'].includes(d.goal) && (this.orders = h('div.orders')),
+      this.orders,
       common.length > 0 && this.optionGroup(p, common),
       rest.length > 0 &&
-        h(
-          'div.stack',
-          more('More options', '', () => this.optionGroup(p, rest)),
-        ),
+        (common.length > 0
+          ? h(
+              'div.stack',
+              more('More options', '', () => this.optionGroup(p, rest)),
+            )
+          : this.optionGroup(p, rest)),
     );
   }
 
   /* what this run will compare: arrangements of moments, or crystals */
   showOrders(list) {
+    this.compared = list;
     if (!this.orders || !list) return;
     clear(
       this.orders,
@@ -1973,6 +2032,7 @@ class CalcPage {
     const o = p.options;
     const put = (k, v) => {
       o[k] = v;
+      this.drawOptions(true);
       this.preview();
     };
     const fields = [];
@@ -2031,7 +2091,7 @@ class CalcPage {
       if (v) on.add(id);
       else on.delete(id);
       set(picks.map(q => q[0]).filter(q => on.has(q)));
-      this.drawSettings();
+      this.drawOptions();
     };
     return h(
       'div.gap',

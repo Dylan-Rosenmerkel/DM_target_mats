@@ -45,7 +45,7 @@ from . import (
 from . import methods as M
 from . import structures as S
 from . import tools as T
-from .engines import ENGINES, qe, wannier
+from .engines import ENGINES, gpaw_dots, qe, wannier
 from .files import data, one_line, read_json, read_text, write_json
 
 
@@ -696,6 +696,8 @@ def _results(jid):
         out.update(a)
         if a['extra'].get('transport'):
             a['extra']['transport']['known'] = constants(j)
+        if (a['extra'].get('dots') or {}).get('wider'):
+            a['extra']['dots']['wider']['others'] = other_dots(j)
         if r:  # an error in the checks or in a table leaves the results on the page
             extra = a['extra']
             out['tables'] = sorted(analysis.part(extra, analysis.tables, j, r, extra))
@@ -714,6 +716,41 @@ def _results(jid):
     if out['has_charges']:
         out['tables'] = sorted([*out.get('tables', []), *charges.TABLES])
     return out
+
+
+def _alike(a, b):
+    """Whether the gaps of two dots differ by their size and shape alone: both single, cut from one crystal, computed with the same functional and kind of waves."""
+
+    def way(job):
+        p, info = job['params'], job['extra']['info']
+        crystal = S.from_dict(job['extra']['crystal'])
+        return (
+            crystal.get_chemical_formula(),
+            info['film'] == 'single',
+            gpaw_dots.plan(job)['levels'],
+            p['functional'],
+            p.get('xc') or [],
+            p.get('U') or {},
+            bool(p.get('soc')),
+        ), crystal.get_volume()
+
+    (one, volume), (two, other) = way(a), way(b)
+    return one == two and one[1] and abs(volume - other) < 0.03 * volume
+
+
+def other_dots(job):
+    """Other finished runs that say how the gap of this dot changes with its size: [{id, name, width (A), gap (eV)}], the narrowest first."""
+    out = []
+    for base in (config.EXAMPLES, config.JOBS):
+        for i in os.listdir(base) if os.path.isdir(base) else ():
+            d = os.path.join(base, i)
+            j = read_json(os.path.join(d, 'job.json')) or {}
+            if j.get('goal') != 'dots' or i == job['id'] or runner.state(d)['status'] != 'done':
+                continue
+            r = read_json(os.path.join(d, 'results.json'), {})
+            if _alike(job, j) and (found := dot_levels.point(j, r)):
+                out.append({'id': i, 'name': j['name'], 'width': found[0], 'gap': found[1]})
+    return sorted(out, key=lambda x: (x['width'], x['id']))
 
 
 def constants(job):
@@ -1336,24 +1373,37 @@ def workload(job, at, npw, nb, nk, ne):
         line = states(int(o.get('npoints') or 61), b=nb + 10, m=8) * (2 if three else 1)
         return 1.2 * scf + moves * one + (2 * one + scf if three else one) + line
     if g == 'dots':
+        ends = 2 if M.functional_of(p).get('hybrid') else 60  # momenta to find the ends of the bands
         from .engines import gpaw_dots
 
         way, info = gpaw_dots.plan(job), job['extra']['info']
         crystal = S.from_dict(job['extra']['crystal'])
-        kc = gpaw_dots.crystal_grid(crystal)
+        kc = gpaw_dots.crystal_grid(crystal, p)
         n, b, k, _ = size(crystal, dict(p, kpts=kc))
         # atomic orbitals: the grid of the density, then the matrices of all orbitals, 13 for an atom with p electrons and 5 for hydrogen
         orbitals = sum(5 if z == 1 else 13 for z in at.numbers)
         cheap = cost * spin * nk * (0.016 * at.get_volume() + 2.5e-8 * orbitals**3)
         moves = 0.6 * min(12, 3 + 0.1 * na) if way['relax'] else 0
         levels = cheap if way['levels'] == 'orbitals' else 1.2 * scf
-        line = int(o.get('npoints') or 60) if info['film'] != 'single' else 0
+        line = int(o.get('npoints') or 30) if info['film'] != 'single' else 0
         if way['levels'] == 'orbitals':
             line *= 5e-8 * orbitals**3 * spin
         else:
             line = states(line, b=nb + way['empty'], m=8)
         move = cheap if way['relax'] == 'orbitals' else scf
-        return solve(k, n, b) + states(60, n, b + 4, m=8) + (1 + moves) * move + levels + line
+        turns = len(S.rotations(crystal))
+        around = 14 * min(
+            26 / min(2, turns), 4 + 50 / turns
+        )  # directions that differ, on seven spheres around both edges
+        steps = 0
+        if way[
+            'far'
+        ]:  # at 468 momenta: the waves on a grid for 11/Angstrom, every filled level times every empty one
+            points = at.get_volume() * (11 / math.pi) ** 3
+            steps = 468 * 8 * points * min(ne / 2, 2 * na) * way['far'] * spin / 3e10
+        return (
+            solve(k, n, b) + states(ends + around, n, b + 4, m=8) + (1 + moves) * move + levels + line + steps
+        )
     if g == 'defect':
         states = len((job.get('extra') or {}).get('charges') or [0, 1])
         return scf * 1.8 * (1 + states * (4 if o.get('relax') else 1))

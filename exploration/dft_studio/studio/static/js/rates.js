@@ -4,7 +4,12 @@ const SHORT = { 'σ̄_e (cm²)': 'σ̄ₑ (cm²)', 'σ̄_n (cm²)': 'σ̄ₙ (cm
 
 /* which responses can this model use: electron models need a loss function, the nucleon models a run of their own */
 const OWN = { phonon: ['phonons', 'dfpt', 'heat'], migdal: ['migdal'] };
-const ELECTRONIC = { optics: 'optical loss function', tddft: 'TDDFT response', dfpt: 'polar phonons' };
+const ELECTRONIC = {
+  optics: 'optical loss function',
+  tddft: 'TDDFT response',
+  dfpt: 'polar phonons',
+  dots: 'steps between the levels of a dot',
+};
 function sourcesFor(channel) {
   const done = allRuns().filter(j => j.status === 'done');
   const pick = goals => done.filter(j => goals.includes(j.goal));
@@ -501,6 +506,14 @@ function rateResults(q, m, R, rerun, kept, again) {
             'div.msg.warn',
             `${Math.round(100 * Math.max(...good.map(x => x.d.edge_share || 0)))} % of this rate comes from the largest momenta stored. The true rate is higher: repeat the response with a higher cutoff.`,
           ),
+        good
+          .filter(x => x.d.computed_share < 0.8)
+          .map(x =>
+            h(
+              'div.msg',
+              `${many ? label(x) + ': ' : ''}${Math.round(100 * x.d.computed_share)} % of this rate comes from levels that the run computed, the rest from one oscillator that stands for the levels above them. More empty levels raise the share.`,
+            ),
+          ),
         nearThreshold(good, q, m),
       ),
     );
@@ -572,7 +585,7 @@ function rateResults(q, m, R, rerun, kept, again) {
         h(
           'div.gap',
           good.map(x => h('div', many && h('b', label(x) + ': '), h('span', ang(x.d.quality)))),
-          !absorb && accuracyOf(m),
+          !absorb && good.some(x => !x.d.full) && accuracyOf(m),
           !many &&
             one.published > 0 &&
             one.rate_at_mass > 0 &&

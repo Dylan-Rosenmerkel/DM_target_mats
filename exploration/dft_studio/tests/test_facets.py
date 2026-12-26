@@ -113,6 +113,16 @@ def test_bonds_cut_in_silicon():
     assert many['broken'] == pytest.approx(3 * few['broken'], rel=1e-6)
 
 
+@pytest.mark.parametrize(
+    'name, hkl, atom, bonds',
+    [('cur-MgO-rocksalt', (1, 0, 0), 'O', 1), ('cur-Li2O-fluorite', (1, 1, 1), 'Li', 1)],
+)
+def test_ions_of_one_kind_have_no_bonds_to_cut(name, hkl, atom, bonds):
+    """Mg atoms of MgO lie near each other, but a cut opens only the bonds to oxygen: one for each atom of a (100) plane."""
+    s = S.slab(crystal(name), hkl, 1, 12)
+    assert s.info['open'][0].count(atom) == bonds and len(set(s.info['open'][0])) == len(s.info['open'][0])
+
+
 # ---------------------------------------------------------------- the energy of a surface
 def params(at, **options):
     p = advisor.advise(at, 'facets', 'quick')['params']

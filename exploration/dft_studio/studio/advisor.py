@@ -1169,10 +1169,22 @@ def validate(at, p, goal):
         W(
             'A ribbon needs only one k-point across it and one across the empty space (the second and third number).'
         )
-    if goal == 'dots' and f.get('hybrid') and 'orbitals' in (o.get('levels'), o.get('relax_in')):
+    if (
+        p['engine'] == 'gpaw'
+        and p.get('spin')
+        and 'M06' in f'{f.get("gpaw")} {p.get("xc")}'
+        and hollow(at, goal)
+    ):
         E(
-            'Exact exchange needs plane waves here: choose them, or "Suggested", for the relaxation and the levels.'
+            'M06-L with two spin directions does not settle around empty space: at some points it lets electrons gain energy without limit. Use r²SCAN.'
         )
+    if goal == 'dots' and 'orbitals' in (o.get('levels'), o.get('relax_in')):
+        from .engines import gpaw_dots
+
+        if gpaw_dots.needs_waves(p):
+            E(
+                f'{f["name"]} needs plane waves here: choose them, or "Suggested", for the relaxation and the levels.'
+            )
     if goal in M.SLABS and len(k) == 3 and int(k[2]) != 1:
         W('A slab needs only one k-point along the vacuum direction (the third number).')
     if not 100 <= float(p.get('ecut', 0)) <= 3000:

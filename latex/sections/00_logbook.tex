@@ -2,6 +2,45 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-26 -- Exploration: quantum dots and films of dots, and a model for wider ones}
+\textbf{Why.} Dots of PbS and PbSe are a proposed target for sub-GeV dark matter (Blanco, Essig, Fernandez-Serra, Ramani and Slone, arXiv:2208.05967): the size sets the gap, and films of dots scale to large volumes. DFT Studio now cuts a dot out of any crystal of its library, closes the surface, places dots alone or in square, hexagonal and cubic films, and computes levels, traps on the surface, absorption and the bands of the film (GPAW).\\
+\textbf{Closing the surface.} Where atoms share electrons in bonds (Si, CdSe, InP), hydrogen or chlorine takes the place of each lost neighbour, counted so that every bond has two electrons. In rock salt (PbS) only the surplus of one kind of atom is balanced. An odd electron count is reported and treated with two spin directions.\\
+\textbf{How the size acts.} The dot and its crystal are computed with the same settings, and lined up through the electrostatic potential at the atoms inside. For the smallest silicon dot (Si$_{10}$H$_{16}$, PBE, plane waves, relaxed) the gap is 4.71~eV against 0.58~eV in the crystal. The empty states move up by 1.80~eV and the filled ones down by 2.34~eV.\\
+\textbf{A film.} Four PbS pairs per dot, square lattice, dots 7.1~\AA{} apart, PBE with spin--orbit coupling: gap 1.85~eV (2.26~eV without the coupling; the crystal has 0.02 and 0.32~eV). The lowest empty band is 0.56~eV wide and the highest filled one 0.08~eV, so electrons hop with $t=70$~meV and holes with 9~meV, if a single level per dot makes the band.\\
+\textbf{Wider dots.} A silicon dot of 4~nm has about 1700 atoms. One small computed dot leads there with a model. In a ball of width $d$ the lowest state has the momentum $k=2\pi/(d+2s)$, where $s$ is how far the electrons reach past the outer atoms. The cost of $k$ comes from the DFT bands of the crystal on spheres of momenta around both band edges (26 directions that average polynomials up to degree~7 exactly). The gap of the computed dot fixes $s$, the only fitted number. Test on silicon (PBE, atomic orbitals, atoms where the cut left them, crystal 0.646~eV):
+\begin{center}\begin{tabular}{lcccc}\hline
+dot & width (nm) & DFT gap (eV) & from Si$_{29}$ (eV) & fitted $s$ (\AA)\\\hline
+Si$_{29}$H$_{36}$ & 1.04 & 3.766 & start & 1.87\\
+Si$_{35}$H$_{36}$ & 1.10 & 3.745 & 3.561 & 1.56\\
+Si$_{59}$H$_{60}$ & 1.31 & 3.127 & 3.045 & 1.68\\
+Si$_{87}$H$_{76}$ & 1.49 & 2.745 & 2.708 & 1.77\\
+\hline
+\end{tabular}\end{center}
+From Si$_{35}$ and Si$_{59}$ the model gives 2.81 and 2.77~eV for Si$_{87}$. The four starting points agree on wider dots: 2.08 to 2.14~eV at 2~nm, 1.48 to 1.50~eV at 3~nm, 1.19 to 1.20~eV at 4~nm.\\
+\textbf{Limits.} These are gaps of the functional, which are too small. The page can shift the curve to the measured gap of the crystal, an assumption and not a calculation. The attraction of electron and hole is left out. Zunger and coworkers report that single-band models of this kind fail where another valley of the bands lies near the lowest one, as in GaAs (abstracts read, not the papers). The test above covers silicon only.\\
+\textbf{Dark matter on a dot.} A run of a single dot can also compute every step $i\to f$ at finite momentum, with the full waves around the nuclei. In a dot of volume $V$ they make the loss function
+\[ W(q,\omega)=\frac{4\pi^2e^2}{q^2V\,\epsilon(q)^2}\sum_{if}|\langle f|e^{i\mathbf q\cdot\mathbf r}|i\rangle|^2\,\delta(\omega-\omega_{fi}), \]
+averaged over directions, which goes into the same rate formula as the loss function of a crystal. The screening $\epsilon(q)$ is the model of Cappellini et al.\ with the dielectric constant of the crystal, as in \texttt{research/pcc\_firstprinciples/auger/direct\_eeh.py}. A small dot screens less, so these rates are too low rather than too high. Above the last computed level (7.2 and 9.7~eV here) one oscillator stands for the dot. Events per kg and year for Si$_{10}$H$_{16}$ at $\bar\sigma_e=10^{-37}$~cm$^2$, heavy mediator:
+\begin{center}\begin{tabular}{lcccccc}\hline
+mass (MeV) & 2 & 3 & 5 & 10 & 30 & 100\\\hline
+dot, plane waves (gap 4.99~eV) & 283 & 7.3e3 & 3.5e4 & 5.9e4 & 3.8e4 & 1.4e4\\
+\quad from computed levels & 100\,\% & 96\,\% & 84\,\% & 71\,\% & 61\,\% & 57\,\%\\
+dot, atomic orbitals (gap 5.43~eV) & 129 & 5.9e3 & 3.4e4 & 6.4e4 & 4.3e4 & 1.6e4\\
+bulk silicon (project package) & 2.0e3 & 1.3e4 & 4.1e4 & 6.3e4 & 4.9e4 & 2.1e4\\\hline
+\end{tabular}\end{center}
+Per kilogram a dot this small is no better than bulk silicon: the wider gap costs the light masses and nothing is won at the heavy ones. The case for dots is what they do with the energy (light at a chosen colour, two photons for one event), not the rate.\\
+\textbf{A by-product: meta-GGAs around empty space.} In GPAW, water never settled with TPSS, benzene not with r$^2$SCAN, and with M06-L the energy of water ran away to $10^{40}$~eV. Two causes: ratios of rounding errors where the density is below $10^{-6}$~bohr$^{-3}$, and points where the interpolated kinetic energy density lies below its lower bound $|\nabla n|^2/8n$. Leaving out the first and putting the second on the bound, derivatives included, gives convergence in 11 to 24 steps, and forces that agree with energy differences to 0.2\,\% (0.155~eV/\AA{} with TPSS). Silicon moves by 0.05~meV. For water with TPSS the plain and the corrected energy differ by 0.8~meV at a cutoff of 700~eV.\\
+\textbf{A second one: false empty levels.} With vdW-DF-cx and vdW-DF2 GPAW put the lowest empty level of a benzene film too low, because exchange that grows with the slope of the density without limit turns ripples in nearly empty space into wells. Lowest empty minus highest filled level at zero momentum, in eV:
+\begin{center}\begin{tabular}{lcccc}\hline
+functional & GPAW before & GPAW now & Quantum ESPRESSO & built-in engine\\\hline
+PBE & 4.80 & 4.80 & 4.81 & 4.81\\
+vdW-DF & 4.44 & 4.44 & 4.43 & \\
+vdW-DF2 & 3.66 & 4.63 & 4.65 & 4.61\\
+vdW-DF-cx & 3.50 & 4.59 & 4.63 & 4.58\\\hline
+\end{tabular}\end{center}
+Cutoffs: 400~eV in GPAW, 800~eV in the other two. The cure is the rule of \texttt{pw.x}: no slope below $10^{-6}$~bohr$^{-3}$. With PW86 exchange alone, GPAW without the rule reaches the same number (4.74~eV) only at 600~eV. Water with vdW-DF-cx now gives a force of $-1.463$~eV/\AA{}, against $-1.464$ from energy differences. Filled levels and dense crystals were never affected; gaps of molecules, single layers and porous crystals from such runs should be repeated.\\
+\textbf{Files:} \texttt{exploration/dft\_studio/studio/dots.py}, \texttt{dot\_levels.py}, \texttt{dot\_response.py}, \texttt{engines/gpaw\_dots.py}, \texttt{engines/thin.py}; tests \texttt{test\_dots.py}, \texttt{test\_dot\_levels.py}, \texttt{test\_dot\_response.py}, \texttt{test\_thin.py}. Own analysis, not reviewed.
+
 \subsection*{2026-12-25 -- Exploration: the answer of a crystal to light from a few exact momenta}
 \textbf{What was built.} The plane-wave engine of DFT Studio (\texttt{studio/planewave}) solves a crystal exactly at about ten momenta. The states found there span a small basis in which the Hamiltonian $H(\mathbf k)$ is known at every other momentum. It now also gives the dielectric function $\varepsilon(\omega)$ in the random-phase approximation with local fields, for every functional of the engine, with or without spin--orbit coupling.\\
 \textbf{Strengths of the transitions.} For light the matrix element of the position is $\langle m|\mathbf r|n\rangle\propto\langle m|\partial H/\partial\mathbf k|n\rangle/(E_n-E_m)$. In the small basis $\partial H/\partial\mathbf k$ is as cheap as $H$ itself. It contains the nonlocal parts of the pseudopotential, the kinetic-energy potential of meta-GGAs, Hubbard $U$ and exact exchange without a separate formula for each. Check: the change of the filled states between $\mathbf k-\delta$ and $\mathbf k+\delta$ gives the same numbers to $10^{-6}$~bohr or better for PBE, r$^2$SCAN, $+U$ and spin--orbit coupling, and to $10^{-5}$ for PBE0, whose exchange is computed in single precision.\\

@@ -427,6 +427,27 @@ def test_long_bonds_are_bonds(at, bonds, contacts):
     assert bool(S.view(S.conventional(at))['bonds']) == (max(bonds) > 0)
 
 
+def test_metal_atoms_with_non_metals_on_one_side_keep_their_metal_bonds():
+    """Three Se sit below each In of InSe and a second In above it; three C sit on one side of each Cr of Cr2AlC, Al and Cr on the other. In MgO and
+    TiO2 the oxygen is all around, and at a cut through MgO the metal atoms do not begin to bond either."""
+    from ase.spacegroup import crystal as grown
+
+    def pairs(at):
+        return {''.join(sorted((at.symbols[a], at.symbols[b]))) for a, b in zip(*S.bonded(at)[:2])}
+
+    selenide = grown(
+        ['In', 'Se'],
+        [(1 / 3, 2 / 3, 0.1666), (1 / 3, 2 / 3, 0.5909)],
+        spacegroup=194,
+        cellpar=[4.0, 4.0, 16.64, 90, 90, 120],
+    )
+    assert pairs(selenide) == {'InSe', 'InIn'}
+    assert np.bincount(S.bonded(selenide)[0]).tolist() == [4] * 4 + [3] * 4
+    assert pairs(S.from_dict(library.get('cur-Cr2AlC-max211'))) == {'CCr', 'AlCr', 'CrCr'}
+    assert pairs(S.from_dict(library.get('cur-TiO2-rutile'))) == {'OTi'}
+    assert pairs(S.slab(bulk('MgO', 'rocksalt', a=4.21), (1, 0, 0), 8, 12)) == {'MgO'}
+
+
 def test_long_bonds_leave_others_alone():
     """The longer reach is for the pair of elements that needs it: nothing changes for crystals and molecules whose atoms all have a neighbour."""
     for at in (bulk('Si'), bulk('NaCl', 'rocksalt', a=5.64), molecule('CH3CH2OH')):
@@ -443,3 +464,17 @@ def test_a_molecule_is_drawn_with_the_bonds_that_make_it_one():
     edges = S.view_molecules(cube, T.molecules(cube))['bonds']
     assert len(edges) == 12  # those of a cube, and none between two atoms of lead
     assert all(cube.symbols[a] != cube.symbols[b] for a, b in edges)
+
+
+def test_light_structures_are_doubted_only_where_nothing_touches():
+    """A molecule in a box and COF-108 (0.17 g/cm3) are complete; a cell given in the wrong unit is not."""
+
+    def doubted(at):
+        return any('low density' in x for x in S.analyse(at)['warnings'])
+
+    benzene = molecule('C6H6', vacuum=6)
+    benzene.pbc = True
+    assert not doubted(benzene)
+    assert not doubted(S.from_dict(library.get('por-cof-108')))
+    stretched = bulk('Si', a=5.431 * 2.2, cubic=True)
+    assert doubted(stretched)

@@ -56,6 +56,7 @@ function dotBuilder(id) {
             .split(/[\s,]+/)
             .map(Number),
           cells: q.joined && film !== 'single' ? q.cells : 0,
+          gap_exp: a.record && a.record.gap_exp,
           ...{ width, film, space, shape, centre, closing, cover, turn, vacuum },
         });
         choices = { ...d, layered };
@@ -409,6 +410,78 @@ const lightPicture = (x, id) =>
     }),
   );
 
+/* the gap of wider dots, from the bands of the crystal and this dot */
+/* steps at finite momentum, with the border of what dark matter can do: energy = speed x momentum at most */
+function stepPicture(x, id) {
+  const m = x.momentum;
+  return h(
+    'div',
+    heat({
+      x: m.q,
+      y: m.w,
+      z: m.z,
+      xlabel: 'Momentum (keV)',
+      ylabel: 'Energy (eV)',
+      zlabel: 'Strength before screening',
+      read: `Momentum handed over to the right, energy upwards. Each stripe is a step from a filled to an empty level, and a strong colour means that the dot takes this pair readily. Dark matter can only do what lies below the dashed line, since it moves at ${fmt((m.reach / 1000) * 299792, 3)} km/s at most; light sits at the left edge. The other electrons of the dot weaken every step; that is not in this picture, but it is in the Rate Lab.`,
+      over: (svg, X, Y) => {
+        const low = m.w[0] / m.reach;
+        const top = Math.min(m.q[m.q.length - 1], m.w[m.w.length - 1] / m.reach);
+        svg.append(
+          h('line', {
+            x1: X(low),
+            y1: Y(m.w[0]),
+            x2: X(top),
+            y2: Y(top * m.reach),
+            stroke: 'var(--ink)',
+            'stroke-width': 1.5,
+            'stroke-dasharray': '6 4',
+          }),
+        );
+      },
+      file: id + '-steps',
+      height: 340,
+    }),
+  );
+}
+
+function widerPicture(x, id) {
+  const v = x.wider;
+  const nm = v.width.map(w => w / 10);
+  return h(
+    'div',
+    chart({
+      series: [
+        { name: 'Model', x: nm, y: v.gap, color: 'var(--s1)' },
+        v.measured && {
+          name: 'Model, moved to the measured gap of the crystal',
+          x: nm,
+          y: v.measured,
+          color: 'var(--s3)',
+        },
+        v.others.length && {
+          name: 'Other dots, computed',
+          x: v.others.map(o => o.width / 10),
+          y: v.others.map(o => o.gap),
+          points: true,
+          line: false,
+          color: 'var(--s2)',
+        },
+        { name: 'This dot', x: [v.own / 10], y: [x.gap], points: true, line: false, color: 'var(--ink)' },
+      ],
+      x: { label: 'Width of the dot (nm)', lim: [0, 10] },
+      y: {
+        label: 'Gap (eV)',
+        lim: [0, 1.1 * Math.max(v.gap[0], ...(v.measured || []), ...v.others.map(o => o.gap))],
+      },
+      hlines: [{ y: x.crystal.gap, label: 'crystal', at: 'left' }],
+      read: `A model, not a calculation of each width. An electron locked up in a dot has a momentum that depends on the width alone, and the bands of the crystal tell what this momentum costs. The dot of this run fixes the one unknown number: electrons reach ${fmt(v.spill, 2)} Å past the outer atoms.${v.measured ? ` Functionals like PBE give crystals a gap that is too small; the second line is moved up by that error, to the measured ${fmt(v.gap_exp, 3)} eV for the crystal.` : ''}`,
+      file: id + '-wider',
+      height: 340,
+    }),
+  );
+}
+
 function filmBands(x, id) {
   const b = x.bands;
   const reach = x.metal ? 1 : 0.8;
@@ -440,6 +513,11 @@ function dotView(d) {
       x.traps.even < 0.99 &&
         more('States on the surface', 'which levels are traps', () => trapPicture(x, id)),
       x.light && more('Light', 'what one dot absorbs', () => lightPicture(x, id)),
+      x.momentum &&
+        more('Steps at finite momentum', 'what dark matter or a fast electron can do', () =>
+          stepPicture(x, id),
+        ),
+      x.wider && more('Wider dots', 'a model that starts from this one', () => widerPicture(x, id)),
     ),
   );
 }

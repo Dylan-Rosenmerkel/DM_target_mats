@@ -646,7 +646,8 @@ def analyse(at):
     g = layered(at)
     if g and len(at) > 1:
         out['layer_gap_A'] = g
-    if out['density_g_cm3'] < 0.3:
+    # a molecule in a box and an open framework are this light too, but their atoms touch
+    if out['density_g_cm3'] < 0.3 and not (md and md['ratio'] < 1.3):
         out['warnings'].append('Very low density: is the cell in Angstrom, and does it contain all atoms?')
     if len(prim) < len(at):
         out['reducible'] = len(at) / len(prim)
@@ -715,9 +716,13 @@ def _bonds(X, num, ions=None, long=None):
     return np.argwhere(np.triu(near, 1)).tolist()
 
 
+ONE_SIDED = 0.4  # mean of the unit vectors to the neighbours: 0 for four or six all around, 0.33 for three corners of a tetrahedron
+
+
 def bonded(at):
     """The bonds of the endless crystal: atom i, atom j, the vector between them, and which atoms are metal ions. A metal atom that three or more non-metal
-    atoms surround has given its electrons to them and forms no bonds with its like, however near they are, as Ti in TiO2."""
+    atoms surround has given its electrons to them and forms no bonds with its like, however near they are, as Ti in TiO2. Not so where the non-metal atoms
+    sit on one side and a metal atom on the other: In in InSe holds on to a second In, Cr in Cr2AlC to Al."""
     num = at.numbers
     long = long_bonds(at)
     reach = max([2.36 * covalent_radii[num].max(), *long.values()])
@@ -731,7 +736,15 @@ def bonded(at):
             use[m] = _joined(d[m][None], np.array([a]), np.array([b]), num)[0]
             use[m] |= d[m] < long.get((min(a, b), max(a, b)), 0)
     metal = np.array([s not in NONMETAL for s in at.symbols])
-    ions = metal & (np.bincount(i, use & ~metal[j], len(at)) >= 3)
+    held = use & ~metal[j]
+    count = np.bincount(i, held, len(at))
+    lean = np.zeros((len(at), 3))  # points to where the non-metal atoms are
+    np.add.at(lean, i[held], v[held] / d[held, None])
+    far = np.linalg.norm(lean, axis=1)
+    behind = (
+        use & metal[j] & ((v * lean[i]).sum(axis=1) < -0.5 * d * far[i]) & (far[i] > ONE_SIDED * count[i])
+    )
+    ions = metal & (count >= 3) & (np.bincount(i, behind, len(at)) == 0)
     use &= ~(ions[i] & ions[j])
     return i[use], j[use], v[use], ions
 
@@ -1086,7 +1099,7 @@ def cuts(u, tol=0.25):
     zs = z[o]
     gaps = np.diff(np.append(zs, zs[0] + L))
     places = [k for k in range(len(o)) if gaps[k] > min(tol, 0.999 * gaps.max())]
-    i, j, D = neighbours(u)
+    i, j, D, _ = bonded(u)
     d = np.linalg.norm(D, axis=1)
     strength = np.exp((covalent_radii[u.numbers[i]] + covalent_radii[u.numbers[j]] - d) / 0.37)
     turns = []
@@ -1174,7 +1187,7 @@ def slab(at, hkl, thickness=15.0, vacuum=15.0, passivate=False, cut=0):
 
 def _open_bonds(s):
     """Bonds of a stack of cells that a cut above and below it opens: (atom, vector to the lost neighbour, that neighbour) for the upper and the lower side."""
-    i, j, D = neighbours(s)
+    i, j, D, _ = bonded(s)
     z = s.positions[:, 2]
     end = z[i] + D[:, 2]
     return [

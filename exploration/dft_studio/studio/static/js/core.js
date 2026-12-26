@@ -60,7 +60,12 @@ const clear = (e, ...k) => {
 /* ---- text: SrSn2As2 -> subscripts, 1.2e-41 -> 1.2 x 10^-41 */
 function chem(f) {
   const o = h('span');
-  for (const m of String(f || '').matchAll(/([^0-9.]+)|([0-9.]+)/g)) o.append(m[1] ? m[1] : h('sub', m[2]));
+  let before = '';
+  for (const [part] of String(f || '').matchAll(/[^0-9.]+|[0-9.]+/g)) {
+    // a number belongs to the element or the group in front of it; "12 Å" and "(110)" are not part of a formula
+    o.append(/^[0-9.]/.test(part) && /[A-Za-z)\]]$/.test(before) ? h('sub', part) : part);
+    before = part;
+  }
   return o;
 }
 const ELEMENTS = new Set(
@@ -86,9 +91,9 @@ const lowered = t => t.replace(/\d/g, c => '₀₁₂₃₄₅₆₇₈₉'[c]);
 const spaceGroup = t => (t || '').replace(/_(\d)/g, (_, n) => lowered(n));
 /* a title inside a sentence: "Band structure" -> "band structure"; names of people and shorthands keep their capital */
 const sentenceCase = t => t.replace(/^\w/, c => c.toUpperCase());
-/* a title in the middle of a sentence. The names of people keep their capital */
+/* a title in the middle of a sentence. Names keep their capital */
 const PEOPLE =
-  /^(Bader|Berry|Bethe|Born|Brillouin|Chern|Curie|Debye|Eliashberg|Fermi|Grüneisen|Hall|Hirshfeld|Hubbard|Lagrang|Migdal|Néel|Poisson|Raman|Seebeck|Wannier|Young)/;
+  /^(Quantum ESPRESSO|Bader|Berry|Bethe|Born|Brillouin|Chern|Curie|Debye|Eliashberg|Fermi|Grüneisen|Hall|Hirshfeld|Hubbard|Lagrang|Migdal|Néel|Poisson|Raman|Seebeck|Wannier|Young)/;
 const sentence = t => (/^.[a-z ]/.test(t) && !PEOPLE.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 const ATOMS = n => `${n} ${n === 1 ? 'atom' : 'atoms'}`;
 /* formula written as text: a_b, a^b, a_{long} -> subscripts and superscripts */
@@ -720,9 +725,7 @@ const folderButtons = (path, what) => [
   S.boot.shows_folders && h('button', { onclick: guard(() => api('show_folder', what)) }, 'Open folder'),
   h('button', { onclick: () => copy(path) }, 'Copy path'),
 ];
-const goal = id =>
-  [...S.boot.goals, ...S.boot.calculations, ...S.boot.others.goals].find(g => g.id === id) || {
-    id,
-    name: id.startsWith('own_') ? 'Your calculation' : id,
-  };
+const knownGoal = id =>
+  [...S.boot.goals, ...S.boot.calculations, ...S.boot.others.goals].find(g => g.id === id);
+const goal = id => knownGoal(id) || { id, name: id.startsWith('own_') ? 'Your calculation' : id };
 const engine = id => [...S.boot.engines, ...S.boot.others.engines].find(g => g.id === id) || { id, name: id };

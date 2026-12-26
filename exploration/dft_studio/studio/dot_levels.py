@@ -3,10 +3,14 @@ dots.py builds them, engines/gpaw_dots.py is the script. Lengths in A, energies 
 
 import numpy as np
 from ase.units import _c, _e, _eps0, _hbar, _hplanck, _me
+from scipy.interpolate import PchipInterpolator
+from scipy.optimize import brentq
 
+from . import dot_response
 from . import structures as S
 
 WAVES = 130  # atoms up to which the levels are calculated with plane waves
+SPILL = 4.0  # A: electrons that seem to reach farther than this beyond the last atom are a sign that the model does not fit
 SAME = 0.02  # eV: levels nearer to each other than this count as one
 WIDTH = 0.05  # eV: broadening of the spectrum
 # oscillator strength of a transition: this x energy (eV) x |dipole / e|^2 (A^2), averaged over all directions
@@ -42,11 +46,8 @@ def view(job, r):
         'extent',
     )
     out = {k: info.get(k) for k in keep}
-    # in a film the edges of the bands may lie between the momenta of the grid
-    plain = min(
-        (g for g in (r['gap'], r.get('gap_path')) if g), key=lambda g: 0.0 if g['metal'] else g['gap']
-    )
-    spins, gap = x['levels'], r.get('gap_soc') or plain
+    plain, gap = _gaps(r)
+    spins = x['levels']
     crystal = x['crystal'].get('gap_soc') or x['crystal']['gap']
     out.update(
         metal=gap['metal'],
@@ -69,14 +70,33 @@ def view(job, r):
             'filled': s['filled'] - s['first'],
         }
     out['traps'] = _traps(out['levels'], info)
+    if not (gap['metal'] or crystal['metal']):
+        out['wider'] = _wider(job, x, out['opening'], crystal['gap'])
     out['shift'] = _shift(x, crystal, gap)
     if r.get('positions'):
         out['bond'] = _bonds(job, r, info)
     if x.get('dipoles'):
         out['light'] = _light(spins, x['dipoles'])
+    if x.get('momentum'):
+        out['momentum'] = dot_response.picture(job, x['momentum'])
     if x.get('bands'):
         out['bands'] = _bands(x['bands'], info)
     return out
+
+
+def _gaps(r):
+    """The gap of a run without spin-orbit coupling, and the one that counts: with it where it was computed."""
+    # in a film the edges of the bands may lie between the momenta of the grid
+    plain = min(
+        (g for g in (r['gap'], r.get('gap_path')) if g), key=lambda g: 0.0 if g['metal'] else g['gap']
+    )
+    return plain, r.get('gap_soc') or plain
+
+
+def point(job, r):
+    """(width in A, gap in eV) of a finished dot, or None for one without a gap."""
+    gap = _gaps(r)[1] if (r.get('dots') or {}).get('levels') else None
+    return (across(job), gap['gap']) if gap and not gap['metal'] else None
 
 
 def _levels(s, top):
@@ -152,6 +172,63 @@ def _light(spins, dipoles):
         'first_strength': group[0],
         'bright': float(strong[0]) if strong else None,
         'reach': float(reach),
+    }
+
+
+def across(job):
+    """Width of the dot (A): of the sphere with the volume that its atoms take up in the crystal, or of the circle with their area in a single layer."""
+    info, crystal = job['extra']['info'], S.from_dict(job['extra']['crystal'])
+    if info.get('diameter'):
+        return info['diameter']
+    flat = S.vacuum_axis(crystal)
+    area = np.linalg.norm(np.cross(crystal.cell[flat - 1], crystal.cell[flat - 2])) / len(crystal)
+    return float(np.sqrt(4 * info['inner'] * area / np.pi))
+
+
+def momentum(width, flat=False):
+    """Momentum (1/A) of the lowest state in a round box of this width (A): its wave falls to zero at the wall. flat: in a circle."""
+    return 2 * (2.404826 if flat else np.pi) / width
+
+
+def cost(ring):
+    """The energy (eV) that the crystal asks for this momentum (1/A), for an electron and a hole together: a function, from the bands around the edges."""
+    q = np.array(ring['momentum'])
+    y = np.array(ring['filled']) + np.array(ring['empty'])
+    # bands start as parabolas, so this ratio is smooth and has a limit at zero momentum
+    curve = PchipInterpolator(q**2, y / q**2)
+    return lambda x: np.square(x) * curve(np.maximum(np.square(x), q[0] ** 2))
+
+
+def _wider(job, x, opening, gap):
+    """What the bands of the crystal say about wider dots of the same kind: {spill, own, width: [A], gap: [eV], measured: [eV] or None}, or None.
+
+    An electron in a box of width d has the momentum momentum(d), and the bands of the crystal tell its energy. Electrons do not stop at the last atom, so
+    the box is wider than the dot by `spill` (A) on each side. That number comes from the dot of this run; it depends on the surface and not on the size.
+    None where no box gives the gap of this dot, or only one with an odd spill."""
+    ring = x['crystal'].get('spheres')
+    if not ring or opening <= 0:
+        return None
+    flat = not job['extra']['info'].get('diameter')
+    own, energy = across(job), cost(ring)
+    q = np.linspace(0, ring['momentum'][-1], 400)[1:]
+    reached = np.flatnonzero(energy(q) >= opening)
+    if not len(reached):
+        return None
+    n = reached[0]
+    found = brentq(lambda k: energy(k) - opening, q[n - 1] if n else 1e-6, q[n])
+    spill = (momentum(1.0, flat) / found - own) / 2
+    if spill > SPILL:
+        return None
+    width = np.unique(np.r_[own, np.arange(np.ceil(own), 100.5, 1.0)])
+    e = gap + energy(momentum(width + 2 * spill, flat))
+    known = job['extra']['info'].get('gap_exp')
+    return {
+        'spill': float(spill),
+        'own': own,
+        'width': np.round(width, 3).tolist(),
+        'gap': np.round(e, 4).tolist(),
+        'measured': np.round(e - gap + known, 4).tolist() if known else None,
+        'gap_exp': known,
     }
 
 
@@ -376,6 +453,18 @@ def tables(row, T, extra):
         T['dot_absorption'] = '\n'.join(
             ['energy_eV,cross_section_A2']
             + [row(a, b) for a, b in zip(x['light']['w'], x['light']['section'])]
+        )
+    if x.get('momentum'):
+        m = x['momentum']
+        T['dot_steps'] = '\n'.join(
+            [row('energy_eV', *(f'loss_at_{q:g}_keV' for q in m['q']))]
+            + [row(w, *z) for w, z in zip(m['w'], zip(*m['z']))]
+        )
+    if x.get('wider'):
+        w = x['wider']
+        T['wider_dots'] = '\n'.join(
+            ['width_A,gap_eV' + ',gap_with_measured_crystal_eV' * bool(w['measured'])]
+            + [row(*v) for v in zip(*(w[k] for k in ('width', 'gap', 'measured') if w[k]))]
         )
     if x.get('bands'):
         b = x['bands']

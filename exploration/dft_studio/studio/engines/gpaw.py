@@ -230,6 +230,12 @@ use_datasets('{name}')
 
 
 # van der Waals functionals that GPAW has no name for: (the one to start from, its exchange, the exchange to put there)
+# functionals that ripples of a thin density leave alone, so that their jobs need no rules (thin.py): exchange without a slope or with a limit to what it
+# does. TB09 and GLLB-SC are potentials that GPAW gets in another way
+CALM = {
+    *('LDA', 'PBE', 'revPBE', 'RPBE', 'PBE0', 'HSE06', 'HSE03', 'EXX', 'TB09', 'GLLBSC'),
+    'GGA_X_PBE_SOL+GGA_C_PBE_SOL',
+}
 EXCHANGES = {
     'rev-vdW-DF2': ('vdW-DF2', 'GGA_X_RPW86', 'GGA_X_B86_R'),
     'optB86b-vdW': ('vdW-DF', 'GGA_X_PBE_R', 'GGA_X_OPTB86B_VDW'),
@@ -326,6 +332,9 @@ def script(job):
         conv = {'density': 1e-5, 'energy': 1e-6}
     if g == 'dynamics':  # the learned forces are allowed larger errors than this
         conv = {'density': 1e-3, 'eigenstates': 1e-6, 'forces': 5e-3}
+    if M.kinetic(p) and (g == 'facets' or advisor.hollow(S.from_dict(s), g)):
+        # around molecules and layers the residual of the waves stalls between 1e-8 and 6e-7, that of the density with SCAN at 7e-6
+        conv.update(eigenstates=1e-6, density=max(1e-5, conv['density']))
     conv.update(response)  # empty bands enter the response, so they must be converged too
     imp = [
         'import json',
@@ -452,6 +461,11 @@ def script(job):
         H.append(EXCHANGE.format(base=swap[0], old=swap[1], new=swap[2]).strip('\n'))
     if own:
         H.append(DATASETS.format(name=own).strip('\n'))
+    if xc not in CALM:
+        H.append(
+            '# rules for points with hardly any electrons, where this functional would amplify the errors of interpolation (thin.py)\n'
+            'from thin import steady\n\nsteady(XC)'
+        )
     if inner:
         H.append(gpaw_inner.script(inner).strip('\n'))
     if g not in ('interface', 'magnetic', 'stability', 'facets', 'stm', 'adsorb'):
@@ -1378,6 +1392,7 @@ MODULES = {  # name in the folder of a job: file of Studio
     'learned_forces': 'learned.py',
     'learned_search': 'learned_search.py',
     'states': '../states.py',
+    'thin': 'thin.py',
     'tunnel': 'tunnel.py',
 }
 

@@ -11,7 +11,7 @@ from ase.build import bulk, graphene
 from ase.data import covalent_radii
 from scipy.spatial import cKDTree
 
-from studio import advisor, dot_levels, dots, report, server, workflow
+from studio import advisor, config, dot_levels, dots, report, server, workflow
 from studio import structures as S
 from studio.engines import gpaw, gpaw_dots
 
@@ -189,9 +189,24 @@ def test_the_script_of_a_dot():
     text = gpaw.build(request())['files']['calc.py']
     compile(text, 'calc.py', 'exec')
     assert "RELAX, LEVELS = 'orbitals', 'waves'" in text
-    assert 'dipole_matrix_elements_from_calc(calc' in text and 'Bands of the film' not in text
+    assert 'class Steps' in text and 'Bands of the film' not in text and 'finite momentum' not in text
     film = gpaw.build(request(film='hexagonal', options={'relax': False}))['files']['calc.py']
-    assert 'Bands of the film' in film and 'dipole_matrix' not in film and 'downhill' not in film
+    assert 'Bands of the film' in film and 'class Steps' not in film and 'downhill' not in film
+
+
+def test_exact_exchange_at_the_ends_of_the_bands_only():
+    """Every momentum with exact exchange costs as much as a step of the ground state, so PBE looks for the two that matter."""
+    texts = {}
+    for functional in ('PBE', 'HSE06'):
+        job = request()
+        job['params']['functional'] = functional
+        texts[functional] = gpaw.build(job)['files']['calc.py']
+    for text in texts.values():
+        compile(text, 'calc.py', 'exec')
+    assert ['scout' in texts[f] for f in texts] == [False, True]
+    # only the hybrid needs the function that carries its exchange to other momenta; PBE must not go through it
+    assert 'follow(kpts=also' in texts['HSE06'] and 'fixed_density(scout' not in texts['HSE06']
+    assert 'fixed_density(calc, kpts=also' in texts['HSE06']
 
 
 def test_an_odd_electron_stays_out_of_the_crystal():
@@ -284,10 +299,168 @@ def test_every_point_belongs_to_the_nearest_atom():
     assert (own[clear] == (toward > border)[clear]).all()
 
 
-def test_two_spins_and_orbitals_share_the_work_by_space():
-    """GPAW 26.11 stops in dipole_matrix_elements_from_calc() when each process has atomic orbitals of one spin direction."""
-    texts = [
-        gpaw.build(request(SHEET, centre=0, options={'levels': way}))['files']['calc.py']
-        for way in ('orbitals', 'waves')
-    ]
-    assert ["parallel={'kpt': 1}" in t for t in texts] == [True, False]
+# ---------------------------------------------------------------- wider dots
+def test_directions_average_exactly():
+    v, w = gpaw_dots.directions()
+    x, y, z = v.T
+    assert np.allclose(np.linalg.norm(v, axis=1), 1)
+    means = [w.sum(), w @ x**2, w @ x**4, w @ (x**2 * y**2), w @ x**6, w @ (x**2 * y**2 * z**2), w @ (x * y)]
+    assert means == pytest.approx([1, 1 / 3, 1 / 5, 1 / 15, 1 / 7, 1 / 105, 0], abs=1e-12)
+    up = np.array([1, 2, 3]) / np.sqrt(14)
+    v, w = gpaw_dots.directions(up)
+    assert np.allclose(v @ up, 0) and w.sum() == pytest.approx(1)
+    assert np.allclose(np.einsum('i,ij,ik', w, v, v), (np.eye(3) - np.outer(up, up)) / 2)
+
+
+@pytest.mark.parametrize('flat', [False, True])
+def test_a_box_with_soft_walls_is_found_again(flat):
+    """Bands that are parabolas, and a dot whose electrons reach 1.5 A past its atoms: the model must give the levels of round boxes back."""
+    job = request(SHEET, centre=0) if flat else request()
+    job['extra']['info']['gap_exp'] = 2.0
+    zero = 2.404825557695773 if flat else np.pi  # where the lowest wave of a circle and of a ball is zero
+    mass = 0.2
+
+    def pays(width):
+        return units._hbar**2 * (2 * zero / (width * 1e-10)) ** 2 / (2 * mass * units._me * units._e)
+
+    own = dot_levels.across(job)
+    q = np.array([0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1.0]) * 2 * zero / own
+    e = pays(2 * zero / q)
+    crystal = {'spheres': {'momentum': q.tolist(), 'filled': (0.3 * e).tolist(), 'empty': (0.7 * e).tolist()}}
+    x = dot_levels._wider(job, {'crystal': crystal}, pays(own + 3), 1.0)
+    assert x['spill'] == pytest.approx(1.5, abs=1e-6)
+    assert x['width'][0] == pytest.approx(own, abs=1e-3) and x['width'][-1] == 100
+    assert x['gap'] == pytest.approx(1 + pays(np.array(x['width']) + 3), abs=2e-3)
+    assert x['measured'][-1] - x['gap'][-1] == pytest.approx(1.0, abs=2e-4)
+    # no width of the box gives a gap this large, or only one that has little to do with the dot
+    assert dot_levels._wider(job, {'crystal': crystal}, 1.2 * pays(own), 1.0) is None
+    assert dot_levels._wider(job, {'crystal': crystal}, pays(own + 10), 1.0) is None
+    assert dot_levels._wider(job, {'crystal': {}}, 1.0, 1.0) is None
+
+
+def test_the_width_of_a_dot():
+    """Si10H16 takes ten atoms out of the crystal, C13H9 thirteen out of the sheet."""
+    ball, flake = request(), request(SHEET, centre=0)
+    n = ball['extra']['info']['inner']
+    assert np.pi / 6 * dot_levels.across(ball) ** 3 == pytest.approx(n * 5.43**3 / 8, rel=1e-3)
+    n = flake['extra']['info']['inner']
+    cell = SHEET.cell[:]
+    assert np.pi / 4 * dot_levels.across(flake) ** 2 == pytest.approx(
+        n * np.linalg.norm(np.cross(cell[0], cell[1])) / 2, rel=1e-3
+    )
+
+
+def test_other_dots_of_the_same_crystal(monkeypatch, tmp_path):
+    """Only finished single dots of this crystal, computed in the same way, belong into one picture of gap against width."""
+    monkeypatch.setattr(config, 'JOBS', str(tmp_path))
+    monkeypatch.setattr(config, 'EXAMPLES', str(tmp_path / 'none'))
+
+    def keep(name, job, r, status='done'):
+        (tmp_path / name).mkdir()
+        for file, x in (
+            ('job', {**job, 'id': name, 'name': name}),
+            ('results', r),
+            ('state', {'status': status}),
+        ):
+            (tmp_path / name / f'{file}.json').write_text(json.dumps(x), encoding='utf-8')
+
+    wide = request(width=10)
+    keep('wide', wide, result(wide, e=(-6.0, -5.0, -2.0, 0.0)))
+    small = request()
+    keep('small', small, result(small))
+    for name, job in (
+        ('other-functional', request(params={'functional': 'PBEsol'})),
+        ('with-spin-orbit', request(params={'soc': True})),
+        ('orbitals', request(options={'levels': 'orbitals'})),
+        ('film', request(film='square')),
+        ('other-crystal', request(bulk('Si', a=5.7))),
+        ('germanium', request(bulk('Ge', a=5.66))),
+    ):
+        keep(name, job, result(job))
+    keep('stopped', wide, result(wide), 'stopped')
+    keep('metal', small, result(small, e=(-6.0, -5.0, -5.0, 0.0)))
+    found = workflow.other_dots({**small, 'id': 'this one'})
+    assert [(x['id'], x['gap']) for x in found] == [('small', 4.0), ('wide', 3.0)]
+    assert found[1]['width'] == pytest.approx(dot_levels.across(wide))
+    assert [x['id'] for x in workflow.other_dots({**small, 'id': 'small'})] == ['wide']
+
+
+def test_the_script_looks_around_the_edges():
+    text = gpaw.build(request(params={'soc': True}))['files']['calc.py']
+    compile(text, 'calc.py', 'exec')
+    assert (
+        text.index("reference['gap_soc'] =")
+        < text.index("reference['spheres'] =")
+        < text.index("save(dots={'crystal'")
+    )
+
+
+@pytest.mark.parametrize(
+    'crystal, edge, most',
+    [
+        (SI, [0.425, 0, 0.425], 80),
+        (SI, [0.5, 0.5, 0.5], 110),
+        (bulk('CdSe', 'wurtzite', a=4.3, c=7.0), [0, 0, 0], 130),
+        (SHEET, [1 / 3, 1 / 3, 0], 60),
+    ],
+    ids=['valley of silicon', 'corner', 'wurtzite', 'single layer'],
+)
+def test_symmetry_saves_momenta_and_changes_nothing(crystal, edge, most):
+    """Bands made of waves over the symmetric stars of the lattice: the mean over the momenta kept is that over all of them."""
+    turns = np.array(gpaw_dots.symmetry(crystal, False, False))
+    seeds = [[1, 0, 0], [2, 1, 0], [1, 1, 1], [0, 2, 1]]
+    stars = [np.unique([r @ s for r in turns], axis=0) for s in seeds]
+
+    def bands(k):
+        waves = [np.cos(2 * np.pi * np.array(k) @ s.T).mean(axis=1) for s in stars]
+        return np.array([waves[0] + 0.3 * waves[2], 5 - waves[1] + 0.4 * waves[2] - 0.2 * waves[3]]).T
+
+    asked = []
+
+    class Calculator:
+        def fixed_density(self, kpts, **kw):
+            asked.extend(kpts)
+            return self
+
+    job = request(crystal)
+    scope = {
+        'np': np,
+        'crystal': crystal,
+        'calc': Calculator(),
+        'show': 2,
+        'SETTLED': 1e-6,
+        'count': 2,
+        'spins': 1,
+        'eigenvalues': lambda _: (bands(asked)[None], asked),
+        'reference': {'gap': {'metal': False, 'k_vbm': [0, 0, 0], 'k_cbm': edge}},
+    }
+    exec(gpaw_dots.spheres(job, crystal, turns), scope)
+    found = scope['reference']['spheres']
+    assert len(asked) <= most
+    flat = S.vacuum_axis(crystal)
+    normal = None if flat is None else np.cross(crystal.cell[flat - 1], crystal.cell[flat - 2])
+    v, w = gpaw_dots.directions(normal)
+    to_fractions = np.linalg.inv(2 * np.pi * crystal.cell.reciprocal())
+    for q, down, up in zip(*found.values()):
+        for centre, band, cost in (([0, 0, 0], 0, -down), (edge, 1, up)):
+            all_of_them = bands(centre + q * v @ to_fractions)[:, band]
+            assert w @ all_of_them - bands([centre])[0, band] == pytest.approx(cost, abs=1e-10)
+
+
+def test_a_magnetic_order_leaves_little_symmetry():
+    assert len(gpaw_dots.symmetry(SI, False, True)) == 48
+    assert np.trace(gpaw_dots.symmetry(SI, True, False), axis1=1, axis2=2).tolist() == [3, -3]
+    assert np.trace(gpaw_dots.symmetry(SI, True, True), axis1=1, axis2=2).tolist() == [3]
+
+
+@pytest.mark.parametrize('functional', ['PBE', 'HSE06', 'r2SCAN', 'TPSS'])
+def test_which_functionals_need_plane_waves(functional):
+    """GPAW 26.11 stops with NotImplementedError for r2SCAN with atomic orbitals, in the density of kinetic energy, and has no exact exchange there."""
+    needs = functional != 'PBE'
+    job = request(params={'functional': functional})
+    assert gpaw_dots.plan(job)['relax'] == ('waves' if needs else 'orbitals')
+    at = S.from_dict(job['structure'])
+    for choice in ({'levels': 'orbitals'}, {'relax_in': 'orbitals'}):
+        said = advisor.validate(at, {**job['params'], 'options': choice}, 'dots')
+        assert any('needs plane waves here' in x['text'] for x in said) == needs
+    assert not advisor.validate(at, job['params'], 'dots')
