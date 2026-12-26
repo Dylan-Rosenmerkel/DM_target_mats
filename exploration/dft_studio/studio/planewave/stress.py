@@ -10,7 +10,9 @@ import copy
 
 import numpy as np
 
-from .scf import Energy, Momentum, assembled, halves, onto, projectors
+from .projectors import Projectors, halves
+from .scf import Energy, Momentum
+from .team import ALONE
 from .transform import turned
 
 VOIGT = (
@@ -56,7 +58,7 @@ def allowed(crystal):
     return rows[: (size > 1e-8).sum()].reshape(-1, 3, 3)
 
 
-def stress(crystal, result, more=(), each=map):
+def stress(crystal, result, more=(), each=ALONE):
     """[3, 3] for a fixed set of plane waves. result: of scf.ground_state. more: functions of the crystal with energies that
     come on top, such as that of D3 or of the exact exchange."""
     c, energy, ways = crystal, result['energy_of'], allowed(crystal)
@@ -64,7 +66,7 @@ def stress(crystal, result, more=(), each=map):
     density = np.array([x for x in (result['density'], result['kinetic']) if x is not None])
 
     def of_density(s):
-        parts, _, _ = Energy(s, energy.functional)(density * (c.volume / s.volume))
+        parts, _, _ = Energy(s, energy.functional, each)(density * (c.volume / s.volume))
         return sum(parts.values()) + s.ewald + sum(f(s) for f in more)
 
     def of_states(point, states, weights):
@@ -78,18 +80,17 @@ def stress(crystal, result, more=(), each=map):
 
     out = np.array([(of_density(a) - of_density(b)) / (2 * STEP) for a, b in cells])
     weights = result['weights'][:, None] * result['occupations']
-    out += sum(each(of_states, result['points'], result['states'], weights))
+    out += sum(each.momenta(of_states, result['points'], result['states'], weights))
     return np.tensordot(out, ways, 1) / c.volume
 
 
 def _bound(c, point, states, U):
     """The energy of the states in the projectors of the crystal c, with those of the shells that have a Hubbard U."""
-    B, D = projectors(c, point.m, point.k)
+    orbitals = c.shells.projectors(point.m, (point.m + point.k) @ c.reciprocal) if c.shells else None
+    of_atoms = Projectors(c, point.m, point.k, orbitals=orbitals, kept=(), team=point.team)
     if c.shells:
-        B = np.hstack([B, c.shells.projectors(point.m, (point.m + point.k) @ c.reciprocal)])
-        D = assembled([D, *U], c.spinor)
-    a = onto(B, states)
-    return np.vdot(a, D @ a).real
+        of_atoms.set(U)
+    return of_atoms.energy(states)
 
 
 def _moving(point, states, W):
@@ -106,7 +107,7 @@ def _moving(point, states, W):
     return out
 
 
-def missing(crystal, result, each=map):
+def missing(crystal, result, each=ALONE):
     """What the stress lacks because it counts a fixed set of plane waves, [3, 3]. A larger cell has more of them below the same cutoff, and each one
     lowers the energy. How much, follows in second order from the waves just beyond the cutoff."""
     c, top = crystal, crystal.cutoff * (1 + SHELL)
@@ -129,5 +130,8 @@ def missing(crystal, result, each=map):
         return -(q.T * y) @ q
 
     weights = result['weights'][:, None] * result['occupations']
-    out, ways = sum(each(one, result['points'], result['states'], weights, result['bands'])), allowed(c)
+    out, ways = (
+        sum(each.momenta(one, result['points'], result['states'], weights, result['bands'])),
+        allowed(c),
+    )
     return np.tensordot(np.tensordot(ways, out, 2), ways, 1) / c.volume

@@ -9,16 +9,17 @@ Two things make it fast, and neither changes the answer:
 import math
 
 import numpy as np
-import scipy.linalg
 from scipy.special import erfc
 
 from . import functionals
 from .lapack import divide_right, lowest_eigenpairs
-from .pseudo import harmonics
+from .projectors import BOTH, Projectors, halves, joined
+from .team import ALONE, SMALL
 from .transform import Transform, Twins, pairs, turned
 
 FULL = 400  # plane waves: smaller matrices are diagonalised outright
 INSULATOR = 5  # a gap of this many smearing widths: the bands are filled or empty
+ROOM = 1e9  # bytes for the projectors of all momenta; those that need more are made whenever they are used
 MATRIX = 700  # plane waves: up to here the local potential is applied as a matrix
 SCALE = (
     0.5  # Hartree: energies closer than this to the one of a state are not told apart by the preconditioner
@@ -75,26 +76,6 @@ def fill(energies, weights, electrons, width=0.0, kind='gauss', holds=2):
     return holds * f, mu, float(holds * width * weights @ s.sum(axis=1))
 
 
-def halves(x, n):
-    """Spinors [spin and wave, state] as twice as many functions of n waves, [wave, state and spin]. States without spin stay what they are."""
-    return x if len(x) == n else x.reshape(n, -1, order='F')
-
-
-def joined(y, states):
-    """The way back from halves()."""
-    return y if y.shape[1] == states else y.reshape(-1, states, order='F')
-
-
-def onto(B, x):
-    """<B|x>: the share of every projector, [projector, state] or [spin and projector, state]."""
-    return joined(B.conj().T @ halves(x, len(B)), x.shape[1])
-
-
-def out_of(B, a):
-    """sum B a: the way back from onto()."""
-    return joined(B @ halves(a, B.shape[1]), a.shape[1])
-
-
 class Momentum:
     """The Hamiltonian at one momentum: H = kinetic + V(r) + B D B^+.
 
@@ -103,11 +84,12 @@ class Momentum:
     single() multiplies states by it in single precision, which is enough to find them; double() gives the last digits. With an inversion centre at
     the origin all of it is real. Without one it is real at some momenta, such as zero, in terms of cosines and sines (see Twins)."""
 
-    def __init__(self, crystal, k, m=None, twins=False):
+    def __init__(self, crystal, k, m=None, twins=False, team=None, kept=BOTH):
         """m: the plane waves. If they are not given, all below the cutoff at this momentum. twins: use cosines and sines where that makes all of it real.
-        States of real numbers then hold their shares; those of complex numbers always hold plane waves, and own() goes from one to the other."""
+        States of real numbers then hold their shares; those of complex numbers always hold plane waves, and own() goes from one to the other.
+        team: who may help with the work. kept: which projectors stay in memory, see projectors.Piece."""
         c = crystal
-        self.crystal, self.k = c, np.array(k, float)
+        self.crystal, self.k, self.team = c, np.array(k, float), team or ALONE
         if m is None:
             m = c.m[(((c.m + self.k) @ c.reciprocal) ** 2).sum(axis=1) <= 2 * c.cutoff]
         self.m = m = m[np.lexsort(m.T[::-1])]  # neighbours in memory are neighbours in the matrix
@@ -116,44 +98,30 @@ class Momentum:
         self.kinetic = (((m + self.k) @ c.reciprocal) ** 2).sum(axis=1) / 2
         self.parts = 2 if c.spinor else 1
         self.dimension = self.parts * len(m)
-        self.B, self.of_ions = projectors(c, m, self.k)
-        self.P = c.shells.projectors(m, (m + self.k) @ c.reciprocal) if c.shells else None
-        if c.shells:
-            self.B = np.hstack([self.B, self.P])
-        if c.real_matrix:
-            self.B = np.hstack([self.B.real, self.B.imag])
         whole = np.abs(2 * self.k - np.rint(2 * self.k)).max() < 1e-9
         self.twins = Twins(m, self.k) if twins and whole and not (c.real_matrix or c.spinor) else None
-        if self.twins:
-            self.B = self.twins.shares(self.B).real
-            self.P = self.twins.shares(self.P).real if c.shells else None
+        self.P = c.shells.projectors(m, (m + self.k) @ c.reciprocal) if c.shells else None
+        self.projectors = Projectors(c, m, self.k, self.twins, self.P, kept, self.team)
+        if self.twins and c.shells:
+            self.P = self.twins.shares(self.P).real
         real = c.real_matrix or self.twins
         self.kind = np.dtype(float if real else complex)
         self.thin_kind = np.dtype(np.float32 if real else np.complex64)
-        self.thin_B = np.asfortranarray(self.B.astype(self.thin_kind))
-        self._strengths(c.shells.nothing() if c.shells else None)
+        if c.shells:
+            self.projectors.set(c.shells.nothing())
         self.thin_kinetic = self.kinetic.astype(np.float32)[:, None]
         self.transforms = {}
         self.local = self.exact = None
         self.fock = self.thin_fock = None
-
-    def _strengths(self, shells):
-        """The strengths of all projectors, D, and what they add to the diagonal. shells: those of the orbitals with a Hubbard U, a matrix for each."""
-        D = assembled([self.of_ions, *shells], self.crystal.spinor) if shells else self.of_ions
-        self.D = scipy.linalg.block_diag(D, D) if self.crystal.real_matrix else D
-        self.thin_D = self.D.astype(self.thin_kind)
-        self.spread = np.concatenate(
-            [np.einsum('ij,ij->i', self.B @ D, self.B.conj()).real for D in self._blocks(self.D)]
-        )
 
     def set(self, V, W=None, fock=None, shells=None):
         """Takes over the potential V(G), and W(G), the derivative of the energy by the kinetic energy of the electrons, if the functional has one:
         the kinetic part of H is then -div (1 + W) grad / 2. fock: see feel(). shells: the potentials of the shells with a Hubbard U."""
         self.V, self.W = V, W
         if shells is not None:
-            self._strengths(shells)
+            self.projectors.set(shells)
         kinetic = self.kinetic if W is None else self.kinetic * (1 + W[0].real)
-        self.diagonal, self.fock = np.tile(kinetic, self.parts) + V[0].real + self.spread, None
+        self.diagonal, self.fock = np.tile(kinetic, self.parts) + V[0].real + self.projectors.diagonal(), None
         self.feel(fock)
         self.grid = turned(self.crystal.real(V, self.size))
         self.thin_grid = self.grid.astype(np.float32)
@@ -229,11 +197,6 @@ class Momentum:
             out += (q @ q.T) * between(self.W) / 2
         return out
 
-    def _blocks(self, D):
-        """The parts of the strengths that leave the spin as it is."""
-        n = self.B.shape[1]
-        return [D[i * n : (i + 1) * n, i * n : (i + 1) * n] for i in range(self.parts)]
-
     def transform(self, single):
         if single not in self.transforms:
             self.transforms[single] = Transform(self.m, self.size, single)
@@ -267,13 +230,14 @@ class Momentum:
 
     def single(self, x):
         """H x in single precision."""
-        y = halves(x, len(self.m))
-        if self.local is not None:
-            y = self.local @ y
-        else:
+
+        def local(y):
             z = self.slopes(y, True) if self.flow is not None else 0
-            y = self.thin_kinetic * y + self._on_grid(y, self.thin_grid, True) + z
-        y = joined(y, x.shape[1]) + out_of(self.thin_B, self.thin_D @ onto(self.thin_B, x))
+            return self.thin_kinetic * y + self._on_grid(y, self.thin_grid, True) + z
+
+        y = halves(x, len(self.m))
+        y = self.team.columns(local, y) if self.local is None else self.local @ y
+        y = joined(y, x.shape[1]) + self.projectors(x)
         return y if self.fock is None else y - self.thin_fock @ (self.thin_fock.conj().T @ x)
 
     def potential(self, x):
@@ -282,68 +246,32 @@ class Momentum:
 
     def double(self, x):
         """H x in double precision."""
-        y = halves(x, len(self.m))
-        if self.exact is not None:
-            y = self.exact @ y
-        else:
+
+        def local(y):
             z = self.slopes(y) if self.flow is not None else 0
-            y = self.kinetic[:, None] * y + self._on_grid(y, self.grid, False) + z
-        y = joined(y, x.shape[1]) + out_of(self.B, self.D @ onto(self.B, x))
+            return self.kinetic[:, None] * y + self._on_grid(y, self.grid, False) + z
+
+        y = halves(x, len(self.m))
+        y = self.team.columns(local, y) if self.exact is None else self.exact @ y
+        y = joined(y, x.shape[1]) + self.projectors(x)
         return y if self.fock is None else y - self.fock @ (self.fock.conj().T @ x)
 
     def matrix(self, some=None):
         """The Hamiltonian between some of the plane waves, or all of them, in double precision."""
-        if some is None:
-            some = slice(None)
+        some = np.arange(len(self.m)) if some is None else some
         local = self.between(some) if self.exact is None else self.exact[some][:, some]
-        B = np.kron(np.eye(self.parts), self.B[some])
-        H = np.kron(np.eye(self.parts), local) + B @ self.D @ B.conj().T
+        H = np.kron(np.eye(self.parts), local) + self.projectors.matrix(some)
         if self.fock is not None:
-            F = self.fock[
-                np.concatenate([np.arange(len(self.m))[some] + i * len(self.m) for i in range(self.parts)])
-            ]
+            F = self.fock[np.concatenate([some + i * len(self.m) for i in range(self.parts)])]
             H -= F @ F.conj().T
         return H
 
 
-def projectors(c, m, k):
-    """The projectors of all atoms [plane wave, projector] and the matrix of their strengths, for spinors [spin and projector, spin and projector]."""
-    q = (m + k) @ c.reciprocal
-    size = np.linalg.norm(q, axis=1)
-    columns, blocks = [], []
-    shapes = {}
-    for key, p in c.species.items():
-        Y = {l: harmonics(l, q) for l in set(p.l)}
-        shapes[key] = [
-            (l, i, 4 * np.pi / math.sqrt(c.volume) * (-1j) ** l * p.projector(i, size) * Y[l])
-            for i, l in enumerate(p.l)
-        ]
-    for x, p in zip(c.places, c.kinds):
-        phase = np.exp(-2j * np.pi * (m + k) @ x)
-        for l in sorted(set(p.l)):
-            mine = [f for l_, _, f in shapes[id(p)] if l_ == l]
-            for n in range(2 * l + 1):
-                columns += [f[n] * phase for f in mine]
-            blocks.append(p.strengths(l, c.spinor))
-    if not columns:
-        return np.zeros((len(m), 0), complex), np.zeros((0, 0))
-    return np.array(columns).T, assembled(blocks, c.spinor)
-
-
-def assembled(blocks, spinor):
-    """The strengths of all projectors from those of each atom and angular momentum. For spinors every block is [spin and projector, spin and
-    projector], and so is the whole."""
-    if not spinor:
-        return scipy.linalg.block_diag(*blocks)
-    quarters = [[[b.reshape(2, len(b) // 2, 2, -1)[i, :, j] for b in blocks] for j in (0, 1)] for i in (0, 1)]
-    return np.block([[scipy.linalg.block_diag(*q) for q in row] for row in quarters])
-
-
-def orthonormal(x):
+def orthonormal(x, team=ALONE):
     """The same space from vectors of length 1 at right angles, by a Cholesky factorisation: many times faster than the usual QR."""
     try:
-        c = np.linalg.cholesky(x.conj().T @ x)
-        return divide_right(x, c)
+        c = np.linalg.cholesky(team.overlap(x, x))
+        return team.rows(lambda part: divide_right(part, c), x)
     except np.linalg.LinAlgError:  # some of them nearly depend on each other
         return np.linalg.qr(x)[0]
 
@@ -408,53 +336,107 @@ def above(point, held, start, n, tol):
     return e[filled:], x[:, filled:].astype(point.thin_kind)
 
 
+class Space:
+    """Vectors V at right angles to each other, their products W with H, and the matrix h = V^+ W, in memory that has room for more of them."""
+
+    def __init__(self, room, V, W, team):
+        self.team, self.count = team, 0
+        self.V, self.W = (np.empty((len(V), room), V.dtype, order='F') for _ in range(2))
+        self.h = np.zeros((room, room), V.dtype)
+        self.set(V, W, team.overlap(V, W))
+
+    def set(self, V, W, h):
+        self.count = n = V.shape[1]
+        self.V[:, :n], self.W[:, :n], self.h[:n, :n] = V, W, h
+
+    def add(self, t, w):
+        """More vectors t with their products w."""
+        n, m = self.count, self.count + t.shape[1]
+        # from the products of the older ones, not from that of the new ones: its rounding error would stay in the residuals for good
+        side = self.team.overlap(self.W[:, :n], t)
+        self.h[:n, n:m], self.h[n:m, :n], self.h[n:m, n:m] = side, side.conj().T, self.team.overlap(t, w)
+        self.V[:, n:m], self.W[:, n:m], self.count = t, w, m
+
+    def levels(self):
+        """(energies, vectors in terms of V)"""
+        e, y = np.linalg.eigh(self.h[: self.count, : self.count])
+        return e, y.astype(self.V.dtype)
+
+    def states(self, y):
+        return self.team.times(self.V[:, : self.count], y)
+
+    def products(self, y):
+        return self.team.times(self.W[:, : self.count], y)
+
+    def without(self, t):
+        """t less its part in this space."""
+        V = self.V[:, : self.count]
+        return t - self.team.times(V, self.team.overlap(V, t))
+
+
 def search(product, point, n, start, limit, rounds, held=None):
     """One stage of lowest(): (energies, states, products, whether every residual is below the limit). product: H x for the states to start from; the
     corrections always get the one in single precision. held: states that H leaves among themselves; the search stays at right angles to them."""
-    kind, products = start.dtype, 0
-    exact = kind == point.kind
-    V, W = None, None
+    kind, team, products = start.dtype, point.team, 0
+    exact, space = kind == point.kind, None
 
     def free(x):
-        return x if held is None else x - held @ (held.conj().T @ x)
+        return x if held is None else x - team.times(held, team.overlap(held, x))
+
+    def residuals(which):
+        """H x - e x for these states, and their lengths."""
+        r = space.products(y[:, which])
+        r -= space.states(y[:, which]) * e[which].astype(r.real.dtype)
+        r = free(r)
+        return r, np.linalg.norm(r, axis=0)
+
+    def corrections(r, energies):
+        """The residuals over an estimate of H - e (Teter, Payne and Allan), as vectors of length 1."""
+        real = r.real.dtype.type
+        shape, levels = (point.diagonal / SCALE).astype(real)[:, None], (energies / SCALE).astype(real)
+        many = max(1, SMALL // len(r))  # columns that fit into the fast memory
+
+        def of(i):
+            z = shape - levels[i : i + many]
+            x = r[:, i : i + many] / (0.5 * (1 + z + np.sqrt(1 + (z - 1) ** 2)))
+            x /= np.linalg.norm(x, axis=0)
+            return x
+
+        return np.hstack(list(team(of, range(0, len(levels), many))))
 
     for _ in range(rounds):
-        if V is None:
-            V = orthonormal(free(start))
+        if space is None:
+            V = orthonormal(free(start), team)
             if held is not None:  # where little is left of a vector, the rounding errors in it count
-                V = orthonormal(free(V))
-            W, grown = product(V), False
+                V = orthonormal(free(V), team)
+            space, which, grown = Space(max(5 * n, V.shape[1]), V, product(V), team), np.arange(n), False
             products += V.shape[1]
-            h = V.conj().T @ W
-        e, y = np.linalg.eigh(h)
-        y = y.astype(kind)
-        x = V @ y[:, : n + spare(n)]
-        r = free(W @ y[:, :n] - x[:, :n] * e[:n].astype(kind))
-        size = np.linalg.norm(r, axis=0)
+        e, y = space.levels()
+        r, size = residuals(which)
         if not grown:  # an exact product: the rounding errors of the corrections that follow allow some seven digits from here
             floor = 1e-4 * size.max() if exact else 0.0
         todo = np.flatnonzero(size > max(limit, floor))
+        if not len(todo) and len(which) < n:  # those that were finished before have moved a little, too
+            which = np.arange(n)
+            r, size = residuals(which)
+            todo = np.flatnonzero(size > max(limit, floor))
         if not len(todo):
+            x = space.states(y[:, : n + spare(n)])
             if not grown or floor <= limit:
                 return e, x, products, True
-            start, V = x, None
+            start, space = x, None
             continue
-        if V.shape[1] + len(todo) > 5 * n:
-            V, W, h = V @ y[:, : 2 * n], W @ y[:, : 2 * n], np.diag(e[: 2 * n]).astype(kind)
-        z = (point.diagonal[:, None] - e[todo]) / SCALE
-        t = (r[:, todo] / (0.5 * (1 + z + np.sqrt(1 + (z - 1) ** 2)))).astype(kind)
-        t /= np.linalg.norm(t, axis=0)
+        which = which[todo]
+        if space.count + len(todo) > 5 * n:
+            space.set(space.states(y[:, : 2 * n]), space.products(y[:, : 2 * n]), np.diag(e[: 2 * n]))
+        t = corrections(r[:, todo], e[which])
         for _ in range(2):
-            t = free(t)
-            t -= V @ (V.conj().T @ t)
-            t = orthonormal(t)
+            t = orthonormal(space.without(free(t)), team)
         w = point.single(t.astype(point.thin_kind)).astype(kind)
         products += len(todo)
-        # from the product of the older states, not from that of the corrections: its rounding error would stay in the residual for good
-        side = W.conj().T @ t
-        h = np.block([[h, side], [side.conj().T, t.conj().T @ w]])
-        V, W, grown = np.hstack([V, t]), np.hstack([W, w]), True
-    return e, x, products, False
+        space.add(t, w)
+        grown = True
+    return e, space.states(y[:, : n + spare(n)]), products, False
 
 
 class Mixer:
@@ -527,21 +509,25 @@ class Mixer:
             keep = [i for i, x in enumerate(errors) if x <= self.forget * min(errors) or i == len(errors) - 1]
             self.old, self.change = [self.old[i] for i in keep], [self.change[i] for i in keep]
         n = len(self.old)
-        A = np.array([[np.vdot(a * self.weight, b).real for b in self.change] for a in self.change])
+        parts = (np.array(self.change) * np.sqrt(self.weight)).view(
+            float
+        )  # complex numbers as pairs of real ones
+        A = parts @ parts.T
         scale = np.sqrt(np.maximum(A.diagonal(), 1e-300))
         M = np.ones((n + 1, n + 1))
         M[:n, :n], M[n, n] = A / scale[:, None] / scale, 0
         M[n, :n] = M[:n, n] = 1 / scale
         c = np.linalg.lstsq(M, np.eye(n + 1)[n], rcond=1e-14)[0][:n] / scale
         step = self.step * (FIRST / SHARE if n == 1 else 1)
-        return sum(x * (r + step * d) for x, r, d in zip(c, self.old, self.change))
+        return c @ np.array(self.old) + step * (c @ np.array(self.change))
 
 
 class Energy:
     """The parts of the energy that depend on the density, and the potential that follows from it."""
 
-    def __init__(self, crystal, functional='PBE'):
+    def __init__(self, crystal, functional='PBE', team=ALONE):
         c = self.crystal = crystal
+        self.team = team
         self.functional = functionals.functional(functional) if isinstance(functional, str) else functional
         self.local = c.from_atoms('local')
         self.core = c.from_atoms('core')
@@ -552,17 +538,16 @@ class Energy:
     def _exchange_correlation(self, rho):
         """(energy of the cell, potential V(G) on the density, W(G) on the density of the kinetic energy or None). The density is known exactly at
         the points of any grid. The integral over a functional of it is not, and some functionals need more points for it than others."""
-        c = self.crystal
+        c, team = self.crystal, self.team
         total = rho[0] + self.core
         E, V, W = 0.0, np.zeros(len(total), complex), None
         for f, grid in self.pieces:
-            slope = np.array([c.real(1j * g * total, grid) for g in c.G.T])
+            n, *slope = team(lambda g: c.real(total if g is None else 1j * g * total, grid), (None, *c.G.T))  # noqa: B023
             tau = c.real(rho[1] + self.core_kinetic, grid) if f.tau else None
-            e, by_n, by_s, by_t = f(c.real(total, grid), (slope**2).sum(axis=0), tau, c.cell)
+            e, by_n, by_s, by_t = f(n, sum(s**2 for s in slope), tau, c.cell, team)
             E += c.volume * e.mean()
-            V += c.waves(by_n)
-            for g, s in zip(c.G.T, slope):
-                V -= 1j * g * c.waves(2 * by_s * s)
+            by_slope = team(lambda g, s: -1j * g * c.waves(2 * by_s * s), c.G.T, slope)  # noqa: B023
+            V += c.waves(by_n) + sum(by_slope)
             if by_t is not None:
                 W = c.waves(by_t) if W is None else W + c.waves(by_t)
         return E, V, W
@@ -583,14 +568,19 @@ class Energy:
 
 def density_of(point, states, weights):
     """sum w |psi|^2 on the grid of the momentum. With an inversion centre only the even part of it is right: the symmetries take care of the rest."""
-    out = np.zeros([point.size[i] for i in (2, 0, 1)], np.float32)
     use = weights > 1e-12
-    change = point.transform(True)
-    states = (point.own(states[:, use]) * np.sqrt(weights[use])).astype(point.thin_kind)
-    for _, _, x in pairs(halves(states, len(point.m))):
-        y = change.grid(point.twins.waves(x) if point.twins else x)
-        out += y.real**2 + y.imag**2
-    return out.transpose(1, 2, 0) / point.crystal.volume
+    change, team = point.transform(True), point.team
+    states = halves((point.own(states[:, use]) * np.sqrt(weights[use])).astype(point.thin_kind), len(point.m))
+
+    def of_some(r):
+        out = np.zeros([point.size[i] for i in (2, 0, 1)], np.float32)
+        for _, _, x in pairs(states[:, r[0] : r[1]]):
+            y = change.grid(point.twins.waves(x) if point.twins else x)
+            out += y.real**2 + y.imag**2
+        return out
+
+    parts = [(0, states.shape[1])] if states.size < SMALL else team.ranges(states.shape[1], 2)
+    return sum(team(of_some, parts)).transpose(1, 2, 0) / point.crystal.volume
 
 
 def kinetic_of(point, states, weights):
@@ -683,6 +673,13 @@ def even_gas(crystal, rho):
     return c.waves(0.3 * (3 * np.pi**2) ** (2 / 3) * n ** (5 / 3) + slopes / (72 * n))
 
 
+def kept(crystal, count):
+    """Which projectors of this many momenta there is room for: those in single and in double precision, the first alone, or none."""
+    waves, numbers = len(crystal.m) / 8, sum(2 * l + 1 for p in crystal.kinds for l in p.l)
+    size = 8 * waves * numbers * count
+    return BOTH if 3 * size < ROOM else (True,) if size < ROOM else ()
+
+
 def ground_state(
     crystal,
     size,
@@ -695,7 +692,7 @@ def ground_state(
     rounds=60,
     log=None,
     before=None,
-    each=map,
+    each=ALONE,
     kinetic=False,
     pull=(0.0, 0.0),
     fock=None,
@@ -707,18 +704,18 @@ def ground_state(
 
     tol: electrostatic energy of the last change of the density (Hartree). log(step, energy, change of the density, products with H): called after
     every step. before: the result for a similar crystal to start from (see carried), or the History of several; without it the free atoms. look: the
-    states to start from may lack one whose symmetry none of them has, so look for it. each: works like map; one that runs
-    in several threads makes use of several processors. kinetic: also return the density of the kinetic energy, which functionals that need it use
-    anyway. pull: energy of the attraction between the atoms that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact
-    exchange, add: a constant energy that goes with them. twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its
-    parts, the bands [k, band], the momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
+    states to start from may lack one whose symmetry none of them has, so look for it. each: the Team that shares the
+    work. kinetic: also return the density of the kinetic energy, which functionals that need it use anyway. pull: energy of the attraction between
+    the atoms that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact exchange, add: a constant energy that goes with
+    them. twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its parts, the bands [k, band],
+    the momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
     c = crystal
     k, w = c.kpoints(size, shift)
     shells = c.shells  # those with a Hubbard U; held: their occupations
-    points = [Momentum(c, x, twins=twins) for x in k]
+    points = [Momentum(c, x, twins=twins, team=each, kept=kept(c, len(k))) for x in k]
     filled = int(math.ceil(c.electrons / c.holds - 1e-9))
     bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
-    energy = Energy(c, functional)
+    energy = Energy(c, functional, each)
     starts, error = [None] * len(k), 1e-2
     if before is None:
         rho, tau, held = c.from_atoms('density'), None, shells.free() if shells else np.zeros(0)
@@ -726,9 +723,8 @@ def ground_state(
         rho, tau, held, starts, expected = (
             (*carried(c, points, before), None) if isinstance(before, dict) else before.start(c, points, each)
         )
-        if (
-            expected is not None
-        ):  # the states need not be better than the density, nor worse than the last step wants them
+        if expected is not None:
+            # the states need not be better than the density, nor worse than the last step wants them
             error = max(expected, NEAR**2 * tol)
     rho = c.symmetrise(rho)
     if shells:
@@ -740,7 +736,7 @@ def ground_state(
     def on_grid(count, f):
         """Sum over all states, [plane wave]. count: density_of or kinetic_of."""
         boxes = {}  # one for each size of grid
-        for p, box in zip(points, each(count, points, states, w[:, None] * f)):
+        for p, box in zip(points, each.momenta(count, points, states, w[:, None] * f)):
             boxes[p.size] = boxes.get(p.size, 0.0) + box.astype(float)
         return c.symmetrise(sum(c.waves(box) for box in boxes.values()))
 
@@ -791,7 +787,7 @@ def ground_state(
             p.forget()
             return found
 
-        e, starts, products = zip(*each(states_at, points, starts, fock or [None] * len(k)))
+        e, starts, products = zip(*each.momenta(states_at, points, starts, fock or [None] * len(k)))
         states = [x[:, :bands] for x in starts]
         e, bound = np.array(e), 2 * limit + reach(V, W, U)
         if levels is not None and np.abs(e - levels).max() > bound:
@@ -822,6 +818,7 @@ def ground_state(
     single -= inside(V, W, U, new, new_held)
     parts, V_new, W_new, U_new = of_density(new, new_held)
     total = single + sum(parts.values()) + c.ewald + extra + pull[0] + add
+    starts = [p.waves(x) for p, x in zip(points, starts)]
     return {
         'energy': total,
         'parts': {'single': single, **parts, 'ions': c.ewald, 'smearing': extra, 'dispersion': pull[0]},
@@ -844,8 +841,8 @@ def ground_state(
         'energy_of': energy,
         'steps': step + 1,
         'converged': error < tol,
-        'states': [p.waves(x) for p, x in zip(points, states)],
-        'starts': [p.waves(x) for p, x in zip(points, starts)],
+        'states': [x[:, :bands] for x in starts],
+        'starts': starts,
         'points': points,
         'waves': [p.m for p in points],
         'crystal': c,

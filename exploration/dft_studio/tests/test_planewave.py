@@ -379,22 +379,68 @@ def test_simpson(n):
 def test_uniform_gas():
     """At a density of rs = 2 the correlation energy is -0.0448 Ha (Perdew and Wang 1992, table I: Ceperley and Alder's -0.0448)."""
     n = 3 / (4 * np.pi * 2.0**3)
-    assert F.perdew_wang(n) == pytest.approx(-0.0448, abs=1e-4)
+    correlation = F.perdew_wang(n ** (1 / 3))[0]
+    assert correlation == pytest.approx(-0.0448, abs=1e-4)
     e, v, s, _ = F.functional('LDA')(np.array([n]), np.array([0.0]))
-    assert e[0] / n == pytest.approx(-0.458165 / 2 + F.perdew_wang(n), abs=1e-6) and s[0] == 0
+    assert e[0] / n == pytest.approx(-0.458165 / 2 + correlation, abs=1e-6) and s[0] == 0
 
 
-@pytest.mark.parametrize('name', [x for x in F.FUNCTIONALS if x != 'LDA'])
-def test_derivatives_of_a_functional(name):
-    f, n, s = F.FUNCTIONALS[name], np.array([0.03, 0.2]), np.array([0.001, 0.1])
-    e, v, w, _ = F.functional(name)(n, s)
-    assert np.allclose(v, (f(n * (1 + 1e-5), s) - f(n * (1 - 1e-5), s)) / (2e-5 * n), rtol=1e-6)
-    assert np.allclose(w, (f(n, s * (1 + 1e-5)) - f(n, s * (1 - 1e-5))) / (2e-5 * s), rtol=1e-6)
-    # without a slope the electron gas is left, less the share of its exchange that is computed exactly
-    even = F.lda(n, 0 * s) + F.SHARES.get(name, [0])[0] * 0.75 * (3 / np.pi) ** (1 / 3) * n ** (4 / 3)
-    if name == 'EXX':  # has no correlation
-        even = 0 * n
-    assert F.functional(name)(n, 0 * s)[0] == pytest.approx(even, rel=1e-9, abs=1e-15)
+def of_the_papers(name, n, sigma):
+    """The energy per volume as Perdew, Burke and Ernzerhof, and Hammer, Hansen and Norskov, write it, also for complex numbers."""
+    a, a1, b1, b2, b3, b4 = 0.031091, 0.21370, 7.5957, 3.5876, 1.6382, 0.49294
+    r = (3 / (4 * np.pi * n)) ** (1 / 3)
+    ec = -2 * a * (1 + a1 * r) * np.log(1 + 1 / (2 * a * (b1 * r**0.5 + b2 * r + b3 * r**1.5 + b4 * r**2)))
+    even = -0.75 * (3 / np.pi) ** (1 / 3) * n ** (4 / 3)
+    if name == 'LDA':
+        return even + n * ec
+    beta, kappa, mu = 0.06672455060314922, 0.804, 0.06672455060314922 * np.pi**2 / 3
+    beta, kappa, mu = {'PBEsol': (0.046, 0.804, 10 / 81), 'revPBE': (beta, 1.245, mu)}.get(
+        name, (beta, kappa, mu)
+    )
+    gamma, k = (1 - np.log(2)) / np.pi**2, (3 * np.pi**2 * n) ** (1 / 3)
+    s2, t2 = sigma / (2 * k * n) ** 2, sigma / (2 * (4 * k / np.pi) ** 0.5 * n) ** 2
+    F = (
+        1 + kappa * (1 - np.exp(-mu * s2 / kappa))
+        if name == 'RPBE'
+        else 1 + kappa - kappa / (1 + mu * s2 / kappa)
+    )
+    A = beta / gamma / (np.exp(-ec / gamma) - 1)
+    H = gamma * np.log(1 + beta / gamma * t2 * (1 + A * t2) / (1 + A * t2 + A**2 * t2**2))
+    return (0.75 if name == 'PBE0' else 1) * even * F + n * (ec + H)
+
+
+@pytest.mark.parametrize('name', [x for x in F.FUNCTIONALS if x != 'EXX'])
+def test_functionals_and_their_derivatives(name, monkeypatch):
+    """Against the papers. The derivative as the imaginary part of f(x + ih) / h has no rounding error, however small h is."""
+    n, s = (x.ravel() for x in np.meshgrid(10 ** np.linspace(-9, 2, 60), np.linspace(0, 6, 40)[1:] ** 2))
+    sigma, h = s * (2 * (3 * np.pi**2 * n) ** (1 / 3) * n) ** 2, 1e-30
+    e, v, w, none = F.functional(name)(n, sigma)
+    true = of_the_papers(name, n, sigma)
+    assert none is None and np.allclose(e, true, rtol=1e-11, atol=0)
+    assert np.allclose(
+        n * v, n * of_the_papers(name, n + 1j * h, sigma).imag / h, rtol=0, atol=1e-11 * np.abs(true)
+    )
+    # sigma is tiny where the density is: the step must be smaller than that
+    by = of_the_papers(name, n + 0j, sigma * (1 + 1j * h)).imag / h
+    assert np.allclose(sigma * w, by, rtol=0, atol=1e-11 * np.abs(true))
+    # the shape of the arrays and their length do not matter, and an empty place gives nothing
+    many = np.tile(n, 4)
+    many[::7] = 0
+    monkeypatch.setattr(F, 'PIECE', 1000)
+    again = F.functional(name)(many.reshape(8, -1), np.tile(sigma, 4).reshape(8, -1))[0].ravel()
+    assert np.allclose(again, np.where(many > 0, np.tile(e, 4), 0), rtol=1e-14, atol=0)
+
+
+def test_a_functional_without_a_slope():
+    """The electron gas is left, less the share of its exchange that is computed exactly."""
+    n = np.array([0.03, 0.2])
+    for name, (share, *_) in {
+        **dict.fromkeys(('PBE', 'PBEsol', 'revPBE', 'RPBE'), (0,)),
+        'PBE0': (0.25,),
+    }.items():
+        even = F.functional('LDA')(n, 0 * n)[0] + share * 0.75 * (3 / np.pi) ** (1 / 3) * n ** (4 / 3)
+        assert F.functional(name)(n, 0 * n)[0] == pytest.approx(even, rel=1e-9)
+    assert not np.any(F.functional('EXX')(n, n)[:3])
 
 
 def test_filling():

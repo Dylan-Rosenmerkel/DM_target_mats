@@ -10,7 +10,7 @@ from studio.planewave.crystal import BOHR, HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.history import SETTINGS, STEEP, STRAINED, USUAL, History, Rooms, lessons, weights
 from studio.planewave.pseudo import Pseudo
-from studio.planewave.scf import carried, ground_state, onto
+from studio.planewave.scf import carried, ground_state
 
 CELL = 10.26 / 2 * np.array([[0, 1, 1], [1, 0, 1], [1, 1, 0]], float)
 FCC = CELL * BOHR
@@ -108,12 +108,8 @@ def test_a_centre_that_moves(calculation):
         centres.append(c.moved)
         kinetic = 0.0  # and the projectors, from the states themselves
         for p, x, w, f in zip(r['points'], r['states'], r['weights'], r['occupations']):
-            y = onto(p.B, x)
-            kinetic += (
-                w
-                * f
-                @ ((p.kinetic[:, None] * abs(x) ** 2).sum(axis=0) + (y.conj() * (p.D @ y)).sum(axis=0).real)
-            )
+            kinetic += w * f @ (p.kinetic[:, None] * abs(x) ** 2).sum(axis=0)
+            kinetic += p.projectors.energy(x * np.sqrt(w * f))
         assert r['parts']['single'] == pytest.approx(kinetic, abs=2e-6 * EV)
     assert np.abs(np.diff(centres, axis=0)).max() > 1e-3
     fresh = calculation(accuracy=1e-10, **given)

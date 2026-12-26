@@ -17,8 +17,9 @@ from .crystal import HARTREE
 from .hubbard import Anywhere
 from .lapack import lowest_eigenpairs
 from .polynomials import powers, terms
+from .projectors import assembled, halves, joined, onto, out_of
 from .pseudo import harmonics
-from .scf import Momentum, assembled, halves, joined, lowest, onto, out_of
+from .scf import Momentum, lowest
 
 TOGETHER = 16  # momenta for which solve() mixes its matrices in one go
 LOSS = 1e-5  # singular values below this share of a state are left out

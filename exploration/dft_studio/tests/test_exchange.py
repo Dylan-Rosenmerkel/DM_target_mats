@@ -4,7 +4,6 @@ cutoff and momenta, with a plain sum over them."""
 import itertools
 import json
 import os
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pseudo_files
@@ -23,6 +22,7 @@ from studio.planewave.pseudo import Pseudo
 from studio.planewave.reduced import Reduced, Wedge
 from studio.planewave.scf import START, Momentum, ground_state, lowest
 from studio.planewave.stress import strained, stress
+from studio.planewave.team import Team
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, 'planewave_reference.json'), encoding='utf-8') as f:
@@ -60,8 +60,7 @@ def diamond(p, cutoff=8.0, scale=1.0, **more):
 def test_agrees_with_quantum_espresso(silicon, coupled, spinor):
     want = REFERENCE['PBE0 with spin-orbit coupling' if spinor else 'PBE0']
     c = shape(coupled if spinor else silicon, spinor=spinor)
-    with ThreadPoolExecutor(2) as pool:
-        r = ground_state_with_exchange(c, (2, 2, 2), PBE0, tol=3e-10, average=False, each=pool.map)
+    r = ground_state_with_exchange(c, (2, 2, 2), PBE0, tol=3e-10, average=False, each=Team(2))
     assert r['converged'] and len(r['k']) == want['points']
     assert r['energy'] == pytest.approx(want['energy'], abs=0.02 * MEV)
     assert np.allclose(np.sort(r['bands'].ravel())[::3], want['bands'], rtol=0, atol=0.1 * MEV)
@@ -73,10 +72,9 @@ def test_a_quarter_of_exact_exchange():
     rho, sigma = np.array([1e-3, 0.02, 0.4]), np.array([1e-7, 1e-4, 0.3])
     whole, mixed = F.functional('PBE'), PBE0
     assert whole.share is None and mixed.share == (0.25, 0, 0)
-    x = [f(rho, sigma)[0] - F.lda(rho, sigma) for f in (whole, mixed)]
     s2 = sigma / (2 * (3 * np.pi**2 * rho) ** (1 / 3) * rho) ** 2
-    exchange_ = F.CX * rho ** (4 / 3) * F.enhancement('pbe')(s2)
-    assert np.allclose(x[0] - x[1], 0.25 * exchange_, rtol=1e-12)
+    exchange_ = -0.75 * (3 / np.pi) ** (1 / 3) * rho ** (4 / 3) * F.enhancement('pbe')(s2)[0]
+    assert np.allclose(whole(rho, sigma)[0] - mixed(rho, sigma)[0], 0.25 * exchange_, rtol=1e-12)
     assert not np.any(F.functional('EXX')(rho, sigma)[:3]) and F.functional('EXX').share == (1, 0, 0)
 
 
@@ -304,30 +302,28 @@ def test_products_from_a_few_points(coupled):
 )
 def test_bands_at_momenta_that_were_not_in_the_grid(silicon, coupled, name, spinor):
     c = diamond(coupled if spinor else silicon, spinor=spinor)
-    with ThreadPoolExecutor(2) as pool:
-        r = ground_state_with_exchange(c, (2, 2, 2), F.functional(name), tol=1e-8, each=pool.map)
-        n = r['states'][0].shape[1] * 5 // 4
-        b = Reduced(
-            c, r['V'], n, seeds=r['exchange'].inside(Wedge(c), r['points'], r['states']), each=pool.map
-        )
-        b.exchange(r['exchange'], goal=1e-7)
-        near = 4 if name == 'EXX' else 1  # meV: four times the exchange, four times the error
-        images = r['exchange'].inside(b.wedge, r['points'], r['states'])
-        for p, x, fock, image in zip(r['points'], r['states'], r['fock'], images):
-            true = -(np.abs(fock.conj().T @ x) ** 2).sum(axis=0)
-            assert np.allclose(b.exchange_of(b.wedge(p.k)[0], *image), true, rtol=0, atol=0.3 * near * MEV)
-        for k in b.wedge(np.array([[0.13, 0.31, 0.02], [0.5, 0.5, 0]])):
-            p = Momentum(c, k)
-            p.set(r['V'])
-            true = states_at(r['exchange'], p, n, lowest(p, n, tol=1e-5)[1], 1e-7)[0]
-            assert np.allclose(b.solve(k[None])[0], true, rtol=0, atol=1.6 * near * MEV)
-        # and their slopes
-        k, h = np.array([0.13, 0.31, 0.02]), 1e-4
-        k = b.wedge(k)[0]
-        v = b.solve(k[None], slopes=True, common=True, fold=False)[1][0, 0]
-        way = np.linalg.inv(c.reciprocal)
-        ends = [b.solve((k + s * h * way)[:3], common=True, fold=False)[:, 0] for s in (1, -1)]
-        assert np.allclose((ends[0] - ends[1]) / (2 * h), v, atol=2e-5)
+    each = Team(2)
+    r = ground_state_with_exchange(c, (2, 2, 2), F.functional(name), tol=1e-8, each=each)
+    n = r['states'][0].shape[1] * 5 // 4
+    b = Reduced(c, r['V'], n, seeds=r['exchange'].inside(Wedge(c), r['points'], r['states']), each=each)
+    b.exchange(r['exchange'], goal=1e-7)
+    near = 4 if name == 'EXX' else 1  # meV: four times the exchange, four times the error
+    images = r['exchange'].inside(b.wedge, r['points'], r['states'])
+    for p, x, fock, image in zip(r['points'], r['states'], r['fock'], images):
+        true = -(np.abs(fock.conj().T @ x) ** 2).sum(axis=0)
+        assert np.allclose(b.exchange_of(b.wedge(p.k)[0], *image), true, rtol=0, atol=0.3 * near * MEV)
+    for k in b.wedge(np.array([[0.13, 0.31, 0.02], [0.5, 0.5, 0]])):
+        p = Momentum(c, k)
+        p.set(r['V'])
+        true = states_at(r['exchange'], p, n, lowest(p, n, tol=1e-5)[1], 1e-7)[0]
+        assert np.allclose(b.solve(k[None])[0], true, rtol=0, atol=1.6 * near * MEV)
+    # and their slopes
+    k, h = np.array([0.13, 0.31, 0.02]), 1e-4
+    k = b.wedge(k)[0]
+    v = b.solve(k[None], slopes=True, common=True, fold=False)[1][0, 0]
+    way = np.linalg.inv(c.reciprocal)
+    ends = [b.solve((k + s * h * way)[:3], common=True, fold=False)[:, 0] for s in (1, -1)]
+    assert np.allclose((ends[0] - ends[1]) / (2 * h), v, atol=2e-5)
 
 
 def test_forces_and_stress_are_slopes_of_the_energy(silicon):

@@ -4,7 +4,6 @@ import json
 import math
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -32,6 +31,7 @@ from .scf import (
     lowest,
 )
 from .stress import VOIGT, missing, stress
+from .team import Team
 
 BIN = 0.01  # eV: steps of the density of states
 PARTS = 6  # each cell of the mesh is divided this often along every direction for the density of states
@@ -92,7 +92,7 @@ class Calculation:
         self.odd = abs(self.electrons / 2 - round(self.electrons / 2)) > 1e-9
         self.metal = self.odd  # what the last cycle found; a gap is what is tried first
         self.cores = cores
-        self.each = ThreadPoolExecutor(cores).map if cores > 1 else map
+        self.each = Team(cores)
         self.started, self.results, self.cycles = time.time(), {}, 0
         self.past = History(1 if self.hybrid else ROOM)
         self.rooms, self.tops = (
@@ -245,7 +245,7 @@ class Calculation:
             r['starts'][i] = np.hstack([x[:, :filled], p.waves(more)])  # good for the next search, too
             return e[0]
 
-        level = np.array(list(self.each(empty, look)))
+        level = np.array(list(self.each.momenta(empty, look)))
         if self.hybrid:
             # That was in the exchange between the filled states alone. The rest of it lowers the empty ones, by about as much at every momentum
             best, shift = np.inf, None

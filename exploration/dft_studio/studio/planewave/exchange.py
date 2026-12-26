@@ -23,6 +23,7 @@ from .crystal import good_size
 from .lapack import divide_right
 from .products import Grid, overlap
 from .pseudo import spin_turn
+from .team import ALONE
 
 FINE = 7  # odd: points along each direction of the cell over which v is averaged
 COARSE = 1e-6  # Hartree: how far a cycle in a fixed exchange goes at first
@@ -423,7 +424,7 @@ def ground_state_with_exchange(
     log=None,
     tell=None,
     before=None,
-    each=map,
+    each=ALONE,
     average=True,
     **more,
 ):

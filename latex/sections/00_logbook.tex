@@ -2,6 +2,24 @@
 \textit{Newest entries first. Each entry states the result, how we got it, and where the
 files are.}
 
+\subsection*{2026-12-26 -- Exploration: large cells and molecules in our plane-wave program}
+\textbf{Question.} A large cell or a molecule has one momentum, and our program (the built-in engine of DFT Studio, \texttt{studio/planewave/}) shared its work only between momenta. So it used one processor there, and it kept all projectors of the atoms in memory: vibrations of MgO in a cell of 128 atoms ran out of 16~GB. What does it take to repair both?\\
+\textbf{What changed.} (i) The work on one momentum is divided: states among threads for the product with $H$, plane waves for the products of matrices (\texttt{team.py}). (ii) The projectors $\langle\mathbf k+\mathbf G|\beta\rangle$ are a few functions per element times one phase per atom. They stay in memory while there is room, then only in single precision, and beyond that they are made when they are needed (\texttt{projectors.py}). Making them anew costs 7\,\% of the time for 16 atoms of AlAs. (iii) LDA, PBE, PBEsol, revPBE and RPBE have their derivatives written out in real numbers instead of a complex step: 0.08 instead of 0.62~s for $10^6$ points, equal to $4\times10^{-13}$. (iv) Fourier transforms of real functions use half of the waves.\\
+\textbf{Result.} Ground state and forces at zero momentum, atoms displaced at random by 0.02~\AA{}, the same pseudopotentials and cutoffs in Quantum ESPRESSO 7.6 (seconds):
+\begin{center}\begin{tabular}{lcccccc}\hline
+ & cutoff (eV) & processors & before & now & \texttt{pw.x} & $\Delta E$ (meV/atom)\\\hline
+Si$_{64}$ & 408 & 1 & 48 & 37 & 41 & 0.001\\
+Si$_{64}$ & 408 & 4 & 48 & 16 & 13 & 0.001\\
+C$_6$H$_6$ & 900 & 1 & 38 & 18 & 19 & 0.010\\
+C$_6$H$_6$ & 900 & 4 & 38 & 11 & 8 & 0.010\\
+Mg$_{27}$O$_{27}$ & 900 & 1 & 84 & 71 & 71 & 0.009\\
+Mg$_{27}$O$_{27}$ & 900 & 4 & 84 & 30 & 26 & 0.009\\
+Si$_{128}$ & 408 & 4 & -- & 100 & 102 & 0.001\\\hline
+\end{tabular}\end{center}
+$\Delta E$ is the difference of the total energies of the two programs. ``Before'' with four processors is the time with one, since more had no effect. Repeated runs differ by about 5\,\%. Largest memory: vibrations of silicon with 16 atoms 5.5 $\to$ 2.7~GB, AlAs with 16 atoms at 600~eV 3.2 $\to$ 2.0~GB.\\
+\textbf{Checks.} The projectors against $\sum B D B^+$ written out from its definition, for real, complex and spinor states and with a Hubbard $U$; one against four threads; every function that goes into a real transform is the transform of a real one (23\,791 calls in the test suite, difference below $10^{-10}$).\\
+\textbf{Still open.} Small crystals gain nothing from more processors: the energy--volume curve of MgO takes 18~s on one and on four. Each step of the program then lasts microseconds, and the threads wait for the lock of Python 50\,000 times per second. Separate processes for the momenta would avoid that.\\
+
 \subsection*{2026-12-26 -- Exploration: our plane-wave program learns from earlier geometries}
 \textbf{Question.} In motion, relaxation or an energy--volume curve the atoms of one geometry stand close to those of the last. How little work is then enough for the same accuracy? The program is the built-in engine of DFT Studio (\texttt{studio/planewave/history.py}).\\
 \textbf{What it does.} (i) What the crystal changes about the density of its free atoms is a smooth function of the nuclear positions. A Gaussian process through the last eight geometries predicts it for the next one, as a sum of the known ones with weights that add up to 1. The projector on the filled states is predicted in the same way. Of twenty settings (range and noise) the process takes the one that would have predicted the last three geometries best. (ii) The self-consistent cycle learns how the electrons answer to a change of the density (pairs of changes in and out, as in Anderson and Broyden mixing). These pairs now stay for the next geometry. (iii) The empty states are looked at again only where the atoms can have moved far enough to close the gap, from the largest rate we saw (36~eV/\AA{} in diamond). (iv) At momenta with $2\mathbf k$ equal to a reciprocal vector, time reversal allows real states in terms of cosines and sines, at half the cost.\\

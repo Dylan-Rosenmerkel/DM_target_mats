@@ -190,6 +190,10 @@ What was checked, and against what:
 - Atoms that move (`planewave/history.py`): the next cycle starts from a prediction out of the last eight arrangements. Along the same path at 600 K,
   against forces converged to 1e-10 eV per atom, 8 atoms of silicon take 1.30 s per step instead of 3.22 s (error of the forces 0.038 instead of
   0.041 meV/Å), and 8 atoms of MgO 1.52 s instead of 4.43 s (0.20 instead of 0.74 meV/Å), on one core.
+- Large cells and molecules (`planewave/team.py`, `planewave/projectors.py`): a cell with one or two momenta divides the work on each of them among the
+  processors, and projectors that find no room in memory are made when they are needed. Ground state and forces at zero momentum against pw.x with
+  the same files and cutoffs, in seconds: 64 atoms of silicon 37 / 41 on one core and 16 / 13 on four, 54 atoms of MgO 71 / 71 and 30 / 26, benzene
+  18 / 19 and 11 / 8, 128 atoms of silicon 100 / 102 on four. The total energies agree to 0.001 to 0.010 meV per atom.
 - rVV10 has its own implementation (`planewave/distant.py`), with the kernel in closed form instead of a table. It differs from pw.x by 0.25 meV per atom
   in silicon and 0.17 in GaAs, bands by 0.2 meV. In silicon 0.17 meV of that come from the 20 values of q between which pw.x interpolates and 0.09 from its
   table, which ends at 100 bohr: with the same choices the two agree within 0.02 meV. The partners PBE+rVV10L, SCAN+rVV10 and r2SCAN+rVV10 use the constants

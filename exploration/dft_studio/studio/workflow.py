@@ -1163,8 +1163,8 @@ def strained(at):
 
 
 def builtin_time(at, p, goal, npw, nk, ne):
-    """Seconds of the built-in engine on one core. The constants come from Si, GaAs, NaCl, MgO, Al, Cu and GaN at two cutoffs each; those with spin-orbit
-    coupling from Si, GaAs, Al and PbTe."""
+    """Seconds of the built-in engine on one core. The constants of the ground state come from 21 crystals and molecules with 1 to 128 atoms, two of
+    them with spin-orbit coupling; those of the bands from Si, GaAs, NaCl, MgO, Al, Cu, GaN and PbTe."""
     o, soc = p.get('options') or {}, bool(p.get('soc'))
     if soc and goal == 'bands':  # one run gives the bands without the coupling as well
         plain = builtin_time(at, {**p, 'soc': False, 'options': {**o, 'film': None}}, goal, npw, nk, ne)
@@ -1177,9 +1177,13 @@ def builtin_time(at, p, goal, npw, nk, ne):
     def wave(size, filled, centre=False):
         """Seconds for one plane wave of one state in one step. Without an inversion centre the states are real as well where 2k is a whole number."""
         alone = max(size) <= 2 and not soc and not hybrid
-        return (1.3e-6 if centre or alone else 2.1e-6) + 1.3e-8 * filled
+        return 1.0e-6 + 3.5e-9 * filled if centre or alone else 1.5e-6 + 8e-9 * filled
 
-    scf = (6 if soc else 8) * nk * (filled + 2) * npw * wave(p['kpts'], filled, real)
+    steps, density = (
+        (6 if soc else 8),
+        1.5e-5 * npw,
+    )  # density: seconds of a step for the potential and the mixing
+    scf = steps * (nk * (filled + 2) * npw * wave(p['kpts'], filled, real) + density)
     if M.kinetic(p):
         scf *= 2  # the product with the potential of the kinetic energy takes six more transforms
     if hybrid:
@@ -1204,7 +1208,7 @@ def builtin_time(at, p, goal, npw, nk, ne):
         alone = math.prod(
             1 if v % 2 else 2 for v in size
         )  # momenta that are their own partner; of the others k and -k count once
-        one = (6 if soc else 8) * (k + alone) // 2 * (n * filled) * (n * npw) * wave(size, n * filled)
+        one = steps * ((k + alone) // 2 * (n * filled) * (n * npw) * wave(size, n * filled) + n * density)
         one *= 2 if M.kinetic(p) else 1
         if hybrid:
             one = 5 * one + 5 * n * product * (k**2 + 3) / 4 * (n * filled) ** 2
@@ -1600,14 +1604,27 @@ def memory(job, at, npw, nb, ne, cores):
         return (nk * (2 if p.get('spin') else 1) * nb * npw * 16 * 2.5 / 1e9 + 0.35 * cores) * (
             3 if hybrid else 1
         )
-    # The projectors at every momentum in double and single precision, 8 for an atom and 18 where there are d electrons; all states of the last
-    # arrangement; and for every core the vectors of a search, or the matrix of a small crystal. Real numbers take half
-    projectors = n * sum(18 if z > 20 else 8 for z in at.numbers)
-    real = n == 1 and S.inversion_centre(at) is not None
+    # The projectors of all momenta while there is room (see planewave.scf.kept), 8 for an atom and 18 where there are d electrons; the states of
+    # the last arrangement and, in single precision, those of up to eight arrangements; the vectors of every search that runs, or the matrix of a
+    # small crystal; the density and all that belongs to it. In GB. Real numbers take half: in a crystal with an inversion centre, and where all
+    # momenta are zero or at a face, there for all but the states
+    single = 8e-9 * npw * nk
+    projectors = single * n * sum(18 if z > 20 else 8 for z in at.numbers)
+    projectors *= 3 if 3 * projectors < 1 else 1 if projectors < 1 else 0
     parts, filled = (2, ne) if p.get('soc') else (1, ne / 2)
-    each = 24 * projectors + 32 * parts * 1.25 * filled
-    work = parts * npw * (24 * parts * npw if parts * npw < 1500 else 100 * parts * filled)
-    return 0.3 + (nk * npw * each + cores * work) * (0.5 if real and parts == 1 else 1) / 1e9
+    states = single * parts * 1.25 * filled
+    count = 1 if job['goal'] in ('scf', 'bands', 'dos', 'optics') else 8
+    if job['goal'] == 'phonons':
+        count = min(count, displaced(at, by))
+    states = 2 * states + min(1.5, count * states)
+    work = parts * npw * (24 * parts * npw if parts * npw < 1500 else 100 * parts * filled) * 1e-9
+    work *= 1 if nk < cores else cores
+    if parts == 1 and n == 1 and S.inversion_centre(at) is not None:
+        projectors, states, work = projectors / 2, states / 2, work / 2
+    elif parts == 1 and all(a <= 2 * b for a, b in zip(p['kpts'], by)):
+        projectors, work = projectors / 2, work / 2
+    # the factor is from runs of Si, MgO, GaAs, Al, Al2O3 and benzene, with up to 128 atoms
+    return 0.3 + 1.5 * (projectors + states + work + 4e-6 * npw)
 
 
 def estimate(job, cores=None):
@@ -1625,8 +1642,14 @@ def estimate(job, cores=None):
     if p.get('soc'):
         # Quantum ESPRESSO solves for states of two components, GPAW adds the coupling afterwards; builtin_time() knows about it
         t *= {'qe': COST.get('qe', {}).get('spinor', [8])[0], 'builtin': 1.0}.get(p['engine'], 1.3)
-    eff = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c
-    sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
+    eff, lost = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c, 0.08
+    if p['engine'] == 'builtin':
+        momenta = largest_cell(job, at)[1]
+        if (
+            momenta / (c * math.ceil(momenta / c)) < 0.75
+        ):  # as in planewave.team: they share the work on one momentum
+            lost = 0.3
+    sec = START.get(p['engine'], 4.0) + t / (eff / (1 + lost * (eff - 1)))
     mem = memory(job, at, npw, nb, ne, c)
     if job['goal'] == 'relax' and p.get('relax_cell') and p['engine'] == 'gpaw':
         mem *= 3.3  # one calculation with a much higher cutoff

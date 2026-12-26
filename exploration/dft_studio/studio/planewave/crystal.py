@@ -1,6 +1,7 @@
 """The crystal, its plane waves, its symmetry and the energy of its bare ions. Hartree atomic units."""
 
 import numpy as np
+import scipy.fft
 import spglib
 from scipy.special import erfc
 
@@ -82,12 +83,13 @@ class Crystal:
         self.G = self.m @ self.reciprocal
         self.reach = reach = np.abs(self.m).max(axis=0)
         self.grid = tuple(good_size(2 * int(n) + 1, self.shifts[:, x]) for x, n in enumerate(reach))
-        self.at = tuple((self.m % self.grid).T)  # where each one sits on the grid of the transform
+        self.right = np.flatnonzero(self.m[:, 2] >= 0)  # half of them tell all about a real function
+        self.at = {}  # for each grid of transforms where the waves sit there, see _sits()
         self.number = np.full(2 * reach + 1, -1)  # index of the plane wave m, or -1
         self.number[tuple((self.m + reach).T)] = np.arange(len(self.m))
         self._shells()
         self.structure = {
-            k: np.exp(-2j * np.pi * self.m @ self.places[[id(p) == k for p in self.kinds]].T).sum(axis=1)
+            k: sum(self.phases(x) for x, p in zip(self.places, self.kinds) if id(p) == k)
             for k in self.species
         }
         # with an inversion centre at the origin V(G) and the whole Hamiltonian are real, but for the spin-orbit coupling
@@ -102,6 +104,13 @@ class Crystal:
         self.ewald = self._ewald()
         self.U = U
         self.shells = Shells(self, U) if U else None
+
+    def phases(self, x):
+        """exp(-iGx) for all plane waves of the density and a place x (fractions of the cell)."""
+        out = 1.0
+        for m, top, part in zip(self.m.T, self.reach, x):
+            out = out * np.exp(-2j * np.pi * part * np.arange(-top, top + 1))[m + top]
+        return out
 
     def index(self, m):
         """Where the plane waves m stand in the list, or -1."""
@@ -143,15 +152,24 @@ class Crystal:
         """A grid with more points along each direction that all symmetries leave alone."""
         return tuple(good_size(2 * int(factor * n) + 1, self.shifts[:, x]) for x, n in enumerate(self.reach))
 
+    def _sits(self, grid):
+        """Where each plane wave, or the opposite one, sits on a grid of transforms whose last direction has only the waves from 0 on."""
+        if grid not in self.at:
+            a, b, c = np.where(self.m[:, 2] < 0, -self.m.T, self.m.T)
+            self.at[grid] = (a % grid[0] * grid[1] + b % grid[1]) * (grid[2] // 2 + 1) + c
+        return self.at[grid]
+
     def real(self, f, grid=None):
-        """f(G) on the grid in real space (or on another grid that holds all of it)."""
-        x = np.zeros(grid or self.grid, complex)
-        x[self.at if grid is None else tuple((self.m % grid).T)] = f
-        return np.fft.ifftn(x).real * x.size
+        """f(G) on the grid in real space (or on another grid that holds all of it). The function there must be real: f(-G) = f(G)*."""
+        grid = grid or self.grid
+        x = np.zeros((*grid[:2], grid[2] // 2 + 1), complex)
+        x.ravel()[self._sits(grid)[self.right]] = f[self.right]
+        return scipy.fft.irfftn(x, grid, norm='forward', overwrite_x=True)
 
     def waves(self, f):
-        """The plane waves of a function on the grid, or on another one that holds all of them."""
-        return np.fft.fftn(f)[self.at if f.shape == self.grid else tuple((self.m % f.shape).T)] / f.size
+        """The plane waves of a real function on the grid, or on another one that holds all of them."""
+        out = scipy.fft.rfftn(f, norm='forward').ravel()[self._sits(f.shape)]
+        return np.where(self.m[:, 2] < 0, out.conj(), out)
 
     def kpoints(self, size, shift=(0, 0, 0)):
         """Momenta (fractions) that symmetry leaves of a regular grid, and their weights (sum 1)."""

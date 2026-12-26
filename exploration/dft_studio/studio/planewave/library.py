@@ -15,6 +15,7 @@ import sys
 import numpy as np
 
 from .distant import RVV10
+from .team import ALONE
 
 LDA, GGA, META = 1, 2, 4  # families
 HYBRID = {32: GGA, 64: META, 128: LDA}  # with exact exchange, and what the rest of them is
@@ -212,7 +213,7 @@ class Library:
             out.append((factor, f))
         return out
 
-    def __call__(self, rho, sigma, tau=None, cell=None):
+    def __call__(self, rho, sigma, tau=None, cell=None, team=ALONE):
         """Energy per volume and its derivatives by the density, by sigma and by the kinetic energy (None without it), on arrays of any shape."""
         out = np.zeros((4, *rho.shape))
         use = rho > FEW
@@ -230,7 +231,7 @@ class Library:
                 out[1] += weight * v[0]
                 out[2] += weight * v[1]
                 continue
-            e, by_n, by_s, by_t = part(n, s, t)
+            e, by_n, by_s, by_t = team.points(part, n, s, t)
             if part.tau:
                 by_s, by_t = np.where(still, 0, by_s), np.where(still, 0, by_t)
             for x, y in zip(out, (e, by_n, by_s, by_t)):

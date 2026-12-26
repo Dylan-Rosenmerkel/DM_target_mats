@@ -397,11 +397,24 @@ The states of a crystal with an inversion centre are real functions, which halve
 
 When atoms move or a cell changes in small steps, the engine learns from the last eight arrangements. It predicts the electron density and the states of the next one, and it knows from the earlier cycles how the electrons answer to a change. In motion at 600 K, one solution of the electrons per step is then enough where five or six were needed. At equal accuracy a step takes 1.3 instead of 3.2 seconds for 8 atoms of silicon, and 1.5 instead of 4.4 seconds for 8 atoms of MgO. Relaxations, elastic constants and energies against the volume gain a quarter to a half. Vibrations gain little, because each displacement starts afresh from the crystal at rest.
 
+A large cell or a molecule has only one or two momenta. The engine then divides the work on each of them among the cores. One ground state with forces, with the same files and cutoffs in both programs:
+
+| Cell | Cores | Built-in engine | Quantum ESPRESSO |
+|---|---|---|---|
+| 64 atoms of silicon | 1 | 37 s | 41 s |
+| 64 atoms of silicon | 4 | 16 s | 13 s |
+| 128 atoms of silicon | 4 | 100 s | 102 s |
+| 54 atoms of MgO | 1 | 71 s | 71 s |
+| 54 atoms of MgO | 4 | 30 s | 26 s |
+| Benzene | 4 | 11 s | 8 s |
+
+The total energies agree to 0.01 meV per atom. If memory gets short, the engine keeps less and computes it again when it is needed, which costs a few per cent of the time.
+
 ## What it cannot do
 
 - No magnetism. Use GPAW or Quantum ESPRESSO for magnets.
 - No excitons. Use GPAW for these.
-- It uses the cores of one computer. For large cells the other programs are faster.
+- It uses the cores of one computer only. The other programs can also run on several computers of a cluster at once.
 `,
   },
   {
