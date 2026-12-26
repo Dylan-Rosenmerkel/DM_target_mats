@@ -15,6 +15,7 @@ from .dielectric import Sea, Transitions, local_kernel, symmetric, turns
 from .dispersion import attraction
 from .exchange import ground_state_with_exchange, states_at
 from .forces import forces
+from .history import ROOM, History, Rooms
 from .lapack import lowest_eigenpairs
 from .momenta import Momenta
 from .products import GOAL
@@ -23,8 +24,8 @@ from .reduced import Reduced, Wedge, rim
 from .scf import (
     FULL,
     INSULATOR,
-    START,
     Momentum,
+    above,
     ground_state,
     guess,
     localisation,
@@ -92,7 +93,12 @@ class Calculation:
         self.metal = self.odd  # what the last cycle found; a gap is what is tried first
         self.cores = cores
         self.each = ThreadPoolExecutor(cores).map if cores > 1 else map
-        self.started, self.results, self.cycles, self.before = time.time(), {}, 0, None
+        self.started, self.results, self.cycles = time.time(), {}, 0
+        self.past = History(1 if self.hybrid else ROOM)
+        self.rooms, self.tops = (
+            Rooms(),
+            Rooms(),
+        )  # from the filled levels to the empty ones; from the Fermi level to the highest that is known
         self.save(electrons=self.electrons)
 
     # ---- files that Studio reads while the program runs
@@ -130,7 +136,7 @@ class Calculation:
         is decided anew every time, because a gap can open or close when atoms move or the cell changes; the last answer is what is tried first. Every
         cycle starts from the density and the states of the one before. The first one with spin-orbit coupling starts from one without it, which costs
         a small part of the time and leaves little to do."""
-        if crystal.spinor and self.before is None:
+        if crystal.spinor and not self.past.last:
             c = crystal
             plain = Crystal(c.cell, c.places - c.moved, c.kinds, c.cutoff, symmetry=c, U=c.U)
             self.say('first without spin-orbit coupling')
@@ -140,19 +146,18 @@ class Calculation:
     def _solve(self, crystal, kpts, accuracy):
         self.cycles += 1
         self.say(f'cycle {self.cycles}, goal {accuracy * HARTREE:.2e} eV')
-        n, spare = (
-            math.ceil(self.electrons / crystal.holds - 1e-9),
-            8 // crystal.holds,
-        )  # filled states, empty ones for a metal
-
+        # filled states, empty ones for a metal
+        n, spare = math.ceil(self.electrons / crystal.holds - 1e-9), 8 // crystal.holds
         pull = self.attraction(crystal) if self.dispersion else (0.0, 0.0)
 
         def log(step, energy, change, products):
             self.say(f'step {step:3d}  energy {energy * HARTREE:.6f} eV  change {change * HARTREE:.2e} eV')
 
-        def cycle(before, last, **more):
+        def cycle(before, last, look=True, **more):
             if self.hybrid:
                 more['tell'] = self.say
+            else:
+                more['look'] = look
             r = (ground_state_with_exchange if self.hybrid else ground_state)(
                 crystal,
                 kpts or self.kpts,
@@ -170,29 +175,41 @@ class Calculation:
             return r
 
         least = max(INSULATOR * self.smearing, 1e-3)
+        before = self.past.last if self.hybrid else self.past if self.past.last else None
         if not self.metal:
-            r = cycle(self.before, last=not self.smearing)
+            # from a second start on a state is missing only if a level has crossed the gap, and that _gap() finds out
+            known = len(self.past) > 1
+            r = cycle(before, last=not self.smearing, look=not known)
+            sure = [self.rooms.left(crystal, k) > least for k in r['k']]
+            word = 'at least ' if all(sure) or (any(sure) and not self.hybrid) else 'at most ' * self.hybrid
+            gap = self._gap(r, 5e-3, least) if r['converged'] else 0.0
+            if gap < 0 and known and not self.hybrid:
+                self.say('an empty level has come down: once more')
+                r = cycle(before, last=not self.smearing)
+                gap = self._gap(r, 5e-3, least) if r['converged'] else 0.0
             if r['converged']:
-                gap = self._gap(r, 5e-3, least)
                 self.metal = gap < least
                 self.say(
-                    f'gap on the grid {"at most " if self.hybrid else ""}{gap * HARTREE:.3f} eV: '
+                    f'gap on the grid {word}{gap * HARTREE:.3f} eV: '
                     + ('the occupations need a smearing' if self.metal else 'an insulator')
                 )
-                self._keep(r)
+                self.past.keep(r)
                 if not self.metal:
                     return r
             if not self.smearing:
                 raise ValueError('This material has no gap. It needs a smearing.')
         more = {'smearing': 'cold', 'bands': max(n + spare, int(1.2 * n))}
-        r = cycle(self.before, last=False, width=self.smearing, **more)
-        if not r[
-            'converged'
-        ]:  # a level that flips between full and empty. A wide smearing holds it still; from there it is a small step back
+        sure = min(self.tops.left(crystal, k) for k in crystal.kpoints(kpts or self.kpts)[0]) > 0
+        r = cycle(before, last=False, look=not sure, width=self.smearing, **more)
+        if not r['converged']:
+            # a level that flips between full and empty. A wide smearing holds it still; from there it is a small step back
             self.say(f'once more by way of a smearing of {10 * self.smearing * HARTREE:g} eV')
             r = cycle(None, last=True, width=10 * self.smearing, **more)
             r = cycle(r, last=True, width=self.smearing, **more)
-        self._keep(r)
+        self.past.keep(r)
+        if not sure:
+            for k, e in zip(r['k'], r['bands']):  # what is higher than these may be missing
+                self.tops.note(crystal, k, e.max() - r['fermi'] - 5 * self.smearing)
         self.metal = self.odd or r['bands'][:, n].min() - r['bands'][:, n - 1].max() < least
         return r
 
@@ -200,28 +217,35 @@ class Calculation:
         """Energy and forces of the attraction between distant atoms."""
         return attraction(*self.dispersion, crystal, self.symbols)
 
-    def _keep(self, r):
-        """What the next cycle starts from. The projectors in r take ten times as much memory."""
-        self.before = {name: r[name] for name in START}
-
     def _gap(self, r, tol=1e-3, enough=np.inf):
-        """From the highest filled to the lowest empty state on the grid (Hartree). tol: residual of the empty states. With exact exchange the search ends
-        when the gap is certain to be larger than `enough`, and the answer is only the gap to the empty states that were looked at."""
-        filled = math.ceil(self.electrons / r['crystal'].holds - 1e-9)
+        """From the highest filled to the lowest empty state on the grid (Hartree); below zero if a lower state was missing among the filled ones. tol:
+        residual of the empty states. enough: nobody looks where the gap must be larger than this, because it was wide the last time and the atoms
+        have hardly moved. The answer is then the least that it can be. With exact exchange the search ends as soon as this is certain."""
+        c, momenta = r['crystal'], range(len(r['points']))
+        rooms = np.array([self.rooms.left(c, k) for k in r['k']])
+        look = [i for i in momenta if rooms[i] <= enough]
+        if self.hybrid and look:
+            look = list(momenta)
+        if not look:
+            return rooms.min()
+        filled = math.ceil(self.electrons / c.holds - 1e-9)
         top = r['bands'][:, filled - 1].max()
-        count = filled + 2 // r['crystal'].holds  # with spin-orbit coupling two states often have one energy
+        count = filled + 2 // c.holds  # with spin-orbit coupling two states often have one energy
 
         def starts(p, x):
             return np.hstack([p.own(x), guess(p, count)]) if p.dimension > FULL else None
 
-        def empty(p, x, F):
-            p.set(r['V'], r['W'], F, r['U'])
-            e = lowest(p, count, starts(p, x), tol)[0]
-            p.forget()
-            return e[filled]
+        fock = r['fock'] or [None] * len(momenta)
 
-        fock = r['fock'] or [None] * len(r['points'])
-        level = np.array(list(self.each(empty, r['points'], r['starts'], fock)))
+        def empty(i):
+            p, x = r['points'][i], r['starts'][i]
+            p.set(r['V'], r['W'], fock[i], r['U'])
+            e, more = above(p, x[:, :filled], x[:, filled:], count - filled, tol)
+            p.forget()
+            r['starts'][i] = np.hstack([x[:, :filled], p.waves(more)])  # good for the next search, too
+            return e[0]
+
+        level = np.array(list(self.each(empty, look)))
         if self.hybrid:
             # That was in the exchange between the filled states alone. The rest of it lowers the empty ones, by about as much at every momentum
             best, shift = np.inf, None
@@ -236,8 +260,11 @@ class Calculation:
                 p.forget()
                 best = min(best, found[filled])
                 shift = max(shift or 0, level[i] - found[filled])
-            level = best
-        return np.min(level) - top
+            level = np.full(len(level), best)
+        rooms[look] = level - top
+        for i in look:
+            self.rooms.note(c, r['k'][i], rooms[i])
+        return rooms.min()
 
     def _alone(self, *work):
         """Like self.each, for work that may contain an exact exchange. That one shares itself out among the workers, and a worker that waited for
@@ -256,7 +283,7 @@ class Calculation:
             eigenvalues=(r['bands'] * HARTREE).tolist(),
         )
         if with_forces:
-            self.save(forces=(forces(c, r) * HARTREE / BOHR).tolist())
+            self.save(forces=(forces(c, r, self.each) * HARTREE / BOHR).tolist())
         return c, r
 
     def density(self, c, r):
@@ -294,7 +321,7 @@ class Calculation:
             places = atoms.positions @ np.linalg.inv(atoms.cell)
             c = self.crystal(atoms.cell, places)
             r = self.solve(c)
-            F = forces(c, r) * HARTREE / BOHR
+            F = forces(c, r, self.each) * HARTREE / BOHR
             x, all_forces, more = atoms.positions, F, {}
             if cell:
                 S, hidden = self.stress(c, r)
@@ -337,7 +364,7 @@ class Calculation:
             places = atoms.positions @ np.linalg.inv(cell)
             c = self.crystal(cell, places)
             r = self.solve(c)
-            F = forces(c, r) * HARTREE / BOHR
+            F = forces(c, r, self.each) * HARTREE / BOHR
             rest = bool(np.linalg.norm(F, axis=1).max() < largest_force)
             if rest or step == steps:
                 break
@@ -378,7 +405,7 @@ class Calculation:
             places[atom] += np.array(by) @ np.linalg.inv(self.cell)
             c = self.crystal(places=places)
             r = self.solve(c)
-            found.append((forces(c, r) * HARTREE / BOHR).tolist())
+            found.append((forces(c, r, self.each) * HARTREE / BOHR).tolist())
             self.save(phonon_forces=found, metal=bool(self.metal))
 
     def equation_of_state(self, scales):

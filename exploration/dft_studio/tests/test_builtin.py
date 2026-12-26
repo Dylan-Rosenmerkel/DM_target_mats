@@ -9,12 +9,13 @@ import sys
 import numpy as np
 import pseudo_files
 import pytest
+from ase import Atoms
 from ase.build import bulk
 
 from studio import advisor, analysis, config, dm, report, response, runner, squeeze, support, track, workflow
 from studio import methods as M
 from studio import structures as S
-from studio.engines import builtin
+from studio.engines import builtin, supercells
 from studio.files import one_line, read_json, read_text, write_json
 from studio.planewave import functionals
 from studio.planewave.calculation import Calculation
@@ -395,3 +396,43 @@ def test_only_the_first_change_on_each_side_counts():
     assert squeeze.crossing(s, np.abs(s - 0.02) - 0.01) == pytest.approx([0.01])
     assert squeeze.crossing(s, 0.015 - np.abs(s)) == pytest.approx([0.015, -0.015])
     assert squeeze.crossing(s, 1 + s) == []
+
+
+def test_the_memory_of_vibrations_is_that_of_the_large_cell(tmp_path, monkeypatch):
+    """The estimate once gave the memory of the crystal itself, and the system stopped a run that needed more than the computer had."""
+    monkeypatch.chdir(tmp_path)  # where the program writes
+    at = Atoms('Si2', cell=CELL, scaled_positions=[[0, 0, 0], [0.25, 0.25, 0.25]], pbc=True)
+    params = {
+        'engine': 'builtin',
+        'functional': 'PBE',
+        'ecut': 1088,
+        'kpts': [6, 6, 6],
+        'smearing': 0.02,
+        'conv': 1e-8,
+    }
+
+    def needs(repeats):
+        job = {
+            'goal': 'phonons',
+            'params': {**params, 'options': {'supercell': repeats}},
+            'structure': S.to_dict(at),
+        }
+        return workflow.largest_cell(job, at)[1], workflow.estimate(job, 1)['memory_GB']
+
+    one, two, three = (needs([n] * 3) for n in (1, 2, 3))
+    assert one[1] < 0.5 < two[1] < three[1]
+    big, moves = supercells.displaced(
+        S.to_dict(at), [2, 2, 2], 0.02
+    )  # the momenta that the program finds itself
+    run = Calculation(big['cell'], big['atoms'], {'Si': pseudo_files.SOURCE}, 'PBE', 100, (3, 3, 3))
+    counts = []
+    for x in moves:
+        cell = supercells.moved(big, x)
+        counts.append(
+            len(
+                run.crystal(np.array(cell['cell']), np.array([a[1:4] for a in cell['atoms']])).kpoints(
+                    (3, 3, 3)
+                )[0]
+            )
+        )
+    assert two[0] == max(counts) < 14

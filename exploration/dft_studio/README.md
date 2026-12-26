@@ -187,6 +187,9 @@ What was checked, and against what:
   divided by the energy, agrees in silicon within 0.1 % up to 4 per Å in the RPA and within 3 % in the ALDA, in zinc sulphide, whose 3d shell takes part,
   within 1.6 %, and in aluminium within 1 % up to 3.5 per Å, with the plasmon at 0.3 per Å at 15.9 eV (GPAW 15.8). Beyond 4 per Å the smooth waves of the
   pseudopotentials make it too large: in silicon by 3 % at 4 to 5 per Å, 11 % at 5 to 6 and 30 % at 6 to 7.
+- Atoms that move (`planewave/history.py`): the next cycle starts from a prediction out of the last eight arrangements. Along the same path at 600 K,
+  against forces converged to 1e-10 eV per atom, 8 atoms of silicon take 1.30 s per step instead of 3.22 s (error of the forces 0.038 instead of
+  0.041 meV/Å), and 8 atoms of MgO 1.52 s instead of 4.43 s (0.20 instead of 0.74 meV/Å), on one core.
 - rVV10 has its own implementation (`planewave/distant.py`), with the kernel in closed form instead of a table. It differs from pw.x by 0.25 meV per atom
   in silicon and 0.17 in GaAs, bands by 0.2 meV. In silicon 0.17 meV of that come from the 20 values of q between which pw.x interpolates and 0.09 from its
   table, which ends at 100 bohr: with the same choices the two agree within 0.02 meV. The partners PBE+rVV10L, SCAN+rVV10 and r2SCAN+rVV10 use the constants

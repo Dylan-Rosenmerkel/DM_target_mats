@@ -12,7 +12,7 @@ from studio.planewave.crystal import HARTREE, Crystal
 from studio.planewave.forces import forces
 from studio.planewave.pseudo import Pseudo, harmonics, simpson
 from studio.planewave.reduced import Reduced, Wedge, powers
-from studio.planewave.scf import FULL, Momentum, fill, ground_state, lowest
+from studio.planewave.scf import FULL, Momentum, above, fill, ground_state, lowest
 from studio.planewave.transform import Transform, Twins, pairs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -163,6 +163,23 @@ def test_a_search_starts_from_every_symmetry(silicon, solved):
     assert np.allclose(start.T @ start, np.eye(8), atol=1e-5)
     share = np.linalg.norm(x.T @ start, axis=1)
     assert share[:8].min() > 0.9 and share[8:30].min() > 1e-4
+
+
+@pytest.mark.parametrize('name', ['diamond', 'without symmetry'])
+def test_the_states_above_the_filled_ones(silicon, solved, name):
+    """The gap is looked for at right angles to the filled states. A filled state that the cycle has missed shows as one below them."""
+    c, r = solved[name]
+    p = Momentum(c, [0.13, 0.2, -0.31])
+    p.set(r['V'])
+    assert p.dimension > FULL
+    e, x, _ = lowest(p, 10, None, 1e-7)
+    for start in (x[:, :0], x[:, 5:8]):
+        found, y = above(p, x[:, :4], start, 3, 2e-4)
+        assert found == pytest.approx(e[4:7], abs=1e-6)
+        assert np.abs(x[:, :4].conj().T @ y).max() < 1e-5
+        assert np.linalg.norm(p.double(y[:, :3]) - y[:, :3] * found, axis=0).max() < 2.1e-4
+    missed = above(p, x[:, [0, 1, 2, 5]], x[:, :0], 1, 2e-4)[0]
+    assert missed == pytest.approx(e[3:4], abs=1e-6)
 
 
 def test_a_level_that_was_missing_for_some_steps(silicon, monkeypatch):

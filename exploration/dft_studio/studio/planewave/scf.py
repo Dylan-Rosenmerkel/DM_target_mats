@@ -30,6 +30,8 @@ SHARE = 0.7  # of the change of the density that a step of the cycle takes over
 FIRST = (
     0.3  # the same as long as there are no earlier steps: with d electrons 0.7 can throw the density far off
 )
+NEAR = 3  # a first search as loose as this can already be the last one, if the density turns out to be right
+PAIRS = 8  # that a mixing passes on to that of a similar crystal
 BLIND = 30  # so many times too loose a search tells nothing about the change of the density
 NOISE = 0.1  # share of chance in the states a search starts from
 ROUGH = 1e-4  # Hartree: residual that single precision reaches safely
@@ -392,22 +394,42 @@ def lowest(point, n, start=None, tol=1e-6, rounds=40):
     return e, x, 0
 
 
-def search(product, point, n, start, limit, rounds):
+def above(point, held, start, n, tol):
+    """The n lowest states above the filled ones, `held`, which must be converged: (energies, states and some spare ones). Only the few new states are
+    multiplied with H. start: states that may be close to them. tol: the largest residual, but not below ROUGH."""
+    held = point.own(held).astype(point.thin_kind)
+    size, filled = point.dimension, held.shape[1]
+    if size > FULL and filled + n <= size // 4:
+        start = np.hstack([point.own(start), guess(point, filled + n)]).astype(point.thin_kind)
+        e, x, _, done = search(point.single, point, n, start, max(tol, ROUGH), 40, held)
+        if done:
+            return e[:n].astype(float), x
+    e, x = lowest_eigenpairs(point.matrix(), filled + n)
+    return e[filled:], x[:, filled:].astype(point.thin_kind)
+
+
+def search(product, point, n, start, limit, rounds, held=None):
     """One stage of lowest(): (energies, states, products, whether every residual is below the limit). product: H x for the states to start from; the
-    corrections always get the one in single precision."""
+    corrections always get the one in single precision. held: states that H leaves among themselves; the search stays at right angles to them."""
     kind, products = start.dtype, 0
     exact = kind == point.kind
     V, W = None, None
+
+    def free(x):
+        return x if held is None else x - held @ (held.conj().T @ x)
+
     for _ in range(rounds):
         if V is None:
-            V = orthonormal(start)
+            V = orthonormal(free(start))
+            if held is not None:  # where little is left of a vector, the rounding errors in it count
+                V = orthonormal(free(V))
             W, grown = product(V), False
             products += V.shape[1]
             h = V.conj().T @ W
         e, y = np.linalg.eigh(h)
         y = y.astype(kind)
         x = V @ y[:, : n + spare(n)]
-        r = W @ y[:, :n] - x[:, :n] * e[:n].astype(kind)
+        r = free(W @ y[:, :n] - x[:, :n] * e[:n].astype(kind))
         size = np.linalg.norm(r, axis=0)
         if not grown:  # an exact product: the rounding errors of the corrections that follow allow some seven digits from here
             floor = 1e-4 * size.max() if exact else 0.0
@@ -423,6 +445,7 @@ def search(product, point, n, start, limit, rounds):
         t = (r[:, todo] / (0.5 * (1 + z + np.sqrt(1 + (z - 1) ** 2)))).astype(kind)
         t /= np.linalg.norm(t, axis=0)
         for _ in range(2):
+            t = free(t)
             t -= V @ (V.conj().T @ t)
             t = orthonormal(t)
         w = point.single(t.astype(point.thin_kind)).astype(kind)
@@ -465,11 +488,20 @@ class Mixer:
                 np.append(self.weight, cost),
                 np.append(self.step, np.full(len(cost), share)),
             )
-        self.memory, self.forget, self.old, self.change = memory, forget, [], []
+        self.memory, self.forget, self.old, self.change, self.known = memory, forget, [], [], []
+
+    def learn(self, known):
+        """Takes over what pairs() of another mixing has returned. The electrons of a similar crystal give nearly the same answer."""
+        self.known = known
+
+    def pairs(self):
+        """[(difference of two densities, difference of their changes)]: what the steps say about the answer of the electrons."""
+        x, change = self.old[-1], self.change[-1]
+        return [(a - x, b - change) for a, b in zip(self.old[:-1], self.change[:-1])][-PAIRS:]
 
     def restart(self):
         """Forgets all steps: what they say about the answer of the electrons is no longer true."""
-        self.old, self.change = [], []
+        self.old, self.change, self.known = [], [], []
 
     @staticmethod
     def packed(rho, shells):
@@ -484,6 +516,9 @@ class Mixer:
 
     def __call__(self, x, change):
         """The next one, from the last one and what the electrons made of it."""
+        if self.known:
+            self.old, self.change = [x + a for a, _ in self.known], [change + b for _, b in self.known]
+            self.memory, self.known = self.memory + len(self.known), []
         self.old.append(x)
         self.change.append(change)
         self.old, self.change = self.old[-self.memory :], self.change[-self.memory :]
@@ -592,40 +627,52 @@ START = (
 )  # what carried() needs of a ground state
 
 
-def carried(crystal, points, before):
-    """(density, density of the kinetic energy or None, states at every momentum) to start from, out of the ground state of the same atoms at slightly
-    other places, in a slightly other cell, with another cutoff, or without the spin-orbit coupling that the crystal has. before: its crystal,
-    density, kinetic, momenta k, plane waves and starts (states and spare ones). The free atoms go with their nuclei; what the crystal has changed about them is taken over."""
-    c, b = crystal, before['crystal']
-    shift = c.moved - b.moved  # of the origin
+def taken_over(crystal, other, f):
+    """f(G) of another crystal, as a function in this one: the same number of electrons, and the same place in a cell whose origin has moved."""
+    c, b = crystal, other
+    shift = c.moved - b.moved
+    if len(c.m) == len(b.m) and np.array_equal(c.m, b.m) and np.abs(shift).max() < 1e-12:
+        return f * (b.volume / c.volume)
+    out, to = np.zeros(len(c.m), complex), c.index(b.m)
+    out[to[to >= 0]] = (f * np.exp(-2j * np.pi * b.m @ shift) * b.volume / c.volume)[to >= 0]
+    return out
 
-    rho, to = c.from_atoms('density'), c.index(b.m)
-    turn = np.exp(-2j * np.pi * b.m @ shift) * b.volume / c.volume
-    rho[to[to >= 0]] += ((before['density'] - b.from_atoms('density')) * turn)[to >= 0]
-    kinetic = None
-    if before.get('kinetic') is not None:
-        kinetic = np.zeros_like(rho)
-        kinetic[to[to >= 0]] = (before['kinetic'] * turn)[to >= 0]
+
+def states_from(crystal, point, other, m, x):
+    """States x at the same momentum of another crystal, with the plane waves m, as a start for this point. None if they cannot be one."""
+    c, p, shift = crystal, point, crystal.moved - other.moved
+    still = np.abs(shift).max() < 1e-12
+    if c.real_matrix and (np.iscomplexobj(x) or not still):
+        return None
+    if still and c.spinor == other.spinor and len(m) == len(p.m) and np.array_equal(m, p.m):
+        return p.own(x)
+    where = np.full(len(c.m), -1)
+    where[c.index(p.m)] = np.arange(len(p.m))
+    to = c.index(m)
+    to = np.where(to >= 0, where[to], -1)
+    count, x = x.shape[1], halves(x, len(m))
+    y = np.zeros((len(p.m), x.shape[1]), np.float32 if c.real_matrix else np.complex64, order='F')
+    phase = 1.0 if c.real_matrix else np.exp(-2j * np.pi * (m + p.k) @ shift)[:, None]
+    y[to[to >= 0]] = (x * phase)[to >= 0]
+    if c.spinor and not other.spinor:  # every state once with spin up and once with spin down
+        both = np.zeros((2 * len(y), 2 * y.shape[1]), y.dtype, order='F')
+        both[: len(y), ::2] = both[len(y) :, 1::2] = y
+        y, count = both, 2 * count
+    return p.own(joined(y, count))
+
+
+def carried(crystal, points, before):
+    """(density, density of the kinetic energy or None, occupations of the shells with a Hubbard U, states at every momentum) to start from, out of the
+    ground state of the same atoms at slightly other places, in a slightly other cell, with another cutoff, or without the spin-orbit coupling that the
+    crystal has. before: the entries START of its result. The free atoms go with their nuclei; what the crystal has changed about them is taken over."""
+    c, b = crystal, before['crystal']
+    rho = c.from_atoms('density') + taken_over(c, b, before['density'] - b.from_atoms('density'))
+    kinetic = None if before.get('kinetic') is None else taken_over(c, b, before['kinetic'])
+    held = c.shells.carried(before['shells'], b) if c.shells else np.zeros(0)
     states = [None] * len(points)
     if len(points) == len(before['k']) and np.allclose([p.k for p in points], before['k'], rtol=0, atol=1e-9):
-        where = np.full(len(c.m), -1)
-        for i, (p, m, x) in enumerate(zip(points, before['waves'], before['starts'])):
-            if c.real_matrix and (np.iscomplexobj(x) or np.abs(shift).max() > 1e-9):
-                continue
-            where[:] = -1
-            where[c.index(p.m)] = np.arange(len(p.m))
-            to = c.index(m)
-            to = np.where(to >= 0, where[to], -1)
-            count, x = x.shape[1], halves(x, len(m))
-            y = np.zeros((len(p.m), x.shape[1]), np.float32 if c.real_matrix else np.complex64, order='F')
-            phase = 1.0 if c.real_matrix else np.exp(-2j * np.pi * (m + p.k) @ shift)[:, None]
-            y[to[to >= 0]] = (x * phase)[to >= 0]
-            if c.spinor and not b.spinor:  # every state once with spin up and once with spin down
-                both = np.zeros((2 * len(y), 2 * y.shape[1]), y.dtype, order='F')
-                both[: len(y), ::2] = both[len(y) :, 1::2] = y
-                y, count = both, 2 * count
-            states[i] = p.own(joined(y, count))
-    return rho, kinetic, states
+        states = [states_from(c, p, b, m, x) for p, m, x in zip(points, before['waves'], before['starts'])]
+    return rho, kinetic, held, states
 
 
 def even_gas(crystal, rho):
@@ -654,34 +701,41 @@ def ground_state(
     fock=None,
     add=0.0,
     twins=True,
+    look=True,
 ):
     """The self-consistent ground state on a grid of momenta.
 
     tol: electrostatic energy of the last change of the density (Hartree). log(step, energy, change of the density, products with H): called after
-    every step. before: the result for a similar crystal to start from (see carried); without it the free atoms. each: works like map; one that runs
+    every step. before: the result for a similar crystal to start from (see carried), or the History of several; without it the free atoms. look: the
+    states to start from may lack one whose symmetry none of them has, so look for it. each: works like map; one that runs
     in several threads makes use of several processors. kinetic: also return the density of the kinetic energy, which functionals that need it use
     anyway. pull: energy of the attraction between the atoms that comes on top, and its forces. fock: for every momentum the vectors of a fixed exact
     exchange, add: a constant energy that goes with them. twins: compute with real numbers wherever that is possible. Returns a dictionary with the total energy and its
     parts, the bands [k, band], the momenta, the density, and the potentials V(G) and W(G) (see Momentum.set)."""
     c = crystal
     k, w = c.kpoints(size, shift)
+    shells = c.shells  # those with a Hubbard U; held: their occupations
     points = [Momentum(c, x, twins=twins) for x in k]
     filled = int(math.ceil(c.electrons / c.holds - 1e-9))
     bands = bands or (max(filled + 8 // c.holds, int(1.2 * filled)) if width else filled)
     energy = Energy(c, functional)
     starts, error = [None] * len(k), 1e-2
     if before is None:
-        rho, tau = c.from_atoms('density'), None
+        rho, tau, held = c.from_atoms('density'), None, shells.free() if shells else np.zeros(0)
     else:
-        rho, tau, starts = carried(c, points, before)
+        rho, tau, held, starts, expected = (
+            (*carried(c, points, before), None) if isinstance(before, dict) else before.start(c, points, each)
+        )
+        if (
+            expected is not None
+        ):  # the states need not be better than the density, nor worse than the last step wants them
+            error = max(expected, NEAR**2 * tol)
     rho = c.symmetrise(rho)
+    if shells:
+        held = shells.symmetrised(shells.split(held))
     rho *= c.electrons / (rho[0].real * c.volume)
     kinetic = kinetic or energy.functional.tau
     rho = np.array([rho, even_gas(c, rho) if tau is None else c.symmetrise(tau)] if kinetic else [rho])
-    shells = c.shells
-    held = np.zeros(0)  # the occupations of the shells with a Hubbard U
-    if shells:
-        held = shells.free() if before is None else shells.carried(before['shells'], before['crystal'])
 
     def on_grid(count, f):
         """Sum over all states, [plane wave]. count: density_of or kinetic_of."""
@@ -711,6 +765,8 @@ def ground_state(
 
     care = CARE_SPIN if c.spinor else CARE
     mix = Mixer(c, SHARE, 0.8, 6, 300, len(rho)) if width else Mixer(c, SHARE, rows=len(rho))
+    if before is not None and not isinstance(before, dict):
+        mix.learn(before.pairs_for(c))
     parts, V, W, U = of_density(rho, held)
     levels = drawn = None
 
@@ -728,7 +784,7 @@ def ground_state(
 
         def states_at(p, start, F, V=V, W=W, U=U, limit=limit, first=step == 0):
             p.set(V, W, F, U)
-            if first and start is not None and p.dimension > FULL:
+            if first and look and start is not None and p.dimension > FULL:
                 # a search does not find a state whose symmetry is missing at the start, and the order of the levels may have changed
                 start = np.hstack([start, guess(p, bands)])
             found = lowest(p, bands, start, limit)
@@ -761,6 +817,7 @@ def ground_state(
             continue  # the states had hardly moved, so this change says nothing about the density: once more, and closer
         rho, held = mix.unpacked(mix(mix.packed(rho, held), change))
         parts, V, W, U = of_density(rho, held)
+    onwards = mix.unpacked(mix(mix.packed(rho, held), change))
     # the energy functional of Kohn and Sham at the new density
     single -= inside(V, W, U, new, new_held)
     parts, V_new, W_new, U_new = of_density(new, new_held)
@@ -782,6 +839,8 @@ def ground_state(
         'fock': fock,
         'density': new[0],
         'kinetic': new[1] if kinetic else None,
+        'next': onwards,
+        'pairs': mix.pairs(),
         'energy_of': energy,
         'steps': step + 1,
         'converged': error < tol,

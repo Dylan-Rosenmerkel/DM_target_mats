@@ -4,12 +4,11 @@ positions count: the local potential, the projectors, the charge of the inner el
 import numpy as np
 from scipy.special import erfc
 
-from .pseudo import harmonics
 from .scf import assembled, onto
 
 
-def forces(crystal, result):
-    """[atom, direction]. result: of scf.ground_state."""
+def forces(crystal, result, each=map):
+    """[atom, direction]. result: of scf.ground_state. each: works like map; one that runs in several threads makes use of several processors."""
     c, rho, parts_of = crystal, result['density'], result['energy_of']
     out = _ions(c) + result['pull']
     potential_xc = result['V'] - parts_of.local - parts_of.coulomb * rho  # of exchange and correlation
@@ -26,7 +25,7 @@ def forces(crystal, result):
             # dE/dx = sum f*(G) shape(G) (-iG) exp(-iGx)
             y = np.conj(f) * shape(c.lengths)[c.shell] * phase
             out[atom] -= ((y * -1j) @ c.G).real
-    out += _projectors(c, result)
+    out += _projectors(c, result, each)
     if c.shells:
         D = assembled(result['U'], c.spinor)
         weights = result['weights'][:, None] * result['occupations']
@@ -38,23 +37,34 @@ def forces(crystal, result):
     return out - out.mean(axis=0)
 
 
-def _projectors(c, result):
+def _projectors(c, result, each):
     """dE/dx of sum_n f_n <psi_n|B> D <B|psi_n>, with d<B|psi>/dx = <B| i(k+G) |psi>."""
+    owner = np.repeat(np.arange(len(c.kinds)), [sum(2 * l + 1 for l in s.l) for s in c.kinds])
+    count = len(owner)
+
+    def of(p, states, weights):
+        """[projector, direction], with spin-orbit coupling [spin and projector, direction]."""
+        use = weights > 1e-12
+        psi = p.own(states[:, use] * np.sqrt(weights[use]))
+        q = np.tile((p.m + p.k) @ c.reciprocal, (p.parts, 1)).T
+        shares = lambda x, first=0: onto(p.B[:, first : first + count], x)  # noqa: E731
+        if (
+            c.real_matrix
+        ):  # the projectors are two halves, their real and their imaginary part, one after the other
+            half = p.B.shape[1] // 2
+            felt = [p.of_ions @ shares(psi, first) for first in (0, half)]
+            climbs = [(shares(x, half), -shares(x)) for x in (y[:, None] * psi for y in q)]
+            found = [sum((a * b).sum(axis=1) for a, b in zip(felt, climb)) for climb in climbs]
+        else:
+            felt = p.of_ions @ shares(psi)
+            slope = p.twins.slope if p.twins else lambda x, y: 1j * y[:, None] * x
+            found = [(felt.conj() * shares(slope(psi, y))).sum(axis=1).real for y in q]
+        return -2 * np.array(found).T
+
+    weights = result['weights'][:, None] * result['occupations']
+    total = sum(each(of, result['points'], result['states'], weights)).reshape(-1, count, 3).sum(axis=0)
     out = np.zeros((len(c.kinds), 3))
-    for i, p in enumerate(result['points']):
-        f = result['weights'][i] * result['occupations'][i]
-        use = f > 1e-12
-        psi = result['states'][i][:, use] * np.sqrt(f[use])
-        q = (p.m + p.k) @ c.reciprocal
-        size = np.linalg.norm(q, axis=1)
-        for atom, (x, s) in enumerate(zip(c.places, c.kinds)):
-            phase = np.exp(-2j * np.pi * (p.m + p.k) @ x) * (4 * np.pi / np.sqrt(c.volume))
-            for l in sorted(set(s.l)):
-                radial = np.array([s.projector(j, size) for j, l_ in enumerate(s.l) if l_ == l])
-                B = np.vstack([radial * (y * phase) for y in harmonics(l, q)]).T  # the factor (-i)^l cancels
-                a = s.strengths(l, c.spinor) @ onto(B, psi)
-                for d in range(3):
-                    out[atom, d] -= 2 * np.vdot(a, onto(B * (-1j * q[:, d, None]), psi)).real
+    np.add.at(out, owner, total)
     return out
 
 

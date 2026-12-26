@@ -45,7 +45,7 @@ from . import (
 from . import methods as M
 from . import structures as S
 from . import tools as T
-from .engines import ENGINES, gpaw_dots, qe, wannier
+from .engines import ENGINES, gpaw_dots, qe, supercells, wannier
 from .files import data, one_line, read_json, read_text, write_json
 
 
@@ -1188,11 +1188,12 @@ def builtin_time(at, p, goal, npw, nk, ne):
         sums = math.prod(p['kpts']) * filled
         # A cycle has five rounds with new exchange and a cycle of the electrons in each. Then some empty states meet all filled ones
         scf = 5 * scf + 5 * product * T.ibz_pairs(at, p['kpts']) * filled**2 + 4 * product * sums
-    near = 0.7  # part of the time for a cycle that starts close to the answer
+    # part of the time for a cycle that starts from the one before, and for one that several before it have prepared
+    near, prepared = 0.7, 0.5
     if goal == 'relax':
-        return scf * (1 + near * min(40, 5 + 0.5 * len(at)))
-    if goal == 'elastic':  # every strain up and down, and some steps of the atoms in each
-        moves = 1 + 2 * near if len(at) > 1 else 1
+        return scf * (1 + prepared * min(40, 5 + 0.5 * len(at)))
+    if goal == 'elastic':  # every strain up and down, and some steps of the atoms in each; from Si and MgO
+        moves = 0.7 * (1 + 2 * prepared) if len(at) > 1 else 0.7
         return sum(2 * moves * scf / nk * T.ibz(x, p['kpts']) for x in strained(at))
     if (
         goal == 'phonons'
@@ -1554,6 +1555,61 @@ def workload(job, at, npw, nb, nk, ne):
     return scf
 
 
+def largest_cell(job, at):
+    """(how often the crystal is repeated in the largest cell of a run, the number of momenta there)."""
+    p, g, o = job['params'], job['goal'], job['params'].get('options') or {}
+    by = [1, 1, 1]
+    if g == 'phonons' and p['engine'] in ('gpaw', 'builtin'):  # Quantum ESPRESSO needs no larger cell
+        by = o.get('supercell') or [2, 2, 2]
+    elif g == 'heat':
+        from .engines import gpaw_heat
+
+        by = gpaw_heat.plan(p, job['structure'], o)['supercell']
+    elif g == 'conduct':
+        from .engines import gpaw_conduct
+
+        x = gpaw_conduct.plan(p, job['structure'], o)
+        by = max(x['supercell'], x['shaken'], key=math.prod)
+    elif g == 'dynamics':
+        from .engines import gpaw_dynamics
+
+        by = gpaw_dynamics.settings(p, job['structure'])['repeat']
+    by = [int(x) for x in by]
+    if by == [1, 1, 1]:
+        return by, momenta(at, p)
+    grid = [max(1, math.ceil(k / x - 1e-9)) for k, x in zip(p['kpts'], by)]
+    if g == 'phonons' and math.prod(by) * len(at) < 500:
+        try:
+            cell, moves = supercells.displaced(job['structure'], by, 0.02)
+        except ImportError:
+            pass
+        else:
+            return by, max(T.ibz(S.from_dict(supercells.moved(cell, x)), grid) for x in moves)
+    # atoms that move freely leave no symmetry but that of k and -k
+    return by, (math.prod(grid) + math.prod(1 if v % 2 else 2 for v in grid)) // 2
+
+
+def memory(job, at, npw, nb, ne, cores):
+    """Largest memory of a run (GB). npw, nb, ne: of the crystal, see size(). Where atoms move in a larger cell, that one counts."""
+    p = job['params']
+    by, nk = largest_cell(job, at)
+    n = math.prod(by)
+    npw, nb, ne = n * npw, n * nb, n * ne
+    if p['engine'] != 'builtin':
+        hybrid = M.functional_of(p).get('hybrid')
+        return (nk * (2 if p.get('spin') else 1) * nb * npw * 16 * 2.5 / 1e9 + 0.35 * cores) * (
+            3 if hybrid else 1
+        )
+    # The projectors at every momentum in double and single precision, 8 for an atom and 18 where there are d electrons; all states of the last
+    # arrangement; and for every core the vectors of a search, or the matrix of a small crystal. Real numbers take half
+    projectors = n * sum(18 if z > 20 else 8 for z in at.numbers)
+    real = n == 1 and S.inversion_centre(at) is not None
+    parts, filled = (2, ne) if p.get('soc') else (1, ne / 2)
+    each = 24 * projectors + 32 * parts * 1.25 * filled
+    work = parts * npw * (24 * parts * npw if parts * npw < 1500 else 100 * parts * filled)
+    return 0.3 + (nk * npw * each + cores * work) * (0.5 if real and parts == 1 else 1) / 1e9
+
+
 def estimate(job, cores=None):
     """Rough wall time (s) and memory (GB): good to a factor of about 3, see speed/calibrate.py."""
     if job['goal'] == own_hamiltonians.GOAL:
@@ -1561,7 +1617,6 @@ def estimate(job, cores=None):
     if job.get('engine') == own_calculations.ENGINE:
         return own_calculations.estimate(job)
     at, p = S.from_dict(job['structure']), job['params']
-    F = M.functional_of(p)
     npw, nb, nk, ne = size(at, p)
     if p['engine'] == 'qe' and qe.real_waves(job):
         npw /= 2
@@ -1572,10 +1627,7 @@ def estimate(job, cores=None):
         t *= {'qe': COST.get('qe', {}).get('spinor', [8])[0], 'builtin': 1.0}.get(p['engine'], 1.3)
     eff = min(c, max(nk, 2)) if p['engine'] == 'gpaw' else c
     sec = START.get(p['engine'], 4.0) + t / (eff / (1 + 0.08 * (eff - 1)))
-    spin = 2 if p.get('spin') else 1
-    mem = (nk * spin * nb * npw * 16 * 2.5 / 1e9 + 0.35 * c) * (3 if F.get('hybrid') else 1)
-    if p['engine'] == 'builtin':
-        mem = 0.2 + (nk * nb * npw * 16 * 2.5 + c * 24 * npw**2) / 1e9
+    mem = memory(job, at, npw, nb, ne, c)
     if job['goal'] == 'relax' and p.get('relax_cell') and p['engine'] == 'gpaw':
         mem *= 3.3  # one calculation with a much higher cutoff
     if job['goal'] == 'gw':

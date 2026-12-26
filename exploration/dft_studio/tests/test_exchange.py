@@ -432,8 +432,12 @@ def test_the_gap_on_the_grid(crystal):
         assert run._gap(r, 1e-4) == pytest.approx(true, abs=1e-4)
         assert len(set(looked)) < len(levels) / 2
         looked.clear()
+        assert run._gap(r, 1e-4, 0.01) == pytest.approx(true, abs=1e-4)
+        assert not looked  # known, as long as the atoms stay where they are
+        run.rooms.seen.clear()
         assert true - 1e-4 < run._gap(r, 1e-4, 0.01) < 1
         assert len(set(looked)) == 1
+        run.rooms.seen.clear()
         looked.clear()
         r['bands'] = r['bands'] + 0.5  # as if filled and empty bands overlapped
         assert run._gap(r, 1e-4, 0.01) < 0 and len(set(looked)) == 1
